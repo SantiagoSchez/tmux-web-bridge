@@ -1,0 +1,87 @@
+# Tasks
+
+## 1. Create the branch
+
+- [x] 1.1 Create `feature/106-uso-de-cpu-memoria-y-temperatura-bajo-cada-maquina` in its own worktree with `/ka:git-worktree create`; verify `git branch --show-current` prints it.
+
+## 2. Review the existing tests
+
+- [x] 2.1 Read the tests of every module the change touches (`server/src/index.ts`, `web/src/components/Tree.tsx`, `web/src/components/HoverTip.tsx` and the `shared/` modules it uses, `shared/types.ts`, `web/src/ws.ts`, `web/src/state.ts`) and record one line per module saying «tests up to date» or «tests updated/added in this change». The new modules `server/src/machine-stats.ts` and `shared/machine-stats.ts` get their tests in groups 3 and 4.
+  - `server/src/index.ts`: tests up to date (route handlers and wiring have no tests; the boot smoke test of 5.2 covers the wiring).
+  - `web/src/components/Tree.tsx`, `web/src/ws.ts`, `web/src/state.ts`: tests up to date (`web` has no test runner).
+  - `web/src/components/HoverTip.tsx`: tests up to date; its `shared/` helpers `tip-position.ts` and `window-details.ts` keep their tests (`tip-position.test.ts`, `window-details.test.ts`) and do not change.
+  - `shared/types.ts`: tests up to date (type-only).
+  - `server/src/machine-stats.ts`, `shared/machine-stats.ts`: tests added in this change (groups 3 and 4).
+
+## 3. Shared formatting and thresholds
+
+- [x] 3.1 Add `MachineStats` and the `{ t: 'machineStats'; host: string; stats: MachineStats | null }` variant of `ServerMessage` to `shared/types.ts` (design D1); verify `pnpm --filter server typecheck` passes.
+- [x] 3.2 Write failing tests in `server/src/machine-stats.test.ts` for `shared/machine-stats.ts` (design D6): `memUse` of 16 GiB with 6 GiB available is 62.5 and absent without both values; `statsItems` gives «CPU 23 %», «Mem 61 %», «54 °C» in that order from 23.4 / 61.2 / 54.3, leaves out each absent value alone, marks CPU 95 and 85 °C as high and 90 % memory and 80 °C as not high; `formatGB(1.3 × 1024³)` is «1,3 GB» and `formatGB(16 × 1024³)` is «16,0 GB». See them fail against a stub.
+  - Against a stub returning `undefined`, `[]` and `''`: 7 of 8 fail on their assertions; the one that passes expects `undefined` for a missing total, which is what the stub returns.
+- [x] 3.3 Implement `shared/machine-stats.ts`; verify 3.2 passes with `pnpm --filter server test`.
+- [ ] 3.4 Commit the group with `/ka:commit` once `pnpm --filter server test` and `pnpm --filter server typecheck` pass; this first commit carries the change's OpenSpec artifacts.
+
+## 4. Reading a machine's load on the hub
+
+- [ ] 4.1 Write failing tests in `server/src/machine-stats.test.ts` for `parseStats` and `computeStats` (design D3, D4): a Linux output (`O`, `N`, `C`, `M`, `T`, `P` lines, a process name with spaces and parentheses) and a macOS output (`ps` times `0:01.50`, `12:03.25` and `1-02:03:04.00`, a `J` line from `macmon`, a `comm` path reduced to its basename); the first sample gives no `cpu` nor `topCpu`; a second Linux sample where one process used 100 of 800 total ticks gives `cpu` from the busy ticks and that process at 12.5; a macOS second sample divides by elapsed time × cores and caps the machine at 100; a reused pid (counter went down) or a new process has no CPU use; `topCpu` and `topMem` hold at most 5, largest first; a missing tag leaves only its value out; a bad `J` line or a temperature outside 1–150 °C gives no `temp`. See them fail.
+- [ ] 4.2 Implement `parseStats` and `computeStats` in `server/src/machine-stats.ts`; verify 4.1 passes with `pnpm --filter server test`.
+- [ ] 4.3 Write failing tests that run `statsScript()` for real with `/bin/sh` (server standards: remote scripts run for real): on this Linux machine its output parses to a reading with `cores`, `memTotal`, `memAvailable` and at least one process; with stub `uname` (printing `Darwin`), `sysctl`, `vm_stat`, `ps` and `macmon` first in `PATH`, it prints the `O`, `N`, `M`, `J` and `P` lines the stubs imply, and without the `macmon` stub it prints no `J` line and still exits 0; on Linux, every `T` value it prints is within 1–150 (the real `/sys` cannot be emptied, so the sensor filter itself is covered by 4.1). See them fail against an empty script.
+- [ ] 4.4 Implement `statsScript()` (design D4, D5), quoting nothing from outside (it takes no input) and extending `PATH` with `EXTRA_PATH` for `macmon`; verify 4.3 passes with `pnpm --filter server test`.
+- [ ] 4.5 Write failing tests for `MachineStatsReader` (design D2) with a fake host (an `EventEmitter` with `exec.shell` answering canned outputs) and `mock.timers` of `node:test`: a host turning `ok` is read at once, again 1 s later, then every 5 s; a reading still running is never overlapped; a failed reading keeps the last one reported, and after 30 s without success the reader reports `null`; a host turning `error` cancels the timer and reports `null`; `stop()` cancels the timer and no reading follows; each `shell` call carries a 4 s timeout. See them fail.
+- [ ] 4.6 Implement `MachineStatsReader`; verify 4.5 passes with `pnpm --filter server test`.
+- [ ] 4.7 See each test of the group fail for the right reason by breaking the code it guards (drop the 1 s follow-up, compute the process share from the hub clock on Linux, skip the 30 s cut), then restore it; record what failed here.
+- [ ] 4.8 Commit the group with `/ka:commit` once `pnpm --filter server test` and `pnpm --filter server typecheck` pass.
+
+## 5. Wiring and broadcast
+
+- [ ] 5.1 In `server/src/index.ts`, construct a `MachineStatsReader` per machine in `attachHost`, keep the last reading of each machine in a map, broadcast `{ t: 'machineStats' }` on every report (deleting the map entry on `null`), stop the reader and broadcast `null` in `detachHost` before `removeAllListeners()`, and send one `machineStats` message per machine with a reading in the `/ws` snapshot after the tree (design D1, D2); verify `pnpm --filter server typecheck` passes.
+- [ ] 5.2 Boot smoke test: start an isolated hub (its own `dataDir`, its own `TMUX_TMPDIR`, a `local` machine whose `tmux` runs `tmux -f /dev/null` on its own socket, as the testing standards say), wait for its ready log line, connect to `/ws` and check that a `machineStats` message for the local machine arrives within 2 s, then stop it; record the result here.
+- [ ] 5.3 Audit every producer and consumer of the new `machineStats` message and of `MachineStats` (`grep -rn "machineStats\|MachineStats" server shared web trello-extension`): the producer is `index.ts` (reports and snapshot), the consumer `web/src/ws.ts`; confirm the trello extension does not read `ServerMessage`; record the list here.
+- [ ] 5.4 Commit the group with `/ka:commit` once `pnpm --filter server test` and `pnpm --filter server typecheck` pass.
+
+## 6. The load line and its detail in the panel
+
+- [ ] 6.1 Add the `machineStats` signal (`Record<string, MachineStats>`) to `web/src/state.ts` and its `case` in `web/src/ws.ts` (set on a reading, delete on `null`); verify `pnpm --filter web typecheck` passes.
+- [ ] 6.2 Add `statsTip(hostId)` and `showHoverTip(key, el, render)` to `web/src/components/HoverTip.tsx` (design D7): the tip lists «CPU» with the top 5 by CPU and their `formatPct`, «Memoria» with the top 5 by memory and their `formatGB`, «X GB disponibles de Y GB» and «n núcleos», leaves out a list it lacks, and returns `null` when the reading is gone; verify `pnpm --filter web typecheck` passes.
+- [ ] 6.3 Add a `MachineLoad` component to `web/src/components/Tree.tsx`, rendered after `.host-head` in both header forms when the host is `ok` and has a reading, with the items of `statsItems` joined by « · », the high ones with a `high` class; hover through `useHoverTip(\`stats:${host.id}\`, statsTip(host.id))`; a touch `click` calls `showHoverTip`. Add its styles to `web/src/styles.css` (small, dim, the high items in the warning colour custom property and bold, both themes); verify `pnpm --filter web typecheck` passes.
+- [ ] 6.4 Check by hand against the isolated hub of 5.2 with the Vite dev server, on a wide viewport and on a 412 px one with touch emulation: the line under the machine (and under «Espacios» with a single machine), CPU appearing a second after connecting, the tooltip after a 0.2 s rest with both lists, the memory and the cores, the tooltip following a new reading, a tap opening the detail without folding the machine and the next tap closing it, a high value (forced through a stub reading) in colour and bold, and no line once the machine shows «sin conexión». Record what was seen here.
+- [ ] 6.5 Commit the group with `/ka:commit` once `pnpm --filter web typecheck`, `pnpm --filter server test` and `pnpm --filter server typecheck` pass.
+
+## 7. Run tests, typecheck and lint
+
+- [ ] 7.1 Run `pnpm --filter server test`, `pnpm --filter server typecheck` and `pnpm --filter web typecheck` and verify they pass.
+- [ ] 7.2 Run `ka scope`; run `ka features-check` and `ka docs-check` when it lists them, or record them as not applicable.
+
+## 8. Documentation and changelog
+
+- [ ] 8.1 Run `/ka:update-docs` (a new websocket message and a flow visible to the end user) and add a changelog entry with `/ka:changelog`; mention in it that a Mac shows its temperature only with `macmon` installed.
+- [ ] 8.2 Commit the group with `/ka:commit`.
+
+## 9. Review loop
+
+- [ ] 9.1 Run `/opsx:verify` and fix what it reports through the artifacts.
+- [ ] 9.2 Run `/ka:adversarial-review machine-stats`: it applies because the change adds a websocket message payload (`machineStats`) and changes the hub's dependency wiring (a reader per machine started in `attachHost` and stopped in `detachHost`).
+- [ ] 9.3 Open the pull request with `/ka:commit --pr`.
+- [ ] 9.4 Run `/ka:review-pr` in rounds as the bounded review loop says; tick only once `ka review-rounds gate` passes and pending suggestions have gone through `ka-evaluator`.
+
+## 10. Feature catalogue
+
+- [ ] 10.1 Run `/ka:update-features machine-stats` for the new `machine-stats` requirements.
+- [ ] 10.2 Run `ka features-check --strict` and verify it exits 0.
+- [ ] 10.3 Commit the catalogue with `/ka:commit`.
+
+## 11. E2E pipeline
+
+- [ ] 11.1 The project has no E2E suite: this step does not apply.
+
+## 12. Human review
+
+- [ ] 12.1 Ask the owner, with `AskUserQuestion`, who reviews the pull request, and record the answer here.
+
+## 13. features-check before the archive
+
+- [ ] 13.1 Run `ka features-check --strict` as the last task before `/opsx:archive` and verify it exits 0.
+
+## Workflow follow-up
+
+- After the approval: `/opsx:archive`, commit the archive moves with `/ka:commit`, check the pull request's head, merge with `--squash`, follow the deploy, then offer the issue comment and the worktree removal.
