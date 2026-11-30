@@ -52,6 +52,7 @@
 
 - [x] 4b.1 In `server/src/panes.test.ts`, write the tests of `terminalActions` first and see them fail: at the end of a Claude Code pane, the 📎 and the group in the corner; on a shell, no 📎; scrolled back with no dictation, nothing; scrolled back with a dictation of that pane recording or sending, the group beside the page buttons without the 📎; a dictation of the same pane id on another machine, or of another pane, does not keep it. Then add `terminalActions` to `shared/panes.ts` (design D1) and use it in `TerminalView.tsx` in place of its inline rule.
 - [x] 4b.2 Commit with `/ka:commit` once `pnpm --filter server test`, `pnpm --filter server typecheck` and `pnpm --filter web typecheck` pass, with the spec, proposal and design fixed for R1-01 (the 🎤 of a dictation in progress stays while scrolled back; the 🎤 shows on any pane while dictation is on).
+  - The `terminalActions` tests failed first (the export did not exist: 559 passed, 1 failed), then passed: `pnpm --filter server test` 568 passed; both typechecks pass. `/opsx:verify` run again: no issue.
 
 ## 5. Run tests, typecheck and lint
 
@@ -80,13 +81,16 @@
   - The two new requirements have their code (`TerminalView.tsx` `dictatingHere` and `.term-actions.beside`, `Drawer.tsx` `onStart`) and their manual check (4.10); design D1, D5 and D6 followed.
   - Fixed: `dictatingHere` compared only the pane's id, which two machines can share (`%0`); it compares the machine too.
 - [x] 7.4 Open the pull request (PR #96) with `/ka:commit --pr`.
-- [ ] 7.5 Run `/ka:review-pr` in rounds as the bounded review loop says; tick only once `ka review-rounds gate` passes and the pending suggestions have gone through `ka-evaluator`.
+- [x] 7.5 Run `/ka:review-pr` in rounds as the bounded review loop says; tick only once `ka review-rounds gate` passes and the pending suggestions have gone through `ka-evaluator`.
+  - Round 1 (full): R1-01 REQUIRED (the spec contradicted the dictating exception), fixed through the spec, proposal and design in group 4b with R1-02 and R1-03 (`terminalActions`), R1-04 and R1-05 nitpicks. Round 2 (incremental, `eb625a3`): all resolved, one nitpick (this evidence). `ka review-rounds gate` passed; no suggestion left for `ka-evaluator`.
 
 ## 8. Feature catalogue
 
-- [ ] 8.1 Run `/ka:update-features float-attach-and-dictation-buttons` for the new `terminal-buttons` capability and the modified `dictation-button` one.
-- [ ] 8.2 Run `ka features-check --strict` and verify it exits 0.
-- [ ] 8.3 Commit the catalogue with `/ka:commit`.
+- [x] 8.1 Run `/ka:update-features float-attach-and-dictation-buttons` for the new `terminal-buttons` capability and the modified `dictation-button` one.
+  - New area «Botones sobre el terminal» (with its index line), five sections, one per `terminal-buttons` requirement; «Un anillo mientras se transcribe» no longer mentions the bar's label.
+- [x] 8.2 Run `ka features-check --strict` and verify it exits 0.
+  - Exit 0: 163 sections verified.
+- [x] 8.3 Commit the catalogue with `/ka:commit`.
 
 ## 9. E2E pipeline
 
