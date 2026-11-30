@@ -561,6 +561,52 @@ El menú de una cuenta tiene «Añadir una sesión de esta cuenta», que abre el
 
 Una cuenta de Claude nueva se añade en ⚙️ Ajustes › Máquinas, con el botón «Añadir una cuenta de Claude» de la sección «Cambio automático de cuenta», que abre el login de Claude sin pedir ninguna cuenta concreta. Si la cuenta es nueva, el panel avisa de que se ha añadido y aparece en la franja con su sesión libre (`·1`). Si ya la tenía, el panel dice que ha guardado otra sesión suya y la suma a su fila. Ninguna máquina cambia de cuenta. Tocar en la franja una cuenta que solo conoce la status line de una máquina abre ese mismo login.
 
+### Quitar una cuenta que se está usando
+<!-- capability: claude-accounts; requirement: an-account-in-use-can-be-removed -->
+
+El menú de una cuenta ofrece «Quitar del hub» aunque alguna máquina la esté usando, por ejemplo cuando la suscripción ya no está disponible. La cuenta y sus sesiones guardadas desaparecen del panel en el momento, y después cada máquina conectada que la usaba pasa a otra cuenta, una detrás de otra. Quitar una cuenta que no usa ninguna máquina no cambia nada en ellas.
+
+- La opción está desactivada mientras se cambia la cuenta de una de sus máquinas.
+- Si una máquina se está pasando justo a esa cuenta, el servidor central no la quita y pide esperar a que termine ese cambio.
+
+### A qué cuenta pasa cada máquina
+<!-- capability: claude-accounts; requirement: the-machine-goes-to-the-account-the-automatic-switch-would-prefer -->
+
+Una máquina que deja una cuenta quitada pasa a otra de la que el servidor central guarda una sesión libre y que no pide volver a iniciar sesión. Se elige como lo haría el cambio automático: primero una cuenta que no use ninguna otra máquina, y entre ellas la menos gastada según el mayor de sus porcentajes de 5 horas y semanal. Una cuenta cuyo uso no se conoce va al final. Los umbrales del cambio automático no cuentan aquí. Si dos máquinas dejan la cuenta, cada sesión libre solo se da una vez, así que pueden acabar en cuentas distintas. Si Anthropic rechaza la sesión libre de la cuenta elegida, se prueba la siguiente.
+
+### Sin otra cuenta, se cierra la sesión
+<!-- capability: claude-accounts; requirement: with-no-account-to-go-to-the-machine-is-logged-out -->
+
+Si ninguna otra cuenta puede recibir la máquina, el servidor central cierra la sesión de Claude Code en ella: borra su login y la cuenta que nombra su configuración, en el mismo sitio donde escribiría un cambio de cuenta. Lo demás que guarda ese documento, como los tokens de los servidores MCP, se conserva. En un Mac que guarda el login en el Llavero, el elemento del Llavero se queda sin login y no se crea ningún fichero de credenciales. El panel muestra después la máquina sin cuenta, y los Claude Code que se estaban ejecutando en ella piden `/login`.
+
+### Máquinas desconectadas
+<!-- capability: claude-accounts; requirement: a-disconnected-machine-leaves-the-removed-account-when-it-connects -->
+
+Una máquina que no está conectada no impide quitar la cuenta: su cambio queda pendiente, guardado con los datos del servidor central, y sobrevive a un reinicio. En cuanto la máquina se conecta, el servidor central la pasa a otra cuenta o le cierra la sesión con las cuentas que tenga en ese momento. Esto también vale para una máquina añadida o editada en Ajustes › Máquinas después de arrancar el servidor central.
+
+- Si el cambio falla, por ejemplo porque la máquina no contesta a tiempo, sigue pendiente y se vuelve a intentar cuando el servidor central la mira otra vez, pasados al menos 5 minutos.
+- Si antes se hace `/login` a mano en esa máquina con otra cuenta, el panel la muestra en esa cuenta y ya no queda nada pendiente.
+
+### La cuenta quitada no vuelve sola
+<!-- capability: claude-accounts; requirement: the-removed-account-s-login-is-not-adopted-again -->
+
+Mientras el cambio de una máquina está pendiente, el servidor central no vuelve a aceptar el login que tiene de la cuenta quitada, ni aunque la máquina lo renueve. Lo reconoce por la cuenta que nombra la configuración de Claude Code de esa máquina. Así la cuenta no reaparece en el panel, que muestra la máquina sin cuenta. Si la cuenta vuelve, ya sea porque se añade otra vez desde el panel o por un `/login` nuevo con ella en cualquier máquina, se cancelan todos los cambios pendientes para dejarla. Cuando ya no queda nada pendiente en una máquina, un `/login` nuevo allí con esa cuenta se acepta como cualquier otro.
+
+### Un login de otra cuenta se conserva
+<!-- capability: claude-accounts; requirement: a-pending-machine-s-login-of-another-account-is-kept -->
+
+Antes de mover una máquina pendiente, el servidor central pregunta a Anthropic de qué cuenta es el login que tiene, si todavía funciona. Si es de otra cuenta, se queda con ella: el panel la muestra en esa cuenta, la máquina no cambia y ya no queda nada pendiente. Pasa, por ejemplo, tras un `/login` a mano con la cuenta que nombraba su configuración, o cuando la configuración nombra la cuenta quitada pero el login es de otra. Si Anthropic dice que es de la cuenta quitada, o no contesta (como ocurre con una cuenta cancelada), el cambio sigue adelante.
+
+### Qué pasará con cada máquina
+<!-- capability: claude-accounts; requirement: the-confirm-dialog-says-what-happens-to-each-machine -->
+
+El diálogo que confirma «Quitar del hub» enumera las máquinas que usan la cuenta y dice qué pasará con cada una: «pasará a» otra cuenta, «se le cerrará la sesión de Claude Code» si no hay ninguna a la que pasarla, o que la dejará cuando se conecte si ahora no lo está. Si ninguna máquina la usa, no enumera ninguna. El plan lo calcula el servidor central con la misma elección que hará al quitarla.
+
+### Qué ha pasado con cada máquina
+<!-- capability: claude-accounts; requirement: the-panel-reports-what-the-removal-did -->
+
+Al terminar, el panel avisa de que la cuenta se ha quitado y dice qué ha pasado en cada máquina que la usaba: la cuenta a la que ha pasado, que se le ha cerrado la sesión, que lo hará cuando se conecte o que no se ha podido, con el motivo, y que se volverá a intentar. Una máquina que entretanto se cambió a mano desde su menú aparece con la cuenta que tiene ahora, sin ningún error.
+
 ## Pegar en el terminal
 
 ### Pegar con la tecla del ordenador

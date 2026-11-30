@@ -90,17 +90,19 @@
   - Two MEDIUM findings (the removed account back through a `/login` on another machine left a pending move off it; a removal during a switch to the account brought it back and reported a failure) and six LOW. Fixed through the artifacts in 6.9 to 6.11, with LOW 3 (a `pending` outcome for a connected machine), 6 (the spec said «the next look»; the code waits 5 minutes) and 8 (no test for removing an unused account). Not fixed: LOW 4 (a `/login` by hand between the last look and the move is overwritten; the login comes back as spare, nothing is lost), LOW 5 (whether a running Claude Code writes its login back after a logout: added to the owner's check in 13.1) and LOW 7 (the tests' double casts follow the existing `fakeMachine` pattern). The fix touches no payload, wiring or migration, so the review does not run again.
   - Run again after review round 1 changed the wiring (`watch` in `attachHost`): one MEDIUM (a `/login` by hand with the account the files named was taken for the removed login and dropped), fixed in 6.16 to 6.18 together with LOW 2 (the «harmless extra switch» of D4 dropped a valid login). LOW 3 (the wiring is proven by the boot check of 6.14, not by a unit test) is accepted, as the testing standards say.
 - [x] 10.3 Open the pull request with `/ka:commit --pr`.
-- [ ] 10.4 Run `/ka:review-pr` in rounds as the bounded review loop says; tick only once `ka review-rounds gate` passes and pending suggestions have gone through `ka-evaluator`.
+- [x] 10.4 Run `/ka:review-pr` in rounds as the bounded review loop says; tick only once `ka review-rounds gate` passes and pending suggestions have gone through `ka-evaluator`.
+  - Three rounds: round 1 (full) found R1-01 and R1-02, fixed in 6.12 to 6.15 (and 6.16 to 6.18 after the second adversarial review); round 2 found R2-01 and R2-02, fixed in 6.19 and 6.20; round 3 (final) approved, and `ka review-rounds gate` passed on 35c7b76. The one suggestion, R1-03 (outcome toasts lost when the socket reconnects during a long removal), scored 4 with `ka-evaluator` and was dropped.
 
 ## 11. Feature catalogue
 
-- [ ] 11.1 Run `/ka:update-features remove-account-in-use` for the new `claude-accounts` requirements.
-- [ ] 11.2 Run `ka features-check --strict` and verify it exits 0.
-- [ ] 11.3 Commit the catalogue with `/ka:commit`.
+- [x] 11.1 Run `/ka:update-features remove-account-in-use` for the new `claude-accounts` requirements.
+- [x] 11.2 Run `ka features-check --strict` and verify it exits 0.
+  - Eight sections added under «Cuentas de Claude» of `docs/FEATURES.md`; `ka features-check --strict` exits 0 (171 sections verified).
+- [x] 11.3 Commit the catalogue with `/ka:commit`.
 
 ## 12. E2E pipeline
 
-- [ ] 12.1 The project has no E2E suite: this step does not apply.
+- [x] 12.1 The project has no E2E suite: this step does not apply.
 
 ## 13. Human review
 

@@ -38,6 +38,22 @@
         "question": 0,
         "nitpick": 0
       }
+    },
+    {
+      "n": 3,
+      "budgetRound": 3,
+      "mode": "final",
+      "sha": "35c7b760aa6c9780e53d74f3cb0019b6dcdcf21e",
+      "counted": true,
+      "source": "review-pr",
+      "at": "2026-11-30T17:29:29.628Z",
+      "counts": {
+        "critical": 0,
+        "required": 0,
+        "suggestion": 1,
+        "question": 0,
+        "nitpick": 0
+      }
     }
   ],
   "findings": [
@@ -87,12 +103,12 @@
       "origin": "introduced",
       "round": 1,
       "sha": "24ab0e3de2e233c5557162a16573ff5083fd8d80",
-      "state": "open",
+      "state": "dropped",
       "fixedIn": null,
       "reopened": 0,
       "reason": null,
-      "score": null,
-      "scoreReason": null,
+      "score": 4,
+      "scoreReason": "The reviewer is right that `lost()` in web/src/ws.ts rejects the pending `remove` with «Conexión perdida» on a reconnect, but the impact is small. It needs the socket to drop during a removal. The account still leaves the panel through the accounts broadcast. A machine that failed to switch is retried by the hub (`retireAt`) and logged. A real fix means result redelivery for every websocket request, which is wider than this change.",
       "followUp": null
     },
     {
@@ -132,17 +148,17 @@
       "followUp": null
     },
     {
+      "line": 322,
       "id": "R2-01",
       "severity": "REQUIRED",
       "path": "server/src/account-store.ts",
       "symbol": "AccountStore.keepLogin",
-      "line": 322,
       "title": "No test pins the configAccount keepLogin records: without it a renewed token brings the removed account back",
       "origin": "introduced",
       "round": 2,
       "sha": "3661651e918cdea2abdd4e8b356787acd64eecd5",
-      "state": "open",
-      "fixedIn": null,
+      "state": "fixed",
+      "fixedIn": 3,
       "reopened": 0,
       "reason": null,
       "score": null,
@@ -150,17 +166,17 @@
       "followUp": null
     },
     {
+      "line": 69,
       "id": "R2-02",
       "severity": "REQUIRED",
       "path": "openspec/changes/remove-account-in-use/design.md",
       "symbol": null,
-      "line": 69,
       "title": "D3 still describes leaving as Record<string, string>; the code and D4 use { account, named? }",
       "origin": "introduced",
       "round": 2,
       "sha": "3661651e918cdea2abdd4e8b356787acd64eecd5",
-      "state": "open",
-      "fixedIn": null,
+      "state": "fixed",
+      "fixedIn": 3,
       "reopened": 0,
       "reason": null,
       "score": null,
