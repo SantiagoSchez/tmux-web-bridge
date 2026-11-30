@@ -86,7 +86,7 @@
 - [x] 7.17 Add to the tests of `dictationSubmits` that a pane in copy mode (`inMode`) gets no Enter, and to `server/src/paste.test.ts` that an unsent dictation ends with a space and a sent one does not (`capture-pane -N`), and that a pane in copy mode gets the text without Enter. See the new cases fail.
 - [x] 7.18 Make `dictationSubmits` take `inMode` and refuse a pane in copy mode. Verify 7.17 passes.
 - [x] 7.19 Say in the description of «Enviar al terminar» and in the README that it follows the pane's icon.
-- [ ] 7.20 Commit the group with `/ka:commit` once `pnpm --filter server test` and the server and web typechecks pass; run `/opsx:verify` again.
+- [x] 7.20 Commit the group with `/ka:commit` once `pnpm --filter server test` and the server and web typechecks pass; run `/opsx:verify` again.
 - [ ] 7.21 Open the pull request with `/ka:commit --pr`.
 - [ ] 7.22 Run `/ka:review-pr` in rounds as the bounded review loop says; tick only once `ka review-rounds gate` passes and pending suggestions have gone through `ka-evaluator`.
 
