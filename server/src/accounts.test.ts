@@ -1056,6 +1056,38 @@ test('a spare login Anthropic refuses is skipped for the next account', withDir(
   assert.equal(store.info([]).list.find((a) => a.id === S2)!.needsLogin, true);
 }));
 
+test('a look at a machine that ends while the removal is moving an earlier one moves it once, and nothing is reported failed', withDir(async (dir) => {
+  if (process.platform !== 'linux') return;
+  const store = new AccountStore(dir);
+  store.observe('linux-box', seen('s1'));
+  store.observe('mac', seen('s1', cred('s1-b')));
+  store.addLogin(oauthAccount('s2'), cred('s2'), {});
+  store.addLogin(oauthAccount('s3'), cred('s3'), {});
+  const box = liveMachine(dir, 'linux-box', seen('s1')).host;
+  // linux-box's switch takes a while, so the look at mac ends in the middle of it.
+  const exec = box.exec as unknown as { spawnShell: (script: string) => unknown };
+  const quick = exec.spawnShell;
+  exec.spawnShell = (script) => quick(`sleep 0.5\n${script}`);
+  const hosts = new Map([['linux-box', box], ['mac', liveMachine(dir, 'mac', seen('s1', cred('s1-b'))).host]]);
+  const manager = new AccountManager(store, hosts, fakeAnthropic().fetch);
+  const warned = mock.method(console, 'warn', () => {});
+  let outcomes: unknown;
+  try {
+    [outcomes] = await Promise.all([manager.run({ op: 'remove', account: S1 }), manager.inspect('mac', true)]);
+  } finally {
+    warned.mock.restore();
+  }
+  // Neither the removal's toast nor the look's log line may report a move that did happen as failed.
+  assert.deepEqual(warned.mock.calls.map((c) => String(c.arguments[0])).filter((line) => line.includes('no se pudo sacar')), []);
+  assert.deepEqual(outcomes, [
+    { host: 'linux-box', did: 'switched', to: S2 },
+    { host: 'mac', did: 'switched', to: S3 },
+  ]);
+  assert.equal(machineLogin(dir, 'linux-box'), 'rt-s2');
+  assert.equal(machineLogin(dir, 'mac'), 'rt-s3');
+  assert.equal(store.leavingAccount('mac'), null);
+}));
+
 test('a machine not connected leaves the removed account as soon as it connects', withDir(async (dir) => {
   if (process.platform !== 'linux') return;
   const store = new AccountStore(dir);

@@ -41,6 +41,10 @@
 - [x] 6.4 Boot smoke test: start an isolated hub (its own `TMUX_TMPDIR`, no `TMUX`, a temporary `dataDir` with an `accounts.json` written before this change), wait for its ready log line, check it loads without error, and stop it.
   - Started with `tsx src/index.ts`, no `TMUX`/`TMUX_PANE`, its own `TMUX_TMPDIR` and `HOME`, and an `accounts.json` with no `leaving` key: it logged «tmux-web-bridge escuchando en http://127.0.0.1:7791 (0 máquinas, …)» and nothing else, and was stopped by `timeout` after 25 s.
 - [x] 6.5 Commit the group with `/ka:commit` once `pnpm --filter server test` and the server and web typechecks pass.
+- [x] 6.6 Found by `/opsx:verify`: write a failing manager test (design D5) where an account in use on two connected machines is removed while a look at the second machine ends during the first machine's switch; both outcomes are `switched`, to two different accounts, and neither is `failed`. See it fail.
+- [x] 6.7 Make `retire` run once per machine at a time in `server/src/accounts.ts`: a call while one is under way for that machine gets that one's outcome (design D5); verify 6.6 passes.
+  - Before the fix the race showed whichever side lost: the look logged «no se pudo sacar de la cuenta quitada: Ya se está cambiando la cuenta de mac», or the removal reported `failed`; the test checks both. It passed three runs in a row after the fix.
+- [x] 6.8 Commit with `/ka:commit` once `pnpm --filter server test` and `pnpm --filter server typecheck` pass.
 
 ## 7. The menu and the confirm dialog (web)
 
@@ -60,7 +64,7 @@
 ## 9. Documentation and changelog
 
 - [x] 9.1 Run `/ka:update-docs` for the new account ops and the `leaving` map of `accounts.json`, extending the server-standards rule on how a machine's account changes to `logoutHost` (design D7), and add a changelog entry with `/ka:changelog`.
-- [ ] 9.2 Commit the group with `/ka:commit`.
+- [x] 9.2 Commit the group with `/ka:commit`.
 
 ## 10. Review loop
 

@@ -48,6 +48,8 @@ export class AccountManager extends EventEmitter {
   private readonly pending = new Map<string, PendingLogin & { at: number }>();
   /** When each machine whose move off a removed account failed may be tried again (epoch ms). */
   private readonly retireAt = new Map<string, number>();
+  /** The move off a removed account under way for each machine. */
+  private readonly retiring = new Map<string, Promise<AccountRemovalOutcome>>();
   /** Refreshes and switches, one at a time: a login must never be refreshed while it is being handed to a machine. */
   private queue: Promise<unknown> = Promise.resolve();
   private timer: NodeJS.Timeout | null = null;
@@ -377,11 +379,24 @@ export class AccountManager extends EventEmitter {
   }
 
   /**
-   * Moves a machine off the removed account it must leave: to its removalTarget, the next
-   * one when that account's spare login no longer works, or a logout when none is left.
-   * A failure keeps the move pending, tried again at a look RETRY_AFTER later at least.
+   * Moves a machine off the removed account it must leave, once at a time: the removal
+   * and a look at the machine can both get here, and the later one gets the earlier one's
+   * outcome rather than a refused switch.
    */
-  private async retire(hostId: string): Promise<AccountRemovalOutcome> {
+  private retire(hostId: string): Promise<AccountRemovalOutcome> {
+    const running = this.retiring.get(hostId);
+    if (running) return running;
+    const job = this.moveOff(hostId).finally(() => this.retiring.delete(hostId));
+    this.retiring.set(hostId, job);
+    return job;
+  }
+
+  /**
+   * To the machine's removalTarget, the next one when that account's spare login no longer
+   * works, or a logout when none is left. A failure keeps the move pending, tried again at
+   * a look RETRY_AFTER later at least.
+   */
+  private async moveOff(hostId: string): Promise<AccountRemovalOutcome> {
     const leave = this.store.leavingAccount(hostId);
     if (!leave) return { host: hostId, did: 'pending' };
     const tried: string[] = [];
