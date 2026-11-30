@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { paneAt } from '../../shared/panes.js';
+import { paneAt, runsClaudeCode } from '../../shared/panes.js';
 import type { PaneInfo, WindowInfo } from '../../shared/types.js';
 
 /** A window of panes at [left, top, width, height]; the first one is the active one. */
@@ -52,4 +52,14 @@ test('a window smaller than the terminal sits at its top left corner', () => {
   const w = win([[0, 0, 30, 10], [31, 0, 29, 10]]);
   assert.equal(id(w, 35, 2), '%1');
   assert.equal(id(w, 35, 15), undefined);
+});
+
+test('a pane runs Claude Code when the hub reports its command as claude', () => {
+  const pane = (command: string, state: PaneInfo['state'] = null) => ({ command, state });
+  assert.equal(runsClaudeCode(pane('claude')), true);
+  assert.equal(runsClaudeCode(pane('claude', 'busy')), true);
+  assert.equal(runsClaudeCode(pane('zsh')), false);
+  assert.equal(runsClaudeCode(pane('ssh', 'ssh')), false);
+  // A shell left with the kit's mark of a Claude Code that exited.
+  assert.equal(runsClaudeCode(pane('zsh', 'done')), false);
 });

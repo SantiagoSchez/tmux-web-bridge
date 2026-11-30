@@ -86,7 +86,7 @@ test('a dictation is not sent with Enter until the owner turns it on, and only a
     assert.equal(new SettingsStore(dir).value.dictationSend, true);
   }));
 
-test('the key bar starts as it always was, and keeps only well-formed buttons', () =>
+test('the key bar starts as the default one, and keeps only well-formed buttons', () =>
   withDir((dir) => {
     const store = new SettingsStore(dir);
     assert.deepEqual(store.value.keybar, DEFAULT_KEYBAR);
@@ -97,17 +97,28 @@ test('the key bar starts as it always was, and keeps only well-formed buttons', 
         { kind: 'key', label: '', key: 'nope' },
         { kind: 'text', label: 'vacío', text: '' },
         { kind: 'bogus', label: 'x' } as unknown as KeybarButton,
-        { kind: 'mic', label: '' },
+        { kind: 'mic', label: '' } as unknown as KeybarButton,
       ],
     });
     store.update({ keybar: 'nope' as unknown as KeybarButton[] });
     assert.deepEqual(new SettingsStore(dir).value.keybar, [
       { kind: 'text', label: 'clear', text: '/clear', enter: true },
       { kind: 'key', label: '', key: 'd', ctrl: true },
-      { kind: 'mic', label: '' },
     ]);
     store.update({ keybar: [] });
     assert.deepEqual(new SettingsStore(dir).value.keybar, []);
+  }));
+
+test('a key bar saved with 📎 and 🎤 is read without them', () =>
+  withDir((dir) => {
+    writeFileSync(
+      join(dir, 'settings.json'),
+      JSON.stringify({ keybar: [{ kind: 'attach', label: '' }, { kind: 'mic', label: '' }, { kind: 'key', label: '', key: 'up' }, { kind: 'key', label: '', key: 'enter' }] }),
+    );
+    assert.deepEqual(new SettingsStore(dir).value.keybar, [
+      { kind: 'key', label: '', key: 'up' },
+      { kind: 'key', label: '', key: 'enter' },
+    ]);
   }));
 
 test('a broken key bar in the file falls back to the default one', () =>

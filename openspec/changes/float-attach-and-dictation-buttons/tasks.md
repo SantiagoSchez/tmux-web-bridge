@@ -1,0 +1,73 @@
+# Tasks
+
+## 1. Create the branch
+
+- [x] 1.1 Create `feature/95-botones-adjuntar-y-dictado-flotando-sobre-el-terminal` (the issue's slug shortened to 64 characters) in its own worktree with `/ka:git-worktree create`; verify `git branch --show-current` prints it.
+
+## 2. Review the existing tests
+
+- [x] 2.1 Read `server/src/keybar.test.ts`, `server/src/settings.test.ts`, `server/src/panes.test.ts` and the tests of `dictationSubmits` (`grep -rln dictationSubmits server/src`), and confirm they still describe the intended behaviour; record one line per module («tests up to date» or «tests updated/added in this change»). Tests that pin `DEFAULT_KEYBAR` with 📎 and 🎤, or a saved bar keeping `attach`/`mic`, are updated in group 3 before the code changes.
+  - `server/src/keybar.test.ts`: tests updated in this change (the default bar pins 📎 and 🎤; group 3).
+  - `server/src/settings.test.ts`: tests updated in this change (a saved bar keeps `mic`; group 3).
+  - `server/src/panes.test.ts`: tests up to date; tests added in this change (`runsClaudeCode`).
+  - `server/src/dictation.test.ts`: tests up to date (`dictationSubmits` keeps its behaviour).
+- [x] 2.2 Record that `web` has no test runner: its pure logic goes to `shared/` and is tested from `server/`; the buttons are checked by hand in group 4.
+
+## 3. Shared: the key bar without 📎 and 🎤, and «runs Claude Code»
+
+- [x] 3.1 In `server/src/keybar.test.ts`, write the tests first and see them fail: `sanitizeKeybar` drops buttons of kind `attach` and `mic` from a saved bar and keeps the others in their order (📎, 🎤, ↑, Enter → ↑, Enter); the default bar has no `attach` nor `mic`. In `server/src/settings.test.ts`, a saved settings file whose `keybar` holds them is read without them. Then remove `attach` and `mic` from `SPECIALS` and `DEFAULT_KEYBAR` in `shared/keybar.ts` (design D3) and see them pass.
+- [x] 3.2 In `server/src/panes.test.ts`, write the tests of `runsClaudeCode(pane)` (`command === 'claude'` true; a shell, `ssh`, and a shell with a Claude Code state left by the kit false) and see them fail; add it to `shared/panes.ts` (design D2) and use it in `dictationSubmits` (`shared/dictation.ts`) in place of its own comparison; see the new tests and the dictation tests pass.
+- [x] 3.3 Audit every producer and consumer of the `keybar` setting and of `KeybarButton`: `SettingsStore` (`server/src/settings.ts`, read and patch), the `settings` broadcast, `TerminalView` (the bar), `KeybarSettings` (Ajustes › Teclas) and any other `grep -rn "KeybarButton\|SPECIALS\|DEFAULT_KEYBAR" server/src web/src shared trello-extension/src`; confirm each handles a bar without `attach`/`mic` and record the list in this task.
+  - Producers: `KeybarSettings` (Ajustes › Teclas: `save` sends `{ t: 'settings', settings: { keybar } }`; its presets come from `DEFAULT_KEYBAR`, so 📎 and 🎤 are no longer offered) and `DEFAULT_KEYBAR` itself (`server/src/settings.ts` defaults).
+  - Consumers: `SettingsStore` (`server/src/settings.ts`: the saved file on read and every patch go through `sanitizeKeybar`, which drops unknown kinds), the `settings` broadcast (carries the sanitised value), `TerminalView` (renders the bar; its `attach` and `mic` cases go in group 4), `HubSettings.keybar` in `shared/types.ts` (typed by `KeybarButton`).
+  - `trello-extension/src` does not use the key bar.
+- [x] 3.4 Commit the group with `/ka:commit` once `pnpm --filter server test` and `pnpm --filter server typecheck` pass; this first commit carries the change's OpenSpec artifacts.
+
+## 4. Panel: the floating buttons (web)
+
+- [ ] 4.1 In `web/src/components/TerminalView.tsx`, add the `.term-actions` group in `.term-main` (design D1): `AttachButton` when `runsClaudeCode(pane)`, then `MicButton`, both with the `fab` class and `keepFocus` on `pointerdown` (design D4), rendered only when `!(pane.inMode || scrolledUp > 0)`; drop the key bar's `attach` and `mic` cases.
+- [ ] 4.2 In `web/src/components/Attach.tsx` and `web/src/components/Mic.tsx`, remove the `label` prop (only the bar set it) and let `AttachButton` take `onPointerDown`; the idle 🎤 always shows 🎤 (the `dictation-button` delta).
+- [ ] 4.3 In `web/src/components/WindowView.tsx`, remove the `.wv-bar` with the 🎤 above the terminal on a computer, and its CSS if nothing else uses it.
+- [ ] 4.4 In `web/src/styles.css`, style `.term-actions` (design D1, D5): the bottom right corner of `.term-main`, a column with the 🎤 at the bottom, the tap-mode clock and ✕ in a row growing to the left, `opacity: 0.6` idle and `1` on hover, active, focus-visible, `.rec` and `.busy`, colours from `:root`.
+- [ ] 4.5 Check by hand against an isolated hub (a `local` machine on its own tmux socket and `TMUX_TMPDIR`, as the testing standards and the touch-testing notes say), with `vite`, on a wide viewport and on a phone-sized one with touch emulation through CDP: with Claude Code (a pane whose command the hub reports as `claude`) both buttons float in the corner, above the key bar on the phone, and none shows above the terminal on the computer; on a shell only the 🎤; with dictation off only the 📎; scrolled back, the page buttons show and these hide, and they come back at the end; the key bar shows no 📎 nor 🎤 with the default bar and with a saved bar that had them; Ajustes › Teclas does not offer them; the 📎 opens the file chooser and the phone keyboard stays as it was after tapping either. Record what was checked in this task.
+- [ ] 4.6 Commit the group with `/ka:commit` once `pnpm --filter web typecheck` and `pnpm --filter server test` pass.
+
+## 5. Run tests, typecheck and lint
+
+- [ ] 5.1 Run `pnpm --filter server test`, `pnpm --filter server typecheck` and `pnpm --filter web typecheck`, and verify they pass.
+- [ ] 5.2 Run `ka scope`; run `ka features-check` and `ka docs-check` when it lists them, or record them as not applicable.
+
+## 6. Documentation and changelog
+
+- [ ] 6.1 Run `/ka:update-docs`: the web standards if they describe the key bar's own buttons or where the 🎤 is, and the README's lines on the key bar and dictation if they place the 📎 or the 🎤.
+- [ ] 6.2 Add a changelog entry with `/ka:changelog` for the user-visible flow: 📎 and 🎤 float over the terminal on every device, and leave the key bar (a saved bar loses them).
+- [ ] 6.3 Commit the group with `/ka:commit`.
+
+## 7. Review loop
+
+- [ ] 7.1 Run `/opsx:verify` and fix what it reports through the artifacts.
+- [ ] 7.2 Run `/ka:adversarial-review float-attach-and-dictation-buttons`: it applies because the change narrows `KeybarButton`, the `keybar` of the hub's settings file and of its `settings` broadcast, which a stored file already holds.
+- [ ] 7.3 Open the pull request with `/ka:commit --pr`.
+- [ ] 7.4 Run `/ka:review-pr` in rounds as the bounded review loop says; tick only once `ka review-rounds gate` passes and the pending suggestions have gone through `ka-evaluator`.
+
+## 8. Feature catalogue
+
+- [ ] 8.1 Run `/ka:update-features float-attach-and-dictation-buttons` for the new `terminal-buttons` capability and the modified `dictation-button` one.
+- [ ] 8.2 Run `ka features-check --strict` and verify it exits 0.
+- [ ] 8.3 Commit the catalogue with `/ka:commit`.
+
+## 9. E2E pipeline
+
+- [ ] 9.1 The project has no E2E suite: this step does not apply.
+
+## 10. Human review
+
+- [ ] 10.1 Ask the owner, with `AskUserQuestion`, who reviews the pull request, and record the answer here. Where the buttons sit over Claude Code's input box on a real phone is checked here.
+
+## 11. features-check before the archive
+
+- [ ] 11.1 Run `ka features-check --strict` as the last task before `/opsx:archive` and verify it exits 0.
+
+## Workflow follow-up
+
+- Archive with `/opsx:archive`, commit the archive moves with `/ka:commit`, merge with `gh pr merge --squash --match-head-commit <head>`, follow the `deploy` run, then offer to comment on and close Issue #95 and to remove the worktree.

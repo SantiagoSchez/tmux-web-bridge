@@ -25,10 +25,11 @@ export const KEYS = {
 } as const satisfies Record<string, { label: string; name: string; seq: string; csi?: string; tilde?: string }>;
 export type KeyName = keyof typeof KEYS;
 
-/** The bar's own buttons: they do something other than send keys. */
+/**
+ * The bar's own buttons: they do something other than send keys. Attaching and dictating
+ * are not among them: their buttons float over the terminal, and a saved bar loses them.
+ */
 export const SPECIALS = {
-  attach: { label: '📎', name: 'Adjuntar ficheros' },
-  mic: { label: '🎤', name: 'Dictado (solo con el dictado activado)' },
   ctrl: { label: 'Ctrl', name: 'Ctrl para la siguiente tecla' },
   alt: { label: 'Alt', name: 'Alt para la siguiente tecla' },
   prefix: { label: '', name: 'Prefijo de tmux de la máquina' },
@@ -61,10 +62,8 @@ export function sanitizeKeybarScale(raw: unknown): number | null {
 const key = (k: string, label = '', mods: { ctrl?: boolean; alt?: boolean } = {}): KeybarButton => ({ kind: 'key', label, key: k, ...mods });
 const special = (kind: SpecialKind): KeybarButton => ({ kind, label: '' });
 
-/** The bar as it always was. */
+/** The bar until the owner changes it in Ajustes › Teclas. */
 export const DEFAULT_KEYBAR: KeybarButton[] = [
-  special('attach'),
-  special('mic'),
   key('up'),
   key('down'),
   key('left'),

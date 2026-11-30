@@ -18,3 +18,11 @@ export function paneAt(window: WindowInfo, col: number, row: number, cols: numbe
   if (width > cols || height > rows) return undefined;
   return shown.find((p) => col >= p.left && col < p.left + p.width && row >= p.top && row < p.top + p.height);
 }
+
+/**
+ * Whether the pane runs Claude Code: the hub reports a Claude Code binary (named after its
+ * version) as `claude`. Not the kit's mark, which a shell keeps after Claude Code exits.
+ */
+export function runsClaudeCode(pane: Pick<PaneInfo, 'command'>): boolean {
+  return pane.command === 'claude';
+}

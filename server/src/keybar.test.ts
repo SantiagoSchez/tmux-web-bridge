@@ -24,10 +24,10 @@ test('labels and descriptions come from what the button does', () => {
   assert.equal(describe({ kind: 'text', label: '', text: '/clear', enter: true }), 'Escribe «/clear» y pulsa Enter');
 });
 
-test('the default bar is what the bar always had', () => {
+test('the default bar has the keys, without 📎 and 🎤 (they float over the terminal)', () => {
   assert.deepEqual(
     DEFAULT_KEYBAR.map((b) => b.label || defaultLabel(b)),
-    ['📎', '🎤', '↑', '↓', '←', '→', 'Enter', 'Ctrl', 'Alt', '', 'Esc', '⏎ línea', '⇧Tab', '^C', '1', '2', '3', 'Tab', 'PgUp', 'PgDn', '|', '~', '/', '-'],
+    ['↑', '↓', '←', '→', 'Enter', 'Ctrl', 'Alt', '', 'Esc', '⏎ línea', '⇧Tab', '^C', '1', '2', '3', 'Tab', 'PgUp', 'PgDn', '|', '~', '/', '-'],
   );
   assert.deepEqual(sanitizeKeybar(DEFAULT_KEYBAR), DEFAULT_KEYBAR);
 });
@@ -40,4 +40,21 @@ test('sanitizing trims labels and texts and caps the number of buttons', () => {
     { kind: 'key', label: '', key: 'ñ' },
   ]);
   assert.equal(sanitizeKeybar(null), null);
+});
+
+test('a saved bar loses 📎 and 🎤 and keeps its other buttons in their order', () => {
+  assert.deepEqual(
+    sanitizeKeybar([
+      { kind: 'attach', label: '' },
+      { kind: 'mic', label: 'Hablar' },
+      { kind: 'key', label: '', key: 'up' },
+      { kind: 'ctrl', label: '' },
+      { kind: 'key', label: '', key: 'enter' },
+    ]),
+    [
+      { kind: 'key', label: '', key: 'up' },
+      { kind: 'ctrl', label: '' },
+      { kind: 'key', label: '', key: 'enter' },
+    ],
+  );
 });

@@ -1,3 +1,4 @@
+import { runsClaudeCode } from './panes.js';
 import { parseShortcut, type Shortcut } from './shortcuts.js';
 import type { PaneInfo, PaneState } from './types.js';
 
@@ -48,7 +49,7 @@ const SUBMIT_STATES: ReadonlySet<PaneState> = new Set(['claude', 'done']);
  */
 export function dictationSubmits(send: boolean, pane: Pick<PaneInfo, 'state' | 'command' | 'inMode'> | null, text: string): boolean {
   if (!send || !pane?.state || pane.inMode || text.trim() === '') return false;
-  return pane.command === 'claude' && SUBMIT_STATES.has(pane.state);
+  return runsClaudeCode(pane) && SUBMIT_STATES.has(pane.state);
 }
 
 /** The dictation shortcut until the owner changes it (Ajustes › Atajos), in the form of `serializeShortcut` (shared/shortcuts.ts). */
