@@ -35,23 +35,30 @@ Alternatives considered:
 
 ### D2. The scroll count lives in `shared/scroll-back.ts`; a page down undoes only earlier page ups
 
-A pure function takes the state and one event (a dragged line up or down, a page up or down with the terminal's rows, «Ir al final») and returns the new state. The state holds `count`, how far back the panel believes the program is (the page buttons show while it is above zero), and `paged`, the rows that page ups added and no page down has undone yet. Neither goes below zero, and `paged` drops to zero whenever `count` does:
+A pure function takes the state and one event (a dragged line up or down, a page up or down with the terminal's rows, «Ir al final») and returns the new state. The state holds `count`, how far back the panel believes the program is (the page buttons show while it is above zero), and `paged`, the rows that page ups added and no page down has undone yet. Neither goes below zero, and `paged` never exceeds `count` (so it drops to zero whenever `count` does):
 
 | Event | New `count` | New `paged` |
 |---|---|---|
 | line dragged up | count + 1 | paged |
-| line dragged down | count − 1 | paged |
+| line dragged down | count − 1 | min(paged, count − 1) |
 | «Página anterior» | count + rows | paged + rows |
 | «Página siguiente» | count − min(rows, paged) | paged − min(rows, paged) |
 | «Ir al final» | 0 | 0 |
 
 `TerminalView` keeps the state and calls the function from the `line` handler, from `page` and from `scrollToEnd`; the resets when the pane changes or leaves copy mode go back to the empty state.
 
-A page down moves the program by the same amount a page up did, so taking back exactly what a page up added keeps the count honest; a page down never takes back what the finger added, because a wheel step and a page key move the program by different amounts. In wheel steps, a page up adds `rows` to the count and at most `rows` to how far back the program is, so the count stays at or above it, as long as a page key does not scroll the program further than `rows` wheel steps. That holds for Claude Code and for common editors, where one wheel step moves at least one line and a page key moves at most one screen. The function is tested from `server/src/scroll-back.test.ts`, as the web standards ask for the panel's pure logic.
+Why the count never reaches zero while the program is scrolled back, measured in wheel steps, with a page key that moves the program `p` steps and `p ≤ rows` (Claude Code and common editors: a wheel step moves at least one line, a page key at most one screen). Let `back` be how far back the program is. The invariant is `back ≤ (count − paged) + paged · p / rows`, which is at most `count`:
+
+- a drag moves `back` and `count − paged` by one in the same direction, or stops `back` at the end; a drag down that meets the `paged ≤ count` cap lowers `paged` instead, and the bound by `p / rows ≤ 1`;
+- a page up adds `p` to `back` and `p` to the bound;
+- a page down removes at most `p` from the bound and `p` from `back`, or stops `back` at the end, where the bound is still at or above zero because `paged ≤ count`.
+
+A page down moves the program by the same amount a page up did, so it takes back what a page up added and never what the finger added. The cap matters when the finger drags past the program's end: the program stops there and loses its page, so the rows a page down may still take back cannot be more than the count left (review round 2, R2-01). The function is tested from `server/src/scroll-back.test.ts`, as the web standards ask for the panel's pure logic.
 
 Alternatives considered:
 
 - Lower the count by `rows` on every page down, as before this change: that is the bug, because after a drag up the page down takes back more than the finger added.
+- Lower `paged` by one on every line dragged down: it also keeps `paged ≤ count`, but takes back pages the program still holds when the drag does not reach the end, which only keeps the buttons longer than needed.
 - Never lower the count on a page down (the first version of this change): after «Página anterior» and «Página siguiente» the program is back at its end, but the page buttons stayed and hid the 📎, the 🎤 and the keyboard until «Ir al final» or a drag of a whole screen. Review round 1 (R1-01); the owner chose to undo the page ups.
 - Lower it by a fraction of `rows`: any value is a guess about the program, and a guess that is too large brings the bug back.
 

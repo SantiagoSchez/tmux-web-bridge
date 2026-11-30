@@ -38,10 +38,16 @@
 - [x] 4.7 Repeat the check by hand of 4.3 with the fix: drag up then «Página siguiente» keeps the page buttons; a drag up, «Página anterior», «Página siguiente» and a drag down as long as the first hide them. Record what was seen here.
   - Same isolated setup as 4.3. A: 10 lines back (vim 557 → 527), «Página siguiente» kept the three buttons, «Ir al final» hid them. B: 10 lines back (vim at 539), «Página anterior» (497), «Página siguiente» (539) kept them, 10 lines dragged towards the end (569) hid them. Everything stopped afterwards.
 - [x] 4.8 Commit the fix of round 1 with `/ka:commit` once `pnpm --filter server test`, `pnpm --filter server typecheck` and `pnpm --filter web typecheck` pass.
+- [x] 4.9 Fix of review round 2 (R2-01): add a failing test to `server/src/scroll-back.test.ts` for «Dragging past the end between the pages» («Página anterior», twenty lines down past the end, twenty back up, «Página siguiente»: the count stays above zero), and one that checks the invariant of design D2 against a model of a program that stops at its end, for every page size from 1 to `rows` wheel steps over all short sequences of steps; see them fail.
+  - Both failed before the cap; the model found «↑ ↑ ↓ ↓ PgUp ↓ ↓ ↑ ↑ PgDn» with a one-step page, leaving the count at 0 with the program one step back. Removing the cap again makes both fail.
+- [x] 4.10 Keep `paged` at or below `count` in `scrollBack` (`shared/scroll-back.ts`) and say why in its docstring; verify `scroll-back.test.ts` passes.
+  - `scroll-back.test.ts`: 10 pass (the model walks every sequence of 10 steps for pages of 1 to 6 steps on a 6-row terminal).
+- [x] 4.11 Commit the fix of round 2 with `/ka:commit` once `pnpm --filter server test`, `pnpm --filter server typecheck` and `pnpm --filter web typecheck` pass.
 
 ## 5. Checks
 
 - [x] 5.1 Run `pnpm --filter server test`, `pnpm --filter server typecheck` and `pnpm --filter web typecheck` and verify they pass.
+  - After the fix of round 2: `pnpm --filter server test`: 638 pass, 0 fail; both typechecks exit 0.
   - After the fix of round 1: `pnpm --filter server test`: 636 pass, 0 fail; both typechecks exit 0.
   - `pnpm --filter server test`: 633 pass, 0 fail; both typechecks exit 0.
 - [x] 5.2 Run `ka scope`; run `ka features-check` and `ka docs-check` when it lists them, or record them as not applicable.
@@ -56,6 +62,7 @@
 ## 7. Review loop
 
 - [x] 7.1 Run `/opsx:verify` and fix what it reports through the artifacts.
+  - After the fix of round 2: no critical issue or warning; the seven scenarios of the page-buttons requirement have a test, D2 (with the `paged ≤ count` cap and its invariant) followed, `openspec validate --strict` passes. The decision of 7.2 still holds.
   - After the fix of round 1: no critical issue or warning; the six scenarios of the page-buttons requirement have a test in `scroll-back.test.ts`, D2 (now with `paged`) followed, `openspec validate --strict` passes. The decision of 7.2 still holds.
   - No critical issue or warning. Both requirements are implemented (`server/src/host.ts` error branch; `shared/scroll-back.ts` used from the `line` handler, `page` and `scrollToEnd` of `TerminalView.tsx`), D1 and D2 followed, `openspec validate --strict` passes. Eight of the nine scenarios have a test; «Another machine keeps publishing» rests on the existing per-machine lists of `checkLimits`, which this change does not touch. The decision of 7.2 holds.
 - [x] 7.2 The adversarial review does not apply: the change touches no message or job payload (the `host` and `tree` messages keep their shape; a disconnected machine sends an empty `limits`, which a machine with no statusline already sends), no dependency wiring (`index.ts` does not change) and no migration.

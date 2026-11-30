@@ -36,7 +36,11 @@ export function scrollBack(state: ScrollState, step: ScrollStep): ScrollState {
   return settle(state.count - undo, state.paged - undo);
 }
 
-/** Neither goes below zero, and nothing is left to take back at the end. */
+/**
+ * Neither goes below zero, and `paged` never exceeds `count`: a drag down past the program's
+ * end stops the program there, and the page it held is lost, so a later «Página siguiente»
+ * may take back no more than the count left.
+ */
 function settle(count: number, paged: number): ScrollState {
-  return count <= 0 ? AT_END : { count, paged: Math.max(0, paged) };
+  return count <= 0 ? AT_END : { count, paged: Math.min(count, Math.max(0, paged)) };
 }

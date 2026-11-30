@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { AT_END, type ScrollStep, scrollBack } from '../../shared/scroll-back.js';
+import { AT_END, type ScrollState, type ScrollStep, scrollBack } from '../../shared/scroll-back.js';
 
 const ROWS = 24;
 const up: ScrollStep = { kind: 'line', dir: -1 };
@@ -31,6 +31,37 @@ test('ten lines up, «Página anterior», ten more up, then «Página siguiente�
 
 test('«Página siguiente» with no «Página anterior» left to undo changes nothing', () => {
   assert.equal(after(...times(10, up), pageUp, pageDown, pageDown), 10);
+});
+
+test('«Página anterior», a drag past the end and back up, then «Página siguiente», keep the page buttons', () => {
+  assert.ok(after(pageUp, ...times(20, down), ...times(20, up), pageDown) > 0);
+});
+
+test('the count never falls below how far back a program that stops at its end is', () => {
+  // The program, in wheel steps: a page key moves it `page` steps, at most a screen's rows,
+  // and it stops at its end. Every sequence of up to DEPTH single steps, for every page size.
+  const rows = 6;
+  const DEPTH = 10;
+  const steps: ScrollStep[] = [up, down, { kind: 'page', dir: 'up', rows }, { kind: 'page', dir: 'down', rows }];
+  const move = (back: number, step: ScrollStep, page: number) => {
+    if (step.kind === 'line') return Math.max(0, back - step.dir);
+    if (step.kind === 'page') return Math.max(0, step.dir === 'up' ? back + page : back - page);
+    return 0;
+  };
+  const names = ['↑', '↓', 'PgUp', 'PgDn'];
+  const path: string[] = [];
+  for (let page = 1; page <= rows; page++) {
+    const walk = (state: ScrollState, back: number) => {
+      if (state.count < back) assert.fail(`page of ${page}: ${path.join(' ')} leaves the count at ${state.count}, the program ${back} back`);
+      if (path.length === DEPTH) return;
+      steps.forEach((step, i) => {
+        path.push(names[i]);
+        walk(scrollBack(state, step), move(back, step, page));
+        path.pop();
+      });
+    };
+    walk(AT_END, 0);
+  }
 });
 
 test('«Ir al final» hides the page buttons, however far up the pane was', () => {

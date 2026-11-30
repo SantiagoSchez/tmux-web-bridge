@@ -30,6 +30,12 @@ A full-screen program (Claude Code, an editor) does not report whether it is scr
 - **WHEN** the owner taps «Página siguiente» once
 - **THEN** the page buttons still show
 
+#### Scenario: Dragging past the end between the pages
+
+- **GIVEN** Claude Code scrolled back, and the owner tapped «Página anterior», dragged the text down past the program's end and dragged it back up by twenty lines
+- **WHEN** the owner taps «Página siguiente»
+- **THEN** the page buttons still show
+
 #### Scenario: Back to the end with «Ir al final»
 
 - **GIVEN** Claude Code scrolled back, with the page buttons showing

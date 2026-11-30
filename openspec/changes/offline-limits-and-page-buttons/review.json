@@ -22,6 +22,22 @@
         "question": 1,
         "nitpick": 1
       }
+    },
+    {
+      "n": 2,
+      "budgetRound": 2,
+      "mode": "incremental",
+      "sha": "0c9d9585fa76789da36ed3f47c8b98d49a545d04",
+      "counted": true,
+      "source": "review-pr",
+      "at": "2026-11-30T20:40:47.362Z",
+      "counts": {
+        "critical": 0,
+        "required": 1,
+        "suggestion": 0,
+        "question": 0,
+        "nitpick": 0
+      }
     }
   ],
   "findings": [
@@ -35,8 +51,8 @@
       "origin": "introduced",
       "round": 1,
       "sha": "5307c365e64274c43a017cb4150aae7791a8d548",
-      "state": "open",
-      "fixedIn": null,
+      "state": "fixed",
+      "fixedIn": 2,
       "reopened": 0,
       "reason": "The owner wants a page down to undo only the page ups not yet undone, never the dragged lines: a page up then page down round trip must leave the page buttons hidden and the 📎, 🎤 and keyboard back",
       "score": null,
@@ -53,6 +69,24 @@
       "origin": "introduced",
       "round": 1,
       "sha": "5307c365e64274c43a017cb4150aae7791a8d548",
+      "state": "fixed",
+      "fixedIn": 2,
+      "reopened": 0,
+      "reason": null,
+      "score": null,
+      "scoreReason": null,
+      "followUp": null
+    },
+    {
+      "id": "R2-01",
+      "severity": "REQUIRED",
+      "path": "shared/scroll-back.ts",
+      "symbol": "scrollBack",
+      "line": 33,
+      "title": "A drag down lowers count but not paged: dragging past the program's end, back up and «Página siguiente» brings the count to zero while the program is still scrolled back; D2's guarantee argument ignores the program stopping at its end",
+      "origin": "introduced",
+      "round": 2,
+      "sha": "0c9d9585fa76789da36ed3f47c8b98d49a545d04",
       "state": "open",
       "fixedIn": null,
       "reopened": 0,
