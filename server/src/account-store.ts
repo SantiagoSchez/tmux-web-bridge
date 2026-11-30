@@ -142,6 +142,8 @@ export class AccountStore {
     if (!acc) {
       acc = { id, alias: alias?.trim() || this.uniqueAlias(email), email, oauthAccount: { ...oauthAccount }, logins: [] };
       this.data.accounts.push(acc);
+      // A removed account back (from the panel or a new /login): no machine must leave it any more.
+      for (const [host, leave] of Object.entries(this.data.leaving)) if (leave === id) delete this.data.leaving[host];
     } else {
       // What Claude Code wrote there is fresher than ours (it reads the profile itself).
       acc.oauthAccount = { ...acc.oauthAccount, ...oauthAccount };
@@ -304,14 +306,10 @@ export class AccountStore {
     this.save();
   }
 
-  /**
-   * A login made from the panel: a spare one of its account (created if new). An account
-   * the owner removed and adds again is wanted once more: no machine must leave it.
-   */
+  /** A login made from the panel: a spare one of its account (created if new). */
   addLogin(oauthAccount: Record<string, unknown>, cred: OAuthCred, info: { alias?: string; plan?: string; orgName?: string }): StoredAccount {
     const id = accountId(oauthAccount);
     if (!id) throw new Error('El login no dice de qué cuenta es');
-    for (const [host, leave] of Object.entries(this.data.leaving)) if (leave === id) delete this.data.leaving[host];
     const acc = this.ensure(id, oauthAccount, info.alias);
     if (info.plan) acc.plan = info.plan;
     if (info.orgName) acc.orgName = info.orgName;

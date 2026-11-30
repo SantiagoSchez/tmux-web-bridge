@@ -45,6 +45,8 @@ export class AccountManager extends EventEmitter {
   private readonly inspected = new Map<string, number>();
   private readonly inspecting = new Map<string, Promise<void>>();
   private readonly switching = new Set<string>();
+  /** The account each machine in `switching` is going to (none for a logout). */
+  private readonly switchingTo = new Map<string, string>();
   private readonly pending = new Map<string, PendingLogin & { at: number }>();
   /** When each machine whose move off a removed account failed may be tried again (epoch ms). */
   private readonly retireAt = new Map<string, number>();
@@ -263,6 +265,7 @@ export class AccountManager extends EventEmitter {
     const acc = this.store.get(accId);
     if (!acc) return Promise.reject(new Error('Cuenta desconocida'));
     this.switching.add(hostId);
+    this.switchingTo.set(hostId, accId);
     this.changed();
     return this.serial(async () => {
       let ok = false;
@@ -301,6 +304,7 @@ export class AccountManager extends EventEmitter {
         console.log(`[cuentas] ${hostId}: ahora con ${acc.alias}`);
       } finally {
         this.switching.delete(hostId);
+        this.switchingTo.delete(hostId);
         this.changed();
         // Whatever happened halfway, the machine says what it has now.
         if (!ok) setTimeout(() => void this.inspect(hostId, true), 1000);
@@ -367,7 +371,10 @@ export class AccountManager extends EventEmitter {
   async remove(accId: string): Promise<AccountRemovalOutcome[]> {
     const acc = this.store.get(accId);
     if (!acc) throw new Error('Cuenta desconocida');
-    const busy = this.store.machinesOn(accId).filter((h) => this.switching.has(h));
+    // A machine leaving it or going to it: the switch would find the account gone halfway.
+    const onIt = this.store.machinesOn(accId).filter((h) => this.switching.has(h));
+    const goingTo = [...this.switchingTo].filter(([h, to]) => to === accId && !onIt.includes(h)).map(([h]) => h);
+    const busy = [...onIt, ...goingTo];
     if (busy.length) throw new Error(`Espera a que termine el cambio de cuenta de ${busy.map((h) => this.hosts.get(h)?.name ?? h).join(', ')}`);
     const leaving = this.inOrder(this.store.remove(accId, [...this.hosts.keys()]));
     this.polls.delete(accId);
@@ -397,8 +404,13 @@ export class AccountManager extends EventEmitter {
    * a look RETRY_AFTER later at least.
    */
   private async moveOff(hostId: string): Promise<AccountRemovalOutcome> {
+    // A switch already queued (one from the machine's menu) ends first: it may take it off.
+    await this.serial(async () => {});
     const leave = this.store.leavingAccount(hostId);
-    if (!leave) return { host: hostId, did: 'pending' };
+    if (!leave) {
+      const now = this.store.hostAccount(hostId);
+      return now ? { host: hostId, did: 'switched', to: now } : { host: hostId, did: 'loggedOut' };
+    }
     const tried: string[] = [];
     try {
       for (;;) {

@@ -45,6 +45,10 @@
 - [x] 6.7 Make `retire` run once per machine at a time in `server/src/accounts.ts`: a call while one is under way for that machine gets that one's outcome (design D5); verify 6.6 passes.
   - Before the fix the race showed whichever side lost: the look logged «no se pudo sacar de la cuenta quitada: Ya se está cambiando la cuenta de mac», or the removal reported `failed`; the test checks both. It passed three runs in a row after the fix.
 - [x] 6.8 Commit with `/ka:commit` once `pnpm --filter server test` and `pnpm --filter server typecheck` pass.
+- [x] 6.9 Found by `/ka:adversarial-review` (findings 1, 2, 3, 8): write failing tests in `server/src/accounts.test.ts`. Store (design D4): the removed account adopted again through a new `/login` on another machine clears `mac`'s pending move, and `mac` seen with its s1 login is shown on s1. Manager (design D2, D5): a removal while a machine is being switched to the account is refused with «Espera a que termine el cambio de cuenta de …» and the account stays; a machine switched from its menu while the removal moves an earlier one is reported `switched` to the account it is on, with no failure; removing an account no machine uses answers `[]`, forgets it and touches no machine. See them fail.
+- [x] 6.10 Clear the `leaving` entries of an account when `ensure()` creates it (instead of in `addLogin` only) in `server/src/account-store.ts`; in `server/src/accounts.ts`, keep the account each switch goes to and refuse `remove` while one goes to it, and make `retire` wait for the queued switches and report the machine's current account when it has nothing left to leave; verify 6.9 passes.
+  - The store test, the refused removal and the report of a machine switched by hand failed before the fix; the test of removing an unused account passed from the start (a coverage gap, not a bug). 602 server tests pass, both typechecks are clean.
+- [x] 6.11 Commit with `/ka:commit` once `pnpm --filter server test` and `pnpm --filter server typecheck` pass.
 
 ## 7. The menu and the confirm dialog (web)
 
@@ -68,8 +72,9 @@
 
 ## 10. Review loop
 
-- [ ] 10.1 Run `/opsx:verify` and fix what it reports through the artifacts.
-- [ ] 10.2 Run `/ka:adversarial-review remove-account-in-use`: it applies because the change alters a message payload (the `AccountOp` websocket action and its results) and the data `accounts.json` keeps.
+- [x] 10.1 Run `/opsx:verify` and fix what it reports through the artifacts.
+- [x] 10.2 Run `/ka:adversarial-review remove-account-in-use`: it applies because the change alters a message payload (the `AccountOp` websocket action and its results) and the data `accounts.json` keeps.
+  - Two MEDIUM findings (the removed account back through a `/login` on another machine left a pending move off it; a removal during a switch to the account brought it back and reported a failure) and six LOW. Fixed through the artifacts in 6.9 to 6.11, with LOW 3 (a `pending` outcome for a connected machine), 6 (the spec said «the next look»; the code waits 5 minutes) and 8 (no test for removing an unused account). Not fixed: LOW 4 (a `/login` by hand between the last look and the move is overwritten; the login comes back as spare, nothing is lost), LOW 5 (whether a running Claude Code writes its login back after a logout: added to the owner's check in 13.1) and LOW 7 (the tests' double casts follow the existing `fakeMachine` pattern). The fix touches no payload, wiring or migration, so the review does not run again.
 - [ ] 10.3 Open the pull request with `/ka:commit --pr`.
 - [ ] 10.4 Run `/ka:review-pr` in rounds as the bounded review loop says; tick only once `ka review-rounds gate` passes and pending suggestions have gone through `ka-evaluator`.
 
@@ -85,7 +90,7 @@
 
 ## 13. Human review
 
-- [ ] 13.1 Ask the owner, with `AskUserQuestion`, who reviews the pull request, and record the answer here. Left for the owner: a logout on a real Mac and a real Linux machine leaves Claude Code asking for `/login` (design D6).
+- [ ] 13.1 Ask the owner, with `AskUserQuestion`, who reviews the pull request, and record the answer here. Left for the owner: a logout on a real Mac and a real Linux machine leaves Claude Code asking for `/login`, and a Claude Code session left open past a token refresh does not write the removed login back (design D6).
 
 ## 14. features-check before the archive
 
