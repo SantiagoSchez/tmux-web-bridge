@@ -8,7 +8,7 @@ See proposal.md for the problem. What shapes the fix:
 - The hub reads it into each host's `limits` (`RateLimits[]`), and `checkNow()` in `server/src/index.ts` runs `checkLimits()` (`server/src/limits-check.ts`) over every host against the accounts the hub keeps. Its `kept` readings are the only ones the panel gets (`host`/`tree` messages), the usage history adds (`usage.add`) and the automatic switch reads (`readings` of `AccountManager` and `AccountRotation`).
 - The strip (`web/src/components/LimitsBar.tsx`) adds a row for every email in the hosts' readings that no account the hub keeps has. That is the row a removed account leaves behind.
 - When the accounts change, the `change` handler of `index.ts` runs `checkNow()` again and re-sends every host whose kept readings moved (`sent.hostsChanged`).
-- A machine in the panel seen with an account the hub does not keep brings it back (`observe()` adopts its login), except a machine that must leave that removed account (`leaving`). So, after a removal, only a machine still leaving the account publishes new readings under its email.
+- A machine in the panel seen with an account the hub does not keep brings it back (`observe()` adopts its login), except a machine that must leave that removed account (`leaving`). The hub looks at one Claude Code config folder per machine (the one its tmux names, `host-creds.ts`) and adopts only a login with a refresh token, while the statusline publishes for every folder. So, after a removal, new readings under its email come from a machine still leaving the account, or from a Claude Code the hub does not look at.
 
 ## Goals / Non-Goals
 
@@ -44,6 +44,7 @@ See proposal.md for the problem. What shapes the fix:
 ## Risks / Trade-offs
 
 - [A machine still leaving a removed account (a pending one that connects with a Claude open) uses it until the hub moves it off] → Its readings are not shown meanwhile; the panel already shows the machine as pending to leave the account.
+- [A Claude Code the hub does not look at (another `CLAUDE_CONFIG_DIR` of a machine, or a login without a refresh token) keeps using the removed account] → Its readings are hidden from the strip, the usage history and the automatic switch until the owner adds the account again from the panel; a `/login` in that folder does not bring it back. Accepted by the owner (review finding R2-01): the owner removes an account they no longer use. The alternative, dropping the readings published after the removal only from the machines leaving the account, needs the removal time and those machines per email.
 - [A machine whose `~/.claude.json` names the removed account while its login is of another one publishes that login's readings under the removed email] → They are dropped; they were already labelled with the wrong account.
 
 ## Migration Plan

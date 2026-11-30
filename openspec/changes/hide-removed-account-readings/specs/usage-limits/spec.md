@@ -18,6 +18,12 @@ When the owner removes an account from the hub, the hub SHALL drop every statusl
 - **WHEN** its statusline publishes a reading under s1's email
 - **THEN** the usage strip shows no row for s1, neither then nor after the machine is moved off it
 
+#### Scenario: A Claude Code the hub does not look at
+
+- **GIVEN** s1 was removed, and a Claude Code in a config folder of a machine that the hub does not look at is still logged in with it
+- **WHEN** its statusline publishes a reading under s1's email
+- **THEN** the usage strip shows no row for s1 until s1 is added to the hub again
+
 #### Scenario: Another account with the same email
 
 - **GIVEN** the hub keeps account s2, whose email is the same as removed account s1's

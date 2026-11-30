@@ -24,6 +24,7 @@
   - Done after the fix of round 1: the hub booted on an `accounts.json` with no `removedEmails` and printed its ready line. With two fake machines, both carrying a reading of s1, removing s1 dropped both from the `tree`/`host` messages, kept s2's and saved `removedEmails: ["s1@example.com"]`. A reading published under s1 after the removal stayed hidden, and so did every s1 reading after a restart.
 - [x] 4.4 Commit groups 3 and 4 with `/ka:commit` once `pnpm --filter server test` and the server and web typechecks pass; this first commit carries the change's OpenSpec artifacts.
 - [x] 4.5 Commit the fix of review round 1 (groups 3 and 4 again, with the corrected artifacts) with `/ka:commit` once `pnpm --filter server test` and the server and web typechecks pass.
+- [x] 4.6 Fix of review round 2 (R2-01, accepted as a risk by the owner): say in the JSDoc of `ofRemoved` (`server/src/limits-check.ts`) that a later reading may also come from a Claude Code the hub does not look at, and that it is dropped all the same; name the scenario «A Claude Code the hub does not look at» in the test of a reading published after the removal; in `README.md`, say the row comes back when the account is added again from the panel, not with a `/login`. Commit with `/ka:commit` once `pnpm --filter server test` and the server typecheck pass.
 
 ## 5. Checks
 
@@ -40,7 +41,7 @@
 
 ## 7. Review loop
 
-- [x] 7.1 Run `/opsx:verify` and fix what it reports through the artifacts.
+- [ ] 7.1 Run `/opsx:verify` and fix what it reports through the artifacts.
   - After the fix of round 1: no critical issue or warning; the six scenarios of «A removed account's statusline readings are not shown» are tested, D1 and D2 followed, `openspec validate --strict` passes. The decision of 7.2 still holds.
 - [x] 7.2 The adversarial review does not apply: the change touches no message or job payload (the panel gets fewer readings through the same messages), no dependency wiring (one more argument where `checkNow` already calls `checkLimits`) and no migration (one optional key in `accounts.json`).
 - [x] 7.3 Open the pull request with `/ka:commit --pr`.

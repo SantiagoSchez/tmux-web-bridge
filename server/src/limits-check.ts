@@ -67,8 +67,9 @@ export interface LimitsCheck {
 /**
  * Whether a reading is of an account the owner removed: published under one of the
  * `removed` emails, whenever, and no account the hub keeps has that email. After the
- * removal only a machine still leaving the account publishes under it: a machine seen
- * using it again brings it back.
+ * removal, a reading under it comes from a machine still leaving the account, or from a
+ * Claude Code the hub does not look at (another config folder of a machine, a login
+ * without a refresh token): both are dropped until the account is added again.
  */
 function ofRemoved(l: RateLimits, accounts: ClaudeAccount[], removed: ReadonlySet<string>): boolean {
   return l.account !== undefined && removed.has(l.account) && !accounts.some((a) => a.email === l.account);

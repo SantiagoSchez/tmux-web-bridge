@@ -185,7 +185,7 @@ function s1At(at: number): RateLimits {
 
 test("a removed account's readings are neither kept nor counted as mislabelled, whenever they were published", () => {
   const before = s1At(REMOVED_AT - 60);
-  // From a machine still leaving s1.
+  // From a machine still leaving s1, or from a Claude Code the hub does not look at.
   const after = s1At(REMOVED_AT + 60);
   const other = under('s2@example.com', reading(S2_FIVE, S2_SEVEN));
   const r = checkLimits([host('claude', [before, other]), host('mac', [after])], [s2], NOW, removed);

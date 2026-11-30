@@ -7,7 +7,7 @@ After «Quitar del hub» (PR #99), the removed account still shows in the usage 
 ## What Changes
 
 - The hub remembers, with its accounts, the email of each account removed.
-- Every statusline reading published under that email is dropped where the hub checks every reading (`checkLimits`), whenever it was published: the panel never receives it, and neither the usage history nor the automatic switch reads it. A reading published after the removal can only come from a machine the hub is still moving off the account (a machine in the panel that uses it again brings the account back), so it is dropped too.
+- Every statusline reading published under that email is dropped where the hub checks every reading (`checkLimits`), whenever it was published: the panel never receives it, and neither the usage history nor the automatic switch reads it. A reading published after the removal comes from a machine the hub is still moving off the account, or from a Claude Code the hub does not look at (in another config folder of a machine, or logged in without a refresh token) that still uses it. Both are dropped too: the owner removes an account they no longer use, and adds it again from the panel to see it.
 - Nothing is dropped when an account the hub keeps has the same email: those readings may be of it.
 - The hub forgets the removed email only when the account comes back (added from the panel or adopted from a machine). It does not forget it after a while: a machine that does not run Claude Code keeps the reading as long as its tmux runs, since the kit drops an old entry only when it writes a new one.
 
