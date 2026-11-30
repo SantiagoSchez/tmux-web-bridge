@@ -150,16 +150,115 @@ test('a login seen back on a machine is not also kept as spare', withDir((dir) =
   assert.equal(store.info([]).list[0].spare, 0);
 }));
 
-test('aliases are unique; an account in use cannot be removed', withDir((dir) => {
+test('aliases are unique', withDir((dir) => {
   const store = new AccountStore(dir);
   store.observe('mac', seen('max'));
   store.addLogin({ ...oauthAccount('other'), emailAddress: 'max@other.com' }, cred('o'), {});
   assert.equal(store.get('acc-other:org-other')!.alias, 'max-2');
   assert.throws(() => store.rename('acc-other:org-other', 'max'), /Ya hay/);
   store.rename('acc-other:org-other', 'team-tdl');
-  assert.throws(() => store.remove('acc-max:org-max'), /La usa mac/);
-  store.remove('acc-other:org-other');
-  assert.equal(store.get('acc-other:org-other'), undefined);
+  assert.equal(store.get('acc-other:org-other')!.alias, 'team-tdl');
+}));
+
+// ---------------------------------------------------------------- removing an account in use
+
+const S1 = 'acc-s1:org-s1';
+
+test('removing an account in use forgets it at once, and its machines in the panel must leave it', withDir((dir) => {
+  const store = new AccountStore(dir);
+  store.observe('mac', seen('s1'));
+  store.observe('linux-box', seen('s1', cred('s1-b')));
+  store.observe('gone-box', seen('s1', cred('s1-c')));
+  store.addLogin(oauthAccount('s1'), cred('s1-d'), {});
+  store.observe('dev-box', seen('s2'));
+  // gone-box is no longer in the panel.
+  assert.deepEqual(store.remove(S1, ['mac', 'linux-box', 'dev-box']).sort(), ['linux-box', 'mac']);
+  assert.equal(store.get(S1), undefined);
+  assert.deepEqual(store.info([]).list.map((a) => a.alias), ['s2']);
+  assert.equal(store.leavingAccount('mac'), S1);
+  assert.equal(store.leavingAccount('linux-box'), S1);
+  assert.equal(store.leavingAccount('gone-box'), null);
+  assert.equal(store.leavingAccount('dev-box'), null);
+  assert.equal(store.hostAccount('gone-box'), null);
+  assert.equal(store.hostAccount('dev-box'), 'acc-s2:org-s2');
+}));
+
+test("a leaving machine still on the removed account is not adopted, even with a renewed login: the account does not come back", withDir((dir) => {
+  const store = new AccountStore(dir);
+  store.observe('mac', seen('s1'));
+  store.remove(S1, ['mac']);
+  store.observe('mac', seen('s1', cred('s1-renewed')));
+  assert.equal(store.get(S1), undefined);
+  assert.equal(store.info([]).list.length, 0);
+  assert.equal(store.hostAccount('mac'), null);
+  assert.equal(store.leavingAccount('mac'), S1);
+}));
+
+test('a leaving machine seen with another account, or logged out, leaves nothing pending; a later /login with the removed account is adopted', withDir((dir) => {
+  const store = new AccountStore(dir);
+  store.observe('mac', seen('s1'));
+  store.observe('linux-box', seen('s1', cred('s1-b')));
+  store.remove(S1, ['mac', 'linux-box']);
+  store.observe('mac', seen('s2'));
+  assert.equal(store.leavingAccount('mac'), null);
+  assert.equal(store.hostAccount('mac'), 'acc-s2:org-s2');
+  store.observe('linux-box', { oauthAccount: null, cred: null });
+  assert.equal(store.leavingAccount('linux-box'), null);
+  store.observe('mac', seen('s1', cred('s1-new')));
+  assert.equal(store.hostAccount('mac'), S1);
+  assert.deepEqual(store.get(S1)!.logins.map((l) => [l.cred.refreshToken, l.host]), [['rt-s1-new', 'mac']]);
+}));
+
+test('a switch away from the removed account does not file its login back, and leaves nothing pending', withDir((dir) => {
+  const store = new AccountStore(dir);
+  store.observe('mac', seen('s1'));
+  const s2 = store.addLogin(oauthAccount('s2'), cred('s2'), {});
+  store.remove(S1, ['mac']);
+  store.commitSwitch('mac', seen('s1', cred('s1-renewed')), s2.logins[0].id, cred('s2'));
+  assert.equal(store.get(S1), undefined);
+  assert.equal(store.hostAccount('mac'), s2.id);
+  assert.equal(store.leavingAccount('mac'), null);
+}));
+
+test('a logout leaves the machine with no account: a removed login is dropped, any other comes back as spare', withDir((dir) => {
+  const store = new AccountStore(dir);
+  store.observe('mac', seen('s1'));
+  store.observe('linux-box', seen('s2'));
+  store.remove(S1, ['mac', 'linux-box']);
+  store.commitLogout('mac', seen('s1', cred('s1-renewed')));
+  assert.equal(store.get(S1), undefined);
+  assert.equal(store.hostAccount('mac'), null);
+  assert.equal(store.leavingAccount('mac'), null);
+  store.commitLogout('linux-box', seen('s2', cred('s2-renewed')));
+  assert.equal(store.hostAccount('linux-box'), null);
+  assert.deepEqual(store.get('acc-s2:org-s2')!.logins.map((l) => [l.cred.refreshToken, l.host]), [['rt-s2-renewed', null]]);
+}));
+
+test('adding the removed account again from the panel cancels the moves off it', withDir((dir) => {
+  const store = new AccountStore(dir);
+  store.observe('mac', seen('s1'));
+  store.observe('linux-box', seen('s2'));
+  store.observe('dev-box', seen('s1', cred('s1-b')));
+  store.remove(S1, ['mac', 'dev-box']);
+  store.remove('acc-s2:org-s2', ['linux-box']);
+  store.addLogin(oauthAccount('s1'), cred('s1-new'), {});
+  assert.equal(store.leavingAccount('mac'), null);
+  assert.equal(store.leavingAccount('dev-box'), null);
+  assert.equal(store.leavingAccount('linux-box'), 'acc-s2:org-s2');
+  store.observe('mac', seen('s1'));
+  assert.equal(store.hostAccount('mac'), S1);
+}));
+
+test('the moves still pending survive a restart, and a file written before them loads with none', withDir((dir) => {
+  const store = new AccountStore(dir);
+  store.observe('mac', seen('s1'));
+  store.remove(S1, ['mac']);
+  assert.equal(new AccountStore(dir).leavingAccount('mac'), S1);
+  writeFileSync(join(dir, 'accounts.json'), JSON.stringify({ accounts: [], hosts: { mac: null } }), { mode: 0o600 });
+  const old = new AccountStore(dir);
+  assert.equal(old.leavingAccount('mac'), null);
+  old.observe('mac', seen('s1'));
+  assert.equal(old.hostAccount('mac'), S1);
 }));
 
 test('the panel never gets a token', withDir((dir) => {

@@ -346,7 +346,7 @@ export class AccountManager extends EventEmitter {
         this.changed();
         return { ok: true };
       case 'remove':
-        this.store.remove(String(op.account));
+        this.store.remove(String(op.account), [...this.hosts.keys()]);
         this.polls.delete(String(op.account));
         this.changed();
         return { ok: true };
