@@ -20,9 +20,10 @@
 
 ## 4. The button in the viewer
 
-- [ ] 4.1 Add «Abrir carpeta» to `FileView` in `web/src/components/Files.tsx` (design D3): after «Abrir aparte» or «Descargar», disabled while its request runs, a toast «Carpeta abierta en <máquina>» on success and an error toast with the hub's message on failure; verify `pnpm --filter web typecheck` passes.
-- [ ] 4.2 Check by hand against an isolated hub, on a wide and a phone-sized viewport: the button for a text, an HTML, an image and a binary file; the success toast; the error toast for a machine with no graphical session and for a deleted file.
-- [ ] 4.3 Commit the group with `/ka:commit` once the web typecheck passes.
+- [x] 4.1 Add «Abrir carpeta» to `FileView` in `web/src/components/Files.tsx` (design D3): after «Abrir aparte» or «Descargar», disabled while its request runs, a toast «Carpeta abierta en <máquina>» on success and an error toast with the hub's message on failure; verify `pnpm --filter web typecheck` passes.
+- [x] 4.2 Check by hand against an isolated hub, on a wide and a phone-sized viewport: the button for a text, an HTML, an image and a binary file; the success toast; the error toast for a machine with no graphical session and for a deleted file.
+  - Done at 1280×800 on the fake macOS host: «Abrir carpeta» follows «Abrir aparte» for a text file (`src/app con espacio.ts`), an HTML page and an image, and «Descargar» for a binary file; each press showed «Carpeta abierta en <machine>» and `open` received `-R` with that file's path. A file deleted while its viewer was open gave the error toast «No existe en <machine>». At 390×844 on the Linux host with no display, the button wraps to a second row and the error toast reads «<machine> no tiene una sesión gráfica donde abrir la carpeta».
+- [x] 4.3 Commit the group with `/ka:commit` once the web typecheck passes.
 
 ## 5. Run tests, typecheck and lint
 
