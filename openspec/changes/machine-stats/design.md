@@ -101,7 +101,7 @@ Linux: the maximum `temp*_input` (millidegrees) of the `/sys/class/hwmon/*` whos
 In `Tree.tsx`, `HostBlock` renders a `MachineLoad` component right after the `.host-head` div (both header forms), outside the fold button and the drag handle, so a tap on it neither folds nor drags the machine. It reads `machineStats.value[host.id]` and renders nothing when the host is not `ok` or has no reading.
 
 - Mouse: `useHoverTip(\`stats:${host.id}\`, statsTip(host.id))`. `statsTip` (in `HoverTip.tsx`) looks the reading up again on every render and returns `null` when it is gone, which closes the tip.
-- Touch: `HoverTip.tsx` exports `showHoverTip(key, el, render)`, which sets the tip at once. The line's `onClick`, when the click came from a touch (`pointerType` recorded on its `pointerdown`), calls it. The tip's captured `pointerdown` listener is added on mount, after the opening tap, so the next tap anywhere closes it.
+- Touch: `HoverTip.tsx` exports `showHoverTip(key, el, render)`, which sets the tip at once. The line's `onClick`, when the click came from a touch (`pointerType` recorded on its `pointerdown`), calls it. The tip's captured `pointerdown` listener is added on mount, after the opening tap, so the next tap anywhere closes it. When that closing tap lands on the line itself, its own click would open the tip again: the listener records the tap's target, and `showHoverTip` does not reopen a tip that a tap on the same element closed less than a second before.
 
 A toast was considered for touch (as the offline error does) and rejected: it is a single line of text that disappears after 3 s, too little for two lists of five processes.
 

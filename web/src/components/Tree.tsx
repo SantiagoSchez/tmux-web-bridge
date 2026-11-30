@@ -1,15 +1,16 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { changeLine } from '../../../shared/change-progress';
 import { homePath } from '../../../shared/folders';
+import { statsItems } from '../../../shared/machine-stats';
 import type { HostInfo, PaneInfo, SessionInfo, WindowInfo } from '../../../shared/types';
 import { dragAttrs, dropClass, guardTouch, startListDrag } from '../listDrag';
 import { hostMenu, killSession, killWindow, moveHost, moveSpace, moveWindow, newSession, newWindow, sessionMenu, windowMenu } from '../menus';
 import { isTouch, prefs, setPref } from '../prefs';
 import { openWindow, route } from '../router';
-import { activity, hosts, isSolo, multiHost, pending, STATE_LABEL, toast, wsStatus, type PaneRef } from '../state';
+import { activity, hosts, isSolo, machineStats, multiHost, pending, STATE_LABEL, toast, wsStatus, type PaneRef } from '../state';
 import { ago, duration } from '../time';
 import { updateInfo } from '../updates';
-import { spaceTip, useHoverTip, windowTip } from './HoverTip';
+import { LoadItems, showHoverTip, spaceTip, statsTip, useHoverTip, windowTip } from './HoverTip';
 import { IconBranch, IconClose, IconMore, IconPlus, IconScheduled, IconWorktree } from './icons';
 import { openScheduled } from './Scheduled';
 
@@ -200,6 +201,7 @@ function HostBlock({ host, index, last }: { host: HostInfo; index: number; last:
           </div>
         </div>
       )}
+      <MachineLoad host={host} />
       {!(collapsed && multiHost.value) && (
         <>
           {host.status === 'ok' && host.sessions.length === 0 && (
@@ -216,6 +218,37 @@ function HostBlock({ host, index, last }: { host: HostInfo; index: number; last:
         </>
       )}
     </section>
+  );
+}
+
+/**
+ * A connected machine's load under its name: «CPU 23 % · Mem 61 % · 54 °C». Its detail shows
+ * after the mouse rests on it, or on a tap on a touch screen, which neither folds nor drags the machine.
+ */
+function MachineLoad({ host }: { host: HostInfo }) {
+  const key = `stats:${host.id}`;
+  const tip = useHoverTip(key, statsTip(host.id));
+  const touch = useRef(false);
+  const stats = machineStats.value[host.id];
+  if (host.status !== 'ok' || !stats) return null;
+  const items = statsItems(stats);
+  if (!items.length) return null;
+  return (
+    <button
+      type="button"
+      // Under «Espacios» (a single machine, its name not shown) it lines up with that title.
+      class={`host-load ${multiHost.value ? '' : 'solo'}`}
+      {...tip}
+      onPointerUp={(e) => {
+        touch.current = e.pointerType !== 'mouse';
+      }}
+      onClick={(e) => {
+        if (!touch.current) return;
+        showHoverTip(key, e.currentTarget, statsTip(host.id));
+      }}
+    >
+      <LoadItems items={items} />
+    </button>
   );
 }
 
