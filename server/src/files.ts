@@ -160,7 +160,7 @@ export async function statHostFile(host: HostMonitor, paths: string[], orElse?: 
 }
 
 /** The variables of a graphical session that a command started over SSH lacks, as systemd's user manager keeps them. */
-const SESSION_VARS = 'DISPLAY=*|WAYLAND_DISPLAY=*|DBUS_SESSION_BUS_ADDRESS=*|XDG_RUNTIME_DIR=*';
+const SESSION_VARS = 'DISPLAY=*|WAYLAND_DISPLAY=*|XAUTHORITY=*|DBUS_SESSION_BUS_ADDRESS=*|XDG_RUNTIME_DIR=*|XDG_CURRENT_DESKTOP=*';
 
 /**
  * Shows a file (an absolute path, as statHostFile gives it) in the file manager of its

@@ -44,6 +44,9 @@
   - No critical issue or warning: 2/2 requirements and 5/5 scenarios covered, D1–D3 followed. One suggestion kept as designed: the script answers one word (D2) instead of tagged lines, since it reports a single state.
 - [x] 7.2 The adversarial review does not apply: the change adds an endpoint and renames a request type whose fields stay the same; it touches no message or job payload, no dependency wiring and no migration.
 - [x] 7.3 Open the pull request with `/ka:commit --pr`.
+- [x] 7.5 Fix of review round 1 (R1-02, escalated by the owner): extend the Linux test of `revealHostFile` in `server/src/files.test.ts` so the fake `systemctl` also gives `XAUTHORITY` and `XDG_CURRENT_DESKTOP` and the fake `xdg-open` reports both; see it fail.
+- [x] 7.6 Add `XAUTHORITY` and `XDG_CURRENT_DESKTOP` to the variables `revealHostFile` imports (design D2); verify 7.5 passes, then `pnpm --filter server test` and `pnpm --filter server typecheck`.
+- [x] 7.7 Run `/opsx:verify` again and commit the fix with `/ka:commit`.
 - [ ] 7.4 Run `/ka:review-pr` in rounds as the bounded review loop says; tick only once `ka review-rounds gate` passes and pending suggestions have gone through `ka-evaluator`.
 
 ## 8. Feature catalogue

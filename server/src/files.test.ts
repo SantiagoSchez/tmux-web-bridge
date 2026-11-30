@@ -338,7 +338,7 @@ function revealTools(os: string, tools: string[], env = ''): string {
   writeFileSync(join(bin, 'uname'), `#!/bin/sh\necho ${os}\n`, { mode: 0o755 });
   const log = (tool: string, what: string) => `#!/bin/sh\nprintf '%s\\n' ${what} > "${join(bin, `${tool}.log`)}"\n`;
   if (tools.includes('open')) writeFileSync(join(bin, 'open'), log('open', '"$*"'), { mode: 0o755 });
-  if (tools.includes('xdg-open')) writeFileSync(join(bin, 'xdg-open'), log('xdg-open', '"$1 DISPLAY=$DISPLAY DBUS=$DBUS_SESSION_BUS_ADDRESS"'), { mode: 0o755 });
+  if (tools.includes('xdg-open')) writeFileSync(join(bin, 'xdg-open'), log('xdg-open', '"$1 DISPLAY=$DISPLAY XAUTHORITY=$XAUTHORITY DESKTOP=$XDG_CURRENT_DESKTOP DBUS=$DBUS_SESSION_BUS_ADDRESS"'), { mode: 0o755 });
   if (tools.includes('systemctl')) {
     writeFileSync(join(bin, 'systemctl.env'), env);
     writeFileSync(join(bin, 'systemctl'), `#!/bin/sh\n[ "$*" = '--user show-environment' ] || exit 1\nwhile IFS= read -r l; do printf '%s\\n' "$l"; done < "${join(bin, 'systemctl.env')}"\n`, { mode: 0o755 });
@@ -379,10 +379,10 @@ test('on macOS, «Abrir carpeta» shows the file in Finder: open -R with its pat
 });
 
 test('on Linux, «Abrir carpeta» opens the folder in the graphical session systemd knows', async () => {
-  const bin = revealTools('Linux', ['xdg-open', 'systemctl'], 'HOME=/home/ana\nDISPLAY=:0\nDBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/1000/bus\nXDG_RUNTIME_DIR=/run/user/1000\n');
+  const bin = revealTools('Linux', ['xdg-open', 'systemctl'], 'HOME=/home/ana\nDISPLAY=:0\nXAUTHORITY=/run/user/1000/gdm/Xauthority\nXDG_CURRENT_DESKTOP=GNOME\nDBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/1000/bus\nXDG_RUNTIME_DIR=/run/user/1000\n');
   try {
     await revealHostFile(shHost('/nonexistent', bin), '/home/ana/notes/plan.md');
-    assert.equal(await toolLog(bin, 'xdg-open'), '/home/ana/notes DISPLAY=:0 DBUS=unix:path=/run/user/1000/bus');
+    assert.equal(await toolLog(bin, 'xdg-open'), '/home/ana/notes DISPLAY=:0 XAUTHORITY=/run/user/1000/gdm/Xauthority DESKTOP=GNOME DBUS=unix:path=/run/user/1000/bus');
   } finally {
     rmSync(bin, { recursive: true, force: true });
   }

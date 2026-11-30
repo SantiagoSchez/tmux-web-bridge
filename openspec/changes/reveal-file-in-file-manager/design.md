@@ -32,7 +32,7 @@ Alternative: send the absolute path the viewer already shows (`abs`). Rejected: 
 `revealHostFile` in `server/src/files.ts` runs a script that prints one word:
 
 - `Darwin`: `open -R <path>`; prints `OK`, or the error `open` wrote. The path is always absolute (`locateFile` resolves it), so it cannot be taken for an option and needs no `--`.
-- Anything else: when neither `DISPLAY` nor `WAYLAND_DISPLAY` is set, read `systemctl --user show-environment` and export `DISPLAY`, `WAYLAND_DISPLAY`, `DBUS_SESSION_BUS_ADDRESS` and `XDG_RUNTIME_DIR` from it. Still neither display → `NOGUI`. No `xdg-open` → `NOTOOL`. Otherwise start `xdg-open <folder>` detached (`setsid`, else `nohup`, else in the background alone; all input and output on `/dev/null`) and print `OK`. The script uses shell builtins for everything else (the folder is `${path%/*}`, the environment is read line by line), so it does not depend on the tools a machine has.
+- Anything else: when neither `DISPLAY` nor `WAYLAND_DISPLAY` is set, read `systemctl --user show-environment` and export `DISPLAY`, `WAYLAND_DISPLAY`, `XAUTHORITY`, `DBUS_SESSION_BUS_ADDRESS`, `XDG_RUNTIME_DIR` and `XDG_CURRENT_DESKTOP` from it. Without `XAUTHORITY` a file manager started under GNOME on X11 cannot connect to the display, and since `xdg-open` runs detached the panel would still say the folder opened; `XDG_CURRENT_DESKTOP` makes `xdg-open` pick the desktop's own file manager. Still neither display → `NOGUI`. No `xdg-open` → `NOTOOL`. Otherwise start `xdg-open <folder>` detached (`setsid`, else `nohup`, else in the background alone; all input and output on `/dev/null`) and print `OK`. The script uses shell builtins for everything else (the folder is `${path%/*}`, the environment is read line by line), so it does not depend on the tools a machine has.
 
 The route maps `NOGUI` to 409 «<machine> no tiene una sesión gráfica donde abrir la carpeta», `NOTOOL` to 409 «<machine> no tiene xdg-open», and any other output to 500 with it.
 
@@ -40,7 +40,7 @@ The route maps `NOGUI` to 409 «<machine> no tiene una sesión gráfica donde ab
 
 Alternative: the freedesktop `org.freedesktop.FileManager1.ShowItems` call, which selects the file on Linux too. Rejected for now: the owner chose to open the folder on Linux, and not every file manager implements it.
 
-Testing: `server/src/files.test.ts` runs the script locally (the `shHost` helper) with fake `uname`, `open`, `xdg-open` and `systemctl` first on `PATH`, each writing the arguments it got to a file. It checks: macOS calls `open -R` with the absolute path; Linux with the environment from `systemctl` calls `xdg-open` with the folder and gets that `DISPLAY`; Linux with nothing gives `NOGUI`; Linux without `xdg-open` gives `NOTOOL`.
+Testing: `server/src/files.test.ts` runs the script locally (`shHost`, or `onlyHost` when the fake tools must be the only ones on `PATH`) with fake `uname`, `open`, `xdg-open` and `systemctl` first on `PATH`, each writing the arguments it got to a file. It checks: macOS calls `open -R` with the absolute path; Linux with the environment from `systemctl` calls `xdg-open` with the folder and gets that `DISPLAY`, `XAUTHORITY` and `XDG_CURRENT_DESKTOP`; Linux with nothing gives `NOGUI`; Linux without `xdg-open` gives `NOTOOL`.
 
 ### D3. The button in the viewer
 

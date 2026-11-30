@@ -617,7 +617,7 @@ export interface DirFile {
   size: number;
 }
 
-/** The error body of `GET /api/files` and `POST /api/files/page`; `dir` when the path is a folder (absolute), which the viewer opens in the explorer. */
+/** The error body of `GET /api/files`, `POST /api/files/page` and `POST /api/files/reveal`; `dir` when the path is a folder (absolute), which the viewer opens in the explorer. */
 export interface FilesError {
   error: string;
   dir?: string;
