@@ -83,12 +83,14 @@
 - [x] 7.15 Commit the group with `/ka:commit` once `pnpm --filter server test` and the server and web typechecks pass; run `/opsx:verify` again.
 - [x] 7.16 Run `/ka:adversarial-review dictation-auto-send-and-shortcut-mode` again: it applies because the fix changes when the hub sends Enter after a dictation.
   - Findings: MEDIUM, the scenario «Sent with Enter» still said «a pane running Claude Code», against «Not sent while Claude Code works»; LOW, `refresh()` may reuse a poll already running (the design said otherwise); LOW, a pane in copy mode swallows the Enter; LOW, the icon lags an interrupted Claude Code and Claude Code's own menus; LOW, no test sees the trailing space or a failed poll; LOW, `as Config` casts in the tests (an existing pattern of the repository, left for a follow-up). Fixed in 7.17 to 7.20; the fix touches no payload, wiring or migration, so the adversarial review does not run again.
-- [x] 7.17 Add to the tests of `dictationSubmits` that a pane in copy mode (`inMode`) gets no Enter, and to `server/src/paste.test.ts` that an unsent dictation ends with a space and a sent one does not (`capture-pane -N`), and that a pane in copy mode gets the text without Enter. See the new cases fail.
+- [x] 7.17 Add to the tests of `dictationSubmits` that a pane in copy mode (`inMode`) gets no Enter, and to `server/src/paste.test.ts` that an unsent dictation ends with a space and a sent one does not (the pane writes what it gets to a file), and that a pane in copy mode gets the text without Enter. See the new cases fail.
 - [x] 7.18 Make `dictationSubmits` take `inMode` and refuse a pane in copy mode. Verify 7.17 passes.
 - [x] 7.19 Say in the description of «Enviar al terminar» and in the README that it follows the pane's icon.
 - [x] 7.20 Commit the group with `/ka:commit` once `pnpm --filter server test` and the server and web typechecks pass; run `/opsx:verify` again.
 - [x] 7.21 Open the pull request with `/ka:commit --pr`.
-- [ ] 7.22 Run `/ka:review-pr` in rounds as the bounded review loop says; tick only once `ka review-rounds gate` passes and pending suggestions have gone through `ka-evaluator`.
+- [x] 7.22 Fix round 1 of the review of PR #91: test in `server/src/paste.test.ts` that a dictation to Claude Code waiting gets no Enter when the poll fails (a tmux wrapper that refuses `list-panes` once a flag file exists), and see it fail with the status check removed; remove the doubled blank line left in `server/src/index.ts` where `pasteText` was. The proposal and the design were corrected to describe the conditions of the Enter and how the tests read what the app got.
+- [ ] 7.23 Commit the group with `/ka:commit` once `pnpm --filter server test` and the server and web typechecks pass; run `/opsx:verify` again.
+- [ ] 7.24 Run `/ka:review-pr` in rounds as the bounded review loop says; tick only once `ka review-rounds gate` passes and pending suggestions have gone through `ka-evaluator`.
 
 ## 8. Feature catalogue
 

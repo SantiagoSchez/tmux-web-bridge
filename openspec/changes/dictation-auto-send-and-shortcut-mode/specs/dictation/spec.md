@@ -102,6 +102,12 @@ Ajustes › Dictado SHALL have a setting «Enviar al terminar», kept by the hub
 - **WHEN** the owner dictates «revisa los tests»
 - **THEN** «revisa los tests » is typed and no Enter is pressed, so copy mode does not take it
 
+#### Scenario: Not sent when the machine does not answer
+
+- **GIVEN** «Enviar al terminar» on and a pane with Claude Code waiting on a machine whose poll fails right before typing
+- **WHEN** the owner dictates «revisa los tests»
+- **THEN** «revisa los tests » is typed and no Enter is pressed, since the pane's state is not known
+
 #### Scenario: Typed without Enter
 
 - **GIVEN** «Enviar al terminar» off

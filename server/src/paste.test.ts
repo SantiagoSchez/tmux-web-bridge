@@ -25,6 +25,9 @@ let exec: TmuxExec;
 let host: HostMonitor;
 /** A copy of cat named like a Claude Code version: the hub takes a pane running it for Claude Code. */
 let fakeClaude: string;
+/** The same machine through a tmux that refuses list-panes (the hub's poll) once `pollFails` exists. */
+let flakyHost: HostMonitor;
+let pollFails: string;
 
 before(() => {
   if (!realTmux) return;
@@ -35,6 +38,11 @@ before(() => {
   exec = new TmuxExec(machine, {} as Config);
   host = new HostMonitor(machine, { pollIntervalMs: 60_000 } as Config);
   host.stop(); // polled only by typeDictation and the tests, never on a timer
+  pollFails = join(dir, 'poll-fails');
+  const flaky = join(dir, 'tmux-flaky');
+  writeFileSync(flaky, `#!/bin/sh\ncase "$*" in *list-panes*) [ -f ${pollFails} ] && exit 1 ;; esac\nexec ${wrapper} "$@"\n`, { mode: 0o755 });
+  flakyHost = new HostMonitor({ ...machine, tmux: flaky }, { pollIntervalMs: 60_000 } as Config);
+  flakyHost.stop();
   fakeClaude = join(dir, '2.1.999');
   copyFileSync(execFileSync('/bin/sh', ['-c', 'command -v cat'], { encoding: 'utf8' }).trim(), fakeClaude);
 });
@@ -138,6 +146,17 @@ test('a dictation to Claude Code in copy mode is typed without Enter: copy mode 
   await exec.run(['copy-mode', '-t', pane]);
   assert.equal(await typeDictation(host, pane, 'revisa los tests', true), false);
   await exec.run(['send-keys', '-t', pane, '-X', 'cancel']);
+  await finishLine(pane);
+  assert.equal(await got(), 'revisa los tests X\n');
+});
+
+test('a dictation gets no Enter when the poll fails: the pane is not known as it is now', { skip: !realTmux && 'no tmux here' }, async () => {
+  const { pane, got } = await claudePane('sin-sondeo');
+  await mark(pane, '🤖');
+  await flakyHost.refresh();
+  writeFileSync(pollFails, '');
+  assert.equal(await typeDictation(flakyHost, pane, 'revisa los tests', true), false);
+  await new Promise((r) => setTimeout(r, 300));
   await finishLine(pane);
   assert.equal(await got(), 'revisa los tests X\n');
 });

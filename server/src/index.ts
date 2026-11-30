@@ -387,7 +387,6 @@ function markSeen(connId: string, hostId: string, paneId: string): void {
   }, 1500);
 }
 
-
 /** A host's folders for «Nuevo espacio», what is typed into a space opened there, and whether its kit keeps the Trello extension. */
 function machineFolders(host: HostMonitor): MachineFolders {
   return {
