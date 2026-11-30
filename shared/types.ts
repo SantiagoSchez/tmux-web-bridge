@@ -156,7 +156,32 @@ export type AccountOp =
   /** Makes `account` the one the machine's Claude Code uses, without restarting it. */
   | { op: 'switch'; account: string; host: string }
   | { op: 'rename'; account: string; alias: string }
+  /** What removing `account` would do to each machine on it: answered with AccountRemovalStep[]. */
+  | { op: 'removePlan'; account: string }
+  /** Forgets `account` and moves each machine on it off it: answered with AccountRemovalOutcome[]. */
   | { op: 'remove'; account: string };
+
+/**
+ * What removing an account will do to one machine on it: switch it to `to` (an account
+ * id), log its Claude Code out (no account with a spare login is left), or wait until it
+ * connects (it is not connected now).
+ */
+export interface AccountRemovalStep {
+  host: string;
+  action: 'switch' | 'logout' | 'pending';
+  to?: string;
+}
+
+/**
+ * What removing an account did to one machine on it: switched to `to` (an account id),
+ * logged out, left pending until it connects, or failed with `error` (tried again later).
+ */
+export interface AccountRemovalOutcome {
+  host: string;
+  did: 'switched' | 'loggedOut' | 'pending' | 'failed';
+  to?: string;
+  error?: string;
+}
 
 /** One reading of the usage limits, kept by the hub to forecast when they run out. */
 export interface UsageSample {

@@ -3,6 +3,8 @@ import { test } from 'node:test';
 import {
   type AccountUsageNow,
   decideRotation,
+  removalPlan,
+  removalTarget,
   type RotationAccount,
   type RotationInput,
   type RotationMachine,
@@ -108,7 +110,7 @@ test('an account whose usage could not be read, or that needs a new login, canno
 // ---------------------------------------------------------------- the decision
 
 function acc(id: string, five: number, seven: number, over: Partial<RotationAccount> = {}): RotationAccount {
-  return { id, alias: id, usage: { five, seven, fiveReset: FIVE_RESET, sevenReset: WEEK_RESET }, activeOn: [], spare: 1, usable: true, ...over };
+  return { id, alias: id, usage: { five, seven, fiveReset: FIVE_RESET, sevenReset: WEEK_RESET }, activeOn: [], spare: 1, usable: true, needsLogin: false, ...over };
 }
 
 function machine(id: string, account: string | null, over: Partial<RotationMachine> = {}): RotationMachine {
@@ -525,4 +527,78 @@ test('the push of a switch, of no account with margin and of a failure names the
   assert.ok(failed.title.includes('mac'));
   for (const part of ['Trabajo', 'Personal', 'sin conexión']) assert.ok(failed.body.includes(part), part);
   assert.equal(new Set([done.title.replace('linux-box', ''), stuck.title.replace('mac', ''), failed.title.replace('mac', '')]).size, 3, 'three different titles');
+});
+
+// ---------------------------------------------------------------- removing an account in use
+
+/** linux-box (and `more`) on removed account s1, every one connected unless told. */
+const leaving = (...more: RotationMachine[]) => [machine('linux-box', 's1'), ...more];
+const removed = acc('s1', 10, 10, { activeOn: ['linux-box'], spare: 0 });
+
+test('a machine leaving a removed account goes first to an account no other machine uses, however used', () => {
+  const plan = removalPlan([removed, acc('s2', 10, 10, { activeOn: ['mac'] }), acc('s3', 60, 60)], leaving(), 's1');
+  assert.deepEqual(plan, [{ host: 'linux-box', action: 'switch', to: 's3' }]);
+});
+
+test('among the free accounts, the least used by the higher of its two percentages', () => {
+  const plan = removalPlan([removed, acc('s2', 70, 5), acc('s3', 20, 30)], leaving(), 's1');
+  assert.deepEqual(plan, [{ host: 'linux-box', action: 'switch', to: 's3' }]);
+});
+
+test('two machines on the removed account take two accounts: a spare login is counted once', () => {
+  const plan = removalPlan([acc('s1', 10, 10, { activeOn: ['linux-box', 'mac'], spare: 0 }), acc('s2', 5, 5), acc('s3', 40, 40)], leaving(machine('mac', 's1')), 's1');
+  assert.deepEqual(plan, [
+    { host: 'linux-box', action: 'switch', to: 's2' },
+    { host: 'mac', action: 'switch', to: 's3' },
+  ]);
+});
+
+test('an account whose only spare login the first machine took is no target for the second, however little used', () => {
+  const accounts = [acc('s1', 10, 10, { activeOn: ['linux-box', 'mac'], spare: 0 }), acc('s2', 5, 5), acc('s3', 40, 40, { activeOn: ['dev-box'] })];
+  assert.deepEqual(removalPlan(accounts, leaving(machine('mac', 's1')), 's1'), [
+    { host: 'linux-box', action: 'switch', to: 's2' },
+    { host: 'mac', action: 'switch', to: 's3' },
+  ]);
+});
+
+test('an account with two spare logins can take both machines once no free account is left', () => {
+  const accounts = [acc('s1', 10, 10, { activeOn: ['linux-box', 'mac'], spare: 0 }), acc('s2', 5, 5, { spare: 2 }), acc('s3', 1, 1, { activeOn: ['dev-box'], spare: 0 })];
+  assert.deepEqual(removalPlan(accounts, leaving(machine('mac', 's1')), 's1'), [
+    { host: 'linux-box', action: 'switch', to: 's2' },
+    { host: 'mac', action: 'switch', to: 's2' },
+  ]);
+});
+
+test('an account whose usage is unknown comes after every account whose usage is known', () => {
+  assert.deepEqual(removalPlan([removed, acc('s2', 0, 0, { usage: null }), acc('s3', 80, 80)], leaving(), 's1'), [{ host: 'linux-box', action: 'switch', to: 's3' }]);
+  assert.deepEqual(removalPlan([removed, acc('s2', 0, 0, { usage: null })], leaving(), 's1'), [{ host: 'linux-box', action: 'switch', to: 's2' }]);
+});
+
+test('an account whose usage could not be read is still a target, one that needs a login or has no spare is not', () => {
+  assert.deepEqual(removalPlan([removed, acc('s2', 10, 10, { usable: false })], leaving(), 's1'), [{ host: 'linux-box', action: 'switch', to: 's2' }]);
+  const plan = removalPlan([removed, acc('s2', 10, 10, { needsLogin: true, usable: false }), acc('s3', 10, 10, { spare: 0 })], leaving(), 's1');
+  assert.deepEqual(plan, [{ host: 'linux-box', action: 'logout' }]);
+});
+
+test('the thresholds of the automatic switch play no part: an account over them is still a target', () => {
+  assert.deepEqual(removalPlan([removed, acc('s2', 99, 99)], leaving(), 's1'), [{ host: 'linux-box', action: 'switch', to: 's2' }]);
+});
+
+test('a machine not connected is pending, and takes no spare login from the others', () => {
+  const plan = removalPlan([acc('s1', 10, 10, { activeOn: ['linux-box', 'mac'], spare: 0 }), acc('s2', 5, 5)], [machine('mac', 's1', { connected: false }), machine('linux-box', 's1')], 's1');
+  assert.deepEqual(plan, [
+    { host: 'mac', action: 'pending' },
+    { host: 'linux-box', action: 'switch', to: 's2' },
+  ]);
+});
+
+test('with no other account the machine is logged out: the removed account is never its own target', () => {
+  assert.deepEqual(removalPlan([acc('s1', 10, 10, { activeOn: ['linux-box'], spare: 3 })], leaving(), 's1'), [{ host: 'linux-box', action: 'logout' }]);
+});
+
+test('the target of a single machine skips the accounts it is told to', () => {
+  const accounts = [removed, acc('s2', 5, 5), acc('s3', 40, 40)];
+  assert.equal(removalTarget(accounts, 's1'), 's2');
+  assert.equal(removalTarget(accounts, 's1', ['s2']), 's3');
+  assert.equal(removalTarget(accounts, 's1', ['s2', 's3']), null);
 });

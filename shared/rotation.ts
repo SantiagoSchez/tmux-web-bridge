@@ -3,7 +3,7 @@
 // another account it holds a spare login of. This module holds the whole decision as
 // pure logic; server/src/rotation.ts gathers its inputs, switches and reports.
 
-import type { AccountRotationSettings, AccountUsage, ClaudeAccount, RateLimits, UsageLimit, UsageWindow } from './types.js';
+import type { AccountRemovalStep, AccountRotationSettings, AccountUsage, ClaudeAccount, RateLimits, UsageLimit, UsageWindow } from './types.js';
 
 /** 90 % of the 5-hour limit, 95 % of the weekly one, on no machine. */
 export const DEFAULT_ACCOUNT_ROTATION: AccountRotationSettings = { fiveHour: 90, sevenDay: 95, hosts: [] };
@@ -74,6 +74,8 @@ export interface RotationAccount {
   spare: number;
   /** false when its usage could not be read last time or it needs a new login. */
   usable: boolean;
+  /** Every login the hub had of it stopped working. */
+  needsLogin: boolean;
 }
 
 /** A machine as the decision sees it. */
@@ -162,6 +164,7 @@ export function rotationAccounts(list: ClaudeAccount[], readings: RateLimits[], 
       activeOn: a.activeOn,
       spare: a.spare,
       usable: !a.usageError && !a.needsLogin,
+      needsLogin: a.needsLogin,
     };
   });
 }
@@ -176,10 +179,12 @@ function passed(account: string, u: AccountUsageNow, s: AccountRotationSettings)
   return null;
 }
 
-/** Free accounts first, then the least used, then by id so the choice is stable. */
-function byPreference(a: RotationAccount & { usage: AccountUsageNow }, b: RotationAccount & { usage: AccountUsageNow }): number {
+/** Free accounts first, then the least used (one whose usage is unknown after every known one), then by id so the choice is stable. */
+function byPreference(a: RotationAccount, b: RotationAccount): number {
   const free = Number(a.activeOn.length > 0) - Number(b.activeOn.length > 0);
-  return free || used(a.usage) - used(b.usage) || a.id.localeCompare(b.id);
+  if (free) return free;
+  if (!a.usage || !b.usage) return Number(!a.usage) - Number(!b.usage) || a.id.localeCompare(b.id);
+  return used(a.usage) - used(b.usage) || a.id.localeCompare(b.id);
 }
 
 /** The account a machine over a threshold should go to, if any. */
@@ -194,6 +199,33 @@ function target(m: RotationMachine, current: AccountUsageNow, input: RotationInp
   if (below) return below;
   const least = [...candidates].sort((a, b) => used(a.usage) - used(b.usage) || a.id.localeCompare(b.id))[0];
   return least && used(least.usage) <= used(current) - FALLBACK_MARGIN ? least : null;
+}
+
+/**
+ * The account a machine leaving the removed account `removed` goes to: another one with a
+ * spare login that does not need a new login, in the automatic switch's order of
+ * preference, whatever its usage. `skip`: accounts already tried. null: none is left.
+ */
+export function removalTarget(accounts: RotationAccount[], removed: string, skip: string[] = []): string | null {
+  const candidates = accounts.filter((a) => a.id !== removed && !skip.includes(a.id) && a.spare > 0 && !a.needsLogin).sort(byPreference);
+  return candidates[0]?.id ?? null;
+}
+
+/**
+ * What removing account `removed` will do to each of `machines` (those on it, in the
+ * panel's order): a machine not connected waits until it connects; a connected one goes
+ * to its removalTarget, which then counts one spare login less and one machine more for
+ * the next; with none, it is logged out.
+ */
+export function removalPlan(accounts: RotationAccount[], machines: RotationMachine[], removed: string): AccountRemovalStep[] {
+  let pool = accounts;
+  return machines.map((m): AccountRemovalStep => {
+    if (!m.connected) return { host: m.id, action: 'pending' };
+    const to = removalTarget(pool, removed);
+    if (!to) return { host: m.id, action: 'logout' };
+    pool = pool.map((a) => (a.id === to ? { ...a, spare: a.spare - 1, activeOn: [...a.activeOn, m.id] } : a));
+    return { host: m.id, action: 'switch', to };
+  });
 }
 
 /**

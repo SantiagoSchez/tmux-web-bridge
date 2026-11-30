@@ -1,0 +1,85 @@
+# Tasks
+
+## 1. Create the branch
+
+- [x] 1.1 Create `feature/97-quitar-del-hub-una-cuenta-en-uso` in its own worktree with `/ka:git-worktree create` (the title's slug shortened to stay within 64 characters); verify `git branch --show-current` prints it.
+
+## 2. Review the existing tests
+
+- [x] 2.1 Read `server/src/accounts.test.ts` (the store tests, the `host-creds` script tests with their fake machine, and the `AccountManager` tests with `fakeMachine` and `fakeAnthropic`) and `server/src/rotation.test.ts`; record «tests up to date» or «tests updated/added in this change» for `server/src/account-store.ts`, `server/src/accounts.ts`, `server/src/host-creds.ts` and `shared/rotation.ts`. The test «aliases are unique; an account in use cannot be removed» describes the behaviour this change replaces: rewrite it in 4.1.
+  - `server/src/account-store.ts`: tests updated/added in this change (the removal test is rewritten in 4.1; the `leaving` tests are new).
+  - `server/src/host-creds.ts`: tests up to date for the switch; the logout gets its tests in 5.1.
+  - `server/src/accounts.ts`: tests up to date for usage, confirmation and switch; the removal gets its tests in 6.1.
+  - `shared/rotation.ts`: tests up to date for `decideRotation`; the `acc()` fixture of `server/src/rotation.test.ts` gains `needsLogin: false`, and `removalPlan` gets its tests in 3.2.
+
+## 3. Where a machine goes (shared/rotation.ts)
+
+- [x] 3.1 Add `AccountRemovalStep` and `AccountRemovalOutcome` to `shared/types.ts` and `needsLogin` to `RotationAccount` (filled by `rotationAccounts`) (design D1, D2); verify `pnpm --filter server typecheck` passes.
+- [x] 3.2 Write failing tests in `server/src/rotation.test.ts` for `removalPlan` (design D1), one per scenario of «The machine goes to the account the automatic switch would prefer»: a free account first; the least used among the free ones; two machines take two different accounts, each spare counted once; an account with unknown usage after every known one; an account that needs a login or has no spare is never a target; a disconnected machine is `pending`; a connected machine with no candidate is `logout`; thresholds play no part (a target over 95 % is still chosen). See them fail.
+- [x] 3.3 Implement `removalPlan` (and the `removalTarget` it uses for one machine) in `shared/rotation.ts`, reusing `byPreference`; verify 3.2 passes and the existing rotation tests still pass.
+- [ ] 3.4 Commit the group with `/ka:commit` once `pnpm --filter server test` and the server and web typechecks pass; this first commit carries the change's OpenSpec artifacts.
+
+## 4. Forgetting the account and the pending moves (AccountStore)
+
+- [ ] 4.1 Write failing store tests in `server/src/accounts.test.ts` against a temporary `dataDir` (design D3, D4): `removeAccount` forgets an account in use and records `leaving` for each of its machines in the panel, not for one that is no longer there; `observe` of a leaving machine still on the removed account (its token renewed) adopts nothing, recreates no account and shows the machine with no account; `observe` of that machine with another account, or logged out, clears `leaving` and takes the login in; after that, a `/login` with the removed account is adopted and the account comes back; `commitSwitch` away from a leaving machine does not file the outgoing login back; `addLogin` of the removed account clears its `leaving` entries; `leaving` survives a restart, and a file written before this change loads with none. Rewrite «aliases are unique; an account in use cannot be removed» accordingly. See them fail.
+- [ ] 4.2 Implement `leaving` in `StoreFile`, `removeAccount`, `leavingAccount(host)` and the checks in `observe`, `commitSwitch` and `addLogin` in `server/src/account-store.ts`; verify 4.1 passes.
+- [ ] 4.3 Commit the group with `/ka:commit` once `pnpm --filter server test` and `pnpm --filter server typecheck` pass.
+
+## 5. Logging a machine out (host-creds)
+
+- [ ] 5.1 Write failing tests in `server/src/accounts.test.ts` (design D6), running the real script with `/bin/sh` against a temporary `HOME` as the existing switch tests do: `switchedDocs` with no login drops `claudeAiOauth` and `oauthAccount` and keeps every other key; a logout of a Linux machine leaves a credentials file with the MCP tokens and no login, a `.claude.json` with no `oauthAccount`, and a following inspect reads no login; a logout of a Mac whose Keychain answers rewrites the item without the login and creates no credentials file; the locks are let go. See them fail.
+- [ ] 5.2 Make `switchedDocs` and the `decide` callback of `switchHost` in `server/src/host-creds.ts` accept `null` for the login; verify 5.1 passes and the existing switch tests still pass.
+- [ ] 5.3 Commit the group with `/ka:commit` once `pnpm --filter server test` and `pnpm --filter server typecheck` pass.
+
+## 6. The removal in AccountManager
+
+- [ ] 6.1 Write failing manager tests in `server/src/accounts.test.ts` with `fakeMachine` and `fakeAnthropic` (design D2, D3, D5, D6): `removePlan` answers the steps of `removalPlan`; `remove` of an account in use on a connected machine switches it to the preferred account and answers `switched`; with no other account it logs the machine out and answers `loggedOut`; a spare refused by Anthropic falls through to the next account; a disconnected machine answers `pending`, and when it connects the hub inspects it at once and switches it; a failed switch answers `failed` with the reason, keeps the move pending, is not tried again within 5 minutes and is tried at a later look; `remove` while one of the account's machines is switching is refused with a Spanish message. See them fail.
+- [ ] 6.2 Implement `removePlan`, `remove`, `retire` and `logoutHost` in `server/src/accounts.ts` (inside the queue, with the `switching` flag), the forced inspect on connect in `start()`, and the `readings` dependency the plan needs, handed in from `server/src/index.ts`; verify 6.1 passes.
+- [ ] 6.3 Audit the `AccountOp` payload: list every producer and consumer of `{ t: 'account' }` and of the `remove` result (`web/src/accounts.tsx`, `web/src/ws.ts`, the `/ws` handler and `AccountManager.run`, any other caller found with a search) and confirm each one follows the new ops and results; record the list here.
+- [ ] 6.4 Boot smoke test: start an isolated hub (its own `TMUX_TMPDIR`, no `TMUX`, a temporary `dataDir` with an `accounts.json` written before this change), wait for its ready log line, check it loads without error, and stop it.
+- [ ] 6.5 Commit the group with `/ka:commit` once `pnpm --filter server test` and the server and web typechecks pass.
+
+## 7. The menu and the confirm dialog (web)
+
+- [ ] 7.1 In `web/src/accounts.tsx` (design D2): «Quitar del hub» enabled unless one of the account's machines is switching; choosing it asks the hub for `removePlan` and opens the confirm dialog listing each machine with «pasará a <alias>», «se le cerrará la sesión de Claude Code» or that it will happen when it connects; after the removal, a toast per outcome («<máquina>: ahora con <alias>», «<máquina>: sesión de Claude Code cerrada», «<máquina>: cuando se conecte», «<máquina>: no se ha podido cambiar (<motivo>); se intentará otra vez»). Verify `pnpm --filter web typecheck` passes.
+- [ ] 7.2 Check by hand against an isolated hub with fake machines, on a wide and a phone-sized viewport: the dialog for an account in use on a connected machine with a target, one without a target, a disconnected machine, and an account in no use; the toasts after each removal; the account gone from the strip; the disabled item while a switch runs.
+- [ ] 7.3 Commit the group with `/ka:commit` once the web typecheck passes.
+
+## 8. Run tests, typecheck and lint
+
+- [ ] 8.1 Run `pnpm --filter server test`, `pnpm --filter server typecheck` and `pnpm --filter web typecheck` and verify they pass.
+- [ ] 8.2 Run `ka scope`; run `ka features-check` and `ka docs-check` when it lists them, or record them as not applicable.
+
+## 9. Documentation and changelog
+
+- [ ] 9.1 Run `/ka:update-docs` for the new account ops and the `leaving` map of `accounts.json`, extending the server-standards rule on how a machine's account changes to `logoutHost` (design D7), and add a changelog entry with `/ka:changelog`.
+- [ ] 9.2 Commit the group with `/ka:commit`.
+
+## 10. Review loop
+
+- [ ] 10.1 Run `/opsx:verify` and fix what it reports through the artifacts.
+- [ ] 10.2 Run `/ka:adversarial-review remove-account-in-use`: it applies because the change alters a message payload (the `AccountOp` websocket action and its results) and the data `accounts.json` keeps.
+- [ ] 10.3 Open the pull request with `/ka:commit --pr`.
+- [ ] 10.4 Run `/ka:review-pr` in rounds as the bounded review loop says; tick only once `ka review-rounds gate` passes and pending suggestions have gone through `ka-evaluator`.
+
+## 11. Feature catalogue
+
+- [ ] 11.1 Run `/ka:update-features remove-account-in-use` for the new `claude-accounts` requirements.
+- [ ] 11.2 Run `ka features-check --strict` and verify it exits 0.
+- [ ] 11.3 Commit the catalogue with `/ka:commit`.
+
+## 12. E2E pipeline
+
+- [ ] 12.1 The project has no E2E suite: this step does not apply.
+
+## 13. Human review
+
+- [ ] 13.1 Ask the owner, with `AskUserQuestion`, who reviews the pull request, and record the answer here. Left for the owner: a logout on a real Mac and a real Linux machine leaves Claude Code asking for `/login` (design D6).
+
+## 14. features-check before the archive
+
+- [ ] 14.1 Run `ka features-check --strict` as the last task before `/opsx:archive` and verify it exits 0.
+
+## Workflow follow-up
+
+- Archive with `/opsx:archive`, commit the archive moves with `/ka:commit`, merge with `gh pr merge --squash --match-head-commit <head>`, follow the `deploy` run, then offer to comment on and close Issue #97 and to remove the worktree.

@@ -1,0 +1,157 @@
+# Spec Delta
+
+## ADDED Requirements
+
+### Requirement: An account in use can be removed
+
+An account's menu SHALL offer «Quitar del hub» whether or not a machine is on the account, and SHALL disable it only while a switch of one of those machines is under way. Removing the account SHALL forget it and its logins at once, and SHALL then move each connected machine that was on it to another account, one machine after the other.
+
+#### Scenario: Removing an account a machine uses
+
+- **GIVEN** account s1 is in use on machine `linux-box`, and the hub keeps a spare login of account s2
+- **WHEN** the owner confirms «Quitar del hub» in s1's menu
+- **THEN** s1 disappears from the panel, and `linux-box` ends on s2
+
+#### Scenario: A switch under way
+
+- **GIVEN** account s1 is in use on `linux-box`, whose account is being switched
+- **WHEN** the owner opens s1's menu
+- **THEN** «Quitar del hub» is disabled
+
+#### Scenario: Removing an account no machine uses
+
+- **GIVEN** account s1 is in use on no machine
+- **WHEN** the owner confirms «Quitar del hub»
+- **THEN** s1 disappears from the panel and no machine changes account
+
+### Requirement: The machine goes to the account the automatic switch would prefer
+
+A machine leaving a removed account SHALL go to another account the hub holds a spare login of and that does not need a new login: first one no other machine uses, then the least used by the higher of its 5-hour and weekly percentages, an account whose usage is unknown last. The automatic switch's thresholds SHALL play no part. When the chosen account's spare login turns out not to work, the hub SHALL try the next one.
+
+#### Scenario: A free account comes first
+
+- **GIVEN** s1 is removed while in use on `linux-box`; s2 has a spare login, is at 10 % and is in use on `mac`; s3 has a spare login, is at 60 % and is in use on no machine
+- **WHEN** the hub moves `linux-box` off s1
+- **THEN** `linux-box` goes to s3
+
+#### Scenario: The least used among the free ones
+
+- **GIVEN** s1 is removed while in use on `linux-box`; s2 and s3 both have a spare login and are in use on no machine, s2 at 70 % and s3 at 20 %
+- **WHEN** the hub moves `linux-box` off s1
+- **THEN** `linux-box` goes to s3
+
+#### Scenario: Two machines on the removed account
+
+- **GIVEN** s1 is removed while in use on `linux-box` and `mac`; s2 and s3 each have one spare login and are in use on no machine, s2 the least used
+- **WHEN** the hub moves both machines off s1
+- **THEN** one machine goes to s2 and the other to s3
+
+#### Scenario: A spare login that no longer works
+
+- **GIVEN** s1 is removed while in use on `linux-box`; s2 is preferred but its only spare login is refused by Anthropic; s3 has a working spare login
+- **WHEN** the hub moves `linux-box` off s1
+- **THEN** `linux-box` goes to s3
+
+### Requirement: With no account to go to, the machine is logged out
+
+When no other account can take a machine leaving a removed account, the hub SHALL log that machine's Claude Code out: it SHALL clear the login and the account entry Claude Code keeps, in the same store a switch writes, and SHALL keep the rest of the credentials document. The panel SHALL then show the machine with no account.
+
+#### Scenario: The only account is removed
+
+- **GIVEN** s1 is the only account in the hub, in use on `linux-box`
+- **WHEN** the owner removes s1
+- **THEN** `linux-box`'s Claude Code no longer has a login, and the panel shows `linux-box` with no account
+
+#### Scenario: Other services' tokens survive
+
+- **GIVEN** `linux-box`'s credentials document holds, besides the login, the tokens of an MCP server
+- **WHEN** the hub logs `linux-box` out
+- **THEN** the MCP server's tokens are still in the document
+
+#### Scenario: A Mac whose login lives in the Keychain
+
+- **GIVEN** a Mac whose Claude Code keeps its login in the Keychain
+- **WHEN** the hub logs it out
+- **THEN** the Keychain item no longer holds a login, and no credentials file is created
+
+### Requirement: A disconnected machine leaves the removed account when it connects
+
+When a machine on a removed account is not connected, the removal SHALL go ahead and the machine's move SHALL stay pending, kept with the hub's data across restarts. When the machine connects, the hub SHALL switch it or log it out with the accounts it holds then. A move that fails SHALL stay pending and be tried again at the hub's next look at the machine.
+
+#### Scenario: A machine that comes back
+
+- **GIVEN** s1 was removed while `mac`, on s1, was not connected, and s2 has a spare login
+- **WHEN** `mac` connects again
+- **THEN** the hub switches `mac` to s2, and s1 does not come back to the panel
+
+#### Scenario: The hub restarts meanwhile
+
+- **GIVEN** s1 was removed while `mac`, on s1, was not connected
+- **WHEN** the hub restarts and `mac` connects afterwards
+- **THEN** the hub still moves `mac` off s1
+
+#### Scenario: A switch that fails
+
+- **GIVEN** `linux-box`'s move off a removed account fails because the machine does not answer in time
+- **WHEN** the hub looks at `linux-box` again
+- **THEN** it tries the move again
+
+#### Scenario: The owner fixes the machine by hand first
+
+- **GIVEN** `mac`'s move off removed account s1 is pending
+- **WHEN** the owner runs `/login` on `mac` with account s2 and the hub looks at it
+- **THEN** the panel shows `mac` on s2, and nothing is pending for `mac` any more
+
+### Requirement: The removed account's login is not adopted again
+
+While a machine's move off a removed account is pending, the hub SHALL NOT adopt that machine's login of the removed account, so the account SHALL NOT reappear in the panel; the panel SHALL show the machine with no account meanwhile. Once nothing is pending for the machine, a new login there with that account SHALL be adopted as any other. Adding the account again from the panel SHALL cancel every pending move off it.
+
+#### Scenario: The old login seen again
+
+- **GIVEN** s1 was removed while in use on `mac`, which is not connected
+- **WHEN** `mac` connects and the hub reads its s1 login before moving it
+- **THEN** s1 does not reappear in the panel
+
+#### Scenario: A new /login with the removed account
+
+- **GIVEN** s1 was removed and `linux-box` was moved to s2
+- **WHEN** the owner later runs `/login` on `linux-box` with s1 and the hub looks at it
+- **THEN** s1 appears in the panel again, in use on `linux-box`
+
+#### Scenario: The account added again from the panel
+
+- **GIVEN** `mac`'s move off removed account s1 is pending
+- **WHEN** the owner adds s1 again from Ajustes › Máquinas
+- **THEN** nothing is pending for `mac`, and when it connects the hub shows it on s1
+
+### Requirement: The confirm dialog says what happens to each machine
+
+The dialog that confirms «Quitar del hub» SHALL list each machine on the account with what the removal will do to it: «pasará a <account>» for a connected machine with an account to go to, «se le cerrará la sesión de Claude Code» for a connected one without, and, for a machine not connected, that it will happen when it connects. The plan SHALL come from the hub, with the same choice the removal makes.
+
+#### Scenario: One machine switches, one is logged out
+
+- **GIVEN** s1 is in use on `linux-box` and `mac`, both connected, and only s2 has a spare login, one
+- **WHEN** the owner chooses «Quitar del hub» in s1's menu
+- **THEN** the dialog lists one machine with «pasará a s2» and the other with «se le cerrará la sesión de Claude Code»
+
+#### Scenario: A disconnected machine
+
+- **GIVEN** s1 is in use on `mac`, which is not connected
+- **WHEN** the owner chooses «Quitar del hub» in s1's menu
+- **THEN** the dialog says that `mac` will leave s1 when it connects
+
+#### Scenario: No machine on the account
+
+- **GIVEN** s1 is in use on no machine
+- **WHEN** the owner chooses «Quitar del hub»
+- **THEN** the dialog lists no machine
+
+### Requirement: The panel reports what the removal did
+
+After a removal, the panel SHALL say what happened on each machine that was on the account: the account it went to, that it was logged out, that its move is pending until it connects, or the failure, adding that it will be tried again.
+
+#### Scenario: A switch and a failure
+
+- **GIVEN** s1 is removed while in use on `linux-box` and `mac`; `linux-box` switches to s2 and `mac`'s switch fails
+- **WHEN** the removal ends
+- **THEN** the panel says that `linux-box` is now on s2, and that `mac` could not be moved, with the reason, and will be tried again
