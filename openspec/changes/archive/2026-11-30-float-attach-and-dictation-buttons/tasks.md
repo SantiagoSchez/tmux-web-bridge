@@ -94,15 +94,17 @@
 
 ## 9. E2E pipeline
 
-- [ ] 9.1 The project has no E2E suite: this step does not apply.
+- [x] 9.1 The project has no E2E suite: this step does not apply.
 
 ## 10. Human review
 
-- [ ] 10.1 Ask the owner, with `AskUserQuestion`, who reviews the pull request, and record the answer here. Where the buttons sit over Claude Code's input box on a real phone, and the tap-mode clock and ✕ while recording, are checked here.
+- [x] 10.1 Ask the owner, with `AskUserQuestion`, who reviews the pull request, and record the answer here. Where the buttons sit over Claude Code's input box on a real phone, and the tap-mode clock and ✕ while recording, are checked here.
+  - The owner took PR #96 as good, without a manual review (2026-11-30). The real-phone checks (over Claude Code's input box, the clock and ✕ with the real voice model) were not done.
 
 ## 11. features-check before the archive
 
-- [ ] 11.1 Run `ka features-check --strict` as the last task before `/opsx:archive` and verify it exits 0.
+- [x] 11.1 Run `ka features-check --strict` as the last task before `/opsx:archive` and verify it exits 0.
+  - Exit 0.
 
 ## Workflow follow-up
 

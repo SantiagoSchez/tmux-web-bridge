@@ -30,7 +30,7 @@ While a dictation records, the 🎤 button SHALL be red and show `●` followed 
 
 ### Requirement: Transcribing indicator
 
-From the moment a recording is sent until the text arrives or the dictation fails, the 🎤 button SHALL show a spinning ring in place of its label, on the button's normal background, and SHALL not take a tap. When the dictation ends, the button SHALL show its idle label again: 🎤, or the label the key bar sets for it. A discarded recording SHALL not show the ring.
+From the moment a recording is sent until the text arrives or the dictation fails, the 🎤 button SHALL show a spinning ring in place of its label, on the button's normal background, and SHALL not take a tap. When the dictation ends, the button SHALL show its idle label again: 🎤. A discarded recording SHALL not show the ring.
 
 #### Scenario: Ring while the hub transcribes
 
@@ -42,7 +42,7 @@ From the moment a recording is sent until the text arrives or the dictation fail
 
 - **GIVEN** the button showing the ring
 - **WHEN** the hub returns the text and it is typed into the pane
-- **THEN** the button shows 🎤 again, or the key bar's label for it
+- **THEN** the button shows 🎤 again
 
 #### Scenario: Back to the label when the dictation fails
 
