@@ -34,6 +34,7 @@ import { HostMonitor } from './host.js';
 import { checkLimits, type LimitsCheck, SentLimits } from './limits-check.js';
 import { Notifier } from './notifications.js';
 import { HostOrder } from './order.js';
+import { pasteIntoPane, typeDictation } from './paste.js';
 import { pagePath, pageTarget, PageTokens, statPageFile } from './pages.js';
 import { imageScript, isImageRef, parseImage } from './claude-image.js';
 import { PreviewCache } from './preview.js';
@@ -386,18 +387,6 @@ function markSeen(connId: string, hostId: string, paneId: string): void {
   }, 1500);
 }
 
-/**
- * Types text into a pane as a paste: through a tmux buffer loaded from stdin (no
- * argument parsing, so a trailing ';' survives) and pasted with -p, so an app that
- * asked for bracketed paste (Claude Code, zsh) gets new lines as new lines instead
- * of one Enter per line.
- */
-async function pasteText(host: HostMonitor, pane: string, text: string): Promise<void> {
-  const buffer = `tw-${randomBytes(4).toString('hex')}`;
-  await host.exec.run(['load-buffer', '-b', buffer, '-'], 10_000, text);
-  await host.exec.run(['paste-buffer', '-p', '-r', '-d', '-b', buffer, '-t', pane]);
-}
-
 /** A host's folders for «Nuevo espacio», what is typed into a space opened there, and whether its kit keeps the Trello extension. */
 function machineFolders(host: HostMonitor): MachineFolders {
   return {
@@ -609,7 +598,7 @@ app.post('/api/upload', { bodyLimit: UPLOAD_MAX }, async (req, reply) => {
   const path = `${UPLOAD_DIR}/${uploadName(q.name)}`;
   try {
     await host.exec.shell(`umask 077 && mkdir -p ${UPLOAD_DIR} && cat > ${shq(path)}`, 120_000, req.body);
-    await pasteText(host, q.pane!, `${path} `);
+    await pasteIntoPane(host.exec, q.pane!, `${path} `, { submit: false });
   } catch (err) {
     return reply.code(502).send({ error: `No se pudo subir a ${host.name}: ${(err as Error).message}` });
   }
@@ -625,8 +614,9 @@ const CLEANUP_MIN_WORDS = 4;
 /**
  * Dictation: what was said (16 kHz 16-bit mono PCM, converted by the browser) to text,
  * cleaned up by the local model with the glossary and the words on the pane's screen,
- * and typed into the pane as a paste, without Enter. A cleanup that fails or takes too
- * long leaves the transcript as heard.
+ * and typed into the pane as a paste, followed by Enter when «Enviar al terminar» is on
+ * (dictationSend) and the pane is Claude Code with nothing to answer (typeDictation).
+ * A cleanup that fails or takes too long leaves the transcript as heard.
  */
 app.post('/api/dictate', { bodyLimit: DICTATE_MAX }, async (req, reply) => {
   const q = req.query as Record<string, string | undefined>;
@@ -658,8 +648,7 @@ app.post('/api/dictate', { bodyLimit: DICTATE_MAX }, async (req, reply) => {
     }
   }
   try {
-    // A space after it, so the next dictation does not stick to this one.
-    await pasteText(host, q.pane!, `${result.text} `);
+    await typeDictation(host, q.pane!, result.text, s.dictationSend);
   } catch (err) {
     return reply.code(502).send({ error: `No se pudo escribir en ${host.name}: ${(err as Error).message}` });
   }
@@ -921,7 +910,7 @@ app.post('/api/scratchpads/notes/:id/paste', async (req, reply) => {
   return scratchpadRoute(reply, async () => {
     await scratchpads.paste(id, async (text) => {
       try {
-        await pasteText(host, pane, text);
+        await pasteIntoPane(host.exec, pane, text, { submit: false });
       } catch (err) {
         throw new ScratchpadError(`No se pudo pegar en ${host.name}: ${(err as Error).message}`, 502);
       }

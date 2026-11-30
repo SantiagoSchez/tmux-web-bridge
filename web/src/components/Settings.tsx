@@ -404,7 +404,7 @@ function DictationSettings() {
         desc={
           <>
             Un botón 🎤 en la barra de teclas del móvil y encima de la terminal en el escritorio, y un atajo de teclado. El servidor central transcribe lo que dices y
-            lo escribe en el panel, sin Enter. Nada sale de tu red. El modelo de voz (Parakeet v3) se descarga la primera vez (unos 670 MB) y ocupa
+            lo escribe en el panel, sin Enter salvo con «Enviar al terminar». Nada sale de tu red. El modelo de voz (Parakeet v3) se descarga la primera vez (unos 670 MB) y ocupa
             alrededor de 1 GB de memoria del servidor.
           </>
         }
@@ -416,13 +416,13 @@ function DictationSettings() {
       {s.dictation && (
         <>
           <section class="setting">
-            <h3>Botón 🎤</h3>
+            <h3>Modo de grabación</h3>
             <p class="dim small">
               {s.dictationButton === 'toggle'
-                ? 'Tócalo para empezar a hablar y otra vez para enviarlo; ✕ lo descarta.'
-                : 'Mantenlo pulsado mientras hablas y suéltalo para enviarlo. Para descartarlo, desliza el dedo fuera del botón antes de soltar.'}
+                ? 'Toca 🎤, o pulsa el atajo, para empezar a hablar, y otra vez para enviarlo; ✕ lo descarta.'
+                : 'Mantén pulsado 🎤, o el atajo, mientras hablas, y suéltalo para enviarlo. Para descartarlo, desliza el dedo fuera del botón antes de soltar.'}
             </p>
-            <div class="seg" role="radiogroup" aria-label="Botón del dictado">
+            <div class="seg" role="radiogroup" aria-label="Modo de grabación">
               {MIC_MODES.map(([id, label]) => (
                 <button key={id} role="radio" aria-checked={s.dictationButton === id} class={s.dictationButton === id ? 'on' : ''} onClick={() => set({ dictationButton: id })}>
                   {label}
@@ -430,11 +430,20 @@ function DictationSettings() {
               ))}
             </div>
           </section>
+          <Toggle
+            title="Enviar al terminar"
+            desc="Al terminar de dictar, pulsa Enter después de escribir el texto, así se envía sin tocar nada más. Solo con Claude Code esperando, según el icono del panel (🤖 o ✅): mientras trabaja, si te pide un permiso o te hace una pregunta, o en una terminal, el texto se escribe sin Enter. Si no se entiende nada, no se envía nada."
+            on={s.dictationSend}
+            onChange={(on) => set({ dictationSend: on })}
+          />
           <section class="setting">
             <h3>Atajo de teclado</h3>
             <p class="dim small">
-              <kbd class="shortcut">{shortcutText(dictationShortcut())}</kbd> Mantenlo pulsado mientras hablas y
-              suéltalo para enviar, o púlsalo una vez para empezar y otra para enviar. Esc descarta lo grabado.
+              <kbd class="shortcut">{shortcutText(dictationShortcut())}</kbd>{' '}
+              {s.dictationButton === 'toggle'
+                ? 'Púlsalo una vez para empezar y otra para enviar.'
+                : 'Mantenlo pulsado mientras hablas y suéltalo para enviar.'}{' '}
+              Sigue el modo de grabación. Esc descarta lo grabado.
             </p>
             <div class="row-btns">
               <button class="btn" onClick={() => (settingsTab.value = 'shortcuts')}>

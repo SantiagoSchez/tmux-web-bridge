@@ -1,5 +1,5 @@
 import { signal } from '@preact/signals';
-import { dictationShortcutOf } from '../../shared/dictation';
+import { dictationKeyStep, dictationShortcutOf, type DictationButton } from '../../shared/dictation';
 import { matchesShortcut, type Shortcut } from '../../shared/shortcuts';
 import { recordingShortcut } from './shortcuts';
 import type { DictateResult, DictationInfo } from '../../shared/types';
@@ -146,39 +146,53 @@ export function dictationShortcut(): Shortcut {
   return dictationShortcutOf(hubSettings.value?.dictationShortcut);
 }
 
-/** Held longer than this, the shortcut is push-to-talk (releasing sends); shorter, a press that starts and another that sends. */
-const HOLD_MS = 350;
+/** The press of the shortcut that started the recording: its release is the dictation's too. */
 let keyHold: { code: string; at: number } | null = null;
 
+/** The recording mode of the 🎤 button, which the shortcut follows. */
+function recordingMode(): DictationButton {
+  return hubSettings.value?.dictationButton ?? 'hold';
+}
+
 /**
- * The shortcut for a pane: held, it records until released; pressed and let go, it
- * records until pressed again. Escape discards a recording. True when the key was the
- * dictation's (the caller keeps it from the terminal).
+ * The shortcut for a pane, in the button's recording mode (dictationKeyStep): held, it
+ * records until released; in tap mode, a press starts and the next one sends. Escape
+ * discards a recording, even with the shortcut's modifiers still held. True when the key
+ * was the dictation's (the caller keeps it from the terminal).
  */
 export function dictationKeyDown(e: KeyboardEvent, host: string, pane: string): boolean {
   if (recordingShortcut.value) return false;
-  if (e.key === 'Escape' && !e.ctrlKey && !e.altKey && !e.metaKey && !e.shiftKey && (dictating.value?.phase === 'recording' || starting)) {
+  if (e.key === 'Escape' && (dictating.value?.phase === 'recording' || starting)) {
     keyHold = null;
     cancelDictation();
     return true;
   }
+  // The held shortcut's key repeats, and once a modifier is let go the repeat no longer matches it.
+  if (keyHold && e.repeat && e.code === keyHold.code) return true;
   if (!matchesShortcut(e, dictationShortcut())) return false;
   if (e.repeat) return true;
-  if (dictating.value?.phase === 'recording' || starting) {
-    keyHold = null;
-    stopDictation();
-  } else if (!dictating.value) {
+  const state = dictating.value?.phase === 'recording' || starting ? 'recording' : dictating.value ? 'sending' : 'idle';
+  const action = dictationKeyStep(recordingMode(), { type: 'down', state });
+  keyHold = null;
+  if (action === 'start') {
     keyHold = { code: e.code, at: Date.now() };
     void startDictation(host, pane);
-  }
+  } else if (action === 'stop') stopDictation();
   return true;
 }
 
 export function dictationKeyUp(e: KeyboardEvent): boolean {
   if (!keyHold || e.code !== keyHold.code) return false;
-  const held = Date.now() - keyHold.at;
+  const heldMs = Date.now() - keyHold.at;
   keyHold = null;
-  if (held >= HOLD_MS) stopDictation();
+  const action = dictationKeyStep(recordingMode(), { type: 'up', heldMs });
+  if (action === 'stop') stopDictation();
+  else if (action === 'discard-short') {
+    // No recording when the dictation was not ready: startDictation already said why.
+    const recording = dictating.value?.phase === 'recording' || starting;
+    cancelDictation();
+    if (recording) toast('Mantén pulsado el atajo mientras hablas');
+  }
   return true;
 }
 

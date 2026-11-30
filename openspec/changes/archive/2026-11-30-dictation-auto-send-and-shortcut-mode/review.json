@@ -1,0 +1,119 @@
+{
+  "version": 1,
+  "pr": 91,
+  "budget": {
+    "maxRounds": 3,
+    "extensions": [],
+    "resets": []
+  },
+  "rounds": [
+    {
+      "n": 1,
+      "budgetRound": 1,
+      "mode": "full",
+      "sha": "a687561eb383e2b9ab2b51532476aff4b596725f",
+      "counted": true,
+      "source": "review-pr",
+      "at": "2026-11-30T12:27:38.474Z",
+      "counts": {
+        "critical": 0,
+        "required": 2,
+        "suggestion": 1,
+        "question": 0,
+        "nitpick": 1
+      }
+    },
+    {
+      "n": 2,
+      "budgetRound": 2,
+      "mode": "incremental",
+      "sha": "8cca2b65594c5b7583bfe6c8cbb5b07109a3eeea",
+      "counted": true,
+      "source": "review-pr",
+      "at": "2026-11-30T12:31:11.926Z",
+      "counts": {
+        "critical": 0,
+        "required": 0,
+        "suggestion": 0,
+        "question": 0,
+        "nitpick": 0
+      }
+    }
+  ],
+  "findings": [
+    {
+      "line": 9,
+      "id": "R1-01",
+      "severity": "REQUIRED",
+      "path": "openspec/changes/dictation-auto-send-and-shortcut-mode/proposal.md",
+      "symbol": null,
+      "title": "The proposal describes the Enter as unconditional with the setting on; the code sends it only to Claude Code waiting or finished, outside copy mode",
+      "origin": "introduced",
+      "round": 1,
+      "sha": "a687561eb383e2b9ab2b51532476aff4b596725f",
+      "state": "fixed",
+      "fixedIn": 2,
+      "reopened": 0,
+      "reason": null,
+      "score": null,
+      "scoreReason": null,
+      "followUp": null
+    },
+    {
+      "line": 60,
+      "id": "R1-02",
+      "severity": "REQUIRED",
+      "path": "openspec/changes/dictation-auto-send-and-shortcut-mode/design.md",
+      "symbol": null,
+      "title": "Design D3 and task 7.17 say the trailing space is checked with capture-pane -N; the tests read the app's input from a file",
+      "origin": "introduced",
+      "round": 1,
+      "sha": "a687561eb383e2b9ab2b51532476aff4b596725f",
+      "state": "fixed",
+      "fixedIn": 2,
+      "reopened": 0,
+      "reason": null,
+      "score": null,
+      "scoreReason": null,
+      "followUp": null
+    },
+    {
+      "line": 36,
+      "id": "R1-03",
+      "severity": "SUGGESTION",
+      "path": "server/src/paste.ts",
+      "symbol": "typeDictation",
+      "title": "No test or scenario covers that a failed poll sends no Enter",
+      "origin": "introduced",
+      "round": 1,
+      "sha": "a687561eb383e2b9ab2b51532476aff4b596725f",
+      "state": "fixed",
+      "fixedIn": 2,
+      "reopened": 0,
+      "reason": null,
+      "score": null,
+      "scoreReason": null,
+      "followUp": null
+    },
+    {
+      "line": 389,
+      "id": "R1-04",
+      "severity": "NITPICK",
+      "path": "server/src/index.ts",
+      "symbol": null,
+      "title": "Two consecutive blank lines left where pasteText was removed",
+      "origin": "introduced",
+      "round": 1,
+      "sha": "a687561eb383e2b9ab2b51532476aff4b596725f",
+      "state": "fixed",
+      "fixedIn": 2,
+      "reopened": 0,
+      "reason": null,
+      "score": null,
+      "scoreReason": null,
+      "followUp": null
+    }
+  ],
+  "escapes": [],
+  "outcome": null
+}

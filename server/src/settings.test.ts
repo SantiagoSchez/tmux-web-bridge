@@ -76,6 +76,16 @@ test('the dictation button holds by default, and the shortcut keeps only valid c
     assert.equal(saved.dictationShortcut, 'alt+KeyD');
   }));
 
+test('a dictation is not sent with Enter until the owner turns it on, and only a boolean changes that', () =>
+  withDir((dir) => {
+    writeFileSync(join(dir, 'settings.json'), JSON.stringify({ dictation: true, dictationButton: 'hold' }));
+    const store = new SettingsStore(dir);
+    assert.equal(store.value.dictationSend, false);
+    store.update({ dictationSend: true });
+    store.update({ dictationSend: 'yes' as unknown as boolean });
+    assert.equal(new SettingsStore(dir).value.dictationSend, true);
+  }));
+
 test('the key bar starts as it always was, and keeps only well-formed buttons', () =>
   withDir((dir) => {
     const store = new SettingsStore(dir);

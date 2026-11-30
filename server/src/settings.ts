@@ -27,6 +27,7 @@ const DEFAULTS: HubSettings = {
   dictationTimeout: 10,
   dictationButton: 'hold',
   dictationShortcut: DEFAULT_DICTATION_SHORTCUT,
+  dictationSend: false,
   keybar: DEFAULT_KEYBAR,
   keybarScale: KEYBAR_SCALE_DEFAULT,
   folders: {},
@@ -168,6 +169,7 @@ export class SettingsStore extends EventEmitter {
     if (typeof patch.dictationGlossary === 'string') next.dictationGlossary = patch.dictationGlossary.slice(0, GLOSSARY_MAX);
     if ((DICTATION_TIMEOUTS as readonly number[]).includes(patch.dictationTimeout as number)) next.dictationTimeout = patch.dictationTimeout!;
     if (patch.dictationButton === 'hold' || patch.dictationButton === 'toggle') next.dictationButton = patch.dictationButton;
+    if (typeof patch.dictationSend === 'boolean') next.dictationSend = patch.dictationSend;
     if (typeof patch.dictationShortcut === 'string') {
       const sc = parseShortcut(patch.dictationShortcut);
       if (sc) next.dictationShortcut = serializeShortcut(sc);

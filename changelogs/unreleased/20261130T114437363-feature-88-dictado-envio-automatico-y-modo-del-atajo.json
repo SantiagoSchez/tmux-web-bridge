@@ -1,0 +1,8 @@
+{
+  "type": "changed",
+  "scope": "web",
+  "description": "Cambiado el atajo de teclado del dictado para que siga el modo de grabación del botón 🎤: con «Mantener pulsado» graba mientras lo mantienes y envía al soltarlo; con «Tocar y volver a tocar», una pulsación empieza y otra envía",
+  "issue": "88",
+  "breaking": false,
+  "pr": "91"
+}

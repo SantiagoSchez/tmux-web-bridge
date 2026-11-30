@@ -29,6 +29,7 @@ Las funcionalidades del producto tal y como las ven sus usuarios y el equipo de 
 - [Vistas de la barra](#vistas-de-la-barra): el menú «Más vistas» de la barra de la lista, con la vista de ventanas y «Actividad».
 - [Cambios de OpenSpec](#cambios-de-openspec): cómo va cada cambio activo del repositorio de una ventana (tareas hechas, PR, ronda de revisión y bloqueantes) y cómo abrir sus tareas y su propuesta.
 - [Botón de dictado](#botón-de-dictado): qué muestra el botón 🎤 mientras grabas un dictado y mientras se transcribe.
+- [Dictado](#dictado): cómo empiezan y acaban los dictados con el botón 🎤 y con su atajo, y cuándo se envía el texto con Enter.
 
 ## Terminal
 
@@ -821,3 +822,37 @@ Mientras grabas un dictado, el botón 🎤 se pone rojo y muestra un punto y el 
 <!-- capability: dictation-button; requirement: transcribing-indicator -->
 
 Al soltar el botón, o al tocarlo para enviar, el 🎤 se cambia por un anillo que gira, sobre el fondo normal del botón, mientras el servidor central transcribe y limpia lo que has dicho. Mientras gira, el botón no responde a los toques. Cuando el texto llega al panel, o si el dictado falla y el panel lo avisa, el botón vuelve a mostrar 🎤, o la etiqueta que le hayas puesto en la barra de teclas. Si descartas la grabación (deslizando fuera del botón, con «✕» o con Escape), no aparece el anillo.
+
+## Dictado
+
+### Mantener pulsado
+<!-- capability: dictation; requirement: hold-mode -->
+
+Con el modo de grabación «Mantener pulsado», el botón 🎤 y el atajo del dictado (Ctrl+Shift+Espacio por defecto) graban solo mientras los mantienes pulsados, y al soltarlos el dictado se envía al servidor central para transcribirlo. Una pulsación de menos de 300 ms se descarta y el panel te recuerda que mantengas pulsado mientras hablas; si el dictado todavía no está listo (el modelo de voz se está descargando o cargando), solo te dice eso.
+
+Para descartar lo grabado, pulsa Escape, aunque sigas con Ctrl y Shift del atajo pulsados, o desliza el dedo fuera del botón antes de soltarlo. Si la ventana del navegador pierde el teclado mientras mantienes el atajo, la grabación se para y se envía como si lo hubieras soltado. Mientras mantienes el atajo, la tecla que se repite no escribe nada en el terminal.
+
+### Tocar y volver a tocar
+<!-- capability: dictation; requirement: tap-mode -->
+
+Con el modo «Tocar y volver a tocar», un toque en el botón 🎤 o una pulsación del atajo empieza a grabar, y el siguiente toque o pulsación para y envía. Soltar el atajo no hace nada, aunque lo hayas mantenido un rato: la grabación sigue hasta la próxima pulsación. «✕» o Escape, con o sin Ctrl y Shift pulsados, descartan lo grabado y no se escribe nada en el panel.
+
+### Enviar al terminar
+<!-- capability: dictation; requirement: send-when-the-dictation-ends -->
+
+Ajustes › Dictado tiene el ajuste «Enviar al terminar». Lo guarda el servidor central para todas las máquinas y dispositivos, y viene apagado. Apagado, el texto dictado se escribe en el panel seguido de un espacio y sin Enter, para que lo revises y lo envíes tú. Encendido, el servidor central pulsa Enter justo después de escribirlo, sin el espacio final, y el mensaje se envía sin tocar nada más.
+
+Solo lo envía cuando, en el momento de escribirlo, el panel tiene Claude Code esperando (🤖) o terminado (✅) según su icono. En cualquier otro caso el texto se escribe sin Enter:
+
+- Claude Code está trabajando (🔨): podría estar mostrando un permiso que el icono aún no refleja, y el Enter lo aceptaría.
+- Claude Code pide un permiso (💬) o hace una pregunta (🙋): el Enter elegiría la opción marcada.
+- El panel es una terminal, una máquina sin el kit, o una terminal que conserva el icono de un Claude Code que ya se cerró: el Enter ejecutaría el texto como una orden.
+- El panel está desplazado hacia atrás en el modo copia de tmux, que se quedaría el Enter.
+- La máquina no responde justo antes de escribir, así que no se sabe cómo está el panel.
+
+Si el dictado no entiende nada, no se escribe ni se envía nada, y el panel lo dice.
+
+### El modo de grabación en Ajustes
+<!-- capability: dictation; requirement: settings-name-the-mode-for-the-button-and-the-shortcut -->
+
+Ajustes › Dictado ofrece el «Modo de grabación», con «Mantener pulsado» y «Tocar y volver a tocar», y ese modo vale a la vez para el botón 🎤 y para el atajo de teclado. Al cambiarlo, las descripciones del botón y del atajo cambian con él, para que leas cómo funcionan los dos en el modo elegido.
