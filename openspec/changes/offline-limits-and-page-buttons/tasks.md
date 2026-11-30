@@ -50,7 +50,8 @@
 - [x] 7.1 Run `/opsx:verify` and fix what it reports through the artifacts.
   - No critical issue or warning. Both requirements are implemented (`server/src/host.ts` error branch; `shared/scroll-back.ts` used from the `line` handler, `page` and `scrollToEnd` of `TerminalView.tsx`), D1 and D2 followed, `openspec validate --strict` passes. Eight of the nine scenarios have a test; «Another machine keeps publishing» rests on the existing per-machine lists of `checkLimits`, which this change does not touch. The decision of 7.2 holds.
 - [x] 7.2 The adversarial review does not apply: the change touches no message or job payload (the `host` and `tree` messages keep their shape; a disconnected machine sends an empty `limits`, which a machine with no statusline already sends), no dependency wiring (`index.ts` does not change) and no migration.
-- [ ] 7.3 Open the pull request with `/ka:commit --pr`.
+- [x] 7.3 Open the pull request with `/ka:commit --pr`.
+  - PR #104.
 - [ ] 7.4 Run `/ka:review-pr` in rounds as the bounded review loop says; tick only once `ka review-rounds gate` passes and pending suggestions have gone through `ka-evaluator`.
 
 ## 8. Feature catalogue

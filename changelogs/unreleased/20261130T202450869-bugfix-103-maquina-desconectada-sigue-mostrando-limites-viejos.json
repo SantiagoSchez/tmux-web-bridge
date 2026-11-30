@@ -3,5 +3,6 @@
   "scope": "server",
   "description": "Corregido que una máquina apagada o sin red siguiera mostrando sus últimos límites de uso en la barra: pasado un minuto sin poder alcanzarla, sus lecturas dejan de contar (también para el historial y el cambio automático de cuenta) hasta que vuelve",
   "issue": "103",
-  "breaking": false
+  "breaking": false,
+  "pr": "104"
 }
