@@ -10,7 +10,16 @@ export interface TapState {
   atEnd: boolean;
   /** tmux reports the mouse to the terminal (`mouse on`). */
   mouse: boolean;
+  /** Milliseconds since the terminal last sent a click (Infinity before the first). */
+  sinceClick: number;
 }
+
+/**
+ * How long after a click the next tap sends none. tmux takes two clicks on a pane within
+ * 300 ms as a double click (copying a word, leaving copy mode); the margin covers the
+ * network delaying the first.
+ */
+export const CLICK_GAP_MS = 500;
 
 /**
  * Open the link, move the cursor of the line being typed, or click the pane (when tmux
@@ -22,7 +31,7 @@ export type TapAction = { kind: 'link' } | { kind: 'cursor' } | { kind: 'click';
 export function tapAction(s: TapState): TapAction {
   if (s.onLink) return { kind: 'link' };
   if (s.typing) return { kind: 'cursor' };
-  return { kind: 'click', click: s.mouse, keyboard: s.atEnd };
+  return { kind: 'click', click: s.mouse && s.sinceClick >= CLICK_GAP_MS, keyboard: s.atEnd };
 }
 
 /**

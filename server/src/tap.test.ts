@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { clickReport, tapAction } from '../../shared/tap.js';
+import { CLICK_GAP_MS, clickReport, tapAction } from '../../shared/tap.js';
 
-const base = { onLink: false, typing: false, atEnd: true, mouse: true };
+const base = { onLink: false, typing: false, atEnd: true, mouse: true, sinceClick: Infinity };
 
 test('a tap on a link opens it, with no click and no keyboard', () => {
   assert.deepEqual(tapAction({ ...base, onLink: true }), { kind: 'link' });
@@ -25,6 +25,20 @@ test('a tap while reading back only clicks the pane', () => {
 test('with the mouse off a tap sends no click: the keyboard at the live end, nothing while reading back', () => {
   assert.deepEqual(tapAction({ ...base, mouse: false }), { kind: 'click', click: false, keyboard: true });
   assert.deepEqual(tapAction({ ...base, mouse: false, atEnd: false }), { kind: 'click', click: false, keyboard: false });
+});
+
+test('a tap right after a click sends no click, so tmux never sees a double click, and keeps the keyboard rule', () => {
+  assert.deepEqual(tapAction({ ...base, sinceClick: 150 }), { kind: 'click', click: false, keyboard: true });
+  assert.deepEqual(tapAction({ ...base, sinceClick: CLICK_GAP_MS - 1, atEnd: false }), { kind: 'click', click: false, keyboard: false });
+});
+
+test('a tap once the gap has passed clicks again', () => {
+  assert.deepEqual(tapAction({ ...base, sinceClick: CLICK_GAP_MS }), { kind: 'click', click: true, keyboard: true });
+  assert.deepEqual(tapAction({ ...base, sinceClick: 700 }), { kind: 'click', click: true, keyboard: true });
+});
+
+test('a tap just past tmux double-click time (300 ms) still sends no click: the network may have delayed the first', () => {
+  assert.deepEqual(tapAction({ ...base, sinceClick: 320 }), { kind: 'click', click: false, keyboard: true });
 });
 
 test('the click is an SGR left-button press and release at the 1-based cell', () => {

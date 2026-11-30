@@ -257,16 +257,18 @@ function bindInputProxy(el: HTMLTextAreaElement, send: (d: string) => void, mods
   };
 }
 
+const viewportHeight = () => window.visualViewport?.height ?? window.innerHeight;
+
 /**
- * Whether the phone keyboard is up: the visible viewport is clearly shorter than the
- * tallest it has been (reset when the screen rotates).
+ * The tallest the visible viewport has been since the page loaded or the screen rotated,
+ * kept up to date by the viewport's resize listener below: measured only when typing was
+ * checked, the first measure after a load could already have the keyboard up.
  */
-let fullHeight = 0;
-screen.orientation?.addEventListener('change', () => (fullHeight = 0));
+let fullHeight = viewportHeight();
+
+/** Whether the phone keyboard is up: the visible viewport is clearly shorter than its tallest. */
 function keyboardShown(): boolean {
-  const h = window.visualViewport?.height ?? window.innerHeight;
-  fullHeight = Math.max(fullHeight, h);
-  return h < fullHeight - 120;
+  return viewportHeight() < fullHeight - 120;
 }
 
 /**
@@ -306,6 +308,8 @@ let keyboardDismissed = false;
   let base = { w: vv?.width ?? 0, low: vv?.height ?? 0 };
   vv?.addEventListener('resize', () => {
     const { width: w, height: h } = vv;
+    // A rotation (another width) starts the tallest height over.
+    fullHeight = w !== base.w ? h : Math.max(fullHeight, h);
     if (w !== base.w) {
       base = { w, low: h };
       keyboardDismissed = false;
@@ -953,6 +957,8 @@ export function TerminalView({ host, session, window, pane, above }: Props) {
       t = setTimeout(() => fit.fit(), 60);
     });
     ro.observe(box.current!);
+    /** When this terminal last sent a click (performance.now()): a tap right after sends none. */
+    let clickedAt = -Infinity;
     const unbindTouch = isTouch
       ? bindTouch(box.current!, term, {
           tap: (x, y) => {
@@ -963,11 +969,15 @@ export function TerminalView({ host, session, window, pane, above }: Props) {
               typing: document.activeElement === input.current && keyboardShown() && atEnd.current,
               atEnd: atEnd.current,
               mouse: term.modes.mouseTrackingMode !== 'none',
+              sinceClick: performance.now() - clickedAt,
             });
             if (action.kind === 'link' && link) return link.activate(new MouseEvent('click'), link.text);
             if (action.kind === 'click') {
               // The click a computer would send there (tmux routes it), then the keyboard at the live end.
-              if (action.click) sendRaw(clickReport(col, row - term.buffer.active.viewportY));
+              if (action.click) {
+                sendRaw(clickReport(col, row - term.buffer.active.viewportY));
+                clickedAt = performance.now();
+              }
               if (action.keyboard) focusInput();
               return;
             }

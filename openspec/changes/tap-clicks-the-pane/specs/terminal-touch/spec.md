@@ -44,8 +44,30 @@ On a touch device, a tap on a link SHALL open it and SHALL NOT send a click. Whi
 - **WHEN** the owner taps a word earlier in that prompt
 - **THEN** the cursor moves to that word with arrow keys and the pane receives no click
 
+#### Scenario: Tapping the line being typed right after the page loads
+
+- **GIVEN** the panel just loaded on a phone and a tap at the live end brought up the on-screen keyboard
+- **WHEN** the owner taps a word earlier in the line being typed
+- **THEN** the cursor moves to that word with arrow keys and the pane receives no click
+
 #### Scenario: Tapping with text selected
 
 - **GIVEN** a word selected with a long press
 - **WHEN** the owner taps the terminal
 - **THEN** the selection goes away and the pane receives no click
+
+### Requirement: A quick second tap sends no click
+
+On a touch device, a tap that comes less than half a second after the terminal sent a click SHALL NOT send another click, so that tmux never takes two taps as a double click. The rest of what the tap does (opening a link, bringing up the keyboard, moving the cursor) SHALL NOT change.
+
+#### Scenario: Two quick taps on a shell
+
+- **GIVEN** window 2 «shell» of «Local · demo», whose program does not ask for the mouse
+- **WHEN** the owner taps the same word twice within 150 ms on a phone
+- **THEN** the pane receives one click and stays out of copy mode
+
+#### Scenario: Two taps a moment apart
+
+- **GIVEN** Claude Code in its fullscreen view
+- **WHEN** the owner taps the terminal, and taps it again 700 ms later
+- **THEN** Claude Code receives two separate clicks
