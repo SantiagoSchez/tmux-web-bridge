@@ -104,8 +104,11 @@ export function dismissToast(id: number): void {
 export type Dialog =
   /** extra: one more button, beside Cancel (closes the dialog first). */
   | { kind: 'prompt'; title: string; label?: string; value: string; placeholder?: string; confirm: string; onSubmit: (v: string) => void; noFocus?: boolean; extra?: { label: string; title?: string; run: () => void } }
-  /** permissions: shows the «Saltarse los permisos» box (prefs.skipPermissions) for the Claude it starts. */
-  | { kind: 'confirm'; title: string; message: string; confirm: string; danger?: boolean; resume?: ClaudeResume[]; permissions?: boolean; onSubmit: () => void }
+  /**
+   * permissions: shows the «Saltarse los permisos» box (prefs.skipPermissions) for the Claude it starts.
+   * points: a list shown under the message (what removing an account does to each machine).
+   */
+  | { kind: 'confirm'; title: string; message: string; points?: string[]; confirm: string; danger?: boolean; resume?: ClaudeResume[]; permissions?: boolean; onSubmit: () => void }
   /** top: shown above the items, and the menu stays open while it is used (the font size). */
   | { kind: 'menu'; title: string; subtitle?: string; top?: ComponentChildren; items: MenuItem[] }
   /** «Nuevo espacio» from a folder, or, with `session`, «Nueva ventana» of that space in a folder. */

@@ -206,28 +206,43 @@ export async function inspectHost(exec: TmuxExec): Promise<HostSnapshot> {
 }
 
 /**
- * The documents to write for a switch: the machine's own, with only the login and the
- * account replaced.
+ * What a switch writes: a login and its account, or nulls for a logout, which leaves
+ * Claude Code with no login and no account.
  */
-export function switchedDocs(snap: HostSnapshot, cred: OAuthCred, oauthAccount: Record<string, unknown>): { config: string; creds: string } {
-  // The account's own snapshot replaces the outgoing one whole: no field of the old
-  // account may survive. Claude Code fills in what is missing from the profile itself.
-  const config = { ...(snap.config ?? {}), oauthAccount };
-  const creds = { ...(snap.credsDoc ?? {}), claudeAiOauth: cred };
-  return { config: `${JSON.stringify(config, null, 2)}\n`, creds: JSON.stringify(creds) };
+export interface SwitchWrite {
+  cred: OAuthCred | null;
+  oauthAccount: Record<string, unknown> | null;
 }
 
 /**
- * Switches a machine's Claude Code to a login, under Claude Code's own locks.
- * `decide` gets what the machine had (current: read under the locks) and says what
- * to write, or null to leave it as it is; it must not touch the network, since the
- * locks are held meanwhile. Resolves with what the machine had, once the new login
- * is written (or skipped).
+ * The documents to write for a switch: the machine's own, with only the login and the
+ * account replaced, or taken out for a logout (other services' tokens stay).
  */
-export function switchHost(
-  exec: TmuxExec,
-  decide: (snap: HostSnapshot) => { cred: OAuthCred; oauthAccount: Record<string, unknown> } | null,
-): Promise<{ snap: HostSnapshot; written: boolean }> {
+export function switchedDocs(snap: HostSnapshot, cred: OAuthCred | null, oauthAccount: Record<string, unknown> | null): { config: string; creds: string } {
+  // The account's own snapshot replaces the outgoing one whole: no field of the old
+  // account may survive. Claude Code fills in what is missing from the profile itself.
+  const config = oauthAccount ? { ...(snap.config ?? {}), oauthAccount } : without(snap.config, 'oauthAccount');
+  const creds = cred ? { ...(snap.credsDoc ?? {}), claudeAiOauth: cred } : without(snap.credsDoc, 'claudeAiOauth');
+  return { config: `${JSON.stringify(config, null, 2)}\n`, creds: JSON.stringify(creds) };
+}
+
+/** A copy of `doc` (empty when null) without `key`. */
+function without(doc: Record<string, unknown> | null, key: string): Record<string, unknown> {
+  const copy = { ...(doc ?? {}) };
+  delete copy[key];
+  return copy;
+}
+
+/**
+ * Switches a machine's Claude Code to a login, or logs it out, under Claude Code's own
+ * locks. `decide` gets what the machine had (current: read under the locks) and says
+ * what to write (SwitchWrite), or null to leave it as it is; it must not touch the
+ * network, since the locks are held meanwhile. Resolves with what the machine had, once
+ * the new documents are written (or skipped). A logout rewrites the store without the
+ * login rather than deleting it: on a Mac the Keychain item stays, holding whatever else
+ * it held (`{}` at least), and no credentials file is made.
+ */
+export function switchHost(exec: TmuxExec, decide: (snap: HostSnapshot) => SwitchWrite | null): Promise<{ snap: HostSnapshot; written: boolean }> {
   return new Promise((resolve, reject) => {
     const child = exec.spawnShell(script(exec, 'switch'));
     let out = '';

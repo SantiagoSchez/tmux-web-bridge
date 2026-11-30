@@ -2064,6 +2064,14 @@ body.list-dragging * {
   margin: 0 4px 16px;
   color: var(--subtext1);
 }
+/* A confirm dialog's points: what removing an account does to each machine on it. */
+.confirm-points {
+  display: grid;
+  gap: 6px;
+  margin: -8px 4px 16px;
+  padding-left: 20px;
+  color: var(--text);
+}
 /* A Claude login from the panel: open Claude's page, paste its code. */
 .claude-login-steps {
   display: grid;

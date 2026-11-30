@@ -50,6 +50,19 @@ export interface StoredAccount {
 interface StoreFile {
   accounts: StoredAccount[];
   hosts: Record<string, string | null>;
+  /**
+   * Machines that must leave an account the owner removed (machine id → what they leave),
+   * until the hub switches them or logs them out. Their login of it is never adopted
+   * meanwhile, or the account would come back. A file from before it has none.
+   */
+  leaving: Record<string, Leaving>;
+}
+
+/** The removed account a machine must leave. */
+interface Leaving {
+  account: string;
+  /** The account the machine's ~/.claude.json named instead, when its login was of `account` (configAccount). */
+  named?: string;
 }
 
 /** What a machine's Claude Code is logged in with, read from its Keychain or its files. */
@@ -80,12 +93,12 @@ function usable(l: HostLogin): l is { oauthAccount: Record<string, unknown>; cre
  */
 export class AccountStore {
   private readonly file: string;
-  private data: StoreFile = { accounts: [], hosts: {} };
+  private data: StoreFile = { accounts: [], hosts: {}, leaving: {} };
 
   constructor(dataDir: string) {
     this.file = join(dataDir, 'accounts.json');
     try {
-      if (existsSync(this.file)) this.data = { accounts: [], hosts: {}, ...JSON.parse(readFileSync(this.file, 'utf8')) };
+      if (existsSync(this.file)) this.data = { accounts: [], hosts: {}, leaving: {}, ...JSON.parse(readFileSync(this.file, 'utf8')) };
     } catch (err) {
       // Never start over silently: that would drop every login. Better to stop the hub.
       throw new Error(`No se puede leer ${this.file}: ${(err as Error).message}`);
@@ -103,6 +116,18 @@ export class AccountStore {
   /** The account a machine is logged in with, as last seen. */
   hostAccount(host: string): string | null {
     return this.data.hosts[host] ?? null;
+  }
+
+  /** The removed account a machine must still leave, if any. */
+  leavingAccount(host: string): string | null {
+    return this.data.leaving[host]?.account ?? null;
+  }
+
+  /** Whether `seen` is a machine's login of the removed account it must leave: never adopted. */
+  private isLeaving(host: string, seen: HostLogin): boolean {
+    const leave = this.data.leaving[host];
+    const named = accountId(seen.oauthAccount);
+    return !!leave && !!named && (named === leave.account || named === leave.named);
   }
 
   save(): void {
@@ -125,6 +150,8 @@ export class AccountStore {
     if (!acc) {
       acc = { id, alias: alias?.trim() || this.uniqueAlias(email), email, oauthAccount: { ...oauthAccount }, logins: [] };
       this.data.accounts.push(acc);
+      // A removed account back (from the panel or a new /login): no machine must leave it any more.
+      for (const [host, leave] of Object.entries(this.data.leaving)) if (leave.account === id) delete this.data.leaving[host];
     } else {
       // What Claude Code wrote there is fresher than ours (it reads the profile itself).
       acc.oauthAccount = { ...acc.oauthAccount, ...oauthAccount };
@@ -171,11 +198,35 @@ export class AccountStore {
    * never refreshes it. A login the hub did not know of (a /login by hand, or one from
    * before the hub kept accounts) is adopted under the account its ~/.claude.json
    * names, unconfirmed until Anthropic's profile says whose it is. Logins the hub
-   * thought were on that machine and are not there any more come back as spare.
+   * thought were on that machine and are not there any more come back as spare. A
+   * machine that must leave a removed account and is still on it shows no account, and
+   * its login is not adopted; seen on anything else, it has nothing left to leave.
    * Returns whether anything changed.
    */
   observe(host: string, seen: HostLogin): boolean {
     const before = JSON.stringify(this.data);
+    if (this.isLeaving(host, seen)) this.releaseHost(host);
+    else this.adopt(host, seen);
+    if (JSON.stringify(this.data) === before) return false;
+    this.save();
+    return true;
+  }
+
+  /** The machine has no account the hub keeps: the logins the hub thought were on it come back as spare. */
+  private releaseHost(host: string): void {
+    for (const a of this.data.accounts) {
+      for (const l of a.logins) {
+        if (l.host !== host) continue;
+        l.host = null;
+        delete l.configAccount;
+      }
+    }
+    this.data.hosts[host] = null;
+  }
+
+  /** observe() of a login that is not of a removed account the machine must leave. */
+  private adopt(host: string, seen: HostLogin): void {
+    delete this.data.leaving[host];
     const acc = usable(seen) ? this.owner(host, seen) : null;
     const id = acc?.id ?? null;
     for (const a of this.data.accounts) {
@@ -205,9 +256,6 @@ export class AccountStore {
       for (const a of this.data.accounts) a.logins = a.logins.filter((l) => l === live || l.cred.refreshToken !== seen.cred.refreshToken);
     }
     this.data.hosts[host] = id;
-    if (JSON.stringify(this.data) === before) return false;
-    this.save();
-    return true;
   }
 
   /**
@@ -223,10 +271,12 @@ export class AccountStore {
   }
 
   /**
-   * A switch went through: what the machine had (read under Claude Code's locks, so
-   * current) comes back to the hub as spare, and `loginId` is the machine's now.
+   * What a machine had, read under Claude Code's locks (so current) before the hub wrote
+   * over it: back to the hub as spare, unless it is of a removed account the machine had
+   * to leave, which is dropped.
    */
-  commitSwitch(host: string, outgoing: HostLogin, loginId: string, cred: OAuthCred): void {
+  private takeBack(host: string, outgoing: HostLogin): void {
+    if (this.isLeaving(host, outgoing)) return;
     if (usable(outgoing)) {
       const acc = this.owner(host, outgoing);
       const login = acc.logins.find((l) => l.host === host) ?? acc.logins.find((l) => l.cred.refreshToken === outgoing.cred.refreshToken);
@@ -238,6 +288,12 @@ export class AccountStore {
         delete login.configAccount;
       } else acc.logins.push({ id: randomBytes(6).toString('hex'), cred: outgoing.cred, host: null, at: Date.now() });
     }
+  }
+
+  /** A switch went through: what the machine had goes back (takeBack), and `loginId` is the machine's now. */
+  commitSwitch(host: string, outgoing: HostLogin, loginId: string, cred: OAuthCred): void {
+    this.takeBack(host, outgoing);
+    delete this.data.leaving[host];
     for (const acc of this.data.accounts) for (const l of acc.logins) if (l.host === host) l.host = null;
     const found = this.findLogin(loginId);
     if (!found) throw new Error('El login ya no existe');
@@ -247,6 +303,32 @@ export class AccountStore {
     found.login.cred = cred;
     found.login.at = Date.now();
     this.data.hosts[host] = found.acc.id;
+    this.save();
+  }
+
+  /**
+   * A pending machine's login turned out (Anthropic's profile) to be of `owner`, not of the
+   * removed account its files made it look like: adopted there, confirmed, and nothing is
+   * pending for the machine any more.
+   */
+  keepLogin(host: string, seen: HostLogin, owner: Record<string, unknown>): void {
+    if (!usable(seen) || !accountId(owner)) return;
+    delete this.data.leaving[host];
+    this.adopt(host, { oauthAccount: owner, cred: seen.cred });
+    const mine = this.hostLogin(host);
+    if (mine) {
+      mine.login.confirmed = true;
+      const named = accountId(seen.oauthAccount);
+      if (named && named !== mine.acc.id) mine.login.configAccount = named;
+    }
+    this.save();
+  }
+
+  /** A logout went through: what the machine had goes back (takeBack), and the machine has no account now. */
+  commitLogout(host: string, outgoing: HostLogin): void {
+    this.takeBack(host, outgoing);
+    delete this.data.leaving[host];
+    this.releaseHost(host);
     this.save();
   }
 
@@ -361,14 +443,35 @@ export class AccountStore {
     this.save();
   }
 
-  /** Forgets an account and its spare logins. One a machine is using would only come back on the next look. */
-  remove(id: string): void {
+  /**
+   * The machines on an account: those last seen on it and those holding one of its logins.
+   * Several sources, since a machine's own record and its login may disagree for a while.
+   */
+  machinesOn(id: string): string[] {
     const acc = this.get(id);
-    if (!acc) return;
-    const on = acc.logins.filter((l) => l.host).map((l) => l.host!);
-    if (on.length) throw new Error(`La usa ${on.join(', ')}: cambia antes esa máquina a otra cuenta`);
+    const fromHosts = Object.entries(this.data.hosts).filter(([, a]) => a === id).map(([h]) => h);
+    const fromLogins = (acc?.logins ?? []).filter((l) => l.host).map((l) => l.host!);
+    return [...new Set([...fromHosts, ...fromLogins])];
+  }
+
+  /**
+   * Forgets an account and every login of it. Each machine on it that is still in the
+   * panel (`panel`) must leave it (see `leaving`), and is returned; one no longer in the
+   * panel is only left with no account.
+   */
+  remove(id: string, panel: string[]): string[] {
+    const acc = this.get(id);
+    if (!acc) return [];
+    const on = this.machinesOn(id);
     this.data.accounts = this.data.accounts.filter((a) => a !== acc);
+    for (const host of on) {
+      this.data.hosts[host] = null;
+      if (!panel.includes(host)) continue;
+      const named = acc.logins.find((l) => l.host === host)?.configAccount;
+      this.data.leaving[host] = named ? { account: id, named } : { account: id };
+    }
     this.save();
+    return on.filter((h) => panel.includes(h));
   }
 
   /** What the panel shows (no tokens). */
