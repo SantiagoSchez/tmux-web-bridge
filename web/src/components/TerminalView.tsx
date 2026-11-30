@@ -15,6 +15,7 @@ import type { ClaudeImageResult, HostInfo, PaneInfo, SessionInfo, TrelloCardUrl,
 import { cleanCopy } from '../../../shared/copy';
 import { paneAt, terminalActions } from '../../../shared/panes';
 import { hyperlinkTarget } from '../../../shared/paths';
+import { clickReport, tapAction } from '../../../shared/tap';
 import { applyMods, DEFAULT_KEYBAR, defaultLabel, describe, KEYBAR_SCALE_DEFAULT, keySeq, type KeybarButton } from '../../../shared/keybar';
 import { SENTINEL, typedDiff } from '../../../shared/typing';
 import { isTouch, prefs } from '../prefs';
@@ -957,10 +958,20 @@ export function TerminalView({ host, session, window, pane, above }: Props) {
           tap: (x, y) => {
             const { col, row } = cellAt(box.current!, term, x, y);
             const link = linkAt(term, col, row);
-            if (link) return link.activate(new MouseEvent('click'), link.text);
-            // Typing (keyboard up, at the live end): a tap moves the cursor there.
-            const typing = document.activeElement === input.current && keyboardShown() && atEnd.current;
-            if (!typing) return focusInput();
+            const action = tapAction({
+              onLink: !!link,
+              typing: document.activeElement === input.current && keyboardShown() && atEnd.current,
+              atEnd: atEnd.current,
+              mouse: term.modes.mouseTrackingMode !== 'none',
+            });
+            if (action.kind === 'link' && link) return link.activate(new MouseEvent('click'), link.text);
+            if (action.kind === 'click') {
+              // The click a computer would send there (tmux routes it), then the keyboard at the live end.
+              if (action.click) sendRaw(clickReport(col, row - term.buffer.active.viewportY));
+              if (action.keyboard) focusInput();
+              return;
+            }
+            // Typing: a tap moves the cursor of the line being typed there.
             if (movingCursor.current) return;
             movingCursor.current = true;
             void moveCursorTo(box.current!, term, x, y, sendRaw).finally(() => (movingCursor.current = false));
