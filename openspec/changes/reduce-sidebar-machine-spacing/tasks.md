@@ -29,15 +29,15 @@
 - [x] 6.1 Run `/opsx:verify` and fix what it reports through the artifacts.
 - [x] 6.2 The adversarial review does not apply: the change only edits two CSS values; it touches no message or job payload, no dependency wiring and no migration.
 - [x] 6.3 Open the pull request with `/ka:commit --pr`.
-- [ ] 6.4 Run `/ka:review-pr` in rounds as the bounded review loop says; tick only once `ka review-rounds gate` passes and pending suggestions have gone through `ka-evaluator`.
+- [x] 6.4 Run `/ka:review-pr` in rounds as the bounded review loop says; tick only once `ka review-rounds gate` passes and pending suggestions have gone through `ka-evaluator`.
 
 ## 7. Feature catalogue
 
-- [ ] 7.1 No requirement changes (`skip_specs: true`): `/ka:update-features` does not apply; verify `ka features-check --strict` exits 0.
+- [x] 7.1 No requirement changes (`skip_specs: true`): `/ka:update-features` does not apply; verify `ka features-check --strict` exits 0.
 
 ## 8. E2E pipeline
 
-- [ ] 8.1 The project has no E2E suite: this step does not apply.
+- [x] 8.1 The project has no E2E suite: this step does not apply.
 
 ## 9. Human review
 
