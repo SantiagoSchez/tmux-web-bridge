@@ -142,7 +142,7 @@ const num = (s: string | undefined): number | undefined => {
 const sensible = (t: number | undefined): t is number => t !== undefined && t >= 1 && t <= 150;
 
 /** macOS `ps -o time`: [[dd-]hh:]mm:ss.ss, in seconds. */
-export function psSeconds(s: string): number | undefined {
+function psSeconds(s: string): number | undefined {
   const m = /^(?:(\d+)-)?(?:(\d+):)?(\d+):(\d+(?:\.\d+)?)$/.exec(s.trim());
   if (!m) return undefined;
   const [, d, h, min, sec] = m;
