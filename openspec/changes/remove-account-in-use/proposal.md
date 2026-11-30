@@ -39,5 +39,5 @@ None.
 - External services: none new. The switch reaches Anthropic as today (refreshing and checking a spare login) and the machines over SSH.
 - Contract changes:
   - `AccountOp` (websocket `{ t: 'account' }` action, `shared/types.ts`): new `{ op: 'removePlan'; account }`, answered with the plan; `{ op: 'remove' }` now answers with what happened per machine instead of `{ ok: true }`. Both producer (`web`) and consumer (`server`) change in the same commit.
-  - Stored data: `accounts.json` gains a `leaving` map (machine id to the removed account it must leave). An older file without it loads with an empty map; no migration.
+  - Stored data: `accounts.json` gains a `leaving` map (machine id to the removed account it must leave, and the account its files named instead when that differs). An older file without it loads with an empty map; no migration.
 - No new environment variable or `config.yaml` option.

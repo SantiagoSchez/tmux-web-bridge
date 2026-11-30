@@ -59,6 +59,9 @@
 - [x] 6.17 In `server/src/accounts.ts`, ask Anthropic whose a pending machine's login is before `retire` after a look, and keep it with a new `AccountStore.keepLogin(host, seen, owner)` when it is another account's (design D4); verify 6.16 passes and the existing tests still pass.
   - The two new cases failed first (the machine was switched to s2 and its own login dropped). The renewed-login case is the existing reconnect test; the refused-token case passed from the start and failed when the refused question was made to keep the machine. 607 server tests pass, the server typecheck is clean.
 - [x] 6.18 Commit with `/ka:commit` once `pnpm --filter server test` and `pnpm --filter server typecheck` pass.
+- [x] 6.19 Review round 2 of PR #99 (R2-01, R2-02): make the manager test of a valid login of s2 under files that name removed s1 look at `mac` again after it renews its login (a new token of s2, files still naming s1), and assert `mac` stays on s2 and s1 does not come back; see it fail with the `configAccount` line of `keepLogin` removed. D3 and the proposal describe `leaving` as `{ account, named? }` (done in the artifacts).
+  - A look with the same token already records `configAccount` (through `adopt`), so the test renews the login before any other look; with that, it failed with the line removed and passes with it. 607 server tests pass, the server typecheck is clean.
+- [x] 6.20 Commit with `/ka:commit` once `pnpm --filter server test` and `pnpm --filter server typecheck` pass.
 
 ## 7. The menu and the confirm dialog (web)
 

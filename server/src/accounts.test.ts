@@ -1254,18 +1254,20 @@ test('a pending machine whose files name the removed account while its valid log
   const mixedUp: HostLogin = { oauthAccount: oauthAccount('s1'), cred: cred('s2') };
   store.observe('mac', mixedUp);
   store.addLogin(oauthAccount('s3'), cred('s3'), {});
-  const mac = liveMachine(dir, 'mac', mixedUp, 'error');
-  const manager = new AccountManager(store, new Map([['mac', mac.host]]), fakeAnthropic().fetch);
+  const hosts = new Map([['mac', liveMachine(dir, 'mac', mixedUp, 'error').host]]);
+  const manager = new AccountManager(store, hosts, fakeAnthropic().fetch);
   assert.deepEqual(await manager.run({ op: 'remove', account: S1 }), [{ host: 'mac', did: 'pending' }]);
   await manager.inspect('mac', true);
   assert.equal(machineLogin(dir, 'mac'), 'rt-s2');
   assert.equal(store.hostAccount('mac'), S2);
   assert.equal(store.leavingAccount('mac'), null);
   assert.equal(store.get(S1), undefined);
-  // A later look leaves it there.
+  // The next look, once the machine has renewed its login (its files still name s1), leaves it there.
+  hosts.set('mac', liveMachine(join(dir, 'later'), 'mac', { oauthAccount: oauthAccount('s1'), cred: cred('s2-renewed') }).host);
   await manager.inspect('mac', true);
   assert.equal(store.hostAccount('mac'), S2);
   assert.equal(store.get(S1), undefined);
+  assert.equal(machineLogin(join(dir, 'later'), 'mac'), 'rt-s2-renewed');
 }));
 
 test("a pending machine whose login Anthropic refuses (a cancelled account) is moved all the same", withDir(async (dir) => {

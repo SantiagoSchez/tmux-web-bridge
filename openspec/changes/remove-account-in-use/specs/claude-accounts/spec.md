@@ -161,7 +161,7 @@ Before it moves a machine whose move off a removed account is pending, after loo
 #### Scenario: A login of another account under files that name the removed one
 
 - **GIVEN** `mac`'s `~/.claude.json` names removed account s1 while its login, still valid, is of account s2, and `mac`'s move off s1 is pending
-- **WHEN** the hub looks at `mac`
+- **WHEN** the hub looks at `mac`, and again after `mac` has renewed its login
 - **THEN** the panel shows `mac` on s2, s1 does not reappear, and `mac` is not switched
 
 ### Requirement: The confirm dialog says what happens to each machine
