@@ -81,7 +81,8 @@
   - 10/10 requirements implemented (`server/src/machine-stats.ts`, `shared/machine-stats.ts`, `server/src/index.ts`, `web/src/components/Tree.tsx` `MachineLoad`, `web/src/components/HoverTip.tsx` `statsTip`/`showHoverTip`); the hub's scenarios are covered by `server/src/machine-stats.test.ts`, the panel's by the hand check of 6.4. D1–D7 followed. One warning fixed in the artifacts: D7 said the touch is recorded on `pointerdown`, the code records it on `pointerup`. One suggestion applied: `psSeconds` is no longer exported (only `parseStats` uses it). The adversarial review's decision (applies: a new message payload and new wiring) matches the diff. Remaining tasks are the review loop, the catalogue and the human review.
 - [x] 9.2 Run `/ka:adversarial-review machine-stats`: it applies because the change adds a websocket message payload (`machineStats`) and changes the hub's dependency wiring (a reader per machine started in `attachHost` and stopped in `detachHost`).
   - One MEDIUM: the README did not tell the new line nor the optional `macmon` of a Mac; fixed through task 8.3. Six LOW, not blocking: the macOS interval includes the SSH latency; machines are read with no panel open; `k10temp`'s Tctl offset on older Ryzen reads high; the line opens its detail with a touch or the mouse but not from the keyboard; non-null assertions in the tests; the `index.ts` wiring has no automated test (the boot smoke test of 5.2 covers it). The README fix touches no payload, wiring or migration, so the review does not run again.
-- [ ] 9.3 Open the pull request with `/ka:commit --pr`.
+- [x] 9.3 Open the pull request with `/ka:commit --pr`.
+  - PR #107; the changelog entry references it.
 - [ ] 9.4 Run `/ka:review-pr` in rounds as the bounded review loop says; tick only once `ka review-rounds gate` passes and pending suggestions have gone through `ka-evaluator`.
 
 ## 10. Feature catalogue
