@@ -11,6 +11,7 @@ The cause is in `bindTouch` of `web/src/components/TerminalView.tsx`: it cancels
 ## What Changes
 
 - A tap on the terminal sends the pane a mouse click (press and release of the left button) at the tapped cell, as a click does on a computer, whenever the terminal reports the mouse (tmux's `mouse on`).
+- A tap less than half a second after a click sends no click, so that tmux never takes two quick taps as a double click (which would copy a word or leave copy mode). The rest of what that tap does stays.
 - The on-screen keyboard comes up on a tap only when the pane shows its live end. When the owner has scrolled up to read, a tap only clicks.
 - Unchanged: a tap on a link opens it and sends no click; while typing (keyboard up, at the live end) a tap moves the cursor of the line being typed with arrow keys and sends no click; a tap with text selected only drops the selection.
 
@@ -18,7 +19,7 @@ The cause is in `bindTouch` of `web/src/components/TerminalView.tsx`: it cancels
 
 ### New Capabilities
 
-- `terminal-touch`: what a tap on the terminal does on a touch device (the click it sends the pane, and when it opens a link or moves the cursor instead).
+- `terminal-touch`: what a tap on the terminal does on a touch device (the click it sends the pane, when a quick second tap sends none, and when it opens a link or moves the cursor instead).
 
 ### Modified Capabilities
 
