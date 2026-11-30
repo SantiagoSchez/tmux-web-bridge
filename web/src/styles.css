@@ -1713,6 +1713,10 @@ body.list-dragging * {
   flex-direction: row-reverse;
   gap: 10px;
 }
+/* Scrolled back during a dictation of the pane: its 🎤 alone, to the left of the page buttons. */
+.term-actions.beside {
+  right: 68px;
+}
 /* Dictation off: no 🎤, and the 📎 takes the corner. */
 .term-mic:empty {
   display: none;
@@ -1722,8 +1726,12 @@ body.list-dragging * {
   opacity: 0.6;
   transition: opacity 0.15s;
 }
-/* Opaque in use: hovered, pressed, recording (the clock and its ✕) or transcribing. */
-.term-actions .fab:hover,
+/* Opaque in use: hovered (where the device hovers: a tap would leave it so), pressed, recording (the clock and its ✕) or transcribing. */
+@media (hover: hover) {
+  .term-actions .fab:hover {
+    opacity: 1;
+  }
+}
 .term-actions .fab:active,
 .term-actions .fab:focus-visible,
 .term-actions .fab.rec,

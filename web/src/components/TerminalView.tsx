@@ -19,7 +19,7 @@ import { applyMods, DEFAULT_KEYBAR, defaultLabel, describe, KEYBAR_SCALE_DEFAULT
 import { SENTINEL, typedDiff } from '../../../shared/typing';
 import { isTouch, prefs } from '../prefs';
 import { isMac } from '../shortcuts';
-import { dictationEnded } from '../dictation';
+import { dictating, dictationEnded } from '../dictation';
 import { clientId, findWindow, hubSettings, terminalFocus, toast } from '../state';
 import type { FileOrigin } from '../fileViewer';
 import { appearance, TERM_THEMES } from '../theme';
@@ -1285,6 +1285,8 @@ export function TerminalView({ host, session, window, pane, above }: Props) {
     }
   };
   const keybar = hubSettings.value?.keybar ?? DEFAULT_KEYBAR;
+  const scrolledBack = pane.inMode || scrolledUp > 0;
+  const dictatingHere = dictating.value?.pane === pane.id;
   const keyScale = (hubSettings.value?.keybarScale ?? KEYBAR_SCALE_DEFAULT) / 100;
   /** A socket again after one that worked: the screen keeps the old one's, dimmed, under a small notice. */
   const reconnecting = attempt > 0 && (state === 'connecting' || state === 'lost');
@@ -1293,16 +1295,19 @@ export function TerminalView({ host, session, window, pane, above }: Props) {
     <div class="term">
       <div class="term-main" ref={main}>
         <div class={`term-box ${attempt > 0 && state !== 'open' ? 'stale' : ''}`} ref={box} />
-        {/* Scrolled back, the page buttons take the corner; at the end, attaching and dictating. */}
-        {!(pane.inMode || scrolledUp > 0) && (
-          <div class="term-actions">
-            {runsClaudeCode(pane) && <AttachButton hostId={host.id} paneId={pane.id} class="fab" onPointerDown={keepFocus} />}
+        {/*
+          Scrolled back, the page buttons take the corner; at the end, attaching and dictating. A dictation
+          of this pane keeps its 🎤, beside the page buttons: unmounted, a held press would never be released.
+        */}
+        {(!scrolledBack || dictatingHere) && (
+          <div class={`term-actions ${scrolledBack ? 'beside' : ''}`}>
+            {!scrolledBack && runsClaudeCode(pane) && <AttachButton hostId={host.id} paneId={pane.id} class="fab" onPointerDown={keepFocus} />}
             <div class="term-mic">
               <MicButton hostId={host.id} paneId={pane.id} class="fab" onPointerDown={keepFocus} />
             </div>
           </div>
         )}
-        {(pane.inMode || scrolledUp > 0) && (
+        {scrolledBack && (
           <div class="fabs">
             <button class="fab" aria-label="Página anterior" title="Página anterior" onPointerDown={keepFocus} onClick={() => page('up')}>
               <IconPageUp />

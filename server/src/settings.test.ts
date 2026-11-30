@@ -97,7 +97,6 @@ test('the key bar starts as the default one, and keeps only well-formed buttons'
         { kind: 'key', label: '', key: 'nope' },
         { kind: 'text', label: 'vacío', text: '' },
         { kind: 'bogus', label: 'x' } as unknown as KeybarButton,
-        { kind: 'mic', label: '' } as unknown as KeybarButton,
       ],
     });
     store.update({ keybar: 'nope' as unknown as KeybarButton[] });

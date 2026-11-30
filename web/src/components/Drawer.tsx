@@ -59,8 +59,8 @@ function EdgeDrawer({ side, open, other, class: cls, children }: EdgeDrawerProps
       if (e.touches.length !== 1 || other.value) return;
       // What sits above the drawers (a sheet, a dialog, the palette, the file viewer) keeps its touches.
       if (sheet.value || dialog.value || paletteOpen.value || fileViewer.value) return;
-      // Dragging a terminal selection handle near the edge.
-      if ((e.target as Element | null)?.closest?.('.sel-handle')) return;
+      // Dragging a terminal selection handle near the edge, or a gesture of the 📎 and 🎤 over the terminal.
+      if ((e.target as Element | null)?.closest?.('.sel-handle, .term-actions')) return;
       if (!open.value && fromEdge(t.clientX) > EDGE) return;
       if (!open.value && scrollsToward(e.target, side)) return;
       if (open.value && fromEdge(t.clientX) > width()) return; // the backdrop handles taps

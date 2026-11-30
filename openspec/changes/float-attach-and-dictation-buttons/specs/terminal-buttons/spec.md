@@ -56,6 +56,26 @@ The 📎 SHALL show only while the window's selected pane runs Claude Code. The 
 - **WHEN** the owner selects the shell's pane
 - **THEN** the 📎 hides and the 🎤 stays
 
+### Requirement: The 🎤 stays while it dictates
+
+While a dictation of the selected pane is recorded or transcribed, its 🎤 (with the clock and the ✕, or the ring) SHALL stay over the terminal even when the pane is scrolled back, to the left of the page buttons, so the dictation can still be stopped or discarded.
+
+#### Scenario: Scrolled back while dictating
+
+- **GIVEN** a dictation of the pane recording, started from the 🎤 or with the shortcut
+- **WHEN** the owner scrolls the pane back
+- **THEN** the page buttons show in the corner, the 🎤 with its clock stays to their left, and stopping or discarding the dictation from it still works
+
+### Requirement: A touch on the floating buttons stays theirs
+
+A touch that starts on the 📎 or the 🎤 SHALL belong to that button: sliding from it SHALL not open the scratchpads drawer from the screen's edge.
+
+#### Scenario: Sliding off the 🎤 near the edge
+
+- **GIVEN** the 🎤 floating over the terminal on a phone, with the recording mode «Mantener pulsado»
+- **WHEN** the owner presses it near the screen's right edge, then slides the finger to the left, off the button, to discard
+- **THEN** the dictation is discarded and the scratchpads drawer stays closed
+
 ### Requirement: The key bar no longer holds attach and dictation
 
 The key bar SHALL NOT offer the 📎 and the 🎤 as buttons: the default bar SHALL not include them, Ajustes › Teclas SHALL not offer them to add, and a key bar the hub saved with them SHALL be read without them, keeping its other buttons in their order.

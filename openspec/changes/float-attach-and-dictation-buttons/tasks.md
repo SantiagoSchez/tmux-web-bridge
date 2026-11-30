@@ -23,6 +23,8 @@
   - `trello-extension/src` does not use the key bar.
 - [x] 3.4 Commit the group with `/ka:commit` once `pnpm --filter server test` and `pnpm --filter server typecheck` pass; this first commit carries the change's OpenSpec artifacts.
 
+- [x] 3.5 Fix the tests the adversarial review flagged: in `server/src/keybar.test.ts`, drop the restated list of the default bar's labels (the type no longer admits `attach` nor `mic`; `sanitizeKeybar(DEFAULT_KEYBAR)` equal to `DEFAULT_KEYBAR` stays); in `server/src/settings.test.ts`, drop the cast `mic` entry, which repeats the `bogus` one and the file-read test. Run `pnpm --filter server test` and `pnpm --filter server typecheck`.
+
 ## 4. Panel: the floating buttons (web)
 
 - [x] 4.1 In `web/src/components/TerminalView.tsx`, add the `.term-actions` group in `.term-main` (design D1): `AttachButton` when `runsClaudeCode(pane)`, then `MicButton`, both with the `fab` class and `keepFocus` on `pointerdown` (design D4), rendered only when `!(pane.inMode || scrolledUp > 0)`; drop the key bar's `attach` and `mic` cases.
@@ -36,6 +38,15 @@
   - Phone, 390×844 with touch emulation through CDP: both buttons above the key bar (bottom 773, bar from 787), the key bar shows ↑, Enter; a finger scroll shows the page buttons in their place, «Ir al final» brings them back; a tap on the 📎 opens the chooser and the terminal's input keeps the focus as it was.
   - Not checked here: the tap-mode clock and ✕ while recording (the test hub has no voice model, so a dictation fails before recording), and how the buttons sit over Claude Code's input box on a real phone (task 10.1). Seen: a toast on a phone spans the screen's width 132 px above the bottom and covers the 📎 while it shows.
 - [x] 4.6 Commit the group with `/ka:commit` once `pnpm --filter web typecheck` and `pnpm --filter server test` pass.
+- [x] 4.7 In `TerminalView.tsx`, keep `.term-actions` mounted while a dictation of this pane records or transcribes (`dictating.value?.pane === pane.id`) even when scrolled back: then it holds only the 🎤 and takes the class `beside`, which `styles.css` places to the left of `.fabs` (design D1); the 📎 stays a conditional child before the 🎤, so the 🎤 keeps its element.
+- [x] 4.8 In `web/src/components/Drawer.tsx`, ignore a touch that starts inside `.term-actions` in the edge swipe, as `.sel-handle` is (design D6).
+- [x] 4.9 In `styles.css`, move `.term-actions .fab:hover` into `@media (hover: hover)` (design D5).
+- [x] 4.10 Check by hand against the isolated hub, with touch emulation: a swipe that starts on the 🎤 near the right edge and goes left does not open the scratchpads, while one from the edge above the group still does; with a dictation state of the pane, a finger scroll back shows the page buttons and the 🎤 to their left. Record what was checked here.
+  - Same isolated hub, a browser with a fake microphone, 390×844 with touch emulation, and an injected script that reports the hub's dictation as ready (its voice model is a placeholder).
+  - Tap mode: a tap on the 🎤 shows the clock and the ✕ in a row growing left, both opaque, the 📎 still above. A finger scroll back while recording shows the page buttons in the corner and the clock and ✕ to their left (`term-actions beside`); the ✕ discards and the group goes.
+  - Hold mode: a press on the 🎤's right half, 6 px from the edge, slid 120 px left shows «✕ suelta» and the scratchpads stay closed; released, the dictation is discarded. The same slide from the edge higher up opens them. With the `.term-actions` exclusion removed from `Drawer.tsx`, the first slide opened the scratchpads.
+  - `pnpm --filter server test` 566 passed; both typechecks pass.
+- [x] 4.11 Commit the fixes (3.5, 4.7 to 4.10) with `/ka:commit` once `pnpm --filter web typecheck`, `pnpm --filter server test` and `pnpm --filter server typecheck` pass.
 
 ## 5. Run tests, typecheck and lint
 
@@ -57,9 +68,12 @@
   - 25/28 tasks done before it (the rest are steps 7 to 11); every ADDED and MODIFIED requirement has its code (`TerminalView.tsx` `.term-actions`, `shared/panes.ts` `runsClaudeCode`, `shared/keybar.ts`, `Mic.tsx`); design D1 to D5 followed.
   - Fixed: in tap mode the ✕ next to the recording clock stayed half transparent, against «Recording in tap mode»; `.term-actions .fab.rec + .fab` makes it opaque.
   - Not verified by hand: the recording state (clock and ✕) itself, since the test hub has no voice model; left for the owner's check in 10.1.
-- [ ] 7.2 Run `/ka:adversarial-review float-attach-and-dictation-buttons`: it applies because the change narrows `KeybarButton`, the `keybar` of the hub's settings file and of its `settings` broadcast, which a stored file already holds.
-- [ ] 7.3 Open the pull request with `/ka:commit --pr`.
-- [ ] 7.4 Run `/ka:review-pr` in rounds as the bounded review loop says; tick only once `ka review-rounds gate` passes and the pending suggestions have gone through `ka-evaluator`.
+- [x] 7.2 Run `/ka:adversarial-review float-attach-and-dictation-buttons`: it applies because the change narrows `KeybarButton`, the `keybar` of the hub's settings file and of its `settings` broadcast, which a stored file already holds.
+  - 3 MEDIUM: the 🎤 unmounted when scrolled back mid-dictation (a held press loses its release); the group's right half inside the drawers' edge swipe; `keybar.test.ts` restating the default bar's labels. Fixed through the spec, design D1, D5, D6 and tasks 3.5, 4.7 to 4.11.
+  - 5 LOW: the redundant cast in `settings.test.ts` and the sticky `:hover` (fixed in 3.5 and 4.9); the toast over the 📎, a split window and the chooser on unmount (risks in `design.md`); the catalogue line on the bar's label (step 8).
+- [ ] 7.3 Run `/opsx:verify` again after the fixes of its MEDIUM findings (tasks 3.5 and 4.7 to 4.11); the adversarial review does not run again, since the fixes touch no payload, wiring or migration.
+- [ ] 7.4 Open the pull request with `/ka:commit --pr`.
+- [ ] 7.5 Run `/ka:review-pr` in rounds as the bounded review loop says; tick only once `ka review-rounds gate` passes and the pending suggestions have gone through `ka-evaluator`.
 
 ## 8. Feature catalogue
 

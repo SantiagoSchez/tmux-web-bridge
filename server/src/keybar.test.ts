@@ -24,11 +24,7 @@ test('labels and descriptions come from what the button does', () => {
   assert.equal(describe({ kind: 'text', label: '', text: '/clear', enter: true }), 'Escribe «/clear» y pulsa Enter');
 });
 
-test('the default bar has the keys, without 📎 and 🎤 (they float over the terminal)', () => {
-  assert.deepEqual(
-    DEFAULT_KEYBAR.map((b) => b.label || defaultLabel(b)),
-    ['↑', '↓', '←', '→', 'Enter', 'Ctrl', 'Alt', '', 'Esc', '⏎ línea', '⇧Tab', '^C', '1', '2', '3', 'Tab', 'PgUp', 'PgDn', '|', '~', '/', '-'],
-  );
+test('the default bar comes through sanitizing unchanged', () => {
   assert.deepEqual(sanitizeKeybar(DEFAULT_KEYBAR), DEFAULT_KEYBAR);
 });
 

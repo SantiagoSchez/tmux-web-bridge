@@ -27,6 +27,8 @@
 
 **Decision.** `TerminalView` renders a `.term-actions` group, absolutely positioned in the bottom right corner of `.term-main` (the same corner as `.fabs`), with `AttachButton` above `MicButton`, both with a `fab` look. It shows exactly when `.fabs` does not (`!(pane.inMode || scrolledUp > 0)`), so the two groups never overlap. `.term-main` ends above the key bar on a phone, so the group sits over the terminal and never over the bar. In tap mode, the recording clock and ✕ that `MicButton` renders side by side stay in a row at the bottom of the group, growing to the left.
 
+While a dictation of the pane records or transcribes, the group stays mounted when the pane is scrolled back: it then holds only the 🎤 and moves to the left of `.fabs` (`.term-actions.beside`). The 🎤 keeps its element across the switch (the 📎 is a conditional child before it), so a held press keeps its pointer capture and the clock, the ✕ and the ring stay reachable. Unmounting it would leave a held recording with no `pointerup` to send or discard it until the 4.5 min limit.
+
 **Alternatives.** Keeping the buttons in `WindowView`: it does not know the scrolled-back state nor the key bar's place. A group outside `.term-main`: it would cover the key bar on a phone.
 
 ### D2. «Runs Claude Code» is one shared rule
@@ -51,9 +53,18 @@
 
 ### D5. Half transparent until used
 
-**Decision.** `.term-actions .fab` at `opacity: 0.6`, `1` on `:hover`, `:active` and `:focus-visible`, and for the 🎤 while it records (`.rec`) or transcribes (`.busy`), colours from the existing tokens. Same 44 px size as `.fab`, so the touch target does not shrink.
+**Decision.** `.term-actions .fab` at `opacity: 0.6`, `1` on `:active` and `:focus-visible`, on `:hover` only where the device hovers (`@media (hover: hover)`, so a tap does not leave it opaque on a phone), and for the 🎤 while it records (`.rec`, with the ✕ next to its clock) or transcribes (`.busy`), colours from the existing tokens. Same 44 px size as `.fab`, so the touch target does not shrink.
+
+### D6. A touch on the floating buttons never opens a drawer
+
+**Decision.** The drawers' edge swipe (`Drawer.tsx`, `EDGE = 36` px) ignores a touch that starts inside `.term-actions`, as it ignores the selection handles. The group's right half lies within that edge, and the hold-mode 🎤 discards by sliding off it: without this, the same slide would open the scratchpads.
+
+**Alternatives.** Moving the group more than 36 px from the edge: it would sit off the corner the page buttons use, and still be one gesture away from the drawer on a narrow screen.
 
 ## Risks / Trade-offs
 
 - [The group covers a few cells of the terminal's bottom right corner, where Claude Code draws the right edge of its input box and its status line] → half transparent, and it goes away in copy mode, where the owner reads back.
+- [A toast on a phone spans the screen 132 px above its bottom and covers the 📎 for its 3 s (6 s for an error), taking its taps] → accepted: toasts are short and can be closed; the upload's own toast is the common case, right after the 📎 was used.
+- [In a split window the group floats over the window's bottom right pane, which may not be the selected one: the 📎 then floats over a shell and sends to Claude Code] → accepted: the terminal shows the whole tmux window and the group belongs to the selected pane, as the key bar does.
+- [Scrolling back while the 📎's file chooser is open unmounts its input, so the chosen files may not reach the pane] → accepted: the chooser covers the panel on a phone and takes the focus on a computer, so the pane can only be scrolled back from another device meanwhile.
 - [A window whose pane is too short (a split on a phone) leaves little terminal under two 44 px buttons] → the group is two buttons at most (three while recording in tap mode, in a row); accepted.
