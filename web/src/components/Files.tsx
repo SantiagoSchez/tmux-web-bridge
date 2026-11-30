@@ -1,6 +1,6 @@
 import { signal } from '@preact/signals';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
-import type { FilePage, FilePageRequest, FilesError, GitChange, GitChanges, GitDiffMode, GitStat, HostInfo, WindowInfo } from '../../../shared/types';
+import type { FilePage, FileRef, FilesError, GitChange, GitChanges, GitDiffMode, GitStat, HostInfo, WindowInfo } from '../../../shared/types';
 import { fileType, isHtml } from '../../../shared/file-types';
 import { api } from '../api';
 import { dialog, toast } from '../state';
@@ -233,7 +233,7 @@ export function useFile(origin: FileOrigin, path: string, max: number, folder?: 
       }, fail);
     }
     if (kind === 'html') {
-      const body: FilePageRequest = { host: origin.host, window: origin.window, pane: origin.pane, path };
+      const body: FileRef = { host: origin.host, window: origin.window, pane: origin.pane, path };
       api<FilePage>('/api/files/page', body).then((r) => !ctl.signal.aborted && setPage(r.url), fail);
     }
     return () => ctl.abort();

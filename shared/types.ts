@@ -623,8 +623,12 @@ export interface FilesError {
   dir?: string;
 }
 
-/** `POST /api/files/page`: an HTML file to render, its path given as to `GET /api/files`. */
-export interface FilePageRequest {
+/**
+ * A file as the viewer knows it, its path given as to `GET /api/files` (seen in a pane, maybe
+ * relative): the body of `POST /api/files/page` (an HTML file to render) and of
+ * `POST /api/files/reveal` («Abrir carpeta»).
+ */
+export interface FileRef {
   host: string;
   window?: string;
   pane?: string;
