@@ -53,7 +53,10 @@
 
 ## 7. Review loop
 
-- [ ] 7.1 Run `/opsx:verify` and fix what it reports through the artifacts.
+- [x] 7.1 Run `/opsx:verify` and fix what it reports through the artifacts.
+  - 25/28 tasks done before it (the rest are steps 7 to 11); every ADDED and MODIFIED requirement has its code (`TerminalView.tsx` `.term-actions`, `shared/panes.ts` `runsClaudeCode`, `shared/keybar.ts`, `Mic.tsx`); design D1 to D5 followed.
+  - Fixed: in tap mode the ✕ next to the recording clock stayed half transparent, against «Recording in tap mode»; `.term-actions .fab.rec + .fab` makes it opaque.
+  - Not verified by hand: the recording state (clock and ✕) itself, since the test hub has no voice model; left for the owner's check in 10.1.
 - [ ] 7.2 Run `/ka:adversarial-review float-attach-and-dictation-buttons`: it applies because the change narrows `KeybarButton`, the `keybar` of the hub's settings file and of its `settings` broadcast, which a stored file already holds.
 - [ ] 7.3 Open the pull request with `/ka:commit --pr`.
 - [ ] 7.4 Run `/ka:review-pr` in rounds as the bounded review loop says; tick only once `ka review-rounds gate` passes and the pending suggestions have gone through `ka-evaluator`.
@@ -70,7 +73,7 @@
 
 ## 10. Human review
 
-- [ ] 10.1 Ask the owner, with `AskUserQuestion`, who reviews the pull request, and record the answer here. Where the buttons sit over Claude Code's input box on a real phone is checked here.
+- [ ] 10.1 Ask the owner, with `AskUserQuestion`, who reviews the pull request, and record the answer here. Where the buttons sit over Claude Code's input box on a real phone, and the tap-mode clock and ✕ while recording, are checked here.
 
 ## 11. features-check before the archive
 

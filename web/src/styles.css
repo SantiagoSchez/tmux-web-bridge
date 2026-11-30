@@ -1722,10 +1722,12 @@ body.list-dragging * {
   opacity: 0.6;
   transition: opacity 0.15s;
 }
+/* Opaque in use: hovered, pressed, recording (the clock and its ✕) or transcribing. */
 .term-actions .fab:hover,
 .term-actions .fab:active,
 .term-actions .fab:focus-visible,
 .term-actions .fab.rec,
+.term-actions .fab.rec + .fab,
 .term-actions .fab.busy {
   opacity: 1;
 }
