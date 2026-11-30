@@ -3,5 +3,6 @@
   "scope": "web",
   "description": "Añadido «Abrir carpeta» en el visor de archivos: abre la carpeta del fichero en el explorador de la máquina donde está (en macOS, con el fichero seleccionado en Finder). Si la máquina no tiene una sesión gráfica abierta, el panel lo avisa",
   "issue": "87",
-  "breaking": false
+  "breaking": false,
+  "pr": "93"
 }

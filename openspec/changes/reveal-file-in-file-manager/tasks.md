@@ -43,7 +43,7 @@
 - [x] 7.1 Run `/opsx:verify` and fix what it reports through the artifacts.
   - No critical issue or warning: 2/2 requirements and 5/5 scenarios covered, D1–D3 followed. One suggestion kept as designed: the script answers one word (D2) instead of tagged lines, since it reports a single state.
 - [x] 7.2 The adversarial review does not apply: the change adds an endpoint and renames a request type whose fields stay the same; it touches no message or job payload, no dependency wiring and no migration.
-- [ ] 7.3 Open the pull request with `/ka:commit --pr`.
+- [x] 7.3 Open the pull request with `/ka:commit --pr`.
 - [ ] 7.4 Run `/ka:review-pr` in rounds as the bounded review loop says; tick only once `ka review-rounds gate` passes and pending suggestions have gone through `ka-evaluator`.
 
 ## 8. Feature catalogue
