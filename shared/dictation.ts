@@ -43,10 +43,11 @@ const SUBMIT_STATES: ReadonlySet<PaneState> = new Set(['claude', 'done']);
  * understood, and a pane running Claude Code that the kit marks waiting or finished. Not while it
  * works: a permission shows a few seconds before the kit marks it, and Enter would accept it. Not to
  * a permission or a question (Enter accepts the selected option), a terminal (Enter runs a command)
- * or a pane the kit does not mark, nor to a shell left with the mark of a Claude Code that died.
+ * or a pane the kit does not mark, nor to a shell left with the mark of a Claude Code that died, nor
+ * to a pane in tmux's copy mode, which would take the Enter as its own key.
  */
-export function dictationSubmits(send: boolean, pane: Pick<PaneInfo, 'state' | 'command'> | null, text: string): boolean {
-  if (!send || !pane?.state || text.trim() === '') return false;
+export function dictationSubmits(send: boolean, pane: Pick<PaneInfo, 'state' | 'command' | 'inMode'> | null, text: string): boolean {
+  if (!send || !pane?.state || pane.inMode || text.trim() === '') return false;
   return pane.command === 'claude' && SUBMIT_STATES.has(pane.state);
 }
 

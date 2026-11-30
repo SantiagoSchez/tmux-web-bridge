@@ -64,11 +64,11 @@ With the recording mode «Tocar y volver a tocar», a tap on the 🎤 button or 
 
 ### Requirement: Send when the dictation ends
 
-Ajustes › Dictado SHALL have a setting «Enviar al terminar», kept by the hub and off until the owner turns it on. When it is on and, at the moment of typing, the pane runs Claude Code and the kit marks it waiting (🤖) or finished (✅), the hub SHALL press Enter right after typing the dictated text, without the trailing space. Otherwise the text SHALL be typed followed by a space and without Enter.
+Ajustes › Dictado SHALL have a setting «Enviar al terminar», kept by the hub and off until the owner turns it on. When it is on and, at the moment of typing, the pane runs Claude Code, is not in tmux's copy mode, and the kit marks it waiting (🤖) or finished (✅), the hub SHALL press Enter right after typing the dictated text, without the trailing space. Otherwise the text SHALL be typed followed by a space and without Enter.
 
 #### Scenario: Sent with Enter
 
-- **GIVEN** «Enviar al terminar» on and a pane running Claude Code
+- **GIVEN** «Enviar al terminar» on and a pane where Claude Code is waiting (🤖) or finished (✅)
 - **WHEN** the owner dictates «revisa los tests»
 - **THEN** «revisa los tests» is typed into the pane and submitted, as if the owner had pressed Enter
 
@@ -95,6 +95,12 @@ Ajustes › Dictado SHALL have a setting «Enviar al terminar», kept by the hub
 - **GIVEN** «Enviar al terminar» on and a pane still marked 🤖 whose Claude Code exited without the kit clearing the mark, back at the shell
 - **WHEN** the owner dictates «borra la carpeta build»
 - **THEN** «borra la carpeta build » is typed and nothing is run
+
+#### Scenario: Not sent in copy mode
+
+- **GIVEN** «Enviar al terminar» on and a pane with Claude Code waiting, scrolled back in tmux's copy mode
+- **WHEN** the owner dictates «revisa los tests»
+- **THEN** «revisa los tests » is typed and no Enter is pressed, so copy mode does not take it
 
 #### Scenario: Typed without Enter
 

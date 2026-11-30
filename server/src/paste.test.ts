@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { copyFileSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { after, before, test } from 'node:test';
 import type { Config, HostConfig } from './config.js';
@@ -81,29 +81,65 @@ test('a pasted text without submit is only typed: the app gets no line', { skip:
   assert.equal(count(screen, 'revisa los tests'), 1, screen);
 });
 
-test('a dictation to Claude Code waiting is sent with Enter', { skip: !realTmux && 'no tmux here' }, async () => {
-  const pane = await catPane('esperando', fakeClaude);
+/**
+ * A pane the hub takes for Claude Code (the fake one) that writes every line it gets to a file:
+ * the file shows exactly what reached the app, trailing space included.
+ */
+async function claudePane(name: string): Promise<{ pane: string; got: () => Promise<string> }> {
+  const out = join(dir, `${name}.txt`);
+  const pane = (await exec.run(['new-session', '-d', '-P', '-F', '#{pane_id}', '-s', name, '-x', '80', '-y', '10', `exec '${fakeClaude}' > '${out}'`])).trim();
+  /** The lines the app got, once there are some, or "" after two seconds. */
+  const got = async () => {
+    for (let i = 0; i < 40; i++) {
+      const text = existsSync(out) ? readFileSync(out, 'utf8') : '';
+      if (text) return text;
+      await new Promise((r) => setTimeout(r, 50));
+    }
+    return '';
+  };
+  return { pane, got };
+}
+
+/** Ends what an unsent dictation left typed with "X" and Enter, so the app gets the line and its trailing space shows. */
+async function finishLine(pane: string): Promise<void> {
+  await exec.run(['send-keys', '-t', pane, 'X', 'Enter']);
+}
+
+test('a dictation to Claude Code waiting is sent with Enter, without the trailing space', { skip: !realTmux && 'no tmux here' }, async () => {
+  const { pane, got } = await claudePane('esperando');
   await mark(pane, '🤖');
   assert.equal(await typeDictation(host, pane, 'revisa los tests', true), true);
-  assert.equal(count(await screenWith(pane, 'revisa los tests', 2), 'revisa los tests'), 2);
+  assert.equal(await got(), 'revisa los tests\n');
 });
 
-test('a dictation to Claude Code working is typed without Enter', { skip: !realTmux && 'no tmux here' }, async () => {
-  const pane = await catPane('trabajando', fakeClaude);
+test('a dictation to Claude Code working is typed without Enter, followed by a space', { skip: !realTmux && 'no tmux here' }, async () => {
+  const { pane, got } = await claudePane('trabajando');
   await mark(pane, '🔨');
   assert.equal(await typeDictation(host, pane, 'revisa los tests', true), false);
-  const screen = await screenWith(pane, 'revisa los tests', 2);
-  assert.equal(count(screen, 'revisa los tests'), 1, screen);
+  await new Promise((r) => setTimeout(r, 300));
+  await finishLine(pane);
+  assert.equal(await got(), 'revisa los tests X\n');
 });
 
 test('a dictation reads the pane as it is now: a permission opened since the last poll gets no Enter', { skip: !realTmux && 'no tmux here' }, async () => {
-  const pane = await catPane('permiso', fakeClaude);
+  const { pane, got } = await claudePane('permiso');
   await mark(pane, '🤖');
   await host.refresh();
   await mark(pane, '💬');
   assert.equal(await typeDictation(host, pane, 'revisa los tests', true), false);
-  const screen = await screenWith(pane, 'revisa los tests', 2);
-  assert.equal(count(screen, 'revisa los tests'), 1, screen);
+  await new Promise((r) => setTimeout(r, 300));
+  await finishLine(pane);
+  assert.equal(await got(), 'revisa los tests X\n');
+});
+
+test('a dictation to Claude Code in copy mode is typed without Enter: copy mode would take it', { skip: !realTmux && 'no tmux here' }, async () => {
+  const { pane, got } = await claudePane('copia');
+  await mark(pane, '🤖');
+  await exec.run(['copy-mode', '-t', pane]);
+  assert.equal(await typeDictation(host, pane, 'revisa los tests', true), false);
+  await exec.run(['send-keys', '-t', pane, '-X', 'cancel']);
+  await finishLine(pane);
+  assert.equal(await got(), 'revisa los tests X\n');
 });
 
 test('a dictation to a shell the kit still marks as Claude Code is typed without Enter', { skip: !realTmux && 'no tmux here' }, async () => {

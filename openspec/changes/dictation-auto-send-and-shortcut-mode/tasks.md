@@ -80,10 +80,15 @@
   - Claude Code marked 🤖: the dictation was sent and Claude answered. Marked 🔨: the text stayed in its prompt, not sent.
   - A `bash` pane marked 🤖 (a mark left behind): the text was typed at the prompt and not run.
   - Seen on the way: after vite hot-reloaded `WindowView.tsx`, the panel showed the window twice, each copy with its own shortcut listener, so a press started and stopped at once. A page reload left one; it is a development hot-reload leftover, not something a built panel does.
-- [ ] 7.15 Commit the group with `/ka:commit` once `pnpm --filter server test` and the server and web typechecks pass; run `/opsx:verify` again.
-- [ ] 7.16 Run `/ka:adversarial-review dictation-auto-send-and-shortcut-mode` again: it applies because the fix changes when the hub sends Enter after a dictation.
-- [ ] 7.17 Open the pull request with `/ka:commit --pr`.
-- [ ] 7.18 Run `/ka:review-pr` in rounds as the bounded review loop says; tick only once `ka review-rounds gate` passes and pending suggestions have gone through `ka-evaluator`.
+- [x] 7.15 Commit the group with `/ka:commit` once `pnpm --filter server test` and the server and web typechecks pass; run `/opsx:verify` again.
+- [x] 7.16 Run `/ka:adversarial-review dictation-auto-send-and-shortcut-mode` again: it applies because the fix changes when the hub sends Enter after a dictation.
+  - Findings: MEDIUM, the scenario «Sent with Enter» still said «a pane running Claude Code», against «Not sent while Claude Code works»; LOW, `refresh()` may reuse a poll already running (the design said otherwise); LOW, a pane in copy mode swallows the Enter; LOW, the icon lags an interrupted Claude Code and Claude Code's own menus; LOW, no test sees the trailing space or a failed poll; LOW, `as Config` casts in the tests (an existing pattern of the repository, left for a follow-up). Fixed in 7.17 to 7.20; the fix touches no payload, wiring or migration, so the adversarial review does not run again.
+- [x] 7.17 Add to the tests of `dictationSubmits` that a pane in copy mode (`inMode`) gets no Enter, and to `server/src/paste.test.ts` that an unsent dictation ends with a space and a sent one does not (`capture-pane -N`), and that a pane in copy mode gets the text without Enter. See the new cases fail.
+- [x] 7.18 Make `dictationSubmits` take `inMode` and refuse a pane in copy mode. Verify 7.17 passes.
+- [x] 7.19 Say in the description of «Enviar al terminar» and in the README that it follows the pane's icon.
+- [ ] 7.20 Commit the group with `/ka:commit` once `pnpm --filter server test` and the server and web typechecks pass; run `/opsx:verify` again.
+- [ ] 7.21 Open the pull request with `/ka:commit --pr`.
+- [ ] 7.22 Run `/ka:review-pr` in rounds as the bounded review loop says; tick only once `ka review-rounds gate` passes and pending suggestions have gone through `ka-evaluator`.
 
 ## 8. Feature catalogue
 

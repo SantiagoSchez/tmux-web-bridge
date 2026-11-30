@@ -42,8 +42,8 @@ test('a press of the shortcut sends a recording already going, and does nothing 
   }
 });
 
-/** A pane as the hub sees it: its kit state, and its command (`claude` for Claude Code). */
-const pane = (state: PaneState | null, command = 'claude') => ({ state, command });
+/** A pane as the hub sees it: its kit state, its command (`claude` for Claude Code), and whether it is in copy mode. */
+const pane = (state: PaneState | null, command = 'claude', inMode = false) => ({ state, command, inMode });
 
 test('with «Enviar al terminar» on, a dictation is sent with Enter to Claude Code waiting or finished', () => {
   for (const state of ['claude', 'done'] as const) assert.equal(dictationSubmits(true, pane(state), 'revisa los tests'), true, state);
@@ -60,6 +60,10 @@ test('a dictation is not sent to a permission or a question of Claude Code, a te
 
 test('a dictation is not sent to a shell the kit still marks as Claude Code waiting', () => {
   assert.equal(dictationSubmits(true, pane('claude', 'zsh'), 'borra la carpeta build'), false);
+});
+
+test('a dictation is not sent to a pane in copy mode, which would take the Enter as its own key', () => {
+  assert.equal(dictationSubmits(true, pane('claude', 'claude', true), 'revisa los tests'), false);
 });
 
 test('a dictation is not sent with the setting off, or when nothing was understood', () => {
