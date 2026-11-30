@@ -68,13 +68,13 @@
 - [x] 8.10 Open the pull request with `/ka:commit --pr`.
 - [x] 8.11 Fix R1-01 of the first review round (design D3, the scenario «Two moves in a row»): in `server/src/reorder.test.ts`, add a case that sends two `orderWindows` of one space at once (`Promise.all`), the second computed on the order the first leaves (a, b, c → b, a, c → b, c, a), and checks tmux ends on b, c, a; see it fail. Then run `orderSpaces` and `orderWindows` of one machine one after another through a queue per `HostMonitor` in `server/src/actions.ts`, so a failed action does not block the next; see it pass. Make the `orderSpaces` case of that file build its own spaces instead of relying on the earlier cases (R1 SUGGESTION), say «Lista de sesiones inválida» / «Lista de ventanas inválida» in the plural (R1 NITPICK), and drop the `!` of the `swapped` test helper (R1 NITPICK). Run `pnpm --filter server test` and `pnpm --filter server typecheck`.
 - [x] 8.12 Commit the group with `/ka:commit`.
-- [ ] 8.13 Run `/ka:review-pr` in rounds as the bounded review loop says; tick only once `ka review-rounds gate` passes and the pending suggestions have gone through `ka-evaluator`.
+- [x] 8.13 Run `/ka:review-pr` in rounds as the bounded review loop says; tick only once `ka review-rounds gate` passes and the pending suggestions have gone through `ka-evaluator`.
 
 ## 9. Feature catalogue
 
-- [ ] 9.1 Run `/ka:update-features reorder-spaces-and-windows-by-dragging` for the new `list-order` capability.
-- [ ] 9.2 Run `ka features-check --strict` and verify it exits 0.
-- [ ] 9.3 Commit the catalogue with `/ka:commit`.
+- [x] 9.1 Run `/ka:update-features reorder-spaces-and-windows-by-dragging` for the new `list-order` capability.
+- [x] 9.2 Run `ka features-check --strict` and verify it exits 0.
+- [x] 9.3 Commit the catalogue with `/ka:commit`.
 
 ## 10. E2E pipeline
 
