@@ -15,6 +15,7 @@ import type { ClaudeImageResult, HostInfo, PaneInfo, SessionInfo, TrelloCardUrl,
 import { cleanCopy } from '../../../shared/copy';
 import { paneAt, terminalActions } from '../../../shared/panes';
 import { hyperlinkTarget } from '../../../shared/paths';
+import { scrollBack } from '../../../shared/scroll-back';
 import { clickReport, tapAction } from '../../../shared/tap';
 import { applyMods, DEFAULT_KEYBAR, defaultLabel, describe, KEYBAR_SCALE_DEFAULT, keySeq, type KeybarButton } from '../../../shared/keybar';
 import { SENTINEL, typedDiff } from '../../../shared/typing';
@@ -987,7 +988,7 @@ export function TerminalView({ host, session, window, pane, above }: Props) {
             void moveCursorTo(box.current!, term, x, y, sendRaw).finally(() => (movingCursor.current = false));
           },
           scroll: hideKeyboard,
-          line: (dir) => setScrolledUp((up) => Math.max(0, up - dir)),
+          line: (dir) => setScrolledUp((up) => scrollBack(up, { kind: 'line', dir })),
           select: (r) => {
             selectRange(term, r);
             setRange(r);
@@ -1152,14 +1153,14 @@ export function TerminalView({ host, session, window, pane, above }: Props) {
   const scrollToEnd = () => {
     // Back to read the end, not to type: the keyboard stays away.
     hideKeyboard();
-    setScrolledUp(0);
+    setScrolledUp((up) => scrollBack(up, { kind: 'end' }));
     void hub.action(host.id, { op: 'scrollToEnd', pane: pane.id }).catch(() => {});
   };
   const page = (dir: 'up' | 'down') => {
     hideKeyboard();
     // A full-screen program does not report it scrolled: the count keeps the buttons up.
     const rows = termRef.current?.rows ?? 1;
-    setScrolledUp((up) => Math.max(0, dir === 'up' ? up + rows : up - rows));
+    setScrolledUp((up) => scrollBack(up, { kind: 'page', dir, rows }));
     void hub.action(host.id, { op: 'page', pane: pane.id, dir }).catch(() => {});
   };
 

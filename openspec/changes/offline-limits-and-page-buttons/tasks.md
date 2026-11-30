@@ -20,14 +20,17 @@
   - Two of the four tests failed before the fix (the readings stayed after more than a minute, and so after the machine came back the test could not tell).
 - [x] 3.2 In the error branch of `poll()` in `server/src/host.ts`, publish `limits: stale ? [] : this.info.limits`; verify 3.1 passes and `pnpm --filter server test` still passes.
   - `host-offline.test.ts`: 4 pass. `pnpm --filter server test`: 628 pass, 0 fail.
-- [ ] 3.3 Commit the group with `/ka:commit` once `pnpm --filter server test` and `pnpm --filter server typecheck` pass; this first commit carries the change's OpenSpec artifacts.
+- [x] 3.3 Commit the group with `/ka:commit` once `pnpm --filter server test` and `pnpm --filter server typecheck` pass; this first commit carries the change's OpenSpec artifacts.
 
 ## 4. The page buttons stay while the program may be scrolled back
 
-- [ ] 4.1 Write failing tests in a new `server/src/scroll-back.test.ts` for the pure count of design D2 (`shared/scroll-back.ts`), one per scenario of «The page buttons stay until a full-screen program may be back at its end»: dragging up ten lines then «Página siguiente» leaves the count above zero; «Página anterior» then fewer dragged lines than the rows leaves it above zero; «Ir al final» sets it to zero; ten lines up and ten down bring it to zero; it never goes below zero. See them fail.
-- [ ] 4.2 Write `shared/scroll-back.ts` and use it in `web/src/components/TerminalView.tsx` from the `line` handler, `page` and `scrollToEnd`; verify 4.1 passes and `pnpm --filter web typecheck` passes.
-- [ ] 4.3 Check by hand in a browser against an isolated hub (its own `TMUX_TMPDIR`, a `tmux` wrapper with `-f /dev/null`, a temporary data folder), on a window running a full-screen program with the mouse on over a long text, with touch emulated: drag up, tap «Página siguiente» and see the page buttons stay; tap «Ir al final» and see them hide. Record what was run and seen here.
-- [ ] 4.4 Commit the group with `/ka:commit` once `pnpm --filter server test`, `pnpm --filter server typecheck` and `pnpm --filter web typecheck` pass.
+- [x] 4.1 Write failing tests in a new `server/src/scroll-back.test.ts` for the pure count of design D2 (`shared/scroll-back.ts`), one per scenario of «The page buttons stay until a full-screen program may be back at its end»: dragging up ten lines then «Página siguiente» leaves the count above zero; «Página anterior» then fewer dragged lines than the rows leaves it above zero; «Ir al final» sets it to zero; ten lines up and ten down bring it to zero; it never goes below zero. See them fail.
+  - Against a copy of the old count, «dragging up ten lines, then «Página siguiente»» failed and the other four passed.
+- [x] 4.2 Write `shared/scroll-back.ts` and use it in `web/src/components/TerminalView.tsx` from the `line` handler, `page` and `scrollToEnd`; verify 4.1 passes and `pnpm --filter web typecheck` passes.
+  - `scroll-back.test.ts`: 5 pass. `pnpm --filter web typecheck`: no errors.
+- [x] 4.3 Check by hand in a browser against an isolated hub (its own `TMUX_TMPDIR`, a `tmux` wrapper with `-f /dev/null`, a temporary data folder), on a window running a full-screen program with the mouse on over a long text, with touch emulated: drag up, tap «Página siguiente» and see the page buttons stay; tap «Ir al final» and see them hide. Record what was run and seen here.
+  - Isolated hub on its own port, `TMUX_TMPDIR` and socket, `tmux -f /dev/null` with `mouse on`, vim (`mouse=a`, alternate screen) at the end of a 600-line file; headless Chrome at 411×800 with touch emulation, driven through CDP. A 10-line drag back showed «Página anterior», «Página siguiente» and «Ir al final» (vim went from line 557 to 527 at the top); «Página siguiente» kept the three; «Ir al final» hid them. Everything stopped afterwards.
+- [x] 4.4 Commit the group with `/ka:commit` once `pnpm --filter server test`, `pnpm --filter server typecheck` and `pnpm --filter web typecheck` pass.
 
 ## 5. Checks
 
