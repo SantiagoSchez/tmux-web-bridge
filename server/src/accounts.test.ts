@@ -298,6 +298,61 @@ test('the moves still pending survive a restart, and a file written before them 
   assert.equal(old.hostAccount('mac'), S1);
 }));
 
+// ---------------------------------------------------------------- the emails of removed accounts
+
+const nowS = () => Math.floor(Date.now() / 1000);
+const WEEK_S = 7 * 24 * 3600;
+
+test("removing an account keeps its email with the removal time, and a restart keeps it too", withDir((dir) => {
+  const store = new AccountStore(dir);
+  store.observe('mac', seen('s1'));
+  store.observe('linux-box', seen('s2'));
+  const before = nowS();
+  store.remove(S1, ['mac']);
+  const after = nowS();
+  const at = store.removedEmails(after).get('s1@example.com');
+  assert.ok(at !== undefined && at >= before && at <= after, `removal time ${at}`);
+  assert.deepEqual([...store.removedEmails(after).keys()], ['s1@example.com']);
+  assert.deepEqual([...new AccountStore(dir).removedEmails(after)], [['s1@example.com', at]]);
+}));
+
+test('a file written before the removed emails were kept loads with none', withDir((dir) => {
+  writeFileSync(join(dir, 'accounts.json'), JSON.stringify({ accounts: [], hosts: {}, leaving: {} }), { mode: 0o600 });
+  assert.equal(new AccountStore(dir).removedEmails(nowS()).size, 0);
+}));
+
+test('the removed account added again from the panel, or adopted from a machine, is no longer a removed email', withDir((dir) => {
+  const store = new AccountStore(dir);
+  store.observe('mac', seen('s1'));
+  store.observe('linux-box', seen('s2'));
+  store.remove(S1, ['mac']);
+  store.remove('acc-s2:org-s2', []);
+  store.addLogin(oauthAccount('s1'), cred('s1-new'), {});
+  assert.deepEqual([...store.removedEmails(nowS()).keys()], ['s2@example.com']);
+  // s2 came back through a /login on a machine.
+  store.observe('dev-box', seen('s2', cred('s2-new')));
+  assert.equal(store.removedEmails(nowS()).size, 0);
+  assert.equal(new AccountStore(dir).removedEmails(nowS()).size, 0);
+}));
+
+test('a removed email is forgotten a week after the removal, and dropped from the file at the next save', withDir((dir) => {
+  const store = new AccountStore(dir);
+  store.observe('mac', seen('s1'));
+  store.remove(S1, []);
+  const at = store.removedEmails(nowS()).get('s1@example.com')!;
+  assert.equal(store.removedEmails(at + WEEK_S - 1).size, 1);
+  assert.equal(store.removedEmails(at + WEEK_S).size, 0);
+  // One removed eight days ago, in the file: gone from it once anything is saved.
+  const file = join(dir, 'accounts.json');
+  const data = JSON.parse(readFileSync(file, 'utf8'));
+  data.removedEmails = { 'old@example.com': nowS() - 8 * 24 * 3600, 's1@example.com': at };
+  writeFileSync(file, JSON.stringify(data), { mode: 0o600 });
+  const again = new AccountStore(dir);
+  assert.deepEqual([...again.removedEmails(nowS()).keys()], ['s1@example.com']);
+  again.observe('linux-box', seen('s2'));
+  assert.deepEqual(JSON.parse(readFileSync(file, 'utf8')).removedEmails, { 's1@example.com': at });
+}));
+
 test('the panel never gets a token', withDir((dir) => {
   const store = new AccountStore(dir);
   store.observe('mac', seen('max'));

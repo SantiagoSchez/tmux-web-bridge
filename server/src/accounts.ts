@@ -71,6 +71,11 @@ export class AccountManager extends EventEmitter {
     return this.store.info([...this.switching]);
   }
 
+  /** The emails of the accounts removed in the last week, with their removal time (see AccountStore.removedEmails). */
+  removedEmails(): Map<string, number> {
+    return this.store.removedEmails(Math.floor(Date.now() / 1000));
+  }
+
   private changed(): void {
     this.emit('change', this.info);
   }
