@@ -6,7 +6,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync,
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { GitChanges } from '../../shared/types.js';
-import { FileError, findInReposScript, gitChanges, gitStat, listHostDir, parseRange, resolvePath, statHostFile, streamHostFile } from './files.js';
+import { FileError, findInReposScript, gitChanges, gitStat, listHostDir, parseRange, resolvePath, revealHostFile, statHostFile, streamHostFile } from './files.js';
 import type { HostMonitor } from './host.js';
 
 const paths = (line: string) => findPaths(line).map((h) => (h.line ? `${h.path}:${h.line}` : h.path));
@@ -323,6 +323,93 @@ test('a folder asked for as a file is refused, saying where the folder is', asyn
     assert.equal(err.dir, join(home, 'videos'));
   } finally {
     rmSync(home, { recursive: true, force: true });
+  }
+});
+
+// ---------------------------------------------------------------- «Abrir carpeta»
+
+/**
+ * A folder of fake tools for revealing a file: `uname` says `os`, and each of the others
+ * named in `tools` writes its arguments (and, for xdg-open, the session it got) to
+ * `<tool>.log` beside it. `env`: what `systemctl --user show-environment` prints.
+ */
+function revealTools(os: string, tools: string[], env = ''): string {
+  const bin = mkdtempSync(join(tmpdir(), 'twb-reveal-'));
+  writeFileSync(join(bin, 'uname'), `#!/bin/sh\necho ${os}\n`, { mode: 0o755 });
+  const log = (tool: string, what: string) => `#!/bin/sh\nprintf '%s\\n' ${what} > "${join(bin, `${tool}.log`)}"\n`;
+  if (tools.includes('open')) writeFileSync(join(bin, 'open'), log('open', '"$*"'), { mode: 0o755 });
+  if (tools.includes('xdg-open')) writeFileSync(join(bin, 'xdg-open'), log('xdg-open', '"$1 DISPLAY=$DISPLAY XAUTHORITY=$XAUTHORITY DESKTOP=$XDG_CURRENT_DESKTOP DBUS=$DBUS_SESSION_BUS_ADDRESS"'), { mode: 0o755 });
+  if (tools.includes('systemctl')) {
+    writeFileSync(join(bin, 'systemctl.env'), env);
+    writeFileSync(join(bin, 'systemctl'), `#!/bin/sh\n[ "$*" = '--user show-environment' ] || exit 1\nwhile IFS= read -r l; do printf '%s\\n' "$l"; done < "${join(bin, 'systemctl.env')}"\n`, { mode: 0o755 });
+  }
+  return bin;
+}
+
+/** A host whose scripts run here with only `bin` on PATH: none of this machine's tools. */
+function onlyHost(bin: string): HostMonitor {
+  const env = { PATH: bin, HOME: '/nonexistent' };
+  return {
+    name: 'Prueba',
+    exec: {
+      shell: (script: string) =>
+        new Promise<string>((ok, ko) => execFile('/bin/sh', ['-c', script], { encoding: 'utf8', env }, (e, out, err) => (e ? ko(new Error(err)) : ok(out)))),
+    },
+  } as unknown as HostMonitor;
+}
+
+/** What a fake tool of `bin` wrote, once it has (xdg-open runs detached), or "" after two seconds. */
+async function toolLog(bin: string, tool: string): Promise<string> {
+  const file = join(bin, `${tool}.log`);
+  for (let i = 0; i < 40; i++) {
+    if (existsSync(file)) return readFileSync(file, 'utf8').trim();
+    await new Promise((r) => setTimeout(r, 50));
+  }
+  return '';
+}
+
+test('on macOS, «Abrir carpeta» shows the file in Finder: open -R with its path', async () => {
+  const bin = revealTools('Darwin', ['open']);
+  try {
+    await revealHostFile(onlyHost(bin), '/Users/ana/src/app con espacio.ts');
+    assert.equal(await toolLog(bin, 'open'), '-R /Users/ana/src/app con espacio.ts');
+  } finally {
+    rmSync(bin, { recursive: true, force: true });
+  }
+});
+
+test('on Linux, «Abrir carpeta» opens the folder in the graphical session systemd knows', async () => {
+  const bin = revealTools('Linux', ['xdg-open', 'systemctl'], 'HOME=/home/ana\nDISPLAY=:0\nXAUTHORITY=/run/user/1000/gdm/Xauthority\nXDG_CURRENT_DESKTOP=GNOME\nDBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/1000/bus\nXDG_RUNTIME_DIR=/run/user/1000\n');
+  try {
+    await revealHostFile(shHost('/nonexistent', bin), '/home/ana/notes/plan.md');
+    assert.equal(await toolLog(bin, 'xdg-open'), '/home/ana/notes DISPLAY=:0 XAUTHORITY=/run/user/1000/gdm/Xauthority DESKTOP=GNOME DBUS=unix:path=/run/user/1000/bus');
+  } finally {
+    rmSync(bin, { recursive: true, force: true });
+  }
+});
+
+test('a Linux machine with no graphical session says so, and opens nothing', async () => {
+  const bin = revealTools('Linux', ['xdg-open', 'systemctl'], 'HOME=/home/ana\nLANG=es_ES.UTF-8\n');
+  try {
+    const err = await revealHostFile(onlyHost(bin), '/home/ana/notes/plan.md').then(
+      () => assert.fail('there is no session to open it in'),
+      (e: unknown) => e,
+    );
+    assert.ok(err instanceof FileError);
+    assert.equal(err.status, 409);
+    assert.equal(err.message, 'Prueba no tiene una sesión gráfica donde abrir la carpeta');
+    assert.equal(existsSync(join(bin, 'xdg-open.log')), false);
+  } finally {
+    rmSync(bin, { recursive: true, force: true });
+  }
+});
+
+test('a Linux machine without xdg-open says it is missing', async () => {
+  const bin = revealTools('Linux', ['systemctl'], 'DISPLAY=:0\n');
+  try {
+    await assert.rejects(revealHostFile(onlyHost(bin), '/home/ana/notes/plan.md'), (e: unknown) => e instanceof FileError && e.status === 409 && e.message === 'Prueba no tiene xdg-open');
+  } finally {
+    rmSync(bin, { recursive: true, force: true });
   }
 });
 

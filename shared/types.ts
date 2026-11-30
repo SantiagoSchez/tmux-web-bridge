@@ -617,14 +617,18 @@ export interface DirFile {
   size: number;
 }
 
-/** The error body of `GET /api/files` and `POST /api/files/page`; `dir` when the path is a folder (absolute), which the viewer opens in the explorer. */
+/** The error body of `GET /api/files`, `POST /api/files/page` and `POST /api/files/reveal`; `dir` when the path is a folder (absolute), which the viewer opens in the explorer. */
 export interface FilesError {
   error: string;
   dir?: string;
 }
 
-/** `POST /api/files/page`: an HTML file to render, its path given as to `GET /api/files`. */
-export interface FilePageRequest {
+/**
+ * A file as the viewer knows it, its path given as to `GET /api/files` (seen in a pane, maybe
+ * relative): the body of `POST /api/files/page` (an HTML file to render) and of
+ * `POST /api/files/reveal` («Abrir carpeta»).
+ */
+export interface FileRef {
   host: string;
   window?: string;
   pane?: string;

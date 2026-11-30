@@ -1,9 +1,9 @@
 import { signal } from '@preact/signals';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
-import type { FilePage, FilePageRequest, FilesError, GitChange, GitChanges, GitDiffMode, GitStat, HostInfo, WindowInfo } from '../../../shared/types';
+import type { FilePage, FileRef, FilesError, GitChange, GitChanges, GitDiffMode, GitStat, HostInfo, WindowInfo } from '../../../shared/types';
 import { fileType, isHtml } from '../../../shared/file-types';
 import { api } from '../api';
-import { dialog, toast } from '../state';
+import { dialog, hosts, toast } from '../state';
 import { fold } from '../text';
 import { Sheet } from './Sheet';
 import { fileViewer, fileViewerBack, pushFileScreen, replaceFileScreen, type FileOrigin, type FileScreen } from '../fileViewer';
@@ -233,7 +233,7 @@ export function useFile(origin: FileOrigin, path: string, max: number, folder?: 
       }, fail);
     }
     if (kind === 'html') {
-      const body: FilePageRequest = { host: origin.host, window: origin.window, pane: origin.pane, path };
+      const body: FileRef = { host: origin.host, window: origin.window, pane: origin.pane, path };
       api<FilePage>('/api/files/page', body).then((r) => !ctl.signal.aborted && setPage(r.url), fail);
     }
     return () => ctl.abort();
@@ -321,9 +321,31 @@ function FileView({ origin, screen, layer }: { origin: FileOrigin; screen: Extra
             Abrir aparte
           </a>
         )}
+        <RevealButton origin={origin} path={screen.path} />
       </div>
       <FileBody f={f} line={screen.line} raw={raw} more="«Abrir aparte» lo trae entero." />
     </Sheet>
+  );
+}
+
+/** «Abrir carpeta»: the hub opens the file's folder in the file manager of the machine that holds it. */
+function RevealButton({ origin, path }: { origin: FileOrigin; path: string }) {
+  const [busy, setBusy] = useState(false);
+  const reveal = () => {
+    setBusy(true);
+    const body: FileRef = { host: origin.host, window: origin.window, pane: origin.pane, path };
+    const machine = hosts.value.find((h) => h.id === origin.host)?.name ?? origin.host;
+    api('/api/files/reveal', body)
+      .then(
+        () => toast(`Carpeta abierta en ${machine}`),
+        (err: Error) => toast(err.message, 'error'),
+      )
+      .finally(() => setBusy(false));
+  };
+  return (
+    <button class="btn" disabled={busy} onClick={reveal}>
+      Abrir carpeta
+    </button>
   );
 }
 

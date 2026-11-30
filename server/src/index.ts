@@ -10,7 +10,7 @@ import { parseChoices } from '../../shared/choices.js';
 import { DEFAULT_COMMAND } from '../../shared/folders.js';
 import { quietReason } from '../../shared/mute.js';
 import { branchNameProblem } from '../../shared/worktree.js';
-import type { AccountsInfo, ActivityAccount, ActivityEvent, HostInfo, ClaudeImageResult, DirListing, FilesError, GitDiffMode, ClientMessage, DictateResult, Automation, AutomationRun, ExtLaunchRequest, ExtLaunchResult, FilePage, FilePageRequest, KitReport, MachinesInfo, NotifyRequest, RefContext, RespondRequest, SavedFolder, SavedHost, ScratchpadAddRequest, ScratchpadEditRequest, ScratchpadPasteRequest, Scratchpads, ScheduledMessage, ServerMessage, TrelloCardContext, TrelloCardUrl } from '../../shared/types.js';
+import type { AccountsInfo, ActivityAccount, ActivityEvent, HostInfo, ClaudeImageResult, DirListing, FilesError, GitDiffMode, ClientMessage, DictateResult, Automation, AutomationRun, ExtLaunchRequest, ExtLaunchResult, FilePage, FileRef, KitReport, MachinesInfo, NotifyRequest, RefContext, RespondRequest, SavedFolder, SavedHost, ScratchpadAddRequest, ScratchpadEditRequest, ScratchpadPasteRequest, Scratchpads, ScheduledMessage, ServerMessage, TrelloCardContext, TrelloCardUrl } from '../../shared/types.js';
 import { AccountStore, NeedsLoginError } from './account-store.js';
 import { AccountManager } from './accounts.js';
 import { READ_ONLY_OPS, runAction, runTitleScript, type MachineFolders } from './actions.js';
@@ -28,7 +28,7 @@ import { isCardRef, TrelloNotFoundError, TrelloService, TrelloSetupError } from 
 import { Automations } from './automations.js';
 import { ScheduledError, ScheduledMessages } from './scheduled.js';
 import { ActivityLog } from './activity.js';
-import { FileError, findInReposScript, gitChanges, gitDiff, gitStat, listHostDir, paneFolders, parseRange, resolvePath, statHostFile, streamHostFile } from './files.js';
+import { FileError, findInReposScript, gitChanges, gitDiff, gitStat, listHostDir, paneFolders, parseRange, resolvePath, revealHostFile, statHostFile, streamHostFile } from './files.js';
 import { Heartbeat } from './heartbeat.js';
 import { HostMonitor } from './host.js';
 import { checkLimits, type LimitsCheck, SentLimits } from './limits-check.js';
@@ -1131,23 +1131,48 @@ app.get('/api/files', async (req, reply) => {
   }
 });
 
+/** The body of a viewer's request about one file (FileRef), checked: its machine and its path as seen. */
+function fileRef(body: unknown): { host: HostMonitor; path: string; window?: string; pane?: string } | { error: string } {
+  const b = (body ?? {}) as Partial<Record<keyof FileRef, unknown>>;
+  const host = typeof b.host === 'string' ? hosts.get(b.host) : undefined;
+  if (!host) return { error: 'Máquina desconocida' };
+  if (typeof b.path !== 'string' || !b.path.trim()) return { error: 'Falta el fichero' };
+  return { host, path: b.path, window: typeof b.window === 'string' ? b.window : undefined, pane: typeof b.pane === 'string' ? b.pane : undefined };
+}
+
 /**
  * An HTML file to render (the viewer's iframe, «Abrir aparte»): found as /api/files finds
  * it, then served under a token for its folder (pages.ts), since the page's own requests
  * never carry the session.
  */
 app.post('/api/files/page', async (req, reply) => {
-  const b = (req.body ?? {}) as Partial<Record<keyof FilePageRequest, unknown>>;
-  const host = typeof b.host === 'string' ? hosts.get(b.host) : undefined;
-  if (!host) return reply.code(400).send({ error: 'Máquina desconocida' });
-  if (typeof b.path !== 'string' || !b.path.trim()) return reply.code(400).send({ error: 'Falta el fichero' });
+  const ref = fileRef(req.body);
+  if ('error' in ref) return reply.code(400).send(ref);
+  const { host } = ref;
   try {
-    const { path, size } = await locateFile(host, b.path, typeof b.window === 'string' ? b.window : undefined, typeof b.pane === 'string' ? b.pane : undefined);
+    const { path, size } = await locateFile(host, ref.path, ref.window, ref.pane);
     // A page opened through a link is the file it points to, next to its own resources.
     // In a folder too broad to hand to its scripts (the home, /tmp), the page gets only itself.
     const { dir, name, broad } = await pageTarget(host, path);
     const token = pages.issue({ host: host.id, dir, only: broad ? name : null, session: req.sessionId ?? null, ip: req.ip });
     return { url: `/api/page/${token}/${encodeURIComponent(name)}`, path, size } satisfies FilePage;
+  } catch (err) {
+    return fileError(reply, err);
+  }
+});
+
+/**
+ * «Abrir carpeta» in the viewer: the file, found as /api/files finds it, shown in the file
+ * manager of its machine (revealHostFile). 409 when that machine has no graphical session
+ * or no xdg-open.
+ */
+app.post('/api/files/reveal', async (req, reply) => {
+  const ref = fileRef(req.body);
+  if ('error' in ref) return reply.code(400).send(ref);
+  try {
+    const { path } = await locateFile(ref.host, ref.path, ref.window, ref.pane);
+    await revealHostFile(ref.host, path);
+    return { ok: true };
   } catch (err) {
     return fileError(reply, err);
   }
