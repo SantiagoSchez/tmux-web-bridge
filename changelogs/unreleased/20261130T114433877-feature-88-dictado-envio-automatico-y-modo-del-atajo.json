@@ -3,5 +3,6 @@
   "scope": "web",
   "description": "Añadido «Enviar al terminar» en Ajustes › Dictado: al acabar un dictado, el servidor central pulsa Enter después de escribir el texto, así se envía sin tocar nada más. Solo lo hace con Claude Code esperando; mientras trabaja, si pide un permiso o hace una pregunta, o en una terminal, el texto se escribe sin Enter. Viene apagado",
   "issue": "88",
-  "breaking": false
+  "breaking": false,
+  "pr": "91"
 }
