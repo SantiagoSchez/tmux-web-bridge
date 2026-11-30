@@ -167,6 +167,13 @@ function ConfirmDialog({ d, close }: { d: Extract<Dialog, { kind: 'confirm' }>; 
   return (
     <Sheet title={d.title} onClose={close}>
       <p class="sheet-text">{d.message}</p>
+      {d.points && d.points.length > 0 && (
+        <ul class="confirm-points">
+          {d.points.map((p) => (
+            <li key={p}>{p}</li>
+          ))}
+        </ul>
+      )}
       {d.resume && d.resume.length > 0 && (
         <ul class="resume-list">
           {d.resume.map((r) => (

@@ -1,4 +1,4 @@
-import type { ClaudeAccount } from '../../shared/types';
+import type { AccountRemovalOutcome, AccountRemovalStep, ClaudeAccount } from '../../shared/types';
 import { accountsInfo, dialog, hosts, toast, type MenuItem } from './state';
 import { hub } from './ws';
 
@@ -57,14 +57,55 @@ function rename(acc: ClaudeAccount): void {
   };
 }
 
-function remove(acc: ClaudeAccount): void {
+function aliasOf(id: string | undefined): string {
+  return accountsInfo.value?.list.find((a) => a.id === id)?.alias ?? id ?? '';
+}
+
+/** What removing the account will do to one machine on it, in words. */
+function stepText(s: AccountRemovalStep): string {
+  const name = hostName(s.host);
+  if (s.action === 'switch') return `${name}: pasará a ${aliasOf(s.to)}`;
+  if (s.action === 'logout') return `${name}: se le cerrará la sesión de Claude Code, porque no queda otra cuenta con una sesión libre`;
+  return `${name}: está desconectada; cuando se conecte pasará a otra cuenta con una sesión libre, o se le cerrará la sesión si no queda ninguna`;
+}
+
+/** What removing the account did to one machine on it, in words. */
+function outcomeText(o: AccountRemovalOutcome): string {
+  const name = hostName(o.host);
+  if (o.did === 'switched') return `${name}: ahora con ${aliasOf(o.to)}`;
+  if (o.did === 'loggedOut') return `${name}: sesión de Claude Code cerrada`;
+  if (o.did === 'pending') return `${name}: la dejará cuando se conecte`;
+  return `${name}: no se ha podido cambiar (${o.error ?? 'error desconocido'}); se intentará otra vez`;
+}
+
+/**
+ * Asks the hub what removing the account would do to each machine on it, and confirms
+ * with that list. The hub plans again when it removes, and the toast says what it did.
+ */
+async function remove(acc: ClaudeAccount): Promise<void> {
+  let plan: AccountRemovalStep[];
+  try {
+    plan = await hub.account<AccountRemovalStep[]>({ op: 'removePlan', account: acc.id });
+  } catch (err) {
+    toast((err as Error).message, 'error');
+    return;
+  }
+  const forget = `El hub olvida sus inicios de sesión guardados (${acc.email}). Para volver a usarla habrá que iniciar sesión otra vez.`;
   dialog.value = {
     kind: 'confirm',
     title: `¿Quitar ${acc.alias}?`,
-    message: `El hub olvida sus inicios de sesión guardados (${acc.email}). Para volver a usarla habrá que iniciar sesión otra vez.`,
+    message: plan.length ? `${forget} Las máquinas que la usan la dejan:` : forget,
+    points: plan.map(stepText),
     confirm: 'Quitar',
     danger: true,
-    onSubmit: () => void hub.account({ op: 'remove', account: acc.id }).catch((e: Error) => toast(e.message, 'error')),
+    onSubmit: () =>
+      void hub.account<AccountRemovalOutcome[]>({ op: 'remove', account: acc.id }).then(
+        (out) => {
+          toast(`${acc.alias} quitada del hub`);
+          for (const o of out) toast(outcomeText(o), o.did === 'failed' ? 'error' : 'info');
+        },
+        (e: Error) => toast(e.message, 'error'),
+      ),
   };
 }
 
@@ -111,7 +152,8 @@ export function accountMenu(acc: ClaudeAccount, here?: string): void {
   items.push(
     acc.needsLogin ? { label: 'Iniciar sesión otra vez', icon: '↻', run: login } : { label: 'Añadir una sesión de esta cuenta', icon: '＋', run: login },
     { label: 'Renombrar', icon: '✎', run: () => rename(acc) },
-    { label: 'Quitar del hub', icon: '✕', danger: true, disabled: acc.activeOn.length > 0, run: () => remove(acc) },
+    // Removing it moves the machines on it first: not while one of them is already being switched.
+    { label: 'Quitar del hub', icon: '✕', danger: true, disabled: acc.activeOn.some((h) => (accountsInfo.value?.switching ?? []).includes(h)), run: () => void remove(acc) },
   );
   const words = spareLabel(acc.spare);
   const spare = words ? ` · ${words}` : '';
