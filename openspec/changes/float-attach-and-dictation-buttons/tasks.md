@@ -71,7 +71,9 @@
 - [x] 7.2 Run `/ka:adversarial-review float-attach-and-dictation-buttons`: it applies because the change narrows `KeybarButton`, the `keybar` of the hub's settings file and of its `settings` broadcast, which a stored file already holds.
   - 3 MEDIUM: the 🎤 unmounted when scrolled back mid-dictation (a held press loses its release); the group's right half inside the drawers' edge swipe; `keybar.test.ts` restating the default bar's labels. Fixed through the spec, design D1, D5, D6 and tasks 3.5, 4.7 to 4.11.
   - 5 LOW: the redundant cast in `settings.test.ts` and the sticky `:hover` (fixed in 3.5 and 4.9); the toast over the 📎, a split window and the chooser on unmount (risks in `design.md`); the catalogue line on the bar's label (step 8).
-- [ ] 7.3 Run `/opsx:verify` again after the fixes of its MEDIUM findings (tasks 3.5 and 4.7 to 4.11); the adversarial review does not run again, since the fixes touch no payload, wiring or migration.
+- [x] 7.3 Run `/opsx:verify` again after the fixes of its MEDIUM findings (tasks 3.5 and 4.7 to 4.11); the adversarial review does not run again, since the fixes touch no payload, wiring or migration.
+  - The two new requirements have their code (`TerminalView.tsx` `dictatingHere` and `.term-actions.beside`, `Drawer.tsx` `onStart`) and their manual check (4.10); design D1, D5 and D6 followed.
+  - Fixed: `dictatingHere` compared only the pane's id, which two machines can share (`%0`); it compares the machine too.
 - [ ] 7.4 Open the pull request with `/ka:commit --pr`.
 - [ ] 7.5 Run `/ka:review-pr` in rounds as the bounded review loop says; tick only once `ka review-rounds gate` passes and the pending suggestions have gone through `ka-evaluator`.
 

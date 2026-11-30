@@ -1286,7 +1286,7 @@ export function TerminalView({ host, session, window, pane, above }: Props) {
   };
   const keybar = hubSettings.value?.keybar ?? DEFAULT_KEYBAR;
   const scrolledBack = pane.inMode || scrolledUp > 0;
-  const dictatingHere = dictating.value?.pane === pane.id;
+  const dictatingHere = dictating.value?.host === host.id && dictating.value.pane === pane.id;
   const keyScale = (hubSettings.value?.keybarScale ?? KEYBAR_SCALE_DEFAULT) / 100;
   /** A socket again after one that worked: the screen keeps the old one's, dimmed, under a small notice. */
   const reconnecting = attempt > 0 && (state === 'connecting' || state === 'lost');
