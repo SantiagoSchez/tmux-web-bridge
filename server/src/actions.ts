@@ -1,7 +1,7 @@
 import { childPath, DEFAULT_COMMAND, folderNameProblem, folderPathOk, MAX_FOLDERS, sameFolder } from '../../shared/folders.js';
 import type { ActionOp, ProjectList, SavedFolder, WorktreeList } from '../../shared/types.js';
 import { shPath, TmuxError } from './exec.js';
-import type { HostMonitor } from './host.js';
+import { WEB_SESSION_PREFIX, type HostMonitor } from './host.js';
 import { setTrelloExtension, updateKit } from './kit.js';
 import { makeTempDir, TEMP_OPTION, tempSuffix } from './temp.js';
 
@@ -358,6 +358,82 @@ async function reboot(host: HostMonitor): Promise<void> {
   }
 }
 
+/** Ids from a client, each checked with `re`; anything but an array of strings is refused. */
+function checkIds(ids: unknown, re: RegExp, what: string): string[] {
+  if (!Array.isArray(ids)) throw new Error(`Lista de ${what} inválida`);
+  return ids.map((id) => check(String(id), re, what));
+}
+
+/** Whether `ids` holds exactly the ids of `current`, each once, in any order (as many, and every one there). */
+function sameIds(ids: string[], current: string[]): boolean {
+  return ids.length === current.length && current.every((id) => ids.includes(id));
+}
+
+/** One tmux call for several commands, separated by ';'. */
+function chain(commands: string[][]): string[] {
+  return commands.flatMap((c, i) => (i ? [';', ...c] : c));
+}
+
+/**
+ * Numbers the machine's spaces 1…n in the order of `sessions`, which must be all of them
+ * (the panel's own `_tw-` sessions aside), so a list made before one opened or closed
+ * changes nothing. The kit's renumber keeps this order from then on.
+ */
+async function orderSpaces(host: HostMonitor, sessions: unknown): Promise<void> {
+  const ids = checkIds(sessions, SESSION_ID, 'sesión');
+  // In the list's order (host.ts): space number, then session id; tmux lists them by name.
+  const current = (await host.exec.runFormat(['list-sessions', '-F', '#{session_id}\t#{@space_num}\t#{session_name}']))
+    .split('\n')
+    .map((l) => l.split('\t'))
+    .filter(([id, , name]) => id && !name?.startsWith(WEB_SESSION_PREFIX))
+    .map(([id, num]) => ({ id, num: num ? Number(num) : 1e9 }))
+    .sort((a, b) => a.num - b.num || Number(a.id.slice(1)) - Number(b.id.slice(1)))
+    .map((s) => s.id);
+  if (!sameIds(ids, current)) throw new Error('La lista de espacios ha cambiado: vuelve a intentarlo');
+  if (ids.every((id, i) => id === current[i])) return;
+  await host.exec.run(chain(ids.map((id, i) => ['set-option', '-t', id, '@space_num', String(i + 1)])));
+}
+
+/**
+ * The swaps (tmux's `swap-window`, which trades two windows' indices) that put the windows
+ * of `current` in the order of `order`: its k-th window ends on the k-th smallest index,
+ * so the space keeps the indices it had.
+ */
+export function windowSwaps(current: { id: string; index: number }[], order: string[]): [string, string][] {
+  const indices = current.map((w) => w.index).sort((a, b) => a - b);
+  const at = new Map(indices.map((index) => [index, current.find((w) => w.index === index)!.id]));
+  const swaps: [string, string][] = [];
+  order.forEach((id, k) => {
+    const here = at.get(indices[k])!;
+    if (here === id) return;
+    const there = [...at].find(([, w]) => w === id)![0];
+    swaps.push([id, here]);
+    at.set(indices[k], id);
+    at.set(there, here);
+  });
+  return swaps;
+}
+
+/**
+ * Puts the windows of a space in the order of `windows`, which must be all of them, by
+ * swapping indices: ids do not change, so a window open in the panel stays open, and `-d`
+ * leaves the active window alone.
+ */
+async function orderWindows(host: HostMonitor, session: string, windows: unknown): Promise<void> {
+  const target = check(session, SESSION_ID, 'sesión');
+  const ids = checkIds(windows, WINDOW_ID, 'ventana');
+  const current = (await host.exec.runFormat(['list-windows', '-t', target, '-F', '#{window_id}\t#{window_index}']))
+    .split('\n')
+    .filter(Boolean)
+    .map((l) => {
+      const [id, index] = l.split('\t');
+      return { id, index: Number(index) };
+    });
+  if (!sameIds(ids, current.map((w) => w.id))) throw new Error('La lista de ventanas ha cambiado: vuelve a intentarlo');
+  const swaps = windowSwaps(current, ids);
+  if (swaps.length) await host.exec.run(chain(swaps.map(([a, b]) => ['swap-window', '-d', '-s', a, '-t', b])));
+}
+
 /** Actions that only read: the tree needs no refresh after them. */
 export const READ_ONLY_OPS: ReadonlySet<ActionOp['op']> = new Set(['listProjects', 'listWorktrees', 'listBranches', 'trelloExtension']);
 
@@ -397,6 +473,10 @@ export async function runAction(
     case 'killSession':
       await run(['kill-session', '-t', check(action.session, SESSION_ID, 'sesión')]);
       return;
+    case 'orderSpaces':
+      return orderSpaces(host, action.sessions);
+    case 'orderWindows':
+      return orderWindows(host, action.session, action.windows);
     case 'newWindow': {
       if (action.folder !== undefined) return openFolderWindow(host, machine, { ...action, folder: action.folder });
       const session = check(action.session, SESSION_ID, 'sesión');

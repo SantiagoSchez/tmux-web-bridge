@@ -720,6 +720,16 @@ export type ActionOp =
   | { op: 'renameSession'; session: string; name: string }
   | { op: 'killSession'; session: string }
   /**
+   * The machine's spaces in this order (every space's session id, first to last): their
+   * @space_num becomes 1…n. Refused when the ids are not exactly the machine's spaces.
+   */
+  | { op: 'orderSpaces'; sessions: string[] }
+  /**
+   * The space's windows in this order (every window id, first to last), on the indices the
+   * space already has. Refused when the ids are not exactly the space's windows.
+   */
+  | { op: 'orderWindows'; session: string; windows: string[] }
+  /**
    * A new window in the space. With `folder` (an added one, or `sub` inside it, made first
    * with `create`), in that folder and running the host's command, as openProject does.
    */
