@@ -24,9 +24,9 @@ On a touch device, a tap on the terminal SHALL send the pane a left-button click
 
 #### Scenario: tmux's mouse is off
 
-- **GIVEN** a machine whose tmux has `mouse off`
+- **GIVEN** a machine whose tmux has `mouse off`, its pane at the live end
 - **WHEN** the owner taps the terminal on a phone
-- **THEN** no click is sent and the tap does what it did before this requirement
+- **THEN** no click is sent and the on-screen keyboard comes up
 
 ### Requirement: A tap on a link or while typing sends no click
 

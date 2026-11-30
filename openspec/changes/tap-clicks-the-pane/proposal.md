@@ -33,6 +33,6 @@ The cause is in `bindTouch` of `web/src/components/TerminalView.tsx`: it cancels
 ## Non-goals
 
 - Long press, drag scrolling and the selection handles stay as they are.
-- No click when tmux's mouse is off: the tap behaves as today then.
+- No click when tmux's mouse is off: the tap then only brings up the keyboard, at the live end as everywhere else.
 - Right or middle clicks, double taps as double clicks, and dragging with the mouse button held.
 - Telling where Claude Code draws its sticky header: the tap clicks wherever it lands, as a computer's click does.

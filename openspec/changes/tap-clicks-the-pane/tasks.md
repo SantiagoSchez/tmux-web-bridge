@@ -43,9 +43,10 @@
 
 ## 7. Review loop
 
-- [ ] 7.1 Run `/opsx:verify` and fix what it reports through the artifacts.
-- [ ] 7.2 The adversarial review does not apply: the click travels as ordinary terminal input on the existing `{ t: 'i', d }` message, whose shape does not change; the change touches no dependency wiring and no migration.
-- [ ] 7.3 Open the pull request with `/ka:commit --pr`.
+- [x] 7.1 Run `/opsx:verify` and fix what it reports through the artifacts.
+  - 3/3 requirements implemented (`shared/tap.ts`, `web/src/components/TerminalView.tsx:961`), D1–D3 followed. One warning fixed in the artifacts: the `mouse off` scenario of `terminal-touch` and the proposal's Non-goals said the tap behaves as before, which contradicted the modified `terminal-focus` requirement (no keyboard while scrolled back); both now describe the keyboard at the live end. Not exercised: the sticky prompt with a real Claude Code (a program that logs its mouse reports stood in for it), left to the owner's check on a phone.
+- [x] 7.2 The adversarial review does not apply: the click travels as ordinary terminal input on the existing `{ t: 'i', d }` message, whose shape does not change; the change touches no dependency wiring and no migration.
+- [x] 7.3 Open the pull request with `/ka:commit --pr`.
 - [ ] 7.4 Run `/ka:review-pr` in rounds as the bounded review loop says; tick only once `ka review-rounds gate` passes and pending suggestions have gone through `ka-evaluator`.
 
 ## 8. Feature catalogue
