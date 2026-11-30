@@ -13,13 +13,13 @@ import type { ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import type { ClaudeImageResult, HostInfo, PaneInfo, SessionInfo, TrelloCardUrl, WindowInfo } from '../../../shared/types';
 import { cleanCopy } from '../../../shared/copy';
-import { paneAt } from '../../../shared/panes';
+import { paneAt, terminalActions } from '../../../shared/panes';
 import { hyperlinkTarget } from '../../../shared/paths';
 import { applyMods, DEFAULT_KEYBAR, defaultLabel, describe, KEYBAR_SCALE_DEFAULT, keySeq, type KeybarButton } from '../../../shared/keybar';
 import { SENTINEL, typedDiff } from '../../../shared/typing';
 import { isTouch, prefs } from '../prefs';
 import { isMac } from '../shortcuts';
-import { dictationEnded } from '../dictation';
+import { dictating, dictationEnded } from '../dictation';
 import { clientId, findWindow, hubSettings, terminalFocus, toast } from '../state';
 import type { FileOrigin } from '../fileViewer';
 import { appearance, TERM_THEMES } from '../theme';
@@ -1263,10 +1263,6 @@ export function TerminalView({ host, session, window, pane, above }: Props) {
   const keybarButton = (b: KeybarButton, i: number) => {
     const label = b.label || defaultLabel(b);
     switch (b.kind) {
-      case 'attach':
-        return <AttachButton key={i} hostId={host.id} paneId={pane.id} class="key" label={b.label} />;
-      case 'mic':
-        return <MicButton key={i} hostId={host.id} paneId={pane.id} class="key" label={b.label} onPointerDown={keepFocus} />;
       case 'ctrl':
       case 'alt':
         return (
@@ -1289,6 +1285,8 @@ export function TerminalView({ host, session, window, pane, above }: Props) {
     }
   };
   const keybar = hubSettings.value?.keybar ?? DEFAULT_KEYBAR;
+  const scrolledBack = pane.inMode || scrolledUp > 0;
+  const actions = terminalActions({ host: host.id, pane, scrolledBack, dictating: dictating.value });
   const keyScale = (hubSettings.value?.keybarScale ?? KEYBAR_SCALE_DEFAULT) / 100;
   /** A socket again after one that worked: the screen keeps the old one's, dimmed, under a small notice. */
   const reconnecting = attempt > 0 && (state === 'connecting' || state === 'lost');
@@ -1297,7 +1295,19 @@ export function TerminalView({ host, session, window, pane, above }: Props) {
     <div class="term">
       <div class="term-main" ref={main}>
         <div class={`term-box ${attempt > 0 && state !== 'open' ? 'stale' : ''}`} ref={box} />
-        {(pane.inMode || scrolledUp > 0) && (
+        {/*
+          📎 and 🎤 (see terminalActions). The 📎 is a conditional child before the 🎤, so the 🎤 keeps its
+          element when the group moves beside the page buttons: unmounted, a held press would never be released.
+        */}
+        {actions && (
+          <div class={`term-actions ${actions.beside ? 'beside' : ''}`}>
+            {actions.attach && <AttachButton hostId={host.id} paneId={pane.id} class="fab" onPointerDown={keepFocus} />}
+            <div class="term-mic">
+              <MicButton hostId={host.id} paneId={pane.id} class="fab" onPointerDown={keepFocus} />
+            </div>
+          </div>
+        )}
+        {scrolledBack && (
           <div class="fabs">
             <button class="fab" aria-label="Página anterior" title="Página anterior" onPointerDown={keepFocus} onClick={() => page('up')}>
               <IconPageUp />

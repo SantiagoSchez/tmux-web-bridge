@@ -3,14 +3,13 @@ import type { HostInfo, SessionInfo, WindowInfo } from '../../../shared/types';
 import { taskPercent, taskProgress } from '../../../shared/change-progress';
 import { killPane, windowMenu } from '../menus';
 import { dictationBlur, dictationKeyDown, dictationKeyUp } from '../dictation';
-import { isDesktop, isTouch, prefs, setPref } from '../prefs';
+import { isDesktop, prefs, setPref } from '../prefs';
 import { goHome, openWindow } from '../router';
 import { hubSettings, isSolo, multiHost, paneOf, STATE_LABEL, type MenuItem } from '../state';
 import { uploadFiles } from '../upload';
 import { hub } from '../ws';
 import { PendingStrip } from './Assist';
 import { IconBack, IconMore } from './icons';
-import { MicButton } from './Mic';
 import { EDGE } from './Drawer';
 import { ChangesButton, FolderButton, openFile } from './Files';
 import { TerminalView } from './TerminalView';
@@ -175,12 +174,6 @@ export function WindowView({ host, session, window, paneId }: Props) {
               <span class="pane-tab-cmd">{p.command}</span>
             </button>
           ))}
-        </div>
-      )}
-      {/* On a computer, the dictation button (on a phone it is in the key bar). */}
-      {pane && !isTouch && dictation && (
-        <div class="wv-bar">
-          <MicButton hostId={host.id} paneId={pane.id} class="reload-btn" />
         </div>
       )}
 

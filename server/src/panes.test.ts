@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { paneAt } from '../../shared/panes.js';
+import { paneAt, runsClaudeCode, terminalActions } from '../../shared/panes.js';
 import type { PaneInfo, WindowInfo } from '../../shared/types.js';
 
 /** A window of panes at [left, top, width, height]; the first one is the active one. */
@@ -52,4 +52,31 @@ test('a window smaller than the terminal sits at its top left corner', () => {
   const w = win([[0, 0, 30, 10], [31, 0, 29, 10]]);
   assert.equal(id(w, 35, 2), '%1');
   assert.equal(id(w, 35, 15), undefined);
+});
+
+test('a pane runs Claude Code when the hub reports its command as claude', () => {
+  const pane = (command: string, state: PaneInfo['state'] = null) => ({ command, state });
+  assert.equal(runsClaudeCode(pane('claude')), true);
+  assert.equal(runsClaudeCode(pane('claude', 'busy')), true);
+  assert.equal(runsClaudeCode(pane('zsh')), false);
+  assert.equal(runsClaudeCode(pane('ssh', 'ssh')), false);
+  // A shell left with the kit's mark of a Claude Code that exited.
+  assert.equal(runsClaudeCode(pane('zsh', 'done')), false);
+});
+
+test('the floating 📎 and 🎤 at the end of a pane: the 📎 only on Claude Code', () => {
+  const at = (command: string) => terminalActions({ host: 'a', pane: { id: '%1', command }, scrolledBack: false, dictating: null });
+  assert.deepEqual(at('claude'), { attach: true, beside: false });
+  assert.deepEqual(at('zsh'), { attach: false, beside: false });
+});
+
+test('scrolled back, the page buttons take the corner unless the pane is dictating', () => {
+  const pane = { id: '%1', command: 'claude' };
+  assert.equal(terminalActions({ host: 'a', pane, scrolledBack: true, dictating: null }), null);
+  for (const phase of ['recording', 'sending'] as const) {
+    assert.deepEqual(terminalActions({ host: 'a', pane, scrolledBack: true, dictating: { phase, host: 'a', pane: '%1' } }), { attach: false, beside: true });
+  }
+  // A dictation of another pane, or of the same pane id on another machine, does not keep it.
+  assert.equal(terminalActions({ host: 'a', pane, scrolledBack: true, dictating: { phase: 'recording', host: 'a', pane: '%2' } }), null);
+  assert.equal(terminalActions({ host: 'a', pane, scrolledBack: true, dictating: { phase: 'recording', host: 'b', pane: '%1' } }), null);
 });

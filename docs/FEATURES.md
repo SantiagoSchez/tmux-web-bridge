@@ -31,6 +31,7 @@ Las funcionalidades del producto tal y como las ven sus usuarios y el equipo de 
 - [Botón de dictado](#botón-de-dictado): qué muestra el botón 🎤 mientras grabas un dictado y mientras se transcribe.
 - [Dictado](#dictado): cómo empiezan y acaban los dictados con el botón 🎤 y con su atajo, y cuándo se envía el texto con Enter.
 - [Orden de la lista](#orden-de-la-lista): cómo se reordenan las máquinas, los espacios y las ventanas de la lista, arrastrándolos o desde sus menús, y cómo conserva cada máquina el orden de sus espacios.
+- [Botones sobre el terminal](#botones-sobre-el-terminal): dónde flotan los botones 📎 y 🎤, en qué paneles salen y por qué ya no están en la barra de teclas.
 
 ## Terminal
 
@@ -832,7 +833,7 @@ Mientras grabas un dictado, el botón 🎤 se pone rojo y muestra un punto y el 
 ### Un anillo mientras se transcribe
 <!-- capability: dictation-button; requirement: transcribing-indicator -->
 
-Al soltar el botón, o al tocarlo para enviar, el 🎤 se cambia por un anillo que gira, sobre el fondo normal del botón, mientras el servidor central transcribe y limpia lo que has dicho. Mientras gira, el botón no responde a los toques. Cuando el texto llega al panel, o si el dictado falla y el panel lo avisa, el botón vuelve a mostrar 🎤, o la etiqueta que le hayas puesto en la barra de teclas. Si descartas la grabación (deslizando fuera del botón, con «✕» o con Escape), no aparece el anillo.
+Al soltar el botón, o al tocarlo para enviar, el 🎤 se cambia por un anillo que gira, sobre el fondo normal del botón, mientras el servidor central transcribe y limpia lo que has dicho. Mientras gira, el botón no responde a los toques. Cuando el texto llega al panel, o si el dictado falla y el panel lo avisa, el botón vuelve a mostrar 🎤. Si descartas la grabación (deslizando fuera del botón, con «✕» o con Escape), no aparece el anillo.
 
 ## Dictado
 
@@ -922,3 +923,34 @@ Cuando tmux-resurrect guarda y restaura las sesiones de una máquina con el kit,
 <!-- capability: list-order; requirement: a-stale-order-is-refused -->
 
 Si mientras arrastras se abre o se cierra un espacio o una ventana en la máquina y el panel aún no lo sabe, el orden que envía ya no coincide con el real. En ese caso el servidor central no mueve nada, el panel muestra un error que dice que la lista ha cambiado y vuelve a mostrar el orden real, para que lo intentes otra vez.
+
+## Botones sobre el terminal
+
+### 📎 y 🎤 flotan sobre el terminal
+<!-- capability: terminal-buttons; requirement: the-attach-and-dictation-buttons-float-over-the-terminal -->
+
+El botón 📎, para adjuntar ficheros a Claude Code, y el 🎤, para dictar, flotan sobre el terminal de la ventana, en su esquina inferior derecha: el 🎤 en la esquina y el 📎 encima. Están en el mismo sitio en el móvil y en el ordenador, cerca de donde le escribes a Claude Code. En el móvil quedan justo por encima de la barra de teclas, nunca encima de ella, y en el ordenador ya no hay una barra con el 🎤 encima del terminal.
+
+En reposo son semitransparentes, para que se vea el texto que tapan. Se ven opacos al pasar el ratón por encima, al pulsarlos y mientras el 🎤 graba o transcribe. Con el modo «Tocar y volver a tocar», al empezar a grabar el 🎤 se cambia por el contador y la «✕» que descarta, en la misma esquina.
+
+### En qué paneles sale cada botón
+<!-- capability: terminal-buttons; requirement: which-panes-show-each-button -->
+
+El 📎 solo sale cuando el panel seleccionado de la ventana tiene Claude Code abierto. El 🎤 sale en cualquier panel, sea Claude Code, una terminal u otro programa, siempre que el dictado esté activado en Ajustes. Al cambiar de panel dentro de la ventana, los botones siguen al panel nuevo: si pasas de Claude Code a una terminal, el 📎 se va y el 🎤 se queda.
+
+Cuando lees hacia atrás, en el modo copia de tmux o desplazando el terminal con el dedo, los botones de página ocupan esa esquina y el 📎 y el 🎤 se apartan. Vuelven al llegar otra vez al final.
+
+### El 🎤 se queda mientras dictas
+<!-- capability: terminal-buttons; requirement: the-stays-while-it-dictates -->
+
+Si lees hacia atrás mientras grabas un dictado de ese panel, o mientras se transcribe, el 🎤 no se va: se queda a la izquierda de los botones de página, con su contador y su «✕» o con el anillo. Así puedes parar o descartar el dictado sin volver antes al final, lo hayas empezado con el botón o con el atajo.
+
+### Un toque en los botones es solo suyo
+<!-- capability: terminal-buttons; requirement: a-touch-on-the-floating-buttons-stays-theirs -->
+
+En el móvil, los botones están cerca del borde derecho, desde donde se abren los scratchpads. Un gesto que empieza en el 📎 o en el 🎤 es del botón: por ejemplo, al deslizar el dedo fuera del 🎤 para descartar un dictado en modo «Mantener pulsado», el dictado se descarta y los scratchpads no se abren. Deslizar desde el borde fuera de los botones los sigue abriendo.
+
+### Ya no están en la barra de teclas
+<!-- capability: terminal-buttons; requirement: the-key-bar-no-longer-holds-attach-and-dictation -->
+
+El 📎 y el 🎤 dejaron de ser botones de la barra de teclas del móvil. La barra por defecto ya no los trae, Ajustes › Teclas no los ofrece al añadir un botón, y una barra guardada que los tuviera se lee sin ellos, con el resto de sus botones en el mismo orden. Por ejemplo, una barra con 📎, 🎤, ↑ y Enter pasa a mostrar ↑ y Enter, y el 📎 y el 🎤 flotan sobre el terminal. El nombre que les hubieras puesto en la barra se pierde.
