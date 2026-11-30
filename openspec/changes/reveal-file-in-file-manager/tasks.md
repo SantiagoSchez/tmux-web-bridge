@@ -27,13 +27,16 @@
 
 ## 5. Run tests, typecheck and lint
 
-- [ ] 5.1 Run `pnpm --filter server test`, `pnpm --filter server typecheck`, `pnpm --filter web typecheck` and verify they pass.
-- [ ] 5.2 Run `ka scope`; run `ka features-check` and `ka docs-check` when it lists them, or record them as not applicable.
+- [x] 5.1 Run `pnpm --filter server test`, `pnpm --filter server typecheck`, `pnpm --filter web typecheck` and verify they pass.
+  - Server tests: 548 pass, 0 fail; both typechecks exit 0.
+- [x] 5.2 Run `ka scope`; run `ka features-check` and `ka docs-check` when it lists them, or record them as not applicable.
+  - `ka scope` lists both. `ka features-check` exits 0 with the change's two requirements pending for the catalogue step; `ka docs-check` exits 0 with no dead reference.
 
 ## 6. Documentation and changelog
 
-- [ ] 6.1 Run `/ka:update-docs` for the new endpoint and the renamed type, and add a changelog entry with `/ka:changelog`.
-- [ ] 6.2 Commit the group with `/ka:commit`.
+- [x] 6.1 Run `/ka:update-docs` for the new endpoint and the renamed type, and add a changelog entry with `/ka:changelog`.
+  - `docs/dev-standards/server-standards.md` › Conventions: one line on reaching a Linux desktop from SSH (`systemctl --user show-environment`, detached start). No standards document named `FilePageRequest` or listed the file routes' bodies, so the rename needed no edit. Changelog entry: `added`, scope `web`, Issue 87.
+- [x] 6.2 Commit the group with `/ka:commit`.
 
 ## 7. Review loop
 
