@@ -33,17 +33,23 @@
   - `web/src/ws.ts` and `web/src/state.ts`: keep the whole object in `hubSettings` (no change). `web/src/components/Settings.tsx` sends `{ dictationSend }` (4.6); the other senders (`KeybarSettings`, `AccountRotation`, `Trello`, `Machines`, `ShortcutSettings`, `Folders`) send other keys and need no change.
   - `trello-extension`: does not use `HubSettings`.
 - [x] 4.6 Add the «Enviar al terminar» `Toggle` to Ajustes › Dictado, below «Modo de grabación», with its description; verify by typecheck and by hand in 6.1.
-- [ ] 4.7 Commit the group with `/ka:commit` once `pnpm --filter server test` and the server and web typechecks pass.
+- [x] 4.7 Commit the group with `/ka:commit` once `pnpm --filter server test` and the server and web typechecks pass.
 
 ## 5. Run tests, typecheck and lint
 
-- [ ] 5.1 Run `pnpm --filter server test`, `pnpm --filter server typecheck`, `pnpm --filter web typecheck` and verify they pass.
-- [ ] 5.2 Run `ka scope`; run `ka features-check` and `ka docs-check` when it lists them, or record them as not applicable.
+- [x] 5.1 Run `pnpm --filter server test`, `pnpm --filter server typecheck`, `pnpm --filter web typecheck` and verify they pass.
+- [x] 5.2 Run `ka scope`; run `ka features-check` and `ka docs-check` when it lists them, or record them as not applicable.
 
 ## 6. Manual check, documentation and changelog
 
-- [ ] 6.1 Check by hand against an isolated hub (own `TMUX_TMPDIR`, a `local` machine with the `tmux -f /dev/null` wrapper) with dictation on: both modes with the shortcut (held, short press, two presses, release in tap mode, Escape), the button in both modes, and «Enviar al terminar» on and off with a pane running Claude Code, through the local machine and through an SSH one; confirm the Enter submits and does not add a new line.
-- [ ] 6.2 Run `/ka:update-docs` for the settings payload change and add a changelog entry with `/ka:changelog`.
+- [x] 6.1 Check by hand against an isolated hub (own `TMUX_TMPDIR`, a `local` machine with the `tmux -f /dev/null` wrapper) with dictation on: both modes with the shortcut (held, short press, two presses, release in tap mode, Escape), the button in both modes, and «Enviar al terminar» on and off with a pane running Claude Code, through the local machine and through an SSH one; confirm the Enter submits and does not add a new line.
+  - Setup: isolated hub (own `HOME`, `TMUX_TMPDIR`, tmux servers on their own sockets with `-f /dev/null`), two `local` machines and one reached through a fake `ssh` that runs the command locally after 80 ms; Parakeet downloaded into the hub's data folder; cleanup off; headless Chrome with a fake microphone playing a 5.3 s Spanish recording. The shortcut was driven with keydown and keyup events, the button with the mouse.
+  - Hold mode: shortcut held 6 s → `● 0:03` while held, text typed on release (6.3 s of audio); held 100 ms → nothing sent, toast «Mantén pulsado el atajo mientras hablas»; Escape while held → discarded, the later release did nothing; button held 6.5 s → sent on release.
+  - Tap mode: shortcut held 2 s and released → still recording (`● 0:04`), the next press sent it; Escape → discarded; button tapped twice → started and sent.
+  - «Enviar al terminar» off: a pane running `cat` showed the text once (typed, no Enter). On: `cat` showed it twice (typed, then its copy after Enter), on the local machine and on the SSH one.
+  - Claude Code (`--setting-sources local --strict-mcp-config`, an empty folder) with «Enviar al terminar» on: the dictation arrived as a sent message and Claude answered, on the local machine and on the SSH one; no new line was left in the prompt.
+  - The settings texts change with the mode; the «Dictado» description said «sin Enter» and now says «sin Enter salvo con «Enviar al terminar»».
+- [x] 6.2 Run `/ka:update-docs` for the settings payload change and add a changelog entry with `/ka:changelog`.
 - [ ] 6.3 Commit the group with `/ka:commit`.
 
 ## 7. Review loop
