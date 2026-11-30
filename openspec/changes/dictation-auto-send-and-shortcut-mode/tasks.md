@@ -50,11 +50,11 @@
   - Claude Code (`--setting-sources local --strict-mcp-config`, an empty folder) with «Enviar al terminar» on: the dictation arrived as a sent message and Claude answered, on the local machine and on the SSH one; no new line was left in the prompt.
   - The settings texts change with the mode; the «Dictado» description said «sin Enter» and now says «sin Enter salvo con «Enviar al terminar»».
 - [x] 6.2 Run `/ka:update-docs` for the settings payload change and add a changelog entry with `/ka:changelog`.
-- [ ] 6.3 Commit the group with `/ka:commit`.
+- [x] 6.3 Commit the group with `/ka:commit`.
 
 ## 7. Review loop
 
-- [ ] 7.1 Run `/opsx:verify` and fix what it reports through the artifacts.
+- [x] 7.1 Run `/opsx:verify` and fix what it reports through the artifacts.
 - [ ] 7.2 Run `/ka:adversarial-review dictation-auto-send-and-shortcut-mode`: it applies because the change adds a key to `HubSettings`, a payload the hub sends to every panel over the websocket and keeps in `settings.json`.
 - [ ] 7.3 Open the pull request with `/ka:commit --pr`.
 - [ ] 7.4 Run `/ka:review-pr` in rounds as the bounded review loop says; tick only once `ka review-rounds gate` passes and pending suggestions have gone through `ka-evaluator`.

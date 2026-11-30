@@ -47,7 +47,7 @@ The pause is there because Claude Code reads its input in chunks: an Enter that 
 
 Alternative: send `\r` inside the pasted buffer. Rejected: inside a bracketed paste it is a new line, not a submit.
 
-Testing: `server/src/paste.test.ts` starts an isolated tmux server (own `TMUX_TMPDIR`, `-L`, `-f /dev/null` through a wrapper, `TMUX` unset) with a pane running `cat`, and checks with `capture-pane` that a submitted paste produces `cat`'s echo of the line and an unsubmitted one does not.
+Testing: `server/src/paste.test.ts` starts an isolated tmux server (own `TMUX_TMPDIR`, its own socket with `-S` in a `/tmp` folder (a socket path holds about 100 characters), `-f /dev/null` through a wrapper, `TMUX` unset) with a pane running `cat`, and checks with `capture-pane` that a submitted paste produces `cat`'s echo of the line and an unsubmitted one does not.
 
 ### D4. The settings text describes button and shortcut together
 
