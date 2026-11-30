@@ -1,0 +1,121 @@
+{
+  "version": 1,
+  "pr": 99,
+  "budget": {
+    "maxRounds": 3,
+    "extensions": [],
+    "resets": []
+  },
+  "rounds": [
+    {
+      "n": 1,
+      "budgetRound": 1,
+      "mode": "full",
+      "sha": "24ab0e3de2e233c5557162a16573ff5083fd8d80",
+      "counted": true,
+      "source": "review-pr",
+      "at": "2026-11-30T17:12:12.264Z",
+      "counts": {
+        "critical": 0,
+        "required": 2,
+        "suggestion": 1,
+        "question": 0,
+        "nitpick": 2
+      }
+    }
+  ],
+  "findings": [
+    {
+      "id": "R1-01",
+      "severity": "REQUIRED",
+      "path": "server/src/accounts.ts",
+      "symbol": "AccountManager.start",
+      "line": 94,
+      "title": "A pending move never runs for a machine edited or re-added after the hub started: only start() subscribes to host changes",
+      "origin": "introduced",
+      "round": 1,
+      "sha": "24ab0e3de2e233c5557162a16573ff5083fd8d80",
+      "state": "open",
+      "fixedIn": null,
+      "reopened": 0,
+      "reason": null,
+      "score": null,
+      "scoreReason": null,
+      "followUp": null
+    },
+    {
+      "id": "R1-02",
+      "severity": "REQUIRED",
+      "path": "server/src/account-store.ts",
+      "symbol": "AccountStore.isLeaving",
+      "line": 120,
+      "title": "A removed account comes back on a machine whose .claude.json names another account (configAccount)",
+      "origin": "introduced",
+      "round": 1,
+      "sha": "24ab0e3de2e233c5557162a16573ff5083fd8d80",
+      "state": "open",
+      "fixedIn": null,
+      "reopened": 0,
+      "reason": null,
+      "score": null,
+      "scoreReason": null,
+      "followUp": null
+    },
+    {
+      "id": "R1-03",
+      "severity": "SUGGESTION",
+      "path": "web/src/accounts.tsx",
+      "symbol": "remove",
+      "line": 101,
+      "title": "Removal outcome toasts are lost and an error shows when the socket reconnects during a long removal",
+      "origin": "introduced",
+      "round": 1,
+      "sha": "24ab0e3de2e233c5557162a16573ff5083fd8d80",
+      "state": "open",
+      "fixedIn": null,
+      "reopened": 0,
+      "reason": null,
+      "score": null,
+      "scoreReason": null,
+      "followUp": null
+    },
+    {
+      "id": "R1-04",
+      "severity": "NITPICK",
+      "path": "web/src/state.ts",
+      "symbol": "Dialog",
+      "line": 107,
+      "title": "Two stacked JSDoc comments on the confirm variant",
+      "origin": "introduced",
+      "round": 1,
+      "sha": "24ab0e3de2e233c5557162a16573ff5083fd8d80",
+      "state": "open",
+      "fixedIn": null,
+      "reopened": 0,
+      "reason": null,
+      "score": null,
+      "scoreReason": null,
+      "followUp": null
+    },
+    {
+      "id": "R1-05",
+      "severity": "NITPICK",
+      "path": "openspec/changes/remove-account-in-use/design.md",
+      "symbol": null,
+      "line": 32,
+      "title": "design.md and tasks.md name removeAccount; the code is AccountStore.remove",
+      "origin": "introduced",
+      "round": 1,
+      "sha": "24ab0e3de2e233c5557162a16573ff5083fd8d80",
+      "state": "open",
+      "fixedIn": null,
+      "reopened": 0,
+      "reason": null,
+      "score": null,
+      "scoreReason": null,
+      "followUp": null
+    }
+  ],
+  "escapes": [],
+  "outcome": null
+}

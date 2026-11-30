@@ -51,11 +51,18 @@ interface StoreFile {
   accounts: StoredAccount[];
   hosts: Record<string, string | null>;
   /**
-   * Machines that must leave an account the owner removed (machine id → that account's
-   * id), until the hub switches them or logs them out. Their login of it is never adopted
+   * Machines that must leave an account the owner removed (machine id → what they leave),
+   * until the hub switches them or logs them out. Their login of it is never adopted
    * meanwhile, or the account would come back. A file from before it has none.
    */
-  leaving: Record<string, string>;
+  leaving: Record<string, Leaving>;
+}
+
+/** The removed account a machine must leave. */
+interface Leaving {
+  account: string;
+  /** The account the machine's ~/.claude.json named instead, when its login was of `account` (configAccount). */
+  named?: string;
 }
 
 /** What a machine's Claude Code is logged in with, read from its Keychain or its files. */
@@ -113,13 +120,14 @@ export class AccountStore {
 
   /** The removed account a machine must still leave, if any. */
   leavingAccount(host: string): string | null {
-    return this.data.leaving[host] ?? null;
+    return this.data.leaving[host]?.account ?? null;
   }
 
   /** Whether `seen` is a machine's login of the removed account it must leave: never adopted. */
   private isLeaving(host: string, seen: HostLogin): boolean {
     const leave = this.data.leaving[host];
-    return !!leave && accountId(seen.oauthAccount) === leave;
+    const named = accountId(seen.oauthAccount);
+    return !!leave && !!named && (named === leave.account || named === leave.named);
   }
 
   save(): void {
@@ -143,7 +151,7 @@ export class AccountStore {
       acc = { id, alias: alias?.trim() || this.uniqueAlias(email), email, oauthAccount: { ...oauthAccount }, logins: [] };
       this.data.accounts.push(acc);
       // A removed account back (from the panel or a new /login): no machine must leave it any more.
-      for (const [host, leave] of Object.entries(this.data.leaving)) if (leave === id) delete this.data.leaving[host];
+      for (const [host, leave] of Object.entries(this.data.leaving)) if (leave.account === id) delete this.data.leaving[host];
     } else {
       // What Claude Code wrote there is fresher than ours (it reads the profile itself).
       acc.oauthAccount = { ...acc.oauthAccount, ...oauthAccount };
@@ -440,7 +448,9 @@ export class AccountStore {
     this.data.accounts = this.data.accounts.filter((a) => a !== acc);
     for (const host of on) {
       this.data.hosts[host] = null;
-      if (panel.includes(host)) this.data.leaving[host] = id;
+      if (!panel.includes(host)) continue;
+      const named = acc.logins.find((l) => l.host === host)?.configAccount;
+      this.data.leaving[host] = named ? { account: id, named } : { account: id };
     }
     this.save();
     return on.filter((h) => panel.includes(h));

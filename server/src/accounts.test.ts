@@ -265,6 +265,27 @@ test('the removed account back through a new /login on another machine cancels t
   assert.deepEqual(store.get(S1)!.logins.map((l) => [l.cred.refreshToken, l.host]).sort(), [['rt-s1-b', 'mac'], ['rt-s1-new', 'linux-box']]);
 }));
 
+test("a machine whose .claude.json names another account than its login's is not adopted after the login's account is removed", withDir((dir) => {
+  const store = new AccountStore(dir);
+  const S3 = 'acc-s3:org-s3';
+  // Its file names s3, its login is s1's: filed under s3, then moved to s1 once Anthropic said so.
+  const mixedUp = (c: OAuthCred): HostLogin => ({ oauthAccount: oauthAccount('s3'), cred: c });
+  store.observe('mac', mixedUp(cred('s1')));
+  store.moveLogin(store.get(S3)!.logins[0].id, oauthAccount('s1'));
+  assert.equal(store.hostAccount('mac'), S1);
+  store.remove(S1, ['mac']);
+  store.observe('mac', mixedUp(cred('s1-renewed')));
+  assert.equal(store.get(S1), undefined);
+  assert.equal(store.hostAccount('mac'), null);
+  assert.equal(store.leavingAccount('mac'), S1);
+  assert.deepEqual(store.accounts.flatMap((a) => a.logins.map((l) => l.cred.refreshToken)), []);
+  // Switched away: its login is dropped, not filed under s3.
+  const s2 = store.addLogin(oauthAccount('s2'), cred('s2'), {});
+  store.commitSwitch('mac', mixedUp(cred('s1-renewed')), s2.logins[0].id, cred('s2'));
+  assert.equal(store.get(S1), undefined);
+  assert.deepEqual(store.get(S3)!.logins, []);
+}));
+
 test('the moves still pending survive a restart, and a file written before them loads with none', withDir((dir) => {
   const store = new AccountStore(dir);
   store.observe('mac', seen('s1'));
@@ -1170,6 +1191,7 @@ test('a machine not connected leaves the removed account as soon as it connects'
   const manager = new AccountManager(store, new Map([['mac', mac.host]]), fakeAnthropic().fetch);
   // Looked at a moment ago: its regular look is not due for another 10 minutes.
   await manager.inspect('mac', true);
+  manager.watch(mac.host);
   manager.start();
   try {
     assert.deepEqual(await manager.run({ op: 'remove', account: S1 }), [{ host: 'mac', did: 'pending' }]);
@@ -1179,6 +1201,28 @@ test('a machine not connected leaves the removed account as soon as it connects'
     assert.equal(machineLogin(dir, 'mac'), 'rt-s2');
     assert.equal(store.hostAccount('mac'), S2);
     assert.equal(store.get(S1), undefined);
+  } finally {
+    manager.stop();
+  }
+}));
+
+test('a machine added after the hub started leaves the removed account when it connects', withDir(async (dir) => {
+  if (process.platform !== 'linux') return;
+  const store = new AccountStore(dir);
+  store.observe('mac', seen('s1'));
+  store.addLogin(oauthAccount('s2'), cred('s2'), {});
+  const hosts = new Map<string, HostMonitor>();
+  const manager = new AccountManager(store, hosts, fakeAnthropic().fetch);
+  manager.start();
+  try {
+    // Added (or edited, which adds it again) in Ajustes › Máquinas, not connected yet.
+    const mac = liveMachine(dir, 'mac', seen('s1'), 'error');
+    hosts.set('mac', mac.host);
+    manager.watch(mac.host);
+    assert.deepEqual(await manager.run({ op: 'remove', account: S1 }), [{ host: 'mac', did: 'pending' }]);
+    mac.setStatus('ok');
+    await until(() => store.leavingAccount('mac') === null);
+    assert.equal(machineLogin(dir, 'mac'), 'rt-s2');
   } finally {
     manager.stop();
   }

@@ -96,6 +96,12 @@ When a machine on a removed account is not connected, the removal SHALL go ahead
 - **WHEN** the hub restarts and `mac` connects afterwards
 - **THEN** the hub still moves `mac` off s1
 
+#### Scenario: A machine edited after the hub started
+
+- **GIVEN** s1 was removed while `mac`, on s1, was not connected, and `mac` was edited in Ajustes › Máquinas after the hub started
+- **WHEN** `mac` connects
+- **THEN** the hub switches `mac` off s1
+
 #### Scenario: A switch that fails
 
 - **GIVEN** `linux-box`'s move off a removed account fails because the machine does not answer in time
@@ -117,6 +123,12 @@ While a machine's move off a removed account is pending, the hub SHALL NOT adopt
 - **GIVEN** s1 was removed while in use on `mac`, which is not connected
 - **WHEN** `mac` connects and the hub reads its s1 login before moving it
 - **THEN** s1 does not reappear in the panel
+
+#### Scenario: A machine whose files name another account
+
+- **GIVEN** `mac`'s `~/.claude.json` names account s3 while its login is s1's, which the hub keeps under s1, and s1 was removed while `mac` was not connected
+- **WHEN** `mac` connects and the hub reads its login before moving it
+- **THEN** s1 does not reappear in the panel, neither then nor once the hub has asked Anthropic whose the login is
 
 #### Scenario: A new /login with the removed account
 

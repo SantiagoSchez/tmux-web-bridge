@@ -81,20 +81,24 @@ export class AccountManager extends EventEmitter {
     return run;
   }
 
+  /**
+   * Watches a machine the hub has just added (at boot, or added or edited in Ajustes ›
+   * Máquinas): it is looked at once it answers, and again every so often; one that must
+   * leave a removed account, as soon as it connects again.
+   */
+  watch(host: HostMonitor): void {
+    let was = host.snapshot.status;
+    host.on('change', () => {
+      const status = host.snapshot.status;
+      const cameUp = status === 'ok' && was !== 'ok';
+      was = status;
+      if (status !== 'ok') return;
+      if (cameUp && this.store.leavingAccount(host.id)) void this.inspect(host.id, true);
+      else if (Date.now() - (this.inspected.get(host.id) ?? 0) > INSPECT_EVERY) void this.inspect(host.id);
+    });
+  }
+
   start(): void {
-    for (const host of this.hosts.values()) {
-      // A machine is looked at once it answers, and again every so often; one that must
-      // leave a removed account, as soon as it connects again.
-      let was = host.snapshot.status;
-      host.on('change', () => {
-        const status = host.snapshot.status;
-        const cameUp = status === 'ok' && was !== 'ok';
-        was = status;
-        if (status !== 'ok') return;
-        if (cameUp && this.store.leavingAccount(host.id)) void this.inspect(host.id, true);
-        else if (Date.now() - (this.inspected.get(host.id) ?? 0) > INSPECT_EVERY) void this.inspect(host.id);
-      });
-    }
     this.timer = setInterval(() => void this.pollDue(), 30_000);
     this.timer.unref();
     setTimeout(() => void this.pollDue(), 5_000).unref();

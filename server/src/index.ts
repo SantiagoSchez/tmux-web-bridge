@@ -321,6 +321,7 @@ function attachHost(saved: SavedHost): HostMonitor {
     activity.onTransition(t);
   });
   hosts.set(host.id, host);
+  accounts.watch(host);
   return host;
 }
 
