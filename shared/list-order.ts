@@ -14,3 +14,23 @@ export function moveItem(ids: readonly string[], id: string, index: number): str
   list.splice(to > from ? to - 1 : to, 0, id);
   return list;
 }
+
+/**
+ * The order of a machine's spaces, as the list and the kit's status bar show them: space
+ * number (the order chosen in the panel), then session id; spaces without a number last.
+ */
+export function bySpaceOrder(a: { id: string; num?: number | null }, b: { id: string; num?: number | null }): number {
+  return (a.num ?? 1e9) - (b.num ?? 1e9) || Number(a.id.slice(1)) - Number(b.id.slice(1));
+}
+
+/**
+ * The windows in the order of `order`, the k-th on the k-th smallest of the indices they
+ * have, so the space keeps its indices: what the hub's swaps leave in tmux. An id that is
+ * not among `windows` is skipped.
+ */
+export function reindexed<T extends { id: string; index: number }>(windows: readonly T[], order: readonly string[]): T[] {
+  const byId = new Map(windows.map((w) => [w.id, w]));
+  const picked = order.flatMap((id) => byId.get(id) ?? []);
+  const indices = picked.map((w) => w.index).sort((a, b) => a - b);
+  return picked.map((w, k) => ({ ...w, index: indices[k] }));
+}

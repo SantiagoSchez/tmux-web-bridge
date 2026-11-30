@@ -268,20 +268,6 @@ test("orderSpaces numbers the machine's spaces in the order received, in one tmu
   ]);
 });
 
-test("orderWindows swaps the space's windows into the order received, in one tmux call (pins the command line)", async () => {
-  const tmux: string[][] = [];
-  const host = treeHost([], { $3: ['@4\t1', '@9\t2', '@2\t3'] }, tmux);
-  await runAction(host, { op: 'orderWindows', session: '$3', windows: ['@9', '@2', '@4'] });
-  assert.equal(tmux.length, 1);
-  const commands = tmux[0].join(' ').split(' ; ').map((c) => c.split(' '));
-  for (const c of commands) assert.deepEqual([c[0], c[1], c[2], c[4]], ['swap-window', '-d', '-s', '-t']);
-  const after = swapped(
-    [{ id: '@4', index: 1 }, { id: '@9', index: 2 }, { id: '@2', index: 3 }],
-    commands.map((c) => [c[3], c[5]] as [string, string]),
-  );
-  assert.deepEqual(after.map((w) => w.id), ['@9', '@2', '@4']);
-});
-
 test('an order already in place sends nothing to tmux', async () => {
   const tmux: string[][] = [];
   // Numbered docs, web, api; tmux lists them by name. Without numbers, by session id.

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { moveItem } from '../../shared/list-order.js';
+import { bySpaceOrder, moveItem, reindexed } from '../../shared/list-order.js';
 
 const ids = ['a', 'b', 'c', 'd'];
 
@@ -20,4 +20,42 @@ test('dropping an item in its own place, right after it or for an unknown id lea
   assert.equal(moveItem(ids, 'b', 2), null);
   assert.equal(moveItem(ids, 'x', 0), null);
   assert.deepEqual(ids, ['a', 'b', 'c', 'd']);
+});
+
+test('spaces sort by their number, then by session id as a number; spaces without one go last', () => {
+  const spaces = [
+    { id: '$10', num: undefined },
+    { id: '$2', num: 3 },
+    { id: '$9', num: undefined },
+    { id: '$7', num: 1 },
+    { id: '$4', num: 3 },
+  ];
+  assert.deepEqual(
+    [...spaces].sort(bySpaceOrder).map((s) => s.id),
+    ['$7', '$2', '$4', '$9', '$10'],
+  );
+});
+
+test("reindexed puts the windows in the order asked for on the space's own indices, keeping the rest of each window", () => {
+  const windows = [
+    { id: '@4', index: 1, name: 'claude' },
+    { id: '@9', index: 3, name: 'server' },
+    { id: '@2', index: 7, name: 'logs' },
+  ];
+  assert.deepEqual(reindexed(windows, ['@2', '@4', '@9']), [
+    { id: '@2', index: 1, name: 'logs' },
+    { id: '@4', index: 3, name: 'claude' },
+    { id: '@9', index: 7, name: 'server' },
+  ]);
+});
+
+test('reindexed skips an id the space does not have', () => {
+  const windows = [
+    { id: '@4', index: 1 },
+    { id: '@9', index: 3 },
+  ];
+  assert.deepEqual(reindexed(windows, ['@9', '@5', '@4']), [
+    { id: '@9', index: 1 },
+    { id: '@4', index: 3 },
+  ]);
 });

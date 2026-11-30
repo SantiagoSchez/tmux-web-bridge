@@ -17,7 +17,7 @@ import { openScheduled } from './Scheduled';
 export function Tree() {
   const list = hosts.value;
   const ref = useRef<HTMLDivElement>(null);
-  useEffect(() => guardTouch(ref.current!), []);
+  useEffect(() => (ref.current ? guardTouch(ref.current) : undefined), []);
   return (
     <div ref={ref} class={`tree scroll ${prefs.value.listView === 'compact' ? 'compact' : ''}`}>
       {wsStatus.value === 'closed' && <div class="banner">Sin conexión con el servidor central. Reintentando…</div>}

@@ -1,5 +1,5 @@
 import type { ComponentChildren } from 'preact';
-import { moveItem } from '../../shared/list-order';
+import { moveItem, reindexed } from '../../shared/list-order';
 import type { ActionOp, HostInfo, PaneInfo, SessionInfo, WindowInfo } from '../../shared/types';
 import { prefs, setPref } from './prefs';
 import { goHome, openWindow, route } from './router';
@@ -350,7 +350,11 @@ export function moveSpace(host: HostInfo, session: SessionInfo, index: number): 
   const ids = current && moveItem(current.sessions.map((s) => s.id), session.id, index);
   if (!current || !ids) return;
   if (wsStatus.value !== 'open') return toast('Sin conexión con el servidor', 'error');
-  const sessions = ids.map((id, i) => ({ ...current.sessions.find((s) => s.id === id)!, num: i + 1 }));
+  const byId = new Map(current.sessions.map((s) => [s.id, s]));
+  const sessions = ids.flatMap((id, i) => {
+    const s = byId.get(id);
+    return s ? [{ ...s, num: i + 1 }] : [];
+  });
   reorder({ ...current, sessions }, { op: 'orderSpaces', sessions: ids });
 }
 
@@ -364,8 +368,7 @@ export function moveWindow(host: HostInfo, session: SessionInfo, window: WindowI
   const ids = space && moveItem(space.windows.map((w) => w.id), window.id, index);
   if (!current || !space || !ids) return;
   if (wsStatus.value !== 'open') return toast('Sin conexión con el servidor', 'error');
-  const indices = space.windows.map((w) => w.index).sort((a, b) => a - b);
-  const windows = ids.map((id, i) => ({ ...space.windows.find((w) => w.id === id)!, index: indices[i] }));
+  const windows = reindexed(space.windows, ids);
   const sessions = current.sessions.map((s) => (s === space ? { ...space, windows } : s));
   reorder({ ...current, sessions }, { op: 'orderWindows', session: space.id, windows: ids });
 }

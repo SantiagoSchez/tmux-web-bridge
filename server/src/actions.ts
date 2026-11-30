@@ -1,4 +1,5 @@
 import { childPath, DEFAULT_COMMAND, folderNameProblem, folderPathOk, MAX_FOLDERS, sameFolder } from '../../shared/folders.js';
+import { bySpaceOrder, reindexed } from '../../shared/list-order.js';
 import type { ActionOp, ProjectList, SavedFolder, WorktreeList } from '../../shared/types.js';
 import { shPath, TmuxError } from './exec.js';
 import { WEB_SESSION_PREFIX, type HostMonitor } from './host.js';
@@ -381,13 +382,13 @@ function chain(commands: string[][]): string[] {
  */
 async function orderSpaces(host: HostMonitor, sessions: unknown): Promise<void> {
   const ids = checkIds(sessions, SESSION_ID, 'sesión');
-  // In the list's order (host.ts): space number, then session id; tmux lists them by name.
+  // In the list's order; tmux lists them by name.
   const current = (await host.exec.runFormat(['list-sessions', '-F', '#{session_id}\t#{@space_num}\t#{session_name}']))
     .split('\n')
     .map((l) => l.split('\t'))
     .filter(([id, , name]) => id && !name?.startsWith(WEB_SESSION_PREFIX))
-    .map(([id, num]) => ({ id, num: num ? Number(num) : 1e9 }))
-    .sort((a, b) => a.num - b.num || Number(a.id.slice(1)) - Number(b.id.slice(1)))
+    .map(([id, num]) => ({ id, num: num ? Number(num) : undefined }))
+    .sort(bySpaceOrder)
     .map((s) => s.id);
   if (!sameIds(ids, current)) throw new Error('La lista de espacios ha cambiado: vuelve a intentarlo');
   if (ids.every((id, i) => id === current[i])) return;
@@ -396,28 +397,33 @@ async function orderSpaces(host: HostMonitor, sessions: unknown): Promise<void> 
 
 /**
  * The swaps (tmux's `swap-window`, which trades two windows' indices) that put the windows
- * of `current` in the order of `order`: its k-th window ends on the k-th smallest index,
- * so the space keeps the indices it had.
+ * of `current` in the order of `order`, on the indices the space has (`reindexed`). An id
+ * not in `current` is skipped.
  */
 export function windowSwaps(current: { id: string; index: number }[], order: string[]): [string, string][] {
-  const indices = current.map((w) => w.index).sort((a, b) => a - b);
-  const at = new Map(indices.map((index) => [index, current.find((w) => w.index === index)!.id]));
+  const at = new Map(current.map((w) => [w.index, w.id]));
+  const where = new Map(current.map((w) => [w.id, w.index]));
   const swaps: [string, string][] = [];
-  order.forEach((id, k) => {
-    const here = at.get(indices[k])!;
-    if (here === id) return;
-    const there = [...at].find(([, w]) => w === id)![0];
+  for (const { id, index } of reindexed(current, order)) {
+    const here = at.get(index);
+    const there = where.get(id);
+    if (here === undefined || there === undefined || here === id) continue;
     swaps.push([id, here]);
-    at.set(indices[k], id);
+    at.set(index, id);
     at.set(there, here);
-  });
+    where.set(id, index);
+    where.set(here, there);
+  }
   return swaps;
 }
 
 /**
  * Puts the windows of a space in the order of `windows`, which must be all of them, by
- * swapping indices: ids do not change, so a window open in the panel stays open, and `-d`
- * leaves the active window alone.
+ * swapping indices: ids do not change, so a window open in the panel stays open. Each swap
+ * names the space (a bare window id resolves in whichever session holding it was used last,
+ * so a window linked elsewhere would swap there). tmux keeps a session's current window by
+ * index, so every session showing one of these windows (the space, its grouped `_tw-`
+ * terminals) selects it again by id in the same call.
  */
 async function orderWindows(host: HostMonitor, session: string, windows: unknown): Promise<void> {
   const target = check(session, SESSION_ID, 'sesión');
@@ -431,7 +437,17 @@ async function orderWindows(host: HostMonitor, session: string, windows: unknown
     });
   if (!sameIds(ids, current.map((w) => w.id))) throw new Error('La lista de ventanas ha cambiado: vuelve a intentarlo');
   const swaps = windowSwaps(current, ids);
-  if (swaps.length) await host.exec.run(chain(swaps.map(([a, b]) => ['swap-window', '-d', '-s', a, '-t', b])));
+  if (!swaps.length) return;
+  const showing = (await host.exec.runFormat(['list-sessions', '-F', '#{session_id}\t#{window_id}']))
+    .split('\n')
+    .map((l) => l.split('\t'))
+    .filter(([s, w]) => s && ids.includes(w));
+  await host.exec.run(
+    chain([
+      ...swaps.map(([a, b]) => ['swap-window', '-d', '-s', `${target}:${a}`, '-t', `${target}:${b}`]),
+      ...showing.map(([s, w]) => ['select-window', '-t', `${s}:${w}`]),
+    ]),
+  );
 }
 
 /** Actions that only read: the tree needs no refresh after them. */

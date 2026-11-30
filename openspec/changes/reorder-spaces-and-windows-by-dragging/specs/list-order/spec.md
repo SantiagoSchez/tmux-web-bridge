@@ -44,6 +44,22 @@ The owner SHALL be able to drag a window up or down among the windows of its spa
 - **WHEN** the owner moves it over another space's windows
 - **THEN** no drop place shows there, and dropping it leaves every space's windows as they were
 
+### Requirement: Moving a window changes nothing else in tmux
+
+After a window is moved, every tmux session that showed one of the space's windows (the machine's own client and the panel's terminals) SHALL still show the same window. A move SHALL change only that space: another session where one of its windows is also linked SHALL keep its windows and their indices.
+
+#### Scenario: The window on screen does not change
+
+- **GIVEN** a space whose tmux client on the machine shows «server», and the panel's terminal of that space showing «claude»
+- **WHEN** the owner moves «claude» below «logs»
+- **THEN** the machine's client still shows «server» and the panel's terminal still shows «claude», and what the owner types goes to that window
+
+#### Scenario: A window linked into another session
+
+- **GIVEN** a space with the windows «one» and «two», where «two» is also linked into another session
+- **WHEN** the owner moves «two» above «one»
+- **THEN** the space lists «two», «one», and the other session keeps its windows at their indices
+
 ### Requirement: The drag gesture
 
 With a mouse, a drag SHALL start when the owner presses on a row and moves it a few pixels; a click that does not move SHALL still act as a click. On a touch screen, a drag SHALL start after a long press on the row (about 400 ms) without moving, which lifts the row; a tap SHALL still act as a tap and a swipe SHALL still scroll the list. While dragging, the row SHALL show as lifted, a line SHALL show where it would land, and the list SHALL scroll when the pointer nears its top or bottom edge.

@@ -526,12 +526,19 @@ app.get('/ws', { websocket: true }, (ws, req) => {
         case 'action': {
           if (!host) throw new Error('Máquina desconocida');
           const { id, t: _t, host: _h, ...op } = msg;
-          const data =
-            op.op === 'launchTask'
-              ? logLaunch(await launchTask(host, machineFolders(host), { ...op, prompt: op.prompt ?? '' }), 'panel', op.worktree)
-              : op.op === 'listBranches'
-                ? await listBranches(host, machineFolders(host), op.target)
-                : await runAction(host, op, updates.info.latest?.version ?? null, machineFolders(host));
+          let data: unknown;
+          try {
+            data =
+              op.op === 'launchTask'
+                ? logLaunch(await launchTask(host, machineFolders(host), { ...op, prompt: op.prompt ?? '' }), 'panel', op.worktree)
+                : op.op === 'listBranches'
+                  ? await listBranches(host, machineFolders(host), op.target)
+                  : await runAction(host, op, updates.info.latest?.version ?? null, machineFolders(host));
+          } catch (err) {
+            // The panel may be showing what it expected (a reorder applied at once): the real tree replaces it now.
+            if (!READ_ONLY_OPS.has(op.op)) await host.refresh().catch(() => {});
+            throw err;
+          }
           if (!READ_ONLY_OPS.has(op.op)) await host.refresh();
           send(ws, { t: 'result', id, ok: true, data });
           break;

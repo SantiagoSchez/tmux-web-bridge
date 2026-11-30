@@ -48,26 +48,34 @@ const MOUSE_SLOP = 6;
 /** Near the list's top or bottom edge (px), it scrolls by SCROLL_STEP px a frame. */
 const EDGE = 48;
 const SCROLL_STEP = 8;
-/** How long after a drop the click it leaves (and Android's after a long press) is swallowed. */
+/** How long after a touch drop the click Android may send is waited for, to swallow it. */
 const SWALLOW_MS = 500;
 
-/** A row is lifted, or was just dropped: the list does not scroll and no browser menu opens. */
-let lifted = false;
+/**
+ * A finger on a row: `pressed` while its long press is pending, `lifted` once the row lifts,
+ * until the finger leaves. Pressed or lifted, no browser menu opens; lifted, the list does
+ * not scroll.
+ */
+let touchState: 'none' | 'pressed' | 'lifted' = 'none';
 
 /**
- * Stops a touch from scrolling `tree` while a row is lifted, and the long press's browser menu.
+ * Stops a touch from scrolling `tree` while a row is lifted, and the long press's browser
+ * menu from the moment a finger presses a row (Android's can come with the 400 ms timer).
  * Registered once, before any touch: Chrome decides at touchstart whether a touch's scroll
  * can be cancelled, so a listener added when the row lifts may come too late.
  */
 export function guardTouch(tree: HTMLElement): () => void {
-  const block = (e: Event) => {
-    if (lifted) e.preventDefault();
+  const scroll = (e: Event) => {
+    if (touchState === 'lifted') e.preventDefault();
   };
-  tree.addEventListener('touchmove', block, { passive: false });
-  tree.addEventListener('contextmenu', block);
+  const menu = (e: Event) => {
+    if (touchState !== 'none') e.preventDefault();
+  };
+  tree.addEventListener('touchmove', scroll, { passive: false });
+  tree.addEventListener('contextmenu', menu);
   return () => {
-    tree.removeEventListener('touchmove', block);
-    tree.removeEventListener('contextmenu', block);
+    tree.removeEventListener('touchmove', scroll);
+    tree.removeEventListener('contextmenu', menu);
   };
 }
 
@@ -105,7 +113,7 @@ export function startListDrag(down: PointerEvent, item: DragItem): void {
   };
   const begin = () => {
     dragging = true;
-    lifted = touch;
+    if (touch) touchState = 'lifted';
     hideHoverTip();
     getSelection()?.removeAllRanges();
     document.body.classList.add('list-dragging');
@@ -114,6 +122,7 @@ export function startListDrag(down: PointerEvent, item: DragItem): void {
     frame = requestAnimationFrame(follow);
   };
   const timer = touch ? setTimeout(begin, LONG_PRESS_MS) : undefined;
+  if (touch) touchState = 'pressed';
 
   const move = (e: PointerEvent) => {
     if (e.pointerId !== down.pointerId) return;
@@ -129,22 +138,28 @@ export function startListDrag(down: PointerEvent, item: DragItem): void {
     removeEventListener('pointermove', move);
     removeEventListener('pointerup', end);
     removeEventListener('pointercancel', end);
+    touchState = 'none';
     if (!dragging) return;
     cancelAnimationFrame(frame);
     const drop = listDrag.value?.index ?? null;
     listDrag.value = null;
     document.body.classList.remove('list-dragging');
-    // The click the release leaves would open the row or fold it; on Android it also comes
-    // after a long press released without moving.
+    // The one click the release leaves would open the row or fold it; on Android it also
+    // comes after a long press released without moving. It comes before any new press: a
+    // mouse's right away, a finger's (if any: after a drag Chrome sends none) within
+    // SWALLOW_MS, so the next tap still works.
     const swallow = (ev: Event) => {
       ev.stopPropagation();
       ev.preventDefault();
+      stop();
+    };
+    const stop = () => {
+      removeEventListener('click', swallow, { capture: true });
+      removeEventListener('pointerdown', stop, { capture: true });
     };
     addEventListener('click', swallow, { capture: true });
-    setTimeout(() => {
-      removeEventListener('click', swallow, { capture: true });
-      lifted = false;
-    }, SWALLOW_MS);
+    addEventListener('pointerdown', stop, { capture: true });
+    setTimeout(stop, touch ? SWALLOW_MS : 0);
     if (e.type === 'pointerup' && drop !== null) item.drop(drop);
   };
   addEventListener('pointermove', move);
