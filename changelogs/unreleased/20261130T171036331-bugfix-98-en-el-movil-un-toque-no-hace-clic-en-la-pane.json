@@ -1,0 +1,7 @@
+{
+  "type": "fixed",
+  "scope": "web",
+  "description": "Corregido el toque en el terminal desde el móvil, que nunca llegaba como clic a lo que se ejecuta en la pane: ahora hace clic como en el ordenador, así que tocar la vista previa de tu último mensaje que Claude Code deja fija arriba te lleva a él, y tocar otra pane de una ventana dividida la elige. Si has subido para leer, el toque ya no abre el teclado; al final de la pane lo sigue abriendo",
+  "issue": "98",
+  "breaking": false
+}

@@ -30,13 +30,16 @@
 
 ## 5. Run tests, typecheck and lint
 
-- [ ] 5.1 Run `pnpm --filter server test`, `pnpm --filter server typecheck` and `pnpm --filter web typecheck` and verify they pass.
-- [ ] 5.2 Run `ka scope`; run `ka features-check` and `ka docs-check` when it lists them, or record them as not applicable.
+- [x] 5.1 Run `pnpm --filter server test`, `pnpm --filter server typecheck` and `pnpm --filter web typecheck` and verify they pass.
+  - Server tests: 575 pass, 0 fail; both typechecks exit 0.
+- [x] 5.2 Run `ka scope`; run `ka features-check` and `ka docs-check` when it lists them, or record them as not applicable.
+  - `ka scope` lists both. `ka features-check` exits 0 with the two `terminal-touch` requirements pending for the catalogue step; `ka docs-check` exits 0 with no dead reference.
 
 ## 6. Documentation and changelog
 
-- [ ] 6.1 Run `/ka:update-docs` (a flow visible to the end user changed: what a tap does) and add a changelog entry with `/ka:changelog`.
-- [ ] 6.2 Commit the group with `/ka:commit`.
+- [x] 6.1 Run `/ka:update-docs` (a flow visible to the end user changed: what a tap does) and add a changelog entry with `/ka:changelog`.
+  - `docs/dev-standards/web-standards.md` › Conventions: one line on `tapAction` deciding a tap and the click written as `clickReport` through `sendRaw`, never synthetic mouse events; › Testing: `tap.ts` added to the `shared/` modules tested from `server`. Changelog entry: `fixed`, scope `web`, Issue 98.
+- [x] 6.2 Commit the group with `/ka:commit`.
 
 ## 7. Review loop
 
