@@ -55,17 +55,17 @@
   - Same setup as 4.2. After a reload, one tap at the prompt brought up the keyboard, and with the viewport at 565 px the next tap one cell after the prompt sent nine `ESC[D` and no click (before D4 that tap sent a click). Two taps 150 ms apart on a pane with the mouse sent one click; 700 ms apart, two. Cases A to F of 4.2 gave the same results again.
 - [x] 7.9 Run `/opsx:verify` again and commit the fix with `/ka:commit` once `pnpm --filter server test` and both typechecks pass.
 - [x] 7.10 Fix of review round 2 (R2-01): add the quick second tap to the proposal's «What Changes» and to the description of `terminal-touch`; verify `openspec validate tap-clicks-the-pane --strict` passes and commit with `/ka:commit`. No code changes.
-- [ ] 7.4 Run `/ka:review-pr` in rounds as the bounded review loop says; tick only once `ka review-rounds gate` passes and pending suggestions have gone through `ka-evaluator`.
+- [x] 7.4 Run `/ka:review-pr` in rounds as the bounded review loop says; tick only once `ka review-rounds gate` passes and pending suggestions have gone through `ka-evaluator`.
 
 ## 8. Feature catalogue
 
-- [ ] 8.1 Run `/ka:update-features tap-clicks-the-pane` for the new `terminal-touch` requirements and the modified `terminal-focus` one.
-- [ ] 8.2 Run `ka features-check --strict` and verify it exits 0.
-- [ ] 8.3 Commit the catalogue with `/ka:commit`.
+- [x] 8.1 Run `/ka:update-features tap-clicks-the-pane` for the new `terminal-touch` requirements and the modified `terminal-focus` one.
+- [x] 8.2 Run `ka features-check --strict` and verify it exits 0.
+- [x] 8.3 Commit the catalogue with `/ka:commit`.
 
 ## 9. E2E pipeline
 
-- [ ] 9.1 The project has no E2E suite: this step does not apply.
+- [x] 9.1 The project has no E2E suite: this step does not apply.
 
 ## 10. Human review
 

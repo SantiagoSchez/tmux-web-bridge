@@ -20,6 +20,7 @@ Las funcionalidades del producto tal y como las ven sus usuarios y el equipo de 
 - [Atajos](#atajos): los atajos de teclado del panel y la sección de Ajustes que los cambia.
 - [Notificaciones](#notificaciones): cuándo te avisa el panel de una pregunta o de un turno terminado y cuándo se calla porque ya lo estás viendo o porque lo has silenciado.
 - [Foco del terminal](#foco-del-terminal): cuándo el terminal recibe el teclado sin que tengas que hacer clic en él.
+- [Toques en el terminal](#toques-en-el-terminal): qué hace un toque en el terminal desde el móvil: clic en el panel, enlaces, mover el cursor y toques seguidos.
 - [Cuentas de Claude](#cuentas-de-claude): dónde escribe el cambio de cuenta en cada máquina, cómo se guarda cada login en su cuenta, y cómo se ven y se añaden las sesiones libres y las cuentas nuevas.
 - [Pegar en el terminal](#pegar-en-el-terminal): qué hace la tecla de pegar del ordenador con un texto o una imagen.
 - [Detalles al pasar el ratón](#detalles-al-pasar-el-ratón): los datos completos de una ventana o un espacio que la lista corta con «…».
@@ -517,7 +518,26 @@ En el ordenador, un clic en la ventana que ya tienes abierta, o su atajo Ctrl+1�
 ### En el móvil no se abre el teclado
 <!-- capability: terminal-focus; requirement: opening-a-window-leaves-the-on-screen-keyboard-as-it-was-on-a-touch-device -->
 
-En el móvil y la tableta, abrir una ventana no saca el teclado en pantalla, para no tapar la mitad de lo que muestra el terminal. Para escribir, basta con tocar el terminal, como hasta ahora.
+En el móvil y la tableta, abrir una ventana no saca el teclado en pantalla, para no tapar la mitad de lo que muestra el terminal. Para escribir, basta con tocar el terminal mientras muestra el final del panel. Si has subido para leer, el toque no saca el teclado: solo hace clic en lo que tocas (ver [Toques en el terminal](#toques-en-el-terminal)).
+
+## Toques en el terminal
+
+### Un toque hace clic en el panel
+<!-- capability: terminal-touch; requirement: a-tap-clicks-the-pane -->
+
+En el móvil y la tableta, tocar el terminal hace clic en esa celda, igual que un clic del ratón en el ordenador. Así se puede usar desde el móvil lo que responde a clics: en Claude Code a pantalla completa, al subir para leer queda fija arriba la vista previa de tu último mensaje, y tocarla te lleva a él. En una ventana partida, tocar otro panel lo selecciona.
+
+El clic solo sale cuando tmux tiene el ratón activado (`mouse on`, como lo deja el kit). Con el ratón desactivado, el toque no hace clic y solo saca el teclado al final del panel.
+
+### Enlaces, escritura y selección siguen igual
+<!-- capability: terminal-touch; requirement: a-tap-on-a-link-or-while-typing-sends-no-click -->
+
+Un toque en un enlace lo abre y no hace clic. Mientras escribes, con el teclado fuera y el terminal al final, un toque en la línea que escribes lleva el cursor a ese punto, también justo después de cargar la página, y no hace clic. Si tienes texto seleccionado con una pulsación larga, el siguiente toque solo quita la selección.
+
+### Dos toques seguidos hacen un solo clic
+<!-- capability: terminal-touch; requirement: a-quick-second-tap-sends-no-click -->
+
+Un toque que llega menos de medio segundo después de un clic no hace otro clic. Así tmux nunca toma dos toques rápidos por un doble clic, que en un panel sin ratón copiaría la palabra y sacaría el panel del modo copia. Lo demás que hace ese toque (abrir un enlace, sacar el teclado, mover el cursor) no cambia, y un toque un momento después vuelve a hacer clic.
 
 ## Cuentas de Claude
 
