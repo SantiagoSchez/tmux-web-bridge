@@ -207,6 +207,16 @@ Un vídeo o un sonido de la carpeta que la página muestre se reproduce y se pue
 
 «Abrir aparte» en un vídeo o un sonido lo abre en una pestaña nueva con el reproductor del navegador, listo para reproducirse y para saltar a cualquier punto, como en el visor. Abrirlo no ejecuta nada de lo que contenga el fichero.
 
+### «Abrir carpeta» enseña el fichero en su máquina
+<!-- capability: file-viewer; requirement: abrir-carpeta-shows-the-file-in-its-machine-s-file-manager -->
+
+El visor tiene un botón «Abrir carpeta», junto a «Abrir aparte» (o «Descargar» en un fichero que no es de texto), en todos los dispositivos y con cualquier tipo de fichero. Abre el explorador de archivos de la máquina donde está el fichero, no el del dispositivo desde el que lo miras: en un Mac, Finder con la carpeta del fichero y el fichero seleccionado; en Linux, su carpeta en la sesión gráfica de esa máquina. Pulsarlo desde el móvil abre Finder en el Mac, no en el móvil. Cuando se abre, el panel avisa con «Carpeta abierta en <máquina>».
+
+### «Abrir carpeta» dice por qué no ha podido
+<!-- capability: file-viewer; requirement: abrir-carpeta-says-why-it-could-not-open -->
+
+Si el explorador no se puede abrir, no se abre nada y el panel muestra un aviso de error con el motivo. Una máquina Linux sin sesión gráfica, como un servidor, responde que no tiene una sesión gráfica donde abrir la carpeta. Un fichero borrado desde que se abrió en el visor da «No existe en <máquina>».
+
 ### La API del hub solo responde al panel
 <!-- capability: file-viewer; requirement: the-hub-s-api-answers-only-the-panel -->
 

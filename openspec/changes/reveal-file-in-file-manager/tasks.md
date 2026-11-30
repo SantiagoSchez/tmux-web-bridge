@@ -47,17 +47,17 @@
 - [x] 7.5 Fix of review round 1 (R1-02, escalated by the owner): extend the Linux test of `revealHostFile` in `server/src/files.test.ts` so the fake `systemctl` also gives `XAUTHORITY` and `XDG_CURRENT_DESKTOP` and the fake `xdg-open` reports both; see it fail.
 - [x] 7.6 Add `XAUTHORITY` and `XDG_CURRENT_DESKTOP` to the variables `revealHostFile` imports (design D2); verify 7.5 passes, then `pnpm --filter server test` and `pnpm --filter server typecheck`.
 - [x] 7.7 Run `/opsx:verify` again and commit the fix with `/ka:commit`.
-- [ ] 7.4 Run `/ka:review-pr` in rounds as the bounded review loop says; tick only once `ka review-rounds gate` passes and pending suggestions have gone through `ka-evaluator`.
+- [x] 7.4 Run `/ka:review-pr` in rounds as the bounded review loop says; tick only once `ka review-rounds gate` passes and pending suggestions have gone through `ka-evaluator`.
 
 ## 8. Feature catalogue
 
-- [ ] 8.1 Run `/ka:update-features reveal-file-in-file-manager` for the two new `file-viewer` requirements.
-- [ ] 8.2 Run `ka features-check --strict` and verify it exits 0.
-- [ ] 8.3 Commit the catalogue with `/ka:commit`.
+- [x] 8.1 Run `/ka:update-features reveal-file-in-file-manager` for the two new `file-viewer` requirements.
+- [x] 8.2 Run `ka features-check --strict` and verify it exits 0.
+- [x] 8.3 Commit the catalogue with `/ka:commit`.
 
 ## 9. E2E pipeline
 
-- [ ] 9.1 The project has no E2E suite: this step does not apply.
+- [x] 9.1 The project has no E2E suite: this step does not apply.
 
 ## 10. Human review
 

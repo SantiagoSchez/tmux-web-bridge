@@ -1,0 +1,119 @@
+{
+  "version": 1,
+  "pr": 93,
+  "budget": {
+    "maxRounds": 3,
+    "extensions": [],
+    "resets": []
+  },
+  "rounds": [
+    {
+      "n": 1,
+      "budgetRound": 1,
+      "mode": "full",
+      "sha": "4e9f5b979bf038158d9ae14110d519fa258143f0",
+      "counted": true,
+      "source": "review-pr",
+      "at": "2026-11-30T12:56:21.862Z",
+      "counts": {
+        "critical": 0,
+        "required": 0,
+        "suggestion": 1,
+        "question": 1,
+        "nitpick": 2
+      }
+    },
+    {
+      "n": 2,
+      "budgetRound": 2,
+      "mode": "incremental",
+      "sha": "b6f41399039d4561b831578e88f653ce78418614",
+      "counted": true,
+      "source": "review-pr",
+      "at": "2026-11-30T13:07:03.958Z",
+      "counts": {
+        "critical": 0,
+        "required": 0,
+        "suggestion": 1,
+        "question": 0,
+        "nitpick": 0
+      }
+    }
+  ],
+  "findings": [
+    {
+      "line": 190,
+      "id": "R1-01",
+      "severity": "SUGGESTION",
+      "path": "server/src/files.ts",
+      "symbol": "revealHostFile",
+      "title": "A failing `open` answers 500 with its English output instead of 502 with a Spanish message",
+      "origin": "introduced",
+      "round": 1,
+      "sha": "4e9f5b979bf038158d9ae14110d519fa258143f0",
+      "state": "open",
+      "fixedIn": null,
+      "reopened": 0,
+      "reason": null,
+      "score": 5,
+      "scoreReason": "The reviewer is right: line 190 sends `open`'s raw English output with a 500, where the server standards ask for a 502 and a Spanish message. But it only happens when `open -R` fails on a Mac, which is rare, the user still sees why it failed, and the fix is a few lines plus a test, so it belongs in the final review comment rather than a work item.",
+      "followUp": null
+    },
+    {
+      "line": 163,
+      "id": "R1-02",
+      "severity": "REQUIRED",
+      "path": "server/src/files.ts",
+      "symbol": "SESSION_VARS",
+      "title": "Not tried on a real Mac or Linux desktop; XAUTHORITY and XDG_CURRENT_DESKTOP are not imported",
+      "origin": "introduced",
+      "round": 1,
+      "sha": "4e9f5b979bf038158d9ae14110d519fa258143f0",
+      "state": "fixed",
+      "fixedIn": 2,
+      "reopened": 0,
+      "reason": "Owner chose to import XAUTHORITY and XDG_CURRENT_DESKTOP too: without XAUTHORITY a GNOME X11 file manager cannot reach the display, and the detached start would still report success",
+      "score": null,
+      "scoreReason": null,
+      "followUp": null
+    },
+    {
+      "line": 43,
+      "id": "R1-03",
+      "severity": "NITPICK",
+      "path": "openspec/changes/reveal-file-in-file-manager/design.md",
+      "symbol": null,
+      "title": "D2 testing paragraph names shHost; three tests use onlyHost",
+      "origin": "introduced",
+      "round": 1,
+      "sha": "4e9f5b979bf038158d9ae14110d519fa258143f0",
+      "state": "fixed",
+      "fixedIn": 2,
+      "reopened": 0,
+      "reason": null,
+      "score": null,
+      "scoreReason": null,
+      "followUp": null
+    },
+    {
+      "line": 620,
+      "id": "R1-04",
+      "severity": "NITPICK",
+      "path": "shared/types.ts",
+      "symbol": "FilesError",
+      "title": "FilesError doc comment omits POST /api/files/reveal",
+      "origin": "introduced",
+      "round": 1,
+      "sha": "4e9f5b979bf038158d9ae14110d519fa258143f0",
+      "state": "fixed",
+      "fixedIn": 2,
+      "reopened": 0,
+      "reason": null,
+      "score": null,
+      "scoreReason": null,
+      "followUp": null
+    }
+  ],
+  "escapes": [],
+  "outcome": null
+}
