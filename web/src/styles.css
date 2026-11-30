@@ -1544,15 +1544,6 @@ body.list-dragging * {
   flex-shrink: 0;
 }
 
-.wv-bar {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 6px 8px;
-  background: var(--mantle);
-  border-bottom: 1px solid var(--surface0);
-  flex-shrink: 0;
-}
 .pane-tabs {
   display: flex;
   gap: 6px;
@@ -1701,6 +1692,48 @@ body.list-dragging * {
   display: flex;
   flex-direction: column;
   gap: 10px;
+}
+/*
+ * 📎 and 🎤 over the terminal, in the corner the page buttons take when scrolled back: the 🎤
+ * nearest the corner, the 📎 above it. Half transparent so the text under them shows.
+ */
+.term-actions {
+  position: absolute;
+  right: 14px;
+  bottom: 14px;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 10px;
+}
+/* Recording in tap mode, the clock stays in the corner and the ✕ grows to its left. */
+.term-mic {
+  display: flex;
+  flex-direction: row-reverse;
+  gap: 10px;
+}
+/* Dictation off: no 🎤, and the 📎 takes the corner. */
+.term-mic:empty {
+  display: none;
+}
+.term-actions .fab {
+  font-size: 20px;
+  opacity: 0.6;
+  transition: opacity 0.15s;
+}
+.term-actions .fab:hover,
+.term-actions .fab:active,
+.term-actions .fab:focus-visible,
+.term-actions .fab.rec,
+.term-actions .fab.busy {
+  opacity: 1;
+}
+.term-actions .fab.rec {
+  width: auto;
+  min-width: 44px;
+  padding: 0 14px;
+  border-radius: 22px;
 }
 .fab {
   width: 44px;
@@ -2714,12 +2747,11 @@ body.list-dragging * {
 
 /* ------------------------------------------------------------ dictation */
 .mic.rec {
-  min-width: calc(64px * var(--key-scale, 1));
   background: var(--red);
   color: var(--crust);
-  font: 600 calc(14px * var(--key-scale, 1)) var(--mono);
+  font: 600 14px var(--mono);
 }
-/* Held: the finger's gesture is the button's, not a scroll of the keybar or a long-press menu. */
+/* Held: the finger's gesture is the button's, not a scroll of the terminal or a long-press menu. */
 .mic.hold {
   touch-action: none;
   user-select: none;
@@ -2735,7 +2767,7 @@ body.list-dragging * {
   opacity: 1;
   cursor: progress;
 }
-/* Transcribing: a ring the size of the button's text, so it fits the key bar at any scale. */
+/* Transcribing: a ring the size of the button's text. */
 .mic-spinner {
   display: inline-block;
   width: 1em;

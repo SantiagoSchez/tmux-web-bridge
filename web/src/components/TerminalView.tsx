@@ -13,7 +13,7 @@ import type { ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import type { ClaudeImageResult, HostInfo, PaneInfo, SessionInfo, TrelloCardUrl, WindowInfo } from '../../../shared/types';
 import { cleanCopy } from '../../../shared/copy';
-import { paneAt } from '../../../shared/panes';
+import { paneAt, runsClaudeCode } from '../../../shared/panes';
 import { hyperlinkTarget } from '../../../shared/paths';
 import { applyMods, DEFAULT_KEYBAR, defaultLabel, describe, KEYBAR_SCALE_DEFAULT, keySeq, type KeybarButton } from '../../../shared/keybar';
 import { SENTINEL, typedDiff } from '../../../shared/typing';
@@ -1263,10 +1263,6 @@ export function TerminalView({ host, session, window, pane, above }: Props) {
   const keybarButton = (b: KeybarButton, i: number) => {
     const label = b.label || defaultLabel(b);
     switch (b.kind) {
-      case 'attach':
-        return <AttachButton key={i} hostId={host.id} paneId={pane.id} class="key" label={b.label} />;
-      case 'mic':
-        return <MicButton key={i} hostId={host.id} paneId={pane.id} class="key" label={b.label} onPointerDown={keepFocus} />;
       case 'ctrl':
       case 'alt':
         return (
@@ -1297,6 +1293,15 @@ export function TerminalView({ host, session, window, pane, above }: Props) {
     <div class="term">
       <div class="term-main" ref={main}>
         <div class={`term-box ${attempt > 0 && state !== 'open' ? 'stale' : ''}`} ref={box} />
+        {/* Scrolled back, the page buttons take the corner; at the end, attaching and dictating. */}
+        {!(pane.inMode || scrolledUp > 0) && (
+          <div class="term-actions">
+            {runsClaudeCode(pane) && <AttachButton hostId={host.id} paneId={pane.id} class="fab" onPointerDown={keepFocus} />}
+            <div class="term-mic">
+              <MicButton hostId={host.id} paneId={pane.id} class="fab" onPointerDown={keepFocus} />
+            </div>
+          </div>
+        )}
         {(pane.inMode || scrolledUp > 0) && (
           <div class="fabs">
             <button class="fab" aria-label="Página anterior" title="Página anterior" onPointerDown={keepFocus} onClick={() => page('up')}>

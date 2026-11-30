@@ -12,8 +12,7 @@ function clock(ms: number): string {
 /** How far past the button the finger can wander before letting go discards. */
 const SLOP = 24;
 
-/** label: what the idle button shows instead of 🎤 (the key bar's setting). */
-type Props = { hostId: string; paneId: string; class: string; label?: string; onPointerDown?: (e: Event) => void };
+type Props = { hostId: string; paneId: string; class: string; onPointerDown?: (e: Event) => void };
 
 /**
  * The recording's ● m:ss. It redraws itself: @preact/signals skips a component that
@@ -32,7 +31,7 @@ function RecClock({ since }: { since: number }) {
  * 🎤: dictate to the pane (typed in without Enter, unless «Enviar al terminar» sends it to Claude Code waiting). Hold mode: talk while pressing it,
  * let go to send, slide off it to throw the recording away. Tap mode: tap to start,
  * tap again to send, ✕ to throw it away. The mode and the shortcut are hub settings;
- * the button is only there when dictation is on. onPointerDown lets the keybar keep
+ * the button is only there when dictation is on. onPointerDown lets the terminal keep
  * the phone keyboard as it is.
  */
 export function MicButton(props: Props) {
@@ -77,7 +76,7 @@ export function MicButton(props: Props) {
       onPointerDown={props.onPointerDown}
       onClick={() => toggleDictation(props.hostId, props.paneId)}
     >
-      {props.label || '🎤'}
+      🎤
     </button>
   );
 }
@@ -125,7 +124,7 @@ function HoldMic(props: Props & { shortcut: string }) {
   };
 
   const held = out !== null;
-  const label = out ? '✕ suelta' : recording ? <RecClock since={d.since} /> : props.label || '🎤';
+  const label = out ? '✕ suelta' : recording ? <RecClock since={d.since} /> : '🎤';
   return (
     <button
       type="button"
