@@ -1,0 +1,38 @@
+{
+  "version": 1,
+  "pr": null,
+  "budget": {
+    "maxRounds": 3,
+    "extensions": [],
+    "resets": []
+  },
+  "rounds": [],
+  "findings": [],
+  "escapes": [
+    {
+      "id": "E01",
+      "source": "manual",
+      "finding": null,
+      "path": "server/src/host.ts",
+      "line": 336,
+      "commit": "c1cbf928e5b1a44f47eff5a0c646346d3dc09459",
+      "pr": null,
+      "reason": "a machine unreachable past the grace keeps publishing its last statusline readings",
+      "round": null,
+      "at": "2026-11-30T20:18:35.191Z"
+    },
+    {
+      "id": "E02",
+      "source": "manual",
+      "finding": null,
+      "path": "web/src/components/TerminalView.tsx",
+      "line": 1162,
+      "commit": "f0bf7ca81e149713a98c1d3be6d8aac583dd069c",
+      "pr": null,
+      "reason": "«Página siguiente» lowers the scroll count by a screen of rows, so it reaches zero while a full-screen program is still scrolled back",
+      "round": null,
+      "at": "2026-11-30T20:18:35.309Z"
+    }
+  ],
+  "outcome": null
+}

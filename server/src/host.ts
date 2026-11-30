@@ -332,8 +332,15 @@ export class HostMonitor extends EventEmitter {
       if (!(err instanceof TmuxError && err.noServer)) {
         this.failures++;
         this.offlineSince ??= Date.now();
+        // Past the grace, its sessions and its statusline readings are no longer believed.
         const stale = Date.now() - this.offlineSince > OFFLINE_GRACE_MS;
-        this.update({ ...this.info, status: 'error', error: (err as Error).message, sessions: stale ? [] : this.info.sessions });
+        this.update({
+          ...this.info,
+          status: 'error',
+          error: (err as Error).message,
+          sessions: stale ? [] : this.info.sessions,
+          limits: stale ? [] : this.info.limits,
+        });
         return;
       }
     }

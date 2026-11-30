@@ -1,0 +1,69 @@
+# Tasks
+
+## 1. Branch
+
+- [x] 1.1 Create `bugfix/103-maquina-desconectada-sigue-mostrando-limites-viejos` in its own worktree with `/ka:git-worktree create`; verify `git branch --show-current` prints it.
+
+## 2. Review the existing tests
+
+- [x] 2.1 Read the tests that cover `HostMonitor` (`server/src/host.test.ts`, `server/src/reorder.test.ts`) and `server/src/limits-check.test.ts`; `web/` has no tests, so the page buttons have none. Record «tests up to date» or «tests updated/added in this change» for `server/src/host.ts` and `web/src/components/TerminalView.tsx`.
+  - `server/src/host.ts`: tests up to date (none covers the error branch of `poll()`); tests added in this change (group 3).
+  - `web/src/components/TerminalView.tsx`: no tests in `web/`; the count moves to `shared/scroll-back.ts`, tested in this change (group 4).
+- [x] 2.2 Trace the limits bug: run `ka review-rounds escape --path server/src/host.ts --line 336 --reason "a machine unreachable past the grace keeps publishing its last statusline readings"` before group 3 changes the line, and verify it records the escape in `review.json`.
+  - Recorded as E01 (commit c1cbf92, no pull request found).
+- [x] 2.3 Trace the page-buttons bug: run `ka review-rounds escape --path web/src/components/TerminalView.tsx --line 1162 --reason "«Página siguiente» lowers the scroll count by a screen of rows, so it reaches zero while a full-screen program is still scrolled back"` before group 4 changes the line, and verify it records the escape in `review.json`.
+  - Recorded as E02 (commit f0bf7ca, no pull request found).
+
+## 3. A disconnected machine's limits stop counting
+
+- [x] 3.1 Write failing tests in a new `server/src/host-offline.test.ts` (design D1), one per scenario of «A disconnected machine's statusline readings stop counting» that `HostMonitor` decides: a real `HostMonitor` on an isolated tmux (the wrapper of `server/src/reorder.test.ts`: `TMUX` unset, its own `TMUX_TMPDIR`, `-S`, `-f /dev/null`), whose wrapper exits as an unreachable ssh does while a `down` file exists; `@claude_rate_limits` holds a reading; the clock is moved with `mock.timers` (`Date` only). Assert on `snapshot.limits`: kept 30 s after the first failed poll, empty after more than a minute, back after the first good poll; a machine with no tmux server is still a reachable machine with no reading. Skipped when the machine has no tmux. See them fail for the right reason.
+  - Two of the four tests failed before the fix (the readings stayed after more than a minute, and so after the machine came back the test could not tell).
+- [x] 3.2 In the error branch of `poll()` in `server/src/host.ts`, publish `limits: stale ? [] : this.info.limits`; verify 3.1 passes and `pnpm --filter server test` still passes.
+  - `host-offline.test.ts`: 4 pass. `pnpm --filter server test`: 628 pass, 0 fail.
+- [ ] 3.3 Commit the group with `/ka:commit` once `pnpm --filter server test` and `pnpm --filter server typecheck` pass; this first commit carries the change's OpenSpec artifacts.
+
+## 4. The page buttons stay while the program may be scrolled back
+
+- [ ] 4.1 Write failing tests in a new `server/src/scroll-back.test.ts` for the pure count of design D2 (`shared/scroll-back.ts`), one per scenario of «The page buttons stay until a full-screen program may be back at its end»: dragging up ten lines then «Página siguiente» leaves the count above zero; «Página anterior» then fewer dragged lines than the rows leaves it above zero; «Ir al final» sets it to zero; ten lines up and ten down bring it to zero; it never goes below zero. See them fail.
+- [ ] 4.2 Write `shared/scroll-back.ts` and use it in `web/src/components/TerminalView.tsx` from the `line` handler, `page` and `scrollToEnd`; verify 4.1 passes and `pnpm --filter web typecheck` passes.
+- [ ] 4.3 Check by hand in a browser against an isolated hub (its own `TMUX_TMPDIR`, a `tmux` wrapper with `-f /dev/null`, a temporary data folder), on a window running a full-screen program with the mouse on over a long text, with touch emulated: drag up, tap «Página siguiente» and see the page buttons stay; tap «Ir al final» and see them hide. Record what was run and seen here.
+- [ ] 4.4 Commit the group with `/ka:commit` once `pnpm --filter server test`, `pnpm --filter server typecheck` and `pnpm --filter web typecheck` pass.
+
+## 5. Checks
+
+- [ ] 5.1 Run `pnpm --filter server test`, `pnpm --filter server typecheck` and `pnpm --filter web typecheck` and verify they pass.
+- [ ] 5.2 Run `ka scope`; run `ka features-check` and `ka docs-check` when it lists them, or record them as not applicable.
+
+## 6. Documentation and changelog
+
+- [ ] 6.1 Run `/ka:update-docs` for the readings a disconnected machine stops publishing and for the new `shared/scroll-back.ts` (the list of the panel's pure logic in `docs/dev-standards/web-standards.md`), and add two changelog entries with `/ka:changelog`: fixed, a switched-off machine's usage limits leave the strip after a minute (Issue #103); fixed, the page buttons no longer vanish before Claude Code is back at its end.
+- [ ] 6.2 Commit with `/ka:commit`.
+
+## 7. Review loop
+
+- [ ] 7.1 Run `/opsx:verify` and fix what it reports through the artifacts.
+- [ ] 7.2 The adversarial review does not apply: the change touches no message or job payload (the `host` and `tree` messages keep their shape; a disconnected machine sends an empty `limits`, which a machine with no statusline already sends), no dependency wiring (`index.ts` does not change) and no migration.
+- [ ] 7.3 Open the pull request with `/ka:commit --pr`.
+- [ ] 7.4 Run `/ka:review-pr` in rounds as the bounded review loop says; tick only once `ka review-rounds gate` passes and pending suggestions have gone through `ka-evaluator`.
+
+## 8. Feature catalogue
+
+- [ ] 8.1 Run `/ka:update-features offline-limits-and-page-buttons` for the new `usage-limits` and `terminal-buttons` requirements.
+- [ ] 8.2 Run `ka features-check --strict` and verify it exits 0.
+- [ ] 8.3 Commit the catalogue with `/ka:commit`.
+
+## 9. E2E
+
+- [ ] 9.1 The project has no E2E suite: this step does not apply.
+
+## 10. Human review
+
+- [ ] 10.1 Ask the owner, with `AskUserQuestion`, who reviews the pull request, and record the answer here.
+
+## 11. Before the archive
+
+- [ ] 11.1 Run `ka features-check --strict` as the last task before `/opsx:archive` and verify it exits 0.
+
+## Workflow follow-up
+
+- `/opsx:archive`, `/ka:commit`, merge with the owner's yes, follow the deploy, then offer the Issue #103 comment and the worktree removal.
