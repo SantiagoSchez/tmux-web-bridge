@@ -7,7 +7,6 @@ import fastifyWebsocket from '@fastify/websocket';
 import Fastify, { type FastifyReply, type FastifyRequest } from 'fastify';
 import type { WebSocket } from 'ws';
 import { parseChoices } from '../../shared/choices.js';
-import { dictationSubmits } from '../../shared/dictation.js';
 import { DEFAULT_COMMAND } from '../../shared/folders.js';
 import { quietReason } from '../../shared/mute.js';
 import { branchNameProblem } from '../../shared/worktree.js';
@@ -35,7 +34,7 @@ import { HostMonitor } from './host.js';
 import { checkLimits, type LimitsCheck, SentLimits } from './limits-check.js';
 import { Notifier } from './notifications.js';
 import { HostOrder } from './order.js';
-import { pasteIntoPane } from './paste.js';
+import { pasteIntoPane, typeDictation } from './paste.js';
 import { pagePath, pageTarget, PageTokens, statPageFile } from './pages.js';
 import { imageScript, isImageRef, parseImage } from './claude-image.js';
 import { PreviewCache } from './preview.js';
@@ -617,7 +616,7 @@ const CLEANUP_MIN_WORDS = 4;
  * Dictation: what was said (16 kHz 16-bit mono PCM, converted by the browser) to text,
  * cleaned up by the local model with the glossary and the words on the pane's screen,
  * and typed into the pane as a paste, followed by Enter when «Enviar al terminar» is on
- * (dictationSend) and the pane is Claude Code with nothing to answer (dictationSubmits).
+ * (dictationSend) and the pane is Claude Code with nothing to answer (typeDictation).
  * A cleanup that fails or takes too long leaves the transcript as heard.
  */
 app.post('/api/dictate', { bodyLimit: DICTATE_MAX }, async (req, reply) => {
@@ -650,12 +649,7 @@ app.post('/api/dictate', { bodyLimit: DICTATE_MAX }, async (req, reply) => {
     }
   }
   try {
-    // Sent with Enter («Enviar al terminar») only to Claude Code with nothing to answer, in the pane's
-    // state right now (a poll first: the transcription took seconds); otherwise with a space after it,
-    // so the next dictation does not stick to this one.
-    if (s.dictationSend) await host.refresh().catch(() => {});
-    const submit = dictationSubmits(s.dictationSend, host.findPane(q.pane!)?.pane.state ?? null, result.text);
-    await pasteIntoPane(host.exec, q.pane!, submit ? result.text : `${result.text} `, { submit });
+    await typeDictation(host, q.pane!, result.text, s.dictationSend);
   } catch (err) {
     return reply.code(502).send({ error: `No se pudo escribir en ${host.name}: ${(err as Error).message}` });
   }

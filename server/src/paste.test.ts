@@ -1,11 +1,12 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { after, before, test } from 'node:test';
-import type { Config } from './config.js';
+import type { Config, HostConfig } from './config.js';
 import { TmuxExec } from './exec.js';
-import { pasteIntoPane } from './paste.js';
+import { HostMonitor } from './host.js';
+import { pasteIntoPane, typeDictation } from './paste.js';
 
 /** The tmux of this machine, if it has one: without it, these tests are skipped. */
 function findTmux(): string | null {
@@ -20,13 +21,22 @@ const realTmux = findTmux();
 // In /tmp and not in $TMPDIR: a tmux socket path holds about 100 characters.
 const dir = realTmux ? mkdtempSync('/tmp/twb-paste-') : '';
 let exec: TmuxExec;
+/** The hub's view of that tmux server, as a local machine: it reads each pane's command and kit state. */
+let host: HostMonitor;
+/** A copy of cat named like a Claude Code version: the hub takes a pane running it for Claude Code. */
+let fakeClaude: string;
 
 before(() => {
   if (!realTmux) return;
   // A server of its own: never the developer's (TMUX unset, its own TMUX_TMPDIR and socket), and never their ~/.tmux.conf.
   const wrapper = join(dir, 'tmux');
   writeFileSync(wrapper, `#!/bin/sh\nunset TMUX TMUX_PANE\nexport TMUX_TMPDIR=${dir}\nexec ${realTmux} -f /dev/null "$@"\n`, { mode: 0o755 });
-  exec = new TmuxExec({ id: 'prueba', name: 'Prueba', local: true, sshOptions: [], tmux: wrapper, socketArgs: ['-S', join(dir, 's')] }, {} as Config);
+  const machine: HostConfig = { id: 'prueba', name: 'Prueba', local: true, sshOptions: [], tmux: wrapper, socketArgs: ['-S', join(dir, 's')] };
+  exec = new TmuxExec(machine, {} as Config);
+  host = new HostMonitor(machine, { pollIntervalMs: 60_000 } as Config);
+  host.stop(); // polled only by typeDictation and the tests, never on a timer
+  fakeClaude = join(dir, '2.1.999');
+  copyFileSync(execFileSync('/bin/sh', ['-c', 'command -v cat'], { encoding: 'utf8' }).trim(), fakeClaude);
 });
 
 after(async () => {
@@ -36,8 +46,13 @@ after(async () => {
 });
 
 /** A new pane running `cat`: what is typed shows once (the terminal's echo), and a submitted line shows again (cat's copy). */
-async function catPane(name: string): Promise<string> {
-  return (await exec.run(['new-session', '-d', '-P', '-F', '#{pane_id}', '-s', name, '-x', '80', '-y', '10', 'cat'])).trim();
+async function catPane(name: string, command = 'cat'): Promise<string> {
+  return (await exec.run(['new-session', '-d', '-P', '-F', '#{pane_id}', '-s', name, '-x', '80', '-y', '10', command])).trim();
+}
+
+/** Marks a pane with the kit's state icon, as its Claude Code hooks do. */
+async function mark(pane: string, icon: string): Promise<void> {
+  await exec.run(['set-option', '-p', '-t', pane, '@pane_icon', icon]);
 }
 
 /** The pane's screen once it shows `text` `times` times, or as it is after two seconds. */
@@ -64,4 +79,37 @@ test('a pasted text without submit is only typed: the app gets no line', { skip:
   await pasteIntoPane(exec, pane, 'revisa los tests ', { submit: false });
   const screen = await screenWith(pane, 'revisa los tests', 2);
   assert.equal(count(screen, 'revisa los tests'), 1, screen);
+});
+
+test('a dictation to Claude Code waiting is sent with Enter', { skip: !realTmux && 'no tmux here' }, async () => {
+  const pane = await catPane('esperando', fakeClaude);
+  await mark(pane, '🤖');
+  assert.equal(await typeDictation(host, pane, 'revisa los tests', true), true);
+  assert.equal(count(await screenWith(pane, 'revisa los tests', 2), 'revisa los tests'), 2);
+});
+
+test('a dictation to Claude Code working is typed without Enter', { skip: !realTmux && 'no tmux here' }, async () => {
+  const pane = await catPane('trabajando', fakeClaude);
+  await mark(pane, '🔨');
+  assert.equal(await typeDictation(host, pane, 'revisa los tests', true), false);
+  const screen = await screenWith(pane, 'revisa los tests', 2);
+  assert.equal(count(screen, 'revisa los tests'), 1, screen);
+});
+
+test('a dictation reads the pane as it is now: a permission opened since the last poll gets no Enter', { skip: !realTmux && 'no tmux here' }, async () => {
+  const pane = await catPane('permiso', fakeClaude);
+  await mark(pane, '🤖');
+  await host.refresh();
+  await mark(pane, '💬');
+  assert.equal(await typeDictation(host, pane, 'revisa los tests', true), false);
+  const screen = await screenWith(pane, 'revisa los tests', 2);
+  assert.equal(count(screen, 'revisa los tests'), 1, screen);
+});
+
+test('a dictation to a shell the kit still marks as Claude Code is typed without Enter', { skip: !realTmux && 'no tmux here' }, async () => {
+  const pane = await catPane('marca-vieja');
+  await mark(pane, '🤖');
+  assert.equal(await typeDictation(host, pane, 'borra la carpeta build', true), false);
+  const screen = await screenWith(pane, 'borra la carpeta build', 2);
+  assert.equal(count(screen, 'borra la carpeta build'), 1, screen);
 });

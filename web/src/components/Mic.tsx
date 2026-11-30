@@ -29,7 +29,7 @@ function RecClock({ since }: { since: number }) {
 }
 
 /**
- * 🎤: dictate to the pane (typed in without Enter). Hold mode: talk while pressing it,
+ * 🎤: dictate to the pane (typed in without Enter, unless «Enviar al terminar» sends it to Claude Code waiting). Hold mode: talk while pressing it,
  * let go to send, slide off it to throw the recording away. Tap mode: tap to start,
  * tap again to send, ✕ to throw it away. The mode and the shortcut are hub settings;
  * the button is only there when dictation is on. onPointerDown lets the keybar keep

@@ -1,5 +1,5 @@
 import { parseShortcut, type Shortcut } from './shortcuts.js';
-import type { PaneState } from './types.js';
+import type { PaneInfo, PaneState } from './types.js';
 
 /** The choices for HubSettings.dictationTimeout, in seconds. */
 export const DICTATION_TIMEOUTS = [5, 10, 15, 20, 30] as const;
@@ -35,17 +35,19 @@ export function dictationKeyStep(mode: DictationButton, e: DictationKeyEvent): D
   return e.state === 'idle' ? 'start' : 'ignore';
 }
 
-/** The pane states (from the kit) of Claude Code with nothing to answer: waiting, finished, or working (a message sent then is queued). */
-const SUBMIT_STATES: ReadonlySet<PaneState> = new Set(['claude', 'done', 'busy']);
+/** The pane states (from the kit) of Claude Code with nothing to answer: waiting, or finished. */
+const SUBMIT_STATES: ReadonlySet<PaneState> = new Set(['claude', 'done']);
 
 /**
  * Whether a dictation is typed with Enter («Enviar al terminar»): only with the setting on, something
- * understood, and Claude Code with nothing to answer in the pane. A permission or a question (Enter
- * accepts the selected option), a terminal (Enter runs a command) or a pane the kit does not mark
- * gets the text without Enter.
+ * understood, and a pane running Claude Code that the kit marks waiting or finished. Not while it
+ * works: a permission shows a few seconds before the kit marks it, and Enter would accept it. Not to
+ * a permission or a question (Enter accepts the selected option), a terminal (Enter runs a command)
+ * or a pane the kit does not mark, nor to a shell left with the mark of a Claude Code that died.
  */
-export function dictationSubmits(send: boolean, state: PaneState | null, text: string): boolean {
-  return send && text.trim() !== '' && state !== null && SUBMIT_STATES.has(state);
+export function dictationSubmits(send: boolean, pane: Pick<PaneInfo, 'state' | 'command'> | null, text: string): boolean {
+  if (!send || !pane?.state || text.trim() === '') return false;
+  return pane.command === 'claude' && SUBMIT_STATES.has(pane.state);
 }
 
 /** The dictation shortcut until the owner changes it (Ajustes › Atajos), in the form of `serializeShortcut` (shared/shortcuts.ts). */

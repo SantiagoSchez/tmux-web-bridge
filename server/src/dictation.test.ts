@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { dictationKeyStep, dictationSubmits } from '../../shared/dictation.js';
+import type { PaneState } from '../../shared/types.js';
 import { modelLabel, screenWords } from './dictation.js';
 
 test('screenWords keeps names, files and commands, newest line first, once each', () => {
@@ -41,16 +42,28 @@ test('a press of the shortcut sends a recording already going, and does nothing 
   }
 });
 
-test('with «Enviar al terminar» on, a dictation is sent with Enter to Claude Code waiting, finished or working', () => {
-  for (const state of ['claude', 'done', 'busy'] as const) assert.equal(dictationSubmits(true, state, 'revisa los tests'), true, state);
+/** A pane as the hub sees it: its kit state, and its command (`claude` for Claude Code). */
+const pane = (state: PaneState | null, command = 'claude') => ({ state, command });
+
+test('with «Enviar al terminar» on, a dictation is sent with Enter to Claude Code waiting or finished', () => {
+  for (const state of ['claude', 'done'] as const) assert.equal(dictationSubmits(true, pane(state), 'revisa los tests'), true, state);
+});
+
+test('a dictation is not sent while Claude Code works: a permission may be open before the kit marks it', () => {
+  assert.equal(dictationSubmits(true, pane('busy'), 'revisa los tests'), false);
 });
 
 test('a dictation is not sent to a permission or a question of Claude Code, a terminal or a pane without the kit', () => {
-  for (const state of ['question', 'attention', 'ssh', null] as const) assert.equal(dictationSubmits(true, state, 'revisa los tests'), false, String(state));
+  for (const state of ['question', 'attention', 'ssh', null] as const) assert.equal(dictationSubmits(true, pane(state), 'revisa los tests'), false, String(state));
+  assert.equal(dictationSubmits(true, null, 'revisa los tests'), false);
+});
+
+test('a dictation is not sent to a shell the kit still marks as Claude Code waiting', () => {
+  assert.equal(dictationSubmits(true, pane('claude', 'zsh'), 'borra la carpeta build'), false);
 });
 
 test('a dictation is not sent with the setting off, or when nothing was understood', () => {
-  assert.equal(dictationSubmits(false, 'claude', 'revisa los tests'), false);
-  assert.equal(dictationSubmits(true, 'claude', ''), false);
-  assert.equal(dictationSubmits(true, 'claude', '  '), false);
+  assert.equal(dictationSubmits(false, pane('claude'), 'revisa los tests'), false);
+  assert.equal(dictationSubmits(true, pane('claude'), ''), false);
+  assert.equal(dictationSubmits(true, pane('claude'), '  '), false);
 });

@@ -58,7 +58,7 @@
 - [x] 7.2 Run `/ka:adversarial-review dictation-auto-send-and-shortcut-mode`: it applies because the change adds a key to `HubSettings`, a payload the hub sends to every panel over the websocket and keeps in `settings.json`.
   - Findings: HIGH, the Enter accepted a permission or a question of Claude Code; HIGH, Escape did not discard while the shortcut's modifiers were held; MEDIUM, the Enter ran a command in a terminal; LOW, a double toast on a short press when the dictation is not ready, the pause has no test, the key repeats reached the terminal, a stale comment in `WindowView.tsx`. The owner chose to send only to Claude Code waiting or working. Fixed in 7.3 to 7.9.
 - [x] 7.3 Write failing tests in `server/src/dictation.test.ts` for `dictationSubmits(send, state, text)` (design D3): true only with the setting on, a non-empty text and the state `claude`, `done` or `busy`; false for `question`, `attention`, `ssh`, `null`, an empty or blank text, or the setting off. See them fail.
-- [x] 7.4 Add `dictationSubmits` to `shared/dictation.ts`; make `/api/dictate` poll the host when `dictationSend` is on, read the pane's state with `host.findPane` right before typing, and submit only when `dictationSubmits` says so. Verify 8.1 passes.
+- [x] 7.4 Add `dictationSubmits` to `shared/dictation.ts`; make `/api/dictate` poll the host when `dictationSend` is on, read the pane's state with `host.findPane` right before typing, and submit only when `dictationSubmits` says so. Verify 7.3 passes.
 - [x] 7.5 In `web/src/dictation.ts` (design D1): Escape discards a recording whatever modifiers are held; while `keyHold` lasts, every repeat of its key is claimed; the «Mantén pulsado el atajo mientras hablas» toast shows only when a recording was going or opening. Fix the comment of the shortcut's listener in `WindowView.tsx`. Verify `pnpm --filter web typecheck` passes.
 - [x] 7.6 Say in the description of «Enviar al terminar» (Ajustes › Dictado) that it sends only to Claude Code waiting or working, never to a dialog or a terminal; update the changelog entry the same way.
 - [x] 7.7 Check by hand against the isolated hub: Escape with Ctrl and Shift held discards in both modes; a short press while the dictation is not ready shows only the not-ready toast; with «Enviar al terminar» on, Claude Code waiting gets the Enter, a permission dialog of Claude Code and a shell pane get the text without Enter.
@@ -68,10 +68,22 @@
   - Shortcut held, then Escape with `ctrlKey` and `shiftKey` set: Escape claimed, nothing sent, in hold mode and in tap mode.
   - Shortcut held 3 s with five repeats of Space after Ctrl was let go: every repeat claimed, the release sent the dictation.
   - Dictation turned off and on (the model loading for 3 s), then a 100 ms press: only «Cargando el modelo de voz…»; once loaded, the same press shows «Mantén pulsado el atajo mientras hablas».
-- [ ] 7.8 Commit the group with `/ka:commit` once `pnpm --filter server test` and the server and web typechecks pass; run `/opsx:verify` again.
-- [ ] 7.9 Run `/ka:adversarial-review dictation-auto-send-and-shortcut-mode` again: it applies because the fix changes when the hub sends Enter after a dictation.
-- [ ] 7.10 Open the pull request with `/ka:commit --pr`.
-- [ ] 7.11 Run `/ka:review-pr` in rounds as the bounded review loop says; tick only once `ka review-rounds gate` passes and pending suggestions have gone through `ka-evaluator`.
+- [x] 7.8 Commit the group with `/ka:commit` once `pnpm --filter server test` and the server and web typechecks pass; run `/opsx:verify` again.
+- [x] 7.9 Run `/ka:adversarial-review dictation-auto-send-and-shortcut-mode` again: it applies because the fix changes when the hub sends Enter after a dictation.
+  - Findings: HIGH, a permission is on screen a few seconds before the kit marks it, while the pane is still 🔨, so the Enter could accept it; MEDIUM, a 🤖 mark left by a Claude Code that died without `SessionEnd` sends Enter to the shell; LOW, the route's refresh, read and decide have no test; LOW, a failed poll decides on the last tick's state; LOW, stale texts (`Mic.tsx`, the README, a task reference). The owner chose to send only to Claude Code waiting or finished. Fixed in 7.10 to 7.16.
+- [x] 7.10 Update the tests of `dictationSubmits` in `server/src/dictation.test.ts` (design D3): it takes the pane's state and command; true only with the setting on, a non-empty text, the command `claude` and the state `claude` or `done`; false for `busy`, and for `claude` with another command. See the new cases fail.
+- [x] 7.11 Write tests in `server/src/paste.test.ts` for `typeDictation` with a real `HostMonitor` on the isolated tmux (design D3): a pane running `2.1.999` marked 🤖 gets the Enter; marked 🔨 it does not; marked 🤖 after a first poll and then 💬, it does not; a `cat` pane marked 🤖 does not. See them fail.
+- [x] 7.12 Make `dictationSubmits` take the pane (`state`, `command`) and drop `busy`; add `typeDictation(host, pane, text, send)` to `server/src/paste.ts` (poll when `send` is on, no submit when the host's status is not `ok`); make `/api/dictate` use it. Verify 7.10 and 7.11 pass.
+- [x] 7.13 Say in the description of «Enviar al terminar» and in the changelog entry that it sends only when Claude Code is waiting, not while it works; fix the comment of `Mic.tsx` and add «Enviar al terminar» to the dictation section of `README.md`.
+- [x] 7.14 Check by hand against the isolated hub: Claude Code waiting gets the Enter; a pane marked 🔨 and a shell marked 🤖 get the text without Enter.
+  - Isolated hub restarted with the fix, «Enviar al terminar» on, states set by hand with `@pane_icon`.
+  - Claude Code marked 🤖: the dictation was sent and Claude answered. Marked 🔨: the text stayed in its prompt, not sent.
+  - A `bash` pane marked 🤖 (a mark left behind): the text was typed at the prompt and not run.
+  - Seen on the way: after vite hot-reloaded `WindowView.tsx`, the panel showed the window twice, each copy with its own shortcut listener, so a press started and stopped at once. A page reload left one; it is a development hot-reload leftover, not something a built panel does.
+- [ ] 7.15 Commit the group with `/ka:commit` once `pnpm --filter server test` and the server and web typechecks pass; run `/opsx:verify` again.
+- [ ] 7.16 Run `/ka:adversarial-review dictation-auto-send-and-shortcut-mode` again: it applies because the fix changes when the hub sends Enter after a dictation.
+- [ ] 7.17 Open the pull request with `/ka:commit --pr`.
+- [ ] 7.18 Run `/ka:review-pr` in rounds as the bounded review loop says; tick only once `ka review-rounds gate` passes and pending suggestions have gone through `ka-evaluator`.
 
 ## 8. Feature catalogue
 

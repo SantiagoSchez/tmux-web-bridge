@@ -64,7 +64,7 @@ With the recording mode «Tocar y volver a tocar», a tap on the 🎤 button or 
 
 ### Requirement: Send when the dictation ends
 
-Ajustes › Dictado SHALL have a setting «Enviar al terminar», kept by the hub and off until the owner turns it on. When it is on and, at the moment of typing, the kit marks the pane as Claude Code waiting (🤖), finished (✅) or working (🔨), the hub SHALL press Enter right after typing the dictated text, without the trailing space. Otherwise the text SHALL be typed followed by a space and without Enter.
+Ajustes › Dictado SHALL have a setting «Enviar al terminar», kept by the hub and off until the owner turns it on. When it is on and, at the moment of typing, the pane runs Claude Code and the kit marks it waiting (🤖) or finished (✅), the hub SHALL press Enter right after typing the dictated text, without the trailing space. Otherwise the text SHALL be typed followed by a space and without Enter.
 
 #### Scenario: Sent with Enter
 
@@ -72,11 +72,11 @@ Ajustes › Dictado SHALL have a setting «Enviar al terminar», kept by the hub
 - **WHEN** the owner dictates «revisa los tests»
 - **THEN** «revisa los tests» is typed into the pane and submitted, as if the owner had pressed Enter
 
-#### Scenario: Sent while Claude Code works
+#### Scenario: Not sent while Claude Code works
 
-- **GIVEN** «Enviar al terminar» on and a pane where Claude Code is working (🔨)
+- **GIVEN** «Enviar al terminar» on and a pane where Claude Code is working (🔨), which may be showing a permission the kit has not marked yet
 - **WHEN** the owner dictates «revisa los tests»
-- **THEN** «revisa los tests» is typed and submitted, and Claude Code queues it
+- **THEN** «revisa los tests » is typed and no Enter is pressed
 
 #### Scenario: Not sent to a permission or a question
 
@@ -87,6 +87,12 @@ Ajustes › Dictado SHALL have a setting «Enviar al terminar», kept by the hub
 #### Scenario: Not sent to a terminal
 
 - **GIVEN** «Enviar al terminar» on and a pane running a shell, or a pane on a machine without the kit
+- **WHEN** the owner dictates «borra la carpeta build»
+- **THEN** «borra la carpeta build » is typed and nothing is run
+
+#### Scenario: Not sent after Claude Code exited
+
+- **GIVEN** «Enviar al terminar» on and a pane still marked 🤖 whose Claude Code exited without the kit clearing the mark, back at the shell
 - **WHEN** the owner dictates «borra la carpeta build»
 - **THEN** «borra la carpeta build » is typed and nothing is run
 
