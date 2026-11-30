@@ -1,0 +1,26 @@
+{
+  "version": 1,
+  "pr": null,
+  "budget": {
+    "maxRounds": 3,
+    "extensions": [],
+    "resets": []
+  },
+  "rounds": [],
+  "findings": [],
+  "escapes": [
+    {
+      "id": "E01",
+      "source": "manual",
+      "finding": null,
+      "path": "web/src/components/TerminalView.tsx",
+      "line": 963,
+      "commit": "afaca8e61abd170a3645c1b07a8b659de7cbc120",
+      "pr": null,
+      "reason": "A tap on a touch device never sends the pane a mouse click: it only opens a link, moves the cursor or brings up the keyboard",
+      "round": null,
+      "at": "2026-11-30T16:56:49.047Z"
+    }
+  ],
+  "outcome": null
+}

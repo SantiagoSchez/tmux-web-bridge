@@ -1,0 +1,66 @@
+# Tasks
+
+## 1. Create the branch
+
+- [x] 1.1 Create `bugfix/98-en-el-movil-un-toque-no-hace-clic-en-la-pane` in its own worktree with `/ka:git-worktree create`; verify `git branch --show-current` prints it.
+
+## 2. Review the existing tests
+
+- [x] 2.1 Look for tests of the terminal's touch handling (`bindTouch`, the `tap` handler of `web/src/components/TerminalView.tsx`) under `server/src/` and `shared/`; record «tests up to date» or «tests updated/added in this change» for each module the change touches. `web` has no test runner, so `shared/tap.ts` gets its tests in 3.1.
+  - `web/src/components/TerminalView.tsx`: no test covers `bindTouch` or the `tap` handler, and no module of `shared/` holds touch logic, so there is nothing outdated to update. `shared/tap.ts`: tests added in this change (3.1).
+- [x] 2.2 Trace the bug: run `ka review-rounds escape --path web/src/components/TerminalView.tsx --line <n> --reason "A tap on a touch device never sends the pane a mouse click: it only opens a link, moves the cursor or brings up the keyboard"` on the line of the `tap` handler that brings up the keyboard when not typing (`if (!typing) return focusInput();`), before the fix changes it; verify the escape is in the change's `review.json`.
+  - Recorded as E01 on line 963, blamed to commit `afaca8e` («Move the cursor to a tapped cell while typing on touch»), which reached `master` without a pull request.
+
+## 3. Decide what a tap does
+
+- [x] 3.1 Write failing tests in `server/src/tap.test.ts` for `tapAction` and `clickReport` of `shared/tap.ts` (design D1, D2, D3): a tap on a link opens it with no click and no keyboard; typing moves the cursor with no click; at the live end with the mouse on it clicks and brings up the keyboard; scrolled back with the mouse on it only clicks; with the mouse off it brings up the keyboard at the live end and does nothing scrolled back; `clickReport(0, 0)` and a cell past column 223 give the SGR press and release with 1-based coordinates. See them fail.
+  - Against a stub `shared/tap.ts` returning a fixed action and an empty report: 7 of 7 fail on their assertions.
+- [x] 3.2 Implement `shared/tap.ts`; verify 3.1 passes with `pnpm --filter server test`.
+- [x] 3.3 Confirm on the project's tmux that `mouse on` turns on SGR reports (mode 1006) on its client terminal: start an isolated tmux (`env -u TMUX -u TMUX_PANE`, its own `-S` socket, `-f` a file holding only `set -g mouse on`) under `script` and find `ESC[?1006h` in what it writes; record the tmux version and the result here.
+  - tmux 3.8: on attach the client terminal ends with `ESC[?1006h ESC[?1000h ESC[?1002h` (SGR encoding, button and drag tracking).
+- [ ] 3.4 Commit the group with `/ka:commit` once `pnpm --filter server test` and `pnpm --filter server typecheck` pass; this first commit carries the change's OpenSpec artifacts.
+
+## 4. Carry out the tap in the terminal
+
+- [ ] 4.1 Rewrite the `tap` handler of `TerminalView` to gather the inputs (link under the finger, typing, `atEnd`, `term.modes.mouseTrackingMode !== 'none'`), call `tapAction`, send `clickReport` of the tapped cell through `sendRaw` before bringing up the keyboard, and keep opening links and moving the cursor as before; verify `pnpm --filter web typecheck` passes.
+- [ ] 4.2 Check by hand against an isolated hub and tmux (touch emulation through CDP, as in the testing standards), on a phone-sized viewport: a program that prints its mouse reports (for example `cat -v` after `printf '\e[?1000h\e[?1006h'`) receives one press and one release at the tapped cell; a tap on the other pane of a split window selects it; scrolled back, a tap sends the click and the keyboard does not come up; at the live end it comes up; a tap on a URL opens it with no click; while typing, a tap moves the cursor with no click. Record what was seen here.
+- [ ] 4.3 Commit the group with `/ka:commit` once the web typecheck and `pnpm --filter server test` pass.
+
+## 5. Run tests, typecheck and lint
+
+- [ ] 5.1 Run `pnpm --filter server test`, `pnpm --filter server typecheck` and `pnpm --filter web typecheck` and verify they pass.
+- [ ] 5.2 Run `ka scope`; run `ka features-check` and `ka docs-check` when it lists them, or record them as not applicable.
+
+## 6. Documentation and changelog
+
+- [ ] 6.1 Run `/ka:update-docs` (a flow visible to the end user changed: what a tap does) and add a changelog entry with `/ka:changelog`.
+- [ ] 6.2 Commit the group with `/ka:commit`.
+
+## 7. Review loop
+
+- [ ] 7.1 Run `/opsx:verify` and fix what it reports through the artifacts.
+- [ ] 7.2 The adversarial review does not apply: the click travels as ordinary terminal input on the existing `{ t: 'i', d }` message, whose shape does not change; the change touches no dependency wiring and no migration.
+- [ ] 7.3 Open the pull request with `/ka:commit --pr`.
+- [ ] 7.4 Run `/ka:review-pr` in rounds as the bounded review loop says; tick only once `ka review-rounds gate` passes and pending suggestions have gone through `ka-evaluator`.
+
+## 8. Feature catalogue
+
+- [ ] 8.1 Run `/ka:update-features tap-clicks-the-pane` for the new `terminal-touch` requirements and the modified `terminal-focus` one.
+- [ ] 8.2 Run `ka features-check --strict` and verify it exits 0.
+- [ ] 8.3 Commit the catalogue with `/ka:commit`.
+
+## 9. E2E pipeline
+
+- [ ] 9.1 The project has no E2E suite: this step does not apply.
+
+## 10. Human review
+
+- [ ] 10.1 Ask the owner, with `AskUserQuestion`, who reviews the pull request, and record the answer here.
+
+## 11. features-check before the archive
+
+- [ ] 11.1 Run `ka features-check --strict` as the last task before `/opsx:archive` and verify it exits 0.
+
+## Workflow follow-up
+
+- Archive with `/opsx:archive`, commit the archive moves with `/ka:commit`, merge with `gh pr merge --squash --match-head-commit <head>`, follow the `deploy` run, then offer to comment on and close Issue #98 and to remove the worktree.
