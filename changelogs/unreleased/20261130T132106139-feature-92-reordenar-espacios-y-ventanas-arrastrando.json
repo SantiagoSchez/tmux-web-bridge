@@ -3,5 +3,6 @@
   "scope": "web",
   "description": "Añadido reordenar la lista arrastrando: los espacios de cada máquina y las ventanas de cada espacio se mueven arrastrándolos con el ratón o, en el móvil, manteniendo el dedo un momento sobre la fila; un toque sigue abriéndola y deslizar sigue desplazando la lista. Las máquinas también se arrastran ya con el dedo. Los menús ⋯ de espacios y ventanas tienen «Subir», «Bajar» y «Poner arriba del todo». El orden se guarda en tmux, así que lo ven todos los dispositivos: los espacios cambian de número y las ventanas de índice",
   "issue": "92",
-  "breaking": false
+  "breaking": false,
+  "pr": "94"
 }

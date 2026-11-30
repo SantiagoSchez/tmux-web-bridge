@@ -65,7 +65,7 @@
 - [x] 8.8 Run `pnpm --filter server test`, `pnpm --filter server typecheck` and `pnpm --filter web typecheck`; check by hand against the isolated hub of task 5.6 that moving the window open in the panel keeps its terminal on that window (the content, not only the header), and with touch emulation that a tap right after a drop opens the row and a long press shows no browser menu.
   - Checked 2026-11-30: 558 server tests and both typechecks pass. Against the isolated hub, with the space on «server» and the panel's terminal on «claude», dragging «claude» last left tmux with server, logs, claude; the space still on `@1`, the panel's `_tw-` session on `@0` and its terminal still showing claude's text. With CDP touch emulation, a tap 150 ms after a drop opened the row (it did not before the `pointerdown` stop: Chrome sends no click after a touch drag), a long press released without moving opened nothing, and a `contextmenu` during a pending long press was prevented and one with no finger down was not. With the mouse, the click after a drop was swallowed and the next click opened the row.
 - [x] 8.9 Commit the group with `/ka:commit`.
-- [ ] 8.10 Open the pull request with `/ka:commit --pr`.
+- [x] 8.10 Open the pull request with `/ka:commit --pr`.
 - [ ] 8.11 Run `/ka:review-pr` in rounds as the bounded review loop says; tick only once `ka review-rounds gate` passes and the pending suggestions have gone through `ka-evaluator`.
 
 ## 9. Feature catalogue
