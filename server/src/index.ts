@@ -77,8 +77,13 @@ if (config.configHosts.length) {
   if (configHostsLeft) console.warn(`[config] ${config.configPath} es de solo lectura: quita «hosts» a mano (se ignora; las máquinas están en el panel)`);
 }
 const hosts = new Map<string, HostMonitor>();
-const accounts = new AccountManager(new AccountStore(config.dataDir), hosts);
 const hostOrder = new HostOrder(config.dataDir, () => [...hosts.keys()]);
+// Removing an account in use picks where its machines go as the automatic switch would:
+// with the statusline readings, in the panel's order.
+const accounts = new AccountManager(new AccountStore(config.dataDir), hosts, fetch, {
+  readings: () => [...checkNow().kept.values()].flat(),
+  order: () => hostOrder.list,
+});
 const conns = new ConnectionRegistry();
 const settings = new SettingsStore(config.dataDir);
 const push = new PushService(config, () => quietReason(settings.value.mute, settings.value.quietHours, new Date()));

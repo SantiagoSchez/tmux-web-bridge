@@ -1,5 +1,6 @@
 import { EventEmitter } from 'node:events';
-import type { AccountOp, AccountsInfo } from '../../shared/types.js';
+import { RETRY_AFTER, removalPlan, removalTarget, rotationAccounts, type RotationAccount } from '../../shared/rotation.js';
+import type { AccountOp, AccountRemovalOutcome, AccountRemovalStep, AccountsInfo, RateLimits } from '../../shared/types.js';
 import { AccountStore, NeedsLoginError, type StoredAccount, type StoredLogin } from './account-store.js';
 import { exchangeCode, type Fetch, fetchProfile, fetchUsage, OAuthError, type OAuthCred, type PendingLogin, type Profile, refresh, splitCode, startLogin } from './claude-oauth.js';
 import type { HostMonitor } from './host.js';
@@ -26,6 +27,14 @@ interface PollState {
   backoff: number;
 }
 
+/** What the hub knows beyond the accounts, for choosing where a machine goes when its account is removed. */
+export interface RemovalInputs {
+  /** The statusline readings the hub kept (none foreign), as the automatic switch reads them. */
+  readings(): RateLimits[];
+  /** The machines in the panel's order. */
+  order(): string[];
+}
+
 /**
  * The Claude accounts of every machine: their usage, read by the hub from Anthropic,
  * and switching a machine's Claude Code from one to another. See AccountStore for how
@@ -37,6 +46,8 @@ export class AccountManager extends EventEmitter {
   private readonly inspecting = new Map<string, Promise<void>>();
   private readonly switching = new Set<string>();
   private readonly pending = new Map<string, PendingLogin & { at: number }>();
+  /** When each machine whose move off a removed account failed may be tried again (epoch ms). */
+  private readonly retireAt = new Map<string, number>();
   /** Refreshes and switches, one at a time: a login must never be refreshed while it is being handed to a machine. */
   private queue: Promise<unknown> = Promise.resolve();
   private timer: NodeJS.Timeout | null = null;
@@ -47,6 +58,7 @@ export class AccountManager extends EventEmitter {
     private readonly hosts: Map<string, HostMonitor>,
     /** How Anthropic is reached: the global `fetch`, or the tests' fake. */
     private readonly doFetch: Fetch = fetch,
+    private readonly removal: RemovalInputs = { readings: () => [], order: () => [...hosts.keys()] },
   ) {
     super();
   }
@@ -67,9 +79,16 @@ export class AccountManager extends EventEmitter {
 
   start(): void {
     for (const host of this.hosts.values()) {
-      // A machine is looked at once it answers, and again every so often.
+      // A machine is looked at once it answers, and again every so often; one that must
+      // leave a removed account, as soon as it connects again.
+      let was = host.snapshot.status;
       host.on('change', () => {
-        if (host.snapshot.status === 'ok' && Date.now() - (this.inspected.get(host.id) ?? 0) > INSPECT_EVERY) void this.inspect(host.id);
+        const status = host.snapshot.status;
+        const cameUp = status === 'ok' && was !== 'ok';
+        was = status;
+        if (status !== 'ok') return;
+        if (cameUp && this.store.leavingAccount(host.id)) void this.inspect(host.id, true);
+        else if (Date.now() - (this.inspected.get(host.id) ?? 0) > INSPECT_EVERY) void this.inspect(host.id);
       });
     }
     this.timer = setInterval(() => void this.pollDue(), 30_000);
@@ -93,6 +112,11 @@ export class AccountManager extends EventEmitter {
         const snap = await inspectHost(host.exec);
         if (this.switching.has(hostId)) return; // the switch takes it in itself
         if (this.store.observe(hostId, snap)) this.changed();
+        // Still on an account the owner removed: off it now, unless a try failed a moment ago.
+        if (this.store.leavingAccount(hostId) && Date.now() >= (this.retireAt.get(hostId) ?? 0)) {
+          await this.retire(hostId);
+          return;
+        }
         // A new token is filed under the account ~/.claude.json names: ask whose it is
         // while it is valid (only the machine renews it).
         const mine = this.store.hostLogin(hostId);
@@ -282,6 +306,110 @@ export class AccountManager extends EventEmitter {
     });
   }
 
+  /**
+   * Logs a machine's Claude Code out, without restarting it: its login and its account
+   * entry are cleared, the rest of its documents kept (host-creds.ts). What it had comes
+   * back to the hub as spare, unless it is of a removed account the machine had to leave.
+   */
+  logoutHost(hostId: string): Promise<void> {
+    const host = this.hosts.get(hostId);
+    if (!host) return Promise.reject(new Error('Máquina desconocida'));
+    if (this.switching.has(hostId)) return Promise.reject(new Error(`Ya se está cambiando la cuenta de ${host.name}`));
+    this.switching.add(hostId);
+    this.changed();
+    return this.serial(async () => {
+      let ok = false;
+      try {
+        const { snap } = await switchHost(host.exec, () => ({ cred: null, oauthAccount: null }));
+        this.store.commitLogout(hostId, snap);
+        this.inspected.set(hostId, Date.now());
+        ok = true;
+        console.log(`[cuentas] ${hostId}: sesión de Claude Code cerrada`);
+      } finally {
+        this.switching.delete(hostId);
+        this.changed();
+        if (!ok) setTimeout(() => void this.inspect(hostId, true), 1000);
+      }
+    });
+  }
+
+  /** The accounts as the automatic switch sees them (shared/rotation.ts), with the statusline readings. */
+  private rotationView(): RotationAccount[] {
+    return rotationAccounts(this.info.list, this.removal.readings(), Math.floor(Date.now() / 1000));
+  }
+
+  private connected(hostId: string): boolean {
+    return this.hosts.get(hostId)?.snapshot.status === 'ok';
+  }
+
+  /** `ids` in the panel's order. */
+  private inOrder(ids: string[]): string[] {
+    const order = this.removal.order();
+    return [...ids].sort((a, b) => order.indexOf(a) - order.indexOf(b));
+  }
+
+  /** What removing `accId` would do to each machine on it (shared/rotation.ts removalPlan). Touches no machine. */
+  removePlan(accId: string): AccountRemovalStep[] {
+    if (!this.store.get(accId)) throw new Error('Cuenta desconocida');
+    const on = this.inOrder(this.store.machinesOn(accId).filter((h) => this.hosts.has(h)));
+    const machines = on.map((id) => ({ id, account: accId, connected: this.connected(id), switching: this.switching.has(id) }));
+    return removalPlan(this.rotationView(), machines, accId);
+  }
+
+  /**
+   * Forgets an account at once, then moves each connected machine that was on it to
+   * another account (or logs it out), one after the other. A machine not connected keeps
+   * its move pending until it connects (inspect). Refused while one of its machines is
+   * being switched.
+   */
+  async remove(accId: string): Promise<AccountRemovalOutcome[]> {
+    const acc = this.store.get(accId);
+    if (!acc) throw new Error('Cuenta desconocida');
+    const busy = this.store.machinesOn(accId).filter((h) => this.switching.has(h));
+    if (busy.length) throw new Error(`Espera a que termine el cambio de cuenta de ${busy.map((h) => this.hosts.get(h)?.name ?? h).join(', ')}`);
+    const leaving = this.inOrder(this.store.remove(accId, [...this.hosts.keys()]));
+    this.polls.delete(accId);
+    this.changed();
+    console.log(`[cuentas] quitada ${acc.alias}${leaving.length ? `: la dejan ${leaving.join(', ')}` : ''}`);
+    const out: AccountRemovalOutcome[] = [];
+    for (const host of leaving) out.push(this.connected(host) ? await this.retire(host) : { host, did: 'pending' });
+    return out;
+  }
+
+  /**
+   * Moves a machine off the removed account it must leave: to its removalTarget, the next
+   * one when that account's spare login no longer works, or a logout when none is left.
+   * A failure keeps the move pending, tried again at a look RETRY_AFTER later at least.
+   */
+  private async retire(hostId: string): Promise<AccountRemovalOutcome> {
+    const leave = this.store.leavingAccount(hostId);
+    if (!leave) return { host: hostId, did: 'pending' };
+    const tried: string[] = [];
+    try {
+      for (;;) {
+        const to = removalTarget(this.rotationView(), leave, tried);
+        if (!to) {
+          await this.logoutHost(hostId);
+          this.retireAt.delete(hostId);
+          return { host: hostId, did: 'loggedOut' };
+        }
+        try {
+          await this.switchHost(hostId, to);
+          this.retireAt.delete(hostId);
+          return { host: hostId, did: 'switched', to };
+        } catch (err) {
+          if (!(err instanceof NeedsLoginError)) throw err;
+          tried.push(to);
+        }
+      }
+    } catch (err) {
+      const error = (err as Error).message;
+      this.retireAt.set(hostId, Date.now() + RETRY_AFTER * 1000);
+      console.warn(`[cuentas] ${hostId}: no se pudo sacar de la cuenta quitada: ${error}`);
+      return { host: hostId, did: 'failed', error };
+    }
+  }
+
   private loginStart(): { url: string; state: string } {
     const now = Date.now();
     for (const [k, v] of this.pending) if (now - v.at > LOGIN_TTL) this.pending.delete(k);
@@ -345,11 +473,10 @@ export class AccountManager extends EventEmitter {
         this.store.rename(String(op.account), String(op.alias ?? ''));
         this.changed();
         return { ok: true };
+      case 'removePlan':
+        return this.removePlan(String(op.account));
       case 'remove':
-        this.store.remove(String(op.account), [...this.hosts.keys()]);
-        this.polls.delete(String(op.account));
-        this.changed();
-        return { ok: true };
+        return this.remove(String(op.account));
     }
     throw new Error('Acción desconocida');
   }

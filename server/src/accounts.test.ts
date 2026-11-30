@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { execFile, spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
+import { EventEmitter } from 'node:events';
 import { existsSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, symlinkSync, utimesSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -11,6 +12,7 @@ import { type Fetch, parseProfile, parseUsage, planName, splitCode, startLogin, 
 import type { TmuxExec } from './exec.js';
 import { inspectHost, parseSnapshot, switchedDocs, switchHost } from './host-creds.js';
 import type { HostMonitor } from './host.js';
+import type { HostStatus } from '../../shared/types.js';
 
 function withDir(fn: (dir: string) => void | Promise<void>): () => Promise<void> {
   return async () => {
@@ -964,4 +966,160 @@ test('two rounds that confirm the same login at once move it once and log one mo
   const moves = logged.mock.calls.map((c) => String(c.arguments[0])).filter((line) => line.includes('movido'));
   assert.deepEqual(moves, ['[cuentas] el login que estaba en s1 es de s2: movido']);
   assert.deepEqual(store.get('acc-s2:org-s2')!.logins.map((l) => [l.cred.refreshToken, l.confirmed]), [['rt-s2', true]]);
+}));
+
+// ---------------------------------------------------------------- removing an account in use (AccountManager)
+
+const S2 = 'acc-s2:org-s2';
+const S3 = 'acc-s3:org-s3';
+
+/** fakeMachine with a connection status that can change, announced with 'change' as HostMonitor does. */
+function liveMachine(dir: string, id: string, login: HostLogin, status: HostStatus = 'ok') {
+  const events = new EventEmitter();
+  const m = fakeMachine(dir, id, login) as unknown as { snapshot: { status: HostStatus }; on: unknown; exec: TmuxExec };
+  m.snapshot = { status };
+  m.on = events.on.bind(events);
+  const setStatus = (s: HostStatus) => {
+    m.snapshot = { status: s };
+    events.emit('change');
+  };
+  return { host: m as unknown as HostMonitor, setStatus };
+}
+
+/** The login the files of fake machine `id` (in `dir/<id>`) hold now, or null. */
+const machineLogin = (dir: string, id: string): string | null =>
+  JSON.parse(readFileSync(join(dir, id, '.claude', '.credentials.json'), 'utf8')).claudeAiOauth?.refreshToken ?? null;
+
+/** Waits until `ok()` holds (5 s at most). */
+async function until(ok: () => boolean): Promise<void> {
+  for (let i = 0; i < 100 && !ok(); i++) await new Promise((r) => setTimeout(r, 50));
+  assert.ok(ok(), 'it never happened');
+}
+
+test('the plan of a removal says where each machine on the account would go, and touches no machine', withDir(async (dir) => {
+  if (process.platform !== 'linux') return;
+  const store = new AccountStore(dir);
+  store.observe('linux-box', seen('s1'));
+  store.observe('mac', seen('s1', cred('s1-b')));
+  store.addLogin(oauthAccount('s2'), cred('s2'), {});
+  const hosts = new Map([
+    ['linux-box', liveMachine(dir, 'linux-box', seen('s1')).host],
+    ['mac', liveMachine(dir, 'mac', seen('s1', cred('s1-b')), 'error').host],
+  ]);
+  const manager = new AccountManager(store, hosts, fakeAnthropic().fetch);
+  assert.deepEqual(await manager.run({ op: 'removePlan', account: S1 }), [
+    { host: 'linux-box', action: 'switch', to: S2 },
+    { host: 'mac', action: 'pending' },
+  ]);
+  assert.ok(store.get(S1));
+  assert.equal(machineLogin(dir, 'linux-box'), 'rt-s1');
+}));
+
+test('removing an account a connected machine uses switches the machine to another account', withDir(async (dir) => {
+  if (process.platform !== 'linux') return;
+  const store = new AccountStore(dir);
+  store.observe('linux-box', seen('s1'));
+  store.addLogin(oauthAccount('s2'), cred('s2'), {});
+  const manager = new AccountManager(store, new Map([['linux-box', liveMachine(dir, 'linux-box', seen('s1')).host]]), fakeAnthropic().fetch);
+  assert.deepEqual(await manager.run({ op: 'remove', account: S1 }), [{ host: 'linux-box', did: 'switched', to: S2 }]);
+  assert.equal(machineLogin(dir, 'linux-box'), 'rt-s2');
+  assert.equal(store.get(S1), undefined);
+  assert.equal(store.hostAccount('linux-box'), S2);
+  assert.equal(store.leavingAccount('linux-box'), null);
+}));
+
+test('removing the only account logs the machine out, and the next look does not bring the account back', withDir(async (dir) => {
+  if (process.platform !== 'linux') return;
+  const store = new AccountStore(dir);
+  store.observe('linux-box', seen('s1'));
+  const manager = new AccountManager(store, new Map([['linux-box', liveMachine(dir, 'linux-box', seen('s1')).host]]), fakeAnthropic().fetch);
+  assert.deepEqual(await manager.run({ op: 'remove', account: S1 }), [{ host: 'linux-box', did: 'loggedOut' }]);
+  assert.equal(machineLogin(dir, 'linux-box'), null);
+  await manager.inspect('linux-box', true);
+  assert.equal(store.hostAccount('linux-box'), null);
+  assert.equal(store.info([]).list.length, 0);
+}));
+
+test('a spare login Anthropic refuses is skipped for the next account', withDir(async (dir) => {
+  if (process.platform !== 'linux') return;
+  const store = new AccountStore(dir);
+  store.observe('linux-box', seen('s1'));
+  // s2 comes first (by id: no usage read yet), but its login expires soon and its renewal is refused.
+  store.addLogin(oauthAccount('s2'), cred('s2', 60_000), {});
+  store.addLogin(oauthAccount('s3'), cred('s3'), {});
+  const api = fakeAnthropic();
+  const refusing: Fetch = async (input, init) =>
+    new URL(input instanceof Request ? input.url : String(input)).pathname === '/v1/oauth/token' ? new Response('{"error":"invalid_grant"}', { status: 400 }) : api.fetch(input, init);
+  const manager = new AccountManager(store, new Map([['linux-box', liveMachine(dir, 'linux-box', seen('s1')).host]]), refusing);
+  assert.deepEqual(await manager.run({ op: 'remove', account: S1 }), [{ host: 'linux-box', did: 'switched', to: S3 }]);
+  assert.equal(machineLogin(dir, 'linux-box'), 'rt-s3');
+  assert.equal(store.info([]).list.find((a) => a.id === S2)!.needsLogin, true);
+}));
+
+test('a machine not connected leaves the removed account as soon as it connects', withDir(async (dir) => {
+  if (process.platform !== 'linux') return;
+  const store = new AccountStore(dir);
+  store.observe('mac', seen('s1'));
+  store.addLogin(oauthAccount('s2'), cred('s2'), {});
+  const mac = liveMachine(dir, 'mac', seen('s1', cred('s1-renewed')), 'error');
+  const manager = new AccountManager(store, new Map([['mac', mac.host]]), fakeAnthropic().fetch);
+  // Looked at a moment ago: its regular look is not due for another 10 minutes.
+  await manager.inspect('mac', true);
+  manager.start();
+  try {
+    assert.deepEqual(await manager.run({ op: 'remove', account: S1 }), [{ host: 'mac', did: 'pending' }]);
+    assert.equal(machineLogin(dir, 'mac'), 'rt-s1-renewed');
+    mac.setStatus('ok');
+    await until(() => store.leavingAccount('mac') === null);
+    assert.equal(machineLogin(dir, 'mac'), 'rt-s2');
+    assert.equal(store.hostAccount('mac'), S2);
+    assert.equal(store.get(S1), undefined);
+  } finally {
+    manager.stop();
+  }
+}));
+
+test('a failed move is reported, stays pending, waits 5 minutes and is tried again at a later look', withDir(async (dir) => {
+  if (process.platform !== 'linux') return;
+  const store = new AccountStore(dir);
+  store.observe('linux-box', seen('s1'));
+  store.addLogin(oauthAccount('s2'), cred('s2'), {});
+  const box = liveMachine(dir, 'linux-box', seen('s1'));
+  const exec = box.host.exec as unknown as { spawnShell: unknown };
+  const works = exec.spawnShell;
+  exec.spawnShell = () => spawn('/bin/sh', ['-c', 'echo "la máquina no contesta" >&2; exit 255'], { stdio: ['pipe', 'pipe', 'pipe'] });
+  const manager = new AccountManager(store, new Map([['linux-box', box.host]]), fakeAnthropic().fetch);
+  const warned = mock.method(console, 'warn', () => {});
+  try {
+    const [out] = (await manager.run({ op: 'remove', account: S1 })) as { host: string; did: string; error?: string }[];
+    assert.equal(out.did, 'failed');
+    assert.match(out.error ?? '', /no contesta/);
+    assert.equal(store.leavingAccount('linux-box'), S1);
+    exec.spawnShell = works;
+    await manager.inspect('linux-box', true);
+    assert.equal(machineLogin(dir, 'linux-box'), 'rt-s1', 'not tried again within 5 minutes');
+    const later = Date.now() + 6 * 60_000;
+    const clock = mock.method(Date, 'now', () => later);
+    try {
+      await manager.inspect('linux-box', true);
+    } finally {
+      clock.mock.restore();
+    }
+    assert.equal(machineLogin(dir, 'linux-box'), 'rt-s2');
+    assert.equal(store.leavingAccount('linux-box'), null);
+  } finally {
+    warned.mock.restore();
+  }
+}));
+
+test('an account is not removed while one of its machines is being switched', withDir(async (dir) => {
+  if (process.platform !== 'linux') return;
+  const store = new AccountStore(dir);
+  store.observe('linux-box', seen('s1'));
+  store.addLogin(oauthAccount('s2'), cred('s2'), {});
+  const manager = new AccountManager(store, new Map([['linux-box', liveMachine(dir, 'linux-box', seen('s1')).host]]), fakeAnthropic().fetch);
+  const switching = manager.switchHost('linux-box', S2);
+  await assert.rejects(manager.run({ op: 'remove', account: S1 }), /Espera a que termine el cambio de cuenta de linux-box/);
+  await switching;
+  assert.ok(store.get(S1));
 }));
