@@ -27,13 +27,16 @@
 
 ## 5. Checks
 
-- [ ] 5.1 Run `pnpm --filter server test`, `pnpm --filter server typecheck` and `pnpm --filter web typecheck` and verify they pass.
-- [ ] 5.2 Run `ka scope`; run `ka features-check` and `ka docs-check` when it lists them, or record them as not applicable.
+- [x] 5.1 Run `pnpm --filter server test`, `pnpm --filter server typecheck` and `pnpm --filter web typecheck` and verify they pass.
+  - After the fix of round 1: `pnpm --filter server test`: 624 pass, 0 fail; both typechecks: no errors.
+- [x] 5.2 Run `ka scope`; run `ka features-check` and `ka docs-check` when it lists them, or record them as not applicable.
+  - `ka scope` lists both. `ka features-check`: exit 0, with the new `usage-limits` requirement pending for group 8. `ka docs-check`: no dead reference.
 
 ## 6. Documentation and changelog
 
-- [ ] 6.1 Run `/ka:update-docs` for the `removedEmails` list of `accounts.json` (data model), and add a changelog entry with `/ka:changelog` (fixed: a removed account no longer stays in the usage strip).
-- [ ] 6.2 Commit with `/ka:commit`.
+- [x] 6.1 Run `/ka:update-docs` for the `removedEmails` list of `accounts.json` (data model), and add a changelog entry with `/ka:changelog` (fixed: a removed account no longer stays in the usage strip).
+  - `docs/dev-standards/server-standards.md` (the views of `index.ts` also drop the readings under a removed account's email until it comes back, `removedEmails`) and `README.md` (removing an account takes it out of the strip until it is added again). The changelog entry (`fixed`, scope `server`, Issue #101, PR #102) still holds.
+- [x] 6.2 Commit with `/ka:commit`.
 
 ## 7. Review loop
 
