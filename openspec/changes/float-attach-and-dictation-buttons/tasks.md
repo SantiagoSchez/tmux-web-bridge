@@ -39,14 +39,17 @@
 
 ## 5. Run tests, typecheck and lint
 
-- [ ] 5.1 Run `pnpm --filter server test`, `pnpm --filter server typecheck` and `pnpm --filter web typecheck`, and verify they pass.
-- [ ] 5.2 Run `ka scope`; run `ka features-check` and `ka docs-check` when it lists them, or record them as not applicable.
+- [x] 5.1 Run `pnpm --filter server test`, `pnpm --filter server typecheck` and `pnpm --filter web typecheck`, and verify they pass.
+- [x] 5.2 Run `ka scope`; run `ka features-check` and `ka docs-check` when it lists them, or record them as not applicable.
+  - `pnpm --filter server test` 566 passed; both typechecks pass.
+  - `ka scope` lists both checks: `ka features-check` passes with the three `terminal-buttons` sections pending (step 8); `ka docs-check` finds no dead reference.
 
 ## 6. Documentation and changelog
 
-- [ ] 6.1 Run `/ka:update-docs`: the web standards if they describe the key bar's own buttons or where the 🎤 is, and the README's lines on the key bar and dictation if they place the 📎 or the 🎤.
-- [ ] 6.2 Add a changelog entry with `/ka:changelog` for the user-visible flow: 📎 and 🎤 float over the terminal on every device, and leave the key bar (a saved bar loses them).
-- [ ] 6.3 Commit the group with `/ka:commit`.
+- [x] 6.1 Run `/ka:update-docs`: the web standards if they describe the key bar's own buttons or where the 🎤 is, and the README's lines on the key bar and dictation if they place the 📎 or the 🎤.
+  - `README.md`: the dictation line says the 🎤 floats in the terminal's bottom right corner, next to the 📎 for Claude Code. The standards documents do not place either button: unchanged.
+- [x] 6.2 Add a changelog entry with `/ka:changelog` for the user-visible flow: 📎 and 🎤 float over the terminal on every device, and leave the key bar (a saved bar loses them).
+- [x] 6.3 Commit the group with `/ka:commit`.
 
 ## 7. Review loop
 
