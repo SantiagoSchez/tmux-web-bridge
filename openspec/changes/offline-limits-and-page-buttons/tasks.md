@@ -68,13 +68,16 @@
 - [x] 7.2 The adversarial review does not apply: the change touches no message or job payload (the `host` and `tree` messages keep their shape; a disconnected machine sends an empty `limits`, which a machine with no statusline already sends), no dependency wiring (`index.ts` does not change) and no migration.
 - [x] 7.3 Open the pull request with `/ka:commit --pr`.
   - PR #104.
-- [ ] 7.4 Run `/ka:review-pr` in rounds as the bounded review loop says; tick only once `ka review-rounds gate` passes and pending suggestions have gone through `ka-evaluator`.
+- [x] 7.4 Run `/ka:review-pr` in rounds as the bounded review loop says; tick only once `ka review-rounds gate` passes and pending suggestions have gone through `ka-evaluator`.
+  - Round 1 (full): R1-01 QUESTION, escalated by the owner (a page down undoes only earlier page ups), and R1-02 NITPICK, fixed through the artifacts. Round 2 (incremental): R2-01 REQUIRED (a drag past the end kept pages to take back), fixed through the artifacts. Round 3 (final): no finding. `ka review-rounds gate` passed on b03c113; no suggestion to score.
 
 ## 8. Feature catalogue
 
-- [ ] 8.1 Run `/ka:update-features offline-limits-and-page-buttons` for the new `usage-limits` and `terminal-buttons` requirements.
-- [ ] 8.2 Run `ka features-check --strict` and verify it exits 0.
-- [ ] 8.3 Commit the catalogue with `/ka:commit`.
+- [x] 8.1 Run `/ka:update-features offline-limits-and-page-buttons` for the new `usage-limits` and `terminal-buttons` requirements.
+  - New sections «Máquinas desconectadas» under «Límites de uso» and «Los botones de página no se van antes de tiempo» under «Botones sobre el terminal» in `docs/FEATURES.md`.
+- [x] 8.2 Run `ka features-check --strict` and verify it exits 0.
+  - Exit 0: 177 sections verified, none pending.
+- [x] 8.3 Commit the catalogue with `/ka:commit`.
 
 ## 9. E2E
 
