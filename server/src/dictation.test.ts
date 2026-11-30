@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { dictationKeyStep } from '../../shared/dictation.js';
+import { dictationKeyStep, dictationSubmits } from '../../shared/dictation.js';
 import { modelLabel, screenWords } from './dictation.js';
 
 test('screenWords keeps names, files and commands, newest line first, once each', () => {
@@ -39,4 +39,18 @@ test('a press of the shortcut sends a recording already going, and does nothing 
     assert.equal(dictationKeyStep(mode, { type: 'down', state: 'recording' }), 'stop', mode);
     assert.equal(dictationKeyStep(mode, { type: 'down', state: 'sending' }), 'ignore', mode);
   }
+});
+
+test('with «Enviar al terminar» on, a dictation is sent with Enter to Claude Code waiting, finished or working', () => {
+  for (const state of ['claude', 'done', 'busy'] as const) assert.equal(dictationSubmits(true, state, 'revisa los tests'), true, state);
+});
+
+test('a dictation is not sent to a permission or a question of Claude Code, a terminal or a pane without the kit', () => {
+  for (const state of ['question', 'attention', 'ssh', null] as const) assert.equal(dictationSubmits(true, state, 'revisa los tests'), false, String(state));
+});
+
+test('a dictation is not sent with the setting off, or when nothing was understood', () => {
+  assert.equal(dictationSubmits(false, 'claude', 'revisa los tests'), false);
+  assert.equal(dictationSubmits(true, 'claude', ''), false);
+  assert.equal(dictationSubmits(true, 'claude', '  '), false);
 });

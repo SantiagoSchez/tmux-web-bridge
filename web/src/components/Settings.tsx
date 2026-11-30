@@ -432,7 +432,7 @@ function DictationSettings() {
           </section>
           <Toggle
             title="Enviar al terminar"
-            desc="Al terminar de dictar, pulsa Enter después de escribir el texto en el panel, así se envía sin tocar nada más. Si no se entiende nada, no se envía nada."
+            desc="Al terminar de dictar, pulsa Enter después de escribir el texto, así se envía sin tocar nada más. Solo en un panel con Claude Code esperando o trabajando: si te pide un permiso o te hace una pregunta, o si es una terminal, el texto se escribe sin Enter. Si no se entiende nada, no se envía nada."
             on={s.dictationSend}
             onChange={(on) => set({ dictationSend: on })}
           />

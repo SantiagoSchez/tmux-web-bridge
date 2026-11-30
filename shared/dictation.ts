@@ -1,4 +1,5 @@
 import { parseShortcut, type Shortcut } from './shortcuts.js';
+import type { PaneState } from './types.js';
 
 /** The choices for HubSettings.dictationTimeout, in seconds. */
 export const DICTATION_TIMEOUTS = [5, 10, 15, 20, 30] as const;
@@ -32,6 +33,19 @@ export function dictationKeyStep(mode: DictationButton, e: DictationKeyEvent): D
   }
   if (e.state === 'recording') return 'stop';
   return e.state === 'idle' ? 'start' : 'ignore';
+}
+
+/** The pane states (from the kit) of Claude Code with nothing to answer: waiting, finished, or working (a message sent then is queued). */
+const SUBMIT_STATES: ReadonlySet<PaneState> = new Set(['claude', 'done', 'busy']);
+
+/**
+ * Whether a dictation is typed with Enter («Enviar al terminar»): only with the setting on, something
+ * understood, and Claude Code with nothing to answer in the pane. A permission or a question (Enter
+ * accepts the selected option), a terminal (Enter runs a command) or a pane the kit does not mark
+ * gets the text without Enter.
+ */
+export function dictationSubmits(send: boolean, state: PaneState | null, text: string): boolean {
+  return send && text.trim() !== '' && state !== null && SUBMIT_STATES.has(state);
 }
 
 /** The dictation shortcut until the owner changes it (Ajustes › Atajos), in the form of `serializeShortcut` (shared/shortcuts.ts). */

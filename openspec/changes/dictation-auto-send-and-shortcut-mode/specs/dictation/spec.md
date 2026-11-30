@@ -8,7 +8,7 @@ How a dictation is started, stopped and delivered to its pane: the recording mod
 
 ### Requirement: Hold mode
 
-With the recording mode «Mantener pulsado», the 🎤 button and the dictation shortcut SHALL record only while they are held, and releasing them SHALL stop and send. A press shorter than 300 ms SHALL discard the recording and tell the owner to hold while talking. Escape, or sliding the finger off the button before releasing, SHALL discard.
+With the recording mode «Mantener pulsado», the 🎤 button and the dictation shortcut SHALL record only while they are held, and releasing them SHALL stop and send. A press shorter than 300 ms SHALL discard the recording and tell the owner to hold while talking. Escape, even with the shortcut's modifier keys held, or sliding the finger off the button before releasing, SHALL discard. The repeats of the held shortcut's key SHALL NOT reach the terminal.
 
 #### Scenario: Shortcut held
 
@@ -22,6 +22,18 @@ With the recording mode «Mantener pulsado», the 🎤 button and the dictation 
 - **WHEN** the owner presses the dictation shortcut and releases it within 300 ms
 - **THEN** nothing is sent, and the panel says to hold the shortcut while talking
 
+#### Scenario: Short press while the dictation is not ready
+
+- **GIVEN** the recording mode «Mantener pulsado» and the voice model still downloading
+- **WHEN** the owner presses the dictation shortcut and releases it within 300 ms
+- **THEN** the panel says only that the voice model is downloading, not to hold the shortcut
+
+#### Scenario: Escape while the shortcut is held
+
+- **GIVEN** the recording mode «Mantener pulsado» and the shortcut Ctrl+Shift+Espacio held while recording
+- **WHEN** the owner presses Escape without letting go of Ctrl and Shift
+- **THEN** the recording is thrown away, and the later release of the shortcut sends nothing
+
 #### Scenario: Window loses the keyboard while held
 
 - **GIVEN** the recording mode «Mantener pulsado» and the shortcut held while recording
@@ -30,7 +42,7 @@ With the recording mode «Mantener pulsado», the 🎤 button and the dictation 
 
 ### Requirement: Tap mode
 
-With the recording mode «Tocar y volver a tocar», a tap on the 🎤 button or a press of the dictation shortcut SHALL start recording, and the next tap or press SHALL stop and send. Releasing the shortcut SHALL do nothing, however long it was held. «✕» or Escape SHALL discard.
+With the recording mode «Tocar y volver a tocar», a tap on the 🎤 button or a press of the dictation shortcut SHALL start recording, and the next tap or press SHALL stop and send. Releasing the shortcut SHALL do nothing, however long it was held. «✕» or Escape, with or without modifier keys held, SHALL discard.
 
 #### Scenario: Shortcut pressed twice
 
@@ -52,13 +64,31 @@ With the recording mode «Tocar y volver a tocar», a tap on the 🎤 button or 
 
 ### Requirement: Send when the dictation ends
 
-Ajustes › Dictado SHALL have a setting «Enviar al terminar», kept by the hub for every machine and device and off until the owner turns it on. When it is on, the hub SHALL press Enter in the pane right after typing the dictated text, without the trailing space it adds otherwise. When it is off, the text SHALL be typed followed by a space and without Enter.
+Ajustes › Dictado SHALL have a setting «Enviar al terminar», kept by the hub and off until the owner turns it on. When it is on and, at the moment of typing, the kit marks the pane as Claude Code waiting (🤖), finished (✅) or working (🔨), the hub SHALL press Enter right after typing the dictated text, without the trailing space. Otherwise the text SHALL be typed followed by a space and without Enter.
 
 #### Scenario: Sent with Enter
 
 - **GIVEN** «Enviar al terminar» on and a pane running Claude Code
 - **WHEN** the owner dictates «revisa los tests»
 - **THEN** «revisa los tests» is typed into the pane and submitted, as if the owner had pressed Enter
+
+#### Scenario: Sent while Claude Code works
+
+- **GIVEN** «Enviar al terminar» on and a pane where Claude Code is working (🔨)
+- **WHEN** the owner dictates «revisa los tests»
+- **THEN** «revisa los tests» is typed and submitted, and Claude Code queues it
+
+#### Scenario: Not sent to a permission or a question
+
+- **GIVEN** «Enviar al terminar» on and a pane where Claude Code asks for a permission (💬) or asks a question (🙋)
+- **WHEN** the owner dictates «revisa los tests»
+- **THEN** «revisa los tests » is typed and no Enter is pressed, so the dialog's selected option is not accepted
+
+#### Scenario: Not sent to a terminal
+
+- **GIVEN** «Enviar al terminar» on and a pane running a shell, or a pane on a machine without the kit
+- **WHEN** the owner dictates «borra la carpeta build»
+- **THEN** «borra la carpeta build » is typed and nothing is run
 
 #### Scenario: Typed without Enter
 

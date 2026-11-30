@@ -157,16 +157,18 @@ function recordingMode(): DictationButton {
 /**
  * The shortcut for a pane, in the button's recording mode (dictationKeyStep): held, it
  * records until released; in tap mode, a press starts and the next one sends. Escape
- * discards a recording. True when the key was the dictation's (the caller keeps it from
- * the terminal).
+ * discards a recording, even with the shortcut's modifiers still held. True when the key
+ * was the dictation's (the caller keeps it from the terminal).
  */
 export function dictationKeyDown(e: KeyboardEvent, host: string, pane: string): boolean {
   if (recordingShortcut.value) return false;
-  if (e.key === 'Escape' && !e.ctrlKey && !e.altKey && !e.metaKey && !e.shiftKey && (dictating.value?.phase === 'recording' || starting)) {
+  if (e.key === 'Escape' && (dictating.value?.phase === 'recording' || starting)) {
     keyHold = null;
     cancelDictation();
     return true;
   }
+  // The held shortcut's key repeats, and once a modifier is let go the repeat no longer matches it.
+  if (keyHold && e.repeat && e.code === keyHold.code) return true;
   if (!matchesShortcut(e, dictationShortcut())) return false;
   if (e.repeat) return true;
   const state = dictating.value?.phase === 'recording' || starting ? 'recording' : dictating.value ? 'sending' : 'idle';
@@ -186,8 +188,10 @@ export function dictationKeyUp(e: KeyboardEvent): boolean {
   const action = dictationKeyStep(recordingMode(), { type: 'up', heldMs });
   if (action === 'stop') stopDictation();
   else if (action === 'discard-short') {
+    // No recording when the dictation was not ready: startDictation already said why.
+    const recording = dictating.value?.phase === 'recording' || starting;
     cancelDictation();
-    toast('Mantén pulsado el atajo mientras hablas');
+    if (recording) toast('Mantén pulsado el atajo mientras hablas');
   }
   return true;
 }

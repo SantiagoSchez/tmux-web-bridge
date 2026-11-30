@@ -33,8 +33,8 @@ export function WindowView({ host, session, window, paneId }: Props) {
   }, [host.id, session.id, window.id, pane?.id]);
   useEffect(() => () => hub.setView(null), []);
 
-  // The dictation shortcut (Ajustes › Atajos): held, talk and let go; pressed, again to send. Capture
-  // phase, before xterm sees the key.
+  // The dictation shortcut (Ajustes › Atajos), in the recording mode of Ajustes › Dictado: held, talk
+  // and let go; or press, talk and press again. Capture phase, before xterm sees the key.
   const dictation = !!hubSettings.value?.dictation;
   useEffect(() => {
     if (!dictation || !pane) return;
