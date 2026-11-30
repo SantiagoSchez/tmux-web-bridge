@@ -74,7 +74,7 @@ The script prints cumulative counters, and the hub diffs them against the previo
 
 ### D4. One script, branching on `uname -s`, with tagged lines
 
-The hub builds the script once (`statsScript()`); it takes no input. Its output, one value per line:
+The hub builds the script once (`statsScript()`); it takes no input from a client. Its one parameter, `root` (empty for the hub), prefixes `/proc` and `/sys` so the tests can run it against a fake tree. It exports `LC_ALL=C`: `awk`'s `printf` follows the locale, and a Spanish one writes `54,250`. Its output, one value per line:
 
 | Tag | Fields | Source |
 |---|---|---|

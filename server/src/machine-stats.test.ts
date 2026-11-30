@@ -1,6 +1,13 @@
 import assert from 'node:assert/strict';
-import { test } from 'node:test';
+import { execFile } from 'node:child_process';
+import { chmodSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
+import { EventEmitter } from 'node:events';
+import { mock, test } from 'node:test';
 import { formatGB, formatPct, memUse, statsItems } from '../../shared/machine-stats.js';
+import type { HostInfo, MachineStats } from '../../shared/types.js';
+import { computeStats, MachineStatsReader, parseStats, STATS_TIMEOUT_MS, statsScript } from './machine-stats.js';
 
 const GiB = 1024 ** 3;
 
@@ -60,3 +67,492 @@ test('percentages are whole numbers with a space before the sign', () => {
   assert.equal(formatPct(12.5), '13 %');
   assert.equal(formatPct(0.2), '0 %');
 });
+
+// ---- The hub's reading: parsing the script's output and diffing two samples
+
+const lines = (...l: string[]) => l.join('\n') + '\n';
+
+const linux1 = lines(
+  'O\tLinux',
+  'N\t8',
+  'C\t1000\t10000',
+  `M\t${16 * GiB}\t${6 * GiB}`,
+  'T\t54.3',
+  'T\t48.0',
+  'P\t1\t500\t1000000\tsystemd',
+  'P\t42\t2000\t2000000000\tnode',
+  'P\t77\t300\t500000\tWeb Content (x)',
+);
+const linux2 = lines(
+  'O\tLinux',
+  'N\t8',
+  'C\t1200\t10800',
+  `M\t${16 * GiB}\t${6 * GiB}`,
+  'T\t55.0',
+  'P\t1\t500\t1000000\tsystemd',
+  'P\t42\t2100\t2100000000\tnode',
+  'P\t77\t310\t500000\tWeb Content (x)',
+  'P\t99\t50\t3000000\tbash',
+);
+
+test('a Linux output parses into its values and processes', () => {
+  const s = parseStats(linux1, 1000);
+  assert.equal(s.at, 1000);
+  assert.equal(s.os, 'Linux');
+  assert.equal(s.cores, 8);
+  assert.deepEqual(s.cpuTicks, { busy: 1000, total: 10000 });
+  assert.equal(s.memTotal, 16 * GiB);
+  assert.equal(s.memAvailable, 6 * GiB);
+  assert.equal(s.temp, 54.3);
+  assert.deepEqual(s.procs[2], { pid: 77, name: 'Web Content (x)', cpu: 300, rss: 500000 });
+});
+
+test('the first reading has no CPU use, for the machine or its processes', () => {
+  const st = computeStats(null, parseStats(linux1, 1000));
+  assert.equal(st.cpu, undefined);
+  assert.equal(st.topCpu, undefined);
+  assert.equal(st.cores, 8);
+  assert.equal(st.temp, 54.3);
+  assert.deepEqual(
+    st.topMem?.map((p) => p.name),
+    ['node', 'systemd', 'Web Content (x)'],
+  );
+});
+
+test('on Linux the CPU use is the busy share of the ticks since the previous reading, and a process a share of the whole machine', () => {
+  const st = computeStats(parseStats(linux1, 1000), parseStats(linux2, 6000));
+  assert.equal(st.cpu, 25);
+  assert.deepEqual(st.topCpu, [
+    { name: 'node', cpu: 12.5 },
+    { name: 'Web Content (x)', cpu: 1.25 },
+    { name: 'systemd', cpu: 0 },
+  ]);
+});
+
+test('a new process, or a reused pid whose counter went down, has no CPU use', () => {
+  const reused = lines('O\tLinux', 'N\t8', 'C\t1200\t10800', 'P\t42\t10\t1000\tnode', 'P\t77\t400\t1000\tpython3');
+  assert.deepEqual(computeStats(parseStats(linux1, 1000), parseStats(reused, 6000)).topCpu, []);
+  const fresh = computeStats(parseStats(linux1, 1000), parseStats(linux2, 6000));
+  assert.ok(!fresh.topCpu?.some((p) => p.name === 'bash'));
+});
+
+test('the top lists hold at most 5 processes, largest first', () => {
+  const procs = (k: number) => Array.from({ length: 8 }, (_, i) => `P\t${i + 1}\t${(i + 1) * k}\t${(i + 1) * 1000}\tp${i + 1}`);
+  const a = parseStats(lines('O\tLinux', 'N\t8', 'C\t0\t0', ...procs(1)), 0);
+  const b = parseStats(lines('O\tLinux', 'N\t8', 'C\t100\t1000', ...procs(2)), 5000);
+  const st = computeStats(a, b);
+  assert.deepEqual(
+    st.topCpu?.map((p) => p.name),
+    ['p8', 'p7', 'p6', 'p5', 'p4'],
+  );
+  assert.deepEqual(
+    st.topMem?.map((p) => [p.name, p.bytes]),
+    [['p8', 8000], ['p7', 7000], ['p6', 6000], ['p5', 5000], ['p4', 4000]],
+  );
+});
+
+const mac1 = lines(
+  'O\tDarwin',
+  'N\t4',
+  `M\t${16 * GiB}\t${8 * GiB}`,
+  'J\t{"temp":{"cpu_temp_avg":47.6,"gpu_temp_avg":40}}',
+  'P\t1\t0:01.50\t1024000\t/sbin/launchd',
+  'P\t300\t12:03.25\t2048000\t/Applications/Foo Bar.app/Contents/MacOS/Foo Bar',
+  'P\t301\t1-02:03:04.00\t4096\tbash',
+);
+
+test('a macOS output reads ps times, the macmon temperature and the executable names', () => {
+  const s = parseStats(mac1, 0);
+  assert.equal(s.os, 'Darwin');
+  assert.equal(s.temp, 47.6);
+  assert.equal(s.cpuTicks, undefined);
+  assert.deepEqual(
+    s.procs.map((p) => [p.name, p.cpu]),
+    [['launchd', 1.5], ['Foo Bar', 723.25], ['bash', 93784]],
+  );
+});
+
+test('on macOS a process share is its CPU time over the elapsed time of every core, and the machine the sum of its processes', () => {
+  const mac2 = mac1.replace('0:01.50', '0:02.00').replace('12:03.25', '12:07.25');
+  const st = computeStats(parseStats(mac1, 0), parseStats(mac2, 2000));
+  assert.deepEqual(st.topCpu?.slice(0, 2), [
+    { name: 'Foo Bar', cpu: 50 },
+    { name: 'launchd', cpu: 6.25 },
+  ]);
+  assert.equal(st.cpu, 56.25);
+});
+
+test('on macOS the machine and each process are capped at 100 %', () => {
+  const mac2 = mac1.replace('12:03.25', '12:23.25');
+  const st = computeStats(parseStats(mac1, 0), parseStats(mac2, 2000));
+  assert.equal(st.cpu, 100);
+  assert.equal(st.topCpu?.[0].cpu, 100);
+});
+
+test('a missing line leaves only its value out', () => {
+  const s = computeStats(null, parseStats(lines('O\tLinux', 'N\t2', 'P\t1\t5\t100\tinit'), 0));
+  assert.equal(s.cores, 2);
+  assert.equal(s.memTotal, undefined);
+  assert.equal(s.memAvailable, undefined);
+  assert.equal(s.temp, undefined);
+  assert.equal(s.topMem?.length, 1);
+});
+
+test('a bad macmon line or a temperature outside 1–150 °C gives no temperature', () => {
+  assert.equal(parseStats(lines('O\tDarwin', 'J\t{"temp":'), 0).temp, undefined);
+  assert.equal(parseStats(lines('O\tDarwin', 'J\t{"temp":{"cpu_temp_avg":"hot"}}'), 0).temp, undefined);
+  assert.equal(parseStats(lines('O\tLinux', 'T\t200'), 0).temp, undefined);
+  assert.equal(parseStats(lines('O\tLinux', 'T\t0'), 0).temp, undefined);
+  assert.equal(parseStats(lines('O\tLinux', 'T\t0', 'T\t61.5'), 0).temp, 61.5);
+});
+
+// ---- The script itself, run for real with /bin/sh
+
+/** Runs `script` with /bin/sh, `bin` (stub commands) first in PATH. */
+function sh(script: string, bin?: string, env: Record<string, string> = {}): Promise<string> {
+  const PATH = bin ? `${bin}:${process.env.PATH}` : process.env.PATH;
+  return new Promise((resolve, reject) =>
+    execFile('/bin/sh', ['-c', script], { env: { PATH, ...env }, timeout: 10_000 }, (err, out) => (err ? reject(err) : resolve(out))),
+  );
+}
+
+function withDir(fn: (dir: string) => Promise<void>): () => Promise<void> {
+  return async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'twb-stats-'));
+    try {
+      await fn(dir);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  };
+}
+
+/** Writes each file under `dir`, making its folders; a file whose text starts with #! is made executable. */
+function tree(dir: string, files: Record<string, string>): void {
+  for (const [path, text] of Object.entries(files)) {
+    const full = join(dir, path);
+    mkdirSync(dirname(full), { recursive: true });
+    writeFileSync(full, text);
+    if (text.startsWith('#!')) chmodSync(full, 0o755);
+  }
+}
+
+test('on this Linux machine the script reads the cores, the memory and the processes', async () => {
+  const s = parseStats(await sh(statsScript()), 0);
+  assert.equal(s.os, 'Linux');
+  assert.ok(s.cores && s.cores > 0);
+  assert.ok(s.memTotal && s.memTotal > 0);
+  assert.ok(s.memAvailable !== undefined);
+  assert.ok(s.procs.length > 0);
+});
+
+const fakeProc = {
+  'proc/stat': 'cpu  100 5 50 1000 20 3 2 1 7 0\ncpu0 1 2 3 4 5 6 7 8 0 0\n',
+  'proc/meminfo': 'MemTotal:       16384 kB\nMemFree:         1000 kB\nMemAvailable:    6144 kB\n',
+  'proc/4242/stat': '4242 (Web Content (x)) S 1 4242 4242 0 -1 4194560 100 0 0 0 150 25 0 0 20 0 3 0 100 123456789 300 18446744073709551615 0 0 0 0 0 0 0 0 0 0 0 0 17 3 0 0 0 0 0\n',
+};
+
+test(
+  'on Linux the script reads /proc and only the CPU hardware monitors',
+  withDir(async (root) => {
+    tree(root, {
+      ...fakeProc,
+      'sys/class/hwmon/hwmon0/name': 'nvme\n',
+      'sys/class/hwmon/hwmon0/temp1_input': '61000\n',
+      'sys/class/hwmon/hwmon1/name': 'k10temp\n',
+      'sys/class/hwmon/hwmon1/temp1_input': '54250\n',
+      'sys/class/thermal/thermal_zone0/type': 'x86_pkg_temp\n',
+      'sys/class/thermal/thermal_zone0/temp': '70000\n',
+    });
+    const page = Number(await sh('getconf PAGESIZE'));
+    const s = parseStats(await sh(statsScript(root)), 0);
+    // busy = everything but idle (1000) and iowait (20) of user..steal; guest (7) is inside user.
+    assert.deepEqual(s.cpuTicks, { busy: 161, total: 1181 });
+    assert.equal(s.memTotal, 16384 * 1024);
+    assert.equal(s.memAvailable, 6144 * 1024);
+    assert.equal(s.temp, 54.25);
+    assert.deepEqual(s.procs, [{ pid: 4242, name: 'Web Content (x)', cpu: 175, rss: 300 * page }]);
+  }),
+);
+
+test(
+  'the script writes its numbers with a decimal point whatever the machine locale (a Spanish one writes «54,250»)',
+  withDir(async (root) => {
+    tree(root, { ...fakeProc, 'sys/class/hwmon/hwmon1/name': 'k10temp\n', 'sys/class/hwmon/hwmon1/temp1_input': '54250\n' });
+    const out = await sh(statsScript(root), undefined, { LANG: 'es_ES.UTF-8', LC_ALL: 'es_ES.UTF-8' });
+    assert.equal(parseStats(out, 0).temp, 54.25);
+  }),
+);
+
+test(
+  'on Linux without a CPU hardware monitor the script reads the CPU thermal zone',
+  withDir(async (root) => {
+    tree(root, {
+      ...fakeProc,
+      'sys/class/hwmon/hwmon0/name': 'nvme\n',
+      'sys/class/hwmon/hwmon0/temp1_input': '61000\n',
+      'sys/class/thermal/thermal_zone0/type': 'acpitz\n',
+      'sys/class/thermal/thermal_zone0/temp': '30000\n',
+      'sys/class/thermal/thermal_zone1/type': 'x86_pkg_temp\n',
+      'sys/class/thermal/thermal_zone1/temp': '47000\n',
+    });
+    assert.equal(parseStats(await sh(statsScript(root)), 0).temp, 47);
+  }),
+);
+
+test(
+  'on Linux with no CPU sensor at all the script gives no temperature and everything else',
+  withDir(async (root) => {
+    tree(root, fakeProc);
+    const s = parseStats(await sh(statsScript(root)), 0);
+    assert.equal(s.temp, undefined);
+    assert.equal(s.procs.length, 1);
+    assert.equal(s.memTotal, 16384 * 1024);
+  }),
+);
+
+const macStubs = {
+  'bin/uname': '#!/bin/sh\necho Darwin\n',
+  'bin/sysctl': '#!/bin/sh\ncase "$2" in hw.ncpu) echo 10;; hw.memsize) echo 17179869184;; esac\n',
+  'bin/vm_stat':
+    '#!/bin/sh\ncat <<EOF\nMach Virtual Memory Statistics: (page size of 16384 bytes)\nPages free:                              100000.\nPages active:                            300000.\nPages inactive:                          150000.\nPages speculative:                        50000.\nPages throttled:                              0.\nEOF\n',
+  'bin/ps':
+    '#!/bin/sh\ncat <<EOF\n    1   0:12.34  20480 /sbin/launchd\n  612 123:01.50 1048576 /Applications/Foo Bar.app/Contents/MacOS/Foo Bar\nEOF\n',
+};
+
+test(
+  'on macOS the script reads sysctl, vm_stat, ps and macmon',
+  withDir(async (dir) => {
+    tree(dir, { ...macStubs, 'bin/macmon': '#!/bin/sh\n[ "$1" = pipe ] && echo \'{"temp":{"cpu_temp_avg":47.6}}\'\n' });
+    const out = await sh(statsScript(), join(dir, 'bin'));
+    assert.deepEqual(out.trim().split('\n'), [
+      'O\tDarwin',
+      'N\t10',
+      `M\t17179869184\t${(100000 + 150000 + 50000) * 16384}`,
+      'J\t{"temp":{"cpu_temp_avg":47.6}}',
+      'P\t1\t0:12.34\t20971520\t/sbin/launchd',
+      'P\t612\t123:01.50\t1073741824\t/Applications/Foo Bar.app/Contents/MacOS/Foo Bar',
+    ]);
+  }),
+);
+
+test(
+  'on macOS without macmon the script prints no temperature and still succeeds',
+  withDir(async (dir) => {
+    tree(dir, macStubs);
+    const out = await sh(statsScript(), join(dir, 'bin'));
+    assert.ok(!out.includes('\nJ\t'));
+    assert.ok(out.includes('\nN\t10\n'));
+  }),
+);
+
+// ---- The reader: when a machine is read, and what it reports
+
+/**
+ * A host whose readings the test answers one by one: each `shell` call waits in `calls`
+ * until the test resolves or rejects it.
+ */
+function statsHost() {
+  const emitter = new EventEmitter();
+  const calls: { timeout?: number; resolve: (out: string) => void; reject: (err: Error) => void }[] = [];
+  const host = {
+    on: (event: 'change', fn: (info: HostInfo) => void) => emitter.on(event, fn),
+    exec: {
+      shell: (_script: string, timeout?: number) => new Promise<string>((resolve, reject) => calls.push({ timeout, resolve, reject })),
+    },
+  };
+  const status = (s: HostInfo['status']) => emitter.emit('change', { id: 'h', name: 'h', status: s, sessions: [] } satisfies HostInfo);
+  return { host, calls, status };
+}
+
+/** Lets the promises of a resolved reading run. */
+const flush = async () => {
+  for (let i = 0; i < 5; i++) await new Promise((r) => setImmediate(r));
+};
+
+function withClock(fn: () => Promise<void>): () => Promise<void> {
+  return async () => {
+    mock.timers.enable({ apis: ['setTimeout', 'Date'], now: 1_000_000 });
+    try {
+      await fn();
+    } finally {
+      mock.timers.reset();
+    }
+  };
+}
+
+test(
+  'a machine is read when it connects, again a second later, then every 5 seconds, each reading with a 4 s limit',
+  withClock(async () => {
+    const { host, calls, status } = statsHost();
+    const reports: (MachineStats | null)[] = [];
+    new MachineStatsReader(host, (s) => reports.push(s));
+    status('connecting');
+    await flush();
+    assert.equal(calls.length, 0);
+    status('ok');
+    await flush();
+    assert.equal(calls.length, 1);
+    calls[0].resolve(linux1);
+    await flush();
+    assert.equal(reports.length, 1);
+    assert.equal(reports[0]?.cpu, undefined);
+    assert.equal(reports[0]?.cores, 8);
+    mock.timers.tick(999);
+    await flush();
+    assert.equal(calls.length, 1);
+    mock.timers.tick(1);
+    await flush();
+    assert.equal(calls.length, 2);
+    calls[1].resolve(linux2);
+    await flush();
+    assert.equal(reports[1]?.cpu, 25);
+    mock.timers.tick(4_999);
+    await flush();
+    assert.equal(calls.length, 2);
+    mock.timers.tick(1);
+    await flush();
+    assert.equal(calls.length, 3);
+    assert.deepEqual(
+      calls.map((c) => c.timeout),
+      [STATS_TIMEOUT_MS, STATS_TIMEOUT_MS, STATS_TIMEOUT_MS],
+    );
+  }),
+);
+
+test(
+  'a reading still running is never overlapped, whatever the machine does meanwhile',
+  withClock(async () => {
+    const { host, calls, status } = statsHost();
+    new MachineStatsReader(host, () => {});
+    status('ok');
+    status('ok');
+    await flush();
+    mock.timers.tick(60_000);
+    status('ok');
+    await flush();
+    assert.equal(calls.length, 1);
+  }),
+);
+
+test(
+  'a failed reading keeps the last one, and after 30 s without success the load is no longer shown',
+  withClock(async () => {
+    const { host, calls, status } = statsHost();
+    const reports: (MachineStats | null)[] = [];
+    new MachineStatsReader(host, (s) => reports.push(s));
+    status('ok');
+    await flush();
+    calls[0].resolve(linux1);
+    await flush();
+    // The follow-up at 1 s, then one every 5 s: 6, 11, 16, 21, 26 s still inside the 30 s.
+    for (const wait of [1_000, 5_000, 5_000, 5_000, 5_000, 5_000]) {
+      mock.timers.tick(wait);
+      await flush();
+      calls.at(-1)!.reject(new Error('timeout'));
+      await flush();
+    }
+    assert.equal(reports.length, 1);
+    mock.timers.tick(5_000);
+    await flush();
+    calls.at(-1)!.reject(new Error('timeout'));
+    await flush();
+    assert.deepEqual(reports.slice(1), [null]);
+    // It keeps trying, and says null only once.
+    mock.timers.tick(5_000);
+    await flush();
+    assert.equal(calls.length, 9);
+    calls.at(-1)!.reject(new Error('timeout'));
+    await flush();
+    assert.equal(reports.length, 2);
+  }),
+);
+
+test(
+  'a machine that disconnects is no longer read nor shown, and reconnected it starts over',
+  withClock(async () => {
+    const { host, calls, status } = statsHost();
+    const reports: (MachineStats | null)[] = [];
+    new MachineStatsReader(host, (s) => reports.push(s));
+    status('ok');
+    await flush();
+    calls[0].resolve(linux1);
+    await flush();
+    status('error');
+    await flush();
+    assert.deepEqual(reports.slice(1), [null]);
+    mock.timers.tick(60_000);
+    await flush();
+    assert.equal(calls.length, 1);
+    status('ok');
+    await flush();
+    assert.equal(calls.length, 2);
+    calls[1].resolve(linux2);
+    await flush();
+    // A new start: the sample from before the disconnection is not compared with.
+    assert.equal(reports[2]?.cpu, undefined);
+  }),
+);
+
+test(
+  'a reading that ends after the machine disconnected is dropped',
+  withClock(async () => {
+    const { host, calls, status } = statsHost();
+    const reports: (MachineStats | null)[] = [];
+    new MachineStatsReader(host, (s) => reports.push(s));
+    status('ok');
+    await flush();
+    status('error');
+    calls[0].resolve(linux1);
+    await flush();
+    assert.deepEqual(reports, []);
+    mock.timers.tick(60_000);
+    await flush();
+    assert.equal(calls.length, 1);
+  }),
+);
+
+test(
+  'a machine that reconnects while a reading of before is running is read as soon as that one ends',
+  withClock(async () => {
+    const { host, calls, status } = statsHost();
+    const reports: (MachineStats | null)[] = [];
+    new MachineStatsReader(host, (s) => reports.push(s));
+    status('ok');
+    await flush();
+    status('error');
+    status('ok');
+    await flush();
+    assert.equal(calls.length, 1);
+    calls[0].resolve(linux1);
+    await flush();
+    assert.equal(calls.length, 2);
+    assert.deepEqual(reports, []);
+    calls[1].resolve(linux1);
+    await flush();
+    assert.equal(reports.length, 1);
+  }),
+);
+
+test(
+  'a stopped reader reads nothing more and reports nothing more',
+  withClock(async () => {
+    const { host, calls, status } = statsHost();
+    const reports: (MachineStats | null)[] = [];
+    const reader = new MachineStatsReader(host, (s) => reports.push(s));
+    status('ok');
+    await flush();
+    calls[0].resolve(linux1);
+    await flush();
+    mock.timers.tick(1_000);
+    await flush();
+    reader.stop();
+    calls[1].resolve(linux2);
+    await flush();
+    mock.timers.tick(60_000);
+    status('ok');
+    await flush();
+    assert.equal(calls.length, 2);
+    assert.equal(reports.length, 1);
+  }),
+);
