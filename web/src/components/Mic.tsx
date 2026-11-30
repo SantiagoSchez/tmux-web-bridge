@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
+import { MIN_HOLD_MS } from '../../../shared/dictation';
 import { cancelDictation, dictating, dictationShortcut, startDictation, stopDictation, toggleDictation } from '../dictation';
 import { shortcutText } from '../shortcuts';
 import { hubSettings, toast } from '../state';
@@ -8,8 +9,6 @@ function clock(ms: number): string {
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 }
 
-/** Shorter than this, a press on the hold button was a tap: nothing is sent. */
-const MIN_HOLD_MS = 300;
 /** How far past the button the finger can wander before letting go discards. */
 const SLOP = 24;
 

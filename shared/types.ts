@@ -300,9 +300,9 @@ export interface HubSettings {
   dictationGlossary: string;
   /** Seconds the cleanup may take before the transcript is typed as heard (one of DICTATION_TIMEOUTS). */
   dictationTimeout: number;
-  /** The 🎤 button: hold to talk, or tap to start and tap again to send. */
+  /** The recording mode of the 🎤 button and of the shortcut: hold to talk, or tap to start and tap again to send. */
   dictationButton: DictationButton;
-  /** Starts dictating (held: until released; pressed: until pressed again). See parseShortcut. */
+  /** Starts dictating, in the recording mode of dictationButton. See parseShortcut. */
   dictationShortcut: string;
   /** The key bar under the terminal on touch screens, in order. See shared/keybar.ts. */
   keybar: KeybarButton[];

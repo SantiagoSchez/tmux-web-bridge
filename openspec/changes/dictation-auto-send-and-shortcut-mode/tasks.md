@@ -1,0 +1,71 @@
+# Tasks
+
+## 1. Create the branch
+
+- [x] 1.1 Create `feature/88-dictado-envio-automatico-y-modo-del-atajo` in its own worktree with `/ka:git-worktree create` (the issue's slug, shortened to fit 64 characters); verify `git branch --show-current` prints it.
+
+## 2. Review the existing tests
+
+- [x] 2.1 Read `server/src/settings.test.ts` (the dictation settings test), `server/src/dictation.test.ts` and `server/src/shortcut.test.ts`; record per module «tests up to date» or «tests updated/added in this change». The settings test gains `dictationSend` in group 4.
+  - `server/src/settings.test.ts`: tests updated in this change (group 4, `dictationSend`).
+  - `server/src/dictation.test.ts`: tests added in this change (group 3, `dictationKeyStep`).
+  - `server/src/shortcut.test.ts`: tests up to date (the combinations do not change).
+  - `pasteText` had no test: `server/src/paste.test.ts` is added in group 4.
+
+## 3. The shortcut follows the recording mode
+
+- [x] 3.1 Write failing tests in `server/src/dictation.test.ts` for `dictationKeyStep` (design D1): hold mode starts on down, stops on an up held 300 ms or more, discards a shorter one, stops on a down while recording; tap mode starts on down, stops on the next down, ignores every up. See them fail.
+- [x] 3.2 Add `dictationKeyStep` and the shared `MIN_HOLD_MS` (300 ms) to `shared/dictation.ts`; verify the tests of 3.1 pass.
+- [x] 3.3 Make `dictationKeyDown`, `dictationKeyUp` and `dictationBlur` in `web/src/dictation.ts` act on `dictationKeyStep` with `hubSettings.dictationButton`, show «Mantén pulsado el atajo mientras hablas» on `discard-short`, keep Escape and key repeat as they are, and still claim the shortcut's key-up from the terminal in tap mode; make `Mic.tsx` use the shared `MIN_HOLD_MS`. Verify `pnpm --filter web typecheck` passes.
+- [x] 3.4 Rename the «Botón 🎤» section of Ajustes › Dictado to «Modo de grabación» and make its description and the «Atajo de teclado» one follow the mode (design D4); verify by typecheck and by hand in 6.1.
+- [ ] 3.5 Commit the group with `/ka:commit` once `pnpm --filter server test` and the server and web typechecks pass; this first commit carries the change's OpenSpec artifacts.
+
+## 4. «Enviar al terminar»
+
+- [ ] 4.1 Extend the dictation settings test in `server/src/settings.test.ts`: `dictationSend` is `false` by default and for a `settings.json` without it, a boolean is kept and a non-boolean ignored. See it fail.
+- [ ] 4.2 Add `dictationSend: boolean` to `HubSettings` (`shared/types.ts`) with its comment, its default in `server/src/settings.ts` and its validation in `SettingsStore.update`; verify 4.1 passes.
+- [ ] 4.3 Write `server/src/paste.test.ts` (design D3) against an isolated tmux server: own `TMUX_TMPDIR`, `-L`, a wrapper that runs `tmux -f /dev/null`, `TMUX` and `TMUX_PANE` unset, a pane running `cat`. With `submit`, `capture-pane` shows the line echoed back by `cat`; without it, the line is typed and not echoed. See it fail.
+- [ ] 4.4 Move `pasteText` to `server/src/paste.ts` as `pasteIntoPane(exec, pane, text, { submit })` with the 150 ms pause before `send-keys Enter`; update its three callers in `server/src/index.ts`, and make `/api/dictate` submit, without the trailing space, when `dictationSend` is on and the text is not empty. Verify 4.3 passes.
+- [ ] 4.5 Audit the `HubSettings` payload: list every producer and consumer of the settings message and of `HubSettings` (`grep -rn "HubSettings\|t: 'settings'"` over server, shared, web and trello-extension) and confirm each handles `dictationSend` or does not need to; record the list here.
+- [ ] 4.6 Add the «Enviar al terminar» `Toggle` to Ajustes › Dictado, below «Modo de grabación», with its description; verify by typecheck and by hand in 6.1.
+- [ ] 4.7 Commit the group with `/ka:commit` once `pnpm --filter server test` and the server and web typechecks pass.
+
+## 5. Run tests, typecheck and lint
+
+- [ ] 5.1 Run `pnpm --filter server test`, `pnpm --filter server typecheck`, `pnpm --filter web typecheck` and verify they pass.
+- [ ] 5.2 Run `ka scope`; run `ka features-check` and `ka docs-check` when it lists them, or record them as not applicable.
+
+## 6. Manual check, documentation and changelog
+
+- [ ] 6.1 Check by hand against an isolated hub (own `TMUX_TMPDIR`, a `local` machine with the `tmux -f /dev/null` wrapper) with dictation on: both modes with the shortcut (held, short press, two presses, release in tap mode, Escape), the button in both modes, and «Enviar al terminar» on and off with a pane running Claude Code, through the local machine and through an SSH one; confirm the Enter submits and does not add a new line.
+- [ ] 6.2 Run `/ka:update-docs` for the settings payload change and add a changelog entry with `/ka:changelog`.
+- [ ] 6.3 Commit the group with `/ka:commit`.
+
+## 7. Review loop
+
+- [ ] 7.1 Run `/opsx:verify` and fix what it reports through the artifacts.
+- [ ] 7.2 Run `/ka:adversarial-review dictation-auto-send-and-shortcut-mode`: it applies because the change adds a key to `HubSettings`, a payload the hub sends to every panel over the websocket and keeps in `settings.json`.
+- [ ] 7.3 Open the pull request with `/ka:commit --pr`.
+- [ ] 7.4 Run `/ka:review-pr` in rounds as the bounded review loop says; tick only once `ka review-rounds gate` passes and pending suggestions have gone through `ka-evaluator`.
+
+## 8. Feature catalogue
+
+- [ ] 8.1 Run `/ka:update-features dictation-auto-send-and-shortcut-mode` for the new `dictation` capability.
+- [ ] 8.2 Run `ka features-check --strict` and verify it exits 0.
+- [ ] 8.3 Commit the catalogue with `/ka:commit`.
+
+## 9. E2E pipeline
+
+- [ ] 9.1 The project has no E2E suite: this step does not apply.
+
+## 10. Human review
+
+- [ ] 10.1 Ask the owner, with `AskUserQuestion`, who reviews the pull request, and record the answer here.
+
+## 11. features-check before the archive
+
+- [ ] 11.1 Run `ka features-check --strict` as the last task before `/opsx:archive` and verify it exits 0.
+
+## Workflow follow-up
+
+- Archive with `/opsx:archive`, commit the archive moves with `/ka:commit`, merge with `gh pr merge --squash --match-head-commit <head>`, follow the `deploy` run, then offer to comment on and close Issue #88 and to remove the worktree.

@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { dictationKeyStep } from '../../shared/dictation.js';
 import { modelLabel, screenWords } from './dictation.js';
 
 test('screenWords keeps names, files and commands, newest line first, once each', () => {
@@ -17,4 +18,25 @@ test('modelLabel names the model whether llama-server got it with -hf or -m', ()
   assert.equal(modelLabel('unsloth/Qwen3.5-4B-GGUF:Q4_K_M'), 'Qwen3.5-4B Q4_K_M');
   assert.equal(modelLabel('/models/Qwen3.5-4B-Q4_K_M.gguf'), 'Qwen3.5-4B Q4_K_M');
   assert.equal(modelLabel('mi-modelo'), 'mi-modelo');
+});
+
+test('in hold mode the shortcut records while held: release sends, a release within 300 ms discards', () => {
+  assert.equal(dictationKeyStep('hold', { type: 'down', state: 'idle' }), 'start');
+  assert.equal(dictationKeyStep('hold', { type: 'up', heldMs: 300 }), 'stop');
+  assert.equal(dictationKeyStep('hold', { type: 'up', heldMs: 2000 }), 'stop');
+  assert.equal(dictationKeyStep('hold', { type: 'up', heldMs: 299 }), 'discard-short');
+});
+
+test('in tap mode a press starts and the next one sends; releasing does nothing, however long it was held', () => {
+  assert.equal(dictationKeyStep('toggle', { type: 'down', state: 'idle' }), 'start');
+  assert.equal(dictationKeyStep('toggle', { type: 'up', heldMs: 100 }), 'ignore');
+  assert.equal(dictationKeyStep('toggle', { type: 'up', heldMs: 2000 }), 'ignore');
+  assert.equal(dictationKeyStep('toggle', { type: 'down', state: 'recording' }), 'stop');
+});
+
+test('a press of the shortcut sends a recording already going, and does nothing while the hub transcribes', () => {
+  for (const mode of ['hold', 'toggle'] as const) {
+    assert.equal(dictationKeyStep(mode, { type: 'down', state: 'recording' }), 'stop', mode);
+    assert.equal(dictationKeyStep(mode, { type: 'down', state: 'sending' }), 'ignore', mode);
+  }
 });

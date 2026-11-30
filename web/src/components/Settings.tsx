@@ -416,13 +416,13 @@ function DictationSettings() {
       {s.dictation && (
         <>
           <section class="setting">
-            <h3>Botón 🎤</h3>
+            <h3>Modo de grabación</h3>
             <p class="dim small">
               {s.dictationButton === 'toggle'
-                ? 'Tócalo para empezar a hablar y otra vez para enviarlo; ✕ lo descarta.'
-                : 'Mantenlo pulsado mientras hablas y suéltalo para enviarlo. Para descartarlo, desliza el dedo fuera del botón antes de soltar.'}
+                ? 'Toca 🎤, o pulsa el atajo, para empezar a hablar, y otra vez para enviarlo; ✕ lo descarta.'
+                : 'Mantén pulsado 🎤, o el atajo, mientras hablas, y suéltalo para enviarlo. Para descartarlo, desliza el dedo fuera del botón antes de soltar.'}
             </p>
-            <div class="seg" role="radiogroup" aria-label="Botón del dictado">
+            <div class="seg" role="radiogroup" aria-label="Modo de grabación">
               {MIC_MODES.map(([id, label]) => (
                 <button key={id} role="radio" aria-checked={s.dictationButton === id} class={s.dictationButton === id ? 'on' : ''} onClick={() => set({ dictationButton: id })}>
                   {label}
@@ -433,8 +433,11 @@ function DictationSettings() {
           <section class="setting">
             <h3>Atajo de teclado</h3>
             <p class="dim small">
-              <kbd class="shortcut">{shortcutText(dictationShortcut())}</kbd> Mantenlo pulsado mientras hablas y
-              suéltalo para enviar, o púlsalo una vez para empezar y otra para enviar. Esc descarta lo grabado.
+              <kbd class="shortcut">{shortcutText(dictationShortcut())}</kbd>{' '}
+              {s.dictationButton === 'toggle'
+                ? 'Púlsalo una vez para empezar y otra para enviar.'
+                : 'Mantenlo pulsado mientras hablas y suéltalo para enviar.'}{' '}
+              Sigue el modo de grabación. Esc descarta lo grabado.
             </p>
             <div class="row-btns">
               <button class="btn" onClick={() => (settingsTab.value = 'shortcuts')}>
