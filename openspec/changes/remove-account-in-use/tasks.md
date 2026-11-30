@@ -23,12 +23,12 @@
 
 - [x] 4.1 Write failing store tests in `server/src/accounts.test.ts` against a temporary `dataDir` (design D3, D4): `removeAccount` forgets an account in use and records `leaving` for each of its machines in the panel, not for one that is no longer there; `observe` of a leaving machine still on the removed account (its token renewed) adopts nothing, recreates no account and shows the machine with no account; `observe` of that machine with another account, or logged out, clears `leaving` and takes the login in; after that, a `/login` with the removed account is adopted and the account comes back; `commitSwitch` away from a leaving machine does not file the outgoing login back; `addLogin` of the removed account clears its `leaving` entries; `leaving` survives a restart, and a file written before this change loads with none. Rewrite «aliases are unique; an account in use cannot be removed» accordingly. See them fail.
 - [x] 4.2 Implement `leaving` in `StoreFile`, `removeAccount`, `leavingAccount(host)` and the checks in `observe`, `commitSwitch` and `addLogin` in `server/src/account-store.ts`; verify 4.1 passes.
-- [ ] 4.3 Commit the group with `/ka:commit` once `pnpm --filter server test` and `pnpm --filter server typecheck` pass.
+- [x] 4.3 Commit the group with `/ka:commit` once `pnpm --filter server test` and `pnpm --filter server typecheck` pass.
 
 ## 5. Logging a machine out (host-creds)
 
-- [ ] 5.1 Write failing tests in `server/src/accounts.test.ts` (design D6), running the real script with `/bin/sh` against a temporary `HOME` as the existing switch tests do: `switchedDocs` with no login drops `claudeAiOauth` and `oauthAccount` and keeps every other key; a logout of a Linux machine leaves a credentials file with the MCP tokens and no login, a `.claude.json` with no `oauthAccount`, and a following inspect reads no login; a logout of a Mac whose Keychain answers rewrites the item without the login and creates no credentials file; the locks are let go. See them fail.
-- [ ] 5.2 Make `switchedDocs` and the `decide` callback of `switchHost` in `server/src/host-creds.ts` accept `null` for the login; verify 5.1 passes and the existing switch tests still pass.
+- [x] 5.1 Write failing tests in `server/src/accounts.test.ts` (design D6), running the real script with `/bin/sh` against a temporary `HOME` as the existing switch tests do: `switchedDocs` with no login drops `claudeAiOauth` and `oauthAccount` and keeps every other key; a logout of a Linux machine leaves a credentials file with the MCP tokens and no login, a `.claude.json` with no `oauthAccount`, and a following inspect reads no login; a logout of a Mac whose Keychain answers rewrites the item without the login and creates no credentials file; the locks are let go. See them fail.
+- [x] 5.2 Make `switchedDocs` and the `decide` callback of `switchHost` in `server/src/host-creds.ts` accept `null` for the login; verify 5.1 passes and the existing switch tests still pass.
 - [ ] 5.3 Commit the group with `/ka:commit` once `pnpm --filter server test` and `pnpm --filter server typecheck` pass.
 
 ## 6. The removal in AccountManager

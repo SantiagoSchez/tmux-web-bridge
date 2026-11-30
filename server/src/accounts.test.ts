@@ -420,6 +420,13 @@ test('documents of a switch: only the login and the account change', () => {
   assert.deepEqual(JSON.parse(docs.config), { numStartups: 3, oauthAccount: oauthAccount('team') });
 });
 
+test('documents of a logout: the login and the account go, everything else stays', () => {
+  const snap = parseSnapshot(`OS Linux\nCRED ${Buffer.from(JSON.stringify({ claudeAiOauth: cred('max'), mcpOAuth: { s: 1 } })).toString('base64')}\nCONF \nREADY\n`);
+  const docs = switchedDocs({ ...snap, config: { numStartups: 3, oauthAccount: oauthAccount('max') } }, null, null);
+  assert.deepEqual(JSON.parse(docs.creds), { mcpOAuth: { s: 1 } });
+  assert.deepEqual(JSON.parse(docs.config), { numStartups: 3 });
+});
+
 test('a password the Keychain hands back as hex is read too', () => {
   const hex = Buffer.from(JSON.stringify({ claudeAiOauth: cred('max') })).toString('hex');
   const snap = parseSnapshot(`OS Darwin\nCRED ${Buffer.from(hex).toString('base64')}\nCONF \n`);
@@ -511,6 +518,23 @@ test('a switch writes the new login and account, keeps the rest, and lets the lo
   assert.deepEqual(config.oauthAccount, oauthAccount('team'));
   assert.equal(config.numStartups, 5);
   assert.deepEqual(config.projects, { '/x': {} });
+  for (const lock of ['.claude/.oauth_refresh.lock', '.claude.lock', '.claude.json.lock']) assert.equal(existsSync(join(dir, lock)), false, lock);
+}));
+
+test('a logout of a Linux machine leaves its other tokens and settings, no login, and lets the locks go', withDir(async (dir) => {
+  if (process.platform !== 'linux') return;
+  fakeHome(dir);
+  const { snap, written } = await switchHost(fakeExec(dir), () => ({ cred: null, oauthAccount: null }));
+  assert.equal(written, true);
+  assert.equal(snap.cred?.refreshToken, 'rt-max');
+  const creds = JSON.parse(readFileSync(join(dir, '.claude', '.credentials.json'), 'utf8'));
+  assert.deepEqual(creds, { mcpOAuth: { srv: { token: 't' } } });
+  const config = JSON.parse(readFileSync(join(dir, '.claude.json'), 'utf8'));
+  assert.equal('oauthAccount' in config, false);
+  assert.equal(config.numStartups, 5);
+  const after = await inspectHost(fakeExec(dir));
+  assert.equal(after.cred, null);
+  assert.equal(after.oauthAccount, null);
   for (const lock of ['.claude/.oauth_refresh.lock', '.claude.lock', '.claude.json.lock']) assert.equal(existsSync(join(dir, lock)), false, lock);
 }));
 
@@ -730,6 +754,22 @@ test('a Mac with no credentials file is switched in the Keychain and still has n
   assert.equal(keychainWrite(home).claudeAiOauth.refreshToken, 'rt-team');
   assert.equal(existsSync(join(home, '.claude', '.credentials.json')), false);
 }));
+
+for (const via of ['ssh', 'tmux'] as const) {
+  test(`a logout of a Mac whose Keychain answers (${via}) rewrites the item without the login and creates no file`, withDir(async (dir) => {
+    if (process.platform !== 'linux') return;
+    const { home, exec } = fakeMac(dir, via);
+    rmSync(join(home, '.claude', '.credentials.json'));
+    const { written } = await switchHost(exec, () => ({ cred: null, oauthAccount: null }));
+    assert.equal(written, true);
+    const cmd = readFileSync(join(home, 'kc.in'), 'utf8');
+    const hex = new RegExp(`-s "${SERVICE}" -X "([0-9a-f]+)"`).exec(cmd)?.[1];
+    assert.ok(hex, cmd);
+    assert.deepEqual(JSON.parse(Buffer.from(hex, 'hex').toString('utf8')), { mcpOAuth: { srv: { token: 'k' } } });
+    assert.equal(existsSync(join(home, '.claude', '.credentials.json')), false);
+    assert.equal('oauthAccount' in JSON.parse(readFileSync(join(home, '.claude.json'), 'utf8')), false);
+  }));
+}
 
 test('a Mac whose Keychain refuses the write is left as it was', withDir(async (dir) => {
   if (process.platform !== 'linux') return;
