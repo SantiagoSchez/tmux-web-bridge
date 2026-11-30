@@ -1,0 +1,130 @@
+{
+  "version": 1,
+  "pr": 100,
+  "budget": {
+    "maxRounds": 3,
+    "extensions": [],
+    "resets": []
+  },
+  "rounds": [
+    {
+      "n": 1,
+      "budgetRound": 1,
+      "mode": "full",
+      "sha": "3d3b155a02786a357b6d2ebbe3156abc528e0f37",
+      "counted": true,
+      "source": "review-pr",
+      "at": "2026-11-30T17:16:06.555Z",
+      "counts": {
+        "critical": 0,
+        "required": 1,
+        "suggestion": 0,
+        "question": 1,
+        "nitpick": 0
+      }
+    },
+    {
+      "n": 2,
+      "budgetRound": 2,
+      "mode": "incremental",
+      "sha": "93b9c8f7dc41bf5cd91a93a8520eb22fc7157b6b",
+      "counted": true,
+      "source": "review-pr",
+      "at": "2026-11-30T17:22:26.240Z",
+      "counts": {
+        "critical": 0,
+        "required": 1,
+        "suggestion": 0,
+        "question": 0,
+        "nitpick": 0
+      }
+    },
+    {
+      "n": 3,
+      "budgetRound": 3,
+      "mode": "final",
+      "sha": "b9e7a99490eb5c212c5f1d0c38e55cd8e1e3d35b",
+      "counted": true,
+      "source": "review-pr",
+      "at": "2026-11-30T17:24:02.392Z",
+      "counts": {
+        "critical": 0,
+        "required": 0,
+        "suggestion": 0,
+        "question": 0,
+        "nitpick": 0
+      }
+    }
+  ],
+  "findings": [
+    {
+      "line": 963,
+      "id": "R1-01",
+      "severity": "REQUIRED",
+      "path": "web/src/components/TerminalView.tsx",
+      "symbol": "keyboardShown",
+      "title": "Typing is not detected after a page load or a rotation, so that tap now sends a click the terminal-touch spec forbids",
+      "origin": "introduced",
+      "round": 1,
+      "sha": "3d3b155a02786a357b6d2ebbe3156abc528e0f37",
+      "state": "fixed",
+      "fixedIn": 2,
+      "reopened": 0,
+      "reason": null,
+      "score": null,
+      "scoreReason": null,
+      "followUp": null
+    },
+    {
+      "line": 970,
+      "id": "R1-02",
+      "severity": "REQUIRED",
+      "path": "web/src/components/TerminalView.tsx",
+      "symbol": "tap",
+      "title": "Two quick taps reach tmux as a double click (copy-mode copies a word and leaves copy mode), though the proposal puts double taps out of scope",
+      "origin": "introduced",
+      "round": 1,
+      "sha": "3d3b155a02786a357b6d2ebbe3156abc528e0f37",
+      "state": "fixed",
+      "fixedIn": 2,
+      "reopened": 0,
+      "reason": "The owner wants it avoided: a second tap within tmux's double-click time must not send a click",
+      "score": null,
+      "scoreReason": null,
+      "followUp": null
+    },
+    {
+      "line": 13,
+      "id": "R2-01",
+      "severity": "REQUIRED",
+      "path": "openspec/changes/tap-clicks-the-pane/proposal.md",
+      "symbol": null,
+      "title": "The proposal's scope (What Changes, the terminal-touch capability) omits the new requirement that a quick second tap sends no click, and still says a tap clicks whenever the terminal reports the mouse",
+      "origin": "introduced",
+      "round": 2,
+      "sha": "93b9c8f7dc41bf5cd91a93a8520eb22fc7157b6b",
+      "state": "fixed",
+      "fixedIn": 3,
+      "reopened": 0,
+      "reason": null,
+      "score": null,
+      "scoreReason": null,
+      "followUp": null
+    }
+  ],
+  "escapes": [
+    {
+      "id": "E01",
+      "source": "manual",
+      "finding": null,
+      "path": "web/src/components/TerminalView.tsx",
+      "line": 963,
+      "commit": "afaca8e61abd170a3645c1b07a8b659de7cbc120",
+      "pr": null,
+      "reason": "A tap on a touch device never sends the pane a mouse click: it only opens a link, moves the cursor or brings up the keyboard",
+      "round": null,
+      "at": "2026-11-30T16:56:49.047Z"
+    }
+  ],
+  "outcome": null
+}

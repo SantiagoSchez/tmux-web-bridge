@@ -1,0 +1,73 @@
+# Spec Delta
+
+## Purpose
+
+What a tap on the panel's terminal does on a touch device, so that a phone can drive what a computer drives with a mouse click: the programs in the pane, links and the line being typed.
+
+## ADDED Requirements
+
+### Requirement: A tap clicks the pane
+
+On a touch device, a tap on the terminal SHALL send the pane a left-button click (press and release) at the tapped cell, as a mouse click does on a computer, when tmux reports the mouse to the terminal. The click SHALL reach the program in the pane that asked for the mouse, or tmux itself otherwise.
+
+#### Scenario: Tapping Claude Code's sticky prompt
+
+- **GIVEN** Claude Code in its fullscreen view in window 1 «claude» of «Local · demo», scrolled up so that the preview of the owner's last prompt is pinned at the top
+- **WHEN** the owner taps that preview on a phone
+- **THEN** Claude Code receives a click on that cell and shows the owner's last prompt
+
+#### Scenario: Tapping another pane of a split window
+
+- **GIVEN** window 2 «shell» of «Local · demo» split in two panes, the left one selected
+- **WHEN** the owner taps the right pane on a phone
+- **THEN** tmux selects the right pane
+
+#### Scenario: tmux's mouse is off
+
+- **GIVEN** a machine whose tmux has `mouse off`, its pane at the live end
+- **WHEN** the owner taps the terminal on a phone
+- **THEN** no click is sent and the on-screen keyboard comes up
+
+### Requirement: A tap on a link or while typing sends no click
+
+On a touch device, a tap on a link SHALL open it and SHALL NOT send a click. While the owner types (the on-screen keyboard up and the pane at its live end), a tap SHALL move the cursor of the line being typed and SHALL NOT send a click. A tap while text is selected SHALL only drop the selection.
+
+#### Scenario: Tapping a link
+
+- **GIVEN** a URL written in the pane
+- **WHEN** the owner taps it on a phone
+- **THEN** the URL opens in a new tab and the pane receives no click
+
+#### Scenario: Tapping the line being typed
+
+- **GIVEN** the on-screen keyboard up and the owner typing a prompt at the live end of Claude Code
+- **WHEN** the owner taps a word earlier in that prompt
+- **THEN** the cursor moves to that word with arrow keys and the pane receives no click
+
+#### Scenario: Tapping the line being typed right after the page loads
+
+- **GIVEN** the panel just loaded on a phone and a tap at the live end brought up the on-screen keyboard
+- **WHEN** the owner taps a word earlier in the line being typed
+- **THEN** the cursor moves to that word with arrow keys and the pane receives no click
+
+#### Scenario: Tapping with text selected
+
+- **GIVEN** a word selected with a long press
+- **WHEN** the owner taps the terminal
+- **THEN** the selection goes away and the pane receives no click
+
+### Requirement: A quick second tap sends no click
+
+On a touch device, a tap that comes less than half a second after the terminal sent a click SHALL NOT send another click, so that tmux never takes two taps as a double click. The rest of what the tap does (opening a link, bringing up the keyboard, moving the cursor) SHALL NOT change.
+
+#### Scenario: Two quick taps on a shell
+
+- **GIVEN** window 2 «shell» of «Local · demo», whose program does not ask for the mouse
+- **WHEN** the owner taps the same word twice within 150 ms on a phone
+- **THEN** the pane receives one click and stays out of copy mode
+
+#### Scenario: Two taps a moment apart
+
+- **GIVEN** Claude Code in its fullscreen view
+- **WHEN** the owner taps the terminal, and taps it again 700 ms later
+- **THEN** Claude Code receives two separate clicks
