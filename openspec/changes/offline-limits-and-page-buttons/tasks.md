@@ -31,10 +31,18 @@
 - [x] 4.3 Check by hand in a browser against an isolated hub (its own `TMUX_TMPDIR`, a `tmux` wrapper with `-f /dev/null`, a temporary data folder), on a window running a full-screen program with the mouse on over a long text, with touch emulated: drag up, tap «Página siguiente» and see the page buttons stay; tap «Ir al final» and see them hide. Record what was run and seen here.
   - Isolated hub on its own port, `TMUX_TMPDIR` and socket, `tmux -f /dev/null` with `mouse on`, vim (`mouse=a`, alternate screen) at the end of a 600-line file; headless Chrome at 411×800 with touch emulation, driven through CDP. A 10-line drag back showed «Página anterior», «Página siguiente» and «Ir al final» (vim went from line 557 to 527 at the top); «Página siguiente» kept the three; «Ir al final» hid them. Everything stopped afterwards.
 - [x] 4.4 Commit the group with `/ka:commit` once `pnpm --filter server test`, `pnpm --filter server typecheck` and `pnpm --filter web typecheck` pass.
+- [x] 4.5 Fix of review round 1 (R1-01, escalated by the owner: a page down undoes only earlier page ups): add failing tests to `server/src/scroll-back.test.ts` for «Paging up and down, then dragging back down» (the count goes back to zero) and «Paging up, dragging up, then paging down» (it stays above zero), and for a page down with no page up left (it changes nothing); see them fail against the first version.
+  - Against the state of D2 with the page down of the first version (it changed nothing), the round trip, the drag between the pages and the page down with nothing to undo failed; the other five passed. The page buttons only show once the pane is scrolled back, so the scenario starts from a drag up (spec updated to the reachable path).
+- [x] 4.6 Give `scrollBack` the state of design D2 (`count` and `paged`) in `shared/scroll-back.ts`, keep it in `TerminalView.tsx` (the resets on a pane change or out of copy mode go back to the empty state, and `scrolledBack` reads `count`), and state the condition of the guarantee in the docstring (R1-02); verify `scroll-back.test.ts` passes and `pnpm --filter web typecheck` passes.
+  - `scroll-back.test.ts`: 8 pass. `pnpm --filter web typecheck`: no errors.
+- [x] 4.7 Repeat the check by hand of 4.3 with the fix: drag up then «Página siguiente» keeps the page buttons; a drag up, «Página anterior», «Página siguiente» and a drag down as long as the first hide them. Record what was seen here.
+  - Same isolated setup as 4.3. A: 10 lines back (vim 557 → 527), «Página siguiente» kept the three buttons, «Ir al final» hid them. B: 10 lines back (vim at 539), «Página anterior» (497), «Página siguiente» (539) kept them, 10 lines dragged towards the end (569) hid them. Everything stopped afterwards.
+- [x] 4.8 Commit the fix of round 1 with `/ka:commit` once `pnpm --filter server test`, `pnpm --filter server typecheck` and `pnpm --filter web typecheck` pass.
 
 ## 5. Checks
 
 - [x] 5.1 Run `pnpm --filter server test`, `pnpm --filter server typecheck` and `pnpm --filter web typecheck` and verify they pass.
+  - After the fix of round 1: `pnpm --filter server test`: 636 pass, 0 fail; both typechecks exit 0.
   - `pnpm --filter server test`: 633 pass, 0 fail; both typechecks exit 0.
 - [x] 5.2 Run `ka scope`; run `ka features-check` and `ka docs-check` when it lists them, or record them as not applicable.
   - `ka scope` lists both. `ka features-check`: exit 0, with the two new requirements pending for group 8. `ka docs-check`: no dead reference.
@@ -48,6 +56,7 @@
 ## 7. Review loop
 
 - [x] 7.1 Run `/opsx:verify` and fix what it reports through the artifacts.
+  - After the fix of round 1: no critical issue or warning; the six scenarios of the page-buttons requirement have a test in `scroll-back.test.ts`, D2 (now with `paged`) followed, `openspec validate --strict` passes. The decision of 7.2 still holds.
   - No critical issue or warning. Both requirements are implemented (`server/src/host.ts` error branch; `shared/scroll-back.ts` used from the `line` handler, `page` and `scrollToEnd` of `TerminalView.tsx`), D1 and D2 followed, `openspec validate --strict` passes. Eight of the nine scenarios have a test; «Another machine keeps publishing» rests on the existing per-machine lists of `checkLimits`, which this change does not touch. The decision of 7.2 holds.
 - [x] 7.2 The adversarial review does not apply: the change touches no message or job payload (the `host` and `tree` messages keep their shape; a disconnected machine sends an empty `limits`, which a machine with no statusline already sends), no dependency wiring (`index.ts` does not change) and no migration.
 - [x] 7.3 Open the pull request with `/ka:commit --pr`.

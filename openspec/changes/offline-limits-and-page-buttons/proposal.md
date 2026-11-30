@@ -10,7 +10,7 @@ Two bugs the owner hit on 2026-11-30, fixed together in one branch at their requ
 ## What Changes
 
 - After the same 60 s grace with which the hub stops showing a disconnected machine's sessions, it stops publishing its statusline readings too: the panel, the usage history and the automatic switch no longer get them. A shorter outage keeps them, and they count again from the first poll that reaches the machine.
-- The panel's count of how far a full-screen program was scrolled back never falls below what the program may still be scrolled: «Página siguiente» no longer lowers it. The page buttons stay until the count is back to zero by dragging down, «Ir al final» is pressed, or the pane changes. They may stay a little after the program is back at its end, which a tap on «Ir al final» settles; they never vanish before it.
+- The panel's count of how far a full-screen program was scrolled back never falls below what the program may still be scrolled: «Página siguiente» takes back only what earlier «Página anterior» added, never the lines dragged with the finger. The page buttons stay until the count is back to zero (dragging down, or paging down as many times as it paged up), «Ir al final» is pressed, or the pane changes. They may stay a little after the program is back at its end, which a tap on «Ir al final» settles; they never vanish before it.
 - The count moves into `shared/` as pure logic, tested from `server`.
 
 ## Capabilities
