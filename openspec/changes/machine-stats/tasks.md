@@ -83,17 +83,20 @@
   - One MEDIUM: the README did not tell the new line nor the optional `macmon` of a Mac; fixed through task 8.3. Six LOW, not blocking: the macOS interval includes the SSH latency; machines are read with no panel open; `k10temp`'s Tctl offset on older Ryzen reads high; the line opens its detail with a touch or the mouse but not from the keyboard; non-null assertions in the tests; the `index.ts` wiring has no automated test (the boot smoke test of 5.2 covers it). The README fix touches no payload, wiring or migration, so the review does not run again.
 - [x] 9.3 Open the pull request with `/ka:commit --pr`.
   - PR #107; the changelog entry references it.
-- [ ] 9.4 Run `/ka:review-pr` in rounds as the bounded review loop says; tick only once `ka review-rounds gate` passes and pending suggestions have gone through `ka-evaluator`.
+- [x] 9.4 Run `/ka:review-pr` in rounds as the bounded review loop says; tick only once `ka review-rounds gate` passes and pending suggestions have gone through `ka-evaluator`.
+  - Round 1 (full, 754b145): 0 blockers, 2 suggestions, 2 nitpicks; the gate passes. `ka-evaluator`: R1-01 (the Linux script tests depend on the host's `uname`) 5, listed in the PR's final comment; R1-02 (the load line does nothing from the keyboard) 4, dropped. No follow-up work item.
 
 ## 10. Feature catalogue
 
-- [ ] 10.1 Run `/ka:update-features machine-stats` for the new `machine-stats` requirements.
-- [ ] 10.2 Run `ka features-check --strict` and verify it exits 0.
-- [ ] 10.3 Commit the catalogue with `/ka:commit`.
+- [x] 10.1 Run `/ka:update-features machine-stats` for the new `machine-stats` requirements.
+  - New area «Carga de las máquinas» at the end of `docs/FEATURES.md`, with its index line and one section per requirement (10).
+- [x] 10.2 Run `ka features-check --strict` and verify it exits 0.
+  - Exit 0: 187 sections verified.
+- [x] 10.3 Commit the catalogue with `/ka:commit`.
 
 ## 11. E2E pipeline
 
-- [ ] 11.1 The project has no E2E suite: this step does not apply.
+- [x] 11.1 The project has no E2E suite: this step does not apply.
 
 ## 12. Human review
 

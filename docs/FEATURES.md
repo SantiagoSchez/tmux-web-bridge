@@ -33,6 +33,7 @@ Las funcionalidades del producto tal y como las ven sus usuarios y el equipo de 
 - [Dictado](#dictado): cómo empiezan y acaban los dictados con el botón 🎤 y con su atajo, y cuándo se envía el texto con Enter.
 - [Orden de la lista](#orden-de-la-lista): cómo se reordenan las máquinas, los espacios y las ventanas de la lista, arrastrándolos o desde sus menús, y cómo conserva cada máquina el orden de sus espacios.
 - [Botones sobre el terminal](#botones-sobre-el-terminal): dónde flotan los botones 📎 y 🎤, en qué paneles salen y por qué ya no están en la barra de teclas.
+- [Carga de las máquinas](#carga-de-las-máquinas): el uso de CPU, de memoria y la temperatura bajo el nombre de cada máquina, y su detalle con los procesos que más consumen.
 
 ## Terminal
 
@@ -1035,3 +1036,72 @@ El 📎 y el 🎤 dejaron de ser botones de la barra de teclas del móvil. La ba
 <!-- capability: terminal-buttons; requirement: the-page-buttons-stay-until-a-full-screen-program-may-be-back-at-its-end -->
 
 Un programa a pantalla completa, como Claude Code o un editor, no avisa de si está desplazado hacia atrás, así que el panel lleva su propia cuenta de lo que has subido con el dedo y con «Página anterior». «Página anterior», «Página siguiente» e «Ir al final» se quedan mientras el programa pueda seguir desplazado, mezcles como mezcles el arrastre y los botones: por ejemplo, si subes diez líneas con el dedo y tocas «Página siguiente», siguen ahí. «Página siguiente» deshace lo que subió una «Página anterior», nunca lo arrastrado con el dedo, de modo que bajar con el dedo lo mismo que subiste los quita. «Ir al final» los quita siempre y devuelve el 📎 y el 🎤. A veces se quedan un poco después de volver al final; un toque en «Ir al final» lo resuelve.
+
+## Carga de las máquinas
+
+### Lectura cada 5 segundos
+<!-- capability: machine-stats; requirement: the-hub-reads-each-connected-machine-s-load-every-5-seconds -->
+
+Mientras una máquina está conectada, el servidor central lee su carga cada 5 segundos y la manda a todos los paneles abiertos. Al conectarse, la lee una vez y otra un segundo después, para que el uso de CPU salga sin esperar 5 segundos. Por eso la CPU aparece un momento después que la memoria.
+
+Una máquina sin conexión no se lee: en cuanto el servidor central la pierde, deja de leerla y los paneles dejan de mostrar su carga.
+
+### Uso de CPU desde la lectura anterior
+<!-- capability: machine-stats; requirement: the-cpu-use-is-the-whole-machine-s-since-the-previous-reading -->
+
+El uso de CPU de una máquina es la parte del tiempo de todos sus núcleos que ha estado trabajando entre la lectura anterior y la actual, de 0 % a 100 %. No es una media desde que arrancó: refleja los últimos segundos. El de cada proceso se mide igual, como parte de la máquina entera, así que los procesos nunca suman más que la máquina. Por ejemplo, en una máquina de 8 núcleos donde solo `node` ocupa un núcleo entero, la máquina y `node` salen en torno al 13 %.
+
+En la primera lectura tras conectarse aún no hay con qué comparar, así que ni la máquina ni sus procesos tienen uso de CPU hasta la siguiente.
+
+### Uso de memoria
+<!-- capability: machine-stats; requirement: the-memory-use-counts-what-the-system-cannot-hand-out -->
+
+El uso de memoria cuenta lo que el sistema no puede dar a un programa nuevo sin recurrir al intercambio: la memoria total menos la disponible. En Linux, la disponible es la que el propio sistema da como tal; en un Mac, las páginas libres, inactivas y especulativas. Una máquina de 16 GB con 6 GB disponibles sale al 63 %, con «6,0 GB disponibles de 16,0 GB» en su detalle.
+
+### Temperatura de la CPU
+<!-- capability: machine-stats; requirement: the-temperature-is-the-hottest-cpu-sensor-the-machine-exposes -->
+
+La temperatura es la de la CPU, nunca la de otras piezas: los sensores del disco, la tarjeta gráfica o la de red no cuentan. En Linux es el sensor de CPU más caliente que la máquina ofrece (los de Intel, AMD y las placas tipo Raspberry Pi); un sensor del disco a 61 °C junto a uno de CPU a 54 °C da 54 °C.
+
+En un Mac, la temperatura sale de `macmon`, la media de la CPU que da, redondeada (47,6 °C se ve como 48 °C). Un Mac sin `macmon` instalado no muestra temperatura, pero sí todo lo demás.
+
+### Lo que falta se omite solo
+<!-- capability: machine-stats; requirement: a-value-the-machine-cannot-give-is-left-out-alone -->
+
+Si una máquina no puede dar un valor (la CPU, la memoria, la temperatura, los núcleos o los procesos), ese valor no sale y los demás sí. Un contenedor sin sensores de CPU, por ejemplo, muestra su CPU, su memoria, sus núcleos y sus procesos, sin temperatura.
+
+Si una lectura falla entera o tarda más de la cuenta, se sigue viendo la anterior y la máquina sigue funcionando en el panel como siempre. Si pasan 30 segundos sin ninguna lectura buena, la carga deja de verse hasta que vuelva a leerse.
+
+### La línea bajo cada máquina
+<!-- capability: machine-stats; requirement: the-list-shows-a-machine-s-load-under-its-name -->
+
+Bajo el nombre de cada máquina conectada, la lista muestra en pequeño una línea con los valores que se conocen, en este orden y redondeados: «CPU 23 % · Mem 61 % · 54 °C». Si falta alguno, la línea sale sin él, como «CPU 12 % · Mem 70 %» en un Mac sin `macmon`.
+
+Cuando la lista enseña una sola máquina, sin su nombre, la línea sale bajo el título «Espacios». Una máquina «sin conexión», o que aún no tiene lectura, no muestra línea.
+
+### Valores altos resaltados
+<!-- capability: machine-stats; requirement: high-values-are-set-apart -->
+
+Un uso de CPU o de memoria por encima del 90 % y una temperatura por encima de 80 °C salen en el color de aviso y en negrita, en la línea y en su detalle. La negrita hace que el aviso no dependa solo del color. Una máquina al 95 % de CPU, 40 % de memoria y 85 °C resalta «CPU 95 %» y «85 °C», y deja «Mem 40 %» como siempre. Justo en el umbral (90 % de memoria, 80 °C) no se resalta nada.
+
+### El detalle de la carga
+<!-- capability: machine-stats; requirement: the-load-line-s-detail -->
+
+Si dejas el ratón 0,2 segundos sobre la línea de carga de una máquina, al lado sale su detalle:
+
+- Los 5 procesos que más CPU usan, cada uno con su nombre y su porcentaje.
+- Los 5 procesos que más memoria usan, cada uno con su nombre y su tamaño en GB, con un decimal («postgres 1,3 GB»).
+- La memoria disponible sobre la total, como «6,2 GB disponibles de 16,0 GB».
+- El número de núcleos, como «8 núcleos».
+
+Justo después de conectarse la máquina aún no se conoce la CPU de sus procesos, así que el detalle sale sin esa lista y con todo lo demás.
+
+### El detalle se mantiene al día
+<!-- capability: machine-stats; requirement: the-load-line-s-detail-stays-current -->
+
+Mientras el detalle está abierto, se actualiza con cada lectura nueva sin que muevas el ratón: si `node` pasa del 13 % al 40 %, el detalle lo enseña. Si la máquina se queda «sin conexión», o su carga deja de verse, el detalle se cierra.
+
+### Con un toque en el móvil
+<!-- capability: machine-stats; requirement: a-tap-on-the-load-line-shows-its-detail-on-a-touch-screen -->
+
+En una pantalla táctil, un toque en la línea de carga de una máquina abre el mismo detalle a su lado, sin plegar la máquina ni abrir nada más. El siguiente toque, en cualquier sitio, lo cierra.

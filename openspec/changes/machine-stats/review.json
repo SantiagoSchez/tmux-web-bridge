@@ -1,0 +1,103 @@
+{
+  "version": 1,
+  "pr": 107,
+  "budget": {
+    "maxRounds": 3,
+    "extensions": [],
+    "resets": []
+  },
+  "rounds": [
+    {
+      "n": 1,
+      "budgetRound": 1,
+      "mode": "full",
+      "sha": "754b145483822559948c7d24e39a48277829683a",
+      "counted": true,
+      "source": "review-pr",
+      "at": "2026-11-30T22:24:24.854Z",
+      "counts": {
+        "critical": 0,
+        "required": 0,
+        "suggestion": 2,
+        "question": 0,
+        "nitpick": 2
+      }
+    }
+  ],
+  "findings": [
+    {
+      "line": 240,
+      "id": "R1-01",
+      "severity": "SUGGESTION",
+      "path": "server/src/machine-stats.test.ts",
+      "symbol": null,
+      "title": "Linux script tests depend on the host OS (uname picks the Darwin branch on a Mac)",
+      "origin": "introduced",
+      "round": 1,
+      "sha": "754b145483822559948c7d24e39a48277829683a",
+      "state": "open",
+      "fixedIn": null,
+      "reopened": 0,
+      "reason": null,
+      "score": 5,
+      "scoreReason": "The reviewer is right: the real-machine test and the four fake-/proc tests in machine-stats.test.ts branch on the host's uname and would fail on a Mac, but CI runs on Linux and the fix is a few lines, either the stub uname that macStubs already uses or the process.platform guard from files.test.ts, so it belongs in the final review comment rather than in a work item.",
+      "followUp": null
+    },
+    {
+      "line": 245,
+      "id": "R1-02",
+      "severity": "SUGGESTION",
+      "path": "web/src/components/Tree.tsx",
+      "symbol": "MachineLoad",
+      "title": "The load line button does nothing from the keyboard",
+      "origin": "introduced",
+      "round": 1,
+      "sha": "754b145483822559948c7d24e39a48277829683a",
+      "state": "dropped",
+      "fixedIn": null,
+      "reopened": 0,
+      "reason": null,
+      "score": 4,
+      "scoreReason": "The claim is correct, since onClick only acts after a touch pointer, but the impact is small: the other hover tips from useHoverTip don't open from the keyboard either, and the fix (open on a click with e.detail === 0, or drop the focus) is one line, better done now or never.",
+      "followUp": null
+    },
+    {
+      "line": 13,
+      "id": "R1-03",
+      "severity": "NITPICK",
+      "path": "web/src/components/HoverTip.tsx",
+      "symbol": null,
+      "title": "Module comment still says the tip is mouse only",
+      "origin": "introduced",
+      "round": 1,
+      "sha": "754b145483822559948c7d24e39a48277829683a",
+      "state": "dropped",
+      "fixedIn": null,
+      "reopened": 0,
+      "reason": null,
+      "score": null,
+      "scoreReason": null,
+      "followUp": null
+    },
+    {
+      "line": 253,
+      "id": "R1-04",
+      "severity": "NITPICK",
+      "path": "server/src/machine-stats.ts",
+      "symbol": "computeStats",
+      "title": "Process counter unit chosen by cpuTicks presence instead of os",
+      "origin": "introduced",
+      "round": 1,
+      "sha": "754b145483822559948c7d24e39a48277829683a",
+      "state": "dropped",
+      "fixedIn": null,
+      "reopened": 0,
+      "reason": null,
+      "score": null,
+      "scoreReason": null,
+      "followUp": null
+    }
+  ],
+  "escapes": [],
+  "outcome": null
+}
