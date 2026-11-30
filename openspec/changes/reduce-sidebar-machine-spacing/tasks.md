@@ -12,16 +12,16 @@
 
 - [x] 3.1 In `web/src/styles.css`, set `.host` `padding-top` from 16px to 8px and `.tree.compact .host` `padding-top` from 8px to 4px, leaving `.host-head`, `.host-toggle` and the space rows unchanged; verify with `git diff` that only those two values changed.
 - [x] 3.2 Check by hand in a browser, against an isolated hub with at least two machines, that the gap between machines is half of what it was in the detailed and the compact view, on a wide and on a phone-sized viewport, and that the first machine still clears the list's top edge.
-- [ ] 3.3 Commit the group with `/ka:commit` once `pnpm --filter web typecheck` passes; this first commit carries the change's OpenSpec artifacts.
+- [x] 3.3 Commit the group with `/ka:commit` once `pnpm --filter web typecheck` passes; this first commit carries the change's OpenSpec artifacts.
 
 ## 4. Run tests, typecheck and lint
 
-- [ ] 4.1 Run `pnpm --filter web typecheck` and verify it passes.
-- [ ] 4.2 Run `ka scope`; run `ka features-check` and `ka docs-check` when it lists them, or record them as not applicable.
+- [x] 4.1 Run `pnpm --filter web typecheck` and verify it passes.
+- [x] 4.2 Run `ka scope`; run `ka features-check` and `ka docs-check` when it lists them, or record them as not applicable.
 
 ## 5. Documentation and changelog
 
-- [ ] 5.1 Confirm no standards document describes the spacing (`/ka:update-docs` finds nothing to change), and add a changelog entry with `/ka:changelog` for the visible change.
+- [x] 5.1 Confirm no standards document describes the spacing (`/ka:update-docs` finds nothing to change), and add a changelog entry with `/ka:changelog` for the visible change.
 - [ ] 5.2 Commit the group with `/ka:commit`.
 
 ## 6. Review loop
