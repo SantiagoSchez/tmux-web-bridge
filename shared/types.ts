@@ -304,6 +304,8 @@ export interface HubSettings {
   dictationButton: DictationButton;
   /** Starts dictating, in the recording mode of dictationButton. See parseShortcut. */
   dictationShortcut: string;
+  /** «Enviar al terminar»: the hub presses Enter in the pane after typing a dictation (off: typed with a trailing space, no Enter). */
+  dictationSend: boolean;
   /** The key bar under the terminal on touch screens, in order. See shared/keybar.ts. */
   keybar: KeybarButton[];
   /** The size of the key bar's buttons, in % (see KEYBAR_SCALE_* in shared/keybar.ts). */

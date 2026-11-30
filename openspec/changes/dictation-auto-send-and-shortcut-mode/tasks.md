@@ -18,16 +18,21 @@
 - [x] 3.2 Add `dictationKeyStep` and the shared `MIN_HOLD_MS` (300 ms) to `shared/dictation.ts`; verify the tests of 3.1 pass.
 - [x] 3.3 Make `dictationKeyDown`, `dictationKeyUp` and `dictationBlur` in `web/src/dictation.ts` act on `dictationKeyStep` with `hubSettings.dictationButton`, show «Mantén pulsado el atajo mientras hablas» on `discard-short`, keep Escape and key repeat as they are, and still claim the shortcut's key-up from the terminal in tap mode; make `Mic.tsx` use the shared `MIN_HOLD_MS`. Verify `pnpm --filter web typecheck` passes.
 - [x] 3.4 Rename the «Botón 🎤» section of Ajustes › Dictado to «Modo de grabación» and make its description and the «Atajo de teclado» one follow the mode (design D4); verify by typecheck and by hand in 6.1.
-- [ ] 3.5 Commit the group with `/ka:commit` once `pnpm --filter server test` and the server and web typechecks pass; this first commit carries the change's OpenSpec artifacts.
+- [x] 3.5 Commit the group with `/ka:commit` once `pnpm --filter server test` and the server and web typechecks pass; this first commit carries the change's OpenSpec artifacts.
 
 ## 4. «Enviar al terminar»
 
-- [ ] 4.1 Extend the dictation settings test in `server/src/settings.test.ts`: `dictationSend` is `false` by default and for a `settings.json` without it, a boolean is kept and a non-boolean ignored. See it fail.
-- [ ] 4.2 Add `dictationSend: boolean` to `HubSettings` (`shared/types.ts`) with its comment, its default in `server/src/settings.ts` and its validation in `SettingsStore.update`; verify 4.1 passes.
-- [ ] 4.3 Write `server/src/paste.test.ts` (design D3) against an isolated tmux server: own `TMUX_TMPDIR`, `-L`, a wrapper that runs `tmux -f /dev/null`, `TMUX` and `TMUX_PANE` unset, a pane running `cat`. With `submit`, `capture-pane` shows the line echoed back by `cat`; without it, the line is typed and not echoed. See it fail.
-- [ ] 4.4 Move `pasteText` to `server/src/paste.ts` as `pasteIntoPane(exec, pane, text, { submit })` with the 150 ms pause before `send-keys Enter`; update its three callers in `server/src/index.ts`, and make `/api/dictate` submit, without the trailing space, when `dictationSend` is on and the text is not empty. Verify 4.3 passes.
-- [ ] 4.5 Audit the `HubSettings` payload: list every producer and consumer of the settings message and of `HubSettings` (`grep -rn "HubSettings\|t: 'settings'"` over server, shared, web and trello-extension) and confirm each handles `dictationSend` or does not need to; record the list here.
-- [ ] 4.6 Add the «Enviar al terminar» `Toggle` to Ajustes › Dictado, below «Modo de grabación», with its description; verify by typecheck and by hand in 6.1.
+- [x] 4.1 Extend the dictation settings test in `server/src/settings.test.ts`: `dictationSend` is `false` by default and for a `settings.json` without it, a boolean is kept and a non-boolean ignored. See it fail.
+- [x] 4.2 Add `dictationSend: boolean` to `HubSettings` (`shared/types.ts`) with its comment, its default in `server/src/settings.ts` and its validation in `SettingsStore.update`; verify 4.1 passes.
+- [x] 4.3 Write `server/src/paste.test.ts` (design D3) against an isolated tmux server: own `TMUX_TMPDIR`, its own socket (`-S` in a `/tmp` folder of its own), a wrapper that runs `tmux -f /dev/null`, `TMUX` and `TMUX_PANE` unset, a pane running `cat`. With `submit`, `capture-pane` shows the line echoed back by `cat`; without it, the line is typed and not echoed. See it fail.
+- [x] 4.4 Move `pasteText` to `server/src/paste.ts` as `pasteIntoPane(exec, pane, text, { submit })` with the 150 ms pause before `send-keys Enter`; update its three callers in `server/src/index.ts`, and make `/api/dictate` submit, without the trailing space, when `dictationSend` is on and the text is not empty. Verify 4.3 passes.
+- [x] 4.5 Audit the `HubSettings` payload: list every producer and consumer of the settings message and of `HubSettings` (`grep -rn "HubSettings\|t: 'settings'"` over server, shared, web and trello-extension) and confirm each handles `dictationSend` or does not need to; record the list here.
+  - `shared/types.ts`: `HubSettings` gains `dictationSend`; the `settings` client message (`Partial<HubSettings>`) and server message (`HubSettings`) carry it with no change.
+  - `server/src/settings.ts`: the default (`false`), the merge of an older `settings.json` with the defaults, and the validation in `update` (only a boolean).
+  - `server/src/index.ts`: broadcasts the settings on change and sends them on connect (whole object, no change); the client `settings` message goes to `settings.update`; `/api/dictate` reads `dictationSend`.
+  - `web/src/ws.ts` and `web/src/state.ts`: keep the whole object in `hubSettings` (no change). `web/src/components/Settings.tsx` sends `{ dictationSend }` (4.6); the other senders (`KeybarSettings`, `AccountRotation`, `Trello`, `Machines`, `ShortcutSettings`, `Folders`) send other keys and need no change.
+  - `trello-extension`: does not use `HubSettings`.
+- [x] 4.6 Add the «Enviar al terminar» `Toggle` to Ajustes › Dictado, below «Modo de grabación», with its description; verify by typecheck and by hand in 6.1.
 - [ ] 4.7 Commit the group with `/ka:commit` once `pnpm --filter server test` and the server and web typechecks pass.
 
 ## 5. Run tests, typecheck and lint

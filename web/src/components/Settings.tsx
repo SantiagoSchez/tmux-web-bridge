@@ -430,6 +430,12 @@ function DictationSettings() {
               ))}
             </div>
           </section>
+          <Toggle
+            title="Enviar al terminar"
+            desc="Al terminar de dictar, pulsa Enter después de escribir el texto en el panel, así se envía sin tocar nada más. Si no se entiende nada, no se envía nada."
+            on={s.dictationSend}
+            onChange={(on) => set({ dictationSend: on })}
+          />
           <section class="setting">
             <h3>Atajo de teclado</h3>
             <p class="dim small">
