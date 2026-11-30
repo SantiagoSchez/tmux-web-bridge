@@ -872,7 +872,7 @@ h3 {
 }
 
 .host {
-  padding-top: 16px;
+  padding-top: 8px;
 }
 .host.dragged {
   opacity: 0.4;
@@ -1273,7 +1273,7 @@ body.dragging-host * {
 /* The condensed list (Ajustes › Este dispositivo): each row one line, lower, less space between
    spaces; what goes under the name in the detailed one follows it, small, cut if it does not fit. */
 .tree.compact .host {
-  padding-top: 8px;
+  padding-top: 4px;
 }
 .tree.compact .host-toggle {
   min-height: 34px;
