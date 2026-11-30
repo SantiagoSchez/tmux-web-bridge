@@ -57,16 +57,19 @@
   - At 412×915 with touch emulation (CDP taps): a tap on «box»'s line showed its detail and the machine stayed unfolded; a tap elsewhere closed it. A tap on the line right after that did not open it: the «closed by this same tap» guard did not check where the closing tap landed. Fixed (`showHoverTip` skips only when that tap was on the line itself); then a tap opened it again and a second tap on the line closed it.
   - With a single machine the line showed under «Espacios», indented as under a machine's name; aligned it with the title (`.host-load.solo`).
   - Light theme not checked by hand: the line and the highlight use only theme custom properties (`--overlay1`, `--peach`).
-- [ ] 6.5 Commit the group with `/ka:commit` once `pnpm --filter web typecheck`, `pnpm --filter server test` and `pnpm --filter server typecheck` pass.
+- [x] 6.5 Commit the group with `/ka:commit` once `pnpm --filter web typecheck`, `pnpm --filter server test` and `pnpm --filter server typecheck` pass.
 
 ## 7. Run tests, typecheck and lint
 
-- [ ] 7.1 Run `pnpm --filter server test`, `pnpm --filter server typecheck` and `pnpm --filter web typecheck` and verify they pass.
-- [ ] 7.2 Run `ka scope`; run `ka features-check` and `ka docs-check` when it lists them, or record them as not applicable.
+- [x] 7.1 Run `pnpm --filter server test`, `pnpm --filter server typecheck` and `pnpm --filter web typecheck` and verify they pass.
+  - Server tests: 670 pass, 0 fail; both typechecks exit 0.
+- [x] 7.2 Run `ka scope`; run `ka features-check` and `ka docs-check` when it lists them, or record them as not applicable.
+  - `ka scope` lists both. `ka features-check` exits 0 with the 10 `machine-stats` requirements pending for the catalogue step; `ka docs-check` exits 0 with no dead reference.
 
 ## 8. Documentation and changelog
 
-- [ ] 8.1 Run `/ka:update-docs` (a new websocket message and a flow visible to the end user) and add a changelog entry with `/ka:changelog`; mention in it that a Mac shows its temperature only with `macmon` installed.
+- [x] 8.1 Run `/ka:update-docs` (a new websocket message and a flow visible to the end user) and add a changelog entry with `/ka:changelog`; mention in it that a Mac shows its temperature only with `macmon` installed.
+  - `docs/dev-standards/server-standards.md` › Conventions: one line on what the hub reads of the machine itself going into `MachineStatsReader`'s script, apart from the poll, as its own `machineStats` message; and `LC_ALL=C` for a script that prints decimal numbers. `docs/dev-standards/web-standards.md` › Conventions: `showHoverTip` for a detail a touch screen needs too; › Testing: `machine-stats.ts` among the `shared/` modules tested from `server`. Changelog entry: `added`, scope `web`, Issue 106, with the `macmon` note. Nothing renamed or removed, so no stale reference to look for.
 - [ ] 8.2 Commit the group with `/ka:commit`.
 
 ## 9. Review loop

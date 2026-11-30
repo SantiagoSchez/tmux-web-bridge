@@ -1,0 +1,7 @@
+{
+  "type": "added",
+  "scope": "web",
+  "description": "Bajo el nombre de cada máquina de la lista aparece su uso de CPU, su uso de memoria y su temperatura, por ejemplo «CPU 23 % · Mem 61 % · 54 °C», actualizados cada 5 segundos; los valores altos (más del 90 % o más de 80 °C) se resaltan. Al dejar el ratón encima, o con un toque en el móvil, se ven los 5 procesos que más CPU y más memoria usan, la memoria disponible en GB y el número de núcleos. En un Mac la temperatura solo sale si tiene instalado macmon (brew install macmon)",
+  "issue": "106",
+  "breaking": false
+}
