@@ -66,7 +66,9 @@
   - Checked 2026-11-30: 558 server tests and both typechecks pass. Against the isolated hub, with the space on «server» and the panel's terminal on «claude», dragging «claude» last left tmux with server, logs, claude; the space still on `@1`, the panel's `_tw-` session on `@0` and its terminal still showing claude's text. With CDP touch emulation, a tap 150 ms after a drop opened the row (it did not before the `pointerdown` stop: Chrome sends no click after a touch drag), a long press released without moving opened nothing, and a `contextmenu` during a pending long press was prevented and one with no finger down was not. With the mouse, the click after a drop was swallowed and the next click opened the row.
 - [x] 8.9 Commit the group with `/ka:commit`.
 - [x] 8.10 Open the pull request with `/ka:commit --pr`.
-- [ ] 8.11 Run `/ka:review-pr` in rounds as the bounded review loop says; tick only once `ka review-rounds gate` passes and the pending suggestions have gone through `ka-evaluator`.
+- [x] 8.11 Fix R1-01 of the first review round (design D3, the scenario «Two moves in a row»): in `server/src/reorder.test.ts`, add a case that sends two `orderWindows` of one space at once (`Promise.all`), the second computed on the order the first leaves (a, b, c → b, a, c → b, c, a), and checks tmux ends on b, c, a; see it fail. Then run `orderSpaces` and `orderWindows` of one machine one after another through a queue per `HostMonitor` in `server/src/actions.ts`, so a failed action does not block the next; see it pass. Make the `orderSpaces` case of that file build its own spaces instead of relying on the earlier cases (R1 SUGGESTION), say «Lista de sesiones inválida» / «Lista de ventanas inválida» in the plural (R1 NITPICK), and drop the `!` of the `swapped` test helper (R1 NITPICK). Run `pnpm --filter server test` and `pnpm --filter server typecheck`.
+- [x] 8.12 Commit the group with `/ka:commit`.
+- [ ] 8.13 Run `/ka:review-pr` in rounds as the bounded review loop says; tick only once `ka review-rounds gate` passes and the pending suggestions have gone through `ka-evaluator`.
 
 ## 9. Feature catalogue
 

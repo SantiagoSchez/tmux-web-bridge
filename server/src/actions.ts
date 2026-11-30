@@ -360,14 +360,28 @@ async function reboot(host: HostMonitor): Promise<void> {
 }
 
 /** Ids from a client, each checked with `re`; anything but an array of strings is refused. */
-function checkIds(ids: unknown, re: RegExp, what: string): string[] {
-  if (!Array.isArray(ids)) throw new Error(`Lista de ${what} inválida`);
+function checkIds(ids: unknown, re: RegExp, what: string, list: string): string[] {
+  if (!Array.isArray(ids)) throw new Error(`Lista de ${list} inválida`);
   return ids.map((id) => check(String(id), re, what));
 }
 
 /** Whether `ids` holds exactly the ids of `current`, each once, in any order (as many, and every one there). */
 function sameIds(ids: string[], current: string[]): boolean {
   return ids.length === current.length && current.every((id) => ids.includes(id));
+}
+
+/** The last reorder queued on each machine. */
+const reorders = new WeakMap<HostMonitor, Promise<unknown>>();
+
+/**
+ * Runs a reorder of `host` once the ones before it have finished, failed or not: each reads
+ * tmux and computes its change from what it read, so two at once (two «Subir» in a row)
+ * would both start from the order before the first.
+ */
+function inTurn<T>(host: HostMonitor, run: () => Promise<T>): Promise<T> {
+  const next = (reorders.get(host) ?? Promise.resolve()).catch(() => {}).then(run);
+  reorders.set(host, next);
+  return next;
 }
 
 /** One tmux call for several commands, separated by ';'. */
@@ -381,7 +395,7 @@ function chain(commands: string[][]): string[] {
  * changes nothing. The kit's renumber keeps this order from then on.
  */
 async function orderSpaces(host: HostMonitor, sessions: unknown): Promise<void> {
-  const ids = checkIds(sessions, SESSION_ID, 'sesión');
+  const ids = checkIds(sessions, SESSION_ID, 'sesión', 'sesiones');
   // In the list's order; tmux lists them by name.
   const current = (await host.exec.runFormat(['list-sessions', '-F', '#{session_id}\t#{@space_num}\t#{session_name}']))
     .split('\n')
@@ -427,7 +441,7 @@ export function windowSwaps(current: { id: string; index: number }[], order: str
  */
 async function orderWindows(host: HostMonitor, session: string, windows: unknown): Promise<void> {
   const target = check(session, SESSION_ID, 'sesión');
-  const ids = checkIds(windows, WINDOW_ID, 'ventana');
+  const ids = checkIds(windows, WINDOW_ID, 'ventana', 'ventanas');
   const current = (await host.exec.runFormat(['list-windows', '-t', target, '-F', '#{window_id}\t#{window_index}']))
     .split('\n')
     .filter(Boolean)
@@ -490,9 +504,9 @@ export async function runAction(
       await run(['kill-session', '-t', check(action.session, SESSION_ID, 'sesión')]);
       return;
     case 'orderSpaces':
-      return orderSpaces(host, action.sessions);
+      return inTurn(host, () => orderSpaces(host, action.sessions));
     case 'orderWindows':
-      return orderWindows(host, action.session, action.windows);
+      return inTurn(host, () => orderWindows(host, action.session, action.windows));
     case 'newWindow': {
       if (action.folder !== undefined) return openFolderWindow(host, machine, { ...action, folder: action.folder });
       const session = check(action.session, SESSION_ID, 'sesión');

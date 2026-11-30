@@ -83,8 +83,22 @@ test('moving a window linked into another session leaves that session as it was'
   assert.equal(await listed('otra'), '0 mine\n1 two');
 });
 
+test('two moves of one space sent at once end on the order the second one asked for', { skip: !realTmux && 'no tmux here' }, async () => {
+  const s = await space('seguidas', ['a', 'b', 'c']);
+  // Two «Bajar» on «a»: the panel computes the second on the order the first leaves.
+  await Promise.all([
+    runAction(host, { op: 'orderWindows', session: s.id, windows: [s.w.b, s.w.a, s.w.c] }),
+    runAction(host, { op: 'orderWindows', session: s.id, windows: [s.w.b, s.w.c, s.w.a] }),
+  ]);
+
+  assert.equal(await listed('seguidas'), '0 b\n1 c\n2 a');
+});
+
 test("orderSpaces numbers the machine's spaces in the order received, leaving out the panel's sessions", { skip: !realTmux && 'no tmux here' }, async () => {
+  // Spaces of its own, so the case runs alone too; with the others' as well when they ran.
+  await space('primero', ['sh']);
   await space('ultimo', ['sh']);
+  await tmux('new-session', '-d', '-t', '=primero', '-s', '_tw-orden');
   const all = (await tmux('list-sessions', '-F', '#{session_id}\t#{session_name}')).split('\n').map((l) => l.split('\t'));
   const order = all.filter(([, name]) => !name.startsWith('_tw-')).reverse();
 
@@ -95,5 +109,5 @@ test("orderSpaces numbers the machine's spaces in the order received, leaving ou
     order.map(([, name]) => nums[name]),
     order.map((_, i) => String(i + 1)),
   );
-  assert.equal(nums['_tw-prueba'], '');
+  assert.equal(nums['_tw-orden'], '');
 });

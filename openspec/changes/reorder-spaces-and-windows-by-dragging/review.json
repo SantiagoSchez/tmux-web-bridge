@@ -1,0 +1,103 @@
+{
+  "version": 1,
+  "pr": 94,
+  "budget": {
+    "maxRounds": 3,
+    "extensions": [],
+    "resets": []
+  },
+  "rounds": [
+    {
+      "n": 1,
+      "budgetRound": 1,
+      "mode": "full",
+      "sha": "5cedaeff73e083b832be0d5dae17102a019d3718",
+      "counted": true,
+      "source": "review-pr",
+      "at": "2026-11-30T13:44:37.418Z",
+      "counts": {
+        "critical": 0,
+        "required": 1,
+        "suggestion": 1,
+        "question": 0,
+        "nitpick": 2
+      }
+    }
+  ],
+  "findings": [
+    {
+      "id": "R1-01",
+      "severity": "REQUIRED",
+      "path": "server/src/actions.ts",
+      "symbol": "orderWindows",
+      "line": 439,
+      "title": "Two concurrent orderWindows of one space compute swaps from a stale read and leave an order nobody asked for",
+      "origin": "introduced",
+      "round": 1,
+      "sha": "5cedaeff73e083b832be0d5dae17102a019d3718",
+      "state": "open",
+      "fixedIn": null,
+      "reopened": 0,
+      "reason": null,
+      "score": null,
+      "scoreReason": null,
+      "followUp": null
+    },
+    {
+      "id": "R1-02",
+      "severity": "SUGGESTION",
+      "path": "server/src/reorder.test.ts",
+      "symbol": null,
+      "line": 86,
+      "title": "The orderSpaces real-tmux test depends on the sessions earlier tests leave and fails alone",
+      "origin": "introduced",
+      "round": 1,
+      "sha": "5cedaeff73e083b832be0d5dae17102a019d3718",
+      "state": "open",
+      "fixedIn": null,
+      "reopened": 0,
+      "reason": null,
+      "score": null,
+      "scoreReason": null,
+      "followUp": null
+    },
+    {
+      "id": "R1-03",
+      "severity": "NITPICK",
+      "path": "server/src/actions.ts",
+      "symbol": "checkIds",
+      "line": 364,
+      "title": "Error reads «Lista de sesión inválida»: use the plural",
+      "origin": "introduced",
+      "round": 1,
+      "sha": "5cedaeff73e083b832be0d5dae17102a019d3718",
+      "state": "open",
+      "fixedIn": null,
+      "reopened": 0,
+      "reason": null,
+      "score": null,
+      "scoreReason": null,
+      "followUp": null
+    },
+    {
+      "id": "R1-04",
+      "severity": "NITPICK",
+      "path": "server/src/actions.test.ts",
+      "symbol": "swapped",
+      "line": 214,
+      "title": "Non-null assertions in the swapped test helper",
+      "origin": "introduced",
+      "round": 1,
+      "sha": "5cedaeff73e083b832be0d5dae17102a019d3718",
+      "state": "open",
+      "fixedIn": null,
+      "reopened": 0,
+      "reason": null,
+      "score": null,
+      "scoreReason": null,
+      "followUp": null
+    }
+  ],
+  "escapes": [],
+  "outcome": null
+}

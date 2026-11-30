@@ -65,6 +65,8 @@ web (Tree.tsx drag or menus.ts)          hub (index.ts → actions.ts)          
 
 **Decision.** Two new `ActionOp` variants: `{ op: 'orderSpaces'; sessions: string[] }` and `{ op: 'orderWindows'; session: string; windows: string[] }`. The hub validates every id with its regex, reads the machine's current spaces (`list-sessions`, without the panel's `_tw-` sessions) or the space's current windows (`list-windows -t <session>`), and runs the change only when the ids received are exactly those, in any order; otherwise it throws «La lista de espacios ha cambiado: vuelve a intentarlo» (or «… de ventanas …»). A list already in the current order changes nothing.
 
+The reorder actions of one machine run one after another (a queue per machine in `actions.ts`): each reads tmux and computes its change from what it read, so two sent at once (two «Subir» in a row from a menu, the second computed on the panel's copy that already shows the first) would both read the order before the first and leave an order nobody asked for. `orderSpaces` writes absolute numbers, but it goes through the same queue so the order of the two kinds of action does not depend on timing either.
+
 **Alternatives.** A move by index (`{ op: 'moveSpace'; session; index }`): smaller, but an index computed on a stale list moves the wrong place without anyone noticing. The full order matches how `hostOrder` already works and makes the stale case detectable.
 
 ### D4. Windows are reordered by swapping indices

@@ -211,8 +211,10 @@ test(
 function swapped(current: { id: string; index: number }[], swaps: [string, string][]): { id: string; index: number }[] {
   const at = new Map(current.map((w) => [w.id, w.index]));
   for (const [a, b] of swaps) {
-    const ia = at.get(a)!;
-    at.set(a, at.get(b)!);
+    const ia = at.get(a);
+    const ib = at.get(b);
+    if (ia === undefined || ib === undefined) return assert.fail(`swap of an unknown window: ${a} ${b}`);
+    at.set(a, ib);
     at.set(b, ia);
   }
   return [...at].map(([id, index]) => ({ id, index })).sort((x, y) => x.index - y.index);

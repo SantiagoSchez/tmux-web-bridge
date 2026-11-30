@@ -38,6 +38,12 @@ The owner SHALL be able to drag a window up or down among the windows of its spa
 - **WHEN** the owner drags «claude» below «logs» and drops it
 - **THEN** the space lists «1 server», «2 logs», «3 claude», tmux's indices match, and «claude» is still open in the panel
 
+#### Scenario: Two moves in a row
+
+- **GIVEN** a space with the windows «1 a», «2 b» and «3 c»
+- **WHEN** the owner chooses «Bajar» on «a» and, before the first move is done, «Bajar» on «a» again
+- **THEN** the space lists «1 b», «2 c», «3 a», as the panel showed after the second choice
+
 #### Scenario: A window stays in its space
 
 - **GIVEN** a window being dragged
