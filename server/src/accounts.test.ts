@@ -1228,6 +1228,60 @@ test('a machine added after the hub started leaves the removed account when it c
   }
 }));
 
+test("a pending machine whose files named another account, seen after a /login with it, keeps its new login and is not moved", withDir(async (dir) => {
+  if (process.platform !== 'linux') return;
+  const store = new AccountStore(dir);
+  // Its file named s3, its login was s1's (filed under s1 once Anthropic said so).
+  store.observe('mac', { oauthAccount: oauthAccount('s3'), cred: cred('s1') });
+  store.moveLogin(store.get(S3)!.logins[0].id, oauthAccount('s1'));
+  store.addLogin(oauthAccount('s2'), cred('s2'), {});
+  const hosts = new Map([['mac', liveMachine(dir, 'mac', seen('s1'), 'error').host]]);
+  const manager = new AccountManager(store, hosts, fakeAnthropic().fetch);
+  assert.deepEqual(await manager.run({ op: 'remove', account: S1 }), [{ host: 'mac', did: 'pending' }]);
+  // The owner runs /login with s3 on it before the hub moves it.
+  hosts.set('mac', liveMachine(join(dir, 'later'), 'mac', seen('s3', cred('s3-new'))).host);
+  await manager.inspect('mac', true);
+  assert.equal(machineLogin(join(dir, 'later'), 'mac'), 'rt-s3-new');
+  assert.equal(store.hostAccount('mac'), S3);
+  assert.equal(store.leavingAccount('mac'), null);
+  assert.equal(store.get(S1), undefined);
+}));
+
+test('a pending machine whose files name the removed account while its valid login is of another one is shown on that one, not moved', withDir(async (dir) => {
+  if (process.platform !== 'linux') return;
+  const store = new AccountStore(dir);
+  // Its file names s1, its login is s2's (not yet asked: filed under s1).
+  const mixedUp: HostLogin = { oauthAccount: oauthAccount('s1'), cred: cred('s2') };
+  store.observe('mac', mixedUp);
+  store.addLogin(oauthAccount('s3'), cred('s3'), {});
+  const mac = liveMachine(dir, 'mac', mixedUp, 'error');
+  const manager = new AccountManager(store, new Map([['mac', mac.host]]), fakeAnthropic().fetch);
+  assert.deepEqual(await manager.run({ op: 'remove', account: S1 }), [{ host: 'mac', did: 'pending' }]);
+  await manager.inspect('mac', true);
+  assert.equal(machineLogin(dir, 'mac'), 'rt-s2');
+  assert.equal(store.hostAccount('mac'), S2);
+  assert.equal(store.leavingAccount('mac'), null);
+  assert.equal(store.get(S1), undefined);
+  // A later look leaves it there.
+  await manager.inspect('mac', true);
+  assert.equal(store.hostAccount('mac'), S2);
+  assert.equal(store.get(S1), undefined);
+}));
+
+test("a pending machine whose login Anthropic refuses (a cancelled account) is moved all the same", withDir(async (dir) => {
+  if (process.platform !== 'linux') return;
+  const store = new AccountStore(dir);
+  // fakeAnthropic answers 401 for this token, as for an account that no longer exists.
+  const cancelled = seen('s1', cred('gone'));
+  store.observe('mac', cancelled);
+  store.addLogin(oauthAccount('s2'), cred('s2'), {});
+  const manager = new AccountManager(store, new Map([['mac', liveMachine(dir, 'mac', cancelled, 'error').host]]), fakeAnthropic().fetch);
+  assert.deepEqual(await manager.run({ op: 'remove', account: S1 }), [{ host: 'mac', did: 'pending' }]);
+  await manager.inspect('mac', true);
+  assert.equal(machineLogin(dir, 'mac'), 'rt-s2');
+  assert.equal(store.leavingAccount('mac'), null);
+}));
+
 test('a failed move is reported, stays pending, waits 5 minutes and is tried again at a later look', withDir(async (dir) => {
   if (process.platform !== 'linux') return;
   const store = new AccountStore(dir);

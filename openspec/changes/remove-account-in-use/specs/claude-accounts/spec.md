@@ -116,7 +116,7 @@ When a machine on a removed account is not connected, the removal SHALL go ahead
 
 ### Requirement: The removed account's login is not adopted again
 
-While a machine's move off a removed account is pending, the hub SHALL NOT adopt that machine's login of the removed account, so the account SHALL NOT reappear in the panel; the panel SHALL show the machine with no account meanwhile. Once nothing is pending for the machine, a new login there with that account SHALL be adopted as any other. Adding the account again from the panel, or the account coming back through a new login on any machine, SHALL cancel every pending move off it.
+While a machine's move off a removed account is pending, the hub SHALL NOT adopt its login of that account, told by the account its files name, and SHALL show the machine with no account. Once nothing is pending for the machine, a new login there with that account SHALL be adopted as any other. The account coming back, from the panel or through a new login on any machine, SHALL cancel every pending move off it.
 
 #### Scenario: The old login seen again
 
@@ -147,6 +147,22 @@ While a machine's move off a removed account is pending, the hub SHALL NOT adopt
 - **GIVEN** s1 was removed; `linux-box` was moved to s2, and `mac`'s move off s1 is pending
 - **WHEN** the owner runs `/login` on `linux-box` with s1, the hub looks at it, and `mac` connects afterwards
 - **THEN** s1 is in the panel again, nothing is pending for `mac`, and the hub shows `mac` on s1
+
+### Requirement: A pending machine's login of another account is kept
+
+Before it moves a machine whose move off a removed account is pending, after looking at it, the hub SHALL ask Anthropic whose the machine's login is when its token still works. A login Anthropic says is of another account SHALL be adopted under that account, the machine SHALL NOT be moved, and nothing SHALL stay pending for it. When the answer is the removed account, or there is no answer, the move SHALL go ahead.
+
+#### Scenario: A /login by hand with the account the machine's files named
+
+- **GIVEN** `mac`'s `~/.claude.json` named account s3 while its login was s1's, and `mac`'s move off removed account s1 is pending
+- **WHEN** the owner runs `/login` on `mac` with s3 and the hub looks at it
+- **THEN** the panel shows `mac` on s3, its new login is kept, and nothing is pending for `mac` any more
+
+#### Scenario: A login of another account under files that name the removed one
+
+- **GIVEN** `mac`'s `~/.claude.json` names removed account s1 while its login, still valid, is of account s2, and `mac`'s move off s1 is pending
+- **WHEN** the hub looks at `mac`
+- **THEN** the panel shows `mac` on s2, s1 does not reappear, and `mac` is not switched
 
 ### Requirement: The confirm dialog says what happens to each machine
 

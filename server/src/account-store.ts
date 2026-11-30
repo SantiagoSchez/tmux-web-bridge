@@ -306,6 +306,24 @@ export class AccountStore {
     this.save();
   }
 
+  /**
+   * A pending machine's login turned out (Anthropic's profile) to be of `owner`, not of the
+   * removed account its files made it look like: adopted there, confirmed, and nothing is
+   * pending for the machine any more.
+   */
+  keepLogin(host: string, seen: HostLogin, owner: Record<string, unknown>): void {
+    if (!usable(seen) || !accountId(owner)) return;
+    delete this.data.leaving[host];
+    this.adopt(host, { oauthAccount: owner, cred: seen.cred });
+    const mine = this.hostLogin(host);
+    if (mine) {
+      mine.login.confirmed = true;
+      const named = accountId(seen.oauthAccount);
+      if (named && named !== mine.acc.id) mine.login.configAccount = named;
+    }
+    this.save();
+  }
+
   /** A logout went through: what the machine had goes back (takeBack), and the machine has no account now. */
   commitLogout(host: string, outgoing: HostLogin): void {
     this.takeBack(host, outgoing);

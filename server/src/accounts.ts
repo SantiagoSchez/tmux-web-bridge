@@ -122,7 +122,7 @@ export class AccountManager extends EventEmitter {
         if (this.store.observe(hostId, snap)) this.changed();
         // Still on an account the owner removed: off it now, unless a try failed a moment ago.
         if (this.store.leavingAccount(hostId) && Date.now() >= (this.retireAt.get(hostId) ?? 0)) {
-          await this.retire(hostId);
+          if (!(await this.keptAsOwn(hostId, snap))) await this.retire(hostId);
           return;
         }
         // A new token is filed under the account ~/.claude.json names: ask whose it is
@@ -341,6 +341,33 @@ export class AccountManager extends EventEmitter {
         if (!ok) setTimeout(() => void this.inspect(hostId, true), 1000);
       }
     });
+  }
+
+  /**
+   * Whether a pending machine's login, told by the account its files name, is in fact of
+   * another account than the removed one (a /login by hand, or files that name the wrong
+   * account): Anthropic is asked, and such a login is kept where it belongs instead of the
+   * machine being moved. No answer (a cancelled account's token is refused) moves it.
+   */
+  private async keptAsOwn(hostId: string, snap: HostSnapshot): Promise<boolean> {
+    const leave = this.store.leavingAccount(hostId);
+    if (!leave || !snap.cred?.accessToken || snap.cred.expiresAt - Date.now() < 60_000) return false;
+    let prof: Profile;
+    try {
+      prof = await fetchProfile(snap.cred.accessToken, this.doFetch);
+    } catch {
+      return false;
+    }
+    if (!prof.accountUuid || !prof.orgUuid) return false;
+    const owner = `${prof.accountUuid}:${prof.orgUuid}`;
+    if (owner === leave) return false;
+    // Switched, or nothing left to leave, while Anthropic answered.
+    if (this.switching.has(hostId) || this.store.leavingAccount(hostId) !== leave) return true;
+    this.store.keepLogin(hostId, snap, prof.oauthAccount);
+    this.store.setProfile(owner, { plan: prof.plan, orgName: prof.orgName });
+    this.changed();
+    console.log(`[cuentas] ${hostId}: su login es de ${this.store.get(owner)?.alias ?? owner}, no de la cuenta quitada: se queda con él`);
+    return true;
   }
 
   /** The accounts as the automatic switch sees them (shared/rotation.ts), with the statusline readings. */
