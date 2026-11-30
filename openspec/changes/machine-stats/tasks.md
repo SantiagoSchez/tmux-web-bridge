@@ -71,12 +71,16 @@
 - [x] 8.1 Run `/ka:update-docs` (a new websocket message and a flow visible to the end user) and add a changelog entry with `/ka:changelog`; mention in it that a Mac shows its temperature only with `macmon` installed.
   - `docs/dev-standards/server-standards.md` › Conventions: one line on what the hub reads of the machine itself going into `MachineStatsReader`'s script, apart from the poll, as its own `machineStats` message; and `LC_ALL=C` for a script that prints decimal numbers. `docs/dev-standards/web-standards.md` › Conventions: `showHoverTip` for a detail a touch screen needs too; › Testing: `machine-stats.ts` among the `shared/` modules tested from `server`. Changelog entry: `added`, scope `web`, Issue 106, with the `macmon` note. Nothing renamed or removed, so no stale reference to look for.
 - [x] 8.2 Commit the group with `/ka:commit`.
+- [x] 8.3 Update `README.md` (from the adversarial review, finding MEDIUM): a line in «Todas tus máquinas en un solo panel» on the load under each machine, its highlight, its detail on hover or tap and the reduced header; and the optional `macmon` of a Mac, in that line and in the machines' setup details.
+  - «Carga de cada máquina» added after «Detalles al pasar el ratón»; a «macOS» bullet added to the «Linux, WSL…» details of «Añade tus máquinas», whose summary now starts with macOS.
+- [x] 8.4 Commit the README with `/ka:commit`.
 
 ## 9. Review loop
 
 - [x] 9.1 Run `/opsx:verify` and fix what it reports through the artifacts.
   - 10/10 requirements implemented (`server/src/machine-stats.ts`, `shared/machine-stats.ts`, `server/src/index.ts`, `web/src/components/Tree.tsx` `MachineLoad`, `web/src/components/HoverTip.tsx` `statsTip`/`showHoverTip`); the hub's scenarios are covered by `server/src/machine-stats.test.ts`, the panel's by the hand check of 6.4. D1–D7 followed. One warning fixed in the artifacts: D7 said the touch is recorded on `pointerdown`, the code records it on `pointerup`. One suggestion applied: `psSeconds` is no longer exported (only `parseStats` uses it). The adversarial review's decision (applies: a new message payload and new wiring) matches the diff. Remaining tasks are the review loop, the catalogue and the human review.
-- [ ] 9.2 Run `/ka:adversarial-review machine-stats`: it applies because the change adds a websocket message payload (`machineStats`) and changes the hub's dependency wiring (a reader per machine started in `attachHost` and stopped in `detachHost`).
+- [x] 9.2 Run `/ka:adversarial-review machine-stats`: it applies because the change adds a websocket message payload (`machineStats`) and changes the hub's dependency wiring (a reader per machine started in `attachHost` and stopped in `detachHost`).
+  - One MEDIUM: the README did not tell the new line nor the optional `macmon` of a Mac; fixed through task 8.3. Six LOW, not blocking: the macOS interval includes the SSH latency; machines are read with no panel open; `k10temp`'s Tctl offset on older Ryzen reads high; the line opens its detail with a touch or the mouse but not from the keyboard; non-null assertions in the tests; the `index.ts` wiring has no automated test (the boot smoke test of 5.2 covers it). The README fix touches no payload, wiring or migration, so the review does not run again.
 - [ ] 9.3 Open the pull request with `/ka:commit --pr`.
 - [ ] 9.4 Run `/ka:review-pr` in rounds as the bounded review loop says; tick only once `ka review-rounds gate` passes and pending suggestions have gone through `ka-evaluator`.
 
