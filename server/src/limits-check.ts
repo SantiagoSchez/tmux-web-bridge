@@ -65,16 +65,34 @@ export interface LimitsCheck {
 }
 
 /**
+ * Whether a reading is of an account the owner removed: published under one of the
+ * `removed` emails, whenever, and no account the hub keeps has that email. After the
+ * removal, a reading under it comes from a machine still leaving the account, or from a
+ * Claude Code the hub does not look at (another config folder of a machine, a login
+ * without a refresh token): both are dropped until the account is added again.
+ */
+function ofRemoved(l: RateLimits, accounts: ClaudeAccount[], removed: ReadonlySet<string>): boolean {
+  return l.account !== undefined && removed.has(l.account) && !accounts.some((a) => a.email === l.account);
+}
+
+/**
  * Checks every host's statusline readings against the hub's own reading of the
  * account with their email. A reading is only checked when exactly one account has
  * that email: with two, it cannot tell which one it is of (the panel ignores it then).
+ * The readings of a removed account (`removed`, see ofRemoved) are dropped.
  */
-export function checkLimits(hosts: HostInfo[], accounts: ClaudeAccount[], now: number): LimitsCheck {
+export function checkLimits(
+  hosts: HostInfo[],
+  accounts: ClaudeAccount[],
+  now: number,
+  removed: ReadonlySet<string> = new Set(),
+): LimitsCheck {
   const kept = new Map<string, RateLimits[]>();
   const mislabelledOn = new Map<string, string[]>();
   for (const host of hosts) {
     const list: RateLimits[] = [];
     for (const l of host.limits ?? []) {
+      if (ofRemoved(l, accounts, removed)) continue;
       const same = accounts.filter((a) => a.email === l.account);
       const acc = same.length === 1 ? same[0] : undefined;
       if (acc && isForeign(l, acc.usage, now)) {

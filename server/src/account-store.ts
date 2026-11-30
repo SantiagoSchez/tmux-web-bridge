@@ -56,6 +56,13 @@ interface StoreFile {
    * meanwhile, or the account would come back. A file from before it has none.
    */
   leaving: Record<string, Leaving>;
+  /**
+   * The emails of the accounts the owner removed: the statusline readings published under
+   * them are not shown. Forgotten only when the account comes back, since a machine that
+   * does not run Claude Code keeps its last reading as long as its tmux runs. A file from
+   * before it has none.
+   */
+  removedEmails: string[];
 }
 
 /** The removed account a machine must leave. */
@@ -93,12 +100,12 @@ function usable(l: HostLogin): l is { oauthAccount: Record<string, unknown>; cre
  */
 export class AccountStore {
   private readonly file: string;
-  private data: StoreFile = { accounts: [], hosts: {}, leaving: {} };
+  private data: StoreFile = { accounts: [], hosts: {}, leaving: {}, removedEmails: [] };
 
   constructor(dataDir: string) {
     this.file = join(dataDir, 'accounts.json');
     try {
-      if (existsSync(this.file)) this.data = { accounts: [], hosts: {}, leaving: {}, ...JSON.parse(readFileSync(this.file, 'utf8')) };
+      if (existsSync(this.file)) this.data = { accounts: [], hosts: {}, leaving: {}, removedEmails: [], ...JSON.parse(readFileSync(this.file, 'utf8')) };
     } catch (err) {
       // Never start over silently: that would drop every login. Better to stop the hub.
       throw new Error(`No se puede leer ${this.file}: ${(err as Error).message}`);
@@ -130,6 +137,11 @@ export class AccountStore {
     return !!leave && !!named && (named === leave.account || named === leave.named);
   }
 
+  /** The emails of the accounts the owner removed that have not come back. */
+  removedEmails(): Set<string> {
+    return new Set(this.data.removedEmails);
+  }
+
   save(): void {
     const tmp = `${this.file}.tmp`;
     writeFileSync(tmp, JSON.stringify(this.data, null, 1), { mode: 0o600 });
@@ -152,6 +164,7 @@ export class AccountStore {
       this.data.accounts.push(acc);
       // A removed account back (from the panel or a new /login): no machine must leave it any more.
       for (const [host, leave] of Object.entries(this.data.leaving)) if (leave.account === id) delete this.data.leaving[host];
+      this.data.removedEmails = this.data.removedEmails.filter((e) => e !== email);
     } else {
       // What Claude Code wrote there is fresher than ours (it reads the profile itself).
       acc.oauthAccount = { ...acc.oauthAccount, ...oauthAccount };
@@ -457,7 +470,8 @@ export class AccountStore {
   /**
    * Forgets an account and every login of it. Each machine on it that is still in the
    * panel (`panel`) must leave it (see `leaving`), and is returned; one no longer in the
-   * panel is only left with no account.
+   * panel is only left with no account. Its email is kept among the removed ones
+   * (see `removedEmails`).
    */
   remove(id: string, panel: string[]): string[] {
     const acc = this.get(id);
@@ -470,6 +484,7 @@ export class AccountStore {
       const named = acc.logins.find((l) => l.host === host)?.configAccount;
       this.data.leaving[host] = named ? { account: id, named } : { account: id };
     }
+    if (acc.email && !this.data.removedEmails.includes(acc.email)) this.data.removedEmails.push(acc.email);
     this.save();
     return on.filter((h) => panel.includes(h));
   }

@@ -71,6 +71,11 @@ export class AccountManager extends EventEmitter {
     return this.store.info([...this.switching]);
   }
 
+  /** The emails of the accounts the owner removed that have not come back (see AccountStore.removedEmails). */
+  removedEmails(): Set<string> {
+    return this.store.removedEmails();
+  }
+
   private changed(): void {
     this.emit('change', this.info);
   }

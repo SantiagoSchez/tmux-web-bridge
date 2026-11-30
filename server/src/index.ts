@@ -257,15 +257,16 @@ function broadcast(msg: ServerMessage): void {
 // ---------------------------------------------------------------- statusline readings, checked (limits-check.ts)
 
 // The panel gets the machines without the statusline readings published under the
-// wrong account, and the accounts with the machines that published them. Both depend
-// on the machines and on the hub's readings of the accounts, so a change on either
-// side re-sends the other when what the panel last got of it moved.
+// wrong account or under a removed one, and the accounts with the machines that
+// published the wrong ones. Both depend on the machines and on the hub's readings of
+// the accounts, so a change on either side re-sends the other when what the panel last
+// got of it moved.
 
 /** What every browser last got: each host's kept readings and every account's machines. */
 const sent = new SentLimits();
 
 function checkNow(): LimitsCheck {
-  return checkLimits([...hosts.values()].map((h) => h.snapshot), accounts.info.list, Math.floor(Date.now() / 1000));
+  return checkLimits([...hosts.values()].map((h) => h.snapshot), accounts.info.list, Math.floor(Date.now() / 1000), accounts.removedEmails());
 }
 
 function hostView(info: HostInfo, check: LimitsCheck): HostInfo {

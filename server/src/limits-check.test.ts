@@ -172,6 +172,42 @@ test('two hosts with a foreign reading under one account are both listed, in hos
   assert.deepEqual(r.kept.get('claude'), []);
 });
 
+// ---------------------------------------------------------------- the readings of a removed account
+
+/** s1 was removed from the hub an hour ago. */
+const REMOVED_AT = NOW - H;
+const removed = new Set(['s1@example.com']);
+
+/** A reading of s1, published at `at`. */
+function s1At(at: number): RateLimits {
+  return { ...under('s1@example.com', reading(S1_FIVE, S1_SEVEN)), updatedAt: at };
+}
+
+test("a removed account's readings are neither kept nor counted as mislabelled, whenever they were published", () => {
+  const before = s1At(REMOVED_AT - 60);
+  // From a machine still leaving s1, or from a Claude Code the hub does not look at.
+  const after = s1At(REMOVED_AT + 60);
+  const other = under('s2@example.com', reading(S2_FIVE, S2_SEVEN));
+  const r = checkLimits([host('claude', [before, other]), host('mac', [after])], [s2], NOW, removed);
+  assert.deepEqual(r.kept.get('claude'), [other]);
+  assert.deepEqual(r.kept.get('mac'), []);
+  assert.equal(r.mislabelledOn.size, 0);
+});
+
+test('a reading under a removed email that an account the hub keeps has is not dropped for it', () => {
+  // s1 came back, or another account has its email.
+  const back = account('acc-s1:org-s1', 's1@example.com', hub(S1_FIVE, S1_SEVEN));
+  const before = s1At(REMOVED_AT - 60);
+  const r = checkLimits([host('claude', [before])], [back, s2], NOW, removed);
+  assert.deepEqual(r.kept.get('claude'), [before]);
+});
+
+test('with no removed email, every reading is checked as before', () => {
+  const before = s1At(REMOVED_AT - 60);
+  assert.deepEqual(checkLimits([host('claude', [before])], [s2], NOW, new Set()).kept.get('claude'), [before]);
+  assert.deepEqual(checkLimits([host('claude', [before])], [s2], NOW).kept.get('claude'), [before]);
+});
+
 // ---------------------------------------------------------------- what the panel last got
 
 function checked(kept: [string, RateLimits[]][], mislabelledOn: [string, string[]][] = []): LimitsCheck {

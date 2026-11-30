@@ -298,6 +298,50 @@ test('the moves still pending survive a restart, and a file written before them 
   assert.equal(old.hostAccount('mac'), S1);
 }));
 
+// ---------------------------------------------------------------- the emails of removed accounts
+
+test('removing an account keeps its email among the removed ones, and a restart keeps it too', withDir((dir) => {
+  const store = new AccountStore(dir);
+  store.observe('mac', seen('s1'));
+  store.observe('linux-box', seen('s2'));
+  store.remove(S1, ['mac']);
+  assert.deepEqual([...store.removedEmails()], ['s1@example.com']);
+  assert.deepEqual([...new AccountStore(dir).removedEmails()], ['s1@example.com']);
+}));
+
+test('a file written before the removed emails were kept loads with none', withDir((dir) => {
+  writeFileSync(join(dir, 'accounts.json'), JSON.stringify({ accounts: [], hosts: {}, leaving: {} }), { mode: 0o600 });
+  assert.equal(new AccountStore(dir).removedEmails().size, 0);
+}));
+
+test('the removed account added again from the panel, or adopted from a machine, is no longer a removed email', withDir((dir) => {
+  const store = new AccountStore(dir);
+  store.observe('mac', seen('s1'));
+  store.observe('linux-box', seen('s2'));
+  store.remove(S1, ['mac']);
+  store.remove('acc-s2:org-s2', []);
+  store.addLogin(oauthAccount('s1'), cred('s1-new'), {});
+  assert.deepEqual([...store.removedEmails()], ['s2@example.com']);
+  // s2 came back through a /login on a machine.
+  store.observe('dev-box', seen('s2', cred('s2-new')));
+  assert.equal(store.removedEmails().size, 0);
+  assert.equal(new AccountStore(dir).removedEmails().size, 0);
+}));
+
+test('a removed email is kept however long ago the account was removed', withDir((dir) => {
+  const store = new AccountStore(dir);
+  store.observe('mac', seen('s1'));
+  store.remove(S1, []);
+  mock.timers.enable({ apis: ['Date'], now: Date.now() + 30 * 24 * 3600_000 });
+  try {
+    // Something else is saved a month later.
+    store.observe('linux-box', seen('s2'));
+    assert.deepEqual([...new AccountStore(dir).removedEmails()], ['s1@example.com']);
+  } finally {
+    mock.timers.reset();
+  }
+}));
+
 test('the panel never gets a token', withDir((dir) => {
   const store = new AccountStore(dir);
   store.observe('mac', seen('max'));
