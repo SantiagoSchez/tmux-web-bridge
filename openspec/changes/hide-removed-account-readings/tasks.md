@@ -41,7 +41,8 @@
 
 ## 7. Review loop
 
-- [ ] 7.1 Run `/opsx:verify` and fix what it reports through the artifacts.
+- [x] 7.1 Run `/opsx:verify` and fix what it reports through the artifacts.
+  - After the fix of round 2: no critical issue or warning; the seven scenarios are tested (the new «A Claude Code the hub does not look at» by the test of a reading published after the removal), `openspec validate --strict` passes. The decision of 7.2 still holds.
   - After the fix of round 1: no critical issue or warning; the six scenarios of «A removed account's statusline readings are not shown» are tested, D1 and D2 followed, `openspec validate --strict` passes. The decision of 7.2 still holds.
 - [x] 7.2 The adversarial review does not apply: the change touches no message or job payload (the panel gets fewer readings through the same messages), no dependency wiring (one more argument where `checkNow` already calls `checkLimits`) and no migration (one optional key in `accounts.json`).
 - [x] 7.3 Open the pull request with `/ka:commit --pr`.
