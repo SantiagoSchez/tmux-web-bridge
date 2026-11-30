@@ -1102,14 +1102,19 @@ export function TerminalView({ host, session, window, pane, above }: Props) {
     };
   }
 
-  // Another window or pane of the same space: retarget the tmux client.
+  // Another window or pane of the same space: retarget the tmux client. The same window on
+  // another index (moved in its space): tmux keeps a session on the index, so select it again.
+  const shownIndex = useRef(window.index);
   useEffect(() => {
     const prev = target.current;
-    if (prev.window === window.id && prev.pane === pane.id) return;
-    setScrolledUp(0);
+    const moved = shownIndex.current !== window.index;
+    shownIndex.current = window.index;
+    const same = prev.window === window.id && prev.pane === pane.id;
+    if (same && !moved) return;
+    if (!same) setScrolledUp(0);
     target.current = { window: window.id, pane: pane.id };
     if (wsRef.current?.readyState === WebSocket.OPEN) wsRef.current.send(JSON.stringify({ t: 'sel', window: window.id, pane: pane.id }));
-  }, [window.id, pane.id]);
+  }, [window.id, pane.id, window.index]);
 
   // What the projects of the window's panes let link (PR #12, Trello #470…), read before
   // the first tap on one: in a split window a link belongs to the pane it is written in.

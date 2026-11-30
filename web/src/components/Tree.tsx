@@ -1,9 +1,9 @@
-import { signal } from '@preact/signals';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { changeLine } from '../../../shared/change-progress';
 import { homePath } from '../../../shared/folders';
 import type { HostInfo, PaneInfo, SessionInfo, WindowInfo } from '../../../shared/types';
-import { hostMenu, killSession, killWindow, moveHost, newSession, newWindow, sessionMenu, windowMenu } from '../menus';
+import { dragAttrs, dropClass, guardTouch, startListDrag } from '../listDrag';
+import { hostMenu, killSession, killWindow, moveHost, moveSpace, moveWindow, newSession, newWindow, sessionMenu, windowMenu } from '../menus';
 import { isTouch, prefs, setPref } from '../prefs';
 import { openWindow, route } from '../router';
 import { activity, hosts, isSolo, multiHost, pending, STATE_LABEL, toast, wsStatus, type PaneRef } from '../state';
@@ -16,8 +16,10 @@ import { openScheduled } from './Scheduled';
 /** Home: what needs you first, then every host → space → window. */
 export function Tree() {
   const list = hosts.value;
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => (ref.current ? guardTouch(ref.current) : undefined), []);
   return (
-    <div class={`tree scroll ${prefs.value.listView === 'compact' ? 'compact' : ''}`}>
+    <div ref={ref} class={`tree scroll ${prefs.value.listView === 'compact' ? 'compact' : ''}`}>
       {wsStatus.value === 'closed' && <div class="banner">Sin conexión con el servidor central. Reintentando…</div>}
       <Pending />
       {list.map((h, i) => (
@@ -120,64 +122,18 @@ function PendingCard({ item, fresh, cardRef }: { item: PaneRef; fresh: boolean; 
   );
 }
 
-/** A machine being dragged by its header, and where it would land (before the host at `index`). */
-const hostDrag = signal<{ id: string; index: number } | null>(null);
-
-/**
- * With a mouse, a machine's header drags it up or down the list. Pointer events
- * rather than HTML drag and drop: Firefox does not start a drag on a button.
- */
-function dragHost(down: PointerEvent, id: string): void {
-  if (down.pointerType !== 'mouse' || down.button !== 0 || !multiHost.value) return;
-  const tree = (down.currentTarget as HTMLElement).closest('.tree');
-  if (!tree) return;
-  let moving = false;
-  const move = (e: PointerEvent) => {
-    if (!moving) {
-      if (Math.hypot(e.clientX - down.clientX, e.clientY - down.clientY) < 6) return;
-      moving = true;
-      document.body.classList.add('dragging-host');
-      getSelection()?.removeAllRanges();
-    }
-    const blocks = [...tree.querySelectorAll<HTMLElement>('section.host')];
-    const at = blocks.findIndex((b) => {
-      const r = b.getBoundingClientRect();
-      return e.clientY < r.top + r.height / 2;
-    });
-    hostDrag.value = { id, index: at < 0 ? blocks.length : at };
-  };
-  const up = (e: PointerEvent) => {
-    removeEventListener('pointermove', move);
-    removeEventListener('pointerup', up);
-    removeEventListener('pointercancel', up);
-    const drop = hostDrag.value;
-    hostDrag.value = null;
-    if (!moving) return;
-    document.body.classList.remove('dragging-host');
-    // Releasing over the header would also fold the machine.
-    const swallow = (ev: Event) => {
-      ev.stopPropagation();
-      ev.preventDefault();
-    };
-    addEventListener('click', swallow, { capture: true, once: true });
-    setTimeout(() => removeEventListener('click', swallow, { capture: true }));
-    if (drop && e.type === 'pointerup') moveHost(id, drop.index);
-  };
-  addEventListener('pointermove', move);
-  addEventListener('pointerup', up);
-  addEventListener('pointercancel', up);
+/** A machine is dragged by its header when there is more than one. */
+function dragHost(e: PointerEvent, host: HostInfo): void {
+  if (multiHost.value) startListDrag(e, { kind: 'host', id: host.id, group: '', drop: (i) => moveHost(host.id, i) });
 }
 
-/** The dragged machine fades; a line shows where it would land (nothing when it would not move). */
-function dragClass(id: string, index: number, last: boolean): string {
-  const drag = hostDrag.value;
-  if (!drag) return '';
-  if (drag.id === id) return 'dragged';
-  const from = hosts.value.findIndex((h) => h.id === drag.id);
-  if (drag.index === from || drag.index === from + 1) return '';
-  if (drag.index === index) return 'drop-before';
-  return last && drag.index === index + 1 ? 'drop-after' : '';
+/** A space is dragged among its machine's spaces, by its header or, shown as one row, by that row. */
+function dragSpace(e: PointerEvent, host: HostInfo, session: SessionInfo): void {
+  startListDrag(e, { kind: 'space', id: session.id, group: host.id, drop: (i) => moveSpace(host, session, i) });
 }
+
+/** What a space's windows share as a drag group: session ids repeat across machines. */
+const windowGroup = (host: HostInfo, session: SessionInfo) => `${host.id} ${session.id}`;
 
 function HostBlock({ host, index, last }: { host: HostInfo; index: number; last: boolean }) {
   const collapsed = prefs.value.collapsedHosts.includes(host.id);
@@ -187,9 +143,9 @@ function HostBlock({ host, index, last }: { host: HostInfo; index: number; last:
   };
   const waiting = pending.value.filter((p) => p.host.id === host.id).length;
   return (
-    <section class={`host ${dragClass(host.id, index, last)}`}>
+    <section class={`host ${dropClass('host', '', host.id, index, last)}`} {...dragAttrs('host', '', host.id)}>
       {multiHost.value || host.status !== 'ok' ? (
-        <div class="host-head" onPointerDown={(e) => dragHost(e, host.id)}>
+        <div class="host-head" onPointerDown={(e) => dragHost(e, host)}>
           <button class="host-toggle" onClick={toggle} aria-expanded={!collapsed}>
             <span class={`chevron ${collapsed ? '' : 'open'}`} aria-hidden="true">
               ›
@@ -254,8 +210,8 @@ function HostBlock({ host, index, last }: { host: HostInfo; index: number; last:
               </button>
             </div>
           )}
-          {host.sessions.map((s) => (
-            <SessionBlock key={s.id} host={host} session={s} />
+          {host.sessions.map((s, i) => (
+            <SessionBlock key={s.id} host={host} session={s} index={i} last={i === host.sessions.length - 1} />
           ))}
         </>
       )}
@@ -263,10 +219,11 @@ function HostBlock({ host, index, last }: { host: HostInfo; index: number; last:
   );
 }
 
-function SessionBlock({ host, session }: { host: HostInfo; session: SessionInfo }) {
+function SessionBlock({ host, session, index, last }: { host: HostInfo; session: SessionInfo; index: number; last: boolean }) {
   // Before the solo branch: a space can gain or lose its second window while it is shown.
   const headTip = useHoverTip(`space:${host.id}:${session.id}`, spaceTip(host.id, session.id));
-  if (isSolo(session)) return <SoloSession host={host} session={session} window={session.windows[0]} />;
+  const drag = { ...dragAttrs('space', host.id, session.id), class: dropClass('space', host.id, session.id, index, last) };
+  if (isSolo(session)) return <SoloSession host={host} session={session} window={session.windows[0]} drag={drag} />;
   const key = `${host.id}:${session.name}`;
   const collapsed = prefs.value.collapsedSessions.includes(key);
   const toggle = () => {
@@ -278,8 +235,15 @@ function SessionBlock({ host, session }: { host: HostInfo; session: SessionInfo 
   // Folded: the windows' state icons, so a 🙋 inside is not hidden.
   const icons = collapsed ? [...new Set(session.windows.map((w) => w.icon).filter(Boolean))] : [];
   return (
-    <div class={`session ${collapsed ? 'collapsed' : ''} ${collapsed && holdsCurrent ? 'holds-current' : ''}`}>
-      <div class="session-head" {...headTip}>
+    <div {...drag} class={`session ${collapsed ? 'collapsed' : ''} ${collapsed && holdsCurrent ? 'holds-current' : ''} ${drag.class}`}>
+      <div
+        class="session-head"
+        {...headTip}
+        onPointerDown={(e) => {
+          headTip.onPointerDown();
+          dragSpace(e, host, session);
+        }}
+      >
         <button class="session-toggle" onClick={toggle} aria-expanded={!collapsed}>
           <span class={`chevron ${collapsed ? '' : 'open'}`} aria-hidden="true">
             ›
@@ -303,8 +267,8 @@ function SessionBlock({ host, session }: { host: HostInfo; session: SessionInfo 
       </div>
       {!collapsed && (
         <ul class="windows">
-          {session.windows.map((w) => (
-            <WindowRow key={w.id} host={host} session={session} window={w} />
+          {session.windows.map((w, i) => (
+            <WindowRow key={w.id} host={host} session={session} window={w} index={i} last={i === session.windows.length - 1} />
           ))}
         </ul>
       )}
@@ -313,7 +277,7 @@ function SessionBlock({ host, session }: { host: HostInfo; session: SessionInfo 
 }
 
 /** A space with a single window: one row that is both, instead of a header and a window with the same name. */
-function SoloSession({ host, session, window }: { host: HostInfo; session: SessionInfo; window: WindowInfo }) {
+function SoloSession({ host, session, window, drag }: { host: HostInfo; session: SessionInfo; window: WindowInfo; drag: Record<string, string> }) {
   const r = route.value;
   const current = r.name === 'window' && r.host === host.id && r.window === window.id;
   const active = window.panes.find((p) => p.active) ?? window.panes[0];
@@ -325,8 +289,15 @@ function SoloSession({ host, session, window }: { host: HostInfo; session: Sessi
   ].filter(Boolean);
   const tip = useHoverTip(`win:${host.id}:${window.id}`, windowTip(host.id, window.id, { space: true }));
   return (
-    <div class="session solo">
-      <div class={`win-row ${current ? 'current' : ''}`} {...tip}>
+    <div {...drag} class={`session solo ${drag.class}`}>
+      <div
+        class={`win-row ${current ? 'current' : ''}`}
+        {...tip}
+        onPointerDown={(e) => {
+          tip.onPointerDown();
+          dragSpace(e, host, session);
+        }}
+      >
         <button class={`win ${current ? 'current' : ''} ${window.temp ? 'temp' : ''} ${window.state ? `state-${window.state}` : ''}`} onClick={() => openWindow(host.id, window.id)}>
           <span class="session-num">{session.num ?? '·'}</span>
           <span class="win-icon">{window.icon || session.icon}</span>
@@ -401,13 +372,22 @@ function ChangeLines({ pane, always = false }: { pane: PaneInfo | undefined; alw
   );
 }
 
-function WindowRow({ host, session, window }: { host: HostInfo; session: SessionInfo; window: WindowInfo }) {
+function WindowRow({ host, session, window, index, last }: { host: HostInfo; session: SessionInfo; window: WindowInfo; index: number; last: boolean }) {
   const r = route.value;
   const current = r.name === 'window' && r.host === host.id && r.window === window.id;
   const active = window.panes.find((p) => p.active) ?? window.panes[0];
   const tip = useHoverTip(`win:${host.id}:${window.id}`, windowTip(host.id, window.id));
+  const group = windowGroup(host, session);
   return (
-    <li class={`win-row ${current ? 'current' : ''}`} {...tip}>
+    <li
+      class={`win-row ${current ? 'current' : ''} ${dropClass('window', group, window.id, index, last)}`}
+      {...dragAttrs('window', group, window.id)}
+      {...tip}
+      onPointerDown={(e) => {
+        tip.onPointerDown();
+        startListDrag(e, { kind: 'window', id: window.id, group, drop: (i) => moveWindow(host, session, window, i) });
+      }}
+    >
       <button class={`win ${current ? 'current' : ''} ${window.temp ? 'temp' : ''} ${window.state ? `state-${window.state}` : ''}`} onClick={() => openWindow(host.id, window.id)}>
         <span class="win-index">{window.index}</span>
         <span class="win-icon">{window.icon}</span>

@@ -1,4 +1,5 @@
 import { EventEmitter } from 'node:events';
+import { bySpaceOrder } from '../../shared/list-order.js';
 import type { HostInfo, PaneInfo, PaneState, RateLimits, SessionInfo, WindowInfo } from '../../shared/types.js';
 import type { Config, HostConfig } from './config.js';
 import { TmuxError, TmuxExec } from './exec.js';
@@ -205,8 +206,7 @@ function parse(output: string): Parsed {
     });
   }
   const list = [...sessions.values()];
-  // Same order as the status bar: space number (creation order), then session id.
-  list.sort((a, b) => (a.num ?? 1e9) - (b.num ?? 1e9) || Number(a.id.slice(1)) - Number(b.id.slice(1)));
+  list.sort(bySpaceOrder);
   for (const s of list) {
     s.windows.sort((a, b) => a.index - b.index);
     for (const w of s.windows) w.panes.sort((a, b) => a.index - b.index);

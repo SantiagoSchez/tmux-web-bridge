@@ -30,6 +30,7 @@ Las funcionalidades del producto tal y como las ven sus usuarios y el equipo de 
 - [Cambios de OpenSpec](#cambios-de-openspec): cómo va cada cambio activo del repositorio de una ventana (tareas hechas, PR, ronda de revisión y bloqueantes) y cómo abrir sus tareas y su propuesta.
 - [Botón de dictado](#botón-de-dictado): qué muestra el botón 🎤 mientras grabas un dictado y mientras se transcribe.
 - [Dictado](#dictado): cómo empiezan y acaban los dictados con el botón 🎤 y con su atajo, y cuándo se envía el texto con Enter.
+- [Orden de la lista](#orden-de-la-lista): cómo se reordenan las máquinas, los espacios y las ventanas de la lista, arrastrándolos o desde sus menús, y cómo conserva cada máquina el orden de sus espacios.
 
 ## Terminal
 
@@ -856,3 +857,58 @@ Si el dictado no entiende nada, no se escribe ni se envía nada, y el panel lo d
 <!-- capability: dictation; requirement: settings-name-the-mode-for-the-button-and-the-shortcut -->
 
 Ajustes › Dictado ofrece el «Modo de grabación», con «Mantener pulsado» y «Tocar y volver a tocar», y ese modo vale a la vez para el botón 🎤 y para el atajo de teclado. Al cambiarlo, las descripciones del botón y del atajo cambian con él, para que leas cómo funcionan los dos en el modo elegido.
+
+## Orden de la lista
+
+### Mover un espacio arrastrándolo
+<!-- capability: list-order; requirement: a-space-is-moved-by-dragging-it -->
+
+Un espacio se arrastra arriba o abajo entre los espacios de su máquina y se suelta en su nuevo sitio. Al soltarlo, la máquina numera sus espacios 1, 2, 3… en el nuevo orden, y todos los dispositivos ven ese orden y esos números. Un espacio con una sola ventana, que la lista muestra en una fila, se arrastra por esa fila; los demás, por su cabecera.
+
+Un espacio no puede pasar a otra máquina: sobre los espacios de otra máquina no aparece ningún sitio donde soltarlo, y soltarlo allí no cambia nada. Si se suelta en el mismo sitio, tampoco se envía nada a la máquina.
+
+### Mover una ventana arrastrándola dentro de su espacio
+<!-- capability: list-order; requirement: a-window-is-moved-by-dragging-it-within-its-space -->
+
+Una ventana se arrastra arriba o abajo entre las ventanas de su espacio. Al soltarla, sus números en tmux cambian para seguir el nuevo orden, con los mismos números que ya tenía el espacio. Es la misma ventana: si estaba abierta en el panel, sigue abierta.
+
+Si se mueve una ventana dos veces seguidas antes de que termine el primer movimiento (por ejemplo, dos «Bajar» desde su menú), el espacio acaba en el orden que mostraba el panel después del segundo. Una ventana no puede pasar a otro espacio: sobre las ventanas de otro espacio no aparece ningún sitio donde soltarla.
+
+### Mover una ventana no cambia nada más en tmux
+<!-- capability: list-order; requirement: moving-a-window-changes-nothing-else-in-tmux -->
+
+Después de mover una ventana, cada pantalla que mostraba una ventana de ese espacio sigue mostrando la misma: el tmux de la propia máquina y los terminales del panel. Lo que escribes sigue llegando a la ventana que ves. Si una de esas ventanas está también en otra sesión de tmux, esa sesión conserva sus ventanas y sus números.
+
+### El gesto de arrastrar
+<!-- capability: list-order; requirement: the-drag-gesture -->
+
+Con el ratón, el arrastre empieza al pulsar en una fila y moverla unos píxeles; un clic sin mover sigue siendo un clic. En una pantalla táctil, el arrastre empieza con una pulsación larga sobre la fila, de unos 400 ms y sin mover el dedo, que levanta la fila. Un toque sigue abriendo la ventana y deslizar el dedo sin mantenerlo antes sigue desplazando la lista.
+
+Mientras arrastras, la fila se ve levantada y una línea marca dónde caería. La lista no se desplaza bajo el dedo, y cuando el puntero se acerca al borde de arriba o de abajo, la lista se desplaza sola hasta que lo apartas o llega al final. Si levantas el dedo de una fila levantada sin moverla, no se mueve nada, no se abre la ventana y no sale el menú del navegador.
+
+### Las máquinas se arrastran igual
+<!-- capability: list-order; requirement: machines-are-dragged-the-same-way -->
+
+Cuando el panel tiene más de una máquina, cada máquina se arrastra por su cabecera, con el ratón o con el dedo, con el mismo gesto que los espacios y las ventanas. El servidor central guarda el nuevo orden de las máquinas y todos los dispositivos lo ven.
+
+### Subir y bajar desde los menús
+<!-- capability: list-order; requirement: the-menus-move-spaces-and-windows -->
+
+El menú «⋯» de un espacio y el de una ventana tienen «Subir», «Bajar» y «Poner arriba del todo»: mueven el espacio entre los de su máquina, o la ventana entre las de su espacio, un puesto arriba, un puesto abajo o al primer puesto. Cada opción sale desactivada donde no movería nada; por ejemplo, en el primer espacio de una máquina, «Subir» y «Poner arriba del todo» están desactivadas. En un espacio que la lista muestra en una sola fila, el menú mueve el espacio.
+
+### Cada máquina conserva el orden de sus espacios
+<!-- capability: list-order; requirement: a-machine-keeps-the-order-of-its-spaces -->
+
+En una máquina con el kit, los espacios se numeran siempre en su orden actual, no en el orden en que se crearon. Un espacio nuevo va al final, y al cerrar uno los de detrás suben un puesto sin cambiar su orden. Los atajos del kit para ir al espacio N y al siguiente o al anterior, y Ctrl+Shift+1…9 en el panel, siguen este orden.
+
+Una máquina con un kit anterior deja mover los espacios, pero pierde el orden elegido la próxima vez que se abre o se cierra un espacio, hasta que se actualiza su kit.
+
+### El orden sobrevive a una restauración de tmux
+<!-- capability: list-order; requirement: the-order-survives-a-tmux-restore -->
+
+Cuando tmux-resurrect guarda y restaura las sesiones de una máquina con el kit, los espacios vuelven en el orden que tenían al guardarse, por ejemplo después de reiniciar la máquina.
+
+### Una lista desfasada no se aplica
+<!-- capability: list-order; requirement: a-stale-order-is-refused -->
+
+Si mientras arrastras se abre o se cierra un espacio o una ventana en la máquina y el panel aún no lo sabe, el orden que envía ya no coincide con el real. En ese caso el servidor central no mueve nada, el panel muestra un error que dice que la lista ha cambiado y vuelve a mostrar el orden real, para que lo intentes otra vez.

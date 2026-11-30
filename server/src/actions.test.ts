@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import type { ProjectList, SavedFolder } from '../../shared/types.js';
-import { projectCommand, runAction } from './actions.js';
+import { projectCommand, runAction, windowSwaps } from './actions.js';
 import type { HostMonitor } from './host.js';
 
 /**
@@ -206,3 +206,94 @@ test(
     await assert.rejects(runAction(host, { op: 'openWorktree', folder: '/etc', path }, null, machine), /no está entre las de Prueba/);
   }),
 );
+
+/** The windows after running `swaps` as tmux's swap-window does: each pair trades its indices. */
+function swapped(current: { id: string; index: number }[], swaps: [string, string][]): { id: string; index: number }[] {
+  const at = new Map(current.map((w) => [w.id, w.index]));
+  for (const [a, b] of swaps) {
+    const ia = at.get(a);
+    const ib = at.get(b);
+    if (ia === undefined || ib === undefined) return assert.fail(`swap of an unknown window: ${a} ${b}`);
+    at.set(a, ib);
+    at.set(b, ia);
+  }
+  return [...at].map(([id, index]) => ({ id, index })).sort((x, y) => x.index - y.index);
+}
+
+test('windowSwaps puts the windows in the order asked for, on the indices the space already had', () => {
+  const current = [
+    { id: '@4', index: 1 },
+    { id: '@9', index: 3 },
+    { id: '@2', index: 7 },
+    { id: '@5', index: 8 },
+  ];
+  for (const order of [
+    ['@9', '@4', '@2', '@5'], // up one
+    ['@4', '@2', '@9', '@5'], // down one
+    ['@5', '@4', '@9', '@2'], // to the first place
+    ['@9', '@2', '@5', '@4'], // to the last place
+    ['@5', '@2', '@9', '@4'], // reversed
+  ]) {
+    const after = swapped(current, windowSwaps(current, order));
+    assert.deepEqual(after.map((w) => w.id), order);
+    assert.deepEqual(after.map((w) => w.index), [1, 3, 7, 8]);
+  }
+  assert.deepEqual(windowSwaps(current, ['@4', '@9', '@2', '@5']), []);
+});
+
+/**
+ * A host whose tmux has the spaces `sessions` ("$id\t@space_num\tname", listed by name as
+ * tmux does) and, in each, the windows
+ * `windows` ("@id\tindex"); the tmux commands that change something are noted in `tmux`.
+ */
+function treeHost(sessions: string[], windows: Record<string, string[]>, tmux: string[][]): HostMonitor & { asked: string[][] } {
+  const asked: string[][] = [];
+  const runFormat = async (args: string[]) => {
+    asked.push(args);
+    if (args[0] === 'list-sessions') return sessions.join('\n') + '\n';
+    if (args[0] === 'list-windows') return (windows[args[args.indexOf('-t') + 1]] ?? []).join('\n') + '\n';
+    return assert.fail(`tmux ${args.join(' ')}`);
+  };
+  const run = async (args: string[]) => {
+    tmux.push(args);
+    return '';
+  };
+  return { name: 'Prueba', hostConfig: {}, asked, exec: { runFormat, run } } as unknown as HostMonitor & { asked: string[][] };
+}
+
+test("orderSpaces numbers the machine's spaces in the order received, in one tmux call (pins the command line)", async () => {
+  const tmux: string[][] = [];
+  const host = treeHost(['$9\t\t_tw-ab12', '$1\t1\tapi', '$7\t3\tdocs', '$4\t2\tweb'], {}, tmux);
+  await runAction(host, { op: 'orderSpaces', sessions: ['$7', '$1', '$4'] });
+  assert.deepEqual(tmux, [
+    ['set-option', '-t', '$7', '@space_num', '1', ';', 'set-option', '-t', '$1', '@space_num', '2', ';', 'set-option', '-t', '$4', '@space_num', '3'],
+  ]);
+});
+
+test('an order already in place sends nothing to tmux', async () => {
+  const tmux: string[][] = [];
+  // Numbered docs, web, api; tmux lists them by name. Without numbers, by session id.
+  const host = treeHost(['$1\t3\tapi', '$7\t1\tdocs', '$4\t2\tweb'], { $3: ['@4\t1', '@9\t2'] }, tmux);
+  await runAction(host, { op: 'orderSpaces', sessions: ['$7', '$4', '$1'] });
+  await runAction(treeHost(['$4\t\tweb', '$1\t\tzeta'], {}, tmux), { op: 'orderSpaces', sessions: ['$1', '$4'] });
+  await runAction(host, { op: 'orderWindows', session: '$3', windows: ['@4', '@9'] });
+  assert.deepEqual(tmux, []);
+});
+
+test('an order that no longer matches the machine is refused, and nothing changes', async () => {
+  const tmux: string[][] = [];
+  const host = treeHost(['$1\t1\tapi', '$7\t3\tdocs', '$4\t2\tweb'], { $3: ['@4\t1', '@9\t2', '@2\t3'] }, tmux);
+  for (const sessions of [['$7', '$1'], ['$7', '$1', '$4', '$8'], ['$7', '$1', '$1']])
+    await assert.rejects(runAction(host, { op: 'orderSpaces', sessions }), /La lista de espacios ha cambiado/);
+  for (const windows of [['@9', '@4'], ['@9', '@4', '@2', '@6'], ['@9', '@9', '@2']])
+    await assert.rejects(runAction(host, { op: 'orderWindows', session: '$3', windows }), /La lista de ventanas ha cambiado/);
+  assert.deepEqual(tmux, []);
+});
+
+test('a malformed id is refused before tmux is asked anything', async () => {
+  const host = treeHost([], {}, []);
+  await assert.rejects(runAction(host, { op: 'orderSpaces', sessions: ['$1', 'x; kill-server'] }), /inválido/);
+  await assert.rejects(runAction(host, { op: 'orderWindows', session: '$3', windows: ['@1', '%2'] }), /inválido/);
+  await assert.rejects(runAction(host, { op: 'orderWindows', session: 'web', windows: ['@1'] }), /inválido/);
+  assert.deepEqual(host.asked, []);
+});

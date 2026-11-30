@@ -1,6 +1,6 @@
 # host-kit standards
 
-The conventions of the `host-kit` layer (host-kit/**, server/src/kit.ts, scripts/test-kit-update.sh, scripts/test-window-title.sh). The principles in [base-standards.md](base-standards.md) apply first; this document adds what is specific to this layer. Keep it short and concrete: a rule here is something a reviewer can check, and something the code does not already show. What the manifests, the directory tree or the linter say is left out, where it cannot go stale.
+The conventions of the `host-kit` layer (host-kit/**, server/src/kit.ts, scripts/test-kit-update.sh, scripts/test-window-title.sh, scripts/test-spaces.sh). The principles in [base-standards.md](base-standards.md) apply first; this document adds what is specific to this layer. Keep it short and concrete: a rule here is something a reviewer can check, and something the code does not already show. What the manifests, the directory tree or the linter say is left out, where it cannot go stale.
 
 ## Stack
 
@@ -8,8 +8,9 @@ The conventions of the `host-kit` layer (host-kit/**, server/src/kit.ts, scripts
 - tmux 3.2 or later (`install.sh` refuses older), configured by `host-kit/tmux.conf` with tmux formats (`#{q:@twb_kit_dir}`, `#{d:current_file}`).
 - `jq`, `curl` and `git` on the machine (`install.sh` requires `jq` and `curl`; `unzip` only for the Trello extension). Targets: macOS, Linux and WSL.
 - The hub side, `server/src/kit.ts` (TypeScript, server layer toolchain), builds POSIX `sh` scripts and runs them on the machine with `host.exec.shell()` (`sh -c` over SSH, `/bin/sh -c` for the local host).
-- The integration tests are Bash: `scripts/test-kit-update.sh` drives `kit.ts` through the `tsx` of `server/node_modules`; `scripts/test-window-title.sh` runs `tmux-window-title.sh` with `node` (its fake hub) and `script` (util-linux on Linux, BSD on macOS).
+- The integration tests are Bash: `scripts/test-kit-update.sh` drives `kit.ts` through the `tsx` of `server/node_modules`; `scripts/test-window-title.sh` runs `tmux-window-title.sh` with `node` (its fake hub) and `script` (util-linux on Linux, BSD on macOS); `scripts/test-spaces.sh` runs `tmux-spaces.sh` with `script` for its client.
 - The kit and the hub share one name: web terminals are tmux sessions named `_tw-…` (`WEB_SESSION_PREFIX` in `server/src/host.ts`), which `tmux-spaces.sh` leaves out of the spaces and `tmux-window-title.sh` does not count as you looking at a pane.
+- They share one option too: a space's `@space_num` is its place in the order. The hub writes it when the panel reorders the spaces (`orderSpaces` in `server/src/actions.ts`), and `tmux-spaces.sh` keeps that order (`sessions_in_order`: by `@space_num`, the spaces without one last, by creation) when it renumbers, goes to space N or saves for tmux-resurrect. A kit change that numbers spaces another way would undo the order chosen in the panel.
 
 ## Structure
 
@@ -64,7 +65,8 @@ The conventions of the `host-kit` layer (host-kit/**, server/src/kit.ts, scripts
 - Never test `install.sh` by hand against a makeshift clone or tmux: use, or extend, `scripts/test-kit-update.sh`.
 - `test-kit-update.sh` does not strip git's repository-local variables (`git rev-parse --local-env-vars`) as testing-standards asks for tests that run git (to confirm whether it should).
 - **Integration, the scripts tmux and Claude Code's hooks run:** run the real script against a tmux of its own and inspect what it leaves: tmux options, and what it posts to a fake hub. `scripts/test-window-title.sh` (Linux and macOS; it refuses any other system) drives `tmux-window-title.sh state done` on `-L twbwt` with a fake hub on a loopback port (`XDG_CONFIG_HOME` holds its `notify.env`), and attaches tmux clients through `script` (`script -qfc` on Linux, `script -q /dev/null` on macOS): a web terminal is a client of a grouped `_tw-…` session, a terminal of the machine a plain `attach`. It checks the `viewed` flag of `/api/notify` and the pane's `@pane_icon` for each kind of client; that a `Stop` payload with a pending task of a type that wakes Claude, or a `session_crons` entry, sends no notice, keeps 🔨 and leaves the `<pane>.pause` record, while Claude Code's internal tasks and unknown types do not; and an idle client. On Linux the idle client comes from a `date` wrapper first on the script's `PATH` (tmux moves `client_activity` only on real input); on macOS, where the kit asks whether Ghostty is visible, fake `lsappinfo` and `osascript` first on `PATH` answer from a file of the test's folder. A new behaviour of `tmux-window-title.sh` gets its case there.
-- `tmux-spaces.sh` and `statusline.sh` have no automated tests yet; a test for them follows the integration pattern above.
+- `scripts/test-spaces.sh` (Linux and macOS) runs `tmux-spaces.sh` against a tmux of its own on `-L twbsp`, with `TMUX` pointing at it as the kit's hooks do, and a client attached through `script` for `goto`, `next` and `prev`. It checks the order of the spaces: by creation without one chosen, kept by `renumber` once the panel set it, a new space last, a closed one's gap closed, and the save file of `resurrect-save` (with `@resurrect-dir` in the test's folder) in that order. A new behaviour of `tmux-spaces.sh` gets its case there.
+- `statusline.sh` has no automated test yet; a test for it follows the integration pattern above.
 
 ## Common workflows
 

@@ -32,6 +32,13 @@ function cancel(key: string): void {
   }
 }
 
+/** Hides the open tip and drops the one waiting, as when a row starts being dragged. */
+export function hideHoverTip(): void {
+  clearTimeout(timer);
+  waiting = null;
+  hoverTip.value = null;
+}
+
 /**
  * The handlers that show `render` next to the element they go on once the mouse has rested
  * on it, and hide it when the mouse leaves. `key` names what it describes.
@@ -42,6 +49,8 @@ export function useHoverTip(key: string, render: () => ComponentChildren | null)
     onPointerEnter: (e: PointerEvent) => {
       // The input itself, not the device: a touch screen's taps are 'touch' even on a laptop with a mouse.
       if (e.pointerType !== 'mouse') return;
+      // A button held: a row being dragged over the others, not a rest.
+      if (e.buttons) return;
       const el = e.currentTarget as HTMLElement;
       clearTimeout(timer);
       waiting = key;
