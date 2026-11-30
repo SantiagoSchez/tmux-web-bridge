@@ -176,27 +176,22 @@ test('two hosts with a foreign reading under one account are both listed, in hos
 
 /** s1 was removed from the hub an hour ago. */
 const REMOVED_AT = NOW - H;
-const removed = new Map([['s1@example.com', REMOVED_AT]]);
+const removed = new Set(['s1@example.com']);
 
 /** A reading of s1, published at `at`. */
 function s1At(at: number): RateLimits {
   return { ...under('s1@example.com', reading(S1_FIVE, S1_SEVEN)), updatedAt: at };
 }
 
-test("a removed account's readings published before its removal are neither kept nor counted as mislabelled", () => {
+test("a removed account's readings are neither kept nor counted as mislabelled, whenever they were published", () => {
   const before = s1At(REMOVED_AT - 60);
-  const atRemoval = s1At(REMOVED_AT);
+  // From a machine still leaving s1.
+  const after = s1At(REMOVED_AT + 60);
   const other = under('s2@example.com', reading(S2_FIVE, S2_SEVEN));
-  const r = checkLimits([host('claude', [before, other]), host('mac', [atRemoval])], [s2], NOW, removed);
+  const r = checkLimits([host('claude', [before, other]), host('mac', [after])], [s2], NOW, removed);
   assert.deepEqual(r.kept.get('claude'), [other]);
   assert.deepEqual(r.kept.get('mac'), []);
   assert.equal(r.mislabelledOn.size, 0);
-});
-
-test('a reading published under a removed email after the removal is kept', () => {
-  const later = s1At(REMOVED_AT + 1);
-  const r = checkLimits([host('claude', [later])], [s2], NOW, removed);
-  assert.deepEqual(r.kept.get('claude'), [later]);
 });
 
 test('a reading under a removed email that an account the hub keeps has is not dropped for it', () => {
@@ -209,7 +204,7 @@ test('a reading under a removed email that an account the hub keeps has is not d
 
 test('with no removed email, every reading is checked as before', () => {
   const before = s1At(REMOVED_AT - 60);
-  assert.deepEqual(checkLimits([host('claude', [before])], [s2], NOW, new Map()).kept.get('claude'), [before]);
+  assert.deepEqual(checkLimits([host('claude', [before])], [s2], NOW, new Set()).kept.get('claude'), [before]);
   assert.deepEqual(checkLimits([host('claude', [before])], [s2], NOW).kept.get('claude'), [before]);
 });
 

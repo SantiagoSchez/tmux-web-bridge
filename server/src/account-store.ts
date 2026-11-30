@@ -57,20 +57,13 @@ interface StoreFile {
    */
   leaving: Record<string, Leaving>;
   /**
-   * The emails of the accounts the owner removed (email → removal time, epoch seconds):
-   * the statusline readings published under them before then are not shown. Forgotten
-   * when the account comes back, or after REMOVED_FOR. A file from before it has none.
+   * The emails of the accounts the owner removed: the statusline readings published under
+   * them are not shown. Forgotten only when the account comes back, since a machine that
+   * does not run Claude Code keeps its last reading as long as its tmux runs. A file from
+   * before it has none.
    */
-  removedEmails: Record<string, number>;
+  removedEmails: string[];
 }
-
-/**
- * How long a removed account's email is kept, in seconds: a week, the longest a machine's
- * statusline keeps the reading of an account it no longer uses (host-kit/statusline.sh).
- */
-const REMOVED_FOR = 7 * 24 * 3600;
-
-const nowSeconds = () => Math.floor(Date.now() / 1000);
 
 /** The removed account a machine must leave. */
 interface Leaving {
@@ -107,12 +100,12 @@ function usable(l: HostLogin): l is { oauthAccount: Record<string, unknown>; cre
  */
 export class AccountStore {
   private readonly file: string;
-  private data: StoreFile = { accounts: [], hosts: {}, leaving: {}, removedEmails: {} };
+  private data: StoreFile = { accounts: [], hosts: {}, leaving: {}, removedEmails: [] };
 
   constructor(dataDir: string) {
     this.file = join(dataDir, 'accounts.json');
     try {
-      if (existsSync(this.file)) this.data = { accounts: [], hosts: {}, leaving: {}, removedEmails: {}, ...JSON.parse(readFileSync(this.file, 'utf8')) };
+      if (existsSync(this.file)) this.data = { accounts: [], hosts: {}, leaving: {}, removedEmails: [], ...JSON.parse(readFileSync(this.file, 'utf8')) };
     } catch (err) {
       // Never start over silently: that would drop every login. Better to stop the hub.
       throw new Error(`No se puede leer ${this.file}: ${(err as Error).message}`);
@@ -144,14 +137,12 @@ export class AccountStore {
     return !!leave && !!named && (named === leave.account || named === leave.named);
   }
 
-  /** The emails of the accounts removed less than REMOVED_FOR before `now` (epoch seconds), with their removal time. */
-  removedEmails(now: number): Map<string, number> {
-    return new Map(Object.entries(this.data.removedEmails).filter(([, at]) => now - at < REMOVED_FOR));
+  /** The emails of the accounts the owner removed that have not come back. */
+  removedEmails(): Set<string> {
+    return new Set(this.data.removedEmails);
   }
 
   save(): void {
-    const now = nowSeconds();
-    for (const [email, at] of Object.entries(this.data.removedEmails)) if (now - at >= REMOVED_FOR) delete this.data.removedEmails[email];
     const tmp = `${this.file}.tmp`;
     writeFileSync(tmp, JSON.stringify(this.data, null, 1), { mode: 0o600 });
     chmodSync(tmp, 0o600);
@@ -173,7 +164,7 @@ export class AccountStore {
       this.data.accounts.push(acc);
       // A removed account back (from the panel or a new /login): no machine must leave it any more.
       for (const [host, leave] of Object.entries(this.data.leaving)) if (leave.account === id) delete this.data.leaving[host];
-      delete this.data.removedEmails[email];
+      this.data.removedEmails = this.data.removedEmails.filter((e) => e !== email);
     } else {
       // What Claude Code wrote there is fresher than ours (it reads the profile itself).
       acc.oauthAccount = { ...acc.oauthAccount, ...oauthAccount };
@@ -479,8 +470,8 @@ export class AccountStore {
   /**
    * Forgets an account and every login of it. Each machine on it that is still in the
    * panel (`panel`) must leave it (see `leaving`), and is returned; one no longer in the
-   * panel is only left with no account. Its email is kept with the removal time (see
-   * `removedEmails`).
+   * panel is only left with no account. Its email is kept among the removed ones
+   * (see `removedEmails`).
    */
   remove(id: string, panel: string[]): string[] {
     const acc = this.get(id);
@@ -493,7 +484,7 @@ export class AccountStore {
       const named = acc.logins.find((l) => l.host === host)?.configAccount;
       this.data.leaving[host] = named ? { account: id, named } : { account: id };
     }
-    if (acc.email) this.data.removedEmails[acc.email] = nowSeconds();
+    if (acc.email && !this.data.removedEmails.includes(acc.email)) this.data.removedEmails.push(acc.email);
     this.save();
     return on.filter((h) => panel.includes(h));
   }

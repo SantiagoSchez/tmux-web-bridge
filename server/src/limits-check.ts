@@ -65,33 +65,33 @@ export interface LimitsCheck {
 }
 
 /**
- * Whether a reading is one a removed account left on its machine: published under its
- * email at or before the removal (`removed`: email → removal time, epoch seconds), and
- * no account the hub keeps has that email.
+ * Whether a reading is of an account the owner removed: published under one of the
+ * `removed` emails, whenever, and no account the hub keeps has that email. After the
+ * removal only a machine still leaving the account publishes under it: a machine seen
+ * using it again brings it back.
  */
-function leftByRemoved(l: RateLimits, accounts: ClaudeAccount[], removed: ReadonlyMap<string, number>): boolean {
-  const at = l.account === undefined ? undefined : removed.get(l.account);
-  return at !== undefined && l.updatedAt <= at && !accounts.some((a) => a.email === l.account);
+function ofRemoved(l: RateLimits, accounts: ClaudeAccount[], removed: ReadonlySet<string>): boolean {
+  return l.account !== undefined && removed.has(l.account) && !accounts.some((a) => a.email === l.account);
 }
 
 /**
  * Checks every host's statusline readings against the hub's own reading of the
  * account with their email. A reading is only checked when exactly one account has
  * that email: with two, it cannot tell which one it is of (the panel ignores it then).
- * The readings a removed account left behind (`removed`, see leftByRemoved) are dropped.
+ * The readings of a removed account (`removed`, see ofRemoved) are dropped.
  */
 export function checkLimits(
   hosts: HostInfo[],
   accounts: ClaudeAccount[],
   now: number,
-  removed: ReadonlyMap<string, number> = new Map(),
+  removed: ReadonlySet<string> = new Set(),
 ): LimitsCheck {
   const kept = new Map<string, RateLimits[]>();
   const mislabelledOn = new Map<string, string[]>();
   for (const host of hosts) {
     const list: RateLimits[] = [];
     for (const l of host.limits ?? []) {
-      if (leftByRemoved(l, accounts, removed)) continue;
+      if (ofRemoved(l, accounts, removed)) continue;
       const same = accounts.filter((a) => a.email === l.account);
       const acc = same.length === 1 ? same[0] : undefined;
       if (acc && isForeign(l, acc.usage, now)) {

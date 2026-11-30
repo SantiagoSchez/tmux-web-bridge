@@ -4,10 +4,11 @@
 
 See proposal.md for the problem. What shapes the fix:
 
-- Each machine's statusline writes, in the tmux global option `@claude_rate_limits`, one entry per account it has published for (`pct5h reset5h pct7d reset7d updatedAt email`), and keeps an account's entry until it is a week old (`host-kit/statusline.sh`). `updatedAt` is the machine's clock, in epoch seconds.
+- Each machine's statusline writes, in the tmux global option `@claude_rate_limits`, one entry per account it has published for (`pct5h reset5h pct7d reset7d updatedAt email`). When it writes, it drops the entries of other accounts a week old; it writes only when the running Claude's readings change (`host-kit/statusline.sh`). A machine that does not run Claude Code keeps every entry as long as its tmux runs.
 - The hub reads it into each host's `limits` (`RateLimits[]`), and `checkNow()` in `server/src/index.ts` runs `checkLimits()` (`server/src/limits-check.ts`) over every host against the accounts the hub keeps. Its `kept` readings are the only ones the panel gets (`host`/`tree` messages), the usage history adds (`usage.add`) and the automatic switch reads (`readings` of `AccountManager` and `AccountRotation`).
 - The strip (`web/src/components/LimitsBar.tsx`) adds a row for every email in the hosts' readings that no account the hub keeps has. That is the row a removed account leaves behind.
 - When the accounts change, the `change` handler of `index.ts` runs `checkNow()` again and re-sends every host whose kept readings moved (`sent.hostsChanged`).
+- A machine in the panel seen with an account the hub does not keep brings it back (`observe()` adopts its login), except a machine that must leave that removed account (`leaving`). So, after a removal, only a machine still leaving the account publishes new readings under its email.
 
 ## Goals / Non-Goals
 
@@ -26,25 +27,25 @@ See proposal.md for the problem. What shapes the fix:
 
 **Context.** The readings only carry an email, and the account's id is gone once it is removed.
 
-**Decision.** `StoreFile` gains `removedEmails: Record<string, number>` (email → removal time, epoch seconds). `AccountStore.remove(id, panel)` records the account's email with the current time in the same save. `ensure()`, when it creates an account, deletes its email's entry: the account is back, from the panel or from a machine. `AccountStore.removedEmails(now)` returns the entries less than a week old (`REMOVED_FOR`, 7 days, the kit's own limit for an entry); older ones are left out, and dropped from the file at the next save. A file without the key loads with `{}`. `AccountManager.removedEmails()` hands the map to `index.ts`.
+**Decision.** `StoreFile` gains `removedEmails: string[]`. `AccountStore.remove(id, panel)` adds the account's email in the same save. `ensure()`, when it creates an account, takes its email out: the account is back, from the panel or from a machine. `AccountStore.removedEmails()` returns them as a set. A file without the key loads with `[]`. `AccountManager.removedEmails()` hands the set to `index.ts`. The list never expires: it grows by one email per removal.
 
 **Consequences.** No migration. Rolling back to an earlier hub ignores the key, and the strip shows the old row again until the kit drops it.
 
-**Alternative.** Keeping the list in memory only: a restart within the week would bring the row back.
+**Alternatives.** Keeping the list in memory only: a restart would bring the row back. Forgetting an email a week after the removal: a machine that does not run Claude Code keeps the reading longer, and the row would come back (review finding R1-01).
 
-### D2. checkLimits drops a removed email's earlier readings
+### D2. checkLimits drops every reading of a removed email
 
-**Decision.** `checkLimits(hosts, accounts, now, removed)` takes the map of D1. A reading whose `account` is a removed email, whose `updatedAt` is at or before that email's removal time, and whose email no account in `accounts` has, goes neither to `kept` nor to `mislabelledOn`. `checkNow()` passes `accounts.removedEmails()`. Everything downstream (the panel, `usage.add`, `readings`) already reads `kept`, and the accounts `change` handler already re-sends the hosts whose `kept` changed, so the row leaves the strip as soon as the removal is saved.
+**Decision.** `checkLimits(hosts, accounts, now, removed)` takes the set of D1. A reading whose `account` is a removed email that no account in `accounts` has goes neither to `kept` nor to `mislabelledOn`, whenever it was published. `checkNow()` passes `accounts.removedEmails()`. Everything downstream (the panel, `usage.add`, `readings`) already reads `kept`, and the accounts `change` handler already re-sends the hosts whose `kept` changed, so the row leaves the strip as soon as the removal is saved.
 
 **Consequences.** `checkLimits` stays a pure function, tested in `server/src/limits-check.test.ts` with no hub. The `checkNow` change in `index.ts` is the only wiring touched: a boot smoke test covers it.
 
-**Alternative.** Filtering in the strip (`LimitsBar.tsx`): the usage history and the automatic switch would still read the readings, and the panel would need the removed emails in its payload.
+**Alternatives.** Comparing a reading's `updatedAt` with the removal time, to show the readings published after it: the only machine that publishes them is one still leaving the account, and its last reading would stay in the strip after the hub moved it off (review finding R1-02). Filtering in the strip (`LimitsBar.tsx`): the usage history and the automatic switch would still read the readings, and the panel would need the removed emails in its payload.
 
 ## Risks / Trade-offs
 
-- [A machine whose clock runs ahead by more than the time since the removal publishes an old reading with an `updatedAt` after the removal] → It shows until the kit replaces it. The machines run with a synchronised clock; the readings' `updatedAt` already drives the strip's freshness.
-- [A Claude still running on the removed account (a pending machine that connects with a session open) publishes a new reading under its email] → It shows, as the spec asks: that account is really in use there, until the hub moves the machine off it.
+- [A machine still leaving a removed account (a pending one that connects with a Claude open) uses it until the hub moves it off] → Its readings are not shown meanwhile; the panel already shows the machine as pending to leave the account.
+- [A machine whose `~/.claude.json` names the removed account while its login is of another one publishes that login's readings under the removed email] → They are dropped; they were already labelled with the wrong account.
 
 ## Migration Plan
 
-Nothing to do on deploy: `accounts.json` without `removedEmails` loads with an empty map. An account removed before this deploy has no entry, so its row stays until the kit drops its reading (a week at most) or the owner removes it again after adding it back; that is accepted.
+Nothing to do on deploy: `accounts.json` without `removedEmails` loads with an empty list. An account removed before this deploy is not in it, so its row stays until the kit drops its reading or the owner removes it again after adding it back; that is accepted.

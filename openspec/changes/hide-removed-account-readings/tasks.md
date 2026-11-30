@@ -13,34 +13,31 @@
 
 ## 3. The removed emails in AccountStore
 
-- [x] 3.1 Write failing store tests in `server/src/accounts.test.ts` against a temporary `dataDir` (design D1): `remove` records the account's email with the removal time; the entry survives a restart, and a file written before this change loads with none; adding the account again from the panel, or adopting it from a machine, clears its entry; an entry older than a week is not returned. See them fail.
-- [x] 3.2 Add `removedEmails` to `StoreFile`, record it in `remove`, clear it in `ensure()` when an account is created, and add `AccountStore.removedEmails(now)` and `AccountManager.removedEmails()` in `server/src/account-store.ts` and `server/src/accounts.ts`; verify 3.1 passes.
+- [x] 3.1 Write failing store tests in `server/src/accounts.test.ts` against a temporary `dataDir` (design D1): `remove` adds the account's email to `removedEmails`; the list survives a restart, and a file written before this change loads with none; adding the account again from the panel, or adopting it from a machine, takes its email out; an email removed more than a week ago is still there. See them fail. (Rewritten after review round 1, R1-01: the first version kept the removal time and forgot the email after a week.)
+- [x] 3.2 Keep `removedEmails: string[]` in `StoreFile`, add the email in `remove`, take it out in `ensure()` when an account is created, and have `AccountStore.removedEmails()` and `AccountManager.removedEmails()` return them as a set, in `server/src/account-store.ts` and `server/src/accounts.ts`; verify 3.1 passes.
 
-## 4. checkLimits drops the removed email's earlier readings
+## 4. checkLimits drops every reading of a removed email
 
-- [x] 4.1 Write failing tests in `server/src/limits-check.test.ts` (design D2), one per scenario of «A removed account's earlier statusline readings are not shown»: a reading under a removed email published before the removal is neither kept nor mislabelled; one published after it is kept; one whose email an account the hub keeps has is kept; with no removed email, nothing changes. See them fail.
-- [x] 4.2 Give `checkLimits` the removed emails and drop those readings in `server/src/limits-check.ts`, and pass `accounts.removedEmails()` from `checkNow()` in `server/src/index.ts`; verify 4.1 passes and the existing limits tests still pass.
-- [x] 4.3 Boot smoke test (`checkNow` in `index.ts` changed): start an isolated hub (no `TMUX`, its own `TMUX_TMPDIR`, a temporary `dataDir` with an `accounts.json` written before this change), wait for its ready line and stop it. Then, against an isolated hub with fake machines whose `@claude_rate_limits` holds a reading of an account, remove that account and check the strip no longer shows it.
-  - Done: the hub booted on an `accounts.json` with no `removedEmails` and printed its ready line. With two fake machines, both carrying a reading of s1, removing s1 dropped both readings from the `tree`/`host` messages, kept s2's, and saved `removedEmails`. A later reading under s1 showed again, and after a restart the earlier one stayed dropped.
+- [x] 4.1 Write failing tests in `server/src/limits-check.test.ts` (design D2), one per scenario of «A removed account's statusline readings are not shown»: a reading under a removed email is neither kept nor mislabelled, whether published before or after the removal; one whose email an account the hub keeps has is kept; with no removed email, nothing changes. See them fail. (Rewritten after review round 1, R1-02: the first version kept a reading published after the removal.)
+- [x] 4.2 Give `checkLimits` the set of removed emails and drop those readings in `server/src/limits-check.ts`, and pass `accounts.removedEmails()` from `checkNow()` in `server/src/index.ts`; reflow the comment above `checkNow` (R1-03); verify 4.1 passes and the existing limits tests still pass.
+- [x] 4.3 Boot smoke test (`checkNow` in `index.ts` changed): start an isolated hub (no `TMUX`, its own `TMUX_TMPDIR`, a temporary `dataDir` with an `accounts.json` written before this change), wait for its ready line and stop it. Then, against an isolated hub with fake machines whose `@claude_rate_limits` holds a reading of an account, remove that account and check the strip no longer shows it, nor a reading published under its email after the removal, also after a restart.
+  - Done after the fix of round 1: the hub booted on an `accounts.json` with no `removedEmails` and printed its ready line. With two fake machines, both carrying a reading of s1, removing s1 dropped both from the `tree`/`host` messages, kept s2's and saved `removedEmails: ["s1@example.com"]`. A reading published under s1 after the removal stayed hidden, and so did every s1 reading after a restart.
 - [x] 4.4 Commit groups 3 and 4 with `/ka:commit` once `pnpm --filter server test` and the server and web typechecks pass; this first commit carries the change's OpenSpec artifacts.
+- [x] 4.5 Commit the fix of review round 1 (groups 3 and 4 again, with the corrected artifacts) with `/ka:commit` once `pnpm --filter server test` and the server and web typechecks pass.
 
 ## 5. Checks
 
-- [x] 5.1 Run `pnpm --filter server test`, `pnpm --filter server typecheck` and `pnpm --filter web typecheck` and verify they pass.
-  - `pnpm --filter server test`: 625 pass, 0 fail; `pnpm --filter server typecheck` and `pnpm --filter web typecheck`: no errors.
-- [x] 5.2 Run `ka scope`; run `ka features-check` and `ka docs-check` when it lists them, or record them as not applicable.
-  - `ka scope` lists both. `ka features-check`: exit 0, with the new `usage-limits` requirement pending for group 8. `ka docs-check`: no dead reference.
+- [ ] 5.1 Run `pnpm --filter server test`, `pnpm --filter server typecheck` and `pnpm --filter web typecheck` and verify they pass.
+- [ ] 5.2 Run `ka scope`; run `ka features-check` and `ka docs-check` when it lists them, or record them as not applicable.
 
 ## 6. Documentation and changelog
 
-- [x] 6.1 Run `/ka:update-docs` for the `removedEmails` map of `accounts.json` (data model), and add a changelog entry with `/ka:changelog` (fixed: a removed account no longer stays in the usage strip).
-  - `docs/dev-standards/server-standards.md` (the views of `index.ts` also drop a removed account's readings, `removedEmails`), `README.md` (removing an account takes it out of the strip), and the changelog entry `fixed`, scope `server`, Issue #101.
-- [x] 6.2 Commit with `/ka:commit`.
+- [ ] 6.1 Run `/ka:update-docs` for the `removedEmails` list of `accounts.json` (data model), and add a changelog entry with `/ka:changelog` (fixed: a removed account no longer stays in the usage strip).
+- [ ] 6.2 Commit with `/ka:commit`.
 
 ## 7. Review loop
 
-- [x] 7.1 Run `/opsx:verify` and fix what it reports through the artifacts.
-  - No critical issue or warning: the requirement and its six scenarios are implemented and tested, D1 and D2 followed; `openspec validate --strict` passes. The decision of 7.2 still holds against the diff.
+- [ ] 7.1 Run `/opsx:verify` and fix what it reports through the artifacts.
 - [x] 7.2 The adversarial review does not apply: the change touches no message or job payload (the panel gets fewer readings through the same messages), no dependency wiring (one more argument where `checkNow` already calls `checkLimits`) and no migration (one optional key in `accounts.json`).
 - [x] 7.3 Open the pull request with `/ka:commit --pr`.
   - PR #102.
