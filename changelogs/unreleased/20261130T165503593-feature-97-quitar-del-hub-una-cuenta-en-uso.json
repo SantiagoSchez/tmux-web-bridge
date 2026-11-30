@@ -1,8 +1,0 @@
-{
-  "type": "added",
-  "scope": "web",
-  "description": "Añadida la opción de quitar del hub una cuenta que alguna máquina está usando, por ejemplo una de la que ya no se dispone. «Quitar del hub» dice antes qué pasará en cada máquina: pasa a otra cuenta con una sesión libre (primero una que no use ninguna otra máquina, y entre ellas la menos usada) o, si no queda ninguna, se le cierra la sesión de Claude Code. Una máquina desconectada lo hace cuando se vuelve a conectar, y la cuenta quitada no vuelve a aparecer por el login que aún tenga",
-  "issue": "97",
-  "breaking": false,
-  "pr": "99"
-}

@@ -1,8 +1,0 @@
-{
-  "type": "fixed",
-  "scope": "server",
-  "description": "Corregido que una cuenta quitada del servidor central siguiera saliendo en la barra de límites con su email: ya no sale, aunque alguna máquina guarde todavía su última lectura",
-  "issue": "101",
-  "breaking": false,
-  "pr": "102"
-}

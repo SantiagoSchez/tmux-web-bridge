@@ -4,6 +4,19 @@ Todos los cambios relevantes del proyecto, del más reciente al más antiguo. La
 
 No edites este fichero a mano: cada cambio registra una entrada con `ka changelog add` (la skill `/ka:changelog`), y `/ka:release` compila las entradas pendientes en una sección nueva.
 
+## 1.37.0 - 2026-11-30
+
+### Añadido
+
+- Ahora se puede quitar del servidor central una cuenta que alguna máquina está usando, por ejemplo una que ya no tienes. «Quitar del hub» avisa antes de qué pasará en cada máquina: pasa a otra cuenta con una sesión libre o, si no queda ninguna, se le cierra la sesión de Claude Code (una máquina desconectada lo hace al volver a conectarse).
+
+### Corregido
+
+- Una cuenta quitada ya no sigue saliendo en la barra de límites con su email, aunque alguna máquina guarde todavía su última lectura.
+- Una máquina apagada o sin red ya no deja sus últimos límites en la barra: pasado un minuto sin alcanzarla, sus lecturas dejan de contar, también para la previsión y el cambio automático de cuenta, hasta que vuelve.
+- En el móvil, un toque en el terminal hace clic como en el ordenador: tocar la vista previa de tu último mensaje que Claude Code deja fija arriba te lleva a él, y tocar otra pane de una ventana dividida la elige. Si has subido para leer, el toque ya no abre el teclado.
+- Los botones «Página anterior», «Página siguiente» e «Ir al final» ya no desaparecen antes de que Claude Code vuelva al final cuando mezclas el arrastre con el dedo y los botones.
+
 ## 1.36.0 - 2026-11-30
 
 ### Añadido
