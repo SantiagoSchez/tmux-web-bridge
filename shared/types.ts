@@ -817,8 +817,6 @@ export type ClientMessage =
   | { t: 'pushEndpoint'; endpoint: string | null }
   /** The machines' order in the list (host ids), kept by the hub for every device. */
   | { t: 'hostOrder'; hosts: string[] }
-  /** A machine's load (every 5 s, and on connect); null once it is no longer read (disconnected, removed, readings failing). */
-  | { t: 'machineStats'; host: string; stats: MachineStats | null }
   | { t: 'updateCheck'; enabled: boolean }
   | { t: 'updateDismiss'; version: string }
   | { t: 'settings'; settings: Partial<HubSettings> }
@@ -836,6 +834,8 @@ export type ServerMessage =
   | { t: 'tree'; hosts: HostInfo[] }
   | { t: 'host'; host: HostInfo }
   | { t: 'hostOrder'; hosts: string[] }
+  /** A machine's load (every 5 s, and on connect); null once it is no longer read (disconnected, removed, readings failing). */
+  | { t: 'machineStats'; host: string; stats: MachineStats | null }
   /** Usage limit readings of the last hours (on connect and on each new one). */
   | { t: 'usage'; samples: UsageSample[] }
   | { t: 'connections'; list: ConnectionInfo[] }
