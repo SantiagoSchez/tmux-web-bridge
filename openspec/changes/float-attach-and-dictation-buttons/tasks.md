@@ -31,7 +31,7 @@
 - [x] 4.2 In `web/src/components/Attach.tsx` and `web/src/components/Mic.tsx`, remove the `label` prop (only the bar set it) and let `AttachButton` take `onPointerDown`; the idle 🎤 always shows 🎤 (the `dictation-button` delta).
 - [x] 4.3 In `web/src/components/WindowView.tsx`, remove the `.wv-bar` with the 🎤 above the terminal on a computer, and its CSS if nothing else uses it.
 - [x] 4.4 In `web/src/styles.css`, style `.term-actions` (design D1, D5): the bottom right corner of `.term-main`, a column with the 🎤 at the bottom, the tap-mode clock and ✕ in a row growing to the left, `opacity: 0.6` idle and `1` on hover, active, focus-visible, `.rec` and `.busy`, colours from `:root`.
-- [x] 4.5 Check by hand against an isolated hub (a `local` machine on its own tmux socket and `TMUX_TMPDIR`, as the testing standards and the touch-testing notes say), with `vite`, on a wide viewport and on a phone-sized one with touch emulation through CDP: with Claude Code (a pane whose command the hub reports as `claude`) both buttons float in the corner, above the key bar on the phone, and none shows above the terminal on the computer; on a shell only the 🎤; with dictation off only the 📎; scrolled back, the page buttons show and these hide, and they come back at the end; the key bar shows no 📎 nor 🎤 with the default bar and with a saved bar that had them; Ajustes › Teclas does not offer them; the 📎 opens the file chooser and the phone keyboard stays as it was after tapping either. Record what was checked in this task.
+- [x] 4.5 Check by hand against an isolated hub (a `local` machine on its own tmux socket and `TMUX_TMPDIR`, as the testing standards say), with `vite`, on a wide viewport and on a phone-sized one with touch emulation through CDP: with Claude Code (a pane whose command the hub reports as `claude`) both buttons float in the corner, above the key bar on the phone, and none shows above the terminal on the computer; on a shell only the 🎤; with dictation off only the 📎; scrolled back, the page buttons show and these hide, and they come back at the end; the key bar shows no 📎 nor 🎤 with the default bar and with a saved bar that had them; Ajustes › Teclas does not offer them; the 📎 opens the file chooser and the phone keyboard stays as it was after tapping either. Record what was checked in this task.
   - Isolated hub (one `local` machine on its own socket and `TMUX_TMPDIR`, tmux with `-f /dev/null`; a pane running a binary named `claude`, another running `sh`; dictation on in tap mode; a saved bar of 📎, 🎤 «Hablar», ↑, Enter), vite, headless Chrome.
   - Computer, 1280×800: with Claude Code, 📎 above 🎤 in the bottom right corner of the terminal, at 0.6 opacity and 1 on hover; no bar above the terminal. On the shell, only the 🎤. With dictation off, only the 📎, which takes the corner (an empty `.term-mic` gave it a 10 px gap: hidden with `:empty`). In tmux's copy mode the page buttons show and these hide; out of it they come back. The 📎 click opens the file chooser.
   - Ajustes › Teclas: the saved bar reads ↑, Enter; «Añadir un botón» offers no 📎 nor 🎤.
@@ -48,12 +48,17 @@
   - `pnpm --filter server test` 566 passed; both typechecks pass.
 - [x] 4.11 Commit the fixes (3.5, 4.7 to 4.10) with `/ka:commit` once `pnpm --filter web typecheck`, `pnpm --filter server test` and `pnpm --filter server typecheck` pass.
 
+## 4b. Review round 1 fixes
+
+- [x] 4b.1 In `server/src/panes.test.ts`, write the tests of `terminalActions` first and see them fail: at the end of a Claude Code pane, the 📎 and the group in the corner; on a shell, no 📎; scrolled back with no dictation, nothing; scrolled back with a dictation of that pane recording or sending, the group beside the page buttons without the 📎; a dictation of the same pane id on another machine, or of another pane, does not keep it. Then add `terminalActions` to `shared/panes.ts` (design D1) and use it in `TerminalView.tsx` in place of its inline rule.
+- [x] 4b.2 Commit with `/ka:commit` once `pnpm --filter server test`, `pnpm --filter server typecheck` and `pnpm --filter web typecheck` pass, with the spec, proposal and design fixed for R1-01 (the 🎤 of a dictation in progress stays while scrolled back; the 🎤 shows on any pane while dictation is on).
+
 ## 5. Run tests, typecheck and lint
 
 - [x] 5.1 Run `pnpm --filter server test`, `pnpm --filter server typecheck` and `pnpm --filter web typecheck`, and verify they pass.
 - [x] 5.2 Run `ka scope`; run `ka features-check` and `ka docs-check` when it lists them, or record them as not applicable.
   - `pnpm --filter server test` 566 passed; both typechecks pass.
-  - `ka scope` lists both checks: `ka features-check` passes with the three `terminal-buttons` sections pending (step 8); `ka docs-check` finds no dead reference.
+  - `ka scope` lists both checks: `ka features-check` passes with the `terminal-buttons` sections pending (step 8; five once the review fixes added two requirements); `ka docs-check` finds no dead reference.
 
 ## 6. Documentation and changelog
 

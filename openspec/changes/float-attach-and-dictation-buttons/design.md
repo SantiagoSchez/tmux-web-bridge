@@ -31,6 +31,8 @@ While a dictation of the pane records or transcribes, the group stays mounted wh
 
 **Alternatives.** Keeping the buttons in `WindowView`: it does not know the scrolled-back state nor the key bar's place. A group outside `.term-main`: it would cover the key bar on a phone.
 
+What the group shows is one pure function, `terminalActions` in `shared/panes.ts`: given the pane, its machine, whether it is scrolled back and the dictation in progress, it returns nothing, or whether the 📎 shows and whether the group sits beside the page buttons. It is tested from `server/src/panes.test.ts`, as the web standards ask of the panel's pure logic; `TerminalView` only renders what it returns.
+
 ### D2. «Runs Claude Code» is one shared rule
 
 **Decision.** A new `runsClaudeCode(pane)` in `shared/panes.ts` (`pane.command === 'claude'`), used by the 📎 and by `dictationSubmits` in place of its own comparison, and tested from `server/src/panes.test.ts`. The 🎤 shows on any pane while dictation is on (Claude Code or a terminal), so it needs no rule of its own beyond copy mode; `MicButton` already renders nothing with dictation off.

@@ -26,3 +26,19 @@ export function paneAt(window: WindowInfo, col: number, row: number, cols: numbe
 export function runsClaudeCode(pane: Pick<PaneInfo, 'command'>): boolean {
   return pane.command === 'claude';
 }
+
+/**
+ * What floats over a pane's terminal, in its bottom right corner: nothing, or the 🎤 (when dictation
+ * is on) with the 📎 only on Claude Code. Scrolled back, the page buttons take the corner; a dictation
+ * of the pane in progress keeps its 🎤 beside them, alone, so it can still be stopped or discarded.
+ */
+export function terminalActions(o: {
+  host: string;
+  pane: Pick<PaneInfo, 'id' | 'command'>;
+  scrolledBack: boolean;
+  dictating: { phase: 'recording' | 'sending'; host: string; pane: string } | null;
+}): { attach: boolean; beside: boolean } | null {
+  if (!o.scrolledBack) return { attach: runsClaudeCode(o.pane), beside: false };
+  const here = o.dictating?.host === o.host && o.dictating.pane === o.pane.id;
+  return here ? { attach: false, beside: true } : null;
+}

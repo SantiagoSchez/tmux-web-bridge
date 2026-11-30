@@ -30,7 +30,7 @@ The panel SHALL show the 📎 and 🎤 buttons floating over a window's terminal
 
 ### Requirement: Which panes show each button
 
-The 📎 SHALL show only while the window's selected pane runs Claude Code. The 🎤 SHALL show while that pane runs Claude Code or a terminal, as long as dictation is on in Ajustes. Neither SHALL show while the pane is scrolled back, in tmux's copy mode or in the panel's own scrollback, where the page buttons take that corner; they SHALL come back when the pane is back at its end.
+The 📎 SHALL show only while the window's selected pane runs Claude Code. The 🎤 SHALL show on any pane (Claude Code, a shell or any other program) as long as dictation is on in Ajustes. While the pane is scrolled back, in tmux's copy mode or in the panel's own scrollback, the page buttons SHALL take that corner and neither SHALL show, except the 🎤 of a dictation of that pane in progress (see «The 🎤 stays while it dictates»); they SHALL come back when the pane is back at its end.
 
 #### Scenario: A terminal
 
@@ -46,7 +46,7 @@ The 📎 SHALL show only while the window's selected pane runs Claude Code. The 
 
 #### Scenario: Scrolled back
 
-- **GIVEN** a window with Claude Code showing the 📎 and the 🎤
+- **GIVEN** a window with Claude Code showing the 📎 and the 🎤, and no dictation of that pane in progress
 - **WHEN** the owner scrolls the pane back into copy mode
 - **THEN** both buttons hide and the page buttons show in that corner, and both come back once the pane returns to its end
 

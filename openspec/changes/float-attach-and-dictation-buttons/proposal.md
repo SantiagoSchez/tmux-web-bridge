@@ -7,7 +7,8 @@ The attach (📎) and dictation (🎤) buttons live in different places on each 
 ## What Changes
 
 - The 📎 and 🎤 buttons float over the window's terminal, in its bottom right corner, on a phone (above the key bar) and on a computer, half transparent until pointed at or pressed.
-- The 📎 shows only on a pane that runs Claude Code. The 🎤 shows on a pane that runs Claude Code and on a terminal (a shell), as long as dictation is on. Both hide while the pane is scrolled back (tmux's copy mode or the terminal's own scrollback), where the page buttons already take that corner.
+- The 📎 shows only on a pane that runs Claude Code. The 🎤 shows on any pane (Claude Code, a shell or any other program), as long as dictation is on. Both hide while the pane is scrolled back (tmux's copy mode or the terminal's own scrollback), where the page buttons already take that corner, except the 🎤 of a dictation of that pane in progress, which stays beside them so it can be stopped or discarded.
+- A touch that starts on the 📎 or the 🎤 is theirs: sliding from them near the screen's edge does not open the scratchpads.
 - On a computer, the 🎤 leaves the bar above the terminal, which goes away; the dictation shortcut does not change. A computer gains the 📎.
 - **BREAKING (stored settings)**: 📎 and 🎤 stop being buttons of the key bar. The default bar loses them, Ajustes › Teclas no longer offers them, and a key bar the hub has saved drops them when it is read; a label the owner gave them in the bar is lost. The owner chose this over keeping them in the bar.
 - The 🎤 no longer takes a label from the key bar: idle, it always shows 🎤.

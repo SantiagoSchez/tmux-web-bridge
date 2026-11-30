@@ -1,0 +1,121 @@
+{
+  "version": 1,
+  "pr": 96,
+  "budget": {
+    "maxRounds": 3,
+    "extensions": [],
+    "resets": []
+  },
+  "rounds": [
+    {
+      "n": 1,
+      "budgetRound": 1,
+      "mode": "full",
+      "sha": "520ea6029b139536732dfb02c2b8291f30e294af",
+      "counted": true,
+      "source": "review-pr",
+      "at": "2026-11-30T14:34:20.199Z",
+      "counts": {
+        "critical": 0,
+        "required": 1,
+        "suggestion": 2,
+        "question": 0,
+        "nitpick": 2
+      }
+    }
+  ],
+  "findings": [
+    {
+      "id": "R1-01",
+      "severity": "REQUIRED",
+      "path": "openspec/changes/float-attach-and-dictation-buttons/specs/terminal-buttons/spec.md",
+      "symbol": null,
+      "line": 33,
+      "title": "«Which panes show each button» says neither button shows while scrolled back, contradicting «The 🎤 stays while it dictates» and the code; the «Scrolled back» scenario and proposal.md:10 lack the exception",
+      "origin": "introduced",
+      "round": 1,
+      "sha": "520ea6029b139536732dfb02c2b8291f30e294af",
+      "state": "open",
+      "fixedIn": null,
+      "reopened": 0,
+      "reason": null,
+      "score": null,
+      "scoreReason": null,
+      "followUp": null
+    },
+    {
+      "id": "R1-02",
+      "severity": "SUGGESTION",
+      "path": "openspec/changes/float-attach-and-dictation-buttons/proposal.md",
+      "symbol": null,
+      "line": 10,
+      "title": "The proposal and spec say the 🎤 shows on Claude Code or a shell; the code shows it on every pane while dictation is on",
+      "origin": "introduced",
+      "round": 1,
+      "sha": "520ea6029b139536732dfb02c2b8291f30e294af",
+      "state": "open",
+      "fixedIn": null,
+      "reopened": 0,
+      "reason": null,
+      "score": null,
+      "scoreReason": null,
+      "followUp": null
+    },
+    {
+      "id": "R1-03",
+      "severity": "SUGGESTION",
+      "path": "web/src/components/TerminalView.tsx",
+      "symbol": "TerminalView",
+      "line": 1289,
+      "title": "The floating buttons' visibility rule (scrolled back, runsClaudeCode, machine and pane match) is inline and untested; move it to shared/ and test it from server/",
+      "origin": "introduced",
+      "round": 1,
+      "sha": "520ea6029b139536732dfb02c2b8291f30e294af",
+      "state": "open",
+      "fixedIn": null,
+      "reopened": 0,
+      "reason": null,
+      "score": null,
+      "scoreReason": null,
+      "followUp": null
+    },
+    {
+      "id": "R1-04",
+      "severity": "NITPICK",
+      "path": "openspec/changes/float-attach-and-dictation-buttons/tasks.md",
+      "symbol": null,
+      "line": 56,
+      "title": "Evidence says three catalogue sections pending; ka features-check lists five",
+      "origin": "introduced",
+      "round": 1,
+      "sha": "520ea6029b139536732dfb02c2b8291f30e294af",
+      "state": "open",
+      "fixedIn": null,
+      "reopened": 0,
+      "reason": null,
+      "score": null,
+      "scoreReason": null,
+      "followUp": null
+    },
+    {
+      "id": "R1-05",
+      "severity": "NITPICK",
+      "path": "openspec/changes/float-attach-and-dictation-buttons/tasks.md",
+      "symbol": null,
+      "line": 34,
+      "title": "Task cites touch-testing notes that are not in the repository",
+      "origin": "introduced",
+      "round": 1,
+      "sha": "520ea6029b139536732dfb02c2b8291f30e294af",
+      "state": "open",
+      "fixedIn": null,
+      "reopened": 0,
+      "reason": null,
+      "score": null,
+      "scoreReason": null,
+      "followUp": null
+    }
+  ],
+  "escapes": [],
+  "outcome": null
+}
