@@ -314,6 +314,11 @@ Mientras una máquina tenga una lectura de otra cuenta a nombre de una cuenta, s
 
 Al quitar una cuenta del servidor central, su fila sale de la barra de límites, ni con su nombre ni con su email, aunque alguna máquina guarde todavía su última lectura. Se descartan todas las lecturas publicadas con su email, de antes o de después de quitarla: no llegan al panel, ni a la previsión, ni al cambio automático de cuenta. Esto incluye las de una máquina que aún la está dejando y las de un Claude Code que el servidor central no revisa, como el de otra carpeta de configuración de la máquina. Sigue así tras reiniciar el servidor y por mucho tiempo que pase. Deja de aplicarse cuando la cuenta vuelve, añadida desde el panel o tomada de una máquina, y nunca afecta a otra cuenta del servidor con el mismo email.
 
+### Máquinas desconectadas
+<!-- capability: usage-limits; requirement: a-disconnected-machine-s-statusline-readings-stop-counting -->
+
+Si el servidor central lleva más de un minuto sin poder alcanzar una máquina, porque está apagada o sin red, deja de usar las lecturas que publicó su status line: no llegan a la barra de límites, ni a la previsión, ni al cambio automático de cuenta. Es el mismo minuto tras el que deja de mostrar sus sesiones. Un corte más corto no cambia nada, y en cuanto vuelve a alcanzarla sus lecturas cuentan de nuevo. Si otra máquina publica lecturas de la misma cuenta, la fila sigue con las suyas. Una máquina que responde pero no tiene tmux arrancado no está desconectada: simplemente no tiene lecturas.
+
 ## Scratchpads
 
 ### Cinco scratchpads compartidos
@@ -1025,3 +1030,8 @@ En el móvil, los botones están cerca del borde derecho, desde donde se abren l
 <!-- capability: terminal-buttons; requirement: the-key-bar-no-longer-holds-attach-and-dictation -->
 
 El 📎 y el 🎤 dejaron de ser botones de la barra de teclas del móvil. La barra por defecto ya no los trae, Ajustes › Teclas no los ofrece al añadir un botón, y una barra guardada que los tuviera se lee sin ellos, con el resto de sus botones en el mismo orden. Por ejemplo, una barra con 📎, 🎤, ↑ y Enter pasa a mostrar ↑ y Enter, y el 📎 y el 🎤 flotan sobre el terminal. El nombre que les hubieras puesto en la barra se pierde.
+
+### Los botones de página no se van antes de tiempo
+<!-- capability: terminal-buttons; requirement: the-page-buttons-stay-until-a-full-screen-program-may-be-back-at-its-end -->
+
+Un programa a pantalla completa, como Claude Code o un editor, no avisa de si está desplazado hacia atrás, así que el panel lleva su propia cuenta de lo que has subido con el dedo y con «Página anterior». «Página anterior», «Página siguiente» e «Ir al final» se quedan mientras el programa pueda seguir desplazado, mezcles como mezcles el arrastre y los botones: por ejemplo, si subes diez líneas con el dedo y tocas «Página siguiente», siguen ahí. «Página siguiente» deshace lo que subió una «Página anterior», nunca lo arrastrado con el dedo, de modo que bajar con el dedo lo mismo que subiste los quita. «Ir al final» los quita siempre y devuelve el 📎 y el 🎤. A veces se quedan un poco después de volver al final; un toque en «Ir al final» lo resuelve.
