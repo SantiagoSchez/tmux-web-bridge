@@ -1,5 +1,6 @@
 import type { ComponentChildren } from 'preact';
-import type { HostInfo, PaneInfo, SessionInfo, WindowInfo } from '../../shared/types';
+import { moveItem } from '../../shared/list-order';
+import type { ActionOp, HostInfo, PaneInfo, SessionInfo, WindowInfo } from '../../shared/types';
 import { prefs, setPref } from './prefs';
 import { goHome, openWindow, route } from './router';
 import { applyHostOrder, dialog, hosts, hubSettings, isSolo, multiHost, toast, wsStatus, type ClaudeResume, type MenuItem } from './state';
@@ -280,6 +281,9 @@ export function windowMenu(
   ];
   if (window.panes.length > 1)
     items.push({ label: window.zoomed ? 'Quitar zoom' : 'Zoom al panel', icon: '⤢', run: () => target && void hub.action(host.id, { op: 'zoomPane', pane: target.id }) });
+  // A single-row space moves as a space; any other window, among its space's windows.
+  if (solo) items.push(...orderItems(host.sessions.findIndex((s) => s.id === session.id), host.sessions.length, (i) => moveSpace(host, session, i)));
+  else items.push(...orderItems(session.windows.findIndex((w) => w.id === window.id), session.windows.length, (i) => moveWindow(host, session, window, i)));
   items.push(...extra);
   items.push(
     solo
@@ -295,9 +299,23 @@ export function sessionMenu(host: HostInfo, session: SessionInfo): void {
   const items: MenuItem[] = [
     { label: 'Nueva ventana', icon: '＋', run: () => newWindow(host, session) },
     { label: 'Renombrar espacio', icon: '✎', run: () => renameSession(host, session) },
+    ...orderItems(host.sessions.findIndex((s) => s.id === session.id), host.sessions.length, (i) => moveSpace(host, session, i)),
     { label: 'Cerrar espacio', icon: '✕', danger: true, run: () => killSession(host, session) },
   ];
   dialog.value = { kind: 'menu', title: session.name, subtitle: host.name, items };
+}
+
+/**
+ * «Subir», «Bajar» and «Poner arriba del todo» for the item at `i` of `count`, each disabled
+ * where it would not move; `move(index)` puts it before the one now at `index`.
+ */
+function orderItems(i: number, count: number, move: (index: number) => void): MenuItem[] {
+  if (i < 0 || count < 2) return [];
+  return [
+    { label: 'Subir', icon: '↑', disabled: i === 0, run: () => move(i - 1) },
+    { label: 'Bajar', icon: '↓', disabled: i === count - 1, run: () => move(i + 2) },
+    { label: 'Poner arriba del todo', icon: '⤒', disabled: i === 0, run: () => move(0) },
+  ];
 }
 
 /**
@@ -305,14 +323,51 @@ export function sessionMenu(host: HostInfo, session: SessionInfo): void {
  * last). The hub keeps the order for every device.
  */
 export function moveHost(id: string, index: number): void {
-  const ids = hosts.value.map((h) => h.id);
-  const from = ids.indexOf(id);
-  if (from < 0 || index === from || index === from + 1) return;
+  const ids = moveItem(hosts.value.map((h) => h.id), id, index);
+  if (!ids) return;
   if (wsStatus.value !== 'open') return toast('Sin conexión con el servidor', 'error');
-  ids.splice(from, 1);
-  ids.splice(index > from ? index - 1 : index, 0, id);
   applyHostOrder(ids);
   hub.send({ t: 'hostOrder', hosts: ids });
+}
+
+/**
+ * Shows `next` in place of its machine at once and sends `op`, which writes the order into
+ * the machine's tmux; the hub's broadcast confirms it. On failure (shown by hub.action) the
+ * machine as it was comes back, unless a broadcast has already replaced the copy.
+ */
+function reorder(next: HostInfo, op: ActionOp): void {
+  const before = hosts.value.find((h) => h.id === next.id);
+  if (!before) return;
+  hosts.value = hosts.value.map((h) => (h === before ? next : h));
+  void hub.action(next.id, op).catch(() => {
+    if (hosts.value.includes(next)) hosts.value = hosts.value.map((h) => (h === next ? before : h));
+  });
+}
+
+/** Moves a space so it lands before the one now at `index` of its machine (their count: last), renumbering them. */
+export function moveSpace(host: HostInfo, session: SessionInfo, index: number): void {
+  const current = hosts.value.find((h) => h.id === host.id);
+  const ids = current && moveItem(current.sessions.map((s) => s.id), session.id, index);
+  if (!current || !ids) return;
+  if (wsStatus.value !== 'open') return toast('Sin conexión con el servidor', 'error');
+  const sessions = ids.map((id, i) => ({ ...current.sessions.find((s) => s.id === id)!, num: i + 1 }));
+  reorder({ ...current, sessions }, { op: 'orderSpaces', sessions: ids });
+}
+
+/**
+ * Moves a window so it lands before the one now at `index` of its space (their count: last),
+ * on the indices the space has, as the hub swaps them.
+ */
+export function moveWindow(host: HostInfo, session: SessionInfo, window: WindowInfo, index: number): void {
+  const current = hosts.value.find((h) => h.id === host.id);
+  const space = current?.sessions.find((s) => s.id === session.id);
+  const ids = space && moveItem(space.windows.map((w) => w.id), window.id, index);
+  if (!current || !space || !ids) return;
+  if (wsStatus.value !== 'open') return toast('Sin conexión con el servidor', 'error');
+  const indices = space.windows.map((w) => w.index).sort((a, b) => a - b);
+  const windows = ids.map((id, i) => ({ ...space.windows.find((w) => w.id === id)!, index: indices[i] }));
+  const sessions = current.sessions.map((s) => (s === space ? { ...space, windows } : s));
+  reorder({ ...current, sessions }, { op: 'orderWindows', session: space.id, windows: ids });
 }
 
 export function hostMenu(host: HostInfo): void {
