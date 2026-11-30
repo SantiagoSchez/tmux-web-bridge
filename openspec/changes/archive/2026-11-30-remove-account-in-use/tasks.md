@@ -106,11 +106,12 @@
 
 ## 13. Human review
 
-- [ ] 13.1 Ask the owner, with `AskUserQuestion`, who reviews the pull request, and record the answer here. Left for the owner: a logout on a real Mac and a real Linux machine leaves Claude Code asking for `/login`, and a Claude Code session left open past a token refresh does not write the removed login back (design D6).
+- [x] 13.1 Ask the owner, with `AskUserQuestion`, who reviews the pull request, and record the answer here. Left for the owner: a logout on a real Mac and a real Linux machine leaves Claude Code asking for `/login`, and a Claude Code session left open past a token refresh does not write the removed login back (design D6).
+  - The owner takes the pull request as good, without a manual review (2026-11-30). The check on a real Mac and a real Linux machine is left for the owner after the merge.
 
 ## 14. features-check before the archive
 
-- [ ] 14.1 Run `ka features-check --strict` as the last task before `/opsx:archive` and verify it exits 0.
+- [x] 14.1 Run `ka features-check --strict` as the last task before `/opsx:archive` and verify it exits 0.
 
 ## Workflow follow-up
 
