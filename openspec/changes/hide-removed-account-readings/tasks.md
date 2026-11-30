@@ -42,7 +42,8 @@
 - [x] 7.1 Run `/opsx:verify` and fix what it reports through the artifacts.
   - No critical issue or warning: the requirement and its six scenarios are implemented and tested, D1 and D2 followed; `openspec validate --strict` passes. The decision of 7.2 still holds against the diff.
 - [x] 7.2 The adversarial review does not apply: the change touches no message or job payload (the panel gets fewer readings through the same messages), no dependency wiring (one more argument where `checkNow` already calls `checkLimits`) and no migration (one optional key in `accounts.json`).
-- [ ] 7.3 Open the pull request with `/ka:commit --pr`.
+- [x] 7.3 Open the pull request with `/ka:commit --pr`.
+  - PR #102.
 - [ ] 7.4 Run `/ka:review-pr` in rounds as the bounded review loop says; tick only once `ka review-rounds gate` passes and pending suggestions have gone through `ka-evaluator`.
 
 ## 8. Feature catalogue
