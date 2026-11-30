@@ -48,16 +48,18 @@
   - The confirm dialog gained an optional `points` list (`web/src/state.ts`, `Dialogs.tsx`, `.confirm-points` in `styles.css`). The pending toast reads «<máquina>: la dejará cuando se conecte», and a toast «<alias> quitada del hub» comes first; a failure toast is an error toast.
 - [x] 7.2 Check by hand against an isolated hub with fake machines, on a wide and a phone-sized viewport: the dialog for an account in use on a connected machine with a target, one without a target, a disconnected machine, and an account in no use; the toasts after each removal; the account gone from the strip; the disabled item while a switch runs.
   - Isolated hub (own `TMUX_TMPDIR`, `HOME` and port) with three machines behind a fake `ssh`, each with its own tmux server (`-L`, `-f /dev/null`) and Claude Code files; Anthropic was never needed (spare logins confirmed, far expiry). At 1280×800, removing an account on a connected machine and a disconnected one listed «linux-box: pasará a dos» and the disconnected machine's «cuando se conecte…»; after «Quitar» the account left the strip, the toasts read «uno quitada del hub», «linux-box: ahora con dos», «mac: la dejará cuando se conecte», and the machine's file held the new login with its MCP token kept. When the disconnected machine came back, the hub logged it out (no account had a spare left): its credentials kept only the MCP token and its `.claude.json` lost `oauthAccount`. At 390×844, an account whose machine had no target listed «se le cerrará la sesión de Claude Code…», and the toasts said so; an account on no machine showed the message with no list; a switch made to fail gave the red toast «linux-box: no se ha podido cambiar (ssh: Connection reset by peer); se intentará otra vez» and left the move pending. During a slowed switch of a machine, «Quitar del hub» of the account on it was disabled.
-- [ ] 7.3 Commit the group with `/ka:commit` once the web typecheck passes.
+- [x] 7.3 Commit the group with `/ka:commit` once the web typecheck passes.
 
 ## 8. Run tests, typecheck and lint
 
-- [ ] 8.1 Run `pnpm --filter server test`, `pnpm --filter server typecheck` and `pnpm --filter web typecheck` and verify they pass.
-- [ ] 8.2 Run `ka scope`; run `ka features-check` and `ka docs-check` when it lists them, or record them as not applicable.
+- [x] 8.1 Run `pnpm --filter server test`, `pnpm --filter server typecheck` and `pnpm --filter web typecheck` and verify they pass.
+  - Server tests: 597 pass, 0 fail; both typechecks exit 0.
+- [x] 8.2 Run `ka scope`; run `ka features-check` and `ka docs-check` when it lists them, or record them as not applicable.
+  - `ka scope` lists both. `ka features-check` exits 0 with the change's seven `claude-accounts` requirements pending for the catalogue step; `ka docs-check` exits 0 with no dead reference.
 
 ## 9. Documentation and changelog
 
-- [ ] 9.1 Run `/ka:update-docs` for the new account ops and the `leaving` map of `accounts.json`, extending the server-standards rule on how a machine's account changes to `logoutHost` (design D7), and add a changelog entry with `/ka:changelog`.
+- [x] 9.1 Run `/ka:update-docs` for the new account ops and the `leaving` map of `accounts.json`, extending the server-standards rule on how a machine's account changes to `logoutHost` (design D7), and add a changelog entry with `/ka:changelog`.
 - [ ] 9.2 Commit the group with `/ka:commit`.
 
 ## 10. Review loop
