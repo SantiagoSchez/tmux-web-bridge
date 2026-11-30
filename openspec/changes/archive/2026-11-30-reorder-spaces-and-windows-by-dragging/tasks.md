@@ -82,11 +82,12 @@
 
 ## 11. Human review
 
-- [ ] 11.1 Ask the owner, with `AskUserQuestion`, who reviews the pull request, and record the answer here. The drag on a real Android phone and an iPhone (long press, scroll, no browser menu) is checked here, since emulation does not reproduce their long-press quirks.
+- [x] 11.1 Ask the owner, with `AskUserQuestion`, who reviews the pull request, and record the answer here. The drag on a real Android phone and an iPhone (long press, scroll, no browser menu) is checked here, since emulation does not reproduce their long-press quirks.
+  - 2026-11-30: the owner took PR #94 as good without a manual review. The long press on a real Android phone and iPhone was not checked; it stays as a check on the owner's devices.
 
 ## 12. features-check before the archive
 
-- [ ] 12.1 Run `ka features-check --strict` as the last task before `/opsx:archive` and verify it exits 0.
+- [x] 12.1 Run `ka features-check --strict` as the last task before `/opsx:archive` and verify it exits 0.
 
 ## Workflow follow-up
 
