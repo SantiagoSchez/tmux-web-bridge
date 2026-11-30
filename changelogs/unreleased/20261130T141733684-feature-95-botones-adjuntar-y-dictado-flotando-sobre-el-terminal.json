@@ -1,8 +1,0 @@
-{
-  "type": "changed",
-  "scope": "web",
-  "description": "Cambiados de sitio los botones 📎 (adjuntar ficheros) y 🎤 (dictado): flotan en la esquina inferior derecha del terminal, en el móvil y en el ordenador, semitransparentes y por encima de la barra de teclas. El 📎 sale solo con Claude Code y el 🎤 también en un terminal cuando el dictado está activado; los dos se apartan mientras se lee hacia atrás. Dejan de ser botones de la barra de teclas (una barra guardada los pierde) y el 🎤 ya no está encima del terminal en el ordenador",
-  "issue": "95",
-  "breaking": false,
-  "pr": "96"
-}

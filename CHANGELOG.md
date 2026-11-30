@@ -4,6 +4,20 @@ Todos los cambios relevantes del proyecto, del más reciente al más antiguo. La
 
 No edites este fichero a mano: cada cambio registra una entrada con `ka changelog add` (la skill `/ka:changelog`), y `/ka:release` compila las entradas pendientes en una sección nueva.
 
+## 1.36.0 - 2026-11-30
+
+### Añadido
+
+- Los espacios y las ventanas de la lista se reordenan arrastrándolos: con el ratón, o en el móvil manteniendo el dedo un momento sobre la fila (un toque sigue abriéndola y deslizar sigue desplazando la lista). Las máquinas también se arrastran con el dedo, y los menús ⋯ de espacios y ventanas tienen «Subir», «Bajar» y «Poner arriba del todo». El orden lo ven todos los dispositivos y lo conservan los atajos para ir al espacio N y la restauración de tmux; actualiza el kit de cada máquina para que se mantenga al abrir o cerrar espacios.
+- «Abrir carpeta» en el visor de archivos abre la carpeta del fichero en el explorador de la máquina donde está (en macOS, con el fichero seleccionado en Finder). Si la máquina no tiene una sesión gráfica abierta, el panel lo avisa.
+- «Enviar al terminar», en Ajustes › Dictado, pulsa Enter al acabar un dictado para que el mensaje se envíe solo. Solo lo hace con Claude Code esperando: si trabaja, pide un permiso o hace una pregunta, o en un terminal, el texto se escribe sin Enter. Viene apagado.
+
+### Cambiado
+
+- Los botones 📎 (adjuntar ficheros) y 🎤 (dictado) flotan en la esquina inferior derecha del terminal, en el móvil y en el ordenador, por encima de la barra de teclas. El 📎 sale con Claude Code y el 🎤 en cualquier panel con el dictado activado; al leer hacia atrás se apartan, salvo el 🎤 de un dictado en marcha. Ya no están en la barra de teclas: una barra guardada los pierde.
+- El atajo del dictado sigue el modo de grabación del botón 🎤: con «Mantener pulsado» graba mientras lo mantienes y envía al soltarlo; con «Tocar y volver a tocar», una pulsación empieza y otra envía.
+- La lista lateral deja la mitad de espacio entre máquinas, en la vista detallada y en la compacta, para que quepan más espacios en pantalla.
+
 ## 1.35.1 - 2026-11-25
 
 ### Corregido

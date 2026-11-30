@@ -1,8 +1,0 @@
-{
-  "type": "changed",
-  "scope": "web",
-  "description": "Reducida a la mitad la separación vertical entre las máquinas de la lista lateral, en la vista detallada y en la compacta, para que quepan más espacios en pantalla",
-  "issue": "89",
-  "breaking": false,
-  "pr": "90"
-}

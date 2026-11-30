@@ -1,8 +1,0 @@
-{
-  "type": "changed",
-  "scope": "host-kit",
-  "description": "Cambiado el kit para que numere los espacios en el orden elegido en el panel y no por orden de creación: un espacio nuevo va al final, al cerrar uno los demás conservan su orden, y los atajos para ir al espacio N y la restauración de tmux-resurrect lo siguen. Hay que actualizar el kit de cada máquina para que el orden se mantenga",
-  "issue": "92",
-  "breaking": false,
-  "pr": "94"
-}
