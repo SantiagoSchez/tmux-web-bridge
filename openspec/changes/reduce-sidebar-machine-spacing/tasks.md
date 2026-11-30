@@ -22,12 +22,12 @@
 ## 5. Documentation and changelog
 
 - [x] 5.1 Confirm no standards document describes the spacing (`/ka:update-docs` finds nothing to change), and add a changelog entry with `/ka:changelog` for the visible change.
-- [ ] 5.2 Commit the group with `/ka:commit`.
+- [x] 5.2 Commit the group with `/ka:commit`.
 
 ## 6. Review loop
 
-- [ ] 6.1 Run `/opsx:verify` and fix what it reports through the artifacts.
-- [ ] 6.2 The adversarial review does not apply: the change only edits two CSS values; it touches no message or job payload, no dependency wiring and no migration.
+- [x] 6.1 Run `/opsx:verify` and fix what it reports through the artifacts.
+- [x] 6.2 The adversarial review does not apply: the change only edits two CSS values; it touches no message or job payload, no dependency wiring and no migration.
 - [ ] 6.3 Open the pull request with `/ka:commit --pr`.
 - [ ] 6.4 Run `/ka:review-pr` in rounds as the bounded review loop says; tick only once `ka review-rounds gate` passes and pending suggestions have gone through `ka-evaluator`.
 
