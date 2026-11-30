@@ -39,18 +39,18 @@
 - [x] 5.5 In `web/src/styles.css`, add the lifted-row and drop-line styles for spaces and windows (reusing the machines' `dragged`, `drop-before` and `drop-after` look, colours from `:root`), the dragging cursor, and `-webkit-touch-callout: none` and `user-select: none` on the list's rows under `(pointer: coarse)`.
 - [x] 5.6 Check by hand against an isolated hub (two `local` machines on their own tmux sockets, as the testing standards and the touch-testing notes say), with `vite`, on a wide viewport with the mouse and on a phone-sized one with touch emulation through CDP: drag a machine, a space (header and single-row), and a window up and down, and see the numbers and indices change in tmux (`tmux -L … list-sessions -F '#{@space_num} #{session_name}'`, `list-windows`); a tap opens, a swipe scrolls, a long press released without moving opens nothing; a space does not land in another machine, a window not in another space; the window open in the panel stays open after moving it; the menu entries move and are disabled at the ends; a stale order (kill a window from tmux and drop before the panel hears of it, or send the action by hand) shows the error toast and the real order.
   - Checked 2026-11-30 against an isolated hub (machine A with this branch's kit, machine B without one): with the mouse at 1280 px, a window, a space by its header, a single-row space and a machine moved, with the line where they land, and tmux matched; a space dropped over the other machine moved nothing; the edge scrolled the list; the open window stayed open (header «0/2»); a new space went last with the kit; the menus moved and disabled at the ends; a stale order showed «La lista de ventanas ha cambiado…» and the real list. With CDP touch emulation at 390 px: a tap opened the window, a swipe scrolled without dragging, a long press released without moving opened nothing, a long press and drag moved a window without scrolling the list, and a machine moved by its header.
-- [ ] 5.7 Commit the group with `/ka:commit` once `pnpm --filter web typecheck` and `pnpm --filter server test` pass.
+- [x] 5.7 Commit the group with `/ka:commit` once `pnpm --filter web typecheck` and `pnpm --filter server test` pass.
 
 ## 6. Run tests, typecheck and lint
 
-- [ ] 6.1 Run `pnpm --filter server test`, `pnpm --filter server typecheck`, `pnpm --filter web typecheck` and the host-kit test command (`scripts/test-kit-update.sh && scripts/test-window-title.sh && scripts/test-spaces.sh`), and verify they pass.
-- [ ] 6.2 Run `ka scope`; run `ka features-check` and `ka docs-check` when it lists them, or record them as not applicable.
+- [x] 6.1 Run `pnpm --filter server test`, `pnpm --filter server typecheck`, `pnpm --filter web typecheck` and the host-kit test command (`scripts/test-kit-update.sh && scripts/test-window-title.sh && scripts/test-spaces.sh`), and verify they pass.
+- [x] 6.2 Run `ka scope`; run `ka features-check` and `ka docs-check` when it lists them, or record them as not applicable.
 
 ## 7. Documentation and changelog
 
-- [ ] 7.1 Run `/ka:update-docs`: the web standards (the list's drag helper `web/src/listDrag.ts` as the way to make a list row draggable, a common workflow), the server standards (the two new tree actions if a list names them), the host-kit standards (`tmux-spaces.sh` now has `scripts/test-spaces.sh`; the spaces are numbered in their chosen order), and the README if it says spaces are numbered by creation order.
-- [ ] 7.2 Add a changelog entry with `/ka:changelog` for the user-visible flow (reordering spaces and windows by dragging, machines with a finger, the menu entries) and the kit change (the kit must be updated for the order to stick).
-- [ ] 7.3 Commit the group with `/ka:commit`.
+- [x] 7.1 Run `/ka:update-docs`: the web standards (the list's drag helper `web/src/listDrag.ts` as the way to make a list row draggable, a common workflow), the server standards (the two new tree actions if a list names them), the host-kit standards (`tmux-spaces.sh` now has `scripts/test-spaces.sh`; the spaces are numbered in their chosen order), and the README if it says spaces are numbered by creation order.
+- [x] 7.2 Add a changelog entry with `/ka:changelog` for the user-visible flow (reordering spaces and windows by dragging, machines with a finger, the menu entries) and the kit change (the kit must be updated for the order to stick).
+- [x] 7.3 Commit the group with `/ka:commit`.
 
 ## 8. Review loop
 
