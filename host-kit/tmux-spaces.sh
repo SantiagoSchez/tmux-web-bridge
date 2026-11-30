@@ -1,8 +1,9 @@
 #!/bin/bash
-# Espacios sobre tmux: cada sesión es un espacio, numerado por orden de creación.
+# Espacios sobre tmux: cada sesión es un espacio, numerado en el orden que elijas en el
+# panel (arrastrándolos); uno nuevo va al final.
 #
 # Uso:
-#   tmux-spaces.sh renumber                    recalcula @space_num (1..n) de cada sesión
+#   tmux-spaces.sh renumber                    recalcula @space_num (1..n) de cada sesión, en su orden
 #   tmux-spaces.sh goto <client> <n>           va al espacio n
 #   tmux-spaces.sh next|prev <client>          espacio siguiente / anterior (cíclico)
 #   tmux-spaces.sh new <client> <cwd> [nombre] crea un espacio y cambia a él
@@ -28,9 +29,13 @@ CHEATSHEET_FLAG="$HOME/.cache/tmux/cheatsheet-hidden"
 # con un espacio real: no cuentan como espacios ni duplican sus paneles.
 NOT_WEB='#{?#{m:_tw-*,#{session_name}},0,1}'
 
-# Sesiones en orden de creación: "<session_id>\t<nombre>" (el id $N crece al crear).
+# Sesiones en su orden: "<session_id>\t<nombre>". Por @space_num, que el panel cambia al
+# reordenarlos; las que aún no tienen (recién creadas), detrás, por orden de creación (el
+# id $N crece al crear). Así renumber conserva el orden elegido y uno nuevo va al final.
 sessions_in_order() {
-    tmux list-sessions -f "$NOT_WEB" -F '#{session_id}	#{session_name}' 2>/dev/null | sed 's/^\$//' | sort -n | sed 's/^/$/'
+    tmux list-sessions -f "$NOT_WEB" -F '#{?@space_num,#{@space_num},999999}	#{session_id}	#{session_name}' 2>/dev/null |
+        awk -F'\t' -v OFS='\t' '{ sub(/^\$/, "", $2); print }' |
+        sort -t $'\t' -k1,1n -k2,2n | cut -f2- | sed 's/^/$/'
 }
 
 cmd_renumber() {
