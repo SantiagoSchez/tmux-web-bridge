@@ -47,17 +47,20 @@
 - [x] 7.2 The adversarial review does not apply: the change touches no message or job payload (the panel gets fewer readings through the same messages), no dependency wiring (one more argument where `checkNow` already calls `checkLimits`) and no migration (one optional key in `accounts.json`).
 - [x] 7.3 Open the pull request with `/ka:commit --pr`.
   - PR #102.
-- [ ] 7.4 Run `/ka:review-pr` in rounds as the bounded review loop says; tick only once `ka review-rounds gate` passes and pending suggestions have gone through `ka-evaluator`.
+- [x] 7.4 Run `/ka:review-pr` in rounds as the bounded review loop says; tick only once `ka review-rounds gate` passes and pending suggestions have gone through `ka-evaluator`.
+  - Round 1 (full): R1-01 and R1-02 REQUIRED, R1-03 NITPICK, fixed through the artifacts. Round 2 (incremental): R2-01 REQUIRED, accepted by the owner as a risk and written into the artifacts. Round 3 (final): no finding. `ka review-rounds gate` passed on ab24479; no suggestion to score.
 
 ## 8. Feature catalogue
 
-- [ ] 8.1 Run `/ka:update-features hide-removed-account-readings` for the new `usage-limits` requirement.
-- [ ] 8.2 Run `ka features-check --strict` and verify it exits 0.
-- [ ] 8.3 Commit the catalogue with `/ka:commit`.
+- [x] 8.1 Run `/ka:update-features hide-removed-account-readings` for the new `usage-limits` requirement.
+  - New section «Cuentas quitadas» under «Límites de uso» in `docs/FEATURES.md`.
+- [x] 8.2 Run `ka features-check --strict` and verify it exits 0.
+  - Exit 0: 175 sections verified, none pending.
+- [x] 8.3 Commit the catalogue with `/ka:commit`.
 
 ## 9. E2E
 
-- [ ] 9.1 The project has no E2E suite: this step does not apply.
+- [x] 9.1 The project has no E2E suite: this step does not apply.
 
 ## 10. Human review
 

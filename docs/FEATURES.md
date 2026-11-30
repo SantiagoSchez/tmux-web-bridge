@@ -309,6 +309,11 @@ La previsión de cuándo se agota un límite se calcula solo con lecturas de la 
 
 Mientras una máquina tenga una lectura de otra cuenta a nombre de una cuenta, su fila muestra ⚠ y el aviso dice qué máquina la publicó y que ese Claude seguramente sigue con la cuenta anterior: si no se corrige con su próximo mensaje, hay que reiniciarlo. El aviso está en el tooltip de la fila y en el menú de la cuenta, para verlo también en el móvil. Desaparece cuando un Claude de esa máquina publica una lectura que coincide con la del servidor central; si no publica ninguna, sigue mientras dure la ventana de la lectura, una semana como mucho.
 
+### Cuentas quitadas
+<!-- capability: usage-limits; requirement: a-removed-account-s-statusline-readings-are-not-shown -->
+
+Al quitar una cuenta del servidor central, su fila sale de la barra de límites, ni con su nombre ni con su email, aunque alguna máquina guarde todavía su última lectura. Se descartan todas las lecturas publicadas con su email, de antes o de después de quitarla: no llegan al panel, ni a la previsión, ni al cambio automático de cuenta. Esto incluye las de una máquina que aún la está dejando y las de un Claude Code que el servidor central no revisa, como el de otra carpeta de configuración de la máquina. Sigue así tras reiniciar el servidor y por mucho tiempo que pase. Deja de aplicarse cuando la cuenta vuelve, añadida desde el panel o tomada de una máquina, y nunca afecta a otra cuenta del servidor con el mismo email.
+
 ## Scratchpads
 
 ### Cinco scratchpads compartidos

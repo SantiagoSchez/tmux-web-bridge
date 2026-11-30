@@ -38,6 +38,22 @@
         "question": 0,
         "nitpick": 0
       }
+    },
+    {
+      "n": 3,
+      "budgetRound": 3,
+      "mode": "final",
+      "sha": "ab24479e63ad78818259f77a81169d1d3013157d",
+      "counted": true,
+      "source": "review-pr",
+      "at": "2026-11-30T19:43:02.074Z",
+      "counts": {
+        "critical": 0,
+        "required": 0,
+        "suggestion": 0,
+        "question": 0,
+        "nitpick": 0
+      }
     }
   ],
   "findings": [
@@ -96,17 +112,17 @@
       "followUp": null
     },
     {
+      "line": 73,
       "id": "R2-01",
       "severity": "REQUIRED",
       "path": "server/src/limits-check.ts",
       "symbol": "ofRemoved",
-      "line": 73,
       "title": "Dropping every reading of a removed email rests on a false premise: a Claude in a config folder the hub does not adopt (another CLAUDE_CONFIG_DIR, or a login without refreshToken) keeps using the account and is hidden forever, contrary to proposal.md, design.md and README.md",
       "origin": "introduced",
       "round": 2,
       "sha": "1ec19845e76ae753a92f3bf31f20ffa74f58edc8",
-      "state": "open",
-      "fixedIn": null,
+      "state": "fixed",
+      "fixedIn": 3,
       "reopened": 0,
       "reason": null,
       "score": null,
