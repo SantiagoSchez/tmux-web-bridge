@@ -34,13 +34,16 @@
 
 ## 5. Checks
 
-- [ ] 5.1 Run `pnpm --filter server test`, `pnpm --filter server typecheck` and `pnpm --filter web typecheck` and verify they pass.
-- [ ] 5.2 Run `ka scope`; run `ka features-check` and `ka docs-check` when it lists them, or record them as not applicable.
+- [x] 5.1 Run `pnpm --filter server test`, `pnpm --filter server typecheck` and `pnpm --filter web typecheck` and verify they pass.
+  - `pnpm --filter server test`: 633 pass, 0 fail; both typechecks exit 0.
+- [x] 5.2 Run `ka scope`; run `ka features-check` and `ka docs-check` when it lists them, or record them as not applicable.
+  - `ka scope` lists both. `ka features-check`: exit 0, with the two new requirements pending for group 8. `ka docs-check`: no dead reference.
 
 ## 6. Documentation and changelog
 
-- [ ] 6.1 Run `/ka:update-docs` for the readings a disconnected machine stops publishing and for the new `shared/scroll-back.ts` (the list of the panel's pure logic in `docs/dev-standards/web-standards.md`), and add two changelog entries with `/ka:changelog`: fixed, a switched-off machine's usage limits leave the strip after a minute (Issue #103); fixed, the page buttons no longer vanish before Claude Code is back at its end.
-- [ ] 6.2 Commit with `/ka:commit`.
+- [x] 6.1 Run `/ka:update-docs` for the readings a disconnected machine stops publishing and for the new `shared/scroll-back.ts` (the list of the panel's pure logic in `docs/dev-standards/web-standards.md`), and add two changelog entries with `/ka:changelog`: fixed, a switched-off machine's usage limits leave the strip after a minute (Issue #103); fixed, the page buttons no longer vanish before Claude Code is back at its end.
+  - `README.md` (the usage-limits paragraph: readings of a machine unreachable for more than a minute stop counting until it is reached again) and `docs/dev-standards/web-standards.md` (`scroll-back.ts` in the list of the panel's pure logic). `server-standards.md` holds nothing the branch made false. Changelog: two `fixed` entries (scope `server` with Issue #103; scope `web`).
+- [x] 6.2 Commit with `/ka:commit`.
 
 ## 7. Review loop
 

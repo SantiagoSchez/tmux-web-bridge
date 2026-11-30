@@ -1,0 +1,6 @@
+{
+  "type": "fixed",
+  "scope": "web",
+  "description": "Corregido que los botones «Página anterior», «Página siguiente» e «Ir al final» desaparecieran antes de que Claude Code volviera al final al mezclar el arrastre con el dedo y los botones de página",
+  "breaking": false
+}
