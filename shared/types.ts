@@ -334,6 +334,10 @@ export interface HubSettings {
    * when tmux's own bar shows them: the hub sets @claude_limits_in_status=1 there.
    */
   limitsInStatusLine: boolean;
+  /** The machines' load under their names (see machine-stats): off, the hub reads no machine's load. */
+  machineStats: boolean;
+  /** Seconds between two readings of a machine's load, one of MACHINE_STATS_INTERVALS. */
+  machineStatsInterval: number;
   /** A space with a single window is one row in the list (and one item in the palette and menus). */
   soloSpaces: boolean;
   /**

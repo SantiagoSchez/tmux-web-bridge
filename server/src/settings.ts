@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import { DEFAULT_DICTATION_SHORTCUT, DICTATION_TIMEOUTS } from '../../shared/dictation.js';
 import { parseShortcut, serializeShortcut } from '../../shared/shortcuts.js';
 import { baseName, DEFAULT_COMMAND, sameFolder, sanitizeCommand, sanitizeFolderList } from '../../shared/folders.js';
+import { MACHINE_STATS_INTERVALS } from '../../shared/machine-stats.js';
 import { DEFAULT_KEYBAR, KEYBAR_SCALE_DEFAULT, sanitizeKeybar, sanitizeKeybarScale } from '../../shared/keybar.js';
 import { isMuteHours, muteUntil, sanitizeMute } from '../../shared/mute.js';
 import { DEFAULT_QUIET_HOURS, sanitizeQuietHours } from '../../shared/quiet-hours.js';
@@ -20,6 +21,8 @@ export const DEFAULT_GLOSSARY = [
 
 const DEFAULTS: HubSettings = {
   limitsInStatusLine: true,
+  machineStats: true,
+  machineStatsInterval: 5,
   soloSpaces: true,
   dictation: false,
   dictationCleanup: 'llm',
@@ -42,6 +45,11 @@ const DEFAULTS: HubSettings = {
 };
 
 /** IP addresses (or ssh's from= patterns: CIDR, *), comma-separated; anything else is dropped. */
+/** One of the reading intervals of the machines' load the settings offer. */
+function isStatsInterval(value: unknown): value is number {
+  return (MACHINE_STATS_INTERVALS as readonly unknown[]).includes(value);
+}
+
 function sanitizeAddresses(raw: unknown): HubAddresses | null {
   if (!raw || typeof raw !== 'object') return null;
   const r = raw as Record<string, unknown>;
@@ -136,6 +144,8 @@ export class SettingsStore extends EventEmitter {
         quietHours: sanitizeQuietHours(saved.quietHours) ?? DEFAULTS.quietHours,
         accountRotation: sanitizeAccountRotation(saved.accountRotation, DEFAULTS.accountRotation),
         mute: sanitizeMute(saved.mute),
+        machineStats: typeof saved.machineStats === 'boolean' ? saved.machineStats : DEFAULTS.machineStats,
+        machineStatsInterval: isStatsInterval(saved.machineStatsInterval) ? saved.machineStatsInterval : DEFAULTS.machineStatsInterval,
       };
       // Settings from before the default glossary: an empty one gets it, once.
       if (!seeded && !this.state.dictationGlossary.trim()) {
@@ -163,6 +173,8 @@ export class SettingsStore extends EventEmitter {
   update(patch: Partial<HubSettings>): void {
     const next = { ...this.state };
     if (typeof patch.limitsInStatusLine === 'boolean') next.limitsInStatusLine = patch.limitsInStatusLine;
+    if (typeof patch.machineStats === 'boolean') next.machineStats = patch.machineStats;
+    if (isStatsInterval(patch.machineStatsInterval)) next.machineStatsInterval = patch.machineStatsInterval;
     if (typeof patch.soloSpaces === 'boolean') next.soloSpaces = patch.soloSpaces;
     if (typeof patch.dictation === 'boolean') next.dictation = patch.dictation;
     if (patch.dictationCleanup === 'llm' || patch.dictationCleanup === 'none') next.dictationCleanup = patch.dictationCleanup;

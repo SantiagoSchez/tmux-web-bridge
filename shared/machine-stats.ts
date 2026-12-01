@@ -4,6 +4,9 @@
 
 import type { MachineStats } from './types.js';
 
+/** The seconds between two readings the owner can choose (5 by default). */
+export const MACHINE_STATS_INTERVALS = [2, 5, 10, 30, 60] as const;
+
 /** Above these, as shown (rounded), a value is set apart. */
 export const HIGH = { cpu: 90, mem: 90, temp: 80 } as const;
 

@@ -1,0 +1,83 @@
+# Tasks
+
+## 1. Create the branch
+
+- [x] 1.1 Create `feature/108-ajustes-de-la-carga-de-las-maquinas` (the issue's slug shortened to fit 64 characters) in its own worktree with `/ka:git-worktree create`; verify `git branch --show-current` prints it.
+
+## 2. Review the existing tests
+
+- [x] 2.1 Read the tests of every module the change touches (`server/src/machine-stats.ts`, `server/src/settings.ts`, `shared/machine-stats.ts`, `shared/types.ts`, `server/src/index.ts`, `web/src/components/Settings.tsx`, `web/src/styles.css`) and record one line per module saying «tests up to date» or «tests updated/added in this change». The reader test «…then every 5 seconds…» and «…after 30 s without success…» keep describing the default; they stay, and the new behaviour gets tests of its own in groups 3 and 4.
+  - `server/src/machine-stats.ts`: tests updated/added in this change (group 4); its 8 reader tests describe a reader with the default settings and stay as they are.
+  - `server/src/settings.ts`: tests updated/added in this change (group 3).
+  - `shared/machine-stats.ts`: tests up to date (`MACHINE_STATS_INTERVALS` is a constant list; the settings tests exercise it).
+  - `shared/types.ts`: tests up to date (type-only).
+  - `server/src/index.ts`: tests up to date (wiring has no tests; the boot smoke test of 5.2 covers it).
+  - `web/src/components/Settings.tsx`, `web/src/styles.css`: tests up to date (`web` has no test runner; hand check in 6.3).
+
+## 3. The two hub settings
+
+- [x] 3.1 Add `machineStats: boolean` and `machineStatsInterval: number` to `HubSettings` in `shared/types.ts` and `MACHINE_STATS_INTERVALS = [2, 5, 10, 30, 60] as const` to `shared/machine-stats.ts` (design D1); verify `pnpm --filter server typecheck` passes.
+- [x] 3.2 Write failing tests in `server/src/settings.test.ts`: a new hub has the load on at 5 s; `update` keeps `false` and 30, ignores `machineStats: "no"`, `machineStatsInterval: 7` and `"5"`, and both values survive a restart; a settings file with `machineStatsInterval: 7` or `machineStats: 1` loads the defaults. See them fail.
+  - Without the keys in the defaults, the update or the load: the 3 tests fail on their assertions (`undefined` for a new hub, `false`/30 not kept, the broken file not falling back).
+- [x] 3.3 Implement the defaults, `update` and the load in `server/src/settings.ts`; verify 3.2 passes with `pnpm --filter server test`.
+- [ ] 3.4 Commit the group with `/ka:commit` once `pnpm --filter server test` and `pnpm --filter server typecheck` pass; this first commit carries the change's OpenSpec artifacts.
+
+## 4. The reader follows the settings
+
+- [ ] 4.1 Write failing tests in `server/src/machine-stats.test.ts` for `MachineStatsReader.configure` (design D2), with the fake host and `mock.timers` of the existing reader tests: at 30 s, the reading after the follow-up comes 30 s later and not at 5 s; configured off before the machine connects, a connection runs no reading; turned off while shown, it reports `null` once, cancels the waiting reading and drops a reading under way when it ends; turned on with the machine connected, it reads at once and again 1 s later; turned on with the machine disconnected, it reads nothing; from 60 s to 2 s with the last reading ended 10 s ago, it reads at once; from 5 s to 30 s with the last reading ended 1 s ago, the next reading comes 29 s later; a new interval during the 1 s follow-up leaves the follow-up at 1 s; at 60 s, one failed reading keeps the load and the failure 120 s after the last success reports `null`; `configure` with the same values changes nothing. See them fail.
+- [ ] 4.2 Implement `configure` and the interval-aware stale limit in `server/src/machine-stats.ts`, updating the module and class comments that say «every 5 seconds»; verify 4.1 and the existing reader tests pass with `pnpm --filter server test`.
+- [ ] 4.3 See the new tests fail for the right reason by breaking the code they guard (ignore the interval in the timer, skip the reschedule on a new interval, keep reading while off, keep 30 s as the stale limit), then restore it; record what failed here.
+- [ ] 4.4 Commit the group with `/ka:commit` once `pnpm --filter server test` and `pnpm --filter server typecheck` pass.
+
+## 5. Wiring
+
+- [ ] 5.1 In `server/src/index.ts`, configure each reader with the current settings right after creating it in `attachHost`, and every reader in `settings.on('change')` (design D2); verify `pnpm --filter server typecheck` passes.
+- [ ] 5.2 Boot smoke test: start an isolated hub (its own `dataDir`, `HOME` and `TMUX_TMPDIR`, a `local` machine whose `tmux` runs `tmux -f /dev/null` on its own socket, as the testing standards say), wait for its ready log line, connect to `/ws`, check that a `machineStats` reading arrives, send `{ t: 'settings', settings: { machineStats: false } }` and check that `machineStats` with `stats: null` arrives and no reading follows for 6 s, reconnect and check the snapshot holds no `machineStats`, turn it on with `machineStatsInterval: 2` and check readings come every 2 s; then stop it and record the result here.
+- [ ] 5.3 Audit every producer and consumer of `HubSettings` and of the `settings` message (`grep -rn "HubSettings\|t: 'settings'" server shared web trello-extension`), confirm each handles the two new keys or does not need to, and record the list here.
+- [ ] 5.4 Commit the group with `/ka:commit` once `pnpm --filter server test` and `pnpm --filter server typecheck` pass.
+
+## 6. The settings and the line in the panel
+
+- [ ] 6.1 In `MachineWideSettings` of `web/src/components/Settings.tsx`, add the `Toggle` «Carga de las máquinas» (its description says that off the hub stops reading the machines) and, while it is on, the `seg` radio group «Cada cuánto se lee» with `MACHINE_STATS_INTERVALS`; update the «Máquinas» hint of the settings list; verify `pnpm --filter web typecheck` passes.
+- [ ] 6.2 Close up `.host-load` and `.host-load.solo` in `web/src/styles.css` so the line starts about 2 px under the machine's name and under «Espacios» (design D3); verify `pnpm --filter web typecheck` passes.
+- [ ] 6.3 Check by hand against the isolated hub of 5.2 with the Vite dev server, at 1280 px and at 412 px with touch emulation: the gap between the name and the line (measured from the text boxes) in the list of several machines and under «Espacios»; a tap on the line still opens its detail and a tap on the name still folds the machine; the switch off hides every line and the interval choice, and a second browser sees it off; the choice changes the reading rate. Record what was seen here.
+- [ ] 6.4 Commit the group with `/ka:commit` once `pnpm --filter web typecheck`, `pnpm --filter server test` and `pnpm --filter server typecheck` pass.
+
+## 7. Run tests, typecheck and lint
+
+- [ ] 7.1 Run `pnpm --filter server test`, `pnpm --filter server typecheck` and `pnpm --filter web typecheck` and verify they pass.
+- [ ] 7.2 Run `ka scope`; run `ka features-check` and `ka docs-check` when it lists them, or record them as not applicable.
+
+## 8. Documentation and changelog
+
+- [ ] 8.1 Run `/ka:update-docs` (a message payload and a flow visible to the end user change) and add a changelog entry with `/ka:changelog`; update the «Carga de cada máquina» line of `README.md`, which says the load is read every 5 s.
+- [ ] 8.2 Commit the group with `/ka:commit`.
+
+## 9. Review loop
+
+- [ ] 9.1 Run `/opsx:verify` and fix what it reports through the artifacts.
+- [ ] 9.2 Run `/ka:adversarial-review machine-stats-settings`: it applies because the change alters a message payload (`HubSettings`, in `{ t: 'settings' }` both ways) and the hub's dependency wiring (the readers configured in `attachHost` and in `settings.on('change')`).
+- [ ] 9.3 Open the pull request with `/ka:commit --pr`.
+- [ ] 9.4 Run `/ka:review-pr` in rounds as the bounded review loop says; tick only once `ka review-rounds gate` passes and pending suggestions have gone through `ka-evaluator`.
+
+## 10. Feature catalogue
+
+- [ ] 10.1 Run `/ka:update-features machine-stats-settings` for the renamed, modified and added `machine-stats` requirements.
+- [ ] 10.2 Run `ka features-check --strict` and verify it exits 0.
+- [ ] 10.3 Commit the catalogue with `/ka:commit`.
+
+## 11. E2E pipeline
+
+- [ ] 11.1 The project has no E2E suite: this step does not apply; record it here.
+
+## 12. Human review
+
+- [ ] 12.1 Ask the owner, with `AskUserQuestion`, who reviews the pull request, and record the answer here.
+
+## 13. features-check before the archive
+
+- [ ] 13.1 Run `ka features-check --strict` as the last task before `/opsx:archive` and verify it exits 0.
+
+## Workflow follow-up
+
+- After the approval: `/opsx:archive`, commit the archive moves with `/ka:commit`, check the pull request's head, merge with `--squash`, follow the deploy, then offer the issue comment and the worktree removal.
