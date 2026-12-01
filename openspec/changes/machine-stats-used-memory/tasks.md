@@ -43,13 +43,16 @@
 - [x] 6.2 The adversarial review does not apply: the change touches no message or job payload, no dependency wiring and no migration.
 - [x] 6.3 Open the pull request with `/ka:commit --pr`.
   - PR #111.
-- [ ] 6.4 Run `/ka:review-pr` in rounds as the bounded review loop says; tick only once `ka review-rounds gate` passes and the pending suggestions went through `ka-evaluator`.
+- [x] 6.4 Run `/ka:review-pr` in rounds as the bounded review loop says; tick only once `ka review-rounds gate` passes and the pending suggestions went through `ka-evaluator`.
+  - Round 1: R1-01 REQUIRED (task 6.3 unticked), fixed in 61e600b. Round 2: the gate passed on 61e600b. R1-02 scored 6, listed in the PR's final comment and fixed in step 7; R1-03 is a nitpick, dropped.
 
 ## 7. Feature catalogue
 
-- [ ] 7.1 Run `/ka:update-features machine-stats-used-memory` to update «El detalle de la carga» and «Uso de memoria» in `docs/FEATURES.md`.
-- [ ] 7.2 Run `ka features-check --strict` and verify it exits 0.
-- [ ] 7.3 Commit it with `/ka:commit`.
+- [x] 7.1 Run `/ka:update-features machine-stats-used-memory` to update «El detalle de la carga» and «Uso de memoria» in `docs/FEATURES.md`.
+  - «El detalle de la carga» (line 1110) regenerated from the delta; «Uso de memoria» (line 1080), outside the delta, corrected by hand to «10,0 GB usados de 16,0 GB» (R1-02).
+- [x] 7.2 Run `ka features-check --strict` and verify it exits 0.
+  - Exit 0: 190 sections verified.
+- [x] 7.3 Commit it with `/ka:commit`.
 
 ## 8. E2E pipeline
 

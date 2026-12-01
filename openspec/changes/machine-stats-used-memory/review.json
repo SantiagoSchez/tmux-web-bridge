@@ -22,21 +22,37 @@
         "question": 0,
         "nitpick": 1
       }
+    },
+    {
+      "n": 2,
+      "budgetRound": 2,
+      "mode": "incremental",
+      "sha": "61e600b69abe6acdefb211fab0655db820e62d97",
+      "counted": true,
+      "source": "review-pr",
+      "at": "2026-12-01T09:24:32.764Z",
+      "counts": {
+        "critical": 0,
+        "required": 0,
+        "suggestion": 1,
+        "question": 0,
+        "nitpick": 1
+      }
     }
   ],
   "findings": [
     {
+      "line": 44,
       "id": "R1-01",
       "severity": "REQUIRED",
       "path": "openspec/changes/machine-stats-used-memory/tasks.md",
       "symbol": null,
-      "line": 44,
       "title": "Task 6.3 (open the pull request) is unticked while the PR is open",
       "origin": "introduced",
       "round": 1,
       "sha": "0032b8ce4f146bd5e058d847f31bf18a5c82405d",
-      "state": "open",
-      "fixedIn": null,
+      "state": "fixed",
+      "fixedIn": 2,
       "reopened": 0,
       "reason": null,
       "score": null,
@@ -44,11 +60,11 @@
       "followUp": null
     },
     {
+      "line": 1080,
       "id": "R1-02",
       "severity": "SUGGESTION",
       "path": "docs/FEATURES.md",
       "symbol": null,
-      "line": 1080,
       "title": "The «Uso de memoria» catalogue section still quotes the available-memory sentence and its requirement is not in the delta",
       "origin": "introduced",
       "round": 1,
@@ -57,21 +73,21 @@
       "fixedIn": null,
       "reopened": 0,
       "reason": null,
-      "score": null,
-      "scoreReason": null,
+      "score": 6,
+      "scoreReason": "The reviewer is right: docs/FEATURES.md:1080 still quotes «6,0 GB disponibles de 16,0 GB», and that requirement is not in the delta, so step 7 may leave the sentence stale. The fix is a one-line catalogue edit that belongs in this pull request during step 7, so it should be mentioned in the final comment rather than get its own work item.",
       "followUp": null
     },
     {
+      "line": 23,
       "id": "R1-03",
       "severity": "NITPICK",
       "path": "shared/machine-stats.ts",
       "symbol": "memUsedText",
-      "line": 23,
       "title": "memUsedText does not repeat memUse's memTotal <= 0 guard",
       "origin": "introduced",
       "round": 1,
       "sha": "0032b8ce4f146bd5e058d847f31bf18a5c82405d",
-      "state": "open",
+      "state": "dropped",
       "fixedIn": null,
       "reopened": 0,
       "reason": null,

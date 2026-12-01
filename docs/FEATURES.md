@@ -1077,7 +1077,7 @@ En la primera lectura tras conectarse aún no hay con qué comparar, así que ni
 ### Uso de memoria
 <!-- capability: machine-stats; requirement: the-memory-use-counts-what-the-system-cannot-hand-out -->
 
-El uso de memoria cuenta lo que el sistema no puede dar a un programa nuevo sin recurrir al intercambio: la memoria total menos la disponible. En Linux, la disponible es la que el propio sistema da como tal; en un Mac, las páginas libres, inactivas y especulativas. Una máquina de 16 GB con 6 GB disponibles sale al 63 %, con «6,0 GB disponibles de 16,0 GB» en su detalle.
+El uso de memoria cuenta lo que el sistema no puede dar a un programa nuevo sin recurrir al intercambio: la memoria total menos la disponible. En Linux, la disponible es la que el propio sistema da como tal; en un Mac, las páginas libres, inactivas y especulativas. Una máquina de 16 GB con 6 GB disponibles sale al 63 %, con «10,0 GB usados de 16,0 GB» en su detalle.
 
 ### Temperatura de la CPU
 <!-- capability: machine-stats; requirement: the-temperature-is-the-hottest-cpu-sensor-the-machine-exposes -->
@@ -1112,10 +1112,10 @@ Si dejas el ratón 0,2 segundos sobre la línea de carga de una máquina, al lad
 
 - Los 5 procesos que más CPU usan, cada uno con su nombre y su porcentaje.
 - Los 5 procesos que más memoria usan, cada uno con su nombre y su tamaño en GB, con un decimal («postgres 1,3 GB»).
-- La memoria disponible sobre la total, como «6,2 GB disponibles de 16,0 GB».
+- La memoria usada sobre la total, como «9,8 GB usados de 16,0 GB» en una máquina de 16 GB con 6,2 GB disponibles. Se cuenta igual que el «Mem %» de la línea, así que las dos cifras cuadran.
 - El número de núcleos, como «8 núcleos».
 
-Justo después de conectarse la máquina aún no se conoce la CPU de sus procesos, así que el detalle sale sin esa lista y con todo lo demás.
+Justo después de conectarse la máquina aún no se conoce la CPU de sus procesos, así que el detalle sale sin esa lista y con todo lo demás. Lo que la máquina no da tampoco sale: si su lectura no trae la memoria disponible, el detalle muestra los núcleos sin la frase de la memoria.
 
 ### El detalle se mantiene al día
 <!-- capability: machine-stats; requirement: the-load-line-s-detail-stays-current -->
