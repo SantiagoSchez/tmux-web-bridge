@@ -4,6 +4,13 @@ Todos los cambios relevantes del proyecto, del más reciente al más antiguo. La
 
 No edites este fichero a mano: cada cambio registra una entrada con `ka changelog add` (la skill `/ka:changelog`), y `/ka:release` compila las entradas pendientes en una sección nueva.
 
+## 1.39.0 - 2026-12-01
+
+### Añadido
+
+- Añadido el uso del disco a la carga de cada máquina: la línea bajo su nombre enseña el del disco principal y el detalle lista cada disco local con los GB usados sobre los totales. En Ajustes › Máquinas, una casilla por valor (CPU, Memoria, Temperatura y Disco) elige qué se ve, y lo que ocultas deja de leerse en la máquina; el número de espacios pasa a ser un icono y la cifra.
+- Añadida una política de seguridad (`SECURITY.md`), enlazada desde el README, que explica cómo informar de una vulnerabilidad en privado y qué versiones reciben arreglos.
+
 ## 1.38.1 - 2026-12-01
 
 ### Cambiado
