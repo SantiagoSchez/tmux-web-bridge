@@ -1,0 +1,85 @@
+{
+  "version": 1,
+  "pr": 111,
+  "budget": {
+    "maxRounds": 3,
+    "extensions": [],
+    "resets": []
+  },
+  "rounds": [
+    {
+      "n": 1,
+      "budgetRound": 1,
+      "mode": "full",
+      "sha": "0032b8ce4f146bd5e058d847f31bf18a5c82405d",
+      "counted": true,
+      "source": "review-pr",
+      "at": "2026-12-01T09:23:10.920Z",
+      "counts": {
+        "critical": 0,
+        "required": 1,
+        "suggestion": 1,
+        "question": 0,
+        "nitpick": 1
+      }
+    }
+  ],
+  "findings": [
+    {
+      "id": "R1-01",
+      "severity": "REQUIRED",
+      "path": "openspec/changes/machine-stats-used-memory/tasks.md",
+      "symbol": null,
+      "line": 44,
+      "title": "Task 6.3 (open the pull request) is unticked while the PR is open",
+      "origin": "introduced",
+      "round": 1,
+      "sha": "0032b8ce4f146bd5e058d847f31bf18a5c82405d",
+      "state": "open",
+      "fixedIn": null,
+      "reopened": 0,
+      "reason": null,
+      "score": null,
+      "scoreReason": null,
+      "followUp": null
+    },
+    {
+      "id": "R1-02",
+      "severity": "SUGGESTION",
+      "path": "docs/FEATURES.md",
+      "symbol": null,
+      "line": 1080,
+      "title": "The «Uso de memoria» catalogue section still quotes the available-memory sentence and its requirement is not in the delta",
+      "origin": "introduced",
+      "round": 1,
+      "sha": "0032b8ce4f146bd5e058d847f31bf18a5c82405d",
+      "state": "open",
+      "fixedIn": null,
+      "reopened": 0,
+      "reason": null,
+      "score": null,
+      "scoreReason": null,
+      "followUp": null
+    },
+    {
+      "id": "R1-03",
+      "severity": "NITPICK",
+      "path": "shared/machine-stats.ts",
+      "symbol": "memUsedText",
+      "line": 23,
+      "title": "memUsedText does not repeat memUse's memTotal <= 0 guard",
+      "origin": "introduced",
+      "round": 1,
+      "sha": "0032b8ce4f146bd5e058d847f31bf18a5c82405d",
+      "state": "open",
+      "fixedIn": null,
+      "reopened": 0,
+      "reason": null,
+      "score": null,
+      "scoreReason": null,
+      "followUp": null
+    }
+  ],
+  "escapes": [],
+  "outcome": null
+}
