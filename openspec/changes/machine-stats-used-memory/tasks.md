@@ -38,8 +38,9 @@
 
 ## 6. Review loop
 
-- [ ] 6.1 Run `/opsx:verify` and fix what it reports through the artifacts.
-- [ ] 6.2 The adversarial review does not apply: the change touches no message or job payload, no dependency wiring and no migration.
+- [x] 6.1 Run `/opsx:verify` and fix what it reports through the artifacts.
+  - No critical issue, warning or suggestion; the pending tasks are the later steps. Design adherence not verified: `design.md` was left out as optional.
+- [x] 6.2 The adversarial review does not apply: the change touches no message or job payload, no dependency wiring and no migration.
 - [ ] 6.3 Open the pull request with `/ka:commit --pr`.
 - [ ] 6.4 Run `/ka:review-pr` in rounds as the bounded review loop says; tick only once `ka review-rounds gate` passes and the pending suggestions went through `ka-evaluator`.
 
