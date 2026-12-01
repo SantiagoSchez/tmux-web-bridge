@@ -1,0 +1,61 @@
+# Tasks
+
+## 1. Branch
+
+- [x] 1.1 Create the branch `feature/110-memoria-usada-en-el-detalle-de-la-carga` in its own worktree with `/ka:git-worktree create` (the issue's slug shortened to fit 64 characters) and verify `git branch --show-current` prints it.
+
+## 2. Review the existing tests
+
+- [x] 2.1 Read `server/src/machine-stats.test.ts`, which tests the load formats of `shared/machine-stats.ts`, and confirm what still describes the intended behaviour; the web layer has no tests. Record one line per module: «tests up to date» or «tests updated/added in this change».
+  - `shared/machine-stats.ts` (tested in `server/src/machine-stats.test.ts`): tests updated/added in this change; the existing ones are up to date and none covers the detail's memory sentence.
+  - `web/src/components/HoverTip.tsx`: the web layer has no tests; checked by hand in 3.4.
+
+## 3. The memory in use in the load detail
+
+- [x] 3.1 Add to `server/src/machine-stats.test.ts` a failing test for a shared function that writes the detail's memory sentence: «9,8 GB usados de 16,0 GB» for 16.0 GB with 6.2 GB available, and nothing when the total or the available memory is missing. See it fail with `pnpm --filter server test`.
+- [x] 3.2 Implement that function in `shared/machine-stats.ts` (the memory in use is the total minus the available, as `memUse` computes it) and verify the test passes.
+- [x] 3.3 Make `statsTip` in `web/src/components/HoverTip.tsx` use it in place of «disponibles de», update its comment, and verify `pnpm --filter web typecheck` passes.
+- [x] 3.4 Check by hand, against an isolated hub with a fake ssh, that the load detail shows «… GB usados de … GB» and that its figure matches the line's «Mem n %».
+  - The local machine: «Mem 19 %» and «2,3 GB usados de 12,0 GB»; the fake remote one: «Mem 94 %» and «15,0 GB usados de 16,0 GB» (93.75 %).
+- [x] 3.5 Commit the group with `/ka:commit` once the server tests and the web typecheck pass; the commit carries the change's OpenSpec artifacts.
+
+## 4. Tests, typecheck and checks
+
+- [ ] 4.1 Run `pnpm --filter server test` and `pnpm --filter server typecheck` and verify both pass.
+- [ ] 4.2 Run `pnpm --filter web typecheck` and verify it passes.
+- [ ] 4.3 Run `ka scope`, then `ka features-check` and `ka docs-check` where they apply, and record each result or why it does not apply.
+
+## 5. Documentation and changelog
+
+- [ ] 5.1 Look for every document that quotes «disponibles de» (README, standards documents) and correct it, or record that none does; the feature catalogue is step 7.
+- [ ] 5.2 Add a changelog entry with `/ka:changelog` (type `changed`, scope `web`, Issue 110) and verify the file it writes.
+- [ ] 5.3 Commit the group with `/ka:commit`.
+
+## 6. Review loop
+
+- [ ] 6.1 Run `/opsx:verify` and fix what it reports through the artifacts.
+- [ ] 6.2 The adversarial review does not apply: the change touches no message or job payload, no dependency wiring and no migration.
+- [ ] 6.3 Open the pull request with `/ka:commit --pr`.
+- [ ] 6.4 Run `/ka:review-pr` in rounds as the bounded review loop says; tick only once `ka review-rounds gate` passes and the pending suggestions went through `ka-evaluator`.
+
+## 7. Feature catalogue
+
+- [ ] 7.1 Run `/ka:update-features machine-stats-used-memory` to update «El detalle de la carga» and «Uso de memoria» in `docs/FEATURES.md`.
+- [ ] 7.2 Run `ka features-check --strict` and verify it exits 0.
+- [ ] 7.3 Commit it with `/ka:commit`.
+
+## 8. E2E pipeline
+
+- [ ] 8.1 The project has no E2E suite; this step does not apply.
+
+## 9. Human review
+
+- [ ] 9.1 Ask the owner, with `AskUserQuestion`, who reviews the pull request, and record the answer here.
+
+## 10. features-check before the archive
+
+- [ ] 10.1 Run `ka features-check --strict` as the last task before `/opsx:archive` and verify it exits 0.
+
+## Workflow follow-up
+
+- Archive the change with `/opsx:archive`, commit the archive with `/ka:commit`, merge the pull request with `squash` once its head matches the last push, follow the deploy, and offer the issue comment and the worktree removal.
