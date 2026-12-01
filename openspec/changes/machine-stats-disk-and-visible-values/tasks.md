@@ -1,0 +1,90 @@
+# Tasks
+
+## 1. Branch
+
+- [x] 1.1 Create the branch `feature/123-uso-del-disco-y-elegir-que-valores-se-muestran` in its own worktree with `/ka:git-worktree create` (the issue's slug shortened to fit 64 characters) and verify `git branch --show-current` prints it.
+
+## 2. Review the existing tests
+
+- [ ] 2.1 Read `server/src/machine-stats.test.ts` (the load formats of `shared/machine-stats.ts`, the script, `parseStats`, `computeStats` and `MachineStatsReader`) and `server/src/settings.test.ts` (the hub settings), and confirm what still describes the intended behaviour; the web layer has no tests. Record one line per module: «tests up to date» or «tests updated/added in this change».
+  - `shared/machine-stats.ts` (tested in `server/src/machine-stats.test.ts`): tests updated/added in this change; the line, high-value and format tests are up to date, the disk item, the detail's disk row, `visibleStats` and `sanitizeStatsShow` have none.
+  - `server/src/machine-stats.ts`, script, `parseStats` and `computeStats`: tests updated/added in this change; the existing ones are up to date, the `D` lines and the script built from the visible values have none.
+  - `server/src/machine-stats.ts`, `MachineStatsReader`: tests updated/added in this change; the tests that configure `enabled` describe the removed switch and are rewritten to `show`.
+  - `server/src/settings.ts` (tested in `server/src/settings.test.ts`): tests updated/added in this change; «a new hub reads the machines' load every 5 s», «the machines' load takes a boolean…» and «a settings file with a broken machines' load…» assert `machineStats`, which goes away.
+  - `web/src/components/Settings.tsx`, `Tree.tsx`, `HoverTip.tsx`, `icons.tsx`: the web layer has no tests; checked by hand in 6.3.
+
+## 3. Visible values in the hub's settings
+
+- [x] 3.1 Add to `server/src/settings.test.ts` failing tests: a saved `settings.json` without `machineStatsShow` loads all four visible; one with `machineStats: false` and no `machineStatsShow` loads all four hidden; the loaded state, and the file after the next save, hold no `machineStats`; a saved value with a non-boolean key keeps that key at its default; an update with `{ machineStatsShow: { cpu: false, mem: true, temp: true, disk: true } }` keeps it and one with a non-boolean key leaves that key as it was. See them fail with `pnpm --filter server test`.
+- [x] 3.2 Add `MachineStatsShow` and `HubSettings.machineStatsShow` to `shared/types.ts` and remove `HubSettings.machineStats`; add `sanitizeStatsShow` to `shared/machine-stats.ts`; write the default, load (with the old switch's migration) and update of `server/src/settings.ts` (design D3); update the existing settings tests that set `machineStats`; verify the tests pass.
+- [x] 3.3 Add to `server/src/machine-stats.test.ts` failing tests for `visibleStats`: CPU hidden drops `cpu`, `topCpu` and `cores`; memory hidden drops `memTotal`, `memAvailable` and `topMem`; temperature hidden drops `temp`; disk hidden drops `disks`; all visible returns every field. See them fail.
+- [x] 3.4 Implement `visibleStats` in `shared/machine-stats.ts` and verify the tests pass.
+- [ ] 3.5 Commit the group with `/ka:commit` once `pnpm --filter server test` and `pnpm --filter server typecheck` pass; the commit carries the change's OpenSpec artifacts.
+
+## 4. Reading the disks
+
+- [ ] 4.1 Add to `server/src/machine-stats.test.ts` failing tests for `parseStats` on `D` lines and for `pickDisks`: a Linux `df -P -k` output with `/` on `/dev/sda2`, `/mnt/data` on `/dev/sdb1`, `tmpfs` on `/run`, a snap on `/dev/loop3` and `/dev/sdb1` bound again on `/mnt/data/www` gives `/` (main) then `/mnt/data`, in bytes; a ZFS root (`tank/containers/dev` on `/`) gives `/` as main; a mount point with a space survives; a macOS output with `/`, `/System/Volumes/VM`, `/System/Volumes/Preboot`, `/System/Volumes/Data`, `/Volumes/Backup`, `/Volumes/.timemachine/…` and `map auto_home` gives `/System/Volumes/Data` (main) then `/Volumes/Backup`; a Mac without the data volume takes `/` as main. See them fail.
+- [ ] 4.2 Implement the `D` parsing and `pickDisks` in `server/src/machine-stats.ts`, `DiskUse` and `MachineStats.disks` in `shared/types.ts`, and the copy into `computeStats` (design D1); verify the tests pass, including one that `computeStats` carries the disks on the first reading.
+- [ ] 4.3 Add failing script tests run with `/bin/sh` against a fake `df` on `PATH`: on Linux and macOS the script prints a `D` line per row of `df` (header left out) and calls `df` with `-P -k -l`; on Linux it goes through `timeout 2` when `timeout` exists and runs `df` directly when it does not; a failing `df` leaves every other line. See them fail.
+- [ ] 4.4 Add the `df` lines to `statsScript` (design D1 and D2) and verify the tests pass.
+- [ ] 4.5 Add failing tests for `diskUse` and the line's disk item: 60 GB used and 35 GB available give 63 %; `statsItems` ends with «Disco 72 %» after the temperature; above 90 % the item is high, at 90 % it is not; without disks there is no item. Also for the detail's row text: «45,0 GB usados de 78,2 GB · 61 %». See them fail.
+- [ ] 4.6 Implement `diskUse`, `diskText` and the `disk` item of `statsItems` in `shared/machine-stats.ts` (design D6) and verify the tests pass.
+- [ ] 4.7 Commit the group with `/ka:commit` once `pnpm --filter server test` and `pnpm --filter server typecheck` pass.
+
+## 5. Reading only the visible values
+
+- [ ] 5.1 Add failing script tests for `statsScript(root, show)`: with the disk hidden it never calls the fake `df`; with the temperature hidden it reads no sensor and never calls a fake `macmon`; with the memory hidden it prints no `M` line; with the CPU hidden no `N` or `C` line; with CPU and memory hidden no `P` line; `O` always. See them fail.
+- [ ] 5.2 Build `statsScript` from `show` (design D4) and verify the tests pass.
+- [ ] 5.3 Rewrite the reader tests that configure `enabled` to configure `show` (all hidden where they turned the load off, any visible where they turned it on), keeping what each asserts, then add failing reader tests through the fake host of `machine-stats.test.ts`: a reading never carries a hidden value (on a macOS output with the CPU hidden, no `cpu`, `topCpu` or `cores`); `configure` with every value hidden reports `null` and runs no more readings; ticking a value again reads at once and 1 second later, without reporting `null` in between; removing a value keeps the waiting reading's time and the next script leaves its command out. See them fail.
+- [ ] 5.4 Make `StatsConfig` `{ show, intervalMs }` and implement it in `MachineStatsReader` (design D5); build it from `machineStatsShow` in `statsConfig` of `server/src/index.ts`; verify the tests pass and `grep -rn "machineStats\b" server/src shared web/src` finds no use of the removed setting.
+- [ ] 5.5 Audit the payloads: list every producer and consumer of `MachineStats` and of `HubSettings` (`grep -rn "MachineStats\|HubSettings\|machineStats" server/src web/src shared trello-extension`) and confirm each handles `disks` and `machineStatsShow` or does not need to; record the list here.
+- [ ] 5.6 Boot smoke test (design D8): start an isolated hub (its own `TMUX_TMPDIR`, a `local` machine with `tmux -f /dev/null`, no `TMUX`/`TMUX_PANE`), wait for its ready log line, check that a websocket client receives a `machineStats` with `disks`, then send `machineStatsShow` with the disk hidden and check that the next reading has no `disks`; stop it and record the result here.
+- [ ] 5.7 Commit the group with `/ka:commit` once `pnpm --filter server test` and `pnpm --filter server typecheck` pass.
+
+## 6. The panel
+
+- [ ] 6.1 In `web/src/components/Settings.tsx`, replace the «Carga de las máquinas» switch with its section of four checkboxes «CPU», «Memoria», «Temperatura» and «Disco», each sending the whole `machineStatsShow`, followed by «Cada cuánto se lee» while at least one is ticked (design D6); verify `pnpm --filter web typecheck` passes.
+- [ ] 6.2 Add `IconSpaces` to `web/src/components/icons.tsx` and write the connected state of `HostLine` in `web/src/components/Tree.tsx` as the icon and the number with «N espacios» («1 espacio») in a `visually-hidden` span (design D7), with its size in `web/src/styles.css`; update `HostLine`'s comment. In `Tree.tsx`, filter the reading with `visibleStats` before `statsItems`; in `web/src/components/HoverTip.tsx`, filter it in `statsTip` and add the «Discos» list with the high rows set apart (`ProcList` with an optional `high` per row); verify `pnpm --filter web typecheck` passes.
+- [ ] 6.3 Check by hand, against an isolated hub with a fake ssh machine (Linux and macOS stubs), on a phone-sized and a wide viewport: the line ends with «Disco n %»; the tooltip lists the disks; a disk above 90 % shows set apart; unticking each checkbox hides its value at once from the line and the tooltip; unticking all four leaves the state alone; ticking «Disco» again brings it back without waiting the interval; «Cada cuánto se lee» hides with all four unticked; the line shows the spaces icon and the number, «1» for one space, and a screen reader (the accessibility tree) reads «3 espacios»; a hub started from a `settings.json` with `machineStats: false` shows the four unticked and reads nothing. Record what was seen here.
+- [ ] 6.4 Commit the group with `/ka:commit` once `pnpm --filter server test` and `pnpm --filter web typecheck` pass.
+
+## 7. Tests, typecheck and checks
+
+- [ ] 7.1 Run `pnpm --filter server test` and `pnpm --filter server typecheck` and verify both pass.
+- [ ] 7.2 Run `pnpm --filter web typecheck` and verify it passes.
+- [ ] 7.3 Run `ka scope`, then `ka features-check` and `ka docs-check` where they apply, and record each result or why it does not apply.
+
+## 8. Documentation and changelog
+
+- [ ] 8.1 Update the server standards' line on what the hub reads of the machine (`docs/dev-standards/server-standards.md`: the disks, and the script built from the visible values) and the web standards' list of what `shared/machine-stats.ts` holds, with `/ka:update-docs`; correct the README where it lists the load's values, names «Carga de las máquinas» or quotes «N espacios»; record each file changed.
+- [ ] 8.2 Add a changelog entry with `/ka:changelog` (type `added`, Issue 123) and verify the file it writes.
+- [ ] 8.3 Commit the group with `/ka:commit`.
+
+## 9. Review loop
+
+- [ ] 9.1 Run `/opsx:verify` and fix what it reports through the artifacts.
+- [ ] 9.2 Run `/ka:adversarial-review machine-stats-disk-and-visible-values`: it applies because the change alters the `MachineStats` message payload and the `HubSettings` payload (removing `machineStats`, with the migration of the saved setting), and the readers' wiring in `server/src/index.ts`.
+- [ ] 9.3 Open the pull request with `/ka:commit --pr`.
+- [ ] 9.4 Run `/ka:review-pr` in rounds as the bounded review loop says; tick only once `ka review-rounds gate` passes and the pending suggestions went through `ka-evaluator`.
+
+## 10. Feature catalogue
+
+- [ ] 10.1 Run `/ka:update-features machine-stats-disk-and-visible-values` to update the machines' load and machine head sections of `docs/FEATURES.md`.
+- [ ] 10.2 Run `ka features-check --strict` and verify it exits 0.
+- [ ] 10.3 Commit it with `/ka:commit`.
+
+## 11. E2E pipeline
+
+- [ ] 11.1 The project has no E2E suite; this step does not apply.
+
+## 12. Human review
+
+- [ ] 12.1 Ask the owner, with `AskUserQuestion`, who reviews the pull request, and record the answer here.
+
+## 13. features-check before the archive
+
+- [ ] 13.1 Run `ka features-check --strict` as the last task before `/opsx:archive` and verify it exits 0.
+
+## Workflow follow-up
+
+- Archive the change with `/opsx:archive`, commit the archive with `/ka:commit`, merge the pull request with `squash` once its head matches the last push, follow the deploy, and offer the issue comment and the worktree removal.

@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { DEFAULT_DICTATION_SHORTCUT, DICTATION_TIMEOUTS } from '../../shared/dictation.js';
 import { parseShortcut, serializeShortcut } from '../../shared/shortcuts.js';
 import { baseName, DEFAULT_COMMAND, sameFolder, sanitizeCommand, sanitizeFolderList } from '../../shared/folders.js';
-import { MACHINE_STATS_INTERVALS } from '../../shared/machine-stats.js';
+import { ALL_STATS_SHOWN, MACHINE_STATS_INTERVALS, NO_STATS_SHOWN, sanitizeStatsShow } from '../../shared/machine-stats.js';
 import { DEFAULT_KEYBAR, KEYBAR_SCALE_DEFAULT, sanitizeKeybar, sanitizeKeybarScale } from '../../shared/keybar.js';
 import { isMuteHours, muteUntil, sanitizeMute } from '../../shared/mute.js';
 import { DEFAULT_QUIET_HOURS, sanitizeQuietHours } from '../../shared/quiet-hours.js';
@@ -21,7 +21,7 @@ export const DEFAULT_GLOSSARY = [
 
 const DEFAULTS: HubSettings = {
   limitsInStatusLine: true,
-  machineStats: true,
+  machineStatsShow: ALL_STATS_SHOWN,
   machineStatsInterval: 5,
   soloSpaces: true,
   dictation: false,
@@ -129,7 +129,8 @@ export class SettingsStore extends EventEmitter {
     this.path = join(dataDir, 'settings.json');
     try {
       if (!existsSync(this.path)) return;
-      const { [SEEDED]: seeded, [MIGRATED]: migrated, ...saved } = JSON.parse(readFileSync(this.path, 'utf8'));
+      // machineStats: the switch of the machines' load before the choice of its values; off, none shows.
+      const { [SEEDED]: seeded, [MIGRATED]: migrated, machineStats: oldSwitch, ...saved } = JSON.parse(readFileSync(this.path, 'utf8'));
       if (Array.isArray(migrated)) this.migrated = migrated.map(String);
       this.state = {
         ...DEFAULTS,
@@ -144,7 +145,7 @@ export class SettingsStore extends EventEmitter {
         quietHours: sanitizeQuietHours(saved.quietHours) ?? DEFAULTS.quietHours,
         accountRotation: sanitizeAccountRotation(saved.accountRotation, DEFAULTS.accountRotation),
         mute: sanitizeMute(saved.mute),
-        machineStats: typeof saved.machineStats === 'boolean' ? saved.machineStats : DEFAULTS.machineStats,
+        machineStatsShow: sanitizeStatsShow(saved.machineStatsShow, oldSwitch === false && saved.machineStatsShow === undefined ? NO_STATS_SHOWN : DEFAULTS.machineStatsShow),
         machineStatsInterval: isStatsInterval(saved.machineStatsInterval) ? saved.machineStatsInterval : DEFAULTS.machineStatsInterval,
       };
       // Settings from before the default glossary: an empty one gets it, once.
@@ -173,7 +174,7 @@ export class SettingsStore extends EventEmitter {
   update(patch: Partial<HubSettings>): void {
     const next = { ...this.state };
     if (typeof patch.limitsInStatusLine === 'boolean') next.limitsInStatusLine = patch.limitsInStatusLine;
-    if (typeof patch.machineStats === 'boolean') next.machineStats = patch.machineStats;
+    if (patch.machineStatsShow !== undefined) next.machineStatsShow = sanitizeStatsShow(patch.machineStatsShow, next.machineStatsShow);
     if (isStatsInterval(patch.machineStatsInterval)) next.machineStatsInterval = patch.machineStatsInterval;
     if (typeof patch.soloSpaces === 'boolean') next.soloSpaces = patch.soloSpaces;
     if (typeof patch.dictation === 'boolean') next.dictation = patch.dictation;

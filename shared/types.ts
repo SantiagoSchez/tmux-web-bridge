@@ -213,6 +213,26 @@ export interface MachineStats {
   topCpu?: { name: string; cpu: number }[];
   /** The 5 processes with the most resident memory, in bytes. */
   topMem?: { name: string; bytes: number }[];
+  /** The local disks, the main one first and then by mount point. */
+  disks?: DiskUse[];
+}
+
+/** One local disk of a machine, as `df` gives it, in bytes. */
+export interface DiskUse {
+  mount: string;
+  total: number;
+  used: number;
+  avail: number;
+  /** The disk the load line shows: / on Linux, the data volume on macOS. */
+  main: boolean;
+}
+
+/** Which of the machines' load values the panels show and the hub reads. */
+export interface MachineStatsShow {
+  cpu: boolean;
+  mem: boolean;
+  temp: boolean;
+  disk: boolean;
 }
 
 export interface HostInfo {
@@ -334,8 +354,8 @@ export interface HubSettings {
    * when tmux's own bar shows them: the hub sets @claude_limits_in_status=1 there.
    */
   limitsInStatusLine: boolean;
-  /** The machines' load under their names (see machine-stats): off, the hub reads no machine's load. */
-  machineStats: boolean;
+  /** Which values of the machines' load show under their names (see machine-stats); with none, the hub reads no machine's load. */
+  machineStatsShow: MachineStatsShow;
   /** Seconds between two readings of a machine's load, one of MACHINE_STATS_INTERVALS. */
   machineStatsInterval: number;
   /** A space with a single window is one row in the list (and one item in the palette and menus). */

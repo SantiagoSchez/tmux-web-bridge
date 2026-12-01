@@ -2,10 +2,48 @@
 // side list and its detail: the line's items in order, which of them are high, and the
 // number formats. The panel only lays them out.
 
-import type { MachineStats } from './types.js';
+import type { MachineStats, MachineStatsShow } from './types.js';
 
 /** The seconds between two readings the owner can choose (5 by default). */
 export const MACHINE_STATS_INTERVALS = [2, 5, 10, 30, 60] as const;
+
+/** Every value of the load shown: a new hub, and one from before the choice. */
+export const ALL_STATS_SHOWN: MachineStatsShow = { cpu: true, mem: true, temp: true, disk: true };
+
+/** Nothing shown: the hub reads no machine. */
+export const NO_STATS_SHOWN: MachineStatsShow = { cpu: false, mem: false, temp: false, disk: false };
+
+/** `raw`'s keys that are booleans over `current`; anything else in it is ignored. */
+export function sanitizeStatsShow(raw: unknown, current: MachineStatsShow): MachineStatsShow {
+  if (!raw || typeof raw !== 'object') return current;
+  const r = raw as Record<string, unknown>;
+  const pick = (k: keyof MachineStatsShow) => (typeof r[k] === 'boolean' ? (r[k] as boolean) : current[k]);
+  return { cpu: pick('cpu'), mem: pick('mem'), temp: pick('temp'), disk: pick('disk') };
+}
+
+/** Whether any value of the load shows, so that the hub reads the machines at all. */
+export function anyStatsShown(show: MachineStatsShow): boolean {
+  return show.cpu || show.mem || show.temp || show.disk;
+}
+
+/**
+ * The reading without what the owner hid: the CPU takes its processes and the cores with it,
+ * the memory its processes. The hub applies it before sending a reading, and the panel before
+ * drawing one, so a value hides before the next reading arrives.
+ */
+export function visibleStats(s: MachineStats, show: MachineStatsShow): MachineStats {
+  const { cpu, topCpu, cores, memTotal, memAvailable, topMem, temp, disks, ...rest } = s;
+  const kept: MachineStats = {
+    ...rest,
+    ...(show.cpu && { cpu, topCpu, cores }),
+    ...(show.mem && { memTotal, memAvailable, topMem }),
+    ...(show.temp && { temp }),
+    ...(show.disk && { disks }),
+  };
+  // A value the machine did not give stays absent, as in the reading.
+  for (const k of Object.keys(kept) as (keyof MachineStats)[]) if (kept[k] === undefined) delete kept[k];
+  return kept;
+}
 
 /** Above these, as shown (rounded), a value is set apart. */
 export const HIGH = { cpu: 90, mem: 90, temp: 80 } as const;

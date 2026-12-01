@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { EventEmitter } from 'node:events';
 import { mock, test } from 'node:test';
-import { formatGB, formatPct, memUse, memUsedText, statsItems } from '../../shared/machine-stats.js';
+import { ALL_STATS_SHOWN, formatGB, formatPct, memUse, memUsedText, statsItems, visibleStats } from '../../shared/machine-stats.js';
 import type { HostInfo, MachineStats } from '../../shared/types.js';
 import { computeStats, MachineStatsReader, parseStats, STATS_TIMEOUT_MS, statsScript } from './machine-stats.js';
 
@@ -75,6 +75,44 @@ test("the detail's memory is left out without both the total and the available m
 test('percentages are whole numbers with a space before the sign', () => {
   assert.equal(formatPct(12.5), '13 %');
   assert.equal(formatPct(0.2), '0 %');
+});
+
+// ---- The values the owner chose to show
+
+const full: MachineStats = {
+  at: 7,
+  cpu: 23,
+  memTotal: 16 * GiB,
+  memAvailable: 6 * GiB,
+  temp: 54,
+  cores: 8,
+  topCpu: [{ name: 'node', cpu: 13 }],
+  topMem: [{ name: 'postgres', bytes: GiB }],
+  disks: [{ mount: '/', total: 100 * GiB, used: 60 * GiB, avail: 35 * GiB, main: true }],
+};
+
+test('with every value shown, a reading keeps all its fields', () => {
+  assert.deepEqual(visibleStats(full, ALL_STATS_SHOWN), full);
+});
+
+test('the CPU hidden takes its use, its processes and the cores with it', () => {
+  const { cpu, topCpu, cores, ...rest } = full;
+  assert.deepEqual(visibleStats(full, { ...ALL_STATS_SHOWN, cpu: false }), rest);
+});
+
+test('the memory hidden takes its total, its available memory and its processes with it', () => {
+  const { memTotal, memAvailable, topMem, ...rest } = full;
+  assert.deepEqual(visibleStats(full, { ...ALL_STATS_SHOWN, mem: false }), rest);
+});
+
+test('the temperature hidden takes only the temperature', () => {
+  const { temp, ...rest } = full;
+  assert.deepEqual(visibleStats(full, { ...ALL_STATS_SHOWN, temp: false }), rest);
+});
+
+test('the disk hidden takes the disks', () => {
+  const { disks, ...rest } = full;
+  assert.deepEqual(visibleStats(full, { ...ALL_STATS_SHOWN, disk: false }), rest);
 });
 
 // ---- The hub's reading: parsing the script's output and diffing two samples

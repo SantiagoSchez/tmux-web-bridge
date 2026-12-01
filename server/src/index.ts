@@ -43,6 +43,7 @@ import { PushService } from './push.js';
 import { AccountRotation, rotationNotice } from './rotation.js';
 import { originOf, ScratchpadError, ScratchpadStore } from './scratchpads.js';
 import { SettingsStore } from './settings.js';
+import { anyStatsShown } from '../../shared/machine-stats.js';
 import { MachineStatsReader, type StatsConfig } from './machine-stats.js';
 import { TempFolders } from './temp.js';
 import { openTerminal } from './terminal.js';
@@ -312,7 +313,7 @@ function broadcastAccounts(check: LimitsCheck, info?: AccountsInfo): void {
 
 /** The machines' load settings, as each reader takes them. */
 function statsConfig(value: HubSettings): StatsConfig {
-  return { enabled: value.machineStats, intervalMs: value.machineStatsInterval * 1000 };
+  return { enabled: anyStatsShown(value.machineStatsShow), intervalMs: value.machineStatsInterval * 1000 };
 }
 
 /** A machine joins the hub: watched from now on (started once the hub listens, or at once after). */
