@@ -56,13 +56,16 @@
 
 ## 7. Run tests, typecheck and lint
 
-- [ ] 7.1 Run `pnpm --filter server test`, `pnpm --filter server typecheck` and `pnpm --filter web typecheck` and verify they pass.
-- [ ] 7.2 Run `ka scope`; run `ka features-check` and `ka docs-check` when it lists them, or record them as not applicable.
+- [x] 7.1 Run `pnpm --filter server test`, `pnpm --filter server typecheck` and `pnpm --filter web typecheck` and verify they pass.
+  - Server tests: 684 pass, 0 fail; both typechecks exit 0.
+- [x] 7.2 Run `ka scope`; run `ka features-check` and `ka docs-check` when it lists them, or record them as not applicable.
+  - `ka scope` lists both. `ka features-check` exits 0 with 4 pending for the catalogue step (the renamed requirement's old section and three new ones); `ka docs-check` exits 0 with no dead reference.
 
 ## 8. Documentation and changelog
 
-- [ ] 8.1 Run `/ka:update-docs` (a message payload and a flow visible to the end user change) and add a changelog entry with `/ka:changelog`; update the «Carga de cada máquina» line of `README.md`, which says the load is read every 5 s.
-- [ ] 8.2 Commit the group with `/ka:commit`.
+- [x] 8.1 Run `/ka:update-docs` (a message payload and a flow visible to the end user change) and add a changelog entry with `/ka:changelog`; update the «Carga de cada máquina» line of `README.md`, which says the load is read every 5 s.
+  - `docs/dev-standards/server-standards.md` › Conventions: the `MachineStatsReader` line reads at the interval of the hub's settings while the load is on, through `configure`, instead of every 5 s. `docs/dev-standards/web-standards.md` › Testing: `machine-stats.ts` also holds the intervals the settings offer. `README.md`: «Carga de cada máquina» says 5 s is the default and names the two settings. No other «every 5 s» about the load is left. Changelog entry: `added`, scope `web`, Issue 108.
+- [x] 8.2 Commit the group with `/ka:commit`.
 
 ## 9. Review loop
 

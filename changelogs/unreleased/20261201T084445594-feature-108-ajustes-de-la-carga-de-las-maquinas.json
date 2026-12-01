@@ -1,0 +1,7 @@
+{
+  "type": "added",
+  "scope": "web",
+  "description": "Añadidos en Ajustes › Máquinas un interruptor para apagar la carga de las máquinas (el servidor central deja de leerlas) y la frecuencia de lectura (2, 5, 10, 30 o 60 s); la línea de carga queda pegada al nombre de la máquina",
+  "issue": "108",
+  "breaking": false
+}
