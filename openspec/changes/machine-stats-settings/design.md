@@ -41,7 +41,7 @@ Alternative: stop and recreate the readers on each change. Rejected: a new reade
 
 ### D3. The load line closes up under the name with a negative margin, without shrinking the name's button
 
-The name button keeps its 40 px minimum height (a touch target). `.host-load` moves up with a larger negative top margin, so that its text starts about 2 px under the name's text; the same holds for `.host-load.solo` under «Espacios», whose head has the same height. The line is later in the document than the head, so it paints above the lower part of the name button, and a tap on it still reaches the line.
+The name button keeps its 40 px minimum height (a touch target). `.host-load` moves up with a larger negative top margin, so that its text starts about 2 px under the name's text; the same holds for `.host-load.solo` under «Espacios», whose head has the same height. `position: relative` keeps the line painted above the lower part of the name button it overlaps, so a tap on it still reaches the line.
 
 Alternative: lower the head's minimum height when the machine has a load line. Rejected: the head would change height as readings come and go, moving the whole list.
 

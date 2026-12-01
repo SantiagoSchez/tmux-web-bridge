@@ -69,7 +69,8 @@
 
 ## 9. Review loop
 
-- [ ] 9.1 Run `/opsx:verify` and fix what it reports through the artifacts.
+- [x] 9.1 Run `/opsx:verify` and fix what it reports through the artifacts.
+  - 4/4 requirements implemented (`server/src/machine-stats.ts` `configure`, `server/src/settings.ts`, `server/src/index.ts` `statsConfig`, `web/src/components/Settings.tsx`, `web/src/styles.css`); the hub's scenarios are covered by `machine-stats.test.ts` and `settings.test.ts`, the panel's by the hand check of 6.3 and the boot smoke test of 5.2. D1–D3 followed. One warning fixed in the artifacts: D3 said the line paints above the name's button by document order; the code sets `position: relative` for it. The adversarial review's decision (applies: a payload and the wiring) matches the diff. Remaining tasks are the review loop, the catalogue and the human review.
 - [ ] 9.2 Run `/ka:adversarial-review machine-stats-settings`: it applies because the change alters a message payload (`HubSettings`, in `{ t: 'settings' }` both ways) and the hub's dependency wiring (the readers configured in `attachHost` and in `settings.on('change')`).
 - [ ] 9.3 Open the pull request with `/ka:commit --pr`.
 - [ ] 9.4 Run `/ka:review-pr` in rounds as the bounded review loop says; tick only once `ka review-rounds gate` passes and pending suggestions have gone through `ka-evaluator`.
