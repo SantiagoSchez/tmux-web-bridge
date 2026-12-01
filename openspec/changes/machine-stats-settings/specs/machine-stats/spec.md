@@ -99,7 +99,23 @@ The hub's settings SHALL hold whether the machines' load is on, on by default, t
 
 ### Requirement: The owner chooses how often the load is read
 
-The hub's settings SHALL hold the reading interval, one of 2, 5, 10, 30 or 60 seconds, 5 by default, the same for every device; any other value SHALL be ignored. Ajustes › Máquinas SHALL offer the five intervals while the machines' load is on. A new interval SHALL apply to the reading already waiting, which becomes due the new interval after the end of the last reading, or at once when that moment has passed.
+The hub's settings SHALL hold the reading interval, one of 2, 5, 10, 30 or 60 seconds, 5 by default, the same for every device; any other value SHALL be ignored. Ajustes › Máquinas SHALL offer the five intervals while the machines' load is on.
+
+#### Scenario: A value not offered
+
+- **GIVEN** the interval at 5 seconds
+- **WHEN** a device sends an interval of 7 seconds
+- **THEN** the interval stays at 5 seconds
+
+#### Scenario: The choice hides while the load is off
+
+- **GIVEN** the machines' load turned off
+- **WHEN** the owner opens Ajustes › Máquinas
+- **THEN** «Carga de las máquinas» shows off and «Cada cuánto se lee» does not show
+
+### Requirement: A new interval applies to the reading already waiting
+
+When the interval changes, the reading already waiting SHALL become due the new interval after the end of the last reading, or at once when that moment has passed. The second reading 1 second after a machine connects SHALL keep its second, and a reading under way SHALL be followed by the next one at the new interval.
 
 #### Scenario: A shorter interval
 
@@ -113,14 +129,14 @@ The hub's settings SHALL hold the reading interval, one of 2, 5, 10, 30 or 60 se
 - **WHEN** the owner chooses 30 seconds
 - **THEN** the hub reads it 29 seconds later, not 4
 
-#### Scenario: A value not offered
+#### Scenario: A new interval right after a machine connects
 
-- **GIVEN** the interval at 5 seconds
-- **WHEN** a device sends an interval of 7 seconds
-- **THEN** the interval stays at 5 seconds
+- **GIVEN** «linux-box» that has just connected, its first reading done and the second one due 1 second later
+- **WHEN** the owner chooses 30 seconds
+- **THEN** the hub still takes the second reading 1 second after the first, and the next one 30 seconds after that
 
-#### Scenario: The choice hides while the load is off
+#### Scenario: A new interval while a reading runs
 
-- **GIVEN** the machines' load turned off
-- **WHEN** the owner opens Ajustes › Máquinas
-- **THEN** «Carga de las máquinas» shows off and «Cada cuánto se lee» does not show
+- **GIVEN** «linux-box» read every 5 seconds, with a reading under way
+- **WHEN** the owner chooses 30 seconds and that reading then ends
+- **THEN** the hub reads it again 30 seconds later, not 5

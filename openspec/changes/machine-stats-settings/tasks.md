@@ -83,6 +83,9 @@
 - [x] 9.3 Open the pull request with `/ka:commit --pr`.
   - PR #109; the changelog entry references it.
 - [ ] 9.4 Run `/ka:review-pr` in rounds as the bounded review loop says; tick only once `ka review-rounds gate` passes and pending suggestions have gone through `ka-evaluator`.
+  - Round 1 (full, 6457690): 1 REQUIRED, 1 NITPICK; the gate shows R1-01 open.
+- [x] 9.5 Fix R1-01 of round 1 through the artifacts: the interval requirement did not say that the second reading 1 s after a connection keeps its second, nor that a reading under way is followed at the new interval (design D2 did); re-verify and commit.
+  - The delta spec splits the requirement: «The owner chooses how often the load is read» keeps the settings and the choice; the new «A new interval applies to the reading already waiting» holds the reschedule rule, both exceptions and four scenarios. `openspec validate --strict` passes; the proposal counts three new requirements. No code changes: the four scenarios map to «from 60 s to 2 s…», «from 5 s to 30 s…», «a new interval while a reading runs…» and «a new interval leaves the follow-up…», the last one extended to check the reading after the follow-up comes 30 s later (it fails with a 5 s timer). The NITPICK is fixed too: the server standard says `configure` takes the `StatsConfig` that `statsConfig` builds. Server tests: 685 pass.
 
 ## 10. Feature catalogue
 

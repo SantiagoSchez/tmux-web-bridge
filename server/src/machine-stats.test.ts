@@ -753,6 +753,14 @@ test(
     mock.timers.tick(1_000);
     await flush();
     assert.equal(calls.length, 2);
+    calls[1].resolve(linux2);
+    await flush();
+    mock.timers.tick(29_999);
+    await flush();
+    assert.equal(calls.length, 2);
+    mock.timers.tick(1);
+    await flush();
+    assert.equal(calls.length, 3);
   }),
 );
 

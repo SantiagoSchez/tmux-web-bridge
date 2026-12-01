@@ -21,7 +21,7 @@ None.
 
 ### Modified Capabilities
 
-- `machine-stats`: the reading every 5 seconds becomes a reading at the interval the owner chose (renamed requirement); the 30 second rule for failed readings grows with the interval; two new requirements for the switch and the interval in the settings.
+- `machine-stats`: the reading every 5 seconds becomes a reading at the interval the owner chose (renamed requirement); the 30 second rule for failed readings grows with the interval; three new requirements: the switch and the interval in the settings, and when a new interval applies.
 
 ## Impact
 
