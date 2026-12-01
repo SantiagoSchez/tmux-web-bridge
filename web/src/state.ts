@@ -15,7 +15,7 @@ export const usageSamples = signal<UsageSample[]>([]);
 export const hubSettings = signal<HubSettings | null>(null);
 /** The hub's machines as Ajustes › Máquinas edits them, and what adding one needs. */
 export const machinesInfo = signal<MachinesInfo | null>(null);
-/** Each connected machine's last load reading, by machine id (from the hub, every 5 s). */
+/** Each connected machine's last load reading, by machine id (from the hub, at the interval of its settings). */
 export const machineStats = signal<Record<string, MachineStats>>({});
 /** What the hub's dictation can do right now. */
 export const dictationInfo = signal<DictationInfo | null>(null);

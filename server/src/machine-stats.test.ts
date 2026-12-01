@@ -556,3 +556,247 @@ test(
     assert.equal(reports.length, 1);
   }),
 );
+
+/** A reader of a fresh fake host, with what it reported. */
+function reader() {
+  const { host, calls, status } = statsHost();
+  const reports: (MachineStats | null)[] = [];
+  const r = new MachineStatsReader(host, (s) => reports.push(s));
+  return { r, calls, status, reports };
+}
+
+type Calls = ReturnType<typeof statsHost>['calls'];
+type Status = ReturnType<typeof statsHost>['status'];
+
+/** Connects the machine and answers its first reading and the follow-up 1 s later. */
+async function twoReadings(calls: Calls, status: Status) {
+  status('ok');
+  await flush();
+  calls[0].resolve(linux1);
+  await flush();
+  mock.timers.tick(1_000);
+  await flush();
+  calls[1].resolve(linux2);
+  await flush();
+}
+
+test(
+  'at a 30 s interval, the reading after the follow-up comes 30 s later',
+  withClock(async () => {
+    const { r, calls, status } = reader();
+    r.configure({ enabled: true, intervalMs: 30_000 });
+    await twoReadings(calls, status);
+    mock.timers.tick(29_999);
+    await flush();
+    assert.equal(calls.length, 2);
+    mock.timers.tick(1);
+    await flush();
+    assert.equal(calls.length, 3);
+  }),
+);
+
+test(
+  'with the load off, a machine that connects is not read',
+  withClock(async () => {
+    const { r, calls, status, reports } = reader();
+    r.configure({ enabled: false, intervalMs: 5_000 });
+    status('ok');
+    await flush();
+    mock.timers.tick(60_000);
+    await flush();
+    assert.equal(calls.length, 0);
+    assert.deepEqual(reports, []);
+  }),
+);
+
+test(
+  'turned off, the load is reported gone once and the waiting reading never runs',
+  withClock(async () => {
+    const { r, calls, status, reports } = reader();
+    await twoReadings(calls, status);
+    r.configure({ enabled: false, intervalMs: 5_000 });
+    assert.equal(reports.length, 3);
+    assert.equal(reports[2], null);
+    mock.timers.tick(60_000);
+    await flush();
+    assert.equal(calls.length, 2);
+    assert.equal(reports.length, 3);
+  }),
+);
+
+test(
+  'turned off while a reading runs, that reading is dropped and none follows',
+  withClock(async () => {
+    const { r, calls, status, reports } = reader();
+    status('ok');
+    await flush();
+    calls[0].resolve(linux1);
+    await flush();
+    mock.timers.tick(1_000);
+    await flush();
+    assert.equal(calls.length, 2);
+    r.configure({ enabled: false, intervalMs: 5_000 });
+    calls[1].resolve(linux2);
+    await flush();
+    assert.deepEqual(reports.slice(1), [null]);
+    mock.timers.tick(60_000);
+    await flush();
+    assert.equal(calls.length, 2);
+  }),
+);
+
+test(
+  'turned on with the machine connected, it is read at once and again 1 s later',
+  withClock(async () => {
+    const { r, calls, status, reports } = reader();
+    r.configure({ enabled: false, intervalMs: 5_000 });
+    status('ok');
+    await flush();
+    r.configure({ enabled: true, intervalMs: 5_000 });
+    await flush();
+    assert.equal(calls.length, 1);
+    calls[0].resolve(linux1);
+    await flush();
+    mock.timers.tick(1_000);
+    await flush();
+    assert.equal(calls.length, 2);
+    calls[1].resolve(linux2);
+    await flush();
+    assert.equal(reports[1]?.cpu, 25);
+  }),
+);
+
+test(
+  'turned on with the machine disconnected, nothing is read',
+  withClock(async () => {
+    const { r, calls, status } = reader();
+    r.configure({ enabled: false, intervalMs: 5_000 });
+    status('ok');
+    status('error');
+    await flush();
+    r.configure({ enabled: true, intervalMs: 5_000 });
+    mock.timers.tick(60_000);
+    await flush();
+    assert.equal(calls.length, 0);
+  }),
+);
+
+test(
+  'from 60 s to 2 s, a reading that ended 10 s ago is followed by one at once, then every 2 s',
+  withClock(async () => {
+    const { r, calls, status } = reader();
+    r.configure({ enabled: true, intervalMs: 60_000 });
+    await twoReadings(calls, status);
+    mock.timers.tick(10_000);
+    await flush();
+    assert.equal(calls.length, 2);
+    r.configure({ enabled: true, intervalMs: 2_000 });
+    mock.timers.tick(0);
+    await flush();
+    assert.equal(calls.length, 3);
+    calls[2].resolve(linux2);
+    await flush();
+    mock.timers.tick(1_999);
+    await flush();
+    assert.equal(calls.length, 3);
+    mock.timers.tick(1);
+    await flush();
+    assert.equal(calls.length, 4);
+  }),
+);
+
+test(
+  'from 5 s to 30 s, a reading that ended 1 s ago is followed by one 29 s later',
+  withClock(async () => {
+    const { r, calls, status } = reader();
+    await twoReadings(calls, status);
+    mock.timers.tick(1_000);
+    r.configure({ enabled: true, intervalMs: 30_000 });
+    mock.timers.tick(28_999);
+    await flush();
+    assert.equal(calls.length, 2);
+    mock.timers.tick(1);
+    await flush();
+    assert.equal(calls.length, 3);
+  }),
+);
+
+test(
+  'a new interval while a reading runs applies to the reading after it',
+  withClock(async () => {
+    const { r, calls, status } = reader();
+    await twoReadings(calls, status);
+    mock.timers.tick(5_000);
+    await flush();
+    assert.equal(calls.length, 3);
+    r.configure({ enabled: true, intervalMs: 30_000 });
+    calls[2].resolve(linux2);
+    await flush();
+    mock.timers.tick(29_999);
+    await flush();
+    assert.equal(calls.length, 3);
+    mock.timers.tick(1);
+    await flush();
+    assert.equal(calls.length, 4);
+  }),
+);
+
+test(
+  'a new interval leaves the follow-up 1 s after the first reading as it is',
+  withClock(async () => {
+    const { r, calls, status } = reader();
+    status('ok');
+    await flush();
+    calls[0].resolve(linux1);
+    await flush();
+    r.configure({ enabled: true, intervalMs: 30_000 });
+    mock.timers.tick(1_000);
+    await flush();
+    assert.equal(calls.length, 2);
+    calls[1].resolve(linux2);
+    await flush();
+    mock.timers.tick(29_999);
+    await flush();
+    assert.equal(calls.length, 2);
+    mock.timers.tick(1);
+    await flush();
+    assert.equal(calls.length, 3);
+  }),
+);
+
+test(
+  'at a 60 s interval, one failed reading keeps the load, and it goes after two intervals without success',
+  withClock(async () => {
+    const { r, calls, status, reports } = reader();
+    r.configure({ enabled: true, intervalMs: 60_000 });
+    await twoReadings(calls, status);
+    mock.timers.tick(60_000);
+    await flush();
+    calls[2].reject(new Error('timeout'));
+    await flush();
+    assert.equal(reports.length, 2);
+    mock.timers.tick(60_000);
+    await flush();
+    calls[3].reject(new Error('timeout'));
+    await flush();
+    assert.deepEqual(reports.slice(2), [null]);
+  }),
+);
+
+test(
+  'the same settings again change nothing',
+  withClock(async () => {
+    const { r, calls, status, reports } = reader();
+    await twoReadings(calls, status);
+    mock.timers.tick(2_000);
+    r.configure({ enabled: true, intervalMs: 5_000 });
+    await flush();
+    mock.timers.tick(2_999);
+    await flush();
+    assert.equal(calls.length, 2);
+    assert.equal(reports.length, 2);
+    mock.timers.tick(1);
+    await flush();
+    assert.equal(calls.length, 3);
+  }),
+);

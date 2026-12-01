@@ -33,7 +33,7 @@ Las funcionalidades del producto tal y como las ven sus usuarios y el equipo de 
 - [Dictado](#dictado): cómo empiezan y acaban los dictados con el botón 🎤 y con su atajo, y cuándo se envía el texto con Enter.
 - [Orden de la lista](#orden-de-la-lista): cómo se reordenan las máquinas, los espacios y las ventanas de la lista, arrastrándolos o desde sus menús, y cómo conserva cada máquina el orden de sus espacios.
 - [Botones sobre el terminal](#botones-sobre-el-terminal): dónde flotan los botones 📎 y 🎤, en qué paneles salen y por qué ya no están en la barra de teclas.
-- [Carga de las máquinas](#carga-de-las-máquinas): el uso de CPU, de memoria y la temperatura bajo el nombre de cada máquina, y su detalle con los procesos que más consumen.
+- [Carga de las máquinas](#carga-de-las-máquinas): el uso de CPU, de memoria y la temperatura bajo el nombre de cada máquina, y su detalle con los procesos que más consumen; desde los ajustes se apaga o se lee más o menos a menudo.
 
 ## Terminal
 
@@ -1039,12 +1039,33 @@ Un programa a pantalla completa, como Claude Code o un editor, no avisa de si es
 
 ## Carga de las máquinas
 
-### Lectura cada 5 segundos
-<!-- capability: machine-stats; requirement: the-hub-reads-each-connected-machine-s-load-every-5-seconds -->
+### Lectura al intervalo elegido
+<!-- capability: machine-stats; requirement: the-hub-reads-each-connected-machine-s-load-at-the-chosen-interval -->
 
-Mientras una máquina está conectada, el servidor central lee su carga cada 5 segundos y la manda a todos los paneles abiertos. Al conectarse, la lee una vez y otra un segundo después, para que el uso de CPU salga sin esperar 5 segundos. Por eso la CPU aparece un momento después que la memoria.
+Mientras la carga está encendida y una máquina está conectada, el servidor central lee su carga cada cierto tiempo, 5 segundos si no se ha elegido otro, y la manda a todos los paneles abiertos. Con 30 segundos, por ejemplo, no vuelve a leerla a los 5. Al conectarse, la lee una vez y otra un segundo después, para que el uso de CPU salga sin esperar un intervalo entero. Por eso la CPU aparece un momento después que la memoria.
 
 Una máquina sin conexión no se lee: en cuanto el servidor central la pierde, deja de leerla y los paneles dejan de mostrar su carga.
+
+### Apagar la carga
+<!-- capability: machine-stats; requirement: the-owner-turns-the-machines-load-on-or-off -->
+
+En Ajustes › Máquinas, «Carga de las máquinas» enciende o apaga la carga de todas las máquinas a la vez. Viene encendida y vale igual para todos los dispositivos. Apagada, el servidor central no lee ninguna máquina, así que no les cuesta nada, y todos los paneles abiertos dejan de mostrar las líneas de carga y su detalle. Un panel que se abre con la carga apagada no recibe ninguna, y una máquina que se conecta entonces no se lee.
+
+Al volver a encenderla, el servidor central lee al momento cada máquina conectada, y otra vez un segundo después, como si acabara de conectarse; la línea vuelve a salir. Un servidor central de antes de estos ajustes la tiene encendida, cada 5 segundos.
+
+### Cada cuánto se lee
+<!-- capability: machine-stats; requirement: the-owner-chooses-how-often-the-load-is-read -->
+
+Mientras la carga está encendida, Ajustes › Máquinas ofrece «Cada cuánto se lee»: 2, 5, 10, 30 o 60 segundos, 5 por defecto. Vale igual para todos los dispositivos. Leer más a menudo tiene la carga más al día, pero es un comando más en cada máquina cada vez.
+
+Cualquier otro valor se ignora y el intervalo se queda como estaba. Con la carga apagada, la elección no sale.
+
+### Un intervalo nuevo vale desde ya
+<!-- capability: machine-stats; requirement: a-new-interval-applies-to-the-reading-already-waiting -->
+
+Un intervalo nuevo no espera a que acabe el anterior: la próxima lectura pasa a tocar ese intervalo después del final de la última, o al momento si ese tiempo ya ha pasado. Si una máquina se leía cada 60 segundos y su última lectura acabó hace 10, al elegir 2 segundos se lee enseguida y luego cada 2. Si se leía cada 5 y la última acabó hace 1, al elegir 30 la próxima llega 29 segundos después, no 4.
+
+La segunda lectura, un segundo después de conectarse la máquina, se mantiene, porque es la que da el uso de CPU; el intervalo nuevo cuenta desde ella. Y si se cambia mientras una lectura está en marcha, la siguiente ya llega al intervalo nuevo.
 
 ### Uso de CPU desde la lectura anterior
 <!-- capability: machine-stats; requirement: the-cpu-use-is-the-whole-machine-s-since-the-previous-reading -->
@@ -1070,7 +1091,7 @@ En un Mac, la temperatura sale de `macmon`, la media de la CPU que da, redondead
 
 Si una máquina no puede dar un valor (la CPU, la memoria, la temperatura, los núcleos o los procesos), ese valor no sale y los demás sí. Un contenedor sin sensores de CPU, por ejemplo, muestra su CPU, su memoria, sus núcleos y sus procesos, sin temperatura.
 
-Si una lectura falla entera o tarda más de la cuenta, se sigue viendo la anterior y la máquina sigue funcionando en el panel como siempre. Si pasan 30 segundos sin ninguna lectura buena, la carga deja de verse hasta que vuelva a leerse.
+Si una lectura falla entera o tarda más de la cuenta, se sigue viendo la anterior y la máquina sigue funcionando en el panel como siempre. Si pasan 30 segundos sin ninguna lectura buena, o dos intervalos si eso es más, la carga deja de verse hasta que vuelva a leerse. Con lecturas cada 60 segundos, un fallo suelto no la oculta: deja de verse si también falla la lectura de dos minutos después de la última buena.
 
 ### La línea bajo cada máquina
 <!-- capability: machine-stats; requirement: the-list-shows-a-machine-s-load-under-its-name -->

@@ -334,6 +334,10 @@ export interface HubSettings {
    * when tmux's own bar shows them: the hub sets @claude_limits_in_status=1 there.
    */
   limitsInStatusLine: boolean;
+  /** The machines' load under their names (see machine-stats): off, the hub reads no machine's load. */
+  machineStats: boolean;
+  /** Seconds between two readings of a machine's load, one of MACHINE_STATS_INTERVALS. */
+  machineStatsInterval: number;
   /** A space with a single window is one row in the list (and one item in the palette and menus). */
   soloSpaces: boolean;
   /**
@@ -834,7 +838,7 @@ export type ServerMessage =
   | { t: 'tree'; hosts: HostInfo[] }
   | { t: 'host'; host: HostInfo }
   | { t: 'hostOrder'; hosts: string[] }
-  /** A machine's load (every 5 s, and on connect); null once it is no longer read (disconnected, removed, readings failing). */
+  /** A machine's load (on connect, then at the interval of the hub's settings); null once it is no longer read (disconnected, removed, readings failing, the load turned off). */
   | { t: 'machineStats'; host: string; stats: MachineStats | null }
   /** Usage limit readings of the last hours (on connect and on each new one). */
   | { t: 'usage'; samples: UsageSample[] }

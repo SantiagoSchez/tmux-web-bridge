@@ -930,10 +930,14 @@ body.list-dragging * {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-/* A machine's load under its name: small and quiet, a high value in the warning colour and bold. */
+/*
+ * A machine's load under its name: small and quiet, a high value in the warning colour and bold.
+ * It rises into the bottom of the name's 40 px button, so that it sits about 2 px under the name.
+ */
 .host-load {
   display: block;
-  margin: -6px 0 4px 28px;
+  position: relative;
+  margin: -15px 0 4px 28px;
   padding: 0;
   font-size: 11px;
   line-height: 1.5;
@@ -1310,6 +1314,10 @@ body.list-dragging * {
 }
 .tree.compact .host-toggle {
   min-height: 34px;
+}
+/* A lower name row (its buttons set it at 36 px): the load line rises less to stay about 2 px under the name. */
+.tree.compact .host-load:not(.solo) {
+  margin-top: -13px;
 }
 .tree.compact .session {
   margin-top: 4px;

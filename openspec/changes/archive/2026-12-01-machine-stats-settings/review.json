@@ -1,0 +1,101 @@
+{
+  "version": 1,
+  "pr": 109,
+  "budget": {
+    "maxRounds": 3,
+    "extensions": [],
+    "resets": []
+  },
+  "rounds": [
+    {
+      "n": 1,
+      "budgetRound": 1,
+      "mode": "full",
+      "sha": "6457690739cdfaaa9a4ade5eeb115f75b96661de",
+      "counted": true,
+      "source": "review-pr",
+      "at": "2026-12-01T08:57:24.463Z",
+      "counts": {
+        "critical": 0,
+        "required": 1,
+        "suggestion": 0,
+        "question": 0,
+        "nitpick": 1
+      }
+    },
+    {
+      "n": 2,
+      "budgetRound": 2,
+      "mode": "incremental",
+      "sha": "d9cce068e98491faa38aa323695b9443e3d94b94",
+      "counted": true,
+      "source": "review-pr",
+      "at": "2026-12-01T09:00:24.193Z",
+      "counts": {
+        "critical": 0,
+        "required": 0,
+        "suggestion": 0,
+        "question": 0,
+        "nitpick": 1
+      }
+    }
+  ],
+  "findings": [
+    {
+      "line": 102,
+      "id": "R1-01",
+      "severity": "REQUIRED",
+      "path": "openspec/changes/machine-stats-settings/specs/machine-stats/spec.md",
+      "symbol": null,
+      "title": "The interval requirement omits that the 1 s follow-up keeps its second and that a reading under way is followed at the new interval",
+      "origin": "introduced",
+      "round": 1,
+      "sha": "6457690739cdfaaa9a4ade5eeb115f75b96661de",
+      "state": "fixed",
+      "fixedIn": 2,
+      "reopened": 0,
+      "reason": null,
+      "score": null,
+      "scoreReason": null,
+      "followUp": null
+    },
+    {
+      "line": 32,
+      "id": "R1-02",
+      "severity": "NITPICK",
+      "path": "docs/dev-standards/server-standards.md",
+      "symbol": null,
+      "title": "configure takes a StatsConfig built by statsConfig, not the two settings keys",
+      "origin": "introduced",
+      "round": 1,
+      "sha": "6457690739cdfaaa9a4ade5eeb115f75b96661de",
+      "state": "fixed",
+      "fixedIn": 2,
+      "reopened": 0,
+      "reason": null,
+      "score": null,
+      "scoreReason": null,
+      "followUp": null
+    },
+    {
+      "id": "R2-01",
+      "severity": "NITPICK",
+      "path": "openspec/changes/machine-stats-settings/specs/machine-stats/spec.md",
+      "symbol": null,
+      "line": 118,
+      "title": "A reading under way that is the first after a connection is followed by the 1 s follow-up, not at the new interval",
+      "origin": "introduced",
+      "round": 2,
+      "sha": "d9cce068e98491faa38aa323695b9443e3d94b94",
+      "state": "open",
+      "fixedIn": null,
+      "reopened": 0,
+      "reason": null,
+      "score": null,
+      "scoreReason": null,
+      "followUp": null
+    }
+  ],
+  "escapes": [],
+  "outcome": null
+}

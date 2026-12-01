@@ -262,6 +262,33 @@ test('a broken quiet schedule in the file falls back to the default one', () =>
     assert.deepEqual(new SettingsStore(dir).value.quietHours, DEFAULT_QUIET_HOURS);
   }));
 
+test("a new hub reads the machines' load every 5 s", () =>
+  withDir((dir) => {
+    const s = new SettingsStore(dir).value;
+    assert.equal(s.machineStats, true);
+    assert.equal(s.machineStatsInterval, 5);
+  }));
+
+test("the machines' load takes a boolean and only the offered intervals, and both survive a restart", () =>
+  withDir((dir) => {
+    const store = new SettingsStore(dir);
+    store.update({ machineStats: false, machineStatsInterval: 30 });
+    store.update({ machineStats: 'no' as unknown as boolean });
+    store.update({ machineStatsInterval: 7 });
+    store.update({ machineStatsInterval: '5' as unknown as number });
+    const again = new SettingsStore(dir).value;
+    assert.equal(again.machineStats, false);
+    assert.equal(again.machineStatsInterval, 30);
+  }));
+
+test("a settings file with a broken machines' load gets the defaults", () =>
+  withDir((dir) => {
+    writeFileSync(join(dir, 'settings.json'), JSON.stringify({ machineStats: 1, machineStatsInterval: 7 }));
+    const s = new SettingsStore(dir).value;
+    assert.equal(s.machineStats, true);
+    assert.equal(s.machineStatsInterval, 5);
+  }));
+
 test('the automatic account switch starts at 90 % and 95 %, on no machine, and a change survives a restart', () =>
   withDir((dir) => {
     const store = new SettingsStore(dir);
