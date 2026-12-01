@@ -1,0 +1,8 @@
+{
+  "type": "changed",
+  "scope": "web",
+  "description": "Cambiado el detalle de la carga de cada máquina para que muestre la memoria usada sobre la total («9,8 GB usados de 16,0 GB»), en lugar de la disponible, de modo que cuadre con el «Mem %» de la línea",
+  "issue": "110",
+  "breaking": false,
+  "pr": "111"
+}

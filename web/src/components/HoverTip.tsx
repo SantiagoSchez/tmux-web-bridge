@@ -1,7 +1,7 @@
 import { signal } from '@preact/signals';
 import { type ComponentChildren, Fragment } from 'preact';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
-import { formatGB, formatPct, statsItems, type StatsItem } from '../../../shared/machine-stats';
+import { formatGB, formatPct, memUsedText, statsItems, type StatsItem } from '../../../shared/machine-stats';
 import { tipPosition } from '../../../shared/tip-position';
 import { spaceDetails, windowDetails } from '../../../shared/window-details';
 import { hosts, machineStats, multiHost } from '../state';
@@ -209,7 +209,7 @@ export function windowTip(hostId: string, windowId: string, opts: { space?: bool
 
 /**
  * A machine's load in detail: its values, the processes using the most CPU and memory, the
- * memory available and its cores. Found again on every render; null once the machine is not
+ * memory in use and its cores. Found again on every render; null once the machine is not
  * connected or has no reading, which closes it.
  */
 export function statsTip(hostId: string): () => ComponentChildren | null {
@@ -220,7 +220,7 @@ export function statsTip(hostId: string): () => ComponentChildren | null {
     const items = statsItems(s);
     const facts = [
       s.cores ? (s.cores === 1 ? '1 núcleo' : `${s.cores} núcleos`) : null,
-      s.memTotal !== undefined && s.memAvailable !== undefined ? `${formatGB(s.memAvailable)} disponibles de ${formatGB(s.memTotal)}` : null,
+      memUsedText(s) ?? null,
     ].filter((f) => f !== null);
     return (
       <>

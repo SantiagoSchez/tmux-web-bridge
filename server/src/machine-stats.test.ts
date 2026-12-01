@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { EventEmitter } from 'node:events';
 import { mock, test } from 'node:test';
-import { formatGB, formatPct, memUse, statsItems } from '../../shared/machine-stats.js';
+import { formatGB, formatPct, memUse, memUsedText, statsItems } from '../../shared/machine-stats.js';
 import type { HostInfo, MachineStats } from '../../shared/types.js';
 import { computeStats, MachineStatsReader, parseStats, STATS_TIMEOUT_MS, statsScript } from './machine-stats.js';
 
@@ -61,6 +61,15 @@ test('sizes are in GB with one decimal and a decimal comma', () => {
   assert.equal(formatGB(1.3 * GiB), '1,3 GB');
   assert.equal(formatGB(16 * GiB), '16,0 GB');
   assert.equal(formatGB(0), '0,0 GB');
+});
+
+test("the detail's memory is the part in use over the total", () => {
+  assert.equal(memUsedText({ at: 0, memTotal: 16 * GiB, memAvailable: 6.2 * GiB }), '9,8 GB usados de 16,0 GB');
+});
+
+test("the detail's memory is left out without both the total and the available memory", () => {
+  assert.equal(memUsedText({ at: 0, memTotal: 16 * GiB }), undefined);
+  assert.equal(memUsedText({ at: 0, memAvailable: 6 * GiB }), undefined);
 });
 
 test('percentages are whole numbers with a space before the sign', () => {

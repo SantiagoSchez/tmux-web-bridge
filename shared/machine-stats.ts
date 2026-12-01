@@ -18,6 +18,12 @@ export function memUse(s: MachineStats): number | undefined {
   return ((s.memTotal - s.memAvailable) / s.memTotal) * 100;
 }
 
+/** The detail's memory, the part in use (as memUse counts it) over the total: «9,8 GB usados de 16,0 GB»; unknown without both. */
+export function memUsedText(s: MachineStats): string | undefined {
+  if (s.memTotal === undefined || s.memAvailable === undefined) return undefined;
+  return `${formatGB(s.memTotal - s.memAvailable)} usados de ${formatGB(s.memTotal)}`;
+}
+
 /** One value of the load line. */
 export interface StatsItem {
   key: 'cpu' | 'mem' | 'temp';
