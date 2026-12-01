@@ -56,19 +56,24 @@
     - Unticking «Temperatura» removes «°C» from the line and the tooltip at once; with all four unticked the lines hold the state alone and «Cada cuánto se lee» hides; ticking «Disco» again brings «Disco n %» back within 2 s with the interval at 30 s.
     - On the desktop sidebar (about 340 px) the four values were cut with «…»: the line now starts under the chevron (design D7) and both lines fit whole; on the phone they fit too, «Disco 95 %» in the warning colour and bold.
     - A hub started from `{"machineStats": false}` shows «CPU», «Memoria», «Temperatura» and «Disco» unticked, no «Cada cuánto se lee», lines with the state alone, and the fake ssh logged no reading in 16 s.
-- [ ] 6.4 Commit the group with `/ka:commit` once `pnpm --filter server test` and `pnpm --filter web typecheck` pass.
+- [x] 6.4 Commit the group with `/ka:commit` once `pnpm --filter server test` and `pnpm --filter web typecheck` pass.
 
 ## 7. Tests, typecheck and checks
 
-- [ ] 7.1 Run `pnpm --filter server test` and `pnpm --filter server typecheck` and verify both pass.
-- [ ] 7.2 Run `pnpm --filter web typecheck` and verify it passes.
-- [ ] 7.3 Run `ka scope`, then `ka features-check` and `ka docs-check` where they apply, and record each result or why it does not apply.
+- [x] 7.1 Run `pnpm --filter server test` and `pnpm --filter server typecheck` and verify both pass.
+- [x] 7.2 Run `pnpm --filter web typecheck` and verify it passes.
+- [x] 7.3 Run `ka scope`, then `ka features-check` and `ka docs-check` where they apply, and record each result or why it does not apply.
+  - `ka scope`: 18 paths changed; both checks apply. `ka features-check` exits 0 with 6 pending sections (the old switch's, and the five new requirements), which group 10 writes. `ka docs-check` exits 0, no dead reference. The server's 721 tests and both typechecks pass.
 
 ## 8. Documentation and changelog
 
-- [ ] 8.1 Update the server standards' line on what the hub reads of the machine (`docs/dev-standards/server-standards.md`: the disks, and the script built from the visible values) and the web standards' list of what `shared/machine-stats.ts` holds, with `/ka:update-docs`; correct the README where it lists the load's values, names «Carga de las máquinas» or quotes «N espacios»; record each file changed.
-- [ ] 8.2 Add a changelog entry with `/ka:changelog` (type `added`, Issue 123) and verify the file it writes.
-- [ ] 8.3 Commit the group with `/ka:commit`.
+- [x] 8.1 Update the server standards' line on what the hub reads of the machine (`docs/dev-standards/server-standards.md`: the disks, and the script built from the visible values) and the web standards' list of what `shared/machine-stats.ts` holds, with `/ka:update-docs`; correct the README where it lists the load's values, names «Carga de las máquinas» or quotes «N espacios»; record each file changed.
+  - `docs/dev-standards/server-standards.md`: the reading's line names the disks, `machineStatsShow`, the script built from the values that show and `visibleStats`.
+  - `docs/dev-standards/web-standards.md`: the `machine-stats.ts` entry names the disks and `visibleStats`.
+  - `README.md`: «Carga de cada máquina» describes the disk, the four checkboxes and the spaces icon; the macOS note says that without `macmon` the line shows the CPU, the memory and the disk.
+- [x] 8.2 Add a changelog entry with `/ka:changelog` (type `added`, Issue 123) and verify the file it writes.
+  - `changelogs/unreleased/20261201T202648031-feature-123-uso-del-disco-y-elegir-que-valores-se-muestran.json`: `added`, `web`, Issue 123, read back.
+- [x] 8.3 Commit the group with `/ka:commit`.
 
 ## 9. Review loop
 
