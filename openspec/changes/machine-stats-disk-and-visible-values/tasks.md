@@ -76,6 +76,10 @@
 - [x] 6c.3 In `showStat` (`web/src/components/Settings.tsx`), write and send only while `wsStatus` is open; otherwise return the box to its value and show the error toast «Sin conexión con el servidor central: no se ha cambiado» (design D6); verify `pnpm --filter web typecheck` passes.
   - Typecheck passes. The review's nitpick on the value's class in `HoverTip.tsx` is fixed with it; `.solo` stays, `.tree.compact .host-line:not(.solo)` still uses it, and `ka changelog add` drops the description's final period itself.
 - [x] 6c.4 Commit the group with `/ka:commit` once `pnpm --filter server test` and `pnpm --filter web typecheck` pass.
+- [x] 6c.5 Check by hand, against the isolated hub, at 390×844 and 1280×800: with Ajustes › Máquinas open and the hub stopped, a tap on «Disco» shows the toast «Sin conexión con el servidor central: no se ha cambiado» and the box keeps its value; with the hub back and the panel reconnected, nothing changed, and a tap on «Disco» does change it. Record what was seen here.
+  - At 390×844, all four ticked: with the hub stopped, a tap on «Disco» showed the toast «Sin conexión con el servidor central: no se ha cambiado» and «Disco» stayed ticked; with the hub back and the panel reconnected the four were still ticked, and a tap on «Disco» unticked it and the hub saved `disk: false`.
+  - At 1280×800, «Disco» unticked: with the hub stopped, a tap showed the same toast and «Disco» stayed unticked; with the hub back (started with that same saved choice) it was still unticked, and a tap ticked it and the hub saved `disk: true`.
+- [x] 6c.6 Commit the record with `/ka:commit`.
 
 ## 7. Tests, typecheck and checks
 
