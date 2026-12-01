@@ -19,14 +19,18 @@
 
 ## 4. Tests, typecheck and checks
 
-- [ ] 4.1 Record that no layer's test or typecheck applies: the change touches none of `server`, `web`, `trello-extension` or `host-kit` (`ka scope`).
-- [ ] 4.2 Run `ka scope`, then `ka features-check` and `ka docs-check` where they apply, and record each result or why it does not apply.
+- [x] 4.1 Record that no layer's test or typecheck applies: the change touches none of `server`, `web`, `trello-extension` or `host-kit` (`ka scope`).
+  - The branch changes `README.md`, `SECURITY.md`, `docs/dev-standards/documentation-standards.md` and the change's artifacts: no code layer, so no layer command applies.
+- [x] 4.2 Run `ka scope`, then `ka features-check` and `ka docs-check` where they apply, and record each result or why it does not apply.
+  - Both apply. `ka features-check`: 195 sections verified, in sync. `ka docs-check`: no dead reference.
 
 ## 5. Documentation and changelog
 
-- [ ] 5.1 Check that no standards document needs the policy (it is user documentation, not a development standard), or update the one that does with `/ka:update-docs`, and record the result.
-- [ ] 5.2 Add a changelog entry with `/ka:changelog` (the policy is visible to whoever uses the product), or record why the skill judges it unneeded, and verify the file it writes.
-- [ ] 5.3 Commit the group with `/ka:commit` when it changed files.
+- [x] 5.1 Check that no standards document needs the policy (it is user documentation, not a development standard), or update the one that does with `/ka:update-docs`, and record the result.
+  - `/ka:update-docs` added the row «Security policy … `SECURITY.md`» to «Where each kind of documentation lives» in `docs/dev-standards/documentation-standards.md`, which asks for a row per new kind of document. No other category applies.
+- [x] 5.2 Add a changelog entry with `/ka:changelog` (the policy is visible to whoever uses the product), or record why the skill judges it unneeded, and verify the file it writes.
+  - `changelogs/unreleased/20261201T114320693-chore-105-consulta-canal-reportar-hallazgos-seguridad.json`: type `added`, Issue 105. The scope is required and the change touches no layer; `server` was chosen as the hub the policy mainly covers.
+- [x] 5.3 Commit the group with `/ka:commit` when it changed files.
 
 ## 6. Review loop
 

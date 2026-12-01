@@ -1,0 +1,7 @@
+{
+  "type": "added",
+  "scope": "server",
+  "description": "Añadida una política de seguridad (SECURITY.md) que explica cómo informar de una vulnerabilidad en privado, por el formulario de GitHub, y qué versiones reciben arreglos. El README la enlaza desde «Seguridad»",
+  "issue": "105",
+  "breaking": false
+}
