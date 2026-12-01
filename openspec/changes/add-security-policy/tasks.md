@@ -40,15 +40,17 @@
   - Confirmed against the diff: only Markdown documents and a changelog entry.
 - [x] 6.3 Open the pull request with `/ka:commit --pr`.
   - PR #114.
-- [ ] 6.4 Run `/ka:review-pr` in rounds as the bounded review loop says; tick only once `ka review-rounds gate` passes and the pending suggestions went through `ka-evaluator`.
+- [x] 6.4 Run `/ka:review-pr` in rounds as the bounded review loop says; tick only once `ka review-rounds gate` passes and the pending suggestions went through `ka-evaluator`.
+  - Round 1 (full) on 9402254: approved, one NITPICK (the changelog scope `server`), dropped. The gate passed on 9402254; no suggestion to score.
 
 ## 7. Feature catalogue
 
-- [ ] 7.1 Record that the catalogue does not change: the change declares `skip_specs: true` and adds, renames or removes no requirement. Run `ka features-check --strict` and verify it exits 0.
+- [x] 7.1 Record that the catalogue does not change: the change declares `skip_specs: true` and adds, renames or removes no requirement. Run `ka features-check --strict` and verify it exits 0.
+  - No requirement changes. Exit 0: 195 sections verified.
 
 ## 8. E2E pipeline
 
-- [ ] 8.1 The project has no E2E suite; this step does not apply.
+- [x] 8.1 The project has no E2E suite; this step does not apply.
 
 ## 9. Human review
 
