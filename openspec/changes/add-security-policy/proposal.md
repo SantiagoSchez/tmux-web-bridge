@@ -10,7 +10,7 @@ The repository is public and had no security policy and no private channel for r
   - how to report a vulnerability: only through GitHub Private Vulnerability Reporting (Security tab, «Report a vulnerability»), with no email or other personal contact;
   - which versions get fixes: only the latest release; a fix ships in a new version and older versions are not patched;
   - that there is no fixed response time: a personal project with one maintainer answers as soon as it can;
-  - that reporters should not disclose a vulnerability publicly until a fix is released;
+  - that reporters should not disclose a vulnerability publicly until a fix is released, and that the repository's security advisory then explains it and credits the reporter if they want;
   - that reliability findings with no security impact may go as ordinary issues.
 - One line at the end of the README section «Seguridad» that says how to report a vulnerability and links to `SECURITY.md`.
 
@@ -32,6 +32,6 @@ None. The change is documentation only and declares `skip_specs: true`.
 
 ## Impact
 
-- Layers: none of the code layers (`server`, `web`, `trello-extension`, `host-kit`). Only `SECURITY.md` (new) and `README.md`.
+- Layers: none of the code layers (`server`, `web`, `trello-extension`, `host-kit`). Files: `SECURITY.md` (new), `README.md`, the documents table of `docs/dev-standards/documentation-standards.md` and a changelog entry.
 - External services: GitHub, whose Security tab shows `SECURITY.md` and whose Private Vulnerability Reporting the file points to.
 - Contracts: no API, payload, data model or environment variable changes.
