@@ -1,0 +1,85 @@
+{
+  "version": 1,
+  "pr": 113,
+  "budget": {
+    "maxRounds": 3,
+    "extensions": [],
+    "resets": []
+  },
+  "rounds": [
+    {
+      "n": 1,
+      "budgetRound": 1,
+      "mode": "full",
+      "sha": "86293ba3e1d929c527b3b1b47e06737879df373e",
+      "counted": true,
+      "source": "review-pr",
+      "at": "2026-12-01T11:10:44.773Z",
+      "counts": {
+        "critical": 0,
+        "required": 2,
+        "suggestion": 1,
+        "question": 0,
+        "nitpick": 0
+      }
+    }
+  ],
+  "findings": [
+    {
+      "id": "R1-01",
+      "severity": "REQUIRED",
+      "path": "web/src/styles.css",
+      "symbol": ".host-line",
+      "line": 937,
+      "title": "The machine's line covers the bottom of the head's buttons",
+      "origin": "introduced",
+      "round": 1,
+      "sha": "86293ba3e1d929c527b3b1b47e06737879df373e",
+      "state": "open",
+      "fixedIn": null,
+      "reopened": 0,
+      "reason": null,
+      "score": null,
+      "scoreReason": null,
+      "followUp": null
+    },
+    {
+      "id": "R1-02",
+      "severity": "REQUIRED",
+      "path": "openspec/changes/machine-head-name-room/specs/machine-stats/spec.md",
+      "symbol": null,
+      "line": 7,
+      "title": "The load on/off requirement still says the line disappears when the load is off",
+      "origin": "introduced",
+      "round": 1,
+      "sha": "86293ba3e1d929c527b3b1b47e06737879df373e",
+      "state": "open",
+      "fixedIn": null,
+      "reopened": 0,
+      "reason": null,
+      "score": null,
+      "scoreReason": null,
+      "followUp": null
+    },
+    {
+      "id": "R1-03",
+      "severity": "SUGGESTION",
+      "path": "README.md",
+      "symbol": null,
+      "line": 75,
+      "title": "README implies the single-machine line shows the state",
+      "origin": "introduced",
+      "round": 1,
+      "sha": "86293ba3e1d929c527b3b1b47e06737879df373e",
+      "state": "open",
+      "fixedIn": null,
+      "reopened": 0,
+      "reason": null,
+      "score": null,
+      "scoreReason": null,
+      "followUp": null
+    }
+  ],
+  "escapes": [],
+  "outcome": null
+}

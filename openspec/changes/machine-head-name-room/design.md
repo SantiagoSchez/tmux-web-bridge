@@ -45,6 +45,15 @@ The class is renamed for what it now holds. Its rules (the rise into the head, t
 
 «1 espacio» is written with `n === 1 ? '1 espacio' : `${n} espacios``, as the panel already does for «1 ventana» or «1 sesión libre». No `shared/` helper: the rule is one ternary and the web layer has no test runner; the check is the manual one in the browser.
 
+### D5. The head's buttons stay above the line, and the line is only as wide as its text
+
+`.host-line` rises 15 px into the 40 px head (13 px in the condensed list), so it overlaps the bottom of the name's button and of the head's buttons («+», «Programar mensaje», «⋯»), which are 36 px high. Before this change the line existed only with a reading and held only the values, so it rarely reached the buttons; now it exists for every machine shown by its name and starts with the state, so it does. Two rules keep every tap where it was:
+
+- `.host-btns` gets `position: relative; z-index: 1`, so the buttons are painted, and hit, above the line over their whole box. A tap on the part of the line under a button reaches the button.
+- `.host-line` gets `width: fit-content` (still capped by its `max-width`), so a plain `<div>` line covers the name's button only under its text, as decision D3 of the change that brought the line up under the name already accepted, not across the whole row.
+
+Alternative considered: cap the line's width so that it stops before the buttons' column. Rejected: it would leave the line about 200 px in a 340 px sidebar and cut the load values of almost every machine.
+
 ## Risks / Trade-offs
 
 - [A connected machine without a reading gains a second line, so its head grows by about 6 px] → Accepted: the line stays in the same place when the first reading arrives, so the list does not jump.

@@ -20,6 +20,14 @@
   - Result (headless Chromium through agent-browser, isolated hub with two local test tmux servers and a fake failing `ssh`): at 1280×800 and as «iPhone 14», detailed and condensed, the heads hold only the name and the buttons; the lines read «3 espacios · CPU 12 % · Mem 17 % · 70 °C», «1 espacio · CPU …» and «sin conexión»; «mac-mini-office-workstation» fits whole on the phone. With the load off the lines read «3 espacios», «1 espacio», «sin conexión», as plain lines. Hovering the load line shows its detail; «sin conexión» carries the error in its `title`. With touch emulated (`maxTouchPoints` forced to 5 by an init script, since the device preset leaves it at 0), a tap on the load line opens the detail and a tap on «sin conexión» shows «mac-mini-office-workstation: ssh: connect to host 192.0.2.1 port 22: Connection timed out», and neither folds its machine. With a single machine, the head reads «Espacios» and its line «CPU 10 % · Mem 18 % · 71 °C» with no count.
 - [x] 3.5 Commit the group with `/ka:commit` once `pnpm --filter web typecheck` passes (this first commit also carries the change's OpenSpec artifacts).
 
+## 3b. The line takes no tap from the head's buttons (review round 1, R1-01 and R1-02)
+
+- [x] 3b.1 In `web/src/styles.css`, give `.host-btns` `position: relative; z-index: 1` and `.host-line` `width: fit-content` (design D5). Verify with `pnpm --filter web typecheck` and, before the fix, a probe in the isolated hub's page that shows `document.elementFromPoint` at the bottom 5 px of «Nuevo espacio» returning the line.
+- [x] 3b.2 Check by hand against the isolated hub, at a desktop width and as a phone, detailed and condensed, with the load on and off: `document.elementFromPoint` at the bottom 5 px of each head button returns that button for every machine (including «Espacios» with a single machine), a point right of a short line «3 espacios» and left of the buttons returns the name's button, and a point on the line's text still returns the line. Record the result in this task.
+  - Result (same isolated hub, `elementFromPoint` probe): before the fix the bottom of «Nuevo espacio» and «Programar mensaje» returned the line at 1280 px for every connected machine, and the bottom of both buttons of the offline machine returned it at every width. After it, at 1280×800 and 390×844, detailed and condensed, with the load on, with the load off and with a single machine («Espacios»), every head button's bottom returns that button, a point right of «sin conexión», «3 espacios» or «1 espacio» returns the name's button, and the line's text returns the line; no point failed. The list looks the same as before the fix.
+- [x] 3b.3 Correct the README's «Carga de cada máquina» so that the single-machine view reads as holding the load values alone (review round 1, R1-03), and verify it against `Tree.tsx`.
+- [x] 3b.4 Commit the group with `/ka:commit` once `pnpm --filter web typecheck` passes (it also carries the corrected `machine-head` and `machine-stats` spec deltas and design D5).
+
 ## 4. Run tests, typecheck and lint
 
 - [x] 4.1 Run `pnpm --filter web typecheck` and verify it passes.
@@ -42,7 +50,7 @@
 
 ## 7. Feature catalogue
 
-- [ ] 7.1 Run `/ka:update-features machine-head-name-room` to write the sections of the new `machine-head` requirements and the modified `machine-stats` one in `docs/FEATURES.md`.
+- [ ] 7.1 Run `/ka:update-features machine-head-name-room` to write the sections of the new `machine-head` requirements and the two modified `machine-stats` ones in `docs/FEATURES.md`.
 - [ ] 7.2 Run `ka features-check --strict` and verify it exits 0.
 - [ ] 7.3 Commit the catalogue with `/ka:commit`.
 

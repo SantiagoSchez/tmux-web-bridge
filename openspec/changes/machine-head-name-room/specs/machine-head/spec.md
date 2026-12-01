@@ -22,6 +22,22 @@ When the side list shows a machine by its name, its head SHALL hold the fold che
 - **WHEN** the side list shows it
 - **THEN** its head shows the pending count «2» after the name
 
+### Requirement: The line under the head takes no tap from the head's buttons
+
+The line under a machine's head SHALL NOT take a tap or a click from any of the head's buttons, over the whole of each button. Beside its text, it SHALL NOT take one from the name's button either.
+
+#### Scenario: A tap on the bottom of a button
+
+- **GIVEN** «linux-box» connected, with its line «3 espacios · CPU 23 % · Mem 61 %» under its name
+- **WHEN** the owner taps the bottom edge of its «Nuevo espacio» button
+- **THEN** the new space dialog opens for «linux-box», and the load detail does not show
+
+#### Scenario: A tap beside a short line
+
+- **GIVEN** the machines' load turned off, and «linux-box» connected with the line «3 espacios»
+- **WHEN** the owner taps the bottom of the head, to the right of «3 espacios» and left of the buttons
+- **THEN** «linux-box» folds
+
 ### Requirement: The line under the name tells the machine's state
 
 Under the head of a machine shown by its name, the side list SHALL show one small line that starts with its state: «N espacios» («1 espacio» for one) when connected, «conectando…» while connecting, «sin conexión» when offline. A connected machine with a load reading SHALL go on with the load values after « · ». A connected machine without one SHALL show the space count alone. The line SHALL show whether the machine is folded or not.
