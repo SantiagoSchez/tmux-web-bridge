@@ -5,9 +5,9 @@ import { isDesktop, prefs, setPref, type Prefs } from '../prefs';
 import { disablePresence, enablePresence, presenceState, type PresenceState } from '../presence';
 import { currentSubscription } from '../push';
 import { DICTATION_TIMEOUTS, type DictationButton } from '../../../shared/dictation';
-import { MACHINE_STATS_INTERVALS } from '../../../shared/machine-stats';
+import { anyStatsShown, MACHINE_STATS_INTERVALS } from '../../../shared/machine-stats';
 import { describeQuietHours, editQuietHours } from '../../../shared/quiet-hours';
-import type { QuietHours } from '../../../shared/types';
+import type { MachineStatsShow, QuietHours } from '../../../shared/types';
 import { shortcutText } from '../shortcuts';
 import { dictationShortcut, notReady } from '../dictation';
 import { fileViewer } from '../fileViewer';
@@ -101,6 +101,14 @@ function Toggle(props: { title: string; desc: ComponentChildren; on: boolean; di
     </section>
   );
 }
+
+/** The load's values the owner can show, in the order of the line under each machine. */
+const STATS_CHOICES: [keyof MachineStatsShow, string][] = [
+  ['cpu', 'CPU'],
+  ['mem', 'Memoria'],
+  ['temp', 'Temperatura'],
+  ['disk', 'Disco'],
+];
 
 const SECTIONS: { id: SettingsTab; label: string; hint: string }[] = [
   { id: 'device', label: 'Dispositivo', hint: 'Tema, vista de la lista y notificaciones de este dispositivo' },
@@ -366,14 +374,24 @@ function MachineWideSettings() {
         />
       )}
       {s && (
-        <Toggle
-          title="Carga de las máquinas"
-          desc="El uso de CPU y de memoria y la temperatura bajo el nombre de cada máquina. Desactívalo y el servidor central deja de leer las máquinas."
-          on={s.machineStats}
-          onChange={(on) => hub.send({ t: 'settings', settings: { machineStats: on } })}
-        />
+        <section class="setting">
+          <h3>Carga de las máquinas</h3>
+          <p class="dim small">Lo que sale bajo el nombre de cada máquina y en su detalle. Lo que desmarques deja de leerse; sin ninguno marcado, el servidor central no lee las máquinas.</p>
+          <div class="stats-show" role="group" aria-label="Qué se muestra de la carga">
+            {STATS_CHOICES.map(([key, label]) => (
+              <label key={key} class="kb-check">
+                <input
+                  type="checkbox"
+                  checked={s.machineStatsShow[key]}
+                  onChange={(e) => hub.send({ t: 'settings', settings: { machineStatsShow: { ...s.machineStatsShow, [key]: e.currentTarget.checked } } })}
+                />
+                {label}
+              </label>
+            ))}
+          </div>
+        </section>
       )}
-      {s?.machineStats && (
+      {s && anyStatsShown(s.machineStatsShow) && (
         <section class="setting">
           <h3>Cada cuánto se lee</h3>
           <p class="dim small">Más a menudo, la carga va más al día, pero cada lectura es un comando más en cada máquina.</p>

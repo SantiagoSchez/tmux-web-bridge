@@ -1,17 +1,17 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { changeLine } from '../../../shared/change-progress';
 import { homePath } from '../../../shared/folders';
-import { statsItems } from '../../../shared/machine-stats';
+import { ALL_STATS_SHOWN, statsItems, visibleStats } from '../../../shared/machine-stats';
 import type { HostInfo, PaneInfo, SessionInfo, WindowInfo } from '../../../shared/types';
 import { dragAttrs, dropClass, guardTouch, startListDrag } from '../listDrag';
 import { hostMenu, killSession, killWindow, moveHost, moveSpace, moveWindow, newSession, newWindow, sessionMenu, windowMenu } from '../menus';
 import { isTouch, prefs, setPref } from '../prefs';
 import { openWindow, route } from '../router';
-import { activity, hosts, isSolo, machineStats, multiHost, pending, STATE_LABEL, toast, wsStatus, type PaneRef } from '../state';
+import { activity, hosts, hubSettings, isSolo, machineStats, multiHost, pending, STATE_LABEL, toast, wsStatus, type PaneRef } from '../state';
 import { ago, duration } from '../time';
 import { updateInfo } from '../updates';
 import { LoadItems, showHoverTip, spaceTip, statsTip, useHoverTip, windowTip } from './HoverTip';
-import { IconBranch, IconClose, IconMore, IconPlus, IconScheduled, IconWorktree } from './icons';
+import { IconBranch, IconClose, IconMore, IconPlus, IconScheduled, IconSpaces, IconWorktree } from './icons';
 import { openScheduled } from './Scheduled';
 
 /** Home: what needs you first, then every host → space → window. */
@@ -207,10 +207,11 @@ function HostBlock({ host, index, last }: { host: HostInfo; index: number; last:
 
 /**
  * The small line under a machine's head, which leaves the name the head's room: its state first
- * («3 espacios», «conectando…», «sin conexión»), then its load when connected with a reading:
- * «3 espacios · CPU 23 % · Mem 61 % · 54 °C». Under «Espacios» (a single machine, its name not
- * shown) it holds the load alone. With a load, the whole line shows its detail after the mouse
- * rests on it, or on a tap on a touch screen, which neither folds nor drags the machine.
+ * (the spaces icon and their number, read «3 espacios»; «conectando…»; «sin conexión»), then the
+ * load values the owner chose to show when connected with a reading: «⧉ 3 · CPU 23 % · Mem 61 % ·
+ * 54 °C · Disco 72 %». Under «Espacios» (a single machine, its name not shown) it holds the load
+ * alone. With a load, the whole line shows its detail after the mouse rests on it, or on a tap on
+ * a touch screen, which neither folds nor drags the machine.
  */
 function MachineLine({ host }: { host: HostInfo }) {
   const key = `stats:${host.id}`;
@@ -234,9 +235,18 @@ function MachineLine({ host }: { host: HostInfo }) {
     );
   }
   const n = host.sessions.length;
-  const state = host.status === 'ok' ? (n === 1 ? '1 espacio' : `${n} espacios`) : 'conectando…';
+  const state =
+    host.status === 'ok' ? (
+      <span class="host-spaces">
+        <IconSpaces />
+        <span aria-hidden="true">{n}</span>
+        <span class="visually-hidden">{n === 1 ? '1 espacio' : `${n} espacios`}</span>
+      </span>
+    ) : (
+      'conectando…'
+    );
   const stats = host.status === 'ok' ? machineStats.value[host.id] : undefined;
-  const items = stats ? statsItems(stats) : [];
+  const items = stats ? statsItems(visibleStats(stats, hubSettings.value?.machineStatsShow ?? ALL_STATS_SHOWN)) : [];
   if (!items.length) return named ? <div class="host-line">{state}</div> : null;
   return (
     <button
@@ -252,7 +262,12 @@ function MachineLine({ host }: { host: HostInfo }) {
         showHoverTip(key, e.currentTarget, statsTip(host.id));
       }}
     >
-      {named && `${state} · `}
+      {named && (
+        <>
+          {state}
+          {' · '}
+        </>
+      )}
       <LoadItems items={items} />
     </button>
   );

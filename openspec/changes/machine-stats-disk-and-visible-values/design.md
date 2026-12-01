@@ -84,6 +84,8 @@ MachineStatsReader.read (server)
 
 **Decision.** `HostLine` writes the connected state as a new `IconSpaces` (`web/src/components/icons.tsx`: two overlapping windows on the 24px grid, `currentColor`, `aria-hidden`), sized to the line's text, followed by the number, with «3 espacios» («1 espacio») in a `visually-hidden` span for screen readers, as the web standards ask of a glyph that carries meaning. «conectando…» and «sin conexión» stay as words: they are rare and need to be read.
 
+The line also starts under the fold chevron (4 px in) rather than under the name (28 px in), as it already did under «Espacios». With the icon alone, the four values were still cut with «…» on a desktop sidebar (about 340 px); the 24 px gained fit them while each value has one or two digits. A wider line is still cut with «…», and its tooltip keeps the whole reading.
+
 **Alternatives.** The Unicode «⧉»: its shape and width change with the font, and on some phones it is missing. «3 esp.»: shorter by five characters only. Dropping the count while load values show: the folded machine would lose it.
 
 ### D8. A boot smoke test for the wiring
