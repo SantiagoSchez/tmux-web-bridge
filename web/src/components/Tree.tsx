@@ -154,22 +154,6 @@ function HostBlock({ host, index, last }: { host: HostInfo; index: number; last:
             <span class={`dot dot-${host.status === 'ok' ? 'open' : host.status === 'error' ? 'closed' : 'connecting'}`} />
             <h2 class="host-name">{host.name}</h2>
             {collapsed && waiting > 0 && <span class="pill pill-alert">{waiting}</span>}
-            {host.status === 'error' ? (
-              <span
-                class="dim small host-offline"
-                title={host.error || undefined}
-                onClick={(e) => {
-                  // No hover on a phone: a tap shows the error instead of folding the host.
-                  if (!isTouch || !host.error) return;
-                  e.stopPropagation();
-                  toast(`${host.name}: ${host.error}`, 'error');
-                }}
-              >
-                sin conexión
-              </span>
-            ) : (
-              <span class="dim small">{host.status === 'ok' ? `${host.sessions.length} espacios` : 'conectando…'}</span>
-            )}
           </button>
           <div class="host-btns">
             {host.status === 'ok' && (
@@ -201,7 +185,7 @@ function HostBlock({ host, index, last }: { host: HostInfo; index: number; last:
           </div>
         </div>
       )}
-      <MachineLoad host={host} />
+      <MachineLine host={host} />
       {!(collapsed && multiHost.value) && (
         <>
           {host.status === 'ok' && host.sessions.length === 0 && (
@@ -222,22 +206,43 @@ function HostBlock({ host, index, last }: { host: HostInfo; index: number; last:
 }
 
 /**
- * A connected machine's load under its name: «CPU 23 % · Mem 61 % · 54 °C». Its detail shows
- * after the mouse rests on it, or on a tap on a touch screen, which neither folds nor drags the machine.
+ * The small line under a machine's head, which leaves the name the head's room: its state first
+ * («3 espacios», «conectando…», «sin conexión»), then its load when connected with a reading:
+ * «3 espacios · CPU 23 % · Mem 61 % · 54 °C». Under «Espacios» (a single machine, its name not
+ * shown) it holds the load alone. With a load, the whole line shows its detail after the mouse
+ * rests on it, or on a tap on a touch screen, which neither folds nor drags the machine.
  */
-function MachineLoad({ host }: { host: HostInfo }) {
+function MachineLine({ host }: { host: HostInfo }) {
   const key = `stats:${host.id}`;
   const tip = useHoverTip(key, statsTip(host.id));
   const touch = useRef(false);
-  const stats = machineStats.value[host.id];
-  if (host.status !== 'ok' || !stats) return null;
-  const items = statsItems(stats);
-  if (!items.length) return null;
+  const named = multiHost.value || host.status !== 'ok';
+  if (host.status === 'error') {
+    return (
+      <div class="host-line">
+        <span
+          class="host-offline"
+          title={host.error || undefined}
+          onClick={() => {
+            // No hover on a phone: a tap shows the error.
+            if (isTouch && host.error) toast(`${host.name}: ${host.error}`, 'error');
+          }}
+        >
+          sin conexión
+        </span>
+      </div>
+    );
+  }
+  const n = host.sessions.length;
+  const state = host.status === 'ok' ? (n === 1 ? '1 espacio' : `${n} espacios`) : 'conectando…';
+  const stats = host.status === 'ok' ? machineStats.value[host.id] : undefined;
+  const items = stats ? statsItems(stats) : [];
+  if (!items.length) return named ? <div class="host-line">{state}</div> : null;
   return (
     <button
       type="button"
-      // Under «Espacios» (a single machine, its name not shown) it lines up with that title.
-      class={`host-load ${multiHost.value ? '' : 'solo'}`}
+      // Under «Espacios» it lines up with that title.
+      class={`host-line ${named ? '' : 'solo'}`}
       {...tip}
       onPointerUp={(e) => {
         touch.current = e.pointerType !== 'mouse';
@@ -247,6 +252,7 @@ function MachineLoad({ host }: { host: HostInfo }) {
         showHoverTip(key, e.currentTarget, statsTip(host.id));
       }}
     >
+      {named && `${state} · `}
       <LoadItems items={items} />
     </button>
   );

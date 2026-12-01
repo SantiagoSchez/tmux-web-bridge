@@ -34,6 +34,7 @@ Las funcionalidades del producto tal y como las ven sus usuarios y el equipo de 
 - [Orden de la lista](#orden-de-la-lista): cómo se reordenan las máquinas, los espacios y las ventanas de la lista, arrastrándolos o desde sus menús, y cómo conserva cada máquina el orden de sus espacios.
 - [Botones sobre el terminal](#botones-sobre-el-terminal): dónde flotan los botones 📎 y 🎤, en qué paneles salen y por qué ya no están en la barra de teclas.
 - [Carga de las máquinas](#carga-de-las-máquinas): el uso de CPU, de memoria y la temperatura bajo el nombre de cada máquina, y su detalle con los procesos que más consumen; desde los ajustes se apaga o se lee más o menos a menudo.
+- [Cabecera de las máquinas](#cabecera-de-las-máquinas): qué lleva la cabecera de cada máquina en la lista y la línea de debajo con su estado, para que el nombre no se corte.
 
 ## Terminal
 
@@ -1049,9 +1050,9 @@ Una máquina sin conexión no se lee: en cuanto el servidor central la pierde, d
 ### Apagar la carga
 <!-- capability: machine-stats; requirement: the-owner-turns-the-machines-load-on-or-off -->
 
-En Ajustes › Máquinas, «Carga de las máquinas» enciende o apaga la carga de todas las máquinas a la vez. Viene encendida y vale igual para todos los dispositivos. Apagada, el servidor central no lee ninguna máquina, así que no les cuesta nada, y todos los paneles abiertos dejan de mostrar las líneas de carga y su detalle. Un panel que se abre con la carga apagada no recibe ninguna, y una máquina que se conecta entonces no se lee.
+En Ajustes › Máquinas, «Carga de las máquinas» enciende o apaga la carga de todas las máquinas a la vez. Viene encendida y vale igual para todos los dispositivos. Apagada, el servidor central no lee ninguna máquina, así que no les cuesta nada, y todos los paneles abiertos dejan de mostrar los valores de carga y su detalle: bajo el nombre de cada máquina queda solo su estado, como «3 espacios». Un panel que se abre con la carga apagada no recibe ninguna, y una máquina que se conecta entonces no se lee.
 
-Al volver a encenderla, el servidor central lee al momento cada máquina conectada, y otra vez un segundo después, como si acabara de conectarse; la línea vuelve a salir. Un servidor central de antes de estos ajustes la tiene encendida, cada 5 segundos.
+Al volver a encenderla, el servidor central lee al momento cada máquina conectada, y otra vez un segundo después, como si acabara de conectarse; los valores vuelven a salir detrás del estado. Un servidor central de antes de estos ajustes la tiene encendida, cada 5 segundos.
 
 ### Cada cuánto se lee
 <!-- capability: machine-stats; requirement: the-owner-chooses-how-often-the-load-is-read -->
@@ -1096,9 +1097,9 @@ Si una lectura falla entera o tarda más de la cuenta, se sigue viendo la anteri
 ### La línea bajo cada máquina
 <!-- capability: machine-stats; requirement: the-list-shows-a-machine-s-load-under-its-name -->
 
-Bajo el nombre de cada máquina conectada, la lista muestra en pequeño una línea con los valores que se conocen, en este orden y redondeados: «CPU 23 % · Mem 61 % · 54 °C». Si falta alguno, la línea sale sin él, como «CPU 12 % · Mem 70 %» en un Mac sin `macmon`.
+Bajo el nombre de cada máquina conectada con lectura, la línea pequeña que empieza por su estado sigue con los valores que se conocen, en este orden y redondeados: «3 espacios · CPU 23 % · Mem 61 % · 54 °C». Si falta alguno, la línea sale sin él, como «2 espacios · CPU 12 % · Mem 70 %» en un Mac sin `macmon`.
 
-Cuando la lista enseña una sola máquina, sin su nombre, la línea sale bajo el título «Espacios». Una máquina «sin conexión», o que aún no tiene lectura, no muestra línea.
+Cuando la lista enseña una sola máquina, sin su nombre, bajo el título «Espacios» salen los valores solos. Una máquina «sin conexión», o que aún no tiene lectura, no muestra valores de carga: su línea se queda con el estado.
 
 ### Valores altos resaltados
 <!-- capability: machine-stats; requirement: high-values-are-set-apart -->
@@ -1126,3 +1127,30 @@ Mientras el detalle está abierto, se actualiza con cada lectura nueva sin que m
 <!-- capability: machine-stats; requirement: a-tap-on-the-load-line-shows-its-detail-on-a-touch-screen -->
 
 En una pantalla táctil, un toque en la línea de carga de una máquina abre el mismo detalle a su lado, sin plegar la máquina ni abrir nada más. El siguiente toque, en cualquier sitio, lo cierra.
+
+## Cabecera de las máquinas
+
+### Solo el nombre y los botones
+<!-- capability: machine-head; requirement: a-machine-s-head-holds-only-its-name-and-its-buttons -->
+
+Cuando la lista enseña varias máquinas, la cabecera de cada una lleva solo la flecha para plegarla, el punto de su estado, su nombre, el número de avisos pendientes si está plegada y sus botones («Nuevo espacio», «Programar mensaje» y «⋯»). El estado ya no va al lado del nombre, así que el nombre ocupa todo el ancho hasta los botones sin ensanchar la lista. Un nombre que aun así no cabe se sigue cortando con «…».
+
+### La línea con el estado de la máquina
+<!-- capability: machine-head; requirement: the-line-under-the-name-tells-the-machine-s-state -->
+
+Bajo el nombre de cada máquina sale, en pequeño, su estado: «3 espacios» (o «1 espacio») si está conectada, «conectando…» mientras se conecta y «sin conexión» si no responde. Si está conectada y tiene lectura de carga, la línea sigue con los valores: «3 espacios · CPU 23 % · Mem 61 %». Con la carga apagada, o antes de la primera lectura, se queda con el número de espacios. La línea sale también con la máquina plegada y siempre en el mismo sitio, así que la lista no salta cuando llega la carga.
+
+### El error de una máquina sin conexión
+<!-- capability: machine-head; requirement: an-offline-machine-s-error-shows-from-its-line -->
+
+Cuando una máquina «sin conexión» tiene un error, la palabra sale subrayada con puntos. Con el ratón encima enseña el error, como «ssh: connect timed out»; en el móvil, un toque lo muestra en un aviso con el nombre de la máquina delante. El toque no pliega ni despliega la máquina.
+
+### Una sola máquina
+<!-- capability: machine-head; requirement: the-single-machine-view-keeps-its-title -->
+
+Cuando la lista enseña una sola máquina conectada, sin su nombre y bajo el título «Espacios», la línea de debajo lleva solo los valores de carga, como «CPU 23 %», sin el número de espacios.
+
+### Los botones conservan sus toques
+<!-- capability: machine-head; requirement: the-line-under-the-head-takes-no-tap-from-the-head-s-buttons -->
+
+La línea con el estado sube hasta pegarse al nombre, pero no les quita ningún toque a los botones de la cabecera: un toque en el borde de abajo de «Nuevo espacio» abre el espacio nuevo, no el detalle de la carga. Tampoco tapa el nombre más allá de su texto: un toque a la derecha de una línea corta, como «3 espacios», pliega la máquina como siempre.

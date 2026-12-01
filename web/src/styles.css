@@ -671,10 +671,13 @@ h3 {
   width: 36px;
   height: 36px;
 }
-/* The buttons at the head of a machine: narrow and touching, so the name keeps the room. */
+/* The buttons at the head of a machine: narrow and touching, so the name keeps the room.
+   Above the line under the name (.host-line), which rises into the head: a tap on their bottom stays theirs. */
 .host-btns {
   display: flex;
   flex-shrink: 0;
+  position: relative;
+  z-index: 1;
 }
 .host-btns .host-btn {
   width: 28px;
@@ -931,11 +934,13 @@ body.list-dragging * {
   white-space: nowrap;
 }
 /*
- * A machine's load under its name: small and quiet, a high value in the warning colour and bold.
- * It rises into the bottom of the name's 40 px button, so that it sits about 2 px under the name.
+ * The line under a machine's name, its state and its load: small and quiet, a high value in the warning colour and bold.
+ * It rises into the bottom of the name's 40 px button, so that it sits about 2 px under the name,
+ * and is only as wide as its text, so that beside it a tap still folds the machine.
  */
-.host-load {
+.host-line {
   display: block;
+  width: fit-content;
   position: relative;
   margin: -15px 0 4px 28px;
   padding: 0;
@@ -950,7 +955,7 @@ body.list-dragging * {
   max-width: calc(100% - 28px);
   cursor: default;
 }
-.host-load.solo {
+.host-line.solo {
   margin-left: 4px;
   max-width: calc(100% - 4px);
 }
@@ -1316,7 +1321,7 @@ body.list-dragging * {
   min-height: 34px;
 }
 /* A lower name row (its buttons set it at 36 px): the load line rises less to stay about 2 px under the name. */
-.tree.compact .host-load:not(.solo) {
+.tree.compact .host-line:not(.solo) {
   margin-top: -13px;
 }
 .tree.compact .session {
