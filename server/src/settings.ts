@@ -44,12 +44,12 @@ const DEFAULTS: HubSettings = {
   mute: null,
 };
 
-/** IP addresses (or ssh's from= patterns: CIDR, *), comma-separated; anything else is dropped. */
 /** One of the reading intervals of the machines' load the settings offer. */
 function isStatsInterval(value: unknown): value is number {
   return (MACHINE_STATS_INTERVALS as readonly unknown[]).includes(value);
 }
 
+/** IP addresses (or ssh's from= patterns: CIDR, *), comma-separated; anything else is dropped. */
 function sanitizeAddresses(raw: unknown): HubAddresses | null {
   if (!raw || typeof raw !== 'object') return null;
   const r = raw as Record<string, unknown>;

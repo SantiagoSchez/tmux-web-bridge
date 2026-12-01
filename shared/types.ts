@@ -838,7 +838,7 @@ export type ServerMessage =
   | { t: 'tree'; hosts: HostInfo[] }
   | { t: 'host'; host: HostInfo }
   | { t: 'hostOrder'; hosts: string[] }
-  /** A machine's load (every 5 s, and on connect); null once it is no longer read (disconnected, removed, readings failing). */
+  /** A machine's load (on connect, then at the interval of the hub's settings); null once it is no longer read (disconnected, removed, readings failing, the load turned off). */
   | { t: 'machineStats'; host: string; stats: MachineStats | null }
   /** Usage limit readings of the last hours (on connect and on each new one). */
   | { t: 'usage'; samples: UsageSample[] }

@@ -31,6 +31,8 @@
 - [x] 4.3 See the new tests fail for the right reason by breaking the code they guard (ignore the interval in the timer, skip the reschedule on a new interval, keep reading while off, keep 30 s as the stale limit), then restore it; record what failed here.
   - Timer at 5 s whatever the interval: «at a 30 s interval…» and «from 60 s to 2 s…» fail. No reschedule on a new interval: «from 60 s to 2 s…» and «from 5 s to 30 s…» fail. Reading while off: «with the load off…», «turned off, the load is reported gone once…», «turned off while a reading runs…» and «turned on with the machine disconnected…» fail. Stale limit at 30 s: «at a 60 s interval, one failed reading…» fails. Also: rescheduling the follow-up fails «a new interval leaves the follow-up…»; counting the new interval from now fails both reschedule tests; no reading when turned on fails «turned on with the machine connected…»; restarting the reading on every `configure` fails «the same settings again change nothing» (removing only the early return keeps it green, since a reschedule counts from the end of the last reading). Restored: 43 of 43 pass.
 - [x] 4.4 Commit the group with `/ka:commit` once `pnpm --filter server test` and `pnpm --filter server typecheck` pass.
+- [x] 4.5 Add a test in `server/src/machine-stats.test.ts` (from the adversarial review, finding LOW): with a regular reading under way, configure 30 s, end the reading, and the next one comes 30 s later, not 5 (design D2: the `finally` of a reading under way schedules with the new interval); see it fail by having `read()` keep the interval it started with, then restore; record it here.
+  - «a new interval while a reading runs applies to the reading after it»: with `read()` keeping the interval it started with, it fails (the next reading came at 5 s); restored, 44 of 44 reader tests pass.
 
 ## 5. Wiring
 
@@ -52,6 +54,8 @@
   - Isolated hub with the local machine and «box» behind a fake `ssh` (the setup of PR #107's check). Gap from the name's text to the line's text: 2.5 px under «Local» and «box» at 1280 px and at 412 px; 2.4 px under «Espacios» with a single machine.
   - At 412×915 with touch emulation (CDP taps): the centre of «box»'s line lies inside the name's button box; a tap there showed the detail («CPU 95 % · Mem 94 % · 85 °C») and the machine stayed unfolded; a tap elsewhere closed it; a tap on the name folded the machine and a second one unfolded it.
   - Ajustes › Máquinas: «Carga de las máquinas» on and «Cada cuánto se lee» with 5 s marked. Choosing 2 s saved `machineStatsInterval: 2`; turning the switch off saved `machineStats: false`, hid both load lines and the interval choice. A second browser showed no load line and the switch off; turning it on there made the first browser show the switch on with 2 s marked, and both lines back once the settings closed. The reading rate per interval was measured in 5.2 (2 s gaps).
+- [x] 6.5 Measure the gap in the «Condensada» list view at 1280 px and at 412 px (from the adversarial review, finding LOW: its name row is 36 px, so the line may nearly touch the name) and, when it is not about 2 px, give `.tree.compact .host-load` the margin that makes it so; record the measure here.
+  - Same isolated hub, «Condensada» set in the device's preferences: 0.5 px under «Local» and «box» at 1280 px and at 412 px. `.tree.compact .host-load:not(.solo)` takes a -13 px top margin: 2.5 px at both widths. Under «Espacios» (a single machine) it was already 2.4 px, since its head has no 36 px row.
 - [x] 6.4 Commit the group with `/ka:commit` once `pnpm --filter web typecheck`, `pnpm --filter server test` and `pnpm --filter server typecheck` pass.
 
 ## 7. Run tests, typecheck and lint
@@ -64,8 +68,11 @@
 ## 8. Documentation and changelog
 
 - [x] 8.1 Run `/ka:update-docs` (a message payload and a flow visible to the end user change) and add a changelog entry with `/ka:changelog`; update the «Carga de cada máquina» line of `README.md`, which says the load is read every 5 s.
-  - `docs/dev-standards/server-standards.md` › Conventions: the `MachineStatsReader` line reads at the interval of the hub's settings while the load is on, through `configure`, instead of every 5 s. `docs/dev-standards/web-standards.md` › Testing: `machine-stats.ts` also holds the intervals the settings offer. `README.md`: «Carga de cada máquina» says 5 s is the default and names the two settings. No other «every 5 s» about the load is left. Changelog entry: `added`, scope `web`, Issue 108.
+  - `docs/dev-standards/server-standards.md` › Conventions: the `MachineStatsReader` line reads at the interval of the hub's settings while the load is on, through `configure`, instead of every 5 s. `docs/dev-standards/web-standards.md` › Testing: `machine-stats.ts` also holds the intervals the settings offer. `README.md`: «Carga de cada máquina» says 5 s is the default and names the two settings. No other «every 5 s» about the load is left in the documents (two code comments still said it: fixed in 8.3). Changelog entry: `added`, scope `web`, Issue 108.
 - [x] 8.2 Commit the group with `/ka:commit`.
+- [x] 8.3 Rewrite the comments that still say the load is read every 5 s (from the adversarial review, finding MEDIUM: the `machineStats` variant of `ServerMessage` in `shared/types.ts`, which also omits the null of turning the load off, and the `machineStats` signal in `web/src/state.ts`), correct the note of 8.1, and move the JSDoc of `sanitizeAddresses` in `server/src/settings.ts` back above it (finding LOW); verify with `grep -rn "every 5 s" server shared web` that no comment about the load says it.
+  - `shared/types.ts`: the `machineStats` variant reads «on connect, then at the interval of the hub's settings» and lists «the load turned off» among the reasons for null; `web/src/state.ts`: «at the interval of its settings». The JSDoc of `sanitizeAddresses` is back above it. The `grep` finds no «every 5 s» outside the tests.
+- [x] 8.4 Commit the fixes of 4.5, 6.5 and 8.3 with `/ka:commit` once `pnpm --filter server test`, `pnpm --filter server typecheck` and `pnpm --filter web typecheck` pass.
 
 ## 9. Review loop
 

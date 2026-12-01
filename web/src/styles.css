@@ -1315,6 +1315,10 @@ body.list-dragging * {
 .tree.compact .host-toggle {
   min-height: 34px;
 }
+/* A lower name row (its buttons set it at 36 px): the load line rises less to stay about 2 px under the name. */
+.tree.compact .host-load:not(.solo) {
+  margin-top: -13px;
+}
 .tree.compact .session {
   margin-top: 4px;
 }

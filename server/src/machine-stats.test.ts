@@ -722,6 +722,26 @@ test(
 );
 
 test(
+  'a new interval while a reading runs applies to the reading after it',
+  withClock(async () => {
+    const { r, calls, status } = reader();
+    await twoReadings(calls, status);
+    mock.timers.tick(5_000);
+    await flush();
+    assert.equal(calls.length, 3);
+    r.configure({ enabled: true, intervalMs: 30_000 });
+    calls[2].resolve(linux2);
+    await flush();
+    mock.timers.tick(29_999);
+    await flush();
+    assert.equal(calls.length, 3);
+    mock.timers.tick(1);
+    await flush();
+    assert.equal(calls.length, 4);
+  }),
+);
+
+test(
   'a new interval leaves the follow-up 1 s after the first reading as it is',
   withClock(async () => {
     const { r, calls, status } = reader();
