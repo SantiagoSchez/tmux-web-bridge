@@ -5,6 +5,7 @@ import { isDesktop, prefs, setPref, type Prefs } from '../prefs';
 import { disablePresence, enablePresence, presenceState, type PresenceState } from '../presence';
 import { currentSubscription } from '../push';
 import { DICTATION_TIMEOUTS, type DictationButton } from '../../../shared/dictation';
+import { MACHINE_STATS_INTERVALS } from '../../../shared/machine-stats';
 import { describeQuietHours, editQuietHours } from '../../../shared/quiet-hours';
 import type { QuietHours } from '../../../shared/types';
 import { shortcutText } from '../shortcuts';
@@ -104,7 +105,7 @@ function Toggle(props: { title: string; desc: ComponentChildren; on: boolean; di
 const SECTIONS: { id: SettingsTab; label: string; hint: string }[] = [
   { id: 'device', label: 'Dispositivo', hint: 'Tema, vista de la lista y notificaciones de este dispositivo' },
   { id: 'shortcuts', label: 'Atajos', hint: 'Búsqueda, plegar, nota rápida y dictado' },
-  { id: 'machines', label: 'Máquinas', hint: 'Añadir, editar y quitar máquinas; cuentas de Claude y su cambio automático, lista de espacios, status line y actualizaciones' },
+  { id: 'machines', label: 'Máquinas', hint: 'Añadir, editar y quitar máquinas; cuentas de Claude y su cambio automático, lista de espacios, carga de las máquinas, status line y actualizaciones' },
   { id: 'folders', label: 'Carpetas', hint: 'Las que ofrece «Nuevo espacio» en cada máquina' },
   { id: 'notifications', label: 'Notificaciones', hint: 'Horario de descanso sin notificaciones push' },
   { id: 'automations', label: 'Automatizaciones', hint: 'Prompts que se lanzan solos a su hora' },
@@ -363,6 +364,33 @@ function MachineWideSettings() {
           on={s.limitsInStatusLine}
           onChange={(on) => hub.send({ t: 'settings', settings: { limitsInStatusLine: on } })}
         />
+      )}
+      {s && (
+        <Toggle
+          title="Carga de las máquinas"
+          desc="El uso de CPU y de memoria y la temperatura bajo el nombre de cada máquina. Desactívalo y el servidor central deja de leer las máquinas."
+          on={s.machineStats}
+          onChange={(on) => hub.send({ t: 'settings', settings: { machineStats: on } })}
+        />
+      )}
+      {s?.machineStats && (
+        <section class="setting">
+          <h3>Cada cuánto se lee</h3>
+          <p class="dim small">Más a menudo, la carga va más al día, pero cada lectura es un comando más en cada máquina.</p>
+          <div class="seg" role="radiogroup" aria-label="Cada cuánto se lee la carga">
+            {MACHINE_STATS_INTERVALS.map((secs) => (
+              <button
+                key={secs}
+                role="radio"
+                aria-checked={s.machineStatsInterval === secs}
+                class={s.machineStatsInterval === secs ? 'on' : ''}
+                onClick={() => hub.send({ t: 'settings', settings: { machineStatsInterval: secs } })}
+              >
+                {secs} s
+              </button>
+            ))}
+          </div>
+        </section>
       )}
       {info && (
         <Toggle
