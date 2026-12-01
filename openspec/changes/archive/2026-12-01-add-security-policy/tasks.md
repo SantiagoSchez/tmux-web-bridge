@@ -54,11 +54,13 @@
 
 ## 9. Human review
 
-- [ ] 9.1 Ask the owner, with `AskUserQuestion`, who reviews the pull request, and record the answer here.
+- [x] 9.1 Ask the owner, with `AskUserQuestion`, who reviews the pull request, and record the answer here.
+  - The owner takes PR #114 as good, without a manual review (2026-12-01).
 
 ## 10. features-check before the archive
 
-- [ ] 10.1 Run `ka features-check --strict` as the last task before `/opsx:archive` and verify it exits 0.
+- [x] 10.1 Run `ka features-check --strict` as the last task before `/opsx:archive` and verify it exits 0.
+  - Exit 0: 195 sections verified.
 
 ## Workflow follow-up
 
