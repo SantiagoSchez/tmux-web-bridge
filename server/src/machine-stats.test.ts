@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { EventEmitter } from 'node:events';
 import { mock, test } from 'node:test';
-import { ALL_STATS_SHOWN, diskText, diskUse, formatGB, formatPct, memUse, memUsedText, statsItems, visibleStats } from '../../shared/machine-stats.js';
+import { ALL_STATS_SHOWN, diskText, NO_STATS_SHOWN, diskUse, formatGB, formatPct, memUse, memUsedText, statsItems, visibleStats } from '../../shared/machine-stats.js';
 import type { HostInfo, MachineStats } from '../../shared/types.js';
 import { computeStats, MachineStatsReader, parseStats, STATS_TIMEOUT_MS, statsScript } from './machine-stats.js';
 
@@ -562,6 +562,79 @@ test(
   }),
 );
 
+// ---- The script holds only what the visible values need
+
+const tags = (out: string) => [...new Set(out.split('\n').filter(Boolean).map((l) => l.split('\t')[0]))];
+const linuxSensor = { 'sys/class/hwmon/hwmon1/name': 'k10temp\n', 'sys/class/hwmon/hwmon1/temp1_input': '54250\n' };
+const loggedMacmon = (dir: string) => ({ 'bin/macmon': `#!/bin/sh\necho "macmon $*" >> '${dir}/calls'\necho '{"temp":{"cpu_temp_avg":47.6}}'\n` });
+
+test(
+  'with every value shown, the Linux script prints every tag',
+  withDir(async (dir) => {
+    tree(dir, { ...fakeProc, ...linuxSensor, ...fakeDf(dir) });
+    assert.deepEqual(tags(await sh(statsScript(dir, ALL_STATS_SHOWN), join(dir, 'bin'))), ['O', 'N', 'C', 'M', 'T', 'P', 'D']);
+  }),
+);
+
+test(
+  'with the disk hidden, the script never runs df, on Linux or macOS',
+  withDir(async (dir) => {
+    tree(dir, { ...fakeProc, ...macStubs, ...fakeDf(dir) });
+    const show = { ...ALL_STATS_SHOWN, disk: false };
+    const mac = await sh(statsScript('', show), join(dir, 'bin'));
+    assert.ok(!tags(mac).includes('D'));
+    rmSync(join(dir, 'bin/uname'));
+    const linux = await sh(statsScript(dir, show), join(dir, 'bin'));
+    assert.ok(!tags(linux).includes('D'));
+    assert.deepEqual(calls(dir), []);
+  }),
+);
+
+test(
+  'with the temperature hidden, the script reads no sensor and never runs macmon',
+  withDir(async (dir) => {
+    tree(dir, { ...fakeProc, ...linuxSensor });
+    const show = { ...ALL_STATS_SHOWN, temp: false };
+    assert.ok(!tags(await sh(statsScript(dir, show))).includes('T'));
+    tree(dir, { ...macStubs, ...loggedMacmon(dir) });
+    assert.ok(!tags(await sh(statsScript('', show), join(dir, 'bin'))).includes('J'));
+    assert.deepEqual(calls(dir), []);
+  }),
+);
+
+test(
+  'with the memory hidden, the script prints no memory, on Linux or macOS',
+  withDir(async (dir) => {
+    tree(dir, fakeProc);
+    const show = { ...ALL_STATS_SHOWN, mem: false };
+    assert.deepEqual(tags(await sh(statsScript(dir, show))).filter((t) => t !== 'D' && t !== 'T'), ['O', 'N', 'C', 'P']);
+    tree(dir, macStubs);
+    assert.ok(!tags(await sh(statsScript('', show), join(dir, 'bin'))).includes('M'));
+  }),
+);
+
+test(
+  'with the CPU hidden, the script prints neither the cores nor the CPU ticks',
+  withDir(async (dir) => {
+    tree(dir, fakeProc);
+    const show = { ...ALL_STATS_SHOWN, cpu: false };
+    assert.deepEqual(tags(await sh(statsScript(dir, show))).filter((t) => t !== 'D' && t !== 'T'), ['O', 'M', 'P']);
+    tree(dir, macStubs);
+    assert.ok(!tags(await sh(statsScript('', show), join(dir, 'bin'))).includes('N'));
+  }),
+);
+
+test(
+  'with the CPU and the memory hidden, the script lists no process',
+  withDir(async (dir) => {
+    tree(dir, { ...fakeProc, ...linuxSensor });
+    const show = { cpu: false, mem: false, temp: true, disk: false };
+    assert.deepEqual(tags(await sh(statsScript(dir, show))), ['O', 'T']);
+    tree(dir, { ...macStubs, ...loggedMacmon(dir) });
+    assert.deepEqual(tags(await sh(statsScript('', show), join(dir, 'bin'))), ['O', 'J']);
+  }),
+);
+
 // ---- The reader: when a machine is read, and what it reports
 
 /**
@@ -570,11 +643,11 @@ test(
  */
 function statsHost() {
   const emitter = new EventEmitter();
-  const calls: { timeout?: number; resolve: (out: string) => void; reject: (err: Error) => void }[] = [];
+  const calls: { script: string; timeout?: number; resolve: (out: string) => void; reject: (err: Error) => void }[] = [];
   const host = {
     on: (event: 'change', fn: (info: HostInfo) => void) => emitter.on(event, fn),
     exec: {
-      shell: (_script: string, timeout?: number) => new Promise<string>((resolve, reject) => calls.push({ timeout, resolve, reject })),
+      shell: (script: string, timeout?: number) => new Promise<string>((resolve, reject) => calls.push({ script, timeout, resolve, reject })),
     },
   };
   const status = (s: HostInfo['status']) => emitter.emit('change', { id: 'h', name: 'h', status: s, sessions: [] } satisfies HostInfo);
@@ -800,7 +873,7 @@ test(
   'at a 30 s interval, the reading after the follow-up comes 30 s later',
   withClock(async () => {
     const { r, calls, status } = reader();
-    r.configure({ enabled: true, intervalMs: 30_000 });
+    r.configure({ show: ALL_STATS_SHOWN, intervalMs: 30_000 });
     await twoReadings(calls, status);
     mock.timers.tick(29_999);
     await flush();
@@ -812,10 +885,10 @@ test(
 );
 
 test(
-  'with the load off, a machine that connects is not read',
+  'with every value hidden, a machine that connects is not read',
   withClock(async () => {
     const { r, calls, status, reports } = reader();
-    r.configure({ enabled: false, intervalMs: 5_000 });
+    r.configure({ show: NO_STATS_SHOWN, intervalMs: 5_000 });
     status('ok');
     await flush();
     mock.timers.tick(60_000);
@@ -826,11 +899,11 @@ test(
 );
 
 test(
-  'turned off, the load is reported gone once and the waiting reading never runs',
+  'with the last value hidden, the load is reported gone once and the waiting reading never runs',
   withClock(async () => {
     const { r, calls, status, reports } = reader();
     await twoReadings(calls, status);
-    r.configure({ enabled: false, intervalMs: 5_000 });
+    r.configure({ show: NO_STATS_SHOWN, intervalMs: 5_000 });
     assert.equal(reports.length, 3);
     assert.equal(reports[2], null);
     mock.timers.tick(60_000);
@@ -841,7 +914,7 @@ test(
 );
 
 test(
-  'turned off while a reading runs, that reading is dropped and none follows',
+  'with the last value hidden while a reading runs, that reading is dropped and none follows',
   withClock(async () => {
     const { r, calls, status, reports } = reader();
     status('ok');
@@ -851,7 +924,7 @@ test(
     mock.timers.tick(1_000);
     await flush();
     assert.equal(calls.length, 2);
-    r.configure({ enabled: false, intervalMs: 5_000 });
+    r.configure({ show: NO_STATS_SHOWN, intervalMs: 5_000 });
     calls[1].resolve(linux2);
     await flush();
     assert.deepEqual(reports.slice(1), [null]);
@@ -862,13 +935,13 @@ test(
 );
 
 test(
-  'turned on with the machine connected, it is read at once and again 1 s later',
+  'with a value shown again and the machine connected, it is read at once and again 1 s later',
   withClock(async () => {
     const { r, calls, status, reports } = reader();
-    r.configure({ enabled: false, intervalMs: 5_000 });
+    r.configure({ show: NO_STATS_SHOWN, intervalMs: 5_000 });
     status('ok');
     await flush();
-    r.configure({ enabled: true, intervalMs: 5_000 });
+    r.configure({ show: ALL_STATS_SHOWN, intervalMs: 5_000 });
     await flush();
     assert.equal(calls.length, 1);
     calls[0].resolve(linux1);
@@ -883,14 +956,14 @@ test(
 );
 
 test(
-  'turned on with the machine disconnected, nothing is read',
+  'with a value shown again and the machine disconnected, nothing is read',
   withClock(async () => {
     const { r, calls, status } = reader();
-    r.configure({ enabled: false, intervalMs: 5_000 });
+    r.configure({ show: NO_STATS_SHOWN, intervalMs: 5_000 });
     status('ok');
     status('error');
     await flush();
-    r.configure({ enabled: true, intervalMs: 5_000 });
+    r.configure({ show: ALL_STATS_SHOWN, intervalMs: 5_000 });
     mock.timers.tick(60_000);
     await flush();
     assert.equal(calls.length, 0);
@@ -901,12 +974,12 @@ test(
   'from 60 s to 2 s, a reading that ended 10 s ago is followed by one at once, then every 2 s',
   withClock(async () => {
     const { r, calls, status } = reader();
-    r.configure({ enabled: true, intervalMs: 60_000 });
+    r.configure({ show: ALL_STATS_SHOWN, intervalMs: 60_000 });
     await twoReadings(calls, status);
     mock.timers.tick(10_000);
     await flush();
     assert.equal(calls.length, 2);
-    r.configure({ enabled: true, intervalMs: 2_000 });
+    r.configure({ show: ALL_STATS_SHOWN, intervalMs: 2_000 });
     mock.timers.tick(0);
     await flush();
     assert.equal(calls.length, 3);
@@ -927,7 +1000,7 @@ test(
     const { r, calls, status } = reader();
     await twoReadings(calls, status);
     mock.timers.tick(1_000);
-    r.configure({ enabled: true, intervalMs: 30_000 });
+    r.configure({ show: ALL_STATS_SHOWN, intervalMs: 30_000 });
     mock.timers.tick(28_999);
     await flush();
     assert.equal(calls.length, 2);
@@ -945,7 +1018,7 @@ test(
     mock.timers.tick(5_000);
     await flush();
     assert.equal(calls.length, 3);
-    r.configure({ enabled: true, intervalMs: 30_000 });
+    r.configure({ show: ALL_STATS_SHOWN, intervalMs: 30_000 });
     calls[2].resolve(linux2);
     await flush();
     mock.timers.tick(29_999);
@@ -965,7 +1038,7 @@ test(
     await flush();
     calls[0].resolve(linux1);
     await flush();
-    r.configure({ enabled: true, intervalMs: 30_000 });
+    r.configure({ show: ALL_STATS_SHOWN, intervalMs: 30_000 });
     mock.timers.tick(1_000);
     await flush();
     assert.equal(calls.length, 2);
@@ -984,7 +1057,7 @@ test(
   'at a 60 s interval, one failed reading keeps the load, and it goes after two intervals without success',
   withClock(async () => {
     const { r, calls, status, reports } = reader();
-    r.configure({ enabled: true, intervalMs: 60_000 });
+    r.configure({ show: ALL_STATS_SHOWN, intervalMs: 60_000 });
     await twoReadings(calls, status);
     mock.timers.tick(60_000);
     await flush();
@@ -1005,7 +1078,7 @@ test(
     const { r, calls, status, reports } = reader();
     await twoReadings(calls, status);
     mock.timers.tick(2_000);
-    r.configure({ enabled: true, intervalMs: 5_000 });
+    r.configure({ show: ALL_STATS_SHOWN, intervalMs: 5_000 });
     await flush();
     mock.timers.tick(2_999);
     await flush();
@@ -1014,5 +1087,67 @@ test(
     mock.timers.tick(1);
     await flush();
     assert.equal(calls.length, 3);
+  }),
+);
+
+test(
+  'a reading never carries a hidden value, even the CPU a Mac computes from its processes',
+  withClock(async () => {
+    const { r, calls, status, reports } = reader();
+    r.configure({ show: { ...ALL_STATS_SHOWN, cpu: false }, intervalMs: 5_000 });
+    status('ok');
+    await flush();
+    calls[0].resolve(mac1);
+    await flush();
+    mock.timers.tick(1_000);
+    await flush();
+    calls[1].resolve(mac1.replace('12:03.25', '12:07.25'));
+    await flush();
+    for (const st of reports) {
+      assert.equal(st?.cpu, undefined);
+      assert.equal(st?.topCpu, undefined);
+      assert.equal(st?.cores, undefined);
+      assert.ok(st?.topMem?.length);
+    }
+  }),
+);
+
+test(
+  'a value shown again reads at once and 1 s later, and the load already shown is never reported gone',
+  withClock(async () => {
+    const { r, calls, status, reports } = reader();
+    r.configure({ show: { ...ALL_STATS_SHOWN, disk: false }, intervalMs: 30_000 });
+    await twoReadings(calls, status);
+    mock.timers.tick(5_000);
+    r.configure({ show: ALL_STATS_SHOWN, intervalMs: 30_000 });
+    await flush();
+    assert.equal(calls.length, 3);
+    assert.ok(calls[2].script.includes('df -P -k -l'));
+    calls[2].resolve(linux1);
+    await flush();
+    mock.timers.tick(1_000);
+    await flush();
+    assert.equal(calls.length, 4);
+    assert.ok(!reports.includes(null));
+  }),
+);
+
+test(
+  'a value hidden keeps the waiting reading at its time, and that reading leaves its command out',
+  withClock(async () => {
+    const { r, calls, status, reports } = reader();
+    await twoReadings(calls, status);
+    assert.ok(calls[1].script.includes('df -P -k -l'));
+    mock.timers.tick(2_000);
+    r.configure({ show: { ...ALL_STATS_SHOWN, disk: false }, intervalMs: 5_000 });
+    await flush();
+    mock.timers.tick(2_999);
+    await flush();
+    assert.equal(calls.length, 2);
+    mock.timers.tick(1);
+    await flush();
+    assert.equal(calls.length, 3);
+    assert.ok(!calls[2].script.includes('df -P -k -l'));
+    assert.ok(!reports.includes(null));
   }),
 );
