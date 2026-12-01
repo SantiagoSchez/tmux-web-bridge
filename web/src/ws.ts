@@ -1,6 +1,6 @@
 import type { AccountOp, ActionOp, ClientMessage, ServerMessage, ViewInfo } from '../../shared/types';
 import { recheck, signedOut } from './auth';
-import { accountsInfo, activity, applyHostOrder, clientId, connections, dictationInfo, hosts, hubSettings, machinesInfo, scheduled, scratchpads, toast, usageSamples, vapidKey, wsStatus } from './state';
+import { accountsInfo, activity, applyHostOrder, clientId, connections, dictationInfo, hosts, hubSettings, machinesInfo, machineStats, scheduled, scratchpads, toast, usageSamples, vapidKey, wsStatus } from './state';
 import { updateInfo } from './updates';
 
 type Pending = { resolve: (v: unknown) => void; reject: (e: Error) => void };
@@ -135,6 +135,8 @@ class HubSocket {
       case 'welcome':
         clientId.value = msg.clientId;
         vapidKey.value = msg.vapidPublicKey;
+        // The snapshot that follows brings every machine's reading again: none kept from before a reconnection.
+        machineStats.value = {};
         break;
       case 'tree':
         hosts.value = msg.hosts;
@@ -145,6 +147,11 @@ class HubSocket {
       case 'hostOrder':
         applyHostOrder(msg.hosts);
         break;
+      case 'machineStats': {
+        const { [msg.host]: _, ...rest } = machineStats.value;
+        machineStats.value = msg.stats ? { ...rest, [msg.host]: msg.stats } : rest;
+        break;
+      }
       case 'usage':
         usageSamples.value = msg.samples;
         break;

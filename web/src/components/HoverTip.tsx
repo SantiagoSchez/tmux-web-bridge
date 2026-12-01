@@ -1,9 +1,10 @@
 import { signal } from '@preact/signals';
-import type { ComponentChildren } from 'preact';
+import { type ComponentChildren, Fragment } from 'preact';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
+import { formatGB, formatPct, statsItems, type StatsItem } from '../../../shared/machine-stats';
 import { tipPosition } from '../../../shared/tip-position';
 import { spaceDetails, windowDetails } from '../../../shared/window-details';
-import { hosts, multiHost } from '../state';
+import { hosts, machineStats, multiHost } from '../state';
 import { ago } from '../time';
 import { IconBranch, IconWorktree } from './icons';
 
@@ -30,6 +31,23 @@ function cancel(key: string): void {
     clearTimeout(timer);
     waiting = null;
   }
+}
+
+/** The tip a tap closed last, where that tap landed and when: its own click must not open it again. */
+let closedByTap: { key: string; target: Node; at: number } | null = null;
+
+/**
+ * Shows `render` next to `el` at once, for a tap on a touch screen (no mouse to rest). The
+ * tip's own listeners, added once it shows, close it on the next tap anywhere, this element
+ * included: a tap on it while its tip shows only closes it.
+ */
+export function showHoverTip(key: string, el: HTMLElement, render: () => ComponentChildren | null): void {
+  clearTimeout(timer);
+  waiting = null;
+  const closed = closedByTap;
+  closedByTap = null;
+  if (closed?.key === key && el.contains(closed.target) && Date.now() - closed.at < 1000) return;
+  hoverTip.value = { key, anchor: el.getBoundingClientRect(), render };
 }
 
 /** Hides the open tip and drops the one waiting, as when a row starts being dragged. */
@@ -90,15 +108,19 @@ function TipBox({ tip }: { tip: Tip }) {
   });
   useEffect(() => {
     const close = () => (hoverTip.value = null);
+    const down = (e: PointerEvent) => {
+      if (e.pointerType !== 'mouse' && e.target instanceof Node) closedByTap = { key: tip.key, target: e.target, at: Date.now() };
+      close();
+    };
     const key = (e: KeyboardEvent) => e.key === 'Escape' && close();
-    addEventListener('pointerdown', close, true);
+    addEventListener('pointerdown', down, true);
     // Capture: xterm stops the Escape it handles, and the terminal usually has the focus. The key still reaches it.
     addEventListener('keydown', key, true);
     addEventListener('scroll', close, true);
     addEventListener('resize', close);
     addEventListener('blur', close);
     return () => {
-      removeEventListener('pointerdown', close, true);
+      removeEventListener('pointerdown', down, true);
       removeEventListener('keydown', key, true);
       removeEventListener('scroll', close, true);
       removeEventListener('resize', close);
@@ -183,6 +205,73 @@ export function windowTip(hostId: string, windowId: string, opts: { space?: bool
       </>
     );
   };
+}
+
+/**
+ * A machine's load in detail: its values, the processes using the most CPU and memory, the
+ * memory available and its cores. Found again on every render; null once the machine is not
+ * connected or has no reading, which closes it.
+ */
+export function statsTip(hostId: string): () => ComponentChildren | null {
+  return () => {
+    const host = hosts.value.find((h) => h.id === hostId);
+    const s = machineStats.value[hostId];
+    if (!host || host.status !== 'ok' || !s) return null;
+    const items = statsItems(s);
+    const facts = [
+      s.cores ? (s.cores === 1 ? '1 núcleo' : `${s.cores} núcleos`) : null,
+      s.memTotal !== undefined && s.memAvailable !== undefined ? `${formatGB(s.memAvailable)} disponibles de ${formatGB(s.memTotal)}` : null,
+    ].filter((f) => f !== null);
+    return (
+      <>
+        {items.length > 0 && (
+          <div class="tip-name">
+            <LoadItems items={items} />
+          </div>
+        )}
+        {facts.length > 0 && (
+          <div class="tip-meta">
+            {facts.map((f) => (
+              <span key={f}>{f}</span>
+            ))}
+          </div>
+        )}
+        {s.topCpu && s.topCpu.length > 0 && <ProcList title="CPU" rows={s.topCpu.map((p) => [p.name, formatPct(p.cpu)])} />}
+        {s.topMem && s.topMem.length > 0 && <ProcList title="Memoria" rows={s.topMem.map((p) => [p.name, formatGB(p.bytes)])} />}
+      </>
+    );
+  };
+}
+
+/** A machine's load values joined by « · », the high ones set apart (the separators never are). */
+export function LoadItems({ items }: { items: StatsItem[] }) {
+  return (
+    <>
+      {items.map((i, n) => (
+        <Fragment key={i.key}>
+          {n > 0 && ' · '}
+          <span class={i.high ? 'load-high' : undefined}>{i.text}</span>
+        </Fragment>
+      ))}
+    </>
+  );
+}
+
+/** One of the load's process lists: a name and what it uses per row. */
+function ProcList({ title, rows }: { title: string; rows: [string, string][] }) {
+  return (
+    <div class="tip-procs">
+      <div class="tip-label">{title}</div>
+      <ol>
+        {rows.map(([name, value], i) => (
+          <li key={i}>
+            <span class="tip-proc">{name}</span>
+            <span class="tip-proc-value">{value}</span>
+          </li>
+        ))}
+      </ol>
+    </div>
+  );
 }
 
 /** A space's details: its full name and how many windows it has. */

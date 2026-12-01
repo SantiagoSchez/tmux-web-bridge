@@ -193,6 +193,28 @@ export interface UsageSample {
   sevenReset: number;
 }
 
+/**
+ * A machine's load as the hub read it (server/src/machine-stats.ts), sent as
+ * { t: 'machineStats' }. Every value the machine could not give is absent.
+ */
+export interface MachineStats {
+  /** When the hub read it (ms). */
+  at: number;
+  /** Share of the whole machine's CPU time worked since the previous reading, 0–100. Absent on the first reading. */
+  cpu?: number;
+  /** Bytes of memory. */
+  memTotal?: number;
+  /** Bytes the system can hand out without swapping (MemAvailable; free + inactive + speculative on macOS). */
+  memAvailable?: number;
+  /** The hottest CPU sensor, °C. */
+  temp?: number;
+  cores?: number;
+  /** The 5 processes with the most CPU, as a share of the whole machine (0–100). Absent on the first reading. */
+  topCpu?: { name: string; cpu: number }[];
+  /** The 5 processes with the most resident memory, in bytes. */
+  topMem?: { name: string; bytes: number }[];
+}
+
 export interface HostInfo {
   id: string;
   name: string;
@@ -812,6 +834,8 @@ export type ServerMessage =
   | { t: 'tree'; hosts: HostInfo[] }
   | { t: 'host'; host: HostInfo }
   | { t: 'hostOrder'; hosts: string[] }
+  /** A machine's load (every 5 s, and on connect); null once it is no longer read (disconnected, removed, readings failing). */
+  | { t: 'machineStats'; host: string; stats: MachineStats | null }
   /** Usage limit readings of the last hours (on connect and on each new one). */
   | { t: 'usage'; samples: UsageSample[] }
   | { t: 'connections'; list: ConnectionInfo[] }

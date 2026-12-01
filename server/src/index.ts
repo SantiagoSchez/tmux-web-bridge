@@ -10,7 +10,7 @@ import { parseChoices } from '../../shared/choices.js';
 import { DEFAULT_COMMAND } from '../../shared/folders.js';
 import { quietReason } from '../../shared/mute.js';
 import { branchNameProblem } from '../../shared/worktree.js';
-import type { AccountsInfo, ActivityAccount, ActivityEvent, HostInfo, ClaudeImageResult, DirListing, FilesError, GitDiffMode, ClientMessage, DictateResult, Automation, AutomationRun, ExtLaunchRequest, ExtLaunchResult, FilePage, FileRef, KitReport, MachinesInfo, NotifyRequest, RefContext, RespondRequest, SavedFolder, SavedHost, ScratchpadAddRequest, ScratchpadEditRequest, ScratchpadPasteRequest, Scratchpads, ScheduledMessage, ServerMessage, TrelloCardContext, TrelloCardUrl } from '../../shared/types.js';
+import type { AccountsInfo, ActivityAccount, ActivityEvent, HostInfo, ClaudeImageResult, DirListing, FilesError, GitDiffMode, ClientMessage, DictateResult, Automation, AutomationRun, ExtLaunchRequest, ExtLaunchResult, FilePage, FileRef, KitReport, MachinesInfo, MachineStats, NotifyRequest, RefContext, RespondRequest, SavedFolder, SavedHost, ScratchpadAddRequest, ScratchpadEditRequest, ScratchpadPasteRequest, Scratchpads, ScheduledMessage, ServerMessage, TrelloCardContext, TrelloCardUrl } from '../../shared/types.js';
 import { AccountStore, NeedsLoginError } from './account-store.js';
 import { AccountManager } from './accounts.js';
 import { READ_ONLY_OPS, runAction, runTitleScript, type MachineFolders } from './actions.js';
@@ -43,6 +43,7 @@ import { PushService } from './push.js';
 import { AccountRotation, rotationNotice } from './rotation.js';
 import { originOf, ScratchpadError, ScratchpadStore } from './scratchpads.js';
 import { SettingsStore } from './settings.js';
+import { MachineStatsReader } from './machine-stats.js';
 import { TempFolders } from './temp.js';
 import { openTerminal } from './terminal.js';
 import { TwoFactor } from './twofactor.js';
@@ -77,6 +78,9 @@ if (config.configHosts.length) {
   if (configHostsLeft) console.warn(`[config] ${config.configPath} es de solo lectura: quita «hosts» a mano (se ignora; las máquinas están en el panel)`);
 }
 const hosts = new Map<string, HostMonitor>();
+/** Each machine's load reader, and the last reading it gave (for a panel that connects). */
+const statsReaders = new Map<string, MachineStatsReader>();
+const lastStats = new Map<string, MachineStats>();
 const hostOrder = new HostOrder(config.dataDir, () => [...hosts.keys()]);
 // Removing an account in use picks where its machines go as the automatic switch would:
 // with the statusline readings, in the panel's order.
@@ -294,6 +298,13 @@ function broadcastTree(check: LimitsCheck): void {
   broadcast({ t: 'tree', hosts: list });
 }
 
+/** A machine's load to every panel; null once it is no longer read. */
+function broadcastStats(id: string, stats: MachineStats | null): void {
+  if (stats) lastStats.set(id, stats);
+  else lastStats.delete(id);
+  broadcast({ t: 'machineStats', host: id, stats });
+}
+
 function broadcastAccounts(check: LimitsCheck, info?: AccountsInfo): void {
   sent.sentAccounts(check);
   broadcast({ t: 'accounts', info: accountsView(check, info) });
@@ -304,6 +315,7 @@ function attachHost(saved: SavedHost): HostMonitor {
   const host = new HostMonitor(hostConfig(saved), config);
   host.limitsInStatusLine = settings.value.limitsInStatusLine;
   new TempFolders(host);
+  statsReaders.set(host.id, new MachineStatsReader(host, (stats) => broadcastStats(host.id, stats)));
   let wasOk = false;
   host.on('change', (info: HostInfo) => {
     const check = checkNow();
@@ -331,6 +343,9 @@ function detachHost(id: string): void {
   const host = hosts.get(id);
   if (!host) return;
   host.stop();
+  statsReaders.get(id)?.stop();
+  statsReaders.delete(id);
+  if (lastStats.has(id)) broadcastStats(id, null);
   host.removeAllListeners();
   host.exec.closeMaster();
   hosts.delete(id);
@@ -473,6 +488,7 @@ app.get('/ws', { websocket: true }, (ws, req) => {
   send(ws, { t: 'welcome', clientId: conn.id, vapidPublicKey: push.publicKey });
   const check = checkNow();
   send(ws, { t: 'tree', hosts: treeView(check) });
+  for (const [host, stats] of lastStats) send(ws, { t: 'machineStats', host, stats });
   send(ws, { t: 'connections', list: conns.list() });
   send(ws, { t: 'usage', samples: usage.list });
   send(ws, { t: 'updates', info: updates.info });

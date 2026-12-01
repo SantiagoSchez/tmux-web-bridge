@@ -1,0 +1,334 @@
+// A machine's load (CPU, memory, temperature, cores and heaviest processes), read by the hub
+// every 5 seconds with one script over the machine's SSH connection, apart from the tmux poll.
+// The script prints cumulative counters; the hub diffs two samples to get the CPU use of the
+// last interval, for the machine and for each process, as a share of the whole machine.
+
+import type { HostInfo, MachineStats } from '../../shared/types.js';
+import { EXTRA_PATH, shQuote } from './exec.js';
+
+/** How often a connected machine is read, and how soon after its first reading (to know the CPU use). */
+export const STATS_INTERVAL_MS = 5_000;
+export const STATS_FOLLOW_UP_MS = 1_000;
+/** One reading's time limit. */
+export const STATS_TIMEOUT_MS = 4_000;
+/** Without a successful reading for this long, the machine's load is no longer shown. */
+export const STATS_STALE_MS = 30_000;
+
+/** What the reader needs of a HostMonitor. */
+export interface StatsHost {
+  on(event: 'change', listener: (info: HostInfo) => void): unknown;
+  exec: { shell(script: string, timeoutMs?: number): Promise<string> };
+}
+
+/**
+ * Reads one machine's load while it is connected: at once, a second later (the CPU use needs
+ * two samples), then every 5 seconds, never two readings at a time. Reports each reading, and
+ * null when the machine stops being connected or no reading has succeeded for 30 seconds.
+ * The hub stops it when the machine leaves; nothing is reported after that.
+ */
+export class MachineStatsReader {
+  private connected = false;
+  private stopped = false;
+  private reading = false;
+  /** Bumped when the machine disconnects or the reader stops: a reading of an older one is dropped. */
+  private generation = 0;
+  private timer: NodeJS.Timeout | null = null;
+  private prev: StatsSample | null = null;
+  private lastOk = 0;
+  /** Whether the panels show a reading of it (so null is said once). */
+  private shown = false;
+  private readonly script = statsScript();
+
+  constructor(
+    private readonly host: StatsHost,
+    private readonly report: (stats: MachineStats | null) => void,
+  ) {
+    host.on('change', (info) => this.onChange(info));
+  }
+
+  stop(): void {
+    this.stopped = true;
+    this.halt();
+  }
+
+  private onChange(info: HostInfo): void {
+    if (this.stopped) return;
+    const ok = info.status === 'ok';
+    if (ok && !this.connected) {
+      this.connected = true;
+      this.lastOk = Date.now();
+      void this.read();
+    } else if (!ok && this.connected) {
+      this.halt();
+      if (this.shown) {
+        this.shown = false;
+        this.report(null);
+      }
+    }
+  }
+
+  private halt(): void {
+    this.connected = false;
+    this.generation++;
+    this.prev = null;
+    if (this.timer) clearTimeout(this.timer);
+    this.timer = null;
+  }
+
+  private async read(): Promise<void> {
+    if (this.reading || !this.connected) return;
+    this.reading = true;
+    const generation = this.generation;
+    let next = STATS_INTERVAL_MS;
+    try {
+      const out = await this.host.exec.shell(this.script, STATS_TIMEOUT_MS);
+      if (generation !== this.generation) return;
+      const sample = parseStats(out, Date.now());
+      if (!this.prev) next = STATS_FOLLOW_UP_MS;
+      const stats = computeStats(this.prev, sample);
+      this.prev = sample;
+      this.lastOk = Date.now();
+      this.shown = true;
+      this.report(stats);
+    } catch {
+      if (generation !== this.generation) return;
+      if (this.shown && Date.now() - this.lastOk >= STATS_STALE_MS) {
+        this.shown = false;
+        this.report(null);
+      }
+    } finally {
+      this.reading = false;
+      if (generation === this.generation) {
+        if (this.connected) this.timer = setTimeout(() => void this.read(), next);
+      } else if (this.connected) {
+        // It reconnected while this reading of before ran, and its own first reading waited for it.
+        void this.read();
+      }
+    }
+  }
+}
+
+/** A process as one sample saw it. `cpu` is cumulative: ticks on Linux, seconds on macOS. */
+export interface ProcSample {
+  pid: number;
+  name: string;
+  cpu: number;
+  rss: number;
+}
+
+/** What one run of the script printed, with the hub's time of the reading. */
+export interface StatsSample {
+  at: number;
+  os?: string;
+  cores?: number;
+  /** Linux only (/proc/stat): busy and total ticks of every core since boot. */
+  cpuTicks?: { busy: number; total: number };
+  memTotal?: number;
+  memAvailable?: number;
+  temp?: number;
+  procs: ProcSample[];
+}
+
+/** How many processes each top list holds. */
+const TOP = 5;
+
+const num = (s: string | undefined): number | undefined => {
+  if (s === undefined || s.trim() === '') return undefined;
+  const n = Number(s);
+  return Number.isFinite(n) ? n : undefined;
+};
+
+/** A plausible CPU temperature: a sensor that reads 0 or 200 °C is broken, not hot. */
+const sensible = (t: number | undefined): t is number => t !== undefined && t >= 1 && t <= 150;
+
+/** macOS `ps -o time`: [[dd-]hh:]mm:ss.ss, in seconds. */
+function psSeconds(s: string): number | undefined {
+  const m = /^(?:(\d+)-)?(?:(\d+):)?(\d+):(\d+(?:\.\d+)?)$/.exec(s.trim());
+  if (!m) return undefined;
+  const [, d, h, min, sec] = m;
+  return Number(d ?? 0) * 86400 + Number(h ?? 0) * 3600 + Number(min) * 60 + Number(sec);
+}
+
+/** The average CPU temperature of a `macmon pipe` JSON line. */
+function macmonTemp(json: string): number | undefined {
+  try {
+    const v: unknown = JSON.parse(json);
+    const temp = typeof v === 'object' && v !== null ? (v as { temp?: unknown }).temp : undefined;
+    const avg = typeof temp === 'object' && temp !== null ? (temp as { cpu_temp_avg?: unknown }).cpu_temp_avg : undefined;
+    return typeof avg === 'number' && Number.isFinite(avg) ? avg : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+/** Reads the script's tagged lines (see statsScript); a line that does not parse is skipped. */
+export function parseStats(out: string, at: number): StatsSample {
+  const s: StatsSample = { at, procs: [] };
+  const temps: number[] = [];
+  const procLines: string[][] = [];
+  for (const line of out.split('\n')) {
+    const f = line.split('\t');
+    switch (f[0]) {
+      case 'O':
+        s.os = f[1]?.trim() || undefined;
+        break;
+      case 'N': {
+        const n = num(f[1]);
+        if (n && n > 0) s.cores = n;
+        break;
+      }
+      case 'C': {
+        const busy = num(f[1]);
+        const total = num(f[2]);
+        if (busy !== undefined && total !== undefined) s.cpuTicks = { busy, total };
+        break;
+      }
+      case 'M': {
+        const total = num(f[1]);
+        const avail = num(f[2]);
+        if (total && avail !== undefined) {
+          s.memTotal = total;
+          s.memAvailable = Math.min(avail, total);
+        }
+        break;
+      }
+      case 'T': {
+        const t = num(f[1]);
+        if (sensible(t)) temps.push(t);
+        break;
+      }
+      case 'J': {
+        const t = macmonTemp(f.slice(1).join('\t'));
+        if (sensible(t)) temps.push(t);
+        break;
+      }
+      case 'P':
+        procLines.push(f);
+        break;
+    }
+  }
+  if (temps.length) s.temp = Math.max(...temps);
+  const mac = s.os === 'Darwin';
+  for (const f of procLines) {
+    const pid = num(f[1]);
+    const cpu = mac ? psSeconds(f[2] ?? '') : num(f[2]);
+    const rss = num(f[3]);
+    let name = f.slice(4).join('\t');
+    // macOS gives the executable's path; Linux's comm may hold a «/» of its own (kworker/0:1).
+    if (mac) name = name.slice(name.lastIndexOf('/') + 1);
+    if (pid === undefined || cpu === undefined || rss === undefined || !name) continue;
+    s.procs.push({ pid, name, cpu, rss });
+  }
+  return s;
+}
+
+/**
+ * The load to show from this sample and the previous one (null on the first). On Linux the
+ * shares come from /proc/stat's ticks; on macOS, which has no such counter in the shell, from
+ * each process's CPU time over the hub's elapsed time × cores, and the machine's is the sum of
+ * its processes': a little low when processes exited in between.
+ */
+export function computeStats(prev: StatsSample | null, cur: StatsSample): MachineStats {
+  const stats: MachineStats = { at: cur.at };
+  if (cur.cores) stats.cores = cur.cores;
+  if (cur.memTotal !== undefined && cur.memAvailable !== undefined) {
+    stats.memTotal = cur.memTotal;
+    stats.memAvailable = cur.memAvailable;
+  }
+  if (cur.temp !== undefined) stats.temp = cur.temp;
+  stats.topMem = [...cur.procs]
+    .sort((a, b) => b.rss - a.rss)
+    .slice(0, TOP)
+    .map((p) => ({ name: p.name, bytes: p.rss }));
+
+  if (!prev) return stats;
+  // What 100 % of the machine is, in the processes' unit, between the two samples.
+  let whole: number | undefined;
+  if (cur.cpuTicks && prev.cpuTicks) {
+    const total = cur.cpuTicks.total - prev.cpuTicks.total;
+    if (total > 0) {
+      whole = total;
+      stats.cpu = clamp(((cur.cpuTicks.busy - prev.cpuTicks.busy) * 100) / total);
+    }
+  } else if (!cur.cpuTicks && cur.cores && cur.at > prev.at) {
+    whole = ((cur.at - prev.at) / 1000) * cur.cores;
+  }
+  if (whole === undefined) return stats;
+
+  const before = new Map(prev.procs.map((p) => [p.pid, p]));
+  const shares: { name: string; cpu: number }[] = [];
+  for (const p of cur.procs) {
+    const old = before.get(p.pid);
+    // A new process, or a pid taken by another one since, has no interval to measure.
+    if (!old || old.name !== p.name || p.cpu < old.cpu) continue;
+    shares.push({ name: p.name, cpu: clamp(((p.cpu - old.cpu) * 100) / whole) });
+  }
+  if (!cur.cpuTicks) stats.cpu = clamp(shares.reduce((sum, p) => sum + p.cpu, 0));
+  stats.topCpu = shares.sort((a, b) => b.cpu - a.cpu).slice(0, TOP);
+  return stats;
+}
+
+const clamp = (n: number) => Math.min(100, Math.max(0, n));
+
+/**
+ * The script that reads a machine's load, one tagged value per line (parseStats reads them):
+ * O os · N cores · C busy and total ticks (Linux) · M total and available bytes · T a CPU
+ * sensor in °C (Linux) · J macmon's JSON line (macOS) · P pid, CPU counter, resident bytes, name.
+ * Every command's errors are dropped, so what a machine lacks only leaves its line out.
+ * `root` prefixes /proc and /sys for the tests; the hub always reads the real ones.
+ */
+export function statsScript(root = ''): string {
+  // LC_ALL=C: awk's printf follows the locale, and a Spanish one writes 54,250.
+  return String.raw`PATH="$PATH:${EXTRA_PATH}"; export PATH
+LC_ALL=C; export LC_ALL
+R=${shQuote(root)}
+os=$(uname -s 2>/dev/null)
+printf 'O\t%s\n' "$os"
+case "$os" in
+Linux)
+  n=$(getconf _NPROCESSORS_ONLN 2>/dev/null) && printf 'N\t%s\n' "$n"
+  awk '/^cpu /{t=0; for(i=2;i<=9&&i<=NF;i++) t+=$i; printf "C\t%.0f\t%.0f\n", t-$5-$6, t; exit}' "$R/proc/stat" 2>/dev/null
+  awk '/^MemTotal:/{t=$2} /^MemAvailable:/{a=$2; f=1} END{if(t&&f) printf "M\t%.0f\t%.0f\n", t*1024, a*1024}' "$R/proc/meminfo" 2>/dev/null
+  found=
+  for h in "$R"/sys/class/hwmon/hwmon*; do
+    case "$(cat "$h/name" 2>/dev/null)" in
+    coretemp|k10temp|zenpower|cpu_thermal|soc_thermal)
+      for f in "$h"/temp*_input; do [ -r "$f" ] && found=1 && awk '{printf "T\t%.3f\n", $1/1000}' "$f" 2>/dev/null; done ;;
+    esac
+  done
+  if [ -z "$found" ]; then
+    for z in "$R"/sys/class/thermal/thermal_zone*; do
+      case "$(cat "$z/type" 2>/dev/null)" in
+      x86_pkg_temp|cpu-thermal|cpu_thermal|soc_thermal) awk '{printf "T\t%.3f\n", $1/1000}' "$z/temp" 2>/dev/null ;;
+      esac
+    done
+  fi
+  pg=$(getconf PAGESIZE 2>/dev/null) || pg=4096
+  cat "$R"/proc/[0-9]*/stat 2>/dev/null | awk -v pg="$pg" '{
+    l=$0; o=index(l,"("); c=0
+    for(i=length(l);i>o;i--) if(substr(l,i,1)==")"){c=i;break}
+    if(!o||!c) next
+    if(split(substr(l,c+2),f," ")<22) next
+    printf "P\t%s\t%.0f\t%.0f\t%s\n", substr(l,1,o-2), f[12]+f[13], f[22]*pg, substr(l,o+1,c-o-1)
+  }'
+  ;;
+Darwin)
+  n=$(sysctl -n hw.ncpu 2>/dev/null) && printf 'N\t%s\n' "$n"
+  mt=$(sysctl -n hw.memsize 2>/dev/null)
+  vm_stat 2>/dev/null | awk -v mt="$mt" '
+    /page size of/{for(i=1;i<NF;i++) if($i=="of") ps=$(i+1)}
+    /^Pages free:/{fr=$3} /^Pages inactive:/{ina=$3} /^Pages speculative:/{sp=$3}
+    END{if(mt>0&&ps>0) printf "M\t%.0f\t%.0f\n", mt, (fr+ina+sp)*ps}'
+  if command -v macmon >/dev/null 2>&1; then
+    j=$(macmon pipe -s 1 -i 200 2>/dev/null | head -n 1)
+    [ -n "$j" ] && printf 'J\t%s\n' "$j"
+  fi
+  ps -A -o pid=,time=,rss=,comm= 2>/dev/null | awk '{
+    pid=$1; t=$2; rss=$3; l=$0
+    sub(/^ *[0-9]+ +[^ ]+ +[0-9]+ /, "", l)
+    printf "P\t%s\t%s\t%.0f\t%s\n", pid, t, rss*1024, l
+  }'
+  ;;
+esac
+true`;
+}
