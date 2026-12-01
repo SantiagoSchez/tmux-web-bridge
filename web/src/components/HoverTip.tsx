@@ -1,10 +1,10 @@
 import { signal } from '@preact/signals';
 import { type ComponentChildren, Fragment } from 'preact';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
-import { formatGB, formatPct, memUsedText, statsItems, type StatsItem } from '../../../shared/machine-stats';
+import { ALL_STATS_SHOWN, diskHigh, diskText, formatGB, formatPct, memUsedText, statsItems, visibleStats, type StatsItem } from '../../../shared/machine-stats';
 import { tipPosition } from '../../../shared/tip-position';
 import { spaceDetails, windowDetails } from '../../../shared/window-details';
-import { hosts, machineStats, multiHost } from '../state';
+import { hosts, hubSettings, machineStats, multiHost } from '../state';
 import { ago } from '../time';
 import { IconBranch, IconWorktree } from './icons';
 
@@ -208,15 +208,16 @@ export function windowTip(hostId: string, windowId: string, opts: { space?: bool
 }
 
 /**
- * A machine's load in detail: its values, the processes using the most CPU and memory, the
- * memory in use and its cores. Found again on every render; null once the machine is not
- * connected or has no reading, which closes it.
+ * A machine's load in detail, without what the owner hid: its values, the processes using the
+ * most CPU and memory, the memory in use, its cores and its disks. Found again on every render;
+ * null once the machine is not connected or has no reading, which closes it.
  */
 export function statsTip(hostId: string): () => ComponentChildren | null {
   return () => {
     const host = hosts.value.find((h) => h.id === hostId);
-    const s = machineStats.value[hostId];
-    if (!host || host.status !== 'ok' || !s) return null;
+    const read = machineStats.value[hostId];
+    if (!host || host.status !== 'ok' || !read) return null;
+    const s = visibleStats(read, hubSettings.value?.machineStatsShow ?? ALL_STATS_SHOWN);
     const items = statsItems(s);
     const facts = [
       s.cores ? (s.cores === 1 ? '1 núcleo' : `${s.cores} núcleos`) : null,
@@ -238,6 +239,7 @@ export function statsTip(hostId: string): () => ComponentChildren | null {
         )}
         {s.topCpu && s.topCpu.length > 0 && <ProcList title="CPU" rows={s.topCpu.map((p) => [p.name, formatPct(p.cpu)])} />}
         {s.topMem && s.topMem.length > 0 && <ProcList title="Memoria" rows={s.topMem.map((p) => [p.name, formatGB(p.bytes)])} />}
+        {s.disks && s.disks.length > 0 && <ProcList title="Discos" rows={s.disks.map((d) => [d.mount, diskText(d), diskHigh(d)])} />}
       </>
     );
   };
@@ -257,16 +259,16 @@ export function LoadItems({ items }: { items: StatsItem[] }) {
   );
 }
 
-/** One of the load's process lists: a name and what it uses per row. */
-function ProcList({ title, rows }: { title: string; rows: [string, string][] }) {
+/** One of the load's lists (processes, disks): a name and what it uses per row, set apart when high. */
+function ProcList({ title, rows }: { title: string; rows: [string, string, boolean?][] }) {
   return (
     <div class="tip-procs">
       <div class="tip-label">{title}</div>
       <ol>
-        {rows.map(([name, value], i) => (
+        {rows.map(([name, value, high], i) => (
           <li key={i}>
             <span class="tip-proc">{name}</span>
-            <span class="tip-proc-value">{value}</span>
+            <span class={high ? 'tip-proc-value load-high' : 'tip-proc-value'}>{value}</span>
           </li>
         ))}
       </ol>

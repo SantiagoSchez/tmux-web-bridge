@@ -1,0 +1,8 @@
+{
+  "type": "added",
+  "scope": "web",
+  "description": "Añadido el uso del disco a la carga de cada máquina: la línea bajo su nombre enseña el del disco principal y el detalle, cada disco local con los GB usados sobre los totales. En Ajustes › Máquinas, una casilla por valor (CPU, Memoria, Temperatura y Disco) elige qué se ve, y el servidor central deja de leer lo que se oculta. El número de espacios ocupa menos: un icono y la cifra",
+  "issue": "123",
+  "breaking": false,
+  "pr": "124"
+}

@@ -262,31 +262,67 @@ test('a broken quiet schedule in the file falls back to the default one', () =>
     assert.deepEqual(new SettingsStore(dir).value.quietHours, DEFAULT_QUIET_HOURS);
   }));
 
-test("a new hub reads the machines' load every 5 s", () =>
+const ALL_SHOWN = { cpu: true, mem: true, temp: true, disk: true };
+const NONE_SHOWN = { cpu: false, mem: false, temp: false, disk: false };
+
+test("a new hub shows the four values of the machines' load, read every 5 s", () =>
   withDir((dir) => {
     const s = new SettingsStore(dir).value;
-    assert.equal(s.machineStats, true);
+    assert.deepEqual(s.machineStatsShow, ALL_SHOWN);
     assert.equal(s.machineStatsInterval, 5);
   }));
 
-test("the machines' load takes a boolean and only the offered intervals, and both survive a restart", () =>
+test("a hub from before, which says nothing about the load's values, shows the four", () =>
+  withDir((dir) => {
+    writeFileSync(join(dir, 'settings.json'), JSON.stringify({ machineStats: true, machineStatsInterval: 30 }));
+    const s = new SettingsStore(dir).value;
+    assert.deepEqual(s.machineStatsShow, ALL_SHOWN);
+    assert.equal(s.machineStatsInterval, 30);
+  }));
+
+test('a hub from before with the load turned off starts with the four values hidden', () =>
+  withDir((dir) => {
+    writeFileSync(join(dir, 'settings.json'), JSON.stringify({ machineStats: false }));
+    assert.deepEqual(new SettingsStore(dir).value.machineStatsShow, NONE_SHOWN);
+  }));
+
+test("the old switch of the machines' load is dropped from the state and from the file", () =>
+  withDir((dir) => {
+    writeFileSync(join(dir, 'settings.json'), JSON.stringify({ machineStats: false }));
+    const store = new SettingsStore(dir);
+    assert.ok(!('machineStats' in store.value));
+    store.update({ soloSpaces: false });
+    assert.ok(!('machineStats' in JSON.parse(readFileSync(join(dir, 'settings.json'), 'utf8'))));
+  }));
+
+test("a saved choice of the load's values wins over the old switch, and a broken key keeps its default", () =>
+  withDir((dir) => {
+    writeFileSync(join(dir, 'settings.json'), JSON.stringify({ machineStats: false, machineStatsShow: { cpu: false, mem: 'yes', temp: true } }));
+    assert.deepEqual(new SettingsStore(dir).value.machineStatsShow, { cpu: false, mem: true, temp: true, disk: true });
+  }));
+
+test("the load's values take booleans, keep a key that is not one as it was, and survive a restart", () =>
   withDir((dir) => {
     const store = new SettingsStore(dir);
-    store.update({ machineStats: false, machineStatsInterval: 30 });
-    store.update({ machineStats: 'no' as unknown as boolean });
-    store.update({ machineStatsInterval: 7 });
-    store.update({ machineStatsInterval: '5' as unknown as number });
-    const again = new SettingsStore(dir).value;
-    assert.equal(again.machineStats, false);
-    assert.equal(again.machineStatsInterval, 30);
+    store.update({ machineStatsShow: { cpu: false, mem: true, temp: true, disk: true } });
+    store.update({ machineStatsShow: { cpu: true, mem: 'no', temp: false, disk: 1 } as unknown as typeof ALL_SHOWN });
+    store.update({ machineStatsShow: 'none' as unknown as typeof ALL_SHOWN });
+    assert.deepEqual(new SettingsStore(dir).value.machineStatsShow, { cpu: true, mem: true, temp: false, disk: true });
   }));
 
-test("a settings file with a broken machines' load gets the defaults", () =>
+test("the machines' load takes only the offered intervals, and it survives a restart", () =>
   withDir((dir) => {
-    writeFileSync(join(dir, 'settings.json'), JSON.stringify({ machineStats: 1, machineStatsInterval: 7 }));
-    const s = new SettingsStore(dir).value;
-    assert.equal(s.machineStats, true);
-    assert.equal(s.machineStatsInterval, 5);
+    const store = new SettingsStore(dir);
+    store.update({ machineStatsInterval: 30 });
+    store.update({ machineStatsInterval: 7 });
+    store.update({ machineStatsInterval: '5' as unknown as number });
+    assert.equal(new SettingsStore(dir).value.machineStatsInterval, 30);
+  }));
+
+test("a settings file with a broken interval of the machines' load gets the default", () =>
+  withDir((dir) => {
+    writeFileSync(join(dir, 'settings.json'), JSON.stringify({ machineStatsInterval: 7 }));
+    assert.equal(new SettingsStore(dir).value.machineStatsInterval, 5);
   }));
 
 test('the automatic account switch starts at 90 % and 95 %, on no machine, and a change survives a restart', () =>

@@ -312,7 +312,7 @@ function broadcastAccounts(check: LimitsCheck, info?: AccountsInfo): void {
 
 /** The machines' load settings, as each reader takes them. */
 function statsConfig(value: HubSettings): StatsConfig {
-  return { enabled: value.machineStats, intervalMs: value.machineStatsInterval * 1000 };
+  return { show: value.machineStatsShow, intervalMs: value.machineStatsInterval * 1000 };
 }
 
 /** A machine joins the hub: watched from now on (started once the hub listens, or at once after). */
@@ -384,7 +384,7 @@ settings.on('change', (value) => {
     host.limitsInStatusLine = value.limitsInStatusLine;
     void host.refresh();
   }
-  // Off: each reader says its machine's load is gone; a new interval reschedules each one.
+  // Every value hidden: each reader says its machine's load is gone; a value shown again reads at once; a new interval reschedules.
   for (const reader of statsReaders.values()) reader.configure(statsConfig(value));
   dictation.setGlossary(value.dictationGlossary);
   dictation.setEnabled(value.dictation);

@@ -936,13 +936,15 @@ body.list-dragging * {
 /*
  * The line under a machine's name, its state and its load: small and quiet, a high value in the warning colour and bold.
  * It rises into the bottom of the name's 40 px button, so that it sits about 2 px under the name,
+ * starts under the chevron rather than the name, so that the four load values fit a desktop sidebar,
  * and is only as wide as its text, so that beside it a tap still folds the machine.
+ * Under «Espacios» (.solo) it lines up with that title, at the same 4 px.
  */
 .host-line {
   display: block;
   width: fit-content;
   position: relative;
-  margin: -15px 0 4px 28px;
+  margin: -15px 0 4px 4px;
   padding: 0;
   font-size: 11px;
   line-height: 1.5;
@@ -952,12 +954,15 @@ body.list-dragging * {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  max-width: calc(100% - 28px);
+  max-width: calc(100% - 4px);
   cursor: default;
 }
-.host-line.solo {
-  margin-left: 4px;
-  max-width: calc(100% - 4px);
+/* The spaces icon and their number, at the start of the line (the icon sits on the text's baseline). */
+.host-spaces svg {
+  width: 11px;
+  height: 11px;
+  margin-right: 3px;
+  vertical-align: -1px;
 }
 .load-high {
   color: var(--peach);
@@ -3078,6 +3083,12 @@ select.text-input,
 .kb-char input {
   text-align: center;
 }
+/* Ajustes › Máquinas: the four values of the load, side by side while they fit. */
+.stats-show {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 20px;
+}
 .kb-check {
   display: inline-flex;
   align-items: center;
@@ -3614,6 +3625,10 @@ textarea.text-input {
   flex: none;
   color: var(--subtext0);
   font-variant-numeric: tabular-nums;
+}
+/* A full disk's row keeps the warning colour over the list's own. */
+.hover-tip .tip-proc-value.load-high {
+  color: var(--peach);
 }
 .hover-tip .git-icon {
   display: inline-flex;

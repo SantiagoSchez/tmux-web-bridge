@@ -5,13 +5,13 @@ import { isDesktop, prefs, setPref, type Prefs } from '../prefs';
 import { disablePresence, enablePresence, presenceState, type PresenceState } from '../presence';
 import { currentSubscription } from '../push';
 import { DICTATION_TIMEOUTS, type DictationButton } from '../../../shared/dictation';
-import { MACHINE_STATS_INTERVALS } from '../../../shared/machine-stats';
+import { anyStatsShown, MACHINE_STATS_INTERVALS } from '../../../shared/machine-stats';
 import { describeQuietHours, editQuietHours } from '../../../shared/quiet-hours';
-import type { QuietHours } from '../../../shared/types';
+import type { MachineStatsShow, QuietHours } from '../../../shared/types';
 import { shortcutText } from '../shortcuts';
 import { dictationShortcut, notReady } from '../dictation';
 import { fileViewer } from '../fileViewer';
-import { dialog, dictationInfo, hubSettings, settingsTab, sheet, toast, vapidKey, type SettingsTab } from '../state';
+import { dialog, dictationInfo, hubSettings, settingsTab, sheet, toast, vapidKey, wsStatus, type SettingsTab } from '../state';
 import { newer, updateInfo } from '../updates';
 import { hub } from '../ws';
 import { Sheet } from './Sheet';
@@ -100,6 +100,32 @@ function Toggle(props: { title: string; desc: ComponentChildren; on: boolean; di
       {props.children}
     </section>
   );
+}
+
+/** The load's values the owner can show, in the order of the line under each machine. */
+const STATS_CHOICES: [keyof MachineStatsShow, string][] = [
+  ['cpu', 'CPU'],
+  ['mem', 'Memoria'],
+  ['temp', 'Temperatura'],
+  ['disk', 'Disco'],
+];
+
+/**
+ * Shows or hides one of the load's values for the whole hub. Built from the settings as they are now and shown here at
+ * once, before the hub sends them back: two boxes changed before that broadcast would otherwise undo each other.
+ * Without a connection nothing would reach the hub: the box goes back and a toast says so. Returns whether it was sent.
+ */
+function showStat(key: keyof MachineStatsShow, on: boolean): boolean {
+  const s = hubSettings.value;
+  if (!s) return false;
+  if (wsStatus.value !== 'open') {
+    toast('Sin conexión con el servidor central: no se ha cambiado', 'error');
+    return false;
+  }
+  const machineStatsShow = { ...s.machineStatsShow, [key]: on };
+  hubSettings.value = { ...s, machineStatsShow };
+  hub.send({ t: 'settings', settings: { machineStatsShow } });
+  return true;
 }
 
 const SECTIONS: { id: SettingsTab; label: string; hint: string }[] = [
@@ -366,14 +392,27 @@ function MachineWideSettings() {
         />
       )}
       {s && (
-        <Toggle
-          title="Carga de las máquinas"
-          desc="El uso de CPU y de memoria y la temperatura bajo el nombre de cada máquina. Desactívalo y el servidor central deja de leer las máquinas."
-          on={s.machineStats}
-          onChange={(on) => hub.send({ t: 'settings', settings: { machineStats: on } })}
-        />
+        <section class="setting">
+          <h3>Carga de las máquinas</h3>
+          <p class="dim small">Lo que sale bajo el nombre de cada máquina y en su detalle. Lo que desmarques deja de leerse; sin ninguno marcado, el servidor central no lee las máquinas.</p>
+          <div class="stats-show" role="group" aria-label="Qué se muestra de la carga">
+            {STATS_CHOICES.map(([key, label]) => (
+              <label key={key} class="kb-check">
+                <input
+                  type="checkbox"
+                  checked={s.machineStatsShow[key]}
+                  onChange={(e) => {
+                    const box = e.currentTarget;
+                    if (!showStat(key, box.checked)) box.checked = !box.checked;
+                  }}
+                />
+                {label}
+              </label>
+            ))}
+          </div>
+        </section>
       )}
-      {s?.machineStats && (
+      {s && anyStatsShown(s.machineStatsShow) && (
         <section class="setting">
           <h3>Cada cuánto se lee</h3>
           <p class="dim small">Más a menudo, la carga va más al día, pero cada lectura es un comando más en cada máquina.</p>

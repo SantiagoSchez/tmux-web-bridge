@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict';
 import { execFile } from 'node:child_process';
-import { chmodSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { EventEmitter } from 'node:events';
 import { mock, test } from 'node:test';
-import { formatGB, formatPct, memUse, memUsedText, statsItems } from '../../shared/machine-stats.js';
+import { ALL_STATS_SHOWN, diskText, NO_STATS_SHOWN, diskUse, formatGB, formatPct, memUse, memUsedText, statsItems, visibleStats } from '../../shared/machine-stats.js';
 import type { HostInfo, MachineStats } from '../../shared/types.js';
 import { computeStats, MachineStatsReader, parseStats, STATS_TIMEOUT_MS, statsScript } from './machine-stats.js';
 
@@ -75,6 +75,82 @@ test("the detail's memory is left out without both the total and the available m
 test('percentages are whole numbers with a space before the sign', () => {
   assert.equal(formatPct(12.5), '13 %');
   assert.equal(formatPct(0.2), '0 %');
+});
+
+// ---- The disk
+
+const mainDisk = (used: number, avail: number, total = used + avail) => ({ mount: '/', total: total * GiB, used: used * GiB, avail: avail * GiB, main: true });
+
+test("a disk's use is the used space over the used and the available, as df counts it", () => {
+  assert.equal(Math.round(diskUse(mainDisk(60, 35, 100))!), 63);
+  assert.equal(diskUse(mainDisk(0, 0)), undefined);
+});
+
+test("the load line ends with the main disk's use, after the temperature", () => {
+  const items = statsItems({
+    at: 0,
+    cpu: 23.4,
+    memTotal: 1000,
+    memAvailable: 388,
+    temp: 54.3,
+    disks: [{ ...mainDisk(1, 1), mount: '/mnt/data', main: false }, mainDisk(72.4, 27.6)],
+  });
+  assert.deepEqual(
+    items.map((i) => i.text),
+    ['CPU 23 %', 'Mem 61 %', '54 °C', 'Disco 72 %'],
+  );
+});
+
+test('a disk above 90 % is high, and one at 90 % as shown is not', () => {
+  assert.equal(statsItems({ at: 0, disks: [mainDisk(95, 5)] })[0].high, true);
+  assert.equal(statsItems({ at: 0, disks: [mainDisk(90.4, 9.6)] })[0].high, false);
+});
+
+test('without a main disk the line has no disk', () => {
+  assert.deepEqual(statsItems({ at: 0, disks: [{ ...mainDisk(1, 1), main: false }] }), []);
+  assert.deepEqual(statsItems({ at: 0, disks: [] }), []);
+});
+
+test("a disk's row in the detail reads the used space over the total and its use", () => {
+  assert.equal(diskText({ mount: '/', total: 78.2 * GiB, used: 45 * GiB, avail: 28.8 * GiB, main: true }), '45,0 GB usados de 78,2 GB · 61 %');
+});
+
+// ---- The values the owner chose to show
+
+const full: MachineStats = {
+  at: 7,
+  cpu: 23,
+  memTotal: 16 * GiB,
+  memAvailable: 6 * GiB,
+  temp: 54,
+  cores: 8,
+  topCpu: [{ name: 'node', cpu: 13 }],
+  topMem: [{ name: 'postgres', bytes: GiB }],
+  disks: [{ mount: '/', total: 100 * GiB, used: 60 * GiB, avail: 35 * GiB, main: true }],
+};
+
+test('with every value shown, a reading keeps all its fields', () => {
+  assert.deepEqual(visibleStats(full, ALL_STATS_SHOWN), full);
+});
+
+test('the CPU hidden takes its use, its processes and the cores with it', () => {
+  const { cpu, topCpu, cores, ...rest } = full;
+  assert.deepEqual(visibleStats(full, { ...ALL_STATS_SHOWN, cpu: false }), rest);
+});
+
+test('the memory hidden takes its total, its available memory and its processes with it', () => {
+  const { memTotal, memAvailable, topMem, ...rest } = full;
+  assert.deepEqual(visibleStats(full, { ...ALL_STATS_SHOWN, mem: false }), rest);
+});
+
+test('the temperature hidden takes only the temperature', () => {
+  const { temp, ...rest } = full;
+  assert.deepEqual(visibleStats(full, { ...ALL_STATS_SHOWN, temp: false }), rest);
+});
+
+test('the disk hidden takes the disks', () => {
+  const { disks, ...rest } = full;
+  assert.deepEqual(visibleStats(full, { ...ALL_STATS_SHOWN, disk: false }), rest);
 });
 
 // ---- The hub's reading: parsing the script's output and diffing two samples
@@ -215,6 +291,73 @@ test('a bad macmon line or a temperature outside 1–150 °C gives no temperatur
   assert.equal(parseStats(lines('O\tLinux', 'T\t0', 'T\t61.5'), 0).temp, 61.5);
 });
 
+// ---- The disks: df's lines, and which of them the hub keeps
+
+const KiB = 1024;
+const disk = (mount: string, total: number, used: number, avail: number, main = false) => ({ mount, total: total * KiB, used: used * KiB, avail: avail * KiB, main });
+
+test("on Linux the disks are / and each device-backed filesystem once, loops and memory filesystems left out", () => {
+  const s = parseStats(
+    lines(
+      'O\tLinux',
+      'D\t/dev/sda2 81987992 47170584 30606720 61% /',
+      'D\ttmpfs 5730884 404 5730480 1% /run',
+      'D\t/dev/loop3 56832 56832 0 100% /snap/core/123',
+      'D\t/dev/sdb1 976762584 125829120 850933464 13% /mnt/data/www',
+      'D\t/dev/sdb1 976762584 125829120 850933464 13% /mnt/data',
+      'D\t/dev/sdc1 1000 500 500 50% /media/My Disk',
+    ),
+    0,
+  );
+  assert.deepEqual(s.disks, [
+    disk('/', 81987992, 47170584, 30606720, true),
+    disk('/media/My Disk', 1000, 500, 500),
+    disk('/mnt/data', 976762584, 125829120, 850933464),
+  ]);
+});
+
+test('on Linux a root that is not a device (a ZFS dataset) is still the main disk', () => {
+  const s = parseStats(lines('O\tLinux', 'D\ttank/containers/dev 104857600 20971520 83886080 20% /', 'D\tnone 492 4 488 1% /dev'), 0);
+  assert.deepEqual(s.disks, [disk('/', 104857600, 20971520, 83886080, true)]);
+});
+
+test("on macOS the disks are the data volume and those under /Volumes, without APFS's own volumes", () => {
+  const s = parseStats(
+    lines(
+      'O\tDarwin',
+      'D\t/dev/disk3s1s1 971350180 10983688 386537524 3% /',
+      'D\tdevfs 205 205 0 100% /dev',
+      'D\t/dev/disk3s6 971350180 2097172 386537524 1% /System/Volumes/VM',
+      'D\t/dev/disk3s2 971350180 6276164 386537524 2% /System/Volumes/Preboot',
+      'D\t/dev/disk3s5 971350180 563812532 386537524 60% /System/Volumes/Data',
+      'D\tmap auto_home 0 0 0 100% /System/Volumes/Data/home',
+      'D\t/dev/disk4s1 488245288 244122644 244122644 50% /Volumes/Backup',
+      'D\t/dev/disk3s5 971350180 563812532 386537524 60% /Volumes/.timemachine/abc/2026-12-01-120000.backup',
+      'D\t/dev/disk5s1 488245288 1000 244122644 1% /Volumes/com.apple.TimeMachine.localsnapshots/x',
+    ),
+    0,
+  );
+  assert.deepEqual(s.disks, [
+    disk('/System/Volumes/Data', 971350180, 563812532, 386537524, true),
+    disk('/Volumes/Backup', 488245288, 244122644, 244122644),
+  ]);
+});
+
+test('a Mac without a data volume takes / as its main disk', () => {
+  const s = parseStats(lines('O\tDarwin', 'D\t/dev/disk1s1 488245288 244122644 244122644 50% /'), 0);
+  assert.deepEqual(s.disks, [disk('/', 488245288, 244122644, 244122644, true)]);
+});
+
+test('a df line that does not parse is skipped, and no line leaves no disks', () => {
+  assert.equal(parseStats(lines('O\tLinux', 'D\tFilesystem 1024-blocks Used Available Capacity Mounted on'), 0).disks, undefined);
+  assert.equal(parseStats(lines('O\tLinux'), 0).disks, undefined);
+});
+
+test('the disks are carried from the first reading on', () => {
+  const st = computeStats(null, parseStats(lines('O\tLinux', 'D\t/dev/sda2 100 60 35 64% /'), 0));
+  assert.deepEqual(st.disks, [disk('/', 100, 60, 35, true)]);
+});
+
 // ---- The script itself, run for real with /bin/sh
 
 /** Runs `script` with /bin/sh, `bin` (stub commands) first in PATH. */
@@ -253,6 +396,8 @@ test('on this Linux machine the script reads the cores, the memory and the proce
   assert.ok(s.memTotal && s.memTotal > 0);
   assert.ok(s.memAvailable !== undefined);
   assert.ok(s.procs.length > 0);
+  assert.equal(s.disks?.[0]?.mount, '/');
+  assert.equal(s.disks?.[0]?.main, true);
 });
 
 const fakeProc = {
@@ -327,6 +472,7 @@ const macStubs = {
     '#!/bin/sh\ncat <<EOF\nMach Virtual Memory Statistics: (page size of 16384 bytes)\nPages free:                              100000.\nPages active:                            300000.\nPages inactive:                          150000.\nPages speculative:                        50000.\nPages throttled:                              0.\nEOF\n',
   'bin/ps':
     '#!/bin/sh\ncat <<EOF\n    1   0:12.34  20480 /sbin/launchd\n  612 123:01.50 1048576 /Applications/Foo Bar.app/Contents/MacOS/Foo Bar\nEOF\n',
+  'bin/df': '#!/bin/sh\ncat <<EOF\nFilesystem    1024-blocks      Used Available Capacity  Mounted on\n/dev/disk3s5    971350180 563812532 386537524    60%    /System/Volumes/Data\nEOF\n',
 };
 
 test(
@@ -341,6 +487,7 @@ test(
       'J\t{"temp":{"cpu_temp_avg":47.6}}',
       'P\t1\t0:12.34\t20971520\t/sbin/launchd',
       'P\t612\t123:01.50\t1073741824\t/Applications/Foo Bar.app/Contents/MacOS/Foo Bar',
+      'D\t/dev/disk3s5    971350180 563812532 386537524    60%    /System/Volumes/Data',
     ]);
   }),
 );
@@ -355,6 +502,139 @@ test(
   }),
 );
 
+/** A fake df that logs its arguments to `<dir>/calls` and prints a Linux table, or fails. */
+function fakeDf(dir: string, fail = false): Record<string, string> {
+  const out = fail
+    ? 'echo "df: /mnt/x: Permission denied" >&2; exit 1'
+    : "printf 'Filesystem     1024-blocks     Used Available Capacity Mounted on\\n/dev/sda2 100 60 35 64%% /\\n/dev/sdb1 200 20 180 10%% /mnt/My Data\\n'";
+  return { 'bin/df': `#!/bin/sh\necho "df $*" >> '${dir}/calls'\n${out}\n` };
+}
+
+/** A fake timeout that logs its arguments to `<dir>/calls` and runs the command. */
+const fakeTimeout = (dir: string) => ({ 'bin/timeout': `#!/bin/sh\necho "timeout $*" >> '${dir}/calls'\nshift\nexec "$@"\n` });
+
+const calls = (dir: string) => (existsSync(join(dir, 'calls')) ? readFileSync(join(dir, 'calls'), 'utf8').trim().split('\n') : []);
+const dLines = (out: string) => out.split('\n').filter((l) => l.startsWith('D\t'));
+
+test(
+  "on Linux the script prints df's rows of local filesystems, through a 2 s timeout",
+  withDir(async (dir) => {
+    tree(dir, { ...fakeProc, ...fakeDf(dir), ...fakeTimeout(dir) });
+    const out = await sh(statsScript(dir), join(dir, 'bin'));
+    assert.deepEqual(calls(dir), ['timeout 2 df -P -k -l', 'df -P -k -l']);
+    assert.deepEqual(dLines(out), ['D\t/dev/sda2 100 60 35 64% /', 'D\t/dev/sdb1 200 20 180 10% /mnt/My Data']);
+  }),
+);
+
+test(
+  'on Linux without timeout the script runs df directly',
+  withDir(async (dir) => {
+    tree(dir, { ...fakeProc, ...fakeDf(dir) });
+    // A PATH with only what the script needs, so that the machine's own timeout is not found.
+    for (const cmd of ['uname', 'getconf', 'awk', 'cat']) {
+      const found = ['/usr/bin', '/bin'].map((d) => join(d, cmd)).find((f) => existsSync(f));
+      if (found) symlinkSync(found, join(dir, 'bin', cmd));
+    }
+    const out = await sh(statsScript(dir), undefined, { PATH: join(dir, 'bin') });
+    assert.deepEqual(calls(dir), ['df -P -k -l']);
+    assert.equal(dLines(out).length, 2);
+  }),
+);
+
+test(
+  'on macOS the script runs df on local filesystems without a timeout',
+  withDir(async (dir) => {
+    tree(dir, { ...macStubs, ...fakeDf(dir), ...fakeTimeout(dir) });
+    const out = await sh(statsScript(), join(dir, 'bin'));
+    assert.deepEqual(calls(dir), ['df -P -k -l']);
+    assert.equal(dLines(out).length, 2);
+  }),
+);
+
+test(
+  'a failing df leaves every other line of the reading',
+  withDir(async (dir) => {
+    tree(dir, { ...fakeProc, ...fakeDf(dir, true) });
+    const s = parseStats(await sh(statsScript(dir), join(dir, 'bin')), 0);
+    assert.equal(s.disks, undefined);
+    assert.equal(s.memTotal, 16384 * 1024);
+    assert.equal(s.procs.length, 1);
+  }),
+);
+
+// ---- The script holds only what the visible values need
+
+const tags = (out: string) => [...new Set(out.split('\n').filter(Boolean).map((l) => l.split('\t')[0]))];
+const linuxSensor = { 'sys/class/hwmon/hwmon1/name': 'k10temp\n', 'sys/class/hwmon/hwmon1/temp1_input': '54250\n' };
+const loggedMacmon = (dir: string) => ({ 'bin/macmon': `#!/bin/sh\necho "macmon $*" >> '${dir}/calls'\necho '{"temp":{"cpu_temp_avg":47.6}}'\n` });
+
+test(
+  'with every value shown, the Linux script prints every tag',
+  withDir(async (dir) => {
+    tree(dir, { ...fakeProc, ...linuxSensor, ...fakeDf(dir) });
+    assert.deepEqual(tags(await sh(statsScript(dir, ALL_STATS_SHOWN), join(dir, 'bin'))), ['O', 'N', 'C', 'M', 'T', 'P', 'D']);
+  }),
+);
+
+test(
+  'with the disk hidden, the script never runs df, on Linux or macOS',
+  withDir(async (dir) => {
+    tree(dir, { ...fakeProc, ...macStubs, ...fakeDf(dir) });
+    const show = { ...ALL_STATS_SHOWN, disk: false };
+    const mac = await sh(statsScript('', show), join(dir, 'bin'));
+    assert.ok(!tags(mac).includes('D'));
+    rmSync(join(dir, 'bin/uname'));
+    const linux = await sh(statsScript(dir, show), join(dir, 'bin'));
+    assert.ok(!tags(linux).includes('D'));
+    assert.deepEqual(calls(dir), []);
+  }),
+);
+
+test(
+  'with the temperature hidden, the script reads no sensor and never runs macmon',
+  withDir(async (dir) => {
+    tree(dir, { ...fakeProc, ...linuxSensor });
+    const show = { ...ALL_STATS_SHOWN, temp: false };
+    assert.ok(!tags(await sh(statsScript(dir, show))).includes('T'));
+    tree(dir, { ...macStubs, ...loggedMacmon(dir) });
+    assert.ok(!tags(await sh(statsScript('', show), join(dir, 'bin'))).includes('J'));
+    assert.deepEqual(calls(dir), []);
+  }),
+);
+
+test(
+  'with the memory hidden, the script prints no memory, on Linux or macOS',
+  withDir(async (dir) => {
+    tree(dir, fakeProc);
+    const show = { ...ALL_STATS_SHOWN, mem: false };
+    assert.deepEqual(tags(await sh(statsScript(dir, show))).filter((t) => t !== 'D' && t !== 'T'), ['O', 'N', 'C', 'P']);
+    tree(dir, macStubs);
+    assert.ok(!tags(await sh(statsScript('', show), join(dir, 'bin'))).includes('M'));
+  }),
+);
+
+test(
+  'with the CPU hidden, the script prints neither the cores nor the CPU ticks',
+  withDir(async (dir) => {
+    tree(dir, fakeProc);
+    const show = { ...ALL_STATS_SHOWN, cpu: false };
+    assert.deepEqual(tags(await sh(statsScript(dir, show))).filter((t) => t !== 'D' && t !== 'T'), ['O', 'M', 'P']);
+    tree(dir, macStubs);
+    assert.ok(!tags(await sh(statsScript('', show), join(dir, 'bin'))).includes('N'));
+  }),
+);
+
+test(
+  'with the CPU and the memory hidden, the script lists no process',
+  withDir(async (dir) => {
+    tree(dir, { ...fakeProc, ...linuxSensor });
+    const show = { cpu: false, mem: false, temp: true, disk: false };
+    assert.deepEqual(tags(await sh(statsScript(dir, show))), ['O', 'T']);
+    tree(dir, { ...macStubs, ...loggedMacmon(dir) });
+    assert.deepEqual(tags(await sh(statsScript('', show), join(dir, 'bin'))), ['O', 'J']);
+  }),
+);
+
 // ---- The reader: when a machine is read, and what it reports
 
 /**
@@ -363,11 +643,11 @@ test(
  */
 function statsHost() {
   const emitter = new EventEmitter();
-  const calls: { timeout?: number; resolve: (out: string) => void; reject: (err: Error) => void }[] = [];
+  const calls: { script: string; timeout?: number; resolve: (out: string) => void; reject: (err: Error) => void }[] = [];
   const host = {
     on: (event: 'change', fn: (info: HostInfo) => void) => emitter.on(event, fn),
     exec: {
-      shell: (_script: string, timeout?: number) => new Promise<string>((resolve, reject) => calls.push({ timeout, resolve, reject })),
+      shell: (script: string, timeout?: number) => new Promise<string>((resolve, reject) => calls.push({ script, timeout, resolve, reject })),
     },
   };
   const status = (s: HostInfo['status']) => emitter.emit('change', { id: 'h', name: 'h', status: s, sessions: [] } satisfies HostInfo);
@@ -593,7 +873,7 @@ test(
   'at a 30 s interval, the reading after the follow-up comes 30 s later',
   withClock(async () => {
     const { r, calls, status } = reader();
-    r.configure({ enabled: true, intervalMs: 30_000 });
+    r.configure({ show: ALL_STATS_SHOWN, intervalMs: 30_000 });
     await twoReadings(calls, status);
     mock.timers.tick(29_999);
     await flush();
@@ -605,10 +885,10 @@ test(
 );
 
 test(
-  'with the load off, a machine that connects is not read',
+  'with every value hidden, a machine that connects is not read',
   withClock(async () => {
     const { r, calls, status, reports } = reader();
-    r.configure({ enabled: false, intervalMs: 5_000 });
+    r.configure({ show: NO_STATS_SHOWN, intervalMs: 5_000 });
     status('ok');
     await flush();
     mock.timers.tick(60_000);
@@ -619,11 +899,11 @@ test(
 );
 
 test(
-  'turned off, the load is reported gone once and the waiting reading never runs',
+  'with the last value hidden, the load is reported gone once and the waiting reading never runs',
   withClock(async () => {
     const { r, calls, status, reports } = reader();
     await twoReadings(calls, status);
-    r.configure({ enabled: false, intervalMs: 5_000 });
+    r.configure({ show: NO_STATS_SHOWN, intervalMs: 5_000 });
     assert.equal(reports.length, 3);
     assert.equal(reports[2], null);
     mock.timers.tick(60_000);
@@ -634,7 +914,7 @@ test(
 );
 
 test(
-  'turned off while a reading runs, that reading is dropped and none follows',
+  'with the last value hidden while a reading runs, that reading is dropped and none follows',
   withClock(async () => {
     const { r, calls, status, reports } = reader();
     status('ok');
@@ -644,7 +924,7 @@ test(
     mock.timers.tick(1_000);
     await flush();
     assert.equal(calls.length, 2);
-    r.configure({ enabled: false, intervalMs: 5_000 });
+    r.configure({ show: NO_STATS_SHOWN, intervalMs: 5_000 });
     calls[1].resolve(linux2);
     await flush();
     assert.deepEqual(reports.slice(1), [null]);
@@ -655,13 +935,13 @@ test(
 );
 
 test(
-  'turned on with the machine connected, it is read at once and again 1 s later',
+  'with a value shown again and the machine connected, it is read at once and again 1 s later',
   withClock(async () => {
     const { r, calls, status, reports } = reader();
-    r.configure({ enabled: false, intervalMs: 5_000 });
+    r.configure({ show: NO_STATS_SHOWN, intervalMs: 5_000 });
     status('ok');
     await flush();
-    r.configure({ enabled: true, intervalMs: 5_000 });
+    r.configure({ show: ALL_STATS_SHOWN, intervalMs: 5_000 });
     await flush();
     assert.equal(calls.length, 1);
     calls[0].resolve(linux1);
@@ -676,14 +956,14 @@ test(
 );
 
 test(
-  'turned on with the machine disconnected, nothing is read',
+  'with a value shown again and the machine disconnected, nothing is read',
   withClock(async () => {
     const { r, calls, status } = reader();
-    r.configure({ enabled: false, intervalMs: 5_000 });
+    r.configure({ show: NO_STATS_SHOWN, intervalMs: 5_000 });
     status('ok');
     status('error');
     await flush();
-    r.configure({ enabled: true, intervalMs: 5_000 });
+    r.configure({ show: ALL_STATS_SHOWN, intervalMs: 5_000 });
     mock.timers.tick(60_000);
     await flush();
     assert.equal(calls.length, 0);
@@ -694,12 +974,12 @@ test(
   'from 60 s to 2 s, a reading that ended 10 s ago is followed by one at once, then every 2 s',
   withClock(async () => {
     const { r, calls, status } = reader();
-    r.configure({ enabled: true, intervalMs: 60_000 });
+    r.configure({ show: ALL_STATS_SHOWN, intervalMs: 60_000 });
     await twoReadings(calls, status);
     mock.timers.tick(10_000);
     await flush();
     assert.equal(calls.length, 2);
-    r.configure({ enabled: true, intervalMs: 2_000 });
+    r.configure({ show: ALL_STATS_SHOWN, intervalMs: 2_000 });
     mock.timers.tick(0);
     await flush();
     assert.equal(calls.length, 3);
@@ -720,7 +1000,7 @@ test(
     const { r, calls, status } = reader();
     await twoReadings(calls, status);
     mock.timers.tick(1_000);
-    r.configure({ enabled: true, intervalMs: 30_000 });
+    r.configure({ show: ALL_STATS_SHOWN, intervalMs: 30_000 });
     mock.timers.tick(28_999);
     await flush();
     assert.equal(calls.length, 2);
@@ -738,7 +1018,7 @@ test(
     mock.timers.tick(5_000);
     await flush();
     assert.equal(calls.length, 3);
-    r.configure({ enabled: true, intervalMs: 30_000 });
+    r.configure({ show: ALL_STATS_SHOWN, intervalMs: 30_000 });
     calls[2].resolve(linux2);
     await flush();
     mock.timers.tick(29_999);
@@ -758,7 +1038,7 @@ test(
     await flush();
     calls[0].resolve(linux1);
     await flush();
-    r.configure({ enabled: true, intervalMs: 30_000 });
+    r.configure({ show: ALL_STATS_SHOWN, intervalMs: 30_000 });
     mock.timers.tick(1_000);
     await flush();
     assert.equal(calls.length, 2);
@@ -777,7 +1057,7 @@ test(
   'at a 60 s interval, one failed reading keeps the load, and it goes after two intervals without success',
   withClock(async () => {
     const { r, calls, status, reports } = reader();
-    r.configure({ enabled: true, intervalMs: 60_000 });
+    r.configure({ show: ALL_STATS_SHOWN, intervalMs: 60_000 });
     await twoReadings(calls, status);
     mock.timers.tick(60_000);
     await flush();
@@ -798,7 +1078,7 @@ test(
     const { r, calls, status, reports } = reader();
     await twoReadings(calls, status);
     mock.timers.tick(2_000);
-    r.configure({ enabled: true, intervalMs: 5_000 });
+    r.configure({ show: ALL_STATS_SHOWN, intervalMs: 5_000 });
     await flush();
     mock.timers.tick(2_999);
     await flush();
@@ -807,5 +1087,96 @@ test(
     mock.timers.tick(1);
     await flush();
     assert.equal(calls.length, 3);
+  }),
+);
+
+test(
+  'a reading never carries a hidden value, even the CPU a Mac computes from its processes',
+  withClock(async () => {
+    const { r, calls, status, reports } = reader();
+    r.configure({ show: { ...ALL_STATS_SHOWN, cpu: false }, intervalMs: 5_000 });
+    status('ok');
+    await flush();
+    calls[0].resolve(mac1);
+    await flush();
+    mock.timers.tick(1_000);
+    await flush();
+    calls[1].resolve(mac1.replace('12:03.25', '12:07.25'));
+    await flush();
+    assert.equal(reports.length, 2);
+    for (const st of reports) {
+      assert.equal(st?.cpu, undefined);
+      assert.equal(st?.topCpu, undefined);
+      assert.equal(st?.cores, undefined);
+      assert.ok(st?.topMem?.length);
+    }
+  }),
+);
+
+test(
+  'another value shown while the CPU shows is read at once with the CPU use, and needs no follow-up',
+  withClock(async () => {
+    const { r, calls, status, reports } = reader();
+    r.configure({ show: { ...ALL_STATS_SHOWN, disk: false }, intervalMs: 30_000 });
+    await twoReadings(calls, status);
+    mock.timers.tick(5_000);
+    r.configure({ show: ALL_STATS_SHOWN, intervalMs: 30_000 });
+    await flush();
+    assert.equal(calls.length, 3);
+    assert.ok(calls[2].script.includes('df -P -k -l'));
+    calls[2].resolve(
+      linux2.replace('C\t1200\t10800', 'C\t1500\t11600') + 'D\t/dev/sda2 81987992 47170584 30606720 61% /\n',
+    );
+    await flush();
+    const last = reports.at(-1);
+    assert.equal(last?.cpu, 37.5);
+    assert.equal(last?.disks?.length, 1);
+    assert.ok(!reports.includes(null));
+    mock.timers.tick(1_000);
+    await flush();
+    assert.equal(calls.length, 3);
+  }),
+);
+
+test(
+  'the CPU shown again has no sample to compare with: it is read at once and again 1 s later, which brings its use',
+  withClock(async () => {
+    const { r, calls, status, reports } = reader();
+    r.configure({ show: { ...ALL_STATS_SHOWN, cpu: false }, intervalMs: 30_000 });
+    await twoReadings(calls, status);
+    mock.timers.tick(5_000);
+    r.configure({ show: ALL_STATS_SHOWN, intervalMs: 30_000 });
+    await flush();
+    assert.equal(calls.length, 3);
+    calls[2].resolve(linux1);
+    await flush();
+    assert.equal(reports.at(-1)?.cpu, undefined);
+    mock.timers.tick(1_000);
+    await flush();
+    assert.equal(calls.length, 4);
+    calls[3].resolve(linux2);
+    await flush();
+    assert.equal(reports.at(-1)?.cpu, 25);
+    assert.ok(!reports.includes(null));
+  }),
+);
+
+test(
+  'a value hidden keeps the waiting reading at its time, and that reading leaves its command out',
+  withClock(async () => {
+    const { r, calls, status, reports } = reader();
+    await twoReadings(calls, status);
+    assert.ok(calls[1].script.includes('df -P -k -l'));
+    mock.timers.tick(2_000);
+    r.configure({ show: { ...ALL_STATS_SHOWN, disk: false }, intervalMs: 5_000 });
+    await flush();
+    mock.timers.tick(2_999);
+    await flush();
+    assert.equal(calls.length, 2);
+    mock.timers.tick(1);
+    await flush();
+    assert.equal(calls.length, 3);
+    assert.ok(!calls[2].script.includes('df -P -k -l'));
+    assert.ok(!reports.includes(null));
   }),
 );
