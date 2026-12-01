@@ -37,7 +37,7 @@
 
 - [x] 6.1 Run `/opsx:verify` and fix what it reports through the artifacts.
 - [x] 6.2 The adversarial review does not apply: the change only rearranges the web panel's markup and styles, and touches no message or job payload, no dependency wiring and no migration.
-- [ ] 6.3 Open the pull request with `/ka:commit --pr`.
+- [x] 6.3 Open the pull request with `/ka:commit --pr`.
 - [ ] 6.4 Run `/ka:review-pr` in rounds as the bounded review loop says, recording each with `ka review-rounds record`; tick once `ka review-rounds gate` passes and the pending suggestions have gone through `ka-evaluator`.
 
 ## 7. Feature catalogue
