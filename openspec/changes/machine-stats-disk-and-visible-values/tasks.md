@@ -65,7 +65,7 @@
   - With 3 expected it failed («expected: 3, actual: 2»); with 2 it passes.
 - [x] 6b.3 Check by hand, against the isolated hub, that unticking «CPU» and «Temperatura» in a row, faster than the broadcast, leaves both unticked and both values hidden; record what was seen here.
   - Clicking «CPU» and «Temperatura» in one browser task, before any broadcast could come back, left both unticked; the hub saved `cpu: false, mem: true, temp: false, disk: true`, and the lines read «3 espacios · Mem 15 % · Disco 61 %» and «1 espacio · Mem 71 % · Disco 95 %».
-- [ ] 6b.4 Commit the group with `/ka:commit` once `pnpm --filter server test` and `pnpm --filter web typecheck` pass.
+- [x] 6b.4 Commit the group with `/ka:commit` once `pnpm --filter server test` and `pnpm --filter web typecheck` pass.
 
 ## 7. Tests, typecheck and checks
 
@@ -88,7 +88,8 @@
 
 - [x] 9.1 Run `/opsx:verify` and fix what it reports through the artifacts.
   - 30/41 tasks done, the 11 left are the review loop, the catalogue, the human review and the archive. The 5 ADDED and 5 MODIFIED requirements of `machine-stats` and the 3 MODIFIED of `machine-head` are implemented; their server scenarios have tests in `server/src/machine-stats.test.ts` and `server/src/settings.test.ts`, and the panel's were checked by hand (6.3). The REMOVED switch is gone from `Settings.tsx`, `settings.ts` and `index.ts`, its saved key migrated. D1 to D8 followed; D7 now records the line starting under the chevron. No issue to fix; the adversarial review decision still holds (payload, settings migration and wiring changed).
-- [ ] 9.2 Run `/ka:adversarial-review machine-stats-disk-and-visible-values`: it applies because the change alters the `MachineStats` message payload and the `HubSettings` payload (removing `machineStats`, with the migration of the saved setting), and the readers' wiring in `server/src/index.ts`.
+- [x] 9.2 Run `/ka:adversarial-review machine-stats-disk-and-visible-values`: it applies because the change alters the `MachineStats` message payload and the `HubSettings` payload (removing `machineStats`, with the migration of the saved setting), and the readers' wiring in `server/src/index.ts`.
+  - One MEDIUM: two checkboxes changed before the hub's broadcast undid each other; fixed through D6 and group 6b. Six LOW: the test without a count and task 2.1 left unticked, fixed in 6b; left as they are, not blocking: a Docker container's bind-mounted `/etc/hosts` listed as a disk, read-only volumes (a mounted DMG, a CD) listed at 100 %, a hung local mount on macOS failing each reading without a time limit on `df`, and the unchecked key casts (`Object.keys(...) as …`). The fix sends the same payload and touches no wiring nor migration, so the review does not run again.
 - [ ] 9.3 Open the pull request with `/ka:commit --pr`.
 - [ ] 9.4 Run `/ka:review-pr` in rounds as the bounded review loop says; tick only once `ka review-rounds gate` passes and the pending suggestions went through `ka-evaluator`.
 
