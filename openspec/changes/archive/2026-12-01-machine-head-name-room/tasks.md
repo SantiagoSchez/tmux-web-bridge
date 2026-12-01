@@ -60,11 +60,12 @@
 
 ## 9. Human review
 
-- [ ] 9.1 Ask the owner, with `AskUserQuestion`, who reviews the pull request, and record the answer here; wait for the approval or the owner taking it as good.
+- [x] 9.1 Ask the owner, with `AskUserQuestion`, who reviews the pull request, and record the answer here; wait for the approval or the owner taking it as good.
+  - The owner took the pull request as good, without a manual review (2026-12-01).
 
 ## 10. features-check before the archive
 
-- [ ] 10.1 Run `ka features-check --strict` as the last task before `/opsx:archive` and verify it exits 0.
+- [x] 10.1 Run `ka features-check --strict` as the last task before `/opsx:archive` and verify it exits 0.
 
 ## Workflow follow-up
 

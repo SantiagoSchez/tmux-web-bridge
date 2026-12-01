@@ -22,21 +22,37 @@
         "question": 0,
         "nitpick": 0
       }
+    },
+    {
+      "n": 2,
+      "budgetRound": 2,
+      "mode": "incremental",
+      "sha": "5cf6773279ef8a8418bae585f060249f39e3a29c",
+      "counted": true,
+      "source": "review-pr",
+      "at": "2026-12-01T11:17:52.547Z",
+      "counts": {
+        "critical": 0,
+        "required": 0,
+        "suggestion": 0,
+        "question": 0,
+        "nitpick": 0
+      }
     }
   ],
   "findings": [
     {
+      "line": 937,
       "id": "R1-01",
       "severity": "REQUIRED",
       "path": "web/src/styles.css",
       "symbol": ".host-line",
-      "line": 937,
       "title": "The machine's line covers the bottom of the head's buttons",
       "origin": "introduced",
       "round": 1,
       "sha": "86293ba3e1d929c527b3b1b47e06737879df373e",
-      "state": "open",
-      "fixedIn": null,
+      "state": "fixed",
+      "fixedIn": 2,
       "reopened": 0,
       "reason": null,
       "score": null,
@@ -44,17 +60,17 @@
       "followUp": null
     },
     {
+      "line": 7,
       "id": "R1-02",
       "severity": "REQUIRED",
       "path": "openspec/changes/machine-head-name-room/specs/machine-stats/spec.md",
       "symbol": null,
-      "line": 7,
       "title": "The load on/off requirement still says the line disappears when the load is off",
       "origin": "introduced",
       "round": 1,
       "sha": "86293ba3e1d929c527b3b1b47e06737879df373e",
-      "state": "open",
-      "fixedIn": null,
+      "state": "fixed",
+      "fixedIn": 2,
       "reopened": 0,
       "reason": null,
       "score": null,
@@ -62,17 +78,17 @@
       "followUp": null
     },
     {
+      "line": 75,
       "id": "R1-03",
       "severity": "SUGGESTION",
       "path": "README.md",
       "symbol": null,
-      "line": 75,
       "title": "README implies the single-machine line shows the state",
       "origin": "introduced",
       "round": 1,
       "sha": "86293ba3e1d929c527b3b1b47e06737879df373e",
-      "state": "open",
-      "fixedIn": null,
+      "state": "fixed",
+      "fixedIn": 2,
       "reopened": 0,
       "reason": null,
       "score": null,
