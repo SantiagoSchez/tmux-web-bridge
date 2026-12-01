@@ -82,20 +82,24 @@
   - One MEDIUM: two code comments still said the load is read every 5 s (the `machineStats` message's, which also missed the null of turning it off, and the panel signal's), against the note of 8.1; fixed through task 8.3. Four LOW: the «Condensada» view left the line 0.5 px under the name (fixed, 6.5); a JSDoc separated from `sanitizeAddresses` (fixed, 8.3); no test of a new interval while a reading runs (added, 4.5); the double casts in the settings tests, which follow the file's existing cases (left as they are). The fixes change comments, CSS and a test, not the payload, the wiring or a migration, so the review does not run again; the checks of 7.1 pass again (685 server tests, both typechecks).
 - [x] 9.3 Open the pull request with `/ka:commit --pr`.
   - PR #109; the changelog entry references it.
-- [ ] 9.4 Run `/ka:review-pr` in rounds as the bounded review loop says; tick only once `ka review-rounds gate` passes and pending suggestions have gone through `ka-evaluator`.
-  - Round 1 (full, 6457690): 1 REQUIRED, 1 NITPICK; the gate shows R1-01 open.
+- [x] 9.4 Run `/ka:review-pr` in rounds as the bounded review loop says; tick only once `ka review-rounds gate` passes and pending suggestions have gone through `ka-evaluator`.
+  - Round 1 (full, 6457690): 1 REQUIRED, 1 NITPICK; the gate shows R1-01 open (fixed in 9.5).
+  - Round 2 (incremental, d9cce06): R1-01 and R1-02 resolved; one new NITPICK (the new requirement's last sentence does not repeat that a first reading under way is followed by the 1 s follow-up, which its previous sentence says), dropped. The gate passes on d9cce06; no suggestion is pending, so `ka-evaluator` has nothing to score.
 - [x] 9.5 Fix R1-01 of round 1 through the artifacts: the interval requirement did not say that the second reading 1 s after a connection keeps its second, nor that a reading under way is followed at the new interval (design D2 did); re-verify and commit.
   - The delta spec splits the requirement: «The owner chooses how often the load is read» keeps the settings and the choice; the new «A new interval applies to the reading already waiting» holds the reschedule rule, both exceptions and four scenarios. `openspec validate --strict` passes; the proposal counts three new requirements. No code changes: the four scenarios map to «from 60 s to 2 s…», «from 5 s to 30 s…», «a new interval while a reading runs…» and «a new interval leaves the follow-up…», the last one extended to check the reading after the follow-up comes 30 s later (it fails with a 5 s timer). The NITPICK is fixed too: the server standard says `configure` takes the `StatsConfig` that `statsConfig` builds. Server tests: 685 pass.
 
 ## 10. Feature catalogue
 
-- [ ] 10.1 Run `/ka:update-features machine-stats-settings` for the renamed, modified and added `machine-stats` requirements.
-- [ ] 10.2 Run `ka features-check --strict` and verify it exits 0.
-- [ ] 10.3 Commit the catalogue with `/ka:commit`.
+- [x] 10.1 Run `/ka:update-features machine-stats-settings` for the renamed, modified and added `machine-stats` requirements.
+  - In «Carga de las máquinas» of `docs/FEATURES.md`: «Lectura cada 5 segundos» renamed to «Lectura al intervalo elegido», with the new anchor (the delta's RENAMED entry names the pair) and its body rewritten; «Lo que falta se omite solo» takes the two-interval rule; three new sections after the first one: «Apagar la carga», «Cada cuánto se lee» and «Un intervalo nuevo vale desde ya». The area's index line mentions the settings.
+- [x] 10.2 Run `ka features-check --strict` and verify it exits 0.
+  - Exit 0: 190 sections verified.
+- [x] 10.3 Commit the catalogue with `/ka:commit`.
 
 ## 11. E2E pipeline
 
-- [ ] 11.1 The project has no E2E suite: this step does not apply; record it here.
+- [x] 11.1 The project has no E2E suite: this step does not apply; record it here.
+  - Not applicable: `ka scope` reports no E2E suite.
 
 ## 12. Human review
 
