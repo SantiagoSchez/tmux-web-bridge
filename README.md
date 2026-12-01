@@ -271,6 +271,8 @@ Con el clon en una release, `git pull` ya no funciona («You are not currently o
 - El servidor central entra en las máquinas con su propia clave, limitable con `from=`. `config.yaml`, `notify.env` y las claves VAPID se guardan con permisos 600.
 - La extensión de Trello solo llega a `/api/ext/*`, y solo con su token (`Authorization: Bearer`). El servidor central guarda su hash en `ext-token.json`, con permisos 600; revocarlo en Ajustes lo invalida al momento. La API key y el token de Trello se guardan en `trello.json`, también con permisos 600, y no vuelven a salir del servidor central.
 
+Si encuentras una vulnerabilidad, infórmala por el formulario privado de GitHub, no en un issue público: lo explica [`SECURITY.md`](SECURITY.md).
+
 ### API de la extensión de Trello
 
 La usa [`trello-extension/`](trello-extension/README.md). Todas con `Authorization: Bearer <token>`, desde cualquier origen:
