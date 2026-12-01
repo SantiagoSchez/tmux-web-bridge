@@ -1,17 +1,18 @@
 // A machine's load (CPU, memory, temperature, cores and heaviest processes), read by the hub
-// every 5 seconds with one script over the machine's SSH connection, apart from the tmux poll.
-// The script prints cumulative counters; the hub diffs two samples to get the CPU use of the
-// last interval, for the machine and for each process, as a share of the whole machine.
+// at the interval of its settings (5 seconds by default) with one script over the machine's
+// SSH connection, apart from the tmux poll. The script prints cumulative counters; the hub
+// diffs two samples to get the CPU use of the last interval, for the machine and for each
+// process, as a share of the whole machine.
 
 import type { HostInfo, MachineStats } from '../../shared/types.js';
 import { EXTRA_PATH, shQuote } from './exec.js';
 
-/** How often a connected machine is read, and how soon after its first reading (to know the CPU use). */
+/** How often a connected machine is read unless the settings say otherwise, and how soon after its first reading (to know the CPU use). */
 export const STATS_INTERVAL_MS = 5_000;
 export const STATS_FOLLOW_UP_MS = 1_000;
 /** One reading's time limit. */
 export const STATS_TIMEOUT_MS = 4_000;
-/** Without a successful reading for this long, the machine's load is no longer shown. */
+/** Without a successful reading for this long (or two intervals, if longer), the machine's load is no longer shown. */
 export const STATS_STALE_MS = 30_000;
 
 /** What the reader needs of a HostMonitor. */
@@ -20,21 +21,34 @@ export interface StatsHost {
   exec: { shell(script: string, timeoutMs?: number): Promise<string> };
 }
 
+/** The hub's settings of the machines' load, as a reader takes them. */
+export interface StatsConfig {
+  enabled: boolean;
+  intervalMs: number;
+}
+
 /**
- * Reads one machine's load while it is connected: at once, a second later (the CPU use needs
- * two samples), then every 5 seconds, never two readings at a time. Reports each reading, and
- * null when the machine stops being connected or no reading has succeeded for 30 seconds.
+ * Reads one machine's load while it is connected and the load is on: at once, a second later
+ * (the CPU use needs two samples), then at the configured interval, never two readings at a
+ * time. Reports each reading, and null when the machine stops being connected, the load is
+ * turned off, or no reading has succeeded for 30 seconds or two intervals, whichever is longer.
  * The hub stops it when the machine leaves; nothing is reported after that.
  */
 export class MachineStatsReader {
   private connected = false;
+  private enabled = true;
+  private intervalMs = STATS_INTERVAL_MS;
   private stopped = false;
   private reading = false;
-  /** Bumped when the machine disconnects or the reader stops: a reading of an older one is dropped. */
+  /** Bumped when the reading stops (disconnection, turned off, stopped): a reading of before is dropped. */
   private generation = 0;
   private timer: NodeJS.Timeout | null = null;
+  /** Whether the waiting reading is the follow-up 1 s after the first one, which a new interval leaves alone. */
+  private followUp = false;
   private prev: StatsSample | null = null;
   private lastOk = 0;
+  /** When the last reading ended, successful or not: a new interval counts from there. */
+  private lastEnd = 0;
   /** Whether the panels show a reading of it (so null is said once). */
   private shown = false;
   private readonly script = statsScript();
@@ -51,40 +65,78 @@ export class MachineStatsReader {
     this.halt();
   }
 
+  /**
+   * The hub's settings, at the start and on every change of any setting. Off stops the reading
+   * like a disconnection; on reads a connected machine at once, as if it had just connected; a
+   * new interval reschedules the waiting reading from the end of the last one.
+   */
+  configure(config: StatsConfig): void {
+    if (config.enabled === this.enabled && config.intervalMs === this.intervalMs) return;
+    const wasActive = this.active;
+    this.enabled = config.enabled;
+    this.intervalMs = config.intervalMs;
+    if (wasActive && !this.active) this.goneOut();
+    else if (!wasActive && this.active) this.start();
+    else if (this.active && this.timer && !this.followUp) {
+      clearTimeout(this.timer);
+      this.schedule(Math.max(0, this.lastEnd + this.intervalMs - Date.now()), false);
+    }
+  }
+
+  private get active(): boolean {
+    return this.connected && this.enabled && !this.stopped;
+  }
+
   private onChange(info: HostInfo): void {
     if (this.stopped) return;
     const ok = info.status === 'ok';
-    if (ok && !this.connected) {
-      this.connected = true;
-      this.lastOk = Date.now();
-      void this.read();
-    } else if (!ok && this.connected) {
-      this.halt();
-      if (this.shown) {
-        this.shown = false;
-        this.report(null);
-      }
+    if (ok === this.connected) return;
+    const wasActive = this.active;
+    this.connected = ok;
+    if (this.active) this.start();
+    else if (wasActive) this.goneOut();
+  }
+
+  /** A first reading, as on a connection. */
+  private start(): void {
+    this.lastOk = Date.now();
+    void this.read();
+  }
+
+  /** The reading stops (disconnected or turned off): the panels stop showing the load. */
+  private goneOut(): void {
+    this.halt();
+    if (this.shown) {
+      this.shown = false;
+      this.report(null);
     }
   }
 
   private halt(): void {
-    this.connected = false;
     this.generation++;
     this.prev = null;
     if (this.timer) clearTimeout(this.timer);
     this.timer = null;
   }
 
+  private schedule(delay: number, followUp: boolean): void {
+    this.followUp = followUp;
+    this.timer = setTimeout(() => {
+      this.timer = null;
+      void this.read();
+    }, delay);
+  }
+
   private async read(): Promise<void> {
-    if (this.reading || !this.connected) return;
+    if (this.reading || !this.active) return;
     this.reading = true;
     const generation = this.generation;
-    let next = STATS_INTERVAL_MS;
+    let followUp = false;
     try {
       const out = await this.host.exec.shell(this.script, STATS_TIMEOUT_MS);
       if (generation !== this.generation) return;
       const sample = parseStats(out, Date.now());
-      if (!this.prev) next = STATS_FOLLOW_UP_MS;
+      followUp = !this.prev;
       const stats = computeStats(this.prev, sample);
       this.prev = sample;
       this.lastOk = Date.now();
@@ -92,16 +144,18 @@ export class MachineStatsReader {
       this.report(stats);
     } catch {
       if (generation !== this.generation) return;
-      if (this.shown && Date.now() - this.lastOk >= STATS_STALE_MS) {
+      if (this.shown && Date.now() - this.lastOk >= Math.max(STATS_STALE_MS, 2 * this.intervalMs)) {
         this.shown = false;
         this.report(null);
       }
     } finally {
       this.reading = false;
       if (generation === this.generation) {
-        if (this.connected) this.timer = setTimeout(() => void this.read(), next);
-      } else if (this.connected) {
-        // It reconnected while this reading of before ran, and its own first reading waited for it.
+        this.lastEnd = Date.now();
+        if (this.active) this.schedule(followUp ? STATS_FOLLOW_UP_MS : this.intervalMs, followUp);
+      } else if (this.active) {
+        // It started again (reconnected, or turned back on) while this reading of before ran,
+        // and its own first reading waited for it.
         void this.read();
       }
     }
