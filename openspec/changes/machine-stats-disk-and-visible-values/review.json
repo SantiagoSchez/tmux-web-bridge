@@ -38,6 +38,22 @@
         "question": 0,
         "nitpick": 0
       }
+    },
+    {
+      "n": 3,
+      "budgetRound": 3,
+      "mode": "final",
+      "sha": "cb430849d61b5b799983844fb23d8a4e4dcf2b8b",
+      "counted": true,
+      "source": "review-pr",
+      "at": "2026-12-01T20:49:32.873Z",
+      "counts": {
+        "critical": 0,
+        "required": 0,
+        "suggestion": 1,
+        "question": 0,
+        "nitpick": 0
+      }
     }
   ],
   "findings": [
@@ -87,12 +103,12 @@
       "origin": "introduced",
       "round": 1,
       "sha": "3b1818e3f59eba3ab4ab93f460dfe6723b1f73e0",
-      "state": "open",
+      "state": "dropped",
       "fixedIn": null,
       "reopened": 0,
       "reason": null,
-      "score": null,
-      "scoreReason": null,
+      "score": 3,
+      "scoreReason": "Casting Object.keys to a key type is a common TypeScript pattern and is safe here: configure only receives a MachineStatsShow that sanitizeStatsShow has rebuilt with exactly four keys, and in visibleStats the cast only feeds a delete of undefined values. The shared key list is a tidy-up with no defect path, since the object literals already make the compiler flag a missing key everywhere except the panel's STATS_CHOICES.",
       "followUp": null
     },
     {
@@ -105,7 +121,7 @@
       "origin": "introduced",
       "round": 1,
       "sha": "3b1818e3f59eba3ab4ab93f460dfe6723b1f73e0",
-      "state": "open",
+      "state": "dropped",
       "fixedIn": null,
       "reopened": 0,
       "reason": null,
@@ -141,7 +157,7 @@
       "origin": "introduced",
       "round": 1,
       "sha": "3b1818e3f59eba3ab4ab93f460dfe6723b1f73e0",
-      "state": "open",
+      "state": "dropped",
       "fixedIn": null,
       "reopened": 0,
       "reason": null,
@@ -150,17 +166,17 @@
       "followUp": null
     },
     {
+      "line": 76,
       "id": "R2-01",
       "severity": "REQUIRED",
       "path": "openspec/changes/machine-stats-disk-and-visible-values/tasks.md",
       "symbol": null,
-      "line": 76,
       "title": "The no-connection fix of the load checkboxes was not checked by hand in a browser",
       "origin": "introduced",
       "round": 2,
       "sha": "31336d0d252226b71f1390bb06dbd6e9df7d938d",
-      "state": "open",
-      "fixedIn": null,
+      "state": "fixed",
+      "fixedIn": 3,
       "reopened": 0,
       "reason": null,
       "score": null,

@@ -105,17 +105,18 @@
 - [x] 9.2 Run `/ka:adversarial-review machine-stats-disk-and-visible-values`: it applies because the change alters the `MachineStats` message payload and the `HubSettings` payload (removing `machineStats`, with the migration of the saved setting), and the readers' wiring in `server/src/index.ts`.
   - One MEDIUM: two checkboxes changed before the hub's broadcast undid each other; fixed through D6 and group 6b. Six LOW: the test without a count and task 2.1 left unticked, fixed in 6b; left as they are, not blocking: a Docker container's bind-mounted `/etc/hosts` listed as a disk, read-only volumes (a mounted DMG, a CD) listed at 100 %, a hung local mount on macOS failing each reading without a time limit on `df`, and the unchecked key casts (`Object.keys(...) as …`). The fix sends the same payload and touches no wiring nor migration, so the review does not run again.
 - [x] 9.3 Open the pull request with `/ka:commit --pr`. PR #124.
-- [ ] 9.4 Run `/ka:review-pr` in rounds as the bounded review loop says; tick only once `ka review-rounds gate` passes and the pending suggestions went through `ka-evaluator`.
+- [x] 9.4 Run `/ka:review-pr` in rounds as the bounded review loop says; tick only once `ka review-rounds gate` passes and the pending suggestions went through `ka-evaluator`.
+  - Round 1 (full, `3b1818e`): 2 REQUIRED (the CPU dropped from the immediate reading when another value was shown; the checkboxes did not check `wsStatus`), fixed in group 6c. Round 2 (incremental, `31336d0`): both resolved, 1 REQUIRED (the no-connection fix not checked by hand), fixed in 6c.5. Round 3 (final, `cb43084`): approved, no new finding. `ka review-rounds gate` passes on `cb43084`. The suggestion R1-03 (a shared list of the four keys) scored 3 and is dropped.
 
 ## 10. Feature catalogue
 
-- [ ] 10.1 Run `/ka:update-features machine-stats-disk-and-visible-values` to update the machines' load and machine head sections of `docs/FEATURES.md`.
-- [ ] 10.2 Run `ka features-check --strict` and verify it exits 0.
-- [ ] 10.3 Commit it with `/ka:commit`.
+- [x] 10.1 Run `/ka:update-features machine-stats-disk-and-visible-values` to update the machines' load and machine head sections of `docs/FEATURES.md`.
+- [x] 10.2 Run `ka features-check --strict` and verify it exits 0.
+- [x] 10.3 Commit it with `/ka:commit`.
 
 ## 11. E2E pipeline
 
-- [ ] 11.1 The project has no E2E suite; this step does not apply.
+- [x] 11.1 The project has no E2E suite; this step does not apply.
 
 ## 12. Human review
 

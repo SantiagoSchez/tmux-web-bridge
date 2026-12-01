@@ -1043,23 +1043,38 @@ Un programa a pantalla completa, como Claude Code o un editor, no avisa de si es
 ### Lectura al intervalo elegido
 <!-- capability: machine-stats; requirement: the-hub-reads-each-connected-machine-s-load-at-the-chosen-interval -->
 
-Mientras la carga está encendida y una máquina está conectada, el servidor central lee su carga cada cierto tiempo, 5 segundos si no se ha elegido otro, y la manda a todos los paneles abiertos. Con 30 segundos, por ejemplo, no vuelve a leerla a los 5. Al conectarse, la lee una vez y otra un segundo después, para que el uso de CPU salga sin esperar un intervalo entero. Por eso la CPU aparece un momento después que la memoria.
+Mientras se muestre al menos un valor de la carga y una máquina esté conectada, el servidor central lee su carga cada cierto tiempo, 5 segundos si no se ha elegido otro, y la manda a todos los paneles abiertos. Con 30 segundos, por ejemplo, no vuelve a leerla a los 5. Al conectarse, la lee una vez y otra un segundo después, para que el uso de CPU salga sin esperar un intervalo entero. Por eso la CPU aparece un momento después que la memoria.
 
 Una máquina sin conexión no se lee: en cuanto el servidor central la pierde, deja de leerla y los paneles dejan de mostrar su carga.
 
-### Apagar la carga
-<!-- capability: machine-stats; requirement: the-owner-turns-the-machines-load-on-or-off -->
+### Qué valores se ven
+<!-- capability: machine-stats; requirement: the-owner-chooses-which-of-the-load-s-values-show -->
 
-En Ajustes › Máquinas, «Carga de las máquinas» enciende o apaga la carga de todas las máquinas a la vez. Viene encendida y vale igual para todos los dispositivos. Apagada, el servidor central no lee ninguna máquina, así que no les cuesta nada, y todos los paneles abiertos dejan de mostrar los valores de carga y su detalle: bajo el nombre de cada máquina queda solo su estado, como «3 espacios». Un panel que se abre con la carga apagada no recibe ninguna, y una máquina que se conecta entonces no se lee.
+En Ajustes › Máquinas, «Carga de las máquinas» tiene una casilla por valor: «CPU», «Memoria», «Temperatura» y «Disco». Vienen las cuatro marcadas y valen igual para todos los dispositivos; no hay otro interruptor para la carga. Al desmarcar «Temperatura», todos los paneles abiertos pasan de «⧉ 3 · CPU 23 % · Mem 61 % · 54 °C · Disco 72 %» a «⧉ 3 · CPU 23 % · Mem 61 % · Disco 72 %», donde ⧉ es el icono de los espacios.
 
-Al volver a encenderla, el servidor central lee al momento cada máquina conectada, y otra vez un segundo después, como si acabara de conectarse; los valores vuelven a salir detrás del estado. Un servidor central de antes de estos ajustes la tiene encendida, cada 5 segundos.
+Un servidor central de antes de estos ajustes enseña los cuatro, cada 5 segundos; uno que tenía la carga apagada arranca con las cuatro casillas desmarcadas y no lee ninguna máquina. Un panel que se abre con las cuatro desmarcadas no muestra valores de carga.
+
+### Lo que no se ve no se lee
+<!-- capability: machine-stats; requirement: a-hidden-value-is-not-read -->
+
+El servidor central no lee en la máquina lo que solo necesita un valor oculto: con «Disco» desmarcado no ejecuta `df`, con «Temperatura» desmarcada no mira los sensores ni ejecuta `macmon`, sin «Memoria» no lee la memoria, sin «CPU» no lee la CPU ni los núcleos, y sin «CPU» ni «Memoria» no lista los procesos. Una lectura nunca trae un valor oculto: en un Mac con «CPU» desmarcada y «Memoria» marcada llegan la memoria y los procesos por memoria, sin uso de CPU, sin procesos por CPU y sin núcleos.
+
+### Sin ningún valor, la carga se apaga
+<!-- capability: machine-stats; requirement: with-every-value-hidden-the-load-is-off -->
+
+Con las cuatro casillas desmarcadas, el servidor central no lee ninguna máquina, así que no les cuesta nada, y todos los paneles abiertos dejan de mostrar los valores de carga y su detalle: bajo el nombre de cada máquina queda solo su estado. Una máquina que se conecta entonces tampoco se lee.
+
+### Un valor que vuelve se lee al momento
+<!-- capability: machine-stats; requirement: a-value-shown-again-is-read-at-once -->
+
+Al marcar un valor que estaba oculto, el servidor central lee al momento cada máquina conectada, sin esperar al intervalo, y mientras tanto sigue enseñando lo que ya se veía. Con lecturas cada 30 segundos, marcar «Disco» trae «Disco n %» a la línea enseguida. Si la CPU ya se veía, esa lectura la sigue trayendo y no desaparece de la línea. Si lo que vuelve es la propia CPU, o no se veía nada, hace falta otra lectura un segundo después para calcularla, como al conectarse una máquina.
 
 ### Cada cuánto se lee
 <!-- capability: machine-stats; requirement: the-owner-chooses-how-often-the-load-is-read -->
 
-Mientras la carga está encendida, Ajustes › Máquinas ofrece «Cada cuánto se lee»: 2, 5, 10, 30 o 60 segundos, 5 por defecto. Vale igual para todos los dispositivos. Leer más a menudo tiene la carga más al día, pero es un comando más en cada máquina cada vez.
+Mientras se muestre al menos un valor de la carga, Ajustes › Máquinas ofrece «Cada cuánto se lee»: 2, 5, 10, 30 o 60 segundos, 5 por defecto. Vale igual para todos los dispositivos. Leer más a menudo tiene la carga más al día, pero es un comando más en cada máquina cada vez.
 
-Cualquier otro valor se ignora y el intervalo se queda como estaba. Con la carga apagada, la elección no sale.
+Cualquier otro valor se ignora y el intervalo se queda como estaba. Con las cuatro casillas desmarcadas, la elección no sale.
 
 ### Un intervalo nuevo vale desde ya
 <!-- capability: machine-stats; requirement: a-new-interval-applies-to-the-reading-already-waiting -->
@@ -1087,24 +1102,31 @@ La temperatura es la de la CPU, nunca la de otras piezas: los sensores del disco
 
 En un Mac, la temperatura sale de `macmon`, la media de la CPU que da, redondeada (47,6 °C se ve como 48 °C). Un Mac sin `macmon` instalado no muestra temperatura, pero sí todo lo demás.
 
+### Uso del disco
+<!-- capability: machine-stats; requirement: the-disk-use-is-the-main-disk-s-with-every-local-disk-listed -->
+
+Cada lectura trae los discos locales de la máquina con su punto de montaje, su tamaño, lo usado y lo libre. El disco principal es `/` en Linux y el volumen de datos (`/System/Volumes/Data`) en un Mac, o `/` si no lo tiene. El uso se cuenta como lo cuenta `df`, sobre lo usado más lo libre, así que el espacio reservado no cuenta: un disco de 100 GB con 60 GB usados y 35 GB libres está al 63 %.
+
+En Linux salen el principal y cada sistema de ficheros de un dispositivo, una vez por dispositivo y sin los de tipo loop (los de los snaps): con `/` en un disco, `/mnt/data` en otro, `/run` en memoria y un snap, salen `/` y `/mnt/data`. Un contenedor cuyo `/` es un dataset de ZFS también tiene `/` como principal. En un Mac salen el volumen de datos y los de `/Volumes`, como un disco USB, sin los volúmenes internos del sistema. Las unidades de red no se leen ni se consultan.
+
 ### Lo que falta se omite solo
 <!-- capability: machine-stats; requirement: a-value-the-machine-cannot-give-is-left-out-alone -->
 
-Si una máquina no puede dar un valor (la CPU, la memoria, la temperatura, los núcleos o los procesos), ese valor no sale y los demás sí. Un contenedor sin sensores de CPU, por ejemplo, muestra su CPU, su memoria, sus núcleos y sus procesos, sin temperatura.
+Si una máquina no puede dar un valor (la CPU, la memoria, la temperatura, los núcleos, los procesos o los discos), ese valor no sale y los demás sí. Un contenedor sin sensores de CPU, por ejemplo, muestra su CPU, su memoria, sus núcleos, sus procesos y sus discos, sin temperatura; una máquina cuyo `df` no da nada lo muestra todo menos los discos.
 
 Si una lectura falla entera o tarda más de la cuenta, se sigue viendo la anterior y la máquina sigue funcionando en el panel como siempre. Si pasan 30 segundos sin ninguna lectura buena, o dos intervalos si eso es más, la carga deja de verse hasta que vuelva a leerse. Con lecturas cada 60 segundos, un fallo suelto no la oculta: deja de verse si también falla la lectura de dos minutos después de la última buena.
 
 ### La línea bajo cada máquina
 <!-- capability: machine-stats; requirement: the-list-shows-a-machine-s-load-under-its-name -->
 
-Bajo el nombre de cada máquina conectada con lectura, la línea pequeña que empieza por su estado sigue con los valores que se conocen, en este orden y redondeados: «3 espacios · CPU 23 % · Mem 61 % · 54 °C». Si falta alguno, la línea sale sin él, como «2 espacios · CPU 12 % · Mem 70 %» en un Mac sin `macmon`.
+Bajo el nombre de cada máquina conectada con lectura, la línea pequeña que empieza por su estado sigue con los valores que se conocen y que se han elegido mostrar, en este orden y redondeados: «⧉ 3 · CPU 23 % · Mem 61 % · 54 °C · Disco 72 %», donde ⧉ es el icono de los espacios y «Disco» es el uso del disco principal. Si falta alguno, la línea sale sin él, como «⧉ 2 · CPU 12 % · Mem 70 % · Disco 40 %» en un Mac sin `macmon`; con «CPU» desmarcada, «⧉ 3 · Mem 61 % · 54 °C · Disco 72 %».
 
 Cuando la lista enseña una sola máquina, sin su nombre, bajo el título «Espacios» salen los valores solos. Una máquina «sin conexión», o que aún no tiene lectura, no muestra valores de carga: su línea se queda con el estado.
 
 ### Valores altos resaltados
 <!-- capability: machine-stats; requirement: high-values-are-set-apart -->
 
-Un uso de CPU o de memoria por encima del 90 % y una temperatura por encima de 80 °C salen en el color de aviso y en negrita, en la línea y en su detalle. La negrita hace que el aviso no dependa solo del color. Una máquina al 95 % de CPU, 40 % de memoria y 85 °C resalta «CPU 95 %» y «85 °C», y deja «Mem 40 %» como siempre. Justo en el umbral (90 % de memoria, 80 °C) no se resalta nada.
+Un uso de CPU, de memoria o de disco por encima del 90 % y una temperatura por encima de 80 °C salen en el color de aviso y en negrita, en la línea y en su detalle. La negrita hace que el aviso no dependa solo del color. Una máquina al 95 % de CPU, 40 % de memoria y 85 °C resalta «CPU 95 %» y «85 °C», y deja «Mem 40 %» como siempre. Con el disco principal al 95 % y `/mnt/data` al 50 %, se resaltan «Disco 95 %» y la fila del disco principal en el detalle, y la de `/mnt/data` sale como siempre. Justo en el umbral (90 % de memoria o de disco, 80 °C) no se resalta nada.
 
 ### El detalle de la carga
 <!-- capability: machine-stats; requirement: the-load-line-s-detail -->
@@ -1115,8 +1137,9 @@ Si dejas el ratón 0,2 segundos sobre la línea de carga de una máquina, al lad
 - Los 5 procesos que más memoria usan, cada uno con su nombre y su tamaño en GB, con un decimal («postgres 1,3 GB»).
 - La memoria usada sobre la total, como «9,8 GB usados de 16,0 GB» en una máquina de 16 GB con 6,2 GB disponibles. Se cuenta igual que el «Mem %» de la línea, así que las dos cifras cuadran.
 - El número de núcleos, como «8 núcleos».
+- Cada disco, el principal primero y luego por punto de montaje, con lo usado sobre el total y su uso: «/ 45,0 GB usados de 78,2 GB · 61 %», «/mnt/data 120,0 GB usados de 931,5 GB · 14 %».
 
-Justo después de conectarse la máquina aún no se conoce la CPU de sus procesos, así que el detalle sale sin esa lista y con todo lo demás. Lo que la máquina no da tampoco sale: si su lectura no trae la memoria disponible, el detalle muestra los núcleos sin la frase de la memoria.
+Justo después de conectarse la máquina aún no se conoce la CPU de sus procesos, así que el detalle sale sin esa lista y con todo lo demás. Lo que la máquina no da tampoco sale: si su lectura no trae la memoria disponible, el detalle muestra los núcleos sin la frase de la memoria. Lo que se ha ocultado en Ajustes tampoco: sin «CPU» se van su lista y los núcleos, y sin «Memoria», su lista y su frase.
 
 ### El detalle se mantiene al día
 <!-- capability: machine-stats; requirement: the-load-line-s-detail-stays-current -->
@@ -1138,7 +1161,7 @@ Cuando la lista enseña varias máquinas, la cabecera de cada una lleva solo la 
 ### La línea con el estado de la máquina
 <!-- capability: machine-head; requirement: the-line-under-the-name-tells-the-machine-s-state -->
 
-Bajo el nombre de cada máquina sale, en pequeño, su estado: «3 espacios» (o «1 espacio») si está conectada, «conectando…» mientras se conecta y «sin conexión» si no responde. Si está conectada y tiene lectura de carga, la línea sigue con los valores: «3 espacios · CPU 23 % · Mem 61 %». Con la carga apagada, o antes de la primera lectura, se queda con el número de espacios. La línea sale también con la máquina plegada y siempre en el mismo sitio, así que la lista no salta cuando llega la carga.
+Bajo el nombre de cada máquina sale, en pequeño, su estado: si está conectada, el icono de los espacios y su número («⧉ 3»), que un lector de pantalla lee «3 espacios» («1 espacio» si hay uno); «conectando…» mientras se conecta, y «sin conexión» si no responde. Si está conectada y tiene lectura de carga, la línea sigue con los valores: «⧉ 3 · CPU 23 % · Mem 61 %». Con todos los valores ocultos, o antes de la primera lectura, se queda con el icono y el número de espacios. La línea sale también con la máquina plegada y siempre en el mismo sitio, así que la lista no salta cuando llega la carga.
 
 ### El error de una máquina sin conexión
 <!-- capability: machine-head; requirement: an-offline-machine-s-error-shows-from-its-line -->
@@ -1153,4 +1176,4 @@ Cuando la lista enseña una sola máquina conectada, sin su nombre y bajo el tí
 ### Los botones conservan sus toques
 <!-- capability: machine-head; requirement: the-line-under-the-head-takes-no-tap-from-the-head-s-buttons -->
 
-La línea con el estado sube hasta pegarse al nombre, pero no les quita ningún toque a los botones de la cabecera: un toque en el borde de abajo de «Nuevo espacio» abre el espacio nuevo, no el detalle de la carga. Tampoco tapa el nombre más allá de su texto: un toque a la derecha de una línea corta, como «3 espacios», pliega la máquina como siempre.
+La línea con el estado sube hasta pegarse al nombre, pero no les quita ningún toque a los botones de la cabecera: un toque en el borde de abajo de «Nuevo espacio» abre el espacio nuevo, no el detalle de la carga. Tampoco tapa el nombre más allá de su texto: un toque a la derecha de una línea corta, como «⧉ 3» con todos los valores ocultos, pliega la máquina como siempre.
