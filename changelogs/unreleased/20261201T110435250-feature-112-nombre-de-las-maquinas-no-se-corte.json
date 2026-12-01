@@ -1,8 +1,0 @@
-{
-  "type": "changed",
-  "scope": "web",
-  "description": "Cambiada la cabecera de cada máquina de la lista para que el nombre no se corte: «N espacios», «conectando…» y «sin conexión» pasan a la línea pequeña de debajo, delante de la carga («3 espacios · CPU 23 % · Mem 61 %»), y una máquina con un solo espacio dice «1 espacio»",
-  "issue": "112",
-  "breaking": false,
-  "pr": "113"
-}

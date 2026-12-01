@@ -4,6 +4,12 @@ Todos los cambios relevantes del proyecto, del más reciente al más antiguo. La
 
 No edites este fichero a mano: cada cambio registra una entrada con `ka changelog add` (la skill `/ka:changelog`), y `/ka:release` compila las entradas pendientes en una sección nueva.
 
+## 1.38.1 - 2026-12-01
+
+### Cambiado
+
+- Cambiada la cabecera de cada máquina de la lista para que su nombre ya no se corte: «3 espacios», «conectando…» o «sin conexión» pasan a la línea pequeña de debajo, delante de la carga («3 espacios · CPU 23 % · Mem 61 %»). Una máquina con un solo espacio dice «1 espacio».
+
 ## 1.38.0 - 2026-12-01
 
 ### Añadido
