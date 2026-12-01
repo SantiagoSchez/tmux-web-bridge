@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict';
 import { execFile } from 'node:child_process';
-import { chmodSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { EventEmitter } from 'node:events';
 import { mock, test } from 'node:test';
-import { ALL_STATS_SHOWN, formatGB, formatPct, memUse, memUsedText, statsItems, visibleStats } from '../../shared/machine-stats.js';
+import { ALL_STATS_SHOWN, diskText, diskUse, formatGB, formatPct, memUse, memUsedText, statsItems, visibleStats } from '../../shared/machine-stats.js';
 import type { HostInfo, MachineStats } from '../../shared/types.js';
 import { computeStats, MachineStatsReader, parseStats, STATS_TIMEOUT_MS, statsScript } from './machine-stats.js';
 
@@ -75,6 +75,44 @@ test("the detail's memory is left out without both the total and the available m
 test('percentages are whole numbers with a space before the sign', () => {
   assert.equal(formatPct(12.5), '13 %');
   assert.equal(formatPct(0.2), '0 %');
+});
+
+// ---- The disk
+
+const mainDisk = (used: number, avail: number, total = used + avail) => ({ mount: '/', total: total * GiB, used: used * GiB, avail: avail * GiB, main: true });
+
+test("a disk's use is the used space over the used and the available, as df counts it", () => {
+  assert.equal(Math.round(diskUse(mainDisk(60, 35, 100))!), 63);
+  assert.equal(diskUse(mainDisk(0, 0)), undefined);
+});
+
+test("the load line ends with the main disk's use, after the temperature", () => {
+  const items = statsItems({
+    at: 0,
+    cpu: 23.4,
+    memTotal: 1000,
+    memAvailable: 388,
+    temp: 54.3,
+    disks: [{ ...mainDisk(1, 1), mount: '/mnt/data', main: false }, mainDisk(72.4, 27.6)],
+  });
+  assert.deepEqual(
+    items.map((i) => i.text),
+    ['CPU 23 %', 'Mem 61 %', '54 °C', 'Disco 72 %'],
+  );
+});
+
+test('a disk above 90 % is high, and one at 90 % as shown is not', () => {
+  assert.equal(statsItems({ at: 0, disks: [mainDisk(95, 5)] })[0].high, true);
+  assert.equal(statsItems({ at: 0, disks: [mainDisk(90.4, 9.6)] })[0].high, false);
+});
+
+test('without a main disk the line has no disk', () => {
+  assert.deepEqual(statsItems({ at: 0, disks: [{ ...mainDisk(1, 1), main: false }] }), []);
+  assert.deepEqual(statsItems({ at: 0, disks: [] }), []);
+});
+
+test("a disk's row in the detail reads the used space over the total and its use", () => {
+  assert.equal(diskText({ mount: '/', total: 78.2 * GiB, used: 45 * GiB, avail: 28.8 * GiB, main: true }), '45,0 GB usados de 78,2 GB · 61 %');
 });
 
 // ---- The values the owner chose to show
@@ -253,6 +291,73 @@ test('a bad macmon line or a temperature outside 1–150 °C gives no temperatur
   assert.equal(parseStats(lines('O\tLinux', 'T\t0', 'T\t61.5'), 0).temp, 61.5);
 });
 
+// ---- The disks: df's lines, and which of them the hub keeps
+
+const KiB = 1024;
+const disk = (mount: string, total: number, used: number, avail: number, main = false) => ({ mount, total: total * KiB, used: used * KiB, avail: avail * KiB, main });
+
+test("on Linux the disks are / and each device-backed filesystem once, loops and memory filesystems left out", () => {
+  const s = parseStats(
+    lines(
+      'O\tLinux',
+      'D\t/dev/sda2 81987992 47170584 30606720 61% /',
+      'D\ttmpfs 5730884 404 5730480 1% /run',
+      'D\t/dev/loop3 56832 56832 0 100% /snap/core/123',
+      'D\t/dev/sdb1 976762584 125829120 850933464 13% /mnt/data/www',
+      'D\t/dev/sdb1 976762584 125829120 850933464 13% /mnt/data',
+      'D\t/dev/sdc1 1000 500 500 50% /media/My Disk',
+    ),
+    0,
+  );
+  assert.deepEqual(s.disks, [
+    disk('/', 81987992, 47170584, 30606720, true),
+    disk('/media/My Disk', 1000, 500, 500),
+    disk('/mnt/data', 976762584, 125829120, 850933464),
+  ]);
+});
+
+test('on Linux a root that is not a device (a ZFS dataset) is still the main disk', () => {
+  const s = parseStats(lines('O\tLinux', 'D\ttank/containers/dev 104857600 20971520 83886080 20% /', 'D\tnone 492 4 488 1% /dev'), 0);
+  assert.deepEqual(s.disks, [disk('/', 104857600, 20971520, 83886080, true)]);
+});
+
+test("on macOS the disks are the data volume and those under /Volumes, without APFS's own volumes", () => {
+  const s = parseStats(
+    lines(
+      'O\tDarwin',
+      'D\t/dev/disk3s1s1 971350180 10983688 386537524 3% /',
+      'D\tdevfs 205 205 0 100% /dev',
+      'D\t/dev/disk3s6 971350180 2097172 386537524 1% /System/Volumes/VM',
+      'D\t/dev/disk3s2 971350180 6276164 386537524 2% /System/Volumes/Preboot',
+      'D\t/dev/disk3s5 971350180 563812532 386537524 60% /System/Volumes/Data',
+      'D\tmap auto_home 0 0 0 100% /System/Volumes/Data/home',
+      'D\t/dev/disk4s1 488245288 244122644 244122644 50% /Volumes/Backup',
+      'D\t/dev/disk3s5 971350180 563812532 386537524 60% /Volumes/.timemachine/abc/2026-12-01-120000.backup',
+      'D\t/dev/disk5s1 488245288 1000 244122644 1% /Volumes/com.apple.TimeMachine.localsnapshots/x',
+    ),
+    0,
+  );
+  assert.deepEqual(s.disks, [
+    disk('/System/Volumes/Data', 971350180, 563812532, 386537524, true),
+    disk('/Volumes/Backup', 488245288, 244122644, 244122644),
+  ]);
+});
+
+test('a Mac without a data volume takes / as its main disk', () => {
+  const s = parseStats(lines('O\tDarwin', 'D\t/dev/disk1s1 488245288 244122644 244122644 50% /'), 0);
+  assert.deepEqual(s.disks, [disk('/', 488245288, 244122644, 244122644, true)]);
+});
+
+test('a df line that does not parse is skipped, and no line leaves no disks', () => {
+  assert.equal(parseStats(lines('O\tLinux', 'D\tFilesystem 1024-blocks Used Available Capacity Mounted on'), 0).disks, undefined);
+  assert.equal(parseStats(lines('O\tLinux'), 0).disks, undefined);
+});
+
+test('the disks are carried from the first reading on', () => {
+  const st = computeStats(null, parseStats(lines('O\tLinux', 'D\t/dev/sda2 100 60 35 64% /'), 0));
+  assert.deepEqual(st.disks, [disk('/', 100, 60, 35, true)]);
+});
+
 // ---- The script itself, run for real with /bin/sh
 
 /** Runs `script` with /bin/sh, `bin` (stub commands) first in PATH. */
@@ -291,6 +396,8 @@ test('on this Linux machine the script reads the cores, the memory and the proce
   assert.ok(s.memTotal && s.memTotal > 0);
   assert.ok(s.memAvailable !== undefined);
   assert.ok(s.procs.length > 0);
+  assert.equal(s.disks?.[0]?.mount, '/');
+  assert.equal(s.disks?.[0]?.main, true);
 });
 
 const fakeProc = {
@@ -365,6 +472,7 @@ const macStubs = {
     '#!/bin/sh\ncat <<EOF\nMach Virtual Memory Statistics: (page size of 16384 bytes)\nPages free:                              100000.\nPages active:                            300000.\nPages inactive:                          150000.\nPages speculative:                        50000.\nPages throttled:                              0.\nEOF\n',
   'bin/ps':
     '#!/bin/sh\ncat <<EOF\n    1   0:12.34  20480 /sbin/launchd\n  612 123:01.50 1048576 /Applications/Foo Bar.app/Contents/MacOS/Foo Bar\nEOF\n',
+  'bin/df': '#!/bin/sh\ncat <<EOF\nFilesystem    1024-blocks      Used Available Capacity  Mounted on\n/dev/disk3s5    971350180 563812532 386537524    60%    /System/Volumes/Data\nEOF\n',
 };
 
 test(
@@ -379,6 +487,7 @@ test(
       'J\t{"temp":{"cpu_temp_avg":47.6}}',
       'P\t1\t0:12.34\t20971520\t/sbin/launchd',
       'P\t612\t123:01.50\t1073741824\t/Applications/Foo Bar.app/Contents/MacOS/Foo Bar',
+      'D\t/dev/disk3s5    971350180 563812532 386537524    60%    /System/Volumes/Data',
     ]);
   }),
 );
@@ -390,6 +499,66 @@ test(
     const out = await sh(statsScript(), join(dir, 'bin'));
     assert.ok(!out.includes('\nJ\t'));
     assert.ok(out.includes('\nN\t10\n'));
+  }),
+);
+
+/** A fake df that logs its arguments to `<dir>/calls` and prints a Linux table, or fails. */
+function fakeDf(dir: string, fail = false): Record<string, string> {
+  const out = fail
+    ? 'echo "df: /mnt/x: Permission denied" >&2; exit 1'
+    : "printf 'Filesystem     1024-blocks     Used Available Capacity Mounted on\\n/dev/sda2 100 60 35 64%% /\\n/dev/sdb1 200 20 180 10%% /mnt/My Data\\n'";
+  return { 'bin/df': `#!/bin/sh\necho "df $*" >> '${dir}/calls'\n${out}\n` };
+}
+
+/** A fake timeout that logs its arguments to `<dir>/calls` and runs the command. */
+const fakeTimeout = (dir: string) => ({ 'bin/timeout': `#!/bin/sh\necho "timeout $*" >> '${dir}/calls'\nshift\nexec "$@"\n` });
+
+const calls = (dir: string) => (existsSync(join(dir, 'calls')) ? readFileSync(join(dir, 'calls'), 'utf8').trim().split('\n') : []);
+const dLines = (out: string) => out.split('\n').filter((l) => l.startsWith('D\t'));
+
+test(
+  "on Linux the script prints df's rows of local filesystems, through a 2 s timeout",
+  withDir(async (dir) => {
+    tree(dir, { ...fakeProc, ...fakeDf(dir), ...fakeTimeout(dir) });
+    const out = await sh(statsScript(dir), join(dir, 'bin'));
+    assert.deepEqual(calls(dir), ['timeout 2 df -P -k -l', 'df -P -k -l']);
+    assert.deepEqual(dLines(out), ['D\t/dev/sda2 100 60 35 64% /', 'D\t/dev/sdb1 200 20 180 10% /mnt/My Data']);
+  }),
+);
+
+test(
+  'on Linux without timeout the script runs df directly',
+  withDir(async (dir) => {
+    tree(dir, { ...fakeProc, ...fakeDf(dir) });
+    // A PATH with only what the script needs, so that the machine's own timeout is not found.
+    for (const cmd of ['uname', 'getconf', 'awk', 'cat']) {
+      const found = ['/usr/bin', '/bin'].map((d) => join(d, cmd)).find((f) => existsSync(f));
+      if (found) symlinkSync(found, join(dir, 'bin', cmd));
+    }
+    const out = await sh(statsScript(dir), undefined, { PATH: join(dir, 'bin') });
+    assert.deepEqual(calls(dir), ['df -P -k -l']);
+    assert.equal(dLines(out).length, 2);
+  }),
+);
+
+test(
+  'on macOS the script runs df on local filesystems without a timeout',
+  withDir(async (dir) => {
+    tree(dir, { ...macStubs, ...fakeDf(dir), ...fakeTimeout(dir) });
+    const out = await sh(statsScript(), join(dir, 'bin'));
+    assert.deepEqual(calls(dir), ['df -P -k -l']);
+    assert.equal(dLines(out).length, 2);
+  }),
+);
+
+test(
+  'a failing df leaves every other line of the reading',
+  withDir(async (dir) => {
+    tree(dir, { ...fakeProc, ...fakeDf(dir, true) });
+    const s = parseStats(await sh(statsScript(dir), join(dir, 'bin')), 0);
+    assert.equal(s.disks, undefined);
+    assert.equal(s.memTotal, 16384 * 1024);
+    assert.equal(s.procs.length, 1);
   }),
 );
 

@@ -2,7 +2,7 @@
 // side list and its detail: the line's items in order, which of them are high, and the
 // number formats. The panel only lays them out.
 
-import type { MachineStats, MachineStatsShow } from './types.js';
+import type { DiskUse, MachineStats, MachineStatsShow } from './types.js';
 
 /** The seconds between two readings the owner can choose (5 by default). */
 export const MACHINE_STATS_INTERVALS = [2, 5, 10, 30, 60] as const;
@@ -46,7 +46,7 @@ export function visibleStats(s: MachineStats, show: MachineStatsShow): MachineSt
 }
 
 /** Above these, as shown (rounded), a value is set apart. */
-export const HIGH = { cpu: 90, mem: 90, temp: 80 } as const;
+export const HIGH = { cpu: 90, mem: 90, temp: 80, disk: 90 } as const;
 
 const GiB = 1024 ** 3;
 
@@ -62,20 +62,41 @@ export function memUsedText(s: MachineStats): string | undefined {
   return `${formatGB(s.memTotal - s.memAvailable)} usados de ${formatGB(s.memTotal)}`;
 }
 
+/** Share of a disk in use, 0–100, as `df` counts it: used over used and available (the space reserved for root is neither). */
+export function diskUse(d: DiskUse): number | undefined {
+  const space = d.used + d.avail;
+  return space > 0 ? (d.used / space) * 100 : undefined;
+}
+
+/** A disk's row in the detail: «45,0 GB usados de 78,2 GB · 61 %». */
+export function diskText(d: DiskUse): string {
+  const pct = diskUse(d);
+  return `${formatGB(d.used)} usados de ${formatGB(d.total)}${pct === undefined ? '' : ` · ${formatPct(pct)}`}`;
+}
+
+/** Whether a disk's use, as shown, is above its threshold. */
+export function diskHigh(d: DiskUse): boolean {
+  const pct = diskUse(d);
+  return pct !== undefined && Math.round(pct) > HIGH.disk;
+}
+
 /** One value of the load line. */
 export interface StatsItem {
-  key: 'cpu' | 'mem' | 'temp';
+  key: 'cpu' | 'mem' | 'temp' | 'disk';
   text: string;
   high: boolean;
 }
 
-/** The load line's values, in order (CPU, memory, temperature), leaving out each one the machine did not give. */
+/** The load line's values, in order (CPU, memory, temperature, the main disk), leaving out each one the machine did not give. */
 export function statsItems(s: MachineStats): StatsItem[] {
   const items: StatsItem[] = [];
   if (s.cpu !== undefined) items.push({ key: 'cpu', text: `CPU ${formatPct(s.cpu)}`, high: Math.round(s.cpu) > HIGH.cpu });
   const mem = memUse(s);
   if (mem !== undefined) items.push({ key: 'mem', text: `Mem ${formatPct(mem)}`, high: Math.round(mem) > HIGH.mem });
   if (s.temp !== undefined) items.push({ key: 'temp', text: `${Math.round(s.temp)} °C`, high: Math.round(s.temp) > HIGH.temp });
+  const main = s.disks?.find((d) => d.main);
+  const disk = main && diskUse(main);
+  if (main && disk !== undefined) items.push({ key: 'disk', text: `Disco ${formatPct(disk)}`, high: diskHigh(main) });
   return items;
 }
 

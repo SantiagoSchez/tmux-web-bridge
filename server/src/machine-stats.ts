@@ -4,7 +4,7 @@
 // diffs two samples to get the CPU use of the last interval, for the machine and for each
 // process, as a share of the whole machine.
 
-import type { HostInfo, MachineStats } from '../../shared/types.js';
+import type { DiskUse, HostInfo, MachineStats } from '../../shared/types.js';
 import { EXTRA_PATH, shQuote } from './exec.js';
 
 /** How often a connected machine is read unless the settings say otherwise, and how soon after its first reading (to know the CPU use). */
@@ -181,6 +181,8 @@ export interface StatsSample {
   memAvailable?: number;
   temp?: number;
   procs: ProcSample[];
+  /** The local disks pickDisks keeps, the main one first; absent without any. */
+  disks?: DiskUse[];
 }
 
 /** How many processes each top list holds. */
@@ -215,11 +217,63 @@ function macmonTemp(json: string): number | undefined {
   }
 }
 
+/** One line of `df -P -k`: the filesystem's source, its mount point, and its sizes in bytes. */
+interface DfRow {
+  source: string;
+  mount: string;
+  total: number;
+  used: number;
+  avail: number;
+}
+
+/**
+ * A `df -P -k` line: source, 1 KiB blocks of total, used and available, capacity, mount point.
+ * Read from the numbers out, so a space inside the source (macOS's «map auto_home») or the mount
+ * point survives. The header and anything else do not match.
+ */
+function dfRow(line: string): DfRow | null {
+  const m = /^(.*?)\s+(\d+)\s+(\d+)\s+(\d+)\s+\d+%\s+(\/.*)$/.exec(line);
+  if (!m) return null;
+  const [, source, total, used, avail, mount] = m;
+  return { source, mount, total: Number(total) * 1024, used: Number(used) * 1024, avail: Number(avail) * 1024 };
+}
+
+/** macOS's data volume, where the owner's files live; / is the read-only system volume. */
+const MAC_DATA = '/System/Volumes/Data';
+
+/**
+ * The disks worth showing, the main one first and the others by mount point. Linux: / whatever
+ * its source (a ZFS dataset, an overlay), and each filesystem on a device that is not a loop
+ * (snaps), once per device, at its shortest mount point (bind mounts). macOS: the data volume
+ * (else /) and the disks under /Volumes, without the hidden ones and Time Machine's snapshots;
+ * the other APFS volumes share the data volume's container.
+ */
+function pickDisks(os: string | undefined, rows: DfRow[]): DiskUse[] {
+  const use = (r: DfRow, main: boolean): DiskUse => ({ mount: r.mount, total: r.total, used: r.used, avail: r.avail, main });
+  let main: DfRow | undefined;
+  let others: DfRow[] = [];
+  if (os === 'Darwin') {
+    main = rows.find((r) => r.mount === MAC_DATA) ?? rows.find((r) => r.mount === '/');
+    others = rows.filter((r) => r.mount.startsWith('/Volumes/') && !/^\/Volumes\/\./.test(r.mount) && !r.mount.includes('com.apple.TimeMachine'));
+  } else {
+    main = rows.find((r) => r.mount === '/');
+    const seen = new Set(main ? [main.source] : []);
+    for (const r of [...rows].sort((a, b) => a.mount.length - b.mount.length)) {
+      if (r === main || !r.source.startsWith('/dev/') || r.source.startsWith('/dev/loop') || seen.has(r.source)) continue;
+      seen.add(r.source);
+      others.push(r);
+    }
+  }
+  others = others.filter((r) => r !== main).sort((a, b) => (a.mount < b.mount ? -1 : a.mount > b.mount ? 1 : 0));
+  return [...(main ? [use(main, true)] : []), ...others.map((r) => use(r, false))];
+}
+
 /** Reads the script's tagged lines (see statsScript); a line that does not parse is skipped. */
 export function parseStats(out: string, at: number): StatsSample {
   const s: StatsSample = { at, procs: [] };
   const temps: number[] = [];
   const procLines: string[][] = [];
+  const dfRows: DfRow[] = [];
   for (const line of out.split('\n')) {
     const f = line.split('\t');
     switch (f[0]) {
@@ -259,9 +313,16 @@ export function parseStats(out: string, at: number): StatsSample {
       case 'P':
         procLines.push(f);
         break;
+      case 'D': {
+        const row = dfRow(f.slice(1).join('\t'));
+        if (row) dfRows.push(row);
+        break;
+      }
     }
   }
   if (temps.length) s.temp = Math.max(...temps);
+  const disks = pickDisks(s.os, dfRows);
+  if (disks.length) s.disks = disks;
   const mac = s.os === 'Darwin';
   for (const f of procLines) {
     const pid = num(f[1]);
@@ -290,6 +351,7 @@ export function computeStats(prev: StatsSample | null, cur: StatsSample): Machin
     stats.memAvailable = cur.memAvailable;
   }
   if (cur.temp !== undefined) stats.temp = cur.temp;
+  if (cur.disks) stats.disks = cur.disks;
   stats.topMem = [...cur.procs]
     .sort((a, b) => b.rss - a.rss)
     .slice(0, TOP)
@@ -327,7 +389,9 @@ const clamp = (n: number) => Math.min(100, Math.max(0, n));
 /**
  * The script that reads a machine's load, one tagged value per line (parseStats reads them):
  * O os · N cores · C busy and total ticks (Linux) · M total and available bytes · T a CPU
- * sensor in °C (Linux) · J macmon's JSON line (macOS) · P pid, CPU counter, resident bytes, name.
+ * sensor in °C (Linux) · J macmon's JSON line (macOS) · P pid, CPU counter, resident bytes, name ·
+ * D a row of `df -P -k -l` (local filesystems only, so a hung network mount is never asked;
+ * on Linux within 2 s, when `timeout` is there).
  * Every command's errors are dropped, so what a machine lacks only leaves its line out.
  * `root` prefixes /proc and /sys for the tests; the hub always reads the real ones.
  */
@@ -365,6 +429,7 @@ Linux)
     if(split(substr(l,c+2),f," ")<22) next
     printf "P\t%s\t%.0f\t%.0f\t%s\n", substr(l,1,o-2), f[12]+f[13], f[22]*pg, substr(l,o+1,c-o-1)
   }'
+  if command -v timeout >/dev/null 2>&1; then timeout 2 df -P -k -l; else df -P -k -l; fi 2>/dev/null | awk 'NR>1{print "D\t" $0}'
   ;;
 Darwin)
   n=$(sysctl -n hw.ncpu 2>/dev/null) && printf 'N\t%s\n' "$n"
@@ -382,6 +447,7 @@ Darwin)
     sub(/^ *[0-9]+ +[^ ]+ +[0-9]+ /, "", l)
     printf "P\t%s\t%s\t%.0f\t%s\n", pid, t, rss*1024, l
   }'
+  df -P -k -l 2>/dev/null | awk 'NR>1{print "D\t" $0}'
   ;;
 esac
 true`;
