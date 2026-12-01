@@ -1103,6 +1103,7 @@ test(
     await flush();
     calls[1].resolve(mac1.replace('12:03.25', '12:07.25'));
     await flush();
+    assert.equal(reports.length, 2);
     for (const st of reports) {
       assert.equal(st?.cpu, undefined);
       assert.equal(st?.topCpu, undefined);

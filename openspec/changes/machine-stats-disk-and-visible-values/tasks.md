@@ -6,7 +6,7 @@
 
 ## 2. Review the existing tests
 
-- [ ] 2.1 Read `server/src/machine-stats.test.ts` (the load formats of `shared/machine-stats.ts`, the script, `parseStats`, `computeStats` and `MachineStatsReader`) and `server/src/settings.test.ts` (the hub settings), and confirm what still describes the intended behaviour; the web layer has no tests. Record one line per module: «tests up to date» or «tests updated/added in this change».
+- [x] 2.1 Read `server/src/machine-stats.test.ts` (the load formats of `shared/machine-stats.ts`, the script, `parseStats`, `computeStats` and `MachineStatsReader`) and `server/src/settings.test.ts` (the hub settings), and confirm what still describes the intended behaviour; the web layer has no tests. Record one line per module: «tests up to date» or «tests updated/added in this change».
   - `shared/machine-stats.ts` (tested in `server/src/machine-stats.test.ts`): tests updated/added in this change; the line, high-value and format tests are up to date, the disk item, the detail's disk row, `visibleStats` and `sanitizeStatsShow` have none.
   - `server/src/machine-stats.ts`, script, `parseStats` and `computeStats`: tests updated/added in this change; the existing ones are up to date, the `D` lines and the script built from the visible values have none.
   - `server/src/machine-stats.ts`, `MachineStatsReader`: tests updated/added in this change; the tests that configure `enabled` describe the removed switch and are rewritten to `show`.
@@ -58,6 +58,15 @@
     - A hub started from `{"machineStats": false}` shows «CPU», «Memoria», «Temperatura» and «Disco» unticked, no «Cada cuánto se lee», lines with the state alone, and the fake ssh logged no reading in 16 s.
 - [x] 6.4 Commit the group with `/ka:commit` once `pnpm --filter server test` and `pnpm --filter web typecheck` pass.
 
+## 6b. Fix of the adversarial review
+
+- [x] 6b.1 In `web/src/components/Settings.tsx`, build each checkbox's `machineStatsShow` from `hubSettings.value` when it changes and write it into `hubSettings` right before `hub.send` (design D6), so that two boxes changed before the hub's broadcast do not undo each other; verify `pnpm --filter web typecheck` passes.
+- [x] 6b.2 In `server/src/machine-stats.test.ts`, make «a reading never carries a hidden value, even the CPU a Mac computes from its processes» assert the two reports before checking each, so that no report cannot pass it; see it fail with the reports' count wrong, then pass.
+  - With 3 expected it failed («expected: 3, actual: 2»); with 2 it passes.
+- [x] 6b.3 Check by hand, against the isolated hub, that unticking «CPU» and «Temperatura» in a row, faster than the broadcast, leaves both unticked and both values hidden; record what was seen here.
+  - Clicking «CPU» and «Temperatura» in one browser task, before any broadcast could come back, left both unticked; the hub saved `cpu: false, mem: true, temp: false, disk: true`, and the lines read «3 espacios · Mem 15 % · Disco 61 %» and «1 espacio · Mem 71 % · Disco 95 %».
+- [ ] 6b.4 Commit the group with `/ka:commit` once `pnpm --filter server test` and `pnpm --filter web typecheck` pass.
+
 ## 7. Tests, typecheck and checks
 
 - [x] 7.1 Run `pnpm --filter server test` and `pnpm --filter server typecheck` and verify both pass.
@@ -77,7 +86,8 @@
 
 ## 9. Review loop
 
-- [ ] 9.1 Run `/opsx:verify` and fix what it reports through the artifacts.
+- [x] 9.1 Run `/opsx:verify` and fix what it reports through the artifacts.
+  - 30/41 tasks done, the 11 left are the review loop, the catalogue, the human review and the archive. The 5 ADDED and 5 MODIFIED requirements of `machine-stats` and the 3 MODIFIED of `machine-head` are implemented; their server scenarios have tests in `server/src/machine-stats.test.ts` and `server/src/settings.test.ts`, and the panel's were checked by hand (6.3). The REMOVED switch is gone from `Settings.tsx`, `settings.ts` and `index.ts`, its saved key migrated. D1 to D8 followed; D7 now records the line starting under the chevron. No issue to fix; the adversarial review decision still holds (payload, settings migration and wiring changed).
 - [ ] 9.2 Run `/ka:adversarial-review machine-stats-disk-and-visible-values`: it applies because the change alters the `MachineStats` message payload and the `HubSettings` payload (removing `machineStats`, with the migration of the saved setting), and the readers' wiring in `server/src/index.ts`.
 - [ ] 9.3 Open the pull request with `/ka:commit --pr`.
 - [ ] 9.4 Run `/ka:review-pr` in rounds as the bounded review loop says; tick only once `ka review-rounds gate` passes and the pending suggestions went through `ka-evaluator`.

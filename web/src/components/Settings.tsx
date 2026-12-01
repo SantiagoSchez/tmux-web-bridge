@@ -110,6 +110,18 @@ const STATS_CHOICES: [keyof MachineStatsShow, string][] = [
   ['disk', 'Disco'],
 ];
 
+/**
+ * Shows or hides one of the load's values for the whole hub. Built from the settings as they are now and shown here at
+ * once, before the hub sends them back: two boxes changed before that broadcast would otherwise undo each other.
+ */
+function showStat(key: keyof MachineStatsShow, on: boolean): void {
+  const s = hubSettings.value;
+  if (!s) return;
+  const machineStatsShow = { ...s.machineStatsShow, [key]: on };
+  hubSettings.value = { ...s, machineStatsShow };
+  hub.send({ t: 'settings', settings: { machineStatsShow } });
+}
+
 const SECTIONS: { id: SettingsTab; label: string; hint: string }[] = [
   { id: 'device', label: 'Dispositivo', hint: 'Tema, vista de la lista y notificaciones de este dispositivo' },
   { id: 'shortcuts', label: 'Atajos', hint: 'Búsqueda, plegar, nota rápida y dictado' },
@@ -383,7 +395,7 @@ function MachineWideSettings() {
                 <input
                   type="checkbox"
                   checked={s.machineStatsShow[key]}
-                  onChange={(e) => hub.send({ t: 'settings', settings: { machineStatsShow: { ...s.machineStatsShow, [key]: e.currentTarget.checked } } })}
+                  onChange={(e) => showStat(key, e.currentTarget.checked)}
                 />
                 {label}
               </label>
