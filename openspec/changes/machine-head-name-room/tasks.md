@@ -31,12 +31,12 @@
 - [x] 5.1 Add a changelog entry with `/ka:changelog` for the user-visible change (the machine's state moves under its name; «1 espacio»); verify the new file under `changelogs/unreleased/`.
 - [x] 5.2 Run `/ka:update-docs` and verify whether a standards document mentions the machine head's layout or `.host-load`; update it if so, or record that none does.
   - No standards document names `.host-load` or the head's layout; the web standards' «a machine's load line» still holds. The README's «Carga de cada máquina» now says the state opens the line.
-- [ ] 5.3 Commit the group with `/ka:commit` once `pnpm --filter web typecheck` passes.
+- [x] 5.3 Commit the group with `/ka:commit` once `pnpm --filter web typecheck` passes.
 
 ## 6. Review loop
 
-- [ ] 6.1 Run `/opsx:verify` and fix what it reports through the artifacts.
-- [ ] 6.2 The adversarial review does not apply: the change only rearranges the web panel's markup and styles, and touches no message or job payload, no dependency wiring and no migration.
+- [x] 6.1 Run `/opsx:verify` and fix what it reports through the artifacts.
+- [x] 6.2 The adversarial review does not apply: the change only rearranges the web panel's markup and styles, and touches no message or job payload, no dependency wiring and no migration.
 - [ ] 6.3 Open the pull request with `/ka:commit --pr`.
 - [ ] 6.4 Run `/ka:review-pr` in rounds as the bounded review loop says, recording each with `ka review-rounds record`; tick once `ka review-rounds gate` passes and the pending suggestions have gone through `ka-evaluator`.
 
@@ -48,7 +48,7 @@
 
 ## 8. E2E pipeline
 
-- [ ] 8.1 The project has no E2E suite; this step does not apply.
+- [x] 8.1 The project has no E2E suite; this step does not apply.
 
 ## 9. Human review
 
