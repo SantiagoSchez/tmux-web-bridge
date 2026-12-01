@@ -21,15 +21,20 @@
 
 ## 4. Tests, typecheck and checks
 
-- [ ] 4.1 Run `pnpm --filter server test` and `pnpm --filter server typecheck` and verify both pass.
-- [ ] 4.2 Run `pnpm --filter web typecheck` and verify it passes.
-- [ ] 4.3 Run `ka scope`, then `ka features-check` and `ka docs-check` where they apply, and record each result or why it does not apply.
+- [x] 4.1 Run `pnpm --filter server test` and `pnpm --filter server typecheck` and verify both pass.
+  - 687 tests pass, 0 fail; the typecheck exits 0.
+- [x] 4.2 Run `pnpm --filter web typecheck` and verify it passes.
+  - Exits 0.
+- [x] 4.3 Run `ka scope`, then `ka features-check` and `ka docs-check` where they apply, and record each result or why it does not apply.
+  - Both apply. `ka features-check`: 190 sections verified, in sync. `ka docs-check`: no dead reference.
 
 ## 5. Documentation and changelog
 
-- [ ] 5.1 Look for every document that quotes «disponibles de» (README, standards documents) and correct it, or record that none does; the feature catalogue is step 7.
-- [ ] 5.2 Add a changelog entry with `/ka:changelog` (type `changed`, scope `web`, Issue 110) and verify the file it writes.
-- [ ] 5.3 Commit the group with `/ka:commit`.
+- [x] 5.1 Look for every document that quotes «disponibles de» (README, standards documents) and correct it, or record that none does; the feature catalogue is step 7.
+  - `README.md` said «la memoria disponible en GB»; it now says «la memoria usada sobre la total en GB». No standards document mentions it.
+- [x] 5.2 Add a changelog entry with `/ka:changelog` (type `changed`, scope `web`, Issue 110) and verify the file it writes.
+  - `changelogs/unreleased/20261201T091943401-feature-110-memoria-usada-en-el-detalle-de-la-carga.json`.
+- [x] 5.3 Commit the group with `/ka:commit`.
 
 ## 6. Review loop
 
