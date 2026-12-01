@@ -4,6 +4,14 @@ Todos los cambios relevantes del proyecto, del más reciente al más antiguo. La
 
 No edites este fichero a mano: cada cambio registra una entrada con `ka changelog add` (la skill `/ka:changelog`), y `/ka:release` compila las entradas pendientes en una sección nueva.
 
+## 1.38.0 - 2026-12-01
+
+### Añadido
+
+- Bajo el nombre de cada máquina de la lista sale su carga: uso de CPU, uso de memoria y temperatura, como «CPU 23 % · Mem 61 % · 54 °C». Los valores altos (más del 90 % o más de 80 °C) se resaltan. En un Mac, la temperatura solo sale si tiene instalado `macmon` (`brew install macmon`).
+- Con el ratón sobre esa línea, o con un toque en el móvil, se ve su detalle: los 5 procesos que más CPU y más memoria usan, la memoria usada sobre la total («9,8 GB usados de 16,0 GB») y el número de núcleos.
+- En Ajustes › Máquinas, «Carga de las máquinas» la apaga para todas (el servidor central deja de leerlas) y «Cada cuánto se lee» elige entre 2, 5, 10, 30 y 60 segundos; por defecto, cada 5.
+
 ## 1.37.0 - 2026-11-30
 
 ### Añadido
