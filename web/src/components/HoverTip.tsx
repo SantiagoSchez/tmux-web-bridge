@@ -268,7 +268,7 @@ function ProcList({ title, rows }: { title: string; rows: [string, string, boole
         {rows.map(([name, value, high], i) => (
           <li key={i}>
             <span class="tip-proc">{name}</span>
-            <span class={`tip-proc-value ${high ? 'load-high' : ''}`}>{value}</span>
+            <span class={high ? 'tip-proc-value load-high' : 'tip-proc-value'}>{value}</span>
           </li>
         ))}
       </ol>

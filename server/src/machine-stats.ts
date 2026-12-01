@@ -71,7 +71,8 @@ export class MachineStatsReader {
   /**
    * The hub's settings, at the start and on every change of any setting. Every value hidden
    * stops the reading like a disconnection; a value shown again reads a connected machine at
-   * once, as if it had just connected, keeping what the panels show; a value hidden only leaves
+   * once, keeping what the panels show, with the CPU use when the CPU already showed (from the
+   * last sample) and otherwise with the follow-up of a connection; a value hidden only leaves
    * its commands out of the next reading; a new interval reschedules the waiting reading from
    * the end of the last one.
    */
@@ -80,6 +81,8 @@ export class MachineStatsReader {
     const changed = keys.some((k) => config.show[k] !== this.show[k]);
     if (!changed && config.intervalMs === this.intervalMs) return;
     const added = keys.some((k) => config.show[k] && !this.show[k]);
+    // The last sample holds the CPU counters only if the CPU showed; then the next reading still gives its use.
+    const keepPrev = this.show.cpu && config.show.cpu;
     const wasActive = this.active;
     this.intervalMs = config.intervalMs;
     if (changed) {
@@ -89,7 +92,9 @@ export class MachineStatsReader {
     if (wasActive && !this.active) this.goneOut();
     else if (!wasActive && this.active) this.start();
     else if (this.active && added) {
+      const prev = keepPrev ? this.prev : null;
       this.halt();
+      this.prev = prev;
       this.start();
     } else if (this.active && this.timer && !this.followUp) {
       clearTimeout(this.timer);

@@ -67,6 +67,16 @@
   - Clicking «CPU» and «Temperatura» in one browser task, before any broadcast could come back, left both unticked; the hub saved `cpu: false, mem: true, temp: false, disk: true`, and the lines read «3 espacios · Mem 15 % · Disco 61 %» and «1 espacio · Mem 71 % · Disco 95 %».
 - [x] 6b.4 Commit the group with `/ka:commit` once `pnpm --filter server test` and `pnpm --filter web typecheck` pass.
 
+## 6c. Fix of review round 1
+
+- [x] 6c.1 In `server/src/machine-stats.test.ts`, add a reader test: with every value shown but the disk, a Linux machine read twice, ticking «Disco» gives a reading at once that carries the CPU use and the disks, with no follow-up 1 second later (requirement «A value shown again is read at once», scenario «Another value shown while the CPU shows»); see it fail.
+  - It replaces «a value shown again reads at once and 1 s later…», which pinned the follow-up this fix removes. It failed before the fix (no CPU use in the immediate reading). A second test, «the CPU shown again has no sample to compare with…», pins the follow-up when the CPU itself comes back; it failed with the sample always kept.
+- [x] 6c.2 In `MachineStatsReader.configure` (`server/src/machine-stats.ts`), keep the previous sample when a value is added while the CPU showed before and still shows, and drop it otherwise (design D5); update the method's comment; verify the test passes and `pnpm --filter server test` passes.
+  - 722 tests pass; `pnpm --filter server typecheck` passes.
+- [x] 6c.3 In `showStat` (`web/src/components/Settings.tsx`), write and send only while `wsStatus` is open; otherwise return the box to its value and show the error toast «Sin conexión con el servidor central: no se ha cambiado» (design D6); verify `pnpm --filter web typecheck` passes.
+  - Typecheck passes. The review's nitpick on the value's class in `HoverTip.tsx` is fixed with it; `.solo` stays, `.tree.compact .host-line:not(.solo)` still uses it, and `ka changelog add` drops the description's final period itself.
+- [x] 6c.4 Commit the group with `/ka:commit` once `pnpm --filter server test` and `pnpm --filter web typecheck` pass.
+
 ## 7. Tests, typecheck and checks
 
 - [x] 7.1 Run `pnpm --filter server test` and `pnpm --filter server typecheck` and verify both pass.

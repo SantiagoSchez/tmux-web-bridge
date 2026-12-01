@@ -1114,7 +1114,7 @@ test(
 );
 
 test(
-  'a value shown again reads at once and 1 s later, and the load already shown is never reported gone',
+  'another value shown while the CPU shows is read at once with the CPU use, and needs no follow-up',
   withClock(async () => {
     const { r, calls, status, reports } = reader();
     r.configure({ show: { ...ALL_STATS_SHOWN, disk: false }, intervalMs: 30_000 });
@@ -1124,11 +1124,39 @@ test(
     await flush();
     assert.equal(calls.length, 3);
     assert.ok(calls[2].script.includes('df -P -k -l'));
+    calls[2].resolve(
+      linux2.replace('C\t1200\t10800', 'C\t1500\t11600') + 'D\t/dev/sda2 81987992 47170584 30606720 61% /\n',
+    );
+    await flush();
+    const last = reports.at(-1);
+    assert.equal(last?.cpu, 37.5);
+    assert.equal(last?.disks?.length, 1);
+    assert.ok(!reports.includes(null));
+    mock.timers.tick(1_000);
+    await flush();
+    assert.equal(calls.length, 3);
+  }),
+);
+
+test(
+  'the CPU shown again has no sample to compare with: it is read at once and again 1 s later, which brings its use',
+  withClock(async () => {
+    const { r, calls, status, reports } = reader();
+    r.configure({ show: { ...ALL_STATS_SHOWN, cpu: false }, intervalMs: 30_000 });
+    await twoReadings(calls, status);
+    mock.timers.tick(5_000);
+    r.configure({ show: ALL_STATS_SHOWN, intervalMs: 30_000 });
+    await flush();
+    assert.equal(calls.length, 3);
     calls[2].resolve(linux1);
     await flush();
+    assert.equal(reports.at(-1)?.cpu, undefined);
     mock.timers.tick(1_000);
     await flush();
     assert.equal(calls.length, 4);
+    calls[3].resolve(linux2);
+    await flush();
+    assert.equal(reports.at(-1)?.cpu, 25);
     assert.ok(!reports.includes(null));
   }),
 );

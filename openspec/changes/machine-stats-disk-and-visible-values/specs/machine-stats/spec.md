@@ -110,7 +110,7 @@ With all four values hidden, the hub SHALL read no machine, every open panel SHA
 
 ### Requirement: A value shown again is read at once
 
-When the owner ticks a value that was hidden, the hub SHALL read each connected machine at once and again 1 second later, as if it had just connected, keeping the values already shown until that reading arrives.
+When the owner ticks a value that was hidden, the hub SHALL read each connected machine at once, keeping the values already shown until that reading arrives. A CPU use already shown SHALL stay in that reading. When the hub has no earlier sample of the CPU to compare with (the CPU is the value shown again, or every value was hidden), a second reading SHALL follow 1 second later, as after a connection.
 
 #### Scenario: The owner ticks a value with every value hidden
 
@@ -123,6 +123,12 @@ When the owner ticks a value that was hidden, the hub SHALL read each connected 
 - **GIVEN** «Disco» unticked and «linux-box» read every 30 seconds
 - **WHEN** the owner ticks «Disco»
 - **THEN** the hub reads «linux-box» at once, and «Disco n %» shows on its line without waiting 30 seconds
+
+#### Scenario: Another value shown while the CPU shows
+
+- **GIVEN** «CPU» ticked, «Disco» unticked and «linux-box» shown with «CPU 23 %»
+- **WHEN** the owner ticks «Disco»
+- **THEN** the reading taken at once carries the CPU use and the disks, and «CPU n %» never leaves its line
 
 ## REMOVED Requirements
 

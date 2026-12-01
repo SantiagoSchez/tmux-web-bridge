@@ -11,7 +11,7 @@ import type { MachineStatsShow, QuietHours } from '../../../shared/types';
 import { shortcutText } from '../shortcuts';
 import { dictationShortcut, notReady } from '../dictation';
 import { fileViewer } from '../fileViewer';
-import { dialog, dictationInfo, hubSettings, settingsTab, sheet, toast, vapidKey, type SettingsTab } from '../state';
+import { dialog, dictationInfo, hubSettings, settingsTab, sheet, toast, vapidKey, wsStatus, type SettingsTab } from '../state';
 import { newer, updateInfo } from '../updates';
 import { hub } from '../ws';
 import { Sheet } from './Sheet';
@@ -113,13 +113,19 @@ const STATS_CHOICES: [keyof MachineStatsShow, string][] = [
 /**
  * Shows or hides one of the load's values for the whole hub. Built from the settings as they are now and shown here at
  * once, before the hub sends them back: two boxes changed before that broadcast would otherwise undo each other.
+ * Without a connection nothing would reach the hub: the box goes back and a toast says so. Returns whether it was sent.
  */
-function showStat(key: keyof MachineStatsShow, on: boolean): void {
+function showStat(key: keyof MachineStatsShow, on: boolean): boolean {
   const s = hubSettings.value;
-  if (!s) return;
+  if (!s) return false;
+  if (wsStatus.value !== 'open') {
+    toast('Sin conexión con el servidor central: no se ha cambiado', 'error');
+    return false;
+  }
   const machineStatsShow = { ...s.machineStatsShow, [key]: on };
   hubSettings.value = { ...s, machineStatsShow };
   hub.send({ t: 'settings', settings: { machineStatsShow } });
+  return true;
 }
 
 const SECTIONS: { id: SettingsTab; label: string; hint: string }[] = [
@@ -395,7 +401,10 @@ function MachineWideSettings() {
                 <input
                   type="checkbox"
                   checked={s.machineStatsShow[key]}
-                  onChange={(e) => showStat(key, e.currentTarget.checked)}
+                  onChange={(e) => {
+                    const box = e.currentTarget;
+                    if (!showStat(key, box.checked)) box.checked = !box.checked;
+                  }}
                 />
                 {label}
               </label>
