@@ -1,0 +1,49 @@
+{
+  "version": 1,
+  "pr": 114,
+  "budget": {
+    "maxRounds": 3,
+    "extensions": [],
+    "resets": []
+  },
+  "rounds": [
+    {
+      "n": 1,
+      "budgetRound": 1,
+      "mode": "full",
+      "sha": "9402254cb57fb857536f31cb41e746dd3997bb4c",
+      "counted": true,
+      "source": "review-pr",
+      "at": "2026-12-01T11:46:29.765Z",
+      "counts": {
+        "critical": 0,
+        "required": 0,
+        "suggestion": 0,
+        "question": 0,
+        "nitpick": 1
+      }
+    }
+  ],
+  "findings": [
+    {
+      "id": "R1-01",
+      "severity": "NITPICK",
+      "path": "changelogs/unreleased/20261201T114320693-chore-105-consulta-canal-reportar-hallazgos-seguridad.json",
+      "symbol": null,
+      "line": 3,
+      "title": "Changelog scope is server although the policy covers every part of the product",
+      "origin": "introduced",
+      "round": 1,
+      "sha": "9402254cb57fb857536f31cb41e746dd3997bb4c",
+      "state": "open",
+      "fixedIn": null,
+      "reopened": 0,
+      "reason": null,
+      "score": null,
+      "scoreReason": null,
+      "followUp": null
+    }
+  ],
+  "escapes": [],
+  "outcome": null
+}

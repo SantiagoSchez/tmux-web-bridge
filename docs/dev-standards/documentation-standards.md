@@ -41,6 +41,7 @@ Skip it where the name and the signature already say everything (private helpers
 | Feature catalogue | `docs/FEATURES.md` |
 | Changelog | `CHANGELOG.md`, compiled from `changelogs/unreleased/`; each release's section is also its GitHub release notes |
 | User guide (install, setup, what the kit touches), in Spanish | `README.md` |
+| Security policy (how to report a vulnerability, supported versions), in Spanish | `SECURITY.md` |
 | README demo videos | `docs/videos/` |
 | Instructions every agent has in view in every turn | `AGENTS.md` (`CLAUDE.md` only imports it) |
 | Deployment and releases | `docs/dev-standards/release-standards.md` |
