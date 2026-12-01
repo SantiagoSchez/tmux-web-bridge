@@ -10,7 +10,7 @@ import { parseChoices } from '../../shared/choices.js';
 import { DEFAULT_COMMAND } from '../../shared/folders.js';
 import { quietReason } from '../../shared/mute.js';
 import { branchNameProblem } from '../../shared/worktree.js';
-import type { AccountsInfo, ActivityAccount, ActivityEvent, HostInfo, ClaudeImageResult, DirListing, FilesError, GitDiffMode, ClientMessage, DictateResult, Automation, AutomationRun, ExtLaunchRequest, ExtLaunchResult, FilePage, FileRef, KitReport, MachinesInfo, MachineStats, NotifyRequest, RefContext, RespondRequest, SavedFolder, SavedHost, ScratchpadAddRequest, ScratchpadEditRequest, ScratchpadPasteRequest, Scratchpads, ScheduledMessage, ServerMessage, TrelloCardContext, TrelloCardUrl } from '../../shared/types.js';
+import type { AccountsInfo, ActivityAccount, ActivityEvent, HostInfo, ClaudeImageResult, DirListing, FilesError, GitDiffMode, HubSettings, ClientMessage, DictateResult, Automation, AutomationRun, ExtLaunchRequest, ExtLaunchResult, FilePage, FileRef, KitReport, MachinesInfo, MachineStats, NotifyRequest, RefContext, RespondRequest, SavedFolder, SavedHost, ScratchpadAddRequest, ScratchpadEditRequest, ScratchpadPasteRequest, Scratchpads, ScheduledMessage, ServerMessage, TrelloCardContext, TrelloCardUrl } from '../../shared/types.js';
 import { AccountStore, NeedsLoginError } from './account-store.js';
 import { AccountManager } from './accounts.js';
 import { READ_ONLY_OPS, runAction, runTitleScript, type MachineFolders } from './actions.js';
@@ -43,7 +43,7 @@ import { PushService } from './push.js';
 import { AccountRotation, rotationNotice } from './rotation.js';
 import { originOf, ScratchpadError, ScratchpadStore } from './scratchpads.js';
 import { SettingsStore } from './settings.js';
-import { MachineStatsReader } from './machine-stats.js';
+import { MachineStatsReader, type StatsConfig } from './machine-stats.js';
 import { TempFolders } from './temp.js';
 import { openTerminal } from './terminal.js';
 import { TwoFactor } from './twofactor.js';
@@ -310,12 +310,19 @@ function broadcastAccounts(check: LimitsCheck, info?: AccountsInfo): void {
   broadcast({ t: 'accounts', info: accountsView(check, info) });
 }
 
+/** The machines' load settings, as each reader takes them. */
+function statsConfig(value: HubSettings): StatsConfig {
+  return { enabled: value.machineStats, intervalMs: value.machineStatsInterval * 1000 };
+}
+
 /** A machine joins the hub: watched from now on (started once the hub listens, or at once after). */
 function attachHost(saved: SavedHost): HostMonitor {
   const host = new HostMonitor(hostConfig(saved), config);
   host.limitsInStatusLine = settings.value.limitsInStatusLine;
   new TempFolders(host);
-  statsReaders.set(host.id, new MachineStatsReader(host, (stats) => broadcastStats(host.id, stats)));
+  const reader = new MachineStatsReader(host, (stats) => broadcastStats(host.id, stats));
+  reader.configure(statsConfig(settings.value));
+  statsReaders.set(host.id, reader);
   let wasOk = false;
   host.on('change', (info: HostInfo) => {
     const check = checkNow();
@@ -377,6 +384,8 @@ settings.on('change', (value) => {
     host.limitsInStatusLine = value.limitsInStatusLine;
     void host.refresh();
   }
+  // Off: each reader says its machine's load is gone; a new interval reschedules each one.
+  for (const reader of statsReaders.values()) reader.configure(statsConfig(value));
   dictation.setGlossary(value.dictationGlossary);
   dictation.setEnabled(value.dictation);
   broadcast({ t: 'settings', settings: value });
