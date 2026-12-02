@@ -3,5 +3,6 @@
   "scope": "server",
   "description": "Eliminada la lectura de .claude/koalarnes.json, el nombre antiguo de la configuración del harness: el panel solo lee .claude/ka.json. En un proyecto que aún use el nombre antiguo, los enlaces de PR toman el repositorio de origin, Trello #N no se enlaza, la rama base es la del remoto y no se ve el progreso de OpenSpec hasta que ka sync mueva el fichero",
   "issue": "126",
-  "breaking": false
+  "breaking": false,
+  "pr": "127"
 }
