@@ -4,6 +4,12 @@ Todos los cambios relevantes del proyecto, del más reciente al más antiguo. La
 
 No edites este fichero a mano: cada cambio registra una entrada con `ka changelog add` (la skill `/ka:changelog`), y `/ka:release` compila las entradas pendientes en una sección nueva.
 
+## 1.39.1 - 2026-12-02
+
+### Eliminado
+
+- Eliminada la lectura de `.claude/koalarnes.json`, el nombre antiguo de la configuración del harness: el panel solo lee `.claude/ka.json`. Un proyecto que aún use el nombre antiguo se trata como uno sin configuración (los enlaces de PR toman el repositorio de `origin`, «Trello #N» no se enlaza, la rama base es la del remoto y no se ve el progreso de OpenSpec) hasta que `ka sync` mueva el fichero.
+
 ## 1.39.0 - 2026-12-01
 
 ### Añadido
