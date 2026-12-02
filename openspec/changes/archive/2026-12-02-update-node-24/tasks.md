@@ -67,12 +67,13 @@
 ## 9. Human review
 <!-- ka-step: 9 -->
 
-- [ ] 9.1 Ask the user who reviews the pull request, and record the approval or that the user takes it as good.
+- [x] 9.1 Ask the user who reviews the pull request, and record the approval or that the user takes it as good.
+  - The user takes the pull request as good, without a manual review.
 
 ## 10. features-check before the archive
 <!-- ka-step: 10 -->
 
-- [ ] 10.1 Run `ka features-check --strict` right before `/opsx:archive`; it exits 0.
+- [x] 10.1 Run `ka features-check --strict` right before `/opsx:archive`; it exits 0.
 
 ## Workflow follow-up
 
