@@ -9,7 +9,7 @@ const MAX_PATHS = 100;
 /**
  * One shell script for every folder: $HOME, then each one's top folder, git dir and branch
  * (or N: not in a repo); then, once per top folder, its active OpenSpec changes when it runs
- * the koalarnes harness (change-progress.ts).
+ * the ka harness (change-progress.ts).
  */
 export function gitScript(paths: string[]): string {
   const each = paths.map(quote).join(' ');

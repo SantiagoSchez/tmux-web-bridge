@@ -1,4 +1,4 @@
-// The active OpenSpec changes of a pane's repository, when that repository runs the koalarnes
+// The active OpenSpec changes of a pane's repository, when that repository runs the ka
 // harness: how many tasks each one has done and where its review stands. The git scanner
 // (git.ts) reads them with the worktree and branch of each folder; this module holds the
 // shell that lists them and the reading of each change's review registry (review.json).

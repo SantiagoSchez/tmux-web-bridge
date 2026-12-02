@@ -101,22 +101,7 @@ test('the branches of origin after a fetch, with the remote default as the base,
     assert.deepEqual(await branches(home, join(repo, 'sub')), { repo: true, branches: ['feature/login', 'hotfix/urgente', 'master', 'release/2.0'], base: 'master' });
   }));
 
-test("koalarnes.json's git.baseBranch is the base while origin has it", () =>
-  withHome(async (home) => {
-    const { repo } = fixture(home);
-    const base = async () => {
-      const list = await branches(home, repo);
-      return list.repo ? list.base : undefined;
-    };
-    write(join(repo, '.claude/koalarnes.json'), CONFIG);
-    assert.equal(await base(), 'release/2.0');
-    write(join(repo, '.claude/koalarnes.json'), JSON.stringify({ git: { baseBranch: 'develop' } }));
-    assert.equal(await base(), 'master');
-    write(join(repo, '.claude/koalarnes.json'), '{ "layers": [] }');
-    assert.equal(await base(), 'master');
-  }));
-
-test("ka.json's git.baseBranch is the base while origin has it, and wins over koalarnes.json as a whole", () =>
+test("ka.json's git.baseBranch is the base while origin has it", () =>
   withHome(async (home) => {
     const { repo } = fixture(home);
     const base = async () => {
@@ -125,10 +110,18 @@ test("ka.json's git.baseBranch is the base while origin has it, and wins over ko
     };
     write(join(repo, '.claude/ka.json'), CONFIG);
     assert.equal(await base(), 'release/2.0');
-    write(join(repo, '.claude/koalarnes.json'), JSON.stringify({ git: { baseBranch: 'feature/login' } }));
-    assert.equal(await base(), 'release/2.0');
+    write(join(repo, '.claude/ka.json'), JSON.stringify({ git: { baseBranch: 'develop' } }));
+    assert.equal(await base(), 'master');
     write(join(repo, '.claude/ka.json'), '{ "layers": [] }');
     assert.equal(await base(), 'master');
+  }));
+
+test("koalarnes.json, the old name, is not read: origin's default branch is the base", () =>
+  withHome(async (home) => {
+    const { repo } = fixture(home);
+    write(join(repo, '.claude/koalarnes.json'), CONFIG);
+    const list = await branches(home, repo);
+    assert.equal(list.repo ? list.base : undefined, 'master');
   }));
 
 test('an origin that does not answer: the branches the machine knows, and why they are not fresh', () =>
@@ -370,7 +363,7 @@ test("with a hook, even the project's base is made into the branch; without a ba
   withHome(async (home) => {
     const { repo } = fixture(home);
     write(join(home, '.claude/settings.json'), HOOK_SETTINGS);
-    write(join(repo, '.claude/koalarnes.json'), CONFIG);
+    write(join(repo, '.claude/ka.json'), CONFIG);
     assert.deepEqual(await prepare(home, repo, 'feature/14-login', 'release/2.0'), { kind: 'hook' });
     assert.equal(sha(home, repo, 'refs/heads/feature/14-login'), sha(home, repo, 'refs/remotes/origin/release/2.0'));
     assert.deepEqual(await prepare(home, repo, 'feature/15-otra', ''), { kind: 'native' });
@@ -385,7 +378,7 @@ test("with a hook, even the project's base is made into the branch; without a ba
 test("without a hook, the hub always makes the worktree, named like it, from origin/<base> or else the project's base", () =>
   withHome(async (home) => {
     const { repo } = fixture(home);
-    write(join(repo, '.claude/koalarnes.json'), CONFIG);
+    write(join(repo, '.claude/ka.json'), CONFIG);
     const made = await prepare(home, join(repo, 'sub'), 'feature/14-login', 'master');
     const path = join(repo, '.claude/worktrees/feature-14-login');
     assert.deepEqual(made, { kind: 'created', path });
