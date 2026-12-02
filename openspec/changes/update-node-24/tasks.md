@@ -28,15 +28,19 @@
 ## 4. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
 
-- [ ] 4.1 Run `ka scope` and the test and typecheck commands of every layer it lists; report each layer it does not list as not applicable.
-- [ ] 4.2 Run the checks `ka scope` says apply (`ka features-check`, `ka docs-check`, `pnpm boundaries`); each passes, or is reported as not applicable.
+- [x] 4.1 Run `ka scope` and the test and typecheck commands of every layer it lists; report each layer it does not list as not applicable.
+  - `ka scope` lists no layer: the branch changes no path of `server`, `web`, `trello-extension` or `host-kit`, so their commands are not applicable. The image build of 3.2 builds `server` and `web` on Node.js 24, and 3.4 runs the `trello-extension` typecheck and tests on it.
+- [x] 4.2 Run the checks `ka scope` says apply (`ka features-check`, `ka docs-check`, `pnpm boundaries`); each passes, or is reported as not applicable.
+  - `ka features-check`: passes (199 sections verified). `ka docs-check`: passes, no dead reference. `pnpm boundaries`: not applicable, no changed path matches its paths.
 
 ## 5. Update the documentation and the changelog
 <!-- ka-step: 5 -->
 
-- [ ] 5.1 Run `/ka:update-docs` and record what it changed, or that nothing applies.
-- [ ] 5.2 Decide the changelog entry with `/ka:changelog`: the change is internal (the hub behaves the same, and a hub run with Docker needs nothing from its owner), so it records that no entry applies unless the skill finds a user-visible effect.
-- [ ] 5.3 Commit the group with `/ka:commit` when 5.1 or 5.2 changed files.
+- [x] 5.1 Run `/ka:update-docs` and record what it changed, or that nothing applies.
+  - `docs/dev-standards/server-standards.md`, «Stack»: the runtime line (the deployed image's Node.js, and the older minimum of `deploy/install-hub.sh` the code must keep running on). No other document describes the Node.js version; the README's «Node.js 22+» is the minimum the change keeps.
+- [x] 5.2 Decide the changelog entry with `/ka:changelog`: the change is internal (the hub behaves the same, and a hub run with Docker needs nothing from its owner), so it records that no entry applies unless the skill finds a user-visible effect.
+  - No entry: the branch changes the image's runtime, the release pipeline, a standard and OpenSpec artifacts, with no effect a user of the panel or the owner of a hub can see.
+- [x] 5.3 Commit the group with `/ka:commit` when 5.1 or 5.2 changed files.
 
 ## 6. Review loop
 <!-- ka-step: 6 -->
