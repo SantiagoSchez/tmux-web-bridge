@@ -16,6 +16,10 @@ The conventions of the `host-kit` layer (host-kit/**, server/src/kit.ts, scripts
 
 - What the kit touches outside the clone, and nothing else (README, «Qué toca el kit»): a marked block in `~/.tmux.conf` (or `~/.config/tmux/tmux.conf` when only that exists); the hooks and `statusLine` in `<claude dir>/settings.json`; `~/.config/tmux-web-bridge/` (`notify.env`, `claude-dir`, `trello-extension`); `~/.local/share/tmux-web-bridge/trello-extension`; and the clone's own `post-merge`, `post-rewrite` and `post-checkout` hooks with a repo-local `core.hooksPath`.
 
+## Boundaries
+
+- No boundary is declared. The layer is shell scripts and `server/src/kit.ts`; the tool of the `boundaries` check reads only TypeScript, and checks `kit.ts` with the rest of `server`.
+
 ## Conventions
 
 - **Releases only.** The kit reaches a machine at a `vX.Y.Z` tag: the panel's «Actualizar» (`updateKit`) or `git fetch --tags && git checkout vX.Y.Z` in the clone, after which the `post-checkout` hook re-runs `install.sh --quiet`. The clone stays on a detached HEAD. `kitTag()` lets only a plain `X.Y.Z` into a script. A kit change reaches no machine until the next release.

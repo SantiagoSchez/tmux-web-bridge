@@ -19,6 +19,12 @@ The conventions of the `server` layer (server/**, shared/**). The principles in 
 - Persistent state is one JSON file per store in `config.dataDir` (`hosts.json`, `settings.json`, `automations.json`, `scheduled.json`, `activity.json`, `sessions.json`, `ext-token.json`…). `config.yaml` (path from `TMUX_WEB_CONFIG`, documented in `config.example.yaml`) holds only deployment settings; what the panel edits lives in `dataDir`.
 - Tests sit next to the code as `server/src/<module>.test.ts`; tests of `shared/` modules live there too (`keybar.test.ts`, `copy.test.ts`, `typing.test.ts`, `shortcut.test.ts`).
 
+## Boundaries
+
+- What other layers this one may import lives in [`.dependency-cruiser.cjs`](../../.dependency-cruiser.cjs), run by the `boundaries` check of `.claude/ka.json` (`pnpm boundaries`): `/ka:review-pr` leaves it to the tool.
+- Inside the layer no boundary is declared: `server/src/` is one flat folder of feature modules, and `index.ts` wires them.
+- `server/src/index.ts` serves `web/dist` by path. That is a runtime asset, not an import, and the tool does not see it.
+
 ## Conventions
 
 - Code, identifiers and comments are in English. Every string a person reads is in Spanish (es-ES, `tú`): thrown error messages, HTTP `error` bodies, log lines, push texts. UI names are quoted with «» in both strings and comments (`«Nuevo espacio»`, `Ajustes › Máquinas`).

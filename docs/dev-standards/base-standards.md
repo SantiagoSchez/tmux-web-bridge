@@ -61,15 +61,18 @@ From there the path is shared:
 /opsx:apply                          implement the tasks in order, marking [x] as you go;
                                      each task group ends with its commit (/ka:commit)
 /opsx:verify                         completeness, correctness, coherence
-/ka:adversarial-review   when its task in tasks.md says it applies: red-team the change before the PR
+/ka:adversarial-review   every change with a spec delta: the review before the PR, recorded as pre-pr;
+                                     its blockers go back through the artifacts, with no second run
 /ka:commit --pr          open the pull request
 /ka:review-pr            automated review of the pull request, in a fresh context; ka review-rounds record
   blockers open?                     the agent edits the artifacts, then apply → verify → commit → review-pr again
                                      (at most 3 rounds; then the user decides)
-ka review-rounds gate                no open blocker on the reviewed commit; suggestions scored, follow-ups offered
+ka review-rounds gate                no open blocker on the reviewed commit, then ka pr-check (process
+                                     failures are fixed with no new round); suggestions scored, follow-ups offered
 /ka:update-features      when a requirement changed, then commit
 human review                         a person reviews (findings reopen the loop above), or the user takes it as good
-/opsx:archive                        after the approval, then commit the archive moves
+/opsx:archive                        after the approval, always merging the deltas; ka pr-check --archived,
+                                     then commit the archive moves
 the agent merges                     into master
 post-merge actions                   the project's own (pullRequests.afterMerge), in order, once the merge shows on the platform
 ```

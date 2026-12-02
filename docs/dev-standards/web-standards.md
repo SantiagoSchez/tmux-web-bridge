@@ -19,6 +19,11 @@ The conventions of the `web` layer (web/**). The principles in [base-standards.m
 - Types and pure logic shared with the hub come from `shared/` (`../../shared/types`, `../../../shared/keybar`…), imported without a file extension.
 - Named exports only; no default exports.
 
+## Boundaries
+
+- What other layers this one may import lives in [`.dependency-cruiser.cjs`](../../.dependency-cruiser.cjs), run by the `boundaries` check of `.claude/ka.json` (`pnpm boundaries`): `/ka:review-pr` leaves it to the tool.
+- Inside the layer no boundary is declared: `web/src/components/` and the modules at the root of `web/src/` import each other in both directions.
+
 ## Conventions
 
 - Code, identifiers and comments are in English; every text the user sees is in Spanish (es-ES, `tú`), written inline in the JSX (there is no i18n catalogue). UI names are quoted with «» and menu paths written `Ajustes › Máquinas`. `index.html` is `lang="es"`.

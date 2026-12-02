@@ -13,6 +13,11 @@ The conventions of the `trello-extension` layer (trello-extension/**). The princ
 
 - The hub side lives in the server layer: the routes and their auth hook in `server/src/index.ts`, the token store in `server/src/ext.ts`, the launch in `server/src/tasks.ts`, Trello in `server/src/trello.ts`. The API is documented in the root `README.md` («API de la extensión de Trello») and the extension in `trello-extension/README.md`.
 
+## Boundaries
+
+- What other layers this one may import lives in [`.dependency-cruiser.cjs`](../../.dependency-cruiser.cjs), run by the `boundaries` check of `.claude/ka.json` (`pnpm boundaries`): `/ka:review-pr` leaves it to the tool.
+- Inside the layer no boundary is declared: `trello-extension/src/` is one flat folder.
+
 ## Conventions
 
 - **One version for hub and extension.** `static/manifest.json` carries `"version": "0.0.0"`; `build.mjs` writes the repo's `VERSION` into `dist/manifest.json`. The extension is released with the hub, and its zip is attached to the GitHub release of the same tag.

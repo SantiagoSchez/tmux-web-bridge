@@ -1,27 +1,27 @@
 {
   "plugin": {
     "name": "ka",
-    "version": "1.3.1"
+    "version": "1.5.0"
   },
   "managed": {
     ".claude/agents/ka-evaluator.md": "5ffab257fbc53c659566769e5404e12a846e8e990d0301c07d3204736864ff70",
     ".claude/agents/ka-reviewer.md": "e59dc326da68b8c5087c6eb4e797be24d7a353db03a7f4a751ecff3419c37294",
-    ".claude/rules/ka-mandatory-steps.md": "96dc99e2835afea33e3cc82a74243602b3ff272283cf13ecc465c42b0ba2dd8a",
-    "docs/dev-standards/ka.md": "5bb5051f1fadf3d0299476de1345cc0ce9dd817562c387bdab3f929530efd6ee"
+    ".claude/rules/ka-mandatory-steps.md": "b7df4edd5959d73fdfead44ae03372257ec08e1a34218926596385703afb6110",
+    "docs/dev-standards/ka.md": "1c4e3cb4b78a9405bf1ed5f2443de8790e4f7496af6c796590d663fdbf46a42d"
   },
   "scaffold": {
     "AGENTS.md": "36b0770abe8d2441baeb6299e851436ef47a708dcfda6e2553529d5e1e7f70ae",
-    "docs/dev-standards/base-standards.md": "a3124bdf892d6626a756b6927ceaae109bdb1ee1ce0e72d2a2047abba192efe8",
+    "docs/dev-standards/base-standards.md": "8603614caff46703a7bb31a96fc92e2af3beae440388af6a8dd2ca7166f24461",
     "docs/dev-standards/documentation-standards.md": "fa3ccec336fdc41918cf9321897045f2b4eaf8ff7cad223959451b856ed12353",
     "docs/dev-standards/testing-standards.md": "921d4f1c49c3bf7657d76285f6a9758510e005b8d6e83289353863b6b0c1d6ef",
-    "openspec/config.yaml": "142adb1accf316815564345e134d185f31fcc4f2e65481bc75c74103901b93b4",
+    "openspec/config.yaml": "8f24ee1e7398d799baa1abda370515a023ea5b7dbf4b984fea7d73347c8fd84b",
     "docs/FEATURES.md": "1d3a94c4263408ebac2b17a519d5c5ca2bfe8373d23ee68999c498c9499c7ae1",
     "CHANGELOG.md": "d24fa810bc2e5295e8334073abc003fe1a5b959b3db621359f243d62c3ab04ec",
     "changelogs/unreleased/.gitkeep": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-    "docs/dev-standards/server-standards.md": "f106ade4244a7001de72b9fa4ff4edd3b47db0c3c769474d7871a2d408d392fa",
-    "docs/dev-standards/web-standards.md": "30441f7aef061cfa77a608a2658b4eab5780fe999f32b31a81e41ddf59792504",
-    "docs/dev-standards/trello-extension-standards.md": "e4703184a31f0e557bb94937de68b22929c12aef5be7831365df16c50f857eee",
-    "docs/dev-standards/host-kit-standards.md": "6ffeb72fa070d2fd45379af39479400cb60cf24f509ee301c2bb568c65bc0f0f",
+    "docs/dev-standards/server-standards.md": "5e589cc185e94b687286a9284cd3b299cd71cf96f9b0fce3673c30a813f7954b",
+    "docs/dev-standards/web-standards.md": "5211f49dd2fe63145b93cb11f9a7cc26d92d7f550aa59629fd881833d39e761c",
+    "docs/dev-standards/trello-extension-standards.md": "68d3fe6ac4ef5185c6ba205282b8e55d7b07a82e40d9da836b3926900e6d02f0",
+    "docs/dev-standards/host-kit-standards.md": "43cf4f93bf45b5a201817d3d201775c4c6c5a71704b45636058767a5ed1f1987",
     ".claude/agents/server-developer.md": "04760ab8b0c97d6c7322afc770a5f3c526753169ee0809a09574b6fbec239c66",
     ".claude/agents/web-developer.md": "0a2ccaa8b0fd2cf8ca80b548058b21976121ee6e44815eed449e232ce23693e5",
     ".claude/agents/trello-extension-developer.md": "344783bdddf1ca074382a3a843686e1077be78da7bf7e8471f193ee5de29ef31",
