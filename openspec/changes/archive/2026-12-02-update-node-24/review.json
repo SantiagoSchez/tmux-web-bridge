@@ -1,0 +1,88 @@
+{
+  "version": 1,
+  "pr": 128,
+  "budget": {
+    "maxRounds": 3,
+    "extensions": [],
+    "resets": []
+  },
+  "rounds": [
+    {
+      "n": 1,
+      "budgetRound": 1,
+      "mode": "full",
+      "sha": "2fb99fe56d427b32dc67862a818aab72edc7a584",
+      "counted": true,
+      "source": "review-pr",
+      "at": "2026-12-02T16:53:43.788Z",
+      "counts": {
+        "critical": 0,
+        "required": 0,
+        "suggestion": 3,
+        "question": 0,
+        "nitpick": 0
+      }
+    }
+  ],
+  "findings": [
+    {
+      "line": 12,
+      "category": "process",
+      "id": "R1-01",
+      "severity": "SUGGESTION",
+      "path": "docs/dev-standards/server-standards.md",
+      "symbol": null,
+      "title": "The Node.js 22 minimum API rule has no check (@types/node ^26, no CI runs the server tests)",
+      "origin": "introduced",
+      "round": 1,
+      "sha": "2fb99fe56d427b32dc67862a818aab72edc7a584",
+      "state": "open",
+      "fixedIn": null,
+      "reopened": 0,
+      "reason": null,
+      "score": 6,
+      "scoreReason": "Nothing enforces the Node 22 API rule (@types/node ^26, no CI runs the server tests); it only bites a hub installed by hand on Node 22, and pinning @types/node was out of scope on purpose.",
+      "followUp": null
+    },
+    {
+      "line": 12,
+      "category": "contract",
+      "id": "R1-02",
+      "severity": "SUGGESTION",
+      "path": "docs/dev-standards/server-standards.md",
+      "symbol": null,
+      "title": "The runtime line does not name esbuild --target=node22 as a pin that follows the minimum",
+      "origin": "introduced",
+      "round": 1,
+      "sha": "2fb99fe56d427b32dc67862a818aab72edc7a584",
+      "state": "dropped",
+      "fixedIn": null,
+      "reopened": 0,
+      "reason": null,
+      "score": 3,
+      "scoreReason": "esbuild --target=node22 already matches the minimum and only affects syntax lowering; matters only on a future bump of the minimum.",
+      "followUp": null
+    },
+    {
+      "line": 25,
+      "category": "process",
+      "id": "R1-03",
+      "severity": "SUGGESTION",
+      "path": "openspec/changes/update-node-24/tasks.md",
+      "symbol": null,
+      "title": "Task 3.5 evidence does not match what its grep prints",
+      "origin": "introduced",
+      "round": 1,
+      "sha": "2fb99fe56d427b32dc67862a818aab72edc7a584",
+      "state": "dropped",
+      "fixedIn": null,
+      "reopened": 0,
+      "reason": null,
+      "score": 1,
+      "scoreReason": "The task's goal is met; the mismatch is only in the evidence text of a tasks.md archived at merge.",
+      "followUp": null
+    }
+  ],
+  "escapes": [],
+  "outcome": null
+}
