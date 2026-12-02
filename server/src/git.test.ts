@@ -67,19 +67,24 @@ test('a repository with a harness configuration gives its active changes, read o
     put(join(shop, 'openspec/changes/archive/2026-01-01-old/tasks.md'), '- [ ] old');
     mkdirSync(join(shop, 'src'));
 
-    // A repository still on koalarnes.json, with a review registry too big to read (and a % in its name).
-    const old = repo('old 100%');
-    put(join(old, '.claude/koalarnes.json'), '{}');
-    put(join(old, 'openspec/changes/fix-login/tasks.md'), '- [x] a\n- [ ] b\n');
-    put(join(old, 'openspec/changes/fix-login/review.json'), JSON.stringify({ ...review, padding: 'x'.repeat(300_000) }));
+    // A review registry too big to read (and a % in the repository's name).
+    const full = repo('full 100%');
+    put(join(full, '.claude/ka.json'), '{}');
+    put(join(full, 'openspec/changes/fix-login/tasks.md'), '- [x] a\n- [ ] b\n');
+    put(join(full, 'openspec/changes/fix-login/review.json'), JSON.stringify({ ...review, padding: 'x'.repeat(300_000) }));
     // A tasks.md with no checkbox gives no progress.
-    put(join(old, 'openspec/changes/plan-only/tasks.md'), '# Tasks\n\nTo be written.\n');
+    put(join(full, 'openspec/changes/plan-only/tasks.md'), '# Tasks\n\nTo be written.\n');
 
     // Changes without a harness configuration.
     const bare = repo('bare');
     put(join(bare, 'openspec/changes/add-export/tasks.md'), '- [ ] a\n');
 
-    const out = await sh(gitScript([shop, join(shop, 'src'), old, bare]), home);
+    // Changes under koalarnes.json, the configuration's old name, which is not read.
+    const old = repo('old');
+    put(join(old, '.claude/koalarnes.json'), '{}');
+    put(join(old, 'openspec/changes/add-export/tasks.md'), '- [ ] a\n');
+
+    const out = await sh(gitScript([shop, join(shop, 'src'), full, bare, old]), home);
     // The shop's changes come once, though two of its folders were asked for.
     assert.equal(out.split('\n').filter((l) => l.startsWith('S\t') && l.includes('show-progress')).length, 1);
     const { changes } = parseGit(out);
@@ -95,11 +100,12 @@ test('a repository with a harness configuration gives its active changes, read o
     ];
     assert.deepEqual(changes.get(shop), shopChanges);
     assert.deepEqual(changes.get(join(shop, 'src')), shopChanges);
-    assert.deepEqual(changes.get(old), [
-      { name: 'fix-login', path: join(old, 'openspec/changes/fix-login'), tasks: { done: 1, total: 2 }, proposal: false },
-      { name: 'plan-only', path: join(old, 'openspec/changes/plan-only'), proposal: false },
+    assert.deepEqual(changes.get(full), [
+      { name: 'fix-login', path: join(full, 'openspec/changes/fix-login'), tasks: { done: 1, total: 2 }, proposal: false },
+      { name: 'plan-only', path: join(full, 'openspec/changes/plan-only'), proposal: false },
     ]);
     assert.equal(changes.get(bare), undefined);
+    assert.equal(changes.get(old), undefined);
   } finally {
     rmSync(home, { recursive: true, force: true });
   }

@@ -31,7 +31,7 @@ export interface PaneInfo {
   claudeSession?: string;
   /** The git worktree or branch of its folder, when it is in a repo (read by the hub every few seconds). */
   git?: PaneGit;
-  /** The active OpenSpec changes of its repository, when it runs the koalarnes harness (read with `git`); missing when there is none. */
+  /** The active OpenSpec changes of its repository, when it runs the ka harness (read with `git`); missing when there is none. */
   changes?: ChangeProgress[];
   /** When it got its current state (epoch ms), as the hub saw it; missing when it had it before the hub started. */
   since?: number;
@@ -585,7 +585,7 @@ export interface RefRepo {
 
 /**
  * What a pane's project lets the terminal link (GET /api/refs/context): its repository, from
- * the harness configuration (.claude/ka.json, else .claude/koalarnes.json) or else the origin
+ * the harness configuration (.claude/ka.json) or else the origin
  * remote, and its Trello board (the harness configuration only).
  */
 export interface RefContext {
@@ -661,7 +661,7 @@ export type BranchList =
       repo: true;
       /** Without `origin/`, sorted. */
       branches: string[];
-      /** The project's base: `git.baseBranch` of ka.json (else koalarnes.json), else `origin`'s default branch, when `origin` has it. */
+      /** The project's base: `git.baseBranch` of ka.json, else `origin`'s default branch, when `origin` has it. */
       base?: string;
       /** Why the branches could not be refreshed (git's message): the list is what the machine knew. */
       fetchError?: string;

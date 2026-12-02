@@ -1,0 +1,85 @@
+{
+  "version": 1,
+  "pr": 127,
+  "budget": {
+    "maxRounds": 3,
+    "extensions": [],
+    "resets": []
+  },
+  "rounds": [
+    {
+      "n": 1,
+      "budgetRound": null,
+      "mode": "full",
+      "sha": "930597359b6acd5b558f61dbbe7210fe78761ed4",
+      "counted": false,
+      "source": "pre-pr",
+      "at": "2026-12-02T16:09:51.046Z",
+      "counts": {
+        "critical": 0,
+        "required": 0,
+        "suggestion": 0,
+        "question": 0,
+        "nitpick": 2
+      }
+    },
+    {
+      "n": 2,
+      "budgetRound": 1,
+      "mode": "full",
+      "sha": "c17cfc159a5ce33f16edb1fd0ee3cdd746532aff",
+      "counted": true,
+      "source": "review-pr",
+      "at": "2026-12-02T16:12:23.864Z",
+      "counts": {
+        "critical": 0,
+        "required": 0,
+        "suggestion": 0,
+        "question": 0,
+        "nitpick": 2
+      }
+    }
+  ],
+  "findings": [
+    {
+      "line": 72,
+      "category": "artifacts",
+      "id": "R1-01",
+      "severity": "NITPICK",
+      "path": "README.md",
+      "symbol": null,
+      "title": "The README still calls the plugin whose WorktreeCreate hook reuses the branch «koalarnes», while the change renames the harness to ka elsewhere",
+      "origin": "pre-existing",
+      "round": 1,
+      "sha": "930597359b6acd5b558f61dbbe7210fe78761ed4",
+      "state": "open",
+      "fixedIn": null,
+      "reopened": 0,
+      "reason": null,
+      "score": null,
+      "scoreReason": null,
+      "followUp": null
+    },
+    {
+      "line": 427,
+      "category": "artifacts",
+      "id": "R1-02",
+      "severity": "NITPICK",
+      "path": "server/src/ext.test.ts",
+      "symbol": null,
+      "title": "A test comment still names the koalarnes plugin as the one adding the WorktreeCreate hook",
+      "origin": "pre-existing",
+      "round": 1,
+      "sha": "930597359b6acd5b558f61dbbe7210fe78761ed4",
+      "state": "open",
+      "fixedIn": null,
+      "reopened": 0,
+      "reason": null,
+      "score": null,
+      "scoreReason": null,
+      "followUp": null
+    }
+  ],
+  "escapes": [],
+  "outcome": null
+}

@@ -1,7 +1,7 @@
 // What a pane's project lets the terminal link (PR #12, Issue #3, pipeline #9, Trello #470):
-// its repository and its Trello board. The project's harness configuration (.claude/ka.json,
-// else .claude/koalarnes.json) says it first; without a repository there, the folder's origin
-// remote. Read on demand by the panel.
+// its repository and its Trello board. The project's harness configuration (.claude/ka.json)
+// says it first; without a repository there, the folder's origin remote. Read on demand by the
+// panel.
 
 import { parseRemote } from '../../shared/refs.js';
 import type { RefContext, RefRepo } from '../../shared/types.js';
