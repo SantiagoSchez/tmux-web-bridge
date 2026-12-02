@@ -38,7 +38,7 @@ context: |
 
   Workflow: Route A (refine, opsx:propose) or Route B (refine, opsx:explore,
   opsx:new, opsx:continue per artifact), then opsx:apply with a commit per
-  task group, opsx:verify, adversarial-review when tasks.md says it applies,
+  task group, opsx:verify, adversarial-review when the change has a spec delta,
   commit and pull request, review-pr
   in a fresh context, in rounds bounded by ka review-rounds (blocking findings:
   the agent edits the artifacts directly, never with opsx:continue, then
@@ -83,5 +83,5 @@ rules:
     - For a dependency-wiring or bootstrap change, add a boot smoke test task (start the application, wait for its ready log line, stop it).
     - For a message or job payload change, add an audit task over every producer and consumer of it.
     - End every task group that changes files with a task that commits it with /ka:commit once the tests of its layers pass.
-    - Write the review loop as checkboxes of its own task group (verify, the adversarial review with its decision and reason, the pull request, the review rounds), never as bullets of a Workflow follow-up section.
+    - Write the review loop as checkboxes of its own task group (verify, the adversarial review, which applies when the change has a spec delta, the pull request, the review rounds), never as bullets of a Workflow follow-up section.
     - Unit and integration tests follow docs/dev-standards/testing-standards.md.

@@ -7,8 +7,13 @@
     "build": "pnpm -r build",
     "typecheck": "pnpm -r typecheck",
     "test": "pnpm -r test",
+    "boundaries": "depcruise server/src web/src trello-extension/src shared --config .dependency-cruiser.cjs",
     "start": "pnpm --filter server start",
     "postinstall": "node scripts/fix-node-pty.mjs"
   },
-  "packageManager": "pnpm@10.19.0"
+  "packageManager": "pnpm@10.19.0",
+  "devDependencies": {
+    "@swc/core": "^1.16.22",
+    "dependency-cruiser": "^18.9.0"
+  }
 }

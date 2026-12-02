@@ -39,7 +39,11 @@
       "Bash(ka openspec-check *)",
       "Bash(ka features-check)",
       "Bash(ka docs-check)",
-      "Bash(ka hotspots *)"
+      "Bash(ka hotspots *)",
+      "Bash(ka pr-check *)",
+      "Bash(ka todo list *)",
+      "Bash(ka todo show *)",
+      "Bash(pnpm boundaries)"
     ]
   }
 }
