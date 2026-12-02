@@ -42,9 +42,9 @@
 ## 6. Review loop
 <!-- ka-step: 6 -->
 
-- [ ] 6.1 Run `/opsx:verify` and fix what it reports through the artifacts.
-- [ ] 6.2 Run `/ka:adversarial-review drop-koalarnes-config-fallback`: it applies because the change has a spec delta. Record it with `ka review-rounds record <file> --source pre-pr`, ask its QUESTION findings, and fix its blockers through the artifacts.
-- [ ] 6.3 Open the pull request with `/ka:commit --pr`.
+- [x] 6.1 Run `/opsx:verify` and fix what it reports through the artifacts.
+- [x] 6.2 Run `/ka:adversarial-review drop-koalarnes-config-fallback`: it applies because the change has a spec delta. Record it with `ka review-rounds record <file> --source pre-pr`, ask its QUESTION findings, and fix its blockers through the artifacts.
+- [x] 6.3 Open the pull request with `/ka:commit --pr`.
 - [ ] 6.4 Run `/ka:review-pr` in rounds as the bounded review loop says; tick this task only once `ka review-rounds gate` passes and the pending suggestions have gone through `ka-evaluator`.
 
 ## 7. Update the feature catalogue
