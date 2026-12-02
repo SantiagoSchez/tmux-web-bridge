@@ -4,7 +4,7 @@ schema: spec-driven
 # koalarnes plugin; the project owns this file. Describe the stack, the
 # architecture and the domain below.
 context: |
-  Tech stack: TypeScript on Node 22 (pnpm workspace: server, web,
+  Tech stack: TypeScript on Node 24 (pnpm workspace: server, web,
   trello-extension); the hub server runs tsx in development and an esbuild
   bundle in production (Docker); the web panel is built with Vite; tests
   use node:test through tsx. The host kit is bash plus a tmux.conf. State

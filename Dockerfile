@@ -1,6 +1,6 @@
 # Servidor central de tmux-web-bridge en Docker (ver deploy/docker/compose.yaml).
 
-FROM node:22-bookworm-slim AS build
+FROM node:24-bookworm-slim AS build
 # node-pty se compila al instalar.
 RUN apt-get update && apt-get install -y --no-install-recommends python3 make g++ && rm -rf /var/lib/apt/lists/*
 ENV COREPACK_ENABLE_DOWNLOAD_PROMPT=0
@@ -20,7 +20,7 @@ RUN pnpm --filter server --filter web build \
  && mkdir -p /out/web && cp -r web/dist /out/web/dist \
  && cp VERSION /out/VERSION
 
-FROM node:22-bookworm-slim
+FROM node:24-bookworm-slim
 # ssh para entrar en las máquinas; nc para pasar por el proxy SOCKS5 de Tailscale.
 RUN apt-get update && apt-get install -y --no-install-recommends openssh-client netcat-openbsd ca-certificates \
  && rm -rf /var/lib/apt/lists/*
