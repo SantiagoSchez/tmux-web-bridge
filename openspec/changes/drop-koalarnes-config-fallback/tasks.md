@@ -26,17 +26,18 @@
 ## 4. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
 
-- [ ] 4.1 Run `pnpm --filter server test` and `pnpm --filter server typecheck`; both pass.
-- [ ] 4.2 Run `pnpm --filter web typecheck`; it passes.
-- [ ] 4.3 Run the checks `ka scope` says apply: `ka features-check`, `ka docs-check` and `pnpm boundaries`; each passes, or is reported as not applicable.
+- [x] 4.1 Run `pnpm --filter server test` and `pnpm --filter server typecheck`; both pass.
+- [x] 4.2 Run `pnpm --filter web typecheck`; it passes.
+- [x] 4.3 Run the checks `ka scope` says apply: `ka features-check`, `ka docs-check` and `pnpm boundaries`; each passes, or is reported as not applicable.
 
 ## 5. Update the documentation and the changelog
 <!-- ka-step: 5 -->
 
-- [ ] 5.1 Update `README.md`: the base branch of «Nuevo worktree» and «Cómo va cada cambio de OpenSpec» name only `.claude/ka.json`; verify with `grep -n koalarnes README.md`.
-- [ ] 5.2 Add the changelog entry with `/ka:changelog` (type `removed`, scope `server`): a project with only `.claude/koalarnes.json` is treated as one without a harness configuration, and `ka sync` moves the file.
-- [ ] 5.3 Run `/ka:update-docs` for the standards documents and record what it changed or that nothing applies.
-- [ ] 5.4 Commit the group with `/ka:commit`.
+- [x] 5.1 Update `README.md`: the base branch of «Nuevo worktree» and «Cómo va cada cambio de OpenSpec» name only `.claude/ka.json`; verify with `grep -n koalarnes README.md`.
+- [x] 5.2 Add the changelog entry with `/ka:changelog` (type `removed`, scope `server`): a project with only `.claude/koalarnes.json` is treated as one without a harness configuration, and `ka sync` moves the file.
+- [x] 5.3 Run `/ka:update-docs` for the standards documents and record what it changed or that nothing applies.
+  - Nothing applies: no standard describes how the panel reads other projects' harness configuration, and the change touches no API contract, payload, data model or environment variable. The changelog entry is the one of 5.2.
+- [x] 5.4 Commit the group with `/ka:commit`.
 
 ## 6. Review loop
 <!-- ka-step: 6 -->
