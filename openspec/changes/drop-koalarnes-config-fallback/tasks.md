@@ -45,19 +45,20 @@
 - [x] 6.1 Run `/opsx:verify` and fix what it reports through the artifacts.
 - [x] 6.2 Run `/ka:adversarial-review drop-koalarnes-config-fallback`: it applies because the change has a spec delta. Record it with `ka review-rounds record <file> --source pre-pr`, ask its QUESTION findings, and fix its blockers through the artifacts.
 - [x] 6.3 Open the pull request with `/ka:commit --pr`.
-- [ ] 6.4 Run `/ka:review-pr` in rounds as the bounded review loop says; tick this task only once `ka review-rounds gate` passes and the pending suggestions have gone through `ka-evaluator`.
+- [x] 6.4 Run `/ka:review-pr` in rounds as the bounded review loop says; tick this task only once `ka review-rounds gate` passes and the pending suggestions have gone through `ka-evaluator`.
 
 ## 7. Update the feature catalogue
 <!-- ka-step: 7 -->
 
-- [ ] 7.1 Run `/ka:update-features drop-koalarnes-config-fallback`: the sections of the three replaced requirements take their new anchors, and the sections of `change-progress`, `terminal-links` and `worktree-base` stop naming `.claude/koalarnes.json`.
-- [ ] 7.2 Run `ka features-check --strict`; it exits 0.
-- [ ] 7.3 Commit the catalogue with `/ka:commit`.
+- [x] 7.1 Run `/ka:update-features drop-koalarnes-config-fallback`: the sections of the three replaced requirements take their new anchors, and the sections of `change-progress`, `terminal-links` and `worktree-base` stop treating `.claude/koalarnes.json` as a source and say it is not read.
+- [x] 7.2 Run `ka features-check --strict`; it exits 0.
+- [x] 7.3 Commit the catalogue with `/ka:commit`.
 
 ## 8. Green E2E pipeline run
 <!-- ka-step: 8 -->
 
-- [ ] 8.1 Record that the project has no E2E suite, so this step does not apply.
+- [x] 8.1 Record that the project has no E2E suite, so this step does not apply.
+  - The project has no E2E suite (`e2e: null` in `.claude/ka.json`): not applicable.
 
 ## 9. Human review
 <!-- ka-step: 9 -->

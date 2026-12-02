@@ -44,14 +44,14 @@ Las funcionalidades del producto tal y como las ven sus usuarios y el equipo de 
 Cuando un agente escribe «PR #123», «Issue #42» o «pipeline #1987» en el terminal del panel, el texto se subraya y abre la página correspondiente del repositorio del proyecto en una pestaña nueva, con un clic o con un toque en el móvil. Funciona con GitHub y con Bitbucket. Da igual si la palabra va en mayúsculas o minúsculas, pero tiene que ir suelta: «SPR #12» o «PR#12» no se enlazan. Los pipelines solo se enlazan en Bitbucket, porque en GitHub Actions el número no basta para formar la dirección.
 
 ### De qué repositorio sale cada enlace
-<!-- capability: terminal-links; requirement: the-pane-s-project-decides-the-repository -->
+<!-- capability: terminal-links; requirement: the-pane-project-s-ka-json-decides-the-repository -->
 
-El panel toma el repositorio de la configuración del harness del proyecto en el que está el panel: `.claude/ka.json` o, en un proyecto que aún no ha pasado al nombre nuevo, `.claude/koalarnes.json`. Si existen los dos, manda `.claude/ka.json`. Si el proyecto no tiene ninguno, o el que tiene no indica repositorio, usa el remoto `origin` de la carpeta. Una referencia que no se puede resolver, como una carpeta fuera de git o un remoto que no es de GitHub ni de Bitbucket, se queda como texto normal, sin subrayar. En una ventana partida, cada enlace usa el proyecto del panel en el que está escrito, no el del panel seleccionado.
+El panel toma el repositorio de la configuración del harness del proyecto en el que está el panel, `.claude/ka.json`. Si el proyecto no la tiene, o no indica repositorio, usa el remoto `origin` de la carpeta. El nombre antiguo de esa configuración, `.claude/koalarnes.json`, ya no se lee: un proyecto que solo lo tenga toma el repositorio de `origin` hasta que `ka sync` mueva el fichero. Una referencia que no se puede resolver, como una carpeta fuera de git o un remoto que no es de GitHub ni de Bitbucket, se queda como texto normal, sin subrayar. En una ventana partida, cada enlace usa el proyecto del panel en el que está escrito, no el del panel seleccionado.
 
 ### Enlaces a tarjetas de Trello
-<!-- capability: terminal-links; requirement: trello-references-open-the-card -->
+<!-- capability: terminal-links; requirement: trello-references-open-the-card-of-the-ka-json-board -->
 
-«Trello #470» abre la tarjeta número 470 del tablero que indica la configuración del harness del proyecto (`.claude/ka.json` o, si no lo tiene, `.claude/koalarnes.json`). El panel busca la tarjeta con la cuenta de Ajustes › Trello. Si el proyecto no indica tablero, el texto no se subraya. Si la tarjeta no existe, o falta la cuenta de Trello o Trello la rechaza, la pestaña se cierra y el panel avisa del motivo; en el segundo caso, remite a Ajustes › Trello. Si el navegador bloquea la pestaña nueva, el panel también lo avisa.
+«Trello #470» abre la tarjeta número 470 del tablero que indica la configuración del harness del proyecto, `.claude/ka.json`. El panel busca la tarjeta con la cuenta de Ajustes › Trello. Si el proyecto no indica tablero, el texto no se subraya; tampoco cuando el tablero solo está en `.claude/koalarnes.json`, el nombre antiguo de la configuración. Si la tarjeta no existe, o falta la cuenta de Trello o Trello la rechaza, la pestaña se cierra y el panel avisa del motivo; en el segundo caso, remite a Ajustes › Trello. Si el navegador bloquea la pestaña nueva, el panel también lo avisa.
 
 ### Rutas de fichero en una ventana partida
 <!-- capability: terminal-links; requirement: file-paths-open-from-the-pane-they-are-written-in -->
@@ -86,9 +86,9 @@ En una máquina con el kit, cada sesión de Claude Code que empieza, se reanuda 
 Al crear un worktree, el panel pregunta de qué rama parte: en el paso «Nuevo worktree» de «Nuevo espacio» y de «Nueva ventana», en el cajón de Trello y en el diálogo de la extensión cuando se marca «En un worktree nuevo», y en las automatizaciones que se ejecutan cada vez en un worktree nuevo. La lista tiene las ramas de `origin` del repositorio del destino, leídas en su máquina después de actualizarlas desde el remoto, y cambia si cambias de destino. Si el remoto no responde, enseña las ramas que la máquina ya conocía y avisa de que no ha podido actualizarlas. Si el repositorio no tiene ramas en el remoto, o la lista no se ha podido leer, lo dice, ofrece volver a leerla y deja lanzar en un worktree sin rama base. Si la carpeta no es un repositorio git, lo dice y no deja lanzar en un worktree.
 
 ### Qué rama propone primero
-<!-- capability: worktree-base; requirement: the-base-branch-offered-first-is-the-last-one-used -->
+<!-- capability: worktree-base; requirement: the-base-branch-offered-first-is-the-last-one-used-else-the-project-s -->
 
-La rama propuesta es la última que usaste: por tablero de Trello en la extensión y en el cajón de Trello, y por carpeta en «Nuevo worktree» (en cada dispositivo). Si no hay ninguna recordada, o la recordada ya no está en el remoto, propone la base del proyecto: `git.baseBranch` de la configuración del harness del repositorio (`.claude/ka.json` o, si no lo tiene, `.claude/koalarnes.json`) o, si no indica ninguna, la rama por defecto del remoto. Así, otro tablero empieza desde la base del proyecto aunque en el primero usaras `release/2.0`.
+La rama propuesta es la última que usaste: por tablero de Trello en la extensión y en el cajón de Trello, y por carpeta en «Nuevo worktree» (en cada dispositivo). Si no hay ninguna recordada, o la recordada ya no está en el remoto, propone la base del proyecto: `git.baseBranch` de la configuración del harness del repositorio (`.claude/ka.json`) o, si no indica ninguna, la rama por defecto del remoto. Un `git.baseBranch` que solo esté en `.claude/koalarnes.json`, el nombre antiguo de la configuración, no cuenta. Así, otro tablero empieza desde la base del proyecto aunque en el primero usaras `release/2.0`.
 
 ### El worktree parte de la rama elegida
 <!-- capability: worktree-base; requirement: the-worktree-starts-from-the-chosen-base -->
@@ -848,7 +848,7 @@ En el ordenador, mientras la vista de ventanas está abierta junto a la lista, l
 ### Qué cambios se muestran
 <!-- capability: change-progress; requirement: the-active-changes-of-a-harness-repository-are-found -->
 
-En un repositorio que usa el harness de koalarnes (tiene `.claude/ka.json` o, si no, `.claude/koalarnes.json`), el panel conoce los cambios de OpenSpec activos de la carpeta de cada panel: cada carpeta de `openspec/changes/` salvo `archive/`, en orden alfabético y hasta 20. Un worktree con varios cambios los muestra todos. Una carpeta con un tabulador o un salto de línea en el nombre se deja fuera. Un repositorio sin la configuración del harness no muestra ningún cambio, aunque tenga carpeta `openspec/`.
+En un repositorio que usa el harness ka (tiene `.claude/ka.json`), el panel conoce los cambios de OpenSpec activos de la carpeta de cada panel: cada carpeta de `openspec/changes/` salvo `archive/`, en orden alfabético y hasta 20. Un worktree con varios cambios los muestra todos. Una carpeta con un tabulador o un salto de línea en el nombre se deja fuera. Un repositorio sin la configuración del harness no muestra ningún cambio, aunque tenga carpeta `openspec/`; tampoco uno que solo tenga `.claude/koalarnes.json`, su nombre antiguo.
 
 ### Las tareas hechas sobre el total
 <!-- capability: change-progress; requirement: a-change-s-task-progress-comes-from-its-tasks-file -->

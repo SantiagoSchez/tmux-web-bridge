@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "pr": null,
+  "pr": 127,
   "budget": {
     "maxRounds": 3,
     "extensions": [],
@@ -22,18 +22,34 @@
         "question": 0,
         "nitpick": 2
       }
+    },
+    {
+      "n": 2,
+      "budgetRound": 1,
+      "mode": "full",
+      "sha": "c17cfc159a5ce33f16edb1fd0ee3cdd746532aff",
+      "counted": true,
+      "source": "review-pr",
+      "at": "2026-12-02T16:12:23.864Z",
+      "counts": {
+        "critical": 0,
+        "required": 0,
+        "suggestion": 0,
+        "question": 0,
+        "nitpick": 2
+      }
     }
   ],
   "findings": [
     {
+      "line": 72,
+      "category": "artifacts",
       "id": "R1-01",
       "severity": "NITPICK",
       "path": "README.md",
       "symbol": null,
-      "line": 72,
       "title": "The README still calls the plugin whose WorktreeCreate hook reuses the branch «koalarnes», while the change renames the harness to ka elsewhere",
       "origin": "pre-existing",
-      "category": "artifacts",
       "round": 1,
       "sha": "930597359b6acd5b558f61dbbe7210fe78761ed4",
       "state": "open",
@@ -45,14 +61,14 @@
       "followUp": null
     },
     {
+      "line": 427,
+      "category": "artifacts",
       "id": "R1-02",
       "severity": "NITPICK",
       "path": "server/src/ext.test.ts",
       "symbol": null,
-      "line": 427,
       "title": "A test comment still names the koalarnes plugin as the one adding the WorktreeCreate hook",
       "origin": "pre-existing",
-      "category": "artifacts",
       "round": 1,
       "sha": "930597359b6acd5b558f61dbbe7210fe78761ed4",
       "state": "open",
