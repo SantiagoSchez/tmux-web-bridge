@@ -8,7 +8,8 @@ The release workflow warns that `actions/setup-node@v4` and `pnpm/action-setup@v
 
 - `.github/workflows/release.yml`: `actions/setup-node@v4` becomes `@v7` and `pnpm/action-setup@v4` becomes `@v6`, both of which run on Node.js 24; the extension is built with `node-version: 24`.
 - `Dockerfile`: both stages (build and runtime) start from `node:24-bookworm-slim`, so the deployed hub runs on Node.js 24 and `node-pty` is compiled against it.
-- `openspec/config.yaml`: the project context says the stack runs on Node 24.
+- `openspec/config.yaml`: the project context says the stack runs on Node 24 and that the code keeps to Node 22's APIs.
+- `docs/dev-standards/server-standards.md`: the «Stack» section says the code uses no Node.js API newer than the minimum of `deploy/install-hub.sh`.
 - The minimum Node.js version for a hub installed without Docker stays at 22: `deploy/install-hub.sh` and the README keep «Node.js 22 o posterior».
 
 ## Capabilities

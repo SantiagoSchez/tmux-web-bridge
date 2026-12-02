@@ -4,7 +4,7 @@
 
 See proposal.md for the motivation. Node.js is pinned in three places: the two `FROM` lines of `Dockerfile` (the image `deploy/docker/deploy.sh` builds on the self-hosted runner at every push to `master`), `node-version` in `.github/workflows/release.yml` (the GitHub runner that builds the Trello extension at every tag), and the minimum check of `deploy/install-hub.sh`, echoed by the README. `.github/workflows/deploy.yml` only uses `actions/checkout@v5`, which already runs on Node.js 24.
 
-`node-pty` (`^1.1.0` in `server/package.json`) is the only native module: the build stage installs `python3`, `make` and `g++` and compiles it during `pnpm install`. The runtime stage copies the result, so both stages must use the same Node.js major version.
+The server has two native modules. `node-pty` (`^1.1.0` in `server/package.json`) is compiled during `pnpm install`: the build stage installs `python3`, `make` and `g++` for it, and the runtime stage copies the result, so both stages must use the same Node.js major version. `sherpa-onnx-node` (dictation) ships a prebuilt binary and is imported only when the first dictation arrives (`server/src/dictation.ts`), so a boot does not load it.
 
 `deploy/docker/deploy.sh` builds the new image before it touches the running hub, and goes back to the previous image and code when the new hub does not answer `/api/health`.
 
@@ -39,7 +39,7 @@ See proposal.md for the motivation. Node.js is pinned in three places: the two `
 
 ### D3. The change is verified locally on Node.js 24 before the merge
 
-**Decision**: build the image with `docker build` and boot it (wait for the server's ready line, then stop it); run the release workflow's build steps (`pnpm install --frozen-lockfile --filter trello-extension`, typecheck, test, build) in a `node:24-bookworm-slim` container on a copy of the worktree.
+**Decision**: build the image with `docker build` and boot it (wait for the server's ready line, then stop it); load `sherpa-onnx-node`, which the boot does not, on Node.js 24; run the release workflow's build steps (`pnpm install --frozen-lockfile --filter trello-extension`, typecheck, test, build) in a `node:24-bookworm-slim` container on a copy of the worktree.
 
 **Alternatives**: running the release workflow itself needs a tag, and running it by hand on an existing tag would attach a new zip to a published release, so it is not used.
 
@@ -48,6 +48,7 @@ See proposal.md for the motivation. Node.js is pinned in three places: the two `
 ## Risks / Trade-offs
 
 - [`node-pty` fails to compile on Node.js 24] → the local `docker build` of D3 catches it before the merge; on the runner, `deploy.sh` stops before touching the running hub when the image does not build.
+- [`sherpa-onnx-node`'s binary does not load on Node.js 24, and only the first dictation would show it] → D3 loads it on Node.js 24 before the merge.
 - [The hub builds but fails at runtime on Node.js 24] → the boot smoke test of D3; on the runner, `deploy.sh` goes back to the previous image when `/api/health` does not answer.
 - [The new actions break the release workflow] → seen only at the next tag. The release stays a draft or does not exist, and `gh workflow run release -f tag=vX.Y.Z` reruns it after the fix, as the release standards say.
 

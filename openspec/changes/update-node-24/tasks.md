@@ -22,8 +22,10 @@
 - [x] 3.3 In `.github/workflows/release.yml`, change `pnpm/action-setup@v4` to `@v6`, `actions/setup-node@v4` to `@v7` and `node-version: 22` to `24`; verify with `grep -n "uses:\|node-version" .github/workflows/release.yml`.
 - [x] 3.4 Run the release workflow's build steps on Node.js 24: in a `node:24-bookworm-slim` container, on a copy of the worktree without `node_modules`, run `corepack enable`, `pnpm install --frozen-lockfile --filter trello-extension`, `pnpm --filter trello-extension typecheck`, `pnpm --filter trello-extension test` and `pnpm --filter trello-extension build`; each passes.
   - On Node.js 24.23.0 with pnpm 10.19.0: install, typecheck, test (11 passed, 0 failed) and build all pass.
-- [x] 3.5 In `openspec/config.yaml`, say the stack runs on Node 24; verify with `grep -rn "Node 22\|node:22\|node-version: 22" --exclude-dir=node_modules --exclude-dir=.git --exclude-dir=archive .`, which lists only the minimum of `deploy/install-hub.sh` and the README's «Node.js 22+».
-- [x] 3.6 Commit the group with `/ka:commit` once the checks of 3.2 and 3.4 pass.
+- [x] 3.5 In `openspec/config.yaml`, say the hub's image runs on Node 24 and the code keeps the Node 22 minimum of a hub installed by hand; verify with `grep -rn "Node 22\|node:22\|node-version: 22" --exclude-dir=node_modules --exclude-dir=.git --exclude-dir=archive .`, which lists only the minimum of `deploy/install-hub.sh` and the README's «Node.js 22+».
+- [x] 3.6 Load `sherpa-onnx-node`, which the boot of 3.2 does not load (dictation imports it on first use), on Node.js 24: in a `node:24-bookworm-slim` container with the worktree mounted read-only, `require('sherpa-onnx-node')` from `server/` and check it exposes `OfflineRecognizer` and `Vad`.
+  - On Node.js 24.23.0 it loads and both are functions.
+- [x] 3.7 Commit the group with `/ka:commit` once the checks of 3.2, 3.4 and 3.6 pass.
 
 ## 4. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
@@ -45,8 +47,8 @@
 ## 6. Review loop
 <!-- ka-step: 6 -->
 
-- [ ] 6.1 Run `/opsx:verify` and fix what it reports through the artifacts.
-- [ ] 6.2 The adversarial review does not apply: the change skips specs.
+- [x] 6.1 Run `/opsx:verify` and fix what it reports through the artifacts.
+- [x] 6.2 The adversarial review does not apply: the change skips specs.
 - [ ] 6.3 Open the pull request with `/ka:commit --pr`.
 - [ ] 6.4 Run `/ka:review-pr` in rounds as the bounded review loop says; tick this task only once `ka review-rounds gate` passes and the pending suggestions have gone through `ka-evaluator`.
 

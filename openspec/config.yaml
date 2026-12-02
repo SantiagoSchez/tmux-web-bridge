@@ -6,7 +6,8 @@ schema: spec-driven
 context: |
   Tech stack: TypeScript on Node 24 (pnpm workspace: server, web,
   trello-extension); the hub server runs tsx in development and an esbuild
-  bundle in production (Docker); the web panel is built with Vite; tests
+  bundle in production (Docker); a hub installed without Docker may run
+  Node 22, so the code uses no newer API; the web panel is built with Vite; tests
   use node:test through tsx. The host kit is bash plus a tmux.conf. State
   lives in JSON/YAML files (config.yaml, data/*.json), no database.
   Architecture: the hub (server/) reaches each machine's tmux over SSH
