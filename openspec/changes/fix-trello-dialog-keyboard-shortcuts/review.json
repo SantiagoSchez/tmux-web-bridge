@@ -1,0 +1,27 @@
+{
+  "version": 1,
+  "pr": null,
+  "budget": {
+    "maxRounds": 3,
+    "extensions": [],
+    "resets": []
+  },
+  "rounds": [],
+  "findings": [],
+  "escapes": [
+    {
+      "id": "E01",
+      "source": "manual",
+      "finding": null,
+      "path": "trello-extension/src/content.ts",
+      "line": 99,
+      "commit": "4f9ba2feb68504b3c19ce180c4f63d60ef525575",
+      "pr": null,
+      "reason": "The launch dialog stops only keydown, so Trello's keypress shortcuts on document eat the keys typed in its fields",
+      "round": null,
+      "category": null,
+      "at": "2026-12-03T20:08:37.353Z"
+    }
+  ],
+  "outcome": null
+}

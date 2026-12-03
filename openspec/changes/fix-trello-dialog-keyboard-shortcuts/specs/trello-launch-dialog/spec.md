@@ -1,0 +1,35 @@
+# Spec Delta
+
+## Purpose
+
+How the Chrome extension's «Lanzar con Claude» dialog behaves on a Trello page while it is open, so that the owner can fill it in without the page getting in the way.
+
+## ADDED Requirements
+
+### Requirement: The open dialog keeps the keyboard from Trello
+
+While the launch dialog is open, no key the owner presses SHALL reach Trello's keyboard shortcuts: every key typed in one of the dialog's fields SHALL be written into that field, and the focus SHALL stay in the dialog. Escape SHALL close the dialog, and Ctrl+Enter (Cmd+Enter on a Mac) SHALL launch it once its form is shown.
+
+#### Scenario: Letters that are Trello shortcuts are typed into the prompt
+
+- **GIVEN** the launch dialog open on a Trello board, with the focus in its prompt field
+- **WHEN** the owner types `q`, `f`, `b`, `t`, `w`, `l`, `m`, `d`, `a`, `c` and a space
+- **THEN** the prompt field ends with «qfbtwlmdac », the focus stays in the field, and the board does not change: no filter opens, no card list is filtered and no menu opens
+
+#### Scenario: Escape closes the dialog without reaching Trello
+
+- **GIVEN** the launch dialog open on a Trello board
+- **WHEN** the owner presses Escape
+- **THEN** the dialog closes, the focus returns to where it was before the dialog opened, and Trello does not act on that Escape
+
+#### Scenario: Ctrl+Enter launches from a field
+
+- **GIVEN** the launch dialog open with its form shown and the focus in the prompt field
+- **WHEN** the owner presses Ctrl+Enter (Cmd+Enter on a Mac)
+- **THEN** the dialog launches the task as its launch button does, and no line break is added to the prompt
+
+#### Scenario: Trello's shortcuts work again once the dialog is closed
+
+- **GIVEN** the launch dialog was open and the owner closed it
+- **WHEN** the owner presses `f` on the board
+- **THEN** Trello acts on it as it does without the extension
