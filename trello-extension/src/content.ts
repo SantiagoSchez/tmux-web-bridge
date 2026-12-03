@@ -62,6 +62,7 @@ function toast(text: string, kind: 'ok' | 'warn' | 'error' = 'ok'): void {
 // ---------------------------------------------------------------- dialog
 
 let open: { close: () => void } | null = null;
+const KEY_EVENTS = ['keydown', 'keypress', 'keyup'] as const;
 
 function openDialog(cardId: string, fallbackName: string): void {
   open?.close();
@@ -79,24 +80,30 @@ function openDialog(cardId: string, fallbackName: string): void {
   const previous = document.activeElement as HTMLElement | null;
   const close = () => {
     backdrop.remove();
-    document.removeEventListener('keydown', onKey, true);
+    for (const type of KEY_EVENTS) document.removeEventListener(type, onKey, true);
     open = null;
     previous?.focus?.();
   };
   open = { close };
   let submit: (() => void) | null = null;
   // Captured before Trello's own shortcuts: while the dialog is open, keys are its own.
+  // Trello answers keypress and keyup on document too, and sees this shadow root's host as
+  // the target, not a text field, so all three are stopped; stopping keeps the typing.
   const onKey = (e: KeyboardEvent) => {
-    if (e.key === 'Escape') {
-      e.preventDefault();
-      close();
-    } else if (e.key === 'Enter' && (e.ctrlKey || e.metaKey) && submit) {
-      e.preventDefault();
-      submit();
+    if (e.type === 'keydown') {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        close();
+        // Closed on keydown: this Escape's keyup is still to come, and is the dialog's too.
+        document.addEventListener('keyup', (up) => up.stopPropagation(), { capture: true, once: true });
+      } else if (e.key === 'Enter' && (e.ctrlKey || e.metaKey) && submit) {
+        e.preventDefault();
+        submit();
+      }
     }
     e.stopPropagation();
   };
-  document.addEventListener('keydown', onKey, true);
+  for (const type of KEY_EVENTS) document.addEventListener(type, onKey, true);
   backdrop.addEventListener('mousedown', (e) => {
     if (e.target === backdrop) close();
   });

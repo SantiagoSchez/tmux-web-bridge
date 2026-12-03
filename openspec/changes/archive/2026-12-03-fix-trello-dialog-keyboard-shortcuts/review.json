@@ -1,0 +1,172 @@
+{
+  "version": 1,
+  "pr": 130,
+  "budget": {
+    "maxRounds": 3,
+    "extensions": [],
+    "resets": []
+  },
+  "rounds": [
+    {
+      "n": 1,
+      "budgetRound": null,
+      "mode": "full",
+      "sha": "a3fcea009ea1f4f6704051ab5cf36dccbd854df4",
+      "counted": false,
+      "source": "pre-pr",
+      "at": "2026-12-03T20:23:55.316Z",
+      "counts": {
+        "critical": 0,
+        "required": 0,
+        "suggestion": 1,
+        "question": 1,
+        "nitpick": 1
+      }
+    },
+    {
+      "n": 2,
+      "budgetRound": 1,
+      "mode": "full",
+      "sha": "c4f4b5be8875abd012654752d5f5d335b705a2b9",
+      "counted": true,
+      "source": "review-pr",
+      "at": "2026-12-03T20:29:05.219Z",
+      "counts": {
+        "critical": 0,
+        "required": 1,
+        "suggestion": 2,
+        "question": 0,
+        "nitpick": 1
+      }
+    },
+    {
+      "n": 3,
+      "budgetRound": 2,
+      "mode": "incremental",
+      "sha": "28078ef1a866c4c148f7f111f93df93888887e1e",
+      "counted": true,
+      "source": "review-pr",
+      "at": "2026-12-03T20:31:14.615Z",
+      "counts": {
+        "critical": 0,
+        "required": 0,
+        "suggestion": 2,
+        "question": 0,
+        "nitpick": 1
+      }
+    }
+  ],
+  "findings": [
+    {
+      "line": 106,
+      "category": "contract",
+      "id": "R1-01",
+      "severity": "QUESTION",
+      "path": "trello-extension/src/content.ts",
+      "symbol": "openDialog",
+      "title": "Trello's window capture keydown listener still sees Escape: was it checked that Trello does not act on it, as scenario 2 and the requirement claim?",
+      "origin": "introduced",
+      "round": 1,
+      "sha": "a3fcea009ea1f4f6704051ab5cf36dccbd854df4",
+      "state": "withdrawn",
+      "fixedIn": null,
+      "reopened": 0,
+      "reason": "Trello's window capture keydown listener is a first-interaction detector that removes itself after the first trusted keydown and ignores the key; its window bubble listener only records activity time. Trello does not act on the Escape that closes the dialog.",
+      "score": null,
+      "scoreReason": null,
+      "followUp": null
+    },
+    {
+      "line": 98,
+      "category": "correctness",
+      "id": "R1-02",
+      "severity": "SUGGESTION",
+      "path": "trello-extension/src/content.ts",
+      "symbol": "openDialog",
+      "title": "The once keyup listener after Escape stops the first keyup of any key, and lingers when Escape's keyup never reaches the document",
+      "origin": "introduced",
+      "round": 1,
+      "sha": "a3fcea009ea1f4f6704051ab5cf36dccbd854df4",
+      "state": "open",
+      "fixedIn": null,
+      "reopened": 0,
+      "reason": null,
+      "score": 5,
+      "scoreReason": "The reviewer is right that `{ once: true }` removes the listener on the first keyup of any key, not only Escape's (content.ts:98), but no known Trello shortcut answers keyup, so nothing visibly breaks; the fix is a few lines (check the key and remove the listener on Escape's keyup or on blur), so do it now or mention it, not a work item.",
+      "followUp": null
+    },
+    {
+      "line": 89,
+      "category": "artifacts",
+      "id": "R1-03",
+      "severity": "NITPICK",
+      "path": "trello-extension/src/content.ts",
+      "symbol": "openDialog",
+      "title": "Comment and standards convention claim every key event is kept from Trello, but its window capture listener runs first",
+      "origin": "introduced",
+      "round": 1,
+      "sha": "a3fcea009ea1f4f6704051ab5cf36dccbd854df4",
+      "state": "dropped",
+      "fixedIn": null,
+      "reopened": 0,
+      "reason": null,
+      "score": null,
+      "scoreReason": null,
+      "followUp": null
+    },
+    {
+      "line": 11,
+      "category": "artifacts",
+      "id": "R2-01",
+      "severity": "REQUIRED",
+      "path": "openspec/changes/fix-trello-dialog-keyboard-shortcuts/specs/trello-launch-dialog/spec.md",
+      "symbol": null,
+      "title": "The new requirement promises every key is written into the field and the focus stays in the dialog, but Tab/Shift+Tab keep their default and the dialog has no focus trap",
+      "origin": "introduced",
+      "round": 2,
+      "sha": "c4f4b5be8875abd012654752d5f5d335b705a2b9",
+      "state": "fixed",
+      "fixedIn": 3,
+      "reopened": 0,
+      "reason": null,
+      "score": null,
+      "scoreReason": null,
+      "followUp": null
+    },
+    {
+      "line": 112,
+      "category": "correctness",
+      "id": "R2-02",
+      "severity": "SUGGESTION",
+      "path": "trello-extension/src/content.ts",
+      "symbol": "openDialog",
+      "title": "Enter on Cancel or Abrir opciones closes the dialog before keyup, so that Enter's keyup reaches Trello's document listeners",
+      "origin": "introduced",
+      "round": 2,
+      "sha": "c4f4b5be8875abd012654752d5f5d335b705a2b9",
+      "state": "dropped",
+      "fixedIn": null,
+      "reopened": 0,
+      "reason": null,
+      "score": 4,
+      "scoreReason": "The claim holds: Enter clicks the button on keydown, `close()` removes the listeners, and that Enter's keyup then reaches Trello. It happens after the dialog has closed, which the requirement does not cover, and nobody knows whether Trello acts on keyup alone, so the impact is speculative.",
+      "followUp": null
+    }
+  ],
+  "escapes": [
+    {
+      "category": null,
+      "id": "E01",
+      "source": "manual",
+      "finding": null,
+      "path": "trello-extension/src/content.ts",
+      "line": 99,
+      "commit": "4f9ba2feb68504b3c19ce180c4f63d60ef525575",
+      "pr": null,
+      "reason": "The launch dialog stops only keydown, so Trello's keypress shortcuts on document eat the keys typed in its fields",
+      "round": null,
+      "at": "2026-12-03T20:08:37.353Z"
+    }
+  ],
+  "outcome": null
+}

@@ -25,6 +25,7 @@ Las funcionalidades del producto tal y como las ven sus usuarios y el equipo de 
 - [Pegar en el terminal](#pegar-en-el-terminal): qué hace la tecla de pegar del ordenador con un texto o una imagen.
 - [Detalles al pasar el ratón](#detalles-al-pasar-el-ratón): los datos completos de una ventana o un espacio que la lista corta con «…».
 - [Tareas desde tarjetas de Trello](#tareas-desde-tarjetas-de-trello): el nombre que el agente da a la ventana de una tarea lanzada sobre una tarjeta.
+- [Diálogo de la extensión de Trello](#diálogo-de-la-extensión-de-trello): por qué lo que escribes en el diálogo «Lanzar con Claude» no dispara los atajos de Trello.
 - [Mensajes programados](#mensajes-programados): prompts que el servidor central lanza una sola vez, a la hora elegida, para gastar el límite que sobra.
 - [Cambio automático de cuenta](#cambio-automático-de-cuenta): cuándo y a qué cuenta pasa el servidor central una máquina que se acerca al límite de 5 horas o al semanal, y cómo lo avisa.
 - [Vistas de la barra](#vistas-de-la-barra): el menú «Más vistas» de la barra de la lista, con la vista de ventanas y «Actividad».
@@ -711,6 +712,15 @@ El servidor central lee la tarjeta una vez por lanzamiento, mientras prepara el 
 <!-- capability: trello-card-launch; requirement: launches-without-a-card-do-not-change -->
 
 Un lanzamiento sin tarjeta, como un worktree nuevo desde «Nuevo espacio» o «Nueva ventana» o una automatización, escribe solo su prompt en la ventana, como hasta ahora.
+
+## Diálogo de la extensión de Trello
+
+### El diálogo abierto se queda con el teclado
+<!-- capability: trello-launch-dialog; requirement: the-open-dialog-keeps-the-keyboard-from-trello -->
+
+Mientras el diálogo «Lanzar con Claude» está abierto sobre un tablero, Trello no recibe ninguna tecla como atajo. Cada letra que escribes en el prompt o en el nombre del worktree entra en el campo, también las que en Trello son atajos (`q`, `f`, `b`, `t`…), y Trello no te saca el foco ni abre su filtro o sus menús. Las teclas propias del navegador, como Tab o las flechas, funcionan como en cualquier página.
+
+Escape cierra el diálogo y devuelve el foco a donde estaba, sin que Trello lo note. Ctrl+Enter (Cmd+Enter en el Mac) lanza la tarea desde cualquier campo, como el botón «Lanzar», sin añadir un salto de línea al prompt. Al cerrar el diálogo, los atajos de Trello vuelven a funcionar como siempre.
 
 ## Mensajes programados
 
