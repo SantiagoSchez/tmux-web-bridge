@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "pr": null,
+  "pr": 130,
   "budget": {
     "maxRounds": 3,
     "extensions": [],
@@ -20,6 +20,22 @@
         "required": 0,
         "suggestion": 1,
         "question": 1,
+        "nitpick": 1
+      }
+    },
+    {
+      "n": 2,
+      "budgetRound": 1,
+      "mode": "full",
+      "sha": "c4f4b5be8875abd012654752d5f5d335b705a2b9",
+      "counted": true,
+      "source": "review-pr",
+      "at": "2026-12-03T20:29:05.219Z",
+      "counts": {
+        "critical": 0,
+        "required": 1,
+        "suggestion": 2,
+        "question": 0,
         "nitpick": 1
       }
     }
@@ -74,6 +90,44 @@
       "origin": "introduced",
       "round": 1,
       "sha": "a3fcea009ea1f4f6704051ab5cf36dccbd854df4",
+      "state": "open",
+      "fixedIn": null,
+      "reopened": 0,
+      "reason": null,
+      "score": null,
+      "scoreReason": null,
+      "followUp": null
+    },
+    {
+      "id": "R2-01",
+      "severity": "REQUIRED",
+      "path": "openspec/changes/fix-trello-dialog-keyboard-shortcuts/specs/trello-launch-dialog/spec.md",
+      "symbol": null,
+      "line": 11,
+      "title": "The new requirement promises every key is written into the field and the focus stays in the dialog, but Tab/Shift+Tab keep their default and the dialog has no focus trap",
+      "origin": "introduced",
+      "category": "artifacts",
+      "round": 2,
+      "sha": "c4f4b5be8875abd012654752d5f5d335b705a2b9",
+      "state": "open",
+      "fixedIn": null,
+      "reopened": 0,
+      "reason": null,
+      "score": null,
+      "scoreReason": null,
+      "followUp": null
+    },
+    {
+      "id": "R2-02",
+      "severity": "SUGGESTION",
+      "path": "trello-extension/src/content.ts",
+      "symbol": "openDialog",
+      "line": 112,
+      "title": "Enter on Cancel or Abrir opciones closes the dialog before keyup, so that Enter's keyup reaches Trello's document listeners",
+      "origin": "introduced",
+      "category": "correctness",
+      "round": 2,
+      "sha": "c4f4b5be8875abd012654752d5f5d335b705a2b9",
       "state": "open",
       "fixedIn": null,
       "reopened": 0,

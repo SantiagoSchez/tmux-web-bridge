@@ -8,7 +8,7 @@ How the Chrome extension's «Lanzar con Claude» dialog behaves on a Trello page
 
 ### Requirement: The open dialog keeps the keyboard from Trello
 
-While the launch dialog is open, no key the owner presses SHALL reach Trello's keyboard shortcuts: every key typed in one of the dialog's fields SHALL be written into that field, and the focus SHALL stay in the dialog. Escape SHALL close the dialog, and Ctrl+Enter (Cmd+Enter on a Mac) SHALL launch it once its form is shown.
+While the launch dialog is open, no key the owner presses SHALL reach Trello's keyboard shortcuts: every character typed in one of the dialog's text fields SHALL be written into that field, and no key SHALL make Trello move the focus. The browser's own keys (Tab, the arrows) SHALL keep working as on any page. Escape SHALL close the dialog, and Ctrl+Enter (Cmd+Enter on a Mac) SHALL launch it once its form is shown.
 
 #### Scenario: Letters that are Trello shortcuts are typed into the prompt
 
