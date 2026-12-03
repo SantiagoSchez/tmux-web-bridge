@@ -53,8 +53,10 @@
 ## 6. Review loop
 <!-- ka-step: 6 -->
 
-- [ ] 6.1 Run `/opsx:verify` and fix what it reports through the artifacts.
-- [ ] 6.2 Run `/ka:adversarial-review fix-trello-dialog-keyboard-shortcuts`: it applies because the change has a spec delta. Record its block with `ka review-rounds record <file> --source pre-pr`, ask its QUESTION findings, and fix its blockers through the artifacts.
+- [x] 6.1 Run `/opsx:verify` and fix what it reports through the artifacts.
+  - First pass: the `keyup` of the Escape that closes the dialog reached Trello; fixed through design D1 and tasks 3.5 to 3.7. Second pass: no critical issue or warning; one suggestion (the check cannot show that Ctrl+Enter adds no line break, which the `preventDefault()` of its `keydown` ensures).
+- [x] 6.2 Run `/ka:adversarial-review fix-trello-dialog-keyboard-shortcuts`: it applies because the change has a spec delta. Record its block with `ka review-rounds record <file> --source pre-pr`, ask its QUESTION findings, and fix its blockers through the artifacts.
+  - Round 1 (`pre-pr`, at `a3fcea0`): no blocker. R1-01 (QUESTION) withdrawn on the owner's answer: Trello's `window` capture `keydown` listener only detects the first interaction and ignores the key. R1-02 (SUGGESTION) and R1-03 (NITPICK) wait for the evaluator.
 - [ ] 6.3 Open the pull request with `/ka:commit --pr`.
 - [ ] 6.4 Run `/ka:review-pr` in rounds as the bounded review loop says; tick this task only once `ka review-rounds gate` passes and the pending suggestions have gone through `ka-evaluator`.
 
