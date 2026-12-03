@@ -3,5 +3,6 @@
   "scope": "trello-extension",
   "description": "Corregido el diálogo «Lanzar con Claude» de la extensión de Trello: al escribir en sus campos, Trello ya no interpreta las teclas como sus atajos y cada letra llega al campo",
   "issue": "129",
-  "breaking": false
+  "breaking": false,
+  "pr": "130"
 }
