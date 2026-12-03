@@ -6,7 +6,7 @@ Typing in the fields of the extension's «Lanzar con Claude» dialog on trello.c
 
 ## What Changes
 
-- While the dialog is open, no keyboard event reaches Trello's listeners: the dialog stops `keydown`, `keypress` and `keyup`, where today it stops only `keydown`.
+- While the dialog is open, no key reaches Trello's shortcuts: the dialog stops `keydown`, `keypress` and `keyup` before Trello's listeners on `document`, where today it stops only `keydown`.
 - Escape still closes the dialog and Ctrl/Cmd+Enter still launches it.
 
 ## Capabilities

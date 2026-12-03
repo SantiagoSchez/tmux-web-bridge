@@ -38,6 +38,22 @@
         "question": 0,
         "nitpick": 1
       }
+    },
+    {
+      "n": 3,
+      "budgetRound": 2,
+      "mode": "incremental",
+      "sha": "28078ef1a866c4c148f7f111f93df93888887e1e",
+      "counted": true,
+      "source": "review-pr",
+      "at": "2026-12-03T20:31:14.615Z",
+      "counts": {
+        "critical": 0,
+        "required": 0,
+        "suggestion": 2,
+        "question": 0,
+        "nitpick": 1
+      }
     }
   ],
   "findings": [
@@ -75,8 +91,8 @@
       "fixedIn": null,
       "reopened": 0,
       "reason": null,
-      "score": null,
-      "scoreReason": null,
+      "score": 5,
+      "scoreReason": "The reviewer is right that `{ once: true }` removes the listener on the first keyup of any key, not only Escape's (content.ts:98), but no known Trello shortcut answers keyup, so nothing visibly breaks; the fix is a few lines (check the key and remove the listener on Escape's keyup or on blur), so do it now or mention it, not a work item.",
       "followUp": null
     },
     {
@@ -90,7 +106,7 @@
       "origin": "introduced",
       "round": 1,
       "sha": "a3fcea009ea1f4f6704051ab5cf36dccbd854df4",
-      "state": "open",
+      "state": "dropped",
       "fixedIn": null,
       "reopened": 0,
       "reason": null,
@@ -99,18 +115,18 @@
       "followUp": null
     },
     {
+      "line": 11,
+      "category": "artifacts",
       "id": "R2-01",
       "severity": "REQUIRED",
       "path": "openspec/changes/fix-trello-dialog-keyboard-shortcuts/specs/trello-launch-dialog/spec.md",
       "symbol": null,
-      "line": 11,
       "title": "The new requirement promises every key is written into the field and the focus stays in the dialog, but Tab/Shift+Tab keep their default and the dialog has no focus trap",
       "origin": "introduced",
-      "category": "artifacts",
       "round": 2,
       "sha": "c4f4b5be8875abd012654752d5f5d335b705a2b9",
-      "state": "open",
-      "fixedIn": null,
+      "state": "fixed",
+      "fixedIn": 3,
       "reopened": 0,
       "reason": null,
       "score": null,
@@ -118,22 +134,22 @@
       "followUp": null
     },
     {
+      "line": 112,
+      "category": "correctness",
       "id": "R2-02",
       "severity": "SUGGESTION",
       "path": "trello-extension/src/content.ts",
       "symbol": "openDialog",
-      "line": 112,
       "title": "Enter on Cancel or Abrir opciones closes the dialog before keyup, so that Enter's keyup reaches Trello's document listeners",
       "origin": "introduced",
-      "category": "correctness",
       "round": 2,
       "sha": "c4f4b5be8875abd012654752d5f5d335b705a2b9",
-      "state": "open",
+      "state": "dropped",
       "fixedIn": null,
       "reopened": 0,
       "reason": null,
-      "score": null,
-      "scoreReason": null,
+      "score": 4,
+      "scoreReason": "The claim holds: Enter clicks the button on keydown, `close()` removes the listeners, and that Enter's keyup then reaches Trello. It happens after the dialog has closed, which the requirement does not cover, and nobody knows whether Trello acts on keyup alone, so the impact is speculative.",
       "followUp": null
     }
   ],

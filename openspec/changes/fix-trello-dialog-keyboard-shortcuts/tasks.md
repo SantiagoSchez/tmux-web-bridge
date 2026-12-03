@@ -58,19 +58,23 @@
 - [x] 6.2 Run `/ka:adversarial-review fix-trello-dialog-keyboard-shortcuts`: it applies because the change has a spec delta. Record its block with `ka review-rounds record <file> --source pre-pr`, ask its QUESTION findings, and fix its blockers through the artifacts.
   - Round 1 (`pre-pr`, at `a3fcea0`): no blocker. R1-01 (QUESTION) withdrawn on the owner's answer: Trello's `window` capture `keydown` listener only detects the first interaction and ignores the key. R1-02 (SUGGESTION) and R1-03 (NITPICK) wait for the evaluator.
 - [x] 6.3 Open the pull request with `/ka:commit --pr`.
-- [ ] 6.4 Run `/ka:review-pr` in rounds as the bounded review loop says; tick this task only once `ka review-rounds gate` passes and the pending suggestions have gone through `ka-evaluator`.
+- [x] 6.4 Run `/ka:review-pr` in rounds as the bounded review loop says; tick this task only once `ka review-rounds gate` passes and the pending suggestions have gone through `ka-evaluator`.
+  - Round 1 at `c4f4b5b` (full): R2-01 REQUIRED, the requirement promised more than the code does; fixed by narrowing the spec in `28078ef`. Round 2 at `28078ef` (incremental): approved, no blocker; `ka review-rounds gate` passes. `ka-evaluator` scored R1-02 at 5 (listed in the pull request's final comment) and R2-02 at 4 (dropped); none reached 8, so no follow-up was offered.
 
 ## 7. Update the feature catalogue
 <!-- ka-step: 7 -->
 
-- [ ] 7.1 Run `/ka:update-features fix-trello-dialog-keyboard-shortcuts` to add the section of the new requirement of `trello-launch-dialog` to `docs/FEATURES.md`.
-- [ ] 7.2 Run `ka features-check --strict`; it exits 0.
-- [ ] 7.3 Commit the catalogue with `/ka:commit`.
+- [x] 7.1 Run `/ka:update-features fix-trello-dialog-keyboard-shortcuts` to add the section of the new requirement of `trello-launch-dialog` to `docs/FEATURES.md`.
+  - New area «Diálogo de la extensión de Trello» after «Tareas desde tarjetas de Trello», with its line in the index, and the section «El diálogo abierto se queda con el teclado».
+- [x] 7.2 Run `ka features-check --strict`; it exits 0.
+  - Exits 0: 200 sections verified.
+- [x] 7.3 Commit the catalogue with `/ka:commit`.
 
 ## 8. Green E2E pipeline run
 <!-- ka-step: 8 -->
 
-- [ ] 8.1 Record that the project has no E2E suite, so this step does not apply.
+- [x] 8.1 Record that the project has no E2E suite, so this step does not apply.
+  - The project has no E2E suite: not applicable.
 
 ## 9. Human review
 <!-- ka-step: 9 -->
