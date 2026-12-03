@@ -94,6 +94,8 @@ function openDialog(cardId: string, fallbackName: string): void {
       if (e.key === 'Escape') {
         e.preventDefault();
         close();
+        // Closed on keydown: this Escape's keyup is still to come, and is the dialog's too.
+        document.addEventListener('keyup', (up) => up.stopPropagation(), { capture: true, once: true });
       } else if (e.key === 'Enter' && (e.ctrlKey || e.metaKey) && submit) {
         e.preventDefault();
         submit();

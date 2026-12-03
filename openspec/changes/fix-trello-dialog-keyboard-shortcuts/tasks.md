@@ -28,6 +28,11 @@
   - Ctrl+Enter: the stand-in hub logs `POST /api/ext/launch` with the prompt «Haz la tarjeta https://trello.com/c/abcd1234»; the dialog closes and the focus returns. The extension trims the prompt before sending it, so the log cannot show whether a line break was added.
 - [x] 3.4 Commit the group, with the change's OpenSpec artifacts, with `/ka:commit` once `pnpm --filter trello-extension test` and `pnpm --filter trello-extension typecheck` pass.
 
+- [x] 3.5 Stop the `keyup` of the Escape that closes the dialog (found by `/opsx:verify`: `close()` removed the listeners on `keydown`, so that `keyup` reached Trello): in the Escape branch of `onKey`, after `close()`, add a `keyup` listener on `document` with `{ capture: true, once: true }` that calls `stopPropagation()` (design D1).
+- [x] 3.6 Rebuild and repeat the check of 3.3, adding a `keyup` listener of the page on `document` that logs what reaches it: the Escape that closes the dialog logs no `keyup`, the next key typed on the board does, and the other scenarios give the results of 3.3.
+  - Before 3.5 the page logged the Escape's `keyup` (`["Escape"]`); after it, nothing, and the next `f` logs `["f"]` and moves the focus to Trello's filter. Letters, Ctrl+Enter and the focus give the results of 3.3.
+- [x] 3.7 Commit the fix with `/ka:commit` once `pnpm --filter trello-extension test` and `pnpm --filter trello-extension typecheck` pass.
+
 ## 4. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
 

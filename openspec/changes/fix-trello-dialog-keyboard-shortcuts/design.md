@@ -31,7 +31,7 @@ With a stand-in for the dialog (a `textarea` in a shadow root and the same `keyd
 
 **Context.** `keypress` and `keyup` are separate events: stopping `keydown` does not keep them from reaching Trello, and Trello's shortcuts answer `keypress`.
 
-**Decision.** While the dialog is open, the content script listens to `keydown`, `keypress` and `keyup` on `document` in the capture phase and calls `stopPropagation()` on each; only the `keydown` listener answers Escape and Ctrl/Cmd+Enter. Closing the dialog removes all three listeners. `stopPropagation()` keeps the default action, so the character is still written into the field.
+**Decision.** While the dialog is open, the content script listens to `keydown`, `keypress` and `keyup` on `document` in the capture phase and calls `stopPropagation()` on each; only the `keydown` listener answers Escape and Ctrl/Cmd+Enter. Closing the dialog removes all three listeners. `stopPropagation()` keeps the default action, so the character is still written into the field. Escape closes the dialog on its `keydown`, before its `keyup` comes, so closing by Escape leaves one more `keyup` listener on `document` in the capture phase, with `once`, that stops that `keyup` and goes away.
 
 **Alternatives.**
 
