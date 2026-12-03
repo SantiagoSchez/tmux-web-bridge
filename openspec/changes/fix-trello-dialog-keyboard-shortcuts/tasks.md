@@ -31,15 +31,19 @@
 ## 4. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
 
-- [ ] 4.1 Run `ka scope` and the test and typecheck commands of every layer it lists; report each layer it does not list as not applicable.
-- [ ] 4.2 Run the checks `ka scope` says apply (`ka features-check`, `ka docs-check`, `pnpm boundaries`); each passes, or is reported as not applicable.
+- [x] 4.1 Run `ka scope` and the test and typecheck commands of every layer it lists; report each layer it does not list as not applicable.
+  - The branch changes code only in `trello-extension`: `pnpm --filter trello-extension test` passes (11 tests) and `pnpm --filter trello-extension typecheck` passes. `server`, `web` and `host-kit`: not applicable, the branch changes none of their paths.
+- [x] 4.2 Run the checks `ka scope` says apply (`ka features-check`, `ka docs-check`, `pnpm boundaries`); each passes, or is reported as not applicable.
+  - `ka features-check`: passes (199 sections verified, 1 pending: the section of `trello-launch-dialog` that step 7 adds). `ka docs-check`: no dead reference. `pnpm boundaries`: no dependency violations (213 modules).
 
 ## 5. Update the documentation and the changelog
 <!-- ka-step: 5 -->
 
-- [ ] 5.1 Run `/ka:update-docs` and record what it changed beyond 2.3, or that nothing else applies.
-- [ ] 5.2 Add a changelog entry with `/ka:changelog`: typing in the extension's dialog no longer fires Trello's shortcuts (a flow visible to the end user).
-- [ ] 5.3 Commit the group with `/ka:commit` once `pnpm --filter trello-extension test` passes.
+- [x] 5.1 Run `/ka:update-docs` and record what it changed beyond 2.3, or that nothing else applies.
+  - Nothing else applies: no API contract, data model, payload or environment variable changes; `trello-extension/README.md` still describes the dialog's keys (Ctrl/Cmd+Enter) correctly, and the convention of 2.3 matches the committed code.
+- [x] 5.2 Add a changelog entry with `/ka:changelog`: typing in the extension's dialog no longer fires Trello's shortcuts (a flow visible to the end user).
+  - `changelogs/unreleased/20261203T200908650-bugfix-129-…json`: `fixed`, scope `trello-extension`, `Issue #129`; committed with group 3.
+- [x] 5.3 Commit the group with `/ka:commit` once `pnpm --filter trello-extension test` passes.
 
 ## 6. Review loop
 <!-- ka-step: 6 -->
