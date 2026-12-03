@@ -4,6 +4,12 @@ Todos los cambios relevantes del proyecto, del más reciente al más antiguo. La
 
 No edites este fichero a mano: cada cambio registra una entrada con `ka changelog add` (la skill `/ka:changelog`), y `/ka:release` compila las entradas pendientes en una sección nueva.
 
+## 1.39.2 - 2026-12-03
+
+### Corregido
+
+- Corregido el diálogo «Lanzar con Claude» de la extensión de Trello: al escribir en sus campos, Trello ya no interpreta las teclas como sus atajos y cada letra llega al campo.
+
 ## 1.39.1 - 2026-12-02
 
 ### Eliminado
