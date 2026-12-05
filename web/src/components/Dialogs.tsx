@@ -6,7 +6,7 @@ import { worktreeNameProblem } from '../../../shared/worktree';
 import { newSession, newWindow, openNewWindow, openSessionWhenReady, openWindowWhenReady } from '../menus';
 import { isDesktop, prefs, setPref } from '../prefs';
 import { fileViewer } from '../fileViewer';
-import { accountsInfo, dialog, dismissToast, hosts, hubSettings, openFolderSettings, toast, toasts, type Dialog } from '../state';
+import { accountsInfo, dialog, dialogStep, dismissToast, hosts, hubSettings, openFolderSettings, toast, toasts, type Dialog } from '../state';
 import { BaseBranchSelect } from './BaseBranch';
 import { nameProblem, removeFolder, SubfoldersCheck } from './Folders';
 import { Explorer, useExplorer } from './Explorer';
@@ -577,7 +577,8 @@ function ProjectDialog({ d, close }: { d: Extract<Dialog, { kind: 'project' }>; 
 /**
  * The ⋯ of an added folder in «Nuevo espacio» or «Nueva ventana»: take it out of the
  * machine's list, as Ajustes › Carpetas does, without touching the disk. Escape, a tap
- * outside or dragging it down go back to the list, as «Atrás» does, keeping the search.
+ * outside, dragging it down or the phone's back button go back to the list, as «Atrás»
+ * does, keeping the search.
  */
 function FolderStep(props: {
   d: Extract<Dialog, { kind: 'project' }>;
@@ -588,6 +589,11 @@ function FolderStep(props: {
   remove: (f: AddedFolder) => void;
 }) {
   const { d, folder } = props;
+  // The phone's back button goes back to the list too, not out of the dialog.
+  useEffect(() => {
+    dialogStep.value = props.back;
+    return () => void (dialogStep.value = null);
+  }, []);
   return (
     <Sheet title={folder.name} subtitle={`${props.path} · ${d.host.name}`} onClose={props.back}>
       <ul class="menu project-list">

@@ -1,7 +1,7 @@
 import { effect } from '@preact/signals';
 import { isDesktop } from './prefs';
 import { closeExplorerPreview, explorerPreviews, fileViewer, fileViewerBack } from './fileViewer';
-import { dialog, drawerOpen, paletteOpen, scratchpadsOpen, settingsTab, sheet } from './state';
+import { dialog, dialogStep, drawerOpen, paletteOpen, scratchpadsOpen, settingsTab, sheet } from './state';
 
 // The phone's back button closes what is open on top (a dialog, a menu, a sheet, a
 // section of the settings, the search, a drawer) instead of leaving the page. Each
@@ -20,14 +20,16 @@ import { dialog, drawerOpen, paletteOpen, scratchpadsOpen, settingsTab, sheet } 
 
 /**
  * Open layers, each with its own entry: the settings on the phone count a section apart,
- * the file viewer each of its screens (changed files › a diff › the file), and an
- * explorer's preview one more over the screen, dialog or sheet that holds it.
+ * the file viewer each of its screens (changed files › a diff › the file), an explorer's
+ * preview one more over the screen, dialog or sheet that holds it, and a dialog's step
+ * (`dialogStep`) one more over its dialog.
  */
 function layers(): number {
   const settingsSection = sheet.value === 'settings' && !!settingsTab.value && !isDesktop.value;
   const files = fileViewer.value?.stack.length ?? 0;
   const previews = explorerPreviews.value.length;
-  return Number(!!dialog.value) + Number(!!sheet.value) + Number(settingsSection) + Number(paletteOpen.value) + Number(drawerOpen.value) + Number(scratchpadsOpen.value) + files + previews;
+  const step = !!dialog.value && !!dialogStep.value;
+  return Number(!!dialog.value) + Number(step) + Number(!!sheet.value) + Number(settingsSection) + Number(paletteOpen.value) + Number(drawerOpen.value) + Number(scratchpadsOpen.value) + files + previews;
 }
 
 /** The depth of an entry of ours, 0 for a page (true: one from before depths were kept). */
@@ -65,7 +67,13 @@ function closeTop(): void {
   const preview = owner === null ? undefined : explorerPreviews.value.find((p) => p.owner === owner);
   if (preview) closeExplorerPreview(preview);
   else if (fileViewer.value?.overDialog) fileViewerBack();
-  else if (dialog.value) dialog.value = null;
+  else if (dialog.value && dialogStep.value) {
+    // Out of the count at once: the step goes only on the next render, and popstate
+    // keeps calling this while more layers are counted than entries are left.
+    const leave = dialogStep.value;
+    dialogStep.value = null;
+    leave();
+  } else if (dialog.value) dialog.value = null;
   else if (paletteOpen.value) paletteOpen.value = false;
   else if (fileViewer.value) fileViewerBack();
   else if (sheet.value === 'settings' && settingsTab.value && !isDesktop.value) settingsTab.value = null;

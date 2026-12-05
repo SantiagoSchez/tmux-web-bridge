@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "pr": null,
+  "pr": 132,
   "budget": {
     "maxRounds": 3,
     "extensions": [],
@@ -22,6 +22,22 @@
         "question": 1,
         "nitpick": 1
       }
+    },
+    {
+      "n": 2,
+      "budgetRound": 1,
+      "mode": "full",
+      "sha": "b1f71bea7bed788d544d4ecc725bb6f4a1d7071e",
+      "counted": true,
+      "source": "review-pr",
+      "at": "2026-12-05T12:00:28.816Z",
+      "counts": {
+        "critical": 0,
+        "required": 0,
+        "suggestion": 4,
+        "question": 1,
+        "nitpick": 0
+      }
     }
   ],
   "findings": [
@@ -36,8 +52,8 @@
       "origin": "introduced",
       "round": 1,
       "sha": "49d91cc4adae7ced6e9bb3aaf831e56b265790c6",
-      "state": "open",
-      "fixedIn": null,
+      "state": "fixed",
+      "fixedIn": 2,
       "reopened": 0,
       "reason": "The owner wants Escape, a tap outside and dragging the folder step down to go back to the folder list with the search kept, as «Atrás» does",
       "score": null,
@@ -131,10 +147,29 @@
       "origin": "introduced",
       "round": 1,
       "sha": "49d91cc4adae7ced6e9bb3aaf831e56b265790c6",
+      "state": "fixed",
+      "fixedIn": 2,
+      "reopened": 0,
+      "reason": null,
+      "score": null,
+      "scoreReason": null,
+      "followUp": null
+    },
+    {
+      "line": 592,
+      "category": "ux",
+      "id": "R2-01",
+      "severity": "REQUIRED",
+      "path": "web/src/components/Dialogs.tsx",
+      "symbol": "FolderStep",
+      "title": "Android's back button on the folder step closes the whole dialog and loses the search, since closeTop sets dialog to null",
+      "origin": "introduced",
+      "round": 2,
+      "sha": "b1f71bea7bed788d544d4ecc725bb6f4a1d7071e",
       "state": "open",
       "fixedIn": null,
       "reopened": 0,
-      "reason": null,
+      "reason": "The owner wants Android's back button on the folder step to go back to the folder list with the search kept, as Escape does",
       "score": null,
       "scoreReason": null,
       "followUp": null

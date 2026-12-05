@@ -42,6 +42,12 @@
 - [x] 4.8 Check by hand, against the isolated hub of 4.5, the scenario «Escape or a tap outside goes back to the list» (Escape, a tap on the backdrop, and a drag down at 390×844) and that «Atrás» still does; record the results here.
   - From the step of «dotfiles» with «dot» typed, at 390×844: Escape, a tap on the backdrop, a drag of the step's top down by 300 px and «Atrás» each show the folder list again with «dot» in the search and «dotfiles» listed; the dialog stays open, and the list's sheet shows in full after the drag. Pass.
 - [x] 4.9 Commit the fix with `/ka:commit` once `pnpm --filter web typecheck` passes.
+- [x] 4.10 Make the phone's back button on the folder step go back to the list (review round 1, R2-01; design D7): add the `dialogStep` signal to `web/src/state.ts`, set it to `back` while `FolderStep` is mounted and clear it on unmount; count it in `layers()` of `web/src/backButton.ts` while a dialog is open, and in `closeTop()` take it before the dialog, setting it to null before calling it. Write the pattern into `docs/dev-standards/web-standards.md` with `/ka:update-docs`. `pnpm --filter web typecheck` passes.
+- [x] 4.11 Check by hand, against the isolated hub of 4.5 at 390×844, the scenario «The phone's back button goes back to the list» with the browser's back (one press back to the list with «dot», a second press closes the dialog), that Escape and «Atrás» still go back, and that the back button on the first screen and on the repo step still closes the dialog; record the results here.
+  - From the step of «dotfiles» with «dot» typed: the first back shows the list with «dot» and «dotfiles», the second closes the dialog; the URL stays on the panel. Pass.
+  - Escape and «Atrás» from the step go back to the list with «dot»; a back press after each closes the dialog (the step's entry left behind is skipped). Pass.
+  - Back on the first screen closes the dialog; back on the repo step («¿Dónde arranca Claude?», a git repo made in the fake home) closes the dialog, as before. Pass.
+- [x] 4.12 Commit the fix with `/ka:commit` once `pnpm --filter web typecheck` passes.
 
 ## 5. Run tests, typecheck and lint
 <!-- ka-step: 4 -->

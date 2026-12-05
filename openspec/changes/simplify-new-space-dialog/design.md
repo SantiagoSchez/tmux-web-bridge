@@ -60,6 +60,16 @@ The machine's added folders live in the hub settings (`HubSettings.folders[hostI
 
 **Decision.** When the list is loaded, has no folders and no search is typed, the list shows «Esta máquina no tiene carpetas.» It happens after removing the last folder from the dialog, which stays open.
 
+### D7. The folder step is one more layer of the phone's back button
+
+**Context.** `web/src/backButton.ts` counts the open layers (`layers()`) and pushes a history entry for each; the phone's back button runs `closeTop()`, which sets `dialog` to null. A step inside a dialog is not a layer, so the back button closed the whole dialog from the folder step.
+
+**Decision.** A signal `dialogStep` in `web/src/state.ts` holds how to leave the step of the open dialog that the back button closes first, or null. `FolderStep` sets it to `back` while it is mounted and clears it when it unmounts. `layers()` counts it while a dialog is open, and `closeTop()` takes it before the dialog: it sets the signal to null at once, then calls it. Clearing it first matters, because the `popstate` handler calls `closeTop()` in a loop while `layers()` counts more layers than the history depth, and the step only unmounts on the next render.
+
+**Alternatives.** Making every step of `ProjectDialog` a layer: the repo and «Nuevo worktree» steps keep closing the whole dialog, as they did, and nobody asked to change them. Turning the step into a stacked `Sheet` with its own dialog value: a bigger change to a dialog the owner only wanted to declutter.
+
+**Consequences.** Any later dialog step that wants the same can set `dialogStep`; the web standards say so.
+
 ## Risks / Trade-offs
 
 - [A mistaken removal of a folder with subfolders hides every project inside it from the dialog] → The step names the folder and says the disk is untouched; adding it again in Ajustes › Carpetas restores it, subfolders setting included.
