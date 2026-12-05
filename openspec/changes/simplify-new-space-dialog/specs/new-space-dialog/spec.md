@@ -92,6 +92,12 @@ On the first screen, every added folder SHALL carry a «⋯» button: a folder w
 - **WHEN** the owner presses «Atrás»
 - **THEN** the folder list shows again with «dot» in the search, and «dotfiles» is still there
 
+#### Scenario: Escape or a tap outside goes back to the list
+
+- **GIVEN** the step of «dotfiles» opened from its «⋯», with «dot» typed in the search before
+- **WHEN** the owner presses Escape, taps outside the dialog, or drags the step down on a phone
+- **THEN** the folder list shows again with «dot» in the search, and the dialog stays open
+
 #### Scenario: No connection to the hub
 
 - **GIVEN** the step of «dotfiles» open while the panel has no connection to the hub

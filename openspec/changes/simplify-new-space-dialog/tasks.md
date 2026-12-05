@@ -38,6 +38,10 @@
   - Last folder removed: the dialog stays with the row and «Esta máquina no tiene carpetas.». Pass.
   - Layout: one row of buttons at 360, 390 and 1280 px, page width equal to the viewport. The ✕ of Ajustes › Carpetas still removes through `removeFolder`. Pass.
 - [x] 4.6 Commit the group with `/ka:commit` once `pnpm --filter web typecheck`, `pnpm --filter server test` and `pnpm --filter server typecheck` pass.
+- [x] 4.7 Make Escape, a tap outside and dragging the folder step down go back to the list (adversarial review R1-01, design D1): `FolderStep` passes `back` as its `Sheet`'s `onClose`. In the same step, the hint of a folder with subfolders says they stop showing here, not in Ajustes › Carpetas, where subfolders never show (R1-06). `pnpm --filter web typecheck` passes.
+- [x] 4.8 Check by hand, against the isolated hub of 4.5, the scenario «Escape or a tap outside goes back to the list» (Escape, a tap on the backdrop, and a drag down at 390×844) and that «Atrás» still does; record the results here.
+  - From the step of «dotfiles» with «dot» typed, at 390×844: Escape, a tap on the backdrop, a drag of the step's top down by 300 px and «Atrás» each show the folder list again with «dot» in the search and «dotfiles» listed; the dialog stays open, and the list's sheet shows in full after the drag. Pass.
+- [x] 4.9 Commit the fix with `/ka:commit` once `pnpm --filter web typecheck` passes.
 
 ## 5. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
@@ -63,8 +67,8 @@
 ## 7. Review loop
 <!-- ka-step: 6 -->
 
-- [ ] 7.1 Run `/opsx:verify` and fix what it reports through the artifacts.
-- [ ] 7.2 Run `/ka:adversarial-review simplify-new-space-dialog`: it applies because the change has a spec delta. Record its block with `ka review-rounds record <file> --source pre-pr`, ask its QUESTION findings, and fix its blockers through the artifacts.
+- [x] 7.1 Run `/opsx:verify` and fix what it reports through the artifacts.
+- [x] 7.2 Run `/ka:adversarial-review simplify-new-space-dialog`: it applies because the change has a spec delta. Record its block with `ka review-rounds record <file> --source pre-pr`, ask its QUESTION findings, and fix its blockers through the artifacts.
 - [ ] 7.3 Open the pull request with `/ka:commit --pr`.
 - [ ] 7.4 Run `/ka:review-pr` in rounds as the bounded review loop says; tick this task only once `ka review-rounds gate` passes and the pending suggestions have gone through `ka-evaluator`.
 

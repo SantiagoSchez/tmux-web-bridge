@@ -441,7 +441,7 @@ function ProjectDialog({ d, close }: { d: Extract<Dialog, { kind: 'project' }>; 
     const { item, repo } = step;
     return <WorktreeStep d={d} item={item} close={close} back={() => setStep({ kind: 'repo', item, repo })} />;
   }
-  if (step.kind === 'folder') return <FolderStep d={d} folder={step.folder} path={abs(step.folder.path)} close={close} back={back} remove={remove} />;
+  if (step.kind === 'folder') return <FolderStep d={d} folder={step.folder} path={abs(step.folder.path)} back={back} remove={remove} />;
   if (step.kind === 'where') return <NewFolderWhere d={d} value={q} busy={busy} close={close} back={back} create={make} />;
   if (step.kind === 'name') {
     const parent = step.parent;
@@ -576,20 +576,20 @@ function ProjectDialog({ d, close }: { d: Extract<Dialog, { kind: 'project' }>; 
 
 /**
  * The ⋯ of an added folder in «Nuevo espacio» or «Nueva ventana»: take it out of the
- * machine's list, as Ajustes › Carpetas does, without touching the disk.
+ * machine's list, as Ajustes › Carpetas does, without touching the disk. Escape, a tap
+ * outside or dragging it down go back to the list, as «Atrás» does, keeping the search.
  */
 function FolderStep(props: {
   d: Extract<Dialog, { kind: 'project' }>;
   folder: AddedFolder;
   /** Its path, under ~ when it is in the home folder. */
   path: string;
-  close: () => void;
   back: () => void;
   remove: (f: AddedFolder) => void;
 }) {
   const { d, folder } = props;
   return (
-    <Sheet title={folder.name} subtitle={`${props.path} · ${d.host.name}`} onClose={props.close}>
+    <Sheet title={folder.name} subtitle={`${props.path} · ${d.host.name}`} onClose={props.back}>
       <ul class="menu project-list">
         <li>
           <button class="menu-item danger" onClick={() => props.remove(folder)}>
@@ -600,7 +600,7 @@ function FolderStep(props: {
               <span class="project-name">Quitar de la lista</span>
               <span class="project-hint">
                 {folder.subfolders
-                  ? 'Ni ella ni sus subcarpetas salen más aquí ni en Ajustes › Carpetas. Siguen en el disco.'
+                  ? 'No sale más aquí ni en Ajustes › Carpetas, y sus subcarpetas tampoco salen aquí. Todas siguen en el disco.'
                   : 'No sale más aquí ni en Ajustes › Carpetas. Sigue en el disco.'}
               </span>
             </span>

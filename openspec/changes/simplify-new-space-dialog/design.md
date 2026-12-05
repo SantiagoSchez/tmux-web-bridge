@@ -26,7 +26,7 @@ The machine's added folders live in the hub settings (`HubSettings.folders[hostI
 
 **Context.** A `menu` dialog replaces the open dialog in the `dialog` signal. Closing it, with Escape or a tap outside, would close «Nuevo espacio» too, and the search typed before would be lost.
 
-**Decision.** The «⋯» opens a new step, `{ kind: 'folder'; folder }`, rendered as a `Sheet` titled with the folder's name and subtitled with its path and the machine, like the repo step. It holds one menu row, «Quitar de la lista» (danger style, `IconTrash`), a line saying the folder stays on the disk, and the usual footer with «Atrás». «Atrás» and a successful removal go back to the `list` step, which keeps `query`.
+**Decision.** The «⋯» opens a new step, `{ kind: 'folder'; folder }`, rendered as a `Sheet` titled with the folder's name and subtitled with its path and the machine, like the repo step. It holds one menu row, «Quitar de la lista» (danger style, `IconTrash`), a line saying the folder stays on the disk, and the usual footer with «Atrás». «Atrás» and a successful removal go back to the `list` step, which keeps `query`. So do Escape, a tap outside and dragging the step down: its `Sheet` gets `back` as its `onClose`, not the dialog's `close`, or the step would lose the search for the same reason a `menu` dialog would.
 
 **Alternatives.** A `menu` dialog that reopens «Nuevo espacio» after the choice: it loses the search, reloads the list and closes everything on Escape. An inline popover: the panel has none, and it would be a new pattern for one item.
 
