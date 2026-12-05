@@ -4,6 +4,17 @@ Todos los cambios relevantes del proyecto, del más reciente al más antiguo. La
 
 No edites este fichero a mano: cada cambio registra una entrada con `ka changelog add` (la skill `/ka:changelog`), y `/ka:release` compila las entradas pendientes en una sección nueva.
 
+## 1.39.3 - 2026-12-05
+
+### Cambiado
+
+- Simplificado el diálogo de «Nuevo espacio» y «Nueva ventana»: la nueva carpeta, la carpeta temporal y el espacio o la ventana vacíos están en una fila bajo el buscador, el engranaje de la cabecera lleva a Ajustes › Carpetas y el pie solo tiene «Saltarse los permisos».
+- Una carpeta añadida se quita de la lista desde el propio diálogo, con su botón «⋯». La carpeta sigue en el disco.
+
+### Corregido
+
+- Corregidos los tokens de contexto de la barra de estado de Claude Code: con una ventana de autocompactación propia mostraba una cifra inflada, y ahora enseña los tokens que ocupa de verdad la conversación.
+
 ## 1.39.2 - 2026-12-03
 
 ### Corregido
