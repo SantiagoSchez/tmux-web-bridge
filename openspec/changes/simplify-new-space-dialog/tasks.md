@@ -42,15 +42,23 @@
 ## 5. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
 
-- [ ] 5.1 Run `ka scope` and the test and typecheck commands of every layer it lists; report each layer it does not list as not applicable.
-- [ ] 5.2 Run the checks `ka scope` says apply (`ka features-check`, `ka docs-check`, `pnpm boundaries`); each passes, or is reported as not applicable.
+- [x] 5.1 Run `ka scope` and the test and typecheck commands of every layer it lists; report each layer it does not list as not applicable.
+  - server (`shared/folders.ts`, `server/src/folders.test.ts`): `pnpm --filter server test` 723 passed, 0 failed; `pnpm --filter server typecheck` exits 0.
+  - web: `pnpm --filter web typecheck` exits 0.
+  - trello-extension, host-kit: not applicable, the branch changes none of their paths.
+- [x] 5.2 Run the checks `ka scope` says apply (`ka features-check`, `ka docs-check`, `pnpm boundaries`); each passes, or is reported as not applicable.
+  - `ka features-check`: exits 0, with the four requirements of `new-space-dialog` pending for step 7.
+  - `ka docs-check`: exits 0, no dead reference.
+  - `pnpm boundaries`: no dependency violations (214 modules). It also prints a warning that dependency-cruiser does not support the repository's TypeScript 7.0; that warning is not from this change.
 
 ## 6. Update the documentation and the changelog
 <!-- ka-step: 5 -->
 
-- [ ] 6.1 Run `/ka:update-docs` (the web standards gain the `Sheet` header action and `removeFolder` as the one way to remove a folder; `README.md` if it describes the dialog's buttons) and record what it changed.
-- [ ] 6.2 Add a changelog entry with `/ka:changelog`: the simpler «Nuevo espacio» and «Nueva ventana» dialog, and removing a folder from it (a flow visible to the end user).
-- [ ] 6.3 Commit the group with `/ka:commit` once `pnpm --filter server test` passes.
+- [x] 6.1 Run `/ka:update-docs` (the web standards gain the `Sheet` header action and `removeFolder` as the one way to remove a folder; `README.md` if it describes the dialog's buttons) and record what it changed.
+  - `docs/dev-standards/web-standards.md`: «Structure» (the `action` prop of `Sheet`), «Conventions» (a choice inside a dialog is a step of it, not a `menu` dialog; `removeFolder` as the one way to remove an added folder), «Testing» (`folders.ts` among the shared modules tested from `server`).
+  - `README.md`: the «Carpetas por máquina» bullet says a folder can also be removed from «Nuevo espacio» and that its gear leads to Ajustes › Carpetas. The README did not describe the dialog's buttons, so nothing else was stale.
+- [x] 6.2 Add a changelog entry with `/ka:changelog`: the simpler «Nuevo espacio» and «Nueva ventana» dialog, and removing a folder from it (a flow visible to the end user).
+- [x] 6.3 Commit the group with `/ka:commit` once `pnpm --filter server test` passes.
 
 ## 7. Review loop
 <!-- ka-step: 6 -->
