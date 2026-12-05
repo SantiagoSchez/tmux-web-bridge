@@ -69,7 +69,7 @@
 
 - [x] 7.1 Run `/opsx:verify` and fix what it reports through the artifacts.
 - [x] 7.2 Run `/ka:adversarial-review simplify-new-space-dialog`: it applies because the change has a spec delta. Record its block with `ka review-rounds record <file> --source pre-pr`, ask its QUESTION findings, and fix its blockers through the artifacts.
-- [ ] 7.3 Open the pull request with `/ka:commit --pr`.
+- [x] 7.3 Open the pull request with `/ka:commit --pr`.
 - [ ] 7.4 Run `/ka:review-pr` in rounds as the bounded review loop says; tick this task only once `ka review-rounds gate` passes and the pending suggestions have gone through `ka-evaluator`.
 
 ## 8. Update the feature catalogue

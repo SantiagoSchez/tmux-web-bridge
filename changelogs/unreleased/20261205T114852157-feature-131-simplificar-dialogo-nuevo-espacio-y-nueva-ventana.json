@@ -3,5 +3,6 @@
   "scope": "web",
   "description": "Simplificado el diálogo de «Nuevo espacio» y «Nueva ventana»: las otras formas de abrir (nueva carpeta, carpeta temporal, espacio o ventana vacíos) están en una fila bajo el buscador, el engranaje de la cabecera lleva a Ajustes › Carpetas y el pie solo tiene «Saltarse los permisos». Además, una carpeta añadida se quita de la lista desde el propio diálogo, con su «⋯», sin borrarla del disco",
   "issue": "131",
-  "breaking": false
+  "breaking": false,
+  "pr": "132"
 }
