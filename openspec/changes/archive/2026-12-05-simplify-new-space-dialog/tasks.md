@@ -93,12 +93,13 @@
 ## 10. Human review
 <!-- ka-step: 9 -->
 
-- [ ] 10.1 Ask the user who reviews the pull request, and record the approval or that the user takes it as good.
+- [x] 10.1 Ask the user who reviews the pull request, and record the approval or that the user takes it as good.
+  - The owner takes PR #132 as good, without a manual review (2026-12-05). Not tried on a real phone: the back button was checked with the headless browser's history.
 
 ## 11. features-check before the archive
 <!-- ka-step: 10 -->
 
-- [ ] 11.1 Run `ka features-check --strict` right before `/opsx:archive`; it exits 0.
+- [x] 11.1 Run `ka features-check --strict` right before `/opsx:archive`; it exits 0.
 
 ## Workflow follow-up
 
