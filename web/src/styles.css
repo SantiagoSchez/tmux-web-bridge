@@ -2099,6 +2099,19 @@ body.list-dragging * {
 .sheet-head h2 {
   font-size: 17px;
 }
+/* The title and subtitle, with the header's optional icon button at their right. */
+.sheet-head-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+.sheet-head-text {
+  flex: 1;
+  min-width: 0;
+}
+.sheet-head-row .icon-btn {
+  margin: -10px -6px -10px 0;
+}
 .sheet-head p {
   margin: 4px 0 0;
 }
@@ -2305,6 +2318,30 @@ body.list-dragging * {
 }
 .project-empty {
   padding: 10px 8px 10px 58px;
+}
+/* The other ways to open in «Nuevo espacio», under the search: one row, wrapping on a narrow phone. */
+.project-ways {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+.project-ways .btn {
+  flex: 1 1 auto;
+  gap: 6px;
+  padding: 0 10px;
+  font-size: 14px;
+  white-space: nowrap;
+}
+/* A loose added folder: its row and, at its right, its ⋯. */
+.project-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.project-row .menu-item {
+  flex: 1;
+  min-width: 0;
 }
 /* «Carpetas» in the settings: the machine's added folders and the folder picker. */
 /* Which machine's folders: one line however many machines there are. */

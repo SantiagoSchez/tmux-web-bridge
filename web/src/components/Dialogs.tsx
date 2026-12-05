@@ -1,6 +1,6 @@
 import type { ComponentChildren } from 'preact';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
-import { folderNameProblem, homePath } from '../../../shared/folders';
+import { folderNameProblem, homePath, sameFolder } from '../../../shared/folders';
 import type { ActionOp, ExtLaunchResult, ProjectList, WorktreeList } from '../../../shared/types';
 import { worktreeNameProblem } from '../../../shared/worktree';
 import { newSession, newWindow, openNewWindow, openSessionWhenReady, openWindowWhenReady } from '../menus';
@@ -8,10 +8,10 @@ import { isDesktop, prefs, setPref } from '../prefs';
 import { fileViewer } from '../fileViewer';
 import { accountsInfo, dialog, dismissToast, hosts, hubSettings, openFolderSettings, toast, toasts, type Dialog } from '../state';
 import { BaseBranchSelect } from './BaseBranch';
-import { nameProblem, SubfoldersCheck } from './Folders';
+import { nameProblem, removeFolder, SubfoldersCheck } from './Folders';
 import { Explorer, useExplorer } from './Explorer';
 import { openFile } from './Files';
-import { IconBranch, IconClose, IconWorktree } from './icons';
+import { IconBranch, IconClose, IconGear, IconMore, IconTrash, IconWorktree } from './icons';
 import { hub } from '../ws';
 import { ScheduledDialog } from './Scheduled';
 import { QuickNoteDialog } from './Scratchpads';
@@ -289,9 +289,17 @@ interface FolderGroup {
 /** A folder's repo, with its worktrees. */
 type Repo = Extract<WorktreeList, { repo: true }>;
 
-/** What «Nuevo espacio» shows: the folders, where a new one goes, its name, or where claude starts in a repo. */
+/** An added folder of the machine's list, as the hub keeps it apart from the others. */
+interface AddedFolder {
+  name: string;
+  path: string;
+  subfolders: boolean;
+}
+
+/** What «Nuevo espacio» shows: the folders, where a new one goes, its name, where claude starts in a repo, or what to do with an added folder. */
 type ProjectStep =
   | { kind: 'list' }
+  | { kind: 'folder'; folder: AddedFolder }
   | { kind: 'where' }
   | { kind: 'name'; parent: string }
   | { kind: 'repo'; item: FolderItem; repo: Repo }
@@ -301,8 +309,9 @@ type ProjectStep =
  * "Nuevo espacio" on a host with folders, like the `c` shell function: pick a folder and
  * the space opens there with the host's command (claude) running; an open space of
  * that name is reused. A new folder is made inside one with subfolders (its ＋), or
- * anywhere on the machine, and then it is one more of the host's folders. From «Nueva
- * ventana» (with `d.session`), the same, but in a new window of that space.
+ * anywhere on the machine, and then it is one more of the host's folders. An added folder
+ * can be taken out of the list (its ⋯), the disk untouched. From «Nueva ventana» (with
+ * `d.session`), the same, but in a new window of that space.
  */
 function ProjectDialog({ d, close }: { d: Extract<Dialog, { kind: 'project' }>; close: () => void }) {
   const [list, setList] = useState<ProjectList | null>(null);
@@ -388,6 +397,12 @@ function ProjectDialog({ d, close }: { d: Extract<Dialog, { kind: 'project' }>; 
   const make = (parent: string, name: string, subfolders: boolean) =>
     subfolders ? addGroup(parent, name) : run({ op: 'createFolder', parent, name, skipPermissions: prefs.value.skipPermissions, session: win?.id });
   const back = () => setStep({ kind: 'list' });
+  /** Out of the machine's list for every device; here at once, since the hub sends no reply to wait for. */
+  const remove = (f: AddedFolder) => {
+    if (!removeFolder(d.host.id, f.path, f.subfolders)) return;
+    setList((l) => l && { ...l, folders: l.folders.filter((o) => !sameFolder(o, f.path, f.subfolders)) });
+    back();
+  };
   const openWorktree = async (i: FolderItem, path: string) => {
     setBusy(true);
     try {
@@ -426,6 +441,7 @@ function ProjectDialog({ d, close }: { d: Extract<Dialog, { kind: 'project' }>; 
     const { item, repo } = step;
     return <WorktreeStep d={d} item={item} close={close} back={() => setStep({ kind: 'repo', item, repo })} />;
   }
+  if (step.kind === 'folder') return <FolderStep d={d} folder={step.folder} path={abs(step.folder.path)} close={close} back={back} remove={remove} />;
   if (step.kind === 'where') return <NewFolderWhere d={d} value={q} busy={busy} close={close} back={back} create={make} />;
   if (step.kind === 'name') {
     const parent = step.parent;
@@ -436,8 +452,15 @@ function ProjectDialog({ d, close }: { d: Extract<Dialog, { kind: 'project' }>; 
     );
   }
 
+  /** The ⋯ of an added folder: what to do with it (take it out of the list). */
+  const more = (f: AddedFolder) => (
+    <button class="icon-btn small-btn" disabled={busy} aria-label={`Opciones de ${f.name}`} title="Opciones" onClick={() => setStep({ kind: 'folder', folder: f })}>
+      <IconMore />
+    </button>
+  );
+  // A loose folder (no `sub`) is an added one, with its ⋯; one inside a folder with subfolders is not.
   const item = (i: FolderItem) => (
-    <li key={i.key}>
+    <li key={i.key} class={i.sub === undefined ? 'project-row' : undefined}>
       <button class={`menu-item ${i.missing ? 'missing' : ''}`} disabled={busy || i.missing} onClick={() => void open(i)}>
         <span class="menu-icon">▸</span>
         <span class="project-text">
@@ -445,11 +468,24 @@ function ProjectDialog({ d, close }: { d: Extract<Dialog, { kind: 'project' }>; 
           {i.hint && <span class="project-hint">{i.hint}</span>}
         </span>
       </button>
+      {i.sub === undefined && more({ name: i.name, path: i.folder, subfolders: false })}
     </li>
   );
 
   return (
-    <Sheet title={win ? 'Nueva ventana' : 'Nuevo espacio'} subtitle={win ? `En ${win.name} · ${d.host.name}` : d.host.name} onClose={close}>
+    <Sheet
+      title={win ? 'Nueva ventana' : 'Nuevo espacio'}
+      subtitle={win ? `En ${win.name} · ${d.host.name}` : d.host.name}
+      action={{
+        label: 'Gestionar carpetas',
+        icon: <IconGear />,
+        onClick: () => {
+          close();
+          openFolderSettings(d.host.id);
+        },
+      }}
+      onClose={close}
+    >
       <form
         onSubmit={(e) => {
           e.preventDefault();
@@ -468,29 +504,34 @@ function ProjectDialog({ d, close }: { d: Extract<Dialog, { kind: 'project' }>; 
           onInput={(e) => setQuery(e.currentTarget.value)}
         />
       </form>
+      <div class="project-ways">
+        <button class="btn" disabled={busy} title={`Una carpeta nueva, en cualquier sitio de ${d.host.name}`} onClick={() => setStep({ kind: 'where' })}>
+          <span aria-hidden="true">＋</span> Nueva carpeta
+        </button>
+        <button
+          class="btn"
+          disabled={busy}
+          aria-label="Carpeta temporal"
+          title={`Para usar y tirar: se borra al cerrar ${win ? 'la ventana' : 'el espacio'}`}
+          onClick={() => void run({ op: 'tempSpace', session: win?.id, skipPermissions: prefs.value.skipPermissions })}
+        >
+          <span aria-hidden="true">⌛</span> Temporal
+        </button>
+        <button
+          class="btn"
+          disabled={busy}
+          aria-label={win ? 'Ventana vacía' : 'Espacio vacío'}
+          title={win ? 'Una ventana sin carpeta ni Claude' : 'Un espacio sin carpeta ni Claude'}
+          onClick={() => {
+            close();
+            if (win) newWindow(d.host, win, true, true);
+            else newSession(d.host, true);
+          }}
+        >
+          {win ? 'Vacía' : 'Vacío'}
+        </button>
+      </div>
       <ul class="menu project-list">
-        <li>
-          <button class="menu-item" disabled={busy} onClick={() => setStep({ kind: 'where' })}>
-            <span class="menu-icon">＋</span>
-            <span class="project-text">
-              <span class="project-name">Nueva carpeta…</span>
-              <span class="project-hint">En cualquier sitio de {d.host.name}</span>
-            </span>
-          </button>
-        </li>
-        <li>
-          <button
-            class="menu-item"
-            disabled={busy}
-            onClick={() => void run({ op: 'tempSpace', session: win?.id, skipPermissions: prefs.value.skipPermissions })}
-          >
-            <span class="menu-icon">⌛</span>
-            <span class="project-text">
-              <span class="project-name">Carpeta temporal</span>
-              <span class="project-hint">Para usar y tirar: se borra al cerrar {win ? 'la ventana' : 'el espacio'}</span>
-            </span>
-          </button>
-        </li>
         {!list && <li class="dim pad">Cargando…</li>}
         {rows.map((r) => {
           const path = r.path;
@@ -513,6 +554,7 @@ function ProjectDialog({ d, close }: { d: Extract<Dialog, { kind: 'project' }>; 
                     ＋
                   </button>
                 )}
+                {path && more({ name: r.name, path, subfolders: true })}
               </div>
               {r.children.length ? (
                 <ul class="menu">{r.children.map(item)}</ul>
@@ -523,28 +565,51 @@ function ProjectDialog({ d, close }: { d: Extract<Dialog, { kind: 'project' }>; 
           );
         })}
         {list && q && !rows.length && <li class="dim pad">Ninguna carpeta con ese nombre.</li>}
+        {list && !q && !rows.length && <li class="dim pad">Esta máquina no tiene carpetas.</li>}
       </ul>
       <div class="sheet-actions">
         <SkipPermissions />
-        <button
-          class="btn"
-          title="Añadir o quitar carpetas de esta máquina"
-          onClick={() => {
-            close();
-            openFolderSettings(d.host.id);
-          }}
-        >
-          Carpetas…
-        </button>
-        <button
-          class="btn"
-          onClick={() => {
-            close();
-            if (win) newWindow(d.host, win, true, true);
-            else newSession(d.host, true);
-          }}
-        >
-          {win ? 'Ventana vacía' : 'Espacio vacío'}
+      </div>
+    </Sheet>
+  );
+}
+
+/**
+ * The ⋯ of an added folder in «Nuevo espacio» or «Nueva ventana»: take it out of the
+ * machine's list, as Ajustes › Carpetas does, without touching the disk.
+ */
+function FolderStep(props: {
+  d: Extract<Dialog, { kind: 'project' }>;
+  folder: AddedFolder;
+  /** Its path, under ~ when it is in the home folder. */
+  path: string;
+  close: () => void;
+  back: () => void;
+  remove: (f: AddedFolder) => void;
+}) {
+  const { d, folder } = props;
+  return (
+    <Sheet title={folder.name} subtitle={`${props.path} · ${d.host.name}`} onClose={props.close}>
+      <ul class="menu project-list">
+        <li>
+          <button class="menu-item danger" onClick={() => props.remove(folder)}>
+            <span class="menu-icon">
+              <IconTrash />
+            </span>
+            <span class="project-text">
+              <span class="project-name">Quitar de la lista</span>
+              <span class="project-hint">
+                {folder.subfolders
+                  ? 'Ni ella ni sus subcarpetas salen más aquí ni en Ajustes › Carpetas. Siguen en el disco.'
+                  : 'No sale más aquí ni en Ajustes › Carpetas. Sigue en el disco.'}
+              </span>
+            </span>
+          </button>
+        </li>
+      </ul>
+      <div class="sheet-actions">
+        <button class="btn" onClick={props.back}>
+          Atrás
         </button>
       </div>
     </Sheet>
