@@ -36,6 +36,7 @@ Las funcionalidades del producto tal y como las ven sus usuarios y el equipo de 
 - [Botones sobre el terminal](#botones-sobre-el-terminal): dónde flotan los botones 📎 y 🎤, en qué paneles salen y por qué ya no están en la barra de teclas.
 - [Carga de las máquinas](#carga-de-las-máquinas): el uso de CPU, de memoria y la temperatura bajo el nombre de cada máquina, y su detalle con los procesos que más consumen; desde los ajustes se apaga o se lee más o menos a menudo.
 - [Cabecera de las máquinas](#cabecera-de-las-máquinas): qué lleva la cabecera de cada máquina en la lista y la línea de debajo con su estado, para que el nombre no se corte.
+- [Diálogo de «Nuevo espacio»](#diálogo-de-nuevo-espacio): dónde están las formas de abrir de «Nuevo espacio» y «Nueva ventana», el acceso a Ajustes › Carpetas y cómo se quita una carpeta de la lista desde el diálogo.
 
 ## Terminal
 
@@ -1187,3 +1188,33 @@ Cuando la lista enseña una sola máquina conectada, sin su nombre y bajo el tí
 <!-- capability: machine-head; requirement: the-line-under-the-head-takes-no-tap-from-the-head-s-buttons -->
 
 La línea con el estado sube hasta pegarse al nombre, pero no les quita ningún toque a los botones de la cabecera: un toque en el borde de abajo de «Nuevo espacio» abre el espacio nuevo, no el detalle de la carga. Tampoco tapa el nombre más allá de su texto: un toque a la derecha de una línea corta, como «⧉ 3» con todos los valores ocultos, pliega la máquina como siempre.
+
+## Diálogo de «Nuevo espacio»
+
+### Las otras formas de abrir, bajo el buscador
+<!-- capability: new-space-dialog; requirement: the-other-ways-to-open-sit-in-one-row-under-the-search -->
+
+La primera pantalla de «Nuevo espacio» y de «Nueva ventana» deja la lista de carpetas como lo principal: arriba va el buscador y, justo debajo, una fila con tres botones para abrir sin elegir una carpeta de la lista. «Nueva carpeta» pregunta dónde crearla; «Temporal» abre en una carpeta para usar y tirar, que se borra al cerrar el espacio o la ventana; «Vacío» (o «Vacía» en «Nueva ventana») abre un espacio o una ventana sin carpeta. Debajo, la lista solo tiene carpetas. Un lector de pantalla lee los botones con su nombre completo: «Nueva carpeta», «Carpeta temporal» y «Espacio vacío» o «Ventana vacía». En un móvil estrecho, los tres caben en una línea.
+
+### Las carpetas se gestionan desde la cabecera
+<!-- capability: new-space-dialog; requirement: the-folder-settings-open-from-the-dialog-s-header -->
+
+Un engranaje en la cabecera del diálogo, «Gestionar carpetas», lo cierra y abre Ajustes › Carpetas en la misma máquina, para añadir carpetas, cambiarles el nombre o elegir si ofrecen sus subcarpetas.
+
+### Un pie solo con los permisos
+<!-- capability: new-space-dialog; requirement: the-first-screen-s-footer-holds-only-the-permissions-choice -->
+
+El pie de la primera pantalla solo tiene «Saltarse los permisos», sin más botones al lado. Los pasos siguientes (dónde arranca Claude en un repo, «Nuevo worktree» y «Nueva carpeta») mantienen su pie como estaba.
+
+### Quitar una carpeta de la lista desde el diálogo
+<!-- capability: new-space-dialog; requirement: an-added-folder-can-be-taken-out-of-the-list-from-the-dialog -->
+
+Cada carpeta añadida lleva un botón «⋯»: una carpeta con subcarpetas, en su cabecera, junto al ＋; una carpeta suelta, en su fila, también si ya no está en el disco. El «⋯» abre un paso con «Quitar de la lista», que la quita de las carpetas de esa máquina en todos los dispositivos, igual que en Ajustes › Carpetas, sin borrar nada del disco. Las subcarpetas de un grupo no tienen «⋯», porque no son carpetas añadidas.
+
+#### Cómo se vuelve
+
+Al quitarla, el diálogo vuelve a la lista sin esa carpeta y con lo que hubieras escrito en el buscador. «Atrás», Escape, tocar fuera, arrastrar el paso hacia abajo o el botón atrás del móvil también vuelven a la lista sin quitar nada; una segunda pulsación del botón atrás ya cierra el diálogo. Si quitas la última carpeta, el diálogo sigue abierto, con la fila de botones y el aviso de que la máquina no tiene carpetas.
+
+#### Sin conexión
+
+Si el panel no tiene conexión con el servidor central, «Quitar de la lista» avisa con un error y la carpeta se queda en la lista y en los ajustes.

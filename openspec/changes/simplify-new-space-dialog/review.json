@@ -38,6 +38,22 @@
         "question": 1,
         "nitpick": 0
       }
+    },
+    {
+      "n": 3,
+      "budgetRound": 2,
+      "mode": "incremental",
+      "sha": "c3620a218571c68bef4ac670569dae348ed15be1",
+      "counted": true,
+      "source": "review-pr",
+      "at": "2026-12-05T12:13:17.245Z",
+      "counts": {
+        "critical": 0,
+        "required": 0,
+        "suggestion": 4,
+        "question": 0,
+        "nitpick": 0
+      }
     }
   ],
   "findings": [
@@ -75,8 +91,8 @@
       "fixedIn": null,
       "reopened": 0,
       "reason": null,
-      "score": null,
-      "scoreReason": null,
+      "score": 6,
+      "scoreReason": "The race is real: removeFolder builds the list from hubSettings, which only changes when the hub broadcasts, and Ajustes › Carpetas has the same problem. But it needs fast taps, and the fix is a few lines using the optimistic update the web standards already allow, so mention it in the review rather than open an item.",
       "followUp": null
     },
     {
@@ -90,12 +106,12 @@
       "origin": "introduced",
       "round": 1,
       "sha": "49d91cc4adae7ced6e9bb3aaf831e56b265790c6",
-      "state": "open",
+      "state": "dropped",
       "fixedIn": null,
       "reopened": 0,
       "reason": null,
-      "score": null,
-      "scoreReason": null,
+      "score": 3,
+      "scoreReason": "It only happens if the folder is removed on another device while this dialog is open, and reopening the dialog fixes it. Also, the early return can't drop the folder from the list in every case, because the same false comes back when the hub is offline, and then keeping the folder is right.",
       "followUp": null
     },
     {
@@ -109,12 +125,12 @@
       "origin": "introduced",
       "round": 1,
       "sha": "49d91cc4adae7ced6e9bb3aaf831e56b265790c6",
-      "state": "open",
+      "state": "dropped",
       "fixedIn": null,
       "reopened": 0,
       "reason": null,
-      "score": null,
-      "scoreReason": null,
+      "score": 2,
+      "scoreReason": "The folder step replaces the list exactly as ProjectDialog's repo, worktree and new-folder steps already do, so this is about consistency and taste, and losing the scroll position of a short list costs little.",
       "followUp": null
     },
     {
@@ -128,12 +144,12 @@
       "origin": "introduced",
       "round": 1,
       "sha": "49d91cc4adae7ced6e9bb3aaf831e56b265790c6",
-      "state": "open",
+      "state": "dropped",
       "fixedIn": null,
       "reopened": 0,
       "reason": null,
-      "score": null,
-      "scoreReason": null,
+      "score": 4,
+      "scoreReason": "The reviewer may be right that the new removal action makes the entry `added`, but changing the type is a one-word edit to do before the merge or not at all; it doesn't need a work item.",
       "followUp": null
     },
     {
@@ -166,8 +182,8 @@
       "origin": "introduced",
       "round": 2,
       "sha": "b1f71bea7bed788d544d4ecc725bb6f4a1d7071e",
-      "state": "open",
-      "fixedIn": null,
+      "state": "fixed",
+      "fixedIn": 3,
       "reopened": 0,
       "reason": "The owner wants Android's back button on the folder step to go back to the folder list with the search kept, as Escape does",
       "score": null,

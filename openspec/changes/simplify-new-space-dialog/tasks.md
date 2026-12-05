@@ -76,19 +76,19 @@
 - [x] 7.1 Run `/opsx:verify` and fix what it reports through the artifacts.
 - [x] 7.2 Run `/ka:adversarial-review simplify-new-space-dialog`: it applies because the change has a spec delta. Record its block with `ka review-rounds record <file> --source pre-pr`, ask its QUESTION findings, and fix its blockers through the artifacts.
 - [x] 7.3 Open the pull request with `/ka:commit --pr`.
-- [ ] 7.4 Run `/ka:review-pr` in rounds as the bounded review loop says; tick this task only once `ka review-rounds gate` passes and the pending suggestions have gone through `ka-evaluator`.
+- [x] 7.4 Run `/ka:review-pr` in rounds as the bounded review loop says; tick this task only once `ka review-rounds gate` passes and the pending suggestions have gone through `ka-evaluator`.
 
 ## 8. Update the feature catalogue
 <!-- ka-step: 7 -->
 
-- [ ] 8.1 Run `/ka:update-features simplify-new-space-dialog` to add the sections of the requirements of `new-space-dialog` to `docs/FEATURES.md`.
-- [ ] 8.2 Run `ka features-check --strict`; it exits 0.
-- [ ] 8.3 Commit the catalogue with `/ka:commit`.
+- [x] 8.1 Run `/ka:update-features simplify-new-space-dialog` to add the sections of the requirements of `new-space-dialog` to `docs/FEATURES.md`.
+- [x] 8.2 Run `ka features-check --strict`; it exits 0.
+- [x] 8.3 Commit the catalogue with `/ka:commit`.
 
 ## 9. Green E2E pipeline run
 <!-- ka-step: 8 -->
 
-- [ ] 9.1 Record that the project has no E2E suite, so this step does not apply.
+- [x] 9.1 Record that the project has no E2E suite, so this step does not apply.
 
 ## 10. Human review
 <!-- ka-step: 9 -->
