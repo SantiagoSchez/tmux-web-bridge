@@ -41,8 +41,8 @@ read -r PCT CTX_USED PCT_5H RESET_5H PCT_7D RESET_7D < <(
     (.rate_limits.seven_day.resets_at // 0)
   ] | @tsv'
 )
-# used_percentage se mide contra la ventana de autocompactación (autoCompactWindow), no
-# contra context_window_size: multiplicarlos inflaba los tokens. Se leen de current_usage.
+# Los tokens se suman de current_usage: used_percentage se mide contra la ventana de
+# autocompactación (autoCompactWindow), no contra context_window_size, y no sirve para calcularlos.
 USED_K=$(( CTX_USED / 1000 ))
 
 # ── Límites de uso para el panel web (tmux-web-bridge) ──

@@ -1,6 +1,7 @@
 {
   "type": "fixed",
   "scope": "host-kit",
-  "description": "Corregidos los tokens de contexto de la barra de estado de Claude Code: con una ventana de autocompactación propia (autoCompactWindow) mostraba una cifra inflada, de más del doble de la real, y ahora enseña los tokens que de verdad ocupa la conversación",
-  "breaking": false
+  "description": "Corregidos los tokens de contexto de la barra de estado de Claude Code: con una ventana de autocompactación propia (autoCompactWindow) mostraba una cifra inflada (el tamaño de la ventana por el porcentaje usado), y ahora enseña los tokens que de verdad ocupa la conversación",
+  "breaking": false,
+  "pr": "133"
 }

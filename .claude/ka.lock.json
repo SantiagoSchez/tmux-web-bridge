@@ -6,25 +6,25 @@
   "managed": {
     ".claude/agents/ka-evaluator.md": "5ffab257fbc53c659566769e5404e12a846e8e990d0301c07d3204736864ff70",
     ".claude/agents/ka-reviewer.md": "e59dc326da68b8c5087c6eb4e797be24d7a353db03a7f4a751ecff3419c37294",
-    ".claude/rules/ka-mandatory-steps.md": "b7df4edd5959d73fdfead44ae03372257ec08e1a34218926596385703afb6110",
+    ".claude/rules/ka-mandatory-steps.md": "96714bc6907f8642156cc48ab75175f425bca282aa0ad4e5f1dc7712c56b6373",
     "docs/dev-standards/ka.md": "1c4e3cb4b78a9405bf1ed5f2443de8790e4f7496af6c796590d663fdbf46a42d"
   },
   "scaffold": {
-    "AGENTS.md": "36b0770abe8d2441baeb6299e851436ef47a708dcfda6e2553529d5e1e7f70ae",
+    "AGENTS.md": "08c44892c506e5e38c8fe9f66dc56faf50ad791a5141668db4a22efbe77a9eb4",
     "docs/dev-standards/base-standards.md": "8603614caff46703a7bb31a96fc92e2af3beae440388af6a8dd2ca7166f24461",
     "docs/dev-standards/documentation-standards.md": "fa3ccec336fdc41918cf9321897045f2b4eaf8ff7cad223959451b856ed12353",
     "docs/dev-standards/testing-standards.md": "921d4f1c49c3bf7657d76285f6a9758510e005b8d6e83289353863b6b0c1d6ef",
-    "openspec/config.yaml": "8f24ee1e7398d799baa1abda370515a023ea5b7dbf4b984fea7d73347c8fd84b",
+    "openspec/config.yaml": "809cb621eb4c8a8b6c433aa3aeb7d77112c2c2e904fd66bd5bac561b83058553",
     "docs/FEATURES.md": "1d3a94c4263408ebac2b17a519d5c5ca2bfe8373d23ee68999c498c9499c7ae1",
     "CHANGELOG.md": "d24fa810bc2e5295e8334073abc003fe1a5b959b3db621359f243d62c3ab04ec",
     "changelogs/unreleased/.gitkeep": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
     "docs/dev-standards/server-standards.md": "5e589cc185e94b687286a9284cd3b299cd71cf96f9b0fce3673c30a813f7954b",
     "docs/dev-standards/web-standards.md": "5211f49dd2fe63145b93cb11f9a7cc26d92d7f550aa59629fd881833d39e761c",
     "docs/dev-standards/trello-extension-standards.md": "68d3fe6ac4ef5185c6ba205282b8e55d7b07a82e40d9da836b3926900e6d02f0",
-    "docs/dev-standards/host-kit-standards.md": "43cf4f93bf45b5a201817d3d201775c4c6c5a71704b45636058767a5ed1f1987",
+    "docs/dev-standards/host-kit-standards.md": "6503424f27d73ff8e62afe992d95eb8610ce5617c59dc8a8e976d956ab6bb291",
     ".claude/agents/server-developer.md": "04760ab8b0c97d6c7322afc770a5f3c526753169ee0809a09574b6fbec239c66",
     ".claude/agents/web-developer.md": "0a2ccaa8b0fd2cf8ca80b548058b21976121ee6e44815eed449e232ce23693e5",
     ".claude/agents/trello-extension-developer.md": "344783bdddf1ca074382a3a843686e1077be78da7bf7e8471f193ee5de29ef31",
-    ".claude/agents/host-kit-developer.md": "d48203b106d62ed64c6caf60b3d6e958c682a06de6c85e5c50aac253645c5a30"
+    ".claude/agents/host-kit-developer.md": "516552c57ae6dfe25c2c642acd37da94b1320eebaba1d13853580016bfdd48c7"
   }
 }
