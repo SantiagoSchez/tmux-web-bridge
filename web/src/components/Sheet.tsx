@@ -79,6 +79,8 @@ export function Sheet(props: {
   subtitle?: string;
   /** A way back above the title (a section of the settings on the phone). */
   back?: { label: string; onClick: () => void };
+  /** An icon button at the right of the title (the folder settings of «Nuevo espacio»). */
+  action?: { label: string; icon: ComponentChildren; onClick: () => void };
   class?: string;
   /** Over another sheet: its backdrop adds no shade, the one below already dims the page. */
   stacked?: boolean;
@@ -87,7 +89,7 @@ export function Sheet(props: {
   onClose: () => void;
   children: ComponentChildren;
 }) {
-  const { title, subtitle, back, stacked, inert, onClose, children } = props;
+  const { title, subtitle, back, action, stacked, inert, onClose, children } = props;
   const backdrop = useRef<HTMLDivElement>(null);
   const panel = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -110,8 +112,17 @@ export function Sheet(props: {
                 ‹ {back.label}
               </button>
             )}
-            <h2>{title}</h2>
-            {subtitle && <p class="dim small">{subtitle}</p>}
+            <div class="sheet-head-row">
+              <div class="sheet-head-text">
+                <h2>{title}</h2>
+                {subtitle && <p class="dim small">{subtitle}</p>}
+              </div>
+              {action && (
+                <button class="icon-btn" aria-label={action.label} title={action.label} onClick={action.onClick}>
+                  {action.icon}
+                </button>
+              )}
+            </div>
           </div>
         </div>
         {children}
