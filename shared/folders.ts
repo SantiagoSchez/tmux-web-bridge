@@ -52,6 +52,12 @@ export function sameFolder(f: SavedFolder, path: string, subfolders: boolean): b
   return f.path === path && !!f.subfolders === subfolders;
 }
 
+/** A machine's list without the entry of that folder (as `sameFolder` tells it), or null if it is not there. */
+export function withoutFolder(list: SavedFolder[], path: string, subfolders: boolean): SavedFolder[] | null {
+  const rest = list.filter((f) => !sameFolder(f, path, subfolders));
+  return rest.length === list.length ? null : rest;
+}
+
 /** One machine's list as the hub keeps it: valid entries, names trimmed, the first of each name and entry. */
 export function sanitizeFolderList(value: unknown): SavedFolder[] | null {
   if (!Array.isArray(value)) return null;

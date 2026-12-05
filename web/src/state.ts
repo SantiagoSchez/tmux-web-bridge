@@ -143,6 +143,11 @@ export interface MenuItem {
 }
 
 export const dialog = signal<Dialog | null>(null);
+/**
+ * How to leave the step of the open dialog that the phone's back button closes before the
+ * dialog (the ⋯ of a folder in «Nuevo espacio»), or null. Set by that step while it shows.
+ */
+export const dialogStep = signal<(() => void) | null>(null);
 export const sheet = signal<'connections' | 'settings' | 'trello' | 'activity' | null>(null);
 
 /** The activity of the last days, newest first (see ActivityEvent). */

@@ -1,13 +1,32 @@
 import { useEffect, useState } from 'preact/hooks';
-import { baseName, DEFAULT_COMMAND, folderNameProblem, MAX_FOLDERS, sameFolder } from '../../../shared/folders';
+import { baseName, DEFAULT_COMMAND, folderNameProblem, MAX_FOLDERS, sameFolder, withoutFolder } from '../../../shared/folders';
 import type { HostInfo, SavedFolder } from '../../../shared/types';
-import { dialog, folderHost, hosts, hubSettings, toast } from '../state';
+import { dialog, folderHost, hosts, hubSettings, toast, wsStatus } from '../state';
 import { hub } from '../ws';
 import { Explorer, useExplorer } from './Explorer';
 import { openFile } from './Files';
 
 function saveFolders(hostId: string, list: SavedFolder[]): void {
   hub.send({ t: 'settings', settings: { folders: { [hostId]: list } } });
+}
+
+/**
+ * Takes an added folder out of a machine's list, for every device, without touching the
+ * disk. False, after an error toast, when the hub can't be reached or the folder is no
+ * longer in the list.
+ */
+export function removeFolder(hostId: string, path: string, subfolders: boolean): boolean {
+  if (wsStatus.value !== 'open') {
+    toast('Sin conexión con el servidor', 'error');
+    return false;
+  }
+  const rest = withoutFolder(hubSettings.value?.folders[hostId] ?? [], path, subfolders);
+  if (!rest) {
+    toast('Esa carpeta ya no está en la lista', 'error');
+    return false;
+  }
+  saveFolders(hostId, rest);
+  return true;
 }
 
 function folderCount(n: number): string {
@@ -94,7 +113,7 @@ export function FolderSettings() {
                   class="icon-btn small-btn"
                   aria-label={`Quitar ${f.name}`}
                   title="Quitar (la carpeta no se borra)"
-                  onClick={() => saveFolders(host.id, list.filter((o) => o !== f))}
+                  onClick={() => removeFolder(host.id, f.path, !!f.subfolders)}
                 >
                   ✕
                 </button>
