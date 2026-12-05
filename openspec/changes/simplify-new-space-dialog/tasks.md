@@ -1,0 +1,76 @@
+# Tasks
+
+## 1. Create the branch
+<!-- ka-step: 1 -->
+
+- [x] 1.1 Create `feature/131-simplificar-dialogo-nuevo-espacio-y-nueva-ventana` (the issue's title, shortened to fit 64 characters) in its own worktree with `/ka:git-worktree create`, from `origin/master`; verify with `git branch --show-current`.
+
+## 2. Review the existing tests
+<!-- ka-step: 2 -->
+
+- [x] 2.1 List the tests that cover `shared/folders.ts` (from `server/src/*.test.ts`) and note that `web/src/components/Dialogs.tsx`, `Sheet.tsx` and `Folders.tsx` have none (the web layer has no test runner); write one line per inspected module saying whether its tests are up to date or which ones this change adds.
+  - `shared/folders.ts`: no direct test (`server/src/settings.test.ts` covers its list sanitising through `SettingsStore`, up to date); tests added in this change in `server/src/folders.test.ts`.
+  - `web/src/components/Dialogs.tsx`, `Sheet.tsx`, `Folders.tsx`: no tests, the web layer has no test runner; checked by hand in 4.5.
+
+## 3. Which entry a removal takes out
+
+- [x] 3.1 Write the failing tests of `withoutFolder(list, path, subfolders)` (design D2) in the `server/src/` test file that covers `shared/folders.ts` (a new `server/src/folders.test.ts` if none does): it drops the entry with that path and subfolders setting and keeps the others in order; with the same path added twice, once with subfolders and once without, it drops only the matching one; it returns null when no entry matches. Run `pnpm --filter server test` and see them fail because the function does not exist.
+- [x] 3.2 Add `withoutFolder` to `shared/folders.ts`, built on `sameFolder`, with its doc comment; `pnpm --filter server test` passes. Break it once (match by path alone) and see the twin test fail, then restore it.
+- [x] 3.3 Commit the group, with the change's OpenSpec artifacts, with `/ka:commit` once `pnpm --filter server test` and `pnpm --filter server typecheck` pass.
+
+## 4. The reorganised dialog
+
+- [ ] 4.1 Add the optional `action` to `Sheet` (design D4): an `icon-btn` at the right of `.sheet-head`, `aria-label` and `title` from its `label`, the title block taking the room left; styles in `web/src/styles.css`. `pnpm --filter web typecheck` passes.
+- [ ] 4.2 Export `removeFolder(hostId, path, subfolders)` from `web/src/components/Folders.tsx` (design D2): the `wsStatus` check with the «Sin conexión con el servidor» error toast, `withoutFolder` on the machine's list in `hubSettings`, an error toast when the folder is no longer there, the settings message, and a boolean result. Make the ✕ of Ajustes › Carpetas call it. `pnpm --filter web typecheck` passes.
+- [ ] 4.3 In `ProjectDialog`, move «Nueva carpeta…», «Carpeta temporal» and «Espacio vacío» / «Ventana vacía» to the `.project-ways` row under the search (design D5), with the labels and accessible names of `specs/new-space-dialog/spec.md`; take them out of the list and the footer, so the first screen's footer holds only `SkipPermissions`; pass the «Gestionar carpetas» header action (design D4); show «Esta máquina no tiene carpetas.» for an empty loaded list with no search (design D6). `pnpm --filter web typecheck` passes.
+- [ ] 4.4 Add the `folder` step (design D1, D3): a «⋯» (`IconMore`, `aria-label` «Opciones de <nombre>») in the header of each folder with subfolders, beside its ＋, and in the row of each loose folder, enabled also when the folder is missing; none on subfolders. The step shows the folder's name, its path and the machine, «Quitar de la lista», a line saying the folder stays on the disk, and «Atrás» with `SkipPermissions` absent (nothing launches from it). A successful removal drops the entry from the local list and goes back to the `list` step with the search kept. `pnpm --filter web typecheck` passes.
+- [ ] 4.5 Check every scenario of `specs/new-space-dialog/spec.md` by hand against an isolated hub (own port, data dir and `TMUX_TMPDIR`, a `local: true` machine whose `tmux` runs `tmux -f /dev/null`, `TMUX` and `TMUX_PANE` unset; never a bare `tmux`), seeded with a folder with subfolders, a loose folder and a missing one, through the Vite dev server in a headless browser at 390×844 and at 1280×800; include «Nueva ventana», the offline case (hub stopped) and that the removed folders are still on the disk. Record each result in this task.
+- [ ] 4.6 Commit the group with `/ka:commit` once `pnpm --filter web typecheck`, `pnpm --filter server test` and `pnpm --filter server typecheck` pass.
+
+## 5. Run tests, typecheck and lint
+<!-- ka-step: 4 -->
+
+- [ ] 5.1 Run `ka scope` and the test and typecheck commands of every layer it lists; report each layer it does not list as not applicable.
+- [ ] 5.2 Run the checks `ka scope` says apply (`ka features-check`, `ka docs-check`, `pnpm boundaries`); each passes, or is reported as not applicable.
+
+## 6. Update the documentation and the changelog
+<!-- ka-step: 5 -->
+
+- [ ] 6.1 Run `/ka:update-docs` (the web standards gain the `Sheet` header action and `removeFolder` as the one way to remove a folder; `README.md` if it describes the dialog's buttons) and record what it changed.
+- [ ] 6.2 Add a changelog entry with `/ka:changelog`: the simpler «Nuevo espacio» and «Nueva ventana» dialog, and removing a folder from it (a flow visible to the end user).
+- [ ] 6.3 Commit the group with `/ka:commit` once `pnpm --filter server test` passes.
+
+## 7. Review loop
+<!-- ka-step: 6 -->
+
+- [ ] 7.1 Run `/opsx:verify` and fix what it reports through the artifacts.
+- [ ] 7.2 Run `/ka:adversarial-review simplify-new-space-dialog`: it applies because the change has a spec delta. Record its block with `ka review-rounds record <file> --source pre-pr`, ask its QUESTION findings, and fix its blockers through the artifacts.
+- [ ] 7.3 Open the pull request with `/ka:commit --pr`.
+- [ ] 7.4 Run `/ka:review-pr` in rounds as the bounded review loop says; tick this task only once `ka review-rounds gate` passes and the pending suggestions have gone through `ka-evaluator`.
+
+## 8. Update the feature catalogue
+<!-- ka-step: 7 -->
+
+- [ ] 8.1 Run `/ka:update-features simplify-new-space-dialog` to add the sections of the requirements of `new-space-dialog` to `docs/FEATURES.md`.
+- [ ] 8.2 Run `ka features-check --strict`; it exits 0.
+- [ ] 8.3 Commit the catalogue with `/ka:commit`.
+
+## 9. Green E2E pipeline run
+<!-- ka-step: 8 -->
+
+- [ ] 9.1 Record that the project has no E2E suite, so this step does not apply.
+
+## 10. Human review
+<!-- ka-step: 9 -->
+
+- [ ] 10.1 Ask the user who reviews the pull request, and record the approval or that the user takes it as good.
+
+## 11. features-check before the archive
+<!-- ka-step: 10 -->
+
+- [ ] 11.1 Run `ka features-check --strict` right before `/opsx:archive`; it exits 0.
+
+## Workflow follow-up
+
+- Archive with `/opsx:archive`, run `ka pr-check --archived`, and push the archive moves with `/ka:commit`.
+- Merge the pull request with `--squash` once the platform shows the last commit, follow the `deploy` run, and offer the issue comment and the worktree removal.
