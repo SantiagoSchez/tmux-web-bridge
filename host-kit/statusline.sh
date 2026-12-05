@@ -31,17 +31,19 @@ FG_LIGHT='\033[97m'
 # ── Extract fields (minimise jq calls) ─────────────
 MODEL=$(echo "$input" | jq -r '.model.display_name // "Claude"')
 DIR=$(echo "$input" | jq -r '.workspace.current_dir // "~"')
-read -r PCT CTX_SIZE PCT_5H RESET_5H PCT_7D RESET_7D < <(
+read -r PCT CTX_USED PCT_5H RESET_5H PCT_7D RESET_7D < <(
   echo "$input" | jq -r '[
     (.context_window.used_percentage // 0 | floor),
-    (.context_window.context_window_size // 0),
+    (.context_window.current_usage // {} | (.input_tokens // 0) + (.cache_creation_input_tokens // 0) + (.cache_read_input_tokens // 0)),
     (.rate_limits.five_hour.used_percentage // 0 | floor),
     (.rate_limits.five_hour.resets_at // 0),
     (.rate_limits.seven_day.used_percentage // 0 | floor),
     (.rate_limits.seven_day.resets_at // 0)
   ] | @tsv'
 )
-USED_K=$(( CTX_SIZE * PCT / 100 / 1000 ))
+# Los tokens se suman de current_usage: used_percentage se mide contra la ventana de
+# autocompactación (autoCompactWindow), no contra context_window_size, y no sirve para calcularlos.
+USED_K=$(( CTX_USED / 1000 ))
 
 # ── Límites de uso para el panel web (tmux-web-bridge) ──
 # Son de la cuenta, iguales en todos sus agentes: se publican en una opción global
