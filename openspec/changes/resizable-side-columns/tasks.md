@@ -83,14 +83,17 @@
 ## 9. Update the feature catalogue
 <!-- ka-step: 7 -->
 
-- [ ] 9.1 Run `/ka:update-features resizable-side-columns` to add the sections of the requirements of `side-columns` and `panel-scrollbars` to `docs/FEATURES.md`.
-- [ ] 9.2 Run `ka features-check --strict`; it exits 0.
-- [ ] 9.3 Commit the catalogue with `/ka:commit`.
+- [x] 9.1 Run `/ka:update-features resizable-side-columns` to add the sections of the requirements of `side-columns` and `panel-scrollbars` to `docs/FEATURES.md`.
+  - Two new H2 areas, «Columnas laterales» (seven H3, one per requirement of `side-columns`) and «Barras de scroll» (two H3, one per requirement of `panel-scrollbars`), each section with its anchor, and their two lines in the index.
+- [x] 9.2 Run `ka features-check --strict`; it exits 0.
+  - 254 sections verified with the change's deltas, exit 0.
+- [x] 9.3 Commit the catalogue with `/ka:commit`.
 
 ## 10. Green E2E pipeline run
 <!-- ka-step: 8 -->
 
-- [ ] 10.1 Record that the project has no E2E suite, so this step does not apply.
+- [x] 10.1 Record that the project has no E2E suite, so this step does not apply.
+  - No Playwright config and no E2E suite in the repository (`ka scope`: «the project has no E2E suite»): the step does not apply.
 
 ## 11. Human review
 <!-- ka-step: 9 -->
