@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'preact/hooks';
-import type { Marked } from 'marked';
 
 // Markdown rendered with marked and cleaned up with DOMPurify, both loaded the first time (they
 // are not needed until then). The file viewer shows a document's images; a card or an issue shows
@@ -10,27 +9,26 @@ export interface MarkdownOptions {
   imagesAsLinks?: boolean;
 }
 
-const ESCAPES: Record<string, string> = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
-const escapeHtml = (text: string): string => text.replace(/[&<>"']/g, (c) => ESCAPES[c] ?? c);
-
-/** The instance that writes images as links, made once; the global `marked` is left as it is. */
-let linkedImages: Marked | undefined;
-
+/**
+ * Markdown as sanitised HTML. With `imagesAsLinks`, each image (Markdown's `![alt](url)` and an
+ * HTML `<img>`, as GitHub's editor writes a pasted screenshot) becomes a link to it. That is
+ * done on DOMPurify's own DOM, in a document where nothing loads, so the panel never asks for
+ * the file; `picture`, `source`, `srcset` and `style` (a CSS `url()`) are dropped there too.
+ */
 export async function renderMarkdown(text: string, options: MarkdownOptions = {}): Promise<string> {
-  const [{ marked, Marked }, { default: DOMPurify }] = await Promise.all([import('marked'), import('dompurify')]);
-  let parser: Pick<Marked, 'parse'> = marked;
-  if (options.imagesAsLinks) {
-    linkedImages ??= new Marked({
-      renderer: {
-        image({ href, text: alt, tokens }) {
-          const name = tokens ? this.parser.parseInline(tokens, this.parser.textRenderer) : alt;
-          return `<a href="${escapeHtml(href)}">${escapeHtml(name.trim() || 'Imagen')}</a>`;
-        },
-      },
-    });
-    parser = linkedImages;
+  const [{ marked }, { default: DOMPurify }] = await Promise.all([import('marked'), import('dompurify')]);
+  const html = marked.parse(text, { async: false, gfm: true }) as string;
+  if (!options.imagesAsLinks) return DOMPurify.sanitize(html);
+  const body = DOMPurify.sanitize(html, { RETURN_DOM: true, FORBID_TAGS: ['picture', 'source'], FORBID_ATTR: ['srcset', 'style'] });
+  // Its <body>, typed as any node.
+  if (!(body instanceof Element)) return '';
+  for (const img of [...body.querySelectorAll('img')]) {
+    const a = body.ownerDocument.createElement('a');
+    a.setAttribute('href', img.getAttribute('src') ?? '');
+    a.textContent = img.getAttribute('alt')?.trim() || 'Imagen';
+    img.replaceWith(a);
   }
-  return DOMPurify.sanitize(parser.parse(text, { async: false, gfm: true }) as string);
+  return body.innerHTML;
 }
 
 export function Markdown({ text, imagesAsLinks }: { text: string } & MarkdownOptions) {

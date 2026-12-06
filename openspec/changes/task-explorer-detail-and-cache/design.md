@@ -131,7 +131,9 @@ The detail step (`ItemDetail`) shows the item's header from the `ExplorerItem` i
 
 ### D7. Markdown moves to its own component, with images as links in the detail
 
-`renderMarkdown` and `Markdown` move from `Files.tsx` to `web/src/components/Markdown.tsx`; the file viewer and the detail import them. `renderMarkdown(text, { imagesAsLinks })` uses its own `Marked` instance when `imagesAsLinks` is set, whose `image` renderer writes `<a href="…">alt</a>` («Imagen» without alt text). The global `marked` the file viewer uses is not changed. DOMPurify sanitises both, and links open apart as they do today. The file viewer keeps showing images: there they are files of the machine.
+`renderMarkdown` and `Markdown` move from `Files.tsx` to `web/src/components/Markdown.tsx`; the file viewer and the detail import them. With `renderMarkdown(text, { imagesAsLinks })`, DOMPurify returns its sanitised DOM (`RETURN_DOM`), which lives in a document of its own where nothing loads, and each `img` there becomes `<a href="src">alt</a>` («Imagen» without alt text) before the HTML is written out. That covers Markdown's `![alt](url)` and an HTML `<img>` alike, which is how GitHub's editor writes a pasted screenshot. The same call forbids `picture`, `source`, `srcset` and `style`, the other ways an image (or a CSS `url()`) would load. The file viewer's call is unchanged and keeps showing images: there they are files of the machine. Links open apart as they do today.
+
+Alternative considered: a `Marked` instance with its own `image` renderer. It never sees HTML written inside the Markdown, which marked passes through as is.
 
 ## Risks / Trade-offs
 

@@ -125,3 +125,9 @@ The step of a card or an issue SHALL show its title, number, labels, members or 
 - **GIVEN** the issue 42 of «acme/shop» whose description holds an image «pantalla» and a list in Markdown
 - **WHEN** the owner opens it whole
 - **THEN** the list shows formatted, and the image shows as a link «pantalla» that opens apart
+
+#### Scenario: An image pasted in GitHub's editor
+
+- **GIVEN** the issue 42 whose description holds a screenshot pasted in GitHub's editor, written as an HTML image
+- **WHEN** the owner opens it whole
+- **THEN** the screenshot shows as a link that opens apart, and the panel does not download it

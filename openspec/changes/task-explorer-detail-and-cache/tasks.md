@@ -62,20 +62,22 @@
 - [x] 8.3 `forgetExplorer()` in `web/src/explorerCache.ts`, called from `logout()` of `web/src/auth.ts` (D3). Check headless that logging out leaves no `tmux-web-bridge:explorer` in `localStorage`.
 - [x] 8.4 The steps from the columns on as stacked sheets (D6): `PlaceItems` mounted and inert under the detail and the form, the detail under a form opened from it, `stacked`/`inert` through `TaskForm` to its `Sheet`, and the focus back on what opened a step when it closes. Check headless on 390 px that a search and the third list in view are still there after the detail, and that the back button still goes form, detail, columns.
 - [x] 8.5 Commit the group with `/ka:commit` once `pnpm --filter server test` and `pnpm --filter web typecheck` pass.
+- [x] 8.6 `imagesAsLinks` on DOMPurify's own DOM (D7, R2-01 of PR #160): every `img` a link, `picture`, `source`, `srcset` and `style` forbidden, no own `Marked` instance. Check headless that a Markdown image, an HTML `<img>` and a `<picture>` all show as links in the detail with no request for their files, and that the file viewer's `Markdown` still shows an image.
+- [x] 8.7 Commit the fix with `/ka:commit` once `pnpm --filter web typecheck` passes.
 
 ## 9. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
 
-- [x] 9.1 `pnpm --filter server test` and `pnpm --filter server typecheck` pass.
-- [x] 9.2 `pnpm --filter web typecheck` passes.
-- [x] 9.3 `ka scope` read; `ka features-check` and `ka docs-check` pass; `pnpm boundaries` passes (the branch changes `server/**`, `web/**` and `shared/**`). The browser-extension and host-kit layers are not touched: their commands do not apply.
+- [ ] 9.1 `pnpm --filter server test` and `pnpm --filter server typecheck` pass.
+- [ ] 9.2 `pnpm --filter web typecheck` passes.
+- [ ] 9.3 `ka scope` read; `ka features-check` and `ka docs-check` pass; `pnpm boundaries` passes (the branch changes `server/**`, `web/**` and `shared/**`). The browser-extension and host-kit layers are not touched: their commands do not apply.
 
 ## 10. Documentation and changelog
 <!-- ka-step: 5 -->
 
-- [x] 10.1 Run `/ka:update-docs`: the web standards' Markdown line (its new component, used by the viewer and the explorer's detail), the cache key apart from `prefs` and dropped by a logout, `explorer-cache.ts` in the list of shared modules tested from `server`; the new REST endpoints where the server standards need them.
+- [ ] 10.1 Run `/ka:update-docs`: the web standards' Markdown line (its new component, used by the viewer and the explorer's detail), the cache key apart from `prefs` and dropped by a logout, `explorer-cache.ts` in the list of shared modules tested from `server`; the new REST endpoints where the server standards need them.
 - [x] 10.2 Run `/ka:changelog` for the user-visible changes (the detail, the cache with «Volver a leer», the whole names and the form's width).
-- [x] 10.3 Commit the group with `/ka:commit`.
+- [ ] 10.3 Commit the group with `/ka:commit`.
 
 ## 11. Review loop
 <!-- ka-step: 6 -->

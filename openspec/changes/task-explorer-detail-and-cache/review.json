@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "pr": null,
+  "pr": 160,
   "budget": {
     "maxRounds": 3,
     "extensions": [],
@@ -22,6 +22,22 @@
         "question": 2,
         "nitpick": 1
       }
+    },
+    {
+      "n": 2,
+      "budgetRound": 1,
+      "mode": "full",
+      "sha": "24c1c9758af788ea7bcae955423354a3d0ca9b8e",
+      "counted": true,
+      "source": "review-pr",
+      "at": "2026-12-06T21:47:17.882Z",
+      "counts": {
+        "critical": 0,
+        "required": 1,
+        "suggestion": 5,
+        "question": 0,
+        "nitpick": 0
+      }
     }
   ],
   "findings": [
@@ -36,8 +52,8 @@
       "origin": "introduced",
       "round": 1,
       "sha": "38f3fd767bd567fe348de69180bd0b9406ba9c1e",
-      "state": "open",
-      "fixedIn": null,
+      "state": "fixed",
+      "fixedIn": 2,
       "reopened": 0,
       "reason": null,
       "score": null,
@@ -55,8 +71,8 @@
       "origin": "introduced",
       "round": 1,
       "sha": "38f3fd767bd567fe348de69180bd0b9406ba9c1e",
-      "state": "open",
-      "fixedIn": null,
+      "state": "fixed",
+      "fixedIn": 2,
       "reopened": 0,
       "reason": null,
       "score": null,
@@ -74,8 +90,8 @@
       "origin": "introduced",
       "round": 1,
       "sha": "38f3fd767bd567fe348de69180bd0b9406ba9c1e",
-      "state": "open",
-      "fixedIn": null,
+      "state": "fixed",
+      "fixedIn": 2,
       "reopened": 0,
       "reason": "The owner wants «Cerrar sesión» to drop tmux-web-bridge:explorer: it keeps titles and descriptions of private boards and repositories.",
       "score": null,
@@ -102,7 +118,7 @@
       "followUp": null
     },
     {
-      "line": 564,
+      "line": 608,
       "category": "security",
       "id": "R1-05",
       "severity": "SUGGESTION",
@@ -122,7 +138,7 @@
     },
     {
       "line": 186,
-      "category": "correctness",
+      "category": "contract",
       "id": "R1-06",
       "severity": "SUGGESTION",
       "path": "server/src/github.ts",
@@ -140,8 +156,8 @@
       "followUp": null
     },
     {
-      "line": 319,
-      "category": "correctness",
+      "line": 361,
+      "category": "ux",
       "id": "R1-07",
       "severity": "SUGGESTION",
       "path": "web/src/components/TaskExplorer.tsx",
@@ -159,12 +175,12 @@
       "followUp": null
     },
     {
-      "line": 208,
-      "category": "artifacts",
+      "line": 177,
+      "category": "ux",
       "id": "R1-08",
       "severity": "SUGGESTION",
       "path": "web/src/components/TaskExplorer.tsx",
-      "symbol": "Places",
+      "symbol": "trelloAccount",
       "title": "After an account change on another device, the old account's kept boards show until the info answers",
       "origin": "introduced",
       "round": 1,
@@ -188,6 +204,44 @@
       "origin": "introduced",
       "round": 1,
       "sha": "38f3fd767bd567fe348de69180bd0b9406ba9c1e",
+      "state": "open",
+      "fixedIn": null,
+      "reopened": 0,
+      "reason": null,
+      "score": null,
+      "scoreReason": null,
+      "followUp": null
+    },
+    {
+      "id": "R2-01",
+      "severity": "REQUIRED",
+      "path": "web/src/components/Markdown.tsx",
+      "symbol": "renderMarkdown",
+      "line": 33,
+      "title": "imagesAsLinks leaves HTML <img> (GitHub's pasted images) in place, so the panel downloads them against «Images … SHALL show as links»",
+      "origin": "introduced",
+      "category": "correctness",
+      "round": 2,
+      "sha": "24c1c9758af788ea7bcae955423354a3d0ca9b8e",
+      "state": "open",
+      "fixedIn": null,
+      "reopened": 0,
+      "reason": null,
+      "score": null,
+      "scoreReason": null,
+      "followUp": null
+    },
+    {
+      "id": "R2-02",
+      "severity": "SUGGESTION",
+      "path": "web/src/components/TaskExplorer.tsx",
+      "symbol": "ItemDetail",
+      "line": 554,
+      "title": "Stacked explorer steps close the whole explorer on Escape, tap outside or drag down instead of going back one step",
+      "origin": "introduced",
+      "category": "ux",
+      "round": 2,
+      "sha": "24c1c9758af788ea7bcae955423354a3d0ca9b8e",
       "state": "open",
       "fixedIn": null,
       "reopened": 0,
