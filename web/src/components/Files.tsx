@@ -9,6 +9,7 @@ import { Select } from './Select';
 import { Sheet } from './Sheet';
 import { fileViewer, fileViewerBack, pushFileScreen, replaceFileScreen, type FileOrigin, type FileScreen } from '../fileViewer';
 import { ExplorerView } from './Explorer';
+import { Markdown } from './Markdown';
 
 export { fileViewer, type FileOrigin };
 import { FileTypeIcon, IconFileDiff, IconFolder, IconReload } from './icons';
@@ -347,33 +348,6 @@ function RevealButton({ origin, path }: { origin: FileOrigin; path: string }) {
     <button class="btn" disabled={busy} onClick={reveal}>
       Abrir carpeta
     </button>
-  );
-}
-
-/** Rendered with marked and cleaned up with DOMPurify, both loaded the first time (they are not needed until then). */
-export async function renderMarkdown(text: string): Promise<string> {
-  const [{ marked }, { default: DOMPurify }] = await Promise.all([import('marked'), import('dompurify')]);
-  return DOMPurify.sanitize(marked.parse(text, { async: false, gfm: true }) as string);
-}
-
-function Markdown({ text }: { text: string }) {
-  const [html, setHtml] = useState<string | null>(null);
-  useEffect(() => {
-    renderMarkdown(text).then(setHtml, () => setHtml(null));
-  }, [text]);
-  if (html === null) return <p class="dim pad">Cargando…</p>;
-  // Links of the document open apart, never inside the panel.
-  return (
-    <div
-      class="markdown"
-      dangerouslySetInnerHTML={{ __html: html }}
-      onClick={(e) => {
-        const a = (e.target as HTMLElement).closest('a');
-        if (!a) return;
-        e.preventDefault();
-        if (/^https?:/.test(a.href)) window.open(a.href, '_blank', 'noopener,noreferrer');
-      }}
-    />
   );
 }
 

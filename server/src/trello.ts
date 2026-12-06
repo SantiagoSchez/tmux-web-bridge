@@ -2,7 +2,7 @@ import { existsSync, readFileSync, renameSync, rmSync, writeFileSync } from 'nod
 import { join } from 'node:path';
 import { commentText } from '../../shared/launch.js';
 import { findDoingList, findDoneList } from '../../shared/trello.js';
-import type { ExtLaunchResult, TrelloAfterLaunch, TrelloBoard, TrelloCard, TrelloInfo, TrelloLabel, TrelloList } from '../../shared/types.js';
+import type { ExtLaunchResult, TrelloAfterLaunch, TrelloBoard, TrelloCard, TrelloInfo, TrelloLabel, TrelloList, WorkItemDetail } from '../../shared/types.js';
 
 // The hub's Trello account (Settings › Trello): an API key and a token, kept in
 // dataDir/trello.json (0600). With it the panel lists boards and cards, and a task
@@ -156,6 +156,41 @@ export class TrelloService {
         members: (c.idMembers ?? []).flatMap((id) => names.get(id) ?? []),
       })),
     }));
+  }
+
+  /**
+   * A card whole for the explorer's detail, in one request: its description, its last 100
+   * comments (oldest first), its attachments and its checklists, each in the card's order.
+   */
+  async detail(cardId: string): Promise<WorkItemDetail> {
+    if (!CARD_ID.test(cardId)) throw new Error('No se reconoce la tarjeta');
+    type Comment = { date?: string; data?: { text?: string }; memberCreator?: { fullName?: string; username?: string } };
+    type Item = { name?: string; state?: string; pos?: number };
+    let card: { desc?: string; actions?: Comment[]; attachments?: { name?: string; url?: string; date?: string }[]; checklists?: { name?: string; pos?: number; checkItems?: Item[] }[] };
+    try {
+      card = await this.call('GET', `/cards/${cardId}`, {
+        fields: 'desc',
+        actions: 'commentCard',
+        actions_limit: '100',
+        action_fields: 'data,date',
+        action_memberCreator_fields: 'fullName,username',
+        attachments: 'true',
+        attachment_fields: 'name,url,date',
+        checklists: 'all',
+        checklist_fields: 'name,pos',
+      });
+    } catch (err) {
+      if (err instanceof TrelloNotFoundError) throw new TrelloNotFoundError('Trello no encuentra la tarjeta');
+      throw err;
+    }
+    const byPos = <T extends { pos?: number }>(list: T[] = []) => [...list].sort((a, b) => (a.pos ?? 0) - (b.pos ?? 0));
+    return {
+      body: card.desc ?? '',
+      // Trello gives the newest first.
+      comments: (card.actions ?? []).map((a) => ({ author: a.memberCreator?.fullName || a.memberCreator?.username || 'Trello', at: a.date ?? '', body: a.data?.text ?? '' })).reverse(),
+      attachments: (card.attachments ?? []).flatMap((a) => (a.url ? [{ name: a.name || a.url, url: a.url, at: a.date ?? '' }] : [])),
+      checklists: byPos(card.checklists).map((c) => ({ name: c.name ?? '', items: byPos(c.checkItems).map((i) => ({ name: i.name ?? '', done: i.state === 'complete' })) })),
+    };
   }
 
   /** The page of the card with short number `n` on a board (its shortLink or id), for a `Trello #N` link in the terminal. */

@@ -26,7 +26,7 @@ Las funcionalidades del producto tal y como las ven sus usuarios y el equipo de 
 - [Detalles al pasar el ratón](#detalles-al-pasar-el-ratón): los datos completos de una ventana o un espacio que la lista corta con «…».
 - [Tablero de tareas](#tablero-de-tareas): el modo «Tareas», un tablero con Inbox, Doing y Done para las tarjetas de Trello y los issues de GitHub que se le encargan a Claude, con su fondo de estrellas.
 - [Cola de tareas](#cola-de-tareas): cómo lanza el servidor central el Inbox por su cuenta, con qué límites, y cuándo pasa una tarea a Done.
-- [Explorador de tareas](#explorador-de-tareas): los tableros y repositorios de las cuentas del panel, sus tarjetas e issues, y el formulario que convierte uno en una tarea.
+- [Explorador de tareas](#explorador-de-tareas): los tableros y repositorios de las cuentas del panel, sus tarjetas e issues (también enteros, con comentarios, adjuntos y checklists), lo que guarda cada dispositivo y cómo se vuelve a leer, y el formulario que convierte uno en una tarea.
 - [Tareas desde tarjetas de Trello](#tareas-desde-tarjetas-de-trello): el nombre que el agente da a la ventana de la tarea de una tarjeta, y cómo sigue la tarjeta a su tarea hasta Done.
 - [Tareas desde issues de GitHub](#tareas-desde-issues-de-github): la cuenta de GitHub del panel, el prompt, los nombres y el renombrado de la ventana de la tarea de un issue, y lo que el panel hace en el issue al lanzarla y al terminarla.
 - [Diálogo de la extensión de Trello](#diálogo-de-la-extensión-de-trello): por qué lo que escribes en el diálogo de la extensión no dispara los atajos de Trello.
@@ -820,7 +820,7 @@ Si el comando se ejecuta en un panel que no tiene ninguna tarea en Doing, no cam
 ### Los tableros y repositorios de las cuentas del panel
 <!-- capability: work-item-explorer; requirement: the-explorer-lists-the-boards-and-repositories-the-accounts-reach -->
 
-El botón «Añadir» del tablero abre un explorador con los tableros abiertos de la cuenta de Trello del panel y los repositorios a los que llega su token de GitHub, en una rejilla de fichas. Cada grupo va bajo su origen, con los cambiados más recientemente primero. Si falta una de las cuentas, su grupo lo dice y señala dónde se añade (⚙️ Ajustes › Trello o ⚙️ Ajustes › GitHub).
+El botón «Añadir» del tablero abre un explorador con los tableros abiertos de la cuenta de Trello del panel y los repositorios a los que llega su token de GitHub, en una rejilla de fichas. Cada grupo va bajo su origen, con los cambiados más recientemente primero. Cada ficha enseña el nombre entero: si no cabe en una línea, lo parte solo entre palabras o detrás de «/», «-», «.» o «_», así que «acme/tmux-web-bridge» puede ocupar varias líneas, pero nunca se corta una palabra por la mitad. Si falta una de las cuentas, su grupo lo dice y señala dónde se añade (⚙️ Ajustes › Trello o ⚙️ Ajustes › GitHub).
 
 ### El explorador abre en el último tablero o repositorio
 <!-- capability: work-item-explorer; requirement: the-explorer-opens-on-the-last-board-or-repository -->
@@ -837,7 +837,19 @@ Cada tarjeta o issue enseña su título, su número, sus etiquetas, sus miembros
 ### Elegir una tarjeta o un issue abre el formulario
 <!-- capability: work-item-explorer; requirement: choosing-an-item-opens-the-task-form -->
 
-Al elegir una tarjeta o un issue se abre el formulario de la tarea: la máquina y la carpeta (las carpetas de «Nuevo espacio» de cada máquina; una máquina desconectada no se puede elegir), el prompt sacado de la plantilla de ⚙️ Ajustes › Trello o ⚙️ Ajustes › GitHub, la opción de un worktree nuevo con su nombre y su rama base, y «Saltarse los permisos», con los botones «A la cola» y «Ejecutar ya». El formulario recuerda la última máquina, carpeta y rama base de cada tablero de Trello y de cada repositorio de GitHub.
+Al elegir una tarjeta o un issue se abre el formulario de la tarea: la máquina y la carpeta (las carpetas de «Nuevo espacio» de cada máquina; una máquina desconectada no se puede elegir), el prompt sacado de la plantilla de ⚙️ Ajustes › Trello o ⚙️ Ajustes › GitHub, la opción de un worktree nuevo con su nombre y su rama base, y «Saltarse los permisos», con los botones «A la cola» y «Ejecutar ya». El formulario recuerda la última máquina, carpeta y rama base de cada tablero de Trello y de cada repositorio de GitHub. En la pantalla ancha de un ordenador, el formulario no pasa del ancho de la rejilla de tableros y repositorios, en vez de ocupar toda la pantalla.
+
+### Ver entera una tarjeta o un issue
+<!-- capability: work-item-explorer; requirement: the-owner-can-open-a-card-or-an-issue-whole -->
+
+Cada tarjeta o issue de las columnas tiene un botón «Ver entera» que lo abre completo como un paso más del explorador, también si ya tiene una tarea en el tablero. Desde ahí se puede abrir en Trello o en GitHub, o crear su tarea con «Crear tarea», salvo que ya tenga una en Inbox o en Doing. En el móvil, el botón atrás vuelve del formulario a la tarjeta o el issue entero, y de ahí a las columnas tal como estaban: con la misma búsqueda y la misma columna a la vista.
+
+### Todo lo que lleva una tarjeta o un issue
+<!-- capability: work-item-explorer; requirement: a-card-or-an-issue-whole-shows-all-it-holds -->
+
+La tarjeta o el issue entero enseña su título, su número, sus etiquetas, sus miembros o personas asignadas y cuándo cambió por última vez. Debajo van la descripción completa con su formato Markdown (listas, tablas, código), los comentarios del más antiguo al más reciente con su autor y su fecha (hasta 100), los adjuntos como enlaces y, en una tarjeta de Trello, sus checklists con cada elemento marcado o no.
+
+Las imágenes de la descripción y de los comentarios salen como enlaces que se abren aparte, también las capturas pegadas en el editor de GitHub. Así el panel no descarga ningún fichero de la tarjeta o del issue, y nada de lo que lleven cambia el aspecto del panel. Una imagen dentro de un enlace, como un badge, se queda en un solo enlace a su destino.
 
 
 ### Tableros y repositorios ocultos en todos los dispositivos
@@ -849,6 +861,21 @@ Cada ficha del explorador tiene un botón en la esquina para ocultar su tablero 
 <!-- capability: work-item-explorer; requirement: the-board-of-columns-scrolls-sideways-on-a-phone -->
 
 En el móvil, las columnas se recorren deslizando el dedo hacia los lados y se detienen al principio de cada una. Cada columna es algo más estrecha que la pantalla, para que se vea asomar la siguiente, y sus tarjetas o issues se desplazan arriba y abajo por su cuenta. En una pantalla ancha, las columnas se ven una al lado de otra, tantas como quepan.
+
+### Lo que lee el explorador se guarda en el dispositivo
+<!-- capability: work-item-explorer; requirement: the-explorer-keeps-what-it-read-on-the-device -->
+
+Cada dispositivo guarda lo que el explorador ha leído de Trello y de GitHub: los tableros, los repositorios y las tarjetas o issues de cada tablero o repositorio que hayas abierto. Al volver a abrirlos se ven al momento, sin esperar a la red. Si lo guardado tiene menos de una hora, el panel no vuelve a preguntar; si tiene más, se sigue viendo mientras el explorador lo vuelve a leer por su cuenta y lo sustituye. Lo que se leyó con otra cuenta de Trello o de GitHub no se enseña: si la cuenta del panel cambia, se leen los tableros de la nueva.
+
+### Volver a leer a mano
+<!-- capability: work-item-explorer; requirement: the-owner-can-read-the-explorer-again-by-hand -->
+
+La rejilla de tableros y repositorios y las columnas tienen un botón «Volver a leer» que las lee de nuevo de Trello o de GitHub en cualquier momento, sin importar cuánto tiempo tenga lo guardado. Una línea dice hace cuánto se leyó lo que se ve. Si la lectura falla, lo guardado se queda a la vista y la línea dice que no se ha podido volver a leer y por qué. Eso vale también cuando Trello o GitHub no responden ni para decir la cuenta: se sigue viendo lo que el dispositivo leyó con la última cuenta que vio.
+
+### Cerrar sesión borra lo guardado
+<!-- capability: work-item-explorer; requirement: logging-out-drops-what-the-explorer-kept -->
+
+Al cerrar sesión en el panel, el dispositivo borra todo lo que el explorador había guardado, porque incluye títulos y descripciones de tableros y repositorios privados. En un ordenador compartido no queda nada de ellos.
 ## Tareas desde tarjetas de Trello
 
 ### El agente pone a su ventana un nombre sacado de la tarjeta

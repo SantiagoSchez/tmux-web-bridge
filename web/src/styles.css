@@ -3555,13 +3555,20 @@ textarea.text-input {
 .explorer-group:first-child {
   margin-top: 0;
 }
+/* How old what the explorer shows is, kept on the device (or why it could not be read again). */
+.explorer-age {
+  margin: 0 4px 8px;
+}
+.explorer-age + .explorer-group {
+  margin-top: 0;
+}
 /* Boards and repositories as tiles, as many in a row as fit, each with its hide (or show) button in the corner. */
 .place-grid {
   list-style: none;
   margin: 0;
   padding: 0;
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
   gap: 8px;
 }
 .place-tile {
@@ -3585,9 +3592,13 @@ textarea.text-input {
 .place-open:active {
   background: var(--surface1);
 }
+/* A name breaks after its separators (the <wbr> of TileName), and inside a word only when the word alone does not fit. */
 .place-name {
   font-weight: 600;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
+}
+.place-hint > span {
+  white-space: nowrap;
 }
 .place-toggle {
   align-self: flex-start;
@@ -3637,7 +3648,9 @@ textarea.text-input {
   height: 88dvh;
 }
 @media (min-width: 900px) {
-  .sheet.places-sheet {
+  .sheet.places-sheet,
+  .sheet.task-form-sheet,
+  .sheet.item-detail-sheet {
     max-width: 960px;
   }
   .sheet.columns-sheet {
@@ -3749,6 +3762,71 @@ textarea.text-input {
   font-size: 12px;
   font-weight: 600;
   color: var(--peach);
+}
+/* «Ver entera» at the card's top right corner, beside the card's own button. */
+.explorer-item {
+  position: relative;
+}
+.explorer-item .task-card {
+  padding-right: 40px;
+}
+.explorer-expand {
+  position: absolute;
+  top: 0;
+  right: 0;
+}
+/* A card or an issue whole. */
+.item-detail-head {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.item-detail-head .trello-labels {
+  margin-top: 0;
+}
+.item-detail-head .row-btns {
+  align-items: center;
+}
+.item-detail-section {
+  margin-top: 18px;
+}
+.item-detail-section h4 {
+  margin: 0 0 8px;
+  font-size: 14px;
+}
+.item-checklist,
+.item-attachments {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  overflow-wrap: anywhere;
+}
+.item-checklist li {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+.item-checklist li.done span {
+  color: var(--subtext0);
+  text-decoration: line-through;
+}
+.item-comment {
+  margin-bottom: 8px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: var(--surface0);
+}
+.item-comment header {
+  margin-bottom: 4px;
+}
+.item-comment .markdown > :first-child {
+  margin-top: 0;
+}
+.item-comment .markdown > :last-child {
+  margin-bottom: 0;
 }
 
 /* ------------------------------------------------------------ the «Tareas» board */

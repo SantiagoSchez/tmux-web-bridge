@@ -1,4 +1,5 @@
 import { signal } from '@preact/signals';
+import { forgetExplorer } from './explorerCache';
 import { hub } from './ws';
 
 export interface AuthState {
@@ -54,6 +55,8 @@ export function signedOut(): void {
 
 export async function logout(all = false): Promise<void> {
   await fetch('/api/logout', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ all }) }).catch(() => {});
+  // What the explorer of «Tareas» kept is not left on a computer someone else may use.
+  forgetExplorer();
   hub.disconnect();
   auth.value = { ...auth.value, method: 'password', authenticated: false, expired: false };
 }
