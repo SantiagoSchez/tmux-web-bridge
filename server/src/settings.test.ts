@@ -468,3 +468,30 @@ test('a broken mute in the file loads as not muted', () =>
     writeFileSync(join(dir, 'settings.json'), JSON.stringify({ mute: { until: 'luego' } }));
     assert.equal(new SettingsStore(dir).value.mute, null);
   }));
+
+test('the explorer of «Tareas» hides nothing on a new hub, and a patch replaces the hidden places, malformed keys left out', () =>
+  withDir((dir) => {
+    const store = new SettingsStore(dir);
+    assert.deepEqual(store.value.explorerHidden, []);
+    store.update({ explorerHidden: ['github:acme/old', 'github:acme/shop'] });
+    store.update({ explorerHidden: ['github:acme/shop', 'trello:5f1e2d3c4b5a69788796a5b4', 'github:nope', 'board'] });
+    assert.deepEqual(store.value.explorerHidden, ['github:acme/shop', 'trello:5f1e2d3c4b5a69788796a5b4']);
+    assert.deepEqual(new SettingsStore(dir).value.explorerHidden, ['github:acme/shop', 'trello:5f1e2d3c4b5a69788796a5b4']);
+  }));
+
+test('a patch without a list keeps the hidden places', () =>
+  withDir((dir) => {
+    const store = new SettingsStore(dir);
+    store.update({ explorerHidden: ['github:acme/old'] });
+    store.update({ soloSpaces: false });
+    store.update({ explorerHidden: 'github:acme/shop' as unknown as string[] });
+    assert.deepEqual(store.value.explorerHidden, ['github:acme/old']);
+  }));
+
+test('broken hidden places in the file load as none hidden, or as their valid keys', () =>
+  withDir((dir) => {
+    writeFileSync(join(dir, 'settings.json'), JSON.stringify({ explorerHidden: 'github:acme/old' }));
+    assert.deepEqual(new SettingsStore(dir).value.explorerHidden, []);
+    writeFileSync(join(dir, 'settings.json'), JSON.stringify({ explorerHidden: ['github:acme/old', 7, 'github:acme/old'] }));
+    assert.deepEqual(new SettingsStore(dir).value.explorerHidden, ['github:acme/old']);
+  }));

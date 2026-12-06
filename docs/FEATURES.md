@@ -811,7 +811,7 @@ Si el comando se ejecuta en un panel que no tiene ninguna tarea en Doing, no cam
 ### Los tableros y repositorios de las cuentas del panel
 <!-- capability: work-item-explorer; requirement: the-explorer-lists-the-boards-and-repositories-the-accounts-reach -->
 
-El botón «Añadir» del tablero abre un explorador con los tableros abiertos de la cuenta de Trello del panel y los repositorios a los que llega su token de GitHub, cada grupo bajo su origen y con los cambiados más recientemente primero. Si falta una de las cuentas, su grupo lo dice y señala dónde se añade (⚙️ Ajustes › Trello o ⚙️ Ajustes › GitHub).
+El botón «Añadir» del tablero abre un explorador con los tableros abiertos de la cuenta de Trello del panel y los repositorios a los que llega su token de GitHub, en una rejilla de fichas. Cada grupo va bajo su origen, con los cambiados más recientemente primero. Si falta una de las cuentas, su grupo lo dice y señala dónde se añade (⚙️ Ajustes › Trello o ⚙️ Ajustes › GitHub).
 
 ### El explorador abre en el último tablero o repositorio
 <!-- capability: work-item-explorer; requirement: the-explorer-opens-on-the-last-board-or-repository -->
@@ -821,13 +821,25 @@ Cada dispositivo recuerda el último tablero o repositorio que abriste en el exp
 ### Cada tarjeta o issue con sus detalles
 <!-- capability: work-item-explorer; requirement: the-explorer-shows-each-card-or-issue-with-its-details -->
 
-Un tablero enseña sus tarjetas abiertas por listas; un repositorio, sus issues abiertos, sin las pull requests. Cada uno enseña su título, su número, sus etiquetas, sus miembros o personas asignadas, el principio de la descripción y cuándo cambió por última vez. Si ya tiene una tarea en Inbox o en Doing, lo dice y no se puede añadir otra. Un buscador filtra por título o por número («#12»).
+Al abrir un tablero o un repositorio, sus tarjetas o sus issues se ven en columnas, como en Trello. Un tablero de Trello enseña sus listas abiertas en su orden, cada una con sus tarjetas abiertas. Un repositorio de GitHub agrupa sus issues abiertos, sin las pull requests, en una columna por etiqueta, por orden alfabético: un issue con varias etiquetas aparece en cada una de sus columnas, y los que no tienen ninguna van a una última columna «Sin etiqueta».
+
+Cada tarjeta o issue enseña su título, su número, sus etiquetas, sus miembros o personas asignadas, el principio de la descripción y cuándo cambió por última vez. Si ya tiene una tarea en Inbox o en Doing, lo dice y no se puede añadir otra. Un buscador filtra por título o por número («#12») en todas las columnas a la vez: cada columna se queda con lo que coincide y las que no tienen nada desaparecen mientras se busca.
 
 ### Elegir una tarjeta o un issue abre el formulario
 <!-- capability: work-item-explorer; requirement: choosing-an-item-opens-the-task-form -->
 
 Al elegir una tarjeta o un issue se abre el formulario de la tarea: la máquina y la carpeta (las carpetas de «Nuevo espacio» de cada máquina; una máquina desconectada no se puede elegir), el prompt sacado de la plantilla de ⚙️ Ajustes › Trello o ⚙️ Ajustes › GitHub, la opción de un worktree nuevo con su nombre y su rama base, y «Saltarse los permisos», con los botones «A la cola» y «Ejecutar ya». El formulario recuerda la última máquina, carpeta y rama base de cada tablero de Trello y de cada repositorio de GitHub.
 
+
+### Tableros y repositorios ocultos en todos los dispositivos
+<!-- capability: work-item-explorer; requirement: the-owner-can-hide-boards-and-repositories-on-every-device -->
+
+Cada ficha del explorador tiene un botón en la esquina para ocultar su tablero o su repositorio. Los ocultos salen de su grupo y pasan a una sección plegada «Ocultos», al final del explorador, que dice cuántos hay. Desde ahí se siguen pudiendo abrir, y «Mostrar» devuelve cada uno a su grupo, en su sitio según su último cambio. Al principio no hay nada oculto, y un tablero o un repositorio nuevo aparece en su grupo. El servidor central guarda la lista, así que lo que ocultas en el móvil tampoco se ve en el ordenador.
+
+### Las columnas se recorren con el dedo en el móvil
+<!-- capability: work-item-explorer; requirement: the-board-of-columns-scrolls-sideways-on-a-phone -->
+
+En el móvil, las columnas se recorren deslizando el dedo hacia los lados y se detienen al principio de cada una. Cada columna es algo más estrecha que la pantalla, para que se vea asomar la siguiente, y sus tarjetas o issues se desplazan arriba y abajo por su cuenta. En una pantalla ancha, las columnas se ven una al lado de otra, tantas como quepan.
 ## Tareas desde tarjetas de Trello
 
 ### El agente pone a su ventana un nombre sacado de la tarjeta
