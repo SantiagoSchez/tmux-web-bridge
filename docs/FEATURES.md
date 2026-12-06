@@ -45,6 +45,7 @@ Las funcionalidades del producto tal y como las ven sus usuarios y el equipo de 
 - [Carpeta del panel](#carpeta-del-panel): de qué carpeta saca el panel el worktree, la rama, los cambios y los detalles de una ventana con Claude Code, también cuando se lanzó desde un shell sin control de trabajos.
 - [Columnas laterales](#columnas-laterales): cómo se cambia el ancho de la lista y de los scratchpads en una pantalla ancha, arrastrando su borde o con el teclado, y qué guarda cada dispositivo.
 - [Barras de scroll](#barras-de-scroll): cómo se ven las barras de scroll del panel en cada tema y en cada tipo de dispositivo.
+- [Pintado del terminal](#pintado-del-terminal): el terminal se pinta con la tarjeta gráfica cuando el navegador lo permite, qué pasa si se la quita y por qué cambiar de espacio no la agota.
 
 ## Terminal
 
@@ -1492,3 +1493,29 @@ En un dispositivo con ratón, las zonas del panel que se desplazan (la lista, lo
 <!-- capability: panel-scrollbars; requirement: areas-outside-the-themed-scrollbars-keep-theirs -->
 
 En el móvil y las pantallas táctiles, el panel deja la barra del propio sistema, que se oculta sola al dejar de desplazarse. Las tiras que se desplazan de lado sin barra visible, como la franja de límites en el móvil, siguen sin mostrarla, y el terminal mantiene la barra que dibuja él mismo.
+
+## Pintado del terminal
+
+### El terminal se pinta con la tarjeta gráfica
+<!-- capability: terminal-renderer; requirement: the-terminal-paints-with-webgl-when-the-browser-allows-it -->
+
+Al abrir una ventana, el terminal se pinta con WebGL, es decir, con la tarjeta gráfica, siempre que el navegador lo permita (WebGL2), en el ordenador y en el móvil. Así una salida larga, como una conversación de Claude Code, un historial de commits o una compilación, se desplaza y se escribe con fluidez. Si el navegador no tiene WebGL2, porque está desactivado o el equipo no lo admite, el terminal funciona igual con el pintado de siempre del navegador, sin ningún aviso de error.
+
+### Si el navegador quita la tarjeta gráfica, el terminal sigue
+<!-- capability: terminal-renderer; requirement: a-lost-webgl-context-falls-back-to-the-dom-and-recovers -->
+
+A veces el navegador le quita al terminal la tarjeta gráfica y no se la devuelve, por ejemplo en el móvil cuando la pestaña pasa a segundo plano. El terminal sigue entonces con el pintado de siempre, con la misma pantalla y recibiendo lo que escribes, y vuelve a probar la tarjeta gráfica en cuanto la página está delante: enseguida si ya lo estaba, o al volver a ella. Si al reintentarlo no puede, se queda con el pintado de siempre, sin avisos.
+
+Solo tres pérdidas seguidas, con menos de un minuto de tarjeta gráfica entre una y otra, dejan el terminal con el pintado de siempre hasta que recargas la página. Un minuto pintando sin perderla vuelve a empezar la cuenta, así que cambiar de app en el móvil las veces que quieras no lo deja ahí.
+
+### Cambiar de espacio no agota la tarjeta gráfica
+<!-- capability: terminal-renderer; requirement: changing-spaces-does-not-pile-up-webgl-contexts -->
+
+Al abrir una ventana de otro espacio, el terminal que se cierra suelta en ese momento su parte de la tarjeta gráfica. El navegador limita cuántas puede tener a la vez (16 en Chrome), y así puedes pasar de un espacio a otro tantas veces como quieras: el terminal sigue pintándose con la tarjeta gráfica y la consola del navegador no avisa de que hay demasiadas.
+
+### Seleccionar, tocar, el tamaño de letra y el tema siguen igual
+<!-- capability: terminal-renderer; requirement: the-terminal-behaves-the-same-under-either-renderer -->
+
+Con la tarjeta gráfica o sin ella, el terminal se usa igual. La selección con el ratón y, en el móvil, la pulsación larga con sus asas y su lupa caen en las celdas que tocas, y lo que se copia es lo seleccionado. Los enlaces y los toques hacen lo mismo que siempre (ver [Terminal](#terminal) y [Toques en el terminal](#toques-en-el-terminal)). Al cambiar el tamaño de letra o el tema, el terminal se vuelve a pintar entero con el tamaño nuevo o los colores del tema, sin restos del dibujo anterior.
+
+Una letra que termina de cargarse cuando el terminal ya ha pintado el texto, como los símbolos que dibuja Claude Code (⏺, ⎿) o la letra del terminal en una red lenta, se ve en cuanto llega, en lugar de quedarse como un símbolo de reserva o una caja.
