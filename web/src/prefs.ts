@@ -1,4 +1,5 @@
 import { signal, effect } from '@preact/signals';
+import { COLUMN_DEFAULT } from '../../shared/column-width';
 import type { PanelShortcutId } from '../../shared/shortcuts';
 import type { ExplorerPlace } from './state';
 
@@ -28,6 +29,9 @@ export interface Prefs {
   sidebarCollapsed: boolean;
   /** On a wide screen, the scratchpads folded into a narrow strip on the right. */
   scratchpadsCollapsed: boolean;
+  /** On a wide screen, the width in px of the list and of the scratchpads while unfolded, read through `storedWidth`. */
+  listWidth: number;
+  padsWidth: number;
   /** The «Programados» section above the scratchpads, folded to its header. */
   scheduledFolded: boolean;
   /** The scratchpad shown, by storage position (0 blue, 1 green, 2 orange, 3 yellow, 4 purple). */
@@ -37,7 +41,7 @@ export interface Prefs {
 }
 
 const DEFAULTS: Prefs = { termFontSize: 13, collapsedHosts: [], collapsedSessions: [], silenceWhilePresent: false, theme: 'dark', skipPermissions: false, listView: 'detailed',
-  taskPlace: null, trelloLists: {}, taskLaunch: {}, taskWorktree: false, worktreeBases: {}, sidebarCollapsed: false, scratchpadsCollapsed: false, scheduledFolded: false, scratchpad: 0, shortcuts: {} };
+  taskPlace: null, trelloLists: {}, taskLaunch: {}, taskWorktree: false, worktreeBases: {}, sidebarCollapsed: false, scratchpadsCollapsed: false, listWidth: COLUMN_DEFAULT.list, padsWidth: COLUMN_DEFAULT.pads, scheduledFolded: false, scratchpad: 0, shortcuts: {} };
 const KEY = 'tmux-web-bridge:prefs';
 
 function load(): Prefs {

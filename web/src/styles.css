@@ -211,12 +211,16 @@ h3 {
   display: flex;
   flex-direction: column;
 }
+/* The side columns' widths come from the device's preferences (--list-pref and --pads-pref, set by
+   App.tsx; dragged with their edge, ColumnEdge.tsx). The window in the middle keeps at least 240px
+   (MIDDLE_MIN of shared/column-width.ts): on a browser window too narrow for both widths, the side
+   columns share what is left evenly, and the stored widths come back when the window grows again. */
 .layout.desktop {
-  --list-w: 340px;
-  --pads-w: 320px;
+  --list-w: var(--list-pref, 340px);
+  --pads-w: var(--pads-pref, 320px);
   height: 100dvh;
   display: grid;
-  grid-template-columns: var(--list-w) minmax(0, 1fr) var(--pads-w);
+  grid-template-columns: minmax(0, var(--list-w)) minmax(240px, 1fr) minmax(0, var(--pads-w));
   grid-template-rows: auto auto minmax(0, 1fr);
 }
 /* Without the limits strip (or the update notice) the sidebar, the window and the scratchpads take the whole height. */
@@ -240,6 +244,50 @@ h3 {
 /* The scratchpads folded (⌘. / Ctrl+Shift+. by default): a strip with the button that unfolds them and the five colours. */
 .layout.desktop.pads-folded {
   --pads-w: 56px;
+}
+/* The inner edge of each side column (ColumnEdge.tsx): 8px over the column's border, half of it over
+   the window, with a line that shows on hover, on focus and while dragging. */
+.layout.desktop > .sidebar,
+.layout.desktop > .pads-side {
+  position: relative;
+}
+.column-edge {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 8px;
+  z-index: 5;
+  cursor: col-resize;
+  touch-action: none;
+}
+.sidebar > .column-edge {
+  right: -4px;
+}
+.pads-side > .column-edge {
+  left: -4px;
+}
+.column-edge::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 3px;
+  width: 2px;
+  transition: background 0.15s;
+}
+.column-edge:hover::after,
+.column-edge:focus-visible::after,
+.column-edge.active::after {
+  background: var(--mauve);
+}
+.column-edge:focus-visible {
+  outline: none;
+}
+/* While a column is being dragged: the resize cursor everywhere, and no text selected on the way. */
+.layout.desktop.column-dragging,
+.layout.desktop.column-dragging * {
+  cursor: col-resize;
+  user-select: none;
 }
 .rail-body {
   flex: 1;

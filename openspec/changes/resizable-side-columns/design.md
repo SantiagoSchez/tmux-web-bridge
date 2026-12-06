@@ -43,7 +43,7 @@ The limits (240 to 600 px, default 340 and 320, the middle's 240 px, folding und
 
 ### D3. The grid takes the widths from custom properties and caps them in CSS
 
-`App.tsx` sets `--list-pref` and `--pads-pref` inline on `.layout.desktop` (a computed value, which the web standards allow inline). The stylesheet derives `--list-w: var(--list-pref, 340px)` and `--pads-w: var(--pads-pref, 320px)`, and the existing `.folded` / `.pads-folded` rules still override them with 56 px, because they set `--list-w` / `--pads-w`, not the inline properties. The grid columns become `min(var(--list-w), calc(100% - var(--pads-w) - 240px))`, the same for the scratchpads, and `minmax(0, 1fr)` for the middle: each side column gives up width before the middle goes under 240 px when the browser shrinks, which a drag-time clamp alone cannot do.
+`App.tsx` sets `--list-pref` and `--pads-pref` inline on `.layout.desktop` (a computed value, which the web standards allow inline). The stylesheet derives `--list-w: var(--list-pref, 340px)` and `--pads-w: var(--pads-pref, 320px)`, and the existing `.folded` / `.pads-folded` rules still override them with 56 px, because they set `--list-w` / `--pads-w`, not the inline properties. The grid columns become `minmax(0, var(--list-w)) minmax(240px, 1fr) minmax(0, var(--pads-w))`: the middle never goes under 240 px, and when the browser window is too narrow for both stored widths, the grid shares what is left evenly between the side columns, up to their widths. A first version capped each column with `min(var(--list-w), calc(100% - var(--pads-w) - 240px))`; tried in the browser with both columns at 600 px on a 1000 px window, it left them at 145 px each and the middle at 695 px, since each cap used the other column's stored width.
 
 **Why**: a resize of the browser needs no JavaScript, and the stored width is never rewritten by a smaller window, so it comes back when the window grows again. **Alternative**: a `resize` listener that recomputes widths; more code, and it would have to decide which column to shrink.
 
@@ -76,7 +76,7 @@ The light theme's current `scrollbar-color` on `:root` and its `scrollbar-width:
 
 ## Risks / Trade-offs
 
-- [The CSS cap in D3 uses the other column's preferred width, not its rendered one] → when both columns are wide and the window is narrow, both shrink and may go under 240 px each; the middle still keeps its 240 px, which is the requirement.
+- [On a browser window too narrow for both stored widths the side columns can go under 240 px] → the grid shares the room left evenly, and the middle keeps its 240 px, which is the requirement; the drag still never sets a stored width under 240 px.
 - [A thumb hover rule for Firefox is impossible] → the spec says so; Firefox gets the area hover only.
 - [The edge overlaps the middle by 4 px] → it sits over the column's border, above the window header's first pixels; the header's buttons start further in, and `cursor: col-resize` shows where it is.
 - [Old stored preferences] → none exist for the new keys; `storedWidth` turns anything unexpected into the default.
