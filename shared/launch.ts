@@ -82,7 +82,7 @@ export function rememberedChoice(r: { destination: string; space?: string } | un
   return r.destination.startsWith('space:') ? { space: r.destination, folder: '' } : { space: '', folder: r.destination };
 }
 
-/** The comment left on the card or the issue a task runs on. */
+/** The comment left on the Trello card a task runs on (an issue gets `issueCommentText`). */
 export function commentText(r: Pick<ExtLaunchResult, 'hostName' | 'space' | 'windowName'>): string {
   return `🤖 Lanzada en ${r.hostName} › ${r.space} · ventana «${r.windowName}»`;
 }

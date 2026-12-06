@@ -80,7 +80,7 @@ The panel's Settings call `GET/POST /api/github` and `POST /api/github/forget` w
 
 - **Decision.** `afterLaunch` makes two calls:
   - `POST /repos/{o}/{r}/issues/{n}/assignees` with the cached login. GitHub answers 201 even when it ignores an assignee it cannot assign, so the hub reads `assignees` in the answer, and a missing login is a warning.
-  - `POST …/comments` with `commentText`, the same text as on a card.
+  - `POST …/comments` with `issueCommentText` (`shared/github.ts`): «🤖 Lanzada con twb · ventana «…»». Unlike a card's comment, it names neither the machine nor the space: an issue of a public repository is read by anyone, and the owner's machine names must not reach it (review R2-02).
   
   Every failure is a warning, as with a card.
 - **Read.** `GET /repos/{o}/{r}/issues/{n}` is refused when the answer has `pull_request`. The hub keeps `number`, `title`, `html_url`, `labels[].name` and `state` (`GitHubIssue`).

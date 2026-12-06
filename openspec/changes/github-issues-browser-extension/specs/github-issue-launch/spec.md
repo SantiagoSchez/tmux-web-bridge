@@ -78,13 +78,13 @@ When a task is launched on a GitHub issue, the text typed into its new window SH
 
 ### Requirement: The hub takes the issue once its task runs
 
-Once a task on an issue is running, the hub SHALL assign the issue to its account's user and comment on it where the task runs: the machine, the space and the window as launched. A failure to assign or to comment SHALL NOT stop the task. The launch result SHALL report what was done in `ExtLaunchResult.github` and each failure as a warning, which the dialog shows.
+Once a task on an issue is running, the hub SHALL assign the issue to its account's user and comment on it that the task was launched with twb, naming its window as launched. The comment SHALL NOT name the machine or the space, which an issue of a public repository would show to anyone. A failure to assign or to comment SHALL NOT stop the task. The launch result SHALL report what was done in `ExtLaunchResult.github` and each failure as a warning, which the dialog shows.
 
 #### Scenario: Assigned and commented
 
 - **GIVEN** the issue 42 of «acme/shop» and an account that can write its issues
 - **WHEN** a task on it launches on «linux-box» › «shop», window «bug/42-arreglar-el-login-en-movil»
-- **THEN** the issue is assigned to the account's user and gets the comment «🤖 Lanzada en linux-box › shop · ventana «bug/42-arreglar-el-login-en-movil»»
+- **THEN** the issue is assigned to the account's user and gets the comment «🤖 Lanzada con twb · ventana «bug/42-arreglar-el-login-en-movil»», which names neither «linux-box» nor «shop»
 
 #### Scenario: A token that can only read
 
@@ -122,7 +122,7 @@ The hub SHALL refuse to read or launch on a pull request, on an issue whose repo
 
 - **GIVEN** a hub without a GitHub account
 - **WHEN** the extension opens the dialog on an issue
-- **THEN** the dialog says the account is missing in «Ajustes › GitHub» and offers to open the extension's options
+- **THEN** the dialog says the account is missing in «Ajustes › GitHub», the panel's section where it is added
 
 #### Scenario: A malformed repository
 

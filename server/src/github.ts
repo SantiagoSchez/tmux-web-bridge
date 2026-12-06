@@ -1,7 +1,6 @@
 import { existsSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { parseIssueRef } from '../../shared/github.js';
-import { commentText } from '../../shared/launch.js';
+import { issueCommentText, parseIssueRef } from '../../shared/github.js';
 import type { ExtLaunchResult, GitHubAfterLaunch, GitHubInfo, GitHubIssue } from '../../shared/types.js';
 
 // The hub's GitHub account (Settings › GitHub): a personal access token, kept in
@@ -194,7 +193,7 @@ export class GitHubService {
       out.warnings.push(`No se pudo asignar el issue: ${(err as Error).message}`);
     }
     try {
-      await this.call('POST', `${path}/comments`, { body: commentText(result) });
+      await this.call('POST', `${path}/comments`, { body: issueCommentText(result) });
       out.commented = true;
     } catch (err) {
       out.warnings.push(`No se pudo comentar en el issue: ${(err as Error).message}`);

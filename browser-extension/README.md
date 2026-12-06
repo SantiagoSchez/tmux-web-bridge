@@ -24,7 +24,7 @@ Con «Lanzar» (o Ctrl/Cmd+Enter):
 
 1. twb abre la ventana, llamada como la tarjeta o el issue (o como el worktree, con `feat/` o `bug/` en lugar de `feature/` o `bugfix/`), y escribe `claude … '<prompt>'` (o `cd <worktree> && claude …` cuando crea él el worktree, en una máquina sin hook `WorktreeCreate`). Lo primero que hace ese Claude es cambiar el nombre de su ventana por un resumen del título.
 2. Con una tarjeta, el panel la mueve al final de la lista «Doing» de su tablero (la que se llame así, con emoji o sin él). Con un issue, se lo asigna al usuario del token de GitHub del panel.
-3. Y comenta en ella: «🤖 Lanzada en Mac › proyecto · ventana «…»».
+3. Y lo comenta: en la tarjeta, «🤖 Lanzada en Mac › proyecto · ventana «…»»; en el issue, «🤖 Lanzada con twb · ventana «…»», sin la máquina ni el espacio, porque un issue de un repositorio público lo lee cualquiera.
 
 El panel lo hace con sus propias cuentas, la de Trello (⚙️ Ajustes › Trello) y la de GitHub (⚙️ Ajustes › GitHub): la extensión no habla con Trello ni con GitHub. Si falla el paso 2 o el 3, la tarea ya está en marcha: sale un aviso y no se deshace nada. El diálogo recuerda la última máquina, el último espacio y la última carpeta de cada tablero y de cada repositorio.
 

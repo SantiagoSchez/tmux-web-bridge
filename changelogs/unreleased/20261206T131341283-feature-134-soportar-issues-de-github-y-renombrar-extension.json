@@ -1,8 +1,8 @@
 {
   "type": "added",
   "scope": "server",
-  "description": "Añadida la cuenta de GitHub del panel, en ⚙️ Ajustes › GitHub: con un token con permiso «Issues» de lectura y escritura, el panel lee los issues desde los que se lanzan tareas, se asigna cada uno al lanzarlo y comenta en él dónde se ha lanzado. Ahí también se cambia la plantilla del prompt de los issues («Haz el issue {url}» por defecto)",
+  "description": "Añadida la cuenta de GitHub del panel, en ⚙️ Ajustes › GitHub: con un token con permiso «Issues» de lectura y escritura, el panel lee los issues desde los que se lanzan tareas, se asigna cada uno al lanzarlo y comenta en él que la tarea se ha lanzado con twb y en qué ventana, sin nombrar la máquina ni el espacio. Ahí también se cambia la plantilla del prompt de los issues («Haz el issue {url}» por defecto)",
+  "pr": "137",
   "issue": "134",
-  "breaking": false,
-  "pr": "137"
+  "breaking": false
 }

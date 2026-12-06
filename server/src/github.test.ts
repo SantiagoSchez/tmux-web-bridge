@@ -166,7 +166,7 @@ test(
 );
 
 test(
-  'after a launch the issue is assigned to the account and gets a comment saying where it runs (pins the requests)',
+  'after a launch the issue is assigned to the account and gets a comment with the window, without the machine or the space (pins the requests)',
   withDir(async (dir) => {
     const calls: string[] = [];
     const g = new GitHubService(dir, fakeGitHub(calls));
@@ -175,7 +175,10 @@ test(
     const out = await g.afterLaunch(await g.readForLaunch('acme/shop', 42), LAUNCHED);
     assert.deepEqual(out, { assigned: true, commented: true, warnings: [] });
     assert.ok(calls.includes('POST /repos/acme/shop/issues/42/assignees {"assignees":["octocat"]}'));
-    assert.ok(calls.includes(`POST /repos/acme/shop/issues/42/comments ${JSON.stringify({ body: '🤖 Lanzada en linux-box › shop · ventana «bug/42-arreglar-el-login-en-movil»' })}`));
+    // A public repository's issue is read by anyone: the comment names neither the machine nor the space.
+    const comment = calls.find((c) => c.startsWith('POST /repos/acme/shop/issues/42/comments '));
+    assert.equal(comment, `POST /repos/acme/shop/issues/42/comments ${JSON.stringify({ body: '🤖 Lanzada con twb · ventana «bug/42-arreglar-el-login-en-movil»' })}`);
+    assert.ok(!comment.includes(LAUNCHED.hostName) && !comment.includes(`› ${LAUNCHED.space}`));
   }),
 );
 

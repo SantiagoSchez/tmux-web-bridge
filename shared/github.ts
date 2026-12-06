@@ -2,7 +2,7 @@
 // the prompt template, and which repositories, numbers and page paths are an issue. The
 // extension bundles this file; the hub imports it.
 
-import type { GitHubIssue } from './types.js';
+import type { ExtLaunchResult, GitHubIssue } from './types.js';
 
 export const DEFAULT_GITHUB_TEMPLATE = 'Haz el issue {url}';
 
@@ -36,4 +36,12 @@ export function parseIssueRef(repo: unknown, number: unknown): { repo: string; n
 export function issueFromPath(pathname: string): { repo: string; number: number } | null {
   const m = /^\/([^/]+)\/([^/]+)\/issues\/(\d+)\/?$/.exec(pathname);
   return m ? parseIssueRef(`${m[1]}/${m[2]}`, m[3]) : null;
+}
+
+/**
+ * The comment left on the issue a task runs on. Unlike a card's (`commentText`), it names
+ * neither the machine nor the space: an issue of a public repository is read by anyone.
+ */
+export function issueCommentText(r: Pick<ExtLaunchResult, 'windowName'>): string {
+  return `🤖 Lanzada con twb · ventana «${r.windowName}»`;
 }

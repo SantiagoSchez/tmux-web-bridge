@@ -108,6 +108,13 @@
 - [x] 9b.3 Check by hand against an isolated hub with a fake GitHub that a launch on a pull request answers 400 and opens no window
 - [x] 9b.4 Commit the group with `/ka:commit`
 
+## 9c. Review round 1 fixes (R2-01, R2-02)
+
+- [x] 9c.1 Write a failing test in `server/src/github.test.ts`: the comment `afterLaunch` posts on an issue is «🤖 Lanzada con twb · ventana «…»» and names neither the machine nor the space (R2-02)
+- [x] 9c.2 Add `issueCommentText` to `shared/github.ts`, use it in `GitHubService.afterLaunch`, and say in `commentText` (`shared/launch.ts`) that it is the card's comment
+- [x] 9c.3 Update the issue's comment in the root `README.md` and `browser-extension/README.md`, and say that without the panel's GitHub account the dialog points to «Ajustes › GitHub» (R2-01: the fix is in the panel, not in the extension's options)
+- [x] 9c.4 Commit the group with `/ka:commit`
+
 ## 10. Run tests, typecheck and lint
 
 <!-- ka-step: 4 -->
