@@ -59,7 +59,7 @@ Opening a board or a repository is unchanged: `GET /api/trello/boards/:id` (list
 
 ### D4. The tiles: a CSS grid with a hide button on each
 
-**Decision.** Each group is a `.place-grid` (`grid-template-columns: repeat(auto-fill, minmax(180px, 1fr))`). A tile is a button that opens the place (name, «Privado» and «Actualizado hace …»), with a small icon button in its corner, «Ocultar» (`aria-label`), outside the opening button so the two are not nested. «Ocultos» is a `<details>` closed by default, its summary «Ocultos · N», with the same tiles whose corner button is «Mostrar» (text, as the acceptance criteria name it). Before sending, the panel checks `wsStatus` and, when the socket is not open, shows an error toast instead of hiding, since `hub.send` drops the message.
+**Decision.** Each group is a `.place-grid` (`grid-template-columns: repeat(auto-fill, minmax(150px, 1fr))`, two tiles a row on a 360 px phone). A tile is a button that opens the place (name, «Privado» and «Actualizado hace …»), with a small icon button in its corner, «Ocultar» (`aria-label`), outside the opening button so the two are not nested. «Ocultos» is a `<details>` closed by default, its summary «Ocultos · N», with the same tiles whose corner button is «Mostrar» (text, as the acceptance criteria name it). Before sending, the panel checks `wsStatus` and, when the socket is not open, shows an error toast instead of hiding, since `hub.send` drops the message.
 
 ### D5. The board of columns is CSS scroll snap in a fixed-height sheet
 
