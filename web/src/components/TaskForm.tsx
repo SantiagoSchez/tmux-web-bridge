@@ -114,7 +114,7 @@ export function TaskForm({ origin, labels = [], task, back, close }: { origin: T
   };
 
   return (
-    <Sheet title={`#${originNumber(origin)} ${origin.title}`} subtitle={originPlace(origin)} back={back && { label: 'Volver', onClick: back }} onClose={close}>
+    <Sheet title={`#${originNumber(origin)} ${origin.title}`} subtitle={originPlace(origin)} class="task-form-sheet" back={back && { label: 'Volver', onClick: back }} onClose={close}>
       <form
         class="folder-picker"
         onSubmit={(e) => {

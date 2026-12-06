@@ -3415,7 +3415,7 @@ textarea.text-input {
   margin: 0;
   padding: 0;
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
   gap: 8px;
 }
 .place-tile {
@@ -3439,9 +3439,13 @@ textarea.text-input {
 .place-open:active {
   background: var(--surface1);
 }
+/* A name breaks after its separators (the <wbr> of TileName), and inside a word only when the word alone does not fit. */
 .place-name {
   font-weight: 600;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
+}
+.place-hint > span {
+  white-space: nowrap;
 }
 .place-toggle {
   align-self: flex-start;
@@ -3491,7 +3495,9 @@ textarea.text-input {
   height: 88dvh;
 }
 @media (min-width: 900px) {
-  .sheet.places-sheet {
+  .sheet.places-sheet,
+  .sheet.task-form-sheet,
+  .sheet.item-detail-sheet {
     max-width: 960px;
   }
   .sheet.columns-sheet {

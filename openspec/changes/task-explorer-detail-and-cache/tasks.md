@@ -35,9 +35,9 @@
 
 ## 5. The panel: whole names and the form's width
 
-- [ ] 5.1 Tiles at `minmax(200px, 1fr)`, the name with `overflow-wrap: break-word` and its `nameBreaks` parts joined by `<wbr>`, the hint as two `nowrap` spans (D1). Check headless at 1280 and 390 px that no tile name breaks inside a word.
-- [ ] 5.2 `task-form-sheet` on `TaskForm`'s `Sheet` and the `min-width: 900px` rule giving it and `item-detail-sheet` `max-width: 960px` (D2). Check headless at 1280 px that the form from the explorer and from an Inbox task is 960 px wide, and at 390 px that it is unchanged.
-- [ ] 5.3 Commit the group with `/ka:commit` once `pnpm --filter web typecheck` passes.
+- [x] 5.1 Tiles at `minmax(200px, 1fr)`, the name with `overflow-wrap: break-word` and its `nameBreaks` parts joined by `<wbr>`, the hint as two `nowrap` spans (D1). Check headless at 1280 and 390 px that no tile name breaks inside a word.
+- [x] 5.2 `task-form-sheet` on `TaskForm`'s `Sheet` and the `min-width: 900px` rule giving it and `item-detail-sheet` `max-width: 960px` (D2). Check headless at 1280 px that the form from the explorer and from an Inbox task is 960 px wide, and at 390 px that it is unchanged.
+- [x] 5.3 Commit the group with `/ka:commit` once `pnpm --filter web typecheck` passes.
 
 ## 6. The panel: the cache
 

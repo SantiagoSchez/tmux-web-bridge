@@ -1,6 +1,7 @@
+import { Fragment } from 'preact';
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import { columnName, githubOrigin, openTaskOf } from '../../../shared/board';
-import { labelColumns, placeKey as keyOf, splitHidden } from '../../../shared/task-explorer';
+import { labelColumns, nameBreaks, placeKey as keyOf, splitHidden } from '../../../shared/task-explorer';
 import type { GitHubInfo, GitHubIssueSummary, GitHubRepo, TrelloBoard, TrelloList } from '../../../shared/types';
 import { api } from '../api';
 import { setPref } from '../prefs';
@@ -54,13 +55,37 @@ function setHidden(key: string, hide: boolean): void {
   hub.send({ t: 'settings', settings: { explorerHidden } });
 }
 
-/** A board or a repository: a tile that opens it, with a button in its corner to hide it or, under «Ocultos», to show it again. */
-function PlaceTile({ name, hint, hidden, onOpen, onToggle }: { name: string; hint: string; hidden: boolean; onOpen: () => void; onToggle: () => void }) {
+/** A tile's name, which may break only after «/», «-», «.» or «_», never inside a word. */
+function TileName({ name }: { name: string }) {
+  return (
+    <span class="place-name">
+      {nameBreaks(name).map((part, i) => (
+        <Fragment key={i}>
+          {i > 0 && <wbr />}
+          {part}
+        </Fragment>
+      ))}
+    </span>
+  );
+}
+
+/**
+ * A board or a repository: a tile that opens it, with a button in its corner to hide it or,
+ * under «Ocultos», to show it again. Each part of its hint stays on one line.
+ */
+function PlaceTile({ name, hint, hidden, onOpen, onToggle }: { name: string; hint: string[]; hidden: boolean; onOpen: () => void; onToggle: () => void }) {
   return (
     <li class={`place-tile ${hidden ? 'is-hidden' : ''}`}>
       <button class="place-open" onClick={onOpen}>
-        <span class="place-name">{name}</span>
-        <span class="project-hint">{hint}</span>
+        <TileName name={name} />
+        <span class="project-hint place-hint">
+          {hint.map((part, i) => (
+            <Fragment key={i}>
+              {i > 0 && ' · '}
+              <span>{part}</span>
+            </Fragment>
+          ))}
+        </span>
       </button>
       {hidden ? (
         <button class="btn btn-small place-toggle" aria-label={`Mostrar ${name}`} onClick={onToggle}>
@@ -75,8 +100,8 @@ function PlaceTile({ name, hint, hidden, onOpen, onToggle }: { name: string; hin
   );
 }
 
-const boardHint = (b: TrelloBoard) => (b.updatedAt ? `Actualizado ${ago(Date.parse(b.updatedAt))}` : 'Trello');
-const repoHint = (r: GitHubRepo) => `${r.private ? 'Privado · ' : ''}Actualizado ${ago(Date.parse(r.updatedAt))}`;
+const boardHint = (b: TrelloBoard) => [b.updatedAt ? `Actualizado ${ago(Date.parse(b.updatedAt))}` : 'Trello'];
+const repoHint = (r: GitHubRepo) => [...(r.private ? ['Privado'] : []), `Actualizado ${ago(Date.parse(r.updatedAt))}`];
 
 /** The boards and the repositories as tiles, the latest updated first, each under its origin; the hidden ones folded at the end. */
 function Places({ open, close }: { open: (p: Place) => void; close: () => void }) {
