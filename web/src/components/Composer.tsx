@@ -1,13 +1,13 @@
 import type { RefObject } from 'preact';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
-import { COMPOSER_MAX_CHARS, composerKey } from '../../../shared/composer';
+import { COMPOSER_MAX_CHARS, composerKey, markerLayout, markerView } from '../../../shared/composer';
 import type { PasteResult } from '../../../shared/types';
 import { api } from '../api';
 import { composerAt, draftOf, restoreComposer, saveDraft } from '../composer';
 import { isTouch } from '../prefs';
 import { isMac } from '../shortcuts';
 import { toast } from '../state';
-import { IconSend } from './icons';
+import { IconSend, TypeIcon } from './icons';
 
 /** Held this long, the send button pastes without Enter. */
 const LONG_PRESS_MS = 500;
@@ -35,7 +35,7 @@ interface Props {
   host: string;
   pane: string;
   place: ComposerPlace;
-  /** The attachment markers in Claude Code's box, shown fixed before the text. */
+  /** The attachment markers in Claude Code's box, shown fixed before the text with their icon (markerView). */
   markers: string[];
   /** What the box shows before its text on its first row (`❯ `), shown on the composer's first row. */
   prompt: string;
@@ -48,6 +48,11 @@ interface Props {
   onTerminal: (seq: string) => void;
   /** The text went into Claude Code's box without Enter: the composer steps aside and the terminal takes the keyboard. */
   onPasted: () => void;
+  /**
+   * Its send: `start` before the paste, `sent` when the hub pressed Enter, `over` when it did not or the
+   * paste failed. Meanwhile the terminal keeps the composer over the box, which holds the text being sent.
+   */
+  onSend: (phase: 'start' | 'sent' | 'over') => void;
   /** The terminal keeps the keyboard after the tmux prefix: the composer shows dimmed. */
   aside: boolean;
   /** The textarea took the focus (a tap or a click on it ends the terminal's hold). */
@@ -60,11 +65,16 @@ interface Props {
  * Enter only when Claude Code takes it. Mounted by TerminalView only while composerShows finds
  * the box, keyed by pane.
  */
-export function Composer({ host, pane, place, markers, prompt, font, inputRef, tmuxPrefix, onTerminal, onPasted, aside, onFocus }: Props) {
+export function Composer({ host, pane, place, markers, prompt, font, inputRef, tmuxPrefix, onTerminal, onPasted, onSend, aside, onFocus }: Props) {
   const [value, setValue] = useState(() => draftOf(host, pane));
   const [lines, setLines] = useState(1);
   const [busy, setBusy] = useState(false);
   const [scrolled, setScrolled] = useState(false);
+  /** The textarea's columns, measured: whether the markers leave room on its first row (markerLayout). */
+  const [textCols, setTextCols] = useState(Infinity);
+  /** Ten columns of the composer's own font: the unit of the indent's `ch`, which the terminal's cell is not. */
+  const probe = useRef<HTMLSpanElement>(null);
+  const layout = markerLayout(markers, textCols);
   const press = useRef<{ timer: ReturnType<typeof setTimeout>; long: boolean } | null>(null);
 
   const update = (text: string) => {
@@ -92,14 +102,31 @@ export function Composer({ host, pane, place, markers, prompt, font, inputRef, t
     };
   }, [host, pane]);
 
-  // As high as its lines, wrapped ones included, from one row to its cap.
+  // The textarea's columns in its own font, measured again when it or the font changes size (the font arriving too).
+  useLayoutEffect(() => {
+    const el = inputRef.current;
+    const p = probe.current;
+    if (!el || !p) return;
+    const measure = () => {
+      const col = p.getBoundingClientRect().width / 10;
+      if (col > 0) setTextCols(Math.floor(el.clientWidth / col));
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    ro.observe(p);
+    return () => ro.disconnect();
+  }, []);
+
+  // As high as its lines, wrapped ones included (and the markers' own row), from one row to its cap:
+  // measured again when the text or the markers change.
   useLayoutEffect(() => {
     const el = inputRef.current;
     if (!el) return;
     el.style.height = '0px';
     setLines(Math.max(1, Math.round(el.scrollHeight / place.cellH)));
     el.style.height = '';
-  }, [value, place.cellH, place.width, place.inset, place.maxRows]);
+  }, [value, place.cellH, place.width, place.inset, place.maxRows, layout.cols, layout.ownRow]);
 
   const submit = async (send: boolean) => {
     const text = inputRef.current?.value ?? value;
@@ -109,12 +136,15 @@ export function Composer({ host, pane, place, markers, prompt, font, inputRef, t
     // Out of the composer and its draft before the hub answers: the paste can empty Claude Code's box,
     // and a composer shown again from the draft meanwhile must not hold the sent text.
     update('');
+    onSend('start');
     try {
       const { sent } = await api<PasteResult>('/api/paste', { host, pane, text, send });
+      onSend(sent ? 'sent' : 'over');
       if (!send) toast('Pegado sin enviar');
       else if (!sent) toast('No se ha enviado: Claude Code no está esperando');
       if (!sent) onPasted();
     } catch (err) {
+      onSend('over');
       restoreComposer(host, pane, text);
       toast((err as Error).message, 'error');
     } finally {
@@ -156,8 +186,9 @@ export function Composer({ host, pane, place, markers, prompt, font, inputRef, t
     else void submit(true);
   };
 
-  const prefix = markers.length ? `${markers.join(' ')} ` : '';
-  const rows = Math.min(lines, place.maxRows);
+  const views = markers.map(markerView);
+  // Never lower than Claude Code's box: a box whose markers wrap, or that holds the text being sent, stays covered.
+  const rows = Math.max(Math.min(lines, place.maxRows), place.boxRows);
   const height = rows * place.cellH;
   const top = place.y + place.boxRows * place.cellH - height;
   // Taller than Claude Code's box, it draws the box's top rule over the row above, as Claude Code would.
@@ -172,18 +203,38 @@ export function Composer({ host, pane, place, markers, prompt, font, inputRef, t
           {prompt}
         </span>
       )}
-      {prefix && !scrolled && (
-        <span class="composer-markers" style={{ left: `${place.gutter}px` }} aria-label={`Adjuntos: ${markers.join(', ')}`}>
-          {markers.join(' ')}
+      {views.length > 0 && !scrolled && (
+        <span
+          class="composer-markers"
+          style={{ left: `${place.gutter}px` }}
+          aria-label={`Adjuntos: ${views.map((v) => v.label).join(', ')}`}
+          // The markers take the hover for an upload's whole path; a press on them still writes in the composer.
+          onPointerDown={(e) => {
+            e.preventDefault();
+            inputRef.current?.focus({ preventScroll: true });
+          }}
+        >
+          {views.map((v, i) => (
+            <span key={i} class="composer-marker" title={v.path}>
+              {i > 0 && ' '}
+              <span class="composer-marker-icon">
+                <TypeIcon type={v.type} />
+              </span>
+              {v.label}
+            </span>
+          ))}
         </span>
       )}
+      <span ref={probe} class="composer-probe" aria-hidden="true">
+        0000000000
+      </span>
       <textarea
         ref={inputRef}
         class="composer-input"
         aria-label="Mensaje para Claude Code"
         value={value}
         rows={1}
-        style={{ textIndent: prefix ? `${[...prefix].length}ch` : undefined, overflowY: lines > place.maxRows ? 'auto' : 'hidden' }}
+        style={{ textIndent: layout.cols && !layout.ownRow ? `${layout.cols}ch` : undefined, paddingTop: layout.ownRow ? `${place.cellH}px` : undefined, overflowY: lines > place.maxRows ? 'auto' : 'hidden' }}
         autocapitalize="sentences"
         autocomplete="off"
         spellcheck

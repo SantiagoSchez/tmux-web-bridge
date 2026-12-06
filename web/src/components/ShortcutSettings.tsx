@@ -120,6 +120,8 @@ export function ShortcutSettings() {
     setPref('shortcuts', next);
   };
   const dictationClash = shortcutClash(dictation, panel);
+  // The board is checked last: a combination it shares with another panel shortcut (saved before the board had one) acts as that one.
+  const tasksClash = shortcutClash(shortcutOf('tasks'), others('tasks').filter((t) => t.id !== 'dictation'));
   return (
     <>
       <p class="settings-scope dim small">Se guardan en este dispositivo, salvo el del dictado, que vale para todos.</p>
@@ -132,6 +134,7 @@ export function ShortcutSettings() {
           fallback={panelShortcut(p.id, undefined, isMac)}
           taken={others(p.id)}
           onChange={(v) => setPanel(p.id, v)}
+          note={p.id === 'tasks' && tasksClash ? `En este dispositivo coincide con «${tasksClash}», que es el que actúa.` : null}
         />
       ))}
       {s && (

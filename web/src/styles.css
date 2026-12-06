@@ -726,9 +726,13 @@ h3 {
   align-items: center;
   gap: 4px;
 }
-/* The narrow chevron with the menu of the views. */
-.topbar .icon-btn.chevron-btn {
-  width: 22px;
+/* The bar's buttons share one width, narrower at each of the bar's steps below. Set on the
+   bar's children: a container query cannot style the container itself. */
+.topbar > * {
+  --topbar-btn: var(--tap);
+}
+.topbar .icon-btn {
+  width: var(--topbar-btn);
 }
 .icon-btn {
   display: inline-flex;
@@ -832,6 +836,13 @@ h3 {
 }
 .conn-count {
   font: 600 14px var(--mono);
+}
+/* In the bar, as wide as its other buttons: the icon and the count side by side inside. */
+.topbar .conn-btn {
+  width: var(--topbar-btn);
+  min-width: 0;
+  padding: 0;
+  gap: 4px;
 }
 .conn-btn.conn-many {
   color: var(--peach);
@@ -1918,6 +1929,8 @@ body.list-dragging * {
   display: flex;
   align-items: flex-end;
   line-height: var(--cell-h);
+  /* Attachments wider than the composer stop at its right edge instead of widening the page; the rule above stays. */
+  overflow-x: clip;
 }
 /* The terminal keeps the keyboard after the tmux prefix: the keys go to tmux, not here. Only the content
    fades, so Claude Code's placeholder never shows through. */
@@ -1946,6 +1959,7 @@ body.list-dragging * {
   pointer-events: none;
 }
 .composer-input {
+  box-sizing: border-box;
   flex: 1;
   min-width: 0;
   height: 100%;
@@ -1969,7 +1983,36 @@ body.list-dragging * {
   pointer-events: none;
   white-space: pre;
 }
+/* With a mouse the attachments take the hover, for an upload's whole path; a touch goes through them, to the text. */
+@media (hover: hover) and (pointer: fine) {
+  .composer-markers {
+    pointer-events: auto;
+    cursor: text;
+  }
+}
+/* An attachment's icon takes exactly two columns, as the composer counts them for the text's indent. */
+/* Ten columns of the composer's font, measured for the markers' layout; never seen. */
+.composer-probe {
+  position: absolute;
+  visibility: hidden;
+  white-space: pre;
+  pointer-events: none;
+}
+.composer-marker-icon {
+  display: inline-flex;
+  align-items: center;
+  width: 2ch;
+  height: var(--cell-h);
+  vertical-align: top;
+}
+.composer-marker-icon svg {
+  width: 1.15em;
+  height: 1.15em;
+}
 .composer-send {
+  /* Above the attachments, which may reach under it. */
+  position: relative;
+  z-index: 1;
   flex: none;
   align-self: flex-end;
   width: calc(var(--cell-h) * 1.6);
@@ -3224,7 +3267,8 @@ kbd.shortcut {
   gap: 4px;
 }
 .kb-field input,
-.kb-field select {
+.kb-field select,
+.kb-field .select-trigger {
   width: 100%;
   min-height: 48px;
   padding: 8px 12px;
@@ -3236,7 +3280,9 @@ kbd.shortcut {
   outline: none;
 }
 .kb-field input:focus,
-.kb-field select:focus {
+.kb-field select:focus,
+.kb-field .select-trigger:focus,
+.kb-field .select-trigger[aria-expanded='true'] {
   border-color: var(--mauve);
 }
 
@@ -3247,7 +3293,9 @@ kbd.shortcut {
  * shorthands would reset it.
  */
 select.text-input,
-.kb-field select {
+.kb-field select,
+.select-trigger.text-input,
+.kb-field .select-trigger {
   appearance: none;
   padding-right: 38px;
   background-image: var(--select-arrow);
@@ -3256,8 +3304,105 @@ select.text-input,
   background-repeat: no-repeat;
   text-overflow: ellipsis;
 }
-.kb-field select {
+.kb-field select,
+.kb-field .select-trigger {
   background-position: right 12px center;
+}
+
+/* ------------------------------------------------------------ the panel's own drop-down */
+
+/* Its trigger: closed, it looks like the drop-down it replaces; its text ends in an ellipsis. */
+.select-trigger {
+  display: flex;
+  align-items: center;
+  text-align: left;
+}
+.select-trigger.text-input[aria-expanded='true'] {
+  border-color: var(--mauve);
+}
+.select-trigger:disabled {
+  cursor: default;
+  opacity: 0.6;
+}
+.select-value {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* The open list, in the style of the «⋯» menus, sized for a mouse; above every sheet and the file viewer. */
+.dropdown {
+  position: fixed;
+  z-index: 80;
+  display: flex;
+  flex-direction: column;
+  width: max-content;
+  max-width: calc(100vw - 16px);
+  padding: 4px;
+  background: var(--mantle);
+  border: 1px solid var(--surface1);
+  border-radius: 12px;
+  box-shadow: 0 10px 30px rgb(0 0 0 / 0.35);
+  font-size: 14px;
+}
+.dropdown.mono {
+  font-family: var(--mono);
+}
+.dropdown-search.text-input {
+  flex-shrink: 0;
+  height: 34px;
+  margin-bottom: 4px;
+  font: 14px var(--sans);
+}
+.dropdown-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  min-height: 0;
+  overflow-y: auto;
+}
+.dropdown-option {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 32px;
+  padding: 5px 10px;
+  border-radius: 8px;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+.dropdown-option.active {
+  background: var(--surface0);
+}
+/* The chosen option: in the accent colour, with a tick at its end, drawn so no font has to have it. */
+.dropdown-option.chosen {
+  color: var(--mauve);
+}
+.dropdown-option.chosen::after {
+  content: '';
+  flex-shrink: 0;
+  width: 5px;
+  height: 10px;
+  margin: 0 3px -2px auto;
+  border: solid currentColor;
+  border-width: 0 2px 2px 0;
+  transform: translateY(-3px) rotate(45deg);
+}
+.dropdown-option.disabled {
+  cursor: default;
+  opacity: 0.45;
+}
+.dropdown-group {
+  padding: 8px 10px 4px;
+  color: var(--overlay1);
+  font: 600 11.5px var(--sans);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.dropdown-empty {
+  padding: 8px 10px;
+  color: var(--overlay1);
 }
 /*
  * With a mouse, form fields need no finger-sized height. On touch they keep it, and 16px
@@ -3269,7 +3414,8 @@ select.text-input,
     font-size: 14px;
   }
   .kb-field input,
-  .kb-field select {
+  .kb-field select,
+  .kb-field .select-trigger {
     min-height: 38px;
     padding-block: 6px;
     font-size: 14px;
@@ -3696,6 +3842,93 @@ textarea.text-input {
   display: flex;
   flex-direction: column;
   background: var(--base);
+  /* The starfield's own stacking context, behind everything of the board. */
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+}
+
+/* The board's starfield (Starfield.tsx). The origin, low on the board where the columns do not
+   hide it; each star turns around it while it comes forward: a curve. Only transform and opacity
+   animate, so no frame lays out or repaints anything. */
+.starfield {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+  --ox: 50%;
+  --oy: 84%;
+}
+.starfield-nebula {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(35% 30% at var(--ox) var(--oy), color-mix(in srgb, var(--mauve) 26%, transparent), transparent 70%),
+    radial-gradient(60% 50% at 30% 70%, color-mix(in srgb, var(--blue) 12%, transparent), transparent 70%);
+  animation: starfield-pulse 10s ease-in-out infinite alternate;
+}
+.starfield-warp {
+  position: absolute;
+  inset: 0;
+  perspective: 520px;
+  perspective-origin: var(--ox) var(--oy);
+}
+.starfield-warp i {
+  position: absolute;
+  left: var(--ox);
+  top: var(--oy);
+  width: var(--z);
+  height: var(--z);
+  margin: calc(var(--z) / -2);
+  border-radius: 50%;
+  background: var(--c);
+  box-shadow:
+    0 0 8px var(--c),
+    0 0 2px var(--c);
+  animation: starfield-fly var(--d) linear var(--delay) infinite;
+}
+@keyframes starfield-fly {
+  from {
+    transform: rotate(var(--a)) translate3d(var(--r), 0, -1800px);
+    opacity: 0;
+  }
+  12% {
+    opacity: 1;
+  }
+  to {
+    transform: rotate(calc(var(--a) + var(--sw))) translate3d(var(--r), 0, 420px);
+    opacity: 1;
+  }
+}
+@keyframes starfield-pulse {
+  to {
+    opacity: 0.55;
+    transform: scale(1.06);
+  }
+}
+/* Still with reduced motion (the global rule already stops them; this says where they stay):
+   each star at its own point of its flight, so the field is spread over the board. */
+@media (prefers-reduced-motion: reduce) {
+  .starfield-nebula,
+  .starfield-warp i {
+    animation: none;
+  }
+  .starfield-warp i {
+    transform: rotate(calc(var(--a) + var(--sw) * var(--p))) translate3d(var(--r), 0, calc(-1800px + 2220px * var(--p)));
+  }
+}
+/* What sits over the stars keeps a surface of its own: the header is opaque already, the limits
+   and the phone's tabs get a translucent one, the columns a faint panel, and the cards stay opaque. */
+.tb-limits,
+.tb-tabs {
+  background: color-mix(in srgb, var(--mantle) 82%, transparent);
+}
+.tb-column {
+  padding: 10px;
+  border: 1px solid color-mix(in srgb, var(--surface0) 60%, transparent);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--base) 38%, transparent);
 }
 .tb .wv-head {
   gap: 8px;
@@ -3916,7 +4149,7 @@ textarea.text-input {
 }
 
 
-/* A narrow header (a phone, or the sidebar): its buttons (grid and its chevron, bell, Trello, connections, settings) take the room the words would. */
+/* A narrow header (a phone, or the sidebar): its buttons (the views' chevron, the board, bell, connections, settings) take the room the words would. */
 .topbar {
   container-type: inline-size;
 }
@@ -3924,11 +4157,8 @@ textarea.text-input {
   .pill-word {
     display: none;
   }
-  .topbar .icon-btn {
-    width: 38px;
-  }
-  .topbar .conn-btn {
-    padding: 0 8px;
+  .topbar > * {
+    --topbar-btn: 38px;
   }
 }
 /* Narrower still (the desktop sidebar, 340px, with the button that folds it and Trello's): tighter
@@ -3940,16 +4170,45 @@ textarea.text-input {
   .topbar .topbar-actions {
     gap: 0;
   }
-  .topbar .icon-btn {
-    width: 32px;
-  }
-  .topbar .icon-btn.chevron-btn {
-    width: 18px;
+  .topbar > * {
+    --topbar-btn: 32px;
   }
   .topbar .conn-btn {
-    gap: 4px;
-    min-width: 34px;
-    padding: 0 6px;
+    gap: 2px;
+  }
+  .topbar .conn-btn svg {
+    width: 15px;
+    height: 15px;
+  }
+  .topbar .conn-count {
+    font-size: 12px;
+  }
+}
+/* The list at its narrowest on a computer (240px): every button still whole, and a pending
+   count takes the place of the app's name instead of covering the buttons. */
+@container (max-width: 300px) {
+  .topbar > * {
+    --topbar-btn: 28px;
+  }
+  .topbar .brand {
+    gap: 3px;
+  }
+  .topbar .brand-name {
+    font-size: 16px;
+  }
+  .topbar .brand:has(.pill) .brand-name {
+    display: none;
+  }
+  .topbar .conn-btn {
+    gap: 1px;
+  }
+  .topbar .conn-btn svg {
+    width: 14px;
+    height: 14px;
+  }
+  .topbar .conn-count {
+    font-size: 11px;
+    letter-spacing: -0.04em;
   }
 }
 /* What does not fit is cut from the name, never the count. */

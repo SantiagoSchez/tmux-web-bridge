@@ -4,7 +4,8 @@ import type { FilePage, FileRef, FilesError, GitChange, GitChanges, GitDiffMode,
 import { fileType, isHtml } from '../../../shared/file-types';
 import { api } from '../api';
 import { dialog, hosts, toast } from '../state';
-import { fold } from '../text';
+import { fold } from '../../../shared/text';
+import { Select } from './Select';
 import { Sheet } from './Sheet';
 import { fileViewer, fileViewerBack, pushFileScreen, replaceFileScreen, type FileOrigin, type FileScreen } from '../fileViewer';
 import { ExplorerView } from './Explorer';
@@ -447,23 +448,17 @@ function ChangesView({ origin, layer }: { origin: FileOrigin; layer: Layer }) {
         </button>
       </div>
       {mode === 'branch' && choice?.defaultBase && others.length > 0 && (
-        <select
+        <Select
           class="text-input changes-base"
           aria-label="Comparar con la rama"
           value={picked}
-          onChange={(e) => {
+          options={[{ value: '', label: choice.defaultBase }, ...others.map((b) => ({ value: b, label: `origin/${b}` }))]}
+          onChange={(v) => {
             // The tab too: «auto» is the whole branch here, and has to stay so when the list comes back.
             changesMode.value = 'branch';
-            changesBase.value = e.currentTarget.value;
+            changesBase.value = v;
           }}
-        >
-          <option value="">{choice.defaultBase}</option>
-          {others.map((b) => (
-            <option key={b} value={b}>
-              origin/{b}
-            </option>
-          ))}
-        </select>
+        />
       )}
       {!!changes?.files.length && (
         <input

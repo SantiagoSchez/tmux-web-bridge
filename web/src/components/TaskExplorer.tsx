@@ -9,7 +9,7 @@ import { api } from '../api';
 import { keep, keptAccount, keptValue } from '../explorerCache';
 import { setPref } from '../prefs';
 import { hubSettings, tasks, taskLayer, toast, wsStatus, type ExplorerItem as Item, type ExplorerPlace as Place } from '../state';
-import { fold } from '../text';
+import { fold } from '../../../shared/text';
 import { ago } from '../time';
 import { hub } from '../ws';
 import { Sheet } from './Sheet';

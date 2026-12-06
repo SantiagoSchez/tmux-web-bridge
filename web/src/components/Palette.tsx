@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { HostInfo, SessionInfo, WindowInfo } from '../../../shared/types';
 import { openWindow, route } from '../router';
 import { ALERT_STATES, hosts, isSolo, multiHost, paletteOpen, PRIO } from '../state';
-import { fold } from '../text';
+import { fold } from '../../../shared/text';
 import { Sheet } from './Sheet';
 
 interface Entry {
