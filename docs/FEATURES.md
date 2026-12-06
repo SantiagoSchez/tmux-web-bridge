@@ -43,6 +43,7 @@ Las funcionalidades del producto tal y como las ven sus usuarios y el equipo de 
 - [Cabecera de las máquinas](#cabecera-de-las-máquinas): qué lleva la cabecera de cada máquina en la lista y la línea de debajo con su estado, para que el nombre no se corte.
 - [Diálogo de «Nuevo espacio»](#diálogo-de-nuevo-espacio): dónde están las formas de abrir de «Nuevo espacio» y «Nueva ventana», el acceso a Ajustes › Carpetas y cómo se quita una carpeta de la lista desde el diálogo.
 - [Carpeta del panel](#carpeta-del-panel): de qué carpeta saca el panel el worktree, la rama, los cambios y los detalles de una ventana con Claude Code, también cuando se lanzó desde un shell sin control de trabajos.
+- [Pintado del terminal](#pintado-del-terminal): el terminal se pinta con la tarjeta gráfica cuando el navegador lo permite, qué pasa si se la quita y por qué cambiar de espacio no la agota.
 
 ## Terminal
 
@@ -1441,3 +1442,29 @@ Cuando la sesión de Claude Code termina y el shell recupera el panel, la ventan
 <!-- capability: pane-folder; requirement: a-pane-without-claude-s-folder-keeps-tmux-s -->
 
 Un panel sin Claude Code, como un shell normal, sigue mostrando la carpeta que informa tmux, igual que antes. Lo mismo pasa en una máquina cuyo kit todavía no publica la carpeta de Claude: hasta que se actualice, el panel usa la carpeta de tmux también para los paneles con Claude Code.
+
+## Pintado del terminal
+
+### El terminal se pinta con la tarjeta gráfica
+<!-- capability: terminal-renderer; requirement: the-terminal-paints-with-webgl-when-the-browser-allows-it -->
+
+Al abrir una ventana, el terminal se pinta con WebGL, es decir, con la tarjeta gráfica, siempre que el navegador lo permita (WebGL2), en el ordenador y en el móvil. Así una salida larga, como una conversación de Claude Code, un historial de commits o una compilación, se desplaza y se escribe con fluidez. Si el navegador no tiene WebGL2, porque está desactivado o el equipo no lo admite, el terminal funciona igual con el pintado de siempre del navegador, sin ningún aviso de error.
+
+### Si el navegador quita la tarjeta gráfica, el terminal sigue
+<!-- capability: terminal-renderer; requirement: a-lost-webgl-context-falls-back-to-the-dom-and-recovers -->
+
+A veces el navegador le quita al terminal la tarjeta gráfica y no se la devuelve, por ejemplo en el móvil cuando la pestaña pasa a segundo plano. El terminal sigue entonces con el pintado de siempre, con la misma pantalla y recibiendo lo que escribes, y vuelve a probar la tarjeta gráfica en cuanto la página está delante: enseguida si ya lo estaba, o al volver a ella. Si al reintentarlo no puede, se queda con el pintado de siempre, sin avisos.
+
+Solo tres pérdidas seguidas, con menos de un minuto de tarjeta gráfica entre una y otra, dejan el terminal con el pintado de siempre hasta que recargas la página. Un minuto pintando sin perderla vuelve a empezar la cuenta, así que cambiar de app en el móvil las veces que quieras no lo deja ahí.
+
+### Cambiar de espacio no agota la tarjeta gráfica
+<!-- capability: terminal-renderer; requirement: changing-spaces-does-not-pile-up-webgl-contexts -->
+
+Al abrir una ventana de otro espacio, el terminal que se cierra suelta en ese momento su parte de la tarjeta gráfica. El navegador limita cuántas puede tener a la vez (16 en Chrome), y así puedes pasar de un espacio a otro tantas veces como quieras: el terminal sigue pintándose con la tarjeta gráfica y la consola del navegador no avisa de que hay demasiadas.
+
+### Seleccionar, tocar, el tamaño de letra y el tema siguen igual
+<!-- capability: terminal-renderer; requirement: the-terminal-behaves-the-same-under-either-renderer -->
+
+Con la tarjeta gráfica o sin ella, el terminal se usa igual. La selección con el ratón y, en el móvil, la pulsación larga con sus asas y su lupa caen en las celdas que tocas, y lo que se copia es lo seleccionado. Los enlaces y los toques hacen lo mismo que siempre (ver [Terminal](#terminal) y [Toques en el terminal](#toques-en-el-terminal)). Al cambiar el tamaño de letra o el tema, el terminal se vuelve a pintar entero con el tamaño nuevo o los colores del tema, sin restos del dibujo anterior.
+
+Una letra que termina de cargarse cuando el terminal ya ha pintado el texto, como los símbolos que dibuja Claude Code (⏺, ⎿) o la letra del terminal en una red lenta, se ve en cuanto llega, en lugar de quedarse como un símbolo de reserva o una caja.

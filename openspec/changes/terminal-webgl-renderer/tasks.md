@@ -69,27 +69,28 @@
   - [x] 7.2.4 R1-01: in `paintWithWebgl`, while the addon is loaded, call its `clearTextureAtlas()` on `loadingdone` of `document.fonts`, and remove the listener in the cleanup. Check by hand against the isolated hub: a pane that prints ⏺ ⎿ ✻ on a fresh load of the window under WebGL shows them in «TWB Symbols» (no boxes, no fallback glyphs). Done, each time in a headless Chrome with a new profile opened straight on the window: with the listener disabled, the two «TWB Symbols» faces read `loaded` but the terminal still drew boxes for ⏺, ⎿ and ✻; with it, the same load drew them in «TWB Symbols»
   - [x] 7.2.5 Update the changelog entry (only losses in a row) with `/ka:changelog` and the renderer line of the web standards (fonts) with `/ka:update-docs`, run `/opsx:verify`, then commit with `/ka:commit` once `pnpm --filter server test`, `pnpm --filter server typecheck` and `pnpm --filter web typecheck` pass
 - [x] 7.3 Open the pull request with `/ka:commit --pr`. Done: PR #149
-- [ ] 7.4 Run `/ka:review-pr` in rounds until `ka review-rounds gate` passes, and send the pending suggestions to `ka-evaluator`
+- [x] 7.4 Run `/ka:review-pr` in rounds until `ka review-rounds gate` passes, and send the pending suggestions to `ka-evaluator`. Done: round 1 at 7b89f6d approved (R1-01 to R1-03 resolved), gate passed; the suggestion R2-01 scored 5, listed in the final review comment and answered in 10.1
 
 ## 8. Update the feature catalogue
 
 <!-- ka-step: 7 -->
 
-- [ ] 8.1 Run `/ka:update-features terminal-webgl-renderer` for the new `terminal-renderer` capability
-- [ ] 8.2 Run `ka features-check --strict` and verify that it exits 0
+- [x] 8.1 Run `/ka:update-features terminal-webgl-renderer` for the new `terminal-renderer` capability. Done: new area «Pintado del terminal» with its four sections and its line in the index
+- [x] 8.2 Run `ka features-check --strict` and verify that it exits 0
 - [ ] 8.3 Commit the catalogue with `/ka:commit`
 
 ## 9. Green E2E pipeline run
 
 <!-- ka-step: 8 -->
 
-- [ ] 9.1 The project has no E2E suite, so this step does not apply. Record it here
+- [x] 9.1 The project has no E2E suite, so this step does not apply. Record it here. Recorded: not applicable
 
 ## 10. Human review
 
 <!-- ka-step: 9 -->
 
 - [ ] 10.1 Ask the owner, with `AskUserQuestion`, who reviews the pull request, and record the answer here. Wait for the approval or for the owner taking it as good
+- [ ] 10.2 The owner checks, before the merge, what could not be checked headless (design, Risks): the browser's real zoom (Ctrl/Cmd + and −) on a computer, and a real phone sending the app to the background a few times with a window of Claude Code open. Record what each showed here
 
 ## 11. features-check before the archive
 

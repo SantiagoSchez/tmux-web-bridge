@@ -10,7 +10,7 @@ The panel's terminal paints with xterm.js's default DOM renderer. With a lot of 
 
 - The terminal of `TerminalView` loads `@xterm/addon-webgl` right after `term.open()` and paints with WebGL when the browser supports WebGL2, on a computer and on a phone.
 - A browser without WebGL2 (loading the addon throws) keeps the DOM renderer, with no visible error.
-- When the WebGL context is lost and not restored (a phone puts the tab in the background), the addon is disposed and the terminal goes on with the DOM renderer. WebGL is tried again when the page is in front (at once if it already is, else when it comes back), at most a few times per terminal.
+- When the WebGL context is lost and not restored (a phone puts the tab in the background), the addon is disposed and the terminal goes on with the DOM renderer. WebGL is tried again when the page is in front (at once if it already is, else when it comes back); only 3 losses in a row, with less than a minute of WebGL between them, leave the terminal on the DOM.
 - When the terminal is unmounted (a change of space), its WebGL context is released explicitly, so that switching spaces many times never reaches the browser's limit of live WebGL contexts.
 - The decision of when to try WebGL is pure logic in `shared/`, tested from `server`.
 - New dependency: `@xterm/addon-webgl` `^0.19.0` in `web/package.json`.
