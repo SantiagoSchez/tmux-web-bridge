@@ -61,8 +61,13 @@
 
 <!-- ka-step: 6 -->
 
-- [ ] 7.1 Run `/opsx:verify` and fix what it reports through the artifacts
-- [ ] 7.2 Run `/ka:adversarial-review terminal-webgl-renderer`: it applies because the change has a spec delta. Record it with `ka review-rounds record <file> --source pre-pr`, ask its questions, and fix its blockers through the artifacts
+- [x] 7.1 Run `/opsx:verify` and fix what it reports through the artifacts. Done: the four requirements are implemented (`paintWithWebgl` in `TerminalView.tsx`, `shared/renderer.ts`), the losses rule has its tests, the rest was checked by hand in 4.4; D1 to D5 followed; nothing to fix
+- [x] 7.2 Run `/ka:adversarial-review terminal-webgl-renderer`: it applies because the change has a spec delta. Record it with `ka review-rounds record <file> --source pre-pr`, ask its questions, and fix its blockers through the artifacts. Done: recorded at e25fc44; R1-01 (REQUIRED: fonts that arrive after the first paint) and R1-02 (QUESTION, escalated by the owner: only losses in a row count) fixed through the spec delta and the design (D2, D6) in 7.2.1 to 7.2.4; the nitpick R1-03 in 7.2.3
+  - [x] 7.2.1 R1-02: write failing tests in `server/src/renderer.test.ts` (a terminal that painted with WebGL for a minute between losses, the `steady` event, keeps trying WebGL after more than 3 losses; `steady` changes nothing out of `webgl`), then add `steady` and `WEBGL_STEADY_MS` to `shared/renderer.ts`
+  - [x] 7.2.2 R1-02: in `paintWithWebgl`, start a `WEBGL_STEADY_MS` timer on `loaded` that feeds `steady`, and clear it on a loss and in the cleanup
+  - [x] 7.2.3 R1-03: rename the test «coming to the front on WebGL, or before any loss, tries nothing» to what it checks, and make `step` load only when the mode changes to `try`
+  - [x] 7.2.4 R1-01: in `paintWithWebgl`, while the addon is loaded, call its `clearTextureAtlas()` on `loadingdone` of `document.fonts`, and remove the listener in the cleanup. Check by hand against the isolated hub: a pane that prints ⏺ ⎿ ✻ on a fresh load of the window under WebGL shows them in «TWB Symbols» (no boxes, no fallback glyphs). Done, each time in a headless Chrome with a new profile opened straight on the window: with the listener disabled, the two «TWB Symbols» faces read `loaded` but the terminal still drew boxes for ⏺, ⎿ and ✻; with it, the same load drew them in «TWB Symbols»
+  - [x] 7.2.5 Update the changelog entry (only losses in a row) with `/ka:changelog` and the renderer line of the web standards (fonts) with `/ka:update-docs`, run `/opsx:verify`, then commit with `/ka:commit` once `pnpm --filter server test`, `pnpm --filter server typecheck` and `pnpm --filter web typecheck` pass
 - [ ] 7.3 Open the pull request with `/ka:commit --pr`
 - [ ] 7.4 Run `/ka:review-pr` in rounds until `ka review-rounds gate` passes, and send the pending suggestions to `ka-evaluator`
 

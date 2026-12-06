@@ -20,7 +20,7 @@ When a window opens and the browser supports WebGL2, the panel's terminal SHALL 
 - **THEN** the terminal works with the DOM renderer, and the panel shows no error
 
 ### Requirement: A lost WebGL context falls back to the DOM and recovers
-When the browser takes the terminal's WebGL context away and does not give it back, the terminal SHALL go on painting with the DOM, showing the same screen and taking input. The panel SHALL then try WebGL again when the page is in front: at once if it already is, else when it comes back. After 3 losses in the same terminal, it SHALL stay with the DOM.
+When the browser takes the terminal's WebGL context away and does not give it back, the terminal SHALL go on painting with the DOM, showing the same screen and taking input. The panel SHALL then try WebGL again when the page is in front: at once if it already is, else when it comes back. After 3 losses in a row, it SHALL stay with the DOM; a minute painting with WebGL without a loss SHALL start the count again.
 
 #### Scenario: The context is lost in the background
 - **GIVEN** the terminal painting with WebGL on a phone
@@ -38,9 +38,14 @@ When the browser takes the terminal's WebGL context away and does not give it ba
 - **THEN** the terminal stays with the DOM renderer, with no visible error, and does not try again
 
 #### Scenario: The context keeps being lost
-- **GIVEN** a terminal that has lost its WebGL context 3 times
+- **GIVEN** a terminal that has lost its WebGL context 3 times, with less than a minute of WebGL between each loss and the next
 - **WHEN** the page comes back to the front
 - **THEN** the terminal stays with the DOM renderer
+
+#### Scenario: Switching apps many times on a phone
+- **GIVEN** the terminal painting with WebGL on a phone whose browser drops the WebGL context each time the tab goes to the background
+- **WHEN** the owner switches to another app and back more than 3 times, each time after more than a minute on the terminal
+- **THEN** the terminal paints with WebGL again each time it comes back
 
 ### Requirement: Changing spaces does not pile up WebGL contexts
 When the terminal is unmounted (the owner opens a window of another space), its WebGL context SHALL be released at once, so that opening windows of different spaces any number of times keeps the terminal on WebGL and the browser never reports too many WebGL contexts.
@@ -62,6 +67,11 @@ With WebGL as with the DOM, the terminal SHALL keep its selection (with a mouse,
 - **GIVEN** the terminal painting with WebGL
 - **WHEN** the owner taps or clicks a link or a pane
 - **THEN** the panel does what the `terminal-links` and `terminal-touch` capabilities say
+
+#### Scenario: A font that arrives after the text is drawn
+- **GIVEN** the terminal painting with WebGL before one of the panel's fonts has loaded (the symbols Claude Code draws, such as ⏺ or ⎿, or the panel's monospace font on a slow network)
+- **WHEN** that font finishes loading
+- **THEN** the terminal redraws what it shows with that font, as it does with the DOM, instead of keeping the fallback glyphs or boxes
 
 #### Scenario: Changing the font size or the theme under WebGL
 - **GIVEN** the terminal painting with WebGL

@@ -29,14 +29,15 @@ xterm's WebGL renderer needs the terminal's element, so the addon is loaded righ
 
 ### D2. When to try WebGL is a pure state machine in `shared/renderer.ts`
 
-`nextRenderer(state, event)` takes `{ mode: 'try' | 'webgl' | 'lost' | 'dom', losses }` and one of `loaded`, `failed`, `lost`, `front`, and returns the next state:
+`nextRenderer(state, event)` takes `{ mode: 'try' | 'webgl' | 'lost' | 'dom', losses }` and one of `loaded`, `failed`, `lost`, `front`, `steady`, and returns the next state:
 
 - `try` + `loaded` → `webgl`; `try` + `failed` → `dom` (for good).
 - `webgl` + `lost` → `lost` with one more loss, or `dom` once the losses reach `MAX_WEBGL_LOSSES` (3).
 - `lost` + `front` → `try`.
+- `webgl` + `steady` → `webgl` with no losses: the terminal has painted with WebGL for `WEBGL_STEADY_MS` (a minute) without a loss, so the cap counts only losses in a row.
 - Any other pair leaves the state as it is.
 
-`TerminalView` starts at `{ mode: 'try', losses: 0 }` and, each time the state becomes `try`, loads the addon and feeds back `loaded` or `failed`. It feeds `lost` from `onContextLoss` (after disposing the addon) and `front` from `visibilitychange` to visible. It is the rule the web standards ask for: logic the panel needs that deserves a test lives in `shared/` and is tested from `server`. Alternative considered: inline flags in the component. Rejected: the retry cap and the «failed once means never» rule would have no test, since `web` has none.
+`TerminalView` starts at `{ mode: 'try', losses: 0 }` and, each time the state changes to `try`, loads the addon and feeds back `loaded` or `failed`. It feeds `lost` from `onContextLoss` (after disposing the addon), `front` from `visibilitychange` to visible, and `steady` from a timer of `WEBGL_STEADY_MS` started on `loaded` and cleared on a loss or when the terminal goes. It is the rule the web standards ask for: logic the panel needs that deserves a test lives in `shared/` and is tested from `server`. Alternative considered: inline flags in the component. Rejected: the retry cap and the «failed once means never» rule would have no test, since `web` has none.
 
 ### D3. A loss while the page is in front retries at once
 
@@ -49,6 +50,10 @@ The cleanup of `createTerminal()` calls `getExtension('WEBGL_lose_context')?.los
 ### D5. Font size and theme need no extra code
 
 The addon listens to the terminal's option changes and to the theme service, clearing its texture atlas and redrawing, so the existing effects (`term.options.fontSize` then `fit()`, `term.options.theme`) keep working. The manual check covers it; a leftover would be fixed with `clearTextureAtlas()` in those effects.
+
+### D6. A font that finishes loading clears the glyph atlas
+
+The addon rasterises each glyph once into its texture atlas and never redraws it when a font arrives; the DOM renderer gets that for free from the browser. The panel's fonts can arrive after the first paint: the four faces of «TWB Symbols» (⏺, ⎿, ✻…) load only when a character of their `unicode-range` is first drawn, and `fontsReady` gives up on «TWB Mono» after 3 s. So, while the addon is loaded, `paintWithWebgl` listens to `loadingdone` of `document.fonts` and calls `clearTextureAtlas()`, which rasterises the glyphs again with the font now loaded and redraws. Alternatives considered: preloading the symbol faces in `fontsReady`. Rejected on its own: it delays every terminal for faces most panes never use, and does not cover «TWB Mono» after the 3 s.
 
 ## Risks / Trade-offs
 

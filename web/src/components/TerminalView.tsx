@@ -20,7 +20,7 @@ import { AT_END, scrollBack } from '../../../shared/scroll-back';
 import { clickReport, tapAction } from '../../../shared/tap';
 import { applyMods, DEFAULT_KEYBAR, defaultLabel, describe, KEYBAR_SCALE_DEFAULT, keySeq, type KeybarButton } from '../../../shared/keybar';
 import { SENTINEL, typedDiff } from '../../../shared/typing';
-import { INITIAL_RENDERER, nextRenderer, type RendererEvent } from '../../../shared/renderer';
+import { INITIAL_RENDERER, nextRenderer, type RendererEvent, WEBGL_STEADY_MS } from '../../../shared/renderer';
 import { isTouch, prefs } from '../prefs';
 import { isMac } from '../shortcuts';
 import { dictating, dictationEnded } from '../dictation';
@@ -151,9 +151,12 @@ function paintWithWebgl(term: Terminal, el: HTMLElement): () => void {
   let state = INITIAL_RENDERER;
   let addon: WebglAddon | null = null;
   let disposed = false;
+  /** Feeds `steady` once WebGL has painted for a while without a loss. */
+  let steady: ReturnType<typeof setTimeout> | undefined;
   const step = (e: RendererEvent) => {
+    const was = state.mode;
     state = nextRenderer(state, e);
-    if (state.mode === 'try') load();
+    if (state.mode === 'try' && was !== 'try') load();
   };
   function load() {
     let next: WebglAddon | undefined;
@@ -172,21 +175,29 @@ function paintWithWebgl(term: Terminal, el: HTMLElement): () => void {
     // timer may only run after the page came back).
     next.onContextLoss(() => {
       if (disposed || addon !== next) return;
+      clearTimeout(steady);
       addon = null;
       next.dispose();
       step('lost');
       if (document.visibilityState === 'visible') step('front');
     });
     step('loaded');
+    steady = setTimeout(() => !disposed && step('steady'), WEBGL_STEADY_MS);
   }
   const onVisible = () => {
     if (!disposed && document.visibilityState === 'visible') step('front');
   };
+  // The atlas keeps each glyph as first drawn: a font that arrives later (a «TWB Symbols»
+  // face loads when one of its characters is first drawn) would leave the fallback glyph.
+  const onFontLoaded = () => addon?.clearTextureAtlas();
   document.addEventListener('visibilitychange', onVisible);
+  document.fonts.addEventListener('loadingdone', onFontLoaded);
   load();
   return () => {
     disposed = true;
+    clearTimeout(steady);
     document.removeEventListener('visibilitychange', onVisible);
+    document.fonts.removeEventListener('loadingdone', onFontLoaded);
     if (!addon) return;
     for (const canvas of el.querySelectorAll<HTMLCanvasElement>('.xterm-screen canvas')) {
       canvas.getContext('webgl2')?.getExtension('WEBGL_lose_context')?.loseContext();

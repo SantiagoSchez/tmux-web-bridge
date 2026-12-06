@@ -1,0 +1,88 @@
+{
+  "version": 1,
+  "pr": null,
+  "budget": {
+    "maxRounds": 3,
+    "extensions": [],
+    "resets": []
+  },
+  "rounds": [
+    {
+      "n": 1,
+      "budgetRound": null,
+      "mode": "full",
+      "sha": "e25fc4428050a678ed079d60321b452135e73566",
+      "counted": false,
+      "source": "pre-pr",
+      "at": "2026-12-06T18:09:14.681Z",
+      "counts": {
+        "critical": 0,
+        "required": 1,
+        "suggestion": 0,
+        "question": 1,
+        "nitpick": 1
+      }
+    }
+  ],
+  "findings": [
+    {
+      "line": 49,
+      "category": "ux",
+      "id": "R1-01",
+      "severity": "REQUIRED",
+      "path": "web/src/components/TerminalView.tsx",
+      "symbol": "fontsReady",
+      "title": "Under WebGL the glyph atlas keeps the fallback glyph of a symbol drawn before the lazily loaded TWB Symbols subset (or TWB Mono after the 3 s timeout) arrives: boxes on Android for the terminal's lifetime",
+      "origin": "introduced",
+      "round": 1,
+      "sha": "e25fc4428050a678ed079d60321b452135e73566",
+      "state": "open",
+      "fixedIn": null,
+      "reopened": 0,
+      "reason": null,
+      "score": null,
+      "scoreReason": null,
+      "followUp": null
+    },
+    {
+      "line": 29,
+      "category": "ux",
+      "id": "R1-02",
+      "severity": "REQUIRED",
+      "path": "shared/renderer.ts",
+      "symbol": "nextRenderer",
+      "title": "Background context losses, which the design calls routine on phones, count toward the 3-loss cap, leaving the terminal on the DOM after the third app switch",
+      "origin": "introduced",
+      "round": 1,
+      "sha": "e25fc4428050a678ed079d60321b452135e73566",
+      "state": "open",
+      "fixedIn": null,
+      "reopened": 0,
+      "reason": "The owner wants only losses in a row to count: the count goes back to zero after one minute painting with WebGL without a loss, so switching apps any number of times never leaves the terminal on the DOM",
+      "score": null,
+      "scoreReason": null,
+      "followUp": null
+    },
+    {
+      "line": 24,
+      "category": "tests",
+      "id": "R1-03",
+      "severity": "NITPICK",
+      "path": "server/src/renderer.test.ts",
+      "symbol": "coming to the front on WebGL, or before any loss, tries nothing",
+      "title": "The test named 'tries nothing' asserts the state stays 'try', a state step() treats as 'load now'",
+      "origin": "introduced",
+      "round": 1,
+      "sha": "e25fc4428050a678ed079d60321b452135e73566",
+      "state": "open",
+      "fixedIn": null,
+      "reopened": 0,
+      "reason": null,
+      "score": null,
+      "scoreReason": null,
+      "followUp": null
+    }
+  ],
+  "escapes": [],
+  "outcome": null
+}
