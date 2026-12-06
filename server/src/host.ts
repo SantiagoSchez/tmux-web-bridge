@@ -29,7 +29,7 @@ const FIELDS = [
   'window_id', 'window_index', 'window_name', 'window_active', '@win_icon', '@win_state', '@name_pinned', '@twb_temp',
   'window_bell_flag', 'window_activity_flag', 'window_zoomed_flag',
   'pane_id', 'pane_index', 'pane_active', 'pane_current_command', 'pane_current_path', 'pane_title',
-  '@pane_icon', 'pane_width', 'pane_height', 'pane_left', 'pane_top', 'pane_dead', 'pane_in_mode', '@claude_account', '@claude_session',
+  '@pane_icon', 'pane_width', 'pane_height', 'pane_left', 'pane_top', 'pane_dead', 'pane_in_mode', '@claude_account', '@claude_session', '@claude_cwd',
   // Global options, the same on every row: Claude's usage limits from the statusline,
   // the version of the host-kit (its tmux.conf sets it), and whether the statusline
   // leaves the limits out (the hub's setting).
@@ -191,7 +191,9 @@ function parse(output: string): Parsed {
       index: Number(r.pane_index),
       active: r.pane_active === '1',
       command: commandName(r.pane_current_command),
-      path: r.pane_current_path,
+      // Claude Code's own folder when the kit publishes it: tmux reports the foreground process
+      // group's, which is the launching shell's when that shell has no job control.
+      path: r['@claude_cwd'] || r.pane_current_path,
       title: r.pane_title,
       icon: r['@pane_icon'],
       state: stateOf(r['@pane_icon']),

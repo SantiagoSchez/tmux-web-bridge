@@ -336,6 +336,80 @@ expect "…y no toca el estado del panel" \
 expect "…fuera de un panel no dice nada" \
     "$(env TMUX="$TMUX_VALUE" "$KIT_SCRIPT" context </dev/null | wc -c | tr -d ' ')" '^0$'
 
+# La carpeta de Claude: el cwd del JSON de cada hook, en @claude_cwd del panel, que el hub
+# toma como carpeta del panel. Lanzado desde un shell sin control de trabajos, tmux daría
+# la del shell, que no se mueve cuando Claude entra en un worktree.
+hook() {  # orden [argumentos...]; el JSON del hook por stdin
+    env TMUX="$TMUX_VALUE" TMUX_PANE="$PANE" "$KIT_SCRIPT" "$@"
+}
+cwd_option() { tm show-options -p -t "$PANE" -qv @claude_cwd; }
+cwd_file() { printf '%s' "/tmp/tmux-window-state-$(id -u)-$SERVER_PID/$PANE.cwd"; }
+mtime() { stat -c %Y "$1" 2>/dev/null || stat -f %m "$1" 2>/dev/null || echo 'no está'; }
+CWD_A="$T/proyecto"
+CWD_B="$T/proyecto/.claude/worktrees/feature-12-login"
+
+echo "Claude empieza una sesión en un panel (hook SessionStart, start)"
+new_server
+printf '{"session_id":"s1","cwd":"%s","source":"startup"}' "$CWD_A" | hook start prueba
+expect "…publica su carpeta en @claude_cwd" "$(cwd_option)" "^$CWD_A\$"
+
+echo "Claude, ya trabajando, entra en un worktree (PostToolUse por la vía rápida)"
+printf '{"session_id":"s1","cwd":"%s"}' "$CWD_A" | hook state busy prueba
+printf '{"session_id":"s1","cwd":"%s","tool_name":"EnterWorktree","tool_input":{"cwd":"/no/esta"}}' "$CWD_B" | hook tool post prueba
+expect "…@claude_cwd pasa al worktree" "$(cwd_option)" "^$CWD_B\$"
+
+echo "La siguiente herramienta, en la misma carpeta"
+antes="$(mtime "$(cwd_file)")"
+sleep 1.1
+printf '{"session_id":"s1","cwd":"%s","tool_name":"Bash"}' "$CWD_B" | hook tool pre prueba
+expect "…no reescribe la carpeta guardada" "$(mtime "$(cwd_file)")" "^$antes\$"
+expect "…y @claude_cwd sigue en el worktree" "$(cwd_option)" "^$CWD_B\$"
+
+echo "Claude sale del worktree y termina el turno (Stop)"
+printf '{"session_id":"s1","cwd":"%s","last_assistant_message":"Listo"}' "$CWD_A" | hook state done prueba
+expect "…@claude_cwd vuelve a la carpeta del proyecto" "$(cwd_option)" "^$CWD_A\$"
+
+echo "Un hook sin carpeta válida (relativa, vacía o sin cwd)"
+printf '{"session_id":"s1","cwd":"relativa/x"}' | hook state busy prueba
+printf '{"session_id":"s1","cwd":""}' | hook tool post prueba
+printf '{"session_id":"s1"}' | hook state done prueba
+expect "…deja @claude_cwd como estaba" "$(cwd_option)" "^$CWD_A\$"
+
+# Un subagente con su propio worktree (isolation: "worktree"): sus hooks llevan agent_id y su
+# cwd, que no es el de la sesión principal.
+CWD_AGENTE="$T/proyecto/.claude/worktrees/agent-a1"
+echo "Un subagente usa una herramienta en su worktree mientras Claude trabaja (vía rápida)"
+printf '{"session_id":"s1","cwd":"%s"}' "$CWD_A" | hook state busy prueba
+printf '{"session_id":"s1","agent_id":"a1","agent_type":"general-purpose","cwd":"%s","tool_name":"Bash"}' "$CWD_AGENTE" | hook tool post prueba
+expect "…@claude_cwd sigue en la carpeta de la sesión principal" "$(cwd_option)" "^$CWD_A\$"
+
+echo "Un subagente usa una herramienta en su worktree con Claude sin trabajar (vía lenta)"
+printf '{"session_id":"s1","cwd":"%s","last_assistant_message":"Listo"}' "$CWD_A" | hook state done prueba
+printf '{"session_id":"s1","agent_id":"a1","agent_type":"general-purpose","cwd":"%s","tool_name":"Bash"}' "$CWD_AGENTE" | hook tool pre prueba
+expect "…@claude_cwd sigue en la carpeta de la sesión principal" "$(cwd_option)" "^$CWD_A\$"
+
+echo "La sesión de Claude se cierra (SessionEnd, clear)"
+hook clear </dev/null
+expect "…quita @claude_cwd del panel" "$(cwd_option)|" '^[|]$'
+expect "…y borra la carpeta guardada" "$([ -e "$(cwd_file)" ] && echo 'sigue' || echo 'no está')" '^no está$'
+
+# Un Claude que muere sin SessionEnd (kill, cuelgue) deja su estado y su carpeta: los quita
+# la recarga del panel. TMUX_WEB_CLAUDE_CMD=true para que la recarga no arranque un Claude.
+echo "Claude muere sin cerrar su sesión (sin SessionEnd)"
+new_server
+printf '{"session_id":"s1","cwd":"%s","source":"startup"}' "$CWD_B" | hook start prueba
+hook refresh </dev/null
+expect "…@claude_cwd se queda con su última carpeta" "$(cwd_option)" "^$CWD_B\$"
+env TMUX_WEB_CLAUDE_CMD=true TMUX="$TMUX_VALUE" "$KIT_SCRIPT" reload "$PANE" </dev/null
+expect "…al recargar el panel, desaparece" "$(cwd_option)|" '^[|]$'
+expect "…y se borra la carpeta guardada" "$([ -e "$(cwd_file)" ] && echo 'sigue' || echo 'no está')" '^no está$'
+
+echo "Un panel sin Claude con un @claude_cwd que se quedó atrás"
+new_server
+tm set-option -p -t "$PANE" @claude_cwd "$CWD_A"
+hook refresh </dev/null
+expect "…refresh se lo quita" "$(cwd_option)|" '^[|]$'
+
 echo "El tmux del socket por defecto"
 expect "…sigue con su sesión y sin iconos del kit" \
     "$(tmux list-sessions -F '#{session_name}' 2>/dev/null)|$(tmux show-options -p -t centinela -qv @pane_icon 2>/dev/null)" '^centinela[|]$'

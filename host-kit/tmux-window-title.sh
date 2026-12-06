@@ -38,6 +38,11 @@
 # despertar a Claude (un subagente, un workflow, un monitor, un /loop...) es una pausa: el
 # panel sigue en 🔨 y no se avisa (background_wakeups). Lo que la retuvo queda en
 # $STATE_DIR/<panel>.pause hasta la siguiente pausa o el final de verdad.
+# La carpeta en la que trabaja Claude (el cwd del JSON de cada hook) queda en
+# $STATE_DIR/<panel>.cwd y en la opción @claude_cwd del panel, que el hub toma como carpeta
+# del panel: tmux da la del grupo de procesos en primer plano, que es la del shell que lanzó
+# a Claude cuando ese shell no tiene control de trabajos (zsh -c 'claude …'), y no se mueve
+# cuando Claude entra en un worktree. Vive y se va con @claude_session.
 #
 # Estados: question | attention | done | busy | claude | ssh
 #
@@ -149,13 +154,14 @@ cmd_refresh() {
     [ -n "$win" ] || win="$(tmux display-message -p '#{window_id}' 2>/dev/null)"
     [ -n "$win" ] || return 0
 
-    local top_prio=0 top_state="" active_name="" pane pane_pid active entry state name prio sid
+    local top_prio=0 top_state="" active_name="" pane pane_pid active entry state name prio sid cwd
 
     while read -r pane pane_pid active; do
         entry="$(state_of_pane "$pane" "$pane_pid")"
         if [ -z "$entry" ]; then
             tmux set-option -p -t "$pane" -u @pane_icon 2>/dev/null
             tmux set-option -p -t "$pane" -u @claude_session 2>/dev/null
+            tmux set-option -p -t "$pane" -u @claude_cwd 2>/dev/null
             continue
         fi
         IFS=$'\t' read -r state name <<< "$entry"
@@ -167,6 +173,14 @@ cmd_refresh() {
             tmux set-option -p -t "$pane" @claude_session "$sid" 2>/dev/null
         else
             tmux set-option -p -t "$pane" -u @claude_session 2>/dev/null
+        fi
+        # La carpeta de Claude, para el hub (ver note_cwd).
+        cwd=""
+        [ "$state" != "ssh" ] && [ -f "$STATE_DIR/$pane.cwd" ] && IFS= read -r cwd < "$STATE_DIR/$pane.cwd"
+        if [ -n "$cwd" ]; then
+            tmux set-option -p -t "$pane" @claude_cwd "$cwd" 2>/dev/null
+        else
+            tmux set-option -p -t "$pane" -u @claude_cwd 2>/dev/null
         fi
         prio="$(prio_for "$state")"
         if [ "$prio" -gt "$top_prio" ]; then
@@ -354,9 +368,30 @@ write_state() {
     printf '%s\t%s\t%s\n' "$state" "$name" "$sid" > "$STATE_DIR/$pane"
 }
 
+# La carpeta de Claude, del cwd del JSON del hook: se guarda en <panel>.cwd y se publica en
+# @claude_cwd solo si cambió (entrar en un worktree pasa a mitad de turno, entre dos
+# herramientas, cuando tool ya no refresca nada). Solo una ruta absoluta sin tabuladores ni
+# saltos de línea; con cualquier otra cosa se queda la que había. Los hooks de un subagente
+# (llevan agent_id) no cuentan: con isolation "worktree" trabaja en otro worktree, y el panel
+# es de la sesión principal.
+note_cwd() {
+    local cwd old=""
+    [ -n "$PAYLOAD" ] || return 0
+    cwd="$(jq -r 'if (.agent_id // "") != "" then empty else .cwd // empty end' <<< "$PAYLOAD" 2>/dev/null)" || return 0
+    case "$cwd" in /*) ;; *) return 0 ;; esac
+    [[ "$cwd" == *$'\t'* || "$cwd" == *$'\n'* ]] && return 0
+    [ -f "$STATE_DIR/$TMUX_PANE.cwd" ] && IFS= read -r old < "$STATE_DIR/$TMUX_PANE.cwd"
+    [ "$cwd" = "$old" ] && return 0
+    mkdir -p "$STATE_DIR"
+    printf '%s\n' "$cwd" > "$STATE_DIR/$TMUX_PANE.cwd"
+    tmux set-option -p -t "$TMUX_PANE" @claude_cwd "$cwd" 2>/dev/null
+    return 0
+}
+
 cmd_state() {
     local state="$1" name="${2:-}" old_state="" old_sid="" payload="" event wakeups=""
     [ -n "${TMUX_PANE:-}" ] || return 0
+    note_cwd
     [ -f "$STATE_DIR/$TMUX_PANE" ] && IFS=$'\t' read -r old_state _ old_sid < "$STATE_DIR/$TMUX_PANE"
     # JSON del hook de Claude (para el texto de la notificación).
     payload="$PAYLOAD"
@@ -396,6 +431,7 @@ cmd_state() {
 cmd_start() {
     local name="${1:-}" sid="" source="" state=""
     [ -n "${TMUX_PANE:-}" ] || return 0
+    note_cwd
     if [ -n "$PAYLOAD" ]; then
         sid="$(jq -r '.session_id // empty' <<< "$PAYLOAD" 2>/dev/null)"
         source="$(jq -r '.source // empty' <<< "$PAYLOAD" 2>/dev/null)"
@@ -425,6 +461,7 @@ cmd_context() {
 cmd_tool() {
     local phase="${1:-}" name="${2:-}" tool="" state="" since started
     [ -n "${TMUX_PANE:-}" ] || return 0
+    note_cwd
     [[ "$PAYLOAD" =~ \"tool_name\"[[:space:]]*:[[:space:]]*\"([^\"]*)\" ]] && tool="${BASH_REMATCH[1]}"
     case "$tool" in
         AskUserQuestion|ExitPlanMode)
@@ -460,7 +497,7 @@ cmd_focus() {
 
 cmd_clear() {
     [ -n "${TMUX_PANE:-}" ] || return 0
-    rm -f "$STATE_DIR/$TMUX_PANE" "$STATE_DIR/$TMUX_PANE.since" "$STATE_DIR/$TMUX_PANE.pause"
+    rm -f "$STATE_DIR/$TMUX_PANE" "$STATE_DIR/$TMUX_PANE.since" "$STATE_DIR/$TMUX_PANE.pause" "$STATE_DIR/$TMUX_PANE.cwd"
     cmd_refresh "$(tmux display-message -p -t "$TMUX_PANE" '#{window_id}' 2>/dev/null)"
 }
 
@@ -524,7 +561,7 @@ cmd_reload() {
     fi
 
     # El Claude nuevo vuelve a escribir su estado al arrancar (hook SessionStart).
-    rm -f "$STATE_DIR/$pane" "$STATE_DIR/$pane.since" "$STATE_DIR/$pane.pause"
+    rm -f "$STATE_DIR/$pane" "$STATE_DIR/$pane.since" "$STATE_DIR/$pane.pause" "$STATE_DIR/$pane.cwd"
     if [ -n "$resume" ]; then
         tmux respawn-pane -k -t "$pane" -c "$dir" "$shell" -ic "$resume; exec $(printf '%q' "$shell")"
     else
@@ -711,11 +748,20 @@ case "$action" in
 esac
 
 # Lo que cambia estados e iconos va de uno en uno (ver lock). Antes, la vía rápida de
-# tool: si ya estaba trabajando, ni candado ni tmux.
+# tool: si ya estaba trabajando y Claude sigue en la misma carpeta, ni candado, ni tmux, ni
+# jq. La carpeta se compara con una expresión regular: si lee mal el JSON (un "cwd" anidado
+# antes, un carácter escapado), la llamada solo va por la vía lenta, donde decide note_cwd.
+# Un hook de subagente (agent_id) sale sin comparar: su carpeta no es la del panel. Si el
+# "agent_id" estaba dentro de la entrada de una herramienta de la sesión principal, esa
+# llamada no apunta un cambio de carpeta y lo apunta el hook siguiente.
 if [ "$action" = "tool" ] && [ -n "${TMUX_PANE:-}" ] && [ -f "$STATE_DIR/$TMUX_PANE" ] &&
     [[ ! "$PAYLOAD" =~ \"tool_name\"[[:space:]]*:[[:space:]]*\"(AskUserQuestion|ExitPlanMode)\" ]]; then
     IFS=$'\t' read -r fast_state _ < "$STATE_DIR/$TMUX_PANE"
-    [ "${fast_state:-}" = "busy" ] && exit 0
+    fast_cwd="" fast_old=""
+    [[ "$PAYLOAD" =~ \"cwd\"[[:space:]]*:[[:space:]]*\"([^\"]*)\" ]] && fast_cwd="${BASH_REMATCH[1]}"
+    [ -f "$STATE_DIR/$TMUX_PANE.cwd" ] && IFS= read -r fast_old < "$STATE_DIR/$TMUX_PANE.cwd"
+    [[ "$PAYLOAD" =~ \"agent_id\"[[:space:]]*:[[:space:]]*\"[^\"] ]] && fast_old="$fast_cwd"
+    [ "${fast_state:-}" = "busy" ] && [ "$fast_cwd" = "$fast_old" ] && exit 0
 fi
 case "$action" in
     refresh|refresh-all|state|start|tool|focus|clear) lock ;;

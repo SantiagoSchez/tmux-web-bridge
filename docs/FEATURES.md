@@ -39,6 +39,7 @@ Las funcionalidades del producto tal y como las ven sus usuarios y el equipo de 
 - [Carga de las máquinas](#carga-de-las-máquinas): el uso de CPU, de memoria y la temperatura bajo el nombre de cada máquina, y su detalle con los procesos que más consumen; desde los ajustes se apaga o se lee más o menos a menudo.
 - [Cabecera de las máquinas](#cabecera-de-las-máquinas): qué lleva la cabecera de cada máquina en la lista y la línea de debajo con su estado, para que el nombre no se corte.
 - [Diálogo de «Nuevo espacio»](#diálogo-de-nuevo-espacio): dónde están las formas de abrir de «Nuevo espacio» y «Nueva ventana», el acceso a Ajustes › Carpetas y cómo se quita una carpeta de la lista desde el diálogo.
+- [Carpeta del panel](#carpeta-del-panel): de qué carpeta saca el panel el worktree, la rama, los cambios y los detalles de una ventana con Claude Code, también cuando se lanzó desde un shell sin control de trabajos.
 
 ## Terminal
 
@@ -1289,3 +1290,20 @@ Al quitarla, el diálogo vuelve a la lista sin esa carpeta y con lo que hubieras
 #### Sin conexión
 
 Si el panel no tiene conexión con el servidor central, «Quitar de la lista» avisa con un error y la carpeta se queda en la lista y en los ajustes.
+
+## Carpeta del panel
+
+### Un panel con Claude Code toma la carpeta de Claude
+<!-- capability: pane-folder; requirement: a-pane-running-claude-code-takes-claude-s-folder -->
+
+Mientras Claude Code trabaja en un panel, el panel toma como carpeta de ese panel la carpeta en la que trabaja Claude, no la que informa tmux. Así, cuando Claude entra en un worktree, la ventana muestra en pocos segundos el nombre del worktree en vez de la rama de la carpeta principal (por ejemplo, «main»), y sus detalles, sus cambios de OpenSpec activos y las rutas relativas que abres desde el terminal siguen a esa carpeta. Funciona igual si Claude se lanzó desde un shell sin control de trabajos, como `zsh -c 'claude; exec zsh'`, que es como lo suelen arrancar los scripts y otros agentes: ahí tmux solo ve la carpeta del shell, que nunca se mueve. Los subagentes de Claude no cuentan: aunque uno trabaje en un worktree propio, la ventana sigue mostrando la carpeta de la sesión principal. Necesita el kit de la máquina al día, que llega con «Actualizar».
+
+### La carpeta de Claude dura hasta que termina su sesión
+<!-- capability: pane-folder; requirement: claude-s-folder-holds-until-claude-s-session-ends -->
+
+Cuando la sesión de Claude Code termina y el shell recupera el panel, la ventana vuelve a la carpeta que informa tmux, con su rama y sus cambios. Si Claude se cierra sin terminar su sesión (porque se mató el proceso o se cayó), la ventana conserva su última carpeta hasta que la recargas con «Recargar ventana»: la recarga la olvida, y desde entonces la ventana muestra la carpeta del Claude Code que reanuda, o la del shell mientras no haya ninguno.
+
+### Un panel sin la carpeta de Claude conserva la de tmux
+<!-- capability: pane-folder; requirement: a-pane-without-claude-s-folder-keeps-tmux-s -->
+
+Un panel sin Claude Code, como un shell normal, sigue mostrando la carpeta que informa tmux, igual que antes. Lo mismo pasa en una máquina cuyo kit todavía no publica la carpeta de Claude: hasta que se actualice, el panel usa la carpeta de tmux también para los paneles con Claude Code.
