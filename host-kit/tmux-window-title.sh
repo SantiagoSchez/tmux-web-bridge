@@ -29,6 +29,8 @@
 #                                              cierra; si hay un Claude dentro, antes pregunta en un
 #                                              popup con su session_id y copia cómo reanudarlo
 #   tmux-window-title.sh wrap-kill-keys        los atajos que cierran a pelo pasan por close
+#   tmux-window-title.sh task-done             la tarea del tablero «Tareas» de este panel está
+#                                              hecha: el servidor central la pasa a Done
 #
 # Avisos: si existe ~/.config/tmux-web-bridge/notify.env (HUB_URL, HOST_ID,
 # NOTIFY_TOKEN), cada pregunta/atención/terminado se envía al servidor central de
@@ -701,6 +703,42 @@ cmd_wrap_kill_keys() {
     rm -f "$tmp"
 }
 
+# La tarea del tablero «Tareas» que corre en este panel está hecha: el servidor central la
+# pasa a Done. La ejecuta su agente al terminar, porque el servidor central se lo pide al
+# lanzarla. En primer plano, y con error si no llega: el agente tiene que saberlo.
+cmd_task_done() {
+    local pane="${TMUX_PANE:-}" answer
+    if [ -z "$pane" ]; then
+        echo "task-done: no se sabe en qué panel estás (falta TMUX_PANE)" >&2
+        return 1
+    fi
+    if [ ! -r "$HUB_ENV" ]; then
+        echo "task-done: falta $HUB_ENV, así que esta máquina no habla con el servidor central de twb" >&2
+        return 1
+    fi
+    if ! command -v curl >/dev/null 2>&1 || ! command -v jq >/dev/null 2>&1; then
+        echo "task-done: hacen falta curl y jq" >&2
+        return 1
+    fi
+    answer="$(
+        # shellcheck disable=SC1090
+        . "$HUB_ENV"
+        [ -n "${HUB_URL:-}" ] && [ -n "${HOST_ID:-}" ] || exit 3
+        jq -n --arg host "$HOST_ID" --arg pane "$pane" '{host: $host, pane: $pane, state: "task-done"}' |
+            curl -fsS -m 10 -X POST -H "Authorization: Bearer ${NOTIFY_TOKEN:-}" -H 'Content-Type: application/json' \
+                --data @- "${HUB_URL%/}/api/notify"
+    )" || {
+        echo "task-done: el servidor central de twb no lo ha recibido" >&2
+        return 1
+    }
+    if [ "$(jq -r '.done' <<< "$answer" 2>/dev/null)" = true ]; then
+        echo "Tarea marcada como hecha en el tablero de twb."
+    else
+        echo "task-done: el tablero de twb no tiene ninguna tarea en Doing en este panel ($pane)" >&2
+        return 1
+    fi
+}
+
 action="${1:-refresh}"
 [ $# -gt 0 ] && shift
 
@@ -735,5 +773,6 @@ case "$action" in
     close)       cmd_close "${1:-}" "${2:-}" "${3:-}" ;;
     close-popup) cmd_close_popup "${1:-}" "${2:-}" ;;
     wrap-kill-keys) cmd_wrap_kill_keys ;;
-    *)           echo "uso: $(basename "$0") {refresh [window-id]|refresh-all|state <estado> [nombre]|start [nombre]|tool <pre|post> [nombre]|context|focus <pane-id>|clear|rename <window-id> [nombre]|reload <pane-id>|close <pane|window|session> <id> [cliente]|wrap-kill-keys}" >&2; exit 2 ;;
+    task-done)   cmd_task_done ;;
+    *)           echo "uso: $(basename "$0") {refresh [window-id]|refresh-all|state <estado> [nombre]|start [nombre]|tool <pre|post> [nombre]|context|focus <pane-id>|clear|rename <window-id> [nombre]|reload <pane-id>|close <pane|window|session> <id> [cliente]|wrap-kill-keys|task-done}" >&2; exit 2 ;;
 esac

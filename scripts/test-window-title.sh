@@ -60,20 +60,24 @@ mkdir -p "$HOME" "$TMUX_TMPDIR" "$XDG_CONFIG_HOME/tmux-web-bridge" "$T/bin"
 tmux -f /dev/null new-session -d -s centinela
 
 # ------------------------------------------------------------ hub falso
+# Guarda cada cuerpo en hub.log y su cabecera Authorization en hub.auth. A un task-done
+# responde lo que diga task-done.answer ({"done":true} si no existe).
 node -e '
 const http = require("http"), fs = require("fs");
-const [log, portFile] = process.argv.slice(1);
+const [log, portFile, answerFile] = process.argv.slice(1);
 const server = http.createServer((req, res) => {
   let body = "";
   req.on("data", (c) => (body += c));
   req.on("end", () => {
     fs.appendFileSync(log, body.replace(/\n/g, " ") + "\n");
+    fs.appendFileSync(log.replace(/\.log$/, ".auth"), (req.headers.authorization || "") + "\n");
     res.setHeader("Content-Type", "application/json");
-    res.end("{\"pushed\":false}");
+    if (body.includes("\"task-done\"")) res.end(fs.existsSync(answerFile) ? fs.readFileSync(answerFile) : "{\"done\":true}");
+    else res.end("{\"pushed\":false}");
   });
 });
 server.listen(0, "127.0.0.1", () => fs.writeFileSync(portFile, String(server.address().port)));
-' "$T/hub.log" "$T/hub.port" >/dev/null 2>&1 &
+' "$T/hub.log" "$T/hub.port" "$T/task-done.answer" >/dev/null 2>&1 &
 PIDS+=("$!")
 for _ in $(seq 50); do [ -s "$T/hub.port" ] && break; sleep 0.1; done
 [ -s "$T/hub.port" ] || { echo "El hub falso no arrancó" >&2; exit 1; }
@@ -335,6 +339,38 @@ expect "…y no toca el estado del panel" \
     "$([ -e "/tmp/tmux-window-state-$(id -u)-$SERVER_PID/$PANE" ] && echo 'lo toca' || echo 'no')" '^no$'
 expect "…fuera de un panel no dice nada" \
     "$(env TMUX="$TMUX_VALUE" "$KIT_SCRIPT" context </dev/null | wc -c | tr -d ' ')" '^0$'
+
+# El agente de una tarea del tablero «Tareas» la marca como hecha (task-done): el kit se lo
+# dice al hub en primer plano, con el token de la máquina, y cuenta si lo consiguió.
+task_done() {  # deja en OUT la salida, en ERR los errores y en CODE el código de salida
+    CODE=0
+    OUT="$(env TMUX="$TMUX_VALUE" TMUX_PANE="$PANE" "$KIT_SCRIPT" task-done </dev/null 2>"$T/task-done.err")" || CODE=$?
+    ERR="$(cat "$T/task-done.err")"
+}
+
+echo "El agente de una tarea del tablero la marca como hecha (task-done)"
+new_server
+avisos_antes="$(wc -l < "$T/hub.log")"
+task_done
+expect "…el hub recibe un aviso task-done de ese panel" \
+    "$(tail -n 1 "$T/hub.log" | jq -r '"\(.host) \(.pane) \(.state)"' 2>/dev/null || echo 'sin aviso')" "^prueba $PANE task-done\$"
+expect "…uno solo" "$(( $(wc -l < "$T/hub.log") - avisos_antes ))" '^1$'
+expect "…con el token de la máquina" "$(tail -n 1 "$T/hub.auth")" '^Bearer TOKEN-PRUEBA$'
+expect "…y el kit dice que la tarea está hecha" "$CODE $OUT" '^0 .*hecha'
+
+echo "El agente marca como hecha una tarea que el hub no tiene en Doing en ese panel"
+echo '{"done":false}' > "$T/task-done.answer"
+task_done
+rm -f "$T/task-done.answer"
+expect "…el kit lo dice y termina con error" "$CODE $ERR" '^1 .*no tiene ninguna tarea en Doing'
+
+echo "El agente marca una tarea como hecha en una máquina sin notify.env"
+mv "$XDG_CONFIG_HOME/tmux-web-bridge/notify.env" "$T/notify.env.aparte"
+avisos_antes="$(wc -l < "$T/hub.log")"
+task_done
+mv "$T/notify.env.aparte" "$XDG_CONFIG_HOME/tmux-web-bridge/notify.env"
+expect "…no avisa al hub" "$(( $(wc -l < "$T/hub.log") - avisos_antes ))" '^0$'
+expect "…y dice que falta notify.env, con error" "$CODE $ERR" '^1 .*notify\.env'
 
 echo "El tmux del socket por defecto"
 expect "…sigue con su sesión y sin iconos del kit" \

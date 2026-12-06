@@ -65,8 +65,8 @@
 
 ## 7. The kit's `task-done` command (D9)
 
-- [ ] 7.1 Add a failing case to `scripts/test-window-title.sh`: `tmux-window-title.sh task-done` in a pane posts `{ state: "task-done", pane }` with the machine's token to a fake hub, and without `notify.env` says so on stderr and posts nothing. Then implement it in `host-kit/tmux-window-title.sh` and its usage line. Run it only with the test's isolated tmux (`-L`, `-f /dev/null`, its own `TMUX_TMPDIR`, `TMUX` unset), never the real server
-- [ ] 7.2 Commit the group with `/ka:commit` once `scripts/test-kit-update.sh && scripts/test-window-title.sh && scripts/test-spaces.sh && scripts/test-statusline.sh` passes
+- [x] 7.1 Add a failing case to `scripts/test-window-title.sh`: `tmux-window-title.sh task-done` in a pane posts `{ state: "task-done", pane }` with the machine's token to a fake hub, and without `notify.env` says so on stderr and posts nothing. Then implement it in `host-kit/tmux-window-title.sh` and its usage line. Run it only with the test's isolated tmux (`-L`, `-f /dev/null`, its own `TMUX_TMPDIR`, `TMUX` unset), never the real server
+- [x] 7.2 Commit the group with `/ka:commit` once `scripts/test-kit-update.sh && scripts/test-window-title.sh && scripts/test-spaces.sh && scripts/test-statusline.sh` passes
 
 ## 8. The «Tareas» board in the panel (D13)
 
