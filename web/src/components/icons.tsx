@@ -210,10 +210,11 @@ export const IconTrash = () => (
   </Svg>
 );
 
-// A file's type (shared/file-types.ts): the page of IconFileDiff with a mark of its kind.
+// A file's type (shared/file-types.ts): the page of IconFileDiff with a mark of its kind. TypeIcon
+// draws it in its type's colour, the page lightly filled (`.type-page`).
 const Page = () => (
   <>
-    <path d="M14.5 2.5H6.5a2 2 0 0 0-2 2v15a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2V7.5z" />
+    <path class="type-page" d="M14.5 2.5H6.5a2 2 0 0 0-2 2v15a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2V7.5z" />
     <path d="M14 2.5v5.5h5.5" />
   </>
 );
@@ -286,8 +287,12 @@ export function FileTypeIcon({ name }: { name: string }) {
   return <TypeIcon type={fileType(name)} />;
 }
 
-/** The icon of a file's type, when the type is already known (an attachment of the composer). */
+/** The icon of a file's type in its type's colour of the theme (`.type-<type>` in styles.css), when the type is already known. */
 export function TypeIcon({ type }: { type: FileType }) {
   const Icon = BY_TYPE[type];
-  return <Icon />;
+  return (
+    <span class={`type-icon type-${type}`} aria-hidden="true">
+      <Icon />
+    </span>
+  );
 }
