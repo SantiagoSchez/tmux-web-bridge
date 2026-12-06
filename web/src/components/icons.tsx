@@ -275,6 +275,11 @@ const BY_TYPE: Record<FileType, () => JSX.Element> = {
 
 /** The icon of a file's type, by its name or its path. */
 export function FileTypeIcon({ name }: { name: string }) {
-  const Icon = BY_TYPE[fileType(name)];
+  return <TypeIcon type={fileType(name)} />;
+}
+
+/** The icon of a file's type, when the type is already known (an attachment of the composer). */
+export function TypeIcon({ type }: { type: FileType }) {
+  const Icon = BY_TYPE[type];
   return <Icon />;
 }

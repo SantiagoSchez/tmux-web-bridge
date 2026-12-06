@@ -1966,8 +1966,20 @@ body.list-dragging * {
   top: 0;
   left: 0;
   color: var(--subtext0);
-  pointer-events: none;
   white-space: pre;
+  cursor: text;
+}
+/* An attachment's icon takes exactly two columns, as the composer counts them for the text's indent. */
+.composer-marker-icon {
+  display: inline-flex;
+  align-items: center;
+  width: 2ch;
+  height: var(--cell-h);
+  vertical-align: top;
+}
+.composer-marker-icon svg {
+  width: 1.15em;
+  height: 1.15em;
 }
 .composer-send {
   flex: none;

@@ -54,7 +54,7 @@ Sending pastes the text, waits `SUBMIT_PAUSE_MS` (150 ms) and presses Enter (`se
 
 ### D6. The composer is never lower than the box
 
-**Decision:** the composer's height is the larger of its own rows (capped as now) and the box's rows, so the pasted text of several lines is covered too. With the box empty this changes nothing: an empty box is one row, or the rows of its wrapped markers, which the composer's first line already takes.
+**Decision:** the composer's height is the larger of its own rows (capped as now) and the box's rows, so the pasted text of several lines is covered too. It also covers an empty box whose uploaded path Claude Code wraps over two rows: the composer now shows that path's short name, which no longer fills those two rows, and the box's second row would show from under it.
 
 ## Risks / Trade-offs
 
