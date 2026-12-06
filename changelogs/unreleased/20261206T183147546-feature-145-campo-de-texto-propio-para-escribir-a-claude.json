@@ -3,5 +3,6 @@
   "scope": "web",
   "description": "Añadido un campo de texto propio del panel encima de la caja de entrada de Claude Code cuando está vacía: lo que escribes se queda en el navegador, sin esperar a la red, y se envía de una vez. En el ordenador, Enter envía, Mayús+Enter añade una línea y Alt+Enter pega sin enviar; en el móvil, Enter añade una línea, el botón de enviar envía y una pulsación larga sobre él pega sin enviar. Si Claude Code está trabajando, el texto entra en su caja sin Enter. Esc, Tab, Ctrl con una letra y las flechas con el campo vacío siguen yendo a Claude Code, los adjuntos ([Image #1]) se quedan delante del texto, y el dictado y las notas de los scratchpads escriben en el campo. Cada dispositivo guarda un borrador por panel, y se apaga en Ajustes › Campo de texto propio",
   "issue": "145",
-  "breaking": false
+  "breaking": false,
+  "pr": "150"
 }

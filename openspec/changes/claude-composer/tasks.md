@@ -98,7 +98,8 @@
   - No critical issue or warning: the 15 added requirements of `claude-composer` and the added or modified ones of `dictation`, `scratchpads`, `terminal-focus`, `terminal-paste` and `terminal-touch` map to `shared/composer.ts`, `server/src/paste.ts`, `server/src/index.ts` and the web components; their pure logic is tested from `server`, the rest was checked by hand in 6.5. Suggestion: `/api/paste`'s refusals (400, 404, 502) are checked by hand only, since the project has no HTTP-level route tests.
 - [x] 9.2 Run `/ka:adversarial-review claude-composer`: it applies because the change has a spec delta. Record its JSON block with `ka review-rounds record <file> --source pre-pr`, ask its QUESTION findings in one `AskUserQuestion`, and fix its CRITICAL and REQUIRED findings through the artifacts, `/opsx:apply`, `/opsx:verify` and `/ka:commit`.
   - Recorded on feb86b7: R1-01 and R1-02 REQUIRED; the owner's answers escalated the questions R1-03 (Enter from an empty composer reaches the terminal) and R1-04 (hide after 100 ms). All four fixed through the spec (new requirements «A redraw does not hide the composer» and «Sending with the composer empty», scenarios for the wrapped path, the early clear and a send failing while typing), D1, D3, D5 and D9, group 6A, `/opsx:verify` again and commit 2a9f130. Suggestions R1-05 and R1-06 wait for the evaluator; the D9 nitpick was fixed with them.
-- [ ] 9.3 Open the pull request with `/ka:commit --pr`.
+- [x] 9.3 Open the pull request with `/ka:commit --pr`.
+  - PR #150.
 - [ ] 9.4 Run `/ka:review-pr` in rounds as the bounded review loop says, recording each with `ka review-rounds record <file> --pr <number>`, until `ka review-rounds gate` passes and the pending suggestions have gone through `ka-evaluator`.
 
 ## 10. Update the feature catalogue
