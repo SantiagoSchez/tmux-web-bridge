@@ -1563,12 +1563,22 @@ Cuando Claude Code espera tu mensaje con la caja de entrada vacía, el panel pon
 ### El campo se aparta cuando no hay caja vacía
 <!-- capability: claude-composer; requirement: the-composer-steps-aside-when-there-is-no-empty-box -->
 
-El campo se oculta, y las teclas, los toques y el teclado van al terminal, mientras Claude Code muestra un menú de opciones (un permiso, una pregunta, la aprobación de un plan), el panel está en el modo copia de tmux o desplazado hacia atrás, no ejecuta Claude Code, la ventana no cabe en el terminal o no se encuentra la caja. En cuanto vuelve la caja vacía, el campo reaparece con lo que tenía escrito, por ejemplo después de responder a un permiso.
+El campo se oculta, y las teclas, los toques y el teclado van al terminal, mientras Claude Code muestra un menú de opciones (un permiso, una pregunta, la aprobación de un plan), el panel está en el modo copia de tmux o desplazado hacia atrás, no ejecuta Claude Code, la ventana no cabe en el terminal o no se encuentra la caja. En cuanto vuelve la caja vacía, el campo reaparece con lo que tenía escrito, por ejemplo después de responder a un permiso. Justo después de un cambio de tamaño del terminal, el campo espera en lugar de ocultarse (ver [Un cambio de tamaño no oculta el campo](#un-cambio-de-tamaño-no-oculta-el-campo)), y sobre un menú solo sale encima de la respuesta libre de una pregunta (ver [El campo tapa la respuesta libre de una pregunta](#el-campo-tapa-la-respuesta-libre-de-una-pregunta)).
 
 ### Un repintado no oculta el campo
 <!-- capability: claude-composer; requirement: a-redraw-does-not-hide-the-composer -->
 
 Claude Code a veces repinta la pantalla en dos partes, y durante un instante la caja no está. El campo solo se oculta cuando la caja lleva unas décimas de segundo sin aparecer, así que un repintado no lo hace parpadear y lo que escribes entretanto se queda en el campo.
+
+### Un cambio de tamaño no oculta el campo
+<!-- capability: claude-composer; requirement: a-resize-of-the-terminal-does-not-hide-the-composer -->
+
+Cuando el terminal cambia de tamaño (el teclado del móvil sube o baja, giras la pantalla o cambias el ancho de una columna lateral), el campo se queda con su texto y con el teclado mientras tmux no haya tomado el tamaño nuevo de la ventana, como mucho 3 segundos. Entretanto no se sale de la pantalla del terminal, y en cuanto la caja aparece en su sitio nuevo, el campo se coloca encima. Así, en el móvil puedes tocar el campo, esperar a que suba el teclado y seguir escribiendo sin que nada llegue a la caja de Claude Code. Si otro cliente de tmux, como el de un ordenador donde se escribió por última vez, mantiene la ventana a su tamaño, el campo se oculta a los 3 segundos y las teclas van al terminal.
+
+### El servidor central lee enseguida el tamaño nuevo
+<!-- capability: claude-composer; requirement: the-hub-reads-a-window-s-new-size-right-away -->
+
+Cuando un terminal del panel cambia de tamaño, pasa a otra ventana o se conecta, el servidor central vuelve a leer tmux en esa máquina al momento, sin esperar a su siguiente lectura periódica, y el panel conoce el tamaño nuevo de la ventana tras una sola consulta. Por eso, al abrir en el móvil una ventana donde Claude Code espera, el campo aparece enseguida sobre la caja vacía, aunque la ventana viniera del tamaño de un ordenador. Si la lectura se pide mientras otra está en marcha, se hace una nueva al terminar esa, para que el resultado ya recoja el cambio.
 
 ### El campo nunca se queda el texto de la caja
 <!-- capability: claude-composer; requirement: the-composer-never-takes-the-box-s-text -->
@@ -1658,7 +1668,22 @@ En el móvil y la tableta, el campo usa la autocorrección del teclado y pone en
 ### Un borrador por dispositivo y panel
 <!-- capability: claude-composer; requirement: a-draft-per-device-and-pane -->
 
-Lo que escribes en el campo se guarda en el dispositivo para cada máquina y panel, así que sigue ahí al volver a la ventana o al recargar el panel. Cada panel tiene el suyo, y el borrador se borra al enviar o pegar su texto.
+Lo que escribes en el campo se guarda en el dispositivo para cada máquina y panel, así que sigue ahí al volver a la ventana o al recargar el panel. Cada panel tiene el suyo, y el borrador se borra al enviar o pegar su texto. Lo que escribes sobre la respuesta libre de una pregunta se guarda aparte del mensaje de la caja, y aparte para cada pregunta: un mensaje a medias no aparece en la respuesta, y al volver a la caja después de responder sigue ahí. En una pregunta de varias partes, pasar a otra parte muestra la respuesta de esa parte y no la que tenías escrita en la anterior, que vuelve al regresar.
+
+### Las opciones de un menú se pueden tocar
+<!-- capability: claude-composer; requirement: the-options-of-a-choice-menu-can-be-tapped -->
+
+Cuando Claude Code muestra un menú de opciones (una pregunta, un permiso o la aprobación de un plan), cada opción numerada, con las filas de su descripción, admite un toque o un clic en cualquier dispositivo y escribe su número en el panel, como si pulsaras la tecla. El texto de la opción se sigue leyendo, y al pasar por encima o tocar se marca con un borde suave. En una pregunta de opción múltiple también se puede tocar la fila «Submit» («Next» si quedan partes), que pasa a la siguiente, y las opciones funcionan aunque el cursor de Claude Code esté en esa fila. Las zonas solo aparecen al final de la conversación, nunca mientras miras hacia atrás, y nunca sobre una lista numerada que hayas escrito tú en un mensaje.
+
+### Las pestañas de una pregunta se pueden tocar
+<!-- capability: claude-composer; requirement: the-tabs-of-a-question-can-be-tapped -->
+
+Cuando una pregunta de Claude Code tiene varias partes, su fila de pestañas (`←  ☐ Color  ☐ Frutas  ✔ Submit  →`) también admite toques y clics en cualquier dispositivo. Una pestaña lleva a esa parte, también a la de repaso («Submit»), y las flechas `←` y `→` a la parte anterior y a la siguiente. Funciona incluso con el cursor en una respuesta libre que ya tiene texto, donde el Tab de Claude Code no hace nada, y esa respuesta se conserva.
+
+### El campo tapa la respuesta libre de una pregunta
+<!-- capability: claude-composer; requirement: the-composer-covers-a-question-s-free-text-option -->
+
+Cuando el cursor de una pregunta está en la opción que admite texto («Type something»), el campo sale encima de esa opción, en las mismas condiciones que sobre la caja. En el móvil basta con tocar la opción. El campo empieza con lo que la opción ya tenga escrito, aunque se escribiera desde el terminal, o con el borrador de esa respuesta. Al enviar, el panel vacía la opción, escribe en ella el texto del campo y, en una pregunta de opción única, pulsa Enter para elegirla; en una de opción múltiple solo escribe el texto, que la marca. Si la opción no se puede vaciar en un segundo, no se pega nada, el panel avisa de que no se ha podido sustituir la respuesta y el campo conserva el texto. Al mover el cursor a otra opción, el campo se oculta y guarda lo escrito para cuando vuelvas.
 
 ### El ajuste que apaga el campo
 <!-- capability: claude-composer; requirement: the-preference-turns-the-composer-off -->

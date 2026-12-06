@@ -38,6 +38,22 @@
         "question": 1,
         "nitpick": 2
       }
+    },
+    {
+      "n": 3,
+      "budgetRound": 2,
+      "mode": "incremental",
+      "sha": "67af75b5343cb6ab1b0c5a5bcd8f6d0a1beafc8e",
+      "counted": true,
+      "source": "review-pr",
+      "at": "2026-12-06T22:50:54.086Z",
+      "counts": {
+        "critical": 0,
+        "required": 0,
+        "suggestion": 0,
+        "question": 0,
+        "nitpick": 1
+      }
     }
   ],
   "findings": [
@@ -90,12 +106,12 @@
       "origin": "introduced",
       "round": 1,
       "sha": "cfa093d8637451a2477b63b084a898f7e3ca78f6",
-      "state": "open",
+      "state": "dropped",
       "fixedIn": null,
       "reopened": 0,
       "reason": null,
-      "score": null,
-      "scoreReason": null,
+      "score": 4,
+      "scoreReason": "Accurate and in line with the web standards, but the remaining logic is a few one-line Up/Tab prefixes; the risky part (arrowsTo) is already in shared/ and tested, so a separate item costs more than it protects.",
       "followUp": null
     },
     {
@@ -113,8 +129,8 @@
       "fixedIn": null,
       "reopened": 0,
       "reason": null,
-      "score": null,
-      "scoreReason": null,
+      "score": 6,
+      "scoreReason": "Real but narrow: the HTTP round trip before the websocket Enter usually works as the pause, and the question vanishing in between needs a second device; the fix reuses the existing clearAnswer/detect wait.",
       "followUp": null
     },
     {
@@ -147,7 +163,7 @@
       "origin": "introduced",
       "round": 1,
       "sha": "cfa093d8637451a2477b63b084a898f7e3ca78f6",
-      "state": "open",
+      "state": "dropped",
       "fixedIn": null,
       "reopened": 0,
       "reason": null,
@@ -166,8 +182,8 @@
       "origin": "introduced",
       "round": 2,
       "sha": "00c929386a91c6e425aa2501e0ec4aa7245dc85b",
-      "state": "open",
-      "fixedIn": null,
+      "state": "fixed",
+      "fixedIn": 3,
       "reopened": 0,
       "reason": "Probed on Claude Code v2.1.337: Down stops on the Submit row of a multiple-choice question (❯    Submit), between the free-text option and Chat about this; from Chat about this one Up lands on Submit, and with the cursor there no menu is read, so the areas vanish",
       "score": null,
@@ -189,8 +205,8 @@
       "fixedIn": null,
       "reopened": 0,
       "reason": null,
-      "score": null,
-      "scoreReason": null,
+      "score": 6,
+      "scoreReason": "Correct: nothing guards against a double tap before Claude Code redraws, so a second digit could answer the next permission prompt or land in the box; the fix is a small guard in ChoiceAreas.",
       "followUp": null
     },
     {
@@ -208,8 +224,8 @@
       "fixedIn": null,
       "reopened": 0,
       "reason": null,
-      "score": null,
-      "scoreReason": null,
+      "score": 5,
+      "scoreReason": "True, since the overlay is outside the terminal's box and takes wheel and touch-drag events, but it only applies over the menu's rows while a menu is live at the pane's end.",
       "followUp": null
     },
     {
@@ -223,7 +239,26 @@
       "origin": "introduced",
       "round": 2,
       "sha": "00c929386a91c6e425aa2501e0ec4aa7245dc85b",
-      "state": "open",
+      "state": "dropped",
+      "fixedIn": null,
+      "reopened": 0,
+      "reason": null,
+      "score": null,
+      "scoreReason": null,
+      "followUp": null
+    },
+    {
+      "line": 32,
+      "category": "ux",
+      "id": "R3-01",
+      "severity": "NITPICK",
+      "path": "shared/choices.ts",
+      "symbol": "SUBMIT",
+      "title": "With the cursor on the Submit row, the area's title and aria-label read «❯    Submit»",
+      "origin": "introduced",
+      "round": 3,
+      "sha": "67af75b5343cb6ab1b0c5a5bcd8f6d0a1beafc8e",
+      "state": "dropped",
       "fixedIn": null,
       "reopened": 0,
       "reason": null,
