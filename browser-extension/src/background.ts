@@ -32,7 +32,7 @@ async function hub<T>(s: Settings, path: string, body?: unknown, tooOld = 'El pa
   } catch {
     throw new Error(`No se pudo conectar con twb en ${s.hubUrl}. ¿Estás en la tailnet o en la LAN?`);
   }
-  if (res.status === 401) throw new SetupError('twb no acepta el token: genera otro en Ajustes › Trello y pégalo en las opciones.');
+  if (res.status === 401) throw new SetupError('twb no acepta el token: genera otro en Ajustes › Extensión y pégalo en las opciones.');
   if (res.status === 404) throw new Error(tooOld);
   if (!res.ok) throw new Error(`twb: ${await readError(res)}`);
   return (await res.json()) as T;
@@ -83,7 +83,7 @@ async function branches(msg: Extract<Request, { type: 'branches' }>): Promise<Br
 
 /**
  * A newer version on disk than the one running: the kit put it in this extension's folder
- * (install.sh --trello-extension). Chrome reads it on a reload, or when it starts again.
+ * (install.sh --browser-extension). Chrome reads it on a reload, or when it starts again.
  */
 async function waitingVersion(): Promise<string | null> {
   try {
@@ -98,7 +98,7 @@ async function waitingVersion(): Promise<string | null> {
 async function markUpdate(): Promise<string | null> {
   const version = await waitingVersion();
   await chrome.action.setBadgeText({ text: version ? '↑' : '' });
-  await chrome.action.setTitle({ title: version ? `Trello → twb: versión ${version} lista, recárgala en chrome://extensions` : 'Trello → twb: opciones' });
+  await chrome.action.setTitle({ title: version ? `twb: versión ${version} lista, recárgala en chrome://extensions` : 'twb: opciones' });
   return version;
 }
 void markUpdate();

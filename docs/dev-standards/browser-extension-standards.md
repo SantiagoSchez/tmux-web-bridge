@@ -1,22 +1,22 @@
-# trello-extension standards
+# browser-extension standards
 
-The conventions of the `trello-extension` layer (trello-extension/**). The principles in [base-standards.md](base-standards.md) apply first; this document adds what is specific to this layer. Keep it short and concrete: a rule here is something a reviewer can check, and something the code does not already show. What the manifests, the directory tree or the linter say is left out, where it cannot go stale.
+The conventions of the `browser-extension` layer (browser-extension/**). The principles in [base-standards.md](base-standards.md) apply first; this document adds what is specific to this layer. Keep it short and concrete: a rule here is something a reviewer can check, and something the code does not already show. What the manifests, the directory tree or the linter say is left out, where it cannot go stale.
 
 ## Stack
 
 - A Chrome extension, Manifest V3 (`static/manifest.json`): a content script on `https://trello.com/*`, a service worker and an options page. No runtime dependencies.
 - Vite through `scripts/build.mjs`: one self-contained IIFE per entry (`content`, `background`, `options`), target `chrome120`, not minified, into `dist/`. Content scripts cannot load modules, so the entries must not share chunks.
 - Tests with `node:test` and `node:assert/strict`, run by `tsx`.
-- A pnpm workspace package (`trello-extension`). It is not deployed: it is built by hand or by `.github/workflows/release.yml` on each release tag, and loaded unpacked in `chrome://extensions`.
+- A pnpm workspace package (`browser-extension`). It is not deployed: it is built by hand or by `.github/workflows/release.yml` on each release tag, and loaded unpacked in `chrome://extensions`.
 
 ## Structure
 
-- The hub side lives in the server layer: the routes and their auth hook in `server/src/index.ts`, the token store in `server/src/ext.ts`, the launch in `server/src/tasks.ts`, Trello in `server/src/trello.ts`. The API is documented in the root `README.md` («API de la extensión de Trello») and the extension in `trello-extension/README.md`.
+- The hub side lives in the server layer: the routes and their auth hook in `server/src/index.ts`, the token store in `server/src/ext.ts`, the launch in `server/src/tasks.ts`, Trello in `server/src/trello.ts`. The API is documented in the root `README.md` («API de la extensión de Trello») and the extension in `browser-extension/README.md`.
 
 ## Boundaries
 
 - What other layers this one may import lives in [`.dependency-cruiser.cjs`](../../.dependency-cruiser.cjs), run by the `boundaries` check of `.claude/ka.json` (`pnpm boundaries`): `/ka:review-pr` leaves it to the tool.
-- Inside the layer no boundary is declared: `trello-extension/src/` is one flat folder.
+- Inside the layer no boundary is declared: `browser-extension/src/` is one flat folder.
 
 ## Conventions
 
@@ -63,4 +63,4 @@ The conventions of the `trello-extension` layer (trello-extension/**). The princ
 - **A new option:** the field in `Settings` (`src/types.ts`), its default in `DEFAULTS` and `loadSettings()` (`src/settings.ts`), `FIELDS` in `src/options.ts`, and the input in `static/options.html` (styles in `static/options.css`).
 - **Dialog logic shared with the panel:** the function in `shared/trello.ts` or `shared/worktree.ts`, re-exported from `src/logic.ts`, tested in `src/logic.test.ts`; the panel's `web/src/components/Trello.tsx` imports the same function.
 - **A manifest change** (permission, match, icon): `static/manifest.json` (and `static/icons/`); `build.mjs` overrides `version` and appends `TWB_EXTRA_HOSTS` to `host_permissions`. After building, reload the extension by hand in `chrome://extensions`, and remind the user to do the same.
-- **Shipping:** a push of `trello-extension/**` deploys nothing: after any change, rebuild the extension, reload it by hand in `chrome://extensions`, and remind the user to do the same. The release tag starts the `release` workflow, which attaches `twb-trello-extension-vX.Y.Z.zip` to the GitHub release and publishes it only once the zip is there, because kits with the extension turned on download it when they update.
+- **Shipping:** a push of `browser-extension/**` deploys nothing: after any change, rebuild the extension, reload it by hand in `chrome://extensions`, and remind the user to do the same. The release tag starts the `release` workflow, which attaches `twb-browser-extension-vX.Y.Z.zip` to the GitHub release and publishes it only once the zip is there, because kits with the extension turned on download it when they update.

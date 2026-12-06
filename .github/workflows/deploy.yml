@@ -10,7 +10,7 @@ on:
       - '.claude/**'
       - 'openspec/**'
       - 'host-kit/**'
-      - 'trello-extension/**'
+      - 'browser-extension/**'
       - '.github/workflows/release.yml'
       - 'deploy/install-hub.sh'
       - 'deploy/tmux-web-bridge.service'

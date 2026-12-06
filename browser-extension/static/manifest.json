@@ -1,0 +1,41 @@
+{
+  "manifest_version": 3,
+  "name": "twb",
+  "version": "0.0.0",
+  "description": "Envía a twb tarjetas de Trello e issues de GitHub como tareas de Claude.",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAoRjQ0JGX84OgkOKbAZkebMu4AznLaUt/5lQ3otYpmgcE8R80rFaRPhtoNbc9i+OblmpveuT+ceW0no0pnCsM+Pla+SDckQ9o0HVsbN6XBERH8AvgQnL7crUKANMgFapriI5wnwK9okMChZOibY4Bz9CQjY6aaa+P1K3INqpRfgiKMIgx3izB1KTQq3nvuBSjBQHNB4abdLk2aBF+0UdLjlud28++Jf89UtCpPFuQWCXZFOht51xQ3sqTTK9aD1qV+5+CW8gIyj8nAWFG3ksumVa9AmKgm2i3ZEBFO6iU5LFyyLlbNWgeOm44t92OfFHa+QhK6Od7AzQq1johkWVI4QIDAQAB",
+  "permissions": [
+    "storage"
+  ],
+  "optional_host_permissions": [
+    "https://*/*",
+    "http://*/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://trello.com/*"
+      ],
+      "js": [
+        "content.js"
+      ],
+      "run_at": "document_idle"
+    }
+  ],
+  "options_ui": {
+    "page": "options.html",
+    "open_in_tab": true
+  },
+  "action": {
+    "default_title": "twb: opciones"
+  },
+  "icons": {
+    "16": "icons/16.png",
+    "32": "icons/32.png",
+    "48": "icons/48.png",
+    "128": "icons/128.png"
+  }
+}

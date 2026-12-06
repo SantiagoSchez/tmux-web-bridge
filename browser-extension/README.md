@@ -21,7 +21,7 @@ El panel lo hace con su propia cuenta de Trello (⚙️ Ajustes › Trello): la 
 
 ## Instalación
 
-1. Consíguela en la máquina donde usas Chrome. Lo más sencillo es que la ponga el kit: en el panel, ⚙️ **Ajustes › Trello › Instalarla en las máquinas**, activa esa máquina (necesita el kit 1.17.0 o posterior). La descarga en `~/.local/share/tmux-web-bridge/trello-extension`, y el panel te dice la carpeta. Si no, descarga `twb-trello-extension-vX.Y.Z.zip` de la [release de GitHub](https://github.com/SantiagoSchez/tmux-web-bridge/releases/latest) de la misma versión que tu servidor central y descomprímelo en una carpeta que vayas a conservar; o constrúyela: en la raíz del repo, `pnpm install && pnpm --filter trello-extension build`, que la deja en `trello-extension/dist/`.
+1. Consíguela en la máquina donde usas Chrome. Lo más sencillo es que la ponga el kit: en el panel, ⚙️ **Ajustes › Trello › Instalarla en las máquinas**, activa esa máquina (necesita el kit 1.17.0 o posterior). La descarga en `~/.local/share/tmux-web-bridge/browser-extension`, y el panel te dice la carpeta. Si no, descarga `twb-browser-extension-vX.Y.Z.zip` de la [release de GitHub](https://github.com/SantiagoSchez/tmux-web-bridge/releases/latest) de la misma versión que tu servidor central y descomprímelo en una carpeta que vayas a conservar; o constrúyela: en la raíz del repo, `pnpm install && pnpm --filter browser-extension build`, que la deja en `browser-extension/dist/`.
 2. En `chrome://extensions`, activa el **Modo de desarrollador**, pulsa **Cargar descomprimida** y elige esa carpeta (la que tiene `manifest.json`). Chrome la carga desde ahí cada vez.
 3. Se abren las opciones (también con el icono de la extensión). Rellena:
    - **Dirección del panel de twb** y **token de la extensión**: el token se genera en el panel, en ⚙️ **Ajustes › Trello**, y solo se muestra una vez.
@@ -31,7 +31,7 @@ El panel lo hace con su propia cuenta de Trello (⚙️ Ajustes › Trello): la 
 
 Con la máquina activada en el panel, cada actualización de su kit («Actualizar» en el panel, o un `git checkout` de la release en el clon) descarga la extensión de esa release en su carpeta. La extensión lo nota: su icono muestra **↑**, y su diálogo y sus opciones avisan con un botón que abre su tarjeta en `chrome://extensions`, donde se recarga con el botón de recargar. También se pone al día al reiniciar Chrome. No se recarga sola: en las pruebas, `chrome.runtime.reload()` dejaba la extensión desactivada.
 
-A mano: descomprime el `.zip` de la release nueva encima de la misma carpeta (o `pnpm --filter trello-extension build`) y recárgala igual. Las opciones se conservan; después, recarga la pestaña de Trello. Una release nueva de twb puede cambiar la API (`/api/ext/*`): conviene actualizar a la vez el servidor central y la extensión.
+A mano: descomprime el `.zip` de la release nueva encima de la misma carpeta (o `pnpm --filter browser-extension build`) y recárgala igual. Las opciones se conservan; después, recarga la pestaña de Trello. Una release nueva de twb puede cambiar la API (`/api/ext/*`): conviene actualizar a la vez el servidor central y la extensión.
 
 ## Cómo funciona
 
@@ -50,12 +50,12 @@ La API está documentada en el [README de twb](../README.md#api-de-la-extensión
 Desde la raíz del repo, `pnpm typecheck` y `pnpm test` la incluyen junto con el servidor y la web. Solo la extensión:
 
 ```sh
-pnpm --filter trello-extension dev        # build en modo vigilancia
-pnpm --filter trello-extension package    # build y twb-trello-extension-vX.Y.Z.zip, el de las releases
-pnpm --filter trello-extension typecheck
-pnpm --filter trello-extension test
+pnpm --filter browser-extension dev        # build en modo vigilancia
+pnpm --filter browser-extension package    # build y twb-browser-extension-vX.Y.Z.zip, el de las releases
+pnpm --filter browser-extension typecheck
+pnpm --filter browser-extension test
 ```
 
-Sus cambios no despliegan el servidor central (`trello-extension/**` está en los `paths-ignore` de `deploy.yml`), y la imagen de Docker no la construye.
+Sus cambios no despliegan el servidor central (`browser-extension/**` está en los `paths-ignore` de `deploy.yml`), y la imagen de Docker no la construye.
 
-Para probarla en un navegador headless contra un hub local, `TWB_EXTRA_HOSTS='http://127.0.0.1/*' pnpm --filter trello-extension build` concede de antemano el permiso del hub: un navegador sin pantalla no puede contestar al aviso de permisos.
+Para probarla en un navegador headless contra un hub local, `TWB_EXTRA_HOSTS='http://127.0.0.1/*' pnpm --filter browser-extension build` concede de antemano el permiso del hub: un navegador sin pantalla no puede contestar al aviso de permisos.

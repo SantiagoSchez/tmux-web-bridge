@@ -22,7 +22,7 @@ function report(lines: [ok: boolean, text: string][]): void {
 async function checkHub(s: Settings): Promise<[boolean, string]> {
   try {
     const res = await fetch(`${s.hubUrl}/api/ext/ping`, { headers: { Authorization: `Bearer ${s.hubToken}` } });
-    if (res.status === 401) return [false, 'twb no acepta el token: genera otro en Ajustes › Trello.'];
+    if (res.status === 401) return [false, 'twb no acepta el token: genera otro en Ajustes › Extensión.'];
     if (!res.ok) return [false, `twb contesta con un error ${res.status}.`];
     return [true, 'twb: conectado.'];
   } catch {

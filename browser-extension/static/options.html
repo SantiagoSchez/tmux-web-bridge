@@ -3,13 +3,13 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Trello → twb: opciones</title>
+    <title>Extensión de twb: opciones</title>
     <link rel="stylesheet" href="options.css" />
   </head>
   <body>
     <main>
-      <h1>Trello → twb</h1>
-      <p class="lead">Un botón en cada tarjeta de Trello que lanza un Claude con ella en tmux-web-bridge y la mueve a Doing.</p>
+      <h1>Extensión de twb</h1>
+      <p class="lead">Un botón en cada tarjeta de Trello y en cada issue de GitHub que lanza un Claude con ella en tmux-web-bridge.</p>
       <p id="update" class="update" hidden>
         <span id="update-text"></span>
         <button id="update-open" type="button">Abrir chrome://extensions</button>
@@ -25,7 +25,7 @@
           <label class="field">
             <span>Token de la extensión</span>
             <input id="hubToken" type="password" placeholder="twbx_…" autocomplete="off" spellcheck="false" required />
-            <small>Se genera en el panel, en ⚙️ Ajustes › Trello.</small>
+            <small>Se genera en el panel, en ⚙️ Ajustes › Extensión.</small>
           </label>
         </fieldset>
 

@@ -30,12 +30,12 @@
       "commands": { "typecheck": "pnpm --filter web typecheck" }
     },
     {
-      "name": "trello-extension",
-      "paths": ["trello-extension/**"],
-      "standards": "docs/dev-standards/trello-extension-standards.md",
+      "name": "browser-extension",
+      "paths": ["browser-extension/**"],
+      "standards": "docs/dev-standards/browser-extension-standards.md",
       "commands": {
-        "test": "pnpm --filter trello-extension test",
-        "typecheck": "pnpm --filter trello-extension typecheck"
+        "test": "pnpm --filter browser-extension test",
+        "typecheck": "pnpm --filter browser-extension typecheck"
       }
     },
     {
@@ -46,7 +46,7 @@
     }
   ],
   "changelog": {
-    "scopes": ["server", "web", "trello-extension", "host-kit"],
+    "scopes": ["server", "web", "browser-extension", "host-kit"],
     "refs": { "pr": "PR", "issue": "Issue" },
     "versionFile": "VERSION"
   },
@@ -58,7 +58,7 @@
       "name": "boundaries",
       "command": "pnpm boundaries",
       "gate": true,
-      "paths": ["server/**", "web/**", "trello-extension/**", "shared/**", ".dependency-cruiser.cjs", "package.json"]
+      "paths": ["server/**", "web/**", "browser-extension/**", "shared/**", ".dependency-cruiser.cjs", "package.json"]
     }
   ],
   "claude": { "lspPlugins": ["typescript-lsp"] },
