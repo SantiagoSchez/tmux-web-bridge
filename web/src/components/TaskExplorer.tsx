@@ -24,23 +24,20 @@ const placeKey = (p: Place) => (p.kind === 'trello' ? `trello:${p.board.id}` : `
 export function TaskExplorer() {
   const layer = taskLayer.value;
   const { place, picked } = layer?.kind === 'explorer' ? layer : {};
-  // The last board or repository opens by itself once, when the explorer opens.
-  const [auto, setAuto] = useState(prefs.value.taskOrigin);
   const close = () => (taskLayer.value = null);
 
   const open = (p: Place) => {
-    setAuto('');
-    setPref('taskOrigin', placeKey(p));
+    setPref('taskPlace', p);
     taskLayer.value = { kind: 'explorer', place: p };
   };
 
   if (place && picked) return <TaskForm origin={picked.origin} labels={picked.labels} back={() => (taskLayer.value = { kind: 'explorer', place })} close={close} />;
   if (place) return <PlaceItems place={place} pick={(i) => (taskLayer.value = { kind: 'explorer', place, picked: i })} back={() => (taskLayer.value = { kind: 'explorer' })} close={close} />;
-  return <Places auto={auto} open={open} close={close} />;
+  return <Places open={open} close={close} />;
 }
 
 /** The boards and the repositories, the latest updated first, each under its origin. */
-function Places({ auto, open, close }: { auto: string; open: (p: Place) => void; close: () => void }) {
+function Places({ open, close }: { open: (p: Place) => void; close: () => void }) {
   const trello = trelloInfo.value;
   const [github, setGithub] = useState<GitHubInfo | null>(null);
   const [boards, setBoards] = useState<TrelloBoard[] | string | null>(null);
@@ -56,14 +53,6 @@ function Places({ auto, open, close }: { auto: string; open: (p: Place) => void;
   useEffect(() => {
     if (github?.configured) api<GitHubRepo[]>('/api/github/repos').then(setRepos, (err: Error) => setRepos(err.message));
   }, [github?.configured]);
-
-  useEffect(() => {
-    if (!auto) return;
-    const board = Array.isArray(boards) && boards.find((b) => `trello:${b.id}` === auto);
-    if (board) return open({ kind: 'trello', board });
-    const repo = Array.isArray(repos) && repos.find((r) => `github:${r.repo}` === auto);
-    if (repo) open({ kind: 'github', repo });
-  }, [auto, boards, repos]);
 
   return (
     <Sheet title="Añadir una tarea" subtitle="Elige un tablero o un repositorio" class="trello-sheet" onClose={close}>

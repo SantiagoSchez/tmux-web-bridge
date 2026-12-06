@@ -8,7 +8,7 @@ The «Tareas» board's explorer of work items: the Trello boards and GitHub repo
 
 ### Requirement: The explorer lists the boards and repositories the accounts reach
 
-The board SHALL have an «Añadir» button that opens an explorer. The explorer SHALL list the open Trello boards of the panel's Trello account and the GitHub repositories the panel's GitHub token can reach, the most recently updated first, grouped by origin. An origin without its account SHALL say that the account is missing and where it is added («Ajustes › Trello» or «Ajustes › GitHub»). The explorer SHALL remember the last board or repository opened, on each device.
+The board SHALL have an «Añadir» button that opens an explorer. The explorer SHALL list the open Trello boards of the panel's Trello account and the GitHub repositories the panel's GitHub token can reach, the most recently updated first, grouped by origin. An origin without its account SHALL say that the account is missing and where it is added («Ajustes › Trello» or «Ajustes › GitHub»).
 
 #### Scenario: Both accounts
 
@@ -21,6 +21,16 @@ The board SHALL have an «Añadir» button that opens an explorer. The explorer 
 - **GIVEN** a panel with a Trello account and no GitHub account
 - **WHEN** the owner opens the explorer
 - **THEN** it lists the Trello boards, and the GitHub group says the account is missing in «Ajustes › GitHub»
+
+### Requirement: The explorer opens on the last board or repository
+
+The explorer SHALL remember, on each device, the last board or repository opened in it, and «Añadir» SHALL open the explorer directly on it, as two steps of the phone's back button: its cards or issues over the boards and repositories.
+
+#### Scenario: Opening on the last repository
+
+- **GIVEN** the owner last opened «acme/shop» in the explorer on this phone
+- **WHEN** the owner taps «Añadir» on the board
+- **THEN** the explorer shows the issues of «acme/shop», the phone's back button then shows the boards and repositories, and a second press closes the explorer
 
 ### Requirement: The explorer shows each card or issue with its details
 

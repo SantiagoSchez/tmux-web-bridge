@@ -2,7 +2,7 @@ import { useEffect, useState } from 'preact/hooks';
 import { columnName, inboxOrder, TASK_LIMIT_MAX, TASK_LIMIT_MIN, DEFAULT_TASK_SETTINGS } from '../../../shared/board';
 import type { BoardTask, TaskColumn, TaskSettings } from '../../../shared/types';
 import { api } from '../api';
-import { isDesktop } from '../prefs';
+import { isDesktop, prefs } from '../prefs';
 import { closeTasks, openWindow } from '../router';
 import { findWindow, hosts, hubSettings, STATE_LABEL, taskLayer, tasks, toast, wsStatus } from '../state';
 import { ago } from '../time';
@@ -61,7 +61,7 @@ export function Tasks() {
             </span>
           </div>
         </div>
-        <button class="btn btn-primary tb-add" onClick={() => (taskLayer.value = { kind: 'explorer' })}>
+        <button class="btn btn-primary tb-add" onClick={() => (taskLayer.value = { kind: 'explorer', place: prefs.value.taskPlace ?? undefined })}>
           <IconPlus /> Añadir
         </button>
         {desktop && (

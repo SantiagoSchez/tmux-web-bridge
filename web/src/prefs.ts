@@ -1,5 +1,6 @@
 import { signal, effect } from '@preact/signals';
 import type { PanelShortcutId } from '../../shared/shortcuts';
+import type { ExplorerPlace } from './state';
 
 export interface Prefs {
   termFontSize: number;
@@ -14,10 +15,10 @@ export interface Prefs {
   skipPermissions: boolean;
   /** The list of spaces: with each window's folder and git worktree or branch, or one short line per row. */
   listView: 'detailed' | 'compact';
-  /** The explorer of «Tareas»: the last board or repository opened («trello:<board id>», «github:<owner/name>»), and the list shown on each Trello board. */
-  taskOrigin: string;
+  /** The explorer of «Tareas»: the last board or repository opened, whole, which «Añadir» opens it on, and the list shown on each Trello board. */
+  taskPlace: ExplorerPlace | null;
   trelloLists: Record<string, string>;
-  /** Where the tasks of each board or repository went last (same keys as taskOrigin): the machine, the folder, and the last base branch of a worktree. */
+  /** Where the tasks of each board or repository went last (keyed «trello:<board id>» or «github:<owner/name>»): the machine, the folder, and the last base branch of a worktree. */
   taskLaunch: Record<string, { host: string; target: { folder: string; sub?: string }; base?: string }>;
   /** Tasks start in a new worktree. */
   taskWorktree: boolean;
@@ -36,7 +37,7 @@ export interface Prefs {
 }
 
 const DEFAULTS: Prefs = { termFontSize: 13, collapsedHosts: [], collapsedSessions: [], silenceWhilePresent: false, theme: 'dark', skipPermissions: false, listView: 'detailed',
-  taskOrigin: '', trelloLists: {}, taskLaunch: {}, taskWorktree: false, worktreeBases: {}, sidebarCollapsed: false, scratchpadsCollapsed: false, scheduledFolded: false, scratchpad: 0, shortcuts: {} };
+  taskPlace: null, trelloLists: {}, taskLaunch: {}, taskWorktree: false, worktreeBases: {}, sidebarCollapsed: false, scratchpadsCollapsed: false, scheduledFolded: false, scratchpad: 0, shortcuts: {} };
 const KEY = 'tmux-web-bridge:prefs';
 
 function load(): Prefs {
