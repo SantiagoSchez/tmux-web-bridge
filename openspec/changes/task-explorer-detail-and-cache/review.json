@@ -54,6 +54,22 @@
         "question": 0,
         "nitpick": 0
       }
+    },
+    {
+      "n": 4,
+      "budgetRound": 3,
+      "mode": "final",
+      "sha": "45c6574c1743d7b4b6b6663491fab80420928caf",
+      "counted": true,
+      "source": "review-pr",
+      "at": "2026-12-06T22:03:22.546Z",
+      "counts": {
+        "critical": 0,
+        "required": 0,
+        "suggestion": 5,
+        "question": 0,
+        "nitpick": 0
+      }
     }
   ],
   "findings": [
@@ -148,8 +164,8 @@
       "fixedIn": null,
       "reopened": 0,
       "reason": null,
-      "score": null,
-      "scoreReason": null,
+      "score": 6,
+      "scoreReason": "Attachment URLs reach href with no http(s) check, while Markdown already checks links. Unlikely to exploit (needs another editor of a board the owner reads, a non-http link Trello accepts, and a click); one line in server/src/trello.ts.",
       "followUp": null
     },
     {
@@ -167,8 +183,8 @@
       "fixedIn": null,
       "reopened": 0,
       "reason": null,
-      "score": null,
-      "scoreReason": null,
+      "score": 5,
+      "scoreReason": "The 100-comment cap is a deliberate non-goal (spec «at most 100»), but the opposite cut-offs of GitHub (oldest) and Trello (newest) are worth mentioning.",
       "followUp": null
     },
     {
@@ -182,12 +198,12 @@
       "origin": "introduced",
       "round": 1,
       "sha": "38f3fd767bd567fe348de69180bd0b9406ba9c1e",
-      "state": "open",
+      "state": "dropped",
       "fixedIn": null,
       "reopened": 0,
       "reason": null,
-      "score": null,
-      "scoreReason": null,
+      "score": 4,
+      "scoreReason": "Only when the hub's own /api/trello fails, when the whole panel fails too; reopening the explorer reads the info again.",
       "followUp": null
     },
     {
@@ -201,12 +217,12 @@
       "origin": "introduced",
       "round": 1,
       "sha": "38f3fd767bd567fe348de69180bd0b9406ba9c1e",
-      "state": "open",
+      "state": "dropped",
       "fixedIn": null,
       "reopened": 0,
       "reason": null,
-      "score": null,
-      "scoreReason": null,
+      "score": 2,
+      "scoreReason": "Showing the last seen account while Trello is down is design decision D3.",
       "followUp": null
     },
     {
@@ -220,7 +236,7 @@
       "origin": "introduced",
       "round": 1,
       "sha": "38f3fd767bd567fe348de69180bd0b9406ba9c1e",
-      "state": "open",
+      "state": "dropped",
       "fixedIn": null,
       "reopened": 0,
       "reason": null,
@@ -258,27 +274,27 @@
       "origin": "introduced",
       "round": 2,
       "sha": "24c1c9758af788ea7bcae955423354a3d0ca9b8e",
-      "state": "open",
+      "state": "dropped",
       "fixedIn": null,
       "reopened": 0,
       "reason": null,
-      "score": null,
-      "scoreReason": null,
+      "score": 3,
+      "scoreReason": "The stacked sheets behave like the file viewer's; changing it is a panel-wide decision outside this change.",
       "followUp": null
     },
     {
+      "line": 22,
+      "category": "security",
       "id": "R3-01",
       "severity": "REQUIRED",
       "path": "web/src/components/Markdown.tsx",
       "symbol": "renderMarkdown",
-      "line": 22,
       "title": "imagesAsLinks still lets <style>, video/audio, input type=image, svg image and background load files, and <style> restyles the whole panel, against the requirement and D7",
       "origin": "introduced",
-      "category": "security",
       "round": 3,
       "sha": "0128180684410096ad84c45d90e1abbb8d863c47",
-      "state": "open",
-      "fixedIn": null,
+      "state": "fixed",
+      "fixedIn": 4,
       "reopened": 0,
       "reason": null,
       "score": null,
@@ -286,18 +302,18 @@
       "followUp": null
     },
     {
+      "line": 25,
+      "category": "correctness",
       "id": "R3-02",
       "severity": "SUGGESTION",
       "path": "web/src/components/Markdown.tsx",
       "symbol": "renderMarkdown",
-      "line": 25,
       "title": "An image inside a link becomes a nested link, so the outer link is left empty and the text points to the image",
       "origin": "introduced",
-      "category": "correctness",
       "round": 3,
       "sha": "0128180684410096ad84c45d90e1abbb8d863c47",
-      "state": "open",
-      "fixedIn": null,
+      "state": "fixed",
+      "fixedIn": 4,
       "reopened": 0,
       "reason": null,
       "score": null,
