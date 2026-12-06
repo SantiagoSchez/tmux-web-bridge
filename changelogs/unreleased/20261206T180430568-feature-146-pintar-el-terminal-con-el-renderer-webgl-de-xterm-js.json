@@ -1,0 +1,7 @@
+{
+  "type": "changed",
+  "scope": "web",
+  "description": "Cambiado el terminal del panel para que se pinte con WebGL cuando el navegador lo permite, en el ordenador y en el móvil: una salida larga (una conversación de Claude Code, un git log, un build) se desplaza y se escribe con más fluidez. Sin WebGL, o si el navegador le quita el contexto (la pestaña en segundo plano en el móvil), el terminal sigue con el renderer de antes y vuelve a WebGL cuando la pestaña está al frente; tras tres pérdidas en el mismo terminal se queda con el de antes",
+  "issue": "146",
+  "breaking": false
+}

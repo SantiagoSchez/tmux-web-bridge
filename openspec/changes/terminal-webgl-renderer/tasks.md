@@ -46,16 +46,16 @@
 
 <!-- ka-step: 4 -->
 
-- [ ] 5.1 Run every command of the touched layers: `pnpm --filter server test`, `pnpm --filter server typecheck` and `pnpm --filter web typecheck`. Verify that all pass
-- [ ] 5.2 Run the project checks that `ka scope` lists: `ka features-check`, `ka docs-check` and `pnpm boundaries`. Verify that each passes, or report it as not applicable
+- [x] 5.1 Run every command of the touched layers: `pnpm --filter server test`, `pnpm --filter server typecheck` and `pnpm --filter web typecheck`. Verify that all pass. Done: 823 server tests pass, both typechecks clean
+- [x] 5.2 Run the project checks that `ka scope` lists: `ka features-check`, `ka docs-check` and `pnpm boundaries`. Verify that each passes, or report it as not applicable. Done: all three apply and pass; `ka features-check` lists the four `terminal-renderer` requirements as pending for step 7; `pnpm boundaries` finds no violation and warns, as on `master`, that TypeScript 7.0 is not a compiler dependency-cruiser supports
 
 ## 6. Update the documentation and the changelog
 
 <!-- ka-step: 5 -->
 
-- [ ] 6.1 Run `/ka:update-docs`: the web standards (the renderer and its fallback in `createTerminal()`, `shared/renderer.ts` in the list of shared logic tested from `server`)
-- [ ] 6.2 Add a changelog entry with `/ka:changelog` (the terminal paints with WebGL, with the DOM as fallback)
-- [ ] 6.3 Commit with `/ka:commit` if the documentation or the changelog changed
+- [x] 6.1 Run `/ka:update-docs`: the web standards (the renderer and its fallback in `createTerminal()`, `shared/renderer.ts` in the list of shared logic tested from `server`)
+- [x] 6.2 Add a changelog entry with `/ka:changelog` (the terminal paints with WebGL, with the DOM as fallback)
+- [x] 6.3 Commit with `/ka:commit` if the documentation or the changelog changed
 
 ## 7. Review loop
 
