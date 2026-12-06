@@ -33,6 +33,9 @@
 - [x] 4.2 Add `@claude_cwd` to `FIELDS` in `server/src/host.ts` and build `PaneInfo.path` from it when it is set, else from `pane_current_path` (design D2); update the doc comment of `PaneInfo.path` in `shared/types.ts` to say where it comes from. `pnpm --filter server test` passes. Break it once (ignore `@claude_cwd`) and see the test fail, then restore it.
   - The run before the implementation is that break: it failed as above, and passes with it. `pnpm --filter server test`: 724 tests, 719 pass; the 5 that fail are the dictation tests of `paste.test.ts`, which fail the same on `master` on this machine: their fake Claude is a copy of `cat` named `2.1.999`, and here `cat` is the multi-call uutils coreutils binary, which refuses an unknown name. `pnpm --filter server typecheck` exits 0.
 - [x] 4.3 Commit the group with `/ka:commit` once `pnpm --filter server test` and `pnpm --filter server typecheck` pass.
+- [x] 4.4 Cover the scenarios «The worktree's OpenSpec changes» and «A relative path printed by Claude» of `specs/pane-folder/spec.md` in `server/src/host-path.test.ts` (verify finding: they were covered only by construction, design D2): the worktree, and not the main folder, holds `.claude/ka.json` and the change `add-login`, and the pane's `changes` list it while `@claude_cwd` points there and are gone once it is unset; `paneFolders()` (`server/src/files.ts`, which relative paths resolve against) gives the worktree first. Break `path` once (ignore `@claude_cwd`) and see both fail, then restore it. `pnpm --filter server test` passes but for the dictation tests of 4.2.
+  - Passes. With `path` ignoring `@claude_cwd` the test fails at `p.path` (the shop's folder instead of the worktree's); the assertions on `changes` and `paneFolders()` come after it and follow from the same `path`. `pnpm --filter server test`: 724 tests, 719 pass, the 5 dictation tests of 4.2 fail; `pnpm --filter server typecheck` exits 0.
+- [x] 4.5 Commit the test with `/ka:commit` once `pnpm --filter server test` and `pnpm --filter server typecheck` pass.
 
 ## 5. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
@@ -61,7 +64,8 @@
 ## 7. Review loop
 <!-- ka-step: 6 -->
 
-- [ ] 7.1 Run `/opsx:verify` and fix what it reports through the artifacts.
+- [x] 7.1 Run `/opsx:verify` and fix what it reports through the artifacts.
+  - Completeness: the 3 requirements of `pane-folder` are implemented (`host-kit/tmux-window-title.sh` `note_cwd` and `cmd_refresh`, `server/src/host.ts` `parse`); the open tasks were the steps after this one. Correctness: one warning, two scenarios covered only by construction, fixed through tasks 4.4 and 4.5. Coherence: D1 to D4 followed; no pattern deviation.
 - [ ] 7.2 Run `/ka:adversarial-review pane-folder-follows-claude`: it applies because the change has a spec delta. Record its block with `ka review-rounds record <file> --source pre-pr`, ask its QUESTION findings, and fix its blockers through the artifacts.
 - [ ] 7.3 Open the pull request with `/ka:commit --pr`.
 - [ ] 7.4 Run `/ka:review-pr` in rounds as the bounded review loop says; tick this task only once `ka review-rounds gate` passes and the pending suggestions have gone through `ka-evaluator`.

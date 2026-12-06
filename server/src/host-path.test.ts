@@ -6,6 +6,7 @@ import { after, before, test } from 'node:test';
 import type { PaneInfo } from '../../shared/types.js';
 import type { Config, HostConfig } from './config.js';
 import { TmuxExec } from './exec.js';
+import { paneFolders } from './files.js';
 import { HostMonitor } from './host.js';
 
 // Which folder the hub takes as a pane's, against a real tmux: the folder tmux reports is
@@ -67,6 +68,11 @@ test("a pane takes Claude's folder from @claude_cwd while it is set, and tmux's 
   git('init', '-q', '-b', 'main');
   git('commit', '-q', '--allow-empty', '-m', 'x');
   git('worktree', 'add', '-q', '-b', 'feature/12-login', worktree);
+  // Only the worktree runs the harness and has an active change: the main folder has none.
+  mkdirSync(join(worktree, '.claude'));
+  writeFileSync(join(worktree, '.claude', 'ka.json'), '{}');
+  mkdirSync(join(worktree, 'openspec', 'changes', 'add-login'), { recursive: true });
+  writeFileSync(join(worktree, 'openspec', 'changes', 'add-login', 'proposal.md'), '# P');
 
   // The shell that started claude stays in the repository: tmux reports that folder.
   const pane = await tmux('new-session', '-d', '-P', '-F', '#{pane_id}', '-s', 'shop', '-c', repo, '-x', '80', '-y', '24');
@@ -75,6 +81,7 @@ test("a pane takes Claude's folder from @claude_cwd while it is set, and tmux's 
   let p = await polled(pane);
   assert.equal(p.path, repo);
   assert.deepEqual(p.git, { branch: 'main' });
+  assert.equal(p.changes, undefined);
 
   // Claude entered the worktree and the kit published its folder.
   await tmux('set-option', '-p', '-t', pane, '@claude_cwd', worktree);
@@ -82,6 +89,9 @@ test("a pane takes Claude's folder from @claude_cwd while it is set, and tmux's 
   assert.equal(p.path, worktree);
   for (let i = 0; i < 50 && !p.git?.worktree; i++) p = await polled(pane);
   assert.deepEqual(p.git, { worktree: 'feature-12-login' });
+  assert.deepEqual(p.changes?.map((c) => c.name), ['add-login']);
+  // A relative path printed in the pane resolves against the worktree first.
+  assert.equal(paneFolders(host, undefined, pane)[0], worktree);
 
   // Claude ended: the kit unset it, and the pane is the shell's folder again.
   await tmux('set-option', '-p', '-t', pane, '-u', '@claude_cwd');
@@ -89,4 +99,6 @@ test("a pane takes Claude's folder from @claude_cwd while it is set, and tmux's 
   assert.equal(p.path, repo);
   for (let i = 0; i < 50 && p.git?.branch !== 'main'; i++) p = await polled(pane);
   assert.deepEqual(p.git, { branch: 'main' });
+  assert.equal(p.changes, undefined);
+  assert.equal(paneFolders(host, undefined, pane)[0], repo);
 });
