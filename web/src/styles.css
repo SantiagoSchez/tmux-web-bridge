@@ -1837,12 +1837,12 @@ body.list-dragging * {
   align-items: flex-end;
   line-height: var(--cell-h);
 }
-/* Taller than Claude Code's box: its top rule, one row up, over the conversation (the box's own rule is under the composer). */
 /* The terminal keeps the keyboard after the tmux prefix: the keys go to tmux, not here. Only the content
    fades, so Claude Code's placeholder never shows through. */
 .composer.aside > * {
   opacity: 0.45;
 }
+/* Taller than Claude Code's box: its top rule, one row up, over the conversation (the box's own rule is under the composer). */
 .composer.grown::before {
   content: '';
   position: absolute;

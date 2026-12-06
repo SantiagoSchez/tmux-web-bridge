@@ -3,7 +3,13 @@
   "pr": 150,
   "budget": {
     "maxRounds": 3,
-    "extensions": [],
+    "extensions": [
+      {
+        "reason": "The owner asked to fix the two non-blocking details of round 3 (misplaced CSS comment, design.md Risks wording)",
+        "at": "2026-12-06T19:32:35.593Z",
+        "afterRound": 4
+      }
+    ],
     "resets": []
   },
   "rounds": [

@@ -104,7 +104,7 @@ The composer's box comes from the cell rectangle of D1 through `cellBox()`: left
 - [The placeholder uses an attribute other than faint] → task 3.1 checks it on real screens before the detection is written; the reader drops whatever marks it.
 - [A one-key tmux binding that leaves Claude Code's box on screen (prefix+z, «n» in a confirm) keeps the hold of D12] → the composer shows dimmed, the keys go to the pane where the owner sees them, and a click or a tap on the composer, Enter or Esc gives it the keyboard back.
 - [A future Claude Code draws the box differently] → `findInputBox` returns null and the panel works as today; the fixtures name the version they came from.
-- [Flicker while Claude Code redraws] → hide at once, show after 150 ms of an empty box (D3).
+- [Flicker while Claude Code redraws] → hide after about 100 ms without an empty box, show after 150 ms of an empty box (D3).
 - [The keyboard closes on a phone when the composer hides] → focus moves to the proxy in the same task (D10); checked on a real phone.
 - [Text typed elsewhere right before a send] → the composer hides as soon as the box shows it; a send already on its way pastes after it. Accepted: the window is one render.
 - [The composer's font metrics differ from xterm's cells] → same font, size and line height; checked by hand on a phone and a wide screen.
