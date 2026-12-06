@@ -56,16 +56,16 @@
 
 <!-- ka-step: 4 -->
 
-- [ ] 6.1 Run every command of the touched layers: `pnpm --filter server test`, `pnpm --filter server typecheck` and `pnpm --filter web typecheck`. Verify that all pass
-- [ ] 6.2 Run the project checks that `ka scope` lists: `ka features-check`, `ka docs-check` and `pnpm boundaries`. Verify that each passes, or report it as not applicable
+- [x] 6.1 Run every command of the touched layers: `pnpm --filter server test`, `pnpm --filter server typecheck` and `pnpm --filter web typecheck`. Verify that all pass. Done: 894 server tests pass, both typechecks clean
+- [x] 6.2 Run the project checks that `ka scope` lists: `ka features-check`, `ka docs-check` and `pnpm boundaries`. Verify that each passes, or report it as not applicable. Done: all three apply and pass; `ka features-check` lists the two new `work-item-explorer` requirements as pending for step 7 (9); `pnpm boundaries` finds no violation and warns, as on `master`, that TypeScript 7.0 is not a compiler dependency-cruiser supports
 
 ## 7. Update the documentation and the changelog
 
 <!-- ka-step: 5 -->
 
-- [ ] 7.1 Run `/ka:update-docs`: the server standards (the new hub setting, if a convention changes) and the web standards (`shared/task-explorer.ts` in the list of shared logic tested from `server`)
-- [ ] 7.2 Add a changelog entry with `/ka:changelog` (the explorer in a grid with «Ocultos» shared by every device, and the cards or issues as columns)
-- [ ] 7.3 Commit with `/ka:commit` if the documentation or the changelog changed
+- [x] 7.1 Run `/ka:update-docs`: the server standards (the new hub setting, if a convention changes) and the web standards (`shared/task-explorer.ts` in the list of shared logic tested from `server`)
+- [x] 7.2 Add a changelog entry with `/ka:changelog` (the explorer in a grid with «Ocultos» shared by every device, and the cards or issues as columns)
+- [x] 7.3 Commit with `/ka:commit` if the documentation or the changelog changed
 
 ## 8. Review loop
 

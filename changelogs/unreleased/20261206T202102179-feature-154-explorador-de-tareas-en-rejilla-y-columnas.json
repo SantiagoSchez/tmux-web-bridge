@@ -1,0 +1,7 @@
+{
+  "type": "changed",
+  "scope": "web",
+  "description": "Cambiado el explorador del tablero «Tareas»: los tableros de Trello y los repositorios de GitHub se ven en una rejilla, y cada uno se puede ocultar con el botón de su esquina. Los ocultos pasan a una sección plegada «Ocultos», desde la que se abren igual y «Mostrar» los devuelve; el servidor central los guarda, así que ocultar uno lo oculta en todos los dispositivos. Al abrir un tablero, sus listas se ven en columnas como en Trello; al abrir un repositorio, sus issues se agrupan en una columna por etiqueta (un issue con varias aparece en cada una) y una última «Sin etiqueta». En el móvil, las columnas se recorren deslizando el dedo, de una en una; el buscador sigue mirando en todas",
+  "issue": "154",
+  "breaking": false
+}
