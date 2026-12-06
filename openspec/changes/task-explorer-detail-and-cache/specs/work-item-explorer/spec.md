@@ -112,7 +112,7 @@ Each card or issue of the columns SHALL have a button that opens it whole as a s
 
 ### Requirement: A card or an issue whole shows all it holds
 
-The step of a card or an issue SHALL show its title, number, labels, members or assignees and last update; its whole description, with its Markdown format; its comments, oldest first, each with its author and date (at most 100); its attachments as links; and a Trello card's checklists, each item ticked or not. Images in the description and the comments SHALL show as links that open apart, not inside the panel.
+The step of a card or an issue SHALL show its title, number, labels, members or assignees and last update; its whole description, with its Markdown format; its comments, oldest first, each with its author and date (at most 100); its attachments as links; and a Trello card's checklists, each item ticked or not. Images in the description and the comments SHALL show as links that open apart, and nothing in them SHALL load a file or restyle the panel.
 
 #### Scenario: A Trello card whole
 
@@ -131,3 +131,15 @@ The step of a card or an issue SHALL show its title, number, labels, members or 
 - **GIVEN** the issue 42 whose description holds a screenshot pasted in GitHub's editor, written as an HTML image
 - **WHEN** the owner opens it whole
 - **THEN** the screenshot shows as a link that opens apart, and the panel does not download it
+
+#### Scenario: HTML that would load a file or restyle the panel
+
+- **GIVEN** the card 12 whose description holds a `<style>` block, a video with a poster, an SVG image and a table with a background image
+- **WHEN** the owner opens it whole
+- **THEN** the panel downloads none of those files, and its own look does not change
+
+#### Scenario: An image inside a link
+
+- **GIVEN** the issue 42 whose description holds a badge, an image «build» inside a link to the build's page
+- **WHEN** the owner opens it whole
+- **THEN** «build» shows as one link to the build's page

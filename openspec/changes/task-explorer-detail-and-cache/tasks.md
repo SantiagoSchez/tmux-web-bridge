@@ -64,6 +64,8 @@
 - [x] 8.5 Commit the group with `/ka:commit` once `pnpm --filter server test` and `pnpm --filter web typecheck` pass.
 - [x] 8.6 `imagesAsLinks` on DOMPurify's own DOM (D7, R2-01 of PR #160): every `img` a link, `picture`, `source`, `srcset` and `style` forbidden, no own `Marked` instance. Check headless that a Markdown image, an HTML `<img>` and a `<picture>` all show as links in the detail with no request for their files, and that the file viewer's `Markdown` still shows an image.
 - [x] 8.7 Commit the fix with `/ka:commit` once `pnpm --filter web typecheck` passes.
+- [x] 8.8 `imagesAsLinks` with DOMPurify's allowlist (D7, R3-01 and R3-02 of PR #160): only the tags and attributes D7 lists; on its DOM, an `img` inside a link becomes its alt text, an `input` that is not a checkbox is removed and no `src` is left. Check headless that a `<style>` block, `<video poster src>`, `<audio src>`, `<input type="image" src>`, `<svg><image href>`, `<table background>`, `<iframe>`, `<object>`, a `style` attribute with `url()` and a `<link rel="stylesheet">` load nothing and leave the page's look as it was; that a Markdown image, an HTML `<img>` and a `<picture>` still show as links; that a badge inside a link is one link to the link's target; that a task list keeps its checkboxes, and a table, `details` and `kbd` still show; and that the file viewer's `Markdown` still shows an image.
+- [x] 8.9 Commit the fix with `/ka:commit` once `pnpm --filter web typecheck` passes.
 
 ## 9. Run tests, typecheck and lint
 <!-- ka-step: 4 -->

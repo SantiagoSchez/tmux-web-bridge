@@ -38,6 +38,22 @@
         "question": 0,
         "nitpick": 0
       }
+    },
+    {
+      "n": 3,
+      "budgetRound": 2,
+      "mode": "incremental",
+      "sha": "0128180684410096ad84c45d90e1abbb8d863c47",
+      "counted": true,
+      "source": "review-pr",
+      "at": "2026-12-06T21:55:57.344Z",
+      "counts": {
+        "critical": 0,
+        "required": 1,
+        "suggestion": 6,
+        "question": 0,
+        "nitpick": 0
+      }
     }
   ],
   "findings": [
@@ -118,7 +134,7 @@
       "followUp": null
     },
     {
-      "line": 608,
+      "line": null,
       "category": "security",
       "id": "R1-05",
       "severity": "SUGGESTION",
@@ -137,8 +153,8 @@
       "followUp": null
     },
     {
-      "line": 186,
-      "category": "contract",
+      "line": null,
+      "category": "correctness",
       "id": "R1-06",
       "severity": "SUGGESTION",
       "path": "server/src/github.ts",
@@ -156,7 +172,7 @@
       "followUp": null
     },
     {
-      "line": 361,
+      "line": null,
       "category": "ux",
       "id": "R1-07",
       "severity": "SUGGESTION",
@@ -175,7 +191,7 @@
       "followUp": null
     },
     {
-      "line": 177,
+      "line": null,
       "category": "ux",
       "id": "R1-08",
       "severity": "SUGGESTION",
@@ -213,14 +229,33 @@
       "followUp": null
     },
     {
+      "line": 33,
+      "category": "correctness",
       "id": "R2-01",
       "severity": "REQUIRED",
       "path": "web/src/components/Markdown.tsx",
       "symbol": "renderMarkdown",
-      "line": 33,
       "title": "imagesAsLinks leaves HTML <img> (GitHub's pasted images) in place, so the panel downloads them against «Images … SHALL show as links»",
       "origin": "introduced",
-      "category": "correctness",
+      "round": 2,
+      "sha": "24c1c9758af788ea7bcae955423354a3d0ca9b8e",
+      "state": "fixed",
+      "fixedIn": 3,
+      "reopened": 0,
+      "reason": null,
+      "score": null,
+      "scoreReason": null,
+      "followUp": null
+    },
+    {
+      "line": null,
+      "category": "ux",
+      "id": "R2-02",
+      "severity": "SUGGESTION",
+      "path": "web/src/components/TaskExplorer.tsx",
+      "symbol": "ItemDetail",
+      "title": "Stacked explorer steps close the whole explorer on Escape, tap outside or drag down instead of going back one step",
+      "origin": "introduced",
       "round": 2,
       "sha": "24c1c9758af788ea7bcae955423354a3d0ca9b8e",
       "state": "open",
@@ -232,16 +267,35 @@
       "followUp": null
     },
     {
-      "id": "R2-02",
-      "severity": "SUGGESTION",
-      "path": "web/src/components/TaskExplorer.tsx",
-      "symbol": "ItemDetail",
-      "line": 554,
-      "title": "Stacked explorer steps close the whole explorer on Escape, tap outside or drag down instead of going back one step",
+      "id": "R3-01",
+      "severity": "REQUIRED",
+      "path": "web/src/components/Markdown.tsx",
+      "symbol": "renderMarkdown",
+      "line": 22,
+      "title": "imagesAsLinks still lets <style>, video/audio, input type=image, svg image and background load files, and <style> restyles the whole panel, against the requirement and D7",
       "origin": "introduced",
-      "category": "ux",
-      "round": 2,
-      "sha": "24c1c9758af788ea7bcae955423354a3d0ca9b8e",
+      "category": "security",
+      "round": 3,
+      "sha": "0128180684410096ad84c45d90e1abbb8d863c47",
+      "state": "open",
+      "fixedIn": null,
+      "reopened": 0,
+      "reason": null,
+      "score": null,
+      "scoreReason": null,
+      "followUp": null
+    },
+    {
+      "id": "R3-02",
+      "severity": "SUGGESTION",
+      "path": "web/src/components/Markdown.tsx",
+      "symbol": "renderMarkdown",
+      "line": 25,
+      "title": "An image inside a link becomes a nested link, so the outer link is left empty and the text points to the image",
+      "origin": "introduced",
+      "category": "correctness",
+      "round": 3,
+      "sha": "0128180684410096ad84c45d90e1abbb8d863c47",
       "state": "open",
       "fixedIn": null,
       "reopened": 0,
