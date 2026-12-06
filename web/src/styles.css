@@ -3571,6 +3571,93 @@ textarea.text-input {
   display: flex;
   flex-direction: column;
   background: var(--base);
+  /* The starfield's own stacking context, behind everything of the board. */
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+}
+
+/* The board's starfield (Starfield.tsx). The origin, low on the board where the columns do not
+   hide it; each star turns around it while it comes forward: a curve. Only transform and opacity
+   animate, so no frame lays out or repaints anything. */
+.starfield {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+  --ox: 50%;
+  --oy: 84%;
+}
+.starfield-nebula {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(35% 30% at var(--ox) var(--oy), color-mix(in srgb, var(--mauve) 26%, transparent), transparent 70%),
+    radial-gradient(60% 50% at 30% 70%, color-mix(in srgb, var(--blue) 12%, transparent), transparent 70%);
+  animation: starfield-pulse 10s ease-in-out infinite alternate;
+}
+.starfield-warp {
+  position: absolute;
+  inset: 0;
+  perspective: 520px;
+  perspective-origin: var(--ox) var(--oy);
+}
+.starfield-warp i {
+  position: absolute;
+  left: var(--ox);
+  top: var(--oy);
+  width: var(--z);
+  height: var(--z);
+  margin: calc(var(--z) / -2);
+  border-radius: 50%;
+  background: var(--c);
+  box-shadow:
+    0 0 8px var(--c),
+    0 0 2px var(--c);
+  animation: starfield-fly var(--d) linear var(--delay) infinite;
+}
+@keyframes starfield-fly {
+  from {
+    transform: rotate(var(--a)) translate3d(var(--r), 0, -1800px);
+    opacity: 0;
+  }
+  12% {
+    opacity: 1;
+  }
+  to {
+    transform: rotate(calc(var(--a) + var(--sw))) translate3d(var(--r), 0, 420px);
+    opacity: 1;
+  }
+}
+@keyframes starfield-pulse {
+  to {
+    opacity: 0.55;
+    transform: scale(1.06);
+  }
+}
+/* Still with reduced motion (the global rule already stops them; this says where they stay):
+   each star at its own point of its flight, so the field is spread over the board. */
+@media (prefers-reduced-motion: reduce) {
+  .starfield-nebula,
+  .starfield-warp i {
+    animation: none;
+  }
+  .starfield-warp i {
+    transform: rotate(calc(var(--a) + var(--sw) * var(--p))) translate3d(var(--r), 0, calc(-1800px + 2220px * var(--p)));
+  }
+}
+/* What sits over the stars keeps a surface of its own: the header is opaque already, the limits
+   and the phone's tabs get a translucent one, the columns a faint panel, and the cards stay opaque. */
+.tb-limits,
+.tb-tabs {
+  background: color-mix(in srgb, var(--mantle) 82%, transparent);
+}
+.tb-column {
+  padding: 10px;
+  border: 1px solid color-mix(in srgb, var(--surface0) 60%, transparent);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--base) 38%, transparent);
 }
 .tb .wv-head {
   gap: 8px;
