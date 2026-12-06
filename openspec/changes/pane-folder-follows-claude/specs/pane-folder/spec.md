@@ -34,15 +34,21 @@ While Claude Code runs in a pane of a machine whose host kit publishes Claude's 
 - **WHEN** a subagent of that Claude Code works in its own worktree «agent-a1» at `~/Proyectos/shop/.claude/worktrees/agent-a1`
 - **THEN** the window keeps showing the branch «main» and the folder `~/Proyectos/shop`, the main session's
 
-### Requirement: Claude's folder holds only while Claude runs
+### Requirement: Claude's folder holds until Claude's session ends
 
-Claude's folder SHALL stop being the pane's folder once Claude Code ends in it: from then on the pane's folder SHALL be the one tmux reports.
+Claude's folder SHALL stop being the pane's folder when Claude Code's session ends in it or the pane is reloaded («Recargar ventana»): from then on the pane's folder SHALL be the one tmux reports. A Claude Code that stops without ending its session (killed, or crashed) SHALL leave its last folder as the pane's until then.
 
 #### Scenario: Claude ends and the shell stays
 
 - **GIVEN** the pane of window 1 «claude» of «Local · shop», with Claude Code in the worktree «feature-12-login» and the shell that started it in `~/Proyectos/shop`
 - **WHEN** Claude Code ends and the shell takes the pane back
 - **THEN** the window shows the branch «main» again, and its details show the folder `~/Proyectos/shop`
+
+#### Scenario: Claude is killed without ending its session
+
+- **GIVEN** the pane of window 1 «claude» of «Local · shop», with Claude Code in the worktree «feature-12-login» and the shell that started it in `~/Proyectos/shop`
+- **WHEN** Claude Code's process is killed, so its session never ends, and the shell takes the pane back
+- **THEN** the window keeps showing the worktree «feature-12-login» until the owner reloads it with «Recargar ventana», and then shows the branch «main»
 
 ### Requirement: A pane without Claude's folder keeps tmux's
 

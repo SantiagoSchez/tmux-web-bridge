@@ -30,6 +30,9 @@
 - [x] 3.5 Implement design D5 in `host-kit/tmux-window-title.sh`: `note_cwd` returns without recording when the payload's top-level `agent_id` is set; the fast path of `tool` exits for a busy pane when its regex finds `"agent_id"`. `scripts/test-window-title.sh` passes; break `note_cwd`'s check once and see the slow-path case fail, then restore it.
   - With `note_cwd` reading `.cwd` whatever `agent_id` says, only the slow-path case failed; restored. The four host-kit tests pass (`zip` shimmed as in 3.2).
 - [x] 3.6 Commit the fix with `/ka:commit` once the host-kit test command passes.
+- [x] 3.7 Make the case «Un panel sin Claude» of `scripts/test-window-title.sh` able to fail (review round 1, R1-04): before `refresh`, set a stale `@claude_cwd` on a pane that has no Claude state, and expect `refresh` to unset it. Remove the unset of the no-state branch of `cmd_refresh` once and see the case fail, then restore it. Add the case of the scenario «Claude is killed without ending its session» (R1-02): after `start` with folder A and no `clear`, `@claude_cwd` stays at A on a `refresh`; `reload <pane>` (with `TMUX_WEB_CLAUDE_CMD=true`, so no real Claude starts) unsets it and removes `<pane>.cwd`. The host-kit standards' `@claude_cwd` bullet also says the fast path leaves for a subagent's payload (round 1 nitpick). The host-kit test command passes.
+  - The stale-option case and the reload case pass; without the unset of the no-state branch of `cmd_refresh`, they and the `clear` case fail; restored. The four host-kit tests pass (`zip` shimmed).
+- [x] 3.8 Commit the fix with `/ka:commit` once the host-kit test command passes.
 
 ## 4. The hub takes Claude's folder as the pane's folder
 
@@ -50,6 +53,7 @@
   - server: `pnpm --filter server test` 724 tests, 719 pass, 5 fail: the dictation tests of `paste.test.ts`, failing the same on `master` before this change (see 4.2). `pnpm --filter server typecheck` exits 0.
   - host-kit: `scripts/test-kit-update.sh`, `scripts/test-window-title.sh`, `scripts/test-spaces.sh` and `scripts/test-statusline.sh` pass (`zip` shimmed, and `test-window-title.sh`'s random «server exited unexpectedly», as in 3.2).
   - web and trello-extension: no file of theirs changes, but they import `shared/types.ts` (a doc comment changed): `pnpm --filter web typecheck` and `pnpm --filter trello-extension typecheck` exit 0, `pnpm --filter trello-extension test` 11 pass.
+  - Again after merging `origin/master` (PR #137, which renamed `trello-extension` to `browser-extension`): `pnpm --filter server test` 745 tests, 740 pass, the same 5 dictation tests fail; `pnpm --filter server typecheck`, `pnpm --filter web typecheck` and `pnpm --filter browser-extension typecheck` exit 0; `pnpm --filter browser-extension test` 15 pass; the four host-kit tests pass; `ka docs-check`, `ka features-check` (3 pending) and `pnpm boundaries` (221 modules, no violation) pass.
 - [x] 5.2 Run the checks `ka scope` says apply (`ka features-check`, `ka docs-check`, `pnpm boundaries`); each passes, or is reported as not applicable.
   - `ka features-check`: exits 0, with the three requirements of `pane-folder` pending for step 7.
   - `ka docs-check`: exits 0, no dead reference.

@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "pr": null,
+  "pr": 138,
   "budget": {
     "maxRounds": 3,
     "extensions": [],
@@ -22,6 +22,22 @@
         "question": 1,
         "nitpick": 1
       }
+    },
+    {
+      "n": 2,
+      "budgetRound": 1,
+      "mode": "full",
+      "sha": "fb772bf6d8f5f61d67176915b8a2183f96bd76af",
+      "counted": true,
+      "source": "review-pr",
+      "at": "2026-12-06T13:50:51.912Z",
+      "counts": {
+        "critical": 0,
+        "required": 2,
+        "suggestion": 3,
+        "question": 0,
+        "nitpick": 1
+      }
     }
   ],
   "findings": [
@@ -36,8 +52,8 @@
       "origin": "introduced",
       "round": 1,
       "sha": "d467310a7633ac645a8c78ab28acd3d0a565df99",
-      "state": "open",
-      "fixedIn": null,
+      "state": "fixed",
+      "fixedIn": 2,
       "reopened": 0,
       "reason": "The owner treats it as a problem: a worktree-isolated subagent's tool hooks must not move @claude_cwd; ignore the cwd of payloads that carry agent_id",
       "score": null,
@@ -45,10 +61,10 @@
       "followUp": null
     },
     {
-      "line": 33,
+      "line": 39,
       "category": "artifacts",
       "id": "R1-02",
-      "severity": "SUGGESTION",
+      "severity": "REQUIRED",
       "path": "openspec/changes/pane-folder-follows-claude/specs/pane-folder/spec.md",
       "symbol": null,
       "title": "The requirement says Claude's folder stops once Claude ends, but a Claude killed without SessionEnd leaves @claude_cwd until a reload",
@@ -64,7 +80,7 @@
       "followUp": null
     },
     {
-      "line": 365,
+      "line": 381,
       "category": "tests",
       "id": "R1-03",
       "severity": "SUGGESTION",
@@ -83,10 +99,10 @@
       "followUp": null
     },
     {
-      "line": 383,
+      "line": 396,
       "category": "tests",
       "id": "R1-04",
-      "severity": "SUGGESTION",
+      "severity": "REQUIRED",
       "path": "scripts/test-window-title.sh",
       "symbol": null,
       "title": "The 'pane without Claude' case runs on a fresh server where @claude_cwd never existed, so it cannot fail",
@@ -131,6 +147,44 @@
       "origin": "introduced",
       "round": 1,
       "sha": "d467310a7633ac645a8c78ab28acd3d0a565df99",
+      "state": "open",
+      "fixedIn": null,
+      "reopened": 0,
+      "reason": null,
+      "score": null,
+      "scoreReason": null,
+      "followUp": null
+    },
+    {
+      "id": "R2-01",
+      "severity": "SUGGESTION",
+      "path": "openspec/changes/pane-folder-follows-claude/tasks.md",
+      "symbol": null,
+      "line": 52,
+      "title": "Step 4 evidence predates the master merge: names trello-extension and the old test counts",
+      "origin": "introduced",
+      "category": "process",
+      "round": 2,
+      "sha": "fb772bf6d8f5f61d67176915b8a2183f96bd76af",
+      "state": "open",
+      "fixedIn": null,
+      "reopened": 0,
+      "reason": null,
+      "score": null,
+      "scoreReason": null,
+      "followUp": null
+    },
+    {
+      "id": "R2-02",
+      "severity": "NITPICK",
+      "path": "docs/dev-standards/host-kit-standards.md",
+      "symbol": null,
+      "line": 14,
+      "title": "The @claude_cwd bullet says the fast path leaves only when the folder is unchanged, but it also leaves for subagent payloads",
+      "origin": "introduced",
+      "category": "process",
+      "round": 2,
+      "sha": "fb772bf6d8f5f61d67176915b8a2183f96bd76af",
       "state": "open",
       "fixedIn": null,
       "reopened": 0,

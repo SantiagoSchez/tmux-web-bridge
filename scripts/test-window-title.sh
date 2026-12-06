@@ -393,10 +393,22 @@ hook clear </dev/null
 expect "…quita @claude_cwd del panel" "$(cwd_option)|" '^[|]$'
 expect "…y borra la carpeta guardada" "$([ -e "$(cwd_file)" ] && echo 'sigue' || echo 'no está')" '^no está$'
 
-echo "Un panel sin Claude"
+# Un Claude que muere sin SessionEnd (kill, cuelgue) deja su estado y su carpeta: los quita
+# la recarga del panel. TMUX_WEB_CLAUDE_CMD=true para que la recarga no arranque un Claude.
+echo "Claude muere sin cerrar su sesión (sin SessionEnd)"
 new_server
+printf '{"session_id":"s1","cwd":"%s","source":"startup"}' "$CWD_B" | hook start prueba
 hook refresh </dev/null
-expect "…no tiene @claude_cwd" "$(cwd_option)|" '^[|]$'
+expect "…@claude_cwd se queda con su última carpeta" "$(cwd_option)" "^$CWD_B\$"
+env TMUX_WEB_CLAUDE_CMD=true TMUX="$TMUX_VALUE" "$KIT_SCRIPT" reload "$PANE" </dev/null
+expect "…al recargar el panel, desaparece" "$(cwd_option)|" '^[|]$'
+expect "…y se borra la carpeta guardada" "$([ -e "$(cwd_file)" ] && echo 'sigue' || echo 'no está')" '^no está$'
+
+echo "Un panel sin Claude con un @claude_cwd que se quedó atrás"
+new_server
+tm set-option -p -t "$PANE" @claude_cwd "$CWD_A"
+hook refresh </dev/null
+expect "…refresh se lo quita" "$(cwd_option)|" '^[|]$'
 
 echo "El tmux del socket por defecto"
 expect "…sigue con su sesión y sin iconos del kit" \
