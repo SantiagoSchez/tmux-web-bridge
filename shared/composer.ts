@@ -161,18 +161,21 @@ export interface ComposerState {
   fits: boolean;
   /** The pane's rows, as `findInputBox` takes them. */
   rows: string[];
+  /** The composer's own send is on its way: the box may hold the text being sent, which the composer keeps covering. */
+  sending: boolean;
 }
 
 /**
  * The box the composer covers, or null when it does not show: only over Claude Code at its live
  * end, with no choice menu on screen, and only while the box holds nothing after its markers.
- * It never takes the box's text: while the box holds some, the keys go to the terminal.
+ * It never takes the box's text: while the box holds some, the keys go to the terminal. While its
+ * own send is on its way, the box holding the sent text is still its box, so the text never shows.
  */
 export function composerShows(o: ComposerState): InputBox | null {
   if (!o.enabled || !runsClaudeCode(o.pane) || o.pane.inMode || o.scrolledBack || !o.fits) return null;
   if (parseChoices(o.rows.join('\n'))) return null;
   const box = findInputBox(o.rows);
-  return box && box.text === '' ? box : null;
+  return box && (box.text === '' || o.sending) ? box : null;
 }
 
 /** The parts of a keydown the composer reads (a DOM KeyboardEvent has them all). */
@@ -239,8 +242,8 @@ export function endsPrefixHold(data: string): boolean {
  * Shift+Tab and Ctrl with a letter go to the terminal, so Claude Code still gets its keys; off a
  * Mac, Ctrl keeps the editing keys (`keepsCtrl`), on a Mac Cmd has them and every Ctrl+letter goes,
  * Ctrl+V included (Claude Code reads the Mac's clipboard). ↑, ↓ and Backspace go only from an empty
- * composer, and never when repeating: the history, and the last attachment marker, one press at a
- * time. The machine's tmux prefix always goes, before the Ctrl keys the composer keeps (`ctrlSeq`).
+ * composer: ↑ and ↓ never when repeating, the history one press at a time; a held Backspace goes on
+ * after the composer's text, deleting the attachment markers one by one. The machine's tmux prefix always goes, before the Ctrl keys the composer keeps (`ctrlSeq`).
  */
 export function composerKey(e: ComposerKeyEvent, c: ComposerKeyContext): ComposerKey {
   if (e.isComposing || e.metaKey) return KEEP;
@@ -254,10 +257,10 @@ export function composerKey(e: ComposerKeyEvent, c: ComposerKeyContext): Compose
   if (e.key === 'Escape') return terminal(keySeq('esc'));
   if (e.key === 'Tab' && !e.ctrlKey && !e.altKey) return terminal(keySeq(e.shiftKey ? 'shiftTab' : 'tab'));
   if (c.empty && !e.ctrlKey && !e.altKey && !e.shiftKey) {
+    if (e.key === 'Backspace') return terminal(keySeq('backspace'));
     if (e.repeat) return KEEP;
     if (e.key === 'ArrowUp') return terminal(keySeq('up'));
     if (e.key === 'ArrowDown') return terminal(keySeq('down'));
-    if (e.key === 'Backspace') return terminal(keySeq('backspace'));
   }
   const seq = ctrlSeq(e);
   if (!seq) return KEEP;

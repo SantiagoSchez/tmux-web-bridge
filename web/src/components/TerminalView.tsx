@@ -1469,7 +1469,7 @@ export function TerminalView({ host, session, window, pane, above }: Props) {
       }
       rows.push(row);
     }
-    const found = composerShows({ enabled: prefs.value.composer, pane, scrolledBack, fits: windowFits(window, term.cols, term.rows), rows });
+    const found = composerShows({ enabled: prefs.value.composer, pane, scrolledBack, fits: windowFits(window, term.cols, term.rows), rows, sending: false });
     if (!found) {
       // Shown, it waits for the box to stay missing: keys typed meanwhile stay in the composer.
       if (!composerShown.current) return hideComposer();

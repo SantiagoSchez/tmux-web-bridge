@@ -22,8 +22,8 @@
 
 ## 4. A held Backspace and the send's cover, in `shared/` (D4, D5)
 
-- [ ] 4.1 Update the test «a held key does not repeat into the terminal from an empty composer» so that a repeated Backspace from an empty composer goes to the terminal while ↑, ↓ and Enter stay kept, and a repeated Backspace with text stays in the composer. See it fail, then let Backspace repeat in `composerKey` until it passes
-- [ ] 4.2 Write failing tests for `composerShows` with `sending: true`: a box holding text (`2.1.337-typed`, `2.1.337-three-lines`, `2.1.337-image-text`) is still the composer's box; a choice menu (`2.1.337-permission`), copy mode, a scroll back, a pane without Claude Code and a window that does not fit still hide it. Add `sending` to `ComposerState` and to `composerShows` until they pass, and pass `sending: false` where nothing sends
+- [x] 4.1 Update the test «a held key does not repeat into the terminal from an empty composer» so that a repeated Backspace from an empty composer goes to the terminal while ↑, ↓ and Enter stay kept, and a repeated Backspace with text stays in the composer. See it fail, then let Backspace repeat in `composerKey` until it passes
+- [x] 4.2 Write failing tests for `composerShows` with `sending: true`: a box holding text (`2.1.337-typed`, `2.1.337-three-lines`, `2.1.337-image-text`) is still the composer's box; a choice menu (`2.1.337-permission`), copy mode, a scroll back, a pane without Claude Code and a window that does not fit still hide it. Add `sending` to `ComposerState` and to `composerShows` until they pass, and pass `sending: false` where nothing sends
 - [ ] 4.3 Commit the group with `/ka:commit` once `pnpm --filter server test`, `pnpm --filter server typecheck` and `pnpm --filter web typecheck` pass
 
 ## 5. The composer draws the markers and covers the send (D2, D3, D5, D6)

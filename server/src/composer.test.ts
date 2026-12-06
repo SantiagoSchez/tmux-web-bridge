@@ -168,8 +168,8 @@ test('no box: a shell, a box without its closing rule, a ❯ row without rules',
   assert.equal(findInputBox(['❯ hola', '']), null);
 });
 
-/** Claude Code at its live end in a window that fits, with the composer turned on. */
-const claude = { enabled: true, pane: { command: 'claude', inMode: false }, scrolledBack: false, fits: true };
+/** Claude Code at its live end in a window that fits, with the composer turned on and nothing being sent. */
+const claude = { enabled: true, pane: { command: 'claude', inMode: false }, scrolledBack: false, fits: true, sending: false };
 
 test('the composer covers an empty box of Claude Code', () => {
   assert.equal(composerShows({ ...claude, rows: screen('2.1.337-empty') })?.text, '');
@@ -184,6 +184,24 @@ test('the composer steps aside while the box holds text: it never takes it', () 
   for (const name of ['2.1.337-typed', '2.1.337-three-lines', '2.1.337-image-text', '2.1.337-upload-path']) {
     assert.equal(composerShows({ ...claude, rows: screen(name) }), null, name);
   }
+});
+
+test("while its send is on its way, the composer covers the box that holds the sent text", () => {
+  const typed = composerShows({ ...claude, sending: true, rows: screen('2.1.337-typed') });
+  assert.equal(typed?.text, 'revisa el login');
+  assert.equal(composerShows({ ...claude, sending: true, rows: screen('2.1.337-three-lines') })?.height, 3);
+  assert.deepEqual(composerShows({ ...claude, sending: true, rows: screen('2.1.337-image-text') })?.markers, ['[Image #1]']);
+});
+
+test('while its send is on its way, the composer still steps aside for a choice menu, copy mode, a scroll back, another program or a window that does not fit', () => {
+  const sending = { ...claude, sending: true };
+  assert.equal(composerShows({ ...sending, rows: screen('2.1.337-permission') }), null);
+  const rows = screen('2.1.337-typed');
+  assert.equal(composerShows({ ...sending, rows, pane: { command: 'claude', inMode: true } }), null);
+  assert.equal(composerShows({ ...sending, rows, scrolledBack: true }), null);
+  assert.equal(composerShows({ ...sending, rows, pane: { command: 'zsh', inMode: false } }), null);
+  assert.equal(composerShows({ ...sending, rows, fits: false }), null);
+  assert.equal(composerShows({ ...sending, rows, enabled: false }), null);
 });
 
 test('no composer with the preference off, a pane without Claude Code, copy mode, scrolled back, or a window that does not fit', () => {
@@ -239,12 +257,17 @@ test('Esc, Tab and Shift+Tab go to the terminal, whatever the composer holds', (
   assert.deepEqual(composerKey(key('Tab', { shift: true }), linux), toTerminal(keySeq('shiftTab')));
 });
 
-test('a held key does not repeat into the terminal from an empty composer', () => {
+test('a held ↑, ↓ or Enter does not repeat into the terminal from an empty composer', () => {
   const empty = { ...linux, empty: true };
-  for (const k of ['Backspace', 'ArrowUp', 'ArrowDown', 'Enter']) {
+  for (const k of ['ArrowUp', 'ArrowDown', 'Enter']) {
     assert.deepEqual(composerKey(key(k, { repeat: true }), empty), keep, k);
   }
   assert.deepEqual(composerKey(key('Escape', { repeat: true }), empty), toTerminal(keySeq('esc')));
+});
+
+test('a held Backspace deletes the text in the composer, then repeats into the terminal to delete the attachments', () => {
+  assert.deepEqual(composerKey(key('Backspace', { repeat: true }), linux), keep);
+  assert.deepEqual(composerKey(key('Backspace', { repeat: true }), { ...linux, empty: true }), toTerminal(keySeq('backspace')));
 });
 
 test("the machine's tmux prefix reaches the terminal, even when it is a key the composer keeps", () => {
