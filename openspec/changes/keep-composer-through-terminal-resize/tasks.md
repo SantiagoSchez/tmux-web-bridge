@@ -46,7 +46,7 @@
   - Window opened after the computer typed last (window 120×39): the composer covered the box 1025 ms after the tap, well inside the 5 s poll.
   - The computer typing 120 ms after the keyboard came up, before the hub read tmux: the composer hid 3010 ms after the resize. When the computer typed 300 ms after, once the hub had read the phone's size, the panel only learnt of the computer's size at the next 5 s poll and the composer hid then (6.5 s), as it did before this change: until that poll the panel's polled size matches its terminal, and tmux shows the phone the part of the window that holds the cursor, the box included.
   - 1280 px: dragging the list's edge 200 px and back kept the composer over the box, with «hola adiós» and the focus, and Claude Code's box stayed empty.
-- [ ] 5.3 Commit the group with `/ka:commit` once `pnpm --filter web typecheck`, `pnpm --filter server test` and `pnpm --filter server typecheck` pass
+- [x] 5.3 Commit the group with `/ka:commit` once `pnpm --filter web typecheck`, `pnpm --filter server test` and `pnpm --filter server typecheck` pass
 
 ## 6. Where a choice menu's options and tabs are, in `shared/` (D5, D7, D9)
 
