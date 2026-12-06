@@ -37,9 +37,14 @@
 
 ## 5. Themed scrollbars
 
-- [ ] 5.1 Implement design D6 in `web/src/styles.css`: remove the light theme's `scrollbar-color` on `:root` and its `scrollbar-width: thin` on `.scroll` and `textarea`; add the WebKit rules and the Firefox-only block inside `@media (hover: hover) and (pointer: fine)`, with the colours from the custom properties; keep `.scroll-x` and `.limits` hiding theirs.
-- [ ] 5.2 Check the spec `panel-scrollbars` by hand in Chrome and Firefox (Safari is left for the owner's Mac, recorded as pending): both themes, the switch without reload, hover on the area and on the thumb, the terminal's own scrollbar unchanged, the limits strip on a phone viewport with no scrollbar, and a touch emulation keeping the system scrollbar. Record what was seen.
-- [ ] 5.3 Commit the group with `/ka:commit` once `pnpm --filter web typecheck` passes.
+- [x] 5.1 Implement design D6 in `web/src/styles.css`: remove the light theme's `scrollbar-color` on `:root` and its `scrollbar-width: thin` on `.scroll` and `textarea`; add the WebKit rules and the Firefox-only block inside `@media (hover: hover) and (pointer: fine)`, with the colours from the custom properties; keep `.scroll-x` and `.limits` hiding theirs.
+  - `pnpm --filter web typecheck` exits 0; the stylesheet has no `scrollbar-color` left outside the Firefox block, and `scrollbar-width` only there and on `.scroll-x` and `.limits`.
+- [x] 5.2 Check the spec `panel-scrollbars` by hand in Chrome and Firefox (Safari is left for the owner's Mac, recorded as pending): both themes, the switch without reload, hover on the area and on the thumb, the terminal's own scrollbar unchanged, the limits strip on a phone viewport with no scrollbar, and a touch emulation keeping the system scrollbar. Record what was seen.
+  - Headless Chrome reports no pointer (`hover: none`), and CDP cannot emulate `hover`/`pointer`; a headless Chrome 156 started by hand with `--blink-settings=primaryPointerType=4,…,primaryHoverType=2` matches `(hover: hover) and (pointer: fine)`. There: the list's scrollbar is 10 px with a rounded thumb in `--surface1` of each theme (`#51576d` dark, `#bcc0cc` light), lighter with the pointer over the thumb (screenshots); a theme switch repaints it at once. The terminal shows no native scrollbar at rest or after scrolling (tmux's copy mode takes the wheel, as before). Test strips with `.scroll-x` and with `.limits` at 390 px show no scrollbar; a plain overflowing strip gets the 10 px one.
+  - The Chrome that reports no pointer stands for a touch screen: the list keeps the browser's own 15 px scrollbar and no thumb colour.
+  - Firefox 159 (Playwright's, under Xvfb: in headless mode Playwright hides every scrollbar, `scrollbar-width: none` even on a new `div`): `scrollbar-width: thin`, `scrollbar-color` `--surface1` over transparent in each theme, `--surface2` with the pointer over the list. Firefox on Linux draws overlay scrollbars that hide when not scrolling, so they take no width.
+  - Safari is pending for the owner, on a Mac.
+- [x] 5.3 Commit the group with `/ka:commit` once `pnpm --filter web typecheck` passes.
 
 ## 6. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
