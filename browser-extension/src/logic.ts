@@ -76,7 +76,6 @@ export function rememberPlace(prev: PlaceMemory | undefined, choice: { host: str
   return base ? { host: choice.host, folder: choice.folder, base } : { host: choice.host, folder: choice.folder };
 }
 
-/** What a failed answer of the hub tells the owner: the hub's own words, or a hub older than the call, or the options to fix. */
 /**
  * Whether the answer to a new endpoint means a hub older than it. A released hub answers a
  * route it does not know with a 404, or, before it knows it as the extension's, with a 401
@@ -87,6 +86,7 @@ export function olderHub(status: number, tokenWorks: boolean): boolean {
   return status === 404 || ((status === 401 || status === 403) && tokenWorks);
 }
 
+/** What a failed answer of the hub tells the owner: the hub's own words, or a hub older than the call, or the options to fix. */
 export function hubFailure(status: number, body: string, tooOld: string): { message: string; setup: boolean } {
   if (status === 401) return { message: 'twb no acepta el token: genera otro en Ajustes › Extensión y pégalo en las opciones.', setup: true };
   if (status === 404) return { message: tooOld, setup: false };
