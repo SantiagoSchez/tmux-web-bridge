@@ -28,9 +28,11 @@
 
 ## 4. The hub takes Claude's folder as the pane's folder
 
-- [ ] 4.1 Write the failing test in a new `server/src/host-path.test.ts`, against a tmux of its own (as `reorder.test.ts`: `TMUX` and `TMUX_PANE` unset, its own `TMUX_TMPDIR` and socket, `-f /dev/null`; skipped without tmux): a pane started in folder A has `path` A after `refresh()`; with `@claude_cwd` set to folder B on the pane, `path` is B, and its `git` is the worktree of B when B is a linked worktree of a repository whose main folder is A; with `@claude_cwd` unset again, `path` is A. Run `pnpm --filter server test` and see it fail.
-- [ ] 4.2 Add `@claude_cwd` to `FIELDS` in `server/src/host.ts` and build `PaneInfo.path` from it when it is set, else from `pane_current_path` (design D2); update the doc comment of `PaneInfo.path` in `shared/types.ts` to say where it comes from. `pnpm --filter server test` passes. Break it once (ignore `@claude_cwd`) and see the test fail, then restore it.
-- [ ] 4.3 Commit the group with `/ka:commit` once `pnpm --filter server test` and `pnpm --filter server typecheck` pass.
+- [x] 4.1 Write the failing test in a new `server/src/host-path.test.ts`, against a tmux of its own (as `reorder.test.ts`: `TMUX` and `TMUX_PANE` unset, its own `TMUX_TMPDIR` and socket, `-f /dev/null`; skipped without tmux): a pane started in folder A has `path` A after `refresh()`; with `@claude_cwd` set to folder B on the pane, `path` is B, and its `git` is the worktree of B when B is a linked worktree of a repository whose main folder is A; with `@claude_cwd` unset again, `path` is A. Run `pnpm --filter server test` and see it fail.
+  - Seen failing on `assert.equal(p.path, worktree)`: the pane kept the repository's folder. The test waits for the pane's process to start before the first poll (until then tmux reports the creating client's folder).
+- [x] 4.2 Add `@claude_cwd` to `FIELDS` in `server/src/host.ts` and build `PaneInfo.path` from it when it is set, else from `pane_current_path` (design D2); update the doc comment of `PaneInfo.path` in `shared/types.ts` to say where it comes from. `pnpm --filter server test` passes. Break it once (ignore `@claude_cwd`) and see the test fail, then restore it.
+  - The run before the implementation is that break: it failed as above, and passes with it. `pnpm --filter server test`: 724 tests, 719 pass; the 5 that fail are the dictation tests of `paste.test.ts`, which fail the same on `master` on this machine: their fake Claude is a copy of `cat` named `2.1.999`, and here `cat` is the multi-call uutils coreutils binary, which refuses an unknown name. `pnpm --filter server typecheck` exits 0.
+- [x] 4.3 Commit the group with `/ka:commit` once `pnpm --filter server test` and `pnpm --filter server typecheck` pass.
 
 ## 5. Run tests, typecheck and lint
 <!-- ka-step: 4 -->

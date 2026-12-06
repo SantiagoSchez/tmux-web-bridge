@@ -14,6 +14,7 @@ export interface PaneInfo {
   index: number;
   active: boolean;
   command: string;
+  /** Its folder: the one Claude Code works in when it runs there (@claude_cwd, from host-kit/tmux-window-title.sh), else tmux's pane_current_path. */
   path: string;
   title: string;
   icon: string; // @pane_icon
