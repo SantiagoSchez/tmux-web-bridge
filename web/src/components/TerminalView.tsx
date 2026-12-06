@@ -15,8 +15,8 @@ import type { ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import type { ClaudeImageResult, HostInfo, PaneInfo, SessionInfo, TrelloCardUrl, WindowInfo } from '../../../shared/types';
 import { cleanCopy } from '../../../shared/copy';
-import { composerShows, ctrlSeq, endsPrefixHold } from '../../../shared/composer';
-import { paneAt, terminalActions, windowFits } from '../../../shared/panes';
+import { MISSING_HIDE_MS, RESIZE_HOLD_MS, composerHides, composerShows, ctrlSeq, endsPrefixHold } from '../../../shared/composer';
+import { paneAt, terminalActions, windowFits, windowSize } from '../../../shared/panes';
 import { hyperlinkTarget } from '../../../shared/paths';
 import { AT_END, scrollBack } from '../../../shared/scroll-back';
 import { clickReport, tapAction } from '../../../shared/tap';
@@ -1097,6 +1097,7 @@ export function TerminalView({ host, session, window, pane, above }: Props) {
       if (!term.hasSelection()) setRange(null);
     });
     const resizeSub = term.onResize(({ cols, rows }) => {
+      resizedAt.current = performance.now();
       // The selection is kept as offsets for the old width.
       term.clearSelection();
       const ws = wsRef.current;
@@ -1431,6 +1432,8 @@ export function TerminalView({ host, session, window, pane, above }: Props) {
   const settleTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   /** Since when no empty box has been found while the composer showed (0: found). */
   const missingSince = useRef(0);
+  /** When the terminal last changed size (performance.now()): tmux's window, as polled, trails it (composerHides). */
+  const resizedAt = useRef(-Infinity);
   const hideTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const scrolledBack = pane.inMode || scrolledUp > 0;
   const hideComposer = () => {
@@ -1471,13 +1474,34 @@ export function TerminalView({ host, session, window, pane, above }: Props) {
     }
     const found = composerShows({ enabled: prefs.value.composer, pane, scrolledBack, fits: windowFits(window, term.cols, term.rows), rows });
     if (!found) {
-      // Shown, it waits for the box to stay missing: keys typed meanwhile stay in the composer.
+      // Shown, it waits for the box to stay missing: keys typed meanwhile stay in the composer. Right
+      // after a resize it waits for the hub to report the window's new size, where the box is found again.
       if (!composerShown.current) return hideComposer();
       const now = performance.now();
       if (!missingSince.current) missingSince.current = now;
-      if (now - missingSince.current >= 100) return hideComposer();
+      const size = windowSize(window);
+      const settled = size.width === term.cols && size.height === term.rows;
+      const missingMs = now - missingSince.current;
+      const resizedMs = now - resizedAt.current;
+      if (composerHides({ missingMs, resizedMs, settled })) return hideComposer();
+      const holding = !settled && resizedMs < RESIZE_HOLD_MS;
       clearTimeout(hideTimer.current);
-      hideTimer.current = setTimeout(() => detectBox.current(), 110);
+      hideTimer.current = setTimeout(() => detectBox.current(), Math.max(0, holding ? RESIZE_HOLD_MS - resizedMs : MISSING_HIDE_MS - missingMs) + 10);
+      if (holding) {
+        // A shorter screen (the phone keyboard came up): the composer stays inside it, or the browser
+        // scrolls the page to show the focused field.
+        const r = screenRect(el);
+        const mr = m.getBoundingClientRect();
+        const top = r.top - mr.top;
+        const bottom = top + r.height;
+        const maxRows = Math.max(3, Math.floor(term.rows / 2));
+        setComposer((prev) => {
+          if (!prev) return prev;
+          const p = prev.place;
+          const y = Math.max(top, Math.min(p.y, bottom - p.boxRows * p.cellH));
+          return y === p.y && maxRows === p.maxRows ? prev : { ...prev, place: { ...p, y, maxRows } };
+        });
+      }
       return;
     }
     missingSince.current = 0;
@@ -1526,7 +1550,10 @@ export function TerminalView({ host, session, window, pane, above }: Props) {
   const detectBox = useRef(detect);
   detectBox.current = detect;
   const paneGeometry = `${pane.left},${pane.top},${pane.width},${pane.height}`;
-  useEffect(() => detectBox.current(), [prefs.value.composer, pane.id, pane.command, scrolledBack, paneGeometry, fontSize, ready]);
+  const polledSize = windowSize(window);
+  // The hub's poll reporting the window's new size ends a composer's hold after a resize.
+  const polledSizeKey = `${polledSize.width}x${polledSize.height}`;
+  useEffect(() => detectBox.current(), [prefs.value.composer, pane.id, pane.command, scrolledBack, paneGeometry, polledSizeKey, fontSize, ready]);
   useEffect(
     () => () => {
       clearTimeout(settleTimer.current);
