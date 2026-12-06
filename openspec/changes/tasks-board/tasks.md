@@ -144,7 +144,7 @@
 
 <!-- ka-step: 8 -->
 
-- [ ] 15.1 The project has no E2E suite, so this step does not apply
+- [x] 15.1 The project has no E2E suite, so this step does not apply. Recorded: not applicable
 
 ## 16. Human review
 
