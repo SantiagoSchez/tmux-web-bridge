@@ -76,6 +76,12 @@ While a choice menu (a question, a permission, a plan approval) is on screen at 
 - **WHEN** the owner clicks «3. No»
 - **THEN** Claude Code receives 3
 
+#### Scenario: The cursor on «Submit»
+
+- **GIVEN** Claude Code asking «¿Qué frutas?» with 1. [ ] Manzana, 2. [ ] Pera, 3. [ ] Type something, and its cursor on the row «Submit»
+- **WHEN** the owner taps «2. [ ] Pera»
+- **THEN** Claude Code receives 2
+
 #### Scenario: Scrolled back
 
 - **GIVEN** a choice menu on screen
@@ -115,6 +121,12 @@ When the cursor of a choice menu is on an option that takes text («Type somethi
 - **GIVEN** the composer over option 4, which holds «morado», with «morado oscuro» written
 - **WHEN** the owner sends it and the option still holds text a second after the panel tried to empty it
 - **THEN** nothing is pasted, the panel says the answer could not be replaced, and the composer keeps «morado oscuro»
+
+#### Scenario: From «Chat about this» to the free-text option
+
+- **GIVEN** Claude Code asking «¿Qué frutas?» with «3. [ ] Type something», its row «Submit», and its cursor on «4. Chat about this»
+- **WHEN** the owner taps «3. [ ] Type something»
+- **THEN** the cursor moves to option 3, past the row «Submit», and the composer covers it
 
 #### Scenario: The cursor leaves the option
 

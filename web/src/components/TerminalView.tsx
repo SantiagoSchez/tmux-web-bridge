@@ -15,7 +15,7 @@ import type { ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import type { ClaudeImageResult, HostInfo, PaneInfo, SessionInfo, TrelloCardUrl, WindowInfo } from '../../../shared/types';
 import { cleanCopy } from '../../../shared/copy';
-import { questionTabs } from '../../../shared/choices';
+import { arrowsTo, questionTabs } from '../../../shared/choices';
 import { type InputBox, MISSING_HIDE_MS, RESIZE_HOLD_MS, composerHides, composerShows, ctrlSeq, endsPrefixHold, tappableMenu } from '../../../shared/composer';
 import { paneAt, runsClaudeCode, terminalActions, windowFits, windowSize } from '../../../shared/panes';
 import { hyperlinkTarget } from '../../../shared/paths';
@@ -1490,10 +1490,9 @@ export function TerminalView({ host, session, window, pane, above }: Props) {
       // The option the composer covers takes the composer's taps.
       .filter((o) => !(found?.answer && o.cursor))
       .map((o) => {
-        const index = menu.options.indexOf(o);
         // The free-text option is reached with the arrows: its digit, with the cursor on it, would be typed in.
-        const move = index > cursor ? '\x1b[B'.repeat(index - cursor) : '\x1b[A'.repeat(cursor - index);
-        return { ...at(o.top, o.height), label: o.label ? `${o.key}. ${o.label.replace(/\s+✔$/, '')}` : `${o.key}. Escribir una respuesta`, seq: o.free ? move : leave + o.key, free: o.free };
+        const seq = o.free ? arrowsTo(menu, menu.options.indexOf(o)) : leave + o.key;
+        return { ...at(o.top, o.height), label: o.label ? `${o.key}. ${o.label.replace(/\s+✔$/, '')}` : `${o.key}. Escribir una respuesta`, seq, free: o.free };
       });
     const submit = menu.submit === null ? null : { ...at(menu.submit, 1), label: rows[menu.submit].trim(), seq: `${leaveText}\t` };
     let tabs: ChoiceAreasState['tabs'] = [];

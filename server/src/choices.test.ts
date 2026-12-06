@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import { choiceMenu, parseChoices, questionTabs } from '../../shared/choices.js';
+import { arrowsTo, choiceMenu, parseChoices, questionTabs } from '../../shared/choices.js';
 import { backgrounds, screen } from './fixtures/screen.js';
 
 /** A captured pane as the hub reads it (capture-pane -p): the text with the placeholder's words still there. */
@@ -39,6 +39,45 @@ test('a multiple-choice question: each option checked or not, the label after it
   // `Next` in a question of several parts, `Submit` in a question alone.
   assert.equal(choiceMenu(screen('2.1.337-question-multi-checked'))?.submit, 24);
   assert.equal(choiceMenu(screen('2.1.337-question-multi-alone'))?.submit, 25);
+});
+
+test('the cursor on the row that moves on: still a menu, with no option under the cursor', () => {
+  const menu = choiceMenu(screen('2.1.337-question-multi-submit-cursor'));
+  assert.ok(menu);
+  assert.deepEqual(
+    menu.options.map((o) => [o.key, o.top, o.cursor, o.free]),
+    [
+      ['1', 29, false, false],
+      ['2', 31, false, false],
+      ['3', 33, false, true],
+      ['4', 36, false, false],
+    ],
+  );
+  assert.equal(menu.submit, 34);
+  assert.equal(menu.submitCursor, true);
+  assert.equal(choiceMenu(screen('2.1.337-question-multi-checked'))?.submitCursor, false);
+});
+
+test('the hub reads the same prompt with the cursor on the row that moves on as with it on an option', () => {
+  const onSubmit = plain('2.1.337-question-multi-submit-cursor');
+  const onFirst = onSubmit.replace('❯    Submit', '     Submit').replace('  1. [ ] Manzana', '❯ 1. [ ] Manzana');
+  assert.ok(parseChoices(onSubmit));
+  assert.equal(parseChoices(onSubmit)?.fingerprint, parseChoices(onFirst)?.fingerprint);
+});
+
+test("the arrows to an option count the cursor's stops, the row that moves on included", () => {
+  const down = '\x1b[B';
+  const up = '\x1b[A';
+  const single = choiceMenu(screen('2.1.337-question-single'));
+  assert.ok(single);
+  assert.equal(arrowsTo(single, 3), down.repeat(3));
+  const rows = screen('2.1.337-question-multi-submit-cursor');
+  const onSubmit = choiceMenu(rows);
+  assert.ok(onSubmit);
+  assert.equal(arrowsTo(onSubmit, 2), up);
+  const onChat = choiceMenu(rows.map((r) => r.replace('❯    Submit', '     Submit').replace('  4. Chat about this', '❯ 4. Chat about this')));
+  assert.ok(onChat);
+  assert.equal(arrowsTo(onChat, 2), up.repeat(2));
 });
 
 test('the empty free-text option under the cursor, its placeholder blank: an option with no label', () => {

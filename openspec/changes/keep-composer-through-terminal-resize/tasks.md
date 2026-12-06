@@ -106,6 +106,10 @@
   - [x] 10.2.5 Run `/opsx:verify`, then commit with `/ka:commit` once `pnpm --filter server test`, `pnpm --filter server typecheck` and `pnpm --filter web typecheck` pass
 - [x] 10.3 Open the pull request with `/ka:commit --pr`
 - [ ] 10.4 Run `/ka:review-pr` in rounds until `ka review-rounds gate` passes, and send the pending suggestions to `ka-evaluator`
+  - [x] 10.4.1 Round 1 recorded (`--pr 161`, at 00c9293): R1-01, R1-02 and R1-05 resolved; question R2-01 (does the cursor stop on the row «Submit»?) probed on Claude Code v2.1.337, where ↓ stops on it, and escalated on the owner's answer; fixed by 10.4.2 to 10.4.4 through the spec delta (scenarios «The cursor on «Submit»» and «From «Chat about this» to the free-text option») and D5, D6
+  - [x] 10.4.2 Write failing tests in `server/src/choices.test.ts` from the new capture `2.1.337-question-multi-submit-cursor`: `choiceMenu` reads the menu with its cursor on the row `Submit` (`submitCursor`, no option under the cursor), `parseChoices` reads the same prompt there as with the cursor on an option, and `arrowsTo` gives one ↑ from that row to the free-text option, three ↓ from option 1 to the free-text option of a single-choice question, and two ↑ from «Chat about this» to the free-text option of a multiple-choice one. Then implement them in `shared/choices.ts` (D5, D6)
+  - [x] 10.4.3 In `areasFor`, reach the free-text option with `arrowsTo` (D6)
+  - [x] 10.4.4 Run `/opsx:verify`, then commit with `/ka:commit` once `pnpm --filter server test`, `pnpm --filter server typecheck` and `pnpm --filter web typecheck` pass
 
 ## 11. Update the feature catalogue
 

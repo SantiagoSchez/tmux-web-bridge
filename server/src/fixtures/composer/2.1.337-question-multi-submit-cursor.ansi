@@ -1,0 +1,40 @@
+
+[38;5;246m[48;5;237m❯[39m [38;5;231m/clear[39m
+
+[38;5;246m❯ [38;5;231mUsa AskUserQuestion, sin hacer nada más, con una [39m
+  [38;5;231mpregunta: «¿Seguimos?», opciones Sí y No, cada una[39m
+  [38;5;231mcon una descripción de tres palabras.[39m
+
+[38;5;246m[49m●[39m Answered Claude's questions:
+[38;5;246m  ⎿  · ¿Seguimos? → Sí[39m
+
+[38;5;231m●[39m Has elegido «Sí», pero acabas de hacer [38;5;153m/clear[39m y no
+  me queda nada de la conversación anterior, así que
+  no sé qué tarea retomar. ¿Qué quieres que hagamos?
+
+[38;5;246m✻[39m [38;5;246mSautéed for 5s · done 22:45[39m
+
+[38;5;246m[48;5;237m❯ [38;5;231mEjecuta con Bash: ls /etc/hostname[39m
+
+[49m  [38;5;246mListed [1m1[0m[38;5;246m directory [39m
+[38;5;246m  ⎿  Interrupted · What should Claude do instead?[39m
+
+[38;5;246m[48;5;237m❯ [38;5;231mUsa AskUserQuestion con una sola pregunta de [39m
+  [38;5;231mopción múltiple, «¿Qué frutas?», opciones Manzana [39m
+  [38;5;231my Pera. Nada más.[39m
+[49m─────────────────────────────────────────────────────
+[38;5;246m← [38;5;16m[48;5;153m ☐ Frutas [39m[49m ✔ Submit  →
+
+[1m¿Qué frutas?[0m
+
+  [38;5;246m1.[39m [ ] Manzana
+         [38;5;246mElegir manzana[39m
+  [38;5;246m2.[39m [ ] Pera
+         [38;5;246mElegir pera[39m
+  [38;5;246m3. [39m[ ] [38;5;246mType something[39m
+[38;5;153m❯[39m    [1m[38;5;153mSubmit[0m
+[38;5;246m─────────────────────────────────────────────────────
+[39m  4. Chat about this
+
+[38;5;246mEnter to select · ↑/↓ to navigate · ctrl+g to edit in
+Vim · Esc to cancel[39m

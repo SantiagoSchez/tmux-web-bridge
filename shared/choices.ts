@@ -28,8 +28,8 @@ const BOX = /^[\s│┃|╭╮╰╯─━]+|[\s│┃|╭╮╰╯─━]+$/g;
 const OPTION = /^([\s│┃|]*?)(❯|›|>)?\s*(\d{1,2})[.)](?= |$) ?(\[[ ✔✓x×]\](?= |$) ?)?(.*)$/;
 /** The rule between a question's own options and «Chat about this». */
 const RULE = /^\s*[─━]{10,}\s*$/;
-/** The row of a multiple-choice question that moves on: `Submit` alone, `Next` in a question of several parts. */
-const SUBMIT = /^\s{3,}(?:Submit|Next)\s*$/;
+/** The row of a multiple-choice question that moves on: `Submit` alone, `Next` in a question of several parts; `❯    Submit` under the cursor. */
+const SUBMIT = /^(?:\s{3,}|\s*(?:❯|›|>)\s+)(?:Submit|Next)\s*$/;
 /** A row that goes on with the option above: its description, or its wrapped text. */
 const CONTINUES = /^[│┃|]?\s{3,}\S/;
 
@@ -64,6 +64,8 @@ export interface ChoiceMenu {
   options: MenuOption[];
   /** The row `Submit` (or `Next`) of a multiple-choice question, or null. */
   submit: number | null;
+  /** The cursor is on that row (↑ and ↓ stop on it), so on no option. */
+  submitCursor: boolean;
 }
 
 interface Found extends MenuOption {
@@ -73,7 +75,7 @@ interface Found extends MenuOption {
 }
 
 /** The menu among the last `bottomLines` rows that are not blank: its options and the rows around them. */
-function findMenu(rows: string[], bottomLines: number): { options: Found[]; submit: number | null } | null {
+function findMenu(rows: string[], bottomLines: number): { options: Found[]; submit: number | null; submitCursor: boolean } | null {
   const lines = rows.map((l) => l.replace(/\s*[│┃|]\s*$/, ''));
   let end = lines.length;
   while (end && !lines[end - 1].trim()) end--;
@@ -116,8 +118,7 @@ function findMenu(rows: string[], bottomLines: number): { options: Found[]; subm
     }
     if (run.length >= 2) best = run;
   }
-  // A menu has a cursor; a numbered list in Claude's prose does not.
-  if (best.length < 2 || !best.some((o) => o.cursor)) return null;
+  if (best.length < 2) return null;
 
   let submit: number | null = null;
   best.forEach((o, k) => {
@@ -127,14 +128,31 @@ function findMenu(rows: string[], bottomLines: number): { options: Found[]; subm
       if (SUBMIT.test(lines[r])) submit = r;
     }
   });
-  return { options: best, submit };
+  const submitCursor = submit !== null && /^\s*(?:❯|›|>)/.test(lines[submit]);
+  // A menu has a cursor, on an option or on the row that moves on; a numbered list in Claude's prose does not.
+  if (!submitCursor && !best.some((o) => o.cursor)) return null;
+  return { options: best, submit, submitCursor };
 }
 
 /** The choice menu on a pane's rows (the cells written faint already blank), with where each option sits, or null. */
 export function choiceMenu(rows: string[], bottomLines = 24): ChoiceMenu | null {
   const menu = findMenu(rows, bottomLines);
   if (!menu) return null;
-  return { options: menu.options.map(({ n: _n, text: _text, ...o }) => o), submit: menu.submit };
+  return { options: menu.options.map(({ n: _n, text: _text, ...o }) => o), submit: menu.submit, submitCursor: menu.submitCursor };
+}
+
+/**
+ * The arrows that move a menu's cursor to its option at `index`: ↓ or ↑ once per stop between, the
+ * row `Submit` (or `Next`) being one, between the free-text option and the rule.
+ */
+export function arrowsTo(menu: ChoiceMenu, index: number): string {
+  const stops = menu.options.map((o) => o.top);
+  if (menu.submit !== null) stops.push(menu.submit);
+  stops.sort((a, b) => a - b);
+  const from = stops.indexOf(menu.submitCursor ? (menu.submit as number) : (menu.options.find((o) => o.cursor)?.top ?? -1));
+  const to = stops.indexOf(menu.options[index].top);
+  if (from < 0 || to < 0) return '';
+  return to > from ? '\x1b[B'.repeat(to - from) : '\x1b[A'.repeat(from - to);
 }
 
 /** One part of a question of several, on its tabs row. */
