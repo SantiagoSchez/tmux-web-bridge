@@ -1,39 +1,8 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
 import { test } from 'node:test';
 import { composerHides, composerKey, composerShows, ctrlSeq, endsPrefixHold, findInputBox, markerLayout, markerView, UPLOAD_DIR, uploadedName, uploadName } from '../../shared/composer.js';
 import { keySeq } from '../../shared/keybar.js';
-
-/**
- * A screen captured from Claude Code with `capture-pane -e` (server/src/fixtures/composer), as the
- * panel's reader gives it: one string per row, without escape codes, and the cells written faint
- * (SGR 2, the empty box's placeholder) blanked.
- */
-function screen(name: string): string[] {
-  const ansi = readFileSync(join(import.meta.dirname, 'fixtures', 'composer', `${name}.ansi`), 'utf8');
-  const rows: string[] = [];
-  let row = '';
-  let faint = false;
-  for (let i = 0; i < ansi.length; i++) {
-    const c = ansi[i];
-    if (c === '\x1b') {
-      const m = /^\x1b\[([0-9;:]*)([A-Za-z])/.exec(ansi.slice(i));
-      if (!m) continue;
-      i += m[0].length - 1;
-      if (m[2] !== 'm') continue;
-      for (const p of (m[1] || '0').split(';')) {
-        if (p === '2') faint = true;
-        else if (p === '0' || p === '22') faint = false;
-      }
-    } else if (c === '\n') {
-      rows.push(row);
-      row = '';
-    } else row += faint ? ' ' : c;
-  }
-  if (row) rows.push(row);
-  return rows;
-}
+import { screen } from './fixtures/screen.js';
 
 test('an empty box: the text area after ❯, nothing in it, the placeholder ignored', () => {
   const rows = screen('2.1.337-empty');
@@ -233,6 +202,48 @@ test('no composer while a choice menu is on screen, even with a box drawn under 
   const menuOverBox = ['Do you want to proceed?', '❯ 1. Yes', '  2. No', '─'.repeat(40), '❯ ', '─'.repeat(40)];
   assert.ok(findInputBox(menuOverBox));
   assert.equal(composerShows({ ...claude, rows: menuOverBox }), null);
+});
+
+test('the composer covers a question\'s empty free-text option under the cursor, from its label on', () => {
+  assert.deepEqual(composerShows({ ...claude, rows: screen('2.1.337-question-single-free-empty') }), {
+    top: 24,
+    height: 1,
+    left: 5,
+    right: 0,
+    markers: [],
+    text: '',
+    answer: { multi: false },
+  });
+  assert.deepEqual(composerShows({ ...claude, rows: screen('2.1.337-question-multi-free-empty') }), {
+    top: 23,
+    height: 1,
+    left: 9,
+    right: 0,
+    markers: [],
+    text: '',
+    answer: { multi: true },
+  });
+});
+
+test('over a free-text option holding an answer, the composer takes its text', () => {
+  const text = (name: string) => {
+    const box = composerShows({ ...claude, rows: screen(name) });
+    return box && { text: box.text, height: box.height, answer: box.answer };
+  };
+  assert.deepEqual(text('2.1.337-question-single-free-typed'), { text: 'morado', height: 1, answer: { multi: false } });
+  assert.deepEqual(text('2.1.337-question-multi-free-typed'), { text: 'kiwi', height: 1, answer: { multi: true } });
+  // The mark of a chosen answer is not part of it.
+  assert.deepEqual(text('2.1.337-question-single-chosen-free'), { text: 'morado', height: 1, answer: { multi: false } });
+  assert.deepEqual(text('2.1.337-question-single-free-wrapped'), {
+    text: 'morado oscuro, casi negro, con reflejos azules cuando le da la luz de la tarde en verano',
+    height: 2,
+    answer: { multi: false },
+  });
+});
+
+test('no composer over a question whose cursor is on another option', () => {
+  assert.equal(composerShows({ ...claude, rows: screen('2.1.337-question-single') }), null);
+  assert.equal(composerShows({ ...claude, rows: screen('2.1.337-question-multi-checked') }), null);
 });
 
 test('a box missing for less than 100 ms never hides the composer, whatever tmux reports', () => {

@@ -6,7 +6,7 @@
 //      2. Yes, and don't ask again for this command
 //      3. No, and tell Claude what to do differently (esc)
 //
-// Shared by the web app (answer buttons) and the hub (notification actions).
+// Shared by the web app (the areas over the options, the composer) and the hub (notification actions).
 // Plain functions: imported at runtime by both sides.
 
 export interface Choice {
@@ -24,7 +24,14 @@ export interface ChoicePrompt {
 
 const ANSI = /\x1b\[[0-9;:?]*[ -/]*[@-~]|\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)|\x1b[()][A-Z0-9]|\x1b[=>]/g;
 const BOX = /^[\s│┃|╭╮╰╯─━]+|[\s│┃|╭╮╰╯─━]+$/g;
-const OPTION = /^(❯|›|>)?\s*(\d{1,2})[.)]\s+(.+)$/;
+/** A row that starts an option: `❯ 1. Rojo`, `  2. [✔] Fresa`, `│ ❯ 1. Yes`; the label may be empty (a blank placeholder). */
+const OPTION = /^([\s│┃|]*?)(❯|›|>)?\s*(\d{1,2})[.)](?= |$) ?(\[[ ✔✓x×]\](?= |$) ?)?(.*)$/;
+/** The rule between a question's own options and «Chat about this». */
+const RULE = /^\s*[─━]{10,}\s*$/;
+/** The row of a multiple-choice question that moves on: `Submit` alone, `Next` in a question of several parts. */
+const SUBMIT = /^\s{3,}(?:Submit|Next)\s*$/;
+/** A row that goes on with the option above: its description, or its wrapped text. */
+const CONTINUES = /^[│┃|]?\s{3,}\S/;
 
 function hash(s: string): string {
   let h = 5381;
@@ -32,41 +39,165 @@ function hash(s: string): string {
   return h.toString(16);
 }
 
-/** The choice menu at the bottom of a pane's screen, or null if there is none. */
-export function parseChoices(screen: string, bottomLines = 24): ChoicePrompt | null {
-  const lines = screen.replace(ANSI, '').split('\n').map((l) => l.replace(BOX, ''));
-  while (lines.length && !lines[lines.length - 1]) lines.pop();
-  const start = Math.max(0, lines.length - bottomLines);
+/** One option of a choice menu on a pane's rows. */
+export interface MenuOption {
+  /** The digit that picks it. */
+  key: string;
+  /** Its first row. */
+  top: number;
+  /** Its rows: its first one, and its description or its wrapped text. */
+  height: number;
+  /** The column its label starts at, after the number and a checkbox. */
+  left: number;
+  /** The text of its first row after the number and a checkbox; empty for a free-text option whose placeholder is blank. */
+  label: string;
+  /** The cursor (`❯`) is on it. */
+  cursor: boolean;
+  /** In a multiple-choice question, whether its box is checked; undefined in any other menu. */
+  checked?: boolean;
+  /** The option the owner writes an answer in («Type something»): the last one before the rule that sets off «Chat about this». */
+  free: boolean;
+}
 
-  const found: { line: number; n: number; label: string; selected: boolean }[] = [];
-  for (let i = start; i < lines.length; i++) {
+/** A choice menu on a pane's rows, as the panel lays its areas over it. */
+export interface ChoiceMenu {
+  options: MenuOption[];
+  /** The row `Submit` (or `Next`) of a multiple-choice question, or null. */
+  submit: number | null;
+}
+
+interface Found extends MenuOption {
+  n: number;
+  /** What follows the number, checkbox included, as the hub's notifications read it. */
+  text: string;
+}
+
+/** The menu among the last `bottomLines` rows that are not blank: its options and the rows around them. */
+function findMenu(rows: string[], bottomLines: number): { options: Found[]; submit: number | null } | null {
+  const lines = rows.map((l) => l.replace(/\s*[│┃|]\s*$/, ''));
+  let end = lines.length;
+  while (end && !lines[end - 1].trim()) end--;
+  const start = Math.max(0, end - bottomLines);
+
+  const found: Found[] = [];
+  for (let i = start; i < end; i++) {
     const m = OPTION.exec(lines[i]);
-    if (m) found.push({ line: i, n: Number(m[2]), label: m[3].trim(), selected: !!m[1] });
+    if (!m) continue;
+    let height = 1;
+    while (i + height < end) {
+      const next = lines[i + height];
+      if (OPTION.test(next) || RULE.test(next) || SUBMIT.test(next) || !CONTINUES.test(next)) break;
+      height++;
+    }
+    found.push({
+      n: Number(m[3]),
+      key: m[3],
+      top: i,
+      height,
+      left: lines[i].length - m[5].length,
+      label: m[5].trim(),
+      text: `${m[4] ?? ''}${m[5]}`.trim(),
+      cursor: !!m[2],
+      checked: m[4] ? m[4][1] !== ' ' : undefined,
+      free: false,
+    });
   }
 
-  // The last run 1, 2, 3... with at most 3 lines between options (room for descriptions).
-  let best: typeof found = [];
+  // The last run 1, 2, 3... with at most 3 rows between an option's last row and the next option.
+  let best: Found[] = [];
   for (let i = 0; i < found.length; i++) {
     if (found[i].n !== 1) continue;
     const run = [found[i]];
     for (let j = i + 1; j < found.length; j++) {
       const prev = run[run.length - 1];
-      if (found[j].n === prev.n + 1 && found[j].line - prev.line <= 4) run.push(found[j]);
-      else if (found[j].line - prev.line > 4) break;
+      const gap = found[j].top - (prev.top + prev.height);
+      if (found[j].n === prev.n + 1 && gap <= 3) run.push(found[j]);
+      else if (gap > 3) break;
     }
     if (run.length >= 2) best = run;
   }
   // A menu has a cursor; a numbered list in Claude's prose does not.
-  if (best.length < 2 || !best.some((o) => o.selected)) return null;
+  if (best.length < 2 || !best.some((o) => o.cursor)) return null;
+
+  let submit: number | null = null;
+  best.forEach((o, k) => {
+    const until = k + 1 < best.length ? best[k + 1].top : Math.min(end, o.top + o.height + 2);
+    for (let r = o.top + o.height; r < until; r++) {
+      if (RULE.test(lines[r]) && k + 1 < best.length) o.free = true;
+      if (SUBMIT.test(lines[r])) submit = r;
+    }
+  });
+  return { options: best, submit };
+}
+
+/** The choice menu on a pane's rows (the cells written faint already blank), with where each option sits, or null. */
+export function choiceMenu(rows: string[], bottomLines = 24): ChoiceMenu | null {
+  const menu = findMenu(rows, bottomLines);
+  if (!menu) return null;
+  return { options: menu.options.map(({ n: _n, text: _text, ...o }) => o), submit: menu.submit };
+}
+
+/** One part of a question of several, on its tabs row. */
+export interface QuestionTab {
+  /** Its columns, from `left` up to `right` (not included): its mark and label with a space on each side. */
+  left: number;
+  right: number;
+  /** Its header, without the mark before it (`☐`, `☒`, `✔`). */
+  label: string;
+  /** It is the part on screen. */
+  current: boolean;
+}
+
+/** The tabs row of a question of several parts: `←  ☐ Color  ☐ Frutas  ✔ Submit  →`. */
+export interface QuestionTabs {
+  /** The columns of `←` (the part before) and `→` (the part after). */
+  back: number;
+  forward: number;
+  tabs: QuestionTab[];
+}
+
+/**
+ * The tabs on a question's tabs row, or null when the row is not one. Claude Code draws the part on
+ * screen with a background colour, which the row's text does not hold: `highlighted` says, for a
+ * column, whether its cell has one.
+ */
+export function questionTabs(row: string, highlighted: (col: number) => boolean): QuestionTabs | null {
+  const text = row.trimEnd();
+  const back = text.indexOf('←');
+  if (back < 0 || text.slice(0, back).trim() || !text.endsWith('→')) return null;
+  const forward = text.length - 1;
+  const tabs: QuestionTab[] = [];
+  // The tabs are set apart by two spaces or more.
+  const part = /\S+(?: \S+)*/g;
+  const inner = text.slice(back + 1, forward);
+  for (let m = part.exec(inner); m; m = part.exec(inner)) {
+    const start = back + 1 + m.index;
+    const end = start + m[0].length;
+    const left = start - 1;
+    const right = end + 1;
+    let current = false;
+    for (let c = left; c < right && !current; c++) current = highlighted(c);
+    tabs.push({ left, right, label: m[0].replace(/^[☐☒✔✓]\s+/, ''), current });
+  }
+  return tabs.length ? { back, forward, tabs } : null;
+}
+
+/** The choice menu at the bottom of a pane's screen, or null if there is none. */
+export function parseChoices(screen: string, bottomLines = 24): ChoicePrompt | null {
+  const rows = screen.replace(ANSI, '').split('\n');
+  const menu = findMenu(rows, bottomLines);
+  if (!menu) return null;
+  const best = menu.options;
+  const lines = rows.map((l) => l.replace(BOX, ''));
 
   let question: string | undefined;
-  for (let i = best[0].line - 1; i >= Math.max(0, best[0].line - 5); i--) {
+  for (let i = best[0].top - 1; i >= Math.max(0, best[0].top - 5); i--) {
     const l = lines[i].trim();
     if (l && !OPTION.test(l)) {
       question = l;
       break;
     }
   }
-  const choices = best.map((o) => ({ key: String(o.n), label: o.label.replace(/\s{2,}/g, ' ').slice(0, 90), selected: o.selected }));
+  const choices = best.map((o) => ({ key: o.key, label: o.text.replace(/\s{2,}/g, ' ').slice(0, 90), selected: o.cursor }));
   return { question, choices, fingerprint: hash(`${question ?? ''}\n${choices.map((c) => `${c.key}.${c.label}`).join('\n')}`) };
 }

@@ -3,7 +3,7 @@
 // what the panel decides and the hub agrees on: where the box is on screen, when the composer
 // shows, what each key does in it, and its limits. Plain functions: imported by web and server.
 
-import { parseChoices } from './choices.js';
+import { choiceMenu, type MenuOption } from './choices.js';
 import { type FileType, fileType } from './file-types.js';
 import { applyMods, keySeq } from './keybar.js';
 import { runsClaudeCode } from './panes.js';
@@ -83,6 +83,11 @@ export interface InputBox {
   markers: string[];
   /** What follows the markers: a row as long as the wrap width runs on into the next one, any other row ends a line. */
   text: string;
+  /**
+   * Set when this is not the input box but a question's free-text option, the one the cursor is on:
+   * what is sent there answers the question. `multi`: a multiple-choice question.
+   */
+  answer?: { multi: boolean };
 }
 
 const RULE = /^─{10,}$/;
@@ -176,14 +181,32 @@ export interface ComposerState {
 }
 
 /**
- * The box the composer covers, or null when it does not show: only over Claude Code at its live
- * end, with no choice menu on screen, and only while the box holds nothing after its markers.
- * It never takes the box's text: while the box holds some, the keys go to the terminal. While its
+ * A question's free-text option as the composer covers it: from its label on, its text being its rows
+ * joined, without the ` ✔` Claude Code writes after a chosen answer (at the end of its first row).
+ */
+function answerBox(rows: string[], option: MenuOption): InputBox {
+  const text = rows
+    .slice(option.top, option.top + option.height)
+    .map((r, i) => (i === 0 ? r.slice(option.left) : r).replace(/\s+✔\s*$/, '').trim())
+    .filter(Boolean)
+    .join(' ');
+  return { top: option.top, height: option.height, left: option.left, right: 0, markers: [], text, answer: { multi: option.checked !== undefined } };
+}
+
+/**
+ * What the composer covers, or null when it does not show: only over Claude Code at its live end.
+ * With a choice menu on screen, only over a question's free-text option under the cursor, with the
+ * text it holds. Otherwise over the input box, only while it holds nothing after its markers: it
+ * never takes the box's text, and while the box holds some the keys go to the terminal. While its
  * own send is on its way, the box holding the sent text is still its box, so the text never shows.
  */
 export function composerShows(o: ComposerState): InputBox | null {
   if (!o.enabled || !runsClaudeCode(o.pane) || o.pane.inMode || o.scrolledBack || !o.fits) return null;
-  if (parseChoices(o.rows.join('\n'))) return null;
+  const menu = choiceMenu(o.rows);
+  if (menu) {
+    const at = menu.options.find((option) => option.cursor);
+    return at?.free ? answerBox(o.rows, at) : null;
+  }
   const box = findInputBox(o.rows);
   return box && (box.text === '' || o.sending) ? box : null;
 }

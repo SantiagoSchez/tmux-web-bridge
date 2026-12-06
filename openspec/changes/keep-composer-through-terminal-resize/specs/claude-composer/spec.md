@@ -50,7 +50,7 @@ What the composer holds SHALL be kept on the device per machine and pane, so lea
 
 ### Requirement: The options of a choice menu can be tapped
 
-While a choice menu (a question, a permission, a plan approval) is on screen at the pane's live end, each of its numbered options, with the rows of its description, SHALL take a tap or a click on every device and SHALL type its number into the pane. The option's text SHALL stay readable. In a multiple-choice question the row «Submit» SHALL take a tap too and SHALL move on to the next part.
+While a choice menu (a question, a permission, a plan approval) is on screen at the pane's live end, each of its numbered options, with the rows of its description, SHALL take a tap or a click on every device and SHALL type its number into the pane. The option's text SHALL stay readable. In a multiple-choice question the row «Submit» («Next» when more parts follow) SHALL take a tap too and SHALL move on to the next part.
 
 #### Scenario: A single-choice question on a phone
 
