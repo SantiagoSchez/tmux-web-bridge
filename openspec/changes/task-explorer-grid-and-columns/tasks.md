@@ -71,7 +71,7 @@
 
 <!-- ka-step: 6 -->
 
-- [ ] 8.1 Run `/opsx:verify` and fix what it reports through the artifacts
+- [x] 8.1 Run `/opsx:verify` and fix what it reports through the artifacts. Done: the four requirements are implemented (`TaskExplorer.tsx`, `shared/task-explorer.ts`, `server/src/settings.ts`), the shared logic and the setting have their tests, the UI scenarios were checked by hand in 5.5; D1 to D6 followed (D5 updated during 5.4); nothing to fix
 - [ ] 8.2 Run `/ka:adversarial-review task-explorer-grid-and-columns`: it applies because the change has a spec delta. Record it with `ka review-rounds record <file> --source pre-pr`, ask its questions, and fix its blockers through the artifacts
 - [ ] 8.3 Open the pull request with `/ka:commit --pr`
 - [ ] 8.4 Run `/ka:review-pr` in rounds until `ka review-rounds gate` passes, and send the pending suggestions to `ka-evaluator`
