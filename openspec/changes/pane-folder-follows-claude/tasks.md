@@ -71,7 +71,10 @@
 
 - [x] 7.1 Run `/opsx:verify` and fix what it reports through the artifacts.
   - Completeness: the 3 requirements of `pane-folder` are implemented (`host-kit/tmux-window-title.sh` `note_cwd` and `cmd_refresh`, `server/src/host.ts` `parse`); the open tasks were the steps after this one. Correctness: one warning, two scenarios covered only by construction, fixed through tasks 4.4 and 4.5. Coherence: D1 to D4 followed; no pattern deviation.
-- [ ] 7.2 Run `/ka:adversarial-review pane-folder-follows-claude`: it applies because the change has a spec delta. Record its block with `ka review-rounds record <file> --source pre-pr`, ask its QUESTION findings, and fix its blockers through the artifacts.
+- [x] 7.2 Run `/ka:adversarial-review pane-folder-follows-claude`: it applies because the change has a spec delta. Record its block with `ka review-rounds record <file> --source pre-pr`, ask its QUESTION findings, and fix its blockers through the artifacts.
+  - Recorded as the pre-pr round on `d467310` (its categories mapped to the ones `ka` takes): no CRITICAL or REQUIRED, one QUESTION, four suggestions, one nitpick.
+  - R1-01 (subagents' tool hooks move `@claude_cwd`): the owner took it as a problem, escalated; fixed through the spec (scenario «A subagent works in another worktree»), design D5 and tasks 3.4 to 3.6, re-verified, committed in `caecb85`. The host-kit standards' «A Claude Code hook» says it, with `/ka:update-docs`, as the review's missing class asked.
+  - The nitpick (the proposal promised one changelog entry per layer) fixed in the proposal. R1-02 to R1-05 wait for the evaluator with the pull request review's suggestions.
 - [ ] 7.3 Open the pull request with `/ka:commit --pr`.
 - [ ] 7.4 Run `/ka:review-pr` in rounds as the bounded review loop says; tick this task only once `ka review-rounds gate` passes and the pending suggestions have gone through `ka-evaluator`.
 
