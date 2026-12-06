@@ -12,7 +12,8 @@ const STATUS_LABEL = { open: 'Conectado', connecting: 'Conectando…', closed: '
 
 /**
  * Top bar of the list: app name, hub link status, the menu of the views (highlighted while
- * the windows view is open), the mute bell, live connections counter, settings.
+ * the windows view is open), the «Tareas» board, the mute bell, live connections counter,
+ * settings. The five buttons share one width (`--topbar-btn`).
  */
 export function Header() {
   const count = connections.value.length;
@@ -46,6 +47,9 @@ export function Header() {
         >
           <IconChevronDown />
         </button>
+        <button class="icon-btn" aria-label="Tareas" title={`Tareas (${shortcutLabel('tasks')})`} onClick={openTasks}>
+          <IconBoard />
+        </button>
         <MuteButton />
         <ConnectionsButton count={count} />
         <button class="icon-btn" aria-label="Ajustes" onClick={openSettings}>
@@ -58,7 +62,7 @@ export function Header() {
 
 /**
  * The views that do not fit in the bar: the windows view (its entry closes it while it is
- * open), the «Tareas» board and «Actividad».
+ * open) and «Actividad». The «Tareas» board has its own button in the bar.
  */
 function viewsMenu(): void {
   const gridOpen = route.value.name === 'grid';
@@ -67,7 +71,6 @@ function viewsMenu(): void {
     title: 'Más vistas',
     items: [
       { label: gridOpen ? 'Cerrar la vista de ventanas' : 'Vista de ventanas', icon: <IconGrid />, run: toggleGrid },
-      { label: 'Tareas', icon: <IconBoard />, run: openTasks },
       { label: 'Actividad', icon: <IconActivity />, run: () => (sheet.value = 'activity') },
     ],
   };

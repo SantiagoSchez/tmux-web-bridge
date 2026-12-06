@@ -36,6 +36,12 @@ The top bar of the list SHALL show, among its buttons, the «Más vistas» chevr
 - **WHEN** the owner looks at the top bar
 - **THEN** every button of the bar shows whole, the «Tareas» button included
 
+#### Scenario: The list at its narrowest on a computer
+
+- **GIVEN** the list's column on a computer at its narrowest, with something pending
+- **WHEN** the owner looks at the top bar
+- **THEN** every button of the bar shows whole, and the pending count shows whole in the place of the app's name, without covering any button
+
 #### Scenario: Buttons of one width
 
 - **GIVEN** the panel shows the list, on a phone or in the list's column on a computer, with 2 connections

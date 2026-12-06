@@ -726,9 +726,13 @@ h3 {
   align-items: center;
   gap: 4px;
 }
-/* The narrow chevron with the menu of the views. */
-.topbar .icon-btn.chevron-btn {
-  width: 22px;
+/* The bar's buttons share one width, narrower at each of the bar's steps below. Set on the
+   bar's children: a container query cannot style the container itself. */
+.topbar > * {
+  --topbar-btn: var(--tap);
+}
+.topbar .icon-btn {
+  width: var(--topbar-btn);
 }
 .icon-btn {
   display: inline-flex;
@@ -832,6 +836,13 @@ h3 {
 }
 .conn-count {
   font: 600 14px var(--mono);
+}
+/* In the bar, as wide as its other buttons: the icon and the count side by side inside. */
+.topbar .conn-btn {
+  width: var(--topbar-btn);
+  min-width: 0;
+  padding: 0;
+  gap: 4px;
 }
 .conn-btn.conn-many {
   color: var(--peach);
@@ -3677,7 +3688,7 @@ textarea.text-input {
 }
 
 
-/* A narrow header (a phone, or the sidebar): its buttons (grid and its chevron, bell, Trello, connections, settings) take the room the words would. */
+/* A narrow header (a phone, or the sidebar): its buttons (the views' chevron, the board, bell, connections, settings) take the room the words would. */
 .topbar {
   container-type: inline-size;
 }
@@ -3685,11 +3696,8 @@ textarea.text-input {
   .pill-word {
     display: none;
   }
-  .topbar .icon-btn {
-    width: 38px;
-  }
-  .topbar .conn-btn {
-    padding: 0 8px;
+  .topbar > * {
+    --topbar-btn: 38px;
   }
 }
 /* Narrower still (the desktop sidebar, 340px, with the button that folds it and Trello's): tighter
@@ -3701,16 +3709,45 @@ textarea.text-input {
   .topbar .topbar-actions {
     gap: 0;
   }
-  .topbar .icon-btn {
-    width: 32px;
-  }
-  .topbar .icon-btn.chevron-btn {
-    width: 18px;
+  .topbar > * {
+    --topbar-btn: 32px;
   }
   .topbar .conn-btn {
-    gap: 4px;
-    min-width: 34px;
-    padding: 0 6px;
+    gap: 2px;
+  }
+  .topbar .conn-btn svg {
+    width: 15px;
+    height: 15px;
+  }
+  .topbar .conn-count {
+    font-size: 12px;
+  }
+}
+/* The list at its narrowest on a computer (240px): every button still whole, and a pending
+   count takes the place of the app's name instead of covering the buttons. */
+@container (max-width: 300px) {
+  .topbar > * {
+    --topbar-btn: 28px;
+  }
+  .topbar .brand {
+    gap: 3px;
+  }
+  .topbar .brand-name {
+    font-size: 16px;
+  }
+  .topbar .brand:has(.pill) .brand-name {
+    display: none;
+  }
+  .topbar .conn-btn {
+    gap: 1px;
+  }
+  .topbar .conn-btn svg {
+    width: 14px;
+    height: 14px;
+  }
+  .topbar .conn-count {
+    font-size: 11px;
+    letter-spacing: -0.04em;
   }
 }
 /* What does not fit is cut from the name, never the count. */
