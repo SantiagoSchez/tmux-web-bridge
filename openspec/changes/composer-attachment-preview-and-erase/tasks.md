@@ -61,7 +61,7 @@
 
 - [x] 8.1 Run `/opsx:verify` and fix what it reports through the artifacts. Done: no requirement left unimplemented; D2 now says the check waits for the cursor to stay 80 ms, and the proposal's impact names the wrapped placeholders; the web scenarios rest on the manual checks of 4.2 and 5.4, the project having no web tests
 - [x] 8.2 Run `/ka:adversarial-review composer-attachment-preview-and-erase`: it applies because the change has a spec delta. Record it with `ka review-rounds record <file> --source pre-pr`, ask its questions in one `AskUserQuestion`, and fix its blockers through the artifacts. Done: recorded as the pre-PR round; no questions; its REQUIRED finding (a seek re-sent while the last was in flight) fixed through D2, D3, two scenarios and tasks 5.6 to 5.9; its suggestions and nitpicks on the pane, the erase's end, the preview and `void` fixed in the same tasks
-- [ ] 8.3 Open the pull request with `/ka:commit --pr`
+- [x] 8.3 Open the pull request with `/ka:commit --pr`. Done: PR #162
 - [ ] 8.4 Run `/ka:review-pr` in rounds until `ka review-rounds gate` passes, and send the pending suggestions to `ka-evaluator`
 
 ## 9. Update the feature catalogue
