@@ -74,7 +74,7 @@
 - [x] 8.1 Run `/opsx:verify` and fix what it reports through the artifacts. Done: the four requirements are implemented (`TaskExplorer.tsx`, `shared/task-explorer.ts`, `server/src/settings.ts`), the shared logic and the setting have their tests, the UI scenarios were checked by hand in 5.5; D1 to D6 followed (D5 updated during 5.4); nothing to fix
 - [x] 8.2 Run `/ka:adversarial-review task-explorer-grid-and-columns`: it applies because the change has a spec delta. Record it with `ka review-rounds record <file> --source pre-pr`, ask its questions, and fix its blockers through the artifacts. Done: recorded at 0e0c55b; no blocker and no question; three suggestions (R1-01 to R1-03) wait for the evaluator; the two nitpicks fixed before the pull request (D4 states the 150 px tiles; the changelog splits into an `added` entry for hiding and a `changed` one for the grid and the columns)
 - [x] 8.3 Open the pull request with `/ka:commit --pr`. Done: PR #155
-- [ ] 8.4 Run `/ka:review-pr` in rounds until `ka review-rounds gate` passes, and send the pending suggestions to `ka-evaluator`
+- [x] 8.4 Run `/ka:review-pr` in rounds until `ka review-rounds gate` passes, and send the pending suggestions to `ka-evaluator`. Done: round 1 at 8b5c028 approved (R1-04 and R1-05 resolved, no blocker), gate passed; `ka-evaluator` scored R1-01 3, R1-02 3, R1-03 4 (dropped) and R2-01 5, listed in the final review comment; nothing reached 8
 
 ## 9. Update the feature catalogue
 
@@ -88,7 +88,7 @@
 
 <!-- ka-step: 8 -->
 
-- [ ] 10.1 The project has no E2E suite, so this step does not apply. Record it here
+- [x] 10.1 The project has no E2E suite, so this step does not apply. Record it here. Recorded: not applicable
 
 ## 11. Human review
 
