@@ -57,9 +57,11 @@ Alternatives: Ctrl+A and Ctrl+E may be the machine's tmux prefix and never reach
 
 ### D3. One removal at a time
 
-While a removal is on its way, another request, from an X or a Backspace, is dropped. Its seek lasts at most two seconds from its first key. Once its Backspaces went, it lasts until the box shows exactly its markers less that one (a path redrawn half deleted is not the end), or two seconds after the Backspaces, which lets the keys through again if Claude Code never redraws. A held Backspace therefore removes one attachment per repeat that comes after the last removal shows, never two in one press.
+While a removal is on its way, another request, from an X or a Backspace, is dropped. Its seek lasts at most two seconds from its first key. Once its Backspaces went, it lasts until the box shows exactly its markers less that one (a path redrawn half deleted is not the end). Two seconds after the Backspaces, a box that shows anything else also ends it, which lets the keys through again when Claude Code redraws otherwise. A box that still shows the markers it had before the Backspaces is a screen that has not caught up with them: it holds the removal up to ten seconds after them (`ERASE_WAIT_MS`), so a press on that stale screen does not erase the attachment before. A held Backspace therefore removes one attachment per repeat that comes after the last removal shows, never two in one press.
 
-Alternatives: queueing the requests would replay a held key's repeats after the owner let go, removing more than the owner saw go.
+While a removal is on its way, the keys the composer sends to Claude Code wait for its end, and then go in the order they came: `TerminalView` holds back the bytes of `onTerminal` (an Enter from the empty composer, an arrow, Esc, a Ctrl key), and the composer's send waits on `removed()`, a promise `TerminalView` resolves when `removalStep` ends the removal or the view goes, before it reads its text and pastes it. A key between the seek and the Backspaces would move the cursor under the check; an Enter would send the attachment being removed, and a paste would land where the seek left the cursor, between the attachments. The text area keeps taking what the owner types meanwhile, and the send takes the text as it is when it goes. The held bytes go only while the removal's pane is still the one on screen: the terminal's input reaches the active pane, so after a switch they are dropped. The send names its own pane to the hub and still goes.
+
+Alternatives: queueing the removals would replay a held key's repeats after the owner let go, removing more than the owner saw go. Dropping a send asked during a removal would lose the owner's Enter with nothing on screen to say so.
 
 ### D4. The attachments reuse the terminal's preview and viewer
 
@@ -78,7 +80,7 @@ Alternatives: colours of their own outside the theme would need a second set for
 ## Risks / Trade-offs
 
 - [Claude Code changes how it keeps a pasted path, how its arrows cross a placeholder, or where its cursor shows] → D2 deletes only after seeing the cursor right after the marker, and gives up with End after four tries, so a press never deletes what it should not; the test fixtures record the 2.1.337 screens and cursors.
-- [A removal takes a screen round trip or two before it deletes] → on a slow connection the attachment goes a moment later, and no seek is sent while another may be on its way; with a round trip over two seconds the removal gives up and deletes nothing.
+- [A removal takes a screen round trip or two before it deletes] → on a slow connection the attachment goes a moment later, and no seek is sent while another may be on its way; with a round trip over two seconds the removal gives up and deletes nothing. A send asked meanwhile goes once the removal ends, up to ten seconds later when the screen never catches up.
 - [The row of attachments covers the last lines of Claude Code's output] → only while the box holds attachments, which the owner is about to send; one terminal row on a computer.
 - [A key typed in the terminal itself while a removal is on its way] → it can move the cursor under the seek; the check of D2 sees it and corrects, or gives up without deleting.
 - [The cursor of another pane] → the composer only covers the active pane, whose cursor is the one tmux draws.

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import { afterMarker, composerKey, composerShows, ctrlSeq, endsPrefixHold, eraseKeys, findInputBox, markerSpans, markerView, REMOVAL_MS, removalStep, SEEK_QUIET_MS, seekKeys, startRemoval, UPLOAD_DIR, uploadedName, uploadName } from '../../shared/composer.js';
+import { afterMarker, composerKey, composerShows, ctrlSeq, endsPrefixHold, ERASE_WAIT_MS, eraseKeys, findInputBox, markerSpans, markerView, REMOVAL_MS, removalStep, SEEK_QUIET_MS, seekKeys, startRemoval, UPLOAD_DIR, uploadedName, uploadName } from '../../shared/composer.js';
 import { keySeq } from '../../shared/keybar.js';
 
 /**
@@ -330,6 +330,25 @@ test('an erase ends only once the box shows its markers less that one, not with 
   assert.notEqual(half.removal, null);
   assert.equal(half.send, '');
   assert.equal(removalStep(erased.removal!, threeScreen(at(23, 26), '%1', ['[Image #1]', '[Image #2]']), 150).removal, null);
+});
+
+test('an erase holds while the screen still shows the markers from before its Backspaces, up to the longer wait', () => {
+  const r = startRemoval(threeScreen(END), 2, '[Image #2]', 0)!;
+  const erased = removalStep(r, threeScreen(END), 0);
+  assert.equal(erased.send, eraseKeys('[Image #2]'));
+  // A round trip over two seconds: the screen has not caught up, and a second press must not erase [Image #1] too.
+  const stale = removalStep(erased.removal!, threeScreen(END), REMOVAL_MS + 30);
+  assert.notEqual(stale.removal, null);
+  assert.equal(stale.send, '');
+  assert.equal(stale.wait, ERASE_WAIT_MS - REMOVAL_MS - 30);
+  assert.equal(removalStep(stale.removal!, threeScreen(END), ERASE_WAIT_MS).removal, null);
+});
+
+test('past the limit, an erase whose box shows anything else ends', () => {
+  const r = startRemoval(threeScreen(AFTER_NOTAS), 1, NOTAS, 0)!;
+  const erased = removalStep(r, threeScreen(AFTER_NOTAS), 0);
+  const half = threeScreen(at(40, 26), '%1', ['[Image #1]', NOTAS.slice(0, -10), '[Image #2]']);
+  assert.equal(removalStep(erased.removal!, half, REMOVAL_MS).removal, null);
 });
 
 test('another pane on screen ends the removal with nothing sent', () => {

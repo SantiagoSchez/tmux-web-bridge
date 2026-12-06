@@ -276,6 +276,8 @@ export function eraseKeys(marker: string): string {
 
 /** The longest a seek lasts from its first key, and an erase from its Backspaces (D2 and D3 of the composer's attachments). */
 export const REMOVAL_MS = 2000;
+/** The longest an erase holds while the box still shows the markers it had before its Backspaces: a screen that has not caught up with them (D3). */
+export const ERASE_WAIT_MS = 10_000;
 /** A cursor that has moved is looked at once it has stayed this long on a cell. */
 export const SEEK_QUIET_MS = 80;
 /** The seeks a removal sends before it gives up. */
@@ -330,13 +332,17 @@ export function startRemoval(s: RemovalScreen | null, index: number, marker: str
  * SEEK_TRIES. It gives up with End, having deleted nothing, when the cursor has not moved REMOVAL_MS after
  * the start, a seek would send nothing, or the marker is no longer at its place; it then still holds its
  * place for REMOVAL_MS, as End may be on its way. After the Backspaces it ends once the box shows its
- * markers less that one, or REMOVAL_MS after them. Another pane on screen ends it with nothing sent.
+ * markers less that one, or REMOVAL_MS after them; while the box still shows the markers it had before
+ * them, up to ERASE_WAIT_MS after them. Another pane on screen ends it with nothing sent.
  */
 export function removalStep(r: Removal, s: RemovalScreen | null, now: number): RemovalStep {
   if (s && s.pane !== r.pane) return { removal: null, send: '', wait: null };
   if (r.erasedAt !== null) {
-    const done = !r.gaveUp && s !== null && s.markers.join('\n') === r.before.filter((_, i) => i !== r.index).join('\n');
-    const left = r.erasedAt + REMOVAL_MS - now;
+    const shown = s?.markers.join('\n');
+    const done = !r.gaveUp && shown === r.before.filter((_, i) => i !== r.index).join('\n');
+    // The box as it was before the Backspaces: the screen has not caught up with them yet.
+    const stale = !r.gaveUp && shown === r.before.join('\n');
+    const left = r.erasedAt + (stale ? ERASE_WAIT_MS : REMOVAL_MS) - now;
     return done || left <= 0 ? { removal: null, send: '', wait: null } : { removal: r, send: '', wait: left };
   }
   const giveUp: RemovalStep = { removal: { ...r, erasedAt: now, gaveUp: true }, send: keySeq('end'), wait: REMOVAL_MS };

@@ -55,6 +55,8 @@ interface Props {
   onSend: (phase: 'start' | 'sent' | 'over') => void;
   /** Removes the attachment shown as `marker` at this index of the box (its X, or Backspace with the composer empty); the terminal seeks and deletes it. */
   onRemove: (index: number, marker: string) => void;
+  /** Resolves once no removal is on its way: the send waits on it, so its paste and Enter never land during one. */
+  removed: () => Promise<void>;
   /** The mouse rests on an attachment: its preview, as over it in the terminal. */
   hover: (e: MouseEvent, marker: string) => void;
   /** The mouse left an attachment, or the attachments changed: the preview goes. */
@@ -73,7 +75,7 @@ interface Props {
  * Enter only when Claude Code takes it. Mounted by TerminalView only while composerShows finds
  * the box, keyed by pane.
  */
-export function Composer({ host, pane, place, markers, prompt, font, inputRef, tmuxPrefix, onTerminal, onPasted, onSend, onRemove, hover, leave, open, aside, onFocus }: Props) {
+export function Composer({ host, pane, place, markers, prompt, font, inputRef, tmuxPrefix, onTerminal, onPasted, onSend, onRemove, removed, hover, leave, open, aside, onFocus }: Props) {
   const [value, setValue] = useState(() => draftOf(host, pane));
   const [lines, setLines] = useState(1);
   const [busy, setBusy] = useState(false);
@@ -119,10 +121,19 @@ export function Composer({ host, pane, place, markers, prompt, font, inputRef, t
   }, [value, place.cellH, place.width, place.inset, place.maxRows]);
 
   const submit = async (send: boolean) => {
-    const text = inputRef.current?.value ?? value;
-    if (busy || !text.trim()) return;
-    if (text.length > COMPOSER_MAX_CHARS) return toast(`El mensaje pasa de ${COMPOSER_MAX_CHARS} caracteres`, 'error');
+    const asked = inputRef.current?.value ?? value;
+    if (busy || !asked.trim()) return;
+    if (asked.length > COMPOSER_MAX_CHARS) return toast(`El mensaje pasa de ${COMPOSER_MAX_CHARS} caracteres`, 'error');
     setBusy(true);
+    // The removal of an attachment on its way ends first: the paste would land between the attachments, and its Enter send the one going.
+    await removed();
+    // The text as it is now: the owner may have written on while the removal ended.
+    const text = inputRef.current?.value ?? value;
+    if (!text.trim() || text.length > COMPOSER_MAX_CHARS) {
+      setBusy(false);
+      if (text.trim()) toast(`El mensaje pasa de ${COMPOSER_MAX_CHARS} caracteres`, 'error');
+      return;
+    }
     // Out of the composer and its draft before the hub answers: the paste can empty Claude Code's box,
     // and a composer shown again from the draft meanwhile must not hold the sent text.
     update('');

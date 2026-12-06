@@ -4,7 +4,7 @@
 
 ### Requirement: The X removes an attachment
 
-Each attachment in the row above the composer SHALL have an X that removes that attachment's marker, and only it, from Claude Code's box, wherever Claude Code's cursor was, leaving the cursor at the end of the box and the keyboard where it was. The composer SHALL delete nothing until it has seen Claude Code's cursor right after that marker. A press of an X that comes before the last removal shows on screen SHALL do nothing.
+Each attachment in the row above the composer SHALL have an X that removes that attachment's marker, and only it, from Claude Code's box, wherever Claude Code's cursor was, leaving the cursor at the end of the box and the keyboard where it was. The composer SHALL delete nothing until it has seen Claude Code's cursor right after that marker. A press of an X that comes before the last removal shows on screen SHALL do nothing, for up to ten seconds after that removal's keys went.
 
 #### Scenario: Removing an attachment in the middle
 
@@ -47,6 +47,28 @@ Each attachment in the row above the composer SHALL have an X that removes that 
 - **GIVEN** `[Image #1]` and an uploaded `notas.txt` above the composer
 - **WHEN** the owner clicks the X of `notas.txt` twice before the box shows it gone
 - **THEN** only `notas.txt` is removed
+
+#### Scenario: A removal that shows late
+
+- **GIVEN** `[Image #1]` and `[Image #2]` above an empty composer, and a connection whose screen shows Claude Code's Backspace more than two seconds after it went
+- **WHEN** the owner presses Backspace twice before the box shows `[Image #2]` gone
+- **THEN** only `[Image #2]` is removed
+
+### Requirement: The composer's keys wait for a removal
+
+While the removal of an attachment is on its way, the keys the composer sends to Claude Code, its send included, SHALL wait until the removal ends, and then go in the order they came. The keys for the terminal SHALL be dropped when another pane is on screen by then, and the send SHALL still go to its own pane.
+
+#### Scenario: Sending right after an X
+
+- **GIVEN** `[Image #1]` and an uploaded `notas.txt` above the composer, holding «mira esto»
+- **WHEN** the owner clicks the X of `notas.txt` and presses Enter before the box shows it gone
+- **THEN** Claude Code receives `[Image #1]` and «mira esto» in one message, without the path
+
+#### Scenario: Enter right after an X with the composer empty
+
+- **GIVEN** `[Image #1]` and an uploaded `notas.txt` above an empty composer
+- **WHEN** the owner clicks the X of `notas.txt` and presses Enter before the box shows it gone
+- **THEN** Claude Code sends `[Image #1]` alone
 
 ## MODIFIED Requirements
 

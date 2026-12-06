@@ -841,6 +841,14 @@ export function TerminalView({ host, session, window, pane, above }: Props) {
   };
   /** Bytes from the composer (composerKey): the prefix starts a hold. */
   const composerTerminal = (seq: string) => {
+    // After the removal of an attachment on its way (D3): a key now would move Claude Code's cursor under its check, or send what it removes.
+    // It goes only to the pane it was typed for, which the removal's is: another pane on screen drops it.
+    const from = removal.current?.pane;
+    if (from !== undefined) {
+      return void removed().then(() => {
+        if (screenSeen.current?.pane === from) composerTerminal(seq);
+      });
+    }
     sendRaw(seq);
     if (seq === prefixSeq.current) armNextKey(true);
   };
@@ -1564,8 +1572,18 @@ export function TerminalView({ host, session, window, pane, above }: Props) {
     const step = removalStep(r, screenSeen.current, performance.now());
     removal.current = step.removal;
     if (step.send && r.pane === pane.id) sendRaw(step.send);
-    if (step.removal && step.wait !== null) removalTimer.current = setTimeout(() => stepRemoval.current(), step.wait);
+    if (!step.removal) endRemovalWaits();
+    else if (step.wait !== null) removalTimer.current = setTimeout(() => stepRemoval.current(), step.wait);
   };
+  /** What waits for the removal on its way to end: the composer's keys and its send, in the order they came (D3). */
+  const removalWaits = useRef<(() => void)[]>([]);
+  const endRemovalWaits = () => {
+    const waits = removalWaits.current;
+    removalWaits.current = [];
+    for (const done of waits) done();
+  };
+  /** Resolves once no removal is on its way: at once when none is, else when `removalStep` ends it or the view goes. */
+  const removed = (): Promise<void> => (removal.current ? new Promise((done) => removalWaits.current.push(done)) : Promise.resolve());
   /** The latest step, for `detect` and the timer. */
   const stepRemoval = useRef(stepRemovalNow);
   stepRemoval.current = stepRemovalNow;
@@ -1590,7 +1608,8 @@ export function TerminalView({ host, session, window, pane, above }: Props) {
     const at = composerOrigin();
     setTimeout(() => {
       if (mine !== attachmentHover.current) return;
-      const path = v.path !== undefined ? Promise.resolve(v.path) : hoverPath(at, v.image!);
+      const path = v.path !== undefined ? Promise.resolve(v.path) : v.image !== undefined ? hoverPath(at, v.image) : null;
+      if (!path) return;
       void path
         .then((p) => {
           if (mine !== attachmentHover.current) return;
@@ -1625,6 +1644,9 @@ export function TerminalView({ host, session, window, pane, above }: Props) {
       clearTimeout(hideTimer.current);
       clearTimeout(coverTimer.current);
       clearTimeout(removalTimer.current);
+      // Nothing is left to wait for: a send asked during the removal still goes.
+      removal.current = null;
+      endRemovalWaits();
     },
     [],
   );
@@ -1745,6 +1767,7 @@ export function TerminalView({ host, session, window, pane, above }: Props) {
             onPasted={composerPasted}
             onSend={composerSend}
             onRemove={removeAttachment}
+            removed={removed}
             hover={hoverAttachment}
             leave={leaveAttachment}
             open={openAttachment}
