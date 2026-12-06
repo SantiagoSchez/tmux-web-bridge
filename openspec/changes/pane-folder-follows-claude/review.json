@@ -1,0 +1,27 @@
+{
+  "version": 1,
+  "pr": null,
+  "budget": {
+    "maxRounds": 3,
+    "extensions": [],
+    "resets": []
+  },
+  "rounds": [],
+  "findings": [],
+  "escapes": [
+    {
+      "id": "E01",
+      "source": "manual",
+      "finding": null,
+      "path": "server/src/host.ts",
+      "line": 194,
+      "commit": "0a3de0e150e0a78f1203207cbebf11d84fc5003a",
+      "pr": null,
+      "reason": "A pane's folder came only from tmux's pane_current_path, the folder of the foreground process group, which is the launching shell's when claude runs without job control: the panel showed the main folder's branch while Claude worked in a worktree",
+      "round": null,
+      "category": null,
+      "at": "2026-12-06T13:13:58.933Z"
+    }
+  ],
+  "outcome": null
+}
