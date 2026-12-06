@@ -16,9 +16,8 @@ export interface Prefs {
   skipPermissions: boolean;
   /** The list of spaces: with each window's folder and git worktree or branch, or one short line per row. */
   listView: 'detailed' | 'compact';
-  /** The explorer of «Tareas»: the last board or repository opened, whole, which «Añadir» opens it on, and the list shown on each Trello board. */
+  /** The explorer of «Tareas»: the last board or repository opened, whole, which «Añadir» opens it on. */
   taskPlace: ExplorerPlace | null;
-  trelloLists: Record<string, string>;
   /** Where the tasks of each board or repository went last (keyed «trello:<board id>» or «github:<owner/name>»): the machine, the folder, and the last base branch of a worktree. */
   taskLaunch: Record<string, { host: string; target: { folder: string; sub?: string }; base?: string }>;
   /** Tasks start in a new worktree. */
@@ -43,7 +42,7 @@ export interface Prefs {
 }
 
 const DEFAULTS: Prefs = { termFontSize: 13, collapsedHosts: [], collapsedSessions: [], silenceWhilePresent: false, theme: 'dark', skipPermissions: false, listView: 'detailed',
-  taskPlace: null, trelloLists: {}, taskLaunch: {}, taskWorktree: false, worktreeBases: {}, sidebarCollapsed: false, scratchpadsCollapsed: false, listWidth: COLUMN_DEFAULT.list, padsWidth: COLUMN_DEFAULT.pads, scheduledFolded: false, scratchpad: 0, shortcuts: {}, composer: true };
+  taskPlace: null, taskLaunch: {}, taskWorktree: false, worktreeBases: {}, sidebarCollapsed: false, scratchpadsCollapsed: false, listWidth: COLUMN_DEFAULT.list, padsWidth: COLUMN_DEFAULT.pads, scheduledFolded: false, scratchpad: 0, shortcuts: {}, composer: true };
 const KEY = 'tmux-web-bridge:prefs';
 
 function load(): Prefs {

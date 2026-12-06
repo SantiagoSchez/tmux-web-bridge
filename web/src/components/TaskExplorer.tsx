@@ -1,21 +1,26 @@
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import { columnName, githubOrigin, openTaskOf } from '../../../shared/board';
-import type { GitHubInfo, GitHubIssueSummary, GitHubRepo, TaskOrigin, TrelloBoard, TrelloList } from '../../../shared/types';
+import { labelColumns, placeKey as keyOf, splitHidden } from '../../../shared/task-explorer';
+import type { GitHubInfo, GitHubIssueSummary, GitHubRepo, TrelloBoard, TrelloList } from '../../../shared/types';
 import { api } from '../api';
-import { prefs, setPref } from '../prefs';
-import { tasks, taskLayer, type ExplorerItem as Item, type ExplorerPlace as Place } from '../state';
+import { setPref } from '../prefs';
+import { hubSettings, tasks, taskLayer, toast, wsStatus, type ExplorerItem as Item, type ExplorerPlace as Place } from '../state';
 import { fold } from '../../../shared/text';
 import { ago } from '../time';
+import { hub } from '../ws';
 import { Sheet } from './Sheet';
 import { TaskForm } from './TaskForm';
-import { IconReload } from './icons';
+import { IconChevronDown, IconEyeOff, IconReload } from './icons';
 import { loadTrelloInfo, trelloInfo } from './TrelloSettings';
 
 // The explorer of the «Tareas» board: the Trello boards and GitHub repositories the panel's
-// accounts reach, a board's cards or a repository's issues with their details, and the task
-// form for the one chosen.
+// accounts reach as a grid (the ones hidden on any device under «Ocultos»), a board's lists or
+// a repository's labels as columns of cards or issues with their details, and the task form
+// for the one chosen.
 
-const placeKey = (p: Place) => (p.kind === 'trello' ? `trello:${p.board.id}` : `github:${p.repo.repo}`);
+const placeKey = (p: Place) => (p.kind === 'trello' ? keyOf('trello', p.board.id) : keyOf('github', p.repo.repo));
+const boardKey = (b: TrelloBoard) => keyOf('trello', b.id);
+const repoKey = (r: GitHubRepo) => keyOf('github', r.repo);
 
 /**
  * The explorer, as a sheet over the board: from the boards and repositories down to the form.
@@ -36,7 +41,44 @@ export function TaskExplorer() {
   return <Places open={open} close={close} />;
 }
 
-/** The boards and the repositories, the latest updated first, each under its origin. */
+/**
+ * Hides a board or a repository on every device, or shows it again: the hub keeps the whole
+ * list and sends it to every panel. Shown here at once; without the socket, nothing changes.
+ */
+function setHidden(key: string, hide: boolean): void {
+  const settings = hubSettings.value;
+  if (wsStatus.value !== 'open' || !settings) return toast('Sin conexión con el servidor central: no se ha cambiado', 'error');
+  const rest = settings.explorerHidden.filter((k) => k !== key);
+  const explorerHidden = hide ? [...rest, key] : rest;
+  hubSettings.value = { ...settings, explorerHidden };
+  hub.send({ t: 'settings', settings: { explorerHidden } });
+}
+
+/** A board or a repository: a tile that opens it, with a button in its corner to hide it or, under «Ocultos», to show it again. */
+function PlaceTile({ name, hint, hidden, onOpen, onToggle }: { name: string; hint: string; hidden: boolean; onOpen: () => void; onToggle: () => void }) {
+  return (
+    <li class={`place-tile ${hidden ? 'is-hidden' : ''}`}>
+      <button class="place-open" onClick={onOpen}>
+        <span class="place-name">{name}</span>
+        <span class="project-hint">{hint}</span>
+      </button>
+      {hidden ? (
+        <button class="btn btn-small place-toggle" aria-label={`Mostrar ${name}`} onClick={onToggle}>
+          Mostrar
+        </button>
+      ) : (
+        <button class="icon-btn place-toggle" aria-label={`Ocultar ${name}`} title="Ocultar" onClick={onToggle}>
+          <IconEyeOff />
+        </button>
+      )}
+    </li>
+  );
+}
+
+const boardHint = (b: TrelloBoard) => (b.updatedAt ? `Actualizado ${ago(Date.parse(b.updatedAt))}` : 'Trello');
+const repoHint = (r: GitHubRepo) => `${r.private ? 'Privado · ' : ''}Actualizado ${ago(Date.parse(r.updatedAt))}`;
+
+/** The boards and the repositories as tiles, the latest updated first, each under its origin; the hidden ones folded at the end. */
 function Places({ open, close }: { open: (p: Place) => void; close: () => void }) {
   const trello = trelloInfo.value;
   const [github, setGithub] = useState<GitHubInfo | null>(null);
@@ -54,8 +96,20 @@ function Places({ open, close }: { open: (p: Place) => void; close: () => void }
     if (github?.configured) api<GitHubRepo[]>('/api/github/repos').then(setRepos, (err: Error) => setRepos(err.message));
   }, [github?.configured]);
 
+  const hiddenKeys = hubSettings.value?.explorerHidden ?? [];
+  const trelloSplit = splitHidden(Array.isArray(boards) ? boards : [], boardKey, hiddenKeys);
+  const githubSplit = splitHidden(Array.isArray(repos) ? repos : [], repoKey, hiddenKeys);
+  const hiddenCount = trelloSplit.hidden.length + githubSplit.hidden.length;
+
+  const boardTile = (b: TrelloBoard, hidden: boolean) => (
+    <PlaceTile key={b.id} name={b.name} hint={boardHint(b)} hidden={hidden} onOpen={() => open({ kind: 'trello', board: b })} onToggle={() => setHidden(boardKey(b), !hidden)} />
+  );
+  const repoTile = (r: GitHubRepo, hidden: boolean) => (
+    <PlaceTile key={r.repo} name={r.repo} hint={repoHint(r)} hidden={hidden} onOpen={() => open({ kind: 'github', repo: r })} onToggle={() => setHidden(repoKey(r), !hidden)} />
+  );
+
   return (
-    <Sheet title="Añadir una tarea" subtitle="Elige un tablero o un repositorio" class="trello-sheet" onClose={close}>
+    <Sheet title="Añadir una tarea" subtitle="Elige un tablero o un repositorio" class="trello-sheet places-sheet" onClose={close}>
       <h3 class="explorer-group">Trello</h3>
       {!trello ? (
         <p class="dim pad">Cargando…</p>
@@ -65,19 +119,10 @@ function Places({ open, close }: { open: (p: Place) => void; close: () => void }
         <p class="settings-state small">{boards}</p>
       ) : !boards ? (
         <p class="dim pad">Cargando tableros…</p>
+      ) : !trelloSplit.shown.length ? (
+        <p class="dim pad">{boards.length ? 'Todos los tableros están en «Ocultos».' : 'La cuenta no tiene tableros abiertos.'}</p>
       ) : (
-        <ul class="menu">
-          {boards.map((b) => (
-            <li key={b.id}>
-              <button class="menu-item" onClick={() => open({ kind: 'trello', board: b })}>
-                <span class="project-text">
-                  <span class="project-name">{b.name}</span>
-                  {b.updatedAt && <span class="project-hint">Actualizado {ago(Date.parse(b.updatedAt))}</span>}
-                </span>
-              </button>
-            </li>
-          ))}
-        </ul>
+        <ul class="place-grid">{trelloSplit.shown.map((b) => boardTile(b, false))}</ul>
       )}
       <h3 class="explorer-group">GitHub</h3>
       {!github ? (
@@ -88,21 +133,22 @@ function Places({ open, close }: { open: (p: Place) => void; close: () => void }
         <p class="settings-state small">{repos}</p>
       ) : !repos ? (
         <p class="dim pad">Cargando repositorios…</p>
+      ) : !githubSplit.shown.length ? (
+        <p class="dim pad">{repos.length ? 'Todos los repositorios están en «Ocultos».' : 'La cuenta no llega a ningún repositorio.'}</p>
       ) : (
-        <ul class="menu">
-          {repos.map((r) => (
-            <li key={r.repo}>
-              <button class="menu-item" onClick={() => open({ kind: 'github', repo: r })}>
-                <span class="project-text">
-                  <span class="project-name">{r.repo}</span>
-                  <span class="project-hint">
-                    {r.private ? 'Privado · ' : ''}Actualizado {ago(Date.parse(r.updatedAt))}
-                  </span>
-                </span>
-              </button>
-            </li>
-          ))}
-        </ul>
+        <ul class="place-grid">{githubSplit.shown.map((r) => repoTile(r, false))}</ul>
+      )}
+      {hiddenCount > 0 && (
+        <details class="explorer-hidden">
+          <summary>
+            <IconChevronDown />
+            Ocultos · {hiddenCount}
+          </summary>
+          <ul class="place-grid">
+            {trelloSplit.hidden.map((b) => boardTile(b, true))}
+            {githubSplit.hidden.map((r) => repoTile(r, true))}
+          </ul>
+        </details>
       )}
     </Sheet>
   );
@@ -116,7 +162,14 @@ const summary = (md: string) =>
     .trim()
     .slice(0, 240);
 
-/** The cards of a board (by list) or the issues of a repository, with a search over all of them. */
+/** A column of the board: a Trello list, or a GitHub label (null: the issues without one). */
+interface Column {
+  key: string;
+  name: string;
+  items: Item[];
+}
+
+/** The cards of a board by list, or the issues of a repository by label, as columns; a search looks through all of them. */
 function PlaceItems({ place, pick, back, close }: { place: Place; pick: (i: Item) => void; back: () => void; close: () => void }) {
   const [lists, setLists] = useState<TrelloList[] | null>(null);
   const [issues, setIssues] = useState<GitHubIssueSummary[] | null>(null);
@@ -136,25 +189,26 @@ function PlaceItems({ place, pick, back, close }: { place: Place; pick: (i: Item
   };
   useEffect(load, [placeKey(place)]);
 
-  // Every card of the board, or every issue, as items.
-  const all = useMemo<Item[] | null>(() => {
+  // The columns with their items: a board's lists in order, or a repository's labels.
+  const columns = useMemo<Column[] | null>(() => {
     if (place.kind === 'trello') {
       if (!lists) return null;
       const board = { id: place.board.id, name: place.board.name };
-      return lists.flatMap((l) =>
-        l.cards.map((c) => ({
+      return lists.map((l) => ({
+        key: l.id,
+        name: l.name,
+        items: l.cards.map((c) => ({
           origin: { kind: 'trello', card: c.id, shortLink: c.url.replace(/\/+$/, '').split('/').pop() ?? '', idShort: c.idShort, board, title: c.name, url: c.url },
           number: c.idShort,
           labels: c.labels,
           people: c.members,
           desc: c.desc,
           updatedAt: c.updatedAt,
-          list: l.name,
         })),
-      );
+      }));
     }
     if (!issues) return null;
-    return issues.map((i) => ({
+    const items: Item[] = issues.map((i) => ({
       origin: githubOrigin(i),
       number: i.number,
       labels: i.labels,
@@ -162,31 +216,33 @@ function PlaceItems({ place, pick, back, close }: { place: Place; pick: (i: Item
       desc: i.body,
       updatedAt: i.updatedAt,
     }));
+    return labelColumns(items).map((c) => ({ key: c.label === null ? '' : `label:${c.label}`, name: c.label ?? 'Sin etiqueta', items: c.items }));
   }, [lists, issues]);
 
-  // A search looks through every item: by number (#12, 12) or by title, accents aside.
+  // A search looks through every item: by number (#12, 12) or by title, accents aside. Each
+  // column keeps its matches, and a column without any is left out.
   const q = fold(query.trim());
   const found = useMemo(() => {
-    if (!q || !all) return null;
+    if (!q || !columns) return null;
     const num = /^#?\d+$/.test(q) ? Number(q.replace('#', '')) : null;
-    return all.filter((i) => (num !== null ? i.number === num : fold(i.origin.title).includes(q)));
-  }, [q, all]);
+    const matches = (i: Item) => (num !== null ? i.number === num : fold(i.origin.title).includes(q));
+    const shown = columns.map((c) => ({ ...c, items: c.items.filter(matches) })).filter((c) => c.items.length);
+    // An issue under two labels is one match.
+    const count = new Set(shown.flatMap((c) => c.items.map((i) => i.number))).size;
+    return { shown, count };
+  }, [q, columns]);
+  const shown = found?.shown ?? columns ?? [];
 
-  // A board shows one list at a time (remembered per board) unless searching.
-  const boardId = place.kind === 'trello' ? place.board.id : '';
-  const listId = (boardId && prefs.value.trelloLists[boardId]) || '';
-  const list = lists?.find((l) => l.id === listId) ?? lists?.find((l) => l.cards.length) ?? lists?.[0] ?? null;
-  const shown = found ?? (place.kind === 'trello' ? (all ?? []).filter((i) => i.list === list?.name) : (all ?? []));
-
-  const title = place.kind === 'trello' ? place.board.name : place.repo.repo;
+  const trello = place.kind === 'trello';
+  const title = trello ? place.board.name : place.repo.repo;
   return (
-    <Sheet title={title} subtitle={place.kind === 'trello' ? 'Trello' : 'GitHub'} class="trello-sheet" back={{ label: 'Tableros y repositorios', onClick: back }} onClose={close}>
+    <Sheet title={title} subtitle={trello ? 'Trello' : 'GitHub'} class="columns-sheet" back={{ label: 'Tableros y repositorios', onClick: back }} onClose={close}>
       <div class="trello-top">
         <input
           class="text-input"
           type="search"
           value={query}
-          placeholder={place.kind === 'trello' ? 'Buscar una tarjeta (título o número)' : 'Buscar un issue (título o número)'}
+          placeholder={trello ? 'Buscar una tarjeta (título o número)' : 'Buscar un issue (título o número)'}
           aria-label="Buscar"
           autocomplete="off"
           onInput={(e) => setQuery(e.currentTarget.value)}
@@ -195,68 +251,63 @@ function PlaceItems({ place, pick, back, close }: { place: Place; pick: (i: Item
           <IconReload />
         </button>
       </div>
-      {place.kind === 'trello' && lists && !found && (
-        <div class="trello-lists" role="tablist" aria-label="Listas">
-          {lists.map((l) => (
-            <button
-              key={l.id}
-              role="tab"
-              aria-selected={l.id === list?.id}
-              class={`pchip ${l.id === list?.id ? 'on' : ''}`}
-              onClick={() => setPref('trelloLists', { ...prefs.value.trelloLists, [boardId]: l.id })}
-            >
-              {l.name} <span class="dim">{l.cards.length}</span>
-            </button>
-          ))}
-        </div>
+      {found && (
+        <p class="dim small trello-found">
+          {found.count} {trello ? `tarjeta${found.count === 1 ? '' : 's'} en todo el tablero` : `issue${found.count === 1 ? '' : 's'}`}
+        </p>
       )}
       {error ? (
         <p class="settings-state">{error}</p>
-      ) : !all ? (
-        <p class="dim pad">{place.kind === 'trello' ? 'Cargando tarjetas…' : 'Cargando issues…'}</p>
+      ) : !columns ? (
+        <p class="dim pad">{trello ? 'Cargando tarjetas…' : 'Cargando issues…'}</p>
       ) : !shown.length ? (
-        <p class="dim pad">{found ? 'Nada coincide.' : place.kind === 'trello' ? 'Esta lista no tiene tarjetas.' : 'Este repositorio no tiene issues abiertos.'}</p>
+        <p class="dim pad">{found ? 'Nada coincide.' : trello ? 'Este tablero no tiene listas abiertas.' : 'Este repositorio no tiene issues abiertos.'}</p>
       ) : (
-        <ul class="menu trello-cards">
-          {found && (
-            <li class="dim small trello-found">
-              {found.length} {place.kind === 'trello' ? `tarjeta${found.length === 1 ? '' : 's'} en todo el tablero` : `issue${found.length === 1 ? '' : 's'}`}
-            </li>
-          )}
-          {shown.map((i) => (
-            <ItemRow key={`${i.origin.kind}:${i.number}`} item={i} showList={!!found} pick={pick} />
+        <div class="task-columns" role="list" aria-label={trello ? 'Listas' : 'Etiquetas'}>
+          {shown.map((c) => (
+            <section key={c.key} class="task-column" role="listitem" aria-label={c.name}>
+              <h4 class="task-column-head">
+                <span class="task-column-name">{c.name}</span> <span class="dim">{c.items.length}</span>
+              </h4>
+              {c.items.length ? (
+                <ul class="task-column-items">
+                  {c.items.map((i) => (
+                    <ItemCard key={`${i.origin.kind}:${i.number}`} item={i} pick={pick} />
+                  ))}
+                </ul>
+              ) : (
+                <p class="dim small task-column-empty">{trello ? 'Sin tarjetas' : 'Sin issues'}</p>
+              )}
+            </section>
           ))}
-        </ul>
+        </div>
       )}
     </Sheet>
   );
 }
 
-/** A card or an issue: number, title, labels, people, the start of its description and its last update; one already on the board says where. */
-function ItemRow({ item, showList, pick }: { item: Item; showList: boolean; pick: (i: Item) => void }) {
+/** A card or an issue: labels, number and title, the start of its description, people and last update; one already on the board says where. */
+function ItemCard({ item, pick }: { item: Item; pick: (i: Item) => void }) {
   const open = openTaskOf(tasks.value, item.origin);
   const desc = summary(item.desc);
   return (
     <li>
-      <button class="menu-item explorer-item" disabled={!!open} onClick={() => pick(item)}>
-        <span class="trello-num">#{item.number}</span>
-        <span class="project-text">
-          <span class="project-name">{item.origin.title}</span>
-          {item.labels.length > 0 && (
-            <span class="trello-labels">
-              {item.labels.map((x, n) => (
-                <span key={n} class={`trello-label tl-${x.color ?? 'none'}`}>
-                  {x.name || ' '}
-                </span>
-              ))}
-            </span>
-          )}
-          {desc && <span class="explorer-desc">{desc}</span>}
-          <span class="project-hint">
-            {[showList && item.list, item.people.length ? item.people.join(', ') : null, `Actualizado ${ago(Date.parse(item.updatedAt))}`].filter(Boolean).join(' · ')}
+      <button class="task-card" disabled={!!open} onClick={() => pick(item)}>
+        {item.labels.length > 0 && (
+          <span class="trello-labels">
+            {item.labels.map((x, n) => (
+              <span key={n} class={`trello-label tl-${x.color ?? 'none'}`}>
+                {x.name || ' '}
+              </span>
+            ))}
           </span>
-          {open && <span class="explorer-on-board">Ya en {columnName(open.column)}</span>}
+        )}
+        <span class="task-card-title">
+          <span class="trello-num">#{item.number}</span> {item.origin.title}
         </span>
+        {desc && <span class="explorer-desc">{desc}</span>}
+        <span class="project-hint">{[item.people.length ? item.people.join(', ') : null, `Actualizado ${ago(Date.parse(item.updatedAt))}`].filter(Boolean).join(' · ')}</span>
+        {open && <span class="explorer-on-board">Ya en {columnName(open.column)}</span>}
       </button>
     </li>
   );

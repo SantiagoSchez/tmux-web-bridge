@@ -416,6 +416,12 @@ export interface HubSettings {
   /** The «Tareas» board's limits and its pause. */
   tasks: TaskSettings;
   /**
+   * The Trello boards and GitHub repositories the explorer of «Tareas» shows under «Ocultos»,
+   * as «trello:<board id>» or «github:<owner>/<name>» (see shared/task-explorer.ts). A patch
+   * replaces the whole list.
+   */
+  explorerHidden: string[];
+  /**
    * The mute of the top bar's bell, or null when not muted. Only the hub sets it
    * (ClientMessage `mute` and `unmute`): a settings patch cannot.
    */

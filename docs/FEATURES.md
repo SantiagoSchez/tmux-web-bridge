@@ -820,7 +820,7 @@ Si el comando se ejecuta en un panel que no tiene ninguna tarea en Doing, no cam
 ### Los tableros y repositorios de las cuentas del panel
 <!-- capability: work-item-explorer; requirement: the-explorer-lists-the-boards-and-repositories-the-accounts-reach -->
 
-El botón «Añadir» del tablero abre un explorador con los tableros abiertos de la cuenta de Trello del panel y los repositorios a los que llega su token de GitHub, cada grupo bajo su origen y con los cambiados más recientemente primero. Si falta una de las cuentas, su grupo lo dice y señala dónde se añade (⚙️ Ajustes › Trello o ⚙️ Ajustes › GitHub).
+El botón «Añadir» del tablero abre un explorador con los tableros abiertos de la cuenta de Trello del panel y los repositorios a los que llega su token de GitHub, en una rejilla de fichas. Cada grupo va bajo su origen, con los cambiados más recientemente primero. Si falta una de las cuentas, su grupo lo dice y señala dónde se añade (⚙️ Ajustes › Trello o ⚙️ Ajustes › GitHub).
 
 ### El explorador abre en el último tablero o repositorio
 <!-- capability: work-item-explorer; requirement: the-explorer-opens-on-the-last-board-or-repository -->
@@ -830,13 +830,25 @@ Cada dispositivo recuerda el último tablero o repositorio que abriste en el exp
 ### Cada tarjeta o issue con sus detalles
 <!-- capability: work-item-explorer; requirement: the-explorer-shows-each-card-or-issue-with-its-details -->
 
-Un tablero enseña sus tarjetas abiertas por listas; un repositorio, sus issues abiertos, sin las pull requests. Cada uno enseña su título, su número, sus etiquetas, sus miembros o personas asignadas, el principio de la descripción y cuándo cambió por última vez. Si ya tiene una tarea en Inbox o en Doing, lo dice y no se puede añadir otra. Un buscador filtra por título o por número («#12»).
+Al abrir un tablero o un repositorio, sus tarjetas o sus issues se ven en columnas, como en Trello. Un tablero de Trello enseña sus listas abiertas en su orden, cada una con sus tarjetas abiertas. Un repositorio de GitHub agrupa sus issues abiertos, sin las pull requests, en una columna por etiqueta, por orden alfabético: un issue con varias etiquetas aparece en cada una de sus columnas, y los que no tienen ninguna van a una última columna «Sin etiqueta».
+
+Cada tarjeta o issue enseña su título, su número, sus etiquetas, sus miembros o personas asignadas, el principio de la descripción y cuándo cambió por última vez. Si ya tiene una tarea en Inbox o en Doing, lo dice y no se puede añadir otra. Un buscador filtra por título o por número («#12») en todas las columnas a la vez: cada columna se queda con lo que coincide y las que no tienen nada desaparecen mientras se busca.
 
 ### Elegir una tarjeta o un issue abre el formulario
 <!-- capability: work-item-explorer; requirement: choosing-an-item-opens-the-task-form -->
 
 Al elegir una tarjeta o un issue se abre el formulario de la tarea: la máquina y la carpeta (las carpetas de «Nuevo espacio» de cada máquina; una máquina desconectada no se puede elegir), el prompt sacado de la plantilla de ⚙️ Ajustes › Trello o ⚙️ Ajustes › GitHub, la opción de un worktree nuevo con su nombre y su rama base, y «Saltarse los permisos», con los botones «A la cola» y «Ejecutar ya». El formulario recuerda la última máquina, carpeta y rama base de cada tablero de Trello y de cada repositorio de GitHub.
 
+
+### Tableros y repositorios ocultos en todos los dispositivos
+<!-- capability: work-item-explorer; requirement: the-owner-can-hide-boards-and-repositories-on-every-device -->
+
+Cada ficha del explorador tiene un botón en la esquina para ocultar su tablero o su repositorio. Los ocultos salen de su grupo y pasan a una sección plegada «Ocultos», al final del explorador, que dice cuántos hay. Desde ahí se siguen pudiendo abrir, y «Mostrar» devuelve cada uno a su grupo, en su sitio según su último cambio. Al principio no hay nada oculto, y un tablero o un repositorio nuevo aparece en su grupo. El servidor central guarda la lista, así que lo que ocultas en el móvil tampoco se ve en el ordenador.
+
+### Las columnas se recorren con el dedo en el móvil
+<!-- capability: work-item-explorer; requirement: the-board-of-columns-scrolls-sideways-on-a-phone -->
+
+En el móvil, las columnas se recorren deslizando el dedo hacia los lados y se detienen al principio de cada una. Cada columna es algo más estrecha que la pantalla, para que se vea asomar la siguiente, y sus tarjetas o issues se desplazan arriba y abajo por su cuenta. En una pantalla ancha, las columnas se ven una al lado de otra, tantas como quepan.
 ## Tareas desde tarjetas de Trello
 
 ### El agente pone a su ventana un nombre sacado de la tarjeta
@@ -1626,7 +1638,7 @@ Claude Code a veces repinta la pantalla en dos partes, y durante un instante la 
 ### El campo nunca se queda el texto de la caja
 <!-- capability: claude-composer; requirement: the-composer-never-takes-the-box-s-text -->
 
-El campo nunca copia el texto de la caja de Claude Code ni borra nada en ella por su cuenta. Si la caja tiene texto, porque lo pegaste sin Enter, lo recuperaste del historial con ↑ o se escribió desde otro dispositivo, el campo se oculta y guarda lo suyo, y las teclas van al terminal para que edites ese texto en Claude Code. Cuando la caja vuelve a quedar vacía, el campo reaparece con su texto. Al abrir una ventana cuya caja ya tiene texto, el campo no sale.
+El campo nunca copia el texto de la caja de Claude Code ni borra nada en ella por su cuenta. Si la caja tiene texto, porque lo pegaste sin Enter, lo recuperaste del historial con ↑ o se escribió desde otro dispositivo, el campo se oculta y guarda lo suyo, y las teclas van al terminal para que edites ese texto en Claude Code. Cuando la caja vuelve a quedar vacía, el campo reaparece con su texto. Al abrir una ventana cuya caja ya tiene texto, el campo no sale. La única excepción es tu propio envío: mientras está en camino, el campo sigue tapando la caja aunque ya tenga el texto que envías (ver [El envío no se ve en la caja](#el-envío-no-se-ve-en-la-caja)).
 
 ### Solo se tapa la caja del panel activo
 <!-- capability: claude-composer; requirement: only-the-active-pane-s-box-is-covered -->
@@ -1642,6 +1654,11 @@ Con varias líneas, el campo crece hacia arriba sobre la conversación, con su p
 <!-- capability: claude-composer; requirement: sending-the-composer -->
 
 Al enviar, todo el texto del campo se pega de una vez en el panel, después de los adjuntos de la caja, como un solo pegado, aunque tenga varias líneas. El servidor central pulsa Enter solo si, justo antes, el panel tiene Claude Code esperando o terminado y fuera del modo copia. El texto sale del campo y de su borrador en cuanto se envía, sin esperar a la respuesta, así que el campo que reaparece no lo repite. Solo vuelve si el pegado falla, sin pisar lo que hayas escrito entretanto.
+
+### El envío no se ve en la caja
+<!-- capability: claude-composer; requirement: the-composer-covers-the-box-while-its-send-is-on-its-way -->
+
+Al enviar, el texto pasa unas décimas de segundo por la caja de Claude Code antes del Enter. Mientras el envío está en camino, el campo sigue tapando la caja aunque tenga ese texto, así que el envío se ve directo y el mensaje no asoma bajo el campo, tampoco si son varias líneas. La tapa dura hasta que responde el servidor central, como mucho unos segundos, y después, si se envió, hasta que Claude Code vacía su caja, como mucho un segundo más. Si Claude Code está trabajando y el texto se pega sin Enter, o el pegado falla, el campo se aparta en el acto y el texto queda a la vista en la caja. Un menú de opciones que aparezca durante el envío oculta el campo como siempre. Si el servidor central tarda más que ese límite, el texto se ve en la caja hasta que Claude Code lo toma, y el campo vuelve con la caja vacía.
 
 ### Enviar con el campo vacío
 <!-- capability: claude-composer; requirement: sending-with-the-composer-empty -->
@@ -1666,7 +1683,22 @@ Si el pegado falla porque la máquina no responde, el panel ya no existe o el te
 ### Los adjuntos se quedan en la caja
 <!-- capability: claude-composer; requirement: attachment-markers-stay-in-the-box -->
 
-Los adjuntos de la caja de Claude Code (`[Image #1]`, `[Pasted text #1]` y las rutas de los ficheros que sube el panel) se quedan en la caja y aparecen fijos al principio del campo, delante de lo que escribes, también la ruta larga de un fichero en una caja estrecha. Con el campo vacío, Retroceso va al terminal y borra el último adjunto. Si lo mantienes pulsado, borra tu texto y se para al llegar al campo vacío, así que el adjunto solo se va con otra pulsación.
+Los adjuntos de la caja de Claude Code (`[Image #1]`, `[Pasted text #1]` y las rutas de los ficheros que sube el panel) se quedan en la caja y aparecen fijos al principio del campo, delante de lo que escribes, también la ruta larga de un fichero en una caja estrecha. Con el campo vacío, Retroceso va al terminal y borra el último adjunto. Si lo mantienes pulsado, borra primero tu texto y después sigue con los adjuntos, uno a uno: con dos imágenes y «ab» escrito, borra «ab» y luego las dos imágenes. La ruta de un fichero subido la borra Claude Code letra a letra.
+
+### Los adjuntos, con su icono y un nombre corto
+<!-- capability: claude-composer; requirement: attachments-show-with-their-icon-and-a-short-name -->
+
+Cada adjunto fijo al principio del campo lleva el icono de su tipo, el mismo que le da el explorador de archivos: una imagen para `[Image #1]`, un fichero genérico para `[Pasted text #1 +50 lines]` y el de su tipo para un fichero subido desde el panel (imagen, PDF, código…). Un fichero subido se muestra solo con su nombre original, como `captura.png` o `informe.pdf`, sin la carpeta de subidas ni la fecha y el código que le añade el panel. Con el ratón, al pasar por encima se ve la ruta completa. `[Image #1]` y `[Pasted text #1 +50 lines]` conservan su texto. La caja de Claude Code no cambia: solo cambia cómo los dibuja el campo.
+
+### El texto empieza después de los adjuntos
+<!-- capability: claude-composer; requirement: the-text-starts-after-the-attachments -->
+
+Lo que escribes empieza justo después de los adjuntos, en su misma fila, mientras dejen sitio. Si ocupan la fila entera o más, por ejemplo cuatro imágenes en la pantalla de un móvil, el texto empieza en la fila de debajo y el campo crece una fila, así que lo que escribes siempre se ve dentro del campo, nunca bajo los adjuntos ni desplazado de lado, también en pantallas de ordenador de densidad normal o doble. Si llega un adjunto con texto ya escrito y la línea pasa a ocupar dos filas, el campo crece en el momento, sin esperar a la siguiente tecla.
+
+### Los adjuntos no se quedan los toques
+<!-- capability: claude-composer; requirement: the-attachments-leave-taps-to-the-composer -->
+
+Los adjuntos nunca se quedan un toque o un clic dirigido al botón de enviar, aunque lleguen por debajo de él, ni ensanchan la página: lo que pasa del borde derecho del campo se corta ahí. En el móvil, tocar un adjunto es como tocar el texto: el campo se queda el teclado.
 
 ### Las teclas en el ordenador
 <!-- capability: claude-composer; requirement: keys-on-a-computer -->
