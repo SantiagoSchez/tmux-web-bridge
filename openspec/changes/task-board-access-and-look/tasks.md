@@ -101,7 +101,7 @@
   - Ajustes › Carpetas, «Añadir carpeta» with `LEEME.txt` in preview and the machine list open: the first Escape closes the list (the focus back on the drop-down) and the preview stays; the second Escape closes the preview and the settings stay
   - On the board with its explorer open, Ctrl+Shift+L leaves the board and the explorer as they are; Escape closes the explorer, and Ctrl+Shift+L then closes the board back to the window
   - Over a window with Ajustes open, Ctrl+Shift+L does nothing: the window and Ajustes stay
-- [ ] 10.6 Commit the fix with `/ka:commit` once `pnpm --filter server test`, `pnpm --filter server typecheck` and `pnpm --filter web typecheck` pass
+- [x] 10.6 Commit the fix with `/ka:commit` once `pnpm --filter server test`, `pnpm --filter server typecheck` and `pnpm --filter web typecheck` pass
 - [ ] 10.7 Open the pull request with `/ka:commit --pr`
 - [ ] 10.8 Run `/ka:review-pr` in rounds until `ka review-rounds gate` passes, and send the pending suggestions to `ka-evaluator`
 
