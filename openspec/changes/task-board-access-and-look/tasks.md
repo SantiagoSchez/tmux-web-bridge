@@ -102,7 +102,7 @@
   - On the board with its explorer open, Ctrl+Shift+L leaves the board and the explorer as they are; Escape closes the explorer, and Ctrl+Shift+L then closes the board back to the window
   - Over a window with Ajustes open, Ctrl+Shift+L does nothing: the window and Ajustes stay
 - [x] 10.6 Commit the fix with `/ka:commit` once `pnpm --filter server test`, `pnpm --filter server typecheck` and `pnpm --filter web typecheck` pass
-- [ ] 10.7 Open the pull request with `/ka:commit --pr`
+- [x] 10.7 Open the pull request with `/ka:commit --pr`. Done: PR #159
 - [ ] 10.8 Run `/ka:review-pr` in rounds until `ka review-rounds gate` passes, and send the pending suggestions to `ka-evaluator`
 
 ## 11. Update the feature catalogue
