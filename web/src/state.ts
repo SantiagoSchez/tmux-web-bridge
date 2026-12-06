@@ -165,8 +165,6 @@ export interface ExplorerItem {
   people: string[];
   desc: string;
   updatedAt: string;
-  /** Its list, when a search shows the whole board. */
-  list?: string;
 }
 
 /**

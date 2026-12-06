@@ -17,16 +17,20 @@ const OWNER = /^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})$/;
 const NAME = /^[A-Za-z0-9._-]{1,100}$/;
 const NUMBER = /^[1-9]\d{0,9}$/;
 
+/** Whether a repository «owner/name» is spelled as GitHub allows it. */
+export function isRepoName(repo: string): boolean {
+  const parts = repo.split('/');
+  if (parts.length !== 2) return false;
+  const [owner, name] = parts;
+  return OWNER.test(owner) && NAME.test(name) && name !== '.' && name !== '..';
+}
+
 /**
  * An issue's repository («owner/name») and number, once checked to be GitHub's, or null:
  * only then do they go into an API path. The number may come as a string (a query string).
  */
 export function parseIssueRef(repo: unknown, number: unknown): { repo: string; number: number } | null {
-  if (typeof repo !== 'string') return null;
-  const parts = repo.split('/');
-  if (parts.length !== 2) return null;
-  const [owner, name] = parts;
-  if (!OWNER.test(owner) || !NAME.test(name) || name === '.' || name === '..') return null;
+  if (typeof repo !== 'string' || !isRepoName(repo)) return null;
   const text = typeof number === 'number' ? String(number) : number;
   if (typeof text !== 'string' || !NUMBER.test(text)) return null;
   return { repo, number: Number(text) };
