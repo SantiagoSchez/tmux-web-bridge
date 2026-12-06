@@ -10,6 +10,7 @@ import { hub } from '../ws';
 import { originNumber, originPlace, TaskForm } from './TaskForm';
 import { TaskExplorer } from './TaskExplorer';
 import { IconBack, IconClose, IconPlus } from './icons';
+import { Starfield } from './Starfield';
 
 // The «Tareas» mode: the board of tasks on Trello cards and GitHub issues, with Inbox, Doing
 // and Done, the queue's limits and its pause. The hub keeps the tasks and runs the queue
@@ -47,6 +48,7 @@ export function Tasks() {
 
   return (
     <div class="tb">
+      <Starfield />
       <header class="wv-head">
         {!desktop && (
           <button class="icon-btn" aria-label="Volver a la lista" onClick={closeTasks}>

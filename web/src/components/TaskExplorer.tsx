@@ -5,7 +5,7 @@ import type { GitHubInfo, GitHubIssueSummary, GitHubRepo, TrelloBoard, TrelloLis
 import { api } from '../api';
 import { setPref } from '../prefs';
 import { hubSettings, tasks, taskLayer, toast, wsStatus, type ExplorerItem as Item, type ExplorerPlace as Place } from '../state';
-import { fold } from '../text';
+import { fold } from '../../../shared/text';
 import { ago } from '../time';
 import { hub } from '../ws';
 import { Sheet } from './Sheet';

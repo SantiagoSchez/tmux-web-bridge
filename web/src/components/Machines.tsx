@@ -5,6 +5,7 @@ import { slugify } from '../../../shared/worktree';
 import { api } from '../api';
 import { dialog, hosts, hubSettings, machinesInfo, toast } from '../state';
 import { hub } from '../ws';
+import { Select } from './Select';
 
 // Ajustes › Máquinas: the machines of the hub (dataDir/hosts.json), added, edited and removed
 // here. Adding one: the hub's key goes into its authorized_keys (by hand: a line to paste),
@@ -131,14 +132,7 @@ function HubUrlPicker({ value, onChange }: { value: string; onChange: (v: string
     <label class="folder-name">
       <span class="dim small">Dirección del servidor central para los avisos del kit</span>
       {urls.length > 0 && (
-        <select class="text-input mono" value={known ? value : ''} onChange={(e) => onChange(e.currentTarget.value)}>
-          {urls.map((u) => (
-            <option key={u} value={u}>
-              {u}
-            </option>
-          ))}
-          <option value="">Otra…</option>
-        </select>
+        <Select class="text-input mono" value={known ? value : ''} options={[...urls.map((u) => ({ value: u, label: u })), { value: '', label: 'Otra…' }]} onChange={onChange} />
       )}
       {(!known || !urls.length) && (
         <input class="text-input mono" value={value} placeholder="https://…" autocapitalize="off" spellcheck={false} onInput={(e) => onChange(e.currentTarget.value)} />

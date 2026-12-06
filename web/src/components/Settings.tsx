@@ -131,7 +131,7 @@ function showStat(key: keyof MachineStatsShow, on: boolean): boolean {
 
 const SECTIONS: { id: SettingsTab; label: string; hint: string }[] = [
   { id: 'device', label: 'Dispositivo', hint: 'Tema, vista de la lista y notificaciones de este dispositivo' },
-  { id: 'shortcuts', label: 'Atajos', hint: 'Búsqueda, plegar, nota rápida y dictado' },
+  { id: 'shortcuts', label: 'Atajos', hint: 'Búsqueda, plegar, nota rápida, tablero y dictado' },
   { id: 'machines', label: 'Máquinas', hint: 'Añadir, editar y quitar máquinas; cuentas de Claude y su cambio automático, lista de espacios, carga de las máquinas, status line y actualizaciones' },
   { id: 'folders', label: 'Carpetas', hint: 'Las que ofrece «Nuevo espacio» en cada máquina' },
   { id: 'notifications', label: 'Notificaciones', hint: 'Horario de descanso sin notificaciones push' },
