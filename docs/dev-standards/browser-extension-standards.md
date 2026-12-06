@@ -4,14 +4,14 @@ The conventions of the `browser-extension` layer (browser-extension/**). The pri
 
 ## Stack
 
-- A Chrome extension, Manifest V3 (`static/manifest.json`): a content script on `https://trello.com/*`, a service worker and an options page. No runtime dependencies.
+- A Chrome extension, Manifest V3 (`static/manifest.json`): a content script on `https://trello.com/*` and `https://github.com/*`, a service worker and an options page. No runtime dependencies.
 - Vite through `scripts/build.mjs`: one self-contained IIFE per entry (`content`, `background`, `options`), target `chrome120`, not minified, into `dist/`. Content scripts cannot load modules, so the entries must not share chunks.
 - Tests with `node:test` and `node:assert/strict`, run by `tsx`.
 - A pnpm workspace package (`browser-extension`). It is not deployed: it is built by hand or by `.github/workflows/release.yml` on each release tag, and loaded unpacked in `chrome://extensions`.
 
 ## Structure
 
-- The hub side lives in the server layer: the routes and their auth hook in `server/src/index.ts`, the token store in `server/src/ext.ts`, the launch in `server/src/tasks.ts`, Trello in `server/src/trello.ts`. The API is documented in the root `README.md` («API de la extensión de Trello») and the extension in `browser-extension/README.md`.
+- The hub side lives in the server layer: the routes and their auth hook in `server/src/index.ts`, the token store in `server/src/ext.ts`, the launch in `server/src/tasks.ts`, Trello in `server/src/trello.ts`, GitHub in `server/src/github.ts`. The API is documented in the root `README.md` («API de la extensión de twb») and the extension in `browser-extension/README.md`.
 
 ## Boundaries
 
@@ -21,26 +21,29 @@ The conventions of the `browser-extension` layer (browser-extension/**). The pri
 ## Conventions
 
 - **One version for hub and extension.** `static/manifest.json` carries `"version": "0.0.0"`; `build.mjs` writes the repo's `VERSION` into `dist/manifest.json`. The extension is released with the hub, and its zip is attached to the GitHub release of the same tag.
-- **The API contract lives in `shared/types.ts`.** Request and response shapes of `/api/ext/*` are `Ext*` (and `TrelloCardContext`) types there, used by the server and the extension alike. Shared imports in the extension omit the `.js` extension (`'../../shared/types'`), and type-only imports use `import type`.
-- **The extension never talks to Trello.** Since 1.18 the hub holds the Trello key and token, reads the card, moves it to Doing and comments; the extension only calls the hub.
+- **The API contract lives in `shared/types.ts`.** Request and response shapes of `/api/ext/*` are `Ext*` (and `TrelloCardContext`, `GitHubIssueContext`) types there, used by the server and the extension alike. Shared imports in the extension omit the `.js` extension (`'../../shared/types'`), and type-only imports use `import type`.
+- **The extension never talks to Trello or GitHub.** The hub holds the Trello key and token and the GitHub token: it reads the card or the issue, moves the card to Doing or assigns the issue, and comments; the extension only calls the hub.
+- **One adapter per site.** `content.ts` holds one `Adapter` per site (its page CSS and its `scan()`), picked by `location.hostname`; the dialog, the toast and the service worker are shared. A launch carries a `Source` (`trello` with the card id, `github` with the repository and number), which `logic.ts` turns into a `LaunchItem`.
+- **GitHub issues are found by address.** The issue page and the links of the issue list are recognised by their path (`issueFromPath`, `issueFromHref`, `isIssueList`), never by GitHub's class names, which change with each redesign; a pull request's address matches none of them, so it gets no button. A `data-testid` is used only to place the button, and its absence puts the button floating.
 - **Hub calls go through the service worker.** `content.ts` sends a typed `Request` with `ask<T>()` (`chrome.runtime.sendMessage`) and gets a `Reply<T>` (`{ ok: true, data }` or `{ ok: false, error, setup? }`); `background.ts` dispatches it in `handle()` and returns `true` from the listener to answer asynchronously. The options page's own connection checks (`checkHub`, `checkTrello`) are the one place that fetches the hub elsewhere.
 - **Errors are Spanish sentences that say what to do.** A problem fixed in the options page (no URL or token, no host permission, a 401) is a `SetupError`, sent as `setup: true` so the dialog offers to open the options. A 404 from the hub means a hub older than the extension and says so. The hub's own `{ error }` body is shown as is.
 - **Host permission only for the hub's origin, only on a user gesture.** The manifest declares `optional_host_permissions`; the options page requests `hubPattern(hubUrl)` on the save click, and `hub()` checks `chrome.permissions.contains` before each call. `TWB_EXTRA_HOSTS` at build time is only for headless tests.
-- **Storage through `settings.ts`.** Only `chrome.storage.local`, under the keys `settings` and `memory`; every loader defaults each missing field, so data saved by an older version still loads.
-- **DOM built with `el()`.** Elements are created with the `el()` helper in `content.ts` and filled with `textContent`; `innerHTML` is used only for the static `ICON` constant. The dialog's markup and CSS stay inside the shadow root; the page gets only the card button's CSS.
-- **The open dialog keeps every key event from Trello.** Trello's shortcuts listen to `keypress` and `keyup` on `document`, besides `keydown`, and see the shadow root's host `div` as the target, not a text field. While the dialog is open, `content.ts` stops all three on `document` in the capture phase, and answers its own keys (Escape, Ctrl/Cmd+Enter) in that `keydown` listener: an element inside the dialog never receives a key event. A review of a change to the dialog's keys asks which key events still reach the page.
-- **Card scanning is idempotent.** A `MutationObserver` schedules `scan()` with a timer (not `requestAnimationFrame`, which stalls in background tabs), and `decorate()` skips cards that already have the button.
+- **Storage through `settings.ts`.** Only `chrome.storage.local`, under the keys `settings` and `memory`; the dialog's choices are remembered per place (`memory.places`, keyed `trello:<board>` or `github:<owner>/<repo>`); every loader defaults each missing field, so data saved by an older version still loads.
+- **DOM built with `el()`.** Elements are created with the `el()` helper in `content.ts` and filled with `textContent`; `innerHTML` is used only for the static `ICON` constant. The dialog's markup and CSS stay inside the shadow root; the page gets only the launch buttons' CSS.
+- **The open dialog keeps every key event from the page.** Trello's and GitHub's shortcuts listen to `keypress` and `keyup` on `document`, besides `keydown`, and see the shadow root's host `div` as the target, not a text field. While the dialog is open, `content.ts` stops all three on `document` in the capture phase, and answers its own keys (Escape, Ctrl/Cmd+Enter) in that `keydown` listener: an element inside the dialog never receives a key event. A review of a change to the dialog's keys asks which key events still reach the page.
+- **Scanning is idempotent.** A `MutationObserver` schedules the adapter's `scan()` with a timer (not `requestAnimationFrame`, which stalls in background tabs, and the timer also catches GitHub's navigation inside the page). `scan()` skips a card or a row that already has its button, and moves or removes the issue page's button when the address or the title changes.
 - **Updates are announced, not applied.** When the kit has put a newer `manifest.json` on disk, the service worker shows a `↑` badge and the dialog and options point to `chrome://extensions`. The extension never reloads itself.
-- **CSS as strings on Trello's tokens.** The styles live in `src/styles.ts` as strings (`PAGE_CSS` for the card button, `DIALOG_CSS` for the shadow root), built on Trello's `--ds-*` tokens with light-theme fallbacks.
+- **CSS as strings on the site's tokens.** The styles live in `src/styles.ts` as strings: `TRELLO_PAGE_CSS` for the card button, on Trello's `--ds-*` tokens; `GITHUB_PAGE_CSS` for the issue buttons, on GitHub's Primer tokens (`--fgColor-*`, `--bgColor-*`, `--borderColor-*`); `DIALOG_CSS` for the shadow root, on Trello's tokens. Every token has a light-theme fallback.
 - **Languages.** Code, identifiers and comments in English; UI strings, error messages and the extension's README in Spanish (Spain, «tú»).
 
 ## Forbidden patterns
 
-- Calling the Trello API, or storing Trello credentials, in the extension: add what is needed to the hub's `/api/ext/*` instead.
+- Calling the Trello or GitHub API, or storing their credentials, in the extension: add what is needed to the hub's `/api/ext/*` instead.
 - Fetching the hub from `content.ts`: add a `Request` variant and handle it in `background.ts`.
 - Declaring the hub or wide hosts in the manifest's `host_permissions`: request the hub's origin at runtime with `chrome.permissions.request`.
 - Redeclaring an `/api/ext/*` payload in `src/types.ts`: define or extend the `Ext*` type in `shared/types.ts` and re-export it.
-- Copying logic the panel also uses (template, Doing list, destinations, worktree names) into the extension: put it in `shared/trello.ts` or `shared/worktree.ts` and re-export it from `logic.ts`.
+- Copying logic the panel also uses (templates, Doing list, issue addresses, destinations, worktree names) into the extension: put it in `shared/trello.ts`, `shared/github.ts`, `shared/launch.ts` or `shared/worktree.ts` and re-export it from `logic.ts`.
+- Recognising a GitHub issue by GitHub's class names: use its address.
 - Using `chrome.*` or the DOM in `logic.ts`: it must stay importable from Node so its tests run.
 - `innerHTML`, `insertAdjacentHTML` or `outerHTML` with card or hub data: build nodes with `el()` and `textContent`.
 - Setting the version in `static/manifest.json` or `package.json`: bump `VERSION` in a release.
@@ -51,16 +54,16 @@ The conventions of the `browser-extension` layer (browser-extension/**). The pri
 
 - The levels this layer tests at and where each kind of test lives, following [testing-standards.md](testing-standards.md).
 - The test, typecheck and lint commands are configured in `.claude/ka.json` and listed in the «Run tests, typecheck and lint» step of [the mandatory steps](../../.claude/rules/ka-mandatory-steps.md); never copy them here, where they would go stale.
-- Unit tests live next to the code as `src/*.test.ts` and cover the browser-free logic of `logic.ts`, including the `shared/trello.ts` and `shared/worktree.ts` functions it re-exports, with no mocks.
+- Unit tests live next to the code as `src/*.test.ts` and cover the browser-free logic of `logic.ts`, including the `shared/trello.ts`, `shared/github.ts` and `shared/worktree.ts` functions it re-exports, with no mocks.
 - The hub side of `/api/ext/*` (token, targets, launch) is tested in the server layer, `server/src/ext.test.ts`.
 - `content.ts`, `background.ts` and `options.ts` have no automated tests in the repo: a change to them is checked in Chrome against a local hub, building with `TWB_EXTRA_HOSTS` for a headless browser (to confirm the expected level for UI changes).
 - The `release` workflow runs typecheck, tests and build again on every release tag before it attaches the zip.
 
 ## Common workflows
 
-- **A new field or route in `/api/ext/*`** (one commit for both sides): the `Ext*` type in `shared/types.ts`; the route in `server/src/index.ts` and its logic in `server/src/tasks.ts` or `server/src/trello.ts`; a test in `server/src/ext.test.ts`; the extension's use in `src/background.ts` (and `src/content.ts` or `src/types.ts`); the API table in the root `README.md`; a changelog entry. New request fields stay optional so an older extension keeps working with the new hub (to confirm).
+- **A new field or route in `/api/ext/*`** (one commit for both sides): the `Ext*` type in `shared/types.ts`; the route in `server/src/index.ts` and its logic in `server/src/tasks.ts`, `server/src/trello.ts` or `server/src/github.ts`; a test in `server/src/ext.test.ts`; the extension's use in `src/background.ts` (and `src/content.ts` or `src/types.ts`); the API table in the root `README.md`; a changelog entry. New request fields stay optional so an older extension keeps working with the new hub (to confirm).
 - **A new message between the dialog and the service worker:** a variant of `Request` in `src/types.ts`, its `case` in `handle()` in `src/background.ts`, and the `ask<T>()` call in `src/content.ts` (or `chrome.runtime.sendMessage` in `src/options.ts`).
 - **A new option:** the field in `Settings` (`src/types.ts`), its default in `DEFAULTS` and `loadSettings()` (`src/settings.ts`), `FIELDS` in `src/options.ts`, and the input in `static/options.html` (styles in `static/options.css`).
-- **Dialog logic shared with the panel:** the function in `shared/trello.ts` or `shared/worktree.ts`, re-exported from `src/logic.ts`, tested in `src/logic.test.ts`; the panel's `web/src/components/Trello.tsx` imports the same function.
+- **Dialog logic shared with the panel:** the function in `shared/trello.ts`, `shared/github.ts` or `shared/worktree.ts`, re-exported from `src/logic.ts`, tested in `src/logic.test.ts`; the panel's `web/src/components/Trello.tsx` imports the same function.
 - **A manifest change** (permission, match, icon): `static/manifest.json` (and `static/icons/`); `build.mjs` overrides `version` and appends `TWB_EXTRA_HOSTS` to `host_permissions`. After building, reload the extension by hand in `chrome://extensions`, and remind the user to do the same.
 - **Shipping:** a push of `browser-extension/**` deploys nothing: after any change, rebuild the extension, reload it by hand in `chrome://extensions`, and remind the user to do the same. The release tag starts the `release` workflow, which attaches `twb-browser-extension-vX.Y.Z.zip` to the GitHub release and publishes it only once the zip is there, because kits with the extension turned on download it when they update.

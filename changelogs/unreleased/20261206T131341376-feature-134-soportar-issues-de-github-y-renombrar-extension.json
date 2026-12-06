@@ -1,0 +1,7 @@
+{
+  "type": "changed",
+  "scope": "browser-extension",
+  "description": "Renombrada la extensión de Trello a «Extensión de twb» («twb» en Chrome), con el mismo id en cualquier carpeta y máquina. Su token y sus máquinas pasan de ⚙️ Ajustes › Trello a ⚙️ Ajustes › Extensión, que conserva las máquinas que ya la tenían. El kit la descarga ahora en ~/.local/share/tmux-web-bridge/browser-extension (opción --browser-extension de install.sh, antes --trello-extension) y la release trae twb-browser-extension-vX.Y.Z.zip. La primera actualización del kit de una máquina que tenía la de Trello descarga la nueva y lo avisa: en chrome://extensions hay que quitar la de antes, cargar la carpeta nueva y volver a poner sus opciones, con el mismo token",
+  "issue": "134",
+  "breaking": false
+}

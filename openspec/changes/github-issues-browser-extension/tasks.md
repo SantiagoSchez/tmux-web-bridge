@@ -93,22 +93,28 @@
 
 ## 9. Payload audit
 
-- [ ] 9.1 List every producer and consumer of `ExtLaunchRequest`, `ExtLaunchResult`, `HubSettings` (`browserExtension`, `githubPromptTemplate`) and `ActionOp` (`browserExtension`) with `findReferences`, and confirm each one is updated: `background.ts`, `content.ts`, `Trello.tsx`, `Extension.tsx`, `index.ts`, `actions.ts`, `settings.ts`, `kit.ts`. Write the list in this task
+- [x] 9.1 List every producer and consumer of `ExtLaunchRequest`, `ExtLaunchResult`, `HubSettings` (`browserExtension`, `githubPromptTemplate`) and `ActionOp` (`browserExtension`) with `findReferences`, and confirm each one is updated: `background.ts`, `content.ts`, `Trello.tsx`, `Extension.tsx`, `index.ts`, `actions.ts`, `settings.ts`, `kit.ts`. Write the list in this task
+  - The LSP server did not start in this worktree (it finds no TypeScript installation), so the references were listed with `grep` over `server/src`, `web/src`, `browser-extension/src` and `shared`.
+  - `ExtLaunchRequest`: produced by `browser-extension/src/background.ts` (`launch`, with `card` or `issue` from `LaunchItem.ref`), `browser-extension/src/content.ts` (the form), `web/src/components/Trello.tsx` (`card`), `server/src/scheduled.ts` and `server/src/automations.ts` (neither); consumed by `server/src/index.ts` (`launchFromRequest`, which checks it with `launchItem` of `server/src/tasks.ts`, and `launchOnHost`) and `server/src/tasks.ts` (`launchTask`). Updated.
+  - `ExtLaunchResult`: produced by `server/src/tasks.ts` and completed in `server/src/index.ts` (`trello`, `github`); consumed by `browser-extension/src/content.ts` (the toast shows the assignment and `github.warnings`), `web/src/components/Trello.tsx` (cards only), `web/src/components/Dialogs.tsx` (no item), `server/src/trello.ts`, `server/src/github.ts` and `shared/launch.ts` (`hostName`, `space`, `windowName`). Updated.
+  - `HubSettings.browserExtension`: produced by `server/src/settings.ts` (read from `trelloExtension` once, set by `setBrowserExtension`), through `server/src/index.ts` (`machineFolders`) and `server/src/actions.ts` (`browserExtension` op and `updateKit`); consumed by `web/src/components/Extension.tsx`. Updated.
+  - `HubSettings.githubPromptTemplate`: produced by `server/src/settings.ts` (default and `update`) and `web/src/components/GitHub.tsx` (`hub.send`); consumed by `server/src/index.ts` (`/api/ext/issue`). Updated.
+  - `ActionOp` `browserExtension`: produced by `web/src/components/Extension.tsx`; consumed by `server/src/actions.ts` (`runAction`, `READ_ONLY_OPS`) and `server/src/kit.ts` (`setBrowserExtension`, `browserExtensionScript`). Updated.
 
 ## 10. Run tests, typecheck and lint
 
 <!-- ka-step: 4 -->
 
-- [ ] 10.1 Run every command of the touched layers: `pnpm --filter server test`, `pnpm --filter server typecheck`, `pnpm --filter web typecheck`, `pnpm --filter browser-extension test`, `pnpm --filter browser-extension typecheck`, and `scripts/test-kit-update.sh && scripts/test-window-title.sh && scripts/test-spaces.sh && scripts/test-statusline.sh`. Verify that all pass
-- [ ] 10.2 Run the project checks that `ka scope` lists: `ka features-check`, `ka docs-check` and `pnpm boundaries`. Verify that each passes, or report it as not applicable
+- [x] 10.1 Run every command of the touched layers: `pnpm --filter server test`, `pnpm --filter server typecheck`, `pnpm --filter web typecheck`, `pnpm --filter browser-extension test`, `pnpm --filter browser-extension typecheck`, and `scripts/test-kit-update.sh && scripts/test-window-title.sh && scripts/test-spaces.sh && scripts/test-statusline.sh`. Verify that all pass
+- [x] 10.2 Run the project checks that `ka scope` lists: `ka features-check`, `ka docs-check` and `pnpm boundaries`. Verify that each passes, or report it as not applicable
 
 ## 11. Update the documentation and the changelog
 
 <!-- ka-step: 5 -->
 
-- [ ] 11.1 Run `/ka:update-docs`: the server standards (the GitHub service and its routes, `browserExtension`), the browser-extension standards (GitHub, the adapters, «never talks to GitHub»), and the host-kit standards (the option and the folder)
-- [ ] 11.2 Add a changelog entry with `/ka:changelog` (API, settings migration, kit option, release asset, user-visible flow)
-- [ ] 11.3 Commit with `/ka:commit` if the documentation or the changelog changed
+- [x] 11.1 Run `/ka:update-docs`: the server standards (the GitHub service and its routes, `browserExtension`), the browser-extension standards (GitHub, the adapters, «never talks to GitHub»), and the host-kit standards (the option and the folder)
+- [x] 11.2 Add a changelog entry with `/ka:changelog` (API, settings migration, kit option, release asset, user-visible flow)
+- [x] 11.3 Commit with `/ka:commit` if the documentation or the changelog changed
 
 ## 12. Review loop
 
