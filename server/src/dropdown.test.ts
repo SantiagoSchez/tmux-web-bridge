@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { dropdownPlacement, edgeOption, filterOptions, showsSearch, stepOption, typeAhead, type SelectOption } from '../../shared/dropdown.js';
+import { chosenOption, dropdownPlacement, edgeOption, filterOptions, showsSearch, stepOption, typeAhead, type SelectOption } from '../../shared/dropdown.js';
 
 const opt = (label: string, extra: Partial<SelectOption> = {}): SelectOption => ({ value: label, label, ...extra });
 const viewport = { width: 1000, height: 800 };
@@ -109,4 +109,12 @@ test('the search keeps only the groups that have a match, in their order', () =>
 test('the search field shows from more than 10 options', () => {
   assert.equal(showsSearch(10), false);
   assert.equal(showsSearch(11), true);
+});
+
+test('the chosen option is the one with the value, and none when no option has it', () => {
+  const options = [opt('', { label: 'Elige una carpeta', disabled: true }), opt('mac'), opt('linux-box')];
+  assert.equal(chosenOption(options, 'linux-box')?.label, 'linux-box');
+  assert.equal(chosenOption(options, '')?.label, 'Elige una carpeta');
+  // A machine removed since the form was saved: no option stands in for it.
+  assert.equal(chosenOption(options, 'viejo'), undefined);
 });

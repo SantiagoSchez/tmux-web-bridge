@@ -8,7 +8,7 @@ How the panel's drop-downs open, look and are operated: the panel's own list on 
 
 ### Requirement: With a mouse a drop-down opens the panel's own list
 
-On a device with a mouse, every drop-down of the panel SHALL open, when clicked, a list drawn by the panel in the style of the «⋯» menus, with its options and the chosen one marked, and SHALL never open the system's list. Choosing an option SHALL close the list and set it. A click outside the list SHALL close it without changing anything.
+On a device with a mouse, every drop-down of the panel SHALL open, when clicked, a list drawn by the panel in the style of the «⋯» menus, with its options and the chosen one marked, and SHALL never open the system's list. Choosing an option SHALL close the list and set it. A click outside the list SHALL close it without changing anything. When the drop-down's value matches none of its options, the closed drop-down SHALL show no option and its list SHALL mark none, as the system's picker does.
 
 #### Scenario: The machine of a task
 
@@ -21,6 +21,12 @@ On a device with a mouse, every drop-down of the panel SHALL open, when clicked,
 - **GIVEN** a drop-down's list open on a computer, with «mac» chosen
 - **WHEN** the owner clicks outside the list
 - **THEN** the list closes and «mac» is still chosen
+
+#### Scenario: A machine removed since
+
+- **GIVEN** an automation saved for the machine «viejo», removed since, open for editing on a computer with a mouse, with the machines «mac» and «linux-box»
+- **WHEN** the owner looks at its machine drop-down and opens it
+- **THEN** the drop-down shows no machine, its list marks none, and the automation keeps «viejo» until the owner picks a machine
 
 ### Requirement: Every drop-down of the panel follows this capability
 

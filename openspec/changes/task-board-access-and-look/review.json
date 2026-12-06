@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "pr": null,
+  "pr": 159,
   "budget": {
     "maxRounds": 3,
     "extensions": [],
@@ -22,6 +22,22 @@
         "question": 1,
         "nitpick": 1
       }
+    },
+    {
+      "n": 2,
+      "budgetRound": 1,
+      "mode": "full",
+      "sha": "6deb73fe579bb5929954e0014862ed6f6bbfae33",
+      "counted": true,
+      "source": "review-pr",
+      "at": "2026-12-06T21:32:49.432Z",
+      "counts": {
+        "critical": 0,
+        "required": 1,
+        "suggestion": 2,
+        "question": 0,
+        "nitpick": 1
+      }
     }
   ],
   "findings": [
@@ -36,8 +52,8 @@
       "origin": "introduced",
       "round": 1,
       "sha": "8b79f78c646afbd6386387736429e168764eb262",
-      "state": "open",
-      "fixedIn": null,
+      "state": "fixed",
+      "fixedIn": 2,
       "reopened": 0,
       "reason": null,
       "score": null,
@@ -45,7 +61,7 @@
       "followUp": null
     },
     {
-      "line": 155,
+      "line": 172,
       "category": "ux",
       "id": "R1-02",
       "severity": "SUGGESTION",
@@ -74,8 +90,8 @@
       "origin": "introduced",
       "round": 1,
       "sha": "8b79f78c646afbd6386387736429e168764eb262",
-      "state": "open",
-      "fixedIn": null,
+      "state": "fixed",
+      "fixedIn": 2,
       "reopened": 0,
       "reason": "The owner wants the board shortcut to do nothing while a dialog, a sheet, the board's task form or its explorer is open, like the quick note",
       "score": null,
@@ -93,6 +109,44 @@
       "origin": "introduced",
       "round": 1,
       "sha": "8b79f78c646afbd6386387736429e168764eb262",
+      "state": "open",
+      "fixedIn": null,
+      "reopened": 0,
+      "reason": null,
+      "score": null,
+      "scoreReason": null,
+      "followUp": null
+    },
+    {
+      "id": "R2-01",
+      "severity": "REQUIRED",
+      "path": "web/src/components/Select.tsx",
+      "symbol": "ListSelect",
+      "line": 92,
+      "title": "The trigger shows the first option as chosen when the value matches none, unlike the native select and the list's own mark",
+      "origin": "introduced",
+      "category": "correctness",
+      "round": 2,
+      "sha": "6deb73fe579bb5929954e0014862ed6f6bbfae33",
+      "state": "open",
+      "fixedIn": null,
+      "reopened": 0,
+      "reason": null,
+      "score": null,
+      "scoreReason": null,
+      "followUp": null
+    },
+    {
+      "id": "R2-02",
+      "severity": "SUGGESTION",
+      "path": "web/src/components/Select.tsx",
+      "symbol": "ListSelect",
+      "line": 245,
+      "title": "The list's portal sits outside the aria-modal Sheet, so screen readers that honour aria-modal may not expose the listbox or the search field",
+      "origin": "introduced",
+      "category": "ux",
+      "round": 2,
+      "sha": "6deb73fe579bb5929954e0014862ed6f6bbfae33",
       "state": "open",
       "fixedIn": null,
       "reopened": 0,

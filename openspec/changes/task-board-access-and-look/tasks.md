@@ -103,7 +103,11 @@
   - Over a window with Ajustes open, Ctrl+Shift+L does nothing: the window and Ajustes stay
 - [x] 10.6 Commit the fix with `/ka:commit` once `pnpm --filter server test`, `pnpm --filter server typecheck` and `pnpm --filter web typecheck` pass
 - [x] 10.7 Open the pull request with `/ka:commit --pr`. Done: PR #159
-- [ ] 10.8 Run `/ka:review-pr` in rounds until `ka review-rounds gate` passes, and send the pending suggestions to `ka-evaluator`
+- [x] 10.8 Fix R2-01 of the first round on the pull request: write a failing test in `server/src/dropdown.test.ts` for `chosenOption` of `shared/dropdown.ts` (the option whose value is the drop-down's, a disabled one included, and none for a value that matches no option), see it fail, then implement it until it passes. Done: against a stub returning the first option the test failed (`expected: 'linux-box'`, `actual: 'Elige una carpeta'`); it passes with the implementation
+- [x] 10.9 Make `ListSelect` in `web/src/components/Select.tsx` take its chosen option from `chosenOption`, with no fallback to the first option, and keep the empty trigger as tall as a filled one; verify with `pnpm --filter web typecheck`
+- [x] 10.10 Check by hand against the isolated hub, with a mouse: a drop-down whose value matches none of its options shows an empty trigger of the usual height and its list marks no option, and choosing an option then sets it. Write what the check showed in this task. Done (a task of the board saved for the machine «viejo», which the isolated hub does not have, edited from its card): the machine drop-down is empty, 38 px tall like the folder one beside it, which shows the kept folder; its list offers «prueba» and «otra (sin conexión)» with neither marked; clicking «prueba» sets it, the folder goes back to «Elige una carpeta…», and the list then marks «prueba»
+- [x] 10.11 Commit the fix with `/ka:commit` once `pnpm --filter server test`, `pnpm --filter server typecheck` and `pnpm --filter web typecheck` pass
+- [ ] 10.12 Run `/ka:review-pr` in rounds until `ka review-rounds gate` passes, and send the pending suggestions to `ka-evaluator`
 
 ## 11. Update the feature catalogue
 

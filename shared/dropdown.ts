@@ -75,3 +75,8 @@ export function filterOptions<T extends SelectOption>(options: readonly T[], que
   const q = fold(query.trim());
   return q ? options.filter((o) => fold(o.label).includes(q)) : [...options];
 }
+
+/** The option whose value is the drop-down's, or none: no other option stands in for a value they lack. */
+export function chosenOption<T extends SelectOption>(options: readonly T[], value: string): T | undefined {
+  return options.find((o) => o.value === value);
+}

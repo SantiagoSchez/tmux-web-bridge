@@ -61,7 +61,7 @@ function Select(props: { value: string; options: SelectOption[]; onChange: (valu
   class?: string; 'aria-label'?: string; disabled?: boolean }): JSX.Element
 ```
 
-Options are data rather than `<option>` children, so the same list feeds the native picker and the panel's own. Options of one group are contiguous; the native branch renders them inside an `<optgroup label={group}>`. Every call site passes its current `class` (`text-input`, `mono`, `changes-base`, `auto-small`…), so the closed control looks as now; the keybar's `.kb-field select` rule is extended to its trigger.
+Options are data rather than `<option>` children, so the same list feeds the native picker and the panel's own. Options of one group are contiguous; the native branch renders them inside an `<optgroup label={group}>`. Every call site passes its current `class` (`text-input`, `mono`, `changes-base`, `auto-small`…), so the closed control looks as now; the keybar's `.kb-field select` rule is extended to its trigger. A value that matches no option (the machine of an automation removed since it was saved) shows an empty trigger and marks no option, as the native `<select>` shows nothing then: `chosenOption` of `shared/dropdown.ts` gives the option of a value or none, never a stand-in such as the first option, which would show a choice the form does not hold.
 
 Alternatives: keeping `<select>` and styling its list is impossible (the opened list is the system's); a hidden `<select>` behind a custom button would leave two sources of truth. Refused.
 
@@ -87,7 +87,7 @@ The search filters with `filterOptions(options, query)` of `shared/dropdown.ts`,
 
 ### D8. What the pure module holds, and its tests
 
-`shared/dropdown.ts` exports the `SelectOption` type, `dropdownPlacement`, `stepOption`, `edgeOption`, `typeAhead`, `filterOptions` and `showsSearch` (whether a list of that many options shows the search field, from 11; the threshold itself stays private, so the test checks 10 and 11 instead of restating it). `server/src/dropdown.test.ts` covers: below/above/flip and the clamp to the viewport; arrows skipping disabled options and stopping at the ends; type-ahead cycling among options that start with the letter, accents ignored; filtering by folded text, group headers kept only for groups with a match, and an empty result. `fold` gets `shared/text.ts` and is exercised through `filterOptions`.
+`shared/dropdown.ts` exports the `SelectOption` type, `chosenOption`, `dropdownPlacement`, `stepOption`, `edgeOption`, `typeAhead`, `filterOptions` and `showsSearch` (whether a list of that many options shows the search field, from 11; the threshold itself stays private, so the test checks 10 and 11 instead of restating it). `server/src/dropdown.test.ts` covers: below/above/flip and the clamp to the viewport; arrows skipping disabled options and stopping at the ends; type-ahead cycling among options that start with the letter, accents ignored; filtering by folded text, group headers kept only for groups with a match, and an empty result; the option of a value, and none for a value that matches no option. `fold` gets `shared/text.ts` and is exercised through `filterOptions`.
 
 ## Risks / Trade-offs
 

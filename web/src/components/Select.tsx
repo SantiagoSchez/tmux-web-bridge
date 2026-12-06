@@ -1,7 +1,7 @@
 import { Fragment } from 'preact';
 import { createPortal } from 'preact/compat';
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'preact/hooks';
-import { dropdownPlacement, edgeOption, filterOptions, showsSearch, stepOption, typeAhead, type SelectOption } from '../../../shared/dropdown';
+import { chosenOption, dropdownPlacement, edgeOption, filterOptions, showsSearch, stepOption, typeAhead, type SelectOption } from '../../../shared/dropdown';
 import { finePointer } from '../prefs';
 
 export type { SelectOption };
@@ -89,7 +89,7 @@ function ListSelect(p: SelectProps) {
 
   const search = showsSearch(options.length);
   const visible = search ? filterOptions(options, query) : options;
-  const chosen = options.find((o) => o.value === value) ?? options[0];
+  const chosen = chosenOption(options, value);
 
   const close = (focusTrigger: boolean) => {
     setOpen(false);
@@ -239,7 +239,8 @@ function ListSelect(p: SelectProps) {
         // Space activates a button on its release: the list already handled it.
         onKeyUp={(e) => e.key === ' ' && e.preventDefault()}
       >
-        <span class="select-value">{chosen?.label ?? ''}</span>
+        {/* A value no option has shows nothing, as the system's picker does; the space keeps the line's height. */}
+        <span class="select-value">{chosen?.label ?? ' '}</span>
       </button>
       {open &&
         createPortal(
