@@ -7,10 +7,11 @@ import fastifyWebsocket from '@fastify/websocket';
 import Fastify, { type FastifyReply, type FastifyRequest } from 'fastify';
 import type { WebSocket } from 'ws';
 import { parseChoices } from '../../shared/choices.js';
+import { COMPOSER_MAX_CHARS, UPLOAD_DIR } from '../../shared/composer.js';
 import { DEFAULT_COMMAND } from '../../shared/folders.js';
 import { quietReason } from '../../shared/mute.js';
 import { branchNameProblem } from '../../shared/worktree.js';
-import type { AccountsInfo, ActivityAccount, ActivityEvent, BoardTask, HostInfo, ClaudeImageResult, DirListing, FilesError, GitDiffMode, HubSettings, ClientMessage, DictateResult, Automation, AutomationRun, ExtLaunchRequest, ExtLaunchResult, FilePage, GitHubIssueContext, FileRef, KitReport, MachinesInfo, MachineStats, NotifyRequest, RefContext, RespondRequest, SavedFolder, SavedHost, ScratchpadAddRequest, ScratchpadEditRequest, ScratchpadPasteRequest, Scratchpads, ScheduledMessage, ServerMessage, TrelloCardContext, TrelloCardUrl } from '../../shared/types.js';
+import type { AccountsInfo, ActivityAccount, ActivityEvent, BoardTask, HostInfo, ClaudeImageResult, DirListing, FilesError, GitDiffMode, HubSettings, ClientMessage, DictateResult, Automation, AutomationRun, ExtLaunchRequest, ExtLaunchResult, FilePage, GitHubIssueContext, FileRef, KitReport, MachinesInfo, MachineStats, NotifyRequest, PasteRequest, PasteResult, RefContext, RespondRequest, SavedFolder, SavedHost, ScratchpadAddRequest, ScratchpadEditRequest, ScratchpadPasteRequest, Scratchpads, ScheduledMessage, ServerMessage, TrelloCardContext, TrelloCardUrl } from '../../shared/types.js';
 import { AccountStore, NeedsLoginError } from './account-store.js';
 import { AccountManager } from './accounts.js';
 import { READ_ONLY_OPS, runAction, runTitleScript, type MachineFolders } from './actions.js';
@@ -38,7 +39,7 @@ import { HostMonitor } from './host.js';
 import { checkLimits, type LimitsCheck, SentLimits } from './limits-check.js';
 import { Notifier } from './notifications.js';
 import { HostOrder } from './order.js';
-import { pasteIntoPane, typeDictation } from './paste.js';
+import { deliverDictation, pasteIntoPane, sendComposer } from './paste.js';
 import { pagePath, pageTarget, PageTokens, statPageFile } from './pages.js';
 import { imageScript, isImageRef, parseImage } from './claude-image.js';
 import { PreviewCache } from './preview.js';
@@ -674,7 +675,6 @@ app.get('/ws/term', { websocket: true }, (ws, req) => {
 
 // ---------------------------------------------------------------- HTTP API
 
-const UPLOAD_DIR = '/tmp/twb-uploads';
 const UPLOAD_MAX = 25 * 1024 * 1024;
 app.addContentTypeParser('application/octet-stream', { parseAs: 'buffer', bodyLimit: UPLOAD_MAX }, (_req, body, done) => done(null, body));
 
@@ -714,6 +714,27 @@ app.post('/api/upload', { bodyLimit: UPLOAD_MAX }, async (req, reply) => {
   return { path };
 });
 
+/**
+ * The panel's composer: its text pasted into the pane at once, with Enter only when asked and
+ * Claude Code, polled right now, takes it (sendComposer). The text is never logged.
+ */
+app.post('/api/paste', async (req, reply) => {
+  const body = (req.body ?? {}) as Partial<Record<keyof PasteRequest, unknown>>;
+  const host = typeof body.host === 'string' ? hosts.get(body.host) : undefined;
+  const pane = typeof body.pane === 'string' && /^%\d+$/.test(body.pane) ? body.pane : undefined;
+  if (!host || !pane || typeof body.send !== 'boolean' || typeof body.text !== 'string' || !body.text.trim()) return reply.code(400).send({ error: 'Petición inválida' });
+  if (body.text.length > COMPOSER_MAX_CHARS) return reply.code(400).send({ error: `El mensaje pasa de ${COMPOSER_MAX_CHARS} caracteres` });
+  if (!host.findPane(pane)) return reply.code(404).send({ error: 'El panel ya no existe' });
+  let sent: boolean;
+  try {
+    sent = await sendComposer(host, pane, body.text, body.send);
+  } catch (err) {
+    return reply.code(502).send({ error: `No se pudo pegar en ${host.name}: ${(err as Error).message}` });
+  }
+  console.log(`[campo] ${host.id} ${pane}: ${body.text.length} caracteres, ${sent ? 'enviado' : 'sin enviar'}`);
+  return { sent } satisfies PasteResult;
+});
+
 /** Five minutes of 16 kHz 16-bit mono. */
 const DICTATE_MAX = 5 * 60 * SAMPLE_RATE * 2;
 /** Too short to have anything to clean up ("Sí.", "La tercera."): typed as heard, without the wait. */
@@ -724,6 +745,7 @@ const CLEANUP_MIN_WORDS = 4;
  * cleaned up by the local model with the glossary and the words on the pane's screen,
  * and typed into the pane as a paste, followed by Enter when «Enviar al terminar» is on
  * (dictationSend) and the pane is Claude Code with nothing to answer (typeDictation).
+ * With `into=composer` nothing is typed: the panel inserts the text into its composer.
  * A cleanup that fails or takes too long leaves the transcript as heard.
  */
 app.post('/api/dictate', { bodyLimit: DICTATE_MAX }, async (req, reply) => {
@@ -756,7 +778,7 @@ app.post('/api/dictate', { bodyLimit: DICTATE_MAX }, async (req, reply) => {
     }
   }
   try {
-    await typeDictation(host, q.pane!, result.text, s.dictationSend);
+    await deliverDictation(host, q.pane!, result.text, s.dictationSend, q.into === 'composer' ? 'composer' : 'pane');
   } catch (err) {
     return reply.code(502).send({ error: `No se pudo escribir en ${host.name}: ${(err as Error).message}` });
   }

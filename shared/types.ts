@@ -460,10 +460,26 @@ export interface DictationInfo {
 
 /** Answer of POST /api/dictate. */
 export interface DictateResult {
-  /** What was typed into the pane ("" when nothing was heard). */
+  /** What was typed into the pane, or only transcribed with `into=composer` ("" when nothing was heard). */
   text: string;
   /** Why the cleanup was skipped and the transcript typed as heard. */
   fallback?: 'timeout' | 'error' | 'unavailable';
+}
+
+/** Body of POST /api/paste: the panel's composer, sent to a pane in one paste. */
+export interface PasteRequest {
+  host: string;
+  pane: string;
+  /** Up to COMPOSER_MAX_CHARS (shared/composer.ts). */
+  text: string;
+  /** Press Enter after it, when the pane takes it (Claude Code waiting or finished); false pastes it without Enter. */
+  send: boolean;
+}
+
+/** Answer of POST /api/paste. */
+export interface PasteResult {
+  /** Enter was pressed: Claude Code got the message. False: it sits in its input box. */
+  sent: boolean;
 }
 
 /** The token of the browser extension (Settings › Extensión): whether there is one, and since when. */
