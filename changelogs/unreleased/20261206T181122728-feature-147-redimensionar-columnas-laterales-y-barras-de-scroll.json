@@ -1,0 +1,8 @@
+{
+  "type": "added",
+  "scope": "web",
+  "description": "Añadido el cambio de ancho de las columnas laterales en pantallas anchas: el borde interior de la lista y de los scratchpads se arrastra para darles entre 240 y 600 px, y la ventana del centro nunca baja de 240 px. Cada dispositivo guarda sus anchos; doble clic en el borde vuelve al ancho de siempre, las flechas lo cambian con el borde enfocado y arrastrarlo casi hasta el final pliega la columna en su tira (arrastrando la tira, se despliega). El terminal se ajusta una sola vez, al soltar",
+  "issue": "147",
+  "breaking": false,
+  "pr": "148"
+}

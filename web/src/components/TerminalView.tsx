@@ -6,6 +6,7 @@ import { WebglAddon } from '@xterm/addon-webgl';
 import { api } from '../api';
 import { fileLinkProvider, screenCell, type ScreenCell } from '../fileLinks';
 import { imageLinkProvider, prefetchRefContext, refLinkProvider } from '../refLinks';
+import { columnDrag } from '../columns';
 import { canHover, hidePeek, PEEK_DELAY, peekFile } from './FilePeek';
 import { openExplorer, openFile } from './Files';
 import { type IBufferRange, type ILink, type ILinkProvider, Terminal } from '@xterm/xterm';
@@ -1025,11 +1026,22 @@ export function TerminalView({ host, session, window, pane, above }: Props) {
       if (ws?.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ t: 'r', cols, rows }));
     });
     let t: ReturnType<typeof setTimeout>;
-    const ro = new ResizeObserver(() => {
+    const scheduleFit = () => {
       clearTimeout(t);
       t = setTimeout(() => fit.fit(), 60);
+    };
+    // While a side column is dragged by its edge the terminal keeps its size, and fits once when
+    // the drag ends: one resize of the tmux window per drag, not one per pause of the pointer.
+    const ro = new ResizeObserver(() => {
+      if (columnDrag.peek()) return clearTimeout(t);
+      scheduleFit();
     });
     ro.observe(box.current!);
+    let dragging = false;
+    const unsubDrag = columnDrag.subscribe((d) => {
+      if (dragging && !d) scheduleFit();
+      dragging = !!d;
+    });
     /** When this terminal last sent a click (performance.now()): a tap right after sends none. */
     let clickedAt = -Infinity;
     const unbindTouch = isTouch
@@ -1076,6 +1088,7 @@ export function TerminalView({ host, session, window, pane, above }: Props) {
     return () => {
       box.current?.removeEventListener('mousedown', onMouseDown, true);
       ro.disconnect();
+      unsubDrag();
       unbindTouch();
       unbindInput();
       clearTimeout(t);

@@ -1,0 +1,8 @@
+{
+  "type": "changed",
+  "scope": "web",
+  "description": "Cambiadas las barras de scroll del panel en el ordenador: ahora son finas y con los colores del tema claro u oscuro, y se marcan más al pasar el ratón, en Chrome, Firefox y Safari. En el móvil siguen las del sistema y el terminal conserva la suya",
+  "issue": "147",
+  "breaking": false,
+  "pr": "148"
+}

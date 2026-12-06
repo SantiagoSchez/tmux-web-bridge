@@ -43,6 +43,8 @@ Las funcionalidades del producto tal y como las ven sus usuarios y el equipo de 
 - [Cabecera de las máquinas](#cabecera-de-las-máquinas): qué lleva la cabecera de cada máquina en la lista y la línea de debajo con su estado, para que el nombre no se corte.
 - [Diálogo de «Nuevo espacio»](#diálogo-de-nuevo-espacio): dónde están las formas de abrir de «Nuevo espacio» y «Nueva ventana», el acceso a Ajustes › Carpetas y cómo se quita una carpeta de la lista desde el diálogo.
 - [Carpeta del panel](#carpeta-del-panel): de qué carpeta saca el panel el worktree, la rama, los cambios y los detalles de una ventana con Claude Code, también cuando se lanzó desde un shell sin control de trabajos.
+- [Columnas laterales](#columnas-laterales): cómo se cambia el ancho de la lista y de los scratchpads en una pantalla ancha, arrastrando su borde o con el teclado, y qué guarda cada dispositivo.
+- [Barras de scroll](#barras-de-scroll): cómo se ven las barras de scroll del panel en cada tema y en cada tipo de dispositivo.
 - [Pintado del terminal](#pintado-del-terminal): el terminal se pinta con la tarjeta gráfica cuando el navegador lo permite, qué pasa si se la quita y por qué cambiar de espacio no la agota.
 
 ## Terminal
@@ -1442,6 +1444,55 @@ Cuando la sesión de Claude Code termina y el shell recupera el panel, la ventan
 <!-- capability: pane-folder; requirement: a-pane-without-claude-s-folder-keeps-tmux-s -->
 
 Un panel sin Claude Code, como un shell normal, sigue mostrando la carpeta que informa tmux, igual que antes. Lo mismo pasa en una máquina cuyo kit todavía no publica la carpeta de Claude: hasta que se actualice, el panel usa la carpeta de tmux también para los paneles con Claude Code.
+
+## Columnas laterales
+
+### Arrastrar el borde cambia el ancho de la columna
+<!-- capability: side-columns; requirement: dragging-a-side-column-s-inner-edge-changes-its-width -->
+
+En una pantalla ancha, la lista de la izquierda tiene un borde arrastrable a su derecha, y los scratchpads de la derecha, a su izquierda. Al arrastrarlo con el ratón, la columna cambia de ancho mientras se mueve el puntero, de 240 a 600 px, y la ventana del centro gana o pierde lo mismo. Sin tocar nada, la lista mide 340 px y los scratchpads 320 px. En el móvil y en pantallas estrechas no hay borde: los cajones mantienen su ancho.
+
+### La ventana del centro conserva un ancho mínimo
+<!-- capability: side-columns; requirement: the-window-in-the-middle-keeps-a-minimum-width -->
+
+La ventana abierta en el centro nunca baja de 240 px por culpa de las columnas laterales. Un arrastre se detiene donde la estrecharía más; por ejemplo, en una pantalla de 1000 px con los scratchpads a 320, la lista llega como mucho a 440. Si la ventana del navegador se hace más pequeña, las columnas ceden ancho antes que el centro, y recuperan el suyo cuando vuelve a crecer.
+
+### Arrastrar casi hasta el final pliega la columna
+<!-- capability: side-columns; requirement: dragging-below-half-the-minimum-folds-the-column -->
+
+Si el borde se arrastra tanto que la columna se quedaría por debajo de 120 px, la columna se pliega en su tira estrecha, igual que con ⌘B (la lista) o ⌘. (los scratchpads). Entre 120 y 240 px se queda en 240, sin plegarse. Al revés, arrastrar hacia fuera el borde de la tira más allá de 120 px despliega la columna, al ancho al que llegue el puntero y nunca por debajo de 240.
+
+### Cada dispositivo guarda sus anchos
+<!-- capability: side-columns; requirement: the-width-is-kept-on-each-device -->
+
+El ancho de cada columna se guarda en el dispositivo en el que se cambió y sigue igual al recargar el panel; otro ordenador conserva los suyos, o los de siempre si nunca se tocaron. Plegar y desplegar una columna, con su botón o con el atajo, no pierde su ancho: al desplegarla vuelve con el que tenía.
+
+### Doble clic en el borde vuelve al ancho de siempre
+<!-- capability: side-columns; requirement: a-double-click-on-the-edge-restores-the-default-width -->
+
+Un doble clic en el borde de una columna la devuelve a su ancho de siempre (340 px la lista, 320 px los scratchpads) sin tocar la otra. Si la columna estaba plegada, el doble clic en el borde de su tira la despliega a ese ancho.
+
+### El borde se maneja con el teclado
+<!-- capability: side-columns; requirement: the-edge-works-with-the-keyboard -->
+
+Cada borde se alcanza con Tab y un lector de pantalla lo anuncia como separador, «Ancho de la lista» o «Ancho de los scratchpads», con su ancho, su mínimo y su máximo; con la columna plegada, la anuncia como plegada y dice el ancho al que se desplegará. Con el borde enfocado, las flechas ensanchan o estrechan la columna de 16 en 16 px hacia donde apuntan (la flecha derecha ensancha la lista; la izquierda, los scratchpads), sin bajar de 240 ni pasar de 600 y sin plegarla. Con la columna plegada, las flechas no hacen nada.
+
+### El terminal se ajusta al soltar
+<!-- capability: side-columns; requirement: the-terminal-fits-itself-once-the-drag-ends -->
+
+Mientras se arrastra el borde de una columna, el terminal de la ventana abierta conserva su tamaño y se ajusta al espacio nuevo una sola vez, al soltar. Así la sesión de tmux cambia de tamaño una vez por arrastre, aunque el arrastre sea lento y con pausas.
+
+## Barras de scroll
+
+### Las barras de scroll siguen el tema en el ordenador
+<!-- capability: panel-scrollbars; requirement: scrollbars-follow-the-theme-on-a-computer -->
+
+En un dispositivo con ratón, las zonas del panel que se desplazan (la lista, los scratchpads, los ajustes…) muestran una barra de scroll fina, con el pulgar en los colores del tema claro u oscuro sobre un fondo transparente, en Chrome, Firefox y Safari. El pulgar se marca más con el puntero sobre la zona, y aún más con el puntero sobre el propio pulgar en Chrome y Safari. Al cambiar de tema en los ajustes, las barras cambian de color al momento.
+
+### Lo que conserva su barra
+<!-- capability: panel-scrollbars; requirement: areas-outside-the-themed-scrollbars-keep-theirs -->
+
+En el móvil y las pantallas táctiles, el panel deja la barra del propio sistema, que se oculta sola al dejar de desplazarse. Las tiras que se desplazan de lado sin barra visible, como la franja de límites en el móvil, siguen sin mostrarla, y el terminal mantiene la barra que dibuja él mismo.
 
 ## Pintado del terminal
 
