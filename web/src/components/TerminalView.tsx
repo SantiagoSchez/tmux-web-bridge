@@ -2,9 +2,11 @@ import { ClipboardAddon, type ClipboardSelectionType, type IClipboardProvider } 
 import { FitAddon } from '@xterm/addon-fit';
 import { Unicode11Addon } from '@xterm/addon-unicode11';
 import { WebLinksAddon } from '@xterm/addon-web-links';
+import { WebglAddon } from '@xterm/addon-webgl';
 import { api } from '../api';
 import { fileLinkProvider, screenCell, type ScreenCell } from '../fileLinks';
 import { imageLinkProvider, prefetchRefContext, refLinkProvider } from '../refLinks';
+import { columnDrag } from '../columns';
 import { canHover, hidePeek, PEEK_DELAY, peekFile } from './FilePeek';
 import { openExplorer, openFile } from './Files';
 import { type IBufferRange, type ILink, type ILinkProvider, Terminal } from '@xterm/xterm';
@@ -20,6 +22,7 @@ import { AT_END, scrollBack } from '../../../shared/scroll-back';
 import { clickReport, tapAction } from '../../../shared/tap';
 import { applyMods, DEFAULT_KEYBAR, defaultLabel, describe, KEYBAR_SCALE_DEFAULT, keySeq, type KeybarButton } from '../../../shared/keybar';
 import { SENTINEL, typedDiff } from '../../../shared/typing';
+import { INITIAL_RENDERER, nextRenderer, type RendererEvent, WEBGL_STEADY_MS } from '../../../shared/renderer';
 import { isTouch, prefs } from '../prefs';
 import { isMac } from '../shortcuts';
 import { dictating, dictationEnded } from '../dictation';
@@ -137,6 +140,73 @@ function clipboardProvider(term: Terminal): IClipboardProvider {
       lastCopy = { text, at: Date.now() };
       await copyFromTerminal(term, text);
     },
+  };
+}
+
+/**
+ * Paints the terminal with WebGL when the browser allows it, and with the DOM otherwise or
+ * after its context is lost: when to try WebGL again is nextRenderer's (shared/renderer.ts).
+ * Call once the terminal is open in `el`. Returns what releases the WebGL context, to run
+ * before the terminal is disposed: the addon leaves it to the garbage collector, and Chrome
+ * drops the oldest context past 16 live ones.
+ */
+function paintWithWebgl(term: Terminal, el: HTMLElement): () => void {
+  let state = INITIAL_RENDERER;
+  let addon: WebglAddon | null = null;
+  let disposed = false;
+  /** Feeds `steady` once WebGL has painted for a while without a loss. */
+  let steady: ReturnType<typeof setTimeout> | undefined;
+  const step = (e: RendererEvent) => {
+    const was = state.mode;
+    state = nextRenderer(state, e);
+    if (state.mode === 'try' && was !== 'try') load();
+  };
+  function load() {
+    let next: WebglAddon | undefined;
+    try {
+      // Both throw without WebGL2 (the constructor on Safari before 16, loading elsewhere).
+      next = new WebglAddon();
+      term.loadAddon(next);
+    } catch {
+      // The DOM renderer stays: a supported case, with nothing to report.
+      next?.dispose();
+      return step('failed');
+    }
+    addon = next;
+    // Fired when the browser has not given the context back after 3 s: back to the DOM, and
+    // WebGL again once the page is in front (now, if it already is: on a phone the addon's
+    // timer may only run after the page came back).
+    next.onContextLoss(() => {
+      if (disposed || addon !== next) return;
+      clearTimeout(steady);
+      addon = null;
+      next.dispose();
+      step('lost');
+      if (document.visibilityState === 'visible') step('front');
+    });
+    step('loaded');
+    steady = setTimeout(() => !disposed && step('steady'), WEBGL_STEADY_MS);
+  }
+  const onVisible = () => {
+    if (!disposed && document.visibilityState === 'visible') step('front');
+  };
+  // The atlas keeps each glyph as first drawn: a font that arrives later (a «TWB Symbols»
+  // face loads when one of its characters is first drawn) would leave the fallback glyph.
+  const onFontLoaded = () => addon?.clearTextureAtlas();
+  document.addEventListener('visibilitychange', onVisible);
+  document.fonts.addEventListener('loadingdone', onFontLoaded);
+  load();
+  return () => {
+    disposed = true;
+    clearTimeout(steady);
+    document.removeEventListener('visibilitychange', onVisible);
+    document.fonts.removeEventListener('loadingdone', onFontLoaded);
+    if (!addon) return;
+    for (const canvas of el.querySelectorAll<HTMLCanvasElement>('.xterm-screen canvas')) {
+      canvas.getContext('webgl2')?.getExtension('WEBGL_lose_context')?.loseContext();
+    }
+    addon.dispose();
+    addon = null;
   };
 }
 
@@ -959,6 +1029,7 @@ export function TerminalView({ host, session, window, pane, above }: Props) {
     term.loadAddon(unicode);
     term.unicode.activeVersion = '11';
     term.open(box.current!);
+    const releaseWebgl = paintWithWebgl(term, box.current!);
     // On touch devices the keyboard goes to the input proxy, never to xterm's textarea
     // (xterm keeps emitting mouse wheel reports and pastes through onData).
     if (isTouch && term.textarea) {
@@ -1032,11 +1103,22 @@ export function TerminalView({ host, session, window, pane, above }: Props) {
       if (ws?.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ t: 'r', cols, rows }));
     });
     let t: ReturnType<typeof setTimeout>;
-    const ro = new ResizeObserver(() => {
+    const scheduleFit = () => {
       clearTimeout(t);
       t = setTimeout(() => fit.fit(), 60);
+    };
+    // While a side column is dragged by its edge the terminal keeps its size, and fits once when
+    // the drag ends: one resize of the tmux window per drag, not one per pause of the pointer.
+    const ro = new ResizeObserver(() => {
+      if (columnDrag.peek()) return clearTimeout(t);
+      scheduleFit();
     });
     ro.observe(box.current!);
+    let dragging = false;
+    const unsubDrag = columnDrag.subscribe((d) => {
+      if (dragging && !d) scheduleFit();
+      dragging = !!d;
+    });
     /** When this terminal last sent a click (performance.now()): a tap right after sends none. */
     let clickedAt = -Infinity;
     const unbindTouch = isTouch
@@ -1091,6 +1173,7 @@ export function TerminalView({ host, session, window, pane, above }: Props) {
     return () => {
       box.current?.removeEventListener('mousedown', onMouseDown, true);
       ro.disconnect();
+      unsubDrag();
       unbindTouch();
       unbindInput();
       clearTimeout(t);
@@ -1099,6 +1182,7 @@ export function TerminalView({ host, session, window, pane, above }: Props) {
       cancelAnimationFrame(frame);
       selectionSub.dispose();
       resizeSub.dispose();
+      releaseWebgl();
       term.dispose();
       termRef.current = null;
       fitRef.current = null;
