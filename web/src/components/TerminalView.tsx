@@ -842,11 +842,11 @@ export function TerminalView({ host, session, window, pane, above }: Props) {
   /** Bytes from the composer (composerKey): the prefix starts a hold. */
   const composerTerminal = (seq: string) => {
     // After the removal of an attachment on its way (D3): a key now would move Claude Code's cursor under its check, or send what it removes.
-    // It goes only to the pane it was typed for, which the removal's is: another pane on screen drops it.
+    // It goes only once the attachment is gone, and to the pane it was typed for, which the removal's is: otherwise it is dropped.
     const from = removal.current?.pane;
     if (from !== undefined) {
-      return void removed().then(() => {
-        if (screenSeen.current?.pane === from) composerTerminal(seq);
+      return void removed().then((gone) => {
+        if (gone && screenSeen.current?.pane === from) composerTerminal(seq);
       });
     }
     sendRaw(seq);
@@ -1572,18 +1572,21 @@ export function TerminalView({ host, session, window, pane, above }: Props) {
     const step = removalStep(r, screenSeen.current, performance.now());
     removal.current = step.removal;
     if (step.send && r.pane === pane.id) sendRaw(step.send);
-    if (!step.removal) endRemovalWaits();
+    if (!step.removal) endRemovalWaits(step.gone);
     else if (step.wait !== null) removalTimer.current = setTimeout(() => stepRemoval.current(), step.wait);
   };
   /** What waits for the removal on its way to end: the composer's keys and its send, in the order they came (D3). */
-  const removalWaits = useRef<(() => void)[]>([]);
-  const endRemovalWaits = () => {
+  const removalWaits = useRef<((gone: boolean) => void)[]>([]);
+  const endRemovalWaits = (gone: boolean) => {
     const waits = removalWaits.current;
     removalWaits.current = [];
-    for (const done of waits) done();
+    for (const done of waits) done(gone);
   };
-  /** Resolves once no removal is on its way: at once when none is, else when `removalStep` ends it or the view goes. */
-  const removed = (): Promise<void> => (removal.current ? new Promise((done) => removalWaits.current.push(done)) : Promise.resolve());
+  /**
+   * Resolves once no removal is on its way: true at once when none is, else when `removalStep` ends it, true
+   * only if the box showed the attachment gone (D3); false when the view goes first.
+   */
+  const removed = (): Promise<boolean> => (removal.current ? new Promise((done) => removalWaits.current.push(done)) : Promise.resolve(true));
   /** The latest step, for `detect` and the timer. */
   const stepRemoval = useRef(stepRemovalNow);
   stepRemoval.current = stepRemovalNow;
@@ -1644,9 +1647,9 @@ export function TerminalView({ host, session, window, pane, above }: Props) {
       clearTimeout(hideTimer.current);
       clearTimeout(coverTimer.current);
       clearTimeout(removalTimer.current);
-      // Nothing is left to wait for: a send asked during the removal still goes.
+      // The removal ends unseen: what waits for it does not go.
       removal.current = null;
-      endRemovalWaits();
+      endRemovalWaits(false);
     },
     [],
   );

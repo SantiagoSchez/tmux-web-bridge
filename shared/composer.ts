@@ -310,11 +310,15 @@ export interface Removal {
   seenAt: number;
 }
 
-/** What a step of a removal leaves: its next state (null once it is over), the keys to send now, and in how many ms to look again without a redraw. */
+/**
+ * What a step of a removal leaves: its next state (null once it is over), the keys to send now, in how many
+ * ms to look again without a redraw, and, on the step that ends it, whether the box showed the attachment gone.
+ */
 export interface RemovalStep {
   removal: Removal | null;
   send: string;
   wait: number | null;
+  gone: boolean;
 }
 
 const sameCell = (a: Cell | null, b: Cell | null) => a?.row === b?.row && a?.col === b?.col;
@@ -333,19 +337,21 @@ export function startRemoval(s: RemovalScreen | null, index: number, marker: str
  * the start, a seek would send nothing, or the marker is no longer at its place; it then still holds its
  * place for REMOVAL_MS, as End may be on its way. After the Backspaces it ends once the box shows its
  * markers less that one, or REMOVAL_MS after them; while the box still shows the markers it had before
- * them, up to ERASE_WAIT_MS after them. Another pane on screen ends it with nothing sent.
+ * them, up to ERASE_WAIT_MS after them. Another pane on screen ends it with nothing sent. Only an end on
+ * the box showing its markers less that one is `gone`: what waits for the removal goes only then.
  */
 export function removalStep(r: Removal, s: RemovalScreen | null, now: number): RemovalStep {
-  if (s && s.pane !== r.pane) return { removal: null, send: '', wait: null };
+  if (s && s.pane !== r.pane) return { removal: null, send: '', wait: null, gone: false };
   if (r.erasedAt !== null) {
     const shown = s?.markers.join('\n');
     const done = !r.gaveUp && shown === r.before.filter((_, i) => i !== r.index).join('\n');
     // The box as it was before the Backspaces: the screen has not caught up with them yet.
     const stale = !r.gaveUp && shown === r.before.join('\n');
     const left = r.erasedAt + (stale ? ERASE_WAIT_MS : REMOVAL_MS) - now;
-    return done || left <= 0 ? { removal: null, send: '', wait: null } : { removal: r, send: '', wait: left };
+    if (done || left <= 0) return { removal: null, send: '', wait: null, gone: done };
+    return { removal: r, send: '', wait: left, gone: false };
   }
-  const giveUp: RemovalStep = { removal: { ...r, erasedAt: now, gaveUp: true }, send: keySeq('end'), wait: REMOVAL_MS };
+  const giveUp: RemovalStep = { removal: { ...r, erasedAt: now, gaveUp: true }, send: keySeq('end'), wait: REMOVAL_MS, gone: false };
   const left = r.started + REMOVAL_MS - now;
   if (left <= 0) return giveUp;
   const next = { ...r };
@@ -355,16 +361,16 @@ export function removalStep(r: Removal, s: RemovalScreen | null, now: number): R
     next.seenAt = now;
   }
   if (r.tries > 0) {
-    if (!next.seen || sameCell(next.seen, r.from)) return { removal: next, send: '', wait: left };
+    if (!next.seen || sameCell(next.seen, r.from)) return { removal: next, send: '', wait: left, gone: false };
     const quiet = now - next.seenAt;
-    if (quiet < SEEK_QUIET_MS) return { removal: next, send: '', wait: Math.min(SEEK_QUIET_MS - quiet, left) };
+    if (quiet < SEEK_QUIET_MS) return { removal: next, send: '', wait: Math.min(SEEK_QUIET_MS - quiet, left), gone: false };
   }
   const spans = s?.spans;
   if (!s || !spans || spans.spans[r.index]?.marker !== r.marker) return giveUp;
-  if (afterMarker(spans, r.index, s.cursor)) return { removal: { ...next, erasedAt: now }, send: eraseKeys(r.marker), wait: REMOVAL_MS };
+  if (afterMarker(spans, r.index, s.cursor)) return { removal: { ...next, erasedAt: now }, send: eraseKeys(r.marker), wait: REMOVAL_MS, gone: false };
   const keys = next.tries < SEEK_TRIES ? seekKeys(spans, s.cursor, r.index) : null;
   if (!keys) return giveUp;
-  return { removal: { ...next, tries: next.tries + 1, from: s.cursor, seen: s.cursor, seenAt: now }, send: keys, wait: left };
+  return { removal: { ...next, tries: next.tries + 1, from: s.cursor, seen: s.cursor, seenAt: now }, send: keys, wait: left, gone: false };
 }
 
 /** What decides whether the composer shows over a pane. */

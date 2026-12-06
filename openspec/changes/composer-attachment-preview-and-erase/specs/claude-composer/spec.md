@@ -56,7 +56,7 @@ Each attachment in the row above the composer SHALL have an X that removes that 
 
 ### Requirement: The composer's keys wait for a removal
 
-While the removal of an attachment is on its way, the keys the composer sends to Claude Code, its send included, SHALL wait until the removal ends, and then go in the order they came. The keys for the terminal SHALL be dropped when another pane is on screen by then, and the send SHALL still go to its own pane.
+While the removal of an attachment is on its way, the keys the composer sends to Claude Code, its send included, SHALL wait for its end. When the box then shows the attachment gone, they SHALL go in the order they came, the keys for the terminal only while the same pane is on screen. Otherwise they SHALL be dropped, and the send's text SHALL stay in the composer with a notice that the attachment was not removed.
 
 #### Scenario: Sending right after an X
 
@@ -70,11 +70,17 @@ While the removal of an attachment is on its way, the keys the composer sends to
 - **WHEN** the owner clicks the X of `notas.txt` and presses Enter before the box shows it gone
 - **THEN** Claude Code sends `[Image #1]` alone
 
+#### Scenario: Sending after a removal that gave up
+
+- **GIVEN** `[Image #1]` and an uploaded `notas.txt` above the composer, holding «mira esto», and a connection whose round trip is longer than two seconds
+- **WHEN** the owner clicks the X of `notas.txt` and presses Enter before the box shows it gone, and the removal gives up
+- **THEN** nothing is sent, «mira esto» stays in the composer, and a notice says the attachment was not removed
+
 ## MODIFIED Requirements
 
 ### Requirement: Attachment markers stay in the box
 
-The attachment markers in Claude Code's box (`[Image #N]`, `[Pasted text #N]` and the paths of files the panel uploaded) SHALL stay there and SHALL show as a row of attachments right above the composer, in the box's order, outside the composer's text, which starts at its first column. With the composer empty, Backspace SHALL remove the last attachment whole, an uploaded path included, as its X does (see «The X removes an attachment»); with no attachment it SHALL go to the terminal as a Backspace. A held Backspace SHALL delete the composer's text and then remove the attachments one by one, and a press that comes before the last removal shows on screen SHALL send nothing, so a press never removes more than one attachment.
+The attachment markers in Claude Code's box (`[Image #N]`, `[Pasted text #N]` and the paths of files the panel uploaded) SHALL stay there and SHALL show as a row of attachments right above the composer, in the box's order, outside the composer's text, which starts at its first column. With the composer empty, Backspace SHALL remove the last attachment whole, an uploaded path included, as its X does (see «The X removes an attachment»); with no attachment it SHALL go to the terminal as a Backspace. A held Backspace SHALL delete the composer's text and then remove the attachments one by one, and a press that comes before the last removal shows on screen SHALL send nothing, for up to ten seconds after that removal's keys went, so a press never removes more than one attachment while the screen shows the last removal within that time.
 
 #### Scenario: A screenshot then text
 

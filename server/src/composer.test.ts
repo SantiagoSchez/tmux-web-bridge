@@ -311,7 +311,10 @@ test('a cursor that never moves within the limit: End, nothing deleted, and no o
   // End may still be on its way: the removal keeps the place of any other until the limit passes again.
   assert.notEqual(late.removal, null);
   assert.equal(removalStep(late.removal!, threeScreen(END), REMOVAL_MS + 100).send, '');
-  assert.equal(removalStep(late.removal!, threeScreen(END), 2 * REMOVAL_MS).removal, null);
+  const over = removalStep(late.removal!, threeScreen(END), 2 * REMOVAL_MS);
+  assert.equal(over.removal, null);
+  // Nothing was deleted: what waits for the removal must not go.
+  assert.equal(over.gone, false);
 });
 
 test('a marker no longer at its place: End, nothing deleted', () => {
@@ -329,7 +332,9 @@ test('an erase ends only once the box shows its markers less that one, not with 
   const half = removalStep(erased.removal!, threeScreen(at(40, 26), '%1', ['[Image #1]', NOTAS.slice(0, -10), '[Image #2]']), 100);
   assert.notEqual(half.removal, null);
   assert.equal(half.send, '');
-  assert.equal(removalStep(erased.removal!, threeScreen(at(23, 26), '%1', ['[Image #1]', '[Image #2]']), 150).removal, null);
+  const done = removalStep(erased.removal!, threeScreen(at(23, 26), '%1', ['[Image #1]', '[Image #2]']), 150);
+  assert.equal(done.removal, null);
+  assert.equal(done.gone, true);
 });
 
 test('an erase holds while the screen still shows the markers from before its Backspaces, up to the longer wait', () => {
@@ -341,20 +346,25 @@ test('an erase holds while the screen still shows the markers from before its Ba
   assert.notEqual(stale.removal, null);
   assert.equal(stale.send, '');
   assert.equal(stale.wait, ERASE_WAIT_MS - REMOVAL_MS - 30);
-  assert.equal(removalStep(stale.removal!, threeScreen(END), ERASE_WAIT_MS).removal, null);
+  const over = removalStep(stale.removal!, threeScreen(END), ERASE_WAIT_MS);
+  assert.equal(over.removal, null);
+  assert.equal(over.gone, false);
 });
 
 test('past the limit, an erase whose box shows anything else ends', () => {
   const r = startRemoval(threeScreen(AFTER_NOTAS), 1, NOTAS, 0)!;
   const erased = removalStep(r, threeScreen(AFTER_NOTAS), 0);
   const half = threeScreen(at(40, 26), '%1', ['[Image #1]', NOTAS.slice(0, -10), '[Image #2]']);
-  assert.equal(removalStep(erased.removal!, half, REMOVAL_MS).removal, null);
+  const over = removalStep(erased.removal!, half, REMOVAL_MS);
+  assert.equal(over.removal, null);
+  assert.equal(over.gone, false);
 });
 
 test('another pane on screen ends the removal with nothing sent', () => {
   const first = removalStep(startRemoval(threeScreen(END), 0, '[Image #1]', 0)!, threeScreen(END), 0);
   const step = removalStep(first.removal!, threeScreen(END, '%7'), 300);
   assert.equal(step.removal, null);
+  assert.equal(step.gone, false);
   assert.equal(step.send, '');
 });
 

@@ -55,8 +55,8 @@ interface Props {
   onSend: (phase: 'start' | 'sent' | 'over') => void;
   /** Removes the attachment shown as `marker` at this index of the box (its X, or Backspace with the composer empty); the terminal seeks and deletes it. */
   onRemove: (index: number, marker: string) => void;
-  /** Resolves once no removal is on its way: the send waits on it, so its paste and Enter never land during one. */
-  removed: () => Promise<void>;
+  /** Resolves once no removal is on its way, true when the attachment went: the send waits on it, so its paste and Enter never land during one. */
+  removed: () => Promise<boolean>;
   /** The mouse rests on an attachment: its preview, as over it in the terminal. */
   hover: (e: MouseEvent, marker: string) => void;
   /** The mouse left an attachment, or the attachments changed: the preview goes. */
@@ -126,7 +126,11 @@ export function Composer({ host, pane, place, markers, prompt, font, inputRef, t
     if (asked.length > COMPOSER_MAX_CHARS) return toast(`El mensaje pasa de ${COMPOSER_MAX_CHARS} caracteres`, 'error');
     setBusy(true);
     // The removal of an attachment on its way ends first: the paste would land between the attachments, and its Enter send the one going.
-    await removed();
+    if (!(await removed())) {
+      // The attachment is still in the box: sending would take it with the text.
+      setBusy(false);
+      return toast('No se ha enviado: el adjunto no se ha quitado', 'error');
+    }
     // The text as it is now: the owner may have written on while the removal ended.
     const text = inputRef.current?.value ?? value;
     if (!text.trim() || text.length > COMPOSER_MAX_CHARS) {
