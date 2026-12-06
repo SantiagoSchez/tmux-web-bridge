@@ -157,13 +157,14 @@
 
 <!-- ka-step: 9 -->
 
-- [ ] 15.1 Ask the owner, with `AskUserQuestion`, who reviews the pull request, and record the answer here. Wait for the approval or for the owner taking it as good
+- [x] 15.1 Ask the owner, with `AskUserQuestion`, who reviews the pull request, and record the answer here. Wait for the approval or for the owner taking it as good
+  - The owner takes the pull request as good without a manual review (2026-12-06). The check in a real Chrome with a real machine is left for after the merge.
 
 ## 16. features-check before the archive
 
 <!-- ka-step: 10 -->
 
-- [ ] 16.1 Run `ka features-check --strict` as the last task before the archive, and verify that it exits 0
+- [x] 16.1 Run `ka features-check --strict` as the last task before the archive, and verify that it exits 0
 
 ## Workflow follow-up
 
