@@ -19,12 +19,16 @@ function load(): Record<string, string> {
 }
 
 /**
- * What the composer edits: Claude Code's input box, or a question's free-text option (`answer`). Each
- * keeps its own draft, so a message half written over the box never shows in an answer, nor the reverse.
+ * What the composer edits: Claude Code's input box, or the free-text option of a question, named by
+ * its words (`answerField`). Each keeps its own draft, so a message half written over the box never
+ * shows in an answer, nor one question's answer in another's.
  */
-export type ComposerField = 'box' | 'answer';
+export type ComposerField = 'box' | `answer\t${string}`;
 
-const keyOf = (host: string, pane: string, field: ComposerField) => (field === 'box' ? `${host}\t${pane}` : `${host}\t${pane}\tanswer`);
+/** The field of the free-text option of `question` (`InputBox.answer.question`). */
+export const answerField = (question: string): ComposerField => `answer\t${question}`;
+
+const keyOf = (host: string, pane: string, field: ComposerField) => (field === 'box' ? `${host}\t${pane}` : `${host}\t${pane}\t${field}`);
 
 /** What the composer of a pane held in that field when it was last left ("" for none). */
 export function draftOf(host: string, pane: string, field: ComposerField = 'box'): string {

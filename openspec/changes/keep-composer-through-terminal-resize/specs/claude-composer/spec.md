@@ -26,7 +26,7 @@ The composer SHALL hide, and the keys, taps and keyboard SHALL go to the termina
 
 ### Requirement: A draft per device and pane
 
-What the composer holds SHALL be kept on the device per machine and pane, so leaving the window or reloading the panel keeps it, and SHALL be cleared once sent or pasted. What it holds over a question's free-text option SHALL be kept apart from what it holds over the box, so neither shows in the other.
+What the composer holds SHALL be kept on the device per machine and pane, so leaving the window or reloading the panel keeps it, and SHALL be cleared once sent or pasted. What it holds over a question's free-text option SHALL be kept apart from what it holds over the box, and apart for each question, so none shows in another.
 
 #### Scenario: Back to the window
 
@@ -46,11 +46,17 @@ What the composer holds SHALL be kept on the device per machine and pane, so lea
 - **WHEN** Claude Code asks a question and the owner moves its cursor to the free-text option
 - **THEN** the composer over the option is empty, and once the question is answered the composer over the box holds «revisa el login»
 
+#### Scenario: From one part's answer to another
+
+- **GIVEN** a question of several parts, the composer over option 4 of «¿Qué frutas te gustan?» holding «kiwi», not sent, and option 4 of «¿Cuál es tu color favorito?» holding «morado»
+- **WHEN** the owner taps the tab «Color», whose cursor is on option 4
+- **THEN** the composer over it holds «morado», and back on «Frutas» the composer holds «kiwi»
+
 ## ADDED Requirements
 
 ### Requirement: The options of a choice menu can be tapped
 
-While a choice menu (a question, a permission, a plan approval) is on screen at the pane's live end, each of its numbered options, with the rows of its description, SHALL take a tap or a click on every device and SHALL type its number into the pane. The option's text SHALL stay readable. In a multiple-choice question the row «Submit» («Next» when more parts follow) SHALL take a tap too and SHALL move on to the next part.
+While a choice menu (a question, a permission, a plan approval) is on screen at the pane's live end, each of its numbered options, with the rows of its description, SHALL take a tap or a click on every device and SHALL type its number into the pane. The option's text SHALL stay readable. In a multiple-choice question the row «Submit» («Next» when more parts follow) SHALL take a tap too and SHALL move on to the next part. A numbered list above Claude Code's input box SHALL take no tap.
 
 #### Scenario: A single-choice question on a phone
 
@@ -75,6 +81,12 @@ While a choice menu (a question, a permission, a plan approval) is on screen at 
 - **GIVEN** a choice menu on screen
 - **WHEN** the owner scrolls the pane back
 - **THEN** no option takes a tap until the pane is back at its live end
+
+#### Scenario: A numbered message in the conversation
+
+- **GIVEN** a phone, a message sent to Claude Code that reads «1. Revisa el login» and «2. Añade tests», shown in the conversation with `❯` before its first row, and Claude Code's empty input box under it
+- **WHEN** the owner taps those rows
+- **THEN** no number reaches Claude Code
 
 ### Requirement: The composer covers a question's free-text option
 

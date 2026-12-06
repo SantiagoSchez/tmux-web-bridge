@@ -91,14 +91,19 @@
 
 - [x] 9.1 Run `/ka:update-docs`: the server standards (a terminal's resize, window switch and attach call `refreshSoon()`; `refresh()` resolves with a poll started after the call) and the web standards (the composer holds through a resize, `composerHides`; the option and tab areas and the composer over a free-text option, `choiceMenu`, `questionTabs`, the answers' drafts, the free-text option emptied before a paste; `choices.ts` in the list of shared logic tested from `server`)
 - [x] 9.2 Add a changelog entry with `/ka:changelog` (on a phone the composer no longer disappears when the keyboard comes up or goes away, and shows when a window opens; the options and tabs of Claude Code's questions and the options of its permissions take a tap or a click, and a question's free-text option is written or edited in the composer)
-- [ ] 9.3 Commit with `/ka:commit` if the documentation or the changelog changed
+- [x] 9.3 Commit with `/ka:commit` if the documentation or the changelog changed
 
 ## 10. Review loop
 
 <!-- ka-step: 6 -->
 
-- [ ] 10.1 Run `/opsx:verify` and fix what it reports through the artifacts
-- [ ] 10.2 Run `/ka:adversarial-review keep-composer-through-terminal-resize`: it applies because the change has a spec delta. Record it with `ka review-rounds record <file> --source pre-pr`, ask its questions, and fix its blockers through the artifacts
+- [x] 10.1 Run `/opsx:verify` and fix what it reports through the artifacts
+- [x] 10.2 Run `/ka:adversarial-review keep-composer-through-terminal-resize`: it applies because the change has a spec delta. Record it with `ka review-rounds record <file> --source pre-pr`, ask its questions, and fix its blockers through the artifacts
+  - [x] 10.2.1 Recorded (round 1, `pre-pr`, at cfa093d): no questions; two REQUIRED findings, fixed by 10.2.2 to 10.2.5 through the spec delta (scenarios «From one part's answer to another» and «A numbered message in the conversation»), D6, D7 and D8
+  - [x] 10.2.2 Write failing tests in `server/src/composer.test.ts`: `composerShows` gives the free-text option's `answer.question` («¿Cuál es tu color favorito?», «¿Qué frutas te gustan?»); `tappableMenu` gives the menu of a question and of a permission, and none for a numbered message sent (`❯ 1. Revisa el login`, `  2. Añade tests`) with the empty input box under it. Then implement `answer.question` in `answerBox` and `tappableMenu` in `shared/composer.ts` (D6, D7)
+  - [x] 10.2.3 In the web: `areasFor` reads the menu with `tappableMenu`; `ComposerField` becomes `'box'` or `` `answer\t${question}` ``, so the drafts of answers are kept per question; `Composer` takes its field from `answer.question`, and `TerminalView` keys the composer by it (D7, D8)
+  - [x] 10.2.4 Align the web standards with D6 on when ↑ goes before Tab, and describe `tappableMenu` and the answers' drafts per question there
+  - [x] 10.2.5 Run `/opsx:verify`, then commit with `/ka:commit` once `pnpm --filter server test`, `pnpm --filter server typecheck` and `pnpm --filter web typecheck` pass
 - [ ] 10.3 Open the pull request with `/ka:commit --pr`
 - [ ] 10.4 Run `/ka:review-pr` in rounds until `ka review-rounds gate` passes, and send the pending suggestions to `ka-evaluator`
 

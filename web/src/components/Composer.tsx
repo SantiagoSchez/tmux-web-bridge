@@ -3,7 +3,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { COMPOSER_MAX_CHARS, composerKey, markerLayout, markerView } from '../../../shared/composer';
 import type { PasteResult } from '../../../shared/types';
 import { api } from '../api';
-import { type ComposerField, composerAt, draftOf, restoreComposer, saveDraft } from '../composer';
+import { type ComposerField, answerField, composerAt, draftOf, restoreComposer, saveDraft } from '../composer';
 import { isTouch } from '../prefs';
 import { isMac } from '../shortcuts';
 import { toast } from '../state';
@@ -61,7 +61,7 @@ interface Props {
    * Set over a question's free-text option instead of the box: whether the question is multiple-choice,
    * and the text the option holds now (the composer starts with it, and takes it when it is empty).
    */
-  answer?: { multi: boolean; text: string };
+  answer?: { multi: boolean; question: string; text: string };
   /** Empties the free-text option holding `text` on `rows` rows: true once it reads empty, false after a second. */
   onClearAnswer: (text: string, rows: number) => Promise<boolean>;
 }
@@ -73,7 +73,7 @@ interface Props {
  * the box, keyed by pane.
  */
 export function Composer({ host, pane, place, markers, prompt, font, inputRef, tmuxPrefix, onTerminal, onPasted, onSend, aside, onFocus, answer, onClearAnswer }: Props) {
-  const field: ComposerField = answer ? 'answer' : 'box';
+  const field: ComposerField = answer ? answerField(answer.question) : 'box';
   const [value, setValue] = useState(() => answer?.text || draftOf(host, pane, field));
   const [lines, setLines] = useState(1);
   const [busy, setBusy] = useState(false);
@@ -159,7 +159,7 @@ export function Composer({ host, pane, place, markers, prompt, font, inputRef, t
       await api<PasteResult>('/api/paste', { host, pane, text, send: false });
       if (enter) onTerminal('\r');
     } catch (err) {
-      restoreComposer(host, pane, text, 'answer');
+      restoreComposer(host, pane, text, field);
       toast((err as Error).message, 'error');
     } finally {
       setBusy(false);

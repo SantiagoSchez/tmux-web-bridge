@@ -15,8 +15,8 @@ import type { ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import type { ClaudeImageResult, HostInfo, PaneInfo, SessionInfo, TrelloCardUrl, WindowInfo } from '../../../shared/types';
 import { cleanCopy } from '../../../shared/copy';
-import { choiceMenu, questionTabs } from '../../../shared/choices';
-import { type InputBox, MISSING_HIDE_MS, RESIZE_HOLD_MS, composerHides, composerShows, ctrlSeq, endsPrefixHold } from '../../../shared/composer';
+import { questionTabs } from '../../../shared/choices';
+import { type InputBox, MISSING_HIDE_MS, RESIZE_HOLD_MS, composerHides, composerShows, ctrlSeq, endsPrefixHold, tappableMenu } from '../../../shared/composer';
 import { paneAt, runsClaudeCode, terminalActions, windowFits, windowSize } from '../../../shared/panes';
 import { hyperlinkTarget } from '../../../shared/paths';
 import { AT_END, scrollBack } from '../../../shared/scroll-back';
@@ -1431,7 +1431,7 @@ export function TerminalView({ host, session, window, pane, above }: Props) {
   // The composer: over Claude Code's input box while it is empty (composerShows), found again on every
   // redraw. It shows once the box has stayed empty for 150 ms and hides once it has been missing for
   // 100 ms, so the frames of a redraw neither make it flicker nor hide it while the owner types.
-  const [composer, setComposer] = useState<{ place: ComposerPlace; markers: string[]; prompt: string; answer?: { multi: boolean; text: string } } | null>(null);
+  const [composer, setComposer] = useState<{ place: ComposerPlace; markers: string[]; prompt: string; answer?: { multi: boolean; question: string; text: string } } | null>(null);
   const composerShown = useRef(false);
   /** Since when the box has been found empty while the composer was hidden (0: not found). */
   const emptySince = useRef(0);
@@ -1469,7 +1469,7 @@ export function TerminalView({ host, session, window, pane, above }: Props) {
   /** Where a choice menu on the pane's rows takes taps, or null; `found`: what the composer covers now. */
   const areasFor = (term: Terminal, el: HTMLElement, m: HTMLElement, rows: string[], found: InputBox | null): ChoiceAreasState | null => {
     if (!runsClaudeCode(pane) || pane.inMode || scrolledBack || !windowFits(window, term.cols, term.rows)) return null;
-    const menu = choiceMenu(rows);
+    const menu = tappableMenu(rows);
     if (!menu) return null;
     const r = screenRect(el);
     const mr = m.getBoundingClientRect();
@@ -1652,7 +1652,7 @@ export function TerminalView({ host, session, window, pane, above }: Props) {
       const under = bottom > fab.top - mr.top && bottom - place.maxRows * ch < fab.bottom - mr.top;
       if (under && place.x + place.width > fabLeft) place.inset = Math.min(place.width - 10 * cw, place.x + place.width - fabLeft);
     }
-    const next = { place, markers: found.markers, prompt: rows[found.top].slice(0, found.left), answer: found.answer && { multi: found.answer.multi, text: found.text } };
+    const next = { place, markers: found.markers, prompt: rows[found.top].slice(0, found.left), answer: found.answer && { ...found.answer, text: found.text } };
     // The terminal's own input had the keyboard: the composer takes it as it appears.
     const takeKeyboard = !composerShown.current && (document.activeElement === term.textarea || document.activeElement === input.current);
     if (!composerShown.current) releaseKeys(false);
@@ -1781,7 +1781,7 @@ export function TerminalView({ host, session, window, pane, above }: Props) {
         {areas && <ChoiceAreas areas={areas} onPress={pressArea} />}
         {composer && (
           <Composer
-            key={`${host.id}:${pane.id}:${composer.answer ? 'answer' : 'box'}`}
+            key={`${host.id}:${pane.id}:${composer.answer ? `answer:${composer.answer.question}` : 'box'}`}
             host={host.id}
             pane={pane.id}
             place={composer.place}

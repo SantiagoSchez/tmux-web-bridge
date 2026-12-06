@@ -3,7 +3,7 @@
 // what the panel decides and the hub agrees on: where the box is on screen, when the composer
 // shows, what each key does in it, and its limits. Plain functions: imported by web and server.
 
-import { choiceMenu, type MenuOption } from './choices.js';
+import { type ChoiceMenu, choiceMenu, type MenuOption } from './choices.js';
 import { type FileType, fileType } from './file-types.js';
 import { applyMods, keySeq } from './keybar.js';
 import { runsClaudeCode } from './panes.js';
@@ -85,9 +85,11 @@ export interface InputBox {
   text: string;
   /**
    * Set when this is not the input box but a question's free-text option, the one the cursor is on:
-   * what is sent there answers the question. `multi`: a multiple-choice question.
+   * what is sent there answers the question. `multi`: a multiple-choice question. `question`: the
+   * question's own words, the nearest row with text above its first option, which tells one
+   * question, or one part of a question, from another.
    */
-  answer?: { multi: boolean };
+  answer?: { multi: boolean; question: string };
 }
 
 const RULE = /^─{10,}$/;
@@ -184,13 +186,27 @@ export interface ComposerState {
  * A question's free-text option as the composer covers it: from its label on, its text being its rows
  * joined, without the ` ✔` Claude Code writes after a chosen answer (at the end of its first row).
  */
-function answerBox(rows: string[], option: MenuOption): InputBox {
+function answerBox(rows: string[], menu: ChoiceMenu, option: MenuOption): InputBox {
   const text = rows
     .slice(option.top, option.top + option.height)
     .map((r, i) => (i === 0 ? r.slice(option.left) : r).replace(/\s+✔\s*$/, '').trim())
     .filter(Boolean)
     .join(' ');
-  return { top: option.top, height: option.height, left: option.left, right: 0, markers: [], text, answer: { multi: option.checked !== undefined } };
+  const question = rows.slice(0, menu.options[0].top).findLast((r) => r.trim())?.trim() ?? '';
+  return { top: option.top, height: option.height, left: option.left, right: 0, markers: [], text, answer: { multi: option.checked !== undefined, question } };
+}
+
+/**
+ * The choice menu whose options take taps, or null: `choiceMenu` with no input box under its last
+ * option. Claude Code draws a menu in the box's place, while a numbered message the owner sent
+ * (`❯ 1. …`, `  2. …`) reads as a menu with its cursor, above the empty box.
+ */
+export function tappableMenu(rows: string[]): ChoiceMenu | null {
+  const menu = choiceMenu(rows);
+  if (!menu) return null;
+  const last = menu.options[menu.options.length - 1];
+  const box = findInputBox(rows);
+  return box && box.top >= last.top + last.height ? null : menu;
 }
 
 /**
@@ -205,7 +221,7 @@ export function composerShows(o: ComposerState): InputBox | null {
   const menu = choiceMenu(o.rows);
   if (menu) {
     const at = menu.options.find((option) => option.cursor);
-    return at?.free ? answerBox(o.rows, at) : null;
+    return at?.free ? answerBox(o.rows, menu, at) : null;
   }
   const box = findInputBox(o.rows);
   return box && (box.text === '' || o.sending) ? box : null;

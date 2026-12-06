@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { composerHides, composerKey, composerShows, ctrlSeq, endsPrefixHold, findInputBox, markerLayout, markerView, UPLOAD_DIR, uploadedName, uploadName } from '../../shared/composer.js';
+import { composerHides, composerKey, composerShows, tappableMenu, ctrlSeq, endsPrefixHold, findInputBox, markerLayout, markerView, UPLOAD_DIR, uploadedName, uploadName } from '../../shared/composer.js';
 import { keySeq } from '../../shared/keybar.js';
 import { screen } from './fixtures/screen.js';
 
@@ -212,7 +212,7 @@ test('the composer covers a question\'s empty free-text option under the cursor,
     right: 0,
     markers: [],
     text: '',
-    answer: { multi: false },
+    answer: { multi: false, question: '¿Cuál es tu color favorito?' },
   });
   assert.deepEqual(composerShows({ ...claude, rows: screen('2.1.337-question-multi-free-empty') }), {
     top: 23,
@@ -221,7 +221,7 @@ test('the composer covers a question\'s empty free-text option under the cursor,
     right: 0,
     markers: [],
     text: '',
-    answer: { multi: true },
+    answer: { multi: true, question: '¿Qué frutas te gustan?' },
   });
 });
 
@@ -230,15 +230,24 @@ test('over a free-text option holding an answer, the composer takes its text', (
     const box = composerShows({ ...claude, rows: screen(name) });
     return box && { text: box.text, height: box.height, answer: box.answer };
   };
-  assert.deepEqual(text('2.1.337-question-single-free-typed'), { text: 'morado', height: 1, answer: { multi: false } });
-  assert.deepEqual(text('2.1.337-question-multi-free-typed'), { text: 'kiwi', height: 1, answer: { multi: true } });
+  assert.deepEqual(text('2.1.337-question-single-free-typed'), { text: 'morado', height: 1, answer: { multi: false, question: '¿Cuál es tu color favorito?' } });
+  assert.deepEqual(text('2.1.337-question-multi-free-typed'), { text: 'kiwi', height: 1, answer: { multi: true, question: '¿Qué frutas te gustan?' } });
   // The mark of a chosen answer is not part of it.
-  assert.deepEqual(text('2.1.337-question-single-chosen-free'), { text: 'morado', height: 1, answer: { multi: false } });
+  assert.deepEqual(text('2.1.337-question-single-chosen-free'), { text: 'morado', height: 1, answer: { multi: false, question: '¿Cuál es tu color favorito?' } });
   assert.deepEqual(text('2.1.337-question-single-free-wrapped'), {
     text: 'morado oscuro, casi negro, con reflejos azules cuando le da la luz de la tarde en verano',
     height: 2,
-    answer: { multi: false },
+    answer: { multi: false, question: '¿Cuál es tu color favorito?' },
   });
+});
+
+test('a menu takes taps only with no input box under it: a numbered message sent, above the empty box, is no menu', () => {
+  assert.deepEqual(tappableMenu(screen('2.1.337-question-single'))?.options.map((o) => o.key), ['1', '2', '3', '4', '5']);
+  assert.deepEqual(tappableMenu(screen('2.1.337-permission'))?.options.map((o) => o.key), ['1', '2', '3', '4']);
+  const sent = ['❯ 1. Revisa el login', '  2. Añade tests', '', '● Hecho.', '', '─'.repeat(40), '❯ ', '─'.repeat(40)];
+  assert.equal(tappableMenu(sent), null);
+  // It still reads as a menu, so the composer steps aside, as it did before the menu took taps.
+  assert.equal(composerShows({ ...claude, rows: sent }), null);
 });
 
 test('no composer over a question whose cursor is on another option', () => {
