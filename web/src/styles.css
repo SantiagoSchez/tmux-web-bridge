@@ -1907,6 +1907,94 @@ body.list-dragging * {
 .term-copy .btn:last-child {
   padding: 0 12px;
 }
+/*
+  The composer: laid over the text area of Claude Code's input box, in the terminal's font, size
+  and colours (set inline from the terminal), one terminal row per line. It grows upwards.
+*/
+.composer {
+  position: absolute;
+  z-index: 2;
+  box-sizing: border-box;
+  display: flex;
+  align-items: flex-end;
+  line-height: var(--cell-h);
+}
+/* The terminal keeps the keyboard after the tmux prefix: the keys go to tmux, not here. Only the content
+   fades, so Claude Code's placeholder never shows through. */
+.composer.aside > * {
+  opacity: 0.45;
+}
+/* Taller than Claude Code's box: its top rule, one row up, over the conversation (the box's own rule is under the composer). */
+.composer.grown::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(var(--cell-h) * -1);
+  height: var(--cell-h);
+  background-color: inherit;
+  background-image: linear-gradient(var(--overlay0), var(--overlay0));
+  background-size: 100% 1px;
+  background-position: center;
+  background-repeat: no-repeat;
+}
+.composer-prompt {
+  position: absolute;
+  top: 0;
+  left: 0;
+  white-space: pre;
+  pointer-events: none;
+}
+.composer-input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  outline: none;
+  resize: none;
+  overflow-y: auto;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  line-height: inherit;
+  caret-color: var(--mauve);
+}
+.composer-markers {
+  position: absolute;
+  top: 0;
+  left: 0;
+  color: var(--subtext0);
+  pointer-events: none;
+  white-space: pre;
+}
+.composer-send {
+  flex: none;
+  align-self: flex-end;
+  width: calc(var(--cell-h) * 1.6);
+  height: var(--cell-h);
+  margin-left: 4px;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: var(--mauve);
+  color: var(--crust);
+  font-size: 0.9em;
+  line-height: 1;
+  touch-action: manipulation;
+}
+.composer-send:disabled {
+  background: var(--surface1);
+  color: var(--overlay1);
+}
+/* A finger needs more than a terminal row: the button grows past the composer, upwards. */
+@media (pointer: coarse) {
+  .composer-send {
+    width: 40px;
+    height: max(var(--cell-h), 32px);
+  }
+}
 /* Selection handles: a drop pointing at the end it moves, inside a bigger touch target. */
 .sel-handle {
   position: absolute;

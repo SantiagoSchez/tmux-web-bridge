@@ -32,9 +32,35 @@ export async function pasteIntoPane(exec: TmuxExec, pane: string, text: string, 
  * the last one's panes: no Enter. Returns whether it was sent.
  */
 export async function typeDictation(host: HostMonitor, pane: string, text: string, send: boolean): Promise<boolean> {
-  if (send) await host.refresh();
-  const now = host.snapshot.status === 'ok' ? (host.findPane(pane)?.pane ?? null) : null;
-  const submit = dictationSubmits(send, now, text);
+  const submit = await takesEnter(host, pane, text, send);
   await pasteIntoPane(host.exec, pane, submit ? text : `${text} `, { submit });
   return submit;
+}
+
+/**
+ * Where a transcribed dictation goes: into the pane (typeDictation), or nowhere on the machine when
+ * the panel asked for it for its composer (`into=composer`), which inserts it itself; «Enviar al
+ * terminar» then does not apply. Returns whether it was sent.
+ */
+export async function deliverDictation(host: HostMonitor, pane: string, text: string, send: boolean, into: 'pane' | 'composer'): Promise<boolean> {
+  if (into === 'composer') return false;
+  return typeDictation(host, pane, text, send);
+}
+
+/**
+ * Sends the panel's composer: its whole text in one paste, as written (no trailing space: what
+ * follows it is the owner's), with Enter only when asked (send) and the pane, polled right now,
+ * is Claude Code with nothing to answer, the rule of a dictation. Returns whether it was sent.
+ */
+export async function sendComposer(host: HostMonitor, pane: string, text: string, send: boolean): Promise<boolean> {
+  const submit = await takesEnter(host, pane, text, send);
+  await pasteIntoPane(host.exec, pane, text, { submit });
+  return submit;
+}
+
+/** Whether a text typed for the owner gets Enter: asked for, and the pane polled now takes it (dictationSubmits). */
+async function takesEnter(host: HostMonitor, pane: string, text: string, send: boolean): Promise<boolean> {
+  if (send) await host.refresh();
+  const now = host.snapshot.status === 'ok' ? (host.findPane(pane)?.pane ?? null) : null;
+  return dictationSubmits(send, now, text);
 }

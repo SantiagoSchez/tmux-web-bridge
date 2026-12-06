@@ -6,7 +6,7 @@ import { after, before, test } from 'node:test';
 import type { Config, HostConfig } from './config.js';
 import { TmuxExec } from './exec.js';
 import { HostMonitor } from './host.js';
-import { pasteIntoPane, typeDictation } from './paste.js';
+import { deliverDictation, pasteIntoPane, sendComposer, typeDictation } from './paste.js';
 
 /** The tmux of this machine, if it has one: without it, these tests are skipped. */
 function findTmux(): string | null {
@@ -167,4 +167,65 @@ test('a dictation to a shell the kit still marks as Claude Code is typed without
   assert.equal(await typeDictation(host, pane, 'borra la carpeta build', true), false);
   const screen = await screenWith(pane, 'borra la carpeta build', 2);
   assert.equal(count(screen, 'borra la carpeta build'), 1, screen);
+});
+
+test('a dictation for the composer types nothing into the pane, even with «Enviar al terminar» on', { skip: !realTmux && 'no tmux here' }, async () => {
+  const pane = await catPane('dictado-campo');
+  await mark(pane, '🤖');
+  assert.equal(await deliverDictation(host, pane, 'revisa los tests', true, 'composer'), false);
+  await new Promise((r) => setTimeout(r, 400));
+  assert.equal(count(await exec.run(['capture-pane', '-p', '-t', pane]), 'revisa'), 0);
+});
+
+test('a dictation for the pane is typed as before', { skip: !realTmux && 'no tmux here' }, async () => {
+  const pane = await catPane('dictado-panel');
+  assert.equal(await deliverDictation(host, pane, 'revisa los tests', false, 'pane'), false);
+  assert.equal(count(await screenWith(pane, 'revisa los tests', 1), 'revisa los tests'), 1);
+});
+
+test('a composer text to Claude Code waiting arrives whole, several lines in one go, and is sent with Enter', { skip: !realTmux && 'no tmux here' }, async () => {
+  const { pane, got } = await claudePane('campo-esperando');
+  await mark(pane, '🤖');
+  assert.equal(await sendComposer(host, pane, 'primera línea\nsegunda línea', true), true);
+  assert.equal(await got(), 'primera línea\nsegunda línea\n');
+});
+
+test('a composer text to Claude Code working is pasted as is, without Enter and without a trailing space', { skip: !realTmux && 'no tmux here' }, async () => {
+  const { pane, got } = await claudePane('campo-trabajando');
+  await mark(pane, '🔨');
+  assert.equal(await sendComposer(host, pane, 'revisa los tests', true), false);
+  await new Promise((r) => setTimeout(r, 300));
+  await finishLine(pane);
+  assert.equal(await got(), 'revisa los testsX\n');
+});
+
+test('a composer text pasted on purpose gets no Enter, even with Claude Code waiting', { skip: !realTmux && 'no tmux here' }, async () => {
+  const { pane, got } = await claudePane('campo-pegar');
+  await mark(pane, '🤖');
+  assert.equal(await sendComposer(host, pane, 'revisa los tests', false), false);
+  await new Promise((r) => setTimeout(r, 300));
+  await finishLine(pane);
+  assert.equal(await got(), 'revisa los testsX\n');
+});
+
+test('a composer text to Claude Code in copy mode, or after a failed poll, gets no Enter', { skip: !realTmux && 'no tmux here' }, async () => {
+  const copy = await claudePane('campo-copia');
+  await mark(copy.pane, '🤖');
+  await exec.run(['copy-mode', '-t', copy.pane]);
+  assert.equal(await sendComposer(host, copy.pane, 'revisa los tests', true), false);
+  await exec.run(['send-keys', '-t', copy.pane, '-X', 'cancel']);
+  await finishLine(copy.pane);
+  assert.equal(await copy.got(), 'revisa los testsX\n');
+
+  const flaky = await claudePane('campo-sin-sondeo');
+  await mark(flaky.pane, '🤖');
+  writeFileSync(pollFails, '');
+  try {
+    assert.equal(await sendComposer(flakyHost, flaky.pane, 'revisa los tests', true), false);
+  } finally {
+    rmSync(pollFails, { force: true });
+  }
+  await new Promise((r) => setTimeout(r, 300));
+  await finishLine(flaky.pane);
+  assert.equal(await flaky.got(), 'revisa los testsX\n');
 });

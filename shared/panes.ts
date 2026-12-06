@@ -11,12 +11,25 @@ import type { PaneInfo, WindowInfo } from './types.js';
  * offset the panel does not know).
  */
 export function paneAt(window: WindowInfo, col: number, row: number, cols: number, rows: number): PaneInfo | undefined {
+  if (!windowFits(window, cols, rows)) return undefined;
+  return shownPanes(window).find((p) => col >= p.left && col < p.left + p.width && row >= p.top && row < p.top + p.height);
+}
+
+/** The panes the terminal shows: the active one alone in a zoomed window. */
+function shownPanes(window: WindowInfo): PaneInfo[] {
   const zoomed = window.zoomed ? window.panes.find((p) => p.active) : undefined;
-  const shown = zoomed ? [zoomed] : window.panes;
+  return zoomed ? [zoomed] : window.panes;
+}
+
+/**
+ * Whether the window fits a terminal of cols × rows. When it does not, tmux shows part of it at
+ * an offset the panel does not know, so nothing on screen can be placed by the panes' geometry.
+ */
+export function windowFits(window: WindowInfo, cols: number, rows: number): boolean {
+  const shown = shownPanes(window);
   const width = Math.max(0, ...shown.map((p) => p.left + p.width));
   const height = Math.max(0, ...shown.map((p) => p.top + p.height));
-  if (width > cols || height > rows) return undefined;
-  return shown.find((p) => col >= p.left && col < p.left + p.width && row >= p.top && row < p.top + p.height);
+  return width <= cols && height <= rows;
 }
 
 /**

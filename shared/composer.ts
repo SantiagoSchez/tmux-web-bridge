@@ -1,0 +1,226 @@
+// The composer: the panel's own text field laid over Claude Code's input box. What is written
+// there stays in the browser until it is sent in one paste (POST /api/paste). This module holds
+// what the panel decides and the hub agrees on: where the box is on screen, when the composer
+// shows, what each key does in it, and its limits. Plain functions: imported by web and server.
+
+import { parseChoices } from './choices.js';
+import { applyMods, keySeq } from './keybar.js';
+import { runsClaudeCode } from './panes.js';
+import type { PaneInfo } from './types.js';
+
+/** Where the panel uploads files for Claude (POST /api/upload): a path under it in the box is an attachment. */
+export const UPLOAD_DIR = '/tmp/twb-uploads';
+
+/** The longest text the composer sends at once; the hub refuses a longer one. */
+export const COMPOSER_MAX_CHARS = 20_000;
+
+/** Claude Code's input box as drawn on a pane's screen, relative to the pane. */
+export interface InputBox {
+  /** First row of the text area. */
+  top: number;
+  /** Rows of the text area. */
+  height: number;
+  /** First column of the text area (after `❯ `, or `│ > ` in the older form). */
+  left: number;
+  /** Columns the box keeps at its right (the older form's ` │`). */
+  right: number;
+  /** The attachment markers at its start: `[Image #N]`, `[Pasted text #N +M lines]`, an uploaded path. */
+  markers: string[];
+  /** What follows the markers: a row as long as the wrap width runs on into the next one, any other row ends a line. */
+  text: string;
+}
+
+const RULE = /^─{10,}$/;
+const MARKER = new RegExp(`^(\\[Image #\\d+\\]|\\[Pasted text #\\d+(?: \\+\\d+ lines?)?\\]|${UPLOAD_DIR.replace(/[/.]/g, '\\$&')}/\\S+)\\s*`);
+
+/** The markers at the start of the box's text, and what follows them. */
+function splitMarkers(all: string): { markers: string[]; text: string } {
+  const markers: string[] = [];
+  let rest = all;
+  for (let m = MARKER.exec(rest); m; m = MARKER.exec(rest)) {
+    markers.push(m[1]);
+    rest = rest.slice(m[0].length);
+  }
+  return { markers, text: rest.trimEnd() };
+}
+
+/**
+ * The box's text from its rows: a row as long as `wrap` (where Claude Code wraps) continues on
+ * the next one without a line break, so a long uploaded path wrapped in a narrow box stays one marker.
+ */
+function box(top: number, lines: string[], left: number, right: number, wrap = Infinity): InputBox {
+  let all = '';
+  lines.forEach((l, i) => {
+    const line = l.trimEnd();
+    all += i === 0 || [...lines[i - 1].trimEnd()].length >= wrap ? line : `\n${line}`;
+  });
+  return { top, height: lines.length, left, right, ...splitMarkers(all.trim()) };
+}
+
+/**
+ * The box whose closing rule is at `end`, in the current form: a rule, a row starting with `❯` and
+ * a space (a no-break one in Claude Code 2.1), rows starting with two spaces (or empty), and the rule.
+ */
+function currentForm(rows: string[], end: number): InputBox | null {
+  for (let first = end - 1; first > 0; first--) {
+    const row = rows[first];
+    // \s takes the no-break space too.
+    if (/^❯(?:\s|$)/.test(row)) {
+      if (!RULE.test(rows[first - 1].trimEnd())) return null;
+      const lines = rows.slice(first, end).map((r) => r.slice(2));
+      // Claude Code wraps the text four columns short of its rule: the `❯ ` gutter and two free at the right.
+      return box(first, lines, 2, 0, [...rows[end].trimEnd()].length - 4);
+    }
+    if (row.trimEnd() !== '' && !row.startsWith('  ')) return null;
+  }
+  return null;
+}
+
+/** The box whose bottom border is at `end`, in the older form: `╭─╮`, `│ > … │` and `│   … │` rows, `╰─╯`. */
+function olderForm(rows: string[], end: number): InputBox | null {
+  for (let first = end - 1; first > 0; first--) {
+    const row = rows[first].trimEnd();
+    if (!row.startsWith('│') || !row.endsWith('│')) return null;
+    if (row.startsWith('│ > ')) {
+      if (!/^╭─+╮$/.test(rows[first - 1].trimEnd())) return null;
+      const lines = rows.slice(first, end).map((r) => r.trimEnd().slice(4, -1));
+      return box(first, lines, 4, 2);
+    }
+  }
+  return null;
+}
+
+/**
+ * Claude Code's input box on the rows of a pane (the cells written faint, its placeholder,
+ * already blank), or null: the lowest one, in either form, or nothing when it is drawn some
+ * other way. A permission's rule is followed by no `❯` row, and a past prompt in the
+ * conversation has no rules around it, so neither is a box.
+ */
+export function findInputBox(rows: string[]): InputBox | null {
+  for (let end = rows.length - 1; end > 1; end--) {
+    const row = rows[end].trimEnd();
+    const found = RULE.test(row) ? currentForm(rows, end) : /^╰─+╯$/.test(row) ? olderForm(rows, end) : null;
+    if (found) return found;
+  }
+  return null;
+}
+
+/** What decides whether the composer shows over a pane. */
+export interface ComposerState {
+  /** The device's preference «Campo de texto propio». */
+  enabled: boolean;
+  pane: Pick<PaneInfo, 'command' | 'inMode'>;
+  /** The panel scrolled the pane back (a full-screen program does not report it). */
+  scrolledBack: boolean;
+  /** The tmux window fits the terminal (see `windowFits`): otherwise tmux shows part of it, at an offset the panel does not know. */
+  fits: boolean;
+  /** The pane's rows, as `findInputBox` takes them. */
+  rows: string[];
+}
+
+/**
+ * The box the composer covers, or null when it does not show: only over Claude Code at its live
+ * end, with no choice menu on screen, and only while the box holds nothing after its markers.
+ * It never takes the box's text: while the box holds some, the keys go to the terminal.
+ */
+export function composerShows(o: ComposerState): InputBox | null {
+  if (!o.enabled || !runsClaudeCode(o.pane) || o.pane.inMode || o.scrolledBack || !o.fits) return null;
+  if (parseChoices(o.rows.join('\n'))) return null;
+  const box = findInputBox(o.rows);
+  return box && box.text === '' ? box : null;
+}
+
+/** The parts of a keydown the composer reads (a DOM KeyboardEvent has them all). */
+export interface ComposerKeyEvent {
+  key: string;
+  code: string;
+  ctrlKey: boolean;
+  altKey: boolean;
+  shiftKey: boolean;
+  metaKey: boolean;
+  isComposing: boolean;
+  /** The key is held down and repeating. */
+  repeat: boolean;
+}
+
+/** The composer when the key is pressed. */
+export interface ComposerKeyContext {
+  /** It holds no text (the fixed markers do not count). */
+  empty: boolean;
+  /** Text is selected in it. */
+  selection: boolean;
+  mac: boolean;
+  /** A touch device: Enter is a new line, and the send button sends. */
+  touch: boolean;
+  /** The bytes of the tmux prefix of the pane's machine (Ctrl+B: `\x02`), which always goes to tmux. */
+  prefix: string;
+}
+
+/** Send with Enter (when Claude Code takes it), paste without Enter, send the bytes to the terminal, or let the textarea have the key. */
+export type ComposerKey = { kind: 'send' } | { kind: 'paste' } | { kind: 'terminal'; seq: string } | { kind: 'keep' };
+
+const KEEP: ComposerKey = { kind: 'keep' };
+const terminal = (seq: string): ComposerKey => ({ kind: 'terminal', seq });
+
+/** Off a Mac, the Ctrl+letters the composer keeps: select all, paste, undo and redo, and copy and cut while text is selected. */
+function keepsCtrl(letter: string, selection: boolean): boolean {
+  return 'avzy'.includes(letter) || (selection && 'cx'.includes(letter));
+}
+
+/**
+ * The bytes of a Ctrl combination with a letter or Space, or null for any other key. The letter is
+ * read by its key position (`code`), so other keyboard layouts behave as a Latin one.
+ */
+export function ctrlSeq(e: ComposerKeyEvent): string | null {
+  if (!e.ctrlKey || e.altKey || e.metaKey) return null;
+  if (e.code === 'Space') return '\x00';
+  const letter = /^Key([A-Z])$/.exec(e.code)?.[1].toLowerCase() ?? (/^[a-z]$/i.test(e.key) ? e.key.toLowerCase() : null);
+  return letter ? applyMods(letter, true, false) : null;
+}
+
+/**
+ * After the tmux prefix the terminal keeps the keyboard, for a binding that asks for text (a
+ * `command-prompt`, a `confirm-before`, a popup), until the bytes it sends are Enter or Esc on
+ * their own, which end each of them. An arrow or an Alt+letter starts with Esc and ends nothing.
+ */
+export function endsPrefixHold(data: string): boolean {
+  return data === '\r' || data === '\x1b';
+}
+
+/**
+ * What a key does in the composer. Enter sends (a new line on a touch device, and during a
+ * keyboard's composition); from an empty composer it is Enter for the terminal, which sends the
+ * box's attachments alone. Shift+Enter is a new line, Alt+Enter pastes without Enter. Esc, Tab,
+ * Shift+Tab and Ctrl with a letter go to the terminal, so Claude Code still gets its keys; off a
+ * Mac, Ctrl keeps the editing keys (`keepsCtrl`), on a Mac Cmd has them and every Ctrl+letter goes,
+ * Ctrl+V included (Claude Code reads the Mac's clipboard). ↑, ↓ and Backspace go only from an empty
+ * composer, and never when repeating: the history, and the last attachment marker, one press at a
+ * time. The machine's tmux prefix always goes, before the Ctrl keys the composer keeps (`ctrlSeq`).
+ */
+export function composerKey(e: ComposerKeyEvent, c: ComposerKeyContext): ComposerKey {
+  if (e.isComposing || e.metaKey) return KEEP;
+  if (e.key === 'Enter') {
+    if (c.touch || e.shiftKey || e.ctrlKey) return KEEP;
+    if (e.altKey) return { kind: 'paste' };
+    if (!c.empty) return { kind: 'send' };
+    // Nothing to paste: Enter for Claude Code, which sends the attachments in its box alone, once.
+    return e.repeat ? KEEP : terminal('\r');
+  }
+  if (e.key === 'Escape') return terminal(keySeq('esc'));
+  if (e.key === 'Tab' && !e.ctrlKey && !e.altKey) return terminal(keySeq(e.shiftKey ? 'shiftTab' : 'tab'));
+  if (c.empty && !e.ctrlKey && !e.altKey && !e.shiftKey) {
+    if (e.repeat) return KEEP;
+    if (e.key === 'ArrowUp') return terminal(keySeq('up'));
+    if (e.key === 'ArrowDown') return terminal(keySeq('down'));
+    if (e.key === 'Backspace') return terminal(keySeq('backspace'));
+  }
+  const seq = ctrlSeq(e);
+  if (!seq) return KEEP;
+  if (seq === c.prefix) return terminal(seq);
+  // Ctrl+Space is the input method's switch when it is not the prefix.
+  if (seq === '\x00') return KEEP;
+  // The letter back from its control byte (0x01 is a): what keepsCtrl checks.
+  const letter = String.fromCharCode(seq.charCodeAt(0) + 96);
+  if (!c.mac && keepsCtrl(letter, c.selection)) return KEEP;
+  return terminal(seq);
+}

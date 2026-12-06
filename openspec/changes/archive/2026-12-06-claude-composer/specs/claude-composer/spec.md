@@ -1,0 +1,371 @@
+# Spec Delta
+
+## Purpose
+
+The panel's own text field over Claude Code's input box, the composer, where a message is written in the browser without a network round trip per key and sent to the pane in one paste.
+
+## ADDED Requirements
+
+### Requirement: The composer covers Claude Code's empty input box
+
+The panel SHALL show the composer exactly over Claude Code's input box, covering it with the terminal's font, size, line height and background, when the device's preference is on, the active pane runs Claude Code at its live end, the window fits the terminal, no choice menu is on screen and the box, drawn in a form the panel knows, holds nothing after its attachment markers. It SHALL follow the box when the lines around it move.
+
+#### Scenario: Claude Code waiting
+
+- **GIVEN** a pane where Claude Code waits with an empty input box drawn as `❯` between two rules
+- **WHEN** the owner opens its window
+- **THEN** the composer covers the input box, at its position, and only one field shows
+
+#### Scenario: The older box form
+
+- **GIVEN** a pane where an older Claude Code draws its input box as `╭─╮`, `│ > │` and `╰─╯`
+- **WHEN** the owner opens its window
+- **THEN** the composer covers that box
+
+#### Scenario: Lines under the box change
+
+- **GIVEN** the composer over the input box, with the task list under the box
+- **WHEN** Claude Code adds two tasks to the list, which moves the box up two rows
+- **THEN** the composer moves up with the box and keeps what it holds
+
+#### Scenario: A box drawn another way
+
+- **GIVEN** a pane where Claude Code draws its input box in a form the panel does not know
+- **WHEN** the owner opens its window
+- **THEN** no composer shows and what is typed reaches the terminal as before
+
+### Requirement: The composer steps aside when there is no empty box
+
+The composer SHALL hide, and the keys, taps and keyboard SHALL go to the terminal, while a choice menu (a permission, a question, a plan approval) is on screen, the pane is in copy mode or scrolled back, the pane does not run Claude Code, the window does not fit the terminal, or no box is found. It SHALL show again, with what it held, as soon as the empty box is back.
+
+#### Scenario: A permission on screen
+
+- **GIVEN** the composer showing «y luego los tests»
+- **WHEN** Claude Code shows a permission with options 1, 2 and 3
+- **THEN** the composer hides and 1, 2, 3, Esc and the arrows reach Claude Code
+
+#### Scenario: Back after the permission
+
+- **GIVEN** a permission answered while the composer was hidden holding «y luego los tests»
+- **WHEN** Claude Code draws its empty input box again
+- **THEN** the composer shows again holding «y luego los tests»
+
+#### Scenario: Scrolled back
+
+- **GIVEN** the composer showing
+- **WHEN** the owner scrolls the pane back
+- **THEN** the composer hides until the pane is back at its live end
+
+### Requirement: A redraw does not hide the composer
+
+The composer SHALL hide only once no empty box has been found for about 100 ms, so that a redraw Claude Code writes in two parts does not hide it, and what is typed meanwhile SHALL stay in the composer.
+
+#### Scenario: A redraw in two parts
+
+- **GIVEN** the composer focused, holding «revisa», while Claude Code works
+- **WHEN** Claude Code redraws its screen in two writes, the first without the input box, and the owner types « el login» meanwhile
+- **THEN** the composer stays, holds «revisa el login», and nothing reaches Claude Code's box
+
+### Requirement: The composer never takes the box's text
+
+The composer SHALL never copy the text of Claude Code's box into itself nor send a deleting key on its own. While the box holds text after its markers (pasted without Enter, recalled from the history, typed from another device), the composer SHALL hide, keeping its own text, and the keys SHALL go to the terminal. It SHALL show again, with its text, when the box is empty again.
+
+#### Scenario: Text typed on another device
+
+- **GIVEN** the composer showing on a computer, holding «plan B»
+- **WHEN** «hola» is typed into Claude Code's box from a phone with its composer turned off
+- **THEN** the composer hides, «hola» shows in the box and the computer's keys reach the terminal
+
+#### Scenario: The box is emptied
+
+- **GIVEN** the composer hidden because the box holds «hola», with «plan B» kept
+- **WHEN** «hola» is sent from the terminal
+- **THEN** the composer shows again holding «plan B»
+
+#### Scenario: Opening a window whose box has text
+
+- **GIVEN** a pane whose Claude Code box holds «revisa el login», typed from another device
+- **WHEN** the owner opens its window
+- **THEN** «revisa el login» shows in the box, no composer covers it and the next key reaches the terminal
+
+#### Scenario: History recalled
+
+- **GIVEN** the composer showing empty on a computer
+- **WHEN** the owner presses ↑
+- **THEN** ↑ reaches Claude Code, which shows the previous prompt in its box, the composer hides, and further ↑ and ↓ browse the history
+
+### Requirement: Only the active pane's box is covered
+
+In a window split into several panes, the composer SHALL cover only the input box of the active pane, and only while that pane runs Claude Code.
+
+#### Scenario: Two Claude Code panes
+
+- **GIVEN** a window with two panes running Claude Code, the left one active
+- **WHEN** the owner looks at the terminal
+- **THEN** only the left pane's input box is covered by the composer
+
+#### Scenario: The other pane becomes active
+
+- **GIVEN** a window with two panes running Claude Code, the left one active with the composer over its box
+- **WHEN** the owner selects the right pane
+- **THEN** the composer moves to the right pane's box, with that pane's draft
+
+### Requirement: The composer grows with its text
+
+With several lines the composer SHALL grow upwards over the conversation, keeping its bottom on the box's bottom, up to a height cap, and then SHALL scroll inside.
+
+#### Scenario: Three lines
+
+- **GIVEN** the composer over an input box of one line
+- **WHEN** the owner writes three lines
+- **THEN** the composer is three lines high, growing upwards, and its last line stays where the box's line was
+
+#### Scenario: Longer than the cap
+
+- **GIVEN** the composer at its height cap
+- **WHEN** the owner writes another line
+- **THEN** the composer keeps its height and scrolls to show the line being written
+
+### Requirement: Sending the composer
+
+Sending SHALL paste the whole text of the composer into the pane at once, as one bracketed paste after the box's markers, and SHALL press Enter only when the pane, polled right before, runs Claude Code marked waiting or finished and not in copy mode. A sent text SHALL leave the composer and its draft as soon as it is sent, before the hub answers, and SHALL come back only if the paste fails, without replacing what was written meanwhile.
+
+#### Scenario: Three lines sent
+
+- **GIVEN** Claude Code waiting and three lines in the composer
+- **WHEN** the owner sends
+- **THEN** Claude Code receives the three lines as one message and the composer is empty
+
+#### Scenario: The box empties before the hub answers
+
+- **GIVEN** Claude Code waiting, «revisa el login» in the composer, and a slow network
+- **WHEN** the owner sends, and Claude Code takes the message and empties its box before the hub's answer arrives
+- **THEN** the composer shows again empty, and «revisa el login» is not sent a second time
+
+#### Scenario: Sent with an image
+
+- **GIVEN** `[Image #1]` fixed at the start of the composer and «mira esto» written after it
+- **WHEN** the owner sends
+- **THEN** Claude Code receives the image and «mira esto» in one message
+
+### Requirement: Sending with the composer empty
+
+With the composer empty, sending SHALL press Enter in the terminal instead of pasting, so that the attachments in Claude Code's box go alone. The send button SHALL be enabled while the box holds an attachment marker, even with the composer empty.
+
+#### Scenario: Only an image
+
+- **GIVEN** `[Image #1]` fixed at the start of an empty composer
+- **WHEN** the owner presses Enter, or taps the send button on a phone
+- **THEN** Claude Code receives Enter and sends the image alone
+
+### Requirement: Sending while Claude Code works pastes without Enter
+
+When the pane is not in a state that takes an Enter (Claude Code working, a permission the kit has marked, copy mode, a poll that failed), sending SHALL paste the text without Enter and the panel SHALL say that it was not sent. The text SHALL leave the composer and its draft, the composer SHALL step aside because the box now holds text, and the terminal SHALL take the keyboard.
+
+#### Scenario: Claude Code working
+
+- **GIVEN** Claude Code working (🔨) and «y añade un test» in the composer
+- **WHEN** the owner sends
+- **THEN** «y añade un test» is pasted into Claude Code's box without Enter, the panel says it was not sent, and the next Enter on the terminal sends it
+
+### Requirement: Pasting without Enter
+
+The owner SHALL be able to paste the composer's text without Enter: with Alt+Enter on a computer, and with a long press of the send button on any device. The text SHALL go into Claude Code's box, the composer SHALL step aside and the terminal SHALL take the keyboard, so the owner reviews it in the pane and sends it there. A text Claude Code collapses into a `[Pasted text #N]` marker leaves the box with only a marker, so the composer shows again with it fixed at its start.
+
+#### Scenario: Alt+Enter
+
+- **GIVEN** a computer with «revisa el login» in the composer
+- **WHEN** the owner presses Alt+Enter
+- **THEN** «revisa el login» shows in Claude Code's box, nothing is sent, the composer is hidden and the next key reaches the terminal
+
+#### Scenario: A long text collapsed by Claude Code
+
+- **GIVEN** fifty lines in the composer
+- **WHEN** the owner presses Alt+Enter and Claude Code collapses them into `[Pasted text #1 +50 lines]`
+- **THEN** the composer shows again empty with `[Pasted text #1 +50 lines]` fixed at its start, and Enter sends it
+
+#### Scenario: Long press on a phone
+
+- **GIVEN** a phone with «revisa el login» in the composer
+- **WHEN** the owner holds the send button
+- **THEN** «revisa el login» shows in Claude Code's box without being sent and the panel says it was pasted without sending
+
+### Requirement: A failed send keeps the text
+
+When the paste fails (the machine does not answer, the pane is gone, the text is over the limit), the panel SHALL show the error and the composer SHALL keep its text and its draft.
+
+#### Scenario: The machine is offline
+
+- **GIVEN** a machine that has lost its connection and «revisa el login» in the composer
+- **WHEN** the owner sends
+- **THEN** the panel shows an error and the composer still holds «revisa el login»
+
+#### Scenario: Written while the send fails
+
+- **GIVEN** «revisa el login» sent to a machine that does not answer
+- **WHEN** the owner writes «y el logout» before the error arrives
+- **THEN** the panel shows an error and the composer holds «y el logout», with «revisa el login» kept for the owner to send again
+
+### Requirement: Attachment markers stay in the box
+
+The attachment markers in Claude Code's box (`[Image #N]`, `[Pasted text #N]` and the paths of files the panel uploaded) SHALL stay there and SHALL show fixed at the start of the composer, before what is written. With the composer empty, Backspace SHALL go to the terminal and delete the last marker.
+
+#### Scenario: A screenshot then text
+
+- **GIVEN** the composer showing «mira esto»
+- **WHEN** the owner pastes a screenshot
+- **THEN** `[Image #1]` shows fixed at the start of the composer, followed by «mira esto»
+
+#### Scenario: A file's path in a narrow box
+
+- **GIVEN** a phone whose pane is 48 columns wide
+- **WHEN** the owner attaches a PDF and Claude Code wraps its uploaded path over two rows of the box
+- **THEN** the whole path shows fixed at the start of the composer, and the composer shows
+
+#### Scenario: A held Backspace
+
+- **GIVEN** `[Image #1]` fixed at the start of the composer, holding «ab»
+- **WHEN** the owner holds Backspace down
+- **THEN** «ab» is deleted, the repeats stop at the empty composer and `[Image #1]` stays until Backspace is pressed again
+
+#### Scenario: Removing the image
+
+- **GIVEN** `[Image #1]` fixed at the start of an empty composer
+- **WHEN** the owner presses Backspace
+- **THEN** Claude Code deletes `[Image #1]` and the composer shows no marker
+
+### Requirement: Keys on a computer
+
+On a computer, with the composer focused: Enter SHALL send, Shift+Enter SHALL add a new line and Alt+Enter SHALL paste without Enter. Esc, Tab, Shift+Tab, Ctrl with a letter and ↑ or ↓ with the composer empty SHALL go to the terminal. Select all, copy and cut with a selection, paste and undo (Cmd on a Mac, Ctrl elsewhere) SHALL stay in the composer. A letter typed while the terminal has the focus SHALL go into the composer.
+
+#### Scenario: Esc reaches Claude Code
+
+- **GIVEN** Claude Code working and the composer focused, holding «luego»
+- **WHEN** the owner presses Esc
+- **THEN** Claude Code receives Esc and the composer keeps «luego»
+
+#### Scenario: Ctrl+C without a selection
+
+- **GIVEN** the composer focused on Linux with nothing selected
+- **WHEN** the owner presses Ctrl+C
+- **THEN** Claude Code receives Ctrl+C
+
+#### Scenario: Ctrl+C with a selection
+
+- **GIVEN** the composer focused on Linux with a word selected
+- **WHEN** the owner presses Ctrl+C
+- **THEN** the word is copied and nothing reaches the pane
+
+#### Scenario: Ctrl+A selects the composer's text
+
+- **GIVEN** the composer focused on Linux, holding «revisa el login»
+- **WHEN** the owner presses Ctrl+A
+- **THEN** the whole text is selected and nothing reaches the pane
+
+#### Scenario: A letter typed on the terminal
+
+- **GIVEN** a computer with the composer showing and the terminal focused after a click on it
+- **WHEN** the owner types «h»
+- **THEN** «h» appears in the composer, which takes the focus, and nothing reaches the pane
+
+### Requirement: The tmux prefix and the key after it
+
+The tmux prefix of the pane's machine SHALL reach tmux from the composer, even when it is a key the composer otherwise keeps (Ctrl+A off a Mac). The keys typed after the prefix, from the composer, from the terminal or from the key bar's prefix button, SHALL go to the terminal, and none SHALL be written into the composer. The key bar's sticky Ctrl and Alt SHALL send only the next key to the terminal, and the composer SHALL take the keyboard back once it is sent.
+
+#### Scenario: The prefix from the composer
+
+- **GIVEN** a computer off a Mac with the composer focused holding «revisa», on a machine whose tmux prefix is Ctrl+A
+- **WHEN** the owner presses Ctrl+A and then «c»
+- **THEN** tmux opens a new window, and back on Claude Code's window the composer still holds «revisa» and has the focus again
+
+#### Scenario: The prefix typed on the terminal
+
+- **GIVEN** a computer with the composer showing and the terminal focused
+- **WHEN** the owner presses Ctrl+B and then «n»
+- **THEN** tmux moves to the next window and «n» is not written into the composer
+
+#### Scenario: The key bar's Ctrl on a phone
+
+- **GIVEN** a phone typing in the composer
+- **WHEN** the owner taps the key bar's Ctrl and then types «r» on the on-screen keyboard
+- **THEN** Claude Code receives Ctrl+R, the composer holds what it held, and the keyboard stays up in the composer
+
+### Requirement: The terminal keeps the keyboard after the prefix
+
+After the tmux prefix the terminal SHALL keep the keyboard, so a tmux binding that asks for text (a `command-prompt`, a `confirm-before`, a popup) gets it, until the terminal receives Enter or Esc, the owner taps or clicks the composer, or the composer shows again after hiding. Meanwhile the composer SHALL show dimmed. Then it SHALL take the keyboard back if it had it.
+
+#### Scenario: A tmux binding that asks for text
+
+- **GIVEN** a computer with the composer focused holding «revisa», on a machine whose prefix+R opens tmux's `command-prompt` to rename the session
+- **WHEN** the owner presses the prefix, «R», types «trabajo» and presses Enter
+- **THEN** «trabajo» goes to tmux's prompt and the session is renamed, nothing is sent to Claude Code, the composer shows dimmed until Enter, and then it holds «revisa» and has the focus again
+
+#### Scenario: Back to the composer without Enter
+
+- **GIVEN** the terminal keeping the keyboard after the prefix and a binding that leaves the composer on screen (prefix+z)
+- **WHEN** the owner clicks the composer
+- **THEN** the composer is no longer dimmed, has the focus, and the next letter goes into it
+
+### Requirement: Typing on a phone
+
+On a touch device the composer SHALL use the keyboard's autocorrection and a capital first letter; Intro SHALL add a new line and a send button inside the composer SHALL send. The key bar SHALL send its keys to the terminal without taking the keyboard from the composer.
+
+#### Scenario: Intro on a phone
+
+- **GIVEN** a phone typing in the composer
+- **WHEN** the owner presses Intro on the on-screen keyboard
+- **THEN** the composer gets a new line and nothing is sent
+
+#### Scenario: Esc from the key bar
+
+- **GIVEN** a phone typing in the composer while Claude Code works
+- **WHEN** the owner taps Esc on the key bar
+- **THEN** Claude Code receives Esc and the keyboard stays up in the composer
+
+### Requirement: A draft per device and pane
+
+What the composer holds SHALL be kept on the device per machine and pane, so leaving the window or reloading the panel keeps it, and SHALL be cleared once sent or pasted.
+
+#### Scenario: Back to the window
+
+- **GIVEN** «revisa el login» in the composer of a pane
+- **WHEN** the owner opens another window and comes back
+- **THEN** the composer holds «revisa el login»
+
+#### Scenario: Another pane
+
+- **GIVEN** «revisa el login» in the composer of the left pane of a split window
+- **WHEN** the owner selects the right pane, which also runs Claude Code
+- **THEN** the composer of the right pane is empty
+
+### Requirement: The preference turns the composer off
+
+Ajustes SHALL offer the per-device preference «Campo de texto propio», on until the owner turns it off. Off, no composer SHALL show and the owner types straight into the terminal as before; the dictation and the scratchpads' paste go into the pane.
+
+#### Scenario: Turned off
+
+- **GIVEN** «Campo de texto propio» off on this device
+- **WHEN** the owner opens a window where Claude Code waits
+- **THEN** no composer shows and each key reaches the terminal
+
+#### Scenario: Another device
+
+- **GIVEN** «Campo de texto propio» turned off on the phone
+- **WHEN** the owner opens the same window on the computer
+- **THEN** the computer shows the composer
+
+### Requirement: The paste route
+
+The hub SHALL take a composer's text for a pane of a machine in one request, refuse a missing machine, a pane id that is not one or a text that is empty or over its limit (400), a pane that no longer exists (404) and a paste the machine fails (502), and answer whether Enter was pressed. The text SHALL never reach the hub's logs.
+
+#### Scenario: Over the limit
+
+- **GIVEN** a composer holding more characters than the limit
+- **WHEN** the owner sends
+- **THEN** the hub refuses it with a message that says the limit, nothing is pasted and the composer keeps the text
+
+#### Scenario: The pane is gone
+
+- **GIVEN** a composer whose pane was closed from another device
+- **WHEN** the owner sends
+- **THEN** the panel says the pane no longer exists and the composer keeps the text
