@@ -84,7 +84,8 @@
 ## 9. Review loop
 <!-- ka-step: 6 -->
 
-- [ ] 9.1 Run `/opsx:verify` and fix what it reports through the artifacts.
+- [x] 9.1 Run `/opsx:verify` and fix what it reports through the artifacts.
+  - No critical issue or warning: the 15 added requirements of `claude-composer` and the added or modified ones of `dictation`, `scratchpads`, `terminal-focus`, `terminal-paste` and `terminal-touch` map to `shared/composer.ts`, `server/src/paste.ts`, `server/src/index.ts` and the web components; their pure logic is tested from `server`, the rest was checked by hand in 6.5. Suggestion: `/api/paste`'s refusals (400, 404, 502) are checked by hand only, since the project has no HTTP-level route tests.
 - [ ] 9.2 Run `/ka:adversarial-review claude-composer`: it applies because the change has a spec delta. Record its JSON block with `ka review-rounds record <file> --source pre-pr`, ask its QUESTION findings in one `AskUserQuestion`, and fix its CRITICAL and REQUIRED findings through the artifacts, `/opsx:apply`, `/opsx:verify` and `/ka:commit`.
 - [ ] 9.3 Open the pull request with `/ka:commit --pr`.
 - [ ] 9.4 Run `/ka:review-pr` in rounds as the bounded review loop says, recording each with `ka review-rounds record <file> --pr <number>`, until `ka review-rounds gate` passes and the pending suggestions have gone through `ka-evaluator`.
