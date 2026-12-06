@@ -44,9 +44,9 @@
 
 ## 5. The origins: listing, Done list and closing an issue (D10, D11)
 
-- [ ] 5.1 Write failing tests in `server/src/trello.test.ts` with a fake `fetch`: `boards()` returns `dateLastActivity` and sorts the most recent first; `lists()` returns each card's `desc`, `dateLastActivity` and members' names; `findDoneList` finds «✅ Done», «Done» and a list with "done" in its name, and nothing on a board without one; `afterDone` moves the card to the end of the Done list, does nothing when it is already there, and turns a board without a Done list or a refused move into a warning. Then implement them
-- [ ] 5.2 Write failing tests in `server/src/github.test.ts`: `call` sends `PATCH` with its body; `repos()` calls `/user/repos?sort=updated&per_page=100`; `issues(repo)` drops the entries with `pull_request` and refuses a malformed repository without calling GitHub; `afterDone` closes an open issue with `state_reason: completed`, does nothing on a closed one, and turns a refusal into a warning. Then implement them
-- [ ] 5.3 Commit the group with `/ka:commit` once the server tests and typecheck pass
+- [x] 5.1 Write failing tests in `server/src/trello.test.ts` with a fake `fetch`: `boards()` returns `dateLastActivity` and sorts the most recent first; `lists()` returns each card's `desc`, `dateLastActivity` and members' names; `findDoneList` finds «✅ Done», «Done» and a list with "done" in its name, and nothing on a board without one; `afterDone` moves the card to the end of the Done list, does nothing when it is already there, and turns a board without a Done list or a refused move into a warning. Then implement them
+- [x] 5.2 Write failing tests in `server/src/github.test.ts`: `call` sends `PATCH` with its body; `repos()` calls `/user/repos?sort=updated&per_page=100`; `issues(repo)` drops the entries with `pull_request` and refuses a malformed repository without calling GitHub; `afterDone` closes an open issue with `state_reason: completed`, does nothing on a closed one, and turns a refusal into a warning. Then implement them
+- [x] 5.3 Commit the group with `/ka:commit` once the server tests and typecheck pass
 
 ## 6. The board on the hub (D1, D2, D5, D7, D9, D10, D12)
 

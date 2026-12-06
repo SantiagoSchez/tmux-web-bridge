@@ -27,3 +27,9 @@ export function findDoingList<T extends { name: string; closed?: boolean }>(list
   const open = lists.filter((l) => !l.closed);
   return open.find((l) => plain(l.name) === 'doing') ?? open.find((l) => /\bdoing\b/.test(plain(l.name)));
 }
+
+/** The board's Done list, found as the Doing list is: one called just that (emoji aside), or else the first one with "done" in its name. */
+export function findDoneList<T extends { name: string; closed?: boolean }>(lists: T[]): T | undefined {
+  const open = lists.filter((l) => !l.closed);
+  return open.find((l) => plain(l.name) === 'done') ?? open.find((l) => /\bdone\b/.test(plain(l.name)));
+}

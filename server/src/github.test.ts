@@ -56,6 +56,8 @@ interface FakeOpts {
   readOnly?: boolean;
   /** The API does not answer. */
   down?: boolean;
+  /** The issue 42 is already closed. */
+  closed?: boolean;
 }
 
 /** A GitHub REST API that knows the issue 42 and the pull request 43 of acme/shop; it notes every call with its body. */
@@ -70,7 +72,23 @@ function fakeGitHub(calls: string[], opts: FakeOpts = {}): typeof fetch {
     const headers = (init?.headers ?? {}) as Record<string, string>;
     if (headers.Authorization !== `Bearer ${TOKEN}`) return json({ message: 'Bad credentials' }, 401);
     if (url.pathname === '/user') return json({ login: 'octocat' });
-    const issue = { number: 42, title: 'Arreglar el login en móvil', html_url: 'https://github.com/acme/shop/issues/42', state: 'open', labels: [{ name: 'bug' }, 'raw'] };
+    const issue = { number: 42, title: 'Arreglar el login en móvil', html_url: 'https://github.com/acme/shop/issues/42', state: opts.closed ? 'closed' : 'open', labels: [{ name: 'bug' }, 'raw'] };
+    const q = url.searchParams;
+    if (url.pathname === '/user/repos' && method === 'GET' && q.get('sort') === 'updated' && q.get('per_page') === '100') {
+      return json([
+        { full_name: 'acme/shop', description: 'La tienda', updated_at: '2026-12-05T10:00:00Z', private: true },
+        { full_name: 'acme/site', description: null, updated_at: '2026-11-01T10:00:00Z', private: false },
+      ]);
+    }
+    if (url.pathname === '/repos/acme/shop/issues' && method === 'GET' && q.get('state') === 'open' && q.get('sort') === 'updated' && q.get('per_page') === '100') {
+      return json([
+        { ...issue, body: 'En el móvil no entra', updated_at: '2026-12-04T09:00:00Z', assignees: [{ login: 'octocat' }] },
+        { ...issue, number: 43, title: 'Arreglo del login', html_url: 'https://github.com/acme/shop/pull/43', pull_request: { url: 'x' }, body: null, updated_at: '2026-12-03T09:00:00Z', assignees: [] },
+        { ...issue, number: 7, title: 'Precios', html_url: 'https://github.com/acme/shop/issues/7', labels: [], body: null, updated_at: '2026-12-01T09:00:00Z' },
+      ]);
+    }
+    if (opts.readOnly && method === 'PATCH') return json({ message: 'Resource not accessible by personal access token' }, 403);
+    if (url.pathname === '/repos/acme/shop/issues/42' && method === 'PATCH') return json({ ...issue, ...(JSON.parse(String(init?.body)) as object) });
     if (url.pathname === '/repos/acme/shop/issues/42' && method === 'GET') return json(issue);
     if (url.pathname === '/repos/acme/shop/issues/43' && method === 'GET') return json({ ...issue, number: 43, pull_request: { url: 'x' } });
     if (opts.readOnly && method === 'POST') return json({ message: 'Resource not accessible by personal access token' }, 403);
@@ -253,5 +271,75 @@ test(
     const refused = await errorOf(g.set('ghp_' + 'x'.repeat(36)));
     assert.equal(refused.status, 409);
     for (const reply of [pr, refused]) assert.ok(!JSON.stringify(reply).includes(TOKEN) && !JSON.stringify(reply).includes('ghp_'));
+  }),
+);
+
+test(
+  'the repositories the token reaches come most recently updated first',
+  withDir(async (dir) => {
+    const g = new GitHubService(dir, fakeGitHub([]));
+    await g.set(TOKEN);
+    assert.deepEqual(await g.repos(), [
+      { repo: 'acme/shop', description: 'La tienda', updatedAt: '2026-12-05T10:00:00Z', private: true },
+      { repo: 'acme/site', description: '', updatedAt: '2026-11-01T10:00:00Z', private: false },
+    ]);
+  }),
+);
+
+test(
+  "a repository's open issues come without its pull requests, with what the explorer shows of each",
+  withDir(async (dir) => {
+    const g = new GitHubService(dir, fakeGitHub([]));
+    await g.set(TOKEN);
+    assert.deepEqual(await g.issues('acme/shop'), [
+      { ...ISSUE, labels: [{ name: 'bug' }, { name: 'raw' }], state: 'open', assignees: ['octocat'], body: 'En el móvil no entra', updatedAt: '2026-12-04T09:00:00Z' },
+      { repo: 'acme/shop', number: 7, title: 'Precios', url: 'https://github.com/acme/shop/issues/7', labels: [], state: 'open', assignees: [], body: '', updatedAt: '2026-12-01T09:00:00Z' },
+    ]);
+  }),
+);
+
+test(
+  'a repository that cannot be a GitHub one is refused before asking GitHub',
+  withDir(async (dir) => {
+    const calls: string[] = [];
+    const g = new GitHubService(dir, fakeGitHub(calls));
+    await g.set(TOKEN);
+    calls.length = 0;
+    for (const repo of ['acme/../admin', 'acme', 'acme/shop/x']) await assert.rejects(g.issues(repo), /No se reconoce el repositorio/, repo);
+    assert.deepEqual(calls, []);
+  }),
+);
+
+test(
+  "a done task closes its issue as completed (pins GitHub's request)",
+  withDir(async (dir) => {
+    const calls: string[] = [];
+    const g = new GitHubService(dir, fakeGitHub(calls));
+    await g.set(TOKEN);
+    calls.length = 0;
+    assert.deepEqual(await g.afterDone('acme/shop', 42), []);
+    assert.ok(calls.includes('PATCH /repos/acme/shop/issues/42 {"state":"closed","state_reason":"completed"}'), calls.join('\n'));
+  }),
+);
+
+test(
+  'an issue already closed, by the pull request or by hand, is left as it is',
+  withDir(async (dir) => {
+    const calls: string[] = [];
+    const g = new GitHubService(dir, fakeGitHub(calls, { closed: true }));
+    await g.set(TOKEN);
+    calls.length = 0;
+    assert.deepEqual(await g.afterDone('acme/shop', 42), []);
+    assert.ok(!calls.some((c) => c.startsWith('PATCH')), calls.join('\n'));
+  }),
+);
+
+test(
+  'a token that cannot close the issue, or an issue GitHub cannot give, is a warning',
+  withDir(async (dir) => {
+    const g = new GitHubService(dir, fakeGitHub([], { readOnly: true }));
+    await g.set(TOKEN);
+    assert.match((await g.afterDone('acme/shop', 42))[0], /^No se pudo cerrar el issue: GitHub: Resource not accessible/);
+    assert.match((await g.afterDone('acme/shop', 99))[0], /^No se pudo cerrar el issue: GitHub no encuentra el issue 99/);
   }),
 );

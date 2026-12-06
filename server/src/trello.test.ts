@@ -3,14 +3,16 @@ import { mkdtempSync, rmSync, statSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
+import { findDoneList } from '../../shared/trello.js';
 import { TrelloNotFoundError, TrelloService, TrelloSetupError } from './trello.js';
 
 const KEY = '0123456789abcdef0123456789abcdef';
 const TOKEN = 'ATTA0123456789abcdef0123456789abcdef0123456789';
 const CARD = '6af591872c4200f242148384';
+const BOARD = '5f0c1a2b3c4d5e6f70819203';
 
-/** A Trello API that knows one card on a board with Backlog and ⚙ Doing; it notes every call. */
-function fakeTrello(calls: string[], opts: { doing?: boolean; failComment?: boolean } = {}): typeof fetch {
+/** A Trello API that knows one card (in `inList`, Backlog by default) on a board with Backlog, ⚙ Doing and ✅ Done; it notes every call. */
+function fakeTrello(calls: string[], opts: { doing?: boolean; done?: boolean; inList?: string; failComment?: boolean; failMove?: boolean } = {}): typeof fetch {
   return (async (input: string | URL | Request, init?: RequestInit) => {
     const url = new URL(String(input));
     const method = init?.method ?? 'GET';
@@ -22,17 +24,32 @@ function fakeTrello(calls: string[], opts: { doing?: boolean; failComment?: bool
     if (url.pathname === `/1/cards/${CARD}` && method === 'GET') {
       const fields = url.searchParams.get('fields')?.split(',') ?? [];
       const labels = [{ id: 'l1', name: 'Bug', color: 'red' }, { id: 'l2', name: '', color: null }];
-      return json({ id: CARD, name: 'Login', shortUrl: 'https://trello.com/c/abc', shortLink: 'abc', idShort: 3, idList: 'backlog', board: { id: 'b1', name: 'Tablero' }, ...(fields.includes('labels') ? { labels } : {}) });
+      return json({ id: CARD, name: 'Login', shortUrl: 'https://trello.com/c/abc', shortLink: 'abc', idShort: 3, idList: opts.inList ?? 'backlog', board: { id: 'b1', name: 'Tablero' }, ...(fields.includes('labels') ? { labels } : {}) });
     }
     if (url.pathname === '/1/boards/b1/lists') {
-      return json([{ id: 'backlog', name: '🗄 Backlog', closed: false }, ...(opts.doing === false ? [] : [{ id: 'doing', name: '⚙ Doing', closed: false }])]);
+      return json([
+        { id: 'backlog', name: '🗄 Backlog', closed: false },
+        ...(opts.doing === false ? [] : [{ id: 'doing', name: '⚙ Doing', closed: false }]),
+        ...(opts.done === false ? [] : [{ id: 'done', name: '✅ Done', closed: false }]),
+      ]);
     }
+    if (url.pathname === '/1/members/me/boards') {
+      return json([
+        { id: 'old', name: 'Antiguo', dateLastActivity: '2026-10-01T10:00:00.000Z' },
+        { id: BOARD, name: 'Producto', dateLastActivity: '2026-12-05T10:00:00.000Z' },
+      ]);
+    }
+    if (url.pathname === `/1/boards/${BOARD}/lists` && url.searchParams.get('cards') === 'open') {
+      const card = { id: CARD, name: 'Login', idShort: 3, shortUrl: 'https://trello.com/c/abc', labels: [{ id: 'l1', name: 'Bug', color: 'red' }], desc: 'Falla en el móvil', dateLastActivity: '2026-12-04T09:00:00.000Z', idMembers: ['m1', 'm9'] };
+      return json([{ id: 'backlog', name: '🗄 Backlog', cards: [card] }]);
+    }
+    if (url.pathname === `/1/boards/${BOARD}/members`) return json([{ id: 'm1', fullName: 'Ana Pérez', username: 'ana' }]);
     // Card number 470 of board 0mGPkF10, looked up by its short number like the real API does.
     if (url.pathname === '/1/boards/0mGPkF10/cards/470' && method === 'GET') return json({ id: CARD, shortUrl: 'https://trello.com/c/K9xY2abc' });
     // Answers that are not a Trello page: the panel would put them in a tab of its own origin.
     if (url.pathname === '/1/boards/0mGPkF10/cards/471' && method === 'GET') return json({ id: CARD, shortUrl: 'javascript:alert(1)' });
     if (url.pathname === '/1/boards/0mGPkF10/cards/472' && method === 'GET') return json({ id: CARD, shortUrl: 'https://trello.com.example.org/c/x' });
-    if (url.pathname === `/1/cards/${CARD}` && method === 'PUT') return json({});
+    if (url.pathname === `/1/cards/${CARD}` && method === 'PUT') return opts.failMove ? json('nope', 500) : json({});
     if (url.pathname === `/1/cards/${CARD}/actions/comments`) return opts.failComment ? json('nope', 500) : json({});
     return json('not found', 404);
   }) as typeof fetch;
@@ -159,5 +176,81 @@ test(
   'without an account the lookup says to fix it in Ajustes › Trello',
   withDir(async (dir) => {
     await assert.rejects(new TrelloService(dir, fakeTrello([])).cardUrl('0mGPkF10', '470'), TrelloSetupError);
+  }),
+);
+
+test(
+  'the boards come most recently active first, with when',
+  withDir(async (dir) => {
+    const t = new TrelloService(dir, fakeTrello([]));
+    await t.set(KEY, TOKEN);
+    assert.deepEqual(await t.boards(), [
+      { id: BOARD, name: 'Producto', updatedAt: '2026-12-05T10:00:00.000Z' },
+      { id: 'old', name: 'Antiguo', updatedAt: '2026-10-01T10:00:00.000Z' },
+    ]);
+  }),
+);
+
+test(
+  "a board's cards come with their description, last update and members' names",
+  withDir(async (dir) => {
+    const t = new TrelloService(dir, fakeTrello([]));
+    await t.set(KEY, TOKEN);
+    const [list] = await t.lists(BOARD);
+    assert.deepEqual(list.cards[0], {
+      id: CARD,
+      name: 'Login',
+      idShort: 3,
+      url: 'https://trello.com/c/abc',
+      labels: [{ name: 'Bug', color: 'red' }],
+      desc: 'Falla en el móvil',
+      updatedAt: '2026-12-04T09:00:00.000Z',
+      members: ['Ana Pérez'],
+    });
+  }),
+);
+
+test('the Done list is one called just that, emoji aside, or else the first with "done" in its name', () => {
+  const l = (name: string, closed = false) => ({ name, closed });
+  assert.equal(findDoneList([l('⚙ Doing'), l('✅ Done')])?.name, '✅ Done');
+  assert.equal(findDoneList([l('Done this sprint'), l('Done')])?.name, 'Done');
+  assert.equal(findDoneList([l('Done this sprint')])?.name, 'Done this sprint');
+  assert.equal(findDoneList([l('Done', true), l('Backlog')]), undefined);
+  assert.equal(findDoneList([l('Undone ideas')]), undefined);
+});
+
+test(
+  "a done task's card goes to the end of the board's Done list",
+  withDir(async (dir) => {
+    const calls: string[] = [];
+    const t = new TrelloService(dir, fakeTrello(calls, { inList: 'doing' }));
+    await t.set(KEY, TOKEN);
+    calls.length = 0;
+    assert.deepEqual(await t.afterDone(CARD), []);
+    assert.ok(calls.includes(`PUT /1/cards/${CARD}?idList=done&pos=bottom`), calls.join('\n'));
+  }),
+);
+
+test(
+  'a card the work already moved to Done stays where it is, with no warning',
+  withDir(async (dir) => {
+    const calls: string[] = [];
+    const t = new TrelloService(dir, fakeTrello(calls, { inList: 'done' }));
+    await t.set(KEY, TOKEN);
+    calls.length = 0;
+    assert.deepEqual(await t.afterDone(CARD), []);
+    assert.ok(!calls.some((c) => c.startsWith('PUT')), calls.join('\n'));
+  }),
+);
+
+test(
+  'a board without a Done list, a move Trello refuses or a card it cannot give is a warning',
+  withDir(async (dir) => {
+    const t = new TrelloService(dir, fakeTrello([], { done: false }));
+    await t.set(KEY, TOKEN);
+    assert.deepEqual(await t.afterDone(CARD), ['No hay una lista «Done» en este tablero: la tarjeta se queda donde estaba.']);
+    const refusing = new TrelloService(dir, fakeTrello([], { failMove: true }));
+    assert.match((await refusing.afterDone(CARD))[0], /^No se pudo mover la tarjeta a Done/);
+    assert.match((await refusing.afterDone('0'.repeat(23) + 'f'))[0], /^No se pudo mover la tarjeta a Done/);
   }),
 );

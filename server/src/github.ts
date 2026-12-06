@@ -1,11 +1,12 @@
 import { existsSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { issueCommentText, parseIssueRef } from '../../shared/github.js';
-import type { ExtLaunchResult, GitHubAfterLaunch, GitHubInfo, GitHubIssue } from '../../shared/types.js';
+import type { ExtLaunchResult, GitHubAfterLaunch, GitHubInfo, GitHubIssue, GitHubIssueSummary, GitHubRepo } from '../../shared/types.js';
 
 // The hub's GitHub account (Settings › GitHub): a personal access token, kept in
-// dataDir/github.json (0600). With it a task launched on an issue (from the browser
-// extension) reads the issue, assigns it to the token's user and comments where it runs.
+// dataDir/github.json (0600). With it the «Tareas» board's explorer lists the repositories
+// and their open issues, a task launched on an issue reads it, assigns it to the token's user
+// and comments where it runs, and a done task closes its issue.
 
 /** GitHub said no to the token, or there is none: fixed in Settings › GitHub. */
 export class GitHubSetupError extends Error {}
@@ -20,6 +21,8 @@ const API = 'https://api.github.com';
 /** Classic (ghp_…), fine-grained (github_pat_…) and the other kinds of GitHub token. */
 const TOKEN = /^[A-Za-z0-9_]{20,255}$/;
 const NO_ACCOUNT = 'El panel no tiene cuenta de GitHub: añade un token en Ajustes › GitHub.';
+/** How much of an issue's description the explorer gets: it shows only its first lines. */
+const MAX_BODY = 1000;
 
 /** An issue read for a launch: the issue, or why GitHub did not give it. */
 export type IssueRead = { issue: GitHubIssue; error?: undefined } | { issue?: undefined; error: string };
@@ -34,7 +37,13 @@ interface ApiIssue {
   state: string;
   labels?: (string | { name?: string })[];
   pull_request?: unknown;
+  body?: string | null;
+  updated_at?: string;
+  assignees?: { login: string }[] | null;
 }
+
+/** An issue's labels as the hub keeps them: their names. */
+const labelNames = (labels: ApiIssue['labels']): { name: string }[] => (labels ?? []).map((l) => ({ name: typeof l === 'string' ? l : (l.name ?? '') }));
 
 export class GitHubService {
   private readonly file: string;
@@ -60,7 +69,7 @@ export class GitHubService {
     return !!this.token;
   }
 
-  private async call<T>(method: 'GET' | 'POST', path: string, body?: unknown, token = this.token): Promise<T> {
+  private async call<T>(method: 'GET' | 'POST' | 'PATCH', path: string, body?: unknown, token = this.token): Promise<T> {
     if (!token) throw new GitHubSetupError(NO_ACCOUNT);
     let res: Response;
     try {
@@ -151,9 +160,50 @@ export class GitHubService {
       number: raw.number,
       title: raw.title,
       url: raw.html_url,
-      labels: (raw.labels ?? []).map((l) => ({ name: typeof l === 'string' ? l : (l.name ?? '') })),
+      labels: labelNames(raw.labels),
       state: raw.state === 'closed' ? 'closed' : 'open',
     };
+  }
+
+  /** The repositories the token reaches, the most recently updated first (GitHub's first 100). */
+  async repos(): Promise<GitHubRepo[]> {
+    const list = await this.call<{ full_name: string; description?: string | null; updated_at?: string; private?: boolean }[]>('GET', '/user/repos?sort=updated&per_page=100');
+    return list.map((r) => ({ repo: r.full_name, description: r.description ?? '', updatedAt: r.updated_at ?? '', private: r.private === true }));
+  }
+
+  /** A repository's open issues, the most recently updated first (GitHub's first 100), without its pull requests. */
+  async issues(repo: unknown): Promise<GitHubIssueSummary[]> {
+    const ref = parseIssueRef(repo, 1);
+    if (!ref) throw new Error('No se reconoce el repositorio');
+    const list = await this.call<ApiIssue[]>('GET', `/repos/${ref.repo}/issues?state=open&sort=updated&per_page=100`);
+    return list
+      .filter((i) => !i.pull_request)
+      .map((i) => ({
+        repo: ref.repo,
+        number: i.number,
+        title: i.title,
+        url: i.html_url,
+        labels: labelNames(i.labels),
+        state: i.state === 'closed' ? 'closed' : 'open',
+        assignees: (i.assignees ?? []).map((a) => a.login),
+        body: (i.body ?? '').slice(0, MAX_BODY),
+        updatedAt: i.updated_at ?? '',
+      }));
+  }
+
+  /**
+   * Once an issue's task is done: the issue is closed as completed, unless it is closed
+   * already (the pull request that fixed it, or by hand). Returns the warnings; nothing else
+   * changes when GitHub refuses.
+   */
+  async afterDone(repo: string, number: number): Promise<string[]> {
+    try {
+      const issue = await this.issue(repo, number);
+      if (issue.state === 'open') await this.call('PATCH', `/repos/${issue.repo}/issues/${issue.number}`, { state: 'closed', state_reason: 'completed' });
+      return [];
+    } catch (err) {
+      return [`No se pudo cerrar el issue: ${(err as Error).message}`];
+    }
   }
 
   /**

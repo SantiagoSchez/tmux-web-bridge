@@ -562,6 +562,26 @@ export interface GitHubIssue {
   state: 'open' | 'closed';
 }
 
+/** A repository the hub's GitHub token reaches (GET /api/github/repos). */
+export interface GitHubRepo {
+  /** «owner/name». */
+  repo: string;
+  description: string;
+  /** When it was last updated (ISO 8601). */
+  updatedAt: string;
+  private: boolean;
+}
+
+/** An open issue as the board's explorer lists it (GET /api/github/repos/:owner/:repo/issues). */
+export interface GitHubIssueSummary extends GitHubIssue {
+  /** Its assignees' logins. */
+  assignees: string[];
+  /** The start of its description, in Markdown. */
+  body: string;
+  /** When it was last updated (ISO 8601). */
+  updatedAt: string;
+}
+
 /** GET /api/ext/issue: an issue, and the prompt template of Settings › GitHub. */
 export interface GitHubIssueContext {
   issue: GitHubIssue;
@@ -721,13 +741,27 @@ export interface TrelloCardContext {
 export interface TrelloBoard {
   id: string;
   name: string;
+  /** When anything on it last changed (ISO 8601), as Trello says. */
+  updatedAt?: string;
 }
 
 /** An open list of a board with its open cards (GET /api/trello/boards/:id). */
 export interface TrelloList {
   id: string;
   name: string;
-  cards: { id: string; name: string; idShort: number; url: string; labels: TrelloLabel[] }[];
+  cards: {
+    id: string;
+    name: string;
+    idShort: number;
+    url: string;
+    labels: TrelloLabel[];
+    /** Its description, in Markdown. */
+    desc: string;
+    /** When it last changed (ISO 8601). */
+    updatedAt: string;
+    /** Its members' names. */
+    members: string[];
+  }[];
 }
 
 /** The URL of a Trello card found by its board and short number (GET /api/trello/card-url), for a `Trello #N` link. */
