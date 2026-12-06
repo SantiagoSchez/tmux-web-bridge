@@ -44,6 +44,8 @@ export interface ComposerTarget {
   /** Writes text at its cursor, replacing the selection, as typing would. */
   insert(text: string): void;
   focus(): void;
+  /** Shows its pane's draft again, after the draft changed outside it. */
+  reload(): void;
 }
 
 /** Set by the composer while it shows (and only then). */
@@ -64,4 +66,14 @@ export function giveComposer(host: string, pane: string, text: string): void {
   if (c) return c.insert(text);
   const draft = draftOf(host, pane);
   saveDraft(host, pane, draft && !/\s$/.test(draft) ? `${draft} ${text}` : `${draft}${text}`);
+}
+
+/**
+ * A sent text whose paste failed, back in its pane's composer: before what was written since it
+ * left (the draft holds that, whether this composer still shows, hid or showed again meanwhile).
+ */
+export function restoreComposer(host: string, pane: string, text: string): void {
+  const since = draftOf(host, pane);
+  saveDraft(host, pane, since ? `${text}\n${since}` : text);
+  composerOf(host, pane)?.reload();
 }

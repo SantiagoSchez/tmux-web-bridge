@@ -86,6 +86,17 @@ test('a path the panel uploaded is a marker', () => {
   assert.deepEqual([box?.markers, box?.text], [['/tmp/twb-uploads/20261206-120000-cd34-informe.pdf'], 'resume el informe']);
 });
 
+test('an uploaded path that Claude Code wraps over two rows of a narrow box is still one marker', () => {
+  const box = findInputBox(screen('2.1.337-narrow-upload'));
+  assert.deepEqual([box?.height, box?.markers, box?.text], [2, ['/tmp/twb-uploads/20261206-120000-cd34-informe.pdf'], '']);
+});
+
+test('a row shorter than the wrap width ends its line, so text after a short path is text', () => {
+  const rule = '─'.repeat(48);
+  const rows = [rule, '❯ /tmp/twb-uploads/a.pdf', '  resume', rule];
+  assert.deepEqual([findInputBox(rows)?.markers, findInputBox(rows)?.text], [['/tmp/twb-uploads/a.pdf'], 'resume']);
+});
+
 test('a collapsed paste is a marker, even with the text written right after it', () => {
   const box = findInputBox(screen('2.1.337-pasted-text'));
   assert.deepEqual([box?.markers, box?.text], [['[Pasted text #2 +40 lines]'], 'qué falla aquí']);
@@ -127,6 +138,7 @@ test('the composer covers an empty box of Claude Code', () => {
 
 test('the composer covers a box that holds only attachment markers, which it shows fixed', () => {
   assert.deepEqual(composerShows({ ...claude, rows: screen('2.1.337-image-only') })?.markers, ['[Image #1]']);
+  assert.deepEqual(composerShows({ ...claude, rows: screen('2.1.337-narrow-upload') })?.markers, ['/tmp/twb-uploads/20261206-120000-cd34-informe.pdf']);
 });
 
 test('the composer steps aside while the box holds text: it never takes it', () => {
@@ -166,6 +178,12 @@ test('Enter sends, Alt+Enter pastes without Enter, Shift+Enter is a new line of 
   assert.deepEqual(composerKey(key('Enter'), linux), { kind: 'send' });
   assert.deepEqual(composerKey(key('Enter', { alt: true }), linux), { kind: 'paste' });
   assert.deepEqual(composerKey(key('Enter', { shift: true }), linux), keep);
+});
+
+test('Enter with the composer empty presses Enter in the terminal, so the attachments in the box go alone', () => {
+  assert.deepEqual(composerKey(key('Enter'), { ...linux, empty: true }), toTerminal('\r'));
+  assert.deepEqual(composerKey(key('Enter', { shift: true }), { ...linux, empty: true }), keep);
+  assert.deepEqual(composerKey(key('Enter'), { ...linux, empty: true, touch: true }), keep);
 });
 
 test('an Enter that ends a composition of the keyboard sends nothing', () => {

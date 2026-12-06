@@ -3,7 +3,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { COMPOSER_MAX_CHARS, composerKey } from '../../../shared/composer';
 import type { PasteResult } from '../../../shared/types';
 import { api } from '../api';
-import { composerAt, draftOf, saveDraft } from '../composer';
+import { composerAt, draftOf, restoreComposer, saveDraft } from '../composer';
 import { isTouch } from '../prefs';
 import { isMac } from '../shortcuts';
 import { toast } from '../state';
@@ -78,6 +78,7 @@ export function Composer({ host, pane, place, markers, prompt, font, inputRef, o
         update(el.value);
       },
       focus: () => inputRef.current?.focus({ preventScroll: true }),
+      reload: () => setValue(draftOf(host, pane)),
     };
     composerAt.value = target;
     return () => {
@@ -99,13 +100,16 @@ export function Composer({ host, pane, place, markers, prompt, font, inputRef, o
     if (busy || !text.trim()) return;
     if (text.length > COMPOSER_MAX_CHARS) return toast(`El mensaje pasa de ${COMPOSER_MAX_CHARS} caracteres`, 'error');
     setBusy(true);
+    // Out of the composer and its draft before the hub answers: the paste can empty Claude Code's box,
+    // and a composer shown again from the draft meanwhile must not hold the sent text.
+    update('');
     try {
       const { sent } = await api<PasteResult>('/api/paste', { host, pane, text, send });
-      update('');
       if (!send) toast('Pegado sin enviar');
       else if (!sent) toast('No se ha enviado: Claude Code no está esperando');
       if (!sent) onPasted();
     } catch (err) {
+      restoreComposer(host, pane, text);
       toast((err as Error).message, 'error');
     } finally {
       setBusy(false);
@@ -114,7 +118,8 @@ export function Composer({ host, pane, place, markers, prompt, font, inputRef, o
 
   const onKeyDown = (e: KeyboardEvent) => {
     const el = e.currentTarget as HTMLTextAreaElement;
-    const action = composerKey(e, { empty: el.value === '', selection: el.selectionStart !== el.selectionEnd, mac: isMac, touch: isTouch });
+    // While a send is on its way the composer is not empty for its keys: a second Enter must not reach Claude Code.
+    const action = composerKey(e, { empty: el.value === '' && !busy, selection: el.selectionStart !== el.selectionEnd, mac: isMac, touch: isTouch });
     if (action.kind === 'keep') return;
     e.preventDefault();
     e.stopPropagation();
@@ -139,7 +144,10 @@ export function Composer({ host, pane, place, markers, prompt, font, inputRef, o
     const p = press.current;
     press.current = null;
     if (p) clearTimeout(p.timer);
-    if (!p?.long) void submit(true);
+    if (p?.long) return;
+    // Nothing written: Enter for Claude Code, which sends the attachments in its box alone.
+    if ((inputRef.current?.value ?? value) === '') onTerminal('\r');
+    else void submit(true);
   };
 
   const prefix = markers.length ? `${markers.join(' ')} ` : '';
@@ -188,7 +196,7 @@ export function Composer({ host, pane, place, markers, prompt, font, inputRef, o
         class="composer-send"
         aria-label="Enviar"
         title="Enviar (mantén pulsado para pegar sin enviar)"
-        disabled={busy || !value.trim()}
+        disabled={busy || (value === '' ? !markers.length : !value.trim())}
         onPointerDown={onSendDown}
         onPointerLeave={cancelPress}
         onPointerCancel={cancelPress}

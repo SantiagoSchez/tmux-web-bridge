@@ -26,7 +26,7 @@ export interface InputBox {
   right: number;
   /** The attachment markers at its start: `[Image #N]`, `[Pasted text #N +M lines]`, an uploaded path. */
   markers: string[];
-  /** What follows the markers, one line per row of the box (a soft wrap reads as a new line). */
+  /** What follows the markers: a row as long as the wrap width runs on into the next one, any other row ends a line. */
   text: string;
 }
 
@@ -44,8 +44,17 @@ function splitMarkers(all: string): { markers: string[]; text: string } {
   return { markers, text: rest.trimEnd() };
 }
 
-function box(top: number, lines: string[], left: number, right: number): InputBox {
-  return { top, height: lines.length, left, right, ...splitMarkers(lines.map((l) => l.trimEnd()).join('\n').trim()) };
+/**
+ * The box's text from its rows: a row as long as `wrap` (where Claude Code wraps) continues on
+ * the next one without a line break, so a long uploaded path wrapped in a narrow box stays one marker.
+ */
+function box(top: number, lines: string[], left: number, right: number, wrap = Infinity): InputBox {
+  let all = '';
+  lines.forEach((l, i) => {
+    const line = l.trimEnd();
+    all += i === 0 || [...lines[i - 1].trimEnd()].length >= wrap ? line : `\n${line}`;
+  });
+  return { top, height: lines.length, left, right, ...splitMarkers(all.trim()) };
 }
 
 /**
@@ -59,7 +68,8 @@ function currentForm(rows: string[], end: number): InputBox | null {
     if (/^❯(?:\s|$)/.test(row)) {
       if (!RULE.test(rows[first - 1].trimEnd())) return null;
       const lines = rows.slice(first, end).map((r) => r.slice(2));
-      return box(first, lines, 2, 0);
+      // Claude Code wraps the text four columns short of its rule: the `❯ ` gutter and two free at the right.
+      return box(first, lines, 2, 0, [...rows[end].trimEnd()].length - 4);
     }
     if (row.trimEnd() !== '' && !row.startsWith('  ')) return null;
   }
@@ -155,7 +165,8 @@ function keepsCtrl(letter: string, selection: boolean): boolean {
 
 /**
  * What a key does in the composer. Enter sends (a new line on a touch device, and during a
- * keyboard's composition), Shift+Enter is a new line, Alt+Enter pastes without Enter. Esc, Tab,
+ * keyboard's composition); from an empty composer it is Enter for the terminal, which sends the
+ * box's attachments alone. Shift+Enter is a new line, Alt+Enter pastes without Enter. Esc, Tab,
  * Shift+Tab and Ctrl with a letter go to the terminal, so Claude Code still gets its keys; off a
  * Mac, Ctrl keeps the editing keys (`keepsCtrl`), on a Mac Cmd has them and every Ctrl+letter goes,
  * Ctrl+V included (Claude Code reads the Mac's clipboard). ↑, ↓ and Backspace go only from an empty
@@ -166,7 +177,9 @@ export function composerKey(e: ComposerKeyEvent, c: ComposerKeyContext): Compose
   if (e.isComposing || e.metaKey) return KEEP;
   if (e.key === 'Enter') {
     if (c.touch || e.shiftKey || e.ctrlKey) return KEEP;
-    return e.altKey ? { kind: 'paste' } : { kind: 'send' };
+    if (e.altKey) return { kind: 'paste' };
+    // Nothing to paste: Enter for Claude Code, which sends the attachments in its box alone.
+    return c.empty ? terminal('\r') : { kind: 'send' };
   }
   if (e.key === 'Escape') return terminal(keySeq('esc'));
   if (e.key === 'Tab' && !e.ctrlKey && !e.altKey) return terminal(keySeq(e.shiftKey ? 'shiftTab' : 'tab'));

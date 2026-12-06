@@ -66,6 +66,16 @@
   - Not checked in a browser: the dictation into the composer (no speech model in the test hub; covered by the `deliverDictation` tests), the older box form (no older Claude Code; covered by its fixtures), the permission screen (covered by its fixture; the trust menu takes the same path), whether the tap with tmux's mouse on reached the pane as a click (the socket was not read). For a real phone: the on-screen keyboard's autocorrection and capital letter, the 40 px send button of a coarse pointer next to the 📎, and the keyboard staying up through the focus handoffs.
 - [x] 6.6 Run `pnpm --filter web typecheck`, `pnpm --filter server test` and `pnpm --filter server typecheck`; commit the group with `/ka:commit`.
 
+## 6A. Fixes from the adversarial review
+
+- [x] 6A.1 R1-01 (D1): `findInputBox` joins a current-form row as long as the rule's width minus four to the next one without a line break, before splitting the markers; test with the captured fixture `2.1.337-narrow-upload.ansi` (48 columns, an uploaded path over two rows): one marker, the whole path, and `composerShows` returns the box. Seen failing first.
+- [x] 6A.2 R1-03 (D9): `composerKey` returns `terminal` with `\r` for Enter with the composer empty off a touch device; `Composer`'s send button presses Enter in the terminal when the composer is empty, and is enabled while the box holds a marker. Test first.
+- [x] 6A.3 R1-02 (D5): `Composer.submit` clears the text and the draft before the request, and on a failure puts the sent text back before whatever was written meanwhile.
+- [x] 6A.4 R1-04 (D3): `TerminalView` hides the composer only after no empty box has been found for 100 ms; keys typed meanwhile stay in the composer.
+- [x] 6A.5 Check 6A.2 to 6A.4 by hand in the isolated hub with a real Claude Code: Enter with only `[Image #1]` sends the image; a send whose answer is held back (the request delayed in the browser) does not bring the text back; typing continuously while Claude Code works keeps every key in the composer.
+  - Checked against Claude Code 2.1.337: with only `[Image #1]` the send button is enabled and Enter sends the image alone; with `/api/paste`'s answer held back 3 s in the page, the composer and its draft are empty 1.5 s after sending and the message reaches Claude Code once; with a 502 held back 1.5 s and «y el logout» typed meanwhile, the composer and its draft hold «revisa el login», a line break and «y el logout»; 40 words typed one by one over the 19 s Claude Code worked on a poem all stayed in the composer (391 characters) and its box stayed empty.
+- [x] 6A.6 Run `pnpm --filter web typecheck`, `pnpm --filter server test` and `pnpm --filter server typecheck`; commit the group with `/ka:commit`.
+
 ## 7. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
 

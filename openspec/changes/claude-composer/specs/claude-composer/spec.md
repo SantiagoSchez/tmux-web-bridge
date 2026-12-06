@@ -56,6 +56,16 @@ The composer SHALL hide, and the keys, taps and keyboard SHALL go to the termina
 - **WHEN** the owner scrolls the pane back
 - **THEN** the composer hides until the pane is back at its live end
 
+### Requirement: A redraw does not hide the composer
+
+The composer SHALL hide only once no empty box has been found for about 100 ms, so that a redraw Claude Code writes in two parts does not hide it, and what is typed meanwhile SHALL stay in the composer.
+
+#### Scenario: A redraw in two parts
+
+- **GIVEN** the composer focused, holding «revisa», while Claude Code works
+- **WHEN** Claude Code redraws its screen in two writes, the first without the input box, and the owner types « el login» meanwhile
+- **THEN** the composer stays, holds «revisa el login», and nothing reaches Claude Code's box
+
 ### Requirement: The composer never takes the box's text
 
 The composer SHALL never copy the text of Claude Code's box into itself nor send a deleting key on its own. While the box holds text after its markers (pasted without Enter, recalled from the history, typed from another device), the composer SHALL hide, keeping its own text, and the keys SHALL go to the terminal. It SHALL show again, with its text, when the box is empty again.
@@ -118,7 +128,7 @@ With several lines the composer SHALL grow upwards over the conversation, keepin
 
 ### Requirement: Sending the composer
 
-Sending SHALL paste the whole text of the composer into the pane at once, as one bracketed paste after the box's markers, and SHALL press Enter only when the pane, polled right before, runs Claude Code marked waiting or finished and not in copy mode. A sent text SHALL leave the composer and clear its draft. An empty composer sends nothing.
+Sending SHALL paste the whole text of the composer into the pane at once, as one bracketed paste after the box's markers, and SHALL press Enter only when the pane, polled right before, runs Claude Code marked waiting or finished and not in copy mode. A sent text SHALL leave the composer and its draft as soon as it is sent, before the hub answers, and SHALL come back only if the paste fails, without replacing what was written meanwhile.
 
 #### Scenario: Three lines sent
 
@@ -126,11 +136,27 @@ Sending SHALL paste the whole text of the composer into the pane at once, as one
 - **WHEN** the owner sends
 - **THEN** Claude Code receives the three lines as one message and the composer is empty
 
+#### Scenario: The box empties before the hub answers
+
+- **GIVEN** Claude Code waiting, «revisa el login» in the composer, and a slow network
+- **WHEN** the owner sends, and Claude Code takes the message and empties its box before the hub's answer arrives
+- **THEN** the composer shows again empty, and «revisa el login» is not sent a second time
+
 #### Scenario: Sent with an image
 
 - **GIVEN** `[Image #1]` fixed at the start of the composer and «mira esto» written after it
 - **WHEN** the owner sends
 - **THEN** Claude Code receives the image and «mira esto» in one message
+
+### Requirement: Sending with the composer empty
+
+With the composer empty, sending SHALL press Enter in the terminal instead of pasting, so that the attachments in Claude Code's box go alone. The send button SHALL be enabled while the box holds an attachment marker, even with the composer empty.
+
+#### Scenario: Only an image
+
+- **GIVEN** `[Image #1]` fixed at the start of an empty composer
+- **WHEN** the owner presses Enter, or taps the send button on a phone
+- **THEN** Claude Code receives Enter and sends the image alone
 
 ### Requirement: Sending while Claude Code works pastes without Enter
 
@@ -168,6 +194,12 @@ When the paste fails (the machine does not answer, the pane is gone, the text is
 - **WHEN** the owner sends
 - **THEN** the panel shows an error and the composer still holds «revisa el login»
 
+#### Scenario: Written while the send fails
+
+- **GIVEN** «revisa el login» sent to a machine that does not answer
+- **WHEN** the owner writes «y el logout» before the error arrives
+- **THEN** the panel shows an error and the composer holds «y el logout», with «revisa el login» kept for the owner to send again
+
 ### Requirement: Attachment markers stay in the box
 
 The attachment markers in Claude Code's box (`[Image #N]`, `[Pasted text #N]` and the paths of files the panel uploaded) SHALL stay there and SHALL show fixed at the start of the composer, before what is written. With the composer empty, Backspace SHALL go to the terminal and delete the last marker.
@@ -177,6 +209,12 @@ The attachment markers in Claude Code's box (`[Image #N]`, `[Pasted text #N]` an
 - **GIVEN** the composer showing «mira esto»
 - **WHEN** the owner pastes a screenshot
 - **THEN** `[Image #1]` shows fixed at the start of the composer, followed by «mira esto»
+
+#### Scenario: A file's path in a narrow box
+
+- **GIVEN** a phone whose pane is 48 columns wide
+- **WHEN** the owner attaches a PDF and Claude Code wraps its uploaded path over two rows of the box
+- **THEN** the whole path shows fixed at the start of the composer, and the composer shows
 
 #### Scenario: Removing the image
 

@@ -1285,17 +1285,22 @@ export function TerminalView({ host, session, window, pane, above }: Props) {
   }, [refocus]);
 
   // The composer: over Claude Code's input box while it is empty (composerShows), found again on every
-  // redraw. It hides at once and shows only once the box has stayed empty for a moment, so the frames of
-  // a redraw do not make it flicker.
+  // redraw. It shows once the box has stayed empty for 150 ms and hides once it has been missing for
+  // 100 ms, so the frames of a redraw neither make it flicker nor hide it while the owner types.
   const [composer, setComposer] = useState<{ place: ComposerPlace; markers: string[]; prompt: string } | null>(null);
   const composerShown = useRef(false);
   /** Since when the box has been found empty while the composer was hidden (0: not found). */
   const emptySince = useRef(0);
   const settleTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  /** Since when no empty box has been found while the composer showed (0: found). */
+  const missingSince = useRef(0);
+  const hideTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const scrolledBack = pane.inMode || scrolledUp > 0;
   const hideComposer = () => {
     emptySince.current = 0;
+    missingSince.current = 0;
     clearTimeout(settleTimer.current);
+    clearTimeout(hideTimer.current);
     if (!composerShown.current) return;
     composerShown.current = false;
     // The keyboard goes back to the terminal in the same task, so a phone keeps it up.
@@ -1328,7 +1333,18 @@ export function TerminalView({ host, session, window, pane, above }: Props) {
       rows.push(row);
     }
     const found = composerShows({ enabled: prefs.value.composer, pane, scrolledBack, fits: windowFits(window, term.cols, term.rows), rows });
-    if (!found) return hideComposer();
+    if (!found) {
+      // Shown, it waits for the box to stay missing: keys typed meanwhile stay in the composer.
+      if (!composerShown.current) return hideComposer();
+      const now = performance.now();
+      if (!missingSince.current) missingSince.current = now;
+      if (now - missingSince.current >= 100) return hideComposer();
+      clearTimeout(hideTimer.current);
+      hideTimer.current = setTimeout(() => detectBox.current(), 110);
+      return;
+    }
+    missingSince.current = 0;
+    clearTimeout(hideTimer.current);
     if (!composerShown.current) {
       const now = performance.now();
       if (!emptySince.current) emptySince.current = now;
@@ -1373,7 +1389,13 @@ export function TerminalView({ host, session, window, pane, above }: Props) {
   detectBox.current = detect;
   const paneGeometry = `${pane.left},${pane.top},${pane.width},${pane.height}`;
   useEffect(() => detectBox.current(), [prefs.value.composer, pane.id, pane.command, scrolledBack, paneGeometry, fontSize, ready]);
-  useEffect(() => () => clearTimeout(settleTimer.current), []);
+  useEffect(
+    () => () => {
+      clearTimeout(settleTimer.current);
+      clearTimeout(hideTimer.current);
+    },
+    [],
+  );
   /** The composer's text went into Claude Code's box without Enter: the owner reviews it on the terminal. */
   const composerPasted = () => {
     if (isTouch) input.current?.focus({ preventScroll: true });
