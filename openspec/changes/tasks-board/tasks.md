@@ -124,7 +124,7 @@
   - [x] 13.2.4 R1-04: write failing tests in `browser-extension/src/logic.test.ts` for `olderHub(status, tokenWorks)`: 404 is an older hub; 401 or 403 is one only when the token still reads `/api/ext/targets`; any other status is not. Then use it in `background.ts`'s `add`, probing `/api/ext/targets` after a 401 or 403 of `/api/ext/tasks`
   - [x] 13.2.5 Run `/opsx:verify`, then commit with `/ka:commit` once `pnpm --filter server test`, `pnpm --filter server typecheck`, `pnpm --filter browser-extension test` and `pnpm --filter browser-extension typecheck` pass
 - [x] 13.3 Open the pull request with `/ka:commit --pr`. Done: PR #139
-- [ ] 13.4 Run `/ka:review-pr` in rounds until `ka review-rounds gate` passes, and send the pending suggestions to `ka-evaluator`
+- [x] 13.4 Run `/ka:review-pr` in rounds until `ka review-rounds gate` passes, and send the pending suggestions to `ka-evaluator`. Done: three rounds on PR #139; round 1 found R2-01 (the back button) and the strict validation, round 2 the question R3-01, escalated by the owner and fixed; `ka review-rounds gate` passed on 88e0b62. `ka-evaluator` scored R1-05 5 (listed in the final comment of the PR) and R2-02 3 (dropped); nothing reached 8
   - [x] 13.4.1 Round 1 (R2-01 and `ka pr-check`): add «The phone's back button closes what is open over the board» to the task-board delta and the back button to D13; split the ADDED requirements longer than 500 characters, which `openspec validate --strict` refuses, without changing what they ask. Done: `openspec validate tasks-board --strict` passes
   - [x] 13.4.2 R2-01: move the explorer's place and item and the edited Inbox task to the `taskLayer` signal of `web/src/state.ts`, count its steps in `layers()` and close the top one in `closeTop()` of `web/src/backButton.ts`, and clear it when `Tasks.tsx` unmounts. Check at a phone's width against the isolated hub: back from the explorer's form shows the items, then the boards and repositories, and the board stays open; back from an Inbox task's form closes it. Done: at 390×844 against the isolated hub, back from issue 7's form showed the issues of «acme/shop», then the boards and repositories, then closed the explorer with the board still open; back from an Inbox task's form closed it, and the next back left the board for the list
   - [x] 13.4.3 The round's nitpicks: `TaskExplorer.tsx` imports `fold` from `web/src/text.ts`; `hubFailure`'s JSDoc goes back above it in `browser-extension/src/logic.ts`; and, with a failing case in `scripts/test-window-title.sh` first, `tmux-window-title.sh task-done` outside tmux says so on stderr and exits 1
@@ -136,9 +136,9 @@
 
 <!-- ka-step: 7 -->
 
-- [ ] 14.1 Run `/ka:update-features tasks-board` for `task-board`, `task-queue`, `work-item-explorer`, `trello-card-launch`, `github-issue-launch`, `browser-extension`, `trello-launch-dialog`, `worktree-base` and `top-bar-views`
-- [ ] 14.2 Run `ka features-check --strict` and verify that it exits 0
-- [ ] 14.3 Commit the catalogue with `/ka:commit`
+- [x] 14.1 Run `/ka:update-features tasks-board` for `task-board`, `task-queue`, `work-item-explorer`, `trello-card-launch`, `github-issue-launch`, `browser-extension`, `trello-launch-dialog`, `worktree-base` and `top-bar-views`. Done: three new areas (Tablero de tareas, Cola de tareas, Explorador de tareas), the Trello, GitHub, extension, extension dialog, bar views and worktree base sections rewritten, the section of the card's window renamed to the board requirement, and the index updated
+- [x] 14.2 Run `ka features-check --strict` and verify that it exits 0. Done: exit 0, 242 sections verified
+- [x] 14.3 Commit the catalogue with `/ka:commit`
 
 ## 15. Green E2E pipeline run
 

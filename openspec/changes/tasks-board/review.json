@@ -54,6 +54,22 @@
         "question": 1,
         "nitpick": 1
       }
+    },
+    {
+      "n": 4,
+      "budgetRound": 3,
+      "mode": "final",
+      "sha": "88e0b627ac37bf58f98cd6331898ca297ae70699",
+      "counted": true,
+      "source": "review-pr",
+      "at": "2026-12-06T16:51:23.200Z",
+      "counts": {
+        "critical": 0,
+        "required": 0,
+        "suggestion": 2,
+        "question": 0,
+        "nitpick": 1
+      }
     }
   ],
   "findings": [
@@ -148,8 +164,8 @@
       "fixedIn": null,
       "reopened": 0,
       "reason": null,
-      "score": null,
-      "scoreReason": null,
+      "score": 5,
+      "scoreReason": "The claim is right but the trigger is narrow: board.ts's GitHub and Trello follow-ups catch their own errors, so only a synchronous writeFileSync/renameSync failure in save() (disk full, permissions) rejects these promises. void rotation.evaluate() already has the same unguarded pattern, and the fix is a .catch at four call sites, too small for a work item of its own.",
       "followUp": null
     },
     {
@@ -201,12 +217,12 @@
       "origin": "introduced",
       "round": 2,
       "sha": "bd2b62ae4aa1d937b89332db02d8682a6c5540f1",
-      "state": "open",
+      "state": "dropped",
       "fixedIn": null,
       "reopened": 0,
       "reason": null,
-      "score": null,
-      "scoreReason": null,
+      "score": 3,
+      "scoreReason": "There is no exploitable path: PATCH and DELETE are non-simple methods, so a browser preflights any cross-origin request, and the hub answers no CORS for /api/tasks. fromAnotherSite already refuses Origin null and cross-site or same-site requests, so widening the hook is only one more layer of defence, and a careless version could block the page route's OPTIONS handler.",
       "followUp": null
     },
     {
@@ -277,8 +293,8 @@
       "origin": "introduced",
       "round": 3,
       "sha": "a962fb4c30e816ca6ed46ca5d56e3f78e0c86387",
-      "state": "open",
-      "fixedIn": null,
+      "state": "fixed",
+      "fixedIn": 4,
       "reopened": 0,
       "reason": "The owner wants it fixed: the remembered place must open from the tap on «Añadir», so its back-button entry is never one Chrome on Android skips",
       "score": null,
@@ -296,7 +312,7 @@
       "origin": "introduced",
       "round": 3,
       "sha": "a962fb4c30e816ca6ed46ca5d56e3f78e0c86387",
-      "state": "open",
+      "state": "dropped",
       "fixedIn": null,
       "reopened": 0,
       "reason": null,
