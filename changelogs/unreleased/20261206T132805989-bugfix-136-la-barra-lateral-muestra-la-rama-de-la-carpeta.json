@@ -1,0 +1,8 @@
+{
+  "type": "fixed",
+  "scope": "server",
+  "description": "Corregida la rama de los paneles en los que Claude Code trabaja en un worktree: si se lanzó desde un shell sin control de trabajos (`zsh -c 'claude …'`), el panel mostraba la rama de la carpeta principal y sus cambios de OpenSpec, y ahora muestra el worktree, la carpeta y los cambios en los que trabaja Claude. Hace falta actualizar el kit de cada máquina («Actualizar») a la versión que lo incluya",
+  "issue": "136",
+  "breaking": false,
+  "pr": "138"
+}
