@@ -34,10 +34,12 @@ export interface Prefs {
   scratchpad: number;
   /** The panel shortcuts changed on this device (Ajustes › Atajos), serialized; a missing one is its default. */
   shortcuts: Partial<Record<PanelShortcutId, string>>;
+  /** The composer: the panel's own text field over Claude Code's input box (shared/composer.ts). Off, keys go straight to the terminal. */
+  composer: boolean;
 }
 
 const DEFAULTS: Prefs = { termFontSize: 13, collapsedHosts: [], collapsedSessions: [], silenceWhilePresent: false, theme: 'dark', skipPermissions: false, listView: 'detailed',
-  taskPlace: null, trelloLists: {}, taskLaunch: {}, taskWorktree: false, worktreeBases: {}, sidebarCollapsed: false, scratchpadsCollapsed: false, scheduledFolded: false, scratchpad: 0, shortcuts: {} };
+  taskPlace: null, trelloLists: {}, taskLaunch: {}, taskWorktree: false, worktreeBases: {}, sidebarCollapsed: false, scratchpadsCollapsed: false, scheduledFolded: false, scratchpad: 0, shortcuts: {}, composer: true };
 const KEY = 'tmux-web-bridge:prefs';
 
 function load(): Prefs {

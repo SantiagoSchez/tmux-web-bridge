@@ -44,13 +44,13 @@
 
 ## 5. The composer (web)
 
-- [ ] 5.1 Add `Prefs.composer` (`true` in `DEFAULTS`) to `web/src/prefs.ts` and the toggle «Campo de texto propio» to `DeviceSettings` of `web/src/components/Settings.tsx`, with a line saying it writes the message in the panel and sends it at once.
-- [ ] 5.2 Create `web/src/composer.ts` (D7): drafts under `tmux-web-bridge:drafts` keyed `host\tpane`, saved on input and removed when empty, every `localStorage` access in `try`/`catch`; the `composerAt` signal with `insert(text)`.
-- [ ] 5.3 In `TerminalView.tsx`, read the active pane's rows on `onRender` at most once per animation frame, blanking the placeholder cells (D2), and evaluate `findInputBox` and `composerShows` with the 150 ms hysteresis of D3.
-- [ ] 5.4 Create `web/src/components/Composer.tsx` mounted in `.term-main`: placed by `cellBox()` over the box's text area with the terminal's font, size, line height and background, markers as a fixed prefix, growing upwards to half the terminal's height then scrolling (D8), the send button inside (a press of 500 ms or more pastes without Enter), and styles in `web/src/styles.css` with the theme's custom properties.
-- [ ] 5.5 Wire the keys (D9): the composer's `keydown` through `composerKey`, forwarded keys through `sendRaw`; in `attachCustomKeyEventHandler`, a printable key while the composer shows moves to it. Opening a window and `terminalFocus` focus the composer when it shows (terminal-focus delta).
-- [ ] 5.6 Sending: `POST /api/paste` through `api<PasteResult>()`; sent clears the composer and the draft; not sent clears them, toasts «No se ha enviado: Claude Code no está esperando» and gives the terminal the keyboard; pasted on purpose toasts «Pegado sin enviar» and gives the terminal the keyboard; an error toasts and keeps the text; a text over `COMPOSER_MAX_CHARS` is refused before sending.
-- [ ] 5.7 Run `pnpm --filter web typecheck`, `pnpm --filter server test` and `pnpm --filter server typecheck`; commit the group with `/ka:commit`.
+- [x] 5.1 Add `Prefs.composer` (`true` in `DEFAULTS`) to `web/src/prefs.ts` and the toggle «Campo de texto propio» to `DeviceSettings` of `web/src/components/Settings.tsx`, with a line saying it writes the message in the panel and sends it at once.
+- [x] 5.2 Create `web/src/composer.ts` (D7): drafts under `tmux-web-bridge:drafts` keyed `host\tpane`, saved on input and removed when empty, every `localStorage` access in `try`/`catch`; the `composerAt` signal with `insert(text)`.
+- [x] 5.3 In `TerminalView.tsx`, read the active pane's rows on `onRender` at most once per animation frame, blanking the placeholder cells (D2), and evaluate `findInputBox` and `composerShows` with the 150 ms hysteresis of D3.
+- [x] 5.4 Create `web/src/components/Composer.tsx` mounted in `.term-main`: placed by `cellBox()` over the box's text area with the terminal's font, size, line height and background, markers as a fixed prefix, growing upwards to half the terminal's height then scrolling (D8), the send button inside (a press of 500 ms or more pastes without Enter), and styles in `web/src/styles.css` with the theme's custom properties.
+- [x] 5.5 Wire the keys (D9): the composer's `keydown` through `composerKey`, forwarded keys through `sendRaw`; in `attachCustomKeyEventHandler`, a printable key while the composer shows moves to it. Opening a window and `terminalFocus` focus the composer when it shows (terminal-focus delta).
+- [x] 5.6 Sending: `POST /api/paste` through `api<PasteResult>()`; sent clears the composer and the draft; not sent clears them, toasts «No se ha enviado: Claude Code no está esperando» and gives the terminal the keyboard; pasted on purpose toasts «Pegado sin enviar» and gives the terminal the keyboard; an error toasts and keeps the text; a text over `COMPOSER_MAX_CHARS` is refused before sending.
+- [x] 5.7 Run `pnpm --filter web typecheck`, `pnpm --filter server test` and `pnpm --filter server typecheck`; commit the group with `/ka:commit`.
 
 ## 6. Destinations and touch (web)
 
