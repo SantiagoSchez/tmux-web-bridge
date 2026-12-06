@@ -9,7 +9,7 @@
   <body>
     <main>
       <h1>Extensión de twb</h1>
-      <p class="lead">Un botón en cada tarjeta de Trello y en cada issue de GitHub que lanza un Claude con ella en tmux-web-bridge.</p>
+      <p class="lead">Un botón en cada tarjeta de Trello y en cada issue de GitHub que lanza un Claude con la tarjeta o el issue en tmux-web-bridge.</p>
       <p id="update" class="update" hidden>
         <span id="update-text"></span>
         <button id="update-open" type="button">Abrir chrome://extensions</button>
@@ -29,7 +29,7 @@
           </label>
         </fieldset>
 
-        <p class="note">La cuenta de Trello (para mover la tarjeta a Doing y comentar) y la plantilla del prompt se configuran en el panel, en ⚙️ Ajustes › Trello.</p>
+        <p class="note">La cuenta de Trello (para mover la tarjeta a Doing y comentar) y la de GitHub (para asignarse el issue y comentar), con sus plantillas del prompt, se configuran en el panel, en ⚙️ Ajustes › Trello y ⚙️ Ajustes › GitHub. Sin una de ellas, la extensión no puede lanzar tareas sobre ese sitio.</p>
 
         <div class="actions">
           <button type="submit" class="primary">Guardar y probar</button>

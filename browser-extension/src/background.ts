@@ -1,6 +1,7 @@
+import { githubItem, parseIssueRef, trelloItem } from './logic';
 import { hubPattern, loadMemory, loadSettings, saveMemory } from './settings';
-import type { TrelloCardContext } from '../../shared/types';
-import type { BranchList, ExtLaunchResult, ExtTargets, LaunchContext, Reply, Request, Settings } from './types';
+import type { GitHubIssueContext, TrelloCardContext } from '../../shared/types';
+import type { BranchList, ExtLaunchResult, ExtTargets, LaunchContext, LaunchItem, Reply, Request, Settings, Source } from './types';
 
 /** A problem the options page fixes: the dialog offers to open it. */
 class SetupError extends Error {}
@@ -40,28 +41,38 @@ async function hub<T>(s: Settings, path: string, body?: unknown, tooOld = 'El pa
 
 // ---------------------------------------------------------------- requests
 
-// Trello is the panel's business since 1.18: it reads the card and, once the task runs,
-// moves it to Doing and comments, with the account of its Settings › Trello.
+// Trello and GitHub are the panel's business: it reads the card or the issue and, once the
+// task runs, moves the card to Doing or assigns the issue, and comments, with the accounts of
+// its Settings › Trello and Settings › GitHub.
 
-async function context(cardId: string): Promise<LaunchContext> {
-  if (!/^[0-9a-f]{24}$/i.test(cardId)) throw new Error('No se reconoce la tarjeta');
+/** The card or issue a button is about, as the panel reads it. */
+async function readItem(s: Settings, source: Source): Promise<LaunchItem> {
+  if (source.kind === 'trello') {
+    if (!/^[0-9a-f]{24}$/i.test(source.cardId)) throw new Error('No se reconoce la tarjeta');
+    const { card, promptTemplate } = await hub<TrelloCardContext>(s, `/api/ext/card/${source.cardId}`);
+    return trelloItem(card, promptTemplate);
+  }
+  const ref = parseIssueRef(source.repo, source.number);
+  if (!ref) throw new Error('No se reconoce el issue');
+  const q = new URLSearchParams({ repo: ref.repo, number: String(ref.number) });
+  const { issue, promptTemplate } = await hub<GitHubIssueContext>(s, `/api/ext/issue?${q}`, undefined, 'El panel de twb es anterior a los issues de GitHub: actualízalo.');
+  return githubItem(issue, promptTemplate);
+}
+
+async function context(source: Source): Promise<LaunchContext> {
   const s = await loadSettings();
-  const [{ card, promptTemplate }, targets, memory] = await Promise.all([
-    hub<TrelloCardContext>(s, `/api/ext/card/${cardId}`),
-    hub<ExtTargets>(s, '/api/ext/targets'),
-    loadMemory(),
-  ]);
-  return { card, targets, promptTemplate, remembered: memory.boards[card.board.id], skipPermissions: memory.skipPermissions, worktree: memory.worktree };
+  const [item, targets, memory] = await Promise.all([readItem(s, source), hub<ExtTargets>(s, '/api/ext/targets'), loadMemory()]);
+  return { item, targets, remembered: memory.places[item.place], skipPermissions: memory.skipPermissions, worktree: memory.worktree };
 }
 
 async function launch(req: Extract<Request, { type: 'launch' }>): Promise<ExtLaunchResult> {
   const s = await loadSettings();
-  const result = await hub<ExtLaunchResult>(s, '/api/ext/launch', { ...req.req, card: req.card.id });
+  const result = await hub<ExtLaunchResult>(s, '/api/ext/launch', { ...req.req, ...req.item.ref });
   const memory = await loadMemory();
-  const board = req.card.board.id;
+  const place = req.item.place;
   // A launch without a worktree, or without a base, keeps the base remembered for the next one.
-  const base = req.req.worktree && req.req.base ? req.req.base : memory.boards[board]?.base;
-  memory.boards[board] = { host: req.req.host, destination: req.destination, space: req.space, base };
+  const base = req.req.worktree && req.req.base ? req.req.base : memory.places[place]?.base;
+  memory.places[place] = { host: req.req.host, destination: req.destination, space: req.space, base };
   memory.skipPermissions = req.req.skipPermissions === true;
   memory.worktree = req.worktree;
   await saveMemory(memory);
@@ -106,7 +117,7 @@ void markUpdate();
 async function handle(msg: Request): Promise<unknown> {
   switch (msg.type) {
     case 'context':
-      return context(msg.cardId);
+      return context(msg.source);
     case 'launch':
       return launch(msg);
     case 'branches':

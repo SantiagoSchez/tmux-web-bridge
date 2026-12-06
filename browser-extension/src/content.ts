@@ -1,11 +1,12 @@
-import { folderGroups, itemWorktreeName, launchTarget, pickBase, rememberedChoice, renderTemplate, spaceChoices, worktreeNameProblem, worktreeWindowName } from './logic';
-import type { BranchList, ExtHostTargets, ExtLaunchResult, LaunchContext, Reply, Request } from './types';
-import { DIALOG_CSS, PAGE_CSS } from './styles';
+import { folderGroups, issueFromHref, issueFromPath, isIssueList, launchTarget, pickBase, rememberedChoice, spaceChoices, worktreeNameProblem, worktreeWindowName } from './logic';
+import type { BranchList, ExtHostTargets, ExtLaunchResult, LaunchContext, Reply, Request, Source } from './types';
+import { DIALOG_CSS, GITHUB_PAGE_CSS, TRELLO_PAGE_CSS } from './styles';
 
-// On trello.com: a button on every card of the board (shown on hover) that opens the
-// launch dialog. Everything else (twb and the Trello API) happens in the service worker.
+// On trello.com, a button on every card of the board (shown on hover); on github.com, one
+// beside an issue's title and one on each row of a repository's issue list (shown on hover).
+// Each opens the launch dialog. Everything else (twb, and through it Trello and GitHub)
+// happens in the service worker. One dialog for both sites, one adapter per site.
 
-const CARD = 'li[data-testid="list-card"]';
 const ICON = `<svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M2.5 3.5h11a1 1 0 0 1 1 1v7a1 1 0 0 1-1 1h-11a1 1 0 0 1-1-1v-7a1 1 0 0 1 1-1Zm0 1.5v6.5h11V5h-11Zm1.7 1.2 2.3 1.8-2.3 1.8-.9-1.1L4.5 8l-1.2-.9.9-.9ZM7.5 9.5h3.5V11H7.5V9.5Z"/></svg>`;
 
 class AskError extends Error {
@@ -22,9 +23,9 @@ async function ask<T>(msg: Request): Promise<T> {
   try {
     reply = await chrome.runtime.sendMessage(msg);
   } catch {
-    throw new AskError('La extensión se ha actualizado: recarga la página de Trello.');
+    throw new AskError('La extensión se ha actualizado: recarga la página.');
   }
-  if (!reply) throw new AskError('La extensión no ha contestado: recarga la página de Trello.');
+  if (!reply) throw new AskError('La extensión no ha contestado: recarga la página.');
   if (!reply.ok) throw new AskError(reply.error, reply.setup);
   return reply.data;
 }
@@ -64,10 +65,10 @@ function toast(text: string, kind: 'ok' | 'warn' | 'error' = 'ok'): void {
 let open: { close: () => void } | null = null;
 const KEY_EVENTS = ['keydown', 'keypress', 'keyup'] as const;
 
-function openDialog(cardId: string, fallbackName: string): void {
+function openDialog(source: Source, fallbackName: string): void {
   open?.close();
   const r = shadow();
-  const body = el('div', { class: 'body' }, el('p', { class: 'muted' }, 'Cargando máquinas y tarjeta…'));
+  const body = el('div', { class: 'body' }, el('p', { class: 'muted' }, source.kind === 'trello' ? 'Cargando máquinas y tarjeta…' : 'Cargando máquinas e issue…'));
   const footer = el('footer');
   const title = el('h2', { id: 'twb-title' }, 'Lanzar con Claude');
   const sub = el('p', { class: 'card-name' }, fallbackName);
@@ -86,9 +87,10 @@ function openDialog(cardId: string, fallbackName: string): void {
   };
   open = { close };
   let submit: (() => void) | null = null;
-  // Captured before Trello's own shortcuts: while the dialog is open, keys are its own.
+  // Captured before the site's own shortcuts: while the dialog is open, keys are its own.
   // Trello answers keypress and keyup on document too, and sees this shadow root's host as
-  // the target, not a text field, so all three are stopped; stopping keeps the typing.
+  // the target, not a text field, so all three are stopped; GitHub's listen to keydown on
+  // document, stopped as well. Stopping keeps the typing.
   const onKey = (e: KeyboardEvent) => {
     if (e.type === 'keydown') {
       if (e.key === 'Escape') {
@@ -134,9 +136,9 @@ function openDialog(cardId: string, fallbackName: string): void {
     dialog.insertBefore(el('div', { class: 'update' }, el('span', {}, `Versión ${version} de la extensión lista: recárgala en chrome://extensions.`), reload), body);
   }, () => {});
 
-  ask<LaunchContext>({ type: 'context', cardId }).then((ctx) => {
+  ask<LaunchContext>({ type: 'context', source }).then((ctx) => {
     if (open?.close !== close) return;
-    sub.textContent = ctx.card.name;
+    sub.textContent = ctx.item.title;
     submit = buildForm(ctx, body, footer, close, fail);
   }, fail);
 }
@@ -152,10 +154,10 @@ function buildForm(ctx: LaunchContext, body: HTMLElement, footer: HTMLElement, c
   const spaceSel = el('select', { id: 'twb-space' });
   const destSel = el('select', { id: 'twb-dest' });
   const note = el('p', { class: 'muted small' });
-  const prompt = el('textarea', { id: 'twb-prompt', rows: 3, value: renderTemplate(ctx.promptTemplate, ctx.card) });
+  const prompt = el('textarea', { id: 'twb-prompt', rows: 3, value: ctx.item.prompt });
   const skip = el('input', { type: 'checkbox', id: 'twb-skip', checked: ctx.skipPermissions });
   const inWorktree = el('input', { type: 'checkbox', id: 'twb-wt', checked: ctx.worktree });
-  const wtName = el('input', { type: 'text', id: 'twb-wt-name', value: itemWorktreeName({ number: ctx.card.idShort, title: ctx.card.name, labels: ctx.card.labels }), spellcheck: false, autocomplete: 'off' });
+  const wtName = el('input', { type: 'text', id: 'twb-wt-name', value: ctx.item.worktree, spellcheck: false, autocomplete: 'off' });
   const wtNote = el('p', { class: 'error small' });
   const wtField = el('label', { class: 'field' }, el('span', {}, 'Worktree (y rama)'), wtName, wtNote);
   const baseSel = el('select', { id: 'twb-base' });
@@ -296,7 +298,7 @@ function buildForm(ctx: LaunchContext, body: HTMLElement, footer: HTMLElement, c
       const worktree = inWorktree.checked ? wtName.value.trim() : undefined;
       const r = await ask<ExtLaunchResult>({
         type: 'launch',
-        card: ctx.card,
+        item: ctx.item,
         destination: destSel.value,
         space: spaceSel.value,
         worktree: inWorktree.checked,
@@ -304,7 +306,7 @@ function buildForm(ctx: LaunchContext, body: HTMLElement, footer: HTMLElement, c
           host: hostSel.value,
           target: dest,
           prompt: prompt.value.trim(),
-          name: worktree ? worktreeWindowName(worktree) : ctx.card.name,
+          name: worktree ? worktreeWindowName(worktree) : ctx.item.title,
           skipPermissions: skip.checked,
           worktree,
           base: worktree && baseSel.value ? baseSel.value : undefined,
@@ -312,9 +314,10 @@ function buildForm(ctx: LaunchContext, body: HTMLElement, footer: HTMLElement, c
       });
       close();
       const movedTo = r.trello?.movedTo;
-      toast(`Lanzada en ${r.hostName} › ${r.space} · ventana «${r.windowName}»${movedTo ? ` · movida a ${movedTo}` : ''}`);
+      const assigned = r.github?.assigned;
+      toast(`Lanzada en ${r.hostName} › ${r.space} · ventana «${r.windowName}»${movedTo ? ` · movida a ${movedTo}` : ''}${assigned ? ' · issue asignado' : ''}`);
       if (r.notice) toast(r.notice, 'warn');
-      for (const w of r.trello?.warnings ?? []) toast(w, 'warn');
+      for (const w of [...(r.trello?.warnings ?? []), ...(r.github?.warnings ?? [])]) toast(w, 'warn');
     } catch (err) {
       launchBtn.textContent = 'Lanzar';
       launchBtn.disabled = false;
@@ -326,47 +329,119 @@ function buildForm(ctx: LaunchContext, body: HTMLElement, footer: HTMLElement, c
   return () => void run();
 }
 
-// ---------------------------------------------------------------- the button on each card
+// ---------------------------------------------------------------- the buttons on the page
 
-function cardId(li: Element): string | null {
-  return li.querySelector('[data-card-id]')?.getAttribute('data-card-id') ?? li.getAttribute('data-card-drop-card-id');
-}
-
-function decorate(li: HTMLElement): void {
-  if (li.querySelector(':scope > .twb-launch')) return;
-  const btn = el('button', { type: 'button', class: 'twb-launch', title: 'Lanzar con Claude (twb)', innerHTML: ICON });
+/** A launch button. The site opens what is under it (or starts dragging it) on these: the button keeps them. */
+function launchButton(cls: string, onLaunch: () => void): HTMLButtonElement {
+  const btn = el('button', { type: 'button', class: cls, title: 'Lanzar con Claude (twb)', innerHTML: ICON });
   btn.setAttribute('aria-label', 'Lanzar con Claude');
   btn.draggable = false;
-  // Trello opens the card (or starts dragging it) on these: the button keeps them.
   for (const type of ['pointerdown', 'mousedown', 'mouseup', 'pointerup', 'dragstart']) {
     btn.addEventListener(type, (e) => e.stopPropagation());
   }
   btn.addEventListener('click', (e) => {
     e.preventDefault();
     e.stopPropagation();
-    const id = cardId(li);
-    const name = li.querySelector('[data-testid="card-name"]')?.textContent?.trim() ?? '';
-    if (id) openDialog(id, name);
-    else toast('No se reconoce esta tarjeta', 'error');
+    onLaunch();
   });
-  li.append(btn);
+  return btn;
 }
 
-function scan(): void {
-  for (const li of document.querySelectorAll<HTMLElement>(CARD)) decorate(li);
+/** A site: its page CSS, and what puts the buttons on its page (run again on every change). */
+interface Adapter {
+  css: string;
+  scan(): void;
 }
 
-// A timer, not requestAnimationFrame: that one waits while the tab is in the background.
+// ---------------------------------------------------------------- Trello: each card of a board
+
+const CARD = 'li[data-testid="list-card"]';
+
+function cardId(li: Element): string | null {
+  return li.querySelector('[data-card-id]')?.getAttribute('data-card-id') ?? li.getAttribute('data-card-drop-card-id');
+}
+
+const trello: Adapter = {
+  css: TRELLO_PAGE_CSS,
+  scan() {
+    for (const li of document.querySelectorAll<HTMLElement>(CARD)) {
+      if (li.querySelector(':scope > .twb-launch')) continue;
+      li.append(
+        launchButton('twb-launch', () => {
+          const id = cardId(li);
+          const name = li.querySelector('[data-testid="card-name"]')?.textContent?.trim() ?? '';
+          if (id) openDialog({ kind: 'trello', cardId: id }, name);
+          else toast('No se reconoce esta tarjeta', 'error');
+        }),
+      );
+    }
+  },
+};
+
+// ---------------------------------------------------------------- GitHub: an issue's page and the issue list
+
+// Issues are found by their address (the page's, and each link's), never by GitHub's class
+// names, which change with each redesign. Pull requests have other addresses: no button.
+
+/** The issue page's button, where it was put, and for which issue. */
+let issueButton: { btn: HTMLElement; key: string; anchor: Element | null } | null = null;
+
+/** The issue's title on its page, beside which the button goes; null puts it floating. */
+function issueTitle(): Element | null {
+  return document.querySelector('[data-testid="issue-title"]') ?? document.querySelector('main h1');
+}
+
+function scanIssuePage(): void {
+  const here = issueFromPath(location.pathname);
+  const key = here ? `${here.repo}#${here.number}` : '';
+  const anchor = here ? issueTitle() : null;
+  const b = issueButton;
+  if (b && b.btn.isConnected && b.key === key && b.anchor === anchor && (!anchor || anchor.isConnected)) return;
+  b?.btn.remove();
+  issueButton = null;
+  if (!here) return;
+  const btn = launchButton(`twb-launch-issue${anchor ? '' : ' floating'}`, () => openDialog({ kind: 'github', ...here }, issueTitle()?.textContent?.trim() ?? ''));
+  if (!anchor) document.body.append(btn);
+  else if (anchor.matches('[data-testid="issue-title"]')) anchor.after(btn);
+  else anchor.append(btn);
+  issueButton = { btn, key, anchor };
+}
+
+function scanIssueList(): void {
+  if (!isIssueList(location.pathname)) return;
+  for (const a of document.querySelectorAll<HTMLAnchorElement>('a[href*="/issues/"]')) {
+    const issue = issueFromHref(a.getAttribute('href') ?? '');
+    const row = issue && a.closest('li, [role="row"], [role="listitem"]');
+    if (!issue || !row || row.querySelector(':scope > .twb-launch-row')) continue;
+    row.setAttribute('data-twb-row', '');
+    row.append(launchButton('twb-launch-row', () => openDialog({ kind: 'github', ...issue }, a.textContent?.trim() ?? '')));
+  }
+}
+
+const github: Adapter = {
+  css: GITHUB_PAGE_CSS,
+  scan() {
+    scanIssuePage();
+    scanIssueList();
+  },
+};
+
+// ---------------------------------------------------------------- start
+
+const site = location.hostname === 'github.com' ? github : trello;
+
+// A timer, not requestAnimationFrame: that one waits while the tab is in the background. It
+// also catches GitHub's navigation inside the page, which changes the address without a load.
 let queued = false;
 function schedule(): void {
   if (queued) return;
   queued = true;
   setTimeout(() => {
     queued = false;
-    scan();
+    site.scan();
   }, 50);
 }
 
-document.head.append(el('style', { id: 'twb-launcher-style', textContent: PAGE_CSS }));
+document.head.append(el('style', { id: 'twb-launcher-style', textContent: site.css }));
 new MutationObserver(schedule).observe(document.body, { childList: true, subtree: true });
-scan();
+site.scan();

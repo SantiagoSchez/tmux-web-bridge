@@ -1,13 +1,13 @@
 // The extension's API in twb (/api/ext/*) is typed in shared/types.ts.
-import type { ExtLaunchRequest, ExtLaunchTarget, ExtTargets, TrelloCard } from '../../shared/types';
+import type { ExtLaunchRequest, ExtLaunchTarget, ExtTargets } from '../../shared/types';
 
-export type { BranchList, ExtHostTargets, ExtLaunchRequest, ExtLaunchResult, ExtLaunchTarget, ExtTargets, TrelloCard as CardInfo } from '../../shared/types';
+export type { BranchList, ExtHostTargets, ExtLaunchRequest, ExtLaunchResult, ExtLaunchTarget, ExtTargets, GitHubIssue, TrelloCard as CardInfo } from '../../shared/types';
 
 // ---------------------------------------------------------------- the extension's own
 
 /**
- * What the options page sets (chrome.storage.local). Trello's key and token, and the
- * prompt template, live in the panel (Settings › Trello) since 1.18.
+ * What the options page sets (chrome.storage.local). The Trello and GitHub accounts, and
+ * the prompt templates, live in the panel (Settings › Trello, Settings › GitHub).
  */
 export interface Settings {
   /** The twb panel, e.g. https://twb.example.com (no trailing slash). */
@@ -15,36 +15,54 @@ export interface Settings {
   hubToken: string;
 }
 
-/** Where the last task of a board went. */
-export interface BoardMemory {
+/** Where the last task of a place (a Trello board, a GitHub repository) went. */
+export interface PlaceMemory {
   host: string;
   destination: string;
   space?: string;
   base?: string;
 }
 
-/** The last choice of the launch dialog: per board, and the checkboxes for all. */
+/** The last choice of the launch dialog: per place, and the checkboxes for all. */
 export interface Memory {
-  /** destination: the folder's key ('' for the space's own); space: the open space's ('' for the folder's), missing before there were both; base: the last base branch of a worktree. */
-  boards: Record<string, BoardMemory>;
+  /**
+   * By place (`trello:<board id>`, `github:<owner>/<repo>`). destination: the folder's key ('' for
+   * the space's own); space: the open space's ('' for the folder's); base: the last base branch of a worktree.
+   */
+  places: Record<string, PlaceMemory>;
   skipPermissions: boolean;
   worktree: boolean;
 }
 
+/** What the button of a page launches a task on. */
+export type Source = { kind: 'trello'; cardId: string } | { kind: 'github'; repo: string; number: number };
+
+/** A card or an issue, as the dialog shows it and the launch sends it. */
+export interface LaunchItem {
+  /** What the launch request carries about it. */
+  ref: Pick<ExtLaunchRequest, 'card' | 'issue'>;
+  /** Where the dialog's choices are remembered: `trello:<board id>` or `github:<owner>/<repo>`. */
+  place: string;
+  title: string;
+  /** The prompt from the panel's template. */
+  prompt: string;
+  /** The worktree (and branch) it suggests. */
+  worktree: string;
+}
+
 /** Everything the dialog shows when it opens. */
 export interface LaunchContext {
-  card: TrelloCard;
+  item: LaunchItem;
   targets: ExtTargets;
-  promptTemplate: string;
-  remembered?: BoardMemory;
+  remembered?: PlaceMemory;
   skipPermissions: boolean;
   worktree: boolean;
 }
 
 /** From the content script to the service worker. */
 export type Request =
-  | { type: 'context'; cardId: string }
-  | { type: 'launch'; card: TrelloCard; req: ExtLaunchRequest; destination: string; space: string; worktree: boolean }
+  | { type: 'context'; source: Source }
+  | { type: 'launch'; item: LaunchItem; req: ExtLaunchRequest; destination: string; space: string; worktree: boolean }
   /** The branches of origin of a launch target's repository, for a new worktree's base. */
   | { type: 'branches'; host: string; target: ExtLaunchTarget }
   | { type: 'openOptions' }

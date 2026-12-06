@@ -45,6 +45,21 @@ async function checkTrello(s: Settings): Promise<[boolean, string]> {
   }
 }
 
+/** Whether the panel has a GitHub account: without it, the dialog cannot read the issue. */
+async function checkGitHub(s: Settings): Promise<[boolean, string]> {
+  try {
+    const res = await fetch(`${s.hubUrl}/api/ext/github`, { headers: { Authorization: `Bearer ${s.hubToken}` } });
+    if (res.status === 404) return [false, 'El panel de twb es anterior a los issues de GitHub: actualízalo.'];
+    if (!res.ok) return [false, `twb contesta con un error ${res.status} sobre GitHub.`];
+    const info = (await res.json()) as { configured: boolean; user?: string; error?: string };
+    if (!info.configured) return [false, 'El panel no tiene cuenta de GitHub: añádela en ⚙️ Ajustes › GitHub.'];
+    if (info.error) return [false, `GitHub (en el panel): ${info.error}`];
+    return [true, `GitHub (en el panel): ${info.user}.`];
+  } catch {
+    return [false, 'No se pudo preguntar al panel por GitHub.'];
+  }
+}
+
 form.addEventListener('submit', async (e) => {
   e.preventDefault();
   const values = Object.fromEntries(FIELDS.map((f) => [f, input(f).value.trim()])) as unknown as Settings;
@@ -71,7 +86,7 @@ form.addEventListener('submit', async (e) => {
   button.disabled = true;
   report([[true, 'Guardado. Probando…']]);
   const hubOk = await checkHub(values);
-  const results = hubOk[0] ? [hubOk, await checkTrello(values)] : [hubOk];
+  const results = hubOk[0] ? [hubOk, ...(await Promise.all([checkTrello(values), checkGitHub(values)]))] : [hubOk];
   report([[true, 'Guardado.'], ...results]);
   button.disabled = false;
 });

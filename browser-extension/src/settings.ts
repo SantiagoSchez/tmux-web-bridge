@@ -15,7 +15,7 @@ export async function saveSettings(settings: Settings): Promise<void> {
 export async function loadMemory(): Promise<Memory> {
   const { memory } = await chrome.storage.local.get('memory');
   const m = (memory ?? {}) as Partial<Memory>;
-  return { boards: m.boards ?? {}, skipPermissions: m.skipPermissions === true, worktree: m.worktree === true };
+  return { places: m.places ?? {}, skipPermissions: m.skipPermissions === true, worktree: m.worktree === true };
 }
 
 export async function saveMemory(memory: Memory): Promise<void> {

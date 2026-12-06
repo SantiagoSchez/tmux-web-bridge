@@ -85,11 +85,11 @@
 
 ## 8. The extension on github.com (D5)
 
-- [ ] 8.1 Add `https://github.com/*` to the content script's matches. Make the service worker's `context` take `source`, and key the memory by place (`places`, `trello:<board>` or `github:<owner>/<repo>`). Test the key logic in `logic.test.ts`
-- [ ] 8.2 Split `content.ts` into the dialog and one adapter per site: the Trello one, as today, and the GitHub one, with the button beside an issue's title (floating when there is no title) and on hover in each list row whose link is an issue. Show `github.warnings` and the assignment in the toast
-- [ ] 8.3 Check in a headless Chrome against a local hub (build with `TWB_EXTRA_HOSTS`, as in the layer's testing standards). On a public repository's issue page and its issue list, the button opens the dialog with the issue. A pull request has no button. `s`, `c`, `g`, `i`, `/` and `?` are typed into the prompt and Escape closes. A Trello card still launches
-- [ ] 8.4 Update `browser-extension/README.md`: the name, GitHub, and moving from the Trello extension
-- [ ] 8.5 Commit the group with `/ka:commit` once `pnpm --filter browser-extension test` and `pnpm --filter browser-extension typecheck` pass
+- [x] 8.1 Add `https://github.com/*` to the content script's matches. Make the service worker's `context` take `source`, and key the memory by place (`places`, `trello:<board>` or `github:<owner>/<repo>`). Test the key logic in `logic.test.ts`
+- [x] 8.2 Split `content.ts` into the dialog and one adapter per site: the Trello one, as today, and the GitHub one, with the button beside an issue's title (floating when there is no title) and on hover in each list row whose link is an issue. Show `github.warnings` and the assignment in the toast
+- [x] 8.3 Check in a headless Chrome against a local hub (build with `TWB_EXTRA_HOSTS`, as in the layer's testing standards). On a public repository's issue page and its issue list, the button opens the dialog with the issue. A pull request has no button. `s`, `c`, `g`, `i`, `/` and `?` are typed into the prompt and Escape closes. A Trello card still launches
+- [x] 8.4 Update `browser-extension/README.md`: the name, GitHub, and moving from the Trello extension
+- [x] 8.5 Commit the group with `/ka:commit` once `pnpm --filter browser-extension test` and `pnpm --filter browser-extension typecheck` pass
 
 ## 9. Payload audit
 
