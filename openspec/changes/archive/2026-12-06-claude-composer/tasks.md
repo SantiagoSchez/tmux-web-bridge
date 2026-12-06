@@ -121,7 +121,7 @@
 - [x] 9.3 Open the pull request with `/ka:commit --pr`.
   - PR #150.
 - [x] 9.4 Run `/ka:review-pr` in rounds as the bounded review loop says, recording each with `ka review-rounds record <file> --pr <number>`, until `ka review-rounds gate` passes and the pending suggestions have gone through `ka-evaluator`.
-  - Round 1 (full, 36231c3): R2-01 and R2-02 REQUIRED, fixed in group 6B; the collapsed-paste question withdrawn with the owner's answer. Round 2 (incremental, a3e04dd): R3-01 REQUIRED, fixed in group 6C. Round 3 (final, a9c0e8b): no finding; `ka review-rounds gate` passed on a9c0e8b. `ka-evaluator` scored R2-03 6, R2-04 5 (listed in the final comment of PR #150), R1-05 3 and R1-06 4 (dropped); none reached 8.
+  - Round 1 (full, 36231c3): R2-01 and R2-02 REQUIRED, fixed in group 6B; the collapsed-paste question withdrawn with the owner's answer. Round 2 (incremental, a3e04dd): R3-01 REQUIRED, fixed in group 6C. Round 3 (final, a9c0e8b): no finding; `ka review-rounds gate` passed on a9c0e8b. `ka-evaluator` scored R2-03 6, R2-04 5 (listed in the final comment of PR #150), R1-05 3 and R1-06 4 (dropped); none reached 8. Extra round 4 (final, ac08aa2), granted by the owner to fix the two non-blocking details of round 3 (a CSS comment over the wrong rule, the D3 wording in Risks): no finding; the gate passed on ac08aa2.
 
 ## 10. Update the feature catalogue
 <!-- ka-step: 7 -->
@@ -141,12 +141,14 @@
 ## 12. Human review
 <!-- ka-step: 9 -->
 
-- [ ] 12.1 Ask the owner with `AskUserQuestion` who reviews the pull request, and record the answer here: a person's approval, or the owner taking it as good.
+- [x] 12.1 Ask the owner with `AskUserQuestion` who reviews the pull request, and record the answer here: a person's approval, or the owner taking it as good.
+  - The owner took PR #150 as good without a manual review.
 
 ## 13. features-check before the archive
 <!-- ka-step: 10 -->
 
-- [ ] 13.1 Run `ka features-check --strict` as the last task before `/opsx:archive` and see it exit 0.
+- [x] 13.1 Run `ka features-check --strict` as the last task before `/opsx:archive` and see it exit 0.
+  - `ka features-check --strict`: 268 sections verified, exit 0.
 
 ## Workflow follow-up
 

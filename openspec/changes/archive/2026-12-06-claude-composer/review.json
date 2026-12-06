@@ -76,6 +76,22 @@
         "question": 0,
         "nitpick": 0
       }
+    },
+    {
+      "n": 5,
+      "budgetRound": 4,
+      "mode": "final",
+      "sha": "ac08aa2bab1a2d1e2954a13abaed5829fa118c6c",
+      "counted": true,
+      "source": "review-pr",
+      "at": "2026-12-06T19:34:51.340Z",
+      "counts": {
+        "critical": 0,
+        "required": 0,
+        "suggestion": 2,
+        "question": 0,
+        "nitpick": 0
+      }
     }
   ],
   "findings": [
@@ -251,7 +267,7 @@
       "followUp": null
     },
     {
-      "line": null,
+      "line": 1394,
       "category": "ux",
       "id": "R2-03",
       "severity": "SUGGESTION",

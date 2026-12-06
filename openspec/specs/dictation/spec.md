@@ -64,7 +64,7 @@ With the recording mode «Tocar y volver a tocar», a tap on the 🎤 button or 
 
 ### Requirement: Send when the dictation ends
 
-Ajustes › Dictado SHALL have a setting «Enviar al terminar», kept by the hub and off until the owner turns it on. When it is on and, at the moment of typing, the pane runs Claude Code, is not in tmux's copy mode, and the kit marks it waiting (🤖) or finished (✅), the hub SHALL press Enter right after typing the dictated text, without the trailing space. Otherwise the text SHALL be typed followed by a space and without Enter.
+Ajustes › Dictado SHALL have a setting «Enviar al terminar», kept by the hub and off until the owner turns it on. When it is on and, at the moment of typing, the pane runs Claude Code, is not in tmux's copy mode, and the kit marks it waiting (🤖) or finished (✅), the hub SHALL press Enter right after typing the dictated text, without the trailing space. Otherwise the text SHALL be typed followed by a space and without Enter. When the dictation goes into the composer (see «Dictating into the composer»), nothing is typed into the pane and this setting does not apply.
 
 #### Scenario: Sent with Enter
 
@@ -126,6 +126,12 @@ Ajustes › Dictado SHALL have a setting «Enviar al terminar», kept by the hub
 - **WHEN** the owner opens Ajustes › Dictado
 - **THEN** «Enviar al terminar» shows off, and dictations are typed without Enter
 
+#### Scenario: Into the composer
+
+- **GIVEN** «Enviar al terminar» on, a pane where Claude Code is waiting and its composer showing
+- **WHEN** the owner dictates «revisa los tests»
+- **THEN** «revisa los tests» goes into the composer, nothing is typed into the pane and no Enter is pressed
+
 ### Requirement: Settings name the mode for the button and the shortcut
 
 Ajustes › Dictado SHALL offer the recording mode as «Modo de grabación», with «Mantener pulsado» and «Tocar y volver a tocar», and SHALL describe how both the 🎤 button and the dictation shortcut behave in the mode chosen.
@@ -135,3 +141,25 @@ Ajustes › Dictado SHALL offer the recording mode as «Modo de grabación», wi
 - **GIVEN** Ajustes › Dictado open with «Mantener pulsado» chosen
 - **WHEN** the owner chooses «Tocar y volver a tocar»
 - **THEN** the description of the button and of the shortcut changes to tapping or pressing once to start and again to send
+
+### Requirement: Dictating into the composer
+
+When the composer of the dictation's pane shows, the dictated text, transcribed and cleaned up as usual, SHALL go into the composer at its cursor instead of being typed into the pane, and the composer SHALL keep the focus it had. When the composer does not show, the dictation SHALL be typed into the pane as before.
+
+#### Scenario: Dictated at the cursor
+
+- **GIVEN** the composer holding «arregla  y súbelo» with its cursor between the two spaces
+- **WHEN** the owner dictates «el test de login»
+- **THEN** the composer holds «arregla el test de login y súbelo» and Claude Code's box stays as it was
+
+#### Scenario: No composer
+
+- **GIVEN** a pane running a shell, so no composer shows
+- **WHEN** the owner dictates «lista los ficheros»
+- **THEN** «lista los ficheros » is typed into the pane as before
+
+#### Scenario: Nothing understood into the composer
+
+- **GIVEN** the composer showing with text in it
+- **WHEN** the hub hears nothing in the recording
+- **THEN** the composer keeps its text unchanged and the panel says nothing was understood
