@@ -1,0 +1,7 @@
+{
+  "type": "removed",
+  "scope": "server",
+  "description": "Quitados el cajón de Trello de la cabecera, sustituido por el explorador del tablero «Tareas», y las rutas POST /api/ext/launch y POST /api/trello/launch, que responden 404: las tareas se crean con POST /api/tasks desde el panel y POST /api/ext/tasks desde la extensión, de modo que una extensión anterior a esta versión ya no lanza tareas",
+  "issue": "135",
+  "breaking": false
+}

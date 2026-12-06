@@ -1,0 +1,7 @@
+{
+  "type": "changed",
+  "scope": "browser-extension",
+  "description": "Cambiado el diálogo de la extensión de twb: en lugar de lanzar la tarea, la añade al tablero «Tareas» con «A la cola» o «Ejecutar ya» (también Ctrl+Enter), y dice su puesto en el Inbox o en qué ventana se ha lanzado y si la tarjeta se ha movido o el issue se ha asignado. Ya no se elige un espacio abierto, solo la carpeta, y una tarjeta o un issue que ya tiene una tarea en Inbox o Doing no admite otra. Necesita un servidor central con el tablero: hay que actualizar a la vez el servidor central, la extensión y el kit de cada máquina",
+  "issue": "135",
+  "breaking": false
+}

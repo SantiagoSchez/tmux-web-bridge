@@ -76,6 +76,7 @@
 - [x] 8.4 Remove `web/src/components/Trello.tsx`, its header button, its state, its preferences and its styles, and check with `grep` that nothing names `TrelloDrawer`, `TrelloSheet` or `LaunchCard`
 - [x] 8.5 Check in the panel against the isolated hub of 6.5, on a computer and at a phone's width: add a task to the queue and run another now; see the queue launch within the limits and stop when paused; close a task's window and see it move to Done; move it back; check the explorer with a fake Trello and a fake GitHub. Done against an isolated hub with a fake Trello and a fake GitHub: the explorer listed the board and both repositories, an issue's open items without its pull requests, the search by `#7`, and «Ya en Doing» on an issue already launched; an issue queued launched at once with a slot free, a card run now moved to the Doing list and got its comment, the issue got its assignee and comment; with the queue paused a queued issue waited with «La cola está en pausa», its edit was saved and its removal took it off; on resuming, with 2 per machine, one card launched and the other waited for the machine's limit until «Hecha» on another task freed it; «Hecha» closed the issue as completed and left its window open, «Volver a Doing» touched no origin; closing a card's window moved it to Done and the card to the Done list; a tap on a Doing task opened its window; at 390 px the columns are tabs with their counts
 - [x] 8.6 Commit the group with `/ka:commit` once `pnpm --filter web typecheck` passes
+- [x] 8.7 Build `TaskForm.tsx` on `web/src/components/LaunchFields.tsx`, as the web standards ask of every form of a task the hub launches later: `LaunchInit` gains `named: false` (no name field) and `keepTarget: false` (a remembered folder the machine lacks is dropped), and `LaunchOptionFields` a `worktreeName` slot for the item's worktree name; `prefs.taskLaunch` keeps the folder as a target. Found by step 5's reading of the web standards. Checked against the isolated hub: the form shows machine, folder, prompt, worktree with its name, and permissions, no name; a task queued and edited; the folder remembered for the repository; the automation form still has its name
 
 ## 9. The extension adds tasks (D2, D14)
 
@@ -83,26 +84,33 @@
 - [x] 9.2 Change `content.ts` and `background.ts`: the dialog offers only folders, shows «A la cola» and «Ejecutar ya», Ctrl+Enter runs «Ejecutar ya», and the service worker posts to `/api/ext/tasks`. Then remove the `card` and `issue` of `ExtLaunchRequest` and the `trello` and `github` of `ExtLaunchResult` from `shared/types.ts`, their last readers gone (`Trello.tsx` in 8.4)
 - [x] 9.3 Check in a headless Chrome against the isolated hub (build with `TWB_EXTRA_HOSTS`, as in the layer's testing standards): «A la cola» on a Trello card adds it to the Inbox; «Ejecutar ya» on a public repository's issue launches it; a second add on the same issue is refused; Ctrl+Enter launches. Done against the isolated hub of 8.5 with its fake Trello and GitHub (a public board's card rewritten to a fake card's id; the issue pages of the fake repository, whose button floats): the dialog shows no space, only the machine's folders, and its two buttons off until a folder is picked; «A la cola» closed it with «En la cola de box: puesto 1 del Inbox»; «Ejecutar ya» on issue 42 said «Lanzada en box › shop · ventana «…» · issue asignado», the fake GitHub got the assignee and the comment; a second «A la cola» on it left the dialog open with «El issue ya tiene una tarea en Doing»; the folder was remembered for the repository; Ctrl+Enter in the prompt of issue 7 launched it with its prompt on one line
 - [x] 9.4 Update `browser-extension/README.md`: the two actions and the board
-- [ ] 9.5 Commit the group with `/ka:commit` once `pnpm --filter browser-extension test` and `pnpm --filter browser-extension typecheck` pass
+- [x] 9.5 Commit the group with `/ka:commit` once `pnpm --filter browser-extension test` and `pnpm --filter browser-extension typecheck` pass
 
 ## 10. Payload audit
 
-- [ ] 10.1 List every producer and consumer of `TaskRequest`, `BoardTask`, the `{ t: 'tasks' }` `ServerMessage`, `NotifyRequest` (`task-done`), `HubSettings.tasks`, the snapshot's `serverPid`, and `ExtLaunchRequest` and `ExtLaunchResult` without their work-item fields, with `findReferences` (or `grep` when the LSP does not start), and confirm each one is updated: `board.ts`, `index.ts`, `tasks.ts`, `host.ts`, `settings.ts`, `Tasks.tsx`, `TaskExplorer.tsx`, `TaskForm.tsx`, `state.ts`, `background.ts`, `content.ts`, `tmux-window-title.sh`. Write the list in this task
+- [x] 10.1 List every producer and consumer of `TaskRequest`, `BoardTask`, the `{ t: 'tasks' }` `ServerMessage`, `NotifyRequest` (`task-done`), `HubSettings.tasks`, the snapshot's `serverPid`, and `ExtLaunchRequest` and `ExtLaunchResult` without their work-item fields, with `findReferences` (or `grep` when the LSP does not start), and confirm each one is updated: `board.ts`, `index.ts`, `tasks.ts`, `host.ts`, `settings.ts`, `Tasks.tsx`, `TaskExplorer.tsx`, `TaskForm.tsx`, `state.ts`, `background.ts`, `content.ts`, `tmux-window-title.sh`. Write the list in this task. Done with `grep`, every one updated, the typechecks of the three layers passing:
+  - `TaskRequest` and `TaskAddResult` (with `followed`): produced by `TaskForm.tsx` and `content.ts`/`background.ts`, read by `board.ts` (`parseTaskRequest`, `add`); the answer read by `addedNotices` in `shared/board.ts`, used by `TaskForm.tsx` and `content.ts`.
+  - `BoardTask`: produced by `board.ts`, sent by `index.ts` (`/api/tasks`, `{ t: 'tasks' }`), read by `state.ts`, `ws.ts`, `Tasks.tsx`, `TaskExplorer.tsx` (`openTaskOf`), `TaskForm.tsx` (editing) and `shared/board.ts`.
+  - `{ t: 'tasks' }`: sent by `index.ts` on connect and on each change of the board, read by `ws.ts`.
+  - `NotifyRequest` with `task-done`: sent by `tmux-window-title.sh task-done`, read by `handleNotify` in `index.ts` (`board.doneByPane`); `notifications.ts` takes only the other states.
+  - `HubSettings.tasks`: sanitized by `settings.ts` (`sanitizeTaskSettings`), read by the board through `index.ts`, shown and sent by `Tasks.tsx` through the websocket's `settings` message.
+  - The snapshot's `serverPid`: read by `host.ts` from tmux, read by `index.ts` for the board (`serverPid`, `machineChanged`) and by `windowChanges` in `shared/board.ts`.
+  - `ExtLaunchRequest` without `card` and `issue`, `ExtLaunchResult` without `trello` and `github`: produced and read by `tasks.ts` (`launchTask`), `board.ts`, `automations.ts`, `scheduled.ts`, `index.ts` (`launchOnHost`, the `launchTask` action), `trello.ts` and `github.ts` (`afterLaunch`), `shared/launch.ts` and `shared/github.ts` (comments) and `Dialogs.tsx` (the «Nuevo worktree» action); none read the removed fields
 
 ## 11. Run tests, typecheck and lint
 
 <!-- ka-step: 4 -->
 
-- [ ] 11.1 Run every command of the touched layers: `pnpm --filter server test`, `pnpm --filter server typecheck`, `pnpm --filter web typecheck`, `pnpm --filter browser-extension test`, `pnpm --filter browser-extension typecheck`, and `scripts/test-kit-update.sh && scripts/test-window-title.sh && scripts/test-spaces.sh && scripts/test-statusline.sh`. Verify that all pass
-- [ ] 11.2 Run the project checks that `ka scope` lists: `ka features-check`, `ka docs-check` and `pnpm boundaries`. Verify that each passes, or report it as not applicable
+- [x] 11.1 Run every command of the touched layers: `pnpm --filter server test`, `pnpm --filter server typecheck`, `pnpm --filter web typecheck`, `pnpm --filter browser-extension test`, `pnpm --filter browser-extension typecheck`, and `scripts/test-kit-update.sh && scripts/test-window-title.sh && scripts/test-spaces.sh && scripts/test-statusline.sh`. Verify that all pass. Done: server 812 tests pass, extension 22 pass, the three typechecks clean (web again after 8.7), the four kit scripts «Todo bien»
+- [x] 11.2 Run the project checks that `ka scope` lists: `ka features-check`, `ka docs-check` and `pnpm boundaries`. Verify that each passes, or report it as not applicable. Done: all three apply; `ka features-check` passes with the change's requirements pending for step 7; `ka docs-check` first found the browser-extension standards naming the removed `Trello.tsx`, and passes after 12.1; `pnpm boundaries` finds no violation
 
 ## 12. Update the documentation and the changelog
 
 <!-- ka-step: 5 -->
 
-- [ ] 12.1 Run `/ka:update-docs`: the server standards (the board module, its store and routes, the removed launch routes, `serverPid`, the `task-done` notice), the web standards (the «Tareas» route, the Trello drawer gone), the browser-extension standards (tasks instead of launches) and the host-kit standards (the `task-done` command)
-- [ ] 12.2 Add a changelog entry with `/ka:changelog` (the board, the queue, the removed routes, the kit command, the extension's two actions)
-- [ ] 12.3 Commit with `/ka:commit` if the documentation or the changelog changed
+- [x] 12.1 Run `/ka:update-docs`: the server standards (the board module, its store and routes, the removed launch routes, `serverPid`, the `task-done` notice), the web standards (the «Tareas» route, the Trello drawer gone), the browser-extension standards (tasks instead of launches) and the host-kit standards (the `task-done` command)
+- [x] 12.2 Add a changelog entry with `/ka:changelog` (the board, the queue, the removed routes, the kit command, the extension's two actions)
+- [x] 12.3 Commit with `/ka:commit` if the documentation or the changelog changed
 
 ## 13. Review loop
 
