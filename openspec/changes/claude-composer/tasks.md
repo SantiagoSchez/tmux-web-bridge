@@ -120,19 +120,23 @@
   - Recorded on feb86b7: R1-01 and R1-02 REQUIRED; the owner's answers escalated the questions R1-03 (Enter from an empty composer reaches the terminal) and R1-04 (hide after 100 ms). All four fixed through the spec (new requirements «A redraw does not hide the composer» and «Sending with the composer empty», scenarios for the wrapped path, the early clear and a send failing while typing), D1, D3, D5 and D9, group 6A, `/opsx:verify` again and commit 2a9f130. Suggestions R1-05 and R1-06 wait for the evaluator; the D9 nitpick was fixed with them.
 - [x] 9.3 Open the pull request with `/ka:commit --pr`.
   - PR #150.
-- [ ] 9.4 Run `/ka:review-pr` in rounds as the bounded review loop says, recording each with `ka review-rounds record <file> --pr <number>`, until `ka review-rounds gate` passes and the pending suggestions have gone through `ka-evaluator`.
+- [x] 9.4 Run `/ka:review-pr` in rounds as the bounded review loop says, recording each with `ka review-rounds record <file> --pr <number>`, until `ka review-rounds gate` passes and the pending suggestions have gone through `ka-evaluator`.
+  - Round 1 (full, 36231c3): R2-01 and R2-02 REQUIRED, fixed in group 6B; the collapsed-paste question withdrawn with the owner's answer. Round 2 (incremental, a3e04dd): R3-01 REQUIRED, fixed in group 6C. Round 3 (final, a9c0e8b): no finding; `ka review-rounds gate` passed on a9c0e8b. `ka-evaluator` scored R2-03 6, R2-04 5 (listed in the final comment of PR #150), R1-05 3 and R1-06 4 (dropped); none reached 8.
 
 ## 10. Update the feature catalogue
 <!-- ka-step: 7 -->
 
-- [ ] 10.1 Run `/ka:update-features claude-composer` for the new capability and the modified ones.
-- [ ] 10.2 Run `ka features-check --strict` and see it exit 0.
-- [ ] 10.3 Commit it with `/ka:commit`.
+- [x] 10.1 Run `/ka:update-features claude-composer` for the new capability and the modified ones.
+  - Wrote the 19 sections of the new area «Campo de texto propio» with its index line, the new sections of `dictation`, `scratchpads`, `terminal-paste` and `terminal-touch`, and rewrote the modified ones of `dictation`, `terminal-focus` and `terminal-touch`.
+- [x] 10.2 Run `ka features-check --strict` and see it exit 0.
+  - `ka features-check --strict`: 268 sections verified, exit 0.
+- [x] 10.3 Commit it with `/ka:commit`.
 
 ## 11. Green E2E pipeline run
 <!-- ka-step: 8 -->
 
-- [ ] 11.1 The project has no E2E suite; this step does not apply.
+- [x] 11.1 The project has no E2E suite; this step does not apply.
+  - Not applicable: the project has no E2E suite.
 
 ## 12. Human review
 <!-- ka-step: 9 -->

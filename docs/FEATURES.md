@@ -42,6 +42,7 @@ Las funcionalidades del producto tal y como las ven sus usuarios y el equipo de 
 - [Carga de las máquinas](#carga-de-las-máquinas): el uso de CPU, de memoria y la temperatura bajo el nombre de cada máquina, y su detalle con los procesos que más consumen; desde los ajustes se apaga o se lee más o menos a menudo.
 - [Cabecera de las máquinas](#cabecera-de-las-máquinas): qué lleva la cabecera de cada máquina en la lista y la línea de debajo con su estado, para que el nombre no se corte.
 - [Diálogo de «Nuevo espacio»](#diálogo-de-nuevo-espacio): dónde están las formas de abrir de «Nuevo espacio» y «Nueva ventana», el acceso a Ajustes › Carpetas y cómo se quita una carpeta de la lista desde el diálogo.
+- [Campo de texto propio](#campo-de-texto-propio): el campo del panel que tapa la caja vacía de Claude Code para escribir sin esperar a la red, cómo se envía o se pega sin enviar, qué teclas siguen yendo a Claude Code y a tmux, y el ajuste que lo apaga.
 - [Carpeta del panel](#carpeta-del-panel): de qué carpeta saca el panel el worktree, la rama, los cambios y los detalles de una ventana con Claude Code, también cuando se lanzó desde un shell sin control de trabajos.
 
 ## Terminal
@@ -376,6 +377,11 @@ Cada nota tiene un botón para borrarla, esté fijada o no. Desaparece de todos 
 
 Cada nota tiene un botón que escribe su texto en el panel activo de la ventana abierta, como un pegado y sin pulsar Enter, para repasarlo antes de enviarlo. Una nota de varias líneas llega entera a la entrada de Claude Code sin enviarse. Después de pegarla, la nota desaparece de todos los dispositivos, salvo que esté fijada, y en el ordenador el terminal recupera el teclado, así que Enter envía el texto. Sin una ventana abierta, como en la pantalla de inicio, el botón está desactivado. Si la máquina no responde, el panel avisa del error y la nota se queda. Si dos dispositivos pegan la misma nota a la vez, se pega una sola vez y el otro recibe un aviso de que ya se está pegando.
 
+### Pegar una nota en el campo de texto
+<!-- capability: scratchpads; requirement: pasting-a-note-into-the-composer -->
+
+Si el panel activo de la ventana abierta muestra el [campo de texto propio](#campo-de-texto-propio), el botón de pegar de una nota escribe su texto en el campo, donde está el cursor, en vez de escribirlo en el panel. La caja de Claude Code no cambia, y la nota desaparece de todos los dispositivos salvo que esté fijada. En el ordenador el campo recibe el teclado, así que Enter envía la nota a Claude Code como un solo mensaje, junto a lo que ya hubiera escrito. En un panel sin campo, como una terminal, la nota se escribe en el panel sin Enter, como siempre.
+
 ### La ventana de cada nota
 <!-- capability: scratchpads; requirement: a-note-remembers-the-window-it-was-added-in -->
 
@@ -523,7 +529,7 @@ El silencio calla lo mismo que el horario de descanso: las 🙋 preguntas, los �
 ### Al abrir una ventana, escribes directamente en ella
 <!-- capability: terminal-focus; requirement: opening-a-window-gives-the-terminal-the-focus-on-a-computer -->
 
-En el ordenador, al abrir una ventana el terminal recibe el teclado: lo siguiente que escribes llega a tmux sin hacer antes clic en el terminal. Da igual desde dónde la abras (la lista de espacios y ventanas, sus tarjetas, el rail, la vista de ventanas, la búsqueda, la actividad, la franja de límites de uso, las pestañas de los paneles o los atajos Ctrl+1…9) y si es del espacio que ya ves o de otro. Una ventana que acabas de crear, también desde Trello, recibe el teclado en cuanto aparece.
+En el ordenador, al abrir una ventana el terminal recibe el teclado: lo siguiente que escribes llega a tmux sin hacer antes clic en el terminal. Da igual desde dónde la abras (la lista de espacios y ventanas, sus tarjetas, el rail, la vista de ventanas, la búsqueda, la actividad, la franja de límites de uso, las pestañas de los paneles o los atajos Ctrl+1…9) y si es del espacio que ya ves o de otro. Una ventana que acabas de crear, también desde Trello, recibe el teclado en cuanto aparece. Si la ventana muestra el [campo de texto propio](#campo-de-texto-propio) sobre la caja de Claude Code, el teclado va al campo, y la primera letra que escribes aparece en él.
 
 ### Una hoja abierta conserva el teclado
 <!-- capability: terminal-focus; requirement: an-open-sheet-or-dialog-keeps-the-focus-when-a-window-opens -->
@@ -533,7 +539,7 @@ Si una ventana se abre mientras tienes abierta una hoja o un diálogo del panel,
 ### Volver al terminal con un clic en su ventana
 <!-- capability: terminal-focus; requirement: clicking-the-window-already-open-gives-its-terminal-the-focus -->
 
-En el ordenador, un clic en la ventana que ya tienes abierta, o su atajo Ctrl+1…9, devuelve el teclado a su terminal, por ejemplo después de usar un botón de la lista. El terminal no se recarga: conserva lo que mostraba y el panel que tenías seleccionado en una ventana partida.
+En el ordenador, un clic en la ventana que ya tienes abierta, o su atajo Ctrl+1…9, devuelve el teclado a su terminal, por ejemplo después de usar un botón de la lista. Si la ventana muestra el campo de texto propio, el teclado vuelve al campo, que conserva lo que tenía escrito. El terminal no se recarga: conserva lo que mostraba y el panel que tenías seleccionado en una ventana partida.
 
 ### En el móvil no se abre el teclado
 <!-- capability: terminal-focus; requirement: opening-a-window-leaves-the-on-screen-keyboard-as-it-was-on-a-touch-device -->
@@ -552,12 +558,17 @@ El clic solo sale cuando tmux tiene el ratón activado (`mouse on`, como lo deja
 ### Enlaces, escritura y selección siguen igual
 <!-- capability: terminal-touch; requirement: a-tap-on-a-link-or-while-typing-sends-no-click -->
 
-Un toque en un enlace lo abre y no hace clic. Mientras escribes, con el teclado fuera y el terminal al final, un toque en la línea que escribes lleva el cursor a ese punto, también justo después de cargar la página, y no hace clic. Si tienes texto seleccionado con una pulsación larga, el siguiente toque solo quita la selección.
+Un toque en un enlace lo abre y no hace clic. Mientras escribes en el terminal, con el teclado fuera y el terminal al final, un toque en la línea que escribes lleva el cursor a ese punto, también justo después de cargar la página, y no hace clic. Escribir en el [campo de texto propio](#campo-de-texto-propio) no cuenta como escribir en el terminal: un toque en la conversación, fuera del campo, hace clic en ella como con el teclado guardado, no envía flechas y el teclado sigue en el campo. Si tienes texto seleccionado con una pulsación larga, el siguiente toque solo quita la selección.
 
 ### Dos toques seguidos hacen un solo clic
 <!-- capability: terminal-touch; requirement: a-quick-second-tap-sends-no-click -->
 
 Un toque que llega menos de medio segundo después de un clic no hace otro clic. Así tmux nunca toma dos toques rápidos por un doble clic, que en un panel sin ratón copiaría la palabra y sacaría el panel del modo copia. Lo demás que hace ese toque (abrir un enlace, sacar el teclado, mover el cursor) no cambia, y un toque un momento después vuelve a hacer clic.
+
+### El teclado sale en el campo de texto
+<!-- capability: terminal-touch; requirement: the-keyboard-comes-up-in-the-composer -->
+
+En el móvil y la tableta, cuando el [campo de texto propio](#campo-de-texto-propio) tapa la caja de Claude Code, tocar la caja saca el teclado en el campo, con la autocorrección del teclado y la primera letra en mayúscula. Un toque en el terminal que sacaría el teclado, como uno en la conversación al final del panel con el ratón de tmux desactivado, también lo saca en el campo. Si el campo no está, por ejemplo porque Claude Code pide un permiso, el teclado sale en el terminal como siempre y lo que escribes llega a Claude Code.
 
 ## Cuentas de Claude
 
@@ -653,6 +664,11 @@ Al terminar, el panel avisa de que la cuenta se ha quitado y dice qué ha pasado
 <!-- capability: terminal-paste; requirement: the-computer-s-paste-key-pastes-into-the-terminal -->
 
 En el ordenador, la tecla de pegar de cada sistema pega en el terminal lo que hay en el portapapeles: Cmd+V en el Mac, y Ctrl+V o Ctrl+Shift+V en Linux y Windows, también con teclados cirílicos o griegos. Un texto se pega en el panel. Una imagen o un fichero sin texto se sube a la máquina del panel abierto y su ruta se escribe en el panel sin pulsar Enter, lista para que Claude la lea. Si el portapapeles lleva texto e imagen a la vez, como al copiar celdas de una hoja de cálculo, solo se pega el texto. Fuera del Mac, Ctrl+V ya no envía `^V` al panel. En el Mac, Ctrl+V sigue llegando al panel, para que Claude Code lea el portapapeles del propio Mac.
+
+### Pegar en el campo de texto
+<!-- capability: terminal-paste; requirement: pasting-into-the-composer -->
+
+Con el [campo de texto propio](#campo-de-texto-propio) a la vista y con el teclado, un texto pegado entra en el campo, donde está el cursor, y no llega al panel. Una imagen o un fichero sin texto, pegado o soltado sobre la ventana, se sube a la máquina del panel y su ruta se escribe en la caja de Claude Code sin Enter, como desde el terminal: Claude Code la convierte en `[Image #1]`, que aparece fijo al principio del campo, y el campo conserva lo que tenías escrito. En el Mac, Ctrl+V sigue llegando al panel, para que Claude Code lea el portapapeles del propio Mac.
 
 ## Detalles al pasar el ratón
 
@@ -1157,7 +1173,12 @@ Solo lo envía cuando, en el momento de escribirlo, el panel tiene Claude Code e
 - El panel está desplazado hacia atrás en el modo copia de tmux, que se quedaría el Enter.
 - La máquina no responde justo antes de escribir, así que no se sabe cómo está el panel.
 
-Si el dictado no entiende nada, no se escribe ni se envía nada, y el panel lo dice.
+Si el dictado no entiende nada, no se escribe ni se envía nada, y el panel lo dice. Cuando el dictado va al [campo de texto propio](#campo-de-texto-propio), no se escribe nada en el panel y este ajuste no se aplica: el texto espera en el campo hasta que lo envíes.
+
+### Dictar en el campo de texto
+<!-- capability: dictation; requirement: dictating-into-the-composer -->
+
+Si el panel del dictado muestra el [campo de texto propio](#campo-de-texto-propio), el texto dictado, transcrito y limpiado como siempre, entra en el campo donde está el cursor, en vez de escribirse en el panel. La caja de Claude Code no cambia, el campo conserva el teclado si lo tenía, y puedes dictar en medio de una frase ya escrita. Si el dictado no entiende nada, el campo se queda como estaba y el panel lo dice. En un panel sin campo, como una terminal, el dictado se escribe en el panel como siempre.
 
 ### El modo de grabación en Ajustes
 <!-- capability: dictation; requirement: settings-name-the-mode-for-the-button-and-the-shortcut -->
@@ -1441,3 +1462,100 @@ Cuando la sesión de Claude Code termina y el shell recupera el panel, la ventan
 <!-- capability: pane-folder; requirement: a-pane-without-claude-s-folder-keeps-tmux-s -->
 
 Un panel sin Claude Code, como un shell normal, sigue mostrando la carpeta que informa tmux, igual que antes. Lo mismo pasa en una máquina cuyo kit todavía no publica la carpeta de Claude: hasta que se actualice, el panel usa la carpeta de tmux también para los paneles con Claude Code.
+
+## Campo de texto propio
+
+### El campo tapa la caja vacía de Claude Code
+<!-- capability: claude-composer; requirement: the-composer-covers-claude-code-s-empty-input-box -->
+
+Cuando Claude Code espera tu mensaje con la caja de entrada vacía, el panel pone encima un campo de texto propio, con la misma letra, el mismo tamaño y el mismo fondo que el terminal, de modo que parece la propia caja. Lo que escribes se queda en el navegador y aparece al instante, sin esperar a la red ni a la máquina, aunque la conexión vaya lenta. El campo sale cuando el panel activo tiene Claude Code al final, la ventana cabe en el terminal, no hay un menú de opciones en pantalla y la caja, dibujada de una forma que el panel conoce (la actual o la antigua con bordes redondeados), no tiene texto después de sus adjuntos. Si las líneas de debajo de la caja cambian, el campo la sigue. Si una versión de Claude Code dibuja la caja de otra forma, el campo no sale y el terminal funciona como siempre.
+
+### El campo se aparta cuando no hay caja vacía
+<!-- capability: claude-composer; requirement: the-composer-steps-aside-when-there-is-no-empty-box -->
+
+El campo se oculta, y las teclas, los toques y el teclado van al terminal, mientras Claude Code muestra un menú de opciones (un permiso, una pregunta, la aprobación de un plan), el panel está en el modo copia de tmux o desplazado hacia atrás, no ejecuta Claude Code, la ventana no cabe en el terminal o no se encuentra la caja. En cuanto vuelve la caja vacía, el campo reaparece con lo que tenía escrito, por ejemplo después de responder a un permiso.
+
+### Un repintado no oculta el campo
+<!-- capability: claude-composer; requirement: a-redraw-does-not-hide-the-composer -->
+
+Claude Code a veces repinta la pantalla en dos partes, y durante un instante la caja no está. El campo solo se oculta cuando la caja lleva unas décimas de segundo sin aparecer, así que un repintado no lo hace parpadear y lo que escribes entretanto se queda en el campo.
+
+### El campo nunca se queda el texto de la caja
+<!-- capability: claude-composer; requirement: the-composer-never-takes-the-box-s-text -->
+
+El campo nunca copia el texto de la caja de Claude Code ni borra nada en ella por su cuenta. Si la caja tiene texto, porque lo pegaste sin Enter, lo recuperaste del historial con ↑ o se escribió desde otro dispositivo, el campo se oculta y guarda lo suyo, y las teclas van al terminal para que edites ese texto en Claude Code. Cuando la caja vuelve a quedar vacía, el campo reaparece con su texto. Al abrir una ventana cuya caja ya tiene texto, el campo no sale.
+
+### Solo se tapa la caja del panel activo
+<!-- capability: claude-composer; requirement: only-the-active-pane-s-box-is-covered -->
+
+En una ventana partida en varios paneles, el campo tapa solo la caja del panel activo, y solo mientras ese panel ejecuta Claude Code. Al seleccionar otro panel con Claude Code, el campo pasa a su caja, con el borrador de ese panel.
+
+### El campo crece con su texto
+<!-- capability: claude-composer; requirement: the-composer-grows-with-its-text -->
+
+Con varias líneas, el campo crece hacia arriba sobre la conversación, con su parte de abajo fija en la de la caja, como haría Claude Code. Al pasar de cierta altura, en torno a la mitad del terminal, deja de crecer y se desplaza por dentro.
+
+### Enviar lo escrito
+<!-- capability: claude-composer; requirement: sending-the-composer -->
+
+Al enviar, todo el texto del campo se pega de una vez en el panel, después de los adjuntos de la caja, como un solo pegado, aunque tenga varias líneas. El servidor central pulsa Enter solo si, justo antes, el panel tiene Claude Code esperando o terminado y fuera del modo copia. El texto sale del campo y de su borrador en cuanto se envía, sin esperar a la respuesta, así que el campo que reaparece no lo repite. Solo vuelve si el pegado falla, sin pisar lo que hayas escrito entretanto.
+
+### Enviar con el campo vacío
+<!-- capability: claude-composer; requirement: sending-with-the-composer-empty -->
+
+Con el campo vacío, enviar pulsa Enter en el terminal en vez de pegar nada, para que Claude Code envíe solos los adjuntos de su caja, como una imagen. Por eso el botón de enviar está activo con el campo vacío mientras la caja tiene algún adjunto.
+
+### Mientras Claude Code trabaja, se pega sin Enter
+<!-- capability: claude-composer; requirement: sending-while-claude-code-works-pastes-without-enter -->
+
+Si el panel no está en un estado que acepte Enter (Claude Code trabajando, un permiso que el kit ya ha marcado, el modo copia o una máquina que no responde), el texto se pega sin Enter y el panel avisa de que no se ha enviado. El texto sale del campo, el campo se aparta porque la caja ya tiene texto, y el terminal recibe el teclado para que lo envíes cuando Claude Code termine.
+
+### Pegar sin enviar
+<!-- capability: claude-composer; requirement: pasting-without-enter -->
+
+Puedes pegar lo escrito sin pulsar Enter: con Alt+Enter en el ordenador y con una pulsación larga del botón de enviar en cualquier dispositivo. El texto entra en la caja de Claude Code, el campo se aparta y el terminal recibe el teclado, para que lo repases allí y lo envíes tú. Si el texto es largo y Claude Code lo resume en un adjunto `[Pasted text #1 +50 lines]`, la caja solo tiene ese adjunto: el campo reaparece vacío, con el adjunto fijo al principio, y Enter lo envía.
+
+### Si el envío falla, el texto se queda
+<!-- capability: claude-composer; requirement: a-failed-send-keeps-the-text -->
+
+Si el pegado falla porque la máquina no responde, el panel ya no existe o el texto pasa del límite (20.000 caracteres), el panel muestra el error y el campo recupera su texto y su borrador. Lo que hayas escrito mientras tanto se conserva detrás.
+
+### Los adjuntos se quedan en la caja
+<!-- capability: claude-composer; requirement: attachment-markers-stay-in-the-box -->
+
+Los adjuntos de la caja de Claude Code (`[Image #1]`, `[Pasted text #1]` y las rutas de los ficheros que sube el panel) se quedan en la caja y aparecen fijos al principio del campo, delante de lo que escribes, también la ruta larga de un fichero en una caja estrecha. Con el campo vacío, Retroceso va al terminal y borra el último adjunto. Si lo mantienes pulsado, borra tu texto y se para al llegar al campo vacío, así que el adjunto solo se va con otra pulsación.
+
+### Las teclas en el ordenador
+<!-- capability: claude-composer; requirement: keys-on-a-computer -->
+
+En el ordenador, con el teclado en el campo, Enter envía, Mayús+Enter añade una línea y Alt+Enter pega sin enviar. Esc, Tab, Mayús+Tab, Ctrl con una letra y las flechas ↑ y ↓ con el campo vacío siguen llegando a Claude Code, así que Esc interrumpe y Ctrl+C sin selección le llega igual que antes. Seleccionar todo, copiar y cortar con texto seleccionado, pegar y deshacer (con Cmd en el Mac y con Ctrl en los demás) se quedan en el campo. Una letra que escribes con el teclado en el terminal entra en el campo, que se queda el teclado.
+
+### El prefijo de tmux y la tecla siguiente
+<!-- capability: claude-composer; requirement: the-tmux-prefix-and-the-key-after-it -->
+
+El prefijo de tmux de la máquina llega a tmux desde el campo, aunque sea una tecla que el campo usa para otra cosa, como Ctrl+A fuera del Mac. Lo que escribes después del prefijo va al terminal y nunca al campo, tanto si el teclado estaba en el campo como en el terminal o si usas el botón del prefijo de la barra de teclas. Así, el prefijo y «c» abren una ventana nueva, y al volver el campo conserva lo que tenía. El Ctrl y el Alt fijos de la barra de teclas mandan solo la tecla siguiente al terminal, y el campo recupera el teclado en cuanto sale: en el móvil, Ctrl y «r» abren la búsqueda del historial de Claude Code sin guardar el teclado.
+
+### Después del prefijo, el terminal conserva el teclado
+<!-- capability: claude-composer; requirement: the-terminal-keeps-the-keyboard-after-the-prefix -->
+
+Después del prefijo, el terminal conserva el teclado, para que un atajo de tmux que pide texto (como cambiar el nombre del espacio, una confirmación o una ventana emergente) lo reciba entero. Mientras tanto, el campo se ve atenuado. El teclado vuelve al campo cuando el terminal recibe Enter o Esc, cuando tocas o haces clic en el campo, o cuando el campo reaparece después de ocultarse. Por ejemplo, el prefijo, «R», «trabajo» y Enter cambian el nombre del espacio sin enviar nada a Claude Code, y después el campo recupera lo que tenía escrito.
+
+### Escribir en el móvil
+<!-- capability: claude-composer; requirement: typing-on-a-phone -->
+
+En el móvil y la tableta, el campo usa la autocorrección del teclado y pone en mayúscula la primera letra. Intro añade una línea, y el botón de enviar del propio campo envía. Las teclas de la barra, como Esc, llegan a Claude Code sin quitarle el teclado al campo.
+
+### Un borrador por dispositivo y panel
+<!-- capability: claude-composer; requirement: a-draft-per-device-and-pane -->
+
+Lo que escribes en el campo se guarda en el dispositivo para cada máquina y panel, así que sigue ahí al volver a la ventana o al recargar el panel. Cada panel tiene el suyo, y el borrador se borra al enviar o pegar su texto.
+
+### El ajuste que apaga el campo
+<!-- capability: claude-composer; requirement: the-preference-turns-the-composer-off -->
+
+Ajustes ofrece «Campo de texto propio» para cada dispositivo, encendido hasta que lo apagues. Apagado, el campo no sale y escribes directamente en el terminal como antes, y el dictado y el botón de pegar de los scratchpads escriben en el panel. Apagarlo en un dispositivo no cambia los demás.
+
+### Cómo recibe el servidor central lo que envías
+<!-- capability: claude-composer; requirement: the-paste-route -->
+
+El servidor central recibe el texto del campo para un panel en una sola petición y responde si ha pulsado Enter. Rechaza una máquina que no existe, un panel mal indicado o un texto vacío o de más de 20.000 caracteres, avisa si el panel ya no existe o si la máquina no ha podido pegarlo, y en ningún caso guarda el texto en sus registros.
