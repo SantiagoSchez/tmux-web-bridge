@@ -9,6 +9,7 @@ import { DEFAULT_KEYBAR, KEYBAR_SCALE_DEFAULT, sanitizeKeybar, sanitizeKeybarSca
 import { isMuteHours, muteUntil, sanitizeMute } from '../../shared/mute.js';
 import { DEFAULT_QUIET_HOURS, sanitizeQuietHours } from '../../shared/quiet-hours.js';
 import { DEFAULT_ACCOUNT_ROTATION, sanitizeAccountRotation } from '../../shared/rotation.js';
+import { DEFAULT_GITHUB_TEMPLATE } from '../../shared/github.js';
 import { DEFAULT_TEMPLATE } from '../../shared/trello.js';
 import type { HubAddresses, HubSettings } from '../../shared/types.js';
 
@@ -39,6 +40,7 @@ const DEFAULTS: HubSettings = {
   commands: {},
   trelloExtension: {},
   trelloPromptTemplate: DEFAULT_TEMPLATE,
+  githubPromptTemplate: DEFAULT_GITHUB_TEMPLATE,
   quietHours: DEFAULT_QUIET_HOURS,
   accountRotation: DEFAULT_ACCOUNT_ROTATION,
   mute: null,
@@ -194,6 +196,7 @@ export class SettingsStore extends EventEmitter {
     if (patch.folders !== undefined) next.folders = mergeFolders(next.folders, patch.folders);
     if (patch.commands !== undefined) next.commands = mergeCommands(next.commands, patch.commands);
     if (typeof patch.trelloPromptTemplate === 'string') next.trelloPromptTemplate = patch.trelloPromptTemplate.trim().slice(0, 2000) || DEFAULT_TEMPLATE;
+    if (typeof patch.githubPromptTemplate === 'string') next.githubPromptTemplate = patch.githubPromptTemplate.trim().slice(0, 2000) || DEFAULT_GITHUB_TEMPLATE;
     const addresses = sanitizeAddresses(patch.hubAddresses);
     if (addresses) next.hubAddresses = addresses;
     const urls = sanitizeUrls(patch.hubUrls);

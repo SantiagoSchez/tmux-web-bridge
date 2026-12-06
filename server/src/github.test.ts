@@ -1,6 +1,12 @@
 import assert from 'node:assert/strict';
+import { mkdtempSync, rmSync, statSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { test } from 'node:test';
 import { DEFAULT_GITHUB_TEMPLATE, issueFromPath, parseIssueRef, renderIssueTemplate } from '../../shared/github.js';
+import { GitHubNotFoundError, GitHubService, GitHubSetupError } from './github.js';
+import { TrelloSetupError } from './trello.js';
+import { workItemError } from './work-item-errors.js';
 
 const ISSUE = { repo: 'acme/shop', number: 42, title: 'Arreglar el login en móvil', url: 'https://github.com/acme/shop/issues/42' };
 
@@ -38,3 +44,195 @@ test("an issue's page path is an issue; a pull request, the list or a sub-page i
   assert.equal(issueFromPath('/acme/shop/issues/42/linked_closing_reference'), null);
   assert.equal(issueFromPath('/orgs/acme/projects/1'), null);
 });
+
+// ---------------------------------------------------------------- the hub's GitHub account
+
+const TOKEN = 'github_pat_11ABCDEFG0123456789_abcdefghijklmnopqrstuvwxyz0123456789';
+
+interface FakeOpts {
+  /** The token's user cannot be assigned: GitHub answers 201 and leaves it out. */
+  ignoreAssignee?: boolean;
+  /** Writing (assign, comment) is refused, as with a read-only token. */
+  readOnly?: boolean;
+  /** The API does not answer. */
+  down?: boolean;
+}
+
+/** A GitHub REST API that knows the issue 42 and the pull request 43 of acme/shop; it notes every call with its body. */
+function fakeGitHub(calls: string[], opts: FakeOpts = {}): typeof fetch {
+  return (async (input: string | URL | Request, init?: RequestInit) => {
+    if (opts.down) throw new TypeError('fetch failed');
+    const url = new URL(String(input));
+    const method = init?.method ?? 'GET';
+    calls.push(`${method} ${url.pathname}${init?.body ? ` ${String(init.body)}` : ''}`);
+    assert.ok(init?.signal, 'every call carries a timeout signal');
+    const json = (data: unknown, status = 200) => new Response(JSON.stringify(data), { status });
+    const headers = (init?.headers ?? {}) as Record<string, string>;
+    if (headers.Authorization !== `Bearer ${TOKEN}`) return json({ message: 'Bad credentials' }, 401);
+    if (url.pathname === '/user') return json({ login: 'octocat' });
+    const issue = { number: 42, title: 'Arreglar el login en móvil', html_url: 'https://github.com/acme/shop/issues/42', state: 'open', labels: [{ name: 'bug' }, 'raw'] };
+    if (url.pathname === '/repos/acme/shop/issues/42' && method === 'GET') return json(issue);
+    if (url.pathname === '/repos/acme/shop/issues/43' && method === 'GET') return json({ ...issue, number: 43, pull_request: { url: 'x' } });
+    if (opts.readOnly && method === 'POST') return json({ message: 'Resource not accessible by personal access token' }, 403);
+    if (url.pathname === '/repos/acme/shop/issues/42/assignees' && method === 'POST') {
+      const { assignees } = JSON.parse(String(init?.body)) as { assignees: string[] };
+      return json({ ...issue, assignees: opts.ignoreAssignee ? [] : assignees.map((login) => ({ login })) }, 201);
+    }
+    if (url.pathname === '/repos/acme/shop/issues/42/comments' && method === 'POST') return json({ id: 1 }, 201);
+    return json({ message: 'Not Found' }, 404);
+  }) as typeof fetch;
+}
+
+function withDir(fn: (dir: string) => Promise<void>): () => Promise<void> {
+  return async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'twb-github-'));
+    try {
+      await fn(dir);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  };
+}
+
+const LAUNCHED = { hostName: 'linux-box', space: 'shop', windowName: 'bug/42-arreglar-el-login-en-movil' };
+
+test(
+  'the token is kept (0600) only once GitHub takes it, never shown again, and survives a restart',
+  withDir(async (dir) => {
+    const calls: string[] = [];
+    const g = new GitHubService(dir, fakeGitHub(calls));
+    assert.deepEqual(await g.info(), { configured: false });
+    await assert.rejects(g.set('corto'), /no tiene buena pinta/);
+    assert.deepEqual(calls, []);
+    assert.deepEqual(await g.set(` ${TOKEN} `), { configured: true, user: 'octocat' });
+    assert.equal(statSync(join(dir, 'github.json')).mode & 0o777, 0o600);
+    assert.ok(!JSON.stringify(await g.info()).includes(TOKEN));
+    const again = new GitHubService(dir, fakeGitHub(calls));
+    assert.equal(again.configured, true);
+    assert.deepEqual(await again.info(true), { configured: true, user: 'octocat' });
+  }),
+);
+
+test(
+  'a token GitHub refuses is not kept, and the one before stays',
+  withDir(async (dir) => {
+    const g = new GitHubService(dir, fakeGitHub([]));
+    await g.set(TOKEN);
+    await assert.rejects(g.set('ghp_' + 'x'.repeat(36)), (err: Error) => err instanceof GitHubSetupError && /no acepta el token/.test(err.message));
+    assert.deepEqual(await new GitHubService(dir, fakeGitHub([])).info(true), { configured: true, user: 'octocat' });
+  }),
+);
+
+test(
+  'forgetting the account leaves none, and an issue then asks for one in Ajustes › GitHub',
+  withDir(async (dir) => {
+    const g = new GitHubService(dir, fakeGitHub([]));
+    await g.set(TOKEN);
+    assert.deepEqual(g.forget(), { configured: false });
+    assert.equal(new GitHubService(dir, fakeGitHub([])).configured, false);
+    await assert.rejects(g.issue('acme/shop', 42), (err: Error) => err instanceof GitHubSetupError && /Ajustes › GitHub/.test(err.message));
+  }),
+);
+
+test(
+  'an issue comes with its title, address and label names',
+  withDir(async (dir) => {
+    const g = new GitHubService(dir, fakeGitHub([]));
+    await g.set(TOKEN);
+    assert.deepEqual(await g.issue('acme/shop', 42), {
+      repo: 'acme/shop',
+      number: 42,
+      title: 'Arreglar el login en móvil',
+      url: 'https://github.com/acme/shop/issues/42',
+      labels: [{ name: 'bug' }, { name: 'raw' }],
+      state: 'open',
+    });
+  }),
+);
+
+test(
+  'a pull request, an issue GitHub does not have, and a malformed reference are refused; the last without asking GitHub',
+  withDir(async (dir) => {
+    const calls: string[] = [];
+    const g = new GitHubService(dir, fakeGitHub(calls));
+    await g.set(TOKEN);
+    await assert.rejects(g.issue('acme/shop', 43), /es una pull request/);
+    await assert.rejects(g.issue('acme/shop', 99), (err: Error) => err instanceof GitHubNotFoundError && /issue 99 de acme\/shop/.test(err.message));
+    calls.length = 0;
+    await assert.rejects(g.issue('acme/../admin', 1), /No se reconoce el issue/);
+    await assert.rejects(g.issue('acme/shop', 0), /No se reconoce el issue/);
+    assert.deepEqual(calls, []);
+  }),
+);
+
+test(
+  'after a launch the issue is assigned to the account and gets a comment saying where it runs (pins the requests)',
+  withDir(async (dir) => {
+    const calls: string[] = [];
+    const g = new GitHubService(dir, fakeGitHub(calls));
+    await g.set(TOKEN);
+    calls.length = 0;
+    const out = await g.afterLaunch(await g.readIssue('acme/shop', 42), LAUNCHED);
+    assert.deepEqual(out, { assigned: true, commented: true, warnings: [] });
+    assert.ok(calls.includes('POST /repos/acme/shop/issues/42/assignees {"assignees":["octocat"]}'));
+    assert.ok(calls.includes(`POST /repos/acme/shop/issues/42/comments ${JSON.stringify({ body: '🤖 Lanzada en linux-box › shop · ventana «bug/42-arreglar-el-login-en-movil»' })}`));
+  }),
+);
+
+test(
+  'an assignee GitHub ignores, and writes it refuses, are warnings; the launch is not undone',
+  withDir(async (dir) => {
+    const g = new GitHubService(dir, fakeGitHub([], { ignoreAssignee: true }));
+    await g.set(TOKEN);
+    const ignored = await g.afterLaunch(await g.readIssue('acme/shop', 42), LAUNCHED);
+    assert.equal(ignored.assigned, false);
+    assert.equal(ignored.commented, true);
+    assert.match(ignored.warnings.join('\n'), /no ha asignado el issue a octocat/);
+
+    const ro = new GitHubService(dir, fakeGitHub([], { readOnly: true }));
+    const out = await ro.afterLaunch(await ro.readIssue('acme/shop', 42), LAUNCHED);
+    assert.equal(out.assigned, false);
+    assert.equal(out.commented, false);
+    assert.equal(out.warnings.length, 2);
+  }),
+);
+
+test(
+  'an issue GitHub cannot give is an error the launch carries on with, and after it nothing is assigned or commented',
+  withDir(async (dir) => {
+    const calls: string[] = [];
+    const g = new GitHubService(dir, fakeGitHub(calls));
+    await g.set(TOKEN);
+    const down = new GitHubService(dir, fakeGitHub(calls, { down: true }));
+    const read = await down.readIssue('acme/shop', 42);
+    assert.equal(read.issue, undefined);
+    assert.match(read.error ?? '', /No se pudo conectar con la API de GitHub/);
+    calls.length = 0;
+    const out = await g.afterLaunch(read, LAUNCHED);
+    assert.deepEqual(out, { assigned: false, commented: false, warnings: [`No se pudo leer el issue: ${read.error}`] });
+    assert.deepEqual(calls, []);
+  }),
+);
+
+test(
+  'an error the routes of a work item answer: no account or a refused token is 409 with setup, a pull request or a malformed issue 400, and the token is never in it',
+  withDir(async (dir) => {
+    const errorOf = async (p: Promise<unknown>) => p.then(() => assert.fail('it should fail'), (err: unknown) => workItemError(err));
+    const none = new GitHubService(dir, fakeGitHub([]));
+    assert.deepEqual(await errorOf(none.issue('acme/shop', 42)), {
+      status: 409,
+      body: { error: 'El panel no tiene cuenta de GitHub: añade un token en Ajustes › GitHub.', setup: true },
+    });
+    assert.deepEqual(workItemError(new TrelloSetupError('Trello no acepta el token')), { status: 409, body: { error: 'Trello no acepta el token', setup: true } });
+
+    const g = new GitHubService(dir, fakeGitHub([]));
+    await g.set(TOKEN);
+    const pr = await errorOf(g.issue('acme/shop', 43));
+    assert.equal(pr.status, 400);
+    assert.equal(pr.body.setup, false);
+    assert.equal((await errorOf(g.issue('acme', 42))).status, 400);
+    const refused = await errorOf(g.set('ghp_' + 'x'.repeat(36)));
+    assert.equal(refused.status, 409);
+    for (const reply of [pr, refused]) assert.ok(!JSON.stringify(reply).includes(TOKEN) && !JSON.stringify(reply).includes('ghp_'));
+  }),
+);

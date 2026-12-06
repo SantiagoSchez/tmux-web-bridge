@@ -1,4 +1,5 @@
 import { DEFAULT_COMMAND } from '../../shared/folders.js';
+import { parseIssueRef } from '../../shared/github.js';
 import type { BranchList, ExtHostTargets, ExtLaunchRequest, ExtLaunchResult, WorkItemKind } from '../../shared/types.js';
 import { branchNameProblem, worktreeNameProblem } from '../../shared/worktree.js';
 import { folderPath, folderWindow, listProjects, openSpace, projectCommand, type MachineFolders } from './actions.js';
@@ -50,6 +51,21 @@ export function renameInstruction(item: TaskItem): string {
     `Sin ${words.number} y de 30 caracteres como máximo. ` +
     `Ejecuta: tmux rename-window -t "$TMUX_PANE" '<resumen>'`
   );
+}
+
+/**
+ * The work item a launch request is about: a Trello card (its id), a GitHub issue, or neither.
+ * Never both, and an issue only with a repository and a number GitHub can have, checked here
+ * so a request that names one never reaches GitHub's API.
+ */
+export function launchItem(body: Pick<Partial<ExtLaunchRequest>, 'card' | 'issue'>): { card?: string; issue?: { repo: string; number: number } } {
+  const card = typeof body.card === 'string' && body.card ? body.card : undefined;
+  if (body.issue === undefined) return card ? { card } : {};
+  const raw = body.issue as unknown;
+  const issue = raw && typeof raw === 'object' ? parseIssueRef((raw as { repo?: unknown }).repo, (raw as { number?: unknown }).number) : null;
+  if (!issue) throw new Error('No se reconoce el issue');
+  if (card) throw new Error('Una tarea va sobre una tarjeta o un issue, no los dos');
+  return { issue };
 }
 
 /** The prompt of a task, after the rename instruction when it is about a work item; alone when the prompt is empty. */

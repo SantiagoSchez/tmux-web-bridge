@@ -1,0 +1,199 @@
+import { existsSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { parseIssueRef } from '../../shared/github.js';
+import { commentText } from '../../shared/launch.js';
+import type { ExtLaunchResult, GitHubAfterLaunch, GitHubInfo, GitHubIssue } from '../../shared/types.js';
+
+// The hub's GitHub account (Settings › GitHub): a personal access token, kept in
+// dataDir/github.json (0600). With it a task launched on an issue (from the browser
+// extension) reads the issue, assigns it to the token's user and comments where it runs.
+
+/** GitHub said no to the token, or there is none: fixed in Settings › GitHub. */
+export class GitHubSetupError extends Error {}
+
+/** GitHub answered that what was asked for does not exist (404). */
+export class GitHubNotFoundError extends Error {}
+
+const API = 'https://api.github.com';
+/** Classic (ghp_…), fine-grained (github_pat_…) and the other kinds of GitHub token. */
+const TOKEN = /^[A-Za-z0-9_]{20,255}$/;
+const NO_ACCOUNT = 'El panel no tiene cuenta de GitHub: añade un token en Ajustes › GitHub.';
+
+/** An issue read for a launch: the issue, or why GitHub did not give it. */
+export type IssueRead = { issue: GitHubIssue; error?: undefined } | { issue?: undefined; error: string };
+
+type Fetch = typeof fetch;
+
+/** An issue as GitHub's REST API sends it: only what a launch uses. */
+interface ApiIssue {
+  number: number;
+  title: string;
+  html_url: string;
+  state: string;
+  labels?: (string | { name?: string })[];
+  pull_request?: unknown;
+}
+
+export class GitHubService {
+  private readonly file: string;
+  private token: string | null = null;
+  /** The token's user, as last asked to GitHub (at most every 10 minutes). */
+  private user: { at: number; info: GitHubInfo; login?: string } | null = null;
+
+  constructor(
+    dataDir: string,
+    private readonly fetchFn: Fetch = fetch,
+  ) {
+    this.file = join(dataDir, 'github.json');
+    if (!existsSync(this.file)) return;
+    try {
+      const data = JSON.parse(readFileSync(this.file, 'utf8')) as { token?: unknown };
+      if (typeof data.token === 'string' && TOKEN.test(data.token)) this.token = data.token;
+    } catch {
+      console.warn('[github] github.json ilegible: sin cuenta de GitHub');
+    }
+  }
+
+  get configured(): boolean {
+    return !!this.token;
+  }
+
+  private async call<T>(method: 'GET' | 'POST', path: string, body?: unknown, token = this.token): Promise<T> {
+    if (!token) throw new GitHubSetupError(NO_ACCOUNT);
+    let res: Response;
+    try {
+      res = await this.fetchFn(`${API}${path}`, {
+        method,
+        headers: {
+          Authorization: `Bearer ${token}`,
+          Accept: 'application/vnd.github+json',
+          'X-GitHub-Api-Version': '2022-11-28',
+          ...(body === undefined ? {} : { 'Content-Type': 'application/json' }),
+        },
+        body: body === undefined ? undefined : JSON.stringify(body),
+        signal: AbortSignal.timeout(15_000),
+      });
+    } catch {
+      throw new Error('No se pudo conectar con la API de GitHub');
+    }
+    if (res.status === 401) throw new GitHubSetupError('GitHub no acepta el token de Ajustes › GitHub.');
+    if (res.status === 404) throw new GitHubNotFoundError('GitHub no lo encuentra');
+    if (!res.ok) {
+      const text = await res.text().catch(() => '');
+      let message = text;
+      try {
+        message = (JSON.parse(text) as { message?: string }).message ?? text;
+      } catch {
+        // Not JSON: the text as it came.
+      }
+      throw new Error(`GitHub: ${message || `error ${res.status}`} (error ${res.status})`);
+    }
+    return (await res.json()) as T;
+  }
+
+  /** The token's user (its login), asked to GitHub at most every 10 minutes. */
+  private async me(fresh = false): Promise<{ info: GitHubInfo; login?: string }> {
+    if (!this.token) return { info: { configured: false } };
+    if (!fresh && this.user && Date.now() - this.user.at < 600_000) return this.user;
+    let entry: { at: number; info: GitHubInfo; login?: string };
+    try {
+      const me = await this.call<{ login: string }>('GET', '/user');
+      entry = { at: Date.now(), info: { configured: true, user: me.login }, login: me.login };
+    } catch (err) {
+      entry = { at: Date.now(), info: { configured: true, error: (err as Error).message } };
+    }
+    this.user = entry;
+    return entry;
+  }
+
+  /** Whether there is an account, and whose. Never the token. */
+  async info(fresh = false): Promise<GitHubInfo> {
+    return (await this.me(fresh)).info;
+  }
+
+  /** Keeps a new token, once GitHub takes it; a token it refuses leaves the one before. */
+  async set(token: unknown): Promise<GitHubInfo> {
+    const value = String(token ?? '').trim();
+    if (!TOKEN.test(value)) throw new Error('El token de GitHub no tiene buena pinta');
+    const me = await this.call<{ login: string }>('GET', '/user', undefined, value);
+    const tmp = `${this.file}.tmp`;
+    writeFileSync(tmp, JSON.stringify({ token: value }), { mode: 0o600 });
+    renameSync(tmp, this.file);
+    this.token = value;
+    const info = { configured: true, user: me.login };
+    this.user = { at: Date.now(), info, login: me.login };
+    return info;
+  }
+
+  forget(): GitHubInfo {
+    this.token = null;
+    this.user = null;
+    rmSync(this.file, { force: true });
+    return { configured: false };
+  }
+
+  /** An issue of a repository («owner/name»), refusing a pull request and anything that is not a GitHub reference. */
+  async issue(repo: unknown, number: unknown): Promise<GitHubIssue> {
+    const ref = parseIssueRef(repo, number);
+    if (!ref) throw new Error('No se reconoce el issue');
+    let raw: ApiIssue;
+    try {
+      raw = await this.call<ApiIssue>('GET', `/repos/${ref.repo}/issues/${ref.number}`);
+    } catch (err) {
+      if (err instanceof GitHubNotFoundError) throw new GitHubNotFoundError(`GitHub no encuentra el issue ${ref.number} de ${ref.repo}`);
+      throw err;
+    }
+    if (raw.pull_request) throw new Error(`El ${ref.number} de ${ref.repo} es una pull request, no un issue`);
+    return {
+      repo: ref.repo,
+      number: raw.number,
+      title: raw.title,
+      url: raw.html_url,
+      labels: (raw.labels ?? []).map((l) => ({ name: typeof l === 'string' ? l : (l.name ?? '') })),
+      state: raw.state === 'closed' ? 'closed' : 'open',
+    };
+  }
+
+  /**
+   * An issue a task is launched on, read once for the launch (its title for the rename
+   * instruction) and for what follows it. Never rejects: the task launches anyway.
+   */
+  async readIssue(repo: unknown, number: unknown): Promise<IssueRead> {
+    try {
+      return { issue: await this.issue(repo, number) };
+    } catch (err) {
+      return { error: (err as Error).message };
+    }
+  }
+
+  /**
+   * Once a task is running on an issue: assigned to the token's user, and a comment saying
+   * where it runs. Failures are warnings: the task was launched anyway. GitHub answers 201
+   * even when it leaves out an assignee it cannot assign, so the answer is checked.
+   */
+  async afterLaunch(read: IssueRead, result: Pick<ExtLaunchResult, 'hostName' | 'space' | 'windowName'>): Promise<GitHubAfterLaunch> {
+    const out: GitHubAfterLaunch = { assigned: false, commented: false, warnings: [] };
+    const issue = read.issue;
+    if (!issue) {
+      out.warnings.push(`No se pudo leer el issue: ${read.error}`);
+      return out;
+    }
+    const path = `/repos/${issue.repo}/issues/${issue.number}`;
+    try {
+      const { login } = await this.me();
+      if (!login) throw new Error('GitHub no ha dicho de quién es el token');
+      const answer = await this.call<{ assignees?: { login: string }[] }>('POST', `${path}/assignees`, { assignees: [login] });
+      if ((answer.assignees ?? []).some((a) => a.login === login)) out.assigned = true;
+      else out.warnings.push(`GitHub no ha asignado el issue a ${login}: el token no tiene permiso de escritura en ${issue.repo}.`);
+    } catch (err) {
+      out.warnings.push(`No se pudo asignar el issue: ${(err as Error).message}`);
+    }
+    try {
+      await this.call('POST', `${path}/comments`, { body: commentText(result) });
+      out.commented = true;
+    } catch (err) {
+      out.warnings.push(`No se pudo comentar en el issue: ${(err as Error).message}`);
+    }
+    return out;
+  }
+}

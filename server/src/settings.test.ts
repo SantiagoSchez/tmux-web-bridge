@@ -231,6 +231,20 @@ test('only the hub sets which machines keep the Trello extension, and it survive
     assert.deepEqual(new SettingsStore(dir).value.trelloExtension, { c: '/ok/trello-extension' });
   }));
 
+test('the GitHub prompt template starts as the default, is trimmed and cut, and an empty one goes back to the default', () =>
+  withDir((dir) => {
+    const store = new SettingsStore(dir);
+    assert.equal(store.value.githubPromptTemplate, 'Haz el issue {url}');
+    store.update({ githubPromptTemplate: '  Arregla {url} ({title})  ' });
+    assert.equal(new SettingsStore(dir).value.githubPromptTemplate, 'Arregla {url} ({title})');
+    store.update({ githubPromptTemplate: 'x'.repeat(3000) });
+    assert.equal(store.value.githubPromptTemplate.length, 2000);
+    store.update({ githubPromptTemplate: '   ' });
+    assert.equal(store.value.githubPromptTemplate, 'Haz el issue {url}');
+    store.update({ githubPromptTemplate: 7 } as never);
+    assert.equal(store.value.githubPromptTemplate, 'Haz el issue {url}');
+  }));
+
 test('the quiet schedule starts off, 22:00 to 08:00 every day, and a valid one survives a restart', () =>
   withDir((dir) => {
     const store = new SettingsStore(dir);

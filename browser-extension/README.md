@@ -43,7 +43,7 @@ A mano: descomprime el `.zip` de la release nueva encima de la misma carpeta (o 
 | `src/logic.ts` | Lo que no depende del navegador; la plantilla, la lista Doing, los destinos y el comentario vienen de `shared/trello.ts`, que comparte con el panel. Con tests. |
 | `src/types.ts` | Los tipos propios de la extensión. Los de la API de twb (`Ext*`) vienen de `shared/types.ts`, los mismos que usa el servidor central (`server/src/ext.ts`). |
 
-La API está documentada en el [README de twb](../README.md#api-de-la-extensión-de-trello). El permiso para el panel se pide al guardar las opciones (`optional_host_permissions`), solo para su origen.
+La API está documentada en el [README de twb](../README.md#api-de-la-extensión-de-twb). El permiso para el panel se pide al guardar las opciones (`optional_host_permissions`), solo para su origen.
 
 ## Desarrollo
 

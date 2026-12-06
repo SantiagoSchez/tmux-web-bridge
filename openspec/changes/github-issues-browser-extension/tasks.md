@@ -45,23 +45,23 @@
 
 ## 5. GitHub on the hub (D1, D2, D4, D9)
 
-- [ ] 5.1 Write failing tests in `server/src/github.test.ts` with a fake `fetch` (a true boundary), then implement `GitHubService`:
+- [x] 5.1 Write failing tests in `server/src/github.test.ts` with a fake `fetch` (a true boundary), then implement `GitHubService`:
   - `set` checks the token with `/user` before writing `github.json` (0600) and keeps the earlier token when GitHub answers 401;
   - `forget`;
   - `issue` refuses a pull request and maps a 404;
   - `afterLaunch` assigns and comments, and turns an ignored assignee and each failed call into warnings;
   - every call sends the timeout signal
-- [ ] 5.2 Add the hub setting `githubPromptTemplate` (default «Haz el issue {url}», sanitised like the Trello one) with a test in `settings.test.ts`
-- [ ] 5.3 Write failing tests in `github.test.ts` for the request parsing the routes use (a malformed repository or number is refused without calling GitHub; a pull request and no account give the errors that answer 400 and 409 with `setup: true`), then implement the routes `GET /api/ext/github` and `GET /api/ext/issue` as thin handlers over it. Check them with `curl` against a local hub: no token gives 401, a malformed repository 400, a pull request 400, no account 409 with `setup: true`
-- [ ] 5.4 Write failing tests in `ext.test.ts` and `github.test.ts`, then extend `launchTask` and `launchFromRequest` with `issue` (the request's checks live in a module function the route calls, so they are tested there):
+- [x] 5.2 Add the hub setting `githubPromptTemplate` (default «Haz el issue {url}», sanitised like the Trello one) with a test in `settings.test.ts`
+- [x] 5.3 Write failing tests in `github.test.ts` for the request parsing the routes use (a malformed repository or number is refused without calling GitHub; a pull request and no account give the errors that answer 400 and 409 with `setup: true`), then implement the routes `GET /api/ext/github` and `GET /api/ext/issue` as thin handlers over it. Check them with `curl` against a local hub: no token gives 401, a malformed repository 400, a pull request 400, no account 409 with `setup: true`
+- [x] 5.4 Write failing tests in `ext.test.ts` and `github.test.ts`, then extend `launchTask` and `launchFromRequest` with `issue` (the request's checks live in a module function the route calls, so they are tested there):
   - both `card` and `issue` give 400;
   - the issue is read in parallel, and the typed text starts with the GitHub rename instruction;
   - an unreadable issue launches with the prompt alone and a warning;
   - `github` in the result
-- [ ] 5.5 Add the panel routes `GET/POST /api/github` and `POST /api/github/forget`. Generalise `trelloError` so a `GitHubSetupError` also answers 409 with `setup: true`. Verify with tests that the token is never in an answer
-- [ ] 5.6 Boot smoke test: start the hub in development, wait for its ready log line, and stop it
-- [ ] 5.7 Document `/api/ext/github`, `/api/ext/issue` and the `issue` field of `/api/ext/launch` in the API table of `README.md` (renamed «API de la extensión de twb»), and the GitHub account in its security section
-- [ ] 5.8 Commit the group with `/ka:commit` once `pnpm --filter server test` and `pnpm --filter server typecheck` pass
+- [x] 5.5 Add the panel routes `GET/POST /api/github` and `POST /api/github/forget`. Generalise `trelloError` so a `GitHubSetupError` also answers 409 with `setup: true`. Verify with tests that the token is never in an answer
+- [x] 5.6 Boot smoke test: start the hub in development, wait for its ready log line, and stop it
+- [x] 5.7 Document `/api/ext/github`, `/api/ext/issue` and the `issue` field of `/api/ext/launch` in the API table of `README.md` (renamed «API de la extensión de twb»), and the GitHub account in its security section
+- [x] 5.8 Commit the group with `/ka:commit` once `pnpm --filter server test` and `pnpm --filter server typecheck` pass
 
 ## 6. Kit and hub settings migration (D8)
 

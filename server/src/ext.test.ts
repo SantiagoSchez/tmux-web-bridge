@@ -7,7 +7,7 @@ import { test } from 'node:test';
 import type { HostInfo, SavedFolder, TrelloCard } from '../../shared/types.js';
 import { ExtTokenStore } from './ext.js';
 import { itemWorktreeName, runWorktreeName, WORKTREE_MAX, worktreeNameProblem, worktreeWindowName } from '../../shared/worktree.js';
-import { hostTargets, launchTask, renameInstruction, shellWord, targetFolder, taskCommand, taskWindowName, withRename } from './tasks.js';
+import { hostTargets, launchItem, launchTask, renameInstruction, shellWord, targetFolder, taskCommand, taskWindowName, withRename } from './tasks.js';
 import type { HostMonitor } from './host.js';
 
 function tempDir(prefix: string): string {
@@ -313,6 +313,32 @@ test(
     assert.equal(await shellArg('/bin/bash', typed.slice(prefix.length)), withRename(prompt, { kind: 'trello', title: CARD.name }));
   }),
 );
+
+test(
+  'a launch with an issue types the GitHub instruction and then the prompt',
+  withHome(async (home) => {
+    const tmux: string[][] = [];
+    const prompt = 'Haz el issue https://github.com/acme/shop/issues/42';
+    const item = { kind: 'github' as const, title: 'Arreglar el login en móvil' };
+    await launchTask(fakeHost(home, tmux, [{ id: '$3', name: 'shop' }]), { folders: [], command: 'claude' }, { target: { session: '$3' }, prompt }, { item: Promise.resolve(item) });
+    const typed = keys(tmux)[0][1];
+    const prefix = 'claude --permission-mode auto ';
+    const text = await shellArg('/bin/bash', typed.slice(prefix.length));
+    assert.equal(text, `${renameInstruction(item)}\n\n${prompt}`);
+    assert.ok(text.includes('este issue de GitHub: «Arreglar el login en móvil»'));
+  }),
+);
+
+test('a launch request is about a card, an issue or neither, never both, and an issue must be a GitHub one', () => {
+  assert.deepEqual(launchItem({}), {});
+  assert.deepEqual(launchItem({ card: '6af591872c4200f242148384' }), { card: '6af591872c4200f242148384' });
+  assert.deepEqual(launchItem({ card: '' }), {});
+  assert.deepEqual(launchItem({ issue: { repo: 'acme/shop', number: 42 } }), { issue: { repo: 'acme/shop', number: 42 } });
+  assert.throws(() => launchItem({ card: '6af591872c4200f242148384', issue: { repo: 'acme/shop', number: 42 } }), /una tarjeta o un issue, no los dos/);
+  for (const issue of [{ repo: 'acme/../admin', number: 1 }, { repo: 'acme/shop', number: 0 }, { repo: 'acme/shop' }, 'acme/shop#1', null]) {
+    assert.throws(() => launchItem({ issue } as never), /No se reconoce el issue/, JSON.stringify(issue));
+  }
+});
 
 test(
   'a launch whose card or issue could not be read, or without one, types the prompt alone',
