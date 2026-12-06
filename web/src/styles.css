@@ -1980,6 +1980,13 @@ body.list-dragging * {
   }
 }
 /* An attachment's icon takes exactly two columns, as the composer counts them for the text's indent. */
+/* Ten columns of the composer's font, measured for the markers' layout; never seen. */
+.composer-probe {
+  position: absolute;
+  visibility: hidden;
+  white-space: pre;
+  pointer-events: none;
+}
 .composer-marker-icon {
   display: inline-flex;
   align-items: center;

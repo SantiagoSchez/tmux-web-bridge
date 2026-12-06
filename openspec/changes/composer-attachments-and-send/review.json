@@ -38,6 +38,22 @@
         "question": 0,
         "nitpick": 0
       }
+    },
+    {
+      "n": 3,
+      "budgetRound": 2,
+      "mode": "incremental",
+      "sha": "f95a9c284141b71b005ef3ef092b05facc699071",
+      "counted": true,
+      "source": "review-pr",
+      "at": "2026-12-06T20:47:25.357Z",
+      "counts": {
+        "critical": 0,
+        "required": 1,
+        "suggestion": 2,
+        "question": 0,
+        "nitpick": 0
+      }
     }
   ],
   "findings": [
@@ -80,7 +96,7 @@
       "followUp": null
     },
     {
-      "line": 120,
+      "line": 131,
       "category": "reliability",
       "id": "R1-03",
       "severity": "SUGGESTION",
@@ -99,7 +115,7 @@
       "followUp": null
     },
     {
-      "line": 1557,
+      "line": null,
       "category": "architecture",
       "id": "R1-04",
       "severity": "SUGGESTION",
@@ -156,14 +172,14 @@
       "followUp": null
     },
     {
+      "line": 107,
+      "category": "ux",
       "id": "R2-01",
       "severity": "REQUIRED",
       "path": "web/src/components/Composer.tsx",
       "symbol": "Composer",
-      "line": 169,
-      "title": "Markers wider than the textarea push the first line of text past its right edge, so the textarea scrolls sideways and the text hides under the markers",
+      "title": "Markers wider than the textarea push the first line of text past its right edge: textCols is measured in terminal cells (floored to device pixels under WebGL) while the indent is in the field's ch, so on dpr 1 and 2 screens the text still scrolls sideways",
       "origin": "introduced",
-      "category": "ux",
       "round": 2,
       "sha": "e1bb0a8b74221d903eba9078ce854920277fbfb7",
       "state": "open",
@@ -175,18 +191,18 @@
       "followUp": null
     },
     {
+      "line": 107,
+      "category": "ux",
       "id": "R2-02",
       "severity": "SUGGESTION",
       "path": "web/src/components/Composer.tsx",
       "symbol": "Composer",
-      "line": 107,
       "title": "The line count is not measured again when the markers change, so a wrapped last line stays cut off until the next key",
       "origin": "pre-existing",
-      "category": "ux",
       "round": 2,
       "sha": "e1bb0a8b74221d903eba9078ce854920277fbfb7",
-      "state": "open",
-      "fixedIn": null,
+      "state": "fixed",
+      "fixedIn": 3,
       "reopened": 0,
       "reason": null,
       "score": null,

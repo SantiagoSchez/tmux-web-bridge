@@ -40,6 +40,12 @@ The composer's text SHALL start right after the attachments, on their row, while
 - **WHEN** the owner writes «mira estas»
 - **THEN** «mira estas» shows on the row under the attachments, the composer is one row higher, and nothing scrolls sideways
 
+#### Scenario: Attachments that nearly fill the row on a computer
+
+- **GIVEN** a computer screen of pixel ratio 1 or 2 and attachments that take a few columns less than the composer's row, as the terminal counts them, but more than its row in the composer's own font
+- **WHEN** the owner writes «mira»
+- **THEN** «mira» shows on the row under the attachments and nothing scrolls sideways
+
 #### Scenario: An attachment that arrives under written text
 
 - **GIVEN** the composer holding a line that fills its row

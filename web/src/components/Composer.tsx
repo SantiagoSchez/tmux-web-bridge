@@ -25,8 +25,6 @@ export interface ComposerPlace {
   inset: number;
   /** A row of the terminal: the composer's line height. */
   cellH: number;
-  /** A column of the terminal: how many columns the textarea holds, for the markers' layout. */
-  cellW: number;
   /** Rows of the box: the composer keeps its bottom on the box's bottom and grows upwards. */
   boxRows: number;
   /** The most rows it grows to before it scrolls. */
@@ -74,6 +72,8 @@ export function Composer({ host, pane, place, markers, prompt, font, inputRef, t
   const [scrolled, setScrolled] = useState(false);
   /** The textarea's columns, measured: whether the markers leave room on its first row (markerLayout). */
   const [textCols, setTextCols] = useState(Infinity);
+  /** Ten columns of the composer's own font: the unit of the indent's `ch`, which the terminal's cell is not. */
+  const probe = useRef<HTMLSpanElement>(null);
   const layout = markerLayout(markers, textCols);
   const press = useRef<{ timer: ReturnType<typeof setTimeout>; long: boolean } | null>(null);
 
@@ -102,10 +102,21 @@ export function Composer({ host, pane, place, markers, prompt, font, inputRef, t
     };
   }, [host, pane]);
 
+  // The textarea's columns in its own font, measured again when it or the font changes size (the font arriving too).
   useLayoutEffect(() => {
     const el = inputRef.current;
-    if (el) setTextCols(Math.floor(el.clientWidth / place.cellW));
-  }, [place.width, place.inset, place.cellW]);
+    const p = probe.current;
+    if (!el || !p) return;
+    const measure = () => {
+      const col = p.getBoundingClientRect().width / 10;
+      if (col > 0) setTextCols(Math.floor(el.clientWidth / col));
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    ro.observe(p);
+    return () => ro.disconnect();
+  }, []);
 
   // As high as its lines, wrapped ones included (and the markers' own row), from one row to its cap:
   // measured again when the text or the markers change.
@@ -214,6 +225,9 @@ export function Composer({ host, pane, place, markers, prompt, font, inputRef, t
           ))}
         </span>
       )}
+      <span ref={probe} class="composer-probe" aria-hidden="true">
+        0000000000
+      </span>
       <textarea
         ref={inputRef}
         class="composer-input"
