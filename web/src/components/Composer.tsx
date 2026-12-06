@@ -7,17 +7,22 @@ import { composerAt, draftOf, saveDraft } from '../composer';
 import { isTouch } from '../prefs';
 import { isMac } from '../shortcuts';
 import { toast } from '../state';
+import { IconSend } from './icons';
 
 /** Held this long, the send button pastes without Enter. */
 const LONG_PRESS_MS = 500;
 
-/** Where the composer goes, in pixels of `.term-main`: over the text area of Claude Code's box, cell for cell. */
+/** Where the composer goes, in pixels of `.term-main`: over Claude Code's box, cell for cell. */
 export interface ComposerPlace {
   /** Left and top of the box's first text cell. */
   x: number;
   y: number;
   /** From there to the box's right end. */
   width: number;
+  /** The box's columns before its text (Claude Code's `❯ `), which the composer covers too. */
+  gutter: number;
+  /** Room kept free at the right end for the 📎 and 🎤 floating over it. */
+  inset: number;
   /** A row of the terminal: the composer's line height. */
   cellH: number;
   /** Rows of the box: the composer keeps its bottom on the box's bottom and grows upwards. */
@@ -32,6 +37,8 @@ interface Props {
   place: ComposerPlace;
   /** The attachment markers in Claude Code's box, shown fixed before the text. */
   markers: string[];
+  /** What the box shows before its text on its first row (`❯ `), shown on the composer's first row. */
+  prompt: string;
   font: { family: string; size: number; background: string; foreground: string };
   /** The textarea, for the terminal to hand it the keyboard. */
   inputRef: RefObject<HTMLTextAreaElement | null>;
@@ -47,9 +54,9 @@ interface Props {
  * Enter only when Claude Code takes it. Mounted by TerminalView only while composerShows finds
  * the box, keyed by pane.
  */
-export function Composer({ host, pane, place, markers, font, inputRef, onTerminal, onPasted }: Props) {
+export function Composer({ host, pane, place, markers, prompt, font, inputRef, onTerminal, onPasted }: Props) {
   const [value, setValue] = useState(() => draftOf(host, pane));
-  const [height, setHeight] = useState(place.cellH);
+  const [lines, setLines] = useState(1);
   const [busy, setBusy] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const press = useRef<{ timer: ReturnType<typeof setTimeout>; long: boolean } | null>(null);
@@ -83,10 +90,9 @@ export function Composer({ host, pane, place, markers, font, inputRef, onTermina
     const el = inputRef.current;
     if (!el) return;
     el.style.height = '0px';
-    const lines = Math.max(1, Math.round(el.scrollHeight / place.cellH));
+    setLines(Math.max(1, Math.round(el.scrollHeight / place.cellH)));
     el.style.height = '';
-    setHeight(Math.min(lines, place.maxRows) * place.cellH);
-  }, [value, place.cellH, place.width, place.maxRows]);
+  }, [value, place.cellH, place.width, place.inset, place.maxRows]);
 
   const submit = async (send: boolean) => {
     const text = inputRef.current?.value ?? value;
@@ -137,14 +143,23 @@ export function Composer({ host, pane, place, markers, font, inputRef, onTermina
   };
 
   const prefix = markers.length ? `${markers.join(' ')} ` : '';
+  const rows = Math.min(lines, place.maxRows);
+  const height = rows * place.cellH;
   const top = place.y + place.boxRows * place.cellH - height;
+  // Taller than Claude Code's box, it draws the box's top rule over the row above, as Claude Code would.
+  const grown = rows > place.boxRows;
   return (
     <div
-      class="composer"
-      style={{ left: `${place.x}px`, top: `${top}px`, width: `${place.width}px`, height: `${height}px`, '--cell-h': `${place.cellH}px`, fontFamily: font.family, fontSize: `${font.size}px`, background: font.background, color: font.foreground }}
+      class={`composer ${grown ? 'grown' : ''}`}
+      style={{ left: `${place.x - place.gutter}px`, top: `${top}px`, width: `${place.width + place.gutter}px`, height: `${height}px`, paddingLeft: `${place.gutter}px`, paddingRight: `${place.inset}px`, '--cell-h': `${place.cellH}px`, fontFamily: font.family, fontSize: `${font.size}px`, background: font.background, color: font.foreground }}
     >
+      {place.gutter > 0 && !scrolled && (
+        <span class="composer-prompt" aria-hidden="true">
+          {prompt}
+        </span>
+      )}
       {prefix && !scrolled && (
-        <span class="composer-markers" aria-label={`Adjuntos: ${markers.join(', ')}`}>
+        <span class="composer-markers" style={{ left: `${place.gutter}px` }} aria-label={`Adjuntos: ${markers.join(', ')}`}>
           {markers.join(' ')}
         </span>
       )}
@@ -154,14 +169,19 @@ export function Composer({ host, pane, place, markers, font, inputRef, onTermina
         aria-label="Mensaje para Claude Code"
         value={value}
         rows={1}
-        style={{ textIndent: prefix ? `${[...prefix].length}ch` : undefined }}
+        style={{ textIndent: prefix ? `${[...prefix].length}ch` : undefined, overflowY: lines > place.maxRows ? 'auto' : 'hidden' }}
         autocapitalize="sentences"
         autocomplete="off"
         spellcheck
         enterkeyhint="enter"
         onInput={(e) => update(e.currentTarget.value)}
         onKeyDown={onKeyDown}
-        onScroll={(e) => setScrolled(e.currentTarget.scrollTop > 0)}
+        onScroll={(e) => {
+          // Below its cap every line shows: the pixel a font's line box overflows by must not scroll it.
+          const el = e.currentTarget;
+          if (lines <= place.maxRows && el.scrollTop) el.scrollTop = 0;
+          setScrolled(el.scrollTop >= place.cellH / 2);
+        }}
       />
       <button
         type="button"
@@ -174,7 +194,7 @@ export function Composer({ host, pane, place, markers, font, inputRef, onTermina
         onPointerCancel={cancelPress}
         onClick={onSendClick}
       >
-        ➤
+        <IconSend />
       </button>
     </div>
   );

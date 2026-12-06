@@ -186,7 +186,7 @@ The attachment markers in Claude Code's box (`[Image #N]`, `[Pasted text #N]` an
 
 ### Requirement: Keys on a computer
 
-On a computer, with the composer focused: Enter SHALL send, Shift+Enter SHALL add a new line and Alt+Enter SHALL paste without Enter. Esc, Tab, Shift+Tab, Ctrl with a letter and ↑ or ↓ with the composer empty SHALL go to the terminal. Copy and cut with a selection, paste and undo (Cmd on a Mac, Ctrl elsewhere) SHALL stay in the composer. A letter typed while the terminal has the focus SHALL go into the composer.
+On a computer, with the composer focused: Enter SHALL send, Shift+Enter SHALL add a new line and Alt+Enter SHALL paste without Enter. Esc, Tab, Shift+Tab, Ctrl with a letter and ↑ or ↓ with the composer empty SHALL go to the terminal. Select all, copy and cut with a selection, paste and undo (Cmd on a Mac, Ctrl elsewhere) SHALL stay in the composer. A letter typed while the terminal has the focus SHALL go into the composer.
 
 #### Scenario: Esc reaches Claude Code
 
@@ -205,6 +205,12 @@ On a computer, with the composer focused: Enter SHALL send, Shift+Enter SHALL ad
 - **GIVEN** the composer focused on Linux with a word selected
 - **WHEN** the owner presses Ctrl+C
 - **THEN** the word is copied and nothing reaches the pane
+
+#### Scenario: Ctrl+A selects the composer's text
+
+- **GIVEN** the composer focused on Linux, holding «revisa el login»
+- **WHEN** the owner presses Ctrl+A
+- **THEN** the whole text is selected and nothing reaches the pane
 
 #### Scenario: A letter typed on the terminal
 

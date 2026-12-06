@@ -1832,9 +1832,31 @@ body.list-dragging * {
 .composer {
   position: absolute;
   z-index: 2;
+  box-sizing: border-box;
   display: flex;
   align-items: flex-end;
   line-height: var(--cell-h);
+}
+/* Taller than Claude Code's box: its top rule, one row up, over the conversation (the box's own rule is under the composer). */
+.composer.grown::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(var(--cell-h) * -1);
+  height: var(--cell-h);
+  background-color: inherit;
+  background-image: linear-gradient(var(--overlay0), var(--overlay0));
+  background-size: 100% 1px;
+  background-position: center;
+  background-repeat: no-repeat;
+}
+.composer-prompt {
+  position: absolute;
+  top: 0;
+  left: 0;
+  white-space: pre;
+  pointer-events: none;
 }
 .composer-input {
   flex: 1;

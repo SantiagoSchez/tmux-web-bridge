@@ -148,9 +148,9 @@ export type ComposerKey = { kind: 'send' } | { kind: 'paste' } | { kind: 'termin
 const KEEP: ComposerKey = { kind: 'keep' };
 const terminal = (seq: string): ComposerKey => ({ kind: 'terminal', seq });
 
-/** Off a Mac, the Ctrl+letters the composer keeps: paste, undo and redo, and copy and cut while text is selected. */
+/** Off a Mac, the Ctrl+letters the composer keeps: select all, paste, undo and redo, and copy and cut while text is selected. */
 function keepsCtrl(letter: string, selection: boolean): boolean {
-  return 'vzy'.includes(letter) || (selection && 'cx'.includes(letter));
+  return 'avzy'.includes(letter) || (selection && 'cx'.includes(letter));
 }
 
 /**

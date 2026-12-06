@@ -185,6 +185,12 @@ export const IconPaste = () => (
     <path d="M20 5v14" />
   </Svg>
 );
+/** The composer's send button: an arrow to the right, sized to a terminal row. */
+export const IconSend = () => (
+  <Svg size={14}>
+    <path d="M4 12h15M13 6l6 6-6 6" />
+  </Svg>
+);
 export const IconPin = () => (
   <Svg size={18}>
     <path d="M9 3.5h6M10 3.5v6.2l-3 3.3h10l-3-3.3V3.5M12 13v7.5" />

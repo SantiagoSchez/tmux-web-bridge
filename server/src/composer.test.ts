@@ -200,11 +200,11 @@ test('off a Mac, Ctrl+C and Ctrl+X copy and cut a selection, and reach the termi
   assert.deepEqual(composerKey(key('x', { ctrl: true }), { ...linux, selection: true }), keep);
 });
 
-test('off a Mac, paste, undo and redo stay in the composer; any other Ctrl+letter goes to the terminal', () => {
-  for (const k of [key('v', { ctrl: true }), key('v', { ctrl: true, shift: true }), key('z', { ctrl: true }), key('z', { ctrl: true, shift: true }), key('y', { ctrl: true })]) {
+test('off a Mac, select all, paste, undo and redo stay in the composer; any other Ctrl+letter goes to the terminal', () => {
+  for (const k of [key('a', { ctrl: true }), key('v', { ctrl: true }), key('v', { ctrl: true, shift: true }), key('z', { ctrl: true }), key('z', { ctrl: true, shift: true }), key('y', { ctrl: true })]) {
     assert.deepEqual(composerKey(k, linux), keep, k.key);
   }
-  assert.deepEqual(composerKey(key('a', { ctrl: true }), linux), toTerminal('\x01'));
+  assert.deepEqual(composerKey(key('e', { ctrl: true }), linux), toTerminal('\x05'));
   assert.deepEqual(composerKey(key('o', { ctrl: true }), linux), toTerminal('\x0f'));
 });
 
@@ -218,6 +218,7 @@ test('on a Mac every Ctrl+letter goes to the terminal, Ctrl+V included, and Cmd 
   assert.deepEqual(composerKey(key('v', { ctrl: true }), mac), toTerminal('\x16'));
   assert.deepEqual(composerKey(key('c', { ctrl: true }), mac), toTerminal('\x03'));
   assert.deepEqual(composerKey(key('z', { ctrl: true }), mac), toTerminal('\x1a'));
+  assert.deepEqual(composerKey(key('a', { ctrl: true }), mac), toTerminal('\x01'));
   assert.deepEqual(composerKey(key('c', { meta: true }), mac), keep);
   assert.deepEqual(composerKey(key('v', { meta: true }), mac), keep);
 });

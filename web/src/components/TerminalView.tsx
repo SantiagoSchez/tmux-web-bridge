@@ -1287,7 +1287,7 @@ export function TerminalView({ host, session, window, pane, above }: Props) {
   // The composer: over Claude Code's input box while it is empty (composerShows), found again on every
   // redraw. It hides at once and shows only once the box has stayed empty for a moment, so the frames of
   // a redraw do not make it flicker.
-  const [composer, setComposer] = useState<{ place: ComposerPlace; markers: string[] } | null>(null);
+  const [composer, setComposer] = useState<{ place: ComposerPlace; markers: string[]; prompt: string } | null>(null);
   const composerShown = useRef(false);
   /** Since when the box has been found empty while the composer was hidden (0: not found). */
   const emptySince = useRef(0);
@@ -1346,11 +1346,22 @@ export function TerminalView({ host, session, window, pane, above }: Props) {
       x: r.left - mr.left + (pane.left + found.left) * cw,
       y: r.top - mr.top + (pane.top + found.top) * ch,
       width: (pane.width - found.left - found.right) * cw,
+      gutter: found.left * cw,
+      inset: 0,
       cellH: ch,
       boxRows: found.height,
       maxRows: Math.max(3, Math.floor(term.rows / 2)),
     };
-    const next = { place, markers: found.markers };
+    // The 📎 and 🎤 float over the terminal's bottom right corner: when the composer could reach them, its
+    // text and send button end before them, so the button stays in sight.
+    const fab = m.querySelector('.term-actions')?.getBoundingClientRect();
+    if (fab?.width) {
+      const bottom = place.y + place.boxRows * ch;
+      const fabLeft = fab.left - mr.left - 8;
+      const under = bottom > fab.top - mr.top && bottom - place.maxRows * ch < fab.bottom - mr.top;
+      if (under && place.x + place.width > fabLeft) place.inset = Math.min(place.width - 10 * cw, place.x + place.width - fabLeft);
+    }
+    const next = { place, markers: found.markers, prompt: rows[found.top].slice(0, found.left) };
     // The terminal's own input had the keyboard: the composer takes it as it appears.
     const takeKeyboard = !composerShown.current && (document.activeElement === term.textarea || document.activeElement === input.current);
     composerShown.current = true;
@@ -1430,6 +1441,8 @@ export function TerminalView({ host, session, window, pane, above }: Props) {
   const keybar = hubSettings.value?.keybar ?? DEFAULT_KEYBAR;
   const actions = terminalActions({ host: host.id, pane, scrolledBack, dictating: dictating.value });
   const keyScale = (hubSettings.value?.keybarScale ?? KEYBAR_SCALE_DEFAULT) / 100;
+  // The 📎 and 🎤 came, went or changed width (the recording's clock): the composer measures them again.
+  useEffect(() => detectBox.current(), [actions?.attach, actions?.beside, dictating.value?.phase]);
   /** A socket again after one that worked: the screen keeps the old one's, dimmed, under a small notice. */
   const reconnecting = attempt > 0 && (state === 'connecting' || state === 'lost');
 
@@ -1444,6 +1457,7 @@ export function TerminalView({ host, session, window, pane, above }: Props) {
             pane={pane.id}
             place={composer.place}
             markers={composer.markers}
+            prompt={composer.prompt}
             font={{ family: FONT_FAMILY, size: fontSize, background: TERM_THEMES[theme].xterm.background ?? 'var(--base)', foreground: TERM_THEMES[theme].xterm.foreground ?? 'var(--text)' }}
             inputRef={composerInput}
             onTerminal={sendRaw}
