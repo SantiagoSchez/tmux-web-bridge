@@ -3,7 +3,7 @@ import { childPath } from '../../../shared/folders';
 import type { DirListing } from '../../../shared/types';
 import { api } from '../api';
 import { explorerPreviews, type ExplorerPreview, type FileOrigin, type FileScreen } from '../fileViewer';
-import { fold } from '../text';
+import { fold } from '../../../shared/text';
 import { FileBody, fileSize, qs, useFile, type Layer } from './Files';
 import { FileTypeIcon, IconClose, IconFolder } from './icons';
 import { Sheet } from './Sheet';

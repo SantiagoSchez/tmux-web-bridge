@@ -87,7 +87,7 @@ The search filters with `filterOptions(options, query)` of `shared/dropdown.ts`,
 
 ### D8. What the pure module holds, and its tests
 
-`shared/dropdown.ts` exports `dropdownPlacement`, `stepOption`, `edgeOption`, `typeAhead`, `filterOptions` and `SEARCH_FROM = 11` (the option count from which the search field shows). `server/src/dropdown.test.ts` covers: below/above/flip and the clamp to the viewport; arrows skipping disabled options and stopping at the ends; type-ahead cycling among options that start with the letter, accents ignored; filtering by folded text, group headers kept only for groups with a match, and an empty result. `fold` gets `shared/text.ts` and is exercised through `filterOptions`.
+`shared/dropdown.ts` exports the `SelectOption` type, `dropdownPlacement`, `stepOption`, `edgeOption`, `typeAhead`, `filterOptions` and `showsSearch` (whether a list of that many options shows the search field, from 11; the threshold itself stays private, so the test checks 10 and 11 instead of restating it). `server/src/dropdown.test.ts` covers: below/above/flip and the clamp to the viewport; arrows skipping disabled options and stopping at the ends; type-ahead cycling among options that start with the letter, accents ignored; filtering by folded text, group headers kept only for groups with a match, and an empty result. `fold` gets `shared/text.ts` and is exercised through `filterOptions`.
 
 ## Risks / Trade-offs
 

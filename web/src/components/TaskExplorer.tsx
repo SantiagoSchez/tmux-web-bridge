@@ -4,7 +4,7 @@ import type { GitHubInfo, GitHubIssueSummary, GitHubRepo, TaskOrigin, TrelloBoar
 import { api } from '../api';
 import { prefs, setPref } from '../prefs';
 import { tasks, taskLayer, type ExplorerItem as Item, type ExplorerPlace as Place } from '../state';
-import { fold } from '../text';
+import { fold } from '../../../shared/text';
 import { ago } from '../time';
 import { Sheet } from './Sheet';
 import { TaskForm } from './TaskForm';

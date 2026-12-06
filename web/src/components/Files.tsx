@@ -4,7 +4,7 @@ import type { FilePage, FileRef, FilesError, GitChange, GitChanges, GitDiffMode,
 import { fileType, isHtml } from '../../../shared/file-types';
 import { api } from '../api';
 import { dialog, hosts, toast } from '../state';
-import { fold } from '../text';
+import { fold } from '../../../shared/text';
 import { Sheet } from './Sheet';
 import { fileViewer, fileViewerBack, pushFileScreen, replaceFileScreen, type FileOrigin, type FileScreen } from '../fileViewer';
 import { ExplorerView } from './Explorer';
