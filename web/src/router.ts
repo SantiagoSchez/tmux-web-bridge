@@ -2,13 +2,15 @@ import { signal } from '@preact/signals';
 import { goBack, replaceCurrent, takeOverlayEntry } from './backButton';
 import { terminalFocus } from './state';
 
-export type Route = { name: 'home' } | { name: 'grid' } | { name: 'window'; host: string; window: string; pane: string | null };
+export type Route = { name: 'home' } | { name: 'grid' } | { name: 'tasks' } | { name: 'window'; host: string; window: string; pane: string | null };
 
 const GRID_HASH = '#/grid';
+const TASKS_HASH = '#/tasks';
 
-/** Hash routes: #/, #/grid and #/h/<host>/w/<window>[/p/<pane>] (tmux ids without @ and %). */
+/** Hash routes: #/, #/grid, #/tasks and #/h/<host>/w/<window>[/p/<pane>] (tmux ids without @ and %). */
 function parse(hash: string): Route {
   if (hash === GRID_HASH) return { name: 'grid' };
+  if (hash === TASKS_HASH) return { name: 'tasks' };
   const m = /^#\/h\/([^/]+)\/w\/(\d+)(?:\/p\/(\d+))?/.exec(hash);
   if (!m) return { name: 'home' };
   return { name: 'window', host: decodeURIComponent(m[1]), window: `@${m[2]}`, pane: m[3] ? `%${m[3]}` : null };
@@ -67,6 +69,19 @@ export function toggleGrid(): void {
     push({ fromApp: true }, GRID_HASH);
     route.value = parse(location.hash);
   } else if (history.state?.fromApp) goBack();
+  else navigate('#/');
+}
+
+/** The «Tareas» board, over everything: going back returns to where it was opened. */
+export function openTasks(): void {
+  if (route.value.name === 'tasks') return;
+  push({ fromApp: true }, TASKS_HASH);
+  route.value = parse(location.hash);
+}
+
+/** Leaves the «Tareas» board: back to where it was opened, or to the list. */
+export function closeTasks(): void {
+  if (history.state?.fromApp) goBack();
   else navigate('#/');
 }
 

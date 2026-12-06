@@ -1,6 +1,6 @@
 import { computed, signal } from '@preact/signals';
 import type { ComponentChildren } from 'preact';
-import type { AccountsInfo, ActivityEvent, ConnectionInfo, DictationInfo, HostInfo, HubSettings, MachinesInfo, MachineStats, PaneInfo, PaneState, ScheduledMessage, Scratchpads, SessionInfo, UsageSample, WindowInfo } from '../../shared/types';
+import type { AccountsInfo, ActivityEvent, BoardTask, ConnectionInfo, DictationInfo, GitHubRepo, HostInfo, HubSettings, MachinesInfo, MachineStats, PaneInfo, PaneState, ScheduledMessage, Scratchpads, SessionInfo, TaskOrigin, TrelloBoard, UsageSample, WindowInfo } from '../../shared/types';
 
 export type WsStatus = 'connecting' | 'open' | 'closed';
 
@@ -148,7 +148,33 @@ export const dialog = signal<Dialog | null>(null);
  * dialog (the ⋯ of a folder in «Nuevo espacio»), or null. Set by that step while it shows.
  */
 export const dialogStep = signal<(() => void) | null>(null);
-export const sheet = signal<'connections' | 'settings' | 'trello' | 'activity' | null>(null);
+export const sheet = signal<'connections' | 'settings' | 'activity' | null>(null);
+
+/** The tasks of the «Tareas» board (from the hub), in every column. */
+export const tasks = signal<BoardTask[]>([]);
+
+/** A board or a repository opened in the explorer of the «Tareas» board. */
+export type ExplorerPlace = { kind: 'trello'; board: TrelloBoard } | { kind: 'github'; repo: GitHubRepo };
+
+/** A card or an issue as the explorer of the «Tareas» board lists it. */
+export interface ExplorerItem {
+  origin: TaskOrigin;
+  number: number;
+  labels: { name: string; color?: string | null }[];
+  /** Its members (a card) or assignees (an issue). */
+  people: string[];
+  desc: string;
+  updatedAt: string;
+  /** Its list, when a search shows the whole board. */
+  list?: string;
+}
+
+/**
+ * What is open over the «Tareas» board, each step a layer of the phone's back button: the
+ * explorer, with the board or repository it shows and the item whose form it shows, or the
+ * form of an Inbox task.
+ */
+export const taskLayer = signal<{ kind: 'explorer'; place?: ExplorerPlace; picked?: ExplorerItem } | { kind: 'edit'; task: BoardTask } | null>(null);
 
 /** The activity of the last days, newest first (see ActivityEvent). */
 export const activity = signal<ActivityEvent[]>([]);

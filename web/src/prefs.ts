@@ -1,5 +1,6 @@
 import { signal, effect } from '@preact/signals';
 import type { PanelShortcutId } from '../../shared/shortcuts';
+import type { ExplorerPlace } from './state';
 
 export interface Prefs {
   termFontSize: number;
@@ -14,13 +15,13 @@ export interface Prefs {
   skipPermissions: boolean;
   /** The list of spaces: with each window's folder and git worktree or branch, or one short line per row. */
   listView: 'detailed' | 'compact';
-  /** The Trello drawer: the board shown, the list shown on each board, and where tasks of each board went last. */
-  trelloBoard: string;
+  /** The explorer of «Tareas»: the last board or repository opened, whole, which «Añadir» opens it on, and the list shown on each Trello board. */
+  taskPlace: ExplorerPlace | null;
   trelloLists: Record<string, string>;
-  /** destination: the folder's key ('' for the space's own); space: the open space's ('' for the folder's), missing before there were both; base: the last base branch of a worktree. */
-  trelloLaunch: Record<string, { host: string; destination: string; space?: string; base?: string }>;
-  /** Tasks on Trello cards start in a new worktree. */
-  trelloWorktree: boolean;
+  /** Where the tasks of each board or repository went last (keyed «trello:<board id>» or «github:<owner/name>»): the machine, the folder, and the last base branch of a worktree. */
+  taskLaunch: Record<string, { host: string; target: { folder: string; sub?: string }; base?: string }>;
+  /** Tasks start in a new worktree. */
+  taskWorktree: boolean;
   /** The last base branch of «Nuevo worktree» per folder, keyed «host\tfolder\tsub». */
   worktreeBases: Record<string, string>;
   /** On a wide screen, the list folded into a narrow strip. */
@@ -36,7 +37,7 @@ export interface Prefs {
 }
 
 const DEFAULTS: Prefs = { termFontSize: 13, collapsedHosts: [], collapsedSessions: [], silenceWhilePresent: false, theme: 'dark', skipPermissions: false, listView: 'detailed',
-  trelloBoard: '', trelloLists: {}, trelloLaunch: {}, trelloWorktree: false, worktreeBases: {}, sidebarCollapsed: false, scratchpadsCollapsed: false, scheduledFolded: false, scratchpad: 0, shortcuts: {} };
+  taskPlace: null, trelloLists: {}, taskLaunch: {}, taskWorktree: false, worktreeBases: {}, sidebarCollapsed: false, scratchpadsCollapsed: false, scheduledFolded: false, scratchpad: 0, shortcuts: {} };
 const KEY = 'tmux-web-bridge:prefs';
 
 function load(): Prefs {

@@ -1,7 +1,7 @@
 import { effect } from '@preact/signals';
 import { isDesktop } from './prefs';
 import { closeExplorerPreview, explorerPreviews, fileViewer, fileViewerBack } from './fileViewer';
-import { dialog, dialogStep, drawerOpen, paletteOpen, scratchpadsOpen, settingsTab, sheet } from './state';
+import { dialog, dialogStep, drawerOpen, paletteOpen, scratchpadsOpen, settingsTab, sheet, taskLayer } from './state';
 
 // The phone's back button closes what is open on top (a dialog, a menu, a sheet, a
 // section of the settings, the search, a drawer) instead of leaving the page. Each
@@ -21,15 +21,18 @@ import { dialog, dialogStep, drawerOpen, paletteOpen, scratchpadsOpen, settingsT
 /**
  * Open layers, each with its own entry: the settings on the phone count a section apart,
  * the file viewer each of its screens (changed files › a diff › the file), an explorer's
- * preview one more over the screen, dialog or sheet that holds it, and a dialog's step
- * (`dialogStep`) one more over its dialog.
+ * preview one more over the screen, dialog or sheet that holds it, a dialog's step
+ * (`dialogStep`) one more over its dialog, and the «Tareas» board's explorer one per step
+ * (its boards and repositories, a board's or repository's items, an item's form).
  */
 function layers(): number {
   const settingsSection = sheet.value === 'settings' && !!settingsTab.value && !isDesktop.value;
   const files = fileViewer.value?.stack.length ?? 0;
   const previews = explorerPreviews.value.length;
   const step = !!dialog.value && !!dialogStep.value;
-  return Number(!!dialog.value) + Number(step) + Number(!!sheet.value) + Number(settingsSection) + Number(paletteOpen.value) + Number(drawerOpen.value) + Number(scratchpadsOpen.value) + files + previews;
+  const t = taskLayer.value;
+  const board = !t ? 0 : t.kind === 'edit' ? 1 : 1 + Number(!!t.place) + Number(!!t.picked);
+  return Number(!!dialog.value) + Number(step) + Number(!!sheet.value) + Number(settingsSection) + Number(paletteOpen.value) + Number(drawerOpen.value) + Number(scratchpadsOpen.value) + files + previews + board;
 }
 
 /** The depth of an entry of ours, 0 for a page (true: one from before depths were kept). */
@@ -78,8 +81,17 @@ function closeTop(): void {
   else if (fileViewer.value) fileViewerBack();
   else if (sheet.value === 'settings' && settingsTab.value && !isDesktop.value) settingsTab.value = null;
   else if (sheet.value) sheet.value = null;
+  else if (taskLayer.value) closeTaskStep();
   else if (scratchpadsOpen.value) scratchpadsOpen.value = false;
   else drawerOpen.value = false;
+}
+
+/** One step back over the «Tareas» board: the explorer's form to its items, its items to the boards and repositories, then shut. */
+function closeTaskStep(): void {
+  const t = taskLayer.value;
+  if (t?.kind === 'explorer' && t.picked) taskLayer.value = { ...t, picked: undefined };
+  else if (t?.kind === 'explorer' && t.place) taskLayer.value = { kind: 'explorer' };
+  else taskLayer.value = null;
 }
 
 effect(() => {

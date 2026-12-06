@@ -18,7 +18,8 @@ import { Palette } from './Palette';
 import { Rail } from './Rail';
 import { Scratchpads, ScratchpadsRail } from './Scratchpads';
 import { Settings } from './Settings';
-import { loadTrelloInfo, TrelloSheet } from './Trello';
+import { Tasks } from './Tasks';
+import { loadTrelloInfo } from './TrelloSettings';
 import { Tree } from './Tree';
 import { UpdateBanner } from './UpdateBanner';
 import { WindowView } from './WindowView';
@@ -43,6 +44,18 @@ export function App() {
     const tag = `${r.host}:${r.window}`;
     navigator.serviceWorker.getRegistration().then((reg) => reg?.getNotifications({ tag }).then((ns) => ns.forEach((n) => n.close())));
   }, [r.name === 'window' ? `${r.host}:${r.window}` : '']);
+
+  // The «Tareas» board takes the whole screen, on a computer as on a phone.
+  if (r.name === 'tasks') {
+    return (
+      <div class="layout tasks-layout">
+        <LimitsBar />
+        <UpdateBanner />
+        <Tasks />
+        <Overlays />
+      </div>
+    );
+  }
 
   const main =
     r.name === 'window' ? (
@@ -102,7 +115,6 @@ function Overlays() {
     <>
       <Connections />
       <Settings />
-      <TrelloSheet />
       <ActivitySheet />
       {!overDialog && <FileViewerSheet />}
       <FilePeek />

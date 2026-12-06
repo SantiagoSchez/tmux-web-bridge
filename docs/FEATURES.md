@@ -24,13 +24,16 @@ Las funcionalidades del producto tal y como las ven sus usuarios y el equipo de 
 - [Cuentas de Claude](#cuentas-de-claude): dónde escribe el cambio de cuenta en cada máquina, cómo se guarda cada login en su cuenta, y cómo se ven y se añaden las sesiones libres y las cuentas nuevas.
 - [Pegar en el terminal](#pegar-en-el-terminal): qué hace la tecla de pegar del ordenador con un texto o una imagen.
 - [Detalles al pasar el ratón](#detalles-al-pasar-el-ratón): los datos completos de una ventana o un espacio que la lista corta con «…».
-- [Tareas desde tarjetas de Trello](#tareas-desde-tarjetas-de-trello): el nombre que el agente da a la ventana de una tarea lanzada sobre una tarjeta.
-- [Tareas desde issues de GitHub](#tareas-desde-issues-de-github): la cuenta de GitHub del panel, el prompt, los nombres y el renombrado de la ventana de una tarea lanzada sobre un issue, y lo que el panel hace después en el issue.
-- [Diálogo de la extensión de Trello](#diálogo-de-la-extensión-de-trello): por qué lo que escribes en el diálogo «Lanzar con Claude» no dispara los atajos de Trello.
-- [Extensión de twb](#extensión-de-twb): la extensión de Chrome que lanza tareas desde Trello y GitHub, dónde pone sus botones, qué recuerda y cómo llega a cada máquina.
+- [Tablero de tareas](#tablero-de-tareas): el modo «Tareas», un tablero con Inbox, Doing y Done para las tarjetas de Trello y los issues de GitHub que se le encargan a Claude.
+- [Cola de tareas](#cola-de-tareas): cómo lanza el servidor central el Inbox por su cuenta, con qué límites, y cuándo pasa una tarea a Done.
+- [Explorador de tareas](#explorador-de-tareas): los tableros y repositorios de las cuentas del panel, sus tarjetas e issues, y el formulario que convierte uno en una tarea.
+- [Tareas desde tarjetas de Trello](#tareas-desde-tarjetas-de-trello): el nombre que el agente da a la ventana de la tarea de una tarjeta, y cómo sigue la tarjeta a su tarea hasta Done.
+- [Tareas desde issues de GitHub](#tareas-desde-issues-de-github): la cuenta de GitHub del panel, el prompt, los nombres y el renombrado de la ventana de la tarea de un issue, y lo que el panel hace en el issue al lanzarla y al terminarla.
+- [Diálogo de la extensión de Trello](#diálogo-de-la-extensión-de-trello): por qué lo que escribes en el diálogo de la extensión no dispara los atajos de Trello.
+- [Extensión de twb](#extensión-de-twb): la extensión de Chrome que añade tareas al tablero desde Trello y GitHub, dónde pone sus botones, qué recuerda y cómo llega a cada máquina.
 - [Mensajes programados](#mensajes-programados): prompts que el servidor central lanza una sola vez, a la hora elegida, para gastar el límite que sobra.
 - [Cambio automático de cuenta](#cambio-automático-de-cuenta): cuándo y a qué cuenta pasa el servidor central una máquina que se acerca al límite de 5 horas o al semanal, y cómo lo avisa.
-- [Vistas de la barra](#vistas-de-la-barra): el menú «Más vistas» de la barra de la lista, con la vista de ventanas y «Actividad».
+- [Vistas de la barra](#vistas-de-la-barra): el menú «Más vistas» de la barra de la lista, con la vista de ventanas, el tablero de tareas y «Actividad».
 - [Cambios de OpenSpec](#cambios-de-openspec): cómo va cada cambio activo del repositorio de una ventana (tareas hechas, PR, ronda de revisión y bloqueantes) y cómo abrir sus tareas y su propuesta.
 - [Botón de dictado](#botón-de-dictado): qué muestra el botón 🎤 mientras grabas un dictado y mientras se transcribe.
 - [Dictado](#dictado): cómo empiezan y acaban los dictados con el botón 🎤 y con su atajo, y cuándo se envía el texto con Enter.
@@ -88,12 +91,12 @@ En una máquina con el kit, cada sesión de Claude Code que empieza, se reanuda 
 ### Elegir la rama base de un worktree
 <!-- capability: worktree-base; requirement: creating-a-worktree-asks-for-its-base-branch -->
 
-Al crear un worktree, el panel pregunta de qué rama parte: en el paso «Nuevo worktree» de «Nuevo espacio» y de «Nueva ventana», en el cajón de Trello y en el diálogo de la extensión, sobre una tarjeta de Trello o un issue de GitHub, cuando se marca «En un worktree nuevo», y en las automatizaciones que se ejecutan cada vez en un worktree nuevo. La lista tiene las ramas de `origin` del repositorio del destino, leídas en su máquina después de actualizarlas desde el remoto, y cambia si cambias de destino. Si el remoto no responde, enseña las ramas que la máquina ya conocía y avisa de que no ha podido actualizarlas. Si el repositorio no tiene ramas en el remoto, o la lista no se ha podido leer, lo dice, ofrece volver a leerla y deja lanzar en un worktree sin rama base. Si la carpeta no es un repositorio git, lo dice y no deja lanzar en un worktree.
+Al crear un worktree, el panel pregunta de qué rama parte: en el paso «Nuevo worktree» de «Nuevo espacio» y de «Nueva ventana», en el formulario de tarea del explorador del tablero «Tareas» y en el diálogo de la extensión, sobre una tarjeta de Trello o un issue de GitHub, cuando se marca «En un worktree nuevo», y en las automatizaciones que se ejecutan cada vez en un worktree nuevo. La lista tiene las ramas de `origin` del repositorio del destino, leídas en su máquina después de actualizarlas desde el remoto, y cambia si cambias de destino. Si el remoto no responde, enseña las ramas que la máquina ya conocía y avisa de que no ha podido actualizarlas. Si el repositorio no tiene ramas en el remoto, o la lista no se ha podido leer, lo dice, ofrece volver a leerla y deja lanzar en un worktree sin rama base. Si la carpeta no es un repositorio git, lo dice y no deja lanzar en un worktree.
 
 ### Qué rama propone primero
 <!-- capability: worktree-base; requirement: the-base-branch-offered-first-is-the-last-one-used-else-the-project-s -->
 
-La rama propuesta es la última que usaste: en la extensión, por tablero de Trello o por repositorio de GitHub; en el cajón de Trello, por tablero; y por carpeta en «Nuevo worktree» (en cada dispositivo). Si no hay ninguna recordada, o la recordada ya no está en el remoto, propone la base del proyecto: `git.baseBranch` de la configuración del harness del repositorio (`.claude/ka.json`) o, si no indica ninguna, la rama por defecto del remoto. Un `git.baseBranch` que solo esté en `.claude/koalarnes.json`, el nombre antiguo de la configuración, no cuenta. Así, otro tablero empieza desde la base del proyecto aunque en el primero usaras `release/2.0`.
+La rama propuesta es la última que usaste: por tablero de Trello o por repositorio de GitHub, en la extensión y en el explorador del tablero «Tareas», cada uno con su propia memoria; y por carpeta en «Nuevo worktree» (en cada dispositivo). Si no hay ninguna recordada, o la recordada ya no está en el remoto, propone la base del proyecto: `git.baseBranch` de la configuración del harness del repositorio (`.claude/ka.json`) o, si no indica ninguna, la rama por defecto del remoto. Un `git.baseBranch` que solo esté en `.claude/koalarnes.json`, el nombre antiguo de la configuración, no cuenta. Así, otro tablero empieza desde la base del proyecto aunque en el primero usaras `release/2.0`.
 
 ### El worktree parte de la rama elegida
 <!-- capability: worktree-base; requirement: the-worktree-starts-from-the-chosen-base -->
@@ -695,12 +698,123 @@ Donde sale el recuadro del panel ya no sale además el del navegador: la segunda
 
 El recuadro sale solo con ratón o trackpad: en el móvil, tocar y mantener una ventana no lo muestra. Se cierra al sacar el ratón de lo que describe, al hacer clic o tocar en cualquier sitio, con Escape (que sigue llegando al terminal) y al desplazar la lista o la página o cambiar el tamaño de la ventana. Un clic en la ventana la abre como siempre.
 
+## Tablero de tareas
+
+### El modo «Tareas»
+<!-- capability: task-board; requirement: the-tareas-mode-is-a-board-with-inbox-doing-and-done -->
+
+«Tareas», en el menú «Más vistas», abre a pantalla completa un tablero con tres columnas: Inbox, Doing y Done. Cada tarea enseña el título de su tarjeta de Trello o de su issue de GitHub, de dónde viene (el tablero o el repositorio) y la máquina en la que corre. Todos los dispositivos ven las mismas tareas y se ponen al día solos cuando cambian, sin recargar. Un botón devuelve el panel a la lista.
+
+### En el móvil, una columna cada vez
+<!-- capability: task-board; requirement: on-a-phone-the-columns-are-tabs -->
+
+En el móvil el tablero enseña una sola columna, y se cambia de una a otra con pestañas que dicen cuántas tareas tiene cada columna («Inbox 2», «Doing 1», «Done 0»).
+
+### El botón atrás del móvil cierra lo que hay encima del tablero
+<!-- capability: task-board; requirement: the-phone-s-back-button-closes-what-is-open-over-the-board -->
+
+En el móvil, el botón atrás cierra paso a paso lo que está abierto encima del tablero antes de salir de él: desde el formulario de una tarjeta o un issue vuelve a su lista, desde la lista vuelve a los tableros y repositorios, luego cierra el explorador, y también cierra el formulario de una tarea del Inbox. Lo que hayas escrito en un formulario solo se pierde cuando ese formulario se cierra.
+
+### Qué guarda una tarea
+<!-- capability: task-board; requirement: a-task-holds-its-origin-target-and-launch-options -->
+
+Una tarea guarda de dónde viene (la tarjeta o el issue, con su título y su dirección), la máquina, la carpeta (una de las carpetas de «Nuevo espacio» de esa máquina, cuyo espacio se abre, o se reutiliza si ya está abierto, al lanzarla), el prompt, si corre en un worktree nuevo con su nombre y su rama base, y si se salta los permisos. El prompt, el nombre del worktree y la rama base siguen las mismas reglas que al lanzar sobre esa tarjeta o ese issue. La tarea recuerda cuándo se añadió y, una vez lanzada, su ventana.
+
+### A la cola o ejecutar ya
+<!-- capability: task-board; requirement: a-task-is-added-to-run-now-or-to-the-queue -->
+
+Al añadir una tarea, desde el explorador del tablero o desde la extensión, hay dos botones: «A la cola», que la pone la última del Inbox, y «Ejecutar ya», que la lanza en ese momento, sin mirar los límites, y la pasa a Doing. Una tarjeta o un issue solo pueden tener una tarea en Inbox o en Doing: si ya la tienen, el panel no añade otra y dice en qué columna está.
+
+### Mover las tareas entre columnas
+<!-- capability: task-board; requirement: the-owner-moves-tasks-between-columns -->
+
+Una tarea del Inbox se puede ejecutar ya, editar o quitar. Una de Doing se puede pasar a Done, y una de Done se puede devolver a Doing; si su ventana sigue abierta, vuelve con ella y cuenta otra vez para los límites. Ninguna tarea vuelve de Doing o de Done al Inbox. Quitar una tarea no cambia nada en su tarjeta ni en su issue.
+
+### Límites y pausa de la cola
+<!-- capability: task-board; requirement: the-owner-sets-the-limits-and-pauses-the-queue -->
+
+El tablero enseña y deja cambiar dos límites: el de tareas en curso en total (3 por defecto) y el de tareas en curso por máquina (2 por defecto, el mismo para todas), con valores enteros de 1 a 20. Un valor fuera de ese margen no se guarda. Al lado hay un interruptor que pausa la cola. El servidor central los guarda para todos los dispositivos. Con la cola en pausa no se lanza ninguna tarea del Inbox por su cuenta, aunque haya hueco; «Ejecutar ya» sigue lanzando.
+
+### Cómo va una tarea en Doing
+<!-- capability: task-board; requirement: a-task-in-doing-shows-its-progress-and-opens-its-window -->
+
+Cada tarea de Doing enseña el estado de su ventana igual que la lista: trabajando, esperando una respuesta o con el turno terminado. Al tocarla se abre su ventana en el modo terminal. Si el servidor central no encuentra su ventana, la tarea lo dice en lugar del estado.
+
+### Done guarda las tareas 7 días
+<!-- capability: task-board; requirement: done-keeps-its-tasks-for-7-days -->
+
+Una tarea desaparece de Done a los 7 días de llegar, sin tocar su tarjeta ni su issue. Si se devuelve a Doing, al volver a Done empieza otra vez a contar los 7 días.
+
+## Cola de tareas
+
+### La cola lanza el Inbox por orden y dentro de los límites
+<!-- capability: task-queue; requirement: the-hub-launches-inbox-tasks-in-arrival-order-within-the-limits -->
+
+Mientras la cola no está en pausa, el servidor central lanza las tareas del Inbox por su cuenta, en el orden en que llegaron y de una en una. Lo mira cada vez que cambia una tarea, un límite, una máquina o una ventana, y como mucho cada 20 segundos. Solo lanza una tarea si hay menos tareas en Doing que el límite total y menos en su máquina que el límite por máquina. Una tarea lanzada pasa a Doing y ocupa su hueco hasta que llega a Done, también mientras su Claude espera una respuesta.
+
+### Una espera que pasará no bloquea a las demás máquinas
+<!-- capability: task-queue; requirement: a-passing-block-skips-the-task-keeping-each-machine-s-order -->
+
+Si la siguiente tarea no se puede lanzar por algo de su máquina que se arreglará solo (la máquina no está conectada, su cuenta de Claude ha llegado al umbral de 5 horas o al semanal de «Cambio automático de cuenta», o la máquina ya tiene en curso todas las tareas que admite), se queda en el Inbox diciendo por qué espera, y la cola sigue con la siguiente tarea de otra máquina. Nunca lanza antes una tarea posterior de la misma máquina.
+
+### Una tarea con error no para la cola
+<!-- capability: task-queue; requirement: a-task-that-cannot-launch-gets-an-error-and-does-not-block-the-queue -->
+
+Si una tarea no se puede lanzar por algo suyo (su máquina o su carpeta ya no están en el panel) o su lanzamiento falla, se queda en el Inbox con el error y la cola sigue con las demás. No se reintenta sola: se puede reintentar, editar o quitar desde el tablero.
+
+### Un reinicio no lanza una tarea dos veces
+<!-- capability: task-queue; requirement: a-task-launching-when-the-hub-stops-is-never-launched-twice -->
+
+El servidor central apunta que una tarea se está lanzando antes de lanzarla. Si se reinicia en medio, al arrancar deja esa tarea en el Inbox con un error que dice que se reinició mientras la lanzaba, y no la vuelve a lanzar por su cuenta: así nunca se abren dos ventanas para la misma tarea.
+
+### Cerrar la ventana termina la tarea
+<!-- capability: task-queue; requirement: a-task-reaches-done-when-its-window-closes -->
+
+Cuando la ventana de una tarea de Doing desaparece de su máquina, la tarea pasa a Done, pero solo si la máquina responde y su servidor de tmux es el mismo en el que se lanzó. Si la máquina no responde, o se reinició su tmux, la tarea se queda en Doing diciendo que no se encuentra su ventana.
+
+### Una tarea devuelta a Doing espera a ver su ventana
+<!-- capability: task-queue; requirement: a-task-moved-back-to-doing-waits-to-see-its-window-again -->
+
+Una tarea que devuelves de Done a Doing solo vuelve a Done por su ventana después de que el servidor central la haya visto abierta otra vez. Mientras su ventana no está, se queda en Doing diciendo que no se encuentra, y su tarjeta o su issue no cambian: no se mueve la tarjeta ni se cierra el issue una segunda vez.
+
+### El agente marca su tarea como hecha
+<!-- capability: task-queue; requirement: the-agent-marks-its-task-done-with-a-kit-command -->
+
+Lo que se escribe en la ventana de una tarea le pide al agente, después de la instrucción de renombrar la ventana y antes del prompt, que cuando termine la tarea por completo ejecute un comando del kit (`tmux-window-title.sh task-done`). El comando avisa al servidor central, con el token de avisos de la máquina, y la tarea pasa a Done; su ventana sigue abierta. En una máquina cuyo kit es anterior a ese comando, la instrucción no se escribe, y la tarea llega a Done al cerrar su ventana o a mano.
+
+### El aviso del kit solo mueve la tarea de su panel
+<!-- capability: task-queue; requirement: the-kit-s-notice-moves-only-the-task-of-its-pane-on-the-current-tmux-server -->
+
+Si el comando se ejecuta en un panel que no tiene ninguna tarea en Doing, no cambia nada. Como tmux vuelve a usar los mismos nombres de panel cuando se reinicia, el aviso solo mueve la tarea lanzada en el servidor de tmux actual de la máquina, nunca una que se quedó sin ventana por un reinicio.
+
+## Explorador de tareas
+
+### Los tableros y repositorios de las cuentas del panel
+<!-- capability: work-item-explorer; requirement: the-explorer-lists-the-boards-and-repositories-the-accounts-reach -->
+
+El botón «Añadir» del tablero abre un explorador con los tableros abiertos de la cuenta de Trello del panel y los repositorios a los que llega su token de GitHub, cada grupo bajo su origen y con los cambiados más recientemente primero. Si falta una de las cuentas, su grupo lo dice y señala dónde se añade (⚙️ Ajustes › Trello o ⚙️ Ajustes › GitHub).
+
+### El explorador abre en el último tablero o repositorio
+<!-- capability: work-item-explorer; requirement: the-explorer-opens-on-the-last-board-or-repository -->
+
+Cada dispositivo recuerda el último tablero o repositorio que abriste en el explorador, y «Añadir» abre el explorador directamente en él, con sus tarjetas o sus issues. En el móvil, el botón atrás lleva de ahí a la lista de tableros y repositorios, y otro atrás cierra el explorador.
+
+### Cada tarjeta o issue con sus detalles
+<!-- capability: work-item-explorer; requirement: the-explorer-shows-each-card-or-issue-with-its-details -->
+
+Un tablero enseña sus tarjetas abiertas por listas; un repositorio, sus issues abiertos, sin las pull requests. Cada uno enseña su título, su número, sus etiquetas, sus miembros o personas asignadas, el principio de la descripción y cuándo cambió por última vez. Si ya tiene una tarea en Inbox o en Doing, lo dice y no se puede añadir otra. Un buscador filtra por título o por número («#12»).
+
+### Elegir una tarjeta o un issue abre el formulario
+<!-- capability: work-item-explorer; requirement: choosing-an-item-opens-the-task-form -->
+
+Al elegir una tarjeta o un issue se abre el formulario de la tarea: la máquina y la carpeta (las carpetas de «Nuevo espacio» de cada máquina; una máquina desconectada no se puede elegir), el prompt sacado de la plantilla de ⚙️ Ajustes › Trello o ⚙️ Ajustes › GitHub, la opción de un worktree nuevo con su nombre y su rama base, y «Saltarse los permisos», con los botones «A la cola» y «Ejecutar ya». El formulario recuerda la última máquina, carpeta y rama base de cada tablero de Trello y de cada repositorio de GitHub.
+
 ## Tareas desde tarjetas de Trello
 
 ### El agente pone a su ventana un nombre sacado de la tarjeta
-<!-- capability: trello-card-launch; requirement: a-card-s-task-renames-its-window-after-the-card -->
+<!-- capability: trello-card-launch; requirement: a-card-s-board-task-renames-its-window-after-the-card -->
 
-Al lanzar una tarea sobre una tarjeta de Trello, desde la extensión de Chrome o desde la pestaña Trello del panel, lo que se escribe en la ventana nueva empieza con una instrucción para el agente: antes de nada, cambiar el nombre de su propia ventana de tmux por un resumen del título de la tarjeta, sin el número y de 30 caracteres como máximo. La instrucción cita el título y da el comando exacto que renombra la ventana en la que está el agente. Detrás va el prompt del formulario, sin cambios; si lo dejaste vacío, se escribe solo la instrucción. Sin «Saltar permisos», Claude pide permiso para ese comando la primera vez; se puede permitir de forma fija con `Bash(tmux rename-window:*)` en los ajustes de Claude Code.
+Al lanzar la tarea de una tarjeta de Trello del tablero «Tareas», por la cola o con «Ejecutar ya», lo que se escribe en la ventana nueva empieza con una instrucción para el agente: antes de nada, cambiar el nombre de su propia ventana de tmux por un resumen del título de la tarjeta, sin el número y de 30 caracteres como máximo. La instrucción cita el título y da el comando exacto que renombra la ventana en la que está el agente. Detrás va la instrucción de marcar la tarea como hecha, si el kit de la máquina tiene ese comando, y luego el prompt de la tarea, sin cambios; si lo dejaste vacío, no se escribe nada más. Sin «Saltar permisos», Claude pide permiso para renombrar la ventana la primera vez; se puede permitir de forma fija con `Bash(tmux rename-window:*)` en los ajustes de Claude Code.
 
 ### El nombre del lanzamiento hasta que el agente lo cambia
 <!-- capability: trello-card-launch; requirement: the-window-keeps-its-launch-name-until-the-agent-renames-it -->
@@ -710,12 +824,17 @@ La ventana nace con el nombre de siempre: el de su worktree con feat/ o bug/ o, 
 ### Una tarjeta que no se puede leer
 <!-- capability: trello-card-launch; requirement: a-card-the-hub-cannot-read-launches-without-the-instruction -->
 
-El servidor central lee la tarjeta una vez por lanzamiento, mientras prepara el worktree, así que el lanzamiento no tarda más por ello salvo que Trello vaya más lento. Si Trello no responde o da un error, la tarea arranca igualmente con el prompt solo y el nombre del formulario, y la extensión o el panel avisan de que no se pudo leer la tarjeta, igual que cuando no se puede mover ni comentar.
+El servidor central lee la tarjeta una vez cada vez que lanza su tarea. Si Trello no responde o da un error, la tarea arranca igualmente con el prompt solo y el nombre de ventana de la tarea, y en el tablero la tarea avisa de que no se pudo leer la tarjeta, igual que cuando no se puede mover ni comentar.
 
 ### Los lanzamientos sin tarjeta no cambian
 <!-- capability: trello-card-launch; requirement: launches-without-a-card-do-not-change -->
 
 Un lanzamiento sin tarjeta de Trello ni issue de GitHub, como un worktree nuevo desde «Nuevo espacio» o «Nueva ventana» o una automatización, escribe solo su prompt en la ventana, como hasta ahora.
+
+### La tarjeta sigue a su tarea hasta Done
+<!-- capability: trello-card-launch; requirement: the-card-follows-its-task-to-doing-and-to-done -->
+
+Al lanzarse la tarea, la tarjeta pasa al final de la lista Doing de su tablero y recibe un comentario que dice dónde corre. Cuando la tarea llega a Done, la tarjeta pasa a la lista Done del tablero (la que se llama «Done», con emoji o sin él), salvo que ya esté ahí porque el trabajo la movió. Si el tablero no tiene lista Doing o Done, o Trello no deja mover o comentar, la tarea enseña un aviso y no cambia nada más. Devolver la tarea de Done a Doing no mueve la tarjeta.
 
 ## Tareas desde issues de GitHub
 
@@ -727,7 +846,7 @@ El panel tiene una cuenta de GitHub, en ⚙️ Ajustes › GitHub: un token pers
 ### El prompt de un issue
 <!-- capability: github-issue-launch; requirement: an-issue-s-task-gets-the-issue-s-prompt -->
 
-Una tarea lanzada sobre un issue lleva como prompt la plantilla de ⚙️ Ajustes › GitHub, que por defecto es «Haz el issue {url}». La plantilla admite la dirección del issue (`{url}`), su título (`{title}`), su número (`{number}`) y su repositorio (`{repo}`), y deja el resto del texto como está. El prompt se puede retocar en el diálogo antes de lanzar.
+La tarea de un issue lleva como prompt la plantilla de ⚙️ Ajustes › GitHub, que por defecto es «Haz el issue {url}». La plantilla admite la dirección del issue (`{url}`), su título (`{title}`), su número (`{number}`) y su repositorio (`{repo}`), y deja el resto del texto como está. El prompt se puede retocar en el formulario antes de añadir la tarea, en el explorador del tablero o en la extensión, y después mientras la tarea está en el Inbox.
 
 ### Worktree y ventana con el nombre del issue
 <!-- capability: github-issue-launch; requirement: an-issue-s-worktree-and-window-are-named-after-it -->
@@ -737,31 +856,36 @@ El worktree que propone el diálogo para un issue sigue la misma regla que con u
 ### El agente renombra su ventana con el título del issue
 <!-- capability: github-issue-launch; requirement: an-issue-s-task-renames-its-window-after-the-issue -->
 
-Igual que con una tarjeta, lo que se escribe en la ventana nueva empieza con una instrucción para el agente: antes de nada, cambiar el nombre de su ventana de tmux por un resumen del título del issue, sin el número y de 30 caracteres como máximo, con el comando exacto para hacerlo. Detrás va el prompt del diálogo, sin cambios; si lo dejaste vacío, se escribe solo la instrucción.
+Igual que con una tarjeta, al lanzar la tarea de un issue del tablero «Tareas», lo que se escribe en la ventana nueva empieza con una instrucción para el agente: antes de nada, cambiar el nombre de su ventana de tmux por un resumen del título del issue, sin el número y de 30 caracteres como máximo, con el comando exacto para hacerlo. Detrás va la instrucción de marcar la tarea como hecha, si el kit de la máquina tiene ese comando, y luego el prompt, sin cambios; si lo dejaste vacío, no se escribe nada más.
 
 ### El panel se asigna el issue y lo comenta
 <!-- capability: github-issue-launch; requirement: the-hub-takes-the-issue-once-its-task-runs -->
 
-Cuando la tarea ya está en marcha, el panel se asigna el issue (al usuario de su token) y comenta en él «🤖 Lanzada con twb · ventana «…»». El comentario no nombra la máquina ni el espacio, porque el issue de un repositorio público lo lee cualquiera. Si GitHub no deja asignar o comentar (un token que solo puede leer, por ejemplo), la tarea sigue y el diálogo muestra un aviso por cada paso que no se hizo.
+Cuando la tarea ya está en marcha, el panel se asigna el issue (al usuario de su token) y comenta en él «🤖 Lanzada con twb · ventana «…»». El comentario no nombra la máquina ni el espacio, porque el issue de un repositorio público lo lee cualquiera. Si GitHub no deja asignar o comentar (un token que solo puede leer, por ejemplo), la tarea sigue y enseña en el tablero un aviso por cada paso que no se hizo.
 
 ### Un issue que no se puede leer
 <!-- capability: github-issue-launch; requirement: an-issue-the-hub-cannot-read-launches-without-the-instruction -->
 
-El panel lee el issue una vez por lanzamiento, antes de abrir la ventana. Si GitHub no responde o da un error, la tarea arranca igualmente, con el prompt solo y el nombre del diálogo, y el diálogo avisa de que no se pudo leer el issue.
+El panel lee el issue una vez cada vez que lanza su tarea, antes de abrir la ventana. Si GitHub no responde o da un error, la tarea arranca igualmente, con el prompt solo y el nombre de ventana de la tarea, y en el tablero avisa de que no se pudo leer el issue.
 
 ### Solo issues de github.com
 <!-- capability: github-issue-launch; requirement: only-issues-of-github-com-are-launched -->
 
-El panel no lanza nada sobre una pull request, aunque llegue con el número de un issue: responde que es una pull request y no abre ninguna ventana. Tampoco acepta un repositorio o un número que no sean de GitHub, ni un lanzamiento que nombre a la vez una tarjeta y un issue. Sin cuenta de GitHub, el diálogo dice que falta en ⚙️ Ajustes › GitHub.
+El panel no lee ni añade una tarea sobre una pull request, aunque llegue con el número de un issue: al añadir la tarea lee antes el issue, así que una pull request no llega nunca al tablero y no se abre ninguna ventana. Tampoco acepta un repositorio o un número que no sean de GitHub, ni una tarea que nombre a la vez una tarjeta y un issue. Sin cuenta de GitHub, la extensión y el explorador dicen que falta en ⚙️ Ajustes › GitHub. El repositorio de un issue se guarda como lo escribe GitHub, así que un issue abierto desde una página con el propietario en otras mayúsculas es la misma tarea que el del explorador.
+
+### Una tarea hecha cierra su issue
+<!-- capability: github-issue-launch; requirement: a-done-task-closes-its-issue -->
+
+Cuando la tarea de un issue llega a Done, el panel cierra el issue, salvo que ya esté cerrado, por ejemplo porque lo cerró la pull request que lo arreglaba. Si GitHub no deja cerrarlo, la tarea enseña un aviso y no cambia nada más. Devolver la tarea de Done a Doing no reabre el issue.
 
 ## Diálogo de la extensión de Trello
 
 ### El diálogo abierto se queda con el teclado
 <!-- capability: trello-launch-dialog; requirement: the-open-dialog-keeps-the-keyboard-from-trello -->
 
-Mientras el diálogo «Lanzar con Claude» está abierto sobre un tablero, Trello no recibe ninguna tecla como atajo. Cada letra que escribes en el prompt o en el nombre del worktree entra en el campo, también las que en Trello son atajos (`q`, `f`, `b`, `t`…), y Trello no te saca el foco ni abre su filtro o sus menús. Las teclas propias del navegador, como Tab o las flechas, funcionan como en cualquier página.
+Mientras el diálogo de la extensión está abierto sobre un tablero de Trello, Trello no recibe ninguna tecla como atajo. Cada letra que escribes en el prompt o en el nombre del worktree entra en el campo, también las que en Trello son atajos (`q`, `f`, `b`, `t`…), y Trello no te saca el foco ni abre su filtro o sus menús. Las teclas propias del navegador, como Tab o las flechas, funcionan como en cualquier página.
 
-Escape cierra el diálogo y devuelve el foco a donde estaba, sin que Trello lo note. Ctrl+Enter (Cmd+Enter en el Mac) lanza la tarea desde cualquier campo, como el botón «Lanzar», sin añadir un salto de línea al prompt. Al cerrar el diálogo, los atajos de Trello vuelven a funcionar como siempre.
+Escape cierra el diálogo y devuelve el foco a donde estaba, sin que Trello lo note. Ctrl+Enter (Cmd+Enter en el Mac) lanza la tarea al momento desde cualquier campo, como el botón «Ejecutar ya», sin añadir un salto de línea al prompt. Al cerrar el diálogo, los atajos de Trello vuelven a funcionar como siempre.
 
 ## Extensión de twb
 
@@ -773,17 +897,27 @@ La extensión de Chrome se llama «twb» y su descripción dice que manda tarjet
 ### Un botón en cada issue de GitHub
 <!-- capability: browser-extension; requirement: a-github-issue-offers-to-launch-a-task -->
 
-En github.com, la extensión pone un botón para lanzar una tarea junto al título de la página de cada issue, abierto o cerrado, y en cada fila de la lista de issues de un repositorio, donde aparece al pasar el ratón. El botón abre el mismo diálogo que en una tarjeta de Trello (máquina, espacio, carpeta, prompt, worktree y rama base) sin salir de la página. Las pull requests no tienen botón.
+En github.com, la extensión pone un botón junto al título de la página de cada issue, abierto o cerrado, y en cada fila de la lista de issues de un repositorio, donde aparece al pasar el ratón. El botón abre el diálogo de la tarea de ese issue, con los mismos campos que en una tarjeta de Trello, sin salir de la página. Las pull requests no tienen botón.
 
 ### Lo que recuerda por repositorio
 <!-- capability: browser-extension; requirement: the-dialog-remembers-its-choices-per-repository -->
 
-El diálogo recuerda, para cada repositorio de GitHub, la máquina, el espacio, la carpeta y la rama base del último lanzamiento, igual que hace por tablero de Trello. Al abrirlo sobre otro issue del mismo repositorio, propone esas mismas opciones; la rama base, solo si sigue en el remoto.
+El diálogo recuerda, para cada repositorio de GitHub, la máquina, la carpeta y la rama base de la última tarea que añadió, igual que hace por tablero de Trello. Al abrirlo sobre otro issue del mismo repositorio, propone esas mismas opciones; la rama base, solo si sigue en el remoto.
 
 ### El diálogo abierto se queda con el teclado en GitHub
 <!-- capability: browser-extension; requirement: the-open-dialog-keeps-the-keyboard-from-github -->
 
-Mientras el diálogo está abierto sobre una página de GitHub, ninguna tecla llega a sus atajos: lo que escribes en un campo entra en él, también las letras que en GitHub son atajos (`s`, `c`, `g`, `i`, `/`, `?`), y GitHub no abre su búsqueda, un issue nuevo ni su ayuda. Escape cierra el diálogo sin que GitHub lo note, y Ctrl+Enter (Cmd+Enter en el Mac) lanza la tarea, como en Trello.
+Mientras el diálogo está abierto sobre una página de GitHub, ninguna tecla llega a sus atajos: lo que escribes en un campo entra en él, también las letras que en GitHub son atajos (`s`, `c`, `g`, `i`, `/`, `?`), y GitHub no abre su búsqueda, un issue nuevo ni su ayuda. Escape cierra el diálogo sin que GitHub lo note, y Ctrl+Enter (Cmd+Enter en el Mac) ejecuta la tarea al momento, como en Trello.
+
+### El diálogo añade la tarea al tablero
+<!-- capability: browser-extension; requirement: the-dialog-adds-a-task-to-the-board -->
+
+El diálogo de la extensión, sobre una tarjeta de Trello o un issue de GitHub, ya no lanza un Claude directamente: añade una tarea al tablero «Tareas». Su formulario tiene la máquina, la carpeta, el prompt, el worktree nuevo con su nombre y su rama base, y «Saltar permisos», y dos botones: «A la cola», que pone la tarea la última del Inbox, y «Ejecutar ya», que la lanza en ese momento. Al terminar dice dónde ha ido la tarea (su puesto en el Inbox, o la máquina y la ventana en la que se lanzó) y los avisos de su tarjeta o su issue.
+
+### Lo que el panel no acepta
+<!-- capability: browser-extension; requirement: the-dialog-reports-what-the-hub-refuses -->
+
+Si la tarjeta o el issue ya tienen una tarea en Inbox o en Doing, el diálogo enseña el mensaje del panel, que dice en qué columna está, y no se añade nada. Si el panel es de una versión anterior al tablero de tareas pero acepta el token de la extensión, el diálogo dice que hay que actualizar el panel, en lugar de mandarte a las opciones a por otro token.
 
 ### El kit instala la extensión
 <!-- capability: browser-extension; requirement: the-kit-delivers-the-extension -->
@@ -919,12 +1053,12 @@ Un cambio que ha fallado no se vuelve a intentar hasta 5 minutos después, por m
 ### Las vistas, en el menú «Más vistas»
 <!-- capability: top-bar-views; requirement: the-views-are-in-the-mas-vistas-menu -->
 
-La barra de la lista tiene una sola entrada a las vistas: la flecha «Más vistas», igual en el móvil y en el ordenador. Al tocarla se abre un menú con «Vista de ventanas» primero y «Actividad» después, y cada entrada abre su vista. La vista de ventanas ya no tiene botón propio en la barra, así que queda sitio para la campana, Trello (si está configurado), las conexiones y los ajustes, que siguen donde estaban.
+La barra de la lista tiene una sola entrada a las vistas: la flecha «Más vistas», igual en el móvil y en el ordenador. Al tocarla se abre un menú con «Vista de ventanas», «Tareas» y «Actividad», en ese orden, y cada entrada abre su vista: la vista de ventanas, el tablero de tareas o la actividad. La vista de ventanas no tiene botón propio en la barra, que se queda con la campana, las conexiones y los ajustes; ya no hay botón de Trello.
 
 ### Se ve cuándo está abierta la vista de ventanas
 <!-- capability: top-bar-views; requirement: the-open-windows-view-shows-in-the-bar-and-in-the-menu -->
 
-En el ordenador, mientras la vista de ventanas está abierta junto a la lista, la flecha «Más vistas» sale resaltada y los lectores de pantalla la anuncian como pulsada. Su menú cambia la primera entrada por «Cerrar la vista de ventanas», que vuelve a donde estabas y quita el resaltado. En el móvil, la vista de ventanas ocupa toda la pantalla, encima de la barra, y se cierra con su propio botón «Volver a la lista».
+En el ordenador, mientras la vista de ventanas está abierta junto a la lista, la flecha «Más vistas» sale resaltada y los lectores de pantalla la anuncian como pulsada. Su menú cambia la primera entrada por «Cerrar la vista de ventanas», seguida de «Tareas» y «Actividad»; cerrarla vuelve a donde estabas y quita el resaltado. En el móvil, la vista de ventanas ocupa toda la pantalla, encima de la barra, y se cierra con su propio botón «Volver a la lista».
 
 ## Cambios de OpenSpec
 

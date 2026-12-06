@@ -10,7 +10,7 @@ import { Sheet } from './Sheet';
 
 const ICON: Record<ActivityEvent['kind'], string> = { question: '🙋', attention: '💬', done: '✅', launch: '▶', skipped: '⏭', error: '⚠', account: '🔄' };
 const LIMIT: Record<UsageLimit, string> = { fiveHour: 'límite de 5 h', sevenDay: 'límite semanal' };
-const SOURCE: Record<NonNullable<ActivityEvent['source']>, string> = { trello: 'desde Trello', extension: 'desde la extensión de twb', automation: 'por una automatización', scheduled: 'por un mensaje programado', panel: 'desde el panel' };
+const SOURCE: Record<NonNullable<ActivityEvent['source']>, string> = { trello: 'desde Trello', extension: 'desde la extensión de twb', automation: 'por una automatización', scheduled: 'por un mensaje programado', panel: 'desde el panel', board: 'desde el tablero de tareas' };
 
 type Filter = 'all' | 'claude' | 'tasks';
 const FILTERS: [Filter, string][] = [

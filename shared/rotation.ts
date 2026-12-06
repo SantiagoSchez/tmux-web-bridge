@@ -173,10 +173,35 @@ export function rotationAccounts(list: ClaudeAccount[], readings: RateLimits[], 
 const used = (u: AccountUsageNow) => Math.max(u.five, u.seven);
 
 /** The limit `u` passed (the 5-hour one when both), or null when it is below both thresholds. */
-function passed(account: string, u: AccountUsageNow, s: AccountRotationSettings): { limit: UsageLimit; pct: number; window: string } | null {
-  if (u.five >= s.fiveHour) return { limit: 'fiveHour', pct: u.five, window: windowKey(account, 'fiveHour', u.fiveReset) };
-  if (u.seven >= s.sevenDay) return { limit: 'sevenDay', pct: u.seven, window: windowKey(account, 'sevenDay', u.sevenReset) };
+function usagePast(u: AccountUsageNow, s: AccountRotationSettings): { limit: UsageLimit; pct: number } | null {
+  if (u.five >= s.fiveHour) return { limit: 'fiveHour', pct: u.five };
+  if (u.seven >= s.sevenDay) return { limit: 'sevenDay', pct: u.seven };
   return null;
+}
+
+/** As usagePast, with the key of the limit's current window, which the decision remembers. */
+function passed(account: string, u: AccountUsageNow, s: AccountRotationSettings): { limit: UsageLimit; pct: number; window: string } | null {
+  const p = usagePast(u, s);
+  return p && { ...p, window: windowKey(account, p.limit, p.limit === 'fiveHour' ? u.fiveReset : u.sevenReset) };
+}
+
+/**
+ * The limit the Claude account of machine `hostId` has passed, by the thresholds of the
+ * automatic switch, whether or not the machine takes part in it: the «Tareas» board launches
+ * nothing more there until it goes below. Null when the machine has no account, or its
+ * usage is unknown, or it is below both thresholds.
+ */
+export function machineAccountPast(
+  hostId: string,
+  info: { list: ClaudeAccount[]; hosts: Record<string, string | null> },
+  readings: RateLimits[],
+  settings: AccountRotationSettings,
+  now: number,
+): { alias: string; limit: UsageLimit; pct: number } | null {
+  const id = info.hosts[hostId];
+  const a = id ? rotationAccounts(info.list, readings, now).find((x) => x.id === id) : undefined;
+  const p = a?.usage ? usagePast(a.usage, settings) : null;
+  return a && p ? { alias: a.alias, ...p } : null;
 }
 
 /** Free accounts first, then the least used (one whose usage is unknown after every known one), then by id so the choice is stable. */

@@ -6,14 +6,17 @@ import { toast } from '../state';
 import { BaseBranchSelect } from './BaseBranch';
 
 // The fields of a task the hub launches on its own later (an automation, a scheduled
-// message): its name, machine, folder and prompt, and its options (new worktree, its base
-// branch, skipping permissions). Each form puts its own «when» between the two groups.
+// message, a task of the «Tareas» board): its name, machine, folder and prompt, and its
+// options (new worktree, its base branch, skipping permissions). Each form puts its own
+// «when» between the two groups.
 
 /** Where the task opens: an added folder, or `sub`, one inside a folder with subfolders. */
 export type LaunchTarget = { folder: string; sub?: string };
 
 /** What a form starts from: a new task, or the one being edited. */
 export interface LaunchInit {
+  /** false: the form has no name field (a task of the board is named after its card or issue). */
+  named?: boolean;
   name?: string;
   host?: string;
   target?: LaunchTarget;
@@ -21,6 +24,10 @@ export interface LaunchInit {
   worktree?: boolean;
   base?: string;
   skipPermissions?: boolean;
+  /** false: a folder the machine no longer offers is not kept (a remembered choice, not a saved task). */
+  keepTarget?: boolean;
+  /** Only connected machines can be chosen, and a remembered one is offered only while connected. */
+  connectedOnly?: boolean;
 }
 
 /** The fields as the form saves them. */
@@ -70,7 +77,12 @@ export function useLaunchFields(init: LaunchInit) {
     api<ExtTargets>('/api/targets').then(
       ({ hosts: list }) => {
         setTargets(list);
-        if (!hostId) setHostId(list.find((h) => h.status === 'ok')?.id ?? list[0]?.id ?? '');
+        const first = list.find((h) => h.status === 'ok')?.id ?? (init.connectedOnly ? '' : (list[0]?.id ?? ''));
+        if (!hostId) setHostId(first);
+        else if (init.connectedOnly && !list.some((h) => h.id === hostId && h.status === 'ok')) {
+          setHostId(first);
+          setTarget('');
+        }
       },
       (err: Error) => toast(err.message, 'error'),
     );
@@ -80,10 +92,10 @@ export function useLaunchFields(init: LaunchInit) {
   const choices = useMemo(() => folderChoices(host), [host]);
   const chosen = choices.find((c) => c.key === target);
   // A task kept with a folder this machine no longer offers still saves with it.
-  const keptTarget = !chosen && init.target && target === targetKey(init.target) && hostId === init.host ? init.target : undefined;
+  const keptTarget = init.keepTarget !== false && !chosen && init.target && target === targetKey(init.target) && hostId === init.host ? init.target : undefined;
   const finalTarget = chosen?.target ?? keptTarget;
   const value: LaunchValue | null =
-    name.trim() && hostId && finalTarget && prompt.trim()
+    (init.named === false || name.trim()) && hostId && finalTarget && prompt.trim()
       ? { name: name.trim(), host: hostId, target: finalTarget, prompt: prompt.trim(), worktree, base: worktree ? (base === undefined ? init.base : base || undefined) : undefined, skipPermissions: skip }
       : null;
 
@@ -97,10 +109,12 @@ export function LaunchTargetFields({ f, namePlaceholder }: { f: LaunchFields; na
   const groups = [...new Set(f.choices.map((c) => c.group))];
   return (
     <>
-      <label class="folder-name">
-        <span class="dim small">Nombre</span>
-        <input class="text-input" value={f.name} placeholder={namePlaceholder} onInput={(e) => f.setName(e.currentTarget.value)} />
-      </label>
+      {f.init.named !== false && (
+        <label class="folder-name">
+          <span class="dim small">Nombre</span>
+          <input class="text-input" value={f.name} placeholder={namePlaceholder} onInput={(e) => f.setName(e.currentTarget.value)} />
+        </label>
+      )}
       <label class="folder-name">
         <span class="dim small">Máquina</span>
         <select
@@ -111,8 +125,9 @@ export function LaunchTargetFields({ f, namePlaceholder }: { f: LaunchFields; na
             f.setTarget('');
           }}
         >
+          {f.targets && !f.hostId && <option value="">Ninguna máquina conectada</option>}
           {(f.targets ?? []).map((h) => (
-            <option key={h.id} value={h.id}>
+            <option key={h.id} value={h.id} disabled={f.init.connectedOnly && h.status !== 'ok'}>
               {h.status === 'ok' ? h.name : `${h.name} (sin conexión)`}
             </option>
           ))}
@@ -147,14 +162,18 @@ export function LaunchTargetFields({ f, namePlaceholder }: { f: LaunchFields; na
   );
 }
 
-/** New worktree (with its base branch) and skipping permissions; `worktreeLabel` says what the worktree box does. */
-export function LaunchOptionFields({ f, worktreeLabel }: { f: LaunchFields; worktreeLabel: ComponentChildren }) {
+/**
+ * New worktree (with its base branch) and skipping permissions; `worktreeLabel` says what the
+ * worktree box does, and `worktreeName`, shown while it is checked, lets the form name it.
+ */
+export function LaunchOptionFields({ f, worktreeLabel, worktreeName }: { f: LaunchFields; worktreeLabel: ComponentChildren; worktreeName?: ComponentChildren }) {
   return (
     <>
       <label class="kb-check">
         <input type="checkbox" checked={f.worktree} onChange={(e) => f.setWorktree(e.currentTarget.checked)} />
         {worktreeLabel}
       </label>
+      {f.worktree && worktreeName}
       {f.worktree && <BaseBranchSelect hostId={f.hostId} target={f.finalTarget} remembered={f.init.base} value={f.base} onChange={f.setBase} projectOption />}
       <label class="kb-check">
         <input type="checkbox" checked={f.skip} onChange={(e) => f.setSkip(e.currentTarget.checked)} />

@@ -252,6 +252,8 @@ export interface HostInfo {
   kit?: string;
   /** Its home folder, to show the panes' folders under ~. */
   home?: string;
+  /** The pid of the tmux server that answered the last poll; missing when no server runs there. A window id names a window only on that server. */
+  serverPid?: number;
 }
 
 /** How the hub reaches a machine over SSH: straight, through the Tailscale SOCKS proxy, or its LAN address first and else the tailnet. */
@@ -411,6 +413,8 @@ export interface HubSettings {
   quietHours: QuietHours;
   /** The automatic account switch: its thresholds and the machines it is on for (Ajustes › Máquinas). */
   accountRotation: AccountRotationSettings;
+  /** The «Tareas» board's limits and its pause. */
+  tasks: TaskSettings;
   /**
    * The mute of the top bar's bell, or null when not muted. Only the hub sets it
    * (ClientMessage `mute` and `unmute`): a settings patch cannot.
@@ -493,7 +497,8 @@ export interface ExtTargets {
 export type ExtLaunchTarget = { session: string } | { folder: string; sub?: string } | { session: string; folder: string; sub?: string };
 
 /**
- * POST /api/ext/launch: a new window in the target's space (the space is made first for a
+ * A task the hub launches (a task of the board, an automation run, a scheduled message,
+ * «Nuevo worktree»): a new window in the target's space (the space is made first for a
  * folder without one) running claude with the prompt.
  */
 export interface ExtLaunchRequest {
@@ -511,16 +516,6 @@ export interface ExtLaunchRequest {
    * project's base.
    */
   base?: string;
-  /**
-   * The Trello card (its id) the task is about: once launched, the hub moves it to its
-   * board's Doing list and comments on it, with the Trello account of Settings › Trello.
-   */
-  card?: string;
-  /**
-   * The GitHub issue the task is about, never with `card`: once launched, the hub assigns it
-   * to the user of Settings › GitHub and comments on it.
-   */
-  issue?: { repo: string; number: number };
 }
 
 export interface ExtLaunchResult {
@@ -535,10 +530,6 @@ export interface ExtLaunchResult {
   pane: string;
   /** The space was made for this task. */
   createdSpace: boolean;
-  /** What happened to the card of the request, if it had one. */
-  trello?: TrelloAfterLaunch;
-  /** What happened to the issue of the request, if it had one. */
-  github?: GitHubAfterLaunch;
   /** Something to tell the user about the launch: the worktree's branch already existed, so the base was not applied. */
   notice?: string;
 }
@@ -557,6 +548,26 @@ export interface GitHubIssue {
   /** Its labels' names, which pick its worktree's branch prefix (see itemWorktreeName). */
   labels: { name: string }[];
   state: 'open' | 'closed';
+}
+
+/** A repository the hub's GitHub token reaches (GET /api/github/repos). */
+export interface GitHubRepo {
+  /** «owner/name». */
+  repo: string;
+  description: string;
+  /** When it was last updated (ISO 8601). */
+  updatedAt: string;
+  private: boolean;
+}
+
+/** An open issue as the board's explorer lists it (GET /api/github/repos/:owner/:repo/issues). */
+export interface GitHubIssueSummary extends GitHubIssue {
+  /** Its assignees' logins. */
+  assignees: string[];
+  /** The start of its description, in Markdown. */
+  body: string;
+  /** When it was last updated (ISO 8601). */
+  updatedAt: string;
 }
 
 /** GET /api/ext/issue: an issue, and the prompt template of Settings › GitHub. */
@@ -579,6 +590,117 @@ export interface GitHubAfterLaunch {
   assigned: boolean;
   commented: boolean;
   warnings: string[];
+}
+
+/** Where a task of the «Tareas» board comes from: a Trello card or a GitHub issue. */
+export type TaskOrigin =
+  | {
+      kind: 'trello';
+      /** The card's id. */
+      card: string;
+      shortLink: string;
+      /** Its number on the board. */
+      idShort: number;
+      board: { id: string; name: string };
+      title: string;
+      /** https://trello.com/c/<shortLink> */
+      url: string;
+    }
+  | {
+      kind: 'github';
+      /** «owner/name». */
+      repo: string;
+      number: number;
+      title: string;
+      /** https://github.com/<owner>/<name>/issues/<number> */
+      url: string;
+    };
+
+/** The columns of the «Tareas» board. */
+export type TaskColumn = 'inbox' | 'doing' | 'done';
+
+/** The window a task was launched in, as the hub found it then. */
+export interface TaskWindow {
+  session: string;
+  /** The space's name. */
+  space: string;
+  window: string;
+  windowName: string;
+  pane: string;
+  /** The pid of the machine's tmux server at launch: a window id means that window only on that server. Null when the hub had not read it yet. */
+  serverPid: number | null;
+}
+
+/** A task of the «Tareas» board (dataDir/tasks.json). Times are epoch milliseconds. */
+export interface BoardTask {
+  id: string;
+  origin: TaskOrigin;
+  host: string;
+  /** A folder of «Nuevo espacio» of the machine (its path), or `sub` inside one with subfolders: its space is opened, or reused when open. */
+  target: { folder: string; sub?: string };
+  prompt: string;
+  /** Run in a new git worktree of this name. */
+  worktree?: string;
+  /** The branch of origin the worktree starts from. */
+  base?: string;
+  skipPermissions: boolean;
+  column: TaskColumn;
+  /** When it was added: the queue launches the Inbox in this order. */
+  addedAt: number;
+  doingAt?: number;
+  doneAt?: number;
+  /** The hub is launching it; it counts as Doing for the limits. */
+  launching?: boolean;
+  /** Why it could not launch (an Inbox task): the queue skips it until the owner retries or edits it. */
+  error?: string;
+  /** Why the queue is not launching it yet, for a reason that may pass (a machine offline, at its limit…). */
+  waiting?: string;
+  /** Once launched. */
+  window?: TaskWindow;
+  /** A poll has seen its window since the launch: only then can its window's absence mean it was closed. */
+  windowSeen?: boolean;
+  /** The machine answers, but its window is not on the tmux server it was launched on. */
+  windowLost?: boolean;
+  /** What went wrong with its card or issue, or with the launch, the last time the hub updated them. */
+  warnings: string[];
+}
+
+/** POST /api/tasks and POST /api/ext/tasks: a task on a card or an issue, last in the Inbox or launched at once. */
+export interface TaskRequest {
+  origin: TaskOrigin;
+  host: string;
+  target: { folder: string; sub?: string };
+  prompt: string;
+  worktree?: string;
+  base?: string;
+  skipPermissions?: boolean;
+  run: 'queue' | 'now';
+}
+
+/** PATCH /api/tasks/:id: a new machine, folder, prompt or worktree for an Inbox task. */
+export type TaskEdit = Omit<TaskRequest, 'origin' | 'run'>;
+
+/** What adding a task answers: the task as kept, and its place in the Inbox (from 1) when it was queued. */
+export interface TaskAddResult {
+  task: BoardTask;
+  place?: number;
+  /** Launched at once: what its card or issue went through, «tarjeta movida a Doing» or «issue asignado»; missing when it did not (its warnings say why). */
+  followed?: string;
+}
+
+/** POST /api/tasks/:id/move: Doing to Done, or Done back to Doing. */
+export interface TaskMoveRequest {
+  to: 'doing' | 'done';
+}
+
+/** The board's limits and its pause, the same for every device (HubSettings.tasks). */
+export interface TaskSettings {
+  /** Tasks in Doing at most, on every machine together (1 to 20). */
+  maxRunning: number;
+  /** Tasks in Doing at most on each machine (1 to 20). */
+  maxPerMachine: number;
+  /** The queue launches nothing on its own; «Ejecutar ya» still does. */
+  paused: boolean;
 }
 
 /** A Trello card as a launch needs it. */
@@ -611,13 +733,27 @@ export interface TrelloCardContext {
 export interface TrelloBoard {
   id: string;
   name: string;
+  /** When anything on it last changed (ISO 8601), as Trello says. */
+  updatedAt?: string;
 }
 
 /** An open list of a board with its open cards (GET /api/trello/boards/:id). */
 export interface TrelloList {
   id: string;
   name: string;
-  cards: { id: string; name: string; idShort: number; url: string; labels: TrelloLabel[] }[];
+  cards: {
+    id: string;
+    name: string;
+    idShort: number;
+    url: string;
+    labels: TrelloLabel[];
+    /** Its description, in Markdown. */
+    desc: string;
+    /** When it last changed (ISO 8601). */
+    updatedAt: string;
+    /** Its members' names. */
+    members: string[];
+  }[];
 }
 
 /** The URL of a Trello card found by its board and short number (GET /api/trello/card-url), for a `Trello #N` link. */
@@ -925,6 +1061,8 @@ export type ServerMessage =
   | { t: 'scratchpads'; pads: Scratchpads }
   /** The scheduled messages, pending and the results of the last 7 days (on connect, and after every change). */
   | { t: 'scheduled'; list: ScheduledMessage[] }
+  /** The tasks of the «Tareas» board, in the order they were added (on connect, and after every change). */
+  | { t: 'tasks'; tasks: BoardTask[] }
   /** code: what kind of failure, when the panel can do something about it ('needsLogin'). */
   | { t: 'result'; id: number; ok: boolean; error?: string; code?: string; data?: unknown };
 
@@ -981,7 +1119,11 @@ export interface ScratchpadPasteRequest {
 export interface NotifyRequest {
   host: string;
   pane: string;
-  state: 'question' | 'attention' | 'done';
+  /**
+   * What the pane's agent is at. `task-done` is no alert: the agent of a board task ran the
+   * kit's `task-done` command, and its task in Doing goes to Done (no notification).
+   */
+  state: 'question' | 'attention' | 'done' | 'task-done';
   title?: string;
   message?: string;
   viewed?: boolean;
@@ -1149,7 +1291,7 @@ export interface ActivityEvent {
   /** done: how long it had been working (ms), when the hub saw it start. */
   worked?: number;
   /** launch: where the task came from. */
-  source?: 'trello' | 'extension' | 'automation' | 'scheduled' | 'panel';
+  source?: 'trello' | 'extension' | 'automation' | 'scheduled' | 'panel' | 'board';
   /** launch: the worktree (or, from an automation or a scheduled message, its name); skipped and error: why (windowName is the automation's or the scheduled message's name). */
   text?: string;
 }

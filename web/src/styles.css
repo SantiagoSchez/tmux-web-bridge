@@ -3183,7 +3183,7 @@ textarea.text-input {
   line-height: 1.4;
 }
 
-/* ------------------------------------------------------------ Trello drawer */
+/* ------------------------------------------------------------ the explorer of «Tareas» (cards and issues) */
 
 .trello-top {
   display: flex;
@@ -3208,9 +3208,6 @@ textarea.text-input {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-}
-.trello-search {
-  margin-bottom: 10px;
 }
 .trello-found {
   padding: 4px 4px 8px;
@@ -3249,6 +3246,165 @@ textarea.text-input {
 .tl-blue, .tl-sky { background: color-mix(in srgb, var(--blue) 30%, var(--base)); }
 .tl-lime { background: color-mix(in srgb, var(--teal) 30%, var(--base)); }
 .tl-pink { background: color-mix(in srgb, var(--lavender) 30%, var(--base)); }
+.explorer-group {
+  margin: 14px 4px 6px;
+  font-size: 13px;
+  color: var(--subtext0);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.explorer-group:first-child {
+  margin-top: 0;
+}
+.explorer-item:disabled {
+  opacity: 0.6;
+}
+/* The first two lines of a card's or an issue's description. */
+.explorer-desc {
+  font-size: 12px;
+  color: var(--subtext0);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.explorer-on-board {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--peach);
+}
+
+/* ------------------------------------------------------------ the «Tareas» board */
+
+.layout.tasks-layout {
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+}
+.tb {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--base);
+}
+.tb .wv-head {
+  gap: 8px;
+}
+.tb-add {
+  gap: 6px;
+  padding: 0 14px;
+}
+.btn-small {
+  min-height: 34px;
+  padding: 0 12px;
+  font-size: 13px;
+}
+.tb-limits {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 8px 16px;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--surface0);
+}
+.tb-limit {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.tb-limit input {
+  width: 84px;
+}
+.tb-tabs {
+  display: flex;
+  gap: 6px;
+  padding: 10px 12px 0;
+}
+.tb-tabs .pchip {
+  flex: 1;
+  justify-content: center;
+}
+.tb-tabs .pchip.on {
+  border-color: var(--mauve);
+  color: var(--mauve);
+}
+.tb-columns {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  padding: 10px 12px calc(32px + var(--safe-bottom));
+  align-content: start;
+}
+.layout.tasks-layout .tb-columns {
+  overflow-y: auto;
+}
+@media (min-width: 900px) {
+  .tb-columns {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    padding: 12px 20px 32px;
+  }
+}
+.tb-column-head {
+  margin: 0 0 8px;
+  font-size: 15px;
+}
+.tb-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.tb-empty {
+  margin: 4px 2px;
+}
+.tb-task {
+  border: 1px solid var(--surface0);
+  border-radius: 10px;
+  background: var(--mantle);
+  padding: 10px 12px;
+}
+.tb-task.doing {
+  border-color: color-mix(in srgb, var(--mauve) 40%, var(--surface0));
+}
+.tb-task-main[role='button'] {
+  cursor: pointer;
+}
+.tb-task-title {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.tb-task-title .trello-num {
+  min-width: 0;
+  margin-right: 4px;
+}
+.tb-task-where {
+  margin-top: 2px;
+  overflow-wrap: anywhere;
+}
+.tb-status {
+  margin: 6px 0 0;
+  font-size: 13px;
+}
+.tb-error {
+  color: var(--red);
+}
+.tb-warnings {
+  margin: 6px 0 0;
+  padding-left: 18px;
+  color: var(--yellow);
+}
+.tb-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 6px;
+  margin-top: 8px;
+}
 
 
 /* ------------------------------------------------------------ automations */

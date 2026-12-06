@@ -10,6 +10,7 @@ import { isMuteHours, muteUntil, sanitizeMute } from '../../shared/mute.js';
 import { DEFAULT_QUIET_HOURS, sanitizeQuietHours } from '../../shared/quiet-hours.js';
 import { DEFAULT_ACCOUNT_ROTATION, sanitizeAccountRotation } from '../../shared/rotation.js';
 import { DEFAULT_GITHUB_TEMPLATE } from '../../shared/github.js';
+import { DEFAULT_TASK_SETTINGS, sanitizeTaskSettings } from '../../shared/board.js';
 import { DEFAULT_TEMPLATE } from '../../shared/trello.js';
 import type { HubAddresses, HubSettings } from '../../shared/types.js';
 
@@ -43,6 +44,7 @@ const DEFAULTS: HubSettings = {
   githubPromptTemplate: DEFAULT_GITHUB_TEMPLATE,
   quietHours: DEFAULT_QUIET_HOURS,
   accountRotation: DEFAULT_ACCOUNT_ROTATION,
+  tasks: DEFAULT_TASK_SETTINGS,
   mute: null,
 };
 
@@ -147,6 +149,7 @@ export class SettingsStore extends EventEmitter {
         hubUrls: sanitizeUrls(saved.hubUrls) ?? DEFAULTS.hubUrls,
         quietHours: sanitizeQuietHours(saved.quietHours) ?? DEFAULTS.quietHours,
         accountRotation: sanitizeAccountRotation(saved.accountRotation, DEFAULTS.accountRotation),
+        tasks: sanitizeTaskSettings(saved.tasks, DEFAULTS.tasks),
         mute: sanitizeMute(saved.mute),
         machineStatsShow: sanitizeStatsShow(saved.machineStatsShow, oldSwitch === false && saved.machineStatsShow === undefined ? NO_STATS_SHOWN : DEFAULTS.machineStatsShow),
         machineStatsInterval: isStatsInterval(saved.machineStatsInterval) ? saved.machineStatsInterval : DEFAULTS.machineStatsInterval,
@@ -205,6 +208,7 @@ export class SettingsStore extends EventEmitter {
     const quietHours = sanitizeQuietHours(patch.quietHours);
     if (quietHours) next.quietHours = quietHours;
     if (patch.accountRotation !== undefined) next.accountRotation = sanitizeAccountRotation(patch.accountRotation, next.accountRotation);
+    if (patch.tasks !== undefined) next.tasks = sanitizeTaskSettings(patch.tasks, next.tasks);
     this.state = next;
     this.save();
     this.emit('change', next);

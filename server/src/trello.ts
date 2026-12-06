@@ -1,7 +1,7 @@
 import { existsSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { commentText } from '../../shared/launch.js';
-import { findDoingList } from '../../shared/trello.js';
+import { findDoingList, findDoneList } from '../../shared/trello.js';
 import type { ExtLaunchResult, TrelloAfterLaunch, TrelloBoard, TrelloCard, TrelloInfo, TrelloLabel, TrelloList } from '../../shared/types.js';
 
 // The hub's Trello account (Settings › Trello): an API key and a token, kept in
@@ -120,22 +120,41 @@ export class TrelloService {
     return { configured: false };
   }
 
-  /** The account's open boards, by name. */
+  /** The account's open boards, the most recently active first. */
   async boards(): Promise<TrelloBoard[]> {
-    const list = await this.call<{ id: string; name: string }[]>('GET', '/members/me/boards', { filter: 'open', fields: 'name' });
-    return list.map((b) => ({ id: b.id, name: b.name })).sort((a, b) => a.name.localeCompare(b.name, 'es'));
+    const list = await this.call<{ id: string; name: string; dateLastActivity?: string | null }[]>('GET', '/members/me/boards', { filter: 'open', fields: 'name,dateLastActivity' });
+    return list
+      .map((b) => ({ id: b.id, name: b.name, updatedAt: b.dateLastActivity ?? undefined }))
+      .sort((a, b) => (b.updatedAt ?? '').localeCompare(a.updatedAt ?? '') || a.name.localeCompare(b.name, 'es'));
   }
 
-  /** A board's open lists, in order, with their open cards. */
+  /** A board's open lists, in order, with their open cards and what the board's explorer shows of each. */
   async lists(boardId: string): Promise<TrelloList[]> {
     if (!BOARD_ID.test(boardId)) throw new Error('No se reconoce el tablero');
-    const lists = await this.call<
-      { id: string; name: string; cards?: { id: string; name: string; idShort: number; shortUrl: string; labels?: TrelloLabel[] }[] }[]
-    >('GET', `/boards/${boardId}/lists`, { filter: 'open', fields: 'name', cards: 'open', card_fields: 'name,idShort,shortUrl,labels' });
+    type Card = { id: string; name: string; idShort: number; shortUrl: string; labels?: TrelloLabel[]; desc?: string; dateLastActivity?: string; idMembers?: string[] };
+    const [lists, members] = await Promise.all([
+      this.call<{ id: string; name: string; cards?: Card[] }[]>('GET', `/boards/${boardId}/lists`, {
+        filter: 'open',
+        fields: 'name',
+        cards: 'open',
+        card_fields: 'name,idShort,shortUrl,labels,desc,dateLastActivity,idMembers',
+      }),
+      this.call<{ id: string; fullName?: string; username?: string }[]>('GET', `/boards/${boardId}/members`, { fields: 'fullName,username' }),
+    ]);
+    const names = new Map(members.map((m) => [m.id, m.fullName || m.username || m.id]));
     return lists.map((l) => ({
       id: l.id,
       name: l.name,
-      cards: (l.cards ?? []).map((c) => ({ id: c.id, name: c.name, idShort: c.idShort, url: c.shortUrl, labels: labelsOf(c.labels) })),
+      cards: (l.cards ?? []).map((c) => ({
+        id: c.id,
+        name: c.name,
+        idShort: c.idShort,
+        url: c.shortUrl,
+        labels: labelsOf(c.labels),
+        desc: c.desc ?? '',
+        updatedAt: c.dateLastActivity ?? '',
+        members: (c.idMembers ?? []).flatMap((id) => names.get(id) ?? []),
+      })),
     }));
   }
 
@@ -218,5 +237,22 @@ export class TrelloService {
       out.warnings.push(`No se pudo comentar en la tarjeta: ${(err as Error).message}`);
     }
     return out;
+  }
+
+  /**
+   * Once a card's task is done: to the end of its board's Done list, unless it is already
+   * there. Returns the warnings; nothing else changes when Trello refuses.
+   */
+  async afterDone(cardId: string): Promise<string[]> {
+    try {
+      const card = await this.card(cardId);
+      const lists = await this.call<{ id: string; name: string; closed: boolean }[]>('GET', `/boards/${card.board.id}/lists`, { fields: 'name,closed' });
+      const done = findDoneList(lists);
+      if (!done) return ['No hay una lista «Done» en este tablero: la tarjeta se queda donde estaba.'];
+      if (done.id !== card.idList) await this.call('PUT', `/cards/${card.id}`, { idList: done.id, pos: 'bottom' });
+      return [];
+    } catch (err) {
+      return [`No se pudo mover la tarjeta a Done: ${(err as Error).message}`];
+    }
   }
 }

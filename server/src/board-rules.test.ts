@@ -1,0 +1,199 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import {
+  DEFAULT_TASK_SETTINGS,
+  DONE_KEEP_MS,
+  duplicateError,
+  expiredDone,
+  moveProblem,
+  openTaskOf,
+  planQueue,
+  sanitizeTaskSettings,
+  taskKey,
+  windowChanges,
+  type QueueMachine,
+} from '../../shared/board.js';
+import type { BoardTask, TaskOrigin, TaskSettings } from '../../shared/types.js';
+
+const card = (n: number): TaskOrigin => ({
+  kind: 'trello',
+  card: `card${n}`,
+  shortLink: `sl${n}`,
+  idShort: n,
+  board: { id: 'b1', name: 'Producto' },
+  title: `Tarjeta ${n}`,
+  url: `https://trello.com/c/sl${n}`,
+});
+const issue = (n: number): TaskOrigin => ({ kind: 'github', repo: 'acme/shop', number: n, title: `Issue ${n}`, url: `https://github.com/acme/shop/issues/${n}` });
+
+let seq = 0;
+function task(host: string, over: Partial<BoardTask> = {}): BoardTask {
+  seq++;
+  return {
+    id: `t${seq}`,
+    origin: card(seq),
+    host,
+    target: { folder: '~/shop' },
+    prompt: 'Haz la tarjeta',
+    skipPermissions: false,
+    column: 'inbox',
+    addedAt: seq,
+    warnings: [],
+    ...over,
+  };
+}
+
+const machine = (id: string, over: Partial<QueueMachine> = {}): QueueMachine => ({ id, name: id, connected: true, folders: ['~/shop'], ...over });
+const MACHINES = [machine('mac'), machine('linux-box')];
+const LIMITS: TaskSettings = { maxRunning: 3, maxPerMachine: 2, paused: false };
+
+test('the queue launches the first Inbox task in arrival order', () => {
+  const a = task('linux-box', { addedAt: 20 });
+  const b = task('linux-box', { addedAt: 10 });
+  assert.equal(planQueue([a, b], LIMITS, MACHINES).launch, b.id);
+});
+
+test('a machine at its limit is skipped for the next task of another machine, which keeps its place', () => {
+  const doing = [task('mac', { column: 'doing' }), task('mac', { column: 'doing' })];
+  const forMac = task('mac');
+  const forLinux = task('linux-box');
+  const plan = planQueue([...doing, forMac, forLinux], LIMITS, MACHINES);
+  assert.equal(plan.launch, forLinux.id);
+  assert.match(plan.waiting[forMac.id], /mac ya tiene 2 tareas en curso/);
+});
+
+test('a task waiting for an answer keeps its slot: the global limit counts every task in Doing', () => {
+  const plan = planQueue([task('mac', { column: 'doing' }), task('linux-box')], { ...LIMITS, maxRunning: 1 }, MACHINES);
+  assert.equal(plan.launch, null);
+});
+
+test('a task being launched counts against both limits', () => {
+  const launching = task('mac', { launching: true });
+  const next = task('mac');
+  assert.equal(planQueue([launching, next], { ...LIMITS, maxPerMachine: 1 }, MACHINES).launch, null);
+  assert.equal(planQueue([launching, next], { ...LIMITS, maxRunning: 1 }, MACHINES).launch, null);
+});
+
+test('tasks in Done count against no limit', () => {
+  const plan = planQueue([task('mac', { column: 'done' }), task('mac')], { ...LIMITS, maxRunning: 1, maxPerMachine: 1 }, MACHINES);
+  assert.notEqual(plan.launch, null);
+});
+
+test('a machine offline is skipped, its tasks keep their order and say why', () => {
+  const first = task('mac');
+  const second = task('mac');
+  const other = task('linux-box');
+  const plan = planQueue([first, second, other], LIMITS, [machine('mac', { connected: false }), machine('linux-box')]);
+  assert.equal(plan.launch, other.id);
+  assert.match(plan.waiting[first.id], /mac no está conectada/);
+  assert.match(plan.waiting[second.id], /mac no está conectada/);
+});
+
+test('an account past its threshold blocks every task of its machine', () => {
+  const first = task('mac');
+  const second = task('mac');
+  const plan = planQueue([first, second], LIMITS, [machine('mac', { accountPast: 'La cuenta de mac está al 95 % de su límite de 5 h' })]);
+  assert.equal(plan.launch, null);
+  assert.match(plan.waiting[first.id], /La cuenta de mac está al 95 %/);
+});
+
+test('a task whose machine or folder is gone gets an error and does not block the next one', () => {
+  const gone = task('old-box');
+  const noFolder = task('mac', { target: { folder: '~/borrada' } });
+  const next = task('mac');
+  const plan = planQueue([gone, noFolder, next], LIMITS, MACHINES);
+  assert.equal(plan.launch, next.id);
+  assert.match(plan.errors[gone.id], /La máquina «old-box» ya no está en el panel/);
+  assert.match(plan.errors[noFolder.id], /La carpeta ~\/borrada ya no está entre las de mac/);
+});
+
+test('a task with an error is skipped and does not hold its machine back', () => {
+  const failed = task('mac', { error: 'No se pudo lanzar' });
+  const next = task('mac');
+  assert.equal(planQueue([failed, next], LIMITS, MACHINES).launch, next.id);
+});
+
+test('a paused queue launches nothing, and its tasks say so', () => {
+  const t = task('mac');
+  const plan = planQueue([t], { ...LIMITS, paused: true }, MACHINES);
+  assert.equal(plan.launch, null);
+  assert.match(plan.waiting[t.id], /pausa/);
+});
+
+test('a card or an issue with a task in Inbox or Doing is taken, one in Done is not', () => {
+  const queued = task('mac', { origin: card(500) });
+  const running = task('mac', { origin: issue(42), column: 'doing' });
+  const done = task('mac', { origin: issue(7), column: 'done' });
+  const tasks = [queued, running, done];
+  assert.equal(openTaskOf(tasks, card(500))?.id, queued.id);
+  assert.equal(openTaskOf(tasks, issue(42))?.id, running.id);
+  assert.equal(openTaskOf(tasks, issue(7)), undefined);
+  assert.equal(duplicateError(queued), 'La tarjeta ya tiene una tarea en Inbox');
+  assert.equal(duplicateError(running), 'El issue ya tiene una tarea en Doing');
+});
+
+test('a card is known by its id and an issue by its repository and number', () => {
+  assert.equal(taskKey(card(3)), 'trello:card3');
+  assert.equal(taskKey(issue(42)), 'github:acme/shop#42');
+});
+
+test('a task moves from Doing to Done and back, never to the Inbox, and an Inbox task only by launching', () => {
+  assert.equal(moveProblem(task('mac', { column: 'doing' }), 'done'), null);
+  assert.equal(moveProblem(task('mac', { column: 'done' }), 'doing'), null);
+  assert.match(moveProblem(task('mac'), 'done') ?? '', /Inbox/);
+  assert.match(moveProblem(task('mac'), 'doing') ?? '', /Inbox/);
+  assert.match(moveProblem(task('mac', { column: 'doing' }), 'doing') ?? '', /ya está en Doing/);
+});
+
+test('Done keeps a task 7 days from when it got there', () => {
+  const now = 1_000_000_000_000;
+  const old = task('mac', { column: 'done', doneAt: now - DONE_KEEP_MS - 60_000 });
+  const recent = task('mac', { column: 'done', doneAt: now - DONE_KEEP_MS + 60_000 });
+  const doing = task('mac', { column: 'doing', doingAt: now - 30 * DONE_KEEP_MS });
+  assert.deepEqual(expiredDone([old, recent, doing], now), [old.id]);
+});
+
+const launched = (host: string, window: string, serverPid: number | null, over: Partial<BoardTask> = {}) =>
+  task(host, { column: 'doing', window: { session: '$1', space: 'shop', window, windowName: 'Login', pane: '%9', serverPid }, windowSeen: true, ...over });
+
+test('a task whose window is gone from the tmux server it was launched on reaches Done', () => {
+  const t = launched('mac', '@3', 100);
+  assert.deepEqual(windowChanges([t], 'mac', { status: 'ok', serverPid: 100, windows: new Set(['@1']) }), { done: [t.id], lost: [], found: [] });
+});
+
+test('a machine whose tmux server was restarted, or runs none, leaves the task in Doing without its window', () => {
+  const t = launched('mac', '@3', 100);
+  assert.deepEqual(windowChanges([t], 'mac', { status: 'ok', serverPid: 200, windows: new Set(['@3']) }), { done: [], lost: [t.id], found: [] });
+  assert.deepEqual(windowChanges([t], 'mac', { status: 'ok', windows: new Set() }), { done: [], lost: [t.id], found: [] });
+});
+
+test('a machine that does not answer changes no task', () => {
+  const t = launched('mac', '@3', 100);
+  assert.deepEqual(windowChanges([t], 'mac', { status: 'error', windows: new Set() }), { done: [], lost: [], found: [] });
+});
+
+test('a lost window seen again on its server is found, and tasks of other machines or columns are left alone', () => {
+  const lost = launched('mac', '@3', 100, { windowLost: true });
+  const elsewhere = launched('linux-box', '@3', 7);
+  const finished = launched('mac', '@4', 100, { column: 'done' });
+  assert.deepEqual(windowChanges([lost, elsewhere, finished], 'mac', { status: 'ok', serverPid: 100, windows: new Set(['@3']) }), { done: [], lost: [], found: [lost.id] });
+});
+
+test('a window no poll has seen yet is found by the first poll that has it, and not taken as closed before', () => {
+  const fresh = launched('mac', '@3', 100, { windowSeen: undefined });
+  assert.deepEqual(windowChanges([fresh], 'mac', { status: 'ok', serverPid: 100, windows: new Set() }), { done: [], lost: [], found: [] });
+  assert.deepEqual(windowChanges([fresh], 'mac', { status: 'ok', serverPid: 100, windows: new Set(['@3']) }), { done: [], lost: [], found: [fresh.id] });
+});
+
+test('a task launched before the hub read the server pid reaches Done only once a poll confirms the window was there', () => {
+  const t = launched('mac', '@3', null);
+  assert.deepEqual(windowChanges([t], 'mac', { status: 'ok', serverPid: 100, windows: new Set() }), { done: [], lost: [t.id], found: [] });
+});
+
+test('the limits are whole numbers from 1 to 20, and a value out of range keeps the previous one', () => {
+  const prev: TaskSettings = { maxRunning: 4, maxPerMachine: 2, paused: false };
+  assert.deepEqual(sanitizeTaskSettings(undefined, DEFAULT_TASK_SETTINGS), { maxRunning: 3, maxPerMachine: 2, paused: false });
+  assert.deepEqual(sanitizeTaskSettings({ maxRunning: 0, maxPerMachine: 21 }, prev), prev);
+  assert.deepEqual(sanitizeTaskSettings({ maxRunning: 2.5, paused: 'yes' }, prev), prev);
+  assert.deepEqual(sanitizeTaskSettings({ maxRunning: 20, maxPerMachine: 1, paused: true }, prev), { maxRunning: 20, maxPerMachine: 1, paused: true });
+});

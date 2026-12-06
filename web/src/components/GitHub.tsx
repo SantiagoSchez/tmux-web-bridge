@@ -5,8 +5,9 @@ import { api } from '../api';
 import { hubSettings, toast } from '../state';
 import { hub } from '../ws';
 
-// Settings › GitHub: the hub's GitHub account (a token), with which a task launched on an
-// issue from the extension assigns it to the token's user and comments where it runs.
+// Settings › GitHub: the hub's GitHub account (a token), with which the «Tareas» explorer lists
+// the repositories and their issues, and a board task on an issue assigns it to the token's
+// user and comments when it moves to Doing, and closes it when it moves to Done.
 
 /** The hub's GitHub account and the prompt template of the tasks on an issue. */
 export function GitHubSettings() {
@@ -45,8 +46,9 @@ export function GitHubSettings() {
       <section class="setting">
         <h3>Cuenta de GitHub</h3>
         <p class="dim small">
-          Con ella, al lanzar una tarea sobre un issue desde la extensión, el panel lee el issue, se lo asigna al usuario del token y lo comenta. El token solo necesita
-          leer los issues y escribir en ellos: créalo de grano fino en{' '}
+          Con ella, el explorador del tablero <strong>Tareas</strong> enseña tus repositorios y sus issues y, al lanzar una tarea sobre un issue (desde el panel o
+          desde la extensión), el panel lo lee, se lo asigna al usuario del token y lo comenta, y lo cierra cuando la tarea termina. El token solo necesita leer
+          los issues y escribir en ellos: créalo de grano fino en{' '}
           <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noreferrer">
             github.com/settings/personal-access-tokens
           </a>
