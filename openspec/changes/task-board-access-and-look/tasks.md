@@ -72,21 +72,21 @@
   - Phone width (390 px): 160 stars; the tabs and the limits sit on their own surface, the cards read
   - Reduced motion emulated: the stars' animation is `none`, each one still at its own point of its flight (a `matrix3d` transform), spread over the board around the origin, not gathered at it
   - A 4 s CDP trace of the open board: no `Layout` and no `Paint` event; 16 `UpdateLayoutTree`/`PrePaint`/`Commit` (about 4 a second, not one a frame), which go away with the stars still (only one `Commit` then)
-- [ ] 7.5 Commit the group with `/ka:commit` once `pnpm --filter web typecheck` passes
+- [x] 7.5 Commit the group with `/ka:commit` once `pnpm --filter web typecheck` passes
 
 ## 8. Run tests, typecheck and lint
 
 <!-- ka-step: 4 -->
 
-- [ ] 8.1 Run every command of the touched layers: `pnpm --filter server test`, `pnpm --filter server typecheck` and `pnpm --filter web typecheck`. Verify that all pass
-- [ ] 8.2 Run the project checks that `ka scope` lists: `ka features-check`, `ka docs-check` and `pnpm boundaries`. Verify that each passes, or report it as not applicable
+- [x] 8.1 Run every command of the touched layers: `pnpm --filter server test`, `pnpm --filter server typecheck` and `pnpm --filter web typecheck`. Verify that all pass
+- [x] 8.2 Run the project checks that `ka scope` lists: `ka features-check`, `ka docs-check` and `pnpm boundaries`. Verify that each passes, or report it as not applicable. Done: `ka scope` lists all three. `ka features-check` passes, with the change's new requirements pending for step 11; `pnpm boundaries` finds no violation; `ka docs-check` first failed on `docs/dev-standards/web-standards.md:62`, which still named `web/src/text.ts`, moved by 5.1: fixed by 9.1, and it passes
 
 ## 9. Update the documentation and the changelog
 
 <!-- ka-step: 5 -->
 
-- [ ] 9.1 Run `/ka:update-docs`: the web standards (every drop-down is `Select` of `web/src/components/Select.tsx`, with the bare `<select>` among the forbidden patterns; `fold` now in `shared/text.ts`; `dropdown.ts` in the list of shared logic tested from `server`; the top bar's buttons of one width), and the text of `browser-extension/README.md` that says the board is in «Más vistas»
-- [ ] 9.2 Add a changelog entry with `/ka:changelog` (the board's button and shortcut, the bar's buttons of one width, the board's starfield and the panel's own drop-downs)
+- [x] 9.1 Run `/ka:update-docs`: the web standards (every drop-down is `Select` of `web/src/components/Select.tsx`, with the bare `<select>` among the forbidden patterns; `fold` now in `shared/text.ts`; `dropdown.ts` in the list of shared logic tested from `server`; the top bar's buttons of one width), and the text of `browser-extension/README.md` that says the board is in «Más vistas»
+- [x] 9.2 Add a changelog entry with `/ka:changelog` (the board's button and shortcut, the bar's buttons of one width, the board's starfield and the panel's own drop-downs)
 - [ ] 9.3 Commit with `/ka:commit` if the documentation or the changelog changed
 
 ## 10. Review loop

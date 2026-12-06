@@ -1,0 +1,7 @@
+{
+  "type": "added",
+  "scope": "web",
+  "description": "Añadido un botón «Tareas» en la cabecera de la lista, junto a la campana, y un atajo configurable en Ajustes › Atajos (⌃⌥T en el Mac, Ctrl+Shift+L en los demás) que abre y cierra el tablero de tareas; el tablero sale del menú «Más vistas». Los cinco botones de la cabecera tienen ahora el mismo ancho, y con la lista en su ancho mínimo el número de pendientes ocupa el sitio del nombre en vez de tapar los botones",
+  "issue": "153",
+  "breaking": false
+}
