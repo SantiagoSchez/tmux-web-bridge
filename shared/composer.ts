@@ -4,12 +4,57 @@
 // shows, what each key does in it, and its limits. Plain functions: imported by web and server.
 
 import { parseChoices } from './choices.js';
+import { type FileType, fileType } from './file-types.js';
 import { applyMods, keySeq } from './keybar.js';
 import { runsClaudeCode } from './panes.js';
 import type { PaneInfo } from './types.js';
 
 /** Where the panel uploads files for Claude (POST /api/upload): a path under it in the box is an attachment. */
 export const UPLOAD_DIR = '/tmp/twb-uploads';
+
+/**
+ * The name of a file uploaded at `at` with the random `tag` (4 hex digits): "20261017-190512-3fa2-captura.png".
+ * Unique, and a plain name nobody has to quote in a shell or a prompt. `uploadedName` reads it back.
+ */
+export function uploadName(raw: string | undefined, at: Date, tag: string): string {
+  const base =
+    (raw ?? '')
+      .split(/[\\/]/)
+      .pop()!
+      .normalize('NFD')
+      .replace(/[̀-ͯ]/g, '')
+      .replace(/[^\w.-]+/g, '_')
+      .replace(/^\.+/, '')
+      .slice(-80) || 'fichero';
+  const stamp = at.toISOString().replace(/[-:]/g, '').replace('T', '-').slice(0, 15);
+  return `${stamp}-${tag}-${base}`;
+}
+
+/** The prefix `uploadName` puts before the file's own name, when something follows it. */
+const UPLOAD_PREFIX = /^\d{8}-\d{6}-[0-9a-f]{4}-(?=.)/;
+
+/**
+ * The file's own name in a path the panel uploaded, without the folder and the prefix of its upload;
+ * null for any other text. A path Claude Code partly deleted gives what is left, never an empty name.
+ */
+export function uploadedName(path: string): string | null {
+  if (!path.startsWith(`${UPLOAD_DIR}/`) || path.length === UPLOAD_DIR.length + 1) return null;
+  return path.slice(UPLOAD_DIR.length + 1).replace(UPLOAD_PREFIX, '');
+}
+
+/** How the composer draws an attachment marker: the icon of its type, its text, and an upload's whole path for the hover. */
+export interface MarkerView {
+  type: FileType;
+  label: string;
+  path?: string;
+}
+
+/** `[Image #N]` as an image and `[Pasted text #N …]` as a file, with their text; an uploaded path by its file's name. */
+export function markerView(marker: string): MarkerView {
+  const name = uploadedName(marker);
+  if (name !== null) return { type: fileType(name), label: name, path: marker };
+  return { type: marker.startsWith('[Image #') ? 'image' : 'file', label: marker };
+}
 
 /** The longest text the composer sends at once; the hub refuses a longer one. */
 export const COMPOSER_MAX_CHARS = 20_000;

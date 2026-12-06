@@ -7,7 +7,7 @@ import fastifyWebsocket from '@fastify/websocket';
 import Fastify, { type FastifyReply, type FastifyRequest } from 'fastify';
 import type { WebSocket } from 'ws';
 import { parseChoices } from '../../shared/choices.js';
-import { COMPOSER_MAX_CHARS, UPLOAD_DIR } from '../../shared/composer.js';
+import { COMPOSER_MAX_CHARS, UPLOAD_DIR, uploadName } from '../../shared/composer.js';
 import { DEFAULT_COMMAND } from '../../shared/folders.js';
 import { quietReason } from '../../shared/mute.js';
 import { branchNameProblem } from '../../shared/worktree.js';
@@ -678,21 +678,6 @@ app.get('/ws/term', { websocket: true }, (ws, req) => {
 const UPLOAD_MAX = 25 * 1024 * 1024;
 app.addContentTypeParser('application/octet-stream', { parseAs: 'buffer', bodyLimit: UPLOAD_MAX }, (_req, body, done) => done(null, body));
 
-/** "20261017-190512-3fa2-captura.png": unique, and a plain name nobody has to quote in a shell or a prompt. */
-function uploadName(raw: string | undefined): string {
-  const base =
-    (raw ?? '')
-      .split(/[\\/]/)
-      .pop()!
-      .normalize('NFD')
-      .replace(/[\u0300-\u036f]/g, '')
-      .replace(/[^\w.-]+/g, '_')
-      .replace(/^\.+/, '')
-      .slice(-80) || 'fichero';
-  const stamp = new Date().toISOString().replace(/[-:]/g, '').replace('T', '-').slice(0, 15);
-  return `${stamp}-${randomBytes(2).toString('hex')}-${base}`;
-}
-
 /**
  * A file for Claude (a screenshot from the phone...): saved on the pane's machine
  * and its path typed into the pane as a paste, without Enter. Claude Code turns a
@@ -703,7 +688,7 @@ app.post('/api/upload', { bodyLimit: UPLOAD_MAX }, async (req, reply) => {
   const host = q.host ? hosts.get(q.host) : undefined;
   if (!host || !/^%\d+$/.test(q.pane ?? '') || !Buffer.isBuffer(req.body)) return reply.code(400).send({ error: 'Petición inválida' });
   if (!host.findPane(q.pane!)) return reply.code(404).send({ error: 'El panel ya no existe' });
-  const path = `${UPLOAD_DIR}/${uploadName(q.name)}`;
+  const path = `${UPLOAD_DIR}/${uploadName(q.name, new Date(), randomBytes(2).toString('hex'))}`;
   try {
     await host.exec.shell(`umask 077 && mkdir -p ${UPLOAD_DIR} && cat > ${shq(path)}`, 120_000, req.body);
     await pasteIntoPane(host.exec, q.pane!, `${path} `, { submit: false });

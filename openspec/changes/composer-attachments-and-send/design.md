@@ -1,0 +1,64 @@
+# Design
+
+## Context
+
+The composer's logic that can be tested lives in `shared/composer.ts` and is tested from `server/src/composer.test.ts`: `findInputBox` reads the box and its markers from the pane's rows, `composerShows` decides whether the composer covers the box, and `composerKey` routes each key. `web/src/components/Composer.tsx` draws the markers as one plain span at the start of the composer, and indents the textarea's first line by the markers' length in `ch`. `TerminalView.tsx` runs `detect` on every redraw: it hides the composer once no empty box has been found for 100 ms.
+
+The hub names an uploaded file with `uploadName` in `server/src/index.ts` (`<yyyymmdd>-<hhmmss>-<4 hex>-<sanitised name>` under `UPLOAD_DIR`). The panel has no other way to know the original name: `POST /api/upload` only answers the path, and the marker in the box is all the composer sees, also for an upload made from another device.
+
+Sending pastes the text, waits `SUBMIT_PAUSE_MS` (150 ms) and presses Enter (`server/src/paste.ts`). In between, the box holds the text, so `composerShows` returns null and the composer hides after 100 ms.
+
+## Goals / Non-Goals
+
+**Goals:**
+
+- The icon and the label of each marker decided in pure logic, tested from `server`.
+- The upload name written and read back by one module.
+- The send's cover decided by the same `composerShows` that decides everything else, so a choice menu, copy mode or a scroll back still hide the composer during a send.
+
+**Non-Goals:**
+
+- Measuring the markers in the DOM.
+- A cover for sends that do not come from the composer (the dictation into the pane, a scratchpad's paste with the composer hidden).
+
+## Decisions
+
+### D1. The upload name is written and read in `shared/composer.ts`
+
+**Context:** the composer must strip the prefix the hub adds; a format written in one layer and parsed in another drifts.
+**Decision:** move `uploadName` to `shared/composer.ts` as a pure function of the raw name, the date and the hex tag (the server passes `new Date()` and `randomBytes(2)`), and add `uploadedName(path)`, which returns the original name of a path under `UPLOAD_DIR`, or null for any other text. A path whose prefix was partly deleted (Claude Code deletes a path one character at a time) still returns the part that is left, never an empty name. A round-trip test pins both together.
+**Consequences:** the server keeps the same file names; the test catches a change on either side.
+
+### D2. `markerView` gives each marker its file type and label
+
+**Decision:** `markerView(marker)` in `shared/composer.ts` returns `{ type: FileType, label, path? }`: `[Image #N]` is `image` with its text; `[Pasted text #N …]` is `file` with its text; an uploaded path is `fileType(name)` with `label` the original name and `path` the whole marker, shown on hover with a `title`. The composer renders `FileTypeIcon`'s icon by type, so it needs a small export from `icons.tsx` that takes a `FileType` instead of a name.
+**Alternatives:** a new «text» icon for a collapsed paste. Rejected: the issue asks for the explorer's icons, and a pasted text is what a `.txt` file shows there, the generic file icon.
+
+### D3. The markers' width stays in `ch`
+
+**Context:** the textarea's first line starts after the markers; today the indent is the markers' character count in `ch`.
+**Decision:** each icon is drawn in a box `2ch` wide (the icon and its gap) and one row high, so a marker takes `2 + label length` columns, plus one space between markers and after the last. The component computes the indent from the labels, as it does now.
+**Alternatives:** measure the span with a layout effect. Rejected: it adds a render pass, and the monospace font already makes the width exact.
+**Consequences:** the hover needs pointer events on the markers, which today let every click through to the textarea; a press on a marker focuses the textarea itself.
+
+### D4. A held Backspace is not held back
+
+**Decision:** `composerKey` keeps refusing repeats of ↑, ↓ and Enter from an empty composer, and lets Backspace repeat into the terminal. The textarea deletes its own text with the first repeats, and the composer is empty for the rest, which then reach Claude Code.
+
+### D5. The send's cover is a flag of `composerShows`, held by `TerminalView`
+
+**Context:** only `TerminalView` sees the redraws; only `Composer` knows when a send starts and how it ends.
+**Decision:** `ComposerState` gains `sending`. With it set, a box holding text still counts as the composer's box; every other condition still hides the composer. `Composer` reports its send through a new prop, `onSend(phase)`, with phase `start` before the request, `sent` when the hub answers that it pressed Enter, and `over` when it did not or the request failed. `TerminalView` keeps the cover in a ref: `start` covers for up to 5 s; `sent` covers until `detect` finds the box empty or 1 s passes; `over` ends it at once. At each limit a timer runs `detect` again, so the composer steps aside even with no redraw. The 100 ms rule for a missing box still applies during the cover.
+**Alternatives:** delay the Enter less, or press it in the same write as the paste. Rejected: the pause is there because Claude Code takes an Enter at the end of a paste as a new line.
+**Consequences:** while the cover lasts, the keys stay in the composer; the composer counts as not empty for its keys while the send is on its way, as it does today.
+
+### D6. The composer is never lower than the box
+
+**Decision:** the composer's height is the larger of its own rows (capped as now) and the box's rows, so the pasted text of several lines is covered too. With the box empty this changes nothing: an empty box is one row, or the rows of its wrapped markers, which the composer's first line already takes.
+
+## Risks / Trade-offs
+
+- [A hub that answers after the 5 s limit] → the pasted text shows in the box until the answer, as it does today.
+- [Claude Code empties its box more than 1 s after the Enter] → the text shows for that moment, as it does today.
+- [The textarea's indent in `ch` depends on the icon box being exactly `2ch`] → the CSS sets the width in `ch`, the same unit the indent uses.
+- [A held Backspace deletes an uploaded path one character at a time] → the label shrinks as Claude Code deletes it; once the path no longer matches, the box holds text and the composer steps aside until the box is empty, as it does with a single press.

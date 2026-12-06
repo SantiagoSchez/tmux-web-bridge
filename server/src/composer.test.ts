@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import { composerKey, composerShows, ctrlSeq, endsPrefixHold, findInputBox } from '../../shared/composer.js';
+import { composerKey, composerShows, ctrlSeq, endsPrefixHold, findInputBox, markerView, UPLOAD_DIR, uploadedName, uploadName } from '../../shared/composer.js';
 import { keySeq } from '../../shared/keybar.js';
 
 /**
@@ -95,6 +95,45 @@ test('a row shorter than the wrap width ends its line, so text after a short pat
   const rule = '─'.repeat(48);
   const rows = [rule, '❯ /tmp/twb-uploads/a.pdf', '  resume', rule];
   assert.deepEqual([findInputBox(rows)?.markers, findInputBox(rows)?.text], [['/tmp/twb-uploads/a.pdf'], 'resume']);
+});
+
+const uploadedAt = new Date('2026-10-17T19:05:12.345Z');
+
+test('an uploaded file is named by the time, a tag and its own name, made safe for a shell and a prompt', () => {
+  assert.equal(uploadName('captura.png', uploadedAt, '3fa2'), '20261017-190512-3fa2-captura.png');
+  assert.equal(uploadName('C:\\Users\\me\\Informe final (v2).pdf', uploadedAt, '3fa2'), '20261017-190512-3fa2-Informe_final_v2_.pdf');
+  assert.equal(uploadName('../../canción.mp3', uploadedAt, '3fa2'), '20261017-190512-3fa2-cancion.mp3');
+  assert.equal(uploadName('.env', uploadedAt, '3fa2'), '20261017-190512-3fa2-env');
+  assert.equal(uploadName(undefined, uploadedAt, '3fa2'), '20261017-190512-3fa2-fichero');
+  assert.equal(uploadName(`${'a'.repeat(100)}.txt`, uploadedAt, '3fa2'), `20261017-190512-3fa2-${'a'.repeat(76)}.txt`);
+});
+
+test("an uploaded path gives back its file's name, without the folder and the prefix of its upload", () => {
+  for (const raw of ['captura.png', 'informe.pdf', 'Informe final (v2).pdf', '.env', 'nombre-con-guiones-20261017-190512-abcd-x.md']) {
+    const name = uploadName(raw, uploadedAt, '3fa2');
+    assert.equal(uploadedName(`${UPLOAD_DIR}/${name}`), name.slice('20261017-190512-3fa2-'.length), raw);
+  }
+});
+
+test('an uploaded path partly deleted by Claude Code gives the part left, never an empty name', () => {
+  assert.equal(uploadedName(`${UPLOAD_DIR}/20261017-190512-3fa2-captura.p`), 'captura.p');
+  assert.equal(uploadedName(`${UPLOAD_DIR}/20261017-190512-3fa2-`), '20261017-190512-3fa2-');
+  assert.equal(uploadedName(`${UPLOAD_DIR}/2026101`), '2026101');
+});
+
+test('only a path under the upload folder has an uploaded name', () => {
+  assert.equal(uploadedName('/tmp/otra/20261017-190512-3fa2-captura.png'), null);
+  assert.equal(uploadedName('[Image #1]'), null);
+  assert.equal(uploadedName(`${UPLOAD_DIR}/`), null);
+});
+
+test("each marker is drawn with its file type's icon: an image, a pasted text as a file, an upload by its name", () => {
+  assert.deepEqual(markerView('[Image #1]'), { type: 'image', label: '[Image #1]' });
+  assert.deepEqual(markerView('[Pasted text #1 +50 lines]'), { type: 'file', label: '[Pasted text #1 +50 lines]' });
+  const shot = `${UPLOAD_DIR}/20261017-190512-3fa2-captura.png`;
+  assert.deepEqual(markerView(shot), { type: 'image', label: 'captura.png', path: shot });
+  const pdf = `${UPLOAD_DIR}/20261206-120000-cd34-informe.pdf`;
+  assert.deepEqual(markerView(pdf), { type: 'pdf', label: 'informe.pdf', path: pdf });
 });
 
 test('a collapsed paste is a marker, even with the text written right after it', () => {
