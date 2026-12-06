@@ -1,9 +1,11 @@
 import { useEffect } from 'preact/hooks';
 import { auth } from '../auth';
-import { isDesktop, prefs } from '../prefs';
+import { columnDrag, columnState } from '../columns';
+import { isDesktop } from '../prefs';
 import { route } from '../router';
 import { findWindow, hosts, wsStatus } from '../state';
 import { ActivitySheet } from './Activity';
+import { ColumnEdge } from './ColumnEdge';
 import { Connections } from './Connections';
 import { FilePeek } from './FilePeek';
 import { FileViewerSheet, fileViewer } from './Files';
@@ -69,24 +71,33 @@ export function App() {
     ) : null;
 
   if (desktop) {
-    const folded = prefs.value.sidebarCollapsed;
-    const padsFolded = prefs.value.scratchpadsCollapsed;
+    const list = columnState('list');
+    const pads = columnState('pads');
+    // One aside per column, whatever its fold, with its edge first: the edge stays mounted when the
+    // content swaps for the strip mid-drag, and keeps the pointer.
     return (
-      <div class={`layout desktop ${folded ? 'folded' : ''} ${padsFolded ? 'pads-folded' : ''}`}>
+      <div
+        class={`layout desktop ${list.folded ? 'folded' : ''} ${pads.folded ? 'pads-folded' : ''} ${columnDrag.value ? 'column-dragging' : ''}`}
+        style={{ '--list-pref': `${list.width}px`, '--pads-pref': `${pads.width}px` }}
+      >
         <LimitsBar />
         <UpdateBanner />
-        {folded ? (
-          <aside class="sidebar rail">
+        <aside class={`sidebar ${list.folded ? 'rail' : ''}`}>
+          <ColumnEdge column="list" />
+          {list.folded ? (
             <Rail />
-          </aside>
-        ) : (
-          <aside class="sidebar">
-            <Header />
-            <Tree />
-          </aside>
-        )}
+          ) : (
+            <>
+              <Header />
+              <Tree />
+            </>
+          )}
+        </aside>
         <main class="main">{main ?? <Empty />}</main>
-        <aside class={`pads-side ${padsFolded ? 'rail' : ''}`}>{padsFolded ? <ScratchpadsRail /> : <Scratchpads />}</aside>
+        <aside class={`pads-side ${pads.folded ? 'rail' : ''}`}>
+          <ColumnEdge column="pads" />
+          {pads.folded ? <ScratchpadsRail /> : <Scratchpads />}
+        </aside>
         <Overlays />
       </div>
     );
