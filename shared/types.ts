@@ -515,16 +515,6 @@ export interface ExtLaunchRequest {
    * project's base.
    */
   base?: string;
-  /**
-   * The Trello card (its id) the task is about: once launched, the hub moves it to its
-   * board's Doing list and comments on it, with the Trello account of Settings › Trello.
-   */
-  card?: string;
-  /**
-   * The GitHub issue the task is about, never with `card`: once launched, the hub assigns it
-   * to the user of Settings › GitHub and comments on it.
-   */
-  issue?: { repo: string; number: number };
 }
 
 export interface ExtLaunchResult {
@@ -539,10 +529,6 @@ export interface ExtLaunchResult {
   pane: string;
   /** The space was made for this task. */
   createdSpace: boolean;
-  /** What happened to the card of the request, if it had one. */
-  trello?: TrelloAfterLaunch;
-  /** What happened to the issue of the request, if it had one. */
-  github?: GitHubAfterLaunch;
   /** Something to tell the user about the launch: the worktree's branch already existed, so the base was not applied. */
   notice?: string;
 }
@@ -697,6 +683,8 @@ export type TaskEdit = Omit<TaskRequest, 'origin' | 'run'>;
 export interface TaskAddResult {
   task: BoardTask;
   place?: number;
+  /** Launched at once: what its card or issue went through, «tarjeta movida a Doing» or «issue asignado»; missing when it did not (its warnings say why). */
+  followed?: string;
 }
 
 /** POST /api/tasks/:id/move: Doing to Done, or Done back to Doing. */

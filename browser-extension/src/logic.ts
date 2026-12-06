@@ -1,12 +1,15 @@
+import { githubOrigin, trelloOrigin } from '../../shared/board';
 import { issueFromPath, renderIssueTemplate } from '../../shared/github';
 import { renderTemplate } from '../../shared/trello';
 import { itemWorktreeName } from '../../shared/worktree';
-import type { CardInfo, GitHubIssue, LaunchItem } from './types';
+import type { CardInfo, GitHubIssue, LaunchItem, PlaceMemory } from './types';
 
-// What the dialog and the hub share lives in shared/: destinations and the comment in
-// launch.ts, Trello's template and Doing list in trello.ts, GitHub's in github.ts, and the
-// worktree names in worktree.ts. This extension bundles them.
-export { commentText, folderGroups, launchTarget, rememberedChoice, spaceChoices, spaceName, type Destination, type DestinationGroup } from '../../shared/launch';
+// What the dialog, the panel and the hub share lives in shared/: the folders and the comment
+// in launch.ts, a task's origin and what adding it says in board.ts, Trello's template and
+// Doing list in trello.ts, GitHub's in github.ts, and the worktree names in worktree.ts.
+// This extension bundles them.
+export { addedNotices, type AddedNotice } from '../../shared/board';
+export { commentText, folderGroups, folderKey, folderTarget, spaceName, type Destination, type DestinationGroup } from '../../shared/launch';
 export { DEFAULT_TEMPLATE, findDoingList, renderTemplate } from '../../shared/trello';
 export { DEFAULT_GITHUB_TEMPLATE, issueFromPath, parseIssueRef, renderIssueTemplate } from '../../shared/github';
 export { itemWorktreeName, pickBase, worktreeNameProblem, worktreeWindowName } from '../../shared/worktree';
@@ -21,7 +24,7 @@ export function normalizeHubUrl(value: string): string {
 /** A Trello card for the dialog: its choices are remembered per board. */
 export function trelloItem(card: CardInfo, template: string): LaunchItem {
   return {
-    ref: { card: card.id },
+    origin: trelloOrigin(card),
     place: `trello:${card.board.id}`,
     title: card.name,
     prompt: renderTemplate(template, card),
@@ -32,7 +35,7 @@ export function trelloItem(card: CardInfo, template: string): LaunchItem {
 /** A GitHub issue for the dialog: its choices are remembered per repository. */
 export function githubItem(issue: GitHubIssue, template: string): LaunchItem {
   return {
-    ref: { issue: { repo: issue.repo, number: issue.number } },
+    origin: githubOrigin(issue),
     place: `github:${issue.repo}`,
     title: issue.title,
     prompt: renderIssueTemplate(template, issue),
@@ -54,4 +57,35 @@ export function issueFromHref(href: string): { repo: string; number: number } | 
 /** Whether a page of github.com is a repository's issue list, whose rows get a button. */
 export function isIssueList(pathname: string): boolean {
   return /^\/[^/]+\/[^/]+\/issues\/?$/.test(pathname);
+}
+
+/** A place's memory as saved: one of before (a folder key in `destination`, an open space in `space` or `destination`) still reads, its space left out. */
+export function placeMemory(raw: unknown): PlaceMemory | undefined {
+  if (!raw || typeof raw !== 'object') return undefined;
+  const r = raw as { host?: unknown; folder?: unknown; destination?: unknown; base?: unknown };
+  if (typeof r.host !== 'string') return undefined;
+  const key = typeof r.folder === 'string' ? r.folder : typeof r.destination === 'string' ? r.destination : '';
+  const m: PlaceMemory = { host: r.host, folder: /^(folder|sub):/.test(key) ? key : '' };
+  if (typeof r.base === 'string') m.base = r.base;
+  return m;
+}
+
+/** A place's memory after a task added there: a task without a worktree keeps the base remembered for the next one. */
+export function rememberPlace(prev: PlaceMemory | undefined, choice: { host: string; folder: string; worktree: boolean; base?: string }): PlaceMemory {
+  const base = choice.worktree && choice.base ? choice.base : prev?.base;
+  return base ? { host: choice.host, folder: choice.folder, base } : { host: choice.host, folder: choice.folder };
+}
+
+/** What a failed answer of the hub tells the owner: the hub's own words, or a hub older than the call, or the options to fix. */
+export function hubFailure(status: number, body: string, tooOld: string): { message: string; setup: boolean } {
+  if (status === 401) return { message: 'twb no acepta el token: genera otro en Ajustes › Extensión y pégalo en las opciones.', setup: true };
+  if (status === 404) return { message: tooOld, setup: false };
+  try {
+    const data = JSON.parse(body) as { error?: unknown; message?: unknown };
+    const said = typeof data.error === 'string' ? data.error : typeof data.message === 'string' ? data.message : '';
+    if (said) return { message: said, setup: false };
+  } catch {
+    // Not JSON: a proxy's page, say.
+  }
+  return { message: `twb: ${body.trim() || `HTTP ${status}`}`, setup: false };
 }

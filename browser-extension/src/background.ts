@@ -1,20 +1,10 @@
-import { githubItem, parseIssueRef, trelloItem } from './logic';
+import { folderKey, githubItem, hubFailure, parseIssueRef, rememberPlace, trelloItem } from './logic';
 import { hubPattern, loadMemory, loadSettings, saveMemory } from './settings';
 import type { GitHubIssueContext, TrelloCardContext } from '../../shared/types';
-import type { BranchList, ExtLaunchResult, ExtTargets, LaunchContext, LaunchItem, Reply, Request, Settings, Source } from './types';
+import type { BranchList, ExtTargets, LaunchContext, LaunchItem, Reply, Request, Settings, Source, TaskAddResult } from './types';
 
 /** A problem the options page fixes: the dialog offers to open it. */
 class SetupError extends Error {}
-
-async function readError(res: Response): Promise<string> {
-  const text = await res.text().catch(() => '');
-  try {
-    const data = JSON.parse(text) as { error?: string; message?: string };
-    return data.error ?? data.message ?? text;
-  } catch {
-    return text || `HTTP ${res.status}`;
-  }
-}
 
 // ---------------------------------------------------------------- twb
 
@@ -33,17 +23,18 @@ async function hub<T>(s: Settings, path: string, body?: unknown, tooOld = 'El pa
   } catch {
     throw new Error(`No se pudo conectar con twb en ${s.hubUrl}. ¿Estás en la tailnet o en la LAN?`);
   }
-  if (res.status === 401) throw new SetupError('twb no acepta el token: genera otro en Ajustes › Extensión y pégalo en las opciones.');
-  if (res.status === 404) throw new Error(tooOld);
-  if (!res.ok) throw new Error(`twb: ${await readError(res)}`);
+  if (!res.ok) {
+    const failure = hubFailure(res.status, await res.text().catch(() => ''), tooOld);
+    throw failure.setup ? new SetupError(failure.message) : new Error(failure.message);
+  }
   return (await res.json()) as T;
 }
 
 // ---------------------------------------------------------------- requests
 
-// Trello and GitHub are the panel's business: it reads the card or the issue and, once the
-// task runs, moves the card to Doing or assigns the issue, and comments, with the accounts of
-// its Settings › Trello and Settings › GitHub.
+// Trello and GitHub are the panel's business: it reads the card or the issue and keeps the
+// task on its «Tareas» board; once the task runs, it moves the card to Doing or assigns the
+// issue, and comments, with the accounts of its Settings › Trello and Settings › GitHub.
 
 /** The card or issue a button is about, as the panel reads it. */
 async function readItem(s: Settings, source: Source): Promise<LaunchItem> {
@@ -65,14 +56,13 @@ async function context(source: Source): Promise<LaunchContext> {
   return { item, targets, remembered: memory.places[item.place], skipPermissions: memory.skipPermissions, worktree: memory.worktree };
 }
 
-async function launch(req: Extract<Request, { type: 'launch' }>): Promise<ExtLaunchResult> {
+/** A task on the board, to the queue or run now; the place remembers where it went once the hub has it. */
+async function add(req: Extract<Request, { type: 'add' }>): Promise<TaskAddResult> {
   const s = await loadSettings();
-  const result = await hub<ExtLaunchResult>(s, '/api/ext/launch', { ...req.req, ...req.item.ref });
+  const result = await hub<TaskAddResult>(s, '/api/ext/tasks', { ...req.req, origin: req.item.origin }, 'El panel de twb es anterior al tablero de tareas: actualízalo.');
   const memory = await loadMemory();
   const place = req.item.place;
-  // A launch without a worktree, or without a base, keeps the base remembered for the next one.
-  const base = req.req.worktree && req.req.base ? req.req.base : memory.places[place]?.base;
-  memory.places[place] = { host: req.req.host, destination: req.destination, space: req.space, base };
+  memory.places[place] = rememberPlace(memory.places[place], { host: req.req.host, folder: folderKey(req.req.target), worktree: req.worktree, base: req.req.base });
   memory.skipPermissions = req.req.skipPermissions === true;
   memory.worktree = req.worktree;
   await saveMemory(memory);
@@ -118,8 +108,8 @@ async function handle(msg: Request): Promise<unknown> {
   switch (msg.type) {
     case 'context':
       return context(msg.source);
-    case 'launch':
-      return launch(msg);
+    case 'add':
+      return add(msg);
     case 'branches':
       return branches(msg);
     case 'openOptions':

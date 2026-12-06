@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'preact/hooks';
-import { columnName, openTaskOf } from '../../../shared/board';
+import { columnName, githubOrigin, openTaskOf } from '../../../shared/board';
 import type { GitHubInfo, GitHubIssueSummary, GitHubRepo, TaskOrigin, TrelloBoard, TrelloList } from '../../../shared/types';
 import { api } from '../api';
 import { prefs, setPref } from '../prefs';
@@ -196,7 +196,7 @@ function PlaceItems({ place, pick, back, close }: { place: Place; pick: (i: Item
     }
     if (!issues) return null;
     return issues.map((i) => ({
-      origin: { kind: 'github', repo: i.repo, number: i.number, title: i.title, url: i.url },
+      origin: githubOrigin(i),
       number: i.number,
       labels: i.labels,
       people: i.assignees,

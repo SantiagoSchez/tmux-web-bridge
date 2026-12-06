@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { commentText, findDoingList, folderGroups, githubItem, issueFromHref, isIssueList, launchTarget, normalizeHubUrl, rememberedChoice, renderTemplate, spaceChoices, spaceName, trelloItem } from './logic';
-import type { CardInfo, ExtHostTargets, GitHubIssue } from './types';
+import { addedNotices, commentText, findDoingList, folderGroups, folderTarget, githubItem, hubFailure, issueFromHref, isIssueList, normalizeHubUrl, placeMemory, rememberPlace, renderTemplate, spaceName, trelloItem } from './logic';
+import type { BoardTask, CardInfo, ExtHostTargets, GitHubIssue, TaskAddResult } from './types';
 
 const card: CardInfo = {
   id: '6abb70733ab5a46e5b4f1f65',
@@ -56,11 +56,7 @@ const host: ExtHostTargets = {
   ],
 };
 
-test('destinations: the open spaces by name, and the folders, each with subfolders on its own, then the loose ones', () => {
-  assert.deepEqual(spaceChoices(host), [
-    { key: 'space:blog', label: 'blog', id: '$1' },
-    { key: 'space:twb', label: 'twb', id: '$2' },
-  ]);
+test('the folders: each with subfolders on its own, then the loose ones, the open ones said so', () => {
   const groups = folderGroups(host);
   assert.deepEqual(
     groups.map((g) => g.label),
@@ -83,26 +79,31 @@ test('a folder is open when a space has the name tmux gives it', () => {
   assert.equal(spaceName('a.b:c'), 'a-b-c');
 });
 
-test('the target: the folder\'s space, an open space where it is, or an open space in a folder', () => {
-  const sub = 'sub:~/Proyectos\napi.v2';
-  assert.deepEqual(launchTarget(host, '', sub), { folder: '~/Proyectos', sub: 'api.v2' });
-  assert.deepEqual(launchTarget(host, 'space:twb', ''), { session: '$2' });
-  assert.deepEqual(launchTarget(host, 'space:twb', sub), { session: '$2', folder: '~/Proyectos', sub: 'api.v2' });
-  assert.equal(launchTarget(host, '', ''), undefined);
-  assert.equal(launchTarget(host, 'space:cerrado', ''), undefined);
-  assert.equal(launchTarget(host, 'space:twb', 'folder:~/no-esta'), undefined);
+test('a task goes in a folder of the machine, never in an open space', () => {
+  assert.deepEqual(folderTarget(host, 'sub:~/Proyectos\napi.v2'), { folder: '~/Proyectos', sub: 'api.v2' });
+  assert.deepEqual(folderTarget(host, 'folder:~/dotfiles'), { folder: '~/dotfiles' });
+  assert.equal(folderTarget(host, ''), undefined);
+  assert.equal(folderTarget(host, 'space:twb'), undefined);
+  assert.equal(folderTarget(host, 'folder:~/no-esta'), undefined);
 });
 
-test('a remembered destination of before, a space or a folder alone, still reads', () => {
-  assert.deepEqual(rememberedChoice({ destination: 'space:twb' }), { space: 'space:twb', folder: '' });
-  assert.deepEqual(rememberedChoice({ destination: 'folder:~/dotfiles' }), { space: '', folder: 'folder:~/dotfiles' });
-  assert.deepEqual(rememberedChoice({ destination: 'folder:~/dotfiles', space: 'space:twb' }), { space: 'space:twb', folder: 'folder:~/dotfiles' });
-  assert.deepEqual(rememberedChoice(undefined), { space: '', folder: '' });
+test('the memory of a place keeps the machine, the folder and the base, and no space', () => {
+  const first = rememberPlace(undefined, { host: 'mac', folder: 'folder:~/dotfiles', worktree: true, base: 'develop' });
+  assert.deepEqual(first, { host: 'mac', folder: 'folder:~/dotfiles', base: 'develop' });
+  // A task without a worktree keeps the base for the next one.
+  assert.deepEqual(rememberPlace(first, { host: 'linux-box', folder: 'sub:~/Proyectos\ntwb', worktree: false, base: 'main' }), { host: 'linux-box', folder: 'sub:~/Proyectos\ntwb', base: 'develop' });
 });
 
-test('a machine without spaces or readable folders offers nothing', () => {
-  const none = { ...host, spaces: [], folders: undefined };
-  assert.deepEqual([spaceChoices(none), folderGroups(none)], [[], []]);
+test('a memory of before, with an open space, still reads: its folder, or none when it was a space alone', () => {
+  assert.deepEqual(placeMemory({ host: 'mac', destination: 'folder:~/dotfiles', space: 'space:twb', base: 'develop' }), { host: 'mac', folder: 'folder:~/dotfiles', base: 'develop' });
+  assert.deepEqual(placeMemory({ host: 'mac', destination: 'space:twb' }), { host: 'mac', folder: '' });
+  assert.deepEqual(placeMemory({ host: 'mac', folder: 'sub:~/Proyectos\ntwb' }), { host: 'mac', folder: 'sub:~/Proyectos\ntwb' });
+  assert.equal(placeMemory({ folder: 'folder:~/x' }), undefined);
+  assert.equal(placeMemory('mac'), undefined);
+});
+
+test('a machine without readable folders offers nothing', () => {
+  assert.deepEqual(folderGroups({ ...host, spaces: [], folders: undefined }), []);
 });
 
 test('the comment on the card', () => {
@@ -128,9 +129,9 @@ const issue: GitHubIssue = {
   state: 'open',
 };
 
-test('a card is launched as a card of its board, with its prompt and worktree', () => {
+test('a card is a task of its board, with its prompt and worktree', () => {
   assert.deepEqual(trelloItem(card, 'Haz la tarjeta {url}'), {
-    ref: { card: '6abb70733ab5a46e5b4f1f65' },
+    origin: { kind: 'trello', card: '6abb70733ab5a46e5b4f1f65', shortLink: 'aB3xYz9q', idShort: 142, board: { id: 'b1', name: 'Producto' }, title: 'Arreglar el login', url: 'https://trello.com/c/aB3xYz9q' },
     place: 'trello:b1',
     title: 'Arreglar el login',
     prompt: 'Haz la tarjeta https://trello.com/c/aB3xYz9q',
@@ -138,9 +139,9 @@ test('a card is launched as a card of its board, with its prompt and worktree', 
   });
 });
 
-test('an issue is launched as an issue of its repository, so two issues of one repository share the remembered choice', () => {
+test('an issue is a task of its repository, so two issues of one repository share the remembered choice', () => {
   assert.deepEqual(githubItem(issue, 'Haz el issue {url} ({repo}#{number})'), {
-    ref: { issue: { repo: 'acme/shop', number: 42 } },
+    origin: { kind: 'github', repo: 'acme/shop', number: 42, title: 'Arreglar el login en móvil', url: 'https://github.com/acme/shop/issues/42' },
     place: 'github:acme/shop',
     title: 'Arreglar el login en móvil',
     prompt: 'Haz el issue https://github.com/acme/shop/issues/42 (acme/shop#42)',
@@ -165,4 +166,51 @@ test("only a repository's issue list gets a button on each row", () => {
   assert.equal(isIssueList('/acme/shop/issues/42'), false);
   assert.equal(isIssueList('/acme/shop/pulls'), false);
   assert.equal(isIssueList('/acme/shop'), false);
+});
+
+const task: BoardTask = {
+  id: 't1',
+  origin: { kind: 'github', repo: 'acme/shop', number: 42, title: 'Arreglar el login en móvil', url: 'https://github.com/acme/shop/issues/42' },
+  host: 'linux-box',
+  target: { folder: '~/shop' },
+  prompt: 'Haz el issue',
+  skipPermissions: false,
+  column: 'inbox',
+  addedAt: 0,
+  warnings: [],
+};
+
+test('a queued task says its place in the Inbox of its machine', () => {
+  assert.deepEqual(addedNotices({ task, place: 3 }, 'linux-box'), [{ text: 'En la cola de linux-box: puesto 3 del Inbox', kind: 'ok' }]);
+});
+
+test('a task launched at once says its machine, space and window, what its issue went through, and its warnings', () => {
+  const launched: TaskAddResult = {
+    task: { ...task, column: 'doing', window: { session: '$1', space: 'shop', window: '@4', windowName: 'Arreglar el login en móvil', pane: '%9', serverPid: 100 }, warnings: ['GitHub no ha dejado el comentario'] },
+    followed: 'issue asignado',
+  };
+  assert.deepEqual(addedNotices(launched, 'linux-box'), [
+    { text: 'Lanzada en linux-box › shop · ventana «Arreglar el login en móvil» · issue asignado', kind: 'ok' },
+    { text: 'GitHub no ha dejado el comentario', kind: 'warn' },
+  ]);
+});
+
+test('a task that could not launch says why: it is back in the Inbox', () => {
+  assert.deepEqual(addedNotices({ task: { ...task, error: 'linux-box no está conectada' } }, 'linux-box'), [{ text: 'No se ha podido lanzar: linux-box no está conectada. Sigue en el Inbox.', kind: 'error' }]);
+});
+
+const OLD = 'El panel de twb es anterior al tablero de tareas: actualízalo.';
+
+test("the hub's refusal of a second task on the same issue is shown with its own words", () => {
+  assert.deepEqual(hubFailure(409, JSON.stringify({ error: 'El issue ya tiene una tarea en Inbox' }), OLD), { message: 'El issue ya tiene una tarea en Inbox', setup: false });
+});
+
+test('a 404 is a hub older than the board; a 401 is fixed in the options', () => {
+  assert.deepEqual(hubFailure(404, 'Not Found', OLD), { message: OLD, setup: false });
+  assert.equal(hubFailure(401, '', OLD).setup, true);
+});
+
+test("a hub's answer that is not JSON still says something", () => {
+  assert.deepEqual(hubFailure(502, 'Bad Gateway', OLD), { message: 'twb: Bad Gateway', setup: false });
+  assert.deepEqual(hubFailure(500, '', OLD), { message: 'twb: HTTP 500', setup: false });
 });

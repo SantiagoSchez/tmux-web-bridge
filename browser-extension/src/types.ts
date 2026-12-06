@@ -1,7 +1,7 @@
 // The extension's API in twb (/api/ext/*) is typed in shared/types.ts.
-import type { ExtLaunchRequest, ExtLaunchTarget, ExtTargets } from '../../shared/types';
+import type { ExtLaunchTarget, ExtTargets, TaskOrigin, TaskRequest } from '../../shared/types';
 
-export type { BranchList, ExtHostTargets, ExtLaunchRequest, ExtLaunchResult, ExtLaunchTarget, ExtTargets, GitHubIssue, TrelloCard as CardInfo } from '../../shared/types';
+export type { BoardTask, BranchList, ExtHostTargets, ExtLaunchTarget, ExtTargets, GitHubIssue, TaskAddResult, TaskOrigin, TaskRequest, TrelloCard as CardInfo } from '../../shared/types';
 
 // ---------------------------------------------------------------- the extension's own
 
@@ -18,29 +18,26 @@ export interface Settings {
 /** Where the last task of a place (a Trello board, a GitHub repository) went. */
 export interface PlaceMemory {
   host: string;
-  destination: string;
-  space?: string;
+  /** The folder's key in the folder list (folderKey); '' when none. */
+  folder: string;
+  /** The last base branch of a worktree. */
   base?: string;
 }
 
 /** The last choice of the launch dialog: per place, and the checkboxes for all. */
 export interface Memory {
-  /**
-   * By place (`trello:<board id>`, `github:<owner>/<repo>`). destination: the folder's key ('' for
-   * the space's own); space: the open space's ('' for the folder's); base: the last base branch of a worktree.
-   */
+  /** By place: `trello:<board id>`, `github:<owner>/<repo>`. */
   places: Record<string, PlaceMemory>;
   skipPermissions: boolean;
   worktree: boolean;
 }
 
-/** What the button of a page launches a task on. */
+/** What the button of a page adds a task on. */
 export type Source = { kind: 'trello'; cardId: string } | { kind: 'github'; repo: string; number: number };
 
-/** A card or an issue, as the dialog shows it and the launch sends it. */
+/** A card or an issue, as the dialog shows it and the task carries it. */
 export interface LaunchItem {
-  /** What the launch request carries about it. */
-  ref: Pick<ExtLaunchRequest, 'card' | 'issue'>;
+  origin: TaskOrigin;
   /** Where the dialog's choices are remembered: `trello:<board id>` or `github:<owner>/<repo>`. */
   place: string;
   title: string;
@@ -62,7 +59,8 @@ export interface LaunchContext {
 /** From the content script to the service worker. */
 export type Request =
   | { type: 'context'; source: Source }
-  | { type: 'launch'; item: LaunchItem; req: ExtLaunchRequest; destination: string; space: string; worktree: boolean }
+  /** A task on the item, to the queue or run now; answers a TaskAddResult. */
+  | { type: 'add'; item: LaunchItem; req: Omit<TaskRequest, 'origin'>; worktree: boolean }
   /** The branches of origin of a launch target's repository, for a new worktree's base. */
   | { type: 'branches'; host: string; target: ExtLaunchTarget }
   | { type: 'openOptions' }

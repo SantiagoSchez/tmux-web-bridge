@@ -225,7 +225,7 @@ export class TaskBoard extends EventEmitter {
     this.tasks.push(task);
     this.save();
     console.log(`[tareas] ${task.origin.title}: añadida ${run === 'now' ? 'para ejecutar ya' : 'a la cola'} en ${task.host}`);
-    if (run === 'now') return { task: await this.launch(task) };
+    if (run === 'now') return this.launch(task);
     return { task: structuredClone(task), place: inboxOrder(this.tasks).findIndex((t) => t.id === task.id) + 1 };
   }
 
@@ -249,7 +249,7 @@ export class TaskBoard extends EventEmitter {
     this.notLaunching(t);
     if (t.column !== 'inbox') throw new BoardError('La tarea ya se ha lanzado', 409);
     this.checkTarget(t);
-    return this.launch(t);
+    return (await this.launch(t)).task;
   }
 
   /** Removes an Inbox or Done task; its card or issue is left as it is. */
@@ -366,9 +366,11 @@ export class TaskBoard extends EventEmitter {
   /**
    * Launches an Inbox task: saved as launching first; the card is read while the window opens,
    * the issue before (a pull request launches nothing); then the task is in Doing and its card
-   * or issue follows, or it is back in the Inbox with the error.
+   * or issue follows, or it is back in the Inbox with the error. Answers the task, and what
+   * its card or issue went through.
    */
-  private async launch(t: BoardTask): Promise<BoardTask> {
+  private async launch(t: BoardTask): Promise<{ task: BoardTask; followed?: string }> {
+    let followed: string | undefined;
     t.launching = true;
     delete t.error;
     delete t.waiting;
@@ -401,6 +403,8 @@ export class TaskBoard extends EventEmitter {
       console.log(`[tareas] ${o.title}: lanzada en ${t.host} › ${r.space} (${r.window})`);
       this.emit('launch', structuredClone(t), r);
       const after = readCard ? await this.deps.trello.afterLaunch(await readCard, r) : await this.deps.github.afterLaunch(readIssue!, r);
+      if ('movedTo' in after && after.movedTo) followed = `tarjeta movida a ${after.movedTo}`;
+      if ('assigned' in after && after.assigned) followed = 'issue asignado';
       if (after.warnings.length) {
         t.warnings = [...t.warnings, ...after.warnings];
         this.save();
@@ -411,6 +415,6 @@ export class TaskBoard extends EventEmitter {
       this.save();
       console.log(`[tareas] ${o.title}: no se pudo lanzar (${t.error})`);
     }
-    return structuredClone(t);
+    return followed ? { task: structuredClone(t), followed } : { task: structuredClone(t) };
   }
 }

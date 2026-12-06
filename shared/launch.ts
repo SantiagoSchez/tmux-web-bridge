@@ -1,8 +1,8 @@
 // What the hub, the panel and the browser extension share about launching a Claude on any
-// work item (a Trello card, a GitHub issue): where a task can go on a machine, and the
+// work item (a Trello card, a GitHub issue): the folders a task can go in on a machine, and the
 // comment left on the item. The extension bundles this file; the rest import it.
 
-import type { ExtHostTargets, ExtLaunchResult, ExtLaunchTarget } from './types.js';
+import type { ExtHostTargets, ExtLaunchResult } from './types.js';
 
 /** The space twb opens for a folder: tmux rejects '.' and ':' in session names. */
 export function spaceName(name: string): string {
@@ -20,21 +20,6 @@ export interface Destination {
 export interface DestinationGroup {
   label: string;
   items: Destination[];
-}
-
-/** One open space of the destination's space list. */
-export interface SpaceChoice {
-  /** Stable across restarts (a space by its name), for remembering it. */
-  key: string;
-  label: string;
-  id: string;
-}
-
-/** The open spaces a task can get a new window in, by name. */
-export function spaceChoices(host: ExtHostTargets): SpaceChoice[] {
-  return [...host.spaces]
-    .sort((a, b) => a.name.localeCompare(b.name, 'es'))
-    .map((s) => ({ key: `space:${s.name}`, label: s.name, id: s.id }));
 }
 
 /**
@@ -62,24 +47,14 @@ export function folderGroups(host: ExtHostTargets, tagOpen = true): DestinationG
   return groups;
 }
 
-/**
- * Where the two choices launch a task: in the folder's space (opened or reused) when no
- * open space is picked, a new window of the open space in its current folder when no
- * folder is, or a new window of it in the folder. Undefined while neither is (or one is gone).
- */
-export function launchTarget(host: ExtHostTargets, spaceKey: string, folderKey: string): ExtLaunchTarget | undefined {
-  const space = spaceKey ? spaceChoices(host).find((s) => s.key === spaceKey) : undefined;
-  const folder = folderKey ? folderGroups(host).flatMap((g) => g.items).find((d) => d.key === folderKey) : undefined;
-  if ((spaceKey && !space) || (folderKey && !folder)) return undefined;
-  if (space) return folder ? { session: space.id, ...folder.target } : { session: space.id };
-  return folder?.target;
+/** A folder's key in the folder list: its path, or the folder with subfolders and the one inside it. */
+export function folderKey(t: { folder: string; sub?: string }): string {
+  return t.sub ? `sub:${t.folder}\n${t.sub}` : `folder:${t.folder}`;
 }
 
-/** A remembered destination as the two choices; one of before (a space or a folder alone) still reads. */
-export function rememberedChoice(r: { destination: string; space?: string } | undefined): { space: string; folder: string } {
-  if (!r) return { space: '', folder: '' };
-  if (r.space !== undefined) return { space: r.space, folder: r.destination };
-  return r.destination.startsWith('space:') ? { space: r.destination, folder: '' } : { space: '', folder: r.destination };
+/** The folder a task goes in, from its key in the list; undefined when the machine no longer has it. */
+export function folderTarget(host: ExtHostTargets, key: string): { folder: string; sub?: string } | undefined {
+  return key ? folderGroups(host).flatMap((g) => g.items).find((d) => d.key === key)?.target : undefined;
 }
 
 /** The comment left on the Trello card a task runs on (an issue gets `issueCommentText`). */

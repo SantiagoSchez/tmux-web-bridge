@@ -45,7 +45,7 @@ interface Rig {
  * A board over `dir` with a fake launcher (a window per launch, on the tmux server of pid 100)
  * and fake Trello and GitHub services, the third-party boundaries: each notes its calls.
  */
-function rig(dir: string, over: { trelloReady?: boolean; pullRequest?: number } = {}): Rig {
+function rig(dir: string, over: { trelloReady?: boolean; pullRequest?: number; assigned?: boolean } = {}): Rig {
   const launched: Rig['launched'] = [];
   const calls: string[] = [];
   const settings: TaskSettings = { maxRunning: 3, maxPerMachine: 2, paused: false };
@@ -93,6 +93,7 @@ function rig(dir: string, over: { trelloReady?: boolean; pullRequest?: number } 
       },
       afterLaunch: async (read) => {
         calls.push(`github doing ${read.issue?.number}`);
+        if (over.assigned) return { assigned: true, commented: true, warnings: [] };
         return { assigned: false, commented: true, warnings: ['GitHub no ha asignado el issue a octocat'] };
       },
       afterDone: async (repo, number) => {
@@ -249,6 +250,18 @@ test(
     const r = rig(dir);
     const { task } = await r.board.add(request(ISSUE, 'now'));
     assert.deepEqual(task.warnings, ['GitHub no ha asignado el issue a octocat']);
+  }),
+);
+
+test(
+  '«Ejecutar ya» answers what happened to its card or issue: moved to Doing, or assigned; nothing when it was not',
+  withDir(async (dir) => {
+    const r = rig(dir, { assigned: true });
+    assert.equal((await r.board.add(request(CARD, 'now'))).followed, 'tarjeta movida a Doing');
+    assert.equal((await r.board.add(request(ISSUE, 'now'))).followed, 'issue asignado');
+    const other = rig(mkdtempSync(join(dir, 'b-')));
+    assert.equal((await other.board.add(request(ISSUE, 'now'))).followed, undefined);
+    assert.equal((await other.board.add(request(issue(7)))).followed, undefined);
   }),
 );
 

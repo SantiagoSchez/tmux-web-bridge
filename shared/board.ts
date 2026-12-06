@@ -1,4 +1,4 @@
-import type { BoardTask, HostStatus, TaskColumn, TaskOrigin, TaskSettings } from './types.js';
+import type { BoardTask, GitHubIssue, HostStatus, TaskAddResult, TaskColumn, TaskOrigin, TaskSettings, TrelloCard } from './types.js';
 
 // The rules of the «Tareas» board that the hub applies and the panel shows: which Inbox
 // task the queue launches next and why the others wait, the duplicate rule, the moves
@@ -28,6 +28,38 @@ export function sanitizeTaskSettings(raw: unknown, previous: TaskSettings): Task
     maxPerMachine: isLimit(r.maxPerMachine) ? r.maxPerMachine : previous.maxPerMachine,
     paused: typeof r.paused === 'boolean' ? r.paused : previous.paused,
   };
+}
+
+/** A Trello card as the origin of a task. */
+export function trelloOrigin(card: TrelloCard): TaskOrigin {
+  return { kind: 'trello', card: card.id, shortLink: card.shortLink, idShort: card.idShort, board: card.board, title: card.name, url: card.url };
+}
+
+/** A GitHub issue as the origin of a task. */
+export function githubOrigin(issue: Pick<GitHubIssue, 'repo' | 'number' | 'title' | 'url'>): TaskOrigin {
+  return { kind: 'github', repo: issue.repo, number: issue.number, title: issue.title, url: issue.url };
+}
+
+/** One notice of adding a task: `warn` for a warning of its card or issue. */
+export interface AddedNotice {
+  text: string;
+  kind: 'ok' | 'warn' | 'error';
+}
+
+/**
+ * What adding a task tells the owner, in the panel and in the extension: its place in the
+ * Inbox, or where it launched and what its card or issue went through, or why it did not
+ * launch; then the warnings of its card or issue.
+ */
+export function addedNotices(r: TaskAddResult, hostName: string): AddedNotice[] {
+  const t = r.task;
+  const out: AddedNotice[] = [];
+  if (r.place !== undefined) out.push({ text: `En la cola de ${hostName}: puesto ${r.place} del Inbox`, kind: 'ok' });
+  else if (t.column === 'doing' && t.window) {
+    out.push({ text: `Lanzada en ${hostName} › ${t.window.space} · ventana «${t.window.windowName}»${r.followed ? ` · ${r.followed}` : ''}`, kind: 'ok' });
+  } else if (t.error) out.push({ text: `No se ha podido lanzar: ${t.error.replace(/\.$/, '')}. Sigue en el Inbox.`, kind: 'error' });
+  for (const w of t.warnings) out.push({ text: w, kind: 'warn' });
+  return out;
 }
 
 /** What a card or an issue is known by on the board: a card by its id, an issue by its repository and number. */

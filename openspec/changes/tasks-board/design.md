@@ -220,7 +220,7 @@ Each item carries whether it has a task in Inbox or Doing, from the board. The s
 
 **Context.** Ctrl+Enter launches today; the dialog now has two actions.
 
-**Decision.** The dialog shows «A la cola» and «Ejecutar ya». Ctrl+Enter (Cmd+Enter) does what «Ejecutar ya» does, as it launches today. `background.ts` posts to `/api/ext/tasks`. The toast says the task's place in the Inbox, or the machine and window it launched on, plus the warnings. The dialog drops the open-space choice (D2) and remembers machine, folder and base per board or repository.
+**Decision.** The dialog shows «A la cola» and «Ejecutar ya». Ctrl+Enter (Cmd+Enter) does what «Ejecutar ya» does, as it launches today. `background.ts` posts to `/api/ext/tasks`. The toast says the task's place in the Inbox, or the machine and window it launched on and what its card or issue went through (`TaskAddResult.followed`: moved to Doing, assigned), plus the warnings. The panel's form says the same, through `addedNotices` in `shared/board.ts`. The dialog drops the open-space choice (D2) and remembers machine, folder and base per board or repository.
 
 **Consequences.** The specs of `trello-launch-dialog` and `browser-extension` keep their Ctrl+Enter scenario with «Ejecutar ya».
 

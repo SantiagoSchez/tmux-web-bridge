@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import { DEFAULT_GITHUB_TEMPLATE, renderIssueTemplate } from '../../../shared/github';
-import { folderGroups } from '../../../shared/launch';
+import { addedNotices } from '../../../shared/board';
+import { folderGroups, folderKey } from '../../../shared/launch';
 import { DEFAULT_TEMPLATE, renderTemplate } from '../../../shared/trello';
 import type { BoardTask, ExtHostTargets, ExtTargets, TaskAddResult, TaskEdit, TaskOrigin, TaskRequest } from '../../../shared/types';
 import { itemWorktreeName, worktreeNameProblem } from '../../../shared/worktree';
@@ -27,9 +28,6 @@ export function originPlace(o: TaskOrigin): string {
 /** Its number as the board shows it: #12. */
 export const originNumber = (o: TaskOrigin): number => (o.kind === 'trello' ? o.idShort : o.number);
 
-/** A folder of «Nuevo espacio» as the key of the form's folder list (see folderGroups). */
-const folderKey = (t: { folder: string; sub?: string }) => (t.sub ? `sub:${t.folder}\n${t.sub}` : `folder:${t.folder}`);
-
 /** The prompt of a new task, from the template of Ajustes › Trello or Ajustes › GitHub. */
 function defaultPrompt(o: TaskOrigin): string {
   if (o.kind === 'trello') {
@@ -38,13 +36,9 @@ function defaultPrompt(o: TaskOrigin): string {
   return renderIssueTemplate(hubSettings.value?.githubPromptTemplate ?? DEFAULT_GITHUB_TEMPLATE, { url: o.url, title: o.title, number: o.number, repo: o.repo });
 }
 
-/** The answer of a new task, as a notice: its place in the queue, where it runs, or why it did not launch. */
+/** The answer of a new task, as notices: its place in the queue, where it runs, or why it did not launch; then its warnings. */
 function reportAdded(r: TaskAddResult, hostName: string): void {
-  const t = r.task;
-  if (r.place !== undefined) toast(`En la cola de ${hostName}: puesto ${r.place} del Inbox`);
-  else if (t.column === 'doing' && t.window) toast(`Lanzada en ${hostName} › ${t.window.space}`);
-  else if (t.error) toast(`No se ha podido lanzar: ${t.error}`, 'error');
-  for (const w of t.warnings) toast(w, 'error');
+  for (const n of addedNotices(r, hostName)) toast(n.text, n.kind === 'ok' ? 'info' : 'error');
 }
 
 /**

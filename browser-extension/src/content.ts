@@ -1,11 +1,12 @@
-import { folderGroups, issueFromHref, issueFromPath, isIssueList, launchTarget, pickBase, rememberedChoice, spaceChoices, worktreeNameProblem, worktreeWindowName } from './logic';
-import type { BranchList, ExtHostTargets, ExtLaunchResult, LaunchContext, Reply, Request, Source } from './types';
+import { addedNotices, folderGroups, folderTarget, issueFromHref, issueFromPath, isIssueList, pickBase, worktreeNameProblem } from './logic';
+import type { BranchList, ExtHostTargets, LaunchContext, Reply, Request, Source, TaskAddResult } from './types';
 import { DIALOG_CSS, GITHUB_PAGE_CSS, TRELLO_PAGE_CSS } from './styles';
 
 // On trello.com, a button on every card of the board (shown on hover); on github.com, one
 // beside an issue's title and one on each row of a repository's issue list (shown on hover).
-// Each opens the launch dialog. Everything else (twb, and through it Trello and GitHub)
-// happens in the service worker. One dialog for both sites, one adapter per site.
+// Each opens the task dialog, which adds the card or the issue to twb's «Tareas» board, to
+// the queue or run now. Everything else (twb, and through it Trello and GitHub) happens in
+// the service worker. One dialog for both sites, one adapter per site.
 
 const ICON = `<svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M2.5 3.5h11a1 1 0 0 1 1 1v7a1 1 0 0 1-1 1h-11a1 1 0 0 1-1-1v-7a1 1 0 0 1 1-1Zm0 1.5v6.5h11V5h-11Zm1.7 1.2 2.3 1.8-2.3 1.8-.9-1.1L4.5 8l-1.2-.9.9-.9ZM7.5 9.5h3.5V11H7.5V9.5Z"/></svg>`;
 
@@ -70,7 +71,7 @@ function openDialog(source: Source, fallbackName: string): void {
   const r = shadow();
   const body = el('div', { class: 'body' }, el('p', { class: 'muted' }, source.kind === 'trello' ? 'Cargando máquinas y tarjeta…' : 'Cargando máquinas e issue…'));
   const footer = el('footer');
-  const title = el('h2', { id: 'twb-title' }, 'Lanzar con Claude');
+  const title = el('h2', { id: 'twb-title' }, 'Añadir una tarea a twb');
   const sub = el('p', { class: 'card-name' }, fallbackName);
   const dialog = el('div', { class: 'dialog', role: 'dialog' }, el('header', {}, title, sub), body, footer);
   dialog.setAttribute('aria-modal', 'true');
@@ -143,7 +144,7 @@ function openDialog(source: Source, fallbackName: string): void {
   }, fail);
 }
 
-/** Fills the dialog with the form. Returns what launches it. */
+/** Fills the dialog with the form. Returns what runs it at once («Ejecutar ya»), for Ctrl+Enter. */
 function buildForm(ctx: LaunchContext, body: HTMLElement, footer: HTMLElement, close: () => void, fail: (err: unknown) => void): () => void {
   const hosts = ctx.targets.hosts;
   const hostSel = el('select', { id: 'twb-host' });
@@ -151,7 +152,6 @@ function buildForm(ctx: LaunchContext, body: HTMLElement, footer: HTMLElement, c
     const o = el('option', { value: h.id, disabled: h.status !== 'ok' }, h.status === 'ok' ? h.name : `${h.name} (sin conexión)`);
     hostSel.append(o);
   }
-  const spaceSel = el('select', { id: 'twb-space' });
   const destSel = el('select', { id: 'twb-dest' });
   const note = el('p', { class: 'muted small' });
   const prompt = el('textarea', { id: 'twb-prompt', rows: 3, value: ctx.item.prompt });
@@ -164,42 +164,15 @@ function buildForm(ctx: LaunchContext, body: HTMLElement, footer: HTMLElement, c
   const baseNote = el('p', { class: 'muted small' });
   const baseAgain = el('button', { type: 'button', class: 'btn' }, 'Volver a leer');
   const baseField = el('div', {}, el('label', { class: 'field' }, el('span', {}, 'Rama base (de origin)'), baseSel, baseNote), baseAgain);
-  const launchBtn = el('button', { type: 'button', class: 'btn primary' }, 'Lanzar');
+  const queueBtn = el('button', { type: 'button', class: 'btn' }, 'A la cola');
+  const nowBtn = el('button', { type: 'button', class: 'btn primary', title: 'Ctrl+Enter' }, 'Ejecutar ya');
 
   const current = () => hosts.find((h) => h.id === hostSel.value);
-  /** The folder list: with an open space picked, its own folder first; without one, a folder is a must. */
-  const fillFolders = (host: ExtHostTargets | undefined, wanted: string) => {
-    const inSpace = !!spaceSel.value;
-    destSel.replaceChildren(el('option', { value: '', disabled: !inSpace }, inSpace ? 'La del espacio (donde esté)' : 'Elige una carpeta…'));
-    for (const g of host ? folderGroups(host, !inSpace) : []) {
-      const group = el('optgroup', { label: g.label });
-      for (const d of g.items) group.append(el('option', { value: d.key }, d.label));
-      destSel.append(group);
-    }
-    destSel.value = wanted;
-    if (destSel.value !== wanted) destSel.value = '';
-  };
-  const fillDestinations = (host: ExtHostTargets | undefined, wanted = { space: '', folder: '' }) => {
-    spaceSel.replaceChildren(el('option', { value: '' }, 'El de la carpeta (nuevo o abierto)'));
-    note.textContent = '';
-    const spaces = host ? spaceChoices(host) : [];
-    if (spaces.length) {
-      const group = el('optgroup', { label: 'Espacios abiertos (ventana nueva)' });
-      for (const s of spaces) group.append(el('option', { value: s.key }, s.label));
-      spaceSel.append(group);
-    }
-    spaceSel.value = wanted.space;
-    if (spaceSel.value !== wanted.space) spaceSel.value = '';
-    fillFolders(host, wanted.folder);
-    if (host?.foldersError) note.textContent = `No se han podido leer las carpetas: ${host.foldersError}`;
-    else if (host && !spaces.length && !folderGroups(host).length) note.textContent = 'Esta máquina no tiene espacios abiertos ni carpetas en Ajustes › Carpetas de twb.';
-    update();
-  };
   const target = () => {
     const host = current();
-    return host && launchTarget(host, spaceSel.value, destSel.value);
+    return host && folderTarget(host, destSel.value);
   };
-  /** The base branch choice follows the destination: read again from the hub when it changes. */
+  /** The base branch choice follows the folder: read again from the hub when it changes. */
   let branchesKey = '';
   let baseReady = false;
   const loadBranches = () => {
@@ -211,24 +184,24 @@ function buildForm(ctx: LaunchContext, body: HTMLElement, footer: HTMLElement, c
     baseNote.textContent = '';
     baseAgain.hidden = true;
     baseSel.disabled = true;
-    baseSel.replaceChildren(el('option', {}, key ? 'Cargando ramas…' : 'Elige primero dónde se lanza'));
+    baseSel.replaceChildren(el('option', {}, key ? 'Cargando ramas…' : 'Elige primero la carpeta'));
     if (!key || !dest) return;
     const settle = (note: string) => {
       baseNote.textContent = note;
       update();
     };
-    /** No branch to pick: the task launches without a base, and the list can be read again. */
+    /** No branch to pick: the task runs without a base, and the list can be read again. */
     const withoutBase = (note: string) => {
       baseSel.append(el('option', { value: '' }, 'Sin rama base'));
       baseReady = true;
       baseAgain.hidden = false;
-      settle(`${note} Puedes lanzar igualmente, sin rama base.`);
+      settle(`${note} Puedes añadirla igualmente, sin rama base.`);
     };
     ask<BranchList>({ type: 'branches', host: hostSel.value, target: dest }).then(
       (list) => {
         if (branchesKey !== key) return;
         baseSel.replaceChildren();
-        if (!list.repo) return settle('La carpeta no es un repositorio git: no se puede lanzar en un worktree.');
+        if (!list.repo) return settle('La carpeta no es un repositorio git: la tarea no puede ir en un worktree.');
         if (!list.branches.length) {
           return withoutBase(list.fetchError ? `No hay ramas de origin: ${list.fetchError.replace(/\.$/, '')}.` : 'origin no tiene ramas de las que partir.');
         }
@@ -245,26 +218,41 @@ function buildForm(ctx: LaunchContext, body: HTMLElement, footer: HTMLElement, c
       },
     );
   };
+  let busy = false;
   const update = () => {
     loadBranches();
     const problem = inWorktree.checked ? worktreeNameProblem(wtName.value.trim()) : null;
     wtField.hidden = !inWorktree.checked;
     baseField.hidden = !inWorktree.checked;
     wtNote.textContent = problem ?? '';
-    launchBtn.disabled = !target() || (!prompt.value.trim() && !inWorktree.checked) || !!problem || (inWorktree.checked && !baseReady);
+    const blocked = busy || !target() || (!prompt.value.trim() && !inWorktree.checked) || !!problem || (inWorktree.checked && !baseReady);
+    queueBtn.disabled = blocked;
+    nowBtn.disabled = blocked;
+  };
+  /** The machine's folders of «Nuevo espacio»: a task goes in one, never in an open space. */
+  const fillFolders = (host: ExtHostTargets | undefined, wanted = '') => {
+    destSel.replaceChildren(el('option', { value: '', disabled: true }, 'Elige una carpeta…'));
+    const groups = host ? folderGroups(host, false) : [];
+    for (const g of groups) {
+      const group = el('optgroup', { label: g.label });
+      for (const d of g.items) group.append(el('option', { value: d.key }, d.label));
+      destSel.append(group);
+    }
+    destSel.value = wanted;
+    if (destSel.value !== wanted) destSel.value = '';
+    note.textContent = '';
+    if (host?.foldersError) note.textContent = `No se han podido leer las carpetas: ${host.foldersError}`;
+    else if (host && !groups.length) note.textContent = 'Esta máquina no tiene carpetas en Ajustes › Carpetas de twb.';
+    update();
   };
 
   const remembered = ctx.remembered && hosts.find((h) => h.id === ctx.remembered!.host && h.status === 'ok');
   const first = remembered ?? hosts.find((h) => h.status === 'ok');
   if (first) hostSel.value = first.id;
-  else note.textContent = 'Ninguna máquina está conectada a twb ahora mismo.';
-  fillDestinations(first, remembered ? rememberedChoice(ctx.remembered) : undefined);
+  fillFolders(first, remembered ? ctx.remembered!.folder : '');
+  if (!first) note.textContent = 'Ninguna máquina está conectada a twb ahora mismo.';
 
-  hostSel.addEventListener('change', () => fillDestinations(current()));
-  spaceSel.addEventListener('change', () => {
-    fillFolders(current(), destSel.value);
-    update();
-  });
+  hostSel.addEventListener('change', () => fillFolders(current()));
   destSel.addEventListener('change', update);
   baseAgain.addEventListener('click', () => {
     branchesKey = '';
@@ -277,7 +265,6 @@ function buildForm(ctx: LaunchContext, body: HTMLElement, footer: HTMLElement, c
 
   body.replaceChildren(
     el('label', { class: 'field' }, el('span', {}, 'Máquina'), hostSel),
-    el('label', { class: 'field' }, el('span', {}, 'Espacio'), spaceSel),
     el('label', { class: 'field' }, el('span', {}, 'Carpeta'), destSel),
     note,
     el('label', { class: 'field' }, el('span', {}, 'Prompt'), prompt),
@@ -286,55 +273,54 @@ function buildForm(ctx: LaunchContext, body: HTMLElement, footer: HTMLElement, c
     baseField,
     el('label', { class: 'check' }, skip, el('span', {}, 'Saltar permisos ', el('code', {}, '--dangerously-skip-permissions'))),
   );
-  footer.append(launchBtn);
-  (target() ? launchBtn : destSel).focus();
+  footer.append(queueBtn, nowBtn);
+  (target() ? nowBtn : destSel).focus();
 
-  const run = async () => {
+  const add = async (run: 'queue' | 'now') => {
     const dest = target();
-    if (!dest || launchBtn.disabled) return;
-    launchBtn.disabled = true;
-    launchBtn.textContent = 'Lanzando…';
+    if (!dest || nowBtn.disabled) return;
+    const btn = run === 'now' ? nowBtn : queueBtn;
+    const label = btn.textContent;
+    busy = true;
+    update();
+    btn.textContent = run === 'now' ? 'Lanzando…' : 'Añadiendo…';
     try {
       const worktree = inWorktree.checked ? wtName.value.trim() : undefined;
-      const r = await ask<ExtLaunchResult>({
-        type: 'launch',
+      const r = await ask<TaskAddResult>({
+        type: 'add',
         item: ctx.item,
-        destination: destSel.value,
-        space: spaceSel.value,
         worktree: inWorktree.checked,
         req: {
           host: hostSel.value,
           target: dest,
           prompt: prompt.value.trim(),
-          name: worktree ? worktreeWindowName(worktree) : ctx.item.title,
           skipPermissions: skip.checked,
           worktree,
           base: worktree && baseSel.value ? baseSel.value : undefined,
+          run,
         },
       });
       close();
-      const movedTo = r.trello?.movedTo;
-      const assigned = r.github?.assigned;
-      toast(`Lanzada en ${r.hostName} › ${r.space} · ventana «${r.windowName}»${movedTo ? ` · movida a ${movedTo}` : ''}${assigned ? ' · issue asignado' : ''}`);
-      if (r.notice) toast(r.notice, 'warn');
-      for (const w of [...(r.trello?.warnings ?? []), ...(r.github?.warnings ?? [])]) toast(w, 'warn');
+      for (const n of addedNotices(r, current()?.name ?? hostSel.value)) toast(n.text, n.kind);
     } catch (err) {
-      launchBtn.textContent = 'Lanzar';
-      launchBtn.disabled = false;
+      busy = false;
+      btn.textContent = label;
+      update();
       if (err instanceof AskError && err.setup) fail(err);
       else toast((err as Error).message, 'error');
     }
   };
-  launchBtn.addEventListener('click', () => void run());
-  return () => void run();
+  queueBtn.addEventListener('click', () => void add('queue'));
+  nowBtn.addEventListener('click', () => void add('now'));
+  return () => void add('now');
 }
 
 // ---------------------------------------------------------------- the buttons on the page
 
-/** A launch button. The site opens what is under it (or starts dragging it) on these: the button keeps them. */
+/** A task button. The site opens what is under it (or starts dragging it) on these: the button keeps them. */
 function launchButton(cls: string, onLaunch: () => void): HTMLButtonElement {
-  const btn = el('button', { type: 'button', class: cls, title: 'Lanzar con Claude (twb)', innerHTML: ICON });
-  btn.setAttribute('aria-label', 'Lanzar con Claude');
+  const btn = el('button', { type: 'button', class: cls, title: 'Añadir una tarea a twb', innerHTML: ICON });
+  btn.setAttribute('aria-label', 'Añadir una tarea a twb');
   btn.draggable = false;
   for (const type of ['pointerdown', 'mousedown', 'mouseup', 'pointerup', 'dragstart']) {
     btn.addEventListener(type, (e) => e.stopPropagation());
