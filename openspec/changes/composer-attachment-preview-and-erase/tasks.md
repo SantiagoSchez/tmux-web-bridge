@@ -70,21 +70,21 @@
 - [x] 8.1 Run `/opsx:verify` and fix what it reports through the artifacts. Done: no requirement left unimplemented; D2 now says the check waits for the cursor to stay 80 ms, and the proposal's impact names the wrapped placeholders; the web scenarios rest on the manual checks of 4.2 and 5.4, the project having no web tests
 - [x] 8.2 Run `/ka:adversarial-review composer-attachment-preview-and-erase`: it applies because the change has a spec delta. Record it with `ka review-rounds record <file> --source pre-pr`, ask its questions in one `AskUserQuestion`, and fix its blockers through the artifacts. Done: recorded as the pre-PR round; no questions; its REQUIRED finding (a seek re-sent while the last was in flight) fixed through D2, D3, two scenarios and tasks 5.6 to 5.9; its suggestions and nitpicks on the pane, the erase's end, the preview and `void` fixed in the same tasks
 - [x] 8.3 Open the pull request with `/ka:commit --pr`. Done: PR #162
-- [ ] 8.4 Run `/ka:review-pr` in rounds until `ka review-rounds gate` passes, and send the pending suggestions to `ka-evaluator`
+- [x] 8.4 Run `/ka:review-pr` in rounds until `ka review-rounds gate` passes, and send the pending suggestions to `ka-evaluator`. Done: three rounds on PR #162; round 1 (R2-01, and R2-02 escalated on the owner's answer) fixed in 5.10 to 5.13, round 2 (R3-01, R3-02) fixed in 5.14 to 5.17, round 3 (final) found no blocker and the gate passed on 3f1df5e; the one suggestion left, R3-03, scored 3 by `ka-evaluator` and dropped
 
 ## 9. Update the feature catalogue
 
 <!-- ka-step: 7 -->
 
-- [ ] 9.1 Run `/ka:update-features composer-attachment-preview-and-erase` for the changed `claude-composer` and `file-explorer` requirements (the removed «The text starts after the attachments» takes its section out)
-- [ ] 9.2 Run `ka features-check --strict` and verify that it exits 0
-- [ ] 9.3 Commit the catalogue with `/ka:commit`
+- [x] 9.1 Run `/ka:update-features composer-attachment-preview-and-erase` for the changed `claude-composer` and `file-explorer` requirements (the removed «The text starts after the attachments» takes its section out). Done: `docs/FEATURES.md`, «El icono de cada fichero», «Los adjuntos se quedan en la caja», «Los adjuntos, con su icono y un nombre corto» and «Los adjuntos no se quedan los toques» rewritten, «Quitar un adjunto con su X» and «Las teclas esperan a que se quite un adjunto» added, «El texto empieza después de los adjuntos» taken out; two lines that still placed the attachments at the start of the composer («Pegar en el campo», «Pegar sin enviar») corrected
+- [x] 9.2 Run `ka features-check --strict` and verify that it exits 0. Done: 288 sections in sync, exit 0
+- [x] 9.3 Commit the catalogue with `/ka:commit`
 
 ## 10. Green E2E pipeline run
 
 <!-- ka-step: 8 -->
 
-- [ ] 10.1 The project has no E2E suite, so this step does not apply. Record it here
+- [x] 10.1 The project has no E2E suite, so this step does not apply. Record it here. Done: not applicable, the project has no E2E suite
 
 ## 11. Human review
 

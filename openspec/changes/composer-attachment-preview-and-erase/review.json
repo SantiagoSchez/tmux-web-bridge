@@ -54,6 +54,22 @@
         "question": 0,
         "nitpick": 0
       }
+    },
+    {
+      "n": 4,
+      "budgetRound": 3,
+      "mode": "final",
+      "sha": "3f1df5e6aa53fe0b146feddc4d6156c41dc188ec",
+      "counted": true,
+      "source": "review-pr",
+      "at": "2026-12-06T23:12:50.565Z",
+      "counts": {
+        "critical": 0,
+        "required": 0,
+        "suggestion": 1,
+        "question": 0,
+        "nitpick": 0
+      }
     }
   ],
   "findings": [
@@ -210,18 +226,18 @@
       "followUp": null
     },
     {
+      "line": 1575,
+      "category": "reliability",
       "id": "R3-01",
       "severity": "REQUIRED",
       "path": "web/src/components/TerminalView.tsx",
       "symbol": "stepRemovalNow",
-      "line": 1575,
       "title": "A removal that gives up (or ends without the marker gone) releases the held Enter and the send: the attachment the owner removed goes with the message",
       "origin": "introduced",
-      "category": "reliability",
       "round": 3,
       "sha": "4955c5e22e086425889f8e6ec09ba5b1d0d226c1",
-      "state": "open",
-      "fixedIn": null,
+      "state": "fixed",
+      "fixedIn": 4,
       "reopened": 0,
       "reason": null,
       "score": null,
@@ -229,18 +245,18 @@
       "followUp": null
     },
     {
+      "line": 77,
+      "category": "artifacts",
       "id": "R3-02",
       "severity": "REQUIRED",
       "path": "openspec/changes/composer-attachment-preview-and-erase/specs/claude-composer/spec.md",
       "symbol": null,
-      "line": 77,
       "title": "«Attachment markers stay in the box» says a press before the last removal shows never sends, with no bound; the code holds it only up to ERASE_WAIT_MS",
       "origin": "introduced",
-      "category": "artifacts",
       "round": 3,
       "sha": "4955c5e22e086425889f8e6ec09ba5b1d0d226c1",
-      "state": "open",
-      "fixedIn": null,
+      "state": "fixed",
+      "fixedIn": 4,
       "reopened": 0,
       "reason": null,
       "score": null,
@@ -248,22 +264,22 @@
       "followUp": null
     },
     {
+      "line": 846,
+      "category": "ux",
       "id": "R3-03",
       "severity": "SUGGESTION",
       "path": "web/src/components/TerminalView.tsx",
       "symbol": "composerTerminal",
-      "line": 846,
       "title": "The tmux prefix pressed during a removal is held with its armNextKey: the next key lands in the composer, and the prefix later takes the focus unexpectedly",
       "origin": "introduced",
-      "category": "ux",
       "round": 3,
       "sha": "4955c5e22e086425889f8e6ec09ba5b1d0d226c1",
-      "state": "open",
+      "state": "dropped",
       "fixedIn": null,
       "reopened": 0,
       "reason": null,
-      "score": null,
-      "scoreReason": null,
+      "score": 3,
+      "scoreReason": "The race is real but only hits a prefix typed in the 100–300 ms of a removal, and it is easy to recover from; the proposed fix is unsafe, because a prefix sent mid-removal would make tmux read the removal's next arrow or Backspace as a prefix command (prefix+Left switches pane).",
       "followUp": null
     }
   ],
