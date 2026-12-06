@@ -1,6 +1,6 @@
 import type { RefObject } from 'preact';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
-import { COMPOSER_MAX_CHARS, composerKey, markerView } from '../../../shared/composer';
+import { COMPOSER_MAX_CHARS, composerKey, markerLayout, markerView } from '../../../shared/composer';
 import type { PasteResult } from '../../../shared/types';
 import { api } from '../api';
 import { composerAt, draftOf, restoreComposer, saveDraft } from '../composer';
@@ -25,6 +25,8 @@ export interface ComposerPlace {
   inset: number;
   /** A row of the terminal: the composer's line height. */
   cellH: number;
+  /** A column of the terminal: how many columns the textarea holds, for the markers' layout. */
+  cellW: number;
   /** Rows of the box: the composer keeps its bottom on the box's bottom and grows upwards. */
   boxRows: number;
   /** The most rows it grows to before it scrolls. */
@@ -70,6 +72,9 @@ export function Composer({ host, pane, place, markers, prompt, font, inputRef, t
   const [lines, setLines] = useState(1);
   const [busy, setBusy] = useState(false);
   const [scrolled, setScrolled] = useState(false);
+  /** The textarea's columns, measured: whether the markers leave room on its first row (markerLayout). */
+  const [textCols, setTextCols] = useState(Infinity);
+  const layout = markerLayout(markers, textCols);
   const press = useRef<{ timer: ReturnType<typeof setTimeout>; long: boolean } | null>(null);
 
   const update = (text: string) => {
@@ -97,14 +102,20 @@ export function Composer({ host, pane, place, markers, prompt, font, inputRef, t
     };
   }, [host, pane]);
 
-  // As high as its lines, wrapped ones included, from one row to its cap.
+  useLayoutEffect(() => {
+    const el = inputRef.current;
+    if (el) setTextCols(Math.floor(el.clientWidth / place.cellW));
+  }, [place.width, place.inset, place.cellW]);
+
+  // As high as its lines, wrapped ones included (and the markers' own row), from one row to its cap:
+  // measured again when the text or the markers change.
   useLayoutEffect(() => {
     const el = inputRef.current;
     if (!el) return;
     el.style.height = '0px';
     setLines(Math.max(1, Math.round(el.scrollHeight / place.cellH)));
     el.style.height = '';
-  }, [value, place.cellH, place.width, place.inset, place.maxRows]);
+  }, [value, place.cellH, place.width, place.inset, place.maxRows, layout.cols, layout.ownRow]);
 
   const submit = async (send: boolean) => {
     const text = inputRef.current?.value ?? value;
@@ -165,8 +176,6 @@ export function Composer({ host, pane, place, markers, prompt, font, inputRef, t
   };
 
   const views = markers.map(markerView);
-  // Each marker takes its icon's two columns and its label, and a space after it: the first line of text starts there.
-  const markerCols = views.reduce((n, v) => n + 2 + [...v.label].length + 1, 0);
   // Never lower than Claude Code's box: a box whose markers wrap, or that holds the text being sent, stays covered.
   const rows = Math.max(Math.min(lines, place.maxRows), place.boxRows);
   const height = rows * place.cellH;
@@ -211,7 +220,7 @@ export function Composer({ host, pane, place, markers, prompt, font, inputRef, t
         aria-label="Mensaje para Claude Code"
         value={value}
         rows={1}
-        style={{ textIndent: markerCols ? `${markerCols}ch` : undefined, overflowY: lines > place.maxRows ? 'auto' : 'hidden' }}
+        style={{ textIndent: layout.cols && !layout.ownRow ? `${layout.cols}ch` : undefined, paddingTop: layout.ownRow ? `${place.cellH}px` : undefined, overflowY: lines > place.maxRows ? 'auto' : 'hidden' }}
         autocapitalize="sentences"
         autocomplete="off"
         spellcheck

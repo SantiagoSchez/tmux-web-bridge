@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import { composerKey, composerShows, ctrlSeq, endsPrefixHold, findInputBox, markerView, UPLOAD_DIR, uploadedName, uploadName } from '../../shared/composer.js';
+import { composerKey, composerShows, ctrlSeq, endsPrefixHold, findInputBox, markerLayout, markerView, UPLOAD_DIR, uploadedName, uploadName } from '../../shared/composer.js';
 import { keySeq } from '../../shared/keybar.js';
 
 /**
@@ -134,6 +134,20 @@ test("each marker is drawn with its file type's icon: an image, a pasted text as
   assert.deepEqual(markerView(shot), { type: 'image', label: 'captura.png', path: shot });
   const pdf = `${UPLOAD_DIR}/20261206-120000-cd34-informe.pdf`;
   assert.deepEqual(markerView(pdf), { type: 'pdf', label: 'informe.pdf', path: pdf });
+});
+
+test("the markers take their icon's two columns, their label and a space each, on the text's row while they leave room", () => {
+  const shot = `${UPLOAD_DIR}/20261017-190512-3fa2-captura.png`;
+  // [Image #1] is 10 columns and captura.png 11: (2 + 10 + 1) + (2 + 11 + 1).
+  assert.deepEqual(markerLayout(['[Image #1]', shot], 45), { cols: 27, ownRow: false });
+  assert.deepEqual(markerLayout([], 45), { cols: 0, ownRow: false });
+});
+
+test('markers that take the whole row of the text area or more get a row of their own', () => {
+  const four = ['[Image #1]', '[Image #2]', '[Image #3]', '[Image #4]'];
+  assert.deepEqual(markerLayout(four, 45), { cols: 52, ownRow: true });
+  assert.deepEqual(markerLayout(four, 52), { cols: 52, ownRow: true });
+  assert.deepEqual(markerLayout(four, 53), { cols: 52, ownRow: false });
 });
 
 test('a collapsed paste is a marker, even with the text written right after it', () => {

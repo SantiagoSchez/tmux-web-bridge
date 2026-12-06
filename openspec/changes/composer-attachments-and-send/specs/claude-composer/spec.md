@@ -30,6 +30,22 @@ The composer SHALL draw each attachment marker it shows fixed at its start with 
 - **WHEN** the composer shows over the box
 - **THEN** the attachment shows as the PDF icon and `informe.pdf`, and the text written after it starts right after the name
 
+### Requirement: The text starts after the attachments
+
+The composer's text SHALL start right after the attachments, on their row, while they leave room on it; when they take the whole row or more, the text SHALL start on the row under them. What is written SHALL always show inside the composer, never under the attachments nor scrolled sideways.
+
+#### Scenario: Attachments that fill the row
+
+- **GIVEN** a phone whose pane is 53 columns wide and `[Image #1]` to `[Image #4]` fixed at the start of the composer, wider than its text area
+- **WHEN** the owner writes «mira estas»
+- **THEN** «mira estas» shows on the row under the attachments, the composer is one row higher, and nothing scrolls sideways
+
+#### Scenario: An attachment that arrives under written text
+
+- **GIVEN** the composer holding a line that fills its row
+- **WHEN** an attachment arrives at its start and the line wraps
+- **THEN** the composer grows to show the wrapped line at once, without waiting for the next key
+
 ### Requirement: The attachments leave taps to the composer
 
 The attachments fixed at the start of the composer SHALL never take a tap or a click meant for the send button, even when they reach under it, nor widen the page past the composer's right edge, and on a touch screen a tap on them SHALL reach the composer's text, as a tap on its text would.

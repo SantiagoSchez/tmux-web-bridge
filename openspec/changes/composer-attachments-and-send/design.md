@@ -62,6 +62,12 @@ Sending pastes the text, waits `SUBMIT_PAUSE_MS` (150 ms) and presses Enter (`se
 **Decision:** the markers get pointer events only on a device with a mouse (`@media (hover: hover) and (pointer: fine)`), which is the only one that has a hover to show the whole path; there a press on them focuses the textarea. On a touch screen they let every tap through, to the textarea or to the button, as before this change. The send button is positioned above the markers (`position: relative` and a `z-index`), so a mouse that clicks it over a marker reaches it too. The composer clips what reaches past its right edge (`overflow-x: clip`, which keeps the grown composer's rule above it visible): markers wider than the composer made the page scroll sideways on a phone.
 **Alternatives:** cut the markers with an ellipsis at the textarea's width. Rejected: the textarea's indent counts the whole markers, so the text would start after a gap the cut markers no longer fill.
 
+### D8. Attachments that fill the row push the text to the next row
+
+**Context:** the textarea's first line is indented by the markers' columns. With an icon two columns wide each, markers wider than the textarea (four images in a phone's pane) put the start of the text past its right edge: the textarea scrolled sideways and the text hid under the markers.
+**Decision:** `markerLayout(markers, textCols)` in `shared/composer.ts` gives the markers' columns (icon, label and a space each) and whether they need a row of their own, when they take `textCols` columns or more. `Composer` measures `textCols` from the textarea's width and the cell width (`cellW`, a new field of `ComposerPlace`), and with a row of their own pads the textarea's top by one row instead of indenting it; the line count, measured from the textarea's height, then counts that row. The line count is measured again whenever the markers' layout changes, not only when the text does.
+**Alternatives:** cut the markers with an ellipsis. Rejected in D7: the indent would no longer match them.
+
 ## Risks / Trade-offs
 
 - [A hub that answers after the 5 s limit] → the pasted text shows in the box until the answer, as it does today.

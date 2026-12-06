@@ -1516,6 +1516,7 @@ export function TerminalView({ host, session, window, pane, above }: Props) {
       gutter: found.left * cw,
       inset: 0,
       cellH: ch,
+      cellW: cw,
       boxRows: found.height,
       maxRows: Math.max(3, Math.floor(term.rows / 2)),
     };

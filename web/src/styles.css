@@ -1948,6 +1948,7 @@ body.list-dragging * {
   pointer-events: none;
 }
 .composer-input {
+  box-sizing: border-box;
   flex: 1;
   min-width: 0;
   height: 100%;

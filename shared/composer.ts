@@ -56,6 +56,16 @@ export function markerView(marker: string): MarkerView {
   return { type: marker.startsWith('[Image #') ? 'image' : 'file', label: marker };
 }
 
+/**
+ * Where the composer's text starts after the markers (as `findInputBox` gives them), in a text area
+ * `textCols` columns wide: each marker takes its icon's two columns, its label and a space. Taking the
+ * whole row or more, they get a row of their own, and the text starts on the next one.
+ */
+export function markerLayout(markers: string[], textCols: number): { cols: number; ownRow: boolean } {
+  const cols = markers.reduce((n, m) => n + 2 + [...markerView(m).label].length + 1, 0);
+  return { cols, ownRow: cols > 0 && cols >= textCols };
+}
+
 /** The longest text the composer sends at once; the hub refuses a longer one. */
 export const COMPOSER_MAX_CHARS = 20_000;
 
