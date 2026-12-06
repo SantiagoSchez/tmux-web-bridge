@@ -89,7 +89,8 @@ function fakeGitHub(calls: string[], opts: FakeOpts = {}): typeof fetch {
     }
     if (opts.readOnly && method === 'PATCH') return json({ message: 'Resource not accessible by personal access token' }, 403);
     if (url.pathname === '/repos/acme/shop/issues/42' && method === 'PATCH') return json({ ...issue, ...(JSON.parse(String(init?.body)) as object) });
-    if (url.pathname === '/repos/acme/shop/issues/42' && method === 'GET') return json(issue);
+    // GitHub reads an owner and a repository in any case, and answers with its own spelling.
+    if (url.pathname.toLowerCase() === '/repos/acme/shop/issues/42' && method === 'GET') return json(issue);
     if (url.pathname === '/repos/acme/shop/issues/43' && method === 'GET') return json({ ...issue, number: 43, pull_request: { url: 'x' } });
     if (opts.readOnly && method === 'POST') return json({ message: 'Resource not accessible by personal access token' }, 403);
     if (url.pathname === '/repos/acme/shop/issues/42/assignees' && method === 'POST') {
@@ -165,6 +166,17 @@ test(
       labels: [{ name: 'bug' }, { name: 'raw' }],
       state: 'open',
     });
+  }),
+);
+
+test(
+  'an issue asked with the repository in other case is named as GitHub spells it',
+  withDir(async (dir) => {
+    const g = new GitHubService(dir, fakeGitHub([]));
+    await g.set(TOKEN);
+    const issue = await g.issue('ACME/Shop', 42);
+    assert.equal(issue.repo, 'acme/shop');
+    assert.equal(issue.url, 'https://github.com/acme/shop/issues/42');
   }),
 );
 

@@ -46,7 +46,7 @@ See proposal.md for why. This section holds only what the code does today and th
 
 **A task reaches Done.**
 
-- The owner moves it: `POST /api/tasks/:id/move { column: 'done' }`.
+- The owner moves it: `POST /api/tasks/:id/move { to: 'done' }`.
 - Its window closes: each `HostMonitor` update calls the board, which compares the snapshot with its tasks in Doing (D8).
 - The agent runs the kit command: the kit posts `NotifyRequest { state: 'task-done', pane }` to `/api/notify` and the hub calls the board with the machine and the pane (D9).
 
@@ -121,7 +121,7 @@ A task's key for the duplicate rule is `trello:<card id>` or `github:<repo>#<num
 
 **Context.** The owner chose this rule. The thresholds exist (`accountRotation.fiveHour`, `sevenDay`) and the decision of when an account has passed them is in `shared/rotation.ts`.
 
-**Decision.** `shared/rotation.ts` exports `accountPast(usage, settings)`, the current private `passed`, and the board uses it with the account of the task's machine from `rotationAccounts`. It applies whether or not the machine takes part in the automatic switch. A machine whose account or usage is unknown is not blocked.
+**Decision.** `shared/rotation.ts` exports `machineAccountPast(hostId, accounts, readings, settings, now)`, built on the private `usagePast` that `decideRotation` uses too, and the board uses it for the task's machine. It applies whether or not the machine takes part in the automatic switch. A machine whose account or usage is unknown is not blocked.
 
 **Consequences.** When the automatic switch moves the machine to another account, the usage change wakes the queue and the task launches on the new account.
 
@@ -144,7 +144,7 @@ A task's key for the duplicate rule is `trello:<card id>` or `github:<repo>#<num
 - Status not ok: nothing changes.
 - Window present: `windowLost` is cleared.
 
-**Consequences.** A task moved back from Done to Doing whose window is gone shows `windowLost` and stays in Doing until the owner moves it again. Reading `#{pid}` adds one field to the poll and no command.
+**Consequences.** A task moved back from Done to Doing starts over: unless its window is in the machine's current snapshot, on the same server, it loses `windowSeen` and gets `windowLost`, so it stays in Doing until a poll sees its window again or the owner moves it, and its card or issue is never updated twice. The board reads the snapshot through its `snapshot(host)` dependency, which also gives the server pid a launch stores. Reading `#{pid}` adds one field to the poll and no command.
 
 ### D9. The agent marks its task done with a kit command, announced before the prompt
 
@@ -152,8 +152,8 @@ A task's key for the duplicate rule is `trello:<card id>` or `github:<repo>#<num
 
 **Decision.**
 
-- **Kit.** `tmux-window-title.sh task-done [pane]` (pane defaults to `$TMUX_PANE`) posts `NotifyRequest { state: 'task-done', pane }` with `hub_notify`, and says on stderr when `notify.env` is missing.
-- **Hub.** `/api/notify` with `state: 'task-done'` calls `board.doneByPane(host, pane)` and sends no notification. A pane with no task in Doing changes nothing, and the route answers 200 either way.
+- **Kit.** `tmux-window-title.sh task-done`, run in the agent's pane, posts `$TMUX_PANE` as `NotifyRequest { state: 'task-done', pane }` with `hub_notify`, and says on stderr when `notify.env` is missing.
+- **Hub.** `/api/notify` with `state: 'task-done'` calls `board.doneByPane(host, pane)` and sends no notification. A pane with no task in Doing changes nothing, and the route answers 200 either way. tmux reuses pane ids on a new server, so `doneByPane` takes only a Doing task whose window's `serverPid` is the machine's current one and that is not `windowLost`.
 - **Instruction.** It goes after the rename instruction and before the prompt, in Spanish: «Cuando hayas terminado la tarea por completo, y no antes, márcala como hecha en el tablero de twb. Ejecuta: "$(tmux show-options -gqv @twb_kit_dir)/host-kit/tmux-window-title.sh" task-done». It is left out when the machine's `@twb_kit_version` is older than the first kit with the command, the version of this release (a constant in `server/src/tasks.ts`).
 
 **Consequences.** `NotifyRequest.state` gains `'task-done'`. A machine must update its kit for the agent's command; until then its tasks reach Done by the window or by the owner.
@@ -200,7 +200,7 @@ Each item carries whether it has a task in Inbox or Doing, from the board. The s
 - `launchFromRequest`, its two routes, `launchItem` and the `card` and `issue` of `ExtLaunchRequest` are removed, and their reading and updating of the origin move into the board.
 - A duplicate answers 409 with the column. A missing task answers 404, and a move the board does not allow answers 400.
 
-**Consequences.** **BREAKING** for an extension older than this release: its launch gets a 404, which the new extension also reads to say that the hub is older than the board. The extension and the hub ship in the same release.
+**Consequences.** **BREAKING** for an extension older than this release: its launch gets a 404. A hub older than this release does not answer `/api/ext/tasks` with a 404 but with a 401 or a 403 (its access hook treats a route it does not know as a panel route), so the new extension takes a 404, 401 or 403 from `/api/ext/tasks` as an older hub when the same token still reads `/api/ext/targets`, and as a token problem otherwise. `GitHubService.issue` names the repository as GitHub spells it in `html_url`, so the origin the extension builds from a page in other case matches the explorer's `full_name`, and the duplicate key is one per issue. The extension and the hub ship in the same release.
 
 ### D13. The panel's «Tareas» route
 

@@ -155,8 +155,11 @@ export class GitHubService {
       throw err;
     }
     if (raw.pull_request) throw new GitHubPullRequestError(`El ${ref.number} de ${ref.repo} es una pull request, no un issue`);
+    // GitHub reads «ACME/Shop» as «acme/shop»: the repository is named as GitHub spells it, so an
+    // issue opened from a page in other case is the same task as the explorer's.
+    const spelled = /^https:\/\/github\.com\/([^/]+\/[^/]+)\/issues\/\d+$/.exec(raw.html_url)?.[1];
     return {
-      repo: ref.repo,
+      repo: spelled && parseIssueRef(spelled, ref.number) ? spelled : ref.repo,
       number: raw.number,
       title: raw.title,
       url: raw.html_url,

@@ -2,7 +2,7 @@ import { randomBytes } from 'node:crypto';
 import { EventEmitter } from 'node:events';
 import { existsSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { duplicateError, expiredDone, inboxOrder, moveProblem, openTaskOf, planQueue, taskError, windowChanges, type QueueMachine } from '../../shared/board.js';
+import { duplicateError, expiredDone, inboxOrder, moveProblem, openTaskOf, planQueue, taskError, windowChanges, type MachineWindows, type QueueMachine } from '../../shared/board.js';
 import { parseIssueRef } from '../../shared/github.js';
 import type { BoardTask, ExtLaunchRequest, ExtLaunchResult, GitHubAfterLaunch, HostInfo, TaskAddResult, TaskEdit, TaskOrigin, TaskRequest, TaskSettings, TrelloAfterLaunch, WorkItemKind } from '../../shared/types.js';
 import { branchNameProblem, worktreeNameProblem, worktreeWindowName } from '../../shared/worktree.js';
@@ -41,8 +41,8 @@ export class BoardError extends Error {
 export interface BoardDeps {
   settings(): TaskSettings;
   machines(): QueueMachine[];
-  /** The pid of the machine's tmux server, as its last poll read it. */
-  serverPid(host: string): number | undefined;
+  /** The machine's last snapshot: its status, the pid of its tmux server and its windows. */
+  snapshot(host: string): HostInfo | undefined;
   /** Opens the task's window on its machine; `item` resolves to the read card or issue (its title). Throws why it could not. */
   launch(host: string, req: Omit<ExtLaunchRequest, 'host'>, item: Promise<TaskItem | null>): Promise<ExtLaunchResult>;
   /** Throws (a setup error) when the panel has no account for this kind of origin. */
@@ -61,6 +61,11 @@ export interface BoardDeps {
 }
 
 const str = (v: unknown): string => (typeof v === 'string' ? v.trim() : '');
+
+/** A snapshot as windowChanges reads it. */
+function machineWindows(info: HostInfo): MachineWindows {
+  return { status: info.status, serverPid: info.serverPid, windows: new Set(info.sessions.flatMap((s) => s.windows.map((w) => w.id))) };
+}
 
 /** A card or an issue as a request names it, or why it is not one. */
 function parseOrigin(raw: unknown): TaskOrigin | string {
@@ -288,6 +293,15 @@ export class TaskBoard extends EventEmitter {
     else {
       t.column = 'doing';
       delete t.doneAt;
+      // It starts over: only a window a poll sees again lets it reach Done by its window, so
+      // a window closed while it was in Done never sends it back there, or its origin twice.
+      delete t.windowSeen;
+      t.windowLost = true;
+      const info = this.deps.snapshot(t.host);
+      if (info && windowChanges([t], t.host, machineWindows(info)).found.includes(t.id)) {
+        delete t.windowLost;
+        t.windowSeen = true;
+      }
       this.save();
     }
     return structuredClone(t);
@@ -295,7 +309,9 @@ export class TaskBoard extends EventEmitter {
 
   /** The kit's task-done notice from a pane: its Doing task reaches Done. Whether there was one. */
   async doneByPane(host: string, pane: string): Promise<boolean> {
-    const t = this.tasks.find((x) => x.column === 'doing' && x.host === host && x.window?.pane === pane);
+    // tmux reuses pane ids on a new server: only a task launched on the current one, and not lost.
+    const pid = this.deps.snapshot(host)?.serverPid;
+    const t = this.tasks.find((x) => x.column === 'doing' && x.host === host && !x.windowLost && x.window?.pane === pane && pid !== undefined && x.window.serverPid === pid);
     if (!t) return false;
     await this.done(t, 'su agente la ha marcado');
     return true;
@@ -303,8 +319,7 @@ export class TaskBoard extends EventEmitter {
 
   /** A machine's new poll: its tasks in Doing whose window closed reach Done, and the others learn whether their window is there. */
   async machineChanged(host: string, info: HostInfo): Promise<void> {
-    const windows = new Set(info.sessions.flatMap((s) => s.windows.map((w) => w.id)));
-    const { done, lost, found } = windowChanges(this.tasks, host, { status: info.status, serverPid: info.serverPid, windows });
+    const { done, lost, found } = windowChanges(this.tasks, host, machineWindows(info));
     if (!done.length && !lost.length && !found.length) return;
     for (const t of this.tasks) {
       if (lost.includes(t.id)) t.windowLost = true;
@@ -414,7 +429,7 @@ export class TaskBoard extends EventEmitter {
       delete t.windowLost;
       t.column = 'doing';
       t.doingAt = this.now;
-      t.window = { session: r.session, space: r.space, window: r.window, windowName: r.windowName, pane: r.pane, serverPid: this.deps.serverPid(t.host) ?? null };
+      t.window = { session: r.session, space: r.space, window: r.window, windowName: r.windowName, pane: r.pane, serverPid: this.deps.snapshot(t.host)?.serverPid ?? null };
       t.warnings = r.notice ? [r.notice] : [];
       this.save();
       console.log(`[tareas] ${o.title}: lanzada en ${t.host} › ${r.space} (${r.window})`);

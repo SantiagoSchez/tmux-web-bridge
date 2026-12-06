@@ -54,7 +54,7 @@ While the task dialog is open on a GitHub page, no key the owner presses SHALL r
 
 ### Requirement: The dialog adds a task to the board
 
-The extension's dialog, on a Trello card or a GitHub issue, SHALL add a task to the «Tareas» board instead of launching one. Its form SHALL hold the machine, the folder, the prompt, the new worktree with its name and base branch, and «Saltar permisos», and SHALL offer two actions: «A la cola», which adds the task last in the Inbox, and «Ejecutar ya», which launches it at once. It SHALL say where the task went (in the Inbox and in which place, or launched on which machine and window) and the warnings of the card or the issue. A card or an issue that already has a task in Inbox or Doing SHALL be refused with the hub's message. A hub older than the board SHALL be reported as such.
+The extension's dialog, on a Trello card or a GitHub issue, SHALL add a task to the «Tareas» board instead of launching one. Its form SHALL hold the machine, the folder, the prompt, the new worktree with its name and base branch, and «Saltar permisos», and SHALL offer two actions: «A la cola», which adds the task last in the Inbox, and «Ejecutar ya», which launches it at once. It SHALL say where the task went (in the Inbox and in which place, or launched on which machine and window) and the warnings of the card or the issue. A card or an issue that already has a task in Inbox or Doing SHALL be refused with the hub's message. A hub older than the board, which still accepts the extension's token, SHALL be reported as such, and SHALL NOT be taken for a token problem.
 
 #### Scenario: To the queue from Trello
 
@@ -73,3 +73,9 @@ The extension's dialog, on a Trello card or a GitHub issue, SHALL add a task to 
 - **GIVEN** the issue 42 has a task in the Inbox
 - **WHEN** the owner presses «A la cola» on it in the extension
 - **THEN** the dialog says the issue already has a task in Inbox, and no task is added
+
+#### Scenario: A hub without the board
+
+- **GIVEN** a hub of a version before the board, which accepts the extension's token
+- **WHEN** the owner presses «A la cola» in the dialog
+- **THEN** the dialog says the panel is older than the task board and has to be updated, and does not send the owner to the options for another token

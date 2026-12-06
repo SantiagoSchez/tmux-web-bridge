@@ -62,7 +62,7 @@ The hub SHALL read the issue once per launch. When it cannot read it, the task S
 
 ### Requirement: Only issues of github.com are launched
 
-The hub SHALL refuse to read, or to add a task on, a pull request, an issue whose repository or number is not a valid GitHub one, and a task that names both a card and an issue. When a task is added, the hub SHALL read the issue first, so a number that turns out to be a pull request never reaches the board. Without a GitHub account, adding a task on an issue or reading one SHALL be refused with a message that points to «Ajustes › GitHub», marked as fixed in the settings.
+The hub SHALL refuse to read, or to add a task on, a pull request, an issue whose repository or number is not a valid GitHub one, and a task that names both a card and an issue. When a task is added, the hub SHALL read the issue first, so a number that turns out to be a pull request never reaches the board. Without a GitHub account, adding a task on an issue or reading one SHALL be refused with a message that points to «Ajustes › GitHub», marked as fixed in the settings. The hub SHALL give an issue it reads the repository's name as GitHub spells it, whatever the case of the page or the request it came from, so an issue is the same task from the extension and from the board's explorer.
 
 #### Scenario: A pull request
 
@@ -87,6 +87,12 @@ The hub SHALL refuse to read, or to add a task on, a pull request, an issue whos
 - **GIVEN** a request for the issue 1 of the repository «acme/../admin»
 - **WHEN** it reaches the hub
 - **THEN** the hub refuses it without calling GitHub
+
+#### Scenario: A page with the owner in other case
+
+- **GIVEN** the page `github.com/ACME/shop/issues/42` of the issue 42 of «acme/shop»
+- **WHEN** the owner adds it to the queue from the extension, and then chooses the issue 42 in the board's explorer
+- **THEN** the task is added on «acme/shop», and the explorer shows the issue as already in the Inbox
 
 ## ADDED Requirements
 

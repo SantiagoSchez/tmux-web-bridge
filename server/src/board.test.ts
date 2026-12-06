@@ -40,6 +40,10 @@ interface Rig {
   clock: { now: number };
   /** Makes the next launches fail with this message. */
   fail: { message: string | null };
+  /** Each machine's current snapshot, as the board reads it: the server of pid 100, no windows. */
+  snapshots: Record<string, HostInfo | undefined>;
+  /** The pane id the next launch gets, as a new tmux server reuses them; else %<n>. */
+  pane: { next: string | null };
 }
 
 /**
@@ -56,18 +60,20 @@ function rig(dir: string, over: { trelloReady?: boolean; pullRequest?: number; a
   ];
   const clock = { now: Date.parse('2026-12-06T10:00:00Z') };
   const fail = { message: null as string | null };
+  const snapshots: Rig['snapshots'] = { 'linux-box': host([]), mac: { ...host([]), id: 'mac', name: 'mac' } };
+  const pane: Rig['pane'] = { next: null };
   let n = 0;
   const deps: BoardDeps = {
     now: () => clock.now,
     settings: () => settings,
     machines: () => machines,
-    serverPid: () => 100,
+    snapshot: (id) => snapshots[id],
     launch: async (host, req, item) => {
       const it = await item;
       launched.push({ host, req, item: it });
       if (fail.message) throw new Error(fail.message);
       n++;
-      return { host, hostName: host, session: '$1', space: 'shop', window: `@${n}`, windowName: req.name ?? '', pane: `%${n}`, createdSpace: false } satisfies ExtLaunchResult;
+      return { host, hostName: host, session: '$1', space: 'shop', window: `@${n}`, windowName: req.name ?? '', pane: pane.next ?? `%${n}`, createdSpace: false } satisfies ExtLaunchResult;
     },
     ready: (kind) => {
       if (kind === 'trello' && over.trelloReady === false) throw new BoardError('El panel no tiene cuenta de Trello', 409);
@@ -103,7 +109,7 @@ function rig(dir: string, over: { trelloReady?: boolean; pullRequest?: number; a
       },
     },
   };
-  return { board: new TaskBoard(dir, deps), dir, launched, calls, settings, machines, clock, fail };
+  return { board: new TaskBoard(dir, deps), dir, launched, calls, settings, machines, clock, fail, snapshots, pane };
 }
 
 function withDir(fn: (dir: string) => Promise<void>): () => Promise<void> {
@@ -447,6 +453,48 @@ test(
     assert.equal(find(r, task.id).column, 'doing');
     await r.board.machineChanged('linux-box', host(['@1']));
     assert.equal(find(r, task.id).windowLost, undefined);
+  }),
+);
+
+test(
+  'a task moved back to Doing with its window closed stays in Doing as lost and its issue is closed once; one with its window open closes by it again',
+  withDir(async (dir) => {
+    const r = rig(dir);
+    const { task } = await r.board.add(request(ISSUE, 'now'));
+    await r.board.machineChanged('linux-box', host(['@1']));
+    await r.board.machineChanged('linux-box', host([]));
+    assert.equal(find(r, task.id).column, 'done');
+    const back = await r.board.move(task.id, 'doing');
+    assert.equal(back.windowLost, true);
+    await r.board.machineChanged('linux-box', host(['@9']));
+    assert.equal(find(r, task.id).column, 'doing');
+    assert.equal(r.calls.filter((c) => c === 'github done acme/shop#42').length, 1);
+
+    const other = (await r.board.add(request(issue(7), 'now'))).task;
+    await r.board.machineChanged('linux-box', host(['@2']));
+    await r.board.move(other.id, 'done');
+    r.snapshots['linux-box'] = host(['@2']);
+    assert.equal((await r.board.move(other.id, 'doing')).windowLost, undefined);
+    await r.board.machineChanged('linux-box', host([]));
+    assert.equal(find(r, other.id).column, 'done');
+  }),
+);
+
+test(
+  "the kit's notice after a restart of tmux moves the new task with that pane id, never the lost one",
+  withDir(async (dir) => {
+    const r = rig(dir);
+    const lost = (await r.board.add(request(issue(1), 'now'))).task;
+    await r.board.machineChanged('linux-box', host(['@1']));
+    r.snapshots['linux-box'] = host([], 200);
+    await r.board.machineChanged('linux-box', host([], 200));
+    assert.equal(find(r, lost.id).windowLost, true);
+    r.pane.next = lost.window!.pane;
+    const fresh = (await r.board.add(request(issue(2), 'now'))).task;
+    assert.equal(fresh.window!.pane, lost.window!.pane);
+    assert.equal(await r.board.doneByPane('linux-box', lost.window!.pane), true);
+    assert.equal(find(r, fresh.id).column, 'done');
+    assert.equal(find(r, lost.id).column, 'doing');
   }),
 );
 

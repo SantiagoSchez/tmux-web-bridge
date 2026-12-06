@@ -517,7 +517,7 @@ const board = new TaskBoard(config.dataDir, {
       ];
     });
   },
-  serverPid: (id) => hosts.get(id)?.snapshot.serverPid,
+  snapshot: (id) => hosts.get(id)?.snapshot,
   launch: (hostId, req, item) => launchOnHost(hostId, req, item),
   ready: (kind) => {
     if (kind === 'trello' && !trello.configured) throw new TrelloSetupError('El panel no tiene cuenta de Trello: añade la API key y el token en Ajustes › Trello.');
