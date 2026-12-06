@@ -65,9 +65,9 @@ The agent must run these for every layer the change touches and verify they pass
   - typecheck: `pnpm --filter server typecheck`
 - **web**:
   - typecheck: `pnpm --filter web typecheck`
-- **trello-extension**:
-  - test: `pnpm --filter trello-extension test`
-  - typecheck: `pnpm --filter trello-extension typecheck`
+- **browser-extension**:
+  - test: `pnpm --filter browser-extension test`
+  - typecheck: `pnpm --filter browser-extension typecheck`
 - **host-kit**:
   - test: `scripts/test-kit-update.sh && scripts/test-window-title.sh && scripts/test-spaces.sh && scripts/test-statusline.sh`
 
@@ -75,7 +75,7 @@ Also run the project checks. A check with paths runs only when the branch change
 
 - feature catalogue: `ka features-check` (must pass)
 - standards documents: `ka docs-check` (must pass)
-- boundaries: `pnpm boundaries` (must pass); only when the branch changes `server/**, web/**, trello-extension/**, shared/**, .dependency-cruiser.cjs, package.json`
+- boundaries: `pnpm boundaries` (must pass); only when the branch changes `server/**, web/**, browser-extension/**, shared/**, .dependency-cruiser.cjs, package.json`
 
 When a type or lint error surfaces, fix the root cause; do not silence the rule. The plugin's stop hook runs the typecheck and the lint of the layers the branch touches when you end a turn, and hands you a failure once per state of the tree. It does not replace this step either: it runs no test, so run every command here and read its result.
 

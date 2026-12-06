@@ -10,10 +10,10 @@ COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 COPY scripts ./scripts
 COPY server/package.json server/
 COPY web/package.json web/
-COPY trello-extension/package.json trello-extension/
+COPY browser-extension/package.json browser-extension/
 RUN pnpm install --frozen-lockfile
 COPY . .
-# Only the hub: the Trello extension (trello-extension/) is built on the desktop.
+# Only the hub: the browser extension (browser-extension/) is built on the desktop.
 RUN pnpm --filter server --filter web build \
  && pnpm --filter server deploy --prod --legacy /out/server \
  && cp -r server/dist /out/server/dist \

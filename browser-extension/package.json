@@ -1,8 +1,8 @@
 {
-  "name": "trello-extension",
+  "name": "browser-extension",
   "private": true,
   "type": "module",
-  "description": "Chrome extension: launch a Claude Code task on a Trello card through twb",
+  "description": "Chrome extension of twb: send a Trello card or a GitHub issue to twb as a Claude Code task",
   "scripts": {
     "build": "node scripts/build.mjs",
     "package": "node scripts/build.mjs && node scripts/package.mjs",

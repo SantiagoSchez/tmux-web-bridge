@@ -1,4 +1,4 @@
-# Publishes the GitHub release of each tag, with the Trello extension built and zipped. On a
+# Publishes the GitHub release of each tag, with the browser extension built and zipped. On a
 # tag push it creates the release as a draft (unless it exists) with the version's section of
 # CHANGELOG.md, attaches the .zip and only then publishes it: the kits that update when they see
 # the new release already find it. By hand (workflow_dispatch), on a tag already pushed: for
@@ -37,12 +37,12 @@ jobs:
         with:
           node-version: 24
           cache: pnpm
-      - run: pnpm install --frozen-lockfile --filter trello-extension
-      - run: pnpm --filter trello-extension typecheck
-      - run: pnpm --filter trello-extension test
-      - run: pnpm --filter trello-extension build
+      - run: pnpm install --frozen-lockfile --filter browser-extension
+      - run: pnpm --filter browser-extension typecheck
+      - run: pnpm --filter browser-extension test
+      - run: pnpm --filter browser-extension build
       # Zipped here and not with the package script, so any tag works (even one older than it).
-      - run: cd trello-extension/dist && zip -qr "$RUNNER_TEMP/twb-trello-extension-$TAG.zip" .
+      - run: cd browser-extension/dist && zip -qr "$RUNNER_TEMP/twb-browser-extension-$TAG.zip" .
       - name: Crea la release en borrador si aún no existe
         run: |
           # Only "release not found" means it is missing: any other failure of gh stops here.
@@ -62,7 +62,7 @@ jobs:
             exit 1
           fi
           gh release create "$TAG" --draft --verify-tag --title "$TAG" --notes-file "$RUNNER_TEMP/notes.md"
-      - run: gh release upload "$TAG" "$RUNNER_TEMP/twb-trello-extension-$TAG.zip" --clobber
+      - run: gh release upload "$TAG" "$RUNNER_TEMP/twb-browser-extension-$TAG.zip" --clobber
       # Only a draft: editing a published release could mark an older one as the latest again.
       # It is the latest only when no published release has a higher version: the hub takes the
       # latest release as the version to update to.

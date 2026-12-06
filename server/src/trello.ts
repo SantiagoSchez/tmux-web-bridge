@@ -1,6 +1,7 @@
 import { existsSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { commentText, findDoingList } from '../../shared/trello.js';
+import { commentText } from '../../shared/launch.js';
+import { findDoingList } from '../../shared/trello.js';
 import type { ExtLaunchResult, TrelloAfterLaunch, TrelloBoard, TrelloCard, TrelloInfo, TrelloLabel, TrelloList } from '../../shared/types.js';
 
 // The hub's Trello account (Settings › Trello): an API key and a token, kept in

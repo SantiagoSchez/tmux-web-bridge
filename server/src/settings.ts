@@ -9,6 +9,7 @@ import { DEFAULT_KEYBAR, KEYBAR_SCALE_DEFAULT, sanitizeKeybar, sanitizeKeybarSca
 import { isMuteHours, muteUntil, sanitizeMute } from '../../shared/mute.js';
 import { DEFAULT_QUIET_HOURS, sanitizeQuietHours } from '../../shared/quiet-hours.js';
 import { DEFAULT_ACCOUNT_ROTATION, sanitizeAccountRotation } from '../../shared/rotation.js';
+import { DEFAULT_GITHUB_TEMPLATE } from '../../shared/github.js';
 import { DEFAULT_TEMPLATE } from '../../shared/trello.js';
 import type { HubAddresses, HubSettings } from '../../shared/types.js';
 
@@ -37,8 +38,9 @@ const DEFAULTS: HubSettings = {
   hubAddresses: { tailnet: '', lan: '', internal: '' },
   hubUrls: [],
   commands: {},
-  trelloExtension: {},
+  browserExtension: {},
   trelloPromptTemplate: DEFAULT_TEMPLATE,
+  githubPromptTemplate: DEFAULT_GITHUB_TEMPLATE,
   quietHours: DEFAULT_QUIET_HOURS,
   accountRotation: DEFAULT_ACCOUNT_ROTATION,
   mute: null,
@@ -107,8 +109,8 @@ function mergeCommands(current: HubSettings['commands'], patch: unknown): HubSet
   return next;
 }
 
-/** The machines with the Trello extension, as kept: host id → an absolute folder. */
-function sanitizeTrelloExtension(value: unknown): HubSettings['trelloExtension'] {
+/** The machines with the browser extension, as kept: host id → an absolute folder. */
+function sanitizeBrowserExtension(value: unknown): HubSettings['browserExtension'] {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return {};
   return Object.fromEntries(Object.entries(value).filter(([, dir]) => typeof dir === 'string' && dir.startsWith('/') && !/[\n\0]/.test(dir)));
 }
@@ -130,7 +132,8 @@ export class SettingsStore extends EventEmitter {
     try {
       if (!existsSync(this.path)) return;
       // machineStats: the switch of the machines' load before the choice of its values; off, none shows.
-      const { [SEEDED]: seeded, [MIGRATED]: migrated, machineStats: oldSwitch, ...saved } = JSON.parse(readFileSync(this.path, 'utf8'));
+      // trelloExtension: the machines with the browser extension, before it was renamed.
+      const { [SEEDED]: seeded, [MIGRATED]: migrated, machineStats: oldSwitch, trelloExtension: oldExtension, ...saved } = JSON.parse(readFileSync(this.path, 'utf8'));
       if (Array.isArray(migrated)) this.migrated = migrated.map(String);
       this.state = {
         ...DEFAULTS,
@@ -139,7 +142,7 @@ export class SettingsStore extends EventEmitter {
         keybarScale: sanitizeKeybarScale(saved.keybarScale) ?? DEFAULTS.keybarScale,
         folders: mergeFolders({}, saved.folders),
         commands: mergeCommands({}, saved.commands),
-        trelloExtension: sanitizeTrelloExtension(saved.trelloExtension),
+        browserExtension: sanitizeBrowserExtension(saved.browserExtension ?? oldExtension),
         hubAddresses: sanitizeAddresses(saved.hubAddresses) ?? DEFAULTS.hubAddresses,
         hubUrls: sanitizeUrls(saved.hubUrls) ?? DEFAULTS.hubUrls,
         quietHours: sanitizeQuietHours(saved.quietHours) ?? DEFAULTS.quietHours,
@@ -194,6 +197,7 @@ export class SettingsStore extends EventEmitter {
     if (patch.folders !== undefined) next.folders = mergeFolders(next.folders, patch.folders);
     if (patch.commands !== undefined) next.commands = mergeCommands(next.commands, patch.commands);
     if (typeof patch.trelloPromptTemplate === 'string') next.trelloPromptTemplate = patch.trelloPromptTemplate.trim().slice(0, 2000) || DEFAULT_TEMPLATE;
+    if (typeof patch.githubPromptTemplate === 'string') next.githubPromptTemplate = patch.githubPromptTemplate.trim().slice(0, 2000) || DEFAULT_GITHUB_TEMPLATE;
     const addresses = sanitizeAddresses(patch.hubAddresses);
     if (addresses) next.hubAddresses = addresses;
     const urls = sanitizeUrls(patch.hubUrls);
@@ -227,24 +231,24 @@ export class SettingsStore extends EventEmitter {
     this.emit('change', this.state);
   }
 
-  /** A machine left the hub: its folders, command, Trello extension and automatic account switch go with it. */
+  /** A machine left the hub: its folders, command, browser extension and automatic account switch go with it. */
   forgetHost(hostId: string): void {
     const drop = <T>(rec: Record<string, T>) => Object.fromEntries(Object.entries(rec).filter(([id]) => id !== hostId));
     const accountRotation = { ...this.state.accountRotation, hosts: this.state.accountRotation.hosts.filter((id) => id !== hostId) };
-    this.state = { ...this.state, folders: drop(this.state.folders), commands: drop(this.state.commands), trelloExtension: drop(this.state.trelloExtension), accountRotation };
+    this.state = { ...this.state, folders: drop(this.state.folders), commands: drop(this.state.commands), browserExtension: drop(this.state.browserExtension), accountRotation };
     this.save();
     this.emit('change', this.state);
   }
 
   /**
-   * A machine starts (its folder) or stops (null) keeping the Trello extension up to date.
+   * A machine starts (its folder) or stops (null) keeping the browser extension up to date.
    * Not in update(): only the hub sets it, once install.sh did it on the machine.
    */
-  setTrelloExtension(hostId: string, dir: string | null): void {
-    const next = { ...this.state.trelloExtension };
+  setBrowserExtension(hostId: string, dir: string | null): void {
+    const next = { ...this.state.browserExtension };
     if (dir) next[hostId] = dir;
     else delete next[hostId];
-    this.state = { ...this.state, trelloExtension: next };
+    this.state = { ...this.state, browserExtension: next };
     this.save();
     this.emit('change', this.state);
   }

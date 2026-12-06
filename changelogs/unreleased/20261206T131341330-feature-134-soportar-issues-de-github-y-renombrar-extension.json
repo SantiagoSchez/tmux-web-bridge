@@ -1,0 +1,8 @@
+{
+  "type": "added",
+  "scope": "browser-extension",
+  "description": "Añadidas las tareas desde issues de GitHub en la extensión: un botón junto al título de cada issue, y en cada fila de la lista de issues de un repositorio, abre el mismo diálogo que en una tarjeta de Trello y recuerda la máquina, el espacio y la carpeta de cada repositorio. Las pull requests no tienen botón. La API de la extensión gana /api/ext/github, /api/ext/issue y el campo issue de /api/ext/launch",
+  "issue": "134",
+  "breaking": false,
+  "pr": "137"
+}

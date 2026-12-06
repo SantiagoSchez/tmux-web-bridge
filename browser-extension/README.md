@@ -1,0 +1,79 @@
+# Extensión de twb
+
+Extensión de Chrome que añade a cada tarjeta de Trello y a cada issue de GitHub un botón para lanzar un Claude Code con ella en twb, sin salir del tablero o del repositorio. En Chrome se llama «twb». Vive en el repo de twb y se publica con sus mismas versiones: su versión es la del fichero `VERSION`.
+
+Hasta la 1.39 se llamaba «Trello → twb» y solo servía en Trello. Si la tenías, mira [Si tenías la extensión de Trello](#si-tenías-la-extensión-de-trello).
+
+## Dónde está el botón
+
+- **Trello**: al pasar el ratón por una tarjeta aparece un botón con el icono de una terminal.
+- **GitHub**: en la página de un issue, junto a su título (o flotando arriba a la derecha si la página no tiene un título que la extensión reconozca); en la lista de issues de un repositorio, en cada fila al pasar el ratón, sin abrir el issue. Las pull requests no tienen botón.
+
+Lo pulsas y eliges:
+
+- **Máquina**: las de twb, con las que no están conectadas desactivadas.
+- **Espacio**: el de la carpeta (si ya está abierto, la tarea va a una ventana nueva en él; si no, se crea el espacio) o uno de los espacios abiertos, donde se abre una ventana nueva.
+- **Carpeta**: una de «Nuevo espacio» (⚙️ Ajustes › Carpetas en twb). Con un espacio abierto es opcional: sin ella, la ventana nueva se abre donde esté ese espacio.
+- **Prompt**: sale de la plantilla del panel, en ⚙️ Ajustes › Trello (`Haz la tarjeta {url}` por defecto) o ⚙️ Ajustes › GitHub (`Haz el issue {url}`), y se puede retocar antes de lanzar.
+- **En un worktree nuevo**: Claude arranca con `claude --worktree <nombre>`, que por defecto es la rama: `bugfix/` si la tarjeta o el issue tiene una etiqueta «bug», «bugfix», «fix» o «issue» (o sus plurales) (`feature/` en cualquier otro caso, también sin etiquetas), seguido del número y el título (`feature/142-arreglar-login-movil`), y se puede cambiar. El nombre entero cabe en los 64 caracteres que admite Claude Code. Recuerda su último valor. Parte de la rama de `origin` que elijas en «Rama base»: la lista se lee de la máquina al elegir el destino y propone la última que usaste en ese tablero o repositorio o, si no, la base del proyecto. Si el repositorio no tiene ramas en `origin`, o la lista no se ha podido leer, lo dice, deja lanzar sin rama base y ofrece «Volver a leer».
+- **Saltar permisos**: arranca con `--dangerously-skip-permissions` en lugar de `--permission-mode auto`. Recuerda su último valor.
+
+Mientras el diálogo está abierto, las teclas son suyas: lo que escribes no dispara los atajos de Trello ni los de GitHub. Escape lo cierra.
+
+Con «Lanzar» (o Ctrl/Cmd+Enter):
+
+1. twb abre la ventana, llamada como la tarjeta o el issue (o como el worktree, con `feat/` o `bug/` en lugar de `feature/` o `bugfix/`), y escribe `claude … '<prompt>'` (o `cd <worktree> && claude …` cuando crea él el worktree, en una máquina sin hook `WorktreeCreate`). Lo primero que hace ese Claude es cambiar el nombre de su ventana por un resumen del título.
+2. Con una tarjeta, el panel la mueve al final de la lista «Doing» de su tablero (la que se llame así, con emoji o sin él). Con un issue, se lo asigna al usuario del token de GitHub del panel.
+3. Y lo comenta: en la tarjeta, «🤖 Lanzada en Mac › proyecto · ventana «…»»; en el issue, «🤖 Lanzada con twb · ventana «…»», sin la máquina ni el espacio, porque un issue de un repositorio público lo lee cualquiera.
+
+El panel lo hace con sus propias cuentas, la de Trello (⚙️ Ajustes › Trello) y la de GitHub (⚙️ Ajustes › GitHub): la extensión no habla con Trello ni con GitHub. Si falla el paso 2 o el 3, la tarea ya está en marcha: sale un aviso y no se deshace nada. El diálogo recuerda la última máquina, el último espacio y la última carpeta de cada tablero y de cada repositorio.
+
+## Instalación
+
+1. Consíguela en la máquina donde usas Chrome. Lo más sencillo es que la ponga el kit: en el panel, ⚙️ **Ajustes › Extensión › Instalarla en las máquinas**, activa esa máquina (necesita el kit 1.40.0 o posterior). La descarga en `~/.local/share/tmux-web-bridge/browser-extension`, y el panel te dice la carpeta. Si no, descarga `twb-browser-extension-vX.Y.Z.zip` de la [release de GitHub](https://github.com/SantiagoSchez/tmux-web-bridge/releases/latest) de la misma versión que tu servidor central y descomprímelo en una carpeta que vayas a conservar; o constrúyela: en la raíz del repo, `pnpm install && pnpm --filter browser-extension build`, que la deja en `browser-extension/dist/`.
+2. En `chrome://extensions`, activa el **Modo de desarrollador**, pulsa **Cargar descomprimida** y elige esa carpeta (la que tiene `manifest.json`). Chrome la carga desde ahí cada vez. Su id es el mismo en cualquier carpeta y máquina.
+3. Se abren las opciones (también con el icono de la extensión). Rellena la **dirección del panel de twb** y el **token de la extensión**: el token se genera en el panel, en ⚙️ **Ajustes › Extensión**, y solo se muestra una vez.
+4. **Guardar y probar** pide permiso para llegar al panel y comprueba que el panel tenga cuenta de Trello y de GitHub. La de Trello son la API key y el token de un Power-Up tuyo ([trello.com/power-ups/admin](https://trello.com/power-ups/admin)), en ⚙️ **Ajustes › Trello**; la de GitHub, un token con el permiso «Issues» de lectura y escritura, en ⚙️ **Ajustes › GitHub**. Sin una de ellas, la extensión no lanza tareas sobre ese sitio.
+
+### Si tenías la extensión de Trello
+
+La extensión de twb la sustituye en otra carpeta. Si el kit de la máquina la tenía activada, su primera actualización a la 1.40 descarga la nueva en `~/.local/share/tmux-web-bridge/browser-extension` y lo avisa una vez. Para Chrome es otra extensión, así que hay que hacer esto una vez en cada máquina:
+
+1. En `chrome://extensions`, quita «Trello → twb».
+2. Carga la carpeta nueva con **Cargar descomprimida**.
+3. En sus opciones, vuelve a poner la dirección del panel y el token: el de antes sigue valiendo.
+
+La carpeta de antes, `~/.local/share/tmux-web-bridge/trello-extension`, se queda donde estaba: bórrala cuando quieras.
+
+### Actualizarla
+
+Con la máquina activada en el panel, cada actualización de su kit («Actualizar» en el panel, o un `git checkout` de la release en el clon) descarga la extensión de esa release en su carpeta. La extensión lo nota: su icono muestra **↑**, y su diálogo y sus opciones avisan con un botón que abre su tarjeta en `chrome://extensions`, donde se recarga con el botón de recargar. También se pone al día al reiniciar Chrome. No se recarga sola: en las pruebas, `chrome.runtime.reload()` dejaba la extensión desactivada.
+
+A mano: descomprime el `.zip` de la release nueva encima de la misma carpeta (o `pnpm --filter browser-extension build`) y recárgala igual. Las opciones se conservan; después, recarga la pestaña de Trello o de GitHub. Una release nueva de twb puede cambiar la API (`/api/ext/*`): conviene actualizar a la vez el servidor central y la extensión.
+
+## Cómo funciona
+
+| Fichero | Qué hace |
+| --- | --- |
+| `src/content.ts` | El diálogo, en un shadow DOM que usa los tokens de color de Trello (tema claro y oscuro; en GitHub, el claro), y un adaptador por sitio. En trello.com, el botón de cada tarjeta (`li[data-testid="list-card"]`, con el id en `data-card-id`). En github.com, los issues se reconocen por su dirección, la de la página y la de cada enlace de la lista, nunca por las clases de GitHub. |
+| `src/background.ts` | El service worker: habla con twb (`/api/ext/*`, con `Authorization: Bearer`). Trello y GitHub los lleva el panel. |
+| `src/options.ts` | La página de opciones. Todo se guarda en `chrome.storage.local`. |
+| `src/logic.ts` | Lo que no depende del navegador: la tarjeta o el issue que lanza el diálogo, dónde recuerda sus elecciones y qué enlaces de GitHub son issues. Las plantillas, la lista Doing, los destinos y el comentario vienen de `shared/`, que comparte con el panel. Con tests. |
+| `src/types.ts` | Los tipos propios de la extensión. Los de la API de twb (`Ext*`) vienen de `shared/types.ts`, los mismos que usa el servidor central (`server/src/ext.ts`). |
+
+La API está documentada en el [README de twb](../README.md#api-de-la-extensión-de-twb). El permiso para el panel se pide al guardar las opciones (`optional_host_permissions`), solo para su origen.
+
+## Desarrollo
+
+Desde la raíz del repo, `pnpm typecheck` y `pnpm test` la incluyen junto con el servidor y la web. Solo la extensión:
+
+```sh
+pnpm --filter browser-extension dev        # build en modo vigilancia
+pnpm --filter browser-extension package    # build y twb-browser-extension-vX.Y.Z.zip, el de las releases
+pnpm --filter browser-extension typecheck
+pnpm --filter browser-extension test
+```
+
+Sus cambios no despliegan el servidor central (`browser-extension/**` está en los `paths-ignore` de `deploy.yml`), y la imagen de Docker no la construye.
+
+Para probarla en un navegador headless contra un hub local, `TWB_EXTRA_HOSTS='http://127.0.0.1/*' pnpm --filter browser-extension build` concede de antemano el permiso del hub: un navegador sin pantalla no puede contestar al aviso de permisos.

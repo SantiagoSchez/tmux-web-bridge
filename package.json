@@ -7,7 +7,7 @@
     "build": "pnpm -r build",
     "typecheck": "pnpm -r typecheck",
     "test": "pnpm -r test",
-    "boundaries": "depcruise server/src web/src trello-extension/src shared --config .dependency-cruiser.cjs",
+    "boundaries": "depcruise server/src web/src browser-extension/src shared --config .dependency-cruiser.cjs",
     "start": "pnpm --filter server start",
     "postinstall": "node scripts/fix-node-pty.mjs"
   },

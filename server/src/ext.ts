@@ -3,9 +3,9 @@ import { existsSync, readFileSync, renameSync, rmSync, writeFileSync } from 'nod
 import { join } from 'node:path';
 import type { ExtTokenInfo } from '../../shared/types.js';
 
-// The Trello extension: a browser extension that launches a Claude on a card from
-// trello.com. It talks to the hub with its own token (Authorization: Bearer), made
-// and revoked in Settings › Trello; the hub keeps only its hash, in dataDir/ext-token.json.
+// The browser extension of twb: it launches a Claude on a Trello card or a GitHub issue from
+// trello.com or github.com. It talks to the hub with its own token (Authorization: Bearer), made
+// and revoked in Settings › Extensión; the hub keeps only its hash, in dataDir/ext-token.json.
 
 const sha256 = (s: string) => createHash('sha256').update(s).digest();
 
@@ -24,7 +24,7 @@ export class ExtTokenStore {
         this.createdAt = Number(data.createdAt) || 0;
       }
     } catch {
-      console.warn('[ext] ext-token.json ilegible: la extensión de Trello no tiene token');
+      console.warn('[ext] ext-token.json ilegible: la extensión de twb no tiene token');
     }
   }
 

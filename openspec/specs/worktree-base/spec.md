@@ -8,7 +8,7 @@ Defines which branch a git worktree created by the panel, the Trello extension o
 
 ### Requirement: Creating a worktree asks for its base branch
 
-Every place that creates a worktree SHALL let the user pick the branch it starts from: the «Nuevo worktree» step of «Nuevo espacio» and «Nueva ventana», the panel's Trello drawer and the Trello extension's launch dialog when «En un worktree nuevo» is checked, and the form of an automation that runs in a new worktree. The choice SHALL list the branches of the target repository's `origin`, read on its machine after fetching from the remote.
+Every place that creates a worktree SHALL let the user pick the branch it starts from: the «Nuevo worktree» step of «Nuevo espacio» and «Nueva ventana», the panel's Trello drawer and the browser extension's launch dialog, on a Trello card or a GitHub issue, when «En un worktree nuevo» is checked, and the form of an automation that runs in a new worktree. The choice SHALL list the branches of the target repository's `origin`, read on its machine after fetching from the remote.
 
 #### Scenario: Branches of the target repository
 
@@ -18,7 +18,7 @@ Every place that creates a worktree SHALL let the user pick the branch it starts
 
 #### Scenario: The list follows the destination
 
-- **GIVEN** the Trello extension's dialog with «En un worktree nuevo» checked
+- **GIVEN** the browser extension's dialog with «En un worktree nuevo» checked
 - **WHEN** the user changes the destination to a folder of another repository
 - **THEN** the base branch choice lists that repository's branches
 
@@ -48,12 +48,18 @@ Every place that creates a worktree SHALL let the user pick the branch it starts
 
 ### Requirement: The base branch offered first is the last one used, else the project's
 
-The base branch offered first SHALL be the last one used for the same Trello board, in the extension and in the panel's Trello drawer, and for the same folder, in «Nuevo worktree». With nothing remembered, or when the remembered branch is no longer on the remote, it SHALL be the project's base: `git.baseBranch` of the repository's harness configuration (`.claude/ka.json`), else the remote's default branch.
+The base branch offered first SHALL be the last one used for the same Trello board or the same GitHub repository, in the extension, for the same Trello board in the panel's Trello drawer, and for the same folder in «Nuevo worktree». With nothing remembered, or when the remembered branch is no longer on the remote, it SHALL be the project's base: `git.baseBranch` of the repository's harness configuration (`.claude/ka.json`), else the remote's default branch.
 
 #### Scenario: Remembered per Trello board
 
 - **GIVEN** a task launched from the extension on a card of board A with base `release/2.0`
 - **WHEN** the user opens the extension's dialog on another card of board A
+- **THEN** `release/2.0` is the base branch offered first
+
+#### Scenario: Remembered per GitHub repository
+
+- **GIVEN** a task launched from the extension on an issue of «acme/shop» with base `release/2.0`
+- **WHEN** the user opens the extension's dialog on another issue of «acme/shop»
 - **THEN** `release/2.0` is the base branch offered first
 
 #### Scenario: Another board starts from the project's base

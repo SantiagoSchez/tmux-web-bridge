@@ -9,7 +9,7 @@ Es el único canal para vulnerabilidades. No abras un issue público ni lo cuent
 Incluye en el informe:
 
 - la versión de twb (la del pie de la lista del panel, o el archivo `VERSION`) y el método de acceso (`auth.method`);
-- la parte afectada: el servidor central, el panel web, el kit de las máquinas o la extensión de Trello;
+- la parte afectada: el servidor central, el panel web, el kit de las máquinas o la extensión de twb;
 - los pasos para reproducirlo y lo que consigue quien lo aprovecha.
 
 ## Qué pasa después
