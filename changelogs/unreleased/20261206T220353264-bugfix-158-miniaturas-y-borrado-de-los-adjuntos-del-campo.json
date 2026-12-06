@@ -1,0 +1,7 @@
+{
+  "type": "changed",
+  "scope": "web",
+  "description": "Los adjuntos del campo de texto propio pasan a una fila encima del campo, cada uno con una X para quitarlo; con el ratón encima se ve su vista previa (la imagen o el fichero) y un clic, o un toque en el móvil, lo abre en el visor. Los iconos de los ficheros tienen además un color por tipo (imagen, vídeo, audio, PDF, Markdown, código, comprimido) en todo el panel",
+  "issue": "158",
+  "breaking": false
+}

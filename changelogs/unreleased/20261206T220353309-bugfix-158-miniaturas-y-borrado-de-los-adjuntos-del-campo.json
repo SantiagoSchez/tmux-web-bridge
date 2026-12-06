@@ -1,0 +1,7 @@
+{
+  "type": "fixed",
+  "scope": "web",
+  "description": "Corregido el borrado de adjuntos del campo de texto propio: Retroceso con el campo vacío quita el último adjunto entero, también un fichero subido desde el panel, que antes se borraba letra a letra; y vuelve a verse la miniatura de una imagen al pasar el ratón",
+  "issue": "158",
+  "breaking": false
+}

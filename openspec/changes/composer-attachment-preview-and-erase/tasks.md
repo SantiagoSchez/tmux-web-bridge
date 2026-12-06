@@ -40,16 +40,16 @@
 
 <!-- ka-step: 4 -->
 
-- [ ] 6.1 Run every command of the touched layers: `pnpm --filter server test`, `pnpm --filter server typecheck` and `pnpm --filter web typecheck`. Verify that all pass
-- [ ] 6.2 Run the project checks that `ka scope` lists: `ka features-check`, `ka docs-check` and `pnpm boundaries`. Verify that each passes, or report it as not applicable
+- [x] 6.1 Run every command of the touched layers: `pnpm --filter server test`, `pnpm --filter server typecheck` and `pnpm --filter web typecheck`. Verify that all pass. Done: 913 tests pass, both typechecks pass
+- [x] 6.2 Run the project checks that `ka scope` lists: `ka features-check`, `ka docs-check` and `pnpm boundaries`. Verify that each passes, or report it as not applicable. Done: all three apply and pass; `features-check` lists as pending the two catalogue sections group 9 writes; `boundaries` finds no violation (its warning about TypeScript 7.0 is the project's, not this change's)
 
 ## 7. Update the documentation and the changelog
 
 <!-- ka-step: 5 -->
 
-- [ ] 7.1 Run `/ka:update-docs`: the web standards' composer line (the row of attachments, the X, the preview and the viewer through `TerminalView`, the keys counted from the cursor; `markerLayout` and the probe gone), the file types' colours, and the list of `shared/composer.ts` in the testing line
-- [ ] 7.2 Add the changelog entries with `/ka:changelog`: `changed`, scope web (the attachments of the composer in a row above it, each with an X, its preview and the viewer; the file types' icons in colour across the panel) and `fixed`, scope web (Backspace removes an uploaded file whole)
-- [ ] 7.3 Commit with `/ka:commit` if the documentation or the changelog changed
+- [x] 7.1 Run `/ka:update-docs`: the web standards' composer line (the row of attachments, the X, the preview and the viewer through `TerminalView`, the keys counted from the cursor; `markerLayout` and the probe gone), the file types' colours, and the list of `shared/composer.ts` in the testing line. Done: `web-standards.md`, the composer line rewritten (the row above it, its X, `TerminalView` owning the preview, the viewer and the removal, the seek checked before deleting), the file types' line with their colours, and `composer.ts` in the list of shared modules; no stale name left, `ka docs-check` passes
+- [x] 7.2 Add the changelog entries with `/ka:changelog`: `changed`, scope web (the attachments of the composer in a row above it, each with an X, its preview and the viewer; the file types' icons in colour across the panel) and `fixed`, scope web (Backspace removes an uploaded file whole). Done: both entries written, with Issue #158
+- [x] 7.3 Commit with `/ka:commit` if the documentation or the changelog changed
 
 ## 8. Review loop
 
