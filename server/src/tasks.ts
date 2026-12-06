@@ -1,20 +1,32 @@
 import { DEFAULT_COMMAND } from '../../shared/folders.js';
-import type { BranchList, ExtHostTargets, ExtLaunchRequest, ExtLaunchResult, TrelloCard } from '../../shared/types.js';
+import type { BranchList, ExtHostTargets, ExtLaunchRequest, ExtLaunchResult, WorkItemKind } from '../../shared/types.js';
 import { branchNameProblem, worktreeNameProblem } from '../../shared/worktree.js';
 import { folderPath, folderWindow, listProjects, openSpace, projectCommand, type MachineFolders } from './actions.js';
 import type { HostMonitor } from './host.js';
 import { branchesScript, parseBranches, parsePrepare, prepareScript, type Prepared } from './worktree-base.js';
 
 // Tasks: a new window running claude with a prompt, in an open space or in the space of
-// an added folder, optionally in a new git worktree. Launched from the Trello extension,
+// an added folder, optionally in a new git worktree. Launched from the browser extension,
 // the panel's Trello drawer, «Nuevo worktree» of «Nuevo espacio», and the automations.
+
+/** The work item a task is about, as its rename instruction needs it. */
+export interface TaskItem {
+  kind: WorkItemKind;
+  title: string;
+}
+
+/** How the rename instruction names each kind of work item, and its number. */
+const ITEM_WORDS: Record<WorkItemKind, { item: string; number: string }> = {
+  trello: { item: 'esta tarjeta de Trello', number: 'el número de la tarjeta' },
+  github: { item: 'este issue de GitHub', number: 'el número del issue' },
+};
 
 const MAX_PROMPT = 10_000;
 const MAX_WINDOW_NAME = 30;
-/** How much of a card's title goes into the rename instruction (Trello allows 16 384 characters). */
-const MAX_CARD_TITLE = 200;
+/** How much of a work item's title goes into the rename instruction (Trello allows 16 384 characters). */
+const MAX_ITEM_TITLE = 200;
 
-/** A card's name as a window name: one line, no control characters, cut to fit the list. */
+/** A work item's title, or any name, as a window name: one line, no control characters, cut to fit the list. */
 export function taskWindowName(name: unknown): string {
   if (typeof name !== 'string') return '';
   const clean = name.replace(/[\x00-\x1f\x7f]+/g, ' ').replace(/\s+/g, ' ').trim();
@@ -23,25 +35,27 @@ export function taskWindowName(name: unknown): string {
 }
 
 /**
- * What a task on a Trello card asks the agent before anything else: to rename the tmux window
- * it runs in with a summary of the card's title. `$TMUX_PANE` stays literal in the typed text
- * and is expanded by Claude's own shell, so it names the pane Claude runs in, whichever window
- * the owner is looking at. The window was pinned at launch, so the kit keeps the new name.
+ * What a task on a work item (a Trello card, a GitHub issue) asks the agent before anything
+ * else: to rename the tmux window it runs in with a summary of the item's title. `$TMUX_PANE`
+ * stays literal in the typed text and is expanded by Claude's own shell, so it names the pane
+ * Claude runs in, whichever window the owner is looking at. The window was pinned at launch,
+ * so the kit keeps the new name.
  */
-export function cardRenameInstruction(title: string): string {
-  const clean = [...title.replace(/[\x00-\x1f\x7f]+/g, ' ').replace(/\s+/g, ' ').trim()];
-  const shown = clean.length > MAX_CARD_TITLE ? `${clean.slice(0, MAX_CARD_TITLE - 1).join('').trimEnd()}…` : clean.join('');
+export function renameInstruction(item: TaskItem): string {
+  const clean = [...item.title.replace(/[\x00-\x1f\x7f]+/g, ' ').replace(/\s+/g, ' ').trim()];
+  const shown = clean.length > MAX_ITEM_TITLE ? `${clean.slice(0, MAX_ITEM_TITLE - 1).join('').trimEnd()}…` : clean.join('');
+  const words = ITEM_WORDS[item.kind];
   return (
-    `Antes de nada, cambia el nombre de la ventana de tmux en la que estás por un resumen del título de esta tarjeta de Trello: «${shown}». ` +
-    'Sin el número de la tarjeta y de 30 caracteres como máximo. ' +
+    `Antes de nada, cambia el nombre de la ventana de tmux en la que estás por un resumen del título de ${words.item}: «${shown}». ` +
+    `Sin ${words.number} y de 30 caracteres como máximo. ` +
     `Ejecuta: tmux rename-window -t "$TMUX_PANE" '<resumen>'`
   );
 }
 
-/** The prompt of a task, after the rename instruction when it is about a card (`title`); alone when the prompt is empty. */
-export function withCardRename(prompt: string, title: string | undefined): string {
-  if (!title) return prompt;
-  return [cardRenameInstruction(title), prompt].filter(Boolean).join('\n\n');
+/** The prompt of a task, after the rename instruction when it is about a work item; alone when the prompt is empty. */
+export function withRename(prompt: string, item: TaskItem | undefined): string {
+  if (!item) return prompt;
+  return [renameInstruction(item), prompt].filter(Boolean).join('\n\n');
 }
 
 /**
@@ -150,14 +164,15 @@ export async function targetFolder(host: HostMonitor, machine: MachineFolders, t
  * with a folder gets a new window in that folder. With `worktree`,
  * claude starts in a new git worktree of that name, and the prompt may be left out: the
  * worktree is prepared on the machine first, from origin/<base> when `base` is given (see
- * worktree-base.ts), and nothing opens if that fails. With `opts.card`, a task on a Trello
- * card, the agent is first asked to rename its window after the card (see cardRenameInstruction).
+ * worktree-base.ts), and nothing opens if that fails. With `opts.item`, a task on a work item
+ * (a Trello card, a GitHub issue), the agent is first asked to rename its window after it (see
+ * renameInstruction).
  */
 export async function launchTask(
   host: HostMonitor,
   machine: MachineFolders,
   req: Omit<ExtLaunchRequest, 'host'>,
-  opts: { card?: Promise<TrelloCard | null> } = {},
+  opts: { item?: Promise<TaskItem | null> } = {},
 ): Promise<ExtLaunchResult> {
   const prompt = typeof req.prompt === 'string' ? req.prompt.trim() : '';
   const worktree = typeof req.worktree === 'string' ? req.worktree.trim() : '';
@@ -218,10 +233,10 @@ export async function launchTask(
     pane = (await run(args)).trim();
     if (name) await run(['set-option', '-w', '-t', pane, '@name_pinned', '1']);
   }
-  // The card was read while the worktree was prepared: waiting for it only now keeps the launch as long as the slower of the two.
-  const card = opts.card ? await opts.card : null;
+  // The item was read while the worktree was prepared: waiting for it only now keeps the launch as long as the slower of the two.
+  const item = opts.item ? await opts.item : null;
   // Typed into the window's shell, as «Nuevo espacio» does: quitting claude leaves you there.
-  await run(['send-keys', '-t', pane, '-l', taskCommand(machine.command, req.skipPermissions === true, withCardRename(prompt, card?.name), worktree || undefined, cd)]);
+  await run(['send-keys', '-t', pane, '-l', taskCommand(machine.command, req.skipPermissions === true, withRename(prompt, item ?? undefined), worktree || undefined, cd)]);
   await run(['send-keys', '-t', pane, 'Enter']);
   const [window, windowName] = (await host.exec.runFormat(['display-message', '-p', '-t', pane, '#{window_id}\t#{window_name}'])).trim().split('\t');
   const result: ExtLaunchResult = { host: host.id, hostName: host.name, session, space, window: window ?? '', windowName: windowName ?? name, pane, createdSpace };

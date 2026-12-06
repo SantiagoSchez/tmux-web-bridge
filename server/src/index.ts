@@ -757,7 +757,7 @@ async function launchFromRequest(body: Partial<ExtLaunchRequest>, from: string):
   const card = typeof body.card === 'string' && body.card ? body.card : undefined;
   if (card && !trello.configured) throw new TrelloSetupError('El panel no tiene cuenta de Trello: añade la API key y el token en Ajustes › Trello.');
   const read = card ? trello.readCard(card) : undefined;
-  const result = await launchTask(host, machineFolders(host), body as ExtLaunchRequest, { card: read?.then((r) => r.card ?? null) });
+  const result = await launchTask(host, machineFolders(host), body as ExtLaunchRequest, { item: read?.then((r) => (r.card ? { kind: 'trello' as const, title: r.card.name } : null)) });
   await host.refresh();
   console.log(`[${from}] tarea en ${host.id} › ${result.space} (${result.window}${result.createdSpace ? ', espacio nuevo' : ''}${body.worktree ? `, worktree ${body.worktree}` : ''})`);
   if (read) result.trello = await trello.afterLaunch(await read, result);

@@ -532,6 +532,22 @@ export interface ExtLaunchResult {
   notice?: string;
 }
 
+/** Where a work item a task is launched on comes from. */
+export type WorkItemKind = 'trello' | 'github';
+
+/** A GitHub issue as a launch needs it (never a pull request). */
+export interface GitHubIssue {
+  /** «owner/name». */
+  repo: string;
+  number: number;
+  title: string;
+  /** https://github.com/<owner>/<name>/issues/<number> */
+  url: string;
+  /** Its labels' names, which pick its worktree's branch prefix (see itemWorktreeName). */
+  labels: { name: string }[];
+  state: 'open' | 'closed';
+}
+
 /** A Trello card as a launch needs it. */
 export interface TrelloCard {
   id: string;
@@ -543,7 +559,7 @@ export interface TrelloCard {
   idShort: number;
   idList: string;
   board: { id: string; name: string };
-  /** Its labels, which pick its worktree's branch prefix (see cardWorktreeName). */
+  /** Its labels, which pick its worktree's branch prefix (see itemWorktreeName). */
   labels: TrelloLabel[];
 }
 

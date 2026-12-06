@@ -1,4 +1,4 @@
-import { cardWindowName, cardWorktreeName, folderGroups, launchTarget, pickBase, rememberedChoice, renderTemplate, spaceChoices, worktreeNameProblem } from './logic';
+import { folderGroups, itemWorktreeName, launchTarget, pickBase, rememberedChoice, renderTemplate, spaceChoices, worktreeNameProblem, worktreeWindowName } from './logic';
 import type { BranchList, ExtHostTargets, ExtLaunchResult, LaunchContext, Reply, Request } from './types';
 import { DIALOG_CSS, PAGE_CSS } from './styles';
 
@@ -155,7 +155,7 @@ function buildForm(ctx: LaunchContext, body: HTMLElement, footer: HTMLElement, c
   const prompt = el('textarea', { id: 'twb-prompt', rows: 3, value: renderTemplate(ctx.promptTemplate, ctx.card) });
   const skip = el('input', { type: 'checkbox', id: 'twb-skip', checked: ctx.skipPermissions });
   const inWorktree = el('input', { type: 'checkbox', id: 'twb-wt', checked: ctx.worktree });
-  const wtName = el('input', { type: 'text', id: 'twb-wt-name', value: cardWorktreeName(ctx.card), spellcheck: false, autocomplete: 'off' });
+  const wtName = el('input', { type: 'text', id: 'twb-wt-name', value: itemWorktreeName({ number: ctx.card.idShort, title: ctx.card.name, labels: ctx.card.labels }), spellcheck: false, autocomplete: 'off' });
   const wtNote = el('p', { class: 'error small' });
   const wtField = el('label', { class: 'field' }, el('span', {}, 'Worktree (y rama)'), wtName, wtNote);
   const baseSel = el('select', { id: 'twb-base' });
@@ -304,7 +304,7 @@ function buildForm(ctx: LaunchContext, body: HTMLElement, footer: HTMLElement, c
           host: hostSel.value,
           target: dest,
           prompt: prompt.value.trim(),
-          name: worktree ? cardWindowName(worktree) : ctx.card.name,
+          name: worktree ? worktreeWindowName(worktree) : ctx.card.name,
           skipPermissions: skip.checked,
           worktree,
           base: worktree && baseSel.value ? baseSel.value : undefined,

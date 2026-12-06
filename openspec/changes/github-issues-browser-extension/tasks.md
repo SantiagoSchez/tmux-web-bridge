@@ -29,19 +29,19 @@
   - Put its base64 DER public key in the `key` of `static/manifest.json`, and delete the private key without committing it.
   - Verify in a headless Chrome that the build loaded from two different folders, one after the other, gets the same id.
 - [x] 3.6 Confirm that `grep -rn "trello-extension" --exclude-dir=node_modules --exclude-dir=archive .` lists only the migration code of group 6 still to come (`server/src/kit.ts`, `settings.test.ts`, `kit.test.ts`, `host-kit/install.sh`, `scripts/test-kit-update.sh`, `shared/types.ts`, `host-kit-standards.md`), `web/src/components/ExtToken.tsx` of group 7, `CHANGELOG.md` and the archived changes
-- [ ] 3.7 Commit the group with `/ka:commit` once `pnpm --filter browser-extension test`, `pnpm --filter browser-extension typecheck`, `pnpm --filter server test` and `pnpm --filter server typecheck` pass. This first commit carries the change's OpenSpec artifacts
+- [x] 3.7 Commit the group with `/ka:commit` once `pnpm --filter browser-extension test`, `pnpm --filter browser-extension typecheck`, `pnpm --filter server test` and `pnpm --filter server typecheck` pass. This first commit carries the change's OpenSpec artifacts
 
 ## 4. Origin-neutral helpers in `shared/` (D3)
 
-- [ ] 4.1 Write failing tests for `itemWorktreeName` and `worktreeWindowName`: an issue labelled «bug» gives `bugfix/42-…`, no labels give `feature/…`, and the 64-character limit holds. Write them for `renameInstruction` too: the Trello and GitHub wording, a title with control characters, a title over 200 characters. Then rename `cardWorktreeName`, `cardWindowName` and `cardRenameInstruction` and make the tests pass
-- [ ] 4.2 Write failing tests for `shared/github.ts`:
+- [x] 4.1 Write failing tests for `itemWorktreeName` and `worktreeWindowName`: an issue labelled «bug» gives `bugfix/42-…`, no labels give `feature/…`, and the 64-character limit holds. Write them for `renameInstruction` too: the Trello and GitHub wording, a title with control characters, a title over 200 characters. Then rename `cardWorktreeName`, `cardWindowName` and `cardRenameInstruction` and make the tests pass
+- [x] 4.2 Write failing tests for `shared/github.ts`:
   - the template's rendering, with `{url}`, `{title}`, `{number}` and `{repo}`, leaving other text as it is;
   - the repository and number checks, refusing `acme/../admin`, `-acme/shop`, `0` and a number of 11 digits;
   - `issueFromPath` (`/acme/shop/issues/42` matches; `/acme/shop/pull/43` and `/acme/shop/issues` do not).
   
   Then implement them
-- [ ] 4.3 Move the destination helpers and `commentText` from `shared/trello.ts` to `shared/launch.ts`. Update every importer (`web/src/components/Trello.tsx`, `browser-extension/src/logic.ts`, `server/src/trello.ts`) with no re-export left behind, and verify that the moved tests in `logic.test.ts` pass
-- [ ] 4.4 Commit the group with `/ka:commit` once the server and browser-extension tests and typechecks pass, and `pnpm --filter web typecheck` passes
+- [x] 4.3 Move the destination helpers and `commentText` from `shared/trello.ts` to `shared/launch.ts`. Update every importer (`web/src/components/Trello.tsx`, `browser-extension/src/logic.ts`, `server/src/trello.ts`) with no re-export left behind, and verify that the moved tests in `logic.test.ts` pass
+- [x] 4.4 Commit the group with `/ka:commit` once the server and browser-extension tests and typechecks pass, and `pnpm --filter web typecheck` passes
 
 ## 5. GitHub on the hub (D1, D2, D4, D9)
 

@@ -6,8 +6,8 @@ import { join } from 'node:path';
 import { test } from 'node:test';
 import type { HostInfo, SavedFolder, TrelloCard } from '../../shared/types.js';
 import { ExtTokenStore } from './ext.js';
-import { cardWindowName, cardWorktreeName, runWorktreeName, WORKTREE_MAX, worktreeNameProblem } from '../../shared/worktree.js';
-import { cardRenameInstruction, hostTargets, launchTask, shellWord, targetFolder, taskCommand, taskWindowName, withCardRename } from './tasks.js';
+import { itemWorktreeName, runWorktreeName, WORKTREE_MAX, worktreeNameProblem, worktreeWindowName } from '../../shared/worktree.js';
+import { hostTargets, launchTask, renameInstruction, shellWord, targetFolder, taskCommand, taskWindowName, withRename } from './tasks.js';
 import type { HostMonitor } from './host.js';
 
 function tempDir(prefix: string): string {
@@ -95,28 +95,34 @@ test('a task in a worktree the hub made goes into it first, without --worktree',
   assert.equal(taskCommand('claude', true, '', undefined, '/r/w'), "cd '/r/w' && claude --dangerously-skip-permissions");
 });
 
-test('a card worktree: bugfix/ with a bug, fix or issue label, feature/ otherwise, then its number and title', () => {
-  const card = (name: string, ...labels: string[]) => ({ idShort: 142, name, labels: labels.map((l) => ({ name: l })) });
-  assert.equal(cardWorktreeName(card('Arreglar el login del móvil')), 'feature/142-arreglar-el-login-del-movil');
-  assert.equal(cardWorktreeName(card('Login', 'Frontend', '')), 'feature/142-login');
-  assert.equal(cardWorktreeName(card('Login', 'Debugging')), 'feature/142-login');
-  assert.equal(cardWorktreeName(card('Login', 'Hotfix')), 'feature/142-login');
+test('a work item worktree: bugfix/ with a bug, fix or issue label, feature/ otherwise, then its number and title', () => {
+  const item = (title: string, ...labels: string[]) => ({ number: 142, title, labels: labels.map((l) => ({ name: l })) });
+  assert.equal(itemWorktreeName(item('Arreglar el login del móvil')), 'feature/142-arreglar-el-login-del-movil');
+  assert.equal(itemWorktreeName(item('Login', 'Frontend', '')), 'feature/142-login');
+  assert.equal(itemWorktreeName(item('Login', 'Debugging')), 'feature/142-login');
+  assert.equal(itemWorktreeName(item('Login', 'Hotfix')), 'feature/142-login');
   for (const label of ['bug', 'Bug', 'BUGS', 'Bug crítico', 'issue', 'Issues', 'Íssue', 'Bugfix', 'bugfixes', 'Fix', 'fixes']) {
-    assert.equal(cardWorktreeName(card('Login', 'Frontend', label)), 'bugfix/142-login', label);
+    assert.equal(itemWorktreeName(item('Login', 'Frontend', label)), 'bugfix/142-login', label);
   }
-  assert.equal(cardWorktreeName({ name: '¡Hola!' }), 'feature/hola');
-  assert.equal(cardWorktreeName({ name: '¡!' }), 'feature/tarea');
-  assert.equal(cardWorktreeName({ idShort: 9, name: '¡!' }), 'feature/9');
-  const long = cardWorktreeName({ idShort: 7, name: 'una tarjeta con un título larguísimo que no cabe entero en el nombre de un worktree', labels: [{ name: 'bug' }] });
+  assert.equal(itemWorktreeName({ title: '¡Hola!' }), 'feature/hola');
+  assert.equal(itemWorktreeName({ title: '¡!' }), 'feature/tarea');
+  assert.equal(itemWorktreeName({ number: 9, title: '¡!' }), 'feature/9');
+  const long = itemWorktreeName({ number: 7, title: 'una tarjeta con un título larguísimo que no cabe entero en el nombre de un worktree', labels: [{ name: 'bug' }] });
   assert.ok(long.length <= WORKTREE_MAX && long.startsWith('bugfix/7-una-tarjeta') && !long.endsWith('-'), long);
   assert.equal(worktreeNameProblem(long), null);
 });
 
-test('a card window: its worktree with feat/ or bug/ for short, any other name as it is', () => {
-  assert.equal(cardWindowName('feature/142-login'), 'feat/142-login');
-  assert.equal(cardWindowName('bugfix/142-login'), 'bug/142-login');
-  assert.equal(cardWindowName('hotfix/142-login'), 'hotfix/142-login');
-  assert.equal(cardWindowName('142-feature/login'), '142-feature/login');
+test('a GitHub issue labelled as a bug, and one without labels, as the spec names them', () => {
+  assert.equal(itemWorktreeName({ number: 42, title: 'Arreglar el login en móvil', labels: [{ name: 'bug' }] }), 'bugfix/42-arreglar-el-login-en-movil');
+  assert.equal(worktreeWindowName('bugfix/42-arreglar-el-login-en-movil'), 'bug/42-arreglar-el-login-en-movil');
+  assert.equal(itemWorktreeName({ number: 7, title: 'Añadir exportación a CSV', labels: [] }), 'feature/7-anadir-exportacion-a-csv');
+});
+
+test('a work item window: its worktree with feat/ or bug/ for short, any other name as it is', () => {
+  assert.equal(worktreeWindowName('feature/142-login'), 'feat/142-login');
+  assert.equal(worktreeWindowName('bugfix/142-login'), 'bug/142-login');
+  assert.equal(worktreeWindowName('hotfix/142-login'), 'hotfix/142-login');
+  assert.equal(worktreeWindowName('142-feature/login'), '142-feature/login');
 });
 
 test('worktree names: a run and its date, and what is not valid', () => {
@@ -260,27 +266,37 @@ const CARD: TrelloCard = {
 
 test('a card task first asks the agent to rename its window after the card (pins the instruction)', () => {
   assert.equal(
-    cardRenameInstruction(CARD.name),
+    renameInstruction({ kind: 'trello', title: CARD.name }),
     'Antes de nada, cambia el nombre de la ventana de tmux en la que estás por un resumen del título de esta tarjeta de Trello: ' +
       '«Permitir reintentar las subidas de vídeo que fallan por timeout». Sin el número de la tarjeta y de 30 caracteres como máximo. ' +
       `Ejecuta: tmux rename-window -t "$TMUX_PANE" '<resumen>'`,
   );
 });
 
-test('a card title reaches the instruction on one line, cut when it is very long', () => {
-  const title = cardRenameInstruction('dos\nlíneas\tjuntas');
+test('an issue task first asks the agent to rename its window after the issue (pins the instruction)', () => {
+  assert.equal(
+    renameInstruction({ kind: 'github', title: 'Arreglar el login en móvil' }),
+    'Antes de nada, cambia el nombre de la ventana de tmux en la que estás por un resumen del título de este issue de GitHub: ' +
+      '«Arreglar el login en móvil». Sin el número del issue y de 30 caracteres como máximo. ' +
+      `Ejecuta: tmux rename-window -t "$TMUX_PANE" '<resumen>'`,
+  );
+});
+
+test('a title reaches the instruction on one line, cut when it is very long', () => {
+  const title = renameInstruction({ kind: 'github', title: 'dos\nlíneas\tjuntas' });
   assert.ok(title.includes('«dos líneas juntas»'));
-  const long = cardRenameInstruction('x'.repeat(500));
+  const long = renameInstruction({ kind: 'trello', title: 'x'.repeat(500) });
   const quoted = long.slice(long.indexOf('«') + 1, long.indexOf('»'));
   assert.equal([...quoted].length, 200);
   assert.ok(quoted.endsWith('…'));
 });
 
-test('the instruction goes before the prompt, alone when the prompt is empty, and not at all without a card', () => {
-  const rename = cardRenameInstruction(CARD.name);
-  assert.equal(withCardRename('Haz la tarjeta https://trello.com/c/aB3dE6fG', CARD.name), `${rename}\n\nHaz la tarjeta https://trello.com/c/aB3dE6fG`);
-  assert.equal(withCardRename('', CARD.name), rename);
-  assert.equal(withCardRename('hola', undefined), 'hola');
+test('the instruction goes before the prompt, alone when the prompt is empty, and not at all without a card or an issue', () => {
+  const item = { kind: 'trello' as const, title: CARD.name };
+  const rename = renameInstruction(item);
+  assert.equal(withRename('Haz la tarjeta https://trello.com/c/aB3dE6fG', item), `${rename}\n\nHaz la tarjeta https://trello.com/c/aB3dE6fG`);
+  assert.equal(withRename('', item), rename);
+  assert.equal(withRename('hola', undefined), 'hola');
 });
 
 test(
@@ -288,20 +304,20 @@ test(
   withHome(async (home) => {
     const tmux: string[][] = [];
     const prompt = 'Haz la tarjeta https://trello.com/c/aB3dE6fG';
-    await launchTask(fakeHost(home, tmux, [{ id: '$3', name: 'shop' }]), { folders: [], command: 'claude' }, { target: { session: '$3' }, prompt, name: 'feat/481-permitir' }, { card: Promise.resolve(CARD) });
+    await launchTask(fakeHost(home, tmux, [{ id: '$3', name: 'shop' }]), { folders: [], command: 'claude' }, { target: { session: '$3' }, prompt, name: 'feat/481-permitir' }, { item: Promise.resolve({ kind: 'trello', title: CARD.name }) });
     assert.deepEqual(tmux.find((a) => a[0] === 'new-window')?.slice(-2), ['-n', 'feat/481-permitir']);
     assert.ok(tmux.some((a) => a.join(' ') === 'set-option -w -t %21 @name_pinned 1'));
     const typed = keys(tmux)[0][1];
     const prefix = 'claude --permission-mode auto ';
     assert.ok(typed.startsWith(prefix));
-    assert.equal(await shellArg('/bin/bash', typed.slice(prefix.length)), withCardRename(prompt, CARD.name));
+    assert.equal(await shellArg('/bin/bash', typed.slice(prefix.length)), withRename(prompt, { kind: 'trello', title: CARD.name }));
   }),
 );
 
 test(
-  'a launch whose card could not be read, or without one, types the prompt alone',
+  'a launch whose card or issue could not be read, or without one, types the prompt alone',
   withHome(async (home) => {
-    for (const opts of [{ card: Promise.resolve(null) }, {}, undefined]) {
+    for (const opts of [{ item: Promise.resolve(null) }, {}, undefined]) {
       const tmux: string[][] = [];
       await launchTask(fakeHost(home, tmux, [{ id: '$3', name: 'otro' }]), { folders: [], command: 'claude' }, { target: { session: '$3' }, prompt: 'hola' }, opts);
       assert.deepEqual(keys(tmux)[0], ['-l', "claude --permission-mode auto 'hola'"]);
