@@ -34,6 +34,9 @@
   - Terminal: with `WebSocket.prototype.send` wrapped to count `{ t: 'r' }` messages, a slow drag of the list (7 moves, 300 ms pauses) sent none during the drag and one (139 columns) after the release.
   - Phone (390 × 844): `layout mobile`, no `.column-edge` in the page.
 - [x] 4.6 Commit the group with `/ka:commit` once `pnpm --filter web typecheck` and `pnpm --filter server test` pass.
+- [x] 4.7 Adversarial review R1-01: a folded column's edge keeps `aria-valuenow` at the stored width, with `aria-valuetext` «Plegada; se despliega a N px», and its arrows do nothing (design D4, scenario «The keyboard leaves a folded column alone»). Check it in the browser: fold the list, focus its edge, press the right arrow, read the attributes. `pnpm --filter web typecheck` passes.
+  - With the list folded and `listWidth` 400, the right arrow on its edge left it folded at 400; the edge reads `aria-valuenow` 400 and `aria-valuetext` «Plegada; se despliega a 400 px». `pnpm --filter web typecheck` exits 0.
+- [x] 4.8 Commit the fix with `/ka:commit` once `pnpm --filter web typecheck` and `pnpm --filter server test` pass.
 
 ## 5. Themed scrollbars
 
@@ -69,7 +72,10 @@
 
 - [x] 8.1 Run `/opsx:verify` and fix what it reports through the artifacts.
   - Completeness: 19/29 tasks done, the 10 open ones are the steps after this one; the 9 requirements of `side-columns` and `panel-scrollbars` have code (`shared/column-width.ts`, `web/src/components/ColumnEdge.tsx`, `web/src/columns.ts`, `App.tsx`, `TerminalView.tsx`, `styles.css`). Correctness: the numbers are covered by `server/src/column-width.test.ts`, the UI scenarios by the manual checks of 4.5 and 5.2; Safari not verified (pending for the owner). Coherence: three artifact mismatches fixed in the artifacts: task 4.2 still named the first grid's `min()` caps, design D1 did not list `columnLimit`, and D4 did not say the arrow keys start from the rendered width.
-- [ ] 8.2 Run `/ka:adversarial-review resizable-side-columns`: it applies because the change has a spec delta. Record its block with `ka review-rounds record <file> --source pre-pr`, ask its QUESTION findings, and fix its blockers through the artifacts.
+- [x] 8.2 Run `/ka:adversarial-review resizable-side-columns`: it applies because the change has a spec delta. Record its block with `ka review-rounds record <file> --source pre-pr`, ask its QUESTION findings, and fix its blockers through the artifacts.
+  - Recorded as the pre-pr round on `204da67`: one REQUIRED, two suggestions, one nitpick, no QUESTION.
+  - R1-01 (the keyboard requirement said nothing of a folded column, and the edge dropped `aria-valuenow` then): fixed through the spec (the requirement's folded case and the scenario «The keyboard leaves a folded column alone»), design D4 and tasks 4.7 and 4.8; `/opsx:verify` again: the new scenario has its code and its browser check, `openspec validate --strict` passes.
+  - R1-02 and R1-03 wait for the evaluator with the pull request review's suggestions.
 - [ ] 8.3 Open the pull request with `/ka:commit --pr`.
 - [ ] 8.4 Run `/ka:review-pr` in rounds as the bounded review loop says; tick this task only once `ka review-rounds gate` passes and the pending suggestions have gone through `ka-evaluator`.
 

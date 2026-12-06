@@ -1,0 +1,107 @@
+{
+  "version": 1,
+  "pr": null,
+  "budget": {
+    "maxRounds": 3,
+    "extensions": [],
+    "resets": []
+  },
+  "rounds": [
+    {
+      "n": 1,
+      "budgetRound": null,
+      "mode": "full",
+      "sha": "204da671ddea98258fccc62790933dd82259ca13",
+      "counted": false,
+      "source": "pre-pr",
+      "at": "2026-12-06T18:17:45.083Z",
+      "counts": {
+        "critical": 0,
+        "required": 1,
+        "suggestion": 2,
+        "question": 0,
+        "nitpick": 1
+      }
+    }
+  ],
+  "findings": [
+    {
+      "id": "R1-01",
+      "severity": "REQUIRED",
+      "path": "web/src/components/ColumnEdge.tsx",
+      "symbol": "ColumnEdge",
+      "line": 82,
+      "title": "The keyboard spec says nothing of a folded column: the arrows do nothing and aria-valuenow is dropped, contradicting the requirement",
+      "origin": "introduced",
+      "category": "contract",
+      "round": 1,
+      "sha": "204da671ddea98258fccc62790933dd82259ca13",
+      "state": "open",
+      "fixedIn": null,
+      "reopened": 0,
+      "reason": null,
+      "score": null,
+      "scoreReason": null,
+      "followUp": null
+    },
+    {
+      "id": "R1-02",
+      "severity": "SUGGESTION",
+      "path": "web/src/components/ColumnEdge.tsx",
+      "symbol": "ColumnEdge",
+      "line": 85,
+      "title": "In a narrow browser window the widening arrow overwrites the stored width with the smaller rendered one",
+      "origin": "introduced",
+      "category": "correctness",
+      "round": 1,
+      "sha": "204da671ddea98258fccc62790933dd82259ca13",
+      "state": "open",
+      "fixedIn": null,
+      "reopened": 0,
+      "reason": null,
+      "score": null,
+      "scoreReason": null,
+      "followUp": null
+    },
+    {
+      "id": "R1-03",
+      "severity": "SUGGESTION",
+      "path": "web/src/components/ColumnEdge.tsx",
+      "symbol": "ColumnEdge",
+      "line": 46,
+      "title": "columnDrag stays set if the edge unmounts mid-drag, so the terminal never fits again until reload",
+      "origin": "introduced",
+      "category": "ux",
+      "round": 1,
+      "sha": "204da671ddea98258fccc62790933dd82259ca13",
+      "state": "open",
+      "fixedIn": null,
+      "reopened": 0,
+      "reason": null,
+      "score": null,
+      "scoreReason": null,
+      "followUp": null
+    },
+    {
+      "id": "R1-04",
+      "severity": "NITPICK",
+      "path": "web/src/components/ColumnEdge.tsx",
+      "symbol": "ColumnEdge",
+      "line": 65,
+      "title": "Dragged widths can be fractional and are announced as such",
+      "origin": "introduced",
+      "category": "ux",
+      "round": 1,
+      "sha": "204da671ddea98258fccc62790933dd82259ca13",
+      "state": "open",
+      "fixedIn": null,
+      "reopened": 0,
+      "reason": null,
+      "score": null,
+      "scoreReason": null,
+      "followUp": null
+    }
+  ],
+  "escapes": [],
+  "outcome": null
+}

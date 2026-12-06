@@ -112,7 +112,7 @@ A double click on a side column's edge SHALL bring that column back to its defau
 
 ### Requirement: The edge works with the keyboard
 
-Each side column's edge SHALL be reachable with Tab and SHALL be announced as a vertical separator named «Ancho de la lista» or «Ancho de los scratchpads», with its current, minimum and maximum width. With the edge focused, the arrow keys SHALL widen or narrow the column by 16 px in the direction of the arrow, within 240 px and 600 px and without folding it.
+Each side column's edge SHALL be reachable with Tab and SHALL be announced as a vertical separator named «Ancho de la lista» or «Ancho de los scratchpads», with its width, minimum and maximum; a folded column SHALL be announced as folded, with the width it unfolds at. With the edge of an unfolded column focused, the arrow keys SHALL widen or narrow it by 16 px in the arrow's direction, within 240 px and 600 px and without folding it; on a folded column they SHALL do nothing.
 
 #### Scenario: Widening the list with the keyboard
 
@@ -131,6 +131,12 @@ Each side column's edge SHALL be reachable with Tab and SHALL be announced as a 
 - **GIVEN** the list at 240 px and its edge focused
 - **WHEN** the owner presses the left arrow
 - **THEN** the list stays unfolded at 240 px
+
+#### Scenario: The keyboard leaves a folded column alone
+
+- **GIVEN** the list folded into its strip, last at 400 px, and the strip's edge focused
+- **WHEN** the owner presses the right arrow
+- **THEN** the list stays folded, and its edge is announced as folded, at 400 px when it unfolds
 
 ### Requirement: The terminal fits itself once the drag ends
 

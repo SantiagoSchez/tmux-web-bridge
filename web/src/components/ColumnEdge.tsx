@@ -79,6 +79,7 @@ export function ColumnEdge({ column }: { column: Column }) {
   };
 
   const onKeyDown = (e: KeyboardEvent) => {
+    // Folded, the arrows leave it alone: its strip's button and the shortcut unfold it.
     if (folded) return;
     const { left, right, other, own } = measure(e.currentTarget as HTMLElement, column);
     // From the width it shows: a narrow browser window may show it narrower than the stored one.
@@ -96,8 +97,8 @@ export function ColumnEdge({ column }: { column: Column }) {
       aria-label={LABEL[column]}
       aria-valuemin={COLUMN_MIN}
       aria-valuemax={COLUMN_MAX}
-      aria-valuenow={folded ? undefined : width}
-      aria-valuetext={folded ? 'Plegada' : `${width} px`}
+      aria-valuenow={width}
+      aria-valuetext={folded ? `Plegada; se despliega a ${width} px` : `${width} px`}
       tabIndex={0}
       title="Arrastra para cambiar el ancho; doble clic para el ancho de siempre"
       onPointerDown={onPointerDown}
