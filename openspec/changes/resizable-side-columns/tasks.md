@@ -49,15 +49,20 @@
 ## 6. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
 
-- [ ] 6.1 Run `ka scope` and the test and typecheck commands of every layer the branch touches (server for `shared/` and its test, web); report each other layer as not applicable.
-- [ ] 6.2 Run the checks `ka scope` says apply (`ka features-check`, `ka docs-check`, `pnpm boundaries`); each passes, or is reported as not applicable.
+- [x] 6.1 Run `ka scope` and the test and typecheck commands of every layer the branch touches (server for `shared/` and its test, web); report each other layer as not applicable.
+  - `ka scope`: 14 paths changed. server: `pnpm --filter server test` 829 pass, `pnpm --filter server typecheck` exits 0. web: `pnpm --filter web typecheck` exits 0. browser-extension: no file of its own changes; its typecheck exits 0 all the same. host-kit: not applicable.
+- [x] 6.2 Run the checks `ka scope` says apply (`ka features-check`, `ka docs-check`, `pnpm boundaries`); each passes, or is reported as not applicable.
+  - `ka features-check`: exits 0, 245 sections verified, the 9 requirements of this change pending for step 7. `ka docs-check`: no dead reference. `pnpm boundaries`: no dependency violations (232 modules); its warning about TypeScript 7.0 is not from this change.
 
 ## 7. Update the documentation and the changelog
 <!-- ka-step: 5 -->
 
-- [ ] 7.1 Run `/ka:update-docs`: the web standards gain the side columns' resizable edge (`ColumnEdge`, `columnDrag`, the widths in `prefs`), the themed scrollbars (and that a new scrollable area sets neither `scrollbar-color` nor `scrollbar-width`, which would turn off the WebKit rules in Chrome), and `column-width.ts` in the list of shared logic tested from `server`; record what it changed.
-- [ ] 7.2 Add a changelog entry with `/ka:changelog`: the side columns can be resized by dragging their edge, and the scrollbars follow the theme (a flow visible to the end user).
-- [ ] 7.3 Commit the group with `/ka:commit` once `pnpm --filter server test` passes.
+- [x] 7.1 Run `/ka:update-docs`: the web standards gain the side columns' resizable edge (`ColumnEdge`, `columnDrag`, the widths in `prefs`), the themed scrollbars (and that a new scrollable area sets neither `scrollbar-color` nor `scrollbar-width`, which would turn off the WebKit rules in Chrome), and `column-width.ts` in the list of shared logic tested from `server`; record what it changed.
+  - `docs/dev-standards/web-standards.md`, «Conventions»: a bullet on the side columns (one `<aside>` with `ColumnEdge` first, `columnState`/`columnDrag`, the width preferences, `shared/column-width.ts`, the grid's `minmax` tracks, waiting on `columnDrag`) and one on the themed scrollbars (neither `scrollbar-color` nor `scrollbar-width` on a new scrollable area, the strips that hide theirs); «Testing»: `column-width.ts` in the list of shared logic tested from `server`.
+  - `README.md`, the feature list: a bullet «Columnas a tu medida» before the shortcuts one. Nothing in either document went stale; `ka docs-check` passes.
+- [x] 7.2 Add a changelog entry with `/ka:changelog`: the side columns can be resized by dragging their edge, and the scrollbars follow the theme (a flow visible to the end user).
+  - Two entries, scope `web`, `issue: 147`: `added` for the resizable columns and `changed` for the scrollbars (two independent visible changes).
+- [x] 7.3 Commit the group with `/ka:commit` once `pnpm --filter server test` passes.
 
 ## 8. Review loop
 <!-- ka-step: 6 -->
