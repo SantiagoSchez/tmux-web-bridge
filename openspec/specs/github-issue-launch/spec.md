@@ -1,9 +1,11 @@
 # github-issue-launch Specification
 
 ## Purpose
+
 What a Claude task launched on a GitHub issue gets from that issue (its prompt, its names and the update of the issue), and the hub's GitHub account that reads and updates the issue, so GitHub issues work as Trello cards do.
 
 ## Requirements
+
 
 ### Requirement: The hub keeps one GitHub account
 
@@ -29,18 +31,18 @@ The hub SHALL keep one GitHub personal access token, set in «Ajustes › GitHub
 
 ### Requirement: An issue's task gets the issue's prompt
 
-A task launched on a GitHub issue SHALL get as prompt the GitHub template of «Ajustes › GitHub», by default «Haz el issue {url}». The template SHALL replace `{url}`, `{title}`, `{number}` and `{repo}` with the issue's, and leave any other text as it is. The owner SHALL be able to edit the prompt before launching.
+A task on a GitHub issue SHALL get as prompt the GitHub template of «Ajustes › GitHub», by default «Haz el issue {url}». The template SHALL replace `{url}`, `{title}`, `{number}` and `{repo}` with the issue's, and leave any other text as it is. The owner SHALL be able to edit the prompt before adding the task, and while the task is in the Inbox.
 
 #### Scenario: The default template
 
 - **GIVEN** the issue 42 of «acme/shop», titled «Arreglar el login en móvil», and the default template
-- **WHEN** the launch dialog opens on it
+- **WHEN** the task form opens on it, in the board's explorer or in the extension
 - **THEN** its prompt is «Haz el issue https://github.com/acme/shop/issues/42»
 
 #### Scenario: A template with every placeholder
 
 - **GIVEN** the template «{repo}#{number}: {title} ({url})»
-- **WHEN** the launch dialog opens on the issue 42 of «acme/shop»
+- **WHEN** the task form opens on the issue 42 of «acme/shop»
 - **THEN** its prompt is «acme/shop#42: Arreglar el login en móvil (https://github.com/acme/shop/issues/42)»
 
 ### Requirement: An issue's worktree and window are named after it
@@ -61,23 +63,23 @@ The worktree a dialog offers for an issue SHALL be `bugfix/` when one of its lab
 
 ### Requirement: An issue's task renames its window after the issue
 
-When a task is launched on a GitHub issue, the text typed into its new window SHALL start with an instruction, in Spanish, for the agent to rename its own tmux window before anything else. The instruction SHALL quote the issue's title, ask for a summary of it without its number and of at most 30 characters, and give the command that renames the window the agent runs in. The launch form's prompt SHALL follow it unchanged.
+When a task of the «Tareas» board on a GitHub issue is launched, the text typed into its new window SHALL start with an instruction, in Spanish, for the agent to rename its own tmux window before anything else. The instruction SHALL quote the issue's title, ask for a summary of it without its number and of at most 30 characters, and give the command that renames the window the agent runs in. The task's prompt SHALL follow it, after the instruction to mark the task done when the machine's kit has that command, unchanged.
 
 #### Scenario: An issue launched with its prompt
 
-- **GIVEN** the issue 42 «Arreglar el login en móvil» and the prompt «Haz el issue https://github.com/acme/shop/issues/42»
-- **WHEN** the owner launches it
-- **THEN** the typed text starts with the instruction to rename the window with a summary of «Arreglar el login en móvil», followed by «Haz el issue https://github.com/acme/shop/issues/42»
+- **GIVEN** a task on the issue 42 «Arreglar el login en móvil» with the prompt «Haz el issue https://github.com/acme/shop/issues/42»
+- **WHEN** it launches
+- **THEN** the typed text starts with the instruction to rename the window with a summary of «Arreglar el login en móvil», and ends with «Haz el issue https://github.com/acme/shop/issues/42»
 
 #### Scenario: An issue launched with the prompt emptied
 
-- **GIVEN** the issue 42 in a new worktree, with the prompt emptied
-- **WHEN** the owner launches it
+- **GIVEN** a task on the issue 42 in a new worktree, with the prompt emptied, on a machine whose kit has no command to mark a task done
+- **WHEN** it launches
 - **THEN** the typed text is the instruction to rename the window, alone
 
 ### Requirement: The hub takes the issue once its task runs
 
-Once a task on an issue is running, the hub SHALL assign the issue to its account's user and comment on it that the task was launched with twb, naming its window as launched. The comment SHALL NOT name the machine or the space, which an issue of a public repository would show to anyone. A failure to assign or to comment SHALL NOT stop the task. The launch result SHALL report what was done in `ExtLaunchResult.github` and each failure as a warning, which the dialog shows.
+Once a task on an issue is running, the hub SHALL assign the issue to its account's user and comment on it that the task was launched with twb, naming its window as launched. The comment SHALL NOT name the machine or the space, which an issue of a public repository would show to anyone. A failure to assign or to comment SHALL NOT stop the task. Each failure SHALL show as a warning on the task in the board.
 
 #### Scenario: Assigned and commented
 
@@ -89,33 +91,33 @@ Once a task on an issue is running, the hub SHALL assign the issue to its accoun
 
 - **GIVEN** a token that can read the issue but not assign it or comment on it
 - **WHEN** a task on it launches
-- **THEN** the task runs, and the dialog shows a warning for the assignment and one for the comment
+- **THEN** the task runs, and the board shows on it a warning for the assignment and one for the comment
 
 ### Requirement: An issue the hub cannot read launches without the instruction
 
-The hub SHALL read the issue once per launch. When it cannot read it, the task SHALL still launch, with the prompt alone and the window name of the launch form, and the launch result SHALL carry a warning saying the issue could not be read.
+The hub SHALL read the issue once per launch. When it cannot read it, the task SHALL still launch, with the prompt alone and the window name of the task, and the task SHALL show a warning on the board saying the issue could not be read.
 
 #### Scenario: GitHub does not answer
 
-- **GIVEN** a launch on the issue 42 while GitHub's API answers with an error
-- **WHEN** the owner launches it
-- **THEN** the task starts with the prompt alone, and the dialog shows that the issue could not be read
+- **GIVEN** a task on the issue 42 while GitHub's API answers with an error
+- **WHEN** it launches
+- **THEN** the task starts with the prompt alone, and the board shows on it that the issue could not be read
 
 ### Requirement: Only issues of github.com are launched
 
-The hub SHALL refuse to read or launch on a pull request, on an issue whose repository or number is not a valid GitHub one, and on a launch that names both a card and an issue. On a launch, the hub SHALL read the issue before launching anything, so a number that turns out to be a pull request launches nothing. Without a GitHub account, a launch or a read on an issue SHALL be refused with a message that points to «Ajustes › GitHub», marked as fixed in the settings.
+The hub SHALL refuse to read, or to add a task on, a pull request, an issue whose repository or number is not a valid GitHub one, and a task that names both a card and an issue. When a task is added, the hub SHALL read the issue first, so a number that turns out to be a pull request never reaches the board. Without a GitHub account, adding a task on an issue or reading one SHALL be refused with a message that points to «Ajustes › GitHub», marked as fixed in the settings. The hub SHALL give an issue it reads the repository's name as GitHub spells it, whatever the case of the page or the request it came from, so an issue is the same task from the extension and from the board's explorer.
 
 #### Scenario: A pull request
 
 - **GIVEN** the number 43 of «acme/shop» is a pull request
 - **WHEN** the extension asks the hub for it
-- **THEN** the hub answers that it is a pull request and not an issue, and launches nothing
+- **THEN** the hub answers that it is a pull request and not an issue
 
 #### Scenario: A launch on a pull request
 
 - **GIVEN** the number 43 of «acme/shop» is a pull request
-- **WHEN** a launch request names it as the issue 43 of «acme/shop»
-- **THEN** the hub answers 400 saying it is a pull request and not an issue, and no window is opened on the machine
+- **WHEN** a request adds a task on it as the issue 43 of «acme/shop», with «Ejecutar ya»
+- **THEN** the hub answers 400 saying it is a pull request and not an issue, no task is added and no window is opened on the machine
 
 #### Scenario: No GitHub account
 
@@ -128,3 +130,31 @@ The hub SHALL refuse to read or launch on a pull request, on an issue whose repo
 - **GIVEN** a request for the issue 1 of the repository «acme/../admin»
 - **WHEN** it reaches the hub
 - **THEN** the hub refuses it without calling GitHub
+
+#### Scenario: A page with the owner in other case
+
+- **GIVEN** the page `github.com/ACME/shop/issues/42` of the issue 42 of «acme/shop»
+- **WHEN** the owner adds it to the queue from the extension, and then chooses the issue 42 in the board's explorer
+- **THEN** the task is added on «acme/shop», and the explorer shows the issue as already in the Inbox
+
+### Requirement: A done task closes its issue
+
+When an issue's task reaches Done, the hub SHALL close the issue, unless it is already closed (for example by the pull request that fixed it). A close GitHub refuses SHALL leave a warning on the task and change nothing else. Moving a task back from Done to Doing SHALL NOT reopen its issue.
+
+#### Scenario: The task is done
+
+- **GIVEN** a task in Doing on the open issue 42
+- **WHEN** the task reaches Done
+- **THEN** the issue 42 is closed
+
+#### Scenario: The pull request already closed it
+
+- **GIVEN** a task in Doing on the issue 42, closed by the merge of its pull request
+- **WHEN** the task reaches Done
+- **THEN** the issue stays as it is, and no warning is shown
+
+#### Scenario: A token that cannot close
+
+- **GIVEN** a task on an open issue and a token that cannot write its issues
+- **WHEN** the task reaches Done
+- **THEN** the issue stays open, and the task shows a warning that GitHub did not close it
