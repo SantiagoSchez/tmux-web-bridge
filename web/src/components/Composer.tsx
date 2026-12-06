@@ -53,8 +53,8 @@ interface Props {
    * paste failed. Meanwhile the terminal keeps the composer over the box, which holds the text being sent.
    */
   onSend: (phase: 'start' | 'sent' | 'over') => void;
-  /** Removes the attachment at this index of the box (its X, or Backspace with the composer empty); the terminal seeks and deletes it. */
-  onRemove: (index: number) => void;
+  /** Removes the attachment shown as `marker` at this index of the box (its X, or Backspace with the composer empty); the terminal seeks and deletes it. */
+  onRemove: (index: number, marker: string) => void;
   /** The mouse rests on an attachment: its preview, as over it in the terminal. */
   hover: (e: MouseEvent, marker: string) => void;
   /** The mouse left an attachment, or the attachments changed: the preview goes. */
@@ -150,7 +150,7 @@ export function Composer({ host, pane, place, markers, prompt, font, inputRef, t
     e.preventDefault();
     e.stopPropagation();
     if (action.kind === 'terminal') onTerminal(action.seq);
-    else if (action.kind === 'remove') onRemove(markers.length - 1);
+    else if (action.kind === 'remove') onRemove(markers.length - 1, markers[markers.length - 1]);
     else void submit(action.kind === 'send');
   };
 
@@ -236,7 +236,7 @@ export function Composer({ host, pane, place, markers, prompt, font, inputRef, t
                   }}
                   onClick={(e) => {
                     e.stopPropagation();
-                    onRemove(i);
+                    onRemove(i, marker);
                   }}
                 >
                   <IconClose />

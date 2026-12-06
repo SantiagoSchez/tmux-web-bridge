@@ -30,6 +30,18 @@ Each attachment in the row above the composer SHALL have an X that removes that 
 - **WHEN** the owner taps the X of `notas.txt`
 - **THEN** Claude Code's box holds `[Image #1]` and `[Image #2]` only
 
+#### Scenario: A slow connection
+
+- **GIVEN** `[Image #1]`, an uploaded `notas.txt` and `[Image #2]` above the composer, and a connection whose round trip is longer than a second
+- **WHEN** the owner clicks the X of `notas.txt`
+- **THEN** only `notas.txt` is removed, or, when the screen has not shown Claude Code's cursor move within two seconds, nothing is
+
+#### Scenario: Another pane before the removal ends
+
+- **GIVEN** a removal of `[Image #1]` on its way in a pane
+- **WHEN** the owner switches to another pane whose box also holds `[Image #1]` before the first box shows it gone
+- **THEN** nothing is removed from the other pane's box
+
 #### Scenario: Two clicks before the screen changes
 
 - **GIVEN** `[Image #1]` and an uploaded `notas.txt` above the composer

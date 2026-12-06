@@ -274,6 +274,93 @@ export function eraseKeys(marker: string): string {
   return keySeq('backspace').repeat(marker.startsWith('[') ? 1 : [...marker].length) + keySeq('end');
 }
 
+/** The longest a seek lasts from its first key, and an erase from its Backspaces (D2 and D3 of the composer's attachments). */
+export const REMOVAL_MS = 2000;
+/** A cursor that has moved is looked at once it has stayed this long on a cell. */
+export const SEEK_QUIET_MS = 80;
+/** The seeks a removal sends before it gives up. */
+export const SEEK_TRIES = 4;
+
+/** What a removal sees on each redraw: the pane on screen, its box's markers, their cells (null when unreadable) and Claude Code's cursor. */
+export interface RemovalScreen {
+  pane: string;
+  markers: string[];
+  spans: MarkerSpans | null;
+  cursor: Cell | null;
+}
+
+/**
+ * A removal of an attachment on its way: its pane, the marker and its place, the box's markers when it
+ * started, when it started, when its Backspaces went (or it gave up: `gaveUp`), the seeks sent, where the
+ * cursor was at the last one, and where and since when it was last seen.
+ */
+export interface Removal {
+  pane: string;
+  marker: string;
+  index: number;
+  before: string[];
+  started: number;
+  erasedAt: number | null;
+  gaveUp: boolean;
+  tries: number;
+  from: Cell | null;
+  seen: Cell | null;
+  seenAt: number;
+}
+
+/** What a step of a removal leaves: its next state (null once it is over), the keys to send now, and in how many ms to look again without a redraw. */
+export interface RemovalStep {
+  removal: Removal | null;
+  send: string;
+  wait: number | null;
+}
+
+const sameCell = (a: Cell | null, b: Cell | null) => a?.row === b?.row && a?.col === b?.col;
+
+/** A removal of the attachment at `index`, asked by the composer that showed `marker` there; null when the screen holds another one. */
+export function startRemoval(s: RemovalScreen | null, index: number, marker: string, now: number): Removal | null {
+  if (!s || s.markers[index] !== marker) return null;
+  return { pane: s.pane, marker, index, before: s.markers, started: now, erasedAt: null, gaveUp: false, tries: 0, from: null, seen: s.cursor, seenAt: now };
+}
+
+/**
+ * A step of a removal, on each redraw and when its wait runs out. No seek is sent while the last one may
+ * be on its way: it went in one write, so the step waits until the cursor has moved and stayed
+ * SEEK_QUIET_MS on a cell. Then it deletes when the cursor is right after the marker, or seeks again, up to
+ * SEEK_TRIES. It gives up with End, having deleted nothing, when the cursor has not moved REMOVAL_MS after
+ * the start, a seek would send nothing, or the marker is no longer at its place; it then still holds its
+ * place for REMOVAL_MS, as End may be on its way. After the Backspaces it ends once the box shows its
+ * markers less that one, or REMOVAL_MS after them. Another pane on screen ends it with nothing sent.
+ */
+export function removalStep(r: Removal, s: RemovalScreen | null, now: number): RemovalStep {
+  if (s && s.pane !== r.pane) return { removal: null, send: '', wait: null };
+  if (r.erasedAt !== null) {
+    const done = !r.gaveUp && s !== null && s.markers.join('\n') === r.before.filter((_, i) => i !== r.index).join('\n');
+    const left = r.erasedAt + REMOVAL_MS - now;
+    return done || left <= 0 ? { removal: null, send: '', wait: null } : { removal: r, send: '', wait: left };
+  }
+  const giveUp: RemovalStep = { removal: { ...r, erasedAt: now, gaveUp: true }, send: keySeq('end'), wait: REMOVAL_MS };
+  const left = r.started + REMOVAL_MS - now;
+  if (left <= 0) return giveUp;
+  const next = { ...r };
+  const cursor = s?.cursor ?? null;
+  if (!sameCell(cursor, r.seen)) {
+    next.seen = cursor;
+    next.seenAt = now;
+  }
+  if (r.tries > 0) {
+    if (!next.seen || sameCell(next.seen, r.from)) return { removal: next, send: '', wait: left };
+    const quiet = now - next.seenAt;
+    if (quiet < SEEK_QUIET_MS) return { removal: next, send: '', wait: Math.min(SEEK_QUIET_MS - quiet, left) };
+  }
+  const spans = s?.spans;
+  if (!s || !spans || spans.spans[r.index]?.marker !== r.marker) return giveUp;
+  if (afterMarker(spans, r.index, s.cursor)) return { removal: { ...next, erasedAt: now }, send: eraseKeys(r.marker), wait: REMOVAL_MS };
+  const keys = next.tries < SEEK_TRIES ? seekKeys(spans, s.cursor, r.index) : null;
+  if (!keys) return giveUp;
+  return { removal: { ...next, tries: next.tries + 1, from: s.cursor, seen: s.cursor, seenAt: now }, send: keys, wait: left };
+}
+
 /** What decides whether the composer shows over a pane. */
 export interface ComposerState {
   /** The device's preference «Campo de texto propio». */

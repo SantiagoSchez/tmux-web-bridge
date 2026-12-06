@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import { afterMarker, composerKey, composerShows, ctrlSeq, endsPrefixHold, eraseKeys, findInputBox, markerSpans, markerView, seekKeys, UPLOAD_DIR, uploadedName, uploadName } from '../../shared/composer.js';
+import { afterMarker, composerKey, composerShows, ctrlSeq, endsPrefixHold, eraseKeys, findInputBox, markerSpans, markerView, REMOVAL_MS, removalStep, SEEK_QUIET_MS, seekKeys, startRemoval, UPLOAD_DIR, uploadedName, uploadName } from '../../shared/composer.js';
 import { keySeq } from '../../shared/keybar.js';
 
 /**
@@ -256,6 +256,87 @@ test('an attachment that ends its row is followed by the first text cell of the 
   );
   assert.equal(afterMarker(found, 0, at(2, 2)), true);
   assert.equal(afterMarker(found, 0, at(46, 1)), false);
+});
+
+/** The `three` fixture as a removal sees it, in pane %1, with Claude Code's cursor where `cursor` says. */
+function threeScreen(cursor: { row: number; col: number } | null, pane = '%1', markers?: string[]) {
+  const spans = attachments('three');
+  return { pane, markers: markers ?? spans.box.markers, spans, cursor };
+}
+const END = at(70, 26);
+/** Right after the path, where the seek of `notas.txt` should leave the cursor. */
+const AFTER_NOTAS = at(59, 26);
+
+test('a removal starts only for the marker the composer showed at that place', () => {
+  assert.notEqual(startRemoval(threeScreen(END), 1, NOTAS, 0), null);
+  assert.equal(startRemoval(threeScreen(END), 1, '[Image #2]', 0), null);
+  assert.equal(startRemoval(null, 1, NOTAS, 0), null);
+});
+
+test('a seek goes once and nothing more is sent until the cursor moves, however slow the connection', () => {
+  const first = removalStep(startRemoval(threeScreen(END), 1, NOTAS, 0)!, threeScreen(END), 0);
+  assert.equal(first.send, left(2));
+  // A round trip of a second: the screen still shows the cursor where it was, and no key goes again.
+  const waiting = removalStep(first.removal!, threeScreen(END), 400);
+  assert.equal(waiting.send, '');
+  assert.notEqual(waiting.removal, null);
+  assert.equal(removalStep(waiting.removal!, threeScreen(END), 1000).send, '');
+});
+
+test('once the cursor has moved and stayed right after the marker, the removal deletes it', () => {
+  const first = removalStep(startRemoval(threeScreen(END), 1, NOTAS, 0)!, threeScreen(END), 0);
+  const moved = removalStep(first.removal!, threeScreen(AFTER_NOTAS), 700);
+  assert.equal(moved.send, '');
+  assert.equal(moved.wait, SEEK_QUIET_MS);
+  assert.equal(removalStep(moved.removal!, threeScreen(AFTER_NOTAS), 700 + SEEK_QUIET_MS).send, eraseKeys(NOTAS));
+});
+
+test('a cursor that settled elsewhere gets a correction from where it is', () => {
+  const first = removalStep(startRemoval(threeScreen(END), 1, NOTAS, 0)!, threeScreen(END), 0);
+  const short = at(60, 26);
+  const seen = removalStep(first.removal!, threeScreen(short), 200);
+  const corrected = removalStep(seen.removal!, threeScreen(short), 200 + SEEK_QUIET_MS);
+  assert.equal(corrected.send, left(1));
+});
+
+test('right after the marker already, the removal deletes it at once', () => {
+  const r = startRemoval(threeScreen(END), 2, '[Image #2]', 0)!;
+  assert.equal(removalStep(r, threeScreen(END), 0).send, eraseKeys('[Image #2]'));
+});
+
+test('a cursor that never moves within the limit: End, nothing deleted, and no other removal for a while', () => {
+  const first = removalStep(startRemoval(threeScreen(END), 1, NOTAS, 0)!, threeScreen(END), 0);
+  const late = removalStep(first.removal!, threeScreen(END), REMOVAL_MS);
+  assert.equal(late.send, keySeq('end'));
+  // End may still be on its way: the removal keeps the place of any other until the limit passes again.
+  assert.notEqual(late.removal, null);
+  assert.equal(removalStep(late.removal!, threeScreen(END), REMOVAL_MS + 100).send, '');
+  assert.equal(removalStep(late.removal!, threeScreen(END), 2 * REMOVAL_MS).removal, null);
+});
+
+test('a marker no longer at its place: End, nothing deleted', () => {
+  const r = startRemoval(threeScreen(END), 1, NOTAS, 0)!;
+  // The box now holds the path alone, at the place of [Image #1].
+  const other = attachments('narrow');
+  const step = removalStep(r, { pane: '%1', markers: other.box.markers, spans: other, cursor: at(6, 26) }, 0);
+  assert.equal(step.send, keySeq('end'));
+});
+
+test('an erase ends only once the box shows its markers less that one, not with a path half deleted', () => {
+  const r = startRemoval(threeScreen(AFTER_NOTAS), 1, NOTAS, 0)!;
+  const erased = removalStep(r, threeScreen(AFTER_NOTAS), 0);
+  assert.equal(erased.send, eraseKeys(NOTAS));
+  const half = removalStep(erased.removal!, threeScreen(at(40, 26), '%1', ['[Image #1]', NOTAS.slice(0, -10), '[Image #2]']), 100);
+  assert.notEqual(half.removal, null);
+  assert.equal(half.send, '');
+  assert.equal(removalStep(erased.removal!, threeScreen(at(23, 26), '%1', ['[Image #1]', '[Image #2]']), 150).removal, null);
+});
+
+test('another pane on screen ends the removal with nothing sent', () => {
+  const first = removalStep(startRemoval(threeScreen(END), 0, '[Image #1]', 0)!, threeScreen(END), 0);
+  const step = removalStep(first.removal!, threeScreen(END, '%7'), 300);
+  assert.equal(step.removal, null);
+  assert.equal(step.send, '');
 });
 
 test('the keys that delete an attachment once the cursor is right after it: a Backspace for a placeholder, one per character of a path, then End', () => {
