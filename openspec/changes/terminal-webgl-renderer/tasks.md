@@ -1,0 +1,92 @@
+# Tasks
+
+## 1. Create the branch
+
+<!-- ka-step: 1 -->
+
+- [x] 1.1 Create `feature/146-pintar-el-terminal-con-el-renderer-webgl-de-xterm-js` from `master` in its own worktree with `/ka:git-worktree create`; verify `git branch --show-current` prints it
+
+## 2. Review the existing tests
+
+<!-- ka-step: 2 -->
+
+- [x] 2.1 Read the tests of the modules this change touches and write one line per module, «tests up to date» or «tests updated/added in this change»: `server/src/tap.test.ts` (the touch rules `TerminalView` follows), `server/src/panes.test.ts` (the pane under a link or a tap), and the new `server/src/renderer.test.ts`. `web` has no tests
+  - `server/src/tap.test.ts`: tests up to date (what a tap does does not depend on the renderer).
+  - `server/src/panes.test.ts`: tests up to date (the pane under a cell is computed from the window's layout, not from the DOM).
+  - `server/src/renderer.test.ts`: tests added in this change (3.1).
+
+## 3. When to try WebGL, in `shared/` (D2, D3)
+
+- [x] 3.1 Write failing tests in `server/src/renderer.test.ts` for `nextRenderer` of `shared/renderer.ts`: a first load that works paints with WebGL; one that fails stays on the DOM for good, even when the page comes to the front; a loss followed by `front` tries again; `front` while on WebGL or before any loss changes nothing; a retry that fails stays on the DOM; the third loss stays on the DOM whatever comes after. See them fail, then implement `shared/renderer.ts` (`RendererState`, `RendererEvent`, `MAX_WEBGL_LOSSES`, `INITIAL_RENDERER`, `nextRenderer`) until they pass
+- [ ] 3.2 Commit the group with `/ka:commit` once `pnpm --filter server test` and `pnpm --filter server typecheck` pass. This first commit carries the change's OpenSpec artifacts
+
+## 4. The WebGL renderer in the terminal (D1, D3, D4, D5)
+
+- [ ] 4.1 Add `@xterm/addon-webgl` `^0.19.0` to `web/package.json` with `pnpm --filter web add @xterm/addon-webgl@^0.19.0`; verify the lockfile changes and `pnpm --filter web typecheck` passes
+- [ ] 4.2 In `createTerminal()` of `web/src/components/TerminalView.tsx`, right after `term.open()`: keep a `RendererState` from `INITIAL_RENDERER`, and a `step(event)` that applies `nextRenderer` and, when the state becomes `try`, loads a new `WebglAddon` inside `try`/`catch` and feeds `loaded` or `failed`. On the addon's `onContextLoss`, dispose it, feed `lost`, and feed `front` when the page is visible; on `visibilitychange` to visible, feed `front`. Guard every handler with a `disposed` flag
+- [ ] 4.3 In the cleanup of `createTerminal()`, before `term.dispose()`: remove the `visibilitychange` listener, call `loseContext()` of `WEBGL_lose_context` on the WebGL2 context of the canvas inside the terminal's element, and dispose the addon. Verify with `pnpm --filter web typecheck`
+- [ ] 4.4 Check by hand against an isolated hub (its own port, `dataDir` and `TMUX_TMPDIR`, a `tmux -f /dev/null` wrapper, `TMUX` unset), at a phone's width with touch emulation and in a wide window, with Chrome under `agent-browser`:
+  - WebGL active: `.xterm-screen` holds a `canvas` and no `.xterm-rows` content; a long output (`seq 1 5000`) scrolls; tmux's borders (`│`, `─`) join with no gaps.
+  - Chrome with `--disable-webgl` (or `--disable-3d-apis`): the terminal works on the DOM, no error in the panel.
+  - A forced loss (`WEBGL_lose_context.loseContext()` on the canvas from the console): after about 3 s the terminal goes on with the DOM, then tries WebGL again at once; a third loss leaves it on the DOM.
+  - Switching between windows of different spaces 20 times: still WebGL, and no «Too many active WebGL contexts» in the console.
+  - Under WebGL: long-press selection with handles and loupe, copying, a tap on a link and on a pane, a change of font size (Ajustes) and of theme redraw with no leftovers.
+
+  Write what each check showed in this task
+- [ ] 4.5 Commit the group with `/ka:commit` once `pnpm --filter web typecheck` and `pnpm --filter server test` pass
+
+## 5. Run tests, typecheck and lint
+
+<!-- ka-step: 4 -->
+
+- [ ] 5.1 Run every command of the touched layers: `pnpm --filter server test`, `pnpm --filter server typecheck` and `pnpm --filter web typecheck`. Verify that all pass
+- [ ] 5.2 Run the project checks that `ka scope` lists: `ka features-check`, `ka docs-check` and `pnpm boundaries`. Verify that each passes, or report it as not applicable
+
+## 6. Update the documentation and the changelog
+
+<!-- ka-step: 5 -->
+
+- [ ] 6.1 Run `/ka:update-docs`: the web standards (the renderer and its fallback in `createTerminal()`, `shared/renderer.ts` in the list of shared logic tested from `server`)
+- [ ] 6.2 Add a changelog entry with `/ka:changelog` (the terminal paints with WebGL, with the DOM as fallback)
+- [ ] 6.3 Commit with `/ka:commit` if the documentation or the changelog changed
+
+## 7. Review loop
+
+<!-- ka-step: 6 -->
+
+- [ ] 7.1 Run `/opsx:verify` and fix what it reports through the artifacts
+- [ ] 7.2 Run `/ka:adversarial-review terminal-webgl-renderer`: it applies because the change has a spec delta. Record it with `ka review-rounds record <file> --source pre-pr`, ask its questions, and fix its blockers through the artifacts
+- [ ] 7.3 Open the pull request with `/ka:commit --pr`
+- [ ] 7.4 Run `/ka:review-pr` in rounds until `ka review-rounds gate` passes, and send the pending suggestions to `ka-evaluator`
+
+## 8. Update the feature catalogue
+
+<!-- ka-step: 7 -->
+
+- [ ] 8.1 Run `/ka:update-features terminal-webgl-renderer` for the new `terminal-renderer` capability
+- [ ] 8.2 Run `ka features-check --strict` and verify that it exits 0
+- [ ] 8.3 Commit the catalogue with `/ka:commit`
+
+## 9. Green E2E pipeline run
+
+<!-- ka-step: 8 -->
+
+- [ ] 9.1 The project has no E2E suite, so this step does not apply. Record it here
+
+## 10. Human review
+
+<!-- ka-step: 9 -->
+
+- [ ] 10.1 Ask the owner, with `AskUserQuestion`, who reviews the pull request, and record the answer here. Wait for the approval or for the owner taking it as good
+
+## 11. features-check before the archive
+
+<!-- ka-step: 10 -->
+
+- [ ] 11.1 Run `ka features-check --strict` as the last task before the archive, and verify that it exits 0
+
+## Workflow follow-up
+
+- Archive the change with `/opsx:archive`, run `ka pr-check --archived`, and commit the archive moves into the pull request.
+- Merge with `gh pr merge --squash --match-head-commit <head>`, and follow the `deploy` run.
+- Offer to comment on and close Issue #146, and to remove the worktree.
