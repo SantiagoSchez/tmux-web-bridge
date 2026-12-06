@@ -55,7 +55,7 @@
 - [x] 5.3 Write failing tests in `github.test.ts` for the request parsing the routes use (a malformed repository or number is refused without calling GitHub; a pull request and no account give the errors that answer 400 and 409 with `setup: true`), then implement the routes `GET /api/ext/github` and `GET /api/ext/issue` as thin handlers over it. Check them with `curl` against a local hub: no token gives 401, a malformed repository 400, a pull request 400, no account 409 with `setup: true`
 - [x] 5.4 Write failing tests in `ext.test.ts` and `github.test.ts`, then extend `launchTask` and `launchFromRequest` with `issue` (the request's checks live in a module function the route calls, so they are tested there):
   - both `card` and `issue` give 400;
-  - the issue is read in parallel, and the typed text starts with the GitHub rename instruction;
+  - the issue is read (in parallel at first; before the launch since group 9b), and the typed text starts with the GitHub rename instruction;
   - an unreadable issue launches with the prompt alone and a warning;
   - `github` in the result
 - [x] 5.5 Add the panel routes `GET/POST /api/github` and `POST /api/github/forget`. Generalise `trelloError` so a `GitHubSetupError` also answers 409 with `setup: true`. Verify with tests that the token is never in an answer
@@ -100,6 +100,13 @@
   - `HubSettings.browserExtension`: produced by `server/src/settings.ts` (read from `trelloExtension` once, set by `setBrowserExtension`), through `server/src/index.ts` (`machineFolders`) and `server/src/actions.ts` (`browserExtension` op and `updateKit`); consumed by `web/src/components/Extension.tsx`. Updated.
   - `HubSettings.githubPromptTemplate`: produced by `server/src/settings.ts` (default and `update`) and `web/src/components/GitHub.tsx` (`hub.send`); consumed by `server/src/index.ts` (`/api/ext/issue`). Updated.
   - `ActionOp` `browserExtension`: produced by `web/src/components/Extension.tsx`; consumed by `server/src/actions.ts` (`runAction`, `READ_ONLY_OPS`) and `server/src/kit.ts` (`setBrowserExtension`, `browserExtensionScript`). Updated.
+
+## 9b. Refuse a launch on a pull request (adversarial review R1-01)
+
+- [x] 9b.1 Write a failing test in `server/src/github.test.ts`: `readForLaunch` rejects a pull request with an error `workItemError` answers 400, without a setup flag; it resolves with the issue when GitHub gives it, and with `{ error }` when GitHub fails or does not have it
+- [x] 9b.2 Rename `GitHubService.readIssue` to `readForLaunch`, which rethrows a pull request (`GitHubPullRequestError`) and turns any other failure into `{ error }`, and await it in `launchFromRequest` (`server/src/index.ts`) before `launchTask`, so a pull request launches nothing
+- [x] 9b.3 Check by hand against an isolated hub with a fake GitHub that a launch on a pull request answers 400 and opens no window
+- [x] 9b.4 Commit the group with `/ka:commit`
 
 ## 10. Run tests, typecheck and lint
 

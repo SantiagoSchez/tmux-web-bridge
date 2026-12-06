@@ -24,7 +24,7 @@ The extension SHALL be listed in Chrome as «twb», with a description that says
 
 ### Requirement: A GitHub issue offers to launch a task
 
-On github.com the extension SHALL add a launch button to the header of an open issue's page and to each row of a repository's issue list, shown on hover in the list. The button SHALL open the launch dialog of that issue, with the same fields as on a Trello card. Pull requests SHALL get no button.
+On github.com the extension SHALL add a launch button to the header of an issue's page, open or closed, and to each row of a repository's issue list, shown on hover in the list. The button SHALL open the launch dialog of that issue, with the same fields as on a Trello card. Pull requests SHALL get no button.
 
 #### Scenario: An issue's page
 

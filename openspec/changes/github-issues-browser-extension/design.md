@@ -33,7 +33,7 @@ github.com (content.ts)          service worker (background.ts)       hub (index
                                                                    ──►  GET /api/ext/targets
   dialog ◄──────────────────────  LaunchContext (issue, template, targets, memory)
   Lanzar ───────────────────────►  {type:'launch', …}  ──────────────►  POST /api/ext/launch {…, issue}
-                                                                         ├─ read issue (in parallel) ──► GET /repos/o/r/issues/n
+                                                                         ├─ read issue (first) ─────────► GET /repos/o/r/issues/n
                                                                          ├─ launchTask → tmux on the machine (rename instruction + prompt)
                                                                          └─ afterLaunch ─────────────────► POST …/assignees, POST …/comments
   toast + warnings ◄─────────────  ExtLaunchResult {…, github}
@@ -59,7 +59,8 @@ The panel's Settings call `GET/POST /api/github` and `POST /api/github/forget` w
 - **Decision.**
   - `ExtLaunchRequest` gets `issue?: { repo: string; number: number }`, and `ExtLaunchResult` gets `github?: GitHubAfterLaunch` (`{ assigned: boolean; commented: boolean; warnings: string[] }`).
   - A request with both is refused with 400.
-  - `launchFromRequest` reads the issue in parallel with the launch, as it does the card, and calls `GitHubService.afterLaunch`.
+  - `launchFromRequest` reads the issue before the launch with `GitHubService.readForLaunch`, which rejects a pull request (400, nothing launched) and turns any other failure into a warning the launch carries on with. It then calls `GitHubService.afterLaunch`. The card is still read in parallel with the launch: a Trello card id cannot name anything but a card.
+  - Reading first costs one GitHub request before the window opens. The dialog never offers a pull request, so the refusal only stops a request written by hand, but the spec refuses it and a task launched on the wrong item cannot be undone.
 - **Alternatives.** A `source` union replacing `card` breaks the installed extension for no gain before #135.
 - **Consequences.** The payload change is additive. Its producers (`background.ts`, the panel's `Trello.tsx`) and consumers (`index.ts`, `content.ts`) are audited in tasks.
 

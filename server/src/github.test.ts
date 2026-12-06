@@ -172,7 +172,7 @@ test(
     const g = new GitHubService(dir, fakeGitHub(calls));
     await g.set(TOKEN);
     calls.length = 0;
-    const out = await g.afterLaunch(await g.readIssue('acme/shop', 42), LAUNCHED);
+    const out = await g.afterLaunch(await g.readForLaunch('acme/shop', 42), LAUNCHED);
     assert.deepEqual(out, { assigned: true, commented: true, warnings: [] });
     assert.ok(calls.includes('POST /repos/acme/shop/issues/42/assignees {"assignees":["octocat"]}'));
     assert.ok(calls.includes(`POST /repos/acme/shop/issues/42/comments ${JSON.stringify({ body: '🤖 Lanzada en linux-box › shop · ventana «bug/42-arreglar-el-login-en-movil»' })}`));
@@ -184,13 +184,13 @@ test(
   withDir(async (dir) => {
     const g = new GitHubService(dir, fakeGitHub([], { ignoreAssignee: true }));
     await g.set(TOKEN);
-    const ignored = await g.afterLaunch(await g.readIssue('acme/shop', 42), LAUNCHED);
+    const ignored = await g.afterLaunch(await g.readForLaunch('acme/shop', 42), LAUNCHED);
     assert.equal(ignored.assigned, false);
     assert.equal(ignored.commented, true);
     assert.match(ignored.warnings.join('\n'), /no ha asignado el issue a octocat/);
 
     const ro = new GitHubService(dir, fakeGitHub([], { readOnly: true }));
-    const out = await ro.afterLaunch(await ro.readIssue('acme/shop', 42), LAUNCHED);
+    const out = await ro.afterLaunch(await ro.readForLaunch('acme/shop', 42), LAUNCHED);
     assert.equal(out.assigned, false);
     assert.equal(out.commented, false);
     assert.equal(out.warnings.length, 2);
@@ -204,13 +204,29 @@ test(
     const g = new GitHubService(dir, fakeGitHub(calls));
     await g.set(TOKEN);
     const down = new GitHubService(dir, fakeGitHub(calls, { down: true }));
-    const read = await down.readIssue('acme/shop', 42);
+    const read = await down.readForLaunch('acme/shop', 42);
     assert.equal(read.issue, undefined);
     assert.match(read.error ?? '', /No se pudo conectar con la API de GitHub/);
     calls.length = 0;
     const out = await g.afterLaunch(read, LAUNCHED);
     assert.deepEqual(out, { assigned: false, commented: false, warnings: [`No se pudo leer el issue: ${read.error}`] });
     assert.deepEqual(calls, []);
+  }),
+);
+
+test(
+  'a launch reads its issue first: a pull request is refused (400, before anything launches), an issue GitHub lacks carries on with an error',
+  withDir(async (dir) => {
+    const g = new GitHubService(dir, fakeGitHub([]));
+    await g.set(TOKEN);
+    assert.equal((await g.readForLaunch('acme/shop', 42)).issue?.title, 'Arreglar el login en móvil');
+    const missing = await g.readForLaunch('acme/shop', 99);
+    assert.match(missing.error ?? '', /GitHub no encuentra el issue 99 de acme\/shop/);
+    const pr = await g.readForLaunch('acme/shop', 43).then(
+      () => assert.fail('a pull request should not launch'),
+      (err: unknown) => workItemError(err),
+    );
+    assert.deepEqual(pr, { status: 400, body: { error: 'El 43 de acme/shop es una pull request, no un issue', setup: false } });
   }),
 );
 

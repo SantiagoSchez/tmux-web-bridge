@@ -104,13 +104,19 @@ The hub SHALL read the issue once per launch. When it cannot read it, the task S
 
 ### Requirement: Only issues of github.com are launched
 
-The hub SHALL refuse to read or launch on a pull request, on an issue whose repository or number is not a valid GitHub one, and on a launch that names both a card and an issue. Without a GitHub account, a launch or a read on an issue SHALL be refused with a message that points to «Ajustes › GitHub», marked as fixed in the settings.
+The hub SHALL refuse to read or launch on a pull request, on an issue whose repository or number is not a valid GitHub one, and on a launch that names both a card and an issue. On a launch, the hub SHALL read the issue before launching anything, so a number that turns out to be a pull request launches nothing. Without a GitHub account, a launch or a read on an issue SHALL be refused with a message that points to «Ajustes › GitHub», marked as fixed in the settings.
 
 #### Scenario: A pull request
 
 - **GIVEN** the number 43 of «acme/shop» is a pull request
 - **WHEN** the extension asks the hub for it
 - **THEN** the hub answers that it is a pull request and not an issue, and launches nothing
+
+#### Scenario: A launch on a pull request
+
+- **GIVEN** the number 43 of «acme/shop» is a pull request
+- **WHEN** a launch request names it as the issue 43 of «acme/shop»
+- **THEN** the hub answers 400 saying it is a pull request and not an issue, and no window is opened on the machine
 
 #### Scenario: No GitHub account
 

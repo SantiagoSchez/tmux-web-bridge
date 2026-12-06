@@ -753,7 +753,8 @@ app.get('/api/ext/branches', async (req, reply) => {
  * A task from the extension or the panel's Trello drawer: launched and then, if it is about
  * a card, the card goes to Doing with a comment; if it is about a GitHub issue, the issue is
  * assigned to the hub's account and gets a comment (warnings only: the task runs anyway).
- * The card or issue is read while the task launches: its title asks the agent to rename its window.
+ * The card is read while the task launches, the issue before (a pull request launches nothing):
+ * its title asks the agent to rename its window.
  */
 async function launchFromRequest(body: Partial<ExtLaunchRequest>, from: string): Promise<ExtLaunchResult> {
   const { card, issue } = launchItem(body);
@@ -762,15 +763,15 @@ async function launchFromRequest(body: Partial<ExtLaunchRequest>, from: string):
   if (card && !trello.configured) throw new TrelloSetupError('El panel no tiene cuenta de Trello: añade la API key y el token en Ajustes › Trello.');
   if (issue && !github.configured) throw new GitHubSetupError('El panel no tiene cuenta de GitHub: añade un token en Ajustes › GitHub.');
   const readCard = card ? trello.readCard(card) : undefined;
-  const readIssue = issue ? github.readIssue(issue.repo, issue.number) : undefined;
+  const readIssue = issue ? await github.readForLaunch(issue.repo, issue.number) : undefined;
   const item: Promise<TaskItem | null> | undefined =
     readCard?.then((r): TaskItem | null => (r.card ? { kind: 'trello', title: r.card.name } : null)) ??
-    readIssue?.then((r): TaskItem | null => (r.issue ? { kind: 'github', title: r.issue.title } : null));
+    (readIssue && Promise.resolve(readIssue.issue ? { kind: 'github', title: readIssue.issue.title } : null));
   const result = await launchTask(host, machineFolders(host), { ...body, card, issue } as ExtLaunchRequest, { item });
   await host.refresh();
   console.log(`[${from}] tarea en ${host.id} › ${result.space} (${result.window}${result.createdSpace ? ', espacio nuevo' : ''}${body.worktree ? `, worktree ${body.worktree}` : ''})`);
   if (readCard) result.trello = await trello.afterLaunch(await readCard, result);
-  if (readIssue) result.github = await github.afterLaunch(await readIssue, result);
+  if (readIssue) result.github = await github.afterLaunch(readIssue, result);
   logLaunch(result, from === 'ext' ? 'extension' : 'trello', body.worktree);
   return result;
 }

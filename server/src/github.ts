@@ -14,6 +14,9 @@ export class GitHubSetupError extends Error {}
 /** GitHub answered that what was asked for does not exist (404). */
 export class GitHubNotFoundError extends Error {}
 
+/** The number asked for as an issue is a pull request: nothing is launched on it. */
+export class GitHubPullRequestError extends Error {}
+
 const API = 'https://api.github.com';
 /** Classic (ghp_…), fine-grained (github_pat_…) and the other kinds of GitHub token. */
 const TOKEN = /^[A-Za-z0-9_]{20,255}$/;
@@ -143,7 +146,7 @@ export class GitHubService {
       if (err instanceof GitHubNotFoundError) throw new GitHubNotFoundError(`GitHub no encuentra el issue ${ref.number} de ${ref.repo}`);
       throw err;
     }
-    if (raw.pull_request) throw new Error(`El ${ref.number} de ${ref.repo} es una pull request, no un issue`);
+    if (raw.pull_request) throw new GitHubPullRequestError(`El ${ref.number} de ${ref.repo} es una pull request, no un issue`);
     return {
       repo: ref.repo,
       number: raw.number,
@@ -155,13 +158,15 @@ export class GitHubService {
   }
 
   /**
-   * An issue a task is launched on, read once for the launch (its title for the rename
-   * instruction) and for what follows it. Never rejects: the task launches anyway.
+   * An issue a task is launched on, read once before the launch (its title for the rename
+   * instruction) and for what follows it. Rejects only a pull request, so nothing is launched
+   * on it; any other failure is an error the task launches anyway with.
    */
-  async readIssue(repo: unknown, number: unknown): Promise<IssueRead> {
+  async readForLaunch(repo: unknown, number: unknown): Promise<IssueRead> {
     try {
       return { issue: await this.issue(repo, number) };
     } catch (err) {
+      if (err instanceof GitHubPullRequestError) throw err;
       return { error: (err as Error).message };
     }
   }
