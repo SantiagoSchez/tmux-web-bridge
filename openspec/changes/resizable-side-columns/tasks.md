@@ -1,0 +1,85 @@
+# Tasks
+
+## 1. Create the branch
+<!-- ka-step: 1 -->
+
+- [x] 1.1 Create `feature/147-redimensionar-columnas-laterales-y-barras-de-scroll` (the issue's title, shortened to fit 64 characters) in its own worktree from `origin/master` with `/ka:git-worktree create`; verify with `git branch --show-current`.
+  - Created through `EnterWorktree` and the plugin's hook, from `3f00f6f`; `git branch --show-current` prints the branch.
+
+## 2. Review the existing tests
+<!-- ka-step: 2 -->
+
+- [x] 2.1 Read the tests of every module the change touches and write one line per module saying whether they are up to date or which ones this change adds: `web/src/components/App.tsx`, `web/src/components/TerminalView.tsx`, `web/src/prefs.ts` and `web/src/styles.css` (the `web` layer has no tests: say so and name the manual checks of groups 4 and 5), and the new `shared/column-width.ts` (tests added in this change in `server/src/column-width.test.ts`).
+  - `web/src/components/App.tsx`, `web/src/components/TerminalView.tsx`, `web/src/prefs.ts`, `web/src/styles.css`: no tests (the `web` layer has no test runner); the typecheck plus the manual checks of tasks 4.5 and 5.2 cover them.
+  - `shared/column-width.ts`: new; tests added in this change in `server/src/column-width.test.ts`. No existing test in `server/src/` covers the layout or the scrollbars.
+
+## 3. The width rules
+
+- [x] 3.1 Write the failing tests in a new `server/src/column-width.test.ts` for design D1, one per behaviour of the spec `side-columns`: `dragWidth` follows the pointer between 240 and 600; stops at 600; stops at the middle's limit (1000 px screen, scratchpads 320: the list stops at 440); keeps 240 between 120 and 240; folds under 120; unfolds at the pointer's width and no less than 240. `keyWidth` widens the list with the right arrow and the scratchpads with the left one by 16, stops at 240 and 600 without folding, and gives null for another key. `storedWidth` gives the default for a missing, non-numeric or out-of-range value and keeps a valid one. Run `pnpm --filter server test` and see them fail.
+  - Written one behaviour at a time, each seen failing first (the first and the `keyWidth`/`storedWidth` ones at the import, the others on their assertion). The middle's limit got its own function, `columnLimit(layout, other)`, so the test does not repeat the caller's arithmetic.
+- [x] 3.2 Implement `shared/column-width.ts` (the limits as named constants, `dragWidth`, `keyWidth`, `storedWidth`, with doc comments). `pnpm --filter server test` passes; break the folding threshold once (fold under 240) and see its test fail, then restore it.
+  - With the fold under 240 px, «a drag between 120 and 240 px keeps the column at 240 px» and «a drag out of the strip past 120 px unfolds…» failed; restored. `pnpm --filter server test`: 829 pass; `pnpm --filter server typecheck` and `pnpm --filter web typecheck` exit 0.
+- [x] 3.3 Commit the group, with the change's OpenSpec artifacts, with `/ka:commit` once `pnpm --filter server test` and `pnpm --filter server typecheck` pass.
+
+## 4. Dragging the side columns
+
+- [ ] 4.1 Add `listWidth` and `padsWidth` to `Prefs` and `DEFAULTS` of `web/src/prefs.ts` (design D2), and a new `web/src/columns.ts` with the `columnDrag` signal and the reading of each column's width (`columnDrag` while it is set, else `storedWidth` of the preference). `pnpm --filter web typecheck` passes.
+- [ ] 4.2 Change the grid of `.layout.desktop` in `web/src/styles.css` as design D3 says (`--list-pref` / `--pads-pref`, the `min()` caps with the middle's 240 px, the folded rules unchanged), and set the two properties inline in `App.tsx`. Restructure each desktop column of `App.tsx` into a single `<aside>` whose class and children change with the fold (design D4), using `columnDrag`'s folded state while a drag is on. `pnpm --filter web typecheck` passes.
+- [ ] 4.3 Write `web/src/components/ColumnEdge.tsx` (design D4): the separator with its Spanish label and `aria-value*`, pointer capture, `dragWidth` on each move, the preferences written once on release, nothing on a click with no movement, the default and unfold on `dblclick`, `keyWidth` on the arrow keys of an unfolded column; mount it as the first child of both asides, and add its styles and the `column-dragging` class to `web/src/styles.css`. `pnpm --filter web typecheck` passes.
+- [ ] 4.4 Make `TerminalView`'s `ResizeObserver` skip while `columnDrag` is set and fit once when it clears (design D5). `pnpm --filter web typecheck` passes.
+- [ ] 4.5 Check the spec `side-columns` by hand against an isolated hub (its own `TMUX_TMPDIR`, `$TMUX` unset, `-L` socket and `-f /dev/null`, as the testing standards say) and the Vite dev server, in a wide viewport (1920 and 1000 px) and a phone one: each scenario of the spec, the width after a reload, the terminal fitting once after a slow drag (one resize message in the websocket), the edge with Tab and the arrows, and the fold by drag and unfold from the strip. Record what was seen.
+- [ ] 4.6 Commit the group with `/ka:commit` once `pnpm --filter web typecheck` and `pnpm --filter server test` pass.
+
+## 5. Themed scrollbars
+
+- [ ] 5.1 Implement design D6 in `web/src/styles.css`: remove the light theme's `scrollbar-color` on `:root` and its `scrollbar-width: thin` on `.scroll` and `textarea`; add the WebKit rules and the Firefox-only block inside `@media (hover: hover) and (pointer: fine)`, with the colours from the custom properties; keep `.scroll-x` and `.limits` hiding theirs.
+- [ ] 5.2 Check the spec `panel-scrollbars` by hand in Chrome and Firefox (Safari is left for the owner's Mac, recorded as pending): both themes, the switch without reload, hover on the area and on the thumb, the terminal's own scrollbar unchanged, the limits strip on a phone viewport with no scrollbar, and a touch emulation keeping the system scrollbar. Record what was seen.
+- [ ] 5.3 Commit the group with `/ka:commit` once `pnpm --filter web typecheck` passes.
+
+## 6. Run tests, typecheck and lint
+<!-- ka-step: 4 -->
+
+- [ ] 6.1 Run `ka scope` and the test and typecheck commands of every layer the branch touches (server for `shared/` and its test, web); report each other layer as not applicable.
+- [ ] 6.2 Run the checks `ka scope` says apply (`ka features-check`, `ka docs-check`, `pnpm boundaries`); each passes, or is reported as not applicable.
+
+## 7. Update the documentation and the changelog
+<!-- ka-step: 5 -->
+
+- [ ] 7.1 Run `/ka:update-docs`: the web standards gain the side columns' resizable edge (`ColumnEdge`, `columnDrag`, the widths in `prefs`), the themed scrollbars (and that a new scrollable area sets neither `scrollbar-color` nor `scrollbar-width`, which would turn off the WebKit rules in Chrome), and `column-width.ts` in the list of shared logic tested from `server`; record what it changed.
+- [ ] 7.2 Add a changelog entry with `/ka:changelog`: the side columns can be resized by dragging their edge, and the scrollbars follow the theme (a flow visible to the end user).
+- [ ] 7.3 Commit the group with `/ka:commit` once `pnpm --filter server test` passes.
+
+## 8. Review loop
+<!-- ka-step: 6 -->
+
+- [ ] 8.1 Run `/opsx:verify` and fix what it reports through the artifacts.
+- [ ] 8.2 Run `/ka:adversarial-review resizable-side-columns`: it applies because the change has a spec delta. Record its block with `ka review-rounds record <file> --source pre-pr`, ask its QUESTION findings, and fix its blockers through the artifacts.
+- [ ] 8.3 Open the pull request with `/ka:commit --pr`.
+- [ ] 8.4 Run `/ka:review-pr` in rounds as the bounded review loop says; tick this task only once `ka review-rounds gate` passes and the pending suggestions have gone through `ka-evaluator`.
+
+## 9. Update the feature catalogue
+<!-- ka-step: 7 -->
+
+- [ ] 9.1 Run `/ka:update-features resizable-side-columns` to add the sections of the requirements of `side-columns` and `panel-scrollbars` to `docs/FEATURES.md`.
+- [ ] 9.2 Run `ka features-check --strict`; it exits 0.
+- [ ] 9.3 Commit the catalogue with `/ka:commit`.
+
+## 10. Green E2E pipeline run
+<!-- ka-step: 8 -->
+
+- [ ] 10.1 Record that the project has no E2E suite, so this step does not apply.
+
+## 11. Human review
+<!-- ka-step: 9 -->
+
+- [ ] 11.1 Ask the user who reviews the pull request, and record the approval or that the user takes it as good.
+
+## 12. features-check before the archive
+<!-- ka-step: 10 -->
+
+- [ ] 12.1 Run `ka features-check --strict` right before `/opsx:archive`; it exits 0.
+
+## Workflow follow-up
+
+- Archive with `/opsx:archive`, run `ka pr-check --archived`, and push the archive moves with `/ka:commit`.
+- Merge the pull request with `--squash` once the platform shows the last commit, follow the `deploy` run, and offer the issue comment and the worktree removal.
