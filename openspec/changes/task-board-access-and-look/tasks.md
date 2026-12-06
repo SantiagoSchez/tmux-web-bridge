@@ -1,0 +1,107 @@
+# Tasks
+
+## 1. Create the branch
+
+<!-- ka-step: 1 -->
+
+- [x] 1.1 Create `feature/153-acceso-y-aspecto-de-la-vista-de-tareas` from `master` in its own worktree with `/ka:git-worktree create`; verify `git branch --show-current` prints it
+
+## 2. Review the existing tests
+
+<!-- ka-step: 2 -->
+
+- [x] 2.1 Read the tests of the modules this change touches and write one line per module, «tests up to date» or «tests updated/added in this change»: `server/src/shortcut.test.ts` (the panel shortcuts and their defaults) and the new `server/src/dropdown.test.ts`. `web` has no tests. Done:
+  - `server/src/shortcut.test.ts`: tests updated in this change (3.1). Its test «the defaults of each kind of device are valid and clash neither with each other nor with the dictation's» already runs over every id of `PANEL_SHORTCUT_IDS`, so it covers `tasks`; its test «each panel shortcut defaults to its Mac or other computer's combination» restates the default values (a refused pattern) and goes in 3.1
+  - `server/src/dropdown.test.ts`: tests added in this change (5.2)
+
+## 3. The board shortcut (D1)
+
+- [x] 3.1 In `server/src/shortcut.test.ts`, the test over every id of `PANEL_SHORTCUT_IDS` (on each kind of device, every default passes `parseShortcut`, and no two defaults clash with each other or with the dictation's default) already covers `tasks` once added. Add `tasks` to the ids with a deliberately clashing default first and see that test fail. Delete the test that restates each default's value (the testing standards refuse restated constants; the clash test and the typecheck cover the defaults)
+- [x] 3.2 Give `tasks` its entry in `PANEL_SHORTCUTS` («Abrir el tablero de tareas», `ctrl+alt+KeyT`, `ctrl+shift+KeyL`); verify the test of 3.1 passes
+- [x] 3.3 In `bindShortcuts` of `web/src/shortcuts.ts`, check the board shortcut after the others: claim the key, close the search, and call `closeTasks()` when the route is `tasks`, else `openTasks()`; update the function's comment. In `ShortcutSettings.tsx`, give the board's row the note «En este dispositivo coincide con «…», que es el que actúa» when another panel shortcut uses its combination. Verify with `pnpm --filter web typecheck`
+- [ ] 3.4 Commit the group with `/ka:commit` once `pnpm --filter server test`, `pnpm --filter server typecheck` and `pnpm --filter web typecheck` pass. This first commit carries the change's OpenSpec artifacts
+
+## 4. The «Tareas» button and the bar's buttons of one width (D2)
+
+- [ ] 4.1 In `web/src/components/Header.tsx`, add the `IconBoard` button (`aria-label="Tareas"`, `title` «Tareas (<shortcut>)» with `shortcutLabel('tasks')`, `onClick` `openTasks`) between the chevron and the bell, and take «Tareas» out of `viewsMenu()`; update the comments of `Header` and `viewsMenu`
+- [ ] 4.2 In `web/src/styles.css`, give the five buttons of `.topbar-actions` one width through `--topbar-btn` (44, 38, 32 px at the existing steps, 28 px at a new `@container (max-width: 300px)` step): drop the chevron's own width, and give `.conn-btn` that width with its icon and count side by side, smaller at the narrow steps
+- [ ] 4.3 Check by hand against an isolated hub (its own port, `dataDir` and `TMUX_TMPDIR`, a `tmux -f /dev/null` wrapper, `TMUX` unset) in Chrome under `agent-browser`: the bar at 360 px (phone, with a pending count), and on a computer with the list at 240 px and at 340 px, with 1 and with 12 connections, shows every button whole and the five of the same width (measured with `getBoundingClientRect`); the button opens the board; «Más vistas» lists «Vista de ventanas» and «Actividad» only, and «Cerrar la vista de ventanas» and «Actividad» while the windows view is open; Ctrl+Shift+L (and ⌃⌥T with a Mac platform) opens and closes the board from a window with the terminal focused, closes the search over it, and types nothing; «Atajos» lists «Abrir el tablero de tareas» and changes it. Write what each check showed in this task
+- [ ] 4.4 Commit the group with `/ka:commit` once `pnpm --filter web typecheck` passes
+
+## 5. The drop-down's pure logic in `shared/` (D7, D8)
+
+- [ ] 5.1 Move `fold` from `web/src/text.ts` to `shared/text.ts`, update its four importers in `web/` and delete `web/src/text.ts`; verify with `pnpm --filter web typecheck`
+- [ ] 5.2 Write failing tests in `server/src/dropdown.test.ts` for `shared/dropdown.ts`: `dropdownPlacement` opens below when the list fits, above when it does not and there is more room above, below with a `maxHeight` of the room when neither fits and below has more, keeps the list inside the viewport with an 8 px margin and at least as wide as the trigger; `stepOption` skips disabled options and stops at the ends; `edgeOption` gives the first and last enabled options; `typeAhead` goes to the next enabled option starting with the letter after the current one, wrapping, with accents and case ignored («c» reaches «Camión»), and stays when none does; `filterOptions` keeps the options whose folded label contains the folded query («camion» finds «Camión» and not «camino»), keeps only the groups with a match, and gives an empty list for no match; `SEARCH_FROM` is where the search starts (10 options none, 11 one). See them fail, then implement `shared/dropdown.ts` until they pass
+- [ ] 5.3 Commit the group with `/ka:commit` once `pnpm --filter server test`, `pnpm --filter server typecheck` and `pnpm --filter web typecheck` pass
+
+## 6. The `Select` component and its call sites (D4, D5, D6, D7)
+
+- [ ] 6.1 Add the `finePointer` signal to `web/src/prefs.ts` from `matchMedia('(hover: hover) and (pointer: fine)')`, following its `change` event
+- [ ] 6.2 Write `web/src/components/Select.tsx`: the native `<select>` (with `<optgroup>` per group) while `finePointer` is false; otherwise the `combobox` trigger and the `listbox` rendered with `createPortal` on `document.body`, placed with `dropdownPlacement`, with the keyboard model of D7 (keys handled with `preventDefault` and `stopPropagation`), the search field from `SEARCH_FROM` options with `filterOptions` and the «Ninguna opción coincide» line, the closing on an outside `pointerdown`, `resize` and an outside `scroll`, and the focus back to the trigger except after Tab. Add its styles to `web/src/styles.css` (the list like `.menu`, mouse-sized rows, the chosen option marked, dimmed disabled options, group headers, a z-index above sheets and the file viewer), and make `.kb-field` style its trigger like its old `select`
+- [ ] 6.3 Replace the nine `<select>`s with `Select`, keeping each one's class, label and behaviour: `LaunchFields.tsx` (machine, disabled machines when `connectedOnly`; folder, with the disabled placeholder, the kept target and the groups), `BaseBranch.tsx` (the disabled loading one and the branches), `Folders.tsx`, `Machines.tsx` (`HubUrlPicker`), `KeybarSettings.tsx`, `Automations.tsx` (hours, converting to a number) and `Files.tsx` (changes base). Verify `grep -rn "<select" web/src` finds only the one inside `Select.tsx`, and `pnpm --filter web typecheck` passes
+- [ ] 6.4 Check by hand against the isolated hub, with a mouse in a wide Chrome window: every drop-down above opens the panel's list, in the «⋯» menus' style, with the chosen option marked; a click chooses and a click outside closes without change; ↓/↑/Home/End/a letter/Enter/Escape/Tab behave as the spec says, Escape inside the task form closes only the list, and the focus goes back to the trigger; a machine with more than 10 folders shows the search field, «camion» finds «Camión», groups follow the search, and a search with no match says so; a disabled machine is skipped and cannot be clicked; a drop-down near the bottom of a dialog opens above it, and the changes base in the window header is not cut; scrolling the dialog or resizing closes the list. Then with touch emulated at a phone's width (`hover: none`, `pointer: coarse`), the same drop-downs are native `<select>`s with the same options. Write what each check showed in this task
+- [ ] 6.5 Commit the group with `/ka:commit` once `pnpm --filter server test`, `pnpm --filter server typecheck` and `pnpm --filter web typecheck` pass
+
+## 7. The board's starfield (D3)
+
+- [x] 7.1 Build a self-contained HTML page (no network, its own CSS) with several background proposals over a mock of the board, a switch between them, the dark and light themes, and a reduced-motion switch; publish it for the owner and record here the proposal the owner picks. Done: six proposals, then 3D variants of the two the owner liked; the owner chose «C2 · Viaje entre estrellas» with its origin lower (below the columns), more stars and curved paths; the adjusted version is on the same page for the owner to see
+- [x] 7.2 Complete D3 of `design.md` with the chosen proposal, and update the requirement «The board has an animated background» of the spec delta. Done
+- [ ] 7.3 Write `web/src/components/Starfield.tsx` as D3 says (the nebula, the perspective container, `STAR_COUNT` stars with their values drawn once in `useMemo` and passed as CSS variables, 160 under 600 px) and mount it first inside `.tb` in `Tasks.tsx`; add its styles to `web/src/styles.css` (the `fly` keyframes on `transform`, the fade-in, the reduced-motion rule with each star's still point `--p`), make `.tb` the stacking context, keep the cards opaque, make the column panels translucent and keep the header, limits and tabs on their own surface
+- [ ] 7.4 Check by hand against the isolated hub, in the dark and the light theme, on a computer and at a phone's width: stars come from below the columns along curves and every text reads; with reduced motion emulated (CDP `Emulation.setEmulatedMedia` `prefers-reduced-motion: reduce`) the stars stay still and spread over the board; a CDP trace while the board is open shows no layout or paint per frame from the field; the phone width has 160 stars. Write what each check showed in this task
+- [ ] 7.5 Commit the group with `/ka:commit` once `pnpm --filter web typecheck` passes
+
+## 8. Run tests, typecheck and lint
+
+<!-- ka-step: 4 -->
+
+- [ ] 8.1 Run every command of the touched layers: `pnpm --filter server test`, `pnpm --filter server typecheck` and `pnpm --filter web typecheck`. Verify that all pass
+- [ ] 8.2 Run the project checks that `ka scope` lists: `ka features-check`, `ka docs-check` and `pnpm boundaries`. Verify that each passes, or report it as not applicable
+
+## 9. Update the documentation and the changelog
+
+<!-- ka-step: 5 -->
+
+- [ ] 9.1 Run `/ka:update-docs`: the web standards (every drop-down is `Select` of `web/src/components/Select.tsx`, with the bare `<select>` among the forbidden patterns; `fold` now in `shared/text.ts`; `dropdown.ts` in the list of shared logic tested from `server`; the top bar's buttons of one width), and the text of `browser-extension/README.md` that says the board is in «Más vistas»
+- [ ] 9.2 Add a changelog entry with `/ka:changelog` (the board's button and shortcut, the bar's buttons of one width, the board's starfield and the panel's own drop-downs)
+- [ ] 9.3 Commit with `/ka:commit` if the documentation or the changelog changed
+
+## 10. Review loop
+
+<!-- ka-step: 6 -->
+
+- [ ] 10.1 Run `/opsx:verify` and fix what it reports through the artifacts
+- [ ] 10.2 Run `/ka:adversarial-review task-board-access-and-look`: it applies because the change has a spec delta. Record it with `ka review-rounds record <file> --source pre-pr`, ask its questions, and fix its blockers through the artifacts
+- [ ] 10.3 Open the pull request with `/ka:commit --pr`
+- [ ] 10.4 Run `/ka:review-pr` in rounds until `ka review-rounds gate` passes, and send the pending suggestions to `ka-evaluator`
+
+## 11. Update the feature catalogue
+
+<!-- ka-step: 7 -->
+
+- [ ] 11.1 Run `/ka:update-features task-board-access-and-look` for the new `panel-dropdowns` capability and the modified `top-bar-views`, `keyboard-shortcuts` and `task-board`
+- [ ] 11.2 Run `ka features-check --strict` and verify that it exits 0
+- [ ] 11.3 Commit the catalogue with `/ka:commit`
+
+## 12. Green E2E pipeline run
+
+<!-- ka-step: 8 -->
+
+- [ ] 12.1 The project has no E2E suite, so this step does not apply. Record it here
+
+## 13. Human review
+
+<!-- ka-step: 9 -->
+
+- [ ] 13.1 Ask the owner, with `AskUserQuestion`, who reviews the pull request, and record the answer here. Wait for the approval or for the owner taking it as good
+
+## 14. features-check before the archive
+
+<!-- ka-step: 10 -->
+
+- [ ] 14.1 Run `ka features-check --strict` as the last task before the archive, and verify that it exits 0
+
+## Workflow follow-up
+
+- Archive the change with `/opsx:archive`, run `ka pr-check --archived`, and commit the archive moves into the pull request.
+- Merge with `gh pr merge --squash --match-head-commit <head>`, and follow the `deploy` run.
+- Offer to comment on and close Issue #153, and to remove the worktree.
