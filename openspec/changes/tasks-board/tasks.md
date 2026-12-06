@@ -123,7 +123,7 @@
   - [x] 13.2.3 R1-03: write a failing test in `server/src/github.test.ts` (asked as «ACME/shop», `issue()` returns `repo: 'acme/shop'` from the `html_url` GitHub sends), then make `GitHubService.issue` name the repository from `html_url`
   - [x] 13.2.4 R1-04: write failing tests in `browser-extension/src/logic.test.ts` for `olderHub(status, tokenWorks)`: 404 is an older hub; 401 or 403 is one only when the token still reads `/api/ext/targets`; any other status is not. Then use it in `background.ts`'s `add`, probing `/api/ext/targets` after a 401 or 403 of `/api/ext/tasks`
   - [x] 13.2.5 Run `/opsx:verify`, then commit with `/ka:commit` once `pnpm --filter server test`, `pnpm --filter server typecheck`, `pnpm --filter browser-extension test` and `pnpm --filter browser-extension typecheck` pass
-- [ ] 13.3 Open the pull request with `/ka:commit --pr`
+- [x] 13.3 Open the pull request with `/ka:commit --pr`. Done: PR #139
 - [ ] 13.4 Run `/ka:review-pr` in rounds until `ka review-rounds gate` passes, and send the pending suggestions to `ka-evaluator`
 
 ## 14. Update the feature catalogue
