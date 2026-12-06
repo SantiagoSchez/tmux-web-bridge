@@ -33,6 +33,18 @@ test('when it fits on neither side, the list goes where there is more room and s
   assert.ok(above.top + above.maxHeight <= 560);
 });
 
+test('a list that shrinks while open keeps the side it opened on', () => {
+  const a = trigger(650);
+  const opened = dropdownPlacement(a, { width: 150, height: 300 }, viewport);
+  assert.equal(opened.above, true);
+  // The search leaves one option: it would fit below, but stays above, its bottom edge over the drop-down.
+  const shrunk = dropdownPlacement(a, { width: 150, height: 60 }, viewport, 'above');
+  assert.equal(shrunk.above, true);
+  assert.equal(shrunk.top + 60, opened.top + 300);
+  const below = dropdownPlacement(trigger(100), { width: 150, height: 60 }, viewport, 'below');
+  assert.equal(below.above, false);
+});
+
 test('the list is at least as wide as the drop-down and stays inside the screen with a margin', () => {
   const narrow = dropdownPlacement(trigger(100, 100, 200), { width: 120, height: 100 }, viewport);
   assert.equal(narrow.width, 200);

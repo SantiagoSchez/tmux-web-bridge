@@ -4,6 +4,7 @@ import type { ExtHostTargets, ExtTargets } from '../../../shared/types';
 import { api } from '../api';
 import { toast } from '../state';
 import { BaseBranchSelect } from './BaseBranch';
+import { Select, type SelectOption } from './Select';
 
 // The fields of a task the hub launches on its own later (an automation, a scheduled
 // message, a task of the «Tareas» board): its name, machine, folder and prompt, and its
@@ -107,6 +108,15 @@ export type LaunchFields = ReturnType<typeof useLaunchFields>;
 /** Name, machine, folder and prompt. */
 export function LaunchTargetFields({ f, namePlaceholder }: { f: LaunchFields; namePlaceholder: string }) {
   const groups = [...new Set(f.choices.map((c) => c.group))];
+  const machines: SelectOption[] = [
+    ...(f.targets && !f.hostId ? [{ value: '', label: 'Ninguna máquina conectada' }] : []),
+    ...(f.targets ?? []).map((h) => ({ value: h.id, label: h.status === 'ok' ? h.name : `${h.name} (sin conexión)`, disabled: f.init.connectedOnly && h.status !== 'ok' })),
+  ];
+  const folders: SelectOption[] = [
+    { value: '', label: f.targets ? 'Elige una carpeta…' : 'Cargando…', disabled: true },
+    ...(f.keptTarget ? [{ value: f.target, label: f.keptTarget.sub ?? f.keptTarget.folder }] : []),
+    ...groups.flatMap((g) => f.choices.filter((c) => c.group === g).map((c) => ({ value: c.key, label: c.label, group: g }))),
+  ];
   return (
     <>
       {f.init.named !== false && (
@@ -117,41 +127,19 @@ export function LaunchTargetFields({ f, namePlaceholder }: { f: LaunchFields; na
       )}
       <label class="folder-name">
         <span class="dim small">Máquina</span>
-        <select
+        <Select
           class="text-input"
           value={f.hostId}
-          onChange={(e) => {
-            f.setHostId(e.currentTarget.value);
+          options={machines}
+          onChange={(v) => {
+            f.setHostId(v);
             f.setTarget('');
           }}
-        >
-          {f.targets && !f.hostId && <option value="">Ninguna máquina conectada</option>}
-          {(f.targets ?? []).map((h) => (
-            <option key={h.id} value={h.id} disabled={f.init.connectedOnly && h.status !== 'ok'}>
-              {h.status === 'ok' ? h.name : `${h.name} (sin conexión)`}
-            </option>
-          ))}
-        </select>
+        />
       </label>
       <label class="folder-name">
         <span class="dim small">Carpeta</span>
-        <select class="text-input" value={f.target} onChange={(e) => f.setTarget(e.currentTarget.value)}>
-          <option value="" disabled>
-            {f.targets ? 'Elige una carpeta…' : 'Cargando…'}
-          </option>
-          {f.keptTarget && <option value={f.target}>{f.keptTarget.sub ?? f.keptTarget.folder}</option>}
-          {groups.map((g) => (
-            <optgroup key={g} label={g}>
-              {f.choices
-                .filter((c) => c.group === g)
-                .map((c) => (
-                  <option key={c.key} value={c.key}>
-                    {c.label}
-                  </option>
-                ))}
-            </optgroup>
-          ))}
-        </select>
+        <Select class="text-input" value={f.target} options={folders} onChange={f.setTarget} />
       </label>
       {f.host && f.host.status === 'ok' && !f.choices.length && <p class="settings-state small">Esta máquina no tiene carpetas en Ajustes › Carpetas.</p>}
       <label class="folder-name">

@@ -3235,7 +3235,8 @@ kbd.shortcut {
   gap: 4px;
 }
 .kb-field input,
-.kb-field select {
+.kb-field select,
+.kb-field .select-trigger {
   width: 100%;
   min-height: 48px;
   padding: 8px 12px;
@@ -3247,7 +3248,9 @@ kbd.shortcut {
   outline: none;
 }
 .kb-field input:focus,
-.kb-field select:focus {
+.kb-field select:focus,
+.kb-field .select-trigger:focus,
+.kb-field .select-trigger[aria-expanded='true'] {
   border-color: var(--mauve);
 }
 
@@ -3258,7 +3261,9 @@ kbd.shortcut {
  * shorthands would reset it.
  */
 select.text-input,
-.kb-field select {
+.kb-field select,
+.select-trigger.text-input,
+.kb-field .select-trigger {
   appearance: none;
   padding-right: 38px;
   background-image: var(--select-arrow);
@@ -3267,8 +3272,105 @@ select.text-input,
   background-repeat: no-repeat;
   text-overflow: ellipsis;
 }
-.kb-field select {
+.kb-field select,
+.kb-field .select-trigger {
   background-position: right 12px center;
+}
+
+/* ------------------------------------------------------------ the panel's own drop-down */
+
+/* Its trigger: closed, it looks like the drop-down it replaces; its text ends in an ellipsis. */
+.select-trigger {
+  display: flex;
+  align-items: center;
+  text-align: left;
+}
+.select-trigger.text-input[aria-expanded='true'] {
+  border-color: var(--mauve);
+}
+.select-trigger:disabled {
+  cursor: default;
+  opacity: 0.6;
+}
+.select-value {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* The open list, in the style of the «⋯» menus, sized for a mouse; above every sheet and the file viewer. */
+.dropdown {
+  position: fixed;
+  z-index: 80;
+  display: flex;
+  flex-direction: column;
+  width: max-content;
+  max-width: calc(100vw - 16px);
+  padding: 4px;
+  background: var(--mantle);
+  border: 1px solid var(--surface1);
+  border-radius: 12px;
+  box-shadow: 0 10px 30px rgb(0 0 0 / 0.35);
+  font-size: 14px;
+}
+.dropdown.mono {
+  font-family: var(--mono);
+}
+.dropdown-search.text-input {
+  flex-shrink: 0;
+  height: 34px;
+  margin-bottom: 4px;
+  font: 14px var(--sans);
+}
+.dropdown-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  min-height: 0;
+  overflow-y: auto;
+}
+.dropdown-option {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 32px;
+  padding: 5px 10px;
+  border-radius: 8px;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+.dropdown-option.active {
+  background: var(--surface0);
+}
+/* The chosen option: in the accent colour, with a tick at its end, drawn so no font has to have it. */
+.dropdown-option.chosen {
+  color: var(--mauve);
+}
+.dropdown-option.chosen::after {
+  content: '';
+  flex-shrink: 0;
+  width: 5px;
+  height: 10px;
+  margin: 0 3px -2px auto;
+  border: solid currentColor;
+  border-width: 0 2px 2px 0;
+  transform: translateY(-3px) rotate(45deg);
+}
+.dropdown-option.disabled {
+  cursor: default;
+  opacity: 0.45;
+}
+.dropdown-group {
+  padding: 8px 10px 4px;
+  color: var(--overlay1);
+  font: 600 11.5px var(--sans);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.dropdown-empty {
+  padding: 8px 10px;
+  color: var(--overlay1);
 }
 /*
  * With a mouse, form fields need no finger-sized height. On touch they keep it, and 16px
@@ -3280,7 +3382,8 @@ select.text-input,
     font-size: 14px;
   }
   .kb-field input,
-  .kb-field select {
+  .kb-field select,
+  .kb-field .select-trigger {
     min-height: 38px;
     padding-block: 6px;
     font-size: 14px;

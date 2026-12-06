@@ -25,17 +25,20 @@ export function showsSearch(count: number): boolean {
  * Where the list goes: below the drop-down when it fits there or there is more room below
  * than above, else above; at least as wide as the drop-down, inside the screen with a margin
  * on every side, and no taller than the room on its side (`maxHeight`), where it scrolls.
+ * `side` keeps the side it opened on, so a list the search shrinks does not jump across.
  */
 export function dropdownPlacement(
   anchor: { left: number; top: number; right: number; bottom: number },
   list: { width: number; height: number },
   viewport: { width: number; height: number },
+  side?: 'above' | 'below',
 ): { left: number; top: number; width: number; maxHeight: number; above: boolean } {
   const width = Math.min(Math.max(anchor.right - anchor.left, list.width), viewport.width - 2 * MARGIN);
   const left = Math.max(MARGIN, Math.min(anchor.left, viewport.width - MARGIN - width));
   const roomBelow = viewport.height - MARGIN - (anchor.bottom + GAP);
   const roomAbove = anchor.top - GAP - MARGIN;
-  if (list.height <= roomBelow || roomBelow >= roomAbove) {
+  const below = side ? side === 'below' : list.height <= roomBelow || roomBelow >= roomAbove;
+  if (below) {
     return { left, top: anchor.bottom + GAP, width, maxHeight: Math.max(0, roomBelow), above: false };
   }
   const height = Math.min(list.height, roomAbove);

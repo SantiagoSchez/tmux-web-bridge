@@ -5,6 +5,7 @@ import { runWorktreeName } from '../../../shared/worktree';
 import { api } from '../api';
 import { openWindow } from '../router';
 import { DayPicker } from './DayPicker';
+import { Select } from './Select';
 import { LaunchOptionFields, LaunchTargetFields, useLaunchFields } from './LaunchFields';
 import { dialog, findWindow, hosts, sheet, toast } from '../state';
 
@@ -215,13 +216,13 @@ function AutomationForm(props: { initial: Partial<Automation>; onSave: (a: Parti
         {mode === 'every' && (
           <div class="auto-days">
             <span>Cada</span>
-            <select class="text-input auto-small" value={hours} aria-label="Horas" onChange={(e) => setHours(Number(e.currentTarget.value))}>
-              {EVERY_HOURS.map((h) => (
-                <option key={h} value={h}>
-                  {h} h
-                </option>
-              ))}
-            </select>
+            <Select
+              class="text-input auto-small"
+              value={String(hours)}
+              aria-label="Horas"
+              options={EVERY_HOURS.map((h) => ({ value: String(h), label: `${h} h` }))}
+              onChange={(v) => setHours(Number(v))}
+            />
             <span>a y</span>
             <input class="text-input auto-small" type="number" min={0} max={59} value={minute} aria-label="Minuto" onInput={(e) => setMinute(Number(e.currentTarget.value))} />
           </div>

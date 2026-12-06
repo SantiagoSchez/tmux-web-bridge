@@ -1,0 +1,284 @@
+import { Fragment } from 'preact';
+import { createPortal } from 'preact/compat';
+import { useEffect, useId, useLayoutEffect, useRef, useState } from 'preact/hooks';
+import { dropdownPlacement, edgeOption, filterOptions, showsSearch, stepOption, typeAhead, type SelectOption } from '../../../shared/dropdown';
+import { finePointer } from '../prefs';
+
+export type { SelectOption };
+
+interface SelectProps {
+  value: string;
+  options: SelectOption[];
+  onChange: (value: string) => void;
+  class?: string;
+  'aria-label'?: string;
+  disabled?: boolean;
+}
+
+/**
+ * The panel's drop-down: with a mouse, its own list, in the style of the «⋯» menus, with a
+ * search field when it is long; on a touch screen, the system's picker. Options are data, so
+ * both read the same list; options of one group come one after another.
+ */
+export function Select(props: SelectProps) {
+  return finePointer.value ? <ListSelect {...props} /> : <NativeSelect {...props} />;
+}
+
+/** The system's picker, each group in its `<optgroup>`. */
+function NativeSelect(p: SelectProps) {
+  const parts: (SelectOption | { group: string; items: SelectOption[] })[] = [];
+  for (const o of p.options) {
+    const last = parts[parts.length - 1];
+    if (o.group && last && 'items' in last && last.group === o.group) last.items.push(o);
+    else parts.push(o.group ? { group: o.group, items: [o] } : o);
+  }
+  const option = (o: SelectOption, i: number) => (
+    <option key={`${i}:${o.value}`} value={o.value} disabled={o.disabled}>
+      {o.label}
+    </option>
+  );
+  return (
+    <select class={p.class} aria-label={p['aria-label']} value={p.value} disabled={p.disabled} onChange={(e) => p.onChange(e.currentTarget.value)}>
+      {parts.map((x, i) =>
+        'items' in x ? (
+          <optgroup key={`g${i}:${x.group}`} label={x.group}>
+            {x.items.map(option)}
+          </optgroup>
+        ) : (
+          option(x, i)
+        ),
+      )}
+    </select>
+  );
+}
+
+/**
+ * The panel's own list. The trigger is a button with the combobox role, so a `<label>` around
+ * it names it and a click on the label's text opens it. The list goes in a portal on the
+ * body, placed `fixed` from the trigger, so no dialog cuts it. The focus stays on the trigger
+ * (or on the search field), which points at the highlighted option.
+ */
+function ListSelect(p: SelectProps) {
+  const { value, options, onChange } = p;
+  const id = useId();
+  const listId = `${id}-list`;
+  const optionId = (i: number) => `${id}-o${i}`;
+  const trigger = useRef<HTMLButtonElement>(null);
+  const box = useRef<HTMLDivElement>(null);
+  const field = useRef<HTMLInputElement>(null);
+  const ul = useRef<HTMLUListElement>(null);
+  const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState('');
+  const [active, setActive] = useState(-1);
+  // The list's width and side, kept from its opening so the search does not make it jump.
+  const width = useRef(0);
+  const side = useRef<'above' | 'below' | undefined>(undefined);
+  // Set by the keys, cleared by the mouse: only the keys scroll the list to the highlighted option.
+  const byKeys = useRef(true);
+
+  const search = showsSearch(options.length);
+  const visible = search ? filterOptions(options, query) : options;
+  const chosen = options.find((o) => o.value === value) ?? options[0];
+
+  const close = (focusTrigger: boolean) => {
+    setOpen(false);
+    if (focusTrigger) trigger.current?.focus({ preventScroll: true });
+  };
+  const openList = () => {
+    const at = options.findIndex((o) => o.value === value && !o.disabled);
+    setQuery('');
+    setActive(at >= 0 ? at : edgeOption(options, 'first'));
+    width.current = 0;
+    side.current = undefined;
+    byKeys.current = true;
+    setOpen(true);
+  };
+  const choose = (i: number) => {
+    const o = visible[i];
+    if (!o || o.disabled) return;
+    close(true);
+    if (o.value !== value) onChange(o.value);
+  };
+
+  useEffect(() => {
+    if (p.disabled && open) close(false);
+  }, [p.disabled]);
+
+  // Placed when it opens and whenever the search changes its height.
+  useLayoutEffect(() => {
+    const el = box.current;
+    const t = trigger.current;
+    if (!open || !el || !t) return;
+    el.style.maxHeight = 'none';
+    if (!width.current) {
+      el.style.width = '';
+      el.style.minWidth = `${t.offsetWidth}px`;
+      width.current = el.offsetWidth;
+    }
+    const place = dropdownPlacement(t.getBoundingClientRect(), { width: width.current, height: el.offsetHeight }, { width: innerWidth, height: innerHeight }, side.current);
+    side.current = place.above ? 'above' : 'below';
+    Object.assign(el.style, { left: `${place.left}px`, top: `${place.top}px`, width: `${place.width}px`, maxHeight: `${place.maxHeight}px` });
+    if (search) field.current?.focus({ preventScroll: true });
+  }, [open, visible.length]);
+
+  // The option the keys highlight stays in sight, scrolling the list and nothing else. Not the
+  // one under the mouse: scrolling then would move another option under the pointer.
+  useEffect(() => {
+    const list = ul.current;
+    const item = open && active >= 0 && byKeys.current ? document.getElementById(optionId(active)) : null;
+    if (!list || !item) return;
+    if (item.offsetTop < list.scrollTop) list.scrollTop = item.offsetTop;
+    else if (item.offsetTop + item.offsetHeight > list.scrollTop + list.clientHeight) list.scrollTop = item.offsetTop + item.offsetHeight - list.clientHeight;
+  }, [open, active, query]);
+
+  // A press outside closes it, and that click does nothing else, as with the system's list; so do resizing and scrolling the page.
+  useEffect(() => {
+    if (!open) return;
+    const inside = (n: EventTarget | null) => n instanceof Node && (!!box.current?.contains(n) || !!trigger.current?.contains(n));
+    const swallow = (e: Event) => {
+      e.preventDefault();
+      e.stopPropagation();
+    };
+    const onDown = (e: PointerEvent) => {
+      if (inside(e.target)) return;
+      close(false);
+      addEventListener('click', swallow, { capture: true, once: true });
+      // A press that ends without a click (a drag) must not take the next one.
+      setTimeout(() => removeEventListener('click', swallow, { capture: true }), 600);
+    };
+    const onResize = () => close(!!box.current?.contains(document.activeElement));
+    const onScroll = (e: Event) => {
+      if (!(e.target instanceof Node && box.current?.contains(e.target))) close(!!box.current?.contains(document.activeElement));
+    };
+    document.addEventListener('pointerdown', onDown, { capture: true });
+    addEventListener('resize', onResize);
+    addEventListener('scroll', onScroll, { capture: true });
+    return () => {
+      document.removeEventListener('pointerdown', onDown, { capture: true });
+      removeEventListener('resize', onResize);
+      removeEventListener('scroll', onScroll, { capture: true });
+    };
+  }, [open]);
+
+  /** The keys of the trigger and of the search field: the ones it handles go no further, so a dialog's Escape does not close the dialog. */
+  const onKey = (e: KeyboardEvent, inField: boolean) => {
+    const claim = () => {
+      e.preventDefault();
+      e.stopPropagation();
+    };
+    byKeys.current = true;
+    if (!open) {
+      if (e.key === 'Enter' || e.key === ' ' || e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+        claim();
+        openList();
+      }
+      return;
+    }
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      claim();
+      const dir = e.key === 'ArrowDown' ? 1 : -1;
+      setActive(active < 0 ? edgeOption(visible, dir === 1 ? 'first' : 'last') : stepOption(visible, active, dir));
+    } else if (e.key === 'Home' || e.key === 'End') {
+      claim();
+      setActive(edgeOption(visible, e.key === 'Home' ? 'first' : 'last'));
+    } else if (e.key === 'Enter' || (e.key === ' ' && !inField)) {
+      claim();
+      choose(active);
+    } else if (e.key === 'Escape') {
+      claim();
+      close(true);
+    } else if (e.key === 'Tab') {
+      // From the trigger the browser moves on; from the field (in the portal, at the end of the page) it moves on from the trigger.
+      close(false);
+      if (inField) trigger.current?.focus({ preventScroll: true });
+    } else if (!inField && e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey) {
+      claim();
+      setActive(typeAhead(visible, active, e.key));
+    }
+  };
+
+  const mono = /\bmono\b/.test(p.class ?? '');
+  const descendant = open && active >= 0 && visible[active] ? optionId(active) : undefined;
+  return (
+    <>
+      <button
+        ref={trigger}
+        type="button"
+        role="combobox"
+        class={`select-trigger ${p.class ?? ''}`}
+        aria-label={p['aria-label']}
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        aria-controls={open ? listId : undefined}
+        aria-activedescendant={search ? undefined : descendant}
+        disabled={p.disabled}
+        onClick={() => (open ? close(true) : openList())}
+        onKeyDown={(e) => onKey(e, false)}
+        // Space activates a button on its release: the list already handled it.
+        onKeyUp={(e) => e.key === ' ' && e.preventDefault()}
+      >
+        <span class="select-value">{chosen?.label ?? ''}</span>
+      </button>
+      {open &&
+        createPortal(
+          <div
+            ref={box}
+            class={`dropdown ${mono ? 'mono' : ''}`}
+            // A press on an option keeps the focus where it is; the search field takes it.
+            onMouseDown={(e) => e.target !== field.current && e.preventDefault()}
+          >
+            {search && (
+              <input
+                ref={field}
+                class="text-input dropdown-search"
+                role="combobox"
+                aria-label="Buscar"
+                aria-autocomplete="list"
+                aria-expanded={true}
+                aria-controls={listId}
+                aria-activedescendant={descendant}
+                placeholder="Buscar…"
+                autocomplete="off"
+                spellcheck={false}
+                value={query}
+                onInput={(e) => {
+                  const q = e.currentTarget.value;
+                  byKeys.current = true;
+                  setQuery(q);
+                  setActive(edgeOption(filterOptions(options, q), 'first'));
+                }}
+                onKeyDown={(e) => onKey(e, true)}
+              />
+            )}
+            <ul ref={ul} class="dropdown-list" id={listId} role="listbox" aria-label={p['aria-label']}>
+              {visible.map((o, i) => (
+                <Fragment key={`${i}:${o.value}`}>
+                  {o.group && o.group !== visible[i - 1]?.group && (
+                    <li class="dropdown-group" role="presentation">
+                      {o.group}
+                    </li>
+                  )}
+                  <li
+                    id={optionId(i)}
+                    role="option"
+                    class={`dropdown-option ${i === active ? 'active' : ''} ${o.value === value ? 'chosen' : ''} ${o.disabled ? 'disabled' : ''}`}
+                    aria-selected={o.value === value}
+                    aria-disabled={o.disabled || undefined}
+                    onMouseMove={() => {
+                      byKeys.current = false;
+                      if (!o.disabled && i !== active) setActive(i);
+                    }}
+                    onClick={() => choose(i)}
+                  >
+                    {o.label}
+                  </li>
+                </Fragment>
+              ))}
+              {!visible.length && <li class="dropdown-empty">Ninguna opción coincide</li>}
+            </ul>
+          </div>,
+          document.body,
+        )}
+    </>
+  );
+}
