@@ -1886,6 +1886,8 @@ body.list-dragging * {
   padding: 4px 0 0 6px;
   background: var(--base);
   overflow: hidden;
+  /* xterm's own layers (its links' one included) stay under what is laid over the terminal. */
+  isolation: isolate;
   /* A long press selects in xterm: no native selection or callout on top. */
   -webkit-user-select: none;
   user-select: none;
@@ -1906,6 +1908,40 @@ body.list-dragging * {
 }
 .term-copy .btn:last-child {
   padding: 0 12px;
+}
+/*
+  The areas over a choice menu's options and a question's tabs (ChoiceAreas): transparent, so the
+  terminal's text shows through, with an outline and a tint on hover and press. Under the composer.
+*/
+.choice-areas {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+}
+.choice-area {
+  position: absolute;
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  pointer-events: auto;
+  background: transparent;
+  border: 1px solid color-mix(in srgb, var(--lavender) 35%, transparent);
+  border-radius: 4px;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+.choice-area:hover {
+  background: color-mix(in srgb, var(--lavender) 12%, transparent);
+  border-color: color-mix(in srgb, var(--lavender) 60%, transparent);
+}
+.choice-area:active {
+  background: color-mix(in srgb, var(--lavender) 24%, transparent);
+}
+.choice-area:focus-visible {
+  outline: 2px solid var(--lavender);
+  outline-offset: -1px;
 }
 /*
   The composer: laid over the text area of Claude Code's input box, in the terminal's font, size

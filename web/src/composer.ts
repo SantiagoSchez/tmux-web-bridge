@@ -18,18 +18,24 @@ function load(): Record<string, string> {
   }
 }
 
-const keyOf = (host: string, pane: string) => `${host}\t${pane}`;
+/**
+ * What the composer edits: Claude Code's input box, or a question's free-text option (`answer`). Each
+ * keeps its own draft, so a message half written over the box never shows in an answer, nor the reverse.
+ */
+export type ComposerField = 'box' | 'answer';
 
-/** What the composer of a pane held when it was last left ("" for none). */
-export function draftOf(host: string, pane: string): string {
-  return drafts[keyOf(host, pane)] ?? '';
+const keyOf = (host: string, pane: string, field: ComposerField) => (field === 'box' ? `${host}\t${pane}` : `${host}\t${pane}\tanswer`);
+
+/** What the composer of a pane held in that field when it was last left ("" for none). */
+export function draftOf(host: string, pane: string, field: ComposerField = 'box'): string {
+  return drafts[keyOf(host, pane, field)] ?? '';
 }
 
-/** Keeps the composer's text for its pane; an empty one is removed. */
-export function saveDraft(host: string, pane: string, text: string): void {
+/** Keeps the composer's text for its pane and field; an empty one is removed. */
+export function saveDraft(host: string, pane: string, text: string, field: ComposerField = 'box'): void {
   drafts = { ...drafts };
-  if (text) drafts[keyOf(host, pane)] = text;
-  else delete drafts[keyOf(host, pane)];
+  if (text) drafts[keyOf(host, pane, field)] = text;
+  else delete drafts[keyOf(host, pane, field)];
   try {
     localStorage.setItem(KEY, JSON.stringify(drafts));
   } catch {
@@ -37,10 +43,11 @@ export function saveDraft(host: string, pane: string, text: string): void {
   }
 }
 
-/** The composer showing now, over the box of `pane`. */
+/** The composer showing now, over the box of `pane` or over a question's free-text option there. */
 export interface ComposerTarget {
   host: string;
   pane: string;
+  field: ComposerField;
   /** Writes text at its cursor, replacing the selection, as typing would. */
   insert(text: string): void;
   focus(): void;
@@ -58,22 +65,23 @@ export function composerOf(host: string, pane: string): ComposerTarget | null {
 }
 
 /**
- * Text for a pane's composer: at its cursor when it shows, else at the end of its draft, which
- * shows when it comes back (a dictation whose composer hid while it was transcribed).
+ * Text for a pane's composer: at its cursor when it shows, else at the end of the draft of `field`,
+ * the one it showed over, which shows when it comes back (a dictation whose composer hid while it was transcribed).
  */
-export function giveComposer(host: string, pane: string, text: string): void {
+export function giveComposer(host: string, pane: string, text: string, field: ComposerField = 'box'): void {
   const c = composerOf(host, pane);
   if (c) return c.insert(text);
-  const draft = draftOf(host, pane);
-  saveDraft(host, pane, draft && !/\s$/.test(draft) ? `${draft} ${text}` : `${draft}${text}`);
+  const draft = draftOf(host, pane, field);
+  saveDraft(host, pane, draft && !/\s$/.test(draft) ? `${draft} ${text}` : `${draft}${text}`, field);
 }
 
 /**
  * A sent text whose paste failed, back in its pane's composer: before what was written since it
  * left (the draft holds that, whether this composer still shows, hid or showed again meanwhile).
  */
-export function restoreComposer(host: string, pane: string, text: string): void {
-  const since = draftOf(host, pane);
-  saveDraft(host, pane, since ? `${text}\n${since}` : text);
-  composerOf(host, pane)?.reload();
+export function restoreComposer(host: string, pane: string, text: string, field: ComposerField = 'box'): void {
+  const since = draftOf(host, pane, field);
+  saveDraft(host, pane, since ? `${text}\n${since}` : text, field);
+  const c = composerOf(host, pane);
+  if (c?.field === field) c.reload();
 }
