@@ -82,7 +82,7 @@
 
 - [x] 11.1 Run `/opsx:verify` and fix what it reports through the artifacts.
 - [x] 11.2 Run `/ka:adversarial-review task-explorer-detail-and-cache`: it applies because the change has a spec delta. Record its block with `ka review-rounds record <file> --source pre-pr`, ask its questions, and fix its blockers through the artifacts.
-- [ ] 11.3 Open the pull request with `/ka:commit --pr`.
+- [x] 11.3 Open the pull request with `/ka:commit --pr`.
 - [ ] 11.4 Run `/ka:review-pr` in rounds until `ka review-rounds gate` passes, and send the pending suggestions to `ka-evaluator`.
 
 ## 12. Feature catalogue

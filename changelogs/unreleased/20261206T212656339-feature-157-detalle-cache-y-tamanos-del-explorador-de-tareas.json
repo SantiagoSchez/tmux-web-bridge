@@ -3,5 +3,6 @@
   "scope": "web",
   "description": "Añadido que el explorador del tablero «Tareas» recuerde en cada dispositivo los tableros, los repositorios y sus tarjetas o issues: al abrirlo se ven al instante, sin esperar a Trello ni a GitHub, y siguen a la vista aunque estos no respondan. Si lo guardado tiene más de una hora, se vuelve a leer en segundo plano, y el botón «Volver a leer» lo actualiza cuando se quiera. Una línea indica cuándo se leyó. Al cerrar sesión en el panel, se borra lo guardado",
   "issue": "157",
-  "breaking": false
+  "breaking": false,
+  "pr": "160"
 }
