@@ -131,7 +131,7 @@ function ListSelect(p: SelectProps) {
     else if (item.offsetTop + item.offsetHeight > list.scrollTop + list.clientHeight) list.scrollTop = item.offsetTop + item.offsetHeight - list.clientHeight;
   }, [open, active, query]);
 
-  // A press outside closes it, and that click does nothing else, as with the system's list; so do resizing and scrolling the page.
+  // A press outside closes it and gives the focus back, and does nothing else, as with the system's list; resizing and scrolling the page close it too.
   useEffect(() => {
     if (!open) return;
     const inside = (n: EventTarget | null) => n instanceof Node && (!!box.current?.contains(n) || !!trigger.current?.contains(n));
@@ -141,10 +141,15 @@ function ListSelect(p: SelectProps) {
     };
     const onDown = (e: PointerEvent) => {
       if (inside(e.target)) return;
-      close(false);
+      close(true);
+      // The press moves no focus (its mousedown) and clicks nothing (its click).
+      addEventListener('mousedown', swallow, { capture: true, once: true });
       addEventListener('click', swallow, { capture: true, once: true });
       // A press that ends without a click (a drag) must not take the next one.
-      setTimeout(() => removeEventListener('click', swallow, { capture: true }), 600);
+      setTimeout(() => {
+        removeEventListener('mousedown', swallow, { capture: true });
+        removeEventListener('click', swallow, { capture: true });
+      }, 600);
     };
     const onResize = () => close(!!box.current?.contains(document.activeElement));
     const onScroll = (e: Event) => {

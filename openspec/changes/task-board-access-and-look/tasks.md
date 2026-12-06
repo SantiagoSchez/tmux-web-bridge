@@ -87,13 +87,13 @@
 
 - [x] 9.1 Run `/ka:update-docs`: the web standards (every drop-down is `Select` of `web/src/components/Select.tsx`, with the bare `<select>` among the forbidden patterns; `fold` now in `shared/text.ts`; `dropdown.ts` in the list of shared logic tested from `server`; the top bar's buttons of one width), and the text of `browser-extension/README.md` that says the board is in «Más vistas»
 - [x] 9.2 Add a changelog entry with `/ka:changelog` (the board's button and shortcut, the bar's buttons of one width, the board's starfield and the panel's own drop-downs)
-- [ ] 9.3 Commit with `/ka:commit` if the documentation or the changelog changed
+- [x] 9.3 Commit with `/ka:commit` if the documentation or the changelog changed
 
 ## 10. Review loop
 
 <!-- ka-step: 6 -->
 
-- [ ] 10.1 Run `/opsx:verify` and fix what it reports through the artifacts
+- [x] 10.1 Run `/opsx:verify` and fix what it reports through the artifacts. Done: every requirement of the four spec deltas has its code, and the remaining tasks are the later steps'. One divergence: «The focus goes back to the drop-down» asks for the focus back after a click outside, and the list left it on the page. D6 now says the press outside moves no focus and clicks nothing, and `Select` gives the focus back to the trigger; checked by hand with a click on the dialog's backdrop and on its «Nombre» field (the field gets no focus, the trigger has it)
 - [ ] 10.2 Run `/ka:adversarial-review task-board-access-and-look`: it applies because the change has a spec delta. Record it with `ka review-rounds record <file> --source pre-pr`, ask its questions, and fix its blockers through the artifacts
 - [ ] 10.3 Open the pull request with `/ka:commit --pr`
 - [ ] 10.4 Run `/ka:review-pr` in rounds until `ka review-rounds gate` passes, and send the pending suggestions to `ka-evaluator`
