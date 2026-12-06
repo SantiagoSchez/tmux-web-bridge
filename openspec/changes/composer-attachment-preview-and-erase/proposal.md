@@ -27,7 +27,7 @@ None.
 
 ## Impact
 
-- Layers: `web` (the composer, the terminal view, the icons, the explorer and the viewer's list through the shared icon) and `server` only through `shared/composer.ts`, the pure logic the panel shares and the server's tests cover (`markerLayout` goes, the keys that remove an attachment come in). No hub route, payload, setting or environment variable changes.
+- Layers: `web` (the composer, the terminal view, the icons, the explorer and the viewer's list through the shared icon) and `server` only through `shared/composer.ts`, the pure logic the panel shares and the server's tests cover (`markerLayout` goes, the keys that remove an attachment come in, and a placeholder Claude Code wraps at its own space is still read as one marker). No hub route, payload, setting or environment variable changes.
 - The preview and the viewer reuse what the terminal already calls: `GET /api/claude-image` for `[Image #N]` and `GET /api/files` for a path.
 - No external service.
 
