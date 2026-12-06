@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { addedNotices, commentText, findDoingList, folderGroups, folderTarget, githubItem, hubFailure, issueFromHref, isIssueList, normalizeHubUrl, placeMemory, rememberPlace, renderTemplate, spaceName, trelloItem } from './logic';
+import { addedNotices, commentText, findDoingList, folderGroups, folderTarget, githubItem, hubFailure, issueFromHref, isIssueList, normalizeHubUrl, olderHub, placeMemory, rememberPlace, renderTemplate, spaceName, trelloItem } from './logic';
 import type { BoardTask, CardInfo, ExtHostTargets, GitHubIssue, TaskAddResult } from './types';
 
 const card: CardInfo = {
@@ -208,6 +208,16 @@ test("the hub's refusal of a second task on the same issue is shown with its own
 test('a 404 is a hub older than the board; a 401 is fixed in the options', () => {
   assert.deepEqual(hubFailure(404, 'Not Found', OLD), { message: OLD, setup: false });
   assert.equal(hubFailure(401, '', OLD).setup, true);
+});
+
+test('a hub older than the board answers its tasks with 404, or with 401 or 403 while the token still reads the machines', () => {
+  assert.equal(olderHub(404, false), true);
+  assert.equal(olderHub(401, true), true);
+  assert.equal(olderHub(403, true), true);
+  assert.equal(olderHub(401, false), false, 'a token the hub refuses everywhere');
+  assert.equal(olderHub(403, false), false);
+  assert.equal(olderHub(409, true), false);
+  assert.equal(olderHub(400, true), false);
 });
 
 test("a hub's answer that is not JSON still says something", () => {
