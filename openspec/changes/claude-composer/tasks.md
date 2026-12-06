@@ -91,9 +91,9 @@
 <!-- ka-step: 4 -->
 
 - [x] 7.1 Run `pnpm --filter server test`, `pnpm --filter server typecheck` and `pnpm --filter web typecheck`, and see them pass.
-  - 856 server tests pass; both typechecks are clean (run again after group 6A).
+  - 859 server tests pass; both typechecks are clean (run again after groups 6A and 6B).
 - [x] 7.2 Run the project checks `ka scope` says apply: `ka features-check`, `ka docs-check` and `pnpm boundaries` (the branch changes `server/**`, `web/**` and `shared/**`); see them pass.
-  - `ka features-check`: in sync, 21 sections pending for the catalogue step. `ka docs-check`: no dead reference. `pnpm boundaries`: no violation (232 modules); its warning about `typescript@7.0` comes from the repository's compiler, not from this branch.
+  - `ka features-check`: in sync, 22 sections pending for the catalogue step (run again after group 6B). `ka docs-check`: no dead reference. `pnpm boundaries`: no violation (232 modules); its warning about `typescript@7.0` comes from the repository's compiler, not from this branch.
 
 ## 8. Update the documentation and the changelog
 <!-- ka-step: 5 -->
@@ -107,6 +107,7 @@
 
 - [x] 9.1 Run `/opsx:verify` and fix what it reports through the artifacts.
   - No critical issue or warning: the 15 added requirements of `claude-composer` and the added or modified ones of `dictation`, `scratchpads`, `terminal-focus`, `terminal-paste` and `terminal-touch` map to `shared/composer.ts`, `server/src/paste.ts`, `server/src/index.ts` and the web components; their pure logic is tested from `server`, the rest was checked by hand in 6.5. Suggestion: `/api/paste`'s refusals (400, 404, 502) are checked by hand only, since the project has no HTTP-level route tests.
+  - Run again after group 6B: no critical issue or warning. The requirement «The tmux prefix and the key after it» maps to `composerKey` and `ctrlSeq` in `shared/composer.ts` (tested from `server`) and to D12 in `TerminalView.tsx`; its three scenarios, the held Backspace and the collapsed paste were checked by hand in 6B.4 and 6.5.
 - [x] 9.2 Run `/ka:adversarial-review claude-composer`: it applies because the change has a spec delta. Record its JSON block with `ka review-rounds record <file> --source pre-pr`, ask its QUESTION findings in one `AskUserQuestion`, and fix its CRITICAL and REQUIRED findings through the artifacts, `/opsx:apply`, `/opsx:verify` and `/ka:commit`.
   - Recorded on feb86b7: R1-01 and R1-02 REQUIRED; the owner's answers escalated the questions R1-03 (Enter from an empty composer reaches the terminal) and R1-04 (hide after 100 ms). All four fixed through the spec (new requirements «A redraw does not hide the composer» and «Sending with the composer empty», scenarios for the wrapped path, the early clear and a send failing while typing), D1, D3, D5 and D9, group 6A, `/opsx:verify` again and commit 2a9f130. Suggestions R1-05 and R1-06 wait for the evaluator; the D9 nitpick was fixed with them.
 - [x] 9.3 Open the pull request with `/ka:commit --pr`.
