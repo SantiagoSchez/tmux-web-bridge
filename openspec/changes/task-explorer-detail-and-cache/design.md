@@ -61,7 +61,16 @@ interface ExplorerCacheData {
 
 `web/src/explorerCache.ts` reads and writes the key inside `try`/`catch`, as the web standards ask. When `setItem` throws (the quota), it keeps only the two `places:` entries and the one being written, and tries once more. If that fails too, it gives up without a toast: the explorer still works without its cache.
 
-The account is the `member` of `TrelloInfo` and the `user` of `GitHubInfo`, which the explorer already reads. While the account is unknown (the info has not answered), nothing kept is shown.
+The account is the `member` of `TrelloInfo` and the `user` of `GitHubInfo`, which the explorer already reads. `explorerAccount(data, origin, answer)` of `shared/explorer-cache.ts` decides whose kept values show:
+
+- The info named an account: that one. Values kept with another are not shown, and are read again.
+- The info has not answered yet: none, and nothing kept shows. Another device may have changed the account, and the hub answers its info from memory or with one request.
+- The info answered that the account is set up but could not name it (Trello or GitHub did not answer the hub): the account of the entry of that origin read last on this device. That is the case the cache is for: the source is down, and what the device read stays, with the reading's error over it.
+- No account is set up: none.
+
+A failed request for GitHub's info (the hub itself did not answer) counts as the third case. Trello's info is loaded by `TrelloSettings.tsx`, which leaves `trelloInfo` as it was on such a failure; the explorer does not change that.
+
+Logging out (`logout()` of `web/src/auth.ts`) drops the key with `forgetExplorer()` of `web/src/explorerCache.ts`: it holds titles and descriptions of private boards and repositories, and a shared computer must not keep them. An expired session (`signedOut()`) is not a logout and keeps it.
 
 A card's description and an issue's body are cut to 300 characters before they are kept. The columns show only their first line (`summary`, 240 characters), and the detail reads the whole text again. That keeps a large board to tens of kilobytes.
 
@@ -114,6 +123,8 @@ Alternative considered: putting the detail into the columns' payloads. Every ope
 
 The form's «Volver» and the back button remove `picked` first, then `viewing`, then `place`. `layers()` in `backButton.ts` counts `viewing` as one more layer. Creating the task from the detail sets `picked` and keeps `viewing`, so going back from the form returns to the detail (spec scenario «Creating the task from the detail»).
 
+The steps from the columns on are stacked sheets, as the file viewer's screens are: `PlaceItems` stays mounted and `inert` under the detail and the form, each a `Sheet` marked `stacked`, so going back shows the columns with their search and the column scrolled to, without reading them again. The detail stays mounted under a form opened from it the same way. The element that had the focus when a step opened gets it back, with `preventScroll`, when the step closes.
+
 Each card in the columns gets a second button (`IconExpand`, «Ver entera»), next to the card's own button rather than inside it: a button inside a button is invalid HTML. It stays usable on a card whose item is already on the board, since reading it does not add it.
 
 The detail step (`ItemDetail`) shows the item's header from the `ExplorerItem` it was opened with, so it draws at once, and fills the rest when `WorkItemDetail` arrives. Its actions are «Abrir en Trello» or «Abrir en GitHub», and «Crear tarea». «Crear tarea» is disabled with «Ya en <column>» when the item has a task in Inbox or Doing.
@@ -126,7 +137,7 @@ The detail step (`ItemDetail`) shows the item's header from the `ExplorerItem` i
 
 - [A card moved by a launched task shows in its old list until the cache is read again] → The «Ya en Inbox/Doing» badge comes from the board, not the cache, so the card still cannot be added twice. «Volver a leer» or the hour fixes the list.
 - [localStorage full on a device with many boards] → Kept bodies are cut to 300 characters, and at most 30 places are kept. On a quota error the place entries are dropped and the write tried once more. The explorer works without the cache.
-- [The account check depends on the info answering] → While `TrelloInfo`/`GitHubInfo` has not answered, nothing kept is shown and the explorer behaves as today. What is kept therefore shows once the account is known, not before: the panel reads Trello's account when it starts, and the hub answers both from what it read in the last 10 minutes, so that wait is short next to reading a board or a repository again.
+- [The account check depends on the info answering] → While `TrelloInfo`/`GitHubInfo` has not answered, nothing kept is shown. The panel reads Trello's account when it starts, and the hub answers both from what it read in the last 10 minutes or with one request to `/members/me` or `/user`, so that wait is short next to reading a board or a repository again. When that request fails, the account the device last saw is used (D3), so a source that is down does not hide what was kept.
 - [Trello attachment downloads need a Trello session in the browser] → They open in a new tab on trello.com, where the owner is signed in; the panel never fetches them.
 - [A cache written by this version read by a later one with another shape] → The `version` field: `readExplorerCache` drops any other version whole.
 

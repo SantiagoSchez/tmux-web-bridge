@@ -63,6 +63,25 @@ export function withEntry(data: ExplorerCacheData, key: string, account: string,
   return { version: 1, entries };
 }
 
+/** What the hub said of an origin's account (TrelloInfo, GitHubInfo); null while it has not answered. */
+export type AccountAnswer = { configured: boolean; account?: string } | null;
+
+/**
+ * Whose kept values show for an origin: the account the hub named. None while it has not
+ * answered (another device may have changed the account) or when no account is set up. When
+ * it answered that one is set up but could not name it (Trello or GitHub did not answer), the
+ * account of the entry of that origin this device read last, so what it kept stays while the
+ * source is down.
+ */
+export function explorerAccount(data: ExplorerCacheData, origin: 'trello' | 'github', answer: AccountAnswer): string | undefined {
+  if (!answer?.configured) return undefined;
+  if (answer.account) return answer.account;
+  const last = Object.entries(data.entries)
+    .filter(([k]) => k === `places:${origin}` || k.startsWith(`${origin}:`))
+    .sort(([, a], [, b]) => b.at - a.at)[0];
+  return last?.[1].account;
+}
+
 const isLabel = (v: unknown): v is TrelloLabel => isObj(v) && typeof v.name === 'string' && (v.color === null || typeof v.color === 'string');
 
 /** Kept boards (GET /api/trello/boards). */

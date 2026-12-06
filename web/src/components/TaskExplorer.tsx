@@ -4,9 +4,9 @@ import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { columnName, githubOrigin, openTaskOf } from '../../../shared/board';
 import { isBoards, isIssues, isLists, isRepos } from '../../../shared/explorer-cache';
 import { labelColumns, nameBreaks, placeKey as keyOf, splitHidden } from '../../../shared/task-explorer';
-import type { GitHubInfo, GitHubIssueSummary, GitHubRepo, TrelloBoard, TrelloList, WorkItemDetail } from '../../../shared/types';
+import type { GitHubInfo, GitHubIssueSummary, GitHubRepo, TrelloBoard, TrelloInfo, TrelloList, WorkItemDetail } from '../../../shared/types';
 import { api } from '../api';
-import { keep, keptValue } from '../explorerCache';
+import { keep, keptAccount, keptValue } from '../explorerCache';
 import { setPref } from '../prefs';
 import { hubSettings, tasks, taskLayer, toast, wsStatus, type ExplorerItem as Item, type ExplorerPlace as Place } from '../state';
 import { fold } from '../text';
@@ -30,42 +30,78 @@ const boardKey = (b: TrelloBoard) => keyOf('trello', b.id);
 const repoKey = (r: GitHubRepo) => keyOf('github', r.repo);
 
 /**
+ * For each step from the columns on, by its depth (0 the columns, 1 the item whole or a form,
+ * 2 a form over the item whole), what had the focus when the step above it opened: it gets the
+ * focus back when that step closes. Read as the step opens, since the one below turns inert
+ * right after and the browser takes the focus away from it.
+ */
+const openers: (HTMLElement | null)[] = [];
+
+function noteOpener(depth: number): void {
+  const a = document.activeElement;
+  openers[depth] = a instanceof HTMLElement && a !== document.body ? a : null;
+}
+
+/**
  * The explorer, as a sheet over the board: from the boards and repositories down to the form.
- * Its steps are in `taskLayer`, so the phone's back button goes back one at a time.
+ * Its steps are in `taskLayer`, so the phone's back button goes back one at a time. From the
+ * columns on, each step is a sheet over the one it was opened from, which stays mounted and
+ * inert: going back finds it as it was left (its search, the column scrolled to).
  */
 export function TaskExplorer() {
   const layer = taskLayer.value;
   const { place, viewing, picked } = layer?.kind === 'explorer' ? layer : {};
   const close = () => (taskLayer.value = null);
+  const top = place ? Number(!!viewing) + Number(!!picked) : -1;
+  const was = useRef(top);
+  // Back one step: the focus goes back to what opened the one that closed. After the sheets'
+  // own effects, so the one below is no longer inert and can take it.
+  useEffect(() => {
+    const opener = top >= 0 && top < was.current ? openers[top] : null;
+    if (opener?.isConnected) opener.focus({ preventScroll: true });
+    was.current = top;
+  }, [top]);
 
   const open = (p: Place) => {
     setPref('taskPlace', p);
     taskLayer.value = { kind: 'explorer', place: p };
   };
 
-  // The form's «Volver» goes back to the step it came from: the item whole, or the columns.
-  if (place && picked) return <TaskForm origin={picked.origin} labels={picked.labels} back={() => (taskLayer.value = { kind: 'explorer', place, viewing })} close={close} />;
-  if (place && viewing)
-    return (
-      <ItemDetail
-        place={place}
-        item={viewing}
-        pick={() => (taskLayer.value = { kind: 'explorer', place, viewing, picked: viewing })}
-        back={() => (taskLayer.value = { kind: 'explorer', place })}
-        close={close}
-      />
-    );
-  if (place)
-    return (
+  if (!place) return <Places open={open} close={close} />;
+  return (
+    <>
       <PlaceItems
         place={place}
-        pick={(i) => (taskLayer.value = { kind: 'explorer', place, picked: i })}
-        view={(i) => (taskLayer.value = { kind: 'explorer', place, viewing: i })}
+        inert={top > 0}
+        pick={(i) => {
+          noteOpener(0);
+          taskLayer.value = { kind: 'explorer', place, picked: i };
+        }}
+        view={(i) => {
+          noteOpener(0);
+          taskLayer.value = { kind: 'explorer', place, viewing: i };
+        }}
         back={() => (taskLayer.value = { kind: 'explorer' })}
         close={close}
       />
-    );
-  return <Places open={open} close={close} />;
+      {viewing && (
+        <ItemDetail
+          key={viewing.origin.url}
+          place={place}
+          item={viewing}
+          inert={!!picked}
+          pick={() => {
+            noteOpener(1);
+            taskLayer.value = { kind: 'explorer', place, viewing, picked: viewing };
+          }}
+          back={() => (taskLayer.value = { kind: 'explorer', place })}
+          close={close}
+        />
+      )}
+      {/* The form's «Volver» goes back to the step it came from: the item whole, or the columns. */}
+      {picked && <TaskForm origin={picked.origin} labels={picked.labels} stacked back={() => (taskLayer.value = { kind: 'explorer', place, viewing })} close={close} />}
+    </>
+  );
 }
 
 /**
@@ -132,9 +168,15 @@ const githubInfo = signal<GitHubInfo | null>(null);
 function loadGitHubInfo(): void {
   api<GitHubInfo>('/api/github').then(
     (i) => void (githubInfo.value = i),
-    () => void (githubInfo.value = { configured: false }),
+    // The hub did not answer: as if GitHub had not, so what this device kept still shows.
+    (err: Error) => void (githubInfo.value = { configured: true, error: err.message }),
   );
 }
+
+/** Whose kept boards and cards show (see explorerAccount): Trello's account as the hub said it. */
+const trelloAccount = (i: TrelloInfo | null) => keptAccount('trello', i && { configured: i.configured, account: i.member });
+/** Whose kept repositories and issues show: GitHub's account as the hub said it. */
+const githubAccount = (i: GitHubInfo | null) => keptAccount('github', i && { configured: i.configured, account: i.user });
 
 /** A list read from the hub through what this device kept of it. */
 interface Kept<T> {
@@ -151,9 +193,9 @@ interface Kept<T> {
 
 /**
  * What this device kept under `key`, shown at once, and read again from the hub when there is
- * none or it is more than an hour old. A null key reads nothing (the account is not known
- * yet); without an `account` (the hub could not say whose it is) nothing kept is shown or
- * kept. `slim` is what is kept of a reading. A failed reading leaves what shows, with its error.
+ * none or it is more than an hour old. A null key reads nothing (the hub has not said whose
+ * account it is yet); without an `account` (no account, or none this device knows) nothing
+ * kept is shown or kept. `slim` is what is kept of a reading. A failed reading leaves what shows, with its error.
  */
 function useKept<T>(key: string | null, account: string | undefined, load: () => Promise<T[]>, isValue: (v: unknown) => v is T[], slim: (v: T[]) => unknown[] = (v) => v): Kept<T> {
   const [state, setState] = useState<Omit<Kept<T>, 'reload'>>({ value: null, at: null, error: null, loading: false });
@@ -205,8 +247,8 @@ function Places({ open, close }: { open: (p: Place) => void; close: () => void }
     void loadTrelloInfo();
     loadGitHubInfo();
   }, []);
-  const boardsKept = useKept(trello?.configured ? 'places:trello' : null, trello?.member, () => api<TrelloBoard[]>('/api/trello/boards'), isBoards);
-  const reposKept = useKept(github?.configured ? 'places:github' : null, github?.user, () => api<GitHubRepo[]>('/api/github/repos'), isRepos);
+  const boardsKept = useKept(trello?.configured ? 'places:trello' : null, trelloAccount(trello), () => api<TrelloBoard[]>('/api/trello/boards'), isBoards);
+  const reposKept = useKept(github?.configured ? 'places:github' : null, githubAccount(github), () => api<GitHubRepo[]>('/api/github/repos'), isRepos);
   // What shows of each origin: its list, the error of a first reading, or null while it loads.
   const boards = boardsKept.value ?? boardsKept.error;
   const repos = reposKept.value ?? reposKept.error;
@@ -307,7 +349,7 @@ interface Column {
 }
 
 /** The cards of a board by list, or the issues of a repository by label, as columns; a search looks through all of them. */
-function PlaceItems({ place, pick, view, back, close }: { place: Place; pick: (i: Item) => void; view: (i: Item) => void; back: () => void; close: () => void }) {
+function PlaceItems({ place, inert, pick, view, back, close }: { place: Place; inert: boolean; pick: (i: Item) => void; view: (i: Item) => void; back: () => void; close: () => void }) {
   const [query, setQuery] = useState('');
   const onTrello = place.kind === 'trello';
   // Opened straight on the last place, the account may not have been read yet.
@@ -317,7 +359,7 @@ function PlaceItems({ place, pick, view, back, close }: { place: Place; pick: (i
   }, [onTrello]);
   const info = onTrello ? trelloInfo.value : githubInfo.value;
   const key = info ? placeKey(place) : null;
-  const account = onTrello ? trelloInfo.value?.member : githubInfo.value?.user;
+  const account = onTrello ? trelloAccount(trelloInfo.value) : githubAccount(githubInfo.value);
   const listsKept = useKept(onTrello ? key : null, account, () => api<TrelloList[]>(`/api/trello/boards/${encodeURIComponent(place.kind === 'trello' ? place.board.id : '')}`), isLists, slimLists);
   const issuesKept = useKept(
     onTrello ? null : key,
@@ -382,7 +424,7 @@ function PlaceItems({ place, pick, view, back, close }: { place: Place; pick: (i
   const trello = place.kind === 'trello';
   const title = trello ? place.board.name : place.repo.repo;
   return (
-    <Sheet title={title} subtitle={trello ? 'Trello' : 'GitHub'} class="columns-sheet" back={{ label: 'Tableros y repositorios', onClick: back }} onClose={close}>
+    <Sheet title={title} subtitle={trello ? 'Trello' : 'GitHub'} class="columns-sheet" back={{ label: 'Tableros y repositorios', onClick: back }} inert={inert} onClose={close}>
       <div class="trello-top">
         <input
           class="text-input"
@@ -485,7 +527,7 @@ function When({ at }: { at: string }) {
  * checklists, attachments and comments when the hub has read them. Images become links, so the
  * panel never downloads them. From here it opens in Trello or GitHub, or becomes a task.
  */
-function ItemDetail({ place, item, pick, back, close }: { place: Place; item: Item; pick: () => void; back: () => void; close: () => void }) {
+function ItemDetail({ place, item, inert, pick, back, close }: { place: Place; item: Item; inert: boolean; pick: () => void; back: () => void; close: () => void }) {
   const [detail, setDetail] = useState<WorkItemDetail | null>(null);
   const [error, setError] = useState<string | null>(null);
   useEffect(() => {
@@ -506,6 +548,8 @@ function ItemDetail({ place, item, pick, back, close }: { place: Place; item: It
       title={`#${item.number} ${item.origin.title}`}
       subtitle={originPlace(item.origin)}
       class="item-detail-sheet"
+      stacked
+      inert={inert}
       back={{ label: place.kind === 'trello' ? place.board.name : place.repo.repo, onClick: back }}
       onClose={close}
     >

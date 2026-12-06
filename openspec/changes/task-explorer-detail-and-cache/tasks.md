@@ -55,49 +55,57 @@
 - [x] 7.5 Check headless on 390 px with touch emulation and at 1280 px against the faked hub: a card whole with checklist, attachment and comments; an issue with an image shown as a link; «Crear tarea» opening the form and the back button returning to the detail, then to the columns.
 - [x] 7.6 Commit the group with `/ka:commit` once `pnpm --filter web typecheck` passes.
 
-## 8. Run tests, typecheck and lint
+## 8. Fixes of the adversarial review
+
+- [x] 8.1 Test-first in `server/src/explorer-cache.test.ts`, then `explorerAccount(data, origin, answer)` in `shared/explorer-cache.ts` (D3): an account named is that one; no answer yet is none; an answer set up but with no account is the account of the entry of that origin read last on the device; no account set up, or nothing kept of that origin, is none. See each new test fail before the code.
+- [x] 8.2 `Places` and `PlaceItems` take the account from `explorerAccount`, and a failed request for GitHub's info answers as set up with its error (D3). Check headless that, with Trello answering neither the board nor `/members/me`, the kept columns of «Producto» stay with «No se ha podido volver a leer» over them, and that another account's kept boards still do not show.
+- [x] 8.3 `forgetExplorer()` in `web/src/explorerCache.ts`, called from `logout()` of `web/src/auth.ts` (D3). Check headless that logging out leaves no `tmux-web-bridge:explorer` in `localStorage`.
+- [x] 8.4 The steps from the columns on as stacked sheets (D6): `PlaceItems` mounted and inert under the detail and the form, the detail under a form opened from it, `stacked`/`inert` through `TaskForm` to its `Sheet`, and the focus back on what opened a step when it closes. Check headless on 390 px that a search and the third list in view are still there after the detail, and that the back button still goes form, detail, columns.
+- [x] 8.5 Commit the group with `/ka:commit` once `pnpm --filter server test` and `pnpm --filter web typecheck` pass.
+
+## 9. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
 
-- [x] 8.1 `pnpm --filter server test` and `pnpm --filter server typecheck` pass.
-- [x] 8.2 `pnpm --filter web typecheck` passes.
-- [x] 8.3 `ka scope` read; `ka features-check` and `ka docs-check` pass; `pnpm boundaries` passes (the branch changes `server/**`, `web/**` and `shared/**`). The browser-extension and host-kit layers are not touched: their commands do not apply.
+- [ ] 9.1 `pnpm --filter server test` and `pnpm --filter server typecheck` pass.
+- [ ] 9.2 `pnpm --filter web typecheck` passes.
+- [ ] 9.3 `ka scope` read; `ka features-check` and `ka docs-check` pass; `pnpm boundaries` passes (the branch changes `server/**`, `web/**` and `shared/**`). The browser-extension and host-kit layers are not touched: their commands do not apply.
 
-## 9. Documentation and changelog
+## 10. Documentation and changelog
 <!-- ka-step: 5 -->
 
-- [x] 9.1 Run `/ka:update-docs`: the web standards' Markdown line (its new component, used by the viewer and the explorer's detail), the cache key apart from `prefs`, `explorer-cache.ts` in the list of shared modules tested from `server`; the new REST endpoints where the server standards need them.
-- [x] 9.2 Run `/ka:changelog` for the user-visible changes (the detail, the cache with «Volver a leer», the whole names and the form's width).
-- [x] 9.3 Commit the group with `/ka:commit`.
+- [ ] 10.1 Run `/ka:update-docs`: the web standards' Markdown line (its new component, used by the viewer and the explorer's detail), the cache key apart from `prefs` and dropped by a logout, `explorer-cache.ts` in the list of shared modules tested from `server`; the new REST endpoints where the server standards need them.
+- [ ] 10.2 Run `/ka:changelog` for the user-visible changes (the detail, the cache with «Volver a leer», the whole names and the form's width).
+- [ ] 10.3 Commit the group with `/ka:commit`.
 
-## 10. Review loop
+## 11. Review loop
 <!-- ka-step: 6 -->
 
-- [x] 10.1 Run `/opsx:verify` and fix what it reports through the artifacts.
-- [ ] 10.2 Run `/ka:adversarial-review task-explorer-detail-and-cache`: it applies because the change has a spec delta. Record its block with `ka review-rounds record <file> --source pre-pr`, ask its questions, and fix its blockers through the artifacts.
-- [ ] 10.3 Open the pull request with `/ka:commit --pr`.
-- [ ] 10.4 Run `/ka:review-pr` in rounds until `ka review-rounds gate` passes, and send the pending suggestions to `ka-evaluator`.
+- [x] 11.1 Run `/opsx:verify` and fix what it reports through the artifacts.
+- [ ] 11.2 Run `/ka:adversarial-review task-explorer-detail-and-cache`: it applies because the change has a spec delta. Record its block with `ka review-rounds record <file> --source pre-pr`, ask its questions, and fix its blockers through the artifacts.
+- [ ] 11.3 Open the pull request with `/ka:commit --pr`.
+- [ ] 11.4 Run `/ka:review-pr` in rounds until `ka review-rounds gate` passes, and send the pending suggestions to `ka-evaluator`.
 
-## 11. Feature catalogue
+## 12. Feature catalogue
 <!-- ka-step: 7 -->
 
-- [ ] 11.1 Run `/ka:update-features task-explorer-detail-and-cache`.
-- [ ] 11.2 `ka features-check --strict` exits 0.
-- [ ] 11.3 Commit it with `/ka:commit`.
+- [ ] 12.1 Run `/ka:update-features task-explorer-detail-and-cache`.
+- [ ] 12.2 `ka features-check --strict` exits 0.
+- [ ] 12.3 Commit it with `/ka:commit`.
 
-## 12. E2E pipeline
+## 13. E2E pipeline
 <!-- ka-step: 8 -->
 
-- [x] 12.1 The project has no E2E suite: this step does not apply.
+- [x] 13.1 The project has no E2E suite: this step does not apply.
 
-## 13. Human review
+## 14. Human review
 <!-- ka-step: 9 -->
 
-- [ ] 13.1 Ask the owner, with `AskUserQuestion`, who reviews the pull request, and record the answer here.
+- [ ] 14.1 Ask the owner, with `AskUserQuestion`, who reviews the pull request, and record the answer here.
 
-## 14. features-check before the archive
+## 15. features-check before the archive
 <!-- ka-step: 10 -->
 
-- [ ] 14.1 `ka features-check --strict` exits 0 right before `/opsx:archive`.
+- [ ] 15.1 `ka features-check --strict` exits 0 right before `/opsx:archive`.
 
 ## Workflow follow-up
 

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { cachedEntry, EXPLORER_CACHE_PLACES, EXPLORER_CACHE_TTL, isBoards, isIssues, isLists, isRepos, readExplorerCache, withEntry, type ExplorerCacheData } from '../../shared/explorer-cache.js';
+import { cachedEntry, EXPLORER_CACHE_PLACES, explorerAccount, EXPLORER_CACHE_TTL, isBoards, isIssues, isLists, isRepos, readExplorerCache, withEntry, type ExplorerCacheData } from '../../shared/explorer-cache.js';
 
 const HOUR = 60 * 60 * 1000;
 const NOW = Date.UTC(2026, 11, 6, 20, 0);
@@ -85,4 +85,26 @@ test('the guards take what the routes give and refuse a value missing what the e
   assert.ok(!isIssues([{ ...issue, labels: 'bug' }]));
   assert.ok(!isIssues([{ ...issue, number: '42' }]));
   assert.ok(!isIssues('nada'));
+});
+
+test('whose kept values show: the account the hub named, and none while it has not answered or none is set up', () => {
+  const data = withEntry(empty(), 'places:trello', 'Ana (@ana)', BOARDS, NOW);
+  assert.equal(explorerAccount(data, 'trello', { configured: true, account: 'Luis (@luis)' }), 'Luis (@luis)');
+  assert.equal(explorerAccount(data, 'trello', null), undefined);
+  assert.equal(explorerAccount(data, 'trello', { configured: false }), undefined);
+});
+
+test('when the hub could not name the account, the one this device read that origin with last', () => {
+  let data = withEntry(empty(), 'places:trello', 'Ana (@ana)', BOARDS, NOW - 2 * HOUR);
+  data = withEntry(data, 'trello:5f1e2d3c4b5a69788796a5b4', 'Luis (@luis)', [], NOW - HOUR);
+  data = withEntry(data, 'places:github', 'otro', [], NOW);
+  data = withEntry(data, 'github:acme/shop', 'otro', [], NOW);
+  assert.equal(explorerAccount(data, 'trello', { configured: true }), 'Luis (@luis)');
+  assert.equal(explorerAccount(data, 'github', { configured: true }), 'otro');
+});
+
+test('when the hub could not name the account and nothing of that origin was kept, none', () => {
+  const data = withEntry(empty(), 'places:github', 'otro', [], NOW);
+  assert.equal(explorerAccount(data, 'trello', { configured: true }), undefined);
+  assert.equal(explorerAccount(empty(), 'github', { configured: true }), undefined);
 });

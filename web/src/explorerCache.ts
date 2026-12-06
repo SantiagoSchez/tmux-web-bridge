@@ -3,7 +3,7 @@
 // elsewhere, larger, and rewritten on every reading). What a kept value is worth and what to
 // drop is decided in shared/explorer-cache.ts; this module only reads and writes the key.
 
-import { cachedEntry, readExplorerCache, withEntry, type ExplorerCacheData } from '../../shared/explorer-cache';
+import { cachedEntry, explorerAccount, readExplorerCache, withEntry, type AccountAnswer, type ExplorerCacheData } from '../../shared/explorer-cache';
 
 const KEY = 'tmux-web-bridge:explorer';
 
@@ -33,6 +33,11 @@ function save(next: ExplorerCacheData): boolean {
   }
 }
 
+/** Whose kept values show for an origin, from what the hub said of its account (see explorerAccount). */
+export function keptAccount(origin: 'trello' | 'github', answer: AccountAnswer): string | undefined {
+  return explorerAccount(kept(), origin, answer);
+}
+
 /** The value kept under `key`, read with `account`, if it still has the shape `isValue` checks. */
 export function keptValue<T>(key: string, account: string, isValue: (v: unknown) => v is T[]) {
   return cachedEntry(kept(), key, account, Date.now(), isValue);
@@ -50,4 +55,14 @@ export function keep(key: string, account: string, value: unknown[]): void {
   const slim: ExplorerCacheData = { version: 1, entries: Object.fromEntries(Object.entries(next.entries).filter(([k]) => k === key || LISTS.includes(k))) };
   data = slim;
   save(slim);
+}
+
+/** Drops everything kept, on a logout: it holds titles and descriptions of private boards and repositories. */
+export function forgetExplorer(): void {
+  data = null;
+  try {
+    localStorage.removeItem(KEY);
+  } catch {
+    // Private mode: nothing was kept.
+  }
 }

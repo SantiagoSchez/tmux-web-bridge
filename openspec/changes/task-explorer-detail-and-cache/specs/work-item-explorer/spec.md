@@ -62,9 +62,19 @@ Each device SHALL keep what the explorer read from Trello and GitHub: the boards
 - **WHEN** the owner opens the explorer
 - **THEN** the boards of the old account are not shown, and the boards of the new one are read
 
+### Requirement: Logging out drops what the explorer kept
+
+Logging out of the panel SHALL drop everything the explorer kept on that device, since it holds titles and descriptions of private boards and repositories.
+
+#### Scenario: Logging out
+
+- **GIVEN** boards, repositories and cards kept on a shared computer
+- **WHEN** the owner logs out of the panel
+- **THEN** nothing the explorer kept is left on that computer
+
 ### Requirement: The owner can read the explorer again by hand
 
-The grid and the columns SHALL each have a «Volver a leer» button that reads them again from Trello or GitHub at any time, whatever their age. The sheet SHALL say how long ago what it shows was read. When a new reading fails, what is kept SHALL stay, and the sheet SHALL say the reading failed and why.
+The grid and the columns SHALL each have a «Volver a leer» button that reads them again from Trello or GitHub at any time, whatever their age. The sheet SHALL say how long ago what it shows was read. When a new reading fails, what is kept SHALL stay, and the sheet SHALL say the reading failed and why; when Trello or GitHub cannot be reached to name the account either, what the device read with the account it last saw SHALL stay.
 
 #### Scenario: Reading again by hand
 
@@ -78,9 +88,15 @@ The grid and the columns SHALL each have a «Volver a leer» button that reads t
 - **WHEN** the owner opens it
 - **THEN** its kept columns stay, and the sheet says the new reading failed and why
 
+#### Scenario: Trello down, account included
+
+- **GIVEN** the board «Producto» kept on this phone, and Trello answering neither the board nor the account
+- **WHEN** the owner opens it
+- **THEN** its kept columns stay, and the sheet says the new reading failed and why
+
 ### Requirement: The owner can open a card or an issue whole
 
-Each card or issue of the columns SHALL have a button that opens it whole as a step of the explorer, also when it already has a task on the board. The phone's back button SHALL leave the step for the columns. From the step, the owner SHALL be able to open the item in Trello or GitHub, and to create its task unless it already has one in Inbox or Doing; going back from that form SHALL return to the step.
+Each card or issue of the columns SHALL have a button that opens it whole as a step of the explorer, also when it already has a task on the board. The phone's back button SHALL leave the step for the columns as they were left: the same search and the same column in view. From the step, the owner SHALL be able to open the item in Trello or GitHub, and to create its task unless it already has one in Inbox or Doing; going back from that form SHALL return to the step.
 
 #### Scenario: Creating the task from the detail
 
@@ -90,9 +106,9 @@ Each card or issue of the columns SHALL have a button that opens it whole as a s
 
 #### Scenario: Back to the columns
 
-- **GIVEN** the card 12 open whole on a phone
+- **GIVEN** the card 12 open whole on a phone, found by searching «login» with the third list in view
 - **WHEN** the owner presses the phone's back button
-- **THEN** the board's columns show again, as they were
+- **THEN** the board's columns show again with the search «login» and the third list in view
 
 ### Requirement: A card or an issue whole shows all it holds
 
