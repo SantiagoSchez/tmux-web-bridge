@@ -1,0 +1,91 @@
+# Tasks
+
+## 1. Create the branch
+
+<!-- ka-step: 1 -->
+
+- [x] 1.1 Create `bugfix/158-miniaturas-y-borrado-de-los-adjuntos-del-campo` from `master` in its own worktree with `/ka:git-worktree create` (the issue's slug shortened to fit 64 characters); verify `git branch --show-current` prints it. Done
+
+## 2. Review the existing tests
+
+<!-- ka-step: 2 -->
+
+- [x] 2.1 Read the tests of the modules this change touches and write one line per module, «tests up to date» or «tests updated/added in this change»: `server/src/composer.test.ts` (`findInputBox`, `markerView`, `markerLayout`, `composerKey`'s Backspace from an empty composer) and `server/src/file-types.test.ts` if it exists (the types do not change); `web/` has no tests (its standards), so `Composer.tsx`, `TerminalView.tsx`, `icons.tsx`, `Explorer.tsx` and `Files.tsx` are checked by hand in 5.4. Done: `server/src/composer.test.ts`, tests updated/added in this change (`markerLayout`'s two tests go, the Backspace tests take `erase`, `markerView` gains `image`, the removal keys are new); `server/src/file-types.test.ts`, tests up to date (the types do not change)
+- [x] 2.2 Trace the bugs before the fix changes their lines: run `ka review-rounds escape --path shared/composer.ts --line <the line of composerKey that sends one Backspace from the empty composer> --reason "One Backspace per press deletes one character of an uploaded path that Claude Code keeps as text"`, and `ka review-rounds escape --path web/src/components/Composer.tsx --line <the line that renders title={v.path}> --reason "The composer's markers hide the preview and the viewer the terminal gives the same text"`; verify `review.json` holds both escapes. Done: E01 (`shared/composer.ts:270`, from PR #150) and E02 (`web/src/components/Composer.tsx:218`, from PR #156) in `review.json`
+- [x] 2.3 Write the question a reviewer needed into the web standards with `/ka:update-docs`: when the panel draws its own copy of text the terminal shows (the composer over Claude Code's box), does the copy keep what the terminal does with that text (links, previews, how a key edits it in the program)? When the standards already ask it, name the section and change nothing. Done: the web standards did not ask it; a convention added after the composer's line
+
+## 3. The keys that remove an attachment, in `shared/` (D2, D3)
+
+- [x] 3.1 Capture with Claude Code 2.1.337 in an isolated tmux (`-f /dev/null`, `TMUX` unset, a socket in the scratchpad), never with Enter, into `server/src/fixtures/composer/` with `capture-pane -e`, with the header and the status line of the existing fixtures instead of the real ones, each with its cursor (`#{cursor_x},#{cursor_y}`) written down for the tests: `2.1.337-attachments-three` (`[Image #1]`, a pasted `/tmp/twb-uploads/<stamp>-notas.txt ` path and `[Image #2]`, 100 columns), `2.1.337-attachments-moved` (the same, the cursor moved left into the path with ←), `2.1.337-attachments-narrow` (the path alone wrapped over two rows at 48 columns) and `2.1.337-attachments-pushed` (the three at 34 columns, `[Image #2]` moved whole to a row of its own). Verify each screen shows the box and the cursor lies where the screen says. Done: the four fixtures, cursors three 70,26; moved 58,26; narrow 6,26; pushed 12,26 (0-based column, row)
+- [x] 3.2 Write failing tests in `server/src/composer.test.ts` for D2: `markerSpans` gives each marker of the four fixtures with the cells of its first and last character (the path over two rows in `narrow` and `pushed`); `seekKeys` from the end of `three` to the path is one ← (over `[Image #2]`) and a ← for the space, to `[Image #1]` adds one ← per cell of the path, and from the cursor of `moved` to `[Image #2]` it is →; on `pushed`, from the end to the path is two ←; `afterMarker` is true for the cursor on the cell right after the marker's last character (the next row's first text cell when the marker ends its row) and false anywhere else; and the Backspaces of a marker are one for a placeholder and its length for a path. And for `composerKey`: from the empty composer, Backspace is `{ kind: 'remove' }` while the box holds attachments, held too, and a Backspace for the terminal without them. Verify they fail. Done: they failed on the missing exports
+- [x] 3.3 Implement D2 in `shared/composer.ts` (`markerSpans`, `seekKeys`, `afterMarker` and the Backspaces of a marker, from the box, the pane's rows and the cursor) and the `remove` kind of `composerKey` (its context gains whether the box holds attachments), update `composerKey`'s doc comment, and remove `markerLayout` with its tests; verify the tests of 3.2 pass with every other test of the file. Done: 910 server tests pass; `markerSpans` returns the box, its spans, the joined text and where each row starts, which `seekKeys` and `afterMarker` take; an uploaded path's marker is `[\w.-]+` (what `uploadName` keeps), so it ends where a placeholder starts on the next row; `Composer.tsx` keeps the old column count until 5.1
+- [x] 3.4 Add `image` (N of `[Image #N]`) to `markerView`, with its test (`[Image #3]` → 3; an uploaded path and `[Pasted text #1 +5 lines]` → none); verify it passes. Done
+- [ ] 3.5 Commit the group with `/ka:commit` once `pnpm --filter server test`, `pnpm --filter server typecheck` and `pnpm --filter web typecheck` pass. This first commit carries the change's OpenSpec artifacts
+
+## 4. The file types' colours (D5)
+
+- [ ] 4.1 Give each `FileType` its colour in `styles.css` (a variable per type from the theme's accents, `--overlay1` for the generic file) and draw `TypeIcon`'s page and mark in it with a light fill of the same colour; the explorer and «Ficheros cambiados» keep calling `FileTypeIcon`. Verify `pnpm --filter web typecheck` passes
+- [ ] 4.2 Check by hand in the explorer and in «Ficheros cambiados», in the dark and the light theme, with a folder holding `captura.PNG`, `actual.mp4`, `nota.m4a`, `factura.pdf`, `INDICE.md`, `app.ts`, `backup.tar.gz`, `notas.txt` and `LICENSE`: each type shows its own colour and its mark, the generic file a neutral one, and every icon reads against the background. Write what was seen here
+- [ ] 4.3 Commit the group with `/ka:commit` once `pnpm --filter web typecheck` passes
+
+## 5. The row of attachments, its X, the preview and the viewer (D1, D3, D4)
+
+- [ ] 5.1 In `Composer.tsx`, draw the attachments as a row above the text area (D1): each a button with `TypeIcon`, its label and an X button, wrapping onto more rows upward, with `--tap` targets on a touch screen; drop the `title`, `markerLayout`, the probe span, its `ResizeObserver`, the text area's `text-indent` and its padding for a row of markers, and their CSS. Verify `pnpm --filter web typecheck` passes
+- [ ] 5.2 In `TerminalView.tsx`, read xterm's cursor relative to the pane in `detect` and run the removal of D2 and D3 there: `onRemove(index)` for the composer (from its X and from `composerKey`'s `remove`), the seek, the check on each redraw once the cursor has moved or 300 ms have passed, at most four tries before End, the Backspaces and End once the cursor is checked, and one removal at a time until the box shows the marker gone or two seconds pass. Verify `pnpm --filter web typecheck` passes
+- [ ] 5.3 Move `imagePath` and its one-minute cache out of the terminal's effect to module level, use them from `imageLinkProvider`'s handlers as before, and pass the composer `hover`, `leave` and `open` for an attachment (D4): an image through `/api/claude-image` then `peekFile`/`openFile`, an uploaded path straight to them, `[Pasted text …]` nothing, the hover after `PEEK_DELAY` and only with `canHover`; a click or a tap on an attachment calls `open`, its X does not; call `leave` when the markers change and on unmount. Verify `pnpm --filter web typecheck` passes
+- [ ] 5.4 Check by hand against an isolated hub (its own port, `dataDir` and `TMUX_TMPDIR`, a `tmux -f /dev/null` wrapper, `TMUX` unset) with a fake Claude Code that draws the box, keeps a pasted path as text with its cursor after the space, crosses a placeholder in one step with the arrows and answers `/api/claude-image`, in a Chrome with a fine pointer and hover (`--blink-settings`) at 1280 px and in touch emulation at 390 px: the row shows above the composer and the text starts at its first column; resting the mouse on `informe.txt` shows its preview and a click opens the viewer; resting on `[Image #1]` shows its image; `[Pasted text #1 +5 lines]` shows nothing; the X of the middle attachment removes only it; one Backspace removes a whole path; a held Backspace (CDP `autoRepeat`) removes the attachments one per press; with the cursor moved into the path from the terminal, the X of `[Image #1]` removes only it; at 390 px four images wrap onto more rows, nothing scrolls sideways, the send button takes a tap, a tap on an attachment opens the viewer and a tap on its X removes it with the keyboard where it was. Write what was seen here
+- [ ] 5.5 Commit the group with `/ka:commit` once `pnpm --filter web typecheck` and `pnpm --filter server test` pass
+
+## 6. Run tests, typecheck and lint
+
+<!-- ka-step: 4 -->
+
+- [ ] 6.1 Run every command of the touched layers: `pnpm --filter server test`, `pnpm --filter server typecheck` and `pnpm --filter web typecheck`. Verify that all pass
+- [ ] 6.2 Run the project checks that `ka scope` lists: `ka features-check`, `ka docs-check` and `pnpm boundaries`. Verify that each passes, or report it as not applicable
+
+## 7. Update the documentation and the changelog
+
+<!-- ka-step: 5 -->
+
+- [ ] 7.1 Run `/ka:update-docs`: the web standards' composer line (the row of attachments, the X, the preview and the viewer through `TerminalView`, the keys counted from the cursor; `markerLayout` and the probe gone), the file types' colours, and the list of `shared/composer.ts` in the testing line
+- [ ] 7.2 Add the changelog entries with `/ka:changelog`: `changed`, scope web (the attachments of the composer in a row above it, each with an X, its preview and the viewer; the file types' icons in colour across the panel) and `fixed`, scope web (Backspace removes an uploaded file whole)
+- [ ] 7.3 Commit with `/ka:commit` if the documentation or the changelog changed
+
+## 8. Review loop
+
+<!-- ka-step: 6 -->
+
+- [ ] 8.1 Run `/opsx:verify` and fix what it reports through the artifacts
+- [ ] 8.2 Run `/ka:adversarial-review composer-attachment-preview-and-erase`: it applies because the change has a spec delta. Record it with `ka review-rounds record <file> --source pre-pr`, ask its questions in one `AskUserQuestion`, and fix its blockers through the artifacts
+- [ ] 8.3 Open the pull request with `/ka:commit --pr`
+- [ ] 8.4 Run `/ka:review-pr` in rounds until `ka review-rounds gate` passes, and send the pending suggestions to `ka-evaluator`
+
+## 9. Update the feature catalogue
+
+<!-- ka-step: 7 -->
+
+- [ ] 9.1 Run `/ka:update-features composer-attachment-preview-and-erase` for the changed `claude-composer` and `file-explorer` requirements (the removed «The text starts after the attachments» takes its section out)
+- [ ] 9.2 Run `ka features-check --strict` and verify that it exits 0
+- [ ] 9.3 Commit the catalogue with `/ka:commit`
+
+## 10. Green E2E pipeline run
+
+<!-- ka-step: 8 -->
+
+- [ ] 10.1 The project has no E2E suite, so this step does not apply. Record it here
+
+## 11. Human review
+
+<!-- ka-step: 9 -->
+
+- [ ] 11.1 Ask the owner, with `AskUserQuestion`, who reviews the pull request, and record the answer here. Wait for the approval or for the owner taking it as good
+
+## 12. features-check before the archive
+
+<!-- ka-step: 10 -->
+
+- [ ] 12.1 Run `ka features-check --strict` as the last task before the archive, and verify that it exits 0
+
+## Workflow follow-up
+
+- Archive with `/opsx:archive`, run `ka pr-check --archived`, commit the archive into the pull request, merge it with `squash` once its head is the last pushed commit, and follow the deploy.

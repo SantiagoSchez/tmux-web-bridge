@@ -1,6 +1,6 @@
 import type { RefObject } from 'preact';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
-import { COMPOSER_MAX_CHARS, composerKey, markerLayout, markerView } from '../../../shared/composer';
+import { COMPOSER_MAX_CHARS, composerKey, markerView } from '../../../shared/composer';
 import type { PasteResult } from '../../../shared/types';
 import { api } from '../api';
 import { composerAt, draftOf, restoreComposer, saveDraft } from '../composer';
@@ -74,7 +74,9 @@ export function Composer({ host, pane, place, markers, prompt, font, inputRef, t
   const [textCols, setTextCols] = useState(Infinity);
   /** Ten columns of the composer's own font: the unit of the indent's `ch`, which the terminal's cell is not. */
   const probe = useRef<HTMLSpanElement>(null);
-  const layout = markerLayout(markers, textCols);
+  // Interim until the row of attachments (task 5.1): the old column count.
+  const markerCols = markers.reduce((n, m) => n + 2 + [...markerView(m).label].length + 1, 0);
+  const layout = { cols: markerCols, ownRow: markerCols > 0 && markerCols >= textCols };
   const press = useRef<{ timer: ReturnType<typeof setTimeout>; long: boolean } | null>(null);
 
   const update = (text: string) => {
@@ -155,7 +157,7 @@ export function Composer({ host, pane, place, markers, prompt, font, inputRef, t
   const onKeyDown = (e: KeyboardEvent) => {
     const el = e.currentTarget as HTMLTextAreaElement;
     // While a send is on its way the composer is not empty for its keys: a second Enter must not reach Claude Code.
-    const action = composerKey(e, { empty: el.value === '' && !busy, selection: el.selectionStart !== el.selectionEnd, mac: isMac, touch: isTouch, prefix: tmuxPrefix });
+    const action = composerKey(e, { empty: el.value === '' && !busy, selection: el.selectionStart !== el.selectionEnd, mac: isMac, touch: isTouch, prefix: tmuxPrefix, attachments: false });
     if (action.kind === 'keep') return;
     e.preventDefault();
     e.stopPropagation();

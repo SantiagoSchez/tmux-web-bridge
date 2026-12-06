@@ -1,0 +1,40 @@
+{
+  "version": 1,
+  "pr": null,
+  "budget": {
+    "maxRounds": 3,
+    "extensions": [],
+    "resets": []
+  },
+  "rounds": [],
+  "findings": [],
+  "escapes": [
+    {
+      "category": null,
+      "id": "E01",
+      "source": "manual",
+      "finding": null,
+      "path": "shared/composer.ts",
+      "line": 270,
+      "commit": "ff1d96be97069dfd77274cf269db2a67b7835737",
+      "pr": 150,
+      "reason": "One Backspace per press deletes one character of an uploaded path that Claude Code keeps as text",
+      "round": null,
+      "at": "2026-12-06T21:31:36.938Z"
+    },
+    {
+      "id": "E02",
+      "source": "manual",
+      "finding": null,
+      "path": "web/src/components/Composer.tsx",
+      "line": 218,
+      "commit": "fafab549266e926b61ec2c15e76f4bc43b6615e0",
+      "pr": 156,
+      "reason": "The composer's markers hide the preview and the viewer the terminal gives the same text",
+      "round": null,
+      "category": null,
+      "at": "2026-12-06T21:31:37.001Z"
+    }
+  ],
+  "outcome": null
+}
