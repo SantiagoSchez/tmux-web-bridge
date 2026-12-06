@@ -48,12 +48,12 @@
 
 ## 7. The panel: a card or an issue whole
 
-- [ ] 7.1 Move `renderMarkdown` and `Markdown` from `Files.tsx` to `web/src/components/Markdown.tsx`, with the `imagesAsLinks` option on its own `Marked` instance (D7); the file viewer imports them from there. Check headless that a Markdown file still renders with its images in the viewer.
-- [ ] 7.2 `viewing` in `taskLayer` (`web/src/state.ts`), counted and closed in `web/src/backButton.ts`, and the form's «Volver» going back to the detail when it came from it (D6).
-- [ ] 7.3 `IconExpand` in `icons.tsx`, and the «Ver entera» button on each card of the columns, beside the card's own button, usable on a card already on the board.
-- [ ] 7.4 The `ItemDetail` step: the header from the `ExplorerItem`, then the body with images as links, the checklists, the attachments as links and the comments with author and date, from the new routes; «Abrir en Trello/GitHub» and «Crear tarea» (disabled with «Ya en …» when the item is on the board); the error of a failed reading in place of the content.
-- [ ] 7.5 Check headless on 390 px with touch emulation and at 1280 px against the faked hub: a card whole with checklist, attachment and comments; an issue with an image shown as a link; «Crear tarea» opening the form and the back button returning to the detail, then to the columns.
-- [ ] 7.6 Commit the group with `/ka:commit` once `pnpm --filter web typecheck` passes.
+- [x] 7.1 Move `renderMarkdown` and `Markdown` from `Files.tsx` to `web/src/components/Markdown.tsx`, with the `imagesAsLinks` option on its own `Marked` instance (D7); the file viewer imports them from there. Check headless that a Markdown file still renders with its images in the viewer.
+- [x] 7.2 `viewing` in `taskLayer` (`web/src/state.ts`), counted and closed in `web/src/backButton.ts`, and the form's «Volver» going back to the detail when it came from it (D6).
+- [x] 7.3 `IconExpand` in `icons.tsx`, and the «Ver entera» button on each card of the columns, beside the card's own button, usable on a card already on the board.
+- [x] 7.4 The `ItemDetail` step: the header from the `ExplorerItem`, then the body with images as links, the checklists, the attachments as links and the comments with author and date, from the new routes; «Abrir en Trello/GitHub» and «Crear tarea» (disabled with «Ya en …» when the item is on the board); the error of a failed reading in place of the content.
+- [x] 7.5 Check headless on 390 px with touch emulation and at 1280 px against the faked hub: a card whole with checklist, attachment and comments; an issue with an image shown as a link; «Crear tarea» opening the form and the back button returning to the detail, then to the columns.
+- [x] 7.6 Commit the group with `/ka:commit` once `pnpm --filter web typecheck` passes.
 
 ## 8. Run tests, typecheck and lint
 <!-- ka-step: 4 -->

@@ -169,10 +169,11 @@ export interface ExplorerItem {
 
 /**
  * What is open over the «Tareas» board, each step a layer of the phone's back button: the
- * explorer, with the board or repository it shows and the item whose form it shows, or the
+ * explorer, with the board or repository it shows, the item it shows whole (`viewing`) and
+ * the item whose form it shows (`picked`, over the detail when it came from there), or the
  * form of an Inbox task.
  */
-export const taskLayer = signal<{ kind: 'explorer'; place?: ExplorerPlace; picked?: ExplorerItem } | { kind: 'edit'; task: BoardTask } | null>(null);
+export const taskLayer = signal<{ kind: 'explorer'; place?: ExplorerPlace; viewing?: ExplorerItem; picked?: ExplorerItem } | { kind: 'edit'; task: BoardTask } | null>(null);
 
 /** The activity of the last days, newest first (see ActivityEvent). */
 export const activity = signal<ActivityEvent[]>([]);

@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { columnName, githubOrigin, openTaskOf } from '../../../shared/board';
 import { isBoards, isIssues, isLists, isRepos } from '../../../shared/explorer-cache';
 import { labelColumns, nameBreaks, placeKey as keyOf, splitHidden } from '../../../shared/task-explorer';
-import type { GitHubInfo, GitHubIssueSummary, GitHubRepo, TrelloBoard, TrelloList } from '../../../shared/types';
+import type { GitHubInfo, GitHubIssueSummary, GitHubRepo, TrelloBoard, TrelloList, WorkItemDetail } from '../../../shared/types';
 import { api } from '../api';
 import { keep, keptValue } from '../explorerCache';
 import { setPref } from '../prefs';
@@ -13,14 +13,16 @@ import { fold } from '../text';
 import { ago } from '../time';
 import { hub } from '../ws';
 import { Sheet } from './Sheet';
-import { TaskForm } from './TaskForm';
-import { IconChevronDown, IconEyeOff, IconReload } from './icons';
+import { Markdown } from './Markdown';
+import { originPlace, TaskForm } from './TaskForm';
+import { IconChevronDown, IconExpand, IconEyeOff, IconReload } from './icons';
 import { loadTrelloInfo, trelloInfo } from './TrelloSettings';
 
 // The explorer of the «Tareas» board: the Trello boards and GitHub repositories the panel's
 // accounts reach as a grid (the ones hidden on any device under «Ocultos»), a board's lists or
-// a repository's labels as columns of cards or issues with their details, and the task form
-// for the one chosen. What it reads is kept on the device and shown at once the next time,
+// a repository's labels as columns of cards or issues with their details, one of them whole
+// (its description, checklists, attachments and comments), and the task form for the one
+// chosen. What it reads is kept on the device and shown at once the next time,
 // read again past an hour or with «Volver a leer» (explorerCache.ts).
 
 const placeKey = (p: Place) => (p.kind === 'trello' ? keyOf('trello', p.board.id) : keyOf('github', p.repo.repo));
@@ -33,7 +35,7 @@ const repoKey = (r: GitHubRepo) => keyOf('github', r.repo);
  */
 export function TaskExplorer() {
   const layer = taskLayer.value;
-  const { place, picked } = layer?.kind === 'explorer' ? layer : {};
+  const { place, viewing, picked } = layer?.kind === 'explorer' ? layer : {};
   const close = () => (taskLayer.value = null);
 
   const open = (p: Place) => {
@@ -41,8 +43,28 @@ export function TaskExplorer() {
     taskLayer.value = { kind: 'explorer', place: p };
   };
 
-  if (place && picked) return <TaskForm origin={picked.origin} labels={picked.labels} back={() => (taskLayer.value = { kind: 'explorer', place })} close={close} />;
-  if (place) return <PlaceItems place={place} pick={(i) => (taskLayer.value = { kind: 'explorer', place, picked: i })} back={() => (taskLayer.value = { kind: 'explorer' })} close={close} />;
+  // The form's «Volver» goes back to the step it came from: the item whole, or the columns.
+  if (place && picked) return <TaskForm origin={picked.origin} labels={picked.labels} back={() => (taskLayer.value = { kind: 'explorer', place, viewing })} close={close} />;
+  if (place && viewing)
+    return (
+      <ItemDetail
+        place={place}
+        item={viewing}
+        pick={() => (taskLayer.value = { kind: 'explorer', place, viewing, picked: viewing })}
+        back={() => (taskLayer.value = { kind: 'explorer', place })}
+        close={close}
+      />
+    );
+  if (place)
+    return (
+      <PlaceItems
+        place={place}
+        pick={(i) => (taskLayer.value = { kind: 'explorer', place, picked: i })}
+        view={(i) => (taskLayer.value = { kind: 'explorer', place, viewing: i })}
+        back={() => (taskLayer.value = { kind: 'explorer' })}
+        close={close}
+      />
+    );
   return <Places open={open} close={close} />;
 }
 
@@ -285,7 +307,7 @@ interface Column {
 }
 
 /** The cards of a board by list, or the issues of a repository by label, as columns; a search looks through all of them. */
-function PlaceItems({ place, pick, back, close }: { place: Place; pick: (i: Item) => void; back: () => void; close: () => void }) {
+function PlaceItems({ place, pick, view, back, close }: { place: Place; pick: (i: Item) => void; view: (i: Item) => void; back: () => void; close: () => void }) {
   const [query, setQuery] = useState('');
   const onTrello = place.kind === 'trello';
   // Opened straight on the last place, the account may not have been read yet.
@@ -397,7 +419,7 @@ function PlaceItems({ place, pick, back, close }: { place: Place; pick: (i: Item
               {c.items.length ? (
                 <ul class="task-column-items">
                   {c.items.map((i) => (
-                    <ItemCard key={`${i.origin.kind}:${i.number}`} item={i} pick={pick} />
+                    <ItemCard key={`${i.origin.kind}:${i.number}`} item={i} pick={pick} view={view} />
                   ))}
                 </ul>
               ) : (
@@ -411,12 +433,16 @@ function PlaceItems({ place, pick, back, close }: { place: Place; pick: (i: Item
   );
 }
 
-/** A card or an issue: labels, number and title, the start of its description, people and last update; one already on the board says where. */
-function ItemCard({ item, pick }: { item: Item; pick: (i: Item) => void }) {
+/**
+ * A card or an issue: labels, number and title, the start of its description, people and last
+ * update; one already on the board says where. «Ver entera» sits beside the card's own button
+ * (a button inside a button is invalid HTML), and works on one already on the board too.
+ */
+function ItemCard({ item, pick, view }: { item: Item; pick: (i: Item) => void; view: (i: Item) => void }) {
   const open = openTaskOf(tasks.value, item.origin);
   const desc = summary(item.desc);
   return (
-    <li>
+    <li class="explorer-item">
       <button class="task-card" disabled={!!open} onClick={() => pick(item)}>
         {item.labels.length > 0 && (
           <span class="trello-labels">
@@ -434,6 +460,137 @@ function ItemCard({ item, pick }: { item: Item; pick: (i: Item) => void }) {
         <span class="project-hint">{[item.people.length ? item.people.join(', ') : null, `Actualizado ${ago(Date.parse(item.updatedAt))}`].filter(Boolean).join(' · ')}</span>
         {open && <span class="explorer-on-board">Ya en {columnName(open.column)}</span>}
       </button>
+      <button class="icon-btn explorer-expand" aria-label={`Ver entera: #${item.number} ${item.origin.title}`} title="Ver entera" onClick={() => view(item)}>
+        <IconExpand />
+      </button>
     </li>
+  );
+}
+
+/** Where the hub reads an item whole. */
+function detailPath(o: Item['origin']): string {
+  if (o.kind === 'trello') return `/api/trello/cards/${encodeURIComponent(o.card)}/detail`;
+  const [owner, name] = o.repo.split('/');
+  return `/api/github/repos/${encodeURIComponent(owner ?? '')}/${encodeURIComponent(name ?? '')}/issues/${o.number}/detail`;
+}
+
+/** A date as «hace 3 d», with the exact one on hover. */
+function When({ at }: { at: string }) {
+  const t = Date.parse(at);
+  return <time dateTime={at} title={new Date(t).toLocaleString()}>{ago(t)}</time>;
+}
+
+/**
+ * A card or an issue whole: its header from the columns, drawn at once, then its description,
+ * checklists, attachments and comments when the hub has read them. Images become links, so the
+ * panel never downloads them. From here it opens in Trello or GitHub, or becomes a task.
+ */
+function ItemDetail({ place, item, pick, back, close }: { place: Place; item: Item; pick: () => void; back: () => void; close: () => void }) {
+  const [detail, setDetail] = useState<WorkItemDetail | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  useEffect(() => {
+    let current = true;
+    setDetail(null);
+    setError(null);
+    api<WorkItemDetail>(detailPath(item.origin)).then(
+      (d) => current && setDetail(d),
+      (err: Error) => current && setError(err.message),
+    );
+    return () => void (current = false);
+  }, [item.origin.url]);
+
+  const open = openTaskOf(tasks.value, item.origin);
+  const trello = item.origin.kind === 'trello';
+  return (
+    <Sheet
+      title={`#${item.number} ${item.origin.title}`}
+      subtitle={originPlace(item.origin)}
+      class="item-detail-sheet"
+      back={{ label: place.kind === 'trello' ? place.board.name : place.repo.repo, onClick: back }}
+      onClose={close}
+    >
+      <div class="item-detail-head">
+        {item.labels.length > 0 && (
+          <span class="trello-labels">
+            {item.labels.map((x, n) => (
+              <span key={n} class={`trello-label tl-${x.color ?? 'none'}`}>
+                {x.name || ' '}
+              </span>
+            ))}
+          </span>
+        )}
+        <span class="project-hint">
+          {item.people.length > 0 && `${item.people.join(', ')} · `}Actualizado <When at={item.updatedAt} />
+        </span>
+        <div class="row-btns">
+          <button class="btn btn-primary" disabled={!!open} onClick={pick}>
+            Crear tarea
+          </button>
+          <a class="btn" href={item.origin.url} target="_blank" rel="noopener noreferrer">
+            {trello ? 'Abrir en Trello' : 'Abrir en GitHub'}
+          </a>
+          {open && <span class="explorer-on-board">Ya en {columnName(open.column)}</span>}
+        </div>
+      </div>
+      {error ? (
+        <p class="settings-state">{error}</p>
+      ) : !detail ? (
+        <p class="dim pad">{trello ? 'Cargando la tarjeta…' : 'Cargando el issue…'}</p>
+      ) : (
+        <>
+          <section class="item-detail-section" aria-label="Descripción">
+            {detail.body.trim() ? <Markdown text={detail.body} imagesAsLinks /> : <p class="dim">Sin descripción.</p>}
+          </section>
+          {detail.checklists.map((c, n) => (
+            <section key={n} class="item-detail-section">
+              <h4>
+                {c.name} <span class="dim">{c.items.filter((i) => i.done).length}/{c.items.length}</span>
+              </h4>
+              <ul class="item-checklist">
+                {c.items.map((i, k) => (
+                  <li key={k} class={i.done ? 'done' : undefined}>
+                    <input type="checkbox" checked={i.done} disabled aria-label={i.name} /> <span>{i.name}</span>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ))}
+          {detail.attachments.length > 0 && (
+            <section class="item-detail-section">
+              <h4>Adjuntos</h4>
+              <ul class="item-attachments">
+                {detail.attachments.map((a, n) => (
+                  <li key={n}>
+                    <a href={a.url} target="_blank" rel="noopener noreferrer">
+                      {a.name || a.url}
+                    </a>{' '}
+                    <span class="dim small">
+                      <When at={a.at} />
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+          <section class="item-detail-section">
+            <h4>
+              Comentarios <span class="dim">{detail.comments.length}</span>
+            </h4>
+            {detail.comments.length ? (
+              detail.comments.map((c, n) => (
+                <article key={n} class="item-comment">
+                  <header class="small">
+                    <strong>{c.author}</strong> <span class="dim"><When at={c.at} /></span>
+                  </header>
+                  <Markdown text={c.body} imagesAsLinks />
+                </article>
+              ))
+            ) : (
+              <p class="dim">Sin comentarios.</p>
+            )}
+          </section>
+        </>
+      )}
+    </Sheet>
   );
 }
