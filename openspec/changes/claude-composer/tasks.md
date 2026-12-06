@@ -69,15 +69,17 @@
 ## 7. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
 
-- [ ] 7.1 Run `pnpm --filter server test`, `pnpm --filter server typecheck` and `pnpm --filter web typecheck`, and see them pass.
-- [ ] 7.2 Run the project checks `ka scope` says apply: `ka features-check`, `ka docs-check` and `pnpm boundaries` (the branch changes `server/**`, `web/**` and `shared/**`); see them pass.
+- [x] 7.1 Run `pnpm --filter server test`, `pnpm --filter server typecheck` and `pnpm --filter web typecheck`, and see them pass.
+  - 853 server tests pass; both typechecks are clean.
+- [x] 7.2 Run the project checks `ka scope` says apply: `ka features-check`, `ka docs-check` and `pnpm boundaries` (the branch changes `server/**`, `web/**` and `shared/**`); see them pass.
+  - `ka features-check`: in sync, 19 sections pending for the catalogue step. `ka docs-check`: no dead reference. `pnpm boundaries`: no violation (232 modules); its warning about `typescript@7.0` comes from the repository's compiler, not from this branch.
 
 ## 8. Update the documentation and the changelog
 <!-- ka-step: 5 -->
 
-- [ ] 8.1 Run `/ka:update-docs`: `server-standards.md` names `/api/paste` and `sendComposer` beside the other text typed for the owner, and `into=composer`; `web-standards.md` says the composer module owns drafts and the insert target that the dictation and the scratchpads read, and adds `composer.ts` to the `shared/` modules tested from `server`.
-- [ ] 8.2 Add the changelog entry with `/ka:changelog` (a flow visible to the end user and a new endpoint).
-- [ ] 8.3 Commit the group with `/ka:commit`.
+- [x] 8.1 Run `/ka:update-docs`: `server-standards.md` names `/api/paste` and `sendComposer` beside the other text typed for the owner, and `into=composer`; `web-standards.md` says the composer module owns drafts and the insert target that the dictation and the scratchpads read, and adds `composer.ts` to the `shared/` modules tested from `server`.
+- [x] 8.2 Add the changelog entry with `/ka:changelog` (a flow visible to the end user and a new endpoint).
+- [x] 8.3 Commit the group with `/ka:commit`.
 
 ## 9. Review loop
 <!-- ka-step: 6 -->
