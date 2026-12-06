@@ -22,6 +22,8 @@ export const WEB_SESSION_PREFIX = '_tw-';
 const OFFLINE_GRACE_MS = 60_000;
 /** How long the kit's version read from its clone holds, for a machine without tmux running. */
 const CLONE_KIT_MS = 5 * 60_000;
+/** How long refreshSoon() waits after its last call: a keyboard's resizes, and tmux applying them. */
+const REFRESH_SOON_MS = 150;
 
 const SEP = '\x1f';
 const FIELDS = [
@@ -239,6 +241,10 @@ export class HostMonitor extends EventEmitter {
   private failures = 0;
   private offlineSince: number | null = null;
   private polling: Promise<void> | null = null;
+  /** The poll that follows the running one, shared by every read asked for meanwhile (see refresh). */
+  private nextPoll: Promise<void> | null = null;
+  /** The read refreshSoon() put off. */
+  private soonTimer: NodeJS.Timeout | null = null;
   private prefixLoaded = false;
   /** The kit's version as its clone has it, for while tmux has no panes to publish it (see poll). */
   private cloneKit: { at: number; version?: string } | null = null;
@@ -283,6 +289,8 @@ export class HostMonitor extends EventEmitter {
   stop(): void {
     this.stopped = true;
     if (this.timer) clearTimeout(this.timer);
+    if (this.soonTimer) clearTimeout(this.soonTimer);
+    this.soonTimer = null;
   }
 
   /** The kit was installed, updated or removed: its clone is read again at the next poll. */
@@ -298,10 +306,34 @@ export class HostMonitor extends EventEmitter {
     return version;
   }
 
-  /** Polls right away (after an action) instead of waiting for the next tick. */
+  /**
+   * Polls right away (after an action) instead of waiting for the next tick, and resolves with a
+   * poll that started after the call: a poll already running may have read tmux before what asks
+   * for this one, so one more follows it, shared by every call made meanwhile.
+   */
   refresh(): Promise<void> {
+    if (this.polling) {
+      const next = () => {
+        this.nextPoll = null;
+        return this.refresh();
+      };
+      return (this.nextPoll ??= this.polling.then(next, next));
+    }
     if (this.timer) clearTimeout(this.timer);
     return this.tick();
+  }
+
+  /**
+   * Polls REFRESH_SOON_MS after the last call: what changes tmux in bursts (a web terminal resizing
+   * the window while the phone keyboard comes up, a window switch) gets one poll, after tmux has
+   * applied it, instead of waiting for the next tick.
+   */
+  refreshSoon(): void {
+    if (this.soonTimer) clearTimeout(this.soonTimer);
+    this.soonTimer = setTimeout(() => {
+      this.soonTimer = null;
+      void this.refresh();
+    }, REFRESH_SOON_MS);
   }
 
   private tick(): Promise<void> {

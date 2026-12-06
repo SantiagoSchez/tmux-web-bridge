@@ -23,13 +23,13 @@
 
 - [x] 3.1 Write failing tests in `server/src/panes.test.ts` for `windowSize` of `shared/panes.ts`: a split window's size is the right and bottom edge of its panes, a zoomed window's is its active pane's; and keep `windowFits` passing on top of it. See them fail, then implement `windowSize` and make `windowFits` use it
 - [x] 3.2 Write failing tests in `server/src/composer.test.ts` for `composerHides` of `shared/composer.ts`: a box missing for less than 100 ms never hides; missing for 100 ms with tmux's window at the terminal's size hides; missing with the window at another size right after a resize holds; still at another size `RESIZE_HOLD_MS` after the resize hides. See them fail, then implement `composerHides`, `MISSING_HIDE_MS` and `RESIZE_HOLD_MS`
-- [ ] 3.3 Commit the group with `/ka:commit` once `pnpm --filter server test` and `pnpm --filter server typecheck` pass. This first commit carries the change's OpenSpec artifacts
+- [x] 3.3 Commit the group with `/ka:commit` once `pnpm --filter server test` and `pnpm --filter server typecheck` pass. This first commit carries the change's OpenSpec artifacts
 
 ## 4. The hub reads tmux right after a terminal changes it (D3, D4)
 
-- [ ] 4.1 Write failing tests in a new `server/src/host-refresh.test.ts`, against a tmux server of its own (`TMUX` unset, its own `TMUX_TMPDIR` and socket, `-f /dev/null`) whose wrapper can hold `list-panes`'s output back: `refresh()` called while a poll that read the window at 80 columns is still running resolves with the window's new size (60 columns, resized after that poll read it); several `refresh()` calls during one poll run one more poll, not one each; three `refreshSoon()` calls within the debounce run one poll. Count the polls through a log the wrapper writes. See them fail
-- [ ] 4.2 Implement D4 in `HostMonitor.refresh()` (the running poll followed by one shared new poll) and D3's `refreshSoon()` (one `refresh()` 150 ms after the last call; cleared by `stop()`) until 4.1 passes, and run the other `HostMonitor` tests
-- [ ] 4.3 In `openTerminal()` of `server/src/terminal.ts`, call `host.refreshSoon()` after the pty starts, after each `r` message and after each `retarget` once `switch-client` has run. Verify with `pnpm --filter server typecheck`
+- [x] 4.1 Write failing tests in a new `server/src/host-refresh.test.ts`, against a tmux server of its own (`TMUX` unset, its own `TMUX_TMPDIR` and socket, `-f /dev/null`) whose wrapper can hold `list-panes`'s output back: `refresh()` called while a poll that read the window at 80 columns is still running resolves with the window's new size (60 columns, resized after that poll read it); several `refresh()` calls during one poll run one more poll, not one each; three `refreshSoon()` calls within the debounce run one poll. Count the polls through a log the wrapper writes. See them fail
+- [x] 4.2 Implement D4 in `HostMonitor.refresh()` (the running poll followed by one shared new poll) and D3's `refreshSoon()` (one `refresh()` 150 ms after the last call; cleared by `stop()`) until 4.1 passes, and run the other `HostMonitor` tests
+- [x] 4.3 In `openTerminal()` of `server/src/terminal.ts`, call `host.refreshSoon()` after the pty starts, after each `r` message and after each `retarget` once `switch-client` has run. Verify with `pnpm --filter server typecheck`
 - [ ] 4.4 Commit the group with `/ka:commit` once `pnpm --filter server test` and `pnpm --filter server typecheck` pass
 
 ## 5. The composer holds through a resize (D1, D2)
