@@ -154,7 +154,7 @@ test('Done keeps a task 7 days from when it got there', () => {
 });
 
 const launched = (host: string, window: string, serverPid: number | null, over: Partial<BoardTask> = {}) =>
-  task(host, { column: 'doing', window: { session: '$1', space: 'shop', window, windowName: 'Login', pane: '%9', serverPid }, ...over });
+  task(host, { column: 'doing', window: { session: '$1', space: 'shop', window, windowName: 'Login', pane: '%9', serverPid }, windowSeen: true, ...over });
 
 test('a task whose window is gone from the tmux server it was launched on reaches Done', () => {
   const t = launched('mac', '@3', 100);
@@ -177,6 +177,12 @@ test('a lost window seen again on its server is found, and tasks of other machin
   const elsewhere = launched('linux-box', '@3', 7);
   const finished = launched('mac', '@4', 100, { column: 'done' });
   assert.deepEqual(windowChanges([lost, elsewhere, finished], 'mac', { status: 'ok', serverPid: 100, windows: new Set(['@3']) }), { done: [], lost: [], found: [lost.id] });
+});
+
+test('a window no poll has seen yet is found by the first poll that has it, and not taken as closed before', () => {
+  const fresh = launched('mac', '@3', 100, { windowSeen: undefined });
+  assert.deepEqual(windowChanges([fresh], 'mac', { status: 'ok', serverPid: 100, windows: new Set() }), { done: [], lost: [], found: [] });
+  assert.deepEqual(windowChanges([fresh], 'mac', { status: 'ok', serverPid: 100, windows: new Set(['@3']) }), { done: [], lost: [], found: [fresh.id] });
 });
 
 test('a task launched before the hub read the server pid reaches Done only once a poll confirms the window was there', () => {

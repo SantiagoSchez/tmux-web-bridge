@@ -1,5 +1,4 @@
 import { DEFAULT_COMMAND } from '../../shared/folders.js';
-import { parseIssueRef } from '../../shared/github.js';
 import type { BranchList, ExtHostTargets, ExtLaunchRequest, ExtLaunchResult, WorkItemKind } from '../../shared/types.js';
 import { branchNameProblem, worktreeNameProblem } from '../../shared/worktree.js';
 import { folderPath, folderWindow, listProjects, openSpace, projectCommand, type MachineFolders } from './actions.js';
@@ -7,8 +6,8 @@ import type { HostMonitor } from './host.js';
 import { branchesScript, parseBranches, parsePrepare, prepareScript, type Prepared } from './worktree-base.js';
 
 // Tasks: a new window running claude with a prompt, in an open space or in the space of
-// an added folder, optionally in a new git worktree. Launched from the browser extension,
-// the panel's Trello drawer, «Nuevo worktree» of «Nuevo espacio», and the automations.
+// an added folder, optionally in a new git worktree. Launched by the board of «Tareas»
+// (board.ts), «Nuevo worktree» of «Nuevo espacio», the automations and the scheduled messages.
 
 /** The work item a task is about, as its rename instruction needs it. */
 export interface TaskItem {
@@ -53,25 +52,42 @@ export function renameInstruction(item: TaskItem): string {
   );
 }
 
-/**
- * The work item a launch request is about: a Trello card (its id), a GitHub issue, or neither.
- * Never both, and an issue only with a repository and a number GitHub can have, checked here
- * so a request that names one never reaches GitHub's API.
- */
-export function launchItem(body: Pick<Partial<ExtLaunchRequest>, 'card' | 'issue'>): { card?: string; issue?: { repo: string; number: number } } {
-  const card = typeof body.card === 'string' && body.card ? body.card : undefined;
-  if (body.issue === undefined) return card ? { card } : {};
-  const raw = body.issue as unknown;
-  const issue = raw && typeof raw === 'object' ? parseIssueRef((raw as { repo?: unknown }).repo, (raw as { number?: unknown }).number) : null;
-  if (!issue) throw new Error('No se reconoce el issue');
-  if (card) throw new Error('Una tarea va sobre una tarjeta o un issue, no los dos');
-  return { issue };
+/** The first version of the host kit with the `task-done` command (tmux-window-title.sh). */
+export const TASK_DONE_KIT = '1.40.0';
+
+/** Whether kit version `version` (1.40.0, v1.40.0) is `min` or later, number by number; an unknown or odd version is not. */
+export function kitAtLeast(version: string | undefined, min: string): boolean {
+  const parse = (v: string) => (/^v?\d+(\.\d+)*$/.test(v) ? v.replace(/^v/, '').split('.').map(Number) : null);
+  const a = version ? parse(version.trim()) : null;
+  const b = parse(min);
+  if (!a || !b) return false;
+  for (let i = 0; i < Math.max(a.length, b.length); i++) {
+    const d = (a[i] ?? 0) - (b[i] ?? 0);
+    if (d) return d > 0;
+  }
+  return true;
 }
 
-/** The prompt of a task, after the rename instruction when it is about a work item; alone when the prompt is empty. */
-export function withRename(prompt: string, item: TaskItem | undefined): string {
+/**
+ * What a task on a work item asks the agent after renaming its window: to tell the «Tareas»
+ * board, once the task is completely done, with the kit's command. The command reads the kit's
+ * folder from tmux (@twb_kit_dir) in Claude's own shell, and names its pane by $TMUX_PANE.
+ */
+export function doneInstruction(): string {
+  return (
+    'Cuando hayas terminado la tarea por completo, y no antes, márcala como hecha en el tablero de twb. ' +
+    `Ejecuta: "$(tmux show-options -gqv @twb_kit_dir)/host-kit/tmux-window-title.sh" task-done`
+  );
+}
+
+/**
+ * The text typed for a task: with a work item, the rename instruction first, then the
+ * instruction to mark the task done when the machine's kit (`kit`, its version) has the
+ * command, then the prompt; without one, the prompt alone. An empty prompt is left out.
+ */
+export function withInstructions(prompt: string, item: TaskItem | undefined, kit: string | undefined): string {
   if (!item) return prompt;
-  return [renameInstruction(item), prompt].filter(Boolean).join('\n\n');
+  return [renameInstruction(item), kitAtLeast(kit, TASK_DONE_KIT) ? doneInstruction() : '', prompt].filter(Boolean).join('\n\n');
 }
 
 /**
@@ -252,7 +268,7 @@ export async function launchTask(
   // The item was read while the worktree was prepared: waiting for it only now keeps the launch as long as the slower of the two.
   const item = opts.item ? await opts.item : null;
   // Typed into the window's shell, as «Nuevo espacio» does: quitting claude leaves you there.
-  await run(['send-keys', '-t', pane, '-l', taskCommand(machine.command, req.skipPermissions === true, withRename(prompt, item ?? undefined), worktree || undefined, cd)]);
+  await run(['send-keys', '-t', pane, '-l', taskCommand(machine.command, req.skipPermissions === true, withInstructions(prompt, item ?? undefined, host.snapshot.kit), worktree || undefined, cd)]);
   await run(['send-keys', '-t', pane, 'Enter']);
   const [window, windowName] = (await host.exec.runFormat(['display-message', '-p', '-t', pane, '#{window_id}\t#{window_name}'])).trim().split('\t');
   const result: ExtLaunchResult = { host: host.id, hostName: host.name, session, space, window: window ?? '', windowName: windowName ?? name, pane, createdSpace };

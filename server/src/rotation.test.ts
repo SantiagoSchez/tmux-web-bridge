@@ -14,7 +14,7 @@ import {
 } from '../../shared/rotation.js';
 import type { AccountRotationSettings, AccountsInfo, AccountUsage, ActivityAccount, ClaudeAccount, HostStatus, RateLimits, UsageWindow } from '../../shared/types.js';
 import { checkLimits } from './limits-check.js';
-import { AccountRotation, rotationNotice } from './rotation.js';
+import { accountPastReason, AccountRotation, rotationNotice } from './rotation.js';
 
 // ---------------------------------------------------------------- settings
 
@@ -543,6 +543,12 @@ test('the push of a switch, of no account with margin and of a failure names the
   assert.ok(failed.title.includes('mac'));
   for (const part of ['Trabajo', 'Personal', 'sin conexión']) assert.ok(failed.body.includes(part), part);
   assert.equal(new Set([done.title.replace('linux-box', ''), stuck.title.replace('mac', ''), failed.title.replace('mac', '')]).size, 3, 'three different titles');
+});
+
+test('the reason a board task waits for its account names the machine, the account and the limit with its rounded percentage', () => {
+  const reason = accountPastReason('mac', { alias: 'Trabajo', limit: 'fiveHour', pct: 95.4 });
+  for (const part of ['mac', 'Trabajo', '5 h', '95 %']) assert.ok(reason.includes(part), part);
+  assert.ok(accountPastReason('mac', { alias: 'Trabajo', limit: 'sevenDay', pct: 97 }).includes('semanal'));
 });
 
 // ---------------------------------------------------------------- removing an account in use

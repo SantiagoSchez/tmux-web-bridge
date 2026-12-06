@@ -105,7 +105,7 @@ export class Notifier {
   }
 
   /** POST /api/notify from a host. */
-  async onScriptNotify(req: NotifyRequest): Promise<{ pushed: boolean; reason?: string }> {
+  async onScriptNotify(req: NotifyRequest & { state: AlertState }): Promise<{ pushed: boolean; reason?: string }> {
     const host = this.hosts.get(req.host);
     if (!host) {
       // A machine renamed or removed from the panel still holds the hub's notify token.

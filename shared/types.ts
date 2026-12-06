@@ -496,7 +496,8 @@ export interface ExtTargets {
 export type ExtLaunchTarget = { session: string } | { folder: string; sub?: string } | { session: string; folder: string; sub?: string };
 
 /**
- * POST /api/ext/launch: a new window in the target's space (the space is made first for a
+ * A task the hub launches (a task of the board, an automation run, a scheduled message,
+ * «Nuevo worktree»): a new window in the target's space (the space is made first for a
  * folder without one) running claude with the prompt.
  */
 export interface ExtLaunchRequest {
@@ -669,6 +670,8 @@ export interface BoardTask {
   waiting?: string;
   /** Once launched. */
   window?: TaskWindow;
+  /** A poll has seen its window since the launch: only then can its window's absence mean it was closed. */
+  windowSeen?: boolean;
   /** The machine answers, but its window is not on the tmux server it was launched on. */
   windowLost?: boolean;
   /** What went wrong with its card or issue, or with the launch, the last time the hub updated them. */
@@ -1127,7 +1130,11 @@ export interface ScratchpadPasteRequest {
 export interface NotifyRequest {
   host: string;
   pane: string;
-  state: 'question' | 'attention' | 'done';
+  /**
+   * What the pane's agent is at. `task-done` is no alert: the agent of a board task ran the
+   * kit's `task-done` command, and its task in Doing goes to Done (no notification).
+   */
+  state: 'question' | 'attention' | 'done' | 'task-done';
   title?: string;
   message?: string;
   viewed?: boolean;
@@ -1295,7 +1302,7 @@ export interface ActivityEvent {
   /** done: how long it had been working (ms), when the hub saw it start. */
   worked?: number;
   /** launch: where the task came from. */
-  source?: 'trello' | 'extension' | 'automation' | 'scheduled' | 'panel';
+  source?: 'trello' | 'extension' | 'automation' | 'scheduled' | 'panel' | 'board';
   /** launch: the worktree (or, from an automation or a scheduled message, its name); skipped and error: why (windowName is the automation's or the scheduled message's name). */
   text?: string;
 }

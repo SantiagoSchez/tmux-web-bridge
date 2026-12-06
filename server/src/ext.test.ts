@@ -7,7 +7,7 @@ import { test } from 'node:test';
 import type { HostInfo, SavedFolder, TrelloCard } from '../../shared/types.js';
 import { ExtTokenStore } from './ext.js';
 import { itemWorktreeName, runWorktreeName, WORKTREE_MAX, worktreeNameProblem, worktreeWindowName } from '../../shared/worktree.js';
-import { hostTargets, launchItem, launchTask, renameInstruction, shellWord, targetFolder, taskCommand, taskWindowName, withRename } from './tasks.js';
+import { doneInstruction, hostTargets, kitAtLeast, launchTask, renameInstruction, shellWord, targetFolder, TASK_DONE_KIT, taskCommand, taskWindowName, withInstructions } from './tasks.js';
 import type { HostMonitor } from './host.js';
 
 function tempDir(prefix: string): string {
@@ -291,12 +291,42 @@ test('a title reaches the instruction on one line, cut when it is very long', ()
   assert.ok(quoted.endsWith('…'));
 });
 
-test('the instruction goes before the prompt, alone when the prompt is empty, and not at all without a card or an issue', () => {
+test('a board task asks the agent to run the kit command once the task is completely done (pins the instruction)', () => {
+  assert.equal(
+    doneInstruction(),
+    'Cuando hayas terminado la tarea por completo, y no antes, márcala como hecha en el tablero de twb. ' +
+      `Ejecuta: "$(tmux show-options -gqv @twb_kit_dir)/host-kit/tmux-window-title.sh" task-done`,
+  );
+});
+
+test('the instructions go before the prompt: renaming first, then marking the task done when the kit has the command', () => {
   const item = { kind: 'trello' as const, title: CARD.name };
   const rename = renameInstruction(item);
-  assert.equal(withRename('Haz la tarjeta https://trello.com/c/aB3dE6fG', item), `${rename}\n\nHaz la tarjeta https://trello.com/c/aB3dE6fG`);
-  assert.equal(withRename('', item), rename);
-  assert.equal(withRename('hola', undefined), 'hola');
+  const prompt = 'Haz la tarjeta https://trello.com/c/aB3dE6fG';
+  assert.equal(withInstructions(prompt, item, TASK_DONE_KIT), `${rename}\n\n${doneInstruction()}\n\n${prompt}`);
+  assert.equal(withInstructions('', item, '2.0.0'), `${rename}\n\n${doneInstruction()}`);
+});
+
+test('a kit older than the command, or one whose version is unknown, gets no instruction to run it', () => {
+  const item = { kind: 'github' as const, title: 'Arreglar el login en móvil' };
+  const rename = renameInstruction(item);
+  assert.equal(withInstructions('hola', item, '1.39.3'), `${rename}\n\nhola`);
+  assert.equal(withInstructions('hola', item, undefined), `${rename}\n\nhola`);
+  assert.equal(withInstructions('', item, undefined), rename);
+});
+
+test('without a card or an issue the prompt goes alone, whatever the kit', () => {
+  assert.equal(withInstructions('hola', undefined, TASK_DONE_KIT), 'hola');
+});
+
+test('a kit version is at least another by its numbers, not by its text', () => {
+  assert.equal(kitAtLeast('1.40.0', '1.40.0'), true);
+  assert.equal(kitAtLeast('1.100.0', '1.40.0'), true);
+  assert.equal(kitAtLeast('v2.0.1', '1.40.0'), true);
+  assert.equal(kitAtLeast('1.39.12', '1.40.0'), false);
+  assert.equal(kitAtLeast('1.40', '1.40.0'), true);
+  assert.equal(kitAtLeast('dev', '1.40.0'), false);
+  assert.equal(kitAtLeast(undefined, '1.40.0'), false);
 });
 
 test(
@@ -310,7 +340,7 @@ test(
     const typed = keys(tmux)[0][1];
     const prefix = 'claude --permission-mode auto ';
     assert.ok(typed.startsWith(prefix));
-    assert.equal(await shellArg('/bin/bash', typed.slice(prefix.length)), withRename(prompt, { kind: 'trello', title: CARD.name }));
+    assert.equal(await shellArg('/bin/bash', typed.slice(prefix.length)), withInstructions(prompt, { kind: 'trello', title: CARD.name }, undefined));
   }),
 );
 
@@ -329,16 +359,19 @@ test(
   }),
 );
 
-test('a launch request is about a card, an issue or neither, never both, and an issue must be a GitHub one', () => {
-  assert.deepEqual(launchItem({}), {});
-  assert.deepEqual(launchItem({ card: '6af591872c4200f242148384' }), { card: '6af591872c4200f242148384' });
-  assert.deepEqual(launchItem({ card: '' }), {});
-  assert.deepEqual(launchItem({ issue: { repo: 'acme/shop', number: 42 } }), { issue: { repo: 'acme/shop', number: 42 } });
-  assert.throws(() => launchItem({ card: '6af591872c4200f242148384', issue: { repo: 'acme/shop', number: 42 } }), /una tarjeta o un issue, no los dos/);
-  for (const issue of [{ repo: 'acme/../admin', number: 1 }, { repo: 'acme/shop', number: 0 }, { repo: 'acme/shop' }, 'acme/shop#1', null]) {
-    assert.throws(() => launchItem({ issue } as never), /No se reconoce el issue/, JSON.stringify(issue));
-  }
-});
+test(
+  'a launch on a machine whose kit has the command types the instruction to mark the task done',
+  withHome(async (home) => {
+    const tmux: string[][] = [];
+    const host = fakeHost(home, tmux, [{ id: '$3', name: 'shop' }]);
+    host.snapshot.kit = TASK_DONE_KIT;
+    const item = { kind: 'github' as const, title: 'Arreglar el login en móvil' };
+    await launchTask(host, { folders: [], command: 'claude' }, { target: { session: '$3' }, prompt: 'Haz el issue' }, { item: Promise.resolve(item) });
+    const typed = keys(tmux)[0][1];
+    const text = await shellArg('/bin/bash', typed.slice('claude --permission-mode auto '.length));
+    assert.equal(text, `${renameInstruction(item)}\n\n${doneInstruction()}\n\nHaz el issue`);
+  }),
+);
 
 test(
   'a launch whose card or issue could not be read, or without one, types the prompt alone',

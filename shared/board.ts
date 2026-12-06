@@ -143,8 +143,10 @@ export interface MachineWindows {
  * What one poll of machine `host` changes in its tasks in Doing. A window id names a window
  * only on the tmux server that gave it, so a task reaches Done only when the machine answers
  * with that same server and the window is gone; another server, or none, leaves the task in
- * Doing as lost; a machine that does not answer changes nothing. A task launched before the
- * hub had read the server's pid is never taken as done: its window is lost until seen again.
+ * Doing as lost; a machine that does not answer changes nothing. A window no poll has seen
+ * yet is not taken as closed: a poll that started before the launch does not have it. A task
+ * launched before the hub had read the server's pid is never taken as done: its window is lost.
+ * `found` lists the tasks whose window shows up for the first time or again.
  */
 export function windowChanges(tasks: BoardTask[], host: string, m: MachineWindows): { done: string[]; lost: string[]; found: string[] } {
   const out = { done: [] as string[], lost: [] as string[], found: [] as string[] };
@@ -153,9 +155,9 @@ export function windowChanges(tasks: BoardTask[], host: string, m: MachineWindow
     if (t.column !== 'doing' || t.host !== host || !t.window) continue;
     const sameServer = m.serverPid !== undefined && m.serverPid === t.window.serverPid;
     if (sameServer && m.windows.has(t.window.window)) {
-      if (t.windowLost) out.found.push(t.id);
+      if (t.windowLost || !t.windowSeen) out.found.push(t.id);
     } else if (sameServer) {
-      out.done.push(t.id);
+      if (t.windowSeen) out.done.push(t.id);
     } else if (!t.windowLost) {
       out.lost.push(t.id);
     }

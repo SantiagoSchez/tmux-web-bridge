@@ -86,7 +86,7 @@ In every case the board saves the task in Done with the time, broadcasts it and 
 
 - `BoardTask`: `id`, `origin` (`{ kind: 'trello', card, shortLink, idShort, board: { id, name }, title, url }` or `{ kind: 'github', repo, number, title, url }`), `host`, `target`, `prompt`, `worktree?`, `base?`, `skipPermissions`, `column: 'inbox' | 'doing' | 'done'`, `addedAt`, `doingAt?`, `doneAt?`.
 - Inbox state: `launching?: true`, `error?: string`, `waiting?: string`. `error` is stored and stops the queue from taking the task; `waiting` is recomputed on every check and only explains a passing block.
-- Once launched: `window: { session, window, pane, serverPid }`, `windowName`, `windowLost?: true`.
+- Once launched: `window: { session, space, window, windowName, pane, serverPid }`, `windowSeen?: true` and `windowLost?: true`.
 - `warnings: string[]`, the origin's warnings of its last update.
 
 A task's key for the duplicate rule is `trello:<card id>` or `github:<repo>#<number>`.
@@ -139,7 +139,7 @@ A task's key for the duplicate rule is `trello:<card id>` or `github:<repo>#<num
 
 **Decision.** `FIELDS` gains `#{pid}`, the tmux server's pid, and the snapshot gains `serverPid`. A task stores it at launch. On each update of a machine, the board looks at that machine's tasks in Doing:
 
-- Status ok, same `serverPid`, window absent: the task moves to Done.
+- Status ok, same `serverPid`, window absent, and a poll has seen the window since the launch (`windowSeen`): the task moves to Done. A poll that started before the launch does not have the window, so its absence means nothing until the window has been seen once.
 - Status ok, different `serverPid` (or no server at all): the task stays in Doing with `windowLost`.
 - Status not ok: nothing changes.
 - Window present: `windowLost` is cleared.
@@ -154,7 +154,7 @@ A task's key for the duplicate rule is `trello:<card id>` or `github:<repo>#<num
 
 - **Kit.** `tmux-window-title.sh task-done [pane]` (pane defaults to `$TMUX_PANE`) posts `NotifyRequest { state: 'task-done', pane }` with `hub_notify`, and says on stderr when `notify.env` is missing.
 - **Hub.** `/api/notify` with `state: 'task-done'` calls `board.doneByPane(host, pane)` and sends no notification. A pane with no task in Doing changes nothing, and the route answers 200 either way.
-- **Instruction.** It goes after the rename instruction and before the prompt, in Spanish: «Cuando hayas terminado la tarea por completo, ejecuta: "$(tmux show -gqv @twb_kit_dir)/host-kit/tmux-window-title.sh" task-done». It is left out when the machine's `@twb_kit_version` is older than the first kit with the command, the version of this release (a constant in `server/src/tasks.ts`).
+- **Instruction.** It goes after the rename instruction and before the prompt, in Spanish: «Cuando hayas terminado la tarea por completo, y no antes, márcala como hecha en el tablero de twb. Ejecuta: "$(tmux show-options -gqv @twb_kit_dir)/host-kit/tmux-window-title.sh" task-done». It is left out when the machine's `@twb_kit_version` is older than the first kit with the command, the version of this release (a constant in `server/src/tasks.ts`).
 
 **Consequences.** `NotifyRequest.state` gains `'task-done'`. A machine must update its kit for the agent's command; until then its tasks reach Done by the window or by the owner.
 

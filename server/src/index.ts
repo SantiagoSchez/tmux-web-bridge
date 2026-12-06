@@ -10,7 +10,7 @@ import { parseChoices } from '../../shared/choices.js';
 import { DEFAULT_COMMAND } from '../../shared/folders.js';
 import { quietReason } from '../../shared/mute.js';
 import { branchNameProblem } from '../../shared/worktree.js';
-import type { AccountsInfo, ActivityAccount, ActivityEvent, HostInfo, ClaudeImageResult, DirListing, FilesError, GitDiffMode, HubSettings, ClientMessage, DictateResult, Automation, AutomationRun, ExtLaunchRequest, ExtLaunchResult, FilePage, GitHubIssueContext, FileRef, KitReport, MachinesInfo, MachineStats, NotifyRequest, RefContext, RespondRequest, SavedFolder, SavedHost, ScratchpadAddRequest, ScratchpadEditRequest, ScratchpadPasteRequest, Scratchpads, ScheduledMessage, ServerMessage, TrelloCardContext, TrelloCardUrl } from '../../shared/types.js';
+import type { AccountsInfo, ActivityAccount, ActivityEvent, BoardTask, HostInfo, ClaudeImageResult, DirListing, FilesError, GitDiffMode, HubSettings, ClientMessage, DictateResult, Automation, AutomationRun, ExtLaunchRequest, ExtLaunchResult, FilePage, GitHubIssueContext, FileRef, KitReport, MachinesInfo, MachineStats, NotifyRequest, RefContext, RespondRequest, SavedFolder, SavedHost, ScratchpadAddRequest, ScratchpadEditRequest, ScratchpadPasteRequest, Scratchpads, ScheduledMessage, ServerMessage, TrelloCardContext, TrelloCardUrl } from '../../shared/types.js';
 import { AccountStore, NeedsLoginError } from './account-store.js';
 import { AccountManager } from './accounts.js';
 import { READ_ONLY_OPS, runAction, runTitleScript, type MachineFolders } from './actions.js';
@@ -24,7 +24,9 @@ import { filesContentType, filesSandboxed, pageContentType } from './content-typ
 import { Dictation, SAMPLE_RATE } from './dictation.js';
 import { ExtTokenStore } from './ext.js';
 import { GitHubService, GitHubSetupError } from './github.js';
-import { hostTargets, launchItem, launchTask, listBranches, type TaskItem } from './tasks.js';
+import { hostTargets, launchTask, listBranches, type TaskItem } from './tasks.js';
+import { BoardError, TaskBoard } from './board.js';
+import { machineAccountPast } from '../../shared/rotation.js';
 import { isCardRef, TrelloNotFoundError, TrelloService, TrelloSetupError } from './trello.js';
 import { workItemError } from './work-item-errors.js';
 import { Automations } from './automations.js';
@@ -42,7 +44,7 @@ import { imageScript, isImageRef, parseImage } from './claude-image.js';
 import { PreviewCache } from './preview.js';
 import { contextScript, parseContext } from './project-refs.js';
 import { PushService } from './push.js';
-import { AccountRotation, rotationNotice } from './rotation.js';
+import { accountPastReason, AccountRotation, rotationNotice } from './rotation.js';
 import { originOf, ScratchpadError, ScratchpadStore } from './scratchpads.js';
 import { SettingsStore } from './settings.js';
 import { MachineStatsReader, type StatsConfig } from './machine-stats.js';
@@ -192,8 +194,9 @@ app.addHook('onRequest', async (req, reply) => {
     return;
   }
   // The browser extension of twb: only its token, from any origin (a bearer token is no ambient
-  // credential another site's page could ride on). Decided on the matched route.
-  if ((req.routeOptions.url ?? '').startsWith('/api/ext/')) {
+  // credential another site's page could ride on). Decided on the matched route; a path of it
+  // with no route (one an older extension still calls) gets the same check, then its 404.
+  if ((req.routeOptions.url ?? (req.url.startsWith('/api/ext/') ? req.url : '')).startsWith('/api/ext/')) {
     if (!extTokens.check(req.headers.authorization)) return reply.code(401).send({ error: 'Token de la extensión inválido o revocado' });
     return;
   }
@@ -336,8 +339,13 @@ function attachHost(saved: SavedHost): HostMonitor {
     if (added) broadcast({ t: 'usage', samples: usage.list });
     // A new statusline reading, or a machine that just connected (it may be due a switch).
     const connected = info.status === 'ok' && !wasOk;
+    const statusChanged = (info.status === 'ok') !== wasOk;
     wasOk = info.status === 'ok';
     if (added || connected) void rotation.evaluate();
+    // The board's tasks in Doing follow their windows; a machine that connects or drops, or a new usage reading, may move the queue.
+    void board.machineChanged(info.id, info).then(() => {
+      if (added || statusChanged) void board.check();
+    });
   });
   host.on('transition', (t) => {
     notifier.onTransition(t);
@@ -379,6 +387,7 @@ accounts.on('change', (info: AccountsInfo) => {
   }
   if (added) broadcast({ t: 'usage', samples: usage.list });
   void rotation.evaluate();
+  void board.check();
 });
 conns.on('change', (list) => broadcast({ t: 'connections', list }));
 updates.on('change', (info) => broadcast({ t: 'updates', info }));
@@ -393,6 +402,8 @@ settings.on('change', (value) => {
   dictation.setEnabled(value.dictation);
   broadcast({ t: 'settings', settings: value });
   void rotation.evaluate();
+  // New limits, the pause, a folder removed: the queue may launch or wait otherwise.
+  void board.check();
 });
 
 /** What the automatic account switch did on a machine: into «Actividad» and a push. */
@@ -434,12 +445,15 @@ function machineFolders(host: HostMonitor): MachineFolders {
 
 // ---------------------------------------------------------------- automations
 
-/** A task the hub launches on its own (an automation run, a scheduled message): its machine has to be in the panel and connected. */
-async function launchOnHost(hostId: string, req: Omit<ExtLaunchRequest, 'host'>): Promise<ExtLaunchResult> {
+/**
+ * A task the hub launches on its own (an automation run, a scheduled message, a task of the
+ * board, which passes the card or issue it is about): its machine has to be in the panel and connected.
+ */
+async function launchOnHost(hostId: string, req: Omit<ExtLaunchRequest, 'host'>, item?: Promise<TaskItem | null>): Promise<ExtLaunchResult> {
   const host = hosts.get(hostId);
   if (!host) throw new Error(`No existe la máquina «${hostId}»`);
   if (host.snapshot.status !== 'ok') throw new Error(`${host.name} no está conectada`);
-  const result = await launchTask(host, machineFolders(host), req);
+  const result = await launchTask(host, machineFolders(host), req, { item });
   await host.refresh();
   return result;
 }
@@ -478,6 +492,57 @@ const scheduled = new ScheduledMessages(config.dataDir, {
   },
 });
 scheduled.start();
+
+// ---------------------------------------------------------------- the «Tareas» board
+
+const board = new TaskBoard(config.dataDir, {
+  settings: () => settings.value.tasks,
+  // Each machine as the queue sees it: whether it answers, its folders and whether its account is past a threshold.
+  machines: () => {
+    const info = accounts.info;
+    const readings = [...checkNow().kept.values()].flat();
+    const now = Math.floor(Date.now() / 1000);
+    return hostOrder.list.flatMap((id) => {
+      const host = hosts.get(id);
+      if (!host) return [];
+      const past = machineAccountPast(id, info, readings, settings.value.accountRotation, now);
+      return [
+        {
+          id,
+          name: host.name,
+          connected: host.snapshot.status === 'ok',
+          folders: (settings.value.folders[id] ?? []).map((f) => f.path),
+          accountPast: past ? accountPastReason(host.name, past) : undefined,
+        },
+      ];
+    });
+  },
+  serverPid: (id) => hosts.get(id)?.snapshot.serverPid,
+  launch: (hostId, req, item) => launchOnHost(hostId, req, item),
+  ready: (kind) => {
+    if (kind === 'trello' && !trello.configured) throw new TrelloSetupError('El panel no tiene cuenta de Trello: añade la API key y el token en Ajustes › Trello.');
+    if (kind === 'github' && !github.configured) throw new GitHubSetupError('El panel no tiene cuenta de GitHub: añade un token en Ajustes › GitHub.');
+  },
+  trello: {
+    readCard: (id) => trello.readCard(id),
+    afterLaunch: (read, r) => trello.afterLaunch(read, r),
+    afterDone: (id) => trello.afterDone(id),
+  },
+  github: {
+    readForLaunch: (repo, number) => github.readForLaunch(repo, number),
+    afterLaunch: (read, r) => github.afterLaunch(read, r),
+    afterDone: (repo, number) => github.afterDone(repo, number),
+  },
+});
+board.on('change', (tasks: BoardTask[]) => {
+  broadcast({ t: 'tasks', tasks });
+  // A task added, edited, moved or removed may free a place in the queue.
+  void board.check();
+});
+board.on('launch', (t: BoardTask, r: ExtLaunchResult) => {
+  activity.add({ kind: 'launch', source: 'board', host: r.host, hostName: r.hostName, space: r.space, window: r.window, windowName: r.windowName, pane: r.pane, text: t.worktree || undefined });
+});
+board.start();
 scheduled.on('change', (list: ScheduledMessage[]) => broadcast({ t: 'scheduled', list }));
 // A message that did not launch says so on the phone, as an automation does: nobody is watching at its time.
 scheduled.on('run', (m: ScheduledMessage) => {
@@ -511,6 +576,7 @@ app.get('/ws', { websocket: true }, (ws, req) => {
   send(ws, { t: 'activity', events: activity.list.slice(0, 400) });
   send(ws, { t: 'scratchpads', pads: scratchpads.pads });
   send(ws, { t: 'scheduled', list: scheduled.list });
+  send(ws, { t: 'tasks', tasks: board.list });
 
   ws.on('message', async (raw) => {
     let msg: ClientMessage;
@@ -749,33 +815,6 @@ app.get('/api/ext/branches', async (req, reply) => {
   }
 });
 
-/**
- * A task from the extension or the panel's Trello drawer: launched and then, if it is about
- * a card, the card goes to Doing with a comment; if it is about a GitHub issue, the issue is
- * assigned to the hub's account and gets a comment (warnings only: the task runs anyway).
- * The card is read while the task launches, the issue before (a pull request launches nothing):
- * its title asks the agent to rename its window.
- */
-async function launchFromRequest(body: Partial<ExtLaunchRequest>, from: string): Promise<ExtLaunchResult> {
-  const { card, issue } = launchItem(body);
-  const host = typeof body.host === 'string' ? hosts.get(body.host) : undefined;
-  if (!host) throw new Error('Máquina desconocida');
-  if (card && !trello.configured) throw new TrelloSetupError('El panel no tiene cuenta de Trello: añade la API key y el token en Ajustes › Trello.');
-  if (issue && !github.configured) throw new GitHubSetupError('El panel no tiene cuenta de GitHub: añade un token en Ajustes › GitHub.');
-  const readCard = card ? trello.readCard(card) : undefined;
-  const readIssue = issue ? await github.readForLaunch(issue.repo, issue.number) : undefined;
-  const item: Promise<TaskItem | null> | undefined =
-    readCard?.then((r): TaskItem | null => (r.card ? { kind: 'trello', title: r.card.name } : null)) ??
-    (readIssue && Promise.resolve(readIssue.issue ? { kind: 'github', title: readIssue.issue.title } : null));
-  const result = await launchTask(host, machineFolders(host), { ...body, card, issue } as ExtLaunchRequest, { item });
-  await host.refresh();
-  console.log(`[${from}] tarea en ${host.id} › ${result.space} (${result.window}${result.createdSpace ? ', espacio nuevo' : ''}${body.worktree ? `, worktree ${body.worktree}` : ''})`);
-  if (readCard) result.trello = await trello.afterLaunch(await readCard, result);
-  if (readIssue) result.github = await github.afterLaunch(readIssue, result);
-  logLaunch(result, from === 'ext' ? 'extension' : 'trello', body.worktree);
-  return result;
-}
-
 /** A task launched, in the activity. */
 function logLaunch(r: ExtLaunchResult, source: NonNullable<ActivityEvent['source']>, text?: string): ExtLaunchResult {
   activity.add({ kind: 'launch', source, host: r.host, hostName: r.hostName, space: r.space, window: r.window, windowName: r.windowName, pane: r.pane, text: text || undefined });
@@ -788,11 +827,18 @@ function itemError(reply: FastifyReply, err: unknown) {
   return reply.code(status).send(body);
 }
 
-app.post('/api/ext/launch', async (req, reply) => {
+/** An error of a route of the board: its own status, or the one of the card's or issue's service. */
+function boardError(reply: FastifyReply, err: unknown) {
+  if (err instanceof BoardError) return reply.code(err.status).send({ error: err.message });
+  return itemError(reply, err);
+}
+
+/** A task from the extension, on the card or issue it is on: queued or launched at once, as from the panel. */
+app.post('/api/ext/tasks', async (req, reply) => {
   try {
-    return await launchFromRequest((req.body ?? {}) as Partial<ExtLaunchRequest>, 'ext');
+    return await board.add(req.body ?? {});
   } catch (err) {
-    return itemError(reply, err);
+    return boardError(reply, err);
   }
 });
 
@@ -834,6 +880,25 @@ app.post('/api/github', async (req, reply) => {
 });
 
 app.post('/api/github/forget', async () => github.forget());
+
+/** The repositories of the hub's GitHub account, the latest updated first, for the explorer of «Tareas». */
+app.get('/api/github/repos', async (_req, reply) => {
+  try {
+    return await github.repos();
+  } catch (err) {
+    return itemError(reply, err);
+  }
+});
+
+/** A repository's open issues, the latest updated first, for the explorer of «Tareas». */
+app.get('/api/github/repos/:owner/:repo/issues', async (req, reply) => {
+  const p = req.params as { owner: string; repo: string };
+  try {
+    return await github.issues(`${p.owner}/${p.repo}`);
+  } catch (err) {
+    return itemError(reply, err);
+  }
+});
 
 // ---------------------------------------------------------------- Trello in the panel
 
@@ -881,11 +946,52 @@ app.get('/api/trello/card-url', async (req, reply) => {
   }
 });
 
-app.post('/api/trello/launch', async (req, reply) => {
+// ---------------------------------------------------------------- the «Tareas» board in the panel
+
+app.get('/api/tasks', async () => board.list);
+
+/** A new task from the explorer: last in the Inbox, or launched at once. */
+app.post('/api/tasks', async (req, reply) => {
   try {
-    return await launchFromRequest((req.body ?? {}) as Partial<ExtLaunchRequest>, 'trello');
+    return await board.add(req.body ?? {});
   } catch (err) {
-    return itemError(reply, err);
+    return boardError(reply, err);
+  }
+});
+
+/** A new machine, folder, prompt or worktree for an Inbox task. */
+app.patch('/api/tasks/:id', async (req, reply) => {
+  try {
+    return board.edit((req.params as { id: string }).id, req.body ?? {});
+  } catch (err) {
+    return boardError(reply, err);
+  }
+});
+
+/** «Ejecutar ya» on an Inbox task, or «Reintentar» on one that failed. */
+app.post('/api/tasks/:id/run', async (req, reply) => {
+  try {
+    return await board.run((req.params as { id: string }).id);
+  } catch (err) {
+    return boardError(reply, err);
+  }
+});
+
+/** Doing to Done, or back ({ to }). */
+app.post('/api/tasks/:id/move', async (req, reply) => {
+  try {
+    return await board.move((req.params as { id: string }).id, ((req.body ?? {}) as { to?: unknown }).to);
+  } catch (err) {
+    return boardError(reply, err);
+  }
+});
+
+app.delete('/api/tasks/:id', async (req, reply) => {
+  try {
+    board.remove((req.params as { id: string }).id);
+    return { ok: true };
+  } catch (err) {
+    return boardError(reply, err);
   }
 });
 
@@ -1561,10 +1667,15 @@ app.post('/api/push/test', async (req) => {
 
 async function handleNotify(req: FastifyRequest, reply: FastifyReply) {
   const body = (req.body ?? {}) as Partial<NotifyRequest>;
+  // The agent of a board task says it is done: its task goes to Done, and nobody is notified.
+  if (body.state === 'task-done') {
+    if (typeof body.host !== 'string' || typeof body.pane !== 'string' || !/^%\d+$/.test(body.pane)) return reply.code(400).send({ error: 'faltan host o pane' });
+    return { done: await board.doneByPane(body.host, body.pane) };
+  }
   if (!body.host || !body.pane || !['question', 'attention', 'done'].includes(body.state ?? '')) {
     return reply.code(400).send({ error: 'faltan host, pane o state' });
   }
-  return notifier.onScriptNotify(body as NotifyRequest);
+  return notifier.onScriptNotify(body as NotifyRequest & { state: 'question' | 'attention' | 'done' });
 }
 app.post('/api/notify', handleNotify);
 
