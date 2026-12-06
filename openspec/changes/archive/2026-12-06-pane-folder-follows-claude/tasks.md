@@ -104,12 +104,14 @@
 ## 10. Human review
 <!-- ka-step: 9 -->
 
-- [ ] 10.1 Ask the user who reviews the pull request, and record the approval or that the user takes it as good.
+- [x] 10.1 Ask the user who reviews the pull request, and record the approval or that the user takes it as good.
+  - The owner takes PR #138 as good (asked in the session, 2026-12-06), after the 3 automatic rounds and the gate on `5540f2c`.
 
 ## 11. features-check before the archive
 <!-- ka-step: 10 -->
 
-- [ ] 11.1 Run `ka features-check --strict` right before `/opsx:archive`; it exits 0.
+- [x] 11.1 Run `ka features-check --strict` right before `/opsx:archive`; it exits 0.
+  - Run on `9c88523` plus the approval note: 220 sections verified, exit 0.
 
 ## Workflow follow-up
 
