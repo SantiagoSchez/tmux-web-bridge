@@ -209,12 +209,12 @@ Each item carries whether it has a task in Inbox or Doing, from the board. The s
 **Decision.**
 
 - **Route and menu.** `router.ts` gains the `tasks` route, opened from «Más vistas» as its second entry.
-- **Components.** `web/src/components/Tasks.tsx` holds the board (three columns, tabs below the phone breakpoint, the limits and the pause), `TaskExplorer.tsx` the explorer, and `TaskForm.tsx` the form shared by the explorer and the editing of an Inbox task.
+- **Components.** `web/src/components/Tasks.tsx` holds the board (three columns, tabs below the phone breakpoint, the limits and the pause), `TaskExplorer.tsx` the explorer, and `TaskForm.tsx` the form shared by the explorer and the editing of an Inbox task, built on `LaunchFields.tsx` like every form of a task the hub launches later, without the name field.
 - **Opening a window.** A Doing task opens its window with `openWindow(host, window)`.
 - **Removed.** `Trello.tsx`, its header button and its state and preferences go. The remembered machine, folder and base per board or repository live in `prefs.ts`, keyed by `trello:<board id>` or `github:<repo>`.
 - **Window state.** A task's state is that of its window's pane in the snapshot the panel already has, so it needs no new message.
 
-**Consequences.** `BaseBranch.tsx` is used by `TaskForm.tsx` instead of the drawer.
+**Consequences.** `BaseBranch.tsx` is used by `TaskForm.tsx`, through `LaunchOptionFields`, instead of the drawer.
 
 ### D14. The extension adds tasks, and Ctrl+Enter keeps launching at once
 

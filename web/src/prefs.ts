@@ -17,8 +17,8 @@ export interface Prefs {
   /** The explorer of «Tareas»: the last board or repository opened («trello:<board id>», «github:<owner/name>»), and the list shown on each Trello board. */
   taskOrigin: string;
   trelloLists: Record<string, string>;
-  /** Where the tasks of each board or repository went last (same keys as taskOrigin): the machine, the folder's key, and the last base branch of a worktree. */
-  taskLaunch: Record<string, { host: string; folder: string; base?: string }>;
+  /** Where the tasks of each board or repository went last (same keys as taskOrigin): the machine, the folder, and the last base branch of a worktree. */
+  taskLaunch: Record<string, { host: string; target: { folder: string; sub?: string }; base?: string }>;
   /** Tasks start in a new worktree. */
   taskWorktree: boolean;
   /** The last base branch of «Nuevo worktree» per folder, keyed «host\tfolder\tsub». */

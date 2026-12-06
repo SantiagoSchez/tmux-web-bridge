@@ -1,15 +1,13 @@
-import { useEffect, useMemo, useState } from 'preact/hooks';
-import { DEFAULT_GITHUB_TEMPLATE, renderIssueTemplate } from '../../../shared/github';
+import { useState } from 'preact/hooks';
 import { addedNotices } from '../../../shared/board';
-import { folderGroups, folderKey } from '../../../shared/launch';
+import { DEFAULT_GITHUB_TEMPLATE, renderIssueTemplate } from '../../../shared/github';
 import { DEFAULT_TEMPLATE, renderTemplate } from '../../../shared/trello';
-import type { BoardTask, ExtHostTargets, ExtTargets, TaskAddResult, TaskEdit, TaskOrigin, TaskRequest } from '../../../shared/types';
+import type { BoardTask, TaskAddResult, TaskEdit, TaskOrigin, TaskRequest } from '../../../shared/types';
 import { itemWorktreeName, worktreeNameProblem } from '../../../shared/worktree';
 import { api } from '../api';
 import { prefs, setPref } from '../prefs';
 import { hubSettings, toast } from '../state';
-import { BaseBranchSelect } from './BaseBranch';
-import { SkipPermissions } from './Dialogs';
+import { LaunchOptionFields, LaunchTargetFields, useLaunchFields } from './LaunchFields';
 import { Sheet } from './Sheet';
 
 // The form that turns a card or an issue into a task of the «Tareas» board, or changes a
@@ -44,55 +42,46 @@ function reportAdded(r: TaskAddResult, hostName: string): void {
 /**
  * The task form. With `task`, it edits that Inbox task (and keeps its values); without it, it
  * adds one on `origin`, with the machine, folder and base remembered for its board or repository.
+ * Its fields are the launch fields of every task the hub launches later (LaunchFields.tsx),
+ * without a name: the task's window is named after its card or issue, or its worktree.
  */
 export function TaskForm({ origin, labels = [], task, back, close }: { origin: TaskOrigin; labels?: readonly { name: string }[]; task?: BoardTask; back?: () => void; close: () => void }) {
   const key = originKey(origin);
-  const remembered = task ? { host: task.host, folder: folderKey(task.target), base: task.base } : prefs.value.taskLaunch[key];
-  const [targets, setTargets] = useState<ExtHostTargets[] | null>(null);
-  const [hostId, setHostId] = useState('');
-  const [folder, setFolder] = useState('');
-  const [prompt, setPrompt] = useState(task?.prompt ?? defaultPrompt(origin));
-  const [inWorktree, setInWorktree] = useState(task ? !!task.worktree : prefs.value.taskWorktree);
+  const remembered = task ? { host: task.host, target: task.target, base: task.base } : prefs.value.taskLaunch[key];
+  const f = useLaunchFields({
+    named: false,
+    host: remembered?.host,
+    target: remembered?.target,
+    // A remembered folder the machine no longer has is dropped; an edited task keeps its own.
+    keepTarget: !!task,
+    prompt: task?.prompt ?? defaultPrompt(origin),
+    worktree: task ? !!task.worktree : prefs.value.taskWorktree,
+    base: remembered?.base,
+    skipPermissions: task?.skipPermissions ?? prefs.value.skipPermissions,
+  });
   const [wtName, setWtName] = useState(task?.worktree ?? itemWorktreeName({ number: originNumber(origin), title: origin.title, labels }));
-  const [base, setBase] = useState<string | undefined>(undefined);
-  const [skip, setSkip] = useState(task?.skipPermissions);
   const [busy, setBusy] = useState(false);
 
-  useEffect(() => {
-    api<ExtTargets>('/api/targets').then(
-      ({ hosts }) => {
-        setTargets(hosts);
-        // The remembered machine while it is connected; else the first connected one.
-        const first = hosts.find((h) => h.id === remembered?.host && h.status === 'ok') ?? hosts.find((h) => h.status === 'ok');
-        if (!first) return;
-        setHostId(first.id);
-        if (first.id === remembered?.host) setFolder(remembered.folder);
-      },
-      (err: Error) => toast(err.message, 'error'),
-    );
-  }, []);
-
-  const host = targets?.find((h) => h.id === hostId);
-  const groups = useMemo(() => (host ? folderGroups(host, false) : []), [host]);
-  const dest = groups.flatMap((g) => g.items).find((d) => d.key === folder)?.target;
-  const problem = inWorktree ? worktreeNameProblem(wtName.trim()) : null;
-  const ready = !!dest && (!!prompt.trim() || inWorktree) && !problem && (!inWorktree || base !== undefined);
+  const problem = f.worktree ? worktreeNameProblem(wtName.trim()) : null;
+  const ready = !!f.hostId && !!f.finalTarget && (!!f.prompt.trim() || f.worktree) && !problem;
+  /** The base branch: the one picked ('' the project's), or the remembered one while the list is not read. */
+  const base = f.base === undefined ? remembered?.base : f.base || undefined;
 
   const fields = (): TaskEdit => {
-    const worktree = inWorktree ? wtName.trim() : undefined;
+    const worktree = f.worktree ? wtName.trim() : undefined;
     return {
-      host: hostId,
-      target: dest!,
-      prompt: prompt.trim(),
+      host: f.hostId,
+      target: f.finalTarget!,
+      prompt: f.prompt.trim(),
       ...(worktree ? { worktree, ...(base ? { base } : {}) } : {}),
-      skipPermissions: skip ?? prefs.value.skipPermissions,
+      skipPermissions: f.skip,
     };
   };
 
   const remember = () => {
     if (task) return;
-    setPref('taskLaunch', { ...prefs.value.taskLaunch, [key]: { host: hostId, folder, base: inWorktree && base ? base : remembered?.base } });
-    setPref('taskWorktree', inWorktree);
+    setPref('taskLaunch', { ...prefs.value.taskLaunch, [key]: { host: f.hostId, target: f.finalTarget!, base: f.worktree && base ? base : remembered?.base } });
+    setPref('taskWorktree', f.worktree);
   };
 
   const add = async (run: TaskRequest['run']) => {
@@ -102,7 +91,7 @@ export function TaskForm({ origin, labels = [], task, back, close }: { origin: T
       const r = await api<TaskAddResult>('/api/tasks', { origin, ...fields(), run } satisfies TaskRequest);
       remember();
       close();
-      reportAdded(r, host?.name ?? hostId);
+      reportAdded(r, f.host?.name ?? f.hostId);
     } catch (err) {
       toast((err as Error).message, 'error');
       setBusy(false);
@@ -131,74 +120,22 @@ export function TaskForm({ origin, labels = [], task, back, close }: { origin: T
           void (task ? save() : add('queue'));
         }}
       >
-        {!targets ? (
-          <p class="dim pad">Cargando máquinas…</p>
-        ) : (
-          <>
-            <label class="folder-name">
-              <span class="dim small">Máquina</span>
-              <select
-                class="text-input"
-                value={hostId}
-                onChange={(e) => {
-                  setHostId(e.currentTarget.value);
-                  setFolder('');
-                }}
-              >
-                {!hostId && <option value="">Ninguna máquina conectada</option>}
-                {targets.map((h) => (
-                  <option key={h.id} value={h.id} disabled={h.status !== 'ok'}>
-                    {h.status === 'ok' ? h.name : `${h.name} (sin conexión)`}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label class="folder-name">
-              <span class="dim small">Carpeta</span>
-              <select class="text-input" value={folder} onChange={(e) => setFolder(e.currentTarget.value)}>
-                <option value="" disabled>
-                  Elige una carpeta…
-                </option>
-                {groups.map((g) => (
-                  <optgroup key={g.label} label={g.label}>
-                    {g.items.map((d) => (
-                      <option key={d.key} value={d.key}>
-                        {d.label}
-                      </option>
-                    ))}
-                  </optgroup>
-                ))}
-              </select>
-            </label>
-            {host?.foldersError && <p class="settings-state small">No se han podido leer las carpetas: {host.foldersError}</p>}
-            {host && !host.foldersError && !groups.length && <p class="settings-state small">Esta máquina no tiene carpetas en Ajustes › Carpetas.</p>}
-          </>
-        )}
-        <label class="folder-name">
-          <span class="dim small">Prompt</span>
-          <textarea class="text-input" rows={3} value={prompt} onInput={(e) => setPrompt(e.currentTarget.value)} />
-        </label>
-        <label class="kb-check">
-          <input type="checkbox" checked={inWorktree} onChange={(e) => setInWorktree(e.currentTarget.checked)} />
-          En un worktree nuevo
-        </label>
-        {inWorktree && (
-          <label class="folder-name">
-            <span class="dim small">Worktree (y rama)</span>
-            <input class="text-input mono" value={wtName} autocapitalize="off" autocomplete="off" spellcheck={false} onInput={(e) => setWtName(e.currentTarget.value)} />
-          </label>
-        )}
-        {problem && <p class="settings-state small">{problem}</p>}
-        {inWorktree && <BaseBranchSelect hostId={hostId} target={dest} remembered={remembered?.base} value={base} onChange={setBase} />}
+        <LaunchTargetFields f={f} namePlaceholder="" />
+        {f.host?.foldersError && <p class="settings-state small">No se han podido leer las carpetas: {f.host.foldersError}</p>}
+        <LaunchOptionFields
+          f={f}
+          worktreeLabel="En un worktree nuevo"
+          worktreeName={
+            <>
+              <label class="folder-name">
+                <span class="dim small">Worktree (y rama)</span>
+                <input class="text-input mono" value={wtName} autocapitalize="off" autocomplete="off" spellcheck={false} onInput={(e) => setWtName(e.currentTarget.value)} />
+              </label>
+              {problem && <p class="settings-state small">{problem}</p>}
+            </>
+          }
+        />
         <div class="sheet-actions">
-          {skip === undefined ? (
-            <SkipPermissions />
-          ) : (
-            <label class="kb-check skip-permissions" title="Sin marcar, Claude arranca en auto mode">
-              <input type="checkbox" checked={skip} onChange={(e) => setSkip(e.currentTarget.checked)} />
-              Saltarse los permisos
-            </label>
-          )}
           <a class="btn" href={origin.url} target="_blank" rel="noreferrer">
             {origin.kind === 'trello' ? 'Abrir en Trello' : 'Abrir en GitHub'}
           </a>
