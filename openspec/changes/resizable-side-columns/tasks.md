@@ -24,7 +24,7 @@
 ## 4. Dragging the side columns
 
 - [x] 4.1 Add `listWidth` and `padsWidth` to `Prefs` and `DEFAULTS` of `web/src/prefs.ts` (design D2), and a new `web/src/columns.ts` with the `columnDrag` signal and the reading of each column's width (`columnDrag` while it is set, else `storedWidth` of the preference). `pnpm --filter web typecheck` passes.
-- [x] 4.2 Change the grid of `.layout.desktop` in `web/src/styles.css` as design D3 says (`--list-pref` / `--pads-pref`, the `min()` caps with the middle's 240 px, the folded rules unchanged), and set the two properties inline in `App.tsx`. Restructure each desktop column of `App.tsx` into a single `<aside>` whose class and children change with the fold (design D4), using `columnDrag`'s folded state while a drag is on. `pnpm --filter web typecheck` passes.
+- [x] 4.2 Change the grid of `.layout.desktop` in `web/src/styles.css` as design D3 says (`--list-pref` / `--pads-pref`, the `minmax` tracks that keep the middle at 240 px, the folded rules unchanged), and set the two properties inline in `App.tsx`. Restructure each desktop column of `App.tsx` into a single `<aside>` whose class and children change with the fold (design D4), using `columnDrag`'s folded state while a drag is on. `pnpm --filter web typecheck` passes.
 - [x] 4.3 Write `web/src/components/ColumnEdge.tsx` (design D4): the separator with its Spanish label and `aria-value*`, pointer capture, `dragWidth` on each move, the preferences written once on release, nothing on a click with no movement, the default and unfold on `dblclick`, `keyWidth` on the arrow keys of an unfolded column; mount it as the first child of both asides, and add its styles and the `column-dragging` class to `web/src/styles.css`. `pnpm --filter web typecheck` passes.
 - [x] 4.4 Make `TerminalView`'s `ResizeObserver` skip while `columnDrag` is set and fit once when it clears (design D5). `pnpm --filter web typecheck` passes.
   - 4.1 to 4.4: `pnpm --filter web typecheck` exits 0 after each.
@@ -67,7 +67,8 @@
 ## 8. Review loop
 <!-- ka-step: 6 -->
 
-- [ ] 8.1 Run `/opsx:verify` and fix what it reports through the artifacts.
+- [x] 8.1 Run `/opsx:verify` and fix what it reports through the artifacts.
+  - Completeness: 19/29 tasks done, the 10 open ones are the steps after this one; the 9 requirements of `side-columns` and `panel-scrollbars` have code (`shared/column-width.ts`, `web/src/components/ColumnEdge.tsx`, `web/src/columns.ts`, `App.tsx`, `TerminalView.tsx`, `styles.css`). Correctness: the numbers are covered by `server/src/column-width.test.ts`, the UI scenarios by the manual checks of 4.5 and 5.2; Safari not verified (pending for the owner). Coherence: three artifact mismatches fixed in the artifacts: task 4.2 still named the first grid's `min()` caps, design D1 did not list `columnLimit`, and D4 did not say the arrow keys start from the rendered width.
 - [ ] 8.2 Run `/ka:adversarial-review resizable-side-columns`: it applies because the change has a spec delta. Record its block with `ka review-rounds record <file> --source pre-pr`, ask its QUESTION findings, and fix its blockers through the artifacts.
 - [ ] 8.3 Open the pull request with `/ka:commit --pr`.
 - [ ] 8.4 Run `/ka:review-pr` in rounds as the bounded review loop says; tick this task only once `ka review-rounds gate` passes and the pending suggestions have gone through `ka-evaluator`.
