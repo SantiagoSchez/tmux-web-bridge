@@ -76,6 +76,10 @@ type Mod = 'ctrl' | 'alt';
 const ENTER_DELAY_MS = 80;
 /** A new line without sending (Ctrl+J), what Ghostty's shift+enter sends: Claude Code breaks the line. */
 const NEWLINE = '\n';
+/** The longest the composer covers Claude Code's box while its send waits for the hub. */
+const SEND_COVER_MS = 5000;
+/** After the hub pressed Enter, the longest the composer covers the box while Claude Code empties it. */
+const SENT_COVER_MS = 1000;
 
 /**
  * Desktop shortcuts, as Ghostty sends them on the Mac. Cmd+← is Home and not Ctrl+A,
@@ -1436,6 +1440,12 @@ export function TerminalView({ host, session, window, pane, above }: Props) {
   const resizedAt = useRef(-Infinity);
   const hideTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const scrolledBack = pane.inMode || scrolledUp > 0;
+  /**
+   * The composer's send on its way (composerSend): until when it covers Claude Code's box, which holds
+   * the text being sent, and whether the hub already pressed Enter. Only for the pane it was sent from.
+   */
+  const sendCover = useRef({ pane: '', until: 0, sent: false });
+  const coverTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const hideComposer = () => {
     emptySince.current = 0;
     missingSince.current = 0;
@@ -1472,7 +1482,11 @@ export function TerminalView({ host, session, window, pane, above }: Props) {
       }
       rows.push(row);
     }
-    const found = composerShows({ enabled: prefs.value.composer, pane, scrolledBack, fits: windowFits(window, term.cols, term.rows), rows });
+    const cover = sendCover.current;
+    const sending = cover.pane === pane.id && cover.until > performance.now();
+    const found = composerShows({ enabled: prefs.value.composer, pane, scrolledBack, fits: windowFits(window, term.cols, term.rows), rows, sending });
+    // Sent, and Claude Code has taken the text out of its box: the cover is no longer needed.
+    if (sending && cover.sent && found?.text === '') sendCover.current = { pane: '', until: 0, sent: false };
     if (!found) {
       // Shown, it waits for the box to stay missing: keys typed meanwhile stay in the composer. Right
       // after a resize it waits for the hub to report the window's new size, where the box is found again.
@@ -1558,9 +1572,25 @@ export function TerminalView({ host, session, window, pane, above }: Props) {
     () => () => {
       clearTimeout(settleTimer.current);
       clearTimeout(hideTimer.current);
+      clearTimeout(coverTimer.current);
     },
     [],
   );
+  /**
+   * The composer's send: it covers the box from the start for up to SEND_COVER_MS, and once the hub has
+   * pressed Enter until the box is found empty, for up to SENT_COVER_MS. A paste without Enter or a
+   * failure ends it at once. At each limit the box is looked at again, even with no redraw.
+   */
+  const composerSend = (phase: 'start' | 'sent' | 'over') => {
+    clearTimeout(coverTimer.current);
+    if (phase === 'over') sendCover.current = { pane: '', until: 0, sent: false };
+    else {
+      const ms = phase === 'start' ? SEND_COVER_MS : SENT_COVER_MS;
+      sendCover.current = { pane: pane.id, until: performance.now() + ms, sent: phase === 'sent' };
+      coverTimer.current = setTimeout(() => detectBox.current(), ms + 10);
+    }
+    detectBox.current();
+  };
   /** The composer's text went into Claude Code's box without Enter: the owner reviews it on the terminal. */
   const composerPasted = () => {
     if (isTouch) input.current?.focus({ preventScroll: true });
@@ -1661,6 +1691,7 @@ export function TerminalView({ host, session, window, pane, above }: Props) {
             tmuxPrefix={prefixSeq.current}
             onTerminal={composerTerminal}
             onPasted={composerPasted}
+            onSend={composerSend}
             aside={holding}
             onFocus={() => releaseKeys(false)}
           />

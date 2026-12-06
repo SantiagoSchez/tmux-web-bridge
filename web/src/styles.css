@@ -1918,6 +1918,8 @@ body.list-dragging * {
   display: flex;
   align-items: flex-end;
   line-height: var(--cell-h);
+  /* Attachments wider than the composer stop at its right edge instead of widening the page; the rule above stays. */
+  overflow-x: clip;
 }
 /* The terminal keeps the keyboard after the tmux prefix: the keys go to tmux, not here. Only the content
    fades, so Claude Code's placeholder never shows through. */
@@ -1946,6 +1948,7 @@ body.list-dragging * {
   pointer-events: none;
 }
 .composer-input {
+  box-sizing: border-box;
   flex: 1;
   min-width: 0;
   height: 100%;
@@ -1969,7 +1972,36 @@ body.list-dragging * {
   pointer-events: none;
   white-space: pre;
 }
+/* With a mouse the attachments take the hover, for an upload's whole path; a touch goes through them, to the text. */
+@media (hover: hover) and (pointer: fine) {
+  .composer-markers {
+    pointer-events: auto;
+    cursor: text;
+  }
+}
+/* An attachment's icon takes exactly two columns, as the composer counts them for the text's indent. */
+/* Ten columns of the composer's font, measured for the markers' layout; never seen. */
+.composer-probe {
+  position: absolute;
+  visibility: hidden;
+  white-space: pre;
+  pointer-events: none;
+}
+.composer-marker-icon {
+  display: inline-flex;
+  align-items: center;
+  width: 2ch;
+  height: var(--cell-h);
+  vertical-align: top;
+}
+.composer-marker-icon svg {
+  width: 1.15em;
+  height: 1.15em;
+}
 .composer-send {
+  /* Above the attachments, which may reach under it. */
+  position: relative;
+  z-index: 1;
   flex: none;
   align-self: flex-end;
   width: calc(var(--cell-h) * 1.6);
@@ -3365,26 +3397,9 @@ textarea.text-input {
   flex: 1;
   min-width: 0;
 }
-/* Every list in sight: they wrap onto more rows instead of scrolling out of view. */
-.trello-lists {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  padding-bottom: 10px;
-}
-.trello-lists .pchip {
-  max-width: 100%;
-  padding: 0 12px;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
 .trello-found {
-  padding: 4px 4px 8px;
-}
-.trello-lists .pchip.on {
-  border-color: var(--mauve);
-  color: var(--mauve);
+  margin: 0;
+  padding: 0 4px 8px;
 }
 .trello-num {
   flex: none;
@@ -3426,8 +3441,186 @@ textarea.text-input {
 .explorer-group:first-child {
   margin-top: 0;
 }
-.explorer-item:disabled {
+/* Boards and repositories as tiles, as many in a row as fit, each with its hide (or show) button in the corner. */
+.place-grid {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 8px;
+}
+.place-tile {
+  display: flex;
+  min-width: 0;
+  border-radius: 12px;
+  background: var(--surface0);
+}
+.place-open {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-height: 72px;
+  padding: 10px 4px 10px 12px;
+  border-radius: 12px;
+  text-align: left;
+}
+.place-open:hover,
+.place-open:active {
+  background: var(--surface1);
+}
+.place-name {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.place-toggle {
+  align-self: flex-start;
+}
+/* Under «Ocultos», «Mostrar» goes under the name, which keeps the tile's width. */
+.place-tile.is-hidden {
+  flex-direction: column;
+}
+.place-tile .btn-small {
+  margin: 0 12px 12px;
+  background: var(--surface1);
+}
+.explorer-hidden {
+  margin-top: 14px;
+}
+.explorer-hidden summary {
+  display: flex;
+  align-items: center;
+  min-height: var(--tap);
+  padding: 0 4px;
+  font-size: 13px;
+  color: var(--subtext0);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  list-style: none;
+  cursor: pointer;
+}
+.explorer-hidden summary::-webkit-details-marker {
+  display: none;
+}
+.explorer-hidden summary svg {
+  margin-right: 6px;
+  transform: rotate(-90deg);
+  transition: transform 0.15s;
+}
+.explorer-hidden[open] summary svg {
+  transform: none;
+}
+/* A board's cards or a repository's issues as columns, as on Trello: the sheet keeps its size
+   and does not scroll itself; the row of columns scrolls sideways (one column at a time on the
+   phone, the next one peeking at the edge) and each column scrolls its own cards. */
+/* The «Tareas» view has no desktop or mobile layout class: its sheets follow the screen's width. */
+.sheet.columns-sheet {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  height: 88dvh;
+}
+@media (min-width: 900px) {
+  .sheet.places-sheet {
+    max-width: 960px;
+  }
+  .sheet.columns-sheet {
+    max-width: min(1200px, 94vw);
+    height: min(85vh, 900px);
+  }
+}
+.columns-sheet > * {
+  flex: none;
+}
+.columns-sheet > .task-columns {
+  flex: 1;
+}
+.task-columns {
+  min-height: 0;
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior-x: contain;
+  padding-bottom: 6px;
+}
+.task-column {
+  flex: none;
+  width: 272px;
+  max-height: 100%;
+  display: flex;
+  flex-direction: column;
+  border-radius: 12px;
+  background: var(--crust);
+  scroll-snap-align: start;
+}
+@media (max-width: 600px) {
+  .task-columns {
+    scroll-snap-type: x mandatory;
+  }
+  .task-column {
+    width: calc(100% - 40px);
+  }
+}
+.task-column-head {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  margin: 0;
+  padding: 10px 12px 8px;
+  font-size: 14px;
+}
+.task-column-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 600;
+}
+.task-column-items {
+  list-style: none;
+  margin: 0;
+  padding: 0 8px 8px;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+}
+.task-column-empty {
+  margin: 0;
+  padding: 0 12px 12px;
+}
+.task-card {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px;
+  border-radius: 8px;
+  background: var(--surface0);
+  text-align: left;
+}
+.task-card:hover,
+.task-card:active {
+  background: var(--surface1);
+}
+.task-card:disabled {
   opacity: 0.6;
+}
+.task-card .trello-labels {
+  margin-top: 0;
+}
+.task-card-title {
+  font-size: 14.5px;
+  overflow-wrap: anywhere;
+}
+.task-card-title .trello-num {
+  font-size: 12.5px;
 }
 /* The first two lines of a card's or an issue's description. */
 .explorer-desc {

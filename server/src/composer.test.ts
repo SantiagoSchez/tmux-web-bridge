@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import { composerHides, composerKey, composerShows, ctrlSeq, endsPrefixHold, findInputBox } from '../../shared/composer.js';
+import { composerHides, composerKey, composerShows, ctrlSeq, endsPrefixHold, findInputBox, markerLayout, markerView, UPLOAD_DIR, uploadedName, uploadName } from '../../shared/composer.js';
 import { keySeq } from '../../shared/keybar.js';
 
 /**
@@ -97,6 +97,59 @@ test('a row shorter than the wrap width ends its line, so text after a short pat
   assert.deepEqual([findInputBox(rows)?.markers, findInputBox(rows)?.text], [['/tmp/twb-uploads/a.pdf'], 'resume']);
 });
 
+const uploadedAt = new Date('2026-10-17T19:05:12.345Z');
+
+test('an uploaded file is named by the time, a tag and its own name, made safe for a shell and a prompt', () => {
+  assert.equal(uploadName('captura.png', uploadedAt, '3fa2'), '20261017-190512-3fa2-captura.png');
+  assert.equal(uploadName('C:\\Users\\me\\Informe final (v2).pdf', uploadedAt, '3fa2'), '20261017-190512-3fa2-Informe_final_v2_.pdf');
+  assert.equal(uploadName('../../canción.mp3', uploadedAt, '3fa2'), '20261017-190512-3fa2-cancion.mp3');
+  assert.equal(uploadName('.env', uploadedAt, '3fa2'), '20261017-190512-3fa2-env');
+  assert.equal(uploadName(undefined, uploadedAt, '3fa2'), '20261017-190512-3fa2-fichero');
+  assert.equal(uploadName(`${'a'.repeat(100)}.txt`, uploadedAt, '3fa2'), `20261017-190512-3fa2-${'a'.repeat(76)}.txt`);
+});
+
+test("an uploaded path gives back its file's name, without the folder and the prefix of its upload", () => {
+  for (const raw of ['captura.png', 'informe.pdf', 'Informe final (v2).pdf', '.env', 'nombre-con-guiones-20261017-190512-abcd-x.md']) {
+    const name = uploadName(raw, uploadedAt, '3fa2');
+    assert.equal(uploadedName(`${UPLOAD_DIR}/${name}`), name.slice('20261017-190512-3fa2-'.length), raw);
+  }
+});
+
+test('an uploaded path partly deleted by Claude Code gives the part left, never an empty name', () => {
+  assert.equal(uploadedName(`${UPLOAD_DIR}/20261017-190512-3fa2-captura.p`), 'captura.p');
+  assert.equal(uploadedName(`${UPLOAD_DIR}/20261017-190512-3fa2-`), '20261017-190512-3fa2-');
+  assert.equal(uploadedName(`${UPLOAD_DIR}/2026101`), '2026101');
+});
+
+test('only a path under the upload folder has an uploaded name', () => {
+  assert.equal(uploadedName('/tmp/otra/20261017-190512-3fa2-captura.png'), null);
+  assert.equal(uploadedName('[Image #1]'), null);
+  assert.equal(uploadedName(`${UPLOAD_DIR}/`), null);
+});
+
+test("each marker is drawn with its file type's icon: an image, a pasted text as a file, an upload by its name", () => {
+  assert.deepEqual(markerView('[Image #1]'), { type: 'image', label: '[Image #1]' });
+  assert.deepEqual(markerView('[Pasted text #1 +50 lines]'), { type: 'file', label: '[Pasted text #1 +50 lines]' });
+  const shot = `${UPLOAD_DIR}/20261017-190512-3fa2-captura.png`;
+  assert.deepEqual(markerView(shot), { type: 'image', label: 'captura.png', path: shot });
+  const pdf = `${UPLOAD_DIR}/20261206-120000-cd34-informe.pdf`;
+  assert.deepEqual(markerView(pdf), { type: 'pdf', label: 'informe.pdf', path: pdf });
+});
+
+test("the markers take their icon's two columns, their label and a space each, on the text's row while they leave room", () => {
+  const shot = `${UPLOAD_DIR}/20261017-190512-3fa2-captura.png`;
+  // [Image #1] is 10 columns and captura.png 11: (2 + 10 + 1) + (2 + 11 + 1).
+  assert.deepEqual(markerLayout(['[Image #1]', shot], 45), { cols: 27, ownRow: false });
+  assert.deepEqual(markerLayout([], 45), { cols: 0, ownRow: false });
+});
+
+test('markers that take the whole row of the text area or more get a row of their own', () => {
+  const four = ['[Image #1]', '[Image #2]', '[Image #3]', '[Image #4]'];
+  assert.deepEqual(markerLayout(four, 45), { cols: 52, ownRow: true });
+  assert.deepEqual(markerLayout(four, 52), { cols: 52, ownRow: true });
+  assert.deepEqual(markerLayout(four, 53), { cols: 52, ownRow: false });
+});
+
 test('a collapsed paste is a marker, even with the text written right after it', () => {
   const box = findInputBox(screen('2.1.337-pasted-text'));
   assert.deepEqual([box?.markers, box?.text], [['[Pasted text #2 +40 lines]'], 'qué falla aquí']);
@@ -129,8 +182,8 @@ test('no box: a shell, a box without its closing rule, a ❯ row without rules',
   assert.equal(findInputBox(['❯ hola', '']), null);
 });
 
-/** Claude Code at its live end in a window that fits, with the composer turned on. */
-const claude = { enabled: true, pane: { command: 'claude', inMode: false }, scrolledBack: false, fits: true };
+/** Claude Code at its live end in a window that fits, with the composer turned on and nothing being sent. */
+const claude = { enabled: true, pane: { command: 'claude', inMode: false }, scrolledBack: false, fits: true, sending: false };
 
 test('the composer covers an empty box of Claude Code', () => {
   assert.equal(composerShows({ ...claude, rows: screen('2.1.337-empty') })?.text, '');
@@ -145,6 +198,24 @@ test('the composer steps aside while the box holds text: it never takes it', () 
   for (const name of ['2.1.337-typed', '2.1.337-three-lines', '2.1.337-image-text', '2.1.337-upload-path']) {
     assert.equal(composerShows({ ...claude, rows: screen(name) }), null, name);
   }
+});
+
+test("while its send is on its way, the composer covers the box that holds the sent text", () => {
+  const typed = composerShows({ ...claude, sending: true, rows: screen('2.1.337-typed') });
+  assert.equal(typed?.text, 'revisa el login');
+  assert.equal(composerShows({ ...claude, sending: true, rows: screen('2.1.337-three-lines') })?.height, 3);
+  assert.deepEqual(composerShows({ ...claude, sending: true, rows: screen('2.1.337-image-text') })?.markers, ['[Image #1]']);
+});
+
+test('while its send is on its way, the composer still steps aside for a choice menu, copy mode, a scroll back, another program or a window that does not fit', () => {
+  const sending = { ...claude, sending: true };
+  assert.equal(composerShows({ ...sending, rows: screen('2.1.337-permission') }), null);
+  const rows = screen('2.1.337-typed');
+  assert.equal(composerShows({ ...sending, rows, pane: { command: 'claude', inMode: true } }), null);
+  assert.equal(composerShows({ ...sending, rows, scrolledBack: true }), null);
+  assert.equal(composerShows({ ...sending, rows, pane: { command: 'zsh', inMode: false } }), null);
+  assert.equal(composerShows({ ...sending, rows, fits: false }), null);
+  assert.equal(composerShows({ ...sending, rows, enabled: false }), null);
 });
 
 test('no composer with the preference off, a pane without Claude Code, copy mode, scrolled back, or a window that does not fit', () => {
@@ -220,12 +291,17 @@ test('Esc, Tab and Shift+Tab go to the terminal, whatever the composer holds', (
   assert.deepEqual(composerKey(key('Tab', { shift: true }), linux), toTerminal(keySeq('shiftTab')));
 });
 
-test('a held key does not repeat into the terminal from an empty composer', () => {
+test('a held ↑, ↓ or Enter does not repeat into the terminal from an empty composer', () => {
   const empty = { ...linux, empty: true };
-  for (const k of ['Backspace', 'ArrowUp', 'ArrowDown', 'Enter']) {
+  for (const k of ['ArrowUp', 'ArrowDown', 'Enter']) {
     assert.deepEqual(composerKey(key(k, { repeat: true }), empty), keep, k);
   }
   assert.deepEqual(composerKey(key('Escape', { repeat: true }), empty), toTerminal(keySeq('esc')));
+});
+
+test('a held Backspace deletes the text in the composer, then repeats into the terminal to delete the attachments', () => {
+  assert.deepEqual(composerKey(key('Backspace', { repeat: true }), linux), keep);
+  assert.deepEqual(composerKey(key('Backspace', { repeat: true }), { ...linux, empty: true }), toTerminal(keySeq('backspace')));
 });
 
 test("the machine's tmux prefix reaches the terminal, even when it is a key the composer keeps", () => {

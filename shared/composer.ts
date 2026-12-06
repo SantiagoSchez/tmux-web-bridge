@@ -4,12 +4,67 @@
 // shows, what each key does in it, and its limits. Plain functions: imported by web and server.
 
 import { parseChoices } from './choices.js';
+import { type FileType, fileType } from './file-types.js';
 import { applyMods, keySeq } from './keybar.js';
 import { runsClaudeCode } from './panes.js';
 import type { PaneInfo } from './types.js';
 
 /** Where the panel uploads files for Claude (POST /api/upload): a path under it in the box is an attachment. */
 export const UPLOAD_DIR = '/tmp/twb-uploads';
+
+/**
+ * The name of a file uploaded at `at` with the random `tag` (4 hex digits): "20261017-190512-3fa2-captura.png".
+ * Unique, and a plain name nobody has to quote in a shell or a prompt. `uploadedName` reads it back.
+ */
+export function uploadName(raw: string | undefined, at: Date, tag: string): string {
+  const base =
+    (raw ?? '')
+      .split(/[\\/]/)
+      .pop()!
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/[^\w.-]+/g, '_')
+      .replace(/^\.+/, '')
+      .slice(-80) || 'fichero';
+  const stamp = at.toISOString().replace(/[-:]/g, '').replace('T', '-').slice(0, 15);
+  return `${stamp}-${tag}-${base}`;
+}
+
+/** The prefix `uploadName` puts before the file's own name, when something follows it. */
+const UPLOAD_PREFIX = /^\d{8}-\d{6}-[0-9a-f]{4}-(?=.)/;
+
+/**
+ * The file's own name in a path the panel uploaded, without the folder and the prefix of its upload;
+ * null for any other text. A path Claude Code partly deleted gives what is left, never an empty name.
+ */
+export function uploadedName(path: string): string | null {
+  if (!path.startsWith(`${UPLOAD_DIR}/`) || path.length === UPLOAD_DIR.length + 1) return null;
+  return path.slice(UPLOAD_DIR.length + 1).replace(UPLOAD_PREFIX, '');
+}
+
+/** How the composer draws an attachment marker: the icon of its type, its text, and an upload's whole path for the hover. */
+export interface MarkerView {
+  type: FileType;
+  label: string;
+  path?: string;
+}
+
+/** `[Image #N]` as an image and `[Pasted text #N …]` as a file, with their text; an uploaded path by its file's name. */
+export function markerView(marker: string): MarkerView {
+  const name = uploadedName(marker);
+  if (name !== null) return { type: fileType(name), label: name, path: marker };
+  return { type: marker.startsWith('[Image #') ? 'image' : 'file', label: marker };
+}
+
+/**
+ * Where the composer's text starts after the markers (as `findInputBox` gives them), in a text area
+ * `textCols` columns wide: each marker takes its icon's two columns, its label and a space. Taking the
+ * whole row or more, they get a row of their own, and the text starts on the next one.
+ */
+export function markerLayout(markers: string[], textCols: number): { cols: number; ownRow: boolean } {
+  const cols = markers.reduce((n, m) => n + 2 + [...markerView(m).label].length + 1, 0);
+  return { cols, ownRow: cols > 0 && cols >= textCols };
+}
 
 /** The longest text the composer sends at once; the hub refuses a longer one. */
 export const COMPOSER_MAX_CHARS = 20_000;
@@ -116,18 +171,21 @@ export interface ComposerState {
   fits: boolean;
   /** The pane's rows, as `findInputBox` takes them. */
   rows: string[];
+  /** The composer's own send is on its way: the box may hold the text being sent, which the composer keeps covering. */
+  sending: boolean;
 }
 
 /**
  * The box the composer covers, or null when it does not show: only over Claude Code at its live
  * end, with no choice menu on screen, and only while the box holds nothing after its markers.
- * It never takes the box's text: while the box holds some, the keys go to the terminal.
+ * It never takes the box's text: while the box holds some, the keys go to the terminal. While its
+ * own send is on its way, the box holding the sent text is still its box, so the text never shows.
  */
 export function composerShows(o: ComposerState): InputBox | null {
   if (!o.enabled || !runsClaudeCode(o.pane) || o.pane.inMode || o.scrolledBack || !o.fits) return null;
   if (parseChoices(o.rows.join('\n'))) return null;
   const box = findInputBox(o.rows);
-  return box && box.text === '' ? box : null;
+  return box && (box.text === '' || o.sending) ? box : null;
 }
 
 /** How long a shown composer waits for its missing box: a redraw Claude Code writes in two parts does not hide it. */
@@ -221,8 +279,8 @@ export function endsPrefixHold(data: string): boolean {
  * Shift+Tab and Ctrl with a letter go to the terminal, so Claude Code still gets its keys; off a
  * Mac, Ctrl keeps the editing keys (`keepsCtrl`), on a Mac Cmd has them and every Ctrl+letter goes,
  * Ctrl+V included (Claude Code reads the Mac's clipboard). ↑, ↓ and Backspace go only from an empty
- * composer, and never when repeating: the history, and the last attachment marker, one press at a
- * time. The machine's tmux prefix always goes, before the Ctrl keys the composer keeps (`ctrlSeq`).
+ * composer: ↑ and ↓ never when repeating, the history one press at a time; a held Backspace goes on
+ * after the composer's text, deleting the attachment markers one by one. The machine's tmux prefix always goes, before the Ctrl keys the composer keeps (`ctrlSeq`).
  */
 export function composerKey(e: ComposerKeyEvent, c: ComposerKeyContext): ComposerKey {
   if (e.isComposing || e.metaKey) return KEEP;
@@ -236,10 +294,10 @@ export function composerKey(e: ComposerKeyEvent, c: ComposerKeyContext): Compose
   if (e.key === 'Escape') return terminal(keySeq('esc'));
   if (e.key === 'Tab' && !e.ctrlKey && !e.altKey) return terminal(keySeq(e.shiftKey ? 'shiftTab' : 'tab'));
   if (c.empty && !e.ctrlKey && !e.altKey && !e.shiftKey) {
+    if (e.key === 'Backspace') return terminal(keySeq('backspace'));
     if (e.repeat) return KEEP;
     if (e.key === 'ArrowUp') return terminal(keySeq('up'));
     if (e.key === 'ArrowDown') return terminal(keySeq('down'));
-    if (e.key === 'Backspace') return terminal(keySeq('backspace'));
   }
   const seq = ctrlSeq(e);
   if (!seq) return KEEP;

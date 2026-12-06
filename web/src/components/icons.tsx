@@ -98,6 +98,14 @@ export const IconChevronDown = () => (
     <path d="M6 9l6 6 6-6" />
   </Svg>
 );
+/** An eye struck through: hide (a board or a repository of the explorer of «Tareas»). */
+export const IconEyeOff = () => (
+  <Svg size={16}>
+    <path d="M10.6 5.1A9.9 9.9 0 0 1 12 5c5 0 9 4.5 10 7a14 14 0 0 1-2.6 3.6M6.6 6.6C4.3 8 2.7 10.2 2 12c1 2.5 5 7 10 7 1.9 0 3.6-.6 5.1-1.5" />
+    <path d="M9.9 9.9a3 3 0 0 0 4.2 4.2" />
+    <path d="M3 3l18 18" />
+  </Svg>
+);
 export const IconClose = () => (
   <Svg size={16}>
     <path d="M6 6l12 12M18 6L6 18" />
@@ -275,6 +283,11 @@ const BY_TYPE: Record<FileType, () => JSX.Element> = {
 
 /** The icon of a file's type, by its name or its path. */
 export function FileTypeIcon({ name }: { name: string }) {
-  const Icon = BY_TYPE[fileType(name)];
+  return <TypeIcon type={fileType(name)} />;
+}
+
+/** The icon of a file's type, when the type is already known (an attachment of the composer). */
+export function TypeIcon({ type }: { type: FileType }) {
+  const Icon = BY_TYPE[type];
   return <Icon />;
 }
