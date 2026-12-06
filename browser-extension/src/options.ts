@@ -22,7 +22,7 @@ function report(lines: [ok: boolean, text: string][]): void {
 async function checkHub(s: Settings): Promise<[boolean, string]> {
   try {
     const res = await fetch(`${s.hubUrl}/api/ext/ping`, { headers: { Authorization: `Bearer ${s.hubToken}` } });
-    if (res.status === 401) return [false, 'twb no acepta el token: genera otro en Ajustes › Trello.'];
+    if (res.status === 401) return [false, 'twb no acepta el token: genera otro en Ajustes › Extensión.'];
     if (!res.ok) return [false, `twb contesta con un error ${res.status}.`];
     return [true, 'twb: conectado.'];
   } catch {
@@ -42,6 +42,21 @@ async function checkTrello(s: Settings): Promise<[boolean, string]> {
     return [true, `Trello (en el panel): ${info.member}.`];
   } catch {
     return [false, 'No se pudo preguntar al panel por Trello.'];
+  }
+}
+
+/** Whether the panel has a GitHub account: without it, the dialog cannot read the issue. */
+async function checkGitHub(s: Settings): Promise<[boolean, string]> {
+  try {
+    const res = await fetch(`${s.hubUrl}/api/ext/github`, { headers: { Authorization: `Bearer ${s.hubToken}` } });
+    if (res.status === 404) return [false, 'El panel de twb es anterior a los issues de GitHub: actualízalo.'];
+    if (!res.ok) return [false, `twb contesta con un error ${res.status} sobre GitHub.`];
+    const info = (await res.json()) as { configured: boolean; user?: string; error?: string };
+    if (!info.configured) return [false, 'El panel no tiene cuenta de GitHub: añádela en ⚙️ Ajustes › GitHub.'];
+    if (info.error) return [false, `GitHub (en el panel): ${info.error}`];
+    return [true, `GitHub (en el panel): ${info.user}.`];
+  } catch {
+    return [false, 'No se pudo preguntar al panel por GitHub.'];
   }
 }
 
@@ -71,7 +86,7 @@ form.addEventListener('submit', async (e) => {
   button.disabled = true;
   report([[true, 'Guardado. Probando…']]);
   const hubOk = await checkHub(values);
-  const results = hubOk[0] ? [hubOk, await checkTrello(values)] : [hubOk];
+  const results = hubOk[0] ? [hubOk, ...(await Promise.all([checkTrello(values), checkGitHub(values)]))] : [hubOk];
   report([[true, 'Guardado.'], ...results]);
   button.disabled = false;
 });

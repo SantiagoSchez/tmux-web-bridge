@@ -84,14 +84,14 @@ git config --global "url.$ORIGIN.insteadOf" https://github.com/SantiagoSchez/tmu
 cat > "$T/driver.mts" <<EOF
 import { loadConfig } from '$REPO/server/src/config.ts';
 import { HostMonitor } from '$REPO/server/src/host.ts';
-import { installKit, setTrelloExtension, uninstallKit, updateKit } from '$REPO/server/src/kit.ts';
+import { installKit, setBrowserExtension, uninstallKit, updateKit } from '$REPO/server/src/kit.ts';
 import { hostConfig } from '$REPO/server/src/machines.ts';
 const config = loadConfig();
 const host = new HostMonitor(hostConfig({ id: 'maquina', name: 'maquina', local: true, socketName: 'twbkit' }), config);
 const [what, arg] = process.argv.slice(2);
 try {
-  if (what === 'trello') {
-    const r = await setTrelloExtension(host, arg === 'on');
+  if (what === 'extension') {
+    const r = await setBrowserExtension(host, arg === 'on');
     console.log('OK ' + (r.dir ?? '-'));
   } else if (what === 'uninstall' || what === 'install') {
     const r = what === 'install' ? await installKit(host, arg, 'https://twb.example.invalid', 'TOKEN-PRUEBA') : await uninstallKit(host, 'ssh-ed25519 $KEY_BLOB');
@@ -99,9 +99,9 @@ try {
     for (const l of r.left) console.log('LEFT ' + l);
     console.log(r.ok ? 'OK' : 'ERR ' + r.log);
   } else {
-    const r = await updateKit(host, arg, what === 'update-trello');
+    const r = await updateKit(host, arg, what === 'update-ext');
     if (r.changes) console.log(r.changes);
-    console.log('OK ' + r.version);
+    console.log('OK ' + r.version + (r.extensionDir ? ' ' + r.extensionDir : ''));
   }
 } catch (err) {
   console.log('ERR ' + (err as Error).message);
@@ -110,13 +110,17 @@ EOF
 run() { TMUX_WEB_CONFIG="$T/config.yaml" "$TSX" "$T/driver.mts" "$@" 2>&1 | tee -a "$T/driver.log" | tail -n 1; }
 update() { run update "$1"; }
 
-# Las releases de GitHub, con el .zip de la extensión de Trello de la versión nueva (install.sh las
+# Las releases de GitHub, con el .zip de la extensión de twb de la versión nueva (install.sh las
 # busca en TWB_RELEASES_URL; el hub, que corre aquí, le pasa su entorno).
 mkdir -p "$T/releases/v$NEW" "$T/ext"
-printf '{ "manifest_version": 3, "name": "Trello → twb", "version": "%s" }\n' "$NEW" > "$T/ext/manifest.json"
-(cd "$T/ext" && zip -qr "$T/releases/v$NEW/twb-trello-extension-v$NEW.zip" .)
+printf '{ "manifest_version": 3, "name": "twb", "version": "%s" }\n' "$NEW" > "$T/ext/manifest.json"
+(cd "$T/ext" && zip -qr "$T/releases/v$NEW/twb-browser-extension-v$NEW.zip" .)
 export TWB_RELEASES_URL="file://$T/releases"
-EXT="$HOME/.local/share/tmux-web-bridge/trello-extension"
+EXT="$HOME/.local/share/tmux-web-bridge/browser-extension"
+EXT_CONF="$HOME/.config/tmux-web-bridge/browser-extension"
+# La carpeta y el fichero de la extensión cuando se llamaba extensión de Trello.
+OLD_EXT="$HOME/.local/share/tmux-web-bridge/trello-extension"
+OLD_EXT_CONF="$HOME/.config/tmux-web-bridge/trello-extension"
 
 FAILS=0
 ok() { printf '\033[32m✓\033[0m %s\n' "$1"; }
@@ -139,9 +143,9 @@ git -C "$KIT" -c core.hooksPath=/dev/null checkout -q -- README.md
 expect "Un tag que no existe dice qué clon" "$(update 99.0.0)" "^ERR maquina: No existe el tag v99.0.0 en el clon del kit \($KIT"
 expect "Los errores dejan el clon donde estaba" "$(git -C "$KIT" describe --tags)" "^$OLD\$"
 
-# Solo con un kit anterior a la extensión (1.17.0): con uno posterior, esto la activaría.
-if [ "$(printf '%s\n' "${OLD#v}" 1.17.0 | sort -V | head -1)" != 1.17.0 ]; then
-  expect "Un kit sin --trello-extension lo dice" "$(run trello on)" "^ERR maquina: El kit de esta máquina es anterior a la extensión de Trello"
+# Solo con un kit anterior a la extensión de twb: con uno posterior, esto la activaría.
+if ! git -C "$KIT" show "$OLD:host-kit/install.sh" | grep -q -- '--browser-extension)'; then
+  expect "Un kit sin --browser-extension lo dice" "$(run extension on)" "^ERR maquina: El kit de esta máquina es anterior a la extensión de twb"
 fi
 
 # ------------------------------------------------------------ actualización
@@ -171,24 +175,39 @@ TWB_NO_TMUX_RELOAD=1 "$KIT/host-kit/install.sh" >/dev/null 2>&1
 expect "Reinstalar no cambia ~/.tmux.conf" "$([ "$before" = "$(cat "$HOME/.tmux.conf")" ] && echo igual)" "^igual\$"
 expect "El hook SessionStart que pide las rutas como enlaces está una sola vez" "$(jq '[.hooks.SessionStart[].hooks[].command | select(test("tmux-window-title\\.sh\" context$"))] | length' "$HOME/.claude/settings.json")" "^1\$"
 
-# ------------------------------------------------------------ extensión de Trello
+# ------------------------------------------------------------ extensión de twb
 expect "Sin activarla, no se descarga" "[$(ls "$EXT" 2>/dev/null)]" '^\[\]$'
-expect "Activarla devuelve su carpeta" "$(run trello on)" "^OK $EXT\$"
+expect "Activarla devuelve su carpeta" "$(run extension on)" "^OK $EXT\$"
 expect "…con la extensión de la release del kit" "$(jq -r .version "$EXT/manifest.json")" "^$NEW\$"
-expect "…y se recuerda" "$(cat "$HOME/.config/tmux-web-bridge/trello-extension")" "^$EXT\$"
+expect "…y se recuerda" "$(cat "$EXT_CONF")" "^$EXT\$"
 rm -rf "$EXT"
-expect "Una actualización con ella activada la vuelve a poner" "$(run update-trello "$NEW")" "^OK $NEW\$"
+expect "Una actualización con ella activada la vuelve a poner, y dice dónde" "$(run update-ext "$NEW")" "^OK $NEW $EXT\$"
 expect "…en su carpeta" "$(jq -r .version "$EXT/manifest.json" 2>/dev/null)" "^$NEW\$"
 rm -rf "$EXT"
 git -C "$KIT" -c core.hooksPath=/dev/null checkout -q "$OLD" && git -C "$KIT" checkout -q "v$NEW"
 expect "El hook de git (git checkout a mano) también, porque se recuerda" "$(jq -r .version "$EXT/manifest.json" 2>/dev/null)" "^$NEW\$"
 mv "$T/releases/v$NEW" "$T/releases/aparte"
 rm -rf "$EXT"
-expect "Sin el .zip en la release, el kit se aplica igual" "$(run update-trello "$NEW")" "^OK $NEW\$"
-expect "…y avisa de que no pudo descargarla" "$(grep -c 'Aviso: no se pudo descargar la extensión de Trello' "$T/driver.log")" "^[1-9]"
+expect "Sin el .zip en la release, el kit se aplica igual" "$(run update-ext "$NEW")" "^OK $NEW "
+expect "…y avisa de que no pudo descargarla" "$(grep -c 'Aviso: no se pudo descargar la extensión de twb' "$T/driver.log")" "^[1-9]"
 mv "$T/releases/aparte" "$T/releases/v$NEW"
-expect "Desactivarla" "$(run trello off)" "^OK -\$"
-expect "…deja de recordarse" "[$(cat "$HOME/.config/tmux-web-bridge/trello-extension" 2>/dev/null)]" '^\[\]$'
+expect "Desactivarla" "$(run extension off)" "^OK -\$"
+expect "…deja de recordarse" "[$(cat "$EXT_CONF" 2>/dev/null)]" '^\[\]$'
+
+# ------------------------------------------------------------ de la extensión de Trello a la de twb
+# Lo que deja un kit de antes con la extensión de Trello activada: su fichero y su carpeta.
+mkdir -p "$OLD_EXT"
+printf '{ "manifest_version": 3, "name": "Trello → twb", "version": "0.0.1" }\n' > "$OLD_EXT/manifest.json"
+printf '%s\n' "$OLD_EXT" > "$OLD_EXT_CONF"
+rm -rf "$EXT"
+expect "Una máquina con la de Trello activada la tiene activada tras actualizar, en la carpeta nueva" "$(run update-ext "$NEW")" "^OK $NEW $EXT\$"
+expect "…con la extensión de la release del kit" "$(jq -r .version "$EXT/manifest.json" 2>/dev/null)" "^$NEW\$"
+expect "…se recuerda con el nombre nuevo" "$(cat "$EXT_CONF" 2>/dev/null)" "^$EXT\$"
+expect "…y no con el de antes" "[$(cat "$OLD_EXT_CONF" 2>/dev/null)]" '^\[\]$'
+expect "…deja la carpeta de antes" "$(jq -r .version "$OLD_EXT/manifest.json" 2>/dev/null)" "^0\.0\.1\$"
+expect "…y dice que se cargue la nueva en Chrome y se vuelvan a poner sus opciones" "$(grep -c "ahora es la extensión de twb, en $EXT\..*vuelve a poner sus opciones" "$T/driver.log")" "^1\$"
+run update-ext "$NEW" >/dev/null
+expect "El aviso sale una sola vez" "$(grep -c 'ahora es la extensión de twb' "$T/driver.log")" "^1\$"
 
 # ------------------------------------------------------------ quitar la máquina del panel
 expect "Desinstalar" "$(run uninstall)" "^OK\$"

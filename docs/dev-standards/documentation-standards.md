@@ -65,7 +65,7 @@ Each decision is a `### ` heading under the `## Decisions` section, and the head
 - Add an entry with `/ka:changelog`, which reads the branch diff and picks the type, scope and description. Without the skill, run `ka changelog add -t <type> -s <scope> -d "<description>"` (`-n` for a dry run).
 - The entry is usually written before the pull request exists. Its number is added once it is opened, with `ka changelog ref --pr <id>`: `/ka:commit` does it when it opens the pull request.
 - Types: `added`, `changed`, `deprecated`, `removed`, `fixed`, `security`.
-- Scopes: server, web, trello-extension, host-kit.
+- Scopes: server, web, browser-extension, host-kit.
 - Descriptions are in `es-ES`.
 - **`-b` (breaking) means a MAJOR release.** A release bumps MAJOR for any breaking entry, MINOR for any `added`, PATCH otherwise. Set it only when the team decides on a MAJOR release; a format or API break inside a normal release is explained in the description instead.
 

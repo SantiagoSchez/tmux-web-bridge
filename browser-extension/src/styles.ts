@@ -1,8 +1,9 @@
 // Trello's design tokens (--ds-*) reach the shadow root too, since custom properties
-// inherit: the dialog follows Trello's light and dark themes. The fallbacks are the light ones.
+// inherit: the dialog follows Trello's light and dark themes. The fallbacks are the light
+// ones, which the dialog takes on GitHub. The buttons on GitHub's pages use its own tokens.
 
-/** On the page: the button on each card, shown while the card is hovered or the button focused. */
-export const PAGE_CSS = `
+/** On Trello: the button on each card, shown while the card is hovered or the button focused. */
+export const TRELLO_PAGE_CSS = `
 li[data-testid="list-card"] { position: relative; }
 .twb-launch {
   position: absolute;
@@ -26,6 +27,33 @@ li[data-testid="list-card"]:hover > .twb-launch,
 .twb-launch:focus-visible { display: flex; }
 .twb-launch:hover { background: var(--ds-surface-overlay-hovered, #f1f2f4); color: var(--ds-icon, #44546f); }
 .twb-launch:focus-visible { outline: 2px solid var(--ds-border-focused, #388bff); outline-offset: 1px; }
+`;
+
+/**
+ * On GitHub: the button beside an issue's title (floating at the top right when the page has
+ * no title the extension finds), and the one on each row of the issue list, shown on hover.
+ */
+export const GITHUB_PAGE_CSS = `
+.twb-launch-issue, .twb-launch-row {
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 1px solid var(--borderColor-default, #d1d9e0);
+  border-radius: 6px;
+  background: var(--bgColor-default, #fff);
+  color: var(--fgColor-muted, #59636e);
+  cursor: pointer;
+}
+.twb-launch-issue { display: inline-flex; margin-left: 8px; vertical-align: middle; }
+.twb-launch-issue.floating { position: fixed; top: 72px; right: 16px; z-index: 100; box-shadow: var(--shadow-resting-medium, 0 1px 3px #1f232826); }
+[data-twb-row] { position: relative; }
+.twb-launch-row { position: absolute; top: 50%; right: 56px; z-index: 2; display: none; transform: translateY(-50%); }
+[data-twb-row]:hover > .twb-launch-row,
+.twb-launch-row:focus-visible { display: flex; }
+.twb-launch-issue:hover, .twb-launch-row:hover { background: var(--bgColor-muted, #f6f8fa); color: var(--fgColor-default, #1f2328); }
+.twb-launch-issue:focus-visible, .twb-launch-row:focus-visible { outline: 2px solid var(--focus-outlineColor, #0969da); outline-offset: 1px; }
 `;
 
 export const DIALOG_CSS = `

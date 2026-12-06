@@ -10,7 +10,7 @@ import { parseChoices } from '../../shared/choices.js';
 import { DEFAULT_COMMAND } from '../../shared/folders.js';
 import { quietReason } from '../../shared/mute.js';
 import { branchNameProblem } from '../../shared/worktree.js';
-import type { AccountsInfo, ActivityAccount, ActivityEvent, HostInfo, ClaudeImageResult, DirListing, FilesError, GitDiffMode, HubSettings, ClientMessage, DictateResult, Automation, AutomationRun, ExtLaunchRequest, ExtLaunchResult, FilePage, FileRef, KitReport, MachinesInfo, MachineStats, NotifyRequest, RefContext, RespondRequest, SavedFolder, SavedHost, ScratchpadAddRequest, ScratchpadEditRequest, ScratchpadPasteRequest, Scratchpads, ScheduledMessage, ServerMessage, TrelloCardContext, TrelloCardUrl } from '../../shared/types.js';
+import type { AccountsInfo, ActivityAccount, ActivityEvent, HostInfo, ClaudeImageResult, DirListing, FilesError, GitDiffMode, HubSettings, ClientMessage, DictateResult, Automation, AutomationRun, ExtLaunchRequest, ExtLaunchResult, FilePage, GitHubIssueContext, FileRef, KitReport, MachinesInfo, MachineStats, NotifyRequest, RefContext, RespondRequest, SavedFolder, SavedHost, ScratchpadAddRequest, ScratchpadEditRequest, ScratchpadPasteRequest, Scratchpads, ScheduledMessage, ServerMessage, TrelloCardContext, TrelloCardUrl } from '../../shared/types.js';
 import { AccountStore, NeedsLoginError } from './account-store.js';
 import { AccountManager } from './accounts.js';
 import { READ_ONLY_OPS, runAction, runTitleScript, type MachineFolders } from './actions.js';
@@ -23,8 +23,10 @@ import { ConnectionRegistry } from './connections.js';
 import { filesContentType, filesSandboxed, pageContentType } from './content-types.js';
 import { Dictation, SAMPLE_RATE } from './dictation.js';
 import { ExtTokenStore } from './ext.js';
-import { hostTargets, launchTask, listBranches } from './tasks.js';
+import { GitHubService, GitHubSetupError } from './github.js';
+import { hostTargets, launchItem, launchTask, listBranches, type TaskItem } from './tasks.js';
 import { isCardRef, TrelloNotFoundError, TrelloService, TrelloSetupError } from './trello.js';
+import { workItemError } from './work-item-errors.js';
 import { Automations } from './automations.js';
 import { ScheduledError, ScheduledMessages } from './scheduled.js';
 import { ActivityLog } from './activity.js';
@@ -110,6 +112,7 @@ const rotation = new AccountRotation({
 });
 const scratchpads = new ScratchpadStore(config.dataDir);
 const trello = new TrelloService(config.dataDir);
+const github = new GitHubService(config.dataDir);
 // The folders of «Nuevo espacio» live in the hub now: a `projects` block becomes one, once.
 const migrated = settings.migrateProjects(config.configHosts.map((c) => ({ id: c.host.id, projects: c.projects })));
 for (const c of config.configHosts.filter((x) => x.projects)) {
@@ -188,7 +191,7 @@ app.addHook('onRequest', async (req, reply) => {
     if (!tokenOk(req)) return reply.code(401).send({ error: 'token inválido' });
     return;
   }
-  // The Trello extension: only its token, from any origin (a bearer token is no ambient
+  // The browser extension of twb: only its token, from any origin (a bearer token is no ambient
   // credential another site's page could ride on). Decided on the matched route.
   if ((req.routeOptions.url ?? '').startsWith('/api/ext/')) {
     if (!extTokens.check(req.headers.authorization)) return reply.code(401).send({ error: 'Token de la extensión inválido o revocado' });
@@ -418,14 +421,14 @@ function markSeen(connId: string, hostId: string, paneId: string): void {
   }, 1500);
 }
 
-/** A host's folders for «Nuevo espacio», what is typed into a space opened there, and whether its kit keeps the Trello extension. */
+/** A host's folders for «Nuevo espacio», what is typed into a space opened there, and whether its kit keeps the browser extension. */
 function machineFolders(host: HostMonitor): MachineFolders {
   return {
     folders: settings.value.folders[host.id] ?? [],
     command: settings.value.commands[host.id] ?? DEFAULT_COMMAND,
     save: (folders: SavedFolder[]) => settings.update({ folders: { [host.id]: folders } }),
-    trelloExtension: settings.value.trelloExtension[host.id],
-    saveTrelloExtension: (dir: string | null) => settings.setTrelloExtension(host.id, dir),
+    browserExtension: settings.value.browserExtension[host.id],
+    saveBrowserExtension: (dir: string | null) => settings.setBrowserExtension(host.id, dir),
   };
 }
 
@@ -705,19 +708,19 @@ app.get('/api/health', async (req) =>
     : { ok: true, hosts: [...hosts.values()].map((h) => ({ id: h.id, status: h.snapshot.status, error: h.snapshot.error })) },
 );
 
-// ---------------------------------------------------------------- Trello extension
+// ---------------------------------------------------------------- browser extension
 
-/** Settings › Trello: whether the extension has a token (only its hash is kept). */
+/** Settings › Extensión: whether the extension has a token (only its hash is kept). */
 app.get('/api/ext-token', async () => extTokens.info);
 /** A new token for the extension, replacing the one there was. The only time it is shown. */
 app.post('/api/ext-token', async () => {
   const token = extTokens.generate();
-  console.log('[ext] token nuevo para la extensión de Trello');
+  console.log('[ext] token nuevo para la extensión de twb');
   return { token, info: extTokens.info };
 });
 app.post('/api/ext-token/revoke', async () => {
   extTokens.revoke();
-  console.log('[ext] token de la extensión de Trello revocado');
+  console.log('[ext] token de la extensión de twb revocado');
   return extTokens.info;
 });
 
@@ -748,19 +751,27 @@ app.get('/api/ext/branches', async (req, reply) => {
 
 /**
  * A task from the extension or the panel's Trello drawer: launched and then, if it is about
- * a card, the card goes to Doing with a comment (warnings only: the task runs anyway). The
- * card is read while the task launches: its title asks the agent to rename its window.
+ * a card, the card goes to Doing with a comment; if it is about a GitHub issue, the issue is
+ * assigned to the hub's account and gets a comment (warnings only: the task runs anyway).
+ * The card is read while the task launches, the issue before (a pull request launches nothing):
+ * its title asks the agent to rename its window.
  */
 async function launchFromRequest(body: Partial<ExtLaunchRequest>, from: string): Promise<ExtLaunchResult> {
+  const { card, issue } = launchItem(body);
   const host = typeof body.host === 'string' ? hosts.get(body.host) : undefined;
   if (!host) throw new Error('Máquina desconocida');
-  const card = typeof body.card === 'string' && body.card ? body.card : undefined;
   if (card && !trello.configured) throw new TrelloSetupError('El panel no tiene cuenta de Trello: añade la API key y el token en Ajustes › Trello.');
-  const read = card ? trello.readCard(card) : undefined;
-  const result = await launchTask(host, machineFolders(host), body as ExtLaunchRequest, { card: read?.then((r) => r.card ?? null) });
+  if (issue && !github.configured) throw new GitHubSetupError('El panel no tiene cuenta de GitHub: añade un token en Ajustes › GitHub.');
+  const readCard = card ? trello.readCard(card) : undefined;
+  const readIssue = issue ? await github.readForLaunch(issue.repo, issue.number) : undefined;
+  const item: Promise<TaskItem | null> | undefined =
+    readCard?.then((r): TaskItem | null => (r.card ? { kind: 'trello', title: r.card.name } : null)) ??
+    (readIssue && Promise.resolve(readIssue.issue ? { kind: 'github', title: readIssue.issue.title } : null));
+  const result = await launchTask(host, machineFolders(host), { ...body, card, issue } as ExtLaunchRequest, { item });
   await host.refresh();
   console.log(`[${from}] tarea en ${host.id} › ${result.space} (${result.window}${result.createdSpace ? ', espacio nuevo' : ''}${body.worktree ? `, worktree ${body.worktree}` : ''})`);
-  if (read) result.trello = await trello.afterLaunch(await read, result);
+  if (readCard) result.trello = await trello.afterLaunch(await readCard, result);
+  if (readIssue) result.github = await github.afterLaunch(readIssue, result);
   logLaunch(result, from === 'ext' ? 'extension' : 'trello', body.worktree);
   return result;
 }
@@ -771,17 +782,17 @@ function logLaunch(r: ExtLaunchResult, source: NonNullable<ActivityEvent['source
   return r;
 }
 
-/** An error of a Trello route: one fixed in Settings › Trello says so (setup), for the extension to offer it. */
-function trelloError(reply: FastifyReply, err: unknown) {
-  const setup = err instanceof TrelloSetupError;
-  return reply.code(setup ? 409 : 400).send({ error: (err as Error).message, setup });
+/** An error of a route about a card or an issue: one fixed in the settings says so (setup), for the extension to offer it. */
+function itemError(reply: FastifyReply, err: unknown) {
+  const { status, body } = workItemError(err);
+  return reply.code(status).send(body);
 }
 
 app.post('/api/ext/launch', async (req, reply) => {
   try {
     return await launchFromRequest((req.body ?? {}) as Partial<ExtLaunchRequest>, 'ext');
   } catch (err) {
-    return trelloError(reply, err);
+    return itemError(reply, err);
   }
 });
 
@@ -793,9 +804,36 @@ app.get('/api/ext/card/:id', async (req, reply) => {
   try {
     return { card: await trello.card((req.params as { id: string }).id), promptTemplate: settings.value.trelloPromptTemplate } satisfies TrelloCardContext;
   } catch (err) {
-    return trelloError(reply, err);
+    return itemError(reply, err);
   }
 });
+
+/** Whether the panel has a GitHub account, for the extension's options. Never the token. */
+app.get('/api/ext/github', async () => github.info());
+
+/** An issue (?repo=owner/name&number=n) and the prompt template, for the extension's dialog. */
+app.get('/api/ext/issue', async (req, reply) => {
+  const q = req.query as { repo?: unknown; number?: unknown };
+  try {
+    return { issue: await github.issue(q.repo, q.number), promptTemplate: settings.value.githubPromptTemplate } satisfies GitHubIssueContext;
+  } catch (err) {
+    return itemError(reply, err);
+  }
+});
+
+// ---------------------------------------------------------------- GitHub in the panel
+
+app.get('/api/github', async (req) => github.info((req.query as { fresh?: string }).fresh === '1'));
+
+app.post('/api/github', async (req, reply) => {
+  try {
+    return await github.set(((req.body ?? {}) as { token?: unknown }).token);
+  } catch (err) {
+    return reply.code(400).send({ error: (err as Error).message });
+  }
+});
+
+app.post('/api/github/forget', async () => github.forget());
 
 // ---------------------------------------------------------------- Trello in the panel
 
@@ -816,7 +854,7 @@ app.get('/api/trello/boards', async (_req, reply) => {
   try {
     return await trello.boards();
   } catch (err) {
-    return trelloError(reply, err);
+    return itemError(reply, err);
   }
 });
 
@@ -824,7 +862,7 @@ app.get('/api/trello/boards/:id', async (req, reply) => {
   try {
     return await trello.lists((req.params as { id: string }).id);
   } catch (err) {
-    return trelloError(reply, err);
+    return itemError(reply, err);
   }
 });
 
@@ -837,7 +875,7 @@ app.get('/api/trello/card-url', async (req, reply) => {
   try {
     return { url: await trello.cardUrl(board, n) } satisfies TrelloCardUrl;
   } catch (err) {
-    if (err instanceof TrelloSetupError) return trelloError(reply, err);
+    if (err instanceof TrelloSetupError) return itemError(reply, err);
     if (err instanceof TrelloNotFoundError) return reply.code(404).send({ error: err.message });
     return reply.code(502).send({ error: (err as Error).message });
   }
@@ -847,7 +885,7 @@ app.post('/api/trello/launch', async (req, reply) => {
   try {
     return await launchFromRequest((req.body ?? {}) as Partial<ExtLaunchRequest>, 'trello');
   } catch (err) {
-    return trelloError(reply, err);
+    return itemError(reply, err);
   }
 });
 

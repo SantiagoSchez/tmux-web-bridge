@@ -16,7 +16,8 @@ import { newer, updateInfo } from '../updates';
 import { hub } from '../ws';
 import { Sheet } from './Sheet';
 import { AccountRotationSettings } from './AccountRotation';
-import { ExtTokenSettings, TrelloMachines } from './ExtToken';
+import { ExtensionMachines, ExtTokenSettings } from './Extension';
+import { GitHubSettings } from './GitHub';
 import { TrelloAccountSettings } from './Trello';
 import { AutomationSettings } from './Automations';
 import { DayPicker } from './DayPicker';
@@ -137,7 +138,9 @@ const SECTIONS: { id: SettingsTab; label: string; hint: string }[] = [
   { id: 'automations', label: 'Automatizaciones', hint: 'Prompts que se lanzan solos a su hora' },
   { id: 'dictation', label: 'Dictado', hint: 'Botón 🎤, atajo, limpieza y glosario' },
   { id: 'keys', label: 'Teclas', hint: 'La barra de teclas del móvil' },
-  { id: 'trello', label: 'Trello', hint: 'Cuenta, prompt de las tareas y la extensión de Chrome' },
+  { id: 'trello', label: 'Trello', hint: 'Cuenta y prompt de las tareas sobre una tarjeta' },
+  { id: 'github', label: 'GitHub', hint: 'Cuenta y prompt de las tareas sobre un issue' },
+  { id: 'extension', label: 'Extensión', hint: 'La extensión de Chrome: su token y las máquinas que la descargan' },
   { id: 'account', label: 'Cuenta', hint: 'Verificación en dos pasos y sesiones' },
 ];
 
@@ -223,11 +226,14 @@ function SettingsSection({ id }: { id: SettingsTab }) {
     case 'keys':
       return <KeybarSettings />;
     case 'trello':
+      return <TrelloAccountSettings />;
+    case 'github':
+      return <GitHubSettings />;
+    case 'extension':
       return (
         <>
-          <TrelloAccountSettings />
           <ExtTokenSettings />
-          <TrelloMachines />
+          <ExtensionMachines />
         </>
       );
     case 'account':

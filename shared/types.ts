@@ -396,13 +396,16 @@ export interface HubSettings {
    */
   commands: Record<string, string>;
   /**
-   * Machines that keep the Trello extension up to date with their kit (install.sh
-   * --trello-extension), by host id: the folder it is in there, for «Cargar descomprimida».
-   * Only the hub changes it, after running install.sh on the machine (op trelloExtension).
+   * Machines that keep the browser extension up to date with their kit (install.sh
+   * --browser-extension), by host id: the folder it is in there, for «Cargar descomprimida».
+   * Only the hub changes it, after running install.sh on the machine (op browserExtension) or
+   * updating its kit. Kept before as `trelloExtension`, read from there once.
    */
-  trelloExtension: Record<string, string>;
+  browserExtension: Record<string, string>;
   /** The prompt of a task launched on a Trello card (panel and extension), with {url}, {name}, {shortLink} and {board}. */
   trelloPromptTemplate: string;
+  /** The prompt of a task launched on a GitHub issue (extension), with {url}, {title}, {number} and {repo}. */
+  githubPromptTemplate: string;
   /** When the hub sends no push notification, for every device. */
   quietHours: QuietHours;
   /** The automatic account switch: its thresholds and the machines it is on for (Ajustes › Máquinas). */
@@ -458,14 +461,14 @@ export interface DictateResult {
   fallback?: 'timeout' | 'error' | 'unavailable';
 }
 
-/** The token of the Trello extension (Settings › Trello): whether there is one, and since when. */
+/** The token of the browser extension (Settings › Extensión): whether there is one, and since when. */
 export interface ExtTokenInfo {
   active: boolean;
   /** Epoch milliseconds. */
   createdAt?: number;
 }
 
-/** Where the Trello extension can launch a task on one machine (GET /api/ext/targets). */
+/** Where the browser extension can launch a task on one machine (GET /api/ext/targets). */
 export interface ExtHostTargets {
   id: string;
   name: string;
@@ -512,6 +515,11 @@ export interface ExtLaunchRequest {
    * board's Doing list and comments on it, with the Trello account of Settings › Trello.
    */
   card?: string;
+  /**
+   * The GitHub issue the task is about, never with `card`: once launched, the hub assigns it
+   * to the user of Settings › GitHub and comments on it.
+   */
+  issue?: { repo: string; number: number };
 }
 
 export interface ExtLaunchResult {
@@ -528,8 +536,48 @@ export interface ExtLaunchResult {
   createdSpace: boolean;
   /** What happened to the card of the request, if it had one. */
   trello?: TrelloAfterLaunch;
+  /** What happened to the issue of the request, if it had one. */
+  github?: GitHubAfterLaunch;
   /** Something to tell the user about the launch: the worktree's branch already existed, so the base was not applied. */
   notice?: string;
+}
+
+/** Where a work item a task is launched on comes from. */
+export type WorkItemKind = 'trello' | 'github';
+
+/** A GitHub issue as a launch needs it (never a pull request). */
+export interface GitHubIssue {
+  /** «owner/name». */
+  repo: string;
+  number: number;
+  title: string;
+  /** https://github.com/<owner>/<name>/issues/<number> */
+  url: string;
+  /** Its labels' names, which pick its worktree's branch prefix (see itemWorktreeName). */
+  labels: { name: string }[];
+  state: 'open' | 'closed';
+}
+
+/** GET /api/ext/issue: an issue, and the prompt template of Settings › GitHub. */
+export interface GitHubIssueContext {
+  issue: GitHubIssue;
+  promptTemplate: string;
+}
+
+/** GitHub in Settings › GitHub: whether the hub has a token, and whose. */
+export interface GitHubInfo {
+  configured: boolean;
+  /** The token's user (its login), when GitHub answered. */
+  user?: string;
+  /** Why it did not answer. */
+  error?: string;
+}
+
+/** After a task on an issue: whether it was assigned and commented, and what went wrong (the task was launched anyway). */
+export interface GitHubAfterLaunch {
+  assigned: boolean;
+  commented: boolean;
+  warnings: string[];
 }
 
 /** A Trello card as a launch needs it. */
@@ -543,7 +591,7 @@ export interface TrelloCard {
   idShort: number;
   idList: string;
   board: { id: string; name: string };
-  /** Its labels, which pick its worktree's branch prefix (see cardWorktreeName). */
+  /** Its labels, which pick its worktree's branch prefix (see itemWorktreeName). */
   labels: TrelloLabel[];
 }
 
@@ -778,10 +826,10 @@ export type ActionOp =
    * ventana»), it opens in a new window of that space instead.
    */
   | { op: 'createFolder'; parent: string; name: string; subfolders?: boolean; skipPermissions?: boolean; session?: string }
-  /** A task, as the Trello extension launches it (ExtLaunchRequest without `host`): answers an ExtLaunchResult. */
+  /** A task, as the browser extension launches it (ExtLaunchRequest without `host`): answers an ExtLaunchResult. */
   | ({ op: 'launchTask' } & Omit<ExtLaunchRequest, 'host' | 'prompt'> & { prompt?: string })
-  /** Whether the machine's kit downloads the Trello extension of its release (and keeps it up to date). */
-  | { op: 'trelloExtension'; on: boolean }
+  /** Whether the machine's kit downloads the browser extension of its release (and keeps it up to date). */
+  | { op: 'browserExtension'; on: boolean }
   /** The branches of `origin` of a launch target's repository, after a fetch: answers a BranchList. */
   | { op: 'listBranches'; target: ExtLaunchTarget }
   /** The git worktrees of an added folder's repo (or of `sub`, inside one): answers a WorktreeList. */

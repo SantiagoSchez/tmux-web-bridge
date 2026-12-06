@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { commentText, findDoingList, folderGroups, launchTarget, normalizeHubUrl, rememberedChoice, renderTemplate, spaceChoices, spaceName } from './logic';
-import type { CardInfo, ExtHostTargets } from './types';
+import { commentText, findDoingList, folderGroups, githubItem, issueFromHref, isIssueList, launchTarget, normalizeHubUrl, rememberedChoice, renderTemplate, spaceChoices, spaceName, trelloItem } from './logic';
+import type { CardInfo, ExtHostTargets, GitHubIssue } from './types';
 
 const card: CardInfo = {
   id: '6abb70733ab5a46e5b4f1f65',
@@ -10,13 +10,13 @@ const card: CardInfo = {
   shortLink: 'aB3xYz9q',
   idShort: 142,
   idList: 'l1',
-  board: { id: 'b1', name: 'LaborIA' },
+  board: { id: 'b1', name: 'Producto' },
   labels: [],
 };
 
 test('the template gets the card variables and keeps anything else', () => {
   assert.equal(renderTemplate('Haz la tarjeta {url}', card), 'Haz la tarjeta https://trello.com/c/aB3xYz9q');
-  assert.equal(renderTemplate('{name} ({shortLink}) en {board}: {otra}', card), 'Arreglar el login (aB3xYz9q) en LaborIA: {otra}');
+  assert.equal(renderTemplate('{name} ({shortLink}) en {board}: {otra}', card), 'Arreglar el login (aB3xYz9q) en Producto: {otra}');
 });
 
 test('the template does not expand $-patterns of the card name', () => {
@@ -117,4 +117,52 @@ test('the panel address is kept without a trailing slash', () => {
   assert.equal(normalizeHubUrl('https://example.com/twb/'), 'https://example.com/twb');
   assert.throws(() => normalizeHubUrl('ftp://x'));
   assert.throws(() => normalizeHubUrl('twb.example.com'));
+});
+
+const issue: GitHubIssue = {
+  repo: 'acme/shop',
+  number: 42,
+  title: 'Arreglar el login en móvil',
+  url: 'https://github.com/acme/shop/issues/42',
+  labels: [{ name: 'bug' }],
+  state: 'open',
+};
+
+test('a card is launched as a card of its board, with its prompt and worktree', () => {
+  assert.deepEqual(trelloItem(card, 'Haz la tarjeta {url}'), {
+    ref: { card: '6abb70733ab5a46e5b4f1f65' },
+    place: 'trello:b1',
+    title: 'Arreglar el login',
+    prompt: 'Haz la tarjeta https://trello.com/c/aB3xYz9q',
+    worktree: 'feature/142-arreglar-el-login',
+  });
+});
+
+test('an issue is launched as an issue of its repository, so two issues of one repository share the remembered choice', () => {
+  assert.deepEqual(githubItem(issue, 'Haz el issue {url} ({repo}#{number})'), {
+    ref: { issue: { repo: 'acme/shop', number: 42 } },
+    place: 'github:acme/shop',
+    title: 'Arreglar el login en móvil',
+    prompt: 'Haz el issue https://github.com/acme/shop/issues/42 (acme/shop#42)',
+    worktree: 'bugfix/42-arreglar-el-login-en-movil',
+  });
+  assert.equal(githubItem({ ...issue, number: 7, labels: [] }, '{url}').place, 'github:acme/shop');
+  assert.notEqual(githubItem({ ...issue, repo: 'acme/web' }, '{url}').place, 'github:acme/shop');
+});
+
+test("a link of github.com to an issue is that issue; one to a pull request, another site or an issue's sub-page is not", () => {
+  assert.deepEqual(issueFromHref('/acme/shop/issues/7'), { repo: 'acme/shop', number: 7 });
+  assert.deepEqual(issueFromHref('https://github.com/acme/shop/issues/7#issuecomment-1?x'), { repo: 'acme/shop', number: 7 });
+  assert.equal(issueFromHref('/acme/shop/pull/7'), null);
+  assert.equal(issueFromHref('https://example.com/acme/shop/issues/7'), null);
+  assert.equal(issueFromHref('/acme/shop/issues/7/linked_closing_reference'), null);
+  assert.equal(issueFromHref('javascript:alert(1)'), null);
+});
+
+test("only a repository's issue list gets a button on each row", () => {
+  assert.equal(isIssueList('/acme/shop/issues'), true);
+  assert.equal(isIssueList('/acme/shop/issues/'), true);
+  assert.equal(isIssueList('/acme/shop/issues/42'), false);
+  assert.equal(isIssueList('/acme/shop/pulls'), false);
+  assert.equal(isIssueList('/acme/shop'), false);
 });

@@ -3,7 +3,7 @@ import { bySpaceOrder, reindexed } from '../../shared/list-order.js';
 import type { ActionOp, ProjectList, SavedFolder, WorktreeList } from '../../shared/types.js';
 import { shPath, TmuxError } from './exec.js';
 import { WEB_SESSION_PREFIX, type HostMonitor } from './host.js';
-import { setTrelloExtension, updateKit } from './kit.js';
+import { setBrowserExtension, updateKit } from './kit.js';
 import { makeTempDir, TEMP_OPTION, tempSuffix } from './temp.js';
 
 const SESSION_ID = /^\$\d+$/;
@@ -87,10 +87,10 @@ export interface MachineFolders {
   command: string;
   /** Keeps a new list of the host's folders (a folder made with createFolder goes in). */
   save?: (folders: SavedFolder[]) => void;
-  /** Its kit keeps the Trello extension up to date: the folder it is in there. */
-  trelloExtension?: string;
+  /** Its kit keeps the browser extension up to date: the folder it is in there. */
+  browserExtension?: string;
   /** Keeps whether it does, once install.sh did it there: its folder, or null. */
-  saveTrelloExtension?: (dir: string | null) => void;
+  saveBrowserExtension?: (dir: string | null) => void;
 }
 
 /**
@@ -465,7 +465,7 @@ async function orderWindows(host: HostMonitor, session: string, windows: unknown
 }
 
 /** Actions that only read: the tree needs no refresh after them. */
-export const READ_ONLY_OPS: ReadonlySet<ActionOp['op']> = new Set(['listProjects', 'listWorktrees', 'listBranches', 'trelloExtension']);
+export const READ_ONLY_OPS: ReadonlySet<ActionOp['op']> = new Set(['listProjects', 'listWorktrees', 'listBranches', 'browserExtension']);
 
 /**
  * Runs one tree action on a host. Returns data for the client, if any. `latestRelease`
@@ -591,11 +591,15 @@ export async function runAction(
     case 'reboot':
       await reboot(host);
       return;
-    case 'updateKit':
-      return updateKit(host, latestRelease, !!machine.trelloExtension);
-    case 'trelloExtension': {
-      const res = await setTrelloExtension(host, action.on === true);
-      machine.saveTrelloExtension?.(res.dir);
+    case 'updateKit': {
+      // The kit says where the extension is: a new folder after the Trello extension was renamed.
+      const { extensionDir, ...res } = await updateKit(host, latestRelease, !!machine.browserExtension);
+      if (extensionDir && extensionDir !== machine.browserExtension) machine.saveBrowserExtension?.(extensionDir);
+      return res;
+    }
+    case 'browserExtension': {
+      const res = await setBrowserExtension(host, action.on === true);
+      machine.saveBrowserExtension?.(res.dir);
       return res;
     }
     default:
