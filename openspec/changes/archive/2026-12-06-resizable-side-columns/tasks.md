@@ -100,12 +100,14 @@
 ## 11. Human review
 <!-- ka-step: 9 -->
 
-- [ ] 11.1 Ask the user who reviews the pull request, and record the approval or that the user takes it as good.
+- [x] 11.1 Ask the user who reviews the pull request, and record the approval or that the user takes it as good.
+  - The owner takes PR #148 as good (asked in the session, 2026-12-06), after round 1 and the gate on `055b6f5`. Safari and a drag on a real computer stay on the owner's list.
 
 ## 12. features-check before the archive
 <!-- ka-step: 10 -->
 
-- [ ] 12.1 Run `ka features-check --strict` right before `/opsx:archive`; it exits 0.
+- [x] 12.1 Run `ka features-check --strict` right before `/opsx:archive`; it exits 0.
+  - 254 sections verified, exit 0.
 
 ## Workflow follow-up
 
