@@ -69,7 +69,7 @@ Alternative considered: `StaleCache` of `shared/stale-cache.ts`. It is in memory
 
 ### D4. One hook reads through the cache: show at once, then read again when stale or asked
 
-A hook in `TaskExplorer.tsx`, `useKept<T>(key, account, load)`, returns `{ value, at, error, reload, loading }`:
+A hook in `TaskExplorer.tsx`, `useKept<T>(key, account, load, isValue, slim)`, returns `{ value, at, error, reload, loading }`. `isValue` is the guard of D3 for what is read back, and `slim` cuts the descriptions before they are kept:
 
 - It shows the kept entry at once when `cachedEntry` gives one.
 - It calls `load()` when there is none or it is `stale`. On success it writes with `withEntry` and shows the new value and `at`.
@@ -94,7 +94,7 @@ export interface WorkItemDetail {
 }
 ```
 
-- `TrelloService.detail(cardId)` makes one call: `GET /cards/{id}` with `fields=desc`, `actions=commentCard`, `actions_limit=100`, `action_fields=data,date`, `action_memberCreator_fields=fullName,username`, `attachments=true`, `attachment_fields=name,url,date`, `checklists=all` and `checklist_fields=name`. Trello gives the comments newest first, so they are reversed. It refuses an id that is not 24 hex characters. A 404 becomes `TrelloNotFoundError` («Trello no encuentra la tarjeta»).
+- `TrelloService.detail(cardId)` makes one call: `GET /cards/{id}` with `fields=desc`, `actions=commentCard`, `actions_limit=100`, `action_fields=data,date`, `action_memberCreator_fields=fullName,username`, `attachments=true`, `attachment_fields=name,url,date`, `checklists=all` and `checklist_fields=name,pos`. Trello gives the comments newest first, so they are reversed, and the checklists and their items are put in the board's order by `pos`. It refuses an id that is not 24 hex characters. A 404 becomes `TrelloNotFoundError` («Trello no encuentra la tarjeta»).
 - `GitHubService.detail(repo, number)` reads `GET /repos/{repo}/issues/{n}` and `GET /repos/{repo}/issues/{n}/comments?per_page=100` in parallel. GitHub gives the comments oldest first. It refuses a pull request (`GitHubPullRequestError`) and a reference `parseIssueRef` rejects, and maps a 404 as `issue()` does.
 
 The routes sit next to the explorer's others in `index.ts` and answer errors through `itemError`. Neither service caches the detail; the panel reads it when the step opens.

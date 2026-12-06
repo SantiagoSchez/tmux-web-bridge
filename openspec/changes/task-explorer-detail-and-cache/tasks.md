@@ -72,7 +72,7 @@
 ## 10. Review loop
 <!-- ka-step: 6 -->
 
-- [ ] 10.1 Run `/opsx:verify` and fix what it reports through the artifacts.
+- [x] 10.1 Run `/opsx:verify` and fix what it reports through the artifacts.
 - [ ] 10.2 Run `/ka:adversarial-review task-explorer-detail-and-cache`: it applies because the change has a spec delta. Record its block with `ka review-rounds record <file> --source pre-pr`, ask its questions, and fix its blockers through the artifacts.
 - [ ] 10.3 Open the pull request with `/ka:commit --pr`.
 - [ ] 10.4 Run `/ka:review-pr` in rounds until `ka review-rounds gate` passes, and send the pending suggestions to `ka-evaluator`.
@@ -87,7 +87,7 @@
 ## 12. E2E pipeline
 <!-- ka-step: 8 -->
 
-- [ ] 12.1 The project has no E2E suite: this step does not apply.
+- [x] 12.1 The project has no E2E suite: this step does not apply.
 
 ## 13. Human review
 <!-- ka-step: 9 -->
