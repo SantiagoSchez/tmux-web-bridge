@@ -54,6 +54,22 @@
         "question": 0,
         "nitpick": 0
       }
+    },
+    {
+      "n": 4,
+      "budgetRound": 3,
+      "mode": "final",
+      "sha": "6129c82c7939b961eb7d41a24ff74b2485f77780",
+      "counted": true,
+      "source": "review-pr",
+      "at": "2026-12-06T20:53:26.636Z",
+      "counts": {
+        "critical": 0,
+        "required": 0,
+        "suggestion": 2,
+        "question": 0,
+        "nitpick": 0
+      }
     }
   ],
   "findings": [
@@ -96,7 +112,7 @@
       "followUp": null
     },
     {
-      "line": 131,
+      "line": 142,
       "category": "reliability",
       "id": "R1-03",
       "severity": "SUGGESTION",
@@ -106,12 +122,12 @@
       "origin": "introduced",
       "round": 1,
       "sha": "69cb0314819f10266c5d6745953974bd2f45fb69",
-      "state": "open",
+      "state": "dropped",
       "fixedIn": null,
       "reopened": 0,
       "reason": null,
-      "score": null,
-      "scoreReason": null,
+      "score": 3,
+      "scoreReason": "Correct but only possible: nothing in composerSend/detect can throw today, and the fix is a small reorder inside submit, better done now or never than as a work item.",
       "followUp": null
     },
     {
@@ -129,8 +145,8 @@
       "fixedIn": null,
       "reopened": 0,
       "reason": null,
-      "score": null,
-      "scoreReason": null,
+      "score": 5,
+      "scoreReason": "Valid against the web standards' shared/ pure-logic pattern, but what remains untested is about ten lines of cover timing whose failure is a brief visual glitch; the column count it came with is already extracted and tested.",
       "followUp": null
     },
     {
@@ -182,8 +198,8 @@
       "origin": "introduced",
       "round": 2,
       "sha": "e1bb0a8b74221d903eba9078ce854920277fbfb7",
-      "state": "open",
-      "fixedIn": null,
+      "state": "fixed",
+      "fixedIn": 4,
       "reopened": 0,
       "reason": null,
       "score": null,

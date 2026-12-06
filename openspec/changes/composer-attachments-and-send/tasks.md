@@ -65,7 +65,7 @@
   - [x] 8.2.2 R1-06: write the combining-mark range of `uploadName` in `shared/composer.ts` as `\u0300-\u036f`; `pnpm --filter server test` still passes
   - [x] 8.2.3 Run `/opsx:verify`, then commit with `/ka:commit` once `pnpm --filter server test`, `pnpm --filter server typecheck` and `pnpm --filter web typecheck` pass. Done: the five requirements are implemented and D1 to D7 followed; «A hub slower than the limit» was checked by reading `composerSend` and `detect`, not by hand; 890 server tests pass, both typechecks clean
 - [x] 8.3 Open the pull request with `/ka:commit --pr`. Done: PR #156
-- [ ] 8.4 Run `/ka:review-pr` in rounds until `ka review-rounds gate` passes, and send the pending suggestions to `ka-evaluator`. Round 1 at e1bb0a8: R1-01, R1-02, R1-05 and R1-06 resolved; R2-01 (REQUIRED: markers wider than the textarea push the text out of sight) fixed in 8.4.1 to 8.4.3 and, after round 2 at f95a9c2 found it still open on screens of pixel ratio 1 and 2, in 8.4.4 and 8.4.5; this also fixes the pre-existing suggestion R2-02 (the line count after the markers change)
+- [x] 8.4 Run `/ka:review-pr` in rounds until `ka review-rounds gate` passes, and send the pending suggestions to `ka-evaluator`. Round 2 at f95a9c2 kept R2-01 open (dpr 1 and 2); round 3 at 6129c82 approved with R2-01 resolved, and the gate passed on 6129c82. `ka-evaluator` scored R1-04 5 (listed in the final comment of PR #156) and R1-03 3 (dropped); none reached 8. Round 1 at e1bb0a8: R1-01, R1-02, R1-05 and R1-06 resolved; R2-01 (REQUIRED: markers wider than the textarea push the text out of sight) fixed in 8.4.1 to 8.4.3 and, after round 2 at f95a9c2 found it still open on screens of pixel ratio 1 and 2, in 8.4.4 and 8.4.5; this also fixes the pre-existing suggestion R2-02 (the line count after the markers change)
   - [x] 8.4.1 R2-01: write failing tests in `server/src/composer.test.ts` for `markerLayout` of `shared/composer.ts`: the columns of `[Image #1]` and an uploaded `captura.png` (icon, label and a space each); no row of their own while they leave room; a row of their own when they take the text area's columns or more (four images in 45 columns). See them fail, then implement `markerLayout`
   - [x] 8.4.2 R2-01, R2-02: add `cellW` to `ComposerPlace` (set by `TerminalView`), and in `Composer.tsx` measure the textarea's columns, use `markerLayout` for the indent or the top padding of one row, and measure the line count again when the layout changes. Check by hand against the isolated hub at a phone's width with `[Image #1]` to `[Image #4]` in a 51-column pane: typing «mira estas» shows it on the row under the markers, the textarea's `scrollWidth` equals its `clientWidth`, and the composer is one row higher; with one image the text still starts right after it. Done against the isolated hub at 390×844 with touch (a 51-column pane, the textarea 276 px wide): with `[Image #1]` to `[Image #4]` the textarea had a 15 px top padding and no indent, «mira estas» showed on the row under the markers, `scrollWidth` 276 equalled `clientWidth` 276, the composer was two rows high (30 px) and the page 390 px wide; with `[Image #1]` alone, a 13 `ch` indent on the same row and one row high. R2-02: with «mira estasmira» written, an `[Image #2]` arriving in the box (no key in the composer) took the indent to 26 `ch` and the composer to two rows at once
   - [x] 8.4.3 Run `/opsx:verify`, then commit with `/ka:commit` once `pnpm --filter server test`, `pnpm --filter server typecheck` and `pnpm --filter web typecheck` pass. Done: six requirements implemented, D1 to D8 followed; 892 server tests pass, both typechecks clean
@@ -76,15 +76,15 @@
 
 <!-- ka-step: 7 -->
 
-- [ ] 9.1 Run `/ka:update-features composer-attachments-and-send` for the changed `claude-composer` requirements
-- [ ] 9.2 Run `ka features-check --strict` and verify that it exits 0
-- [ ] 9.3 Commit the catalogue with `/ka:commit`
+- [x] 9.1 Run `/ka:update-features composer-attachments-and-send` for the changed `claude-composer` requirements. Done: four new sections in «Campo de texto propio» (El envío no se ve en la caja; Los adjuntos, con su icono y un nombre corto; El texto empieza después de los adjuntos; Los adjuntos no se quedan los toques) and two rewritten (El campo nunca se queda el texto de la caja; Los adjuntos se quedan en la caja)
+- [x] 9.2 Run `ka features-check --strict` and verify that it exits 0. Done: exit 0, 285 sections verified
+- [x] 9.3 Commit the catalogue with `/ka:commit`
 
 ## 10. Green E2E pipeline run
 
 <!-- ka-step: 8 -->
 
-- [ ] 10.1 The project has no E2E suite, so this step does not apply. Record it here
+- [x] 10.1 The project has no E2E suite, so this step does not apply. Record it here. Recorded: not applicable
 
 ## 11. Human review
 
