@@ -1,0 +1,107 @@
+{
+  "version": 1,
+  "pr": null,
+  "budget": {
+    "maxRounds": 3,
+    "extensions": [],
+    "resets": []
+  },
+  "rounds": [
+    {
+      "n": 1,
+      "budgetRound": null,
+      "mode": "full",
+      "sha": "8b79f78c646afbd6386387736429e168764eb262",
+      "counted": false,
+      "source": "pre-pr",
+      "at": "2026-12-06T21:18:50.291Z",
+      "counts": {
+        "critical": 0,
+        "required": 1,
+        "suggestion": 1,
+        "question": 1,
+        "nitpick": 1
+      }
+    }
+  ],
+  "findings": [
+    {
+      "line": 108,
+      "category": "correctness",
+      "id": "R1-01",
+      "severity": "REQUIRED",
+      "path": "web/src/components/Explorer.tsx",
+      "symbol": "Explorer",
+      "title": "With an explorer preview open, Escape closes the preview and not the open drop-down list (capture listener stops it before Select)",
+      "origin": "introduced",
+      "round": 1,
+      "sha": "8b79f78c646afbd6386387736429e168764eb262",
+      "state": "open",
+      "fixedIn": null,
+      "reopened": 0,
+      "reason": null,
+      "score": null,
+      "scoreReason": null,
+      "followUp": null
+    },
+    {
+      "line": 155,
+      "category": "ux",
+      "id": "R1-02",
+      "severity": "SUGGESTION",
+      "path": "web/src/components/Select.tsx",
+      "symbol": "ListSelect",
+      "title": "The list closes on any element's scroll, including the app's own scrollIntoView in the tree, not only scrolls under the drop-down",
+      "origin": "introduced",
+      "round": 1,
+      "sha": "8b79f78c646afbd6386387736429e168764eb262",
+      "state": "open",
+      "fixedIn": null,
+      "reopened": 0,
+      "reason": null,
+      "score": null,
+      "scoreReason": null,
+      "followUp": null
+    },
+    {
+      "line": 124,
+      "category": "ux",
+      "id": "R1-03",
+      "severity": "REQUIRED",
+      "path": "web/src/shortcuts.ts",
+      "symbol": "bindShortcuts",
+      "title": "The board shortcut closes the board and discards an open task form, and opens the board under an open sheet: intended?",
+      "origin": "introduced",
+      "round": 1,
+      "sha": "8b79f78c646afbd6386387736429e168764eb262",
+      "state": "open",
+      "fixedIn": null,
+      "reopened": 0,
+      "reason": "The owner wants the board shortcut to do nothing while a dialog, a sheet, the board's task form or its explorer is open, like the quick note",
+      "score": null,
+      "scoreReason": null,
+      "followUp": null
+    },
+    {
+      "line": 45,
+      "category": "correctness",
+      "id": "R1-04",
+      "severity": "NITPICK",
+      "path": "shared/dropdown.ts",
+      "symbol": "dropdownPlacement",
+      "title": "The above branch returns a negative maxHeight when the room above is negative; the below branch clamps it at 0",
+      "origin": "introduced",
+      "round": 1,
+      "sha": "8b79f78c646afbd6386387736429e168764eb262",
+      "state": "open",
+      "fixedIn": null,
+      "reopened": 0,
+      "reason": null,
+      "score": null,
+      "scoreReason": null,
+      "followUp": null
+    }
+  ],
+  "escapes": [],
+  "outcome": null
+}

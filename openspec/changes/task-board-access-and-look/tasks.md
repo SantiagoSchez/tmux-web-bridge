@@ -94,9 +94,16 @@
 <!-- ka-step: 6 -->
 
 - [x] 10.1 Run `/opsx:verify` and fix what it reports through the artifacts. Done: every requirement of the four spec deltas has its code, and the remaining tasks are the later steps'. One divergence: «The focus goes back to the drop-down» asks for the focus back after a click outside, and the list left it on the page. D6 now says the press outside moves no focus and clicks nothing, and `Select` gives the focus back to the trigger; checked by hand with a click on the dialog's backdrop and on its «Nombre» field (the field gets no focus, the trigger has it)
-- [ ] 10.2 Run `/ka:adversarial-review task-board-access-and-look`: it applies because the change has a spec delta. Record it with `ka review-rounds record <file> --source pre-pr`, ask its questions, and fix its blockers through the artifacts
-- [ ] 10.3 Open the pull request with `/ka:commit --pr`
-- [ ] 10.4 Run `/ka:review-pr` in rounds until `ka review-rounds gate` passes, and send the pending suggestions to `ka-evaluator`
+- [x] 10.2 Run `/ka:adversarial-review task-board-access-and-look`: it applies because the change has a spec delta. Record it with `ka review-rounds record <file> --source pre-pr`, ask its questions, and fix its blockers through the artifacts. Done: one REQUIRED (R1-01, Escape with an explorer preview open closes the preview and not the list), one QUESTION (R1-03, the board shortcut with a form or a sheet open), escalated on the owner's answer that it must do nothing then, one SUGGESTION and one NITPICK. The spec deltas, D1 and D7 now describe the fix, done by 10.3 to 10.6
+- [x] 10.3 Fix R1-01: export `dropdownOpen()` from `web/src/components/Select.tsx` (true while any panel list is open, counted by an effect of `ListSelect`), and make the explorer's capture-phase Escape listener in `Explorer.tsx` return without acting while it is true; verify with `pnpm --filter web typecheck`
+- [x] 10.4 Fix R1-03: in `bindShortcuts`, after claiming the board shortcut, do nothing while `dialog`, `sheet`, `fileViewer` or `taskLayer` is set; update the function's comment; verify with `pnpm --filter web typecheck`
+- [x] 10.5 Check both by hand against the isolated hub: in Ajustes › Carpetas with two machines and a file in preview, Escape with the machine list open closes the list and keeps the preview, and a second Escape closes the preview; on the board with the explorer open, and over a window with Ajustes open, the board shortcut does nothing; with nothing open it still opens and closes the board. Write what each check showed in this task. Done (the isolated hub with a second, offline machine, so Ajustes › Carpetas shows its machine drop-down; the preview was of a test file of the hub's test folder):
+  - Ajustes › Carpetas, «Añadir carpeta» with `LEEME.txt` in preview and the machine list open: the first Escape closes the list (the focus back on the drop-down) and the preview stays; the second Escape closes the preview and the settings stay
+  - On the board with its explorer open, Ctrl+Shift+L leaves the board and the explorer as they are; Escape closes the explorer, and Ctrl+Shift+L then closes the board back to the window
+  - Over a window with Ajustes open, Ctrl+Shift+L does nothing: the window and Ajustes stay
+- [ ] 10.6 Commit the fix with `/ka:commit` once `pnpm --filter server test`, `pnpm --filter server typecheck` and `pnpm --filter web typecheck` pass
+- [ ] 10.7 Open the pull request with `/ka:commit --pr`
+- [ ] 10.8 Run `/ka:review-pr` in rounds until `ka review-rounds gate` passes, and send the pending suggestions to `ka-evaluator`
 
 ## 11. Update the feature catalogue
 

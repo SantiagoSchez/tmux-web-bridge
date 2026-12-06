@@ -6,6 +6,17 @@ import { finePointer } from '../prefs';
 
 export type { SelectOption };
 
+/** How many of the panel's lists are open (one, unless a list outlives its closing render). */
+let openLists = 0;
+
+/**
+ * Whether a drop-down's list is open: a listener that catches Escape on its way down, before
+ * the list's own (the explorer's preview), lets it reach the list instead.
+ */
+export function dropdownOpen(): boolean {
+  return openLists > 0;
+}
+
 interface SelectProps {
   value: string;
   options: SelectOption[];
@@ -103,6 +114,12 @@ function ListSelect(p: SelectProps) {
   useEffect(() => {
     if (p.disabled && open) close(false);
   }, [p.disabled]);
+
+  useEffect(() => {
+    if (!open) return;
+    openLists++;
+    return () => void openLists--;
+  }, [open]);
 
   // Placed when it opens and whenever the search changes its height.
   useLayoutEffect(() => {

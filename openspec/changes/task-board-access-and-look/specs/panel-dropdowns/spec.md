@@ -58,6 +58,12 @@ A drop-down with the focus SHALL open its list with Enter, Space, Alt+↓ or ↓
 - **WHEN** the owner presses Escape
 - **THEN** the list closes, the form stays open, and the drop-down keeps its value
 
+#### Scenario: Escape beside a file preview
+
+- **GIVEN** Ajustes › Carpetas with a file of the explorer in preview and the machine list open
+- **WHEN** the owner presses Escape
+- **THEN** the list closes and the preview stays
+
 ### Requirement: The focus goes back to the drop-down
 
 When the panel's list closes, by a choice, Escape or a click outside, the focus SHALL go back to its drop-down. A Tab SHALL close the list and move the focus on to the next field.

@@ -15,6 +15,8 @@ The panel SHALL answer these shortcuts, before the terminal sees the key, with t
 | «Tareas» board | ⌃⌥T | Ctrl+Shift+L |
 | Dictation | Ctrl+Shift+Space | Ctrl+Shift+Space |
 
+The «Tareas» board shortcut SHALL open the board, or close it when it is open, closing the search first when it is open. It SHALL do nothing while a dialog, a sheet, the file viewer, or the explorer or a task form over the board is open, so nothing typed in them is lost.
+
 #### Scenario: Search outside the Mac
 
 - **GIVEN** the panel on a Linux computer with the default shortcuts
@@ -50,6 +52,12 @@ The panel SHALL answer these shortcuts, before the terminal sees the key, with t
 - **GIVEN** the search open on a Mac with the default shortcuts
 - **WHEN** the owner presses ⌃⌥T
 - **THEN** the search closes and the «Tareas» board opens
+
+#### Scenario: The board shortcut with a task form open
+
+- **GIVEN** the «Tareas» board on a Mac with the default shortcuts, and a task form open over it with a prompt being written
+- **WHEN** the owner presses ⌃⌥T
+- **THEN** nothing happens: the form stays open with its prompt, over the board
 
 ### Requirement: The «Atajos» settings section
 
