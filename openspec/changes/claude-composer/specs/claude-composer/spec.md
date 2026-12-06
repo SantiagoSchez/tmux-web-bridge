@@ -170,13 +170,19 @@ When the pane is not in a state that takes an Enter (Claude Code working, a perm
 
 ### Requirement: Pasting without Enter
 
-The owner SHALL be able to paste the composer's text without Enter: with Alt+Enter on a computer, and with a long press of the send button on any device. The text SHALL go into Claude Code's box, the composer SHALL step aside and the terminal SHALL take the keyboard, so the owner reviews it in the pane and sends it there.
+The owner SHALL be able to paste the composer's text without Enter: with Alt+Enter on a computer, and with a long press of the send button on any device. The text SHALL go into Claude Code's box, the composer SHALL step aside and the terminal SHALL take the keyboard, so the owner reviews it in the pane and sends it there. A text Claude Code collapses into a `[Pasted text #N]` marker leaves the box with only a marker, so the composer shows again with it fixed at its start.
 
 #### Scenario: Alt+Enter
 
 - **GIVEN** a computer with «revisa el login» in the composer
 - **WHEN** the owner presses Alt+Enter
 - **THEN** «revisa el login» shows in Claude Code's box, nothing is sent, the composer is hidden and the next key reaches the terminal
+
+#### Scenario: A long text collapsed by Claude Code
+
+- **GIVEN** fifty lines in the composer
+- **WHEN** the owner presses Alt+Enter and Claude Code collapses them into `[Pasted text #1 +50 lines]`
+- **THEN** the composer shows again empty with `[Pasted text #1 +50 lines]` fixed at its start, and Enter sends it
 
 #### Scenario: Long press on a phone
 
@@ -215,6 +221,12 @@ The attachment markers in Claude Code's box (`[Image #N]`, `[Pasted text #N]` an
 - **GIVEN** a phone whose pane is 48 columns wide
 - **WHEN** the owner attaches a PDF and Claude Code wraps its uploaded path over two rows of the box
 - **THEN** the whole path shows fixed at the start of the composer, and the composer shows
+
+#### Scenario: A held Backspace
+
+- **GIVEN** `[Image #1]` fixed at the start of the composer, holding «ab»
+- **WHEN** the owner holds Backspace down
+- **THEN** «ab» is deleted, the repeats stop at the empty composer and `[Image #1]` stays until Backspace is pressed again
 
 #### Scenario: Removing the image
 
@@ -255,6 +267,28 @@ On a computer, with the composer focused: Enter SHALL send, Shift+Enter SHALL ad
 - **GIVEN** a computer with the composer showing and the terminal focused after a click on it
 - **WHEN** the owner types «h»
 - **THEN** «h» appears in the composer, which takes the focus, and nothing reaches the pane
+
+### Requirement: The tmux prefix and the key after it
+
+The tmux prefix of the pane's machine SHALL reach tmux from the composer, even when it is a key the composer otherwise keeps (Ctrl+A off a Mac), and the key typed after it SHALL go to the terminal, whether the composer or the terminal has the focus. The key bar's prefix button and its sticky Ctrl and Alt SHALL do the same with the next key. The composer SHALL take the keyboard back once that key is sent.
+
+#### Scenario: The prefix from the composer
+
+- **GIVEN** a computer off a Mac with the composer focused holding «revisa», on a machine whose tmux prefix is Ctrl+A
+- **WHEN** the owner presses Ctrl+A and then «c»
+- **THEN** tmux opens a new window, the composer still holds «revisa» and has the focus again
+
+#### Scenario: The prefix typed on the terminal
+
+- **GIVEN** a computer with the composer showing and the terminal focused
+- **WHEN** the owner presses Ctrl+B and then «n»
+- **THEN** tmux moves to the next window and «n» is not written into the composer
+
+#### Scenario: The key bar's Ctrl on a phone
+
+- **GIVEN** a phone typing in the composer
+- **WHEN** the owner taps the key bar's Ctrl and then types «r» on the on-screen keyboard
+- **THEN** Claude Code receives Ctrl+R, the composer holds what it held, and the keyboard stays up in the composer
 
 ### Requirement: Typing on a phone
 

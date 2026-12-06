@@ -42,6 +42,8 @@ interface Props {
   font: { family: string; size: number; background: string; foreground: string };
   /** The textarea, for the terminal to hand it the keyboard. */
   inputRef: RefObject<HTMLTextAreaElement | null>;
+  /** The bytes of the machine's tmux prefix, which composerKey always sends to the terminal. */
+  tmuxPrefix: string;
   /** Bytes for the pane: the keys the composer leaves to Claude Code (composerKey). */
   onTerminal: (seq: string) => void;
   /** The text went into Claude Code's box without Enter: the composer steps aside and the terminal takes the keyboard. */
@@ -54,7 +56,7 @@ interface Props {
  * Enter only when Claude Code takes it. Mounted by TerminalView only while composerShows finds
  * the box, keyed by pane.
  */
-export function Composer({ host, pane, place, markers, prompt, font, inputRef, onTerminal, onPasted }: Props) {
+export function Composer({ host, pane, place, markers, prompt, font, inputRef, tmuxPrefix, onTerminal, onPasted }: Props) {
   const [value, setValue] = useState(() => draftOf(host, pane));
   const [lines, setLines] = useState(1);
   const [busy, setBusy] = useState(false);
@@ -119,7 +121,7 @@ export function Composer({ host, pane, place, markers, prompt, font, inputRef, o
   const onKeyDown = (e: KeyboardEvent) => {
     const el = e.currentTarget as HTMLTextAreaElement;
     // While a send is on its way the composer is not empty for its keys: a second Enter must not reach Claude Code.
-    const action = composerKey(e, { empty: el.value === '' && !busy, selection: el.selectionStart !== el.selectionEnd, mac: isMac, touch: isTouch });
+    const action = composerKey(e, { empty: el.value === '' && !busy, selection: el.selectionStart !== el.selectionEnd, mac: isMac, touch: isTouch, prefix: tmuxPrefix });
     if (action.kind === 'keep') return;
     e.preventDefault();
     e.stopPropagation();

@@ -139,6 +139,8 @@ export interface ComposerKeyEvent {
   shiftKey: boolean;
   metaKey: boolean;
   isComposing: boolean;
+  /** The key is held down and repeating. */
+  repeat: boolean;
 }
 
 /** The composer when the key is pressed. */
@@ -150,6 +152,8 @@ export interface ComposerKeyContext {
   mac: boolean;
   /** A touch device: Enter is a new line, and the send button sends. */
   touch: boolean;
+  /** The bytes of the tmux prefix of the pane's machine (Ctrl+B: `\x02`), which always goes to tmux. */
+  prefix: string;
 }
 
 /** Send with Enter (when Claude Code takes it), paste without Enter, send the bytes to the terminal, or let the textarea have the key. */
@@ -164,32 +168,50 @@ function keepsCtrl(letter: string, selection: boolean): boolean {
 }
 
 /**
+ * The bytes of a Ctrl combination with a letter or Space, or null for any other key. The letter is
+ * read by its key position (`code`), so other keyboard layouts behave as a Latin one.
+ */
+export function ctrlSeq(e: ComposerKeyEvent): string | null {
+  if (!e.ctrlKey || e.altKey || e.metaKey) return null;
+  if (e.code === 'Space') return '\x00';
+  const letter = /^Key([A-Z])$/.exec(e.code)?.[1].toLowerCase() ?? (/^[a-z]$/i.test(e.key) ? e.key.toLowerCase() : null);
+  return letter ? applyMods(letter, true, false) : null;
+}
+
+/**
  * What a key does in the composer. Enter sends (a new line on a touch device, and during a
  * keyboard's composition); from an empty composer it is Enter for the terminal, which sends the
  * box's attachments alone. Shift+Enter is a new line, Alt+Enter pastes without Enter. Esc, Tab,
  * Shift+Tab and Ctrl with a letter go to the terminal, so Claude Code still gets its keys; off a
  * Mac, Ctrl keeps the editing keys (`keepsCtrl`), on a Mac Cmd has them and every Ctrl+letter goes,
  * Ctrl+V included (Claude Code reads the Mac's clipboard). ↑, ↓ and Backspace go only from an empty
- * composer: the history, and the last attachment marker. The letter of a Ctrl combination is
- * read by its key position (`code`), so other keyboard layouts behave as a Latin one.
+ * composer, and never when repeating: the history, and the last attachment marker, one press at a
+ * time. The machine's tmux prefix always goes, before the Ctrl keys the composer keeps (`ctrlSeq`).
  */
 export function composerKey(e: ComposerKeyEvent, c: ComposerKeyContext): ComposerKey {
   if (e.isComposing || e.metaKey) return KEEP;
   if (e.key === 'Enter') {
     if (c.touch || e.shiftKey || e.ctrlKey) return KEEP;
     if (e.altKey) return { kind: 'paste' };
-    // Nothing to paste: Enter for Claude Code, which sends the attachments in its box alone.
-    return c.empty ? terminal('\r') : { kind: 'send' };
+    if (!c.empty) return { kind: 'send' };
+    // Nothing to paste: Enter for Claude Code, which sends the attachments in its box alone, once.
+    return e.repeat ? KEEP : terminal('\r');
   }
   if (e.key === 'Escape') return terminal(keySeq('esc'));
   if (e.key === 'Tab' && !e.ctrlKey && !e.altKey) return terminal(keySeq(e.shiftKey ? 'shiftTab' : 'tab'));
   if (c.empty && !e.ctrlKey && !e.altKey && !e.shiftKey) {
+    if (e.repeat) return KEEP;
     if (e.key === 'ArrowUp') return terminal(keySeq('up'));
     if (e.key === 'ArrowDown') return terminal(keySeq('down'));
     if (e.key === 'Backspace') return terminal(keySeq('backspace'));
   }
-  if (!e.ctrlKey || e.altKey) return KEEP;
-  const letter = /^Key([A-Z])$/.exec(e.code)?.[1].toLowerCase() ?? (/^[a-z]$/i.test(e.key) ? e.key.toLowerCase() : null);
-  if (!letter || (!c.mac && keepsCtrl(letter, c.selection))) return KEEP;
-  return terminal(applyMods(letter, true, false));
+  const seq = ctrlSeq(e);
+  if (!seq) return KEEP;
+  if (seq === c.prefix) return terminal(seq);
+  // Ctrl+Space is the input method's switch when it is not the prefix.
+  if (seq === '\x00') return KEEP;
+  // The letter back from its control byte (0x01 is a): what keepsCtrl checks.
+  const letter = String.fromCharCode(seq.charCodeAt(0) + 96);
+  if (!c.mac && keepsCtrl(letter, c.selection)) return KEEP;
+  return terminal(seq);
 }

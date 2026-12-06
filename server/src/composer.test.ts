@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import { composerKey, composerShows, findInputBox } from '../../shared/composer.js';
+import { composerKey, composerShows, ctrlSeq, findInputBox } from '../../shared/composer.js';
 import { keySeq } from '../../shared/keybar.js';
 
 /**
@@ -165,12 +165,12 @@ test('no composer while a choice menu is on screen, even with a box drawn under 
 });
 
 /** A key pressed in the composer: plain unless the test says otherwise; code from the letter, as a Latin layout gives it. */
-function key(k: string, mods: { ctrl?: boolean; alt?: boolean; shift?: boolean; meta?: boolean; composing?: boolean; code?: string } = {}) {
-  const code = mods.code ?? (/^[a-z]$/i.test(k) ? `Key${k.toUpperCase()}` : k);
-  return { key: k, code, ctrlKey: !!mods.ctrl, altKey: !!mods.alt, shiftKey: !!mods.shift, metaKey: !!mods.meta, isComposing: !!mods.composing };
+function key(k: string, mods: { ctrl?: boolean; alt?: boolean; shift?: boolean; meta?: boolean; composing?: boolean; repeat?: boolean; code?: string } = {}) {
+  const code = mods.code ?? (/^[a-z]$/i.test(k) ? `Key${k.toUpperCase()}` : k === ' ' ? 'Space' : k);
+  return { key: k, code, ctrlKey: !!mods.ctrl, altKey: !!mods.alt, shiftKey: !!mods.shift, metaKey: !!mods.meta, isComposing: !!mods.composing, repeat: !!mods.repeat };
 }
-/** A composer on a Linux computer holding text, nothing selected. */
-const linux = { empty: false, selection: false, mac: false, touch: false };
+/** A composer on a Linux computer holding text, nothing selected, on a machine with tmux's default prefix (Ctrl+B). */
+const linux = { empty: false, selection: false, mac: false, touch: false, prefix: '\x02' };
 const toTerminal = (seq: string) => ({ kind: 'terminal', seq });
 const keep = { kind: 'keep' };
 
@@ -198,6 +198,29 @@ test('Esc, Tab and Shift+Tab go to the terminal, whatever the composer holds', (
   assert.deepEqual(composerKey(key('Escape'), linux), toTerminal(keySeq('esc')));
   assert.deepEqual(composerKey(key('Tab'), linux), toTerminal(keySeq('tab')));
   assert.deepEqual(composerKey(key('Tab', { shift: true }), linux), toTerminal(keySeq('shiftTab')));
+});
+
+test('a held key does not repeat into the terminal from an empty composer', () => {
+  const empty = { ...linux, empty: true };
+  for (const k of ['Backspace', 'ArrowUp', 'ArrowDown', 'Enter']) {
+    assert.deepEqual(composerKey(key(k, { repeat: true }), empty), keep, k);
+  }
+  assert.deepEqual(composerKey(key('Escape', { repeat: true }), empty), toTerminal(keySeq('esc')));
+});
+
+test("the machine's tmux prefix reaches the terminal, even when it is a key the composer keeps", () => {
+  assert.deepEqual(composerKey(key('a', { ctrl: true }), { ...linux, prefix: '\x01' }), toTerminal('\x01'));
+  assert.deepEqual(composerKey(key('a', { ctrl: true }), linux), keep);
+  assert.deepEqual(composerKey(key(' ', { ctrl: true }), { ...linux, prefix: '\x00' }), toTerminal('\x00'));
+  assert.deepEqual(composerKey(key(' ', { ctrl: true }), linux), keep);
+});
+
+test('ctrlSeq reads a Ctrl combination by its key position, as composerKey does', () => {
+  assert.equal(ctrlSeq(key('b', { ctrl: true })), '\x02');
+  assert.equal(ctrlSeq(key('и', { ctrl: true, code: 'KeyB' })), '\x02');
+  assert.equal(ctrlSeq(key(' ', { ctrl: true })), '\x00');
+  assert.equal(ctrlSeq(key('b')), null);
+  assert.equal(ctrlSeq(key('b', { ctrl: true, alt: true })), null);
 });
 
 test('↑, ↓ and Backspace go to the terminal only with the composer empty', () => {

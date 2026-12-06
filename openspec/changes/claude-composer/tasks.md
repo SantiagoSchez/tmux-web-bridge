@@ -76,6 +76,17 @@
   - Checked against Claude Code 2.1.337: with only `[Image #1]` the send button is enabled and Enter sends the image alone; with `/api/paste`'s answer held back 3 s in the page, the composer and its draft are empty 1.5 s after sending and the message reaches Claude Code once; with a 502 held back 1.5 s and «y el logout» typed meanwhile, the composer and its draft hold «revisa el login», a line break and «y el logout»; 40 words typed one by one over the 19 s Claude Code worked on a poem all stayed in the composer (391 characters) and its box stayed empty.
 - [x] 6A.6 Run `pnpm --filter web typecheck`, `pnpm --filter server test` and `pnpm --filter server typecheck`; commit the group with `/ka:commit`.
 
+## 6B. Fixes from the first review round of PR #150
+
+- [x] 6B.1 R2-02 (D9): `ComposerKeyEvent` gets `repeat`; a repeated ↑, ↓, Backspace or Enter from an empty composer is `keep`. Test first.
+- [x] 6B.2 R2-01 (D9): `ComposerKeyContext` gets `prefix` (the machine's prefix bytes) and `composerKey` sends it to the terminal before the kept Ctrl keys; `ctrlSeq(e)` is exported for `TerminalView`. Test first.
+- [x] 6B.3 R2-01 (D12): `TerminalView` arms «the next key goes to the terminal» on the prefix from the composer, from the terminal and from the key bar, and on a sticky Ctrl or Alt set while the composer shows; armed from the composer it moves the focus to the terminal (the proxy on touch), the letter redirect stands aside, and the first key sent disarms it and gives the composer the keyboard back.
+- [x] 6B.4 Check by hand in the isolated hub: Ctrl+B then «c» from the composer and from the focused terminal opens a tmux window and the composer keeps its text and focus; a held Backspace stops at `[Image #1]`; on the 390 px touch browser, the key bar's Ctrl then «r» reaches Claude Code and the composer gets the keyboard back.
+  - Checked: Ctrl+B then «c» from the composer opened a tmux window; back on Claude Code's window, the composer showed its text «revisa» with the focus. From the focused terminal, Ctrl+B then «n» (not «c», which leaves the client on the new window) changed window and wrote nothing into the composer, and the next letter went into it. A repeated Backspace left `[Image #1]` in place and one press removed it. On touch, the key bar's Ctrl then «r» opened Claude Code's history search, and after Esc the composer came back with «hola» and the focus; Ctrl then «l» gave the focus back at once.
+- [x] 6B.5 Changelog: the description ends with a period (R2 nitpick), through `/ka:changelog`.
+  - `ka changelog add` strips the final period, and no pending entry carries one, so the nitpick changes nothing. The rewrite through `/ka:changelog` updated the description instead: the tmux prefix goes to Claude Code's pane and the Ctrl editing shortcuts stay in the composer.
+- [x] 6B.6 Run `pnpm --filter web typecheck`, `pnpm --filter server test` and `pnpm --filter server typecheck`; commit the group with `/ka:commit`.
+
 ## 7. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
 
