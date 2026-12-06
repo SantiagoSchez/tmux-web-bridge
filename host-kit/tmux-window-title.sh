@@ -51,8 +51,13 @@ SELF="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/$(basename "${BASH_SOURCE[0]
 
 set -u
 
-# Fuera de tmux no hay nada que hacer (hooks de Claude en una terminal suelta).
-[ -n "${TMUX:-}" ] || exit 0
+# Fuera de tmux no hay nada que hacer (hooks de Claude en una terminal suelta). task-done
+# lo ejecuta un agente que espera respuesta: a él se le dice, con error.
+if [ -z "${TMUX:-}" ]; then
+    [ "${1:-}" = task-done ] || exit 0
+    echo "task-done: no estás dentro de tmux, así que no hay tarea del tablero en este panel" >&2
+    exit 1
+fi
 
 # Un directorio por servidor tmux, para que los ids de panel (%1, %2...) de un
 # servidor anterior no se confundan con los actuales. Cada fichero contiene

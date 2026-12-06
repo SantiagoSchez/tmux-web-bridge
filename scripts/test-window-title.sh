@@ -364,6 +364,14 @@ task_done
 rm -f "$T/task-done.answer"
 expect "…el kit lo dice y termina con error" "$CODE $ERR" '^1 .*no tiene ninguna tarea en Doing'
 
+echo "Alguien ejecuta task-done fuera de tmux"
+CODE=0
+avisos_antes="$(wc -l < "$T/hub.log")"
+OUT="$(env -u TMUX -u TMUX_PANE "$KIT_SCRIPT" task-done </dev/null 2>"$T/task-done.err")" || CODE=$?
+ERR="$(cat "$T/task-done.err")"
+expect "…no avisa al hub" "$(( $(wc -l < "$T/hub.log") - avisos_antes ))" '^0$'
+expect "…y dice que no está en tmux, con error" "$CODE $ERR" '^1 .*tmux'
+
 echo "El agente marca una tarea como hecha en una máquina sin notify.env"
 mv "$XDG_CONFIG_HOME/tmux-web-bridge/notify.env" "$T/notify.env.aparte"
 avisos_antes="$(wc -l < "$T/hub.log")"
