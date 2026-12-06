@@ -104,12 +104,12 @@
 ## 14. Human review
 <!-- ka-step: 9 -->
 
-- [ ] 14.1 Ask the owner, with `AskUserQuestion`, who reviews the pull request, and record the answer here.
+- [x] 14.1 Ask the owner, with `AskUserQuestion`, who reviews the pull request, and record the answer here. The owner takes it as good without a manual review (2026-12-06).
 
 ## 15. features-check before the archive
 <!-- ka-step: 10 -->
 
-- [ ] 15.1 `ka features-check --strict` exits 0 right before `/opsx:archive`.
+- [x] 15.1 `ka features-check --strict` exits 0 right before `/opsx:archive`.
 
 ## Workflow follow-up
 
