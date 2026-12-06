@@ -5,12 +5,12 @@ import { dialog, hosts, hubSettings, toast } from '../state';
 import { newer } from '../updates';
 import { hub } from '../ws';
 
+// Settings › Extensión: the browser extension of twb, which launches a Claude on a Trello
+// card or a GitHub issue. Its token, and the machines whose kit downloads it.
+
 const since = (t?: number) => (t ? new Date(t).toLocaleDateString('es-ES', { day: 'numeric', month: 'long', year: 'numeric' }) : '');
 
-/**
- * Settings › Trello: the token of the browser extension that launches a Claude on a
- * Trello card. Shown once, when made; the hub keeps only its hash.
- */
+/** The token of the extension. Shown once, when made; the hub keeps only its hash. */
 export function ExtTokenSettings() {
   const [info, setInfo] = useState<ExtTokenInfo | null>(null);
   const [token, setToken] = useState<string | null>(null);
@@ -48,7 +48,7 @@ export function ExtTokenSettings() {
     dialog.value = {
       kind: 'confirm',
       title: '¿Revocar el token?',
-      message: 'La extensión de Trello dejará de poder lanzar tareas hasta que generes otro.',
+      message: 'La extensión de twb dejará de poder lanzar tareas hasta que generes otro.',
       confirm: 'Revocar',
       danger: true,
       onSubmit: () => {
@@ -73,10 +73,11 @@ export function ExtTokenSettings() {
   if (!info) return null;
   return (
     <section class="setting">
-      <h3>Extensión de Trello</h3>
+      <h3>Extensión de twb</h3>
       <p class="dim small">
-        La extensión de Chrome añade a cada tarjeta de Trello un botón que lanza un Claude con ella en la máquina y el espacio que elijas, y la mueve a Doing. Se conecta a este
-        panel con su propio token: pégalo en las opciones de la extensión junto con la dirección del panel.
+        La extensión de Chrome añade a cada tarjeta de Trello y a cada issue de GitHub un botón que lanza un Claude con la tarjeta o el issue en la máquina y el espacio que elijas. Con las
+        cuentas de <strong>Ajustes › Trello</strong> y <strong>Ajustes › GitHub</strong>, el panel mueve la tarjeta a Doing, o se asigna el issue, y lo comenta. Se conecta a
+        este panel con su propio token: pégalo en las opciones de la extensión junto con la dirección del panel.
       </p>
 
       {token ? (
@@ -113,14 +114,17 @@ export function ExtTokenSettings() {
   );
 }
 
-/** The first kit whose install.sh downloads the Trello extension (--trello-extension). */
-const TRELLO_KIT = '1.17.0';
+/** The first kit whose install.sh downloads the extension of twb (--browser-extension). */
+const EXTENSION_KIT = '1.40.0';
+
+/** A folder of the extension from before it was renamed: the kit's next update moves it. */
+const oldFolder = (dir: string) => dir.endsWith('/trello-extension');
 
 /**
- * Settings › Trello: the machines whose kit downloads the extension of its release (and
- * again on every update), into a folder to load once in chrome://extensions.
+ * The machines whose kit downloads the extension of its release (and again on every
+ * update), into a folder to load once in chrome://extensions.
  */
-export function TrelloMachines() {
+export function ExtensionMachines() {
   const list = hosts.value;
   const on = hubSettings.value?.browserExtension ?? {};
   const [busy, setBusy] = useState<string | null>(null);
@@ -150,23 +154,25 @@ export function TrelloMachines() {
         <code>chrome://extensions</code> › <strong>Cargar descomprimida</strong>, eligiendo su carpeta: cuando haya otra versión, la extensión avisa y se recarga
         con un clic (o al reiniciar Chrome).
       </p>
-      <ul class="trello-hosts">
+      <p class="dim small">
+        Si tenías la extensión de Trello, la extensión de twb la sustituye en otra carpeta, <code>browser-extension</code>, que el kit descarga en su próxima
+        actualización. Hazlo una vez en cada máquina: en <code>chrome://extensions</code> quita la extensión de antes, carga la carpeta nueva y vuelve a poner en sus
+        opciones la dirección del panel y el token (el de antes sigue valiendo). La carpeta de antes, <code>trello-extension</code>, se queda: bórrala cuando quieras.
+      </p>
+      <ul class="ext-hosts">
         {list.map((h) => {
           const dir = on[h.id];
-          const oldKit = !h.kit || newer(TRELLO_KIT, h.kit);
-          const why = h.status !== 'ok' ? 'Sin conexión.' : oldKit && !dir ? `Necesita el kit ${TRELLO_KIT} o posterior: actualízalo desde el menú de la máquina.` : null;
+          const oldKit = !h.kit || newer(EXTENSION_KIT, h.kit);
+          const why = h.status !== 'ok' ? 'Sin conexión.' : oldKit && !dir ? `Necesita el kit ${EXTENSION_KIT} o posterior: actualízalo desde el menú de la máquina.` : null;
+          const hint = dir && oldFolder(dir) ? `${dir} · actualiza su kit para pasar a la extensión de twb` : dir || why;
           return (
             <li key={h.id}>
-              <div class="trello-host">
-                <span class="trello-host-text">
+              <div class="ext-host">
+                <span class="ext-host-text">
                   <span class="project-name">{h.name}</span>
-                  {dir ? (
-                    <span class="project-hint">{dir}</span>
-                  ) : (
-                    why && <span class="project-hint">{why}</span>
-                  )}
+                  {hint && <span class="project-hint">{hint}</span>}
                 </span>
-                {dir && (
+                {dir && !oldFolder(dir) && (
                   <button class="btn" onClick={() => void copy(dir)}>
                     Copiar carpeta
                   </button>
@@ -175,7 +181,7 @@ export function TrelloMachines() {
                   class={`switch ${dir ? 'on' : ''}`}
                   role="switch"
                   aria-checked={!!dir}
-                  aria-label={`Extensión de Trello en ${h.name}`}
+                  aria-label={`Extensión de twb en ${h.name}`}
                   disabled={busy !== null || (!dir && !!why)}
                   onClick={() => void toggle(h, !dir)}
                 />

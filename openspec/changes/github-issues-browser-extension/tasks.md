@@ -78,10 +78,10 @@
 
 ## 7. The panel's settings (D6)
 
-- [ ] 7.1 Add «Ajustes › GitHub» (`web/src/components/GitHub.tsx`): the token field, the user or the error, forgetting the account, the template with its placeholders, and what the token needs
-- [ ] 7.2 Rename `ExtToken.tsx` to `Extension.tsx` and make it an «Extensión» section: the token, the machines, and the notice to load the new folder once and fill in the options. Leave «Ajustes › Trello» with the account and its template only
-- [ ] 7.3 Check in the panel against a local hub, isolated as in the project's testing notes (its own data dir and tmux socket): the three sections show, a valid token shows its user, and an invalid token shows GitHub's refusal and keeps the earlier one
-- [ ] 7.4 Commit the group with `/ka:commit` once `pnpm --filter web typecheck` passes
+- [x] 7.1 Add «Ajustes › GitHub» (`web/src/components/GitHub.tsx`): the token field, the user or the error, forgetting the account, the template with its placeholders, and what the token needs
+- [x] 7.2 Rename `ExtToken.tsx` to `Extension.tsx` and make it an «Extensión» section: the token, the machines, and the notice to load the new folder once and fill in the options. Leave «Ajustes › Trello» with the account and its template only
+- [x] 7.3 Check in the panel against a local hub, isolated as in the project's testing notes (its own data dir and tmux socket): the three sections show, a valid token shows its user, and an invalid token shows GitHub's refusal and keeps the earlier one
+- [x] 7.4 Commit the group with `/ka:commit` once `pnpm --filter web typecheck` passes
 
 ## 8. The extension on github.com (D5)
 
