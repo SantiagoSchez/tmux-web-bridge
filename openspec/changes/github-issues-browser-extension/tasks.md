@@ -128,8 +128,8 @@
 <!-- ka-step: 6 -->
 
 - [x] 12.1 Run `/opsx:verify` and fix what it reports through the artifacts
-- [ ] 12.2 Run `/ka:adversarial-review github-issues-browser-extension`: it applies because the change has a spec delta. Record it with `ka review-rounds record <file> --source pre-pr`, ask its questions, and fix its blockers through the artifacts
-- [ ] 12.3 Open the pull request with `/ka:commit --pr`
+- [x] 12.2 Run `/ka:adversarial-review github-issues-browser-extension`: it applies because the change has a spec delta. Record it with `ka review-rounds record <file> --source pre-pr`, ask its questions, and fix its blockers through the artifacts
+- [x] 12.3 Open the pull request with `/ka:commit --pr`
 - [ ] 12.4 Run `/ka:review-pr` in rounds until `ka review-rounds gate` passes, and send the pending suggestions to `ka-evaluator`
 
 ## 13. Update the feature catalogue
