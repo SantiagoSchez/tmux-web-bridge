@@ -54,6 +54,22 @@
         "question": 0,
         "nitpick": 1
       }
+    },
+    {
+      "n": 4,
+      "budgetRound": 3,
+      "mode": "final",
+      "sha": "5540f2ca23ae7d9e695b475931272112a011fcc7",
+      "counted": true,
+      "source": "review-pr",
+      "at": "2026-12-06T14:01:48.831Z",
+      "counts": {
+        "critical": 0,
+        "required": 0,
+        "suggestion": 2,
+        "question": 0,
+        "nitpick": 0
+      }
     }
   ],
   "findings": [
@@ -110,8 +126,8 @@
       "fixedIn": null,
       "reopened": 0,
       "reason": null,
-      "score": null,
-      "scoreReason": null,
+      "score": 6,
+      "scoreReason": "The reviewer is right: the same-folder case only compares the mtime of <pane>.cwd, and the slow path's note_cwd does not rewrite that file either, so nothing tests design goal D4 (no lock, tmux or jq on the fast path); but if it breaks each tool call just gets a bit slower, and the fix is a few lines, so it fits a note in the final review comment rather than an item of its own.",
       "followUp": null
     },
     {
@@ -144,12 +160,12 @@
       "origin": "introduced",
       "round": 1,
       "sha": "d467310a7633ac645a8c78ab28acd3d0a565df99",
-      "state": "open",
+      "state": "dropped",
       "fixedIn": null,
       "reopened": 0,
       "reason": null,
-      "score": null,
-      "scoreReason": null,
+      "score": 3,
+      "scoreReason": "The claim holds (localEnv copies process.env, so an inherited GIT_DIR would reach GitScanner), but no git hook runs the tests today, the scanner only reads so the worst case is a spurious test failure, and the fix is a couple of lines, so it is better done now or dropped than tracked.",
       "followUp": null
     },
     {
@@ -163,8 +179,8 @@
       "origin": "introduced",
       "round": 1,
       "sha": "d467310a7633ac645a8c78ab28acd3d0a565df99",
-      "state": "open",
-      "fixedIn": null,
+      "state": "fixed",
+      "fixedIn": 4,
       "reopened": 0,
       "reason": null,
       "score": null,
@@ -210,18 +226,18 @@
       "followUp": null
     },
     {
+      "line": 51,
+      "category": "artifacts",
       "id": "R3-01",
       "severity": "REQUIRED",
       "path": "openspec/changes/pane-folder-follows-claude/specs/pane-folder/spec.md",
       "symbol": null,
-      "line": 51,
       "title": "The spec says a reload returns the pane to tmux's folder and branch main, but cmd_reload resumes the killed Claude's conversation, whose SessionStart publishes @claude_cwd again",
       "origin": "introduced",
-      "category": "artifacts",
       "round": 3,
       "sha": "2f21b5b68f05b6f030188c609003f212f336a3f1",
-      "state": "open",
-      "fixedIn": null,
+      "state": "fixed",
+      "fixedIn": 4,
       "reopened": 0,
       "reason": null,
       "score": null,

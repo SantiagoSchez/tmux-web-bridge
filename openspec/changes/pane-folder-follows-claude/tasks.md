@@ -82,19 +82,24 @@
   - The nitpick (the proposal promised one changelog entry per layer) fixed in the proposal. R1-02 to R1-05 wait for the evaluator with the pull request review's suggestions.
 - [x] 7.3 Open the pull request with `/ka:commit --pr`.
   - PR #138, after merging `origin/master` (PR #137) without conflicts and running every command of step 4 again on the result.
-- [ ] 7.4 Run `/ka:review-pr` in rounds as the bounded review loop says; tick this task only once `ka review-rounds gate` passes and the pending suggestions have gone through `ka-evaluator`.
+- [x] 7.4 Run `/ka:review-pr` in rounds as the bounded review loop says; tick this task only once `ka review-rounds gate` passes and the pending suggestions have gone through `ka-evaluator`.
+  - Round 1 (full, `fb772bf`): R1-02 and R1-04 raised to REQUIRED, fixed in `2f21b5b` (tasks 3.7, 3.8). Round 2 (incremental, `2f21b5b`): R3-01 REQUIRED, fixed in `5540f2c` (task 3.9). Round 3 (final, `5540f2c`): approved; `ka review-rounds gate` passes.
+  - `ka-evaluator`: R1-03 scored 6, listed in the final comment of PR #138; R1-05 scored 3, dropped. None reached 8, so no follow-up was offered.
 
 ## 8. Update the feature catalogue
 <!-- ka-step: 7 -->
 
-- [ ] 8.1 Run `/ka:update-features pane-folder-follows-claude` to add the sections of the requirements of `pane-folder` to `docs/FEATURES.md`.
-- [ ] 8.2 Run `ka features-check --strict`; it exits 0.
-- [ ] 8.3 Commit the catalogue with `/ka:commit`.
+- [x] 8.1 Run `/ka:update-features pane-folder-follows-claude` to add the sections of the requirements of `pane-folder` to `docs/FEATURES.md`.
+  - New H2 area «Carpeta del panel» (and its index line) with one H3 per requirement of `pane-folder`, each with its anchor.
+- [x] 8.2 Run `ka features-check --strict`; it exits 0.
+  - `ka features-check --strict`: 220 sections verified with the change's deltas, exit 0.
+- [x] 8.3 Commit the catalogue with `/ka:commit`.
 
 ## 9. Green E2E pipeline run
 <!-- ka-step: 8 -->
 
-- [ ] 9.1 Record that the project has no E2E suite, so this step does not apply.
+- [x] 9.1 Record that the project has no E2E suite, so this step does not apply.
+  - No Playwright config and no E2E suite in the repository: the step does not apply.
 
 ## 10. Human review
 <!-- ka-step: 9 -->
