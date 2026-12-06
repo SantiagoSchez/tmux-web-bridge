@@ -24,7 +24,7 @@ Las funcionalidades del producto tal y como las ven sus usuarios y el equipo de 
 - [Cuentas de Claude](#cuentas-de-claude): dónde escribe el cambio de cuenta en cada máquina, cómo se guarda cada login en su cuenta, y cómo se ven y se añaden las sesiones libres y las cuentas nuevas.
 - [Pegar en el terminal](#pegar-en-el-terminal): qué hace la tecla de pegar del ordenador con un texto o una imagen.
 - [Detalles al pasar el ratón](#detalles-al-pasar-el-ratón): los datos completos de una ventana o un espacio que la lista corta con «…».
-- [Tablero de tareas](#tablero-de-tareas): el modo «Tareas», un tablero con Inbox, Doing y Done para las tarjetas de Trello y los issues de GitHub que se le encargan a Claude.
+- [Tablero de tareas](#tablero-de-tareas): el modo «Tareas», un tablero con Inbox, Doing y Done para las tarjetas de Trello y los issues de GitHub que se le encargan a Claude, con su fondo de estrellas.
 - [Cola de tareas](#cola-de-tareas): cómo lanza el servidor central el Inbox por su cuenta, con qué límites, y cuándo pasa una tarea a Done.
 - [Explorador de tareas](#explorador-de-tareas): los tableros y repositorios de las cuentas del panel, sus tarjetas e issues, y el formulario que convierte uno en una tarea.
 - [Tareas desde tarjetas de Trello](#tareas-desde-tarjetas-de-trello): el nombre que el agente da a la ventana de la tarea de una tarjeta, y cómo sigue la tarjeta a su tarea hasta Done.
@@ -33,7 +33,7 @@ Las funcionalidades del producto tal y como las ven sus usuarios y el equipo de 
 - [Extensión de twb](#extensión-de-twb): la extensión de Chrome que añade tareas al tablero desde Trello y GitHub, dónde pone sus botones, qué recuerda y cómo llega a cada máquina.
 - [Mensajes programados](#mensajes-programados): prompts que el servidor central lanza una sola vez, a la hora elegida, para gastar el límite que sobra.
 - [Cambio automático de cuenta](#cambio-automático-de-cuenta): cuándo y a qué cuenta pasa el servidor central una máquina que se acerca al límite de 5 horas o al semanal, y cómo lo avisa.
-- [Vistas de la barra](#vistas-de-la-barra): el menú «Más vistas» de la barra de la lista, con la vista de ventanas, el tablero de tareas y «Actividad».
+- [Vistas de la barra](#vistas-de-la-barra): el botón «Tareas» y el menú «Más vistas» de la barra de la lista, con la vista de ventanas y «Actividad», y el ancho común de sus botones.
 - [Cambios de OpenSpec](#cambios-de-openspec): cómo va cada cambio activo del repositorio de una ventana (tareas hechas, PR, ronda de revisión y bloqueantes) y cómo abrir sus tareas y su propuesta.
 - [Botón de dictado](#botón-de-dictado): qué muestra el botón 🎤 mientras grabas un dictado y mientras se transcribe.
 - [Dictado](#dictado): cómo empiezan y acaban los dictados con el botón 🎤 y con su atajo, y cuándo se envía el texto con Enter.
@@ -46,6 +46,7 @@ Las funcionalidades del producto tal y como las ven sus usuarios y el equipo de 
 - [Columnas laterales](#columnas-laterales): cómo se cambia el ancho de la lista y de los scratchpads en una pantalla ancha, arrastrando su borde o con el teclado, y qué guarda cada dispositivo.
 - [Barras de scroll](#barras-de-scroll): cómo se ven las barras de scroll del panel en cada tema y en cada tipo de dispositivo.
 - [Pintado del terminal](#pintado-del-terminal): el terminal se pinta con la tarjeta gráfica cuando el navegador lo permite, qué pasa si se la quita y por qué cambiar de espacio no la agota.
+- [Desplegables del panel](#desplegables-del-panel): la lista propia que abren los desplegables con el ratón, con su buscador, sus grupos y su teclado, y el selector del sistema en las pantallas táctiles.
 - [Campo de texto propio](#campo-de-texto-propio): el campo del panel que tapa la caja vacía de Claude Code para escribir sin esperar a la red, cómo se envía o se pega sin enviar, qué teclas siguen yendo a Claude Code y a tmux, y el ajuste que lo apaga.
 
 ## Terminal
@@ -423,9 +424,12 @@ El panel atiende estos atajos antes de que la tecla llegue al terminal, así que
 | Plegar la lista | ⌘B | Ctrl+Shift+B |
 | Plegar los scratchpads | ⌘. | Ctrl+Shift+. |
 | Nota rápida | ⌃⌥N | Ctrl+Alt+N |
+| Tablero de tareas | ⌃⌥T | Ctrl+Shift+L |
 | Dictado | ⌃⇧Espacio | Ctrl+Shift+Espacio |
 
 La nota rápida no usa ⌥N en el Mac porque esa combinación escribe la «ñ».
+
+El atajo del tablero abre el tablero de tareas y, si ya está abierto, lo cierra y vuelve a donde estabas; si la búsqueda está abierta, la cierra antes. No hace nada mientras hay abierto un diálogo, una hoja, el visor de ficheros, o el explorador o el formulario de una tarea encima del tablero, para que no se pierda lo que estés escribiendo en ellos.
 
 ### Los atajos de número no cambian
 <!-- capability: keyboard-shortcuts; requirement: the-number-shortcuts-stay-fixed -->
@@ -435,7 +439,7 @@ Ctrl+1…9 (la ventana N del espacio), Ctrl+Shift+1…9 (el espacio N) y Ctrl+Al
 ### La sección «Atajos» de Ajustes
 <!-- capability: keyboard-shortcuts; requirement: the-atajos-settings-section -->
 
-Ajustes › Atajos lista todos los atajos del panel con su combinación, escrita como la nombra el teclado del dispositivo. Búsqueda, plegar la lista, plegar los scratchpads, nota rápida y dictado se cambian con «Cambiar» y pulsando la combinación nueva; «Restablecer» devuelve la combinación por defecto. Ajustes › Dictado nombra su atajo y lleva a «Atajos» para cambiarlo.
+Ajustes › Atajos lista todos los atajos del panel con su combinación, escrita como la nombra el teclado del dispositivo. Búsqueda, plegar la lista, plegar los scratchpads, nota rápida, tablero de tareas y dictado se cambian con «Cambiar» y pulsando la combinación nueva; «Restablecer» devuelve la combinación por defecto. Ajustes › Dictado nombra su atajo y lleva a «Atajos» para cambiarlo.
 
 ### Esperando la combinación nueva
 <!-- capability: keyboard-shortcuts; requirement: waiting-for-a-new-combination -->
@@ -445,7 +449,7 @@ Mientras la sección espera una combinación, ningún atajo del panel actúa: pu
 ### Dónde se guarda cada atajo
 <!-- capability: keyboard-shortcuts; requirement: where-each-shortcut-is-kept -->
 
-Los atajos de búsqueda, plegar y nota rápida se guardan en cada dispositivo, así que un ordenador puede usar teclas distintas de otro; uno que nunca los cambió usa los de su tipo (Mac o no). El del dictado lo guarda el servidor central y es el mismo en todos los dispositivos.
+Los atajos de búsqueda, plegar, nota rápida y tablero de tareas se guardan en cada dispositivo, así que un ordenador puede usar teclas distintas de otro; uno que nunca los cambió usa los de su tipo (Mac o no). El del dictado lo guarda el servidor central y es el mismo en todos los dispositivos.
 
 ### Combinaciones que se rechazan
 <!-- capability: keyboard-shortcuts; requirement: combinations-that-are-refused -->
@@ -722,7 +726,7 @@ El recuadro sale solo con ratón o trackpad: en el móvil, tocar y mantener una 
 ### El modo «Tareas»
 <!-- capability: task-board; requirement: the-tareas-mode-is-a-board-with-inbox-doing-and-done -->
 
-«Tareas», en el menú «Más vistas», abre a pantalla completa un tablero con tres columnas: Inbox, Doing y Done. Cada tarea enseña el título de su tarjeta de Trello o de su issue de GitHub, de dónde viene (el tablero o el repositorio) y la máquina en la que corre. Todos los dispositivos ven las mismas tareas y se ponen al día solos cuando cambian, sin recargar. Un botón devuelve el panel a la lista.
+El botón «Tareas» de la barra de la lista, o su atajo, abre a pantalla completa un tablero con tres columnas: Inbox, Doing y Done. Cada tarea enseña el título de su tarjeta de Trello o de su issue de GitHub, de dónde viene (el tablero o el repositorio) y la máquina en la que corre. Todos los dispositivos ven las mismas tareas y se ponen al día solos cuando cambian, sin recargar. Un botón devuelve el panel a la lista.
 
 ### En el móvil, una columna cada vez
 <!-- capability: task-board; requirement: on-a-phone-the-columns-are-tabs -->
@@ -763,6 +767,11 @@ Cada tarea de Doing enseña el estado de su ventana igual que la lista: trabajan
 <!-- capability: task-board; requirement: done-keeps-its-tasks-for-7-days -->
 
 Una tarea desaparece de Done a los 7 días de llegar, sin tocar su tarjeta ni su issue. Si se devuelve a Doing, al volver a Done empieza otra vez a contar los 7 días.
+
+### Un fondo de estrellas detrás de las columnas
+<!-- capability: task-board; requirement: the-board-has-an-animated-background -->
+
+Detrás de las columnas, el tablero tiene un campo de estrellas con los colores del tema, igual en el oscuro que en el claro. Las estrellas salen de un punto bajo del tablero, debajo de las columnas, y vienen hacia ti en curvas suaves, sobre una nebulosa tenue alrededor de ese punto. Las tarjetas de las tareas siguen siendo opacas, así que su texto se lee igual que sin fondo. Si el sistema pide reducir el movimiento, las estrellas se quedan quietas y repartidas por todo el tablero, no juntas en un punto.
 
 ## Cola de tareas
 
@@ -1072,12 +1081,14 @@ Un cambio que ha fallado no se vuelve a intentar hasta 5 minutos después, por m
 ### Las vistas, en el menú «Más vistas»
 <!-- capability: top-bar-views; requirement: the-views-are-in-the-mas-vistas-menu -->
 
-La barra de la lista tiene una sola entrada a las vistas: la flecha «Más vistas», igual en el móvil y en el ordenador. Al tocarla se abre un menú con «Vista de ventanas», «Tareas» y «Actividad», en ese orden, y cada entrada abre su vista: la vista de ventanas, el tablero de tareas o la actividad. La vista de ventanas no tiene botón propio en la barra, que se queda con la campana, las conexiones y los ajustes; ya no hay botón de Trello.
+La barra de la lista lleva, en este orden, la flecha «Más vistas», el botón «Tareas», la campana, las conexiones y los ajustes, igual en el móvil y en el ordenador; no hay botón de la vista de ventanas ni de Trello. La flecha abre un menú con «Vista de ventanas» y «Actividad», en ese orden, y cada entrada abre su vista. El tablero de tareas no está en el menú: se abre con su botón, justo antes de la campana.
+
+Los cinco botones tienen el mismo ancho a cualquier ancho de la barra, y el de las conexiones enseña su número dentro de ese ancho. En un móvil de 360 px se ven todos enteros, también con algo pendiente. En el ordenador, con la columna de la lista en su mínimo y algo pendiente, el número de pendientes ocupa el sitio del nombre de la aplicación en vez de tapar los botones.
 
 ### Se ve cuándo está abierta la vista de ventanas
 <!-- capability: top-bar-views; requirement: the-open-windows-view-shows-in-the-bar-and-in-the-menu -->
 
-En el ordenador, mientras la vista de ventanas está abierta junto a la lista, la flecha «Más vistas» sale resaltada y los lectores de pantalla la anuncian como pulsada. Su menú cambia la primera entrada por «Cerrar la vista de ventanas», seguida de «Tareas» y «Actividad»; cerrarla vuelve a donde estabas y quita el resaltado. En el móvil, la vista de ventanas ocupa toda la pantalla, encima de la barra, y se cierra con su propio botón «Volver a la lista».
+En el ordenador, mientras la vista de ventanas está abierta junto a la lista, la flecha «Más vistas» sale resaltada y los lectores de pantalla la anuncian como pulsada. Su menú cambia la primera entrada por «Cerrar la vista de ventanas», seguida de «Actividad»; cerrarla vuelve a donde estabas y quita el resaltado. En el móvil, la vista de ventanas ocupa toda la pantalla, encima de la barra, y se cierra con su propio botón «Volver a la lista».
 
 ## Cambios de OpenSpec
 
@@ -1540,6 +1551,60 @@ Al abrir una ventana de otro espacio, el terminal que se cierra suelta en ese mo
 Con la tarjeta gráfica o sin ella, el terminal se usa igual. La selección con el ratón y, en el móvil, la pulsación larga con sus asas y su lupa caen en las celdas que tocas, y lo que se copia es lo seleccionado. Los enlaces y los toques hacen lo mismo que siempre (ver [Terminal](#terminal) y [Toques en el terminal](#toques-en-el-terminal)). Al cambiar el tamaño de letra o el tema, el terminal se vuelve a pintar entero con el tamaño nuevo o los colores del tema, sin restos del dibujo anterior.
 
 Una letra que termina de cargarse cuando el terminal ya ha pintado el texto, como los símbolos que dibuja Claude Code (⏺, ⎿) o la letra del terminal en una red lenta, se ve en cuanto llega, en lugar de quedarse como un símbolo de reserva o una caja.
+
+## Desplegables del panel
+
+### Con ratón, el desplegable abre la lista del panel
+<!-- capability: panel-dropdowns; requirement: with-a-mouse-a-drop-down-opens-the-panel-s-own-list -->
+
+En un ordenador con ratón, cada desplegable del panel abre al hacer clic una lista propia, con el mismo estilo que los menús «⋯», en vez de la lista del sistema. La lista marca la opción elegida; elegir otra la cierra y la fija, y un clic fuera la cierra sin cambiar nada. Si el valor del desplegable no está entre sus opciones, como la máquina de una tarea que se quitó del panel después de guardarla, el desplegable no muestra ninguna y la lista no marca ninguna, igual que el selector del sistema. La tarea conserva esa máquina hasta que eliges otra.
+
+### Qué desplegables son
+<!-- capability: panel-dropdowns; requirement: every-drop-down-of-the-panel-follows-this-capability -->
+
+Funcionan así todos los desplegables del panel: la máquina y la carpeta del formulario de una tarea y de los demás formularios que lanzan en una carpeta, «Rama base», la máquina de Ajustes › Carpetas, la dirección de Ajustes › Máquinas, la tecla de un botón de la barra de teclas, las horas de las automatizaciones y la rama con la que se comparan los cambios. Un desplegable nuevo funciona igual.
+
+### En pantalla táctil, el selector del sistema
+<!-- capability: panel-dropdowns; requirement: on-a-touch-screen-a-drop-down-opens-the-system-s-picker -->
+
+En un móvil o una tableta, cada desplegable abre el selector propio del sistema, con las mismas opciones, la misma elegida y el mismo efecto que la lista del panel.
+
+### Manejar la lista con el teclado
+<!-- capability: panel-dropdowns; requirement: the-list-is-operated-with-the-keyboard -->
+
+Un desplegable con el foco abre su lista con Enter, Espacio, Alt+↓ o ↓. Con la lista abierta:
+
+- ↑ y ↓ van a la opción anterior o siguiente que se puede elegir, e Inicio y Fin a la primera y a la última;
+- una letra va a la siguiente opción que empieza por ella;
+- Enter elige la opción resaltada;
+- Escape y Tab cierran la lista sin elegir.
+
+Escape cierra solo la lista, no el diálogo ni la pantalla en la que está: dentro del formulario de una tarea, o junto a la vista previa de un fichero en Ajustes › Carpetas, el formulario y la vista previa siguen abiertos.
+
+### El foco vuelve al desplegable
+<!-- capability: panel-dropdowns; requirement: the-focus-goes-back-to-the-drop-down -->
+
+Cuando la lista se cierra, al elegir, con Escape o con un clic fuera, el foco vuelve a su desplegable. Tab cierra la lista y pasa el foco al campo siguiente: desde la lista de máquinas del formulario de una tarea, a la carpeta.
+
+### Un buscador en las listas largas
+<!-- capability: panel-dropdowns; requirement: a-long-list-has-a-search-field -->
+
+La lista de un desplegable con más de 10 opciones empieza con un buscador, que tiene el foco al abrirla. Lo que escribes deja solo las opciones que lo contienen, sin distinguir acentos ni mayúsculas, y resalta la primera: «camion» encuentra «Camión» y no «camino». ↑, ↓ y Enter siguen funcionando desde el buscador. Si no queda ninguna opción, la lista lo dice y Enter no elige nada. Una lista de 10 opciones o menos no tiene buscador.
+
+### Los grupos se conservan
+<!-- capability: panel-dropdowns; requirement: grouped-options-keep-their-groups -->
+
+En un desplegable con opciones agrupadas, como las carpetas de una máquina bajo cada carpeta con subcarpetas, la lista enseña el nombre de cada grupo encima de sus opciones, y ese nombre no se puede elegir. Al buscar, se queda el nombre de cada grupo que aún tiene alguna opción en la lista y desaparecen los demás.
+
+### Opciones que no se pueden elegir
+<!-- capability: panel-dropdowns; requirement: options-that-cannot-be-chosen -->
+
+Una opción que no se puede elegir, como una máquina sin conexión o el aviso «Elige una carpeta…», sale atenuada en la lista: las flechas y las letras se la saltan, y un clic en ella no hace nada. Un desplegable que no se puede usar mientras carga no se abre.
+
+### La lista no se sale de la pantalla
+<!-- capability: panel-dropdowns; requirement: the-list-stays-on-screen -->
+
+La lista se abre debajo de su desplegable, por lo menos igual de ancha, y encima cuando abajo no cabe. Si es más larga que el sitio que tiene, se desplaza dentro de sí misma y mantiene a la vista la opción resaltada. Desplazar la página que tiene debajo o cambiar el tamaño de la ventana la cierra. Sale por encima del diálogo o la hoja en la que está su desplegable, sin que sus bordes la corten.
 
 ## Campo de texto propio
 

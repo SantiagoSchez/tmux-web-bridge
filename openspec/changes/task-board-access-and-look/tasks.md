@@ -107,21 +107,21 @@
 - [x] 10.9 Make `ListSelect` in `web/src/components/Select.tsx` take its chosen option from `chosenOption`, with no fallback to the first option, and keep the empty trigger as tall as a filled one; verify with `pnpm --filter web typecheck`
 - [x] 10.10 Check by hand against the isolated hub, with a mouse: a drop-down whose value matches none of its options shows an empty trigger of the usual height and its list marks no option, and choosing an option then sets it. Write what the check showed in this task. Done (a task of the board saved for the machine «viejo», which the isolated hub does not have, edited from its card): the machine drop-down is empty, 38 px tall like the folder one beside it, which shows the kept folder; its list offers «prueba» and «otra (sin conexión)» with neither marked; clicking «prueba» sets it, the folder goes back to «Elige una carpeta…», and the list then marks «prueba»
 - [x] 10.11 Commit the fix with `/ka:commit` once `pnpm --filter server test`, `pnpm --filter server typecheck` and `pnpm --filter web typecheck` pass
-- [ ] 10.12 Run `/ka:review-pr` in rounds until `ka review-rounds gate` passes, and send the pending suggestions to `ka-evaluator`
+- [x] 10.12 Run `/ka:review-pr` in rounds until `ka review-rounds gate` passes, and send the pending suggestions to `ka-evaluator`. Done: round 1 (full) found R2-01, fixed by 10.8 to 10.11; round 2 (incremental, at c2fa527) found it fixed and approved, with no blocker open, and the gate passed. `ka-evaluator` scored R1-02 4 and R2-02 3, so both are dropped
 
 ## 11. Update the feature catalogue
 
 <!-- ka-step: 7 -->
 
-- [ ] 11.1 Run `/ka:update-features task-board-access-and-look` for the new `panel-dropdowns` capability and the modified `top-bar-views`, `keyboard-shortcuts` and `task-board`
-- [ ] 11.2 Run `ka features-check --strict` and verify that it exits 0
-- [ ] 11.3 Commit the catalogue with `/ka:commit`
+- [x] 11.1 Run `/ka:update-features task-board-access-and-look` for the new `panel-dropdowns` capability and the modified `top-bar-views`, `keyboard-shortcuts` and `task-board`. Done: the new area «Desplegables del panel» with its nine sections and its index line; the new «Un fondo de estrellas detrás de las columnas»; rewritten «Las vistas, en el menú «Más vistas»», «Se ve cuándo está abierta la vista de ventanas», «El modo «Tareas»», «Los atajos del panel», «La sección «Atajos» de Ajustes» and «Dónde se guarda cada atajo», and the index lines of the board and the bar
+- [x] 11.2 Run `ka features-check --strict` and verify that it exits 0. Done: 291 sections verified, exit 0
+- [x] 11.3 Commit the catalogue with `/ka:commit`
 
 ## 12. Green E2E pipeline run
 
 <!-- ka-step: 8 -->
 
-- [ ] 12.1 The project has no E2E suite, so this step does not apply. Record it here
+- [x] 12.1 The project has no E2E suite, so this step does not apply. Recorded: no E2E run is needed before the human review
 
 ## 13. Human review
 
