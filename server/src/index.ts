@@ -922,6 +922,16 @@ app.get('/api/github/repos/:owner/:repo/issues', async (req, reply) => {
   }
 });
 
+/** An issue whole (its body and comments), for the detail of the explorer of «Tareas». */
+app.get('/api/github/repos/:owner/:repo/issues/:number/detail', async (req, reply) => {
+  const p = req.params as { owner: string; repo: string; number: string };
+  try {
+    return await github.detail(`${p.owner}/${p.repo}`, p.number);
+  } catch (err) {
+    return itemError(reply, err);
+  }
+});
+
 // ---------------------------------------------------------------- Trello in the panel
 
 app.get('/api/trello', async (req) => trello.info((req.query as { fresh?: string }).fresh === '1'));
@@ -948,6 +958,15 @@ app.get('/api/trello/boards', async (_req, reply) => {
 app.get('/api/trello/boards/:id', async (req, reply) => {
   try {
     return await trello.lists((req.params as { id: string }).id);
+  } catch (err) {
+    return itemError(reply, err);
+  }
+});
+
+/** A card whole (description, comments, attachments, checklists), for the detail of the explorer of «Tareas». */
+app.get('/api/trello/cards/:id/detail', async (req, reply) => {
+  try {
+    return await trello.detail((req.params as { id: string }).id);
   } catch (err) {
     return itemError(reply, err);
   }

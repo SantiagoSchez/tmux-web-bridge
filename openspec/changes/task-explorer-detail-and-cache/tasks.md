@@ -21,17 +21,17 @@
 - [x] 3.2 Implement `nameBreaks` in `shared/task-explorer.ts` and see 3.1 pass.
 - [x] 3.3 Write the failing tests of `shared/explorer-cache.ts` in `server/src/explorer-cache.test.ts` (D3): `readExplorerCache` drops another version, a broken shape and entries without numeric `at`, string `account` or array `value`; `cachedEntry` gives null for a missing key and for another account, and `stale` only past one hour; `withEntry` keeps at most 30 place entries, dropping the oldest read, and never drops `places:trello` or `places:github`; the guards `isBoards`, `isRepos`, `isLists` and `isIssues` take what the hub's routes give and refuse a value missing the fields the explorer reads. See them fail.
 - [x] 3.4 Implement `shared/explorer-cache.ts` (`ExplorerCacheData`, `EXPLORER_CACHE_TTL`, `EXPLORER_CACHE_PLACES`, `readExplorerCache`, `cachedEntry`, `withEntry`, the four guards) and see 3.3 pass.
-- [ ] 3.5 Commit the group with `/ka:commit` once `pnpm --filter server test` passes (this first commit carries the change's OpenSpec artifacts).
+- [x] 3.5 Commit the group with `/ka:commit` once `pnpm --filter server test` passes (this first commit carries the change's OpenSpec artifacts).
 
 ## 4. The hub: a card's and an issue's detail
 
-- [ ] 4.1 Add `WorkItemDetail` to `shared/types.ts`, documented (D5).
-- [ ] 4.2 Write the failing tests of `TrelloService.detail` in `server/src/trello.test.ts`, with the fake `fetch` answering like Trello's `GET /cards/{id}`: the whole `desc`, the comments reversed to oldest first with author and date, the attachments with name, url and date, the checklists with each item's `done`; the request's query (`actions=commentCard`, `actions_limit=100`, `attachments=true`, `checklists=all`) pinned as the contract; a malformed id refused before any request; a 404 as `TrelloNotFoundError`. See them fail.
-- [ ] 4.3 Implement `TrelloService.detail` and see 4.2 pass.
-- [ ] 4.4 Write the failing tests of `GitHubService.detail` in `server/src/github.test.ts`, with the fake `fetch` answering the issue and its comments: the whole body, the comments oldest first with login and date, no attachments and no checklists; a pull request refused with `GitHubPullRequestError`; a 404 with the issue's not-found message; a reference `parseIssueRef` rejects refused before any request. See them fail.
-- [ ] 4.5 Implement `GitHubService.detail` and see 4.4 pass.
-- [ ] 4.6 Add the routes `GET /api/trello/cards/:id/detail` and `GET /api/github/repos/:owner/:repo/issues/:number/detail` to `server/src/index.ts`, next to the explorer's, answering errors through `itemError`; `pnpm --filter server typecheck` passes.
-- [ ] 4.7 Commit the group with `/ka:commit` once `pnpm --filter server test` passes.
+- [x] 4.1 Add `WorkItemDetail` to `shared/types.ts`, documented (D5).
+- [x] 4.2 Write the failing tests of `TrelloService.detail` in `server/src/trello.test.ts`, with the fake `fetch` answering like Trello's `GET /cards/{id}`: the whole `desc`, the comments reversed to oldest first with author and date, the attachments with name, url and date, the checklists with each item's `done`; the request's query (`actions=commentCard`, `actions_limit=100`, `attachments=true`, `checklists=all`) pinned as the contract; a malformed id refused before any request; a 404 as `TrelloNotFoundError`. See them fail.
+- [x] 4.3 Implement `TrelloService.detail` and see 4.2 pass.
+- [x] 4.4 Write the failing tests of `GitHubService.detail` in `server/src/github.test.ts`, with the fake `fetch` answering the issue and its comments: the whole body, the comments oldest first with login and date, no attachments and no checklists; a pull request refused with `GitHubPullRequestError`; a 404 with the issue's not-found message; a reference `parseIssueRef` rejects refused before any request. See them fail.
+- [x] 4.5 Implement `GitHubService.detail` and see 4.4 pass.
+- [x] 4.6 Add the routes `GET /api/trello/cards/:id/detail` and `GET /api/github/repos/:owner/:repo/issues/:number/detail` to `server/src/index.ts`, next to the explorer's, answering errors through `itemError`; `pnpm --filter server typecheck` passes.
+- [x] 4.7 Commit the group with `/ka:commit` once `pnpm --filter server test` passes.
 
 ## 5. The panel: whole names and the form's width
 

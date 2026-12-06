@@ -592,6 +592,21 @@ export interface GitHubIssueSummary extends GitHubIssue {
   updatedAt: string;
 }
 
+/**
+ * A card or an issue whole, for the explorer's detail (GET /api/trello/cards/:id/detail,
+ * GET /api/github/repos/:owner/:repo/issues/:number/detail).
+ */
+export interface WorkItemDetail {
+  /** Its whole description, in Markdown. */
+  body: string;
+  /** Its comments, oldest first, at most 100: who wrote each (a Trello name or a GitHub login), when (ISO 8601) and what, in Markdown. */
+  comments: { author: string; at: string; body: string }[];
+  /** A Trello card's attachments, files and links (when each was added, ISO 8601); a GitHub issue has none of its own. */
+  attachments: { name: string; url: string; at: string }[];
+  /** A Trello card's checklists; a GitHub issue's task lists stay inside its body's Markdown. */
+  checklists: { name: string; items: { name: string; done: boolean }[] }[];
+}
+
 /** GET /api/ext/issue: an issue, and the prompt template of Settings › GitHub. */
 export interface GitHubIssueContext {
   issue: GitHubIssue;
