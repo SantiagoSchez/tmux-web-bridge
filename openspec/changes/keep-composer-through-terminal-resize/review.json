@@ -1,0 +1,27 @@
+{
+  "version": 1,
+  "pr": null,
+  "budget": {
+    "maxRounds": 3,
+    "extensions": [],
+    "resets": []
+  },
+  "rounds": [],
+  "findings": [],
+  "escapes": [
+    {
+      "id": "E01",
+      "source": "manual",
+      "finding": null,
+      "path": "web/src/components/TerminalView.tsx",
+      "line": 1478,
+      "commit": "ff1d96be97069dfd77274cf269db2a67b7835737",
+      "pr": 150,
+      "reason": "a shown composer hides 100 ms after a terminal resize, while the hub's polled window geometry is stale, and the phone's keys go to Claude Code's box",
+      "round": null,
+      "category": null,
+      "at": "2026-12-06T20:51:52.838Z"
+    }
+  ],
+  "outcome": null
+}

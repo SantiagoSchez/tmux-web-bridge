@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import { composerKey, composerShows, ctrlSeq, endsPrefixHold, findInputBox } from '../../shared/composer.js';
+import { composerHides, composerKey, composerShows, ctrlSeq, endsPrefixHold, findInputBox } from '../../shared/composer.js';
 import { keySeq } from '../../shared/keybar.js';
 
 /**
@@ -162,6 +162,26 @@ test('no composer while a choice menu is on screen, even with a box drawn under 
   const menuOverBox = ['Do you want to proceed?', '❯ 1. Yes', '  2. No', '─'.repeat(40), '❯ ', '─'.repeat(40)];
   assert.ok(findInputBox(menuOverBox));
   assert.equal(composerShows({ ...claude, rows: menuOverBox }), null);
+});
+
+test('a box missing for less than 100 ms never hides the composer, whatever tmux reports', () => {
+  assert.equal(composerHides({ missingMs: 99, resizedMs: Infinity, settled: true }), false);
+  assert.equal(composerHides({ missingMs: 0, resizedMs: 50, settled: false }), false);
+});
+
+test('a box missing for 100 ms hides the composer once tmux reports the size the terminal has', () => {
+  assert.equal(composerHides({ missingMs: 100, resizedMs: Infinity, settled: true }), true);
+  assert.equal(composerHides({ missingMs: 100, resizedMs: 40, settled: true }), true);
+});
+
+test('right after a resize the composer holds while tmux still reports the old size', () => {
+  assert.equal(composerHides({ missingMs: 900, resizedMs: 1000, settled: false }), false);
+  assert.equal(composerHides({ missingMs: 2900, resizedMs: 2999, settled: false }), false);
+});
+
+test('the hold ends 3 s after the resize, even if tmux never takes the new size', () => {
+  assert.equal(composerHides({ missingMs: 3000, resizedMs: 3000, settled: false }), true);
+  assert.equal(composerHides({ missingMs: 100, resizedMs: Infinity, settled: false }), true);
 });
 
 /** A key pressed in the composer: plain unless the test says otherwise; code from the letter, as a Latin layout gives it. */
