@@ -25,7 +25,9 @@ Las funcionalidades del producto tal y como las ven sus usuarios y el equipo de 
 - [Pegar en el terminal](#pegar-en-el-terminal): qué hace la tecla de pegar del ordenador con un texto o una imagen.
 - [Detalles al pasar el ratón](#detalles-al-pasar-el-ratón): los datos completos de una ventana o un espacio que la lista corta con «…».
 - [Tareas desde tarjetas de Trello](#tareas-desde-tarjetas-de-trello): el nombre que el agente da a la ventana de una tarea lanzada sobre una tarjeta.
+- [Tareas desde issues de GitHub](#tareas-desde-issues-de-github): la cuenta de GitHub del panel, el prompt, los nombres y el renombrado de la ventana de una tarea lanzada sobre un issue, y lo que el panel hace después en el issue.
 - [Diálogo de la extensión de Trello](#diálogo-de-la-extensión-de-trello): por qué lo que escribes en el diálogo «Lanzar con Claude» no dispara los atajos de Trello.
+- [Extensión de twb](#extensión-de-twb): la extensión de Chrome que lanza tareas desde Trello y GitHub, dónde pone sus botones, qué recuerda y cómo llega a cada máquina.
 - [Mensajes programados](#mensajes-programados): prompts que el servidor central lanza una sola vez, a la hora elegida, para gastar el límite que sobra.
 - [Cambio automático de cuenta](#cambio-automático-de-cuenta): cuándo y a qué cuenta pasa el servidor central una máquina que se acerca al límite de 5 horas o al semanal, y cómo lo avisa.
 - [Vistas de la barra](#vistas-de-la-barra): el menú «Más vistas» de la barra de la lista, con la vista de ventanas y «Actividad».
@@ -85,12 +87,12 @@ En una máquina con el kit, cada sesión de Claude Code que empieza, se reanuda 
 ### Elegir la rama base de un worktree
 <!-- capability: worktree-base; requirement: creating-a-worktree-asks-for-its-base-branch -->
 
-Al crear un worktree, el panel pregunta de qué rama parte: en el paso «Nuevo worktree» de «Nuevo espacio» y de «Nueva ventana», en el cajón de Trello y en el diálogo de la extensión cuando se marca «En un worktree nuevo», y en las automatizaciones que se ejecutan cada vez en un worktree nuevo. La lista tiene las ramas de `origin` del repositorio del destino, leídas en su máquina después de actualizarlas desde el remoto, y cambia si cambias de destino. Si el remoto no responde, enseña las ramas que la máquina ya conocía y avisa de que no ha podido actualizarlas. Si el repositorio no tiene ramas en el remoto, o la lista no se ha podido leer, lo dice, ofrece volver a leerla y deja lanzar en un worktree sin rama base. Si la carpeta no es un repositorio git, lo dice y no deja lanzar en un worktree.
+Al crear un worktree, el panel pregunta de qué rama parte: en el paso «Nuevo worktree» de «Nuevo espacio» y de «Nueva ventana», en el cajón de Trello y en el diálogo de la extensión, sobre una tarjeta de Trello o un issue de GitHub, cuando se marca «En un worktree nuevo», y en las automatizaciones que se ejecutan cada vez en un worktree nuevo. La lista tiene las ramas de `origin` del repositorio del destino, leídas en su máquina después de actualizarlas desde el remoto, y cambia si cambias de destino. Si el remoto no responde, enseña las ramas que la máquina ya conocía y avisa de que no ha podido actualizarlas. Si el repositorio no tiene ramas en el remoto, o la lista no se ha podido leer, lo dice, ofrece volver a leerla y deja lanzar en un worktree sin rama base. Si la carpeta no es un repositorio git, lo dice y no deja lanzar en un worktree.
 
 ### Qué rama propone primero
 <!-- capability: worktree-base; requirement: the-base-branch-offered-first-is-the-last-one-used-else-the-project-s -->
 
-La rama propuesta es la última que usaste: por tablero de Trello en la extensión y en el cajón de Trello, y por carpeta en «Nuevo worktree» (en cada dispositivo). Si no hay ninguna recordada, o la recordada ya no está en el remoto, propone la base del proyecto: `git.baseBranch` de la configuración del harness del repositorio (`.claude/ka.json`) o, si no indica ninguna, la rama por defecto del remoto. Un `git.baseBranch` que solo esté en `.claude/koalarnes.json`, el nombre antiguo de la configuración, no cuenta. Así, otro tablero empieza desde la base del proyecto aunque en el primero usaras `release/2.0`.
+La rama propuesta es la última que usaste: en la extensión, por tablero de Trello o por repositorio de GitHub; en el cajón de Trello, por tablero; y por carpeta en «Nuevo worktree» (en cada dispositivo). Si no hay ninguna recordada, o la recordada ya no está en el remoto, propone la base del proyecto: `git.baseBranch` de la configuración del harness del repositorio (`.claude/ka.json`) o, si no indica ninguna, la rama por defecto del remoto. Un `git.baseBranch` que solo esté en `.claude/koalarnes.json`, el nombre antiguo de la configuración, no cuenta. Así, otro tablero empieza desde la base del proyecto aunque en el primero usaras `release/2.0`.
 
 ### El worktree parte de la rama elegida
 <!-- capability: worktree-base; requirement: the-worktree-starts-from-the-chosen-base -->
@@ -712,7 +714,44 @@ El servidor central lee la tarjeta una vez por lanzamiento, mientras prepara el 
 ### Los lanzamientos sin tarjeta no cambian
 <!-- capability: trello-card-launch; requirement: launches-without-a-card-do-not-change -->
 
-Un lanzamiento sin tarjeta, como un worktree nuevo desde «Nuevo espacio» o «Nueva ventana» o una automatización, escribe solo su prompt en la ventana, como hasta ahora.
+Un lanzamiento sin tarjeta de Trello ni issue de GitHub, como un worktree nuevo desde «Nuevo espacio» o «Nueva ventana» o una automatización, escribe solo su prompt en la ventana, como hasta ahora.
+
+## Tareas desde issues de GitHub
+
+### La cuenta de GitHub del panel
+<!-- capability: github-issue-launch; requirement: the-hub-keeps-one-github-account -->
+
+El panel tiene una cuenta de GitHub, en ⚙️ Ajustes › GitHub: un token personal con el que lee los issues desde los que se lanzan tareas y los actualiza. Al guardarlo, el panel lo comprueba con GitHub y solo se queda con él si GitHub lo acepta; si no, avisa y conserva la cuenta que había. La sección enseña de quién es la cuenta y permite olvidarla. El token no vuelve nunca al panel, a la extensión ni a los registros. Sin cuenta, lanzar sobre un issue pide añadirla.
+
+### El prompt de un issue
+<!-- capability: github-issue-launch; requirement: an-issue-s-task-gets-the-issue-s-prompt -->
+
+Una tarea lanzada sobre un issue lleva como prompt la plantilla de ⚙️ Ajustes › GitHub, que por defecto es «Haz el issue {url}». La plantilla admite la dirección del issue (`{url}`), su título (`{title}`), su número (`{number}`) y su repositorio (`{repo}`), y deja el resto del texto como está. El prompt se puede retocar en el diálogo antes de lanzar.
+
+### Worktree y ventana con el nombre del issue
+<!-- capability: github-issue-launch; requirement: an-issue-s-worktree-and-window-are-named-after-it -->
+
+El worktree que propone el diálogo para un issue sigue la misma regla que con una tarjeta: `bugfix/` si alguna de sus etiquetas dice bug, fix o issue, y `feature/` si no, seguido de su número y de su título en minúsculas y sin acentos, en 64 caracteres como mucho (`bugfix/42-arreglar-el-login-en-movil`). La ventana se llama como el worktree, con `bug/` o `feat/` delante, o como el título del issue si no hay worktree.
+
+### El agente renombra su ventana con el título del issue
+<!-- capability: github-issue-launch; requirement: an-issue-s-task-renames-its-window-after-the-issue -->
+
+Igual que con una tarjeta, lo que se escribe en la ventana nueva empieza con una instrucción para el agente: antes de nada, cambiar el nombre de su ventana de tmux por un resumen del título del issue, sin el número y de 30 caracteres como máximo, con el comando exacto para hacerlo. Detrás va el prompt del diálogo, sin cambios; si lo dejaste vacío, se escribe solo la instrucción.
+
+### El panel se asigna el issue y lo comenta
+<!-- capability: github-issue-launch; requirement: the-hub-takes-the-issue-once-its-task-runs -->
+
+Cuando la tarea ya está en marcha, el panel se asigna el issue (al usuario de su token) y comenta en él «🤖 Lanzada con twb · ventana «…»». El comentario no nombra la máquina ni el espacio, porque el issue de un repositorio público lo lee cualquiera. Si GitHub no deja asignar o comentar (un token que solo puede leer, por ejemplo), la tarea sigue y el diálogo muestra un aviso por cada paso que no se hizo.
+
+### Un issue que no se puede leer
+<!-- capability: github-issue-launch; requirement: an-issue-the-hub-cannot-read-launches-without-the-instruction -->
+
+El panel lee el issue una vez por lanzamiento, antes de abrir la ventana. Si GitHub no responde o da un error, la tarea arranca igualmente, con el prompt solo y el nombre del diálogo, y el diálogo avisa de que no se pudo leer el issue.
+
+### Solo issues de github.com
+<!-- capability: github-issue-launch; requirement: only-issues-of-github-com-are-launched -->
+
+El panel no lanza nada sobre una pull request, aunque llegue con el número de un issue: responde que es una pull request y no abre ninguna ventana. Tampoco acepta un repositorio o un número que no sean de GitHub, ni un lanzamiento que nombre a la vez una tarjeta y un issue. Sin cuenta de GitHub, el diálogo dice que falta en ⚙️ Ajustes › GitHub.
 
 ## Diálogo de la extensión de Trello
 
@@ -722,6 +761,38 @@ Un lanzamiento sin tarjeta, como un worktree nuevo desde «Nuevo espacio» o «N
 Mientras el diálogo «Lanzar con Claude» está abierto sobre un tablero, Trello no recibe ninguna tecla como atajo. Cada letra que escribes en el prompt o en el nombre del worktree entra en el campo, también las que en Trello son atajos (`q`, `f`, `b`, `t`…), y Trello no te saca el foco ni abre su filtro o sus menús. Las teclas propias del navegador, como Tab o las flechas, funcionan como en cualquier página.
 
 Escape cierra el diálogo y devuelve el foco a donde estaba, sin que Trello lo note. Ctrl+Enter (Cmd+Enter en el Mac) lanza la tarea desde cualquier campo, como el botón «Lanzar», sin añadir un salto de línea al prompt. Al cerrar el diálogo, los atajos de Trello vuelven a funcionar como siempre.
+
+## Extensión de twb
+
+### El nombre de la extensión
+<!-- capability: browser-extension; requirement: the-extension-is-named-after-twb-not-after-trello -->
+
+La extensión de Chrome se llama «twb» y su descripción dice que manda tarjetas de Trello e issues de GitHub a twb como tareas de Claude. Sus opciones y sus mensajes la llaman «la extensión de twb». Su token y las máquinas que la reciben se configuran en ⚙️ Ajustes › Extensión, aparte de ⚙️ Ajustes › Trello, que se queda con la cuenta de Trello y su plantilla.
+
+### Un botón en cada issue de GitHub
+<!-- capability: browser-extension; requirement: a-github-issue-offers-to-launch-a-task -->
+
+En github.com, la extensión pone un botón para lanzar una tarea junto al título de la página de cada issue, abierto o cerrado, y en cada fila de la lista de issues de un repositorio, donde aparece al pasar el ratón. El botón abre el mismo diálogo que en una tarjeta de Trello (máquina, espacio, carpeta, prompt, worktree y rama base) sin salir de la página. Las pull requests no tienen botón.
+
+### Lo que recuerda por repositorio
+<!-- capability: browser-extension; requirement: the-dialog-remembers-its-choices-per-repository -->
+
+El diálogo recuerda, para cada repositorio de GitHub, la máquina, el espacio, la carpeta y la rama base del último lanzamiento, igual que hace por tablero de Trello. Al abrirlo sobre otro issue del mismo repositorio, propone esas mismas opciones; la rama base, solo si sigue en el remoto.
+
+### El diálogo abierto se queda con el teclado en GitHub
+<!-- capability: browser-extension; requirement: the-open-dialog-keeps-the-keyboard-from-github -->
+
+Mientras el diálogo está abierto sobre una página de GitHub, ninguna tecla llega a sus atajos: lo que escribes en un campo entra en él, también las letras que en GitHub son atajos (`s`, `c`, `g`, `i`, `/`, `?`), y GitHub no abre su búsqueda, un issue nuevo ni su ayuda. Escape cierra el diálogo sin que GitHub lo note, y Ctrl+Enter (Cmd+Enter en el Mac) lanza la tarea, como en Trello.
+
+### El kit instala la extensión
+<!-- capability: browser-extension; requirement: the-kit-delivers-the-extension -->
+
+En ⚙️ Ajustes › Extensión se eligen las máquinas que reciben la extensión. En cada una, cada actualización del kit descarga la extensión de su versión en `~/.local/share/tmux-web-bridge/browser-extension`, encima de la anterior, para que Chrome la siga cargando desde ahí; el panel enseña esa carpeta para cargarla. Si la descarga falla, el kit se actualiza igualmente, lo dice y vuelve a intentarlo en la siguiente actualización.
+
+### De la extensión de Trello a la de twb
+<!-- capability: browser-extension; requirement: a-machine-with-the-trello-extension-moves-to-the-renamed-one -->
+
+Una máquina que tenía la extensión de Trello activada pasa a la extensión de twb en su primera actualización del kit: la descarga en la carpeta nueva, deja la antigua donde estaba y avisa una vez de que en Chrome hay que quitar la de antes, cargar la carpeta nueva y volver a poner sus opciones. El panel conserva esas máquinas como activadas, sin tener que volver a elegirlas.
 
 ## Mensajes programados
 

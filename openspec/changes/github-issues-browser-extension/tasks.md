@@ -137,21 +137,21 @@
 - [x] 12.1 Run `/opsx:verify` and fix what it reports through the artifacts
 - [x] 12.2 Run `/ka:adversarial-review github-issues-browser-extension`: it applies because the change has a spec delta. Record it with `ka review-rounds record <file> --source pre-pr`, ask its questions, and fix its blockers through the artifacts
 - [x] 12.3 Open the pull request with `/ka:commit --pr`
-- [ ] 12.4 Run `/ka:review-pr` in rounds until `ka review-rounds gate` passes, and send the pending suggestions to `ka-evaluator`
+- [x] 12.4 Run `/ka:review-pr` in rounds until `ka review-rounds gate` passes, and send the pending suggestions to `ka-evaluator`
 
 ## 13. Update the feature catalogue
 
 <!-- ka-step: 7 -->
 
-- [ ] 13.1 Run `/ka:update-features github-issues-browser-extension` for `github-issue-launch`, `browser-extension`, `trello-card-launch` and `worktree-base`
-- [ ] 13.2 Run `ka features-check --strict` and verify that it exits 0
-- [ ] 13.3 Commit the catalogue with `/ka:commit`
+- [x] 13.1 Run `/ka:update-features github-issues-browser-extension` for `github-issue-launch`, `browser-extension`, `trello-card-launch` and `worktree-base`
+- [x] 13.2 Run `ka features-check --strict` and verify that it exits 0
+- [x] 13.3 Commit the catalogue with `/ka:commit`
 
 ## 14. Green E2E pipeline run
 
 <!-- ka-step: 8 -->
 
-- [ ] 14.1 The project has no E2E suite, so this step does not apply
+- [x] 14.1 The project has no E2E suite, so this step does not apply
 
 ## 15. Human review
 

@@ -38,6 +38,22 @@
         "question": 1,
         "nitpick": 2
       }
+    },
+    {
+      "n": 3,
+      "budgetRound": 2,
+      "mode": "incremental",
+      "sha": "1f58c56c0bf0547f7f8e53b2e8c49fa1077e7dbd",
+      "counted": true,
+      "source": "review-pr",
+      "at": "2026-12-06T13:36:52.843Z",
+      "counts": {
+        "critical": 0,
+        "required": 0,
+        "suggestion": 4,
+        "question": 0,
+        "nitpick": 3
+      }
     }
   ],
   "findings": [
@@ -94,8 +110,8 @@
       "fixedIn": null,
       "reopened": 0,
       "reason": null,
-      "score": null,
-      "scoreReason": null,
+      "score": 6,
+      "scoreReason": "The claim holds: me() caches the failed /user entry for 10 minutes and afterLaunch calls it without fresh, so a single transient failure skips every assignment in that window, but each skip shows a warning and the fix is a one-line change (do not cache an error), so it belongs in the review comment rather than a work item.",
       "followUp": null
     },
     {
@@ -109,12 +125,12 @@
       "origin": "introduced",
       "round": 1,
       "sha": "346443c52f7b2f22c707aaee1c851af99a8c7ca3",
-      "state": "open",
+      "state": "dropped",
       "fixedIn": null,
       "reopened": 0,
       "reason": null,
-      "score": null,
-      "scoreReason": null,
+      "score": 4,
+      "scoreReason": "Both standards documents do still name setTrelloExtension, but a stale name in a sentence costs only a grep, and the fix is a two-line text edit that is better done now than tracked.",
       "followUp": null
     },
     {
@@ -128,12 +144,12 @@
       "origin": "introduced",
       "round": 1,
       "sha": "346443c52f7b2f22c707aaee1c851af99a8c7ca3",
-      "state": "open",
+      "state": "dropped",
       "fixedIn": null,
       "reopened": 0,
       "reason": null,
-      "score": null,
-      "scoreReason": null,
+      "score": 3,
+      "scoreReason": "A manual dispatch on a tag from before the rename would fail, but that only matters when re-running an old release that is already published, which is rare; the fix is rewording the comment.",
       "followUp": null
     },
     {
@@ -147,8 +163,8 @@
       "origin": "introduced",
       "round": 2,
       "sha": "60e5f00c699f2527a705e5389de807ca2ad8387f",
-      "state": "open",
-      "fixedIn": null,
+      "state": "fixed",
+      "fixedIn": 3,
       "reopened": 0,
       "reason": null,
       "score": null,
@@ -166,8 +182,8 @@
       "origin": "introduced",
       "round": 2,
       "sha": "60e5f00c699f2527a705e5389de807ca2ad8387f",
-      "state": "open",
-      "fixedIn": null,
+      "state": "fixed",
+      "fixedIn": 3,
       "reopened": 0,
       "reason": "The owner wants the GitHub comment without the machine and the space: on public repositories it would expose them",
       "score": null,
@@ -189,8 +205,8 @@
       "fixedIn": null,
       "reopened": 0,
       "reason": null,
-      "score": null,
-      "scoreReason": null,
+      "score": 7,
+      "scoreReason": "launchFromRequest holds the launch's decision order in index.ts, against the server standard that feature logic lives in modules, and the pull-request bug (R1-01) slipped through there with only a manual check covering it, but the function is about 18 lines and the bug is fixed, so it is worth mentioning rather than an urgent item.",
       "followUp": null
     },
     {
@@ -204,7 +220,7 @@
       "origin": "introduced",
       "round": 2,
       "sha": "60e5f00c699f2527a705e5389de807ca2ad8387f",
-      "state": "open",
+      "state": "dropped",
       "fixedIn": null,
       "reopened": 0,
       "reason": null,
@@ -223,7 +239,26 @@
       "origin": "introduced",
       "round": 2,
       "sha": "60e5f00c699f2527a705e5389de807ca2ad8387f",
-      "state": "open",
+      "state": "dropped",
+      "fixedIn": null,
+      "reopened": 0,
+      "reason": null,
+      "score": null,
+      "scoreReason": null,
+      "followUp": null
+    },
+    {
+      "line": 181,
+      "category": "tests",
+      "id": "R3-01",
+      "severity": "NITPICK",
+      "path": "server/src/github.test.ts",
+      "symbol": null,
+      "title": "The assertion that the comment omits the machine and the space cannot fail once the exact-body equality above it passes",
+      "origin": "introduced",
+      "round": 3,
+      "sha": "1f58c56c0bf0547f7f8e53b2e8c49fa1077e7dbd",
+      "state": "dropped",
       "fixedIn": null,
       "reopened": 0,
       "reason": null,
