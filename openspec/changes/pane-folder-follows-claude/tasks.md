@@ -37,15 +37,26 @@
 ## 5. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
 
-- [ ] 5.1 Run `ka scope` and the test and typecheck commands of every layer it lists; report each layer it does not list as not applicable, and the server tests that already failed on `master` before this change.
-- [ ] 5.2 Run the checks `ka scope` says apply (`ka features-check`, `ka docs-check`, `pnpm boundaries`); each passes, or is reported as not applicable.
+- [x] 5.1 Run `ka scope` and the test and typecheck commands of every layer it lists; report each layer it does not list as not applicable, and the server tests that already failed on `master` before this change.
+  - `ka scope` lists the checks, not the layers; from the diff: server (`server/src/host.ts`, `server/src/host-path.test.ts`, `shared/types.ts`) and host-kit (`host-kit/tmux-window-title.sh`, `scripts/test-window-title.sh`).
+  - server: `pnpm --filter server test` 724 tests, 719 pass, 5 fail: the dictation tests of `paste.test.ts`, failing the same on `master` before this change (see 4.2). `pnpm --filter server typecheck` exits 0.
+  - host-kit: `scripts/test-kit-update.sh`, `scripts/test-window-title.sh`, `scripts/test-spaces.sh` and `scripts/test-statusline.sh` pass (`zip` shimmed, and `test-window-title.sh`'s random «server exited unexpectedly», as in 3.2).
+  - web and trello-extension: no file of theirs changes, but they import `shared/types.ts` (a doc comment changed): `pnpm --filter web typecheck` and `pnpm --filter trello-extension typecheck` exit 0, `pnpm --filter trello-extension test` 11 pass.
+- [x] 5.2 Run the checks `ka scope` says apply (`ka features-check`, `ka docs-check`, `pnpm boundaries`); each passes, or is reported as not applicable.
+  - `ka features-check`: exits 0, with the three requirements of `pane-folder` pending for step 7.
+  - `ka docs-check`: exits 0, no dead reference.
+  - `pnpm boundaries`: no dependency violations (215 modules); its warning that dependency-cruiser does not support TypeScript 7.0 is not from this change.
 
 ## 6. Update the documentation and the changelog
 <!-- ka-step: 5 -->
 
-- [ ] 6.1 Run `/ka:update-docs`: the host-kit standards gain `@claude_cwd` beside `@space_num` as an option the kit and the hub share, and the server standards say where `PaneInfo.path` comes from; record what it changed.
-- [ ] 6.2 Add a changelog entry with `/ka:changelog`: the panel shows the worktree, branch and folder Claude Code works in, also when it was started from a shell without job control (a flow visible to the end user; the kit's part arrives with the next release).
-- [ ] 6.3 Commit the group with `/ka:commit` once `pnpm --filter server test` passes.
+- [x] 6.1 Run `/ka:update-docs`: the host-kit standards gain `@claude_cwd` beside `@space_num` as an option the kit and the hub share, and the server standards say where `PaneInfo.path` comes from; record what it changed.
+  - `docs/dev-standards/host-kit-standards.md`, «Stack»: a bullet after the shared `@space_num`, on `@claude_cwd` (where the kit takes it, its lifecycle, that the hub reads it as the pane's folder, and the fast path of the `tool` hooks).
+  - `docs/dev-standards/server-standards.md`, «Conventions»: the bullet of 2.3 now says `PaneInfo.path` is `@claude_cwd`, else `pane_current_path`.
+  - `README.md`: nothing stale (it says «la carpeta» of a pane without saying where it comes from, and lists no pane option).
+- [x] 6.2 Add a changelog entry with `/ka:changelog`: the panel shows the worktree, branch and folder Claude Code works in, also when it was started from a shell without job control (a flow visible to the end user; the kit's part arrives with the next release).
+  - One `fixed` entry, scope `server`, `issue: 136` (one user-visible change across the kit and the hub; its text says the kit has to be updated).
+- [x] 6.3 Commit the group with `/ka:commit` once `pnpm --filter server test` passes.
 
 ## 7. Review loop
 <!-- ka-step: 6 -->
