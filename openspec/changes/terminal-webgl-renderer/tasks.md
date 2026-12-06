@@ -77,7 +77,7 @@
 
 - [x] 8.1 Run `/ka:update-features terminal-webgl-renderer` for the new `terminal-renderer` capability. Done: new area «Pintado del terminal» with its four sections and its line in the index
 - [x] 8.2 Run `ka features-check --strict` and verify that it exits 0
-- [ ] 8.3 Commit the catalogue with `/ka:commit`
+- [x] 8.3 Commit the catalogue with `/ka:commit`. Done: 6812d4e
 
 ## 9. Green E2E pipeline run
 
