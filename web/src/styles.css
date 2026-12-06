@@ -1918,6 +1918,8 @@ body.list-dragging * {
   display: flex;
   align-items: flex-end;
   line-height: var(--cell-h);
+  /* Attachments wider than the composer stop at its right edge instead of widening the page; the rule above stays. */
+  overflow-x: clip;
 }
 /* The terminal keeps the keyboard after the tmux prefix: the keys go to tmux, not here. Only the content
    fades, so Claude Code's placeholder never shows through. */
@@ -1966,8 +1968,15 @@ body.list-dragging * {
   top: 0;
   left: 0;
   color: var(--subtext0);
+  pointer-events: none;
   white-space: pre;
-  cursor: text;
+}
+/* With a mouse the attachments take the hover, for an upload's whole path; a touch goes through them, to the text. */
+@media (hover: hover) and (pointer: fine) {
+  .composer-markers {
+    pointer-events: auto;
+    cursor: text;
+  }
 }
 /* An attachment's icon takes exactly two columns, as the composer counts them for the text's indent. */
 .composer-marker-icon {
@@ -1982,6 +1991,9 @@ body.list-dragging * {
   height: 1.15em;
 }
 .composer-send {
+  /* Above the attachments, which may reach under it. */
+  position: relative;
+  z-index: 1;
   flex: none;
   align-self: flex-end;
   width: calc(var(--cell-h) * 1.6);

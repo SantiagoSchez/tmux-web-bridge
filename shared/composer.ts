@@ -22,7 +22,7 @@ export function uploadName(raw: string | undefined, at: Date, tag: string): stri
       .split(/[\\/]/)
       .pop()!
       .normalize('NFD')
-      .replace(/[̀-ͯ]/g, '')
+      .replace(/[\u0300-\u036f]/g, '')
       .replace(/[^\w.-]+/g, '_')
       .replace(/^\.+/, '')
       .slice(-80) || 'fichero';

@@ -39,7 +39,7 @@ Sending pastes the text, waits `SUBMIT_PAUSE_MS` (150 ms) and presses Enter (`se
 **Context:** the textarea's first line starts after the markers; today the indent is the markers' character count in `ch`.
 **Decision:** each icon is drawn in a box `2ch` wide (the icon and its gap) and one row high, so a marker takes `2 + label length` columns, plus one space between markers and after the last. The component computes the indent from the labels, as it does now.
 **Alternatives:** measure the span with a layout effect. Rejected: it adds a render pass, and the monospace font already makes the width exact.
-**Consequences:** the hover needs pointer events on the markers, which today let every click through to the textarea; a press on a marker focuses the textarea itself.
+**Consequences:** the hover needs pointer events on the markers, which today let every click through to the textarea; D7 says on which devices they get them.
 
 ### D4. A held Backspace is not held back
 
@@ -50,11 +50,17 @@ Sending pastes the text, waits `SUBMIT_PAUSE_MS` (150 ms) and presses Enter (`se
 **Context:** only `TerminalView` sees the redraws; only `Composer` knows when a send starts and how it ends.
 **Decision:** `ComposerState` gains `sending`. With it set, a box holding text still counts as the composer's box; every other condition still hides the composer. `Composer` reports its send through a new prop, `onSend(phase)`, with phase `start` before the request, `sent` when the hub answers that it pressed Enter, and `over` when it did not or the request failed. `TerminalView` keeps the cover in a ref: `start` covers for up to 5 s; `sent` covers until `detect` finds the box empty or 1 s passes; `over` ends it at once. At each limit a timer runs `detect` again, so the composer steps aside even with no redraw. The 100 ms rule for a missing box still applies during the cover.
 **Alternatives:** delay the Enter less, or press it in the same write as the paste. Rejected: the pause is there because Claude Code takes an Enter at the end of a paste as a new line.
-**Consequences:** while the cover lasts, the keys stay in the composer; the composer counts as not empty for its keys while the send is on its way, as it does today.
+**Consequences:** a hub that answers after `SEND_COVER_MS` lets the text show in the box until the answer: the spec states that limit. While the cover lasts, the keys stay in the composer; the composer counts as not empty for its keys while the send is on its way, as it does today.
 
 ### D6. The composer is never lower than the box
 
 **Decision:** the composer's height is the larger of its own rows (capped as now) and the box's rows, so the pasted text of several lines is covered too. It also covers an empty box whose uploaded path Claude Code wraps over two rows: the composer now shows that path's short name, which no longer fills those two rows, and the box's second row would show from under it.
+
+### D7. The markers take only the mouse, and never the send button's taps
+
+**Context:** the markers are drawn absolutely over the composer's first row. With an icon two columns wide each, four `[Image #N]` in a phone's 53-column pane reach under the send button. With pointer events on, they took the bottom half of its taps, and the button is the only way to send on a phone. On a touch screen, a tap on a marker focused the textarea from a `pointerdown` whose default was prevented, which iOS may not take as a gesture that brings the keyboard up.
+**Decision:** the markers get pointer events only on a device with a mouse (`@media (hover: hover) and (pointer: fine)`), which is the only one that has a hover to show the whole path; there a press on them focuses the textarea. On a touch screen they let every tap through, to the textarea or to the button, as before this change. The send button is positioned above the markers (`position: relative` and a `z-index`), so a mouse that clicks it over a marker reaches it too. The composer clips what reaches past its right edge (`overflow-x: clip`, which keeps the grown composer's rule above it visible): markers wider than the composer made the page scroll sideways on a phone.
+**Alternatives:** cut the markers with an ellipsis at the textarea's width. Rejected: the textarea's indent counts the whole markers, so the text would start after a gap the cut markers no longer fill.
 
 ## Risks / Trade-offs
 

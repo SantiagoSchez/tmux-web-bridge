@@ -4,7 +4,7 @@
 
 ### Requirement: Attachments show with their icon and a short name
 
-The composer SHALL draw each attachment marker it shows fixed at its start with the icon of the attachment's type, the icons the file explorer gives those types: an image for `[Image #N]`, a generic file for `[Pasted text #N +M lines]`, and the type of the file for a path the panel uploaded. An uploaded path SHALL show only the file's original name, with its whole path on hover; the other markers SHALL keep their text as is. Claude Code's box SHALL not change.
+The composer SHALL draw each attachment marker it shows fixed at its start with the icon of the attachment's type, the icons the file explorer gives those types: an image for `[Image #N]`, a generic file for `[Pasted text #N +M lines]`, and the type of the file for a path the panel uploaded. An uploaded path SHALL show only the file's original name, with its whole path on hover with a mouse; the other markers SHALL keep their text as is. Claude Code's box SHALL not change.
 
 #### Scenario: An uploaded screenshot
 
@@ -30,9 +30,25 @@ The composer SHALL draw each attachment marker it shows fixed at its start with 
 - **WHEN** the composer shows over the box
 - **THEN** the attachment shows as the PDF icon and `informe.pdf`, and the text written after it starts right after the name
 
+### Requirement: The attachments leave taps to the composer
+
+The attachments fixed at the start of the composer SHALL never take a tap or a click meant for the send button, even when they reach under it, nor widen the page past the composer's right edge, and on a touch screen a tap on them SHALL reach the composer's text, as a tap on its text would.
+
+#### Scenario: Attachments wider than the composer
+
+- **GIVEN** a phone whose pane is 53 columns wide and `[Image #1]` to `[Image #4]` fixed at the start of the composer, reaching under the send button
+- **WHEN** the owner taps the send button
+- **THEN** the send button takes the tap and the attachments go to Claude Code, and the attachments past the composer's right edge are cut there without widening the page
+
+#### Scenario: A tap on an attachment on a phone
+
+- **GIVEN** a phone with `[Image #1]` fixed at the start of the composer and the keyboard down
+- **WHEN** the owner taps `[Image #1]`
+- **THEN** the tap reaches the composer's text, which takes the keyboard as a tap on its text would
+
 ### Requirement: The composer covers the box while its send is on its way
 
-From the moment the owner sends until the hub answers, and after an answer that it was sent until Claude Code's box is found empty again or a short limit passes, the composer SHALL keep covering the box even while the box holds the text being sent, so the text never shows in the box. A paste without Enter, a send that was not sent and a failed paste SHALL end the cover at once.
+From the moment the owner sends until the hub answers, within a limit of a few seconds, and after an answer that it was sent until Claude Code's box is found empty again or a short limit passes, the composer SHALL keep covering the box even while the box holds the text being sent, so the text never shows in the box. A paste without Enter, a send that was not sent and a failed paste SHALL end the cover at once.
 
 #### Scenario: Sent without showing in the box
 
@@ -45,6 +61,12 @@ From the moment the owner sends until the hub answers, and after an answer that 
 - **GIVEN** Claude Code working and «y añade un test» in the composer
 - **WHEN** the owner sends and the hub answers that it pasted without Enter
 - **THEN** the composer steps aside and «y añade un test» shows in Claude Code's box
+
+#### Scenario: A hub slower than the limit
+
+- **GIVEN** a machine whose paste takes the hub longer than the limit to answer
+- **WHEN** the owner sends «hola» and the limit passes before the answer
+- **THEN** the composer steps aside, «hola» shows in Claude Code's box until Claude Code takes it, and the composer shows again once the box is empty
 
 #### Scenario: A choice menu during the send
 
