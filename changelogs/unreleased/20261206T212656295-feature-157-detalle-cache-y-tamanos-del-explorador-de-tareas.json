@@ -1,0 +1,7 @@
+{
+  "type": "added",
+  "scope": "web",
+  "description": "Añadido el botón «Ver entera» en cada tarjeta de Trello o issue de GitHub del explorador del tablero «Tareas». Abre la tarjeta o el issue completo: la descripción con su formato, las listas de comprobación de Trello con lo que está marcado, los adjuntos y los comentarios con su autor y fecha. Las imágenes y los adjuntos se muestran como enlaces que se abren aparte. Desde ahí se puede abrir en Trello o GitHub, o crear su tarea, y «Volver» regresa a la tarjeta",
+  "issue": "157",
+  "breaking": false
+}

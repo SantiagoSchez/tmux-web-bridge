@@ -1,0 +1,7 @@
+{
+  "type": "fixed",
+  "scope": "web",
+  "description": "Corregido que los nombres de los tableros y repositorios del explorador del tablero «Tareas» se cortaran a mitad de palabra: ahora se parten entre palabras o tras «/», «-», «.» y «_». En el ordenador, el formulario de la tarea ya no ocupa toda la pantalla y mantiene el ancho de la rejilla",
+  "issue": "157",
+  "breaking": false
+}

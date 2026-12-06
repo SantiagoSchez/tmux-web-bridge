@@ -58,16 +58,16 @@
 ## 8. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
 
-- [ ] 8.1 `pnpm --filter server test` and `pnpm --filter server typecheck` pass.
-- [ ] 8.2 `pnpm --filter web typecheck` passes.
-- [ ] 8.3 `ka scope` read; `ka features-check` and `ka docs-check` pass; `pnpm boundaries` passes (the branch changes `server/**`, `web/**` and `shared/**`). The browser-extension and host-kit layers are not touched: their commands do not apply.
+- [x] 8.1 `pnpm --filter server test` and `pnpm --filter server typecheck` pass.
+- [x] 8.2 `pnpm --filter web typecheck` passes.
+- [x] 8.3 `ka scope` read; `ka features-check` and `ka docs-check` pass; `pnpm boundaries` passes (the branch changes `server/**`, `web/**` and `shared/**`). The browser-extension and host-kit layers are not touched: their commands do not apply.
 
 ## 9. Documentation and changelog
 <!-- ka-step: 5 -->
 
-- [ ] 9.1 Run `/ka:update-docs`: the web standards' Markdown line (its new component, used by the viewer and the explorer's detail), the cache key apart from `prefs`, `explorer-cache.ts` in the list of shared modules tested from `server`; the new REST endpoints where the server standards need them.
-- [ ] 9.2 Run `/ka:changelog` for the user-visible changes (the detail, the cache with «Volver a leer», the whole names and the form's width).
-- [ ] 9.3 Commit the group with `/ka:commit`.
+- [x] 9.1 Run `/ka:update-docs`: the web standards' Markdown line (its new component, used by the viewer and the explorer's detail), the cache key apart from `prefs`, `explorer-cache.ts` in the list of shared modules tested from `server`; the new REST endpoints where the server standards need them.
+- [x] 9.2 Run `/ka:changelog` for the user-visible changes (the detail, the cache with «Volver a leer», the whole names and the form's width).
+- [x] 9.3 Commit the group with `/ka:commit`.
 
 ## 10. Review loop
 <!-- ka-step: 6 -->
