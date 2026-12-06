@@ -15,7 +15,7 @@ import type { ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import type { ClaudeImageResult, HostInfo, PaneInfo, SessionInfo, TrelloCardUrl, WindowInfo } from '../../../shared/types';
 import { cleanCopy } from '../../../shared/copy';
-import { composerShows, ctrlSeq, endsPrefixHold } from '../../../shared/composer';
+import { afterMarker, type Cell, composerShows, ctrlSeq, endsPrefixHold, eraseKeys, type InputBox, markerSpans, markerView, seekKeys } from '../../../shared/composer';
 import { paneAt, terminalActions, windowFits } from '../../../shared/panes';
 import { hyperlinkTarget } from '../../../shared/paths';
 import { AT_END, scrollBack } from '../../../shared/scroll-back';
@@ -80,6 +80,31 @@ const NEWLINE = '\n';
 const SEND_COVER_MS = 5000;
 /** After the hub pressed Enter, the longest the composer covers the box while Claude Code empties it. */
 const SENT_COVER_MS = 1000;
+/** The longest a removal of an attachment lasts (D3 of the composer's attachments): then another may start. */
+const REMOVAL_MS = 2000;
+/** With no redraw after a seek, the removal looks at Claude Code's cursor again after this long. */
+const SEEK_WAIT_MS = 300;
+/** A cursor that has moved is looked at once it has stayed this long, so the seek's keys have all landed. */
+const SEEK_QUIET_MS = 80;
+/** The seeks a removal sends before it gives up, sends End and deletes nothing. */
+const SEEK_TRIES = 4;
+
+/** The path of the image Claude Code saved for `[Image #N]` in a pane, asked to the hub. */
+function imagePath(at: FileOrigin, n: number): Promise<string> {
+  return api<ClaudeImageResult>(`/api/claude-image?${new URLSearchParams({ host: at.host, pane: at.pane ?? '', n: String(n) })}`).then((r) => r.path);
+}
+
+/** What a hover found, for a minute: crossing the same placeholder again does not ask the machine again. */
+const hoverPaths = new Map<string, { at: number; path: Promise<string> }>();
+function hoverPath(at: FileOrigin, n: number): Promise<string> {
+  const key = `${at.host}\n${at.pane}\n${n}`;
+  const hit = hoverPaths.get(key);
+  if (hit && Date.now() - hit.at < 60_000) return hit.path;
+  const path = imagePath(at, n);
+  hoverPaths.set(key, { at: Date.now(), path });
+  path.catch(() => hoverPaths.delete(key));
+  return path;
+}
 
 /**
  * Desktop shortcuts, as Ghostty sends them on the Mac. Cmd+← is Home and not Ctrl+A,
@@ -984,19 +1009,6 @@ export function TerminalView({ host, session, window, pane, above }: Props) {
       }),
     );
     // [Image #N]: the image Claude Code saved, asked to the hub, in the viewer; a preview on hover.
-    const imagePath = (at: FileOrigin, n: number) =>
-      api<ClaudeImageResult>(`/api/claude-image?${new URLSearchParams({ host: at.host, pane: at.pane ?? '', n: String(n) })}`).then((r) => r.path);
-    /** What a hover found, for a minute: crossing the same placeholder again does not ask the machine again. */
-    const hoverPaths = new Map<string, { at: number; path: Promise<string> }>();
-    const hoverPath = (at: FileOrigin, n: number) => {
-      const key = `${at.host}\n${at.pane}\n${n}`;
-      const hit = hoverPaths.get(key);
-      if (hit && Date.now() - hit.at < 60_000) return hit.path;
-      const path = imagePath(at, n);
-      hoverPaths.set(key, { at: Date.now(), path });
-      path.catch(() => hoverPaths.delete(key));
-      return path;
-    };
     let hovering = 0;
     term.registerLinkProvider(
       imageLinkProvider(term, {
@@ -1458,6 +1470,7 @@ export function TerminalView({ host, session, window, pane, above }: Props) {
     setComposer(null);
   };
   const detect = () => {
+    screenSeen.current = null;
     const term = termRef.current;
     const el = box.current;
     const m = main.current;
@@ -1479,11 +1492,17 @@ export function TerminalView({ host, session, window, pane, above }: Props) {
       }
       rows.push(row);
     }
+    // Claude Code's cursor, where tmux puts the terminal's: relative to the pane, null outside it.
+    const cy = buf.cursorY - pane.top;
+    const cx = buf.cursorX - pane.left;
+    const cursor = cy >= 0 && cy < pane.height && cx >= 0 && cx < pane.width ? { row: cy, col: cx } : null;
     const cover = sendCover.current;
     const sending = cover.pane === pane.id && cover.until > performance.now();
     const found = composerShows({ enabled: prefs.value.composer, pane, scrolledBack, fits: windowFits(window, term.cols, term.rows), rows, sending });
     // Sent, and Claude Code has taken the text out of its box: the cover is no longer needed.
     if (sending && cover.sent && found?.text === '') sendCover.current = { pane: '', until: 0, sent: false };
+    screenSeen.current = found ? { box: found, rows, cursor } : null;
+    stepRemoval.current();
     if (!found) {
       // Shown, it waits for the box to stay missing: keys typed meanwhile stay in the composer.
       if (!composerShown.current) return hideComposer();
@@ -1539,6 +1558,130 @@ export function TerminalView({ host, session, window, pane, above }: Props) {
   /** The latest `detect`, for the terminal's render listener, bound once. */
   const detectBox = useRef(detect);
   detectBox.current = detect;
+
+  /** What the last `detect` found while the composer can show: Claude Code's box, the pane's rows and its cursor. */
+  const screenSeen = useRef<{ box: InputBox; rows: string[]; cursor: Cell | null } | null>(null);
+  /**
+   * The removal of an attachment on its way (D2, D3): the marker and its place in the box, the box's
+   * markers when it started, whether the Backspaces went, and for the seek its tries, when the last went,
+   * where the cursor was then, and where and since when it was last seen.
+   */
+  const removal = useRef<{
+    marker: string;
+    index: number;
+    before: string;
+    started: number;
+    erasing: boolean;
+    tries: number;
+    sentAt: number;
+    from: Cell | null;
+    seen: Cell | null;
+    seenAt: number;
+  } | null>(null);
+  const removalTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const sameCell = (a: Cell | null, b: Cell | null) => a?.row === b?.row && a?.col === b?.col;
+  /**
+   * A step of the removal, on every redraw and at its timers: once the seek's keys have landed (the cursor
+   * moved and stayed, or SEEK_WAIT_MS passed), it deletes the marker when the cursor is right after it, or
+   * seeks again, up to SEEK_TRIES, then sends End and deletes nothing. It ends when the box's markers
+   * change after the Backspaces, or REMOVAL_MS after it started.
+   */
+  const removalStep = () => {
+    const r = removal.current;
+    if (!r) return;
+    clearTimeout(removalTimer.current);
+    const now = performance.now();
+    if (now - r.started >= REMOVAL_MS) {
+      removal.current = null;
+      return;
+    }
+    const s = screenSeen.current;
+    const later = (ms: number) => (removalTimer.current = setTimeout(() => stepRemoval.current(), Math.max(0, Math.min(ms, r.started + REMOVAL_MS - now))));
+    if (r.erasing) {
+      if (s && s.box.markers.join('\n') !== r.before) removal.current = null;
+      else later(REMOVAL_MS);
+      return;
+    }
+    if (r.tries > 0) {
+      const cursor = s?.cursor ?? null;
+      if (!sameCell(cursor, r.seen)) {
+        r.seen = cursor;
+        r.seenAt = now;
+      }
+      const settled = !sameCell(r.seen, r.from) && now - r.seenAt >= SEEK_QUIET_MS;
+      if (!settled && now - r.sentAt < SEEK_WAIT_MS) {
+        later(sameCell(r.seen, r.from) ? r.sentAt + SEEK_WAIT_MS - now : SEEK_QUIET_MS - (now - r.seenAt));
+        return;
+      }
+    }
+    const spans = s && markerSpans(s.box, s.rows);
+    const giveUp = () => {
+      sendRaw(keySeq('end'));
+      removal.current = null;
+    };
+    if (!s || !spans || spans.spans[r.index]?.marker !== r.marker) return giveUp();
+    if (afterMarker(spans, r.index, s.cursor)) {
+      sendRaw(eraseKeys(r.marker));
+      r.erasing = true;
+      later(REMOVAL_MS);
+      return;
+    }
+    const keys = r.tries < SEEK_TRIES ? seekKeys(spans, s.cursor, r.index) : null;
+    if (keys === null) return giveUp();
+    sendRaw(keys);
+    r.tries++;
+    r.sentAt = now;
+    r.from = s.cursor;
+    r.seen = s.cursor;
+    r.seenAt = now;
+    later(SEEK_WAIT_MS);
+  };
+  /** The latest `removalStep`, for `detect` and the timers. */
+  const stepRemoval = useRef(removalStep);
+  stepRemoval.current = removalStep;
+  /** Removes the attachment at `index` of Claude Code's box (an X of the composer, or Backspace from it empty); dropped while another removal is on its way. */
+  const removeAttachment = (index: number) => {
+    const r = removal.current;
+    const now = performance.now();
+    if (r && now - r.started < REMOVAL_MS) return;
+    const s = screenSeen.current;
+    const marker = s?.box.markers[index];
+    if (!s || marker === undefined) return;
+    removal.current = { marker, index, before: s.box.markers.join('\n'), started: now, erasing: false, tries: 0, sentAt: 0, from: null, seen: null, seenAt: 0 };
+    stepRemoval.current();
+  };
+
+  /** The pane the composer covers, for its attachments' preview and viewer. */
+  const composerOrigin = (): FileOrigin => ({ host: host.id, window: window.id, pane: pane.id });
+  /** Counts the composer's hovers, so a preview asked before the mouse left never shows. */
+  const attachmentHover = useRef(0);
+  /** Resting the mouse on an attachment of the composer: the preview of the terminal's links (D4). */
+  const hoverAttachment = (e: MouseEvent, marker: string) => {
+    const v = markerView(marker);
+    if (!canHover.matches || (v.path === undefined && v.image === undefined)) return;
+    const mine = ++attachmentHover.current;
+    const at = composerOrigin();
+    setTimeout(() => {
+      if (mine !== attachmentHover.current) return;
+      const path = v.path !== undefined ? Promise.resolve(v.path) : hoverPath(at, v.image!);
+      path.then((p) => mine === attachmentHover.current && peekFile(at, p, undefined, e, 0)).catch(() => {});
+    }, PEEK_DELAY);
+  };
+  const leaveAttachment = () => {
+    attachmentHover.current++;
+    hidePeek();
+  };
+  /** A click or a tap on an attachment: its file in the viewer, as from the terminal. */
+  const openAttachment = (marker: string) => {
+    leaveAttachment();
+    const v = markerView(marker);
+    const at = composerOrigin();
+    if (v.path !== undefined) openFile(at, v.path);
+    else if (v.image !== undefined)
+      imagePath(at, v.image)
+        .then((p) => openFile(at, p))
+        .catch((err: Error) => toast(err.message, 'error'));
+  };
   const paneGeometry = `${pane.left},${pane.top},${pane.width},${pane.height}`;
   useEffect(() => detectBox.current(), [prefs.value.composer, pane.id, pane.command, scrolledBack, paneGeometry, fontSize, ready]);
   useEffect(
@@ -1546,6 +1689,7 @@ export function TerminalView({ host, session, window, pane, above }: Props) {
       clearTimeout(settleTimer.current);
       clearTimeout(hideTimer.current);
       clearTimeout(coverTimer.current);
+      clearTimeout(removalTimer.current);
     },
     [],
   );
@@ -1665,6 +1809,10 @@ export function TerminalView({ host, session, window, pane, above }: Props) {
             onTerminal={composerTerminal}
             onPasted={composerPasted}
             onSend={composerSend}
+            onRemove={removeAttachment}
+            hover={hoverAttachment}
+            leave={leaveAttachment}
+            open={openAttachment}
             aside={holding}
             onFocus={() => releaseKeys(false)}
           />

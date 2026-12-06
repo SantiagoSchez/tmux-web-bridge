@@ -7,7 +7,7 @@ import { composerAt, draftOf, restoreComposer, saveDraft } from '../composer';
 import { isTouch } from '../prefs';
 import { isMac } from '../shortcuts';
 import { toast } from '../state';
-import { IconSend, TypeIcon } from './icons';
+import { IconClose, IconSend, TypeIcon } from './icons';
 
 /** Held this long, the send button pastes without Enter. */
 const LONG_PRESS_MS = 500;
@@ -35,7 +35,7 @@ interface Props {
   host: string;
   pane: string;
   place: ComposerPlace;
-  /** The attachment markers in Claude Code's box, shown fixed before the text with their icon (markerView). */
+  /** The attachment markers in Claude Code's box, shown in a row above the text with their icon (markerView). */
   markers: string[];
   /** What the box shows before its text on its first row (`❯ `), shown on the composer's first row. */
   prompt: string;
@@ -53,6 +53,14 @@ interface Props {
    * paste failed. Meanwhile the terminal keeps the composer over the box, which holds the text being sent.
    */
   onSend: (phase: 'start' | 'sent' | 'over') => void;
+  /** Removes the attachment at this index of the box (its X, or Backspace with the composer empty); the terminal seeks and deletes it. */
+  onRemove: (index: number) => void;
+  /** The mouse rests on an attachment: its preview, as over it in the terminal. */
+  hover: (e: MouseEvent, marker: string) => void;
+  /** The mouse left an attachment, or the attachments changed: the preview goes. */
+  leave: () => void;
+  /** A click or a tap on an attachment: its file in the viewer. */
+  open: (marker: string) => void;
   /** The terminal keeps the keyboard after the tmux prefix: the composer shows dimmed. */
   aside: boolean;
   /** The textarea took the focus (a tap or a click on it ends the terminal's hold). */
@@ -65,18 +73,11 @@ interface Props {
  * Enter only when Claude Code takes it. Mounted by TerminalView only while composerShows finds
  * the box, keyed by pane.
  */
-export function Composer({ host, pane, place, markers, prompt, font, inputRef, tmuxPrefix, onTerminal, onPasted, onSend, aside, onFocus }: Props) {
+export function Composer({ host, pane, place, markers, prompt, font, inputRef, tmuxPrefix, onTerminal, onPasted, onSend, onRemove, hover, leave, open, aside, onFocus }: Props) {
   const [value, setValue] = useState(() => draftOf(host, pane));
   const [lines, setLines] = useState(1);
   const [busy, setBusy] = useState(false);
   const [scrolled, setScrolled] = useState(false);
-  /** The textarea's columns, measured: whether the markers leave room on its first row (markerLayout). */
-  const [textCols, setTextCols] = useState(Infinity);
-  /** Ten columns of the composer's own font: the unit of the indent's `ch`, which the terminal's cell is not. */
-  const probe = useRef<HTMLSpanElement>(null);
-  // Interim until the row of attachments (task 5.1): the old column count.
-  const markerCols = markers.reduce((n, m) => n + 2 + [...markerView(m).label].length + 1, 0);
-  const layout = { cols: markerCols, ownRow: markerCols > 0 && markerCols >= textCols };
   const press = useRef<{ timer: ReturnType<typeof setTimeout>; long: boolean } | null>(null);
 
   const update = (text: string) => {
@@ -104,31 +105,18 @@ export function Composer({ host, pane, place, markers, prompt, font, inputRef, t
     };
   }, [host, pane]);
 
-  // The textarea's columns in its own font, measured again when it or the font changes size (the font arriving too).
-  useLayoutEffect(() => {
-    const el = inputRef.current;
-    const p = probe.current;
-    if (!el || !p) return;
-    const measure = () => {
-      const col = p.getBoundingClientRect().width / 10;
-      if (col > 0) setTextCols(Math.floor(el.clientWidth / col));
-    };
-    measure();
-    const ro = new ResizeObserver(measure);
-    ro.observe(el);
-    ro.observe(p);
-    return () => ro.disconnect();
-  }, []);
+  // A preview shown for an attachment goes with it: when the attachments change, and when the composer goes.
+  const markersKey = markers.join('\n');
+  useEffect(() => () => leave(), [markersKey]);
 
-  // As high as its lines, wrapped ones included (and the markers' own row), from one row to its cap:
-  // measured again when the text or the markers change.
+  // As high as its lines, wrapped ones included, from one row to its cap: measured again when the text changes.
   useLayoutEffect(() => {
     const el = inputRef.current;
     if (!el) return;
     el.style.height = '0px';
     setLines(Math.max(1, Math.round(el.scrollHeight / place.cellH)));
     el.style.height = '';
-  }, [value, place.cellH, place.width, place.inset, place.maxRows, layout.cols, layout.ownRow]);
+  }, [value, place.cellH, place.width, place.inset, place.maxRows]);
 
   const submit = async (send: boolean) => {
     const text = inputRef.current?.value ?? value;
@@ -157,11 +145,12 @@ export function Composer({ host, pane, place, markers, prompt, font, inputRef, t
   const onKeyDown = (e: KeyboardEvent) => {
     const el = e.currentTarget as HTMLTextAreaElement;
     // While a send is on its way the composer is not empty for its keys: a second Enter must not reach Claude Code.
-    const action = composerKey(e, { empty: el.value === '' && !busy, selection: el.selectionStart !== el.selectionEnd, mac: isMac, touch: isTouch, prefix: tmuxPrefix, attachments: false });
+    const action = composerKey(e, { empty: el.value === '' && !busy, selection: el.selectionStart !== el.selectionEnd, mac: isMac, touch: isTouch, prefix: tmuxPrefix, attachments: markers.length > 0 });
     if (action.kind === 'keep') return;
     e.preventDefault();
     e.stopPropagation();
     if (action.kind === 'terminal') onTerminal(action.seq);
+    else if (action.kind === 'remove') onRemove(markers.length - 1);
     else void submit(action.kind === 'send');
   };
 
@@ -205,38 +194,65 @@ export function Composer({ host, pane, place, markers, prompt, font, inputRef, t
           {prompt}
         </span>
       )}
-      {views.length > 0 && !scrolled && (
-        <span
-          class="composer-markers"
-          style={{ left: `${place.gutter}px` }}
-          aria-label={`Adjuntos: ${views.map((v) => v.label).join(', ')}`}
-          // The markers take the hover for an upload's whole path; a press on them still writes in the composer.
-          onPointerDown={(e) => {
-            e.preventDefault();
-            inputRef.current?.focus({ preventScroll: true });
-          }}
-        >
-          {views.map((v, i) => (
-            <span key={i} class="composer-marker" title={v.path}>
-              {i > 0 && ' '}
-              <span class="composer-marker-icon">
+      {views.length > 0 && (
+        // Above the text and its gutter, over the whole rule, growing upward. A press here never moves the keyboard: the text keeps it, or not.
+        <div class="composer-attachments" role="group" aria-label="Adjuntos" style={{ paddingLeft: `${place.gutter}px`, right: `${place.inset}px` }}>
+          {views.map((v, i) => {
+            const marker = markers[i];
+            const file = v.path !== undefined || v.image !== undefined;
+            const body = (
+              <>
                 <TypeIcon type={v.type} />
+                <span class="composer-attachment-label">{v.label}</span>
+              </>
+            );
+            return (
+              <span key={`${i}:${marker}`} class="composer-attachment">
+                {file ? (
+                  <button
+                    type="button"
+                    class="composer-attachment-open"
+                    aria-label={`Abrir ${v.label}`}
+                    onPointerDown={(e) => e.preventDefault()}
+                    onMouseEnter={(e) => hover(e, marker)}
+                    onMouseLeave={leave}
+                    onClick={() => open(marker)}
+                  >
+                    {body}
+                  </button>
+                ) : (
+                  <span class="composer-attachment-open" onPointerDown={(e) => e.preventDefault()}>
+                    {body}
+                  </span>
+                )}
+                <button
+                  type="button"
+                  class="composer-attachment-x"
+                  aria-label={`Quitar ${v.label}`}
+                  title="Quitar"
+                  onPointerDown={(e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                  }}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onRemove(i);
+                  }}
+                >
+                  <IconClose />
+                </button>
               </span>
-              {v.label}
-            </span>
-          ))}
-        </span>
+            );
+          })}
+        </div>
       )}
-      <span ref={probe} class="composer-probe" aria-hidden="true">
-        0000000000
-      </span>
       <textarea
         ref={inputRef}
         class="composer-input"
         aria-label="Mensaje para Claude Code"
         value={value}
         rows={1}
-        style={{ textIndent: layout.cols && !layout.ownRow ? `${layout.cols}ch` : undefined, paddingTop: layout.ownRow ? `${place.cellH}px` : undefined, overflowY: lines > place.maxRows ? 'auto' : 'hidden' }}
+        style={{ overflowY: lines > place.maxRows ? 'auto' : 'hidden' }}
         autocapitalize="sentences"
         autocomplete="off"
         spellcheck

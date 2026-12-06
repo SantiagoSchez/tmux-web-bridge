@@ -131,7 +131,9 @@ test('only a path under the upload folder has an uploaded name', () => {
  * The fixtures of the attachments, with Claude Code's cursor where tmux showed it (column, row of the pane):
  * three: `[Image #1]`, a pasted notas.txt path and its space, and `[Image #2]`, at 100 columns;
  * moved: the same, the cursor moved left into the path; narrow: the path alone over two rows at 48 columns;
- * pushed: the three at 34 columns, `[Image #2]` moved whole to a row of its own.
+ * pushed: the three at 34 columns, `[Image #2]` moved whole to a row of its own; split: `[Image #6]`, `[Image #7]`
+ * glued to an uploaded informe.txt path, and `[Image #8]`, at 34 columns, the cursor at the end; split-end: the
+ * same once the path went, `[Image #8]` broken at the end of a full row.
  */
 const NOTAS = `${UPLOAD_DIR}/20261206-210001-cd34-notas.txt`;
 const at = (col: number, row: number) => ({ row, col });
@@ -183,6 +185,42 @@ test('a placeholder moved to the next row leaves blank cells that count as the s
   // A space Claude Code keeps before its cursor, not drawn, is a step too.
   const narrow = attachments('narrow');
   assert.equal(seekKeys(narrow, at(6, 26), 0), left(1));
+});
+
+test('a placeholder glued to a path wraps at its own space and is still one attachment', () => {
+  // Checked on Claude Code 2.1.337: the path has no space to wrap at, so the row breaks inside [Image #7], and inside [Image #8].
+  const INFORME = `${UPLOAD_DIR}/20261206-215604-533f-informe.txt`;
+  const split = attachments('split');
+  assert.deepEqual(split.box.markers, ['[Image #6]', '[Image #7]', INFORME, '[Image #8]']);
+  assert.equal(split.box.text, '');
+  assert.deepEqual(
+    split.spans.map((s) => [s.marker, s.first, s.last]),
+    [
+      ['[Image #6]', at(4, 23), at(13, 23)],
+      ['[Image #7]', at(15, 23), at(4, 24)],
+      [INFORME, at(5, 24), at(23, 25)],
+      ['[Image #8]', at(25, 25), at(4, 26)],
+    ],
+  );
+  assert.equal(afterMarker(split, 1, at(5, 24)), true);
+  assert.equal(afterMarker(split, 3, at(5, 26)), true);
+});
+
+test('a placeholder broken at the end of a full row, its space dropped, is still one attachment', () => {
+  // Checked on Claude Code 2.1.337: the row ends exactly at the wrap width, so no space shows between `[Image` and `#8]`.
+  const end = attachments('split-end');
+  assert.deepEqual(end.box.markers, ['[Image #6]', '[Image #7]', '[Image #8]']);
+  assert.equal(end.box.text, '');
+  assert.deepEqual(end.spans.at(-1), { marker: '[Image #8]', start: 24, end: 33, first: at(26, 25), last: at(4, 26) });
+  assert.equal(afterMarker(end, 2, at(5, 26)), true);
+  // From the end, ← over [Image #8] and the space before it.
+  assert.equal(seekKeys(end, at(5, 26), 1), left(2));
+});
+
+test('a collapsed paste wrapped at one of its spaces keeps its text', () => {
+  const rule = '─'.repeat(34);
+  const rows = [rule, '❯ [Image #1] [Pasted text #1 +50', '  lines]', rule];
+  assert.deepEqual(findInputBox(rows)?.markers, ['[Image #1]', '[Pasted text #1 +50 lines]']);
 });
 
 test('no keys for a cursor outside the box', () => {

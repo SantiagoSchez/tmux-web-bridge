@@ -85,7 +85,16 @@ export interface InputBox {
 
 const RULE = /^─{10,}$/;
 // An uploaded name holds only [\w.-] (uploadName), so a path ends where a placeholder starts on the next row.
-const MARKER_BODY = `\\[Image #\\d+\\]|\\[Pasted text #\\d+(?: \\+\\d+ lines?)?\\]|${UPLOAD_DIR.replace(/[/.]/g, '\\$&')}/[\\w.-]+`;
+// Claude Code may wrap a placeholder at its own spaces (one glued to a path has no other place to): a shorter row
+// leaves the space as a line break, a full row drops it. \s? takes all three.
+const MARKER_BODY = `\\[Image\\s?#\\d+\\]|\\[Pasted\\s?text\\s?#\\d+(?:\\s?\\+\\d+\\s?lines?)?\\]|${UPLOAD_DIR.replace(/[/.]/g, '\\$&')}/[\\w.-]+`;
+
+/** A marker as Claude Code writes it: a placeholder wrapped at its spaces has them back. */
+function markerText(m: string): string {
+  const p = /^\[(Image|Pasted\s?text)\s?#(\d+)(?:\s?\+(\d+)\s?(lines?))?\]$/.exec(m);
+  if (!p) return m;
+  return p[1] === 'Image' ? `[Image #${p[2]}]` : `[Pasted text #${p[2]}${p[3] ? ` +${p[3]} ${p[4]}` : ''}]`;
+}
 const MARKER = new RegExp(`^(${MARKER_BODY})\\s*`);
 
 /** The markers at the start of the box's text, and what follows them. */
@@ -93,7 +102,7 @@ function splitMarkers(all: string): { markers: string[]; text: string } {
   const markers: string[] = [];
   let rest = all;
   for (let m = MARKER.exec(rest); m; m = MARKER.exec(rest)) {
-    markers.push(m[1]);
+    markers.push(markerText(m[1]));
     rest = rest.slice(m[0].length);
   }
   return { markers, text: rest.trimEnd() };
@@ -217,7 +226,7 @@ export function markerSpans(box: InputBox, rows: string[]): MarkerSpans | null {
     const first = cells[start];
     const last = cells[end - 1];
     if (!first || !last) return null;
-    spans.push({ marker: m[1], start, end, first, last });
+    spans.push({ marker: markerText(m[1]), start, end, first, last });
   }
   return spans.map((s) => s.marker).join('\n') === box.markers.join('\n') ? { box, spans, text, rowStart } : null;
 }

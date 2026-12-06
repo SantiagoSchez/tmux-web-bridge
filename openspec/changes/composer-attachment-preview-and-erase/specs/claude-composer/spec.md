@@ -40,7 +40,7 @@ Each attachment in the row above the composer SHALL have an X that removes that 
 
 ### Requirement: Attachment markers stay in the box
 
-The attachment markers in Claude Code's box (`[Image #N]`, `[Pasted text #N]` and the paths of files the panel uploaded) SHALL stay there and SHALL show as a row of attachments right above the composer, in the box's order, outside the composer's text, which starts at its first column. With the composer empty, Backspace SHALL remove the last attachment whole, an uploaded path included, as its X does (see «The X removes an attachment»); with no attachment it SHALL go to the terminal as a Backspace. A held Backspace SHALL keep going to the terminal, so it deletes the text and then the attachments one by one, and a press that comes before the last removal shows on screen SHALL send nothing, so a press never removes more than one attachment.
+The attachment markers in Claude Code's box (`[Image #N]`, `[Pasted text #N]` and the paths of files the panel uploaded) SHALL stay there and SHALL show as a row of attachments right above the composer, in the box's order, outside the composer's text, which starts at its first column. With the composer empty, Backspace SHALL remove the last attachment whole, an uploaded path included, as its X does (see «The X removes an attachment»); with no attachment it SHALL go to the terminal as a Backspace. A held Backspace SHALL delete the composer's text and then remove the attachments one by one, and a press that comes before the last removal shows on screen SHALL send nothing, so a press never removes more than one attachment.
 
 #### Scenario: A screenshot then text
 
@@ -53,6 +53,12 @@ The attachment markers in Claude Code's box (`[Image #N]`, `[Pasted text #N]` an
 - **GIVEN** a phone whose pane is 48 columns wide
 - **WHEN** the owner attaches a PDF and Claude Code wraps its uploaded path over two rows of the box
 - **THEN** the attachment shows in the row above the composer, and the composer shows
+
+#### Scenario: An image broken over two rows of a narrow box
+
+- **GIVEN** a phone whose box breaks `[Image #7]`, glued to an uploaded path, at its space, `[Image` at the end of one row and `#7]` at the start of the next
+- **WHEN** the composer shows over the box
+- **THEN** `[Image #7]` shows as one attachment in the row above the composer, and its X removes it whole
 
 #### Scenario: A held Backspace
 
