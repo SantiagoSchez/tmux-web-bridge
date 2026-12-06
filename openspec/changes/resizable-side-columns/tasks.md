@@ -78,7 +78,9 @@
   - R1-02 and R1-03 wait for the evaluator with the pull request review's suggestions.
 - [x] 8.3 Open the pull request with `/ka:commit --pr`.
   - PR #148; the changelog entries reference it.
-- [ ] 8.4 Run `/ka:review-pr` in rounds as the bounded review loop says; tick this task only once `ka review-rounds gate` passes and the pending suggestions have gone through `ka-evaluator`.
+- [x] 8.4 Run `/ka:review-pr` in rounds as the bounded review loop says; tick this task only once `ka review-rounds gate` passes and the pending suggestions have gone through `ka-evaluator`.
+  - Round 1 (full, `055b6f5`): approved, no CRITICAL or REQUIRED, R1-01 found fixed; four suggestions and two nitpicks. `ka review-rounds gate` passes.
+  - `ka-evaluator`: R1-02 scored 6 and R1-03 scored 5, listed in the final comment of PR #148; R2-01 and R2-02 scored 3, dropped. None reached 8, so no follow-up was offered.
 
 ## 9. Update the feature catalogue
 <!-- ka-step: 7 -->
