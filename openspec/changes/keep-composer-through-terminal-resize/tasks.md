@@ -76,21 +76,21 @@
   - In copy mode a page up, no area showed; after leaving it they came back.
   - Not checked: the option that cannot be emptied within a second (its message), and «5. Chat about this».
   - Found and fixed meanwhile: the tabs row of the review is more than six rows above its options (the search now goes up to the rule over the question); the areas were under xterm's link layer, which took the taps (`.term-box` isolated); on a computer the focus stayed on the page after a click (a press now gives the keyboard to the terminal).
-- [ ] 7.4 Commit the group with `/ka:commit` once `pnpm --filter web typecheck`, `pnpm --filter server test` and `pnpm --filter server typecheck` pass
+- [x] 7.4 Commit the group with `/ka:commit` once `pnpm --filter web typecheck`, `pnpm --filter server test` and `pnpm --filter server typecheck` pass
 
 ## 8. Run tests, typecheck and lint
 
 <!-- ka-step: 4 -->
 
-- [ ] 8.1 Run every command of the touched layers: `pnpm --filter server test`, `pnpm --filter server typecheck` and `pnpm --filter web typecheck`. Verify that all pass
-- [ ] 8.2 Run the project checks that `ka scope` lists: `ka features-check`, `ka docs-check` and `pnpm boundaries`. Verify that each passes, or report it as not applicable
+- [x] 8.1 Run every command of the touched layers: `pnpm --filter server test`, `pnpm --filter server typecheck` and `pnpm --filter web typecheck`. Verify that all pass
+- [x] 8.2 Run the project checks that `ka scope` lists: `ka features-check`, `ka docs-check` and `pnpm boundaries`. Verify that each passes, or report it as not applicable
 
 ## 9. Update the documentation and the changelog
 
 <!-- ka-step: 5 -->
 
-- [ ] 9.1 Run `/ka:update-docs`: the server standards (a terminal's resize, window switch and attach call `refreshSoon()`; `refresh()` resolves with a poll started after the call) and the web standards (the composer holds through a resize, `composerHides`; the option and tab areas and the composer over a free-text option, `choiceMenu`, `questionTabs`, the answers' drafts, the free-text option emptied before a paste; `choices.ts` in the list of shared logic tested from `server`)
-- [ ] 9.2 Add a changelog entry with `/ka:changelog` (on a phone the composer no longer disappears when the keyboard comes up or goes away, and shows when a window opens; the options and tabs of Claude Code's questions and the options of its permissions take a tap or a click, and a question's free-text option is written or edited in the composer)
+- [x] 9.1 Run `/ka:update-docs`: the server standards (a terminal's resize, window switch and attach call `refreshSoon()`; `refresh()` resolves with a poll started after the call) and the web standards (the composer holds through a resize, `composerHides`; the option and tab areas and the composer over a free-text option, `choiceMenu`, `questionTabs`, the answers' drafts, the free-text option emptied before a paste; `choices.ts` in the list of shared logic tested from `server`)
+- [x] 9.2 Add a changelog entry with `/ka:changelog` (on a phone the composer no longer disappears when the keyboard comes up or goes away, and shows when a window opens; the options and tabs of Claude Code's questions and the options of its permissions take a tap or a click, and a question's free-text option is written or edited in the composer)
 - [ ] 9.3 Commit with `/ka:commit` if the documentation or the changelog changed
 
 ## 10. Review loop
