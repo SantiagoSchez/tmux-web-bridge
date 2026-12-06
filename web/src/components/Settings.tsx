@@ -18,7 +18,7 @@ import { Sheet } from './Sheet';
 import { AccountRotationSettings } from './AccountRotation';
 import { ExtensionMachines, ExtTokenSettings } from './Extension';
 import { GitHubSettings } from './GitHub';
-import { TrelloAccountSettings } from './Trello';
+import { TrelloAccountSettings } from './TrelloSettings';
 import { AutomationSettings } from './Automations';
 import { DayPicker } from './DayPicker';
 import { FolderSettings } from './Folders';

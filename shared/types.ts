@@ -701,7 +701,7 @@ export interface TaskAddResult {
 
 /** POST /api/tasks/:id/move: Doing to Done, or Done back to Doing. */
 export interface TaskMoveRequest {
-  column: 'doing' | 'done';
+  to: 'doing' | 'done';
 }
 
 /** The board's limits and its pause, the same for every device (HubSettings.tasks). */

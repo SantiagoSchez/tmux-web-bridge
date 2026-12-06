@@ -1,19 +1,18 @@
 import { useEffect } from 'preact/hooks';
 import { describeMute, isMutedAt, MUTE_HOURS, type MuteHours } from '../../../shared/mute';
-import { route, toggleGrid } from '../router';
+import { openTasks, route, toggleGrid } from '../router';
 import { connections, dialog, hubSettings, openSettings, pending, sheet, toast, wsStatus } from '../state';
 import { isDesktop, toggleSidebar } from '../prefs';
 import { shortcutLabel } from '../shortcuts';
 import { clock } from '../time';
 import { hub } from '../ws';
 import { IconActivity, IconBell, IconBellOff, IconBoard, IconChevronDown, IconGear, IconGrid, IconSidebar, IconUsers } from './icons';
-import { trelloInfo } from './Trello';
 
 const STATUS_LABEL = { open: 'Conectado', connecting: 'Conectando…', closed: 'Sin conexión' } as const;
 
 /**
  * Top bar of the list: app name, hub link status, the menu of the views (highlighted while
- * the windows view is open), the mute bell, Trello, live connections counter, settings.
+ * the windows view is open), the mute bell, live connections counter, settings.
  */
 export function Header() {
   const count = connections.value.length;
@@ -48,11 +47,6 @@ export function Header() {
           <IconChevronDown />
         </button>
         <MuteButton />
-        {trelloInfo.value?.configured && (
-          <button class="icon-btn" aria-label="Trello" title="Lanzar una tarea desde una tarjeta de Trello" onClick={() => (sheet.value = 'trello')}>
-            <IconBoard />
-          </button>
-        )}
         <ConnectionsButton count={count} />
         <button class="icon-btn" aria-label="Ajustes" onClick={openSettings}>
           <IconGear />
@@ -64,7 +58,7 @@ export function Header() {
 
 /**
  * The views that do not fit in the bar: the windows view (its entry closes it while it is
- * open) and «Actividad».
+ * open), the «Tareas» board and «Actividad».
  */
 function viewsMenu(): void {
   const gridOpen = route.value.name === 'grid';
@@ -73,6 +67,7 @@ function viewsMenu(): void {
     title: 'Más vistas',
     items: [
       { label: gridOpen ? 'Cerrar la vista de ventanas' : 'Vista de ventanas', icon: <IconGrid />, run: toggleGrid },
+      { label: 'Tareas', icon: <IconBoard />, run: openTasks },
       { label: 'Actividad', icon: <IconActivity />, run: () => (sheet.value = 'activity') },
     ],
   };

@@ -1,6 +1,6 @@
 import { computed, signal } from '@preact/signals';
 import type { ComponentChildren } from 'preact';
-import type { AccountsInfo, ActivityEvent, ConnectionInfo, DictationInfo, HostInfo, HubSettings, MachinesInfo, MachineStats, PaneInfo, PaneState, ScheduledMessage, Scratchpads, SessionInfo, UsageSample, WindowInfo } from '../../shared/types';
+import type { AccountsInfo, ActivityEvent, BoardTask, ConnectionInfo, DictationInfo, HostInfo, HubSettings, MachinesInfo, MachineStats, PaneInfo, PaneState, ScheduledMessage, Scratchpads, SessionInfo, UsageSample, WindowInfo } from '../../shared/types';
 
 export type WsStatus = 'connecting' | 'open' | 'closed';
 
@@ -148,7 +148,10 @@ export const dialog = signal<Dialog | null>(null);
  * dialog (the ⋯ of a folder in «Nuevo espacio»), or null. Set by that step while it shows.
  */
 export const dialogStep = signal<(() => void) | null>(null);
-export const sheet = signal<'connections' | 'settings' | 'trello' | 'activity' | null>(null);
+export const sheet = signal<'connections' | 'settings' | 'activity' | null>(null);
+
+/** The tasks of the «Tareas» board (from the hub), in every column. */
+export const tasks = signal<BoardTask[]>([]);
 
 /** The activity of the last days, newest first (see ActivityEvent). */
 export const activity = signal<ActivityEvent[]>([]);
