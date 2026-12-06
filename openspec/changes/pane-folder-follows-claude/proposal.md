@@ -29,7 +29,7 @@ None. `window-details` and `change-progress` already describe a pane's worktree,
 - Compatibility: a newer hub with an older kit sees no `@claude_cwd` and behaves as today; a newer kit with an older hub sets an option nobody reads.
 - The kit's part reaches each machine at the next release, through «Actualizar».
 - No external service.
-- Documentation: a changelog entry for each layer (a flow visible to the end user) and the feature catalogue section for the new capability.
+- Documentation: one changelog entry (a flow visible to the end user, across both layers) and the feature catalogue section for the new capability.
 
 ## Non-goals
 

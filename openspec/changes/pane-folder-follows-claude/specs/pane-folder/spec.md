@@ -28,6 +28,12 @@ While Claude Code runs in a pane of a machine whose host kit publishes Claude's 
 - **WHEN** the owner opens that path from the terminal
 - **THEN** the panel opens `~/Proyectos/shop/.claude/worktrees/feature-12-login/src/login.ts`
 
+#### Scenario: A subagent works in another worktree
+
+- **GIVEN** window 1 «claude» of «Local · shop», with Claude Code in `~/Proyectos/shop` on the branch «main»
+- **WHEN** a subagent of that Claude Code works in its own worktree «agent-a1» at `~/Proyectos/shop/.claude/worktrees/agent-a1`
+- **THEN** the window keeps showing the branch «main» and the folder `~/Proyectos/shop`, the main session's
+
 ### Requirement: Claude's folder holds only while Claude runs
 
 Claude's folder SHALL stop being the pane's folder once Claude Code ends in it: from then on the pane's folder SHALL be the one tmux reports.

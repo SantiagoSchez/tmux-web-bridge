@@ -375,6 +375,19 @@ printf '{"session_id":"s1","cwd":""}' | hook tool post prueba
 printf '{"session_id":"s1"}' | hook state done prueba
 expect "…deja @claude_cwd como estaba" "$(cwd_option)" "^$CWD_A\$"
 
+# Un subagente con su propio worktree (isolation: "worktree"): sus hooks llevan agent_id y su
+# cwd, que no es el de la sesión principal.
+CWD_AGENTE="$T/proyecto/.claude/worktrees/agent-a1"
+echo "Un subagente usa una herramienta en su worktree mientras Claude trabaja (vía rápida)"
+printf '{"session_id":"s1","cwd":"%s"}' "$CWD_A" | hook state busy prueba
+printf '{"session_id":"s1","agent_id":"a1","agent_type":"general-purpose","cwd":"%s","tool_name":"Bash"}' "$CWD_AGENTE" | hook tool post prueba
+expect "…@claude_cwd sigue en la carpeta de la sesión principal" "$(cwd_option)" "^$CWD_A\$"
+
+echo "Un subagente usa una herramienta en su worktree con Claude sin trabajar (vía lenta)"
+printf '{"session_id":"s1","cwd":"%s","last_assistant_message":"Listo"}' "$CWD_A" | hook state done prueba
+printf '{"session_id":"s1","agent_id":"a1","agent_type":"general-purpose","cwd":"%s","tool_name":"Bash"}' "$CWD_AGENTE" | hook tool pre prueba
+expect "…@claude_cwd sigue en la carpeta de la sesión principal" "$(cwd_option)" "^$CWD_A\$"
+
 echo "La sesión de Claude se cierra (SessionEnd, clear)"
 hook clear </dev/null
 expect "…quita @claude_cwd del panel" "$(cwd_option)|" '^[|]$'

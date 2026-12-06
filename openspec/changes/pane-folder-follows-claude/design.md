@@ -58,6 +58,14 @@ Rejected: a `PaneInfo.claudePath` read only by `GitScanner`. It fixes the branch
 
 **Consequences.** A turn whose folder does not change costs, per tool call, one small file read more than today. A payload the regex reads wrong (a nested `"cwd"` before the top-level one, a folder with an escaped character) only sends that call down the slow path, where `jq` decides. It never records a wrong folder.
 
+### D5. The hooks of a subagent leave Claude's folder alone
+
+**Context.** The tool hooks match every tool, also a subagent's, and a subagent with `isolation: "worktree"` works in a worktree of its own (adversarial review R1-01). Claude Code marks a subagent's hook payload with `agent_id`; the main session's has none.
+
+**Decision.** `note_cwd` ignores the `cwd` of a payload whose top-level `agent_id` is set (`jq`). The fast path of `tool`, while the pane is busy, exits for any payload in which its regex finds `"agent_id"`, without comparing the folder.
+
+**Consequences.** The pane follows the main session's folder whatever its subagents do, and a subagent's tool calls keep the fast path. A main-session payload whose tool input happens to hold an `"agent_id"` key takes the fast path for that one call and records no folder change; the next hook records it.
+
 ## Risks / Trade-offs
 
 - [A `cwd` that is a subfolder (Claude ran `cd apps/api`)] → The pane's folder becomes that subfolder. The worktree and branch are the same, since they come from `git rev-parse` from any folder inside the repository. Relative paths resolve against the folder Claude reports, which is the one it prints them from.

@@ -371,11 +371,13 @@ write_state() {
 # La carpeta de Claude, del cwd del JSON del hook: se guarda en <panel>.cwd y se publica en
 # @claude_cwd solo si cambió (entrar en un worktree pasa a mitad de turno, entre dos
 # herramientas, cuando tool ya no refresca nada). Solo una ruta absoluta sin tabuladores ni
-# saltos de línea; con cualquier otra cosa se queda la que había.
+# saltos de línea; con cualquier otra cosa se queda la que había. Los hooks de un subagente
+# (llevan agent_id) no cuentan: con isolation "worktree" trabaja en otro worktree, y el panel
+# es de la sesión principal.
 note_cwd() {
     local cwd old=""
     [ -n "$PAYLOAD" ] || return 0
-    cwd="$(jq -r '.cwd // empty' <<< "$PAYLOAD" 2>/dev/null)" || return 0
+    cwd="$(jq -r 'if (.agent_id // "") != "" then empty else .cwd // empty end' <<< "$PAYLOAD" 2>/dev/null)" || return 0
     case "$cwd" in /*) ;; *) return 0 ;; esac
     [[ "$cwd" == *$'\t'* || "$cwd" == *$'\n'* ]] && return 0
     [ -f "$STATE_DIR/$TMUX_PANE.cwd" ] && IFS= read -r old < "$STATE_DIR/$TMUX_PANE.cwd"
@@ -749,12 +751,16 @@ esac
 # tool: si ya estaba trabajando y Claude sigue en la misma carpeta, ni candado, ni tmux, ni
 # jq. La carpeta se compara con una expresión regular: si lee mal el JSON (un "cwd" anidado
 # antes, un carácter escapado), la llamada solo va por la vía lenta, donde decide note_cwd.
+# Un hook de subagente (agent_id) sale sin comparar: su carpeta no es la del panel. Si el
+# "agent_id" estaba dentro de la entrada de una herramienta de la sesión principal, esa
+# llamada no apunta un cambio de carpeta y lo apunta el hook siguiente.
 if [ "$action" = "tool" ] && [ -n "${TMUX_PANE:-}" ] && [ -f "$STATE_DIR/$TMUX_PANE" ] &&
     [[ ! "$PAYLOAD" =~ \"tool_name\"[[:space:]]*:[[:space:]]*\"(AskUserQuestion|ExitPlanMode)\" ]]; then
     IFS=$'\t' read -r fast_state _ < "$STATE_DIR/$TMUX_PANE"
     fast_cwd="" fast_old=""
     [[ "$PAYLOAD" =~ \"cwd\"[[:space:]]*:[[:space:]]*\"([^\"]*)\" ]] && fast_cwd="${BASH_REMATCH[1]}"
     [ -f "$STATE_DIR/$TMUX_PANE.cwd" ] && IFS= read -r fast_old < "$STATE_DIR/$TMUX_PANE.cwd"
+    [[ "$PAYLOAD" =~ \"agent_id\"[[:space:]]*:[[:space:]]*\"[^\"] ]] && fast_old="$fast_cwd"
     [ "${fast_state:-}" = "busy" ] && [ "$fast_cwd" = "$fast_old" ] && exit 0
 fi
 case "$action" in
