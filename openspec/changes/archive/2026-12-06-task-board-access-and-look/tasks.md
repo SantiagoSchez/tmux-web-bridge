@@ -127,13 +127,13 @@
 
 <!-- ka-step: 9 -->
 
-- [ ] 13.1 Ask the owner, with `AskUserQuestion`, who reviews the pull request, and record the answer here. Wait for the approval or for the owner taking it as good
+- [x] 13.1 Ask the owner, with `AskUserQuestion`, who reviews the pull request, and record the answer here. Wait for the approval or for the owner taking it as good. Done: the owner takes it as good, with no manual review
 
 ## 14. features-check before the archive
 
 <!-- ka-step: 10 -->
 
-- [ ] 14.1 Run `ka features-check --strict` as the last task before the archive, and verify that it exits 0
+- [x] 14.1 Run `ka features-check --strict` as the last task before the archive, and verify that it exits 0. Done: exit 0
 
 ## Workflow follow-up
 
