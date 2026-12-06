@@ -104,7 +104,7 @@
   - [x] 10.2.3 In the web: `areasFor` reads the menu with `tappableMenu`; `ComposerField` becomes `'box'` or `` `answer\t${question}` ``, so the drafts of answers are kept per question; `Composer` takes its field from `answer.question`, and `TerminalView` keys the composer by it (D7, D8)
   - [x] 10.2.4 Align the web standards with D6 on when ↑ goes before Tab, and describe `tappableMenu` and the answers' drafts per question there
   - [x] 10.2.5 Run `/opsx:verify`, then commit with `/ka:commit` once `pnpm --filter server test`, `pnpm --filter server typecheck` and `pnpm --filter web typecheck` pass
-- [ ] 10.3 Open the pull request with `/ka:commit --pr`
+- [x] 10.3 Open the pull request with `/ka:commit --pr`
 - [ ] 10.4 Run `/ka:review-pr` in rounds until `ka review-rounds gate` passes, and send the pending suggestions to `ka-evaluator`
 
 ## 11. Update the feature catalogue

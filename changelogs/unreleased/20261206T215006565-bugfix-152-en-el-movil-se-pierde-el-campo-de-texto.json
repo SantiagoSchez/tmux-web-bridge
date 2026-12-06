@@ -3,5 +3,6 @@
   "scope": "web",
   "description": "Corregido que en el móvil el campo de texto propio desapareciera al subir o bajar el teclado, y que lo escrito justo entonces acabara en la caja de Claude Code; ahora se queda sobre la caja con su texto, y aparece en cuanto se abre una ventana con Claude Code esperando",
   "issue": "152",
-  "breaking": false
+  "breaking": false,
+  "pr": "161"
 }
