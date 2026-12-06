@@ -80,9 +80,9 @@
 
 <!-- ka-step: 7 -->
 
-- [ ] 9.1 Run `/ka:update-features task-explorer-grid-and-columns` for the modified `work-item-explorer` capability
-- [ ] 9.2 Run `ka features-check --strict` and verify that it exits 0
-- [ ] 9.3 Commit the catalogue with `/ka:commit`
+- [x] 9.1 Run `/ka:update-features task-explorer-grid-and-columns` for the modified `work-item-explorer` capability. Done: «Explorador de tareas» rewrites «Los tableros y repositorios de las cuentas del panel» and «Cada tarjeta o issue con sus detalles», and adds «Tableros y repositorios ocultos en todos los dispositivos» and «Las columnas se recorren con el dedo en el móvil»
+- [x] 9.2 Run `ka features-check --strict` and verify that it exits 0. Done: exit 0, 283 sections verified
+- [x] 9.3 Commit the catalogue with `/ka:commit`
 
 ## 10. Green E2E pipeline run
 
