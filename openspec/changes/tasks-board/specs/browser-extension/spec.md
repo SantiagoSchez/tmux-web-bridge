@@ -54,7 +54,7 @@ While the task dialog is open on a GitHub page, no key the owner presses SHALL r
 
 ### Requirement: The dialog adds a task to the board
 
-The extension's dialog, on a Trello card or a GitHub issue, SHALL add a task to the «Tareas» board instead of launching one. Its form SHALL hold the machine, the folder, the prompt, the new worktree with its name and base branch, and «Saltar permisos», and SHALL offer two actions: «A la cola», which adds the task last in the Inbox, and «Ejecutar ya», which launches it at once. It SHALL say where the task went (in the Inbox and in which place, or launched on which machine and window) and the warnings of the card or the issue. A card or an issue that already has a task in Inbox or Doing SHALL be refused with the hub's message. A hub older than the board, which still accepts the extension's token, SHALL be reported as such, and SHALL NOT be taken for a token problem.
+The extension's dialog, on a Trello card or a GitHub issue, SHALL add a task to the «Tareas» board instead of launching one. Its form SHALL hold the machine, the folder, the prompt, the new worktree with its name and base branch, and «Saltar permisos», and SHALL offer «A la cola», which adds the task last in the Inbox, and «Ejecutar ya», which launches it at once. It SHALL say where the task went (its place in the Inbox, or its machine and window) and the warnings of its card or issue.
 
 #### Scenario: To the queue from Trello
 
@@ -67,6 +67,10 @@ The extension's dialog, on a Trello card or a GitHub issue, SHALL add a task to 
 - **GIVEN** the dialog open on the issue 42 of «acme/shop», for «linux-box», folder «shop»
 - **WHEN** the owner presses «Ejecutar ya»
 - **THEN** the task launches on «linux-box», the dialog says in which window and that the issue was assigned, and the board shows the task in Doing
+
+### Requirement: The dialog reports what the hub refuses
+
+A card or an issue that already has a task in Inbox or Doing SHALL be refused with the hub's message. A hub older than the board, which still accepts the extension's token, SHALL be reported as such, and SHALL NOT be taken for a token problem.
 
 #### Scenario: An issue already on the board
 

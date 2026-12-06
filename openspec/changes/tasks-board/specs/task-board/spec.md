@@ -8,7 +8,7 @@ The panel's «Tareas» mode: a kanban board of tasks that come from Trello cards
 
 ### Requirement: The «Tareas» mode is a board with Inbox, Doing and Done
 
-The panel SHALL offer a «Tareas» mode, opened from «Más vistas», that takes the whole screen with a board of three columns: Inbox, Doing and Done. Each column SHALL list its tasks with the title of their card or issue, their origin (Trello or GitHub, with the board or the repository) and their machine. The board SHALL show every device the same tasks, updated as the hub changes them. On a phone the columns SHALL be tabs, one column at a time, each with its number of tasks. The mode SHALL have a button that takes the panel back to the list.
+The panel SHALL offer a «Tareas» mode, opened from «Más vistas», that takes the whole screen with a board of three columns: Inbox, Doing and Done. Each column SHALL list its tasks with the title of their card or issue, their origin (Trello or GitHub, with the board or the repository) and their machine. The board SHALL show every device the same tasks, updated as the hub changes them. The mode SHALL have a button that takes the panel back to the list.
 
 #### Scenario: Opening the board
 
@@ -16,21 +16,41 @@ The panel SHALL offer a «Tareas» mode, opened from «Más vistas», that takes
 - **WHEN** the owner chooses «Tareas» in «Más vistas»
 - **THEN** the board takes the whole screen with the columns Inbox, Doing and Done side by side
 
-#### Scenario: On a phone
-
-- **GIVEN** the board open on a phone, with two tasks in Inbox and one in Doing
-- **WHEN** the owner looks at it
-- **THEN** it shows one column at a time, with tabs «Inbox 2», «Doing 1» and «Done 0»
-
 #### Scenario: Another device
 
 - **GIVEN** the board open on a phone and on a computer
 - **WHEN** a task moves from Inbox to Doing
 - **THEN** both devices show it in Doing without reloading
 
+### Requirement: On a phone the columns are tabs
+
+On a phone the board SHALL show one column at a time, with a tab for each column that shows its number of tasks.
+
+#### Scenario: On a phone
+
+- **GIVEN** the board open on a phone, with two tasks in Inbox and one in Doing
+- **WHEN** the owner looks at it
+- **THEN** it shows one column at a time, with tabs «Inbox 2», «Doing 1» and «Done 0»
+
+### Requirement: The phone's back button closes what is open over the board
+
+On a phone, the back button SHALL close what is open over the board one step at a time before it leaves the board: the explorer's task form back to its list, a board's cards or a repository's issues back to the boards and repositories, the explorer, and the form of an Inbox task. What the owner typed in a form SHALL be lost only when that form is closed.
+
+#### Scenario: Back from the explorer's form
+
+- **GIVEN** the board on a phone, with the explorer open on the repository «acme/shop» and the form of its issue 42 shown
+- **WHEN** the owner presses the phone's back button twice
+- **THEN** the first press shows the issues of «acme/shop» again, the second the boards and repositories, and the board is still open under the explorer
+
+#### Scenario: Back from an Inbox task's form
+
+- **GIVEN** the board on a phone, with the form of an Inbox task open
+- **WHEN** the owner presses the phone's back button
+- **THEN** the form closes and the board shows the Inbox
+
 ### Requirement: A task holds its origin, target and launch options
 
-A task SHALL hold its origin (a Trello card or a GitHub issue, with its title and address), its machine, its folder (one of the machine's folders of «Nuevo espacio»; its space is opened, or reused when it is open, at launch), its prompt, whether it runs in a new worktree with its name and base branch, and whether it skips permissions. The prompt, the worktree name and the base SHALL follow the rules of a launch on that card or issue. A task SHALL keep when it was added and, once launched, its window. The board SHALL treat a card's task and an issue's task alike.
+A task SHALL hold its origin (a Trello card or a GitHub issue, with its title and address), its machine, its folder (one of the machine's folders of «Nuevo espacio», whose space is opened or reused at launch), its prompt, whether it runs in a new worktree with its name and base branch, and whether it skips permissions. The prompt, the worktree name and the base SHALL follow the rules of a launch on that card or issue. A task SHALL keep when it was added and, once launched, its window.
 
 #### Scenario: A task from an issue
 

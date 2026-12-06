@@ -125,6 +125,10 @@
   - [x] 13.2.5 Run `/opsx:verify`, then commit with `/ka:commit` once `pnpm --filter server test`, `pnpm --filter server typecheck`, `pnpm --filter browser-extension test` and `pnpm --filter browser-extension typecheck` pass
 - [x] 13.3 Open the pull request with `/ka:commit --pr`. Done: PR #139
 - [ ] 13.4 Run `/ka:review-pr` in rounds until `ka review-rounds gate` passes, and send the pending suggestions to `ka-evaluator`
+  - [x] 13.4.1 Round 1 (R2-01 and `ka pr-check`): add «The phone's back button closes what is open over the board» to the task-board delta and the back button to D13; split the ADDED requirements longer than 500 characters, which `openspec validate --strict` refuses, without changing what they ask. Done: `openspec validate tasks-board --strict` passes
+  - [x] 13.4.2 R2-01: move the explorer's place and item and the edited Inbox task to the `taskLayer` signal of `web/src/state.ts`, count its steps in `layers()` and close the top one in `closeTop()` of `web/src/backButton.ts`, and clear it when `Tasks.tsx` unmounts. Check at a phone's width against the isolated hub: back from the explorer's form shows the items, then the boards and repositories, and the board stays open; back from an Inbox task's form closes it. Done: at 390×844 against the isolated hub, back from issue 7's form showed the issues of «acme/shop», then the boards and repositories, then closed the explorer with the board still open; back from an Inbox task's form closed it, and the next back left the board for the list
+  - [x] 13.4.3 The round's nitpicks: `TaskExplorer.tsx` imports `fold` from `web/src/text.ts`; `hubFailure`'s JSDoc goes back above it in `browser-extension/src/logic.ts`; and, with a failing case in `scripts/test-window-title.sh` first, `tmux-window-title.sh task-done` outside tmux says so on stderr and exits 1
+  - [x] 13.4.4 Run `/opsx:verify`, then commit with `/ka:commit` once `pnpm --filter web typecheck`, `pnpm --filter browser-extension test` and its typecheck, and the four kit scripts pass
 
 ## 14. Update the feature catalogue
 

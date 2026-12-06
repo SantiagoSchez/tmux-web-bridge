@@ -8,7 +8,7 @@ How the hub launches the tasks of the «Tareas» board's Inbox on its own: their
 
 ### Requirement: The hub launches Inbox tasks in arrival order within the limits
 
-While the queue is not paused, the hub SHALL launch Inbox tasks on its own, in the order they arrived, one at a time, when a task, a limit, a machine or a window changes and at least every 20 seconds. It SHALL launch a task only when the tasks in Doing are fewer than the global limit and the tasks in Doing on its machine are fewer than the limit per machine. A task SHALL count against both limits from the moment it enters Doing until it reaches Done, whatever its window is doing. A launched task SHALL go to Doing.
+While the queue is not paused, the hub SHALL launch Inbox tasks on its own, in the order they arrived, one at a time, when a task, a limit, a machine or a window changes and at least every 20 seconds. It SHALL launch a task only when the tasks in Doing are fewer than the global limit and the tasks in Doing on its machine are fewer than the limit per machine. A launched task SHALL go to Doing, and SHALL count against both limits until it reaches Done, whatever its window is doing.
 
 #### Scenario: A free slot
 
@@ -66,7 +66,7 @@ The hub SHALL record a task as launching before it launches it. When the hub sta
 
 ### Requirement: A task reaches Done when its window closes
 
-When the window of a task in Doing is no longer on its machine, the hub SHALL move the task to Done, but only when the machine answers and its tmux server is the one the task was launched on. A machine that does not answer, or whose tmux server was restarted, SHALL leave the task in Doing, saying its window cannot be found. A task the owner moves back from Done to Doing SHALL reach Done by its window only after the hub has seen that window open again: while its window is gone, it SHALL stay in Doing saying its window cannot be found, and its card or issue SHALL NOT change.
+When the window of a task in Doing is no longer on its machine, the hub SHALL move the task to Done, but only when the machine answers and its tmux server is the one the task was launched on. A machine that does not answer, or whose tmux server was restarted, SHALL leave the task in Doing, saying its window cannot be found.
 
 #### Scenario: The owner closes the window
 
@@ -86,6 +86,10 @@ When the window of a task in Doing is no longer on its machine, the hub SHALL mo
 - **WHEN** the hub refreshes «mac»
 - **THEN** the task stays in Doing
 
+### Requirement: A task moved back to Doing waits to see its window again
+
+A task the owner moves back from Done to Doing SHALL reach Done by its window only after the hub has seen that window open again. While its window is gone, it SHALL stay in Doing saying its window cannot be found, and its card or issue SHALL NOT change.
+
 #### Scenario: Back to Doing with its window closed
 
 - **GIVEN** a task in Done on the issue 42 whose window was closed
@@ -94,13 +98,23 @@ When the window of a task in Doing is no longer on its machine, the hub SHALL mo
 
 ### Requirement: The agent marks its task done with a kit command
 
-The text the hub types into a task's window SHALL, after the instruction to rename the window and before the prompt, ask the agent in Spanish to run a given command of the host kit once the task is completely finished. The command SHALL tell the hub, with the machine's notice token, that the task of that pane is done, and the hub SHALL move it to Done. A notice for a pane that holds no task in Doing SHALL change nothing. A pane id names a pane only on the tmux server that gave it: the notice SHALL move only the task launched on the machine's current tmux server, never one whose window was lost to a restart of tmux. On a machine whose kit is older than the command, the instruction SHALL be left out.
+The text the hub types into a task's window SHALL, after the instruction to rename the window and before the prompt, ask the agent in Spanish to run a given command of the host kit once the task is completely finished. The command SHALL tell the hub, with the machine's notice token, that the task of that pane is done, and the hub SHALL move it to Done. On a machine whose kit is older than the command, the instruction SHALL be left out.
 
 #### Scenario: The agent finishes
 
 - **GIVEN** a task in Doing whose agent has finished the work
 - **WHEN** the agent runs the command the instruction gave it
 - **THEN** the task moves to Done, and its window stays open
+
+#### Scenario: An older kit
+
+- **GIVEN** a machine whose kit has no such command
+- **WHEN** a task launches on it
+- **THEN** the typed text has no instruction to run it
+
+### Requirement: The kit's notice moves only the task of its pane on the current tmux server
+
+A notice for a pane that holds no task in Doing SHALL change nothing. A pane id names a pane only on the tmux server that gave it: the notice SHALL move only the task launched on the machine's current tmux server, never one whose window was lost to a restart of tmux.
 
 #### Scenario: A pane without a task
 
@@ -113,9 +127,3 @@ The text the hub types into a task's window SHALL, after the instruction to rena
 - **GIVEN** a task whose window was lost when tmux restarted on «linux-box», and a new task whose window got the same pane id on the new server
 - **WHEN** the new task's agent runs the command
 - **THEN** the new task moves to Done, and the lost one stays in Doing
-
-#### Scenario: An older kit
-
-- **GIVEN** a machine whose kit has no such command
-- **WHEN** a task launches on it
-- **THEN** the typed text has no instruction to run it

@@ -24,7 +24,7 @@ The hub SHALL read the card once per launch. When it cannot read it, the task SH
 
 ### Requirement: A card's board task renames its window after the card
 
-When a task of the «Tareas» board on a Trello card is launched, by the queue or with «Ejecutar ya», the text typed into its new window SHALL start with an instruction, in Spanish, for the agent to rename its own tmux window before anything else, with a summary of the card's title, without the card's number, of at most 30 characters. The instruction SHALL quote the card's title and give the command that renames the window the agent runs in. The task's prompt SHALL follow it, after the instruction to mark the task done when the machine's kit has that command, unchanged.
+When a task of the «Tareas» board on a Trello card is launched, the text typed into its new window SHALL start with an instruction, in Spanish, for the agent to rename its own tmux window first, with a summary of the card's title without its number, of at most 30 characters. It SHALL quote the title and give the command that renames the agent's window. The task's prompt SHALL follow it, unchanged, after the instruction to mark the task done when the machine's kit has that command.
 
 #### Scenario: A card's task launched by the queue
 
@@ -46,7 +46,7 @@ When a task of the «Tareas» board on a Trello card is launched, by the queue o
 
 ### Requirement: The card follows its task to Doing and to Done
 
-When a card's task is launched, the hub SHALL move the card to the end of its board's Doing list and comment on it where the task runs, as a launch does. When the task reaches Done, the hub SHALL move the card to its board's Done list (the list named «Done», with an emoji or without), unless the card is already in it. A board without a Doing or a Done list, or a move or a comment Trello refuses, SHALL leave a warning on the task and change nothing else. Moving a task back from Done to Doing SHALL NOT move its card.
+When a card's task is launched, the hub SHALL move the card to the end of its board's Doing list and comment where the task runs. When the task reaches Done, the hub SHALL move the card to its board's Done list (named «Done», with or without an emoji), unless the card is already in it. A board without a Doing or a Done list, or a move or a comment Trello refuses, SHALL leave a warning on the task and change nothing else. Moving a task back from Done to Doing SHALL NOT move its card.
 
 #### Scenario: The task is done
 

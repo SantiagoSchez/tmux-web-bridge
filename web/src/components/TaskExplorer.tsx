@@ -3,7 +3,8 @@ import { columnName, githubOrigin, openTaskOf } from '../../../shared/board';
 import type { GitHubInfo, GitHubIssueSummary, GitHubRepo, TaskOrigin, TrelloBoard, TrelloList } from '../../../shared/types';
 import { api } from '../api';
 import { prefs, setPref } from '../prefs';
-import { tasks } from '../state';
+import { tasks, taskLayer, type ExplorerItem as Item, type ExplorerPlace as Place } from '../state';
+import { fold } from '../text';
 import { ago } from '../time';
 import { Sheet } from './Sheet';
 import { TaskForm } from './TaskForm';
@@ -14,58 +15,27 @@ import { loadTrelloInfo, trelloInfo } from './TrelloSettings';
 // accounts reach, a board's cards or a repository's issues with their details, and the task
 // form for the one chosen.
 
-/** Lower case and without accents, to search. */
-const fold = (s: string) =>
-  s
-    .normalize('NFD')
-    .replace(/[̀-ͯ]/g, '')
-    .toLowerCase();
-
-/** A board or a repository opened in the explorer. */
-type Place = { kind: 'trello'; board: TrelloBoard } | { kind: 'github'; repo: GitHubRepo };
-
 const placeKey = (p: Place) => (p.kind === 'trello' ? `trello:${p.board.id}` : `github:${p.repo.repo}`);
 
-/** A card or an issue as the explorer lists it. */
-interface Item {
-  origin: TaskOrigin;
-  number: number;
-  labels: { name: string; color?: string | null }[];
-  /** Its members (a card) or assignees (an issue). */
-  people: string[];
-  desc: string;
-  updatedAt: string;
-  /** Its list, when a search shows the whole board. */
-  list?: string;
-}
-
-/** The explorer, as a sheet over the board: from the boards and repositories down to the form. */
-export function TaskExplorer({ close }: { close: () => void }) {
-  const [place, setPlace] = useState<Place | null>(null);
-  const [picked, setPicked] = useState<Item | null>(null);
+/**
+ * The explorer, as a sheet over the board: from the boards and repositories down to the form.
+ * Its steps are in `taskLayer`, so the phone's back button goes back one at a time.
+ */
+export function TaskExplorer() {
+  const layer = taskLayer.value;
+  const { place, picked } = layer?.kind === 'explorer' ? layer : {};
   // The last board or repository opens by itself once, when the explorer opens.
   const [auto, setAuto] = useState(prefs.value.taskOrigin);
+  const close = () => (taskLayer.value = null);
 
   const open = (p: Place) => {
     setAuto('');
     setPref('taskOrigin', placeKey(p));
-    setPlace(p);
+    taskLayer.value = { kind: 'explorer', place: p };
   };
 
-  if (picked) return <TaskForm origin={picked.origin} labels={picked.labels} back={() => setPicked(null)} close={close} />;
-  if (place) {
-    return (
-      <PlaceItems
-        place={place}
-        pick={setPicked}
-        back={() => {
-          setPlace(null);
-          setAuto('');
-        }}
-        close={close}
-      />
-    );
-  }
+  if (place && picked) return <TaskForm origin={picked.origin} labels={picked.labels} back={() => (taskLayer.value = { kind: 'explorer', place })} close={close} />;
+  if (place) return <PlaceItems place={place} pick={(i) => (taskLayer.value = { kind: 'explorer', place, picked: i })} back={() => (taskLayer.value = { kind: 'explorer' })} close={close} />;
   return <Places auto={auto} open={open} close={close} />;
 }
 

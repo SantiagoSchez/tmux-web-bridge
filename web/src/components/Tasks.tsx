@@ -4,7 +4,7 @@ import type { BoardTask, TaskColumn, TaskSettings } from '../../../shared/types'
 import { api } from '../api';
 import { isDesktop } from '../prefs';
 import { closeTasks, openWindow } from '../router';
-import { findWindow, hosts, hubSettings, STATE_LABEL, tasks, toast, wsStatus } from '../state';
+import { findWindow, hosts, hubSettings, STATE_LABEL, taskLayer, tasks, toast, wsStatus } from '../state';
 import { ago } from '../time';
 import { hub } from '../ws';
 import { originNumber, originPlace, TaskForm } from './TaskForm';
@@ -39,8 +39,9 @@ export function Tasks() {
   const desktop = isDesktop.value;
   const list = tasks.value;
   const [tab, setTab] = useState<TaskColumn>('inbox');
-  const [adding, setAdding] = useState(false);
-  const [editing, setEditing] = useState<BoardTask | null>(null);
+  const layer = taskLayer.value;
+  // What is open over the board goes with it.
+  useEffect(() => () => void (taskLayer.value = null), []);
   const settings = hubSettings.value?.tasks ?? DEFAULT_TASK_SETTINGS;
   const doing = list.filter((t) => t.column === 'doing').length;
 
@@ -60,7 +61,7 @@ export function Tasks() {
             </span>
           </div>
         </div>
-        <button class="btn btn-primary tb-add" onClick={() => setAdding(true)}>
+        <button class="btn btn-primary tb-add" onClick={() => (taskLayer.value = { kind: 'explorer' })}>
           <IconPlus /> Añadir
         </button>
         {desktop && (
@@ -89,15 +90,15 @@ export function Tasks() {
             )}
             <ul class="tb-list">
               {columnTasks(list, c).map((t) => (
-                <TaskCard key={t.id} t={t} place={c === 'inbox' ? inboxOrder(list).indexOf(t) + 1 : 0} edit={() => setEditing(t)} />
+                <TaskCard key={t.id} t={t} place={c === 'inbox' ? inboxOrder(list).indexOf(t) + 1 : 0} edit={() => (taskLayer.value = { kind: 'edit', task: t })} />
               ))}
             </ul>
             {!columnTasks(list, c).length && <p class="dim small tb-empty">{EMPTY[c]}</p>}
           </section>
         ))}
       </div>
-      {adding && <TaskExplorer close={() => setAdding(false)} />}
-      {editing && <TaskForm origin={editing.origin} task={editing} close={() => setEditing(null)} />}
+      {layer?.kind === 'explorer' && <TaskExplorer />}
+      {layer?.kind === 'edit' && <TaskForm origin={layer.task.origin} task={layer.task} close={() => (taskLayer.value = null)} />}
     </div>
   );
 }
