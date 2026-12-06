@@ -31,6 +31,7 @@ A Claude task can only be launched from a Trello card today, while many of the o
 ### Modified Capabilities
 
 - `trello-card-launch`: «Launches without a card do not change» becomes about launches with neither a card nor an issue, since a launch on an issue now gets the rename instruction too.
+- `worktree-base`: the extension's dialog asks for the base branch on a GitHub issue too, and remembers the last one per GitHub repository as it does per Trello board.
 
 ## Impact
 
