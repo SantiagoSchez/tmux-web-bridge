@@ -18,22 +18,29 @@
 ## 3. When to try WebGL, in `shared/` (D2, D3)
 
 - [x] 3.1 Write failing tests in `server/src/renderer.test.ts` for `nextRenderer` of `shared/renderer.ts`: a first load that works paints with WebGL; one that fails stays on the DOM for good, even when the page comes to the front; a loss followed by `front` tries again; `front` while on WebGL or before any loss changes nothing; a retry that fails stays on the DOM; the third loss stays on the DOM whatever comes after. See them fail, then implement `shared/renderer.ts` (`RendererState`, `RendererEvent`, `MAX_WEBGL_LOSSES`, `INITIAL_RENDERER`, `nextRenderer`) until they pass
-- [ ] 3.2 Commit the group with `/ka:commit` once `pnpm --filter server test` and `pnpm --filter server typecheck` pass. This first commit carries the change's OpenSpec artifacts
+- [x] 3.2 Commit the group with `/ka:commit` once `pnpm --filter server test` and `pnpm --filter server typecheck` pass. This first commit carries the change's OpenSpec artifacts
 
 ## 4. The WebGL renderer in the terminal (D1, D3, D4, D5)
 
-- [ ] 4.1 Add `@xterm/addon-webgl` `^0.19.0` to `web/package.json` with `pnpm --filter web add @xterm/addon-webgl@^0.19.0`; verify the lockfile changes and `pnpm --filter web typecheck` passes
-- [ ] 4.2 In `createTerminal()` of `web/src/components/TerminalView.tsx`, right after `term.open()`: keep a `RendererState` from `INITIAL_RENDERER`, and a `step(event)` that applies `nextRenderer` and, when the state becomes `try`, loads a new `WebglAddon` inside `try`/`catch` and feeds `loaded` or `failed`. On the addon's `onContextLoss`, dispose it, feed `lost`, and feed `front` when the page is visible; on `visibilitychange` to visible, feed `front`. Guard every handler with a `disposed` flag
-- [ ] 4.3 In the cleanup of `createTerminal()`, before `term.dispose()`: remove the `visibilitychange` listener, call `loseContext()` of `WEBGL_lose_context` on the WebGL2 context of the canvas inside the terminal's element, and dispose the addon. Verify with `pnpm --filter web typecheck`
-- [ ] 4.4 Check by hand against an isolated hub (its own port, `dataDir` and `TMUX_TMPDIR`, a `tmux -f /dev/null` wrapper, `TMUX` unset), at a phone's width with touch emulation and in a wide window, with Chrome under `agent-browser`:
+- [x] 4.1 Add `@xterm/addon-webgl` `^0.19.0` to `web/package.json` with `pnpm --filter web add @xterm/addon-webgl@^0.19.0`; verify the lockfile changes and `pnpm --filter web typecheck` passes
+- [x] 4.2 In `createTerminal()` of `web/src/components/TerminalView.tsx`, right after `term.open()`: keep a `RendererState` from `INITIAL_RENDERER`, and a `step(event)` that applies `nextRenderer` and, when the state becomes `try`, loads a new `WebglAddon` inside `try`/`catch` and feeds `loaded` or `failed`. On the addon's `onContextLoss`, dispose it, feed `lost`, and feed `front` when the page is visible; on `visibilitychange` to visible, feed `front`. Guard every handler with a `disposed` flag
+- [x] 4.3 In the cleanup of `createTerminal()`, before `term.dispose()`: remove the `visibilitychange` listener, call `loseContext()` of `WEBGL_lose_context` on the WebGL2 context of the canvas inside the terminal's element, and dispose the addon. Verify with `pnpm --filter web typecheck`
+- [x] 4.4 Check by hand against an isolated hub (its own port, `dataDir` and `TMUX_TMPDIR`, a `tmux -f /dev/null` wrapper, `TMUX` unset), at a phone's width with touch emulation and in a wide window, with Chrome under `agent-browser`:
   - WebGL active: `.xterm-screen` holds a `canvas` and no `.xterm-rows` content; a long output (`seq 1 5000`) scrolls; tmux's borders (`│`, `─`) join with no gaps.
   - Chrome with `--disable-webgl` (or `--disable-3d-apis`): the terminal works on the DOM, no error in the panel.
   - A forced loss (`WEBGL_lose_context.loseContext()` on the canvas from the console): after about 3 s the terminal goes on with the DOM, then tries WebGL again at once; a third loss leaves it on the DOM.
   - Switching between windows of different spaces 20 times: still WebGL, and no «Too many active WebGL contexts» in the console.
   - Under WebGL: long-press selection with handles and loupe, copying, a tap on a link and on a pane, a change of font size (Ajustes) and of theme redraw with no leftovers.
 
-  Write what each check showed in this task
-- [ ] 4.5 Commit the group with `/ka:commit` once `pnpm --filter web typecheck` and `pnpm --filter server test` pass
+  Write what each check showed in this task. Done with headless Chrome 156 (SwiftShader WebGL2) against an isolated hub with two spaces:
+  - WebGL active: `.xterm-screen` holds the WebGL2 canvas and the addon's 2D link layer, and no DOM rows; `seq 1 3000` shows whole, and the border of a split joins with no gaps. At a real device scale factor of 3 (Chrome launched with `--force-device-scale-factor=3`) the canvas is sized in device pixels and the text is sharp.
+  - Chrome with `--disable-webgl --disable-webgl2`: the terminal paints with the DOM, no page error, nothing in the console.
+  - Forced losses: the first, with the page visible, went back to WebGL at once; the second, with the page faked as hidden, left 41 DOM rows that showed new output from tmux, and WebGL came back on `visibilitychange` to visible; the third left the DOM for good, even after coming to the front.
+  - 40 switches between the two spaces: WebGL every time, and no «Too many active WebGL contexts» in Chrome's log, read through CDP's `Log` domain (`agent-browser console` misses it). The same detector caught the warning 13 times for 20 contexts created on purpose. Without the explicit release the warning did not show either: this Chrome's garbage collector reclaimed the contexts of the unmounted terminals in time, so the release could not be seen failing here.
+  - Phone (390×844, touch emulated through CDP): a long press on «beta» selected it, the loupe showed `beta` shaded with the cell under the finger outlined, the end handle fell at 75.05 px for the 75.06 px corner of the cell (the start handle's right edge at the start corner, its CSS hangs it to the left), dragging the end handle to «gamma» selected `beta gamma`, «Copiar» copied `beta gamma`, and a tap on the URL opened `https://example.com/xyz`. A tap on a pane goes through the same cell geometry (`cellAt`) and was not checked on its own.
+  - Font size from 13 to 17 (the window's «⋯» menu) and the theme from dark to light and back, all with the terminal open: redrawn with no leftovers, ANSI colours and reverse video in each theme's palette.
+  - Found: changing the device pixel ratio through CDP emulation while the page is open (`Emulation.setDeviceMetricsOverride`) leaves the WebGL canvas at the old ratio and the screen empty or tiny, while the 2D layer follows. The addon sizes its canvas only from a `ResizeObserver` of its device pixels, which that emulation does not fire; a real zoom also changes the CSS size, so it is expected to work, but it could not be checked headless. Recorded as a risk in the design, for the owner to check with the browser's zoom
+- [x] 4.5 Commit the group with `/ka:commit` once `pnpm --filter web typecheck` and `pnpm --filter server test` pass
 
 ## 5. Run tests, typecheck and lint
 

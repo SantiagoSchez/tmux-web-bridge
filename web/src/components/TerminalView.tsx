@@ -2,6 +2,7 @@ import { ClipboardAddon, type ClipboardSelectionType, type IClipboardProvider } 
 import { FitAddon } from '@xterm/addon-fit';
 import { Unicode11Addon } from '@xterm/addon-unicode11';
 import { WebLinksAddon } from '@xterm/addon-web-links';
+import { WebglAddon } from '@xterm/addon-webgl';
 import { api } from '../api';
 import { fileLinkProvider, screenCell, type ScreenCell } from '../fileLinks';
 import { imageLinkProvider, prefetchRefContext, refLinkProvider } from '../refLinks';
@@ -19,6 +20,7 @@ import { AT_END, scrollBack } from '../../../shared/scroll-back';
 import { clickReport, tapAction } from '../../../shared/tap';
 import { applyMods, DEFAULT_KEYBAR, defaultLabel, describe, KEYBAR_SCALE_DEFAULT, keySeq, type KeybarButton } from '../../../shared/keybar';
 import { SENTINEL, typedDiff } from '../../../shared/typing';
+import { INITIAL_RENDERER, nextRenderer, type RendererEvent } from '../../../shared/renderer';
 import { isTouch, prefs } from '../prefs';
 import { isMac } from '../shortcuts';
 import { dictating, dictationEnded } from '../dictation';
@@ -135,6 +137,62 @@ function clipboardProvider(term: Terminal): IClipboardProvider {
       lastCopy = { text, at: Date.now() };
       await copyFromTerminal(term, text);
     },
+  };
+}
+
+/**
+ * Paints the terminal with WebGL when the browser allows it, and with the DOM otherwise or
+ * after its context is lost: when to try WebGL again is nextRenderer's (shared/renderer.ts).
+ * Call once the terminal is open in `el`. Returns what releases the WebGL context, to run
+ * before the terminal is disposed: the addon leaves it to the garbage collector, and Chrome
+ * drops the oldest context past 16 live ones.
+ */
+function paintWithWebgl(term: Terminal, el: HTMLElement): () => void {
+  let state = INITIAL_RENDERER;
+  let addon: WebglAddon | null = null;
+  let disposed = false;
+  const step = (e: RendererEvent) => {
+    state = nextRenderer(state, e);
+    if (state.mode === 'try') load();
+  };
+  function load() {
+    let next: WebglAddon | undefined;
+    try {
+      // Both throw without WebGL2 (the constructor on Safari before 16, loading elsewhere).
+      next = new WebglAddon();
+      term.loadAddon(next);
+    } catch {
+      // The DOM renderer stays: a supported case, with nothing to report.
+      next?.dispose();
+      return step('failed');
+    }
+    addon = next;
+    // Fired when the browser has not given the context back after 3 s: back to the DOM, and
+    // WebGL again once the page is in front (now, if it already is: on a phone the addon's
+    // timer may only run after the page came back).
+    next.onContextLoss(() => {
+      if (disposed || addon !== next) return;
+      addon = null;
+      next.dispose();
+      step('lost');
+      if (document.visibilityState === 'visible') step('front');
+    });
+    step('loaded');
+  }
+  const onVisible = () => {
+    if (!disposed && document.visibilityState === 'visible') step('front');
+  };
+  document.addEventListener('visibilitychange', onVisible);
+  load();
+  return () => {
+    disposed = true;
+    document.removeEventListener('visibilitychange', onVisible);
+    if (!addon) return;
+    for (const canvas of el.querySelectorAll<HTMLCanvasElement>('.xterm-screen canvas')) {
+      canvas.getContext('webgl2')?.getExtension('WEBGL_lose_context')?.loseContext();
+    }
+    addon.dispose();
+    addon = null;
   };
 }
 
@@ -909,6 +967,7 @@ export function TerminalView({ host, session, window, pane, above }: Props) {
     term.loadAddon(unicode);
     term.unicode.activeVersion = '11';
     term.open(box.current!);
+    const releaseWebgl = paintWithWebgl(term, box.current!);
     // On touch devices the keyboard goes to the input proxy, never to xterm's textarea
     // (xterm keeps emitting mouse wheel reports and pastes through onData).
     if (isTouch && term.textarea) {
@@ -1012,6 +1071,7 @@ export function TerminalView({ host, session, window, pane, above }: Props) {
       dataSub.dispose();
       selectionSub.dispose();
       resizeSub.dispose();
+      releaseWebgl();
       term.dispose();
       termRef.current = null;
       fitRef.current = null;

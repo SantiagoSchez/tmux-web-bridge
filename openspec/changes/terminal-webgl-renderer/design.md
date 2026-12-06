@@ -54,6 +54,7 @@ The addon listens to the terminal's option changes and to the theme service, cle
 
 - [tmux's box-drawing borders are drawn by the renderer's own glyphs, not the font's] → Check by hand that `│` and `─` join with no gaps at the sizes the panel offers.
 - [A phone GPU with a small texture limit could render blurry glyphs at large font sizes] → The addon sizes its atlas from `MAX_TEXTURE_SIZE`; check the largest font size on a phone.
+- [A change of the device pixel ratio while the terminal is open (the browser's zoom, the window moved to another screen) resizes the WebGL canvas only through the addon's `ResizeObserver` of its device pixels. Chrome's DPR emulation over CDP does not fire it, and the canvas stays at the old ratio, empty or tiny; xterm.js issue 4922 describes the same observer wobbling at fractional ratios] → A real zoom also changes the terminal's CSS size, which fires the observer; the owner checks the zoom (Ctrl/Cmd +/−) in a real browser before the merge.
 - [The DOM fallback path is rarely exercised] → The manual check forces it with Chrome's `--disable-webgl` and with `WEBGL_lose_context.loseContext()` from the console.
 - [A new dependency in the bundle (about 100 kB minified)] → Accepted: the terminal is the panel's main screen; a dynamic `import()` would delay its first paint.
 
