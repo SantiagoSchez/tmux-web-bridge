@@ -10,6 +10,7 @@ import {
   planQueue,
   sanitizeTaskSettings,
   taskKey,
+  windowChanges,
   type QueueMachine,
 } from '../../shared/board.js';
 import type { BoardTask, TaskOrigin, TaskSettings } from '../../shared/types.js';
@@ -150,6 +151,37 @@ test('Done keeps a task 7 days from when it got there', () => {
   const recent = task('mac', { column: 'done', doneAt: now - DONE_KEEP_MS + 60_000 });
   const doing = task('mac', { column: 'doing', doingAt: now - 30 * DONE_KEEP_MS });
   assert.deepEqual(expiredDone([old, recent, doing], now), [old.id]);
+});
+
+const launched = (host: string, window: string, serverPid: number | null, over: Partial<BoardTask> = {}) =>
+  task(host, { column: 'doing', window: { session: '$1', space: 'shop', window, windowName: 'Login', pane: '%9', serverPid }, ...over });
+
+test('a task whose window is gone from the tmux server it was launched on reaches Done', () => {
+  const t = launched('mac', '@3', 100);
+  assert.deepEqual(windowChanges([t], 'mac', { status: 'ok', serverPid: 100, windows: new Set(['@1']) }), { done: [t.id], lost: [], found: [] });
+});
+
+test('a machine whose tmux server was restarted, or runs none, leaves the task in Doing without its window', () => {
+  const t = launched('mac', '@3', 100);
+  assert.deepEqual(windowChanges([t], 'mac', { status: 'ok', serverPid: 200, windows: new Set(['@3']) }), { done: [], lost: [t.id], found: [] });
+  assert.deepEqual(windowChanges([t], 'mac', { status: 'ok', windows: new Set() }), { done: [], lost: [t.id], found: [] });
+});
+
+test('a machine that does not answer changes no task', () => {
+  const t = launched('mac', '@3', 100);
+  assert.deepEqual(windowChanges([t], 'mac', { status: 'error', windows: new Set() }), { done: [], lost: [], found: [] });
+});
+
+test('a lost window seen again on its server is found, and tasks of other machines or columns are left alone', () => {
+  const lost = launched('mac', '@3', 100, { windowLost: true });
+  const elsewhere = launched('linux-box', '@3', 7);
+  const finished = launched('mac', '@4', 100, { column: 'done' });
+  assert.deepEqual(windowChanges([lost, elsewhere, finished], 'mac', { status: 'ok', serverPid: 100, windows: new Set(['@3']) }), { done: [], lost: [], found: [lost.id] });
+});
+
+test('a task launched before the hub read the server pid reaches Done only once a poll confirms the window was there', () => {
+  const t = launched('mac', '@3', null);
+  assert.deepEqual(windowChanges([t], 'mac', { status: 'ok', serverPid: 100, windows: new Set() }), { done: [], lost: [t.id], found: [] });
 });
 
 test('the limits are whole numbers from 1 to 20, and a value out of range keeps the previous one', () => {

@@ -251,6 +251,8 @@ export interface HostInfo {
   kit?: string;
   /** Its home folder, to show the panes' folders under ~. */
   home?: string;
+  /** The pid of the tmux server that answered the last poll; missing when no server runs there. A window id names a window only on that server. */
+  serverPid?: number;
 }
 
 /** How the hub reaches a machine over SSH: straight, through the Tailscale SOCKS proxy, or its LAN address first and else the tailnet. */

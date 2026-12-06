@@ -117,4 +117,13 @@ test('a machine with no tmux server running is reachable, with no reading', { sk
 
   assert.equal(host.snapshot.status, 'ok');
   assert.deepEqual(accounts(host), []);
+  assert.equal(host.snapshot.serverPid, undefined);
+});
+
+test('the snapshot names the tmux server that answered by its pid', { skip: !realTmux && 'no tmux here' }, async () => {
+  const host = monitor();
+  await host.refresh();
+  const pid = Number((await exec.runFormat(['display-message', '-p', '#{pid}'])).trim());
+  assert.ok(pid > 0);
+  assert.equal(host.snapshot.serverPid, pid);
 });

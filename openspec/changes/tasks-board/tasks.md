@@ -34,13 +34,13 @@
   Each scenario of `task-queue` and `task-board` about order, limits and blocks has its test
 - [x] 3.3 Write a failing test in `server/src/rotation.test.ts` (or the shared rotation tests), then export `accountPast` from `shared/rotation.ts` and use it in `decideRotation`, so both read the same thresholds
 - [x] 3.4 Write failing tests in `server/src/settings.test.ts`: `tasks` takes its defaults when missing, a limit of 0, 21 or 2.5 is refused and the previous value kept, and `paused` is a boolean. Then implement it in `DEFAULTS`, the sanitising and `update()`
-- [ ] 3.5 Commit the group with `/ka:commit` once `pnpm --filter server test` and `pnpm --filter server typecheck` pass. This first commit carries the change's OpenSpec artifacts
+- [x] 3.5 Commit the group with `/ka:commit` once `pnpm --filter server test` and `pnpm --filter server typecheck` pass. This first commit carries the change's OpenSpec artifacts
 
 ## 4. The machine's tmux server and the closed window (D8)
 
-- [ ] 4.1 Write a failing test in `server/src/host.test.ts`: a poll row with `#{pid}` gives the snapshot's `serverPid`, and a machine without a tmux server gives none. Then add `pid` to `FIELDS` and `serverPid` to the snapshot
-- [ ] 4.2 Write failing tests in `shared/board.ts`'s tests for `windowsClosed(tasks, host, snapshot, status)`: a missing window on the same server moves the task to Done; another `serverPid` or no server sets `windowLost`; a machine not answering changes nothing; a window seen again clears `windowLost`. Then implement it
-- [ ] 4.3 Commit the group with `/ka:commit` once the server tests and typecheck pass
+- [x] 4.1 Write a failing test in `server/src/host-offline.test.ts` (the real, isolated tmux the monitor is tested against): the snapshot carries the `serverPid` of the tmux server that answered, and a machine without a tmux server has none. Then add `pid` to `FIELDS` and `serverPid` to the snapshot
+- [x] 4.2 Write failing tests in `shared/board.ts`'s tests for `windowChanges(tasks, host, machine)` (in `server/src/board-rules.test.ts`): a missing window on the same server moves the task to Done; another `serverPid` or no server sets `windowLost`; a machine not answering changes nothing; a window seen again clears `windowLost`. Then implement it
+- [x] 4.3 Commit the group with `/ka:commit` once the server tests and typecheck pass
 
 ## 5. The origins: listing, Done list and closing an issue (D10, D11)
 
@@ -55,7 +55,7 @@
 - [ ] 6.3 Wire the board in `server/src/index.ts`:
   - create it after the hosts, the settings and the Trello and GitHub services;
   - wake its `check()` on its own changes, the settings' changes, each machine's status and usage changes, and every 20 s;
-  - call `windowsClosed` on each machine update;
+  - call `windowChanges` on each machine update;
   - broadcast `{ t: 'tasks' }` on change and send it on connect.
 - [ ] 6.4 Add the routes as thin handlers over the board, with the request checks in module functions tested in `board.test.ts`: `GET/POST /api/tasks`, `PATCH /api/tasks/:id`, `POST /api/tasks/:id/run`, `POST /api/tasks/:id/move`, `DELETE /api/tasks/:id`, `POST /api/ext/tasks` (extension token), `GET /api/github/repos`, `GET /api/github/repos/:owner/:repo/issues`. `/api/notify` with `state: 'task-done'` calls `doneByPane` and sends no notification. Remove `launchFromRequest`, `launchItem`, `POST /api/ext/launch`, `POST /api/trello/launch`, and the `card` and `issue` of `ExtLaunchRequest` and the `trello` and `github` of `ExtLaunchResult`
 - [ ] 6.5 Check the routes with `curl` against an isolated hub (its own port, `dataDir` and `TMUX_TMPDIR`, a fake tmux in `hosts.json`, `TMUX` unset), restoring the data after each call: no token gives 401; a duplicate 409 with the column; a missing task 404; a move Inbox → Done 400; a limit of 0 400; `POST /api/ext/launch` 404; `task-done` for a pane with no task 200 and no change

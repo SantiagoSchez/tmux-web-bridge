@@ -1,4 +1,4 @@
-import type { BoardTask, TaskColumn, TaskOrigin, TaskSettings } from './types.js';
+import type { BoardTask, HostStatus, TaskColumn, TaskOrigin, TaskSettings } from './types.js';
 
 // The rules of the «Tareas» board that the hub applies and the panel shows: which Inbox
 // task the queue launches next and why the others wait, the duplicate rule, the moves
@@ -128,6 +128,39 @@ export function moveProblem(t: BoardTask, to: 'doing' | 'done'): string | null {
   if (t.column === 'inbox') return 'Una tarea del Inbox pasa a Doing solo al lanzarse';
   if (t.column === to) return `La tarea ya está en ${columnName(to)}`;
   return null;
+}
+
+/** A machine as one poll left it, for windowChanges. */
+export interface MachineWindows {
+  status: HostStatus;
+  /** The tmux server that answered; missing when none runs. */
+  serverPid?: number;
+  /** The ids of the windows it has. */
+  windows: Set<string>;
+}
+
+/**
+ * What one poll of machine `host` changes in its tasks in Doing. A window id names a window
+ * only on the tmux server that gave it, so a task reaches Done only when the machine answers
+ * with that same server and the window is gone; another server, or none, leaves the task in
+ * Doing as lost; a machine that does not answer changes nothing. A task launched before the
+ * hub had read the server's pid is never taken as done: its window is lost until seen again.
+ */
+export function windowChanges(tasks: BoardTask[], host: string, m: MachineWindows): { done: string[]; lost: string[]; found: string[] } {
+  const out = { done: [] as string[], lost: [] as string[], found: [] as string[] };
+  if (m.status !== 'ok') return out;
+  for (const t of tasks) {
+    if (t.column !== 'doing' || t.host !== host || !t.window) continue;
+    const sameServer = m.serverPid !== undefined && m.serverPid === t.window.serverPid;
+    if (sameServer && m.windows.has(t.window.window)) {
+      if (t.windowLost) out.found.push(t.id);
+    } else if (sameServer) {
+      out.done.push(t.id);
+    } else if (!t.windowLost) {
+      out.lost.push(t.id);
+    }
+  }
+  return out;
 }
 
 /** The ids of the tasks that have been in Done longer than DONE_KEEP_MS. */

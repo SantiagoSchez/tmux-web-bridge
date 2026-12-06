@@ -34,6 +34,8 @@ const FIELDS = [
   // the version of the host-kit (its tmux.conf sets it), and whether the statusline
   // leaves the limits out (the hub's setting).
   '@claude_rate_limits', '@twb_kit_version', '@claude_limits_in_status',
+  // The tmux server's pid: a window id names that window only on the server that gave it.
+  'pid',
 ] as const;
 const FORMAT = FIELDS.map((f) => `#{${f}}`).join(SEP);
 
@@ -129,12 +131,14 @@ interface Parsed {
   kit?: string;
   /** @claude_limits_in_status as tmux has it; null with no rows (no tmux server to ask). */
   limitsInStatus: string | null;
+  serverPid?: number;
 }
 
 function parse(output: string): Parsed {
   let limits: RateLimits[] | null = null;
   let kit: string | undefined;
   let limitsInStatus: string | null = null;
+  let serverPid: number | undefined;
   const sessions = new Map<string, SessionInfo>();
   const windows = new Map<string, WindowInfo>();
   const webSessions = new Map<string, WebSessionRow>();
@@ -146,6 +150,7 @@ function parse(output: string): Parsed {
     limits ??= parseLimits(r['@claude_rate_limits']);
     kit ||= r['@twb_kit_version'] || undefined;
     limitsInStatus ??= r['@claude_limits_in_status'];
+    serverPid ??= Number(r.pid) || undefined;
 
     if (r.session_name.startsWith(WEB_SESSION_PREFIX)) {
       webSessions.set(r.session_name, { name: r.session_name, attached: Number(r.session_attached), created: Number(r.session_created) });
@@ -212,7 +217,7 @@ function parse(output: string): Parsed {
     for (const w of s.windows) w.panes.sort((a, b) => a.index - b.index);
   }
   rollUpStates(list);
-  return { sessions: list, webSessions: [...webSessions.values()], limits: limits ?? [], kit, limitsInStatus };
+  return { sessions: list, webSessions: [...webSessions.values()], limits: limits ?? [], kit, limitsInStatus, serverPid };
 }
 
 /**
@@ -314,10 +319,11 @@ export class HostMonitor extends EventEmitter {
     let webSessions: WebSessionRow[] = [];
     let limits: RateLimits[] = [];
     let kit: string | undefined;
+    let serverPid: number | undefined;
     try {
       const out = await this.exec.runFormat(['list-panes', '-a', '-F', FORMAT]);
       let limitsInStatus: string | null;
-      ({ sessions, webSessions, limits, kit, limitsInStatus } = parse(out));
+      ({ sessions, webSessions, limits, kit, limitsInStatus, serverPid } = parse(out));
       // Shown: only a 1 hides them, so an unset option is fine as it is.
       const want = this.limitsInStatusLine ? '0' : '1';
       if (limitsInStatus !== null && (want === '1' ? limitsInStatus !== '1' : limitsInStatus === '1')) {
@@ -351,7 +357,7 @@ export class HostMonitor extends EventEmitter {
     const prev = this.info;
     this.git.apply(sessions);
     this.stamp(sessions, prev.status === 'ok');
-    this.update({ id: this.id, name: this.name, status: 'ok', sessions, prefix: this.info.prefix, limits, kit, home: this.git.home });
+    this.update({ id: this.id, name: this.name, status: 'ok', sessions, prefix: this.info.prefix, limits, kit, home: this.git.home, serverPid });
     this.detectTransitions(prev, this.info);
     void this.reapWebSessions(webSessions);
   }
