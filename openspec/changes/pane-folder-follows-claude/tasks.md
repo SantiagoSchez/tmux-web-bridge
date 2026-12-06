@@ -75,7 +75,8 @@
   - Recorded as the pre-pr round on `d467310` (its categories mapped to the ones `ka` takes): no CRITICAL or REQUIRED, one QUESTION, four suggestions, one nitpick.
   - R1-01 (subagents' tool hooks move `@claude_cwd`): the owner took it as a problem, escalated; fixed through the spec (scenario «A subagent works in another worktree»), design D5 and tasks 3.4 to 3.6, re-verified, committed in `caecb85`. The host-kit standards' «A Claude Code hook» says it, with `/ka:update-docs`, as the review's missing class asked.
   - The nitpick (the proposal promised one changelog entry per layer) fixed in the proposal. R1-02 to R1-05 wait for the evaluator with the pull request review's suggestions.
-- [ ] 7.3 Open the pull request with `/ka:commit --pr`.
+- [x] 7.3 Open the pull request with `/ka:commit --pr`.
+  - PR #138, after merging `origin/master` (PR #137) without conflicts and running every command of step 4 again on the result.
 - [ ] 7.4 Run `/ka:review-pr` in rounds as the bounded review loop says; tick this task only once `ka review-rounds gate` passes and the pending suggestions have gone through `ka-evaluator`.
 
 ## 8. Update the feature catalogue
