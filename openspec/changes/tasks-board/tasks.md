@@ -1,0 +1,147 @@
+# Tasks
+
+## 1. Create the branch
+
+<!-- ka-step: 1 -->
+
+- [x] 1.1 Create `feature/135-modo-tareas-tablero-inbox-doing-done` from `master` in its own worktree with `/ka:git-worktree create`; verify `git branch --show-current` prints it
+
+## 2. Review the existing tests
+
+<!-- ka-step: 2 -->
+
+- [x] 2.1 Read the tests of the modules this change touches and write one line per module, «tests up to date» or «tests updated/added in this change»: `server/src/ext.test.ts` (`launchTask`, `withRename`), `server/src/trello.test.ts`, `server/src/github.test.ts`, `server/src/settings.test.ts`, `server/src/host.test.ts` (the poll's fields), `server/src/rotation.test.ts`, `server/src/notifications.test.ts`, `server/src/scheduled.test.ts` (the pattern the board copies), `browser-extension/src/logic.test.ts` and `scripts/test-window-title.sh`. Update before the groups below the ones that describe `/api/ext/launch`, `/api/trello/launch`, `launchFromRequest`, the open-space choice of the extension or the Trello drawer
+  - `server/src/ext.test.ts`: tests updated in this change (the test of `launchItem`, the request parsing of the removed launch routes, goes with it in group 6; the done instruction is added in 6.1; the launch tests with a card or an issue keep `launchTask`'s `item`).
+  - `server/src/trello.test.ts`: tests updated in this change (boards by activity, cards' details, the Done list; group 5).
+  - `server/src/github.test.ts`: tests updated in this change (`PATCH`, repositories, issues, closing; group 5).
+  - `server/src/settings.test.ts`: tests updated in this change (`tasks`; 3.4).
+  - `server/src/host.test.ts`: tests updated in this change (`serverPid`; 4.1).
+  - `server/src/rotation.test.ts`: tests updated in this change (`accountPast`; 3.3).
+  - `server/src/notifications.test.ts`: tests up to date (pushes do not change; the `task-done` notice never reaches `Notifications`, it is tested on the board in 6.2).
+  - `server/src/scheduled.test.ts` and `server/src/automations.test.ts`: tests up to date (they launch with `ExtLaunchRequest`, which keeps its shape without `card` and `issue`).
+  - `browser-extension/src/logic.test.ts`: tests updated in this change (no space in the memory, the toast of a task; group 9).
+  - `scripts/test-window-title.sh`: tests updated in this change (`task-done`; 7.1).
+
+## 3. The task model and the pure rules in `shared/` (D3, D4, D5, D6)
+
+- [x] 3.1 Add `BoardTask`, `TaskOrigin`, `TaskRequest` and the `{ t: 'tasks' }` `ServerMessage` to `shared/types.ts`, and `HubSettings.tasks` (`maxRunning`, `maxPerMachine`, `paused`). Verify with `pnpm --filter server typecheck`
+- [x] 3.2 Write failing tests, then implement `shared/board.ts`:
+  - the task's key (`trello:<card>`, `github:<repo>#<n>`) and the duplicate check, which names the column;
+  - `nextTask`: arrival order, the global and per-machine limits counting Doing and `launching`, the pause, the skip of a task with `error`, the passing blocks (not connected, account past a threshold, machine at its limit) that set `waiting` and keep each machine's order, and the errors of a missing machine or folder;
+  - the allowed moves (Inbox → Doing by a launch, Doing → Done, Done → Doing) and the refused ones;
+  - the 7-day cleanup of Done, which restarts when a task returns to Done.
+
+  Each scenario of `task-queue` and `task-board` about order, limits and blocks has its test
+- [x] 3.3 Write a failing test in `server/src/rotation.test.ts` (or the shared rotation tests), then export `accountPast` from `shared/rotation.ts` and use it in `decideRotation`, so both read the same thresholds
+- [x] 3.4 Write failing tests in `server/src/settings.test.ts`: `tasks` takes its defaults when missing, a limit of 0, 21 or 2.5 is refused and the previous value kept, and `paused` is a boolean. Then implement it in `DEFAULTS`, the sanitising and `update()`
+- [ ] 3.5 Commit the group with `/ka:commit` once `pnpm --filter server test` and `pnpm --filter server typecheck` pass. This first commit carries the change's OpenSpec artifacts
+
+## 4. The machine's tmux server and the closed window (D8)
+
+- [ ] 4.1 Write a failing test in `server/src/host.test.ts`: a poll row with `#{pid}` gives the snapshot's `serverPid`, and a machine without a tmux server gives none. Then add `pid` to `FIELDS` and `serverPid` to the snapshot
+- [ ] 4.2 Write failing tests in `shared/board.ts`'s tests for `windowsClosed(tasks, host, snapshot, status)`: a missing window on the same server moves the task to Done; another `serverPid` or no server sets `windowLost`; a machine not answering changes nothing; a window seen again clears `windowLost`. Then implement it
+- [ ] 4.3 Commit the group with `/ka:commit` once the server tests and typecheck pass
+
+## 5. The origins: listing, Done list and closing an issue (D10, D11)
+
+- [ ] 5.1 Write failing tests in `server/src/trello.test.ts` with a fake `fetch`: `boards()` returns `dateLastActivity` and sorts the most recent first; `lists()` returns each card's `desc`, `dateLastActivity` and members' names; `findDoneList` finds «✅ Done», «Done» and a list with "done" in its name, and nothing on a board without one; `afterDone` moves the card to the end of the Done list, does nothing when it is already there, and turns a board without a Done list or a refused move into a warning. Then implement them
+- [ ] 5.2 Write failing tests in `server/src/github.test.ts`: `call` sends `PATCH` with its body; `repos()` calls `/user/repos?sort=updated&per_page=100`; `issues(repo)` drops the entries with `pull_request` and refuses a malformed repository without calling GitHub; `afterDone` closes an open issue with `state_reason: completed`, does nothing on a closed one, and turns a refusal into a warning. Then implement them
+- [ ] 5.3 Commit the group with `/ka:commit` once the server tests and typecheck pass
+
+## 6. The board on the hub (D1, D2, D5, D7, D9, D10, D12)
+
+- [ ] 6.1 Write failing tests for the done instruction in `server/src/ext.test.ts`: `withInstructions(prompt, item, kitVersion)` gives the rename instruction, then «Cuando hayas terminado la tarea por completo…» with the kit command, then the prompt; leaves the done instruction out for a kit older than the release's version or with no version; and leaves the instruction alone when the prompt is empty. Then implement it in `server/src/tasks.ts` and use it in `launchTask`
+- [ ] 6.2 Write failing tests for `TaskBoard` (`server/src/board.test.ts`) with a temporary `dataDir`, a fake launcher and fake Trello and GitHub services (true boundaries): the store is written atomically with mode 0600 and read back; a corrupt file is moved aside; a `launching` task found at start gets the restart error and is not launched; adding with `queue` puts the task last and with `now` launches it whatever the limits; a duplicate is refused with its column; a failed launch goes back to the Inbox with its error and is not retried; «Reintentar» launches it; editing puts it back in the queue; removing changes nothing in the origin; reaching Done calls `afterDone` once and stores its warnings; Done → Doing calls nothing; `doneByPane` moves only a Doing task of that machine and pane. Then implement `server/src/board.ts`
+- [ ] 6.3 Wire the board in `server/src/index.ts`:
+  - create it after the hosts, the settings and the Trello and GitHub services;
+  - wake its `check()` on its own changes, the settings' changes, each machine's status and usage changes, and every 20 s;
+  - call `windowsClosed` on each machine update;
+  - broadcast `{ t: 'tasks' }` on change and send it on connect.
+- [ ] 6.4 Add the routes as thin handlers over the board, with the request checks in module functions tested in `board.test.ts`: `GET/POST /api/tasks`, `PATCH /api/tasks/:id`, `POST /api/tasks/:id/run`, `POST /api/tasks/:id/move`, `DELETE /api/tasks/:id`, `POST /api/ext/tasks` (extension token), `GET /api/github/repos`, `GET /api/github/repos/:owner/:repo/issues`. `/api/notify` with `state: 'task-done'` calls `doneByPane` and sends no notification. Remove `launchFromRequest`, `launchItem`, `POST /api/ext/launch`, `POST /api/trello/launch`, and the `card` and `issue` of `ExtLaunchRequest` and the `trello` and `github` of `ExtLaunchResult`
+- [ ] 6.5 Check the routes with `curl` against an isolated hub (its own port, `dataDir` and `TMUX_TMPDIR`, a fake tmux in `hosts.json`, `TMUX` unset), restoring the data after each call: no token gives 401; a duplicate 409 with the column; a missing task 404; a move Inbox → Done 400; a limit of 0 400; `POST /api/ext/launch` 404; `task-done` for a pane with no task 200 and no change
+- [ ] 6.6 Boot smoke test: start the hub in development, wait for its ready log line, and stop it
+- [ ] 6.7 Document the task routes, `/api/ext/tasks`, the explorer routes, the `task-done` notice and the removed routes in the API table of `README.md`
+- [ ] 6.8 Commit the group with `/ka:commit` once `pnpm --filter server test` and `pnpm --filter server typecheck` pass
+
+## 7. The kit's `task-done` command (D9)
+
+- [ ] 7.1 Add a failing case to `scripts/test-window-title.sh`: `tmux-window-title.sh task-done` in a pane posts `{ state: "task-done", pane }` with the machine's token to a fake hub, and without `notify.env` says so on stderr and posts nothing. Then implement it in `host-kit/tmux-window-title.sh` and its usage line. Run it only with the test's isolated tmux (`-L`, `-f /dev/null`, its own `TMUX_TMPDIR`, `TMUX` unset), never the real server
+- [ ] 7.2 Commit the group with `/ka:commit` once `scripts/test-kit-update.sh && scripts/test-window-title.sh && scripts/test-spaces.sh && scripts/test-statusline.sh` passes
+
+## 8. The «Tareas» board in the panel (D13)
+
+- [ ] 8.1 Add the `tasks` route to `web/src/router.ts` and «Tareas» as the second entry of «Más vistas» in `Header.tsx`. Keep the tasks of `{ t: 'tasks' }` in `state.ts`
+- [ ] 8.2 Build `web/src/components/Tasks.tsx`: three columns on a computer and tabs with their counts on a phone; each task with its title, origin, machine, its window's state from the snapshot or «no se encuentra la ventana», its `waiting`, `error` and warnings; the actions of each column («Ejecutar ya», editing, removing, «Reintentar», «Hecha», «Volver a Doing»); tapping a Doing task opens its window; the limits and the pause switch; a button back to the list
+- [ ] 8.3 Build `TaskExplorer.tsx` (the boards and repositories with their missing-account notices, their items with labels, assignees, the start of the description, the last update and «ya en Inbox / Doing», the search by title or `#number`, the last origin remembered per device) and `TaskForm.tsx` (machine, folder, prompt, worktree with `BaseBranch.tsx`, «Saltarse los permisos», «A la cola» and «Ejecutar ya», remembered per board or repository in `prefs.ts`)
+- [ ] 8.4 Remove `web/src/components/Trello.tsx`, its header button, its state, its preferences and its styles, and check with `grep` that nothing names `TrelloDrawer`, `TrelloSheet` or `LaunchCard`
+- [ ] 8.5 Check in the panel against the isolated hub of 6.5, on a computer and at a phone's width: add a task to the queue and run another now; see the queue launch within the limits and stop when paused; close a task's window and see it move to Done; move it back; check the explorer with a fake Trello and a fake GitHub
+- [ ] 8.6 Commit the group with `/ka:commit` once `pnpm --filter web typecheck` passes
+
+## 9. The extension adds tasks (D2, D14)
+
+- [ ] 9.1 Write failing tests in `browser-extension/src/logic.test.ts`: the memory per place keeps machine, folder and base and no space; the toast's text for a queued task (its place) and for a launched one (machine, window, warnings); a 404 from the hub reads as a hub older than the board; a 409 shows the hub's message. Then implement them
+- [ ] 9.2 Change `content.ts` and `background.ts`: the dialog offers only folders, shows «A la cola» and «Ejecutar ya», Ctrl+Enter runs «Ejecutar ya», and the service worker posts to `/api/ext/tasks`
+- [ ] 9.3 Check in a headless Chrome against the isolated hub (build with `TWB_EXTRA_HOSTS`, as in the layer's testing standards): «A la cola» on a Trello card adds it to the Inbox; «Ejecutar ya» on a public repository's issue launches it; a second add on the same issue is refused; Ctrl+Enter launches
+- [ ] 9.4 Update `browser-extension/README.md`: the two actions and the board
+- [ ] 9.5 Commit the group with `/ka:commit` once `pnpm --filter browser-extension test` and `pnpm --filter browser-extension typecheck` pass
+
+## 10. Payload audit
+
+- [ ] 10.1 List every producer and consumer of `TaskRequest`, `BoardTask`, the `{ t: 'tasks' }` `ServerMessage`, `NotifyRequest` (`task-done`), `HubSettings.tasks`, the snapshot's `serverPid`, and `ExtLaunchRequest` and `ExtLaunchResult` without their work-item fields, with `findReferences` (or `grep` when the LSP does not start), and confirm each one is updated: `board.ts`, `index.ts`, `tasks.ts`, `host.ts`, `settings.ts`, `Tasks.tsx`, `TaskExplorer.tsx`, `TaskForm.tsx`, `state.ts`, `background.ts`, `content.ts`, `tmux-window-title.sh`. Write the list in this task
+
+## 11. Run tests, typecheck and lint
+
+<!-- ka-step: 4 -->
+
+- [ ] 11.1 Run every command of the touched layers: `pnpm --filter server test`, `pnpm --filter server typecheck`, `pnpm --filter web typecheck`, `pnpm --filter browser-extension test`, `pnpm --filter browser-extension typecheck`, and `scripts/test-kit-update.sh && scripts/test-window-title.sh && scripts/test-spaces.sh && scripts/test-statusline.sh`. Verify that all pass
+- [ ] 11.2 Run the project checks that `ka scope` lists: `ka features-check`, `ka docs-check` and `pnpm boundaries`. Verify that each passes, or report it as not applicable
+
+## 12. Update the documentation and the changelog
+
+<!-- ka-step: 5 -->
+
+- [ ] 12.1 Run `/ka:update-docs`: the server standards (the board module, its store and routes, the removed launch routes, `serverPid`, the `task-done` notice), the web standards (the «Tareas» route, the Trello drawer gone), the browser-extension standards (tasks instead of launches) and the host-kit standards (the `task-done` command)
+- [ ] 12.2 Add a changelog entry with `/ka:changelog` (the board, the queue, the removed routes, the kit command, the extension's two actions)
+- [ ] 12.3 Commit with `/ka:commit` if the documentation or the changelog changed
+
+## 13. Review loop
+
+<!-- ka-step: 6 -->
+
+- [ ] 13.1 Run `/opsx:verify` and fix what it reports through the artifacts
+- [ ] 13.2 Run `/ka:adversarial-review tasks-board`: it applies because the change has a spec delta. Record it with `ka review-rounds record <file> --source pre-pr`, ask its questions, and fix its blockers through the artifacts
+- [ ] 13.3 Open the pull request with `/ka:commit --pr`
+- [ ] 13.4 Run `/ka:review-pr` in rounds until `ka review-rounds gate` passes, and send the pending suggestions to `ka-evaluator`
+
+## 14. Update the feature catalogue
+
+<!-- ka-step: 7 -->
+
+- [ ] 14.1 Run `/ka:update-features tasks-board` for `task-board`, `task-queue`, `work-item-explorer`, `trello-card-launch`, `github-issue-launch`, `browser-extension`, `trello-launch-dialog`, `worktree-base` and `top-bar-views`
+- [ ] 14.2 Run `ka features-check --strict` and verify that it exits 0
+- [ ] 14.3 Commit the catalogue with `/ka:commit`
+
+## 15. Green E2E pipeline run
+
+<!-- ka-step: 8 -->
+
+- [ ] 15.1 The project has no E2E suite, so this step does not apply
+
+## 16. Human review
+
+<!-- ka-step: 9 -->
+
+- [ ] 16.1 Ask the owner, with `AskUserQuestion`, who reviews the pull request, and record the answer here. Wait for the approval or for the owner taking it as good
+
+## 17. features-check before the archive
+
+<!-- ka-step: 10 -->
+
+- [ ] 17.1 Run `ka features-check --strict` as the last task before the archive, and verify that it exits 0
+
+## Workflow follow-up
+
+- Archive the change with `/opsx:archive`, run `ka pr-check --archived`, and commit the archive moves into the pull request.
+- Merge with `gh pr merge --squash --match-head-commit <head>`, and follow the `deploy` run.
+- Offer to comment on and close Issue #135, and to remove the worktree.
+- Remind the owner to update each machine's kit and the extension together with the hub.

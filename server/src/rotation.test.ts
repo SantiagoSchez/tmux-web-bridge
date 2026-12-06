@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import {
   type AccountUsageNow,
   decideRotation,
+  machineAccountPast,
   removalPlan,
   removalTarget,
   type RotationAccount,
@@ -57,6 +58,21 @@ function account(id: string, over: Partial<ClaudeAccount> = {}): ClaudeAccount {
 function reading(email: string, five: number, seven: number, updatedAt = NOW - 60): RateLimits {
   return { account: email, updatedAt, fiveHour: { pct: five, resetsAt: FIVE_RESET }, sevenDay: { pct: seven, resetsAt: WEEK_RESET } };
 }
+
+test('a machine is at its limit for the board when its account passes a threshold of the automatic switch, whether or not it takes part in it', () => {
+  const settings = { fiveHour: 90, sevenDay: 95, hosts: [] };
+  const info = { list: [account('work', { usage: hubUsage(95, 40) }), account('home', { usage: hubUsage(50, 96) }), account('fresh')], hosts: { mac: 'work', 'linux-box': 'home', 'dev-box': 'fresh', 'old-box': null } };
+  assert.deepEqual(machineAccountPast('mac', info, [], settings, NOW), { alias: 'work', limit: 'fiveHour', pct: 95 });
+  assert.deepEqual(machineAccountPast('linux-box', info, [], settings, NOW), { alias: 'home', limit: 'sevenDay', pct: 96 });
+  assert.equal(machineAccountPast('mac', info, [], { ...settings, fiveHour: 96 }, NOW), null);
+  assert.equal(machineAccountPast('dev-box', info, [], settings, NOW), null, 'an account whose usage is unknown');
+  assert.equal(machineAccountPast('old-box', info, [], settings, NOW), null, 'a machine with no account');
+});
+
+test("the board reads a machine's account from the freshest reading, as the automatic switch does", () => {
+  const info = { list: [account('work', { usage: hubUsage(20, 10, NOW - 600) })], hosts: { mac: 'work' } };
+  assert.deepEqual(machineAccountPast('mac', info, [reading('work@example.com', 92, 10)], { fiveHour: 90, sevenDay: 95, hosts: [] }, NOW), { alias: 'work', limit: 'fiveHour', pct: 92 });
+});
 
 const usageOf = (list: ClaudeAccount[], readings: RateLimits[], id: string): AccountUsageNow | null => rotationAccounts(list, readings, NOW).find((a) => a.id === id)!.usage;
 

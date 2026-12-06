@@ -410,6 +410,8 @@ export interface HubSettings {
   quietHours: QuietHours;
   /** The automatic account switch: its thresholds and the machines it is on for (Ajustes › Máquinas). */
   accountRotation: AccountRotationSettings;
+  /** The «Tareas» board's limits and its pause. */
+  tasks: TaskSettings;
   /**
    * The mute of the top bar's bell, or null when not muted. Only the hub sets it
    * (ClientMessage `mute` and `unmute`): a settings patch cannot.
@@ -578,6 +580,113 @@ export interface GitHubAfterLaunch {
   assigned: boolean;
   commented: boolean;
   warnings: string[];
+}
+
+/** Where a task of the «Tareas» board comes from: a Trello card or a GitHub issue. */
+export type TaskOrigin =
+  | {
+      kind: 'trello';
+      /** The card's id. */
+      card: string;
+      shortLink: string;
+      /** Its number on the board. */
+      idShort: number;
+      board: { id: string; name: string };
+      title: string;
+      /** https://trello.com/c/<shortLink> */
+      url: string;
+    }
+  | {
+      kind: 'github';
+      /** «owner/name». */
+      repo: string;
+      number: number;
+      title: string;
+      /** https://github.com/<owner>/<name>/issues/<number> */
+      url: string;
+    };
+
+/** The columns of the «Tareas» board. */
+export type TaskColumn = 'inbox' | 'doing' | 'done';
+
+/** The window a task was launched in, as the hub found it then. */
+export interface TaskWindow {
+  session: string;
+  /** The space's name. */
+  space: string;
+  window: string;
+  windowName: string;
+  pane: string;
+  /** The pid of the machine's tmux server at launch: a window id means that window only on that server. Null when the hub had not read it yet. */
+  serverPid: number | null;
+}
+
+/** A task of the «Tareas» board (dataDir/tasks.json). Times are epoch milliseconds. */
+export interface BoardTask {
+  id: string;
+  origin: TaskOrigin;
+  host: string;
+  /** A folder of «Nuevo espacio» of the machine (its path), or `sub` inside one with subfolders: its space is opened, or reused when open. */
+  target: { folder: string; sub?: string };
+  prompt: string;
+  /** Run in a new git worktree of this name. */
+  worktree?: string;
+  /** The branch of origin the worktree starts from. */
+  base?: string;
+  skipPermissions: boolean;
+  column: TaskColumn;
+  /** When it was added: the queue launches the Inbox in this order. */
+  addedAt: number;
+  doingAt?: number;
+  doneAt?: number;
+  /** The hub is launching it; it counts as Doing for the limits. */
+  launching?: boolean;
+  /** Why it could not launch (an Inbox task): the queue skips it until the owner retries or edits it. */
+  error?: string;
+  /** Why the queue is not launching it yet, for a reason that may pass (a machine offline, at its limit…). */
+  waiting?: string;
+  /** Once launched. */
+  window?: TaskWindow;
+  /** The machine answers, but its window is not on the tmux server it was launched on. */
+  windowLost?: boolean;
+  /** What went wrong with its card or issue, or with the launch, the last time the hub updated them. */
+  warnings: string[];
+}
+
+/** POST /api/tasks and POST /api/ext/tasks: a task on a card or an issue, last in the Inbox or launched at once. */
+export interface TaskRequest {
+  origin: TaskOrigin;
+  host: string;
+  target: { folder: string; sub?: string };
+  prompt: string;
+  worktree?: string;
+  base?: string;
+  skipPermissions?: boolean;
+  run: 'queue' | 'now';
+}
+
+/** PATCH /api/tasks/:id: a new machine, folder, prompt or worktree for an Inbox task. */
+export type TaskEdit = Omit<TaskRequest, 'origin' | 'run'>;
+
+/** What adding a task answers: the task as kept, and its place in the Inbox (from 1) when it was queued. */
+export interface TaskAddResult {
+  task: BoardTask;
+  place?: number;
+}
+
+/** POST /api/tasks/:id/move: Doing to Done, or Done back to Doing. */
+export interface TaskMoveRequest {
+  column: 'doing' | 'done';
+}
+
+/** The board's limits and its pause, the same for every device (HubSettings.tasks). */
+export interface TaskSettings {
+  /** Tasks in Doing at most, on every machine together (1 to 20). */
+  maxRunning: number;
+  /** Tasks in Doing at most on each machine (1 to 20). */
+  maxPerMachine: number;
+  /** The queue launches nothing on its own; «Ejecutar ya» still does. */
+  paused: boolean;
 }
 
 /** A Trello card as a launch needs it. */
@@ -924,6 +1033,8 @@ export type ServerMessage =
   | { t: 'scratchpads'; pads: Scratchpads }
   /** The scheduled messages, pending and the results of the last 7 days (on connect, and after every change). */
   | { t: 'scheduled'; list: ScheduledMessage[] }
+  /** The tasks of the «Tareas» board, in the order they were added (on connect, and after every change). */
+  | { t: 'tasks'; tasks: BoardTask[] }
   /** code: what kind of failure, when the panel can do something about it ('needsLogin'). */
   | { t: 'result'; id: number; ok: boolean; error?: string; code?: string; data?: unknown };
 

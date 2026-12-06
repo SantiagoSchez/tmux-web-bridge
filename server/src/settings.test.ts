@@ -388,6 +388,23 @@ test('a machine that leaves the hub loses its automatic switch', () =>
     assert.deepEqual(new SettingsStore(dir).value.accountRotation.hosts, ['mac']);
   }));
 
+test('the board starts at 3 tasks in all and 2 per machine, not paused, and a change survives a restart', () =>
+  withDir((dir) => {
+    const store = new SettingsStore(dir);
+    assert.deepEqual(store.value.tasks, { maxRunning: 3, maxPerMachine: 2, paused: false });
+    store.update({ tasks: { maxRunning: 5, maxPerMachine: 1, paused: true } });
+    assert.deepEqual(new SettingsStore(dir).value.tasks, { maxRunning: 5, maxPerMachine: 1, paused: true });
+  }));
+
+test('a board limit out of range keeps the previous one, and a broken value in the file keeps only its valid fields', () =>
+  withDir((dir) => {
+    writeFileSync(join(dir, 'settings.json'), JSON.stringify({ tasks: { maxRunning: 0, maxPerMachine: 4, paused: 'no' } }));
+    const store = new SettingsStore(dir);
+    assert.deepEqual(store.value.tasks, { maxRunning: 3, maxPerMachine: 4, paused: false });
+    store.update({ tasks: { maxRunning: 21, maxPerMachine: 2, paused: false } });
+    assert.deepEqual(store.value.tasks, { maxRunning: 3, maxPerMachine: 2, paused: false });
+  }));
+
 const NOW = new Date(2026, 10, 20, 15, 0).getTime();
 const HOUR = 3_600_000;
 
