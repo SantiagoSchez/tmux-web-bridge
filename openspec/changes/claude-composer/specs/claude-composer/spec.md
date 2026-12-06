@@ -270,13 +270,13 @@ On a computer, with the composer focused: Enter SHALL send, Shift+Enter SHALL ad
 
 ### Requirement: The tmux prefix and the key after it
 
-The tmux prefix of the pane's machine SHALL reach tmux from the composer, even when it is a key the composer otherwise keeps (Ctrl+A off a Mac), and the key typed after it SHALL go to the terminal, whether the composer or the terminal has the focus. The key bar's prefix button and its sticky Ctrl and Alt SHALL do the same with the next key. The composer SHALL take the keyboard back once that key is sent.
+The tmux prefix of the pane's machine SHALL reach tmux from the composer, even when it is a key the composer otherwise keeps (Ctrl+A off a Mac). The keys typed after the prefix, from the composer, from the terminal or from the key bar's prefix button, SHALL go to the terminal, and none SHALL be written into the composer. The key bar's sticky Ctrl and Alt SHALL send only the next key to the terminal, and the composer SHALL take the keyboard back once it is sent.
 
 #### Scenario: The prefix from the composer
 
 - **GIVEN** a computer off a Mac with the composer focused holding «revisa», on a machine whose tmux prefix is Ctrl+A
 - **WHEN** the owner presses Ctrl+A and then «c»
-- **THEN** tmux opens a new window, the composer still holds «revisa» and has the focus again
+- **THEN** tmux opens a new window, and back on Claude Code's window the composer still holds «revisa» and has the focus again
 
 #### Scenario: The prefix typed on the terminal
 
@@ -289,6 +289,22 @@ The tmux prefix of the pane's machine SHALL reach tmux from the composer, even w
 - **GIVEN** a phone typing in the composer
 - **WHEN** the owner taps the key bar's Ctrl and then types «r» on the on-screen keyboard
 - **THEN** Claude Code receives Ctrl+R, the composer holds what it held, and the keyboard stays up in the composer
+
+### Requirement: The terminal keeps the keyboard after the prefix
+
+After the tmux prefix the terminal SHALL keep the keyboard, so a tmux binding that asks for text (a `command-prompt`, a `confirm-before`, a popup) gets it, until the terminal receives Enter or Esc, the owner taps or clicks the composer, or the composer shows again after hiding. Meanwhile the composer SHALL show dimmed. Then it SHALL take the keyboard back if it had it.
+
+#### Scenario: A tmux binding that asks for text
+
+- **GIVEN** a computer with the composer focused holding «revisa», on a machine whose prefix+R opens tmux's `command-prompt` to rename the session
+- **WHEN** the owner presses the prefix, «R», types «trabajo» and presses Enter
+- **THEN** «trabajo» goes to tmux's prompt and the session is renamed, nothing is sent to Claude Code, the composer shows dimmed until Enter, and then it holds «revisa» and has the focus again
+
+#### Scenario: Back to the composer without Enter
+
+- **GIVEN** the terminal keeping the keyboard after the prefix and a binding that leaves the composer on screen (prefix+z)
+- **WHEN** the owner clicks the composer
+- **THEN** the composer is no longer dimmed, has the focus, and the next letter goes into it
 
 ### Requirement: Typing on a phone
 

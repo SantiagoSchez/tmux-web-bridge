@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import { composerKey, composerShows, ctrlSeq, findInputBox } from '../../shared/composer.js';
+import { composerKey, composerShows, ctrlSeq, endsPrefixHold, findInputBox } from '../../shared/composer.js';
 import { keySeq } from '../../shared/keybar.js';
 
 /**
@@ -221,6 +221,13 @@ test('ctrlSeq reads a Ctrl combination by its key position, as composerKey does'
   assert.equal(ctrlSeq(key(' ', { ctrl: true })), '\x00');
   assert.equal(ctrlSeq(key('b')), null);
   assert.equal(ctrlSeq(key('b', { ctrl: true, alt: true })), null);
+});
+
+test('only Enter and Esc on their own end the hold after the tmux prefix', () => {
+  assert.equal(endsPrefixHold('\r'), true);
+  assert.equal(endsPrefixHold('\x1b'), true);
+  // An arrow and an Alt+letter start with Esc too, and a letter goes into tmux's prompt.
+  for (const d of ['\x1b[A', '\x1bb', 'a', 'trabajo', '\x7f']) assert.equal(endsPrefixHold(d), false, JSON.stringify(d));
 });
 
 test('↑, ↓ and Backspace go to the terminal only with the composer empty', () => {

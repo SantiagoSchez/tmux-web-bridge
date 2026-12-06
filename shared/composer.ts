@@ -179,6 +179,15 @@ export function ctrlSeq(e: ComposerKeyEvent): string | null {
 }
 
 /**
+ * After the tmux prefix the terminal keeps the keyboard, for a binding that asks for text (a
+ * `command-prompt`, a `confirm-before`, a popup), until the bytes it sends are Enter or Esc on
+ * their own, which end each of them. An arrow or an Alt+letter starts with Esc and ends nothing.
+ */
+export function endsPrefixHold(data: string): boolean {
+  return data === '\r' || data === '\x1b';
+}
+
+/**
  * What a key does in the composer. Enter sends (a new line on a touch device, and during a
  * keyboard's composition); from an empty composer it is Enter for the terminal, which sends the
  * box's attachments alone. Shift+Enter is a new line, Alt+Enter pastes without Enter. Esc, Tab,

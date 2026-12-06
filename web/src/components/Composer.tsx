@@ -48,6 +48,10 @@ interface Props {
   onTerminal: (seq: string) => void;
   /** The text went into Claude Code's box without Enter: the composer steps aside and the terminal takes the keyboard. */
   onPasted: () => void;
+  /** The terminal keeps the keyboard after the tmux prefix: the composer shows dimmed. */
+  aside: boolean;
+  /** The textarea took the focus (a tap or a click on it ends the terminal's hold). */
+  onFocus: () => void;
 }
 
 /**
@@ -56,7 +60,7 @@ interface Props {
  * Enter only when Claude Code takes it. Mounted by TerminalView only while composerShows finds
  * the box, keyed by pane.
  */
-export function Composer({ host, pane, place, markers, prompt, font, inputRef, tmuxPrefix, onTerminal, onPasted }: Props) {
+export function Composer({ host, pane, place, markers, prompt, font, inputRef, tmuxPrefix, onTerminal, onPasted, aside, onFocus }: Props) {
   const [value, setValue] = useState(() => draftOf(host, pane));
   const [lines, setLines] = useState(1);
   const [busy, setBusy] = useState(false);
@@ -160,7 +164,7 @@ export function Composer({ host, pane, place, markers, prompt, font, inputRef, t
   const grown = rows > place.boxRows;
   return (
     <div
-      class={`composer ${grown ? 'grown' : ''}`}
+      class={`composer ${grown ? 'grown' : ''} ${aside ? 'aside' : ''}`}
       style={{ left: `${place.x - place.gutter}px`, top: `${top}px`, width: `${place.width + place.gutter}px`, height: `${height}px`, paddingLeft: `${place.gutter}px`, paddingRight: `${place.inset}px`, '--cell-h': `${place.cellH}px`, fontFamily: font.family, fontSize: `${font.size}px`, background: font.background, color: font.foreground }}
     >
       {place.gutter > 0 && !scrolled && (
@@ -186,6 +190,7 @@ export function Composer({ host, pane, place, markers, prompt, font, inputRef, t
         enterkeyhint="enter"
         onInput={(e) => update(e.currentTarget.value)}
         onKeyDown={onKeyDown}
+        onFocus={onFocus}
         onScroll={(e) => {
           // Below its cap every line shows: the pixel a font's line box overflows by must not scroll it.
           const el = e.currentTarget;

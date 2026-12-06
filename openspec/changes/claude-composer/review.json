@@ -38,6 +38,22 @@
         "question": 1,
         "nitpick": 1
       }
+    },
+    {
+      "n": 3,
+      "budgetRound": 2,
+      "mode": "incremental",
+      "sha": "a3e04dd5dc361ef9f6698fd07a1966884595cb26",
+      "counted": true,
+      "source": "review-pr",
+      "at": "2026-12-06T19:11:11.877Z",
+      "counts": {
+        "critical": 0,
+        "required": 1,
+        "suggestion": 5,
+        "question": 0,
+        "nitpick": 0
+      }
     }
   ],
   "findings": [
@@ -118,7 +134,7 @@
       "followUp": null
     },
     {
-      "line": 57,
+      "line": null,
       "category": "reliability",
       "id": "R1-05",
       "severity": "SUGGESTION",
@@ -138,7 +154,7 @@
     },
     {
       "line": null,
-      "category": "reliability",
+      "category": "data",
       "id": "R1-06",
       "severity": "SUGGESTION",
       "path": "web/src/composer.ts",
@@ -185,8 +201,8 @@
       "origin": "introduced",
       "round": 2,
       "sha": "36231c3067fc81fe9f05ccf4632b5c1294068d3d",
-      "state": "open",
-      "fixedIn": null,
+      "state": "fixed",
+      "fixedIn": 3,
       "reopened": 0,
       "reason": null,
       "score": null,
@@ -204,8 +220,8 @@
       "origin": "introduced",
       "round": 2,
       "sha": "36231c3067fc81fe9f05ccf4632b5c1294068d3d",
-      "state": "open",
-      "fixedIn": null,
+      "state": "fixed",
+      "fixedIn": 3,
       "reopened": 0,
       "reason": null,
       "score": null,
@@ -213,7 +229,7 @@
       "followUp": null
     },
     {
-      "line": 1341,
+      "line": null,
       "category": "ux",
       "id": "R2-03",
       "severity": "SUGGESTION",
@@ -232,8 +248,8 @@
       "followUp": null
     },
     {
-      "line": 9,
-      "category": "reliability",
+      "line": null,
+      "category": "data",
       "id": "R2-04",
       "severity": "SUGGESTION",
       "path": "web/src/composer.ts",
@@ -280,6 +296,44 @@
       "origin": "introduced",
       "round": 2,
       "sha": "36231c3067fc81fe9f05ccf4632b5c1294068d3d",
+      "state": "open",
+      "fixedIn": null,
+      "reopened": 0,
+      "reason": null,
+      "score": null,
+      "scoreReason": null,
+      "followUp": null
+    },
+    {
+      "id": "R3-01",
+      "severity": "REQUIRED",
+      "path": "web/src/components/TerminalView.tsx",
+      "symbol": "keySent",
+      "line": 739,
+      "title": "After a tmux binding that opens a prompt or popup (kit's prefix+N, R, X/x), the composer takes the keyboard back after one key, so the text meant for tmux lands in the composer and is sent to Claude Code",
+      "origin": "introduced",
+      "category": "ux",
+      "round": 3,
+      "sha": "a3e04dd5dc361ef9f6698fd07a1966884595cb26",
+      "state": "open",
+      "fixedIn": null,
+      "reopened": 0,
+      "reason": null,
+      "score": null,
+      "scoreReason": null,
+      "followUp": null
+    },
+    {
+      "id": "R3-02",
+      "severity": "SUGGESTION",
+      "path": "web/src/components/TerminalView.tsx",
+      "symbol": "attachCustomKeyEventHandler",
+      "line": 993,
+      "title": "nextKey stays armed when the key after the prefix is translated by macShortcut (no keySent), so the next letter lands in Claude Code's box",
+      "origin": "introduced",
+      "category": "correctness",
+      "round": 3,
+      "sha": "a3e04dd5dc361ef9f6698fd07a1966884595cb26",
       "state": "open",
       "fixedIn": null,
       "reopened": 0,

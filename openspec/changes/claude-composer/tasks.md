@@ -87,11 +87,18 @@
   - `ka changelog add` strips the final period, and no pending entry carries one, so the nitpick changes nothing. The rewrite through `/ka:changelog` updated the description instead: the tmux prefix goes to Claude Code's pane and the Ctrl editing shortcuts stay in the composer.
 - [x] 6B.6 Run `pnpm --filter web typecheck`, `pnpm --filter server test` and `pnpm --filter server typecheck`; commit the group with `/ka:commit`.
 
+## 6C. Fixes from the second review round of PR #150
+
+- [x] 6C.1 R3-01 (D12): `nextKey` gets `hold`; the prefix (from the composer, from the terminal, from the key bar's prefix button) holds it until the terminal sends `\r` or `\x1b` alone (`term.onData`, the input proxy, the key bar), the composer takes the focus, or the composer shows again after hiding; a sticky Ctrl or Alt keeps the single key. The composer gets the class `aside` (dimmed) while a hold lasts.
+- [x] 6C.2 Check by hand in the isolated hub, with a test tmux whose prefix+R opens a `command-prompt`: from the composer holding «revisa», prefix, «R», «trabajo», Enter renames the session, sends nothing to Claude Code, and the composer comes back undimmed with «revisa» and the focus; after prefix+z a click on the composer gives it the keyboard; prefix and «c» still create a window and the composer keeps «revisa» when coming back; on the 390 px touch browser, the key bar's Ctrl then «l» gives the keyboard back at once.
+  - Checked: from the composer holding «revisa», the prefix, «R», «trabajo» and Enter renamed the session through tmux's prompt and sent nothing to Claude Code; the composer was dimmed (`aside`, the focus on the terminal) until Enter and then held «revisa» with the focus. The prefix, «R» and Esc ended the hold the same way. After prefix+z a click on the composer gave it the keyboard and « x» went into it. The prefix and «c» opened a window with the keyboard on the terminal; the prefix and «p» back on Claude Code showed the composer with «revisa x» and the focus. On the 390 px touch browser, the key bar's Ctrl then «l» gave the keyboard back at once, and its prefix button, «R», «zz» held it dimmed until Esc. The first try faded the whole composer and Claude Code's placeholder showed through it: only its content fades now.
+- [x] 6C.3 Run `pnpm --filter web typecheck`, `pnpm --filter server test` and `pnpm --filter server typecheck`; commit the group with `/ka:commit`.
+
 ## 7. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
 
 - [x] 7.1 Run `pnpm --filter server test`, `pnpm --filter server typecheck` and `pnpm --filter web typecheck`, and see them pass.
-  - 859 server tests pass; both typechecks are clean (run again after groups 6A and 6B).
+  - 860 server tests pass; both typechecks are clean (run again after groups 6A, 6B and 6C).
 - [x] 7.2 Run the project checks `ka scope` says apply: `ka features-check`, `ka docs-check` and `pnpm boundaries` (the branch changes `server/**`, `web/**` and `shared/**`); see them pass.
   - `ka features-check`: in sync, 22 sections pending for the catalogue step (run again after group 6B). `ka docs-check`: no dead reference. `pnpm boundaries`: no violation (232 modules); its warning about `typescript@7.0` comes from the repository's compiler, not from this branch.
 

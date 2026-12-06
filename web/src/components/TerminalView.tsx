@@ -13,7 +13,7 @@ import type { ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import type { ClaudeImageResult, HostInfo, PaneInfo, SessionInfo, TrelloCardUrl, WindowInfo } from '../../../shared/types';
 import { cleanCopy } from '../../../shared/copy';
-import { composerShows, ctrlSeq } from '../../../shared/composer';
+import { composerShows, ctrlSeq, endsPrefixHold } from '../../../shared/composer';
 import { paneAt, terminalActions, windowFits } from '../../../shared/panes';
 import { hyperlinkTarget } from '../../../shared/paths';
 import { AT_END, scrollBack } from '../../../shared/scroll-back';
@@ -721,27 +721,37 @@ export function TerminalView({ host, session, window, pane, above }: Props) {
   const prefixSeq = useRef('');
   prefixSeq.current = prefixBytes(host.prefix);
   /**
-   * The next key goes to the terminal (after the tmux prefix, or a sticky Ctrl or Alt of the key
-   * bar, while the composer shows); `back`: the composer had the keyboard and gets it back after.
+   * The keys go to the terminal while the composer shows: after the tmux prefix until Enter or Esc
+   * (`hold`, see endsPrefixHold), after a sticky Ctrl or Alt of the key bar for one key. `back`: the
+   * composer had the keyboard and gets it back after.
    */
-  const nextKey = useRef<{ back: boolean } | null>(null);
-  /** Arms nextKey; from the composer, the terminal (the input proxy on touch) takes the keyboard to translate the key. */
-  const armNextKey = () => {
+  const nextKey = useRef<{ back: boolean; hold: boolean } | null>(null);
+  /** A hold lasts: the composer shows dimmed. */
+  const [holding, setHolding] = useState(false);
+  /** Hands the keys to the terminal; from the composer, the terminal (the input proxy on touch) takes the keyboard to translate them. */
+  const armNextKey = (hold: boolean) => {
     const back = !!composerInput.current && document.activeElement === composerInput.current;
-    nextKey.current = { back: back || !!nextKey.current?.back };
+    const prev = nextKey.current;
+    nextKey.current = { back: back || !!prev?.back, hold: hold || !!prev?.hold };
+    setHolding(nextKey.current.hold);
     if (back) (isTouch ? input.current : termRef.current)?.focus({ preventScroll: true });
   };
-  /** A key reached the terminal: nextKey is used up, and the composer takes the keyboard back if it had it. */
-  const keySent = () => {
+  /** The keys are the composer's again; with `refocus`, it takes the keyboard back if it had it. */
+  const releaseKeys = (refocus: boolean) => {
     const n = nextKey.current;
     if (!n) return;
     nextKey.current = null;
-    if (n.back) composerInput.current?.focus({ preventScroll: true });
+    setHolding(false);
+    if (refocus && n.back) composerInput.current?.focus({ preventScroll: true });
   };
-  /** Bytes from the composer (composerKey): the prefix arms nextKey. */
+  /** Bytes reached the terminal: they use up a single key, and end a hold when they are Enter or Esc. */
+  const keySent = (d: string) => {
+    if (nextKey.current && (!nextKey.current.hold || endsPrefixHold(d))) releaseKeys(true);
+  };
+  /** Bytes from the composer (composerKey): the prefix starts a hold. */
   const composerTerminal = (seq: string) => {
     sendRaw(seq);
-    if (seq === prefixSeq.current) armNextKey();
+    if (seq === prefixSeq.current) armNextKey(true);
   };
   /**
    * Opens the phone keyboard on the composer when it shows, else on our input proxy (never on
@@ -749,7 +759,7 @@ export function TerminalView({ host, session, window, pane, above }: Props) {
    * bring it back.
    */
   const focusInput = () => {
-    const el = composerInput.current ?? input.current;
+    const el = (nextKey.current?.hold ? null : composerInput.current) ?? input.current;
     if (!el) return;
     if (document.activeElement === el) {
       if (keyboardShown() && !keyboardDismissed) return;
@@ -973,11 +983,11 @@ export function TerminalView({ host, session, window, pane, above }: Props) {
       if (!isMac && isPasteKey(e)) return false;
       // A letter typed on the terminal while the composer shows goes into the composer, which takes the keyboard.
       const composer = composerInput.current;
-      // The prefix typed here while the composer shows: sent, and the key after it stays with tmux.
+      // The prefix typed here while the composer shows: sent, and the keys after it stay with tmux until Enter or Esc.
       if (composer && ctrlSeq(e) === prefixSeq.current) {
         e.preventDefault();
         sendRaw(prefixSeq.current);
-        nextKey.current = { back: false };
+        armNextKey(true);
         return false;
       }
       if (composer && !nextKey.current && e.key.length === 1 && !e.ctrlKey && !e.altKey && !e.metaKey) {
@@ -991,6 +1001,7 @@ export function TerminalView({ host, session, window, pane, above }: Props) {
       if (seq === null) return true;
       e.preventDefault();
       sendRaw(seq);
+      keySent(seq);
       return false;
     });
     const dataSub = term.onData((d) => {
@@ -1000,7 +1011,7 @@ export function TerminalView({ host, session, window, pane, above }: Props) {
         setMods(new Set());
       }
       sendRaw(d);
-      keySent();
+      keySent(d);
     });
     // Every redraw may move Claude Code's input box, or fill or empty it: the composer follows, once per frame.
     let frame = 0;
@@ -1069,7 +1080,7 @@ export function TerminalView({ host, session, window, pane, above }: Props) {
           input.current!,
           (d) => {
             sendRaw(d);
-            keySent();
+            keySent(d);
           },
           () => modsRef.current,
           () => setMods(new Set()),
@@ -1422,6 +1433,7 @@ export function TerminalView({ host, session, window, pane, above }: Props) {
     const next = { place, markers: found.markers, prompt: rows[found.top].slice(0, found.left) };
     // The terminal's own input had the keyboard: the composer takes it as it appears.
     const takeKeyboard = !composerShown.current && (document.activeElement === term.textarea || document.activeElement === input.current);
+    if (!composerShown.current) releaseKeys(false);
     composerShown.current = true;
     setComposer((prev) => (prev && JSON.stringify(prev) === JSON.stringify(next) ? prev : next));
     if (takeKeyboard) requestAnimationFrame(() => composerInput.current?.focus({ preventScroll: true }));
@@ -1457,8 +1469,8 @@ export function TerminalView({ host, session, window, pane, above }: Props) {
     else next.add(m);
     setMods(next);
     // With the composer showing, the next key typed takes the sticky Ctrl or Alt to the terminal.
-    if (next.size && composerInput.current) armNextKey();
-    else if (!next.size) keySent();
+    if (next.size && composerInput.current) armNextKey(false);
+    else if (!next.size && !nextKey.current?.hold) releaseKeys(true);
   };
 
   /** A key or text button of the bar, with the sticky Ctrl/Alt (used up by it). */
@@ -1467,12 +1479,13 @@ export function TerminalView({ host, session, window, pane, above }: Props) {
     const alt = mods.has('alt');
     if (mods.size) setMods(new Set());
     if (b.kind === 'key') {
-      sendRaw(keySeq(b.key, ctrl || !!b.ctrl, alt || !!b.alt));
-      return keySent();
+      const seq = keySeq(b.key, ctrl || !!b.ctrl, alt || !!b.alt);
+      sendRaw(seq);
+      return keySent(seq);
     }
     if (b.kind !== 'text') return;
     sendRaw(b.text.length === 1 ? applyMods(b.text, ctrl, alt) : b.text);
-    keySent();
+    keySent(b.enter ? '\r' : b.text);
     if (b.enter) setTimeout(() => sendRaw('\r'), ENTER_DELAY_MS);
   };
 
@@ -1499,7 +1512,7 @@ export function TerminalView({ host, session, window, pane, above }: Props) {
         return (
           <button key={i} class="key key-prefix" onPointerDown={keepFocus} onClick={() => {
               sendRaw(prefixBytes(host.prefix));
-              if (composerInput.current) armNextKey();
+              if (composerInput.current) armNextKey(true);
             }} title={`Prefijo de tmux (${host.prefix ?? 'C-b'})`}>
             {b.label || (host.prefix ?? 'C-b').replace('C-', '^')}
           </button>
@@ -1537,6 +1550,8 @@ export function TerminalView({ host, session, window, pane, above }: Props) {
             tmuxPrefix={prefixSeq.current}
             onTerminal={composerTerminal}
             onPasted={composerPasted}
+            aside={holding}
+            onFocus={() => releaseKeys(false)}
           />
         )}
         {/*
