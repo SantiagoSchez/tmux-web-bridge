@@ -421,14 +421,14 @@ function markSeen(connId: string, hostId: string, paneId: string): void {
   }, 1500);
 }
 
-/** A host's folders for «Nuevo espacio», what is typed into a space opened there, and whether its kit keeps the Trello extension. */
+/** A host's folders for «Nuevo espacio», what is typed into a space opened there, and whether its kit keeps the browser extension. */
 function machineFolders(host: HostMonitor): MachineFolders {
   return {
     folders: settings.value.folders[host.id] ?? [],
     command: settings.value.commands[host.id] ?? DEFAULT_COMMAND,
     save: (folders: SavedFolder[]) => settings.update({ folders: { [host.id]: folders } }),
-    trelloExtension: settings.value.trelloExtension[host.id],
-    saveTrelloExtension: (dir: string | null) => settings.setTrelloExtension(host.id, dir),
+    browserExtension: settings.value.browserExtension[host.id],
+    saveBrowserExtension: (dir: string | null) => settings.setBrowserExtension(host.id, dir),
   };
 }
 

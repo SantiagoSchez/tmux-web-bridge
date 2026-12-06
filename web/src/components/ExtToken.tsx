@@ -122,13 +122,13 @@ const TRELLO_KIT = '1.17.0';
  */
 export function TrelloMachines() {
   const list = hosts.value;
-  const on = hubSettings.value?.trelloExtension ?? {};
+  const on = hubSettings.value?.browserExtension ?? {};
   const [busy, setBusy] = useState<string | null>(null);
 
   const toggle = async (h: HostInfo, want: boolean) => {
     setBusy(h.id);
     try {
-      const res = await hub.action<{ dir: string | null }>(h.id, { op: 'trelloExtension', on: want });
+      const res = await hub.action<{ dir: string | null }>(h.id, { op: 'browserExtension', on: want });
       toast(want ? `Extensión descargada en ${h.name}: ${res.dir}` : `${h.name} ya no pone al día la extensión`);
     } catch {
       // the error is already a toast

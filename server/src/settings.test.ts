@@ -215,20 +215,38 @@ test('the projects block of an old config becomes a folder with subfolders, once
     assert.equal(again.value.folders.dev, undefined);
   }));
 
-test('only the hub sets which machines keep the Trello extension, and it survives a restart', () =>
+test('only the hub sets which machines keep the browser extension, and it survives a restart', () =>
   withDir((dir) => {
     const store = new SettingsStore(dir);
-    assert.deepEqual(store.value.trelloExtension, {});
+    assert.deepEqual(store.value.browserExtension, {});
     // From a client, as any other setting: ignored.
-    store.update({ trelloExtension: { mac: '/tmp/x' } } as never);
-    assert.deepEqual(store.value.trelloExtension, {});
-    store.setTrelloExtension('mac', '/Users/ana/.local/share/tmux-web-bridge/trello-extension');
-    store.setTrelloExtension('dev', '/home/ana/.local/share/tmux-web-bridge/trello-extension');
-    store.setTrelloExtension('dev', null);
-    assert.deepEqual(new SettingsStore(dir).value.trelloExtension, { mac: '/Users/ana/.local/share/tmux-web-bridge/trello-extension' });
+    store.update({ browserExtension: { mac: '/tmp/x' } } as never);
+    assert.deepEqual(store.value.browserExtension, {});
+    store.setBrowserExtension('mac', '/Users/ana/.local/share/tmux-web-bridge/browser-extension');
+    store.setBrowserExtension('dev', '/home/ana/.local/share/tmux-web-bridge/browser-extension');
+    store.setBrowserExtension('dev', null);
+    assert.deepEqual(new SettingsStore(dir).value.browserExtension, { mac: '/Users/ana/.local/share/tmux-web-bridge/browser-extension' });
     // A hand-edited file keeps only absolute folders.
-    writeFileSync(join(dir, 'settings.json'), JSON.stringify({ trelloExtension: { a: 'relativa', b: 3, c: '/ok/trello-extension' } }));
-    assert.deepEqual(new SettingsStore(dir).value.trelloExtension, { c: '/ok/trello-extension' });
+    writeFileSync(join(dir, 'settings.json'), JSON.stringify({ browserExtension: { a: 'relativa', b: 3, c: '/ok/browser-extension' } }));
+    assert.deepEqual(new SettingsStore(dir).value.browserExtension, { c: '/ok/browser-extension' });
+  }));
+
+test('the machines a settings.json kept under the old name trelloExtension load as browserExtension, and are saved only under the new one', () =>
+  withDir((dir) => {
+    writeFileSync(join(dir, 'settings.json'), JSON.stringify({ trelloExtension: { mac: '/Users/ana/.local/share/tmux-web-bridge/trello-extension', bad: 'relativa' } }));
+    const store = new SettingsStore(dir);
+    assert.deepEqual(store.value.browserExtension, { mac: '/Users/ana/.local/share/tmux-web-bridge/trello-extension' });
+    assert.equal('trelloExtension' in store.value, false);
+    store.setBrowserExtension('dev', '/home/ana/.local/share/tmux-web-bridge/browser-extension');
+    const saved = JSON.parse(readFileSync(join(dir, 'settings.json'), 'utf8')) as Record<string, unknown>;
+    assert.equal('trelloExtension' in saved, false);
+    assert.deepEqual(saved.browserExtension, {
+      mac: '/Users/ana/.local/share/tmux-web-bridge/trello-extension',
+      dev: '/home/ana/.local/share/tmux-web-bridge/browser-extension',
+    });
+    // Once both are there (a file saved by this hub and edited by hand), the new name wins.
+    writeFileSync(join(dir, 'settings.json'), JSON.stringify({ browserExtension: { mac: '/new/browser-extension' }, trelloExtension: { mac: '/old/trello-extension' } }));
+    assert.deepEqual(new SettingsStore(dir).value.browserExtension, { mac: '/new/browser-extension' });
   }));
 
 test('the GitHub prompt template starts as the default, is trimmed and cut, and an empty one goes back to the default', () =>

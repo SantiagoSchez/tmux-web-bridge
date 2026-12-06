@@ -396,11 +396,12 @@ export interface HubSettings {
    */
   commands: Record<string, string>;
   /**
-   * Machines that keep the Trello extension up to date with their kit (install.sh
-   * --trello-extension), by host id: the folder it is in there, for «Cargar descomprimida».
-   * Only the hub changes it, after running install.sh on the machine (op trelloExtension).
+   * Machines that keep the browser extension up to date with their kit (install.sh
+   * --browser-extension), by host id: the folder it is in there, for «Cargar descomprimida».
+   * Only the hub changes it, after running install.sh on the machine (op browserExtension) or
+   * updating its kit. Kept before as `trelloExtension`, read from there once.
    */
-  trelloExtension: Record<string, string>;
+  browserExtension: Record<string, string>;
   /** The prompt of a task launched on a Trello card (panel and extension), with {url}, {name}, {shortLink} and {board}. */
   trelloPromptTemplate: string;
   /** The prompt of a task launched on a GitHub issue (extension), with {url}, {title}, {number} and {repo}. */
@@ -827,8 +828,8 @@ export type ActionOp =
   | { op: 'createFolder'; parent: string; name: string; subfolders?: boolean; skipPermissions?: boolean; session?: string }
   /** A task, as the browser extension launches it (ExtLaunchRequest without `host`): answers an ExtLaunchResult. */
   | ({ op: 'launchTask' } & Omit<ExtLaunchRequest, 'host' | 'prompt'> & { prompt?: string })
-  /** Whether the machine's kit downloads the Trello extension of its release (and keeps it up to date). */
-  | { op: 'trelloExtension'; on: boolean }
+  /** Whether the machine's kit downloads the browser extension of its release (and keeps it up to date). */
+  | { op: 'browserExtension'; on: boolean }
   /** The branches of `origin` of a launch target's repository, after a fetch: answers a BranchList. */
   | { op: 'listBranches'; target: ExtLaunchTarget }
   /** The git worktrees of an added folder's repo (or of `sub`, inside one): answers a WorktreeList. */

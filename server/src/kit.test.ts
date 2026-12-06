@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { test } from 'node:test';
 import { TmuxError } from './exec.js';
 import type { HostMonitor } from './host.js';
-import { installKit, kitDir, kitScript, kitTag, kitVersionScript, trelloScript, updateKit } from './kit.js';
+import { browserExtensionScript, installKit, kitDir, kitScript, kitTag, kitVersionScript, updateKit } from './kit.js';
 
 test('kitTag takes only plain X.Y.Z versions', () => {
   assert.equal(kitTag('1.2.3'), 'v1.2.3');
@@ -30,24 +30,28 @@ test('kitScript checks out the tag without hooks and then applies the kit', () =
   assert.match(s, /TWB_NO_TMUX_RELOAD=1 host-kit\/install\.sh --quiet/);
 });
 
-test('kitScript asks a kit that knows it for the Trello extension, only when the machine has it on', () => {
-  assert.match(kitScript(kitDir(null), 'v1.1.0'), /^trello=$/m);
+test('kitScript asks a kit that knows it for the browser extension, only when the machine has it on, and then says where it is', () => {
+  const off = kitScript(kitDir(null), 'v1.1.0');
+  assert.match(off, /^ext=$/m);
+  assert.doesNotMatch(off, /TWB_BROWSER_EXTENSION_DIR=/);
   const on = kitScript(kitDir(null), 'v1.1.0', true);
   // An older install.sh refuses unknown options: the flag goes only to one that has it.
-  assert.match(on, /^trello=; grep -q -- '--trello-extension\)' host-kit\/install\.sh && trello=--trello-extension$/m);
-  assert.match(on, /install\.sh --quiet \$trello /);
-  assert.ok(on.indexOf('trello=;') > on.indexOf('checkout --quiet'));
+  assert.match(on, /^ext=; grep -q -- '--browser-extension\)' host-kit\/install\.sh && ext=--browser-extension$/m);
+  assert.match(on, /install\.sh --quiet \$ext /);
+  assert.ok(on.indexOf('ext=;') > on.indexOf('checkout --quiet'));
+  // After install.sh: a machine that had the Trello extension has it in a new folder now.
+  assert.ok(on.indexOf('TWB_BROWSER_EXTENSION_DIR=') > on.indexOf('install.sh --quiet'));
 });
 
-test('trelloScript turns it on or off without touching tmux or Claude Code, and says where it is', () => {
-  const on = trelloScript(kitDir('/home/ana/twb'), true);
+test('browserExtensionScript turns it on or off without touching tmux or Claude Code, and says where it is', () => {
+  const on = browserExtensionScript(kitDir('/home/ana/twb'), true);
   assert.match(on, /^dir='\/home\/ana\/twb'$/m);
-  assert.match(on, /anterior a la extensión de Trello/);
-  assert.match(on, /install\.sh --quiet --skip-tmux --skip-claude --trello-extension /);
-  assert.match(on, /TWB_TRELLO_DIR=/);
-  const off = trelloScript(kitDir(null), false);
-  assert.match(off, /--no-trello-extension /);
-  assert.doesNotMatch(off, /TWB_TRELLO_DIR=/);
+  assert.match(on, /anterior a la extensión de twb/);
+  assert.match(on, /install\.sh --quiet --skip-tmux --skip-claude --browser-extension /);
+  assert.match(on, /TWB_BROWSER_EXTENSION_DIR=.*tmux-web-bridge\/browser-extension/);
+  const off = browserExtensionScript(kitDir(null), false);
+  assert.match(off, /--no-browser-extension /);
+  assert.doesNotMatch(off, /TWB_BROWSER_EXTENSION_DIR=/);
 });
 
 /** A host whose shell fails like `err` (tmux answers nothing: no @twb_kit_dir). */

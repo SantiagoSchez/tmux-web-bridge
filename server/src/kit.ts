@@ -31,8 +31,10 @@ function inClone(dir: string): string[] {
   ];
 }
 
-/** Kits from before --trello-extension refuse unknown options: it is passed only to those that know it. */
-const TRELLO_FLAG = `trello=; grep -q -- '--trello-extension)' host-kit/install.sh && trello=--trello-extension`;
+/** Kits from before --browser-extension refuse unknown options: it is passed only to those that know it. */
+const EXTENSION_FLAG = `ext=; grep -q -- '--browser-extension)' host-kit/install.sh && ext=--browser-extension`;
+/** Prints the folder of the browser extension, which install.sh remembers when it is on. */
+const EXTENSION_DIR = `echo "TWB_BROWSER_EXTENSION_DIR=$(cat "\${XDG_CONFIG_HOME:-$HOME/.config}/tmux-web-bridge/browser-extension" 2>/dev/null)"`;
 
 /**
  * Script that moves the clone to a release tag and applies the kit, stopping at the
@@ -41,7 +43,7 @@ const TRELLO_FLAG = `trello=; grep -q -- '--trello-extension)' host-kit/install.
  * runs without hooks because install.sh is run right after it anyway, without its own
  * tmux reload: it would reach the default tmux socket, not necessarily the host's.
  */
-export function kitScript(dir: string, tag: string, trelloExtension = false, installArgs = ''): string {
+export function kitScript(dir: string, tag: string, browserExtension = false, installArgs = ''): string {
   const repo = REPO.toLowerCase();
   return [
     ...inClone(dir),
@@ -53,22 +55,29 @@ export function kitScript(dir: string, tag: string, trelloExtension = false, ins
     `git -c core.hooksPath=/dev/null -c advice.detachedHead=false checkout --quiet '${tag}' || { echo "git checkout ${tag} falló en $dir" >&2; exit 1; }`,
     // The hub reloads tmux.conf itself (through the host's own tmux socket): it needs the path.
     `echo "TWB_KIT_DIR=$(pwd)"`,
-    ...(trelloExtension ? [TRELLO_FLAG] : ['trello=']),
-    `TWB_NO_TMUX_RELOAD=1 host-kit/install.sh --quiet $trello${installArgs ? ` ${installArgs}` : ''} || { echo "host-kit/install.sh falló en $dir" >&2; exit 1; }`,
+    ...(browserExtension ? [EXTENSION_FLAG] : ['ext=']),
+    `TWB_NO_TMUX_RELOAD=1 host-kit/install.sh --quiet $ext${installArgs ? ` ${installArgs}` : ''} || { echo "host-kit/install.sh falló en $dir" >&2; exit 1; }`,
+    // A machine that had the Trello extension gets the browser extension in a new folder: the hub learns it here.
+    ...(browserExtension ? [EXTENSION_DIR] : []),
   ].join('\n');
 }
 
 /**
- * Script that turns the Trello extension on or off in a kit (install.sh --[no-]trello-extension,
+ * Script that turns the browser extension on or off in a kit (install.sh --[no-]browser-extension,
  * leaving tmux and Claude Code alone) and prints the folder it is in when on.
  */
-export function trelloScript(dir: string, on: boolean): string {
+export function browserExtensionScript(dir: string, on: boolean): string {
   return [
     ...inClone(dir),
-    `grep -q -- '--trello-extension)' host-kit/install.sh || { echo "El kit de esta máquina es anterior a la extensión de Trello: actualízalo antes" >&2; exit 1; }`,
-    `TWB_NO_TMUX_RELOAD=1 host-kit/install.sh --quiet --skip-tmux --skip-claude ${on ? '--trello-extension' : '--no-trello-extension'} || { echo "host-kit/install.sh falló en $dir" >&2; exit 1; }`,
-    ...(on ? [`echo "TWB_TRELLO_DIR=$(cat "\${XDG_CONFIG_HOME:-$HOME/.config}/tmux-web-bridge/trello-extension")"`] : []),
+    `grep -q -- '--browser-extension)' host-kit/install.sh || { echo "El kit de esta máquina es anterior a la extensión de twb: actualízalo antes" >&2; exit 1; }`,
+    `TWB_NO_TMUX_RELOAD=1 host-kit/install.sh --quiet --skip-tmux --skip-claude ${on ? '--browser-extension' : '--no-browser-extension'} || { echo "host-kit/install.sh falló en $dir" >&2; exit 1; }`,
+    ...(on ? [EXTENSION_DIR] : []),
   ].join('\n');
+}
+
+/** The browser extension's folder a kit script printed, if any. */
+function extensionDir(lines: string[]): string | null {
+  return lines.find((l) => l.startsWith('TWB_BROWSER_EXTENSION_DIR='))?.slice('TWB_BROWSER_EXTENSION_DIR='.length).trim() || null;
 }
 
 /**
@@ -100,28 +109,30 @@ async function runKit(host: HostMonitor, script: string, timeoutMs = 60_000, inp
 }
 
 /**
- * Turns the Trello extension on (downloaded with the kit's release, and on every update) or
+ * Turns the browser extension on (downloaded with the kit's release, and on every update) or
  * off on a host. Resolves with its folder there when on, and what install.sh said.
  */
-export async function setTrelloExtension(host: HostMonitor, on: boolean): Promise<{ dir: string | null; changes: string }> {
-  const lines = await runKit(host, trelloScript(await hostKitDir(host), on));
-  const dir = lines.find((l) => l.startsWith('TWB_TRELLO_DIR='))?.slice('TWB_TRELLO_DIR='.length).trim() || null;
+export async function setBrowserExtension(host: HostMonitor, on: boolean): Promise<{ dir: string | null; changes: string }> {
+  const lines = await runKit(host, browserExtensionScript(await hostKitDir(host), on));
+  const dir = extensionDir(lines);
   if (on && !dir) throw new Error(`${host.name}: el kit no ha dejado la carpeta de la extensión`);
-  return { dir, changes: lines.filter((l) => l.trim() && !l.startsWith('TWB_TRELLO_DIR=')).join('\n') };
+  return { dir, changes: lines.filter((l) => l.trim() && !l.startsWith('TWB_BROWSER_EXTENSION_DIR=')).join('\n') };
 }
 
 /**
  * Moves a host's kit to the last release and reloads it in its tmux. Resolves with
- * what install.sh changed (empty when it was already up to date).
+ * what install.sh changed (empty when it was already up to date) and, with the browser
+ * extension on, its folder there (a new one after the Trello extension was renamed).
  */
-export async function updateKit(host: HostMonitor, latest: string | null, trelloExtension = false): Promise<{ version: string; changes: string }> {
+export async function updateKit(host: HostMonitor, latest: string | null, browserExtension = false): Promise<{ version: string; changes: string; extensionDir?: string }> {
   const tag = kitTag(latest);
-  const lines = await runKit(host, kitScript(await hostKitDir(host), tag, trelloExtension));
+  const lines = await runKit(host, kitScript(await hostKitDir(host), tag, browserExtension));
   const dir = lines.find((l) => l.startsWith('TWB_KIT_DIR='))?.slice('TWB_KIT_DIR='.length);
   if (dir) await reloadKit(host, dir);
   host.forgetKit();
-  const changes = lines.filter((l) => l.trim() && !l.startsWith('TWB_KIT_DIR=')).join('\n');
-  return { version: tag.slice(1), changes };
+  const changes = lines.filter((l) => l.trim() && !l.startsWith('TWB_KIT_DIR=') && !l.startsWith('TWB_BROWSER_EXTENSION_DIR=')).join('\n');
+  const ext = browserExtension ? extensionDir(lines) : null;
+  return { version: tag.slice(1), changes, ...(ext ? { extensionDir: ext } : {}) };
 }
 
 // ---------------------------------------------------------------- machines added from the panel

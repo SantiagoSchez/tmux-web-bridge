@@ -297,3 +297,32 @@ test('a malformed id is refused before tmux is asked anything', async () => {
   await assert.rejects(runAction(host, { op: 'orderWindows', session: 'web', windows: ['@1'] }), /inválido/);
   assert.deepEqual(host.asked, []);
 });
+
+/** A machine whose kit update prints `out` (what install.sh and the kit script say), and the scripts it was given. */
+function kitHost(out: string, scripts: string[]): HostMonitor {
+  const shell = async (script: string) => {
+    scripts.push(script);
+    return out;
+  };
+  const run = async () => '';
+  return { name: 'Prueba', hostConfig: {}, exec: { shell, run }, forgetKit: () => {} } as unknown as HostMonitor;
+}
+
+test('a kit update keeps the folder where the kit put the browser extension, and tells the panel only what install.sh said', async () => {
+  const NEW = '/home/ana/.local/share/tmux-web-bridge/browser-extension';
+  const OLD = '/home/ana/.local/share/tmux-web-bridge/trello-extension';
+  const out = `TWB_KIT_DIR=/home/ana/tmux-web-bridge\n› La extensión de Trello ahora es la extensión de twb, en ${NEW}.\nTWB_BROWSER_EXTENSION_DIR=${NEW}\n`;
+  const saved: (string | null)[] = [];
+  const scripts: string[] = [];
+  const machine = { folders: [], command: 'claude', browserExtension: OLD, saveBrowserExtension: (dir: string | null) => saved.push(dir) };
+  const res = await runAction(kitHost(out, scripts), { op: 'updateKit' }, '1.40.0', machine);
+  assert.deepEqual(saved, [NEW]);
+  assert.deepEqual(res, { version: '1.40.0', changes: `› La extensión de Trello ahora es la extensión de twb, en ${NEW}.` });
+  assert.match(scripts[0] ?? '', /--browser-extension/);
+
+  // Already in its folder: nothing to keep. Turned off: the kit is not asked for it, and a line it prints is not taken.
+  await runAction(kitHost(out, []), { op: 'updateKit' }, '1.40.0', { ...machine, browserExtension: NEW });
+  await runAction(kitHost(out, scripts), { op: 'updateKit' }, '1.40.0', { ...machine, browserExtension: undefined });
+  assert.deepEqual(saved, [NEW]);
+  assert.doesNotMatch(scripts[1] ?? '', /--browser-extension/);
+});

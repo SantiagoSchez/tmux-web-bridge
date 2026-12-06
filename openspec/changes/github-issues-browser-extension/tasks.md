@@ -65,8 +65,8 @@
 
 ## 6. Kit and hub settings migration (D8)
 
-- [ ] 6.1 Write a failing test in `settings.test.ts`: a `settings.json` with `trelloExtension` loads as `browserExtension`, and is saved without `trelloExtension`. Then rename the setting and the `ActionOp` `trelloExtension` to `browserExtension` across `server` and `web`
-- [ ] 6.2 Update `scripts/test-kit-update.sh` first so it fails:
+- [x] 6.1 Write a failing test in `settings.test.ts`: a `settings.json` with `trelloExtension` loads as `browserExtension`, and is saved without `trelloExtension`. Then rename the setting and the `ActionOp` `trelloExtension` to `browserExtension` across `server` and `web`
+- [x] 6.2 Update `scripts/test-kit-update.sh` first so it fails:
   - the zip `twb-browser-extension-v$NEW.zip`;
   - the folder `browser-extension`;
   - a kit with the old config file migrates, leaves the old folder and prints the notice once;
@@ -74,7 +74,7 @@
   - `TWB_BROWSER_EXTENSION_DIR=` after an update with it on.
   
   Then change `host-kit/install.sh` and `server/src/kit.ts` (`browserExtensionScript`, `kitScript`). Make the hub store the folder that a kit update reports. Verify that `scripts/test-kit-update.sh && scripts/test-window-title.sh && scripts/test-spaces.sh && scripts/test-statusline.sh` passes, run only with the test's isolated tmux, never the real server
-- [ ] 6.3 Commit the group with `/ka:commit` once the host-kit and server tests and the server typecheck pass
+- [x] 6.3 Commit the group with `/ka:commit` once the host-kit and server tests and the server typecheck pass
 
 ## 7. The panel's settings (D6)
 
