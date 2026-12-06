@@ -1,0 +1,110 @@
+# Tasks
+
+## 1. Create the branch
+<!-- ka-step: 1 -->
+
+- [x] 1.1 Create `feature/145-campo-de-texto-propio-para-escribir-a-claude` from `master` in its own worktree with `/ka:git-worktree create` (the issue's full slug passes 64 characters, so it is shortened); `git branch --show-current` prints it.
+
+## 2. Review the existing tests
+<!-- ka-step: 2 -->
+
+- [x] 2.1 Read the tests of every module the change touches and write one line per module saying «tests up to date» or «tests updated/added in this change»: `server/src/paste.ts` and `typeDictation`, `shared/dictation.ts`, `shared/choices.ts`, `shared/panes.ts`, `shared/tap.ts`, `shared/keybar.ts`, `server/src/scratchpads.ts`. Any test they hold that matches a refused pattern of the testing standards is fixed in the group that touches its module.
+  - `server/src/paste.ts` (`paste.test.ts`, real isolated tmux): tests updated/added in this change (`sendComposer`, group 4).
+  - `server/src/dictation.ts` / `/api/dictate`: tests updated/added in this change (`into=composer`, group 4).
+  - `shared/dictation.ts` (`dictation.test.ts`): tests up to date; `dictationSubmits` is reused unchanged.
+  - `shared/choices.ts`: no test file of its own and not changed; the composer's tests of group 3 run it on a real permission screen.
+  - `shared/panes.ts` (`panes.test.ts`): tests up to date; `paneAt` and `runsClaudeCode` are reused unchanged.
+  - `shared/tap.ts` (`tap.test.ts`): tests up to date; `typing` keeps its meaning (D10).
+  - `shared/keybar.ts` (`keybar.test.ts`): tests up to date; `keySeq` is reused unchanged.
+  - `server/src/scratchpads.ts` (`scratchpads.test.ts`): tests up to date; the composer removes a note through the existing delete route.
+  - No refused pattern found in them.
+
+## 3. Detect Claude Code's input box (shared)
+
+- [x] 3.1 Capture real screens of Claude Code in an isolated tmux (no `TMUX`/`TMUX_PANE`, its own `TMUX_TMPDIR`, `-L`, `-f /dev/null`) with `capture-pane -e -p`: the empty box with its placeholder, a typed prompt of one and of three lines, a long line soft-wrapped, `[Image #1]` and an uploaded path before text, the task list and «? for shortcuts» under the box, a permission menu, and the box in a split window. Save them as fixtures under `server/src/fixtures/composer/`, named with the Claude Code version. Check which attribute the placeholder uses (D2); if it is not faint, update D2 in `design.md` before going on. Done when the fixtures exist and D2 states the verified attribute.
+  - Captured on Claude Code 2.1.337 at 100 columns: `empty` (placeholder in SGR 2, the attribute D2 assumed), `typed`, `three-lines`, `wrapped`, `image-text`, `image-only`, `upload-path`, `pasted-text`, `permission` and `after-turn` (a past prompt in the conversation, an empty box without placeholder). Under the box: the owner's status line and the mode line; above it, right-aligned hints («ctrl+g to edit in Vim»). The task list was not produced (it needs a turn with tasks); the hints and status lines cover lines moving around the box. Machine paths in them were replaced with generic ones.
+  - The older form no longer exists in Claude Code: `old-box-typed` and `old-box-empty` are written by hand.
+  - No split-window fixture: `findInputBox` takes the active pane's rows already cut by the web reader (D1 updated), so the split window is checked by hand in 6.5.
+- [x] 3.2 Write failing tests in `server/src/composer.test.ts` for `findInputBox(rows)` of `shared/composer.ts` over the fixtures: both box forms, the position and size of the text area, markers split from the text (`[Image #N]`, `[Pasted text #N +M lines]`, an uploaded path), soft-wrapped rows joined, the lowest box when the conversation shows an older prompt, the placeholder dropped (faint cells blanked as the reader of D2 does), and null for a permission, an unknown form and a screen without a box. See them fail.
+- [x] 3.3 Implement `findInputBox` and `COMPOSER_MAX_CHARS` in `shared/composer.ts` (plain TypeScript, no imports beyond `shared/`) until 3.2 passes; break a line of it and watch a test fail, then restore it.
+- [x] 3.4 Write failing tests for `composerShows(o)` (D3): the preference off, a pane not running Claude Code, copy mode, scrolled back, a choice menu (`parseChoices`), a window that does not fit, no box, a box with text after its markers, and an empty box with markers (shows). Implement it until they pass.
+- [x] 3.5 Write failing tests for `composerKey(e, state)` (D9): Enter, Shift+Enter, Alt+Enter, an Enter during composition, Esc, Tab, Shift+Tab, Ctrl+C and Ctrl+X with and without a selection off a Mac, Ctrl+V and Ctrl+Z off a Mac and on a Mac, ↑/↓ and Backspace with the composer empty and not empty, and a plain letter, each with the sequence it sends (pinned against `keySeq`). Implement it until they pass.
+- [x] 3.6 Run `pnpm --filter server test` and `pnpm --filter server typecheck`; commit the group, with the change's OpenSpec artifacts, with `/ka:commit`.
+
+## 4. Paste route and the dictation's composer mode (server)
+
+- [ ] 4.1 Write failing tests in `server/src/paste.test.ts` for `sendComposer(host, pane, text, send)` against the file's own isolated tmux and fake Claude Code, as the dictation's tests there: with `send` and Claude Code waiting the app gets the text as is (several lines in one message, no trailing space) and Enter; working, in copy mode, or after a failed poll it is pasted without Enter and returns false; without `send` it is pasted without Enter. See them fail.
+- [ ] 4.2 Implement `sendComposer` in `server/src/paste.ts`, add `PasteRequest` and `PasteResult` to `shared/types.ts`, and the route `POST /api/paste` in `server/src/index.ts` under the dictation's section: body narrowed as the scratchpad paste route, 400 for a bad host, pane id, `send`, an empty text or one over `COMPOSER_MAX_CHARS` (message in Spanish naming the limit), 404 for a pane gone, 502 for a tmux failure, and the log line of D5 without the text. 4.1 passes.
+- [ ] 4.3 Add `into=composer` to `POST /api/dictate`: with it the route skips `typeDictation` and returns the `DictateResult`. Move the choice into a function of `server/src/paste.ts` or `server/src/dictation.ts` with its test (with `into=composer` nothing reaches tmux), so the route only wires it.
+- [ ] 4.4 Audit every caller of `/api/dictate` and of `DictateResult` (`grep -rn "api/dictate\|DictateResult"` over `server`, `web`, `shared`, `browser-extension`) and list them in this task; only `web/src/dictation.ts` is expected.
+- [ ] 4.5 Boot smoke test: start an isolated hub (its own `TMUX_TMPDIR`, data dir and port, a `local` machine with the `tmux -f /dev/null` wrapper), wait for its ready log line, and call `POST /api/paste` with `curl` for 400 (bad pane id, text over the limit), 404 (unknown pane) and a real paste into a test pane (200, `sent` false without Claude Code); then stop it. Record the answers here.
+- [ ] 4.6 Run `pnpm --filter server test` and `pnpm --filter server typecheck`; commit the group with `/ka:commit`.
+
+## 5. The composer (web)
+
+- [ ] 5.1 Add `Prefs.composer` (`true` in `DEFAULTS`) to `web/src/prefs.ts` and the toggle «Campo de texto propio» to `DeviceSettings` of `web/src/components/Settings.tsx`, with a line saying it writes the message in the panel and sends it at once.
+- [ ] 5.2 Create `web/src/composer.ts` (D7): drafts under `tmux-web-bridge:drafts` keyed `host\tpane`, saved on input and removed when empty, every `localStorage` access in `try`/`catch`; the `composerAt` signal with `insert(text)`.
+- [ ] 5.3 In `TerminalView.tsx`, read the active pane's rows on `onRender` at most once per animation frame, blanking the placeholder cells (D2), and evaluate `findInputBox` and `composerShows` with the 150 ms hysteresis of D3.
+- [ ] 5.4 Create `web/src/components/Composer.tsx` mounted in `.term-main`: placed by `cellBox()` over the box's text area with the terminal's font, size, line height and background, markers as a fixed prefix, growing upwards to half the terminal's height then scrolling (D8), the send button inside (a press of 500 ms or more pastes without Enter), and styles in `web/src/styles.css` with the theme's custom properties.
+- [ ] 5.5 Wire the keys (D9): the composer's `keydown` through `composerKey`, forwarded keys through `sendRaw`; in `attachCustomKeyEventHandler`, a printable key while the composer shows moves to it. Opening a window and `terminalFocus` focus the composer when it shows (terminal-focus delta).
+- [ ] 5.6 Sending: `POST /api/paste` through `api<PasteResult>()`; sent clears the composer and the draft; not sent clears them, toasts «No se ha enviado: Claude Code no está esperando» and gives the terminal the keyboard; pasted on purpose toasts «Pegado sin enviar» and gives the terminal the keyboard; an error toasts and keeps the text; a text over `COMPOSER_MAX_CHARS` is refused before sending.
+- [ ] 5.7 Run `pnpm --filter web typecheck`, `pnpm --filter server test` and `pnpm --filter server typecheck`; commit the group with `/ka:commit`.
+
+## 6. Destinations and touch (web)
+
+- [ ] 6.1 Dictation (D6): `web/src/dictation.ts` sends `into=composer` when `composerAt` targets the dictation's pane, and inserts the returned text at the cursor, or appends it to the pane's draft if the composer hid meanwhile; «No se ha entendido nada» leaves the composer as it was.
+- [ ] 6.2 Scratchpads: the paste button inserts the note into the composer when `composerAt` targets the active pane, removes the note with the delete route unless pinned, and focuses the composer on a computer; otherwise it pastes as today.
+- [ ] 6.3 Paste and drop: text pasted with the composer focused stays in it; images and files pasted, dropped or attached go through `uploadFiles()` as today (`WindowView.tsx`), and the composer keeps its text; on a Mac, Ctrl+V reaches the pane.
+- [ ] 6.4 Touch (D10): `focusInput()` focuses the composer when it shows; `tapAction`'s `typing` stays «the proxy has the keyboard»; the composer's textarea has `autocapitalize="sentences"`, autocorrection, `spellcheck` and `enterkeyhint="enter"`; the key bar keeps the composer's focus; when the composer hides while focused, the proxy takes the focus in the same task.
+- [ ] 6.5 Check by hand with an isolated hub (as 4.5) and a real Claude Code in its test tmux, in a browser on a 390 px touch viewport and on a wide one: every scenario of `specs/claude-composer/spec.md` and of the deltas that a browser can show (placement over both box forms if available, steps aside on a permission and on text from another client, send, paste without Enter, Claude Code working, markers, dictation and note into the composer, the preference off). Record what was checked and what needs a real phone.
+- [ ] 6.6 Run `pnpm --filter web typecheck`, `pnpm --filter server test` and `pnpm --filter server typecheck`; commit the group with `/ka:commit`.
+
+## 7. Run tests, typecheck and lint
+<!-- ka-step: 4 -->
+
+- [ ] 7.1 Run `pnpm --filter server test`, `pnpm --filter server typecheck` and `pnpm --filter web typecheck`, and see them pass.
+- [ ] 7.2 Run the project checks `ka scope` says apply: `ka features-check`, `ka docs-check` and `pnpm boundaries` (the branch changes `server/**`, `web/**` and `shared/**`); see them pass.
+
+## 8. Update the documentation and the changelog
+<!-- ka-step: 5 -->
+
+- [ ] 8.1 Run `/ka:update-docs`: `server-standards.md` names `/api/paste` and `sendComposer` beside the other text typed for the owner, and `into=composer`; `web-standards.md` says the composer module owns drafts and the insert target that the dictation and the scratchpads read, and adds `composer.ts` to the `shared/` modules tested from `server`.
+- [ ] 8.2 Add the changelog entry with `/ka:changelog` (a flow visible to the end user and a new endpoint).
+- [ ] 8.3 Commit the group with `/ka:commit`.
+
+## 9. Review loop
+<!-- ka-step: 6 -->
+
+- [ ] 9.1 Run `/opsx:verify` and fix what it reports through the artifacts.
+- [ ] 9.2 Run `/ka:adversarial-review claude-composer`: it applies because the change has a spec delta. Record its JSON block with `ka review-rounds record <file> --source pre-pr`, ask its QUESTION findings in one `AskUserQuestion`, and fix its CRITICAL and REQUIRED findings through the artifacts, `/opsx:apply`, `/opsx:verify` and `/ka:commit`.
+- [ ] 9.3 Open the pull request with `/ka:commit --pr`.
+- [ ] 9.4 Run `/ka:review-pr` in rounds as the bounded review loop says, recording each with `ka review-rounds record <file> --pr <number>`, until `ka review-rounds gate` passes and the pending suggestions have gone through `ka-evaluator`.
+
+## 10. Update the feature catalogue
+<!-- ka-step: 7 -->
+
+- [ ] 10.1 Run `/ka:update-features claude-composer` for the new capability and the modified ones.
+- [ ] 10.2 Run `ka features-check --strict` and see it exit 0.
+- [ ] 10.3 Commit it with `/ka:commit`.
+
+## 11. Green E2E pipeline run
+<!-- ka-step: 8 -->
+
+- [ ] 11.1 The project has no E2E suite; this step does not apply.
+
+## 12. Human review
+<!-- ka-step: 9 -->
+
+- [ ] 12.1 Ask the owner with `AskUserQuestion` who reviews the pull request, and record the answer here: a person's approval, or the owner taking it as good.
+
+## 13. features-check before the archive
+<!-- ka-step: 10 -->
+
+- [ ] 13.1 Run `ka features-check --strict` as the last task before `/opsx:archive` and see it exit 0.
+
+## Workflow follow-up
+
+- `/opsx:archive`, then `ka pr-check --archived` and `/ka:commit` with the archive moves.
+- Check that the pull request's head is the last commit pushed, and merge it with `gh pr merge <n> --squash --delete-branch --match-head-commit <sha>`.
+- Follow the `deploy` run of the merge commit with `gh run watch`.
+- Offer the comment on Issue #145 (with the change of D4 to its refinement) and the removal of the worktree.

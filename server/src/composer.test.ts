@@ -1,0 +1,233 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { test } from 'node:test';
+import { composerKey, composerShows, findInputBox } from '../../shared/composer.js';
+import { keySeq } from '../../shared/keybar.js';
+
+/**
+ * A screen captured from Claude Code with `capture-pane -e` (server/src/fixtures/composer), as the
+ * panel's reader gives it: one string per row, without escape codes, and the cells written faint
+ * (SGR 2, the empty box's placeholder) blanked.
+ */
+function screen(name: string): string[] {
+  const ansi = readFileSync(join(import.meta.dirname, 'fixtures', 'composer', `${name}.ansi`), 'utf8');
+  const rows: string[] = [];
+  let row = '';
+  let faint = false;
+  for (let i = 0; i < ansi.length; i++) {
+    const c = ansi[i];
+    if (c === '\x1b') {
+      const m = /^\x1b\[([0-9;:]*)([A-Za-z])/.exec(ansi.slice(i));
+      if (!m) continue;
+      i += m[0].length - 1;
+      if (m[2] !== 'm') continue;
+      for (const p of (m[1] || '0').split(';')) {
+        if (p === '2') faint = true;
+        else if (p === '0' || p === '22') faint = false;
+      }
+    } else if (c === '\n') {
+      rows.push(row);
+      row = '';
+    } else row += faint ? ' ' : c;
+  }
+  if (row) rows.push(row);
+  return rows;
+}
+
+test('an empty box: the text area after ❯, nothing in it, the placeholder ignored', () => {
+  const rows = screen('2.1.337-empty');
+  const box = findInputBox(rows);
+  assert.ok(box);
+  assert.equal(rows[box.top - 1].trim()[0], '─');
+  assert.match(rows[box.top], /^❯/);
+  assert.deepEqual({ height: box.height, left: box.left, right: box.right, markers: box.markers, text: box.text }, { height: 1, left: 2, right: 0, markers: [], text: '' });
+});
+
+test('an empty box after a turn, under a past prompt that starts with ❯ too', () => {
+  const rows = screen('2.1.337-after-turn');
+  const box = findInputBox(rows);
+  assert.ok(box);
+  assert.equal(box.text, '');
+  // The lowest ❯ of the screen: the past prompt above has no rules around it.
+  assert.equal(rows.slice(box.top + 1).some((r) => r.startsWith('❯')), false);
+});
+
+test('a typed prompt is the text of the box', () => {
+  const box = findInputBox(screen('2.1.337-typed'));
+  assert.equal(box?.text, 'revisa el login');
+  assert.equal(box?.height, 1);
+});
+
+test('three lines make a box three rows high, each line its own', () => {
+  const box = findInputBox(screen('2.1.337-three-lines'));
+  assert.equal(box?.height, 3);
+  assert.equal(box?.text, 'primera línea\nsegunda línea\ntercera línea');
+});
+
+test('a long line soft-wrapped by Claude Code is two rows of the box', () => {
+  const box = findInputBox(screen('2.1.337-wrapped'));
+  assert.equal(box?.height, 2);
+  assert.match(box?.text ?? '', /^quiero que revises.*contraseñas largas$/s);
+});
+
+test('an image placeholder is a marker, and what follows it is the text', () => {
+  const box = findInputBox(screen('2.1.337-image-text'));
+  assert.deepEqual([box?.markers, box?.text], [['[Image #1]'], 'mira esto']);
+});
+
+test('a box holding only an image placeholder has no text', () => {
+  const box = findInputBox(screen('2.1.337-image-only'));
+  assert.deepEqual([box?.markers, box?.text], [['[Image #1]'], '']);
+});
+
+test('a path the panel uploaded is a marker', () => {
+  const box = findInputBox(screen('2.1.337-upload-path'));
+  assert.deepEqual([box?.markers, box?.text], [['/tmp/twb-uploads/20261206-120000-cd34-informe.pdf'], 'resume el informe']);
+});
+
+test('a collapsed paste is a marker, even with the text written right after it', () => {
+  const box = findInputBox(screen('2.1.337-pasted-text'));
+  assert.deepEqual([box?.markers, box?.text], [['[Pasted text #2 +40 lines]'], 'qué falla aquí']);
+});
+
+test('a marker after typed text is part of the text, not a marker', () => {
+  const rows = ['─'.repeat(40), '❯ mira [Image #1]', '─'.repeat(40)];
+  assert.deepEqual([findInputBox(rows)?.markers, findInputBox(rows)?.text], [[], 'mira [Image #1]']);
+});
+
+test('the older box form: the text after │ >, with the right border kept', () => {
+  const rows = screen('old-box-typed');
+  const box = findInputBox(rows);
+  assert.ok(box);
+  assert.match(rows[box.top], /^│ > revisa/);
+  assert.deepEqual({ height: box.height, left: box.left, right: box.right, text: box.text }, { height: 2, left: 4, right: 2, text: 'revisa el login\ny luego los tests' });
+});
+
+test('the older box form, empty', () => {
+  assert.equal(findInputBox(screen('old-box-empty'))?.text, '');
+});
+
+test('a permission is not a box: its rule is followed by no ❯ row', () => {
+  assert.equal(findInputBox(screen('2.1.337-permission')), null);
+});
+
+test('no box: a shell, a box without its closing rule, a ❯ row without rules', () => {
+  assert.equal(findInputBox(['$ ls', 'a  b  c', '$ ']), null);
+  assert.equal(findInputBox(['─'.repeat(40), '❯ hola', '  ? for shortcuts']), null);
+  assert.equal(findInputBox(['❯ hola', '']), null);
+});
+
+/** Claude Code at its live end in a window that fits, with the composer turned on. */
+const claude = { enabled: true, pane: { command: 'claude', inMode: false }, scrolledBack: false, fits: true };
+
+test('the composer covers an empty box of Claude Code', () => {
+  assert.equal(composerShows({ ...claude, rows: screen('2.1.337-empty') })?.text, '');
+});
+
+test('the composer covers a box that holds only attachment markers, which it shows fixed', () => {
+  assert.deepEqual(composerShows({ ...claude, rows: screen('2.1.337-image-only') })?.markers, ['[Image #1]']);
+});
+
+test('the composer steps aside while the box holds text: it never takes it', () => {
+  for (const name of ['2.1.337-typed', '2.1.337-three-lines', '2.1.337-image-text', '2.1.337-upload-path']) {
+    assert.equal(composerShows({ ...claude, rows: screen(name) }), null, name);
+  }
+});
+
+test('no composer with the preference off, a pane without Claude Code, copy mode, scrolled back, or a window that does not fit', () => {
+  const rows = screen('2.1.337-empty');
+  assert.ok(composerShows({ ...claude, rows }));
+  assert.equal(composerShows({ ...claude, rows, enabled: false }), null);
+  assert.equal(composerShows({ ...claude, rows, pane: { command: 'zsh', inMode: false } }), null);
+  assert.equal(composerShows({ ...claude, rows, pane: { command: 'claude', inMode: true } }), null);
+  assert.equal(composerShows({ ...claude, rows, scrolledBack: true }), null);
+  assert.equal(composerShows({ ...claude, rows, fits: false }), null);
+});
+
+test('no composer while a choice menu is on screen, even with a box drawn under it', () => {
+  assert.equal(composerShows({ ...claude, rows: screen('2.1.337-permission') }), null);
+  const menuOverBox = ['Do you want to proceed?', '❯ 1. Yes', '  2. No', '─'.repeat(40), '❯ ', '─'.repeat(40)];
+  assert.ok(findInputBox(menuOverBox));
+  assert.equal(composerShows({ ...claude, rows: menuOverBox }), null);
+});
+
+/** A key pressed in the composer: plain unless the test says otherwise; code from the letter, as a Latin layout gives it. */
+function key(k: string, mods: { ctrl?: boolean; alt?: boolean; shift?: boolean; meta?: boolean; composing?: boolean; code?: string } = {}) {
+  const code = mods.code ?? (/^[a-z]$/i.test(k) ? `Key${k.toUpperCase()}` : k);
+  return { key: k, code, ctrlKey: !!mods.ctrl, altKey: !!mods.alt, shiftKey: !!mods.shift, metaKey: !!mods.meta, isComposing: !!mods.composing };
+}
+/** A composer on a Linux computer holding text, nothing selected. */
+const linux = { empty: false, selection: false, mac: false, touch: false };
+const toTerminal = (seq: string) => ({ kind: 'terminal', seq });
+const keep = { kind: 'keep' };
+
+test('Enter sends, Alt+Enter pastes without Enter, Shift+Enter is a new line of the composer', () => {
+  assert.deepEqual(composerKey(key('Enter'), linux), { kind: 'send' });
+  assert.deepEqual(composerKey(key('Enter', { alt: true }), linux), { kind: 'paste' });
+  assert.deepEqual(composerKey(key('Enter', { shift: true }), linux), keep);
+});
+
+test('an Enter that ends a composition of the keyboard sends nothing', () => {
+  assert.deepEqual(composerKey(key('Enter', { composing: true }), linux), keep);
+});
+
+test('on a touch device Enter is a new line: the send button inside the composer sends', () => {
+  assert.deepEqual(composerKey(key('Enter'), { ...linux, touch: true }), keep);
+});
+
+test('Esc, Tab and Shift+Tab go to the terminal, whatever the composer holds', () => {
+  assert.deepEqual(composerKey(key('Escape'), linux), toTerminal(keySeq('esc')));
+  assert.deepEqual(composerKey(key('Tab'), linux), toTerminal(keySeq('tab')));
+  assert.deepEqual(composerKey(key('Tab', { shift: true }), linux), toTerminal(keySeq('shiftTab')));
+});
+
+test('↑, ↓ and Backspace go to the terminal only with the composer empty', () => {
+  const empty = { ...linux, empty: true };
+  assert.deepEqual(composerKey(key('ArrowUp'), empty), toTerminal(keySeq('up')));
+  assert.deepEqual(composerKey(key('ArrowDown'), empty), toTerminal(keySeq('down')));
+  assert.deepEqual(composerKey(key('Backspace'), empty), toTerminal(keySeq('backspace')));
+  assert.deepEqual(composerKey(key('ArrowUp'), linux), keep);
+  assert.deepEqual(composerKey(key('Backspace'), linux), keep);
+  // Shift+↑ selects in the composer.
+  assert.deepEqual(composerKey(key('ArrowUp', { shift: true }), empty), keep);
+});
+
+test('off a Mac, Ctrl+C and Ctrl+X copy and cut a selection, and reach the terminal without one', () => {
+  assert.deepEqual(composerKey(key('c', { ctrl: true }), linux), toTerminal('\x03'));
+  assert.deepEqual(composerKey(key('c', { ctrl: true }), { ...linux, selection: true }), keep);
+  assert.deepEqual(composerKey(key('x', { ctrl: true }), linux), toTerminal('\x18'));
+  assert.deepEqual(composerKey(key('x', { ctrl: true }), { ...linux, selection: true }), keep);
+});
+
+test('off a Mac, paste, undo and redo stay in the composer; any other Ctrl+letter goes to the terminal', () => {
+  for (const k of [key('v', { ctrl: true }), key('v', { ctrl: true, shift: true }), key('z', { ctrl: true }), key('z', { ctrl: true, shift: true }), key('y', { ctrl: true })]) {
+    assert.deepEqual(composerKey(k, linux), keep, k.key);
+  }
+  assert.deepEqual(composerKey(key('a', { ctrl: true }), linux), toTerminal('\x01'));
+  assert.deepEqual(composerKey(key('o', { ctrl: true }), linux), toTerminal('\x0f'));
+});
+
+test('a Ctrl+letter is read by its key position, so a Cyrillic layout pastes with Ctrl+V too', () => {
+  assert.deepEqual(composerKey(key('м', { ctrl: true, code: 'KeyV' }), linux), keep);
+  assert.deepEqual(composerKey(key('с', { ctrl: true, code: 'KeyC' }), linux), toTerminal('\x03'));
+});
+
+test('on a Mac every Ctrl+letter goes to the terminal, Ctrl+V included, and Cmd shortcuts stay in the composer', () => {
+  const mac = { ...linux, mac: true, selection: true };
+  assert.deepEqual(composerKey(key('v', { ctrl: true }), mac), toTerminal('\x16'));
+  assert.deepEqual(composerKey(key('c', { ctrl: true }), mac), toTerminal('\x03'));
+  assert.deepEqual(composerKey(key('z', { ctrl: true }), mac), toTerminal('\x1a'));
+  assert.deepEqual(composerKey(key('c', { meta: true }), mac), keep);
+  assert.deepEqual(composerKey(key('v', { meta: true }), mac), keep);
+});
+
+test('letters, digits and Alt combinations are written in the composer', () => {
+  assert.deepEqual(composerKey(key('h'), linux), keep);
+  assert.deepEqual(composerKey(key('7'), { ...linux, empty: true }), keep);
+  assert.deepEqual(composerKey(key('n', { alt: true }), linux), keep);
+});
+
+test('no composer over a box drawn in a form the panel does not know', () => {
+  assert.equal(composerShows({ ...claude, rows: ['┌────────────┐', '│ » hola     │', '└────────────┘'] }), null);
+});

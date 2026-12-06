@@ -1,0 +1,109 @@
+# Design
+
+## Context
+
+See proposal.md for the motivation. What exists today and shapes the approach:
+
+- `TerminalView.tsx` renders one xterm per space, showing the whole tmux window from its top left corner. On a computer, keys reach xterm's own textarea and go out through `term.onData` → `sendRaw`. On a touch device, xterm's textarea is read-only and the keyboard goes to a hidden input proxy (`bindInputProxy`), which diffs what the keyboard writes and sends each change at once.
+- Text the panel types for the owner (a dictation, an uploaded path, a scratchpad note) goes through `pasteIntoPane()` of `server/src/paste.ts`: a bracketed paste from a tmux buffer and, with `submit`, an Enter on its own after 150 ms. `typeDictation()` decides the Enter with `dictationSubmits()` of `shared/dictation.ts` on a pane polled right before.
+- Pure helpers the panel needs live in `shared/` and are tested from `server/src/*.test.ts` (`parseChoices` in `choices.ts`, `paneAt` and `terminalActions` in `panes.ts`, `tapAction` in `tap.ts`). `web` has no test runner.
+- `paneAt()` already knows a pane's rectangle in the terminal and refuses a window that does not fit; `cellBox()` turns a buffer offset into client coordinates.
+
+## Goals / Non-Goals
+
+**Goals:**
+
+- The composer lines up with Claude Code's box cell for cell and never shows over anything else.
+- No path of the composer can delete or change what Claude Code's box holds, except a key the owner pressed.
+- Every decision that can be unit-tested (box detection, when the composer shows, key routing) is a pure function in `shared/`.
+
+**Non-Goals:**
+
+- Reading Claude Code's input from anything other than the screen (no hook, no kit change).
+- A composer for shells or other programs.
+
+## Flow
+
+```
+browser (Composer)                      hub (index.ts → paste.ts)                 machine (tmux)
+  │ POST /api/paste {host,pane,text,send}
+  │──────────────────────────────────────▶ validate (400/404), host.refresh()
+  │                                        dictationSubmits(send, pane, text)
+  │                                        pasteIntoPane(exec, pane, text, {submit}) ─▶ load-buffer, paste-buffer -p
+  │                                                                                  └▶ send-keys Enter (if submit)
+  │◀────────────────────────────────────── { sent } or { error } (502 on a tmux failure)
+  │ sent: clear the composer and its draft
+  │ not sent: clear it, toast «No se ha enviado…», terminal takes the keyboard
+  │ error: toast, keep the text
+
+browser (dictation, composer showing)
+  │ POST /api/dictate?host&pane&into=composer  (PCM)
+  │──────────────────────────────────────▶ transcribe, clean up, type nothing
+  │◀────────────────────────────────────── DictateResult { text, fallback? }
+  │ insert text at the composer's cursor (or into the pane's draft if it hid meanwhile)
+```
+
+The terminal socket is unchanged: the keys the composer forwards (Esc, Tab, arrows, Ctrl+letters, Backspace) go out through `sendRaw` like any other key.
+
+## Decisions
+
+### D1. `findInputBox` in `shared/composer.ts` reads the box from the screen
+
+`findInputBox(rows)` takes the rows of the active pane only, as strings (the web reader cuts each screen row to the pane's columns, cell by cell, before building the string, so a wide character of another pane never shifts the columns), and returns the lowest box found or null: `{ top, height, left, right, markers, text }`, with `top`/`left` the first cell of the text area relative to the pane (after `❯ ` or `│ > `), `height` its rows, `right` the columns the box keeps at its right (the older form's `│`), `markers` the attachment markers at its start and `text` what follows them, soft-wrapped rows joined. It recognises two forms: a row of `─` across the pane, a row starting with `❯` and a space (Claude Code 2.1.337 writes a no-break space, U+00A0), continuation rows starting with two spaces, and a closing row of `─` right after them; and the older `╭─…─╮`, `│ > … │`, `╰─…─╯`. Anything else is null, so an unknown form leaves the panel as today. A permission draws a `─` rule over its own content, but no `❯` row follows it, so it is not a box; a past prompt in the conversation starts with `❯` but has no rules around it. Which pane is active, and whether the window fits, stay with `composerShows` and the web reader (D3). Alternatives: a hook or the kit publishing the input (Claude Code exposes no such state), or reading the box over SSH with `capture-pane` (a network round trip per render, which is what the composer exists to avoid).
+
+### D2. Placeholder text is dropped before detection, by its cell attribute
+
+An empty box of Claude Code can show a suggestion or placeholder in faint text, which a plain string would read as typed text, hiding the composer forever. The web reader builds each row from xterm's buffer and blanks the cells written faint (`IBufferCell.isDim()`), so `findInputBox` sees an empty box. Verified on Claude Code 2.1.337 (task 3.1): the placeholder (`Try "fix lint errors"`) is written with SGR 2 (faint) and nothing else in the box is. The real screens captured then, with `capture-pane -e`, are the test fixtures under `server/src/fixtures/composer/`; the tests blank their faint cells as the reader does. The older box form no longer exists in Claude Code, so its two fixtures are written by hand from its known layout.
+
+### D3. When the composer shows is one pure function
+
+`composerShows(o)` in `shared/composer.ts` returns the box to cover, or null, combining what D1 finds with the pane and the panel's state: preference on, `runsClaudeCode(pane)`, not `inMode`, not scrolled back by the panel, `parseChoices` null on the pane's rows, the window fits (`windowFits` of `shared/panes.ts`, the rule `paneAt` already followed, now exported), a box found, and `text === ''`. Tested from `server/src/composer.test.ts` with the fixtures of D2. `TerminalView` evaluates it on xterm's `onRender`, at most once per animation frame, reading only the active pane's rows. It hides at once and shows again only after the box has stayed empty for 150 ms, so the frames of a redraw do not make it flicker.
+
+### D4. The composer never takes the box's text
+
+**Context.** The refinement asked that text found in the box (from another device, or recalled with ↑) move into the composer and be deleted from the box. Deleting it needs keys sent to Claude Code: Backspaces counted from a screen that cannot tell a soft wrap from a newline (one too many deletes a whole `[Image #N]`, losing the attachment), or Ctrl+C, which clears the markers too. Taking it also makes two panels on the same pane race to take and delete, takes half-typed text from under a real terminal attached to the same tmux, and stops ↑ from browsing past one history entry. The owner delegated the choice; the analyst consulted recommended this option.
+
+**Decision.** The composer never copies the box's text and never sends a deleting key on its own. It shows only while the box holds nothing after its markers (D3). While the box holds text, from any source, it hides, keeps its own text and draft, and the keys go to the terminal; it shows again when the box is empty.
+
+**Consequences.** «Paste without Enter» and a send while Claude Code works fall out of the same rule: the pasted text fills the box and the composer steps aside, so the owner reviews it in the terminal and sends it there. Editing a recalled or foreign prompt stays as slow as today. The acceptance criterion «text typed on another device is in the composer when I open the window» is replaced (proposal.md). A later «bring the box's text into the composer» button needs a verified clear that keeps the markers; it is out of scope.
+
+### D5. `POST /api/paste` reuses the dictation's paste and Enter rule
+
+A new `sendComposer(host, pane, text, send)` in `server/src/paste.ts` polls the machine when `send` is set, decides with `dictationSubmits(send, pane, text)` and calls `pasteIntoPane()` with the text as is (no trailing space, unlike a dictation). The route in `index.ts`, under the dictation's section, narrows the body like the scratchpad paste route (host known, pane id `^%\d+$`, text a non-empty string within `COMPOSER_MAX_CHARS`, `send` a boolean), answers 404 for a pane gone and 502 for a tmux failure, and logs `[campo] <host> <pane>: <n> caracteres, enviado|sin enviar`, never the text. `COMPOSER_MAX_CHARS` is 20 000 and lives in `shared/composer.ts`, so the panel can refuse before sending. `PasteRequest` and `PasteResult` go in `shared/types.ts`. Alternative: the terminal socket (`sendRaw`) with bracketed-paste escapes written by the browser; refused because the Enter must follow a fresh poll of the pane, which only the hub has.
+
+### D6. The dictation asks for its text with `into=composer`
+
+`/api/dictate` takes `into=composer`: it transcribes and cleans up as today, skips `typeDictation`, and returns `DictateResult`. `web/src/dictation.ts`, its only caller, decides `into` when the recording stops, from whether the composer of the dictation's pane shows. The text is inserted at the composer's cursor; if the composer hid during the transcription, it is appended to that pane's draft, which shows when the composer returns.
+
+### D7. A composer module owns drafts and the insert target
+
+`web/src/composer.ts` holds the drafts (`localStorage` key `tmux-web-bridge:drafts`, a map keyed `host\tpane`, apart from `prefs` so typing does not rewrite every preference; written on input, removed when empty, every access in `try`/`catch`) and a signal `composerAt: { host, pane, insert(text) } | null` that the showing composer sets. The dictation (D6) and the scratchpads' paste button read it: with a composer for the target pane, the note is inserted and then removed with the existing delete route unless pinned, and on a computer the composer takes the focus; otherwise they go to the pane as today. The component is `web/src/components/Composer.tsx`, mounted inside `.term-main` of `TerminalView`.
+
+### D8. Placement follows xterm's cells
+
+The composer's box comes from the cell rectangle of D1 through `cellBox()`: left and top of the box's first text cell, its width to the pane's right edge minus the box's right margin, the row height as line height, and the terminal's `FONT_FAMILY`, font size and background. The markers show as a fixed, non-editable prefix before the textarea, in the same font. With more lines than the box, the composer grows upwards keeping its bottom row, up to half the terminal's height, then scrolls.
+
+### D9. Key routing on a computer is a pure function
+
+`composerKey(e, { empty, selection, mac })` in `shared/composer.ts` returns `send`, `paste` (without Enter), `newline`, `terminal` (with the sequence to send) or `keep` (the textarea handles it). Enter is `send`, Shift+Enter `newline`, Alt+Enter `paste`; Esc, Tab, Shift+Tab, Ctrl with a letter (off a Mac Ctrl+C and Ctrl+X only without a selection, Ctrl+V and Ctrl+Z stay; on a Mac every Ctrl+letter goes, Ctrl+V included), ↑/↓ and Backspace with the composer empty go to the terminal; everything else is `keep`. An Enter during an IME composition is `keep`. The sequences come from the keybar's `keySeq` (`shared/keybar.ts`). In `attachCustomKeyEventHandler`, a printable key without Ctrl, Alt or Meta, while the composer shows, focuses it and inserts the key instead of reaching tmux.
+
+### D10. On a phone the keyboard goes to the composer when it shows
+
+`focusInput()` focuses the composer instead of the input proxy when it shows. The `typing` flag of `tapAction` stays «the proxy has the keyboard», so a tap on the conversation while typing in the composer clicks the pane instead of moving Claude Code's cursor. A tap on the box hits the composer itself, which sits above the terminal. The send button sits inside the composer; a press of 500 ms or more pastes without Enter. The composer's textarea uses `autocapitalize="sentences"`, `autocorrect`, `spellcheck` and `enterkeyhint="enter"`. When the composer hides while focused, the input proxy takes the focus in the same task, so the keyboard stays up.
+
+### D11. The preference is a per-device pref
+
+`Prefs.composer` (boolean, `true` in `DEFAULTS`) with its toggle «Campo de texto propio» in `DeviceSettings` of `Settings.tsx`.
+
+## Risks / Trade-offs
+
+- [The placeholder uses an attribute other than faint] → task 3.1 checks it on real screens before the detection is written; the reader drops whatever marks it.
+- [A future Claude Code draws the box differently] → `findInputBox` returns null and the panel works as today; the fixtures name the version they came from.
+- [Flicker while Claude Code redraws] → hide at once, show after 150 ms of an empty box (D3).
+- [The keyboard closes on a phone when the composer hides] → focus moves to the proxy in the same task (D10); checked on a real phone.
+- [Text typed elsewhere right before a send] → the composer hides as soon as the box shows it; a send already on its way pastes after it. Accepted: the window is one render.
+- [The composer's font metrics differ from xterm's cells] → same font, size and line height; checked by hand on a phone and a wide screen.
+
+## Migration Plan
+
+No data migration: the preference defaults on and drafts start empty. Rollback is reverting the change; `into=composer` is ignored by nobody else and `/api/paste` has no other caller.
