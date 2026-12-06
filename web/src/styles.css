@@ -3409,6 +3409,13 @@ textarea.text-input {
 .explorer-group:first-child {
   margin-top: 0;
 }
+/* How old what the explorer shows is, kept on the device (or why it could not be read again). */
+.explorer-age {
+  margin: 0 4px 8px;
+}
+.explorer-age + .explorer-group {
+  margin-top: 0;
+}
 /* Boards and repositories as tiles, as many in a row as fit, each with its hide (or show) button in the corner. */
 .place-grid {
   list-style: none;

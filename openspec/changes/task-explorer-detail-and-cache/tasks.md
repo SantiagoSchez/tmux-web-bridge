@@ -41,10 +41,10 @@
 
 ## 6. The panel: the cache
 
-- [ ] 6.1 `web/src/explorerCache.ts`: read and write `tmux-web-bridge:explorer` through `readExplorerCache` and `withEntry`, every access in `try`/`catch`, and the one retry with only the `places:` entries on a quota error (D3).
-- [ ] 6.2 The `useKept` hook in `TaskExplorer.tsx` (D4), used by `Places` (`places:trello`, `places:github`, with the account from `TrelloInfo.member` and `GitHubInfo.user`) and `PlaceItems` (keyed by the place), cutting kept bodies to 300 characters; the age line («Leído hace …», or «No se ha podido volver a leer: …»), the grid's «Volver a leer» as the `Sheet`'s `action`, and the columns' button reading again whatever the age.
-- [ ] 6.3 Check headless against a hub with a faked Trello and GitHub that counts requests: a second opening within the hour makes no request; an entry aged past the hour in `localStorage` shows at once and is replaced; «Volver a leer» requests again; a kept entry of another account is not shown; with Trello failing, the kept columns stay with the reason.
-- [ ] 6.4 Commit the group with `/ka:commit` once `pnpm --filter web typecheck` passes.
+- [x] 6.1 `web/src/explorerCache.ts`: read and write `tmux-web-bridge:explorer` through `readExplorerCache` and `withEntry`, every access in `try`/`catch`, and the one retry with only the `places:` entries on a quota error (D3).
+- [x] 6.2 The `useKept` hook in `TaskExplorer.tsx` (D4), used by `Places` (`places:trello`, `places:github`, with the account from `TrelloInfo.member` and `GitHubInfo.user`) and `PlaceItems` (keyed by the place), cutting kept bodies to 300 characters; the age line («Leído hace …», or «No se ha podido volver a leer: …»), the grid's «Volver a leer» as the `Sheet`'s `action`, and the columns' button reading again whatever the age.
+- [x] 6.3 Check headless against a hub with a faked Trello and GitHub that counts requests: a second opening within the hour makes no request; an entry aged past the hour in `localStorage` shows at once and is replaced; «Volver a leer» requests again; a kept entry of another account is not shown; with Trello failing, the kept columns stay with the reason.
+- [x] 6.4 Commit the group with `/ka:commit` once `pnpm --filter web typecheck` passes.
 
 ## 7. The panel: a card or an issue whole
 

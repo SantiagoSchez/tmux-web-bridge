@@ -1,9 +1,12 @@
+import { signal } from '@preact/signals';
 import { Fragment } from 'preact';
-import { useEffect, useMemo, useState } from 'preact/hooks';
+import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { columnName, githubOrigin, openTaskOf } from '../../../shared/board';
+import { isBoards, isIssues, isLists, isRepos } from '../../../shared/explorer-cache';
 import { labelColumns, nameBreaks, placeKey as keyOf, splitHidden } from '../../../shared/task-explorer';
 import type { GitHubInfo, GitHubIssueSummary, GitHubRepo, TrelloBoard, TrelloList } from '../../../shared/types';
 import { api } from '../api';
+import { keep, keptValue } from '../explorerCache';
 import { setPref } from '../prefs';
 import { hubSettings, tasks, taskLayer, toast, wsStatus, type ExplorerItem as Item, type ExplorerPlace as Place } from '../state';
 import { fold } from '../text';
@@ -17,7 +20,8 @@ import { loadTrelloInfo, trelloInfo } from './TrelloSettings';
 // The explorer of the «Tareas» board: the Trello boards and GitHub repositories the panel's
 // accounts reach as a grid (the ones hidden on any device under «Ocultos»), a board's lists or
 // a repository's labels as columns of cards or issues with their details, and the task form
-// for the one chosen.
+// for the one chosen. What it reads is kept on the device and shown at once the next time,
+// read again past an hour or with «Volver a leer» (explorerCache.ts).
 
 const placeKey = (p: Place) => (p.kind === 'trello' ? keyOf('trello', p.board.id) : keyOf('github', p.repo.repo));
 const boardKey = (b: TrelloBoard) => keyOf('trello', b.id);
@@ -100,26 +104,93 @@ function PlaceTile({ name, hint, hidden, onOpen, onToggle }: { name: string; hin
   );
 }
 
+/** The hub's GitHub account as last read: whose repositories and issues the device keeps. */
+const githubInfo = signal<GitHubInfo | null>(null);
+
+function loadGitHubInfo(): void {
+  api<GitHubInfo>('/api/github').then(
+    (i) => void (githubInfo.value = i),
+    () => void (githubInfo.value = { configured: false }),
+  );
+}
+
+/** A list read from the hub through what this device kept of it. */
+interface Kept<T> {
+  /** What shows: what was kept, or what was just read; null until there is either. */
+  value: T[] | null;
+  /** When what shows was read. */
+  at: number | null;
+  /** Why the last reading failed. */
+  error: string | null;
+  loading: boolean;
+  /** Reads it again whatever its age («Volver a leer»). */
+  reload: () => void;
+}
+
+/**
+ * What this device kept under `key`, shown at once, and read again from the hub when there is
+ * none or it is more than an hour old. A null key reads nothing (the account is not known
+ * yet); without an `account` (the hub could not say whose it is) nothing kept is shown or
+ * kept. `slim` is what is kept of a reading. A failed reading leaves what shows, with its error.
+ */
+function useKept<T>(key: string | null, account: string | undefined, load: () => Promise<T[]>, isValue: (v: unknown) => v is T[], slim: (v: T[]) => unknown[] = (v) => v): Kept<T> {
+  const [state, setState] = useState<Omit<Kept<T>, 'reload'>>({ value: null, at: null, error: null, loading: false });
+  // A reading answered after the key changed, or after a newer reading, is dropped.
+  const latest = useRef(0);
+  const read = (k: string) => {
+    const n = ++latest.current;
+    setState((s) => ({ ...s, loading: true }));
+    load().then(
+      (value) => {
+        if (n !== latest.current) return;
+        if (account) keep(k, account, slim(value));
+        setState({ value, at: Date.now(), error: null, loading: false });
+      },
+      (err: Error) => {
+        if (n !== latest.current) return;
+        setState((s) => ({ ...s, error: err.message, loading: false }));
+      },
+    );
+  };
+  useEffect(() => {
+    latest.current++;
+    if (!key) return setState({ value: null, at: null, error: null, loading: false });
+    const hit = account ? keptValue(key, account, isValue) : null;
+    setState({ value: hit?.value ?? null, at: hit?.at ?? null, error: null, loading: false });
+    if (!hit || hit.stale) read(key);
+  }, [key, account]);
+  return { ...state, reload: () => void (key && read(key)) };
+}
+
+/** How old what shows is, or that it is being read or could not be read again. */
+function ReadAge({ at, loading, error }: { at: number | null; loading: boolean; error: string | null }) {
+  if (at === null) return null;
+  return (
+    <p class={`small explorer-age ${error ? 'settings-state' : 'dim'}`} role="status">
+      {error ? `No se ha podido volver a leer: ${error}` : `Leído ${ago(at)}${loading ? ' · leyendo de nuevo…' : ''}`}
+    </p>
+  );
+}
+
 const boardHint = (b: TrelloBoard) => [b.updatedAt ? `Actualizado ${ago(Date.parse(b.updatedAt))}` : 'Trello'];
 const repoHint = (r: GitHubRepo) => [...(r.private ? ['Privado'] : []), `Actualizado ${ago(Date.parse(r.updatedAt))}`];
 
 /** The boards and the repositories as tiles, the latest updated first, each under its origin; the hidden ones folded at the end. */
 function Places({ open, close }: { open: (p: Place) => void; close: () => void }) {
   const trello = trelloInfo.value;
-  const [github, setGithub] = useState<GitHubInfo | null>(null);
-  const [boards, setBoards] = useState<TrelloBoard[] | string | null>(null);
-  const [repos, setRepos] = useState<GitHubRepo[] | string | null>(null);
-
+  const github = githubInfo.value;
   useEffect(() => {
     void loadTrelloInfo();
-    api<GitHubInfo>('/api/github').then(setGithub, () => setGithub({ configured: false }));
+    loadGitHubInfo();
   }, []);
-  useEffect(() => {
-    if (trello?.configured) api<TrelloBoard[]>('/api/trello/boards').then(setBoards, (err: Error) => setBoards(err.message));
-  }, [trello?.configured]);
-  useEffect(() => {
-    if (github?.configured) api<GitHubRepo[]>('/api/github/repos').then(setRepos, (err: Error) => setRepos(err.message));
-  }, [github?.configured]);
+  const boardsKept = useKept(trello?.configured ? 'places:trello' : null, trello?.member, () => api<TrelloBoard[]>('/api/trello/boards'), isBoards);
+  const reposKept = useKept(github?.configured ? 'places:github' : null, github?.user, () => api<GitHubRepo[]>('/api/github/repos'), isRepos);
+  // What shows of each origin: its list, the error of a first reading, or null while it loads.
+  const boards = boardsKept.value ?? boardsKept.error;
+  const repos = reposKept.value ?? reposKept.error;
+  // The age of the oldest of the two, and the error of a reading that failed over what was kept.
+  const ats = [boardsKept.at, reposKept.at].filter((t): t is number => t !== null);
+  const againError = (boardsKept.value && boardsKept.error) || (reposKept.value && reposKept.error) || null;
 
   const hiddenKeys = hubSettings.value?.explorerHidden ?? [];
   const trelloSplit = splitHidden(Array.isArray(boards) ? boards : [], boardKey, hiddenKeys);
@@ -134,7 +205,21 @@ function Places({ open, close }: { open: (p: Place) => void; close: () => void }
   );
 
   return (
-    <Sheet title="Añadir una tarea" subtitle="Elige un tablero o un repositorio" class="trello-sheet places-sheet" onClose={close}>
+    <Sheet
+      title="Añadir una tarea"
+      subtitle="Elige un tablero o un repositorio"
+      class="trello-sheet places-sheet"
+      action={{
+        label: 'Volver a leer',
+        icon: <IconReload />,
+        onClick: () => {
+          boardsKept.reload();
+          reposKept.reload();
+        },
+      }}
+      onClose={close}
+    >
+      <ReadAge at={ats.length ? Math.min(...ats) : null} loading={boardsKept.loading || reposKept.loading} error={againError} />
       <h3 class="explorer-group">Trello</h3>
       {!trello ? (
         <p class="dim pad">Cargando…</p>
@@ -187,6 +272,11 @@ const summary = (md: string) =>
     .trim()
     .slice(0, 240);
 
+/** What is kept of a description: the columns show only its start, and the detail reads it whole. */
+const KEPT_DESC = 300;
+const slimLists = (lists: TrelloList[]) => lists.map((l) => ({ ...l, cards: l.cards.map((c) => ({ ...c, desc: c.desc.slice(0, KEPT_DESC) })) }));
+const slimIssues = (issues: GitHubIssueSummary[]) => issues.map((i) => ({ ...i, body: i.body.slice(0, KEPT_DESC) }));
+
 /** A column of the board: a Trello list, or a GitHub label (null: the issues without one). */
 interface Column {
   key: string;
@@ -196,23 +286,32 @@ interface Column {
 
 /** The cards of a board by list, or the issues of a repository by label, as columns; a search looks through all of them. */
 function PlaceItems({ place, pick, back, close }: { place: Place; pick: (i: Item) => void; back: () => void; close: () => void }) {
-  const [lists, setLists] = useState<TrelloList[] | null>(null);
-  const [issues, setIssues] = useState<GitHubIssueSummary[] | null>(null);
-  const [error, setError] = useState<string | null>(null);
   const [query, setQuery] = useState('');
-
-  const load = () => {
-    setError(null);
-    if (place.kind === 'trello') {
-      setLists(null);
-      api<TrelloList[]>(`/api/trello/boards/${encodeURIComponent(place.board.id)}`).then(setLists, (err: Error) => setError(err.message));
-    } else {
-      setIssues(null);
-      const [owner, name] = place.repo.repo.split('/');
-      api<GitHubIssueSummary[]>(`/api/github/repos/${encodeURIComponent(owner)}/${encodeURIComponent(name)}/issues`).then(setIssues, (err: Error) => setError(err.message));
-    }
-  };
-  useEffect(load, [placeKey(place)]);
+  const onTrello = place.kind === 'trello';
+  // Opened straight on the last place, the account may not have been read yet.
+  useEffect(() => {
+    if (onTrello) void loadTrelloInfo();
+    else loadGitHubInfo();
+  }, [onTrello]);
+  const info = onTrello ? trelloInfo.value : githubInfo.value;
+  const key = info ? placeKey(place) : null;
+  const account = onTrello ? trelloInfo.value?.member : githubInfo.value?.user;
+  const listsKept = useKept(onTrello ? key : null, account, () => api<TrelloList[]>(`/api/trello/boards/${encodeURIComponent(place.kind === 'trello' ? place.board.id : '')}`), isLists, slimLists);
+  const issuesKept = useKept(
+    onTrello ? null : key,
+    account,
+    () => {
+      const [owner, name] = place.kind === 'github' ? place.repo.repo.split('/') : [];
+      return api<GitHubIssueSummary[]>(`/api/github/repos/${encodeURIComponent(owner ?? '')}/${encodeURIComponent(name ?? '')}/issues`);
+    },
+    isIssues,
+    slimIssues,
+  );
+  const kept = onTrello ? listsKept : issuesKept;
+  const lists = listsKept.value;
+  const issues = issuesKept.value;
+  // A failed first reading shows in place of the columns; one over what was kept, above them.
+  const error = kept.value ? null : kept.error;
 
   // The columns with their items: a board's lists in order, or a repository's labels.
   const columns = useMemo<Column[] | null>(() => {
@@ -272,10 +371,11 @@ function PlaceItems({ place, pick, back, close }: { place: Place; pick: (i: Item
           autocomplete="off"
           onInput={(e) => setQuery(e.currentTarget.value)}
         />
-        <button class="icon-btn" aria-label="Volver a leer" title="Volver a leer" onClick={load}>
+        <button class="icon-btn" aria-label="Volver a leer" title="Volver a leer" onClick={kept.reload}>
           <IconReload />
         </button>
       </div>
+      <ReadAge at={kept.at} loading={kept.loading} error={kept.value ? kept.error : null} />
       {found && (
         <p class="dim small trello-found">
           {found.count} {trello ? `tarjeta${found.count === 1 ? '' : 's'} en todo el tablero` : `issue${found.count === 1 ? '' : 's'}`}

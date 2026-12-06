@@ -126,7 +126,7 @@ The detail step (`ItemDetail`) shows the item's header from the `ExplorerItem` i
 
 - [A card moved by a launched task shows in its old list until the cache is read again] → The «Ya en Inbox/Doing» badge comes from the board, not the cache, so the card still cannot be added twice. «Volver a leer» or the hour fixes the list.
 - [localStorage full on a device with many boards] → Kept bodies are cut to 300 characters, and at most 30 places are kept. On a quota error the place entries are dropped and the write tried once more. The explorer works without the cache.
-- [The account check depends on the info answering] → While `TrelloInfo`/`GitHubInfo` has not answered, nothing kept is shown and the explorer behaves as today.
+- [The account check depends on the info answering] → While `TrelloInfo`/`GitHubInfo` has not answered, nothing kept is shown and the explorer behaves as today. What is kept therefore shows once the account is known, not before: the panel reads Trello's account when it starts, and the hub answers both from what it read in the last 10 minutes, so that wait is short next to reading a board or a repository again.
 - [Trello attachment downloads need a Trello session in the browser] → They open in a new tab on trello.com, where the owner is signed in; the panel never fetches them.
 - [A cache written by this version read by a later one with another shape] → The `version` field: `readExplorerCache` drops any other version whole.
 
