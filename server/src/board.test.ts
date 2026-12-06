@@ -6,6 +6,7 @@ import { test } from 'node:test';
 import type { QueueMachine } from '../../shared/board.js';
 import type { BoardTask, ExtLaunchRequest, ExtLaunchResult, HostInfo, TaskOrigin, TaskSettings } from '../../shared/types.js';
 import { BoardError, parseTaskEdit, parseTaskRequest, TaskBoard, type BoardDeps } from './board.js';
+import { GitHubPullRequestError } from './github.js';
 import type { TaskItem } from './tasks.js';
 
 const CARD_ID = '6af591872c4200f242148384';
@@ -88,7 +89,7 @@ function rig(dir: string, over: { trelloReady?: boolean; pullRequest?: number; a
     github: {
       readForLaunch: async (repo, number) => {
         calls.push(`github read ${repo}#${number}`);
-        if (number === over.pullRequest) throw new Error(`El ${number} de ${repo} es una pull request, no un issue`);
+        if (number === over.pullRequest) throw new GitHubPullRequestError(`El ${number} de ${repo} es una pull request, no un issue`);
         return { issue: { repo: String(repo), number: Number(number), title: ISSUE.title, url: ISSUE.url, labels: [], state: 'open' } };
       },
       afterLaunch: async (read) => {
@@ -289,13 +290,14 @@ test(
 );
 
 test(
-  'a task on a pull request launches nothing and stays in the Inbox with the error',
+  'a task on a number that is a pull request is refused with 400, queued or run now: no task, no window',
   withDir(async (dir) => {
     const r = rig(dir, { pullRequest: 43 });
-    const { task } = await r.board.add(request(issue(43), 'now'));
+    for (const run of ['queue', 'now'] as const) {
+      await assert.rejects(r.board.add(request(issue(43), run)), (e: unknown) => e instanceof BoardError && e.status === 400 && /pull request/.test(e.message));
+    }
+    assert.equal(r.board.list.length, 0);
     assert.equal(r.launched.length, 0);
-    assert.equal(task.column, 'inbox');
-    assert.match(task.error ?? '', /pull request/);
   }),
 );
 

@@ -6,7 +6,7 @@ import { duplicateError, expiredDone, inboxOrder, moveProblem, openTaskOf, planQ
 import { parseIssueRef } from '../../shared/github.js';
 import type { BoardTask, ExtLaunchRequest, ExtLaunchResult, GitHubAfterLaunch, HostInfo, TaskAddResult, TaskEdit, TaskOrigin, TaskRequest, TaskSettings, TrelloAfterLaunch, WorkItemKind } from '../../shared/types.js';
 import { branchNameProblem, worktreeNameProblem, worktreeWindowName } from '../../shared/worktree.js';
-import type { IssueRead } from './github.js';
+import { GitHubPullRequestError, type IssueRead } from './github.js';
 import type { TaskItem } from './tasks.js';
 import type { CardRead } from './trello.js';
 
@@ -211,15 +211,32 @@ export class TaskBoard extends EventEmitter {
     if (error) throw new BoardError(error, 400);
   }
 
-  /** A new task: last in the Inbox, or launched at once with «Ejecutar ya». */
-  async add(raw: unknown): Promise<TaskAddResult> {
-    const req = parseTaskRequest(raw);
-    if (typeof req === 'string') throw new BoardError(req, 400);
+  /** Throws why the board cannot take this new task now: a duplicate, a full board, no account, a target gone. */
+  private admit(req: TaskRequest): void {
     const open = openTaskOf(this.tasks, req.origin);
     if (open) throw new BoardError(duplicateError(open), 409);
     if (this.tasks.length >= MAX_TASKS) throw new BoardError(`Como mucho ${MAX_TASKS} tareas en el tablero`, 400);
     this.deps.ready(req.origin.kind);
     this.checkTarget(req);
+  }
+
+  /** A new task: last in the Inbox, or launched at once with «Ejecutar ya». */
+  async add(raw: unknown): Promise<TaskAddResult> {
+    const req = parseTaskRequest(raw);
+    if (typeof req === 'string') throw new BoardError(req, 400);
+    this.admit(req);
+    const o = req.origin;
+    if (o.kind === 'github') {
+      // A number that is a pull request never reaches the board. Any other read failure
+      // lets the task in: its launch reads the issue again and warns.
+      try {
+        await this.deps.github.readForLaunch(o.repo, o.number);
+      } catch (err) {
+        if (err instanceof GitHubPullRequestError) throw new BoardError(err.message, 400);
+        throw err;
+      }
+      this.admit(req); // the board may have changed during the read
+    }
     const { run, ...fields } = req;
     const task: BoardTask = { ...fields, skipPermissions: fields.skipPermissions === true, id: randomBytes(6).toString('hex'), column: 'inbox', addedAt: this.now, warnings: [] };
     this.tasks.push(task);
