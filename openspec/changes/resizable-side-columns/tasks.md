@@ -76,7 +76,8 @@
   - Recorded as the pre-pr round on `204da67`: one REQUIRED, two suggestions, one nitpick, no QUESTION.
   - R1-01 (the keyboard requirement said nothing of a folded column, and the edge dropped `aria-valuenow` then): fixed through the spec (the requirement's folded case and the scenario «The keyboard leaves a folded column alone»), design D4 and tasks 4.7 and 4.8; `/opsx:verify` again: the new scenario has its code and its browser check, `openspec validate --strict` passes.
   - R1-02 and R1-03 wait for the evaluator with the pull request review's suggestions.
-- [ ] 8.3 Open the pull request with `/ka:commit --pr`.
+- [x] 8.3 Open the pull request with `/ka:commit --pr`.
+  - PR #148; the changelog entries reference it.
 - [ ] 8.4 Run `/ka:review-pr` in rounds as the bounded review loop says; tick this task only once `ka review-rounds gate` passes and the pending suggestions have gone through `ka-evaluator`.
 
 ## 9. Update the feature catalogue
