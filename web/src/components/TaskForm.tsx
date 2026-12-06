@@ -50,6 +50,8 @@ export function TaskForm({ origin, labels = [], task, back, close }: { origin: T
   const remembered = task ? { host: task.host, target: task.target, base: task.base } : prefs.value.taskLaunch[key];
   const f = useLaunchFields({
     named: false,
+    // A new task only on a connected machine; an edited one keeps its own, which the queue waits for.
+    connectedOnly: !task,
     host: remembered?.host,
     target: remembered?.target,
     // A remembered folder the machine no longer has is dropped; an edited task keeps its own.

@@ -26,6 +26,8 @@ export interface LaunchInit {
   skipPermissions?: boolean;
   /** false: a folder the machine no longer offers is not kept (a remembered choice, not a saved task). */
   keepTarget?: boolean;
+  /** Only connected machines can be chosen, and a remembered one is offered only while connected. */
+  connectedOnly?: boolean;
 }
 
 /** The fields as the form saves them. */
@@ -75,7 +77,12 @@ export function useLaunchFields(init: LaunchInit) {
     api<ExtTargets>('/api/targets').then(
       ({ hosts: list }) => {
         setTargets(list);
-        if (!hostId) setHostId(list.find((h) => h.status === 'ok')?.id ?? list[0]?.id ?? '');
+        const first = list.find((h) => h.status === 'ok')?.id ?? (init.connectedOnly ? '' : (list[0]?.id ?? ''));
+        if (!hostId) setHostId(first);
+        else if (init.connectedOnly && !list.some((h) => h.id === hostId && h.status === 'ok')) {
+          setHostId(first);
+          setTarget('');
+        }
       },
       (err: Error) => toast(err.message, 'error'),
     );
@@ -118,8 +125,9 @@ export function LaunchTargetFields({ f, namePlaceholder }: { f: LaunchFields; na
             f.setTarget('');
           }}
         >
+          {f.targets && !f.hostId && <option value="">Ninguna máquina conectada</option>}
           {(f.targets ?? []).map((h) => (
-            <option key={h.id} value={h.id}>
+            <option key={h.id} value={h.id} disabled={f.init.connectedOnly && h.status !== 'ok'}>
               {h.status === 'ok' ? h.name : `${h.name} (sin conexión)`}
             </option>
           ))}
