@@ -68,7 +68,7 @@
   - [x] 7.2.3 R1-03: rename the test «coming to the front on WebGL, or before any loss, tries nothing» to what it checks, and make `step` load only when the mode changes to `try`
   - [x] 7.2.4 R1-01: in `paintWithWebgl`, while the addon is loaded, call its `clearTextureAtlas()` on `loadingdone` of `document.fonts`, and remove the listener in the cleanup. Check by hand against the isolated hub: a pane that prints ⏺ ⎿ ✻ on a fresh load of the window under WebGL shows them in «TWB Symbols» (no boxes, no fallback glyphs). Done, each time in a headless Chrome with a new profile opened straight on the window: with the listener disabled, the two «TWB Symbols» faces read `loaded` but the terminal still drew boxes for ⏺, ⎿ and ✻; with it, the same load drew them in «TWB Symbols»
   - [x] 7.2.5 Update the changelog entry (only losses in a row) with `/ka:changelog` and the renderer line of the web standards (fonts) with `/ka:update-docs`, run `/opsx:verify`, then commit with `/ka:commit` once `pnpm --filter server test`, `pnpm --filter server typecheck` and `pnpm --filter web typecheck` pass
-- [ ] 7.3 Open the pull request with `/ka:commit --pr`
+- [x] 7.3 Open the pull request with `/ka:commit --pr`. Done: PR #149
 - [ ] 7.4 Run `/ka:review-pr` in rounds until `ka review-rounds gate` passes, and send the pending suggestions to `ka-evaluator`
 
 ## 8. Update the feature catalogue
