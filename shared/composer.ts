@@ -243,7 +243,7 @@ export function composerSubmits(send: boolean, pane: Pick<PaneInfo, 'state' | 'c
 /** How long a shown composer waits for its missing box: a redraw Claude Code writes in two parts does not hide it. */
 export const MISSING_HIDE_MS = 100;
 
-/** How long after the terminal's last resize a shown composer waits for tmux to report the terminal's new size. */
+/** How long after the terminal's last resize a shown composer waits for its box: tmux taking the new size, then Claude Code redrawing. */
 export const RESIZE_HOLD_MS = 3000;
 
 /** A shown composer whose empty box is missing, and the terminal around it. */
@@ -252,19 +252,18 @@ export interface ComposerMiss {
   missingMs: number;
   /** How long since the terminal last changed size (Infinity if it never did). */
   resizedMs: number;
-  /** tmux's window, as the hub last polled it, has the terminal's size (see `windowSize`). */
-  settled: boolean;
 }
 
 /**
  * Whether a shown composer whose box is missing hides now. After a resize (the phone keyboard
  * coming up or going away) the pane's geometry the panel has is the old one until the hub polls
- * again, so the box cannot be found where it now is: the composer holds, with its text and the
- * keyboard, until tmux reports the new size or RESIZE_HOLD_MS have passed.
+ * again, and once tmux has the new size Claude Code clears its screen and draws it again: the box
+ * cannot be found meanwhile, so the composer holds, with its text and the keyboard, until
+ * RESIZE_HOLD_MS have passed since the resize.
  */
 export function composerHides(m: ComposerMiss): boolean {
   if (m.missingMs < MISSING_HIDE_MS) return false;
-  return m.settled || m.resizedMs >= RESIZE_HOLD_MS;
+  return m.resizedMs >= RESIZE_HOLD_MS;
 }
 
 /** The parts of a keydown the composer reads (a DOM KeyboardEvent has them all). */

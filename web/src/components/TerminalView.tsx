@@ -1588,16 +1588,15 @@ export function TerminalView({ host, session, window, pane, above }: Props) {
     if (found?.answer && found.text === '') answerWait.current?.(true);
     if (!found) {
       // Shown, it waits for the box to stay missing: keys typed meanwhile stay in the composer. Right
-      // after a resize it waits for the hub to report the window's new size, where the box is found again.
+      // after a resize it waits for the hub to report the window's new size and for Claude Code to
+      // draw its screen again at that size, where the box is found again.
       if (!composerShown.current) return hideComposer();
       const now = performance.now();
       if (!missingSince.current) missingSince.current = now;
-      const size = windowSize(window);
-      const settled = size.width === term.cols && size.height === term.rows;
       const missingMs = now - missingSince.current;
       const resizedMs = now - resizedAt.current;
-      if (composerHides({ missingMs, resizedMs, settled })) return hideComposer();
-      const holding = !settled && resizedMs < RESIZE_HOLD_MS;
+      if (composerHides({ missingMs, resizedMs })) return hideComposer();
+      const holding = resizedMs < RESIZE_HOLD_MS;
       clearTimeout(hideTimer.current);
       hideTimer.current = setTimeout(() => detectBox.current(), Math.max(0, holding ? RESIZE_HOLD_MS - resizedMs : MISSING_HIDE_MS - missingMs) + 10);
       if (holding) {
