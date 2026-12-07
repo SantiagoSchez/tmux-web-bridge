@@ -22,11 +22,11 @@ gh workflow run deploy --ref master     # back to master
 
 The agent asks the owner with `AskUserQuestion` before each branch deploy and before deploying `master` back, every time: other work may be running in parallel, and the deploy replaces what the hub runs. An earlier yes never counts for the next one.
 
-A bug the owner finds there is a human reviewer's finding: it is fixed in the same pull request, through the fix path outside the review budget, and the branch is deployed again. It needs no new issue.
+A bug the owner finds there is a human reviewer's finding: it is fixed in the same pull request, through the fix path outside the review budget, and the branch is deployed again. It needs no new issue. Once the pull request is merged, its push deploys `master`, so no run back to `master` is needed; when the merge only touched `paths-ignore`, it deploys nothing and the hub stays on the branch until `master` is deployed by hand.
 
 Before deploying a branch, keep in mind:
 
-- A push to `master`, the merge of another pull request included, deploys `master` over the branch.
+- A push to `master` that deploys, the merge of another pull request included, puts `master` back over the branch.
 - `deploy.sh` goes back to the previous version only when the build fails or `/api/health` does not answer. A branch that boots and misbehaves stays until `master` is deployed again.
 - What the branch writes under `data/` stays after deploying `master`. When the branch changes a stored format, copy `data/` first.
 - Only the hub deploys this way. The browser extension is tried with a local build reloaded in `chrome://extensions`; the host kit reaches the machines with the release.

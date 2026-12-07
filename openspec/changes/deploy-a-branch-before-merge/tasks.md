@@ -15,30 +15,37 @@
 ## 3. Document the branch deploy
 
 - [x] 3.1 In `docs/dev-standards/release-standards.md`, «Deployment»: say that the workflow runs on the repository's self-hosted runner labelled `twb`, so only the hub on that runner's host deploys, and a clone or a fork, which has no such runner, deploys nothing; verify against `runs-on` in `.github/workflows/deploy.yml`.
-- [x] 3.2 In the same document, add the subsection «Trying a branch before the merge»: deploy with `gh workflow run deploy --ref <branch>` and follow with `gh run watch`, go back with `gh workflow run deploy --ref master`; the agent asks the owner with `AskUserQuestion` before each branch deploy and before deploying `master` back, and never reuses an earlier answer, because other work may be running; the moment is the human review (step 9 of the mandatory task steps), and a bug found there is fixed in the same pull request as a human reviewer's finding, then the branch is deployed again; the caveats: a push to `master` deploys `master` over the branch, `deploy/docker/deploy.sh` rolls back only when the build or `/api/health` fails, data the branch writes under `data/` stays after deploying `master` (copy `data/` first when the branch changes a stored format), and the host kit and the browser extension are not deployed this way. Verify that `deploy.yml` has `workflow_dispatch` and checks out with `actions/checkout` without a fixed `ref`, and that the text names no machine, project or address of the owner.
+- [x] 3.2 In the same document, add the subsection «Trying a branch before the merge»: deploy with `gh workflow run deploy --ref <branch>` and follow with `gh run watch`, go back with `gh workflow run deploy --ref master`; the agent asks the owner with `AskUserQuestion` before each branch deploy and before deploying `master` back, and never reuses an earlier answer, because other work may be running; the moment is the human review (step 9 of the mandatory task steps), and a bug found there is fixed in the same pull request as a human reviewer's finding, then the branch is deployed again; after the merge, its push deploys `master` with no run back by hand, unless the merge only touched `paths-ignore`; the caveats: a push to `master` that deploys puts `master` back over the branch, `deploy/docker/deploy.sh` rolls back only when the build or `/api/health` fails, data the branch writes under `data/` stays after deploying `master` (copy `data/` first when the branch changes a stored format), and the host kit and the browser extension are not deployed this way. Verify that `deploy.yml` has `workflow_dispatch` and checks out with `actions/checkout` without a fixed `ref`, and that the text names no machine, project or address of the owner.
 - [x] 3.3 In `docs/dev-standards/base-standards.md`, «Workflow»: the «human review» line of the pipeline points to «Trying a branch before the merge», and the sentence that says «step 8 of the mandatory task steps» says «step 9»; verify with `grep -n "step 8\|step 9" docs/dev-standards/base-standards.md .claude/rules/ka-mandatory-steps.md`.
 - [x] 3.4 Run `ka docs-check`; it passes, with no dead reference or anchor.
   - `ka docs-check`: no dead reference. `deploy.yml` has `workflow_dispatch`, `runs-on: [self-hosted, twb]` and `actions/checkout@v5` with no `ref`; `base-standards.md` now says «step 9», as `ka-mandatory-steps.md` numbers the human review.
-- [ ] 3.5 Commit the group with `/ka:commit`; the first commit carries the change's OpenSpec artifacts.
+- [x] 3.5 Commit the group with `/ka:commit`; the first commit carries the change's OpenSpec artifacts.
+  - Commit `docs: document trying a branch on the hub before the merge`, with the artifacts, pushed to `origin`.
 
 ## 4. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
 
-- [ ] 4.1 Run `ka scope` and the test and typecheck commands of every layer it lists; report each layer it does not list as not applicable.
-- [ ] 4.2 Run the checks `ka scope` says apply (`ka features-check`, `ka docs-check`, `pnpm boundaries`); each passes, or is reported as not applicable.
+- [x] 4.1 Run `ka scope` and the test and typecheck commands of every layer it lists; report each layer it does not list as not applicable.
+  - `ka scope` lists no layer: the branch changes no path of `server`, `web`, `browser-extension` or `host-kit`, so their commands are not applicable.
+- [x] 4.2 Run the checks `ka scope` says apply (`ka features-check`, `ka docs-check`, `pnpm boundaries`); each passes, or is reported as not applicable.
+  - `ka features-check`: passes (310 sections verified). `ka docs-check`: passes, no dead reference. `pnpm boundaries`: not applicable, no changed path matches its paths.
 
 ## 5. Update the documentation and the changelog
 <!-- ka-step: 5 -->
 
-- [ ] 5.1 Run `/ka:update-docs` and record what it changed, or that nothing beyond group 3 applies.
-- [ ] 5.2 Decide the changelog entry with `/ka:changelog`: the change only documents the development workflow, with nothing a user of the panel or the owner of a hub sees, so it records that no entry applies unless the skill finds a visible effect.
-- [ ] 5.3 Commit the group with `/ka:commit` when 5.1 or 5.2 changed files.
+- [x] 5.1 Run `/ka:update-docs` and record what it changed, or that nothing beyond group 3 applies.
+  - Nothing beyond group 3: the diff only changes standards documents and OpenSpec artifacts, which no impact category covers, and no stale «step 8» or other reference remains.
+- [x] 5.2 Decide the changelog entry with `/ka:changelog`: the change only documents the development workflow, with nothing a user of the panel or the owner of a hub sees, so it records that no entry applies unless the skill finds a visible effect.
+  - No entry: the branch changes only standards documents and OpenSpec artifacts, with no effect for whoever uses, deploys or operates the hub.
+- [x] 5.3 Commit the group with `/ka:commit` when 5.1 or 5.2 changed files.
+  - Neither changed a file: no commit.
 
 ## 6. Review loop
 <!-- ka-step: 6 -->
 
-- [ ] 6.1 Run `/opsx:verify` and fix what it reports through the artifacts.
-- [ ] 6.2 The adversarial review does not apply: the change skips specs.
+- [x] 6.1 Run `/opsx:verify` and fix what it reports through the artifacts.
+  - Fixed through 3.2 and the proposal: the merge deploys `master` back by itself, and a push to `master` that only touches `paths-ignore` does not replace the branch. Specs and design not applicable (`skip_specs: true`, no `design.md`); tasks 6.3 to 10.1 come after verification.
+- [x] 6.2 The adversarial review does not apply: the change skips specs.
 - [ ] 6.3 Open the pull request with `/ka:commit --pr`.
 - [ ] 6.4 Run `/ka:review-pr` in rounds as the bounded review loop says; tick this task only once `ka review-rounds gate` passes and the pending suggestions have gone through `ka-evaluator`.
 
