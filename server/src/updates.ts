@@ -1,6 +1,7 @@
 import { EventEmitter } from 'node:events';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import type { UpdateInfo } from '../../shared/types.js';
 
 export const REPO = 'SantiagoSchez/tmux-web-bridge';
@@ -8,12 +9,15 @@ const DAY_MS = 24 * 3600_000;
 /** How often it asks while the running version has no release yet (GitHub allows 60 an hour). */
 const WAITING_MS = 2 * 60_000;
 
-/** The version this hub was built from: VERSION at the repo root (copied next to server/ in the image). */
-function readVersion(): string {
+/** The image's root: VERSION and BRANCH sit next to server/ (the repo root when run from the code). */
+const APP_DIR = fileURLToPath(new URL('../../', import.meta.url));
+
+/** A file of the image's root, trimmed; null when it is missing or empty. */
+function readAppFile(appDir: string, name: string): string | null {
   try {
-    return readFileSync(new URL('../../VERSION', import.meta.url), 'utf8').trim();
+    return readFileSync(join(appDir, name), 'utf8').trim() || null;
   } catch {
-    return '0.0.0';
+    return null;
   }
 }
 
@@ -36,12 +40,17 @@ interface Saved {
  * Events: 'change' (UpdateInfo).
  */
 export class UpdateChecker extends EventEmitter {
-  readonly current = readVersion();
+  /** The version this hub was built from: VERSION. */
+  readonly current: string;
+  /** The branch it was deployed from: BRANCH, which deploy/docker/deploy.sh writes only for a branch. */
+  readonly branch: string | null;
   private readonly path: string;
   private state: Saved = { enabled: true, latest: null, checkedAt: 0, dismissed: null, current: null };
 
-  constructor(dataDir: string) {
+  constructor(dataDir: string, appDir = APP_DIR) {
     super();
+    this.current = readAppFile(appDir, 'VERSION') ?? '0.0.0';
+    this.branch = readAppFile(appDir, 'BRANCH');
     this.path = join(dataDir, 'updates.json');
     try {
       if (existsSync(this.path)) this.state = { ...this.state, ...JSON.parse(readFileSync(this.path, 'utf8')) };
@@ -53,7 +62,7 @@ export class UpdateChecker extends EventEmitter {
   get info(): UpdateInfo {
     const { enabled, latest, dismissed, current } = this.state;
     const released = current?.version === this.current ? { date: current.date, url: current.url } : null;
-    return { enabled, current: this.current, latest, dismissed, released };
+    return { enabled, current: this.current, branch: this.branch, latest, dismissed, released };
   }
 
   /**

@@ -1,0 +1,180 @@
+{
+  "version": 1,
+  "pr": 169,
+  "budget": {
+    "maxRounds": 3,
+    "extensions": [],
+    "resets": [
+      {
+        "reason": "Scope change requested by the owner during the human review: the sidebar names the branch the hub runs, under the version and its date",
+        "at": "2026-12-07T13:53:20.256Z",
+        "afterRound": 3
+      }
+    ]
+  },
+  "rounds": [
+    {
+      "n": 1,
+      "budgetRound": 1,
+      "mode": "full",
+      "sha": "a45477734cdf8358a3e07176411bdb03ef345c4f",
+      "counted": true,
+      "source": "review-pr",
+      "at": "2026-12-07T12:58:23.368Z",
+      "counts": {
+        "critical": 0,
+        "required": 2,
+        "suggestion": 0,
+        "question": 0,
+        "nitpick": 1
+      }
+    },
+    {
+      "n": 2,
+      "budgetRound": 2,
+      "mode": "incremental",
+      "sha": "37b9e319f6dd758a781117bce41a165ecbe15ab3",
+      "counted": true,
+      "source": "review-pr",
+      "at": "2026-12-07T13:05:28.515Z",
+      "counts": {
+        "critical": 0,
+        "required": 1,
+        "suggestion": 0,
+        "question": 0,
+        "nitpick": 0
+      }
+    },
+    {
+      "n": 3,
+      "budgetRound": 3,
+      "mode": "final",
+      "sha": "54d9a4ded467713e8d0d2ed447f0188a4ca086ff",
+      "counted": true,
+      "source": "review-pr",
+      "at": "2026-12-07T13:07:18.163Z",
+      "counts": {
+        "critical": 0,
+        "required": 0,
+        "suggestion": 0,
+        "question": 0,
+        "nitpick": 0
+      }
+    },
+    {
+      "n": 4,
+      "budgetRound": 1,
+      "mode": "full",
+      "sha": "4451f1a33c98e5791d5132d70fff7d0e7a80858a",
+      "counted": true,
+      "source": "review-pr",
+      "at": "2026-12-07T14:09:14.816Z",
+      "counts": {
+        "critical": 0,
+        "required": 0,
+        "suggestion": 1,
+        "question": 0,
+        "nitpick": 0
+      }
+    }
+  ],
+  "findings": [
+    {
+      "line": 30,
+      "category": "reliability",
+      "id": "R1-01",
+      "severity": "REQUIRED",
+      "path": "docs/dev-standards/release-standards.md",
+      "symbol": null,
+      "title": "Restoring the latest release after a trial can downgrade the hub below what it ran before, across unreleased stored-format changes",
+      "origin": "introduced",
+      "round": 1,
+      "sha": "a45477734cdf8358a3e07176411bdb03ef345c4f",
+      "state": "fixed",
+      "fixedIn": 2,
+      "reopened": 0,
+      "reason": null,
+      "score": null,
+      "scoreReason": null,
+      "followUp": null
+    },
+    {
+      "line": 97,
+      "category": "process",
+      "id": "R1-02",
+      "severity": "REQUIRED",
+      "path": "docs/dev-standards/server-standards.md",
+      "symbol": null,
+      "title": "Stale line about the deploy workflow on master; task 7.1 evidence does not hold",
+      "origin": "introduced",
+      "round": 1,
+      "sha": "a45477734cdf8358a3e07176411bdb03ef345c4f",
+      "state": "fixed",
+      "fixedIn": 2,
+      "reopened": 0,
+      "reason": null,
+      "score": null,
+      "scoreReason": null,
+      "followUp": null
+    },
+    {
+      "line": null,
+      "category": "process",
+      "id": "R1-03",
+      "severity": "NITPICK",
+      "path": "openspec/changes/deploy-the-hub-on-releases/tasks.md",
+      "symbol": null,
+      "title": "Task 3.2 note counts seven LEGACY lines; ka sync --dry-run lists eight",
+      "origin": "introduced",
+      "round": 1,
+      "sha": "a45477734cdf8358a3e07176411bdb03ef345c4f",
+      "state": "fixed",
+      "fixedIn": 2,
+      "reopened": 0,
+      "reason": null,
+      "score": null,
+      "scoreReason": null,
+      "followUp": null
+    },
+    {
+      "line": 4,
+      "category": "process",
+      "id": "R2-01",
+      "severity": "REQUIRED",
+      "path": ".github/workflows/deploy.yml",
+      "symbol": null,
+      "title": "Header comment still says workflow_dispatch puts the latest release back; task 6.5 evidence does not hold",
+      "origin": "introduced",
+      "round": 2,
+      "sha": "37b9e319f6dd758a781117bce41a165ecbe15ab3",
+      "state": "fixed",
+      "fixedIn": 3,
+      "reopened": 0,
+      "reason": null,
+      "score": null,
+      "scoreReason": null,
+      "followUp": null
+    },
+    {
+      "line": 42,
+      "category": "tests",
+      "id": "R4-01",
+      "severity": "SUGGESTION",
+      "path": "deploy/docker/deploy.sh",
+      "symbol": null,
+      "title": "No automated test fails when the BRANCH step of deploy.sh or the Dockerfile's copy goes",
+      "origin": "introduced",
+      "round": 4,
+      "sha": "4451f1a33c98e5791d5132d70fff7d0e7a80858a",
+      "state": "dropped",
+      "fixedIn": null,
+      "reopened": 0,
+      "reason": null,
+      "score": 4,
+      "scoreReason": "The reviewer is right that no test covers the three-line BRANCH step or the Dockerfile copy, but a regression would only hide a footer label the owner sees as soon as they try a branch, while testing it means faking docker, curl and the stack directory for all of deploy.sh, or pulling the step into its own script.",
+      "followUp": null
+    }
+  ],
+  "escapes": [],
+  "outcome": null
+}

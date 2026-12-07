@@ -48,6 +48,7 @@ Las funcionalidades del producto tal y como las ven sus usuarios y el equipo de 
 - [Pintado del terminal](#pintado-del-terminal): el terminal se pinta con la tarjeta gráfica cuando el navegador lo permite, qué pasa si se la quita y por qué cambiar de espacio no la agota.
 - [Desplegables del panel](#desplegables-del-panel): la lista propia que abren los desplegables con el ratón, con su buscador, sus grupos y su teclado, y el selector del sistema en las pantallas táctiles.
 - [Campo de texto propio](#campo-de-texto-propio): el campo del panel que tapa la caja vacía de Claude Code para escribir sin esperar a la red, cómo se envía o se pega sin enviar, qué teclas siguen yendo a Claude Code y a tmux, y el ajuste que lo apaga.
+- [Versión del servidor central](#versión-del-servidor-central): la rama que ejecuta el servidor central, al pie de la lista lateral, cuando no viene de una release.
 
 ## Terminal
 
@@ -1817,3 +1818,10 @@ Ajustes ofrece «Campo de texto propio» para cada dispositivo, encendido hasta 
 <!-- capability: claude-composer; requirement: the-paste-route -->
 
 El servidor central recibe el texto del campo para un panel en una sola petición y responde si ha pulsado Enter. Rechaza una máquina que no existe, un panel mal indicado o un texto vacío o de más de 20.000 caracteres, avisa si el panel ya no existe o si la máquina no ha podido pegarlo, y en ningún caso guarda el texto en sus registros.
+
+## Versión del servidor central
+
+### La rama que ejecuta el servidor central
+<!-- capability: hub-version; requirement: the-sidebar-names-the-branch-the-hub-runs -->
+
+Al pie de la lista lateral, bajo la versión y la fecha de su release, el panel dice qué rama ejecuta el servidor central cuando se desplegó desde una rama y no desde una release, como al probar una pull request antes de fusionarla: «rama feature/42-dark-mode». Un servidor central desplegado desde una release, o instalado y actualizado a mano como explica el README, no muestra esa línea. Un nombre que no cabe se corta con «…», y al pasar el ratón por encima se ve entero.

@@ -843,6 +843,8 @@ export interface UpdateInfo {
   enabled: boolean;
   /** Version of the running hub. */
   current: string;
+  /** The branch the hub was deployed from; null for a release tag or a hub installed by hand. */
+  branch: string | null;
   /** Last published release, as of the last check. */
   latest: { version: string; url: string } | null;
   /** Release whose notice was closed: it does not come back until a newer one. */

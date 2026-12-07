@@ -882,6 +882,13 @@ h3 {
 .version-footer a:hover {
   color: var(--subtext0);
 }
+/* The branch a deploy by hand left the hub on: one line, cut with «…», whole in its title. */
+.version-branch {
+  display: block;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
 .section-title {
   font-size: 12px;
   font-weight: 700;

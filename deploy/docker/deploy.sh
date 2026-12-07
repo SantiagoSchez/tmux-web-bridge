@@ -38,6 +38,10 @@ bind=${bind:-127.0.0.1}
 rm -rf app.new
 mkdir app.new
 git -C "$SRC" archive HEAD | tar -x -C app.new
+# The branch of a run by hand, which the panel's footer names; a release tag writes nothing.
+if [ "${GITHUB_REF_TYPE:-}" = branch ]; then
+  printf '%s\n' "$GITHUB_REF_NAME" >app.new/BRANCH
+fi
 
 if docker image inspect twb:local >/dev/null 2>&1; then
   docker image tag twb:local twb:previous
