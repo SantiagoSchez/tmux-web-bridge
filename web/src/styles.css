@@ -1921,8 +1921,9 @@ body.list-dragging * {
   padding: 0 12px;
 }
 /*
-  The areas over a choice menu's options and a question's tabs (ChoiceAreas): transparent, so the
-  terminal's text shows through, with an outline and a tint on hover and press. Under the composer.
+  The areas over a choice menu's options and a question's tabs (ChoiceAreas): invisible at rest, with
+  no border, so the menu looks as Claude Code draws it; a tint on hover (only where the pointer
+  hovers: on a touch screen :hover sticks to the last tap) and on press. Under the composer.
 */
 .choice-areas {
   position: absolute;
@@ -1937,15 +1938,16 @@ body.list-dragging * {
   padding: 0;
   pointer-events: auto;
   background: transparent;
-  border: 1px solid color-mix(in srgb, var(--lavender) 35%, transparent);
+  border: 0;
   border-radius: 4px;
   cursor: pointer;
   touch-action: manipulation;
   -webkit-tap-highlight-color: transparent;
 }
-.choice-area:hover {
-  background: color-mix(in srgb, var(--lavender) 12%, transparent);
-  border-color: color-mix(in srgb, var(--lavender) 60%, transparent);
+@media (hover: hover) {
+  .choice-area:hover {
+    background: color-mix(in srgb, var(--lavender) 12%, transparent);
+  }
 }
 .choice-area:active {
   background: color-mix(in srgb, var(--lavender) 24%, transparent);
@@ -2091,7 +2093,7 @@ button.composer-attachment-open:hover .composer-attachment-label {
 }
 /* A finger needs a whole target: each attachment and its X as tall as the panel's other touch targets. */
 @media (pointer: coarse) {
-  /* Over the send button, which grows past the composer upwards (below), never on it. */
+  /* Clear of the send button's tap extension (below), which reaches past the composer upwards. */
   .composer-attachments {
     bottom: calc(100% + max(0px, 32px - var(--cell-h)));
   }
@@ -2121,11 +2123,20 @@ button.composer-attachment-open:hover .composer-attachment-label {
   background: var(--surface1);
   color: var(--overlay1);
 }
-/* A finger needs more than a terminal row: the button grows past the composer, upwards. */
+/* A finger needs more than a terminal row: the button keeps the box's row, so it never covers the box's
+   rules, and an invisible extension centred on it takes the taps around it. */
 @media (pointer: coarse) {
   .composer-send {
     width: 40px;
-    height: max(var(--cell-h), 32px);
+  }
+  .composer-send::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 50%;
+    height: max(100%, 32px);
+    transform: translateY(-50%);
   }
 }
 /* Selection handles: a drop pointing at the end it moves, inside a bigger touch target. */

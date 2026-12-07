@@ -4,6 +4,7 @@
 // shows, what each key does in it, and its limits. Plain functions: imported by web and server.
 
 import { type ChoiceMenu, choiceMenu, type MenuOption } from './choices.js';
+import { dictationSubmits } from './dictation.js';
 import { type FileType, fileType } from './file-types.js';
 import { applyMods, keySeq } from './keybar.js';
 import { runsClaudeCode } from './panes.js';
@@ -442,10 +443,34 @@ export function composerShows(o: ComposerState): InputBox | null {
   return box && (box.text === '' || o.sending) ? box : null;
 }
 
+/**
+ * Whether the screen shows Claude Code's input box holding text the composer is not sending
+ * (pasted without Enter, typed from another device), read at the terminal's size: the composer
+ * steps aside at once, during the hold after a resize too (composerHides).
+ */
+export function composerYields(o: ComposerState): boolean {
+  if (!runsClaudeCode(o.pane) || o.pane.inMode || o.scrolledBack || !o.fits || o.sending) return false;
+  const box = findInputBox(o.rows);
+  return box !== null && box.text !== '';
+}
+
+/**
+ * Whether the composer's text gets Enter (POST /api/paste): what a dictation would get (dictationSubmits),
+ * and also Claude Code working, which queues it, when `rows`, the pane's screen read right before,
+ * show its input box. A permission shows a few seconds before the kit marks it, and an Enter would
+ * accept it: Claude Code draws it, as a question, in the box's place. A numbered message of the
+ * owner's above the box reads as a menu (choiceMenu) and is none, so a menu alone decides nothing.
+ */
+export function composerSubmits(send: boolean, pane: Pick<PaneInfo, 'state' | 'command' | 'inMode'> | null, text: string, rows: string[]): boolean {
+  if (dictationSubmits(send, pane, text)) return true;
+  if (!send || !pane || pane.state !== 'busy' || pane.inMode || !runsClaudeCode(pane) || text.trim() === '') return false;
+  return findInputBox(rows) !== null;
+}
+
 /** How long a shown composer waits for its missing box: a redraw Claude Code writes in two parts does not hide it. */
 export const MISSING_HIDE_MS = 100;
 
-/** How long after the terminal's last resize a shown composer waits for tmux to report the terminal's new size. */
+/** How long after the terminal's last resize a shown composer waits for its box: tmux taking the new size, then Claude Code redrawing. */
 export const RESIZE_HOLD_MS = 3000;
 
 /** A shown composer whose empty box is missing, and the terminal around it. */
@@ -454,19 +479,32 @@ export interface ComposerMiss {
   missingMs: number;
   /** How long since the terminal last changed size (Infinity if it never did). */
   resizedMs: number;
-  /** tmux's window, as the hub last polled it, has the terminal's size (see `windowSize`). */
-  settled: boolean;
+  /** The screen shows Claude Code's box holding text (composerYields), not a screen still being drawn. */
+  boxText: boolean;
 }
 
 /**
  * Whether a shown composer whose box is missing hides now. After a resize (the phone keyboard
  * coming up or going away) the pane's geometry the panel has is the old one until the hub polls
- * again, so the box cannot be found where it now is: the composer holds, with its text and the
- * keyboard, until tmux reports the new size or RESIZE_HOLD_MS have passed.
+ * again, and once tmux has the new size Claude Code clears its screen and draws it again: the box
+ * cannot be found meanwhile, so the composer holds, with its text and the keyboard, until
+ * RESIZE_HOLD_MS have passed since the resize. A box read holding text is no redraw: the composer
+ * never covers the box's text, so it hides whatever the hold.
  */
 export function composerHides(m: ComposerMiss): boolean {
   if (m.missingMs < MISSING_HIDE_MS) return false;
-  return m.settled || m.resizedMs >= RESIZE_HOLD_MS;
+  return m.boxText || m.resizedMs >= RESIZE_HOLD_MS;
+}
+
+/**
+ * How long until a shown composer whose box is missing reads the screen again (composerHides then
+ * decides): at the hold's end after a resize, when the redraw that would call it again is the one
+ * awaited; otherwise once MISSING_HIDE_MS have passed since the box went missing, a box holding text
+ * included, since no redraw may come.
+ */
+export function composerRecheckMs(m: ComposerMiss): number {
+  if (m.resizedMs < RESIZE_HOLD_MS && !m.boxText) return RESIZE_HOLD_MS - m.resizedMs;
+  return Math.max(0, MISSING_HIDE_MS - m.missingMs);
 }
 
 /** The parts of a keydown the composer reads (a DOM KeyboardEvent has them all). */

@@ -478,13 +478,13 @@ export interface PasteRequest {
   pane: string;
   /** Up to COMPOSER_MAX_CHARS (shared/composer.ts). */
   text: string;
-  /** Press Enter after it, when the pane takes it (Claude Code waiting or finished); false pastes it without Enter. */
+  /** Press Enter after it, when the pane takes it (composerSubmits: Claude Code waiting or finished, or working with its box on screen before the paste and before the Enter); false pastes it without Enter. */
   send: boolean;
 }
 
 /** Answer of POST /api/paste. */
 export interface PasteResult {
-  /** Enter was pressed: Claude Code got the message. False: it sits in its input box. */
+  /** Enter was pressed: Claude Code got the message, or queued it while it works. False: it sits in its input box. */
   sent: boolean;
 }
 

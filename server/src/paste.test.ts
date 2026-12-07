@@ -28,6 +28,12 @@ let fakeClaude: string;
 /** The same machine through a tmux that refuses list-panes (the hub's poll) once `pollFails` exists. */
 let flakyHost: HostMonitor;
 let pollFails: string;
+/**
+ * The same machine through a tmux that, once `drawOn` holds a pane's tty, draws a captured permission on
+ * that pane right after each paste: what Claude Code does when one shows between the paste and the Enter.
+ */
+let drawingHost: HostMonitor;
+let drawOn: string;
 
 before(() => {
   if (!realTmux) return;
@@ -43,6 +49,16 @@ before(() => {
   writeFileSync(flaky, `#!/bin/sh\ncase "$*" in *list-panes*) [ -f ${pollFails} ] && exit 1 ;; esac\nexec ${wrapper} "$@"\n`, { mode: 0o755 });
   flakyHost = new HostMonitor({ ...machine, tmux: flaky }, { pollIntervalMs: 60_000 } as Config);
   flakyHost.stop();
+  drawOn = join(dir, 'draw-on');
+  const permission = join(import.meta.dirname, 'fixtures', 'composer', '2.1.337-permission.ansi');
+  const drawing = join(dir, 'tmux-drawing');
+  writeFileSync(
+    drawing,
+    `#!/bin/sh\n${wrapper} "$@" || exit $?\ncase "$*" in *paste-buffer*) [ -f ${drawOn} ] && { printf '\\033[H\\033[2J'; cat '${permission}'; } > "$(cat ${drawOn})" ;; esac\nexit 0\n`,
+    { mode: 0o755 },
+  );
+  drawingHost = new HostMonitor({ ...machine, tmux: drawing }, { pollIntervalMs: 60_000 } as Config);
+  drawingHost.stop();
   fakeClaude = join(dir, '2.1.999');
   copyFileSync(execFileSync('/bin/sh', ['-c', 'command -v cat'], { encoding: 'utf8' }).trim(), fakeClaude);
 });
@@ -97,6 +113,27 @@ async function claudePane(name: string): Promise<{ pane: string; got: () => Prom
   const out = join(dir, `${name}.txt`);
   const pane = (await exec.run(['new-session', '-d', '-P', '-F', '#{pane_id}', '-s', name, '-x', '80', '-y', '10', `exec '${fakeClaude}' > '${out}'`])).trim();
   /** The lines the app got, once there are some, or "" after two seconds. */
+  const got = async () => {
+    for (let i = 0; i < 40; i++) {
+      const text = existsSync(out) ? readFileSync(out, 'utf8') : '';
+      if (text) return text;
+      await new Promise((r) => setTimeout(r, 50));
+    }
+    return '';
+  };
+  return { pane, got };
+}
+
+/**
+ * claudePane, with a captured Claude Code screen (server/src/fixtures/composer/<fixture>.ansi) on the pane
+ * before the fake takes it: what the hub reads when it captures the pane.
+ */
+async function claudePaneShowing(name: string, fixture: string): Promise<{ pane: string; got: () => Promise<string> }> {
+  const out = join(dir, `${name}.txt`);
+  const shown = join(import.meta.dirname, 'fixtures', 'composer', `${fixture}.ansi`);
+  const pane = (await exec.run(['new-session', '-d', '-P', '-F', '#{pane_id}', '-s', name, '-x', '80', '-y', '40', `cat '${shown}'; exec '${fakeClaude}' > '${out}'`])).trim();
+  // The screen is drawn once the fake runs: the hub takes the pane for Claude Code from then on.
+  for (let i = 0; i < 40 && !(await exec.run(['display-message', '-p', '-t', pane, '#{pane_current_command}'])).startsWith('2.1.999'); i++) await new Promise((r) => setTimeout(r, 50));
   const got = async () => {
     for (let i = 0; i < 40; i++) {
       const text = existsSync(out) ? readFileSync(out, 'utf8') : '';
@@ -190,8 +227,38 @@ test('a composer text to Claude Code waiting arrives whole, several lines in one
   assert.equal(await got(), 'primera línea\nsegunda línea\n');
 });
 
-test('a composer text to Claude Code working is pasted as is, without Enter and without a trailing space', { skip: !realTmux && 'no tmux here' }, async () => {
-  const { pane, got } = await claudePane('campo-trabajando');
+test('a composer text to Claude Code working, its box on screen, is sent with Enter: Claude Code queues it', { skip: !realTmux && 'no tmux here' }, async () => {
+  const { pane, got } = await claudePaneShowing('campo-trabajando', '2.1.337-empty');
+  await mark(pane, '🔨');
+  assert.equal(await sendComposer(host, pane, 'y añade un test', true), true);
+  assert.equal(await got(), 'y añade un test\n');
+});
+
+test('a composer text to Claude Code working with a permission on screen is pasted without Enter', { skip: !realTmux && 'no tmux here' }, async () => {
+  const { pane, got } = await claudePaneShowing('campo-permiso-sin-marcar', '2.1.337-permission');
+  await mark(pane, '🔨');
+  assert.equal(await sendComposer(host, pane, 'y añade un test', true), false);
+  await new Promise((r) => setTimeout(r, 300));
+  await finishLine(pane);
+  assert.equal(await got(), 'y añade un testX\n');
+});
+
+test('a composer text to Claude Code working gets no Enter when a permission takes the box\'s place during the paste', { skip: !realTmux && 'no tmux here' }, async () => {
+  const { pane, got } = await claudePaneShowing('campo-permiso-al-pegar', '2.1.337-empty');
+  await mark(pane, '🔨');
+  writeFileSync(drawOn, (await exec.run(['display-message', '-p', '-t', pane, '#{pane_tty}'])).trim());
+  try {
+    assert.equal(await sendComposer(drawingHost, pane, 'y añade un test', true), false);
+  } finally {
+    rmSync(drawOn, { force: true });
+  }
+  await new Promise((r) => setTimeout(r, 300));
+  await finishLine(pane);
+  assert.equal(await got(), 'y añade un testX\n');
+});
+
+test('a composer text to Claude Code working with no box on screen is pasted as is, without Enter and without a trailing space', { skip: !realTmux && 'no tmux here' }, async () => {
+  const { pane, got } = await claudePane('campo-trabajando-sin-caja');
   await mark(pane, '🔨');
   assert.equal(await sendComposer(host, pane, 'revisa los tests', true), false);
   await new Promise((r) => setTimeout(r, 300));

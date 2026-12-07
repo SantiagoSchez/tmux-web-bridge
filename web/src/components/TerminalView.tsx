@@ -16,7 +16,7 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import type { ClaudeImageResult, HostInfo, PaneInfo, SessionInfo, TrelloCardUrl, WindowInfo } from '../../../shared/types';
 import { cleanCopy } from '../../../shared/copy';
 import { arrowsTo, questionTabs } from '../../../shared/choices';
-import { type InputBox, MISSING_HIDE_MS, RESIZE_HOLD_MS, composerHides, composerShows, ctrlSeq, endsPrefixHold, markerSpans, markerView, type Removal, type RemovalScreen, removalStep, startRemoval, tappableMenu } from '../../../shared/composer';
+import { type InputBox, RESIZE_HOLD_MS, composerHides, composerRecheckMs, composerShows, composerYields, ctrlSeq, endsPrefixHold, markerSpans, markerView, type Removal, type RemovalScreen, removalStep, startRemoval, tappableMenu } from '../../../shared/composer';
 import { paneAt, runsClaudeCode, terminalActions, windowFits, windowSize } from '../../../shared/panes';
 import { hyperlinkTarget } from '../../../shared/paths';
 import { AT_END, scrollBack } from '../../../shared/scroll-back';
@@ -1598,7 +1598,8 @@ export function TerminalView({ host, session, window, pane, above }: Props) {
     const cursor = cy >= 0 && cy < pane.height && cx >= 0 && cx < pane.width ? { row: cy, col: cx } : null;
     const cover = sendCover.current;
     const sending = cover.pane === pane.id && cover.until > performance.now();
-    const found = composerShows({ enabled: prefs.value.composer, pane, scrolledBack, fits: windowFits(window, term.cols, term.rows), rows, sending });
+    const state = { enabled: prefs.value.composer, pane, scrolledBack, fits: windowFits(window, term.cols, term.rows), rows, sending };
+    const found = composerShows(state);
     // Sent, and Claude Code has taken the text out of its box: the cover is no longer needed.
     if (sending && cover.sent && found?.text === '') sendCover.current = { pane: '', until: 0, sent: false };
     // A question's free-text option is not Claude Code's box: it holds no attachment to remove.
@@ -1609,18 +1610,19 @@ export function TerminalView({ host, session, window, pane, above }: Props) {
     if (found?.answer && found.text === '') answerWait.current?.(true);
     if (!found) {
       // Shown, it waits for the box to stay missing: keys typed meanwhile stay in the composer. Right
-      // after a resize it waits for the hub to report the window's new size, where the box is found again.
+      // after a resize it waits for the hub to report the window's new size and for Claude Code to
+      // draw its screen again at that size, where the box is found again; not for a box that holds text.
       if (!composerShown.current) return hideComposer();
       const now = performance.now();
       if (!missingSince.current) missingSince.current = now;
-      const size = windowSize(window);
-      const settled = size.width === term.cols && size.height === term.rows;
       const missingMs = now - missingSince.current;
       const resizedMs = now - resizedAt.current;
-      if (composerHides({ missingMs, resizedMs, settled })) return hideComposer();
-      const holding = !settled && resizedMs < RESIZE_HOLD_MS;
+      const miss = { missingMs, resizedMs, boxText: composerYields(state) };
+      if (composerHides(miss)) return hideComposer();
+      // Waiting for Claude Code's redraw, not for a box that holds text.
+      const holding = resizedMs < RESIZE_HOLD_MS && !miss.boxText;
       clearTimeout(hideTimer.current);
-      hideTimer.current = setTimeout(() => detectBox.current(), Math.max(0, holding ? RESIZE_HOLD_MS - resizedMs : MISSING_HIDE_MS - missingMs) + 10);
+      hideTimer.current = setTimeout(() => detectBox.current(), composerRecheckMs(miss) + 10);
       if (holding) {
         // A shorter screen (the phone keyboard came up): the composer stays inside it, or the browser
         // scrolls the page to show the focused field.
@@ -1766,7 +1768,7 @@ export function TerminalView({ host, session, window, pane, above }: Props) {
   };
   const paneGeometry = `${pane.left},${pane.top},${pane.width},${pane.height}`;
   const polledSize = windowSize(window);
-  // The hub's poll reporting the window's new size ends a composer's hold after a resize.
+  // The hub's poll reporting the window's new size reads the screen again: the box may be found at its new place.
   const polledSizeKey = `${polledSize.width}x${polledSize.height}`;
   useEffect(() => detectBox.current(), [prefs.value.composer, pane.id, pane.command, scrolledBack, paneGeometry, polledSizeKey, fontSize, ready]);
   useEffect(

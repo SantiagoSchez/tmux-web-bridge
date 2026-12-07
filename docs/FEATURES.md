@@ -1675,7 +1675,7 @@ Claude Code a veces repinta la pantalla en dos partes, y durante un instante la 
 ### Un cambio de tamaño no oculta el campo
 <!-- capability: claude-composer; requirement: a-resize-of-the-terminal-does-not-hide-the-composer -->
 
-Cuando el terminal cambia de tamaño (el teclado del móvil sube o baja, giras la pantalla o cambias el ancho de una columna lateral), el campo se queda con su texto y con el teclado mientras tmux no haya tomado el tamaño nuevo de la ventana, como mucho 3 segundos. Entretanto no se sale de la pantalla del terminal, y en cuanto la caja aparece en su sitio nuevo, el campo se coloca encima. Así, en el móvil puedes tocar el campo, esperar a que suba el teclado y seguir escribiendo sin que nada llegue a la caja de Claude Code. Si otro cliente de tmux, como el de un ordenador donde se escribió por última vez, mantiene la ventana a su tamaño, el campo se oculta a los 3 segundos y las teclas van al terminal.
+Cuando el terminal cambia de tamaño (el teclado del móvil sube o baja, giras la pantalla o cambias el ancho de una columna lateral), el campo se queda con su texto y con el teclado hasta que la caja, o la respuesta libre de una pregunta, vuelve a aparecer, como mucho 3 segundos. Esa espera cubre tanto el momento en que tmux toma el tamaño nuevo de la ventana como el rato que Claude Code tarda en volver a pintar su pantalla, que en una conversación larga puede ser más de un segundo. Entretanto el campo no se sale de la pantalla del terminal, y en cuanto la caja aparece en su sitio nuevo, se coloca encima. Así, en el móvil puedes contestar una pregunta mientras sube el teclado sin que lo que escribes acabe en el terminal. Si la caja aparece con texto, porque lo pegaste sin Enter o se escribió desde otro dispositivo, el campo se aparta en el acto. Si otro cliente de tmux, como el de un ordenador donde se escribió por última vez, mantiene la ventana a su tamaño, el campo se oculta a los 3 segundos y las teclas van al terminal.
 
 ### El servidor central lee enseguida el tamaño nuevo
 <!-- capability: claude-composer; requirement: the-hub-reads-a-window-s-new-size-right-away -->
@@ -1700,7 +1700,7 @@ Con varias líneas, el campo crece hacia arriba sobre la conversación, con su p
 ### Enviar lo escrito
 <!-- capability: claude-composer; requirement: sending-the-composer -->
 
-Al enviar, todo el texto del campo se pega de una vez en el panel, después de los adjuntos de la caja, como un solo pegado, aunque tenga varias líneas. El servidor central pulsa Enter solo si, justo antes, el panel tiene Claude Code esperando o terminado y fuera del modo copia. El texto sale del campo y de su borrador en cuanto se envía, sin esperar a la respuesta, así que el campo que reaparece no lo repite. Solo vuelve si el pegado falla, sin pisar lo que hayas escrito entretanto.
+Al enviar, todo el texto del campo se pega de una vez en el panel, después de los adjuntos de la caja, como un solo pegado, aunque tenga varias líneas. El servidor central pulsa Enter solo si, justo antes, el panel tiene Claude Code fuera del modo copia y esperando, terminado o trabajando. Mientras trabaja, Claude Code pone el mensaje en cola para cuando acabe; para eso el servidor central lee la pantalla antes de pegar y otra vez justo antes del Enter, y solo lo pulsa si ve la caja de Claude Code. Una lista numerada que hayas escrito tú encima de la caja no lo impide. El texto sale del campo y de su borrador en cuanto se envía, sin esperar a la respuesta, así que el campo que reaparece no lo repite. Solo vuelve si el pegado falla, sin pisar lo que hayas escrito entretanto.
 
 ### El envío no se ve en la caja
 <!-- capability: claude-composer; requirement: the-composer-covers-the-box-while-its-send-is-on-its-way -->
@@ -1712,10 +1712,10 @@ Al enviar, el texto pasa unas décimas de segundo por la caja de Claude Code ant
 
 Con el campo vacío, enviar pulsa Enter en el terminal en vez de pegar nada, para que Claude Code envíe solos los adjuntos de su caja, como una imagen. Por eso el botón de enviar está activo con el campo vacío mientras la caja tiene algún adjunto.
 
-### Mientras Claude Code trabaja, se pega sin Enter
-<!-- capability: claude-composer; requirement: sending-while-claude-code-works-pastes-without-enter -->
+### Si el panel no acepta Enter, se pega sin Enter
+<!-- capability: claude-composer; requirement: sending-when-the-pane-cannot-take-an-enter-pastes-without-enter -->
 
-Si el panel no está en un estado que acepte Enter (Claude Code trabajando, un permiso que el kit ya ha marcado, el modo copia o una máquina que no responde), el texto se pega sin Enter y el panel avisa de que no se ha enviado. El texto sale del campo, el campo se aparta porque la caja ya tiene texto, y el terminal recibe el teclado para que lo envíes cuando Claude Code termine.
+Si el panel no está en un estado que acepte Enter, el texto se pega sin Enter y el panel avisa de que no se ha enviado. Pasa con un permiso que el kit ya ha marcado, con el modo copia, con una máquina que no responde y con Claude Code trabajando sin su caja en pantalla, antes de pegar o justo antes del Enter. Así, un permiso que aparece antes de que el kit lo marque, incluso mientras se pega el texto, no se acepta por error. El texto sale del campo, el campo se aparta porque la caja ya tiene texto, y el terminal recibe el teclado para que lo envíes tú.
 
 ### Pegar sin enviar
 <!-- capability: claude-composer; requirement: pasting-without-enter -->
@@ -1778,6 +1778,11 @@ Después del prefijo, el terminal conserva el teclado, para que un atajo de tmux
 
 En el móvil y la tableta, el campo usa la autocorrección del teclado y pone en mayúscula la primera letra. Intro añade una línea, y el botón de enviar del propio campo envía. Las teclas de la barra, como Esc, llegan a Claude Code sin quitarle el teclado al campo.
 
+### El botón de enviar, en la fila de la caja
+<!-- capability: claude-composer; requirement: the-send-button-sits-on-the-box-s-row -->
+
+En el móvil, el botón de enviar ocupa la fila de la caja de Claude Code que tapa el campo (la última, si el campo tiene varias líneas), a la derecha del texto, sin pasar por encima de las líneas de la caja ni de la conversación. Aun así recoge un toque del tamaño de un dedo, de al menos 32 píxeles de alto centrados en esa fila: un toque un poco por encima del botón, sobre la línea de la caja, también envía.
+
 ### Un borrador por dispositivo y panel
 <!-- capability: claude-composer; requirement: a-draft-per-device-and-pane -->
 
@@ -1786,7 +1791,12 @@ Lo que escribes en el campo se guarda en el dispositivo para cada máquina y pan
 ### Las opciones de un menú se pueden tocar
 <!-- capability: claude-composer; requirement: the-options-of-a-choice-menu-can-be-tapped -->
 
-Cuando Claude Code muestra un menú de opciones (una pregunta, un permiso o la aprobación de un plan), cada opción numerada, con las filas de su descripción, admite un toque o un clic en cualquier dispositivo y escribe su número en el panel, como si pulsaras la tecla. El texto de la opción se sigue leyendo, y al pasar por encima o tocar se marca con un borde suave. En una pregunta de opción múltiple también se puede tocar la fila «Submit» («Next» si quedan partes), que pasa a la siguiente, y las opciones funcionan aunque el cursor de Claude Code esté en esa fila. Las zonas solo aparecen al final de la conversación, nunca mientras miras hacia atrás, y nunca sobre una lista numerada que hayas escrito tú en un mensaje.
+Cuando Claude Code muestra un menú de opciones (una pregunta, un permiso o la aprobación de un plan), cada opción numerada, con las filas de su descripción, admite un toque o un clic en cualquier dispositivo y escribe su número en el panel, como si pulsaras la tecla. El texto de la opción se sigue leyendo, sin nada encima (ver [Las zonas de un menú no se ven](#las-zonas-de-un-menú-no-se-ven)). En una pregunta de opción múltiple también se puede tocar la fila «Submit» («Next» si quedan partes), que pasa a la siguiente, y las opciones funcionan aunque el cursor de Claude Code esté en esa fila. Las zonas solo aparecen al final de la conversación, nunca mientras miras hacia atrás, y nunca sobre una lista numerada que hayas escrito tú en un mensaje.
+
+### Las zonas de un menú no se ven
+<!-- capability: claude-composer; requirement: the-areas-over-a-choice-menu-show-only-on-hover-or-press -->
+
+Las zonas que admiten toques sobre las opciones de un menú, la fila «Submit» o «Next» y las pestañas y flechas de una pregunta no dibujan borde ni fondo: el menú se ve tal como lo pinta Claude Code. En el ordenador, la zona bajo el ratón se tiñe de un color suave, sin borde, y al pulsar el tinte es más intenso. En el móvil, un toque no deja la opción marcada al levantar el dedo. La zona que tiene el foco del teclado conserva su contorno.
 
 ### Las pestañas de una pregunta se pueden tocar
 <!-- capability: claude-composer; requirement: the-tabs-of-a-question-can-be-tapped -->

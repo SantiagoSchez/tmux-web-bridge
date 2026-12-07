@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { afterMarker, composerHides, composerKey, composerShows, ctrlSeq, endsPrefixHold, ERASE_WAIT_MS, eraseKeys, findInputBox, markerSpans, markerView, REMOVAL_MS, removalStep, SEEK_QUIET_MS, seekKeys, startRemoval, tappableMenu, UPLOAD_DIR, uploadedName, uploadName } from '../../shared/composer.js';
+import { afterMarker, composerHides, composerKey, composerRecheckMs, composerShows, composerSubmits, composerYields, ctrlSeq, endsPrefixHold, ERASE_WAIT_MS, eraseKeys, findInputBox, markerSpans, markerView, REMOVAL_MS, removalStep, SEEK_QUIET_MS, seekKeys, startRemoval, tappableMenu, UPLOAD_DIR, uploadedName, uploadName } from '../../shared/composer.js';
 import { keySeq } from '../../shared/keybar.js';
-import { screen } from './fixtures/screen.js';
+import type { PaneState } from '../../shared/types.js';
+import { plainScreen, screen } from './fixtures/screen.js';
 
 test('an empty box: the text area after ❯, nothing in it, the placeholder ignored', () => {
   const rows = screen('2.1.337-empty');
@@ -505,24 +506,63 @@ test('no composer over a question whose cursor is on another option', () => {
   assert.equal(composerShows({ ...claude, rows: screen('2.1.337-question-multi-checked') }), null);
 });
 
-test('a box missing for less than 100 ms never hides the composer, whatever tmux reports', () => {
-  assert.equal(composerHides({ missingMs: 99, resizedMs: Infinity, settled: true }), false);
-  assert.equal(composerHides({ missingMs: 0, resizedMs: 50, settled: false }), false);
+test('a box missing for less than 100 ms never hides the composer', () => {
+  assert.equal(composerHides({ missingMs: 99, resizedMs: Infinity, boxText: false }), false);
+  assert.equal(composerHides({ missingMs: 0, resizedMs: 50, boxText: false }), false);
 });
 
-test('a box missing for 100 ms hides the composer once tmux reports the size the terminal has', () => {
-  assert.equal(composerHides({ missingMs: 100, resizedMs: Infinity, settled: true }), true);
-  assert.equal(composerHides({ missingMs: 100, resizedMs: 40, settled: true }), true);
+test('a box missing for 100 ms hides the composer when the terminal has not changed size for 3 s', () => {
+  assert.equal(composerHides({ missingMs: 100, resizedMs: Infinity, boxText: false }), true);
+  assert.equal(composerHides({ missingMs: 100, resizedMs: 3000, boxText: false }), true);
 });
 
-test('right after a resize the composer holds while tmux still reports the old size', () => {
-  assert.equal(composerHides({ missingMs: 900, resizedMs: 1000, settled: false }), false);
-  assert.equal(composerHides({ missingMs: 2900, resizedMs: 2999, settled: false }), false);
+test('for 3 s after a resize the composer holds: tmux takes the new size, then Claude Code redraws', () => {
+  assert.equal(composerHides({ missingMs: 100, resizedMs: 40, boxText: false }), false);
+  assert.equal(composerHides({ missingMs: 500, resizedMs: 1000, boxText: false }), false);
+  assert.equal(composerHides({ missingMs: 2900, resizedMs: 2999, boxText: false }), false);
 });
 
-test('the hold ends 3 s after the resize, even if tmux never takes the new size', () => {
-  assert.equal(composerHides({ missingMs: 3000, resizedMs: 3000, settled: false }), true);
-  assert.equal(composerHides({ missingMs: 100, resizedMs: Infinity, settled: false }), true);
+test('the hold ends 3 s after the resize, even if the box never shows again', () => {
+  assert.equal(composerHides({ missingMs: 3000, resizedMs: 3000, boxText: false }), true);
+});
+
+test('a box read holding text hides the composer at once, also within the 3 s after a resize: pasted without Enter, typed elsewhere', () => {
+  assert.equal(composerHides({ missingMs: 100, resizedMs: 40, boxText: true }), true);
+  assert.equal(composerHides({ missingMs: 100, resizedMs: Infinity, boxText: true }), true);
+  // A redraw in two parts still gets its 100 ms.
+  assert.equal(composerHides({ missingMs: 99, resizedMs: 40, boxText: true }), false);
+});
+
+test('the composer yields to Claude Code\'s box holding text, read at the terminal\'s size', () => {
+  assert.equal(composerYields({ ...claude, rows: screen('2.1.337-typed') }), true);
+  assert.equal(composerYields({ ...claude, rows: screen('old-box-typed') }), true);
+});
+
+test('the composer does not yield to an empty box, a free-text answer, no box, or a screen it cannot read', () => {
+  assert.equal(composerYields({ ...claude, rows: screen('2.1.337-empty') }), false);
+  assert.equal(composerYields({ ...claude, rows: screen('2.1.337-question-single-free-typed') }), false);
+  assert.equal(composerYields({ ...claude, rows: ['⏺ Leyendo 3 ficheros…', '', '  esc to interrupt'] }), false);
+  assert.equal(composerYields({ ...claude, fits: false, rows: screen('2.1.337-typed') }), false);
+  assert.equal(composerYields({ ...claude, scrolledBack: true, rows: screen('2.1.337-typed') }), false);
+  assert.equal(composerYields({ ...claude, pane: { command: 'claude', inMode: true }, rows: screen('2.1.337-typed') }), false);
+  // Its own send on its way: the box holds the text being sent.
+  assert.equal(composerYields({ ...claude, sending: true, rows: screen('2.1.337-typed') }), false);
+});
+
+test('within the hold after a resize, the composer looks again at the hold\'s end while the box holds nothing it can read', () => {
+  assert.equal(composerRecheckMs({ missingMs: 0, resizedMs: 400, boxText: false }), 2600);
+  assert.equal(composerRecheckMs({ missingMs: 500, resizedMs: 2900, boxText: false }), 100);
+});
+
+test('a box holding text is read again 100 ms after it went missing, also within the hold: no redraw may come to call it', () => {
+  assert.equal(composerRecheckMs({ missingMs: 0, resizedMs: 400, boxText: true }), 100);
+  assert.equal(composerRecheckMs({ missingMs: 60, resizedMs: 400, boxText: true }), 40);
+  assert.equal(composerRecheckMs({ missingMs: 150, resizedMs: 400, boxText: true }), 0);
+});
+
+test('out of the hold, the composer looks again once the box has been missing for 100 ms', () => {
+  assert.equal(composerRecheckMs({ missingMs: 0, resizedMs: Infinity, boxText: false }), 100);
+  assert.equal(composerRecheckMs({ missingMs: 30, resizedMs: 5000, boxText: false }), 70);
 });
 
 /** A key pressed in the composer: plain unless the test says otherwise; code from the letter, as a Latin layout gives it. */
@@ -651,4 +691,44 @@ test('letters, digits and Alt combinations are written in the composer', () => {
 
 test('no composer over a box drawn in a form the panel does not know', () => {
   assert.equal(composerShows({ ...claude, rows: ['┌────────────┐', '│ » hola     │', '└────────────┘'] }), null);
+});
+
+/** A pane the hub polled: Claude Code in `state`, out of copy mode unless the test says otherwise. */
+const polled = (state: PaneState | null, command = 'claude', inMode = false) => ({ state, command, inMode });
+
+test('a composer text to Claude Code working is sent with Enter when its empty box is on screen', () => {
+  assert.equal(composerSubmits(true, polled('busy'), 'y añade un test', plainScreen('2.1.337-empty')), true);
+  assert.equal(composerSubmits(true, polled('busy'), 'y añade un test', plainScreen('2.1.337-after-turn')), true);
+});
+
+test('Claude Code working with a menu on screen gets no Enter: a permission the kit has not marked yet takes the box\'s place', () => {
+  assert.equal(composerSubmits(true, polled('busy'), 'y añade un test', plainScreen('2.1.337-permission')), false);
+  assert.equal(composerSubmits(true, polled('busy'), 'y añade un test', plainScreen('2.1.337-question-single')), false);
+});
+
+test('Claude Code working under the owner\'s numbered message gets Enter: the message is no menu, the empty box is under it', () => {
+  const sent = ['❯ 1. Revisa el login', '  2. Añade tests', '', '● Hecho.', '', '─'.repeat(40), '❯ ', '─'.repeat(40)];
+  assert.equal(composerSubmits(true, polled('busy'), 'y el 3 también', sent), true);
+});
+
+test('Claude Code working without its box on screen gets no Enter', () => {
+  assert.equal(composerSubmits(true, polled('busy'), 'y añade un test', ['⏺ Leyendo 3 ficheros…', '', '  esc to interrupt']), false);
+  assert.equal(composerSubmits(true, polled('busy'), 'y añade un test', []), false);
+});
+
+test('Claude Code working gets no Enter in copy mode, for an empty text or a paste asked without Enter', () => {
+  const box = plainScreen('2.1.337-empty');
+  assert.equal(composerSubmits(true, polled('busy', 'claude', true), 'y añade un test', box), false);
+  assert.equal(composerSubmits(true, polled('busy'), '   ', box), false);
+  assert.equal(composerSubmits(false, polled('busy'), 'y añade un test', box), false);
+});
+
+test('a shell the kit marks as working gets no Enter, even with a box drawn on screen', () => {
+  assert.equal(composerSubmits(true, polled('busy', 'zsh'), 'borra la carpeta build', plainScreen('2.1.337-empty')), false);
+});
+
+test('Claude Code waiting or finished gets Enter whatever the screen read, and a pane the hub does not know gets none', () => {
+  for (const state of ['claude', 'done'] as const) assert.equal(composerSubmits(true, polled(state), 'revisa los tests', []), true, state);
+  for (const state of ['question', 'attention', 'ssh', null] as const) assert.equal(composerSubmits(true, polled(state), 'revisa los tests', plainScreen('2.1.337-empty')), false, String(state));
+  assert.equal(composerSubmits(true, null, 'revisa los tests', plainScreen('2.1.337-empty')), false);
 });
