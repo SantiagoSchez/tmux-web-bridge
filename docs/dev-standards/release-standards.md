@@ -4,7 +4,7 @@ How the hub is deployed and how a release is cut. The principles in [base-standa
 
 ## Deployment
 
-Every push to `master`, the merge of a pull request included, deploys the hub automatically: `.github/workflows/deploy.yml` runs `deploy/docker/deploy.sh` on a self-hosted runner labelled `twb`. It takes under a minute; follow it with `gh run watch <run-id> --exit-status`, the id from `gh run list --workflow deploy --limit 1` (without the id, `gh run watch` fails outside a terminal; without `--exit-status`, it exits 0 when the deploy fails).
+Every push to `master`, the merge of a pull request included, deploys the hub automatically: `.github/workflows/deploy.yml` runs `deploy/docker/deploy.sh` on a self-hosted runner labelled `twb`. It takes under a minute; follow it with `gh run watch <run-id> --exit-status`, the id of the merge commit's run from `gh run list --workflow deploy --commit <merge commit>`, which shows a few seconds after the push. Without the id, `gh run watch` fails outside a terminal; without `--exit-status`, it exits 0 when the deploy fails; on a run already completed, an earlier one, it exits at once.
 
 That runner is registered in this repository and runs on the host of the owner's hub, so only that hub deploys. A clone or a fork has no runner with the label: a push there deploys nothing. Other hubs update by hand, as the README's «Actualizaciones» says.
 
@@ -15,11 +15,13 @@ A push that only touches the paths under `paths-ignore` in that workflow deploys
 The workflow also runs by hand (`workflow_dispatch`) on any branch, and `actions/checkout` takes the branch of the run. So the owner can try a pull request on their hub during the human review (step 9 of the [mandatory task steps](../../.claude/rules/ka-mandatory-steps.md)), before the merge:
 
 ```bash
+gh run list --workflow deploy --limit 1   # note the latest run's id, before the dispatch
 gh workflow run deploy --ref <branch>   # the hub runs the branch
-gh run list --workflow deploy --branch <branch> --event workflow_dispatch --limit 1   # its run id; it shows a few seconds after the dispatch
+gh run list --workflow deploy --event workflow_dispatch --branch <branch> --limit 1   # repeat until its id is larger than the one noted
 gh run watch <run-id> --exit-status
-gh workflow run deploy --ref master     # back to master, followed the same way
 ```
+
+Going back is the same with `--ref master`. Run ids only grow, so a larger id is the run this dispatch started; taking the latest run as it is may give the previous one, which `gh run watch` reports as finished at once.
 
 The agent asks the owner with `AskUserQuestion` before each branch deploy and before deploying `master` back, every time: other work may be running in parallel, and the deploy replaces what the hub runs. An earlier yes never counts for the next one.
 
