@@ -105,7 +105,7 @@
 
 - [x] 11.1 Run `/ka:update-features composer-cedes-box-for-menus` for the `claude-composer` requirements the change adds and modifies and the modified `terminal-touch` requirement. Done: five new sections in the «Campo de texto propio» area of `docs/FEATURES.md` (before «El ajuste que apaga el campo»), and the bodies of «Cómo recibe el servidor central lo que envías» and «Enlaces, escritura y selección siguen igual» rewritten
 - [x] 11.2 Run `ka features-check --strict` and verify that it exits 0. Done: exit 0, 318 sections verified
-- [ ] 11.3 Commit the catalogue with `/ka:commit`
+- [x] 11.3 Commit the catalogue with `/ka:commit`. Done: a9f9740
 
 ## 12. Green E2E pipeline run
 
