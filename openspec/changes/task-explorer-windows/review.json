@@ -1,0 +1,27 @@
+{
+  "version": 1,
+  "pr": null,
+  "budget": {
+    "maxRounds": 3,
+    "extensions": [],
+    "resets": []
+  },
+  "rounds": [],
+  "findings": [],
+  "escapes": [
+    {
+      "id": "E01",
+      "source": "manual",
+      "finding": null,
+      "path": "web/src/components/TaskExplorer.tsx",
+      "line": 554,
+      "commit": "be62dd52eaac659cedb4ba5c76e9d76d02363bbc",
+      "pr": 160,
+      "reason": "A tap outside, Escape or a drag on a card whole closes the whole explorer instead of going back to the columns",
+      "round": null,
+      "category": null,
+      "at": "2026-12-07T00:56:05.800Z"
+    }
+  ],
+  "outcome": null
+}
