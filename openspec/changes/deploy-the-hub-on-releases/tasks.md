@@ -37,12 +37,15 @@
 
 ## 5. Document the deployment on releases
 
-- [ ] 5.1 `docs/dev-standards/release-standards.md`: «Deployment» says the hub deploys on the push of a release tag and by hand, never on a merge, and who has the runner; «Trying a branch before the merge» says the before-human-review action offers it, restores the latest release (not `master`), and that the `afterMerge` action returns the hub to the latest release after the merge; its caveats lose the ones about pushes to `master` and `paths-ignore`; «Cutting a release» says the tag also deploys the hub, and follows both runs by id with `--exit-status`.
-- [ ] 5.2 `docs/dev-standards/base-standards.md`, «Workflow»: the human review line and paragraph refer to the before-human-review action, not to a rule of `openspec/config.yaml`.
-- [ ] 5.3 `AGENTS.md`: the release standards' row says what a release deploys, and the instruction to propose a release no longer waits for a deploy after the merge.
-- [ ] 5.4 The Shipping lines of `docs/dev-standards/host-kit-standards.md` and `docs/dev-standards/browser-extension-standards.md`, and `browser-extension/README.md`: say what a release deploys instead of what a push deploys.
-- [ ] 5.5 Verify with `grep -rn -i -E "push to .?master|paths-ignore|deploys nothing"` over the tracked documents outside the archive that no line still describes a deploy on a push, and run `ka docs-check`; it passes. Check that no text names a machine, project or address of the owner.
-- [ ] 5.6 Commit the group with `/ka:commit`.
+- [x] 5.1 `docs/dev-standards/release-standards.md`: «Deployment» says the hub deploys on the push of a release tag and by hand, never on a merge, and who has the runner; «Trying a branch before the merge» says the before-human-review action offers it, restores the latest release (not `master`), and that the `afterMerge` action returns the hub to the latest release after the merge; its caveats lose the ones about pushes to `master` and `paths-ignore`; «Cutting a release» says the tag also deploys the hub, and follows both runs by id with `--exit-status`.
+  - Rewritten: «Deployment», a new «Following a deploy run» (the id after a tag push and after a dispatch, shared by the other sections), «Trying a branch before the merge», «Versions» (the owner's hub runs a fix only once released) and «Cutting a release» (both workflows, and how to redeploy a tag whose deploy failed).
+- [x] 5.2 `docs/dev-standards/base-standards.md`, «Workflow»: the human review line and paragraph refer to the before-human-review action, not to a rule of `openspec/config.yaml`.
+  - Done in the merge of 3.2.
+- [x] 5.3 `AGENTS.md`: the release standards' row says what a release deploys, and the instruction to propose a release no longer waits for a deploy after the merge.
+- [x] 5.4 The Shipping lines of `docs/dev-standards/host-kit-standards.md` and `docs/dev-standards/browser-extension-standards.md`, and `browser-extension/README.md`: say what a release deploys instead of what a push deploys.
+- [x] 5.5 Verify with `grep -rn -i -E "push to .?master|paths-ignore|deploys nothing"` over the tracked documents outside the archive that no line still describes a deploy on a push, and run `ka docs-check`; it passes. Check that no text names a machine, project or address of the owner.
+  - `git grep` finds only lines that state the new behaviour («A merge into master deploys nothing», the `afterMerge` action). `ka docs-check`: no dead reference. The diff names no machine, project or address of the owner.
+- [x] 5.6 Commit the group with `/ka:commit`.
 
 ## 6. Run tests, typecheck and lint
 <!-- ka-step: 4 -->

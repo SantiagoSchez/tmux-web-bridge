@@ -80,6 +80,6 @@ pnpm --filter browser-extension typecheck
 pnpm --filter browser-extension test
 ```
 
-Sus cambios no despliegan el servidor central (`browser-extension/**` está en los `paths-ignore` de `deploy.yml`), y la imagen de Docker no la construye.
+Sus cambios no llegan al servidor central: la imagen de Docker no construye la extensión, y el panel solo se despliega con cada release.
 
 Para probarla en un navegador headless contra un hub local, `TWB_EXTRA_HOSTS='http://127.0.0.1/*' pnpm --filter browser-extension build` concede de antemano el permiso del hub: un navegador sin pantalla no puede contestar al aviso de permisos.
