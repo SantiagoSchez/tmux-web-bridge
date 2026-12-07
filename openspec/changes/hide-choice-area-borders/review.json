@@ -1,0 +1,27 @@
+{
+  "version": 1,
+  "pr": null,
+  "budget": {
+    "maxRounds": 3,
+    "extensions": [],
+    "resets": []
+  },
+  "rounds": [],
+  "findings": [],
+  "escapes": [
+    {
+      "id": "E01",
+      "source": "manual",
+      "finding": null,
+      "path": "web/src/styles.css",
+      "line": 1940,
+      "commit": "b24c579cf9f4ad16aa153f034cc360bb3396a31c",
+      "pr": 161,
+      "reason": "The tap areas over a choice menu draw a border at all times, so the owner sees boxes over Claude Code's menu",
+      "round": null,
+      "category": null,
+      "at": "2026-12-07T07:54:55.909Z"
+    }
+  ],
+  "outcome": null
+}
