@@ -304,15 +304,24 @@ for f in "$HOME/.scripts/tmux-window-title.sh" "$HOME/.scripts/tmux-spaces.sh" "
 done
 
 s="$cdir/settings.json"
-uses='([.hooks[]?[]?.hooks[]?.command // ""] | any(test("tmux-window-title\\.sh"))) or ((.statusLine.command // "") | test("tmux-web-bridge"))'
-if [ -f "$s" ] && command -v jq >/dev/null 2>&1 && jq -e "$uses" "$s" >/dev/null 2>&1; then
+# El permiso para renombrar la ventana se quita solo si lo puso el kit (lo apunta install.sh).
+rule='Bash(tmux rename-window:*)'
+perm=
+[ -f "$conf/claude-rename-permission" ] && perm=1
+uses='([.hooks[]?[]?.hooks[]?.command // ""] | any(test("tmux-window-title\\.sh"))) or ((.statusLine.command // "") | test("tmux-web-bridge")) or ($perm != "" and ((.permissions.allow // []) | any(. == $rule)))'
+if [ -f "$s" ] && command -v jq >/dev/null 2>&1 && jq -e --arg perm "$perm" --arg rule "$rule" "$uses" "$s" >/dev/null 2>&1; then
   if shared "$s"; then
     left "$s es compartido (dotfiles): se dejan los hooks y la status line del kit"
     keep="$s"
   else
     t=$(mktemp)
-    jq --arg old "$old" '
-      (if .hooks then .hooks |= (with_entries(.value |= map(select(((.hooks // []) | map(.command // "") | any(test("tmux-window-title\\.sh"))) | not))) | with_entries(select(.value | length > 0))) else . end)
+    jq --arg old "$old" --arg perm "$perm" --arg rule "$rule" '
+      (if $perm != "" and ((.permissions.allow // null) | type) == "array" then
+        .permissions.allow -= [$rule]
+        | (if .permissions.allow == [] then del(.permissions.allow) else . end)
+        | (if .permissions == {} then del(.permissions) else . end)
+      else . end)
+      | (if .hooks then .hooks |= (with_entries(.value |= map(select(((.hooks // []) | map(.command // "") | any(test("tmux-window-title\\.sh"))) | not))) | with_entries(select(.value | length > 0))) else . end)
       | (if ((.statusLine.command // "") | test("tmux-web-bridge")) or ($old != "" and ((.statusLine.command // "") | test("scripts/statusline\\.sh"))) then del(.statusLine) else . end)
       | (if .hooks == {} then del(.hooks) else . end)' "$s" > "$t" && put "$s" "$t" && echo "Quitados los hooks y la status line del kit de $s (copia: $s.bak.$stamp)"
   fi

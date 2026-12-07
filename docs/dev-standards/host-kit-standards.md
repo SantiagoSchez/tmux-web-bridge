@@ -15,7 +15,7 @@ The conventions of the `host-kit` layer (host-kit/**, server/src/kit.ts, scripts
 
 ## Structure
 
-- What the kit touches outside the clone, and nothing else (README, «Qué toca el kit»): a marked block in `~/.tmux.conf` (or `~/.config/tmux/tmux.conf` when only that exists); the hooks and `statusLine` in `<claude dir>/settings.json`; `~/.config/tmux-web-bridge/` (`notify.env`, `claude-dir`, `browser-extension`); `~/.local/share/tmux-web-bridge/browser-extension`; and the clone's own `post-merge`, `post-rewrite` and `post-checkout` hooks with a repo-local `core.hooksPath`.
+- What the kit touches outside the clone, and nothing else (README, «Qué toca el kit»): a marked block in `~/.tmux.conf` (or `~/.config/tmux/tmux.conf` when only that exists); the hooks and `statusLine` in `<claude dir>/settings.json`, and there the rule `Bash(tmux rename-window:*)` in `permissions.allow` when it is missing and the kit never added it before (the uninstall removes it only then); `~/.config/tmux-web-bridge/` (`notify.env`, `claude-dir`, `browser-extension`, `claude-rename-permission`, which says the kit added that rule); `~/.local/share/tmux-web-bridge/browser-extension`; and the clone's own `post-merge`, `post-rewrite` and `post-checkout` hooks with a repo-local `core.hooksPath`.
 
 ## Boundaries
 
