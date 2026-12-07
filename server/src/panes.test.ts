@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { paneAt, runsClaudeCode, terminalActions, windowFits } from '../../shared/panes.js';
+import { paneAt, runsClaudeCode, terminalActions, windowFits, windowSize } from '../../shared/panes.js';
 import type { PaneInfo, WindowInfo } from '../../shared/types.js';
 
 /** A window of panes at [left, top, width, height]; the first one is the active one. */
@@ -53,6 +53,12 @@ test('a window fits while its panes stay inside the terminal; a zoomed one by it
   assert.equal(windowFits(win([[0, 0, 40, 24], [41, 0, 40, 24]]), 80, 24), false);
   assert.equal(windowFits(win([[0, 0, 80, 25]]), 80, 24), false);
   assert.equal(windowFits(win([[0, 0, 80, 24], [81, 0, 40, 24]], true), 80, 24), true);
+});
+
+test("a window's size is the right and bottom edge of its panes; a zoomed one's is its active pane's", () => {
+  assert.deepEqual(windowSize(win([[0, 0, 40, 24], [41, 0, 39, 12], [41, 13, 39, 11]])), { width: 80, height: 24 });
+  assert.deepEqual(windowSize(win([[0, 0, 53, 19]])), { width: 53, height: 19 });
+  assert.deepEqual(windowSize(win([[0, 0, 80, 24], [81, 0, 40, 30]], true)), { width: 80, height: 24 });
 });
 
 test('a window smaller than the terminal sits at its top left corner', () => {

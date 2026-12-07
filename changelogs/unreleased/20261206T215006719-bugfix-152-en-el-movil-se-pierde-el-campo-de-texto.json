@@ -1,0 +1,8 @@
+{
+  "type": "added",
+  "scope": "web",
+  "description": "Añadido que las opciones de las preguntas y los permisos de Claude Code se puedan tocar o pulsar con el ratón, igual que las pestañas de una pregunta de varias partes; la opción «Type something» se escribe en el campo de texto propio, que muestra lo que ya tuviera para cambiarlo y lo sustituye entero al enviar",
+  "issue": "152",
+  "breaking": false,
+  "pr": "161"
+}

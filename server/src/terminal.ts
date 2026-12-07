@@ -68,6 +68,8 @@ export function openTerminal(ws: WebSocket, host: HostMonitor, params: TerminalP
       const args = clientName ? ['switch-client', '-E', '-c', clientName, '-t', `=${name}:${window}`] : ['select-window', '-t', `=${name}:${window}`];
       if (pane && /^%\d+$/.test(pane)) args.push(';', 'select-pane', '-t', pane);
       await host.exec.run(args);
+      // This client is the window's latest now: tmux gives it the terminal's size, which the panel needs to know.
+      host.refreshSoon();
     } catch (err) {
       console.warn(`[terminal] no se pudo cambiar ${name} a ${window}: ${(err as Error).message}`);
       clientName = null;
@@ -75,6 +77,8 @@ export function openTerminal(ws: WebSocket, host: HostMonitor, params: TerminalP
   };
 
   host.liveWebSessions.add(name);
+  // Attaching resizes the window to this terminal: the panel places the composer by the window's size.
+  host.refreshSoon();
   if (params.clientId) conns.terminalDelta(params.clientId, +1);
 
   // Backpressure: stop reading from the pty while the browser is behind.
@@ -112,7 +116,11 @@ export function openTerminal(ws: WebSocket, host: HostMonitor, params: TerminalP
     // The app checks the socket is still alive when it comes back to the front.
     if (msg.t === 'ping') ws.send(JSON.stringify({ t: 'pong' }));
     else if (msg.t === 'i' && typeof msg.d === 'string') term.write(msg.d);
-    else if (msg.t === 'r') term.resize(clamp(msg.cols, 10, 500), clamp(msg.rows, 4, 300));
+    else if (msg.t === 'r') {
+      term.resize(clamp(msg.cols, 10, 500), clamp(msg.rows, 4, 300));
+      // The window takes the new size: read it again soon, not at the next poll (the phone keyboard's composer waits for it).
+      host.refreshSoon();
+    }
     else if (msg.t === 'sel' && /^@\d+$/.test(msg.window)) void retarget(msg.window, msg.pane);
   });
 

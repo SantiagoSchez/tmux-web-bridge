@@ -26,10 +26,17 @@ function shownPanes(window: WindowInfo): PaneInfo[] {
  * an offset the panel does not know, so nothing on screen can be placed by the panes' geometry.
  */
 export function windowFits(window: WindowInfo, cols: number, rows: number): boolean {
-  const shown = shownPanes(window);
-  const width = Math.max(0, ...shown.map((p) => p.left + p.width));
-  const height = Math.max(0, ...shown.map((p) => p.top + p.height));
+  const { width, height } = windowSize(window);
   return width <= cols && height <= rows;
+}
+
+/**
+ * The window's size as tmux last reported it: the right and bottom edge of the panes the terminal
+ * shows. Right after the terminal changes size it is still the old one, until the hub polls again.
+ */
+export function windowSize(window: WindowInfo): { width: number; height: number } {
+  const shown = shownPanes(window);
+  return { width: Math.max(0, ...shown.map((p) => p.left + p.width)), height: Math.max(0, ...shown.map((p) => p.top + p.height)) };
 }
 
 /**
