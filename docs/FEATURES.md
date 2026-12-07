@@ -566,7 +566,7 @@ El clic solo sale cuando tmux tiene el ratón activado (`mouse on`, como lo deja
 ### Enlaces, escritura y selección siguen igual
 <!-- capability: terminal-touch; requirement: a-tap-on-a-link-or-while-typing-sends-no-click -->
 
-Un toque en un enlace lo abre y no hace clic. Mientras escribes en el terminal, con el teclado fuera y el terminal al final, un toque en la línea que escribes lleva el cursor a ese punto, también justo después de cargar la página, y no hace clic. Escribir en el [campo de texto propio](#campo-de-texto-propio) no cuenta como escribir en el terminal: un toque en la conversación, fuera del campo, hace clic en ella como con el teclado guardado, no envía flechas y el teclado sigue en el campo. Si tienes texto seleccionado con una pulsación larga, el siguiente toque solo quita la selección.
+Un toque en un enlace lo abre y no hace clic. Mientras escribes en el terminal, con el teclado fuera y el terminal al final, un toque en la línea que escribes lleva el cursor a ese punto, también justo después de cargar la página, y no hace clic. Con la caja de Claude Code en pantalla, eso vale solo dentro de la caja y sus líneas: un toque fuera de ella hace lo mismo que con el teclado guardado, así que tocar una fila del menú de comandos o de archivos que Claude Code abre encima de la caja la elige. Escribir en el [campo de texto propio](#campo-de-texto-propio) no cuenta como escribir en el terminal: un toque en la conversación, fuera del campo, hace clic en ella como con el teclado guardado, no envía flechas y el teclado sigue en el campo. Si tienes texto seleccionado con una pulsación larga, el siguiente toque solo quita la selección.
 
 ### Dos toques seguidos hacen un solo clic
 <!-- capability: terminal-touch; requirement: a-quick-second-tap-sends-no-click -->
@@ -1809,6 +1809,36 @@ Cuando una pregunta de Claude Code tiene varias partes, su fila de pestañas (`�
 
 Cuando el cursor de una pregunta está en la opción que admite texto («Type something»), el campo sale encima de esa opción, en las mismas condiciones que sobre la caja. En el móvil basta con tocar la opción. El campo empieza con lo que la opción ya tenga escrito, aunque se escribiera desde el terminal, o con el borrador de esa respuesta. Al enviar, el panel vacía la opción, escribe en ella el texto del campo y, en una pregunta de opción única, pulsa Enter para elegirla; en una de opción múltiple solo escribe el texto, que la marca. Si la opción no se puede vaciar en un segundo, no se pega nada, el panel avisa de que no se ha podido sustituir la respuesta y el campo conserva el texto. Al mover el cursor a otra opción, el campo se oculta y guarda lo escrito para cuando vuelvas.
 
+### El campo deja la caja a los menús de Claude Code
+<!-- capability: claude-composer; requirement: the-composer-cedes-the-box-to-claude-code-s-menus -->
+
+Claude Code abre un menú de comandos al escribir `/` al principio de su caja y uno de archivos al escribir `@`. El campo le deja la caja para que los uses: un `/` con el campo vacío, o un `@` al final del texto con el campo vacío o detrás de un espacio o un salto de línea, pasa lo que habías escrito a la caja sin enviarlo y escribe después el carácter como una tecla, así que el menú se abre. El campo se vacía, con su borrador, y se aparta, y el teclado pasa al terminal, en el ordenador y en el móvil: lo que tecleas a continuación filtra el menú. Si la caja ya tiene un adjunto, como `[Image #1]`, el texto y el `@` quedan detrás de él.
+
+### Qué se queda en el campo
+<!-- capability: claude-composer; requirement: only-a-typed-menu-character-cedes-the-box -->
+
+Solo un `/` o un `@` tecleados en esos sitios abren el menú. Se quedan en el campo como texto normal:
+
+- un `/` después de texto, como en una ruta («mira /»), y un `/` con un adjunto en la caja, porque Claude Code solo abre los comandos al principio de su caja y el adjunto va delante;
+- un `@` pegado a una palabra, como en un correo («ana@»), con texto detrás del cursor o con texto seleccionado;
+- un `/` o un `@` sobre la respuesta libre de una pregunta o mientras un envío está en camino;
+- lo que no se ha tecleado: un texto pegado o soltado en el campo, el dictado y lo que escriben los scratchpads.
+
+### Lo que tecleas mientras tanto llega en orden
+<!-- capability: claude-composer; requirement: keys-typed-while-the-composer-cedes-keep-their-order -->
+
+Mientras el texto y el carácter van hacia Claude Code, el campo sigue tapando la caja hasta que responde el servidor central, sin el límite de unos segundos de un envío, y se queda con lo que tecleas: las letras y las teclas que van a Claude Code, como Esc, Tab, Ctrl con una letra o Enter, también en el móvil. Después las manda al terminal detrás del carácter y en el orden en que las tecleaste, así que «revisa @src» seguido de Tab llega tal cual aunque la red vaya lenta. El prefijo de tmux sale en el acto. Si se está quitando un adjunto, el campo espera a que se vaya y no pega nada si no se va. Si el pegado falla, por ejemplo con la máquina sin conexión, el panel muestra el error, no llega nada al panel y el campo recupera el texto, el carácter y las letras tecleadas entretanto.
+
+### Si cambias de panel, no se escribe en ninguno
+<!-- capability: claude-composer; requirement: a-cede-that-ends-on-another-pane-types-nowhere -->
+
+Si abres otro panel antes de que responda el servidor central, lo que tecleaste mientras tanto no llega a ningún panel: las letras se quedan en el borrador del panel en el que estabas escribiendo. El campo del panel nuevo conserva su propio borrador.
+
+### El campo vuelve cuando la caja se vacía
+<!-- capability: claude-composer; requirement: the-composer-stays-aside-until-the-box-has-held-text -->
+
+Después de dejar la caja, el campo no vuelve mientras Claude Code aún no ha dibujado el carácter en ella, aunque la red vaya lenta: espera a ver la caja con texto, o tres segundos como mucho, y entretanto tus letras siguen llegando al terminal. A partir de ahí reaparece, vacío, cuando la caja se queda vacía: al enviar el comando o al borrar el carácter en el terminal.
+
 ### El ajuste que apaga el campo
 <!-- capability: claude-composer; requirement: the-preference-turns-the-composer-off -->
 
@@ -1817,7 +1847,7 @@ Ajustes ofrece «Campo de texto propio» para cada dispositivo, encendido hasta 
 ### Cómo recibe el servidor central lo que envías
 <!-- capability: claude-composer; requirement: the-paste-route -->
 
-El servidor central recibe el texto del campo para un panel en una sola petición y responde si ha pulsado Enter. Rechaza una máquina que no existe, un panel mal indicado o un texto vacío o de más de 20.000 caracteres, avisa si el panel ya no existe o si la máquina no ha podido pegarlo, y en ningún caso guarda el texto en sus registros.
+El servidor central recibe el texto del campo para un panel en una sola petición y responde si ha pulsado Enter. La petición puede llevar además una tecla de menú, `/` o `@`: el servidor central la escribe como una tecla pulsada justo después del pegado, fuera de él y sin Enter, para que Claude Code abra su menú. Rechaza una máquina que no existe, un panel mal indicado, un texto vacío o de más de 20.000 caracteres, y una tecla distinta de esas dos o pedida con Enter. Avisa si el panel ya no existe o si la máquina no ha podido pegarlo, y en ningún caso guarda el texto en sus registros: solo anota la tecla.
 
 ## Versión del servidor central
 

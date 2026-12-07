@@ -97,21 +97,21 @@
 - [x] 10.1 Run `/opsx:verify` and fix what it reports through the artifacts. Done at c2be336: `openspec validate` passes; the five added or modified requirements of `claude-composer` and the modified one of `terminal-touch` map to `shared/composer.ts` (`menuCede`, `composerShows`'s `ceding`), `Composer.tsx` (`cedeOn`, `cede`), `TerminalView.tsx` (`composerCeded`, `boxSeen`), `server/src/paste.ts` (`pasteRequestOf`, the key in `pasteIntoPane`) and `shared/tap.ts`; D1 to D6 followed; no critical issue or warning. One suggestion: «Right after an X» rests on `Composer.cede` awaiting `removed()` and is neither tested (the web layer has no tests) nor exercised in 7.1. Again after the adversarial review's fix, at a1b61a4: `openspec validate` warned that «Keys typed while the composer cedes keep their order» passed 500 characters, so the pane switch became its own requirement, «A cede that ends on another pane types nowhere» (`TerminalView.composerCeded`'s `openPane` check, `Composer.cede`'s `hand`), and the keys requirement was shortened; the held keys map to `cedeKey` and `cededKeys` with their tests; no critical issue or warning. Again after the fix of R2-01: valid; «A hub slower than a send» maps to `composerSend('cede')` and `Composer.cede`, checked in 7.11; D4 followed; no issue
 - [x] 10.2 Run `/ka:adversarial-review composer-cedes-box-for-menus`: it applies because the change has a spec delta. Record it with `ka review-rounds record <file> --source pre-pr`, ask its questions, and fix its blockers through the artifacts. Done at c2be336, recorded as round 1 (pre-pr): two blockers, R1-01 (a cede read the shared composer ref, so after a pane switch another pane's draft reached the terminal) and R1-02 (keys for Claude Code went before the paste, Enter was dropped); no question. Fixed through the spec delta (two scenarios), D4 and tasks 7.5 to 7.9, committed in a1b61a4; the nitpick on `cedeTimer` fixed with them. The suggestion R1-03 waits for the evaluator
 - [x] 10.3 Open the pull request with `/ka:commit --pr`. Done: PR #170
-- [ ] 10.4 Run `/ka:review-pr` in rounds until `ka review-rounds gate` passes, and send the pending suggestions to `ka-evaluator`
+- [x] 10.4 Run `/ka:review-pr` in rounds until `ka review-rounds gate` passes, and send the pending suggestions to `ka-evaluator`. Done: round 1 (full, d6a102f) found R2-01, the cede's cover ending after 5 s, fixed through the artifacts in 5b23e43; round 2 (incremental, e6005f2) found no blocker and the gate passed on e6005f2. `ka-evaluator` scored R3-01 7 and R2-02 5, listed in the final review comment, and R1-03 and R3-02 4, dropped; none reached 8
 
 ## 11. Update the feature catalogue
 
 <!-- ka-step: 7 -->
 
-- [ ] 11.1 Run `/ka:update-features composer-cedes-box-for-menus` for the `claude-composer` requirements the change adds and modifies and the modified `terminal-touch` requirement
-- [ ] 11.2 Run `ka features-check --strict` and verify that it exits 0
+- [x] 11.1 Run `/ka:update-features composer-cedes-box-for-menus` for the `claude-composer` requirements the change adds and modifies and the modified `terminal-touch` requirement. Done: five new sections in the «Campo de texto propio» area of `docs/FEATURES.md` (before «El ajuste que apaga el campo»), and the bodies of «Cómo recibe el servidor central lo que envías» and «Enlaces, escritura y selección siguen igual» rewritten
+- [x] 11.2 Run `ka features-check --strict` and verify that it exits 0. Done: exit 0, 318 sections verified
 - [ ] 11.3 Commit the catalogue with `/ka:commit`
 
 ## 12. Green E2E pipeline run
 
 <!-- ka-step: 8 -->
 
-- [ ] 12.1 The project has no E2E suite, so this step does not apply. Record it here
+- [x] 12.1 The project has no E2E suite, so this step does not apply. Record it here. Done: recorded, the project has no E2E suite
 
 ## 13. Human review
 
