@@ -146,13 +146,15 @@ A change of scope the owner asked for during the human review (`ka review-rounds
 - [x] 13.1 Run the before-human-review action `Deploy the branch on the hub` (`ka scope` says whether it applies).
   - at 54d9a4d: applies; the owner said yes. `gh workflow run deploy --ref chore/harness-update` started a `workflow_dispatch` run of the branch at that commit, with a larger id than the latest run; `gh run watch <id> --exit-status` exited 0 (deploy in 31s).
   - at 3dc2c6f: applies (group 7 changed the hub's code); the owner said yes again. A `workflow_dispatch` run of the branch at that commit, with a larger id than the latest run, exited 0 under `gh run watch <id> --exit-status` (deploy in 1m11s).
-- [ ] 13.2 Ask the user who reviews the pull request, and record the approval or that the user takes it as good.
+- [x] 13.2 Ask the user who reviews the pull request, and record the approval or that the user takes it as good.
   - At 54d9a4d the owner chose to review it, and asked for the branch's line in the sidebar (group 7) as part of this pull request.
+  - At 3dc2c6f, deployed on the hub, the owner checked the branch's line and approved the pull request.
 
 ## 14. features-check before the archive
 <!-- ka-step: 10 -->
 
-- [ ] 14.1 Run `ka features-check --strict` right before `/opsx:archive`; it exits 0.
+- [x] 14.1 Run `ka features-check --strict` right before `/opsx:archive`; it exits 0.
+  - Exits 0: 313 sections in sync.
 
 ## Workflow follow-up
 

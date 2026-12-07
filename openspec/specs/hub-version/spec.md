@@ -1,4 +1,10 @@
-## ADDED Requirements
+# hub-version Specification
+
+## Purpose
+
+What the footer at the bottom of the side list says about the code the hub runs: its version, the date of that version's release, and the branch it was deployed from when it does not run a release, so that the owner knows what they are trying.
+
+## Requirements
 
 ### Requirement: The sidebar names the branch the hub runs
 
