@@ -16,7 +16,7 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import type { ClaudeImageResult, HostInfo, PaneInfo, SessionInfo, TrelloCardUrl, WindowInfo } from '../../../shared/types';
 import { cleanCopy } from '../../../shared/copy';
 import { arrowsTo, questionTabs } from '../../../shared/choices';
-import { CEDE_HOLD_MS, type InputBox, RESIZE_HOLD_MS, composerHides, composerRecheckMs, composerShows, composerYields, ctrlSeq, endsPrefixHold, markerSpans, markerView, type Removal, type RemovalScreen, removalStep, startRemoval, tappableMenu } from '../../../shared/composer';
+import { CEDE_HOLD_MS, type InputBox, RESIZE_HOLD_MS, composerHides, composerRecheckMs, composerShows, composerYields, ctrlSeq, endsPrefixHold, findInputBox, markerSpans, markerView, type Removal, type RemovalScreen, removalStep, startRemoval, tappableMenu } from '../../../shared/composer';
 import { paneAt, runsClaudeCode, terminalActions, windowFits, windowSize } from '../../../shared/panes';
 import { hyperlinkTarget } from '../../../shared/paths';
 import { AT_END, scrollBack } from '../../../shared/scroll-back';
@@ -1145,12 +1145,15 @@ export function TerminalView({ host, session, window, pane, above }: Props) {
           tap: (x, y) => {
             const { col, row } = cellAt(box.current!, term, x, y);
             const link = linkAt(term, col, row);
+            const seen = boxSeen.current;
+            const at = row - term.buffer.active.viewportY;
             const action = tapAction({
               onLink: !!link,
               typing: document.activeElement === input.current && keyboardShown() && atEnd.current,
               atEnd: atEnd.current,
               mouse: term.modes.mouseTrackingMode !== 'none',
               sinceClick: performance.now() - clickedAt,
+              outsideBox: !!seen && (at < seen.top || at > seen.bottom || col < seen.left || col > seen.right),
             });
             if (action.kind === 'link' && link) return link.activate(new MouseEvent('click'), link.text);
             if (action.kind === 'click') {
@@ -1571,6 +1574,7 @@ export function TerminalView({ host, session, window, pane, above }: Props) {
     });
   const detect = () => {
     screenSeen.current = null;
+    boxSeen.current = null;
     const term = termRef.current;
     const el = box.current;
     const m = main.current;
@@ -1598,6 +1602,9 @@ export function TerminalView({ host, session, window, pane, above }: Props) {
       }
       rows.push(row);
     }
+    // Claude Code's box, empty or holding text, with the rule above and the one below it.
+    const anyBox = runsClaudeCode(pane) ? findInputBox(rows) : null;
+    if (anyBox) boxSeen.current = { top: pane.top + anyBox.top - 1, bottom: pane.top + anyBox.top + anyBox.height, left: pane.left, right: pane.left + pane.width - 1 };
     // Claude Code's cursor, where tmux puts the terminal's: relative to the pane, null outside it.
     const cy = buf.cursorY - pane.top;
     const cx = buf.cursorX - pane.left;
@@ -1698,6 +1705,11 @@ export function TerminalView({ host, session, window, pane, above }: Props) {
 
   /** What the last `detect` saw for a removal: the pane, its box's markers and their cells, and Claude Code's cursor. */
   const screenSeen = useRef<RemovalScreen | null>(null);
+  /**
+   * Where the last `detect` found Claude Code's input box, empty or not, in rows and columns of the screen:
+   * its rules included, across its pane. A tap outside it while typing on the terminal clicks (tapAction).
+   */
+  const boxSeen = useRef<{ top: number; bottom: number; left: number; right: number } | null>(null);
   /** The removal of an attachment on its way (D2, D3 of the composer's attachments), decided by `removalStep`. */
   const removal = useRef<Removal | null>(null);
   const removalTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);

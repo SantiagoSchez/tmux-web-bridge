@@ -2,7 +2,7 @@
 
 ## Why
 
-With the composer on, Claude Code's autocomplete is lost: `/` does not open its menu of commands and skills, and `@` does not open its file menu, because the characters stay in the composer and reach Claude Code later inside a bracketed paste, which it does not read as typed keys. Today the owner has to paste without Enter and type the character on the terminal, or turn the composer off. GitHub issue: [#168](https://github.com/SantiagoSchez/tmux-web-bridge/issues/168).
+With the composer on, Claude Code's autocomplete is lost: `/` does not open its menu of commands and skills, and `@` does not open its file menu, because the characters stay in the composer and Claude Code sees nothing until the composer sends, by then with Enter or with the owner still writing in the composer. Today the owner has to paste without Enter and type the character on the terminal, or turn the composer off. GitHub issue: [#168](https://github.com/SantiagoSchez/tmux-web-bridge/issues/168).
 
 ## What Changes
 

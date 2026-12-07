@@ -4,7 +4,7 @@
 
 ### Requirement: A tap on a link or while typing sends no click
 
-On a touch device, a tap on a link SHALL open it and SHALL NOT send a click. While the owner types in the terminal (the on-screen keyboard up on the terminal and the pane at its live end), a tap SHALL move the cursor of the line being typed and SHALL NOT send a click, except when the screen shows Claude Code's input box and the tap falls outside it, its rules included: that tap SHALL do what it does with the keyboard hidden, so a tap on Claude Code's menu under the box reaches the menu. Typing in the composer is not typing in the terminal: a tap on the terminal outside the composer SHALL do what it does with the keyboard hidden. A tap while text is selected SHALL only drop the selection.
+On a touch device, a tap on a link SHALL open it and SHALL NOT send a click. While the owner types in the terminal (the on-screen keyboard up on the terminal and the pane at its live end), a tap SHALL move the cursor of the line being typed and SHALL NOT send a click, except when the screen shows Claude Code's input box and the tap falls outside it, its rules included: that tap SHALL do what it does with the keyboard hidden, so a tap on Claude Code's menu next to the box reaches the menu. Typing in the composer is not typing in the terminal: a tap on the terminal outside the composer SHALL do what it does with the keyboard hidden. A tap while text is selected SHALL only drop the selection.
 
 #### Scenario: Tapping a link
 
@@ -32,7 +32,7 @@ On a touch device, a tap on a link SHALL open it and SHALL NOT send a click. Whi
 
 #### Scenario: Tapping Claude Code's menu while typing on the terminal
 
-- **GIVEN** a phone typing «/com» on the terminal after the composer ceded the box, Claude Code in its fullscreen view showing its menu of commands under the box, and tmux's mouse on
+- **GIVEN** a phone typing «/com» on the terminal after the composer ceded the box, Claude Code in its fullscreen view showing its menu of commands above the box, and tmux's mouse on
 - **WHEN** the owner taps the row of `/compact`
 - **THEN** the pane receives a click on that row, no arrow key is sent and the keyboard stays up
 

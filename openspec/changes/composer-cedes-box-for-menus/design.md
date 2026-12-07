@@ -57,7 +57,7 @@ With nothing to paste (the composer empty or holding only whitespace) there is n
 
 ### D3. The hub sends the key after the paste in the same request
 
-**Context.** A key sent over the terminal socket right after the HTTP answer can reach Claude Code close to the end of the paste, in the same read, which is the case `SUBMIT_PAUSE_MS` exists for.
+**Context.** A key sent over the terminal socket right after the HTTP answer can reach Claude Code close to the end of the paste, in the same read, which is the case `SUBMIT_PAUSE_MS` exists for. Checked on Claude Code 2.1.337 while capturing the fixtures (task 6.1): it opens its menus from the text before its cursor, so a `/` or an `@` arriving inside the paste opens them too; a pasted text keeps its trailing space and line break, and an `@` typed after either opens the file menu. The key stays typed anyway (the owner's decision): it opens the menu whether a version reads the text before the cursor or only typed keys.
 
 **Decision.** `PasteRequest` gains `key?: '/' | '@'`. The route accepts it only with `send: false` and refuses any other value (400). `sendComposer(host, pane, text, send, key)` passes it to `pasteIntoPane()`, which after the paste waits `SUBMIT_PAUSE_MS` and runs `send-keys -l -t <pane> <key>`. The route's narrowing moves into `pasteRequestOf(body)` of `server/src/paste.ts`, which returns the request or the error message, so its refusals are tested without HTTP. The log line names the key, never the text. When the text to paste is empty or whitespace only (the route refuses such a text), the composer makes no request and sends the whitespace and the key itself over the terminal socket: there is no paste for the key to be read with.
 
@@ -85,9 +85,9 @@ With nothing to paste (the composer empty or holding only whitespace) there is n
 
 ## Risks / Trade-offs
 
-- [Claude Code might drop a pasted text's trailing space, gluing `@` to the last word and opening no menu] → checked on a real Claude Code (task 7); see Open Questions.
+- [Claude Code might drop a pasted text's trailing space, gluing `@` to the last word and opening no menu] → checked on 2.1.337 (task 6.1): it keeps the space and the line break.
 - [Claude Code's menu might not take clicks through tmux, or only in its fullscreen view] → the tap then reaches tmux or the program as any click above the box does, harmless; the manual check records it, and the scenario is adjusted if it does not pick the row.
-- [`findInputBox()` might not find the box while a menu is drawn under it] → a fixture of the menu captured from a real Claude Code, with a test that the box is found on it; if it is not, the tap rule has no box and keeps moving the cursor, the current behaviour.
+- [`findInputBox()` might not find the box while a menu is drawn next to it (above it in the fullscreen view)] → a fixture of the menu captured from a real Claude Code, with a test that the box is found on it; if it is not, the tap rule has no box and keeps moving the cursor, the current behaviour.
 - [`/` after attachment markers might not open the command menu] → the owner is on the terminal with the `/` in the box, as after typing it there; recorded by the manual check.
 - [An Android keyboard may insert `@` inside a composition and fire `compositionend` late] → decided at `compositionend`; checked on a real phone by the owner in the human review.
 - [Keys typed during the request are sent after the answer, so the owner sees them appear on the terminal late on a slow connection] → accepted: the alternative reorders them.
@@ -95,7 +95,3 @@ With nothing to paste (the composer empty or holding only whitespace) there is n
 ## Migration Plan
 
 No data. The hub serves the panel, so both change together; `key` is optional, so a panel still open from before the deploy keeps working against the new hub until it reloads. Rollback is reverting the change.
-
-## Open Questions
-
-- Whether Claude Code keeps a pasted text's trailing space and line break. If it does not, the hub pastes the text without its trailing whitespace and types that whitespace before the key; the spec does not change.

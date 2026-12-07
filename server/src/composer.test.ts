@@ -549,6 +549,22 @@ test('the composer yields to Claude Code\'s box holding text, read at the termin
   assert.equal(composerYields({ ...claude, rows: screen('old-box-typed') }), true);
 });
 
+test('with one of Claude Code\'s menus open above it, the box holding / or @ is still found, and the composer yields to it', () => {
+  const commands = screen('2.1.337-menu-commands');
+  assert.equal(findInputBox(commands)?.text, '/');
+  assert.equal(findInputBox(commands)?.height, 1);
+  assert.equal(composerYields({ ...claude, rows: commands }), true);
+  const files = screen('2.1.337-menu-files');
+  assert.equal(findInputBox(files)?.text, 'revisa @');
+  assert.equal(composerYields({ ...claude, rows: files }), true);
+});
+
+test('Claude Code\'s menus of commands and files are no choice menu: no tap areas over them, which would type digits', () => {
+  assert.equal(tappableMenu(screen('2.1.337-menu-commands')), null);
+  assert.equal(tappableMenu(screen('2.1.337-menu-files')), null);
+  assert.equal(composerShows({ ...claude, rows: screen('2.1.337-menu-commands') }), null);
+});
+
 test('the composer does not yield to an empty box, a free-text answer, no box, or a screen it cannot read', () => {
   assert.equal(composerYields({ ...claude, rows: screen('2.1.337-empty') }), false);
   assert.equal(composerYields({ ...claude, rows: screen('2.1.337-question-single-free-typed') }), false);
