@@ -16,7 +16,7 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import type { ClaudeImageResult, HostInfo, PaneInfo, SessionInfo, TrelloCardUrl, WindowInfo } from '../../../shared/types';
 import { cleanCopy } from '../../../shared/copy';
 import { arrowsTo, questionTabs } from '../../../shared/choices';
-import { type InputBox, MISSING_HIDE_MS, RESIZE_HOLD_MS, composerHides, composerShows, composerYields, ctrlSeq, endsPrefixHold, tappableMenu } from '../../../shared/composer';
+import { type InputBox, RESIZE_HOLD_MS, composerHides, composerRecheckMs, composerShows, composerYields, ctrlSeq, endsPrefixHold, tappableMenu } from '../../../shared/composer';
 import { paneAt, runsClaudeCode, terminalActions, windowFits, windowSize } from '../../../shared/panes';
 import { hyperlinkTarget } from '../../../shared/paths';
 import { AT_END, scrollBack } from '../../../shared/scroll-back';
@@ -1596,10 +1596,12 @@ export function TerminalView({ host, session, window, pane, above }: Props) {
       if (!missingSince.current) missingSince.current = now;
       const missingMs = now - missingSince.current;
       const resizedMs = now - resizedAt.current;
-      if (composerHides({ missingMs, resizedMs, boxText: composerYields(state) })) return hideComposer();
-      const holding = resizedMs < RESIZE_HOLD_MS;
+      const miss = { missingMs, resizedMs, boxText: composerYields(state) };
+      if (composerHides(miss)) return hideComposer();
+      // Waiting for Claude Code's redraw, not for a box that holds text.
+      const holding = resizedMs < RESIZE_HOLD_MS && !miss.boxText;
       clearTimeout(hideTimer.current);
-      hideTimer.current = setTimeout(() => detectBox.current(), Math.max(0, holding ? RESIZE_HOLD_MS - resizedMs : MISSING_HIDE_MS - missingMs) + 10);
+      hideTimer.current = setTimeout(() => detectBox.current(), composerRecheckMs(miss) + 10);
       if (holding) {
         // A shorter screen (the phone keyboard came up): the composer stays inside it, or the browser
         // scrolls the page to show the focused field.

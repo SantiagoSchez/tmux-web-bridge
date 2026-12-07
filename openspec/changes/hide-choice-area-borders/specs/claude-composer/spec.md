@@ -136,4 +136,4 @@ When the terminal changes size (the phone keyboard comes up or goes away, the sc
 
 **Reason**: Claude Code queues a message sent while it works, so the composer now sends it with Enter (see «Sending the composer»); only a pane that cannot take an Enter still gets the text without it.
 
-**Migration**: «Sending when the pane cannot take an Enter pastes without Enter» keeps the paste without Enter for a permission, a working Claude Code with a choice menu on screen or without its input box, copy mode and a failed poll.
+**Migration**: «Sending when the pane cannot take an Enter pastes without Enter» keeps the paste without Enter for a permission, a working Claude Code without its input box on screen before the paste or right before the Enter, copy mode and a failed poll.

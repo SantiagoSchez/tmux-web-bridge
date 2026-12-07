@@ -76,11 +76,17 @@
 - [x] 6b.7 Check by hand with the stand-in of 6.3: after the keyboard comes up over the question, the check of 6.3 still passes. Done: with the 0.5 s redraw the composer holds through the keyboard, takes «morado», and the stand-in reads only the three arrows
 - [x] 6b.8 Commit the group with `/ka:commit` once `pnpm --filter server test`, `pnpm --filter server typecheck` and `pnpm --filter web typecheck` pass
 
+## 6c. Fix from review round 1 (R2-02)
+
+- [x] 6c.1 In `server/src/composer.test.ts`, write the failing tests of `composerRecheckMs({ missingMs, resizedMs, boxText })`, the time until `TerminalView` reads the screen again for a shown composer whose box is missing: within the hold, at the hold's end when the box does not hold text; when it does, once `MISSING_HIDE_MS` have passed since the box went missing, never before 0; out of the hold, at `MISSING_HIDE_MS`. See them fail. Done: three tests; they failed on the missing export
+- [x] 6c.2 Add `composerRecheckMs` to `shared/composer.ts`; in `web/src/components/TerminalView.tsx`, schedule `detect()` with it and keep the composer inside the shorter screen only while it holds for a redraw (not over a box with text). Make 6c.1 pass and run `pnpm --filter web typecheck`. Done: 68/68 in `composer.test.ts`; `detect()` schedules with `composerRecheckMs` and moves the composer into the shorter screen only while `holding` (within the hold, no box with text); `MISSING_HIDE_MS` no longer imported there; web typecheck clean; the check of 6.3 still passes
+- [x] 6c.3 Commit the group with `/ka:commit` once `pnpm --filter server test`, `pnpm --filter server typecheck` and `pnpm --filter web typecheck` pass
+
 ## 7. Run tests, typecheck and lint
 
 <!-- ka-step: 4 -->
 
-- [x] 7.1 Run every command of the touched layers: `pnpm --filter server test`, `pnpm --filter server typecheck` and `pnpm --filter web typecheck`. Verify that they pass. Before the scope change only the web typecheck applied, and it passed. Done at 911e904: 966/966 server tests, both typechecks clean
+- [x] 7.1 Run every command of the touched layers: `pnpm --filter server test`, `pnpm --filter server typecheck` and `pnpm --filter web typecheck`. Verify that they pass. Before the scope change only the web typecheck applied, and it passed. Done at 911e904: 966/966 server tests, both typechecks clean; run again after the review fixes: 974/974, both typechecks clean
 - [x] 7.2 Run the project checks that `ka scope` lists (`ka features-check`, `ka docs-check`, `pnpm boundaries`). Verify that each passes, or report it as not applicable. Done: all three apply; `ka features-check` passes with four pending sections for step 10, `ka docs-check` finds no dead reference, `pnpm boundaries` finds no violation (252 modules)
 
 ## 8. Update the documentation and the changelog

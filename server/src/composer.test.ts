@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { composerHides, composerKey, composerShows, composerSubmits, composerYields, tappableMenu, ctrlSeq, endsPrefixHold, findInputBox, markerLayout, markerView, UPLOAD_DIR, uploadedName, uploadName } from '../../shared/composer.js';
+import { composerHides, composerKey, composerRecheckMs, composerShows, composerSubmits, composerYields, tappableMenu, ctrlSeq, endsPrefixHold, findInputBox, markerLayout, markerView, UPLOAD_DIR, uploadedName, uploadName } from '../../shared/composer.js';
 import { keySeq } from '../../shared/keybar.js';
 import type { PaneState } from '../../shared/types.js';
 import { plainScreen, screen } from './fixtures/screen.js';
@@ -297,6 +297,22 @@ test('the composer does not yield to an empty box, a free-text answer, no box, o
   assert.equal(composerYields({ ...claude, pane: { command: 'claude', inMode: true }, rows: screen('2.1.337-typed') }), false);
   // Its own send on its way: the box holds the text being sent.
   assert.equal(composerYields({ ...claude, sending: true, rows: screen('2.1.337-typed') }), false);
+});
+
+test('within the hold after a resize, the composer looks again at the hold\'s end while the box holds nothing it can read', () => {
+  assert.equal(composerRecheckMs({ missingMs: 0, resizedMs: 400, boxText: false }), 2600);
+  assert.equal(composerRecheckMs({ missingMs: 500, resizedMs: 2900, boxText: false }), 100);
+});
+
+test('a box holding text is read again 100 ms after it went missing, also within the hold: no redraw may come to call it', () => {
+  assert.equal(composerRecheckMs({ missingMs: 0, resizedMs: 400, boxText: true }), 100);
+  assert.equal(composerRecheckMs({ missingMs: 60, resizedMs: 400, boxText: true }), 40);
+  assert.equal(composerRecheckMs({ missingMs: 150, resizedMs: 400, boxText: true }), 0);
+});
+
+test('out of the hold, the composer looks again once the box has been missing for 100 ms', () => {
+  assert.equal(composerRecheckMs({ missingMs: 0, resizedMs: Infinity, boxText: false }), 100);
+  assert.equal(composerRecheckMs({ missingMs: 30, resizedMs: 5000, boxText: false }), 70);
 });
 
 /** A key pressed in the composer: plain unless the test says otherwise; code from the letter, as a Latin layout gives it. */

@@ -281,6 +281,17 @@ export function composerHides(m: ComposerMiss): boolean {
   return m.boxText || m.resizedMs >= RESIZE_HOLD_MS;
 }
 
+/**
+ * How long until a shown composer whose box is missing reads the screen again (composerHides then
+ * decides): at the hold's end after a resize, when the redraw that would call it again is the one
+ * awaited; otherwise once MISSING_HIDE_MS have passed since the box went missing, a box holding text
+ * included, since no redraw may come.
+ */
+export function composerRecheckMs(m: ComposerMiss): number {
+  if (m.resizedMs < RESIZE_HOLD_MS && !m.boxText) return RESIZE_HOLD_MS - m.resizedMs;
+  return Math.max(0, MISSING_HIDE_MS - m.missingMs);
+}
+
 /** The parts of a keydown the composer reads (a DOM KeyboardEvent has them all). */
 export interface ComposerKeyEvent {
   key: string;
