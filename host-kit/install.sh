@@ -31,7 +31,7 @@
 #   --claude-dir DIR  configuración de Claude Code (por defecto $CLAUDE_CONFIG_DIR o ~/.claude);
 #                   se recuerda en ~/.config/tmux-web-bridge/claude-dir para los hooks de git
 #   --skip-tmux     no toca ~/.tmux.conf
-#   --skip-claude   no toca ~/.claude (hooks y status line)
+#   --skip-claude   no toca ~/.claude (hooks, status line y el permiso de renombrar)
 #   --browser-extension     descarga la extensión de twb de la release del kit en
 #                   ~/.local/share/tmux-web-bridge/browser-extension (para «Cargar descomprimida» en
 #                   Chrome) y la pone al día en cada actualización; se recuerda en

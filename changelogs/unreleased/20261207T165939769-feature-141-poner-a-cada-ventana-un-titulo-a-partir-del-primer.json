@@ -1,0 +1,7 @@
+{
+  "type": "added",
+  "scope": "host-kit",
+  "description": "Añadido el título de cada ventana a partir del primer mensaje: en una sesión nueva de Claude Code (al arrancar o tras /clear), Claude le pone a su ventana un título corto con lo que le pides, en tu idioma y de 30 caracteres como mucho. Un /comando suelto no cuenta, una sesión retomada o compactada conserva su título y nunca cambia un nombre que pusiste tú ni el de una tarea. El kit le da a Claude permiso para tmux rename-window, una sola vez y sin volver a ponerlo si lo quitas. En la lista, el título generado no se ve como un nombre fijado y «Renombrar ventana» lo hace tuyo. Se apaga para todas las máquinas en Ajustes › Máquinas; necesita actualizar el kit",
+  "issue": "141",
+  "breaking": false
+}

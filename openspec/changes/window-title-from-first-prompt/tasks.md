@@ -56,23 +56,23 @@
 - [x] 6.1 Add the `Toggle` «Título de las ventanas a partir del primer prompt» after «Límites en la status line» in `web/src/components/Settings.tsx`, writing `{ windowTitles: on }` with `hub.send`, with a description that says Claude titles the window on the first prompt of each new session and never replaces a name set by hand or by a task; name it in the `hint` of the `machines` entry of `SECTIONS`. Verify `pnpm --filter web typecheck` passes.
 - [x] 6.2 Check it by hand against a hub started as in 5.5 (with an isolated local machine), at a phone width and a wide one: the switch shows on, turning it off sets `@twb_window_titles_off 1` on the isolated tmux, and a window with `@name_auto 1` shows without the pinned colour.
   - Built panel served by an isolated hub (own `TMUX_TMPDIR`, tmux with `-f /dev/null`, `allowWithoutTailscale`), driven with agent-browser at 1280×800 and 390×844: the switch shows on in Ajustes › Máquinas; off sets `@twb_window_titles_off 1`, on again sets `0`; the window with `@name_pinned 1` and `@name_auto 1` shows in the text colour and the one pinned by hand in the pinned colour, at both widths; «Renombrar ventana» on the generated title opens empty with the title as placeholder.
-- [ ] 6.3 Commit the group with `/ka:commit` once `pnpm --filter web typecheck` passes.
+- [x] 6.3 Commit the group with `/ka:commit` once `pnpm --filter web typecheck` passes.
 
 ## 7. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
 
-- [ ] 7.1 host-kit: `scripts/test-kit-update.sh && scripts/test-window-title.sh && scripts/test-spaces.sh && scripts/test-statusline.sh` passes.
-- [ ] 7.2 server: `pnpm --filter server test` and `pnpm --filter server typecheck` pass.
-- [ ] 7.3 web: `pnpm --filter web typecheck` passes.
-- [ ] 7.4 Project checks from `ka scope`: `ka features-check` and `ka docs-check` pass, and `pnpm boundaries` passes (the branch changes `server/**`, `web/**` and `shared/**`).
+- [x] 7.1 host-kit: `scripts/test-kit-update.sh && scripts/test-window-title.sh && scripts/test-spaces.sh && scripts/test-statusline.sh` passes.
+- [x] 7.2 server: `pnpm --filter server test` and `pnpm --filter server typecheck` pass.
+- [x] 7.3 web: `pnpm --filter web typecheck` passes.
+- [x] 7.4 Project checks from `ka scope`: `ka features-check` and `ka docs-check` pass, and `pnpm boundaries` passes (the branch changes `server/**`, `web/**` and `shared/**`).
 
 ## 8. Update the documentation and the changelog
 <!-- ka-step: 5 -->
 
-- [ ] 8.1 Update `README.md`: the hook in «Qué toca el kit», the permission rule and its marker, the switch in Ajustes › Máquinas, and that only the kit's rename and «Renombrar ventana» make a generated title the owner's; verify the paths and names it gives against the code.
-- [ ] 8.2 Run `/ka:update-docs` for what groups 3 to 6 left out of the standards documents; verify with `ka docs-check`.
-- [ ] 8.3 Add the changelog entry with `/ka:changelog` (a flow visible to the end user and a new hub setting).
-- [ ] 8.4 Commit the group with `/ka:commit`.
+- [x] 8.1 Update `README.md`: the hook in «Qué toca el kit», the permission rule and its marker, the switch in Ajustes › Máquinas, and that only the kit's rename and «Renombrar ventana» make a generated title the owner's; verify the paths and names it gives against the code.
+- [x] 8.2 Run `/ka:update-docs` for what groups 3 to 6 left out of the standards documents; verify with `ka docs-check`.
+- [x] 8.3 Add the changelog entry with `/ka:changelog` (a flow visible to the end user and a new hub setting).
+- [x] 8.4 Commit the group with `/ka:commit`.
 
 ## 9. Review loop
 <!-- ka-step: 6 -->
