@@ -13,6 +13,11 @@
         "reason": "The owner granted one more round to verify the terminal-paste delta of be0191b (R5-01)",
         "at": "2026-12-07T01:11:25.138Z",
         "afterRound": 5
+      },
+      {
+        "reason": "Merge of origin/master resolved in 698dc5a changes code (composer, TerminalView, Composer); the owner chose one more review round",
+        "at": "2026-12-07T07:48:47.239Z",
+        "afterRound": 6
       }
     ],
     "resets": []
@@ -106,6 +111,22 @@
       "counted": true,
       "source": "review-pr",
       "at": "2026-12-07T01:12:59.335Z",
+      "counts": {
+        "critical": 0,
+        "required": 0,
+        "suggestion": 0,
+        "question": 0,
+        "nitpick": 0
+      }
+    },
+    {
+      "n": 7,
+      "budgetRound": 6,
+      "mode": "final",
+      "sha": "698dc5afa66d8202e0b20b734a1c6ae45c454e4d",
+      "counted": true,
+      "source": "review-pr",
+      "at": "2026-12-07T07:52:45.349Z",
       "counts": {
         "critical": 0,
         "required": 0,
