@@ -191,10 +191,12 @@ cmd_resurrect_save() {
         [ -n "${sid:-}" ] && [ "${state:-}" != "ssh" ] && printf '%s\t%s\t%s\t%s\n' "$sess" "$win_idx" "$pane_idx" "$sid" >> "$dir/claude-panes.tsv"
     done < <(tmux list-panes -a -f "$NOT_WEB" -F '#{pane_id} #{session_name} #{window_index} #{pane_index}' 2>/dev/null)
 
+    # Las ventanas con nombre fijado y, en la tercera columna, si es un título que el kit le pidió
+    # a Claude (@name_auto): tras restaurar sigue siendo generado, no un nombre puesto a mano.
     : > "$dir/pinned-windows.tsv"
-    while IFS=$'\t' read -r sess win_idx pinned; do
-        [ "$pinned" = "1" ] && printf '%s\t%s\n' "$sess" "$win_idx" >> "$dir/pinned-windows.tsv"
-    done < <(tmux list-windows -a -f "$NOT_WEB" -F '#{session_name}	#{window_index}	#{@name_pinned}' 2>/dev/null)
+    while IFS=$'\t' read -r sess win_idx pinned auto; do
+        [ "$pinned" = "1" ] && printf '%s\t%s\t%s\n' "$sess" "$win_idx" "${auto:-}" >> "$dir/pinned-windows.tsv"
+    done < <(tmux list-windows -a -f "$NOT_WEB" -F '#{session_name}	#{window_index}	#{@name_pinned}	#{@name_auto}' 2>/dev/null)
 }
 
 # Directorio en que arrancó una conversación de Claude, el único desde el que `--resume`
@@ -228,8 +230,9 @@ cmd_resurrect_restore() {
     fi
 
     if [ -f "$dir/pinned-windows.tsv" ]; then
-        while IFS=$'\t' read -r sess win_idx; do
+        while IFS=$'\t' read -r sess win_idx auto; do
             tmux set-option -w -t "=$sess:$win_idx" @name_pinned 1 2>/dev/null
+            [ "${auto:-}" = "1" ] && tmux set-option -w -t "=$sess:$win_idx" @name_auto 1 2>/dev/null
             tmux set-window-option -t "=$sess:$win_idx" automatic-rename off 2>/dev/null
         done < "$dir/pinned-windows.tsv"
     fi

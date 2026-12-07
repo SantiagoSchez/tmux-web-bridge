@@ -83,6 +83,12 @@ Renaming a window by hand, from the kit's rename command or from the panel's «R
 - **WHEN** the owner renames it to «login» and later runs `/clear` and sends a prompt
 - **THEN** Claude receives no instruction to rename, and the window keeps «login»
 
+#### Scenario: A generated title after tmux is restored
+
+- **GIVEN** a window with the generated title «Login en el móvil», saved and restored with tmux-resurrect
+- **WHEN** the owner runs `/clear` in it and sends a prompt
+- **THEN** Claude receives the instruction to rename the window again
+
 #### Scenario: A generated title after a clear
 
 - **GIVEN** a window with the generated title «Login en el móvil», not renamed by hand

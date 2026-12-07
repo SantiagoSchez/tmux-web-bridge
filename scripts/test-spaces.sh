@@ -118,6 +118,19 @@ expect "…deja las sesiones en el orden elegido, para que se restauren así" \
     "$(grep -E '^(pane|window)' "$T/resurrect/save.txt" | cut -f2 | uniq | paste -sd ' ' -)" '^tests api web$'
 expect "…sin perder ninguna línea" "$(wc -l < "$T/resurrect/save.txt" | tr -d ' ')" '^7$'
 
+echo "Una ventana con un título generado y otra con un nombre puesto a mano, guardadas y restauradas"
+tm set-option -w -t api: @name_pinned 1
+tm set-option -w -t api: @name_auto 1
+tm set-option -w -t web: @name_pinned 1
+spaces resurrect-save || true
+# El tmux nuevo de la restauración no tiene las opciones de las ventanas.
+for s in api web; do tm set-option -w -t "$s:" -u @name_pinned; tm set-option -w -t "$s:" -u @name_auto; done
+spaces resurrect-restore
+expect "…el título generado vuelve fijado y como generado" \
+    "$(tm show-options -w -t api: -qv @name_pinned)|$(tm show-options -w -t api: -qv @name_auto)" '^1[|]1$'
+expect "…y el nombre puesto a mano, fijado y como tuyo" \
+    "$(tm show-options -w -t web: -qv @name_pinned)|$(tm show-options -w -t web: -qv @name_auto)" '^1[|]$'
+
 echo "El tmux del socket por defecto"
 expect "…sigue con su sesión y sin número de espacio" \
     "$(tmux list-sessions -F '#{session_name}|#{@space_num}' 2>/dev/null)" '^centinela[|]$'

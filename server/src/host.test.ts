@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { PaneInfo, PaneState, SessionInfo, WindowInfo } from '../../shared/types.js';
-import { rollUpStates } from './host.js';
+import { FIELDS, globalOptionWrites, parse, rollUpStates } from './host.js';
 
 const ICONS: Record<PaneState, string> = { question: '🙋', attention: '💬', done: '✅', busy: '🔨', claude: '🤖', ssh: '📡' };
 
@@ -36,4 +36,50 @@ test('a space with nothing going on has no icon', () => {
   rollUpStates([s]);
   assert.equal(s.icon, '');
   assert.equal(s.windows[0].state, null);
+});
+
+/** One line of the poll's list-panes, with these fields set and the rest empty. */
+function row(values: Partial<Record<(typeof FIELDS)[number], string>>): string {
+  const base = { session_id: '$1', session_name: 's', window_id: '@1', pane_id: '%1', ...values };
+  return FIELDS.map((f) => base[f as keyof typeof base] ?? '').join('\x1f');
+}
+
+test('a generated window title is not shown as a name pinned by hand', () => {
+  const { sessions } = parse(
+    [
+      row({ window_id: '@1', window_name: 'Login en el móvil', '@name_pinned': '1', '@name_auto': '1', pane_id: '%1' }),
+      row({ window_id: '@2', window_index: '1', window_name: 'deploy', '@name_pinned': '1', pane_id: '%2' }),
+      row({ window_id: '@3', window_index: '2', window_name: 'shop', pane_id: '%3' }),
+    ].join('\n'),
+  );
+  assert.deepEqual(
+    sessions[0].windows.map((w) => [w.name, w.pinned]),
+    [
+      ['Login en el móvil', false],
+      ['deploy', true],
+      ['shop', false],
+    ],
+  );
+});
+
+const ON = { limitsInStatusLine: true, windowTitles: true };
+
+test('the hub turns the window titles off on a machine whose tmux lacks it, and back on', () => {
+  assert.deepEqual(globalOptionWrites({ ...ON, windowTitles: false }, { limitsInStatus: '', windowTitlesOff: '' }), [['set-option', '-gq', '@twb_window_titles_off', '1']]);
+  assert.deepEqual(globalOptionWrites(ON, { limitsInStatus: '', windowTitlesOff: '1' }), [['set-option', '-gq', '@twb_window_titles_off', '0']]);
+});
+
+test('the hub writes nothing when the machine already has the settings, or has no tmux server to ask', () => {
+  assert.deepEqual(globalOptionWrites(ON, { limitsInStatus: '', windowTitlesOff: '' }), []);
+  assert.deepEqual(globalOptionWrites(ON, { limitsInStatus: '0', windowTitlesOff: '0' }), []);
+  assert.deepEqual(globalOptionWrites({ limitsInStatusLine: false, windowTitles: false }, { limitsInStatus: '1', windowTitlesOff: '1' }), []);
+  assert.deepEqual(globalOptionWrites({ limitsInStatusLine: false, windowTitles: false }, { limitsInStatus: null, windowTitlesOff: null }), []);
+});
+
+test('the hub hides the limits from the status line and turns the titles off in one go', () => {
+  assert.deepEqual(globalOptionWrites({ limitsInStatusLine: false, windowTitles: false }, { limitsInStatus: '', windowTitlesOff: '' }), [
+    ['set-option', '-gq', '@claude_limits_in_status', '1'],
+    ['set-option', '-gq', '@twb_window_titles_off', '1'],
+  ]);
+  assert.deepEqual(globalOptionWrites(ON, { limitsInStatus: '1', windowTitlesOff: '' }), [['set-option', '-gq', '@claude_limits_in_status', '0']]);
 });

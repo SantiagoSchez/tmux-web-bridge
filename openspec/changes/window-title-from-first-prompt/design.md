@@ -55,7 +55,7 @@ What exists today:
 
 ### D5. A manual rename clears `@name_auto`
 
-**Decision:** The two places that rename an existing window by hand unset `@name_auto` in both of their branches: `cmd_rename` of the kit and the `renameWindow` action of `server/src/actions.ts`. The other sites that set `@name_pinned` name a window they have just created, which never holds `@name_auto`: they stay as they are. The audit of every site is a task.
+**Decision:** The two places that rename an existing window by hand unset `@name_auto` in both of their branches: `cmd_rename` of the kit and the `renameWindow` action of `server/src/actions.ts`. The other sites that set `@name_pinned` name a window they have just created, which never holds `@name_auto`: they stay as they are. One more site pins existing windows: `tmux-spaces.sh` saves the pinned windows with tmux-resurrect (`resurrect-save`, `pinned-windows.tsv`) and pins them again after a restore. It saves `@name_auto` as a third column and sets it again, so a generated title is still one after tmux restarts; a file saved by an older kit has no third column and restores every window as pinned by hand, as before. The audit of every site is a task.
 
 ### D6. The setting travels as the global tmux option `@twb_window_titles_off`
 

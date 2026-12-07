@@ -357,6 +357,12 @@ export interface HubSettings {
    * when tmux's own bar shows them: the hub sets @claude_limits_in_status=1 there.
    */
   limitsInStatusLine: boolean;
+  /**
+   * On the first prompt of each new Claude Code session, the kit asks Claude to title its
+   * window, unless the window has a name set by hand or by a task. Off: the hub sets
+   * @twb_window_titles_off=1 in every machine's tmux.
+   */
+  windowTitles: boolean;
   /** Which values of the machines' load show under their names (see machine-stats); with none, the hub reads no machine's load. */
   machineStatsShow: MachineStatsShow;
   /** Seconds between two readings of a machine's load, one of MACHINE_STATS_INTERVALS. */

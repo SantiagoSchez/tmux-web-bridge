@@ -26,16 +26,17 @@ const CLONE_KIT_MS = 5 * 60_000;
 const REFRESH_SOON_MS = 150;
 
 const SEP = '\x1f';
-const FIELDS = [
+/** The fields of the poll's list-panes, in order (@name_auto: the kit marks a window title it asked Claude for). */
+export const FIELDS = [
   'session_id', 'session_name', '@space_num', '@space_icon', 'session_attached', 'session_created',
-  'window_id', 'window_index', 'window_name', 'window_active', '@win_icon', '@win_state', '@name_pinned', '@twb_temp',
+  'window_id', 'window_index', 'window_name', 'window_active', '@win_icon', '@win_state', '@name_pinned', '@name_auto', '@twb_temp',
   'window_bell_flag', 'window_activity_flag', 'window_zoomed_flag',
   'pane_id', 'pane_index', 'pane_active', 'pane_current_command', 'pane_current_path', 'pane_title',
   '@pane_icon', 'pane_width', 'pane_height', 'pane_left', 'pane_top', 'pane_dead', 'pane_in_mode', '@claude_account', '@claude_session', '@claude_cwd',
   // Global options, the same on every row: Claude's usage limits from the statusline,
-  // the version of the host-kit (its tmux.conf sets it), and whether the statusline
-  // leaves the limits out (the hub's setting).
-  '@claude_rate_limits', '@twb_kit_version', '@claude_limits_in_status',
+  // the version of the host-kit (its tmux.conf sets it), and the hub's settings the kit
+  // reads: whether the statusline leaves the limits out, and whether the windows get no title.
+  '@claude_rate_limits', '@twb_kit_version', '@claude_limits_in_status', '@twb_window_titles_off',
   // The tmux server's pid: a window id names that window only on the server that gave it.
   'pid',
 ] as const;
@@ -126,20 +127,49 @@ function parseLimits(raw: string): RateLimits[] {
   return current.map(({ legacy: _, ...l }) => l);
 }
 
-interface Parsed {
+/** The hub's settings each machine's tmux carries as global options, for the kit to read. */
+export interface MachineSettings {
+  limitsInStatusLine: boolean;
+  windowTitles: boolean;
+}
+
+/** What a machine's tmux holds of those options; null with no rows (no tmux server to ask). */
+export interface HeldOptions {
+  /** @claude_limits_in_status */
+  limitsInStatus: string | null;
+  /** @twb_window_titles_off */
+  windowTitlesOff: string | null;
+}
+
+/**
+ * The tmux commands that put the hub's settings back on a machine: when tmux lost them
+ * (restarted) or its own config set them otherwise. Only a 1 turns a feature off, so an
+ * unset option is left as it is while the feature is on.
+ */
+export function globalOptionWrites(want: MachineSettings, held: HeldOptions): string[][] {
+  const writes: string[][] = [];
+  const keep = (option: string, off: boolean, value: string | null) => {
+    if (value !== null && (off ? value !== '1' : value === '1')) writes.push(['set-option', '-gq', option, off ? '1' : '0']);
+  };
+  keep('@claude_limits_in_status', !want.limitsInStatusLine, held.limitsInStatus);
+  keep('@twb_window_titles_off', !want.windowTitles, held.windowTitlesOff);
+  return writes;
+}
+
+interface Parsed extends HeldOptions {
   sessions: SessionInfo[];
   webSessions: WebSessionRow[];
   limits: RateLimits[];
   kit?: string;
-  /** @claude_limits_in_status as tmux has it; null with no rows (no tmux server to ask). */
-  limitsInStatus: string | null;
   serverPid?: number;
 }
 
-function parse(output: string): Parsed {
+/** Reads the poll's list-panes output (one line per pane, the fields of FIELDS) into the host's tree. */
+export function parse(output: string): Parsed {
   let limits: RateLimits[] | null = null;
   let kit: string | undefined;
   let limitsInStatus: string | null = null;
+  let windowTitlesOff: string | null = null;
   let serverPid: number | undefined;
   const sessions = new Map<string, SessionInfo>();
   const windows = new Map<string, WindowInfo>();
@@ -152,6 +182,7 @@ function parse(output: string): Parsed {
     limits ??= parseLimits(r['@claude_rate_limits']);
     kit ||= r['@twb_kit_version'] || undefined;
     limitsInStatus ??= r['@claude_limits_in_status'];
+    windowTitlesOff ??= r['@twb_window_titles_off'];
     serverPid ??= Number(r.pid) || undefined;
 
     if (r.session_name.startsWith(WEB_SESSION_PREFIX)) {
@@ -183,7 +214,8 @@ function parse(output: string): Parsed {
         active: r.window_active === '1',
         icon: r['@win_icon'],
         state: stateOf(r['@win_icon'], r['@win_state']),
-        pinned: r['@name_pinned'] === '1',
+        // A title the kit asked Claude for is pinned so the kit keeps it, but it is not a name set by hand.
+        pinned: r['@name_pinned'] === '1' && r['@name_auto'] !== '1',
         temp: r['@twb_temp'] || undefined,
         bell: r.window_bell_flag === '1',
         activity: r.window_activity_flag === '1',
@@ -221,7 +253,7 @@ function parse(output: string): Parsed {
     for (const w of s.windows) w.panes.sort((a, b) => a.index - b.index);
   }
   rollUpStates(list);
-  return { sessions: list, webSessions: [...webSessions.values()], limits: limits ?? [], kit, limitsInStatus, serverPid };
+  return { sessions: list, webSessions: [...webSessions.values()], limits: limits ?? [], kit, limitsInStatus, windowTitlesOff, serverPid };
 }
 
 /**
@@ -256,9 +288,11 @@ export class HostMonitor extends EventEmitter {
   /**
    * Whether the Claude statusline shows the 5h/7d limits (the hub's setting). Polling
    * puts @claude_limits_in_status back when tmux lost it (restarted) or its own
-   * config set it otherwise.
+   * config set it otherwise (see globalOptionWrites).
    */
   limitsInStatusLine = true;
+  /** Whether the kit asks Claude to title its window (the hub's setting), carried as @twb_window_titles_off like the limits. */
+  windowTitles = true;
 
   constructor(
     readonly hostConfig: HostConfig,
@@ -356,13 +390,10 @@ export class HostMonitor extends EventEmitter {
     let serverPid: number | undefined;
     try {
       const out = await this.exec.runFormat(['list-panes', '-a', '-F', FORMAT]);
-      let limitsInStatus: string | null;
-      ({ sessions, webSessions, limits, kit, limitsInStatus, serverPid } = parse(out));
-      // Shown: only a 1 hides them, so an unset option is fine as it is.
-      const want = this.limitsInStatusLine ? '0' : '1';
-      if (limitsInStatus !== null && (want === '1' ? limitsInStatus !== '1' : limitsInStatus === '1')) {
-        await this.exec.run(['set-option', '-gq', '@claude_limits_in_status', want]).catch(() => {});
-      }
+      const parsed = parse(out);
+      ({ sessions, webSessions, limits, kit, serverPid } = parsed);
+      const writes = globalOptionWrites({ limitsInStatusLine: this.limitsInStatusLine, windowTitles: this.windowTitles }, parsed);
+      if (writes.length) await this.exec.run(writes.flatMap((w, i) => (i ? [';', ...w] : w))).catch(() => {});
       if (!this.prefixLoaded) {
         const prefix = (await this.exec.run(['show-options', '-gv', 'prefix'])).trim();
         this.info = { ...this.info, prefix };

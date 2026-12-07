@@ -522,10 +522,12 @@ export async function runAction(
     case 'renameWindow': {
       const win = check(action.window, WINDOW_ID, 'ventana');
       const name = action.name.trim();
+      // A name set or cleared by hand is no longer a title the kit asked Claude for (@name_auto).
+      const manual = [';', 'set-option', '-w', '-t', win, '-u', '@name_auto'];
       if (name) {
-        await run(['rename-window', '-t', win, '--', name, ';', 'set-option', '-w', '-t', win, '@name_pinned', '1']);
+        await run(['rename-window', '-t', win, '--', name, ';', 'set-option', '-w', '-t', win, '@name_pinned', '1', ...manual]);
       } else {
-        await run(['set-option', '-w', '-t', win, '-u', '@name_pinned', ';', 'set-window-option', '-t', win, 'automatic-rename', 'on']);
+        await run(['set-option', '-w', '-t', win, '-u', '@name_pinned', ';', 'set-window-option', '-t', win, 'automatic-rename', 'on', ...manual]);
       }
       await runTitleScript(host, 'refresh', win).catch(() => {});
       return;

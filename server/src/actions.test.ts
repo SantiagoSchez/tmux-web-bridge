@@ -326,3 +326,15 @@ test('a kit update keeps the folder where the kit put the browser extension, and
   assert.deepEqual(saved, [NEW]);
   assert.doesNotMatch(scripts[1] ?? '', /--browser-extension/);
 });
+
+test('renaming a window by hand, or giving it back its automatic name, makes a generated title the owner’s', async () => {
+  const tmux: string[][] = [];
+  const host = fakeHost('/nonexistent', tmux);
+  const machine = { folders: [], command: 'claude' };
+  await runAction(host, { op: 'renameWindow', window: '@4', name: 'login' }, null, machine);
+  await runAction(host, { op: 'renameWindow', window: '@4', name: '' }, null, machine);
+  // Pins the tmux command lines (the kit's refresh aside): each change of name also drops @name_auto.
+  const [named, automatic] = tmux.filter((a) => a[0] !== 'if-shell').map((a) => a.join(' '));
+  assert.match(named, /rename-window -t @4 -- login ; .*set-option -w -t @4 -u @name_auto/);
+  assert.match(automatic, /set-option -w -t @4 -u @name_pinned ; .*set-option -w -t @4 -u @name_auto/);
+});

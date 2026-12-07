@@ -326,6 +326,7 @@ function statsConfig(value: HubSettings): StatsConfig {
 function attachHost(saved: SavedHost): HostMonitor {
   const host = new HostMonitor(hostConfig(saved), config);
   host.limitsInStatusLine = settings.value.limitsInStatusLine;
+  host.windowTitles = settings.value.windowTitles;
   new TempFolders(host);
   const reader = new MachineStatsReader(host, (stats) => broadcastStats(host.id, stats));
   reader.configure(statsConfig(settings.value));
@@ -395,6 +396,7 @@ updates.on('change', (info) => broadcast({ t: 'updates', info }));
 settings.on('change', (value) => {
   for (const host of hosts.values()) {
     host.limitsInStatusLine = value.limitsInStatusLine;
+    host.windowTitles = value.windowTitles;
     void host.refresh();
   }
   // Every value hidden: each reader says its machine's load is gone; a value shown again reads at once; a new interval reschedules.
