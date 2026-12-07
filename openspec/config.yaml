@@ -86,4 +86,3 @@ rules:
     - End every task group that changes files with a task that commits it with /ka:commit once the tests of its layers pass.
     - Write the review loop as checkboxes of its own task group (verify, the adversarial review, which applies when the change has a spec delta, the pull request, the review rounds), never as bullets of a Workflow follow-up section.
     - Unit and integration tests follow docs/dev-standards/testing-standards.md.
-    - 'In step 9 (Human review), before the task that asks who reviews, add the task «Offer to deploy the branch on the owner''s hub», as docs/dev-standards/release-standards.md «Trying a branch before the merge» says: when the branch changes a path outside the `paths-ignore` of .github/workflows/deploy.yml (`git diff --name-only origin/master...HEAD`), ask the owner with AskUserQuestion whether to deploy it first, and deploy only on a yes; when it changes none, record that the branch deploys nothing.'

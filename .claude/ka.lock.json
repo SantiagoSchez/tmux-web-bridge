@@ -1,17 +1,17 @@
 {
   "plugin": {
     "name": "ka",
-    "version": "1.5.0"
+    "version": "1.6.1"
   },
   "managed": {
     ".claude/agents/ka-evaluator.md": "5ffab257fbc53c659566769e5404e12a846e8e990d0301c07d3204736864ff70",
     ".claude/agents/ka-reviewer.md": "e59dc326da68b8c5087c6eb4e797be24d7a353db03a7f4a751ecff3419c37294",
-    ".claude/rules/ka-mandatory-steps.md": "0753f23adf1702114121ae9a773fd34ed9c68a519912c1c1f16084b6db60eee1",
-    "docs/dev-standards/ka.md": "1c4e3cb4b78a9405bf1ed5f2443de8790e4f7496af6c796590d663fdbf46a42d"
+    ".claude/rules/ka-mandatory-steps.md": "6ee43d5658d90d260628e0cb53a4a18313808eaafc075eaa2d01542dc1bd6cba",
+    "docs/dev-standards/ka.md": "a2367f87e38601d908f67eb8a3d911ff7c20a62d20cf51d624402b777f159635"
   },
   "scaffold": {
     "AGENTS.md": "96b2bb753b36157de747eb8fd4e6fe377f19002f333b5852867ab3495ed06c48",
-    "docs/dev-standards/base-standards.md": "8603614caff46703a7bb31a96fc92e2af3beae440388af6a8dd2ca7166f24461",
+    "docs/dev-standards/base-standards.md": "19f3d86d4067045161b129efe5b105a941cb562944855f6489898f71f0563f01",
     "docs/dev-standards/documentation-standards.md": "dd673687afcae57005b28dc5b9c02b8c77de196a6de88db59c3f52b81f39153f",
     "docs/dev-standards/testing-standards.md": "921d4f1c49c3bf7657d76285f6a9758510e005b8d6e83289353863b6b0c1d6ef",
     "openspec/config.yaml": "8bc99c456ff2f7f609db881432bd709da65f48c70695cba2af726af916ab4cb3",
@@ -23,6 +23,7 @@
     "docs/dev-standards/host-kit-standards.md": "6503424f27d73ff8e62afe992d95eb8610ce5617c59dc8a8e976d956ab6bb291",
     ".claude/agents/server-developer.md": "04760ab8b0c97d6c7322afc770a5f3c526753169ee0809a09574b6fbec239c66",
     ".claude/agents/web-developer.md": "0a2ccaa8b0fd2cf8ca80b548058b21976121ee6e44815eed449e232ce23693e5",
-    ".claude/agents/host-kit-developer.md": "516552c57ae6dfe25c2c642acd37da94b1320eebaba1d13853580016bfdd48c7"
+    ".claude/agents/host-kit-developer.md": "516552c57ae6dfe25c2c642acd37da94b1320eebaba1d13853580016bfdd48c7",
+    ".claude/agents/browser-extension-developer.md": "67c900a3df37e27271ef8bb690aa23a7725fa6a6726f14bf0a320ad974ca3259"
   }
 }

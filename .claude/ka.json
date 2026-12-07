@@ -5,10 +5,18 @@
   },
   "platform": { "host": "github", "repository": "SantiagoSchez/tmux-web-bridge" },
   "pullRequests": {
+    "beforeHumanReview": [
+      {
+        "name": "Deploy the branch on the hub",
+        "instructions": "Deploy the branch on the owner's hub so the owner can try it, as «Trying a branch before the merge» in docs/dev-standards/release-standards.md says: note the id of the latest `deploy` run, start `gh workflow run deploy --ref <branch>`, wait for a run of that branch with a larger id and follow it with `gh run watch <run-id> --exit-status`, then tell the owner it is ready to try. When the pull request is left open or abandoned after the trial, offer to deploy the latest release back.",
+        "confirm": true,
+        "paths": ["**", "!**/*.md", "!.claude/**", "!openspec/**", "!host-kit/**", "!browser-extension/**", "!.github/workflows/release.yml", "!deploy/install-hub.sh", "!deploy/tmux-web-bridge.service", "!changelogs/**", "!VERSION", "!docs/**", "!scripts/test-*.sh"]
+      }
+    ],
     "afterMerge": [
       {
-        "name": "Follow the deploy",
-        "instructions": "Follow the `deploy` run of the merge commit with `gh run watch` and report how it went; say so when the merge deploys nothing (it only touched the `paths-ignore` of `.github/workflows/deploy.yml`). See docs/dev-standards/release-standards.md."
+        "name": "Return the hub to the latest release",
+        "instructions": "The merge deploys nothing: the hub follows the releases. Read the latest `deploy` run (`gh run list --workflow deploy --limit 1 --json databaseId,event,headBranch`). When it is a `workflow_dispatch` of the merged branch, deploy the latest release's tag (`gh release view --json tagName`) with `gh workflow run deploy --ref <tag>`, without asking, and follow the new run as «Trying a branch before the merge» in docs/dev-standards/release-standards.md says. Otherwise change nothing and say what the hub runs. See docs/dev-standards/release-standards.md."
       }
     ]
   },
