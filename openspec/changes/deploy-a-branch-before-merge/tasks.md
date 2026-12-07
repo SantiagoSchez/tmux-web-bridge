@@ -58,14 +58,16 @@
 - [x] 7.2 The adversarial review does not apply: the change skips specs.
 - [x] 7.3 Open the pull request with `/ka:commit --pr`.
   - PR #166.
-- [ ] 7.4 Run `/ka:review-pr` in rounds as the bounded review loop says; tick this task only once `ka review-rounds gate` passes and the pending suggestions have gone through `ka-evaluator`.
+- [x] 7.4 Run `/ka:review-pr` in rounds as the bounded review loop says; tick this task only once `ka review-rounds gate` passes and the pending suggestions have gone through `ka-evaluator`.
   - First budget: 3 rounds; R1-01 (REQUIRED) fixed in `715c1c3`, R2-01 (REQUIRED) fixed in `77f8d9a`; the gate passed on `77f8d9a`. `ka-evaluator` scored R1-02 at 5 (listed in the final comment of PR #166) and R1-03 at 4 (dropped).
   - The owner then asked for the offer to be part of every change (group 4): `ka review-rounds reset`, and a new budget starts with a full review.
+  - Second budget: a full round on `50b7152` with no blocker; the gate passes. R1-02, the only open suggestion, already scored 5 and listed in the final comment.
 
 ## 8. Update the feature catalogue
 <!-- ka-step: 7 -->
 
-- [ ] 8.1 Record that no requirement changes (`skip_specs: true`), so `docs/FEATURES.md` needs no update; verify with `ka features-check --strict`, which exits 0.
+- [x] 8.1 Record that no requirement changes (`skip_specs: true`), so `docs/FEATURES.md` needs no update; verify with `ka features-check --strict`, which exits 0.
+  - No requirement changes; `ka features-check --strict` exits 0 (310 sections verified).
 
 ## 9. Green E2E pipeline run
 <!-- ka-step: 8 -->
@@ -77,6 +79,7 @@
 <!-- ka-step: 9 -->
 
 - [ ] 10.1 Offer to deploy the branch on the owner's hub, as `docs/dev-standards/release-standards.md` «Trying a branch before the merge» says: when the branch changes a path outside the `paths-ignore` of `.github/workflows/deploy.yml`, ask with `AskUserQuestion` and deploy only on a yes; otherwise record that the branch deploys nothing.
+  - The branch deploys nothing: `git diff --name-only origin/master...HEAD` lists only `docs/dev-standards/*.md` and `openspec/**`, both under `paths-ignore`. No offer.
 - [ ] 10.2 Ask the user who reviews the pull request, and record the approval or that the user takes it as good.
 
 ## 11. features-check before the archive
