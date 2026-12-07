@@ -44,7 +44,7 @@
 
 <!-- ka-step: 6 -->
 
-- [ ] 6.1 Run `/opsx:verify` and fix what it reports through the artifacts
+- [x] 6.1 Run `/opsx:verify` and fix what it reports through the artifacts. Done: the requirement is implemented in `web/src/styles.css`, D1 to D4 followed; one warning, the press tint on a touch screen not seen under emulation (a plain button does not match `:active` there either; the rule is unchanged from `master`), left for the owner's check on a real phone; nothing to fix
 - [ ] 6.2 Run `/ka:adversarial-review hide-choice-area-borders`: it applies because the change has a spec delta. Record it with `ka review-rounds record <file> --source pre-pr`, ask its questions, and fix its blockers through the artifacts
 - [ ] 6.3 Open the pull request with `/ka:commit --pr`
 - [ ] 6.4 Run `/ka:review-pr` in rounds until `ka review-rounds gate` passes, and send the pending suggestions to `ka-evaluator`
