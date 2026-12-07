@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { composerHides, composerKey, composerShows, tappableMenu, ctrlSeq, endsPrefixHold, findInputBox, markerLayout, markerView, UPLOAD_DIR, uploadedName, uploadName } from '../../shared/composer.js';
+import { afterMarker, composerHides, composerKey, composerShows, ctrlSeq, endsPrefixHold, ERASE_WAIT_MS, eraseKeys, findInputBox, markerSpans, markerView, REMOVAL_MS, removalStep, SEEK_QUIET_MS, seekKeys, startRemoval, tappableMenu, UPLOAD_DIR, uploadedName, uploadName } from '../../shared/composer.js';
 import { keySeq } from '../../shared/keybar.js';
 import { screen } from './fixtures/screen.js';
 
@@ -96,27 +96,275 @@ test('only a path under the upload folder has an uploaded name', () => {
   assert.equal(uploadedName(`${UPLOAD_DIR}/`), null);
 });
 
+/**
+ * The fixtures of the attachments, with Claude Code's cursor where tmux showed it (column, row of the pane):
+ * three: `[Image #1]`, a pasted notas.txt path and its space, and `[Image #2]`, at 100 columns;
+ * moved: the same, the cursor moved left into the path; narrow: the path alone over two rows at 48 columns;
+ * pushed: the three at 34 columns, `[Image #2]` moved whole to a row of its own; split: `[Image #6]`, `[Image #7]`
+ * glued to an uploaded informe.txt path, and `[Image #8]`, at 34 columns, the cursor at the end; split-end: the
+ * same once the path went, `[Image #8]` broken at the end of a full row.
+ */
+const NOTAS = `${UPLOAD_DIR}/20261206-210001-cd34-notas.txt`;
+const at = (col: number, row: number) => ({ row, col });
+function attachments(name: string) {
+  const rows = screen(`2.1.337-attachments-${name}`);
+  const box = findInputBox(rows)!;
+  return markerSpans(box, rows)!;
+}
+const left = (n: number) => keySeq('left').repeat(n);
+const right = (n: number) => keySeq('right').repeat(n);
+
+test('each attachment of the box has the cells of its first and last character', () => {
+  assert.deepEqual(
+    attachments('three').spans.map((s) => [s.marker, s.first, s.last]),
+    [
+      ['[Image #1]', at(2, 26), at(11, 26)],
+      [NOTAS, at(12, 26), at(58, 26)],
+      ['[Image #2]', at(60, 26), at(69, 26)],
+    ],
+  );
+  assert.deepEqual(
+    attachments('pushed').spans.map((s) => [s.marker, s.first, s.last]),
+    [
+      ['[Image #1]', at(2, 24), at(11, 24)],
+      [NOTAS, at(12, 24), at(28, 25)],
+      ['[Image #2]', at(2, 26), at(11, 26)],
+    ],
+  );
+  assert.deepEqual(attachments('narrow').spans.map((s) => [s.marker, s.first, s.last]), [[NOTAS, at(2, 25), at(4, 26)]]);
+});
+
+test("the keys that take Claude Code's cursor right after an attachment: ← from after it, → from before it", () => {
+  const three = attachments('three');
+  // From the end: over [Image #2], one step, and the space after the path.
+  assert.equal(seekKeys(three, at(70, 26), 1), left(2));
+  // And over each character of the path.
+  assert.equal(seekKeys(three, at(70, 26), 0), left(2 + NOTAS.length));
+  assert.equal(seekKeys(three, at(70, 26), 2), '');
+  // From the path's last character: over it, the space and [Image #2].
+  const moved = attachments('moved');
+  assert.equal(seekKeys(moved, at(58, 26), 2), right(3));
+  assert.equal(seekKeys(moved, at(58, 26), 1), right(1));
+});
+
+test('a placeholder moved to the next row leaves blank cells that count as the space a path keeps after it', () => {
+  // Checked on Claude Code 2.1.337: from the end, ← lands on [Image #2], the next one right after the path.
+  const pushed = attachments('pushed');
+  assert.equal(seekKeys(pushed, at(12, 26), 1), left(2));
+  // A space Claude Code keeps before its cursor, not drawn, is a step too.
+  const narrow = attachments('narrow');
+  assert.equal(seekKeys(narrow, at(6, 26), 0), left(1));
+});
+
+test('a placeholder glued to a path wraps at its own space and is still one attachment', () => {
+  // Checked on Claude Code 2.1.337: the path has no space to wrap at, so the row breaks inside [Image #7], and inside [Image #8].
+  const INFORME = `${UPLOAD_DIR}/20261206-215604-533f-informe.txt`;
+  const split = attachments('split');
+  assert.deepEqual(split.box.markers, ['[Image #6]', '[Image #7]', INFORME, '[Image #8]']);
+  assert.equal(split.box.text, '');
+  assert.deepEqual(
+    split.spans.map((s) => [s.marker, s.first, s.last]),
+    [
+      ['[Image #6]', at(4, 23), at(13, 23)],
+      ['[Image #7]', at(15, 23), at(4, 24)],
+      [INFORME, at(5, 24), at(23, 25)],
+      ['[Image #8]', at(25, 25), at(4, 26)],
+    ],
+  );
+  assert.equal(afterMarker(split, 1, at(5, 24)), true);
+  assert.equal(afterMarker(split, 3, at(5, 26)), true);
+});
+
+test('a placeholder broken at the end of a full row, its space dropped, is still one attachment', () => {
+  // Checked on Claude Code 2.1.337: the row ends exactly at the wrap width, so no space shows between `[Image` and `#8]`.
+  const end = attachments('split-end');
+  assert.deepEqual(end.box.markers, ['[Image #6]', '[Image #7]', '[Image #8]']);
+  assert.equal(end.box.text, '');
+  assert.deepEqual(end.spans.at(-1), { marker: '[Image #8]', start: 24, end: 33, first: at(26, 25), last: at(4, 26) });
+  assert.equal(afterMarker(end, 2, at(5, 26)), true);
+  // From the end, ← over [Image #8] and the space before it.
+  assert.equal(seekKeys(end, at(5, 26), 1), left(2));
+});
+
+test('a collapsed paste wrapped at one of its spaces keeps its text', () => {
+  const rule = '─'.repeat(34);
+  const rows = [rule, '❯ [Image #1] [Pasted text #1 +50', '  lines]', rule];
+  assert.deepEqual(findInputBox(rows)?.markers, ['[Image #1]', '[Pasted text #1 +50 lines]']);
+});
+
+test('no keys for a cursor outside the box', () => {
+  const three = attachments('three');
+  assert.equal(seekKeys(three, at(5, 3), 1), null);
+  assert.equal(seekKeys(three, at(70, 27), 1), null);
+});
+
+test("Claude Code's cursor is right after an attachment only on the cell that follows its last character", () => {
+  const three = attachments('three');
+  assert.equal(afterMarker(three, 1, at(59, 26)), true);
+  assert.equal(afterMarker(three, 1, at(60, 26)), false);
+  assert.equal(afterMarker(three, 1, at(58, 26)), false);
+  assert.equal(afterMarker(three, 2, at(70, 26)), true);
+  const pushed = attachments('pushed');
+  assert.equal(afterMarker(pushed, 1, at(29, 25)), true);
+  assert.equal(afterMarker(pushed, 1, at(2, 26)), false);
+  const narrow = attachments('narrow');
+  assert.equal(afterMarker(narrow, 0, at(5, 26)), true);
+});
+
+test('an attachment that ends its row is followed by the first text cell of the next row', () => {
+  const rule = '─'.repeat(48);
+  // 44 columns of text (the rule less four): a path of exactly 44 characters fills the row.
+  const path = `${UPLOAD_DIR}/20261206-210001-cd34-not.md`;
+  assert.equal(path.length, 44);
+  const rows = [rule, `❯ ${path}`, '  [Image #1]', rule];
+  const box = findInputBox(rows)!;
+  const found = markerSpans(box, rows)!;
+  assert.deepEqual(
+    found.spans.map((s) => s.marker),
+    [path, '[Image #1]'],
+  );
+  assert.equal(afterMarker(found, 0, at(2, 2)), true);
+  assert.equal(afterMarker(found, 0, at(46, 1)), false);
+});
+
+/** The `three` fixture as a removal sees it, in pane %1, with Claude Code's cursor where `cursor` says. */
+function threeScreen(cursor: { row: number; col: number } | null, pane = '%1', markers?: string[]) {
+  const spans = attachments('three');
+  return { pane, markers: markers ?? spans.box.markers, spans, cursor };
+}
+const END = at(70, 26);
+/** Right after the path, where the seek of `notas.txt` should leave the cursor. */
+const AFTER_NOTAS = at(59, 26);
+
+test('a removal starts only for the marker the composer showed at that place', () => {
+  assert.notEqual(startRemoval(threeScreen(END), 1, NOTAS, 0), null);
+  assert.equal(startRemoval(threeScreen(END), 1, '[Image #2]', 0), null);
+  assert.equal(startRemoval(null, 1, NOTAS, 0), null);
+});
+
+test('a seek goes once and nothing more is sent until the cursor moves, however slow the connection', () => {
+  const first = removalStep(startRemoval(threeScreen(END), 1, NOTAS, 0)!, threeScreen(END), 0);
+  assert.equal(first.send, left(2));
+  // A round trip of a second: the screen still shows the cursor where it was, and no key goes again.
+  const waiting = removalStep(first.removal!, threeScreen(END), 400);
+  assert.equal(waiting.send, '');
+  assert.notEqual(waiting.removal, null);
+  assert.equal(removalStep(waiting.removal!, threeScreen(END), 1000).send, '');
+});
+
+test('once the cursor has moved and stayed right after the marker, the removal deletes it', () => {
+  const first = removalStep(startRemoval(threeScreen(END), 1, NOTAS, 0)!, threeScreen(END), 0);
+  const moved = removalStep(first.removal!, threeScreen(AFTER_NOTAS), 700);
+  assert.equal(moved.send, '');
+  assert.equal(moved.wait, SEEK_QUIET_MS);
+  assert.equal(removalStep(moved.removal!, threeScreen(AFTER_NOTAS), 700 + SEEK_QUIET_MS).send, eraseKeys(NOTAS));
+});
+
+test('a cursor that settled elsewhere gets a correction from where it is', () => {
+  const first = removalStep(startRemoval(threeScreen(END), 1, NOTAS, 0)!, threeScreen(END), 0);
+  const short = at(60, 26);
+  const seen = removalStep(first.removal!, threeScreen(short), 200);
+  const corrected = removalStep(seen.removal!, threeScreen(short), 200 + SEEK_QUIET_MS);
+  assert.equal(corrected.send, left(1));
+});
+
+test('right after the marker already, the removal deletes it at once', () => {
+  const r = startRemoval(threeScreen(END), 2, '[Image #2]', 0)!;
+  assert.equal(removalStep(r, threeScreen(END), 0).send, eraseKeys('[Image #2]'));
+});
+
+test('a cursor that never moves within the limit: End, nothing deleted, and no other removal for a while', () => {
+  const first = removalStep(startRemoval(threeScreen(END), 1, NOTAS, 0)!, threeScreen(END), 0);
+  const late = removalStep(first.removal!, threeScreen(END), REMOVAL_MS);
+  assert.equal(late.send, keySeq('end'));
+  // End may still be on its way: the removal keeps the place of any other until the limit passes again.
+  assert.notEqual(late.removal, null);
+  assert.equal(removalStep(late.removal!, threeScreen(END), REMOVAL_MS + 100).send, '');
+  const over = removalStep(late.removal!, threeScreen(END), 2 * REMOVAL_MS);
+  assert.equal(over.removal, null);
+  // Nothing was deleted: what waits for the removal must not go.
+  assert.equal(over.gone, false);
+});
+
+test('a marker no longer at its place: End, nothing deleted', () => {
+  const r = startRemoval(threeScreen(END), 1, NOTAS, 0)!;
+  // The box now holds the path alone, at the place of [Image #1].
+  const other = attachments('narrow');
+  const step = removalStep(r, { pane: '%1', markers: other.box.markers, spans: other, cursor: at(6, 26) }, 0);
+  assert.equal(step.send, keySeq('end'));
+});
+
+test('an erase ends only once the box shows its markers less that one, not with a path half deleted', () => {
+  const r = startRemoval(threeScreen(AFTER_NOTAS), 1, NOTAS, 0)!;
+  const erased = removalStep(r, threeScreen(AFTER_NOTAS), 0);
+  assert.equal(erased.send, eraseKeys(NOTAS));
+  const half = removalStep(erased.removal!, threeScreen(at(40, 26), '%1', ['[Image #1]', NOTAS.slice(0, -10), '[Image #2]']), 100);
+  assert.notEqual(half.removal, null);
+  assert.equal(half.send, '');
+  const done = removalStep(erased.removal!, threeScreen(at(23, 26), '%1', ['[Image #1]', '[Image #2]']), 150);
+  assert.equal(done.removal, null);
+  assert.equal(done.gone, true);
+});
+
+test('an erase holds while the screen still shows the markers from before its Backspaces, up to the longer wait', () => {
+  const r = startRemoval(threeScreen(END), 2, '[Image #2]', 0)!;
+  const erased = removalStep(r, threeScreen(END), 0);
+  assert.equal(erased.send, eraseKeys('[Image #2]'));
+  // A round trip over two seconds: the screen has not caught up, and a second press must not erase [Image #1] too.
+  const stale = removalStep(erased.removal!, threeScreen(END), REMOVAL_MS + 30);
+  assert.notEqual(stale.removal, null);
+  assert.equal(stale.send, '');
+  assert.equal(stale.wait, ERASE_WAIT_MS - REMOVAL_MS - 30);
+  const over = removalStep(stale.removal!, threeScreen(END), ERASE_WAIT_MS);
+  assert.equal(over.removal, null);
+  assert.equal(over.gone, false);
+});
+
+test('past the limit, an erase whose box shows anything else ends', () => {
+  const r = startRemoval(threeScreen(AFTER_NOTAS), 1, NOTAS, 0)!;
+  const erased = removalStep(r, threeScreen(AFTER_NOTAS), 0);
+  const half = threeScreen(at(40, 26), '%1', ['[Image #1]', NOTAS.slice(0, -10), '[Image #2]']);
+  const over = removalStep(erased.removal!, half, REMOVAL_MS);
+  assert.equal(over.removal, null);
+  assert.equal(over.gone, false);
+});
+
+test('a redraw whose box cannot be read does not show the only attachment gone', () => {
+  const only = { pane: '%1', markers: ['[Image #2]'], spans: null, cursor: END };
+  const erased = { ...startRemoval(only, 0, '[Image #2]', 0)!, erasedAt: 0 };
+  // A frame without Claude Code's box: no markers, and no box to have read them in.
+  const unread = removalStep(erased, { pane: '%1', markers: [], spans: null, cursor: null }, 100);
+  assert.notEqual(unread.removal, null);
+  assert.equal(unread.gone, false);
+  const rows = screen('2.1.337-empty');
+  const empty = { pane: '%1', markers: [], spans: markerSpans(findInputBox(rows)!, rows), cursor: null };
+  const shown = removalStep(unread.removal!, empty, 200);
+  assert.equal(shown.removal, null);
+  assert.equal(shown.gone, true);
+});
+
+test('another pane on screen ends the removal with nothing sent', () => {
+  const first = removalStep(startRemoval(threeScreen(END), 0, '[Image #1]', 0)!, threeScreen(END), 0);
+  const step = removalStep(first.removal!, threeScreen(END, '%7'), 300);
+  assert.equal(step.removal, null);
+  assert.equal(step.gone, false);
+  assert.equal(step.send, '');
+});
+
+test('the keys that delete an attachment once the cursor is right after it: a Backspace for a placeholder, one per character of a path, then End', () => {
+  assert.equal(eraseKeys('[Image #1]'), keySeq('backspace') + keySeq('end'));
+  assert.equal(eraseKeys('[Pasted text #1 +50 lines]'), keySeq('backspace') + keySeq('end'));
+  assert.equal(eraseKeys(NOTAS), keySeq('backspace').repeat(NOTAS.length) + keySeq('end'));
+});
+
 test("each marker is drawn with its file type's icon: an image, a pasted text as a file, an upload by its name", () => {
-  assert.deepEqual(markerView('[Image #1]'), { type: 'image', label: '[Image #1]' });
+  assert.deepEqual(markerView('[Image #1]'), { type: 'image', label: '[Image #1]', image: 1 });
+  assert.deepEqual(markerView('[Image #12]'), { type: 'image', label: '[Image #12]', image: 12 });
   assert.deepEqual(markerView('[Pasted text #1 +50 lines]'), { type: 'file', label: '[Pasted text #1 +50 lines]' });
   const shot = `${UPLOAD_DIR}/20261017-190512-3fa2-captura.png`;
   assert.deepEqual(markerView(shot), { type: 'image', label: 'captura.png', path: shot });
   const pdf = `${UPLOAD_DIR}/20261206-120000-cd34-informe.pdf`;
   assert.deepEqual(markerView(pdf), { type: 'pdf', label: 'informe.pdf', path: pdf });
-});
-
-test("the markers take their icon's two columns, their label and a space each, on the text's row while they leave room", () => {
-  const shot = `${UPLOAD_DIR}/20261017-190512-3fa2-captura.png`;
-  // [Image #1] is 10 columns and captura.png 11: (2 + 10 + 1) + (2 + 11 + 1).
-  assert.deepEqual(markerLayout(['[Image #1]', shot], 45), { cols: 27, ownRow: false });
-  assert.deepEqual(markerLayout([], 45), { cols: 0, ownRow: false });
-});
-
-test('markers that take the whole row of the text area or more get a row of their own', () => {
-  const four = ['[Image #1]', '[Image #2]', '[Image #3]', '[Image #4]'];
-  assert.deepEqual(markerLayout(four, 45), { cols: 52, ownRow: true });
-  assert.deepEqual(markerLayout(four, 52), { cols: 52, ownRow: true });
-  assert.deepEqual(markerLayout(four, 53), { cols: 52, ownRow: false });
 });
 
 test('a collapsed paste is a marker, even with the text written right after it', () => {
@@ -210,6 +458,7 @@ test('the composer covers a question\'s empty free-text option under the cursor,
     height: 1,
     left: 5,
     right: 0,
+    wrap: Infinity,
     markers: [],
     text: '',
     answer: { multi: false, question: '¿Cuál es tu color favorito?' },
@@ -219,6 +468,7 @@ test('the composer covers a question\'s empty free-text option under the cursor,
     height: 1,
     left: 9,
     right: 0,
+    wrap: Infinity,
     markers: [],
     text: '',
     answer: { multi: true, question: '¿Qué frutas te gustan?' },
@@ -281,7 +531,7 @@ function key(k: string, mods: { ctrl?: boolean; alt?: boolean; shift?: boolean; 
   return { key: k, code, ctrlKey: !!mods.ctrl, altKey: !!mods.alt, shiftKey: !!mods.shift, metaKey: !!mods.meta, isComposing: !!mods.composing, repeat: !!mods.repeat };
 }
 /** A composer on a Linux computer holding text, nothing selected, on a machine with tmux's default prefix (Ctrl+B). */
-const linux = { empty: false, selection: false, mac: false, touch: false, prefix: '\x02' };
+const linux = { empty: false, selection: false, mac: false, touch: false, prefix: '\x02', attachments: false };
 const toTerminal = (seq: string) => ({ kind: 'terminal', seq });
 const keep = { kind: 'keep' };
 
@@ -319,9 +569,15 @@ test('a held ↑, ↓ or Enter does not repeat into the terminal from an empty c
   assert.deepEqual(composerKey(key('Escape', { repeat: true }), empty), toTerminal(keySeq('esc')));
 });
 
-test('a held Backspace deletes the text in the composer, then repeats into the terminal to delete the attachments', () => {
-  assert.deepEqual(composerKey(key('Backspace', { repeat: true }), linux), keep);
+test('a held Backspace deletes the text in the composer, then goes on removing the attachments one by one', () => {
+  assert.deepEqual(composerKey(key('Backspace', { repeat: true }), { ...linux, attachments: true }), keep);
+  assert.deepEqual(composerKey(key('Backspace', { repeat: true }), { ...linux, empty: true, attachments: true }), { kind: 'remove' });
   assert.deepEqual(composerKey(key('Backspace', { repeat: true }), { ...linux, empty: true }), toTerminal(keySeq('backspace')));
+});
+
+test('Backspace from an empty composer removes the last attachment whole, and is a Backspace for the terminal without one', () => {
+  assert.deepEqual(composerKey(key('Backspace'), { ...linux, empty: true, attachments: true }), { kind: 'remove' });
+  assert.deepEqual(composerKey(key('Backspace'), { ...linux, empty: true }), toTerminal(keySeq('backspace')));
 });
 
 test("the machine's tmux prefix reaches the terminal, even when it is a key the composer keeps", () => {

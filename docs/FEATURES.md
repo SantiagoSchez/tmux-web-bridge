@@ -250,7 +250,7 @@ El explorador de archivos muestra la ruta completa de la carpeta, con `~` para l
 ### El icono de cada fichero
 <!-- capability: file-explorer; requirement: each-file-shows-its-type-s-icon -->
 
-Cada fichero de la lista lleva un icono de línea, del mismo estilo que los demás del panel, según la extensión de su nombre y sin distinguir mayúsculas: imagen (`captura.PNG`), vídeo (`actual.mp4`), audio (`nota.m4a`), PDF, Markdown (`INDICE.md`), código (`app.ts`), comprimido (`backup.tar.gz`) o, para cualquier otro, como `notas.txt` o `LICENSE`, el de un fichero genérico. Las carpetas siguen con su icono de carpeta.
+Cada fichero de la lista lleva un icono de línea, del mismo estilo que los demás del panel, según la extensión de su nombre y sin distinguir mayúsculas: imagen (`captura.PNG`), vídeo (`actual.mp4`), audio (`nota.m4a`), PDF, Markdown (`INDICE.md`), código (`app.ts`), comprimido (`backup.tar.gz`) o, para cualquier otro, como `notas.txt` o `LICENSE`, el de un fichero genérico. Cada tipo tiene su propio color del tema, que se lee bien en el tema claro y en el oscuro, y el fichero genérico uno neutro. El dibujo también dice el tipo, así que ninguno se distingue solo por el color. Las carpetas siguen con su icono de carpeta.
 
 ### Moverse por la máquina
 <!-- capability: file-explorer; requirement: the-explorer-moves-freely-across-the-machine -->
@@ -675,7 +675,7 @@ En el ordenador, la tecla de pegar de cada sistema pega en el terminal lo que ha
 ### Pegar en el campo de texto
 <!-- capability: terminal-paste; requirement: pasting-into-the-composer -->
 
-Con el [campo de texto propio](#campo-de-texto-propio) a la vista y con el teclado, un texto pegado entra en el campo, donde está el cursor, y no llega al panel. Una imagen o un fichero sin texto, pegado o soltado sobre la ventana, se sube a la máquina del panel y su ruta se escribe en la caja de Claude Code sin Enter, como desde el terminal: Claude Code la convierte en `[Image #1]`, que aparece fijo al principio del campo, y el campo conserva lo que tenías escrito. En el Mac, Ctrl+V sigue llegando al panel, para que Claude Code lea el portapapeles del propio Mac.
+Con el [campo de texto propio](#campo-de-texto-propio) a la vista y con el teclado, un texto pegado entra en el campo, donde está el cursor, y no llega al panel. Una imagen o un fichero sin texto, pegado o soltado sobre la ventana, se sube a la máquina del panel y su ruta se escribe en la caja de Claude Code sin Enter, como desde el terminal: Claude Code la convierte en `[Image #1]`, que aparece en la fila de adjuntos encima del campo, y el campo conserva lo que tenías escrito. En el Mac, Ctrl+V sigue llegando al panel, para que Claude Code lea el portapapeles del propio Mac.
 
 ## Detalles al pasar el ratón
 
@@ -1720,7 +1720,7 @@ Si el panel no está en un estado que acepte Enter (Claude Code trabajando, un p
 ### Pegar sin enviar
 <!-- capability: claude-composer; requirement: pasting-without-enter -->
 
-Puedes pegar lo escrito sin pulsar Enter: con Alt+Enter en el ordenador y con una pulsación larga del botón de enviar en cualquier dispositivo. El texto entra en la caja de Claude Code, el campo se aparta y el terminal recibe el teclado, para que lo repases allí y lo envíes tú. Si el texto es largo y Claude Code lo resume en un adjunto `[Pasted text #1 +50 lines]`, la caja solo tiene ese adjunto: el campo reaparece vacío, con el adjunto fijo al principio, y Enter lo envía.
+Puedes pegar lo escrito sin pulsar Enter: con Alt+Enter en el ordenador y con una pulsación larga del botón de enviar en cualquier dispositivo. El texto entra en la caja de Claude Code, el campo se aparta y el terminal recibe el teclado, para que lo repases allí y lo envíes tú. Si el texto es largo y Claude Code lo resume en un adjunto `[Pasted text #1 +50 lines]`, la caja solo tiene ese adjunto: el campo reaparece vacío, con el adjunto encima, y Enter lo envía.
 
 ### Si el envío falla, el texto se queda
 <!-- capability: claude-composer; requirement: a-failed-send-keeps-the-text -->
@@ -1730,22 +1730,33 @@ Si el pegado falla porque la máquina no responde, el panel ya no existe o el te
 ### Los adjuntos se quedan en la caja
 <!-- capability: claude-composer; requirement: attachment-markers-stay-in-the-box -->
 
-Los adjuntos de la caja de Claude Code (`[Image #1]`, `[Pasted text #1]` y las rutas de los ficheros que sube el panel) se quedan en la caja y aparecen fijos al principio del campo, delante de lo que escribes, también la ruta larga de un fichero en una caja estrecha. Con el campo vacío, Retroceso va al terminal y borra el último adjunto. Si lo mantienes pulsado, borra primero tu texto y después sigue con los adjuntos, uno a uno: con dos imágenes y «ab» escrito, borra «ab» y luego las dos imágenes. La ruta de un fichero subido la borra Claude Code letra a letra.
+Los adjuntos de la caja de Claude Code (`[Image #1]`, `[Pasted text #1]` y las rutas de los ficheros que sube el panel) se quedan en la caja y aparecen en una fila justo encima del campo, en el orden de la caja y fuera de lo que escribes, que empieza siempre en la primera columna del campo. Esto vale también para la ruta larga de un fichero en una caja estrecha y para un `[Image #7]` que Claude Code parte en dos filas: se ve como un solo adjunto.
+
+Con el campo vacío, Retroceso quita el último adjunto entero, también la ruta de un fichero subido, igual que su X; sin adjuntos, va al terminal como un Retroceso. Si lo mantienes pulsado, borra primero tu texto y después quita los adjuntos uno a uno, cada uno con una pulsación: con dos imágenes y «ab» escrito, borra «ab» y luego las dos imágenes. Una pulsación que llega antes de que la pantalla muestre el último borrado no hace nada, durante un máximo de diez segundos, así que una pulsación nunca quita dos adjuntos.
 
 ### Los adjuntos, con su icono y un nombre corto
 <!-- capability: claude-composer; requirement: attachments-show-with-their-icon-and-a-short-name -->
 
-Cada adjunto fijo al principio del campo lleva el icono de su tipo, el mismo que le da el explorador de archivos: una imagen para `[Image #1]`, un fichero genérico para `[Pasted text #1 +50 lines]` y el de su tipo para un fichero subido desde el panel (imagen, PDF, código…). Un fichero subido se muestra solo con su nombre original, como `captura.png` o `informe.pdf`, sin la carpeta de subidas ni la fecha y el código que le añade el panel. Con el ratón, al pasar por encima se ve la ruta completa. `[Image #1]` y `[Pasted text #1 +50 lines]` conservan su texto. La caja de Claude Code no cambia: solo cambia cómo los dibuja el campo.
+Cada adjunto de la fila lleva el icono de su tipo, el mismo que le da el explorador de archivos: una imagen para `[Image #1]`, un fichero genérico para `[Pasted text #1 +50 lines]` y el de su tipo para un fichero subido desde el panel (imagen, PDF, código…). Un fichero subido se muestra solo con su nombre original, como `captura.png` o `informe.pdf`, sin la carpeta de subidas ni la fecha y el código que le añade el panel; los demás adjuntos conservan su texto. La caja de Claude Code no cambia: solo cambia cómo los dibuja el campo.
 
-### El texto empieza después de los adjuntos
-<!-- capability: claude-composer; requirement: the-text-starts-after-the-attachments -->
+Con el ratón, al dejarlo sobre `[Image #1]` o sobre un fichero subido aparece la misma vista previa que en el terminal (la imagen que guardó Claude Code, las primeras líneas de `informe.txt`), y un clic lo abre en el visor de ficheros. En el móvil, un toque lo abre en el visor. `[Pasted text #1 +50 lines]` no es un fichero: no tiene vista previa ni abre nada.
 
-Lo que escribes empieza justo después de los adjuntos, en su misma fila, mientras dejen sitio. Si ocupan la fila entera o más, por ejemplo cuatro imágenes en la pantalla de un móvil, el texto empieza en la fila de debajo y el campo crece una fila, así que lo que escribes siempre se ve dentro del campo, nunca bajo los adjuntos ni desplazado de lado, también en pantallas de ordenador de densidad normal o doble. Si llega un adjunto con texto ya escrito y la línea pasa a ocupar dos filas, el campo crece en el momento, sin esperar a la siguiente tecla.
+### Quitar un adjunto con su X
+<!-- capability: claude-composer; requirement: the-x-removes-an-attachment -->
+
+Cada adjunto de la fila tiene una X que quita de la caja de Claude Code ese adjunto y solo ese, esté donde esté el cursor de Claude Code, por ejemplo una ruta entre dos imágenes o una imagen que el recuadro estrecho de un móvil pasa a la fila de abajo. El cursor vuelve al final de la caja y el teclado se queda donde estaba. El panel lleva antes el cursor de Claude Code justo detrás del adjunto y no borra nada hasta verlo ahí en la pantalla, así que nunca borra otro adjunto.
+
+Con una conexión lenta el adjunto se va un momento después; si la pantalla no muestra moverse el cursor en dos segundos, no se quita nada. Dos clics seguidos en la X, o un clic antes de que la pantalla muestre el borrado anterior, quitan un solo adjunto. Si cambias de panel mientras se quita, el otro panel no pierde nada.
+
+### Las teclas esperan a que se quite un adjunto
+<!-- capability: claude-composer; requirement: the-composer-s-keys-wait-for-a-removal -->
+
+Mientras se quita un adjunto, lo que el campo manda a Claude Code, el envío incluido, espera a que termine y luego sale en el orden en que llegó. Si pulsas la X de `notas.txt` y enseguida Enter, Claude Code recibe `[Image #1]` y «mira esto» en un mensaje, sin la ruta; con el campo vacío, envía `[Image #1]` solo. El panel solo da el adjunto por quitado cuando ve la caja de Claude Code sin él: un redibujado en el que la caja no se puede leer no cuenta, y lo pendiente espera a la siguiente lectura. Si el adjunto no se ha quitado, por ejemplo porque la conexión es tan lenta que el panel se rinde, no se envía nada: el texto se queda en el campo y un aviso dice que el adjunto no se ha quitado.
 
 ### Los adjuntos no se quedan los toques
 <!-- capability: claude-composer; requirement: the-attachments-leave-taps-to-the-composer -->
 
-Los adjuntos nunca se quedan un toque o un clic dirigido al botón de enviar, aunque lleguen por debajo de él, ni ensanchan la página: lo que pasa del borde derecho del campo se corta ahí. En el móvil, tocar un adjunto es como tocar el texto: el campo se queda el teclado.
+La fila de adjuntos nunca tapa el texto del campo ni su botón de enviar, ni ensancha la página más allá del borde derecho del campo: los adjuntos que no caben en una fila pasan a la siguiente, y la fila crece hacia arriba sobre el terminal. Con cuatro imágenes en la pantalla de un móvil ocupan las filas que necesiten, nada se desplaza de lado y el botón de enviar recibe el toque. En una pantalla táctil, cada adjunto y su X son al menos tan grandes como los demás botones táctiles del panel. Tocar un adjunto, fuera de su X, lo abre en el visor sin que el campo se quede el teclado.
 
 ### Las teclas en el ordenador
 <!-- capability: claude-composer; requirement: keys-on-a-computer -->
