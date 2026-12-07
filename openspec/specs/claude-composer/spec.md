@@ -143,7 +143,7 @@ Sending SHALL paste the whole text of the composer into the pane at once, as one
 
 #### Scenario: Sent with an image
 
-- **GIVEN** `[Image #1]` fixed at the start of the composer and «mira esto» written after it
+- **GIVEN** `[Image #1]` above the composer and «mira esto» written in it
 - **WHEN** the owner sends
 - **THEN** Claude Code receives the image and «mira esto» in one message
 
@@ -153,7 +153,7 @@ With the composer empty, sending SHALL press Enter in the terminal instead of pa
 
 #### Scenario: Only an image
 
-- **GIVEN** `[Image #1]` fixed at the start of an empty composer
+- **GIVEN** `[Image #1]` above an empty composer
 - **WHEN** the owner presses Enter, or taps the send button on a phone
 - **THEN** Claude Code receives Enter and sends the image alone
 
@@ -169,7 +169,7 @@ When the pane is not in a state that takes an Enter (Claude Code working, a perm
 
 ### Requirement: Pasting without Enter
 
-The owner SHALL be able to paste the composer's text without Enter: with Alt+Enter on a computer, and with a long press of the send button on any device. The text SHALL go into Claude Code's box, the composer SHALL step aside and the terminal SHALL take the keyboard, so the owner reviews it in the pane and sends it there. A text Claude Code collapses into a `[Pasted text #N]` marker leaves the box with only a marker, so the composer shows again with it fixed at its start.
+The owner SHALL be able to paste the composer's text without Enter: with Alt+Enter on a computer, and with a long press of the send button on any device. The text SHALL go into Claude Code's box, the composer SHALL step aside and the terminal SHALL take the keyboard, so the owner reviews it in the pane and sends it there. A text Claude Code collapses into a `[Pasted text #N]` marker leaves the box with only a marker, so the composer shows again with it in the row of attachments above it.
 
 #### Scenario: Alt+Enter
 
@@ -181,7 +181,7 @@ The owner SHALL be able to paste the composer's text without Enter: with Alt+Ent
 
 - **GIVEN** fifty lines in the composer
 - **WHEN** the owner presses Alt+Enter and Claude Code collapses them into `[Pasted text #1 +50 lines]`
-- **THEN** the composer shows again empty with `[Pasted text #1 +50 lines]` fixed at its start, and Enter sends it
+- **THEN** the composer shows again empty with `[Pasted text #1 +50 lines]` in the row above it, and Enter sends it
 
 #### Scenario: Long press on a phone
 
@@ -233,43 +233,135 @@ From the moment the owner sends until the hub answers, within a limit of a few s
 - **WHEN** a choice menu shows on the screen
 - **THEN** the composer hides as it does with no send
 
+### Requirement: The X removes an attachment
+
+Each attachment in the row above the composer SHALL have an X that removes that attachment's marker, and only it, from Claude Code's box, wherever Claude Code's cursor was, leaving the cursor at the end of the box and the keyboard where it was. The composer SHALL delete nothing until it has seen Claude Code's cursor right after that marker. A press of an X that comes before the last removal shows on screen SHALL do nothing, for up to ten seconds after that removal's keys went.
+
+#### Scenario: Removing an attachment in the middle
+
+- **GIVEN** `[Image #1]`, an uploaded `notas.txt` and `[Image #2]` above the composer
+- **WHEN** the owner clicks the X of `notas.txt`
+- **THEN** Claude Code's box holds `[Image #1]` and `[Image #2]`, without the path, and the row shows those two
+
+#### Scenario: Removing the first image
+
+- **GIVEN** `[Image #1]` and `[Image #2]` above the composer
+- **WHEN** the owner taps the X of `[Image #1]` on a phone
+- **THEN** Claude Code's box holds `[Image #2]` only, and the keyboard stays as it was
+
+#### Scenario: The cursor moved from the terminal
+
+- **GIVEN** `[Image #1]`, an uploaded `notas.txt` and `[Image #2]` above the composer, with Claude Code's cursor moved left into the path from the terminal
+- **WHEN** the owner clicks the X of `[Image #1]`
+- **THEN** Claude Code's box holds the path and `[Image #2]`, and its cursor is at the end of the box
+
+#### Scenario: An image pushed to the next row of a narrow box
+
+- **GIVEN** a phone whose box wraps `[Image #1]` and an uploaded `notas.txt` on its first rows and moves `[Image #2]` whole to the row under them
+- **WHEN** the owner taps the X of `notas.txt`
+- **THEN** Claude Code's box holds `[Image #1]` and `[Image #2]` only
+
+#### Scenario: A slow connection
+
+- **GIVEN** `[Image #1]`, an uploaded `notas.txt` and `[Image #2]` above the composer, and a connection whose round trip is longer than a second
+- **WHEN** the owner clicks the X of `notas.txt`
+- **THEN** only `notas.txt` is removed, or, when the screen has not shown Claude Code's cursor move within two seconds, nothing is
+
+#### Scenario: Another pane before the removal ends
+
+- **GIVEN** a removal of `[Image #1]` on its way in a pane
+- **WHEN** the owner switches to another pane whose box also holds `[Image #1]` before the first box shows it gone
+- **THEN** nothing is removed from the other pane's box
+
+#### Scenario: Two clicks before the screen changes
+
+- **GIVEN** `[Image #1]` and an uploaded `notas.txt` above the composer
+- **WHEN** the owner clicks the X of `notas.txt` twice before the box shows it gone
+- **THEN** only `notas.txt` is removed
+
+#### Scenario: A removal that shows late
+
+- **GIVEN** `[Image #1]` and `[Image #2]` above an empty composer, and a connection whose screen shows Claude Code's Backspace more than two seconds after it went
+- **WHEN** the owner presses Backspace twice before the box shows `[Image #2]` gone
+- **THEN** only `[Image #2]` is removed
+
+### Requirement: The composer's keys wait for a removal
+
+While the removal of an attachment is on its way, the keys the composer sends to Claude Code, its send included, SHALL wait for its end. When the box then shows the attachment gone, they SHALL go in the order they came, the keys for the terminal only while the same pane is on screen. Otherwise they SHALL be dropped, and the send's text SHALL stay in the composer with a notice that the attachment was not removed.
+
+#### Scenario: Sending right after an X
+
+- **GIVEN** `[Image #1]` and an uploaded `notas.txt` above the composer, holding «mira esto»
+- **WHEN** the owner clicks the X of `notas.txt` and presses Enter before the box shows it gone
+- **THEN** Claude Code receives `[Image #1]` and «mira esto» in one message, without the path
+
+#### Scenario: Enter right after an X with the composer empty
+
+- **GIVEN** `[Image #1]` and an uploaded `notas.txt` above an empty composer
+- **WHEN** the owner clicks the X of `notas.txt` and presses Enter before the box shows it gone
+- **THEN** Claude Code sends `[Image #1]` alone
+
+#### Scenario: Sending after a removal that gave up
+
+- **GIVEN** `[Image #1]` and an uploaded `notas.txt` above the composer, holding «mira esto», and a connection whose round trip is longer than two seconds
+- **WHEN** the owner clicks the X of `notas.txt` and presses Enter before the box shows it gone, and the removal gives up
+- **THEN** nothing is sent, «mira esto» stays in the composer, and a notice says the attachment was not removed
+
 ### Requirement: Attachment markers stay in the box
 
-The attachment markers in Claude Code's box (`[Image #N]`, `[Pasted text #N]` and the paths of files the panel uploaded) SHALL stay there and SHALL show fixed at the start of the composer, before what is written. With the composer empty, Backspace SHALL go to the terminal and delete the last marker, and a held Backspace SHALL keep going to the terminal, so it deletes the text and then the markers one by one.
+The attachment markers in Claude Code's box (`[Image #N]`, `[Pasted text #N]` and the paths of files the panel uploaded) SHALL stay there and SHALL show as a row of attachments right above the composer, in the box's order, outside the composer's text, which starts at its first column. With the composer empty, Backspace SHALL remove the last attachment whole, an uploaded path included, as its X does (see «The X removes an attachment»); with no attachment it SHALL go to the terminal as a Backspace. A held Backspace SHALL delete the composer's text and then remove the attachments one by one, and a press that comes before the last removal shows on screen SHALL send nothing, for up to ten seconds after that removal's keys went, so a press never removes more than one attachment while the screen shows the last removal within that time.
 
 #### Scenario: A screenshot then text
 
 - **GIVEN** the composer showing «mira esto»
 - **WHEN** the owner pastes a screenshot
-- **THEN** `[Image #1]` shows fixed at the start of the composer, followed by «mira esto»
+- **THEN** `[Image #1]` shows in the row above the composer, and «mira esto» stays at the start of the composer
 
 #### Scenario: A file's path in a narrow box
 
 - **GIVEN** a phone whose pane is 48 columns wide
 - **WHEN** the owner attaches a PDF and Claude Code wraps its uploaded path over two rows of the box
-- **THEN** the attachment shows fixed at the start of the composer, and the composer shows
+- **THEN** the attachment shows in the row above the composer, and the composer shows
+
+#### Scenario: An image broken over two rows of a narrow box
+
+- **GIVEN** a phone whose box breaks `[Image #7]`, glued to an uploaded path, at its space, `[Image` at the end of one row and `#7]` at the start of the next
+- **WHEN** the composer shows over the box
+- **THEN** `[Image #7]` shows as one attachment in the row above the composer, and its X removes it whole
 
 #### Scenario: A held Backspace
 
-- **GIVEN** `[Image #1]` and `[Image #2]` fixed at the start of the composer, holding «ab»
+- **GIVEN** `[Image #1]` and `[Image #2]` above the composer, holding «ab»
 - **WHEN** the owner holds Backspace down
 - **THEN** «ab» is deleted, and then Claude Code deletes `[Image #2]` and `[Image #1]`
 
 #### Scenario: Removing the image
 
-- **GIVEN** `[Image #1]` fixed at the start of an empty composer
+- **GIVEN** `[Image #1]` above an empty composer
 - **WHEN** the owner presses Backspace
-- **THEN** Claude Code deletes `[Image #1]` and the composer shows no marker
+- **THEN** Claude Code deletes `[Image #1]` and the row of attachments goes
+
+#### Scenario: Removing an uploaded file
+
+- **GIVEN** the owner uploaded `informe.txt` from the panel, so Claude Code's box holds its path and a space, and the composer is empty
+- **WHEN** the owner presses Backspace once
+- **THEN** Claude Code's box loses the whole path, and the row of attachments goes
+
+#### Scenario: A held Backspace over uploaded files
+
+- **GIVEN** `[Image #1]` and an uploaded `notas.txt` above an empty composer
+- **WHEN** the owner holds Backspace down
+- **THEN** `notas.txt` goes whole, and then `[Image #1]`, each on a press of its own
 
 ### Requirement: Attachments show with their icon and a short name
 
-The composer SHALL draw each attachment marker it shows fixed at its start with the icon of the attachment's type, the icons the file explorer gives those types: an image for `[Image #N]`, a generic file for `[Pasted text #N +M lines]`, and the type of the file for a path the panel uploaded. An uploaded path SHALL show only the file's original name, with its whole path on hover with a mouse; the other markers SHALL keep their text as is. Claude Code's box SHALL not change.
+The composer SHALL draw each attachment of the row with the icon of its type, the icons the file explorer gives those types: an image for `[Image #N]`, a generic file for `[Pasted text #N +M lines]`, and the type of the file for a path the panel uploaded. An uploaded path SHALL show only the file's original name; the other markers SHALL keep their text as is. With a mouse, resting on `[Image #N]` or on an uploaded path SHALL show the preview the terminal shows for it (the image Claude Code saved, the uploaded file), and a click SHALL open it in the file viewer, as in the terminal; on a touch screen a tap SHALL open it in the file viewer. `[Pasted text #N +M lines]` has no file: it SHALL show no preview and open nothing. Claude Code's box SHALL not change.
 
 #### Scenario: An uploaded screenshot
 
 - **GIVEN** the owner uploaded `captura.png` from the panel and Claude Code's box holds `/tmp/twb-uploads/20261017-190512-3fa2-captura.png`
 - **WHEN** the composer shows over the box
-- **THEN** the attachment shows as an image icon and `captura.png`, and hovering it shows `/tmp/twb-uploads/20261017-190512-3fa2-captura.png`
+- **THEN** the attachment shows as an image icon and `captura.png`
 
 #### Scenario: An image placeholder
 
@@ -287,45 +379,59 @@ The composer SHALL draw each attachment marker it shows fixed at its start with 
 
 - **GIVEN** the owner uploaded `informe.pdf` from the panel
 - **WHEN** the composer shows over the box
-- **THEN** the attachment shows as the PDF icon and `informe.pdf`, and the text written after it starts right after the name
+- **THEN** the attachment shows as the PDF icon and `informe.pdf`
 
-### Requirement: The text starts after the attachments
+#### Scenario: Resting the mouse on an image
 
-The composer's text SHALL start right after the attachments, on their row, while they leave room on it; when they take the whole row or more, the text SHALL start on the row under them. What is written SHALL always show inside the composer, never under the attachments nor scrolled sideways.
+- **GIVEN** a computer with `[Image #1]` above the composer, an image Claude Code saved
+- **WHEN** the owner rests the mouse on `[Image #1]`
+- **THEN** the image's preview shows next to it, as over `[Image #1]` in the terminal, and goes when the mouse leaves
 
-#### Scenario: Attachments that fill the row
+#### Scenario: Resting the mouse on an uploaded file
 
-- **GIVEN** a phone whose pane is 53 columns wide and `[Image #1]` to `[Image #4]` fixed at the start of the composer, wider than its text area
-- **WHEN** the owner writes «mira estas»
-- **THEN** «mira estas» shows on the row under the attachments, the composer is one row higher, and nothing scrolls sideways
+- **GIVEN** a computer with an uploaded `informe.txt` above the composer
+- **WHEN** the owner rests the mouse on `informe.txt`
+- **THEN** the preview of `informe.txt` shows next to it, with its first lines
 
-#### Scenario: Attachments that nearly fill the row on a computer
+#### Scenario: A click on an attachment
 
-- **GIVEN** a computer screen of pixel ratio 1 or 2 and attachments that take a few columns less than the composer's row, as the terminal counts them, but more than its row in the composer's own font
-- **WHEN** the owner writes «mira»
-- **THEN** «mira» shows on the row under the attachments and nothing scrolls sideways
+- **GIVEN** a computer with `[Image #1]` above the composer
+- **WHEN** the owner clicks `[Image #1]`
+- **THEN** the image opens in the file viewer
 
-#### Scenario: An attachment that arrives under written text
+#### Scenario: A tap on an uploaded PDF on a phone
 
-- **GIVEN** the composer holding a line that fills its row
-- **WHEN** an attachment arrives at its start and the line wraps
-- **THEN** the composer grows to show the wrapped line at once, without waiting for the next key
+- **GIVEN** a phone with an uploaded `informe.pdf` above the composer
+- **WHEN** the owner taps `informe.pdf`, outside its X
+- **THEN** the PDF opens in the file viewer
+
+#### Scenario: A collapsed paste under the mouse
+
+- **GIVEN** a computer with `[Pasted text #1 +50 lines]` above the composer
+- **WHEN** the owner rests the mouse on it and clicks it
+- **THEN** no preview shows and nothing opens
 
 ### Requirement: The attachments leave taps to the composer
 
-The attachments fixed at the start of the composer SHALL never take a tap or a click meant for the send button, even when they reach under it, nor widen the page past the composer's right edge, and on a touch screen a tap on them SHALL reach the composer's text, as a tap on its text would.
+The row of attachments SHALL never cover the composer's text or its send button, and SHALL never widen the page past the composer's right edge: attachments that do not fit on one row SHALL go on to the next row of the row of attachments, which grows upward over the terminal. On a touch screen each attachment and its X SHALL be at least as large as the panel's other touch targets.
 
 #### Scenario: Attachments wider than the composer
 
-- **GIVEN** a phone whose pane is 53 columns wide and `[Image #1]` to `[Image #4]` fixed at the start of the composer, reaching under the send button
-- **WHEN** the owner taps the send button
-- **THEN** the send button takes the tap and the attachments go to Claude Code, and the attachments past the composer's right edge are cut there without widening the page
+- **GIVEN** a phone whose pane is 53 columns wide and `[Image #1]` to `[Image #4]` in Claude Code's box
+- **WHEN** the composer shows
+- **THEN** the attachments take as many rows as they need above the composer, nothing scrolls sideways, and the send button takes the owner's tap
 
 #### Scenario: A tap on an attachment on a phone
 
-- **GIVEN** a phone with `[Image #1]` fixed at the start of the composer and the keyboard down
-- **WHEN** the owner taps `[Image #1]`
-- **THEN** the tap reaches the composer's text, which takes the keyboard as a tap on its text would
+- **GIVEN** a phone with `[Image #1]` above the composer and the keyboard down
+- **WHEN** the owner taps `[Image #1]`, outside its X
+- **THEN** the image opens in the file viewer, and the composer does not take the keyboard
+
+#### Scenario: Writing with attachments
+
+- **GIVEN** `[Image #1]` above the composer on a computer
+- **WHEN** the owner writes «mira estas»
+- **THEN** «mira estas» starts at the composer's first column
 
 ### Requirement: Keys on a computer
 
