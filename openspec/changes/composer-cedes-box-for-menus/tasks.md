@@ -117,7 +117,8 @@
 
 <!-- ka-step: 9 -->
 
-- [ ] 13.1 Run the before-human-review action `Deploy the branch on the hub` (`ka scope` says whether it applies)
+- [x] 13.1 Run the before-human-review action `Deploy the branch on the hub` (`ka scope` says whether it applies)
+  - at 5d29869: deployed on the hub, asked first; run 47912545822 succeeded. Before the trial the hub ran `master` (run 47839535657)
 - [ ] 13.2 Ask the owner, with `AskUserQuestion`, who reviews the pull request, and record the answer here. Wait for the approval or for the owner taking it as good. The owner's checks on a real phone: `@` and `/` from an Android and an iOS keyboard, a tap on Claude Code's menu, and the keyboard staying up after ceding; and on any machine, a message with an `@path` sent from the composer reaching Claude Code with the file attached (task 7.1 could not send one)
 
 ## 14. features-check before the archive
