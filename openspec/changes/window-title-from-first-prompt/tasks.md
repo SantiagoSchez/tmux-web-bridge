@@ -90,7 +90,7 @@
     - Claude Code 2.1.337, `--permission-mode default`, no permission rule in the temporary settings, no `notify.env`. The prompt «arregla el login en el móvil, que no guarda la sesión…» renamed the window «work» to «Login móvil sin sesión» with no permission prompt, left `@name_pinned 1` and `@name_auto 1`, and the second prompt kept the name. Control run, the same with `allow_rename` turned off in a copy of the kit: Claude Code asked «Do you want to proceed?» («A variable in this command can't be checked before it runs»), so a `Bash(tmux rename-window:*)` rule would not have spared the prompt either. A first run in the account's default auto mode proved nothing (auto mode decides by itself) and was discarded.
   - [x] 9.2.7 Run the host-kit and server tests and typecheck, `/opsx:verify`, and commit with `/ka:commit`.
     - The four kit tests, `pnpm --filter server test` (1004 pass) and both typechecks pass; `ka docs-check`, `ka features-check`, `openspec validate` and `pnpm boundaries` pass. `/opsx:verify`: no critical issue; one warning fixed, the sentence of `docs/FEATURES.md` on task windows that still proposed the `Bash(tmux rename-window:*)` rule. The mutations of `allow_rename` (a prefix rule, any tool) make the negative cases fail.
-- [ ] 9.3 Open the pull request with `/ka:commit --pr`.
+- [x] 9.3 Open the pull request with `/ka:commit --pr`.
 - [ ] 9.4 Run `/ka:review-pr` in rounds, recording each with `ka review-rounds record <file> --pr <number>`, until `ka review-rounds gate` passes and the pending suggestions have gone through `ka-evaluator`.
 
 ## 10. Update the feature catalogue
