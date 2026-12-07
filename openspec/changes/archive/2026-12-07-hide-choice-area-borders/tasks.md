@@ -125,13 +125,13 @@
 
 <!-- ka-step: 9 -->
 
-- [ ] 12.1 Ask the owner, with `AskUserQuestion`, who reviews the pull request, and record the answer here. Wait for the approval or for the owner taking it as good. The owner's checks on a real phone: the press tint on an option, the send button on the box's row, and answering a question with the keyboard up
+- [x] 12.1 Ask the owner, with `AskUserQuestion`, who reviews the pull request, and record the answer here. Wait for the approval or for the owner taking it as good. The owner's checks on a real phone: the press tint on an option, the send button on the box's row, and answering a question with the keyboard up. Done: the owner took the pull request as good without a manual review (2026-12-07); the checks on a real phone stay pending for the owner
 
 ## 13. features-check before the archive
 
 <!-- ka-step: 10 -->
 
-- [ ] 13.1 Run `ka features-check --strict` as the last task before the archive, and verify that it exits 0
+- [x] 13.1 Run `ka features-check --strict` as the last task before the archive, and verify that it exits 0. Done: exit 0
 
 ## Workflow follow-up
 
