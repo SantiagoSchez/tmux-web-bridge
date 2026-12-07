@@ -56,8 +56,8 @@
       "fixedIn": null,
       "reopened": 0,
       "reason": null,
-      "score": null,
-      "scoreReason": null,
+      "score": 5,
+      "scoreReason": "The reviewer is right that web-standards.md:43 says all the sheet rules are copied when only the four base ones are, but no sheet that would show it opens from «Tareas» today, and fixing it means rewording one sentence, which is better done in the final comment than as a work item.",
       "followUp": null
     },
     {
@@ -71,12 +71,12 @@
       "origin": "introduced",
       "round": 1,
       "sha": "bfc80b152656fcc98e10aa042f940f461489c21a",
-      "state": "open",
+      "state": "dropped",
       "fixedIn": null,
       "reopened": 0,
       "reason": null,
-      "score": null,
-      "scoreReason": null,
+      "score": 3,
+      "scoreReason": "Today the three steps' onClose callbacks are recreated together, so the listeners stay in tree order and a single Escape cannot close two steps; the ordering failure needs a future inline onClose that does not exist, so this is guarding against a hypothetical.",
       "followUp": null
     },
     {
@@ -90,7 +90,7 @@
       "origin": "introduced",
       "round": 1,
       "sha": "bfc80b152656fcc98e10aa042f940f461489c21a",
-      "state": "open",
+      "state": "dropped",
       "fixedIn": null,
       "reopened": 0,
       "reason": null,
@@ -99,22 +99,22 @@
       "followUp": null
     },
     {
+      "line": 109,
+      "category": "ux",
       "id": "R2-01",
       "severity": "SUGGESTION",
       "path": "web/src/components/TaskForm.tsx",
       "symbol": "TaskForm",
-      "line": 109,
       "title": "A late add response closes the whole explorer after the form was dismissed back to the step below",
       "origin": "introduced",
-      "category": "ux",
       "round": 2,
       "sha": "acaa4da1d748bc1fdfcdd44c093ed1875aa3778d",
       "state": "open",
       "fixedIn": null,
       "reopened": 0,
       "reason": null,
-      "score": null,
-      "scoreReason": null,
+      "score": 6,
+      "scoreReason": "The defect is real and this PR exposes it: back is now a separate step, so the late close() in add()/save() at TaskForm.tsx:109/122 closes the whole explorer after the user has gone back. But it needs a tap outside during a single in-flight request, ends where a successful add leads anyway, and is a one-line busy/unmounted guard, so it belongs in the final comment, not a work item.",
       "followUp": null
     }
   ],

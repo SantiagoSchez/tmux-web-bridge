@@ -51,7 +51,7 @@
 - [x] 6.1 Run `/opsx:verify` and fix what it reports through the artifacts. Done: both requirements implemented (`web/src/styles.css`, `TaskExplorer.tsx`, `TaskForm.tsx`), D1 to D3 followed; one warning, the scenario «Adding the task» checked in code only (no machine in the test hub; `add` and `save` still call `close`); nothing to fix
 - [x] 6.2 Run `/ka:adversarial-review task-explorer-windows`: it applies because the change has a spec delta. Record it with `ka review-rounds record <file> --source pre-pr`, ask its questions, and fix its blockers through the artifacts. Done: recorded at bfc80b1; no blocker and no question; two suggestions (R1-01 the standards' line on the `.tasks-layout` copies, R1-02 Escape's reliance on the listeners' order) and one nitpick (R1-03 fractional widths between 899 and 900 px) wait for the evaluator
 - [x] 6.3 Open the pull request with `/ka:commit --pr`. Done: PR #164
-- [ ] 6.4 Run `/ka:review-pr` in rounds until `ka review-rounds gate` passes, and send the pending suggestions to `ka-evaluator`
+- [x] 6.4 Run `/ka:review-pr` in rounds until `ka review-rounds gate` passes, and send the pending suggestions to `ka-evaluator`. Done: round 1 at acaa4da approved, no blocker, gate passed; `ka-evaluator` scored R1-01 5, R1-02 3 (dropped) and R2-01 6; R1-01 and R2-01 listed in the final review comment; nothing reached 8
 
 ## 7. Update the feature catalogue
 
@@ -65,7 +65,7 @@
 
 <!-- ka-step: 8 -->
 
-- [ ] 8.1 The project has no E2E suite, so this step does not apply. Record it here
+- [x] 8.1 The project has no E2E suite, so this step does not apply. Record it here. Recorded: not applicable
 
 ## 9. Human review
 
