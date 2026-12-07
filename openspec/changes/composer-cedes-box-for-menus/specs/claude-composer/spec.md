@@ -72,7 +72,7 @@ The composer SHALL keep as plain text a `/` typed after text or with an attachme
 
 ### Requirement: Keys typed while the composer cedes keep their order
 
-While the text and the character are on their way, the composer SHALL keep covering the box and keep what the owner types: its letters, and the keys it would send to Claude Code (Esc, Tab, Ctrl with a letter, Enter on a computer or a phone, and Backspace or an arrow with no letter typed since the character). It SHALL send them to the terminal after the character, in the order they were typed; the machine's tmux prefix still goes at once. When the text cannot be pasted, nothing SHALL reach the pane and the composer SHALL hold the text, the character and the letters typed meanwhile, in that order, with a notice; the other keys are dropped. When the terminal no longer shows that pane once the hub answers, nothing typed meanwhile SHALL reach any pane, and the letters SHALL stay in that pane's draft. A removal of an attachment on its way SHALL end first, as for a send.
+While the text and the character are on their way, the composer SHALL keep covering the box and hold what the owner types, letters and the keys it sends to Claude Code, Enter included, to send after the character, in the order typed; the tmux prefix goes at once. When the text cannot be pasted, nothing SHALL reach the pane and the composer SHALL hold the text, the character and the letters typed meanwhile, with a notice. An attachment's removal on its way SHALL end first.
 
 #### Scenario: Typing on before the hub answers
 
@@ -86,12 +86,6 @@ While the text and the character are on their way, the composer SHALL keep cover
 - **WHEN** the owner types `@`, «src» and Tab before the hub answers
 - **THEN** Claude Code gets «revisa », `@`, «src» and Tab in that order
 
-#### Scenario: Another pane opened before the hub answers
-
-- **GIVEN** a slow connection and «revisa » in the composer of pane A
-- **WHEN** the owner types `@` and «x», then opens pane B, whose composer holds a draft, before the hub answers
-- **THEN** pane B's composer keeps its draft and shows, nothing of it or of «x» reaches any pane, and «x» is in pane A's draft
-
 #### Scenario: The machine is offline
 
 - **GIVEN** «mira » in the composer and the pane's machine offline
@@ -103,6 +97,16 @@ While the text and the character are on their way, the composer SHALL keep cover
 - **GIVEN** the owner just clicked the X of an attachment and the removal is on its way
 - **WHEN** the owner types `@` after «mira »
 - **THEN** the text and the key wait for the attachment to go, and nothing is pasted if it does not go
+
+### Requirement: A cede that ends on another pane types nowhere
+
+When the terminal no longer shows the pane whose composer ceded by the time the hub answers, nothing typed meanwhile SHALL reach any pane, and the letters SHALL stay in that pane's draft.
+
+#### Scenario: Another pane opened before the hub answers
+
+- **GIVEN** a slow connection and «revisa » in the composer of pane A
+- **WHEN** the owner types `@` and «x», then opens pane B, whose composer holds a draft, before the hub answers
+- **THEN** pane B's composer keeps its draft and shows, nothing of it or of «x» reaches any pane, and «x» is in pane A's draft
 
 ### Requirement: The composer stays aside until the box has held text
 
