@@ -94,22 +94,26 @@ The fix of review round 1 (PR #169): restoring the latest release after a trial 
 - [x] 9.2 The adversarial review does not apply: the change skips specs.
 - [x] 9.3 Open the pull request with `/ka:commit --pr`.
   - PR #169.
-- [ ] 9.4 Run `/ka:review-pr` in rounds as the bounded review loop says; tick this task only once `ka review-rounds gate` passes and the pending suggestions have gone through `ka-evaluator`.
+- [x] 9.4 Run `/ka:review-pr` in rounds as the bounded review loop says; tick this task only once `ka review-rounds gate` passes and the pending suggestions have gone through `ka-evaluator`.
+  - Round 1 (full): two REQUIRED (the restore to the latest release, a stale line of the server standards) and a nitpick, fixed in group 6. Round 2 (incremental): one REQUIRED (the header comment of `deploy.yml`), fixed in 6.7. Round 3 (final): no finding. `ka review-rounds gate` passes on `54d9a4d`; no suggestion was left for `ka-evaluator`.
 
 ## 10. Update the feature catalogue
 <!-- ka-step: 7 -->
 
-- [ ] 10.1 Record that no requirement changes (`skip_specs: true`), so `docs/FEATURES.md` needs no update; verify with `ka features-check --strict`, which exits 0.
+- [x] 10.1 Record that no requirement changes (`skip_specs: true`), so `docs/FEATURES.md` needs no update; verify with `ka features-check --strict`, which exits 0.
+  - No requirement changes; `ka features-check --strict` exits 0 (312 sections in sync).
 
 ## 11. Green E2E pipeline run
 <!-- ka-step: 8 -->
 
-- [ ] 11.1 Record that the project has no E2E suite, so this step does not apply.
+- [x] 11.1 Record that the project has no E2E suite, so this step does not apply.
+  - Does not apply: the project has no E2E suite.
 
 ## 12. Human review
 <!-- ka-step: 9 -->
 
-- [ ] 12.1 Run the before-human-review action `Deploy the branch on the hub` (`ka scope` says whether it applies).
+- [x] 12.1 Run the before-human-review action `Deploy the branch on the hub` (`ka scope` says whether it applies).
+  - at 54d9a4d: applies; the owner said yes. `gh workflow run deploy --ref chore/harness-update` started a `workflow_dispatch` run of the branch at that commit, with a larger id than the latest run; `gh run watch <id> --exit-status` exited 0 (deploy in 31s).
 - [ ] 12.2 Ask the user who reviews the pull request, and record the approval or that the user takes it as good.
 
 ## 13. features-check before the archive

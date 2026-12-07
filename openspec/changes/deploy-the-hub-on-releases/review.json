@@ -38,6 +38,22 @@
         "question": 0,
         "nitpick": 0
       }
+    },
+    {
+      "n": 3,
+      "budgetRound": 3,
+      "mode": "final",
+      "sha": "54d9a4ded467713e8d0d2ed447f0188a4ca086ff",
+      "counted": true,
+      "source": "review-pr",
+      "at": "2026-12-07T13:07:18.163Z",
+      "counts": {
+        "critical": 0,
+        "required": 0,
+        "suggestion": 0,
+        "question": 0,
+        "nitpick": 0
+      }
     }
   ],
   "findings": [
@@ -99,18 +115,18 @@
       "followUp": null
     },
     {
+      "line": 4,
+      "category": "process",
       "id": "R2-01",
       "severity": "REQUIRED",
       "path": ".github/workflows/deploy.yml",
       "symbol": null,
-      "line": 4,
       "title": "Header comment still says workflow_dispatch puts the latest release back; task 6.5 evidence does not hold",
       "origin": "introduced",
-      "category": "process",
       "round": 2,
       "sha": "37b9e319f6dd758a781117bce41a165ecbe15ab3",
-      "state": "open",
-      "fixedIn": null,
+      "state": "fixed",
+      "fixedIn": 3,
       "reopened": 0,
       "reason": null,
       "score": null,
