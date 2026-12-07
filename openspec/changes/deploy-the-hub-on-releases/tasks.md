@@ -95,17 +95,21 @@ A change of scope the owner asked for during the human review (`ka review-rounds
 ## 8. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
 
-- [ ] 8.1 Run `ka scope` and the test and typecheck commands of every layer it lists; report each layer it does not list as not applicable.
+- [x] 8.1 Run `ka scope` and the test and typecheck commands of every layer it lists; report each layer it does not list as not applicable.
   - Before group 7: `ka scope` listed no layer; `browser-extension/README.md` is the only file of that layer the branch edits, and its test and typecheck passed.
-- [ ] 8.2 Run the checks `ka scope` says apply (`ka features-check`, `ka docs-check`, `pnpm boundaries`); each passes, or is reported as not applicable.
+  - After group 7, the branch touches server, web and browser-extension (its README): server test 998 pass, typecheck clean; web typecheck clean; browser-extension test 23 pass, typecheck clean. host-kit: not applicable.
+- [x] 8.2 Run the checks `ka scope` says apply (`ka features-check`, `ka docs-check`, `pnpm boundaries`); each passes, or is reported as not applicable.
+  - `ka features-check`: in sync, with `hub-version` pending for step 7. `ka docs-check`: no dead reference. `pnpm boundaries`: no violation (253 modules).
 
 ## 9. Update the documentation and the changelog
 <!-- ka-step: 5 -->
 
-- [ ] 9.1 Run `/ka:update-docs` and record what it changed, or that nothing beyond groups 5, 6 and 7 applies.
+- [x] 9.1 Run `/ka:update-docs` and record what it changed, or that nothing beyond groups 5, 6 and 7 applies.
   - Before group 7: nothing beyond groups 5 and 6 (`docImpacts` is empty). The first search missed `docs/dev-standards/server-standards.md`, whose line about the deploy workflow on `master` review round 1 found; group 6 fixed it (6.4).
-- [ ] 9.2 Write the changelog entry with `/ka:changelog`: the footer of the side list names the branch the hub runs, which an owner who deploys branches sees.
-- [ ] 9.3 Commit the group with `/ka:commit` when 9.1 or 9.2 changed files.
+  - After group 7: nothing beyond 7.8. Only `release-standards.md` describes `VERSION` and the deploy; no standard describes `UpdateInfo` or the version footer.
+- [x] 9.2 Write the changelog entry with `/ka:changelog`: the footer of the side list names the branch the hub runs, which an owner who deploys branches sees.
+  - `changelogs/unreleased/20261207T135935987-chore-harness-update.json`: `added`, scope `web`, PR #169.
+- [x] 9.3 Commit the group with `/ka:commit` when 9.1 or 9.2 changed files.
 
 ## 10. Review loop
 <!-- ka-step: 6 -->
