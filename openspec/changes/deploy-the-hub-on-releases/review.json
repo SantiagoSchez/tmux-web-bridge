@@ -60,6 +60,22 @@
         "question": 0,
         "nitpick": 0
       }
+    },
+    {
+      "n": 4,
+      "budgetRound": 1,
+      "mode": "full",
+      "sha": "4451f1a33c98e5791d5132d70fff7d0e7a80858a",
+      "counted": true,
+      "source": "review-pr",
+      "at": "2026-12-07T14:09:14.816Z",
+      "counts": {
+        "critical": 0,
+        "required": 0,
+        "suggestion": 1,
+        "question": 0,
+        "nitpick": 0
+      }
     }
   ],
   "findings": [
@@ -137,6 +153,25 @@
       "reason": null,
       "score": null,
       "scoreReason": null,
+      "followUp": null
+    },
+    {
+      "line": 42,
+      "category": "tests",
+      "id": "R4-01",
+      "severity": "SUGGESTION",
+      "path": "deploy/docker/deploy.sh",
+      "symbol": null,
+      "title": "No automated test fails when the BRANCH step of deploy.sh or the Dockerfile's copy goes",
+      "origin": "introduced",
+      "round": 4,
+      "sha": "4451f1a33c98e5791d5132d70fff7d0e7a80858a",
+      "state": "dropped",
+      "fixedIn": null,
+      "reopened": 0,
+      "reason": null,
+      "score": 4,
+      "scoreReason": "The reviewer is right that no test covers the three-line BRANCH step or the Dockerfile copy, but a regression would only hide a footer label the owner sees as soon as they try a branch, while testing it means faking docker, curl and the stack directory for all of deploy.sh, or pulling the step into its own script.",
       "followUp": null
     }
   ],

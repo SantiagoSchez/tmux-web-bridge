@@ -121,15 +121,18 @@ A change of scope the owner asked for during the human review (`ka review-rounds
   - Ran on `ac50fa1`: no blocker. One SUGGESTION (no automated test fails when the `BRANCH` step of `deploy.sh` or the footer's line goes; they rest on the checks of 7.5 to 7.7) and one NITPICK (13.1 had its note and was not ticked; ticked). `ka review-rounds record --source pre-pr` refuses the round, because review-pr rounds of the first budget came before it; the suggestion is left for the review rounds of the pull request.
 - [x] 10.3 Open the pull request with `/ka:commit --pr`.
   - PR #169.
-- [ ] 10.4 Run `/ka:review-pr` in rounds as the bounded review loop says; tick this task only once `ka review-rounds gate` passes and the pending suggestions have gone through `ka-evaluator`.
+- [x] 10.4 Run `/ka:review-pr` in rounds as the bounded review loop says; tick this task only once `ka review-rounds gate` passes and the pending suggestions have gone through `ka-evaluator`.
+  - Second budget: round 1 (full) on `4451f1a`, no blocker and one SUGGESTION (R4-01, no automated test of the `BRANCH` step and the `Dockerfile` copy). The gate passes on `4451f1a`. `ka-evaluator` scored R4-01 at 4: dropped.
   - First budget: round 1 (full), two REQUIRED and a nitpick, fixed in group 6; round 2 (incremental), one REQUIRED, fixed in 6.7; round 3 (final), no finding; the gate passed on `54d9a4d`. Then the owner widened the scope (group 7) and `ka review-rounds reset` opened a new budget.
 
 ## 11. Update the feature catalogue
 <!-- ka-step: 7 -->
 
-- [ ] 11.1 Run `/ka:update-features deploy-the-hub-on-releases` for the new capability `hub-version`.
-- [ ] 11.2 Run `ka features-check --strict`; it exits 0.
-- [ ] 11.3 Commit the catalogue with `/ka:commit`.
+- [x] 11.1 Run `/ka:update-features deploy-the-hub-on-releases` for the new capability `hub-version`.
+  - A new area «Versión del servidor central», with its line in the index, and the section «La rama que ejecuta el servidor central».
+- [x] 11.2 Run `ka features-check --strict`; it exits 0.
+  - 313 sections in sync.
+- [x] 11.3 Commit the catalogue with `/ka:commit`.
 
 ## 12. Green E2E pipeline run
 <!-- ka-step: 8 -->
