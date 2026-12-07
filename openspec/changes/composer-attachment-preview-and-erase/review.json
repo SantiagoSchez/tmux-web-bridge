@@ -3,7 +3,13 @@
   "pr": 162,
   "budget": {
     "maxRounds": 3,
-    "extensions": [],
+    "extensions": [
+      {
+        "reason": "The owner chose to bring the stale «Pasting without Enter» requirement into this change after the final round, knowing it costs one more review round",
+        "at": "2026-12-07T00:56:13.497Z",
+        "afterRound": 4
+      }
+    ],
     "resets": []
   },
   "rounds": [
@@ -67,6 +73,22 @@
         "critical": 0,
         "required": 0,
         "suggestion": 1,
+        "question": 0,
+        "nitpick": 0
+      }
+    },
+    {
+      "n": 5,
+      "budgetRound": 4,
+      "mode": "final",
+      "sha": "d72e06212fdb4e98f3440321a44a24afb6313d16",
+      "counted": true,
+      "source": "review-pr",
+      "at": "2026-12-07T00:58:40.940Z",
+      "counts": {
+        "critical": 0,
+        "required": 1,
+        "suggestion": 0,
         "question": 0,
         "nitpick": 0
       }
@@ -280,6 +302,25 @@
       "reason": null,
       "score": 3,
       "scoreReason": "The race is real but only hits a prefix typed in the 100–300 ms of a removal, and it is easy to recover from; the proposed fix is unsafe, because a prefix sent mid-removal would make tmux read the removal's next arrow or Backspace as a prefix command (prefix+Left switches pane).",
+      "followUp": null
+    },
+    {
+      "id": "R5-01",
+      "severity": "REQUIRED",
+      "path": "openspec/specs/terminal-paste/spec.md",
+      "symbol": null,
+      "line": 63,
+      "title": "«Pasting into the composer» of terminal-paste still places the uploaded attachment fixed at the start of the composer, with no delta in the change, while the code and its catalogue section put it in the row above",
+      "origin": "introduced",
+      "category": "artifacts",
+      "round": 5,
+      "sha": "d72e06212fdb4e98f3440321a44a24afb6313d16",
+      "state": "open",
+      "fixedIn": null,
+      "reopened": 0,
+      "reason": null,
+      "score": null,
+      "scoreReason": null,
       "followUp": null
     }
   ],

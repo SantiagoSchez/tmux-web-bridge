@@ -23,6 +23,7 @@ None.
 ### Modified Capabilities
 
 - `claude-composer`: «Attachment markers stay in the box» (the row above the composer, Backspace removes a whole attachment, one per press), «Attachments show with their icon and a short name» (the preview, the viewer, the tap), «The attachments leave taps to the composer» (the row never covers the composer's text or its send button, nor widens the page), «Sending the composer», «Sending with the composer empty» and «Pasting without Enter» (they place the attachments above the composer); new requirements for the X and for the keys that wait for a removal; «The text starts after the attachments» removed.
+- `terminal-paste`: «Pasting into the composer» (its scenarios show a pasted or dropped file in the row above the composer).
 - `file-explorer`: «Each file shows its type's icon» (each type in its own colour). The viewer's «A changed file shows its type's icon» already points at the explorer's icons and does not change.
 
 ## Impact
