@@ -122,6 +122,7 @@
 
 - [x] 13.1 Run the before-human-review action `Deploy the branch on the hub` (`ka scope` says whether it applies)
   - at 5d29869: deployed on the hub, asked first; run 47912545822 succeeded. Before the trial the hub ran `master` (run 47839535657)
+  - at 242623d: deployed again with the human review's fix (1dfb620), asked first; run 47918039304 succeeded
 - [ ] 13.2 Ask the owner, with `AskUserQuestion`, who reviews the pull request, and record the answer here. Wait for the approval or for the owner taking it as good. The owner's checks on a real phone: `@` and `/` from an Android and an iOS keyboard, a tap on Claude Code's menu, and the keyboard staying up after ceding; and on any machine, a message with an `@path` sent from the composer reaching Claude Code with the file attached (task 7.1 could not send one)
   - First answer, at dec859a: the owner reviewed it on the hub and said it works, except that on a phone a tap on the composer's text did not always focus it, which happened before this change too; asked to fix it here (D7, tasks 7.13 to 7.15)
 
