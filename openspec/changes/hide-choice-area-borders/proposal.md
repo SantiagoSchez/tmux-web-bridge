@@ -16,8 +16,8 @@ While this change was open, the owner asked for three more fixes to the composer
 
 - At rest, a choice area shows nothing: no border and no background. On a device whose pointer hovers, a hovered area shows a faint tint, and a pressed one a stronger tint, never a border. On a phone a tap leaves no mark. Keyboard focus keeps its outline.
 - On a phone the send button is drawn on the box's row, no taller than it, and its tap target stays 32 px tall, centred on that row.
-- Sending while Claude Code works presses Enter too, when the hub reads Claude Code's input box on the pane's screen and no choice menu right before. A permission that the kit has not marked yet shows a menu, so it still gets the text without Enter.
-- A shown composer holds for 3 s after the terminal changes size, also after tmux has taken the new size, until Claude Code draws the box (or the question's free-text option) again. Before, it hid 100 ms after tmux took the new size, while Claude Code was still redrawing.
+- Sending while Claude Code works presses Enter too, when the hub reads Claude Code's input box on the pane's screen before the paste and again right before the Enter. A permission that the kit has not marked yet replaces the box, so it still gets the text without Enter, also when it shows during the paste.
+- A shown composer holds for 3 s after the terminal changes size, also after tmux has taken the new size, until Claude Code draws the box (or the question's free-text option) again. Before, it hid 100 ms after tmux took the new size, while Claude Code was still redrawing. A box that holds text (pasted without Enter, typed elsewhere) still makes it step aside at once, during the hold too.
 
 ## Capabilities
 

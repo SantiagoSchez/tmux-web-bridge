@@ -478,7 +478,7 @@ export interface PasteRequest {
   pane: string;
   /** Up to COMPOSER_MAX_CHARS (shared/composer.ts). */
   text: string;
-  /** Press Enter after it, when the pane takes it (composerSubmits: Claude Code waiting or finished, or working with its box on screen and no menu); false pastes it without Enter. */
+  /** Press Enter after it, when the pane takes it (composerSubmits: Claude Code waiting or finished, or working with its box on screen before the paste and before the Enter); false pastes it without Enter. */
   send: boolean;
 }
 

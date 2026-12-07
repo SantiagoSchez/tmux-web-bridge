@@ -46,7 +46,7 @@ On a phone the composer's send button SHALL be drawn on the row of Claude Code's
 
 ### Requirement: Sending when the pane cannot take an Enter pastes without Enter
 
-When the pane is not in a state that takes an Enter (a permission the kit has marked, Claude Code working with a choice menu on screen or without its input box, copy mode, a poll that failed), sending SHALL paste the text without Enter and the panel SHALL say that it was not sent. The text SHALL leave the composer and its draft, the composer SHALL step aside because the box now holds text, and the terminal SHALL take the keyboard.
+When the pane is not in a state that takes an Enter (a permission the kit has marked, Claude Code working without its input box on screen before the paste or right before the Enter, copy mode, a poll that failed), sending SHALL paste the text without Enter and the panel SHALL say that it was not sent. The text SHALL leave the composer and its draft, the composer SHALL step aside because the box now holds text, and the terminal SHALL take the keyboard.
 
 #### Scenario: A permission not marked yet
 
@@ -54,11 +54,17 @@ When the pane is not in a state that takes an Enter (a permission the kit has ma
 - **WHEN** the owner sends
 - **THEN** «y añade un test» is pasted without Enter, so the permission is not answered, and the panel says it was not sent
 
+#### Scenario: A permission shows during the paste
+
+- **GIVEN** Claude Code working (🔨) with its input box on screen and «y añade un test» in the composer
+- **WHEN** the owner sends, and a permission takes the box's place after the text is pasted and before the Enter
+- **THEN** no Enter is pressed, so the permission is not answered, and the panel says it was not sent
+
 ## MODIFIED Requirements
 
 ### Requirement: Sending the composer
 
-Sending SHALL paste the whole text of the composer into the pane at once, as one bracketed paste after the box's markers, and SHALL press Enter only when the pane, polled right before, runs Claude Code not in copy mode and either marked waiting or finished, or marked working with its input box on screen and no choice menu, both read from the pane right before. A sent text SHALL leave the composer and its draft as soon as it is sent, before the hub answers, and SHALL come back only if the paste fails, without replacing what was written meanwhile.
+Sending SHALL paste the whole text of the composer into the pane at once, as one bracketed paste after the box's markers, and SHALL press Enter only when the pane, polled right before, runs Claude Code not in copy mode and either marked waiting or finished, or marked working with its input box on screen, read from the pane right before the paste and again right before the Enter. A sent text SHALL leave the composer and its draft as soon as it is sent, before the hub answers, and SHALL come back only if the paste fails, without replacing what was written meanwhile.
 
 #### Scenario: Three lines sent
 
@@ -84,9 +90,15 @@ Sending SHALL paste the whole text of the composer into the pane at once, as one
 - **WHEN** the owner sends
 - **THEN** «y añade un test» is pasted into Claude Code's box and Enter is pressed, so Claude Code queues it as the next message, and the composer is empty
 
+#### Scenario: Sent while Claude Code works, under a numbered message
+
+- **GIVEN** Claude Code working (🔨), the owner's last message a numbered list shown right above the empty input box, and «y el 3 también» in the composer
+- **WHEN** the owner sends
+- **THEN** «y el 3 también» is sent with Enter: a numbered message is not a menu
+
 ### Requirement: A resize of the terminal does not hide the composer
 
-When the terminal changes size (the phone keyboard comes up or goes away, the screen rotates, a side column is resized), a composer that shows SHALL stay, with its text and the keyboard, until the box (or the free-text option it covers) is found again, for at most 3 seconds after the change: while tmux's window, as the panel last knows it, does not have the terminal's new size yet, and while Claude Code draws its screen again at the new size. It SHALL stay inside the terminal's screen meanwhile, and SHALL move over the box once the box is found at its new place.
+When the terminal changes size (the phone keyboard comes up or goes away, the screen rotates, a side column is resized), a composer that shows SHALL stay, with its text and the keyboard, until the box (or the free-text option it covers) is found again, for at most 3 seconds after the change: while tmux's window, as the panel last knows it, does not have the terminal's new size yet, and while Claude Code draws its screen again at the new size. It SHALL stay inside the terminal's screen meanwhile, and SHALL move over the box once the box is found at its new place. A box read holding text (pasted without Enter, typed from another device) SHALL make it step aside at once, within those 3 seconds too.
 
 #### Scenario: The keyboard comes up
 
@@ -111,6 +123,12 @@ When the terminal changes size (the phone keyboard comes up or goes away, the sc
 - **GIVEN** a phone and Claude Code asking a question with the composer over its free-text option
 - **WHEN** the on-screen keyboard comes up, tmux's window takes the new size, Claude Code clears its screen and takes a second to draw the question again, and the owner types «morado» meanwhile
 - **THEN** the composer stays with the keyboard, holds «morado» over the free-text option once it is drawn again, and nothing reaches the pane
+
+#### Scenario: Pasted without Enter right after the keyboard comes up
+
+- **GIVEN** a phone with «sí» in the composer, the on-screen keyboard just come up
+- **WHEN** the owner long-presses the send button and «sí» shows in Claude Code's box
+- **THEN** the composer steps aside at once and the next key reaches the terminal
 
 ## REMOVED Requirements
 
