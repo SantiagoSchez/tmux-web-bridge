@@ -91,8 +91,9 @@
   - [x] 9.2.7 Run the host-kit and server tests and typecheck, `/opsx:verify`, and commit with `/ka:commit`.
     - The four kit tests, `pnpm --filter server test` (1004 pass) and both typechecks pass; `ka docs-check`, `ka features-check`, `openspec validate` and `pnpm boundaries` pass. `/opsx:verify`: no critical issue; one warning fixed, the sentence of `docs/FEATURES.md` on task windows that still proposed the `Bash(tmux rename-window:*)` rule. The mutations of `allow_rename` (a prefix rule, any tool) make the negative cases fail.
 - [x] 9.3 Open the pull request with `/ka:commit --pr`.
-- [ ] 9.4 Run `/ka:review-pr` in rounds, recording each with `ka review-rounds record <file> --pr <number>`, until `ka review-rounds gate` passes and the pending suggestions have gone through `ka-evaluator`.
+- [x] 9.4 Run `/ka:review-pr` in rounds, recording each with `ka review-rounds record <file> --pr <number>`, until `ka review-rounds gate` passes and the pending suggestions have gone through `ka-evaluator`.
   - Round 1 of PR #171 at 54fbc22 (full): R1-01, R1-02 and R1-03 resolved; R2-01 QUESTION (the windows the hub names at launch never get a title) escalated with the owner's answer: they go through the same flow; R2-02 SUGGESTION waits for the evaluator. The budget was reset for the scope change; the next round is a full review.
+  - Round 2 of PR #171 at 4b4009c (full, new budget): R2-01 and R1-07 resolved, no blocker; `ka review-rounds gate` passed. `ka-evaluator` scored R2-02 5, R3-02 4, R3-01 3: none reaches 8, so nothing was offered; R2-02 is listed in the final review comment of the pull request, the others dropped.
   - [x] 9.4.1 Add the failing assertions (spec «A window the panel names when it opens it is titled too»): in `server/src/ext.test.ts`, a launch without an item sets `@name_auto 1` on its pane before the `send-keys` that starts Claude, and a launch with a card does not; in `server/src/actions.test.ts`, `openWorktree` sets it in both branches, and `newWindow` with a typed name does not; in `server/src/temp.test.ts`, the `set-option` of a temp window in a space also sets it.
   - [x] 9.4.2 Implement design D9 in `launchTask` (`server/src/tasks.ts`), `openWorktree` and `tempSpace` (`server/src/actions.ts`), and update their doc comments.
   - [x] 9.4.3 Update the switch's text in `web/src/components/Settings.tsx`, the README feature line and the changelog entry: the windows the panel names when it opens them are titled too; a name typed for the window and a task's name are not.
@@ -101,9 +102,9 @@
 ## 10. Update the feature catalogue
 <!-- ka-step: 7 -->
 
-- [ ] 10.1 Run `/ka:update-features window-title-from-first-prompt` to write the sections of the `window-title` capability in `docs/FEATURES.md`.
-- [ ] 10.2 Run `ka features-check --strict` and verify it exits 0.
-- [ ] 10.3 Commit the catalogue with `/ka:commit`.
+- [x] 10.1 Run `/ka:update-features window-title-from-first-prompt` to write the sections of the `window-title` capability in `docs/FEATURES.md`.
+- [x] 10.2 Run `ka features-check --strict` and verify it exits 0.
+- [x] 10.3 Commit the catalogue with `/ka:commit`.
 
 ## 11. Green E2E pipeline run
 <!-- ka-step: 8 -->
