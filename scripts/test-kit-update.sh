@@ -192,6 +192,15 @@ TWB_NO_TMUX_RELOAD=1 "$KIT/host-kit/install.sh" >/dev/null 2>&1
 expect "Una regla del kit que quitaste no vuelve al actualizar" "$(rule_count)" "^0\$"
 # Vuelve como si la hubiera puesto el kit, para ver que la desinstalación la quita.
 jq --arg r "$RULE" '.permissions.allow += [$r]' "$HOME/.claude/settings.json" > "$T/settings.tmp" && cat "$T/settings.tmp" > "$HOME/.claude/settings.json"
+# Sin la regla ni la marca, como una máquina en la que el kit aún no la ha puesto.
+mv "$PERM_MARK" "$T/marca.aparte"
+jq --arg r "$RULE" '.permissions.allow -= [$r]' "$HOME/.claude/settings.json" > "$T/settings.tmp" && cat "$T/settings.tmp" > "$HOME/.claude/settings.json"
+settings_before="$(cat "$HOME/.claude/settings.json")"
+TWB_NO_TMUX_RELOAD=1 "$KIT/host-kit/install.sh" --skip-claude >/dev/null 2>&1
+expect "Instalar con --skip-claude no toca los ajustes de Claude, ni para dar el permiso" \
+    "$([ "$settings_before" = "$(cat "$HOME/.claude/settings.json")" ] && echo igual)|$(rule_count)|[$(ls "$PERM_MARK" 2>/dev/null)]" '^igual[|]0[|]\[\]$'
+mv "$T/marca.aparte" "$PERM_MARK"
+jq --arg r "$RULE" '.permissions.allow += [$r]' "$HOME/.claude/settings.json" > "$T/settings.tmp" && cat "$T/settings.tmp" > "$HOME/.claude/settings.json"
 
 # ------------------------------------------------------------ extensión de twb
 expect "Sin activarla, no se descarga" "[$(ls "$EXT" 2>/dev/null)]" '^\[\]$'

@@ -569,6 +569,12 @@ session_start startup
 send_prompt "revisa el perfil"
 expect "…la sesión nueva vuelve a pedir título" "$(instruction)" 'tmux rename-window'
 
+echo "Una sesión fuera de tmux"
+printf '{"session_id":"s1","cwd":"%s","source":"startup"}' "$CWD_A" | env -u TMUX -u TMUX_PANE "$KIT_SCRIPT" start prueba
+PROMPT_OUT="$(jq -nc --arg cwd "$CWD_A" '{session_id: "s1", cwd: $cwd, prompt: "arregla el login"}' |
+    env -u TMUX -u TMUX_PANE "$KIT_SCRIPT" prompt prueba 2>/dev/null)" || true
+expect "…no se pide título" "$PROMPT_OUT|" '^[|]$'
+
 echo "El tmux del socket por defecto"
 expect "…sigue con su sesión y sin iconos del kit" \
     "$(tmux list-sessions -F '#{session_name}' 2>/dev/null)|$(tmux show-options -p -t centinela -qv @pane_icon 2>/dev/null)" '^centinela[|]$'

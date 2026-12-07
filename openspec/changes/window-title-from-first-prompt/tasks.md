@@ -77,7 +77,8 @@
 ## 9. Review loop
 <!-- ka-step: 6 -->
 
-- [ ] 9.1 Run `/opsx:verify` and fix what it reports through the artifacts.
+- [x] 9.1 Run `/opsx:verify` and fix what it reports through the artifacts.
+  - 8 requirements implemented, design followed, no critical issue. Two warnings, scenarios with no test: «A session outside tmux» and «Claude Code settings left alone» (`--skip-claude`). Fixed with a case in `scripts/test-window-title.sh` and one in `scripts/test-kit-update.sh`; each seen failing under a mutation (the outside-tmux guards giving the instruction; `--skip-claude` ignored) and passing on the code.
 - [ ] 9.2 Run `/ka:adversarial-review window-title-from-first-prompt`: it applies because the change has a spec delta. Record its block with `ka review-rounds record <file> --source pre-pr`, ask its QUESTION findings, and fix its blockers through the artifacts, `/opsx:apply`, `/opsx:verify` and `/ka:commit`.
 - [ ] 9.3 Open the pull request with `/ka:commit --pr`.
 - [ ] 9.4 Run `/ka:review-pr` in rounds, recording each with `ka review-rounds record <file> --pr <number>`, until `ka review-rounds gate` passes and the pending suggestions have gone through `ka-evaluator`.
