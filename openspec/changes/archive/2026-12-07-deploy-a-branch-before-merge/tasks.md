@@ -78,14 +78,16 @@
 ## 10. Human review
 <!-- ka-step: 9 -->
 
-- [ ] 10.1 Offer to deploy the branch on the owner's hub, as `docs/dev-standards/release-standards.md` «Trying a branch before the merge» says: when the branch changes a path outside the `paths-ignore` of `.github/workflows/deploy.yml`, ask with `AskUserQuestion` and deploy only on a yes; otherwise record that the branch deploys nothing.
+- [x] 10.1 Offer to deploy the branch on the owner's hub, as `docs/dev-standards/release-standards.md` «Trying a branch before the merge» says: when the branch changes a path outside the `paths-ignore` of `.github/workflows/deploy.yml`, ask with `AskUserQuestion` and deploy only on a yes; otherwise record that the branch deploys nothing.
   - The branch deploys nothing: `git diff --name-only origin/master...HEAD` lists only `docs/dev-standards/*.md` and `openspec/**`, both under `paths-ignore`. No offer.
-- [ ] 10.2 Ask the user who reviews the pull request, and record the approval or that the user takes it as good.
+- [x] 10.2 Ask the user who reviews the pull request, and record the approval or that the user takes it as good.
+  - The user takes the pull request as good, without a manual review.
 
 ## 11. features-check before the archive
 <!-- ka-step: 10 -->
 
-- [ ] 11.1 Run `ka features-check --strict` right before `/opsx:archive`; it exits 0.
+- [x] 11.1 Run `ka features-check --strict` right before `/opsx:archive`; it exits 0.
+  - Exits 0 (310 sections verified).
 
 ## Workflow follow-up
 
