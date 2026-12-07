@@ -3,7 +3,13 @@
   "pr": 167,
   "budget": {
     "maxRounds": 3,
-    "extensions": [],
+    "extensions": [
+      {
+        "reason": "The owner granted one more round to verify the fix of R5-01 (archived delta aligned with PR #162's wording)",
+        "at": "2026-12-07T09:41:45.298Z",
+        "afterRound": 5
+      }
+    ],
     "resets": [
       {
         "reason": "Scope change requested by the owner: the same change now also aligns the composer's send button on a phone, sends with Enter while Claude Code works, and fixes the answer composer that hides when the phone's keyboard opens over a question",
@@ -88,6 +94,22 @@
       "counts": {
         "critical": 0,
         "required": 1,
+        "suggestion": 1,
+        "question": 0,
+        "nitpick": 0
+      }
+    },
+    {
+      "n": 6,
+      "budgetRound": 4,
+      "mode": "final",
+      "sha": "07280c387b5cebf4b16826bba3617821f201511e",
+      "counted": true,
+      "source": "review-pr",
+      "at": "2026-12-07T09:43:20.433Z",
+      "counts": {
+        "critical": 0,
+        "required": 0,
         "suggestion": 1,
         "question": 0,
         "nitpick": 0
@@ -214,7 +236,7 @@
       "category": "tests",
       "id": "R2-04",
       "severity": "SUGGESTION",
-      "path": "openspec/changes/hide-choice-area-borders/tasks.md",
+      "path": "openspec/changes/archive/2026-12-07-hide-choice-area-borders/tasks.md",
       "symbol": null,
       "title": "Check 4.2 probes ±8 px inside a 17 px button, so the ::before tap extension is never exercised",
       "origin": "introduced",
@@ -286,18 +308,18 @@
       "followUp": null
     },
     {
+      "line": 83,
+      "category": "artifacts",
       "id": "R5-01",
       "severity": "REQUIRED",
       "path": "openspec/changes/archive/2026-12-07-hide-choice-area-borders/specs/claude-composer/spec.md",
       "symbol": null,
-      "line": 83,
       "title": "After merging origin/master, the archived delta's «Sent with an image» scenario keeps the pre-PR #162 wording and ka pr-check --archived fails on «Sending the composer»",
       "origin": "introduced",
-      "category": "artifacts",
       "round": 5,
       "sha": "e819cc35637b97a2e906b42a1c982e08927d2528",
-      "state": "open",
-      "fixedIn": null,
+      "state": "fixed",
+      "fixedIn": 6,
       "reopened": 0,
       "reason": null,
       "score": null,
