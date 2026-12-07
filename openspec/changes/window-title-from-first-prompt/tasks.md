@@ -49,12 +49,13 @@
 - [x] 5.5 Boot smoke test, because `server/src/index.ts` changes: start the hub with a temporary data folder and config, its own `TMUX_TMPDIR` and no `TMUX`/`TMUX_PANE`, wait for the line «tmux-web-bridge escuchando», stop it; record the line in this task.
   - `tmux-web-bridge escuchando en http://127.0.0.1:17681 (1 máquinas, config /tmp/twbsmoke.…/config.yaml)`, with one local machine on an isolated tmux (`-f /dev/null`) and `windowTitles: false` in `settings.json`: the hub set `@twb_window_titles_off 1` there, and the log holds no error.
 - [x] 5.6 Add the pattern of a hub setting carried to the machines as a global tmux option (design D6) to «Conventions» in `docs/dev-standards/server-standards.md`; verify with `ka docs-check`.
-- [ ] 5.7 Commit the group with `/ka:commit` once `pnpm --filter server test` and `pnpm --filter server typecheck` pass.
+- [x] 5.7 Commit the group with `/ka:commit` once `pnpm --filter server test` and `pnpm --filter server typecheck` pass.
 
 ## 6. Panel: the switch in Ajustes › Máquinas
 
-- [ ] 6.1 Add the `Toggle` «Título de las ventanas a partir del primer prompt» after «Límites en la status line» in `web/src/components/Settings.tsx`, writing `{ windowTitles: on }` with `hub.send`, with a description that says Claude titles the window on the first prompt of each new session and never replaces a name set by hand or by a task; name it in the `hint` of the `machines` entry of `SECTIONS`. Verify `pnpm --filter web typecheck` passes.
-- [ ] 6.2 Check it by hand against a hub started as in 5.5 (with an isolated local machine), at a phone width and a wide one: the switch shows on, turning it off sets `@twb_window_titles_off 1` on the isolated tmux, and a window with `@name_auto 1` shows without the pinned colour.
+- [x] 6.1 Add the `Toggle` «Título de las ventanas a partir del primer prompt» after «Límites en la status line» in `web/src/components/Settings.tsx`, writing `{ windowTitles: on }` with `hub.send`, with a description that says Claude titles the window on the first prompt of each new session and never replaces a name set by hand or by a task; name it in the `hint` of the `machines` entry of `SECTIONS`. Verify `pnpm --filter web typecheck` passes.
+- [x] 6.2 Check it by hand against a hub started as in 5.5 (with an isolated local machine), at a phone width and a wide one: the switch shows on, turning it off sets `@twb_window_titles_off 1` on the isolated tmux, and a window with `@name_auto 1` shows without the pinned colour.
+  - Built panel served by an isolated hub (own `TMUX_TMPDIR`, tmux with `-f /dev/null`, `allowWithoutTailscale`), driven with agent-browser at 1280×800 and 390×844: the switch shows on in Ajustes › Máquinas; off sets `@twb_window_titles_off 1`, on again sets `0`; the window with `@name_pinned 1` and `@name_auto 1` shows in the text colour and the one pinned by hand in the pinned colour, at both widths; «Renombrar ventana» on the generated title opens empty with the title as placeholder.
 - [ ] 6.3 Commit the group with `/ka:commit` once `pnpm --filter web typecheck` passes.
 
 ## 7. Run tests, typecheck and lint
