@@ -482,7 +482,7 @@ cmd_context() {
 # pedirlo se fija la ventana, para que refresh no la renombre por debajo de Claude, que la
 # renombra con un tmux rename-window a secas, como el agente de una tarea del tablero. Si
 # Claude no la renombra, se queda como estaba y no se vuelve a pedir.
-TITLE_INSTRUCTION="Before anything else, rename this tmux window with a short title for what this prompt asks: run \`tmux rename-window -t \"\$TMUX_PANE\" '<title>'\`, with 2 to 6 words in the language of the prompt, at most 30 characters, cut at a whole word, without quotes or a final period. If the command fails, go on. Then do what the prompt asks, without mentioning the rename."
+TITLE_INSTRUCTION="Before anything else, rename this tmux window with a short title for what this prompt asks: run \`tmux rename-window -t \"\$TMUX_PANE\" '<title>'\`, with 2 to 6 words in the language of the prompt, at most 30 characters, cut at a whole word, without quotes, \`;\`, \`#\` or a final period. If the command fails, go on. Then do what the prompt asks, without mentioning the rename."
 cmd_prompt() {
     local name="${1:-}" prompt="" win
     [ -n "${TMUX_PANE:-}" ] || return 0
@@ -500,6 +500,21 @@ cmd_prompt() {
     fi
     tmux set-option -w -t "$win" @name_pinned 1 \; set-option -w -t "$win" @name_auto 1 2>/dev/null
     jq -nc --arg context "$TITLE_INSTRUCTION" '{hookSpecificOutput: {hookEventName: "UserPromptSubmit", additionalContext: $context}}'
+}
+
+# El renombrado que pide esa instrucción pasa sin pedir permiso (hook PreToolUse, tool pre).
+# Solo la orden exacta, con un título entre comillas simples que no pueda cerrar la orden de
+# tmux ni abrir otra: sin comillas simples, ;, barras inversas, # ni caracteres de control.
+# Una regla de prefijo en los ajustes de Claude, Bash(tmux rename-window:*), dejaría pasar
+# también «tmux rename-window … \; run-shell …». Lo demás lo deciden los permisos de Claude.
+RENAME_ALLOWED='^tmux rename-window -t "\$TMUX_PANE" '\''[^'\'';\#[:cntrl:]]{1,100}'\''$'
+allow_rename() {
+    local cmd
+    [[ "$PAYLOAD" == *rename-window* ]] && command -v jq >/dev/null 2>&1 || return 0
+    cmd="$(jq -r 'select(.tool_name == "Bash") | .tool_input.command // empty' <<< "$PAYLOAD" 2>/dev/null)"
+    [[ "$cmd" =~ $RENAME_ALLOWED ]] || return 0
+    jq -nc '{hookSpecificOutput: {hookEventName: "PreToolUse", permissionDecision: "allow",
+        permissionDecisionReason: "tmux-web-bridge: the window title the kit asked for"}}'
 }
 
 # Claude usa una herramienta (hooks PreToolUse y PostToolUse de todas): está trabajando.
@@ -841,6 +856,7 @@ esac
 # Un hook de subagente (agent_id) sale sin comparar: su carpeta no es la del panel. Si el
 # "agent_id" estaba dentro de la entrada de una herramienta de la sesión principal, esa
 # llamada no apunta un cambio de carpeta y lo apunta el hook siguiente.
+[ "$action" = "tool" ] && [ "${1:-}" = "pre" ] && [ -n "${TMUX_PANE:-}" ] && allow_rename
 if [ "$action" = "tool" ] && [ -n "${TMUX_PANE:-}" ] && [ -f "$STATE_DIR/$TMUX_PANE" ] &&
     [[ ! "$PAYLOAD" =~ \"tool_name\"[[:space:]]*:[[:space:]]*\"(AskUserQuestion|ExitPlanMode)\" ]]; then
     IFS=$'\t' read -r fast_state _ < "$STATE_DIR/$TMUX_PANE"

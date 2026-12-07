@@ -524,6 +524,55 @@ session_start compact
 send_prompt "arregla el login"
 expect "…el primer prompt pide el título" "$(instruction)" 'tmux rename-window'
 
+echo "Una sesión que se compacta después de su primer prompt"
+new_server
+session_start startup
+send_prompt "arregla el login"
+session_start compact
+send_prompt "sigue con el registro"
+expect "…no vuelve a pedir título" "$PROMPT_OUT|" '^[|]$'
+
+echo "Con los títulos encendidos de nuevo desde el panel (@twb_window_titles_off 0)"
+new_server
+tm set-option -g @twb_window_titles_off 0
+session_start startup
+send_prompt "arregla el login"
+expect "…se pide título" "$(instruction)" 'tmux rename-window'
+
+# El permiso del renombrado: el hook PreToolUse (tool pre) deja pasar solo la orden exacta.
+pre_tool() {  # herramienta y orden; deja en PRE_OUT lo que el hook imprime
+    PRE_OUT="$(jq -nc --arg tool "$1" --arg cmd "$2" --arg cwd "$CWD_A" \
+        '{session_id: "s1", cwd: $cwd, tool_name: $tool, tool_input: {command: $cmd}}' | hook tool pre prueba 2>/dev/null)" || true
+}
+decision() { printf '%s' "$PRE_OUT" | jq -r '.hookSpecificOutput.permissionDecision // empty' 2>/dev/null || echo 'no es JSON'; }
+RENAME_CMD='tmux rename-window -t "$TMUX_PANE"'
+
+echo "Claude renombra su ventana con la orden de la instrucción"
+new_server
+session_start startup
+send_prompt "arregla el login en el móvil"
+pre_tool Bash "$RENAME_CMD 'Login en el móvil'"
+expect "…el hook PreToolUse la deja pasar sin pedir permiso" "$(decision)" '^allow$'
+expect "…como hook de PreToolUse" "$(printf '%s' "$PRE_OUT" | jq -r '.hookSpecificOutput.hookEventName' 2>/dev/null)" '^PreToolUse$'
+pre_tool Bash "$RENAME_CMD 'Login en el móvil'"
+expect "…también con Claude ya trabajando (la vía rápida)" "$(decision)" '^allow$'
+
+echo "Órdenes que el hook no deja pasar"
+pre_tool Bash "$RENAME_CMD 'Login' \\; run-shell 'touch $T/no-debe-existir'"
+expect "…un renombrado encadenado con otra orden de tmux" "$PRE_OUT|" '^[|]$'
+pre_tool Bash "$RENAME_CMD 'Login;'"
+expect "…un título que termina la orden de tmux" "$PRE_OUT|" '^[|]$'
+pre_tool Bash "$RENAME_CMD 'Issue #41'"
+expect "…un título con #" "$PRE_OUT|" '^[|]$'
+pre_tool Bash "$RENAME_CMD 'Login'\"'\"'s'"
+expect "…un título con una comilla" "$PRE_OUT|" '^[|]$'
+pre_tool Bash "tmux rename-window -t 2 'Login'"
+expect "…otra ventana" "$PRE_OUT|" '^[|]$'
+pre_tool Bash "git status"
+expect "…otra orden" "$PRE_OUT|" '^[|]$'
+pre_tool Write "$RENAME_CMD 'Login'"
+expect "…otra herramienta" "$PRE_OUT|" '^[|]$'
+
 echo "Un comando suelto como primer prompt (/model)"
 new_server
 session_start startup

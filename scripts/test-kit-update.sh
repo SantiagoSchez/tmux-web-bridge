@@ -172,13 +172,9 @@ expect "tmux llama a los scripts en el clon" "$(tmux -L twbkit display -p '#{q:@
 expect "…y funcionan" "$(tmux -L twbkit run-shell '#{q:@twb_kit_dir}/host-kit/tmux-spaces.sh renumber' && echo bien)" "^bien\$"
 expect "prefix x pasa por el script del clon" "$(tmux -L twbkit list-keys -T prefix x)" "run-shell \"#\{q:@twb_kit_dir\}/host-kit/tmux-window-title.sh close pane"
 expect "…y los atajos que el kit anterior reescribió, también" "$(tmux -L twbkit list-keys | grep -c '\.scripts/' || true)" "^0\$"
-# El permiso para que Claude renombre su ventana (título a partir del primer prompt).
-RULE='Bash(tmux rename-window:*)'
-PERM_MARK="$HOME/.config/tmux-web-bridge/claude-rename-permission"
-rule_count() { jq --arg r "$RULE" '[.permissions.allow[]? | select(. == $r)] | length' "$HOME/.claude/settings.json"; }
-expect "El kit deja a Claude renombrar su ventana sin pedir permiso" "$(rule_count)" "^1\$"
-expect "…sin tocar tus reglas" "$(jq -r '.permissions.allow | join(",")' "$HOME/.claude/settings.json")" '^Bash\(ls:\*\),Bash\(tmux rename-window:\*\)$'
-expect "…y apunta que la regla la puso él" "$([ -f "$PERM_MARK" ] && echo apuntado)" "^apuntado\$"
+# El renombrado de la ventana lo permite el hook PreToolUse: ninguna regla en los ajustes.
+allow_rules() { jq -c '.permissions.allow // []' "$HOME/.claude/settings.json"; }
+expect "El kit no escribe ninguna regla de permisos, y las tuyas se quedan" "$(allow_rules)" '^\["Bash\(ls:\*\)"\]$'
 before="$(cat "$HOME/.tmux.conf")"
 settings_before="$(cat "$HOME/.claude/settings.json")"
 baks_before="$(ls "$HOME/.claude" | grep -c 'settings.json.bak' || true)"
@@ -187,20 +183,7 @@ expect "Reinstalar no reescribe settings.json" \
     "$([ "$settings_before" = "$(cat "$HOME/.claude/settings.json")" ] && echo igual) $(ls "$HOME/.claude" | grep -c 'settings.json.bak' || true)" "^igual $baks_before\$"
 expect "Reinstalar no cambia ~/.tmux.conf" "$([ "$before" = "$(cat "$HOME/.tmux.conf")" ] && echo igual)" "^igual\$"
 expect "El hook SessionStart que pide las rutas como enlaces está una sola vez" "$(jq '[.hooks.SessionStart[].hooks[].command | select(test("tmux-window-title\\.sh\" context$"))] | length' "$HOME/.claude/settings.json")" "^1\$"
-jq --arg r "$RULE" '.permissions.allow -= [$r]' "$HOME/.claude/settings.json" > "$T/settings.tmp" && cat "$T/settings.tmp" > "$HOME/.claude/settings.json"
-TWB_NO_TMUX_RELOAD=1 "$KIT/host-kit/install.sh" >/dev/null 2>&1
-expect "Una regla del kit que quitaste no vuelve al actualizar" "$(rule_count)" "^0\$"
-# Vuelve como si la hubiera puesto el kit, para ver que la desinstalación la quita.
-jq --arg r "$RULE" '.permissions.allow += [$r]' "$HOME/.claude/settings.json" > "$T/settings.tmp" && cat "$T/settings.tmp" > "$HOME/.claude/settings.json"
-# Sin la regla ni la marca, como una máquina en la que el kit aún no la ha puesto.
-mv "$PERM_MARK" "$T/marca.aparte"
-jq --arg r "$RULE" '.permissions.allow -= [$r]' "$HOME/.claude/settings.json" > "$T/settings.tmp" && cat "$T/settings.tmp" > "$HOME/.claude/settings.json"
-settings_before="$(cat "$HOME/.claude/settings.json")"
-TWB_NO_TMUX_RELOAD=1 "$KIT/host-kit/install.sh" --skip-claude >/dev/null 2>&1
-expect "Instalar con --skip-claude no toca los ajustes de Claude, ni para dar el permiso" \
-    "$([ "$settings_before" = "$(cat "$HOME/.claude/settings.json")" ] && echo igual)|$(rule_count)|[$(ls "$PERM_MARK" 2>/dev/null)]" '^igual[|]0[|]\[\]$'
-mv "$T/marca.aparte" "$PERM_MARK"
-jq --arg r "$RULE" '.permissions.allow += [$r]' "$HOME/.claude/settings.json" > "$T/settings.tmp" && cat "$T/settings.tmp" > "$HOME/.claude/settings.json"
+expect "…tampoco al reinstalar" "$(allow_rules)" '^\["Bash\(ls:\*\)"\]$'
 
 # ------------------------------------------------------------ extensión de twb
 expect "Sin activarla, no se descarga" "[$(ls "$EXT" 2>/dev/null)]" '^\[\]$'
@@ -242,7 +225,7 @@ expect "…sin dejar nada" "$(grep -c '^LEFT' "$T/driver.log" || true)" "^0\$"
 expect "…ni el clon" "[$(ls -d "$KIT" 2>/dev/null)]" '^\[\]$'
 expect "…ni el bloque de ~/.tmux.conf" "$(grep -c 'tmux-web-bridge' "$HOME/.tmux.conf" || true)" "^0\$"
 expect "…ni los hooks de Claude" "$(grep -c 'tmux-web-bridge' "$HOME/.claude/settings.json" || true)" "^0\$"
-expect "…ni la regla que puso el kit para renombrar ventanas, y tus reglas se quedan" "$(jq -c '.permissions' "$HOME/.claude/settings.json")" '^\{"allow":\["Bash\(ls:\*\)"\]\}$'
+expect "…y tus reglas de permisos se quedan como estaban" "$(jq -c '.permissions' "$HOME/.claude/settings.json")" '^\{"allow":\["Bash\(ls:\*\)"\]\}$'
 expect "…ni la configuración" "[$(ls -d "$HOME/.config/tmux-web-bridge" 2>/dev/null)]" '^\[\]$'
 expect "…ni la clave del hub, y las demás se quedan" "$(cat "$HOME/.ssh/authorized_keys")" '^ssh-ed25519 AAAAotra yo$'
 expect "El tmux en marcha deja el kit: prefix x vuelve a ser el de tmux" "$(tmux -L twbkit list-keys -T prefix x)" 'confirm-before -p "kill-pane #P\? \(y/n\)" kill-pane'
@@ -256,13 +239,7 @@ expect "…con la URL, el id y el token" "$(grep -E '^(HUB_URL|HOST_ID|NOTIFY_TO
 expect "La línea suelta de un kit anterior se cambia por el bloque en su sitio" "$(sed -n 2p "$HOME/.tmux.conf")|$(tail -n 1 "$HOME/.tmux.conf")|$(grep -c '^source-file' "$HOME/.tmux.conf")" "^# >>> tmux-web-bridge.*[|]set -g @twb_test_last 1[|]1\$"
 expect "…y cargado en su tmux" "$(tmux -L twbkit show -gqv @twb_kit_version)" "^$NEW\$"
 
-# ------------------------------------------------------------ una regla de renombrar que ya era tuya
-run uninstall >/dev/null
-jq --arg r "$RULE" '.permissions.allow += [$r]' "$HOME/.claude/settings.json" > "$T/settings.tmp" && cat "$T/settings.tmp" > "$HOME/.claude/settings.json"
-expect "Con la regla de renombrar ya en tus ajustes, instalar desde cero" "$(run install "$NEW")" "^OK\$"
-expect "…no la duplica" "$(rule_count)" "^1\$"
-expect "…ni apunta que la puso el kit" "[$(ls "$PERM_MARK" 2>/dev/null)]" '^\[\]$'
-expect "…y al desinstalar se queda" "$(run uninstall)|$(rule_count)" "^OK[|]1\$"
+expect "…sin escribir ninguna regla de permisos" "$(allow_rules)" '^\["Bash\(ls:\*\)"\]$'
 
 echo
 if [ "$FAILS" = 0 ]; then echo "Todo bien."; else echo "$FAILS comprobaciones fallidas (KEEP=1 para conservar $T)."; exit 1; fi

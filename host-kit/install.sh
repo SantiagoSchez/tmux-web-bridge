@@ -11,10 +11,8 @@
 #   ~/.tmux.conf                        un bloque marcado con el source-file -q del tmux.conf del
 #                                       kit (hooks, atajos, ratón); el panel lo quita al desinstalar
 #   ~/.claude/settings.json             hooks y status line de Claude Code, que apuntan al clon
-#                                       (se fusionan, con copia), y el permiso Bash(tmux rename-window:*)
-#                                       para que Claude titule su ventana, si falta
+#                                       (se fusionan, con copia)
 #   ~/.config/tmux-web-bridge/notify.env  URL, id y token de esta máquina (no va al repo)
-#   ~/.config/tmux-web-bridge/claude-rename-permission  dice que ese permiso lo puso el kit
 #   hooks de git post-merge, post-rewrite y post-checkout del clon: tras cada pull o checkout
 #   vuelven a ejecutar este script (recarga el tmux.conf y fusiona los hooks de Claude si han cambiado)
 #
@@ -31,7 +29,7 @@
 #   --claude-dir DIR  configuración de Claude Code (por defecto $CLAUDE_CONFIG_DIR o ~/.claude);
 #                   se recuerda en ~/.config/tmux-web-bridge/claude-dir para los hooks de git
 #   --skip-tmux     no toca ~/.tmux.conf
-#   --skip-claude   no toca ~/.claude (hooks, status line y el permiso de renombrar)
+#   --skip-claude   no toca ~/.claude (hooks y status line)
 #   --browser-extension     descarga la extensión de twb de la release del kit en
 #                   ~/.local/share/tmux-web-bridge/browser-extension (para «Cargar descomprimida» en
 #                   Chrome) y la pone al día en cada actualización; se recuerda en
@@ -50,9 +48,6 @@ CONF_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/tmux-web-bridge"
 ENV_FILE="$CONF_DIR/notify.env"
 CLAUDE_DIR_FILE="$CONF_DIR/claude-dir"
 EXT_FILE="$CONF_DIR/browser-extension"
-# El permiso de Claude Code para renombrar su ventana, y el fichero que dice que lo puso el kit.
-RENAME_RULE='Bash(tmux rename-window:*)'
-PERM_MARK="$CONF_DIR/claude-rename-permission"
 # El de la extensión antes de llamarse extensión de twb: se migra una vez (ver más abajo).
 OLD_EXT_FILE="$CONF_DIR/trello-extension"
 HUB="" HOST_ID="" TOKEN="" CLAUDE_DIR="" SKIP_TMUX=0 SKIP_CLAUDE=0 CHECK_ONLY=0 QUIET=0 EXT=""
@@ -240,18 +235,10 @@ if [ "$SKIP_CLAUDE" = 0 ]; then
     STATUSLINE="\"$KIT_REF/statusline.sh\""
     mkdir -p "$CLAUDE_DIR"
     [ -f "$SETTINGS" ] || echo '{}' > "$SETTINGS"
-    # El permiso para que Claude renombre su ventana sin preguntar (el título a partir del primer
-    # prompt): solo si falta y el kit no lo puso antes. Si lo puso y ya no está, lo quitaste tú.
-    GRANT=false
-    if [ ! -f "$PERM_MARK" ] &&
-        ! jq -e --arg rule "$RENAME_RULE" '(.permissions.allow // []) | any(. == $rule)' "$SETTINGS" >/dev/null 2>&1; then
-        GRANT=true
-    fi
     # Quita los hooks anteriores de tmux-window-title.sh y añade los del kit (idempotente),
-    # con la ruta del clon, apunta la status line al script del kit y añade el permiso.
+    # con la ruta del clon, y apunta la status line al script del kit.
     tmp="$(mktemp)"
-    jq --slurpfile kit "$KIT/claude-hooks.json" --arg statusline "$STATUSLINE" --arg kitref "$KIT_REF" \
-        --arg rule "$RENAME_RULE" --argjson grant "$GRANT" '
+    jq --slurpfile kit "$KIT/claude-hooks.json" --arg statusline "$STATUSLINE" --arg kitref "$KIT_REF" '
         .hooks = (.hooks // {})
         | reduce ($kit[0].hooks | walk(if type == "string" then gsub("@KIT@"; $kitref) else . end) | to_entries[]) as $e (.;
             .hooks[$e.key] = (
@@ -259,7 +246,6 @@ if [ "$SKIP_CLAUDE" = 0 ]; then
                   | map(select(((.hooks // []) | map(.command // "") | any(test("tmux-window-title\\.sh"))) | not)))
                 + $e.value))
         | .statusLine = { type: "command", command: $statusline, padding: 0 }
-        | if $grant then .permissions.allow = ((.permissions.allow // []) + [$rule]) else . end
     ' "$SETTINGS" > "$tmp"
     # Se compara el contenido, no el formato: si ya estaban (aunque en otro orden), no se reescribe.
     if [ "$(jq -S . "$tmp")" = "$(jq -S . "$SETTINGS")" ]; then
@@ -271,12 +257,6 @@ if [ "$SKIP_CLAUDE" = 0 ]; then
         cat "$tmp" > "$SETTINGS"
         rm -f "$tmp"
         say "Hooks y status line de Claude Code en $SETTINGS (copia: $SETTINGS.bak.$STAMP)"
-    fi
-    # Se apunta que el permiso lo puso el kit: al desinstalar se quita solo entonces.
-    if [ "$GRANT" = true ]; then
-        mkdir -p "$CONF_DIR"
-        printf '%s\n' "$SETTINGS" > "$PERM_MARK"
-        say "Claude Code puede renombrar su ventana sin pedir permiso ($RENAME_RULE en $SETTINGS)"
     fi
 fi
 

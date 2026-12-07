@@ -10,7 +10,7 @@ What exists today:
 - `host-kit/claude-hooks.json` calls the script from Claude Code's hooks: `SessionStart` runs `start` (state 🤖 and `session_id`, JSON on stdin) and `context` (the instruction to write paths as links), `UserPromptSubmit` runs `state busy`, `SessionEnd` runs `clear`.
 - The hub pins every window it names: `openSpace`, `folderWindow`, `newWindow`, worktree windows and `tempSpace` in `server/src/actions.ts`, task windows in `server/src/tasks.ts`, and `renameWindow` (the panel's «Renombrar ventana»). The agent of a Trello or GitHub task renames its own pinned window with a bare `tmux rename-window -t "$TMUX_PANE" '…'`.
 - The hub already carries one setting to every machine's tmux: `HostMonitor.poll()` writes the global `@claude_limits_in_status` when tmux lost it or holds the other value, from `HubSettings.limitsInStatusLine`, which `index.ts` copies onto every `HostMonitor` at attach and on every settings change.
-- `install.sh` merges the kit's hooks into `<claude dir>/settings.json` with one `jq` program and rewrites the file only when its content changed; `uninstallScript` (`server/src/kit.ts`) takes them out with another, and leaves a shared (symlinked) file with a `LEFT=` line.
+- `install.sh` merges the kit's hooks into `<claude dir>/settings.json` with one `jq` program and rewrites the file only when its content changed. The kit's `PreToolUse` hook (`tool pre`) runs on every tool call and today prints nothing.
 
 ## Goals / Non-Goals
 
@@ -31,7 +31,7 @@ What exists today:
 
 **Context:** The issue first proposed the hub's local model. The owner chose instead the mechanism of Trello and GitHub tasks: Claude runs the rename itself.
 
-**Decision:** The hook prints `{"hookSpecificOutput":{"hookEventName":"UserPromptSubmit","additionalContext":"…"}}` on the first prompt that qualifies. The text is in English, for the model (host-kit standards, «A Claude Code hook»), and reads close to: «Before anything else, rename this tmux window with a short title for what this prompt asks: run `tmux rename-window -t "$TMUX_PANE" '<title>'`, with 2 to 6 words in the language of the prompt, at most 30 characters, cut at a whole word, without quotes or a final period. Then do what the prompt asks, without mentioning the rename.» The JSON is built with `jq -n --arg` so the quotes of the command are escaped.
+**Decision:** The hook prints `{"hookSpecificOutput":{"hookEventName":"UserPromptSubmit","additionalContext":"…"}}` on the first prompt that qualifies. The text is in English, for the model (host-kit standards, «A Claude Code hook»), and reads close to: «Before anything else, rename this tmux window with a short title for what this prompt asks: run `tmux rename-window -t "$TMUX_PANE" '<title>'`, with 2 to 6 words in the language of the prompt, at most 30 characters, cut at a whole word, without quotes, `;`, `#` or a final period. If the command fails, go on. Then do what the prompt asks, without mentioning the rename.» The JSON is built with `jq -n --arg` so the quotes of the command are escaped.
 
 **Consequences:** One tool call per session from the account's usage. The title follows the prompt's language with no language detection in the kit.
 
@@ -67,9 +67,15 @@ What exists today:
 
 **Decision:** `host.ts` adds `@name_auto` to its fields, and `WindowInfo.pinned` becomes `@name_pinned === '1' && @name_auto !== '1'`. `WindowInfo` does not change: the list, the header and the grid stop marking the title as pinned, and `renameWindow` of `web/src/menus.ts` opens with an empty field and the title as placeholder, as it already does for an unpinned name. `parse` of `host.ts` is exported so the test can feed it a polled line.
 
-### D8. `install.sh` grants `Bash(tmux rename-window:*)` and remembers that it did
+### D8. The `PreToolUse` hook allows the exact rename, and no rule goes into Claude Code's settings
 
-**Decision:** In the same `jq` step that merges the hooks, `install.sh` appends the rule to `.permissions.allow` only when it is absent and the marker file `~/.config/tmux-web-bridge/claude-rename-permission` does not exist; after writing the settings, it creates the marker. With the marker present and the rule absent, the owner took it out: the kit leaves it out. The comparison before writing stays (`jq -S`), so nothing is rewritten when nothing changes. `--skip-claude` skips it with the hooks. `uninstallScript` reads the marker before it removes `~/.config/tmux-web-bridge/`, and only then removes the rule (and an `allow` or `permissions` it leaves empty) in the same `jq` step that removes the hooks; a shared `settings.json` is left with its existing `LEFT=` line. The header of `install.sh`, the host-kit standards' list of what the kit touches and the README's «Qué toca el kit» name the rule and the marker.
+**Context:** The first version added `Bash(tmux rename-window:*)` to `permissions.allow`. The adversarial review showed that tmux takes an argument `;` (written `\;` in the shell) as the end of one command and the start of another, so that prefix rule let `tmux rename-window -t x 'a' \; run-shell '…'` run any shell command with no prompt, in every Claude session of the machine.
+
+**Decision:** `tool pre` checks, before its fast path, whether the call is Bash and its whole command is `tmux rename-window -t "$TMUX_PANE" '<title>'`, the title being 1 to 100 characters with no single quote, `;`, backslash, `#` or control character. It extracts `tool_input.command` with `jq` only when the payload holds `rename-window`, so the other calls pay nothing more. On a match it prints `{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"allow","permissionDecisionReason":"…"}}` and goes on with its state work, which prints nothing. Anything else gets no output, and Claude Code's own rules decide. `install.sh` writes no permission rule and `uninstallScript` does not change; the hook is merged and removed with the others, and `--skip-claude` skips it with them.
+
+**Alternatives:** a kit command (`tmux-window-title.sh title <text>`) with a rule granting it, which keeps a rule with the clone's path, a marker and the uninstall logic; or no automatic permission at all, which shows a prompt on every new session. The owner chose the hook.
+
+**Consequences:** The task agents of Trello and GitHub, which run the same command, stop asking too. A title with `#`, `;` or a quote is not refused: Claude Code asks for permission as before, and the instruction asks for titles without them.
 
 ## Flow
 
@@ -84,6 +90,7 @@ UserPromptSubmit {prompt} ─prompt▶ lock; state busy (🔨)
                                        @name_pinned, @name_auto ◀── options
                                   ask? set @name_pinned 1, @name_auto 1 ──▶
                          ◀─stdout─ {additionalContext}
+PreToolUse {Bash command} ─tool pre▶ exact rename? print {permissionDecision: allow}
 Claude: tmux rename-window -t "$TMUX_PANE" '<title>' ─────────────────────▶ window name
                                                                             poll ◀── hub reads @name_auto,
                                                                                      writes @twb_window_titles_off
@@ -94,10 +101,11 @@ panel «Renombrar ventana» ─────────────────�
 
 - [A manual rename with a bare `tmux rename-window` or tmux's `prefix ,` keeps `@name_auto`, so a later `/clear` re-titles it] → The kit's `rename` and the panel are the documented ways; the README says so. Rebinding `prefix ,` is out of scope.
 - [Claude Code changes the `UserPromptSubmit` output contract or `SessionStart`'s `source` values] → An unknown `source` sets no pending file, and invalid output is ignored by Claude Code: the worst case is no title.
-- [The rename asks for permission on a machine whose settings are shared and lack the rule] → The rule is added to the shared file too (install writes through the link); only the uninstall leaves shared files alone.
+- [The rename asks for permission when Claude writes the command in another form (double quotes, another target)] → The instruction gives the exact command; any other form falls back to Claude Code's permission prompt, which is safe.
+- [Claude Code changes the `PreToolUse` decision contract] → The hook's output is ignored and Claude Code asks for permission: the worst case is the prompt.
 - [Claude puts a single quote in the title and the command fails] → The instruction asks for no quotes; a failed rename leaves the name as it was (spec: «A missed rename is not asked again»).
 - [A second Claude in the same window re-titles a generated title] → Accepted (D4): the window's subject is then that session's.
 
 ## Migration Plan
 
-No data migration: `windowTitles` defaults to `true` when `settings.json` lacks it. The hub part ships with the release that holds it. The kit part reaches each machine at that release through «Actualizar» or the checkout of its tag; until then the machine gives no instruction. Rolling back is checking out the previous tag: the hooks merge again from that kit, and the permission rule stays until an uninstall.
+No data migration: `windowTitles` defaults to `true` when `settings.json` lacks it. The hub part ships with the release that holds it. The kit part reaches each machine at that release through «Actualizar» or the checkout of its tag; until then the machine gives no instruction. Rolling back is checking out the previous tag: the hooks merge again from that kit. Nothing is left in Claude Code's settings.

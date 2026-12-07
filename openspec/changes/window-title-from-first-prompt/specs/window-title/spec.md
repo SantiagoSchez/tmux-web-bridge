@@ -31,7 +31,7 @@ On a machine with the kit, the first prompt of a Claude Code session that starte
 
 ### Requirement: A resumed or compacted session gets no new title
 
-A session that was resumed or compacted SHALL NOT receive the instruction on its next prompt. A prompt that is only a command, a single word starting with `/` and nothing after it, SHALL NOT count as the first prompt: the instruction goes with the next prompt that is not one.
+A resumed session, and a session compacted after its first prompt, SHALL NOT receive the instruction on its next prompt. A session compacted before its first prompt SHALL still receive it with that first prompt. A prompt that is only a command, a single word starting with `/` and nothing after it, SHALL NOT count as the first prompt: the instruction goes with the next prompt that is not one.
 
 #### Scenario: A resumed session
 
@@ -39,11 +39,17 @@ A session that was resumed or compacted SHALL NOT receive the instruction on its
 - **WHEN** the owner sends a prompt
 - **THEN** Claude receives no instruction to rename
 
-#### Scenario: A compacted session
+#### Scenario: A session compacted after its first prompt
 
-- **GIVEN** a session that has been compacted
+- **GIVEN** a session whose first prompt carried the instruction, and that has then been compacted
 - **WHEN** the owner sends a prompt
 - **THEN** Claude receives no instruction to rename
+
+#### Scenario: A session compacted before its first prompt
+
+- **GIVEN** a session that has just started and is compacted before any prompt
+- **WHEN** the owner sends its first prompt
+- **THEN** Claude receives the instruction to rename
 
 #### Scenario: A lone command first
 
@@ -145,40 +151,34 @@ The list, the window header and the grid SHALL show a generated title as they sh
 
 ### Requirement: The kit allows Claude to rename its window without asking
 
-Installing or updating the kit SHALL add the rule `Bash(tmux rename-window:*)` to the allowed permissions of the machine's Claude Code settings when it is not there, so the rename asks for no permission. It SHALL not add it twice, and SHALL not add it again once the owner took out a rule the kit added. Uninstalling the kit SHALL remove the rule only when the kit added it.
+Inside tmux, the kit's `PreToolUse` hook SHALL allow, with no permission prompt, a Bash call whose whole command is `tmux rename-window -t "$TMUX_PANE" '<title>'`: the title one argument in single quotes, of 1 to 100 characters, holding no single quote, `;`, backslash, `#` or control character. Every other command, a rename followed by more tmux commands included, SHALL go through Claude Code's permission rules as before. The kit SHALL write no permission rule into Claude Code's settings.
 
-#### Scenario: A machine without the rule
+#### Scenario: The rename the instruction asks for
 
-- **GIVEN** a machine whose Claude Code settings have no `Bash(tmux rename-window:*)` rule
-- **WHEN** the kit is installed
-- **THEN** the settings allow `Bash(tmux rename-window:*)`, once, with the other rules as they were
+- **GIVEN** a Claude Code session in a tmux pane of a machine with the kit
+- **WHEN** Claude runs `tmux rename-window -t "$TMUX_PANE" 'Login en el móvil'`
+- **THEN** the hook allows it, and Claude Code asks for no permission
 
-#### Scenario: Installing again
+#### Scenario: A rename chained with another tmux command
 
-- **GIVEN** a machine where the kit added the rule
-- **WHEN** the kit is installed again
-- **THEN** the settings file is not rewritten
+- **GIVEN** a Claude Code session in a tmux pane of a machine with the kit
+- **WHEN** Claude runs `tmux rename-window -t "$TMUX_PANE" 'Login' \; run-shell 'touch /tmp/x'`
+- **THEN** the hook does not allow it, and Claude Code's permission rules decide as usual
 
-#### Scenario: A rule the owner had already
+#### Scenario: A title that could end a tmux command
 
-- **GIVEN** a machine whose settings allowed `Bash(tmux rename-window:*)` before the kit
-- **WHEN** the kit is installed and later uninstalled
-- **THEN** the rule is still there
+- **GIVEN** a Claude Code session in a tmux pane of a machine with the kit
+- **WHEN** Claude runs `tmux rename-window -t "$TMUX_PANE" 'Login;'`
+- **THEN** the hook does not allow it
 
-#### Scenario: A rule the kit added
+#### Scenario: Any other command
 
-- **GIVEN** a machine where the kit added the rule
-- **WHEN** the kit is uninstalled
-- **THEN** the rule is gone, and every other rule is as it was
+- **GIVEN** a Claude Code session in a tmux pane of a machine with the kit
+- **WHEN** Claude runs `git status`, or renames another window with `tmux rename-window -t 2 'x'`
+- **THEN** the hook does not allow it
 
-#### Scenario: A rule the owner took out
+#### Scenario: No rule in Claude Code's settings
 
-- **GIVEN** a machine where the kit added the rule and the owner then removed it
-- **WHEN** the kit is updated
-- **THEN** the rule is not added again
-
-#### Scenario: Claude Code settings left alone
-
-- **GIVEN** a kit installed with `--skip-claude`
-- **WHEN** it runs
-- **THEN** the Claude Code settings are not touched, the rule included
+- **GIVEN** a machine whose Claude Code settings have no rule for `tmux rename-window`
+- **WHEN** the kit is installed, updated or uninstalled
+- **THEN** the settings still have no such rule, and every other rule is as it was

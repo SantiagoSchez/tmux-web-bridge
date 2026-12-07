@@ -61,7 +61,7 @@ export interface WindowInfo {
   active: boolean;
   icon: string; // @win_icon
   state: PaneState | null; // @win_state
-  pinned: boolean; // @name_pinned
+  pinned: boolean; // @name_pinned, and not a generated title (@name_auto)
   /** A throwaway window (a «Carpeta temporal»): its folder, removed by the hub once nothing uses it. @twb_temp */
   temp?: string;
   bell: boolean;
