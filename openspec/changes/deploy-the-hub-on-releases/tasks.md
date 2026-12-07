@@ -117,7 +117,8 @@ A change of scope the owner asked for during the human review (`ka review-rounds
 - [x] 10.1 Run `/opsx:verify` and fix what it reports through the artifacts.
   - Before group 7, twice with no issue: D1, D2 and D3 followed, then D3 again after the fix of round 1.
   - After group 7: the requirement of `hub-version` is implemented (`deploy.sh` writes `BRANCH`, the `Dockerfile` copies it, `UpdateChecker` sends `branch`, `VersionFooter` shows it) and D4 is followed. Its first three scenarios are covered by `server/src/updates.test.ts`, the run of the `deploy.sh` step alone and the boot smoke test (7.5 to 7.7). One warning, kept: the long name's scenario rests on CSS (`.version-branch`) that no test runs, since the web layer has no test runner; the trial of step 9 shows the line on the hub.
-- [ ] 10.2 Run `/ka:adversarial-review deploy-the-hub-on-releases`: it applies because the change has a spec delta.
+- [x] 10.2 Run `/ka:adversarial-review deploy-the-hub-on-releases`: it applies because the change has a spec delta.
+  - Ran on `ac50fa1`: no blocker. One SUGGESTION (no automated test fails when the `BRANCH` step of `deploy.sh` or the footer's line goes; they rest on the checks of 7.5 to 7.7) and one NITPICK (13.1 had its note and was not ticked; ticked). `ka review-rounds record --source pre-pr` refuses the round, because review-pr rounds of the first budget came before it; the suggestion is left for the review rounds of the pull request.
 - [x] 10.3 Open the pull request with `/ka:commit --pr`.
   - PR #169.
 - [ ] 10.4 Run `/ka:review-pr` in rounds as the bounded review loop says; tick this task only once `ka review-rounds gate` passes and the pending suggestions have gone through `ka-evaluator`.
@@ -139,7 +140,7 @@ A change of scope the owner asked for during the human review (`ka review-rounds
 ## 13. Human review
 <!-- ka-step: 9 -->
 
-- [ ] 13.1 Run the before-human-review action `Deploy the branch on the hub` (`ka scope` says whether it applies).
+- [x] 13.1 Run the before-human-review action `Deploy the branch on the hub` (`ka scope` says whether it applies).
   - at 54d9a4d: applies; the owner said yes. `gh workflow run deploy --ref chore/harness-update` started a `workflow_dispatch` run of the branch at that commit, with a larger id than the latest run; `gh run watch <id> --exit-status` exited 0 (deploy in 31s).
 - [ ] 13.2 Ask the user who reviews the pull request, and record the approval or that the user takes it as good.
   - At 54d9a4d the owner chose to review it, and asked for the branch's line in the sidebar (group 7) as part of this pull request.
