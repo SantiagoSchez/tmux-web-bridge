@@ -45,7 +45,21 @@ function reportAdded(r: TaskAddResult, hostName: string): void {
  * Its fields are the launch fields of every task the hub launches later (LaunchFields.tsx),
  * without a name: the task's window is named after its card or issue, or its worktree.
  */
-export function TaskForm({ origin, labels = [], task, back, close }: { origin: TaskOrigin; labels?: readonly { name: string }[]; task?: BoardTask; back?: () => void; close: () => void }) {
+export function TaskForm({
+  origin,
+  labels = [],
+  task,
+  back,
+  close,
+}: {
+  origin: TaskOrigin;
+  labels?: readonly { name: string }[];
+  task?: BoardTask;
+  /** Back to the explorer's step below (also a tap outside, Escape or a drag down); without it, those close the form. */
+  back?: () => void;
+  /** Closes the form and whatever it was opened from: after adding or saving the task. */
+  close: () => void;
+}) {
   const key = originKey(origin);
   const remembered = task ? { host: task.host, target: task.target, base: task.base } : prefs.value.taskLaunch[key];
   const f = useLaunchFields({
@@ -114,7 +128,7 @@ export function TaskForm({ origin, labels = [], task, back, close }: { origin: T
   };
 
   return (
-    <Sheet title={`#${originNumber(origin)} ${origin.title}`} subtitle={originPlace(origin)} back={back && { label: 'Volver', onClick: back }} onClose={close}>
+    <Sheet title={`#${originNumber(origin)} ${origin.title}`} subtitle={originPlace(origin)} class="task-form-sheet" back={back && { label: 'Volver', onClick: back }} onClose={back ?? close}>
       <form
         class="folder-picker"
         onSubmit={(e) => {

@@ -2,8 +2,9 @@ import { effect, signal } from '@preact/signals';
 import { formatShortcut, matchesShortcut, panelShortcut, type PanelShortcutId, type Shortcut } from '../../shared/shortcuts';
 import type { HostInfo } from '../../shared/types';
 import { isDesktop, prefs, toggleScratchpads, toggleSidebar } from './prefs';
-import { openWindow, route } from './router';
-import { dialog, findWindow, hosts, paletteOpen, toast } from './state';
+import { closeTasks, openTasks, openWindow, route } from './router';
+import { fileViewer } from './fileViewer';
+import { dialog, findWindow, hosts, paletteOpen, sheet, taskLayer, toast } from './state';
 
 /** A Mac (or an iPad with a keyboard): its default shortcuts use ⌘, and they are written with its symbols. */
 export const isMac = /Mac|iPhone|iPad/.test(navigator.platform);
@@ -78,7 +79,11 @@ function hostWindow(host: HostInfo): string | null {
  * opens the search to jump to any window by name; fold the list (⌘B / Ctrl+Shift+B, not
  * Ctrl+B: tmux's prefix) and fold the scratchpads (⌘. / Ctrl+Shift+.) fold or unfold them
  * on a wide screen; quick note (⌃⌥N / Ctrl+Alt+N) opens the quick note dialog, closing the
- * search, unless another dialog is open. The fixed
+ * search, unless another dialog is open; the board (⌃⌥T / Ctrl+Shift+L) opens the «Tareas»
+ * board, or closes it when it is open, closing the search, unless a dialog, a sheet, the file
+ * viewer or a layer of the board (its explorer, a task form) is open: closing the board would
+ * lose what a form holds, and opening it would put it under the sheet. The board is checked last, so a
+ * combination another panel shortcut also uses acts as that one. The fixed
  * ones are tmux's own (with Ghostty): Ctrl+1..9 goes to window N of the current space and
  * Ctrl+Shift+1..9 to space N (its @space_num, as tmux-spaces.sh numbers them), on the
  * machine you are on (from the list, the last one you were on); Ctrl+Shift+Alt+1..9 goes
@@ -117,6 +122,14 @@ export function bindShortcuts(): () => void {
     if (isDesktop.value && matchesShortcut(e, shortcutOf('foldPads'))) {
       claim(e);
       toggleScratchpads();
+      return;
+    }
+    if (matchesShortcut(e, shortcutOf('tasks'))) {
+      claim(e);
+      if (dialog.value || sheet.value || fileViewer.value || taskLayer.value) return;
+      paletteOpen.value = false;
+      if (route.value.name === 'tasks') closeTasks();
+      else openTasks();
       return;
     }
     if (!e.ctrlKey || e.metaKey || (e.altKey && !e.shiftKey)) return;

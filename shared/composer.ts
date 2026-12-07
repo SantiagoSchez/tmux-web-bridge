@@ -3,7 +3,7 @@
 // what the panel decides and the hub agrees on: where the box is on screen, when the composer
 // shows, what each key does in it, and its limits. Plain functions: imported by web and server.
 
-import { parseChoices } from './choices.js';
+import { type ChoiceMenu, choiceMenu, type MenuOption } from './choices.js';
 import { type FileType, fileType } from './file-types.js';
 import { applyMods, keySeq } from './keybar.js';
 import { runsClaudeCode } from './panes.js';
@@ -81,6 +81,13 @@ export interface InputBox {
   text: string;
   /** The columns of a row of its text, where Claude Code wraps (Infinity in the older form, which does not say). */
   wrap: number;
+  /**
+   * Set when this is not the input box but a question's free-text option, the one the cursor is on:
+   * what is sent there answers the question. `multi`: a multiple-choice question. `question`: the
+   * question's own words, the nearest row with text above its first option, which tells one
+   * question, or one part of a question, from another.
+   */
+  answer?: { multi: boolean; question: string };
 }
 
 const RULE = /^─{10,}$/;
@@ -389,16 +396,75 @@ export interface ComposerState {
 }
 
 /**
- * The box the composer covers, or null when it does not show: only over Claude Code at its live
- * end, with no choice menu on screen, and only while the box holds nothing after its markers.
- * It never takes the box's text: while the box holds some, the keys go to the terminal. While its
+ * A question's free-text option as the composer covers it: from its label on, its text being its rows
+ * joined, without the ` ✔` Claude Code writes after a chosen answer (at the end of its first row).
+ */
+function answerBox(rows: string[], menu: ChoiceMenu, option: MenuOption): InputBox {
+  const text = rows
+    .slice(option.top, option.top + option.height)
+    .map((r, i) => (i === 0 ? r.slice(option.left) : r).replace(/\s+✔\s*$/, '').trim())
+    .filter(Boolean)
+    .join(' ');
+  const question = rows.slice(0, menu.options[0].top).findLast((r) => r.trim())?.trim() ?? '';
+  return { top: option.top, height: option.height, left: option.left, right: 0, wrap: Infinity, markers: [], text, answer: { multi: option.checked !== undefined, question } };
+}
+
+/**
+ * The choice menu whose options take taps, or null: `choiceMenu` with no input box under its last
+ * option. Claude Code draws a menu in the box's place, while a numbered message the owner sent
+ * (`❯ 1. …`, `  2. …`) reads as a menu with its cursor, above the empty box.
+ */
+export function tappableMenu(rows: string[]): ChoiceMenu | null {
+  const menu = choiceMenu(rows);
+  if (!menu) return null;
+  const last = menu.options[menu.options.length - 1];
+  const box = findInputBox(rows);
+  return box && box.top >= last.top + last.height ? null : menu;
+}
+
+/**
+ * What the composer covers, or null when it does not show: only over Claude Code at its live end.
+ * With a choice menu on screen, only over a question's free-text option under the cursor, with the
+ * text it holds. Otherwise over the input box, only while it holds nothing after its markers: it
+ * never takes the box's text, and while the box holds some the keys go to the terminal. While its
  * own send is on its way, the box holding the sent text is still its box, so the text never shows.
  */
 export function composerShows(o: ComposerState): InputBox | null {
   if (!o.enabled || !runsClaudeCode(o.pane) || o.pane.inMode || o.scrolledBack || !o.fits) return null;
-  if (parseChoices(o.rows.join('\n'))) return null;
+  const menu = choiceMenu(o.rows);
+  if (menu) {
+    const at = menu.options.find((option) => option.cursor);
+    return at?.free ? answerBox(o.rows, menu, at) : null;
+  }
   const box = findInputBox(o.rows);
   return box && (box.text === '' || o.sending) ? box : null;
+}
+
+/** How long a shown composer waits for its missing box: a redraw Claude Code writes in two parts does not hide it. */
+export const MISSING_HIDE_MS = 100;
+
+/** How long after the terminal's last resize a shown composer waits for tmux to report the terminal's new size. */
+export const RESIZE_HOLD_MS = 3000;
+
+/** A shown composer whose empty box is missing, and the terminal around it. */
+export interface ComposerMiss {
+  /** How long no empty box has been found. */
+  missingMs: number;
+  /** How long since the terminal last changed size (Infinity if it never did). */
+  resizedMs: number;
+  /** tmux's window, as the hub last polled it, has the terminal's size (see `windowSize`). */
+  settled: boolean;
+}
+
+/**
+ * Whether a shown composer whose box is missing hides now. After a resize (the phone keyboard
+ * coming up or going away) the pane's geometry the panel has is the old one until the hub polls
+ * again, so the box cannot be found where it now is: the composer holds, with its text and the
+ * keyboard, until tmux reports the new size or RESIZE_HOLD_MS have passed.
+ */
+export function composerHides(m: ComposerMiss): boolean {
+  if (m.missingMs < MISSING_HIDE_MS) return false;
+  return m.settled || m.resizedMs >= RESIZE_HOLD_MS;
 }
 
 /** The parts of a keydown the composer reads (a DOM KeyboardEvent has them all). */

@@ -16,7 +16,10 @@ The panel SHALL answer these shortcuts, before the terminal sees the key, with t
 | Fold the list | ⌘B | Ctrl+Shift+B |
 | Fold the scratchpads | ⌘. | Ctrl+Shift+. |
 | Quick note | ⌃⌥N | Ctrl+Alt+N |
+| «Tareas» board | ⌃⌥T | Ctrl+Shift+L |
 | Dictation | Ctrl+Shift+Space | Ctrl+Shift+Space |
+
+The «Tareas» board shortcut SHALL open the board, or close it when it is open, closing the search first when it is open. It SHALL do nothing while a dialog, a sheet, the file viewer, or the explorer or a task form over the board is open, so nothing typed in them is lost.
 
 #### Scenario: Search outside the Mac
 
@@ -36,6 +39,30 @@ The panel SHALL answer these shortcuts, before the terminal sees the key, with t
 - **WHEN** the owner types ⌥N and then N
 - **THEN** «ñ» is typed into the terminal
 
+#### Scenario: The board from the terminal
+
+- **GIVEN** the panel on a Linux computer with the default shortcuts, a window open and the terminal with the focus
+- **WHEN** the owner presses Ctrl+Shift+L
+- **THEN** the «Tareas» board opens, and nothing is typed into the terminal
+
+#### Scenario: The board shortcut closes the board
+
+- **GIVEN** the «Tareas» board open on a Mac, opened from a window with the default shortcuts
+- **WHEN** the owner presses ⌃⌥T
+- **THEN** the board closes and the panel shows that window again
+
+#### Scenario: The board shortcut over the search
+
+- **GIVEN** the search open on a Mac with the default shortcuts
+- **WHEN** the owner presses ⌃⌥T
+- **THEN** the search closes and the «Tareas» board opens
+
+#### Scenario: The board shortcut with a task form open
+
+- **GIVEN** the «Tareas» board on a Mac with the default shortcuts, and a task form open over it with a prompt being written
+- **WHEN** the owner presses ⌃⌥T
+- **THEN** nothing happens: the form stays open with its prompt, over the board
+
 ### Requirement: The number shortcuts stay fixed
 
 The families Ctrl+1…9 (window N of the space), Ctrl+Shift+1…9 (space N) and Ctrl+Shift+Alt+1…9 (machine N) SHALL keep their keys, and the settings SHALL list them without a way to change them.
@@ -48,7 +75,7 @@ The families Ctrl+1…9 (window N of the space), Ctrl+Shift+1…9 (space N) and 
 
 ### Requirement: The «Atajos» settings section
 
-The settings SHALL have an «Atajos» section that lists every shortcut of the panel with its current combination, as the device's keyboard names it. Search, fold the list, fold the scratchpads, quick note and dictation SHALL each change by pressing «Cambiar» and then the new combination, and «Restablecer» SHALL bring back its default. The dictation section SHALL name the dictation shortcut and lead to «Atajos».
+The settings SHALL have an «Atajos» section that lists every shortcut of the panel with its current combination, as the device's keyboard names it. Search, fold the list, fold the scratchpads, quick note, the «Tareas» board and dictation SHALL each change by pressing «Cambiar» and then the new combination, and «Restablecer» SHALL bring back its default. The dictation section SHALL name the dictation shortcut and lead to «Atajos».
 
 #### Scenario: Changing a shortcut
 
@@ -68,6 +95,12 @@ The settings SHALL have an «Atajos» section that lists every shortcut of the p
 - **WHEN** the owner looks for the dictation shortcut
 - **THEN** the section names it and links to «Atajos», where it is changed
 
+#### Scenario: Changing the board shortcut
+
+- **GIVEN** the «Atajos» section open on a Linux computer
+- **WHEN** the owner presses «Cambiar» next to the «Tareas» board and then Ctrl+Alt+Y
+- **THEN** the row shows Ctrl+Alt+Y, and from then on Ctrl+Alt+Y opens the board and Ctrl+Shift+L does nothing
+
 ### Requirement: Waiting for a new combination
 
 While the «Atajos» section waits for a new combination, no shortcut SHALL act, and Escape SHALL stop waiting without changing anything.
@@ -86,7 +119,7 @@ While the «Atajos» section waits for a new combination, no shortcut SHALL act,
 
 ### Requirement: Where each shortcut is kept
 
-The search, fold and quick note shortcuts SHALL be kept on each device, so one computer can use different keys from another; a device that never changed them SHALL use the defaults of its kind (Mac or not). The dictation shortcut SHALL be kept by the hub and SHALL be the same on every device, as before this capability.
+The search, fold, quick note and «Tareas» board shortcuts SHALL be kept on each device, so one computer can use different keys from another; a device that never changed them SHALL use the defaults of its kind (Mac or not). The dictation shortcut SHALL be kept by the hub and SHALL be the same on every device, as before this capability.
 
 #### Scenario: Per device
 

@@ -1,39 +1,8 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
 import { test } from 'node:test';
-import { afterMarker, composerKey, composerShows, ctrlSeq, endsPrefixHold, ERASE_WAIT_MS, eraseKeys, findInputBox, markerSpans, markerView, REMOVAL_MS, removalStep, SEEK_QUIET_MS, seekKeys, startRemoval, UPLOAD_DIR, uploadedName, uploadName } from '../../shared/composer.js';
+import { afterMarker, composerHides, composerKey, composerShows, ctrlSeq, endsPrefixHold, ERASE_WAIT_MS, eraseKeys, findInputBox, markerSpans, markerView, REMOVAL_MS, removalStep, SEEK_QUIET_MS, seekKeys, startRemoval, tappableMenu, UPLOAD_DIR, uploadedName, uploadName } from '../../shared/composer.js';
 import { keySeq } from '../../shared/keybar.js';
-
-/**
- * A screen captured from Claude Code with `capture-pane -e` (server/src/fixtures/composer), as the
- * panel's reader gives it: one string per row, without escape codes, and the cells written faint
- * (SGR 2, the empty box's placeholder) blanked.
- */
-function screen(name: string): string[] {
-  const ansi = readFileSync(join(import.meta.dirname, 'fixtures', 'composer', `${name}.ansi`), 'utf8');
-  const rows: string[] = [];
-  let row = '';
-  let faint = false;
-  for (let i = 0; i < ansi.length; i++) {
-    const c = ansi[i];
-    if (c === '\x1b') {
-      const m = /^\x1b\[([0-9;:]*)([A-Za-z])/.exec(ansi.slice(i));
-      if (!m) continue;
-      i += m[0].length - 1;
-      if (m[2] !== 'm') continue;
-      for (const p of (m[1] || '0').split(';')) {
-        if (p === '2') faint = true;
-        else if (p === '0' || p === '22') faint = false;
-      }
-    } else if (c === '\n') {
-      rows.push(row);
-      row = '';
-    } else row += faint ? ' ' : c;
-  }
-  if (row) rows.push(row);
-  return rows;
-}
+import { screen } from './fixtures/screen.js';
 
 test('an empty box: the text area after ❯, nothing in it, the placeholder ignored', () => {
   const rows = screen('2.1.337-empty');
@@ -467,6 +436,79 @@ test('no composer while a choice menu is on screen, even with a box drawn under 
   const menuOverBox = ['Do you want to proceed?', '❯ 1. Yes', '  2. No', '─'.repeat(40), '❯ ', '─'.repeat(40)];
   assert.ok(findInputBox(menuOverBox));
   assert.equal(composerShows({ ...claude, rows: menuOverBox }), null);
+});
+
+test('the composer covers a question\'s empty free-text option under the cursor, from its label on', () => {
+  assert.deepEqual(composerShows({ ...claude, rows: screen('2.1.337-question-single-free-empty') }), {
+    top: 24,
+    height: 1,
+    left: 5,
+    right: 0,
+    wrap: Infinity,
+    markers: [],
+    text: '',
+    answer: { multi: false, question: '¿Cuál es tu color favorito?' },
+  });
+  assert.deepEqual(composerShows({ ...claude, rows: screen('2.1.337-question-multi-free-empty') }), {
+    top: 23,
+    height: 1,
+    left: 9,
+    right: 0,
+    wrap: Infinity,
+    markers: [],
+    text: '',
+    answer: { multi: true, question: '¿Qué frutas te gustan?' },
+  });
+});
+
+test('over a free-text option holding an answer, the composer takes its text', () => {
+  const text = (name: string) => {
+    const box = composerShows({ ...claude, rows: screen(name) });
+    return box && { text: box.text, height: box.height, answer: box.answer };
+  };
+  assert.deepEqual(text('2.1.337-question-single-free-typed'), { text: 'morado', height: 1, answer: { multi: false, question: '¿Cuál es tu color favorito?' } });
+  assert.deepEqual(text('2.1.337-question-multi-free-typed'), { text: 'kiwi', height: 1, answer: { multi: true, question: '¿Qué frutas te gustan?' } });
+  // The mark of a chosen answer is not part of it.
+  assert.deepEqual(text('2.1.337-question-single-chosen-free'), { text: 'morado', height: 1, answer: { multi: false, question: '¿Cuál es tu color favorito?' } });
+  assert.deepEqual(text('2.1.337-question-single-free-wrapped'), {
+    text: 'morado oscuro, casi negro, con reflejos azules cuando le da la luz de la tarde en verano',
+    height: 2,
+    answer: { multi: false, question: '¿Cuál es tu color favorito?' },
+  });
+});
+
+test('a menu takes taps only with no input box under it: a numbered message sent, above the empty box, is no menu', () => {
+  assert.deepEqual(tappableMenu(screen('2.1.337-question-single'))?.options.map((o) => o.key), ['1', '2', '3', '4', '5']);
+  assert.deepEqual(tappableMenu(screen('2.1.337-permission'))?.options.map((o) => o.key), ['1', '2', '3', '4']);
+  const sent = ['❯ 1. Revisa el login', '  2. Añade tests', '', '● Hecho.', '', '─'.repeat(40), '❯ ', '─'.repeat(40)];
+  assert.equal(tappableMenu(sent), null);
+  // It still reads as a menu, so the composer steps aside, as it did before the menu took taps.
+  assert.equal(composerShows({ ...claude, rows: sent }), null);
+});
+
+test('no composer over a question whose cursor is on another option', () => {
+  assert.equal(composerShows({ ...claude, rows: screen('2.1.337-question-single') }), null);
+  assert.equal(composerShows({ ...claude, rows: screen('2.1.337-question-multi-checked') }), null);
+});
+
+test('a box missing for less than 100 ms never hides the composer, whatever tmux reports', () => {
+  assert.equal(composerHides({ missingMs: 99, resizedMs: Infinity, settled: true }), false);
+  assert.equal(composerHides({ missingMs: 0, resizedMs: 50, settled: false }), false);
+});
+
+test('a box missing for 100 ms hides the composer once tmux reports the size the terminal has', () => {
+  assert.equal(composerHides({ missingMs: 100, resizedMs: Infinity, settled: true }), true);
+  assert.equal(composerHides({ missingMs: 100, resizedMs: 40, settled: true }), true);
+});
+
+test('right after a resize the composer holds while tmux still reports the old size', () => {
+  assert.equal(composerHides({ missingMs: 900, resizedMs: 1000, settled: false }), false);
+  assert.equal(composerHides({ missingMs: 2900, resizedMs: 2999, settled: false }), false);
+});
+
+test('the hold ends 3 s after the resize, even if tmux never takes the new size', () => {
+  assert.equal(composerHides({ missingMs: 3000, resizedMs: 3000, settled: false }), true);
+  assert.equal(composerHides({ missingMs: 100, resizedMs: Infinity, settled: false }), true);
 });
 
 /** A key pressed in the composer: plain unless the test says otherwise; code from the letter, as a Latin layout gives it. */

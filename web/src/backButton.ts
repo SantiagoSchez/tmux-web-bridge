@@ -23,7 +23,7 @@ import { dialog, dialogStep, drawerOpen, paletteOpen, scratchpadsOpen, settingsT
  * the file viewer each of its screens (changed files › a diff › the file), an explorer's
  * preview one more over the screen, dialog or sheet that holds it, a dialog's step
  * (`dialogStep`) one more over its dialog, and the «Tareas» board's explorer one per step
- * (its boards and repositories, a board's or repository's items, an item's form).
+ * (its boards and repositories, a board's or repository's items, an item whole, an item's form).
  */
 function layers(): number {
   const settingsSection = sheet.value === 'settings' && !!settingsTab.value && !isDesktop.value;
@@ -31,7 +31,7 @@ function layers(): number {
   const previews = explorerPreviews.value.length;
   const step = !!dialog.value && !!dialogStep.value;
   const t = taskLayer.value;
-  const board = !t ? 0 : t.kind === 'edit' ? 1 : 1 + Number(!!t.place) + Number(!!t.picked);
+  const board = !t ? 0 : t.kind === 'edit' ? 1 : 1 + Number(!!t.place) + Number(!!t.viewing) + Number(!!t.picked);
   return Number(!!dialog.value) + Number(step) + Number(!!sheet.value) + Number(settingsSection) + Number(paletteOpen.value) + Number(drawerOpen.value) + Number(scratchpadsOpen.value) + files + previews + board;
 }
 
@@ -86,10 +86,11 @@ function closeTop(): void {
   else drawerOpen.value = false;
 }
 
-/** One step back over the «Tareas» board: the explorer's form to its items, its items to the boards and repositories, then shut. */
+/** One step back over the «Tareas» board: the explorer's form to the item whole or its items, the item whole to its items, its items to the boards and repositories, then shut. */
 function closeTaskStep(): void {
   const t = taskLayer.value;
   if (t?.kind === 'explorer' && t.picked) taskLayer.value = { ...t, picked: undefined };
+  else if (t?.kind === 'explorer' && t.viewing) taskLayer.value = { ...t, viewing: undefined };
   else if (t?.kind === 'explorer' && t.place) taskLayer.value = { kind: 'explorer' };
   else taskLayer.value = null;
 }

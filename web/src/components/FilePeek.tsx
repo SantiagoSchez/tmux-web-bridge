@@ -1,6 +1,7 @@
 import { signal } from '@preact/signals';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
-import { fileKind, fileSize, fileUrl, isBinary, isMedia, probeFile, renderMarkdown, type FileOrigin } from './Files';
+import { fileKind, fileSize, fileUrl, isBinary, isMedia, probeFile, type FileOrigin } from './Files';
+import { renderMarkdown } from './Markdown';
 
 // A preview of a file path under the mouse in the terminal, as a floating thumbnail next
 // to it: the image, the first lines (or those around the line given), or the Markdown

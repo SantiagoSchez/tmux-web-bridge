@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { HIDDEN_MAX, labelColumns, placeKey, sanitizeExplorerHidden, splitHidden } from '../../shared/task-explorer.js';
+import { HIDDEN_MAX, labelColumns, nameBreaks, placeKey, sanitizeExplorerHidden, splitHidden } from '../../shared/task-explorer.js';
 
 const BOARD = '5f1e2d3c4b5a69788796a5b4';
 const OTHER = 'aaaaaaaaaaaaaaaaaaaaaaaa';
@@ -76,4 +76,17 @@ test('labels that differ only in case are two columns, as on GitHub, and no issu
     ['bug', [2]],
   ]);
   assert.deepEqual(labelColumns([]), []);
+});
+
+test('a name breaks after each slash, dash, dot or underscore, and nowhere else', () => {
+  assert.deepEqual(nameBreaks('acme/tmux-web-bridge'), ['acme/', 'tmux-', 'web-', 'bridge']);
+  assert.deepEqual(nameBreaks('acme/site.example.com'), ['acme/', 'site.', 'example.', 'com']);
+  assert.deepEqual(nameBreaks('my_app'), ['my_', 'app']);
+  assert.deepEqual(nameBreaks('Plataforma Agéntica de IA'), ['Plataforma Agéntica de IA']);
+});
+
+test('separators at the end or in a row give no empty part, and an empty name gives none', () => {
+  assert.deepEqual(nameBreaks('HD&MOV - Caminos'), ['HD&MOV -', ' Caminos']);
+  assert.deepEqual(nameBreaks('a--b/'), ['a-', '-', 'b/']);
+  assert.deepEqual(nameBreaks(''), []);
 });

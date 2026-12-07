@@ -19,6 +19,7 @@ import {
 } from '../../../shared/keybar';
 import { hubSettings } from '../state';
 import { IconClose, IconGrip } from './icons';
+import { Select } from './Select';
 import { hub } from '../ws';
 
 /** Saved for the whole hub; shown here at once, before the hub sends it back to every device. */
@@ -360,14 +361,11 @@ function KeyFields({ b, patch }: { b: Extract<KeybarButton, { kind: 'key' }>; pa
     <div class="kb-keyfields">
       <label class="kb-field">
         <span class="small dim">Tecla</span>
-        <select value={named ? b.key : CHAR} onChange={(e) => patch({ key: e.currentTarget.value === CHAR ? '' : e.currentTarget.value })}>
-          {(Object.keys(KEYS) as KeyName[]).map((k) => (
-            <option key={k} value={k}>
-              {KEYS[k].label} · {KEYS[k].name}
-            </option>
-          ))}
-          <option value={CHAR}>Un carácter…</option>
-        </select>
+        <Select
+          value={named ? b.key : CHAR}
+          options={[...(Object.keys(KEYS) as KeyName[]).map((k) => ({ value: k, label: `${KEYS[k].label} · ${KEYS[k].name}` })), { value: CHAR, label: 'Un carácter…' }]}
+          onChange={(v) => patch({ key: v === CHAR ? '' : v })}
+        />
       </label>
       {!named && (
         <label class="kb-field kb-char">

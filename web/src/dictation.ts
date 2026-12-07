@@ -125,7 +125,8 @@ async function finish(rec: MediaRecorder, host: string, pane: string): Promise<v
     const pcm = await toPcm(new Blob(chunks, { type: rec.mimeType }));
     if (pcm.length < SAMPLE_RATE * MIN_SECONDS) return;
     // With the pane's composer showing, the hub only transcribes: the text goes into the composer.
-    const toComposer = !!composerOf(host, pane);
+    const field = composerOf(host, pane)?.field;
+    const toComposer = !!field;
     const res = await fetch(`/api/dictate?${new URLSearchParams({ host, pane, ...(toComposer ? { into: 'composer' } : {}) })}`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/octet-stream' },
@@ -135,7 +136,7 @@ async function finish(rec: MediaRecorder, host: string, pane: string): Promise<v
     if (!res.ok) throw new Error(data.error ?? data.message ?? `Error ${res.status}`);
     if (!data.text) toast('No se ha entendido nada');
     else {
-      if (toComposer) giveComposer(host, pane, data.text);
+      if (field) giveComposer(host, pane, data.text, field);
       if (data.fallback) toast(FALLBACK[data.fallback]);
     }
   } catch (err) {

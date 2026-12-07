@@ -1,7 +1,7 @@
 import { existsSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { issueCommentText, parseIssueRef } from '../../shared/github.js';
-import type { ExtLaunchResult, GitHubAfterLaunch, GitHubInfo, GitHubIssue, GitHubIssueSummary, GitHubRepo } from '../../shared/types.js';
+import type { ExtLaunchResult, GitHubAfterLaunch, GitHubInfo, GitHubIssue, GitHubIssueSummary, GitHubRepo, WorkItemDetail } from '../../shared/types.js';
 
 // The hub's GitHub account (Settings › GitHub): a personal access token, kept in
 // dataDir/github.json (0600). With it the «Tareas» board's explorer lists the repositories
@@ -147,14 +147,7 @@ export class GitHubService {
   async issue(repo: unknown, number: unknown): Promise<GitHubIssue> {
     const ref = parseIssueRef(repo, number);
     if (!ref) throw new Error('No se reconoce el issue');
-    let raw: ApiIssue;
-    try {
-      raw = await this.call<ApiIssue>('GET', `/repos/${ref.repo}/issues/${ref.number}`);
-    } catch (err) {
-      if (err instanceof GitHubNotFoundError) throw new GitHubNotFoundError(`GitHub no encuentra el issue ${ref.number} de ${ref.repo}`);
-      throw err;
-    }
-    if (raw.pull_request) throw new GitHubPullRequestError(`El ${ref.number} de ${ref.repo} es una pull request, no un issue`);
+    const raw = await this.rawIssue(ref);
     // GitHub reads «ACME/Shop» as «acme/shop»: the repository is named as GitHub spells it, so an
     // issue opened from a page in other case is the same task as the explorer's.
     const spelled = /^https:\/\/github\.com\/([^/]+\/[^/]+)\/issues\/\d+$/.exec(raw.html_url)?.[1];
@@ -165,6 +158,40 @@ export class GitHubService {
       url: raw.html_url,
       labels: labelNames(raw.labels),
       state: raw.state === 'closed' ? 'closed' : 'open',
+    };
+  }
+
+  /** An issue as GitHub gives it, refusing a pull request and naming the issue GitHub does not have. */
+  private async rawIssue(ref: { repo: string; number: number }): Promise<ApiIssue> {
+    let raw: ApiIssue;
+    try {
+      raw = await this.call<ApiIssue>('GET', `/repos/${ref.repo}/issues/${ref.number}`);
+    } catch (err) {
+      if (err instanceof GitHubNotFoundError) throw new GitHubNotFoundError(`GitHub no encuentra el issue ${ref.number} de ${ref.repo}`);
+      throw err;
+    }
+    if (raw.pull_request) throw new GitHubPullRequestError(`El ${ref.number} de ${ref.repo} es una pull request, no un issue`);
+    return raw;
+  }
+
+  /**
+   * An issue whole for the explorer's detail: its body and its first 100 comments, oldest
+   * first, as GitHub gives them. Its files are links inside the Markdown, and its task lists
+   * stay there too. Refuses a pull request and an issue GitHub does not have.
+   */
+  async detail(repo: unknown, number: unknown): Promise<WorkItemDetail> {
+    const ref = parseIssueRef(repo, number);
+    if (!ref) throw new Error('No se reconoce el issue');
+    type ApiComment = { user?: { login?: string } | null; created_at?: string; body?: string | null };
+    const [issue, comments] = await Promise.allSettled([this.rawIssue(ref), this.call<ApiComment[]>('GET', `/repos/${ref.repo}/issues/${ref.number}/comments?per_page=100`)]);
+    // The issue's own error says more (a pull request, which issue is missing) than the comments'.
+    if (issue.status === 'rejected') throw issue.reason;
+    if (comments.status === 'rejected') throw comments.reason;
+    return {
+      body: issue.value.body ?? '',
+      comments: comments.value.map((c) => ({ author: c.user?.login || 'GitHub', at: c.created_at ?? '', body: c.body ?? '' })),
+      attachments: [],
+      checklists: [],
     };
   }
 

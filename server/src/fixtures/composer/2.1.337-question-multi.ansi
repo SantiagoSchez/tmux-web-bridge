@@ -1,0 +1,30 @@
+[38;5;174m ▐[48;5;16m▛███▛█[39m[49m   [1mClaude Code[0m [38;5;246mv2.1.337[39m
+[38;5;174m▝▜[48;5;16m█████[49m█▀[39m  [38;5;246mOpus 5.5 with high effort · Claude Team[39m
+[38;5;174m ▝▝   ▝▝ [39m  [38;5;246m/home/me/my-app[39m
+
+
+[38;5;246m[48;5;237m❯ [38;5;231mUsa la herramienta AskUserQuestion, sin hacer nada más, con tres preguntas: [39m
+  [38;5;231m1) header «Color», pregunta «¿Cuál es tu color favorito?», opciones Rojo [39m
+  [38;5;231m(descripción «Intenso y lleno de energía.»), Verde («Fresco, el color de la [39m
+  [38;5;231mnaturaleza.») y Azul («Tranquilo como el mar.»); 2) header «Frutas», [39m
+  [38;5;231mmultiSelect, pregunta «¿Qué frutas te gustan?», opciones Manzana, Plátano y [39m
+  [38;5;231mFresa, cada una con una descripción corta; 3) header «Tamaño», pregunta «¿Qué[39m
+  [38;5;231mtamaño prefieres?», opciones Pequeño y Grande, con descripción corta.[39m
+[49m────────────────────────────────────────────────────────────────────────────────
+←  ☒ Color [38;5;16m[48;5;153m ☐ Frutas [39m[49m ☐ Tamaño  ✔ Submit  →
+
+[1m¿Qué frutas te gustan?[0m
+
+[38;5;153m❯[39m [38;5;246m1.[39m [ ] [38;5;153mManzana[39m
+         [38;5;246mCrujiente y jugosa.[39m
+  [38;5;246m2.[39m [ ] Plátano
+         [38;5;246mDulce y lleno de energía.[39m
+  [38;5;246m3.[39m [ ] Fresa
+         [38;5;246mPequeña, roja y aromática.[39m
+  [38;5;246m4. [39m[ ] [38;5;246mType something[39m
+     [1mNext[0m
+[38;5;246m────────────────────────────────────────────────────────────────────────────────
+[39m  5. Chat about this
+
+[38;5;246mEnter to select · Tab/Arrow keys to navigate · Esc to cancel[39m
+

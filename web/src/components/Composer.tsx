@@ -3,7 +3,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { COMPOSER_MAX_CHARS, composerKey, markerView } from '../../../shared/composer';
 import type { PasteResult } from '../../../shared/types';
 import { api } from '../api';
-import { composerAt, draftOf, restoreComposer, saveDraft } from '../composer';
+import { type ComposerField, answerField, composerAt, draftOf, restoreComposer, saveDraft } from '../composer';
 import { isTouch } from '../prefs';
 import { isMac } from '../shortcuts';
 import { toast } from '../state';
@@ -67,6 +67,13 @@ interface Props {
   aside: boolean;
   /** The textarea took the focus (a tap or a click on it ends the terminal's hold). */
   onFocus: () => void;
+  /**
+   * Set over a question's free-text option instead of the box: whether the question is multiple-choice,
+   * and the text the option holds now (the composer starts with it, and takes it when it is empty).
+   */
+  answer?: { multi: boolean; question: string; text: string };
+  /** Empties the free-text option holding `text` on `rows` rows: true once it reads empty, false after a second. */
+  onClearAnswer: (text: string, rows: number) => Promise<boolean>;
 }
 
 /**
@@ -75,8 +82,9 @@ interface Props {
  * Enter only when Claude Code takes it. Mounted by TerminalView only while composerShows finds
  * the box, keyed by pane.
  */
-export function Composer({ host, pane, place, markers, prompt, font, inputRef, tmuxPrefix, onTerminal, onPasted, onSend, onRemove, removed, hover, leave, open, aside, onFocus }: Props) {
-  const [value, setValue] = useState(() => draftOf(host, pane));
+export function Composer({ host, pane, place, markers, prompt, font, inputRef, tmuxPrefix, onTerminal, onPasted, onSend, onRemove, removed, hover, leave, open, aside, onFocus, answer, onClearAnswer }: Props) {
+  const field: ComposerField = answer ? answerField(answer.question) : 'box';
+  const [value, setValue] = useState(() => answer?.text || draftOf(host, pane, field));
   const [lines, setLines] = useState(1);
   const [busy, setBusy] = useState(false);
   const [scrolled, setScrolled] = useState(false);
@@ -84,14 +92,22 @@ export function Composer({ host, pane, place, markers, prompt, font, inputRef, t
 
   const update = (text: string) => {
     setValue(text);
-    saveDraft(host, pane, text);
+    saveDraft(host, pane, text, field);
   };
+
+  // An empty composer over the free-text option shows what the option holds: an answer just pasted
+  // into a multiple-choice question stays in sight there, as the option shows it.
+  const optionText = answer?.text ?? '';
+  useEffect(() => {
+    if (answer && !busy && optionText && (inputRef.current?.value ?? value) === '') setValue(optionText);
+  }, [optionText, busy]);
 
   // While it shows, the dictation and the scratchpads write here.
   useEffect(() => {
     const target = {
       host,
       pane,
+      field,
       insert: (text: string) => {
         const el = inputRef.current;
         if (!el) return;
@@ -99,7 +115,7 @@ export function Composer({ host, pane, place, markers, prompt, font, inputRef, t
         update(el.value);
       },
       focus: () => inputRef.current?.focus({ preventScroll: true }),
-      reload: () => setValue(draftOf(host, pane)),
+      reload: () => setValue(draftOf(host, pane, field)),
     };
     composerAt.value = target;
     return () => {
@@ -120,10 +136,34 @@ export function Composer({ host, pane, place, markers, prompt, font, inputRef, t
     el.style.height = '';
   }, [value, place.cellH, place.width, place.inset, place.maxRows]);
 
+  /**
+   * The answer typed into the free-text option: the option emptied first when it holds text (a paste
+   * would add to it), then pasted, and in a single-choice question picked with Enter.
+   */
+  const submitAnswer = async (text: string, enter: boolean) => {
+    setBusy(true);
+    try {
+      if (answer?.text && !(await onClearAnswer(answer.text, place.boxRows))) {
+        toast('No se ha podido sustituir la respuesta', 'error');
+        return;
+      }
+      update('');
+      await api<PasteResult>('/api/paste', { host, pane, text, send: false });
+      if (enter) onTerminal('\r');
+    } catch (err) {
+      restoreComposer(host, pane, text, field);
+      toast((err as Error).message, 'error');
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const submit = async (send: boolean) => {
     const asked = inputRef.current?.value ?? value;
     if (busy || !asked.trim()) return;
     if (asked.length > COMPOSER_MAX_CHARS) return toast(`El mensaje pasa de ${COMPOSER_MAX_CHARS} caracteres`, 'error');
+    // A question's free-text option holds no attachment, so no removal is waited for there.
+    if (answer) return submitAnswer(asked, send && !answer.multi);
     setBusy(true);
     // The removal of an attachment on its way ends first: the paste would land between the attachments, and its Enter send the one going.
     if (!(await removed())) {
@@ -197,8 +237,9 @@ export function Composer({ host, pane, place, markers, prompt, font, inputRef, t
   const rows = Math.max(Math.min(lines, place.maxRows), place.boxRows);
   const height = rows * place.cellH;
   const top = place.y + place.boxRows * place.cellH - height;
-  // Taller than Claude Code's box, it draws the box's top rule over the row above, as Claude Code would.
-  const grown = rows > place.boxRows;
+  // Taller than Claude Code's box, it draws the box's top rule over the row above, as Claude Code would;
+  // over a question's option there is no rule to draw.
+  const grown = rows > place.boxRows && !answer;
   return (
     <div
       class={`composer ${grown ? 'grown' : ''} ${aside ? 'aside' : ''}`}
@@ -264,7 +305,7 @@ export function Composer({ host, pane, place, markers, prompt, font, inputRef, t
       <textarea
         ref={inputRef}
         class="composer-input"
-        aria-label="Mensaje para Claude Code"
+        aria-label={answer ? 'Respuesta para Claude Code' : 'Mensaje para Claude Code'}
         value={value}
         rows={1}
         style={{ overflowY: lines > place.maxRows ? 'auto' : 'hidden' }}

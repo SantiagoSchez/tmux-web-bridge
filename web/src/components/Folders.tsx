@@ -5,6 +5,7 @@ import { dialog, folderHost, hosts, hubSettings, toast, wsStatus } from '../stat
 import { hub } from '../ws';
 import { Explorer, useExplorer } from './Explorer';
 import { openFile } from './Files';
+import { Select } from './Select';
 
 function saveFolders(hostId: string, list: SavedFolder[]): void {
   hub.send({ t: 'settings', settings: { folders: { [hostId]: list } } });
@@ -84,13 +85,12 @@ export function FolderSettings() {
       {all.length > 1 && (
         <label class="folder-host">
           <span class="dim small">Máquina</span>
-          <select class="text-input" value={host.id} onChange={(e) => (folderHost.value = e.currentTarget.value)}>
-            {all.map((h) => (
-              <option key={h.id} value={h.id}>
-                {h.name} · {folderCount(s.folders[h.id]?.length ?? 0)}
-              </option>
-            ))}
-          </select>
+          <Select
+            class="text-input"
+            value={host.id}
+            options={all.map((h) => ({ value: h.id, label: `${h.name} · ${folderCount(s.folders[h.id]?.length ?? 0)}` }))}
+            onChange={(v) => (folderHost.value = v)}
+          />
         </label>
       )}
       <section class="setting">

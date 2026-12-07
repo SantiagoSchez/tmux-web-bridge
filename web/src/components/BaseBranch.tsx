@@ -2,6 +2,7 @@ import { useEffect, useState } from 'preact/hooks';
 import type { BranchList, ExtLaunchTarget } from '../../../shared/types';
 import { pickBase } from '../../../shared/worktree';
 import { hub } from '../ws';
+import { Select } from './Select';
 
 // The base branch of a new worktree: the branches of origin of the target's repository,
 // read on its machine after a fetch («Nuevo worktree», the Trello drawer, automations).
@@ -74,9 +75,7 @@ export function BaseBranchSelect(props: {
     );
   else if (!list)
     body = (
-      <select class="text-input" aria-label="Rama base" disabled>
-        <option>Cargando ramas…</option>
-      </select>
+      <Select class="text-input" aria-label="Rama base" value="" options={[{ value: '', label: 'Cargando ramas…' }]} onChange={() => {}} disabled />
     );
   else if (!list.repo) body = <p class="settings-state small">La carpeta no es un repositorio git: no se puede lanzar en un worktree.</p>;
   else if (!list.branches.length && !projectOption)
@@ -92,16 +91,17 @@ export function BaseBranchSelect(props: {
   else {
     const gone = projectOption && remembered && !list.branches.includes(remembered) ? remembered : undefined;
     body = (
-      <select class="text-input mono" aria-label="Rama base" value={value ?? ''} onChange={(e) => onChange(e.currentTarget.value)}>
-        {projectOption && <option value="">Base del proyecto{list.base ? ` (${list.base})` : ''}</option>}
-        {gone && <option value={gone}>{gone} (ya no está en origin)</option>}
-        {list.branches.map((b) => (
-          <option key={b} value={b}>
-            {b}
-            {b === list.base && !projectOption ? ' · base del proyecto' : ''}
-          </option>
-        ))}
-      </select>
+      <Select
+        class="text-input mono"
+        aria-label="Rama base"
+        value={value ?? ''}
+        options={[
+          ...(projectOption ? [{ value: '', label: `Base del proyecto${list.base ? ` (${list.base})` : ''}` }] : []),
+          ...(gone ? [{ value: gone, label: `${gone} (ya no está en origin)` }] : []),
+          ...list.branches.map((b) => ({ value: b, label: `${b}${b === list.base && !projectOption ? ' · base del proyecto' : ''}` })),
+        ]}
+        onChange={onChange}
+      />
     );
   }
   return (

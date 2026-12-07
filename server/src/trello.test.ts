@@ -21,6 +21,32 @@ function fakeTrello(calls: string[], opts: { doing?: boolean; done?: boolean; in
     const auth = String((init?.headers as Record<string, string>)?.Authorization ?? '');
     if (!auth.includes(`oauth_consumer_key="${KEY}"`)) return json('invalid key', 401);
     if (url.pathname === '/1/members/me') return json({ username: 'santi', fullName: 'Santi' });
+    // A card whole, as Trello gives it with its comments (newest first), attachments and checklists.
+    if (url.pathname === `/1/cards/${CARD}` && method === 'GET' && url.searchParams.get('actions') === 'commentCard') {
+      calls.push(`DETAIL ${url.search}`);
+      return json({
+        id: CARD,
+        desc: '# Pasos\n\nUna descripción **larga**.',
+        actions: [
+          { id: 'a2', date: '2026-12-05T10:00:00.000Z', data: { text: 'Ya está' }, memberCreator: { id: 'm2', fullName: '', username: 'luis' } },
+          { id: 'a1', date: '2026-12-04T10:00:00.000Z', data: { text: 'Empiezo' }, memberCreator: { id: 'm1', fullName: 'Ana Pérez', username: 'ana' } },
+        ],
+        attachments: [{ id: 't1', name: 'captura.png', url: 'https://trello.com/1/cards/x/attachments/t1/download/captura.png', date: '2026-12-03T10:00:00.000Z' }],
+        checklists: [
+          { id: 'k2', name: 'Después', pos: 2, checkItems: [] },
+          {
+            id: 'k1',
+            name: 'Pasos',
+            pos: 1,
+            checkItems: [
+              { id: 'i3', name: 'Tercero', state: 'incomplete', pos: 3 },
+              { id: 'i1', name: 'Primero', state: 'complete', pos: 1 },
+              { id: 'i2', name: 'Segundo', state: 'incomplete', pos: 2 },
+            ],
+          },
+        ],
+      });
+    }
     if (url.pathname === `/1/cards/${CARD}` && method === 'GET') {
       const fields = url.searchParams.get('fields')?.split(',') ?? [];
       const labels = [{ id: 'l1', name: 'Bug', color: 'red' }, { id: 'l2', name: '', color: null }];
@@ -252,5 +278,51 @@ test(
     const refusing = new TrelloService(dir, fakeTrello([], { failMove: true }));
     assert.match((await refusing.afterDone(CARD))[0], /^No se pudo mover la tarjeta a Done/);
     assert.match((await refusing.afterDone('0'.repeat(23) + 'f'))[0], /^No se pudo mover la tarjeta a Done/);
+  }),
+);
+
+test(
+  'a card whole comes with its description, comments oldest first, attachments and checklists in order (pins the request)',
+  withDir(async (dir) => {
+    const calls: string[] = [];
+    const t = new TrelloService(dir, fakeTrello(calls));
+    await t.set(KEY, TOKEN);
+    assert.deepEqual(await t.detail(CARD), {
+      body: '# Pasos\n\nUna descripción **larga**.',
+      comments: [
+        { author: 'Ana Pérez', at: '2026-12-04T10:00:00.000Z', body: 'Empiezo' },
+        { author: 'luis', at: '2026-12-05T10:00:00.000Z', body: 'Ya está' },
+      ],
+      attachments: [{ name: 'captura.png', url: 'https://trello.com/1/cards/x/attachments/t1/download/captura.png', at: '2026-12-03T10:00:00.000Z' }],
+      checklists: [
+        {
+          name: 'Pasos',
+          items: [
+            { name: 'Primero', done: true },
+            { name: 'Segundo', done: false },
+            { name: 'Tercero', done: false },
+          ],
+        },
+        { name: 'Después', items: [] },
+      ],
+    });
+    const q = new URLSearchParams(calls.find((c) => c.startsWith('DETAIL '))?.slice(7));
+    assert.equal(q.get('actions'), 'commentCard');
+    assert.equal(q.get('actions_limit'), '100');
+    assert.equal(q.get('attachments'), 'true');
+    assert.equal(q.get('checklists'), 'all');
+  }),
+);
+
+test(
+  'a card id that is not one is refused without asking Trello, and a card Trello lacks says so',
+  withDir(async (dir) => {
+    const calls: string[] = [];
+    const t = new TrelloService(dir, fakeTrello(calls));
+    await t.set(KEY, TOKEN);
+    calls.length = 0;
+    await assert.rejects(t.detail('../members/me'), /No se reconoce la tarjeta/);
+    assert.deepEqual(calls, []);
+    await assert.rejects(t.detail('0'.repeat(24)), (err: Error) => err instanceof TrelloNotFoundError && /Trello no encuentra la tarjeta/.test(err.message));
   }),
 );
