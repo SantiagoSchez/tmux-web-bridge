@@ -50,21 +50,27 @@
 ## 6. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
 
-- [ ] 6.1 Run `ka scope` and the test and typecheck commands of every layer it lists; report each layer it does not list as not applicable.
-- [ ] 6.2 Run the checks `ka scope` says apply (`ka features-check`, `ka docs-check`, `pnpm boundaries`); each passes, or is reported as not applicable.
+- [x] 6.1 Run `ka scope` and the test and typecheck commands of every layer it lists; report each layer it does not list as not applicable.
+  - `ka scope` lists no layer: server, web and host-kit do not apply. The branch only edits `browser-extension/README.md` in that layer; its test and typecheck ran anyway and pass.
+- [x] 6.2 Run the checks `ka scope` says apply (`ka features-check`, `ka docs-check`, `pnpm boundaries`); each passes, or is reported as not applicable.
+  - `ka features-check`: in sync (312 sections). `ka docs-check`: no dead reference. `pnpm boundaries`: no violation (it applies through `browser-extension/README.md`); its warning about TypeScript 7.0 predates this change.
 
 ## 7. Update the documentation and the changelog
 <!-- ka-step: 5 -->
 
-- [ ] 7.1 Run `/ka:update-docs` and record what it changed, or that nothing beyond group 5 applies.
-- [ ] 7.2 Decide the changelog entry with `/ka:changelog`: the owner's hub now changes only with a release, which concerns whoever operates it; record the entry or why none applies.
-- [ ] 7.3 Commit the group with `/ka:commit` when 7.1 or 7.2 changed files.
+- [x] 7.1 Run `/ka:update-docs` and record what it changed, or that nothing beyond group 5 applies.
+  - Nothing beyond group 5: `docImpacts` is empty, and a search of the tracked documents outside the archive finds no other line that describes a deploy on a merge (`README.md`, `deploy/`, `docs/`).
+- [x] 7.2 Decide the changelog entry with `/ka:changelog`: the owner's hub now changes only with a release, which concerns whoever operates it; record the entry or why none applies.
+  - None applies: the change is internal (the harness, the standards and the workflow that deploys only the owner's hub, whose runner no other installation has). The product's users see nothing new.
+- [x] 7.3 Commit the group with `/ka:commit` when 7.1 or 7.2 changed files.
+  - Neither changed a file; no commit.
 
 ## 8. Review loop
 <!-- ka-step: 6 -->
 
-- [ ] 8.1 Run `/opsx:verify` and fix what it reports through the artifacts.
-- [ ] 8.2 The adversarial review does not apply: the change skips specs.
+- [x] 8.1 Run `/opsx:verify` and fix what it reports through the artifacts.
+  - No issue. Specs: not applicable (`skip_specs: true`). Design: D1 (`deploy.yml` on `push: tags: ['v*']` and `workflow_dispatch`), D2 (`beforeHumanReview` with `confirm` and the `paths` listed, the stopgap rule gone) and D3 (`afterMerge` reads the latest run and redeploys the latest release's tag only after the merged branch) are followed. Non-goals kept: `deploy/docker/deploy.sh` and `release.yml` unchanged. The open tasks are the steps after this one.
+- [x] 8.2 The adversarial review does not apply: the change skips specs.
 - [ ] 8.3 Open the pull request with `/ka:commit --pr`.
 - [ ] 8.4 Run `/ka:review-pr` in rounds as the bounded review loop says; tick this task only once `ka review-rounds gate` passes and the pending suggestions have gone through `ka-evaluator`.
 
