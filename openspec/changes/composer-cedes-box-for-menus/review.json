@@ -1,0 +1,107 @@
+{
+  "version": 1,
+  "pr": null,
+  "budget": {
+    "maxRounds": 3,
+    "extensions": [],
+    "resets": []
+  },
+  "rounds": [
+    {
+      "n": 1,
+      "budgetRound": null,
+      "mode": "full",
+      "sha": "c2be336c19373ab831711f8a2ae817d451105230",
+      "counted": false,
+      "source": "pre-pr",
+      "at": "2026-12-07T17:14:17.079Z",
+      "counts": {
+        "critical": 0,
+        "required": 2,
+        "suggestion": 1,
+        "question": 0,
+        "nitpick": 1
+      }
+    }
+  ],
+  "findings": [
+    {
+      "id": "R1-01",
+      "severity": "REQUIRED",
+      "path": "web/src/components/Composer.tsx",
+      "symbol": "cede",
+      "line": 236,
+      "title": "A cede that ends after a pane switch reads the shared composer ref: it sends the other pane's draft to the terminal, hides that pane's composer, or wipes what was typed meanwhile",
+      "origin": "introduced",
+      "category": "reliability",
+      "round": 1,
+      "sha": "c2be336c19373ab831711f8a2ae817d451105230",
+      "state": "open",
+      "fixedIn": null,
+      "reopened": 0,
+      "reason": null,
+      "score": null,
+      "scoreReason": null,
+      "followUp": null
+    },
+    {
+      "id": "R1-02",
+      "severity": "REQUIRED",
+      "path": "web/src/components/Composer.tsx",
+      "symbol": "onKeyDown",
+      "line": 298,
+      "title": "While ceding, Tab, Esc and Ctrl keys reach the terminal before the paste and the key, and Enter is dropped, against «Keys typed while the composer cedes keep their order»",
+      "origin": "introduced",
+      "category": "correctness",
+      "round": 1,
+      "sha": "c2be336c19373ab831711f8a2ae817d451105230",
+      "state": "open",
+      "fixedIn": null,
+      "reopened": 0,
+      "reason": null,
+      "score": null,
+      "scoreReason": null,
+      "followUp": null
+    },
+    {
+      "id": "R1-03",
+      "severity": "SUGGESTION",
+      "path": "openspec/changes/composer-cedes-box-for-menus/specs/terminal-touch/spec.md",
+      "symbol": null,
+      "line": 5,
+      "title": "The modified requirement is still named «… while typing sends no click» though a tap outside the box while typing now clicks",
+      "origin": "introduced",
+      "category": "contract",
+      "round": 1,
+      "sha": "c2be336c19373ab831711f8a2ae817d451105230",
+      "state": "open",
+      "fixedIn": null,
+      "reopened": 0,
+      "reason": null,
+      "score": null,
+      "scoreReason": null,
+      "followUp": null
+    },
+    {
+      "id": "R1-04",
+      "severity": "NITPICK",
+      "path": "web/src/components/TerminalView.tsx",
+      "symbol": "composerCeded",
+      "line": 1839,
+      "title": "cedeTimer is not cleared in TerminalView's unmount cleanup, unlike the other timers",
+      "origin": "introduced",
+      "category": "reliability",
+      "round": 1,
+      "sha": "c2be336c19373ab831711f8a2ae817d451105230",
+      "state": "open",
+      "fixedIn": null,
+      "reopened": 0,
+      "reason": null,
+      "score": null,
+      "scoreReason": null,
+      "followUp": null
+    }
+  ],
+  "escapes": [],
+  "outcome": null
+}

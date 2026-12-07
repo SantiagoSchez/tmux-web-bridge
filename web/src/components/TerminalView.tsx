@@ -810,6 +810,9 @@ export function TerminalView({ host, session, window, pane, above }: Props) {
   };
   /** The composer's textarea while it shows over Claude Code's box (null otherwise). */
   const composerInput = useRef<HTMLTextAreaElement>(null);
+  /** The machine and pane the terminal shows (`host\tpane`), "" once this view is gone: where a cede's keys may go. */
+  const openPane = useRef('');
+  openPane.current = `${host.id}\t${pane.id}`;
   /** The bytes of this machine's tmux prefix, for the terminal's key handler, bound once. */
   const prefixSeq = useRef('');
   prefixSeq.current = prefixBytes(host.prefix);
@@ -1799,6 +1802,8 @@ export function TerminalView({ host, session, window, pane, above }: Props) {
       clearTimeout(hideTimer.current);
       clearTimeout(coverTimer.current);
       clearTimeout(removalTimer.current);
+      clearTimeout(cedeTimer.current);
+      openPane.current = '';
       // The removal ends unseen: what waits for it does not go.
       removal.current = null;
       endRemovalWaits(false);
@@ -1826,19 +1831,23 @@ export function TerminalView({ host, session, window, pane, above }: Props) {
     else termRef.current?.focus();
   };
   /**
-   * The composer ceded the box to a menu: its text and the key are in Claude Code's box (or on their
-   * way), and `typed`, what the owner typed meanwhile or the key itself when there was nothing to paste,
-   * goes after them. The send's cover ends, the composer hides at once with the keyboard handed to the
-   * terminal, and stays off the box for CEDE_HOLD_MS while it still reads empty.
+   * The composer of `hostId`/`paneId` ceded the box to a menu: its text and the key are in Claude Code's
+   * box (or on their way), and `typed`, what the owner typed meanwhile or the key itself when there was
+   * nothing to paste, goes after them. The send's cover ends, the composer hides at once with the keyboard
+   * handed to the terminal, and stays off the box for CEDE_HOLD_MS while it still reads empty. Only while
+   * the terminal shows that pane (openPane): `sendRaw` types into the session's active pane, so for another
+   * one, or once this view is gone, it does nothing and answers false.
    */
-  const composerCeded = (typed: string) => {
+  const composerCeded = (hostId: string, paneId: string, typed: string): boolean => {
+    if (openPane.current !== `${hostId}\t${paneId}`) return false;
     clearTimeout(coverTimer.current);
     sendCover.current = { pane: '', until: 0, sent: false };
-    cedeHold.current = { pane: pane.id, until: performance.now() + CEDE_HOLD_MS };
+    cedeHold.current = { pane: paneId, until: performance.now() + CEDE_HOLD_MS };
     clearTimeout(cedeTimer.current);
     cedeTimer.current = setTimeout(() => detectBox.current(), CEDE_HOLD_MS + 10);
     hideComposer();
     if (typed) sendRaw(typed);
+    return true;
   };
 
   useEffect(() => {

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { afterMarker, composerHides, composerKey, composerRecheckMs, composerShows, composerSubmits, composerYields, ctrlSeq, endsPrefixHold, ERASE_WAIT_MS, eraseKeys, findInputBox, markerSpans, markerView, menuCede, REMOVAL_MS, removalStep, SEEK_QUIET_MS, seekKeys, startRemoval, tappableMenu, UPLOAD_DIR, uploadedName, uploadName } from '../../shared/composer.js';
+import { afterMarker, cededKeys, cedeKey, composerHides, composerKey, composerRecheckMs, composerShows, composerSubmits, composerYields, ctrlSeq, endsPrefixHold, ERASE_WAIT_MS, eraseKeys, findInputBox, markerSpans, markerView, menuCede, REMOVAL_MS, removalStep, SEEK_QUIET_MS, seekKeys, startRemoval, tappableMenu, UPLOAD_DIR, uploadedName, uploadName } from '../../shared/composer.js';
 import { keySeq } from '../../shared/keybar.js';
 import type { PaneState } from '../../shared/types.js';
 import { plainScreen, screen } from './fixtures/screen.js';
@@ -793,4 +793,45 @@ test('only one / or @ typed at the end cedes: a selection replaced by it, a past
   assert.equal(menuCede('revisa @ ', 'revisa @', 8, false), null, 'a deletion');
   assert.equal(menuCede('revisa ', 'revisa #', 8, false), null);
   assert.equal(menuCede('', '!', 1, false), null);
+});
+
+/** A composer ceding on a Linux computer, its textarea empty, on a machine with tmux's default prefix (Ctrl+B). */
+const ceding = { empty: true, selection: false, mac: false, prefix: '\x02' };
+const hold = (seq: string) => ({ kind: 'hold', seq });
+
+test('while ceding, the keys the composer sends to Claude Code are held for after the key: Esc, Tab, Shift+Tab and a Ctrl+letter', () => {
+  assert.deepEqual(cedeKey(key('Escape'), ceding), hold(keySeq('esc')));
+  assert.deepEqual(cedeKey(key('Tab'), ceding), hold(keySeq('tab')));
+  assert.deepEqual(cedeKey(key('Tab', { shift: true }), ceding), hold(keySeq('shiftTab')));
+  assert.deepEqual(cedeKey(key('r', { ctrl: true }), { ...ceding, empty: false }), hold('\x12'));
+});
+
+test('while ceding, Enter is held as a return on a computer and a phone alike, and Shift+Enter is a new line of the letters', () => {
+  assert.deepEqual(cedeKey(key('Enter'), ceding), hold('\r'));
+  assert.deepEqual(cedeKey(key('Enter'), { ...ceding, empty: false }), hold('\r'));
+  assert.deepEqual(cedeKey(key('Enter', { shift: true }), { ...ceding, empty: false }), keep);
+});
+
+test('while ceding, Backspace and the arrows are held with no letter typed, and edit the letters once there are some', () => {
+  assert.deepEqual(cedeKey(key('Backspace'), ceding), hold(keySeq('backspace')));
+  assert.deepEqual(cedeKey(key('ArrowDown'), ceding), hold(keySeq('down')));
+  assert.deepEqual(cedeKey(key('Backspace'), { ...ceding, empty: false }), keep);
+  assert.deepEqual(cedeKey(key('ArrowUp'), { ...ceding, empty: false }), keep);
+});
+
+test("while ceding, the tmux prefix still goes to the terminal at once, and letters and the editing Ctrl keys stay the textarea's", () => {
+  assert.deepEqual(cedeKey(key('b', { ctrl: true }), ceding), toTerminal('\x02'));
+  assert.deepEqual(cedeKey(key('s'), ceding), keep);
+  assert.deepEqual(cedeKey(key('a', { ctrl: true }), { ...ceding, empty: false }), keep);
+});
+
+test('the keys held while ceding go between the letters at the lengths they were pressed at, in order', () => {
+  assert.equal(cededKeys('src', [{ at: 3, seq: '\t' }]), 'src\t');
+  assert.equal(cededKeys('srcx', [{ at: 0, seq: '\x1b' }, { at: 3, seq: '\t' }]), '\x1bsrc\tx');
+  assert.equal(cededKeys('', [{ at: 0, seq: '\x7f' }, { at: 0, seq: '\r' }]), '\x7f\r');
+});
+
+test('a key held at a length the letters no longer reach goes at their end, never before an earlier key', () => {
+  assert.equal(cededKeys('ab', [{ at: 5, seq: '\t' }]), 'ab\t');
+  assert.equal(cededKeys('abc', [{ at: 2, seq: '\t' }, { at: 1, seq: '\r' }]), 'ab\t\rc');
 });

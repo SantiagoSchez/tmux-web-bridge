@@ -599,6 +599,58 @@ export function ctrlSeq(e: ComposerKeyEvent): string | null {
   return letter ? applyMods(letter, true, false) : null;
 }
 
+/** The composer while it cedes the box (`Composer.cede`): its own textarea, which holds the letters typed since. */
+export interface CedeKeyContext {
+  /** No letter typed since the key. */
+  empty: boolean;
+  /** Text is selected in it. */
+  selection: boolean;
+  mac: boolean;
+  /** The bytes of the tmux prefix of the pane's machine, which always goes to tmux. */
+  prefix: string;
+}
+
+/** Hold the bytes for after the key, send them to the terminal now (the tmux prefix), or let the textarea have the key. */
+export type CedeKey = { kind: 'hold'; seq: string } | { kind: 'terminal'; seq: string } | { kind: 'keep' };
+
+/**
+ * What a key does while the composer cedes the box: the keys `composerKey` sends to Claude Code (Esc,
+ * Tab, Ctrl with a letter, and Backspace and the arrows with no letter typed) are held, to reach it after
+ * the key in the order they were typed, and Enter is held as a return on a computer and a phone alike:
+ * past the cede the owner types on the terminal. The tmux prefix goes at once (it is tmux's, not Claude
+ * Code's); letters, Shift+Enter and the editing keys stay the textarea's.
+ */
+export function cedeKey(e: ComposerKeyEvent, c: CedeKeyContext): CedeKey {
+  const keep: CedeKey = { kind: 'keep' };
+  if (e.isComposing || e.metaKey) return keep;
+  if (e.key === 'Enter') return e.shiftKey || e.ctrlKey || e.altKey ? keep : { kind: 'hold', seq: '\r' };
+  const k = composerKey(e, { ...c, touch: false, attachments: false });
+  if (k.kind !== 'terminal') return keep;
+  return k.seq === c.prefix ? k : { kind: 'hold', seq: k.seq };
+}
+
+/** A key held while ceding, with the length of the letters typed when it was pressed. */
+export interface HeldKey {
+  at: number;
+  seq: string;
+}
+
+/**
+ * The bytes typed while the composer ceded: its letters with the held keys between them, each at the
+ * length the letters had when it was pressed. Letters deleted since can leave a length past their end, or
+ * before an earlier key's: the key then goes at the end, or right after that earlier key, never before it.
+ */
+export function cededKeys(text: string, keys: HeldKey[]): string {
+  let out = '';
+  let pos = 0;
+  for (const k of keys) {
+    const at = Math.min(Math.max(k.at, pos), text.length);
+    out += text.slice(pos, at) + k.seq;
+    pos = at;
+  }
+  return out + text.slice(pos);
+}
+
 /**
  * After the tmux prefix the terminal keeps the keyboard, for a binding that asks for text (a
  * `command-prompt`, a `confirm-before`, a popup), until the bytes it sends are Enter or Esc on

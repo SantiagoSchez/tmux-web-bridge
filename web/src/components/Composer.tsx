@@ -1,9 +1,9 @@
 import type { RefObject } from 'preact';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
-import { COMPOSER_MAX_CHARS, composerKey, type MenuCede, markerView, menuCede } from '../../../shared/composer';
+import { COMPOSER_MAX_CHARS, cededKeys, cedeKey, composerKey, type HeldKey, type MenuCede, markerView, menuCede } from '../../../shared/composer';
 import type { PasteRequest, PasteResult } from '../../../shared/types';
 import { api } from '../api';
-import { type ComposerField, answerField, composerAt, draftOf, restoreComposer, saveDraft } from '../composer';
+import { type ComposerField, answerField, composerAt, composerOf, draftOf, restoreComposer, saveDraft } from '../composer';
 import { isTouch } from '../prefs';
 import { isMac } from '../shortcuts';
 import { toast } from '../state';
@@ -49,11 +49,13 @@ interface Props {
   /** The text went into Claude Code's box without Enter: the composer steps aside and the terminal takes the keyboard. */
   onPasted: () => void;
   /**
-   * The composer ceded the box to a menu (menuCede): its text and the key are in Claude Code's box, and
-   * `typed` goes to the terminal after them (what the owner typed meanwhile; with nothing to paste, the
-   * whitespace and the key too). It ends the send's cover, hides the composer and keeps it off the box.
+   * The composer of `host`/`pane` ceded the box to a menu (menuCede): its text and the key are in Claude
+   * Code's box, and `typed` goes to the terminal after them (what the owner typed meanwhile, held keys
+   * included; with nothing to paste, the whitespace and the key too). It ends the send's cover, hides the
+   * composer and keeps it off the box, and answers true; false, doing nothing, when the terminal no longer
+   * shows that pane (its keys would reach another).
    */
-  onCeded: (typed: string) => void;
+  onCeded: (host: string, pane: string, typed: string) => boolean;
   /**
    * Its send: `start` before the paste, `sent` when the hub pressed Enter, `over` when it did not or the
    * paste failed. Meanwhile the terminal keeps the composer over the box, which holds the text being sent.
@@ -100,6 +102,8 @@ export function Composer({ host, pane, place, markers, prompt, font, inputRef, t
   const composing = useRef<string | null>(null);
   /** A cede on its way: set at once, so one character never cedes twice (by `input` and `compositionend`). */
   const ceding = useRef(false);
+  /** The keys held while ceding (cedeKey), each with the length of the letters typed when it was pressed. */
+  const held = useRef<HeldKey[]>([]);
   /** Still mounted: a cede that fails after the owner moved to another pane puts the text back in its draft. */
   const mounted = useRef(true);
   useEffect(
@@ -226,18 +230,31 @@ export function Composer({ host, pane, place, markers, prompt, font, inputRef, t
   /**
    * Cedes Claude Code's box to a menu: the text pasted without Enter and the key typed after it, both by
    * the hub, or with nothing to paste the whitespace and the key sent through the terminal. Until then the
-   * composer covers the box and keeps what the owner types, which goes after the key (onCeded). On a
-   * failure, the composer holds the text, the key and what was typed meanwhile, in that order.
+   * composer covers the box and keeps what the owner types, letters in `el` and keys in `held`, which go
+   * after the key (onCeded) if the terminal still shows this pane; otherwise the letters stay in its draft.
+   * On a failure, the composer holds the text, the key and the letters typed meanwhile, in that order.
    */
-  const cede = async ({ key, text }: MenuCede) => {
+  const cede = async ({ key, text }: MenuCede, el: HTMLTextAreaElement) => {
     ceding.current = true;
+    held.current = [];
     setBusy(true);
     update('');
-    const typed = () => inputRef.current?.value ?? '';
+    // Read from this composer's own textarea: inputRef is shared, and points at another pane's after a switch.
+    // Once unmounted, the draft holds what was typed here (onInput saved it), and nothing more is typed.
+    const letters = () => (mounted.current ? el.value : draftOf(host, pane, field));
+    const typed = () => cededKeys(letters(), held.current);
     const back = () => {
-      const all = text + key + typed();
-      if (mounted.current) update(all);
-      else restoreComposer(host, pane, all);
+      if (mounted.current) update(text + key + el.value);
+      else restoreComposer(host, pane, text + key, field, '');
+    };
+    const hand = (bytes: string, started: boolean) => {
+      if (!onCeded(host, pane, bytes)) {
+        if (started) onSend('over');
+        return;
+      }
+      if (mounted.current) return update('');
+      saveDraft(host, pane, '', field);
+      composerOf(host, pane)?.reload();
     };
     try {
       if (!(await removed())) {
@@ -245,16 +262,10 @@ export function Composer({ host, pane, place, markers, prompt, font, inputRef, t
         toast('No se ha pegado: el adjunto no se ha quitado', 'error');
         return;
       }
-      if (!text.trim()) {
-        const rest = typed();
-        update('');
-        return onCeded(text + key + rest);
-      }
+      if (!text.trim()) return hand(text + key + typed(), false);
       onSend('start');
       await api<PasteResult>('/api/paste', { host, pane, text, send: false, key } satisfies PasteRequest);
-      const rest = typed();
-      update('');
-      onCeded(rest);
+      hand(typed(), true);
     } catch (err) {
       onSend('over');
       back();
@@ -274,7 +285,7 @@ export function Composer({ host, pane, place, markers, prompt, font, inputRef, t
     // The key leaves the field before the next paint, which also ends a composition.
     composing.current = null;
     el.value = c.text;
-    void cede(c);
+    void cede(c, el);
   };
 
   const onInput = (e: Event) => {
@@ -294,8 +305,18 @@ export function Composer({ host, pane, place, markers, prompt, font, inputRef, t
 
   const onKeyDown = (e: KeyboardEvent) => {
     const el = e.currentTarget as HTMLTextAreaElement;
+    // While ceding, the keys for Claude Code wait for the key, in order with the letters (cededKeys).
+    if (ceding.current) {
+      const k = cedeKey(e, { empty: el.value === '', selection: el.selectionStart !== el.selectionEnd, mac: isMac, prefix: tmuxPrefix });
+      if (k.kind === 'keep') return;
+      e.preventDefault();
+      e.stopPropagation();
+      if (k.kind === 'terminal') onTerminal(k.seq);
+      else held.current.push({ at: el.value.length, seq: k.seq });
+      return;
+    }
     // While a send is on its way the composer is not empty for its keys: a second Enter must not reach Claude Code.
-    const action = composerKey(e, { empty: el.value === '' && !busy && !ceding.current, selection: el.selectionStart !== el.selectionEnd, mac: isMac, touch: isTouch, prefix: tmuxPrefix, attachments: markers.length > 0 });
+    const action = composerKey(e, { empty: el.value === '' && !busy, selection: el.selectionStart !== el.selectionEnd, mac: isMac, touch: isTouch, prefix: tmuxPrefix, attachments: markers.length > 0 });
     if (action.kind === 'keep') return;
     e.preventDefault();
     e.stopPropagation();

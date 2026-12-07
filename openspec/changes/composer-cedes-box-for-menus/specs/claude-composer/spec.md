@@ -72,13 +72,25 @@ The composer SHALL keep as plain text a `/` typed after text or with an attachme
 
 ### Requirement: Keys typed while the composer cedes keep their order
 
-While the text and the character are on their way, the composer SHALL keep covering the box and keep what the owner types, and SHALL send it to the terminal after the character. When the text cannot be pasted, nothing SHALL reach the pane and the composer SHALL hold the text, the character and what was typed meanwhile, in that order, with a notice. A removal of an attachment on its way SHALL end first, as for a send.
+While the text and the character are on their way, the composer SHALL keep covering the box and keep what the owner types: its letters, and the keys it would send to Claude Code (Esc, Tab, Ctrl with a letter, Enter on a computer or a phone, and Backspace or an arrow with no letter typed since the character). It SHALL send them to the terminal after the character, in the order they were typed; the machine's tmux prefix still goes at once. When the text cannot be pasted, nothing SHALL reach the pane and the composer SHALL hold the text, the character and the letters typed meanwhile, in that order, with a notice; the other keys are dropped. When the terminal no longer shows that pane once the hub answers, nothing typed meanwhile SHALL reach any pane, and the letters SHALL stay in that pane's draft. A removal of an attachment on its way SHALL end first, as for a send.
 
 #### Scenario: Typing on before the hub answers
 
 - **GIVEN** a slow connection and «revisa » in the composer
 - **WHEN** the owner types `@` and then «src» before the hub answers
 - **THEN** Claude Code's box shows «revisa @src» with its file menu filtered by «src»
+
+#### Scenario: A key typed on before the hub answers
+
+- **GIVEN** a slow connection and «revisa » in the composer
+- **WHEN** the owner types `@`, «src» and Tab before the hub answers
+- **THEN** Claude Code gets «revisa », `@`, «src» and Tab in that order
+
+#### Scenario: Another pane opened before the hub answers
+
+- **GIVEN** a slow connection and «revisa » in the composer of pane A
+- **WHEN** the owner types `@` and «x», then opens pane B, whose composer holds a draft, before the hub answers
+- **THEN** pane B's composer keeps its draft and shows, nothing of it or of «x» reaches any pane, and «x» is in pane A's draft
 
 #### Scenario: The machine is offline
 
