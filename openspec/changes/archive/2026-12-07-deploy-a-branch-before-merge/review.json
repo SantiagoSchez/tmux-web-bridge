@@ -1,0 +1,161 @@
+{
+  "version": 1,
+  "pr": 166,
+  "budget": {
+    "maxRounds": 3,
+    "extensions": [],
+    "resets": [
+      {
+        "reason": "Scope change requested by the owner after review: every tasks.md must offer deploying the branch at step 9 (rule in openspec/config.yaml)",
+        "at": "2026-12-07T08:18:45.206Z",
+        "afterRound": 3
+      }
+    ]
+  },
+  "rounds": [
+    {
+      "n": 1,
+      "budgetRound": 1,
+      "mode": "full",
+      "sha": "e28b2f205d3fbd8db3f88aa3710467e0071c708d",
+      "counted": true,
+      "source": "review-pr",
+      "at": "2026-12-07T08:09:51.117Z",
+      "counts": {
+        "critical": 0,
+        "required": 1,
+        "suggestion": 2,
+        "question": 0,
+        "nitpick": 0
+      }
+    },
+    {
+      "n": 2,
+      "budgetRound": 2,
+      "mode": "incremental",
+      "sha": "715c1c34787517bbfd5f58e7e7ccc9d6c2e313a3",
+      "counted": true,
+      "source": "review-pr",
+      "at": "2026-12-07T08:12:38.049Z",
+      "counts": {
+        "critical": 0,
+        "required": 1,
+        "suggestion": 2,
+        "question": 0,
+        "nitpick": 0
+      }
+    },
+    {
+      "n": 3,
+      "budgetRound": 3,
+      "mode": "final",
+      "sha": "77f8d9a4172cc227aa919f79efdc056dc1b65be2",
+      "counted": true,
+      "source": "review-pr",
+      "at": "2026-12-07T08:14:55.388Z",
+      "counts": {
+        "critical": 0,
+        "required": 0,
+        "suggestion": 2,
+        "question": 0,
+        "nitpick": 0
+      }
+    },
+    {
+      "n": 4,
+      "budgetRound": 1,
+      "mode": "full",
+      "sha": "50b715251a630bcb6daeafec167630c1173295dc",
+      "counted": true,
+      "source": "review-pr",
+      "at": "2026-12-07T08:23:06.832Z",
+      "counts": {
+        "critical": 0,
+        "required": 0,
+        "suggestion": 1,
+        "question": 0,
+        "nitpick": 0
+      }
+    }
+  ],
+  "findings": [
+    {
+      "line": 19,
+      "category": "correctness",
+      "id": "R1-01",
+      "severity": "REQUIRED",
+      "path": "docs/dev-standards/release-standards.md",
+      "symbol": null,
+      "title": "gh run watch without a run id fails outside a terminal and exits 0 on a failed deploy",
+      "origin": "introduced",
+      "round": 1,
+      "sha": "e28b2f205d3fbd8db3f88aa3710467e0071c708d",
+      "state": "fixed",
+      "fixedIn": 2,
+      "reopened": 0,
+      "reason": null,
+      "score": null,
+      "scoreReason": null,
+      "followUp": null
+    },
+    {
+      "line": 34,
+      "category": "data",
+      "id": "R1-02",
+      "severity": "SUGGESTION",
+      "path": "docs/dev-standards/release-standards.md",
+      "symbol": null,
+      "title": "Bring the branch up to date with origin/master before deploying it",
+      "origin": "introduced",
+      "round": 1,
+      "sha": "e28b2f205d3fbd8db3f88aa3710467e0071c708d",
+      "state": "open",
+      "fixedIn": null,
+      "reopened": 0,
+      "reason": null,
+      "score": 5,
+      "scoreReason": "The reviewer is right: a stale branch rolls back later merges on the hub and can read data/ that a newer master wrote. But the owner approves each deploy, and the fix is one sentence in this doc, so it belongs in the final comment rather than a work item.",
+      "followUp": null
+    },
+    {
+      "line": 32,
+      "category": "reliability",
+      "id": "R1-03",
+      "severity": "SUGGESTION",
+      "path": "docs/dev-standards/release-standards.md",
+      "symbol": null,
+      "title": "A branch dispatch cancels a pending master deploy in the concurrency group",
+      "origin": "introduced",
+      "round": 1,
+      "sha": "e28b2f205d3fbd8db3f88aa3710467e0071c708d",
+      "state": "dropped",
+      "fixedIn": null,
+      "reopened": 0,
+      "reason": null,
+      "score": 4,
+      "scoreReason": "The claim matches the workflow and how GitHub handles concurrency groups. It only applies when a master deploy is already queued behind a running one during a dispatch, which is rare because deploys take under a minute, and the fix would be a one-line caveat.",
+      "followUp": null
+    },
+    {
+      "line": 19,
+      "category": "correctness",
+      "id": "R2-01",
+      "severity": "REQUIRED",
+      "path": "docs/dev-standards/release-standards.md",
+      "symbol": null,
+      "title": "gh run list --limit 1 can return the previous deploy run, and gh run watch --exit-status on a completed run exits 0 at once",
+      "origin": "introduced",
+      "round": 2,
+      "sha": "715c1c34787517bbfd5f58e7e7ccc9d6c2e313a3",
+      "state": "fixed",
+      "fixedIn": 3,
+      "reopened": 0,
+      "reason": null,
+      "score": null,
+      "scoreReason": null,
+      "followUp": null
+    }
+  ],
+  "escapes": [],
+  "outcome": null
+}
