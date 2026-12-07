@@ -129,14 +129,14 @@
 
 <!-- ka-step: 9 -->
 
-- [ ] 13.1 Ask the owner, with `AskUserQuestion`, who reviews the pull request, and record the answer here. Wait for the approval or for the owner taking it as good
-- [ ] 13.2 The owner checks on a real phone what the emulation stands in for: the keyboard coming up and going away over the composer, opening a window with Claude Code waiting, and answering a question with taps on its options and tabs and with the free-text option, empty and with text to edit. Record the answer here
+- [x] 13.1 Ask the owner, with `AskUserQuestion`, who reviews the pull request, and record the answer here. Wait for the approval or for the owner taking it as good. Answer (2026-12-07): the owner takes it as good, without a manual review
+- [x] 13.2 The owner checks on a real phone what the emulation stands in for: the keyboard coming up and going away over the composer, opening a window with Claude Code waiting, and answering a question with taps on its options and tabs and with the free-text option, empty and with text to edit. Record the answer here. Answer: taken as good before this check, which the owner does on a real phone after the merge
 
 ## 14. features-check before the archive
 
 <!-- ka-step: 10 -->
 
-- [ ] 14.1 Run `ka features-check --strict` as the last task before the archive, and verify that it exits 0
+- [x] 14.1 Run `ka features-check --strict` as the last task before the archive, and verify that it exits 0
 
 ## Workflow follow-up
 
