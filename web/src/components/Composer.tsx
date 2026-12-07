@@ -1,7 +1,7 @@
 import type { RefObject } from 'preact';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
-import { COMPOSER_MAX_CHARS, composerKey, markerView } from '../../../shared/composer';
-import type { PasteResult } from '../../../shared/types';
+import { COMPOSER_MAX_CHARS, composerKey, type MenuCede, markerView, menuCede } from '../../../shared/composer';
+import type { PasteRequest, PasteResult } from '../../../shared/types';
 import { api } from '../api';
 import { type ComposerField, answerField, composerAt, draftOf, restoreComposer, saveDraft } from '../composer';
 import { isTouch } from '../prefs';
@@ -49,6 +49,12 @@ interface Props {
   /** The text went into Claude Code's box without Enter: the composer steps aside and the terminal takes the keyboard. */
   onPasted: () => void;
   /**
+   * The composer ceded the box to a menu (menuCede): its text and the key are in Claude Code's box, and
+   * `typed` goes to the terminal after them (what the owner typed meanwhile; with nothing to paste, the
+   * whitespace and the key too). It ends the send's cover, hides the composer and keeps it off the box.
+   */
+  onCeded: (typed: string) => void;
+  /**
    * Its send: `start` before the paste, `sent` when the hub pressed Enter, `over` when it did not or the
    * paste failed. Meanwhile the terminal keeps the composer over the box, which holds the text being sent.
    */
@@ -82,15 +88,29 @@ interface Props {
  * Enter only when Claude Code takes it. Mounted by TerminalView only while composerShows finds
  * the box, keyed by pane.
  */
-export function Composer({ host, pane, place, markers, prompt, font, inputRef, tmuxPrefix, onTerminal, onPasted, onSend, onRemove, removed, hover, leave, open, aside, onFocus, answer, onClearAnswer }: Props) {
+export function Composer({ host, pane, place, markers, prompt, font, inputRef, tmuxPrefix, onTerminal, onPasted, onCeded, onSend, onRemove, removed, hover, leave, open, aside, onFocus, answer, onClearAnswer }: Props) {
   const field: ComposerField = answer ? answerField(answer.question) : 'box';
   const [value, setValue] = useState(() => answer?.text || draftOf(host, pane, field));
   const [lines, setLines] = useState(1);
   const [busy, setBusy] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const press = useRef<{ timer: ReturnType<typeof setTimeout>; long: boolean } | null>(null);
+  /** The value before the last input (menuCede compares the two), and before the composition while one runs. */
+  const last = useRef(value);
+  const composing = useRef<string | null>(null);
+  /** A cede on its way: set at once, so one character never cedes twice (by `input` and `compositionend`). */
+  const ceding = useRef(false);
+  /** Still mounted: a cede that fails after the owner moved to another pane puts the text back in its draft. */
+  const mounted = useRef(true);
+  useEffect(
+    () => () => {
+      mounted.current = false;
+    },
+    [],
+  );
 
   const update = (text: string) => {
+    last.current = text;
     setValue(text);
     saveDraft(host, pane, text, field);
   };
@@ -99,7 +119,10 @@ export function Composer({ host, pane, place, markers, prompt, font, inputRef, t
   // into a multiple-choice question stays in sight there, as the option shows it.
   const optionText = answer?.text ?? '';
   useEffect(() => {
-    if (answer && !busy && optionText && (inputRef.current?.value ?? value) === '') setValue(optionText);
+    if (answer && !busy && optionText && (inputRef.current?.value ?? value) === '') {
+      last.current = optionText;
+      setValue(optionText);
+    }
   }, [optionText, busy]);
 
   // While it shows, the dictation and the scratchpads write here.
@@ -115,7 +138,10 @@ export function Composer({ host, pane, place, markers, prompt, font, inputRef, t
         update(el.value);
       },
       focus: () => inputRef.current?.focus({ preventScroll: true }),
-      reload: () => setValue(draftOf(host, pane, field)),
+      reload: () => {
+        last.current = draftOf(host, pane, field);
+        setValue(last.current);
+      },
     };
     composerAt.value = target;
     return () => {
@@ -160,7 +186,7 @@ export function Composer({ host, pane, place, markers, prompt, font, inputRef, t
 
   const submit = async (send: boolean) => {
     const asked = inputRef.current?.value ?? value;
-    if (busy || !asked.trim()) return;
+    if (busy || ceding.current || !asked.trim()) return;
     if (asked.length > COMPOSER_MAX_CHARS) return toast(`El mensaje pasa de ${COMPOSER_MAX_CHARS} caracteres`, 'error');
     // A question's free-text option holds no attachment, so no removal is waited for there.
     if (answer) return submitAnswer(asked, send && !answer.multi);
@@ -197,10 +223,79 @@ export function Composer({ host, pane, place, markers, prompt, font, inputRef, t
     }
   };
 
+  /**
+   * Cedes Claude Code's box to a menu: the text pasted without Enter and the key typed after it, both by
+   * the hub, or with nothing to paste the whitespace and the key sent through the terminal. Until then the
+   * composer covers the box and keeps what the owner types, which goes after the key (onCeded). On a
+   * failure, the composer holds the text, the key and what was typed meanwhile, in that order.
+   */
+  const cede = async ({ key, text }: MenuCede) => {
+    ceding.current = true;
+    setBusy(true);
+    update('');
+    const typed = () => inputRef.current?.value ?? '';
+    const back = () => {
+      const all = text + key + typed();
+      if (mounted.current) update(all);
+      else restoreComposer(host, pane, all);
+    };
+    try {
+      if (!(await removed())) {
+        back();
+        toast('No se ha pegado: el adjunto no se ha quitado', 'error');
+        return;
+      }
+      if (!text.trim()) {
+        const rest = typed();
+        update('');
+        return onCeded(text + key + rest);
+      }
+      onSend('start');
+      await api<PasteResult>('/api/paste', { host, pane, text, send: false, key } satisfies PasteRequest);
+      const rest = typed();
+      update('');
+      onCeded(rest);
+    } catch (err) {
+      onSend('over');
+      back();
+      toast((err as Error).message, 'error');
+    } finally {
+      ceding.current = false;
+      setBusy(false);
+    }
+  };
+
+  /** Cedes the box when this input typed `/` or `@` where it opens a menu (menuCede), `prev` being the value before it. */
+  const cedeOn = (prev: string, el: HTMLTextAreaElement) => {
+    if (answer || busy || ceding.current) return;
+    const c = menuCede(prev, el.value, el.selectionEnd);
+    if (!c) return;
+    if (c.text.length > COMPOSER_MAX_CHARS) return toast(`El mensaje pasa de ${COMPOSER_MAX_CHARS} caracteres`, 'error');
+    // The key leaves the field before the next paint, which also ends a composition.
+    composing.current = null;
+    el.value = c.text;
+    void cede(c);
+  };
+
+  const onInput = (e: Event) => {
+    const el = e.currentTarget as HTMLTextAreaElement;
+    const prev = composing.current ?? last.current;
+    update(el.value);
+    // Text that was not typed never cedes: a paste, a drop. The dictation and the scratchpads fire no input.
+    const kind = e instanceof InputEvent ? e.inputType : '';
+    if (kind === 'insertFromPaste' || kind === 'insertFromDrop' || kind === 'insertFromYank') return;
+    cedeOn(prev, el);
+  };
+  const onCompositionEnd = (e: CompositionEvent) => {
+    const prev = composing.current;
+    composing.current = null;
+    if (prev !== null) cedeOn(prev, e.currentTarget as HTMLTextAreaElement);
+  };
+
   const onKeyDown = (e: KeyboardEvent) => {
     const el = e.currentTarget as HTMLTextAreaElement;
     // While a send is on its way the composer is not empty for its keys: a second Enter must not reach Claude Code.
-    const action = composerKey(e, { empty: el.value === '' && !busy, selection: el.selectionStart !== el.selectionEnd, mac: isMac, touch: isTouch, prefix: tmuxPrefix, attachments: markers.length > 0 });
+    const action = composerKey(e, { empty: el.value === '' && !busy && !ceding.current, selection: el.selectionStart !== el.selectionEnd, mac: isMac, touch: isTouch, prefix: tmuxPrefix, attachments: markers.length > 0 });
     if (action.kind === 'keep') return;
     e.preventDefault();
     e.stopPropagation();
@@ -226,7 +321,7 @@ export function Composer({ host, pane, place, markers, prompt, font, inputRef, t
     const p = press.current;
     press.current = null;
     if (p) clearTimeout(p.timer);
-    if (p?.long) return;
+    if (p?.long || ceding.current) return;
     // Nothing written: Enter for Claude Code, which sends the attachments in its box alone.
     if ((inputRef.current?.value ?? value) === '') onTerminal('\r');
     else void submit(true);
@@ -313,7 +408,11 @@ export function Composer({ host, pane, place, markers, prompt, font, inputRef, t
         autocomplete="off"
         spellcheck
         enterkeyhint="enter"
-        onInput={(e) => update(e.currentTarget.value)}
+        onInput={onInput}
+        onCompositionStart={(e) => {
+          composing.current = e.currentTarget.value;
+        }}
+        onCompositionEnd={onCompositionEnd}
         onKeyDown={onKeyDown}
         onFocus={onFocus}
         onScroll={(e) => {

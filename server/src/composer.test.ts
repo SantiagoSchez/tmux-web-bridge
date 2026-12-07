@@ -401,7 +401,7 @@ test('no box: a shell, a box without its closing rule, a ❯ row without rules',
 });
 
 /** Claude Code at its live end in a window that fits, with the composer turned on and nothing being sent. */
-const claude = { enabled: true, pane: { command: 'claude', inMode: false }, scrolledBack: false, fits: true, sending: false };
+const claude = { enabled: true, pane: { command: 'claude', inMode: false }, scrolledBack: false, fits: true, sending: false, ceding: false };
 
 test('the composer covers an empty box of Claude Code', () => {
   assert.equal(composerShows({ ...claude, rows: screen('2.1.337-empty') })?.text, '');
@@ -423,6 +423,17 @@ test("while its send is on its way, the composer covers the box that holds the s
   assert.equal(typed?.text, 'revisa el login');
   assert.equal(composerShows({ ...claude, sending: true, rows: screen('2.1.337-three-lines') })?.height, 3);
   assert.deepEqual(composerShows({ ...claude, sending: true, rows: screen('2.1.337-image-text') })?.markers, ['[Image #1]']);
+});
+
+test('after ceding the box to a menu, the composer does not cover it while it still reads empty, until Claude Code draws the key', () => {
+  assert.equal(composerShows({ ...claude, ceding: true, rows: screen('2.1.337-empty') }), null);
+  assert.equal(composerShows({ ...claude, ceding: true, rows: screen('2.1.337-image-only') }), null);
+  assert.equal(composerShows({ ...claude, ceding: true, sending: true, rows: screen('2.1.337-typed') }), null);
+  assert.equal(composerShows({ ...claude, rows: screen('2.1.337-empty') })?.text, '');
+});
+
+test('ceding the box leaves a question\'s free-text option to the composer: it was not ceded', () => {
+  assert.equal(composerShows({ ...claude, ceding: true, rows: screen('2.1.337-question-single-free-empty') })?.answer?.multi, false);
 });
 
 test('while its send is on its way, the composer still steps aside for a choice menu, copy mode, a scroll back, another program or a window that does not fit', () => {

@@ -396,6 +396,11 @@ export interface ComposerState {
   rows: string[];
   /** The composer's own send is on its way: the box may hold the text being sent, which the composer keeps covering. */
   sending: boolean;
+  /**
+   * The composer ceded the box to a menu (menuCede) and Claude Code has not been read drawing the key yet:
+   * the box still reads empty, and the composer stays off it (CEDE_HOLD_MS at most).
+   */
+  ceding: boolean;
 }
 
 /**
@@ -431,6 +436,7 @@ export function tappableMenu(rows: string[]): ChoiceMenu | null {
  * text it holds. Otherwise over the input box, only while it holds nothing after its markers: it
  * never takes the box's text, and while the box holds some the keys go to the terminal. While its
  * own send is on its way, the box holding the sent text is still its box, so the text never shows.
+ * Once it ceded the box to a menu, not over the box, empty as it may still read, while `ceding`.
  */
 export function composerShows(o: ComposerState): InputBox | null {
   if (!o.enabled || !runsClaudeCode(o.pane) || o.pane.inMode || o.scrolledBack || !o.fits) return null;
@@ -439,6 +445,7 @@ export function composerShows(o: ComposerState): InputBox | null {
     const at = menu.options.find((option) => option.cursor);
     return at?.free ? answerBox(o.rows, menu, at) : null;
   }
+  if (o.ceding) return null;
   const box = findInputBox(o.rows);
   return box && (box.text === '' || o.sending) ? box : null;
 }
@@ -506,6 +513,12 @@ export function composerRecheckMs(m: ComposerMiss): number {
   if (m.resizedMs < RESIZE_HOLD_MS && !m.boxText) return RESIZE_HOLD_MS - m.resizedMs;
   return Math.max(0, MISSING_HIDE_MS - m.missingMs);
 }
+
+/**
+ * How long a composer that ceded the box to a menu stays off it while the box still reads empty: the key
+ * goes to the machine and Claude Code's redraw comes back. Ended earlier once the box is read holding text.
+ */
+export const CEDE_HOLD_MS = 3000;
 
 /** A character that opens one of Claude Code's menus: its commands and skills, or its files. */
 export type MenuKey = '/' | '@';

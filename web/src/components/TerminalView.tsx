@@ -16,7 +16,7 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import type { ClaudeImageResult, HostInfo, PaneInfo, SessionInfo, TrelloCardUrl, WindowInfo } from '../../../shared/types';
 import { cleanCopy } from '../../../shared/copy';
 import { arrowsTo, questionTabs } from '../../../shared/choices';
-import { type InputBox, RESIZE_HOLD_MS, composerHides, composerRecheckMs, composerShows, composerYields, ctrlSeq, endsPrefixHold, markerSpans, markerView, type Removal, type RemovalScreen, removalStep, startRemoval, tappableMenu } from '../../../shared/composer';
+import { CEDE_HOLD_MS, type InputBox, RESIZE_HOLD_MS, composerHides, composerRecheckMs, composerShows, composerYields, ctrlSeq, endsPrefixHold, markerSpans, markerView, type Removal, type RemovalScreen, removalStep, startRemoval, tappableMenu } from '../../../shared/composer';
 import { paneAt, runsClaudeCode, terminalActions, windowFits, windowSize } from '../../../shared/panes';
 import { hyperlinkTarget } from '../../../shared/paths';
 import { AT_END, scrollBack } from '../../../shared/scroll-back';
@@ -1460,6 +1460,12 @@ export function TerminalView({ host, session, window, pane, above }: Props) {
    */
   const sendCover = useRef({ pane: '', until: 0, sent: false });
   const coverTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  /**
+   * The composer ceded the box to a menu (composerCeded): until when it stays off the box of that pane
+   * while the box still reads empty. Ended once the box is read holding text (composerYields).
+   */
+  const cedeHold = useRef({ pane: '', until: 0 });
+  const cedeTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const hideComposer = () => {
     emptySince.current = 0;
     missingSince.current = 0;
@@ -1598,7 +1604,11 @@ export function TerminalView({ host, session, window, pane, above }: Props) {
     const cursor = cy >= 0 && cy < pane.height && cx >= 0 && cx < pane.width ? { row: cy, col: cx } : null;
     const cover = sendCover.current;
     const sending = cover.pane === pane.id && cover.until > performance.now();
-    const state = { enabled: prefs.value.composer, pane, scrolledBack, fits: windowFits(window, term.cols, term.rows), rows, sending };
+    const read = { enabled: prefs.value.composer, pane, scrolledBack, fits: windowFits(window, term.cols, term.rows), rows, sending, ceding: false };
+    // Ceded to a menu: off the box until Claude Code is read drawing the key in it, or the hold ends.
+    const held = cedeHold.current;
+    if (held.pane === pane.id && held.until > performance.now() && composerYields(read)) cedeHold.current = { pane: '', until: 0 };
+    const state = { ...read, ceding: cedeHold.current.pane === pane.id && cedeHold.current.until > performance.now() };
     const found = composerShows(state);
     // Sent, and Claude Code has taken the text out of its box: the cover is no longer needed.
     if (sending && cover.sent && found?.text === '') sendCover.current = { pane: '', until: 0, sent: false };
@@ -1803,6 +1813,21 @@ export function TerminalView({ host, session, window, pane, above }: Props) {
     if (isTouch) input.current?.focus({ preventScroll: true });
     else termRef.current?.focus();
   };
+  /**
+   * The composer ceded the box to a menu: its text and the key are in Claude Code's box (or on their
+   * way), and `typed`, what the owner typed meanwhile or the key itself when there was nothing to paste,
+   * goes after them. The send's cover ends, the composer hides at once with the keyboard handed to the
+   * terminal, and stays off the box for CEDE_HOLD_MS while it still reads empty.
+   */
+  const composerCeded = (typed: string) => {
+    clearTimeout(coverTimer.current);
+    sendCover.current = { pane: '', until: 0, sent: false };
+    cedeHold.current = { pane: pane.id, until: performance.now() + CEDE_HOLD_MS };
+    clearTimeout(cedeTimer.current);
+    cedeTimer.current = setTimeout(() => detectBox.current(), CEDE_HOLD_MS + 10);
+    hideComposer();
+    if (typed) sendRaw(typed);
+  };
 
   useEffect(() => {
     const term = termRef.current;
@@ -1899,6 +1924,7 @@ export function TerminalView({ host, session, window, pane, above }: Props) {
             tmuxPrefix={prefixSeq.current}
             onTerminal={composerTerminal}
             onPasted={composerPasted}
+            onCeded={composerCeded}
             onSend={composerSend}
             onRemove={removeAttachment}
             removed={removed}
