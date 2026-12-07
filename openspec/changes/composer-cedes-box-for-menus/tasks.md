@@ -74,6 +74,9 @@
 - [x] 7.10 In `TerminalView.tsx`, give `composerSend` a `cede` phase that covers the box with no time limit until `composerCeded` or `over` ends it, and make `Composer.cede` report it instead of `start` (D4, the review's R2-01). Verify with `pnpm --filter web typecheck`. Done: `composerSend('cede')` sets the cover to `Infinity`, ended by `composerCeded` or `over`; `Composer.cede` reports it; web typecheck clean
 - [x] 7.11 Check by hand against an isolated hub with a real Claude Code, the paste's answer held back 6 s in the page: «sr» typed before the 5th second and «c» after it reach Claude Code after the key in that order, and the composer covers the box until the answer. Done over CDP with the answer held 6 s: at 5.6 s the composer still covered the box holding «sr», «c» joined it, and one frame `src` went once the answer came, 6.2 s after the paste; the box read «revisa @src»
 - [x] 7.12 Commit the group with `/ka:commit` once `pnpm --filter server test`, `pnpm --filter server typecheck` and `pnpm --filter web typecheck` pass. Done: 5b23e43 (1020/1020, both typechecks clean)
+- [x] 7.13 Make `.composer-send` the containing block of its tap extension (`position: relative` in `web/src/styles.css`, D7), the human review's finding: a tap on the composer's text reached the send button. Done: `position: relative` on `.composer-send`; the escape recorded with `ka review-rounds escape` on `web/src/styles.css:2139` before the fix
+- [x] 7.14 Check in headless Chrome at 390×844 with touch emulation, against an isolated hub with a real Claude Code: `elementFromPoint` on the composer's text gives the textarea, a tap there focuses it and sends nothing, and a tap a few pixels above the send button still hits it. Done over CDP: before the fix `elementFromPoint` gave `composer-send` at nine points of the composer's text and taps there focused nothing; after it, all nine gave the textarea, each tap focused it and it kept the focus with the screen shortened as by the keyboard; the button still takes a tap 10 px above its centre; the pane received nothing
+- [ ] 7.15 Commit the group with `/ka:commit` once `pnpm --filter server test`, `pnpm --filter server typecheck` and `pnpm --filter web typecheck` pass
 
 ## 8. Run tests, typecheck and lint
 
@@ -120,6 +123,7 @@
 - [x] 13.1 Run the before-human-review action `Deploy the branch on the hub` (`ka scope` says whether it applies)
   - at 5d29869: deployed on the hub, asked first; run 47912545822 succeeded. Before the trial the hub ran `master` (run 47839535657)
 - [ ] 13.2 Ask the owner, with `AskUserQuestion`, who reviews the pull request, and record the answer here. Wait for the approval or for the owner taking it as good. The owner's checks on a real phone: `@` and `/` from an Android and an iOS keyboard, a tap on Claude Code's menu, and the keyboard staying up after ceding; and on any machine, a message with an `@path` sent from the composer reaching Claude Code with the file attached (task 7.1 could not send one)
+  - First answer, at dec859a: the owner reviewed it on the hub and said it works, except that on a phone a tap on the composer's text did not always focus it, which happened before this change too; asked to fix it here (D7, tasks 7.13 to 7.15)
 
 ## 14. features-check before the archive
 

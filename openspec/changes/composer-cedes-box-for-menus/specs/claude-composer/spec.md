@@ -138,6 +138,28 @@ After ceding, the composer SHALL stay hidden while Claude Code's box still reads
 
 ## MODIFIED Requirements
 
+### Requirement: The send button sits on the box's row
+
+On a phone the composer's send button SHALL be drawn on the row of Claude Code's box it covers (the last one when the composer holds several lines), no taller than that row, so it never covers the box's rules or the conversation above. It SHALL still take a tap a finger can hit, at least 32 pixels tall, centred on that row, and only around the button: a tap on the composer's text SHALL reach the text.
+
+#### Scenario: The send button on a phone
+
+- **GIVEN** a phone with the composer showing over Claude Code's empty box
+- **WHEN** the owner looks at the box
+- **THEN** the send button sits inside the box's row, between its top and bottom rules, at the right of the text
+
+#### Scenario: A tap just above the button
+
+- **GIVEN** a phone with «revisa el login» in the composer
+- **WHEN** the owner taps a few pixels above the send button, on the box's top rule
+- **THEN** «revisa el login» is sent
+
+#### Scenario: A tap on the composer's text
+
+- **GIVEN** a phone with the composer showing over Claude Code's box, empty or holding «revisa el login», and the keyboard down
+- **WHEN** the owner taps the composer's text or its placeholder
+- **THEN** the keyboard comes up in the composer, the cursor goes there, and nothing is sent
+
 ### Requirement: The paste route
 
 The hub SHALL take a composer's text for a pane of a machine in one request, refuse a missing machine, a pane id that is not one or a text that is empty or over its limit (400), a pane that no longer exists (404) and a paste the machine fails (502), and answer whether Enter was pressed. When the request names a key, `/` or `@`, the hub SHALL send it as a typed key after the paste, never with Enter: a key with Enter asked for, or any other key, SHALL be refused (400). The text SHALL never reach the hub's logs.

@@ -229,6 +229,20 @@
       "followUp": null
     }
   ],
-  "escapes": [],
+  "escapes": [
+    {
+      "id": "E01",
+      "source": "manual",
+      "finding": null,
+      "path": "web/src/styles.css",
+      "line": 2139,
+      "commit": "96da6a13122cac4fdc2b91366bcc41608354cc8b",
+      "pr": 167,
+      "reason": "On a phone the send button's invisible tap extension (.composer-send::before, position absolute) is placed against .composer, since the button is not positioned: it covers the whole composer row, so a tap on the composer's text hits the send button instead of focusing the field",
+      "round": null,
+      "category": null,
+      "at": "2026-12-07T20:51:08.846Z"
+    }
+  ],
   "outcome": null
 }

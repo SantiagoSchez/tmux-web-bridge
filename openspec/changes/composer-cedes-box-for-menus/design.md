@@ -83,6 +83,12 @@ With nothing to paste (the composer empty or holding only whitespace) there is n
 
 **Alternatives.** Send a click only while the composer cedes: refused, the same tap moves the cursor wrongly with the composer turned off, and the box is what tells the line being typed from the rest.
 
+### D7. The send button's tap area stays around the button
+
+**Context.** Found in the human review: on a phone, a tap on the composer's text did not always bring up the keyboard. Its cause predates this change: `.composer-send::before`, the invisible extension that gives the button a 32-pixel tap target (`@media (pointer: coarse)`), is absolutely positioned while the button is not, so it is placed against `.composer` and spans the whole composer row. In touch emulation `elementFromPoint` returned the send button at every point of the composer's text, so a tap there sent an Enter (an empty composer) or the text instead of focusing the field; on a real phone, Chrome's touch adjustment sometimes picks the textarea, which is why it worked at times.
+
+**Decision.** `.composer-send` gets `position: relative`, so its extension is centred on the button, as its comment already says. Fixed here at the owner's request.
+
 ## Risks / Trade-offs
 
 - [Claude Code might drop a pasted text's trailing space, gluing `@` to the last word and opening no menu] → checked on 2.1.337 (task 6.1): it keeps the space and the line break.

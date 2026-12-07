@@ -1782,7 +1782,7 @@ En el móvil y la tableta, el campo usa la autocorrección del teclado y pone en
 ### El botón de enviar, en la fila de la caja
 <!-- capability: claude-composer; requirement: the-send-button-sits-on-the-box-s-row -->
 
-En el móvil, el botón de enviar ocupa la fila de la caja de Claude Code que tapa el campo (la última, si el campo tiene varias líneas), a la derecha del texto, sin pasar por encima de las líneas de la caja ni de la conversación. Aun así recoge un toque del tamaño de un dedo, de al menos 32 píxeles de alto centrados en esa fila: un toque un poco por encima del botón, sobre la línea de la caja, también envía.
+En el móvil, el botón de enviar ocupa la fila de la caja de Claude Code que tapa el campo (la última, si el campo tiene varias líneas), a la derecha del texto, sin pasar por encima de las líneas de la caja ni de la conversación. Aun así recoge un toque del tamaño de un dedo, de al menos 32 píxeles de alto centrados en esa fila: un toque un poco por encima del botón, sobre la línea de la caja, también envía. Esa zona se queda alrededor del botón: un toque sobre el texto del campo, o sobre su texto de ejemplo, saca el teclado en el campo y pone el cursor ahí, sin enviar nada.
 
 ### Un borrador por dispositivo y panel
 <!-- capability: claude-composer; requirement: a-draft-per-device-and-pane -->
