@@ -345,13 +345,15 @@ export function startRemoval(s: RemovalScreen | null, index: number, marker: str
  * place for REMOVAL_MS, as End may be on its way. After the Backspaces it ends once the box shows its
  * markers less that one, or REMOVAL_MS after them; while the box still shows the markers it had before
  * them, up to ERASE_WAIT_MS after them. Another pane on screen ends it with nothing sent. Only an end on
- * the box showing its markers less that one is `gone`: what waits for the removal goes only then.
+ * a box that was read (its spans not null) showing its markers less that one is `gone`: what waits for
+ * the removal goes only then.
  */
 export function removalStep(r: Removal, s: RemovalScreen | null, now: number): RemovalStep {
   if (s && s.pane !== r.pane) return { removal: null, send: '', wait: null, gone: false };
   if (r.erasedAt !== null) {
     const shown = s?.markers.join('\n');
-    const done = !r.gaveUp && shown === r.before.filter((_, i) => i !== r.index).join('\n');
+    // Only a box that was read shows it gone: a redraw without one has no markers either.
+    const done = !r.gaveUp && !!s?.spans && shown === r.before.filter((_, i) => i !== r.index).join('\n');
     // The box as it was before the Backspaces: the screen has not caught up with them yet.
     const stale = !r.gaveUp && shown === r.before.join('\n');
     const left = r.erasedAt + (stale ? ERASE_WAIT_MS : REMOVAL_MS) - now;

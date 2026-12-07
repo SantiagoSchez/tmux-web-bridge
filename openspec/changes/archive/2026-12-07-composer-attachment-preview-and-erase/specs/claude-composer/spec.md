@@ -56,7 +56,7 @@ Each attachment in the row above the composer SHALL have an X that removes that 
 
 ### Requirement: The composer's keys wait for a removal
 
-While the removal of an attachment is on its way, the keys the composer sends to Claude Code, its send included, SHALL wait for its end. When the box then shows the attachment gone, they SHALL go in the order they came, the keys for the terminal only while the same pane is on screen. Otherwise they SHALL be dropped, and the send's text SHALL stay in the composer with a notice that the attachment was not removed.
+While the removal of an attachment is on its way, the keys the composer sends to Claude Code, its send included, SHALL wait for its end. When the box then shows the attachment gone, they SHALL go in the order they came, the keys for the terminal only while the same pane is on screen. Otherwise they SHALL be dropped, and the send's text SHALL stay in the composer with a notice that the attachment was not removed. A redraw on which Claude Code's box cannot be read SHALL NOT count as the box showing the attachment gone.
 
 #### Scenario: Sending right after an X
 
@@ -75,6 +75,12 @@ While the removal of an attachment is on its way, the keys the composer sends to
 - **GIVEN** `[Image #1]` and an uploaded `notas.txt` above the composer, holding «mira esto», and a connection whose round trip is longer than two seconds
 - **WHEN** the owner clicks the X of `notas.txt` and presses Enter before the box shows it gone, and the removal gives up
 - **THEN** nothing is sent, «mira esto» stays in the composer, and a notice says the attachment was not removed
+
+#### Scenario: A redraw without the box right after an X
+
+- **GIVEN** an uploaded `notas.txt` alone above the composer, holding «mira esto»
+- **WHEN** the owner clicks the X of `notas.txt` and presses Enter, and a redraw on which Claude Code's box cannot be read comes before the box shows it gone
+- **THEN** nothing is sent on that redraw, and «mira esto» goes once the box shows no attachment
 
 ## MODIFIED Requirements
 

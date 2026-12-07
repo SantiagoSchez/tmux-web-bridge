@@ -329,6 +329,20 @@ test('past the limit, an erase whose box shows anything else ends', () => {
   assert.equal(over.gone, false);
 });
 
+test('a redraw whose box cannot be read does not show the only attachment gone', () => {
+  const only = { pane: '%1', markers: ['[Image #2]'], spans: null, cursor: END };
+  const erased = { ...startRemoval(only, 0, '[Image #2]', 0)!, erasedAt: 0 };
+  // A frame without Claude Code's box: no markers, and no box to have read them in.
+  const unread = removalStep(erased, { pane: '%1', markers: [], spans: null, cursor: null }, 100);
+  assert.notEqual(unread.removal, null);
+  assert.equal(unread.gone, false);
+  const rows = screen('2.1.337-empty');
+  const empty = { pane: '%1', markers: [], spans: markerSpans(findInputBox(rows)!, rows), cursor: null };
+  const shown = removalStep(unread.removal!, empty, 200);
+  assert.equal(shown.removal, null);
+  assert.equal(shown.gone, true);
+});
+
 test('another pane on screen ends the removal with nothing sent', () => {
   const first = removalStep(startRemoval(threeScreen(END), 0, '[Image #1]', 0)!, threeScreen(END), 0);
   const step = removalStep(first.removal!, threeScreen(END, '%7'), 300);

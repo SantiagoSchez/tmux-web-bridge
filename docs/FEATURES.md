@@ -1751,7 +1751,7 @@ Con una conexión lenta el adjunto se va un momento después; si la pantalla no 
 ### Las teclas esperan a que se quite un adjunto
 <!-- capability: claude-composer; requirement: the-composer-s-keys-wait-for-a-removal -->
 
-Mientras se quita un adjunto, lo que el campo manda a Claude Code, el envío incluido, espera a que termine y luego sale en el orden en que llegó. Si pulsas la X de `notas.txt` y enseguida Enter, Claude Code recibe `[Image #1]` y «mira esto» en un mensaje, sin la ruta; con el campo vacío, envía `[Image #1]` solo. Si el adjunto no se ha quitado, por ejemplo porque la conexión es tan lenta que el panel se rinde, no se envía nada: el texto se queda en el campo y un aviso dice que el adjunto no se ha quitado.
+Mientras se quita un adjunto, lo que el campo manda a Claude Code, el envío incluido, espera a que termine y luego sale en el orden en que llegó. Si pulsas la X de `notas.txt` y enseguida Enter, Claude Code recibe `[Image #1]` y «mira esto» en un mensaje, sin la ruta; con el campo vacío, envía `[Image #1]` solo. El panel solo da el adjunto por quitado cuando ve la caja de Claude Code sin él: un redibujado en el que la caja no se puede leer no cuenta, y lo pendiente espera a la siguiente lectura. Si el adjunto no se ha quitado, por ejemplo porque la conexión es tan lenta que el panel se rinde, no se envía nada: el texto se queda en el campo y un aviso dice que el adjunto no se ha quitado.
 
 ### Los adjuntos no se quedan los toques
 <!-- capability: claude-composer; requirement: the-attachments-leave-taps-to-the-composer -->

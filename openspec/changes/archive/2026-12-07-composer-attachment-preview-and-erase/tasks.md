@@ -49,6 +49,9 @@
 - [x] 5.17 Commit the fix with `/ka:commit`
 - [x] 5.18 Bring «Pasting without Enter» into the spec delta as MODIFIED, the owner's choice after the review: its collapsed `[Pasted text]` marker shows in the row above the composer, not at its start; no code changes, the row of 5.1 already draws it there. Verify `openspec validate` passes. Done: valid
 - [x] 5.19 Bring «Pasting into the composer» of `terminal-paste` into the change as a MODIFIED spec delta, from the fourth review round of PR #162 (R5-01): its scenarios show a pasted screenshot or a dropped PDF in the row above the composer, not at its start; no code changes. Verify `openspec validate` and `ka features-check --strict` pass. Done: the delta under `specs/terminal-paste/`, the proposal names the capability; both pass, and no other spec places the attachments at the start of the composer
+- [x] 5.20 In `server/src/composer.test.ts`, a test of `removalStep` from the final review of PR #162: after the Backspaces of the only attachment, a redraw whose box cannot be read (markers empty, spans null) does not end the removal, and the removal ends `gone` once a readable box shows no marker; seen failing before 5.21. Verify `pnpm --filter server test` passes after 5.21. Done: it failed before 5.21 (the unread redraw ended the removal) and passes after
+- [x] 5.21 In `shared/composer.ts`, count a step of an erase as `gone` only when the box was read (its `spans` not null) and shows its markers less that one; document it on `removalStep`. Verify `pnpm --filter server test` and `pnpm --filter web typecheck` pass. Done: 979 server tests, both typechecks pass
+- [x] 5.22 Commit the fix with `/ka:commit`
 
 ## 6. Run tests, typecheck and lint
 
