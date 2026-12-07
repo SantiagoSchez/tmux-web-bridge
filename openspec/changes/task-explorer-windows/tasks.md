@@ -48,8 +48,8 @@
 
 <!-- ka-step: 6 -->
 
-- [ ] 6.1 Run `/opsx:verify` and fix what it reports through the artifacts
-- [ ] 6.2 Run `/ka:adversarial-review task-explorer-windows`: it applies because the change has a spec delta. Record it with `ka review-rounds record <file> --source pre-pr`, ask its questions, and fix its blockers through the artifacts
+- [x] 6.1 Run `/opsx:verify` and fix what it reports through the artifacts. Done: both requirements implemented (`web/src/styles.css`, `TaskExplorer.tsx`, `TaskForm.tsx`), D1 to D3 followed; one warning, the scenario «Adding the task» checked in code only (no machine in the test hub; `add` and `save` still call `close`); nothing to fix
+- [x] 6.2 Run `/ka:adversarial-review task-explorer-windows`: it applies because the change has a spec delta. Record it with `ka review-rounds record <file> --source pre-pr`, ask its questions, and fix its blockers through the artifacts. Done: recorded at bfc80b1; no blocker and no question; two suggestions (R1-01 the standards' line on the `.tasks-layout` copies, R1-02 Escape's reliance on the listeners' order) and one nitpick (R1-03 fractional widths between 899 and 900 px) wait for the evaluator
 - [ ] 6.3 Open the pull request with `/ka:commit --pr`
 - [ ] 6.4 Run `/ka:review-pr` in rounds until `ka review-rounds gate` passes, and send the pending suggestions to `ka-evaluator`
 
