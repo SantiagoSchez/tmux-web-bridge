@@ -12,6 +12,11 @@ export interface TapState {
   mouse: boolean;
   /** Milliseconds since the terminal last sent a click (Infinity before the first). */
   sinceClick: number;
+  /**
+   * The screen shows Claude Code's input box and the tap is outside it, its rules included: on its menu,
+   * for one. The line being typed is in the box, so there a tap moving the cursor would move it wrongly.
+   */
+  outsideBox: boolean;
 }
 
 /**
@@ -22,15 +27,15 @@ export interface TapState {
 export const CLICK_GAP_MS = 500;
 
 /**
- * Open the link, move the cursor of the line being typed, or click the pane (when tmux
- * takes the mouse) and bring up the keyboard (only at the live end: scrolled back, the
- * owner is reading and the keyboard would cover what the click shows).
+ * Open the link, move the cursor of the line being typed (typing, and not outside Claude Code's
+ * box), or click the pane (when tmux takes the mouse) and bring up the keyboard (only at the live
+ * end: scrolled back, the owner is reading and the keyboard would cover what the click shows).
  */
 export type TapAction = { kind: 'link' } | { kind: 'cursor' } | { kind: 'click'; click: boolean; keyboard: boolean };
 
 export function tapAction(s: TapState): TapAction {
   if (s.onLink) return { kind: 'link' };
-  if (s.typing) return { kind: 'cursor' };
+  if (s.typing && !s.outsideBox) return { kind: 'cursor' };
   return { kind: 'click', click: s.mouse && s.sinceClick >= CLICK_GAP_MS, keyboard: s.atEnd };
 }
 

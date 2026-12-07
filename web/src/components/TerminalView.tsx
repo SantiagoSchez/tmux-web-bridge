@@ -16,7 +16,7 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import type { ClaudeImageResult, HostInfo, PaneInfo, SessionInfo, TrelloCardUrl, WindowInfo } from '../../../shared/types';
 import { cleanCopy } from '../../../shared/copy';
 import { arrowsTo, questionTabs } from '../../../shared/choices';
-import { type InputBox, RESIZE_HOLD_MS, composerHides, composerRecheckMs, composerShows, composerYields, ctrlSeq, endsPrefixHold, markerSpans, markerView, type Removal, type RemovalScreen, removalStep, startRemoval, tappableMenu } from '../../../shared/composer';
+import { CEDE_HOLD_MS, type InputBox, RESIZE_HOLD_MS, composerHides, composerRecheckMs, composerShows, composerYields, ctrlSeq, endsPrefixHold, findInputBox, markerSpans, markerView, type Removal, type RemovalScreen, removalStep, startRemoval, tappableMenu } from '../../../shared/composer';
 import { paneAt, runsClaudeCode, terminalActions, windowFits, windowSize } from '../../../shared/panes';
 import { hyperlinkTarget } from '../../../shared/paths';
 import { AT_END, scrollBack } from '../../../shared/scroll-back';
@@ -810,6 +810,9 @@ export function TerminalView({ host, session, window, pane, above }: Props) {
   };
   /** The composer's textarea while it shows over Claude Code's box (null otherwise). */
   const composerInput = useRef<HTMLTextAreaElement>(null);
+  /** The machine and pane the terminal shows (`host\tpane`), "" once this view is gone: where a cede's keys may go. */
+  const openPane = useRef('');
+  openPane.current = `${host.id}\t${pane.id}`;
   /** The bytes of this machine's tmux prefix, for the terminal's key handler, bound once. */
   const prefixSeq = useRef('');
   prefixSeq.current = prefixBytes(host.prefix);
@@ -1145,12 +1148,15 @@ export function TerminalView({ host, session, window, pane, above }: Props) {
           tap: (x, y) => {
             const { col, row } = cellAt(box.current!, term, x, y);
             const link = linkAt(term, col, row);
+            const seen = boxSeen.current;
+            const at = row - term.buffer.active.viewportY;
             const action = tapAction({
               onLink: !!link,
               typing: document.activeElement === input.current && keyboardShown() && atEnd.current,
               atEnd: atEnd.current,
               mouse: term.modes.mouseTrackingMode !== 'none',
               sinceClick: performance.now() - clickedAt,
+              outsideBox: !!seen && (at < seen.top || at > seen.bottom || col < seen.left || col > seen.right),
             });
             if (action.kind === 'link' && link) return link.activate(new MouseEvent('click'), link.text);
             if (action.kind === 'click') {
@@ -1460,6 +1466,12 @@ export function TerminalView({ host, session, window, pane, above }: Props) {
    */
   const sendCover = useRef({ pane: '', until: 0, sent: false });
   const coverTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  /**
+   * The composer ceded the box to a menu (composerCeded): until when it stays off the box of that pane
+   * while the box still reads empty. Ended once the box is read holding text (composerYields).
+   */
+  const cedeHold = useRef({ pane: '', until: 0 });
+  const cedeTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const hideComposer = () => {
     emptySince.current = 0;
     missingSince.current = 0;
@@ -1565,6 +1577,7 @@ export function TerminalView({ host, session, window, pane, above }: Props) {
     });
   const detect = () => {
     screenSeen.current = null;
+    boxSeen.current = null;
     const term = termRef.current;
     const el = box.current;
     const m = main.current;
@@ -1592,13 +1605,20 @@ export function TerminalView({ host, session, window, pane, above }: Props) {
       }
       rows.push(row);
     }
+    // Claude Code's box, empty or holding text, with the rule above and the one below it.
+    const anyBox = runsClaudeCode(pane) ? findInputBox(rows) : null;
+    if (anyBox) boxSeen.current = { top: pane.top + anyBox.top - 1, bottom: pane.top + anyBox.top + anyBox.height, left: pane.left, right: pane.left + pane.width - 1 };
     // Claude Code's cursor, where tmux puts the terminal's: relative to the pane, null outside it.
     const cy = buf.cursorY - pane.top;
     const cx = buf.cursorX - pane.left;
     const cursor = cy >= 0 && cy < pane.height && cx >= 0 && cx < pane.width ? { row: cy, col: cx } : null;
     const cover = sendCover.current;
     const sending = cover.pane === pane.id && cover.until > performance.now();
-    const state = { enabled: prefs.value.composer, pane, scrolledBack, fits: windowFits(window, term.cols, term.rows), rows, sending };
+    const read = { enabled: prefs.value.composer, pane, scrolledBack, fits: windowFits(window, term.cols, term.rows), rows, sending, ceding: false };
+    // Ceded to a menu: off the box until Claude Code is read drawing the key in it, or the hold ends.
+    const held = cedeHold.current;
+    if (held.pane === pane.id && held.until > performance.now() && composerYields(read)) cedeHold.current = { pane: '', until: 0 };
+    const state = { ...read, ceding: cedeHold.current.pane === pane.id && cedeHold.current.until > performance.now() };
     const found = composerShows(state);
     // Sent, and Claude Code has taken the text out of its box: the cover is no longer needed.
     if (sending && cover.sent && found?.text === '') sendCover.current = { pane: '', until: 0, sent: false };
@@ -1688,6 +1708,11 @@ export function TerminalView({ host, session, window, pane, above }: Props) {
 
   /** What the last `detect` saw for a removal: the pane, its box's markers and their cells, and Claude Code's cursor. */
   const screenSeen = useRef<RemovalScreen | null>(null);
+  /**
+   * Where the last `detect` found Claude Code's input box, empty or not, in rows and columns of the screen:
+   * its rules included, across its pane. A tap outside it while typing on the terminal clicks (tapAction).
+   */
+  const boxSeen = useRef<{ top: number; bottom: number; left: number; right: number } | null>(null);
   /** The removal of an attachment on its way (D2, D3 of the composer's attachments), decided by `removalStep`. */
   const removal = useRef<Removal | null>(null);
   const removalTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
@@ -1777,6 +1802,8 @@ export function TerminalView({ host, session, window, pane, above }: Props) {
       clearTimeout(hideTimer.current);
       clearTimeout(coverTimer.current);
       clearTimeout(removalTimer.current);
+      clearTimeout(cedeTimer.current);
+      openPane.current = '';
       // The removal ends unseen: what waits for it does not go.
       removal.current = null;
       endRemovalWaits(false);
@@ -1786,11 +1813,14 @@ export function TerminalView({ host, session, window, pane, above }: Props) {
   /**
    * The composer's send: it covers the box from the start for up to SEND_COVER_MS, and once the hub has
    * pressed Enter until the box is found empty, for up to SENT_COVER_MS. A paste without Enter or a
-   * failure ends it at once. At each limit the box is looked at again, even with no redraw.
+   * failure ends it at once. At each limit the box is looked at again, even with no redraw. A cede to a
+   * menu (`cede`) covers it with no limit until it settles (composerCeded, or `over`): past a limit the
+   * box holds the pasted text, the composer would hide and keys typed after would pass the held ones.
    */
-  const composerSend = (phase: 'start' | 'sent' | 'over') => {
+  const composerSend = (phase: 'start' | 'cede' | 'sent' | 'over') => {
     clearTimeout(coverTimer.current);
     if (phase === 'over') sendCover.current = { pane: '', until: 0, sent: false };
+    else if (phase === 'cede') sendCover.current = { pane: pane.id, until: Infinity, sent: false };
     else {
       const ms = phase === 'start' ? SEND_COVER_MS : SENT_COVER_MS;
       sendCover.current = { pane: pane.id, until: performance.now() + ms, sent: phase === 'sent' };
@@ -1802,6 +1832,25 @@ export function TerminalView({ host, session, window, pane, above }: Props) {
   const composerPasted = () => {
     if (isTouch) input.current?.focus({ preventScroll: true });
     else termRef.current?.focus();
+  };
+  /**
+   * The composer of `hostId`/`paneId` ceded the box to a menu: its text and the key are in Claude Code's
+   * box (or on their way), and `typed`, what the owner typed meanwhile or the key itself when there was
+   * nothing to paste, goes after them. The send's cover ends, the composer hides at once with the keyboard
+   * handed to the terminal, and stays off the box for CEDE_HOLD_MS while it still reads empty. Only while
+   * the terminal shows that pane (openPane): `sendRaw` types into the session's active pane, so for another
+   * one, or once this view is gone, it does nothing and answers false.
+   */
+  const composerCeded = (hostId: string, paneId: string, typed: string): boolean => {
+    if (openPane.current !== `${hostId}\t${paneId}`) return false;
+    clearTimeout(coverTimer.current);
+    sendCover.current = { pane: '', until: 0, sent: false };
+    cedeHold.current = { pane: paneId, until: performance.now() + CEDE_HOLD_MS };
+    clearTimeout(cedeTimer.current);
+    cedeTimer.current = setTimeout(() => detectBox.current(), CEDE_HOLD_MS + 10);
+    hideComposer();
+    if (typed) sendRaw(typed);
+    return true;
   };
 
   useEffect(() => {
@@ -1899,6 +1948,7 @@ export function TerminalView({ host, session, window, pane, above }: Props) {
             tmuxPrefix={prefixSeq.current}
             onTerminal={composerTerminal}
             onPasted={composerPasted}
+            onCeded={composerCeded}
             onSend={composerSend}
             onRemove={removeAttachment}
             removed={removed}

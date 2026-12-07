@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { afterMarker, composerHides, composerKey, composerRecheckMs, composerShows, composerSubmits, composerYields, ctrlSeq, endsPrefixHold, ERASE_WAIT_MS, eraseKeys, findInputBox, markerSpans, markerView, REMOVAL_MS, removalStep, SEEK_QUIET_MS, seekKeys, startRemoval, tappableMenu, UPLOAD_DIR, uploadedName, uploadName } from '../../shared/composer.js';
+import { afterMarker, cededKeys, cedeKey, composerHides, composerKey, composerRecheckMs, composerShows, composerSubmits, composerYields, ctrlSeq, endsPrefixHold, ERASE_WAIT_MS, eraseKeys, findInputBox, markerSpans, markerView, menuCede, REMOVAL_MS, removalStep, SEEK_QUIET_MS, seekKeys, startRemoval, tappableMenu, UPLOAD_DIR, uploadedName, uploadName } from '../../shared/composer.js';
 import { keySeq } from '../../shared/keybar.js';
 import type { PaneState } from '../../shared/types.js';
 import { plainScreen, screen } from './fixtures/screen.js';
@@ -401,7 +401,7 @@ test('no box: a shell, a box without its closing rule, a ❯ row without rules',
 });
 
 /** Claude Code at its live end in a window that fits, with the composer turned on and nothing being sent. */
-const claude = { enabled: true, pane: { command: 'claude', inMode: false }, scrolledBack: false, fits: true, sending: false };
+const claude = { enabled: true, pane: { command: 'claude', inMode: false }, scrolledBack: false, fits: true, sending: false, ceding: false };
 
 test('the composer covers an empty box of Claude Code', () => {
   assert.equal(composerShows({ ...claude, rows: screen('2.1.337-empty') })?.text, '');
@@ -423,6 +423,17 @@ test("while its send is on its way, the composer covers the box that holds the s
   assert.equal(typed?.text, 'revisa el login');
   assert.equal(composerShows({ ...claude, sending: true, rows: screen('2.1.337-three-lines') })?.height, 3);
   assert.deepEqual(composerShows({ ...claude, sending: true, rows: screen('2.1.337-image-text') })?.markers, ['[Image #1]']);
+});
+
+test('after ceding the box to a menu, the composer does not cover it while it still reads empty, until Claude Code draws the key', () => {
+  assert.equal(composerShows({ ...claude, ceding: true, rows: screen('2.1.337-empty') }), null);
+  assert.equal(composerShows({ ...claude, ceding: true, rows: screen('2.1.337-image-only') }), null);
+  assert.equal(composerShows({ ...claude, ceding: true, sending: true, rows: screen('2.1.337-typed') }), null);
+  assert.equal(composerShows({ ...claude, rows: screen('2.1.337-empty') })?.text, '');
+});
+
+test('ceding the box leaves a question\'s free-text option to the composer: it was not ceded', () => {
+  assert.equal(composerShows({ ...claude, ceding: true, rows: screen('2.1.337-question-single-free-empty') })?.answer?.multi, false);
 });
 
 test('while its send is on its way, the composer still steps aside for a choice menu, copy mode, a scroll back, another program or a window that does not fit', () => {
@@ -536,6 +547,22 @@ test('a box read holding text hides the composer at once, also within the 3 s af
 test('the composer yields to Claude Code\'s box holding text, read at the terminal\'s size', () => {
   assert.equal(composerYields({ ...claude, rows: screen('2.1.337-typed') }), true);
   assert.equal(composerYields({ ...claude, rows: screen('old-box-typed') }), true);
+});
+
+test('with one of Claude Code\'s menus open above it, the box holding / or @ is still found, and the composer yields to it', () => {
+  const commands = screen('2.1.337-menu-commands');
+  assert.equal(findInputBox(commands)?.text, '/');
+  assert.equal(findInputBox(commands)?.height, 1);
+  assert.equal(composerYields({ ...claude, rows: commands }), true);
+  const files = screen('2.1.337-menu-files');
+  assert.equal(findInputBox(files)?.text, 'revisa @');
+  assert.equal(composerYields({ ...claude, rows: files }), true);
+});
+
+test('Claude Code\'s menus of commands and files are no choice menu: no tap areas over them, which would type digits', () => {
+  assert.equal(tappableMenu(screen('2.1.337-menu-commands')), null);
+  assert.equal(tappableMenu(screen('2.1.337-menu-files')), null);
+  assert.equal(composerShows({ ...claude, rows: screen('2.1.337-menu-commands') }), null);
 });
 
 test('the composer does not yield to an empty box, a free-text answer, no box, or a screen it cannot read', () => {
@@ -731,4 +758,80 @@ test('Claude Code waiting or finished gets Enter whatever the screen read, and a
   for (const state of ['claude', 'done'] as const) assert.equal(composerSubmits(true, polled(state), 'revisa los tests', []), true, state);
   for (const state of ['question', 'attention', 'ssh', null] as const) assert.equal(composerSubmits(true, polled(state), 'revisa los tests', plainScreen('2.1.337-empty')), false, String(state));
   assert.equal(composerSubmits(true, null, 'revisa los tests', plainScreen('2.1.337-empty')), false);
+});
+
+test('a / typed into the empty composer cedes the box, with nothing to paste', () => {
+  assert.deepEqual(menuCede('', '/', 1, false), { key: '/', text: '' });
+});
+
+test('an @ typed at the end of the composer, empty or after a space or a line break, cedes the box with the text before it', () => {
+  assert.deepEqual(menuCede('', '@', 1, false), { key: '@', text: '' });
+  assert.deepEqual(menuCede('revisa ', 'revisa @', 8, false), { key: '@', text: 'revisa ' });
+  assert.deepEqual(menuCede('mira esto\n', 'mira esto\n@', 11, false), { key: '@', text: 'mira esto\n' });
+});
+
+test('with an attachment in the box a / does not cede, since Claude Code opens commands only at the start of its input, and an @ still does', () => {
+  assert.equal(menuCede('', '/', 1, true), null);
+  assert.deepEqual(menuCede('', '@', 1, true), { key: '@', text: '' });
+  assert.deepEqual(menuCede('mira ', 'mira @', 6, true), { key: '@', text: 'mira ' });
+});
+
+test('a / after text is a path and an @ glued to a word is an address: neither cedes', () => {
+  assert.equal(menuCede('mira ', 'mira /', 6, false), null);
+  assert.equal(menuCede('mira src', 'mira src/', 9, false), null);
+  assert.equal(menuCede('escribe a ana', 'escribe a ana@', 14, false), null);
+});
+
+test('an @ with text after the caret does not cede: Claude Code would get the rest after the menu', () => {
+  assert.equal(menuCede('revisa y dime', 'revisa @y dime', 8, false), null);
+  assert.equal(menuCede('', '@x', 1, false), null);
+});
+
+test('only one / or @ typed at the end cedes: a selection replaced by it, a paste, a deletion or another character do not', () => {
+  assert.equal(menuCede('revisa todo\n', 'revisa @', 8, false), null, 'a selection replaced');
+  assert.equal(menuCede('mira ', 'mira x @', 8, false), null, 'two characters at once');
+  assert.equal(menuCede('revisa @ ', 'revisa @', 8, false), null, 'a deletion');
+  assert.equal(menuCede('revisa ', 'revisa #', 8, false), null);
+  assert.equal(menuCede('', '!', 1, false), null);
+});
+
+/** A composer ceding on a Linux computer, its textarea empty, on a machine with tmux's default prefix (Ctrl+B). */
+const ceding = { empty: true, selection: false, mac: false, prefix: '\x02' };
+const hold = (seq: string) => ({ kind: 'hold', seq });
+
+test('while ceding, the keys the composer sends to Claude Code are held for after the key: Esc, Tab, Shift+Tab and a Ctrl+letter', () => {
+  assert.deepEqual(cedeKey(key('Escape'), ceding), hold(keySeq('esc')));
+  assert.deepEqual(cedeKey(key('Tab'), ceding), hold(keySeq('tab')));
+  assert.deepEqual(cedeKey(key('Tab', { shift: true }), ceding), hold(keySeq('shiftTab')));
+  assert.deepEqual(cedeKey(key('r', { ctrl: true }), { ...ceding, empty: false }), hold('\x12'));
+});
+
+test('while ceding, Enter is held as a return on a computer and a phone alike, and Shift+Enter is a new line of the letters', () => {
+  assert.deepEqual(cedeKey(key('Enter'), ceding), hold('\r'));
+  assert.deepEqual(cedeKey(key('Enter'), { ...ceding, empty: false }), hold('\r'));
+  assert.deepEqual(cedeKey(key('Enter', { shift: true }), { ...ceding, empty: false }), keep);
+});
+
+test('while ceding, Backspace and the arrows are held with no letter typed, and edit the letters once there are some', () => {
+  assert.deepEqual(cedeKey(key('Backspace'), ceding), hold(keySeq('backspace')));
+  assert.deepEqual(cedeKey(key('ArrowDown'), ceding), hold(keySeq('down')));
+  assert.deepEqual(cedeKey(key('Backspace'), { ...ceding, empty: false }), keep);
+  assert.deepEqual(cedeKey(key('ArrowUp'), { ...ceding, empty: false }), keep);
+});
+
+test("while ceding, the tmux prefix still goes to the terminal at once, and letters and the editing Ctrl keys stay the textarea's", () => {
+  assert.deepEqual(cedeKey(key('b', { ctrl: true }), ceding), toTerminal('\x02'));
+  assert.deepEqual(cedeKey(key('s'), ceding), keep);
+  assert.deepEqual(cedeKey(key('a', { ctrl: true }), { ...ceding, empty: false }), keep);
+});
+
+test('the keys held while ceding go between the letters at the lengths they were pressed at, in order', () => {
+  assert.equal(cededKeys('src', [{ at: 3, seq: '\t' }]), 'src\t');
+  assert.equal(cededKeys('srcx', [{ at: 0, seq: '\x1b' }, { at: 3, seq: '\t' }]), '\x1bsrc\tx');
+  assert.equal(cededKeys('', [{ at: 0, seq: '\x7f' }, { at: 0, seq: '\r' }]), '\x7f\r');
+});
+
+test('a key held at a length the letters no longer reach goes at their end, never before an earlier key', () => {
+  assert.equal(cededKeys('ab', [{ at: 5, seq: '\t' }]), 'ab\t');
+  assert.equal(cededKeys('abc', [{ at: 2, seq: '\t' }, { at: 1, seq: '\r' }]), 'ab\t\rc');
 });

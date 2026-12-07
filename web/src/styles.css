@@ -2112,6 +2112,8 @@ button.composer-attachment-open:hover .composer-attachment-label {
   }
 }
 .composer-send {
+  /* The containing block of its tap extension below: without it, the extension spans the whole composer and takes the taps on its text. */
+  position: relative;
   flex: none;
   align-self: flex-end;
   width: calc(var(--cell-h) * 1.6);

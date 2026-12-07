@@ -1,0 +1,30 @@
+
+[38;5;174m ▐[48;5;16m▛███▛█[39m[49m   [1mClaude Code[0m [38;5;246mv2.1.337[39m
+[38;5;174m▝▜[48;5;16m█████[49m█▀[39m  [38;5;246mOpus 5.5 · Claude Team[39m
+[38;5;174m ▝▝   ▝▝ [39m  [38;5;246m~/proyecto[39m
+
+[38;5;220m⚠[39m [38;5;220mYour login expires in 2 days[38;5;246m · run /login to renew[39m
+
+[38;5;174m▎[39m [1mAuto mode is now Claude Code's default permission mode.[0m
+[38;5;174m▎[39m [38;5;246mAuto mode lets Claude handle permission prompts automatically. Claude checks each tool call for [39m
+[38;5;174m▎[39m [38;5;246mrisky actions and prompt injection before executing, runs the ones it assesses as lower-risk, and
+[38;5;174m▎[39m [38;5;246mblocks the rest.[39m
+[38;5;174m▎[39m [38;5;246m]8;id=awvmy8;https://code.claude.com/docs/en/permission-modes\https://code.claude.com/docs/en/permission-modes[39m]8;;\
+  [38;5;246m1 more notice hidden[39m [38;5;246m(ctrl+o to expand)[39m
+
+[38;5;246m∷[39m [3m[38;5;246mYour organization may apply global configuration to Claude Code. These settings are [0m
+  [3m[38;5;246mcentrally managed by your IT administrator.[0m
+
+
+
+
+
+  [38;5;246m  + README.md[39m
+  [38;5;246m  + src/[39m
+  [38;5;246m  + notas.txt[39m
+  [38;5;246m  * claude (agent)              Catch-all for any task that doesn't fit a more specific age…[39m
+  [38;5;246m  * claude-code-guide (agent)   Use this agent when the user asks questions ("Can Claude...…[39m
+[38;5;244m────────────────────────────────────────────────────────────────────────────────────────────────────
+[39m❯ revisa @
+[38;5;244m────────────────────────────────────────────────────────────────────────────────────────────────────
+[39m  [38;5;220m⏵⏵ auto mode on[38;5;246m (shift+tab to cycle)[39m

@@ -6,7 +6,8 @@ import { after, before, test } from 'node:test';
 import type { Config, HostConfig } from './config.js';
 import { TmuxExec } from './exec.js';
 import { HostMonitor } from './host.js';
-import { deliverDictation, pasteIntoPane, sendComposer, typeDictation } from './paste.js';
+import { COMPOSER_MAX_CHARS } from '../../shared/composer.js';
+import { deliverDictation, pasteIntoPane, pasteRequestOf, sendComposer, typeDictation } from './paste.js';
 
 /** The tmux of this machine, if it has one: without it, these tests are skipped. */
 function findTmux(): string | null {
@@ -295,4 +296,42 @@ test('a composer text to Claude Code in copy mode, or after a failed poll, gets 
   await new Promise((r) => setTimeout(r, 300));
   await finishLine(flaky.pane);
   assert.equal(await flaky.got(), 'revisa los testsX\n');
+});
+
+test('a menu key after a composer text is typed after the paste, outside its brackets, with no Enter', { skip: !realTmux && 'no tmux here' }, async () => {
+  // A program that asks for bracketed paste and keeps every byte it reads, unchanged by the terminal.
+  const out = join(dir, 'menu-key.txt');
+  const pane = (await exec.run(['new-session', '-d', '-P', '-F', '#{pane_id}', '-s', 'campo-menu', '-x', '80', '-y', '10', `printf '\\033[?2004h'; stty raw -echo; exec cat > '${out}'`])).trim();
+  for (let i = 0; i < 40 && (await exec.run(['display-message', '-p', '-t', pane, '#{pane_current_command}'])).trim() !== 'cat'; i++) await new Promise((r) => setTimeout(r, 50));
+  assert.equal(await sendComposer(host, pane, 'mira ', false, '@'), false);
+  let got = '';
+  for (let i = 0; i < 40 && !got.endsWith('@'); i++) {
+    await new Promise((r) => setTimeout(r, 50));
+    got = existsSync(out) ? readFileSync(out, 'utf8') : '';
+  }
+  await new Promise((r) => setTimeout(r, 200));
+  assert.equal(readFileSync(out, 'utf8'), '\x1b[200~mira \x1b[201~@');
+});
+
+const valid = { host: 'prueba', pane: '%3', text: 'revisa ', send: false };
+
+test('a composer request is taken as sent, with or without a menu key', () => {
+  assert.deepEqual(pasteRequestOf({ ...valid, send: true }), { ...valid, send: true });
+  assert.deepEqual(pasteRequestOf({ ...valid, key: '@' }), { ...valid, key: '@' });
+  assert.deepEqual(pasteRequestOf({ ...valid, key: '/' }), { ...valid, key: '/' });
+});
+
+test('a menu key comes only without Enter, and only / or @', () => {
+  assert.equal(pasteRequestOf({ ...valid, send: true, key: '@' }), 'Petición inválida');
+  for (const key of ['!', '#', '', '@@', 1, null]) assert.equal(pasteRequestOf({ ...valid, key }), 'Petición inválida', String(key));
+});
+
+test('a composer request without its host, pane, send or text is refused, as is a text over the limit', () => {
+  assert.equal(pasteRequestOf(null), 'Petición inválida');
+  assert.equal(pasteRequestOf({ ...valid, host: undefined }), 'Petición inválida');
+  assert.equal(pasteRequestOf({ ...valid, pane: '3' }), 'Petición inválida');
+  assert.equal(pasteRequestOf({ ...valid, send: 'no' }), 'Petición inválida');
+  assert.equal(pasteRequestOf({ ...valid, text: '' }), 'Petición inválida');
+  assert.equal(pasteRequestOf({ ...valid, text: '  \n' }), 'Petición inválida');
+  assert.equal(pasteRequestOf({ ...valid, text: 'x'.repeat(COMPOSER_MAX_CHARS + 1) }), `El mensaje pasa de ${COMPOSER_MAX_CHARS} caracteres`);
 });

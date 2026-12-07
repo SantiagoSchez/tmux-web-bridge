@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { CLICK_GAP_MS, clickReport, tapAction } from '../../shared/tap.js';
 
-const base = { onLink: false, typing: false, atEnd: true, mouse: true, sinceClick: Infinity };
+const base = { onLink: false, typing: false, atEnd: true, mouse: true, sinceClick: Infinity, outsideBox: false };
 
 test('a tap on a link opens it, with no click and no keyboard', () => {
   assert.deepEqual(tapAction({ ...base, onLink: true }), { kind: 'link' });
@@ -12,6 +12,16 @@ test('a tap on a link opens it, with no click and no keyboard', () => {
 
 test('a tap while typing moves the cursor, with no click', () => {
   assert.deepEqual(tapAction({ ...base, typing: true }), { kind: 'cursor' });
+});
+
+test('a tap while typing outside Claude Code\'s input box clicks there, as with the keyboard hidden: its menu takes the tap', () => {
+  assert.deepEqual(tapAction({ ...base, typing: true, outsideBox: true }), { kind: 'click', click: true, keyboard: true });
+  assert.deepEqual(tapAction({ ...base, typing: true, outsideBox: true, mouse: false }), { kind: 'click', click: false, keyboard: true });
+  assert.deepEqual(tapAction({ ...base, typing: true, outsideBox: true, sinceClick: 150 }), { kind: 'click', click: false, keyboard: true });
+});
+
+test('a link outside the box still opens while typing', () => {
+  assert.deepEqual(tapAction({ ...base, typing: true, outsideBox: true, onLink: true }), { kind: 'link' });
 });
 
 test('a tap at the live end clicks the pane and brings up the keyboard', () => {

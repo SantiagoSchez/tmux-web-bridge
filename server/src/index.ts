@@ -7,11 +7,11 @@ import fastifyWebsocket from '@fastify/websocket';
 import Fastify, { type FastifyReply, type FastifyRequest } from 'fastify';
 import type { WebSocket } from 'ws';
 import { parseChoices } from '../../shared/choices.js';
-import { COMPOSER_MAX_CHARS, UPLOAD_DIR, uploadName } from '../../shared/composer.js';
+import { UPLOAD_DIR, uploadName } from '../../shared/composer.js';
 import { DEFAULT_COMMAND } from '../../shared/folders.js';
 import { quietReason } from '../../shared/mute.js';
 import { branchNameProblem } from '../../shared/worktree.js';
-import type { AccountsInfo, ActivityAccount, ActivityEvent, BoardTask, HostInfo, ClaudeImageResult, DirListing, FilesError, GitDiffMode, HubSettings, ClientMessage, DictateResult, Automation, AutomationRun, ExtLaunchRequest, ExtLaunchResult, FilePage, GitHubIssueContext, FileRef, KitReport, MachinesInfo, MachineStats, NotifyRequest, PasteRequest, PasteResult, RefContext, RespondRequest, SavedFolder, SavedHost, ScratchpadAddRequest, ScratchpadEditRequest, ScratchpadPasteRequest, Scratchpads, ScheduledMessage, ServerMessage, TrelloCardContext, TrelloCardUrl } from '../../shared/types.js';
+import type { AccountsInfo, ActivityAccount, ActivityEvent, BoardTask, HostInfo, ClaudeImageResult, DirListing, FilesError, GitDiffMode, HubSettings, ClientMessage, DictateResult, Automation, AutomationRun, ExtLaunchRequest, ExtLaunchResult, FilePage, GitHubIssueContext, FileRef, KitReport, MachinesInfo, MachineStats, NotifyRequest, PasteResult, RefContext, RespondRequest, SavedFolder, SavedHost, ScratchpadAddRequest, ScratchpadEditRequest, ScratchpadPasteRequest, Scratchpads, ScheduledMessage, ServerMessage, TrelloCardContext, TrelloCardUrl } from '../../shared/types.js';
 import { AccountStore, NeedsLoginError } from './account-store.js';
 import { AccountManager } from './accounts.js';
 import { READ_ONLY_OPS, runAction, runTitleScript, type MachineFolders } from './actions.js';
@@ -39,7 +39,7 @@ import { HostMonitor } from './host.js';
 import { checkLimits, type LimitsCheck, SentLimits } from './limits-check.js';
 import { Notifier } from './notifications.js';
 import { HostOrder } from './order.js';
-import { deliverDictation, pasteIntoPane, sendComposer } from './paste.js';
+import { deliverDictation, pasteIntoPane, pasteRequestOf, sendComposer } from './paste.js';
 import { pagePath, pageTarget, PageTokens, statPageFile } from './pages.js';
 import { imageScript, isImageRef, parseImage } from './claude-image.js';
 import { PreviewCache } from './preview.js';
@@ -703,23 +703,24 @@ app.post('/api/upload', { bodyLimit: UPLOAD_MAX }, async (req, reply) => {
 
 /**
  * The panel's composer: its text pasted into the pane at once, with Enter only when asked and
- * Claude Code, polled and read right now, takes it, waiting or working (sendComposer). The text is
- * never logged.
+ * Claude Code, polled and read right now, takes it, waiting or working (sendComposer), or with a
+ * menu key typed after it, never with Enter (the composer ceding the box). The body is narrowed by
+ * pasteRequestOf. The text is never logged.
  */
 app.post('/api/paste', async (req, reply) => {
-  const body = (req.body ?? {}) as Partial<Record<keyof PasteRequest, unknown>>;
-  const host = typeof body.host === 'string' ? hosts.get(body.host) : undefined;
-  const pane = typeof body.pane === 'string' && /^%\d+$/.test(body.pane) ? body.pane : undefined;
-  if (!host || !pane || typeof body.send !== 'boolean' || typeof body.text !== 'string' || !body.text.trim()) return reply.code(400).send({ error: 'Petición inválida' });
-  if (body.text.length > COMPOSER_MAX_CHARS) return reply.code(400).send({ error: `El mensaje pasa de ${COMPOSER_MAX_CHARS} caracteres` });
+  const body = pasteRequestOf(req.body);
+  if (typeof body === 'string') return reply.code(400).send({ error: body });
+  const host = hosts.get(body.host);
+  if (!host) return reply.code(400).send({ error: 'Petición inválida' });
+  const { pane } = body;
   if (!host.findPane(pane)) return reply.code(404).send({ error: 'El panel ya no existe' });
   let sent: boolean;
   try {
-    sent = await sendComposer(host, pane, body.text, body.send);
+    sent = await sendComposer(host, pane, body.text, body.send, body.key);
   } catch (err) {
     return reply.code(502).send({ error: `No se pudo pegar en ${host.name}: ${(err as Error).message}` });
   }
-  console.log(`[campo] ${host.id} ${pane}: ${body.text.length} caracteres, ${sent ? 'enviado' : 'sin enviar'}`);
+  console.log(`[campo] ${host.id} ${pane}: ${body.text.length} caracteres, ${sent ? 'enviado' : body.key ? `sin enviar, tecla ${body.key}` : 'sin enviar'}`);
   return { sent } satisfies PasteResult;
 });
 
