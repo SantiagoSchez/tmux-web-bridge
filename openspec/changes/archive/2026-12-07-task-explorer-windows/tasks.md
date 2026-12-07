@@ -71,13 +71,13 @@
 
 <!-- ka-step: 9 -->
 
-- [ ] 9.1 Ask the owner, with `AskUserQuestion`, who reviews the pull request, and record the answer here. Wait for the approval or for the owner taking it as good
+- [x] 9.1 Ask the owner, with `AskUserQuestion`, who reviews the pull request, and record the answer here. Wait for the approval or for the owner taking it as good. Answer: the owner takes it as good, without a manual review; the finger drag on a real phone and the windows on a real computer stay on the owner's list of checks on real devices
 
 ## 10. features-check before the archive
 
 <!-- ka-step: 10 -->
 
-- [ ] 10.1 Run `ka features-check --strict` as the last task before the archive, and verify that it exits 0
+- [x] 10.1 Run `ka features-check --strict` as the last task before the archive, and verify that it exits 0. Done: exit 0, 304 sections verified
 
 ## Workflow follow-up
 
