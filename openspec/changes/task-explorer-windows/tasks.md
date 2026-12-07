@@ -33,16 +33,16 @@
 
 <!-- ka-step: 4 -->
 
-- [ ] 4.1 Run every command of the touched layers: `pnpm --filter web typecheck`. Verify that it passes
-- [ ] 4.2 Run the project checks that `ka scope` lists: `ka features-check`, `ka docs-check` and `pnpm boundaries`. Verify that each passes, or report it as not applicable
+- [x] 4.1 Run every command of the touched layers: `pnpm --filter web typecheck`. Verify that it passes. Done: clean
+- [x] 4.2 Run the project checks that `ka scope` lists: `ka features-check`, `ka docs-check` and `pnpm boundaries`. Verify that each passes, or report it as not applicable. Done: all three apply and pass; `ka features-check` lists the two new `task-board` requirements as pending for step 7; `pnpm boundaries` finds no violation and warns, as on `master`, that TypeScript 7.0 is not a compiler dependency-cruiser supports
 
 ## 5. Update the documentation and the changelog
 
 <!-- ka-step: 5 -->
 
-- [ ] 5.1 Run `/ka:update-docs`: the web standards say that the explorer of «Tareas» marks its steps from the columns on as `stacked`; they now say that its stacked steps keep their own shade and close with their way back, and that the «Tareas» sheets centre through media queries
-- [ ] 5.2 Add a changelog entry with `/ka:changelog` (the explorer's windows centred on a computer, and a tap outside, Escape or a drag closing only the one on top)
-- [ ] 5.3 Commit with `/ka:commit` if the documentation or the changelog changed
+- [x] 5.1 Run `/ka:update-docs`: the web standards say that the explorer of «Tareas» marks its steps from the columns on as `stacked`; they now say that its stacked steps keep their own shade and close with their way back, and that the «Tareas» sheets centre through media queries
+- [x] 5.2 Add a changelog entry with `/ka:changelog` (the explorer's windows centred on a computer, and a tap outside, Escape or a drag closing only the one on top)
+- [x] 5.3 Commit with `/ka:commit` if the documentation or the changelog changed
 
 ## 6. Review loop
 

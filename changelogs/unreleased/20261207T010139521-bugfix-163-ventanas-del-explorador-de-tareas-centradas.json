@@ -1,0 +1,7 @@
+{
+  "type": "fixed",
+  "scope": "web",
+  "description": "Corregidas las ventanas de «Tareas»: en un ordenador, la rejilla de tableros, las columnas, una tarjeta o un issue entero y los formularios salen centrados en la pantalla en vez de crecer desde abajo; una ventana abierta sobre otra oscurece la de debajo; y un clic fuera, Escape o arrastrarla hacia abajo cierran solo la de arriba y vuelven a la anterior, en vez de cerrar el explorador entero",
+  "issue": "163",
+  "breaking": false
+}
