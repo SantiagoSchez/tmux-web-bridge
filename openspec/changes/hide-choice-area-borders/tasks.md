@@ -63,14 +63,14 @@
   - this change, 0.5 s redraw: the composer stays with the focus throughout, holds «morado», and the stand-in reads only the three arrows
   - this change, immediate redraw: the same
   On a real phone the keyboard animates and the redraw of a long conversation takes longer; whether the owner's case is this one stays for the owner's check
-- [ ] 6.4 Commit the group with `/ka:commit` once `pnpm --filter server test`, `pnpm --filter server typecheck` and `pnpm --filter web typecheck` pass
+- [x] 6.4 Commit the group with `/ka:commit` once `pnpm --filter server test`, `pnpm --filter server typecheck` and `pnpm --filter web typecheck` pass
 
 ## 7. Run tests, typecheck and lint
 
 <!-- ka-step: 4 -->
 
-- [ ] 7.1 Run every command of the touched layers: `pnpm --filter server test`, `pnpm --filter server typecheck` and `pnpm --filter web typecheck`. Verify that they pass. Before the scope change only the web typecheck applied, and it passed
-- [ ] 7.2 Run the project checks that `ka scope` lists (`ka features-check`, `ka docs-check`, `pnpm boundaries`). Verify that each passes, or report it as not applicable
+- [x] 7.1 Run every command of the touched layers: `pnpm --filter server test`, `pnpm --filter server typecheck` and `pnpm --filter web typecheck`. Verify that they pass. Before the scope change only the web typecheck applied, and it passed. Done at 911e904: 966/966 server tests, both typechecks clean
+- [x] 7.2 Run the project checks that `ka scope` lists (`ka features-check`, `ka docs-check`, `pnpm boundaries`). Verify that each passes, or report it as not applicable. Done: all three apply; `ka features-check` passes with four pending sections for step 10, `ka docs-check` finds no dead reference, `pnpm boundaries` finds no violation (252 modules)
 
 ## 8. Update the documentation and the changelog
 
@@ -78,8 +78,8 @@
 
 - [x] 8.1 Run `/ka:update-docs`: check whether the web standards describe the choice areas' look, and update them if they do. Done: no standard described the outline; the «Conventions» entry of task 2.3 is the only change
 - [x] 8.2 Add a changelog entry with `/ka:changelog` (the tap areas over a choice menu no longer show a border; only a tint on hover or press). Done: a `fixed` entry for `web` with Issue #165
-- [ ] 8.3 Run `/ka:update-docs` for the scope change: the web standards' composer entry (the hold through a resize, the send button) and the server standards, if they say when the composer's paste gets Enter. Add changelog entries with `/ka:changelog`: a `fixed` one for the send button and the composer that hid with the keyboard over a question, a `changed` one for sending while Claude Code works
-- [ ] 8.4 Commit with `/ka:commit` if the documentation or the changelog changed
+- [x] 8.3 Run `/ka:update-docs` for the scope change: the web standards' composer entry (the hold through a resize, the send button) and the server standards, if they say when the composer's paste gets Enter. Add changelog entries with `/ka:changelog`: a `fixed` one for the send button and the composer that hid with the keyboard over a question, a `changed` one for sending while Claude Code works. Done: the web standards' composer entry says the composer holds 3 s after a resize whatever the polled size says (the send button is covered by the «Conventions» entry of task 2.7); the server standards say `sendComposer()` decides its Enter with `composerSubmits()`, Enter to Claude Code working when the capture shows its box and no menu; a `fixed` entry (`web`) and a `changed` entry (`server`), both with Issue #165
+- [x] 8.4 Commit with `/ka:commit` if the documentation or the changelog changed
 
 ## 9. Review loop
 

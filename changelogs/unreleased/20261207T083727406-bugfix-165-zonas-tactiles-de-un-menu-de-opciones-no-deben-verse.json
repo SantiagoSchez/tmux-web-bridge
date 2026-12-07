@@ -1,0 +1,7 @@
+{
+  "type": "fixed",
+  "scope": "web",
+  "description": "Corregido el campo de texto para Claude Code en el móvil: el botón de enviar queda en la fila de la caja en lugar de sobresalir por encima, y al responder una pregunta el campo ya no desaparece cuando sale el teclado, así que lo que escribes no acaba en la terminal",
+  "issue": "165",
+  "breaking": false
+}
