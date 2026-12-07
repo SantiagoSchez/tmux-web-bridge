@@ -454,6 +454,121 @@ tm set-option -p -t "$PANE" @claude_cwd "$CWD_A"
 hook refresh </dev/null
 expect "…refresh se lo quita" "$(cwd_option)|" '^[|]$'
 
+# El título de la ventana a partir del primer prompt: SessionStart (start) deja el panel
+# pendiente de título con source startup o clear; UserPromptSubmit (prompt) marca 🔨 y, si
+# estaba pendiente, la ventana no tiene un nombre fijado a mano y el ajuste no está apagado,
+# le pide a Claude que renombre su ventana (additionalContext) y la marca como título generado.
+window_of_pane() { tm display-message -p -t "$PANE" '#{window_id}'; }
+win_option() { tm show-options -w -t "$PANE" -qv "$1"; }
+title_file() { printf '%s' "/tmp/tmux-window-state-$(id -u)-$SERVER_PID/$PANE.title"; }
+session_start() {  # source
+    printf '{"session_id":"s1","cwd":"%s","source":"%s"}' "$CWD_A" "$1" | hook start prueba
+}
+send_prompt() {  # texto del prompt; deja en PROMPT_OUT lo que el hook imprime
+    PROMPT_OUT="$(jq -nc --arg p "$1" --arg cwd "$CWD_A" '{session_id: "s1", cwd: $cwd, prompt: $p}' | hook prompt prueba 2>/dev/null)" || true
+}
+instruction() { printf '%s' "$PROMPT_OUT" | jq -r '.hookSpecificOutput.additionalContext // empty' 2>/dev/null || echo 'no es JSON'; }
+
+echo "Primer prompt de una sesión nueva (startup) en una ventana sin nombre fijado"
+new_server
+session_start startup
+send_prompt "arregla el login en el móvil, que no guarda la sesión"
+expect "…el hook es el de UserPromptSubmit" \
+    "$(printf '%s' "$PROMPT_OUT" | jq -r '.hookSpecificOutput.hookEventName' 2>/dev/null || echo 'no es JSON')" '^UserPromptSubmit$'
+expect "…pide renombrar la ventana con la orden de tmux de su panel" "$(instruction)" 'tmux rename-window -t "\$TMUX_PANE"'
+expect "…con un resumen de 2 a 6 palabras en el idioma del prompt, de 30 caracteres como mucho" "$(instruction)" '2 to 6 words.*language of the prompt.*30 characters'
+expect "…y luego hacer lo que pide el prompt" "$(instruction)" 'Then do what'
+expect "…la ventana queda fijada" "$(win_option @name_pinned)" '^1$'
+expect "…y marcada como título generado" "$(win_option @name_auto)" '^1$'
+expect "…el panel pasa a 🔨" "$(tm show-options -p -t "$PANE" -qv @pane_icon)" '^🔨$'
+expect "…y deja de estar pendiente de título" "$([ -e "$(title_file)" ] && echo 'sigue' || echo 'no está')" '^no está$'
+
+echo "Claude no renombra la ventana y llega el segundo prompt"
+send_prompt "y el registro también"
+expect "…no se vuelve a pedir" "$PROMPT_OUT|" '^[|]$'
+expect "…y la ventana conserva su nombre" "$(tm display-message -p -t "$PANE" '#W')" '^prueba$'
+
+echo "Una ventana con un nombre puesto a mano (rename)"
+new_server
+hook rename "$(window_of_pane)" deploy </dev/null
+session_start startup
+send_prompt "revisa el despliegue"
+expect "…no se pide título" "$PROMPT_OUT|" '^[|]$'
+expect "…y la ventana sigue llamándose deploy" "$(tm display-message -p -t "$PANE" '#W')" '^deploy$'
+
+echo "Una ventana lanzada por el tablero (fijada sin título generado)"
+new_server
+tm set-option -w -t "$PANE" @name_pinned 1
+session_start startup
+send_prompt "Haz el issue https://github.com/acme/shop/issues/42"
+expect "…no se pide título" "$PROMPT_OUT|" '^[|]$'
+
+echo "Con los títulos apagados desde el panel (@twb_window_titles_off 1)"
+new_server
+tm set-option -g @twb_window_titles_off 1
+session_start startup
+send_prompt "arregla el login"
+expect "…no se pide título" "$PROMPT_OUT|" '^[|]$'
+expect "…ni se fija la ventana" "$(win_option @name_pinned)|" '^[|]$'
+
+echo "Una sesión reanudada (resume)"
+new_server
+session_start resume
+send_prompt "sigue con lo de ayer"
+expect "…no se pide título" "$PROMPT_OUT|" '^[|]$'
+
+echo "Una sesión nueva que se compacta antes de su primer prompt"
+new_server
+session_start startup
+session_start compact
+send_prompt "arregla el login"
+expect "…el primer prompt pide el título" "$(instruction)" 'tmux rename-window'
+
+echo "Un comando suelto como primer prompt (/model)"
+new_server
+session_start startup
+send_prompt "/model"
+expect "…no pide título" "$PROMPT_OUT|" '^[|]$'
+send_prompt "revisa los tests del parser"
+expect "…el prompt siguiente sí" "$(instruction)" 'tmux rename-window'
+
+echo "Un comando con texto como primer prompt (/review …)"
+new_server
+session_start startup
+send_prompt "/review revisa el parser"
+expect "…pide el título" "$(instruction)" 'tmux rename-window'
+
+echo "Un título generado y un /clear (SessionEnd y SessionStart clear)"
+new_server
+session_start startup
+send_prompt "arregla el login"
+tm rename-window -t "$PANE" 'Login en el móvil'
+hook clear </dev/null
+session_start clear
+send_prompt "ahora revisa el registro"
+expect "…el primer prompt tras /clear pide otro título" "$(instruction)" 'tmux rename-window'
+
+echo "Un título generado renombrado a mano (rename) y un /clear"
+hook rename "$(window_of_pane)" login </dev/null
+expect "…deja de ser un título generado" "$(win_option @name_auto)|" '^[|]$'
+hook clear </dev/null
+session_start clear
+send_prompt "y ahora el perfil"
+expect "…no se pide título" "$PROMPT_OUT|" '^[|]$'
+expect "…y la ventana sigue llamándose login" "$(tm display-message -p -t "$PANE" '#W')" '^login$'
+
+echo "Un título generado devuelto a nombre automático a mano (rename vacío)"
+new_server
+session_start startup
+send_prompt "arregla el login"
+hook rename "$(window_of_pane)" "" </dev/null
+expect "…deja de estar fijada" "$(win_option @name_pinned)|" '^[|]$'
+expect "…y de ser un título generado" "$(win_option @name_auto)|" '^[|]$'
+hook clear </dev/null
+session_start startup
+send_prompt "revisa el perfil"
+expect "…la sesión nueva vuelve a pedir título" "$(instruction)" 'tmux rename-window'
+
 echo "El tmux del socket por defecto"
 expect "…sigue con su sesión y sin iconos del kit" \
     "$(tmux list-sessions -F '#{session_name}' 2>/dev/null)|$(tmux show-options -p -t centinela -qv @pane_icon 2>/dev/null)" '^centinela[|]$'
