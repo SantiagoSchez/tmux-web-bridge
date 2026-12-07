@@ -57,9 +57,9 @@
 
 <!-- ka-step: 7 -->
 
-- [ ] 7.1 Run `/ka:update-features task-explorer-windows` for the modified `task-board` capability
-- [ ] 7.2 Run `ka features-check --strict` and verify that it exits 0
-- [ ] 7.3 Commit the catalogue with `/ka:commit`
+- [x] 7.1 Run `/ka:update-features task-explorer-windows` for the modified `task-board` capability. Done: «Tablero de tareas» gains «Ventanas centradas en el ordenador» and «Cerrar una ventana cierra solo esa», after the back button's section
+- [x] 7.2 Run `ka features-check --strict` and verify that it exits 0. Done: exit 0, 304 sections verified
+- [x] 7.3 Commit the catalogue with `/ka:commit`
 
 ## 8. Green E2E pipeline run
 

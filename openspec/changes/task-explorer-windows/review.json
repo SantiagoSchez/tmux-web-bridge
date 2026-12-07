@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "pr": null,
+  "pr": 164,
   "budget": {
     "maxRounds": 3,
     "extensions": [],
@@ -22,18 +22,34 @@
         "question": 0,
         "nitpick": 1
       }
+    },
+    {
+      "n": 2,
+      "budgetRound": 1,
+      "mode": "full",
+      "sha": "acaa4da1d748bc1fdfcdd44c093ed1875aa3778d",
+      "counted": true,
+      "source": "review-pr",
+      "at": "2026-12-07T01:10:28.583Z",
+      "counts": {
+        "critical": 0,
+        "required": 0,
+        "suggestion": 1,
+        "question": 0,
+        "nitpick": 0
+      }
     }
   ],
   "findings": [
     {
+      "line": 43,
+      "category": "artifacts",
       "id": "R1-01",
       "severity": "SUGGESTION",
       "path": "docs/dev-standards/web-standards.md",
       "symbol": null,
-      "line": 43,
       "title": "The standards say every .layout.desktop/.layout.mobile sheet rule is repeated for .tasks-layout, but the settings, file, trello and activity sheet rules are not",
       "origin": "introduced",
-      "category": "artifacts",
       "round": 1,
       "sha": "bfc80b152656fcc98e10aa042f940f461489c21a",
       "state": "open",
@@ -45,14 +61,14 @@
       "followUp": null
     },
     {
+      "line": 99,
+      "category": "reliability",
       "id": "R1-02",
       "severity": "SUGGESTION",
       "path": "web/src/components/Sheet.tsx",
       "symbol": "Sheet",
-      "line": 99,
       "title": "Escape closing one explorer step at a time relies on the keydown listeners' registration order; a lower sheet re-registered after the top one would also close after the microtask re-render",
       "origin": "introduced",
-      "category": "reliability",
       "round": 1,
       "sha": "bfc80b152656fcc98e10aa042f940f461489c21a",
       "state": "open",
@@ -64,16 +80,35 @@
       "followUp": null
     },
     {
+      "line": 2324,
+      "category": "ux",
       "id": "R1-03",
       "severity": "NITPICK",
       "path": "web/src/styles.css",
       "symbol": null,
-      "line": 2324,
       "title": "Between 899 and 900 px (fractional widths) neither media query applies and the phone's drag handle loses touch-action: none",
       "origin": "introduced",
-      "category": "ux",
       "round": 1,
       "sha": "bfc80b152656fcc98e10aa042f940f461489c21a",
+      "state": "open",
+      "fixedIn": null,
+      "reopened": 0,
+      "reason": null,
+      "score": null,
+      "scoreReason": null,
+      "followUp": null
+    },
+    {
+      "id": "R2-01",
+      "severity": "SUGGESTION",
+      "path": "web/src/components/TaskForm.tsx",
+      "symbol": "TaskForm",
+      "line": 109,
+      "title": "A late add response closes the whole explorer after the form was dismissed back to the step below",
+      "origin": "introduced",
+      "category": "ux",
+      "round": 2,
+      "sha": "acaa4da1d748bc1fdfcdd44c093ed1875aa3778d",
       "state": "open",
       "fixedIn": null,
       "reopened": 0,
