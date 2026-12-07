@@ -38,6 +38,22 @@
         "question": 0,
         "nitpick": 0
       }
+    },
+    {
+      "n": 3,
+      "budgetRound": 3,
+      "mode": "final",
+      "sha": "77f8d9a4172cc227aa919f79efdc056dc1b65be2",
+      "counted": true,
+      "source": "review-pr",
+      "at": "2026-12-07T08:14:55.388Z",
+      "counts": {
+        "critical": 0,
+        "required": 0,
+        "suggestion": 2,
+        "question": 0,
+        "nitpick": 0
+      }
     }
   ],
   "findings": [
@@ -61,7 +77,7 @@
       "followUp": null
     },
     {
-      "line": 32,
+      "line": 34,
       "category": "data",
       "id": "R1-02",
       "severity": "SUGGESTION",
@@ -75,12 +91,12 @@
       "fixedIn": null,
       "reopened": 0,
       "reason": null,
-      "score": null,
-      "scoreReason": null,
+      "score": 5,
+      "scoreReason": "The reviewer is right: a stale branch rolls back later merges on the hub and can read data/ that a newer master wrote. But the owner approves each deploy, and the fix is one sentence in this doc, so it belongs in the final comment rather than a work item.",
       "followUp": null
     },
     {
-      "line": 30,
+      "line": 32,
       "category": "reliability",
       "id": "R1-03",
       "severity": "SUGGESTION",
@@ -90,27 +106,27 @@
       "origin": "introduced",
       "round": 1,
       "sha": "e28b2f205d3fbd8db3f88aa3710467e0071c708d",
-      "state": "open",
+      "state": "dropped",
       "fixedIn": null,
       "reopened": 0,
       "reason": null,
-      "score": null,
-      "scoreReason": null,
+      "score": 4,
+      "scoreReason": "The claim matches the workflow and how GitHub handles concurrency groups. It only applies when a master deploy is already queued behind a running one during a dispatch, which is rare because deploys take under a minute, and the fix would be a one-line caveat.",
       "followUp": null
     },
     {
+      "line": 19,
+      "category": "correctness",
       "id": "R2-01",
       "severity": "REQUIRED",
       "path": "docs/dev-standards/release-standards.md",
       "symbol": null,
-      "line": 19,
       "title": "gh run list --limit 1 can return the previous deploy run, and gh run watch --exit-status on a completed run exits 0 at once",
       "origin": "introduced",
-      "category": "correctness",
       "round": 2,
       "sha": "715c1c34787517bbfd5f58e7e7ccc9d6c2e313a3",
-      "state": "open",
-      "fixedIn": null,
+      "state": "fixed",
+      "fixedIn": 3,
       "reopened": 0,
       "reason": null,
       "score": null,

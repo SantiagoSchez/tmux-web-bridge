@@ -48,17 +48,20 @@
 - [x] 6.2 The adversarial review does not apply: the change skips specs.
 - [x] 6.3 Open the pull request with `/ka:commit --pr`.
   - PR #166.
-- [ ] 6.4 Run `/ka:review-pr` in rounds as the bounded review loop says; tick this task only once `ka review-rounds gate` passes and the pending suggestions have gone through `ka-evaluator`.
+- [x] 6.4 Run `/ka:review-pr` in rounds as the bounded review loop says; tick this task only once `ka review-rounds gate` passes and the pending suggestions have gone through `ka-evaluator`.
+  - 3 rounds: R1-01 (REQUIRED) fixed in `715c1c3`, R2-01 (REQUIRED) fixed in `77f8d9a`; the gate passes on `77f8d9a`. `ka-evaluator` scored R1-02 at 5 (listed in the final comment of PR #166) and R1-03 at 4 (dropped).
 
 ## 7. Update the feature catalogue
 <!-- ka-step: 7 -->
 
-- [ ] 7.1 Record that no requirement changes (`skip_specs: true`), so `docs/FEATURES.md` needs no update; verify with `ka features-check --strict`, which exits 0.
+- [x] 7.1 Record that no requirement changes (`skip_specs: true`), so `docs/FEATURES.md` needs no update; verify with `ka features-check --strict`, which exits 0.
+  - No requirement changes; `ka features-check --strict` exits 0 (310 sections verified).
 
 ## 8. Green E2E pipeline run
 <!-- ka-step: 8 -->
 
-- [ ] 8.1 Record that the project has no E2E suite, so this step does not apply.
+- [x] 8.1 Record that the project has no E2E suite, so this step does not apply.
+  - The project has no E2E suite (`ka scope`: «the project has no E2E suite»): not applicable.
 
 ## 9. Human review
 <!-- ka-step: 9 -->
