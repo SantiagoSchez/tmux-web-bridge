@@ -65,21 +65,21 @@
   - whether a `/command` at the start and an `@path` sent as a paste from the composer take effect in Claude Code, and whether Claude Code's marking of pasted text changes how it treats a message sent from the composer. Seen: «/help» pasted from the composer stayed as plain text in the box (no marker for a short paste) and Enter ran it. The isolated hub sent no Enter itself (the pane had no kit hooks, so it never read as waiting): the Enter was pressed on the pane after the paste. An `@path` and the effect of the marking on a message are not checked: both need a message sent to the model, which this check does not do; the owner checks them in the human review
 - [x] 7.2 In `server/src/composer.test.ts`, write the failing test that `menuCede` does not cede a `/` typed into the empty composer with an attachment in Claude Code's box, while an `@` there still cedes (D1); add the argument to the other calls. See it fail. Done: it failed on the `/` ceding
 - [x] 7.3 Give `menuCede` the `attachments` argument in `shared/composer.ts` and pass `markers.length > 0` from `Composer.cedeOn`. Update the doc comments. Make 7.2 pass with `pnpm --filter server test` and check `pnpm --filter web typecheck`. Done: 1014/1014, web typecheck clean; against the real Claude Code, `/` with «[Image #2]» in the box stayed in the composer
-- [ ] 7.4 Commit the group with `/ka:commit` once `pnpm --filter server test`, `pnpm --filter server typecheck` and `pnpm --filter web typecheck` pass
+- [x] 7.4 Commit the group with `/ka:commit` once `pnpm --filter server test`, `pnpm --filter server typecheck` and `pnpm --filter web typecheck` pass. Done: 9300083
 
 ## 8. Run tests, typecheck and lint
 
 <!-- ka-step: 4 -->
 
-- [ ] 8.1 Run every command of the touched layers: `pnpm --filter server test`, `pnpm --filter server typecheck` and `pnpm --filter web typecheck`. Verify that they pass
-- [ ] 8.2 Run the project checks that `ka scope` lists (`ka features-check`, `ka docs-check`, `pnpm boundaries`). Verify that each passes, or report it as not applicable
+- [x] 8.1 Run every command of the touched layers: `pnpm --filter server test`, `pnpm --filter server typecheck` and `pnpm --filter web typecheck`. Verify that they pass. Done at 9300083: server tests 1014/1014, both typechecks exit 0
+- [x] 8.2 Run the project checks that `ka scope` lists (`ka features-check`, `ka docs-check`, `pnpm boundaries`). Verify that each passes, or report it as not applicable. Done: `ka features-check` passes with the four new requirements pending for step 7 of the rule (task 11); `ka docs-check` finds no dead reference; `pnpm boundaries` finds no violation (253 modules) and warns that dependency-cruiser does not support the repository's TypeScript 7.0, which this branch does not change
 
 ## 9. Update the documentation and the changelog
 
 <!-- ka-step: 5 -->
 
-- [ ] 9.1 Run `/ka:update-docs`: the web standards' composer entry (when it cedes, the cede hold, the keys typed meanwhile, the tap outside the box) and the server standards' line on `POST /api/paste` (the key after the paste, `pasteRequestOf`)
-- [ ] 9.2 Add a changelog entry with `/ka:changelog`: an `added` entry for the composer ceding the box to Claude Code's menus, naming the optional `key` of `POST /api/paste`, with Issue #168
+- [x] 9.1 Run `/ka:update-docs`: the web standards' composer entry (when it cedes, the cede hold, the keys typed meanwhile, the tap outside the box) and the server standards' line on `POST /api/paste` (the key after the paste, `pasteRequestOf`). Done: `web-standards.md` gains a bullet on the cede after the composer's and a sentence on the tap outside the box; `server-standards.md` the menu key and `pasteRequestOf` in the paste line; nothing they said went stale
+- [x] 9.2 Add a changelog entry with `/ka:changelog`: an `added` entry for the composer ceding the box to Claude Code's menus, naming the optional `key` of `POST /api/paste`, with Issue #168. Done: `changelogs/unreleased/20261207T170754521-feature-168-el-campo-de-texto-propio-debe-ceder-la-caja-a.json`
 - [ ] 9.3 Commit with `/ka:commit` if the documentation or the changelog changed
 
 ## 10. Review loop
