@@ -23,6 +23,8 @@ gh run watch <run-id> --exit-status
 
 Going back is the same with `--ref master`. Run ids only grow, so a larger id is the run this dispatch started; taking the latest run as it is may give the previous one, which `gh run watch` reports as finished at once.
 
+The agent offers it at step 9 of every change whose branch changes a path outside `paths-ignore`: a rule of `openspec/config.yaml` puts the task «Offer to deploy the branch on the owner's hub» in step 9 of every `tasks.md`, before the task that asks who reviews. A branch that changes only `paths-ignore` deploys nothing and gets no offer.
+
 The agent asks the owner with `AskUserQuestion` before each branch deploy and before deploying `master` back, every time: other work may be running in parallel, and the deploy replaces what the hub runs. An earlier yes never counts for the next one.
 
 A bug the owner finds there is a human reviewer's finding: it is fixed in the same pull request, through the fix path outside the review budget, and the branch is deployed again. It needs no new issue. Once the pull request is merged, its push deploys `master`, so no run back to `master` is needed; when the merge only touched `paths-ignore`, it deploys nothing and the hub stays on the branch until `master` is deployed by hand.

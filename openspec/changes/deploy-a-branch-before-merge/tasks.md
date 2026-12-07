@@ -11,6 +11,7 @@
 - [x] 2.1 List the tests that cover `docs/dev-standards/release-standards.md` and `docs/dev-standards/base-standards.md`, and write one line per inspected module saying whether its tests are up to date or which ones this change updates.
   - `docs/dev-standards/release-standards.md`: no test covers it; `ka docs-check` checks its references (3.4). Tests up to date.
   - `docs/dev-standards/base-standards.md`: no test covers it; `ka docs-check` checks its references (3.4). Tests up to date.
+  - `openspec/config.yaml` (group 4): project configuration, no test; `openspec instructions tasks` shows the rule it adds (4.1). Tests up to date.
 
 ## 3. Document the branch deploy
 
@@ -22,56 +23,60 @@
 - [x] 3.5 Commit the group with `/ka:commit`; the first commit carries the change's OpenSpec artifacts.
   - Commit `docs: document trying a branch on the hub before the merge`, with the artifacts, pushed to `origin`.
 
-## 4. Run tests, typecheck and lint
+## 4. Offer the branch deploy at every human review
+
+- [x] 4.1 In `openspec/config.yaml`, `rules.tasks`, add the rule: step 9 (Human review) of every `tasks.md` holds, before the task that asks who reviews, the task «Offer to deploy the branch on the owner's hub», as `docs/dev-standards/release-standards.md` «Trying a branch before the merge» says: when the branch changes a path outside the `paths-ignore` of `.github/workflows/deploy.yml` (`git diff --name-only origin/master...HEAD`), ask the owner with `AskUserQuestion` whether to deploy it first and deploy it only on a yes; when it changes none, record that the branch deploys nothing. Verify with `openspec instructions tasks --change deploy-a-branch-before-merge --json`, whose `rules` hold the new rule.
+  - The last entry of `rules` is the new rule.
+- [x] 4.2 In `docs/dev-standards/release-standards.md`, «Trying a branch before the merge», say that the agent offers the branch deploy at step 9 of every change whose branch deploys the hub, through that task of its `tasks.md`, and that a branch that changes only `paths-ignore` gets no offer; in `docs/dev-standards/base-standards.md`, «Workflow», the human review says the agent offers it. Verify with `ka docs-check`, which passes.
+  - `ka docs-check`: no dead reference.
+- [x] 4.3 Add the task to step 9 of this change's own `tasks.md` (10.1, under the «Human review» heading) and number the rest after it.
+- [x] 4.4 Commit the group with `/ka:commit`.
+
+## 5. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
 
-- [x] 4.1 Run `ka scope` and the test and typecheck commands of every layer it lists; report each layer it does not list as not applicable.
-  - `ka scope` lists no layer: the branch changes no path of `server`, `web`, `browser-extension` or `host-kit`, so their commands are not applicable.
-- [x] 4.2 Run the checks `ka scope` says apply (`ka features-check`, `ka docs-check`, `pnpm boundaries`); each passes, or is reported as not applicable.
-  - `ka features-check`: passes (310 sections verified). `ka docs-check`: passes, no dead reference. `pnpm boundaries`: not applicable, no changed path matches its paths.
+- [ ] 5.1 Run `ka scope` and the test and typecheck commands of every layer it lists; report each layer it does not list as not applicable.
+- [ ] 5.2 Run the checks `ka scope` says apply (`ka features-check`, `ka docs-check`, `pnpm boundaries`); each passes, or is reported as not applicable.
 
-## 5. Update the documentation and the changelog
+## 6. Update the documentation and the changelog
 <!-- ka-step: 5 -->
 
-- [x] 5.1 Run `/ka:update-docs` and record what it changed, or that nothing beyond group 3 applies.
-  - Nothing beyond group 3: the diff only changes standards documents and OpenSpec artifacts, which no impact category covers, and no stale «step 8» or other reference remains.
-- [x] 5.2 Decide the changelog entry with `/ka:changelog`: the change only documents the development workflow, with nothing a user of the panel or the owner of a hub sees, so it records that no entry applies unless the skill finds a visible effect.
-  - No entry: the branch changes only standards documents and OpenSpec artifacts, with no effect for whoever uses, deploys or operates the hub.
-- [x] 5.3 Commit the group with `/ka:commit` when 5.1 or 5.2 changed files.
-  - Neither changed a file: no commit.
+- [ ] 6.1 Run `/ka:update-docs` and record what it changed, or that nothing beyond groups 3 and 4 applies.
+- [ ] 6.2 Decide the changelog entry with `/ka:changelog`: the change only documents and configures the development workflow, with nothing a user of the panel or the owner of a hub sees, so it records that no entry applies unless the skill finds a visible effect.
+- [ ] 6.3 Commit the group with `/ka:commit` when 6.1 or 6.2 changed files.
 
-## 6. Review loop
+## 7. Review loop
 <!-- ka-step: 6 -->
 
-- [x] 6.1 Run `/opsx:verify` and fix what it reports through the artifacts.
-  - Fixed through 3.2 and the proposal: the merge deploys `master` back by itself, and a push to `master` that only touches `paths-ignore` does not replace the branch. Specs and design not applicable (`skip_specs: true`, no `design.md`); tasks 6.3 to 10.1 come after verification.
-- [x] 6.2 The adversarial review does not apply: the change skips specs.
-- [x] 6.3 Open the pull request with `/ka:commit --pr`.
+- [ ] 7.1 Run `/opsx:verify` and fix what it reports through the artifacts.
+- [x] 7.2 The adversarial review does not apply: the change skips specs.
+- [x] 7.3 Open the pull request with `/ka:commit --pr`.
   - PR #166.
-- [x] 6.4 Run `/ka:review-pr` in rounds as the bounded review loop says; tick this task only once `ka review-rounds gate` passes and the pending suggestions have gone through `ka-evaluator`.
-  - 3 rounds: R1-01 (REQUIRED) fixed in `715c1c3`, R2-01 (REQUIRED) fixed in `77f8d9a`; the gate passes on `77f8d9a`. `ka-evaluator` scored R1-02 at 5 (listed in the final comment of PR #166) and R1-03 at 4 (dropped).
+- [ ] 7.4 Run `/ka:review-pr` in rounds as the bounded review loop says; tick this task only once `ka review-rounds gate` passes and the pending suggestions have gone through `ka-evaluator`.
+  - First budget: 3 rounds; R1-01 (REQUIRED) fixed in `715c1c3`, R2-01 (REQUIRED) fixed in `77f8d9a`; the gate passed on `77f8d9a`. `ka-evaluator` scored R1-02 at 5 (listed in the final comment of PR #166) and R1-03 at 4 (dropped).
+  - The owner then asked for the offer to be part of every change (group 4): `ka review-rounds reset`, and a new budget starts with a full review.
 
-## 7. Update the feature catalogue
+## 8. Update the feature catalogue
 <!-- ka-step: 7 -->
 
-- [x] 7.1 Record that no requirement changes (`skip_specs: true`), so `docs/FEATURES.md` needs no update; verify with `ka features-check --strict`, which exits 0.
-  - No requirement changes; `ka features-check --strict` exits 0 (310 sections verified).
+- [ ] 8.1 Record that no requirement changes (`skip_specs: true`), so `docs/FEATURES.md` needs no update; verify with `ka features-check --strict`, which exits 0.
 
-## 8. Green E2E pipeline run
+## 9. Green E2E pipeline run
 <!-- ka-step: 8 -->
 
-- [x] 8.1 Record that the project has no E2E suite, so this step does not apply.
+- [x] 9.1 Record that the project has no E2E suite, so this step does not apply.
   - The project has no E2E suite (`ka scope`: «the project has no E2E suite»): not applicable.
 
-## 9. Human review
+## 10. Human review
 <!-- ka-step: 9 -->
 
-- [ ] 9.1 Ask the user who reviews the pull request, and record the approval or that the user takes it as good.
+- [ ] 10.1 Offer to deploy the branch on the owner's hub, as `docs/dev-standards/release-standards.md` «Trying a branch before the merge» says: when the branch changes a path outside the `paths-ignore` of `.github/workflows/deploy.yml`, ask with `AskUserQuestion` and deploy only on a yes; otherwise record that the branch deploys nothing.
+- [ ] 10.2 Ask the user who reviews the pull request, and record the approval or that the user takes it as good.
 
-## 10. features-check before the archive
+## 11. features-check before the archive
 <!-- ka-step: 10 -->
 
-- [ ] 10.1 Run `ka features-check --strict` right before `/opsx:archive`; it exits 0.
+- [ ] 11.1 Run `ka features-check --strict` right before `/opsx:archive`; it exits 0.
 
 ## Workflow follow-up
 

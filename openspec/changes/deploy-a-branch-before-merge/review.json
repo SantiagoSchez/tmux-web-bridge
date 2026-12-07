@@ -4,7 +4,13 @@
   "budget": {
     "maxRounds": 3,
     "extensions": [],
-    "resets": []
+    "resets": [
+      {
+        "reason": "Scope change requested by the owner after review: every tasks.md must offer deploying the branch at step 9 (rule in openspec/config.yaml)",
+        "at": "2026-12-07T08:18:45.206Z",
+        "afterRound": 3
+      }
+    ]
   },
   "rounds": [
     {
