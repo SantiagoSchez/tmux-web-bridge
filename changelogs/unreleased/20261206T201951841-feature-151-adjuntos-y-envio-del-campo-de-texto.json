@@ -1,8 +1,0 @@
-{
-  "type": "changed",
-  "scope": "web",
-  "description": "Mejorado el campo de texto propio: cada adjunto se ve con el icono de su tipo y un fichero subido desde el panel solo con su nombre (la ruta completa, al pasar el ratón); mantener pulsado Retroceso borra el texto y después los adjuntos uno a uno; y al enviar, el mensaje ya no asoma un instante en la caja de Claude Code",
-  "issue": "151",
-  "breaking": false,
-  "pr": "156"
-}

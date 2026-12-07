@@ -4,6 +4,36 @@ Todos los cambios relevantes del proyecto, del más reciente al más antiguo. La
 
 No edites este fichero a mano: cada cambio registra una entrada con `ka changelog add` (la skill `/ka:changelog`), y `/ka:release` compila las entradas pendientes en una sección nueva.
 
+## 1.40.0 - 2026-12-07
+
+### Añadido
+
+- Añadido el tablero «Tareas», con Inbox, Doing y Done para las tarjetas de Trello y los issues de GitHub que le encargas a Claude. Se abre con su botón de la cabecera o con ⌃⌥T (Ctrl+Shift+L fuera del Mac), y una cola los lanza por orden en la máquina y la carpeta que elijas, con un límite de tareas en curso; al terminar, la tarjeta pasa a Done o el issue se cierra.
+- El explorador del tablero recorre los tableros y repositorios de tus cuentas, con las listas de Trello en columnas y los issues agrupados por etiqueta, y «Ver entera» abre una tarjeta o un issue completo. Cada dispositivo recuerda lo leído para abrirlo al instante, y los tableros que no uses se pueden ocultar.
+- Añadido un fondo de estrellas detrás del tablero, que se queda quieto si el sistema pide reducir el movimiento.
+- Añadidas las tareas desde issues de GitHub: con un token en Ajustes › GitHub, el panel los lee, se asigna cada issue al lanzarlo y comenta en él. La extensión ofrece un botón en cada issue y en la lista de issues de un repositorio.
+- Añadido un campo de texto propio encima de la caja de Claude Code: lo que escribes se queda en el navegador, sin esperar a la red, y se envía de una vez, también mientras Claude trabaja, que lo pone en cola. Guarda un borrador por panel, recibe el dictado y las notas de los scratchpads, y se apaga en Ajustes › Campo de texto propio.
+- Los adjuntos del campo se ven en una fila con el icono de su tipo, una vista previa y una X para quitarlos. Un / o un @ en el campo abren los menús de comandos y de archivos de Claude Code.
+- Las opciones de las preguntas y los permisos de Claude Code se pueden tocar o pulsar con el ratón, y «Type something» se escribe en el campo de texto propio.
+- Añadido el título de cada ventana a partir del primer mensaje: en una sesión nueva, Claude le pone a su ventana un título corto con lo que le pides. Nunca cambia un nombre que pusiste tú ni el de una tarea, se apaga para todas las máquinas en Ajustes › Máquinas y necesita actualizar el kit de cada máquina.
+- En pantallas anchas, la lista y los scratchpads se ensanchan o estrechan arrastrando su borde, y cada dispositivo guarda sus anchos.
+- El pie de la lista muestra la rama que ejecuta el servidor central cuando no ejecuta una release.
+
+### Cambiado
+
+- La extensión de Trello pasa a llamarse «twb» y su configuración a Ajustes › Extensión. En lugar de lanzar la tarea, la añade al tablero «Tareas», a la cola o para ejecutarla ya; hay que cargar la nueva en chrome://extensions, quitar la anterior y actualizar el kit de cada máquina.
+- El terminal se pinta con WebGL cuando el navegador lo permite, así que una salida larga se desplaza y se escribe con más fluidez.
+- Los desplegables abren con el ratón una lista propia que se maneja con el teclado y, con más de 10 opciones, tiene buscador. En el móvil siguen siendo los del sistema.
+- Las barras de scroll del ordenador son finas y siguen los colores del tema claro u oscuro.
+
+### Eliminado
+
+- Quitado el cajón de Trello de la cabecera, sustituido por el tablero «Tareas». Una extensión anterior a esta versión ya no lanza tareas.
+
+### Corregido
+
+- Corregida la rama que muestra un panel en el que Claude Code trabaja en un worktree: ahora enseña el worktree y sus cambios, no los de la carpeta principal. Necesita actualizar el kit de cada máquina.
+
 ## 1.39.3 - 2026-12-05
 
 ### Cambiado

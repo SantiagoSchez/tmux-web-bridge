@@ -1,8 +1,0 @@
-{
-  "type": "changed",
-  "scope": "web",
-  "description": "Cambiados los desplegables del panel: con ratón abren una lista propia con el estilo de los menús «⋯», que se maneja con el teclado (flechas, Inicio, Fin, una letra, Enter y Escape) y, con más de 10 opciones, tiene un buscador que no distingue acentos ni mayúsculas; en el móvil y la tableta siguen siendo el selector del sistema",
-  "issue": "153",
-  "breaking": false,
-  "pr": "159"
-}

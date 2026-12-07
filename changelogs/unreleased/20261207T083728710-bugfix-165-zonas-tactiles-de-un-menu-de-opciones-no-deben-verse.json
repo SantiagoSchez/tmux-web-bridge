@@ -1,8 +1,0 @@
-{
-  "type": "changed",
-  "scope": "server",
-  "description": "Cambiado el envío del campo de texto mientras Claude Code trabaja: el mensaje se pega y se envía con Enter, y Claude Code lo pone en cola; si en pantalla hay un permiso o una pregunta, se sigue pegando sin Enter",
-  "issue": "165",
-  "breaking": false,
-  "pr": "167"
-}

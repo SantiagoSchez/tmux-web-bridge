@@ -1,7 +1,0 @@
-{
-  "type": "added",
-  "scope": "web",
-  "description": "Añadida, bajo la versión del pie de la lista lateral, la rama que ejecuta el servidor central cuando se desplegó desde una rama y no desde una release, como al probar una pull request antes de fusionarla",
-  "pr": "169",
-  "breaking": false
-}

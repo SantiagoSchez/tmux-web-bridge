@@ -1,8 +1,0 @@
-{
-  "type": "added",
-  "scope": "web",
-  "description": "Añadida la opción de ocultar tableros de Trello y repositorios de GitHub en el explorador del tablero «Tareas», con el botón de la esquina de cada uno. Los ocultos pasan a una sección plegada «Ocultos», desde la que se abren igual y «Mostrar» los devuelve. El servidor central los guarda, así que ocultar uno lo oculta en todos los dispositivos",
-  "issue": "154",
-  "breaking": false,
-  "pr": "155"
-}

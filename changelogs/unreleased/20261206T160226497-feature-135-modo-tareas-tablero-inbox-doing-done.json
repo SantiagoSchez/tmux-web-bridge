@@ -1,8 +1,0 @@
-{
-  "type": "added",
-  "scope": "web",
-  "description": "Añadido el tablero «Tareas» (Más vistas › Tareas), a pantalla completa, con Inbox, Doing y Done para las tarjetas de Trello y los issues de GitHub que le encargas a Claude. Un explorador recorre los tableros y repositorios de las cuentas del panel, con etiquetas, personas, el principio de la descripción y un buscador, y cada tarjeta o issue se añade a la cola o se ejecuta ya en la máquina y carpeta que elijas. La cola lanza por orden con un límite de tareas en curso en total y otro por máquina, no lanza en una máquina cuya cuenta va por el umbral del cambio automático, se puede pausar y dice por qué espera cada tarea. Al lanzarse, la tarjeta pasa a Doing o el issue se asigna, con un comentario; al terminar (el agente ejecuta tmux-window-title.sh task-done del kit, se cierra su ventana o pulsas «Hecha»), la tarea pasa a Done, la tarjeta a la lista Done y el issue se cierra. En el móvil, las columnas son pestañas",
-  "issue": "135",
-  "breaking": false,
-  "pr": "139"
-}

@@ -1,8 +1,0 @@
-{
-  "type": "added",
-  "scope": "web",
-  "description": "Añadido un fondo de estrellas al tablero de tareas: salen de un punto bajo el tablero y vienen hacia ti en curvas suaves, sobre una nebulosa tenue, sin restar lectura a las tarjetas; si el sistema pide reducir el movimiento, se quedan quietas",
-  "issue": "153",
-  "breaking": false,
-  "pr": "159"
-}

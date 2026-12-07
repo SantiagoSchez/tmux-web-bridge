@@ -1,8 +1,0 @@
-{
-  "type": "added",
-  "scope": "host-kit",
-  "description": "Añadido el título de cada ventana a partir del primer mensaje: en una sesión nueva de Claude Code (al arrancar o tras /clear), Claude le pone a su ventana un título corto con lo que le pides, en tu idioma y de 30 caracteres como mucho. Vale también para las ventanas que abre el panel con nombre propio: automatizaciones, mensajes programados, worktrees y carpetas temporales. Un /comando suelto no cuenta, una sesión retomada, o compactada tras su primer mensaje, conserva su título y nunca cambia un nombre que pusiste tú a la ventana ni el de una tarea de Trello o GitHub. El kit deja pasar sin pedir permiso solo esa orden de renombrar, sin añadir reglas a tus ajustes de Claude, y con ella también la de las tareas. En la lista, el título generado no se ve como un nombre fijado y «Renombrar ventana» lo hace tuyo. Se apaga para todas las máquinas en Ajustes › Máquinas; necesita actualizar el kit",
-  "pr": "171",
-  "issue": "141",
-  "breaking": false
-}

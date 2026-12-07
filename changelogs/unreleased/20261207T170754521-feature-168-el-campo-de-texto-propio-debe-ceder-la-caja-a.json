@@ -1,8 +1,0 @@
-{
-  "type": "added",
-  "scope": "web",
-  "description": "Añadido que el campo de texto propio deja la caja a Claude Code para sus menús: un / con el campo vacío abre el menú de comandos y un @ al final, tras un espacio o con el campo vacío, el de archivos. Lo que habías escrito pasa a la caja sin enviarse, el campo se aparta y lo que tecleas después llega al terminal, también lo que escribiste mientras tanto; el campo vuelve cuando la caja se queda vacía o envías. Una ruta (mira /), un correo (ana@), un @ con texto detrás, lo pegado o dictado y un / con un adjunto en la caja se quedan en el campo. En el móvil, mientras escribes en el terminal, un toque fuera de la caja de Claude Code elige la fila del menú en lugar de mover el cursor. POST /api/paste admite una tecla opcional (key: / o @) que se escribe después del texto pegado, sin Enter",
-  "issue": "168",
-  "breaking": false,
-  "pr": "170"
-}
