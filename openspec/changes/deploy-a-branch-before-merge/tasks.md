@@ -35,20 +35,26 @@
 ## 5. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
 
-- [ ] 5.1 Run `ka scope` and the test and typecheck commands of every layer it lists; report each layer it does not list as not applicable.
-- [ ] 5.2 Run the checks `ka scope` says apply (`ka features-check`, `ka docs-check`, `pnpm boundaries`); each passes, or is reported as not applicable.
+- [x] 5.1 Run `ka scope` and the test and typecheck commands of every layer it lists; report each layer it does not list as not applicable.
+  - `ka scope` lists no layer: the branch changes no path of `server`, `web`, `browser-extension` or `host-kit`, so their commands are not applicable.
+- [x] 5.2 Run the checks `ka scope` says apply (`ka features-check`, `ka docs-check`, `pnpm boundaries`); each passes, or is reported as not applicable.
+  - `ka features-check`: passes (310 sections verified). `ka docs-check`: passes, no dead reference. `pnpm boundaries`: not applicable, no changed path matches its paths.
 
 ## 6. Update the documentation and the changelog
 <!-- ka-step: 5 -->
 
-- [ ] 6.1 Run `/ka:update-docs` and record what it changed, or that nothing beyond groups 3 and 4 applies.
-- [ ] 6.2 Decide the changelog entry with `/ka:changelog`: the change only documents and configures the development workflow, with nothing a user of the panel or the owner of a hub sees, so it records that no entry applies unless the skill finds a visible effect.
-- [ ] 6.3 Commit the group with `/ka:commit` when 6.1 or 6.2 changed files.
+- [x] 6.1 Run `/ka:update-docs` and record what it changed, or that nothing beyond groups 3 and 4 applies.
+  - Nothing beyond groups 3 and 4: the diff changes standards documents, OpenSpec artifacts and `openspec/config.yaml`, which no impact category covers, and no other document speaks of the human review or `paths-ignore`.
+- [x] 6.2 Decide the changelog entry with `/ka:changelog`: the change only documents and configures the development workflow, with nothing a user of the panel or the owner of a hub sees, so it records that no entry applies unless the skill finds a visible effect.
+  - No entry: only the development harness changes, with no effect for whoever uses, deploys or operates the hub.
+- [x] 6.3 Commit the group with `/ka:commit` when 6.1 or 6.2 changed files.
+  - Neither changed a file: no commit.
 
 ## 7. Review loop
 <!-- ka-step: 6 -->
 
-- [ ] 7.1 Run `/opsx:verify` and fix what it reports through the artifacts.
+- [x] 7.1 Run `/opsx:verify` and fix what it reports through the artifacts.
+  - First pass fixed through 3.2 and the proposal (the merge deploys `master` back by itself; a push that only touches `paths-ignore` does not replace the branch). After group 4: valid, no issue; the rule, the standard and 10.1 name the task alike. Specs and design not applicable (`skip_specs: true`, no `design.md`).
 - [x] 7.2 The adversarial review does not apply: the change skips specs.
 - [x] 7.3 Open the pull request with `/ka:commit --pr`.
   - PR #166.
