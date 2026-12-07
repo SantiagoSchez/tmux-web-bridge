@@ -27,12 +27,13 @@
   - Before group 4: «does not apply: no changed path matches its paths». Checked again in 4.1.
 - [x] 3.5 Run `ka openspec-check`; it passes, or report what it asks for.
   - Passes (exit 0); `.claude/commands/opsx/` holds the nine workflows.
-- [ ] 3.6 Commit the group with `/ka:commit`; the first commit carries the change's OpenSpec artifacts.
+- [x] 3.6 Commit the group with `/ka:commit`; the first commit carries the change's OpenSpec artifacts.
 
 ## 4. Deploy the hub on releases
 
-- [ ] 4.1 In `.github/workflows/deploy.yml`, trigger on `push: tags: ['v*']` and `workflow_dispatch`, drop the `push` to `master` and its `paths-ignore`, and rewrite the header comment to say so; verify that the YAML parses (`node -e` with the `yaml` package of `server/`) and that `concurrency` and the job stay as they were.
-- [ ] 4.2 Commit the group with `/ka:commit`.
+- [x] 4.1 In `.github/workflows/deploy.yml`, trigger on `push: tags: ['v*']` and `workflow_dispatch`, drop the `push` to `master` and its `paths-ignore`, and rewrite the header comment to say so; verify that the YAML parses (`node -e` with the `yaml` package of `server/`) and that `concurrency` and the job stay as they were.
+  - Parses: `on` holds only `push.tags: ['v*']` and `workflow_dispatch`; `concurrency` and the job are unchanged. The header comment, rewritten, is now in English as the base standards ask. `ka scope` now says `Deploy the branch on the hub` applies.
+- [x] 4.2 Commit the group with `/ka:commit`.
 
 ## 5. Document the deployment on releases
 

@@ -1,19 +1,13 @@
-# Despliega twb en el runner self-hosted del host que lo aloja (etiqueta `twb`) en cada
-# push a master. El trabajo está en deploy/docker/deploy.sh.
+# Deploys twb on the self-hosted runner of the host that serves it (label `twb`). It runs on the
+# push of a release tag, the same push that starts release.yml, so the hub follows the releases,
+# and by hand (workflow_dispatch) on any branch or tag: to try a pull request's branch before its
+# merge, or to put the latest release back. A merge into master deploys nothing. The work is in
+# deploy/docker/deploy.sh.
 name: deploy
 
 on:
   push:
-    branches: [master]
-    paths-ignore:
-      - '**.md'
-      - '.claude/**'
-      - 'openspec/**'
-      - 'host-kit/**'
-      - 'browser-extension/**'
-      - '.github/workflows/release.yml'
-      - 'deploy/install-hub.sh'
-      - 'deploy/tmux-web-bridge.service'
+    tags: ['v*']
   workflow_dispatch:
 
 concurrency:
