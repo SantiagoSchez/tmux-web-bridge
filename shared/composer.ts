@@ -531,16 +531,17 @@ export interface MenuCede {
 
 /**
  * Whether one input into the composer (its value before, its value and caret after) cedes Claude Code's
- * box to a menu: `/` typed into the empty composer, or `@` typed at its end, the composer empty or
- * ending in whitespace. Only one character added at the end, with the caret after it: a selection
+ * box to a menu: `/` typed into the empty composer with no attachment in the box (Claude Code opens its
+ * commands only at the start of its input, and an attachment's marker comes first), or `@` typed at its
+ * end, the composer empty or ending in whitespace. Only one character added at the end, with the caret after it: a selection
  * replaced, text after the caret, a paste of more than one character or a deletion never cede. A `/`
  * after text is a path, an `@` glued to a word an address. Read from the value, not the keydown: an
  * Android keyboard reports no key, and a layout may type `@` with AltGr.
  */
-export function menuCede(prev: string, next: string, caret: number): MenuCede | null {
+export function menuCede(prev: string, next: string, caret: number, attachments: boolean): MenuCede | null {
   if (caret !== next.length || next.length !== prev.length + 1 || !next.startsWith(prev)) return null;
   const key = next[caret - 1];
-  if (key === '/' && prev === '') return { key, text: prev };
+  if (key === '/' && prev === '' && !attachments) return { key, text: prev };
   if (key === '@' && (prev === '' || /\s$/.test(prev))) return { key, text: prev };
   return null;
 }

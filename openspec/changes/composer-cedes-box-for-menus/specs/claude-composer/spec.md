@@ -4,7 +4,7 @@
 
 ### Requirement: The composer cedes the box to Claude Code's menus
 
-When the owner types `/` with the composer empty, or `@` with the cursor at the end of the text and nothing, a space or a line break before it, the composer SHALL put what was written into Claude Code's box without Enter, then send the character as a typed key, so Claude Code opens its menu. The composer SHALL then step aside, its text and draft emptied, and the terminal SHALL take the keyboard, on a computer and on a phone.
+When the owner types `/` with the composer empty and no attachment in Claude Code's box, or `@` with the cursor at the end of the text and nothing, a space or a line break before it, the composer SHALL put what was written into Claude Code's box without Enter, then send the character as a typed key, so Claude Code opens its menu. The composer SHALL then step aside, its text and draft emptied, and the terminal SHALL take the keyboard, on a computer and on a phone.
 
 #### Scenario: A command from the empty composer on a computer
 
@@ -32,13 +32,19 @@ When the owner types `/` with the composer empty, or `@` with the cursor at the 
 
 ### Requirement: Only a typed menu character cedes the box
 
-The composer SHALL keep as plain text a `/` typed after text, an `@` glued to a word or typed with text after the cursor or with text selected, a `/` or `@` over a question's free-text option, one typed while its send is on its way, and any `/` or `@` that was not typed: pasted into the composer, dictated or inserted from a scratchpad.
+The composer SHALL keep as plain text a `/` typed after text or with an attachment in Claude Code's box (Claude Code opens its menu of commands only at the start of its input, and the attachment's marker comes first), an `@` glued to a word or typed with text after the cursor or with text selected, a `/` or `@` over a question's free-text option, one typed while its send is on its way, and any `/` or `@` that was not typed: pasted into the composer, dictated or inserted from a scratchpad.
 
 #### Scenario: A path
 
 - **GIVEN** the composer holding «mira »
 - **WHEN** the owner types `/`
 - **THEN** the composer holds «mira /» and nothing reaches the pane
+
+#### Scenario: A command after an attachment
+
+- **GIVEN** `[Image #1]` in Claude Code's box and the composer empty
+- **WHEN** the owner types `/`
+- **THEN** the composer holds «/» and nothing reaches the pane
 
 #### Scenario: An email address
 

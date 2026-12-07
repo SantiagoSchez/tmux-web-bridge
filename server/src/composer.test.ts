@@ -761,30 +761,36 @@ test('Claude Code waiting or finished gets Enter whatever the screen read, and a
 });
 
 test('a / typed into the empty composer cedes the box, with nothing to paste', () => {
-  assert.deepEqual(menuCede('', '/', 1), { key: '/', text: '' });
+  assert.deepEqual(menuCede('', '/', 1, false), { key: '/', text: '' });
 });
 
 test('an @ typed at the end of the composer, empty or after a space or a line break, cedes the box with the text before it', () => {
-  assert.deepEqual(menuCede('', '@', 1), { key: '@', text: '' });
-  assert.deepEqual(menuCede('revisa ', 'revisa @', 8), { key: '@', text: 'revisa ' });
-  assert.deepEqual(menuCede('mira esto\n', 'mira esto\n@', 11), { key: '@', text: 'mira esto\n' });
+  assert.deepEqual(menuCede('', '@', 1, false), { key: '@', text: '' });
+  assert.deepEqual(menuCede('revisa ', 'revisa @', 8, false), { key: '@', text: 'revisa ' });
+  assert.deepEqual(menuCede('mira esto\n', 'mira esto\n@', 11, false), { key: '@', text: 'mira esto\n' });
+});
+
+test('with an attachment in the box a / does not cede, since Claude Code opens commands only at the start of its input, and an @ still does', () => {
+  assert.equal(menuCede('', '/', 1, true), null);
+  assert.deepEqual(menuCede('', '@', 1, true), { key: '@', text: '' });
+  assert.deepEqual(menuCede('mira ', 'mira @', 6, true), { key: '@', text: 'mira ' });
 });
 
 test('a / after text is a path and an @ glued to a word is an address: neither cedes', () => {
-  assert.equal(menuCede('mira ', 'mira /', 6), null);
-  assert.equal(menuCede('mira src', 'mira src/', 9), null);
-  assert.equal(menuCede('escribe a ana', 'escribe a ana@', 14), null);
+  assert.equal(menuCede('mira ', 'mira /', 6, false), null);
+  assert.equal(menuCede('mira src', 'mira src/', 9, false), null);
+  assert.equal(menuCede('escribe a ana', 'escribe a ana@', 14, false), null);
 });
 
 test('an @ with text after the caret does not cede: Claude Code would get the rest after the menu', () => {
-  assert.equal(menuCede('revisa y dime', 'revisa @y dime', 8), null);
-  assert.equal(menuCede('', '@x', 1), null);
+  assert.equal(menuCede('revisa y dime', 'revisa @y dime', 8, false), null);
+  assert.equal(menuCede('', '@x', 1, false), null);
 });
 
 test('only one / or @ typed at the end cedes: a selection replaced by it, a paste, a deletion or another character do not', () => {
-  assert.equal(menuCede('revisa todo\n', 'revisa @', 8), null, 'a selection replaced');
-  assert.equal(menuCede('mira ', 'mira x @', 8), null, 'two characters at once');
-  assert.equal(menuCede('revisa @ ', 'revisa @', 8), null, 'a deletion');
-  assert.equal(menuCede('revisa ', 'revisa #', 8), null);
-  assert.equal(menuCede('', '!', 1), null);
+  assert.equal(menuCede('revisa todo\n', 'revisa @', 8, false), null, 'a selection replaced');
+  assert.equal(menuCede('mira ', 'mira x @', 8, false), null, 'two characters at once');
+  assert.equal(menuCede('revisa @ ', 'revisa @', 8, false), null, 'a deletion');
+  assert.equal(menuCede('revisa ', 'revisa #', 8, false), null);
+  assert.equal(menuCede('', '!', 1, false), null);
 });

@@ -268,7 +268,7 @@ export function Composer({ host, pane, place, markers, prompt, font, inputRef, t
   /** Cedes the box when this input typed `/` or `@` where it opens a menu (menuCede), `prev` being the value before it. */
   const cedeOn = (prev: string, el: HTMLTextAreaElement) => {
     if (answer || busy || ceding.current) return;
-    const c = menuCede(prev, el.value, el.selectionEnd);
+    const c = menuCede(prev, el.value, el.selectionEnd, markers.length > 0);
     if (!c) return;
     if (c.text.length > COMPOSER_MAX_CHARS) return toast(`El mensaje pasa de ${COMPOSER_MAX_CHARS} caracteres`, 'error');
     // The key leaves the field before the next paint, which also ends a composition.

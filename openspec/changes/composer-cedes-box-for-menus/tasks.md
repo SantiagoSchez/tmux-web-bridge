@@ -50,19 +50,22 @@
 - [x] 6.3 In `server/src/tap.test.ts`, write the failing tests of `tapAction` with `outsideBox`: typing and outside the box clicks (when tmux takes the mouse and the gap allows) and keeps the keyboard; typing inside the box, or with no box, moves the cursor; a link still opens. See them fail. Done: the test of a tap outside the box failed; the one of a link outside the box passed before 6.4, since it pins that a link still wins
 - [x] 6.4 Add `outsideBox` to `TapState` in `shared/tap.ts` and make `tapAction` follow D6. Update the doc comments. Make 6.3 pass with `pnpm --filter server test`. Done: 12/12 in `tap.test.ts`
 - [x] 6.5 In `web/src/components/TerminalView.tsx`, keep in `detect()` the screen rows of the box `findInputBox` finds on the pane's rows (its text rows, the row above and the row below), null when there is none, and pass `outsideBox` to `tapAction` from the tapped row. Verify with `pnpm --filter web typecheck`. Done: `boxSeen`, from the box of a pane running Claude Code, its columns those of the pane, so a tap on another pane of the window is outside it; web typecheck clean
-- [ ] 6.6 Commit the group with `/ka:commit` once `pnpm --filter server test`, `pnpm --filter server typecheck` and `pnpm --filter web typecheck` pass
+- [x] 6.6 Commit the group with `/ka:commit` once `pnpm --filter server test`, `pnpm --filter server typecheck` and `pnpm --filter web typecheck` pass. Done: b7adb3b
 
 ## 7. Check against a real Claude Code
 
-- [ ] 7.1 Check by hand against an isolated hub (its own port, `dataDir`, `HOME` and `TMUX_TMPDIR`, `TMUX` unset, tmux with `-f /dev/null`) with a real Claude Code in a pane, in headless Chrome at 1440×900 and at 390×844 with touch emulation, driven over CDP, and write what each check showed here:
-  - `/` in the empty composer: the menu of commands opens, the composer hides, «com» typed next filters it in the terminal; the command sent, the composer shows again empty with the focus;
-  - «revisa » then `@`: the box shows «revisa @» with the file menu, so the paste kept its trailing space (otherwise apply the Open Question of design.md and record it); after a line break the same;
-  - «mira /», «ana@» and an `@` with text after the cursor stay in the composer;
-  - `@` with `[Image #1]` in the box: the marker stays first; `/` with a marker in the box: whether the menu opens;
-  - «revisa » then `@src` typed at once, with the hub's answer held back 1 s in the page: the box shows «revisa @src»;
-  - the machine offline (the paste answering 502): the composer holds «mira @» with the notice;
-  - on the phone emulation, a tap on a row of the menu with the input proxy focused: whether Claude Code (fullscreen view) picks it, and that no arrow is sent;
-  - whether a `/command` at the start and an `@path` sent as a paste from the composer take effect in Claude Code, and whether Claude Code's marking of pasted text changes how it treats a message sent from the composer. If something does not take effect, note it and propose how to widen the rule
+- [x] 7.1 Check by hand against an isolated hub (its own port, `dataDir`, `HOME` and `TMUX_TMPDIR`, `TMUX` unset, tmux with `-f /dev/null`) with a real Claude Code in a pane, in headless Chrome at 1440×900 and at 390×844 with touch emulation, driven over CDP, and write what each check showed here. Done on Claude Code 2.1.337 with a clean configuration (no message sent to the model):
+  - `/` in the empty composer: the menu of commands opens, the composer hides, «com» typed next filters it in the terminal; the command sent, the composer shows again empty with the focus. Seen: «❯ /com» with the filtered menu and the composer hidden; with the four characters deleted on the terminal the composer came back empty with the focus; `/help` run from the ceded box opened its screen, and when it closed the composer was back, empty, with the focus;
+  - «revisa » then `@`: the box shows «revisa @» with the file menu, so the paste kept its trailing space; after a line break the same. Seen: «❯ revisa @» with the file menu, «src» typed next reached the terminal (`@src`); «revisa», a line break and `@` gave the box two lines, «revisa» and «@», with the menu;
+  - «mira /», «ana@» and an `@` with text after the cursor stay in the composer. Seen: the three stayed («foo @bar» for the last), the pane untouched;
+  - `@` with `[Image #1]` in the box: the marker stays first; `/` with a marker in the box: whether the menu opens. Seen: «[Image #1] @» with the file menu; «[Image #1] /» opened no menu, the composer hidden with the `/` in the box until it was deleted: the rule is narrowed in 7.2 so that `/` does not cede with an attachment in the box;
+  - «revisa » then `@src` typed at once, with the hub's answer held back 1 s in the page: the box shows «revisa @src». Seen: «❯ revisa @src»;
+  - the machine offline (the paste answering 502): the composer holds «mira @» with the notice. Seen: «mira @» in the composer with the error's notice, the box empty;
+  - on the phone emulation, a tap on a row of the menu with the input proxy focused: whether Claude Code (fullscreen view) picks it, and that no arrow is sent. Seen: the tap on the `/artifacts` row sent only the click (`ESC[<0;9;37M` and its release) and Claude Code wrote «/artifacts» in the box; the scenario holds as written;
+  - whether a `/command` at the start and an `@path` sent as a paste from the composer take effect in Claude Code, and whether Claude Code's marking of pasted text changes how it treats a message sent from the composer. Seen: «/help» pasted from the composer stayed as plain text in the box (no marker for a short paste) and Enter ran it. The isolated hub sent no Enter itself (the pane had no kit hooks, so it never read as waiting): the Enter was pressed on the pane after the paste. An `@path` and the effect of the marking on a message are not checked: both need a message sent to the model, which this check does not do; the owner checks them in the human review
+- [x] 7.2 In `server/src/composer.test.ts`, write the failing test that `menuCede` does not cede a `/` typed into the empty composer with an attachment in Claude Code's box, while an `@` there still cedes (D1); add the argument to the other calls. See it fail. Done: it failed on the `/` ceding
+- [x] 7.3 Give `menuCede` the `attachments` argument in `shared/composer.ts` and pass `markers.length > 0` from `Composer.cedeOn`. Update the doc comments. Make 7.2 pass with `pnpm --filter server test` and check `pnpm --filter web typecheck`. Done: 1014/1014, web typecheck clean; against the real Claude Code, `/` with «[Image #2]» in the box stayed in the composer
+- [ ] 7.4 Commit the group with `/ka:commit` once `pnpm --filter server test`, `pnpm --filter server typecheck` and `pnpm --filter web typecheck` pass
 
 ## 8. Run tests, typecheck and lint
 
@@ -107,7 +110,7 @@
 <!-- ka-step: 9 -->
 
 - [ ] 13.1 Run the before-human-review action `Deploy the branch on the hub` (`ka scope` says whether it applies)
-- [ ] 13.2 Ask the owner, with `AskUserQuestion`, who reviews the pull request, and record the answer here. Wait for the approval or for the owner taking it as good. The owner's checks on a real phone: `@` and `/` from an Android and an iOS keyboard, a tap on Claude Code's menu, and the keyboard staying up after ceding
+- [ ] 13.2 Ask the owner, with `AskUserQuestion`, who reviews the pull request, and record the answer here. Wait for the approval or for the owner taking it as good. The owner's checks on a real phone: `@` and `/` from an Android and an iOS keyboard, a tap on Claude Code's menu, and the keyboard staying up after ceding; and on any machine, a message with an `@path` sent from the composer reaching Claude Code with the file attached (task 7.1 could not send one)
 
 ## 14. features-check before the archive
 
