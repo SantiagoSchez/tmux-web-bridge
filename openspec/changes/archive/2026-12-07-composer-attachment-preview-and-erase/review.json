@@ -18,6 +18,11 @@
         "reason": "Merge of origin/master resolved in 698dc5a changes code (composer, TerminalView, Composer); the owner chose one more review round",
         "at": "2026-12-07T07:48:47.239Z",
         "afterRound": 6
+      },
+      {
+        "reason": "Fix in 78b8ae6 of the bug the final round found outside its scope (a redraw without the box counted as the only attachment gone); the owner chose to fix it in this PR",
+        "at": "2026-12-07T07:57:32.939Z",
+        "afterRound": 7
       }
     ],
     "resets": []
@@ -127,6 +132,22 @@
       "counted": true,
       "source": "review-pr",
       "at": "2026-12-07T07:52:45.349Z",
+      "counts": {
+        "critical": 0,
+        "required": 0,
+        "suggestion": 0,
+        "question": 0,
+        "nitpick": 0
+      }
+    },
+    {
+      "n": 8,
+      "budgetRound": 7,
+      "mode": "final",
+      "sha": "78b8ae6255f3c6a4e91dc95f3692a515d773be5e",
+      "counted": true,
+      "source": "review-pr",
+      "at": "2026-12-07T07:59:52.934Z",
       "counts": {
         "critical": 0,
         "required": 0,
