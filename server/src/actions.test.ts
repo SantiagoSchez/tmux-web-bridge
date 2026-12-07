@@ -149,6 +149,12 @@ test(
     assert.ok(!tmux.some((a) => a[0] === 'new-session'));
     assert.deepEqual(tmux[0].slice(-3), ['$3:', '-c', join(home, 'Proyectos/nuevo')]);
 
+    // A name typed for the new window is the owner's: pinned, never a generated title.
+    tmux.length = 0;
+    await runAction(host, { op: 'newWindow', session: '$3', name: 'deploy' }, null, machine);
+    assert.ok(tmux.some((a) => a.join(' ').endsWith('@name_pinned 1')));
+    assert.ok(!tmux.some((a) => a.includes('@name_auto')));
+
     await assert.rejects(runAction(host, { op: 'newWindow', session: '$3', folder: '/etc' }, null, machine), /no está entre las de Prueba/);
     await assert.rejects(runAction(host, { op: 'newWindow', session: '$3', folder: '~/Proyectos', sub: 'falta' }, null, machine), /No existe la carpeta/);
     await assert.rejects(runAction(host, { op: 'newWindow', session: 'x; kill-server', folder: '~/Proyectos', sub: 'twb' }, null, machine), /inválido/);
@@ -196,11 +202,15 @@ test(
     await runAction(host, { op: 'openWorktree', folder: '~/Proyectos', sub: 'app', path }, null, machine);
     assert.deepEqual(tmux[0], ['new-session', '-d', '-E', '-P', '-F', '#{session_id} #{pane_id}', '-s', 'app', '-c', path, '-n', 'feat-login']);
     assert.deepEqual(tmux.at(-1), ['send-keys', '-t', '%1', 'claude --permission-mode auto', 'Enter']);
+    // The worktree's name is the hub's: marked as a generated title, so the first prompt titles it.
+    const autoMark = () => tmux.some((a) => a[0] === 'set-option' && a.join(' ').endsWith('@name_auto 1'));
+    assert.ok(autoMark());
     // In an open space: a new window there.
     tmux.length = 0;
     await runAction(host, { op: 'openWorktree', folder: '~/Proyectos', sub: 'app', path, session: '$3', skipPermissions: true }, null, machine);
     assert.deepEqual(tmux[0], ['new-window', '-P', '-F', '#{pane_id}', '-t', '$3:', '-c', path, '-n', 'feat-login']);
     assert.deepEqual(tmux.at(-1), ['send-keys', '-t', '$1 %1', 'claude --dangerously-skip-permissions', 'Enter']);
+    assert.ok(autoMark());
     // Only the repo's worktrees.
     await assert.rejects(runAction(host, { op: 'openWorktree', folder: '~/Proyectos', sub: 'app', path: '/etc' }, null, machine), /ya no está/);
     await assert.rejects(runAction(host, { op: 'openWorktree', folder: '/etc', path }, null, machine), /no está entre las de Prueba/);

@@ -80,7 +80,12 @@ test(
     const dir = join(tmp, readdirSync(tmp)[0]);
     assert.deepEqual(tmux[0].slice(0, 6), ['new-window', '-P', '-F', '#{session_id} #{window_id} #{pane_id}', '-t', '$3:']);
     assert.deepEqual(tmux[0].slice(6), ['-c', dir, '-n', dir.split('/').pop()!.replace(/^twb-/, '')]);
-    assert.deepEqual(tmux[1], ['set-option', '-w', '-t', '@1', '@twb_temp', dir, ';', 'set-option', '-w', '-t', '@1', '@name_pinned', '1']);
+    // tmp-xxxx says nothing: marked as a generated title, so the first prompt titles the window.
+    assert.deepEqual(tmux[1], [
+      'set-option', '-w', '-t', '@1', '@twb_temp', dir,
+      ';', 'set-option', '-w', '-t', '@1', '@name_pinned', '1',
+      ';', 'set-option', '-w', '-t', '@1', '@name_auto', '1',
+    ]);
     await assert.rejects(runAction(fakeHost(tmp), { op: 'tempSpace', session: 'x' }), /inválido/);
   }),
 );

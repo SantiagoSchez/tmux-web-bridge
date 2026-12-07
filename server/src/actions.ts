@@ -246,7 +246,8 @@ async function listWorktrees(host: HostMonitor, machine: MachineFolders, action:
 
 /**
  * Opens a worktree of a folder's repo (one listWorktrees gives, nothing else) running the
- * host's command: a new window named after it, in the folder's space or in `session`'s.
+ * host's command: a new window named after it, in the folder's space or in `session`'s. The
+ * name is marked as a generated title (@name_auto): the first prompt of Claude there replaces it.
  */
 async function openWorktree(
   host: HostMonitor,
@@ -269,6 +270,8 @@ async function openWorktree(
     pane = (await host.exec.run(['new-window', '-P', '-F', '#{pane_id}', '-t', `${session}:`, '-c', wt.path.replace(/#/g, '##'), '-n', name])).trim();
     await host.exec.run(['set-option', '-w', '-t', pane, '@name_pinned', '1']);
   }
+  // The worktree's name is the hub's choice: a generated title, which the first prompt replaces.
+  await host.exec.run(['set-option', '-w', '-t', pane, '@name_auto', '1']);
   if (machine.command) await host.exec.run(['send-keys', '-t', pane, projectCommand(machine.command, action.skipPermissions === true), 'Enter']);
   const window = (await host.exec.runFormat(['display-message', '-p', '-t', pane, '#{window_id}'])).trim();
   return { session, window, pane };
@@ -322,7 +325,8 @@ async function createFolder(
 /**
  * «Carpeta temporal»: a new folder in the machine's temp dir and, running the host's
  * command there, a space named tmp-xxxx or, with `session`, a window of that space
- * (named and pinned so). The window carries its folder in @twb_temp: TempFolders removes it.
+ * (named and pinned so, marked as a generated title that the first prompt replaces). The window
+ * carries its folder in @twb_temp: TempFolders removes it.
  */
 async function tempSpace(
   host: HostMonitor,
@@ -339,7 +343,8 @@ async function tempSpace(
   const [sid, window, pane] = (await host.exec.run(args)).trim().split(' ');
   await host.exec.run([
     'set-option', '-w', '-t', window, TEMP_OPTION, dir,
-    ...(session ? [';', 'set-option', '-w', '-t', window, '@name_pinned', '1'] : []),
+    // In a space, named tmp-xxxx and pinned, and marked as a generated title: the first prompt titles it.
+    ...(session ? [';', 'set-option', '-w', '-t', window, '@name_pinned', '1', ';', 'set-option', '-w', '-t', window, '@name_auto', '1'] : []),
   ]);
   if (machine.command) await host.exec.run(['send-keys', '-t', pane, projectCommand(machine.command, action.skipPermissions === true), 'Enter']);
   return session ? { window, pane } : { session: sid };

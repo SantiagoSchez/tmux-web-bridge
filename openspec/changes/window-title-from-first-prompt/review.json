@@ -1,10 +1,16 @@
 {
   "version": 1,
-  "pr": null,
+  "pr": 171,
   "budget": {
     "maxRounds": 3,
     "extensions": [],
-    "resets": []
+    "resets": [
+      {
+        "reason": "Scope change from the owner after round 1: hub-named windows (temp folder, automations, scheduled messages, worktrees) also go through the generated-title flow",
+        "at": "2026-12-07T20:35:02.104Z",
+        "afterRound": 2
+      }
+    ]
   },
   "rounds": [
     {
@@ -22,6 +28,22 @@
         "question": 3,
         "nitpick": 1
       }
+    },
+    {
+      "n": 2,
+      "budgetRound": 1,
+      "mode": "full",
+      "sha": "54fbc2238396f2aeaa1d309aff647d6812e62510",
+      "counted": true,
+      "source": "review-pr",
+      "at": "2026-12-07T17:33:17.205Z",
+      "counts": {
+        "critical": 0,
+        "required": 0,
+        "suggestion": 1,
+        "question": 1,
+        "nitpick": 0
+      }
     }
   ],
   "findings": [
@@ -36,8 +58,8 @@
       "origin": "introduced",
       "round": 1,
       "sha": "f5a2a337abccdca4b80190093863015120a4ac16",
-      "state": "open",
-      "fixedIn": null,
+      "state": "fixed",
+      "fixedIn": 2,
       "reopened": 0,
       "reason": null,
       "score": null,
@@ -55,8 +77,8 @@
       "origin": "introduced",
       "round": 1,
       "sha": "f5a2a337abccdca4b80190093863015120a4ac16",
-      "state": "open",
-      "fixedIn": null,
+      "state": "fixed",
+      "fixedIn": 2,
       "reopened": 0,
       "reason": null,
       "score": null,
@@ -74,8 +96,8 @@
       "origin": "introduced",
       "round": 1,
       "sha": "f5a2a337abccdca4b80190093863015120a4ac16",
-      "state": "open",
-      "fixedIn": null,
+      "state": "fixed",
+      "fixedIn": 2,
       "reopened": 0,
       "reason": null,
       "score": null,
@@ -150,6 +172,44 @@
       "origin": "introduced",
       "round": 1,
       "sha": "f5a2a337abccdca4b80190093863015120a4ac16",
+      "state": "open",
+      "fixedIn": null,
+      "reopened": 0,
+      "reason": null,
+      "score": null,
+      "scoreReason": null,
+      "followUp": null
+    },
+    {
+      "line": 497,
+      "category": "ux",
+      "id": "R2-01",
+      "severity": "REQUIRED",
+      "path": "host-kit/tmux-window-title.sh",
+      "symbol": "cmd_prompt",
+      "title": "Windows the hub names at launch (automations, scheduled messages, worktrees, temp windows) never get a generated title, while the spec, the switch and the README name only hand-set and task names",
+      "origin": "introduced",
+      "round": 2,
+      "sha": "54fbc2238396f2aeaa1d309aff647d6812e62510",
+      "state": "open",
+      "fixedIn": null,
+      "reopened": 0,
+      "reason": "The owner wants the windows the hub names at launch (temp folder, automations and scheduled messages, worktrees) to get a generated title from their first prompt too",
+      "score": null,
+      "scoreReason": null,
+      "followUp": null
+    },
+    {
+      "line": 51,
+      "category": "ux",
+      "id": "R2-02",
+      "severity": "SUGGESTION",
+      "path": "server/src/tasks.ts",
+      "symbol": "renameInstruction",
+      "title": "The task rename instruction does not ask for the form allow_rename lets through (no quotes, ; or #), so a title with an apostrophe still prompts",
+      "origin": "introduced",
+      "round": 2,
+      "sha": "54fbc2238396f2aeaa1d309aff647d6812e62510",
       "state": "open",
       "fixedIn": null,
       "reopened": 0,

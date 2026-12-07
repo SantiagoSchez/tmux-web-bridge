@@ -10,6 +10,7 @@ A new window with Claude Code is named after its folder or its command (`claude`
 
 - On the first prompt of every new Claude Code session (a start or a `/clear`; not a resume, not a compaction after the first prompt, and not a lone command such as `/model`), the kit's `UserPromptSubmit` hook gives Claude extra context: before anything else, rename its own tmux window with a summary of what was asked (2 to 6 words, in the prompt's language, at most 30 characters, cut at a whole word), then do what was asked. Claude does it, as the agents of Trello and GitHub tasks already do; no local model and no hub call is involved.
 - The instruction is given only when the window has no pinned name or has a generated one. A name set by hand, or the launch name of a Trello or GitHub task, is never replaced.
+- The windows the hub names when it opens them, for an automation run, a scheduled message, a worktree or a «Carpeta temporal» in a space, are marked as holding a generated title from the start, so their first prompt titles them too. The owner asked for it after the first review of the pull request.
 - A generated title is marked with the window option `@name_auto`. Renaming the window by hand (the kit's `rename`, the panel's «Renombrar ventana») clears the mark, so the title is the owner's from then on. A `/clear` gives a generated title a new one.
 - When Claude does not rename, the window keeps its name and the instruction is not given again in that session.
 - A new hub setting, `HubSettings.windowTitles` (on by default), switches it off for every machine from Ajustes › Máquinas. The hub carries it to each machine's tmux as the global option `@twb_window_titles_off`, as it already does for `limitsInStatusLine`.
@@ -30,7 +31,7 @@ None. The launch names of Trello and GitHub tasks (`trello-card-launch`, `github
 
 ## Impact
 
-- **Layers**: host-kit (`host-kit/tmux-window-title.sh`, `host-kit/claude-hooks.json`, `host-kit/install.sh` (its header only), `scripts/test-window-title.sh`, `scripts/test-spaces.sh`, `host-kit/tmux-spaces.sh`); server (`shared/types.ts`, `server/src/settings.ts`, `server/src/host.ts`, `server/src/index.ts`, `server/src/actions.ts`); web (`web/src/components/Settings.tsx`).
+- **Layers**: host-kit (`host-kit/tmux-window-title.sh`, `host-kit/claude-hooks.json`, `scripts/test-window-title.sh`, `scripts/test-spaces.sh`, `host-kit/tmux-spaces.sh`); server (`shared/types.ts`, `server/src/settings.ts`, `server/src/host.ts`, `server/src/index.ts`, `server/src/actions.ts`, `server/src/tasks.ts`); web (`web/src/components/Settings.tsx`).
 - **External services**: none. Claude Code's hook contract (`UserPromptSubmit` with `hookSpecificOutput.additionalContext`, `SessionStart`'s `source`) is the only outside interface used.
 - **Contracts**:
   - Shared type: a new field `HubSettings.windowTitles: boolean`, read and written over the existing `settings` websocket message. No new REST route, message or job payload.

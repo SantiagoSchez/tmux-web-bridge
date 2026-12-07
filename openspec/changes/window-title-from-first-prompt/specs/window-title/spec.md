@@ -79,6 +79,34 @@ The instruction SHALL be given only for a window whose name is not pinned, or wh
 - **WHEN** its Claude Code session gets its first prompt
 - **THEN** the kit adds no instruction to rename
 
+### Requirement: A window the panel names when it opens it is titled too
+
+A window the hub opens with a name of its own choosing SHALL be marked as holding a generated title from the start, so the first prompt of its new session gives it a title as for a window with no pinned name: the window of an automation run, of a scheduled message, of a worktree opened or created from the panel, and of a «Carpeta temporal» opened in a space. A name typed by the owner for a new window, and the window of a Trello or GitHub task, SHALL NOT be marked.
+
+#### Scenario: An automation run
+
+- **GIVEN** an automation named «Revisión diaria» that launches «revisa los PR abiertos y dime cuáles están bloqueados»
+- **WHEN** it runs, and its Claude Code session gets that prompt
+- **THEN** the window opens as «Revisión diaria», and Claude receives the instruction to rename it
+
+#### Scenario: A worktree opened from the panel
+
+- **GIVEN** an existing worktree «feat-login» opened from «Nuevo espacio»
+- **WHEN** the owner sends the first prompt of its Claude Code session
+- **THEN** Claude receives the instruction to rename the window «feat-login»
+
+#### Scenario: A temporary folder in a space
+
+- **GIVEN** a «Carpeta temporal» opened as a window of an open space, named «tmp-a1b2»
+- **WHEN** the owner sends the first prompt of its Claude Code session
+- **THEN** Claude receives the instruction to rename the window
+
+#### Scenario: A name typed for a new window
+
+- **GIVEN** a window opened with «Nueva ventana» and the name «deploy» typed by the owner
+- **WHEN** a Claude Code session in it gets its first prompt
+- **THEN** Claude receives no instruction to rename, and the window keeps «deploy»
+
 ### Requirement: Renaming by hand makes a generated title the owner's
 
 Renaming a window by hand, from the kit's rename command or from the panel's «Renombrar ventana», SHALL make its name the owner's: a later new session in that window SHALL NOT replace it. Clearing the name by hand SHALL give the window back its automatic name, and with it the next new session's title.

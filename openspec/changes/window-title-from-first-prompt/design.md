@@ -55,7 +55,7 @@ What exists today:
 
 ### D5. A manual rename clears `@name_auto`
 
-**Decision:** The two places that rename an existing window by hand unset `@name_auto` in both of their branches: `cmd_rename` of the kit and the `renameWindow` action of `server/src/actions.ts`. The other sites that set `@name_pinned` name a window they have just created, which never holds `@name_auto`: they stay as they are. One more site pins existing windows: `tmux-spaces.sh` saves the pinned windows with tmux-resurrect (`resurrect-save`, `pinned-windows.tsv`) and pins them again after a restore. It saves `@name_auto` as a third column and sets it again, so a generated title is still one after tmux restarts; a file saved by an older kit has no third column and restores every window as pinned by hand, as before. The audit of every site is a task.
+**Decision:** The two places that rename an existing window by hand unset `@name_auto` in both of their branches: `cmd_rename` of the kit and the `renameWindow` action of `server/src/actions.ts`. The other sites that set `@name_pinned` name a window they have just created: D9 says which of them also set `@name_auto`. One more site pins existing windows: `tmux-spaces.sh` saves the pinned windows with tmux-resurrect (`resurrect-save`, `pinned-windows.tsv`) and pins them again after a restore. It saves `@name_auto` as a third column and sets it again, so a generated title is still one after tmux restarts; a file saved by an older kit has no third column and restores every window as pinned by hand, as before. The audit of every site is a task.
 
 ### D6. The setting travels as the global tmux option `@twb_window_titles_off`
 
@@ -76,6 +76,20 @@ What exists today:
 **Alternatives:** a kit command (`tmux-window-title.sh title <text>`) with a rule granting it, which keeps a rule with the clone's path, a marker and the uninstall logic; or no automatic permission at all, which shows a prompt on every new session. The owner chose the hook.
 
 **Consequences:** The task agents of Trello and GitHub, which run the same command, stop asking too. A title with `#`, `;` or a quote is not refused: Claude Code asks for permission as before, and the instruction asks for titles without them.
+
+### D9. The hub marks the windows it names at launch as generated titles
+
+**Context:** After the first review, the owner asked that the windows the hub names when it opens them also get a title from their first prompt: their name is the hub's choice (an automation's or a scheduled message's name, a worktree's folder, `tmp-<suffix>`), not one typed for that window.
+
+**Decision:** Those sites set `@name_auto 1` next to `@name_pinned 1`, before Claude starts, so the kit treats the window as one holding a generated title:
+
+- `launchTask` (`server/src/tasks.ts`) when it is called without `opts.item`: automation runs, scheduled messages and the panel's «Nuevo worktree». The tasks of the «Tareas» board always pass their card or issue, and keep their window pinned without the mark.
+- `openWorktree` (`server/src/actions.ts`), in both of its branches (a new space, a window of an open space).
+- `tempSpace` in an open space, in the same `set-option` that writes `@twb_temp`. As a new space its window is not pinned, so it already gets a title.
+
+`newWindow` with a typed name, `openSpace` and `folderWindow` on their own, and the task windows keep only the pin.
+
+**Consequences:** The list shows these names without the pinned colour from the start (D7). An automation whose window should keep its name has to be renamed by hand, or the switch turned off.
 
 ## Flow
 

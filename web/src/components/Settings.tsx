@@ -407,7 +407,7 @@ function MachineWideSettings() {
       {s && (
         <Toggle
           title="Título de las ventanas a partir del primer prompt"
-          desc="Con el primer mensaje de cada sesión nueva de Claude Code (al empezar o tras /clear), Claude pone a su ventana un título corto con lo que le pides. Nunca cambia un nombre que hayas puesto tú ni el de una tarea de Trello o GitHub. Una máquina con un kit anterior no lo hace hasta que lo actualices."
+          desc="Con el primer mensaje de cada sesión nueva de Claude Code (al empezar o tras /clear), Claude pone a su ventana un título corto con lo que le pides. También las que abre el panel con nombre propio (una automatización, un mensaje programado, un worktree o una carpeta temporal). Nunca cambia un nombre que hayas puesto tú a la ventana ni el de una tarea de Trello o GitHub. Una máquina con un kit anterior no lo hace hasta que lo actualices."
           on={s.windowTitles}
           onChange={(on) => hub.send({ t: 'settings', settings: { windowTitles: on } })}
         />

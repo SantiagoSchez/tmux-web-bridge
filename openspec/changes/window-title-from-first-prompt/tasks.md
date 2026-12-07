@@ -92,6 +92,11 @@
     - The four kit tests, `pnpm --filter server test` (1004 pass) and both typechecks pass; `ka docs-check`, `ka features-check`, `openspec validate` and `pnpm boundaries` pass. `/opsx:verify`: no critical issue; one warning fixed, the sentence of `docs/FEATURES.md` on task windows that still proposed the `Bash(tmux rename-window:*)` rule. The mutations of `allow_rename` (a prefix rule, any tool) make the negative cases fail.
 - [x] 9.3 Open the pull request with `/ka:commit --pr`.
 - [ ] 9.4 Run `/ka:review-pr` in rounds, recording each with `ka review-rounds record <file> --pr <number>`, until `ka review-rounds gate` passes and the pending suggestions have gone through `ka-evaluator`.
+  - Round 1 of PR #171 at 54fbc22 (full): R1-01, R1-02 and R1-03 resolved; R2-01 QUESTION (the windows the hub names at launch never get a title) escalated with the owner's answer: they go through the same flow; R2-02 SUGGESTION waits for the evaluator. The budget was reset for the scope change; the next round is a full review.
+  - [x] 9.4.1 Add the failing assertions (spec «A window the panel names when it opens it is titled too»): in `server/src/ext.test.ts`, a launch without an item sets `@name_auto 1` on its pane before the `send-keys` that starts Claude, and a launch with a card does not; in `server/src/actions.test.ts`, `openWorktree` sets it in both branches, and `newWindow` with a typed name does not; in `server/src/temp.test.ts`, the `set-option` of a temp window in a space also sets it.
+  - [x] 9.4.2 Implement design D9 in `launchTask` (`server/src/tasks.ts`), `openWorktree` and `tempSpace` (`server/src/actions.ts`), and update their doc comments.
+  - [x] 9.4.3 Update the switch's text in `web/src/components/Settings.tsx`, the README feature line and the changelog entry: the windows the panel names when it opens them are titled too; a name typed for the window and a task's name are not.
+  - [x] 9.4.4 Run the server tests and typecheck, the web typecheck and the host-kit tests, `/opsx:verify`, and commit with `/ka:commit`.
 
 ## 10. Update the feature catalogue
 <!-- ka-step: 7 -->
