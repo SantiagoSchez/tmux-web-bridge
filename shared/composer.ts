@@ -43,28 +43,24 @@ export function uploadedName(path: string): string | null {
   return path.slice(UPLOAD_DIR.length + 1).replace(UPLOAD_PREFIX, '');
 }
 
-/** How the composer draws an attachment marker: the icon of its type, its text, and an upload's whole path for the hover. */
+/**
+ * How the composer draws an attachment: the icon of its type and its text, with what its preview and
+ * the viewer open: an upload's whole path, or the N of `[Image #N]` (the image Claude Code saved).
+ */
 export interface MarkerView {
   type: FileType;
   label: string;
   path?: string;
+  image?: number;
 }
 
 /** `[Image #N]` as an image and `[Pasted text #N …]` as a file, with their text; an uploaded path by its file's name. */
 export function markerView(marker: string): MarkerView {
   const name = uploadedName(marker);
   if (name !== null) return { type: fileType(name), label: name, path: marker };
-  return { type: marker.startsWith('[Image #') ? 'image' : 'file', label: marker };
-}
-
-/**
- * Where the composer's text starts after the markers (as `findInputBox` gives them), in a text area
- * `textCols` columns wide: each marker takes its icon's two columns, its label and a space. Taking the
- * whole row or more, they get a row of their own, and the text starts on the next one.
- */
-export function markerLayout(markers: string[], textCols: number): { cols: number; ownRow: boolean } {
-  const cols = markers.reduce((n, m) => n + 2 + [...markerView(m).label].length + 1, 0);
-  return { cols, ownRow: cols > 0 && cols >= textCols };
+  const image = /^\[Image #(\d+)\]$/.exec(marker);
+  if (image) return { type: 'image', label: marker, image: Number(image[1]) };
+  return { type: 'file', label: marker };
 }
 
 /** The longest text the composer sends at once; the hub refuses a longer one. */
@@ -84,6 +80,8 @@ export interface InputBox {
   markers: string[];
   /** What follows the markers: a row as long as the wrap width runs on into the next one, any other row ends a line. */
   text: string;
+  /** The columns of a row of its text, where Claude Code wraps (Infinity in the older form, which does not say). */
+  wrap: number;
   /**
    * Set when this is not the input box but a question's free-text option, the one the cursor is on:
    * what is sent there answers the question. `multi`: a multiple-choice question. `question`: the
@@ -94,14 +92,25 @@ export interface InputBox {
 }
 
 const RULE = /^─{10,}$/;
-const MARKER = new RegExp(`^(\\[Image #\\d+\\]|\\[Pasted text #\\d+(?: \\+\\d+ lines?)?\\]|${UPLOAD_DIR.replace(/[/.]/g, '\\$&')}/\\S+)\\s*`);
+// An uploaded name holds only [\w.-] (uploadName), so a path ends where a placeholder starts on the next row.
+// Claude Code may wrap a placeholder at its own spaces (one glued to a path has no other place to): a shorter row
+// leaves the space as a line break, a full row drops it. \s? takes all three.
+const MARKER_BODY = `\\[Image\\s?#\\d+\\]|\\[Pasted\\s?text\\s?#\\d+(?:\\s?\\+\\d+\\s?lines?)?\\]|${UPLOAD_DIR.replace(/[/.]/g, '\\$&')}/[\\w.-]+`;
+
+/** A marker as Claude Code writes it: a placeholder wrapped at its spaces has them back. */
+function markerText(m: string): string {
+  const p = /^\[(Image|Pasted\s?text)\s?#(\d+)(?:\s?\+(\d+)\s?(lines?))?\]$/.exec(m);
+  if (!p) return m;
+  return p[1] === 'Image' ? `[Image #${p[2]}]` : `[Pasted text #${p[2]}${p[3] ? ` +${p[3]} ${p[4]}` : ''}]`;
+}
+const MARKER = new RegExp(`^(${MARKER_BODY})\\s*`);
 
 /** The markers at the start of the box's text, and what follows them. */
 function splitMarkers(all: string): { markers: string[]; text: string } {
   const markers: string[] = [];
   let rest = all;
   for (let m = MARKER.exec(rest); m; m = MARKER.exec(rest)) {
-    markers.push(m[1]);
+    markers.push(markerText(m[1]));
     rest = rest.slice(m[0].length);
   }
   return { markers, text: rest.trimEnd() };
@@ -117,7 +126,7 @@ function box(top: number, lines: string[], left: number, right: number, wrap = I
     const line = l.trimEnd();
     all += i === 0 || [...lines[i - 1].trimEnd()].length >= wrap ? line : `\n${line}`;
   });
-  return { top, height: lines.length, left, right, ...splitMarkers(all.trim()) };
+  return { top, height: lines.length, left, right, wrap, ...splitMarkers(all.trim()) };
 }
 
 /**
@@ -168,6 +177,212 @@ export function findInputBox(rows: string[]): InputBox | null {
   return null;
 }
 
+/** A cell of a pane's screen, relative to the pane. */
+export interface Cell {
+  row: number;
+  col: number;
+}
+
+/** An attachment marker of the box: where it starts and ends in the box's joined text, and the cells of its first and last character. */
+export interface MarkerSpan {
+  marker: string;
+  start: number;
+  end: number;
+  first: Cell;
+  last: Cell;
+}
+
+/**
+ * The attachments of a box (`findInputBox`) on the pane's rows, for removing one (`seekKeys`,
+ * `afterMarker`). `text` is the box's text as Claude Code's cursor walks it: a row as long as the wrap
+ * width runs on into the next, a shorter one is followed by a space (the one a path keeps, or the blank
+ * cells a placeholder too wide for the row leaves; the screen cannot tell them apart). `rowStart` gives
+ * where each row of the box starts in it.
+ */
+export interface MarkerSpans {
+  box: InputBox;
+  spans: MarkerSpan[];
+  text: string;
+  rowStart: Map<number, number>;
+}
+
+/** The markers are ASCII and `❯` is one cell wide, so in the box's rows a character is a cell. */
+export function markerSpans(box: InputBox, rows: string[]): MarkerSpans | null {
+  let text = '';
+  const cells: (Cell | null)[] = [];
+  const rowStart = new Map<number, number>();
+  let previous = -1;
+  for (let i = 0; i < box.height; i++) {
+    const row = box.top + i;
+    const raw = rows[row] ?? '';
+    const line = (box.right ? raw.trimEnd().slice(box.left, -1) : raw.slice(box.left)).trimEnd();
+    if (i > 0 && previous < box.wrap) {
+      text += ' ';
+      cells.push(null);
+    }
+    rowStart.set(row, text.length);
+    for (let j = 0; j < line.length; j++) cells.push({ row, col: box.left + j });
+    text += line;
+    previous = line.length;
+  }
+  const spans: MarkerSpan[] = [];
+  const marker = new RegExp(`(${MARKER_BODY})\\s*`, 'y');
+  marker.lastIndex = text.length - text.trimStart().length;
+  for (let m = marker.exec(text); m; m = marker.exec(text)) {
+    const start = m.index;
+    const end = start + m[1].length;
+    const first = cells[start];
+    const last = cells[end - 1];
+    if (!first || !last) return null;
+    spans.push({ marker: markerText(m[1]), start, end, first, last });
+  }
+  return spans.map((s) => s.marker).join('\n') === box.markers.join('\n') ? { box, spans, text, rowStart } : null;
+}
+
+/** Where Claude Code's cursor is in the box's text: before the character of its cell, past the last one by the blank cells it is beyond it. */
+function cursorIndex(a: MarkerSpans, cursor: Cell): number | null {
+  const start = a.rowStart.get(cursor.row);
+  if (start === undefined || cursor.col < a.box.left) return null;
+  return start + cursor.col - a.box.left;
+}
+
+/** The steps of the cursor from `from` to `to` (from ≤ to): a placeholder is one, any other character or blank one each. */
+function steps(a: MarkerSpans, from: number, to: number): number {
+  let n = 0;
+  for (let i = from; i < to; i++) {
+    const placeholder = a.spans.find((s) => s.start === i && s.marker.startsWith('['));
+    if (placeholder) i = placeholder.end - 1;
+    n++;
+  }
+  return n;
+}
+
+/**
+ * The arrow keys that take Claude Code's cursor right after the attachment at `index`, as the box's
+ * text counts them (one step may be off where a row ends early: `afterMarker` checks it before anything
+ * is deleted); null for a cursor outside the box.
+ */
+export function seekKeys(a: MarkerSpans, cursor: Cell | null, index: number): string | null {
+  const span = a.spans[index];
+  const at = cursor && cursorIndex(a, cursor);
+  if (!span || at === null || at === undefined) return null;
+  return at >= span.end ? keySeq('left').repeat(steps(a, span.end, at)) : keySeq('right').repeat(steps(a, at, span.end));
+}
+
+/** Claude Code's cursor is right after the attachment at `index`: on the next cell of its last character's row, or the next row's first when it ends its row. */
+export function afterMarker(a: MarkerSpans, index: number, cursor: Cell | null): boolean {
+  const last = a.spans[index]?.last;
+  if (!last || !cursor) return false;
+  const endsRow = last.col === a.box.left + a.box.wrap - 1;
+  return endsRow ? cursor.row === last.row + 1 && cursor.col === a.box.left : cursor.row === last.row && cursor.col === last.col + 1;
+}
+
+/** With the cursor right after it, the keys that delete an attachment (a Backspace for a placeholder, one per character of a path) and take the cursor back to the end of the box. */
+export function eraseKeys(marker: string): string {
+  return keySeq('backspace').repeat(marker.startsWith('[') ? 1 : [...marker].length) + keySeq('end');
+}
+
+/** The longest a seek lasts from its first key, and an erase from its Backspaces (D2 and D3 of the composer's attachments). */
+export const REMOVAL_MS = 2000;
+/** The longest an erase holds while the box still shows the markers it had before its Backspaces: a screen that has not caught up with them (D3). */
+export const ERASE_WAIT_MS = 10_000;
+/** A cursor that has moved is looked at once it has stayed this long on a cell. */
+export const SEEK_QUIET_MS = 80;
+/** The seeks a removal sends before it gives up. */
+export const SEEK_TRIES = 4;
+
+/** What a removal sees on each redraw: the pane on screen, its box's markers, their cells (null when unreadable) and Claude Code's cursor. */
+export interface RemovalScreen {
+  pane: string;
+  markers: string[];
+  spans: MarkerSpans | null;
+  cursor: Cell | null;
+}
+
+/**
+ * A removal of an attachment on its way: its pane, the marker and its place, the box's markers when it
+ * started, when it started, when its Backspaces went (or it gave up: `gaveUp`), the seeks sent, where the
+ * cursor was at the last one, and where and since when it was last seen.
+ */
+export interface Removal {
+  pane: string;
+  marker: string;
+  index: number;
+  before: string[];
+  started: number;
+  erasedAt: number | null;
+  gaveUp: boolean;
+  tries: number;
+  from: Cell | null;
+  seen: Cell | null;
+  seenAt: number;
+}
+
+/**
+ * What a step of a removal leaves: its next state (null once it is over), the keys to send now, in how many
+ * ms to look again without a redraw, and, on the step that ends it, whether the box showed the attachment gone.
+ */
+export interface RemovalStep {
+  removal: Removal | null;
+  send: string;
+  wait: number | null;
+  gone: boolean;
+}
+
+const sameCell = (a: Cell | null, b: Cell | null) => a?.row === b?.row && a?.col === b?.col;
+
+/** A removal of the attachment at `index`, asked by the composer that showed `marker` there; null when the screen holds another one. */
+export function startRemoval(s: RemovalScreen | null, index: number, marker: string, now: number): Removal | null {
+  if (!s || s.markers[index] !== marker) return null;
+  return { pane: s.pane, marker, index, before: s.markers, started: now, erasedAt: null, gaveUp: false, tries: 0, from: null, seen: s.cursor, seenAt: now };
+}
+
+/**
+ * A step of a removal, on each redraw and when its wait runs out. No seek is sent while the last one may
+ * be on its way: it went in one write, so the step waits until the cursor has moved and stayed
+ * SEEK_QUIET_MS on a cell. Then it deletes when the cursor is right after the marker, or seeks again, up to
+ * SEEK_TRIES. It gives up with End, having deleted nothing, when the cursor has not moved REMOVAL_MS after
+ * the start, a seek would send nothing, or the marker is no longer at its place; it then still holds its
+ * place for REMOVAL_MS, as End may be on its way. After the Backspaces it ends once the box shows its
+ * markers less that one, or REMOVAL_MS after them; while the box still shows the markers it had before
+ * them, up to ERASE_WAIT_MS after them. Another pane on screen ends it with nothing sent. Only an end on
+ * a box that was read (its spans not null) showing its markers less that one is `gone`: what waits for
+ * the removal goes only then.
+ */
+export function removalStep(r: Removal, s: RemovalScreen | null, now: number): RemovalStep {
+  if (s && s.pane !== r.pane) return { removal: null, send: '', wait: null, gone: false };
+  if (r.erasedAt !== null) {
+    const shown = s?.markers.join('\n');
+    // Only a box that was read shows it gone: a redraw without one has no markers either.
+    const done = !r.gaveUp && !!s?.spans && shown === r.before.filter((_, i) => i !== r.index).join('\n');
+    // The box as it was before the Backspaces: the screen has not caught up with them yet.
+    const stale = !r.gaveUp && shown === r.before.join('\n');
+    const left = r.erasedAt + (stale ? ERASE_WAIT_MS : REMOVAL_MS) - now;
+    if (done || left <= 0) return { removal: null, send: '', wait: null, gone: done };
+    return { removal: r, send: '', wait: left, gone: false };
+  }
+  const giveUp: RemovalStep = { removal: { ...r, erasedAt: now, gaveUp: true }, send: keySeq('end'), wait: REMOVAL_MS, gone: false };
+  const left = r.started + REMOVAL_MS - now;
+  if (left <= 0) return giveUp;
+  const next = { ...r };
+  const cursor = s?.cursor ?? null;
+  if (!sameCell(cursor, r.seen)) {
+    next.seen = cursor;
+    next.seenAt = now;
+  }
+  if (r.tries > 0) {
+    if (!next.seen || sameCell(next.seen, r.from)) return { removal: next, send: '', wait: left, gone: false };
+    const quiet = now - next.seenAt;
+    if (quiet < SEEK_QUIET_MS) return { removal: next, send: '', wait: Math.min(SEEK_QUIET_MS - quiet, left), gone: false };
+  }
+  const spans = s?.spans;
+  if (!s || !spans || spans.spans[r.index]?.marker !== r.marker) return giveUp;
+  if (afterMarker(spans, r.index, s.cursor)) return { removal: { ...next, erasedAt: now }, send: eraseKeys(r.marker), wait: REMOVAL_MS, gone: false };
+  const keys = next.tries < SEEK_TRIES ? seekKeys(spans, s.cursor, r.index) : null;
+  if (!keys) return giveUp;
+  return { removal: { ...next, tries: next.tries + 1, from: s.cursor, seen: s.cursor, seenAt: now }, send: keys, wait: left, gone: false };
+}
+
 /** What decides whether the composer shows over a pane. */
 export interface ComposerState {
   /** The device's preference «Campo de texto propio». */
@@ -194,7 +409,7 @@ function answerBox(rows: string[], menu: ChoiceMenu, option: MenuOption): InputB
     .filter(Boolean)
     .join(' ');
   const question = rows.slice(0, menu.options[0].top).findLast((r) => r.trim())?.trim() ?? '';
-  return { top: option.top, height: option.height, left: option.left, right: 0, markers: [], text, answer: { multi: option.checked !== undefined, question } };
+  return { top: option.top, height: option.height, left: option.left, right: 0, wrap: Infinity, markers: [], text, answer: { multi: option.checked !== undefined, question } };
 }
 
 /**
@@ -316,10 +531,15 @@ export interface ComposerKeyContext {
   touch: boolean;
   /** The bytes of the tmux prefix of the pane's machine (Ctrl+B: `\x02`), which always goes to tmux. */
   prefix: string;
+  /** Claude Code's box holds attachment markers: Backspace from the empty composer removes the last one. */
+  attachments: boolean;
 }
 
-/** Send with Enter (when Claude Code takes it), paste without Enter, send the bytes to the terminal, or let the textarea have the key. */
-export type ComposerKey = { kind: 'send' } | { kind: 'paste' } | { kind: 'terminal'; seq: string } | { kind: 'keep' };
+/**
+ * Send with Enter (when Claude Code takes it), paste without Enter, send the bytes to the terminal, remove
+ * the box's last attachment (`TerminalView` seeks and deletes it), or let the textarea have the key.
+ */
+export type ComposerKey = { kind: 'send' } | { kind: 'paste' } | { kind: 'terminal'; seq: string } | { kind: 'remove' } | { kind: 'keep' };
 
 const KEEP: ComposerKey = { kind: 'keep' };
 const terminal = (seq: string): ComposerKey => ({ kind: 'terminal', seq });
@@ -356,8 +576,9 @@ export function endsPrefixHold(data: string): boolean {
  * Shift+Tab and Ctrl with a letter go to the terminal, so Claude Code still gets its keys; off a
  * Mac, Ctrl keeps the editing keys (`keepsCtrl`), on a Mac Cmd has them and every Ctrl+letter goes,
  * Ctrl+V included (Claude Code reads the Mac's clipboard). ↑, ↓ and Backspace go only from an empty
- * composer: ↑ and ↓ never when repeating, the history one press at a time; a held Backspace goes on
- * after the composer's text, deleting the attachment markers one by one. The machine's tmux prefix always goes, before the Ctrl keys the composer keeps (`ctrlSeq`).
+ * composer: ↑ and ↓ never when repeating, the history one press at a time; Backspace, held too, removes
+ * the box's last attachment whole (one at a time: `TerminalView` drops a removal asked while one runs),
+ * and is a Backspace for the terminal when the box holds none. The machine's tmux prefix always goes, before the Ctrl keys the composer keeps (`ctrlSeq`).
  */
 export function composerKey(e: ComposerKeyEvent, c: ComposerKeyContext): ComposerKey {
   if (e.isComposing || e.metaKey) return KEEP;
@@ -371,7 +592,7 @@ export function composerKey(e: ComposerKeyEvent, c: ComposerKeyContext): Compose
   if (e.key === 'Escape') return terminal(keySeq('esc'));
   if (e.key === 'Tab' && !e.ctrlKey && !e.altKey) return terminal(keySeq(e.shiftKey ? 'shiftTab' : 'tab'));
   if (c.empty && !e.ctrlKey && !e.altKey && !e.shiftKey) {
-    if (e.key === 'Backspace') return terminal(keySeq('backspace'));
+    if (e.key === 'Backspace') return c.attachments ? { kind: 'remove' } : terminal(keySeq('backspace'));
     if (e.repeat) return KEEP;
     if (e.key === 'ArrowUp') return terminal(keySeq('up'));
     if (e.key === 'ArrowDown') return terminal(keySeq('down'));

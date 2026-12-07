@@ -1967,7 +1967,7 @@ body.list-dragging * {
   display: flex;
   align-items: flex-end;
   line-height: var(--cell-h);
-  /* Attachments wider than the composer stop at its right edge instead of widening the page; the rule above stays. */
+  /* Nothing in it widens the page past its right edge; the rule and the attachments above it stay (the clip is sideways only). */
   overflow-x: clip;
 }
 /* The terminal keeps the keyboard after the tmux prefix: the keys go to tmux, not here. Only the content
@@ -2013,44 +2013,98 @@ body.list-dragging * {
   line-height: inherit;
   caret-color: var(--mauve);
 }
-.composer-markers {
+/*
+  The attachments of Claude Code's box: a row right above the composer, its text starting where the
+  composer's does, over the box's top rule, growing upward when they wrap. Each opens its file with a click or a tap, and goes with its X.
+*/
+.composer-attachments {
   position: absolute;
-  top: 0;
   left: 0;
-  color: var(--subtext0);
-  pointer-events: none;
-  white-space: pre;
+  bottom: 100%;
+  box-sizing: border-box;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0 1ch;
+  background: inherit;
 }
-/* With a mouse the attachments take the hover, for an upload's whole path; a touch goes through them, to the text. */
-@media (hover: hover) and (pointer: fine) {
-  .composer-markers {
-    pointer-events: auto;
-    cursor: text;
-  }
-}
-/* An attachment's icon takes exactly two columns, as the composer counts them for the text's indent. */
-/* Ten columns of the composer's font, measured for the markers' layout; never seen. */
-.composer-probe {
-  position: absolute;
-  visibility: hidden;
-  white-space: pre;
-  pointer-events: none;
-}
-.composer-marker-icon {
+.composer-attachment {
   display: inline-flex;
   align-items: center;
-  width: 2ch;
+  max-width: 100%;
+  min-width: 0;
   height: var(--cell-h);
-  vertical-align: top;
+  color: var(--subtext0);
 }
-.composer-marker-icon svg {
+.composer-attachment-open {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5ch;
+  min-width: 0;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  line-height: inherit;
+}
+button.composer-attachment-open {
+  cursor: pointer;
+  touch-action: manipulation;
+}
+button.composer-attachment-open:hover .composer-attachment-label {
+  color: var(--text);
+  text-decoration: underline;
+}
+.composer-attachment-open .type-icon svg {
   width: 1.15em;
   height: 1.15em;
 }
+.composer-attachment-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: pre;
+}
+.composer-attachment-x {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 2ch;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  color: var(--overlay1);
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.composer-attachment-x:hover {
+  background: var(--surface0);
+  color: var(--red);
+}
+.composer-attachment-x svg {
+  width: 0.9em;
+  height: 0.9em;
+}
+/* A finger needs a whole target: each attachment and its X as tall as the panel's other touch targets. */
+@media (pointer: coarse) {
+  /* Clear of the send button's tap extension (below), which reaches past the composer upwards. */
+  .composer-attachments {
+    bottom: calc(100% + max(0px, 32px - var(--cell-h)));
+  }
+  .composer-attachment {
+    height: var(--tap);
+  }
+  .composer-attachment-x {
+    width: var(--tap);
+  }
+}
 .composer-send {
-  /* Above the attachments, which may reach under it. */
-  position: relative;
-  z-index: 1;
   flex: none;
   align-self: flex-end;
   width: calc(var(--cell-h) * 1.6);
@@ -2759,6 +2813,42 @@ body.list-dragging * {
 }
 .menu-item.danger .menu-icon {
   color: inherit;
+}
+/*
+ * A file's type in its own colour of the theme (TypeIcon), in the explorer, «Ficheros cambiados» and the
+ * composer's attachments: the page lightly filled, its mark drawn, so no type is told by its colour alone.
+ */
+.type-icon {
+  display: inline-flex;
+  color: var(--overlay1);
+}
+.menu-icon .type-icon {
+  display: flex;
+  justify-content: center;
+}
+.type-icon .type-page {
+  fill: color-mix(in srgb, currentColor 18%, transparent);
+}
+.type-image {
+  color: var(--mauve);
+}
+.type-video {
+  color: var(--peach);
+}
+.type-audio {
+  color: var(--teal);
+}
+.type-pdf {
+  color: var(--red);
+}
+.type-markdown {
+  color: var(--blue);
+}
+.type-code {
+  color: var(--green);
+}
+.type-archive {
+  color: var(--yellow);
 }
 .text-input {
   width: 100%;

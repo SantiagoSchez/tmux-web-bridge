@@ -70,14 +70,15 @@ From there the path is shared:
 ka review-rounds gate                no open blocker on the reviewed commit, then ka pr-check (process
                                      failures are fixed with no new round); suggestions scored, follow-ups offered
 /ka:update-features      when a requirement changed, then commit
-human review                         a person reviews (findings reopen the loop above), or the user takes it as good
+human review                         a person reviews (findings reopen the loop above), or the user takes it as good;
+                                     when the branch deploys the hub, the agent first offers to deploy it there
 /opsx:archive                        after the approval, always merging the deltas; ka pr-check --archived,
                                      then commit the archive moves
 the agent merges                     into master
 post-merge actions                   the project's own (pullRequests.afterMerge), in order, once the merge shows on the platform
 ```
 
-This repository has a single developer, its owner: when step 8 of the mandatory task steps asks who reviews the pull request, the reviewer is the owner, or the owner takes it as good. The agent then merges with `gh pr merge <n> --squash --delete-branch`, and the pull request's English title becomes the squash commit's subject. The [release standards](./release-standards.md) hold the deployment and release steps.
+This repository has a single developer, its owner: when step 9 of the mandatory task steps asks who reviews the pull request, the reviewer is the owner, or the owner takes it as good. Before asking, when the branch deploys the hub, the agent offers to deploy it there so the owner can try it, as [Trying a branch before the merge](./release-standards.md#trying-a-branch-before-the-merge) says; a task of every `tasks.md` carries the offer. The agent then merges with `gh pr merge <n> --squash --delete-branch`, and the pull request's English title becomes the squash commit's subject. The [release standards](./release-standards.md) hold the deployment and release steps.
 
 `/opsx:explore` only thinks: it reads code and compares approaches, and never writes application code. `/opsx:continue` creates the next artifact of a new change; it never amends existing artifacts. Review findings and late change requests are applied by editing the artifacts directly, then re-implementing, so the archived spec always matches the code. The detail of each gate lives in the [mandatory task steps](../../.claude/rules/ka-mandatory-steps.md).
 
