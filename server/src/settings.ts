@@ -24,6 +24,7 @@ export const DEFAULT_GLOSSARY = [
 
 const DEFAULTS: HubSettings = {
   limitsInStatusLine: true,
+  windowTitles: true,
   machineStatsShow: ALL_STATS_SHOWN,
   machineStatsInterval: 5,
   soloSpaces: true,
@@ -183,6 +184,7 @@ export class SettingsStore extends EventEmitter {
   update(patch: Partial<HubSettings>): void {
     const next = { ...this.state };
     if (typeof patch.limitsInStatusLine === 'boolean') next.limitsInStatusLine = patch.limitsInStatusLine;
+    if (typeof patch.windowTitles === 'boolean') next.windowTitles = patch.windowTitles;
     if (patch.machineStatsShow !== undefined) next.machineStatsShow = sanitizeStatsShow(patch.machineStatsShow, next.machineStatsShow);
     if (isStatsInterval(patch.machineStatsInterval)) next.machineStatsInterval = patch.machineStatsInterval;
     if (typeof patch.soloSpaces === 'boolean') next.soloSpaces = patch.soloSpaces;

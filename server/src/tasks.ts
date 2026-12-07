@@ -198,7 +198,8 @@ export async function targetFolder(host: HostMonitor, machine: MachineFolders, t
  * worktree is prepared on the machine first, from origin/<base> when `base` is given (see
  * worktree-base.ts), and nothing opens if that fails. With `opts.item`, a task on a work item
  * (a Trello card, a GitHub issue), the agent is first asked to rename its window after it (see
- * renameInstruction).
+ * renameInstruction); without one, a named window is marked as a generated title (@name_auto),
+ * which the kit replaces with a summary of the first prompt.
  */
 export async function launchTask(
   host: HostMonitor,
@@ -265,6 +266,9 @@ export async function launchTask(
     pane = (await run(args)).trim();
     if (name) await run(['set-option', '-w', '-t', pane, '@name_pinned', '1']);
   }
+  // A name the hub chose (an automation's, a scheduled message's, a worktree's), not a card's or
+  // an issue's: marked as a generated title before Claude starts, so its first prompt titles it.
+  if (name && !opts.item) await run(['set-option', '-w', '-t', pane, '@name_auto', '1']);
   // The item was read while the worktree was prepared: waiting for it only now keeps the launch as long as the slower of the two.
   const item = opts.item ? await opts.item : null;
   // Typed into the window's shell, as «Nuevo espacio» does: quitting claude leaves you there.

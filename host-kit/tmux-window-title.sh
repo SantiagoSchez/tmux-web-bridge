@@ -18,6 +18,9 @@
 #   tmux-window-title.sh start [nombre]        inicio de Claude: estado claude + session_id (JSON por stdin);
 #                                              tras compactar conserva el estado que tenía
 #   tmux-window-title.sh tool <pre|post> [nombre]  Claude usa una herramienta (JSON por stdin): 🔨
+#   tmux-window-title.sh prompt [nombre]       mensaje tuyo a Claude (JSON por stdin): 🔨 y, si es el
+#                                              primero de una sesión nueva, le pide titular la ventana
+#                                              (imprime el JSON del hook UserPromptSubmit)
 #   tmux-window-title.sh context               inicio de Claude: le pide las rutas como enlaces
 #                                              (imprime el JSON del hook SessionStart)
 #   tmux-window-title.sh focus <pane-id>       el panel recibe foco: ✅ pasa a 🤖
@@ -45,6 +48,11 @@
 # del panel: tmux da la del grupo de procesos en primer plano, que es la del shell que lanzó
 # a Claude cuando ese shell no tiene control de trabajos (zsh -c 'claude …'), y no se mueve
 # cuando Claude entra en un worktree. Vive y se va con @claude_session.
+# Título de la ventana: una sesión nueva de Claude (startup o /clear) deja el panel pendiente
+# de título en $STATE_DIR/<panel>.title. Su primer prompt (prompt) le pide a Claude que
+# renombre su ventana con un resumen, salvo que la ventana tenga un nombre fijado a mano o
+# por una tarea, o que el panel web lo haya apagado (@twb_window_titles_off). La ventana queda
+# fijada y marcada con @name_auto (título generado), que rename quita.
 #
 # Estados: question | attention | done | busy | claude | ssh
 #
@@ -447,6 +455,12 @@ cmd_start() {
     # no vuelve a 🤖 si estaba trabajando o esperándote.
     [ "$source" = "compact" ] && [ -f "$STATE_DIR/$TMUX_PANE" ] && IFS=$'\t' read -r state _ < "$STATE_DIR/$TMUX_PANE"
     write_state "$TMUX_PANE" "${state:-claude}" "$name" "$sid"
+    # Pendiente de título: una sesión nueva o tras /clear. Al reanudar no; tras compactar,
+    # lo que hubiera (una sesión compactada antes de su primer prompt sigue pendiente).
+    case "$source" in
+        startup|clear) : > "$STATE_DIR/$TMUX_PANE.title" ;;
+        resume) rm -f "$STATE_DIR/$TMUX_PANE.title" ;;
+    esac
     cmd_refresh "$(tmux display-message -p -t "$TMUX_PANE" '#{window_id}' 2>/dev/null)"
 }
 
@@ -459,6 +473,48 @@ CONTEXT_PATHS='In your replies in this terminal, whenever you name a file or a f
 cmd_context() {
     [ -n "${TMUX_PANE:-}" ] || return 0
     printf '{"hookSpecificOutput":{"hookEventName":"SessionStart","additionalContext":"%s"}}\n' "$CONTEXT_PATHS"
+}
+
+# Primer prompt de una sesión nueva (hook UserPromptSubmit, el único de ese evento): además
+# de marcar 🔨, le pide a Claude que renombre su ventana, una sola vez por sesión. Un comando
+# suelto (/model) no cuenta como primer prompt. Se pide solo si la ventana no tiene nombre
+# fijado, o tiene un título generado (@name_auto), y el panel web no lo ha apagado. Antes de
+# pedirlo se fija la ventana, para que refresh no la renombre por debajo de Claude, que la
+# renombra con un tmux rename-window a secas, como el agente de una tarea del tablero. Si
+# Claude no la renombra, se queda como estaba y no se vuelve a pedir.
+TITLE_INSTRUCTION="Before anything else, rename this tmux window with a short title for what this prompt asks: run \`tmux rename-window -t \"\$TMUX_PANE\" '<title>'\`, with 2 to 6 words in the language of the prompt, at most 30 characters, cut at a whole word, without quotes, \`;\`, \`#\` or a final period. If the command fails, go on. Then do what the prompt asks, without mentioning the rename."
+cmd_prompt() {
+    local name="${1:-}" prompt="" win
+    [ -n "${TMUX_PANE:-}" ] || return 0
+    cmd_state busy "$name"
+    [ -f "$STATE_DIR/$TMUX_PANE.title" ] && command -v jq >/dev/null 2>&1 || return 0
+    [ -n "$PAYLOAD" ] && prompt="$(jq -r '.prompt // empty' <<< "$PAYLOAD" 2>/dev/null)"
+    [[ "$prompt" =~ ^/[^[:space:]]+[[:space:]]*$ ]] && return 0
+    rm -f "$STATE_DIR/$TMUX_PANE.title"
+    [ "$(tmux show-options -gqv @twb_window_titles_off 2>/dev/null)" = "1" ] && return 0
+    win="$(tmux display-message -p -t "$TMUX_PANE" '#{window_id}' 2>/dev/null)"
+    [ -n "$win" ] || return 0
+    if [ "$(tmux show-options -w -t "$win" -qv @name_pinned 2>/dev/null)" = "1" ] &&
+        [ "$(tmux show-options -w -t "$win" -qv @name_auto 2>/dev/null)" != "1" ]; then
+        return 0
+    fi
+    tmux set-option -w -t "$win" @name_pinned 1 \; set-option -w -t "$win" @name_auto 1 2>/dev/null
+    jq -nc --arg context "$TITLE_INSTRUCTION" '{hookSpecificOutput: {hookEventName: "UserPromptSubmit", additionalContext: $context}}'
+}
+
+# El renombrado que pide esa instrucción pasa sin pedir permiso (hook PreToolUse, tool pre).
+# Solo la orden exacta, con un título entre comillas simples que no pueda cerrar la orden de
+# tmux ni abrir otra: sin comillas simples, ;, barras inversas, # ni caracteres de control.
+# Una regla de prefijo en los ajustes de Claude, Bash(tmux rename-window:*), dejaría pasar
+# también «tmux rename-window … \; run-shell …». Lo demás lo deciden los permisos de Claude.
+RENAME_ALLOWED='^tmux rename-window -t "\$TMUX_PANE" '\''[^'\'';\#[:cntrl:]]{1,100}'\''$'
+allow_rename() {
+    local cmd
+    [[ "$PAYLOAD" == *rename-window* ]] && command -v jq >/dev/null 2>&1 || return 0
+    cmd="$(jq -r 'select(.tool_name == "Bash") | .tool_input.command // empty' <<< "$PAYLOAD" 2>/dev/null)"
+    [[ "$cmd" =~ $RENAME_ALLOWED ]] || return 0
+    jq -nc '{hookSpecificOutput: {hookEventName: "PreToolUse", permissionDecision: "allow",
+        permissionDecisionReason: "tmux-web-bridge: the window title the kit asked for"}}'
 }
 
 # Claude usa una herramienta (hooks PreToolUse y PostToolUse de todas): está trabajando.
@@ -504,12 +560,15 @@ cmd_focus() {
 
 cmd_clear() {
     [ -n "${TMUX_PANE:-}" ] || return 0
-    rm -f "$STATE_DIR/$TMUX_PANE" "$STATE_DIR/$TMUX_PANE.since" "$STATE_DIR/$TMUX_PANE.pause" "$STATE_DIR/$TMUX_PANE.cwd"
+    rm -f "$STATE_DIR/$TMUX_PANE" "$STATE_DIR/$TMUX_PANE.since" "$STATE_DIR/$TMUX_PANE.pause" "$STATE_DIR/$TMUX_PANE.cwd" \
+        "$STATE_DIR/$TMUX_PANE.title"
     cmd_refresh "$(tmux display-message -p -t "$TMUX_PANE" '#{window_id}' 2>/dev/null)"
 }
 
+# Un nombre puesto a mano deja de ser un título generado (@name_auto), con nombre o sin él.
 cmd_rename() {
     local win="$1" name="${2:-}"
+    tmux set-option -w -t "$win" -u @name_auto 2>/dev/null
     if [ -z "$name" ]; then
         tmux set-option -w -t "$win" -u @name_pinned 2>/dev/null
         tmux set-window-option -t "$win" automatic-rename on 2>/dev/null
@@ -568,7 +627,7 @@ cmd_reload() {
     fi
 
     # El Claude nuevo vuelve a escribir su estado al arrancar (hook SessionStart).
-    rm -f "$STATE_DIR/$pane" "$STATE_DIR/$pane.since" "$STATE_DIR/$pane.pause" "$STATE_DIR/$pane.cwd"
+    rm -f "$STATE_DIR/$pane" "$STATE_DIR/$pane.since" "$STATE_DIR/$pane.pause" "$STATE_DIR/$pane.cwd" "$STATE_DIR/$pane.title"
     if [ -n "$resume" ]; then
         tmux respawn-pane -k -t "$pane" -c "$dir" "$shell" -ic "$resume; exec $(printf '%q' "$shell")"
     else
@@ -787,7 +846,7 @@ action="${1:-refresh}"
 # El JSON de los hooks de Claude llega por stdin.
 PAYLOAD=""
 case "$action" in
-    state|start|tool) [ -t 0 ] || PAYLOAD="$(cat)" ;;
+    state|start|tool|prompt) [ -t 0 ] || PAYLOAD="$(cat)" ;;
 esac
 
 # Lo que cambia estados e iconos va de uno en uno (ver lock). Antes, la vía rápida de
@@ -797,6 +856,7 @@ esac
 # Un hook de subagente (agent_id) sale sin comparar: su carpeta no es la del panel. Si el
 # "agent_id" estaba dentro de la entrada de una herramienta de la sesión principal, esa
 # llamada no apunta un cambio de carpeta y lo apunta el hook siguiente.
+[ "$action" = "tool" ] && [ "${1:-}" = "pre" ] && [ -n "${TMUX_PANE:-}" ] && allow_rename
 if [ "$action" = "tool" ] && [ -n "${TMUX_PANE:-}" ] && [ -f "$STATE_DIR/$TMUX_PANE" ] &&
     [[ ! "$PAYLOAD" =~ \"tool_name\"[[:space:]]*:[[:space:]]*\"(AskUserQuestion|ExitPlanMode)\" ]]; then
     IFS=$'\t' read -r fast_state _ < "$STATE_DIR/$TMUX_PANE"
@@ -807,7 +867,7 @@ if [ "$action" = "tool" ] && [ -n "${TMUX_PANE:-}" ] && [ -f "$STATE_DIR/$TMUX_P
     [ "${fast_state:-}" = "busy" ] && [ "$fast_cwd" = "$fast_old" ] && exit 0
 fi
 case "$action" in
-    refresh|refresh-all|state|start|tool|focus|clear) lock ;;
+    refresh|refresh-all|state|start|tool|prompt|focus|clear) lock ;;
 esac
 
 case "$action" in
@@ -816,6 +876,7 @@ case "$action" in
     state)       cmd_state "${1:-}" "${2:-}" ;;
     start)       cmd_start "${1:-}" ;;
     tool)        cmd_tool "${1:-}" "${2:-}" ;;
+    prompt)      cmd_prompt "${1:-}" ;;
     context)     cmd_context ;;
     focus)       cmd_focus "${1:-}" ;;
     clear)       cmd_clear ;;
@@ -825,5 +886,5 @@ case "$action" in
     close-popup) cmd_close_popup "${1:-}" "${2:-}" ;;
     wrap-kill-keys) cmd_wrap_kill_keys ;;
     task-done)   cmd_task_done ;;
-    *)           echo "uso: $(basename "$0") {refresh [window-id]|refresh-all|state <estado> [nombre]|start [nombre]|tool <pre|post> [nombre]|context|focus <pane-id>|clear|rename <window-id> [nombre]|reload <pane-id>|close <pane|window|session> <id> [cliente]|wrap-kill-keys|task-done}" >&2; exit 2 ;;
+    *)           echo "uso: $(basename "$0") {refresh [window-id]|refresh-all|state <estado> [nombre]|start [nombre]|tool <pre|post> [nombre]|prompt [nombre]|context|focus <pane-id>|clear|rename <window-id> [nombre]|reload <pane-id>|close <pane|window|session> <id> [cliente]|wrap-kill-keys|task-done}" >&2; exit 2 ;;
 esac

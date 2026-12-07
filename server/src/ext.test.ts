@@ -195,6 +195,9 @@ test(
     const created = tmux.find((a) => a[0] === 'new-session')!;
     assert.deepEqual(created.slice(-4), ['-c', join(home, 'Proyectos/twb'), '-n', 'la ##tarjeta']);
     assert.ok(tmux.some((a) => a.join(' ') === 'set-option -w -t %20 @name_pinned 1'));
+    // Not a card's or an issue's task: its name is the hub's, so the first prompt titles it (before Claude starts).
+    const marked = tmux.findIndex((a) => a.join(' ') === 'set-option -w -t %20 @name_auto 1');
+    assert.ok(marked >= 0 && marked < tmux.findIndex((a) => a[0] === 'send-keys'));
     assert.ok(!tmux.some((a) => a[0] === 'new-window'));
     assert.deepEqual(keys(tmux), [["-l", "claude --permission-mode auto 'Haz la tarjeta https://trello.com/c/abc'"], ['Enter']]);
     assert.deepEqual(res, { host: 'mac', hostName: 'Mac', session: '$9', space: 'twb', window: '@7', windowName: 'la ##tarjeta', pane: '%20', createdSpace: true });
@@ -337,6 +340,7 @@ test(
     await launchTask(fakeHost(home, tmux, [{ id: '$3', name: 'shop' }]), { folders: [], command: 'claude' }, { target: { session: '$3' }, prompt, name: 'feat/481-permitir' }, { item: Promise.resolve({ kind: 'trello', title: CARD.name }) });
     assert.deepEqual(tmux.find((a) => a[0] === 'new-window')?.slice(-2), ['-n', 'feat/481-permitir']);
     assert.ok(tmux.some((a) => a.join(' ') === 'set-option -w -t %21 @name_pinned 1'));
+    assert.ok(!tmux.some((a) => a.includes('@name_auto')));
     const typed = keys(tmux)[0][1];
     const prefix = 'claude --permission-mode auto ';
     assert.ok(typed.startsWith(prefix));

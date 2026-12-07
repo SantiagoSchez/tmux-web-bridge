@@ -49,6 +49,7 @@ Las funcionalidades del producto tal y como las ven sus usuarios y el equipo de 
 - [Desplegables del panel](#desplegables-del-panel): la lista propia que abren los desplegables con el ratón, con su buscador, sus grupos y su teclado, y el selector del sistema en las pantallas táctiles.
 - [Campo de texto propio](#campo-de-texto-propio): el campo del panel que tapa la caja vacía de Claude Code para escribir sin esperar a la red, cómo se envía o se pega sin enviar, qué teclas siguen yendo a Claude Code y a tmux, y el ajuste que lo apaga.
 - [Versión del servidor central](#versión-del-servidor-central): la rama que ejecuta el servidor central, al pie de la lista lateral, cuando no viene de una release.
+- [Título de las ventanas](#título-de-las-ventanas): el título que Claude pone a su ventana con el primer prompt de una sesión nueva, qué nombres no se tocan, cómo se hace tuyo y el interruptor que lo apaga.
 
 ## Terminal
 
@@ -892,7 +893,7 @@ Al cerrar sesión en el panel, el dispositivo borra todo lo que el explorador ha
 ### El agente pone a su ventana un nombre sacado de la tarjeta
 <!-- capability: trello-card-launch; requirement: a-card-s-board-task-renames-its-window-after-the-card -->
 
-Al lanzar la tarea de una tarjeta de Trello del tablero «Tareas», por la cola o con «Ejecutar ya», lo que se escribe en la ventana nueva empieza con una instrucción para el agente: antes de nada, cambiar el nombre de su propia ventana de tmux por un resumen del título de la tarjeta, sin el número y de 30 caracteres como máximo. La instrucción cita el título y da el comando exacto que renombra la ventana en la que está el agente. Detrás va la instrucción de marcar la tarea como hecha, si el kit de la máquina tiene ese comando, y luego el prompt de la tarea, sin cambios; si lo dejaste vacío, no se escribe nada más. Sin «Saltar permisos», Claude pide permiso para renombrar la ventana la primera vez; se puede permitir de forma fija con `Bash(tmux rename-window:*)` en los ajustes de Claude Code.
+Al lanzar la tarea de una tarjeta de Trello del tablero «Tareas», por la cola o con «Ejecutar ya», lo que se escribe en la ventana nueva empieza con una instrucción para el agente: antes de nada, cambiar el nombre de su propia ventana de tmux por un resumen del título de la tarjeta, sin el número y de 30 caracteres como máximo. La instrucción cita el título y da el comando exacto que renombra la ventana en la que está el agente. Detrás va la instrucción de marcar la tarea como hecha, si el kit de la máquina tiene ese comando, y luego el prompt de la tarea, sin cambios; si lo dejaste vacío, no se escribe nada más. Sin «Saltar permisos», el kit de la máquina deja pasar esa orden de renombrar sin pedir permiso; con un kit anterior, Claude lo pide.
 
 ### El nombre del lanzamiento hasta que el agente lo cambia
 <!-- capability: trello-card-launch; requirement: the-window-keeps-its-launch-name-until-the-agent-renames-it -->
@@ -1855,3 +1856,50 @@ El servidor central recibe el texto del campo para un panel en una sola petició
 <!-- capability: hub-version; requirement: the-sidebar-names-the-branch-the-hub-runs -->
 
 Al pie de la lista lateral, bajo la versión y la fecha de su release, el panel dice qué rama ejecuta el servidor central cuando se desplegó desde una rama y no desde una release, como al probar una pull request antes de fusionarla: «rama feature/42-dark-mode». Un servidor central desplegado desde una release, o instalado y actualizado a mano como explica el README, no muestra esa línea. Un nombre que no cabe se corta con «…», y al pasar el ratón por encima se ve entero.
+
+## Título de las ventanas
+
+### Claude titula su ventana con el primer prompt
+<!-- capability: window-title; requirement: the-first-prompt-of-a-new-session-asks-claude-to-title-its-window -->
+
+En una máquina con el kit, el primer mensaje de una sesión de Claude Code que empieza dentro de tmux, al arrancar o tras `/clear`, le llega a Claude con una instrucción: antes de nada, renombrar su propia ventana con un resumen de lo que le pides, y después hacer lo que pide el mensaje. El título tiene de 2 a 6 palabras, en el idioma del mensaje, 30 caracteres como mucho y se corta en una palabra entera. Así la lista dice qué hace cada ventana sin abrirla. Solo el primer mensaje lleva la instrucción, y una sesión fuera de tmux no la recibe.
+
+### Una sesión retomada o compactada no cambia de título
+<!-- capability: window-title; requirement: a-resumed-or-compacted-session-gets-no-new-title -->
+
+Una sesión retomada con `claude --resume`, o compactada después de su primer mensaje, conserva el título que tenía. Si se compacta antes de recibir ningún mensaje, su primer mensaje la titula igualmente. Un comando suelto como `/model` no cuenta como primer mensaje: la instrucción va con el siguiente que no lo sea. Un comando con texto detrás, como `/review revisa el parser`, sí cuenta.
+
+### Los nombres tuyos y los de las tareas no se tocan
+<!-- capability: window-title; requirement: a-name-the-owner-or-a-task-gave-is-never-replaced -->
+
+La instrucción solo se da en una ventana sin nombre fijado o con un título que ya era generado. Un nombre que pusiste tú a la ventana, a mano o al crearla, se queda tal cual, igual que el nombre con el que se lanza la tarea de una tarjeta de Trello o de un issue de GitHub, que renombra su propio agente.
+
+### Las ventanas que abre el panel también se titulan
+<!-- capability: window-title; requirement: a-window-the-panel-names-when-it-opens-it-is-titled-too -->
+
+Las ventanas que el panel abre con un nombre elegido por él se titulan con su primer mensaje como cualquier otra: la de una automatización, la de un mensaje programado, la de un worktree, nuevo o que ya existía, y la de una «Carpeta temporal» abierta en un espacio. Por ejemplo, una automatización llamada «Revisión diaria» abre su ventana con ese nombre, y Claude la renombra con un resumen del prompt que lanza. El nombre que escribes en «Nueva ventana» no cambia.
+
+### Renombrar a mano hace tuyo el título
+<!-- capability: window-title; requirement: renaming-by-hand-makes-a-generated-title-the-owner-s -->
+
+Si renombras una ventana con «Renombrar ventana» del panel o con el comando `rename` del kit, el nombre pasa a ser tuyo: una sesión nueva en esa ventana ya no lo cambia. Si vacías el nombre, la ventana vuelve a su nombre automático y la siguiente sesión nueva le pone título. Un título generado que no has tocado se renueva con cada `/clear`, y sigue siendo generado aunque tmux se guarde y se restaure con tmux-resurrect. Un `tmux rename-window` a pelo no lo hace tuyo.
+
+### Si Claude no renombra, no se insiste
+<!-- capability: window-title; requirement: a-missed-rename-is-not-asked-again -->
+
+Si Claude no renombra su ventana tras la instrucción, la ventana conserva su nombre y esa sesión no vuelve a recibir la instrucción. Un renombrado que falla no impide que Claude haga lo que le pediste.
+
+### El interruptor de Ajustes › Máquinas
+<!-- capability: window-title; requirement: the-panel-can-turn-the-titles-off-for-every-machine -->
+
+Ajustes › Máquinas tiene el interruptor «Título de las ventanas a partir del primer prompt», encendido de serie, que apaga los títulos en todas las máquinas del panel. Una máquina cuyo tmux se reinicia vuelve a tenerlos apagados en cuanto el panel la lee de nuevo, sin que hagas nada. Una máquina sin panel los tiene encendidos, y una con un kit anterior a esta función no titula ninguna ventana hasta que se actualice.
+
+### El panel no muestra un título generado como un nombre fijado
+<!-- capability: window-title; requirement: the-panel-does-not-show-a-generated-title-as-a-pinned-name -->
+
+La lista, la cabecera de la ventana y la vista de ventanas muestran un título generado como un nombre que eligió el kit, sin el color de un nombre fijado a mano. «Renombrar ventana» se abre con el campo vacío y el título actual de ejemplo, como con un nombre automático.
+
+### Claude renombra sin pedir permiso
+<!-- capability: window-title; requirement: the-kit-allows-claude-to-rename-its-window-without-asking -->
+
+El kit deja que Claude ejecute sin pedir permiso solo la orden de renombrar que da la instrucción, `tmux rename-window -t "$TMUX_PANE" '<título>'`, con un título entre comillas simples sin comillas, `;`, barras inversas ni `#`. Cualquier otra orden, también un renombrado seguido de otra orden de tmux, pasa por los permisos de Claude Code como siempre. El kit no añade ninguna regla a los ajustes de Claude Code al instalarse, actualizarse ni desinstalarse.

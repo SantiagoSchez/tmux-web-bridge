@@ -132,7 +132,7 @@ function showStat(key: keyof MachineStatsShow, on: boolean): boolean {
 const SECTIONS: { id: SettingsTab; label: string; hint: string }[] = [
   { id: 'device', label: 'Dispositivo', hint: 'Tema, vista de la lista y notificaciones de este dispositivo' },
   { id: 'shortcuts', label: 'Atajos', hint: 'Búsqueda, plegar, nota rápida, tablero y dictado' },
-  { id: 'machines', label: 'Máquinas', hint: 'Añadir, editar y quitar máquinas; cuentas de Claude y su cambio automático, lista de espacios, carga de las máquinas, status line y actualizaciones' },
+  { id: 'machines', label: 'Máquinas', hint: 'Añadir, editar y quitar máquinas; cuentas de Claude y su cambio automático, lista de espacios, carga de las máquinas, status line, título de las ventanas y actualizaciones' },
   { id: 'folders', label: 'Carpetas', hint: 'Las que ofrece «Nuevo espacio» en cada máquina' },
   { id: 'notifications', label: 'Notificaciones', hint: 'Horario de descanso sin notificaciones push' },
   { id: 'automations', label: 'Automatizaciones', hint: 'Prompts que se lanzan solos a su hora' },
@@ -402,6 +402,14 @@ function MachineWideSettings() {
           desc="Los límites de 5 h y semanal al final de la línea de estado de Claude Code. Desactívalo si la barra de tmux ya los muestra; en el panel siguen siempre en la franja de arriba."
           on={s.limitsInStatusLine}
           onChange={(on) => hub.send({ t: 'settings', settings: { limitsInStatusLine: on } })}
+        />
+      )}
+      {s && (
+        <Toggle
+          title="Título de las ventanas a partir del primer prompt"
+          desc="Con el primer mensaje de cada sesión nueva de Claude Code (al empezar o tras /clear), Claude pone a su ventana un título corto con lo que le pides. También las que abre el panel con nombre propio (una automatización, un mensaje programado, un worktree o una carpeta temporal). Nunca cambia un nombre que hayas puesto tú a la ventana ni el de una tarea de Trello o GitHub. Una máquina con un kit anterior no lo hace hasta que lo actualices."
+          on={s.windowTitles}
+          onChange={(on) => hub.send({ t: 'settings', settings: { windowTitles: on } })}
         />
       )}
       {s && (

@@ -495,3 +495,12 @@ test('broken hidden places in the file load as none hidden, or as their valid ke
     writeFileSync(join(dir, 'settings.json'), JSON.stringify({ explorerHidden: ['github:acme/old', 7, 'github:acme/old'] }));
     assert.deepEqual(new SettingsStore(dir).value.explorerHidden, ['github:acme/old']);
   }));
+
+test('the windows get a title from the first prompt unless turned off, and only a boolean changes it', () =>
+  withDir((dir) => {
+    const store = new SettingsStore(dir);
+    assert.equal(store.value.windowTitles, true);
+    store.update({ windowTitles: false });
+    store.update({ windowTitles: 'no' as unknown as boolean });
+    assert.equal(new SettingsStore(dir).value.windowTitles, false);
+  }));
