@@ -51,7 +51,7 @@ Under `@media (pointer: coarse)` `.composer-send` keeps `height: var(--cell-h)` 
 ## Risks / Trade-offs
 
 - [A tap target that cannot be seen is harder to discover] → The options are numbered rows Claude Code already draws as choices, and the hover tint shows them on a computer.
-- [D7's cause is inferred from a stand-in] → The stand-in reproduced the owner's symptom only with a slow redraw; the owner checks on a real phone before the merge.
+- [D7's cause is inferred from a stand-in] → On the committed code, a stand-in that redraws 0.5 s after a resize made the composer go for about 0.8 s while the keyboard came up, with the focus on the terminal; with D7 it stays. The owner checks on a real phone before the merge.
 - [D6 relies on reading Claude Code's screen] → An unknown box or menu layout reads as no box, which gives no Enter: the old behaviour, never a wrong Enter.
 
 ## Migration Plan

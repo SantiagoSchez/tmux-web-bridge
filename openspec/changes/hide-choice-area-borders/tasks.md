@@ -85,7 +85,7 @@
 
 <!-- ka-step: 6 -->
 
-- [ ] 9.1 Run `/opsx:verify` and fix what it reports through the artifacts. Before the scope change it found the border fix complete, with one warning (the press tint on a touch screen, not visible under emulation)
+- [x] 9.1 Run `/opsx:verify` and fix what it reports through the artifacts. Before the scope change it found the border fix complete, with one warning (the press tint on a touch screen, not visible under emulation). After it, at accde04: 30/40 tasks, the open ones being steps 6 (9.1 to 9.4) to 10; the three added and two modified requirements implemented and checked (unit tests, `paste.test.ts`, browser checks 3.2, 4.2 and 6.3); the removed one gone from `sendComposer`; one warning fixed: design's risk on D7 still said the stand-in reproduced the bug only with a slow redraw, from the run with the broken stand-in, and now says what 6.3 saw
 - [ ] 9.2 Run `/ka:adversarial-review hide-choice-area-borders`: it applies because the change has a spec delta. Record it with `ka review-rounds record <file> --source pre-pr`, ask its questions, and fix its blockers through the artifacts. Before the scope change, round 1 at 73a3a6f found no blocker; its question R1-01 (a touch screen with a hovering pointer) was withdrawn on the owner's answer and the requirement narrowed to devices whose pointer does not hover
 - [ ] 9.3 Open the pull request with `/ka:commit --pr`
 - [ ] 9.4 Run `/ka:review-pr` in rounds until `ka review-rounds gate` passes, and send the pending suggestions to `ka-evaluator`
