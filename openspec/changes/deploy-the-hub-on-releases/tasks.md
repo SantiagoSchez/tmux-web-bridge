@@ -60,7 +60,12 @@ The fix of review round 1 (PR #169): restoring the latest release after a trial 
 - [x] 6.4 `docs/dev-standards/server-standards.md`, «Testing»: the line about `pnpm typecheck` and `pnpm test` says the deploy workflow (on a release tag or by hand) runs neither, not that it runs on `master`.
 - [x] 6.5 Verify with `git grep` over the tracked files outside the archive that no line still names `Return the hub to the latest release` or describes a restore to the latest release, nor a deploy workflow on `master`; run `ka docs-check`; it passes. Check that no text names a machine, project or address of the owner.
   - `git grep` finds the old name and the restore to the latest release only in this change's notes of closed tasks (3.1, 9.1) and in lines that turn it down. `ka docs-check`: no dead reference. No private name in the diff.
+  - Review round 2 found that the search missed the header comment of `.github/workflows/deploy.yml` («put the latest release back»); 6.7 fixes it and 6.8 searches again with a wider pattern.
 - [x] 6.6 Commit the group with `/ka:commit`.
+- [x] 6.7 The header comment of `.github/workflows/deploy.yml` says the run by hand tries a pull request's branch or puts back what the hub ran before the trial, not the latest release; `proposal.md` says the same of `workflow_dispatch`.
+- [x] 6.8 Search the tracked files outside the archive with `git grep -i -E "release back|restore a release|latest release"` and read each match: none may say that a trial is undone by the latest release, except the notes of closed tasks and the lines that turn it down.
+  - Each match read: `ka.json`, the rule, release-standards and design.md turn the latest release down; `release.yml:68` is about the version the kit updates to; the rest are `review.json` titles and notes of tasks. `/opsx:verify` again: no issue.
+- [x] 6.9 Commit the fix with `/ka:commit`.
 
 ## 7. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
