@@ -57,10 +57,11 @@ interface Props {
    */
   onCeded: (host: string, pane: string, typed: string) => boolean;
   /**
-   * Its send: `start` before the paste, `sent` when the hub pressed Enter, `over` when it did not or the
-   * paste failed. Meanwhile the terminal keeps the composer over the box, which holds the text being sent.
+   * Its send: `start` before the paste (`cede` before a cede's, covering until it settles), `sent` when the
+   * hub pressed Enter, `over` when it did not or the paste failed. Meanwhile the terminal keeps the composer
+   * over the box, which holds the text being sent.
    */
-  onSend: (phase: 'start' | 'sent' | 'over') => void;
+  onSend: (phase: 'start' | 'cede' | 'sent' | 'over') => void;
   /** Removes the attachment shown as `marker` at this index of the box (its X, or Backspace with the composer empty); the terminal seeks and deletes it. */
   onRemove: (index: number, marker: string) => void;
   /** Resolves once no removal is on its way, true when the attachment went: the send waits on it, so its paste and Enter never land during one. */
@@ -263,7 +264,7 @@ export function Composer({ host, pane, place, markers, prompt, font, inputRef, t
         return;
       }
       if (!text.trim()) return hand(text + key + typed(), false);
-      onSend('start');
+      onSend('cede');
       await api<PasteResult>('/api/paste', { host, pane, text, send: false, key } satisfies PasteRequest);
       hand(typed(), true);
     } catch (err) {

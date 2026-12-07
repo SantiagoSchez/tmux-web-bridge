@@ -86,6 +86,12 @@ While the text and the character are on their way, the composer SHALL keep cover
 - **WHEN** the owner types `@`, «src» and Tab before the hub answers
 - **THEN** Claude Code gets «revisa », `@`, «src» and Tab in that order
 
+#### Scenario: A hub slower than a send
+
+- **GIVEN** «revisa » pasted into Claude Code's box and the hub answering 6 seconds later
+- **WHEN** the owner types «sr» before the 5th second and «c» after it
+- **THEN** the composer keeps covering the box until the answer, and Claude Code gets «revisa », `@` and «src» in that order
+
 #### Scenario: The machine is offline
 
 - **GIVEN** «mira » in the composer and the pane's machine offline

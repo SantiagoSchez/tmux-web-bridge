@@ -1813,11 +1813,14 @@ export function TerminalView({ host, session, window, pane, above }: Props) {
   /**
    * The composer's send: it covers the box from the start for up to SEND_COVER_MS, and once the hub has
    * pressed Enter until the box is found empty, for up to SENT_COVER_MS. A paste without Enter or a
-   * failure ends it at once. At each limit the box is looked at again, even with no redraw.
+   * failure ends it at once. At each limit the box is looked at again, even with no redraw. A cede to a
+   * menu (`cede`) covers it with no limit until it settles (composerCeded, or `over`): past a limit the
+   * box holds the pasted text, the composer would hide and keys typed after would pass the held ones.
    */
-  const composerSend = (phase: 'start' | 'sent' | 'over') => {
+  const composerSend = (phase: 'start' | 'cede' | 'sent' | 'over') => {
     clearTimeout(coverTimer.current);
     if (phase === 'over') sendCover.current = { pane: '', until: 0, sent: false };
+    else if (phase === 'cede') sendCover.current = { pane: pane.id, until: Infinity, sent: false };
     else {
       const ms = phase === 'start' ? SEND_COVER_MS : SENT_COVER_MS;
       sendCover.current = { pane: pane.id, until: performance.now() + ms, sent: phase === 'sent' };
