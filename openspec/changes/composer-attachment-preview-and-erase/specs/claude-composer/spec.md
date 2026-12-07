@@ -236,6 +236,28 @@ With the composer empty, sending SHALL press Enter in the terminal instead of pa
 - **WHEN** the owner presses Enter, or taps the send button on a phone
 - **THEN** Claude Code receives Enter and sends the image alone
 
+### Requirement: Pasting without Enter
+
+The owner SHALL be able to paste the composer's text without Enter: with Alt+Enter on a computer, and with a long press of the send button on any device. The text SHALL go into Claude Code's box, the composer SHALL step aside and the terminal SHALL take the keyboard, so the owner reviews it in the pane and sends it there. A text Claude Code collapses into a `[Pasted text #N]` marker leaves the box with only a marker, so the composer shows again with it in the row of attachments above it.
+
+#### Scenario: Alt+Enter
+
+- **GIVEN** a computer with «revisa el login» in the composer
+- **WHEN** the owner presses Alt+Enter
+- **THEN** «revisa el login» shows in Claude Code's box, nothing is sent, the composer is hidden and the next key reaches the terminal
+
+#### Scenario: A long text collapsed by Claude Code
+
+- **GIVEN** fifty lines in the composer
+- **WHEN** the owner presses Alt+Enter and Claude Code collapses them into `[Pasted text #1 +50 lines]`
+- **THEN** the composer shows again empty with `[Pasted text #1 +50 lines]` in the row above it, and Enter sends it
+
+#### Scenario: Long press on a phone
+
+- **GIVEN** a phone with «revisa el login» in the composer
+- **WHEN** the owner holds the send button
+- **THEN** «revisa el login» shows in Claude Code's box without being sent and the panel says it was pasted without sending
+
 ## REMOVED Requirements
 
 ### Requirement: The text starts after the attachments
