@@ -60,6 +60,22 @@
         "question": 0,
         "nitpick": 2
       }
+    },
+    {
+      "n": 4,
+      "budgetRound": 2,
+      "mode": "incremental",
+      "sha": "ff1dff1f272e427c7858d2436db9a0c9e3a8080e",
+      "counted": true,
+      "source": "review-pr",
+      "at": "2026-12-07T08:59:01.043Z",
+      "counts": {
+        "critical": 0,
+        "required": 0,
+        "suggestion": 2,
+        "question": 0,
+        "nitpick": 1
+      }
     }
   ],
   "findings": [
@@ -93,12 +109,12 @@
       "origin": "introduced",
       "round": 1,
       "sha": "73a3a6feed2fa2301a3347b354c783bae18b7781",
-      "state": "open",
+      "state": "dropped",
       "fixedIn": null,
       "reopened": 0,
       "reason": null,
-      "score": null,
-      "scoreReason": null,
+      "score": 4,
+      "scoreReason": "Correct, the requirement names a press tint that no scenario covers. But the :active rule has not changed since master, emulation cannot show it, and the owner already checks it on a real phone in task 12.1. Adding the scenario is a one-line spec edit to make now or skip, not a work item.",
       "followUp": null
     },
     {
@@ -150,8 +166,8 @@
       "origin": "introduced",
       "round": 2,
       "sha": "4cad3f2a3a9a0e4aa041373fd70042f28510d46c",
-      "state": "open",
-      "fixedIn": null,
+      "state": "fixed",
+      "fixedIn": 4,
       "reopened": 0,
       "reason": null,
       "score": null,
@@ -192,8 +208,8 @@
       "fixedIn": null,
       "reopened": 0,
       "reason": null,
-      "score": null,
-      "scoreReason": null,
+      "score": 5,
+      "scoreReason": "Correct, a probe 8 px from the centre stays inside the 17 px button, so the recorded check never reaches the 32 px ::before extension. The CSS (overflow-x: clip only, translateY-centred ::before) very likely works, so this is a gap in the evidence, not a defect. A re-probe at about 12 px belongs in this PR before merge, not in a follow-up.",
       "followUp": null
     },
     {
@@ -216,18 +232,18 @@
       "followUp": null
     },
     {
+      "line": 139,
+      "category": "artifacts",
       "id": "R3-01",
       "severity": "NITPICK",
       "path": "openspec/changes/hide-choice-area-borders/specs/claude-composer/spec.md",
       "symbol": null,
-      "line": 139,
       "title": "The removed requirement's migration still says a choice menu on screen keeps the paste without Enter, which R2-03's fix made untrue",
       "origin": "introduced",
-      "category": "artifacts",
       "round": 3,
       "sha": "3c1bb362c7244349b79bb92d36717f1f68de4976",
-      "state": "open",
-      "fixedIn": null,
+      "state": "fixed",
+      "fixedIn": 4,
       "reopened": 0,
       "reason": null,
       "score": null,
@@ -235,17 +251,17 @@
       "followUp": null
     },
     {
+      "line": 48,
+      "category": "process",
       "id": "R3-02",
       "severity": "NITPICK",
       "path": "openspec/changes/hide-choice-area-borders/tasks.md",
       "symbol": null,
-      "line": 83,
-      "title": "Task 7.1 records the test run at 911e904, before 3f55fac changed the code; tasks 5.2 and 8.3 still describe the dropped menu clause",
+      "title": "Tasks 5.2 and 8.3 still describe the menu clause dropped in 6b.2 (7.1 now records the final run)",
       "origin": "introduced",
-      "category": "process",
       "round": 3,
       "sha": "3c1bb362c7244349b79bb92d36717f1f68de4976",
-      "state": "open",
+      "state": "dropped",
       "fixedIn": null,
       "reopened": 0,
       "reason": null,

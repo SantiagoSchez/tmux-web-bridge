@@ -45,7 +45,7 @@
 ## 5. Send with Enter while Claude Code works (D6)
 
 - [x] 5.1 In `server/src/composer.test.ts`, write the failing tests of `composerSubmits` with the captured screens of `server/src/fixtures/composer/`: a working pane whose screen shows the empty box (`2.1.337-empty`) gets Enter; a working pane showing a permission (`2.1.337-permission`) or a question gets none; a working pane with no box on screen gets none; a working pane in copy mode, a pane that is not Claude Code, an empty text and `send` false get none; a waiting or finished pane gets Enter whatever the screen. See them fail. Done: six tests, read with `plainScreen` (new in `fixtures/screen.ts`: the rows as `capture-pane -p` gives them, faint text kept); they failed on the missing export
-- [x] 5.2 Add `composerSubmits(send, pane, text, rows)` to `shared/composer.ts`: `dictationSubmits`, or a `busy` pane running Claude Code, not in copy mode, with text, whose rows have an input box and no choice menu. Make 5.1 pass. Done: 61/61
+- [x] 5.2 Add `composerSubmits(send, pane, text, rows)` to `shared/composer.ts`: `dictationSubmits`, or a `busy` pane running Claude Code, not in copy mode, with text, whose rows have an input box and no choice menu. Make 5.1 pass. Done: 61/61 (Later: 6b.2 dropped the `choiceMenu` clause; the box alone decides)
 - [x] 5.3 In `server/src/paste.test.ts`, change «a composer text to Claude Code working is pasted as is, without Enter» into two tests with a stand-in that prints a captured screen before it becomes the fake Claude Code: working with the empty box on screen gets Enter (the app gets the line); working with a permission on screen gets none. See the first fail. Done: three tests (box on screen, permission on screen, and the old one kept for no box on screen, with `claudePaneShowing`); the first failed before 5.4
 - [x] 5.4 In `server/src/paste.ts`, make `sendComposer` use `composerSubmits`, capturing the pane (`capture-pane -p -J`) only when the poll marks it `busy`; leave `typeDictation` on `dictationSubmits`. Update the doc comments of `sendComposer` and `POST /api/paste`. Make 5.3 pass with `pnpm --filter server test`. Done: 16/16 in `paste.test.ts`, 966/966 in the server; the doc comments of `PasteRequest.send` and `PasteResult.sent` in `shared/types.ts` updated too
 - [x] 5.5 Audit the callers of `POST /api/paste` and `sendComposer`: list each one and confirm it handles `sent` true for a working pane (the panel's composer only toasts when it is false). Write the list here. Done:
@@ -95,7 +95,7 @@
 
 - [x] 8.1 Run `/ka:update-docs`: check whether the web standards describe the choice areas' look, and update them if they do. Done: no standard described the outline; the «Conventions» entry of task 2.3 is the only change
 - [x] 8.2 Add a changelog entry with `/ka:changelog` (the tap areas over a choice menu no longer show a border; only a tint on hover or press). Done: a `fixed` entry for `web` with Issue #165
-- [x] 8.3 Run `/ka:update-docs` for the scope change: the web standards' composer entry (the hold through a resize, the send button) and the server standards, if they say when the composer's paste gets Enter. Add changelog entries with `/ka:changelog`: a `fixed` one for the send button and the composer that hid with the keyboard over a question, a `changed` one for sending while Claude Code works. Done: the web standards' composer entry says the composer holds 3 s after a resize whatever the polled size says (the send button is covered by the «Conventions» entry of task 2.7); the server standards say `sendComposer()` decides its Enter with `composerSubmits()`, Enter to Claude Code working when the capture shows its box and no menu; a `fixed` entry (`web`) and a `changed` entry (`server`), both with Issue #165
+- [x] 8.3 Run `/ka:update-docs` for the scope change: the web standards' composer entry (the hold through a resize, the send button) and the server standards, if they say when the composer's paste gets Enter. Add changelog entries with `/ka:changelog`: a `fixed` one for the send button and the composer that hid with the keyboard over a question, a `changed` one for sending while Claude Code works. Done: the web standards' composer entry says the composer holds 3 s after a resize whatever the polled size says (the send button is covered by the «Conventions» entry of task 2.7); the server standards say `sendComposer()` decides its Enter with `composerSubmits()`, Enter to Claude Code working when the capture shows its box and no menu; a `fixed` entry (`web`) and a `changed` entry (`server`), both with Issue #165 (Later: the server standards' line follows 6b.2, the box read before the paste and right before the Enter)
 - [x] 8.4 Commit with `/ka:commit` if the documentation or the changelog changed
 
 ## 9. Review loop
@@ -105,21 +105,21 @@
 - [x] 9.1 Run `/opsx:verify` and fix what it reports through the artifacts. Before the scope change it found the border fix complete, with one warning (the press tint on a touch screen, not visible under emulation). After it, at accde04: 30/40 tasks, the open ones being steps 6 (9.1 to 9.4) to 10; the three added and two modified requirements implemented and checked (unit tests, `paste.test.ts`, browser checks 3.2, 4.2 and 6.3); the removed one gone from `sendComposer`; one warning fixed: design's risk on D7 still said the stand-in reproduced the bug only with a slow redraw, from the run with the broken stand-in, and now says what 6.3 saw
 - [x] 9.2 Run `/ka:adversarial-review hide-choice-area-borders`: it applies because the change has a spec delta. Record it with `ka review-rounds record <file> --source pre-pr`, ask its questions, and fix its blockers through the artifacts. Before the scope change, round 1 at 73a3a6f found no blocker; its question R1-01 (a touch screen with a hovering pointer) was withdrawn on the owner's answer and the requirement narrowed to devices whose pointer does not hover. After the scope change, round 2 at 4cad3f2 (recorded as `pre-pr`): three REQUIRED, fixed through the artifacts in group 6b and re-verified with `/opsx:verify` (the change valid, every added and modified scenario covered by a unit test, `paste.test.ts` or a browser check, one stale comment in `shared/types.ts` fixed): R2-01, the Enter decided on a screen read before the paste; R2-02, the hold covering a box that holds text; R2-03, the untested `choiceMenu` clause. Its suggestion R2-04 waits for the evaluator, and its nitpick (a stale comment) is fixed in 6b.6
 - [x] 9.3 Open the pull request with `/ka:commit --pr`. Done: PR #167
-- [ ] 9.4 Run `/ka:review-pr` in rounds until `ka review-rounds gate` passes, and send the pending suggestions to `ka-evaluator`
+- [x] 9.4 Run `/ka:review-pr` in rounds until `ka review-rounds gate` passes, and send the pending suggestions to `ka-evaluator`. Done: PR #167, round 1 (full, at 3c1bb36) left R2-02 open, fixed in group 6c; round 2 (incremental, at ff1dff1) resolved it, and `ka review-rounds gate` passed on ff1dff1. The evaluator scored R1-02 4 (dropped) and R2-04 5, listed in the pull request's final review comment
 
 ## 10. Update the feature catalogue
 
 <!-- ka-step: 7 -->
 
-- [ ] 10.1 Run `/ka:update-features hide-choice-area-borders` for the `claude-composer` requirements the change adds, modifies and removes; the section on tapping a choice menu's options, which says the areas are marked «con un borde suave», changes with them
-- [ ] 10.2 Run `ka features-check --strict` and verify that it exits 0
-- [ ] 10.3 Commit the catalogue with `/ka:commit`
+- [x] 10.1 Run `/ka:update-features hide-choice-area-borders` for the `claude-composer` requirements the change adds, modifies and removes; the section on tapping a choice menu's options, which says the areas are marked «con un borde suave», changes with them. Done: «Un cambio de tamaño no oculta el campo» and «Enviar lo escrito» rewritten; «Mientras Claude Code trabaja, se pega sin Enter» renamed to «Si el panel no acepta Enter, se pega sin Enter» with the new anchor (the removed requirement's migration names it); «Las zonas de un menú no se ven» and «El botón de enviar, en la fila de la caja» added; «Las opciones de un menú se pueden tocar» no longer speaks of a border
+- [x] 10.2 Run `ka features-check --strict` and verify that it exits 0. Done: exit 0, 311 sections verified
+- [x] 10.3 Commit the catalogue with `/ka:commit`
 
 ## 11. Green E2E pipeline run
 
 <!-- ka-step: 8 -->
 
-- [ ] 11.1 The project has no E2E suite, so this step does not apply. Record it here
+- [x] 11.1 The project has no E2E suite, so this step does not apply. Record it here. Recorded: the project has no E2E suite; step 8 does not apply
 
 ## 12. Human review
 
