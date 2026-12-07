@@ -54,6 +54,22 @@
         "question": 0,
         "nitpick": 0
       }
+    },
+    {
+      "n": 4,
+      "budgetRound": null,
+      "mode": "incremental",
+      "sha": "1dfb6209f71bffa4a757e36d8f62d3031386c6d0",
+      "counted": false,
+      "source": "human",
+      "at": "2026-12-07T20:57:23.857Z",
+      "counts": {
+        "critical": 0,
+        "required": 0,
+        "suggestion": 1,
+        "question": 0,
+        "nitpick": 0
+      }
     }
   ],
   "findings": [
@@ -227,10 +243,30 @@
       "score": 4,
       "scoreReason": "sendCover is a single slot as the reviewer says, but the failure needs a cede on one pane, a switch and a send from another pane before the hub answers, and the existing send path already shared that slot.",
       "followUp": null
+    },
+    {
+      "id": "R4-01",
+      "severity": "SUGGESTION",
+      "path": "web/src/styles.css",
+      "symbol": ".composer-send",
+      "line": 2116,
+      "title": "The web standards' tap-extension rule does not say the element must be positioned to contain its ::before, the cause of the escape from PR #167",
+      "origin": "introduced",
+      "category": "process",
+      "round": 4,
+      "sha": "1dfb6209f71bffa4a757e36d8f62d3031386c6d0",
+      "state": "open",
+      "fixedIn": null,
+      "reopened": 0,
+      "reason": null,
+      "score": null,
+      "scoreReason": null,
+      "followUp": null
     }
   ],
   "escapes": [
     {
+      "category": null,
       "id": "E01",
       "source": "manual",
       "finding": null,
@@ -240,7 +276,6 @@
       "pr": 167,
       "reason": "On a phone the send button's invisible tap extension (.composer-send::before, position absolute) is placed against .composer, since the button is not positioned: it covers the whole composer row, so a tap on the composer's text hits the send button instead of focusing the field",
       "round": null,
-      "category": null,
       "at": "2026-12-07T20:51:08.846Z"
     }
   ],
