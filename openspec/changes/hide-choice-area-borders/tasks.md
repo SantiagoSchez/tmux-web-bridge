@@ -14,6 +14,13 @@
   - `web/src/styles.css`: no tests (the `web` layer has no test runner); nothing in `shared/` changes, so no test of `server/src/` covers it. Tests up to date.
 - [x] 2.2 Trace the bug: run `ka review-rounds escape --path web/src/styles.css --line <n> --reason "The tap areas over a choice menu draw a border at all times, so the owner sees boxes over Claude Code's menu"` on the `border:` line of `.choice-area`, before the fix changes it. Write the escape id and the pull request it names here. Done: line 1940, escape E01, let through by PR #161
 - [x] 2.3 Write into the web standards, with `/ka:update-docs`, the question a reviewer needed to catch it: for an element laid over the terminal's text, does it change how the text looks at rest, and is its `:hover` rule inside a hover media query so a tap on a phone does not leave it marked? When the standards already ask it, name the section and change nothing. Done: «Conventions» gains an entry: an element laid over the terminal's text to take a tap shows nothing at rest and puts its `:hover` rule inside `@media (hover: hover)`
+- [x] 2.4 After the scope change, read the tests of the modules the new groups touch and write one line per module: `server/src/paste.test.ts` (`sendComposer` with Claude Code working: today it expects no Enter, which group 5 changes), `server/src/composer.test.ts` (`composerHides`, `findInputBox`, which group 6 changes) and `server/src/dictation.test.ts` (`dictationSubmits`, which must not change). Update the ones that describe the old behaviour in the group that makes them pass
+  - `server/src/paste.test.ts`: «a composer text to Claude Code working is pasted as is, without Enter» describes the old behaviour; updated in group 5.
+  - `server/src/composer.test.ts`: «a box missing for 100 ms hides the composer once tmux reports the size the terminal has» expects a hide 40 ms after a resize once settled; updated in group 6. `composerSubmits` gets its tests there in group 5.
+  - `server/src/dictation.test.ts`: tests up to date; `dictationSubmits` does not change.
+- [x] 2.5 Trace the send button bug: run `ka review-rounds escape --path web/src/styles.css --line <n> --reason "On a phone the composer's send button is taller than the box's row and sticks out over its top rule"` on the `height: max(var(--cell-h), 32px)` line of `.composer-send`, before the fix changes it. Write the escape id and the pull request it names here. Done: line 2076, escape E02, let through by PR #150
+- [x] 2.6 Trace the hiding composer: run `ka review-rounds escape --path shared/composer.ts --line <n> --reason "After the phone keyboard resizes the terminal, the composer hides 100 ms after tmux takes the new size, while Claude Code still redraws, and the keys go to tmux"` on the `return m.settled || m.resizedMs >= RESIZE_HOLD_MS;` line of `composerHides`, before the fix changes it. Write the escape id and the pull request it names here. Done: line 254, escape E03, let through by PR #161
+- [x] 2.7 Write into the web standards, with `/ka:update-docs`, the questions a reviewer needed: for an element over a terminal row, does it stay within that row on a phone, a finger-sized target included? And for a wait that ends when tmux reports a new size, does the program in the pane still need time to redraw after it? When the standards already ask them, name the section and change nothing. Done: «Conventions» extends the overlay entry (within its rows on a phone, an invisible extension for the finger) and gains an entry on waiting for the pane's program to redraw after tmux settles
 
 ## 3. Choice areas without a border (D1, D2, D3)
 
@@ -25,55 +32,78 @@
   - Screenshots: the computer with the pointer over «1. Manzana» (only that row tinted, no box anywhere) and the phone after the tap (no mark)
 - [x] 3.3 Commit the group with `/ka:commit` once `pnpm --filter web typecheck` passes. This first commit carries the change's OpenSpec artifacts
 
-## 4. Run tests, typecheck and lint
+## 4. The send button on the box's row (D5)
+
+- [ ] 4.1 In `web/src/styles.css`, under `@media (pointer: coarse)`, give `.composer-send` the row's height (`var(--cell-h)`) and keep its 40 px width; add a `.composer-send::before` centred on the button, as wide as it and `max(100%, 32px)` tall, that takes the taps. Verify with `pnpm --filter web typecheck`
+- [ ] 4.2 Check by hand in headless Chrome at 390×844 with touch emulation, against the isolated hub with a stand-in `claude` printing `2.1.337-empty.ansi`: the button's box lies between the box's two rules (its top at or below the composer's top, its bottom at or above the composer's bottom), `document.elementFromPoint` 8 px above and 8 px below the button's centre is the button, and a tap there with text in the composer sends it (the stand-in logs the paste and the Enter). Take a screenshot. Write what each check showed here
+- [ ] 4.3 Commit the group with `/ka:commit` once `pnpm --filter web typecheck` passes
+
+## 5. Send with Enter while Claude Code works (D6)
+
+- [ ] 5.1 In `server/src/composer.test.ts`, write the failing tests of `composerSubmits` with the captured screens of `server/src/fixtures/composer/`: a working pane whose screen shows the empty box (`2.1.337-empty`) gets Enter; a working pane showing a permission (`2.1.337-permission`) or a question gets none; a working pane with no box on screen gets none; a working pane in copy mode, a pane that is not Claude Code, an empty text and `send` false get none; a waiting or finished pane gets Enter whatever the screen. See them fail
+- [ ] 5.2 Add `composerSubmits(send, pane, text, rows)` to `shared/composer.ts`: `dictationSubmits`, or a `busy` pane running Claude Code, not in copy mode, with text, whose rows have an input box and no choice menu. Make 5.1 pass
+- [ ] 5.3 In `server/src/paste.test.ts`, change «a composer text to Claude Code working is pasted as is, without Enter» into two tests with a stand-in that prints a captured screen before it becomes the fake Claude Code: working with the empty box on screen gets Enter (the app gets the line); working with a permission on screen gets none. See the first fail
+- [ ] 5.4 In `server/src/paste.ts`, make `sendComposer` use `composerSubmits`, capturing the pane (`capture-pane -p -J`) only when the poll marks it `busy`; leave `typeDictation` on `dictationSubmits`. Update the doc comments of `sendComposer` and `POST /api/paste`. Make 5.3 pass with `pnpm --filter server test`
+- [ ] 5.5 Audit the callers of `POST /api/paste` and `sendComposer`: list each one and confirm it handles `sent` true for a working pane (the panel's composer only toasts when it is false). Write the list here
+- [ ] 5.6 Commit the group with `/ka:commit` once `pnpm --filter server test` and `pnpm --filter server typecheck` pass
+
+## 6. The composer holds through Claude Code's redraw (D7)
+
+- [ ] 6.1 In `server/src/composer.test.ts`, write the failing test of `composerHides`: a composer missing for 500 ms, 1 s after a resize, with tmux already reporting the new size (`settled`), does not hide; it hides once 3 s have passed since the resize. Keep the tests of a missing box with no resize and of tmux keeping another size. See it fail
+- [ ] 6.2 In `shared/composer.ts`, make `composerHides` hide only once `RESIZE_HOLD_MS` have passed since the last resize, whatever `settled` says, and drop `settled` from `ComposerMiss` if nothing else reads it; update its caller in `web/src/components/TerminalView.tsx` and the doc comments. Make 6.1 pass
+- [ ] 6.3 Check by hand in headless Chrome at 390×844 with touch emulation, against the isolated hub with the stand-in that takes 0.5 s to redraw after a resize and 40-column copies of `2.1.337-question-single` and `2.1.337-question-single-free-empty`: tap the free-text option, shorten the viewport by 330 px as the keyboard would, type «morado»; the composer stays with the focus and holds «morado», and the stand-in reads nothing but the arrows. Write what the check showed here, and that the cause on a real phone stays for the owner's check
+- [ ] 6.4 Commit the group with `/ka:commit` once `pnpm --filter server test`, `pnpm --filter server typecheck` and `pnpm --filter web typecheck` pass
+
+## 7. Run tests, typecheck and lint
 
 <!-- ka-step: 4 -->
 
-- [x] 4.1 Run every command of the touched layers: `pnpm --filter web typecheck`. Verify that it passes. Done: clean
-- [x] 4.2 Run the project checks that `ka scope` lists (`ka features-check`, `ka docs-check`, `pnpm boundaries`). Verify that each passes, or report it as not applicable. Done: all three apply and pass; `ka features-check` lists the new `claude-composer` requirement as pending for step 7; `pnpm boundaries` finds no violation and warns, as on `master`, that TypeScript 7.0 is not a compiler dependency-cruiser supports
+- [ ] 7.1 Run every command of the touched layers: `pnpm --filter server test`, `pnpm --filter server typecheck` and `pnpm --filter web typecheck`. Verify that they pass. Before the scope change only the web typecheck applied, and it passed
+- [ ] 7.2 Run the project checks that `ka scope` lists (`ka features-check`, `ka docs-check`, `pnpm boundaries`). Verify that each passes, or report it as not applicable
 
-## 5. Update the documentation and the changelog
+## 8. Update the documentation and the changelog
 
 <!-- ka-step: 5 -->
 
-- [x] 5.1 Run `/ka:update-docs`: check whether the web standards describe the choice areas' look, and update them if they do. Done: no standard described the outline; the «Conventions» entry of task 2.3 is the only change
-- [x] 5.2 Add a changelog entry with `/ka:changelog` (the tap areas over a choice menu no longer show a border; only a tint on hover or press). Done: a `fixed` entry for `web` with Issue #165
-- [x] 5.3 Commit with `/ka:commit` if the documentation or the changelog changed
+- [x] 8.1 Run `/ka:update-docs`: check whether the web standards describe the choice areas' look, and update them if they do. Done: no standard described the outline; the «Conventions» entry of task 2.3 is the only change
+- [x] 8.2 Add a changelog entry with `/ka:changelog` (the tap areas over a choice menu no longer show a border; only a tint on hover or press). Done: a `fixed` entry for `web` with Issue #165
+- [ ] 8.3 Run `/ka:update-docs` for the scope change: the web standards' composer entry (the hold through a resize, the send button) and the server standards, if they say when the composer's paste gets Enter. Add changelog entries with `/ka:changelog`: a `fixed` one for the send button and the composer that hid with the keyboard over a question, a `changed` one for sending while Claude Code works
+- [ ] 8.4 Commit with `/ka:commit` if the documentation or the changelog changed
 
-## 6. Review loop
+## 9. Review loop
 
 <!-- ka-step: 6 -->
 
-- [x] 6.1 Run `/opsx:verify` and fix what it reports through the artifacts. Done: the requirement is implemented in `web/src/styles.css`, D1 to D4 followed; one warning, the press tint on a touch screen not seen under emulation (a plain button does not match `:active` there either; the rule is unchanged from `master`), left for the owner's check on a real phone; nothing to fix
-- [ ] 6.2 Run `/ka:adversarial-review hide-choice-area-borders`: it applies because the change has a spec delta. Record it with `ka review-rounds record <file> --source pre-pr`, ask its questions, and fix its blockers through the artifacts
-- [ ] 6.3 Open the pull request with `/ka:commit --pr`
-- [ ] 6.4 Run `/ka:review-pr` in rounds until `ka review-rounds gate` passes, and send the pending suggestions to `ka-evaluator`
+- [ ] 9.1 Run `/opsx:verify` and fix what it reports through the artifacts. Before the scope change it found the border fix complete, with one warning (the press tint on a touch screen, not visible under emulation)
+- [ ] 9.2 Run `/ka:adversarial-review hide-choice-area-borders`: it applies because the change has a spec delta. Record it with `ka review-rounds record <file> --source pre-pr`, ask its questions, and fix its blockers through the artifacts. Before the scope change, round 1 at 73a3a6f found no blocker; its question R1-01 (a touch screen with a hovering pointer) was withdrawn on the owner's answer and the requirement narrowed to devices whose pointer does not hover
+- [ ] 9.3 Open the pull request with `/ka:commit --pr`
+- [ ] 9.4 Run `/ka:review-pr` in rounds until `ka review-rounds gate` passes, and send the pending suggestions to `ka-evaluator`
 
-## 7. Update the feature catalogue
+## 10. Update the feature catalogue
 
 <!-- ka-step: 7 -->
 
-- [ ] 7.1 Run `/ka:update-features hide-choice-area-borders` for the new `claude-composer` requirement; the section on tapping a choice menu's options, which says the areas are marked «con un borde suave», changes with it
-- [ ] 7.2 Run `ka features-check --strict` and verify that it exits 0
-- [ ] 7.3 Commit the catalogue with `/ka:commit`
+- [ ] 10.1 Run `/ka:update-features hide-choice-area-borders` for the `claude-composer` requirements the change adds, modifies and removes; the section on tapping a choice menu's options, which says the areas are marked «con un borde suave», changes with them
+- [ ] 10.2 Run `ka features-check --strict` and verify that it exits 0
+- [ ] 10.3 Commit the catalogue with `/ka:commit`
 
-## 8. Green E2E pipeline run
+## 11. Green E2E pipeline run
 
 <!-- ka-step: 8 -->
 
-- [ ] 8.1 The project has no E2E suite, so this step does not apply. Record it here
+- [ ] 11.1 The project has no E2E suite, so this step does not apply. Record it here
 
-## 9. Human review
+## 12. Human review
 
 <!-- ka-step: 9 -->
 
-- [ ] 9.1 Ask the owner, with `AskUserQuestion`, who reviews the pull request, and record the answer here. Wait for the approval or for the owner taking it as good
+- [ ] 12.1 Ask the owner, with `AskUserQuestion`, who reviews the pull request, and record the answer here. Wait for the approval or for the owner taking it as good. The owner's checks on a real phone: the press tint on an option, the send button on the box's row, and answering a question with the keyboard up
 
-## 10. features-check before the archive
+## 13. features-check before the archive
 
 <!-- ka-step: 10 -->
 
-- [ ] 10.1 Run `ka features-check --strict` as the last task before the archive, and verify that it exits 0
+- [ ] 13.1 Run `ka features-check --strict` as the last task before the archive, and verify that it exits 0
 
 ## Workflow follow-up
 
