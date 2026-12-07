@@ -245,22 +245,22 @@
       "followUp": null
     },
     {
+      "line": 2116,
+      "category": "process",
       "id": "R4-01",
       "severity": "SUGGESTION",
       "path": "web/src/styles.css",
       "symbol": ".composer-send",
-      "line": 2116,
       "title": "The web standards' tap-extension rule does not say the element must be positioned to contain its ::before, the cause of the escape from PR #167",
       "origin": "introduced",
-      "category": "process",
       "round": 4,
       "sha": "1dfb6209f71bffa4a757e36d8f62d3031386c6d0",
       "state": "open",
       "fixedIn": null,
       "reopened": 0,
       "reason": null,
-      "score": null,
-      "scoreReason": null,
+      "score": 5,
+      "scoreReason": "The reviewer is right that web-standards.md:49 tells you to use a `::before` extension without saying the button must be positioned, and that gap caused a real escape. But the fix is one sentence in the standards, and the comment added in 1dfb620 already explains it in styles.css. It belongs in the final review comment, or should be done now, rather than become its own work item.",
       "followUp": null
     }
   ],
