@@ -1,0 +1,7 @@
+{
+  "type": "fixed",
+  "scope": "web",
+  "description": "Corregidas las zonas que se pueden tocar sobre las preguntas y los permisos de Claude Code: ya no dibujan un recuadro alrededor de cada opción, de la fila «Next» o «Submit» y de las pestañas; no se ven hasta que pasas el ratón por encima o las pulsas, y en el móvil un toque no deja la opción marcada",
+  "issue": "165",
+  "breaking": false
+}

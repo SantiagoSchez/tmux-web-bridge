@@ -29,16 +29,16 @@
 
 <!-- ka-step: 4 -->
 
-- [ ] 4.1 Run every command of the touched layers: `pnpm --filter web typecheck`. Verify that it passes
-- [ ] 4.2 Run the project checks that `ka scope` lists (`ka features-check`, `ka docs-check`, `pnpm boundaries`). Verify that each passes, or report it as not applicable
+- [x] 4.1 Run every command of the touched layers: `pnpm --filter web typecheck`. Verify that it passes. Done: clean
+- [x] 4.2 Run the project checks that `ka scope` lists (`ka features-check`, `ka docs-check`, `pnpm boundaries`). Verify that each passes, or report it as not applicable. Done: all three apply and pass; `ka features-check` lists the new `claude-composer` requirement as pending for step 7; `pnpm boundaries` finds no violation and warns, as on `master`, that TypeScript 7.0 is not a compiler dependency-cruiser supports
 
 ## 5. Update the documentation and the changelog
 
 <!-- ka-step: 5 -->
 
-- [ ] 5.1 Run `/ka:update-docs`: check whether the web standards describe the choice areas' look, and update them if they do
-- [ ] 5.2 Add a changelog entry with `/ka:changelog` (the tap areas over a choice menu no longer show a border; only a tint on hover or press)
-- [ ] 5.3 Commit with `/ka:commit` if the documentation or the changelog changed
+- [x] 5.1 Run `/ka:update-docs`: check whether the web standards describe the choice areas' look, and update them if they do. Done: no standard described the outline; the «Conventions» entry of task 2.3 is the only change
+- [x] 5.2 Add a changelog entry with `/ka:changelog` (the tap areas over a choice menu no longer show a border; only a tint on hover or press). Done: a `fixed` entry for `web` with Issue #165
+- [x] 5.3 Commit with `/ka:commit` if the documentation or the changelog changed
 
 ## 6. Review loop
 
