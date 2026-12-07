@@ -114,8 +114,9 @@ A change of scope the owner asked for during the human review (`ka review-rounds
 ## 10. Review loop
 <!-- ka-step: 6 -->
 
-- [ ] 10.1 Run `/opsx:verify` and fix what it reports through the artifacts.
+- [x] 10.1 Run `/opsx:verify` and fix what it reports through the artifacts.
   - Before group 7, twice with no issue: D1, D2 and D3 followed, then D3 again after the fix of round 1.
+  - After group 7: the requirement of `hub-version` is implemented (`deploy.sh` writes `BRANCH`, the `Dockerfile` copies it, `UpdateChecker` sends `branch`, `VersionFooter` shows it) and D4 is followed. Its first three scenarios are covered by `server/src/updates.test.ts`, the run of the `deploy.sh` step alone and the boot smoke test (7.5 to 7.7). One warning, kept: the long name's scenario rests on CSS (`.version-branch`) that no test runs, since the web layer has no test runner; the trial of step 9 shows the line on the hub.
 - [ ] 10.2 Run `/ka:adversarial-review deploy-the-hub-on-releases`: it applies because the change has a spec delta.
 - [x] 10.3 Open the pull request with `/ka:commit --pr`.
   - PR #169.
