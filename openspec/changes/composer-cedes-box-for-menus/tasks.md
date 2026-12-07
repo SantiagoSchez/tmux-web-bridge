@@ -1,0 +1,118 @@
+# Tasks
+
+## 1. Create the branch
+
+<!-- ka-step: 1 -->
+
+- [x] 1.1 Create `feature/168-el-campo-de-texto-propio-debe-ceder-la-caja-a` from `master` in its own worktree; verify `git branch --show-current` prints it. Done: the worktree existed when the change started, on `origin/master` (852c2b0); the issue title's slug is cut to keep the worktree name within 64 characters
+
+## 2. Review the existing tests
+
+<!-- ka-step: 2 -->
+
+- [x] 2.1 Read the tests of the modules this change touches and write one line per module, «tests up to date» or «tests updated/added in this change»: `server/src/composer.test.ts` (`composerShows`, `composerYields`, `findInputBox`), `server/src/tap.test.ts` (`tapAction`) and `server/src/paste.test.ts` (`pasteIntoPane`, `sendComposer`). `Composer.tsx` and `TerminalView.tsx` have no tests (the `web` layer has no test runner)
+  - `server/src/composer.test.ts`: tests up to date; tests added in this change (`menuCede` in group 3, `composerShows` with `ceding` in group 5, the menu fixtures in group 6), and its shared `ComposerState` (`claude`) gains `ceding: false`.
+  - `server/src/tap.test.ts`: tests up to date; «a tap while typing moves the cursor» still holds inside the box and with no box; its `base` gains `outsideBox: false` and tests are added in group 6.
+  - `server/src/paste.test.ts`: tests up to date; tests added in group 4 (`pasteRequestOf`, the key after the paste).
+  - `Composer.tsx`, `TerminalView.tsx`: no tests (the `web` layer has no test runner).
+
+## 3. When the composer cedes (D1)
+
+- [x] 3.1 In `server/src/composer.test.ts`, write the failing tests of `menuCede(prev, next, caret)`: `/` typed into an empty composer cedes with no text; `@` typed into an empty composer, after «revisa » and after a line break cedes with the text before it; `/` after «mira », `@` after «ana», `@` with text after the caret, a selection replaced by `@`, two characters inserted at once, a deletion and any other character do not cede. See them fail. Done: five tests in three cycles; the first two failed on the missing export and on `@`; the refusals of text after the caret, a selection, two characters and a deletion failed with the single-character check taken out (a first version of the last test passed without it and was rewritten)
+- [x] 3.2 Add `menuCede` to `shared/composer.ts` with its doc comment. Make 3.1 pass with `pnpm --filter server test`. Done: `MenuKey`, `MenuCede` and `menuCede`; 1003/1003
+- [ ] 3.3 Commit the group with `/ka:commit` once `pnpm --filter server test` and `pnpm --filter server typecheck` pass. This first commit carries the change's OpenSpec artifacts
+
+## 4. The paste route sends the key (D3)
+
+- [ ] 4.1 In `server/src/paste.test.ts`, write the failing tests of `pasteRequestOf(body)`: a valid request, with and without `key`; a `key` with `send: true`, a `key` other than `/` and `@`, a missing host, a pane id that is not one, a `send` that is not a boolean, an empty or whitespace-only text and a text over `COMPOSER_MAX_CHARS` give the route's error message. See them fail
+- [ ] 4.2 In `server/src/paste.test.ts`, write the failing test of the key after the paste, on the isolated tmux: a pane whose program asks for bracketed paste (`printf '\033[?2004h'`) and reads raw bytes into a file gets `\x1b[200~mira \x1b[201~@` from `sendComposer(host, pane, 'mira ', false, '@')`, with no Enter. See it fail
+- [ ] 4.3 Add `key?: '/' | '@'` to `PasteRequest` in `shared/types.ts`; in `server/src/paste.ts`, add `pasteRequestOf`, give `pasteIntoPane` an optional `key` typed with `send-keys -l` after `SUBMIT_PAUSE_MS`, and pass it through `sendComposer`; in `server/src/index.ts`, make `POST /api/paste` narrow with `pasteRequestOf` and log the key, never the text. Update the doc comments. Make 4.1 and 4.2 pass with `pnpm --filter server test`
+- [ ] 4.4 Audit the producers and consumers of `PasteRequest`, `POST /api/paste`, `sendComposer` and `pasteIntoPane`: list each one and confirm it builds or reads the new field correctly, or ignores it safely. Write the list here
+- [ ] 4.5 Boot smoke test: start an isolated hub (its own `TMUX_TMPDIR`, data dir and port, `TMUX` unset, a `local` machine whose tmux wrapper runs `-f /dev/null`), wait for its ready log line, and call `POST /api/paste` with `curl`: 400 for a `key` with `send: true` and for the key `!`; 200 for «mira » with the key `@` into a test pane, whose screen then shows «mira @». Stop it. Record the answers here
+- [ ] 4.6 Commit the group with `/ka:commit` once `pnpm --filter server test` and `pnpm --filter server typecheck` pass
+
+## 5. The composer cedes and stays aside (D2, D4, D5)
+
+- [ ] 5.1 In `server/src/composer.test.ts`, write the failing tests of `composerShows` with `ceding`: an empty box (`2.1.337-empty`) gives null while `ceding` and the box without it; a question's free-text option is still returned while `ceding`. See them fail
+- [ ] 5.2 Add `ceding` to `ComposerState` and `CEDE_HOLD_MS` (3000) to `shared/composer.ts`, and make `composerShows` return null for Claude Code's box while `ceding`. Update its doc comment. Make 5.1 pass with `pnpm --filter server test`
+- [ ] 5.3 In `web/src/components/TerminalView.tsx`, add the cede hold (pane and time limit), pass `ceding` to `ComposerState` in `detect()`, end the hold when `composerYields()` reads the box holding text, run `detect()` again when it ends, and add `composerCeded(typed)`: set the hold, `hideComposer()`, then `sendRaw(typed)` when it is not empty. Pass it to `Composer` as `onCeded`. Verify with `pnpm --filter web typecheck`
+- [ ] 5.4 In `web/src/components/Composer.tsx`, decide on `input` (not composing, not a paste, drop or yank) and on `compositionend` with `menuCede`, never over `answer` or while `busy`; put the value back to the text before the character and cede as D4 says: wait for `removed()`, empty itself and its draft, `onSend('start')`, call `POST /api/paste` with the key when the text is not whitespace only, then `onSend('over')` and `onCeded(typed meanwhile)`, or with no text to paste `onCeded(whitespace + key + typed meanwhile)`; on failure, the text, the character and what was typed meanwhile in the composer, with the error's notice (`restoreComposer` when it is no longer mounted). Verify with `pnpm --filter web typecheck`
+- [ ] 5.5 Commit the group with `/ka:commit` once `pnpm --filter server test`, `pnpm --filter server typecheck` and `pnpm --filter web typecheck` pass
+
+## 6. A tap outside the box clicks while typing on the terminal (D6)
+
+- [ ] 6.1 Capture, from a real Claude Code in an isolated tmux (`-f /dev/null`, its own `TMUX_TMPDIR`, `TMUX` unset), started in a temporary folder holding only a few dummy files, its screen with `/` typed (the menu of commands) and with `@` typed (the file menu), as `server/src/fixtures/composer/<version>-menu-commands.ansi` and `<version>-menu-files.ansi`. Check that they hold nothing of the owner's (no path, project or account name) before keeping them
+- [ ] 6.2 In `server/src/composer.test.ts`, write the tests that read those fixtures: `findInputBox` finds the box holding `/` (and `@`) with the menu under it, and `composerYields` is true on them. See them fail if the box is not found, and fix `findInputBox` if so
+- [ ] 6.3 In `server/src/tap.test.ts`, write the failing tests of `tapAction` with `outsideBox`: typing and outside the box clicks (when tmux takes the mouse and the gap allows) and keeps the keyboard; typing inside the box, or with no box, moves the cursor; a link still opens. See them fail
+- [ ] 6.4 Add `outsideBox` to `TapState` in `shared/tap.ts` and make `tapAction` follow D6. Update the doc comments. Make 6.3 pass with `pnpm --filter server test`
+- [ ] 6.5 In `web/src/components/TerminalView.tsx`, keep in `detect()` the screen rows of the box `findInputBox` finds on the pane's rows (its text rows, the row above and the row below), null when there is none, and pass `outsideBox` to `tapAction` from the tapped row. Verify with `pnpm --filter web typecheck`
+- [ ] 6.6 Commit the group with `/ka:commit` once `pnpm --filter server test`, `pnpm --filter server typecheck` and `pnpm --filter web typecheck` pass
+
+## 7. Check against a real Claude Code
+
+- [ ] 7.1 Check by hand against an isolated hub (its own port, `dataDir`, `HOME` and `TMUX_TMPDIR`, `TMUX` unset, tmux with `-f /dev/null`) with a real Claude Code in a pane, in headless Chrome at 1440×900 and at 390×844 with touch emulation, driven over CDP, and write what each check showed here:
+  - `/` in the empty composer: the menu of commands opens, the composer hides, «com» typed next filters it in the terminal; the command sent, the composer shows again empty with the focus;
+  - «revisa » then `@`: the box shows «revisa @» with the file menu, so the paste kept its trailing space (otherwise apply the Open Question of design.md and record it); after a line break the same;
+  - «mira /», «ana@» and an `@` with text after the cursor stay in the composer;
+  - `@` with `[Image #1]` in the box: the marker stays first; `/` with a marker in the box: whether the menu opens;
+  - «revisa » then `@src` typed at once, with the hub's answer held back 1 s in the page: the box shows «revisa @src»;
+  - the machine offline (the paste answering 502): the composer holds «mira @» with the notice;
+  - on the phone emulation, a tap on a row of the menu with the input proxy focused: whether Claude Code (fullscreen view) picks it, and that no arrow is sent;
+  - whether a `/command` at the start and an `@path` sent as a paste from the composer take effect in Claude Code, and whether Claude Code's marking of pasted text changes how it treats a message sent from the composer. If something does not take effect, note it and propose how to widen the rule
+
+## 8. Run tests, typecheck and lint
+
+<!-- ka-step: 4 -->
+
+- [ ] 8.1 Run every command of the touched layers: `pnpm --filter server test`, `pnpm --filter server typecheck` and `pnpm --filter web typecheck`. Verify that they pass
+- [ ] 8.2 Run the project checks that `ka scope` lists (`ka features-check`, `ka docs-check`, `pnpm boundaries`). Verify that each passes, or report it as not applicable
+
+## 9. Update the documentation and the changelog
+
+<!-- ka-step: 5 -->
+
+- [ ] 9.1 Run `/ka:update-docs`: the web standards' composer entry (when it cedes, the cede hold, the keys typed meanwhile, the tap outside the box) and the server standards' line on `POST /api/paste` (the key after the paste, `pasteRequestOf`)
+- [ ] 9.2 Add a changelog entry with `/ka:changelog`: an `added` entry for the composer ceding the box to Claude Code's menus, naming the optional `key` of `POST /api/paste`, with Issue #168
+- [ ] 9.3 Commit with `/ka:commit` if the documentation or the changelog changed
+
+## 10. Review loop
+
+<!-- ka-step: 6 -->
+
+- [ ] 10.1 Run `/opsx:verify` and fix what it reports through the artifacts
+- [ ] 10.2 Run `/ka:adversarial-review composer-cedes-box-for-menus`: it applies because the change has a spec delta. Record it with `ka review-rounds record <file> --source pre-pr`, ask its questions, and fix its blockers through the artifacts
+- [ ] 10.3 Open the pull request with `/ka:commit --pr`
+- [ ] 10.4 Run `/ka:review-pr` in rounds until `ka review-rounds gate` passes, and send the pending suggestions to `ka-evaluator`
+
+## 11. Update the feature catalogue
+
+<!-- ka-step: 7 -->
+
+- [ ] 11.1 Run `/ka:update-features composer-cedes-box-for-menus` for the `claude-composer` requirements the change adds and modifies and the modified `terminal-touch` requirement
+- [ ] 11.2 Run `ka features-check --strict` and verify that it exits 0
+- [ ] 11.3 Commit the catalogue with `/ka:commit`
+
+## 12. Green E2E pipeline run
+
+<!-- ka-step: 8 -->
+
+- [ ] 12.1 The project has no E2E suite, so this step does not apply. Record it here
+
+## 13. Human review
+
+<!-- ka-step: 9 -->
+
+- [ ] 13.1 Run the before-human-review action `Deploy the branch on the hub` (`ka scope` says whether it applies)
+- [ ] 13.2 Ask the owner, with `AskUserQuestion`, who reviews the pull request, and record the answer here. Wait for the approval or for the owner taking it as good. The owner's checks on a real phone: `@` and `/` from an Android and an iOS keyboard, a tap on Claude Code's menu, and the keyboard staying up after ceding
+
+## 14. features-check before the archive
+
+<!-- ka-step: 10 -->
+
+- [ ] 14.1 Run `ka features-check --strict` as the last task before the archive, and verify that it exits 0
+
+## Workflow follow-up
+
+- Archive the change with `/opsx:archive`, run `ka pr-check --archived`, and commit the archive moves into the pull request.
+- Merge with `gh pr merge --squash --match-head-commit <head>`, then run the after-merge action.
+- Offer to comment on and close Issue #168, and to remove the worktree.

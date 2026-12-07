@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { afterMarker, composerHides, composerKey, composerRecheckMs, composerShows, composerSubmits, composerYields, ctrlSeq, endsPrefixHold, ERASE_WAIT_MS, eraseKeys, findInputBox, markerSpans, markerView, REMOVAL_MS, removalStep, SEEK_QUIET_MS, seekKeys, startRemoval, tappableMenu, UPLOAD_DIR, uploadedName, uploadName } from '../../shared/composer.js';
+import { afterMarker, composerHides, composerKey, composerRecheckMs, composerShows, composerSubmits, composerYields, ctrlSeq, endsPrefixHold, ERASE_WAIT_MS, eraseKeys, findInputBox, markerSpans, markerView, menuCede, REMOVAL_MS, removalStep, SEEK_QUIET_MS, seekKeys, startRemoval, tappableMenu, UPLOAD_DIR, uploadedName, uploadName } from '../../shared/composer.js';
 import { keySeq } from '../../shared/keybar.js';
 import type { PaneState } from '../../shared/types.js';
 import { plainScreen, screen } from './fixtures/screen.js';
@@ -731,4 +731,33 @@ test('Claude Code waiting or finished gets Enter whatever the screen read, and a
   for (const state of ['claude', 'done'] as const) assert.equal(composerSubmits(true, polled(state), 'revisa los tests', []), true, state);
   for (const state of ['question', 'attention', 'ssh', null] as const) assert.equal(composerSubmits(true, polled(state), 'revisa los tests', plainScreen('2.1.337-empty')), false, String(state));
   assert.equal(composerSubmits(true, null, 'revisa los tests', plainScreen('2.1.337-empty')), false);
+});
+
+test('a / typed into the empty composer cedes the box, with nothing to paste', () => {
+  assert.deepEqual(menuCede('', '/', 1), { key: '/', text: '' });
+});
+
+test('an @ typed at the end of the composer, empty or after a space or a line break, cedes the box with the text before it', () => {
+  assert.deepEqual(menuCede('', '@', 1), { key: '@', text: '' });
+  assert.deepEqual(menuCede('revisa ', 'revisa @', 8), { key: '@', text: 'revisa ' });
+  assert.deepEqual(menuCede('mira esto\n', 'mira esto\n@', 11), { key: '@', text: 'mira esto\n' });
+});
+
+test('a / after text is a path and an @ glued to a word is an address: neither cedes', () => {
+  assert.equal(menuCede('mira ', 'mira /', 6), null);
+  assert.equal(menuCede('mira src', 'mira src/', 9), null);
+  assert.equal(menuCede('escribe a ana', 'escribe a ana@', 14), null);
+});
+
+test('an @ with text after the caret does not cede: Claude Code would get the rest after the menu', () => {
+  assert.equal(menuCede('revisa y dime', 'revisa @y dime', 8), null);
+  assert.equal(menuCede('', '@x', 1), null);
+});
+
+test('only one / or @ typed at the end cedes: a selection replaced by it, a paste, a deletion or another character do not', () => {
+  assert.equal(menuCede('revisa todo\n', 'revisa @', 8), null, 'a selection replaced');
+  assert.equal(menuCede('mira ', 'mira x @', 8), null, 'two characters at once');
+  assert.equal(menuCede('revisa @ ', 'revisa @', 8), null, 'a deletion');
+  assert.equal(menuCede('revisa ', 'revisa #', 8), null);
+  assert.equal(menuCede('', '!', 1), null);
 });

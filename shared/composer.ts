@@ -507,6 +507,31 @@ export function composerRecheckMs(m: ComposerMiss): number {
   return Math.max(0, MISSING_HIDE_MS - m.missingMs);
 }
 
+/** A character that opens one of Claude Code's menus: its commands and skills, or its files. */
+export type MenuKey = '/' | '@';
+
+/** The composer cedes Claude Code's box: the text written before the character, and the character, typed after it. */
+export interface MenuCede {
+  key: MenuKey;
+  text: string;
+}
+
+/**
+ * Whether one input into the composer (its value before, its value and caret after) cedes Claude Code's
+ * box to a menu: `/` typed into the empty composer, or `@` typed at its end, the composer empty or
+ * ending in whitespace. Only one character added at the end, with the caret after it: a selection
+ * replaced, text after the caret, a paste of more than one character or a deletion never cede. A `/`
+ * after text is a path, an `@` glued to a word an address. Read from the value, not the keydown: an
+ * Android keyboard reports no key, and a layout may type `@` with AltGr.
+ */
+export function menuCede(prev: string, next: string, caret: number): MenuCede | null {
+  if (caret !== next.length || next.length !== prev.length + 1 || !next.startsWith(prev)) return null;
+  const key = next[caret - 1];
+  if (key === '/' && prev === '') return { key, text: prev };
+  if (key === '@' && (prev === '' || /\s$/.test(prev))) return { key, text: prev };
+  return null;
+}
+
 /** The parts of a keydown the composer reads (a DOM KeyboardEvent has them all). */
 export interface ComposerKeyEvent {
   key: string;
