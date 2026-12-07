@@ -109,18 +109,21 @@
 ## 11. Green E2E pipeline run
 <!-- ka-step: 8 -->
 
-- [ ] 11.1 The project has no E2E suite; this step does not apply.
+- [x] 11.1 The project has no E2E suite; this step does not apply.
 
 ## 12. Human review
 <!-- ka-step: 9 -->
 
-- [ ] 12.1 Run the before-human-review action `Deploy the branch on the hub` (`ka scope` says whether it applies).
-- [ ] 12.2 Ask the owner, with `AskUserQuestion`, who reviews the pull request, and record the answer here; wait for the approval or record that the owner takes it as good.
+- [x] 12.1 Run the before-human-review action `Deploy the branch on the hub` (`ka scope` says whether it applies).
+  - at 9a15323: the owner declined the deploy and asked for the cases to try by hand instead.
+- [x] 12.2 Ask the owner, with `AskUserQuestion`, who reviews the pull request, and record the answer here; wait for the approval or record that the owner takes it as good.
+  - The owner takes PR #171 as good, without a manual review.
 
 ## 13. features-check before the archive
 <!-- ka-step: 10 -->
 
-- [ ] 13.1 Run `ka features-check --strict` as the last task before `/opsx:archive` and verify it exits 0.
+- [x] 13.1 Run `ka features-check --strict` as the last task before `/opsx:archive` and verify it exits 0.
+  - Exit 0: 322 sections verified with the change's spec deltas.
 
 ## Workflow follow-up
 
