@@ -80,7 +80,7 @@ Sending SHALL paste the whole text of the composer into the pane at once, as one
 
 #### Scenario: Sent with an image
 
-- **GIVEN** `[Image #1]` fixed at the start of the composer and «mira esto» written after it
+- **GIVEN** `[Image #1]` above the composer and «mira esto» written in it
 - **WHEN** the owner sends
 - **THEN** Claude Code receives the image and «mira esto» in one message
 

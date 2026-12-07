@@ -76,6 +76,22 @@
         "question": 0,
         "nitpick": 1
       }
+    },
+    {
+      "n": 5,
+      "budgetRound": 3,
+      "mode": "final",
+      "sha": "e819cc35637b97a2e906b42a1c982e08927d2528",
+      "counted": true,
+      "source": "review-pr",
+      "at": "2026-12-07T09:31:44.843Z",
+      "counts": {
+        "critical": 0,
+        "required": 1,
+        "suggestion": 1,
+        "question": 0,
+        "nitpick": 0
+      }
     }
   ],
   "findings": [
@@ -262,6 +278,25 @@
       "round": 3,
       "sha": "3c1bb362c7244349b79bb92d36717f1f68de4976",
       "state": "dropped",
+      "fixedIn": null,
+      "reopened": 0,
+      "reason": null,
+      "score": null,
+      "scoreReason": null,
+      "followUp": null
+    },
+    {
+      "id": "R5-01",
+      "severity": "REQUIRED",
+      "path": "openspec/changes/archive/2026-12-07-hide-choice-area-borders/specs/claude-composer/spec.md",
+      "symbol": null,
+      "line": 83,
+      "title": "After merging origin/master, the archived delta's «Sent with an image» scenario keeps the pre-PR #162 wording and ka pr-check --archived fails on «Sending the composer»",
+      "origin": "introduced",
+      "category": "artifacts",
+      "round": 5,
+      "sha": "e819cc35637b97a2e906b42a1c982e08927d2528",
+      "state": "open",
       "fixedIn": null,
       "reopened": 0,
       "reason": null,
