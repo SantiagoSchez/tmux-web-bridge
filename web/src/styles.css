@@ -2069,11 +2069,20 @@ body.list-dragging * {
   background: var(--surface1);
   color: var(--overlay1);
 }
-/* A finger needs more than a terminal row: the button grows past the composer, upwards. */
+/* A finger needs more than a terminal row: the button keeps the box's row, so it never covers the box's
+   rules, and an invisible extension centred on it takes the taps around it. */
 @media (pointer: coarse) {
   .composer-send {
     width: 40px;
-    height: max(var(--cell-h), 32px);
+  }
+  .composer-send::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 50%;
+    height: max(100%, 32px);
+    transform: translateY(-50%);
   }
 }
 /* Selection handles: a drop pointing at the end it moves, inside a bigger touch target. */

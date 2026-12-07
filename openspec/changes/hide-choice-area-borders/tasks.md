@@ -34,9 +34,13 @@
 
 ## 4. The send button on the box's row (D5)
 
-- [ ] 4.1 In `web/src/styles.css`, under `@media (pointer: coarse)`, give `.composer-send` the row's height (`var(--cell-h)`) and keep its 40 px width; add a `.composer-send::before` centred on the button, as wide as it and `max(100%, 32px)` tall, that takes the taps. Verify with `pnpm --filter web typecheck`
-- [ ] 4.2 Check by hand in headless Chrome at 390×844 with touch emulation, against the isolated hub with a stand-in `claude` printing `2.1.337-empty.ansi`: the button's box lies between the box's two rules (its top at or below the composer's top, its bottom at or above the composer's bottom), `document.elementFromPoint` 8 px above and 8 px below the button's centre is the button, and a tap there with text in the composer sends it (the stand-in logs the paste and the Enter). Take a screenshot. Write what each check showed here
-- [ ] 4.3 Commit the group with `/ka:commit` once `pnpm --filter web typecheck` passes
+- [x] 4.1 In `web/src/styles.css`, under `@media (pointer: coarse)`, give `.composer-send` the row's height (`var(--cell-h)`) and keep its 40 px width; add a `.composer-send::before` centred on the button, as wide as it and `max(100%, 32px)` tall, that takes the taps. Verify with `pnpm --filter web typecheck`. Done: the coarse rule keeps only the width (the base rule already sets `height: var(--cell-h)`); typecheck clean
+- [x] 4.2 Check by hand in headless Chrome at 390×844 with touch emulation, against the isolated hub with a stand-in `claude` printing `2.1.337-empty.ansi`: the button's box lies between the box's two rules (its top at or below the composer's top, its bottom at or above the composer's bottom), `document.elementFromPoint` 8 px above and 8 px below the button's centre is the button, and a tap there with text in the composer sends it (the stand-in logs the paste and the Enter). Take a screenshot. Write what each check showed here. Done with a 60-column copy of `2.1.337-empty.ansi` (the phone's pane is 69 columns), `(pointer: coarse)` true:
+  - the button spans 674–691 px, the composer's row exactly (17 px), so it covers neither rule; before, it was 32 px tall and reached 15 px over the top rule;
+  - `elementFromPoint` at the button's centre, 8 px above and 8 px below is the send button; 20 px above it is the terminal;
+  - with «revisa el login» in the composer, a tap 8 px above the button's centre sent it: the composer emptied and the stand-in read `revisa el login`. No Enter followed because the stand-in carries no kit mark, so the hub takes it for a pane that cannot take one;
+  - the screenshot shows the button on the `❯` row, at the right of it
+- [x] 4.3 Commit the group with `/ka:commit` once `pnpm --filter web typecheck` passes
 
 ## 5. Send with Enter while Claude Code works (D6)
 
