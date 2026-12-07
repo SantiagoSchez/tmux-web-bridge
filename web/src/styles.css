@@ -2342,6 +2342,28 @@ body.list-dragging * {
   user-select: none;
   -webkit-user-select: none;
 }
+/* The «Tareas» view has no desktop or mobile layout class: the same rules, by the screen's
+   width (isDesktop's breakpoint). The explorer's own widths come later and win. */
+@media (min-width: 900px) {
+  .tasks-layout .sheet-backdrop {
+    align-items: center;
+  }
+  .tasks-layout .sheet {
+    max-width: 460px;
+    border-radius: 16px;
+    padding-bottom: 16px;
+  }
+  .tasks-layout .sheet-grip {
+    display: none;
+  }
+}
+@media (max-width: 899px) {
+  .tasks-layout .sheet-top {
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+}
 .sheet-head {
   padding: 4px 4px 12px;
 }

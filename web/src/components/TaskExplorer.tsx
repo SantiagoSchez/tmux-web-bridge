@@ -95,11 +95,11 @@ export function TaskExplorer() {
             taskLayer.value = { kind: 'explorer', place, viewing, picked: viewing };
           }}
           back={() => (taskLayer.value = { kind: 'explorer', place })}
-          close={close}
         />
       )}
-      {/* The form's «Volver» goes back to the step it came from: the item whole, or the columns. */}
-      {picked && <TaskForm origin={picked.origin} labels={picked.labels} stacked back={() => (taskLayer.value = { kind: 'explorer', place, viewing })} close={close} />}
+      {/* The form's «Volver», a tap outside and Escape go back to the step it came from: the item
+          whole, or the columns. Adding the task closes the whole explorer. */}
+      {picked && <TaskForm origin={picked.origin} labels={picked.labels} back={() => (taskLayer.value = { kind: 'explorer', place, viewing })} close={close} />}
     </>
   );
 }
@@ -527,7 +527,7 @@ function When({ at }: { at: string }) {
  * checklists, attachments and comments when the hub has read them. Images become links, so the
  * panel never downloads them. From here it opens in Trello or GitHub, or becomes a task.
  */
-function ItemDetail({ place, item, inert, pick, back, close }: { place: Place; item: Item; inert: boolean; pick: () => void; back: () => void; close: () => void }) {
+function ItemDetail({ place, item, inert, pick, back }: { place: Place; item: Item; inert: boolean; pick: () => void; back: () => void }) {
   const [detail, setDetail] = useState<WorkItemDetail | null>(null);
   const [error, setError] = useState<string | null>(null);
   useEffect(() => {
@@ -548,10 +548,9 @@ function ItemDetail({ place, item, inert, pick, back, close }: { place: Place; i
       title={`#${item.number} ${item.origin.title}`}
       subtitle={originPlace(item.origin)}
       class="item-detail-sheet"
-      stacked
       inert={inert}
       back={{ label: place.kind === 'trello' ? place.board.name : place.repo.repo, onClick: back }}
-      onClose={close}
+      onClose={back}
     >
       <div class="item-detail-head">
         {item.labels.length > 0 && (

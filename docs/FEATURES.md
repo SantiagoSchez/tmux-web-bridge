@@ -738,6 +738,16 @@ En el móvil el tablero enseña una sola columna, y se cambia de una a otra con 
 
 En el móvil, el botón atrás cierra paso a paso lo que está abierto encima del tablero antes de salir de él: desde el formulario de una tarjeta o un issue vuelve a su lista, desde la lista vuelve a los tableros y repositorios, luego cierra el explorador, y también cierra el formulario de una tarea del Inbox. Lo que hayas escrito en un formulario solo se pierde cuando ese formulario se cierra.
 
+### Ventanas centradas en el ordenador
+<!-- capability: task-board; requirement: what-opens-over-the-board-is-a-window-centred-on-a-computer -->
+
+En una pantalla de 900 px de ancho o más, todo lo que se abre encima del tablero sale como una ventana centrada: la rejilla de tableros y repositorios, las columnas de un tablero o un repositorio, una tarjeta o un issue entero, el formulario de la tarea y el de una tarea del Inbox. En una pantalla más estrecha, como la del móvil, suben desde abajo y se cierran arrastrándolas hacia abajo. Una ventana del explorador abierta encima de otra oscurece la de debajo, así se ve como una ventana aparte.
+
+### Cerrar una ventana cierra solo esa
+<!-- capability: task-board; requirement: closing-a-window-over-the-board-closes-only-that-one -->
+
+Un clic o un toque fuera de la ventana de arriba, Escape o arrastrarla hacia abajo cierran solo esa ventana y dejan a la vista la de debajo tal como estaba, igual que el botón atrás del móvil. Por ejemplo, al cerrar una tarjeta entera vuelven las columnas con la misma búsqueda y la misma columna a la vista, y al cerrar el formulario abierto desde una tarjeta vuelve la tarjeta. Sobre la rejilla o las columnas, que son la primera ventana del explorador, cierran el explorador. Al añadir la tarea con «A la cola» o «Ejecutar ya» se cierra el explorador entero.
+
 ### Qué guarda una tarea
 <!-- capability: task-board; requirement: a-task-holds-its-origin-target-and-launch-options -->
 

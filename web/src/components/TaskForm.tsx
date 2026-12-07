@@ -50,15 +50,14 @@ export function TaskForm({
   labels = [],
   task,
   back,
-  stacked,
   close,
 }: {
   origin: TaskOrigin;
   labels?: readonly { name: string }[];
   task?: BoardTask;
+  /** Back to the explorer's step below (also a tap outside, Escape or a drag down); without it, those close the form. */
   back?: () => void;
-  /** Over another step of the explorer, which stays mounted below it. */
-  stacked?: boolean;
+  /** Closes the form and whatever it was opened from: after adding or saving the task. */
   close: () => void;
 }) {
   const key = originKey(origin);
@@ -129,7 +128,7 @@ export function TaskForm({
   };
 
   return (
-    <Sheet title={`#${originNumber(origin)} ${origin.title}`} subtitle={originPlace(origin)} class="task-form-sheet" back={back && { label: 'Volver', onClick: back }} stacked={stacked} onClose={close}>
+    <Sheet title={`#${originNumber(origin)} ${origin.title}`} subtitle={originPlace(origin)} class="task-form-sheet" back={back && { label: 'Volver', onClick: back }} onClose={back ?? close}>
       <form
         class="folder-picker"
         onSubmit={(e) => {
