@@ -1,6 +1,6 @@
 // What the explorer of the «Tareas» board needs beyond the hub's data: the key of a Trello
 // board or a GitHub repository, which ones the owner hid (a hub setting every device shares),
-// and a repository's issues arranged in a column per label.
+// where a tile's name may break, and a repository's issues arranged in a column per label.
 
 import { isRepoName } from './github.js';
 
@@ -27,6 +27,15 @@ const isPlaceKey = (key: unknown): key is string => {
 export function sanitizeExplorerHidden(raw: unknown, previous: string[]): string[] {
   if (!Array.isArray(raw)) return previous;
   return [...new Set(raw.filter(isPlaceKey))].slice(0, HIDDEN_MAX);
+}
+
+/**
+ * A board's or a repository's name in the parts a tile may break it into: after each «/»,
+ * «-», «.» and «_», so «acme/tmux-web-bridge» never breaks inside a word. Joined again, the
+ * parts are the name.
+ */
+export function nameBreaks(name: string): string[] {
+  return name.match(/[^/._-]*(?:[/._-]|$)/g)?.filter(Boolean) ?? [];
 }
 
 /** Places split by whether their key is hidden, each part in the order given. */

@@ -106,6 +106,13 @@ export const IconEyeOff = () => (
     <path d="M3 3l18 18" />
   </Svg>
 );
+/** Two arrows apart: open a card or an issue whole (the explorer of «Tareas»). */
+export const IconExpand = () => (
+  <Svg size={16}>
+    <path d="M14 4h6v6M10 20H4v-6" />
+    <path d="M20 4l-7 7M4 20l7-7" />
+  </Svg>
+);
 export const IconClose = () => (
   <Svg size={16}>
     <path d="M6 6l12 12M18 6L6 18" />

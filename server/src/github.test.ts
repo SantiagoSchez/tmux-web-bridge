@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { DEFAULT_GITHUB_TEMPLATE, issueFromPath, parseIssueRef, renderIssueTemplate } from '../../shared/github.js';
-import { GitHubNotFoundError, GitHubService, GitHubSetupError } from './github.js';
+import { GitHubNotFoundError, GitHubPullRequestError, GitHubService, GitHubSetupError } from './github.js';
 import { TrelloSetupError } from './trello.js';
 import { workItemError } from './work-item-errors.js';
 
@@ -72,7 +72,7 @@ function fakeGitHub(calls: string[], opts: FakeOpts = {}): typeof fetch {
     const headers = (init?.headers ?? {}) as Record<string, string>;
     if (headers.Authorization !== `Bearer ${TOKEN}`) return json({ message: 'Bad credentials' }, 401);
     if (url.pathname === '/user') return json({ login: 'octocat' });
-    const issue = { number: 42, title: 'Arreglar el login en móvil', html_url: 'https://github.com/acme/shop/issues/42', state: opts.closed ? 'closed' : 'open', labels: [{ name: 'bug' }, 'raw'] };
+    const issue = { number: 42, title: 'Arreglar el login en móvil', html_url: 'https://github.com/acme/shop/issues/42', state: opts.closed ? 'closed' : 'open', labels: [{ name: 'bug' }, 'raw'] , body: 'Pasos:\n\n- [ ] uno\n\n![pantalla](https://example.com/p.png)' };
     const q = url.searchParams;
     if (url.pathname === '/user/repos' && method === 'GET' && q.get('sort') === 'updated' && q.get('per_page') === '100') {
       return json([
@@ -98,6 +98,12 @@ function fakeGitHub(calls: string[], opts: FakeOpts = {}): typeof fetch {
       return json({ ...issue, assignees: opts.ignoreAssignee ? [] : assignees.map((login) => ({ login })) }, 201);
     }
     if (url.pathname === '/repos/acme/shop/issues/42/comments' && method === 'POST') return json({ id: 1 }, 201);
+    if (url.pathname === '/repos/acme/shop/issues/42/comments' && method === 'GET' && q.get('per_page') === '100') {
+      return json([
+        { id: 1, user: { login: 'ana' }, created_at: '2026-12-04T10:00:00Z', body: 'Empiezo' },
+        { id: 2, user: null, created_at: '2026-12-05T10:00:00Z', body: null },
+      ]);
+    }
     return json({ message: 'Not Found' }, 404);
   }) as typeof fetch;
 }
@@ -353,5 +359,36 @@ test(
     await g.set(TOKEN);
     assert.match((await g.afterDone('acme/shop', 42))[0], /^No se pudo cerrar el issue: GitHub: Resource not accessible/);
     assert.match((await g.afterDone('acme/shop', 99))[0], /^No se pudo cerrar el issue: GitHub no encuentra el issue 99/);
+  }),
+);
+
+test(
+  'an issue whole comes with its body and its comments oldest first, and no attachments or checklists of its own',
+  withDir(async (dir) => {
+    const g = new GitHubService(dir, fakeGitHub([]));
+    await g.set(TOKEN);
+    assert.deepEqual(await g.detail('acme/shop', 42), {
+      body: 'Pasos:\n\n- [ ] uno\n\n![pantalla](https://example.com/p.png)',
+      comments: [
+        { author: 'ana', at: '2026-12-04T10:00:00Z', body: 'Empiezo' },
+        { author: 'GitHub', at: '2026-12-05T10:00:00Z', body: '' },
+      ],
+      attachments: [],
+      checklists: [],
+    });
+  }),
+);
+
+test(
+  'a pull request, an issue GitHub lacks and a malformed reference are not read whole; the last without asking GitHub',
+  withDir(async (dir) => {
+    const calls: string[] = [];
+    const g = new GitHubService(dir, fakeGitHub(calls));
+    await g.set(TOKEN);
+    await assert.rejects(g.detail('acme/shop', 43), GitHubPullRequestError);
+    await assert.rejects(g.detail('acme/shop', 99), (err: Error) => err instanceof GitHubNotFoundError && /GitHub no encuentra el issue 99 de acme\/shop/.test(err.message));
+    calls.length = 0;
+    await assert.rejects(g.detail('acme/../admin', 1), /No se reconoce el issue/);
+    assert.deepEqual(calls, []);
   }),
 );

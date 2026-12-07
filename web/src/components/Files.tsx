@@ -4,10 +4,12 @@ import type { FilePage, FileRef, FilesError, GitChange, GitChanges, GitDiffMode,
 import { fileType, isHtml } from '../../../shared/file-types';
 import { api } from '../api';
 import { dialog, hosts, toast } from '../state';
-import { fold } from '../text';
+import { fold } from '../../../shared/text';
+import { Select } from './Select';
 import { Sheet } from './Sheet';
 import { fileViewer, fileViewerBack, pushFileScreen, replaceFileScreen, type FileOrigin, type FileScreen } from '../fileViewer';
 import { ExplorerView } from './Explorer';
+import { Markdown } from './Markdown';
 
 export { fileViewer, type FileOrigin };
 import { FileTypeIcon, IconFileDiff, IconFolder, IconReload } from './icons';
@@ -349,33 +351,6 @@ function RevealButton({ origin, path }: { origin: FileOrigin; path: string }) {
   );
 }
 
-/** Rendered with marked and cleaned up with DOMPurify, both loaded the first time (they are not needed until then). */
-export async function renderMarkdown(text: string): Promise<string> {
-  const [{ marked }, { default: DOMPurify }] = await Promise.all([import('marked'), import('dompurify')]);
-  return DOMPurify.sanitize(marked.parse(text, { async: false, gfm: true }) as string);
-}
-
-function Markdown({ text }: { text: string }) {
-  const [html, setHtml] = useState<string | null>(null);
-  useEffect(() => {
-    renderMarkdown(text).then(setHtml, () => setHtml(null));
-  }, [text]);
-  if (html === null) return <p class="dim pad">Cargando…</p>;
-  // Links of the document open apart, never inside the panel.
-  return (
-    <div
-      class="markdown"
-      dangerouslySetInnerHTML={{ __html: html }}
-      onClick={(e) => {
-        const a = (e.target as HTMLElement).closest('a');
-        if (!a) return;
-        e.preventDefault();
-        if (/^https?:/.test(a.href)) window.open(a.href, '_blank', 'noopener,noreferrer');
-      }}
-    />
-  );
-}
-
 const MAX_LINES = 20_000;
 
 /** Text with its line numbers; `line` scrolled to and marked. */
@@ -473,23 +448,17 @@ function ChangesView({ origin, layer }: { origin: FileOrigin; layer: Layer }) {
         </button>
       </div>
       {mode === 'branch' && choice?.defaultBase && others.length > 0 && (
-        <select
+        <Select
           class="text-input changes-base"
           aria-label="Comparar con la rama"
           value={picked}
-          onChange={(e) => {
+          options={[{ value: '', label: choice.defaultBase }, ...others.map((b) => ({ value: b, label: `origin/${b}` }))]}
+          onChange={(v) => {
             // The tab too: «auto» is the whole branch here, and has to stay so when the list comes back.
             changesMode.value = 'branch';
-            changesBase.value = e.currentTarget.value;
+            changesBase.value = v;
           }}
-        >
-          <option value="">{choice.defaultBase}</option>
-          {others.map((b) => (
-            <option key={b} value={b}>
-              origin/{b}
-            </option>
-          ))}
-        </select>
+        />
       )}
       {!!changes?.files.length && (
         <input

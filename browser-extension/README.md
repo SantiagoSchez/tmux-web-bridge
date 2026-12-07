@@ -21,7 +21,7 @@ Mientras el diálogo está abierto, las teclas son suyas: lo que escribes no dis
 
 El diálogo tiene dos botones:
 
-- **A la cola**: la tarea va al final del Inbox del tablero «Tareas» del panel, y la cola la lanza cuando hay sitio dentro de sus límites (en el panel, «Más vistas» › Tareas). El aviso dice su puesto en el Inbox.
+- **A la cola**: la tarea va al final del Inbox del tablero «Tareas» del panel, y la cola la lanza cuando hay sitio dentro de sus límites (en el panel, el botón «Tareas» de la cabecera). El aviso dice su puesto en el Inbox.
 - **Ejecutar ya** (o Ctrl/Cmd+Enter): la lanza en ese momento, aunque la cola esté llena o en pausa, y pasa a Doing. El aviso dice la máquina, el espacio y la ventana, y si la tarjeta se ha movido o el issue se ha asignado.
 
 Una tarjeta o un issue que ya tiene una tarea en Inbox o en Doing no admite otra: el diálogo lo dice y no añade nada.

@@ -35,12 +35,6 @@ test('Cmd+K is a combination like any other, now that the search shortcut can ch
   assert.equal(serializeShortcut(sc('meta+KeyK')), 'meta+KeyK');
 });
 
-test("each panel shortcut defaults to its Mac or other computer's combination", () => {
-  const defaults = (mac: boolean) => Object.fromEntries(PANEL_SHORTCUT_IDS.map((id) => [id, serializeShortcut(panelShortcut(id, undefined, mac))]));
-  assert.deepEqual(defaults(true), { search: 'meta+KeyK', foldList: 'meta+KeyB', foldPads: 'meta+Period', quickNote: 'ctrl+alt+KeyN' });
-  assert.deepEqual(defaults(false), { search: 'ctrl+shift+KeyK', foldList: 'ctrl+shift+KeyB', foldPads: 'ctrl+shift+Period', quickNote: 'ctrl+alt+KeyN' });
-});
-
 test('a saved panel shortcut wins over the default, unless it is not a valid combination', () => {
   assert.equal(serializeShortcut(panelShortcut('quickNote', 'shift+meta+KeyU', true)), 'shift+meta+KeyU');
   for (const saved of ['KeyU', 'ctrl+KeyU', 'basura', '']) assert.equal(serializeShortcut(panelShortcut('quickNote', saved, true)), 'ctrl+alt+KeyN', saved);

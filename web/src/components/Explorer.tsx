@@ -3,10 +3,11 @@ import { childPath } from '../../../shared/folders';
 import type { DirListing } from '../../../shared/types';
 import { api } from '../api';
 import { explorerPreviews, type ExplorerPreview, type FileOrigin, type FileScreen } from '../fileViewer';
-import { fold } from '../text';
+import { fold } from '../../../shared/text';
 import { FileBody, fileSize, qs, useFile, type Layer } from './Files';
 import { FileTypeIcon, IconClose, IconFolder } from './icons';
 import { Sheet } from './Sheet';
+import { dropdownOpen } from './Select';
 
 // The file explorer: the folders and files of a machine, moving freely up to /, with a
 // filter, the hidden entries on demand and the selected file's preview. A screen of the
@@ -100,8 +101,9 @@ export function Explorer({ x, open, fill }: { x: ExplorerState; open: (path: str
     if (!previewing) return;
     // Escape closes the preview, not the sheet: caught on its way down, before the
     // sheet's own listener, and only in the sheet on top (the one Escape would close).
+    // An open drop-down's list takes it first: it closes the list and nothing else.
     const onKey = (e: KeyboardEvent) => {
-      if (e.key !== 'Escape') return;
+      if (e.key !== 'Escape' || dropdownOpen()) return;
       const mine = root.current?.closest<HTMLElement>('.sheet-backdrop');
       if (!mine || mine.inert || [...document.querySelectorAll('.sheet-backdrop')].pop() !== mine) return;
       e.preventDefault();
