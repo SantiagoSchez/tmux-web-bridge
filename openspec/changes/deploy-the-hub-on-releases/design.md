@@ -29,20 +29,21 @@
 
 **Context:** the owner wants the offer at every human review whose branch changes the hub, asked every time.
 
-**Decision:** `pullRequests.beforeHumanReview` holds `Deploy the branch on the hub`, with `confirm: true` and `paths` that select what the hub's image is built from: everything but `**/*.md`, `.claude/**`, `openspec/**`, `host-kit/**`, `browser-extension/**`, `.github/workflows/release.yml`, `deploy/install-hub.sh`, `deploy/tmux-web-bridge.service`, `changelogs/**`, `VERSION`, `docs/**` and `scripts/test-*.sh`. Its instructions point at release-standards for the commands, and at the latest release for the restore of a trial left open or abandoned. The rule in `openspec/config.yaml` goes in the same change, or every `tasks.md` would hold two tasks for one offer.
+**Decision:** `pullRequests.beforeHumanReview` holds `Deploy the branch on the hub`, with `confirm: true` and `paths` that select what the hub's image is built from: everything but `**/*.md`, `.claude/**`, `openspec/**`, `host-kit/**`, `browser-extension/**`, `.github/workflows/release.yml`, `deploy/install-hub.sh`, `deploy/tmux-web-bridge.service`, `changelogs/**`, `VERSION`, `docs/**` and `scripts/test-*.sh`. Its instructions point at release-standards for the commands, and at what the hub ran before the trial (D3) for the restore of a trial left open or abandoned. The rule in `openspec/config.yaml` goes in the same change, or every `tasks.md` would hold two tasks for one offer.
 
 **Consequences:** `ka scope` says whether the action applies; `ka pr-check --archived` refuses a «does not apply» the `paths` contradict. The `paths` are written in the plugin's glob dialect (`**/*.md`, since `*.md` matches only at the root).
 
-### D3. After a merge, the hub returns to the latest release only when it runs the merged branch
+### D3. After a merge, the hub returns to what it ran before the trial, only when it runs the merged branch
 
-**Context:** the owner chose to return to the release after every merge, without asking. Another session may be trying its own branch on the hub at that moment.
+**Context:** the owner chose to restore the hub after every merge, without asking. Another session may be trying its own branch on the hub at that moment. The latest release is not always what the hub ran before the trial: until the first release after this change, the hub runs `master`, ahead of the latest release, and an older release may misread what newer code stored under `data/` (review round 1 of PR #169: `master` renamed a field of `data/settings.json` that the latest release still reads under its old name). The owner chose to restore what the hub ran before.
 
-**Decision:** the `afterMerge` action `Return the hub to the latest release` reads the latest `deploy` run (`gh run list --workflow deploy --limit 1`); when it is a `workflow_dispatch` of the merged branch, it deploys the latest release's tag (`gh release view --json tagName`) by hand and follows the run by its id. Otherwise it changes nothing and says what the hub runs. It replaces `Follow the deploy`.
+**Decision:** the `afterMerge` action `Restore the hub after a branch trial` reads the latest `deploy` run (`gh run list --workflow deploy --limit 1`). When it is a `workflow_dispatch` of the merged branch, it deploys the ref the hub ran before the trial: the `headBranch` of the latest successful `deploy` run whose ref is a `v*` tag or `master` (a trial is a run of any other branch). It deploys that ref by hand and follows the run by its id. Otherwise it changes nothing and says what the hub runs. The restore of a trial left open or abandoned deploys the same ref. It replaces `Follow the deploy`. Turned down: the latest release's tag, which can take the hub back below what it ran.
 
-**Consequences:** the merged code reaches the hub with the next release. A trial that was declined leaves nothing to restore.
+**Consequences:** once releases deploy the hub, the ref found is the latest release's tag. Until then it is `master`: deployed again by hand, it is the current `master`, which already holds the merge, never older than what the hub ran. A trial that was declined leaves nothing to restore.
 
 ## Risks / Trade-offs
 
-- [A branch deployed and its pull request left open] → the action's instructions offer to deploy the latest release back; the owner answers each time.
+- [A branch deployed and its pull request left open] → the action's instructions offer to deploy back what the hub ran before the trial; the owner answers each time.
+- [A trial deploys every merge `master` has not released yet, not only the branch's own change] → a stored format any of them changed stays changed after the restore; release-standards says so in its caveat about `data/`.
 - [A release tag pushed while a branch is being tried] → the tag deploys over the branch, as a release should; the trial is deployed again on request.
-- [The latest run is a failed deploy of the merged branch] → `deploy.sh` rolled the hub back already; deploying the release again is harmless.
+- [The latest run is a failed deploy of the merged branch] → `deploy.sh` rolled the hub back already; deploying the earlier ref again is harmless.

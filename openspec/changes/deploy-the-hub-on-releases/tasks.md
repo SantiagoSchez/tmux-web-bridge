@@ -20,7 +20,7 @@
 - [x] 3.1 In `.claude/ka.json`, add `pullRequests.beforeHumanReview` with the action `Deploy the branch on the hub` as design.md D2 says (`confirm: true`, its `paths`, instructions that point at release-standards «Trying a branch before the merge» and restore the latest release when the pull request is left open or abandoned), and replace the `afterMerge` action `Follow the deploy` with `Return the hub to the latest release` as D3 says; verify with `ka config`, which loads it without error.
   - `ka config` loads both actions.
 - [x] 3.2 Run `ka sync --dry-run`, then `ka sync`; go through its report (`REFUSED`, `OUTDATED`, `IGNORED`) with the owner until none is left, and check that `.claude/rules/ka-mandatory-steps.md` holds the action in step 9 and the new `afterMerge` action.
-  - Wrote `.claude/rules/ka-mandatory-steps.md` and `docs/dev-standards/ka.md`. `docs/dev-standards/base-standards.md` was OUTDATED: merged with the owner's approval (the plugin's before-human-review line replaces the stopgap's two lines; principle 8 and the single-developer paragraph stay, the latter pointing at the action), then `ka sync --ack`. Seven `LEGACY` lines stay on purpose: tests and specs that check the hub no longer reads `.claude/koalarnes.json`. The rule holds both actions (step 9 and the merge step).
+  - Wrote `.claude/rules/ka-mandatory-steps.md` and `docs/dev-standards/ka.md`. `docs/dev-standards/base-standards.md` was OUTDATED: merged with the owner's approval (the plugin's before-human-review line replaces the stopgap's two lines; principle 8 and the single-developer paragraph stay, the latter pointing at the action), then `ka sync --ack`. Seven `LEGACY` lines stay on purpose: tests and specs that check the hub no longer reads `.claude/koalarnes.json`. This note adds an eighth, since it names that file. The rule holds both actions (step 9 and the merge step).
 - [x] 3.3 Remove the stopgap rule from `rules.tasks` of `openspec/config.yaml`; verify with `openspec instructions tasks --change deploy-the-hub-on-releases --json`, whose `rules` no longer hold it.
   - 8 rules, none about the branch deploy.
 - [x] 3.4 Run `ka scope` on this branch: it reports whether `Deploy the branch on the hub` applies (it does once group 4 changes `.github/workflows/deploy.yml`).
@@ -47,53 +47,70 @@
   - `git grep` finds only lines that state the new behaviour («A merge into master deploys nothing», the `afterMerge` action). `ka docs-check`: no dead reference. The diff names no machine, project or address of the owner.
 - [x] 5.6 Commit the group with `/ka:commit`.
 
-## 6. Run tests, typecheck and lint
+## 6. Restore what the hub ran before a trial
+
+The fix of review round 1 (PR #169): restoring the latest release after a trial could take the hub below what it ran before, and one line of the server standards still described a deploy on `master`.
+
+- [x] 6.1 In `.claude/ka.json`, replace the `afterMerge` action `Return the hub to the latest release` with `Restore the hub after a branch trial`, as design.md D3 says: when the latest `deploy` run is a `workflow_dispatch` of the merged branch, deploy the ref the hub ran before the trial (the `headBranch` of the latest successful `deploy` run whose ref is a `v*` tag or `master`) and follow the run by its id; otherwise change nothing and say what the hub runs. The instructions of `Deploy the branch on the hub` offer the same ref back when the pull request is left open or abandoned. Verify with `ka config`.
+  - `ka config` loads both actions. The instructions point at release-standards for the command that finds the ref, and forbid the latest release's tag in its place.
+- [x] 6.2 Run `ka sync`; check that `.claude/rules/ka-mandatory-steps.md` holds the new `afterMerge` action and the new instructions of the before-human-review action, and that nothing is `REFUSED`, `OUTDATED` or `IGNORED`.
+  - Wrote the rule only; it holds both. The eight `LEGACY` lines of 3.2 stay.
+- [x] 6.3 `docs/dev-standards/release-standards.md`, «Trying a branch before the merge»: putting the hub back means what it ran before the trial, found as 6.1 says, never the latest release by itself; with `master`, the current one, which already holds the merge. The caveat about `data/` says the branch carries every merge `master` has not released yet, so a stored format any of them changed stays changed.
+  - The section holds the `gh run list … --jq` command that finds the ref; run read-only on the repository, it prints `master` today, as expected before the first release that deploys the hub.
+- [x] 6.4 `docs/dev-standards/server-standards.md`, «Testing»: the line about `pnpm typecheck` and `pnpm test` says the deploy workflow (on a release tag or by hand) runs neither, not that it runs on `master`.
+- [x] 6.5 Verify with `git grep` over the tracked files outside the archive that no line still names `Return the hub to the latest release` or describes a restore to the latest release, nor a deploy workflow on `master`; run `ka docs-check`; it passes. Check that no text names a machine, project or address of the owner.
+  - `git grep` finds the old name and the restore to the latest release only in this change's notes of closed tasks (3.1, 9.1) and in lines that turn it down. `ka docs-check`: no dead reference. No private name in the diff.
+- [x] 6.6 Commit the group with `/ka:commit`.
+
+## 7. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
 
-- [x] 6.1 Run `ka scope` and the test and typecheck commands of every layer it lists; report each layer it does not list as not applicable.
+- [x] 7.1 Run `ka scope` and the test and typecheck commands of every layer it lists; report each layer it does not list as not applicable.
   - `ka scope` lists no layer: server, web and host-kit do not apply. The branch only edits `browser-extension/README.md` in that layer; its test and typecheck ran anyway and pass.
-- [x] 6.2 Run the checks `ka scope` says apply (`ka features-check`, `ka docs-check`, `pnpm boundaries`); each passes, or is reported as not applicable.
+- [x] 7.2 Run the checks `ka scope` says apply (`ka features-check`, `ka docs-check`, `pnpm boundaries`); each passes, or is reported as not applicable.
   - `ka features-check`: in sync (312 sections). `ka docs-check`: no dead reference. `pnpm boundaries`: no violation (it applies through `browser-extension/README.md`); its warning about TypeScript 7.0 predates this change.
 
-## 7. Update the documentation and the changelog
+## 8. Update the documentation and the changelog
 <!-- ka-step: 5 -->
 
-- [x] 7.1 Run `/ka:update-docs` and record what it changed, or that nothing beyond group 5 applies.
-  - Nothing beyond group 5: `docImpacts` is empty, and a search of the tracked documents outside the archive finds no other line that describes a deploy on a merge (`README.md`, `deploy/`, `docs/`).
-- [x] 7.2 Decide the changelog entry with `/ka:changelog`: the owner's hub now changes only with a release, which concerns whoever operates it; record the entry or why none applies.
+- [x] 8.1 Run `/ka:update-docs` and record what it changed, or that nothing beyond group 5 applies.
+  - Nothing beyond groups 5 and 6: `docImpacts` is empty. The first search missed `docs/dev-standards/server-standards.md`, whose line about the deploy workflow on `master` review round 1 found; group 6 fixes it (6.4).
+- [x] 8.2 Decide the changelog entry with `/ka:changelog`: the owner's hub now changes only with a release, which concerns whoever operates it; record the entry or why none applies.
   - None applies: the change is internal (the harness, the standards and the workflow that deploys only the owner's hub, whose runner no other installation has). The product's users see nothing new.
-- [x] 7.3 Commit the group with `/ka:commit` when 7.1 or 7.2 changed files.
+- [x] 8.3 Commit the group with `/ka:commit` when 8.1 or 8.2 changed files.
   - Neither changed a file; no commit.
 
-## 8. Review loop
+## 9. Review loop
 <!-- ka-step: 6 -->
 
-- [x] 8.1 Run `/opsx:verify` and fix what it reports through the artifacts.
-  - No issue. Specs: not applicable (`skip_specs: true`). Design: D1 (`deploy.yml` on `push: tags: ['v*']` and `workflow_dispatch`), D2 (`beforeHumanReview` with `confirm` and the `paths` listed, the stopgap rule gone) and D3 (`afterMerge` reads the latest run and redeploys the latest release's tag only after the merged branch) are followed. Non-goals kept: `deploy/docker/deploy.sh` and `release.yml` unchanged. The open tasks are the steps after this one.
-- [x] 8.2 The adversarial review does not apply: the change skips specs.
-- [ ] 8.3 Open the pull request with `/ka:commit --pr`.
-- [ ] 8.4 Run `/ka:review-pr` in rounds as the bounded review loop says; tick this task only once `ka review-rounds gate` passes and the pending suggestions have gone through `ka-evaluator`.
+- [x] 9.1 Run `/opsx:verify` and fix what it reports through the artifacts.
+  - No issue. Specs: not applicable (`skip_specs: true`). Design: D1 (`deploy.yml` on `push: tags: ['v*']` and `workflow_dispatch`), D2 (`beforeHumanReview` with `confirm` and the `paths` listed, the stopgap rule gone) and D3 are followed. Non-goals kept: `deploy/docker/deploy.sh` and `release.yml` unchanged. The open tasks are the steps after this one.
+  - After the fix of round 1 (group 6), verified again: D3 now restores what the hub ran before the trial, and `ka.json`, the rule and release-standards say the same (the `afterMerge` action, the restore of an abandoned trial, the command that finds the ref, the caveat about `data/`). No issue.
+- [x] 9.2 The adversarial review does not apply: the change skips specs.
+- [x] 9.3 Open the pull request with `/ka:commit --pr`.
+  - PR #169.
+- [ ] 9.4 Run `/ka:review-pr` in rounds as the bounded review loop says; tick this task only once `ka review-rounds gate` passes and the pending suggestions have gone through `ka-evaluator`.
 
-## 9. Update the feature catalogue
+## 10. Update the feature catalogue
 <!-- ka-step: 7 -->
 
-- [ ] 9.1 Record that no requirement changes (`skip_specs: true`), so `docs/FEATURES.md` needs no update; verify with `ka features-check --strict`, which exits 0.
+- [ ] 10.1 Record that no requirement changes (`skip_specs: true`), so `docs/FEATURES.md` needs no update; verify with `ka features-check --strict`, which exits 0.
 
-## 10. Green E2E pipeline run
+## 11. Green E2E pipeline run
 <!-- ka-step: 8 -->
 
-- [ ] 10.1 Record that the project has no E2E suite, so this step does not apply.
+- [ ] 11.1 Record that the project has no E2E suite, so this step does not apply.
 
-## 11. Human review
+## 12. Human review
 <!-- ka-step: 9 -->
 
-- [ ] 11.1 Run the before-human-review action `Deploy the branch on the hub` (`ka scope` says whether it applies).
-- [ ] 11.2 Ask the user who reviews the pull request, and record the approval or that the user takes it as good.
+- [ ] 12.1 Run the before-human-review action `Deploy the branch on the hub` (`ka scope` says whether it applies).
+- [ ] 12.2 Ask the user who reviews the pull request, and record the approval or that the user takes it as good.
 
-## 12. features-check before the archive
+## 13. features-check before the archive
 <!-- ka-step: 10 -->
 
-- [ ] 12.1 Run `ka features-check --strict` right before `/opsx:archive`; it exits 0.
+- [ ] 13.1 Run `ka features-check --strict` right before `/opsx:archive`; it exits 0.
 
 ## Workflow follow-up
 

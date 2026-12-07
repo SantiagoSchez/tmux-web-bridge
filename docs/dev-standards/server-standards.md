@@ -94,7 +94,7 @@ The conventions of the `server` layer (server/**, shared/**). The principles in 
 - Third-party HTTP is faked at the `fetch` boundary by injecting it (`new TrelloService(dir, fakeFetch)`, `new GitHubService(dir, fakeFetch)`), and the fake answers like the real API.
 - Stores are tested against a temporary `dataDir`, including reloading a new instance from the saved file.
 - Route handlers in `index.ts` have no tests; the behaviour behind a route is tested in its module. A route test, if added, starts the app on a loopback port the test picks (see [testing-standards.md](testing-standards.md)).
-- `pnpm typecheck` and `pnpm test` pass before every push: the deploy workflow on `master` runs neither.
+- `pnpm typecheck` and `pnpm test` pass before every push: the deploy workflow (on a release tag or by hand) runs neither.
 
 ## Common workflows
 

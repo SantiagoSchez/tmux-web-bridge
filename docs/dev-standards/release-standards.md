@@ -27,13 +27,21 @@ gh workflow run deploy --ref <branch>   # the hub runs the branch
 
 Follow the run as above. A bug the owner finds there is a human reviewer's finding: it is fixed in the same pull request, through the fix path outside the review budget, and the action runs again on the new head. It needs no new issue.
 
-Putting the hub back means the latest release, never `master`: `gh workflow run deploy --ref <tag>`, with the tag from `gh release view --json tagName`. After the merge, the `afterMerge` action `Return the hub to the latest release` does it without asking, but only when the latest deploy run deployed the merged branch, so a branch another session is trying stays. When a pull request is left open or abandoned after a trial, the agent offers it.
+Putting the hub back means what it ran before the trial: the ref of the latest successful run that deployed a release tag or `master` (any other branch is a trial). Never the latest release by itself: until a release deploys the hub, the hub runs `master`, ahead of the latest release, and an older version can misread what newer code stored under `data/`.
+
+```bash
+gh run list --workflow deploy --status success --limit 50 --json headBranch \
+  --jq '[.[] | select(.headBranch == "master" or (.headBranch | test("^v[0-9]")))][0].headBranch'
+gh workflow run deploy --ref <that ref>   # with master, the current one, which already holds the merge
+```
+
+After the merge, the `afterMerge` action `Restore the hub after a branch trial` does it without asking, but only when the latest deploy run deployed the merged branch, so a branch another session is trying stays. When a pull request is left open or abandoned after a trial, the agent offers it.
 
 Before deploying a branch, keep in mind:
 
 - A release tag pushed meanwhile deploys the release over the branch.
 - `deploy.sh` goes back to the previous version only when the build fails or `/api/health` does not answer. A branch that boots and misbehaves stays until a release is deployed again.
-- What the branch writes under `data/` stays after the release is back. When the branch changes a stored format, copy `data/` first.
+- What the branch writes under `data/` stays after the hub is put back. The branch carries every merge `master` has not released yet, not only its own change: when any of them changes a stored format, copy `data/` first.
 - Only the hub deploys this way. The browser extension is tried with a local build reloaded in `chrome://extensions`; the host kit reaches the machines with the release.
 
 ## Versions

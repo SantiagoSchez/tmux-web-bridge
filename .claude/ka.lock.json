@@ -6,7 +6,7 @@
   "managed": {
     ".claude/agents/ka-evaluator.md": "5ffab257fbc53c659566769e5404e12a846e8e990d0301c07d3204736864ff70",
     ".claude/agents/ka-reviewer.md": "e59dc326da68b8c5087c6eb4e797be24d7a353db03a7f4a751ecff3419c37294",
-    ".claude/rules/ka-mandatory-steps.md": "6ee43d5658d90d260628e0cb53a4a18313808eaafc075eaa2d01542dc1bd6cba",
+    ".claude/rules/ka-mandatory-steps.md": "4269b11d8bb05943737ad49186b4ad0b1428509887b2a523ab8139047ba1f566",
     "docs/dev-standards/ka.md": "a2367f87e38601d908f67eb8a3d911ff7c20a62d20cf51d624402b777f159635"
   },
   "scaffold": {
