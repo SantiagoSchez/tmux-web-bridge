@@ -1,6 +1,7 @@
 // Types shared by the hub (server/) and the web app (web/). Type-only: both sides
 // import them with `import type`, so nothing here exists at runtime.
 
+import type { MenuKey } from './composer.js';
 import type { DictationButton } from './dictation.js';
 import type { KeybarButton } from './keybar.js';
 import type { MuteHours } from './mute.js';
@@ -480,6 +481,11 @@ export interface PasteRequest {
   text: string;
   /** Press Enter after it, when the pane takes it (composerSubmits: Claude Code waiting or finished, or working with its box on screen before the paste and before the Enter); false pastes it without Enter. */
   send: boolean;
+  /**
+   * The character that opens one of Claude Code's menus, typed after the paste (outside its brackets),
+   * so the menu opens: the composer ceding the box (menuCede). Only with `send` false.
+   */
+  key?: MenuKey;
 }
 
 /** Answer of POST /api/paste. */

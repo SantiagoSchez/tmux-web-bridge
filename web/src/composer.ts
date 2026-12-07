@@ -81,11 +81,12 @@ export function giveComposer(host: string, pane: string, text: string, field: Co
 
 /**
  * A sent text whose paste failed, back in its pane's composer: before what was written since it
- * left (the draft holds that, whether this composer still shows, hid or showed again meanwhile).
+ * left (the draft holds that, whether this composer still shows, hid or showed again meanwhile), on a line
+ * of its own, or glued to it with `glue` (a cede's text and key, before the letters typed after the key).
  */
-export function restoreComposer(host: string, pane: string, text: string, field: ComposerField = 'box'): void {
+export function restoreComposer(host: string, pane: string, text: string, field: ComposerField = 'box', glue = '\n'): void {
   const since = draftOf(host, pane, field);
-  saveDraft(host, pane, since ? `${text}\n${since}` : text, field);
+  saveDraft(host, pane, since ? `${text}${glue}${since}` : text, field);
   const c = composerOf(host, pane);
   if (c?.field === field) c.reload();
 }

@@ -396,6 +396,11 @@ export interface ComposerState {
   rows: string[];
   /** The composer's own send is on its way: the box may hold the text being sent, which the composer keeps covering. */
   sending: boolean;
+  /**
+   * The composer ceded the box to a menu (menuCede) and Claude Code has not been read drawing the key yet:
+   * the box still reads empty, and the composer stays off it (CEDE_HOLD_MS at most).
+   */
+  ceding: boolean;
 }
 
 /**
@@ -431,6 +436,7 @@ export function tappableMenu(rows: string[]): ChoiceMenu | null {
  * text it holds. Otherwise over the input box, only while it holds nothing after its markers: it
  * never takes the box's text, and while the box holds some the keys go to the terminal. While its
  * own send is on its way, the box holding the sent text is still its box, so the text never shows.
+ * Once it ceded the box to a menu, not over the box, empty as it may still read, while `ceding`.
  */
 export function composerShows(o: ComposerState): InputBox | null {
   if (!o.enabled || !runsClaudeCode(o.pane) || o.pane.inMode || o.scrolledBack || !o.fits) return null;
@@ -439,6 +445,7 @@ export function composerShows(o: ComposerState): InputBox | null {
     const at = menu.options.find((option) => option.cursor);
     return at?.free ? answerBox(o.rows, menu, at) : null;
   }
+  if (o.ceding) return null;
   const box = findInputBox(o.rows);
   return box && (box.text === '' || o.sending) ? box : null;
 }
@@ -507,6 +514,38 @@ export function composerRecheckMs(m: ComposerMiss): number {
   return Math.max(0, MISSING_HIDE_MS - m.missingMs);
 }
 
+/**
+ * How long a composer that ceded the box to a menu stays off it while the box still reads empty: the key
+ * goes to the machine and Claude Code's redraw comes back. Ended earlier once the box is read holding text.
+ */
+export const CEDE_HOLD_MS = 3000;
+
+/** A character that opens one of Claude Code's menus: its commands and skills, or its files. */
+export type MenuKey = '/' | '@';
+
+/** The composer cedes Claude Code's box: the text written before the character, and the character, typed after it. */
+export interface MenuCede {
+  key: MenuKey;
+  text: string;
+}
+
+/**
+ * Whether one input into the composer (its value before, its value and caret after) cedes Claude Code's
+ * box to a menu: `/` typed into the empty composer with no attachment in the box (Claude Code opens its
+ * commands only at the start of its input, and an attachment's marker comes first), or `@` typed at its
+ * end, the composer empty or ending in whitespace. Only one character added at the end, with the caret after it: a selection
+ * replaced, text after the caret, a paste of more than one character or a deletion never cede. A `/`
+ * after text is a path, an `@` glued to a word an address. Read from the value, not the keydown: an
+ * Android keyboard reports no key, and a layout may type `@` with AltGr.
+ */
+export function menuCede(prev: string, next: string, caret: number, attachments: boolean): MenuCede | null {
+  if (caret !== next.length || next.length !== prev.length + 1 || !next.startsWith(prev)) return null;
+  const key = next[caret - 1];
+  if (key === '/' && prev === '' && !attachments) return { key, text: prev };
+  if (key === '@' && (prev === '' || /\s$/.test(prev))) return { key, text: prev };
+  return null;
+}
+
 /** The parts of a keydown the composer reads (a DOM KeyboardEvent has them all). */
 export interface ComposerKeyEvent {
   key: string;
@@ -558,6 +597,58 @@ export function ctrlSeq(e: ComposerKeyEvent): string | null {
   if (e.code === 'Space') return '\x00';
   const letter = /^Key([A-Z])$/.exec(e.code)?.[1].toLowerCase() ?? (/^[a-z]$/i.test(e.key) ? e.key.toLowerCase() : null);
   return letter ? applyMods(letter, true, false) : null;
+}
+
+/** The composer while it cedes the box (`Composer.cede`): its own textarea, which holds the letters typed since. */
+export interface CedeKeyContext {
+  /** No letter typed since the key. */
+  empty: boolean;
+  /** Text is selected in it. */
+  selection: boolean;
+  mac: boolean;
+  /** The bytes of the tmux prefix of the pane's machine, which always goes to tmux. */
+  prefix: string;
+}
+
+/** Hold the bytes for after the key, send them to the terminal now (the tmux prefix), or let the textarea have the key. */
+export type CedeKey = { kind: 'hold'; seq: string } | { kind: 'terminal'; seq: string } | { kind: 'keep' };
+
+/**
+ * What a key does while the composer cedes the box: the keys `composerKey` sends to Claude Code (Esc,
+ * Tab, Ctrl with a letter, and Backspace and the arrows with no letter typed) are held, to reach it after
+ * the key in the order they were typed, and Enter is held as a return on a computer and a phone alike:
+ * past the cede the owner types on the terminal. The tmux prefix goes at once (it is tmux's, not Claude
+ * Code's); letters, Shift+Enter and the editing keys stay the textarea's.
+ */
+export function cedeKey(e: ComposerKeyEvent, c: CedeKeyContext): CedeKey {
+  const keep: CedeKey = { kind: 'keep' };
+  if (e.isComposing || e.metaKey) return keep;
+  if (e.key === 'Enter') return e.shiftKey || e.ctrlKey || e.altKey ? keep : { kind: 'hold', seq: '\r' };
+  const k = composerKey(e, { ...c, touch: false, attachments: false });
+  if (k.kind !== 'terminal') return keep;
+  return k.seq === c.prefix ? k : { kind: 'hold', seq: k.seq };
+}
+
+/** A key held while ceding, with the length of the letters typed when it was pressed. */
+export interface HeldKey {
+  at: number;
+  seq: string;
+}
+
+/**
+ * The bytes typed while the composer ceded: its letters with the held keys between them, each at the
+ * length the letters had when it was pressed. Letters deleted since can leave a length past their end, or
+ * before an earlier key's: the key then goes at the end, or right after that earlier key, never before it.
+ */
+export function cededKeys(text: string, keys: HeldKey[]): string {
+  let out = '';
+  let pos = 0;
+  for (const k of keys) {
+    const at = Math.min(Math.max(k.at, pos), text.length);
+    out += text.slice(pos, at) + k.seq;
+    pos = at;
+  }
+  return out + text.slice(pos);
 }
 
 /**
