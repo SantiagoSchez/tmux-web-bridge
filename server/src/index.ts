@@ -701,7 +701,8 @@ app.post('/api/upload', { bodyLimit: UPLOAD_MAX }, async (req, reply) => {
 
 /**
  * The panel's composer: its text pasted into the pane at once, with Enter only when asked and
- * Claude Code, polled right now, takes it (sendComposer). The text is never logged.
+ * Claude Code, polled and read right now, takes it, waiting or working (sendComposer). The text is
+ * never logged.
  */
 app.post('/api/paste', async (req, reply) => {
   const body = (req.body ?? {}) as Partial<Record<keyof PasteRequest, unknown>>;

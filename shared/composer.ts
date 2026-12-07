@@ -4,6 +4,7 @@
 // shows, what each key does in it, and its limits. Plain functions: imported by web and server.
 
 import { type ChoiceMenu, choiceMenu, type MenuOption } from './choices.js';
+import { dictationSubmits } from './dictation.js';
 import { type FileType, fileType } from './file-types.js';
 import { applyMods, keySeq } from './keybar.js';
 import { runsClaudeCode } from './panes.js';
@@ -225,6 +226,18 @@ export function composerShows(o: ComposerState): InputBox | null {
   }
   const box = findInputBox(o.rows);
   return box && (box.text === '' || o.sending) ? box : null;
+}
+
+/**
+ * Whether the composer's text gets Enter (POST /api/paste): what a dictation would get (dictationSubmits),
+ * and also Claude Code working, which queues it, when `rows`, the pane's screen read right before,
+ * show its input box and no choice menu. A permission shows a few seconds before the kit marks it,
+ * and an Enter would accept it: on screen it is a menu.
+ */
+export function composerSubmits(send: boolean, pane: Pick<PaneInfo, 'state' | 'command' | 'inMode'> | null, text: string, rows: string[]): boolean {
+  if (dictationSubmits(send, pane, text)) return true;
+  if (!send || !pane || pane.state !== 'busy' || pane.inMode || !runsClaudeCode(pane) || text.trim() === '') return false;
+  return choiceMenu(rows) === null && findInputBox(rows) !== null;
 }
 
 /** How long a shown composer waits for its missing box: a redraw Claude Code writes in two parts does not hide it. */

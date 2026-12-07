@@ -62,6 +62,13 @@ export function screen(name: string): string[] {
   return read(name).rows;
 }
 
+/** The rows of a captured pane as the hub reads them with `capture-pane -p`: plain text, faint cells kept. */
+export function plainScreen(name: string): string[] {
+  return readFileSync(join(import.meta.dirname, 'composer', `${name}.ansi`), 'utf8')
+    .replace(/\x1b\[[0-9;:]*[A-Za-z]/g, '')
+    .split('\n');
+}
+
 /** The columns of each row of a captured pane that are drawn with a background colour. */
 export function backgrounds(name: string): Set<number>[] {
   return read(name).backgrounds;

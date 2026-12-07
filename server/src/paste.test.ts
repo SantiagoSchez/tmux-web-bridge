@@ -108,6 +108,27 @@ async function claudePane(name: string): Promise<{ pane: string; got: () => Prom
   return { pane, got };
 }
 
+/**
+ * claudePane, with a captured Claude Code screen (server/src/fixtures/composer/<fixture>.ansi) on the pane
+ * before the fake takes it: what the hub reads when it captures the pane.
+ */
+async function claudePaneShowing(name: string, fixture: string): Promise<{ pane: string; got: () => Promise<string> }> {
+  const out = join(dir, `${name}.txt`);
+  const shown = join(import.meta.dirname, 'fixtures', 'composer', `${fixture}.ansi`);
+  const pane = (await exec.run(['new-session', '-d', '-P', '-F', '#{pane_id}', '-s', name, '-x', '80', '-y', '40', `cat '${shown}'; exec '${fakeClaude}' > '${out}'`])).trim();
+  // The screen is drawn once the fake runs: the hub takes the pane for Claude Code from then on.
+  for (let i = 0; i < 40 && !(await exec.run(['display-message', '-p', '-t', pane, '#{pane_current_command}'])).startsWith('2.1.999'); i++) await new Promise((r) => setTimeout(r, 50));
+  const got = async () => {
+    for (let i = 0; i < 40; i++) {
+      const text = existsSync(out) ? readFileSync(out, 'utf8') : '';
+      if (text) return text;
+      await new Promise((r) => setTimeout(r, 50));
+    }
+    return '';
+  };
+  return { pane, got };
+}
+
 /** Ends what an unsent dictation left typed with "X" and Enter, so the app gets the line and its trailing space shows. */
 async function finishLine(pane: string): Promise<void> {
   await exec.run(['send-keys', '-t', pane, 'X', 'Enter']);
@@ -190,8 +211,24 @@ test('a composer text to Claude Code waiting arrives whole, several lines in one
   assert.equal(await got(), 'primera línea\nsegunda línea\n');
 });
 
-test('a composer text to Claude Code working is pasted as is, without Enter and without a trailing space', { skip: !realTmux && 'no tmux here' }, async () => {
-  const { pane, got } = await claudePane('campo-trabajando');
+test('a composer text to Claude Code working, its box on screen, is sent with Enter: Claude Code queues it', { skip: !realTmux && 'no tmux here' }, async () => {
+  const { pane, got } = await claudePaneShowing('campo-trabajando', '2.1.337-empty');
+  await mark(pane, '🔨');
+  assert.equal(await sendComposer(host, pane, 'y añade un test', true), true);
+  assert.equal(await got(), 'y añade un test\n');
+});
+
+test('a composer text to Claude Code working with a permission on screen is pasted without Enter', { skip: !realTmux && 'no tmux here' }, async () => {
+  const { pane, got } = await claudePaneShowing('campo-permiso-sin-marcar', '2.1.337-permission');
+  await mark(pane, '🔨');
+  assert.equal(await sendComposer(host, pane, 'y añade un test', true), false);
+  await new Promise((r) => setTimeout(r, 300));
+  await finishLine(pane);
+  assert.equal(await got(), 'y añade un testX\n');
+});
+
+test('a composer text to Claude Code working with no box on screen is pasted as is, without Enter and without a trailing space', { skip: !realTmux && 'no tmux here' }, async () => {
+  const { pane, got } = await claudePane('campo-trabajando-sin-caja');
   await mark(pane, '🔨');
   assert.equal(await sendComposer(host, pane, 'revisa los tests', true), false);
   await new Promise((r) => setTimeout(r, 300));

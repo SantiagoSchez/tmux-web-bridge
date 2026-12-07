@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { composerHides, composerKey, composerShows, tappableMenu, ctrlSeq, endsPrefixHold, findInputBox, markerLayout, markerView, UPLOAD_DIR, uploadedName, uploadName } from '../../shared/composer.js';
+import { composerHides, composerKey, composerShows, composerSubmits, tappableMenu, ctrlSeq, endsPrefixHold, findInputBox, markerLayout, markerView, UPLOAD_DIR, uploadedName, uploadName } from '../../shared/composer.js';
 import { keySeq } from '../../shared/keybar.js';
-import { screen } from './fixtures/screen.js';
+import type { PaneState } from '../../shared/types.js';
+import { plainScreen, screen } from './fixtures/screen.js';
 
 test('an empty box: the text area after ❯, nothing in it, the placeholder ignored', () => {
   const rows = screen('2.1.337-empty');
@@ -395,4 +396,39 @@ test('letters, digits and Alt combinations are written in the composer', () => {
 
 test('no composer over a box drawn in a form the panel does not know', () => {
   assert.equal(composerShows({ ...claude, rows: ['┌────────────┐', '│ » hola     │', '└────────────┘'] }), null);
+});
+
+/** A pane the hub polled: Claude Code in `state`, out of copy mode unless the test says otherwise. */
+const polled = (state: PaneState | null, command = 'claude', inMode = false) => ({ state, command, inMode });
+
+test('a composer text to Claude Code working is sent with Enter when its empty box is on screen', () => {
+  assert.equal(composerSubmits(true, polled('busy'), 'y añade un test', plainScreen('2.1.337-empty')), true);
+  assert.equal(composerSubmits(true, polled('busy'), 'y añade un test', plainScreen('2.1.337-after-turn')), true);
+});
+
+test('Claude Code working with a menu on screen gets no Enter: a permission the kit has not marked yet', () => {
+  assert.equal(composerSubmits(true, polled('busy'), 'y añade un test', plainScreen('2.1.337-permission')), false);
+  assert.equal(composerSubmits(true, polled('busy'), 'y añade un test', plainScreen('2.1.337-question-single')), false);
+});
+
+test('Claude Code working without its box on screen gets no Enter', () => {
+  assert.equal(composerSubmits(true, polled('busy'), 'y añade un test', ['⏺ Leyendo 3 ficheros…', '', '  esc to interrupt']), false);
+  assert.equal(composerSubmits(true, polled('busy'), 'y añade un test', []), false);
+});
+
+test('Claude Code working gets no Enter in copy mode, for an empty text or a paste asked without Enter', () => {
+  const box = plainScreen('2.1.337-empty');
+  assert.equal(composerSubmits(true, polled('busy', 'claude', true), 'y añade un test', box), false);
+  assert.equal(composerSubmits(true, polled('busy'), '   ', box), false);
+  assert.equal(composerSubmits(false, polled('busy'), 'y añade un test', box), false);
+});
+
+test('a shell the kit marks as working gets no Enter, even with a box drawn on screen', () => {
+  assert.equal(composerSubmits(true, polled('busy', 'zsh'), 'borra la carpeta build', plainScreen('2.1.337-empty')), false);
+});
+
+test('Claude Code waiting or finished gets Enter whatever the screen read, and a pane the hub does not know gets none', () => {
+  for (const state of ['claude', 'done'] as const) assert.equal(composerSubmits(true, polled(state), 'revisa los tests', []), true, state);
+  for (const state of ['question', 'attention', 'ssh', null] as const) assert.equal(composerSubmits(true, polled(state), 'revisa los tests', plainScreen('2.1.337-empty')), false, String(state));
+  assert.equal(composerSubmits(true, null, 'revisa los tests', plainScreen('2.1.337-empty')), false);
 });

@@ -1,4 +1,5 @@
 import { randomBytes } from 'node:crypto';
+import { composerSubmits } from '../../shared/composer.js';
 import { dictationSubmits } from '../../shared/dictation.js';
 import type { TmuxExec } from './exec.js';
 import type { HostMonitor } from './host.js';
@@ -50,10 +51,15 @@ export async function deliverDictation(host: HostMonitor, pane: string, text: st
 /**
  * Sends the panel's composer: its whole text in one paste, as written (no trailing space: what
  * follows it is the owner's), with Enter only when asked (send) and the pane, polled right now,
- * is Claude Code with nothing to answer, the rule of a dictation. Returns whether it was sent.
+ * takes it (composerSubmits): Claude Code with nothing to answer, or working with its input box
+ * on the screen captured right now and no menu. Returns whether it was sent.
  */
 export async function sendComposer(host: HostMonitor, pane: string, text: string, send: boolean): Promise<boolean> {
-  const submit = await takesEnter(host, pane, text, send);
+  if (send) await host.refresh();
+  const now = host.snapshot.status === 'ok' ? (host.findPane(pane)?.pane ?? null) : null;
+  // The screen only matters while Claude Code works: a waiting pane costs no capture.
+  const screen = send && now?.state === 'busy' ? await host.exec.run(['capture-pane', '-p', '-J', '-t', pane]).catch(() => '') : '';
+  const submit = composerSubmits(send, now, text, screen.split('\n'));
   await pasteIntoPane(host.exec, pane, text, { submit });
   return submit;
 }
