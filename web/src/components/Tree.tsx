@@ -32,7 +32,7 @@ export function Tree() {
   );
 }
 
-/** The hub's version and the date of its release, at the bottom of the list. */
+/** The hub's version and the date of its release, at the bottom of the list, and the branch it runs, if any. */
 function VersionFooter() {
   const info = updateInfo.value;
   if (!info) return null;
@@ -46,6 +46,11 @@ function VersionFooter() {
         </a>
       ) : (
         `twb v${info.current}`
+      )}
+      {info.branch && (
+        <span class="version-branch" title={info.branch}>
+          rama {info.branch}
+        </span>
       )}
     </footer>
   );

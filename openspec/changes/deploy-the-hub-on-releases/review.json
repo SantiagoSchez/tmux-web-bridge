@@ -4,7 +4,13 @@
   "budget": {
     "maxRounds": 3,
     "extensions": [],
-    "resets": []
+    "resets": [
+      {
+        "reason": "Scope change requested by the owner during the human review: the sidebar names the branch the hub runs, under the version and its date",
+        "at": "2026-12-07T13:53:20.256Z",
+        "afterRound": 3
+      }
+    ]
   },
   "rounds": [
     {

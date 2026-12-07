@@ -14,6 +14,11 @@
   - `.claude/ka.json`: no test; `ka config` loads and validates it (3.1). Tests up to date.
   - `openspec/config.yaml`: no test; `openspec instructions tasks` reads it (3.3). Tests up to date.
   - The documents (`release-standards.md`, `base-standards.md`, `AGENTS.md`, the Shipping lines, `browser-extension/README.md`): no test; `ka docs-check` checks their references (5.5). Tests up to date.
+- [x] 2.2 For the branch's line in the sidebar (group 7), inspect the tests of `server/src/updates.ts`, `shared/types.ts` (`UpdateInfo`), `web/src/components/Tree.tsx` (the version footer), `deploy/docker/deploy.sh` and the `Dockerfile`, and write one line per module.
+  - `server/src/updates.ts`: no test; this change adds `server/src/updates.test.ts` (7.1).
+  - `shared/types.ts`: a type, checked by both layers' typecheck. Tests up to date.
+  - `web/src/components/Tree.tsx`: the web layer has no test runner; its typecheck covers it. Tests up to date.
+  - `deploy/docker/deploy.sh` and the `Dockerfile`: no test; 7.5 and 7.6 check them by hand.
 
 ## 3. Update the harness and adopt the before-human-review action
 
@@ -67,59 +72,77 @@ The fix of review round 1 (PR #169): restoring the latest release after a trial 
   - Each match read: `ka.json`, the rule, release-standards and design.md turn the latest release down; `release.yml:68` is about the version the kit updates to; the rest are `review.json` titles and notes of tasks. `/opsx:verify` again: no issue.
 - [x] 6.9 Commit the fix with `/ka:commit`.
 
-## 7. Run tests, typecheck and lint
+## 7. Name the branch the hub runs in the sidebar
+
+A change of scope the owner asked for during the human review (`ka review-rounds reset`), as design.md D4 says; spec `hub-version`.
+
+- [x] 7.1 Test first (`/ka:tdd`), in a new `server/src/updates.test.ts`: an `UpdateChecker` built on a temporary directory holding `VERSION` and `BRANCH` (`feature/42-dark-mode\n`) gives `info.branch` `feature/42-dark-mode`; with no `BRANCH`, or an empty one, `null`. See it fail.
+  - Three tests. The branch's failed before 7.2 (no `branch`); the empty file's failed with the `|| null` taken out; the missing file's passed at once, since the `catch` comes from the reader `VERSION` already had. The tests use version `9.8.7`, not the repository's, so they also prove `VERSION` is read from the directory given.
+- [x] 7.2 `server/src/updates.ts`: the constructor takes the directory `VERSION` and `BRANCH` are read from (the image's root by default); `readBranch` trims the file and gives `null` when it is missing or empty; `info` carries `branch`. `shared/types.ts`: `UpdateInfo` gains `branch: string | null`, documented. The test of 7.1 passes.
+  - One reader, `readAppFile`, serves both files (`VERSION` falls back to `0.0.0` as before). `pnpm --filter server test`: 998 pass; typecheck clean.
+- [x] 7.3 Audit the payload: list every producer and consumer of `UpdateInfo` (`server/src/updates.ts`, the `updates` message of `server/src/index.ts`, `web/src/updates.ts` and its readers) and confirm each still builds and needs nothing more.
+  - Producer: `UpdateChecker.info` only. Carriers: `server/src/index.ts:394` (`broadcast` on change) and `:572` (on connect). Consumers: `web/src/ws.ts:162` stores it; `web/src/updates.ts` and `Settings.tsx` read other fields; `Tree.tsx` reads `branch`. Both typechecks pass.
+- [x] 7.4 `web/src/components/Tree.tsx`, `VersionFooter`: under the version and its date, a line «rama <branch>» when `info.branch` is set, with the whole name in its `title`; `web/src/styles.css` cuts it with «…» on one line. Nothing shows when `branch` is `null`.
+- [x] 7.5 `deploy/docker/deploy.sh`: after extracting the commit into `app.new`, write `GITHUB_REF_NAME` into `app.new/BRANCH` when `GITHUB_REF_TYPE` is `branch`; nothing otherwise. Check with `bash -n` and by running that step alone in a temporary directory, with `GITHUB_REF_TYPE` set to `branch` and to `tag`.
+  - `bash -n` passes. The step, cut out of the file and run alone: `branch` writes `feature/42-dark-mode`; `tag` and an unset `GITHUB_REF_TYPE` write nothing.
+- [x] 7.6 `Dockerfile`: copy `BRANCH` next to `VERSION` into `/out` when it is there. Check that the image builds with and without `BRANCH` (`docker build` of a temporary copy, if Docker is reachable here; otherwise say so).
+  - Both images build from a copy of the working tree; `/app/BRANCH` exists only in the one built with it. Images and copy removed.
+- [x] 7.7 Boot smoke test: start the hub built from the branch with a `BRANCH` beside `VERSION` (an isolated `dataDir` and config, no real tmux), wait for its ready line, check that the `updates` message carries `branch`, and stop it.
+  - Each image run with `--network none`, a config of its own and a `dataDir` inside the container: «tmux-web-bridge escuchando en …» shows, and the `updates` message gives `{"current":"1.39.3","branch":"feature/42-dark-mode"}` with `BRANCH` and `"branch":null` without. Containers stopped.
+- [x] 7.8 `docs/dev-standards/release-standards.md`, «Trying a branch before the merge»: the footer names the branch the hub runs.
+- [x] 7.9 Commit the group with `/ka:commit`.
+
+## 8. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
 
-- [x] 7.1 Run `ka scope` and the test and typecheck commands of every layer it lists; report each layer it does not list as not applicable.
-  - `ka scope` lists no layer: server, web and host-kit do not apply. The branch only edits `browser-extension/README.md` in that layer; its test and typecheck ran anyway and pass.
-- [x] 7.2 Run the checks `ka scope` says apply (`ka features-check`, `ka docs-check`, `pnpm boundaries`); each passes, or is reported as not applicable.
-  - `ka features-check`: in sync (312 sections). `ka docs-check`: no dead reference. `pnpm boundaries`: no violation (it applies through `browser-extension/README.md`); its warning about TypeScript 7.0 predates this change.
+- [ ] 8.1 Run `ka scope` and the test and typecheck commands of every layer it lists; report each layer it does not list as not applicable.
+  - Before group 7: `ka scope` listed no layer; `browser-extension/README.md` is the only file of that layer the branch edits, and its test and typecheck passed.
+- [ ] 8.2 Run the checks `ka scope` says apply (`ka features-check`, `ka docs-check`, `pnpm boundaries`); each passes, or is reported as not applicable.
 
-## 8. Update the documentation and the changelog
+## 9. Update the documentation and the changelog
 <!-- ka-step: 5 -->
 
-- [x] 8.1 Run `/ka:update-docs` and record what it changed, or that nothing beyond group 5 applies.
-  - Nothing beyond groups 5 and 6: `docImpacts` is empty. The first search missed `docs/dev-standards/server-standards.md`, whose line about the deploy workflow on `master` review round 1 found; group 6 fixes it (6.4).
-- [x] 8.2 Decide the changelog entry with `/ka:changelog`: the owner's hub now changes only with a release, which concerns whoever operates it; record the entry or why none applies.
-  - None applies: the change is internal (the harness, the standards and the workflow that deploys only the owner's hub, whose runner no other installation has). The product's users see nothing new.
-- [x] 8.3 Commit the group with `/ka:commit` when 8.1 or 8.2 changed files.
-  - Neither changed a file; no commit.
+- [ ] 9.1 Run `/ka:update-docs` and record what it changed, or that nothing beyond groups 5, 6 and 7 applies.
+  - Before group 7: nothing beyond groups 5 and 6 (`docImpacts` is empty). The first search missed `docs/dev-standards/server-standards.md`, whose line about the deploy workflow on `master` review round 1 found; group 6 fixed it (6.4).
+- [ ] 9.2 Write the changelog entry with `/ka:changelog`: the footer of the side list names the branch the hub runs, which an owner who deploys branches sees.
+- [ ] 9.3 Commit the group with `/ka:commit` when 9.1 or 9.2 changed files.
 
-## 9. Review loop
+## 10. Review loop
 <!-- ka-step: 6 -->
 
-- [x] 9.1 Run `/opsx:verify` and fix what it reports through the artifacts.
-  - No issue. Specs: not applicable (`skip_specs: true`). Design: D1 (`deploy.yml` on `push: tags: ['v*']` and `workflow_dispatch`), D2 (`beforeHumanReview` with `confirm` and the `paths` listed, the stopgap rule gone) and D3 are followed. Non-goals kept: `deploy/docker/deploy.sh` and `release.yml` unchanged. The open tasks are the steps after this one.
-  - After the fix of round 1 (group 6), verified again: D3 now restores what the hub ran before the trial, and `ka.json`, the rule and release-standards say the same (the `afterMerge` action, the restore of an abandoned trial, the command that finds the ref, the caveat about `data/`). No issue.
-- [x] 9.2 The adversarial review does not apply: the change skips specs.
-- [x] 9.3 Open the pull request with `/ka:commit --pr`.
+- [ ] 10.1 Run `/opsx:verify` and fix what it reports through the artifacts.
+  - Before group 7, twice with no issue: D1, D2 and D3 followed, then D3 again after the fix of round 1.
+- [ ] 10.2 Run `/ka:adversarial-review deploy-the-hub-on-releases`: it applies because the change has a spec delta.
+- [x] 10.3 Open the pull request with `/ka:commit --pr`.
   - PR #169.
-- [x] 9.4 Run `/ka:review-pr` in rounds as the bounded review loop says; tick this task only once `ka review-rounds gate` passes and the pending suggestions have gone through `ka-evaluator`.
-  - Round 1 (full): two REQUIRED (the restore to the latest release, a stale line of the server standards) and a nitpick, fixed in group 6. Round 2 (incremental): one REQUIRED (the header comment of `deploy.yml`), fixed in 6.7. Round 3 (final): no finding. `ka review-rounds gate` passes on `54d9a4d`; no suggestion was left for `ka-evaluator`.
+- [ ] 10.4 Run `/ka:review-pr` in rounds as the bounded review loop says; tick this task only once `ka review-rounds gate` passes and the pending suggestions have gone through `ka-evaluator`.
+  - First budget: round 1 (full), two REQUIRED and a nitpick, fixed in group 6; round 2 (incremental), one REQUIRED, fixed in 6.7; round 3 (final), no finding; the gate passed on `54d9a4d`. Then the owner widened the scope (group 7) and `ka review-rounds reset` opened a new budget.
 
-## 10. Update the feature catalogue
+## 11. Update the feature catalogue
 <!-- ka-step: 7 -->
 
-- [x] 10.1 Record that no requirement changes (`skip_specs: true`), so `docs/FEATURES.md` needs no update; verify with `ka features-check --strict`, which exits 0.
-  - No requirement changes; `ka features-check --strict` exits 0 (312 sections in sync).
+- [ ] 11.1 Run `/ka:update-features deploy-the-hub-on-releases` for the new capability `hub-version`.
+- [ ] 11.2 Run `ka features-check --strict`; it exits 0.
+- [ ] 11.3 Commit the catalogue with `/ka:commit`.
 
-## 11. Green E2E pipeline run
+## 12. Green E2E pipeline run
 <!-- ka-step: 8 -->
 
-- [x] 11.1 Record that the project has no E2E suite, so this step does not apply.
+- [x] 12.1 Record that the project has no E2E suite, so this step does not apply.
   - Does not apply: the project has no E2E suite.
 
-## 12. Human review
+## 13. Human review
 <!-- ka-step: 9 -->
 
-- [x] 12.1 Run the before-human-review action `Deploy the branch on the hub` (`ka scope` says whether it applies).
+- [ ] 13.1 Run the before-human-review action `Deploy the branch on the hub` (`ka scope` says whether it applies).
   - at 54d9a4d: applies; the owner said yes. `gh workflow run deploy --ref chore/harness-update` started a `workflow_dispatch` run of the branch at that commit, with a larger id than the latest run; `gh run watch <id> --exit-status` exited 0 (deploy in 31s).
-- [ ] 12.2 Ask the user who reviews the pull request, and record the approval or that the user takes it as good.
+- [ ] 13.2 Ask the user who reviews the pull request, and record the approval or that the user takes it as good.
+  - At 54d9a4d the owner chose to review it, and asked for the branch's line in the sidebar (group 7) as part of this pull request.
 
-## 13. features-check before the archive
+## 14. features-check before the archive
 <!-- ka-step: 10 -->
 
-- [ ] 13.1 Run `ka features-check --strict` right before `/opsx:archive`; it exits 0.
+- [ ] 14.1 Run `ka features-check --strict` right before `/opsx:archive`; it exits 0.
 
 ## Workflow follow-up
 

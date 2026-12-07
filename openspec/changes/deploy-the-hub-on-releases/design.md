@@ -10,10 +10,11 @@
 
 - The hub changes only on a release, on a deliberate branch trial, or on its restore.
 - The trial before the human review is the harness's action, enforced by `ka pr-check`, and the stopgap goes.
+- The owner sees in the sidebar which branch the hub runs (D4).
 
 **Non-Goals:**
 
-- Tracking in a file which ref the hub runs; the latest `deploy` run answers it.
+- Finding what to restore from the `BRANCH` file of the image: the deploy runs answer it (D3), and the file only names a branch for the footer.
 
 ## Decisions
 
@@ -40,6 +41,14 @@
 **Decision:** the `afterMerge` action `Restore the hub after a branch trial` reads the latest `deploy` run (`gh run list --workflow deploy --limit 1`). When it is a `workflow_dispatch` of the merged branch, it deploys the ref the hub ran before the trial: the `headBranch` of the latest successful `deploy` run whose ref is a `v*` tag or `master` (a trial is a run of any other branch). It deploys that ref by hand and follows the run by its id. Otherwise it changes nothing and says what the hub runs. The restore of a trial left open or abandoned deploys the same ref. It replaces `Follow the deploy`. Turned down: the latest release's tag, which can take the hub back below what it ran.
 
 **Consequences:** once releases deploy the hub, the ref found is the latest release's tag. Until then it is `master`: deployed again by hand, it is the current `master`, which already holds the merge, never older than what the hub ran. A trial that was declined leaves nothing to restore.
+
+### D4. The deploy writes the branch into the image, and the hub sends it with its version
+
+**Context:** the owner asked, during the human review, for the sidebar to name the branch the hub runs. The hub knows only `VERSION`, read by `server/src/updates.ts` from the image; the footer of `web/src/components/Tree.tsx` shows it with the date of its release, from `UpdateInfo`. Only `deploy/docker/deploy.sh` knows the ref, through the run's `GITHUB_REF_TYPE` and `GITHUB_REF_NAME`.
+
+**Decision:** when `GITHUB_REF_TYPE` is `branch`, `deploy.sh` writes `GITHUB_REF_NAME` into `BRANCH` at the root of the code it copies (`app.new`); otherwise it writes nothing. The `Dockerfile` copies `BRANCH` next to `VERSION` when it is there. `UpdateChecker` reads it as it reads `VERSION`, trimmed, with `null` for a missing or empty file, from a directory the constructor takes (the image's root by default), so a test gives it a temporary one. `UpdateInfo` gains `branch: string | null`, and the footer shows «rama <branch>» on a line of its own, cut with «…» and whole in its `title`. `master` is a branch too: during the transition, before the first release deploys the hub, the footer says «rama master». Turned down: the short commit beside the branch (the owner asked for the branch), and a build argument of `docker compose build` (the compose file would have to pass it, while a file needs no change there).
+
+**Consequences:** a hub built anywhere else (the README's install, a local `docker build`) has no `BRANCH` and shows no line. The payload change is additive: every consumer of `UpdateInfo` other than the footer reads its other fields.
 
 ## Risks / Trade-offs
 

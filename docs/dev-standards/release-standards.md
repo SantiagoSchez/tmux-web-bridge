@@ -25,7 +25,7 @@ Follow a run by its id with `gh run watch <run-id> --exit-status`. Without the i
 gh workflow run deploy --ref <branch>   # the hub runs the branch
 ```
 
-Follow the run as above. A bug the owner finds there is a human reviewer's finding: it is fixed in the same pull request, through the fix path outside the review budget, and the action runs again on the new head. It needs no new issue.
+Follow the run as above. While the hub runs a branch, the footer of the side list names it under the version («rama <branch>»): `deploy.sh` writes the branch into `BRANCH` beside `VERSION` when the run's ref is a branch, and a release tag writes nothing. A bug the owner finds there is a human reviewer's finding: it is fixed in the same pull request, through the fix path outside the review budget, and the action runs again on the new head. It needs no new issue.
 
 Putting the hub back means what it ran before the trial: the ref of the latest successful run that deployed a release tag or `master` (any other branch is a trial). Never the latest release by itself: until a release deploys the hub, the hub runs `master`, ahead of the latest release, and an older version can misread what newer code stored under `data/`.
 
