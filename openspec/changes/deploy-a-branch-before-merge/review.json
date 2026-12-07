@@ -1,0 +1,88 @@
+{
+  "version": 1,
+  "pr": 166,
+  "budget": {
+    "maxRounds": 3,
+    "extensions": [],
+    "resets": []
+  },
+  "rounds": [
+    {
+      "n": 1,
+      "budgetRound": 1,
+      "mode": "full",
+      "sha": "e28b2f205d3fbd8db3f88aa3710467e0071c708d",
+      "counted": true,
+      "source": "review-pr",
+      "at": "2026-12-07T08:09:51.117Z",
+      "counts": {
+        "critical": 0,
+        "required": 1,
+        "suggestion": 2,
+        "question": 0,
+        "nitpick": 0
+      }
+    }
+  ],
+  "findings": [
+    {
+      "id": "R1-01",
+      "severity": "REQUIRED",
+      "path": "docs/dev-standards/release-standards.md",
+      "symbol": null,
+      "line": 19,
+      "title": "gh run watch without a run id fails outside a terminal and exits 0 on a failed deploy",
+      "origin": "introduced",
+      "category": "correctness",
+      "round": 1,
+      "sha": "e28b2f205d3fbd8db3f88aa3710467e0071c708d",
+      "state": "open",
+      "fixedIn": null,
+      "reopened": 0,
+      "reason": null,
+      "score": null,
+      "scoreReason": null,
+      "followUp": null
+    },
+    {
+      "id": "R1-02",
+      "severity": "SUGGESTION",
+      "path": "docs/dev-standards/release-standards.md",
+      "symbol": null,
+      "line": 31,
+      "title": "Bring the branch up to date with origin/master before deploying it",
+      "origin": "introduced",
+      "category": "data",
+      "round": 1,
+      "sha": "e28b2f205d3fbd8db3f88aa3710467e0071c708d",
+      "state": "open",
+      "fixedIn": null,
+      "reopened": 0,
+      "reason": null,
+      "score": null,
+      "scoreReason": null,
+      "followUp": null
+    },
+    {
+      "id": "R1-03",
+      "severity": "SUGGESTION",
+      "path": "docs/dev-standards/release-standards.md",
+      "symbol": null,
+      "line": 29,
+      "title": "A branch dispatch cancels a pending master deploy in the concurrency group",
+      "origin": "introduced",
+      "category": "reliability",
+      "round": 1,
+      "sha": "e28b2f205d3fbd8db3f88aa3710467e0071c708d",
+      "state": "open",
+      "fixedIn": null,
+      "reopened": 0,
+      "reason": null,
+      "score": null,
+      "scoreReason": null,
+      "followUp": null
+    }
+  ],
+  "escapes": [],
+  "outcome": null
+}

@@ -4,7 +4,7 @@ How the hub is deployed and how a release is cut. The principles in [base-standa
 
 ## Deployment
 
-Every push to `master`, the merge of a pull request included, deploys the hub automatically: `.github/workflows/deploy.yml` runs `deploy/docker/deploy.sh` on a self-hosted runner labelled `twb`. It takes under a minute; follow it with `gh run watch`.
+Every push to `master`, the merge of a pull request included, deploys the hub automatically: `.github/workflows/deploy.yml` runs `deploy/docker/deploy.sh` on a self-hosted runner labelled `twb`. It takes under a minute; follow it with `gh run watch <run-id> --exit-status`, the id from `gh run list --workflow deploy --limit 1` (without the id, `gh run watch` fails outside a terminal; without `--exit-status`, it exits 0 when the deploy fails).
 
 That runner is registered in this repository and runs on the host of the owner's hub, so only that hub deploys. A clone or a fork has no runner with the label: a push there deploys nothing. Other hubs update by hand, as the README's «Actualizaciones» says.
 
@@ -16,8 +16,9 @@ The workflow also runs by hand (`workflow_dispatch`) on any branch, and `actions
 
 ```bash
 gh workflow run deploy --ref <branch>   # the hub runs the branch
-gh run watch
-gh workflow run deploy --ref master     # back to master
+gh run list --workflow deploy --branch <branch> --event workflow_dispatch --limit 1   # its run id; it shows a few seconds after the dispatch
+gh run watch <run-id> --exit-status
+gh workflow run deploy --ref master     # back to master, followed the same way
 ```
 
 The agent asks the owner with `AskUserQuestion` before each branch deploy and before deploying `master` back, every time: other work may be running in parallel, and the deploy replaces what the hub runs. An earlier yes never counts for the next one.
