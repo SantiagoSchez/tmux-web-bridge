@@ -8,6 +8,11 @@
         "reason": "The owner chose to bring the stale «Pasting without Enter» requirement into this change after the final round, knowing it costs one more review round",
         "at": "2026-12-07T00:56:13.497Z",
         "afterRound": 4
+      },
+      {
+        "reason": "The owner granted one more round to verify the terminal-paste delta of be0191b (R5-01)",
+        "at": "2026-12-07T01:11:25.138Z",
+        "afterRound": 5
       }
     ],
     "resets": []
@@ -88,6 +93,22 @@
       "counts": {
         "critical": 0,
         "required": 1,
+        "suggestion": 0,
+        "question": 0,
+        "nitpick": 0
+      }
+    },
+    {
+      "n": 6,
+      "budgetRound": 5,
+      "mode": "final",
+      "sha": "be0191b1b9d7d5247380bd8ab1272686cfcdcaea",
+      "counted": true,
+      "source": "review-pr",
+      "at": "2026-12-07T01:12:59.335Z",
+      "counts": {
+        "critical": 0,
+        "required": 0,
         "suggestion": 0,
         "question": 0,
         "nitpick": 0
@@ -305,18 +326,18 @@
       "followUp": null
     },
     {
+      "line": 63,
+      "category": "artifacts",
       "id": "R5-01",
       "severity": "REQUIRED",
       "path": "openspec/specs/terminal-paste/spec.md",
       "symbol": null,
-      "line": 63,
       "title": "«Pasting into the composer» of terminal-paste still places the uploaded attachment fixed at the start of the composer, with no delta in the change, while the code and its catalogue section put it in the row above",
       "origin": "introduced",
-      "category": "artifacts",
       "round": 5,
       "sha": "d72e06212fdb4e98f3440321a44a24afb6313d16",
-      "state": "open",
-      "fixedIn": null,
+      "state": "fixed",
+      "fixedIn": 6,
       "reopened": 0,
       "reason": null,
       "score": null,
