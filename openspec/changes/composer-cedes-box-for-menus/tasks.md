@@ -73,7 +73,7 @@
 - [x] 7.9 Commit the group with `/ka:commit` once `pnpm --filter server test`, `pnpm --filter server typecheck` and `pnpm --filter web typecheck` pass. Done: a1b61a4 (1020/1020, both typechecks clean)
 - [x] 7.10 In `TerminalView.tsx`, give `composerSend` a `cede` phase that covers the box with no time limit until `composerCeded` or `over` ends it, and make `Composer.cede` report it instead of `start` (D4, the review's R2-01). Verify with `pnpm --filter web typecheck`. Done: `composerSend('cede')` sets the cover to `Infinity`, ended by `composerCeded` or `over`; `Composer.cede` reports it; web typecheck clean
 - [x] 7.11 Check by hand against an isolated hub with a real Claude Code, the paste's answer held back 6 s in the page: «sr» typed before the 5th second and «c» after it reach Claude Code after the key in that order, and the composer covers the box until the answer. Done over CDP with the answer held 6 s: at 5.6 s the composer still covered the box holding «sr», «c» joined it, and one frame `src` went once the answer came, 6.2 s after the paste; the box read «revisa @src»
-- [ ] 7.12 Commit the group with `/ka:commit` once `pnpm --filter server test`, `pnpm --filter server typecheck` and `pnpm --filter web typecheck` pass
+- [x] 7.12 Commit the group with `/ka:commit` once `pnpm --filter server test`, `pnpm --filter server typecheck` and `pnpm --filter web typecheck` pass. Done: 5b23e43 (1020/1020, both typechecks clean)
 
 ## 8. Run tests, typecheck and lint
 
