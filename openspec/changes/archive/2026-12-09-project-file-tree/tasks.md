@@ -260,13 +260,15 @@
   - at e77e2a1: deployed again with the owner's yes, after the second scope change and its review (`deploy` run 48162329821, success).
   - at acd63b3: deployed on the hub on the owner's yes (run 48176564029, success), after the changes of the trial.
   - at 49a21d8: deployed on the hub on the owner's yes (run 48186217006, success), after the fixes of the second trial.
-- [ ] 18.2 Ask the owner, with `AskUserQuestion`, who reviews the pull request, and record the answer here; wait for the approval or record that the owner takes it as good.
+- [x] 18.2 Ask the owner, with `AskUserQuestion`, who reviews the pull request, and record the answer here; wait for the approval or record that the owner takes it as good.
+  - The owner reviews it on the hub. After the first trial (e77e2a1) five changes (group 12b); after the second (acd63b3) two findings on a phone (groups 12d to 12g); on 2026-12-09, at 49a21d8, the owner approved: «Funciona todo bien».
   - Asked on 2026-12-08: the owner reviews it on the hub; waiting for the approval.
 
 ## 19. features-check before the archive
 <!-- ka-step: 10 -->
 
-- [ ] 19.1 Run `ka features-check --strict` as the last task before `/opsx:archive` and verify it exits 0.
+- [x] 19.1 Run `ka features-check --strict` as the last task before `/opsx:archive` and verify it exits 0.
+  - `ka features-check --strict` exits 0 (352 sections in sync).
 
 ## Workflow follow-up
 

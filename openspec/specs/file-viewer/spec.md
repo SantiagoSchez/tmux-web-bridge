@@ -6,134 +6,6 @@ The panel's file viewer: a file opened from the terminal, the changed files of a
 
 ## Requirements
 
-### Requirement: A file's diff opens over the changed files
-
-Tapping a file in «Ficheros cambiados» SHALL open its diff in a sheet of its own over the list, and SHALL leave the list as it was underneath: its files, its filter, its tab, its branch and its scroll position. Going back from the diff SHALL show the list as it was without asking the hub for the changes again and without showing «Cargando…».
-
-#### Scenario: The list keeps its scroll after a diff
-
-- **GIVEN** «Ficheros cambiados» listing 80 files, scrolled down to the 50th
-- **WHEN** the user taps that file and then closes its diff
-- **THEN** the list shows the 50th file at the same place, without «Cargando…»
-
-#### Scenario: Going back does not reload the list
-
-- **GIVEN** «Ficheros cambiados» open, and a file changed on the machine after the list was read
-- **WHEN** the user opens a diff and goes back to the list
-- **THEN** the list still shows what it showed before the diff, and the panel sent no new request for the changes
-
-#### Scenario: «Volver a mirar» still refreshes the list
-
-- **GIVEN** the user back on the list after a diff, and a file changed on the machine meanwhile
-- **WHEN** the user taps «Volver a mirar»
-- **THEN** the list shows the changed file
-
-#### Scenario: The filter is kept
-
-- **GIVEN** «Ficheros cambiados» filtered by «dialog»
-- **WHEN** the user opens a diff and goes back
-- **THEN** the search box still reads «dialog» and the list shows the same files
-
-### Requirement: A file opens over its diff
-
-«Ver el fichero» in a diff SHALL open the file in a sheet of its own over the diff, and SHALL leave the diff as it was underneath, scroll position included. Going back from the file SHALL show the diff as it was without asking the hub for it again.
-
-#### Scenario: The diff keeps its scroll after the file
-
-- **GIVEN** a diff scrolled down to its third hunk
-- **WHEN** the user taps «Ver el fichero» and then closes the file
-- **THEN** the diff shows its third hunk at the same place, without «Cargando…»
-
-### Requirement: Closing the sheet on top goes back one screen
-
-Every way of closing the file viewer's sheet on top SHALL close only that sheet and show the one below: its «Atrás», Escape, a tap outside it, dragging it down on the phone and the phone's back button. Closing the only sheet left SHALL close the viewer. The one exception is an explorer screen with a file's preview open: there the phone's back button and Escape SHALL close the preview first, as the file explorer's requirements say.
-
-#### Scenario: Escape on a diff goes back to the list
-
-- **GIVEN** a diff opened from «Ficheros cambiados»
-- **WHEN** the user presses Escape
-- **THEN** the diff closes and «Ficheros cambiados» stays open
-
-#### Scenario: A tap outside a diff goes back to the list
-
-- **GIVEN** a diff opened from «Ficheros cambiados» on a wide screen
-- **WHEN** the user taps outside the diff's sheet
-- **THEN** the diff closes and «Ficheros cambiados» stays open
-
-#### Scenario: Dragging a diff down goes back to the list
-
-- **GIVEN** a diff opened from «Ficheros cambiados» on the phone
-- **WHEN** the user drags the diff down by its top far enough to close it
-- **THEN** the diff closes and «Ficheros cambiados» stays open
-
-#### Scenario: A drag closes one screen only
-
-- **GIVEN** a diff opened from «Ficheros cambiados» on the phone, dragged down far enough to close it
-- **WHEN** the user taps the list or presses Escape while the diff is still sliding away
-- **THEN** only the diff closes and «Ficheros cambiados» stays open
-
-#### Scenario: The phone's back button goes back one screen at a time
-
-- **GIVEN** a file opened from a diff opened from «Ficheros cambiados»
-- **WHEN** the user presses the phone's back button three times
-- **THEN** the first press shows the diff, the second the list, and the third closes the viewer
-
-#### Scenario: Closing the last sheet closes the viewer
-
-- **GIVEN** «Ficheros cambiados» open with no diff over it
-- **WHEN** the user presses Escape
-- **THEN** the viewer closes
-
-#### Scenario: Escape on an explorer with a preview
-
-- **GIVEN** the explorer open in the viewer with a file's preview shown
-- **WHEN** the user presses Escape
-- **THEN** the preview closes and the explorer stays open
-
-### Requirement: Only the sheet on top can be used
-
-While the file viewer shows several sheets, only the one on top SHALL dim the page and take input: the sheets below SHALL add no shade of their own and SHALL NOT be reached by the keyboard, the pointer or a screen reader until they are on top again.
-
-#### Scenario: The keyboard stays in the diff
-
-- **GIVEN** a diff opened from «Ficheros cambiados» on a wide screen
-- **WHEN** the user moves the focus with Tab
-- **THEN** the focus never reaches the search box or the files of the list below
-
-#### Scenario: The page is dimmed once
-
-- **GIVEN** a file opened from a diff opened from «Ficheros cambiados»
-- **WHEN** the user looks at the page behind the sheets
-- **THEN** it is as dimmed as behind a single sheet
-
-### Requirement: Going back gives the focus back to what opened the screen
-
-Closing a screen of the file viewer, by any of the ways that go back one screen, SHALL give the focus back to the element of the screen below that had it when the closed screen was opened, without scrolling the screen below. When no element had the focus then, closing SHALL NOT move the focus to any element.
-
-#### Scenario: Back from a diff to its file in the list
-
-- **GIVEN** «Ficheros cambiados» open, and the user moved to the file `src/app.ts` with Tab and opened its diff with Enter
-- **WHEN** the user presses Escape
-- **THEN** the focus is on `src/app.ts` in the list, and the next Tab moves to the file after it
-
-#### Scenario: Back from a file to «Ver el fichero»
-
-- **GIVEN** a diff, and the file opened from it with «Ver el fichero» by keyboard
-- **WHEN** the user goes back with «Atrás»
-- **THEN** the focus is on «Ver el fichero» in the diff
-
-#### Scenario: The list does not scroll
-
-- **GIVEN** «Ficheros cambiados» scrolled so that the file the user opened sits at the bottom edge of the list
-- **WHEN** the user closes that file's diff
-- **THEN** the list keeps its scroll position and the file has the focus
-
-#### Scenario: Nothing had the focus
-
-- **GIVEN** a browser that does not focus a button when it is clicked, and a diff opened with a click from «Ficheros cambiados»
-- **WHEN** the user closes the diff
-- **THEN** no element of the list gets the focus
-
 ### Requirement: A changed file shows its type's icon
 
 Each row of «Ficheros cambiados» SHALL show the icon of its file's type, the same the file explorer shows for that name, between the git status letter and the file's name.
@@ -404,3 +276,99 @@ When the file manager cannot be opened, the panel SHALL show an error that says 
 - **GIVEN** the viewer showing a file that has since been deleted on its machine
 - **WHEN** the owner presses «Abrir carpeta»
 - **THEN** the panel shows an error saying that the file does not exist on that machine
+
+### Requirement: The changed files show as a tree on demand
+
+«Ficheros cambiados» SHALL have a switch between the list and a tree of folders. Each device SHALL remember the switch across reloads; a device that never used it SHALL show the list. The tree SHALL show the same files as the list, search included, under their folders, folders before files, each group in name order, ignoring letter case. Each file SHALL keep its status, its type's icon and its former path when renamed.
+
+#### Scenario: Switching to the tree
+
+- **GIVEN** «Ficheros cambiados» listing `web/src/app.ts`, `web/src/styles.css` and `README.md`
+- **WHEN** the owner turns the tree on
+- **THEN** it shows the folder `web/src` holding `app.ts` and `styles.css`, and then `README.md` at the root, each file with its status
+
+#### Scenario: The choice survives a reload
+
+- **GIVEN** the tree turned on in «Ficheros cambiados» on one computer
+- **WHEN** the owner reloads the panel and opens «Ficheros cambiados» again
+- **THEN** it shows the tree
+
+#### Scenario: Searching in the tree
+
+- **GIVEN** the tree of «Ficheros cambiados» with `web/src/app.ts`, `web/src/styles.css` and `server/src/app.ts`
+- **WHEN** the owner types `app` in the search box
+- **THEN** the tree shows `web/src` with `app.ts` and `server/src` with `app.ts`, and no `styles.css`
+
+### Requirement: The tree of changed files joins single folders and folds
+
+In the tree of «Ficheros cambiados», a folder whose only content is one folder SHALL show joined to it in one row (`web/src/components`), and each folder row SHALL show how many changed files it holds. Every folder SHALL start unfolded, and tapping a folder row SHALL fold or unfold it. What is folded SHALL be kept going into a diff and back to its tab, and cleared when «Ficheros cambiados» opens again after its tab was closed.
+
+#### Scenario: A chain of single folders
+
+- **GIVEN** the changed files `web/src/components/Files.tsx` and `web/src/components/Tree.tsx`, and no other file under `web`
+- **WHEN** the tree shows them
+- **THEN** one folder row reads `web/src/components` with «2», holding `Files.tsx` and `Tree.tsx`
+
+#### Scenario: Folding a folder
+
+- **GIVEN** the tree showing the folder `web/src` with 3 files
+- **WHEN** the owner taps the `web/src` row
+- **THEN** its files are no longer shown, and the row still reads «3»
+
+#### Scenario: A diff keeps the folds
+
+- **GIVEN** the tree with `server/src` folded
+- **WHEN** the owner opens the diff of `web/src/app.ts` and goes back to the tab «Ficheros cambiados»
+- **THEN** `server/src` is still folded
+
+### Requirement: The tree of changed files shows a line per level
+
+In the tree of «Ficheros cambiados», lines SHALL join each row to its folder as in the project tree: a vertical line down from the folder's arrow, unbroken, a horizontal line to each row, and the vertical line ending at the folder's last row.
+
+#### Scenario: Nested folders
+
+- **GIVEN** the tree of «Ficheros cambiados» with `server/src/app.ts` and `server/src/routes/files.ts` changed
+- **WHEN** the owner looks at the row of `files.ts`
+- **THEN** a horizontal line joins it to the vertical line from the arrow of `routes`, and the line from the arrow of `server/src` runs beside it only when `server/src` has a row after `routes`
+
+### Requirement: The changed files show in compact rows
+
+The rows of «Ficheros cambiados», in its list and in its tree, SHALL be as tall as the rows of the project tree: on a computer each row SHALL take the height of one line of text and a small margin, and on a touch screen the height a finger needs, no more.
+
+#### Scenario: Many changed files on a computer
+
+- **GIVEN** a window of a computer 800 px tall and 40 changed files
+- **WHEN** the owner opens «Ficheros cambiados»
+- **THEN** each file's row is as tall as a row of the project tree, and more than 20 files show without scrolling
+
+### Requirement: Text files show highlighted, with their lines wrapped on demand
+
+A text file's tab, a Markdown or HTML file's text view and the explorer's preview of a text file SHALL show the text with line numbers, highlighted by the type its name gives, plain for a name of no known type. An «Ajustar líneas» switch SHALL wrap the long lines to the width shown, remembered by each device across reloads and off on a device that never used it. A file opened at a line SHALL show that line marked and in view.
+
+#### Scenario: A TypeScript file
+
+- **GIVEN** the file `src/app.ts`
+- **WHEN** the owner opens it
+- **THEN** its keywords, strings and comments show each in a colour of the theme, with the line numbers on the left
+
+#### Scenario: A name of no known type
+
+- **WHEN** the owner opens `LICENSE`
+- **THEN** its text shows plain, with its line numbers
+
+#### Scenario: Wrapping a long line
+
+- **GIVEN** the tab of a Markdown file's text whose line 3 is 400 characters long, on a phone
+- **WHEN** the owner turns «Ajustar líneas» on
+- **THEN** line 3 continues on the following rows within the tab's width, under its single line number, and nothing scrolls sideways
+
+#### Scenario: The switch survives a reload
+
+- **GIVEN** «Ajustar líneas» on, on one computer
+- **WHEN** the owner reloads the panel and opens a text file
+- **THEN** its long lines are wrapped
+
+#### Scenario: Opened at a line
+
+- **WHEN** the owner taps `src/app.ts:120` in the terminal
+- **THEN** the tab shows line 120 marked and in view

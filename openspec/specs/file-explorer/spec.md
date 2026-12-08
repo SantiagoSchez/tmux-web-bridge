@@ -8,7 +8,7 @@ Browsing a machine's folders and files from the panel: the file explorer, the pr
 
 ### Requirement: The explorer lists a folder's contents
 
-The file explorer SHALL list the folders and then the files of the folder it shows, each group in name order, ignoring letter case, with each file's size. It SHALL show the folder's whole path, with `~` for the home folder. A folder with more than 2000 folders or more than 2000 files SHALL list the first 2000 of each kind in name order and say how many entries it leaves out.
+The file explorer SHALL list the folders and then the files of the folder it shows, each group in name order, ignoring letter case, with each file's size. It SHALL show the folder's whole path, with `~` for the home folder. A folder with more than 2000 folders or more than 2000 files SHALL list the first 2000 of each kind in name order and say how many entries it leaves out. A folder that is there but that the machine's user cannot open SHALL show an error that says so, not that the folder is missing.
 
 #### Scenario: Folders first, then files with their size
 
@@ -35,6 +35,12 @@ The file explorer SHALL list the folders and then the files of the folder it sho
 - **GIVEN** a path that is no folder of the machine
 - **WHEN** the explorer is asked to show it
 - **THEN** it shows an error that names the path and the machine
+
+#### Scenario: A folder the machine's user cannot open
+
+- **GIVEN** a folder `~/shop/private` that exists but that the machine's user has no permission to open
+- **WHEN** the explorer is asked to show it
+- **THEN** it shows an error saying there is no permission to open `~/shop/private` on that machine, not that it does not exist
 
 ### Requirement: The explorer moves freely across the machine
 
@@ -82,7 +88,7 @@ The explorer SHALL hide the folders and files whose name starts with `.` until �
 
 ### Requirement: The selected file shows its preview
 
-Tapping a file in the explorer SHALL select it and show its preview next to the list: to the right of the list when the explorer is at least 720 px wide (the file viewer on a computer), below the list when it is narrower (the phone, and the folder pickers of Ajustes and «Nueva carpeta» on any screen). The preview SHALL show what the file viewer shows for that kind of file, and an «Abrir» button.
+Tapping a file in the explorer SHALL select it and show its preview next to the list: to the right of the list when the explorer is at least 720 px wide (its tab on a computer), below the list when it is narrower (the phone, and the folder pickers of Ajustes and «Nueva carpeta» on any screen). The preview SHALL show what the file's tab shows for that kind of file. In the explorer's tab the preview SHALL have an «Abrir» button; the folder pickers' preview SHALL have none.
 
 #### Scenario: Preview on the phone
 
@@ -100,7 +106,7 @@ Tapping a file in the explorer SHALL select it and show its preview next to the 
 
 - **GIVEN** Ajustes › Carpetas on a computer, browsing a folder with `notes.md`
 - **WHEN** the user clicks `notes.md`
-- **THEN** the preview shows below the list, with «Abrir»
+- **THEN** the preview shows below the list, without «Abrir»
 
 #### Scenario: Another folder clears the preview
 
@@ -108,14 +114,14 @@ Tapping a file in the explorer SHALL select it and show its preview next to the 
 - **WHEN** the user taps a folder
 - **THEN** the explorer shows the new folder with no file selected and no preview
 
-### Requirement: «Abrir» opens the whole file over the explorer
+### Requirement: «Abrir» opens the whole file in a tab
 
-«Abrir» in the preview SHALL open the selected file in the file viewer, in a sheet over the explorer. Going back from the file SHALL show the explorer as it was: its folder, its filter, its selected file and its scroll position.
+«Abrir» in the explorer's preview SHALL open the selected file in a tab of its own, as any file opens. Going back to the explorer's tab SHALL show it as it was: its folder, its filter, its selected file and its scroll position.
 
 #### Scenario: Back to the explorer
 
 - **GIVEN** the explorer in `~/videos`, filtered by `mp4`, with `actual.mp4` selected
-- **WHEN** the user taps «Abrir» and then goes back
+- **WHEN** the user taps «Abrir» and then goes back to the explorer's tab
 - **THEN** the explorer shows `~/videos`, filtered by `mp4`, with `actual.mp4` selected and its preview
 
 ### Requirement: A folder link opens the explorer in that folder
@@ -149,52 +155,9 @@ When the file viewer is asked to open a path that is a folder of the machine, it
 - **WHEN** the user taps it
 - **THEN** the explorer opens in `~/Downloads/tests`
 
-### Requirement: Each window opens the explorer in its folder
-
-The header of each window SHALL have a folder button, next to the changed files button, that opens the explorer in the folder of the window's pane. The button SHALL be there whether or not the folder is a git repository.
-
-#### Scenario: Window in a repository
-
-- **GIVEN** a window whose pane's folder is `~/shop`, a git repository
-- **WHEN** the user taps the folder button of its header
-- **THEN** the explorer opens in `~/shop`
-
-#### Scenario: Window outside a repository
-
-- **GIVEN** a window whose pane's folder is `~/Downloads`, not a git repository
-- **THEN** its header shows the folder button and no changed files button
-
-#### Scenario: Split window
-
-- **GIVEN** a window split into a pane in `~/shop` and a selected pane in `~/blog`
-- **WHEN** the user taps the folder button
-- **THEN** the explorer opens in `~/blog`
-
-### Requirement: The explorer goes back one screen at a time
-
-The explorer SHALL be a screen of the file viewer's stack: every way of closing the sheet on top closes only that screen, as the file viewer's other screens do. While the explorer shows a preview, the phone's back button and Escape SHALL close the preview first, and the next press SHALL close the screen; a tap outside the sheet, dragging it down and its «Atrás» SHALL still close the whole screen.
-
-#### Scenario: Back from a file opened in the explorer
-
-- **GIVEN** a file opened with «Abrir» from the explorer opened from the window header
-- **WHEN** the user presses the phone's back button three times
-- **THEN** the first press shows the explorer with the file's preview, the second closes the preview, and the third closes the viewer
-
-#### Scenario: Escape with a preview open
-
-- **GIVEN** the explorer opened from the window header, with `INDICE.md` selected and its preview shown
-- **WHEN** the user presses Escape twice
-- **THEN** the first press closes the preview and leaves the explorer open, and the second closes the viewer
-
-#### Scenario: A tap outside with a preview open
-
-- **GIVEN** the explorer on a wide screen, opened from the window header, with `INDICE.md` selected and its preview shown
-- **WHEN** the user taps outside the explorer's sheet
-- **THEN** the viewer closes
-
 ### Requirement: The folder pickers browse with the explorer
 
-Ajustes › Carpetas and «Nueva carpeta» SHALL browse the machine with the file explorer, files and preview included. Their confirming button SHALL use the folder the explorer shows, never a selected file. «Abrir» in a picker's preview SHALL open the file in the file viewer over the picker, and closing the viewer SHALL show the picker as it was. While a picker's explorer shows a preview, the phone's back button and Escape SHALL close the preview first, and the next press SHALL do what it does with no preview: close «Nueva carpeta», or leave Ajustes › Carpetas.
+Ajustes › Carpetas and «Nueva carpeta» SHALL browse the machine with the file explorer, files and preview included. Their confirming button SHALL use the folder the explorer shows, never a selected file. While a picker's explorer shows a preview, the phone's back button and Escape SHALL close the preview first, and the next press SHALL do what it does with no preview: close «Nueva carpeta», or leave Ajustes › Carpetas.
 
 #### Scenario: Adding a folder in Ajustes › Carpetas
 
@@ -211,8 +174,8 @@ Ajustes › Carpetas and «Nueva carpeta» SHALL browse the machine with the fil
 #### Scenario: Opening a file from a picker
 
 - **GIVEN** «Nueva carpeta» browsing `~/projects` with `notes.md` selected
-- **WHEN** the user taps «Abrir» and then closes the file
-- **THEN** «Nueva carpeta» shows `~/projects` with `notes.md` selected
+- **WHEN** the user looks at its preview
+- **THEN** it shows `notes.md` with no «Abrir», and «Nueva carpeta» stays on `~/projects`
 
 #### Scenario: Back in a picker with a preview open
 
