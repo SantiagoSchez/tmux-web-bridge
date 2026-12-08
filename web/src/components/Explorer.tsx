@@ -2,11 +2,11 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { childPath } from '../../../shared/folders';
 import type { DirListing } from '../../../shared/types';
 import { api } from '../api';
-import { explorerPreviews, setExplorerPath, type ExplorerPreview, type FileOrigin, type FileScreen, type Tab } from '../windowTabs';
+import { explorerPreviews, folderTouched, sameFolder, setExplorerPath, type ExplorerPreview, type FileOrigin, type FileScreen, type Tab } from '../windowTabs';
 import { fold } from '../../../shared/text';
-import { FileBody, fileSize, openFile, qs, showsCode, useFile } from './Files';
+import { askNewFile, FileBody, fileSize, openFile, qs, showsCode, useFile } from './Files';
 import { WrapButton } from './CodeView';
-import { FileTypeIcon, IconClose, IconFolder } from './icons';
+import { FileTypeIcon, IconClose, IconFolder, IconNewFile } from './icons';
 import { dropdownOpen } from './Select';
 import { TabPage } from './TabPage';
 
@@ -79,20 +79,39 @@ export function useExplorer(origin: FileOrigin, owner: unknown, start = '~') {
   };
   useEffect(() => void go(start), []);
 
+  /** The folder shown, read again in place: its filter, selection and scroll stay. */
+  const reload = async () => {
+    const shown = at?.path;
+    const mine = last.current;
+    if (!shown) return;
+    try {
+      const l = await api<DirListing>(`/api/dir?${qs({ host: origin.host, window: origin.window, pane: origin.pane, path: shown })}`);
+      if (mine === last.current) setAt(l);
+    } catch {
+      /* the next move shows the error */
+    }
+  };
+  // A file created or moved to the trash from the panel in the folder shown.
+  const touched = folderTouched.value;
+  useEffect(() => {
+    if (touched && touched.host === origin.host && at && touched.dirs.some((d) => sameFolder(d, at.path))) void reload();
+  }, [touched?.at]);
+
   /** A path typed but not opened yet. */
   const typed = path.trim() !== at?.path;
   /** Where it is, opening first a path typed by hand: so only folders that exist are used. */
   const here = () => (typed ? go(path) : Promise.resolve(at));
-  return { origin, at, path, setPath, busy, error, go, typed, here, query, setQuery, hidden, setHidden, selected, toggle, closePreview, listRef };
+  return { origin, at, path, setPath, busy, error, go, reload, typed, here, query, setQuery, hidden, setHidden, selected, toggle, closePreview, listRef };
 }
 
 export type ExplorerState = ReturnType<typeof useExplorer>;
 
 /**
  * The path field, the filter, the folder's entries and the selected file's preview; `open`
- * shows a file whole, in a tab of the window (the folder pickers have no window, nor «Abrir»).
+ * shows a file whole, in a tab of the window, and `create` makes a new file in the folder shown
+ * (the folder pickers have no window, nor «Abrir» or «Nuevo fichero»).
  */
-export function Explorer({ x, open, fill }: { x: ExplorerState; open?: (path: string) => void; fill?: boolean }) {
+export function Explorer({ x, open, create, fill }: { x: ExplorerState; open?: (path: string) => void; create?: (dir: string) => void; fill?: boolean }) {
   const { at, busy, go, query, hidden, selected } = x;
   const words = fold(query).split(/\s+/).filter(Boolean);
   const shown = (name: string) => (hidden || !name.startsWith('.')) && words.every((w) => fold(name).includes(w));
@@ -155,6 +174,11 @@ export function Explorer({ x, open, fill }: { x: ExplorerState; open?: (path: st
           <input type="checkbox" checked={hidden} onChange={(e) => x.setHidden(e.currentTarget.checked)} />
           Mostrar ocultos
         </label>
+        {create && at && (
+          <button class="icon-btn" aria-label="Nuevo fichero" title="Nuevo fichero aquí" onClick={() => create(at.path)}>
+            <IconNewFile />
+          </button>
+        )}
       </div>
       {x.error && <p class="settings-state">{x.error}</p>}
       <div class="explorer-main">
@@ -245,7 +269,7 @@ export function ExplorerView({ tabKey, tab, screen }: { tabKey: string; tab: Tab
   }, [at]);
   return (
     <TabPage title={at ?? 'Explorador'} class="explorer-page" fill>
-      <Explorer x={x} open={(path) => openFile(tab.origin, path)} fill />
+      <Explorer x={x} open={(path) => openFile(tab.origin, path)} create={(dir) => askNewFile(tab.origin, dir, dir)} fill />
     </TabPage>
   );
 }

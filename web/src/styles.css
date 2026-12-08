@@ -2512,6 +2512,10 @@ button.composer-attachment-open:hover .composer-attachment-label {
   background: var(--red);
   color: var(--crust);
 }
+/* A destructive action beside others (a file's «Borrar»): the usual button, in red. */
+.btn-danger-quiet {
+  color: var(--red);
+}
 
 /* ------------------------------------------------------------ sheets */
 
@@ -4539,6 +4543,25 @@ textarea.text-input {
   gap: 8px;
   align-items: center;
   margin-bottom: 10px;
+}
+/* The hub refused a save: the file changed on its machine since the tab read it. */
+.file-conflict {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin-bottom: 10px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--peach) 18%, var(--base));
+}
+.file-conflict p {
+  flex: 1 1 220px;
+  margin: 0;
+}
+.file-conflict-actions {
+  display: flex;
+  gap: 8px;
 }
 .file-actions .seg {
   flex: 1;

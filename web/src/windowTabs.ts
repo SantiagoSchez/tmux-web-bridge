@@ -221,3 +221,33 @@ export function closeExplorerPreview(p: ExplorerPreview): void {
   explorerPreviews.value = explorerPreviews.value.filter((o) => o !== p);
   p.close();
 }
+
+/**
+ * The last folders of a machine whose files changed from the panel («Nuevo fichero», «Borrar»):
+ * the project tree and the explorers showing one of them read it again.
+ */
+export const folderTouched = signal<{ host: string; dirs: string[]; at: number } | null>(null);
+
+export function touchFolders(host: string, dirs: string[]): void {
+  folderTouched.value = { host, dirs, at: Date.now() };
+}
+
+/** The folder a path is in. */
+export const folderOf = (path: string) => path.replace(/\/+$/, '').replace(/\/[^/]*$/, '') || '/';
+
+/**
+ * Whether two paths of a machine name the same folder, one possibly under `~` and the other
+ * absolute, as the hub writes each: `~/shop/src` and `/home/me/shop/src`.
+ */
+export function sameFolder(a: string, b: string): boolean {
+  const clean = (p: string) => p.replace(/\/+$/, '') || '/';
+  const [x, y] = [clean(a), clean(b)];
+  if (x === y) return true;
+  const tail = (home: string, abs: string) => home.startsWith('~/') && !abs.startsWith('~') && abs.endsWith(home.slice(1));
+  return tail(x, y) || tail(y, x);
+}
+
+// Leaving the panel with a file changed and not saved asks first.
+addEventListener('beforeunload', (e) => {
+  if (editedTabs.value.size) e.preventDefault();
+});

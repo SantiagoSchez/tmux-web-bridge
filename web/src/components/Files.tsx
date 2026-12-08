@@ -1,17 +1,19 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
-import type { FilePage, FileRef, FilesError, GitChange, GitChanges, GitDiffMode, GitStat, HostInfo, WindowInfo } from '../../../shared/types';
+import type { FileCreated, FileNew, FilePage, FileRef, FileSave, FileSaved, FilesError, FileTrashed, GitChange, GitChanges, GitDiffMode, GitStat, HostInfo, WindowInfo } from '../../../shared/types';
+import { newFileName } from '../../../shared/files-edit';
+import type { Editor } from '../codemirror';
 import { fileType, isHtml } from '../../../shared/file-types';
 import { api } from '../api';
-import { drawerOpen, hosts, scratchpadsOpen, toast } from '../state';
+import { dialog, drawerOpen, hosts, scratchpadsOpen, toast } from '../state';
 import { openWindow, route } from '../router';
 import { fold } from '../../../shared/text';
 import { changesTree, type ChangesNode } from '../../../shared/file-tree';
 import { prefs, setPref } from '../prefs';
 import { Select } from './Select';
-import { fileTabIsFolder, openTab, resolveFileTab, type FileOrigin, type FileScreen, type Tab } from '../windowTabs';
+import { closeTab, fileTabIsFolder, folderOf, openTab, resolveFileTab, setEdited, touchFolders, type FileOrigin, type FileScreen, type Tab } from '../windowTabs';
 import { Markdown } from './Markdown';
 import { TabPage } from './TabPage';
-import { CodeView, WrapButton } from './CodeView';
+import { CodeView, WrapButton, type CodeViewProps } from './CodeView';
 
 export type { FileOrigin };
 import { FileTypeIcon, IconChevronRight, IconFileDiff, IconFileTree, IconFolder, IconReload } from './icons';
@@ -49,6 +51,33 @@ export function openChanges(origin: FileOrigin, mode?: GitDiffMode): void {
   openInTab(origin, { kind: 'changes', mode });
 }
 
+/**
+ * «Nuevo fichero»: asks for a name, relative to `dir` of the origin's machine (`where` names it
+ * in the question), and creates the file empty, its missing folders too; it opens in a tab
+ * ready to edit, and the tree and the explorers showing its folder read it again.
+ */
+export function askNewFile(origin: FileOrigin, dir: string, where: string): void {
+  dialog.value = {
+    kind: 'prompt',
+    title: 'Nuevo fichero',
+    label: `En ${where}. Las carpetas que falten se crean.`,
+    value: '',
+    placeholder: 'carpeta/nombre.txt',
+    confirm: 'Crear',
+    onSubmit: (typed) => {
+      const name = newFileName(typed);
+      if ('error' in name) return toast(name.error, 'error');
+      api<FileCreated>('/api/files/new', { host: origin.host, dir, name: name.name } satisfies FileNew).then(
+        (r) => {
+          touchFolders(origin.host, [dir, folderOf(r.path)]);
+          openInTab(origin, { kind: 'file', path: r.path, edit: true });
+        },
+        (err: Error) => toast(err.message, 'error'),
+      );
+    },
+  };
+}
+
 export const qs = (o: Record<string, string | undefined>) =>
   Object.entries(o)
     .filter(([, v]) => v !== undefined && v !== '')
@@ -72,12 +101,25 @@ async function fileFetchError(res: Response): Promise<FileFetchError> {
   return new FileFetchError(typeof body.error === 'string' ? body.error : `Error ${res.status}`, typeof body.dir === 'string' ? body.dir : undefined);
 }
 
-async function fetchText(url: string, signal?: AbortSignal): Promise<{ text: string; path?: string; size?: number }> {
+/**
+ * A text from the hub: its text, the file's whole path and size, its version (when asked for and
+ * sent whole) and whether its bytes are valid UTF-8 (only then can it be edited and saved as is).
+ */
+async function fetchText(url: string, signal?: AbortSignal): Promise<{ text: string; path?: string; size?: number; version: string | null; utf8: boolean }> {
   const res = await fetch(url, { signal });
   if (!res.ok) throw await fileFetchError(res);
   const path = res.headers.get('X-File-Path');
   const size = Number(res.headers.get('X-File-Size'));
-  return { text: await res.text(), path: path ? decodeURIComponent(path) : undefined, size: Number.isFinite(size) ? size : undefined };
+  const bytes = await res.arrayBuffer();
+  let text: string;
+  let utf8 = true;
+  try {
+    text = new TextDecoder('utf-8', { fatal: true }).decode(bytes);
+  } catch {
+    text = new TextDecoder('utf-8').decode(bytes);
+    utf8 = false;
+  }
+  return { text, path: path ? decodeURIComponent(path) : undefined, size: Number.isFinite(size) ? size : undefined, version: res.headers.get('X-File-Version'), utf8 };
 }
 
 /** Whether it is there, and its whole path and size (without reading it). */
@@ -128,6 +170,12 @@ export interface LoadedFile {
   max: number;
   /** An HTML page's own address (a token for its folder), where it renders whole; null until the hub gives it, and for any other kind. */
   page: string | null;
+  /** The version of the text read (its SHA-256), when asked for and the file came whole; a save checks it. */
+  version: string | null;
+  /** The text read is valid UTF-8. */
+  utf8: boolean;
+  /** Reads it again. */
+  reload: () => void;
 }
 
 /**
@@ -135,8 +183,9 @@ export interface LoadedFile {
  * and sound load from their URL (the hub is only asked whether it is there), text is read
  * up to `max` bytes, and an HTML page also gets the address it renders from. `folder`:
  * called when the path turns out to be a folder (its absolute path) instead of showing the error.
+ * `versioned`: also asks for the text's version, for a tab that may save it.
  */
-export function useFile(origin: FileOrigin, path: string, max: number, folder?: (dir: string) => void): LoadedFile {
+export function useFile(origin: FileOrigin, path: string, max: number, folder?: (dir: string) => void, versioned = false): LoadedFile {
   const url = fileUrl(origin, path);
   const kind = fileKind(path);
   const [text, setText] = useState<string | null>(null);
@@ -145,11 +194,17 @@ export function useFile(origin: FileOrigin, path: string, max: number, folder?: 
   const [error, setError] = useState<string | null>(null);
   const [found, setFound] = useState(false);
   const [page, setPage] = useState<string | null>(null);
+  const [version, setVersion] = useState<string | null>(null);
+  const [utf8, setUtf8] = useState(true);
+  /** Bumped by `reload`: read again, showing the last text until the new one arrives. */
+  const [round, setRound] = useState(0);
 
   useEffect(() => {
-    setText(null);
-    setSize(null);
-    setAbs(path);
+    if (!round) {
+      setText(null);
+      setSize(null);
+      setAbs(path);
+    }
     setError(null);
     setFound(false);
     setPage(null);
@@ -167,8 +222,10 @@ export function useFile(origin: FileOrigin, path: string, max: number, folder?: 
       }, fail);
     } else {
       // A big text file: its beginning (a cut line or character at the end does not matter).
-      fetchText(`${url}&max=${max}`, ctl.signal).then((r) => {
+      fetchText(`${url}&max=${max}${versioned ? '&version=1' : ''}`, ctl.signal).then((r) => {
         setText(r.text);
+        setVersion(r.version);
+        setUtf8(r.utf8);
         if (r.path) setAbs(r.path);
         if (r.size !== undefined) setSize(r.size);
       }, fail);
@@ -178,9 +235,10 @@ export function useFile(origin: FileOrigin, path: string, max: number, folder?: 
       api<FilePage>('/api/files/page', body).then((r) => !ctl.signal.aborted && setPage(r.url), fail);
     }
     return () => ctl.abort();
-  }, [url, max]);
+  }, [url, max, round]);
 
-  return { url, name: path.split('/').pop() ?? path, kind, text, size, abs, error, found, binary: text !== null && isBinary(text), max, page };
+  const reload = () => setRound((n) => n + 1);
+  return { url, name: path.split('/').pop() ?? path, kind, text, size, abs, error, found, binary: text !== null && isBinary(text), max, page, version, utf8, reload };
 }
 
 /** Whether a file shows as text with its lines: any text, and Markdown and HTML in their text view. */
@@ -189,7 +247,8 @@ export function showsCode(f: LoadedFile, raw = false): boolean {
 }
 
 /** A file's content as its tab shows it; `more` says how to see the rest of a cut text. */
-export function FileBody({ f, line, at, raw, more }: { f: LoadedFile; line?: number; at?: number; raw?: boolean; more: string }) {
+export function FileBody(props: { f: LoadedFile; line?: number; at?: number; raw?: boolean; more: string; code?: Pick<CodeViewProps, 'editable' | 'onChange' | 'onSave' | 'editor'> }) {
+  const { f, line, at, raw, more, code } = props;
   const { url, name, kind, text, size, error, found, binary, page } = f;
   // A rendered page loads whole from its own address: only its text is cut.
   const rendersPage = kind === 'html' && !raw;
@@ -228,27 +287,106 @@ export function FileBody({ f, line, at, raw, more }: { f: LoadedFile; line?: num
           <iframe class="file-page" src={page} title={name} sandbox="allow-scripts" referrerpolicy="no-referrer" />
         )
       ) : (
-        <CodeView text={text} name={name} line={line} at={at} />
+        <CodeView text={text} name={name} line={line} at={at} {...code} />
       )}
     </>
   );
 }
 
-/** A file's tab. */
+/**
+ * A file's tab. A text file read whole, valid UTF-8, can be edited («Editar», then «Guardar» or
+ * ⌘S/Ctrl+S): the save carries the version read, and the hub refuses it when the file changed
+ * since, offering «Recargar» and «Sobrescribir». «Borrar» moves the file to its machine's trash.
+ */
 export function FileView({ tabKey, tab, screen }: { tabKey: string; tab: Tab; screen: Extract<FileScreen, { kind: 'file' }> }) {
   const origin = tab.origin;
   // A folder asked for as a file (a path without its last /) shows in the explorer, in its place.
-  const f = useFile(origin, screen.path, TEXT_MAX, (dir) => fileTabIsFolder(tabKey, tab.id, dir));
-  const [raw, setRaw] = useState(false);
+  const f = useFile(origin, screen.path, TEXT_MAX, (dir) => fileTabIsFolder(tabKey, tab.id, dir), true);
+  // A new file opens in its text, ready to edit.
+  const [raw, setRaw] = useState(!!screen.edit);
+  const [editing, setEditing] = useState(!!screen.edit);
+  const [changed, setChanged] = useState(false);
+  const [saving, setSaving] = useState(false);
+  /** The hub's refusal of a save because the file changed since it was read. */
+  const [conflict, setConflict] = useState<string | null>(null);
+  /** The version the edits start from: the one read, then each one saved. */
+  const [version, setVersion] = useState<string | null>(null);
+  const editor = useRef<Editor | null>(null);
   const { url, name, kind, text, size, abs, binary, page } = f;
+  useEffect(() => setVersion(f.version), [f.version, text]);
   // Its whole path, once the hub said it: another tab may hold the same file by another path.
   const known = size !== null;
   useEffect(() => {
     if (known) resolveFileTab(tabKey, tab.id, abs);
   }, [known, abs]);
+  useEffect(() => setEdited(tabKey, tab.id, changed), [changed]);
+  useEffect(() => () => setEdited(tabKey, tab.id, false), []);
+
+  const editable = showsCode(f, raw) && f.utf8 && size !== null && size <= TEXT_MAX && version !== null;
+  const machine = hosts.value.find((h) => h.id === origin.host)?.name ?? origin.host;
+  const ref: FileRef = { host: origin.host, window: origin.window, pane: origin.pane, path: abs };
+  const save = (force = false) => {
+    const now = editor.current;
+    if (!now || saving) return;
+    setSaving(true);
+    api<FileSaved>('/api/files/save', { ...ref, text: now.text(), version: force ? null : version } satisfies FileSave)
+      .then(
+        (r) => {
+          setVersion(r.version);
+          setConflict(null);
+          now.markSaved();
+          toast(`${name} guardado`);
+        },
+        (err: Error & { status?: number }) => (err.status === 409 ? setConflict(err.message) : toast(err.message, 'error')),
+      )
+      .finally(() => setSaving(false));
+  };
+  /** «Recargar»: the edits go, and the file is read again. */
+  const reload = () => {
+    setConflict(null);
+    if (text !== null) editor.current?.setText(text);
+    f.reload();
+  };
+  const trash = () => {
+    dialog.value = {
+      kind: 'confirm',
+      title: `¿Mover ${name} a la papelera de ${machine}?`,
+      message: changed ? 'Se pierden también los cambios sin guardar.' : 'Sigue en la papelera de esa máquina hasta que se vacíe.',
+      confirm: 'Mover a la papelera',
+      danger: true,
+      onSubmit: () =>
+        api<FileTrashed>('/api/files/trash', ref).then(
+          (r) => {
+            closeTab(tabKey, tab.id);
+            touchFolders(origin.host, [folderOf(abs)]);
+            toast(r.where ? `${name} está en la papelera de ${machine} (${r.where})` : `${name} está en la papelera de ${machine}`);
+          },
+          (err: Error) => toast(err.message, 'error'),
+        ),
+    };
+  };
+
   const actions = (
     <>
-      {(kind === 'markdown' || kind === 'html') && text !== null && !binary && (
+      {editing && editable ? (
+        <button class="btn btn-primary" disabled={!changed || saving} onClick={() => save()}>
+          {saving ? 'Guardando…' : 'Guardar'}
+        </button>
+      ) : (
+        editable && (
+          <button
+            class="btn"
+            onClick={() => {
+              setEditing(true);
+              requestAnimationFrame(() => editor.current?.focus());
+            }}
+          >
+            Editar
+          </button>
+        )
+      )}
+      {/* Back to the rendered view would drop the editor and its edits. */}
+      {(kind === 'markdown' || kind === 'html') && text !== null && !binary && !(editing && raw) && (
         <button class="btn" onClick={() => setRaw(!raw)}>
           {raw ? 'Ver renderizado' : 'Ver el texto'}
         </button>
@@ -274,12 +412,37 @@ export function FileView({ tabKey, tab, screen }: { tabKey: string; tab: Tab; sc
         </a>
       )}
       <RevealButton origin={origin} path={screen.path} />
+      {known && !f.error && (
+        <button class="btn btn-danger-quiet" onClick={trash}>
+          Borrar
+        </button>
+      )}
       {showsCode(f, raw) && <WrapButton />}
     </>
   );
   return (
     <TabPage title={name} subtitle={size !== null ? `${abs} · ${fileSize(size)}` : abs} actions={actions}>
-      <FileBody f={f} line={screen.line} at={screen.at} raw={raw} more="«Abrir aparte» lo trae entero." />
+      {conflict && (
+        <div class="file-conflict" role="alert">
+          <p>{conflict}.</p>
+          <div class="file-conflict-actions">
+            <button class="btn" onClick={reload}>
+              Recargar
+            </button>
+            <button class="btn btn-danger" disabled={saving} onClick={() => save(true)}>
+              Sobrescribir
+            </button>
+          </div>
+        </div>
+      )}
+      <FileBody
+        f={f}
+        line={screen.line}
+        at={screen.at}
+        raw={raw}
+        more="«Abrir aparte» lo trae entero."
+        code={{ editable: editing && editable, onChange: setChanged, onSave: () => save(), editor }}
+      />
     </TabPage>
   );
 }

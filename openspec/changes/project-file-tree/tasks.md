@@ -109,11 +109,12 @@
 
 ## 12. Panel: editing, new files and the trash
 
-- [ ] 12.1 Implement design D13 in the file's tab: «Editar» for a text file read whole and valid UTF-8, «Guardar» and `Mod-s`, the 409 with «Recargar» and «Sobrescribir», the question before closing a tab with edits, and `beforeunload` while any tab has them.
-- [ ] 12.2 Implement design D14: «Nuevo fichero» in the tree's header and the explorer's bar through the `prompt` dialog and `newFileName`, opening the file in a tab ready to edit and reading the folder again.
-- [ ] 12.3 Implement design D15: «Borrar» in the file's tab bar with the `confirm` dialog, closing the tab, reading the folder again and the toast.
-- [ ] 12.4 Style the new buttons in `web/src/styles.css`.
-- [ ] 12.5 Check by hand as in 5.6, at both widths, each scenario of `file-editing` on the isolated Linux machine (the trash without `gio`); a Mac's trash cannot be tried here: record it for the owner's trial; record the result here.
+- [x] 12.1 Implement design D13 in the file's tab: «Editar» for a text file read whole and valid UTF-8, «Guardar» and `Mod-s`, the 409 with «Recargar» and «Sobrescribir», the question before closing a tab with edits, and `beforeunload` while any tab has them.
+- [x] 12.2 Implement design D14: «Nuevo fichero» in the tree's header and the explorer's bar through the `prompt` dialog and `newFileName`, opening the file in a tab ready to edit and reading the folder again.
+- [x] 12.3 Implement design D15: «Borrar» in the file's tab bar with the `confirm` dialog, closing the tab, reading the folder again and the toast.
+- [x] 12.4 Style the new buttons in `web/src/styles.css`.
+- [x] 12.5 Check by hand as in 5.6, at both widths, each scenario of `file-editing` on the isolated Linux machine (the trash without `gio`); a Mac's trash cannot be tried here: record it for the owner's trial; record the result here.
+  - Checked on an isolated hub (a Linux machine without `gio`) at 1280×800 and 390×844: «Editar» shows for a script and for `NOTES.md` only in its text view, never for a 2.9 MB log cut at 2 MB; typing marks the tab with ●, its × asks «¿Cerrar deploy.sh?» with «Seguir editando» and «Descartar los cambios», and Ctrl+S saves (the file keeps its mode 755, the mark goes, the toast says it saved); a write by another client meanwhile makes «Guardar» show «Ha cambiado en … desde que lo abriste» and leaves the other version on disk, «Sobrescribir» writes the tab's text, «Recargar» drops the edits and shows the file's text; `/etc/hostname` answers «No tienes permiso para escribir…» and keeps the edits; «Nuevo fichero» in the tree with `docs/notes/ideas.md` creates the empty file and its folders, closes the drawer, opens it ready to edit and the tree lists `docs`; `../secret.txt` is refused, and `README.md` in the explorer answers «Ya existe README.md»; «Borrar» asks «¿Mover notes.txt a la papelera de …?», cancelling keeps the tab, confirming closes it, the file goes to `~/.local/share/Trash/files` with its `.trashinfo` (`Path=` and `DeletionDate=`) and the explorer no longer lists it. A Mac's `~/.Trash` and a Linux desktop's `gio trash` could not be tried here: left for the owner's trial.
 - [ ] 12.6 Commit the group with `/ka:commit` once `pnpm --filter web typecheck` passes.
 
 ## 13. Run tests, typecheck and lint

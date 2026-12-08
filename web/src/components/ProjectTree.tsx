@@ -5,9 +5,10 @@ import { prefs, setPref } from '../prefs';
 import { absolutePath, keepScroll, projectKey, readFolder, rereadProject, toggleFolder, treeOf, type TreeProject } from '../projectTree';
 import { route } from '../router';
 import { findWindow, paneOf } from '../state';
-import { openFile } from './Files';
+import { askNewFile, openFile } from './Files';
+import { folderOf, folderTouched, sameFolder } from '../windowTabs';
 import { useHoverTip } from './HoverTip';
-import { FileTypeIcon, IconChevronRight, IconFolder, IconReload } from './icons';
+import { FileTypeIcon, IconChevronRight, IconFolder, IconNewFile, IconReload } from './icons';
 
 // The «Archivos» tab of the right column: the tree of the open window's project, the folder
 // of its selected pane (Claude's folder while Claude runs there). Folders unfold in place,
@@ -41,12 +42,28 @@ function Project({ project }: { project: TreeProject }) {
     setBusy(false);
   };
   const shown = top && 'listing' in top ? top.listing.path : project.root;
+  // A file created or moved to the trash from the panel inside the project: its folders read again.
+  const touched = folderTouched.value;
+  useEffect(() => {
+    if (!touched || touched.host !== project.origin.host) return;
+    // The folder or any above it is the project's (a folded folder's kept contents go stale too).
+    const inside = (d: string) => {
+      for (let at = d; ; at = folderOf(at)) {
+        if (sameFolder(at, shown) || sameFolder(at, project.root)) return true;
+        if (at === '/' || at === '~' || !at.includes('/')) return false;
+      }
+    };
+    if (touched.dirs.some(inside)) void again();
+  }, [touched?.at]);
   return (
     <section class="ptree" aria-label="Archivos del proyecto">
       <div class="ptree-head">
         <span class="ptree-path">
           <BreakablePath path={shown} />
         </span>
+        <button class="icon-btn" aria-label="Nuevo fichero" title="Nuevo fichero en el proyecto" onClick={() => askNewFile(project.origin, project.root, shown)}>
+          <IconNewFile />
+        </button>
         <button class="icon-btn" aria-label="Volver a mirar" title="Volver a mirar" disabled={busy} onClick={() => void again()}>
           <IconReload />
         </button>

@@ -203,6 +203,13 @@ export const IconFileTree = () => (
     <rect x="13" y="18" width="8" height="4" rx="1.2" />
   </Svg>
 );
+/** «Nuevo fichero»: a page with a plus. */
+export const IconNewFile = () => (
+  <Svg>
+    <path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z" />
+    <path d="M14 3v5h5M12 11v6M9 14h6" />
+  </Svg>
+);
 /** «Ajustar líneas»: a line that runs to the edge and comes back under itself. */
 export const IconWrap = () => (
   <Svg>
