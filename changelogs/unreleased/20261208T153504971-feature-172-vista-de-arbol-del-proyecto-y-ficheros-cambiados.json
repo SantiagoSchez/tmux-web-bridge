@@ -1,0 +1,7 @@
+{
+  "type": "added",
+  "scope": "web",
+  "description": "Añadida la pestaña «Archivos» en la columna derecha, junto a «Notas»: enseña el árbol del proyecto de la ventana abierta (la carpeta en la que trabaja Claude), con las carpetas desplegables en su sitio, y abre cada fichero en el visor del panel. Lo que git ignora y los ficheros ocultos solo salen con «Mostrar ocultos». El icono de «Notas» lleva el total de notas de todos los scratchpads",
+  "issue": "172",
+  "breaking": false
+}

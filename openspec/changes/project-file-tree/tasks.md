@@ -63,17 +63,17 @@
 ## 8. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
 
-- [ ] 8.1 server: `pnpm --filter server test` and `pnpm --filter server typecheck` pass.
-- [ ] 8.2 web: `pnpm --filter web typecheck` passes.
-- [ ] 8.3 Project checks from `ka scope`: `ka features-check` and `ka docs-check` pass, and `pnpm boundaries` passes (the branch changes `server/**`, `web/**` and `shared/**`).
+- [x] 8.1 server: `pnpm --filter server test` and `pnpm --filter server typecheck` pass.
+- [x] 8.2 web: `pnpm --filter web typecheck` passes.
+- [x] 8.3 Project checks from `ka scope`: `ka features-check` and `ka docs-check` pass, and `pnpm boundaries` passes (the branch changes `server/**`, `web/**` and `shared/**`).
 
 ## 9. Update the documentation and the changelog
 <!-- ka-step: 5 -->
 
-- [ ] 9.1 Update `README.md` where it describes the scratchpads' column and «Ficheros cambiados»; verify the names it gives against the code.
-- [ ] 9.2 Run `/ka:update-docs` for what groups 3 to 7 left out of the standards documents (the right column's tabs and the project tree in `web-standards.md`, `file-tree.ts` in its list of shared modules tested from `server`); verify with `ka docs-check`.
-- [ ] 9.3 Add the changelog entry with `/ka:changelog` (a flow visible to the end user and an additive field of `DirListing`).
-- [ ] 9.4 Commit the group with `/ka:commit`.
+- [x] 9.1 Update `README.md` where it describes the scratchpads' column and «Ficheros cambiados»; verify the names it gives against the code.
+- [x] 9.2 Run `/ka:update-docs` for what groups 3 to 7 left out of the standards documents (the right column's tabs and the project tree in `web-standards.md`, `file-tree.ts` in its list of shared modules tested from `server`); verify with `ka docs-check`.
+- [x] 9.3 Add the changelog entry with `/ka:changelog` (a flow visible to the end user and an additive field of `DirListing`).
+- [x] 9.4 Commit the group with `/ka:commit`.
 
 ## 10. Review loop
 <!-- ka-step: 6 -->

@@ -1,0 +1,7 @@
+{
+  "type": "added",
+  "scope": "web",
+  "description": "Añadido «Ver como árbol» en «Ficheros cambiados»: los ficheros se agrupan por carpetas, que se pliegan tocándolas, y cada dispositivo recuerda si prefieres la lista o el árbol",
+  "issue": "172",
+  "breaking": false
+}
