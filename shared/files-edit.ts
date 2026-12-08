@@ -40,7 +40,7 @@ export interface TextForm {
  * splits on any ending and joins with one, so only a text with a single ending is saved as read.
  */
 export function textForm(text: string): (TextForm & { body: string }) | { eol: null; bom: boolean; body: string } {
-  const bom = text.startsWith('﻿');
+  const bom = text.startsWith('\uFEFF');
   const body = bom ? text.slice(1) : text;
   const crlf = (body.match(/\r\n/g) ?? []).length;
   const lf = (body.match(/\n/g) ?? []).length - crlf;
@@ -53,7 +53,11 @@ export function textForm(text: string): (TextForm & { body: string }) | { eol: n
   return { eol: kinds[0] ?? '\n', bom, body };
 }
 
-/** The text to save: an editor's body, whose lines already end in `form.eol`, with its mark back. */
+/**
+ * The text to save: an editor's body with every line ending, typed or pasted, turned into
+ * `form.eol`, and its mark back.
+ */
 export function withForm(body: string, form: TextForm): string {
-  return form.bom ? `﻿${body}` : body;
+  const text = body.replace(/\r\n|\r|\n/g, form.eol);
+  return form.bom ? `\uFEFF${text}` : text;
 }

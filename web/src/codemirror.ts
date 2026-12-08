@@ -105,11 +105,11 @@ export function createEditor(parent: HTMLElement, options: EditorOptions): Edito
   let lang: Extension = [];
   let base: Text;
   let changed = false;
-  // How the text given ends its lines, and its byte order mark: the editor shows the body, and
-  // joins its lines (also the ones typed) with that ending. A mixed text keeps the default
-  // splitting; it is never editable (FileView asks textForm).
+  // How the text given ends its lines, and its byte order mark. The editor holds the body split
+  // on any ending, as CodeMirror does, so a line typed, pasted or dropped is a line whatever its
+  // ending; text() ends them all with the file's (withForm). A mixed text is never editable
+  // (FileView asks textForm).
   let form: TextForm = { eol: '\n', bom: false };
-  let separator: Extension = [];
 
   const editingOf = (on: boolean) => [EditorState.readOnly.of(!on), EditorView.editable.of(on)];
   const extensions = (): Extension[] => [
@@ -133,7 +133,6 @@ export function createEditor(parent: HTMLElement, options: EditorOptions): Edito
     wrapping.of(wrap ? EditorView.lineWrapping : []),
     editing.of(editingOf(editable)),
     language.of(lang),
-    separator,
     EditorView.updateListener.of((u) => {
       if (!u.docChanged) return;
       const now = !u.state.doc.eq(base);
@@ -143,7 +142,6 @@ export function createEditor(parent: HTMLElement, options: EditorOptions): Edito
   const stateOf = (text: string) => {
     const read = textForm(text);
     form = { eol: read.eol ?? '\n', bom: read.bom };
-    separator = read.eol ? EditorState.lineSeparator.of(read.eol) : [];
     const state = EditorState.create({ doc: read.body, extensions: extensions() });
     base = state.doc;
     return state;
@@ -164,8 +162,7 @@ export function createEditor(parent: HTMLElement, options: EditorOptions): Edito
     if (changed) options.onChange?.((changed = false));
   };
   return {
-    // sliceDoc joins the lines with the state's line separator; doc.toString() always uses \n.
-    text: () => withForm(view.state.sliceDoc(), form),
+    text: () => withForm(view.state.doc.toString(), form),
     setText(text) {
       view.setState(stateOf(text));
       settle();

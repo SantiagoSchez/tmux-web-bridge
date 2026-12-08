@@ -156,6 +156,11 @@
   - Checked on 2026-12-08: `crlf.txt` (a byte order mark, `uno\r\ndos\r\n`) edited with «Editar», `tres`, Enter and `cuatro` typed, and «Guardar»: `od -c` shows the mark and `\r\n` after `uno`, `dos` and `tres`. A first try showed every line saved with `\n`, since `doc.toString()` ignores the line separator; `text()` now uses `state.sliceDoc()`. `mixed.txt` (`\r\n` and `\n`) shows its lines with their numbers and no «Editar».
 - [x] 15.4.4 Run `/opsx:verify`, then `pnpm --filter server test` and `pnpm --filter web typecheck`, and commit the fix with `/ka:commit`.
   - `openspec validate --strict` passes; the new requirement «Saving keeps the file's line endings» maps to `textForm`, `withForm` and `createEditor`, with its catalogue section; D7 and D13 match the code. `pnpm --filter server test`: 1051 pass; both typechecks pass.
+- [x] 15.4.5 Fix R5-01 (design D13, the scenario «Lines pasted into a Windows file» of `file-editing`): first a failing case in `server/src/files-edit.test.ts` where `withForm` ends `a\nb\r\nc\rd` with `\r\n`, then `withForm` turns every line ending into the form's; `createEditor` drops `EditorState.lineSeparator` and returns `withForm(doc.toString(), form)` from `text()`. Also R5-02: the byte order mark written as `\uFEFF` in `shared/files-edit.ts` and its test.
+- [x] 15.4.6 Check by hand on the test hub: in `crlf.txt` (a byte order mark, `\r\n`), paste `tres\ncuatro\n` and save; the tab shows them as two lines and `od -c` shows `\r\n` after every line and the mark; record the result here.
+  - Checked on 2026-12-08: `tres\ncuatro\n` pasted at the end of `crlf.txt` (a mark, `uno\r\ndos\r\n`) shows as the lines `tres` and `cuatro`, with no special character drawn; saved, `od -c` shows the mark and `\r\n` after all four lines. Typing `tres`, Enter and `cuatro` (15.4.3) still saves `\r\n`.
+- [x] 15.4.7 Run `/opsx:verify`, then `pnpm --filter server test` and `pnpm --filter web typecheck`, update the catalogue section of the requirement, and commit the fix with `/ka:commit`.
+  - `openspec validate --strict` passes; the new scenario maps to `withForm` and its test; the catalogue section «Guardar respeta los finales de línea» names pasted and dropped lines. `pnpm --filter server test` and both typechecks pass.
 
 ## 16. Update the feature catalogue
 <!-- ka-step: 7 -->

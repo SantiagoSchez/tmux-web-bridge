@@ -334,7 +334,7 @@ La pestaña de un fichero ofrece «Editar» cuando lo enseña entero como texto:
 ### Guardar respeta los finales de línea
 <!-- capability: file-editing; requirement: saving-keeps-the-file-s-line-endings -->
 
-Al guardar, cada línea del fichero termina como terminaban cuando se leyó, `\n`, `\r\n` (Windows) o `\r`, también las líneas que añades, y la marca de orden de bytes UTF-8 del principio, si la tenía, se conserva: un `notes.txt` de Windows sigue siendo de Windows después de editarlo. Un fichero cuyas líneas terminan de más de una forma no tiene «Editar», porque no se podría guardar tal como estaba; se sigue viendo con sus números de línea.
+Al guardar, cada línea del fichero termina como terminaban cuando se leyó, `\n`, `\r\n` (Windows) o `\r`, también las líneas que escribes, pegas o arrastras, vengan con los finales que vengan, y la marca de orden de bytes UTF-8 del principio, si la tenía, se conserva: un `notes.txt` de Windows sigue siendo de Windows después de editarlo. Un fichero cuyas líneas terminan de más de una forma no tiene «Editar», porque no se podría guardar tal como estaba; se sigue viendo con sus números de línea.
 
 ### Guardar en la máquina
 <!-- capability: file-editing; requirement: saving-writes-the-file-on-its-machine -->

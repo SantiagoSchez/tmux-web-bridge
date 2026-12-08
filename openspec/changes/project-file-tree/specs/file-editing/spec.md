@@ -30,13 +30,19 @@ A file's tab SHALL offer «Editar» when it shows a text file whole: valid UTF-8
 
 ### Requirement: Saving keeps the file's line endings
 
-Saving SHALL end every line of the file as the file ended them when it was read, `\n`, `\r\n` or `\r`, the lines the owner adds included, and SHALL keep a UTF-8 byte order mark at the file's start. A file whose lines end in more than one way SHALL NOT offer «Editar».
+Saving SHALL end every line of the file as the file ended them when it was read, `\n`, `\r\n` or `\r`, the lines the owner types, pastes or drops included, whatever endings the pasted text had, and SHALL keep a UTF-8 byte order mark at the file's start. A file whose lines end in more than one way SHALL NOT offer «Editar».
 
 #### Scenario: A file with Windows line endings
 
 - **GIVEN** the tab of `notes.txt`, whose lines end in `\r\n` and which starts with a UTF-8 byte order mark
 - **WHEN** the owner taps «Editar», adds a line and saves
 - **THEN** every line of the file on the machine ends in `\r\n`, the new one included, and the file still starts with the byte order mark
+
+#### Scenario: Lines pasted into a Windows file
+
+- **GIVEN** the tab of `notes.txt`, whose lines end in `\r\n`, being edited
+- **WHEN** the owner pastes `tres` and `cuatro`, two lines copied from a file whose lines end in `\n`, and saves
+- **THEN** the tab shows `tres` and `cuatro` as two lines, and every line of the file on the machine ends in `\r\n`
 
 #### Scenario: Mixed line endings
 
