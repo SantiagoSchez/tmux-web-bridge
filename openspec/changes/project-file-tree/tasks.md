@@ -228,6 +228,7 @@
 - [x] 16.4 After group 12b: run `/ka:update-features project-file-tree` for the new and changed requirements (`window-tabs`, `keyboard-shortcuts`, `file-editing`, `project-tree`, `file-viewer`), `ka features-check --strict`, and commit with `/ka:commit`.
   - Written: «Pasar de pestaña con el teclado», ««Nuevo fichero» en cada carpeta», «Una línea por nivel en el árbol de cambios», «Filas compactas en «Ficheros cambiados»»; rewritten: the tab row («tmux»), «Desplegar carpetas» (the lines), «Los atajos del panel» (two rows, the browser keeping Ctrl+Tab, the file viewer gone). `ka features-check --strict`: 350 sections in sync.
 - [x] 16.5 After group 12d: the catalogue section of the back button renamed with its requirement, a new one for a tab with changes not saved, and the lines of both trees rewritten; `ka features-check --strict` passes (351 sections).
+  - After group 12e: a section for «Leaving a window forgets where its tabs were opened from»; 352 sections in sync.
 
 ## 17. Green E2E pipeline run
 <!-- ka-step: 8 -->
