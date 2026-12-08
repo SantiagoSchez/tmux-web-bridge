@@ -4776,6 +4776,20 @@ textarea.text-input {
 .changes-found {
   padding: 4px 4px 8px;
 }
+/* The tree of «Ficheros cambiados»: each row indented by its depth; a folder's chevron where a file has its status. */
+.changes-node {
+  padding-left: calc(8px + var(--depth, 0) * 16px);
+}
+.changes-folder {
+  min-height: 40px;
+}
+.changes-folder .ptree-chevron {
+  width: 24px;
+}
+.changes-count {
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+}
 
 /* ------------------------------------------------------------ file explorer */
 

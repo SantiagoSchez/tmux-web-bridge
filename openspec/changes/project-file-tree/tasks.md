@@ -55,9 +55,10 @@
 
 ## 7. Panel: the tree of «Ficheros cambiados»
 
-- [ ] 7.1 In `ChangesView` (`web/src/components/Files.tsx`), add the «Ver como árbol» button with `aria-pressed` on `prefs.changesTree` next to «Volver a mirar», the `changesFolded` signal reset in `openChanges()`, and the tree rendered from `changesTree(files)` of the filtered files (design D7), keeping the badge, the icon and «antes …» on file rows and the joined path and count on folder rows; style it in `web/src/styles.css`.
-- [ ] 7.2 Check by hand as in 5.6 on a branch of the test repository with changes in nested folders: each scenario of «The changed files show as a tree on demand» and «The tree of changed files joins single folders and folds», at both widths; record the result here.
-- [ ] 7.3 Commit the group with `/ka:commit` once `pnpm --filter web typecheck` passes.
+- [x] 7.1 In `ChangesView` (`web/src/components/Files.tsx`), add the «Ver como árbol» button with `aria-pressed` on `prefs.changesTree` next to «Volver a mirar», the `changesFolded` signal reset in `openChanges()`, and the tree rendered from `changesTree(files)` of the filtered files (design D7), keeping the badge, the icon and «antes …» on file rows and the joined path and count on folder rows; style it in `web/src/styles.css`.
+- [x] 7.2 Check by hand as in 5.6 on a branch of the test repository with changes in nested folders: each scenario of «The changed files show as a tree on demand» and «The tree of changed files joins single folders and folds», at both widths; record the result here.
+  - Checked on 2026-12-08 as in 5.6, on the branch `feature/tree` of `~/shop` (changes in `src`, `src/components`, `web`, `web/src/components`, a rename in `server`, a new `NOTES.md`). «Ver como árbol» (pressed) turns the list into `private`, `server`, `src` (2, holding `components` and `app.ts`), `web` (2, holding the joined `src/components` and `a.ts`), then `NOTES.md`; `main.ts` keeps «R» and «antes server/server.ts». Searching «grid» leaves `web/src/components` with `Grid.tsx` and «1 de 7 ficheros». Tapping `src` folds it, still reading «2»; opening the diff of `NOTES.md` and going back keeps `src` folded; closing and opening «Ficheros cambiados» again from the window header shows every folder unfolded. After a reload the tree is still on. At 390×844 the tree fits the sheet with no page wider than the screen.
+- [x] 7.3 Commit the group with `/ka:commit` once `pnpm --filter web typecheck` passes.
 
 ## 8. Run tests, typecheck and lint
 <!-- ka-step: 4 -->

@@ -5,6 +5,8 @@ import { fileType, isHtml } from '../../../shared/file-types';
 import { api } from '../api';
 import { dialog, hosts, toast } from '../state';
 import { fold } from '../../../shared/text';
+import { changesTree, type ChangesNode } from '../../../shared/file-tree';
+import { prefs, setPref } from '../prefs';
 import { Select } from './Select';
 import { Sheet } from './Sheet';
 import { fileViewer, fileViewerBack, pushFileScreen, replaceFileScreen, type FileOrigin, type FileScreen } from '../fileViewer';
@@ -12,7 +14,7 @@ import { ExplorerView } from './Explorer';
 import { Markdown } from './Markdown';
 
 export { fileViewer, type FileOrigin };
-import { FileTypeIcon, IconFileDiff, IconFolder, IconReload } from './icons';
+import { FileTypeIcon, IconChevronRight, IconFileDiff, IconFileTree, IconFolder, IconReload } from './icons';
 
 // The file viewer: a path tapped in the terminal (an image, a PDF, Markdown and HTML
 // rendered, any other text with its lines), the explorer of a machine's folders, the changed files of
@@ -46,6 +48,8 @@ const changesBase = signal('');
  * branch is gone or has no history in common, the choice stays to pick another one.
  */
 const changesChoice = signal<Pick<GitChanges, 'defaultBase' | 'branches'> | null>(null);
+/** The folders folded in the tree of «Ficheros cambiados», by their path in the repo, kept like the filter. */
+const changesFolded = signal<string[]>([]);
 
 export function openChanges(origin: FileOrigin, mode?: GitDiffMode): void {
   leaveTerminal();
@@ -53,6 +57,7 @@ export function openChanges(origin: FileOrigin, mode?: GitDiffMode): void {
   changesMode.value = mode;
   changesBase.value = '';
   changesChoice.value = null;
+  changesFolded.value = [];
   fileViewer.value = { origin, stack: [{ kind: 'changes' }] };
 }
 
@@ -428,6 +433,8 @@ function ChangesView({ origin, layer }: { origin: FileOrigin; layer: Layer }) {
     const hay = fold(`${f.path} ${f.from ?? ''}`);
     return words.every((w) => hay.includes(w));
   });
+  const tree = prefs.value.changesTree;
+  const open = (f: GitChange) => changes && push({ kind: 'diff', changes, file: f });
   return (
     <Sheet title="Ficheros cambiados" subtitle={subtitle} {...layer} class="file-sheet">
       <div class="file-actions">
@@ -445,6 +452,15 @@ function ChangesView({ origin, layer }: { origin: FileOrigin; layer: Layer }) {
         </div>
         <button class="icon-btn" aria-label="Volver a mirar" title="Volver a mirar" disabled={loading} onClick={load}>
           <IconReload />
+        </button>
+        <button
+          class={`icon-btn ${tree ? 'on' : ''}`}
+          aria-label="Ver como árbol"
+          aria-pressed={tree}
+          title={tree ? 'Ver como lista' : 'Ver como árbol'}
+          onClick={() => setPref('changesTree', !tree)}
+        >
+          <IconFileTree />
         </button>
       </div>
       {mode === 'branch' && choice?.defaultBase && others.length > 0 && (
@@ -487,31 +503,86 @@ function ChangesView({ origin, layer }: { origin: FileOrigin; layer: Layer }) {
               {files.length} de {changes.files.length} ficheros
             </li>
           )}
-          {files.map((f) => {
-            const slash = f.path.lastIndexOf('/');
-            return (
-              <li key={f.path}>
-                <button class="menu-item" onClick={() => push({ kind: 'diff', changes, file: f })}>
-                  <span class={`git-badge git-${f.status === '?' ? 'u' : f.status.toLowerCase()}`} title={STATUS[f.status]}>
-                    {f.status === '?' ? 'N' : f.status}
-                  </span>
-                  <span class="menu-icon" aria-hidden="true">
-                    <FileTypeIcon name={f.path} />
-                  </span>
-                  <span class="project-text">
-                    <span class="project-name">{f.path.slice(slash + 1)}</span>
-                    <span class="project-hint">
-                      {slash > 0 ? f.path.slice(0, slash) : 'En la raíz del repo'}
-                      {f.from ? ` · antes ${f.from}` : ''}
-                    </span>
-                  </span>
-                </button>
-              </li>
-            );
-          })}
+          {tree ? (
+            <ChangesNodes nodes={changesTree(files)} depth={0} open={open} />
+          ) : (
+            files.map((f) => {
+              const slash = f.path.lastIndexOf('/');
+              return (
+                <li key={f.path}>
+                  <ChangeButton f={f} open={open} hint={`${slash > 0 ? f.path.slice(0, slash) : 'En la raíz del repo'}${f.from ? ` · antes ${f.from}` : ''}`} />
+                </li>
+              );
+            })
+          )}
         </ul>
       )}
     </Sheet>
+  );
+}
+
+/** A changed file: its status, its type's icon, its name and the line under it; it opens its diff. */
+function ChangeButton({ f, open, hint, depth }: { f: GitChange; open: (f: GitChange) => void; hint?: string; depth?: number }) {
+  return (
+    <button class={`menu-item ${depth !== undefined ? 'changes-node' : ''}`} style={depth !== undefined ? { '--depth': depth } : undefined} onClick={() => open(f)}>
+      <span class={`git-badge git-${f.status === '?' ? 'u' : f.status.toLowerCase()}`} title={STATUS[f.status]}>
+        {f.status === '?' ? 'N' : f.status}
+      </span>
+      <span class="menu-icon" aria-hidden="true">
+        <FileTypeIcon name={f.path} />
+      </span>
+      <span class="project-text">
+        <span class="project-name">{f.path.slice(f.path.lastIndexOf('/') + 1)}</span>
+        {hint && <span class="project-hint">{hint}</span>}
+      </span>
+    </button>
+  );
+}
+
+/**
+ * The tree of «Ficheros cambiados»: each folder a row with its path (joined with the folders it
+ * alone holds) and how many changed files it holds, which folds and unfolds what is under it;
+ * each file as in the list, with only its former path under its name.
+ */
+function ChangesNodes({ nodes, depth, open }: { nodes: ChangesNode[]; depth: number; open: (f: GitChange) => void }) {
+  return (
+    <>
+      {nodes.map((n) => {
+        if (n.kind === 'file') {
+          return (
+            <li key={`f:${n.change.path}`}>
+              <ChangeButton f={n.change} open={open} depth={depth} hint={n.change.from ? `antes ${n.change.from}` : undefined} />
+            </li>
+          );
+        }
+        const folded = changesFolded.value.includes(n.path);
+        const toggle = () => (changesFolded.value = folded ? changesFolded.value.filter((p) => p !== n.path) : [...changesFolded.value, n.path]);
+        return (
+          <li key={`d:${n.path}`}>
+            <button class="menu-item changes-node changes-folder" style={{ '--depth': depth }} aria-expanded={!folded} onClick={toggle}>
+              <span class={`ptree-chevron ${folded ? '' : 'open'}`} aria-hidden="true">
+                <IconChevronRight />
+              </span>
+              <span class="menu-icon" aria-hidden="true">
+                <IconFolder />
+              </span>
+              <span class="project-name">{n.name}</span>
+              <span class="changes-count dim small" aria-hidden="true">
+                {n.count}
+              </span>
+              <span class="visually-hidden">
+                , {n.count} {n.count === 1 ? 'fichero' : 'ficheros'}
+              </span>
+            </button>
+            {!folded && (
+              <ul class="menu" role="group" aria-label={n.name}>
+                <ChangesNodes nodes={n.children} depth={depth + 1} open={open} />
+              </ul>
+            )}
+          </li>
+        );
+      })}
+    </>
   );
 }
 
