@@ -11,7 +11,7 @@ import { hub } from '../ws';
 import { PendingStrip } from './Assist';
 import { IconBack, IconMore } from './icons';
 import { EDGE } from './Drawer';
-import { ChangesButton, FolderButton, openFile } from './Files';
+import { ChangesButton, openFile } from './Files';
 import { TerminalView } from './TerminalView';
 
 interface Props {
@@ -158,7 +158,6 @@ export function WindowView({ host, session, window, paneId }: Props) {
             })}
           </div>
         )}
-        <FolderButton host={host} window={window} paneId={pane?.id} />
         <ChangesButton host={host} window={window} paneId={pane?.id} />
         <button class="icon-btn" aria-label="Acciones de la ventana" onClick={openMenu}>
           <IconMore />

@@ -680,16 +680,6 @@ function DiffView({ origin, changes, file, layer }: { origin: FileOrigin; change
 
 // ---------------------------------------------------------------- the window's folder and ± buttons
 
-/** Next to the window's ± button: the explorer at the folder of the window's pane, in a repo or not. */
-export function FolderButton({ host, window, paneId }: { host: HostInfo; window: WindowInfo; paneId?: string }) {
-  const label = 'Explorar la carpeta de la ventana';
-  return (
-    <button class="changes-btn clean" aria-label={label} title={label} onClick={() => openExplorer({ host: host.id, window: window.id, pane: paneId }, '.')}>
-      <IconFolder />
-    </button>
-  );
-}
-
 /** «12», «1,2k». */
 function count(n: number): string {
   return n < 1000 ? String(n) : `${(n / 1000).toLocaleString('es-ES', { maximumFractionDigits: 1 })}k`;

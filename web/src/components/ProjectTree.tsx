@@ -1,3 +1,4 @@
+import { Fragment } from 'preact';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { listingRows, type ListingRow } from '../../../shared/file-tree';
 import { prefs, setPref } from '../prefs';
@@ -43,8 +44,8 @@ function Project({ project }: { project: TreeProject }) {
   return (
     <section class="ptree" aria-label="Archivos del proyecto">
       <div class="ptree-head">
-        <span class="ptree-path" dir="rtl" title={shown}>
-          <bdi dir="ltr">{shown}</bdi>
+        <span class="ptree-path">
+          <BreakablePath path={shown} />
         </span>
         <button class="icon-btn" aria-label="Volver a mirar" title="Volver a mirar" disabled={busy} onClick={() => void again()}>
           <IconReload />
@@ -128,5 +129,20 @@ function FileRow(props: RowProps) {
         <span class="ptree-name">{row.name}</span>
       </button>
     </li>
+  );
+}
+
+/** A path that may wrap: a line break offered after each / and -, where a reader expects it. */
+function BreakablePath({ path }: { path: string }) {
+  const parts = path.split(/(?<=[/-])/);
+  return (
+    <>
+      {parts.map((part, i) => (
+        <Fragment key={i}>
+          {part}
+          {i < parts.length - 1 && <wbr />}
+        </Fragment>
+      ))}
+    </>
   );
 }

@@ -4986,13 +4986,11 @@ textarea.text-input {
   gap: 6px;
   padding: 6px 6px 0 12px;
 }
-/* The project's folder, cut at its start so its end shows. */
+/* The project's folder, whole: it wraps after a / or a - first, anywhere if it must. */
 .ptree-path {
   flex: 1;
   min-width: 0;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
+  overflow-wrap: anywhere;
   text-align: left;
   font-family: var(--mono);
   font-size: 12.5px;
@@ -5300,13 +5298,20 @@ button.pads-origin:hover {
 .pads-rail {
   border-left: none;
 }
-.pads-rail .pads-tab {
+/* The folded column: the icons of its two tabs, «Notas» with its total, one above the other. */
+.pads-rail-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
   width: 40px;
+  min-height: 40px;
+  border-radius: 10px;
+  color: var(--subtext0);
 }
-/* «Archivos» below the colours, apart from them. */
-.pads-rail-files {
-  margin-top: 6px;
-  padding-top: 6px;
+.pads-rail-btn:hover {
+  background: var(--surface0);
+  color: var(--text);
 }
 
 /* ------------------------------------------------------------ scheduled messages */
