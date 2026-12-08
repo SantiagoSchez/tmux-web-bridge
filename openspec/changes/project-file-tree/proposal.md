@@ -26,6 +26,7 @@ To look at the files of a window's project, the owner opens the explorer from th
 
 - `scratchpads`: «Scratchpads sidebar on wide screens» and «Scratchpads drawer on phones» now hold the scratchpads under the «Notas» tab of the right column, and the strip's colours unfold it on that tab.
 - `file-viewer`: a new requirement for the tree view of «Ficheros cambiados» and its switch.
+- `file-explorer`: «The explorer lists a folder's contents» says that a folder the machine's user cannot open shows that error, not that it is missing.
 
 ## Impact
 

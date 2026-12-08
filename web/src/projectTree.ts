@@ -66,9 +66,13 @@ async function list(p: TreeProject, rel: string): Promise<{ listing: DirListing 
   }
 }
 
-/** Reads a folder the first time it shows: «Cargando…» until its contents or its error arrive. */
+/**
+ * Reads a folder the first time it shows, and again after an error: «Cargando…» until its
+ * contents or its error arrive.
+ */
 export async function readFolder(p: TreeProject, rel: string): Promise<void> {
-  if (treeOf(p).folders[rel]) return;
+  const known = treeOf(p).folders[rel];
+  if (known && !('error' in known)) return;
   update(p, (s) => ({ ...s, folders: { ...s.folders, [rel]: { loading: true } } }));
   const read = await list(p, rel);
   update(p, (s) => ({ ...s, folders: { ...s.folders, [rel]: 'listing' in read ? read : { error: read.error } } }));
@@ -84,21 +88,22 @@ export function toggleFolder(p: TreeProject, rel: string): void {
 /**
  * «Volver a mirar»: reads again the project folder and every folder unfolded, at once,
  * showing what each held until its new contents arrive. A folder the hub no longer finds
- * (404) drops out of the tree.
+ * (404) drops out of the tree. What the folded folders held is forgotten, so each is read
+ * again when it next unfolds.
  */
 export async function rereadProject(p: TreeProject): Promise<void> {
   const rels = ['', ...treeOf(p).unfolded];
   const reads = await Promise.all(rels.map(async (rel) => [rel, await list(p, rel)] as const));
   update(p, (s) => {
-    const folders = { ...s.folders };
+    const folders: Record<string, FolderRead> = {};
     const gone = new Set<string>();
     for (const [rel, read] of reads) {
       if ('listing' in read) folders[rel] = read;
-      else if (read.status === 404 && rel) {
-        delete folders[rel];
-        gone.add(rel);
-      } else folders[rel] = { error: read.error };
+      else if (read.status === 404 && rel) gone.add(rel);
+      else folders[rel] = { error: read.error };
     }
+    // A folder unfolded while the reads were on their way keeps what it read meanwhile.
+    for (const rel of s.unfolded) if (!(rel in folders) && !gone.has(rel) && s.folders[rel]) folders[rel] = s.folders[rel];
     return { ...s, folders, unfolded: s.unfolded.filter((u) => !gone.has(u)) };
   });
 }

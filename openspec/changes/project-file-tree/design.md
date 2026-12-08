@@ -43,7 +43,7 @@ Decision: a new module `shared/file-tree.ts`, tested from `server/src/file-tree.
 
 ### D3. The project tree keeps its state in memory, per project
 
-Decision: `web/src/projectTree.ts` holds a module-level signal keyed by `<host id>:<root path>`, each entry with the unfolded folders (relative paths), the folders read (`DirListing`, «loading» or an error text) and the scroll position. A folder is read through `api<DirListing>('/api/dir?…')` with its absolute path (the root plus the relative path) the first time it unfolds. «Volver a mirar» reads every unfolded folder again in parallel and drops the unfolded folders whose read answers 404. Nothing goes to `localStorage`: folder contents go stale, and the explorer does not keep them either.
+Decision: `web/src/projectTree.ts` holds a module-level signal keyed by `<host id>:<root path>`, each entry with the unfolded folders (relative paths), the folders read (`DirListing`, «loading» or an error text) and the scroll position. A folder is read through `api<DirListing>('/api/dir?…')` with its absolute path (the root plus the relative path) the first time it unfolds. «Volver a mirar» reads every unfolded folder again in parallel, drops the unfolded folders whose read answers 404, and forgets what the folded folders held, so each is read again when it next unfolds. A folder whose read failed is read again each time it unfolds, so a passing error does not stay. Nothing goes to `localStorage`: folder contents go stale, and the explorer does not keep them either.
 
 Alternatives: keeping it in `prefs` (stale contents across reloads, and `prefs` is for preferences); one tree for every project (switching windows would lose the unfolded folders).
 

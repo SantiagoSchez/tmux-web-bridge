@@ -78,8 +78,13 @@
 ## 10. Review loop
 <!-- ka-step: 6 -->
 
-- [ ] 10.1 Run `/opsx:verify` and fix what it reports through the artifacts.
-- [ ] 10.2 Run `/ka:adversarial-review project-file-tree`: it applies because the change has a spec delta. Record its block with `ka review-rounds record <file> --source pre-pr`, ask its QUESTION findings, and fix its blockers through the artifacts, `/opsx:apply`, `/opsx:verify` and `/ka:commit`.
+- [x] 10.1 Run `/opsx:verify` and fix what it reports through the artifacts.
+- [x] 10.2 Run `/ka:adversarial-review project-file-tree`: it applies because the change has a spec delta. Record its block with `ka review-rounds record <file> --source pre-pr`, ask its QUESTION findings, and fix its blockers through the artifacts, `/opsx:apply`, `/opsx:verify` and `/ka:commit`.
+  - Recorded with `ka review-rounds record … --source pre-pr` (round on e8e9f04): no QUESTION; two REQUIRED, fixed through the artifacts in 10.2.1 to 10.2.3; three SUGGESTION and one NITPICK wait for the evaluator with the pull request review's own.
+- [x] 10.2.1 Fix «the explorer's new 403 has no spec scenario»: the `file-explorer` delta (MODIFIED «The explorer lists a folder's contents», scenario «A folder the machine's user cannot open»), the THEN of «A folder that cannot be read» in `project-tree`, and `file-explorer` in the proposal's «Modified Capabilities». The code of 6.4 already does it; verify with `openspec validate project-file-tree --strict`.
+- [x] 10.2.2 Fix «Volver a mirar keeps the cached reads of folded folders» (design D3): `rereadProject` in `web/src/projectTree.ts` forgets the reads of the folders not unfolded, and `readFolder` reads again a folder whose read failed. Check by hand as in 6.4: `src` read and folded, `src/new.ts` created, «Volver a mirar», unfold `src` shows `new.ts`; `private` unfolded with its error, folded and unfolded again, is read again (with `/api/dir` slowed: «Cargando…» shows); record the result here.
+  - Checked on 2026-12-08 as in 6.4: `src` read (`app.ts`) and folded; `src/new.ts` created on the machine; «Volver a mirar», then unfolding `src` shows `app.ts` and `new.ts`. `private` unfolded shows «No tienes permiso para abrir la carpeta ~/shop/private en Prueba»; folded and unfolded again with `/api/dir` slowed in the page, it shows «Cargando…» and then the error again, read anew.
+- [x] 10.2.3 Run `/opsx:verify` again and commit the fix with `/ka:commit` once `pnpm --filter web typecheck` passes.
 - [ ] 10.3 Open the pull request with `/ka:commit --pr`.
 - [ ] 10.4 Run `/ka:review-pr` in rounds, recording each with `ka review-rounds record <file> --pr <number>`, until `ka review-rounds gate` passes and the pending suggestions have gone through `ka-evaluator`.
 

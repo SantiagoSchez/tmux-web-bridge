@@ -97,7 +97,7 @@ The tree SHALL list each folder's folders and then its files, each group in name
 
 ### Requirement: A folder is read when it first unfolds
 
-A folder of the tree SHALL be read from the machine the first time it unfolds, showing «Cargando…» under it meanwhile. A folder that cannot be read SHALL show the error under itself. A folder of more than 2000 folders or more than 2000 files SHALL list the first ones and say how many it leaves out, as the explorer does.
+A folder of the tree SHALL be read from the machine the first time it unfolds, showing «Cargando…» under it meanwhile. A folder that cannot be read SHALL show the error under itself, and SHALL be read again the next time it unfolds. A folder of more than 2000 folders or more than 2000 files SHALL list the first ones and say how many it leaves out, as the explorer does.
 
 #### Scenario: Reading a folder
 
@@ -113,13 +113,13 @@ A folder of the tree SHALL be read from the machine the first time it unfolds, s
 
 #### Scenario: A folder that cannot be read
 
-- **GIVEN** the tree of a project whose folder `private` the machine's user cannot read
+- **GIVEN** the tree of a project whose folder `private` the machine's user cannot open
 - **WHEN** the owner taps `private`
-- **THEN** an error shows under `private`
+- **THEN** an error under `private` says there is no permission to open it
 
 ### Requirement: The tree keeps what was unfolded for each project
 
-While the panel stays open, the tree SHALL keep for each project which folders were unfolded and its scroll position: going back to a project shows it as it was left, without reading its folders again. The tree SHALL have a «Volver a mirar» button that reads again every unfolded folder of the project shown, and a folder that no longer exists SHALL drop out of the tree.
+While the panel stays open, the tree SHALL keep for each project which folders were unfolded and its scroll position: going back to a project shows it as it was left, without reading its folders again. The tree SHALL have a «Volver a mirar» button that reads again every unfolded folder of the project shown, and a folder that no longer exists SHALL drop out of the tree. A folded folder read before SHALL be read again the next time it unfolds after «Volver a mirar».
 
 #### Scenario: Back to a project
 
@@ -132,6 +132,12 @@ While the panel stays open, the tree SHALL keep for each project which folders w
 - **GIVEN** the tree of `~/projects/shop` with `src` unfolded, and a file `src/new.ts` created on the machine afterwards
 - **WHEN** the owner taps «Volver a mirar»
 - **THEN** `src/new.ts` shows in the tree, and `src` is still unfolded
+
+#### Scenario: A folded folder after «Volver a mirar»
+
+- **GIVEN** the tree of `~/projects/shop` with `src` read and then folded, and a file `src/new.ts` created on the machine afterwards
+- **WHEN** the owner taps «Volver a mirar» and then unfolds `src`
+- **THEN** `src/new.ts` shows under `src`
 
 ### Requirement: The tree hides ignored and hidden entries until asked
 
