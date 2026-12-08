@@ -11,7 +11,7 @@ import { UPLOAD_DIR, uploadName } from '../../shared/composer.js';
 import { DEFAULT_COMMAND } from '../../shared/folders.js';
 import { quietReason } from '../../shared/mute.js';
 import { branchNameProblem } from '../../shared/worktree.js';
-import type { AccountsInfo, ActivityAccount, ActivityEvent, BoardTask, HostInfo, ClaudeImageResult, DirListing, FilesError, GitDiffMode, HubSettings, ClientMessage, DictateResult, Automation, AutomationRun, ExtLaunchRequest, ExtLaunchResult, FilePage, GitHubIssueContext, FileRef, KitReport, MachinesInfo, MachineStats, NotifyRequest, PasteResult, RefContext, RespondRequest, SavedFolder, SavedHost, ScratchpadAddRequest, ScratchpadEditRequest, ScratchpadPasteRequest, Scratchpads, ScheduledMessage, ServerMessage, TrelloCardContext, TrelloCardUrl } from '../../shared/types.js';
+import type { AccountsInfo, ActivityAccount, ActivityEvent, BoardTask, HostInfo, ClaudeImageResult, DirListing, FilesError, GitDiffMode, HubSettings, ClientMessage, DictateResult, Automation, AutomationRun, ExtLaunchRequest, ExtLaunchResult, FileCreated, FileNew, FilePage, FileSave, FileSaved, FileTrashed, GitHubIssueContext, FileRef, KitReport, MachinesInfo, MachineStats, NotifyRequest, PasteResult, RefContext, RespondRequest, SavedFolder, SavedHost, ScratchpadAddRequest, ScratchpadEditRequest, ScratchpadPasteRequest, Scratchpads, ScheduledMessage, ServerMessage, TrelloCardContext, TrelloCardUrl } from '../../shared/types.js';
 import { AccountStore, NeedsLoginError } from './account-store.js';
 import { AccountManager } from './accounts.js';
 import { READ_ONLY_OPS, runAction, runTitleScript, type MachineFolders } from './actions.js';
@@ -33,7 +33,8 @@ import { workItemError } from './work-item-errors.js';
 import { Automations } from './automations.js';
 import { ScheduledError, ScheduledMessages } from './scheduled.js';
 import { ActivityLog } from './activity.js';
-import { FileError, findInReposScript, gitChanges, gitDiff, gitStat, listHostDir, paneFolders, parseRange, resolvePath, revealHostFile, statHostFile, streamHostFile } from './files.js';
+import { createHostFile, FileError, findInReposScript, gitChanges, gitDiff, gitStat, hashHostFile, listHostDir, paneFolders, parseRange, resolvePath, revealHostFile, saveHostFile, statHostFile, streamHostFile, trashHostFile } from './files.js';
+import { newFileName } from '../../shared/files-edit.js';
 import { Heartbeat } from './heartbeat.js';
 import { HostMonitor } from './host.js';
 import { checkLimits, type LimitsCheck, SentLimits } from './limits-check.js';
@@ -1301,9 +1302,10 @@ async function locateFile(host: HostMonitor, raw: string, window: string | undef
  * players ask for the file again (filesSandboxed), so nothing runs, even opened on its own.
  * probe=1: only its whole path and size; max=N: only its first N bytes (X-File-Size says
  * how many it has). A Range header gets that piece of it (a player seeking in a video).
+ * version=1, for a file sent whole: X-File-Version, its SHA-256, which a save checks.
  */
 app.get('/api/files', async (req, reply) => {
-  const q = req.query as { host?: string; window?: string; pane?: string; path?: string; probe?: string; max?: string };
+  const q = req.query as { host?: string; window?: string; pane?: string; path?: string; probe?: string; max?: string; version?: string };
   const host = q.host ? hosts.get(q.host) : undefined;
   if (!host) return reply.code(400).send({ error: 'Máquina desconocida' });
   try {
@@ -1312,6 +1314,8 @@ app.get('/api/files', async (req, reply) => {
     const max = Number(q.max) > 0 ? Math.min(Number(q.max), size) : undefined;
     const range = max === undefined ? parseRange(req.headers.range, size) : null;
     if (range === 'unsatisfiable') return reply.code(416).header('Content-Range', `bytes */${size}`).send();
+    // Taken before the bytes go: a save checks the file is still what the tab read.
+    if (q.version === '1' && !range && (max === undefined || max >= size)) reply.header('X-File-Version', await hashHostFile(host, path));
     const child = streamHostFile(host, path, range ?? (max ? { start: 0, length: max } : undefined));
     // The browser gave up (closed the viewer, moved off a preview): stop reading.
     req.raw.on('close', () => child.exitCode === null && child.kill());
@@ -1379,6 +1383,53 @@ app.post('/api/files/reveal', async (req, reply) => {
     const { path } = await locateFile(ref.host, ref.path, ref.window, ref.pane);
     await revealHostFile(ref.host, path);
     return { ok: true };
+  } catch (err) {
+    return fileError(reply, err);
+  }
+});
+
+/**
+ * A file's tab saves its text (FileSave): found as /api/files finds it, written only while it
+ * is the version the tab read (saveHostFile). 409 when it changed meanwhile, 403 when the
+ * machine's user cannot write it.
+ */
+app.post('/api/files/save', { bodyLimit: 4 * 1024 * 1024 }, async (req, reply) => {
+  const ref = fileRef(req.body);
+  if ('error' in ref) return reply.code(400).send(ref);
+  const b = req.body as Partial<FileSave>;
+  if (typeof b.text !== 'string' || (b.version !== null && typeof b.version !== 'string')) return reply.code(400).send({ error: 'Falta el texto o su versión' });
+  try {
+    const { path } = await locateFile(ref.host, ref.path, ref.window, ref.pane);
+    return { version: await saveHostFile(ref.host, path, b.text, b.version) } satisfies FileSaved;
+  } catch (err) {
+    return fileError(reply, err);
+  }
+});
+
+/** «Nuevo fichero» (FileNew): an empty file in a folder of the machine, its folders created (createHostFile); 409 when the name exists. */
+app.post('/api/files/new', async (req, reply) => {
+  const b = (req.body ?? {}) as Partial<FileNew>;
+  const host = typeof b.host === 'string' ? hosts.get(b.host) : undefined;
+  if (!host) return reply.code(400).send({ error: 'Máquina desconocida' });
+  if (typeof b.dir !== 'string' || !b.dir.trim()) return reply.code(400).send({ error: 'Falta la carpeta' });
+  const name = newFileName(typeof b.name === 'string' ? b.name : '');
+  if ('error' in name) return reply.code(400).send(name);
+  try {
+    return { path: await createHostFile(host, b.dir, name.name) } satisfies FileCreated;
+  } catch (err) {
+    return fileError(reply, err);
+  }
+});
+
+/** «Borrar» in a file's tab (FileRef): the file, found as /api/files finds it, moved to its machine's trash (trashHostFile). */
+app.post('/api/files/trash', async (req, reply) => {
+  const ref = fileRef(req.body);
+  if ('error' in ref) return reply.code(400).send(ref);
+  try {
+    const { path } = await locateFile(ref.host, ref.path, ref.window, ref.pane);
+    const where = await trashHostFile(ref.host, path);
+    console.log(`[files] ${ref.host.id}: ${path} to the trash`);
+    return { where } satisfies FileTrashed;
   } catch (err) {
     return fileError(reply, err);
   }

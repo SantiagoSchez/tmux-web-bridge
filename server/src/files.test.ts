@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { fileTarget, findPaths, findPathsInRows, hyperlinkTarget } from '../../shared/paths.js';
 import { execFile, execFileSync, spawn } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, utimesSync, writeFileSync } from 'node:fs';
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, utimesSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { GitChanges } from '../../shared/types.js';
@@ -305,6 +305,104 @@ test('on a machine with BSD stat (macOS) the sizes come from its own options', a
     );
     assert.deepEqual(await listHostDir(shHost(home, bin), ['~/videos'], '~/videos'), VIDEOS);
     assert.ok(existsSync(join(bin, 'bsd')), 'the BSD form was used');
+  } finally {
+    rmSync(home, { recursive: true, force: true });
+    rmSync(bin, { recursive: true, force: true });
+  }
+});
+
+/**
+ * A temporary home with ~/shop, a git repository whose .gitignore ignores `node_modules/`
+ * (folders only), `dist` and `*.log`, and ~/notes, a folder outside any repository. git runs
+ * with the test host's environment, `{ PATH, HOME }`, which drops every inherited GIT_* variable.
+ */
+function shopHome(): string {
+  const home = realpathSync(mkdtempSync(join(tmpdir(), 'twb-home-')));
+  const shop = join(home, 'shop');
+  for (const d of ['node_modules/left-pad', 'dist', 'src', 'server']) mkdirSync(join(shop, d), { recursive: true });
+  writeFileSync(join(shop, '.gitignore'), 'node_modules/\ndist\n*.log\n');
+  writeFileSync(join(shop, '.env'), 'x');
+  writeFileSync(join(shop, 'package.json'), '{}');
+  writeFileSync(join(shop, 'server', 'server.ts'), '');
+  writeFileSync(join(shop, 'server', 'debug.log'), '');
+  // A link to a folder, which the listing gives as a folder: git must still answer for the rest.
+  symlinkSync(join(shop, 'src'), join(shop, 'lib'));
+  execFileSync('git', ['-C', shop, 'init', '-q'], { env: { PATH: process.env.PATH, HOME: home }, stdio: 'pipe' });
+  mkdirSync(join(home, 'notes', 'drafts'), { recursive: true });
+  writeFileSync(join(home, 'notes', 'todo.md'), '');
+  return home;
+}
+
+test('a folder of a git repository says which of its entries git ignores', async () => {
+  const home = shopHome();
+  try {
+    const host = shHost(home);
+    const top = await listHostDir(host, ['~/shop'], '~/shop');
+    assert.deepEqual(top.dirs, ['.git', 'dist', 'lib', 'node_modules', 'server', 'src']);
+    assert.deepEqual(top.ignored, ['dist', 'node_modules']);
+    assert.deepEqual((await listHostDir(host, ['~/shop/server'], '~/shop/server')).ignored, ['debug.log']);
+    // Nothing ignored in a folder of the repository: an empty list, not a missing one.
+    assert.deepEqual((await listHostDir(host, ['~/shop/src'], '~/shop/src')).ignored, []);
+  } finally {
+    rmSync(home, { recursive: true, force: true });
+  }
+});
+
+test('a folder the machine\'s user cannot open is refused as such, not as missing', async () => {
+  // root opens any folder: nothing to check.
+  if (process.getuid?.() === 0) return;
+  const home = shopHome();
+  const locked = join(home, 'shop', 'private');
+  mkdirSync(locked);
+  chmodSync(locked, 0);
+  try {
+    const err = await listHostDir(shHost(home), ['~/shop/private'], '~/shop/private').then(
+      () => null,
+      (e: unknown) => e,
+    );
+    assert.ok(err instanceof FileError);
+    assert.equal(err.status, 403);
+    assert.match(err.message, /No tienes permiso para abrir la carpeta ~\/shop\/private en Prueba/);
+  } finally {
+    chmodSync(locked, 0o755);
+    rmSync(home, { recursive: true, force: true });
+  }
+});
+
+test('a folder outside any repository says nothing of ignored entries', async () => {
+  const home = shopHome();
+  try {
+    const l = await listHostDir(shHost(home), ['~/notes'], '~/notes');
+    assert.deepEqual(l.dirs, ['drafts']);
+    assert.equal('ignored' in l, false);
+  } finally {
+    rmSync(home, { recursive: true, force: true });
+  }
+});
+
+test('a machine without git lists a repository\'s folder as before, with no ignored entries', async () => {
+  const home = shopHome();
+  // Only the tools the listing needs, git left out.
+  const bin = mkdtempSync(join(tmpdir(), 'twb-bin-'));
+  try {
+    for (const tool of ['find', 'grep', 'sort', 'head', 'wc', 'awk', 'stat', 'tr', 'xargs', 'cut']) {
+      symlinkSync(execFileSync('/bin/sh', ['-c', `command -v ${tool}`], { encoding: 'utf8' }).trim(), join(bin, tool));
+    }
+    const host = {
+      name: 'Prueba',
+      exec: {
+        shell: (script: string) =>
+          new Promise<string>((ok, ko) => execFile('/bin/sh', ['-c', script], { encoding: 'utf8', env: { PATH: bin, HOME: home } }, (e, out, err) => (e ? ko(new Error(err)) : ok(out)))),
+      },
+    } as unknown as HostMonitor;
+    const l = await listHostDir(host, ['~/shop'], '~/shop');
+    assert.deepEqual(l.dirs, ['.git', 'dist', 'lib', 'node_modules', 'server', 'src']);
+    assert.deepEqual(l.files, [
+      { name: '.env', size: 1 },
+      { name: '.gitignore', size: 25 },
+      { name: 'package.json', size: 2 },
+    ]);
+    assert.equal('ignored' in l, false);
   } finally {
     rmSync(home, { recursive: true, force: true });
     rmSync(bin, { recursive: true, force: true });

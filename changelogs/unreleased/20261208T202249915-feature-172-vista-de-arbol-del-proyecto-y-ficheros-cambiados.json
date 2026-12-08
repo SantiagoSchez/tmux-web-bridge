@@ -1,0 +1,8 @@
+{
+  "type": "added",
+  "scope": "web",
+  "description": "Añadido el resaltado de sintaxis de los ficheros de texto, según su tipo, y «Ajustar líneas» para partir las líneas largas en vez de desplazarlas de lado; cada dispositivo lo recuerda",
+  "pr": "173",
+  "issue": "172",
+  "breaking": false
+}

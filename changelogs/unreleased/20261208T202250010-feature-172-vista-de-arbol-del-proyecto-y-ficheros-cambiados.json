@@ -1,0 +1,8 @@
+{
+  "type": "removed",
+  "scope": "web",
+  "description": "Quitado el botón de carpeta de la cabecera de la ventana: los archivos de su proyecto están en la pestaña «Archivos» de la columna derecha",
+  "pr": "173",
+  "issue": "172",
+  "breaking": false
+}

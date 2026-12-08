@@ -55,7 +55,7 @@ export function shortcutProblem(sc: Shortcut): string | null {
 }
 
 /** The shortcuts each device can change, kept in its preferences, in the order the settings list them. */
-export const PANEL_SHORTCUT_IDS = ['search', 'foldList', 'foldPads', 'quickNote', 'tasks'] as const;
+export const PANEL_SHORTCUT_IDS = ['search', 'foldList', 'foldPads', 'quickNote', 'tasks', 'nextTab', 'prevTab'] as const;
 export type PanelShortcutId = (typeof PANEL_SHORTCUT_IDS)[number];
 
 /** Each configurable panel shortcut: its name in the settings and its defaults on a Mac and elsewhere. */
@@ -65,6 +65,9 @@ export const PANEL_SHORTCUTS: Readonly<Record<PanelShortcutId, { label: string; 
   foldPads: { label: 'Plegar los scratchpads', mac: 'meta+Period', other: 'ctrl+shift+Period' },
   quickNote: { label: 'Nota rápida', mac: 'ctrl+alt+KeyN', other: 'ctrl+alt+KeyN' },
   tasks: { label: 'Abrir el tablero de tareas', mac: 'ctrl+alt+KeyT', other: 'ctrl+shift+KeyL' },
+  // A browser tab keeps Ctrl+Tab for itself; an installed app's window may hand it over.
+  nextTab: { label: 'Pestaña siguiente de la ventana', mac: 'ctrl+Tab', other: 'ctrl+Tab' },
+  prevTab: { label: 'Pestaña anterior de la ventana', mac: 'ctrl+shift+Tab', other: 'ctrl+shift+Tab' },
 };
 
 /** The default combination of a panel shortcut on a Mac or another computer. */

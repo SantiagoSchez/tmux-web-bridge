@@ -186,6 +186,50 @@ export const IconSidebar = () => (
     <path d="M9 4v16" />
   </Svg>
 );
+/** The «Notas» tab: three dots in the blue, green and orange of the scratchpads (PADS in Scratchpads.tsx). */
+export const IconNotes = () => (
+  <svg width={20} height={20} viewBox="0 0 24 24" aria-hidden="true">
+    <circle cx="6.5" cy="7.5" r="4.5" fill="var(--blue)" />
+    <circle cx="17.5" cy="7.5" r="4.5" fill="var(--green)" />
+    <circle cx="12" cy="17" r="4.5" fill="var(--peach)" />
+  </svg>
+);
+/** The «Archivos» tab: a folder with two files hanging from it. */
+export const IconFileTree = () => (
+  <Svg>
+    <path d="M3 4.5a1.5 1.5 0 0 1 1.5-1.5h3l1.5 2h4.5a1.5 1.5 0 0 1 1.5 1.5V8a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 3 8z" />
+    <path d="M6 9.5v9a1.5 1.5 0 0 0 1.5 1.5H11M6 13.5h5" />
+    <rect x="13" y="11.5" width="8" height="4" rx="1.2" />
+    <rect x="13" y="18" width="8" height="4" rx="1.2" />
+  </Svg>
+);
+/** «Nuevo fichero»: a page with a plus. */
+export const IconNewFile = () => (
+  <Svg>
+    <path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z" />
+    <path d="M14 3v5h5M12 11v6M9 14h6" />
+  </Svg>
+);
+/** A terminal: a prompt and a cursor in a screen. The window's own tab, «tmux». */
+export const IconTerminal = () => (
+  <Svg>
+    <rect x="3" y="4" width="18" height="16" rx="2" />
+    <path d="M7 9l3 3-3 3M13 15h4" />
+  </Svg>
+);
+/** «Ajustar líneas»: a line that runs to the edge and comes back under itself. */
+export const IconWrap = () => (
+  <Svg>
+    <path d="M4 6h16M4 12h13a3 3 0 0 1 0 6h-4M4 18h5" />
+    <path d="M15 16l-2 2 2 2" />
+  </Svg>
+);
+/** A chevron pointing right, turned down by CSS while what it opens is open. */
+export const IconChevronRight = () => (
+  <Svg size={14}>
+    <path d="M9 6l6 6-6 6" />
+  </Svg>
+);
 /** The sidebar on the right (the scratchpads). */
 export const IconSidebarRight = () => (
   <Svg>

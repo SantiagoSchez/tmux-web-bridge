@@ -39,10 +39,19 @@ export interface Prefs {
   shortcuts: Partial<Record<PanelShortcutId, string>>;
   /** The composer: the panel's own text field over Claude Code's input box (shared/composer.ts). Off, keys go straight to the terminal. */
   composer: boolean;
+  /** The right column's tab: «Notas» («Programados» and the scratchpads) or «Archivos» (the open window's project tree). */
+  padsTab: 'notes' | 'files';
+  /** The project tree of «Archivos» also shows, dimmed, the entries git ignores and those whose name starts with «.». */
+  treeHidden: boolean;
+  /** «Ficheros cambiados» shows the files as a tree of folders instead of a list. */
+  changesTree: boolean;
+  /** «Ajustar líneas»: a file's long lines wrap instead of scrolling sideways. */
+  wrapLines: boolean;
 }
 
 const DEFAULTS: Prefs = { termFontSize: 13, collapsedHosts: [], collapsedSessions: [], silenceWhilePresent: false, theme: 'dark', skipPermissions: false, listView: 'detailed',
-  taskPlace: null, taskLaunch: {}, taskWorktree: false, worktreeBases: {}, sidebarCollapsed: false, scratchpadsCollapsed: false, listWidth: COLUMN_DEFAULT.list, padsWidth: COLUMN_DEFAULT.pads, scheduledFolded: false, scratchpad: 0, shortcuts: {}, composer: true };
+  taskPlace: null, taskLaunch: {}, taskWorktree: false, worktreeBases: {}, sidebarCollapsed: false, scratchpadsCollapsed: false, listWidth: COLUMN_DEFAULT.list, padsWidth: COLUMN_DEFAULT.pads, scheduledFolded: false, scratchpad: 0, shortcuts: {}, composer: true,
+  padsTab: 'notes', treeHidden: false, changesTree: false, wrapLines: false };
 const KEY = 'tmux-web-bridge:prefs';
 
 function load(): Prefs {

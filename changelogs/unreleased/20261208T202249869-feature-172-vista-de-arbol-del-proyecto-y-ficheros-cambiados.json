@@ -1,0 +1,8 @@
+{
+  "type": "changed",
+  "scope": "web",
+  "description": "Cambiado el visor de ficheros por pestañas en cada ventana: un fichero, un diff, «Ficheros cambiados» y el explorador se abren en una fila de pestañas junto a la pestaña «tmux», el terminal de la ventana, también en el móvil, y cada pestaña sigue como la dejaste al volver a ella; abrir otra vez el mismo fichero vuelve a su pestaña, Ctrl+Tab y Ctrl+Shift+Tab pasan a la siguiente y a la anterior (se cambian en Ajustes › Atajos) y el botón atrás del móvil cierra la pestaña y vuelve a donde se abrió (otra pestaña, el árbol de «Archivos» o el terminal), salvo si tiene cambios sin guardar",
+  "pr": "173",
+  "issue": "172",
+  "breaking": false
+}

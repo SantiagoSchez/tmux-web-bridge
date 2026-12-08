@@ -1,0 +1,95 @@
+import type { DirListing, GitChange } from './types.js';
+
+// The trees of the panel's files: which rows a folder of the right column's project tree
+// shows (the listing of `/api/dir`, without what git ignores and the hidden entries unless
+// asked), and how the changed files of «Ficheros cambiados» nest under their folders.
+
+/** A row of a folder of the project tree. */
+export interface ListingRow {
+  name: string;
+  dir: boolean;
+  /** Bytes, for a file. */
+  size?: number;
+  /** Its name starts with `.`. */
+  hidden: boolean;
+  /** The project's git repository ignores it. */
+  ignored: boolean;
+}
+
+/**
+ * The rows of one folder of the project tree: its folders, then its files, in the listing's
+ * order. Without `showHidden` the entries git ignores and those whose name starts with `.`
+ * are left out; with it they stay, marked, so the panel dims them.
+ */
+export function listingRows(listing: Pick<DirListing, 'dirs' | 'files' | 'ignored'>, showHidden: boolean): ListingRow[] {
+  const ignored = new Set(listing.ignored ?? []);
+  const row = (name: string, dir: boolean, size?: number): ListingRow => ({ name, dir, ...(dir ? {} : { size }), hidden: name.startsWith('.'), ignored: ignored.has(name) });
+  const rows = [...listing.dirs.map((d) => row(d, true)), ...listing.files.map((f) => row(f.name, false, f.size))];
+  return showHidden ? rows : rows.filter((r) => !r.hidden && !r.ignored);
+}
+
+/** A folder of the tree of changed files. */
+export interface ChangesFolder {
+  kind: 'dir';
+  /** What its row reads: its name, joined with the folders it alone holds (`web/src/components`). */
+  name: string;
+  /** Its whole path from the repository's root, which names it while folded. */
+  path: string;
+  /** Changed files under it, at any depth. */
+  count: number;
+  children: ChangesNode[];
+}
+
+/** A changed file of the tree, with its change (status, former path). */
+export interface ChangesFile {
+  kind: 'file';
+  name: string;
+  change: GitChange;
+}
+
+export type ChangesNode = ChangesFolder | ChangesFile;
+
+const byName = (a: string, b: string) => a.localeCompare(b, 'es', { sensitivity: 'base' });
+
+/**
+ * The changed files as a tree of folders: folders before files, each group in name order
+ * ignoring case, as the explorer's listing sorts. A folder whose only content is one folder
+ * is joined to it in one row, and each folder counts the files under it.
+ */
+export function changesTree(files: GitChange[]): ChangesNode[] {
+  interface Draft {
+    dirs: Map<string, Draft>;
+    files: ChangesFile[];
+  }
+  const root: Draft = { dirs: new Map(), files: [] };
+  for (const change of files) {
+    const parts = change.path.split('/');
+    const name = parts.pop()!;
+    let at = root;
+    for (const p of parts) {
+      let next = at.dirs.get(p);
+      if (!next) at.dirs.set(p, (next = { dirs: new Map(), files: [] }));
+      at = next;
+    }
+    at.files.push({ kind: 'file', name, change });
+  }
+  const build = (d: Draft, base: string): ChangesNode[] => {
+    const folders = [...d.dirs].map(([name, inner]): ChangesFolder => {
+      let label = name;
+      let path = base ? `${base}/${name}` : name;
+      // Join the chain of folders that hold nothing but one folder.
+      while (!inner.files.length && inner.dirs.size === 1) {
+        const [[next, deeper]] = inner.dirs;
+        label += `/${next}`;
+        path += `/${next}`;
+        inner = deeper;
+      }
+      const children = build(inner, path);
+      const count = children.reduce((n, c) => n + (c.kind === 'dir' ? c.count : 1), 0);
+      return { kind: 'dir', name: label, path, count, children };
+    });
+    folders.sort((a, b) => byName(a.name, b.name));
+    return [...folders, ...[...d.files].sort((a, b) => byName(a.name, b.name))];
+  };
+  return build(root, '');
+}

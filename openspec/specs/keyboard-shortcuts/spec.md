@@ -17,9 +17,11 @@ The panel SHALL answer these shortcuts, before the terminal sees the key, with t
 | Fold the scratchpads | ⌘. | Ctrl+Shift+. |
 | Quick note | ⌃⌥N | Ctrl+Alt+N |
 | «Tareas» board | ⌃⌥T | Ctrl+Shift+L |
+| Next tab of the window | Ctrl+Tab | Ctrl+Tab |
+| Previous tab of the window | Ctrl+Shift+Tab | Ctrl+Shift+Tab |
 | Dictation | Ctrl+Shift+Space | Ctrl+Shift+Space |
 
-The «Tareas» board shortcut SHALL open the board, or close it when it is open, closing the search first when it is open. It SHALL do nothing while a dialog, a sheet, the file viewer, or the explorer or a task form over the board is open, so nothing typed in them is lost.
+The «Tareas» board shortcut SHALL open the board, or close it when it is open, closing the search first when it is open. It SHALL do nothing while a dialog, a sheet, or the explorer or a task form over the board is open, so nothing typed in them is lost. The tab shortcuts SHALL move between the open window's tabs as `window-tabs` says; a browser that keeps Ctrl+Tab for its own tabs never hands it to the panel, so there the owner sets another combination.
 
 #### Scenario: Search outside the Mac
 
@@ -63,6 +65,12 @@ The «Tareas» board shortcut SHALL open the board, or close it when it is open,
 - **WHEN** the owner presses ⌃⌥T
 - **THEN** nothing happens: the form stays open with its prompt, over the board
 
+#### Scenario: The next tab with the default shortcut
+
+- **GIVEN** the panel installed as an app on a Linux computer with the default shortcuts, and a window with the tabs «tmux» and «plan.md», its terminal shown
+- **WHEN** the owner presses Ctrl+Tab
+- **THEN** «plan.md» shows, and nothing is typed into the terminal
+
 ### Requirement: The number shortcuts stay fixed
 
 The families Ctrl+1…9 (window N of the space), Ctrl+Shift+1…9 (space N) and Ctrl+Shift+Alt+1…9 (machine N) SHALL keep their keys, and the settings SHALL list them without a way to change them.
@@ -75,7 +83,7 @@ The families Ctrl+1…9 (window N of the space), Ctrl+Shift+1…9 (space N) and 
 
 ### Requirement: The «Atajos» settings section
 
-The settings SHALL have an «Atajos» section that lists every shortcut of the panel with its current combination, as the device's keyboard names it. Search, fold the list, fold the scratchpads, quick note, the «Tareas» board and dictation SHALL each change by pressing «Cambiar» and then the new combination, and «Restablecer» SHALL bring back its default. The dictation section SHALL name the dictation shortcut and lead to «Atajos».
+The settings SHALL have an «Atajos» section that lists every shortcut of the panel with its current combination, as the device's keyboard names it. Search, fold the list, fold the scratchpads, quick note, the «Tareas» board, the next and the previous tab of the window, and dictation SHALL each change by pressing «Cambiar» and then the new combination, and «Restablecer» SHALL bring back its default. The dictation section SHALL name the dictation shortcut and lead to «Atajos».
 
 #### Scenario: Changing a shortcut
 
@@ -101,6 +109,12 @@ The settings SHALL have an «Atajos» section that lists every shortcut of the p
 - **WHEN** the owner presses «Cambiar» next to the «Tareas» board and then Ctrl+Alt+Y
 - **THEN** the row shows Ctrl+Alt+Y, and from then on Ctrl+Alt+Y opens the board and Ctrl+Shift+L does nothing
 
+#### Scenario: Changing the next tab shortcut
+
+- **GIVEN** the «Atajos» section open in a browser tab on a Linux computer, where the browser keeps Ctrl+Tab
+- **WHEN** the owner presses «Cambiar» next to the next tab of the window and then Ctrl+Alt+→
+- **THEN** the row shows Ctrl+Alt+→, and from then on Ctrl+Alt+→ shows the window's next tab
+
 ### Requirement: Waiting for a new combination
 
 While the «Atajos» section waits for a new combination, no shortcut SHALL act, and Escape SHALL stop waiting without changing anything.
@@ -119,13 +133,19 @@ While the «Atajos» section waits for a new combination, no shortcut SHALL act,
 
 ### Requirement: Where each shortcut is kept
 
-The search, fold, quick note and «Tareas» board shortcuts SHALL be kept on each device, so one computer can use different keys from another; a device that never changed them SHALL use the defaults of its kind (Mac or not). The dictation shortcut SHALL be kept by the hub and SHALL be the same on every device, as before this capability.
+The search, fold, quick note, «Tareas» board, next tab and previous tab shortcuts SHALL be kept on each device, so one computer can use different keys from another; a device that never changed them SHALL use the defaults of its kind (Mac or not). The dictation shortcut SHALL be kept by the hub and SHALL be the same on every device, as before this capability.
 
 #### Scenario: Per device
 
 - **GIVEN** the quick note shortcut changed on the Mac
 - **WHEN** the owner opens the panel on the Linux computer
 - **THEN** the quick note there is still Ctrl+Alt+N
+
+#### Scenario: The tab shortcuts per device
+
+- **GIVEN** the next tab shortcut changed to Ctrl+Alt+→ on the Linux computer
+- **WHEN** the owner opens the panel on the Mac
+- **THEN** the next tab there is still Ctrl+Tab
 
 #### Scenario: Dictation on every device
 

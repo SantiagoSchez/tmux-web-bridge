@@ -1720,6 +1720,153 @@ body.list-dragging * {
   text-overflow: ellipsis;
 }
 
+/* The window's tabs (WindowTabs.tsx): its own, the terminal, then each file, diff, the changed
+   files and the explorer opened from it. The row scrolls sideways when they do not fit. */
+.window-tabs {
+  display: flex;
+  gap: 4px;
+  padding: 6px 8px 0;
+  background: var(--mantle);
+  flex-shrink: 0;
+  border-bottom: 1px solid var(--surface0);
+}
+.window-tab {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  max-width: 220px;
+  border-radius: 8px 8px 0 0;
+  color: var(--subtext0);
+}
+.window-tab.on {
+  background: var(--base);
+  color: var(--text);
+}
+.window-tab-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  height: 34px;
+  padding: 0 4px 0 12px;
+  font-size: 13px;
+  white-space: nowrap;
+}
+.window-tab:first-child .window-tab-btn {
+  padding-right: 12px;
+}
+.window-tab-icon {
+  display: inline-flex;
+  flex: none;
+  color: var(--overlay1);
+}
+.window-tab-icon svg {
+  width: 15px;
+  height: 15px;
+}
+.window-tab-diff {
+  font: 600 13px var(--mono);
+}
+.window-tab-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.window-tab-edited {
+  flex: none;
+  color: var(--peach);
+  font-size: 10px;
+}
+.window-tab-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 28px;
+  height: 34px;
+  color: var(--overlay1);
+}
+.window-tab-close:hover {
+  color: var(--text);
+}
+.window-tab-close svg {
+  width: 13px;
+  height: 13px;
+}
+/* A finger needs a whole target: each tab and its × as tall as the panel's other touch targets. */
+@media (pointer: coarse) {
+  .window-tab-btn,
+  .window-tab-close {
+    height: var(--tap);
+  }
+  .window-tab-close {
+    width: 36px;
+  }
+}
+/* The window's body, where its tabs' panels lie (TabPanels): its own stacking context, so the
+   terminal's floating buttons stay under the panel. */
+.wv-body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  isolation: isolate;
+}
+.tab-layer {
+  position: fixed;
+  z-index: 20;
+  pointer-events: none;
+}
+.tab-panel {
+  position: absolute;
+  inset: 0;
+  pointer-events: auto;
+  background: var(--base);
+}
+.tab-panel[inert] {
+  visibility: hidden;
+}
+.tab-page {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+.tab-page-head {
+  flex: none;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  padding: 8px 16px;
+  border-bottom: 1px solid var(--surface0);
+}
+.tab-page-text {
+  flex: 1 1 240px;
+  min-width: 0;
+}
+.tab-page-text h2 {
+  font-size: 16px;
+  overflow-wrap: anywhere;
+}
+.tab-page-text p {
+  margin: 2px 0 0;
+  overflow-wrap: anywhere;
+}
+.tab-page-head .file-actions {
+  margin: 0;
+}
+.tab-page-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 10px 16px calc(16px + var(--safe-bottom));
+}
+.tab-page-body.fill {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
 .view-tools {
   display: flex;
   align-items: center;
@@ -2364,6 +2511,10 @@ button.composer-attachment-open:hover .composer-attachment-label {
 .btn-danger {
   background: var(--red);
   color: var(--crust);
+}
+/* A destructive action beside others (a file's «Borrar»): the usual button, in red. */
+.btn-danger-quiet {
+  color: var(--red);
 }
 
 /* ------------------------------------------------------------ sheets */
@@ -4393,6 +4544,25 @@ textarea.text-input {
   align-items: center;
   margin-bottom: 10px;
 }
+/* The hub refused a save: the file changed on its machine since the tab read it. */
+.file-conflict {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin-bottom: 10px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--peach) 18%, var(--base));
+}
+.file-conflict p {
+  flex: 1 1 220px;
+  margin: 0;
+}
+.file-conflict-actions {
+  display: flex;
+  gap: 8px;
+}
 .file-actions .seg {
   flex: 1;
   min-width: 220px;
@@ -4445,6 +4615,23 @@ textarea.text-input {
 .code-line {
   display: flex;
   min-width: max-content;
+}
+/* A file's text until CodeMirror (CodeView.tsx) has loaded, and CodeMirror's box. */
+.code-plain {
+  margin: 0;
+  padding: 6px 12px;
+  font: 12px/1.5 var(--mono);
+  background: var(--crust);
+  border-radius: 10px;
+  overflow-x: auto;
+  white-space: pre;
+}
+.code-plain.wrap {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.code-mirror .cm-editor {
+  border-radius: 10px;
 }
 .code-line.hit {
   background: color-mix(in srgb, var(--yellow) 22%, transparent);
@@ -4545,15 +4732,6 @@ textarea.text-input {
   padding-left: 12px;
   border-left: 3px solid var(--surface1);
   color: var(--subtext0);
-}
-/* Wider than the other sheets on a big screen (code and diffs need the room), and always
-   the same size, so it does not jump between the list, a diff, a file or an empty tab. */
-.layout.desktop .sheet.file-sheet {
-  max-width: min(960px, 92vw);
-  height: min(85vh, 820px);
-}
-.layout.mobile .sheet.file-sheet {
-  height: 88dvh;
 }
 .layout.desktop .sheet.trello-sheet,
 .layout.desktop .sheet.activity-sheet {
@@ -4776,17 +4954,34 @@ textarea.text-input {
 .changes-found {
   padding: 4px 4px 8px;
 }
+/* The rows of «Ficheros cambiados», list and tree, are the project tree's (.ptree-row): its height,
+   its indent and its lines. A file's status takes the place of a folder's chevron. */
+.changes-row .git-badge {
+  width: 18px;
+  height: 18px;
+  font-size: 11px;
+  border-radius: 4px;
+}
+.changes-hint {
+  min-width: 0;
+  margin-left: 4px;
+  flex-shrink: 1000;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--overlay1);
+  font-size: 12px;
+}
+.changes-count {
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+}
 
 /* ------------------------------------------------------------ file explorer */
 
-/* As a viewer screen it fills the sheet, and the list and the preview scroll apart;
+/* As a tab it fills the tab's body, and the list and the preview scroll apart;
    in a folder picker it takes its own height. The preview goes to the right only when the
    explorer itself has the room (the viewer on a computer), below the list elsewhere. */
-.sheet.explorer-sheet {
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-}
 .explorer {
   display: flex;
   flex-direction: column;
@@ -4864,6 +5059,9 @@ textarea.text-input {
   padding: 8px 0;
   background: var(--mantle);
 }
+.tab-panel .explorer-preview-head {
+  background: var(--base);
+}
 .explorer-preview-head .project-name {
   flex: 1;
   min-width: 0;
@@ -4885,6 +5083,271 @@ textarea.text-input {
   .explorer.fill .explorer-preview {
     flex: 1 1 auto;
   }
+}
+
+/* ------------------------------------------------------------ the right column's tabs */
+
+/* «Notas» and «Archivos» (SideTabs.tsx), with the fold button at the right on a wide screen. */
+.side-col {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.side-tabs {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: calc(5px + var(--safe-top)) 6px 5px;
+  border-bottom: 1px solid var(--surface0);
+}
+.drawer-right .side-tabs {
+  padding-top: 5px;
+}
+.side-tablist {
+  display: flex;
+  gap: 4px;
+}
+/* An icon, and for «Notas» the total of notes; the tab shown is lit and underlined. */
+.side-tab {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 48px;
+  height: 40px;
+  padding: 0 10px;
+  justify-content: center;
+  border-radius: 10px;
+  color: var(--subtext0);
+}
+.side-tab:hover {
+  background: var(--surface0);
+  color: var(--text);
+}
+.side-tab.on {
+  background: var(--surface0);
+  color: var(--text);
+  box-shadow: inset 0 -2px 0 var(--text);
+}
+@media (pointer: coarse) {
+  .side-tab {
+    height: var(--tap);
+  }
+}
+.side-tab-count {
+  font-size: 12px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.side-panel {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+/* Under the tabs, «Programados» and the colours leave the top safe area to the tab row. */
+.side-panel .sched {
+  padding-top: 0;
+}
+.side-panel .pads-head {
+  padding-top: 5px;
+}
+
+/* ------------------------------------------------------------ the project tree */
+
+/* «Archivos» (ProjectTree.tsx): the project's folder, «Volver a mirar», «Mostrar ocultos» and the tree. */
+.ptree {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.ptree-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 6px 0 12px;
+}
+/* The project's folder, whole: it wraps after a / or a - first, anywhere if it must. */
+.ptree-path {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  text-align: left;
+  font-family: var(--mono);
+  font-size: 12.5px;
+  color: var(--subtext1);
+}
+.ptree-hidden {
+  padding: 2px 12px 6px;
+  border-bottom: 1px solid var(--surface0);
+}
+.ptree-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 4px 4px 12px;
+}
+.ptree-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+/* A folder or a file, indented by its depth; a chevron turned down while the folder is unfolded. */
+.ptree-row {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 30px;
+  padding: 0 6px 0 calc(4px + var(--depth, 0) * 14px);
+  border-radius: 6px;
+  text-align: left;
+  font-size: 13.5px;
+}
+/* The lines of a tree (the project tree, the tree of «Ficheros cambiados»), as the `tree` command
+   draws them. Each node of a nested list (li.tree-node in ul.tree-branch) draws, at its parent's
+   arrow, a vertical line from its top to its bottom, so it runs on through the node's own rows to
+   its next sibling, and only down to its row's middle when it is the last; and a horizontal line
+   from there to its row's arrow, status or icon. --tree-mid is the middle of its first row. The
+   first node's line starts up under its folder's arrow: --branch-top, worked out on the list,
+   reads the folder's --tree-mid there (6px: half the arrow). */
+.tree-node {
+  position: relative;
+  --tree-mid: 15px;
+  --tree-arm: 9px;
+  --line-top: 0px;
+}
+.tree-branch {
+  --branch-top: calc(6px - var(--tree-mid));
+}
+.tree-branch > .tree-node:first-child {
+  --line-top: var(--branch-top);
+}
+.tree-branch > .tree-node::before,
+.tree-branch > .tree-node::after {
+  content: '';
+  position: absolute;
+  left: calc(11px + (var(--depth, 1) - 1) * 14px);
+  pointer-events: none;
+}
+.tree-branch > .tree-node::before {
+  top: var(--line-top);
+  bottom: 0;
+  border-left: 1px solid var(--surface1);
+}
+.tree-branch > .tree-node:last-child::before {
+  bottom: auto;
+  height: calc(var(--tree-mid) - var(--line-top));
+}
+.tree-branch > .tree-node::after {
+  top: var(--tree-mid);
+  width: var(--tree-arm);
+  border-top: 1px solid var(--surface1);
+}
+/* A file of the project tree has an empty arrow's place: its line goes across it to the icon. */
+.tree-node:has(> .ptree-row > .ptree-chevron:empty) {
+  --tree-arm: 23px;
+}
+.ptree-note.tree-node {
+  --tree-mid: 13px;
+}
+@media (pointer: coarse) {
+  .tree-node {
+    --tree-mid: 20px;
+  }
+  .tree-node:has(> .ptree-folder) {
+    --tree-mid: 22px;
+  }
+}
+@media (pointer: coarse) {
+  .ptree-row {
+    min-height: 40px;
+  }
+}
+.ptree-row:hover,
+.ptree-row:active {
+  background-color: var(--surface0);
+}
+/* A folder row and its «Nuevo fichero»: shown on hover or focus with a mouse, always to a finger. */
+.ptree-folder {
+  display: flex;
+  align-items: center;
+}
+.ptree-folder > .ptree-row {
+  flex: 1;
+  min-width: 0;
+}
+.ptree-new {
+  flex: none;
+  width: 28px;
+  height: 28px;
+}
+.ptree-new svg {
+  width: 16px;
+  height: 16px;
+}
+@media (pointer: coarse) {
+  .ptree-new {
+    width: var(--tap);
+    height: var(--tap);
+  }
+}
+@media (pointer: fine) {
+  .ptree-new {
+    opacity: 0;
+  }
+  .ptree-folder:hover .ptree-new,
+  .ptree-folder:focus-within .ptree-new {
+    opacity: 1;
+  }
+}
+.ptree-row.dim {
+  color: var(--overlay1);
+}
+.ptree-chevron {
+  flex: none;
+  width: 14px;
+  display: grid;
+  place-items: center;
+  color: var(--overlay1);
+  transition: transform 0.12s;
+}
+.ptree-chevron.open {
+  transform: rotate(90deg);
+}
+.ptree-icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+}
+.ptree-icon svg {
+  width: 16px;
+  height: 16px;
+}
+.ptree-name {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+/* «Cargando…», an error, «Vacía.», the entries left out: under the folder, at its contents' depth. */
+.ptree-note {
+  padding: 4px 8px 4px calc(26px + var(--depth, 0) * 14px);
+}
+.ptree-error {
+  color: var(--red);
+}
+.ptree-empty {
+  margin: 0;
+  padding: 14px 12px;
+}
+.ptree-tip {
+  font-family: var(--mono);
+  font-size: 12px;
+  overflow-wrap: anywhere;
 }
 
 /* ------------------------------------------------------------ scratchpads */
@@ -5107,8 +5570,20 @@ button.pads-origin:hover {
 .pads-rail {
   border-left: none;
 }
-.pads-rail .pads-tab {
+/* The folded column: the icons of its two tabs, «Notas» with its total, one above the other. */
+.pads-rail-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
   width: 40px;
+  min-height: 40px;
+  border-radius: 10px;
+  color: var(--subtext0);
+}
+.pads-rail-btn:hover {
+  background: var(--surface0);
+  color: var(--text);
 }
 
 /* ------------------------------------------------------------ scheduled messages */

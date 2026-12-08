@@ -7,7 +7,6 @@ Defines which branch a git worktree created by the panel, the Trello extension o
 
 ## Requirements
 
-
 ### Requirement: Creating a worktree asks for its base branch
 
 Every place that creates a worktree SHALL let the user pick the branch it starts from: the «Nuevo worktree» step of «Nuevo espacio» and «Nueva ventana», the task form of the «Tareas» board's explorer and the browser extension's task dialog, on a Trello card or a GitHub issue, when «En un worktree nuevo» is checked, and the form of an automation that runs in a new worktree. The choice SHALL list the branches of the target repository's `origin`, read on its machine after fetching from the remote.
@@ -328,16 +327,16 @@ In «Toda la rama», the «Ficheros cambiados» modal SHALL offer a choice of th
 
 ### Requirement: The picked branch lasts while the modal is open
 
-The branch picked in the modal SHALL last while the modal is open, also after opening a file's diff and going back, and SHALL NOT be remembered when the modal is opened again.
+The branch picked in «Ficheros cambiados» SHALL last while its tab stays open, also after opening a file's diff and going back to it, and SHALL NOT be remembered when «Ficheros cambiados» is opened again after its tab was closed.
 
 #### Scenario: The choice lasts while the modal is open
 
-- **GIVEN** the modal comparing with `master`, picked by the user
-- **WHEN** the user opens a file's diff and goes back
+- **GIVEN** «Ficheros cambiados» comparing with `master`, picked by the user
+- **WHEN** the user opens a file's diff and goes back to the tab «Ficheros cambiados»
 - **THEN** the list still compares with `master`
 
 #### Scenario: The choice is not remembered
 
-- **GIVEN** the user compared with `master` and closed the modal
+- **GIVEN** the user compared with `master` and closed the tab «Ficheros cambiados»
 - **WHEN** the user opens «Ficheros cambiados» again in the same window
 - **THEN** it compares with the branch the current one started from

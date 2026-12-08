@@ -10,7 +10,7 @@ import { openWindow, route } from '../router';
 import { findWindow, hosts, paneOf, scratchpads, scratchpadsOpen, terminalFocus, toast } from '../state';
 import { ScheduledList } from './Scheduled';
 import { Sheet } from './Sheet';
-import { IconPaste, IconPin, IconSidebarRight, IconTrash } from './icons';
+import { IconFileTree, IconNotes, IconPaste, IconPin, IconSidebarRight, IconTrash } from './icons';
 
 /**
  * The scratchpads in screen order: their storage position (`at`, the index in `Scratchpads`
@@ -40,9 +40,16 @@ function selected(): number {
   return Number.isInteger(n) && n >= 0 && n < SCRATCHPAD_COUNT ? n : 0;
 }
 
-/** Shows scratchpad `n`, unfolding the sidebar if it was folded. */
+/** Shows scratchpad `n` on the «Notas» tab, unfolding the sidebar if it was folded. */
 function show(n: number): void {
   setPref('scratchpad', n);
+  setPref('padsTab', 'notes');
+  if (prefs.value.scratchpadsCollapsed) toggleScratchpads();
+}
+
+/** Unfolds the sidebar on the «Archivos» tab. */
+function showFiles(): void {
+  setPref('padsTab', 'files');
   if (prefs.value.scratchpadsCollapsed) toggleScratchpads();
 }
 
@@ -60,7 +67,7 @@ async function call(path: string, body: unknown): Promise<boolean> {
 const notePath = (id: string) => `/api/scratchpads/notes/${encodeURIComponent(id)}`;
 
 /** «1 nota», «3 notas». */
-const notesLabel = (n: number) => `${n} ${n === 1 ? 'nota' : 'notas'}`;
+export const notesLabel = (n: number) => `${n} ${n === 1 ? 'nota' : 'notas'}`;
 
 /**
  * A note's length against the limit, under its field once it gets close: nothing below
@@ -111,11 +118,6 @@ export function Scratchpads() {
             </button>
           ))}
         </div>
-        {isDesktop.value && (
-          <button class="icon-btn" aria-label="Ocultar los scratchpads" title={`Ocultar los scratchpads (${shortcutLabel('foldPads')})`} onClick={toggleScratchpads}>
-            <IconSidebarRight />
-          </button>
-        )}
       </div>
       <div class="pads-notes scroll" role="tabpanel" aria-label={`Scratchpad ${pad.name.toLowerCase()}`}>
         {notes.length > 0 ? (
@@ -332,30 +334,28 @@ function AddField({ pad, count }: { pad: number; count: number }) {
   );
 }
 
-/** The scratchpads folded on a wide screen: a strip with the button that unfolds them and the five colours. */
+/**
+ * The right column folded on a wide screen: a strip with the button that unfolds it on its
+ * last tab, the five colours, which unfold it on «Notas», and «Archivos».
+ */
 export function ScratchpadsRail() {
+  const total = scratchpads.value.reduce((n, pad) => n + pad.length, 0);
   return (
-    <nav class="rail-body pads-rail" aria-label="Scratchpads plegados">
-      <button class="icon-btn" aria-label="Mostrar los scratchpads" aria-expanded={false} title={`Mostrar los scratchpads (${shortcutLabel('foldPads')})`} onClick={toggleScratchpads}>
+    <nav class="rail-body pads-rail" aria-label="Columna derecha plegada">
+      <button class="icon-btn" aria-label="Mostrar la columna derecha" aria-expanded={false} title={`Mostrar la columna derecha (${shortcutLabel('foldPads')})`} onClick={toggleScratchpads}>
         <IconSidebarRight />
       </button>
-      {PADS.map((p) => (
-        <button
-          key={p.name}
-          class="pads-tab"
-          style={{ '--pad': p.color }}
-          aria-label={`Scratchpad ${p.name.toLowerCase()}: ${notesLabel(scratchpads.value[p.at].length)}`}
-          title={`${p.name} (${scratchpads.value[p.at].length}/${SCRATCHPAD_MAX_NOTES})`}
-          onClick={() => show(p.at)}
-        >
-          <span class="pads-dot" aria-hidden="true" />
-          {scratchpads.value[p.at].length > 0 && (
-            <span class="pads-count" aria-hidden="true">
-              {scratchpads.value[p.at].length}
-            </span>
-          )}
-        </button>
-      ))}
+      <button class="pads-rail-btn" aria-label={`Notas: ${notesLabel(total)}`} title={`Notas (${notesLabel(total)})`} onClick={() => show(selected())}>
+        <IconNotes />
+        {total > 0 && (
+          <span class="side-tab-count" aria-hidden="true">
+            {total}
+          </span>
+        )}
+      </button>
+      <button class="pads-rail-btn" aria-label="Archivos" title="Archivos" onClick={showFiles}>
+        <IconFileTree />
+      </button>
     </nav>
   );
 }

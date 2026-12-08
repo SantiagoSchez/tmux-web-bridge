@@ -915,6 +915,12 @@ export interface DirListing {
   files: DirFile[];
   /** Entries left out (beyond the first 2000 folders, or the first 2000 files, by name); absent when none. */
   left?: number;
+  /**
+   * The names of `dirs` and `files` the folder's git repository ignores (its `.gitignore`
+   * files, `.git/info/exclude`, the global excludes), for the project tree; absent outside a
+   * repository or on a machine without git, empty in a repository that ignores none of them.
+   */
+  ignored?: string[];
 }
 
 /** A file of a DirListing. */
@@ -940,6 +946,42 @@ export interface FileRef {
   window?: string;
   pane?: string;
   path: string;
+}
+
+/**
+ * The body of `POST /api/files/save`: a file's new text, written only while the file is still
+ * the `version` its tab read (the `X-File-Version` of `GET /api/files`, a SHA-256); null
+ * writes anyway («Sobrescribir»). Answered with a `FileSaved`, or 409 when it changed.
+ */
+export interface FileSave extends FileRef {
+  text: string;
+  version: string | null;
+}
+
+/** The answer of `POST /api/files/save`: the file's version now. */
+export interface FileSaved {
+  version: string;
+}
+
+/**
+ * The body of `POST /api/files/new` («Nuevo fichero»): an empty file `name` (a path inside
+ * `dir`, checked with `newFileName`) in the folder `dir` of the machine (absolute or ~/…).
+ * Answered with a `FileCreated`, or 409 when the name exists.
+ */
+export interface FileNew {
+  host: string;
+  dir: string;
+  name: string;
+}
+
+/** The answer of `POST /api/files/new`: the new file's absolute path. */
+export interface FileCreated {
+  path: string;
+}
+
+/** The answer of `POST /api/files/trash` (a `FileRef`): where the file went, or null when the desktop's own tool (gio) moved it. */
+export interface FileTrashed {
+  where: string | null;
 }
 
 /** The answer of `POST /api/files/page`: where the page is served, with a token for its folder. */

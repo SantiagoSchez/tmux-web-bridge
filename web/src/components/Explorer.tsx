@@ -2,17 +2,18 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { childPath } from '../../../shared/folders';
 import type { DirListing } from '../../../shared/types';
 import { api } from '../api';
-import { explorerPreviews, type ExplorerPreview, type FileOrigin, type FileScreen } from '../fileViewer';
+import { explorerPreviews, folderTouched, sameFolder, setExplorerPath, type ExplorerPreview, type FileOrigin, type FileScreen, type Tab } from '../windowTabs';
 import { fold } from '../../../shared/text';
-import { FileBody, fileSize, qs, useFile, type Layer } from './Files';
-import { FileTypeIcon, IconClose, IconFolder } from './icons';
-import { Sheet } from './Sheet';
+import { askNewFile, FileBody, fileSize, openFile, qs, showsCode, useFile } from './Files';
+import { WrapButton } from './CodeView';
+import { FileTypeIcon, IconClose, IconFolder, IconNewFile } from './icons';
 import { dropdownOpen } from './Select';
+import { TabPage } from './TabPage';
 
 // The file explorer: the folders and files of a machine, moving freely up to /, with a
-// filter, the hidden entries on demand and the selected file's preview. A screen of the
-// file viewer (a folder link, the window's folder button, a folder opened as a file) and
-// the browser of the folder pickers (Ajustes › Carpetas, «Nueva carpeta»).
+// filter, the hidden entries on demand and the selected file's preview. A tab of the
+// window (a folder link, a folder opened as a file) and the browser of the folder pickers
+// (Ajustes › Carpetas, «Nueva carpeta»).
 
 /** How much of a text file the preview reads; «Abrir» shows more. */
 const PREVIEW_MAX = 256 * 1024;
@@ -78,17 +79,39 @@ export function useExplorer(origin: FileOrigin, owner: unknown, start = '~') {
   };
   useEffect(() => void go(start), []);
 
+  /** The folder shown, read again in place: its filter, selection and scroll stay. */
+  const reload = async () => {
+    const shown = at?.path;
+    const mine = last.current;
+    if (!shown) return;
+    try {
+      const l = await api<DirListing>(`/api/dir?${qs({ host: origin.host, window: origin.window, pane: origin.pane, path: shown })}`);
+      if (mine === last.current) setAt(l);
+    } catch {
+      /* the next move shows the error */
+    }
+  };
+  // A file created or moved to the trash from the panel in the folder shown.
+  const touched = folderTouched.value;
+  useEffect(() => {
+    if (touched && touched.host === origin.host && at && touched.dirs.some((d) => sameFolder(d, at.path))) void reload();
+  }, [touched?.at]);
+
   /** A path typed but not opened yet. */
   const typed = path.trim() !== at?.path;
   /** Where it is, opening first a path typed by hand: so only folders that exist are used. */
   const here = () => (typed ? go(path) : Promise.resolve(at));
-  return { origin, at, path, setPath, busy, error, go, typed, here, query, setQuery, hidden, setHidden, selected, toggle, closePreview, listRef };
+  return { origin, at, path, setPath, busy, error, go, reload, typed, here, query, setQuery, hidden, setHidden, selected, toggle, closePreview, listRef };
 }
 
 export type ExplorerState = ReturnType<typeof useExplorer>;
 
-/** The path field, the filter, the folder's entries and the selected file's preview; `open` shows a file whole. */
-export function Explorer({ x, open, fill }: { x: ExplorerState; open: (path: string) => void; fill?: boolean }) {
+/**
+ * The path field, the filter, the folder's entries and the selected file's preview; `open`
+ * shows a file whole, in a tab of the window, and `create` makes a new file in the folder shown
+ * (the folder pickers have no window, nor «Abrir» or «Nuevo fichero»).
+ */
+export function Explorer({ x, open, create, fill }: { x: ExplorerState; open?: (path: string) => void; create?: (dir: string) => void; fill?: boolean }) {
   const { at, busy, go, query, hidden, selected } = x;
   const words = fold(query).split(/\s+/).filter(Boolean);
   const shown = (name: string) => (hidden || !name.startsWith('.')) && words.every((w) => fold(name).includes(w));
@@ -101,11 +124,14 @@ export function Explorer({ x, open, fill }: { x: ExplorerState; open: (path: str
     if (!previewing) return;
     // Escape closes the preview, not the sheet: caught on its way down, before the
     // sheet's own listener, and only in the sheet on top (the one Escape would close).
-    // An open drop-down's list takes it first: it closes the list and nothing else.
+    // In a tab, only while no sheet or dialog is over it. An open drop-down's list takes
+    // it first: it closes the list and nothing else.
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== 'Escape' || dropdownOpen()) return;
-      const mine = root.current?.closest<HTMLElement>('.sheet-backdrop');
-      if (!mine || mine.inert || [...document.querySelectorAll('.sheet-backdrop')].pop() !== mine) return;
+      const mine = root.current?.closest<HTMLElement>('.sheet-backdrop, .tab-panel');
+      if (!mine || mine.closest('[inert]')) return;
+      const sheets = [...document.querySelectorAll('.sheet-backdrop')];
+      if (mine.classList.contains('tab-panel') ? sheets.length > 0 : sheets.pop() !== mine) return;
       e.preventDefault();
       e.stopImmediatePropagation();
       x.closePreview();
@@ -148,6 +174,11 @@ export function Explorer({ x, open, fill }: { x: ExplorerState; open: (path: str
           <input type="checkbox" checked={hidden} onChange={(e) => x.setHidden(e.currentTarget.checked)} />
           Mostrar ocultos
         </label>
+        {create && at && (
+          <button class="icon-btn" aria-label="Nuevo fichero" title="Nuevo fichero aquí" onClick={() => create(at.path)}>
+            <IconNewFile />
+          </button>
+        )}
       </div>
       {x.error && <p class="settings-state">{x.error}</p>}
       <div class="explorer-main">
@@ -197,31 +228,48 @@ export function Explorer({ x, open, fill }: { x: ExplorerState; open: (path: str
   );
 }
 
-/** The selected file as the viewer would show it (its first 256 KB of text), with «Abrir» and ✕. */
-function Preview({ origin, path, open, close }: { origin: FileOrigin; path: string; open: (path: string) => void; close: () => void }) {
+/** The selected file as its tab would show it (its first 256 KB of text), with «Abrir» (in a window) and ✕. */
+function Preview({ origin, path, open, close }: { origin: FileOrigin; path: string; open?: (path: string) => void; close: () => void }) {
   const f = useFile(origin, path, PREVIEW_MAX);
   return (
     <section class="explorer-preview" aria-label={`Vista previa de ${f.name}`}>
       <div class="explorer-preview-head">
         <span class="project-name">{f.name}</span>
-        <button class="btn" onClick={() => open(path)}>
-          Abrir
-        </button>
+        {showsCode(f) && <WrapButton />}
+        {open && (
+          <button class="btn" onClick={() => open(path)}>
+            Abrir
+          </button>
+        )}
         <button class="icon-btn" aria-label="Cerrar la vista previa" title="Cerrar la vista previa" onClick={close}>
           <IconClose />
         </button>
       </div>
-      <FileBody f={f} more="«Abrir» lo enseña entero." />
+      <FileBody f={f} more={open ? '«Abrir» lo enseña entero.' : 'aquí no se ve entero.'} />
     </section>
   );
 }
 
-/** The explorer as a screen of the file viewer (`screen`, which owns its preview): its title is the folder shown. */
-export function ExplorerView({ origin, screen, layer, open }: { origin: FileOrigin; screen: Extract<FileScreen, { kind: 'dir' }>; layer: Layer; open: (path: string) => void }) {
-  const x = useExplorer(origin, screen, screen.path);
+/**
+ * The explorer as a tab of the window, which owns its preview: its title is the folder shown,
+ * and a folder link opened again moves it there (`screen.at`).
+ */
+export function ExplorerView({ tabKey, tab, screen }: { tabKey: string; tab: Tab; screen: Extract<FileScreen, { kind: 'dir' }> }) {
+  const x = useExplorer(tab.origin, `${tabKey}#${tab.id}`, screen.path);
+  const moved = useRef(screen.at);
+  useEffect(() => {
+    if (moved.current === screen.at) return;
+    moved.current = screen.at;
+    void x.go(screen.path);
+  }, [screen.at]);
+  // The tab's name follows the folder shown.
+  const at = x.at?.path;
+  useEffect(() => {
+    if (at) setExplorerPath(tabKey, tab.id, at);
+  }, [at]);
   return (
-    <Sheet title={x.at?.path ?? 'Explorador'} {...layer} class="file-sheet explorer-sheet">
-      <Explorer x={x} open={open} fill />
-    </Sheet>
+    <TabPage title={at ?? 'Explorador'} class="explorer-page" fill>
+      <Explorer x={x} open={(path) => openFile(tab.origin, path)} create={(dir) => askNewFile(tab.origin, dir, dir)} fill />
+    </TabPage>
   );
 }
