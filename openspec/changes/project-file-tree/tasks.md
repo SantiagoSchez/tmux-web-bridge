@@ -1,0 +1,106 @@
+# Tasks
+
+## 1. Create the branch
+<!-- ka-step: 1 -->
+
+- [x] 1.1 Create `feature/172-vista-de-arbol-del-proyecto-y-ficheros-cambiados` from `master` in its own worktree with `/ka:git-worktree create` (the issue's slug cut to fit 64 characters); verify with `git branch --show-current` in the worktree.
+
+## 2. Review the existing tests
+<!-- ka-step: 2 -->
+
+- [x] 2.1 Read the `listHostDir` cases of `server/src/files.test.ts` and confirm they still describe the listing (folders, files with sizes, the 2000 cap, a missing folder, the candidates in order); write one line saying "tests up to date" or "tests updated/added in this change".
+- [x] 2.2 Look for tests of the modules the panel changes (`web/src/components/Scratchpads.tsx`, `Drawer.tsx`, `Files.tsx`, `App.tsx`, `web/src/prefs.ts`): `web` has no test runner, so record that none exists and which checks by hand cover them (groups 5 to 7).
+  - `server/src/files.test.ts` (`listHostDir`): tests up to date; the ignored entries get cases of their own in 4.1 (tests updated/added in this change).
+  - `server/src/file-tree.test.ts`: new in this change (3.1, 3.2).
+  - `web/src/components/Scratchpads.tsx`, `Drawer.tsx`, `Files.tsx`, `App.tsx`, `web/src/prefs.ts`: no tests exist (`web` has no test runner); the checks by hand of 5.6, 6.4 and 7.2 cover them.
+
+## 3. Shared: the tree logic
+
+- [x] 3.1 Write the failing tests in `server/src/file-tree.test.ts` for `listingRows` (design D2): with `showHidden` off, a listing of `.git`, `dist`, `node_modules`, `src`, `.env`, `package.json` with `ignored: ['dist', 'node_modules']` gives `src` and `package.json`; with it on, all six in the listing's order, `.git` and `.env` marked hidden and `dist`, `node_modules` ignored; a listing without `ignored` drops only the dot names. Run `pnpm --filter server test` and see them fail.
+- [x] 3.2 Write the failing tests for `changesTree` in the same file: `web/src/app.ts`, `web/src/styles.css`, `README.md` give the joined folder `web/src` (count 2) before `README.md`; `web/src/components/Files.tsx` and `web/src/components/Tree.tsx` alone give one row `web/src/components` with 2; `web/a.ts` and `web/src/b.ts` give `web` holding `src` (not joined, since `web` also holds a file); folders sort before files and by name ignoring case; a renamed file keeps its `GitChange` (`from`). See them fail.
+- [x] 3.3 Implement `shared/file-tree.ts` (plain TypeScript, `import type` from `shared/types.ts`, JSDoc on each export) until 3.1 and 3.2 pass; break each function once (drop the ignored filter, skip the join) and watch the named test fail, then restore it.
+- [ ] 3.4 Commit the group with `/ka:commit` once `pnpm --filter server test` and `pnpm --filter server typecheck` pass. This first commit also carries the change's OpenSpec artifacts.
+
+## 4. Hub: the ignored entries of a listing
+
+- [ ] 4.1 Write the failing cases in `server/src/files.test.ts`, through the existing `/bin/sh` fake host on a temporary `HOME` and a real `git init` run with an explicit `{ PATH, HOME }` environment (no inherited `GIT_*` variable): a repository whose `.gitignore` holds `node_modules/`, `dist` and `*.log` lists `ignored` as `['dist', 'node_modules']` at its top and `['debug.log']` in its `server` folder; a folder outside any repository has no `ignored` field; a machine whose `PATH` has no `git` (a `bin` folder without it, as the existing `shHost(home, bin)` case does) lists as before, with no `ignored`. Run `pnpm --filter server test` and see them fail.
+- [ ] 4.2 Implement design D1 in `listHostDir` (`server/src/files.ts`): the `check-ignore -z --stdin` step guarded by `command -v git` and `rev-parse --is-inside-work-tree`, folders fed with a trailing `/`, `I\t` lines parsed and the `/` stripped; the documented optional field `ignored` of `DirListing` in `shared/types.ts` came with 3.3, which `listingRows` reads. Verify 4.1 passes, then remove the trailing `/` from the folders fed and watch the `node_modules/` case fail; restore it.
+- [ ] 4.3 Audit the producers and consumers of `DirListing` (`grep -rn DirListing server web shared browser-extension`): record each here and whether it reads `ignored` (only the project tree does; the explorer and the pickers ignore it).
+- [ ] 4.4 Add to «Conventions» of `docs/dev-standards/server-standards.md` that a listing says which entries git ignores in the same script, with `check-ignore` fed folders with a trailing `/`; verify with `ka docs-check`.
+- [ ] 4.5 Commit the group with `/ka:commit` once `pnpm --filter server test` and `pnpm --filter server typecheck` pass.
+
+## 5. Panel: the right column's tabs
+
+- [ ] 5.1 Add the per-device preferences `padsTab: 'notes' | 'files'` (default `'notes'`), `treeHidden: boolean` (default `false`) and `changesTree: boolean` (default `false`) to `Prefs` and `DEFAULTS` in `web/src/prefs.ts`, each documented.
+- [ ] 5.2 Add `IconNotes` (three circles filled with the blue, green and orange of `PADS`, `aria-hidden`) and `IconFileTree` to `web/src/components/icons.tsx` on the 24 px grid.
+- [ ] 5.3 Create `RightColumn` in `web/src/components/SideTabs.tsx` (design D4): the tab row with the «Notas» tab (icon and the total of notes, hidden at 0; `aria-label` «Notas: N notas») and the «Archivos» tab, the fold button moved from `.pads-head` at its right on a wide screen, and the `tabpanel` with `Scratchpads` or `ProjectTree` (a placeholder until group 6). Mount it in `App.tsx` and `ScratchpadsDrawer`.
+- [ ] 5.4 In `ScratchpadsRail`, add the «Archivos» button below the colours (sets `padsTab` to `'files'` and unfolds), and make the colours set `padsTab` to `'notes'`; leave `toggleScratchpads` and the quick note's tab alone.
+- [ ] 5.5 Style the tab row in `web/src/styles.css` with the theme's custom properties and `--tap`, checking it fits a 240 px column.
+- [ ] 5.6 Check by hand with the `vite` dev server against an isolated hub (own `TMUX_TMPDIR`, no `TMUX`/`TMUX_PANE`, tmux with `-f /dev/null`), at 1280×800 and 390×844: each scenario of «The right column has a «Notas» tab and an «Archivos» tab», «The «Notas» tab shows the total of notes» (a note added from a second browser), «The folded column opens on the files», and the modified scenarios of `scratchpads` (unfolding from a colour while on «Archivos», ⌘. on the last tab, the drawer on its last tab); record the result here.
+- [ ] 5.7 Commit the group with `/ka:commit` once `pnpm --filter web typecheck` passes.
+
+## 6. Panel: the project tree
+
+- [ ] 6.1 Create `web/src/projectTree.ts` (design D3): the signal of per-project state keyed by `<host id>:<root path>`, `unfold`/`fold`, the first read of a folder through `api<DirListing>('/api/dir?…')`, «Volver a mirar» reading every unfolded folder again and dropping those that answer 404, and the scroll position.
+- [ ] 6.2 Create `ProjectTree` in `web/src/components/ProjectTree.tsx` (design D5): the root from `paneOf(window, routePane).path` of the open window, the message with no window open, the header (the path cut at its start, «Volver a mirar», the «Mostrar ocultos» switch on `prefs.treeHidden`), the rows from `listingRows` (folders as `aria-expanded` buttons, files with `FileTypeIcon` opening `openFile({ host, window, pane }, path)`, dimmed hidden and ignored rows, hover tips on cut names), and the «Cargando…», error and «N entradas más sin mostrar» rows.
+- [ ] 6.3 Style the tree in `web/src/styles.css` (indent by `--depth`, chevrons, dimmed rows) with the theme's custom properties.
+- [ ] 6.4 Check by hand as in 5.6, in a test repository of the isolated machine with `node_modules`, `dist`, `.env`, a `*.log` rule and a folder the user cannot read: each scenario of «The tree shows the open window's project», «Folders unfold in place», «A folder is read when it first unfolds», «The tree keeps what was unfolded for each project», «The tree hides ignored and hidden entries until asked» and «A file of the tree opens in the file viewer» (on the phone width: the back button closes the viewer and then the drawer, design D6); record the result here.
+- [ ] 6.5 Commit the group with `/ka:commit` once `pnpm --filter web typecheck` passes.
+
+## 7. Panel: the tree of «Ficheros cambiados»
+
+- [ ] 7.1 In `ChangesView` (`web/src/components/Files.tsx`), add the «Ver como árbol» button with `aria-pressed` on `prefs.changesTree` next to «Volver a mirar», the `changesFolded` signal reset in `openChanges()`, and the tree rendered from `changesTree(files)` of the filtered files (design D7), keeping the badge, the icon and «antes …» on file rows and the joined path and count on folder rows; style it in `web/src/styles.css`.
+- [ ] 7.2 Check by hand as in 5.6 on a branch of the test repository with changes in nested folders: each scenario of «The changed files show as a tree on demand» and «The tree of changed files joins single folders and folds», at both widths; record the result here.
+- [ ] 7.3 Commit the group with `/ka:commit` once `pnpm --filter web typecheck` passes.
+
+## 8. Run tests, typecheck and lint
+<!-- ka-step: 4 -->
+
+- [ ] 8.1 server: `pnpm --filter server test` and `pnpm --filter server typecheck` pass.
+- [ ] 8.2 web: `pnpm --filter web typecheck` passes.
+- [ ] 8.3 Project checks from `ka scope`: `ka features-check` and `ka docs-check` pass, and `pnpm boundaries` passes (the branch changes `server/**`, `web/**` and `shared/**`).
+
+## 9. Update the documentation and the changelog
+<!-- ka-step: 5 -->
+
+- [ ] 9.1 Update `README.md` where it describes the scratchpads' column and «Ficheros cambiados»; verify the names it gives against the code.
+- [ ] 9.2 Run `/ka:update-docs` for what groups 3 to 7 left out of the standards documents (the right column's tabs and the project tree in `web-standards.md`, `file-tree.ts` in its list of shared modules tested from `server`); verify with `ka docs-check`.
+- [ ] 9.3 Add the changelog entry with `/ka:changelog` (a flow visible to the end user and an additive field of `DirListing`).
+- [ ] 9.4 Commit the group with `/ka:commit`.
+
+## 10. Review loop
+<!-- ka-step: 6 -->
+
+- [ ] 10.1 Run `/opsx:verify` and fix what it reports through the artifacts.
+- [ ] 10.2 Run `/ka:adversarial-review project-file-tree`: it applies because the change has a spec delta. Record its block with `ka review-rounds record <file> --source pre-pr`, ask its QUESTION findings, and fix its blockers through the artifacts, `/opsx:apply`, `/opsx:verify` and `/ka:commit`.
+- [ ] 10.3 Open the pull request with `/ka:commit --pr`.
+- [ ] 10.4 Run `/ka:review-pr` in rounds, recording each with `ka review-rounds record <file> --pr <number>`, until `ka review-rounds gate` passes and the pending suggestions have gone through `ka-evaluator`.
+
+## 11. Update the feature catalogue
+<!-- ka-step: 7 -->
+
+- [ ] 11.1 Run `/ka:update-features project-file-tree` to write the sections of the `project-tree`, `scratchpads` and `file-viewer` capabilities in `docs/FEATURES.md`.
+- [ ] 11.2 Run `ka features-check --strict` and verify it exits 0.
+- [ ] 11.3 Commit the catalogue with `/ka:commit`.
+
+## 12. Green E2E pipeline run
+<!-- ka-step: 8 -->
+
+- [ ] 12.1 The project has no E2E suite; this step does not apply.
+
+## 13. Human review
+<!-- ka-step: 9 -->
+
+- [ ] 13.1 Run the before-human-review action `Deploy the branch on the hub` (`ka scope` says whether it applies).
+- [ ] 13.2 Ask the owner, with `AskUserQuestion`, who reviews the pull request, and record the answer here; wait for the approval or record that the owner takes it as good.
+
+## 14. features-check before the archive
+<!-- ka-step: 10 -->
+
+- [ ] 14.1 Run `ka features-check --strict` as the last task before `/opsx:archive` and verify it exits 0.
+
+## Workflow follow-up
+
+- Archive with `/opsx:archive`, run `ka pr-check --archived` and commit the archive moves with `/ka:commit`.
+- Check that the pull request's head is the last commit pushed, merge with `gh pr merge <n> --squash --match-head-commit <commit>`, and check its state on GitHub.
+- Run the post-merge action «Restore the hub after a branch trial», then offer the comment and closing of Issue #172 and the removal of the worktree.

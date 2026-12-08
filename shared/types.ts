@@ -915,6 +915,12 @@ export interface DirListing {
   files: DirFile[];
   /** Entries left out (beyond the first 2000 folders, or the first 2000 files, by name); absent when none. */
   left?: number;
+  /**
+   * The names of `dirs` and `files` the folder's git repository ignores (its `.gitignore`
+   * files, `.git/info/exclude`, the global excludes), for the project tree; absent outside a
+   * repository or on a machine without git.
+   */
+  ignored?: string[];
 }
 
 /** A file of a DirListing. */
