@@ -61,8 +61,9 @@ const DIR_MAX = 2000;
 export async function listHostDir(host: HostMonitor, paths: string[], asked: string): Promise<DirListing> {
   const each = paths.map(shPath).join(' ');
   const out = await host.exec.shell(
-    `found=; for d in ${each}; do [ -d "$d" ] && cd "$d" 2>/dev/null && { found=1; break; }; done; ` +
-      `[ -n "$found" ] || { echo NONE; exit 0; }; pwd; printf '%s\\n' "$HOME"; ` +
+    // A folder that is there but cannot be opened (no permission) is told apart from a missing one.
+    `found=; denied=; for d in ${each}; do [ -d "$d" ] && { cd "$d" 2>/dev/null && { found=1; break; }; denied=1; }; done; ` +
+      `[ -n "$found" ] || { if [ -n "$denied" ]; then echo DENIED; else echo NONE; fi; exit 0; }; pwd; printf '%s\\n' "$HOME"; ` +
       // Each kind's entries as ./name lines; the continuation of a name with a line break is dropped.
       `kind() { find -L . -mindepth 1 -maxdepth 1 -type "$1" 2>/dev/null | grep '^\\./'; }; ` +
       `first() { kind "$1" | LC_ALL=C sort -f | head -n ${DIR_MAX}; }; ` +
@@ -80,6 +81,7 @@ export async function listHostDir(host: HostMonitor, paths: string[], asked: str
   );
   const lines = out.split('\n');
   if (lines[0] === 'NONE') throw new FileError(`No existe la carpeta ${asked} en ${host.name}`, 404);
+  if (lines[0] === 'DENIED') throw new FileError(`No tienes permiso para abrir la carpeta ${asked} en ${host.name}`, 403);
   const [abs, home] = lines;
   const tilde = (a: string) => (home && home !== '/' && a === home ? '~' : home && home !== '/' && a.startsWith(`${home}/`) ? `~${a.slice(home.length)}` : a);
   const byName = (a: string, b: string) => a.localeCompare(b, 'es', { sensitivity: 'base' });

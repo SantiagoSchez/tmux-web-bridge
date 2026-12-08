@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { fileTarget, findPaths, findPathsInRows, hyperlinkTarget } from '../../shared/paths.js';
 import { execFile, execFileSync, spawn } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, utimesSync, writeFileSync } from 'node:fs';
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, utimesSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { GitChanges } from '../../shared/types.js';
@@ -344,6 +344,27 @@ test('a folder of a git repository says which of its entries git ignores', async
     // Nothing ignored in a folder of the repository: an empty list, not a missing one.
     assert.deepEqual((await listHostDir(host, ['~/shop/src'], '~/shop/src')).ignored, []);
   } finally {
+    rmSync(home, { recursive: true, force: true });
+  }
+});
+
+test('a folder the machine\'s user cannot open is refused as such, not as missing', async () => {
+  // root opens any folder: nothing to check.
+  if (process.getuid?.() === 0) return;
+  const home = shopHome();
+  const locked = join(home, 'shop', 'private');
+  mkdirSync(locked);
+  chmodSync(locked, 0);
+  try {
+    const err = await listHostDir(shHost(home), ['~/shop/private'], '~/shop/private').then(
+      () => null,
+      (e: unknown) => e,
+    );
+    assert.ok(err instanceof FileError);
+    assert.equal(err.status, 403);
+    assert.match(err.message, /No tienes permiso para abrir la carpeta ~\/shop\/private en Prueba/);
+  } finally {
+    chmodSync(locked, 0o755);
     rmSync(home, { recursive: true, force: true });
   }
 });

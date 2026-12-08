@@ -1,4 +1,132 @@
-/** The «Archivos» tab: the open window's project tree (group 6 of the change fills it). */
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
+import { listingRows, type ListingRow } from '../../../shared/file-tree';
+import { prefs, setPref } from '../prefs';
+import { absolutePath, keepScroll, projectKey, readFolder, rereadProject, toggleFolder, treeOf, type TreeProject } from '../projectTree';
+import { route } from '../router';
+import { findWindow, paneOf } from '../state';
+import { openFile } from './Files';
+import { useHoverTip } from './HoverTip';
+import { FileTypeIcon, IconChevronRight, IconFolder, IconReload } from './icons';
+
+// The «Archivos» tab of the right column: the tree of the open window's project, the folder
+// of its selected pane (Claude's folder while Claude runs there). Folders unfold in place,
+// read the first time; a file opens in the file viewer. What git ignores and the hidden
+// entries show only with «Mostrar ocultos». What was unfolded lives in projectTree.ts.
+
+/** The open window's project, or a message when there is none. */
 export function ProjectTree() {
-  return <p class="pads-empty dim small">Pronto: el árbol del proyecto.</p>;
+  const r = route.value;
+  const found = r.name === 'window' ? findWindow(r.host, r.window) : null;
+  const pane = found && r.name === 'window' ? paneOf(found.window, r.pane) : undefined;
+  if (!found || !pane?.path) return <p class="ptree-empty dim small">Abre una ventana para ver los archivos de su proyecto.</p>;
+  const project: TreeProject = { origin: { host: found.host.id, window: found.window.id, pane: pane.id }, root: pane.path };
+  // One tree per project: another folder mounts a new one, scrolled where that project was left.
+  return <Project key={projectKey(project)} project={project} />;
+}
+
+/** A project's header (its folder, «Volver a mirar», «Mostrar ocultos») and its tree. */
+function Project({ project }: { project: TreeProject }) {
+  const tree = treeOf(project);
+  const top = tree.folders[''];
+  const scroller = useRef<HTMLDivElement>(null);
+  const [busy, setBusy] = useState(false);
+  useEffect(() => void readFolder(project, ''), []);
+  useLayoutEffect(() => {
+    if (scroller.current) scroller.current.scrollTop = treeOf(project).scroll;
+  }, []);
+  const again = async () => {
+    setBusy(true);
+    await rereadProject(project);
+    setBusy(false);
+  };
+  const shown = top && 'listing' in top ? top.listing.path : project.root;
+  return (
+    <section class="ptree" aria-label="Archivos del proyecto">
+      <div class="ptree-head">
+        <span class="ptree-path" dir="rtl" title={shown}>
+          <bdi dir="ltr">{shown}</bdi>
+        </span>
+        <button class="icon-btn" aria-label="Volver a mirar" title="Volver a mirar" disabled={busy} onClick={() => void again()}>
+          <IconReload />
+        </button>
+      </div>
+      <label class="kb-check ptree-hidden small">
+        <input type="checkbox" checked={prefs.value.treeHidden} onChange={(e) => setPref('treeHidden', e.currentTarget.checked)} />
+        Mostrar ocultos
+      </label>
+      <div class="ptree-scroll scroll" ref={scroller} onScroll={(e) => keepScroll(project, e.currentTarget.scrollTop)} aria-busy={busy}>
+        <ul class="ptree-list">
+          <FolderBody project={project} rel="" depth={0} />
+        </ul>
+      </div>
+    </section>
+  );
+}
+
+/** What a folder holds, as rows of its list: its entries, or «Cargando…», its error, «Vacía». */
+function FolderBody({ project, rel, depth }: { project: TreeProject; rel: string; depth: number }) {
+  const read = treeOf(project).folders[rel];
+  const note = (text: string, cls = 'dim') => (
+    <li class={`ptree-note small ${cls}`} style={{ '--depth': depth }}>
+      {text}
+    </li>
+  );
+  if (!read || 'loading' in read) return note('Cargando…');
+  if ('error' in read) return note(read.error, 'ptree-error');
+  const { listing } = read;
+  const rows = listingRows(listing, prefs.value.treeHidden);
+  return (
+    <>
+      {rows.map((row) => (row.dir ? <FolderRow key={`d:${row.name}`} project={project} rel={rel ? `${rel}/${row.name}` : row.name} row={row} depth={depth} /> : <FileRow key={`f:${row.name}`} project={project} rel={rel ? `${rel}/${row.name}` : row.name} row={row} depth={depth} />))}
+      {!rows.length && note(listing.dirs.length || listing.files.length ? 'Solo hay entradas ocultas.' : 'Vacía.')}
+      {!!listing.left && note(`${listing.left.toLocaleString('es')} ${listing.left === 1 ? 'entrada más sin mostrar' : 'entradas más sin mostrar'}: solo salen las 2000 primeras carpetas y los 2000 primeros ficheros.`)}
+    </>
+  );
+}
+
+type RowProps = { project: TreeProject; rel: string; row: ListingRow; depth: number };
+
+/** The tip of a row: its path in the project, whole. */
+const useRowTip = ({ project, rel }: RowProps) => useHoverTip(`ptree:${projectKey(project)}:${rel}`, () => <span class="ptree-tip">{rel}</span>);
+
+/** A folder: a button that unfolds it under itself, and folds it again. */
+function FolderRow(props: RowProps) {
+  const { project, rel, row, depth } = props;
+  const open = treeOf(project).unfolded.includes(rel);
+  const tip = useRowTip(props);
+  return (
+    <li>
+      <button class={`ptree-row ${row.hidden || row.ignored ? 'dim' : ''}`} style={{ '--depth': depth }} aria-expanded={open} {...tip} onClick={() => toggleFolder(project, rel)}>
+        <span class={`ptree-chevron ${open ? 'open' : ''}`} aria-hidden="true">
+          <IconChevronRight />
+        </span>
+        <span class="ptree-icon" aria-hidden="true">
+          <IconFolder />
+        </span>
+        <span class="ptree-name">{row.name}</span>
+      </button>
+      {open && (
+        <ul class="ptree-list" role="group" aria-label={row.name}>
+          <FolderBody project={project} rel={rel} depth={depth + 1} />
+        </ul>
+      )}
+    </li>
+  );
+}
+
+/** A file: a button that opens it in the file viewer. */
+function FileRow(props: RowProps) {
+  const { project, rel, row, depth } = props;
+  const tip = useRowTip(props);
+  return (
+    <li>
+      <button class={`ptree-row ${row.hidden || row.ignored ? 'dim' : ''}`} style={{ '--depth': depth }} {...tip} onClick={() => openFile(project.origin, absolutePath(project, rel))}>
+        <span class="ptree-chevron" aria-hidden="true" />
+        <span class="ptree-icon" aria-hidden="true">
+          <FileTypeIcon name={row.name} />
+        </span>
+        <span class="ptree-name">{row.name}</span>
+      </button>
+    </li>
+  );
 }

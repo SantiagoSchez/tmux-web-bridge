@@ -30,7 +30,7 @@ To look at the files of a window's project, the owner opens the explorer from th
 ## Impact
 
 - Layers: `web` (the right column, the drawer, the new tree, «Ficheros cambiados», preferences, icons, styles) and `server` (the folder listing script in `server/src/files.ts`, `shared/types.ts`, and a new pure module in `shared/` for the trees, tested from `server/src/`). No `host-kit` or `browser-extension` change.
-- Contract: `DirListing` gains an optional `ignored: string[]`, the names of the listed folders and files the repository ignores, absent outside a git repository. Additive: the explorer and every other reader of `DirListing` (only the panel) keep working without reading it. No new endpoint, no new environment variable, no data migration.
+- Contract: `DirListing` gains an optional `ignored: string[]`, the names of the listed folders and files the repository ignores, absent outside a git repository. Additive: the explorer and every other reader of `DirListing` (only the panel) keep working without reading it. `GET /api/dir` answers 403 «No tienes permiso para abrir la carpeta …» for a folder that is there but cannot be opened, which it answered as missing (404) until now. No new endpoint, no new environment variable, no data migration.
 - Per-device preferences (`prefs.ts`): the right column's tab, whether the tree shows hidden and ignored entries, and whether «Ficheros cambiados» shows a tree.
 - External services: none. Every machine runs one more `git check-ignore` per folder the tree or the explorer lists, inside the same SSH script.
 

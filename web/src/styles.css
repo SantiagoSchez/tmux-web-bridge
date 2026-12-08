@@ -4957,6 +4957,115 @@ textarea.text-input {
   padding-top: 5px;
 }
 
+/* ------------------------------------------------------------ the project tree */
+
+/* «Archivos» (ProjectTree.tsx): the project's folder, «Volver a mirar», «Mostrar ocultos» and the tree. */
+.ptree {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.ptree-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 6px 0 12px;
+}
+/* The project's folder, cut at its start so its end shows. */
+.ptree-path {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  text-align: left;
+  font-family: var(--mono);
+  font-size: 12.5px;
+  color: var(--subtext1);
+}
+.ptree-hidden {
+  padding: 2px 12px 6px;
+  border-bottom: 1px solid var(--surface0);
+}
+.ptree-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 4px 4px 12px;
+}
+.ptree-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+/* A folder or a file, indented by its depth; a chevron turned down while the folder is unfolded. */
+.ptree-row {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 30px;
+  padding: 0 6px 0 calc(4px + var(--depth, 0) * 14px);
+  border-radius: 6px;
+  text-align: left;
+  font-size: 13.5px;
+}
+@media (pointer: coarse) {
+  .ptree-row {
+    min-height: 40px;
+  }
+}
+.ptree-row:hover,
+.ptree-row:active {
+  background: var(--surface0);
+}
+.ptree-row.dim {
+  color: var(--overlay1);
+}
+.ptree-chevron {
+  flex: none;
+  width: 14px;
+  display: grid;
+  place-items: center;
+  color: var(--overlay1);
+  transition: transform 0.12s;
+}
+.ptree-chevron.open {
+  transform: rotate(90deg);
+}
+.ptree-icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+}
+.ptree-icon svg {
+  width: 16px;
+  height: 16px;
+}
+.ptree-name {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+/* «Cargando…», an error, «Vacía.», the entries left out: under the folder, at its contents' depth. */
+.ptree-note {
+  padding: 4px 8px 4px calc(26px + var(--depth, 0) * 14px);
+}
+.ptree-error {
+  color: var(--red);
+}
+.ptree-empty {
+  margin: 0;
+  padding: 14px 12px;
+}
+.ptree-tip {
+  font-family: var(--mono);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
 /* ------------------------------------------------------------ scratchpads */
 
 /* On a wide screen, the column on the right; on a phone, inside the right drawer. */
