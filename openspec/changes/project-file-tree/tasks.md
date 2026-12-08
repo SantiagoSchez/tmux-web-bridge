@@ -130,7 +130,7 @@
 - [x] 14.1 Update `README.md` where it describes the scratchpads' column, «Ficheros cambiados», the file viewer (now the window's tabs), the header's folder button, the text view and the editing of files; verify the names it gives against the code.
 - [x] 14.2 Run `/ka:update-docs` for what groups 3 to 12 left out of the standards documents (the right column's tabs and the project tree in `web-standards.md`, `file-tree.ts` and `files-edit.ts` in its list of shared modules tested from `server`; the window's tabs in place of the viewer's sheets, and CodeMirror loaded with `import()`, in `web-standards.md`; the routes that write on a machine, with their version check and stdin, in `server-standards.md`); verify with `ka docs-check`.
 - [x] 14.3 Update the branch's changelog entries with `/ka:changelog`: the window's tabs, the highlighted text with «Ajustar líneas», editing, creating and trashing files, the folded strip, and the header's folder button removed.
-- [ ] 14.4 Commit the group with `/ka:commit`.
+- [x] 14.4 Commit the group with `/ka:commit`.
 
 ## 15. Review loop
 <!-- ka-step: 6 -->
