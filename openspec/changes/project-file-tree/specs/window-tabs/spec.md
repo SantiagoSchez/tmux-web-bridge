@@ -132,6 +132,12 @@ Going to another page of the panel (another window, another pane of the same win
 - **WHEN** the owner opens the list and taps another pane of «shop», and then presses the back button
 - **THEN** the diff closes and the terminal shows, with «Ficheros cambiados» still in the row
 
+#### Scenario: Closing a layer is not another page
+
+- **GIVEN** a phone in the window «shop», showing the diff of `app.ts` opened from «Ficheros cambiados»
+- **WHEN** the owner opens the list's drawer, closes it with the back button, and presses the back button again
+- **THEN** the diff closes and «Ficheros cambiados» shows
+
 #### Scenario: A tab opened in another window from the list
 
 - **GIVEN** a phone in the window «shop» with the list open in its drawer

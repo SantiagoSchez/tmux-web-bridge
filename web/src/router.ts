@@ -24,10 +24,14 @@ export function windowHref(host: string, window: string, pane?: string | null): 
 export const route = signal<Route>(parse(location.hash));
 
 // The window open, for its tabs (windowTabs.ts), which the back button counts: set with the route, never after it.
-// A page change also forgets where the tabs were opened from (forgetOpeners).
+// A page change also forgets where the tabs were opened from (forgetOpeners); popstate sets an equal
+// route again on each step back over a layer, which is no page change.
+let lastPage: string | null = null;
 effect(() => {
   const r = route.value;
-  forgetOpeners();
+  const page = JSON.stringify(r);
+  if (page !== lastPage) forgetOpeners();
+  lastPage = page;
   openWindowKey.value = r.name === 'window' ? tabKey(r.host, r.window) : null;
 });
 

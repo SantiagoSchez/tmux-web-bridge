@@ -177,6 +177,22 @@
         "question": 0,
         "nitpick": 1
       }
+    },
+    {
+      "n": 11,
+      "budgetRound": null,
+      "mode": "incremental",
+      "sha": "535641d5306be40cf550c9984dd71634b5c256c1",
+      "counted": false,
+      "source": "human",
+      "at": "2026-12-08T23:09:42.909Z",
+      "counts": {
+        "critical": 0,
+        "required": 1,
+        "suggestion": 0,
+        "question": 0,
+        "nitpick": 0
+      }
     }
   ],
   "findings": [
@@ -656,18 +672,18 @@
       "followUp": null
     },
     {
+      "line": 153,
+      "category": "reliability",
       "id": "R10-01",
       "severity": "REQUIRED",
       "path": "web/src/windowTabs.ts",
       "symbol": null,
-      "line": 153,
       "title": "The R9-01 fix drops the from only when openWindowKey changes; a navigation to the same window (a pane card in the list) or a tab opened in another window from the list drawer (from: drawer list) still resets depth to 0 and pushes a chain of 2 or more entries in one tap",
       "origin": "introduced",
-      "category": "reliability",
       "round": 10,
       "sha": "70880784b2daebafdd1682825c60d63fac465e1e",
-      "state": "open",
-      "fixedIn": null,
+      "state": "fixed",
+      "fixedIn": 11,
       "reopened": 0,
       "reason": null,
       "score": null,
@@ -675,16 +691,35 @@
       "followUp": null
     },
     {
+      "line": 121,
+      "category": "artifacts",
       "id": "R10-02",
       "severity": "NITPICK",
       "path": "openspec/changes/project-file-tree/specs/window-tabs/spec.md",
       "symbol": null,
-      "line": 121,
       "title": "«Leaving a window forgets…» says back SHALL close the tab shown, ignoring a tab with changes not saved, which stays in the row",
       "origin": "introduced",
-      "category": "artifacts",
       "round": 10,
       "sha": "70880784b2daebafdd1682825c60d63fac465e1e",
+      "state": "fixed",
+      "fixedIn": 11,
+      "reopened": 0,
+      "reason": null,
+      "score": null,
+      "scoreReason": null,
+      "followUp": null
+    },
+    {
+      "id": "R11-01",
+      "severity": "REQUIRED",
+      "path": "web/src/router.ts",
+      "symbol": null,
+      "line": 30,
+      "title": "forgetOpeners runs on every popstate of the same page (route.value gets a new equal object), so back loses a tab's chain after the first press or after closing any layer over it: three presses from a file opened from a diff end on the terminal and then the list",
+      "origin": "introduced",
+      "category": "correctness",
+      "round": 11,
+      "sha": "535641d5306be40cf550c9984dd71634b5c256c1",
       "state": "open",
       "fixedIn": null,
       "reopened": 0,
