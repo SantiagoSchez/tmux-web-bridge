@@ -85,7 +85,7 @@
 - [x] 10.2.2 Fix «Volver a mirar keeps the cached reads of folded folders» (design D3): `rereadProject` in `web/src/projectTree.ts` forgets the reads of the folders not unfolded, and `readFolder` reads again a folder whose read failed. Check by hand as in 6.4: `src` read and folded, `src/new.ts` created, «Volver a mirar», unfold `src` shows `new.ts`; `private` unfolded with its error, folded and unfolded again, is read again (with `/api/dir` slowed: «Cargando…» shows); record the result here.
   - Checked on 2026-12-08 as in 6.4: `src` read (`app.ts`) and folded; `src/new.ts` created on the machine; «Volver a mirar», then unfolding `src` shows `app.ts` and `new.ts`. `private` unfolded shows «No tienes permiso para abrir la carpeta ~/shop/private en Prueba»; folded and unfolded again with `/api/dir` slowed in the page, it shows «Cargando…» and then the error again, read anew.
 - [x] 10.2.3 Run `/opsx:verify` again and commit the fix with `/ka:commit` once `pnpm --filter web typecheck` passes.
-- [ ] 10.3 Open the pull request with `/ka:commit --pr`.
+- [x] 10.3 Open the pull request with `/ka:commit --pr`.
 - [ ] 10.4 Run `/ka:review-pr` in rounds, recording each with `ka review-rounds record <file> --pr <number>`, until `ka review-rounds gate` passes and the pending suggestions have gone through `ka-evaluator`.
 
 ## 11. Update the feature catalogue
