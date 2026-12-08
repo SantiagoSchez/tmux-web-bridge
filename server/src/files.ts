@@ -1,5 +1,6 @@
 import type { ChildProcess } from 'node:child_process';
 import { posix } from 'node:path';
+import { trashInfoPath } from '../../shared/files-edit.js';
 import type { DirListing, GitChange, GitChanges, GitDiffMode, GitStat } from '../../shared/types.js';
 import { shPath, shQuote as quote } from './exec.js';
 import type { HostMonitor } from './host.js';
@@ -214,6 +215,89 @@ export function streamHostFile(host: HostMonitor, path: string, piece?: FilePiec
   const head = `head -c ${Math.floor(piece.length)}`;
   if (piece.start <= 0) return host.exec.spawnShell(`exec ${head} -- ${quote(path)}`);
   return host.exec.spawnShell(`tail -c +${Math.floor(piece.start) + 1} -- ${quote(path)} | ${head}`);
+}
+
+// ---------------------------------------------------------------- changing a file (file-editing)
+
+/** A shell function `h` printing the SHA-256 of its stdin: `sha256sum` (Linux), else `shasum -a 256` (macOS). */
+const HASH_FN = `h() { if command -v sha256sum >/dev/null 2>&1; then sha256sum; else shasum -a 256; fi | cut -d' ' -f1; }; `;
+
+/** The version of a file the tab reads (an absolute path, as statHostFile gives it): the SHA-256 of its bytes. */
+export async function hashHostFile(host: HostMonitor, path: string): Promise<string> {
+  const out = (await host.exec.shell(`${HASH_FN}h < ${quote(path)}`, 15_000)).trim();
+  if (!/^[0-9a-f]{64}$/.test(out)) throw new FileError(out || 'No se pudo leer el fichero', 500);
+  return out;
+}
+
+/**
+ * Writes `text` over a file of the host (an absolute path, as statHostFile gives it), the
+ * text on the script's stdin. With a `version`, only while the file's SHA-256 is still that
+ * one (409 otherwise: changed since the tab read it); null writes anyway («Sobrescribir»).
+ * `cat >` writes in place: the file keeps its mode, its owner, its hard links, and a link
+ * keeps pointing where it did. The new version back. 404 missing, 400 not a file, 403 not writable.
+ */
+export async function saveHostFile(host: HostMonitor, path: string, text: string, version: string | null): Promise<string> {
+  const script =
+    `${HASH_FN}f=${quote(path)}; want=${quote(version ?? '')}; ` +
+    `[ -e "$f" ] || { echo MISSING; exit 0; }; [ -f "$f" ] || { echo NOTFILE; exit 0; }; ` +
+    `[ -r "$f" ] && [ -w "$f" ] || { echo NOPERM; exit 0; }; ` +
+    `if [ -n "$want" ] && [ "$(h < "$f")" != "$want" ]; then echo CHANGED; exit 0; fi; ` +
+    `err=$(cat 2>&1 > "$f") || { printf 'FAILED\\t%s\\n' "$err"; exit 0; }; printf 'V\\t%s\\n' "$(h < "$f")"`;
+  const out = (await host.exec.shell(script, 30_000, Buffer.from(text, 'utf8'))).trim();
+  if (out.startsWith('V\t')) return out.slice(2);
+  if (out === 'MISSING') throw new FileError(`Ya no existe en ${host.name}`, 404);
+  if (out === 'NOTFILE') throw new FileError('No es un fichero', 400);
+  if (out === 'NOPERM') throw new FileError(`No tienes permiso para escribir ${path} en ${host.name}`, 403);
+  if (out === 'CHANGED') throw new FileError(`Ha cambiado en ${host.name} desde que lo abriste`, 409);
+  throw new FileError(out.replace(/^FAILED\t/, '') || 'No se pudo guardar', 500);
+}
+
+/**
+ * Creates an empty file `name` (checked with newFileName) in the folder `dir` of the host
+ * (absolute or ~/…), with the folders its name gives. `set -C` makes the creation fail on a
+ * name that exists, which is never touched (409). Its absolute path back; 404 when `dir`
+ * is no folder, 403 when the user cannot write there.
+ */
+export async function createHostFile(host: HostMonitor, dir: string, name: string): Promise<string> {
+  const script =
+    `cd ${shPath(dir)} 2>/dev/null || { echo NODIR; exit 0; }; n=${quote(name)}; ` +
+    `case "$n" in */*) mkdir -p -- "\${n%/*}" 2>/dev/null || { echo NOPERM; exit 0; } ;; esac; ` +
+    `if ( set -C; : > "$n" ) 2>/dev/null; then printf 'P\\t%s/%s\\n' "$(pwd)" "$n"; ` +
+    `elif [ -e "$n" ] || [ -L "$n" ]; then echo EXISTS; else echo NOPERM; fi`;
+  const out = (await host.exec.shell(script, 15_000)).replace(/\n$/, '');
+  if (out.startsWith('P\t')) return out.slice(2);
+  if (out === 'NODIR') throw new FileError(`No existe la carpeta ${dir} en ${host.name}`, 404);
+  if (out === 'EXISTS') throw new FileError(`Ya existe ${name}`, 409);
+  if (out === 'NOPERM') throw new FileError(`No tienes permiso para crear ${name} en ${dir}`, 403);
+  throw new FileError(out || 'No se pudo crear el fichero', 500);
+}
+
+/**
+ * Moves a file of the host (an absolute path, as statHostFile gives it) to its machine's
+ * trash: `~/.Trash` on macOS; on Linux `gio trash` when it works, else the freedesktop
+ * layout by hand (`$XDG_DATA_HOME/Trash`, `~/.local/share/Trash` by default): the file in
+ * `files/` and its `.trashinfo` (where it was, when) in `info/`. A name the trash holds
+ * gets « 2», « 3»… before its extension. Never a folder (400). Where it went back, or
+ * null when gio put it there.
+ */
+export async function trashHostFile(host: HostMonitor, path: string): Promise<string | null> {
+  const script =
+    `f=${quote(path)}; info=${quote(trashInfoPath(path))}; ` +
+    `[ -e "$f" ] || [ -L "$f" ] || { echo MISSING; exit 0; }; [ -d "$f" ] && { echo FOLDER; exit 0; }; ` +
+    `n=\${f##*/}; case "$n" in ?*.*) b=\${n%.*}; x=.\${n##*.} ;; *) b=$n; x= ;; esac; ` +
+    // The first name not in the trash: the file's own, else «b 2.x», «b 3.x»…
+    `free() { m=$n; i=2; while [ -e "$1/$m" ] || [ -L "$1/$m" ] || { [ -n "$2" ] && [ -e "$2/$m.trashinfo" ]; }; do m="$b $i$x"; i=$((i + 1)); done; }; ` +
+    `if [ "$(uname)" = Darwin ]; then t=$HOME/.Trash; mkdir -p "$t" && free "$t" "" && mv -- "$f" "$t/$m" && printf 'T\\t%s\\n' "$t/$m" || echo FAILED; exit 0; fi; ` +
+    `if command -v gio >/dev/null 2>&1 && gio trash -- "$f" 2>/dev/null; then echo GIO; exit 0; fi; ` +
+    `t=\${XDG_DATA_HOME:-$HOME/.local/share}/Trash; mkdir -p "$t/files" "$t/info" || { echo FAILED; exit 0; }; free "$t/files" "$t/info"; ` +
+    `printf '[Trash Info]\\nPath=%s\\nDeletionDate=%s\\n' "$info" "$(date +%Y-%m-%dT%H:%M:%S)" > "$t/info/$m.trashinfo" || { echo FAILED; exit 0; }; ` +
+    `if mv -- "$f" "$t/files/$m"; then printf 'T\\t%s\\n' "$t/files/$m"; else rm -f "$t/info/$m.trashinfo"; echo FAILED; fi`;
+  const out = (await host.exec.shell(script, 60_000)).replace(/\n$/, '');
+  if (out.startsWith('T\t')) return out.slice(2);
+  if (out === 'GIO') return null;
+  if (out === 'MISSING') throw new FileError(`Ya no existe en ${host.name}`, 404);
+  if (out === 'FOLDER') throw new FileError('Solo se pueden mover ficheros a la papelera, no carpetas', 400);
+  throw new FileError(`No se pudo mover a la papelera de ${host.name}`, 500);
 }
 
 /** A piece of a file: `length` bytes from the byte `start`. */
