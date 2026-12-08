@@ -77,7 +77,7 @@
   - 2026-12-08: the hub started on the isolated config (`TMUX_TMPDIR` and `HOME` of its own, `TMUX`/`TMUX_PANE` unset) printed «tmux-web-bridge escuchando en http://127.0.0.1:7692 (1 máquinas, …)»; it keeps running for the checks by hand of groups 9 to 12, and is stopped at their end.
 - [x] 8.5 Try the new routes with `curl` against the isolated hub: each success, and 400 (no file), 403 (a file the user cannot write), 404 (a missing file), 409 (a changed version, a name that exists); restore the files after each call; record the result here.
   - 2026-12-08 against the isolated hub, with the allowed `Origin` (without it every POST answers 403 «origen no permitido»): `X-File-Version` equals `sha256sum` of the file; save with that version 200 and a new version; save with the old version 409 «Ha cambiado en Prueba desde que lo abriste»; save with `version: null` 200; no path 400; a missing file 404; a read-only file 403 «No tienes permiso para escribir …»; new `README.md` 409 «Ya existe README.md»; new `tmp-curl/notes/idea.md` 200 with its folders; new `../x.md` 400; new in a missing folder 404; trash of the new file 200, in `~/.local/share/Trash/files` with its `.trashinfo`; trash of a folder 409 «Es una carpeta» (the lookup refuses it before the trash does); trash of a missing file 404. `README.md`, the new folder and the trash were restored.
-- [ ] 8.6 Commit the group with `/ka:commit` once `pnpm --filter server test` and `pnpm --filter server typecheck` pass.
+- [x] 8.6 Commit the group with `/ka:commit` once `pnpm --filter server test` and `pnpm --filter server typecheck` pass.
 
 ## 9. Panel: the header, the tree's path and the folded strip
 
