@@ -54,7 +54,9 @@ const DIR_MAX = 2000;
  * and each file's size. Linear in the folder's size and bounded on the machine: each kind
  * is sorted and cut to DIR_MAX there, and only the files kept get a `stat`, in GNU's or
  * BSD's (macOS) own options, through `xargs`; `left` counts what the cut left out. A name
- * with a line break is left out. `asked` is the path as the panel sent it, for the error.
+ * with a line break is left out. Inside a git work tree, `ignored` names the entries git
+ * ignores, asked of `git check-ignore` in the same script (the project tree hides them).
+ * `asked` is the path as the panel sent it, for the error.
  */
 export async function listHostDir(host: HostMonitor, paths: string[], asked: string): Promise<DirListing> {
   const each = paths.map(shPath).join(' ');
@@ -64,11 +66,16 @@ export async function listHostDir(host: HostMonitor, paths: string[], asked: str
       // Each kind's entries as ./name lines; the continuation of a name with a line break is dropped.
       `kind() { find -L . -mindepth 1 -maxdepth 1 -type "$1" 2>/dev/null | grep '^\\./'; }; ` +
       `first() { kind "$1" | LC_ALL=C sort -f | head -n ${DIR_MAX}; }; ` +
-      `nd=$(kind d | wc -l); nf=$(kind f | wc -l); ` +
-      `first d | awk '{ print "D\\t" substr($0, 3) }'; ` +
+      `nd=$(kind d | wc -l); nf=$(kind f | wc -l); ds=$(first d); fs=$(first f); ` +
+      `[ -z "$ds" ] || printf '%s\\n' "$ds" | awk '{ print "D\\t" substr($0, 3) }'; ` +
       `if stat -c %s / >/dev/null 2>&1; then o=-c; f='%s %n'; else o=-f; f='%z %N'; fi; ` +
-      `first f | tr '\\n' '\\0' | xargs -0 stat -L "$o" "$f" -- 2>/dev/null | awk '{ print "F\\t" $0 }'; ` +
-      `echo "N $nd $nf"; true`,
+      `[ -z "$fs" ] || printf '%s\\n' "$fs" | tr '\\n' '\\0' | xargs -0 stat -L "$o" "$f" -- 2>/dev/null | awk '{ print "F\\t" $0 }'; ` +
+      `echo "N $nd $nf"; ` +
+      // Inside a git work tree (no git: rev-parse fails), the names git ignores. Each name goes
+      // bare: git reads the disk to match a pattern for folders only (node_modules/), and a
+      // trailing / on a link to a folder makes check-ignore stop and answer nothing.
+      `if [ "$(git rev-parse --is-inside-work-tree 2>/dev/null)" = true ]; then echo G; ` +
+      `printf '%s\\n' "$ds" "$fs" | grep '^\\./' | cut -c3- | tr '\\n' '\\0' | git check-ignore -z --stdin 2>/dev/null | tr '\\0' '\\n' | awk '{ print "I\\t" $0 }'; fi; true`,
     15_000,
   );
   const lines = out.split('\n');
@@ -89,7 +96,13 @@ export async function listHostDir(host: HostMonitor, paths: string[], asked: str
   const counts = /^N\s+(\d+)\s+(\d+)\s*$/m.exec(out);
   const left = counts ? Math.max(0, Number(counts[1]) - DIR_MAX) + Math.max(0, Number(counts[2]) - DIR_MAX) : 0;
   const parent = abs === '/' ? null : tilde(abs.replace(/\/[^/]*$/, '') || '/');
-  return { path: tilde(abs), parent, dirs, files, ...(left ? { left } : {}) };
+  const ignored = lines.includes('G')
+    ? lines
+        .filter((l) => l.startsWith('I\t'))
+        .map((l) => l.slice(2))
+        .sort(byName)
+    : null;
+  return { path: tilde(abs), parent, dirs, files, ...(left ? { left } : {}), ...(ignored ? { ignored } : {}) };
 }
 
 /** Runs a script on the host, its stdout as bytes (up to `max`). */

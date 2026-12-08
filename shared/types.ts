@@ -918,7 +918,7 @@ export interface DirListing {
   /**
    * The names of `dirs` and `files` the folder's git repository ignores (its `.gitignore`
    * files, `.git/info/exclude`, the global excludes), for the project tree; absent outside a
-   * repository or on a machine without git.
+   * repository or on a machine without git, empty in a repository that ignores none of them.
    */
   ignored?: string[];
 }
