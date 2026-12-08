@@ -4593,6 +4593,23 @@ textarea.text-input {
   display: flex;
   min-width: max-content;
 }
+/* A file's text until CodeMirror (CodeView.tsx) has loaded, and CodeMirror's box. */
+.code-plain {
+  margin: 0;
+  padding: 6px 12px;
+  font: 12px/1.5 var(--mono);
+  background: var(--crust);
+  border-radius: 10px;
+  overflow-x: auto;
+  white-space: pre;
+}
+.code-plain.wrap {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.code-mirror .cm-editor {
+  border-radius: 10px;
+}
 .code-line.hit {
   background: color-mix(in srgb, var(--yellow) 22%, transparent);
 }

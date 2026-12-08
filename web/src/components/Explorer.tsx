@@ -4,7 +4,8 @@ import type { DirListing } from '../../../shared/types';
 import { api } from '../api';
 import { explorerPreviews, setExplorerPath, type ExplorerPreview, type FileOrigin, type FileScreen, type Tab } from '../windowTabs';
 import { fold } from '../../../shared/text';
-import { FileBody, fileSize, openFile, qs, useFile } from './Files';
+import { FileBody, fileSize, openFile, qs, showsCode, useFile } from './Files';
+import { WrapButton } from './CodeView';
 import { FileTypeIcon, IconClose, IconFolder } from './icons';
 import { dropdownOpen } from './Select';
 import { TabPage } from './TabPage';
@@ -210,6 +211,7 @@ function Preview({ origin, path, open, close }: { origin: FileOrigin; path: stri
     <section class="explorer-preview" aria-label={`Vista previa de ${f.name}`}>
       <div class="explorer-preview-head">
         <span class="project-name">{f.name}</span>
+        {showsCode(f) && <WrapButton />}
         {open && (
           <button class="btn" onClick={() => open(path)}>
             Abrir

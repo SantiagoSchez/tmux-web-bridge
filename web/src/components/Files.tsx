@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import type { FilePage, FileRef, FilesError, GitChange, GitChanges, GitDiffMode, GitStat, HostInfo, WindowInfo } from '../../../shared/types';
 import { fileType, isHtml } from '../../../shared/file-types';
 import { api } from '../api';
@@ -11,6 +11,7 @@ import { Select } from './Select';
 import { fileTabIsFolder, openTab, resolveFileTab, type FileOrigin, type FileScreen, type Tab } from '../windowTabs';
 import { Markdown } from './Markdown';
 import { TabPage } from './TabPage';
+import { CodeView, WrapButton } from './CodeView';
 
 export type { FileOrigin };
 import { FileTypeIcon, IconChevronRight, IconFileDiff, IconFileTree, IconFolder, IconReload } from './icons';
@@ -182,7 +183,12 @@ export function useFile(origin: FileOrigin, path: string, max: number, folder?: 
   return { url, name: path.split('/').pop() ?? path, kind, text, size, abs, error, found, binary: text !== null && isBinary(text), max, page };
 }
 
-/** A file's content as the viewer shows it; `more` says how to see the rest of a cut text. */
+/** Whether a file shows as text with its lines: any text, and Markdown and HTML in their text view. */
+export function showsCode(f: LoadedFile, raw = false): boolean {
+  return f.text !== null && !f.binary && !f.error && (f.kind === 'text' || ((f.kind === 'markdown' || f.kind === 'html') && raw));
+}
+
+/** A file's content as its tab shows it; `more` says how to see the rest of a cut text. */
 export function FileBody({ f, line, at, raw, more }: { f: LoadedFile; line?: number; at?: number; raw?: boolean; more: string }) {
   const { url, name, kind, text, size, error, found, binary, page } = f;
   // A rendered page loads whole from its own address: only its text is cut.
@@ -222,7 +228,7 @@ export function FileBody({ f, line, at, raw, more }: { f: LoadedFile; line?: num
           <iframe class="file-page" src={page} title={name} sandbox="allow-scripts" referrerpolicy="no-referrer" />
         )
       ) : (
-        <CodeLines text={text} line={line} at={at} />
+        <CodeView text={text} name={name} line={line} at={at} />
       )}
     </>
   );
@@ -268,6 +274,7 @@ export function FileView({ tabKey, tab, screen }: { tabKey: string; tab: Tab; sc
         </a>
       )}
       <RevealButton origin={origin} path={screen.path} />
+      {showsCode(f, raw) && <WrapButton />}
     </>
   );
   return (
@@ -295,27 +302,6 @@ function RevealButton({ origin, path }: { origin: FileOrigin; path: string }) {
     <button class="btn" disabled={busy} onClick={reveal}>
       Abrir carpeta
     </button>
-  );
-}
-
-const MAX_LINES = 20_000;
-
-/** Text with its line numbers; `line` scrolled to and marked. */
-function CodeLines({ text, line, at }: { text: string; line?: number; at?: number }) {
-  const lines = useMemo(() => text.replace(/\n$/, '').split('\n'), [text]);
-  const target = useRef<HTMLDivElement>(null);
-  useEffect(() => target.current?.scrollIntoView({ block: 'center' }), [line, at, lines]);
-  const shown = lines.slice(0, MAX_LINES);
-  return (
-    <div class="code-view">
-      {shown.map((l, i) => (
-        <div key={i} ref={line === i + 1 ? target : undefined} class={`code-line ${line === i + 1 ? 'hit' : ''}`}>
-          <span class="code-num">{i + 1}</span>
-          <span class="code-text">{l || ' '}</span>
-        </div>
-      ))}
-      {lines.length > MAX_LINES && <p class="dim pad">… y {lines.length - MAX_LINES} líneas más: «Abrir aparte» lo enseña entero.</p>}
-    </div>
   );
 }
 

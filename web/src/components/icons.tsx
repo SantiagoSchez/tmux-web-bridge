@@ -203,6 +203,13 @@ export const IconFileTree = () => (
     <rect x="13" y="18" width="8" height="4" rx="1.2" />
   </Svg>
 );
+/** «Ajustar líneas»: a line that runs to the edge and comes back under itself. */
+export const IconWrap = () => (
+  <Svg>
+    <path d="M4 6h16M4 12h13a3 3 0 0 1 0 6h-4M4 18h5" />
+    <path d="M15 16l-2 2 2 2" />
+  </Svg>
+);
 /** A chevron pointing right, turned down by CSS while what it opens is open. */
 export const IconChevronRight = () => (
   <Svg size={14}>

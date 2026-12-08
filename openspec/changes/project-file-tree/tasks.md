@@ -100,9 +100,11 @@
 
 ## 11. Panel: highlighted text
 
-- [ ] 11.1 Add CodeMirror 6 to `web` (`pnpm --filter web add @codemirror/state @codemirror/view @codemirror/commands @codemirror/language @codemirror/language-data @codemirror/search @lezer/highlight`), write `web/src/codemirror.ts` and `CodeView` (design D12) with the theme from the panel's custom properties, the `prefs.wrapLines` preference (default `false`) and «Ajustar líneas», the line of a link marked and in view, and replace `CodeLines` in `FileBody`.
-- [ ] 11.2 Check with `pnpm --filter web build` that CodeMirror lands in chunks of its own, not in the entry chunk; record the sizes here.
-- [ ] 11.3 Check by hand as in 5.6, at both widths and in the light and the dark theme, each scenario of «Text files show highlighted, with their lines wrapped on demand», in a file's tab, a Markdown file's text view and the explorer's preview; record the result here.
+- [x] 11.1 Add CodeMirror 6 to `web` (`pnpm --filter web add @codemirror/state @codemirror/view @codemirror/commands @codemirror/language @codemirror/language-data @codemirror/search @lezer/highlight`), write `web/src/codemirror.ts` and `CodeView` (design D12) with the theme from the panel's custom properties, the `prefs.wrapLines` preference (default `false`) and «Ajustar líneas», the line of a link marked and in view, and replace `CodeLines` in `FileBody`.
+- [x] 11.2 Check with `pnpm --filter web build` that CodeMirror lands in chunks of its own, not in the entry chunk; record the sizes here.
+  - `pnpm --filter web build`: CodeMirror goes to `codemirror-*.js`, 359 kB (115 kB gzip), each language to a chunk of its own (the biggest 104 kB, 35 kB gzip); the entry chunk holds none of it (no `cm-gutter` in `index-*.js`).
+- [x] 11.3 Check by hand as in 5.6, at both widths and in the light and the dark theme, each scenario of «Text files show highlighted, with their lines wrapped on demand», in a file's tab, a Markdown file's text view and the explorer's preview; record the result here.
+  - Checked on an isolated hub at 1280×800 in the dark theme and 390×844 in the light one: a TypeScript file shows keywords, strings, comments, numbers and types in seven colours of the theme, with its line numbers; `LICENSE` shows plain with its numbers; «Ajustar líneas» wraps line 5 under its one number, and off, only the code scrolls sideways (the page stays 390 px wide); the switch is still on after a reload; a file opened at line 120 shows it marked and in view; Markdown's text view and the explorer's preview use the same view, the preview with its own «Ajustar líneas».
 - [ ] 11.4 Commit the group with `/ka:commit` once `pnpm --filter web typecheck` passes.
 
 ## 12. Panel: editing, new files and the trash

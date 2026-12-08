@@ -45,11 +45,13 @@ export interface Prefs {
   treeHidden: boolean;
   /** «Ficheros cambiados» shows the files as a tree of folders instead of a list. */
   changesTree: boolean;
+  /** «Ajustar líneas»: a file's long lines wrap instead of scrolling sideways. */
+  wrapLines: boolean;
 }
 
 const DEFAULTS: Prefs = { termFontSize: 13, collapsedHosts: [], collapsedSessions: [], silenceWhilePresent: false, theme: 'dark', skipPermissions: false, listView: 'detailed',
   taskPlace: null, taskLaunch: {}, taskWorktree: false, worktreeBases: {}, sidebarCollapsed: false, scratchpadsCollapsed: false, listWidth: COLUMN_DEFAULT.list, padsWidth: COLUMN_DEFAULT.pads, scheduledFolded: false, scratchpad: 0, shortcuts: {}, composer: true,
-  padsTab: 'notes', treeHidden: false, changesTree: false };
+  padsTab: 'notes', treeHidden: false, changesTree: false, wrapLines: false };
 const KEY = 'tmux-web-bridge:prefs';
 
 function load(): Prefs {
