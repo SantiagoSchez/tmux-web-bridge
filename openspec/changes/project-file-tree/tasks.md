@@ -120,9 +120,11 @@
 ## 13. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
 
-- [ ] 13.1 server: `pnpm --filter server test` and `pnpm --filter server typecheck` pass.
-- [ ] 13.2 web: `pnpm --filter web typecheck` passes.
-- [ ] 13.3 Project checks from `ka scope`: `ka features-check` and `ka docs-check` pass, and `pnpm boundaries` passes (the branch changes `server/**`, `web/**` and `shared/**`).
+- [x] 13.1 server: `pnpm --filter server test` and `pnpm --filter server typecheck` pass.
+  - 1050 tests pass, 0 fail; the typecheck passes.
+- [x] 13.2 web: `pnpm --filter web typecheck` passes.
+- [x] 13.3 Project checks from `ka scope`: `ka features-check` and `ka docs-check` pass, and `pnpm boundaries` passes (the branch changes `server/**`, `web/**` and `shared/**`).
+  - `pnpm boundaries`: no violations (265 modules). `ka docs-check` passed once group 14 fixed the reference to `web/src/fileViewer.ts`, and `ka features-check --strict` once group 16 renamed the tree's anchor and wrote the new sections.
 
 ## 14. Update the documentation and the changelog
 <!-- ka-step: 5 -->
