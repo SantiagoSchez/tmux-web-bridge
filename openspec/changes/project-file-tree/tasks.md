@@ -137,7 +137,8 @@
 ## 15. Review loop
 <!-- ka-step: 6 -->
 
-- [ ] 15.1 Run `/opsx:verify` and fix what it reports through the artifacts (again after the scope change).
+- [x] 15.1 Run `/opsx:verify` and fix what it reports through the artifacts (again after the scope change).
+  - Run again on 2026-12-08 after groups 10 to 16: `openspec validate --strict` passes; every ADDED and MODIFIED requirement maps to code (`windowTabs.ts`, `WindowTabs.tsx`, `TabPage.tsx`, `codemirror.ts`, `CodeView.tsx`, the save, new and trash routes of `files.ts`); the 7 REMOVED requirements have no code left (`FolderButton`, `FileViewerSheet`, `overDialog`, the stacked sheets); the rename keeps its behaviour in a tab; D8 to D15 are followed. No CRITICAL. Two warnings, no artifact change: the panel's scenarios are checked by hand (the web layer has no test runner), and the Mac's `~/.Trash` and Linux `gio trash` wait for the owner's trial (12.5).
 - [x] 15.2 Run `/ka:adversarial-review project-file-tree`: it applies because the change has a spec delta. Record its block with `ka review-rounds record <file> --source pre-pr`, ask its QUESTION findings, and fix its blockers through the artifacts, `/opsx:apply`, `/opsx:verify` and `/ka:commit`.
   - It ran before the pull request, on the first scope; the scope change goes through `ka review-rounds reset` and a full round of `/ka:review-pr` on a new budget (15.4).
   - Recorded with `ka review-rounds record … --source pre-pr` (round on e8e9f04): no QUESTION; two REQUIRED, fixed through the artifacts in 15.2.1 to 15.2.3; three SUGGESTION and one NITPICK wait for the evaluator with the pull request review's own.
