@@ -92,6 +92,22 @@
         "question": 0,
         "nitpick": 3
       }
+    },
+    {
+      "n": 6,
+      "budgetRound": 3,
+      "mode": "final",
+      "sha": "eeb521b9515eb2ab63b248228289d8544e71f237",
+      "counted": true,
+      "source": "review-pr",
+      "at": "2026-12-08T20:43:39.603Z",
+      "counts": {
+        "critical": 0,
+        "required": 0,
+        "suggestion": 2,
+        "question": 0,
+        "nitpick": 2
+      }
     }
   ],
   "findings": [
@@ -315,12 +331,12 @@
       "origin": "introduced",
       "round": 4,
       "sha": "92c77ec110656112d08f1f165b6529491b8fbd83",
-      "state": "open",
+      "state": "dropped",
       "fixedIn": null,
       "reopened": 0,
       "reason": null,
-      "score": null,
-      "scoreReason": null,
+      "score": 4,
+      "scoreReason": "The reviewer is right that a hash failure turns the read into a 500, but it only happens on a host with neither sha256sum nor shasum, which none of the owner's Macs or Linux boxes are. A slow hash is unlikely too, because the version is only taken when the whole file fits in the text cap. The fix is a small try/catch around hashHostFile at server/src/index.ts:1318, so it is better done now or dropped than tracked as a work item.",
       "followUp": null
     },
     {
@@ -334,7 +350,7 @@
       "origin": "introduced",
       "round": 4,
       "sha": "92c77ec110656112d08f1f165b6529491b8fbd83",
-      "state": "open",
+      "state": "dropped",
       "fixedIn": null,
       "reopened": 0,
       "reason": null,
@@ -353,7 +369,7 @@
       "origin": "introduced",
       "round": 4,
       "sha": "92c77ec110656112d08f1f165b6529491b8fbd83",
-      "state": "open",
+      "state": "dropped",
       "fixedIn": null,
       "reopened": 0,
       "reason": null,
@@ -362,18 +378,18 @@
       "followUp": null
     },
     {
+      "line": 146,
+      "category": "correctness",
       "id": "R5-01",
       "severity": "REQUIRED",
       "path": "web/src/codemirror.ts",
       "symbol": "createEditor",
-      "line": 146,
       "title": "Lines pasted, dropped or replaced into a CRLF or CR file keep the clipboard's \\n and are saved with mixed endings, against «Saving keeps the file's line endings»",
       "origin": "introduced",
-      "category": "correctness",
       "round": 5,
       "sha": "3362e93526a41de971568a958709b5564c2810f5",
-      "state": "open",
-      "fixedIn": null,
+      "state": "fixed",
+      "fixedIn": 6,
       "reopened": 0,
       "reason": null,
       "score": null,
@@ -381,18 +397,18 @@
       "followUp": null
     },
     {
+      "line": 43,
+      "category": "correctness",
       "id": "R5-02",
       "severity": "NITPICK",
       "path": "shared/files-edit.ts",
       "symbol": "textForm",
-      "line": 43,
       "title": "The byte order mark is written as an invisible U+FEFF literal instead of the \\uFEFF escape, here and in files-edit.test.ts",
       "origin": "introduced",
-      "category": "correctness",
       "round": 5,
       "sha": "3362e93526a41de971568a958709b5564c2810f5",
-      "state": "open",
-      "fixedIn": null,
+      "state": "fixed",
+      "fixedIn": 6,
       "reopened": 0,
       "reason": null,
       "score": null,
