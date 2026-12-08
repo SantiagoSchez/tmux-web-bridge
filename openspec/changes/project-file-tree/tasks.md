@@ -160,7 +160,7 @@
   - Done; 1060 server tests pass, both typechecks pass. The order the JSDoc now states matches `onKey`: search, quick note, the two folds, the board, the tabs.
 - [x] 12e.3 Check by hand on the phone with a coarse pointer: «Ficheros cambiados», a diff, another window and back to «shop», then back: the diff closes and the terminal shows, «Ficheros cambiados» stays; back along the chain without leaving the window still goes one tab at a time.
   - Checked on 2026-12-08 with real taps and the browser's back, coarse pointer at 390×844: «Ficheros cambiados», the diff of `src/app.ts`, the list, window 1, the list, window 0: the diff shows with no `from`, one entry; back closes it and shows the terminal, «Ficheros cambiados» stays. Then «Ficheros cambiados» and the diff of `server/main.ts`: back closes the diff and shows «Ficheros cambiados».
-- [ ] 12e.4 Commit the group with `/ka:commit` once `pnpm --filter server test`, `pnpm --filter server typecheck` and `pnpm --filter web typecheck` pass.
+- [x] 12e.4 Commit the group with `/ka:commit` once `pnpm --filter server test`, `pnpm --filter server typecheck` and `pnpm --filter web typecheck` pass.
 
 ## 13. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
