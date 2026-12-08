@@ -87,7 +87,7 @@
 - [x] 9.3 Turn `ScratchpadsRail` into the two buttons of design D4 («Notas» with `IconNotes` and the total, «Archivos» with `IconFileTree`), dropping the five colours and their counts.
 - [x] 9.4 Check by hand as in 5.6, at 1280×800 and 390×844: the header without the folder button and the scenarios of «The open window's header fits its width»; the scenario «A path longer than the column» with a worktree path in a 300 px column; the strip's scenarios of «The folded column opens on the files» and of «Scratchpads sidebar on wide screens»; record the result here.
   - Checked on 2026-12-08 with headless Chrome against the isolated hub (as in 5.6). At 1280×800 a window in `~/worktrees/tmux-web-bridge/feature-172-vista-de-arbol-del-proyecto-y-ficheros-cambiados` shows that path whole above the tree on three lines in a 319 px column, broken after `/` and `-` (no overflow); the header of a window outside a repository holds only «⋯». Folded, the strip shows «Mostrar la columna derecha», «Notas: 5 notas» with «5» and «Archivos», and no colour of a scratchpad; «Notas» unfolds on «Notas» with the scratchpad shown last, «Archivos» on «Archivos». At 390×844 the header of a window with changes holds back, «Ficheros cambiados (desde master): 7, +5 −4 líneas» and «⋯», fits its width and the page does not scroll sideways.
-- [ ] 9.5 Commit the group with `/ka:commit` once `pnpm --filter web typecheck` passes.
+- [x] 9.5 Commit the group with `/ka:commit` once `pnpm --filter web typecheck` passes.
 
 ## 10. Panel: the window's tabs
 
