@@ -1,6 +1,7 @@
 import { effect, signal } from '@preact/signals';
 import type { GitChange, GitChanges, GitDiffMode } from '../../shared/types';
-import { hosts } from './state';
+import { backTarget, linkFrom, type TabFrom } from '../../shared/window-tabs';
+import { drawerOpen, hosts, scratchpadsOpen } from './state';
 
 // The tabs of each window (components/WindowTabs.tsx): its own, the terminal, and the files,
 // diffs, changed files and explorer opened from it. Apart from the components: the back button
@@ -26,6 +27,8 @@ export interface Tab {
   id: string;
   origin: FileOrigin;
   screen: FileScreen;
+  /** Where it was opened from, where the back button takes it (none: the terminal). */
+  from?: TabFrom;
 }
 
 /** A window's tabs, in the order they were opened, and the one shown (null: the window's own, its terminal). */
@@ -82,14 +85,16 @@ function update(key: string, change: (w: TabsOfWindow) => TabsOfWindow): void {
 /**
  * Shows what is opened in its window: in the tab that already holds it (a file scrolled to
  * its new line, the explorer moved to its new folder), or in a new one after the others.
- * Nothing without a window (the folder pickers have none).
+ * `opener`: where it is opened from, for the back button; by default the tab the window shows
+ * (null: the terminal). Nothing without a window (the folder pickers have none).
  */
-export function openTab(origin: FileOrigin, screen: FileScreen): void {
+export function openTab(origin: FileOrigin, screen: FileScreen, opener?: TabFrom | null): void {
   if (!origin.window) return;
   update(tabKey(origin.host, origin.window), (w) => {
+    const from = opener === undefined ? (w.shown ? { tab: w.shown } : undefined) : (opener ?? undefined);
     const had = w.tabs.find((t) => holds(t, origin, screen));
     if (!had) {
-      const tab: Tab = { id: nextId(), origin, screen: screen.kind === 'file' || screen.kind === 'dir' ? { ...screen, at: ++seq } : screen };
+      const tab: Tab = { id: nextId(), origin, screen: screen.kind === 'file' || screen.kind === 'dir' ? { ...screen, at: ++seq } : screen, from };
       return { tabs: [...w.tabs, tab], shown: tab.id };
     }
     const s = had.screen;
@@ -100,7 +105,7 @@ export function openTab(origin: FileOrigin, screen: FileScreen): void {
           ? { ...screen, at: ++seq }
           : s;
     // The explorer moved by a link from another pane starts at that pane's folder.
-    const tab: Tab = { ...had, origin: s.kind === 'dir' ? origin : had.origin, screen: moved };
+    const tab: Tab = { ...had, origin: s.kind === 'dir' ? origin : had.origin, screen: moved, from: linkFrom(w.tabs, had.id, from) };
     return { tabs: w.tabs.map((t) => (t === had ? tab : t)), shown: had.id };
   });
 }
@@ -120,6 +125,30 @@ export function closeTab(key: string, id: string): void {
   const shown = w.shown === id ? (tabs[i - 1]?.id ?? null) : w.shown;
   windowTabs.value = { ...windowTabs.value, [key]: { tabs, shown } };
   dropEdited(key, id);
+}
+
+/**
+ * The back button on a tab: closes it, or only leaves it when its file has changes not saved,
+ * and shows where it was opened from: that tab while open, else the terminal, opening the
+ * drawer it came from on the phone.
+ */
+export function leaveTab(key: string, id: string): void {
+  const w = windowTabs.value[key];
+  if (!w?.tabs.some((t) => t.id === id)) return;
+  const { to } = backTarget(w.tabs, id);
+  const back = to && 'tab' in to ? to.tab : null;
+  if (editedTabs.value.has(`${key}#${id}`)) showTab(key, back);
+  else {
+    windowTabs.value = { ...windowTabs.value, [key]: { tabs: w.tabs.filter((t) => t.id !== id), shown: back } };
+    dropEdited(key, id);
+  }
+  if (to && 'drawer' in to) (to.drawer === 'pads' ? scratchpadsOpen : drawerOpen).value = true;
+}
+
+/** How many presses of the back button the tab shown holds: itself and the chain of where it was opened from (backTarget). */
+export function shownTabSteps(): number {
+  const shown = shownTab();
+  return shown ? backTarget(windowTabs.value[shown.key].tabs, shown.tab.id).steps : 0;
 }
 
 /**

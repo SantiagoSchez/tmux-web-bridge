@@ -87,7 +87,7 @@ The «Archivos» tab SHALL show the tree of the folder of the open window's sele
 
 ### Requirement: Folders unfold in place
 
-The tree SHALL list each folder's folders and then its files, each group in name order, ignoring letter case, the files with their type's icon. Tapping a folder SHALL unfold it under itself, indented, with a vertical line along its rows for each level, and tapping it again SHALL fold it.
+The tree SHALL list each folder's folders and then its files, each group in name order, ignoring letter case, the files with their type's icon. Tapping a folder SHALL unfold it under itself, indented, and tapping it again SHALL fold it. Lines SHALL join each row to its folder as the `tree` command draws them: a vertical line down from the folder's arrow, unbroken from row to row, a horizontal line from it to each row's arrow or icon, and the vertical line ending at the folder's last row.
 
 #### Scenario: Unfolding a folder
 
@@ -105,7 +105,13 @@ The tree SHALL list each folder's folders and then its files, each group in name
 
 - **GIVEN** the tree of `~/shop` with `src` and `src/components` unfolded
 - **WHEN** the owner looks at the rows under `src/components`
-- **THEN** each shows two vertical lines, one under `src` and one under `components`, and the rows of `src` itself one line
+- **THEN** a vertical line runs down from the arrow of `components`, unbroken, with a horizontal line to each of its rows, and the line from the arrow of `src` runs beside it, on to the next row of `src`
+
+#### Scenario: The last row of a folder
+
+- **GIVEN** `src` unfolded, with `app.ts` as its last entry
+- **WHEN** the owner looks at the row of `app.ts`
+- **THEN** the vertical line from the arrow of `src` ends at that row, where its horizontal line to `app.ts` starts, and goes no lower
 
 ### Requirement: A folder is read when it first unfolds
 

@@ -71,7 +71,7 @@ A folder that is there but cannot be opened answered `/api/dir` as missing («No
 
 ### D6. On a phone a file from the drawer closes it
 
-Decision: a file opens as a tab of the window (D8), under the drawer, so opening one from the drawer sets `scratchpadsOpen` to false and the tab shows. The drawer keeps the tree's state (D3), so opening it again shows the tree as it was. The back button then goes from the tab to the terminal (D10). It replaces the first decision, where the drawer stayed open under the viewer's sheets: tabs live under the drawer, not over it.
+Decision: a file opens as a tab of the window (D8), under the drawer, so opening one from the drawer sets `scratchpadsOpen` to false and the tab shows. The drawer keeps the tree's state (D3), so opening it again shows the tree as it was. The back button then closes the tab and opens the drawer again (D17). It replaces the first decision, where the drawer stayed open under the viewer's sheets: tabs live under the drawer, not over it.
 
 ### D7. «Ficheros cambiados» switches between the list and the tree
 
@@ -99,7 +99,7 @@ Alternatives: saving each screen's state in a module and remounting (every scree
 
 ### D10. The back button and Escape
 
-Decision: `backButton.ts` counts one layer for a window whose shown tab is not its own, and closing it shows the window's own tab; the explorer's preview stays a layer before it. Escape in a tab closes the explorer's preview and nothing else: closing a tab is its ×. The focus goes to the tab row's selected tab when a tab is shown by the keyboard, and to the terminal when the window's own tab is shown, as opening a window does.
+Decision: `backButton.ts` counts the shown tab's way back as layers, and going back closes the tab and shows where it was opened from (D17, which replaced showing the window's own tab); the explorer's preview stays a layer before it. Escape in a tab closes the explorer's preview and nothing else: closing a tab is its ×. The focus goes to the tab row's selected tab when a tab is shown by the keyboard, and to the terminal when the window's own tab is shown, as opening a window does.
 
 ### D11. Small changes of the header and the right column
 
@@ -137,9 +137,18 @@ Decision: five changes the owner asked for after trying the branch.
 - Each folder row of the project tree gets a «+» button (`IconNewFile`), a sibling of the row's button, never inside it (a button in a button): it calls `askNewFile` with that folder. With a fine pointer it shows while the row is hovered or focused within, at 28 px; on a coarse pointer it is always shown, at `--tap` (44 px), so a folder row with its «+» is 44 px tall on a touch screen.
 - Two panel shortcuts, `nextTab` («Pestaña siguiente», `ctrl+Tab`) and `prevTab` («Pestaña anterior», `ctrl+shift+Tab`), the same on every system, join `PANEL_SHORTCUTS` in `shared/shortcuts.ts`, so Ajustes › Atajos lists them and refuses clashes as for the others. `stepTab(ids, shown, step)` of a new `shared/window-tabs.ts` (pure, tested from `server/src/`) gives the tab to show, `null` being the window's own, going round both ways. `web/src/shortcuts.ts` handles them like the others, before the terminal: nothing while a dialog or a sheet is open or the window has no other tab; otherwise `showTab` of the open window. Chrome, Firefox and Safari keep Ctrl+Tab for their own tabs in a browser tab and never hand it to the page; an installed app's window may hand it over. The default stays the owner's choice, and Ajustes › Atajos changes it where it does not arrive.
 - The rows of «Ficheros cambiados», list and tree, drop the `menu-item` look for the project tree's row: the project tree's `.ptree-row` itself (30 px, 40 px on a coarse pointer), with `changes-row` for a smaller status badge, and the folder or former path dimmed on the same line instead of a second line.
-- The indent guides: every row with `--depth` draws a vertical line per level in its left padding, as a `repeating-linear-gradient` of one 1 px line every 14 px sized to `--depth` steps, in `--surface1`, so nothing is added to the markup and both trees get them.
+- The indent guides: replaced by the lines of D17 after the second trial.
 
 Alternatives: a dialog with a folder picker for «Nuevo fichero» (more steps than a «+» on the folder); ⌃⌥→ / ⌃⌥← by default (they arrive everywhere, but the owner chose Ctrl+Tab).
+
+### D17. Changes after the owner's second trial
+
+Decision: two changes the owner asked for after trying the branch on a phone.
+
+- **Back closes the tab.** A `Tab` keeps `from`, where it was opened: `{ tab: id }` (the tab shown in its window then), `{ drawer: 'pads' | 'list' }` (the right drawer or the window list on the phone, open then; `openInTab` reads them before closing them), or nothing (the terminal). Opening again a tab that exists updates its `from`, unless the tab it would point to leads back to it through the `from` of others, so the links never make a loop. `backButton.ts` counts for the shown tab the length of its chain of `from` (each open tab it leads to, and a drawer at its end), so each step back has the history entry pushed by the tap that opened it; `closeTop` calls `leaveTab` (`windowTabs.ts`), which closes the shown tab, or only leaves it when `editedTabs` holds it, and shows its `from`: that tab while open, else the terminal, opening the drawer for a drawer. A tab whose `from` was closed by its × goes back to the terminal. Desktop browsers' back does the same; there are no drawers there.
+- **Tree lines.** The `repeating-linear-gradient` of D16 drew a segment per row, broken wherever a row was taller than its button (a folder with its 44 px «+») and with nothing joining a folder's arrow to its rows. The lines are now drawn per node of the tree: each `li.tree-node` of a nested `ul.tree-branch` (the project tree's and the changes tree's) has a `::before`, the vertical line at its parent's arrow (`11px + (depth − 1) × 14px`), from its top to its bottom, so it runs through the node's own subtree on to the next sibling, and only to its row's middle in the last child; and an `::after`, the horizontal line from there to the row's arrow, badge or icon (across the empty arrow slot of a project tree's file). The row's middle is a custom property (`--tree-mid`: 15 px, 20 px on a coarse pointer, 22 px for a folder row with its «+»). Plain CSS on the markup that exists, no per-row flags passed down.
+
+Alternatives: closing on back only the tabs of files (the owner named them, but a diff opened from «Ficheros cambiados» is the same case, and a single rule is easier to predict); asking before discarding a file's changes on back (a dialog opened from a history step pushes its entry without a tap, which Chrome on Android skips, so the next back would leave the app); the rows passing their ancestors' «last child» flags down to draw `│`, `├` and `└` in spans (more markup for what the nested lists already say).
 
 ## Risks / Trade-offs
 

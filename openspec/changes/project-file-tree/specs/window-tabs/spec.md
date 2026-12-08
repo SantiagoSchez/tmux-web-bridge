@@ -94,21 +94,37 @@ The × of a tab, and a click on it with the middle button on a computer, SHALL c
 - **WHEN** the owner taps the × of «plan.md»
 - **THEN** «plan.md» is gone and «README.md» stays shown
 
-### Requirement: The phone's back button goes back to the terminal
+### Requirement: The phone's back button closes the tab and goes back to where it was opened
 
-With a tab other than the window's own shown, the phone's back button SHALL show the window's own tab and leave the other tabs open. When the explorer tab shows a file's preview, the back button SHALL close the preview first. With the window's own tab shown, the back button SHALL do what it did before the tabs.
+With a tab other than the window's own shown, the phone's back button SHALL close that tab and show where it was opened from: the tab shown when it was opened, while that tab is still open; the project tree or the window list, their drawer opened again as it was left; the window's own tab otherwise. When the explorer tab shows a file's preview, the back button SHALL close the preview first. With the window's own tab shown, the back button SHALL do what it did before the tabs.
 
-#### Scenario: Back from a diff
+#### Scenario: Back from a file opened from a diff
 
-- **GIVEN** a phone showing the diff of `app.ts` in the window «shop», with «Ficheros cambiados» open too
+- **GIVEN** a phone in the window «shop», with «Ficheros cambiados» opened from the header, the diff of `app.ts` opened from it, and `app.ts` opened from the diff with «Ver el fichero»
+- **WHEN** the owner presses the back button three times
+- **THEN** the first press closes `app.ts` and shows the diff, the second closes the diff and shows «Ficheros cambiados», and the third closes «Ficheros cambiados» and shows the terminal
+
+#### Scenario: Back to the project tree
+
+- **GIVEN** a phone showing `README.md`, opened from the tree of «Archivos» in the right drawer
 - **WHEN** the owner presses the back button
-- **THEN** the terminal of «shop» shows, and the row still holds «Ficheros cambiados» and the diff of `app.ts`
+- **THEN** the tab of `README.md` closes and the drawer opens again on «Archivos», with the folders unfolded as they were
 
 #### Scenario: Back from the explorer with a preview
 
-- **GIVEN** a phone showing the explorer tab with `INDICE.md` selected and its preview shown
+- **GIVEN** a phone showing the explorer tab, opened from the terminal, with `INDICE.md` selected and its preview shown
 - **WHEN** the owner presses the back button twice
-- **THEN** the first press closes the preview, and the second shows the terminal
+- **THEN** the first press closes the preview, and the second closes the explorer tab and shows the terminal
+
+### Requirement: A tab with changes not saved stays open on back
+
+The phone's back button SHALL NOT close a tab whose file has changes not saved: it SHALL show where the tab was opened from and leave the tab in the row, with its mark of changes not saved, so nothing written is lost.
+
+#### Scenario: Back from a file being edited
+
+- **GIVEN** a phone showing `plan.md`, opened from the terminal, with changes not saved
+- **WHEN** the owner presses the back button
+- **THEN** the terminal shows, and the row still holds «plan.md» with its mark, its changes kept
 
 ### Requirement: Each window keeps its own tabs
 

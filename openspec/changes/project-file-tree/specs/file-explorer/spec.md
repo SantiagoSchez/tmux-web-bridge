@@ -121,4 +121,4 @@ Ajustes › Carpetas and «Nueva carpeta» SHALL browse the machine with the fil
 
 **Reason**: The explorer opens in a tab of the window instead of a screen of the file viewer's stack of sheets.
 
-**Migration**: «Closing a tab» and «The phone's back button goes back to the terminal» of `window-tabs`, which closes the explorer's preview first.
+**Migration**: «Closing a tab» and «The phone's back button closes the tab and goes back to where it was opened» of `window-tabs`, which closes the explorer's preview first.

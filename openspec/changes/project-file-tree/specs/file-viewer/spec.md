@@ -48,13 +48,13 @@ In the tree of «Ficheros cambiados», a folder whose only content is one folder
 
 ### Requirement: The tree of changed files shows a line per level
 
-In the tree of «Ficheros cambiados», the rows under an unfolded folder SHALL show a vertical line for each level, as the project tree's do.
+In the tree of «Ficheros cambiados», lines SHALL join each row to its folder as in the project tree: a vertical line down from the folder's arrow, unbroken, a horizontal line to each row, and the vertical line ending at the folder's last row.
 
 #### Scenario: Nested folders
 
 - **GIVEN** the tree of «Ficheros cambiados» with `server/src/app.ts` and `server/src/routes/files.ts` changed
 - **WHEN** the owner looks at the row of `files.ts`
-- **THEN** it shows two vertical lines, one under `server/src` and one under `routes`
+- **THEN** a horizontal line joins it to the vertical line from the arrow of `routes`, and the line from the arrow of `server/src` runs beside it only when `server/src` has a row after `routes`
 
 ### Requirement: The changed files show in compact rows
 
@@ -116,7 +116,7 @@ A text file's tab, a Markdown or HTML file's text view and the explorer's previe
 
 **Reason**: The file viewer has no sheets left: what it showed in sheets opens in the window's tabs.
 
-**Migration**: «Closing a tab» and «The phone's back button goes back to the terminal» of `window-tabs`.
+**Migration**: «Closing a tab» and «The phone's back button closes the tab and goes back to where it was opened» of `window-tabs`.
 
 ### Requirement: Only the sheet on top can be used
 

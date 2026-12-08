@@ -140,6 +140,18 @@
   - Checked on 2026-12-08 in a headless Chrome started with a coarse pointer and no hover, at 390×844: the «+» of `docs` is 44×44 px and shown without hover, its folder row 44 px and a file row 40 px; it asks «En ~/shop/docs» and creates `docs/touch.md`. At 1280×800 the folder rows are 30 px, the «+» 28 px.
 - [x] 12c.4 Commit the group with `/ka:commit` once `pnpm --filter server test`, `pnpm --filter server typecheck` and `pnpm --filter web typecheck` pass.
 
+## 12d. Panel: changes after the owner's second trial
+
+- [x] 12d.1 Write the failing tests in a new `server/src/tab-back.test.ts` of a pure `backTarget` in `shared/window-tabs.ts` (where a tab goes back to and how many steps its chain counts, from `from` links): a tab opened from another, the chain through two tabs, a link to a closed tab, a drawer at the end, and that re-opening a tab never makes a loop (`linkFrom`). Run `pnpm --filter server test` and see them fail.
+  - Seen failing: `tab-back.test.ts` (no `backTarget` in `shared/window-tabs.ts`); 5 tests pass after 12d.2.
+- [x] 12d.2 Implement design D17's back: `from` on `Tab`, set by `openTab` and `openInTab` through `linkFrom`; `leaveTab` in `windowTabs.ts`; `backButton.ts` counts the chain and `closeTop` calls `leaveTab`; the tests of 12d.1 pass.
+  - `Tab.from`, set by `openTab` (default: the tab shown) and `openInTab` (a drawer open, or the terminal when the window was not open), kept through `linkFrom`; `leaveTab` and `shownTabSteps` in `windowTabs.ts`; `backButton.ts` counts `shownTabSteps()` and `closeTop` calls `leaveTab`.
+- [x] 12d.3 Implement design D17's tree lines: `tree-node` and `tree-branch` in `ProjectTree.tsx` and in the tree of `Files.tsx`, the CSS of the lines, and the gradient of `.ptree-row` gone.
+  - `li.tree-node` with `--depth` and nested `ul.tree-branch` in both trees; `::before` and `::after` draw the lines, the first node's line starting under its folder's arrow (`--branch-top`); the gradient is gone.
+- [x] 12d.4 Check by hand on the test hub, with a coarse pointer at 390×844 and at 1280×800: back from a file opened from a diff, from a diff, from «Ficheros cambiados», from a file of the tree (the drawer opens on «Archivos»), and from an edited file (it stays, with its mark); the lines of both trees, unbroken across folder rows with their «+», ending at the last row, and a horizontal line to each row.
+  - Checked on 2026-12-08 on the isolated hub, with real taps and the browser's back in a headless Chrome with a coarse pointer at 390×844: `README.md` from the tree, back closes it and opens the drawer on «Archivos», back again closes the drawer; «Ficheros cambiados» from the header, the diff of `src/app.ts`, «Ver el fichero»: three backs show the diff, «Ficheros cambiados» and the terminal, each tab closed; `LICENSE` edited and not saved: back leaves it in the row with ●, the drawer opens. The lines of both trees run unbroken across the 44 px folder rows, start under each folder's arrow, reach each row's arrow, status or icon, and end at the last row; at 1280×800 the same, checked at 3× zoom.
+- [ ] 12d.5 Commit the group with `/ka:commit` once `pnpm --filter server test`, `pnpm --filter server typecheck` and `pnpm --filter web typecheck` pass.
+
 ## 13. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
 

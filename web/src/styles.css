@@ -5195,9 +5195,7 @@ textarea.text-input {
   margin: 0;
   padding: 0;
 }
-/* A folder or a file, indented by its depth; a chevron turned down while the folder is unfolded.
-   A vertical line per level runs under each unfolded folder's chevron (11px, then every 14px):
-   one line of a repeating gradient per level, as wide as the indent, so the markup has none. */
+/* A folder or a file, indented by its depth; a chevron turned down while the folder is unfolded. */
 .ptree-row {
   width: 100%;
   display: flex;
@@ -5208,10 +5206,61 @@ textarea.text-input {
   border-radius: 6px;
   text-align: left;
   font-size: 13.5px;
-  background-image: repeating-linear-gradient(to right, var(--surface1) 0 1px, transparent 1px 14px);
-  background-repeat: no-repeat;
-  background-position: 11px 0;
-  background-size: calc(var(--depth, 0) * 14px) 100%;
+}
+/* The lines of a tree (the project tree, the tree of «Ficheros cambiados»), as the `tree` command
+   draws them. Each node of a nested list (li.tree-node in ul.tree-branch) draws, at its parent's
+   arrow, a vertical line from its top to its bottom, so it runs on through the node's own rows to
+   its next sibling, and only down to its row's middle when it is the last; and a horizontal line
+   from there to its row's arrow, status or icon. --tree-mid is the middle of its first row. The
+   first node's line starts up under its folder's arrow: --branch-top, worked out on the list,
+   reads the folder's --tree-mid there (6px: half the arrow). */
+.tree-node {
+  position: relative;
+  --tree-mid: 15px;
+  --tree-arm: 9px;
+  --line-top: 0px;
+}
+.tree-branch {
+  --branch-top: calc(6px - var(--tree-mid));
+}
+.tree-branch > .tree-node:first-child {
+  --line-top: var(--branch-top);
+}
+.tree-branch > .tree-node::before,
+.tree-branch > .tree-node::after {
+  content: '';
+  position: absolute;
+  left: calc(11px + (var(--depth, 1) - 1) * 14px);
+  pointer-events: none;
+}
+.tree-branch > .tree-node::before {
+  top: var(--line-top);
+  bottom: 0;
+  border-left: 1px solid var(--surface1);
+}
+.tree-branch > .tree-node:last-child::before {
+  bottom: auto;
+  height: calc(var(--tree-mid) - var(--line-top));
+}
+.tree-branch > .tree-node::after {
+  top: var(--tree-mid);
+  width: var(--tree-arm);
+  border-top: 1px solid var(--surface1);
+}
+/* A file of the project tree has an empty arrow's place: its line goes across it to the icon. */
+.tree-node:has(> .ptree-row > .ptree-chevron:empty) {
+  --tree-arm: 23px;
+}
+.ptree-note.tree-node {
+  --tree-mid: 13px;
+}
+@media (pointer: coarse) {
+  .tree-node {
+    --tree-mid: 20px;
+  }
+  .tree-node:has(> .ptree-folder) {
+    --tree-mid: 22px;
+  }
 }
 @media (pointer: coarse) {
   .ptree-row {

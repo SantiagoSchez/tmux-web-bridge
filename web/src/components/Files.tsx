@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { FileCreated, FileNew, FilePage, FileRef, FileSave, FileSaved, FilesError, FileTrashed, GitChange, GitChanges, GitDiffMode, GitStat, HostInfo, WindowInfo } from '../../../shared/types';
+import type { TabFrom } from '../../../shared/window-tabs';
 import { newFileName, textForm } from '../../../shared/files-edit';
 import type { Editor } from '../codemirror';
 import { fileType, isHtml } from '../../../shared/file-types';
@@ -25,16 +26,19 @@ import { FileTypeIcon, IconChevronRight, IconFileDiff, IconFileTree, IconFolder,
 /**
  * Shows what is opened in a tab of its window, opening the window when another page is shown
  * (a window's menu in the list, the grid). Opened from a drawer on the phone (the project tree,
- * a window's menu), the drawer closes so the tab is seen. The terminal lets go of the focus.
+ * a window's menu), the drawer closes so the tab is seen, and the back button opens it again.
+ * The terminal lets go of the focus.
  */
 function openInTab(origin: FileOrigin, screen: FileScreen): void {
   if (!origin.window) return;
   (document.activeElement as HTMLElement | null)?.blur?.();
   const r = route.value;
-  if (r.name !== 'window' || r.host !== origin.host || r.window !== origin.window) openWindow(origin.host, origin.window, origin.pane ?? null);
+  const here = r.name === 'window' && r.host === origin.host && r.window === origin.window;
+  const from: TabFrom | null | undefined = scratchpadsOpen.value ? { drawer: 'pads' } : drawerOpen.value ? { drawer: 'list' } : here ? undefined : null;
+  if (!here) openWindow(origin.host, origin.window, origin.pane ?? null);
   scratchpadsOpen.value = false;
   drawerOpen.value = false;
-  openTab(origin, screen);
+  openTab(origin, screen, from);
 }
 
 export function openFile(origin: FileOrigin, path: string, line?: number): void {
@@ -659,7 +663,7 @@ function ChangesNodes(props: { nodes: ChangesNode[]; depth: number; open: (f: Gi
       {nodes.map((n) => {
         if (n.kind === 'file') {
           return (
-            <li key={`f:${n.change.path}`}>
+            <li key={`f:${n.change.path}`} class="tree-node" style={{ '--depth': depth }}>
               <ChangeButton f={n.change} open={open} depth={depth} hint={n.change.from ? `antes ${n.change.from}` : undefined} />
             </li>
           );
@@ -667,7 +671,7 @@ function ChangesNodes(props: { nodes: ChangesNode[]; depth: number; open: (f: Gi
         const folded = props.folded.includes(n.path);
         const toggle = () => props.toggle(n.path);
         return (
-          <li key={`d:${n.path}`}>
+          <li key={`d:${n.path}`} class="tree-node" style={{ '--depth': depth }}>
             <button class="ptree-row changes-row" style={{ '--depth': depth }} aria-expanded={!folded} onClick={toggle}>
               <span class={`ptree-chevron ${folded ? '' : 'open'}`} aria-hidden="true">
                 <IconChevronRight />
@@ -684,7 +688,7 @@ function ChangesNodes(props: { nodes: ChangesNode[]; depth: number; open: (f: Gi
               </span>
             </button>
             {!folded && (
-              <ul class="menu" role="group" aria-label={n.name}>
+              <ul class="menu tree-branch" role="group" aria-label={n.name}>
                 <ChangesNodes {...props} nodes={n.children} depth={depth + 1} />
               </ul>
             )}

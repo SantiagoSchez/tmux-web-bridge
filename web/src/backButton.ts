@@ -1,6 +1,6 @@
 import { effect } from '@preact/signals';
 import { isDesktop } from './prefs';
-import { closeExplorerPreview, explorerPreviews, shownTab, showTab } from './windowTabs';
+import { closeExplorerPreview, explorerPreviews, leaveTab, shownTab, shownTabSteps } from './windowTabs';
 import { dialog, dialogStep, drawerOpen, paletteOpen, scratchpadsOpen, settingsTab, sheet, taskLayer } from './state';
 
 // The phone's back button closes what is open on top (a dialog, a menu, a sheet, a
@@ -20,14 +20,15 @@ import { dialog, dialogStep, drawerOpen, paletteOpen, scratchpadsOpen, settingsT
 
 /**
  * Open layers, each with its own entry: the settings on the phone count a section apart,
- * the open window one while a tab other than its own shows (closing it shows the terminal), an explorer's
+ * the open window one per step of the shown tab's way back (itself, the tabs it was opened from, a drawer
+ * at the end: see leaveTab), an explorer's
  * preview one more over the tab, dialog or sheet that holds it, a dialog's step
  * (`dialogStep`) one more over its dialog, and the «Tareas» board's explorer one per step
  * (its boards and repositories, a board's or repository's items, an item whole, an item's form).
  */
 function layers(): number {
   const settingsSection = sheet.value === 'settings' && !!settingsTab.value && !isDesktop.value;
-  const tab = Number(!!shownTab());
+  const tab = shownTabSteps();
   const previews = explorerPreviews.value.length;
   const step = !!dialog.value && !!dialogStep.value;
   const t = taskLayer.value;
@@ -62,7 +63,7 @@ function topOwner(): unknown {
 /**
  * Closes the one on top; an explorer's preview before what holds it, and the settings on
  * the phone go from a section back to their list first. The tab shown is under all the
- * rest: closing it shows the window's own tab, the terminal, and leaves it open.
+ * rest: it closes (or, with changes not saved, stays) and where it was opened from shows.
  */
 function closeTop(): void {
   const owner = topOwner();
@@ -83,7 +84,7 @@ function closeTop(): void {
   else if (drawerOpen.value) drawerOpen.value = false;
   else {
     const shown = shownTab();
-    if (shown) showTab(shown.key, null);
+    if (shown) leaveTab(shown.key, shown.tab.id);
   }
 }
 

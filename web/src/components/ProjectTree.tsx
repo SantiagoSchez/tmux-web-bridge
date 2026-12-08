@@ -85,7 +85,7 @@ function Project({ project }: { project: TreeProject }) {
 function FolderBody({ project, rel, depth }: { project: TreeProject; rel: string; depth: number }) {
   const read = treeOf(project).folders[rel];
   const note = (text: string, cls = 'dim') => (
-    <li class={`ptree-note small ${cls}`} style={{ '--depth': depth }}>
+    <li class={`ptree-note tree-node small ${cls}`} style={{ '--depth': depth }}>
       {text}
     </li>
   );
@@ -113,7 +113,7 @@ function FolderRow(props: RowProps) {
   const open = treeOf(project).unfolded.includes(rel);
   const tip = useRowTip(props);
   return (
-    <li>
+    <li class="tree-node" style={{ '--depth': depth }}>
       {/* The «+» is the row's sibling, never inside its button: a button holds no button. */}
       <div class="ptree-folder">
         <button class={`ptree-row ${row.hidden || row.ignored ? 'dim' : ''}`} style={{ '--depth': depth }} aria-expanded={open} {...tip} onClick={() => toggleFolder(project, rel)}>
@@ -138,7 +138,7 @@ function FolderRow(props: RowProps) {
         </button>
       </div>
       {open && (
-        <ul class="ptree-list" role="group" aria-label={row.name}>
+        <ul class="ptree-list tree-branch" role="group" aria-label={row.name}>
           <FolderBody project={project} rel={rel} depth={depth + 1} />
         </ul>
       )}
@@ -151,7 +151,7 @@ function FileRow(props: RowProps) {
   const { project, rel, row, depth } = props;
   const tip = useRowTip(props);
   return (
-    <li>
+    <li class="tree-node" style={{ '--depth': depth }}>
       <button class={`ptree-row ${row.hidden || row.ignored ? 'dim' : ''}`} style={{ '--depth': depth }} {...tip} onClick={() => openFile(project.origin, absolutePath(project, rel))}>
         <span class="ptree-chevron" aria-hidden="true" />
         <span class="ptree-icon" aria-hidden="true">
