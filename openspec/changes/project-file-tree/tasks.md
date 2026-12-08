@@ -176,7 +176,7 @@
   - Done: `lastPage` in the router keeps the last route as JSON.
 - [x] 12g.2 Check by hand on the phone with a coarse pointer: «Ficheros cambiados», the diff of `app.ts`, «Ver el fichero», three backs: the diff, «Ficheros cambiados», the terminal; the diff from «Ficheros cambiados», the list's drawer opened and closed with back, back: «Ficheros cambiados»; another pane of the window and back: the terminal.
   - Checked on 2026-12-09 with real taps, the browser's back and a coarse pointer at 390×844: from `app.ts` opened from the diff, three backs show the diff, «Ficheros cambiados» and the terminal, each keeping its `from`; with the diff shown, the list's drawer opened and closed by back keeps the diff's `from`, and the next back shows «Ficheros cambiados»; `openWindow` to pane `%9` of the same window drops the `from` and back shows the terminal.
-- [ ] 12g.3 Commit the group with `/ka:commit` once `pnpm --filter server test`, `pnpm --filter server typecheck` and `pnpm --filter web typecheck` pass.
+- [x] 12g.3 Commit the group with `/ka:commit` once `pnpm --filter server test`, `pnpm --filter server typecheck` and `pnpm --filter web typecheck` pass.
 
 ## 13. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
