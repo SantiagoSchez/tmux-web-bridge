@@ -259,6 +259,7 @@
   - at c933eb0: deployed on the hub with the owner's yes (`deploy` run 48127008590, success); before the trial the hub ran the release v1.40.0.
   - at e77e2a1: deployed again with the owner's yes, after the second scope change and its review (`deploy` run 48162329821, success).
   - at acd63b3: deployed on the hub on the owner's yes (run 48176564029, success), after the changes of the trial.
+  - at 49a21d8: deployed on the hub on the owner's yes (run 48186217006, success), after the fixes of the second trial.
 - [ ] 18.2 Ask the owner, with `AskUserQuestion`, who reviews the pull request, and record the answer here; wait for the approval or record that the owner takes it as good.
   - Asked on 2026-12-08: the owner reviews it on the hub; waiting for the approval.
 
