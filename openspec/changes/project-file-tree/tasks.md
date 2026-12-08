@@ -86,19 +86,21 @@
   - Checked on 2026-12-08 as in 6.4: `src` read (`app.ts`) and folded; `src/new.ts` created on the machine; «Volver a mirar», then unfolding `src` shows `app.ts` and `new.ts`. `private` unfolded shows «No tienes permiso para abrir la carpeta ~/shop/private en Prueba»; folded and unfolded again with `/api/dir` slowed in the page, it shows «Cargando…» and then the error again, read anew.
 - [x] 10.2.3 Run `/opsx:verify` again and commit the fix with `/ka:commit` once `pnpm --filter web typecheck` passes.
 - [x] 10.3 Open the pull request with `/ka:commit --pr`.
-- [ ] 10.4 Run `/ka:review-pr` in rounds, recording each with `ka review-rounds record <file> --pr <number>`, until `ka review-rounds gate` passes and the pending suggestions have gone through `ka-evaluator`.
+- [x] 10.4 Run `/ka:review-pr` in rounds, recording each with `ka review-rounds record <file> --pr <number>`, until `ka review-rounds gate` passes and the pending suggestions have gone through `ka-evaluator`.
+  - Round 1 (full, on 7854324) opened R2-01 (REQUIRED, process: task 11.1 left out `file-explorer`), fixed in 3cae052; round 2 (incremental, on 3cae052) resolved it with nothing new, and the gate passed on 3cae052. `ka-evaluator` scored R1-03 3, R2-02 4, R1-04 5 and R1-05 3: none reaches 8, so no follow-up was offered; R1-04 is listed in the pull request's final review comment, the rest and the nitpicks are dropped.
 
 ## 11. Update the feature catalogue
 <!-- ka-step: 7 -->
 
-- [ ] 11.1 Run `/ka:update-features project-file-tree` to write the sections of the `project-tree`, `scratchpads`, `file-viewer` and `file-explorer` capabilities in `docs/FEATURES.md`, the last one for the permission error of «The explorer lists a folder's contents», which `ka features-check` does not flag since the requirement keeps its name.
-- [ ] 11.2 Run `ka features-check --strict` and verify it exits 0.
-- [ ] 11.3 Commit the catalogue with `/ka:commit`.
+- [x] 11.1 Run `/ka:update-features project-file-tree` to write the sections of the `project-tree`, `scratchpads`, `file-viewer` and `file-explorer` capabilities in `docs/FEATURES.md`, the last one for the permission error of «The explorer lists a folder's contents», which `ka features-check` does not flag since the requirement keeps its name.
+- [x] 11.2 Run `ka features-check --strict` and verify it exits 0.
+  - Exit 0: 338 sections verified.
+- [x] 11.3 Commit the catalogue with `/ka:commit`.
 
 ## 12. Green E2E pipeline run
 <!-- ka-step: 8 -->
 
-- [ ] 12.1 The project has no E2E suite; this step does not apply.
+- [x] 12.1 The project has no E2E suite; this step does not apply.
 
 ## 13. Human review
 <!-- ka-step: 9 -->

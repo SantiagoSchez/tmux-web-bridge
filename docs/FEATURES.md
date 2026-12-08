@@ -17,6 +17,7 @@ Las funcionalidades del producto tal y como las ven sus usuarios y el equipo de 
 - [Explorador de archivos](#explorador-de-archivos): recorrer las carpetas y los ficheros de una máquina con su vista previa, desde un enlace, la cabecera de una ventana o los selectores de carpeta.
 - [Límites de uso](#límites-de-uso): de dónde salen los límites de cada cuenta en la franja del panel.
 - [Scratchpads](#scratchpads): las notas para decirle después a Claude y cómo se pegan en un panel.
+- [Archivos del proyecto](#archivos-del-proyecto): las pestañas «Notas» y «Archivos» de la columna derecha y el árbol de las carpetas y los ficheros del proyecto de la ventana abierta.
 - [Atajos](#atajos): los atajos de teclado del panel y la sección de Ajustes que los cambia.
 - [Notificaciones](#notificaciones): cuándo te avisa el panel de una pregunta o de un turno terminado y cuándo se calla porque ya lo estás viendo o porque lo has silenciado.
 - [Foco del terminal](#foco-del-terminal): cuándo el terminal recibe el teclado sin que tengas que hacer clic en él.
@@ -177,6 +178,16 @@ Al cerrar una pantalla del visor, el foco vuelve a lo que la abrió: al fichero 
 
 Cada fila de «Ficheros cambiados» enseña, entre la letra de su estado en git y el nombre, el mismo icono de tipo que le daría el explorador de archivos: `src/app.ts` modificado sale con «M», el icono de código y `app.ts`; `docs/captura.png` nuevo, con «N», el icono de imagen y `captura.png`.
 
+### «Ficheros cambiados» como árbol de carpetas
+<!-- capability: file-viewer; requirement: the-changed-files-show-as-a-tree-on-demand -->
+
+El botón «Ver como árbol» de «Ficheros cambiados» cambia la lista por un árbol de carpetas, y al pulsarlo otra vez vuelve a la lista. Cada dispositivo recuerda cómo lo dejaste, también al recargar; uno que nunca lo ha usado enseña la lista. El árbol tiene los mismos ficheros que la lista, también los que deja el buscador: con `app` escrito, enseña `web/src` con `app.ts` y `server/src` con `app.ts`, sin `styles.css`. Primero van las carpetas y después los ficheros, cada grupo por nombre sin distinguir mayúsculas, y cada fichero conserva la letra de su estado, el icono de su tipo y, si se renombró, su ruta anterior.
+
+### Las carpetas del árbol de cambios se juntan y se pliegan
+<!-- capability: file-viewer; requirement: the-tree-of-changed-files-joins-single-folders-and-folds -->
+
+En el árbol de «Ficheros cambiados», una carpeta que solo contiene otra carpeta se junta con ella en una sola fila: `web/src/components`, con «2» si dentro hay `Files.tsx` y `Tree.tsx`. Cada fila de carpeta dice cuántos ficheros cambiados tiene. Todas las carpetas empiezan desplegadas, y tocar una la pliega o la despliega; plegada, sigue diciendo cuántos ficheros guarda. Lo plegado se mantiene al entrar en el diff de un fichero y volver, y se olvida al abrir «Ficheros cambiados» otra vez.
+
 ### Un HTML se ve como página
 <!-- capability: file-viewer; requirement: an-html-file-opens-rendered -->
 
@@ -247,7 +258,7 @@ El hub rechaza las peticiones a su API que llegan desde otra web, desde otro sub
 ### Qué muestra una carpeta
 <!-- capability: file-explorer; requirement: the-explorer-lists-a-folder-s-contents -->
 
-El explorador de archivos muestra la ruta completa de la carpeta, con `~` para la carpeta personal, y lista primero sus carpetas y después sus ficheros, cada grupo por nombre sin distinguir mayúsculas, con el tamaño de cada fichero («284 MB», «2 KB»). En una carpeta enorme, como una de 18 000 fotogramas, lista las 2000 primeras carpetas y los 2000 primeros ficheros y dice cuántas entradas deja fuera. Una carpeta vacía lo dice, y una que no existe da un error con la ruta y la máquina.
+El explorador de archivos muestra la ruta completa de la carpeta, con `~` para la carpeta personal, y lista primero sus carpetas y después sus ficheros, cada grupo por nombre sin distinguir mayúsculas, con el tamaño de cada fichero («284 MB», «2 KB»). En una carpeta enorme, como una de 18 000 fotogramas, lista las 2000 primeras carpetas y los 2000 primeros ficheros y dice cuántas entradas deja fuera. Una carpeta vacía lo dice, y una que no existe da un error con la ruta y la máquina. Si la carpeta existe pero el usuario de la máquina no tiene permiso para abrirla, como `~/shop/private`, el error dice que no hay permiso para abrirla en esa máquina, no que no exista.
 
 ### El icono de cada fichero
 <!-- capability: file-explorer; requirement: each-file-shows-its-type-s-icon -->
@@ -406,12 +417,59 @@ Cuando la ventana de una nota se cierra, o su máquina deja de responder, su lí
 ### Columna lateral en pantallas anchas
 <!-- capability: scratchpads; requirement: scratchpads-sidebar-on-wide-screens -->
 
-En una pantalla ancha, los scratchpads ocupan una columna a la derecha del panel, en todas las pantallas. La columna se pliega a una tira estrecha con los cinco colores; un clic en un color la despliega en ese scratchpad. El atajo de plegar los scratchpads (⌘. en el Mac y Ctrl+Shift+. en los demás ordenadores, salvo que se cambie en Ajustes › Atajos) la pliega o la despliega, y la descripción emergente de sus botones dice el atajo que tiene ese dispositivo. Cada dispositivo recuerda si la tenía plegada.
+En una pantalla ancha, los scratchpads ocupan la pestaña «Notas» de una columna a la derecha del panel, en todas las pantallas. La columna se pliega a una tira estrecha con los cinco colores; un clic en un color la despliega en «Notas» con ese scratchpad, aunque se plegara en «Archivos». El atajo de plegar los scratchpads (⌘. en el Mac y Ctrl+Shift+. en los demás ordenadores, salvo que se cambie en Ajustes › Atajos) la pliega o la despliega en la pestaña que enseñaba al plegarse, y la descripción emergente de sus botones dice el atajo que tiene ese dispositivo. Cada dispositivo recuerda si la tenía plegada.
 
 ### Cajón en el móvil
 <!-- capability: scratchpads; requirement: scratchpads-drawer-on-phones -->
 
-En el móvil, los scratchpads se abren en un cajón deslizando desde el borde derecho de la pantalla, igual que la lista se abre desde el izquierdo. Sobre una tira que se desplaza de lado, como la barra de teclas, el gesto la desplaza mientras le quede recorrido, y abre el cajón cuando llega al final. Se cierra deslizándolo de vuelta, tocando fuera o con el botón atrás del móvil, sin salir de la página. Al pegar una nota desde el cajón, este se cierra y deja a la vista el terminal con el texto pegado.
+En el móvil, los scratchpads se abren en un cajón deslizando desde el borde derecho de la pantalla, igual que la lista se abre desde el izquierdo. Sobre una tira que se desplaza de lado, como la barra de teclas, el gesto la desplaza mientras le quede recorrido, y abre el cajón cuando llega al final. Se cierra deslizándolo de vuelta, tocando fuera o con el botón atrás del móvil, sin salir de la página. El cajón tiene las mismas pestañas «Notas» y «Archivos» que la columna de una pantalla ancha, con los scratchpads en «Notas», y se abre en la que enseñaba la última vez. Al pegar una nota desde el cajón, este se cierra y deja a la vista el terminal con el texto pegado.
+
+## Archivos del proyecto
+
+### Las pestañas «Notas» y «Archivos»
+<!-- capability: project-tree; requirement: the-right-column-has-a-notas-tab-and-an-archivos-tab -->
+
+La columna derecha, a un lado en una pantalla ancha y en el cajón del móvil, tiene arriba dos pestañas: «Notas», con «Programados» y los scratchpads, y «Archivos», con el árbol del proyecto. Cada pestaña ocupa toda la columna. Cada dispositivo recuerda la última pestaña que enseñó, también al recargar; uno que nunca ha elegido empieza en «Notas».
+
+### El número de notas en la pestaña
+<!-- capability: project-tree; requirement: the-notas-tab-shows-the-total-of-notes -->
+
+El icono de «Notas» son tres círculos con tres de los colores de los scratchpads y, al lado, el número de notas de todos los scratchpads juntos: con 3 notas en el azul y 2 en el verde, «5». Sin ninguna nota salen solo los círculos. El número cambia en cuanto se añade o se borra una nota desde cualquier dispositivo, sin recargar, y un lector de pantalla lee la pestaña como «Notas: 5 notas».
+
+### El proyecto de la ventana abierta
+<!-- capability: project-tree; requirement: the-tree-shows-the-open-window-s-project -->
+
+«Archivos» enseña el árbol de la carpeta del panel elegido de la ventana abierta, la misma que dicen los detalles del panel, con su ruta encima y `~` para la carpeta personal. Con Claude Code trabajando en un worktree, como `~/projects/shop/.claude/worktrees/feature-12-login`, es la carpeta del worktree. Al abrir otra ventana, o elegir otro panel de una ventana dividida, el árbol pasa a su carpeta. Sin ninguna ventana abierta, la pestaña dice que hay que abrir una para ver los archivos de su proyecto.
+
+### Desplegar carpetas
+<!-- capability: project-tree; requirement: folders-unfold-in-place -->
+
+El árbol lista primero las carpetas y después los ficheros de cada carpeta, cada grupo por nombre sin distinguir mayúsculas, y cada fichero con el icono de su tipo. Tocar una carpeta la despliega debajo de ella, con sangría, y tocarla otra vez la pliega.
+
+### Cada carpeta se lee al desplegarla
+<!-- capability: project-tree; requirement: a-folder-is-read-when-it-first-unfolds -->
+
+Una carpeta se lee de la máquina la primera vez que se despliega, con «Cargando…» debajo mientras tanto. Si no se puede leer, como una carpeta que el usuario de la máquina no tiene permiso para abrir, el error sale debajo de ella, y se vuelve a intentar la siguiente vez que se despliega. En una carpeta enorme, como una de 18 000 ficheros, lista los 2000 primeros y dice cuántas entradas deja fuera, igual que el explorador de archivos.
+
+### El árbol recuerda cada proyecto
+<!-- capability: project-tree; requirement: the-tree-keeps-what-was-unfolded-for-each-project -->
+
+Mientras el panel sigue abierto, el árbol recuerda de cada proyecto qué carpetas estaban desplegadas y hasta dónde estaba desplazado: al volver a una ventana de ese proyecto sale como se dejó, sin «Cargando…». El botón «Volver a mirar» lee otra vez todas las carpetas desplegadas del proyecto, así que un fichero creado entretanto en la máquina aparece, y una carpeta que ya no existe desaparece del árbol. Una carpeta plegada que ya se había leído se lee otra vez al desplegarla después de «Volver a mirar».
+
+### Ocultos e ignorados
+<!-- capability: project-tree; requirement: the-tree-hides-ignored-and-hidden-entries-until-asked -->
+
+El árbol deja fuera las carpetas y los ficheros que ignora el repositorio git del proyecto, como `node_modules`, `dist` o un `debug.log` cuando el `.gitignore` tiene `*.log`, y los que empiezan por `.`, como `.git` o `.env`. El interruptor «Mostrar ocultos» los enseña también, atenuados, y cada dispositivo lo recuerda al recargar. Fuera de un repositorio git solo se dejan fuera los que empiezan por `.`.
+
+### Abrir un fichero del árbol
+<!-- capability: project-tree; requirement: a-file-of-the-tree-opens-in-the-file-viewer -->
+
+Tocar un fichero del árbol lo abre en el visor de ficheros, igual que un fichero abierto desde el terminal: un `README.md` sale renderizado y una imagen se ve, con «Abrir aparte» para llevarlo a una pestaña del navegador y «Descargar» para lo que el visor no sabe enseñar. Al cerrar el visor, el árbol sigue como estaba, con sus carpetas desplegadas y en el mismo punto. En el móvil el cajón se queda abierto debajo del visor: el botón atrás cierra primero el visor y, a la segunda, el cajón.
+
+### La tira plegada abre los archivos
+<!-- capability: project-tree; requirement: the-folded-column-opens-on-the-files -->
+
+En una pantalla ancha, la tira de la columna derecha plegada tiene, debajo de los colores de los scratchpads, un botón «Archivos» que despliega la columna directamente en el árbol del proyecto.
 
 ## Atajos
 
