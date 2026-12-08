@@ -105,7 +105,8 @@
 ## 13. Human review
 <!-- ka-step: 9 -->
 
-- [ ] 13.1 Run the before-human-review action `Deploy the branch on the hub` (`ka scope` says whether it applies).
+- [x] 13.1 Run the before-human-review action `Deploy the branch on the hub` (`ka scope` says whether it applies).
+  - at c933eb0: deployed on the hub with the owner's yes (`deploy` run 48127008590, success); before the trial the hub ran the release v1.40.0.
 - [ ] 13.2 Ask the owner, with `AskUserQuestion`, who reviews the pull request, and record the answer here; wait for the approval or record that the owner takes it as good.
 
 ## 14. features-check before the archive
