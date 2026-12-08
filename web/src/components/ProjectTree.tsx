@@ -114,15 +114,29 @@ function FolderRow(props: RowProps) {
   const tip = useRowTip(props);
   return (
     <li>
-      <button class={`ptree-row ${row.hidden || row.ignored ? 'dim' : ''}`} style={{ '--depth': depth }} aria-expanded={open} {...tip} onClick={() => toggleFolder(project, rel)}>
-        <span class={`ptree-chevron ${open ? 'open' : ''}`} aria-hidden="true">
-          <IconChevronRight />
-        </span>
-        <span class="ptree-icon" aria-hidden="true">
-          <IconFolder />
-        </span>
-        <span class="ptree-name">{row.name}</span>
-      </button>
+      {/* The «+» is the row's sibling, never inside its button: a button holds no button. */}
+      <div class="ptree-folder">
+        <button class={`ptree-row ${row.hidden || row.ignored ? 'dim' : ''}`} style={{ '--depth': depth }} aria-expanded={open} {...tip} onClick={() => toggleFolder(project, rel)}>
+          <span class={`ptree-chevron ${open ? 'open' : ''}`} aria-hidden="true">
+            <IconChevronRight />
+          </span>
+          <span class="ptree-icon" aria-hidden="true">
+            <IconFolder />
+          </span>
+          <span class="ptree-name">{row.name}</span>
+        </button>
+        <button
+          class="icon-btn ptree-new"
+          aria-label={`Nuevo fichero en ${rel}`}
+          title={`Nuevo fichero en ${rel}`}
+          onClick={() => {
+            const dir = absolutePath(project, rel);
+            askNewFile(project.origin, dir, dir);
+          }}
+        >
+          <IconNewFile />
+        </button>
+      </div>
       {open && (
         <ul class="ptree-list" role="group" aria-label={row.name}>
           <FolderBody project={project} rel={rel} depth={depth + 1} />

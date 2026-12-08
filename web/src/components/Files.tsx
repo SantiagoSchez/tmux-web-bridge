@@ -628,20 +628,21 @@ export function ChangesView({ tab, mode: start }: { tabKey: string; tab: Tab; mo
   );
 }
 
-/** A changed file: its status, its type's icon, its name and the line under it; it opens its diff. */
-function ChangeButton({ f, open, hint, depth }: { f: GitChange; open: (f: GitChange) => void; hint?: string; depth?: number }) {
+/**
+ * A changed file, in a row of the project tree's height: its status, its type's icon, its name
+ * and, dimmed on the same line, its folder or former path; it opens its diff.
+ */
+function ChangeButton({ f, open, hint, depth = 0 }: { f: GitChange; open: (f: GitChange) => void; hint?: string; depth?: number }) {
   return (
-    <button class={`menu-item ${depth !== undefined ? 'changes-node' : ''}`} style={depth !== undefined ? { '--depth': depth } : undefined} onClick={() => open(f)}>
+    <button class="ptree-row changes-row" style={{ '--depth': depth }} title={f.path} onClick={() => open(f)}>
       <span class={`git-badge git-${f.status === '?' ? 'u' : f.status.toLowerCase()}`} title={STATUS[f.status]}>
         {f.status === '?' ? 'N' : f.status}
       </span>
-      <span class="menu-icon" aria-hidden="true">
+      <span class="ptree-icon" aria-hidden="true">
         <FileTypeIcon name={f.path} />
       </span>
-      <span class="project-text">
-        <span class="project-name">{f.path.slice(f.path.lastIndexOf('/') + 1)}</span>
-        {hint && <span class="project-hint">{hint}</span>}
-      </span>
+      <span class="ptree-name">{f.path.slice(f.path.lastIndexOf('/') + 1)}</span>
+      {hint && <span class="changes-hint">{hint}</span>}
     </button>
   );
 }
@@ -667,14 +668,14 @@ function ChangesNodes(props: { nodes: ChangesNode[]; depth: number; open: (f: Gi
         const toggle = () => props.toggle(n.path);
         return (
           <li key={`d:${n.path}`}>
-            <button class="menu-item changes-node changes-folder" style={{ '--depth': depth }} aria-expanded={!folded} onClick={toggle}>
+            <button class="ptree-row changes-row" style={{ '--depth': depth }} aria-expanded={!folded} onClick={toggle}>
               <span class={`ptree-chevron ${folded ? '' : 'open'}`} aria-hidden="true">
                 <IconChevronRight />
               </span>
-              <span class="menu-icon" aria-hidden="true">
+              <span class="ptree-icon" aria-hidden="true">
                 <IconFolder />
               </span>
-              <span class="project-name">{n.name}</span>
+              <span class="ptree-name">{n.name}</span>
               <span class="changes-count dim small" aria-hidden="true">
                 {n.count}
               </span>

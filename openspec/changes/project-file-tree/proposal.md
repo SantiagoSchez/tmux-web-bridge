@@ -20,6 +20,7 @@ Trying the tree on the hub, the owner asked for more in the same change. Every f
 - The window header loses its folder button. The explorer still opens from a folder link, a folder opened as a file and the folder pickers, whose preview loses «Abrir».
 - Text files (a file's tab, the text view of Markdown and HTML, the explorer's preview) show with syntax highlighting by their type and line numbers, with an «Ajustar líneas» switch remembered per device.
 - A text file shown whole can be edited in its tab and saved to its machine; saving refuses a file changed on the machine meanwhile, offering to reload it or overwrite it. «Nuevo fichero» in the project tree and the explorer creates a file. «Borrar» in a file's tab moves the file to its machine's trash, after a confirmation.
+- After the owner's trial: the window's own tab is named «tmux»; each folder of the project tree has a «+» for «Nuevo fichero» inside it; Ctrl+Tab and Ctrl+Shift+Tab move between a window's tabs, changeable in Ajustes › Atajos; the rows of «Ficheros cambiados» are as compact as the project tree's; both trees draw a line per level under an unfolded folder.
 - The hub's folder listing (`GET /api/dir`, `DirListing`) says which of the entries it lists the folder's git repository ignores, in a new optional field. The explorer keeps listing them as it does.
 
 ## Capabilities
@@ -37,6 +38,7 @@ Trying the tree on the hub, the owner asked for more in the same change. Every f
 - `file-explorer`: «The explorer lists a folder's contents» says that a folder the machine's user cannot open shows that error; the preview's «Abrir» opens a tab and the pickers' preview has none; the header's folder button and the back-one-screen requirement are removed.
 - `change-progress`: «The open window's header fits its width» no longer has a folder button, and «Ficheros cambiados» on a phone is a tab.
 - `worktree-base`: the branch picked in «Ficheros cambiados» lasts while its tab stays open.
+- `keyboard-shortcuts`: «The panel's shortcuts and their defaults» gains the next and previous tab of the window (Ctrl+Tab and Ctrl+Shift+Tab), and loses the file viewer from the layers the board's shortcut waits for.
 
 ## Impact
 

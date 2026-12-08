@@ -4954,15 +4954,23 @@ textarea.text-input {
 .changes-found {
   padding: 4px 4px 8px;
 }
-/* The tree of «Ficheros cambiados»: each row indented by its depth; a folder's chevron where a file has its status. */
-.changes-node {
-  padding-left: calc(8px + var(--depth, 0) * 16px);
+/* The rows of «Ficheros cambiados», list and tree, are the project tree's (.ptree-row): its height,
+   its indent and its lines. A file's status takes the place of a folder's chevron. */
+.changes-row .git-badge {
+  width: 18px;
+  height: 18px;
+  font-size: 11px;
+  border-radius: 4px;
 }
-.changes-folder {
-  min-height: 40px;
-}
-.changes-folder .ptree-chevron {
-  width: 24px;
+.changes-hint {
+  min-width: 0;
+  margin-left: 4px;
+  flex-shrink: 1000;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--overlay1);
+  font-size: 12px;
 }
 .changes-count {
   margin-left: auto;
@@ -5187,7 +5195,9 @@ textarea.text-input {
   margin: 0;
   padding: 0;
 }
-/* A folder or a file, indented by its depth; a chevron turned down while the folder is unfolded. */
+/* A folder or a file, indented by its depth; a chevron turned down while the folder is unfolded.
+   A vertical line per level runs under each unfolded folder's chevron (11px, then every 14px):
+   one line of a repeating gradient per level, as wide as the indent, so the markup has none. */
 .ptree-row {
   width: 100%;
   display: flex;
@@ -5198,6 +5208,10 @@ textarea.text-input {
   border-radius: 6px;
   text-align: left;
   font-size: 13.5px;
+  background-image: repeating-linear-gradient(to right, var(--surface1) 0 1px, transparent 1px 14px);
+  background-repeat: no-repeat;
+  background-position: 11px 0;
+  background-size: calc(var(--depth, 0) * 14px) 100%;
 }
 @media (pointer: coarse) {
   .ptree-row {
@@ -5206,7 +5220,34 @@ textarea.text-input {
 }
 .ptree-row:hover,
 .ptree-row:active {
-  background: var(--surface0);
+  background-color: var(--surface0);
+}
+/* A folder row and its «Nuevo fichero»: shown on hover or focus with a mouse, always to a finger. */
+.ptree-folder {
+  display: flex;
+  align-items: center;
+}
+.ptree-folder > .ptree-row {
+  flex: 1;
+  min-width: 0;
+}
+.ptree-new {
+  flex: none;
+  width: 28px;
+  height: 28px;
+}
+.ptree-new svg {
+  width: 16px;
+  height: 16px;
+}
+@media (pointer: fine) {
+  .ptree-new {
+    opacity: 0;
+  }
+  .ptree-folder:hover .ptree-new,
+  .ptree-folder:focus-within .ptree-new {
+    opacity: 1;
+  }
 }
 .ptree-row.dim {
   color: var(--overlay1);

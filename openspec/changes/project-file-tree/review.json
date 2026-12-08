@@ -9,6 +9,11 @@
         "reason": "Owner's trial feedback widens the scope: remove the window's folder button, wrap the tree's root path, line-wrap toggle and syntax highlighting for text files, and editing, creating and trashing text files",
         "at": "2026-12-08T19:36:15.940Z",
         "afterRound": 3
+      },
+      {
+        "reason": "Scope change after the owner's hub trial on 2026-12-08: the terminal tab named tmux, a + per folder of the project tree for «Nuevo fichero», Ctrl+Tab / Ctrl+Shift+Tab between a window's tabs (configurable), compact rows in «Ficheros cambiados», indent guides in the trees",
+        "at": "2026-12-08T21:29:09.769Z",
+        "afterRound": 6
       }
     ]
   },

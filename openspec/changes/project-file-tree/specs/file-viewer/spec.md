@@ -46,6 +46,26 @@ In the tree of «Ficheros cambiados», a folder whose only content is one folder
 - **WHEN** the owner opens the diff of `web/src/app.ts` and goes back to the tab «Ficheros cambiados»
 - **THEN** `server/src` is still folded
 
+### Requirement: The tree of changed files shows a line per level
+
+In the tree of «Ficheros cambiados», the rows under an unfolded folder SHALL show a vertical line for each level, as the project tree's do.
+
+#### Scenario: Nested folders
+
+- **GIVEN** the tree of «Ficheros cambiados» with `server/src/app.ts` and `server/src/routes/files.ts` changed
+- **WHEN** the owner looks at the row of `files.ts`
+- **THEN** it shows two vertical lines, one under `server/src` and one under `routes`
+
+### Requirement: The changed files show in compact rows
+
+The rows of «Ficheros cambiados», in its list and in its tree, SHALL be as tall as the rows of the project tree: on a computer each row SHALL take the height of one line of text and a small margin, and on a touch screen the height a finger needs, no more.
+
+#### Scenario: Many changed files on a computer
+
+- **GIVEN** a window of a computer 800 px tall and 40 changed files
+- **WHEN** the owner opens «Ficheros cambiados»
+- **THEN** each file's row is as tall as a row of the project tree, and more than 20 files show without scrolling
+
 ### Requirement: Text files show highlighted, with their lines wrapped on demand
 
 A text file's tab, a Markdown or HTML file's text view and the explorer's preview of a text file SHALL show the text with line numbers, highlighted by the type its name gives, plain for a name of no known type. An «Ajustar líneas» switch SHALL wrap the long lines to the width shown, remembered by each device across reloads and off on a device that never used it. A file opened at a line SHALL show that line marked and in view.

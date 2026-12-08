@@ -1,9 +1,11 @@
 import { effect, signal } from '@preact/signals';
 import { formatShortcut, matchesShortcut, panelShortcut, type PanelShortcutId, type Shortcut } from '../../shared/shortcuts';
 import type { HostInfo } from '../../shared/types';
+import { stepTab } from '../../shared/window-tabs';
 import { isDesktop, prefs, toggleScratchpads, toggleSidebar } from './prefs';
 import { closeTasks, openTasks, openWindow, route } from './router';
-import { dialog, findWindow, hosts, paletteOpen, sheet, taskLayer, toast } from './state';
+import { dialog, findWindow, hosts, paletteOpen, sheet, taskLayer, terminalFocus, toast } from './state';
+import { openWindowKey, showTab, windowTabs } from './windowTabs';
 
 /** A Mac (or an iPad with a keyboard): its default shortcuts use ⌘, and they are written with its symbols. */
 export const isMac = /Mac|iPhone|iPad/.test(navigator.platform);
@@ -93,6 +95,25 @@ function hostWindow(host: HostInfo): string | null {
  * terminal (xterm.js) sees the key. None acts while the settings wait for a new
  * combination: this listener runs before the settings' own.
  */
+/**
+ * Shows the next (1) or previous (-1) tab of the open window, round through its own tab, and
+ * gives the focus to the tab shown: the terminal, or the selected tab of the row. Nothing while
+ * a dialog or a sheet is open, or the window has no tab besides its own.
+ */
+function stepWindowTab(step: 1 | -1): void {
+  const key = openWindowKey.value;
+  const tabs = key ? windowTabs.value[key] : undefined;
+  if (!key || !tabs?.tabs.length || dialog.value || sheet.value) return;
+  const next = stepTab(
+    tabs.tabs.map((t) => t.id),
+    tabs.shown,
+    step,
+  );
+  showTab(key, next);
+  if (next === null) terminalFocus.value = { pane: null, at: Date.now() };
+  else requestAnimationFrame(() => document.querySelector<HTMLElement>('.window-tabs [role="tab"][aria-selected="true"]')?.focus({ preventScroll: true }));
+}
+
 export function bindShortcuts(): () => void {
   const claim = (e: KeyboardEvent) => {
     e.preventDefault();
@@ -129,6 +150,12 @@ export function bindShortcuts(): () => void {
       paletteOpen.value = false;
       if (route.value.name === 'tasks') closeTasks();
       else openTasks();
+      return;
+    }
+    const step = matchesShortcut(e, shortcutOf('nextTab')) ? 1 : matchesShortcut(e, shortcutOf('prevTab')) ? -1 : 0;
+    if (step) {
+      claim(e);
+      stepWindowTab(step);
       return;
     }
     if (!e.ctrlKey || e.metaKey || (e.altKey && !e.shiftKey)) return;

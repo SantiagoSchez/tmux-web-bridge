@@ -121,13 +121,25 @@ Alternatives: comparing the modification time (a second's resolution on some mac
 
 ### D14. «Nuevo fichero» refuses a name that exists
 
-Decision: «Nuevo fichero» in the tree's header and in the explorer's bar opens the panel's `prompt` dialog. `newFileName(name)` in `shared/files-edit.ts` (pure, tested from `server/src/`) refuses an empty name, an absolute path and a `..` part, and normalises `./` and repeated `/`. `POST /api/files/new` (`FileNew`: the machine, the folder and the name) runs `createHostFile()`: `mkdir -p` of the name's folders inside the folder, then `set -C; : > "$name"`, which fails when the name exists; the route answers 409 «Ya existe …» for it and the new path otherwise. The panel opens the file as a tab in edit mode, and reads the folder again: `readFolder` of its folder in the tree (and of each new folder unfolded), the explorer's `reload` when it shows that folder.
+Decision: «Nuevo fichero» in the tree's header, in each folder row of the tree (a «+» after the folder's name, D16) and in the explorer's bar opens the panel's `prompt` dialog, the folder named in its text. `newFileName(name)` in `shared/files-edit.ts` (pure, tested from `server/src/`) refuses an empty name, an absolute path and a `..` part, and normalises `./` and repeated `/`. `POST /api/files/new` (`FileNew`: the machine, the folder and the name) runs `createHostFile()`: `mkdir -p` of the name's folders inside the folder, then `set -C; : > "$name"`, which fails when the name exists; the route answers 409 «Ya existe …» for it and the new path otherwise. The panel opens the file as a tab in edit mode, and reads the folder again: `readFolder` of its folder in the tree (and of each new folder unfolded), the explorer's `reload` when it shows that folder.
 
 ### D15. «Borrar» moves the file to the machine's trash
 
 Decision: «Borrar» in a file's tab bar asks through the panel's `confirm` dialog («¿Mover <nombre> a la papelera de <máquina>?», danger). `POST /api/files/trash` (the file reference) runs `trashHostFile()`: it refuses anything that is not a file (`[ -f ]` without following a link to a folder), then on macOS (`uname` is `Darwin`) moves it into `~/.Trash`; on Linux it runs `gio trash` when `gio` is there and succeeds, and otherwise follows the freedesktop trash layout by hand: `${XDG_DATA_HOME:-~/.local/share}/Trash/files` and `info`, and an `info/<name>.trashinfo` with `Path=` (the absolute path, percent-encoded) and `DeletionDate=` before the `mv`. A name the trash already holds gets « 2», « 3»… before its extension, as Finder names copies. The tab closes; the tree's folder and the explorer are read again as in D14; a toast says where it went.
 
 Alternatives: `rm` (the owner chose the trash); Finder through `osascript` on macOS (asks for an automation permission over SSH).
+
+### D16. Changes after the owner's trial on the hub
+
+Decision: five changes the owner asked for after trying the branch.
+
+- The window's own tab is named «tmux», with `IconTerminal`, and the window's name in its `title`.
+- Each folder row of the project tree gets a «+» button (`IconNewFile`), a sibling of the row's button, never inside it (a button in a button): it calls `askNewFile` with that folder. With a fine pointer it shows while the row is hovered or focused within; on a coarse pointer it is always shown.
+- Two panel shortcuts, `nextTab` («Pestaña siguiente», `ctrl+Tab`) and `prevTab` («Pestaña anterior», `ctrl+shift+Tab`), the same on every system, join `PANEL_SHORTCUTS` in `shared/shortcuts.ts`, so Ajustes › Atajos lists them and refuses clashes as for the others. `stepTab(ids, shown, step)` of a new `shared/window-tabs.ts` (pure, tested from `server/src/`) gives the tab to show, `null` being the window's own, going round both ways. `web/src/shortcuts.ts` handles them like the others, before the terminal: nothing while a dialog or a sheet is open or the window has no other tab; otherwise `showTab` of the open window. Chrome, Firefox and Safari keep Ctrl+Tab for their own tabs in a browser tab and never hand it to the page; an installed app's window may hand it over. The default stays the owner's choice, and Ajustes › Atajos changes it where it does not arrive.
+- The rows of «Ficheros cambiados», list and tree, drop the `menu-item` look for the project tree's row: the project tree's `.ptree-row` itself (30 px, 40 px on a coarse pointer), with `changes-row` for a smaller status badge, and the folder or former path dimmed on the same line instead of a second line.
+- The indent guides: every row with `--depth` draws a vertical line per level in its left padding, as a `repeating-linear-gradient` of one 1 px line every 14 px sized to `--depth` steps, in `--surface1`, so nothing is added to the markup and both trees get them.
+
+Alternatives: a dialog with a folder picker for «Nuevo fichero» (more steps than a «+» on the folder); ⌃⌥→ / ⌃⌥← by default (they arrive everywhere, but the owner chose Ctrl+Tab).
 
 ## Risks / Trade-offs
 

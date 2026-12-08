@@ -8,18 +8,18 @@ The tabs of an open window: its terminal and the files, diffs, changed files and
 
 ### Requirement: Each window has a row of tabs
 
-An open window SHALL show, between its header and its terminal, a row of tabs: the window's own tab, named as the window and showing its terminal, then one tab per file, diff, «Ficheros cambiados» or explorer opened from it, in the order they were opened, each with the icon of what it holds, its name and a ×. The row SHALL show only while the window has a tab besides its own, and SHALL be a tab list whose tabs the arrow keys move between.
+An open window SHALL show, between its header and its terminal, a row of tabs: the window's own tab, named «tmux» with a terminal's icon, the window's name in its tooltip, and showing its terminal, then one tab per file, diff, «Ficheros cambiados» or explorer opened from it, in the order they were opened, each with the icon of what it holds, its name and a ×. The row SHALL show only while the window has a tab besides its own, and SHALL be a tab list whose tabs the arrow keys move between.
 
 #### Scenario: A file opened from the terminal
 
 - **GIVEN** the window «shop» with no tab besides its own
 - **WHEN** the owner taps `docs/plan.md` in its terminal
-- **THEN** a row of tabs shows «shop» and «plan.md», and «plan.md» shows the file rendered where the terminal was
+- **THEN** a row of tabs shows «tmux» and «plan.md», and «plan.md» shows the file rendered where the terminal was
 
 #### Scenario: Back to the terminal
 
 - **GIVEN** the window «shop» showing its tab «plan.md»
-- **WHEN** the owner taps the tab «shop»
+- **WHEN** the owner taps the tab «tmux»
 - **THEN** the terminal shows as it was, and «plan.md» stays in the row
 
 #### Scenario: No other tab
@@ -84,13 +84,13 @@ The × of a tab, and a click on it with the middle button on a computer, SHALL c
 
 #### Scenario: Closing the tab shown
 
-- **GIVEN** the tabs «shop», «Ficheros cambiados» and the diff of `app.ts`, the diff shown
+- **GIVEN** the window «shop» with the tabs «tmux», «Ficheros cambiados» and the diff of `app.ts`, the diff shown
 - **WHEN** the owner taps the diff's ×
 - **THEN** the diff's tab is gone and «Ficheros cambiados» shows
 
 #### Scenario: Closing another tab
 
-- **GIVEN** the tabs «shop», «plan.md» and «README.md», «README.md» shown
+- **GIVEN** the window «shop» with the tabs «tmux», «plan.md» and «README.md», «README.md» shown
 - **WHEN** the owner taps the × of «plan.md»
 - **THEN** «plan.md» is gone and «README.md» stays shown
 
@@ -135,3 +135,31 @@ When the tabs do not fit in the window's width, the row SHALL scroll sideways, w
 - **GIVEN** a phone 390 px wide with the window «shop» and six files open as tabs
 - **WHEN** the owner opens a seventh file
 - **THEN** the row scrolls so that the seventh tab is in view, and the page does not scroll sideways
+
+### Requirement: The keyboard moves between a window's tabs
+
+With a window's tabs shown, Ctrl+Tab SHALL show the next tab of the open window and Ctrl+Shift+Tab the previous one, from the last tab to «tmux» and from «tmux» to the last, whether the terminal or a tab has the focus, before the terminal sees the key. Both SHALL do nothing while a dialog or a sheet is open, and while the window has no tab besides its own. Both SHALL be panel shortcuts the owner can change in Ajustes › Atajos.
+
+#### Scenario: From the terminal to the next tab
+
+- **GIVEN** the window «shop» with the tabs «tmux», «plan.md» and «README.md», its terminal shown and focused
+- **WHEN** the owner presses Ctrl+Tab
+- **THEN** «plan.md» shows, and nothing is typed into the terminal
+
+#### Scenario: Round from the last tab
+
+- **GIVEN** the same tabs with «README.md» shown
+- **WHEN** the owner presses Ctrl+Tab
+- **THEN** «tmux» shows the terminal
+
+#### Scenario: The previous tab
+
+- **GIVEN** the same tabs with «tmux» shown
+- **WHEN** the owner presses Ctrl+Shift+Tab
+- **THEN** «README.md» shows
+
+#### Scenario: A window with no other tab
+
+- **GIVEN** the window «blog» with no tab besides its own, its terminal focused
+- **WHEN** the owner presses Ctrl+Tab
+- **THEN** nothing changes and nothing is typed into the terminal

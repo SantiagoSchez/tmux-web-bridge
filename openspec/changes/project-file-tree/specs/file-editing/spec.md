@@ -114,6 +114,16 @@ The project tree's header and the explorer SHALL have «Nuevo fichero», which a
 - **WHEN** the owner taps «Nuevo fichero» and writes `../secret.txt`
 - **THEN** the panel refuses the name and creates nothing
 
+### Requirement: Each folder of the tree has its own «Nuevo fichero»
+
+Each folder row of the project tree SHALL have a «Nuevo fichero» button that asks for a name from that folder, and creates and opens the file as the header's «Nuevo fichero» does. The button SHALL show while the pointer is over the row with a mouse, and always on a touch screen.
+
+#### Scenario: A file in a folder of the tree
+
+- **GIVEN** the project tree of `~/shop` with `docs` unfolded
+- **WHEN** the owner taps the «Nuevo fichero» of the `docs` row and writes `notes.md`
+- **THEN** `~/shop/docs/notes.md` exists and is empty, its tab opens ready to edit, and the tree shows it under `docs`
+
 ### Requirement: A file goes to its machine's trash
 
 A file's tab SHALL have «Borrar», which asks for confirmation naming the file and its machine, and then moves the file to that machine's trash: the user's trash on a Mac, and on Linux the desktop's trash, also when the machine has no desktop running. A file of the same name already in the trash SHALL NOT be overwritten. After it, the tab SHALL close and the project tree and the explorer SHALL stop showing the file. Only files SHALL be moved to the trash, never folders.

@@ -117,6 +117,17 @@
   - Checked on an isolated hub (a Linux machine without `gio`) at 1280×800 and 390×844: «Editar» shows for a script and for `NOTES.md` only in its text view, never for a 2.9 MB log cut at 2 MB; typing marks the tab with ●, its × asks «¿Cerrar deploy.sh?» with «Seguir editando» and «Descartar los cambios», and Ctrl+S saves (the file keeps its mode 755, the mark goes, the toast says it saved); a write by another client meanwhile makes «Guardar» show «Ha cambiado en … desde que lo abriste» and leaves the other version on disk, «Sobrescribir» writes the tab's text, «Recargar» drops the edits and shows the file's text; `/etc/hostname` answers «No tienes permiso para escribir…» and keeps the edits; «Nuevo fichero» in the tree with `docs/notes/ideas.md` creates the empty file and its folders, closes the drawer, opens it ready to edit and the tree lists `docs`; `../secret.txt` is refused, and `README.md` in the explorer answers «Ya existe README.md»; «Borrar» asks «¿Mover notes.txt a la papelera de …?», cancelling keeps the tab, confirming closes it, the file goes to `~/.local/share/Trash/files` with its `.trashinfo` (`Path=` and `DeletionDate=`) and the explorer no longer lists it. A Mac's `~/.Trash` and a Linux desktop's `gio trash` could not be tried here: left for the owner's trial.
 - [x] 12.6 Commit the group with `/ka:commit` once `pnpm --filter web typecheck` passes.
 
+## 12b. Panel: changes after the hub trial
+
+- [x] 12b.1 Write the failing tests: in `server/src/shortcut.test.ts`, the defaults of `nextTab` (`ctrl+Tab`) and `prevTab` (`ctrl+shift+Tab`) on a Mac and elsewhere; in a new `server/src/window-tabs.test.ts`, `stepTab` going forward and back, round both ways, from the window's own tab (`null`) and with a shown id no longer in the list. Run `pnpm --filter server test` and see them fail.
+  - Seen failing: the defaults test (no `nextTab`) and `window-tabs.test.ts` (no `shared/window-tabs.ts`).
+- [x] 12b.2 Implement design D16 in `shared/`: `nextTab` and `prevTab` in `PANEL_SHORTCUTS`, and `stepTab` in `shared/window-tabs.ts`; the tests of 12b.1 pass.
+  - 1055 tests pass.
+- [x] 12b.3 Implement design D16 in the panel: the «tmux» tab with its icon and tooltip; the tab shortcuts in `web/src/shortcuts.ts`; the «+» of each folder row of `ProjectTree.tsx`; the compact rows of «Ficheros cambiados»; the indent guides of both trees.
+- [x] 12b.4 Check by hand as in 5.6, at both widths: the «tmux» tab; Ctrl+Tab and Ctrl+Shift+Tab from the terminal and from a tab, round both ways, doing nothing with a dialog open or no other tab, and changed in Ajustes › Atajos (headless Chrome hands Ctrl+Tab to the page; a real browser tab does not, recorded for the owner); «Nuevo fichero» from the `docs` row; the row heights of «Ficheros cambiados» against the tree's; the lines of nested folders in both trees, in both themes. Record the result here.
+  - Checked on 2026-12-08 on the isolated hub at 1280×800 and 390×844, dark and light: the row shows «tmux» with the terminal icon and «zsh» in its tooltip; from `app.ts`, Ctrl+Tab goes round to «tmux» and gives the terminal the focus, then to `README.md`; Ctrl+Shift+Tab goes back to «tmux» and round to `app.ts`; with the quick note open nothing moves; with the next tab set to Ctrl+Alt+→ in the preferences, Ctrl+Tab does nothing and Ctrl+Alt+→ moves. The «+» of `docs` asks «En ~/shop/docs», creates `docs/from-plus.md`, opens its tab ready to edit and the tree lists it under `docs`. The rows of «Ficheros cambiados», list and tree, are 30 px like the tree's, the folder or former path dimmed on the same line; both trees draw a line per level under `docs`, `src`, `src/components` and `web/src/components`. Headless Chrome reports neither a fine nor a coarse pointer, so the «+» hidden until hover with a mouse, the 40 px rows on a phone, and Ctrl+Tab in a real browser tab (kept by the browser) wait for the owner's trial.
+- [ ] 12b.5 Commit the group with `/ka:commit` once `pnpm --filter server test`, `pnpm --filter server typecheck` and `pnpm --filter web typecheck` pass.
+
 ## 13. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
 
@@ -125,6 +136,7 @@
 - [x] 13.2 web: `pnpm --filter web typecheck` passes.
 - [x] 13.3 Project checks from `ka scope`: `ka features-check` and `ka docs-check` pass, and `pnpm boundaries` passes (the branch changes `server/**`, `web/**` and `shared/**`).
   - `pnpm boundaries`: no violations (265 modules). `ka docs-check` passed once group 14 fixed the reference to `web/src/fileViewer.ts`, and `ka features-check --strict` once group 16 renamed the tree's anchor and wrote the new sections.
+- [ ] 13.4 Run 13.1 to 13.3 again after group 12b and record the results here.
 
 ## 14. Update the documentation and the changelog
 <!-- ka-step: 5 -->
@@ -133,6 +145,7 @@
 - [x] 14.2 Run `/ka:update-docs` for what groups 3 to 12 left out of the standards documents (the right column's tabs and the project tree in `web-standards.md`, `file-tree.ts` and `files-edit.ts` in its list of shared modules tested from `server`; the window's tabs in place of the viewer's sheets, and CodeMirror loaded with `import()`, in `web-standards.md`; the routes that write on a machine, with their version check and stdin, in `server-standards.md`); verify with `ka docs-check`.
 - [x] 14.3 Update the branch's changelog entries with `/ka:changelog`: the window's tabs, the highlighted text with «Ajustar líneas», editing, creating and trashing files, the folded strip, and the header's folder button removed.
 - [x] 14.4 Commit the group with `/ka:commit`.
+- [ ] 14.5 After group 12b: update `README.md` (the «tmux» tab, Ctrl+Tab, the «+» of each folder), `web-standards.md` with `/ka:update-docs` (`shared/window-tabs.ts` among the shared modules tested from `server`, the tab shortcuts) and the changelog entries with `/ka:changelog`; commit with `/ka:commit`.
 
 ## 15. Review loop
 <!-- ka-step: 6 -->
@@ -147,7 +160,7 @@
   - Checked on 2026-12-08 as in 6.4: `src` read (`app.ts`) and folded; `src/new.ts` created on the machine; «Volver a mirar», then unfolding `src` shows `app.ts` and `new.ts`. `private` unfolded shows «No tienes permiso para abrir la carpeta ~/shop/private en Prueba»; folded and unfolded again with `/api/dir` slowed in the page, it shows «Cargando…» and then the error again, read anew.
 - [x] 15.2.3 Run `/opsx:verify` again and commit the fix with `/ka:commit` once `pnpm --filter web typecheck` passes.
 - [x] 15.3 Open the pull request with `/ka:commit --pr`.
-- [x] 15.4 Run `/ka:review-pr` in rounds, recording each with `ka review-rounds record <file> --pr <number>`, until `ka review-rounds gate` passes and the pending suggestions have gone through `ka-evaluator`.
+- [ ] 15.4 Run `/ka:review-pr` in rounds, recording each with `ka review-rounds record <file> --pr <number>`, until `ka review-rounds gate` passes and the pending suggestions have gone through `ka-evaluator`.
   - After the scope change (reset on 2026-12-08): rounds on a new budget, the first one full.
   - Round 1 (full, on 7854324) opened R2-01 (REQUIRED, process: task 11.1 left out `file-explorer`), fixed in 3cae052; round 2 (incremental, on 3cae052) resolved it with nothing new, and the gate passed on 3cae052. `ka-evaluator` scored R1-03 3, R2-02 4, R1-04 5 and R1-05 3: none reaches 8, so no follow-up was offered; R1-04 is listed in the pull request's final review comment, the rest and the nitpicks are dropped.
   - After the second scope change (window tabs, CodeMirror, editing; reset on 2026-12-08): round 1 (full, on 92c77ec) opened R4-01 (CRLF and the byte order mark lost on saving) and R4-02 (D7 and D13 against the code), fixed in 3362e93 (15.4.1 to 15.4.4); round 2 (incremental, on 3362e93) resolved them and opened R5-01 (pasted lines kept their `\n` in a CRLF file), fixed in eeb521b with the nitpick R5-02 (15.4.5 to 15.4.7); round 3 (final, on eeb521b) resolved them with nothing new, and the gate passed on eeb521b. `ka-evaluator` scored R4-03 4 (dropped); R1-04 (5) is listed in the pull request's closing comment; the nitpicks R4-04 and R4-05 are dropped.
@@ -162,6 +175,7 @@
   - Checked on 2026-12-08: `tres\ncuatro\n` pasted at the end of `crlf.txt` (a mark, `uno\r\ndos\r\n`) shows as the lines `tres` and `cuatro`, with no special character drawn; saved, `od -c` shows the mark and `\r\n` after all four lines. Typing `tres`, Enter and `cuatro` (15.4.3) still saves `\r\n`.
 - [x] 15.4.7 Run `/opsx:verify`, then `pnpm --filter server test` and `pnpm --filter web typecheck`, update the catalogue section of the requirement, and commit the fix with `/ka:commit`.
   - `openspec validate --strict` passes; the new scenario maps to `withForm` and its test; the catalogue section «Guardar respeta los finales de línea» names pasted and dropped lines. `pnpm --filter server test` and both typechecks pass.
+- [ ] 15.5 After group 12b (scope change of 2026-12-08, rounds reset): run `/opsx:verify` again and fix what it reports through the artifacts; then 15.4 starts a new budget with a full round.
 
 ## 16. Update the feature catalogue
 <!-- ka-step: 7 -->
@@ -169,6 +183,7 @@
 - [x] 16.1 Run `/ka:update-features project-file-tree` to write the sections of the `project-tree`, `window-tabs`, `file-editing`, `scratchpads`, `file-viewer`, `file-explorer`, `change-progress` and `worktree-base` capabilities in `docs/FEATURES.md`: the new requirements, the renamed ««Abrir» opens the whole file in a tab», the removed ones, and the modified ones `ka features-check` does not flag since they keep their name (the permission error, the preview without «Abrir» in the pickers, the header without the folder button, the branch picked while the tab stays open, the folded strip, the tree's path).
 - [x] 16.2 Run `ka features-check --strict` and verify it exits 0.
 - [x] 16.3 Commit the catalogue with `/ka:commit`.
+- [ ] 16.4 After group 12b: run `/ka:update-features project-file-tree` for the new and changed requirements (`window-tabs`, `keyboard-shortcuts`, `file-editing`, `project-tree`, `file-viewer`), `ka features-check --strict`, and commit with `/ka:commit`.
 
 ## 17. Green E2E pipeline run
 <!-- ka-step: 8 -->

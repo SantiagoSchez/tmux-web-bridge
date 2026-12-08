@@ -4,7 +4,7 @@ import { dialog, terminalFocus } from '../state';
 import { closeTab, editedTabs, openWindowKey, showTab, tabKey, windowTabs, type Tab } from '../windowTabs';
 import { ExplorerView } from './Explorer';
 import { ChangesView, DiffView, FileView } from './Files';
-import { FileTypeIcon, IconClose, IconFileDiff, IconFolder } from './icons';
+import { FileTypeIcon, IconClose, IconFileDiff, IconFolder, IconTerminal } from './icons';
 
 // The window's tabs (windowTabs.ts): the row under its header, and the panels of every tab of
 // every window, all mounted, laid over the open window's body.
@@ -96,8 +96,12 @@ export function WindowTabsRow({ host, window, name }: { host: string; window: st
   return (
     <div class="window-tabs scroll-x" role="tablist" aria-label="Pestañas de la ventana" ref={row} onKeyDown={onKey}>
       <div class={`window-tab ${shown === null ? 'on' : ''}`}>
+        {/* Named «tmux», the window's name in its tooltip: the header already says which window. */}
         <button role="tab" aria-selected={shown === null} tabIndex={shown === null ? 0 : -1} class="window-tab-btn" title={name} onClick={() => showTerminal(key)}>
-          <span class="window-tab-name">{name}</span>
+          <span class="window-tab-icon" aria-hidden="true">
+            <IconTerminal />
+          </span>
+          <span class="window-tab-name">tmux</span>
         </button>
       </div>
       {w.tabs.map((t) => {

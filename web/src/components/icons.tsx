@@ -210,6 +210,13 @@ export const IconNewFile = () => (
     <path d="M14 3v5h5M12 11v6M9 14h6" />
   </Svg>
 );
+/** A terminal: a prompt and a cursor in a screen. The window's own tab, «tmux». */
+export const IconTerminal = () => (
+  <Svg>
+    <rect x="3" y="4" width="18" height="16" rx="2" />
+    <path d="M7 9l3 3-3 3M13 15h4" />
+  </Svg>
+);
 /** «Ajustar líneas»: a line that runs to the edge and comes back under itself. */
 export const IconWrap = () => (
   <Svg>

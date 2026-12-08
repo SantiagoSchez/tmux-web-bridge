@@ -87,7 +87,7 @@ The «Archivos» tab SHALL show the tree of the folder of the open window's sele
 
 ### Requirement: Folders unfold in place
 
-The tree SHALL list each folder's folders and then its files, each group in name order, ignoring letter case, the files with their type's icon. Tapping a folder SHALL unfold it under itself, indented, and tapping it again SHALL fold it.
+The tree SHALL list each folder's folders and then its files, each group in name order, ignoring letter case, the files with their type's icon. Tapping a folder SHALL unfold it under itself, indented, with a vertical line along its rows for each level, and tapping it again SHALL fold it.
 
 #### Scenario: Unfolding a folder
 
@@ -100,6 +100,12 @@ The tree SHALL list each folder's folders and then its files, each group in name
 - **GIVEN** `src` unfolded in the tree
 - **WHEN** the owner taps `src`
 - **THEN** its contents are no longer shown
+
+#### Scenario: The lines of nested folders
+
+- **GIVEN** the tree of `~/shop` with `src` and `src/components` unfolded
+- **WHEN** the owner looks at the rows under `src/components`
+- **THEN** each shows two vertical lines, one under `src` and one under `components`, and the rows of `src` itself one line
 
 ### Requirement: A folder is read when it first unfolds
 

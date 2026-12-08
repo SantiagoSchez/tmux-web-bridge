@@ -5,6 +5,7 @@ import {
   formatShortcut,
   matchesShortcut,
   PANEL_SHORTCUT_IDS,
+  panelDefault,
   panelShortcut,
   parseShortcut,
   serializeShortcut,
@@ -105,4 +106,12 @@ test('a Mac writes shortcuts with its symbols in its order, other computers with
   assert.equal(formatShortcut(sc('ctrl+alt+KeyN'), false), 'Ctrl+Alt+N');
   assert.equal(formatShortcut(sc('ctrl+shift+Space'), false), 'Ctrl+Shift+Espacio');
   assert.equal(formatShortcut(sc('F9'), false), 'F9');
+});
+
+test("a window's tabs go forward with Ctrl+Tab and back with Ctrl+Shift+Tab, on a Mac too", () => {
+  for (const mac of [true, false]) {
+    assert.equal(panelDefault('nextTab', mac), 'ctrl+Tab');
+    assert.equal(panelDefault('prevTab', mac), 'ctrl+shift+Tab');
+    assert.ok(matchesShortcut({ ctrlKey: true, altKey: false, shiftKey: false, metaKey: false, code: 'Tab' }, panelShortcut('nextTab', undefined, mac)));
+  }
 });
