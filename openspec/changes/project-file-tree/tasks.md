@@ -162,6 +162,14 @@
   - Checked on 2026-12-08 with real taps and the browser's back, coarse pointer at 390×844: «Ficheros cambiados», the diff of `src/app.ts`, the list, window 1, the list, window 0: the diff shows with no `from`, one entry; back closes it and shows the terminal, «Ficheros cambiados» stays. Then «Ficheros cambiados» and the diff of `server/main.ts`: back closes the diff and shows «Ficheros cambiados».
 - [x] 12e.4 Commit the group with `/ka:commit` once `pnpm --filter server test`, `pnpm --filter server typecheck` and `pnpm --filter web typecheck` pass.
 
+## 12f. Fixes of the second human round
+
+- [x] 12f.1 Implement design D17's page change: `forgetOpeners` in `windowTabs.ts` (through `dropFrom`, reading the tabs with `peek`) called by the router's `effect` on `route`, in place of the `effect` on `openWindowKey`; `openInTab` gives a tab opened in another window no `from` (review finding R10-01).
+  - `forgetOpeners` in `windowTabs.ts`, called first in the router's `effect` on `route`; the `effect` on `openWindowKey` is gone; `openInTab` gives a tab in another window no `from`.
+- [x] 12f.2 Check by hand on the phone with a coarse pointer: the diff of `app.ts` from «Ficheros cambiados», the list, another pane of the same window, back: the terminal shows; from the list's menu of another window, «Ficheros cambiados», back: the terminal of that window shows; inside the window, back along «Ficheros cambiados» and a diff still goes one tab at a time.
+  - Checked on 2026-12-09 with a coarse pointer at 390×844: in window 0 the diff of `src/app.ts` from «Ficheros cambiados» counts 2 entries; `openWindow` to its pane `%9` drops both `from`, one entry, and back closes the diff and shows the terminal. With the list's drawer open over window 0, «Ficheros cambiados» from the menu of window 1 opens there with no `from`, one entry, and back closes it and shows the terminal of window 1.
+- [ ] 12f.3 Commit the group with `/ka:commit` once `pnpm --filter server test`, `pnpm --filter server typecheck` and `pnpm --filter web typecheck` pass.
+
 ## 13. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
 

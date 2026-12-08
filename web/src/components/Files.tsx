@@ -34,7 +34,8 @@ function openInTab(origin: FileOrigin, screen: FileScreen): void {
   (document.activeElement as HTMLElement | null)?.blur?.();
   const r = route.value;
   const here = r.name === 'window' && r.host === origin.host && r.window === origin.window;
-  const from: TabFrom | null | undefined = scratchpadsOpen.value ? { drawer: 'pads' } : drawerOpen.value ? { drawer: 'list' } : here ? undefined : null;
+  // In another window, the page changes: no way back to the drawer it came from (design D17).
+  const from: TabFrom | null | undefined = !here ? null : scratchpadsOpen.value ? { drawer: 'pads' } : drawerOpen.value ? { drawer: 'list' } : undefined;
   if (!here) openWindow(origin.host, origin.window, origin.pane ?? null);
   scratchpadsOpen.value = false;
   drawerOpen.value = false;

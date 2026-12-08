@@ -180,10 +180,10 @@ Ctrl+Tab enseña la pestaña siguiente de la ventana abierta y Ctrl+Shift+Tab la
 
 En el móvil, con una pestaña a la vista que no es «tmux», el botón atrás la cierra y enseña lo que había al abrirla: la pestaña desde la que se abrió, si sigue abierta; el árbol de «Archivos» o la lista de ventanas, con su cajón abierto otra vez tal como estaba; o el terminal. Así, con «Ficheros cambiados» abierto desde la cabecera, el diff de `app.ts` abierto desde ahí y el fichero abierto desde el diff con «Ver el fichero», tres pulsaciones vuelven al diff, a «Ficheros cambiados» y al terminal. Si el explorador enseña la vista previa de un fichero, la primera pulsación cierra la vista previa. Con el terminal a la vista, el botón atrás hace lo de siempre.
 
-### Al salir de una ventana, atrás vuelve al terminal
-<!-- capability: window-tabs; requirement: leaving-a-window-forgets-where-its-tabs-were-opened-from -->
+### Al cambiar de página, atrás vuelve al terminal
+<!-- capability: window-tabs; requirement: going-to-another-page-forgets-where-the-tabs-were-opened-from -->
 
-Al salir de una ventana, sus pestañas olvidan desde dónde se abrieron. Al volver a ella, el botón atrás cierra la pestaña a la vista y enseña el terminal, y las demás pestañas siguen en la fila: con el diff de `app.ts` abierto desde «Ficheros cambiados», ir a otra ventana, volver y pulsar atrás cierra el diff y deja «Ficheros cambiados» en la fila.
+Al ir a otra página del panel (otra ventana, otro panel de la misma ventana, la lista o la cuadrícula), las pestañas olvidan desde dónde se abrieron, y una pestaña abierta en otra ventana desde la lista cuenta como abierta desde el terminal. Después, el botón atrás lleva la pestaña a la vista directamente al terminal (cerrándola, o dejándola en la fila si tiene cambios sin guardar), y las demás pestañas siguen en la fila: con el diff de `app.ts` abierto desde «Ficheros cambiados», ir a otra ventana, volver y pulsar atrás cierra el diff y deja «Ficheros cambiados» en la fila.
 
 ### Atrás no cierra un fichero con cambios sin guardar
 <!-- capability: window-tabs; requirement: a-tab-with-changes-not-saved-stays-open-on-back -->

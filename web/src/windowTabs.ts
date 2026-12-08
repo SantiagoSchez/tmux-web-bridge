@@ -146,17 +146,16 @@ export function leaveTab(key: string, id: string): void {
 }
 
 /**
- * Leaving a window forgets where its tabs were opened from: coming back to it pushes one history
- * entry for the tab shown, never its chain in one tap, which Chrome on Android would skip on back.
+ * A page change (router.ts) forgets where every tab was opened from: a page entry starts the back
+ * button's count again, so landing on a window pushes one history entry for the tab shown, never
+ * its chain in one tap, which Chrome on Android would skip on back. Reads the tabs with `peek`, so
+ * the router's effect does not run again on every change of a tab.
  */
-let lastWindow: string | null = null;
-effect(() => {
-  const key = openWindowKey.value;
-  const left = lastWindow;
-  lastWindow = key;
-  const w = left && left !== key ? windowTabs.peek()[left] : undefined;
-  if (left && w?.tabs.some((t) => t.from)) windowTabs.value = { ...windowTabs.peek(), [left]: { ...w, tabs: dropFrom(w.tabs) } };
-});
+export function forgetOpeners(): void {
+  const all = windowTabs.peek();
+  const keys = Object.keys(all).filter((k) => all[k].tabs.some((t) => t.from));
+  if (keys.length) windowTabs.value = { ...all, ...Object.fromEntries(keys.map((k) => [k, { ...all[k], tabs: dropFrom(all[k].tabs) }])) };
+}
 
 /** How many presses of the back button the tab shown holds: itself and the chain of where it was opened from (backTarget). */
 export function shownTabSteps(): number {

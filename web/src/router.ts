@@ -1,7 +1,7 @@
 import { effect, signal } from '@preact/signals';
 import { goBack, replaceCurrent, takeOverlayEntry } from './backButton';
 import { terminalFocus } from './state';
-import { openWindowKey, tabKey } from './windowTabs';
+import { forgetOpeners, openWindowKey, tabKey } from './windowTabs';
 
 export type Route = { name: 'home' } | { name: 'grid' } | { name: 'tasks' } | { name: 'window'; host: string; window: string; pane: string | null };
 
@@ -24,8 +24,10 @@ export function windowHref(host: string, window: string, pane?: string | null): 
 export const route = signal<Route>(parse(location.hash));
 
 // The window open, for its tabs (windowTabs.ts), which the back button counts: set with the route, never after it.
+// A page change also forgets where the tabs were opened from (forgetOpeners).
 effect(() => {
   const r = route.value;
+  forgetOpeners();
   openWindowKey.value = r.name === 'window' ? tabKey(r.host, r.window) : null;
 });
 

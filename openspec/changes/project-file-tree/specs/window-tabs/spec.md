@@ -116,15 +116,27 @@ With a tab other than the window's own shown, the phone's back button SHALL clos
 - **WHEN** the owner presses the back button twice
 - **THEN** the first press closes the preview, and the second closes the explorer tab and shows the terminal
 
-### Requirement: Leaving a window forgets where its tabs were opened from
+### Requirement: Going to another page forgets where the tabs were opened from
 
-Leaving a window SHALL forget where its tabs were opened from: after the owner comes back to it, the back button SHALL close the tab shown and show the window's own tab, and leave the other tabs in the row.
+Going to another page of the panel (another window, another pane of the same window, the list, the grid) SHALL forget where every tab was opened from, and a tab opened in another window from the list SHALL count as opened from the terminal: the back button SHALL then take the tab shown, closed or kept with changes not saved, straight to the window's own tab, and leave the other tabs in the row.
 
 #### Scenario: Back after another window
 
 - **GIVEN** a phone in the window «shop», showing the diff of `app.ts` opened from «Ficheros cambiados»
 - **WHEN** the owner opens the window «blog», comes back to «shop» and presses the back button
 - **THEN** the diff closes and the terminal of «shop» shows, with «Ficheros cambiados» still in the row
+
+#### Scenario: Back after another pane of the window
+
+- **GIVEN** a phone in the window «shop», showing the diff of `app.ts` opened from «Ficheros cambiados»
+- **WHEN** the owner opens the list and taps another pane of «shop», and then presses the back button
+- **THEN** the diff closes and the terminal shows, with «Ficheros cambiados» still in the row
+
+#### Scenario: A tab opened in another window from the list
+
+- **GIVEN** a phone in the window «shop» with the list open in its drawer
+- **WHEN** the owner opens «Ficheros cambiados» of the window «blog» from its menu in the list, and then presses the back button
+- **THEN** «Ficheros cambiados» of «blog» closes and the terminal of «blog» shows
 
 ### Requirement: A tab with changes not saved stays open on back
 
