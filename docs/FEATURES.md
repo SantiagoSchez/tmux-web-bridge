@@ -13,8 +13,10 @@ Las funcionalidades del producto tal y como las ven sus usuarios y el equipo de 
 
 - [Terminal](#terminal): enlaces en lo que escriben los agentes y Claude Code, también a ficheros y carpetas.
 - [Worktrees](#worktrees): la rama de la que parte cada worktree nuevo y con qué rama se comparan sus cambios.
-- [Visor de ficheros](#visor-de-ficheros): cómo se abren el diff y el fichero encima de «Ficheros cambiados» y cómo se vuelve atrás.
-- [Explorador de archivos](#explorador-de-archivos): recorrer las carpetas y los ficheros de una máquina con su vista previa, desde un enlace, la cabecera de una ventana o los selectores de carpeta.
+- [Pestañas de la ventana](#pestañas-de-la-ventana): los ficheros, los diffs, «Ficheros cambiados» y el explorador abiertos como pestañas de cada ventana, junto a su terminal.
+- [Visor de ficheros](#visor-de-ficheros): lo que enseña la pestaña de un fichero (el texto resaltado, un HTML como página, vídeos y sonidos) y «Ficheros cambiados» como lista o como árbol.
+- [Explorador de archivos](#explorador-de-archivos): recorrer las carpetas y los ficheros de una máquina con su vista previa, desde un enlace o los selectores de carpeta.
+- [Edición de ficheros](#edición-de-ficheros): editar un fichero de texto en su pestaña, crear ficheros nuevos y mandarlos a la papelera de su máquina.
 - [Límites de uso](#límites-de-uso): de dónde salen los límites de cada cuenta en la franja del panel.
 - [Scratchpads](#scratchpads): las notas para decirle después a Claude y cómo se pegan en un panel.
 - [Archivos del proyecto](#archivos-del-proyecto): las pestañas «Notas» y «Archivos» de la columna derecha y el árbol de las carpetas y los ficheros del proyecto de la ventana abierta.
@@ -144,34 +146,46 @@ En «Toda la rama», un desplegable debajo de las pestañas lista la rama de la 
 ### La rama elegida dura lo que el modal
 <!-- capability: worktree-base; requirement: the-picked-branch-lasts-while-the-modal-is-open -->
 
-La rama elegida se mantiene mientras «Ficheros cambiados» está abierto, también al entrar en el diff de un fichero y volver. Al cerrarlo y abrirlo otra vez, vuelve a comparar con la rama de la que salió.
+La rama elegida se mantiene mientras la pestaña de «Ficheros cambiados» siga abierta, también al pasar al diff de un fichero y volver. Al cerrar la pestaña y abrir «Ficheros cambiados» otra vez, vuelve a comparar con la rama de la que salió.
+
+## Pestañas de la ventana
+
+### La fila de pestañas de cada ventana
+<!-- capability: window-tabs; requirement: each-window-has-a-row-of-tabs -->
+
+Una ventana abierta enseña, entre su cabecera y su terminal, una fila de pestañas: primero la de la propia ventana, con su nombre, que enseña el terminal, y después una por cada fichero, diff, «Ficheros cambiados» o explorador abierto desde ella, en el orden en que se abrieron, cada una con el icono de lo que tiene, su nombre y una ×. La fila solo sale cuando la ventana tiene alguna pestaña además de la suya: al tocar `docs/plan.md` en el terminal de «shop» salen «shop» y «plan.md», y el fichero se ve donde estaba el terminal. Tocar «shop» vuelve al terminal tal como estaba, y «plan.md» sigue en la fila. Con el teclado, las flechas pasan de una pestaña a otra.
+
+### Lo que se abre sale en una pestaña
+<!-- capability: window-tabs; requirement: files-diffs-the-changed-files-and-the-explorer-open-as-tabs -->
+
+Un fichero, el diff de un fichero, «Ficheros cambiados» o el explorador se abren en una pestaña nueva, detrás de las que ya hay, y se enseña, se abran desde donde se abran. Lo que ya tiene una pestaña de la ventana no se abre dos veces: el mismo fichero o el mismo diff vuelven a su pestaña, y cada ventana tiene un solo «Ficheros cambiados» y un solo explorador, así que tocar otra carpeta en el terminal lleva el explorador que ya estaba abierto a esa carpeta. Un fichero abierto en una línea (`docs/plan.md:40`) se enseña en esa línea. Lo que se abre desde el menú de una ventana en la lista, como la propuesta de un cambio de OpenSpec, abre también esa ventana.
+
+### Cada pestaña sigue como la dejaste
+<!-- capability: window-tabs; requirement: a-tab-keeps-its-state -->
+
+Al pasar a otra pestaña y volver, cada una está como la dejaste, sin «Cargando…» y sin volver a pedir nada a la máquina: «Ficheros cambiados» con sus ficheros, el texto del buscador, su modo, la rama elegida y el punto por el que ibas; un diff y un fichero, en el mismo punto; el explorador, en la misma carpeta, con el mismo filtro y el mismo fichero elegido con su vista previa. «Volver a mirar» sigue leyendo otra vez lo que enseña su pestaña, con lo que haya cambiado entretanto.
+
+### Cerrar una pestaña
+<!-- capability: window-tabs; requirement: closing-a-tab -->
+
+La × de una pestaña la cierra, y en el ordenador también un clic con el botón central del ratón. Al cerrar la pestaña que se ve, se enseña la de su izquierda; cerrar otra no cambia la que se ve. La pestaña de la propia ventana no tiene × y no se cierra. Una pestaña con cambios sin guardar pregunta antes de cerrarse.
+
+### El botón atrás del móvil vuelve al terminal
+<!-- capability: window-tabs; requirement: the-phone-s-back-button-goes-back-to-the-terminal -->
+
+En el móvil, con una pestaña abierta que no es la de la ventana, el botón atrás vuelve al terminal y deja las demás pestañas abiertas en la fila. Si el explorador enseña la vista previa de un fichero, la primera pulsación cierra la vista previa y la segunda vuelve al terminal. Con el terminal a la vista, el botón atrás hace lo de siempre.
+
+### Las pestañas de cada ventana
+<!-- capability: window-tabs; requirement: each-window-keeps-its-own-tabs -->
+
+Cada ventana tiene sus propias pestañas: al abrir otra ventana se ven las suyas, y al volver a la primera sus pestañas siguen como estaban, con la misma pestaña a la vista. Las pestañas duran mientras el panel siga abierto: al recargarlo, cada ventana se queda solo con su terminal. Cuando una ventana se cierra, sus pestañas se cierran con ella.
+
+### La fila se desplaza cuando no cabe
+<!-- capability: window-tabs; requirement: the-row-of-tabs-scrolls-when-it-does-not-fit -->
+
+Cuando las pestañas no caben en el ancho de la ventana, la fila se desplaza de lado (en el móvil, deslizando el dedo) y siempre deja a la vista la pestaña que se enseña, sin que la página se desplace de lado. Un nombre largo se corta con «…», y su ruta entera sale al dejar el ratón encima.
 
 ## Visor de ficheros
-
-### El diff se abre encima de la lista
-<!-- capability: file-viewer; requirement: a-file-s-diff-opens-over-the-changed-files -->
-
-Al tocar un fichero en «Ficheros cambiados», su diff se abre en un panel nuevo encima de la lista. La lista se queda debajo tal y como estaba: los mismos ficheros, el texto del buscador, la pestaña, la rama elegida y el punto por el que ibas. Al cerrar el diff vuelves a ella sin «Cargando…» y sin que el panel vuelva a pedir los cambios a la máquina, así que no enseña lo que haya cambiado entretanto: para eso está «Volver a mirar».
-
-### El fichero se abre encima de su diff
-<!-- capability: file-viewer; requirement: a-file-opens-over-its-diff -->
-
-«Ver el fichero», en un diff, abre el fichero entero en otro panel encima del diff. Al cerrarlo, el diff sigue en el mismo punto, sin volver a cargarse.
-
-### Cerrar vuelve a la pantalla anterior
-<!-- capability: file-viewer; requirement: closing-the-sheet-on-top-goes-back-one-screen -->
-
-Cualquier forma de cerrar el panel de arriba cierra solo ese y deja ver el de debajo: «Atrás», Esc, un toque fuera del panel, arrastrarlo hacia abajo en el móvil o el botón atrás del móvil. Desde un fichero abierto desde un diff, el botón atrás enseña primero el diff, luego la lista y, a la tercera, cierra el visor. Cerrar el único panel que queda cierra el visor. La excepción es el explorador con la vista previa de un fichero abierta: ahí el botón atrás y Esc cierran primero la vista previa, y el explorador sigue abierto.
-
-### Solo se usa el panel de arriba
-<!-- capability: file-viewer; requirement: only-the-sheet-on-top-can-be-used -->
-
-Con varios paneles abiertos, solo el de arriba oscurece la página y responde: la página se ve igual de oscura que con un único panel, y ni el teclado, ni el ratón, ni un lector de pantalla llegan a los paneles de debajo hasta que vuelven a quedar arriba.
-
-### El foco vuelve a donde estaba
-<!-- capability: file-viewer; requirement: going-back-gives-the-focus-back-to-what-opened-the-screen -->
-
-Al cerrar una pantalla del visor, el foco vuelve a lo que la abrió: al fichero de «Ficheros cambiados» al cerrar su diff, y a «Ver el fichero» al cerrar el fichero. Con el teclado o un lector de pantalla se sigue desde ahí, y la lista no se mueve. Si al abrir la pantalla nada tenía el foco, como pasa en Safari al hacer clic en un botón, al cerrarla tampoco se enfoca nada.
 
 ### Cada fichero cambiado lleva el icono de su tipo
 <!-- capability: file-viewer; requirement: a-changed-file-shows-its-type-s-icon -->
@@ -187,6 +201,11 @@ El botón «Ver como árbol» de «Ficheros cambiados» cambia la lista por un �
 <!-- capability: file-viewer; requirement: the-tree-of-changed-files-joins-single-folders-and-folds -->
 
 En el árbol de «Ficheros cambiados», una carpeta que solo contiene otra carpeta se junta con ella en una sola fila: `web/src/components`, con «2» si dentro hay `Files.tsx` y `Tree.tsx`. Cada fila de carpeta dice cuántos ficheros cambiados tiene. Todas las carpetas empiezan desplegadas, y tocar una la pliega o la despliega; plegada, sigue diciendo cuántos ficheros guarda. Lo plegado se mantiene al entrar en el diff de un fichero y volver, y se olvida al abrir «Ficheros cambiados» otra vez.
+
+### El texto resaltado y «Ajustar líneas»
+<!-- capability: file-viewer; requirement: text-files-show-highlighted-with-their-lines-wrapped-on-demand -->
+
+Un fichero de texto, el texto de un Markdown o de un HTML y la vista previa del explorador se ven con los números de línea y resaltados según el tipo que dice su nombre: en `src/app.ts`, las palabras clave, las cadenas y los comentarios salen cada uno con un color del tema. Un nombre sin tipo conocido, como `LICENSE`, se ve sin resaltar. El interruptor «Ajustar líneas» parte las líneas largas al ancho de la pestaña, debajo de su único número de línea, en vez de desplazarlas de lado; cada dispositivo lo recuerda al recargar, y uno que nunca lo ha usado lo tiene apagado. Un fichero abierto en una línea (`src/app.ts:120`) la enseña marcada y a la vista.
 
 ### Un HTML se ve como página
 <!-- capability: file-viewer; requirement: an-html-file-opens-rendered -->
@@ -278,17 +297,17 @@ Las carpetas y ficheros cuyo nombre empieza por `.`, como `.git` o `.env`, no se
 ### La vista previa del fichero elegido
 <!-- capability: file-explorer; requirement: the-selected-file-shows-its-preview -->
 
-Tocar un fichero lo selecciona y muestra su vista previa, la misma que daría el visor de ficheros para ese tipo de fichero (Markdown renderizado, la imagen, el vídeo…), con un botón «Abrir». En el ordenador sale a la derecha de la lista; en el móvil, debajo, con la lista arriba. En los selectores de carpeta de Ajustes y de «Nueva carpeta» sale siempre debajo. Al pasar a otra carpeta no queda ningún fichero elegido.
+Tocar un fichero lo selecciona y muestra su vista previa, la misma que daría su pestaña para ese tipo de fichero (Markdown renderizado, la imagen, el vídeo, el texto resaltado…). Cuando el explorador tiene al menos 720 px de ancho, como su pestaña en el ordenador, sale a la derecha de la lista; más estrecho, como en el móvil o en los selectores de carpeta de Ajustes y de «Nueva carpeta», sale debajo. En la pestaña del explorador la vista previa tiene un botón «Abrir»; en los selectores no. Al pasar a otra carpeta no queda ningún fichero elegido.
 
 ### Cerrar la vista previa
 <!-- capability: file-explorer; requirement: the-preview-closes -->
 
 La vista previa tiene un botón ✕ junto a «Abrir» que la cierra; tocar otra vez el fichero elegido también la cierra. En los dos casos no queda ningún fichero elegido y la lista vuelve a ocupar todo el explorador, como antes de elegir uno. Tocar otro fichero no la cierra: pasa a enseñar ese.
 
-### «Abrir» enseña el fichero entero
-<!-- capability: file-explorer; requirement: abrir-opens-the-whole-file-over-the-explorer -->
+### «Abrir» lleva el fichero a su pestaña
+<!-- capability: file-explorer; requirement: abrir-opens-the-whole-file-in-a-tab -->
 
-«Abrir» abre el fichero elegido en el visor, en un panel encima del explorador. Al volver, el explorador está como lo dejaste: en la misma carpeta, con el mismo filtro, el mismo fichero elegido con su vista previa y en el mismo punto de la lista.
+«Abrir» abre el fichero elegido en una pestaña propia, como se abre cualquier fichero. Al volver a la pestaña del explorador, está como lo dejaste: en la misma carpeta, con el mismo filtro, el mismo fichero elegido con su vista previa y en el mismo punto de la lista.
 
 ### Una ruta de carpeta abre el explorador
 <!-- capability: file-explorer; requirement: a-folder-link-opens-the-explorer-in-that-folder -->
@@ -300,20 +319,42 @@ Tocar una ruta de carpeta del terminal abre el explorador en esa carpeta. Una ru
 
 Si una ruta del terminal sin `/` al final, como `~/Downloads/tests`, resulta ser una carpeta, al tocarla se abre el explorador en ella en vez de un error del visor.
 
-### El botón de carpeta de cada ventana
-<!-- capability: file-explorer; requirement: each-window-opens-the-explorer-in-its-folder -->
-
-La cabecera de cada ventana tiene un botón de carpeta, junto al de los ficheros cambiados, que abre el explorador en la carpeta de su panel; en una ventana partida, la del panel seleccionado. Está siempre, también cuando la carpeta no es un repositorio de git y no hay botón de ficheros cambiados.
-
-### Volver atrás de pantalla en pantalla
-<!-- capability: file-explorer; requirement: the-explorer-goes-back-one-screen-at-a-time -->
-
-El explorador es una pantalla más del visor de ficheros: cualquier forma de cerrar el panel de arriba cierra solo esa pantalla. Con una vista previa abierta, el botón atrás del móvil y Esc la cierran primero, y la siguiente pulsación cierra el explorador; tocar fuera del panel, arrastrarlo hacia abajo o su «Atrás» cierran el explorador entero. Desde un fichero abierto con «Abrir», el botón atrás vuelve primero al explorador con la vista previa, la segunda pulsación la cierra y la tercera cierra el visor.
-
 ### Los selectores de carpeta usan el explorador
 <!-- capability: file-explorer; requirement: the-folder-pickers-browse-with-the-explorer -->
 
-Ajustes › Carpetas y «Nueva carpeta» recorren la máquina con el explorador, con los ficheros, sus tamaños y la vista previa. Su botón de confirmar usa siempre la carpeta que se está viendo, nunca el fichero elegido: con `README.md` elegido en `~/projects/shop`, se añade `~/projects/shop`. «Abrir» en su vista previa abre el fichero en el visor encima del selector, y al cerrarlo el selector sigue como estaba. Con una vista previa abierta, el botón atrás del móvil y Esc la cierran primero; la siguiente pulsación hace lo de siempre: cierra «Nueva carpeta» o sale de Ajustes › Carpetas.
+Ajustes › Carpetas y «Nueva carpeta» recorren la máquina con el explorador, con los ficheros, sus tamaños y la vista previa, que en ellos no tiene «Abrir». Su botón de confirmar usa siempre la carpeta que se está viendo, nunca el fichero elegido: con `README.md` elegido en `~/projects/shop`, se añade `~/projects/shop`. Con una vista previa abierta, el botón atrás del móvil y Esc la cierran primero; la siguiente pulsación hace lo de siempre: cierra «Nueva carpeta» o sale de Ajustes › Carpetas.
+
+## Edición de ficheros
+
+### Editar un fichero de texto
+<!-- capability: file-editing; requirement: a-text-file-shown-whole-can-be-edited -->
+
+La pestaña de un fichero ofrece «Editar» cuando lo enseña entero como texto: texto UTF-8 válido que no pasa de los 2 MB que lee la pestaña. Un Markdown o un HTML lo ofrecen desde «Ver el texto». «Editar» convierte el texto en un editor con el mismo resaltado y los mismos números de línea, y respeta los finales de línea del fichero. Un fichero que no se ve como texto, o que se ve solo en parte, como un log de 30 MB, no tiene «Editar».
+
+### Guardar en la máquina
+<!-- capability: file-editing; requirement: saving-writes-the-file-on-its-machine -->
+
+Mientras se edita, «Guardar», o ⌘S en el Mac y Ctrl+S en los demás, escribe el texto en el fichero de su máquina, conservando sus permisos (un script ejecutable lo sigue siendo), y la pestaña avisa de que se ha guardado. «Guardar» está desactivado mientras el texto sea el mismo que el del fichero. Si el fichero no se puede escribir, porque falta permiso, el disco está lleno o la máquina no responde, la pestaña dice el error y conserva el texto editado.
+
+### Un fichero cambiado entretanto
+<!-- capability: file-editing; requirement: saving-refuses-a-file-changed-since-it-was-read -->
+
+Antes de guardar, el panel comprueba que el fichero de la máquina sigue siendo el que leyó la pestaña. Si ha cambiado entretanto, porque Claude o tú lo habéis tocado en la máquina, no escribe nada: avisa de que el fichero ha cambiado desde que lo abriste y ofrece «Recargar», que descarta lo editado y enseña el fichero como está ahora, y «Sobrescribir», que escribe lo editado encima.
+
+### Los cambios no se pierden al cerrar
+<!-- capability: file-editing; requirement: edits-are-not-lost-by-closing -->
+
+Cerrar la pestaña de un fichero con cambios sin guardar, o recargar o dejar el panel, pregunta antes. Dentro del panel, la pregunta ofrece «Descartar los cambios», que cierra la pestaña, y «Seguir editando», que la deja abierta.
+
+### Nuevo fichero
+<!-- capability: file-editing; requirement: a-new-file-from-the-project-tree-or-the-explorer -->
+
+La cabecera del árbol de «Archivos» y el explorador tienen «Nuevo fichero», que pide un nombre a partir de la carpeta del proyecto o de la que enseña el explorador. Un nombre con `/`, como `docs/notes/ideas.md`, crea también las carpetas que falten. El fichero se crea vacío, se abre en una pestaña listo para escribir y sale en el árbol o en el explorador. Un nombre que ya existe se rechaza sin tocar ese fichero, y también un nombre vacío, una ruta absoluta o un nombre con `..`.
+
+### Borrar manda el fichero a la papelera
+<!-- capability: file-editing; requirement: a-file-goes-to-its-machine-s-trash -->
+
+La pestaña de un fichero tiene «Borrar», que pide confirmación nombrando el fichero y su máquina y después lo mueve a la papelera de esa máquina: la del usuario en un Mac y, en Linux, la del escritorio, también en una máquina sin escritorio en marcha (`~/.local/share/Trash`, con su nota de dónde venía). Un fichero del mismo nombre que ya esté en la papelera no se sobrescribe. Después, la pestaña se cierra y el árbol y el explorador dejan de enseñar el fichero. Solo se mandan a la papelera ficheros, nunca carpetas; cancelar deja el fichero donde estaba y la pestaña abierta.
 
 ## Límites de uso
 
@@ -417,7 +458,7 @@ Cuando la ventana de una nota se cierra, o su máquina deja de responder, su lí
 ### Columna lateral en pantallas anchas
 <!-- capability: scratchpads; requirement: scratchpads-sidebar-on-wide-screens -->
 
-En una pantalla ancha, los scratchpads ocupan la pestaña «Notas» de una columna a la derecha del panel, en todas las pantallas. La columna se pliega a una tira estrecha con los cinco colores; un clic en un color la despliega en «Notas» con ese scratchpad, aunque se plegara en «Archivos». El atajo de plegar los scratchpads (⌘. en el Mac y Ctrl+Shift+. en los demás ordenadores, salvo que se cambie en Ajustes › Atajos) la pliega o la despliega en la pestaña que enseñaba al plegarse, y la descripción emergente de sus botones dice el atajo que tiene ese dispositivo. Cada dispositivo recuerda si la tenía plegada.
+En una pantalla ancha, los scratchpads ocupan la pestaña «Notas» de una columna a la derecha del panel, en todas las pantallas. La columna se pliega a una tira estrecha cuyo botón «Notas» la despliega en «Notas» con el último scratchpad que enseñó, aunque se plegara en «Archivos». El atajo de plegar los scratchpads (⌘. en el Mac y Ctrl+Shift+. en los demás ordenadores, salvo que se cambie en Ajustes › Atajos) la pliega o la despliega en la pestaña que enseñaba al plegarse, y la descripción emergente de sus botones dice el atajo que tiene ese dispositivo. Cada dispositivo recuerda si la tenía plegada.
 
 ### Cajón en el móvil
 <!-- capability: scratchpads; requirement: scratchpads-drawer-on-phones -->
@@ -439,7 +480,7 @@ El icono de «Notas» son tres círculos con tres de los colores de los scratchp
 ### El proyecto de la ventana abierta
 <!-- capability: project-tree; requirement: the-tree-shows-the-open-window-s-project -->
 
-«Archivos» enseña el árbol de la carpeta del panel elegido de la ventana abierta, la misma que dicen los detalles del panel, con su ruta encima y `~` para la carpeta personal. Con Claude Code trabajando en un worktree, como `~/projects/shop/.claude/worktrees/feature-12-login`, es la carpeta del worktree. Al abrir otra ventana, o elegir otro panel de una ventana dividida, el árbol pasa a su carpeta. Sin ninguna ventana abierta, la pestaña dice que hay que abrir una para ver los archivos de su proyecto.
+«Archivos» enseña el árbol de la carpeta del panel elegido de la ventana abierta, la misma que dicen los detalles del panel, con su ruta entera encima y `~` para la carpeta personal: una ruta más larga que la columna ocupa las líneas que necesite, partida detrás de una `/` o un `-`, y nunca se corta. Con Claude Code trabajando en un worktree, como `~/projects/shop/.claude/worktrees/feature-12-login`, es la carpeta del worktree. Al abrir otra ventana, o elegir otro panel de una ventana dividida, el árbol pasa a su carpeta. Sin ninguna ventana abierta, la pestaña dice que hay que abrir una para ver los archivos de su proyecto.
 
 ### Desplegar carpetas
 <!-- capability: project-tree; requirement: folders-unfold-in-place -->
@@ -462,14 +503,14 @@ Mientras el panel sigue abierto, el árbol recuerda de cada proyecto qué carpet
 El árbol deja fuera las carpetas y los ficheros que ignora el repositorio git del proyecto, como `node_modules`, `dist` o un `debug.log` cuando el `.gitignore` tiene `*.log`, y los que empiezan por `.`, como `.git` o `.env`. El interruptor «Mostrar ocultos» los enseña también, atenuados, y cada dispositivo lo recuerda al recargar. Fuera de un repositorio git solo se dejan fuera los que empiezan por `.`.
 
 ### Abrir un fichero del árbol
-<!-- capability: project-tree; requirement: a-file-of-the-tree-opens-in-the-file-viewer -->
+<!-- capability: project-tree; requirement: a-file-of-the-tree-opens-in-a-tab -->
 
-Tocar un fichero del árbol lo abre en el visor de ficheros, igual que un fichero abierto desde el terminal: un `README.md` sale renderizado y una imagen se ve, con «Abrir aparte» para llevarlo a una pestaña del navegador y «Descargar» para lo que el visor no sabe enseñar. Al cerrar el visor, el árbol sigue como estaba, con sus carpetas desplegadas y en el mismo punto. En el móvil el cajón se queda abierto debajo del visor: el botón atrás cierra primero el visor y, a la segunda, el cajón.
+Tocar un fichero del árbol lo abre en una pestaña de la ventana abierta, igual que un fichero abierto desde el terminal: un `README.md` sale renderizado donde estaba el terminal y una imagen se ve, con «Abrir aparte» para llevarlo a una pestaña del navegador y «Descargar» para lo que la pestaña no sabe enseñar. El árbol sigue como estaba, con sus carpetas desplegadas y en el mismo punto. En el móvil el cajón se cierra para enseñar la pestaña del fichero; el botón atrás vuelve al terminal, y al abrir otra vez el cajón el árbol está como lo dejaste.
 
 ### La tira plegada abre los archivos
 <!-- capability: project-tree; requirement: the-folded-column-opens-on-the-files -->
 
-En una pantalla ancha, la tira de la columna derecha plegada tiene, debajo de los colores de los scratchpads, un botón «Archivos» que despliega la columna directamente en el árbol del proyecto.
+En una pantalla ancha, la tira de la columna derecha plegada tiene dos botones, uno encima de otro, con los iconos de las pestañas de la columna: «Notas», con el total de notas como en su pestaña (con 5 notas, los tres círculos y «5»), que despliega la columna en «Notas» con el último scratchpad que enseñó, y «Archivos», que la despliega directamente en el árbol del proyecto. La tira ya no lleva los colores de cada scratchpad.
 
 ## Atajos
 
@@ -1245,7 +1286,7 @@ La cabecera de una ventana abierta tiene un botón por cada cambio con progreso 
 ### La cabecera de la ventana cabe en la pantalla
 <!-- capability: change-progress; requirement: the-open-window-s-header-fits-its-width -->
 
-La cabecera de una ventana abierta nunca es más ancha que el sitio que tiene, así que la página no se ensancha y las hojas que se abren encima, como «Ficheros cambiados», salen enteras. De lo que lleve la cabecera (en el ordenador no hay botón de volver), siempre se ven volver, parte del nombre de la ventana, la carpeta, el recuento de líneas y «⋯». Los botones de cambio son los que ceden sitio: uno que no cabe entero corta su texto con «…», y uno sin sitio no se muestra. Por ejemplo, en un móvil de 360 px con dos cambios se ve el primero y el segundo queda fuera; su progreso sigue en la fila de la lista y en Pendientes.
+La cabecera de una ventana abierta nunca es más ancha que el sitio que tiene, así que la página no se ensancha y las pestañas que se abren debajo, como «Ficheros cambiados», ocupan el ancho de la pantalla sin cortar ningún control. De lo que lleve la cabecera (en el ordenador no hay botón de volver), siempre se ven volver, parte del nombre de la ventana, el recuento de líneas y «⋯». Los botones de cambio son los que ceden sitio: uno que no cabe entero corta su texto con «…», y uno sin sitio no se muestra. Por ejemplo, en un móvil de 360 px con dos cambios se ve el primero y el segundo queda fuera; su progreso sigue en la fila de la lista y en Pendientes.
 
 ### Las líneas cambiadas en dos filas
 <!-- capability: change-progress; requirement: a-narrow-window-header-shows-the-changed-lines-on-two-lines -->
