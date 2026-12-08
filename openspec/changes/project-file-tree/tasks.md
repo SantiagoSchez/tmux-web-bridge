@@ -185,7 +185,8 @@
 - [x] 16.1 Run `/ka:update-features project-file-tree` to write the sections of the `project-tree`, `window-tabs`, `file-editing`, `scratchpads`, `file-viewer`, `file-explorer`, `change-progress` and `worktree-base` capabilities in `docs/FEATURES.md`: the new requirements, the renamed ««Abrir» opens the whole file in a tab», the removed ones, and the modified ones `ka features-check` does not flag since they keep their name (the permission error, the preview without «Abrir» in the pickers, the header without the folder button, the branch picked while the tab stays open, the folded strip, the tree's path).
 - [x] 16.2 Run `ka features-check --strict` and verify it exits 0.
 - [x] 16.3 Commit the catalogue with `/ka:commit`.
-- [ ] 16.4 After group 12b: run `/ka:update-features project-file-tree` for the new and changed requirements (`window-tabs`, `keyboard-shortcuts`, `file-editing`, `project-tree`, `file-viewer`), `ka features-check --strict`, and commit with `/ka:commit`.
+- [x] 16.4 After group 12b: run `/ka:update-features project-file-tree` for the new and changed requirements (`window-tabs`, `keyboard-shortcuts`, `file-editing`, `project-tree`, `file-viewer`), `ka features-check --strict`, and commit with `/ka:commit`.
+  - Written: «Pasar de pestaña con el teclado», ««Nuevo fichero» en cada carpeta», «Una línea por nivel en el árbol de cambios», «Filas compactas en «Ficheros cambiados»»; rewritten: the tab row («tmux»), «Desplegar carpetas» (the lines), «Los atajos del panel» (two rows, the browser keeping Ctrl+Tab, the file viewer gone). `ka features-check --strict`: 350 sections in sync.
 
 ## 17. Green E2E pipeline run
 <!-- ka-step: 8 -->

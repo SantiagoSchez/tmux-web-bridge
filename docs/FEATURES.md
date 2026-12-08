@@ -153,7 +153,7 @@ La rama elegida se mantiene mientras la pestaña de «Ficheros cambiados» siga 
 ### La fila de pestañas de cada ventana
 <!-- capability: window-tabs; requirement: each-window-has-a-row-of-tabs -->
 
-Una ventana abierta enseña, entre su cabecera y su terminal, una fila de pestañas: primero la de la propia ventana, con su nombre, que enseña el terminal, y después una por cada fichero, diff, «Ficheros cambiados» o explorador abierto desde ella, en el orden en que se abrieron, cada una con el icono de lo que tiene, su nombre y una ×. La fila solo sale cuando la ventana tiene alguna pestaña además de la suya: al tocar `docs/plan.md` en el terminal de «shop» salen «shop» y «plan.md», y el fichero se ve donde estaba el terminal. Tocar «shop» vuelve al terminal tal como estaba, y «plan.md» sigue en la fila. Con el teclado, las flechas pasan de una pestaña a otra.
+Una ventana abierta enseña, entre su cabecera y su terminal, una fila de pestañas: primero «tmux», con el icono de un terminal y el nombre de la ventana al dejar el ratón encima, que enseña el terminal, y después una por cada fichero, diff, «Ficheros cambiados» o explorador abierto desde ella, en el orden en que se abrieron, cada una con el icono de lo que tiene, su nombre y una ×. La fila solo sale cuando la ventana tiene alguna pestaña además de la suya: al tocar `docs/plan.md` en el terminal de «shop» salen «tmux» y «plan.md», y el fichero se ve donde estaba el terminal. Tocar «tmux» vuelve al terminal tal como estaba, y «plan.md» sigue en la fila. Con el teclado, las flechas pasan de una pestaña a otra.
 
 ### Lo que se abre sale en una pestaña
 <!-- capability: window-tabs; requirement: files-diffs-the-changed-files-and-the-explorer-open-as-tabs -->
@@ -169,6 +169,11 @@ Al pasar a otra pestaña y volver, cada una está como la dejaste, sin «Cargand
 <!-- capability: window-tabs; requirement: closing-a-tab -->
 
 La × de una pestaña la cierra, y en el ordenador también un clic con el botón central del ratón. Al cerrar la pestaña que se ve, se enseña la de su izquierda; cerrar otra no cambia la que se ve. La pestaña de la propia ventana no tiene × y no se cierra. Una pestaña con cambios sin guardar pregunta antes de cerrarse.
+
+### Pasar de pestaña con el teclado
+<!-- capability: window-tabs; requirement: the-keyboard-moves-between-a-window-s-tabs -->
+
+Ctrl+Tab enseña la pestaña siguiente de la ventana abierta y Ctrl+Shift+Tab la anterior, tenga el foco el terminal o una pestaña, sin escribir nada en el terminal. Desde la última, Ctrl+Tab vuelve a «tmux», y desde «tmux», Ctrl+Shift+Tab va a la última. No hacen nada con un diálogo o una hoja abiertos, ni en una ventana sin más pestañas que la suya. Los dos atajos se cambian en Ajustes › Atajos.
 
 ### El botón atrás del móvil vuelve al terminal
 <!-- capability: window-tabs; requirement: the-phone-s-back-button-goes-back-to-the-terminal -->
@@ -201,6 +206,16 @@ El botón «Ver como árbol» de «Ficheros cambiados» cambia la lista por un �
 <!-- capability: file-viewer; requirement: the-tree-of-changed-files-joins-single-folders-and-folds -->
 
 En el árbol de «Ficheros cambiados», una carpeta que solo contiene otra carpeta se junta con ella en una sola fila: `web/src/components`, con «2» si dentro hay `Files.tsx` y `Tree.tsx`. Cada fila de carpeta dice cuántos ficheros cambiados tiene. Todas las carpetas empiezan desplegadas, y tocar una la pliega o la despliega; plegada, sigue diciendo cuántos ficheros guarda. Lo plegado se mantiene al entrar en el diff de un fichero y volver, y se olvida al abrir «Ficheros cambiados» otra vez.
+
+### Una línea por nivel en el árbol de cambios
+<!-- capability: file-viewer; requirement: the-tree-of-changed-files-shows-a-line-per-level -->
+
+En el árbol de «Ficheros cambiados», las filas que hay debajo de una carpeta desplegada llevan una línea vertical por nivel, como en el árbol de «Archivos»: `files.ts`, dentro de `server/src/routes`, lleva una línea bajo `server/src` y otra bajo `routes`.
+
+### Filas compactas en «Ficheros cambiados»
+<!-- capability: file-viewer; requirement: the-changed-files-show-in-compact-rows -->
+
+Las filas de «Ficheros cambiados», en la lista y en el árbol, ocupan lo mismo que las del árbol de «Archivos»: en el ordenador, una línea de texto con un pequeño margen, y en una pantalla táctil lo que necesita un dedo. La carpeta de cada fichero, o su ruta anterior si se renombró, sale atenuada en la misma línea, así que en una ventana de 800 px de alto caben más de 20 ficheros sin desplazarse.
 
 ### El texto resaltado y «Ajustar líneas»
 <!-- capability: file-viewer; requirement: text-files-show-highlighted-with-their-lines-wrapped-on-demand -->
@@ -356,6 +371,11 @@ Cerrar la pestaña de un fichero con cambios sin guardar, o recargar o dejar el 
 
 La cabecera del árbol de «Archivos» y el explorador tienen «Nuevo fichero», que pide un nombre a partir de la carpeta del proyecto o de la que enseña el explorador. Un nombre con `/`, como `docs/notes/ideas.md`, crea también las carpetas que falten. El fichero se crea vacío, se abre en una pestaña listo para escribir y sale en el árbol o en el explorador. Un nombre que ya existe se rechaza sin tocar ese fichero, y también un nombre vacío, una ruta absoluta o un nombre con `..`.
 
+### «Nuevo fichero» en cada carpeta
+<!-- capability: file-editing; requirement: each-folder-of-the-tree-has-its-own-nuevo-fichero -->
+
+Cada carpeta del árbol de «Archivos» tiene su propio «Nuevo fichero», un «+» al final de su fila, que pide el nombre dentro de esa carpeta: con `docs` desplegada, su «+» y `notes.md` crean `docs/notes.md`, lo abren en una pestaña listo para escribir y lo enseñan bajo `docs`. Con ratón, el «+» aparece al pasar por encima de la fila; en una pantalla táctil está siempre a la vista.
+
 ### Borrar manda el fichero a la papelera
 <!-- capability: file-editing; requirement: a-file-goes-to-its-machine-s-trash -->
 
@@ -490,7 +510,7 @@ El icono de «Notas» son tres círculos con tres de los colores de los scratchp
 ### Desplegar carpetas
 <!-- capability: project-tree; requirement: folders-unfold-in-place -->
 
-El árbol lista primero las carpetas y después los ficheros de cada carpeta, cada grupo por nombre sin distinguir mayúsculas, y cada fichero con el icono de su tipo. Tocar una carpeta la despliega debajo de ella, con sangría, y tocarla otra vez la pliega.
+El árbol lista primero las carpetas y después los ficheros de cada carpeta, cada grupo por nombre sin distinguir mayúsculas, y cada fichero con el icono de su tipo. Tocar una carpeta la despliega debajo de ella, con sangría y una línea vertical por nivel que une sus filas a la carpeta: con `src` y `src/components` desplegadas, las filas de `components` llevan dos líneas. Tocarla otra vez la pliega.
 
 ### Cada carpeta se lee al desplegarla
 <!-- capability: project-tree; requirement: a-folder-is-read-when-it-first-unfolds -->
@@ -531,11 +551,15 @@ El panel atiende estos atajos antes de que la tecla llegue al terminal, así que
 | Plegar los scratchpads | ⌘. | Ctrl+Shift+. |
 | Nota rápida | ⌃⌥N | Ctrl+Alt+N |
 | Tablero de tareas | ⌃⌥T | Ctrl+Shift+L |
+| Pestaña siguiente de la ventana | Ctrl+Tab | Ctrl+Tab |
+| Pestaña anterior de la ventana | Ctrl+Shift+Tab | Ctrl+Shift+Tab |
 | Dictado | ⌃⇧Espacio | Ctrl+Shift+Espacio |
 
 La nota rápida no usa ⌥N en el Mac porque esa combinación escribe la «ñ».
 
-El atajo del tablero abre el tablero de tareas y, si ya está abierto, lo cierra y vuelve a donde estabas; si la búsqueda está abierta, la cierra antes. No hace nada mientras hay abierto un diálogo, una hoja, el visor de ficheros, o el explorador o el formulario de una tarea encima del tablero, para que no se pierda lo que estés escribiendo en ellos.
+El atajo del tablero abre el tablero de tareas y, si ya está abierto, lo cierra y vuelve a donde estabas; si la búsqueda está abierta, la cierra antes. No hace nada mientras hay abierto un diálogo, una hoja, o el explorador o el formulario de una tarea encima del tablero, para que no se pierda lo que estés escribiendo en ellos.
+
+Los atajos de pestaña recorren las pestañas de la ventana abierta. Una pestaña normal del navegador se queda Ctrl+Tab para cambiar entre sus propias pestañas y no se lo pasa al panel; en la app instalada puede llegar. Donde no llegue, se cambia por otra combinación en Ajustes › Atajos.
 
 ### Los atajos de número no cambian
 <!-- capability: keyboard-shortcuts; requirement: the-number-shortcuts-stay-fixed -->
