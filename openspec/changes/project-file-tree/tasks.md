@@ -150,7 +150,7 @@
   - `li.tree-node` with `--depth` and nested `ul.tree-branch` in both trees; `::before` and `::after` draw the lines, the first node's line starting under its folder's arrow (`--branch-top`); the gradient is gone.
 - [x] 12d.4 Check by hand on the test hub, with a coarse pointer at 390×844 and at 1280×800: back from a file opened from a diff, from a diff, from «Ficheros cambiados», from a file of the tree (the drawer opens on «Archivos»), and from an edited file (it stays, with its mark); the lines of both trees, unbroken across folder rows with their «+», ending at the last row, and a horizontal line to each row.
   - Checked on 2026-12-08 on the isolated hub, with real taps and the browser's back in a headless Chrome with a coarse pointer at 390×844: `README.md` from the tree, back closes it and opens the drawer on «Archivos», back again closes the drawer; «Ficheros cambiados» from the header, the diff of `src/app.ts`, «Ver el fichero»: three backs show the diff, «Ficheros cambiados» and the terminal, each tab closed; `LICENSE` edited and not saved: back leaves it in the row with ●, the drawer opens. The lines of both trees run unbroken across the 44 px folder rows, start under each folder's arrow, reach each row's arrow, status or icon, and end at the last row; at 1280×800 the same, checked at 3× zoom.
-- [ ] 12d.5 Commit the group with `/ka:commit` once `pnpm --filter server test`, `pnpm --filter server typecheck` and `pnpm --filter web typecheck` pass.
+- [x] 12d.5 Commit the group with `/ka:commit` once `pnpm --filter server test`, `pnpm --filter server typecheck` and `pnpm --filter web typecheck` pass.
 
 ## 13. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
@@ -172,6 +172,8 @@
 - [x] 14.4 Commit the group with `/ka:commit`.
 - [x] 14.5 After group 12b: update `README.md` (the «tmux» tab, Ctrl+Tab, the «+» of each folder), `web-standards.md` with `/ka:update-docs` (`shared/window-tabs.ts` among the shared modules tested from `server`, the tab shortcuts) and the changelog entries with `/ka:changelog`; commit with `/ka:commit`.
   - README: the «tmux» tab, Ctrl+Tab and Ctrl+Shift+Tab, the «+» of each folder, the tab shortcuts in Ajustes › Atajos. `web-standards.md`: `window-tabs.ts` (and the line endings of `files-edit.ts`) among the shared modules, and `.ptree-row` with `--depth` for any tree. The changelog entries of the tabs, editing, «Ver como árbol» and «Archivos» rewritten.
+- [x] 14.6 After group 12d: README (the back button closes the tab), `web-standards.md` (`Tab.from`, `leaveTab`, and `li.tree-node` in `ul.tree-branch` for a tree's lines) and the changelog entries of the tabs, «Ver como árbol» and «Archivos».
+  - Written; `ka docs-check` passes.
 
 ## 15. Review loop
 <!-- ka-step: 6 -->
@@ -205,6 +207,7 @@
 - [x] 15.5 After group 12b (scope change of 2026-12-08, rounds reset): run `/opsx:verify` again and fix what it reports through the artifacts; then 15.4 starts a new budget with a full round.
   - Run on 2026-12-08 after group 12b: `openspec validate --strict` passes; the new and modified requirements map to `WindowTabs.tsx` («tmux»), `web/src/shortcuts.ts` with `stepTab` and `PANEL_SHORTCUTS` (the tab shortcuts), `ProjectTree.tsx` (the «+»), `.ptree-row` and `changes-row` in `styles.css` and `Files.tsx` (compact rows, the lines); D16 matches the code. No CRITICAL; the hover-only «+», the 40 px rows on a phone and Ctrl+Tab in a real browser tab wait for the owner (12b.4).
   - Again after group 12c: `openspec validate --strict` passes; 92 of 95 tasks done, the 3 left (15.4, 18.2, 19.1) belong to the review loop, the human review and the archive; the modified «The «Atajos» settings section» and «Where each shortcut is kept» hold through `ShortcutSettings.tsx` (built from `PANEL_SHORTCUT_IDS`) and `prefs.shortcuts`. No CRITICAL or WARNING.
+- [ ] 15.6 After group 12d (the owner's findings on the second trial): run `/opsx:verify` again, then `/ka:review-pr` for the human fix (`ka review-rounds status --source human`, recorded with `--source human`), and `ka review-rounds gate`.
 
 ## 16. Update the feature catalogue
 <!-- ka-step: 7 -->
@@ -214,6 +217,7 @@
 - [x] 16.3 Commit the catalogue with `/ka:commit`.
 - [x] 16.4 After group 12b: run `/ka:update-features project-file-tree` for the new and changed requirements (`window-tabs`, `keyboard-shortcuts`, `file-editing`, `project-tree`, `file-viewer`), `ka features-check --strict`, and commit with `/ka:commit`.
   - Written: «Pasar de pestaña con el teclado», ««Nuevo fichero» en cada carpeta», «Una línea por nivel en el árbol de cambios», «Filas compactas en «Ficheros cambiados»»; rewritten: the tab row («tmux»), «Desplegar carpetas» (the lines), «Los atajos del panel» (two rows, the browser keeping Ctrl+Tab, the file viewer gone). `ka features-check --strict`: 350 sections in sync.
+- [x] 16.5 After group 12d: the catalogue section of the back button renamed with its requirement, a new one for a tab with changes not saved, and the lines of both trees rewritten; `ka features-check --strict` passes (351 sections).
 
 ## 17. Green E2E pipeline run
 <!-- ka-step: 8 -->

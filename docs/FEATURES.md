@@ -175,10 +175,15 @@ La × de una pestaña la cierra, y en el ordenador también un clic con el botó
 
 Ctrl+Tab enseña la pestaña siguiente de la ventana abierta y Ctrl+Shift+Tab la anterior, tenga el foco el terminal o una pestaña, sin escribir nada en el terminal. Desde la última, Ctrl+Tab vuelve a «tmux», y desde «tmux», Ctrl+Shift+Tab va a la última. No hacen nada con un diálogo o una hoja abiertos, ni en una ventana sin más pestañas que la suya. Los dos atajos se cambian en Ajustes › Atajos.
 
-### El botón atrás del móvil vuelve al terminal
-<!-- capability: window-tabs; requirement: the-phone-s-back-button-goes-back-to-the-terminal -->
+### El botón atrás cierra la pestaña y vuelve a donde se abrió
+<!-- capability: window-tabs; requirement: the-phone-s-back-button-closes-the-tab-and-goes-back-to-where-it-was-opened -->
 
-En el móvil, con una pestaña abierta que no es la de la ventana, el botón atrás vuelve al terminal y deja las demás pestañas abiertas en la fila. Si el explorador enseña la vista previa de un fichero, la primera pulsación cierra la vista previa y la segunda vuelve al terminal. Con el terminal a la vista, el botón atrás hace lo de siempre.
+En el móvil, con una pestaña a la vista que no es «tmux», el botón atrás la cierra y enseña lo que había al abrirla: la pestaña desde la que se abrió, si sigue abierta; el árbol de «Archivos» o la lista de ventanas, con su cajón abierto otra vez tal como estaba; o el terminal. Así, con «Ficheros cambiados» abierto desde la cabecera, el diff de `app.ts` abierto desde ahí y el fichero abierto desde el diff con «Ver el fichero», tres pulsaciones vuelven al diff, a «Ficheros cambiados» y al terminal. Si el explorador enseña la vista previa de un fichero, la primera pulsación cierra la vista previa. Con el terminal a la vista, el botón atrás hace lo de siempre.
+
+### Atrás no cierra un fichero con cambios sin guardar
+<!-- capability: window-tabs; requirement: a-tab-with-changes-not-saved-stays-open-on-back -->
+
+Si el fichero de la pestaña tiene cambios sin guardar, el botón atrás vuelve igualmente a donde se abrió, pero deja la pestaña en la fila con su marca de cambios sin guardar, para que no se pierda nada de lo escrito.
 
 ### Las pestañas de cada ventana
 <!-- capability: window-tabs; requirement: each-window-keeps-its-own-tabs -->
@@ -210,7 +215,7 @@ En el árbol de «Ficheros cambiados», una carpeta que solo contiene otra carpe
 ### Una línea por nivel en el árbol de cambios
 <!-- capability: file-viewer; requirement: the-tree-of-changed-files-shows-a-line-per-level -->
 
-En el árbol de «Ficheros cambiados», las filas que hay debajo de una carpeta desplegada llevan una línea vertical por nivel, como en el árbol de «Archivos»: `files.ts`, dentro de `server/src/routes`, lleva una línea bajo `server/src` y otra bajo `routes`.
+En el árbol de «Ficheros cambiados», unas líneas unen cada fila a su carpeta, como en el árbol de «Archivos»: una vertical desde la flecha de la carpeta, sin cortes, una horizontal hasta cada fila y la vertical acabando en la última. `files.ts`, dentro de `server/src/routes`, cuelga de la línea de `routes`, y la de `server/src` solo pasa a su lado si `server/src` tiene más filas debajo.
 
 ### Filas compactas en «Ficheros cambiados»
 <!-- capability: file-viewer; requirement: the-changed-files-show-in-compact-rows -->
@@ -510,7 +515,7 @@ El icono de «Notas» son tres círculos con tres de los colores de los scratchp
 ### Desplegar carpetas
 <!-- capability: project-tree; requirement: folders-unfold-in-place -->
 
-El árbol lista primero las carpetas y después los ficheros de cada carpeta, cada grupo por nombre sin distinguir mayúsculas, y cada fichero con el icono de su tipo. Tocar una carpeta la despliega debajo de ella, con sangría y una línea vertical por nivel que une sus filas a la carpeta: con `src` y `src/components` desplegadas, las filas de `components` llevan dos líneas. Tocarla otra vez la pliega.
+El árbol lista primero las carpetas y después los ficheros de cada carpeta, cada grupo por nombre sin distinguir mayúsculas, y cada fichero con el icono de su tipo. Tocar una carpeta la despliega debajo de ella, con sangría, y tocarla otra vez la pliega. Unas líneas unen cada fila a su carpeta como las dibuja el comando `tree`: una vertical baja desde la flecha de la carpeta, sin cortes de una fila a otra, una horizontal llega a la flecha o al icono de cada fila, y la vertical acaba en la última fila de la carpeta.
 
 ### Cada carpeta se lee al desplegarla
 <!-- capability: project-tree; requirement: a-folder-is-read-when-it-first-unfolds -->
