@@ -28,7 +28,7 @@ import { isTouch, prefs } from '../prefs';
 import { isMac } from '../shortcuts';
 import { dictating, dictationEnded } from '../dictation';
 import { clientId, findWindow, hubSettings, terminalFocus, toast } from '../state';
-import type { FileOrigin } from '../fileViewer';
+import type { FileOrigin } from '../windowTabs';
 import { appearance, TERM_THEMES } from '../theme';
 import { CONNECT_TIMEOUT_MS, hub, PROBE_MS } from '../ws';
 import { AttachButton } from './Attach';

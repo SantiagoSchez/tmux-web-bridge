@@ -5,12 +5,10 @@ import type { ActionOp, ExtLaunchResult, ProjectList, WorktreeList } from '../..
 import { worktreeNameProblem } from '../../../shared/worktree';
 import { newSession, newWindow, openNewWindow, openSessionWhenReady, openWindowWhenReady } from '../menus';
 import { isDesktop, prefs, setPref } from '../prefs';
-import { fileViewer } from '../fileViewer';
 import { accountsInfo, dialog, dialogStep, dismissToast, hosts, hubSettings, openFolderSettings, toast, toasts, type Dialog } from '../state';
 import { BaseBranchSelect } from './BaseBranch';
 import { nameProblem, removeFolder, SubfoldersCheck } from './Folders';
 import { Explorer, useExplorer } from './Explorer';
-import { openFile } from './Files';
 import { IconBranch, IconClose, IconGear, IconMore, IconTrash, IconWorktree } from './icons';
 import { hub } from '../ws';
 import { ScheduledDialog } from './Scheduled';
@@ -193,7 +191,7 @@ function ConfirmDialog({ d, close }: { d: Extract<Dialog, { kind: 'confirm' }>; 
       <div class="sheet-actions">
         {d.permissions && <SkipPermissions />}
         <button class="btn" onClick={close}>
-          Cancelar
+          {d.cancel ?? 'Cancelar'}
         </button>
         <button
           class={`btn ${d.danger ? 'btn-danger' : 'btn-primary'}`}
@@ -763,9 +761,9 @@ function NewFolderWhere(props: {
 }) {
   const b = useExplorer({ host: props.d.host.id }, props.d);
   return (
-    <Sheet title="Nueva carpeta" subtitle={`¿Dónde? · ${props.d.host.name}`} inert={!!fileViewer.value} onClose={props.close}>
+    <Sheet title="Nueva carpeta" subtitle={`¿Dónde? · ${props.d.host.name}`} onClose={props.close}>
       <div class="folder-picker">
-        <Explorer x={b} open={(path) => openFile({ host: props.d.host.id }, path)} />
+        <Explorer x={b} />
         <NewFolderForm
           hostId={props.d.host.id}
           space={props.d.session?.name}

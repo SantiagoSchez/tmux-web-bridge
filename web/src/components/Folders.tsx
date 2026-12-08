@@ -4,7 +4,6 @@ import type { HostInfo, SavedFolder } from '../../../shared/types';
 import { dialog, folderHost, hosts, hubSettings, toast, wsStatus } from '../state';
 import { hub } from '../ws';
 import { Explorer, useExplorer } from './Explorer';
-import { openFile } from './Files';
 import { Select } from './Select';
 
 function saveFolders(hostId: string, list: SavedFolder[]): void {
@@ -223,7 +222,7 @@ function FolderPicker({ host, list, onAdd, onCancel }: { host: HostInfo; list: S
 
   return (
     <div class="folder-picker">
-      <Explorer x={b} open={(path) => openFile({ host: host.id }, path)} />
+      <Explorer x={b} />
       <SubfoldersCheck checked={subfolders} onChange={setSubfolders} />
       <label class="folder-name">
         <span class="dim small">{subfolders ? 'Nombre (para reconocerla en esta lista)' : 'Nombre del espacio'}</span>

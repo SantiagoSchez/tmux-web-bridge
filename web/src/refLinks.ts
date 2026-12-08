@@ -4,7 +4,7 @@ import { StaleCache } from '../../shared/stale-cache';
 import type { RefContext } from '../../shared/types';
 import { api } from './api';
 import { readRow, screenCell, type ScreenCell } from './fileLinks';
-import type { FileOrigin } from './fileViewer';
+import type { FileOrigin } from './windowTabs';
 import { findWindow } from './state';
 
 // Links on what agents write in the terminal: PR #12, Issue #3, pipeline #9 and Trello #470

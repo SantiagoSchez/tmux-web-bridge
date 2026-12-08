@@ -1,6 +1,6 @@
 import { effect } from '@preact/signals';
 import { isDesktop } from './prefs';
-import { closeExplorerPreview, explorerPreviews, fileViewer, fileViewerBack } from './fileViewer';
+import { closeExplorerPreview, explorerPreviews, shownTab, showTab } from './windowTabs';
 import { dialog, dialogStep, drawerOpen, paletteOpen, scratchpadsOpen, settingsTab, sheet, taskLayer } from './state';
 
 // The phone's back button closes what is open on top (a dialog, a menu, a sheet, a
@@ -20,19 +20,19 @@ import { dialog, dialogStep, drawerOpen, paletteOpen, scratchpadsOpen, settingsT
 
 /**
  * Open layers, each with its own entry: the settings on the phone count a section apart,
- * the file viewer each of its screens (changed files › a diff › the file), an explorer's
- * preview one more over the screen, dialog or sheet that holds it, a dialog's step
+ * the open window one while a tab other than its own shows (closing it shows the terminal), an explorer's
+ * preview one more over the tab, dialog or sheet that holds it, a dialog's step
  * (`dialogStep`) one more over its dialog, and the «Tareas» board's explorer one per step
  * (its boards and repositories, a board's or repository's items, an item whole, an item's form).
  */
 function layers(): number {
   const settingsSection = sheet.value === 'settings' && !!settingsTab.value && !isDesktop.value;
-  const files = fileViewer.value?.stack.length ?? 0;
+  const tab = Number(!!shownTab());
   const previews = explorerPreviews.value.length;
   const step = !!dialog.value && !!dialogStep.value;
   const t = taskLayer.value;
   const board = !t ? 0 : t.kind === 'edit' ? 1 : 1 + Number(!!t.place) + Number(!!t.viewing) + Number(!!t.picked);
-  return Number(!!dialog.value) + Number(step) + Number(!!sheet.value) + Number(settingsSection) + Number(paletteOpen.value) + Number(drawerOpen.value) + Number(scratchpadsOpen.value) + files + previews + board;
+  return Number(!!dialog.value) + Number(step) + Number(!!sheet.value) + Number(settingsSection) + Number(paletteOpen.value) + Number(drawerOpen.value) + Number(scratchpadsOpen.value) + tab + previews + board;
 }
 
 /** The depth of an entry of ours, 0 for a page (true: one from before depths were kept). */
@@ -47,29 +47,27 @@ let depth = depthOf(history.state);
 let afterLeaving: (() => void) | null = null;
 
 /**
- * What is on top, as the owner of an explorer's preview (see ExplorerPreview): the viewer's
- * top screen, the dialog or the sheet; null for the search, which holds no explorer.
+ * What is on top, as the owner of an explorer's preview (see ExplorerPreview): the dialog,
+ * the sheet or the tab shown (`<key>#<id>`); null for the search and the rest, which hold no explorer.
  */
 function topOwner(): unknown {
-  const v = fileViewer.value;
-  const screen = v?.stack[v.stack.length - 1];
-  if (v?.overDialog) return screen;
   if (dialog.value) return dialog.value;
   if (paletteOpen.value) return null;
-  if (v) return screen;
-  return sheet.value;
+  if (sheet.value) return sheet.value;
+  if (taskLayer.value || scratchpadsOpen.value || drawerOpen.value) return null;
+  const shown = shownTab();
+  return shown ? `${shown.key}#${shown.tab.id}` : null;
 }
 
 /**
  * Closes the one on top; an explorer's preview before what holds it, and the settings on
- * the phone go from a section back to their list first. The file viewer is above the
- * dialogs only when opened from one (a folder picker).
+ * the phone go from a section back to their list first. The tab shown is under all the
+ * rest: closing it shows the window's own tab, the terminal, and leaves it open.
  */
 function closeTop(): void {
   const owner = topOwner();
   const preview = owner === null ? undefined : explorerPreviews.value.find((p) => p.owner === owner);
   if (preview) closeExplorerPreview(preview);
-  else if (fileViewer.value?.overDialog) fileViewerBack();
   else if (dialog.value && dialogStep.value) {
     // Out of the count at once: the step goes only on the next render, and popstate
     // keeps calling this while more layers are counted than entries are left.
@@ -78,12 +76,15 @@ function closeTop(): void {
     leave();
   } else if (dialog.value) dialog.value = null;
   else if (paletteOpen.value) paletteOpen.value = false;
-  else if (fileViewer.value) fileViewerBack();
   else if (sheet.value === 'settings' && settingsTab.value && !isDesktop.value) settingsTab.value = null;
   else if (sheet.value) sheet.value = null;
   else if (taskLayer.value) closeTaskStep();
   else if (scratchpadsOpen.value) scratchpadsOpen.value = false;
-  else drawerOpen.value = false;
+  else if (drawerOpen.value) drawerOpen.value = false;
+  else {
+    const shown = shownTab();
+    if (shown) showTab(shown.key, null);
+  }
 }
 
 /** One step back over the «Tareas» board: the explorer's form to the item whole or its items, the item whole to its items, its items to the boards and repositories, then shut. */

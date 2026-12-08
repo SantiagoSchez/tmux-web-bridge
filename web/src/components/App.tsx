@@ -8,7 +8,6 @@ import { ActivitySheet } from './Activity';
 import { ColumnEdge } from './ColumnEdge';
 import { Connections } from './Connections';
 import { FilePeek } from './FilePeek';
-import { FileViewerSheet, fileViewer } from './Files';
 import { Dialogs, Toasts } from './Dialogs';
 import { Drawer, ScratchpadsDrawer } from './Drawer';
 import { Grid } from './Grid';
@@ -26,6 +25,7 @@ import { loadTrelloInfo } from './TrelloSettings';
 import { Tree } from './Tree';
 import { UpdateBanner } from './UpdateBanner';
 import { WindowView } from './WindowView';
+import { TabPanels } from './WindowTabs';
 
 /** The app, or the password screen when the hub asks for one. */
 export function Root() {
@@ -55,6 +55,7 @@ export function App() {
         <LimitsBar />
         <UpdateBanner />
         <Tasks />
+        <TabPanels />
         <Overlays />
       </div>
     );
@@ -95,6 +96,7 @@ export function App() {
           )}
         </aside>
         <main class="main">{main ?? <Empty />}</main>
+        <TabPanels />
         <aside class={`pads-side ${pads.folded ? 'rail' : ''}`}>
           <ColumnEdge column="pads" />
           {pads.folded ? <ScratchpadsRail /> : <RightColumn />}
@@ -113,6 +115,7 @@ export function App() {
           <Tree />
         </>
       )}
+      <TabPanels />
       {r.name === 'window' && <Drawer />}
       <ScratchpadsDrawer />
       <Overlays />
@@ -121,18 +124,14 @@ export function App() {
 }
 
 function Overlays() {
-  // Opened from a dialog («Abrir» in «Nueva carpeta»): the file viewer goes over it; else below the dialogs.
-  const overDialog = !!fileViewer.value?.overDialog;
   return (
     <>
       <Connections />
       <Settings />
       <ActivitySheet />
-      {!overDialog && <FileViewerSheet />}
       <FilePeek />
       <HoverTip />
       <Dialogs />
-      {overDialog && <FileViewerSheet />}
       <Palette />
       <Toasts />
     </>

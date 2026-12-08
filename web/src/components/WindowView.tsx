@@ -13,6 +13,8 @@ import { IconBack, IconMore } from './icons';
 import { EDGE } from './Drawer';
 import { ChangesButton, openFile } from './Files';
 import { TerminalView } from './TerminalView';
+import { useTabSlot, WindowTabsRow } from './WindowTabs';
+import { tabKey, windowTabs } from '../windowTabs';
 
 interface Props {
   host: HostInfo;
@@ -67,6 +69,10 @@ export function WindowView({ host, session, window, paneId }: Props) {
   };
 
   const solo = isSolo(session);
+  // A tab other than the window's own shows over its body: the terminal, the key bar and the
+  // composer stay mounted under it, out of the focus and the keys.
+  const onTab = !!windowTabs.value[tabKey(host.id, window.id)]?.shown;
+  const slot = useTabSlot();
 
   // Files dropped on the window, or an image pasted (Cmd+V of a screenshot), go to the pane for Claude.
   const [dropping, setDropping] = useState(false);
@@ -164,7 +170,9 @@ export function WindowView({ host, session, window, paneId }: Props) {
         </button>
       </header>
 
-      {window.panes.length > 1 && (
+      <WindowTabsRow host={host.id} window={window.id} name={solo ? session.name : window.name} />
+
+      {window.panes.length > 1 && !onTab && (
         <div class="pane-tabs scroll-x" role="tablist" aria-label="Paneles">
           {window.panes.map((p) => (
             <button key={p.id} role="tab" aria-selected={p.id === pane?.id} class={`pane-tab ${p.id === pane?.id ? 'on' : ''}`} onClick={() => selectPane(p.id)}>
@@ -176,7 +184,9 @@ export function WindowView({ host, session, window, paneId }: Props) {
         </div>
       )}
 
-      {pane && <TerminalView key={`${host.id}:${session.id}`} host={host} session={session} window={window} pane={pane} above={above} />}
+      <div class="wv-body" ref={slot} inert={onTab}>
+        {pane && <TerminalView key={`${host.id}:${session.id}`} host={host} session={session} window={window} pane={pane} above={above} />}
+      </div>
     </div>
   );
 }

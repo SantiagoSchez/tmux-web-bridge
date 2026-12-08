@@ -110,7 +110,7 @@ export type Dialog =
    * permissions: shows the «Saltarse los permisos» box (prefs.skipPermissions) for the Claude it starts.
    * points: a list shown under the message (what removing an account does to each machine).
    */
-  | { kind: 'confirm'; title: string; message: string; points?: string[]; confirm: string; danger?: boolean; resume?: ClaudeResume[]; permissions?: boolean; onSubmit: () => void }
+  | { kind: 'confirm'; title: string; message: string; points?: string[]; confirm: string; cancel?: string; danger?: boolean; resume?: ClaudeResume[]; permissions?: boolean; onSubmit: () => void }
   /** top: shown above the items, and the menu stays open while it is used (the font size). */
   | { kind: 'menu'; title: string; subtitle?: string; top?: ComponentChildren; items: MenuItem[] }
   /** «Nuevo espacio» from a folder, or, with `session`, «Nueva ventana» of that space in a folder. */

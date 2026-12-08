@@ -3,7 +3,7 @@ import { childPath } from '../../shared/folders';
 import type { DirListing } from '../../shared/types';
 import { api } from './api';
 import { qs } from './components/Files';
-import type { FileOrigin } from './fileViewer';
+import type { FileOrigin } from './windowTabs';
 
 // What the project tree of «Archivos» keeps of each project while the panel stays open: the
 // folders unfolded, what each folder read held, and the scroll position. Kept in memory only,

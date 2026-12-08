@@ -3,7 +3,6 @@ import { formatShortcut, matchesShortcut, panelShortcut, type PanelShortcutId, t
 import type { HostInfo } from '../../shared/types';
 import { isDesktop, prefs, toggleScratchpads, toggleSidebar } from './prefs';
 import { closeTasks, openTasks, openWindow, route } from './router';
-import { fileViewer } from './fileViewer';
 import { dialog, findWindow, hosts, paletteOpen, sheet, taskLayer, toast } from './state';
 
 /** A Mac (or an iPad with a keyboard): its default shortcuts use ⌘, and they are written with its symbols. */
@@ -126,7 +125,7 @@ export function bindShortcuts(): () => void {
     }
     if (matchesShortcut(e, shortcutOf('tasks'))) {
       claim(e);
-      if (dialog.value || sheet.value || fileViewer.value || taskLayer.value) return;
+      if (dialog.value || sheet.value || taskLayer.value) return;
       paletteOpen.value = false;
       if (route.value.name === 'tasks') closeTasks();
       else openTasks();

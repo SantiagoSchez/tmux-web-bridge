@@ -1720,6 +1720,153 @@ body.list-dragging * {
   text-overflow: ellipsis;
 }
 
+/* The window's tabs (WindowTabs.tsx): its own, the terminal, then each file, diff, the changed
+   files and the explorer opened from it. The row scrolls sideways when they do not fit. */
+.window-tabs {
+  display: flex;
+  gap: 4px;
+  padding: 6px 8px 0;
+  background: var(--mantle);
+  flex-shrink: 0;
+  border-bottom: 1px solid var(--surface0);
+}
+.window-tab {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  max-width: 220px;
+  border-radius: 8px 8px 0 0;
+  color: var(--subtext0);
+}
+.window-tab.on {
+  background: var(--base);
+  color: var(--text);
+}
+.window-tab-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  height: 34px;
+  padding: 0 4px 0 12px;
+  font-size: 13px;
+  white-space: nowrap;
+}
+.window-tab:first-child .window-tab-btn {
+  padding-right: 12px;
+}
+.window-tab-icon {
+  display: inline-flex;
+  flex: none;
+  color: var(--overlay1);
+}
+.window-tab-icon svg {
+  width: 15px;
+  height: 15px;
+}
+.window-tab-diff {
+  font: 600 13px var(--mono);
+}
+.window-tab-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.window-tab-edited {
+  flex: none;
+  color: var(--peach);
+  font-size: 10px;
+}
+.window-tab-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 28px;
+  height: 34px;
+  color: var(--overlay1);
+}
+.window-tab-close:hover {
+  color: var(--text);
+}
+.window-tab-close svg {
+  width: 13px;
+  height: 13px;
+}
+/* A finger needs a whole target: each tab and its × as tall as the panel's other touch targets. */
+@media (pointer: coarse) {
+  .window-tab-btn,
+  .window-tab-close {
+    height: var(--tap);
+  }
+  .window-tab-close {
+    width: 36px;
+  }
+}
+/* The window's body, where its tabs' panels lie (TabPanels): its own stacking context, so the
+   terminal's floating buttons stay under the panel. */
+.wv-body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  isolation: isolate;
+}
+.tab-layer {
+  position: fixed;
+  z-index: 20;
+  pointer-events: none;
+}
+.tab-panel {
+  position: absolute;
+  inset: 0;
+  pointer-events: auto;
+  background: var(--base);
+}
+.tab-panel[inert] {
+  visibility: hidden;
+}
+.tab-page {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+.tab-page-head {
+  flex: none;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  padding: 8px 16px;
+  border-bottom: 1px solid var(--surface0);
+}
+.tab-page-text {
+  flex: 1 1 240px;
+  min-width: 0;
+}
+.tab-page-text h2 {
+  font-size: 16px;
+  overflow-wrap: anywhere;
+}
+.tab-page-text p {
+  margin: 2px 0 0;
+  overflow-wrap: anywhere;
+}
+.tab-page-head .file-actions {
+  margin: 0;
+}
+.tab-page-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 10px 16px calc(16px + var(--safe-bottom));
+}
+.tab-page-body.fill {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
 .view-tools {
   display: flex;
   align-items: center;
@@ -4546,15 +4693,6 @@ textarea.text-input {
   border-left: 3px solid var(--surface1);
   color: var(--subtext0);
 }
-/* Wider than the other sheets on a big screen (code and diffs need the room), and always
-   the same size, so it does not jump between the list, a diff, a file or an empty tab. */
-.layout.desktop .sheet.file-sheet {
-  max-width: min(960px, 92vw);
-  height: min(85vh, 820px);
-}
-.layout.mobile .sheet.file-sheet {
-  height: 88dvh;
-}
 .layout.desktop .sheet.trello-sheet,
 .layout.desktop .sheet.activity-sheet {
   max-width: 640px;
@@ -4793,14 +4931,9 @@ textarea.text-input {
 
 /* ------------------------------------------------------------ file explorer */
 
-/* As a viewer screen it fills the sheet, and the list and the preview scroll apart;
+/* As a tab it fills the tab's body, and the list and the preview scroll apart;
    in a folder picker it takes its own height. The preview goes to the right only when the
    explorer itself has the room (the viewer on a computer), below the list elsewhere. */
-.sheet.explorer-sheet {
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-}
 .explorer {
   display: flex;
   flex-direction: column;
@@ -4877,6 +5010,9 @@ textarea.text-input {
   gap: 8px;
   padding: 8px 0;
   background: var(--mantle);
+}
+.tab-panel .explorer-preview-head {
+  background: var(--base);
 }
 .explorer-preview-head .project-name {
   flex: 1;

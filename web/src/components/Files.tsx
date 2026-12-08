@@ -1,81 +1,52 @@
-import { signal } from '@preact/signals';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { FilePage, FileRef, FilesError, GitChange, GitChanges, GitDiffMode, GitStat, HostInfo, WindowInfo } from '../../../shared/types';
 import { fileType, isHtml } from '../../../shared/file-types';
 import { api } from '../api';
-import { dialog, hosts, toast } from '../state';
+import { drawerOpen, hosts, scratchpadsOpen, toast } from '../state';
+import { openWindow, route } from '../router';
 import { fold } from '../../../shared/text';
 import { changesTree, type ChangesNode } from '../../../shared/file-tree';
 import { prefs, setPref } from '../prefs';
 import { Select } from './Select';
-import { Sheet } from './Sheet';
-import { fileViewer, fileViewerBack, pushFileScreen, replaceFileScreen, type FileOrigin, type FileScreen } from '../fileViewer';
-import { ExplorerView } from './Explorer';
+import { fileTabIsFolder, openTab, resolveFileTab, type FileOrigin, type FileScreen, type Tab } from '../windowTabs';
 import { Markdown } from './Markdown';
+import { TabPage } from './TabPage';
 
-export { fileViewer, type FileOrigin };
+export type { FileOrigin };
 import { FileTypeIcon, IconChevronRight, IconFileDiff, IconFileTree, IconFolder, IconReload } from './icons';
 
-// The file viewer: a path tapped in the terminal (an image, a PDF, Markdown and HTML
-// rendered, any other text with its lines), the explorer of a machine's folders, the changed files of
-// the window's repo, and their diff.
+// The tabs of a window besides its terminal (WindowTabs.tsx): a file (an image, a PDF, Markdown
+// and HTML rendered, any other text with its lines), the changed files of the window's repo, and
+// their diff. The explorer's is in Explorer.tsx.
 
-/** Opened from the terminal, which keeps the focus: Escape would reach Claude (and stop it) instead of closing the viewer. */
-function leaveTerminal(): void {
+/**
+ * Shows what is opened in a tab of its window, opening the window when another page is shown
+ * (a window's menu in the list, the grid). Opened from a drawer on the phone (the project tree,
+ * a window's menu), the drawer closes so the tab is seen. The terminal lets go of the focus.
+ */
+function openInTab(origin: FileOrigin, screen: FileScreen): void {
+  if (!origin.window) return;
   (document.activeElement as HTMLElement | null)?.blur?.();
+  const r = route.value;
+  if (r.name !== 'window' || r.host !== origin.host || r.window !== origin.window) openWindow(origin.host, origin.window, origin.pane ?? null);
+  scratchpadsOpen.value = false;
+  drawerOpen.value = false;
+  openTab(origin, screen);
 }
 
 export function openFile(origin: FileOrigin, path: string, line?: number): void {
-  leaveTerminal();
-  // From a folder picker in a dialog («Nueva carpeta»): above it.
-  fileViewer.value = { origin, stack: [{ kind: 'file', path, line }], overDialog: !!dialog.value };
+  openInTab(origin, { kind: 'file', path, line });
 }
 
 /** The explorer at a folder: absolute, ~/…, or relative to the origin's panes (`.` is the pane's own). */
 export function openExplorer(origin: FileOrigin, path: string): void {
-  leaveTerminal();
-  fileViewer.value = { origin, stack: [{ kind: 'dir', path }] };
+  openInTab(origin, { kind: 'dir', path });
 }
 
-/** What «Ficheros cambiados» is filtered by: kept going into a diff and back, cleared when it opens again. */
-const changesQuery = signal('');
-/** The tab chosen in «Ficheros cambiados» (until then the hub picks one), kept like the filter. */
-const changesMode = signal<GitDiffMode | undefined>(undefined);
-/** The branch of origin «Toda la rama» compares with ('': the one the branch started from), kept like the filter. */
-const changesBase = signal('');
-/**
- * What the branch choice offers, from the last answer, kept like the filter: when a picked
- * branch is gone or has no history in common, the choice stays to pick another one.
- */
-const changesChoice = signal<Pick<GitChanges, 'defaultBase' | 'branches'> | null>(null);
-/** The folders folded in the tree of «Ficheros cambiados», by their path in the repo, kept like the filter. */
-const changesFolded = signal<string[]>([]);
-
+/** «Ficheros cambiados», which a window has one of; `mode`: the comparison it starts with, else the hub picks one. */
 export function openChanges(origin: FileOrigin, mode?: GitDiffMode): void {
-  leaveTerminal();
-  changesQuery.value = '';
-  changesMode.value = mode;
-  changesBase.value = '';
-  changesChoice.value = null;
-  changesFolded.value = [];
-  fileViewer.value = { origin, stack: [{ kind: 'changes' }] };
+  openInTab(origin, { kind: 'changes', mode });
 }
-
-/**
- * For each screen, by its depth, the element that had the focus when the screen above it
- * opened: it gets the focus back when that screen closes. Read as the screen opens, since
- * the screen below turns inert right after and the browser takes the focus away from it.
- */
-const openers: (HTMLElement | null)[] = [];
-
-function push(screen: FileScreen): void {
-  const v = fileViewer.value;
-  if (!v) return;
-  const a = document.activeElement;
-  openers[v.stack.length - 1] = a instanceof HTMLElement && a !== document.body ? a : null;
-  pushFileScreen(screen);
-}
-const pop = fileViewerBack;
 
 export const qs = (o: Record<string, string | undefined>) =>
   Object.entries(o)
@@ -136,44 +107,6 @@ export const isMedia = (kind: ReturnType<typeof fileKind>) => kind !== 'markdown
 /** Whether what was read as text is not: a NUL byte gives away a binary file (an archive, a program, a video named otherwise). */
 export const isBinary = (text: string) => text.includes('\0');
 export { fileUrl };
-
-/**
- * Every screen of the stack, each in a sheet over the one it was opened from: the ones
- * below stay mounted (their content, filter and scroll kept, nothing asked again) and
- * inert, and closing the one on top by any means goes back one screen.
- */
-export function FileViewerSheet() {
-  const v = fileViewer.value;
-  const top = (v?.stack.length ?? 0) - 1;
-  const was = useRef(top);
-  // Back one screen: the focus goes back to what opened the one that closed. After the
-  // sheets' own effects, so the one below is no longer inert and can take it.
-  useEffect(() => {
-    const opener = top >= 0 && top < was.current ? openers[top] : null;
-    if (opener?.isConnected) opener.focus({ preventScroll: true });
-    was.current = top;
-  }, [top]);
-  if (!v) return null;
-  return (
-    <>
-      {v.stack.map((screen, i) => {
-        const layer: Layer = { back: i > 0 ? { label: 'Atrás', onClick: pop } : undefined, stacked: i > 0, inert: i < top, onClose: pop };
-        if (screen.kind === 'changes') return <ChangesView key={`${i}:changes`} origin={v.origin} layer={layer} />;
-        if (screen.kind === 'diff') return <DiffView key={`${i}:diff:${screen.file.path}`} origin={v.origin} changes={screen.changes} file={screen.file} layer={layer} />;
-        if (screen.kind === 'dir') return <ExplorerView key={`${i}:dir:${screen.path}`} origin={v.origin} screen={screen} layer={layer} open={(path) => push({ kind: 'file', path })} />;
-        return <FileView key={`${i}:file:${screen.path}`} origin={v.origin} screen={screen} layer={layer} />;
-      })}
-    </>
-  );
-}
-
-/** How a screen's sheet sits in the stack, passed on to its `Sheet` as is. */
-export interface Layer {
-  back?: { label: string; onClick: () => void };
-  stacked: boolean;
-  inert: boolean;
-  onClose: () => void;
-}
 
 // ---------------------------------------------------------------- a file
 
@@ -250,7 +183,7 @@ export function useFile(origin: FileOrigin, path: string, max: number, folder?: 
 }
 
 /** A file's content as the viewer shows it; `more` says how to see the rest of a cut text. */
-export function FileBody({ f, line, raw, more }: { f: LoadedFile; line?: number; raw?: boolean; more: string }) {
+export function FileBody({ f, line, at, raw, more }: { f: LoadedFile; line?: number; at?: number; raw?: boolean; more: string }) {
   const { url, name, kind, text, size, error, found, binary, page } = f;
   // A rendered page loads whole from its own address: only its text is cut.
   const rendersPage = kind === 'html' && !raw;
@@ -289,49 +222,58 @@ export function FileBody({ f, line, raw, more }: { f: LoadedFile; line?: number;
           <iframe class="file-page" src={page} title={name} sandbox="allow-scripts" referrerpolicy="no-referrer" />
         )
       ) : (
-        <CodeLines text={text} line={line} />
+        <CodeLines text={text} line={line} at={at} />
       )}
     </>
   );
 }
 
-function FileView({ origin, screen, layer }: { origin: FileOrigin; screen: Extract<FileScreen, { kind: 'file' }>; layer: Layer }) {
+/** A file's tab. */
+export function FileView({ tabKey, tab, screen }: { tabKey: string; tab: Tab; screen: Extract<FileScreen, { kind: 'file' }> }) {
+  const origin = tab.origin;
   // A folder asked for as a file (a path without its last /) shows in the explorer, in its place.
-  const f = useFile(origin, screen.path, TEXT_MAX, (dir) => replaceFileScreen(screen, { kind: 'dir', path: dir }));
+  const f = useFile(origin, screen.path, TEXT_MAX, (dir) => fileTabIsFolder(tabKey, tab.id, dir));
   const [raw, setRaw] = useState(false);
   const { url, name, kind, text, size, abs, binary, page } = f;
-  return (
-    <Sheet title={name} subtitle={size !== null ? `${abs} · ${fileSize(size)}` : abs} {...layer} class="file-sheet">
-      <div class="file-actions">
-        {(kind === 'markdown' || kind === 'html') && text !== null && !binary && (
-          <button class="btn" onClick={() => setRaw(!raw)}>
-            {raw ? 'Ver renderizado' : 'Ver el texto'}
+  // Its whole path, once the hub said it: another tab may hold the same file by another path.
+  const known = size !== null;
+  useEffect(() => {
+    if (known) resolveFileTab(tabKey, tab.id, abs);
+  }, [known, abs]);
+  const actions = (
+    <>
+      {(kind === 'markdown' || kind === 'html') && text !== null && !binary && (
+        <button class="btn" onClick={() => setRaw(!raw)}>
+          {raw ? 'Ver renderizado' : 'Ver el texto'}
+        </button>
+      )}
+      {binary ? (
+        <a class="btn" href={url} download={name}>
+          Descargar
+        </a>
+      ) : kind === 'html' ? (
+        // The page rendered, isolated as in the viewer; until the hub gives its address, nothing to open.
+        page === null ? (
+          <button class="btn" disabled>
+            Abrir aparte
           </button>
-        )}
-        {binary ? (
-          <a class="btn" href={url} download={name}>
-            Descargar
-          </a>
-        ) : kind === 'html' ? (
-          // The page rendered, isolated as in the viewer; until the hub gives its address, nothing to open.
-          page === null ? (
-            <button class="btn" disabled>
-              Abrir aparte
-            </button>
-          ) : (
-            <a class="btn" href={page} target="_blank" rel="noreferrer">
-              Abrir aparte
-            </a>
-          )
         ) : (
-          <a class="btn" href={url} target="_blank" rel="noreferrer">
+          <a class="btn" href={page} target="_blank" rel="noreferrer">
             Abrir aparte
           </a>
-        )}
-        <RevealButton origin={origin} path={screen.path} />
-      </div>
-      <FileBody f={f} line={screen.line} raw={raw} more="«Abrir aparte» lo trae entero." />
-    </Sheet>
+        )
+      ) : (
+        <a class="btn" href={url} target="_blank" rel="noreferrer">
+          Abrir aparte
+        </a>
+      )}
+      <RevealButton origin={origin} path={screen.path} />
+    </>
+  );
+  return (
+    <TabPage title={name} subtitle={size !== null ? `${abs} · ${fileSize(size)}` : abs} actions={actions}>
+      <FileBody f={f} line={screen.line} at={screen.at} raw={raw} more="«Abrir aparte» lo trae entero." />
+    </TabPage>
   );
 }
 
@@ -359,10 +301,10 @@ function RevealButton({ origin, path }: { origin: FileOrigin; path: string }) {
 const MAX_LINES = 20_000;
 
 /** Text with its line numbers; `line` scrolled to and marked. */
-function CodeLines({ text, line }: { text: string; line?: number }) {
+function CodeLines({ text, line, at }: { text: string; line?: number; at?: number }) {
   const lines = useMemo(() => text.replace(/\n$/, '').split('\n'), [text]);
   const target = useRef<HTMLDivElement>(null);
-  useEffect(() => target.current?.scrollIntoView({ block: 'center' }), [line, lines]);
+  useEffect(() => target.current?.scrollIntoView({ block: 'center' }), [line, at, lines]);
   const shown = lines.slice(0, MAX_LINES);
   return (
     <div class="code-view">
@@ -381,11 +323,21 @@ function CodeLines({ text, line }: { text: string; line?: number }) {
 
 const STATUS: Record<GitChange['status'], string> = { M: 'Modificado', A: 'Nuevo', D: 'Borrado', R: 'Renombrado', '?': 'Sin seguimiento', U: 'En conflicto' };
 
-function ChangesView({ origin, layer }: { origin: FileOrigin; layer: Layer }) {
-  /** The tab chosen; until then the hub picks one, and the answer says which. */
-  const asked = changesMode.value;
-  const picked = changesBase.value;
-  const choice = changesChoice.value;
+/** «Ficheros cambiados», a tab of the window: what it shows stays while the tab is open, a diff opened from it or not. */
+export function ChangesView({ tab, mode: start }: { tabKey: string; tab: Tab; mode?: GitDiffMode }) {
+  const origin = tab.origin;
+  /** The comparison chosen; until then the hub picks one, and the answer says which. */
+  const [asked, setAsked] = useState<GitDiffMode | undefined>(start);
+  /** The branch of origin «Toda la rama» compares with ('': the one the branch started from). */
+  const [picked, setPicked] = useState('');
+  /**
+   * What the branch choice offers, from the last answer: when a picked branch is gone or has
+   * no history in common, the choice stays to pick another one.
+   */
+  const [choice, setChoice] = useState<Pick<GitChanges, 'defaultBase' | 'branches'> | null>(null);
+  const [query, setQuery] = useState('');
+  /** The folders folded in the tree, by their path in the repo. */
+  const [folded, setFolded] = useState<string[]>([]);
   const [changes, setChanges] = useState<GitChanges | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -406,7 +358,7 @@ function ChangesView({ origin, layer }: { origin: FileOrigin; layer: Layer }) {
         if (ctl.signal.aborted) return;
         const c = data as GitChanges;
         setChanges(c);
-        changesChoice.value = { defaultBase: c.defaultBase, branches: c.branches };
+        setChoice({ defaultBase: c.defaultBase, branches: c.branches });
       })
       .catch((err: Error) => {
         if (ctl.signal.aborted) return;
@@ -428,41 +380,44 @@ function ChangesView({ origin, layer }: { origin: FileOrigin; layer: Layer }) {
   const stale = !!changes && (changes.mode !== mode || (mode === 'branch' && changes.base?.ref !== want));
   const subtitle = changes ? `${changes.branch}${changes.base && mode === 'branch' ? ` · desde ${changes.base.ref}` : ''} · ${changes.root}` : undefined;
   // Every word has to be in the path (or the old one of a rename), in any order: «comp dial» finds components/Dialogs.tsx.
-  const words = fold(changesQuery.value).split(/\s+/).filter(Boolean);
+  const words = fold(query).split(/\s+/).filter(Boolean);
   const files = (changes?.files ?? []).filter((f) => {
     const hay = fold(`${f.path} ${f.from ?? ''}`);
     return words.every((w) => hay.includes(w));
   });
   const tree = prefs.value.changesTree;
-  const open = (f: GitChange) => changes && push({ kind: 'diff', changes, file: f });
-  return (
-    <Sheet title="Ficheros cambiados" subtitle={subtitle} {...layer} class="file-sheet">
-      <div class="file-actions">
-        <div class="seg" role="radiogroup" aria-label="Comparar con">
-          {(
-            [
-              ['head', 'Sin commit'],
-              ['branch', 'Toda la rama'],
-            ] as const
-          ).map(([k, label]) => (
-            <button key={k} role="radio" aria-checked={mode === k} class={mode === k ? 'on' : ''} onClick={() => (changesMode.value = k)}>
-              {label}
-            </button>
-          ))}
-        </div>
-        <button class="icon-btn" aria-label="Volver a mirar" title="Volver a mirar" disabled={loading} onClick={load}>
-          <IconReload />
-        </button>
-        <button
-          class={`icon-btn ${tree ? 'on' : ''}`}
-          aria-label="Ver como árbol"
-          aria-pressed={tree}
-          title={tree ? 'Ver como lista' : 'Ver como árbol'}
-          onClick={() => setPref('changesTree', !tree)}
-        >
-          <IconFileTree />
-        </button>
+  const open = (f: GitChange) => changes && openTab(origin, { kind: 'diff', changes, file: f });
+  const toggleFolder = (path: string) => setFolded((was) => (was.includes(path) ? was.filter((p) => p !== path) : [...was, path]));
+  const actions = (
+    <>
+      <div class="seg" role="radiogroup" aria-label="Comparar con">
+        {(
+          [
+            ['head', 'Sin commit'],
+            ['branch', 'Toda la rama'],
+          ] as const
+        ).map(([k, label]) => (
+          <button key={k} role="radio" aria-checked={mode === k} class={mode === k ? 'on' : ''} onClick={() => setAsked(k)}>
+            {label}
+          </button>
+        ))}
       </div>
+      <button class="icon-btn" aria-label="Volver a mirar" title="Volver a mirar" disabled={loading} onClick={load}>
+        <IconReload />
+      </button>
+      <button
+        class={`icon-btn ${tree ? 'on' : ''}`}
+        aria-label="Ver como árbol"
+        aria-pressed={tree}
+        title={tree ? 'Ver como lista' : 'Ver como árbol'}
+        onClick={() => setPref('changesTree', !tree)}
+      >
+        <IconFileTree />
+      </button>
+    </>
+  );
+  return (
+    <TabPage title="Ficheros cambiados" subtitle={subtitle} actions={actions}>
       {mode === 'branch' && choice?.defaultBase && others.length > 0 && (
         <Select
           class="text-input changes-base"
@@ -471,8 +426,8 @@ function ChangesView({ origin, layer }: { origin: FileOrigin; layer: Layer }) {
           options={[{ value: '', label: choice.defaultBase }, ...others.map((b) => ({ value: b, label: `origin/${b}` }))]}
           onChange={(v) => {
             // The tab too: «auto» is the whole branch here, and has to stay so when the list comes back.
-            changesMode.value = 'branch';
-            changesBase.value = v;
+            setAsked('branch');
+            setPicked(v);
           }}
         />
       )}
@@ -480,12 +435,12 @@ function ChangesView({ origin, layer }: { origin: FileOrigin; layer: Layer }) {
         <input
           class="text-input changes-search"
           type="search"
-          value={changesQuery.value}
+          value={query}
           placeholder={`Buscar entre los ${changes.files.length} ficheros`}
           aria-label="Buscar un fichero"
           autocomplete="off"
           spellcheck={false}
-          onInput={(e) => (changesQuery.value = e.currentTarget.value)}
+          onInput={(e) => setQuery(e.currentTarget.value)}
         />
       )}
       {error ? (
@@ -504,7 +459,7 @@ function ChangesView({ origin, layer }: { origin: FileOrigin; layer: Layer }) {
             </li>
           )}
           {tree ? (
-            <ChangesNodes nodes={changesTree(files)} depth={0} open={open} />
+            <ChangesNodes nodes={changesTree(files)} depth={0} open={open} folded={folded} toggle={toggleFolder} />
           ) : (
             files.map((f) => {
               const slash = f.path.lastIndexOf('/');
@@ -517,7 +472,7 @@ function ChangesView({ origin, layer }: { origin: FileOrigin; layer: Layer }) {
           )}
         </ul>
       )}
-    </Sheet>
+    </TabPage>
   );
 }
 
@@ -544,7 +499,8 @@ function ChangeButton({ f, open, hint, depth }: { f: GitChange; open: (f: GitCha
  * alone holds) and how many changed files it holds, which folds and unfolds what is under it;
  * each file as in the list, with only its former path under its name.
  */
-function ChangesNodes({ nodes, depth, open }: { nodes: ChangesNode[]; depth: number; open: (f: GitChange) => void }) {
+function ChangesNodes(props: { nodes: ChangesNode[]; depth: number; open: (f: GitChange) => void; folded: string[]; toggle: (path: string) => void }) {
+  const { nodes, depth, open } = props;
   return (
     <>
       {nodes.map((n) => {
@@ -555,8 +511,8 @@ function ChangesNodes({ nodes, depth, open }: { nodes: ChangesNode[]; depth: num
             </li>
           );
         }
-        const folded = changesFolded.value.includes(n.path);
-        const toggle = () => (changesFolded.value = folded ? changesFolded.value.filter((p) => p !== n.path) : [...changesFolded.value, n.path]);
+        const folded = props.folded.includes(n.path);
+        const toggle = () => props.toggle(n.path);
         return (
           <li key={`d:${n.path}`}>
             <button class="menu-item changes-node changes-folder" style={{ '--depth': depth }} aria-expanded={!folded} onClick={toggle}>
@@ -576,7 +532,7 @@ function ChangesNodes({ nodes, depth, open }: { nodes: ChangesNode[]; depth: num
             </button>
             {!folded && (
               <ul class="menu" role="group" aria-label={n.name}>
-                <ChangesNodes nodes={n.children} depth={depth + 1} open={open} />
+                <ChangesNodes {...props} nodes={n.children} depth={depth + 1} />
               </ul>
             )}
           </li>
@@ -618,7 +574,8 @@ function parseDiff(diff: string): DiffRow[] {
   return rows;
 }
 
-function DiffView({ origin, changes, file, layer }: { origin: FileOrigin; changes: GitChanges; file: GitChange; layer: Layer }) {
+/** A changed file's diff, a tab of the window. */
+export function DiffView({ origin, changes, file }: { origin: FileOrigin; changes: GitChanges; file: GitChange }) {
   const [rows, setRows] = useState<DiffRow[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   useEffect(() => {
@@ -631,25 +588,30 @@ function DiffView({ origin, changes, file, layer }: { origin: FileOrigin; change
   const dels = rows?.filter((r) => r.kind === 'del').length ?? 0;
   const full = `${changes.root}/${file.path}`;
   return (
-    <Sheet title={file.path.split('/').pop() ?? file.path} subtitle={`${file.path} · ${STATUS[file.status]}${rows ? ` · +${adds} −${dels}` : ''}`} {...layer} class="file-sheet">
-      <div class="file-actions">
-        {file.status !== 'D' && (
-          <button class="btn" onClick={() => push({ kind: 'file', path: full })}>
-            Ver el fichero
+    <TabPage
+      title={file.path.split('/').pop() ?? file.path}
+      subtitle={`${file.path} · ${STATUS[file.status]}${rows ? ` · +${adds} −${dels}` : ''}`}
+      actions={
+        <>
+          {file.status !== 'D' && (
+            <button class="btn" onClick={() => openTab(origin, { kind: 'file', path: full })}>
+              Ver el fichero
+            </button>
+          )}
+          <button
+            class="btn"
+            onClick={() =>
+              navigator.clipboard.writeText(full).then(
+                () => toast('Ruta copiada'),
+                () => toast('No se pudo copiar', 'error'),
+              )
+            }
+          >
+            Copiar la ruta
           </button>
-        )}
-        <button
-          class="btn"
-          onClick={() =>
-            navigator.clipboard.writeText(full).then(
-              () => toast('Ruta copiada'),
-              () => toast('No se pudo copiar', 'error'),
-            )
-          }
-        >
-          Copiar la ruta
-        </button>
-      </div>
+        </>
+      }
+    >
       {error ? (
         <p class="settings-state">{error}</p>
       ) : !rows ? (
@@ -674,7 +636,7 @@ function DiffView({ origin, changes, file, layer }: { origin: FileOrigin; change
           )}
         </div>
       )}
-    </Sheet>
+    </TabPage>
   );
 }
 
