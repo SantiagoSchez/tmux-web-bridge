@@ -569,7 +569,7 @@ Ctrl+1…9 (la ventana N del espacio), Ctrl+Shift+1…9 (el espacio N) y Ctrl+Al
 ### La sección «Atajos» de Ajustes
 <!-- capability: keyboard-shortcuts; requirement: the-atajos-settings-section -->
 
-Ajustes › Atajos lista todos los atajos del panel con su combinación, escrita como la nombra el teclado del dispositivo. Búsqueda, plegar la lista, plegar los scratchpads, nota rápida, tablero de tareas y dictado se cambian con «Cambiar» y pulsando la combinación nueva; «Restablecer» devuelve la combinación por defecto. Ajustes › Dictado nombra su atajo y lleva a «Atajos» para cambiarlo.
+Ajustes › Atajos lista todos los atajos del panel con su combinación, escrita como la nombra el teclado del dispositivo. Búsqueda, plegar la lista, plegar los scratchpads, nota rápida, tablero de tareas, pestaña siguiente y anterior de la ventana, y dictado se cambian con «Cambiar» y pulsando la combinación nueva; «Restablecer» devuelve la combinación por defecto. Ajustes › Dictado nombra su atajo y lleva a «Atajos» para cambiarlo.
 
 ### Esperando la combinación nueva
 <!-- capability: keyboard-shortcuts; requirement: waiting-for-a-new-combination -->
@@ -579,7 +579,7 @@ Mientras la sección espera una combinación, ningún atajo del panel actúa: pu
 ### Dónde se guarda cada atajo
 <!-- capability: keyboard-shortcuts; requirement: where-each-shortcut-is-kept -->
 
-Los atajos de búsqueda, plegar, nota rápida y tablero de tareas se guardan en cada dispositivo, así que un ordenador puede usar teclas distintas de otro; uno que nunca los cambió usa los de su tipo (Mac o no). El del dictado lo guarda el servidor central y es el mismo en todos los dispositivos.
+Los atajos de búsqueda, plegar, nota rápida, tablero de tareas y pestaña siguiente y anterior se guardan en cada dispositivo, así que un ordenador puede usar teclas distintas de otro; uno que nunca los cambió usa los de su tipo (Mac o no). El del dictado lo guarda el servidor central y es el mismo en todos los dispositivos.
 
 ### Combinaciones que se rechazan
 <!-- capability: keyboard-shortcuts; requirement: combinations-that-are-refused -->

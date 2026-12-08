@@ -193,6 +193,7 @@
 ## 16. Update the feature catalogue
 <!-- ka-step: 7 -->
 
+  - Again after group 12c: `openspec validate --strict` passes; 92 of 95 tasks done, the 3 left (15.4, 18.2, 19.1) belong to the review loop, the human review and the archive; the modified «The «Atajos» settings section» and «Where each shortcut is kept» hold through `ShortcutSettings.tsx` (built from `PANEL_SHORTCUT_IDS`) and `prefs.shortcuts`. No CRITICAL or WARNING.
 - [x] 16.1 Run `/ka:update-features project-file-tree` to write the sections of the `project-tree`, `window-tabs`, `file-editing`, `scratchpads`, `file-viewer`, `file-explorer`, `change-progress` and `worktree-base` capabilities in `docs/FEATURES.md`: the new requirements, the renamed ««Abrir» opens the whole file in a tab», the removed ones, and the modified ones `ka features-check` does not flag since they keep their name (the permission error, the preview without «Abrir» in the pickers, the header without the folder button, the branch picked while the tab stays open, the folded strip, the tree's path).
 - [x] 16.2 Run `ka features-check --strict` and verify it exits 0.
 - [x] 16.3 Commit the catalogue with `/ka:commit`.
