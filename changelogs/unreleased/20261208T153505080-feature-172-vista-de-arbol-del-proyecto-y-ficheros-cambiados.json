@@ -1,8 +1,0 @@
-{
-  "type": "fixed",
-  "scope": "server",
-  "description": "Corregido el error de una carpeta sin permiso de lectura en el explorador: decía que la carpeta no existía",
-  "issue": "172",
-  "breaking": false,
-  "pr": "173"
-}

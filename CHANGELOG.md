@@ -4,6 +4,28 @@ Todos los cambios relevantes del proyecto, del más reciente al más antiguo. La
 
 No edites este fichero a mano: cada cambio registra una entrada con `ka changelog add` (la skill `/ka:changelog`), y `/ka:release` compila las entradas pendientes en una sección nueva.
 
+## 1.41.0 - 2026-12-08
+
+### Añadido
+
+- Añadida la pestaña «Archivos» en la columna derecha, junto a «Notas»: enseña el árbol del proyecto de la ventana abierta, con las carpetas desplegables en su sitio y unidas por líneas como las de `tree`. Lo que git ignora y los ficheros ocultos salen con «Mostrar ocultos», y el icono de «Notas» lleva el total de notas.
+- Los ficheros de texto se pueden editar desde su pestaña y se guardan con «Guardar» o ⌘S/Ctrl+S, conservando sus finales de línea; si el fichero cambió en la máquina desde que lo abriste, el panel pregunta antes de sobrescribirlo.
+- «Nuevo fichero», en el árbol de «Archivos» (con el «+» de cada carpeta) y en el explorador, crea un fichero vacío, y «Borrar» manda un fichero a la papelera de su máquina tras confirmarlo.
+- Añadido el resaltado de sintaxis de los ficheros de texto y «Ajustar líneas», que parte las líneas largas; cada dispositivo lo recuerda.
+- Añadido «Ver como árbol» en «Ficheros cambiados»: los ficheros se agrupan en carpetas que se pliegan tocándolas, y cada dispositivo recuerda si prefieres la lista o el árbol. Las filas son ahora más compactas.
+
+### Cambiado
+
+- Los ficheros, los diffs, «Ficheros cambiados» y el explorador se abren en pestañas de la ventana, junto a la pestaña «tmux» del terminal, y cada pestaña sigue como la dejaste. Ctrl+Tab y Ctrl+Shift+Tab pasan de una a otra (se cambian en Ajustes › Atajos), y en el móvil el botón atrás cierra la pestaña y vuelve a donde se abrió, salvo si tiene cambios sin guardar.
+
+### Eliminado
+
+- Quitado el botón de carpeta de la cabecera de la ventana: los archivos del proyecto están en la pestaña «Archivos».
+
+### Corregido
+
+- Corregido el explorador, que decía que no existía una carpeta sin permiso de lectura.
+
 ## 1.40.0 - 2026-12-07
 
 ### Añadido
