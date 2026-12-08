@@ -105,7 +105,7 @@
   - `pnpm --filter web build`: CodeMirror goes to `codemirror-*.js`, 359 kB (115 kB gzip), each language to a chunk of its own (the biggest 104 kB, 35 kB gzip); the entry chunk holds none of it (no `cm-gutter` in `index-*.js`).
 - [x] 11.3 Check by hand as in 5.6, at both widths and in the light and the dark theme, each scenario of «Text files show highlighted, with their lines wrapped on demand», in a file's tab, a Markdown file's text view and the explorer's preview; record the result here.
   - Checked on an isolated hub at 1280×800 in the dark theme and 390×844 in the light one: a TypeScript file shows keywords, strings, comments, numbers and types in seven colours of the theme, with its line numbers; `LICENSE` shows plain with its numbers; «Ajustar líneas» wraps line 5 under its one number, and off, only the code scrolls sideways (the page stays 390 px wide); the switch is still on after a reload; a file opened at line 120 shows it marked and in view; Markdown's text view and the explorer's preview use the same view, the preview with its own «Ajustar líneas».
-- [ ] 11.4 Commit the group with `/ka:commit` once `pnpm --filter web typecheck` passes.
+- [x] 11.4 Commit the group with `/ka:commit` once `pnpm --filter web typecheck` passes.
 
 ## 12. Panel: editing, new files and the trash
 
