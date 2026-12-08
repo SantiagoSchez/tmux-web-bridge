@@ -1,7 +1,7 @@
 {
   "type": "added",
   "scope": "web",
-  "description": "Añadida la edición de ficheros de texto desde su pestaña («Editar», «Guardar» o ⌘S/Ctrl+S): si el fichero ha cambiado en la máquina desde que lo abriste, no se sobrescribe sin preguntar («Recargar» o «Sobrescribir»). «Nuevo fichero», en el árbol de «Archivos» y en el explorador, crea un fichero vacío con sus carpetas, y «Borrar» mueve un fichero a la papelera de su máquina tras confirmarlo",
+  "description": "Añadida la edición de ficheros de texto desde su pestaña («Editar», «Guardar» o ⌘S/Ctrl+S), conservando sus finales de línea: si el fichero ha cambiado en la máquina desde que lo abriste, no se sobrescribe sin preguntar («Recargar» o «Sobrescribir»). «Nuevo fichero», en el árbol de «Archivos» (en la raíz o con el «+» de cada carpeta) y en el explorador, crea un fichero vacío con sus carpetas, y «Borrar» mueve un fichero a la papelera de su máquina tras confirmarlo",
   "pr": "173",
   "issue": "172",
   "breaking": false

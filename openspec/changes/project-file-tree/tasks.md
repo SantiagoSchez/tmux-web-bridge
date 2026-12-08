@@ -136,7 +136,8 @@
 - [x] 13.2 web: `pnpm --filter web typecheck` passes.
 - [x] 13.3 Project checks from `ka scope`: `ka features-check` and `ka docs-check` pass, and `pnpm boundaries` passes (the branch changes `server/**`, `web/**` and `shared/**`).
   - `pnpm boundaries`: no violations (265 modules). `ka docs-check` passed once group 14 fixed the reference to `web/src/fileViewer.ts`, and `ka features-check --strict` once group 16 renamed the tree's anchor and wrote the new sections.
-- [ ] 13.4 Run 13.1 to 13.3 again after group 12b and record the results here.
+- [x] 13.4 Run 13.1 to 13.3 again after group 12b and record the results here.
+  - After group 12b: `pnpm --filter server test` 1055 pass; both typechecks pass; `pnpm boundaries` no violations (267 modules); `ka docs-check` passes; `ka features-check` passes with the 4 new requirements pending until 16.4.
 
 ## 14. Update the documentation and the changelog
 <!-- ka-step: 5 -->
@@ -145,7 +146,8 @@
 - [x] 14.2 Run `/ka:update-docs` for what groups 3 to 12 left out of the standards documents (the right column's tabs and the project tree in `web-standards.md`, `file-tree.ts` and `files-edit.ts` in its list of shared modules tested from `server`; the window's tabs in place of the viewer's sheets, and CodeMirror loaded with `import()`, in `web-standards.md`; the routes that write on a machine, with their version check and stdin, in `server-standards.md`); verify with `ka docs-check`.
 - [x] 14.3 Update the branch's changelog entries with `/ka:changelog`: the window's tabs, the highlighted text with «Ajustar líneas», editing, creating and trashing files, the folded strip, and the header's folder button removed.
 - [x] 14.4 Commit the group with `/ka:commit`.
-- [ ] 14.5 After group 12b: update `README.md` (the «tmux» tab, Ctrl+Tab, the «+» of each folder), `web-standards.md` with `/ka:update-docs` (`shared/window-tabs.ts` among the shared modules tested from `server`, the tab shortcuts) and the changelog entries with `/ka:changelog`; commit with `/ka:commit`.
+- [x] 14.5 After group 12b: update `README.md` (the «tmux» tab, Ctrl+Tab, the «+» of each folder), `web-standards.md` with `/ka:update-docs` (`shared/window-tabs.ts` among the shared modules tested from `server`, the tab shortcuts) and the changelog entries with `/ka:changelog`; commit with `/ka:commit`.
+  - README: the «tmux» tab, Ctrl+Tab and Ctrl+Shift+Tab, the «+» of each folder, the tab shortcuts in Ajustes › Atajos. `web-standards.md`: `window-tabs.ts` (and the line endings of `files-edit.ts`) among the shared modules, and `.ptree-row` with `--depth` for any tree. The changelog entries of the tabs, editing, «Ver como árbol» and «Archivos» rewritten.
 
 ## 15. Review loop
 <!-- ka-step: 6 -->
