@@ -91,7 +91,7 @@
 ## 11. Update the feature catalogue
 <!-- ka-step: 7 -->
 
-- [ ] 11.1 Run `/ka:update-features project-file-tree` to write the sections of the `project-tree`, `scratchpads` and `file-viewer` capabilities in `docs/FEATURES.md`.
+- [ ] 11.1 Run `/ka:update-features project-file-tree` to write the sections of the `project-tree`, `scratchpads`, `file-viewer` and `file-explorer` capabilities in `docs/FEATURES.md`, the last one for the permission error of «The explorer lists a folder's contents», which `ka features-check` does not flag since the requirement keeps its name.
 - [ ] 11.2 Run `ka features-check --strict` and verify it exits 0.
 - [ ] 11.3 Commit the catalogue with `/ka:commit`.
 
