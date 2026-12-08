@@ -8,7 +8,7 @@ Changing the files of a machine from the panel: editing a text file in its tab, 
 
 ### Requirement: A text file shown whole can be edited
 
-A file's tab SHALL offer «Editar» when it shows a text file whole: valid UTF-8 text, not cut by the 2 MB the viewer reads. A Markdown or HTML file SHALL offer it from its text view. «Editar» SHALL turn the text into an editor with the same highlighting and line numbers, and SHALL keep the file's line endings. A file the viewer cannot show as text, or shows only in part, SHALL NOT offer «Editar».
+A file's tab SHALL offer «Editar» when it shows a text file whole: valid UTF-8 text, not cut by the 2 MB the viewer reads. A Markdown or HTML file SHALL offer it from its text view. «Editar» SHALL turn the text into an editor with the same highlighting and line numbers. A file the viewer cannot show as text, or shows only in part, SHALL NOT offer «Editar».
 
 #### Scenario: Editing a source file
 
@@ -27,6 +27,22 @@ A file's tab SHALL offer «Editar» when it shows a text file whole: valid UTF-8
 - **GIVEN** the tab of a log of 30 MB, which shows its first 2 MB
 - **WHEN** the owner looks at its buttons
 - **THEN** there is no «Editar»
+
+### Requirement: Saving keeps the file's line endings
+
+Saving SHALL end every line of the file as the file ended them when it was read, `\n`, `\r\n` or `\r`, the lines the owner adds included, and SHALL keep a UTF-8 byte order mark at the file's start. A file whose lines end in more than one way SHALL NOT offer «Editar».
+
+#### Scenario: A file with Windows line endings
+
+- **GIVEN** the tab of `notes.txt`, whose lines end in `\r\n` and which starts with a UTF-8 byte order mark
+- **WHEN** the owner taps «Editar», adds a line and saves
+- **THEN** every line of the file on the machine ends in `\r\n`, the new one included, and the file still starts with the byte order mark
+
+#### Scenario: Mixed line endings
+
+- **GIVEN** the tab of `mixed.txt`, some of whose lines end in `\r\n` and others in `\n`
+- **WHEN** the owner looks at its buttons
+- **THEN** there is no «Editar», and the text shows with its line numbers
 
 ### Requirement: Saving writes the file on its machine
 

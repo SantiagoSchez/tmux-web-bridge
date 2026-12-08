@@ -5,6 +5,7 @@ import { bracketMatching, HighlightStyle, LanguageDescription, syntaxHighlightin
 import { languages } from '@codemirror/language-data';
 import { highlightSelectionMatches, search, searchKeymap } from '@codemirror/search';
 import { tags as t } from '@lezer/highlight';
+import { textForm, withForm, type TextForm } from '../../shared/files-edit';
 
 // CodeMirror 6, for the text of a file's tab and the explorer's preview (components/CodeView.tsx).
 // Loaded with a dynamic import() the first time a text shows, and each language on its own
@@ -81,7 +82,7 @@ export interface EditorOptions {
 }
 
 export interface Editor {
-  /** The text as it is now. */
+  /** The text as it is now, its lines ending as the text given did, its byte order mark kept. */
   text(): string;
   /** Another text, as read again: the edits and their undo history go. */
   setText(text: string): void;
@@ -104,6 +105,11 @@ export function createEditor(parent: HTMLElement, options: EditorOptions): Edito
   let lang: Extension = [];
   let base: Text;
   let changed = false;
+  // How the text given ends its lines, and its byte order mark: the editor shows the body, and
+  // joins its lines (also the ones typed) with that ending. A mixed text keeps the default
+  // splitting; it is never editable (FileView asks textForm).
+  let form: TextForm = { eol: '\n', bom: false };
+  let separator: Extension = [];
 
   const editingOf = (on: boolean) => [EditorState.readOnly.of(!on), EditorView.editable.of(on)];
   const extensions = (): Extension[] => [
@@ -127,6 +133,7 @@ export function createEditor(parent: HTMLElement, options: EditorOptions): Edito
     wrapping.of(wrap ? EditorView.lineWrapping : []),
     editing.of(editingOf(editable)),
     language.of(lang),
+    separator,
     EditorView.updateListener.of((u) => {
       if (!u.docChanged) return;
       const now = !u.state.doc.eq(base);
@@ -134,7 +141,10 @@ export function createEditor(parent: HTMLElement, options: EditorOptions): Edito
     }),
   ];
   const stateOf = (text: string) => {
-    const state = EditorState.create({ doc: text, extensions: extensions() });
+    const read = textForm(text);
+    form = { eol: read.eol ?? '\n', bom: read.bom };
+    separator = read.eol ? EditorState.lineSeparator.of(read.eol) : [];
+    const state = EditorState.create({ doc: read.body, extensions: extensions() });
     base = state.doc;
     return state;
   };
@@ -154,7 +164,8 @@ export function createEditor(parent: HTMLElement, options: EditorOptions): Edito
     if (changed) options.onChange?.((changed = false));
   };
   return {
-    text: () => view.state.doc.toString(),
+    // sliceDoc joins the lines with the state's line separator; doc.toString() always uses \n.
+    text: () => withForm(view.state.sliceDoc(), form),
     setText(text) {
       view.setState(stateOf(text));
       settle();

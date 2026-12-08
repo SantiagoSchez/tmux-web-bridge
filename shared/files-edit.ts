@@ -27,3 +27,33 @@ export function trashInfoPath(abs: string): string {
     .map((part) => encodeURIComponent(part))
     .join('/');
 }
+
+/** How a text file's lines end, and whether it starts with a UTF-8 byte order mark. */
+export interface TextForm {
+  eol: '\n' | '\r\n' | '\r';
+  bom: boolean;
+}
+
+/**
+ * The one line ending of a text (`\n` when it has none) and its byte order mark, with its body
+ * (the text without the mark), or `eol: null` when its lines end in more than one way: an editor
+ * splits on any ending and joins with one, so only a text with a single ending is saved as read.
+ */
+export function textForm(text: string): (TextForm & { body: string }) | { eol: null; bom: boolean; body: string } {
+  const bom = text.startsWith('﻿');
+  const body = bom ? text.slice(1) : text;
+  const crlf = (body.match(/\r\n/g) ?? []).length;
+  const lf = (body.match(/\n/g) ?? []).length - crlf;
+  const cr = (body.match(/\r/g) ?? []).length - crlf;
+  const kinds: TextForm['eol'][] = [];
+  if (crlf) kinds.push('\r\n');
+  if (lf) kinds.push('\n');
+  if (cr) kinds.push('\r');
+  if (kinds.length > 1) return { eol: null, bom, body };
+  return { eol: kinds[0] ?? '\n', bom, body };
+}
+
+/** The text to save: an editor's body, whose lines already end in `form.eol`, with its mark back. */
+export function withForm(body: string, form: TextForm): string {
+  return form.bom ? `﻿${body}` : body;
+}

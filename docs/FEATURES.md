@@ -331,6 +331,11 @@ Ajustes › Carpetas y «Nueva carpeta» recorren la máquina con el explorador,
 
 La pestaña de un fichero ofrece «Editar» cuando lo enseña entero como texto: texto UTF-8 válido que no pasa de los 2 MB que lee la pestaña. Un Markdown o un HTML lo ofrecen desde «Ver el texto». «Editar» convierte el texto en un editor con el mismo resaltado y los mismos números de línea, y respeta los finales de línea del fichero. Un fichero que no se ve como texto, o que se ve solo en parte, como un log de 30 MB, no tiene «Editar».
 
+### Guardar respeta los finales de línea
+<!-- capability: file-editing; requirement: saving-keeps-the-file-s-line-endings -->
+
+Al guardar, cada línea del fichero termina como terminaban cuando se leyó, `\n`, `\r\n` (Windows) o `\r`, también las líneas que añades, y la marca de orden de bytes UTF-8 del principio, si la tenía, se conserva: un `notes.txt` de Windows sigue siendo de Windows después de editarlo. Un fichero cuyas líneas terminan de más de una forma no tiene «Editar», porque no se podría guardar tal como estaba; se sigue viendo con sus números de línea.
+
 ### Guardar en la máquina
 <!-- capability: file-editing; requirement: saving-writes-the-file-on-its-machine -->
 

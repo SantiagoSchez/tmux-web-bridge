@@ -1,6 +1,6 @@
-import { useEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { FileCreated, FileNew, FilePage, FileRef, FileSave, FileSaved, FilesError, FileTrashed, GitChange, GitChanges, GitDiffMode, GitStat, HostInfo, WindowInfo } from '../../../shared/types';
-import { newFileName } from '../../../shared/files-edit';
+import { newFileName, textForm } from '../../../shared/files-edit';
 import type { Editor } from '../codemirror';
 import { fileType, isHtml } from '../../../shared/file-types';
 import { api } from '../api';
@@ -114,7 +114,8 @@ async function fetchText(url: string, signal?: AbortSignal): Promise<{ text: str
   let text: string;
   let utf8 = true;
   try {
-    text = new TextDecoder('utf-8', { fatal: true }).decode(bytes);
+    // The byte order mark stays in the text, so saving it writes it back (textForm).
+    text = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(bytes);
   } catch {
     text = new TextDecoder('utf-8').decode(bytes);
     utf8 = false;
@@ -278,7 +279,7 @@ export function FileBody(props: { f: LoadedFile; line?: number; at?: number; raw
       ) : binary ? (
         <p class="settings-state">No es un fichero de texto{size !== null ? ` (${fileSize(size)})` : ''}: aquí no se puede ver.</p>
       ) : kind === 'markdown' && !raw ? (
-        <Markdown text={text} />
+        <Markdown text={text.replace(/^\uFEFF/, '')} />
       ) : rendersPage ? (
         page === null ? (
           <p class="dim pad">Cargando…</p>
@@ -322,7 +323,9 @@ export function FileView({ tabKey, tab, screen }: { tabKey: string; tab: Tab; sc
   useEffect(() => setEdited(tabKey, tab.id, changed), [changed]);
   useEffect(() => () => setEdited(tabKey, tab.id, false), []);
 
-  const editable = showsCode(f, raw) && f.utf8 && size !== null && size <= TEXT_MAX && version !== null;
+  // Lines that end in more than one way cannot be saved as read: an editor joins them with one.
+  const oneEnding = useMemo(() => f.text !== null && textForm(f.text).eol !== null, [f.text]);
+  const editable = showsCode(f, raw) && f.utf8 && oneEnding && size !== null && size <= TEXT_MAX && version !== null;
   const machine = hosts.value.find((h) => h.id === origin.host)?.name ?? origin.host;
   const ref: FileRef = { host: origin.host, window: origin.window, pane: origin.pane, path: abs };
   const save = (force = false) => {

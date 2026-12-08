@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { newFileName, trashInfoPath } from '../../shared/files-edit.js';
+import { newFileName, textForm, trashInfoPath, withForm } from '../../shared/files-edit.js';
 
 test('a new file name is a path inside the folder: relative, with no .. part', () => {
   assert.deepEqual(newFileName('ideas.md'), { name: 'ideas.md' });
@@ -15,4 +15,18 @@ test('a new file name is a path inside the folder: relative, with no .. part', (
 test('the trash note writes the path percent-encoded, keeping its slashes', () => {
   assert.equal(trashInfoPath('/home/ana/notes.txt'), '/home/ana/notes.txt');
   assert.equal(trashInfoPath('/home/ana/mis notas/Año 1%.md'), '/home/ana/mis%20notas/A%C3%B1o%201%25.md');
+});
+
+test('a text tells its one line ending and its byte order mark, and gets them back', () => {
+  const crlf = textForm('﻿a\r\nb\r\n');
+  assert.deepEqual(crlf, { eol: '\r\n', bom: true, body: 'a\r\nb\r\n' });
+  assert.equal(withForm('a\r\nb\r\nc', { eol: '\r\n', bom: true }), '﻿a\r\nb\r\nc');
+  assert.deepEqual(textForm('a\nb\n'), { eol: '\n', bom: false, body: 'a\nb\n' });
+  assert.deepEqual(textForm('a\rb\r'), { eol: '\r', bom: false, body: 'a\rb\r' });
+  // A text with no line ending at all takes \n for the lines the owner adds.
+  assert.deepEqual(textForm('one line'), { eol: '\n', bom: false, body: 'one line' });
+  assert.deepEqual(textForm(''), { eol: '\n', bom: false, body: '' });
+  assert.equal(withForm('x\ny', { eol: '\n', bom: false }), 'x\ny');
+  // Lines that end in more than one way cannot keep their endings through an editor.
+  for (const mixed of ['a\r\nb\n', 'a\nb\r', 'a\r\nb\rc', '﻿a\nb\r\n']) assert.equal(textForm(mixed).eol, null, JSON.stringify(mixed));
 });
