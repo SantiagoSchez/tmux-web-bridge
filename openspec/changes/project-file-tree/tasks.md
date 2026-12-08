@@ -13,6 +13,7 @@
   - `server/src/files.test.ts` (`listHostDir`): tests up to date; the ignored entries get cases of their own in 4.1 (tests updated/added in this change).
   - `server/src/file-tree.test.ts`: new in this change (3.1, 3.2).
   - `web/src/components/Scratchpads.tsx`, `Drawer.tsx`, `Files.tsx`, `App.tsx`, `web/src/prefs.ts`: no tests exist (`web` has no test runner); the checks by hand of 5.6, 6.4 and 7.2 cover them.
+- [ ] 2.3 After the scope change (design D8 to D15), read the tests of `GET /api/files` and of the file functions of `server/src/files.ts` (`server/src/files.test.ts`, `server/src/content-types.test.ts`, `server/src/pages.test.ts`) and confirm they still describe the reading of a file; record one line per module. `web/src/fileViewer.ts`, `backButton.ts`, `WindowView.tsx`, `Explorer.tsx`, `menus.ts` have no tests (`web` has no test runner): the checks by hand of 9.4, 10.4, 11.3 and 12.5 cover them.
 
 ## 3. Shared: the tree logic
 
@@ -60,60 +61,102 @@
   - Checked on 2026-12-08 as in 5.6, on the branch `feature/tree` of `~/shop` (changes in `src`, `src/components`, `web`, `web/src/components`, a rename in `server`, a new `NOTES.md`). «Ver como árbol» (pressed) turns the list into `private`, `server`, `src` (2, holding `components` and `app.ts`), `web` (2, holding the joined `src/components` and `a.ts`), then `NOTES.md`; `main.ts` keeps «R» and «antes server/server.ts». Searching «grid» leaves `web/src/components` with `Grid.tsx` and «1 de 7 ficheros». Tapping `src` folds it, still reading «2»; opening the diff of `NOTES.md` and going back keeps `src` folded; closing and opening «Ficheros cambiados» again from the window header shows every folder unfolded. After a reload the tree is still on. At 390×844 the tree fits the sheet with no page wider than the screen.
 - [x] 7.3 Commit the group with `/ka:commit` once `pnpm --filter web typecheck` passes.
 
-## 8. Run tests, typecheck and lint
+## 8. Hub: saving, creating and trashing files
+
+- [ ] 8.1 Write the failing tests: `newFileName` in `server/src/files-edit.test.ts` (an empty name, an absolute path and a `..` part refused; `./a//b.md` normalised to `a/b.md`), and in `server/src/files.test.ts`, through the `/bin/sh` fake host on a temporary `HOME`: `saveHostFile` writes the text and keeps a `0755` mode and the target of a link, answers a change when the version is not the file's hash and writes with `force`, and fails on a file without write permission (skipped as root with `t.skip`); `createHostFile` creates `docs/notes/ideas.md` empty with its folders, refuses `README.md` that exists and leaves it untouched; `trashHostFile` on a `PATH` without `gio` moves `notes.txt` to `~/.local/share/Trash/files` with its `info/notes.txt.trashinfo` (`Path=` and `DeletionDate=`), gives a second `notes.txt` another name, and refuses a folder. Run `pnpm --filter server test` and see them fail.
+- [ ] 8.2 Implement design D13 to D15 on the hub: `shared/files-edit.ts` (`newFileName`, JSDoc), the payload types `FileSave`, `FileNew` and their answers in `shared/types.ts`, `saveHostFile`, `createHostFile` and `trashHostFile` in `server/src/files.ts`, `X-File-Version` in `GET /api/files` when the file is sent whole, and the routes `POST /api/files/save`, `/api/files/new` and `/api/files/trash` in `server/src/index.ts` with their status codes (400, 403, 404, 409). Verify 8.1 passes, then break each function once (skip the version check, drop `set -C`, overwrite in the trash) and watch its test fail; restore it.
+- [ ] 8.3 Audit the producers and consumers of the new payloads and of `X-File-Version`: list each here (the routes and the panel's callers of groups 11 and 12).
+- [ ] 8.4 Boot smoke test: start the hub on an isolated config (own `TMUX_TMPDIR`, no `TMUX`/`TMUX_PANE`), wait for its ready log line, stop it; record the result here.
+- [ ] 8.5 Try the new routes with `curl` against the isolated hub: each success, and 400 (no file), 403 (a file the user cannot write), 404 (a missing file), 409 (a changed version, a name that exists); restore the files after each call; record the result here.
+- [ ] 8.6 Commit the group with `/ka:commit` once `pnpm --filter server test` and `pnpm --filter server typecheck` pass.
+
+## 9. Panel: the header, the tree's path and the folded strip
+
+- [ ] 9.1 Remove `FolderButton` from `Files.tsx` and its use in `WindowView.tsx` (design D11); check with `grep` that nothing else names it.
+- [ ] 9.2 Make the tree's root path wrap (design D11): no `dir="rtl"`, `overflow-wrap: anywhere` and a `<wbr>` after each `/` and `-`.
+- [ ] 9.3 Turn `ScratchpadsRail` into the two buttons of design D4 («Notas» with `IconNotes` and the total, «Archivos» with `IconFileTree`), dropping the five colours and their counts.
+- [ ] 9.4 Check by hand as in 5.6, at 1280×800 and 390×844: the header without the folder button and the scenarios of «The open window's header fits its width»; the scenario «A path longer than the column» with a worktree path in a 300 px column; the strip's scenarios of «The folded column opens on the files» and of «Scratchpads sidebar on wide screens»; record the result here.
+- [ ] 9.5 Commit the group with `/ka:commit` once `pnpm --filter web typecheck` passes.
+
+## 10. Panel: the window's tabs
+
+- [ ] 10.1 Create `web/src/windowTabs.ts` in place of `web/src/fileViewer.ts` (design D8): the tabs per window, `openTab` with its identities, `closeTab`, the effect that drops the tabs of windows gone; make `openFile`, `openExplorer` and `openChanges` open tabs, the window's menu route to its window (`menus.ts`), the drawer close on opening one (design D6), and `changesFolded` reset when «Ficheros cambiados» opens as a new tab.
+- [ ] 10.2 Create `WindowTabs` and `TabPanels` in `web/src/components/WindowTabs.tsx` (design D8, D9): the tab row between the header and the pane tabs, the panels laid over the window's body, `TabPage` in place of `Sheet` in `FileView`, `DiffView`, `ChangesView` and `ExplorerView`; remove `FileViewerSheet` and `overDialog`; drop «Abrir» from the pickers' preview; the back button and Escape of design D10 in `backButton.ts`.
+- [ ] 10.3 Style the tab row and the panels in `web/src/styles.css` with the theme's custom properties and `--tap`.
+- [ ] 10.4 Check by hand as in 5.6, at both widths, each scenario of `window-tabs`, the modified scenarios of `file-explorer` («Abrir» opens the whole file in a tab, the pickers' preview without «Abrir»), `worktree-base` (the picked branch while the tab stays open) and `file-viewer` (the folds kept going into a diff and back), and «A file of the tree opens in a tab» (the drawer on the phone); that the terminal keeps its scroll and its socket under a tab; record the result here.
+- [ ] 10.5 Commit the group with `/ka:commit` once `pnpm --filter web typecheck` passes.
+
+## 11. Panel: highlighted text
+
+- [ ] 11.1 Add CodeMirror 6 to `web` (`pnpm --filter web add @codemirror/state @codemirror/view @codemirror/commands @codemirror/language @codemirror/language-data @codemirror/search @lezer/highlight`), write `web/src/codemirror.ts` and `CodeView` (design D12) with the theme from the panel's custom properties, the `prefs.wrapLines` preference (default `false`) and «Ajustar líneas», the line of a link marked and in view, and replace `CodeLines` in `FileBody`.
+- [ ] 11.2 Check with `pnpm --filter web build` that CodeMirror lands in chunks of its own, not in the entry chunk; record the sizes here.
+- [ ] 11.3 Check by hand as in 5.6, at both widths and in the light and the dark theme, each scenario of «Text files show highlighted, with their lines wrapped on demand», in a file's tab, a Markdown file's text view and the explorer's preview; record the result here.
+- [ ] 11.4 Commit the group with `/ka:commit` once `pnpm --filter web typecheck` passes.
+
+## 12. Panel: editing, new files and the trash
+
+- [ ] 12.1 Implement design D13 in the file's tab: «Editar» for a text file read whole and valid UTF-8, «Guardar» and `Mod-s`, the 409 with «Recargar» and «Sobrescribir», the question before closing a tab with edits, and `beforeunload` while any tab has them.
+- [ ] 12.2 Implement design D14: «Nuevo fichero» in the tree's header and the explorer's bar through the `prompt` dialog and `newFileName`, opening the file in a tab ready to edit and reading the folder again.
+- [ ] 12.3 Implement design D15: «Borrar» in the file's tab bar with the `confirm` dialog, closing the tab, reading the folder again and the toast.
+- [ ] 12.4 Style the new buttons in `web/src/styles.css`.
+- [ ] 12.5 Check by hand as in 5.6, at both widths, each scenario of `file-editing` on the isolated Linux machine (the trash without `gio`); a Mac's trash cannot be tried here: record it for the owner's trial; record the result here.
+- [ ] 12.6 Commit the group with `/ka:commit` once `pnpm --filter web typecheck` passes.
+
+## 13. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
 
-- [x] 8.1 server: `pnpm --filter server test` and `pnpm --filter server typecheck` pass.
-- [x] 8.2 web: `pnpm --filter web typecheck` passes.
-- [x] 8.3 Project checks from `ka scope`: `ka features-check` and `ka docs-check` pass, and `pnpm boundaries` passes (the branch changes `server/**`, `web/**` and `shared/**`).
+- [ ] 13.1 server: `pnpm --filter server test` and `pnpm --filter server typecheck` pass.
+- [ ] 13.2 web: `pnpm --filter web typecheck` passes.
+- [ ] 13.3 Project checks from `ka scope`: `ka features-check` and `ka docs-check` pass, and `pnpm boundaries` passes (the branch changes `server/**`, `web/**` and `shared/**`).
 
-## 9. Update the documentation and the changelog
+## 14. Update the documentation and the changelog
 <!-- ka-step: 5 -->
 
-- [x] 9.1 Update `README.md` where it describes the scratchpads' column and «Ficheros cambiados»; verify the names it gives against the code.
-- [x] 9.2 Run `/ka:update-docs` for what groups 3 to 7 left out of the standards documents (the right column's tabs and the project tree in `web-standards.md`, `file-tree.ts` in its list of shared modules tested from `server`); verify with `ka docs-check`.
-- [x] 9.3 Add the changelog entry with `/ka:changelog` (a flow visible to the end user and an additive field of `DirListing`).
-- [x] 9.4 Commit the group with `/ka:commit`.
+- [ ] 14.1 Update `README.md` where it describes the scratchpads' column, «Ficheros cambiados», the file viewer (now the window's tabs), the header's folder button, the text view and the editing of files; verify the names it gives against the code.
+- [ ] 14.2 Run `/ka:update-docs` for what groups 3 to 12 left out of the standards documents (the right column's tabs and the project tree in `web-standards.md`, `file-tree.ts` and `files-edit.ts` in its list of shared modules tested from `server`; the window's tabs in place of the viewer's sheets, and CodeMirror loaded with `import()`, in `web-standards.md`; the routes that write on a machine, with their version check and stdin, in `server-standards.md`); verify with `ka docs-check`.
+- [ ] 14.3 Update the branch's changelog entries with `/ka:changelog`: the window's tabs, the highlighted text with «Ajustar líneas», editing, creating and trashing files, the folded strip, and the header's folder button removed.
+- [ ] 14.4 Commit the group with `/ka:commit`.
 
-## 10. Review loop
+## 15. Review loop
 <!-- ka-step: 6 -->
 
-- [x] 10.1 Run `/opsx:verify` and fix what it reports through the artifacts.
-- [x] 10.2 Run `/ka:adversarial-review project-file-tree`: it applies because the change has a spec delta. Record its block with `ka review-rounds record <file> --source pre-pr`, ask its QUESTION findings, and fix its blockers through the artifacts, `/opsx:apply`, `/opsx:verify` and `/ka:commit`.
-  - Recorded with `ka review-rounds record … --source pre-pr` (round on e8e9f04): no QUESTION; two REQUIRED, fixed through the artifacts in 10.2.1 to 10.2.3; three SUGGESTION and one NITPICK wait for the evaluator with the pull request review's own.
-- [x] 10.2.1 Fix «the explorer's new 403 has no spec scenario»: the `file-explorer` delta (MODIFIED «The explorer lists a folder's contents», scenario «A folder the machine's user cannot open»), the THEN of «A folder that cannot be read» in `project-tree`, and `file-explorer` in the proposal's «Modified Capabilities». The code of 6.4 already does it; verify with `openspec validate project-file-tree --strict`.
-- [x] 10.2.2 Fix «Volver a mirar keeps the cached reads of folded folders» (design D3): `rereadProject` in `web/src/projectTree.ts` forgets the reads of the folders not unfolded, and `readFolder` reads again a folder whose read failed. Check by hand as in 6.4: `src` read and folded, `src/new.ts` created, «Volver a mirar», unfold `src` shows `new.ts`; `private` unfolded with its error, folded and unfolded again, is read again (with `/api/dir` slowed: «Cargando…» shows); record the result here.
+- [ ] 15.1 Run `/opsx:verify` and fix what it reports through the artifacts (again after the scope change).
+- [x] 15.2 Run `/ka:adversarial-review project-file-tree`: it applies because the change has a spec delta. Record its block with `ka review-rounds record <file> --source pre-pr`, ask its QUESTION findings, and fix its blockers through the artifacts, `/opsx:apply`, `/opsx:verify` and `/ka:commit`.
+  - It ran before the pull request, on the first scope; the scope change goes through `ka review-rounds reset` and a full round of `/ka:review-pr` on a new budget (15.4).
+  - Recorded with `ka review-rounds record … --source pre-pr` (round on e8e9f04): no QUESTION; two REQUIRED, fixed through the artifacts in 15.2.1 to 15.2.3; three SUGGESTION and one NITPICK wait for the evaluator with the pull request review's own.
+- [x] 15.2.1 Fix «the explorer's new 403 has no spec scenario»: the `file-explorer` delta (MODIFIED «The explorer lists a folder's contents», scenario «A folder the machine's user cannot open»), the THEN of «A folder that cannot be read» in `project-tree`, and `file-explorer` in the proposal's «Modified Capabilities». The code of 6.4 already does it; verify with `openspec validate project-file-tree --strict`.
+- [x] 15.2.2 Fix «Volver a mirar keeps the cached reads of folded folders» (design D3): `rereadProject` in `web/src/projectTree.ts` forgets the reads of the folders not unfolded, and `readFolder` reads again a folder whose read failed. Check by hand as in 6.4: `src` read and folded, `src/new.ts` created, «Volver a mirar», unfold `src` shows `new.ts`; `private` unfolded with its error, folded and unfolded again, is read again (with `/api/dir` slowed: «Cargando…» shows); record the result here.
   - Checked on 2026-12-08 as in 6.4: `src` read (`app.ts`) and folded; `src/new.ts` created on the machine; «Volver a mirar», then unfolding `src` shows `app.ts` and `new.ts`. `private` unfolded shows «No tienes permiso para abrir la carpeta ~/shop/private en Prueba»; folded and unfolded again with `/api/dir` slowed in the page, it shows «Cargando…» and then the error again, read anew.
-- [x] 10.2.3 Run `/opsx:verify` again and commit the fix with `/ka:commit` once `pnpm --filter web typecheck` passes.
-- [x] 10.3 Open the pull request with `/ka:commit --pr`.
-- [x] 10.4 Run `/ka:review-pr` in rounds, recording each with `ka review-rounds record <file> --pr <number>`, until `ka review-rounds gate` passes and the pending suggestions have gone through `ka-evaluator`.
+- [x] 15.2.3 Run `/opsx:verify` again and commit the fix with `/ka:commit` once `pnpm --filter web typecheck` passes.
+- [x] 15.3 Open the pull request with `/ka:commit --pr`.
+- [ ] 15.4 Run `/ka:review-pr` in rounds, recording each with `ka review-rounds record <file> --pr <number>`, until `ka review-rounds gate` passes and the pending suggestions have gone through `ka-evaluator`.
+  - After the scope change (reset on 2026-12-08): rounds on a new budget, the first one full.
   - Round 1 (full, on 7854324) opened R2-01 (REQUIRED, process: task 11.1 left out `file-explorer`), fixed in 3cae052; round 2 (incremental, on 3cae052) resolved it with nothing new, and the gate passed on 3cae052. `ka-evaluator` scored R1-03 3, R2-02 4, R1-04 5 and R1-05 3: none reaches 8, so no follow-up was offered; R1-04 is listed in the pull request's final review comment, the rest and the nitpicks are dropped.
 
-## 11. Update the feature catalogue
+## 16. Update the feature catalogue
 <!-- ka-step: 7 -->
 
-- [x] 11.1 Run `/ka:update-features project-file-tree` to write the sections of the `project-tree`, `scratchpads`, `file-viewer` and `file-explorer` capabilities in `docs/FEATURES.md`, the last one for the permission error of «The explorer lists a folder's contents», which `ka features-check` does not flag since the requirement keeps its name.
-- [x] 11.2 Run `ka features-check --strict` and verify it exits 0.
-  - Exit 0: 338 sections verified.
-- [x] 11.3 Commit the catalogue with `/ka:commit`.
+- [ ] 16.1 Run `/ka:update-features project-file-tree` to write the sections of the `project-tree`, `window-tabs`, `file-editing`, `scratchpads`, `file-viewer`, `file-explorer`, `change-progress` and `worktree-base` capabilities in `docs/FEATURES.md`: the new requirements, the renamed ««Abrir» opens the whole file in a tab», the removed ones, and the modified ones `ka features-check` does not flag since they keep their name (the permission error, the preview without «Abrir» in the pickers, the header without the folder button, the branch picked while the tab stays open, the folded strip, the tree's path).
+- [ ] 16.2 Run `ka features-check --strict` and verify it exits 0.
+- [ ] 16.3 Commit the catalogue with `/ka:commit`.
 
-## 12. Green E2E pipeline run
+## 17. Green E2E pipeline run
 <!-- ka-step: 8 -->
 
-- [x] 12.1 The project has no E2E suite; this step does not apply.
+- [x] 17.1 The project has no E2E suite; this step does not apply.
 
-## 13. Human review
+## 18. Human review
 <!-- ka-step: 9 -->
 
-- [x] 13.1 Run the before-human-review action `Deploy the branch on the hub` (`ka scope` says whether it applies).
+- [ ] 18.1 Run the before-human-review action `Deploy the branch on the hub` (`ka scope` says whether it applies).
   - at c933eb0: deployed on the hub with the owner's yes (`deploy` run 48127008590, success); before the trial the hub ran the release v1.40.0.
-- [ ] 13.2 Ask the owner, with `AskUserQuestion`, who reviews the pull request, and record the answer here; wait for the approval or record that the owner takes it as good.
+- [ ] 18.2 Ask the owner, with `AskUserQuestion`, who reviews the pull request, and record the answer here; wait for the approval or record that the owner takes it as good.
   - Asked on 2026-12-08: the owner reviews it on the hub; waiting for the approval.
 
-## 14. features-check before the archive
+## 19. features-check before the archive
 <!-- ka-step: 10 -->
 
-- [ ] 14.1 Run `ka features-check --strict` as the last task before `/opsx:archive` and verify it exits 0.
+- [ ] 19.1 Run `ka features-check --strict` as the last task before `/opsx:archive` and verify it exits 0.
 
 ## Workflow follow-up
 

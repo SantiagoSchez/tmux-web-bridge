@@ -1,0 +1,137 @@
+# Spec Delta
+
+## Purpose
+
+The tabs of an open window: its terminal and the files, diffs, changed files and explorer opened from it, side by side instead of stacked as sheets over the terminal.
+
+## ADDED Requirements
+
+### Requirement: Each window has a row of tabs
+
+An open window SHALL show, between its header and its terminal, a row of tabs: the window's own tab, named as the window and showing its terminal, then one tab per file, diff, «Ficheros cambiados» or explorer opened from it, in the order they were opened, each with the icon of what it holds, its name and a ×. The row SHALL show only while the window has a tab besides its own, and SHALL be a tab list whose tabs the arrow keys move between.
+
+#### Scenario: A file opened from the terminal
+
+- **GIVEN** the window «shop» with no tab besides its own
+- **WHEN** the owner taps `docs/plan.md` in its terminal
+- **THEN** a row of tabs shows «shop» and «plan.md», and «plan.md» shows the file rendered where the terminal was
+
+#### Scenario: Back to the terminal
+
+- **GIVEN** the window «shop» showing its tab «plan.md»
+- **WHEN** the owner taps the tab «shop»
+- **THEN** the terminal shows as it was, and «plan.md» stays in the row
+
+#### Scenario: No other tab
+
+- **GIVEN** the window «shop» with its tab «plan.md» open
+- **WHEN** the owner closes «plan.md» with its ×
+- **THEN** the row of tabs is no longer shown and the terminal takes its room
+
+### Requirement: Files, diffs, the changed files and the explorer open as tabs
+
+Opening a file, a file's diff, «Ficheros cambiados» or the explorer, from wherever the panel offers it, SHALL add a tab after the ones open and show it. Opening what a tab of the window already holds SHALL show that tab instead: the same file, the same file's diff, or «Ficheros cambiados» and the explorer, of which a window has one each. A file opened at a line SHALL scroll to it, and something opened from a window's menu in the list SHALL open that window too.
+
+#### Scenario: A diff from the changed files
+
+- **GIVEN** the window «shop» with its tab «Ficheros cambiados» listing `src/app.ts`
+- **WHEN** the owner taps `src/app.ts`
+- **THEN** a tab with the diff of `app.ts` is added after «Ficheros cambiados» and shown
+
+#### Scenario: The same file twice
+
+- **GIVEN** the window «shop» with a tab «plan.md» and its terminal shown
+- **WHEN** the owner taps `docs/plan.md:40` in the terminal
+- **THEN** no tab is added, and «plan.md» shows scrolled to line 40
+
+#### Scenario: A second folder link
+
+- **GIVEN** the window «shop» with its explorer tab in `~/shop/docs`
+- **WHEN** the owner taps the folder link `~/shop/src/` in the terminal
+- **THEN** no tab is added, and the explorer tab shows `~/shop/src`
+
+#### Scenario: From a window's menu in the list
+
+- **GIVEN** the window «blog» open, and «shop» with an OpenSpec change «login»
+- **WHEN** the owner picks «Propuesta de login» in the menu of «shop» in the list
+- **THEN** «shop» opens, showing a tab «proposal.md»
+
+### Requirement: A tab keeps its state
+
+Moving to another tab and back SHALL show a tab as it was left, without asking the hub again and without «Cargando…»: «Ficheros cambiados» with its files, its search, its mode, the branch picked and its scroll position; a diff and a file with their scroll position; the explorer with its folder, its filter, its selected file and its scroll position. «Volver a mirar» SHALL still read again what its tab shows.
+
+#### Scenario: The list keeps its scroll after a diff
+
+- **GIVEN** «Ficheros cambiados» listing 80 files, scrolled down to the 50th, filtered by «dialog»
+- **WHEN** the owner opens a diff and goes back to the tab «Ficheros cambiados»
+- **THEN** the list shows the same files filtered by «dialog», with the 50th at the same place, without «Cargando…» and without a new request for the changes
+
+#### Scenario: «Volver a mirar» still refreshes the list
+
+- **GIVEN** the owner back on «Ficheros cambiados» after a diff, and a file changed on the machine meanwhile
+- **WHEN** the owner taps «Volver a mirar»
+- **THEN** the list shows the changed file
+
+#### Scenario: Back to the explorer
+
+- **GIVEN** the explorer tab in `~/videos`, filtered by `mp4`, with `actual.mp4` selected
+- **WHEN** the owner taps «Abrir», then goes back to the explorer tab
+- **THEN** it shows `~/videos`, filtered by `mp4`, with `actual.mp4` selected and its preview
+
+### Requirement: Closing a tab
+
+The × of a tab, and a click on it with the middle button on a computer, SHALL close that tab. Closing the tab shown SHALL show the tab to its left, the window's own tab when there is no other. The window's own tab SHALL have no × and SHALL NOT close. A file tab with changes not saved SHALL ask before closing, as the file editor says.
+
+#### Scenario: Closing the tab shown
+
+- **GIVEN** the tabs «shop», «Ficheros cambiados» and the diff of `app.ts`, the diff shown
+- **WHEN** the owner taps the diff's ×
+- **THEN** the diff's tab is gone and «Ficheros cambiados» shows
+
+#### Scenario: Closing another tab
+
+- **GIVEN** the tabs «shop», «plan.md» and «README.md», «README.md» shown
+- **WHEN** the owner taps the × of «plan.md»
+- **THEN** «plan.md» is gone and «README.md» stays shown
+
+### Requirement: The phone's back button goes back to the terminal
+
+With a tab other than the window's own shown, the phone's back button SHALL show the window's own tab and leave the other tabs open. When the explorer tab shows a file's preview, the back button SHALL close the preview first. With the window's own tab shown, the back button SHALL do what it did before the tabs.
+
+#### Scenario: Back from a diff
+
+- **GIVEN** a phone showing the diff of `app.ts` in the window «shop», with «Ficheros cambiados» open too
+- **WHEN** the owner presses the back button
+- **THEN** the terminal of «shop» shows, and the row still holds «Ficheros cambiados» and the diff of `app.ts`
+
+#### Scenario: Back from the explorer with a preview
+
+- **GIVEN** a phone showing the explorer tab with `INDICE.md` selected and its preview shown
+- **WHEN** the owner presses the back button twice
+- **THEN** the first press closes the preview, and the second shows the terminal
+
+### Requirement: Each window keeps its own tabs
+
+Each window SHALL have its own tabs: opening another window SHALL show that window's tabs, and going back to a window SHALL show its tabs as they were left, with the tab that was shown. The tabs SHALL last while the panel stays open; reloading the panel SHALL leave each window with its own tab only. When a window closes, its tabs SHALL close with it.
+
+#### Scenario: Two windows
+
+- **GIVEN** the window «shop» showing its tab «plan.md», and the window «blog» with no tab besides its own
+- **WHEN** the owner opens «blog» and then goes back to «shop»
+- **THEN** «blog» shows its terminal with no row of tabs, and «shop» shows «plan.md» again
+
+#### Scenario: A reload
+
+- **GIVEN** the window «shop» with the tabs «plan.md» and «Ficheros cambiados»
+- **WHEN** the owner reloads the panel
+- **THEN** «shop» shows its terminal with no row of tabs
+
+### Requirement: The row of tabs scrolls when it does not fit
+
+When the tabs do not fit in the window's width, the row SHALL scroll sideways, with a swipe on the phone, and SHALL scroll the tab shown into view whenever it changes. A tab's name SHALL be cut with «…» beyond a width, and its whole path SHALL show in its tooltip.
+
+#### Scenario: Many tabs on a phone
+
+- **GIVEN** a phone 390 px wide with the window «shop» and six files open as tabs
+- **WHEN** the owner opens a seventh file
+- **THEN** the row scrolls so that the seventh tab is in view, and the page does not scroll sideways

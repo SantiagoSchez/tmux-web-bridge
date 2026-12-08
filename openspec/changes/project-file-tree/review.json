@@ -4,7 +4,13 @@
   "budget": {
     "maxRounds": 3,
     "extensions": [],
-    "resets": []
+    "resets": [
+      {
+        "reason": "Owner's trial feedback widens the scope: remove the window's folder button, wrap the tree's root path, line-wrap toggle and syntax highlighting for text files, and editing, creating and trashing text files",
+        "at": "2026-12-08T19:36:15.940Z",
+        "afterRound": 3
+      }
+    ]
   },
   "rounds": [
     {

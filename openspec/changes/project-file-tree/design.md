@@ -2,13 +2,17 @@
 
 ## Context
 
-See proposal.md for the motivation. What the code has today:
+See proposal.md for the motivation; the decisions D8 to D15 come from the owner's trial on the hub, which widened the change (review rounds reset). What the code has today:
 
 - The right column is `.pads-side` in `App.tsx` on a wide screen (`Scratchpads` unfolded, `ScratchpadsRail` folded, with `ColumnEdge` first) and `ScratchpadsDrawer` (`Drawer.tsx`) on a phone, on every screen. `Scratchpads` renders «Programados» (`ScheduledList`), the colour tabs (`role="tablist"`), the notes and the field that adds one; the fold button sits in `.pads-head`.
 - A folder is listed by `GET /api/dir` → `listHostDir()` (`server/src/files.ts`): one shell script over SSH that `cd`s into the first candidate folder, prints `D\t` and `F\t` lines for the first 2000 folders and files and an `N` line with the counts, returning a `DirListing` (`shared/types.ts`). Hidden entries are listed; the explorer hides them in the panel.
 - A file opens with `openFile(origin, path)` (`Files.tsx`), whose sheets (z 50 and up) cover the phone drawer (z 40); `closeTop()` (`backButton.ts`) closes the file viewer before `scratchpadsOpen`.
 - The pane folder the tree follows is `paneOf(window, routePane).path` (`state.ts`), which is Claude's folder while Claude runs (`pane-folder`).
 - «Ficheros cambiados» is `ChangesView` in `Files.tsx`: a flat `<ul class="menu">` of `GitChange` rows, filtered by `changesQuery`, kept mounted under a diff.
+- The file viewer (`FileViewerSheet` in `Files.tsx`, its state in `web/src/fileViewer.ts`) is one stack of sheets per panel (`fileViewer`: an origin and `FileScreen[]`: file, dir, changes, diff), each screen a `Sheet` over the one below, each a layer of the back button (`backButton.ts`). The folder pickers open it `overDialog` (their preview's «Abrir»); every other caller passes a window.
+- `WindowView.tsx` renders the header (with `FolderButton` and `ChangesButton` of `Files.tsx`), the pane tabs of a split window (`.pane-tabs`, `role="tablist"`) and `TerminalView`, keyed by session.
+- Text shows through `CodeLines` (`Files.tsx`): one `div` per line with its number, `white-space: pre`, cut at 20 000 lines. Markdown loads `marked` with a dynamic `import()` the first time (`Markdown.tsx`).
+- `host.exec.shell(script, timeout, stdin)` runs a script on a machine with a stdin; `/api/upload` already writes a file that way. `GET /api/files` streams a file, `max` cuts it, and `X-File-Size` gives its size.
 
 ## Goals / Non-Goals
 
@@ -17,10 +21,14 @@ See proposal.md for the motivation. What the code has today:
 - One listing request per folder unfolded, with the ignored entries answered in the same SSH script, so the tree costs no extra round trip.
 - The tree logic (which rows show, how the changed files nest) as pure code in `shared/`, tested from `server/src/`, since `web` has no test runner.
 
+- The window's tabs keep each tab's state without each screen saving it on its own: the tab's content stays mounted.
+- A text file's highlighting, wrap and editing come from one editor, loaded only when a text file shows.
+- No write on a machine without a check that it is what the owner meant: the version for a save, a refusal for a name that exists, a confirmation and the trash for a delete.
+
 **Non-Goals:**
 
 - A keyboard-driven ARIA tree widget (`role="tree"` with arrow keys): the rows are buttons reached with Tab.
-- Persisting what was unfolded across reloads.
+- Persisting what was unfolded, or the window's tabs, across reloads.
 
 ## Decisions
 
@@ -51,23 +59,75 @@ Alternatives: keeping it in `prefs` (stale contents across reloads, and `prefs` 
 
 Decision: a new component `RightColumn` in `web/src/components/SideTabs.tsx` renders the tab row (`role="tablist"`, two `role="tab"` buttons, the fold button at its right on a wide screen, moved out of `.pads-head`) and, as its `tabpanel`, either `Scratchpads` (with «Programados») or `ProjectTree` (`web/src/components/ProjectTree.tsx`). `App.tsx` and `ScratchpadsDrawer` mount `RightColumn` instead of `Scratchpads`. The tab is the per-device preference `padsTab: 'notes' | 'files'` (default `'notes'`). The tabs are icon-only with an `aria-label` and a `title`: «Notas: 5 notas» and «Archivos». The notes icon is a new `IconNotes` of three circles filled with the blue, green and orange of `PADS`, beside a count of every scratchpad's notes, hidden at 0 as each colour's count is.
 
-`ScratchpadsRail` gains an «Archivos» button below the colours that sets `padsTab` to `'files'` and unfolds; its colours (`show(n)`) set `padsTab` to `'notes'` too. The fold shortcut keeps the tab. The quick note does not change the tab.
+`ScratchpadsRail` shows two buttons instead of the five colours: «Notas», with `IconNotes` and the total of notes as the tab shows them, which calls `show(selected())` (the scratchpad shown last, `prefs.scratchpad`, on `'notes'`), and «Archivos», with `IconFileTree`, which sets `padsTab` to `'files'` and unfolds. The per-colour counts of the strip go away. The fold shortcut keeps the tab. The quick note does not change the tab.
 
 ### D5. Tree rows are disclosure buttons
 
-Decision: each folder is a `<button aria-expanded>` with a chevron and the folder icon; its contents are a nested `<ul>` indented by depth through a CSS variable (`--depth`). Each file is a button with `FileTypeIcon` that calls `openFile({ host, window, pane }, absolutePath)`. A hidden or ignored row carries the class `dim`. Long names cut with «…» and show whole through `useHoverTip`, as the list's rows do. A folder's «Cargando…», its error and its «N entradas más sin mostrar» are rows of its nested list. The header shows the root path (cut at the start, so its end shows), «Volver a mirar» and the «Mostrar ocultos» switch (`prefs.treeHidden`, default `false`).
+Decision: each folder is a `<button aria-expanded>` with a chevron and the folder icon; its contents are a nested `<ul>` indented by depth through a CSS variable (`--depth`). Each file is a button with `FileTypeIcon` that calls `openFile({ host, window, pane }, absolutePath)`, which opens it as a tab (D8). A hidden or ignored row carries the class `dim`. Long names cut with «…» and show whole through `useHoverTip`, as the list's rows do. A folder's «Cargando…», its error and its «N entradas más sin mostrar» are rows of its nested list. The header shows the root path, «Volver a mirar», «Nuevo fichero» (D14) and the «Mostrar ocultos» switch (`prefs.treeHidden`, default `false`). The path wraps (D11) instead of being cut at its start: in a worktree the folder's name alone is wider than the column.
 
 The web standards forbid «a second folder or file browser»: the explorer (`Explorer.tsx`) is the one browser of a machine's folders, as a screen of the file viewer and in the pickers. The project tree is no second explorer: it lives in the right column, never moves above the project folder, and has no path field, filter or preview; it reads the same `/api/dir` and opens files in the same viewer. The standards name it as the one exception, so a later browser still goes through the explorer.
 
 A folder that is there but cannot be opened answered `/api/dir` as missing («No existe la carpeta»), because the script's `cd` failed the same way. The script now tells the two apart and answers 403 «No tienes permiso para abrir la carpeta …», which the tree shows under the folder and the explorer as its error; «Volver a mirar» drops only the folders that answer 404. The panel's `api()` gives the HTTP status of a failed call as `status`, so the tree tells them apart without a copy of `api()`. A folder is asked for under the project folder as the hub wrote it (`~/shop/src`), so its error and the viewer's title read short.
 
-### D6. On a phone the drawer stays under the file viewer
+### D6. On a phone a file from the drawer closes it
 
-Decision: opening a file from the drawer leaves `scratchpadsOpen` set. The viewer's sheets already sit above the drawer, and `closeTop()` already closes the viewer before the drawer, so the back button goes viewer, then drawer. The task checks it on a phone-sized viewport.
+Decision: a file opens as a tab of the window (D8), under the drawer, so opening one from the drawer sets `scratchpadsOpen` to false and the tab shows. The drawer keeps the tree's state (D3), so opening it again shows the tree as it was. The back button then goes from the tab to the terminal (D10). It replaces the first decision, where the drawer stayed open under the viewer's sheets: tabs live under the drawer, not over it.
 
 ### D7. «Ficheros cambiados» switches between the list and the tree
 
-Decision: an icon button with `aria-pressed` («Ver como árbol»), next to «Volver a mirar», sets the per-device preference `changesTree` (default `false`). The tree renders `changesTree(files)` from the filtered files, so the search and the count «N de M ficheros» stay as they are. The folded folders are a module-level signal `changesFolded` of `Files.tsx`, reset in `openChanges()` as `changesQuery` is, so a diff and back keeps them. File rows keep the status badge, `FileTypeIcon`, the name, and «antes …» for a rename; the folder row shows its joined path and its count.
+Decision: an icon button with `aria-pressed` («Ver como árbol»), next to «Volver a mirar», sets the per-device preference `changesTree` (default `false`). The tree renders `changesTree(files)` from the filtered files, so the search and the count «N de M ficheros» stay as they are. The folded folders are a module-level signal `changesFolded` of `Files.tsx`, reset when «Ficheros cambiados» opens as a new tab, as `changesQuery` is, so a diff and back keeps them. File rows keep the status badge, `FileTypeIcon`, the name, and «antes …» for a rename; the folder row shows its joined path and its count.
+
+### D8. The window's tabs replace the file viewer's sheets
+
+Context: the owner wants files beside the terminal and several at once, and chose that every screen of the viewer opens as a tab (files, diffs, «Ficheros cambiados», the explorer), one row of tabs per window, also on the phone.
+
+Decision: `web/src/fileViewer.ts` becomes `web/src/windowTabs.ts`: a signal `windowTabs` keyed by `<host id>:<window id>`, each entry `{ tabs: Tab[]; shown: string | null }` (`null`: the window's own tab), each `Tab` `{ id, origin, screen }` with the `FileScreen` kinds kept. `openTab(origin, screen)` adds a tab after the last one and shows it, or shows the tab that already holds the same thing: a file by its path as the hub resolved it (the tab's line changes and its content scrolls to it), a diff by its file's path and the comparison, and one «Ficheros cambiados» and one explorer per window (a new folder link moves that explorer). `openFile`, `openExplorer` and `openChanges` keep their names and call it; a call from a window's menu in the list (`menus.ts`) also routes to that window. `closeTab(key, id)` shows the tab to its left, or the window's own tab. An effect drops the entries of windows the hubs no longer list. Nothing goes to `localStorage`.
+
+`WindowTabs` (`web/src/components/WindowTabs.tsx`) renders the row between the header and the pane tabs, only while the window has a tab: a `role="tablist"` of buttons with `aria-selected`, the window's tab first (its name, no ×), each other one with its kind's icon (`FileTypeIcon`, `IconFileDiff`, `IconFolder`, the ± of «Ficheros cambiados»), its name cut with «…», its path in its tooltip, and a × button; a middle click closes, the arrow keys move between tabs, the row scrolls sideways (`scroll-x`) and scrolls the tab shown into view. The pane tabs show only on the window's own tab.
+
+The folder pickers (Ajustes › Carpetas, «Nueva carpeta») have no window to hold a tab: their preview loses «Abrir», and `Explorer` takes `open` as optional. `overDialog` and `FileViewerSheet` go away.
+
+Alternatives: keeping sheets and adding tabs for files only (the owner chose everything); one row shared by every window (the owner chose a row per window).
+
+### D9. Tab panels live in the window's body, all of them mounted
+
+Context: a tab must come back as it was (scroll, search, selected file, the explorer's folder, the editor's text and undo), for each window's tabs, and `TerminalView` must not remount (its socket and scroll).
+
+Decision: `TabPanels` (`WindowTabs.tsx`) renders every tab of every window, mounted while it exists, in one layer laid over the open window's body (everything under the tab row: the terminal, the key bar, the composer and the floating buttons), which `WindowView` marks with a slot element whose box a `ResizeObserver` keeps in a signal. Only the shown tab of the open window is visible; the others stay mounted with `visibility: hidden` and `inert` (not `display: none`, which loses their scroll). The window's own tab shows no panel, so the terminal underneath is seen and used as now. The screens' components (`FileView`, `DiffView`, `ChangesView`, `ExplorerView`) drop `Sheet` for `TabPage`, a bar with the tab's title, subtitle and actions over a scrolled body. While a panel shows, the terminal does not take the focus or the keys (the composer and the key bar are under the panel).
+
+Alternatives: saving each screen's state in a module and remounting (every screen would need its own save, and the editor's undo would be lost); keeping a `WindowView` per window mounted (a terminal per window).
+
+### D10. The back button and Escape
+
+Decision: `backButton.ts` counts one layer for a window whose shown tab is not its own, and closing it shows the window's own tab; the explorer's preview stays a layer before it. Escape in a tab closes the explorer's preview and nothing else: closing a tab is its ×. The focus goes to the tab row's selected tab when a tab is shown by the keyboard, and to the terminal when the window's own tab is shown, as opening a window does.
+
+### D11. Small changes of the header and the right column
+
+Decision: `FolderButton` and its use in `WindowView` go; nothing else used it. The tree's root path drops `dir="rtl"` and wraps with `overflow-wrap: anywhere`, a `<wbr>` after each `/` and `-` so the lines break there first. The folded strip is D4's.
+
+### D12. CodeMirror 6 shows and edits text
+
+Context: the owner chose CodeMirror 6 for highlighting, wrapping and editing; `CodeLines` cuts at 20 000 lines and only shows.
+
+Decision: `web/src/codemirror.ts` gathers `@codemirror/state`, `view` (`EditorView`, `lineNumbers`, `highlightSpecialChars`, `drawSelection`, `keymap`), `commands` (history, the default keymap), `language` (`syntaxHighlighting`, `HighlightStyle`, `bracketMatching`), `search` and `language-data` (`languages`, whose `LanguageDescription.matchFilename` loads each language on its own), and is imported with a dynamic `import()` by `CodeView` (`web/src/components/CodeView.tsx`), as `Markdown.tsx` loads `marked`; until it loads, the text shows plain in a `pre`. `CodeView` replaces `CodeLines` in `FileBody` (a file's tab, the text view of Markdown and HTML, the explorer's preview). Read only, it has `EditorState.readOnly` and `EditorView.editable` false in a `Compartment`; wrapping is a second `Compartment` with `EditorView.lineWrapping`, on `prefs.wrapLines` (default `false`, as the `white-space: pre` of today), switched by «Ajustar líneas» in the tab's bar and the preview. The theme is an `EditorView.theme` and a `HighlightStyle` written with the panel's custom properties (`--text`, `--crust`, `--mauve`, `--green`, `--peach`, `--blue`, `--overlay1`…), so the light and the dark theme follow. A file opened at a line gets a line decoration and `EditorView.scrollIntoView` on it. The 2 MB the viewer reads stay; the 20 000-line cut goes, since CodeMirror draws only what is in view.
+
+Alternatives: highlight.js and a `textarea` (no highlighting while editing, the owner chose CodeMirror); Shiki (heavier, no editing).
+
+### D13. Saving checks the version the tab read
+
+Decision: `GET /api/files` sends `X-File-Version`, the SHA-256 of the file (`sha256sum`, or `shasum -a 256` on macOS, in the same script that streams it), when it sends the file whole; `useFile` keeps it. «Editar» shows only for text kinds read whole, not binary, whose UTF-8 decoding (`TextDecoder` with `fatal: true`) succeeds; it switches the read-only `Compartment`. The tab tracks whether the text differs from what was read; «Guardar» and the `Mod-s` key send `POST /api/files/save` (`FileSave`: the file reference, the text and `version`, or `force`). `saveHostFile()` (`server/src/files.ts`) runs one script with the text on stdin: it hashes the file, answers `CHANGED` when the hash is not `version` and there is no `force`, and otherwise writes with `cat > "$f"`, which keeps the file's mode, owner, hard links and the target of a link, then prints the new hash. The route answers 409 «Ha cambiado en <máquina> desde que lo abriste» for `CHANGED`, 403 for a file it cannot write, and `{ version }` on success. On 409 the tab shows «Recargar» (read again, dropping the edits) and «Sobrescribir» (save with `force`). Closing a tab with edits asks through the panel's `confirm` dialog («Descartar los cambios» / «Seguir editando»), and a `beforeunload` handler asks while any tab has edits.
+
+Alternatives: comparing the modification time (a second's resolution on some machines misses a quick second write); a temporary file and `mv` (atomic, but it loses the mode, the owner, hard links and a link's target).
+
+### D14. «Nuevo fichero» refuses a name that exists
+
+Decision: «Nuevo fichero» in the tree's header and in the explorer's bar opens the panel's `prompt` dialog. `newFileName(name)` in `shared/files-edit.ts` (pure, tested from `server/src/`) refuses an empty name, an absolute path and a `..` part, and normalises `./` and repeated `/`. `POST /api/files/new` (`FileNew`: the machine, the folder and the name) runs `createHostFile()`: `mkdir -p` of the name's folders inside the folder, then `set -C; : > "$name"`, which fails when the name exists; the route answers 409 «Ya existe …» for it and the new path otherwise. The panel opens the file as a tab in edit mode, and reads the folder again: `readFolder` of its folder in the tree (and of each new folder unfolded), the explorer's `reload` when it shows that folder.
+
+### D15. «Borrar» moves the file to the machine's trash
+
+Decision: «Borrar» in a file's tab bar asks through the panel's `confirm` dialog («¿Mover <nombre> a la papelera de <máquina>?», danger). `POST /api/files/trash` (the file reference) runs `trashHostFile()`: it refuses anything that is not a file (`[ -f ]` without following a link to a folder), then on macOS (`uname` is `Darwin`) moves it into `~/.Trash`, adding ` <fecha y hora>` before the extension when the name is taken; on Linux it runs `gio trash` when `gio` is there and succeeds, and otherwise follows the freedesktop trash layout by hand: `${XDG_DATA_HOME:-~/.local/share}/Trash/files` and `info`, a free name, and an `info/<name>.trashinfo` with `Path=` (the absolute path, percent-encoded) and `DeletionDate=` before the `mv`. The tab closes; the tree's folder and the explorer are read again as in D14; a toast says where it went.
+
+Alternatives: `rm` (the owner chose the trash); Finder through `osascript` on macOS (asks for an automation permission over SSH).
 
 ## Risks / Trade-offs
 
@@ -77,6 +137,13 @@ Decision: an icon button with `aria-pressed` («Ver como árbol»), next to «Vo
 - [A `.pads-side` 240 px wide must fit two tabs and the fold button] → icon-only tabs at `--tap` size fit in about 140 px.
 - [Hub and panel versions differ during a deploy] → an older hub sends no `ignored`, and the tree then hides only the dot entries until the hub is updated.
 
+- [Every tab of every window stays mounted while the panel is open] → a tab holds one file of at most 2 MB, a diff or a listing; the owner closes tabs with their ×, and a reload empties them all.
+- [Writing in place is not atomic: a dropped SSH connection while `cat` writes leaves the file cut] → files are at most 2 MB and the write takes one call; the version check happens in the same script, just before.
+- [A save between the hash and the write by another process is still overwritten] → the window is the few milliseconds of one script; the check covers the edits made while the owner typed.
+- [The hub can now change files on every machine it reaches] → the routes sit behind the same session and origin checks as the terminal, which already runs any command there; names go through `shPath()`, text through stdin.
+- [CodeMirror adds weight] → it loads only with the first text file, each language on its own.
+- [Owner habits: Escape no longer closes a file] → a tab closes with its ×, and the back button and the window's tab go back to the terminal.
+
 ## Migration Plan
 
-No data to migrate. The three new preferences take their defaults on a device that has none. Rolling back is reverting the change; a device keeps the unknown preference keys, which `prefs.ts` ignores.
+No data to migrate. The four new preferences take their defaults on a device that has none. Rolling back is reverting the change; a device keeps the unknown preference keys, which `prefs.ts` ignores.

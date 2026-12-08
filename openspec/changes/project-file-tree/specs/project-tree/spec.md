@@ -53,13 +53,19 @@ The «Notas» tab's icon SHALL be three circles in three of the scratchpads' col
 
 ### Requirement: The tree shows the open window's project
 
-The «Archivos» tab SHALL show the tree of the folder of the open window's selected pane, the same folder the pane's details show, with that folder's path, `~` for the home folder, above it. Opening another window or selecting another pane SHALL show that pane's folder. With no window open, the tab SHALL say that a window has to be open to see its project.
+The «Archivos» tab SHALL show the tree of the folder of the open window's selected pane, the same folder the pane's details show, with that folder's whole path above it, `~` for the home folder, on as many lines as it needs, broken after a `/` or a `-` where it can be, never cut. Opening another window or selecting another pane SHALL show that pane's folder. With no window open, the tab SHALL say that a window has to be open to see its project.
 
 #### Scenario: A window with Claude Code in a worktree
 
 - **GIVEN** a window whose selected pane runs Claude Code in `~/projects/shop/.claude/worktrees/feature-12-login`
 - **WHEN** the owner opens «Archivos»
 - **THEN** the tree shows the contents of `~/projects/shop/.claude/worktrees/feature-12-login`, with that path above it
+
+#### Scenario: A path longer than the column
+
+- **GIVEN** a window whose pane is in `~/worktrees/tmux-web-bridge/feature-172-vista-de-arbol-del-proyecto-y-ficheros-cambiados`, and the right column 300 px wide
+- **WHEN** the owner opens «Archivos»
+- **THEN** the whole path shows above the tree, on several lines, none of it cut
 
 #### Scenario: Another window
 
@@ -167,28 +173,34 @@ The tree SHALL leave out the folders and files that the project's git repository
 - **WHEN** the tree shows it
 - **THEN** it lists `notes` and `todo.md`
 
-### Requirement: A file of the tree opens in the file viewer
+### Requirement: A file of the tree opens in a tab
 
-Tapping a file in the tree SHALL open it in the file viewer, which shows it as it shows a file opened from the terminal, with «Abrir aparte» to open it in a browser tab and «Descargar» for a file it cannot show. Closing the viewer SHALL show the tree as it was, its unfolded folders and scroll included; on a phone the drawer SHALL stay open under the viewer, so the phone's back button first closes the viewer and then the drawer.
+Tapping a file in the tree SHALL open it in a tab of the open window, as a file opened from the terminal opens, with «Abrir aparte» to open it in a browser tab and «Descargar» for a file it cannot show. The tree SHALL stay as it was, its unfolded folders and scroll included. On a phone the drawer SHALL close, showing the file's tab, and opening the drawer again SHALL show the tree as it was.
 
 #### Scenario: A Markdown file on a computer
 
 - **GIVEN** the tree of `~/projects/shop` on a wide screen
 - **WHEN** the owner clicks `README.md`
-- **THEN** the file viewer shows `README.md` rendered, with «Abrir aparte»
+- **THEN** a tab «README.md» shows it rendered where the terminal was, with «Abrir aparte», and the tree stays as it was
 
 #### Scenario: A file on the phone
 
 - **GIVEN** the drawer of the right column open on «Archivos» on a phone, with `docs` unfolded
-- **WHEN** the owner taps `docs/diagram.png` and then presses the phone's back button twice
-- **THEN** the image shows in the viewer, the first press shows the drawer with `docs` unfolded, and the second closes the drawer
+- **WHEN** the owner taps `docs/diagram.png`, then presses the phone's back button and opens the drawer again
+- **THEN** the drawer closes and the tab «diagram.png» shows the image, the back button shows the terminal, and the drawer shows `docs` unfolded
 
 ### Requirement: The folded column opens on the files
 
-On a wide screen, the strip of the folded right column SHALL have an «Archivos» button below the scratchpads' colours that unfolds the column on «Archivos».
+On a wide screen, the strip of the folded right column SHALL show two buttons, one above the other, with the icons of the column's tabs: «Notas», with the total of notes as its tab shows it, which unfolds the column on «Notas» showing the scratchpad shown last, and «Archivos», which unfolds it on «Archivos».
 
 #### Scenario: Unfolding on the files
 
 - **GIVEN** a wide screen with the right column folded into its strip
 - **WHEN** the owner clicks the strip's «Archivos» button
 - **THEN** the column unfolds showing the project tree
+
+#### Scenario: The strip of a folded column
+
+- **GIVEN** a wide screen with 5 notes in all the scratchpads
+- **WHEN** the owner folds the right column
+- **THEN** its strip shows the three circles with «5» and, below, the «Archivos» icon, and no colour of a single scratchpad
