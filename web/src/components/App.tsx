@@ -18,8 +18,9 @@ import { LimitsBar } from './LimitsBar';
 import { Login } from './Login';
 import { Palette } from './Palette';
 import { Rail } from './Rail';
-import { Scratchpads, ScratchpadsRail } from './Scratchpads';
+import { ScratchpadsRail } from './Scratchpads';
 import { Settings } from './Settings';
+import { RightColumn } from './SideTabs';
 import { Tasks } from './Tasks';
 import { loadTrelloInfo } from './TrelloSettings';
 import { Tree } from './Tree';
@@ -96,7 +97,7 @@ export function App() {
         <main class="main">{main ?? <Empty />}</main>
         <aside class={`pads-side ${pads.folded ? 'rail' : ''}`}>
           <ColumnEdge column="pads" />
-          {pads.folded ? <ScratchpadsRail /> : <Scratchpads />}
+          {pads.folded ? <ScratchpadsRail /> : <RightColumn />}
         </aside>
         <Overlays />
       </div>

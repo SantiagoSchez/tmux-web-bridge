@@ -5,7 +5,7 @@ import { route } from '../router';
 import { fileViewer } from '../fileViewer';
 import { dialog, drawerOpen, paletteOpen, scratchpadsOpen, sheet } from '../state';
 import { Header } from './Header';
-import { Scratchpads } from './Scratchpads';
+import { RightColumn } from './SideTabs';
 import { Tree } from './Tree';
 
 /**
@@ -148,11 +148,11 @@ export function Drawer() {
   );
 }
 
-/** The scratchpads as a drawer from the right edge, on phones (every screen). */
+/** The right column («Notas» and «Archivos») as a drawer from the right edge, on phones (every screen). */
 export function ScratchpadsDrawer() {
   return (
     <EdgeDrawer side="right" open={scratchpadsOpen} other={drawerOpen} class="drawer-scratchpads">
-      <Scratchpads />
+      <RightColumn />
     </EdgeDrawer>
   );
 }

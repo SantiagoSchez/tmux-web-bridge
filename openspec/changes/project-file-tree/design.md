@@ -69,7 +69,7 @@ Decision: an icon button with `aria-pressed` («Ver como árbol»), next to «Vo
 
 - [A folder with thousands of entries makes `git check-ignore` read every name] → it reads at most the 4000 listed names, in one process, inside the script's existing 15 s timeout.
 - [A machine without git, or a git older than `check-ignore -z --stdin` (1.8.2)] → the script skips the step when `git` is missing and discards its errors; the tree then hides only the dot entries.
-- [The fold button moves from the scratchpads' header to the tab row] → its label, title and shortcut stay the same; the scratchpads' header keeps only the colours.
+- [The fold button moves from the scratchpads' header to the tab row] → its shortcut stays the same; its label and title, and the strip's unfold button's, name «la columna derecha» instead of the scratchpads, since the column now holds the files too; the scratchpads' header keeps only the colours.
 - [A `.pads-side` 240 px wide must fit two tabs and the fold button] → icon-only tabs at `--tap` size fit in about 140 px.
 - [Hub and panel versions differ during a deploy] → an older hub sends no `ignored`, and the tree then hides only the dot entries until the hub is updated.
 
