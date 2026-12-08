@@ -76,26 +76,6 @@ function hostWindow(host: HostInfo): string | null {
 }
 
 /**
- * The panel's shortcuts. The configurable ones (Ajustes › Atajos): search (⌘K / Ctrl+Shift+K)
- * opens the search to jump to any window by name; fold the list (⌘B / Ctrl+Shift+B, not
- * Ctrl+B: tmux's prefix) and fold the scratchpads (⌘. / Ctrl+Shift+.) fold or unfold them
- * on a wide screen; quick note (⌃⌥N / Ctrl+Alt+N) opens the quick note dialog, closing the
- * search, unless another dialog is open; the board (⌃⌥T / Ctrl+Shift+L) opens the «Tareas»
- * board, or closes it when it is open, closing the search, unless a dialog, a sheet, the file
- * viewer or a layer of the board (its explorer, a task form) is open: closing the board would
- * lose what a form holds, and opening it would put it under the sheet. The board is checked last, so a
- * combination another panel shortcut also uses acts as that one. The fixed
- * ones are tmux's own (with Ghostty): Ctrl+1..9 goes to window N of the current space and
- * Ctrl+Shift+1..9 to space N (its @space_num, as tmux-spaces.sh numbers them), on the
- * machine you are on (from the list, the last one you were on); Ctrl+Shift+Alt+1..9 goes
- * to machine N, in the list's order.
- *
- * They move the app like a click in the list, so the web terminal never switches
- * by itself behind the app's back. Capture phase on window: they fire before the
- * terminal (xterm.js) sees the key. None acts while the settings wait for a new
- * combination: this listener runs before the settings' own.
- */
-/**
  * Shows the next (1) or previous (-1) tab of the open window, round through its own tab, and
  * gives the focus to the tab shown: the terminal, or the selected tab of the row. Nothing while
  * a dialog or a sheet is open, or the window has no tab besides its own.
@@ -114,6 +94,27 @@ function stepWindowTab(step: 1 | -1): void {
   else requestAnimationFrame(() => document.querySelector<HTMLElement>('.window-tabs [role="tab"][aria-selected="true"]')?.focus({ preventScroll: true }));
 }
 
+/**
+ * The panel's shortcuts. The configurable ones (Ajustes › Atajos): search (⌘K / Ctrl+Shift+K)
+ * opens the search to jump to any window by name; fold the list (⌘B / Ctrl+Shift+B, not
+ * Ctrl+B: tmux's prefix) and fold the scratchpads (⌘. / Ctrl+Shift+.) fold or unfold them
+ * on a wide screen; quick note (⌃⌥N / Ctrl+Alt+N) opens the quick note dialog, closing the
+ * search, unless another dialog is open; the board (⌃⌥T / Ctrl+Shift+L) opens the «Tareas»
+ * board, or closes it when it is open, closing the search, unless a dialog, a sheet or a
+ * layer of the board (its explorer, a task form) is open: closing the board would
+ * lose what a form holds, and opening it would put it under the sheet; the next and previous tab
+ * (Ctrl+Tab / Ctrl+Shift+Tab) show the open window's next or previous tab. The board is checked last, so a
+ * combination another panel shortcut also uses acts as that one. The fixed
+ * ones are tmux's own (with Ghostty): Ctrl+1..9 goes to window N of the current space and
+ * Ctrl+Shift+1..9 to space N (its @space_num, as tmux-spaces.sh numbers them), on the
+ * machine you are on (from the list, the last one you were on); Ctrl+Shift+Alt+1..9 goes
+ * to machine N, in the list's order.
+ *
+ * They move the app like a click in the list, so the web terminal never switches
+ * by itself behind the app's back. Capture phase on window: they fire before the
+ * terminal (xterm.js) sees the key. None acts while the settings wait for a new
+ * combination: this listener runs before the settings' own.
+ */
 export function bindShortcuts(): () => void {
   const claim = (e: KeyboardEvent) => {
     e.preventDefault();

@@ -119,7 +119,7 @@
 
 ## 12b. Panel: changes after the hub trial
 
-- [x] 12b.1 Write the failing tests: in `server/src/shortcut.test.ts`, the defaults of `nextTab` (`ctrl+Tab`) and `prevTab` (`ctrl+shift+Tab`) on a Mac and elsewhere; in a new `server/src/window-tabs.test.ts`, `stepTab` going forward and back, round both ways, from the window's own tab (`null`) and with a shown id no longer in the list. Run `pnpm --filter server test` and see them fail.
+- [x] 12b.1 Write the failing tests: in a new `server/src/window-tabs.test.ts`, `stepTab` going forward and back, round both ways, from the window's own tab (`null`) and with a shown id no longer in the list. Run `pnpm --filter server test` and see them fail.
   - Seen failing: the defaults test (no `nextTab`) and `window-tabs.test.ts` (no `shared/window-tabs.ts`).
 - [x] 12b.2 Implement design D16 in `shared/`: `nextTab` and `prevTab` in `PANEL_SHORTCUTS`, and `stepTab` in `shared/window-tabs.ts`; the tests of 12b.1 pass.
   - 1055 tests pass.
@@ -127,6 +127,16 @@
 - [x] 12b.4 Check by hand as in 5.6, at both widths: the «tmux» tab; Ctrl+Tab and Ctrl+Shift+Tab from the terminal and from a tab, round both ways, doing nothing with a dialog open or no other tab, and changed in Ajustes › Atajos (headless Chrome hands Ctrl+Tab to the page; a real browser tab does not, recorded for the owner); «Nuevo fichero» from the `docs` row; the row heights of «Ficheros cambiados» against the tree's; the lines of nested folders in both trees, in both themes. Record the result here.
   - Checked on 2026-12-08 on the isolated hub at 1280×800 and 390×844, dark and light: the row shows «tmux» with the terminal icon and «zsh» in its tooltip; from `app.ts`, Ctrl+Tab goes round to «tmux» and gives the terminal the focus, then to `README.md`; Ctrl+Shift+Tab goes back to «tmux» and round to `app.ts`; with the quick note open nothing moves; with the next tab set to Ctrl+Alt+→ in the preferences, Ctrl+Tab does nothing and Ctrl+Alt+→ moves. The «+» of `docs` asks «En ~/shop/docs», creates `docs/from-plus.md`, opens its tab ready to edit and the tree lists it under `docs`. The rows of «Ficheros cambiados», list and tree, are 30 px like the tree's, the folder or former path dimmed on the same line; both trees draw a line per level under `docs`, `src`, `src/components` and `web/src/components`. Headless Chrome reports neither a fine nor a coarse pointer, so the «+» hidden until hover with a mouse, the 40 px rows on a phone, and Ctrl+Tab in a real browser tab (kept by the browser) wait for the owner's trial.
 - [x] 12b.5 Commit the group with `/ka:commit` once `pnpm --filter server test`, `pnpm --filter server typecheck` and `pnpm --filter web typecheck` pass.
+
+## 12c. Fixes of the first review after the hub trial
+
+- [x] 12c.1 Remove the test of `server/src/shortcut.test.ts` that restates the defaults of `nextTab` and `prevTab` (review finding R7-01, «Constants and literals restated»): `window-tabs.test.ts` holds the behaviour of the tab shortcuts, and the defaults and matching tests of that file already cover how a default reaches a key.
+  - Removed, with its now unused `panelDefault` import; 1054 server tests pass.
+- [x] 12c.2 The «+» of each folder row measures `--tap` on a coarse pointer, as design D16 says; move `stepWindowTab` above the JSDoc of `bindShortcuts`, which returns to its function, and drop «the file viewer» from that JSDoc.
+  - `@media (pointer: coarse)` gives `.ptree-new` `--tap`; `stepWindowTab` sits above the JSDoc of `bindShortcuts`, which names the tab shortcuts and no longer the file viewer.
+- [x] 12c.3 Check by hand at 390×844 that the «+» of `docs` measures 44 px and still creates `docs/<name>`, and at 1280×800 that the folder rows keep 30 px.
+  - Checked on 2026-12-08 in a headless Chrome started with a coarse pointer and no hover, at 390×844: the «+» of `docs` is 44×44 px and shown without hover, its folder row 44 px and a file row 40 px; it asks «En ~/shop/docs» and creates `docs/touch.md`. At 1280×800 the folder rows are 30 px, the «+» 28 px.
+- [x] 12c.4 Commit the group with `/ka:commit` once `pnpm --filter server test`, `pnpm --filter server typecheck` and `pnpm --filter web typecheck` pass.
 
 ## 13. Run tests, typecheck and lint
 <!-- ka-step: 4 -->

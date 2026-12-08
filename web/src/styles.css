@@ -5240,6 +5240,12 @@ textarea.text-input {
   width: 16px;
   height: 16px;
 }
+@media (pointer: coarse) {
+  .ptree-new {
+    width: var(--tap);
+    height: var(--tap);
+  }
+}
 @media (pointer: fine) {
   .ptree-new {
     opacity: 0;

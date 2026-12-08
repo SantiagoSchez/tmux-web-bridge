@@ -66,3 +66,59 @@ The «Tareas» board shortcut SHALL open the board, or close it when it is open,
 - **GIVEN** the panel installed as an app on a Linux computer with the default shortcuts, and a window with the tabs «tmux» and «plan.md», its terminal shown
 - **WHEN** the owner presses Ctrl+Tab
 - **THEN** «plan.md» shows, and nothing is typed into the terminal
+
+### Requirement: The «Atajos» settings section
+
+The settings SHALL have an «Atajos» section that lists every shortcut of the panel with its current combination, as the device's keyboard names it. Search, fold the list, fold the scratchpads, quick note, the «Tareas» board, the next and the previous tab of the window, and dictation SHALL each change by pressing «Cambiar» and then the new combination, and «Restablecer» SHALL bring back its default. The dictation section SHALL name the dictation shortcut and lead to «Atajos».
+
+#### Scenario: Changing a shortcut
+
+- **GIVEN** the «Atajos» section open on a Mac
+- **WHEN** the owner presses «Cambiar» next to the quick note and then ⌘⇧U
+- **THEN** the row shows ⇧⌘U, the Mac's order of the symbols, and from then on ⌘⇧U opens the quick note and ⌃⌥N does nothing
+
+#### Scenario: Back to the default
+
+- **GIVEN** the fold the list shortcut changed to ⌘J
+- **WHEN** the owner presses «Restablecer» on its row
+- **THEN** it is ⌘B again
+
+#### Scenario: Dictation lives in Atajos
+
+- **GIVEN** Ajustes › Dictado open
+- **WHEN** the owner looks for the dictation shortcut
+- **THEN** the section names it and links to «Atajos», where it is changed
+
+#### Scenario: Changing the board shortcut
+
+- **GIVEN** the «Atajos» section open on a Linux computer
+- **WHEN** the owner presses «Cambiar» next to the «Tareas» board and then Ctrl+Alt+Y
+- **THEN** the row shows Ctrl+Alt+Y, and from then on Ctrl+Alt+Y opens the board and Ctrl+Shift+L does nothing
+
+#### Scenario: Changing the next tab shortcut
+
+- **GIVEN** the «Atajos» section open in a browser tab on a Linux computer, where the browser keeps Ctrl+Tab
+- **WHEN** the owner presses «Cambiar» next to the next tab of the window and then Ctrl+Alt+→
+- **THEN** the row shows Ctrl+Alt+→, and from then on Ctrl+Alt+→ shows the window's next tab
+
+### Requirement: Where each shortcut is kept
+
+The search, fold, quick note, «Tareas» board, next tab and previous tab shortcuts SHALL be kept on each device, so one computer can use different keys from another; a device that never changed them SHALL use the defaults of its kind (Mac or not). The dictation shortcut SHALL be kept by the hub and SHALL be the same on every device, as before this capability.
+
+#### Scenario: Per device
+
+- **GIVEN** the quick note shortcut changed on the Mac
+- **WHEN** the owner opens the panel on the Linux computer
+- **THEN** the quick note there is still Ctrl+Alt+N
+
+#### Scenario: The tab shortcuts per device
+
+- **GIVEN** the next tab shortcut changed to Ctrl+Alt+→ on the Linux computer
+- **WHEN** the owner opens the panel on the Mac
+- **THEN** the next tab there is still Ctrl+Tab
+
+#### Scenario: Dictation on every device
+
+- **GIVEN** the dictation shortcut changed to Ctrl+Shift+D on the Mac
+- **WHEN** the owner opens «Atajos» on the Linux computer
+- **THEN** the dictation shortcut there is Ctrl+Shift+D
