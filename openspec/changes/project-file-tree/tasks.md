@@ -177,7 +177,8 @@
   - Checked on 2026-12-08: `tres\ncuatro\n` pasted at the end of `crlf.txt` (a mark, `uno\r\ndos\r\n`) shows as the lines `tres` and `cuatro`, with no special character drawn; saved, `od -c` shows the mark and `\r\n` after all four lines. Typing `tres`, Enter and `cuatro` (15.4.3) still saves `\r\n`.
 - [x] 15.4.7 Run `/opsx:verify`, then `pnpm --filter server test` and `pnpm --filter web typecheck`, update the catalogue section of the requirement, and commit the fix with `/ka:commit`.
   - `openspec validate --strict` passes; the new scenario maps to `withForm` and its test; the catalogue section «Guardar respeta los finales de línea» names pasted and dropped lines. `pnpm --filter server test` and both typechecks pass.
-- [ ] 15.5 After group 12b (scope change of 2026-12-08, rounds reset): run `/opsx:verify` again and fix what it reports through the artifacts; then 15.4 starts a new budget with a full round.
+- [x] 15.5 After group 12b (scope change of 2026-12-08, rounds reset): run `/opsx:verify` again and fix what it reports through the artifacts; then 15.4 starts a new budget with a full round.
+  - Run on 2026-12-08 after group 12b: `openspec validate --strict` passes; the new and modified requirements map to `WindowTabs.tsx` («tmux»), `web/src/shortcuts.ts` with `stepTab` and `PANEL_SHORTCUTS` (the tab shortcuts), `ProjectTree.tsx` (the «+»), `.ptree-row` and `changes-row` in `styles.css` and `Files.tsx` (compact rows, the lines); D16 matches the code. No CRITICAL; the hover-only «+», the 40 px rows on a phone and Ctrl+Tab in a real browser tab wait for the owner (12b.4).
 
 ## 16. Update the feature catalogue
 <!-- ka-step: 7 -->
