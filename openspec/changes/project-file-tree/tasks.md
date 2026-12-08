@@ -153,7 +153,7 @@
 
 - [x] 16.1 Run `/ka:update-features project-file-tree` to write the sections of the `project-tree`, `window-tabs`, `file-editing`, `scratchpads`, `file-viewer`, `file-explorer`, `change-progress` and `worktree-base` capabilities in `docs/FEATURES.md`: the new requirements, the renamed ««Abrir» opens the whole file in a tab», the removed ones, and the modified ones `ka features-check` does not flag since they keep their name (the permission error, the preview without «Abrir» in the pickers, the header without the folder button, the branch picked while the tab stays open, the folded strip, the tree's path).
 - [x] 16.2 Run `ka features-check --strict` and verify it exits 0.
-- [ ] 16.3 Commit the catalogue with `/ka:commit`.
+- [x] 16.3 Commit the catalogue with `/ka:commit`.
 
 ## 17. Green E2E pipeline run
 <!-- ka-step: 8 -->
