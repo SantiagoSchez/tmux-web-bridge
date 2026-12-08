@@ -193,6 +193,22 @@
         "question": 0,
         "nitpick": 0
       }
+    },
+    {
+      "n": 12,
+      "budgetRound": null,
+      "mode": "incremental",
+      "sha": "55f524f83b1bf641dacc46f0a75beaf2b8547d9c",
+      "counted": false,
+      "source": "human",
+      "at": "2026-12-08T23:14:27.322Z",
+      "counts": {
+        "critical": 0,
+        "required": 0,
+        "suggestion": 1,
+        "question": 0,
+        "nitpick": 0
+      }
     }
   ],
   "findings": [
@@ -254,7 +270,7 @@
       "followUp": null
     },
     {
-      "line": 35,
+      "line": null,
       "category": "performance",
       "id": "R1-04",
       "severity": "SUGGESTION",
@@ -710,18 +726,18 @@
       "followUp": null
     },
     {
+      "line": 30,
+      "category": "correctness",
       "id": "R11-01",
       "severity": "REQUIRED",
       "path": "web/src/router.ts",
       "symbol": null,
-      "line": 30,
       "title": "forgetOpeners runs on every popstate of the same page (route.value gets a new equal object), so back loses a tab's chain after the first press or after closing any layer over it: three presses from a file opened from a diff end on the terminal and then the list",
       "origin": "introduced",
-      "category": "correctness",
       "round": 11,
       "sha": "535641d5306be40cf550c9984dd71634b5c256c1",
-      "state": "open",
-      "fixedIn": null,
+      "state": "fixed",
+      "fixedIn": 12,
       "reopened": 0,
       "reason": null,
       "score": null,

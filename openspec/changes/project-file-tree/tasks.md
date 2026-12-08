@@ -233,7 +233,8 @@
 - [x] 15.5 After group 12b (scope change of 2026-12-08, rounds reset): run `/opsx:verify` again and fix what it reports through the artifacts; then 15.4 starts a new budget with a full round.
   - Run on 2026-12-08 after group 12b: `openspec validate --strict` passes; the new and modified requirements map to `WindowTabs.tsx` («tmux»), `web/src/shortcuts.ts` with `stepTab` and `PANEL_SHORTCUTS` (the tab shortcuts), `ProjectTree.tsx` (the «+»), `.ptree-row` and `changes-row` in `styles.css` and `Files.tsx` (compact rows, the lines); D16 matches the code. No CRITICAL; the hover-only «+», the 40 px rows on a phone and Ctrl+Tab in a real browser tab wait for the owner (12b.4).
   - Again after group 12c: `openspec validate --strict` passes; 92 of 95 tasks done, the 3 left (15.4, 18.2, 19.1) belong to the review loop, the human review and the archive; the modified «The «Atajos» settings section» and «Where each shortcut is kept» hold through `ShortcutSettings.tsx` (built from `PANEL_SHORTCUT_IDS`) and `prefs.shortcuts`. No CRITICAL or WARNING.
-- [ ] 15.6 After group 12d (the owner's findings on the second trial): run `/opsx:verify` again, then `/ka:review-pr` for the human fix (`ka review-rounds status --source human`, recorded with `--source human`), and `ka review-rounds gate`.
+- [x] 15.6 After group 12d (the owner's findings on the second trial): run `/opsx:verify` again, then `/ka:review-pr` for the human fix (`ka review-rounds status --source human`, recorded with `--source human`), and `ka review-rounds gate`.
+  - `openspec validate --strict` passes after groups 12d to 12g. Human rounds: 746874c (R9-01 QUESTION escalated on the owner's choice, R9-02, R9-03), 7088078 (R10-01 REQUIRED), 535641d (R11-01 REQUIRED), 55f524f (approved, all resolved). No suggestion left to score; R1-04 (score 5) stays in the final comment.
 
 ## 16. Update the feature catalogue
 <!-- ka-step: 7 -->
