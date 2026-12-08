@@ -168,7 +168,7 @@
   - `forgetOpeners` in `windowTabs.ts`, called first in the router's `effect` on `route`; the `effect` on `openWindowKey` is gone; `openInTab` gives a tab in another window no `from`.
 - [x] 12f.2 Check by hand on the phone with a coarse pointer: the diff of `app.ts` from «Ficheros cambiados», the list, another pane of the same window, back: the terminal shows; from the list's menu of another window, «Ficheros cambiados», back: the terminal of that window shows; inside the window, back along «Ficheros cambiados» and a diff still goes one tab at a time.
   - Checked on 2026-12-09 with a coarse pointer at 390×844: in window 0 the diff of `src/app.ts` from «Ficheros cambiados» counts 2 entries; `openWindow` to its pane `%9` drops both `from`, one entry, and back closes the diff and shows the terminal. With the list's drawer open over window 0, «Ficheros cambiados» from the menu of window 1 opens there with no `from`, one entry, and back closes it and shows the terminal of window 1.
-- [ ] 12f.3 Commit the group with `/ka:commit` once `pnpm --filter server test`, `pnpm --filter server typecheck` and `pnpm --filter web typecheck` pass.
+- [x] 12f.3 Commit the group with `/ka:commit` once `pnpm --filter server test`, `pnpm --filter server typecheck` and `pnpm --filter web typecheck` pass.
 
 ## 13. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
