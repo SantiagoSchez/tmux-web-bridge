@@ -116,6 +116,16 @@ With a tab other than the window's own shown, the phone's back button SHALL clos
 - **WHEN** the owner presses the back button twice
 - **THEN** the first press closes the preview, and the second closes the explorer tab and shows the terminal
 
+### Requirement: Leaving a window forgets where its tabs were opened from
+
+Leaving a window SHALL forget where its tabs were opened from: after the owner comes back to it, the back button SHALL close the tab shown and show the window's own tab, and leave the other tabs in the row.
+
+#### Scenario: Back after another window
+
+- **GIVEN** a phone in the window «shop», showing the diff of `app.ts` opened from «Ficheros cambiados»
+- **WHEN** the owner opens the window «blog», comes back to «shop» and presses the back button
+- **THEN** the diff closes and the terminal of «shop» shows, with «Ficheros cambiados» still in the row
+
 ### Requirement: A tab with changes not saved stays open on back
 
 The phone's back button SHALL NOT close a tab whose file has changes not saved: it SHALL show where the tab was opened from and leave the tab in the row, with its mark of changes not saved, so nothing written is lost.

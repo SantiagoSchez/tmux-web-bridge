@@ -1,5 +1,4 @@
-// The tabs of an open window (window-tabs), kept pure so server/src/window-tabs.test.ts and
-// server/src/tab-back.test.ts run them.
+// The tabs of an open window (window-tabs), kept pure so server/src/window-tabs.test.ts runs them.
 
 /**
  * The tab to show after `step` (1 the next, -1 the previous) from `shown` among a window's tabs
@@ -58,4 +57,9 @@ export function linkFrom(tabs: readonly LinkedTab[], id: string, from: TabFrom |
     at = f && 'tab' in f ? f.tab : undefined;
   }
   return from;
+}
+
+/** The tabs without where they were opened from: what a window keeps once the owner leaves it. */
+export function dropFrom<T extends LinkedTab>(tabs: readonly T[]): T[] {
+  return tabs.map(({ from: _from, ...t }) => t as T);
 }

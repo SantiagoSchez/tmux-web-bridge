@@ -142,7 +142,7 @@
 
 ## 12d. Panel: changes after the owner's second trial
 
-- [x] 12d.1 Write the failing tests in a new `server/src/tab-back.test.ts` of a pure `backTarget` in `shared/window-tabs.ts` (where a tab goes back to and how many steps its chain counts, from `from` links): a tab opened from another, the chain through two tabs, a link to a closed tab, a drawer at the end, and that re-opening a tab never makes a loop (`linkFrom`). Run `pnpm --filter server test` and see them fail.
+- [x] 12d.1 Write the failing tests in a new `server/src/tab-back.test.ts` (moved into `window-tabs.test.ts` in 12e.1) of a pure `backTarget` in `shared/window-tabs.ts` (where a tab goes back to and how many steps its chain counts, from `from` links): a tab opened from another, the chain through two tabs, a link to a closed tab, a drawer at the end, and that re-opening a tab never makes a loop (`linkFrom`). Run `pnpm --filter server test` and see them fail.
   - Seen failing: `tab-back.test.ts` (no `backTarget` in `shared/window-tabs.ts`); 5 tests pass after 12d.2.
 - [x] 12d.2 Implement design D17's back: `from` on `Tab`, set by `openTab` and `openInTab` through `linkFrom`; `leaveTab` in `windowTabs.ts`; `backButton.ts` counts the chain and `closeTop` calls `leaveTab`; the tests of 12d.1 pass.
   - `Tab.from`, set by `openTab` (default: the tab shown) and `openInTab` (a drawer open, or the terminal when the window was not open), kept through `linkFrom`; `leaveTab` and `shownTabSteps` in `windowTabs.ts`; `backButton.ts` counts `shownTabSteps()` and `closeTop` calls `leaveTab`.
@@ -151,6 +151,16 @@
 - [x] 12d.4 Check by hand on the test hub, with a coarse pointer at 390×844 and at 1280×800: back from a file opened from a diff, from a diff, from «Ficheros cambiados», from a file of the tree (the drawer opens on «Archivos»), and from an edited file (it stays, with its mark); the lines of both trees, unbroken across folder rows with their «+», ending at the last row, and a horizontal line to each row.
   - Checked on 2026-12-08 on the isolated hub, with real taps and the browser's back in a headless Chrome with a coarse pointer at 390×844: `README.md` from the tree, back closes it and opens the drawer on «Archivos», back again closes the drawer; «Ficheros cambiados» from the header, the diff of `src/app.ts`, «Ver el fichero»: three backs show the diff, «Ficheros cambiados» and the terminal, each tab closed; `LICENSE` edited and not saved: back leaves it in the row with ●, the drawer opens. The lines of both trees run unbroken across the 44 px folder rows, start under each folder's arrow, reach each row's arrow, status or icon, and end at the last row; at 1280×800 the same, checked at 3× zoom.
 - [x] 12d.5 Commit the group with `/ka:commit` once `pnpm --filter server test`, `pnpm --filter server typecheck` and `pnpm --filter web typecheck` pass.
+
+## 12e. Fixes of the review of the second trial
+
+- [x] 12e.1 Write the failing test in `server/src/window-tabs.test.ts`, where the tests of `backTarget` and `linkFrom` move from `tab-back.test.ts` (the tests of a module are named after it): `dropFrom` of `shared/window-tabs.ts` returns the tabs without their `from`. Run `pnpm --filter server test` and see it fail.
+  - Seen failing: no `dropFrom` in `shared/window-tabs.ts`; `tab-back.test.ts` gone, its tests in `window-tabs.test.ts`.
+- [x] 12e.2 Implement `dropFrom` and the `effect` on `openWindowKey` that drops the `from` of the tabs of the window left (review finding R9-01, the owner's choice); `fileTabIsFolder` passes the file tab's `from` to the explorer it moves into (R9-02); the shared modules of `web-standards.md` name `backTarget` and `linkFrom`; the JSDoc of `bindShortcuts` says the tab shortcuts are checked after the board (R8-01).
+  - Done; 1060 server tests pass, both typechecks pass. The order the JSDoc now states matches `onKey`: search, quick note, the two folds, the board, the tabs.
+- [x] 12e.3 Check by hand on the phone with a coarse pointer: «Ficheros cambiados», a diff, another window and back to «shop», then back: the diff closes and the terminal shows, «Ficheros cambiados» stays; back along the chain without leaving the window still goes one tab at a time.
+  - Checked on 2026-12-08 with real taps and the browser's back, coarse pointer at 390×844: «Ficheros cambiados», the diff of `src/app.ts`, the list, window 1, the list, window 0: the diff shows with no `from`, one entry; back closes it and shows the terminal, «Ficheros cambiados» stays. Then «Ficheros cambiados» and the diff of `server/main.ts`: back closes the diff and shows «Ficheros cambiados».
+- [ ] 12e.4 Commit the group with `/ka:commit` once `pnpm --filter server test`, `pnpm --filter server typecheck` and `pnpm --filter web typecheck` pass.
 
 ## 13. Run tests, typecheck and lint
 <!-- ka-step: 4 -->

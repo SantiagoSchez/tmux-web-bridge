@@ -1,6 +1,6 @@
 import { effect, signal } from '@preact/signals';
 import type { GitChange, GitChanges, GitDiffMode } from '../../shared/types';
-import { backTarget, linkFrom, type TabFrom } from '../../shared/window-tabs';
+import { backTarget, dropFrom, linkFrom, type TabFrom } from '../../shared/window-tabs';
 import { drawerOpen, hosts, scratchpadsOpen } from './state';
 
 // The tabs of each window (components/WindowTabs.tsx): its own, the terminal, and the files,
@@ -145,6 +145,19 @@ export function leaveTab(key: string, id: string): void {
   if (to && 'drawer' in to) (to.drawer === 'pads' ? scratchpadsOpen : drawerOpen).value = true;
 }
 
+/**
+ * Leaving a window forgets where its tabs were opened from: coming back to it pushes one history
+ * entry for the tab shown, never its chain in one tap, which Chrome on Android would skip on back.
+ */
+let lastWindow: string | null = null;
+effect(() => {
+  const key = openWindowKey.value;
+  const left = lastWindow;
+  lastWindow = key;
+  const w = left && left !== key ? windowTabs.peek()[left] : undefined;
+  if (left && w?.tabs.some((t) => t.from)) windowTabs.value = { ...windowTabs.peek(), [left]: { ...w, tabs: dropFrom(w.tabs) } };
+});
+
 /** How many presses of the back button the tab shown holds: itself and the chain of where it was opened from (backTarget). */
 export function shownTabSteps(): number {
   const shown = shownTab();
@@ -181,7 +194,7 @@ export function fileTabIsFolder(key: string, id: string, dir: string): void {
     return;
   }
   closeTab(key, id);
-  openTab(mine.origin, { kind: 'dir', path: dir });
+  openTab(mine.origin, { kind: 'dir', path: dir }, mine.from ?? null);
   // Moved, the explorer shows only if the file's tab was the one shown.
   if (w.shown !== id) showTab(key, w.shown);
 }

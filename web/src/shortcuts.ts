@@ -103,8 +103,9 @@ function stepWindowTab(step: 1 | -1): void {
  * board, or closes it when it is open, closing the search, unless a dialog, a sheet or a
  * layer of the board (its explorer, a task form) is open: closing the board would
  * lose what a form holds, and opening it would put it under the sheet; the next and previous tab
- * (Ctrl+Tab / Ctrl+Shift+Tab) show the open window's next or previous tab. The board is checked last, so a
- * combination another panel shortcut also uses acts as that one. The fixed
+ * (Ctrl+Tab / Ctrl+Shift+Tab) show the open window's next or previous tab. The board is checked
+ * after search, fold and quick note, and the tab shortcuts after the board, so a combination two
+ * of them use acts as the one checked first. The fixed
  * ones are tmux's own (with Ghostty): Ctrl+1..9 goes to window N of the current space and
  * Ctrl+Shift+1..9 to space N (its @space_num, as tmux-spaces.sh numbers them), on the
  * machine you are on (from the list, the last one you were on); Ctrl+Shift+Alt+1..9 goes
