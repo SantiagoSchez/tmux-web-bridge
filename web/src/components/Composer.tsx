@@ -327,8 +327,8 @@ export function Composer({ host, pane, place, markers, prompt, font, inputRef, t
     return true;
   };
   /**
-   * What the keydown before a line break said of it: asked for (Shift or Ctrl with Enter, the textarea's
-   * new line), dropped (an Enter the rules keep for another reason, as one held down), or null: no
+   * What the keydown before a line break said of it: asked for (Shift+Enter, the textarea's new line;
+   * Ctrl+Enter too, though the browser inserts none), dropped (an Enter the rules keep for another reason, as one held down), or null: no
    * keydown said, as a phone's keyboard composing a word leaves it.
    */
   const lineBreak = useRef<'asked' | 'dropped' | null>(null);

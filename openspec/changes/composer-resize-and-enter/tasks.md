@@ -54,7 +54,7 @@
 
 - [x] 7.1 Run `/opsx:verify` and fix what it reports through the artifacts.
   - 18/29 tasks done (the rest are steps 7 to 11); both requirements implemented, no `touch` left in the key rules, D1 to D3 followed. One fix: the scenario «Pasted without Enter right after the keyboard comes up» now says the composer shows over the box again first, since a waiting composer cannot be touched.
-- [ ] 7.2 Run `/ka:adversarial-review composer-resize-and-enter`: it applies because the change has a spec delta. Record its block with `ka review-rounds record <file> --source pre-pr`, ask its questions, and fix its blockers through the artifacts.
+- [x] 7.2 Run `/ka:adversarial-review composer-resize-and-enter`: it applies because the change has a spec delta. Record its block with `ka review-rounds record <file> --source pre-pr`, ask its questions, and fix its blockers through the artifacts.
 - [ ] 7.3 Open the pull request with `/ka:commit --pr`; its body closes Issue #177.
 - [ ] 7.4 Run `/ka:review-pr` in rounds, recording each with `ka review-rounds record <file> --pr <number>`, until `ka review-rounds gate` passes and the pending suggestions have gone through `ka-evaluator`.
 
@@ -75,6 +75,7 @@
 
 - [ ] 10.1 Run the before-human-review action `Deploy the branch on the hub` (`ka scope` says whether it applies).
 - [ ] 10.2 Ask the owner, with `AskUserQuestion`, who reviews the pull request, and record the answer here; wait for the approval or record that they take it as good.
+  - Owner check on a real phone (from the adversarial review's R1-01): Intro while Gboard or the Samsung keyboard is still composing a word sends the whole text, with no new line and no word written back after the send; and the composer while the keyboard opens or closes over SSH.
 
 ## 11. features-check before the archive
 <!-- ka-step: 10 -->

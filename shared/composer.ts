@@ -662,9 +662,9 @@ export function endsPrefixHold(data: string): boolean {
  * What a key does in the composer. Enter sends, on a phone as on a computer; from an empty composer
  * it is Enter for the terminal, which sends the box's attachments alone. During a keyboard's
  * composition it is kept, and the composer catches the line break it then inserts (`Composer`'s
- * `beforeinput`). Shift+Enter and Ctrl+Enter are a new line, Alt+Enter pastes without Enter. Esc, Tab,
- * Shift+Tab and Ctrl with a letter go to the terminal, so Claude Code still gets its keys; off a
- * Mac, Ctrl keeps the editing keys (`keepsCtrl`), on a Mac Cmd has them and every Ctrl+letter goes,
+ * `beforeinput`). Shift+Enter is a new line, Ctrl+Enter stays in the composer (the browser adds no
+ * line), Alt+Enter pastes without Enter. Esc, Tab, Shift+Tab and Ctrl with a letter go to the
+ * terminal, so Claude Code still gets its keys; off a Mac, Ctrl keeps the editing keys (`keepsCtrl`), on a Mac Cmd has them and every Ctrl+letter goes,
  * Ctrl+V included (Claude Code reads the Mac's clipboard). ↑, ↓ and Backspace go only from an empty
  * composer: ↑ and ↓ never when repeating, the history one press at a time; Backspace, held too, removes
  * the box's last attachment whole (one at a time: `TerminalView` drops a removal asked while one runs),
