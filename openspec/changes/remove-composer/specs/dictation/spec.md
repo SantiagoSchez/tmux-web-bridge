@@ -74,4 +74,4 @@ Ajustes › Dictado SHALL have a setting «Enviar al terminar», kept by the hub
 
 ### Requirement: Dictating into the composer
 **Reason**: The composer is removed (Issue #182): no field covers Claude Code's input box, so a dictation has only the pane to go to.
-**Migration**: None: the dictated text is typed into the pane, with Enter or not as «Send when the dictation ends» says, as it was whenever no composer showed.
+**Migration**: None: the dictated text is typed into the pane, with Enter or not as «The dictation is sent when it ends» says, as it was whenever no composer showed.
