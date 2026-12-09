@@ -809,6 +809,12 @@ export function TerminalView({ host, session, window, pane, above }: Props) {
   const sendRaw = (d: string) => {
     if (wsRef.current?.readyState === WebSocket.OPEN) wsRef.current.send(JSON.stringify({ t: 'i', d }));
   };
+  /**
+   * A key typed for the pane: after the write of the composer's answer into its free-text option when one
+   * is due or on its way (design D5), so tmux or Claude Code never take it in the middle; at once otherwise,
+   * still in order with the keys before it.
+   */
+  const sendTyped = (d: string) => void answerWritten().then((ok) => ok && sendRaw(d));
   /** The composer's textarea while it shows over Claude Code's box (null otherwise). */
   const composerInput = useRef<HTMLTextAreaElement>(null);
   /** The machine and pane the terminal shows (`host\tpane`), "" once this view is gone: where a cede's keys may go. */
@@ -1079,8 +1085,8 @@ export function TerminalView({ host, session, window, pane, above }: Props) {
       // The prefix typed here while the composer shows: sent, and the keys after it stay with tmux until Enter or Esc.
       if (composer && ctrlSeq(e) === prefixSeq.current) {
         e.preventDefault();
-        sendRaw(prefixSeq.current);
         armNextKey(true);
+        sendTyped(prefixSeq.current);
         return false;
       }
       if (composer && !nextKey.current && e.key.length === 1 && !e.ctrlKey && !e.altKey && !e.metaKey) {
@@ -1093,7 +1099,7 @@ export function TerminalView({ host, session, window, pane, above }: Props) {
       const seq = macShortcut(e);
       if (seq === null) return true;
       e.preventDefault();
-      sendRaw(seq);
+      sendTyped(seq);
       keySent(seq);
       return false;
     });
@@ -1103,7 +1109,7 @@ export function TerminalView({ host, session, window, pane, above }: Props) {
         d = withMods(d, m);
         setMods(new Set());
       }
-      sendRaw(d);
+      sendTyped(d);
       keySent(d);
     });
     // Every redraw may move Claude Code's input box, or fill or empty it: the composer follows, once per frame.
@@ -1187,7 +1193,7 @@ export function TerminalView({ host, session, window, pane, above }: Props) {
       ? bindInputProxy(
           input.current!,
           (d) => {
-            sendRaw(d);
+            sendTyped(d);
             keySent(d);
           },
           () => modsRef.current,
@@ -1510,7 +1516,8 @@ export function TerminalView({ host, session, window, pane, above }: Props) {
     const onFree = menu.options[cursor]?.free ?? false;
     // On the free-text option a digit or Tab would be typed into it (or, holding text, do nothing): ↑ leaves it first.
     const leave = onFree ? '\x1b[A' : '';
-    const leaveText = onFree && menu.options[cursor].label !== '' ? '\x1b[A' : '';
+    // A Tab does nothing there while it holds text; covered by the composer, it may hold its text once written (design D5).
+    const leaveText = onFree && (menu.options[cursor].label !== '' || !!found?.answer) ? '\x1b[A' : '';
     const options = menu.options
       // The option the composer covers takes the composer's taps.
       .filter((o) => !(found?.answer && o.cursor))
@@ -1919,8 +1926,9 @@ export function TerminalView({ host, session, window, pane, above }: Props) {
       case 'prefix':
         return (
           <button key={i} class="key key-prefix" onPointerDown={keepFocus} onClick={() => {
-              sendRaw(prefixBytes(host.prefix));
+              // The terminal takes the keyboard first: the composer losing it writes its answer, which the prefix waits for.
               if (composerInput.current) armNextKey(true);
+              sendTyped(prefixBytes(host.prefix));
             }} title={`Prefijo de tmux (${host.prefix ?? 'C-b'})`}>
             {b.label || (host.prefix ?? 'C-b').replace('C-', '^')}
           </button>

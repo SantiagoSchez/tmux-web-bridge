@@ -703,7 +703,8 @@ export function lineBreakAction(mark: LineBreakMark, inputType: string): 'insert
  * the box's last attachment whole (one at a time: `TerminalView` drops a removal asked while one runs),
  * and is a Backspace for the terminal when the box holds none. Over a question's free-text option, ↑ on
  * the first line and ↓ on the last go also with text, with nothing selected and not repeating: they move
- * to the next option (the composer writes its text into the option first). The machine's tmux prefix
+ * to the next option (the composer writes its text into the option first), and Tab and Shift+Tab go
+ * with ↑ before them, since Claude Code's Tab does nothing on a free-text option holding text. The machine's tmux prefix
  * always goes, before the Ctrl keys the composer keeps (`ctrlSeq`).
  */
 export function composerKey(e: ComposerKeyEvent, c: ComposerKeyContext): ComposerKey {
@@ -716,7 +717,11 @@ export function composerKey(e: ComposerKeyEvent, c: ComposerKeyContext): Compose
     return e.repeat ? KEEP : terminal('\r');
   }
   if (e.key === 'Escape') return terminal(keySeq('esc'));
-  if (e.key === 'Tab' && !e.ctrlKey && !e.altKey) return terminal(keySeq(e.shiftKey ? 'shiftTab' : 'tab'));
+  if (e.key === 'Tab' && !e.ctrlKey && !e.altKey) {
+    const tab = keySeq(e.shiftKey ? 'shiftTab' : 'tab');
+    // Over a free-text option, which the composer fills before the key goes, ↑ first: Tab does nothing on one holding text.
+    return terminal(c.answer ? keySeq('up') + tab : tab);
+  }
   if (c.answer && !c.selection && !e.repeat && !e.ctrlKey && !e.altKey && !e.shiftKey) {
     if (e.key === 'ArrowUp' && c.firstLine) return terminal(keySeq('up'));
     if (e.key === 'ArrowDown' && c.lastLine) return terminal(keySeq('down'));

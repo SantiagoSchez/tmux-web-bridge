@@ -702,6 +702,15 @@ test('over a free-text option, ↑ on the first line and ↓ on the last go to t
   assert.deepEqual(composerKey(key('ArrowDown'), linux), keep);
 });
 
+test('over a free-text option, Tab and Shift+Tab leave it with ↑ first: on an option holding text Claude Code\'s Tab does nothing', () => {
+  for (const empty of [false, true]) {
+    const answer = { ...linux, answer: true, empty };
+    assert.deepEqual(composerKey(key('Tab'), answer), toTerminal(keySeq('up') + keySeq('tab')));
+    assert.deepEqual(composerKey(key('Tab', { shift: true }), answer), toTerminal(keySeq('up') + keySeq('shiftTab')));
+  }
+  assert.deepEqual(composerKey(key('Tab'), linux), toTerminal(keySeq('tab')));
+});
+
 test('a held ↑, ↓ or Enter does not repeat into the terminal from an empty composer', () => {
   const empty = { ...linux, empty: true };
   for (const k of ['ArrowUp', 'ArrowDown', 'Enter']) {

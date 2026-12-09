@@ -178,6 +178,18 @@ When the cursor of a choice menu is on an option that takes text («Type somethi
 - **WHEN** the owner taps «1. [ ] Manzana»
 - **THEN** the option reads «[✔] kiwi» before Manzana is checked, and no «1» is typed into it
 
+#### Scenario: Submit after the answer is written
+
+- **GIVEN** the composer over an empty free-text option of a multiple-choice question, holding «kiwi» not yet written
+- **WHEN** the owner taps «Submit»
+- **THEN** the option holds «kiwi», then the cursor leaves it and reaches «Submit»
+
+#### Scenario: The tmux prefix of the key bar
+
+- **GIVEN** the composer over a free-text option, holding «kiwi» not yet written
+- **WHEN** the owner taps the key bar's tmux prefix and then «n»
+- **THEN** the option holds «kiwi», and tmux gets the prefix and «n» after it, none of them typed into the option
+
 #### Scenario: The composer loses the focus
 
 - **GIVEN** a computer and the composer over a free-text option, holding «morado»

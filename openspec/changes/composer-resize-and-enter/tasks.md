@@ -60,6 +60,14 @@
   - A `claude`-named script drawing the 2.1.340 question and editing its free-text option as Claude Code does, which logs every byte it reads. Phone, single choice: tap on «4.», «abc» typed, key-bar ↑: the pane got `↓↓↓`, `abc`, then `↑`; option 4 reads «abc» and the cursor is on 3. Phone, multiple choice, tap on «1.» instead: `abc` (option 4 checked), then `↑1` (Manzana checked), no «1» in the option. Computer: «abc» and ↑ in the composer: `abc`, then `↑`; ↓ on the terminal brings the composer back holding «abc», focused; «d» and a click on the terminal: `Ctrl+E Ctrl+U ⌫⌫⌫⌫`, then `abcd`, and the composer stays; «e» and a click on «1.»: one write (`Ctrl+E Ctrl+U ⌫×5`, `abcde`), then `↑1`, which picks Manzana.
 - [x] 4.18 Update the catalogue section of the free-text option and the keys on a computer with `/ka:update-features composer-resize-and-enter`, and the changed changelog entry with `/ka:changelog`.
 - [x] 4.19 Commit with `/ka:commit`.
+- [x] 4.20 Fix of the first review round after the reset (R1-01, R1-02, R1-03, design D5): write first the failing test in `server/src/composer.test.ts`: over a free-text option, Tab and Shift+Tab from the composer go to the terminal with ↑ before them, with or without text; over the box they go alone.
+- [x] 4.21 In `shared/composer.ts`, that rule in `composerKey`. In `web/src/components/TerminalView.tsx`: the Tab-based seqs of the menu areas take ↑ also when the composer covers the free-text option; the terminal's keys (`onData`, the input proxy, the translated shortcuts, the typed prefix) go after a write on its way; the key-bar prefix arms the terminal first and goes after the write. In `web/src/components/Composer.tsx`, `submitAnswer` empties the option from the text a write left there. `pnpm --filter server test` and `pnpm --filter web typecheck` pass; removing the new rule makes the test fail.
+  - The new test failed before the Tab rule, and fails again when the rule is removed. `pnpm --filter server test`: 1098 pass; both typechecks pass.
+- [x] 4.22 Check by hand with the interactive fake question, multiple choice: «abc» written over an empty free-text option, then a tap on «Submit» moves to it (the pane gets `abc`, then `↑` and Tab); the key-bar prefix with «abc» unwritten sends the write before the prefix; Enter right after a write leaves «abc» once in the option. Record the bytes the fake question read.
+  - Phone, multiple choice: «abc» over the empty option 4 and a tap on «Submit»: the pane got `abc` (option 4 checked), then `↑` and Tab together. Enter in the composer right after typing: `abc` once, no Enter, option 4 checked. Computer, single choice: «abc», a click on the terminal (the blur writes `abc`), then Enter in the composer at once: `Ctrl+E Ctrl+U ⌫×4`, `abc`, Enter; the answer is «4. abc», not doubled. Not checked by hand: the key-bar prefix, since the default key bar has no prefix button; its code arms the terminal before it sends the prefix through `sendTyped`.
+- [x] 4.23 Update the PR description with D5, and the review loop task to the rounds of the new budget.
+  - PR description rewritten with the questions of Claude Code 2.1.340 and design D5; task 7.4 unticked with the rounds of the new budget.
+- [x] 4.24 Commit with `/ka:commit`.
 
 ## 5. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
@@ -84,8 +92,10 @@
   - 18/29 tasks done (the rest are steps 7 to 11); both requirements implemented, no `touch` left in the key rules, D1 to D3 followed. One fix: the scenario «Pasted without Enter right after the keyboard comes up» now says the composer shows over the box again first, since a waiting composer cannot be touched.
 - [x] 7.2 Run `/ka:adversarial-review composer-resize-and-enter`: it applies because the change has a spec delta. Record its block with `ka review-rounds record <file> --source pre-pr`, ask its questions, and fix its blockers through the artifacts.
 - [x] 7.3 Open the pull request with `/ka:commit --pr`; its body closes Issue #177.
-- [x] 7.4 Run `/ka:review-pr` in rounds, recording each with `ka review-rounds record <file> --pr <number>`, until `ka review-rounds gate` passes and the pending suggestions have gone through `ka-evaluator`.
+- [ ] 7.4 Run `/ka:review-pr` in rounds, recording each with `ka review-rounds record <file> --pr <number>`, until `ka review-rounds gate` passes and the pending suggestions have gone through `ka-evaluator`.
   - Round 1 (full, 8b71d58): R2-01 REQUIRED, the Enter tests passed on `master` and the line-break decision had no test; fixed in e82d1d3 (tasks 3.6 to 3.8). Round 2 (incremental, e82d1d3): approved, R2-01, R1-03 and R1-04 resolved; `ka review-rounds gate` passed on e82d1d3. R3-01 scored 4 by `ka-evaluator`: dropped.
+  - Owner's trial (human rounds outside the budget): R4-01 fixed in edb1e20, R5-01 confirmed on Claude Code 2.1.340 and fixed in 566dd80; the human rounds approved 566dd80.
+  - Budget reset for the change of scope of design D5 (the composer writes its answer into the option on leaving it). Round 1 (full, df6aa1c): R1-01 and R1-02 REQUIRED, R1-03 and R1-04 SUGGESTION; fixed in tasks 4.20 to 4.24.
 
 ## 8. Update the feature catalogue
 <!-- ka-step: 7 -->

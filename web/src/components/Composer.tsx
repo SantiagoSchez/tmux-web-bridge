@@ -230,14 +230,17 @@ export function Composer({ host, pane, place, markers, prompt, font, inputRef, t
   const submitAnswer = async (text: string, enter: boolean) => {
     setBusy(true);
     try {
-      // A write on its way (flush) ends first: the option it leaves is the one emptied here.
+      // A write on its way (flush) ends first, and what it left in the option is what is emptied here:
+      // the screen may not show it yet.
       if (writing.current) await writing.current;
-      if (answer?.text && !(await onClearAnswer(answer.text, place.boxRows))) {
+      const holds = written.current ?? answer?.text ?? '';
+      if (holds && !(await onClearAnswer(holds, place.boxRows))) {
         toast('No se ha podido sustituir la respuesta', 'error');
         return;
       }
       update('');
       await api<PasteResult>('/api/paste', { host, pane, text, send: false });
+      written.current = text;
       if (enter) onTerminal('\r');
     } catch (err) {
       restoreComposer(host, pane, text, field);
