@@ -2,6 +2,7 @@ import { render } from 'preact';
 import './attention';
 import { boot } from './auth';
 import { Root } from './components/App';
+import './panelBuild';
 import { resumePresence } from './presence';
 import { syncPushEndpoint } from './push';
 import { navigate } from './router';

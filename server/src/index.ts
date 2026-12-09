@@ -1,6 +1,7 @@
 import { randomBytes, timingSafeEqual } from 'node:crypto';
 import { connect } from 'node:net';
 import { existsSync } from 'node:fs';
+import { relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import fastifyStatic from '@fastify/static';
 import fastifyWebsocket from '@fastify/websocket';
@@ -55,6 +56,7 @@ import { openTerminal } from './terminal.js';
 import { TwoFactor } from './twofactor.js';
 import { UpdateChecker } from './updates.js';
 import { UsageHistory } from './usage.js';
+import { webCacheControl } from './web-cache.js';
 
 if (process.argv[2] === 'hash-password') {
   await hashPasswordCli().catch((err: Error) => {
@@ -1800,9 +1802,7 @@ if (existsSync(webDist)) {
   await app.register(fastifyStatic, {
     root: webDist,
     setHeaders(res, path) {
-      // The service worker and the shell must always be revalidated; hashed assets are immutable.
-      if (/\/assets\//.test(path)) res.header('Cache-Control', 'public, max-age=31536000, immutable');
-      else res.header('Cache-Control', 'no-cache');
+      res.header('Cache-Control', webCacheControl(relative(webDist, path)));
     },
   });
 } else {
