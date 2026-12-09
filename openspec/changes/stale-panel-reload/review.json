@@ -6,10 +6,86 @@
     "extensions": [],
     "resets": []
   },
-  "rounds": [],
-  "findings": [],
+  "rounds": [
+    {
+      "n": 1,
+      "budgetRound": null,
+      "mode": "full",
+      "sha": "3acef0fa51f4e56e48f39dbfdb35d21d63e81ceb",
+      "counted": false,
+      "source": "pre-pr",
+      "at": "2026-12-09T16:32:14.042Z",
+      "counts": {
+        "critical": 0,
+        "required": 1,
+        "suggestion": 1,
+        "question": 1,
+        "nitpick": 0
+      }
+    }
+  ],
+  "findings": [
+    {
+      "line": 80,
+      "category": "artifacts",
+      "id": "R1-01",
+      "severity": "REQUIRED",
+      "path": "openspec/changes/stale-panel-reload/specs/panel-build/spec.md",
+      "symbol": null,
+      "title": "The loop guard requirement promises at most one reload per build in a tab's life, but the code reloads again for a build after another one in between (B, A, B)",
+      "origin": "introduced",
+      "round": 1,
+      "sha": "3acef0fa51f4e56e48f39dbfdb35d21d63e81ceb",
+      "state": "open",
+      "fixedIn": null,
+      "reopened": 0,
+      "reason": null,
+      "score": null,
+      "scoreReason": null,
+      "followUp": null
+    },
+    {
+      "line": 83,
+      "category": "ux",
+      "id": "R1-02",
+      "severity": "REQUIRED",
+      "path": "web/src/panelBuild.ts",
+      "symbol": "settle",
+      "title": "Only unsaved file tabs hold the reload: text typed in an open dialog, a settings form or a scratchpad note being edited is lost when the page goes to the background",
+      "origin": "introduced",
+      "round": 1,
+      "sha": "3acef0fa51f4e56e48f39dbfdb35d21d63e81ceb",
+      "state": "open",
+      "fixedIn": null,
+      "reopened": 0,
+      "reason": "The owner wants the reload held also while a dialog or a sheet is open, or the focus is in a text field other than the composer (which keeps drafts)",
+      "score": null,
+      "scoreReason": null,
+      "followUp": null
+    },
+    {
+      "line": 68,
+      "category": "architecture",
+      "id": "R1-03",
+      "severity": "SUGGESTION",
+      "path": "web/src/panelBuild.ts",
+      "symbol": "check",
+      "title": "The rule that drops a pending reload lives in the untested web module, so no test guards the scenario of the hub going back to the panel's build",
+      "origin": "introduced",
+      "round": 1,
+      "sha": "3acef0fa51f4e56e48f39dbfdb35d21d63e81ceb",
+      "state": "open",
+      "fixedIn": null,
+      "reopened": 0,
+      "reason": null,
+      "score": null,
+      "scoreReason": null,
+      "followUp": null
+    }
+  ],
   "escapes": [
     {
+      "category": null,
       "id": "E01",
       "source": "manual",
       "finding": null,
@@ -19,7 +95,6 @@
       "pr": null,
       "reason": "the panel's shell is served with no-cache, which Chrome reuses without revalidating when it restores a page",
       "round": null,
-      "category": null,
       "at": "2026-12-09T16:11:34.603Z"
     }
   ],

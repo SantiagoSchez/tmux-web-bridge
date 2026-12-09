@@ -22,8 +22,9 @@ export function otherBuild(own: string[], served: string[]): boolean {
 
 /**
  * The key of the served build the panel should reload for, or null: none when the build is
- * the same or unknown, nor when this tab already reloaded for that build (`reloadedFor`) and
- * still runs another, as a browser that hands back the old copy again would leave it.
+ * the same or unknown, nor when it is the build this tab last reloaded for (`reloadedFor`)
+ * and the tab still runs another, as a browser that hands back the old copy again would
+ * leave it. Any other build, an earlier one the hub went back to included, gets its reload.
  */
 export function reloadFor(own: string[], served: string[], reloadedFor: string | null): string | null {
   if (!otherBuild(own, served)) return null;
@@ -31,19 +32,20 @@ export function reloadFor(own: string[], served: string[], reloadedFor: string |
   return key === reloadedFor ? null : key;
 }
 
-/** What holds a reload: the first connection since the page loaded, the page in the background, unsaved file tabs. */
+/** What decides a reload: the first connection since the page loaded, the page in the background, and whether the owner has something a reload would lose. */
 export interface ReloadState {
   first: boolean;
   hidden: boolean;
-  edited: boolean;
+  /** A file tab with unsaved changes, an open dialog or panel, or the focus in a text field other than the composer and the terminal. */
+  unsaved: boolean;
 }
 
 /**
- * When the panel reloads onto another build: once no file tab holds unsaved changes, at
- * once on the first connection since the page loaded (nothing done there yet) or with the
- * page in the background, and otherwise the next time the page goes to the background.
+ * When the panel reloads onto another build: once the owner has nothing a reload would
+ * lose, at once on the first connection since the page loaded (nothing done there yet) or
+ * with the page in the background, and otherwise the next time the page goes to the background.
  */
-export function reloadWhen({ first, hidden, edited }: ReloadState): 'now' | 'when-hidden' | 'when-saved' {
-  if (edited) return 'when-saved';
+export function reloadWhen({ first, hidden, unsaved }: ReloadState): 'now' | 'when-hidden' | 'when-saved' {
+  if (unsaved) return 'when-saved';
   return first || hidden ? 'now' : 'when-hidden';
 }

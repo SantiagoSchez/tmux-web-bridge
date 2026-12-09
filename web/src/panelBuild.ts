@@ -3,13 +3,14 @@
 // so each time the app websocket opens, the first time and after every reconnection (a hub
 // restart is when a new build arrives), the panel asks the hub for its page without any
 // cache and compares the hashed files it names with those of its own page. On another
-// build it reloads itself as shared/panel-build.ts decides: never over unsaved file tabs,
-// at once on the first connection or in the background, otherwise when the page goes to
-// the background; and once per served build, remembered for the tab in sessionStorage.
+// build it reloads itself as shared/panel-build.ts decides: never while the owner has
+// something to lose (unsavedWork), at once on the first connection or in the background,
+// otherwise when the page goes to the background; and never again for the build it last
+// reloaded for, remembered for the tab in sessionStorage.
 
 import { effect } from '@preact/signals';
 import { builtFiles, reloadFor, reloadWhen } from '../../shared/panel-build';
-import { wsStatus } from './state';
+import { dialog, sheet, taskLayer, wsStatus } from './state';
 import { editedTabs } from './windowTabs';
 
 /** The built files this page named when it loaded, before any dynamic import added a link. */
@@ -24,6 +25,27 @@ const CHECK_TIMEOUT_MS = 10_000;
 /** The served build a reload waits for, or null. */
 let pending: string | null = null;
 
+/** Fields whose text is never lost by a reload: the composer keeps drafts, and the terminal's input sends each key at once. */
+const KEPT_FIELDS = '.composer-input, .term-input, .xterm-helper-textarea';
+
+/** The focus is in a text field whose text a reload would lose. */
+function typingInField(): boolean {
+  const el = document.activeElement;
+  if (!(el instanceof HTMLElement) || el.matches(KEPT_FIELDS)) return false;
+  if (el instanceof HTMLInputElement) return !['button', 'checkbox', 'color', 'file', 'hidden', 'image', 'radio', 'range', 'reset', 'submit'].includes(el.type);
+  return el instanceof HTMLTextAreaElement || el instanceof HTMLSelectElement || el.isContentEditable;
+}
+
+/**
+ * Whether the owner has something a reload would lose: a file tab with unsaved changes, an
+ * open dialog, panel or «Tareas» layer, or the focus in a text field. Every signal is read
+ * each time, so an effect calling it follows all of them.
+ */
+function unsavedWork(): boolean {
+  const held = [editedTabs.value.size > 0, dialog.value !== null, sheet.value !== null, taskLayer.value !== null];
+  return held.includes(true) || typingInField();
+}
+
 /** The build this tab last reloaded for (null for none), or undefined when sessionStorage cannot be used. */
 function reloadedFor(): string | null | undefined {
   try {
@@ -36,7 +58,7 @@ function reloadedFor(): string | null | undefined {
 /** Reloads for the pending build when nothing holds it. Without sessionStorage it never reloads: it could not stop a loop. */
 function settle(first = false): void {
   if (!pending) return;
-  const when = reloadWhen({ first, hidden: document.visibilityState === 'hidden', edited: editedTabs.value.size > 0 });
+  const when = reloadWhen({ first, hidden: document.visibilityState === 'hidden', unsaved: unsavedWork() });
   if (when !== 'now') return;
   const key = pending;
   pending = null;
@@ -82,7 +104,9 @@ effect(() => {
 
 addEventListener('visibilitychange', () => settle());
 
-// Unsaved changes saved or discarded: a page already in the background reloads now.
+// What held the reload is gone (changes saved or discarded, a dialog or panel closed): a page
+// already in the background reloads now. The focus leaving a field is read once it settles.
 effect(() => {
-  if (editedTabs.value.size === 0) settle();
+  if (!unsavedWork()) settle();
 });
+addEventListener('focusout', () => setTimeout(() => settle(), 0));

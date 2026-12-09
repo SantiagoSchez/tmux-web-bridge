@@ -57,7 +57,7 @@ test('a build is remembered by the same key whatever the order of its files', ()
   assert.notEqual(buildKey(builtFiles(OLD)), buildKey(builtFiles(NEW)));
 });
 
-test('the panel reloads for another build only once per served build', () => {
+test('the panel does not reload again for the build it last reloaded for', () => {
   const own = builtFiles(OLD);
   const served = builtFiles(NEW);
   assert.equal(reloadFor(own, served, null), buildKey(served));
@@ -68,16 +68,24 @@ test('the panel reloads for another build only once per served build', () => {
   assert.equal(reloadFor(own, [], null), null, 'the hub cannot say');
 });
 
-test('unsaved file tabs hold the reload whatever else holds', () => {
-  assert.equal(reloadWhen({ first: true, hidden: true, edited: true }), 'when-saved');
-  assert.equal(reloadWhen({ first: false, hidden: false, edited: true }), 'when-saved');
+test('a hub that goes back to an earlier build, and forward again, gets a reload each time', () => {
+  // A tab loaded with A reloaded for B (a branch trial); the hub goes back to A (the release), then B again.
+  const a = builtFiles(OLD);
+  const b = builtFiles(NEW);
+  assert.equal(reloadFor(b, a, buildKey(b)), buildKey(a), 'back to the earlier build');
+  assert.equal(reloadFor(a, b, buildKey(a)), buildKey(b), 'forward to B again');
+});
+
+test('something the owner would lose holds the reload whatever else holds', () => {
+  assert.equal(reloadWhen({ first: true, hidden: true, unsaved: true }), 'when-saved');
+  assert.equal(reloadWhen({ first: false, hidden: false, unsaved: true }), 'when-saved');
 });
 
 test('the first connection after loading, or a page in the background, reloads at once', () => {
-  assert.equal(reloadWhen({ first: true, hidden: false, edited: false }), 'now');
-  assert.equal(reloadWhen({ first: false, hidden: true, edited: false }), 'now');
+  assert.equal(reloadWhen({ first: true, hidden: false, unsaved: false }), 'now');
+  assert.equal(reloadWhen({ first: false, hidden: true, unsaved: false }), 'now');
 });
 
 test('a later connection with the page in front waits for the page to go to the background', () => {
-  assert.equal(reloadWhen({ first: false, hidden: false, edited: false }), 'when-hidden');
+  assert.equal(reloadWhen({ first: false, hidden: false, unsaved: false }), 'when-hidden');
 });
