@@ -118,18 +118,20 @@
 ## 5. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
 
-- [ ] 5.1 server: `pnpm --filter server test` and `pnpm --filter server typecheck` pass.
-- [ ] 5.2 web: `pnpm --filter web typecheck` passes.
-- [ ] 5.3 Project checks from `ka scope`: `ka features-check`, `ka docs-check` and `pnpm boundaries` pass (the branch changes `server/**`, `web/**` and `shared/**`).
+- [x] 5.1 server: `pnpm --filter server test` and `pnpm --filter server typecheck` pass.
+- [x] 5.2 web: `pnpm --filter web typecheck` passes.
+- [x] 5.3 Project checks from `ka scope`: `ka features-check`, `ka docs-check` and `pnpm boundaries` pass (the branch changes `server/**`, `web/**` and `shared/**`).
+  - Result: `ka scope` applies all three. `ka features-check` passes (317 sections verified, 51 pending for the catalogue step); `ka docs-check` passes once 6.1 removed the references to the deleted files; `pnpm boundaries` finds no dependency violation (271 modules).
 
 ## 6. Update the documentation and the changelog
 <!-- ka-step: 5 -->
 
-- [ ] 6.1 Run `/ka:update-docs` and verify that `grep -n -i "composer\|choice area\|ChoiceAreas\|tappableMenu" docs/dev-standards` finds nothing:
+- [x] 6.1 Run `/ka:update-docs` and verify that `grep -n -i "composer\|choice area\|ChoiceAreas\|tappableMenu" docs/dev-standards` finds nothing:
   - in `web-standards.md`, delete the lines about the composer, the areas over a choice menu and the composer's attachments, and remove `composer.ts` from the list of shared modules tested from `server/src`;
   - in `server-standards.md`, delete or repoint the lines that name `shared/composer.ts` or `POST /api/paste`.
-- [ ] 6.2 Add the changelog entry with `/ka:changelog`: type `removed`, scope `web`, `--issue 182`. It says that the panel's own text field over Claude Code and the tap areas over its questions are gone, and that you now type, dictate and paste notes straight into Claude Code and answer questions with keys.
-- [ ] 6.3 Commit the group with `/ka:commit`.
+  - Result: in `web-standards.md`, the four lines about the composer, its cede, its attachments and the areas are gone; the line about elements laid over the terminal now says the panel draws nothing over a program's screen to take its input; the tap line names `shared/claude-box.ts`, read when the tap comes; the reload and polled-state lines no longer name the composer; the shared modules list names `claude-box.ts`, `choices.ts` and `upload.ts` with `fixtures/claude-code/`. In `server-standards.md`, the paste line keeps `pasteIntoPane` and `typeDictation` and names `shared/upload.ts`. The grep finds nothing and `ka docs-check` passes.
+- [x] 6.2 Add the changelog entry with `/ka:changelog`: type `removed`, scope `web`, `--issue 182`. It says that the panel's own text field over Claude Code and the tap areas over its questions are gone, and that you now type, dictate and paste notes straight into Claude Code and answer questions with keys.
+- [x] 6.3 Commit the group with `/ka:commit`.
 
 ## 7. Review loop
 <!-- ka-step: 6 -->
