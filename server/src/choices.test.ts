@@ -118,6 +118,20 @@ test('Claude Code 2.1.340: with the cursor elsewhere, the free-text option last 
   ]);
 });
 
+test('the «ctrl+g to edit» Claude Code writes above an input box of three lines is no footer: a numbered message above it has no free-text option', () => {
+  const rule = '─'.repeat(40);
+  const rows = ['❯ 1. Revisa el login', '  2. Añade tests', '', '● Hecho.', '', '                              ctrl+g to edit in Vim', rule, '❯ primera línea', '  segunda línea', '  tercera línea', rule];
+  assert.deepEqual(choiceMenu(rows)?.options.map((o) => o.free), [false, false]);
+  // Sent while Claude Code has not answered yet: the hint is the first row under the message.
+  const unanswered = ['❯ 1. Revisa el login', '  2. Añade tests', '', '                              ctrl+g to edit in Vim', rule, '❯ primera línea', '  segunda línea', '  tercera línea', rule];
+  assert.deepEqual(choiceMenu(unanswered)?.options.map((o) => o.free), [false, false]);
+});
+
+test('Claude Code 2.1.340: a footer a narrow pane wraps between «ctrl+g to» and «edit» still marks the option under the cursor free text', () => {
+  const rows = ['¿Quién revisa la PR?', '', '  1. La reviso yo', '  2. La doy por buena', '❯ 3. 333', '', 'Enter to submit · ctrl+g to   ', 'edit in Vim · Esc to cancel'];
+  assert.deepEqual(choiceMenu(rows)?.options.map((o) => o.free), [false, false, true]);
+});
+
 test('an option with a blank label (a faint placeholder) is free text, last in the menu too', () => {
   const menu = choiceMenu(['¿Qué color?', '', '❯ 1. Rojo', '  2. Verde', '  3. ', '', 'Enter to submit · Esc to cancel']);
   assert.deepEqual(menu?.options.map((o) => o.free), [false, false, true]);

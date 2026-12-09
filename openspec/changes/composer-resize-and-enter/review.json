@@ -54,6 +54,22 @@
         "question": 0,
         "nitpick": 0
       }
+    },
+    {
+      "n": 4,
+      "budgetRound": null,
+      "mode": "incremental",
+      "sha": "5deb2beccbcbe645b3c10f36e23b25b5e8b0fa03",
+      "counted": false,
+      "source": "human",
+      "at": "2026-12-09T18:25:09.794Z",
+      "counts": {
+        "critical": 0,
+        "required": 1,
+        "suggestion": 1,
+        "question": 0,
+        "nitpick": 1
+      }
     }
   ],
   "findings": [
@@ -188,6 +204,63 @@
       "reason": null,
       "score": 4,
       "scoreReason": "The code does clear the mark on every beforeinput, but a hardware Shift+Enter keydown during an on-screen composition followed by a composition commit before the line break is a speculative event order nobody has reproduced, and the fix is a one-line condition, better done now or dropped than tracked as a work item.",
+      "followUp": null
+    },
+    {
+      "id": "R4-01",
+      "severity": "REQUIRED",
+      "path": "shared/choices.ts",
+      "symbol": "findMenu",
+      "line": 137,
+      "title": "The «ctrl+g to edit» hint Claude Code draws above an input box of three or more lines makes the first item of the owner's numbered message above the box a free-text option, so the composer covers that old message and its send erases a line of the box's draft",
+      "origin": "introduced",
+      "category": "correctness",
+      "round": 4,
+      "sha": "5deb2beccbcbe645b3c10f36e23b25b5e8b0fa03",
+      "state": "open",
+      "fixedIn": null,
+      "reopened": 0,
+      "reason": null,
+      "score": null,
+      "scoreReason": null,
+      "followUp": null
+    },
+    {
+      "id": "R4-02",
+      "severity": "SUGGESTION",
+      "path": "shared/choices.ts",
+      "symbol": "EDIT_HINT",
+      "line": 38,
+      "title": "A footer wrapped between «ctrl+g to» and «edit» on a narrow pane is not recognised, so a free-text option holding text under the cursor is not free again",
+      "origin": "introduced",
+      "category": "correctness",
+      "round": 4,
+      "sha": "5deb2beccbcbe645b3c10f36e23b25b5e8b0fa03",
+      "state": "open",
+      "fixedIn": null,
+      "reopened": 0,
+      "reason": null,
+      "score": null,
+      "scoreReason": null,
+      "followUp": null
+    },
+    {
+      "id": "R4-03",
+      "severity": "NITPICK",
+      "path": "shared/choices.ts",
+      "symbol": "MenuOption.free",
+      "line": 138,
+      "title": "The JSDoc of MenuOption.free still names only the option before the rule",
+      "origin": "introduced",
+      "category": "artifacts",
+      "round": 4,
+      "sha": "5deb2beccbcbe645b3c10f36e23b25b5e8b0fa03",
+      "state": "open",
+      "fixedIn": null,
+      "reopened": 0,
+      "reason": null,
+      "score": null,
+      "scoreReason": null,
       "followUp": null
     }
   ],

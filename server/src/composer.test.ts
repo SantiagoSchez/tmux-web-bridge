@@ -494,6 +494,12 @@ test('Claude Code 2.1.340: the composer covers a free-text option last in the me
   assert.equal(composerShows({ ...claude, rows: screen('2.1.340-question-free-last') }), null);
 });
 
+test('a numbered message above an input box of three lines is no question: the composer never covers it', () => {
+  const rule = '─'.repeat(40);
+  const rows = ['❯ 1. Revisa el login', '  2. Añade tests', '', '● Hecho.', '', '                              ctrl+g to edit in Vim', rule, '❯ primera línea', '  segunda línea', '  tercera línea', rule];
+  assert.equal(composerShows({ ...claude, rows }), null);
+});
+
 test('over a free-text option holding an answer, the composer takes its text', () => {
   const text = (name: string) => {
     const box = composerShows({ ...claude, rows: screen(name) });

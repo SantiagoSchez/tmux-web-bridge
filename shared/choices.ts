@@ -34,8 +34,24 @@ const SUBMIT = /^(?:\s{3,}|\s*(?:❯|›|>)\s+)(?:Submit|Next)\s*$/;
 const CONTINUES = /^[│┃|]?\s{3,}\S/;
 /** The label of a free-text option before anything is typed in it: Claude Code's placeholder, or blank when it is drawn faint. */
 const PLACEHOLDER = /^(?:Type something\.?)?$/;
-/** Claude Code's footer while the cursor is on the free-text option. */
-const EDIT_HINT = /ctrl\+g to edit/;
+/** The hint of Claude Code's question footer while the cursor is on the free-text option, also wrapped in two rows. */
+const EDIT_HINT = /ctrl\+g\s+to\s+edit/;
+/** The first row of a question's footer. */
+const FOOTER = /^\s*Enter to /;
+/** The row Claude Code writes under a question cut short. */
+const MORE_LINES = /^\s*[↑↓]\s*\d+\s+more\s+lines?\s*$/;
+
+/**
+ * Whether the question's footer, the first row from `from` on past blank rows and a «↑ N more lines» row,
+ * offers ctrl+g to edit, read with the row after it (a narrow pane wraps it). The same hint written
+ * above an input box of three lines is no footer.
+ */
+function footerOffersEdit(lines: string[], from: number, end: number): boolean {
+  let r = from;
+  while (r < end && (!lines[r].trim() || MORE_LINES.test(lines[r]))) r++;
+  if (r >= end || !FOOTER.test(lines[r])) return false;
+  return EDIT_HINT.test(lines.slice(r, r + 2).join(' '));
+}
 
 function hash(s: string): string {
   let h = 5381;
@@ -59,7 +75,11 @@ export interface MenuOption {
   cursor: boolean;
   /** In a multiple-choice question, whether its box is checked; undefined in any other menu. */
   checked?: boolean;
-  /** The option the owner writes an answer in («Type something»): the last one before the rule that sets off «Chat about this». */
+  /**
+   * The option the owner writes an answer in («Type something»): the one before the rule that sets off
+   * «Chat about this», or, drawn last with no rule (Claude Code 2.1.340), the one showing the placeholder or
+   * under the cursor while the question's footer offers ctrl+g.
+   */
   free: boolean;
 }
 
@@ -133,8 +153,9 @@ function findMenu(rows: string[], bottomLines: number): { options: Found[]; subm
     }
   });
   // Without that rule (Claude Code 2.1.340 draws the free-text option last): its placeholder, read blank when
-  // faint, or the cursor on it with the footer offering ctrl+g, which Claude Code shows only on that option.
-  const editHint = lines.slice(best[best.length - 1].top, end).some((l) => EDIT_HINT.test(l));
+  // faint, or the cursor on it with the question's footer offering ctrl+g, which it shows only on that option.
+  const last = best[best.length - 1];
+  const editHint = footerOffersEdit(lines, last.top + last.height, end);
   for (const o of best) if (PLACEHOLDER.test(o.label) || (o.cursor && editHint)) o.free = true;
   const submitCursor = submit !== null && /^\s*(?:❯|›|>)/.test(lines[submit]);
   // A menu has a cursor, on an option or on the row that moves on; a numbered list in Claude's prose does not.

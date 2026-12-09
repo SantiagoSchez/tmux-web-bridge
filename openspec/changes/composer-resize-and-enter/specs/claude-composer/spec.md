@@ -178,3 +178,9 @@ When the cursor of a choice menu is on an option that takes text («Type somethi
 - **WHEN** the owner taps option 3
 - **THEN** the cursor moves to option 3 without typing «3», and the composer covers it
 
+#### Scenario: A numbered message above a box of three lines
+
+- **GIVEN** a message the owner sent that reads «1. Revisa el login» and «2. Añade tests», shown with `❯` before its first row, and Claude Code's input box under it holding three lines, with «ctrl+g to edit in Vim» above the box
+- **WHEN** the panel reads the screen
+- **THEN** the composer does not cover the message, and nothing is typed into the box
+

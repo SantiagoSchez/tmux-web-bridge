@@ -43,6 +43,10 @@
 - [x] 4.6 Check by hand in the touch panel against the isolated hub, the fake `claude` drawing that question: the composer covers option 3 with its text, a tap on the option types nothing into the pane, and a tap on option 3 with the cursor on option 1 moves the cursor there (arrows, not «3»). Record the results here.
   - Fake `claude` drawing the 2.1.340 question: with the cursor on option 1, a tap on «3. Type something.» sends two ↓ and no «3»; with the cursor on option 3 holding «333», the composer shows over it holding «333», option 3 has no tap area, and two taps on the composer send nothing to the pane and keep its focus.
 - [x] 4.7 Commit with `/ka:commit`.
+- [x] 4.8 Fix of the review of the owner's finding (H1 REQUIRED, SUGGESTION and NITPICK, design D4): write first the failing tests in `server/src/choices.test.ts` and `server/src/composer.test.ts`: a numbered message above an input box of three lines, with «ctrl+g to edit in Vim» above the box, has no free-text option and `composerShows` does not cover it; the 2.1.340 question with its footer wrapped between «ctrl+g to» and «edit» still has option 3 free.
+- [x] 4.9 In `shared/choices.ts`, read the hint only in the question's footer as D4 says, and correct the JSDoc of `MenuOption.free`. `pnpm --filter server test` passes, and each footer condition makes a test fail when removed.
+  - The three new tests failed before `footerOffersEdit`; each of five weakenings of the footer rule (no «Enter to» check, no skipping of blank rows or of «↑ N more lines», one row only, a single space in the hint) makes one fail. `pnpm --filter server test`: 1093 pass.
+- [x] 4.10 Commit with `/ka:commit`.
 
 ## 5. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
