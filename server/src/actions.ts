@@ -335,7 +335,8 @@ async function addFolder(host: HostMonitor, machine: MachineFolders, action: Ext
     if (loose) return { name: loose.name, folder: loose.path };
     const sub = baseName(path);
     const parent = path.slice(0, path.lastIndexOf('/'));
-    if (machine.folders.some((f) => sameFolder(f, parent, true))) return { name: sub, folder: parent, sub };
+    // A group never offers its hidden folders: one of those goes in on its own, below.
+    if (!sub.startsWith('.') && machine.folders.some((f) => sameFolder(f, parent, true))) return { name: sub, folder: parent, sub };
   }
   // A group (also its own folder without subfolders: it cannot open as a space) is shown, not opened.
   const group = machine.folders.find((f) => sameFolder(f, path, true));

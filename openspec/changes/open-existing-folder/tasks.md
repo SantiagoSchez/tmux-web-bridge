@@ -56,11 +56,21 @@
 - [x] 4b.5 Commit the group with `/ka:commit` once `pnpm --filter server test`, `pnpm --filter server typecheck` and `pnpm --filter web typecheck` pass.
   - `pnpm --filter server test`: 1065 pass, 0 fail; both typechecks pass.
 
+## 4c. Fixes of the first review round
+
+- [x] 4c.1 Write the failing test in `server/src/actions.test.ts` (finding R2-01, design D2): with the group «p» of `~/Proyectos`, `~/Proyectos/.config` is added as the loose folder «config» and answered as `{ name: 'config', folder: '~/Proyectos/.config' }`. Run `pnpm --filter server test` and see it fail.
+  - It failed before the fix: the answer was `{ sub: '.config' }` inside «p».
+- [x] 4c.2 Implement it in `addFolder` (`server/src/actions.ts`): a hidden base name skips the inside-a-group answer; the test of 4c.1 passes.
+- [x] 4c.3 Check by hand on the isolated hub of 4.4: «Abrir esta» on `~/Proyectos/.config` opens the space «config» and saves «config»; record the result here.
+  - «Abrir esta» on `~/Proyectos/.config`: the space «config» opens in `~/Proyectos/.config` and `{ name: 'config', path: '~/Proyectos/.config' }` is saved. The panel hides the subfolders checkbox there, as for any folder inside a group.
+- [x] 4c.4 Commit the group with `/ka:commit` once `pnpm --filter server test` and `pnpm --filter server typecheck` pass, and correct the test count of 5.1.
+  - `pnpm --filter server test`: 1066 pass, 0 fail; the typecheck passes.
+
 ## 5. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
 
 - [x] 5.1 server: `pnpm --filter server test` and `pnpm --filter server typecheck` pass.
-  - 1064 tests pass, 0 fail; the typecheck passes.
+  - 1064 tests pass, 0 fail; the typecheck passes. After groups 4b and 4c: 1066 pass, 0 fail.
 - [x] 5.2 web: `pnpm --filter web typecheck` passes.
 - [x] 5.3 Project checks from `ka scope`: `ka features-check` and `ka docs-check` pass, and `pnpm boundaries` passes (the branch changes `server/**`, `web/**` and `shared/**`).
   - `ka features-check` passes with the five requirements of this change pending (step 7 writes them); `ka docs-check` finds no dead reference; `pnpm boundaries` finds no violation (267 modules), with dependency-cruiser's warning that TypeScript 7.0 is not one it supports, which `master` gives too.

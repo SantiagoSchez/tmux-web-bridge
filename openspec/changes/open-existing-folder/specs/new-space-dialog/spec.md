@@ -122,6 +122,12 @@ The «Otra carpeta» step SHALL have an «Abrir esta» button that takes the fol
 - **WHEN** the owner browses to `~/.claude` in «Otra carpeta» and presses «Abrir esta»
 - **THEN** the space «claude» opens in `~/.claude`, and «claude» of `~/.claude` is among the machine's loose folders
 
+#### Scenario: A hidden folder inside a folder with subfolders
+
+- **GIVEN** the folder «p» of `~/Proyectos` with subfolders, `~/Proyectos/.config` on the disk, and no added folder named «config»
+- **WHEN** the owner browses to `~/Proyectos/.config` in «Otra carpeta» and presses «Abrir esta»
+- **THEN** the space «config» opens in `~/Proyectos/.config`, and «config» of `~/Proyectos/.config` is among the machine's loose folders
+
 #### Scenario: From «Nueva ventana»
 
 - **GIVEN** «Nueva ventana» on the space «api» of «linux-box», and `~/work/shop` not among its added folders
@@ -148,7 +154,7 @@ The «Otra carpeta» step SHALL have an «Abrir esta» button that takes the fol
 
 ### Requirement: A folder already of the machine opens without changing the list
 
-«Abrir esta» on a folder that already is one of the machine's loose folders, or a folder inside one of its folders with subfolders, SHALL open it as the list does. On the folder of one of its folders with subfolders, it SHALL open nothing and the dialog SHALL go back to the list, which shows that group. The machine's folders SHALL stay as they were.
+«Abrir esta» on a folder that already is one of the machine's loose folders, or a folder inside one of its folders with subfolders that the list offers (not a hidden one), SHALL open it as the list does. On the folder of one of its folders with subfolders, it SHALL open nothing and the dialog SHALL go back to the list, which shows that group. The machine's folders SHALL stay as they were.
 
 #### Scenario: A loose folder already in the list
 

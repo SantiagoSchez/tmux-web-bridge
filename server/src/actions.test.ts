@@ -205,6 +205,19 @@ test(
 );
 
 test(
+  'addFolder: a hidden folder inside a folder with subfolders goes in as a loose one, since the group never offers it',
+  withHome(async (home) => {
+    mkdirSync(join(home, 'Proyectos/.config'), { recursive: true });
+    const saves: SavedFolder[][] = [];
+    const machine = savingMachine([{ name: 'p', path: '~/Proyectos', subfolders: true }], saves);
+
+    const res = await runAction(fakeHost(home), { op: 'addFolder', path: '~/Proyectos/.config' }, null, machine);
+    assert.deepEqual(res, { name: 'config', folder: '~/Proyectos/.config' });
+    assert.deepEqual(saves, [[...machine.folders, { name: 'config', path: '~/Proyectos/.config' }]]);
+  }),
+);
+
+test(
   'addFolder refuses, saving nothing, a name already taken, a full list, a folder not on the disk, the root and a relative path',
   withHome(async (home) => {
     mkdirSync(join(home, 'work/shop'), { recursive: true });

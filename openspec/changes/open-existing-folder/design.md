@@ -38,11 +38,9 @@ See proposal.md for the motivation. The pieces this change builds on:
 **Decision.** `addFolder` trims the path and drops a trailing `/` (as `createFolder` does with `parent`), checks it with `folderPathOk`, and then, in this order:
 
 1. Without `subfolders`: a loose entry with the same path (`sameFolder(f, path, false)`) answers that entry, with nothing saved.
-2. Without `subfolders`: when the parent of the path is the path of a folder with subfolders, it answers `{ folder: parent, sub: <base name> }`, with nothing saved. `openProject` already opens that pair and refuses it when the folder is not there.
+2. Without `subfolders`: when the parent of the path is the path of a folder with subfolders and the base name does not start with a dot, it answers `{ folder: parent, sub: <base name> }`, with nothing saved. A group never offers its hidden folders (`listProjects`), and `openProject` refuses a name with a leading dot, so a hidden one goes on to 4 and is added as a loose folder. `openProject` already opens that pair and refuses it when the folder is not there.
 3. An entry with subfolders at the same path, with or without `subfolders`, answers it with `group`, with nothing saved. Without `subfolders` this is the owner pressing «Abrir esta» on a group's own folder: a group cannot open as a space, and the list shows it.
 4. Otherwise the folder is added, named after its base name without leading dots (`~/.claude` is «claude»: a name of the list cannot start with a dot, `folderNameProblem`), with `group` when added with `subfolders`. Refused when that name fails `folderNameProblem` (the root `/`, only dots, over 100 characters), when another entry has that name, when the list holds `MAX_FOLDERS`, or when `[ -d <path> ]` fails on the machine. The name goes through `projectName`, as in `createFolder`. The messages are those of `createFolder` for the same cases.
-
-A hidden folder inside a folder with subfolders falls under 2 and keeps its dot in `sub`: `openProject` refuses it, as it refuses that name today, and the list of a group never shows hidden folders.
 
 **Alternatives.** Matching by the absolute path, resolved on the machine: it would treat `/home/me/x` and `~/x` as one, but Ajustes › Carpetas does not, and the two places would then disagree on what is already in the list.
 
