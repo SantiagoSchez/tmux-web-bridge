@@ -1,0 +1,7 @@
+{
+  "type": "fixed",
+  "scope": "web",
+  "description": "Corregido el campo de texto propio de Claude Code, que al abrir o cerrar el teclado del móvil se veía sobre otro texto (en la última fila, bajo una pregunta, o a media pantalla) hasta que Claude Code volvía a dibujar la pantalla: ahora no se ve mientras espera, conserva lo escrito y el teclado, y aparece de nuevo sobre la caja o la opción de la pregunta",
+  "issue": "177",
+  "breaking": false
+}

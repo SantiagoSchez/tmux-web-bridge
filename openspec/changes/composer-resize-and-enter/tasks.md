@@ -36,16 +36,18 @@
 ## 5. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
 
-- [ ] 5.1 server: `pnpm --filter server test` and `pnpm --filter server typecheck` pass.
-- [ ] 5.2 web: `pnpm --filter web typecheck` passes.
-- [ ] 5.3 Project checks from `ka scope`: `ka features-check`, `ka docs-check` and `pnpm boundaries` pass, or are reported as not applicable.
+- [x] 5.1 server: `pnpm --filter server test` and `pnpm --filter server typecheck` pass.
+- [x] 5.2 web: `pnpm --filter web typecheck` passes.
+- [x] 5.3 Project checks from `ka scope`: `ka features-check`, `ka docs-check` and `pnpm boundaries` pass, or are reported as not applicable.
+  - All three apply and pass; `pnpm boundaries` finds no violation and warns that dependency-cruiser does not support the repository's TypeScript 7.0 (not from this change).
 
 ## 6. Update the documentation and the changelog
 <!-- ka-step: 5 -->
 
-- [ ] 6.1 Run `/ka:update-docs`: the web standards' lines on the composer's keys (Enter on touch) and on the wait after a resize, if they describe the old behaviour.
-- [ ] 6.2 Add the changelog entries with `/ka:changelog`, both for Issue #177: a `fixed` one (the composer no longer shows over other text when the keyboard comes up or goes away) and a `changed` one (Enter sends on the phone; Shift+Enter on a hardware keyboard adds a line).
-- [ ] 6.3 Commit the group with `/ka:commit`.
+- [x] 6.1 Run `/ka:update-docs`: the web standards' lines on the composer's keys (Enter on touch) and on the wait after a resize, if they describe the old behaviour.
+  - `docs/dev-standards/web-standards.md`, the composer's bullet: its keys follow one rule on every device and `onBeforeInput` turns an unannounced line break into Enter; the send button is no longer «the only way to send on a phone»; the wait after a resize is unseen (`ComposerPlace.waiting`).
+- [x] 6.2 Add the changelog entries with `/ka:changelog`, both for Issue #177: a `fixed` one (the composer no longer shows over other text when the keyboard comes up or goes away) and a `changed` one (Enter sends on the phone; Shift+Enter on a hardware keyboard adds a line).
+- [x] 6.3 Commit the group with `/ka:commit`.
 
 ## 7. Review loop
 <!-- ka-step: 6 -->

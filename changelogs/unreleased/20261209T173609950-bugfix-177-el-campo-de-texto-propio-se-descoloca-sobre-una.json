@@ -1,0 +1,7 @@
+{
+  "type": "changed",
+  "scope": "web",
+  "description": "Cambiado el Intro del teclado del móvil en el campo de texto propio de Claude Code: ahora envía el mensaje como en el ordenador (con el campo vacío, pulsa Intro en Claude Code), también si el teclado aún está completando una palabra, y la tecla muestra el icono de enviar. Con un teclado físico, Mayús+Intro añade una línea",
+  "issue": "177",
+  "breaking": false
+}
