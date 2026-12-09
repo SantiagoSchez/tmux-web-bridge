@@ -61,8 +61,13 @@ async function check(first: boolean): Promise<void> {
   }
   const reloaded = reloadedFor();
   if (reloaded === undefined) return;
-  const key = reloadFor(OWN, builtFiles(html), reloaded);
-  if (!key) return;
+  const served = builtFiles(html);
+  const key = reloadFor(OWN, served, reloaded);
+  if (!key) {
+    // The hub's own build again (a deploy undone), or one already reloaded for: nothing to wait for.
+    if (served.length > 0) pending = null;
+    return;
+  }
   pending = key;
   settle(first);
 }

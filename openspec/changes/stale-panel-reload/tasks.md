@@ -63,7 +63,8 @@
 ## 8. Review loop
 <!-- ka-step: 6 -->
 
-- [ ] 8.1 Run `/opsx:verify` and fix what it reports through the artifacts.
+- [x] 8.1 Run `/opsx:verify` and fix what it reports through the artifacts.
+- [x] 8.1.1 Fix «a pending reload outlives the hub going back to the panel's build»: the scenario «The hub goes back to the panel's build before the reload» in the `panel-build` delta and its sentence in design D4; `check` in `web/src/panelBuild.ts` drops the pending reload when the served page names built files but gives no build to reload for. Checked against the isolated hub: page in front, new build (reload waits), build undone, page to the background: no reload; the same run without the fix reloaded. `pnpm --filter web typecheck` passes.
 - [ ] 8.2 Run `/ka:adversarial-review stale-panel-reload`: it applies because the change has a spec delta. Record its block with `ka review-rounds record <file> --source pre-pr`, ask its QUESTION findings, and fix its blockers through the artifacts, `/opsx:apply`, `/opsx:verify` and `/ka:commit`.
 - [ ] 8.3 Open the pull request with `/ka:commit --pr`.
 - [ ] 8.4 Run `/ka:review-pr` in rounds, recording each with `ka review-rounds record <file> --pr <number>`, until `ka review-rounds gate` passes and the pending suggestions have gone through `ka-evaluator`.

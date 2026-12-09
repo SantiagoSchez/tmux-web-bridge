@@ -69,6 +69,12 @@ When the check finds that the hub serves another build, the panel SHALL load its
 - **WHEN** its page goes to the background
 - **THEN** the panel does not load itself again, and does it once the changes are saved or discarded and its page next goes to the background
 
+#### Scenario: The hub goes back to the panel's build before the reload
+
+- **GIVEN** a panel in front waiting to load itself again for a new build of the hub
+- **WHEN** the hub restarts serving the panel's own build again and the check finds it
+- **THEN** the panel drops the pending reload and does not load itself again when its page goes to the background
+
 ### Requirement: The panel never reloads in a loop
 
 The panel SHALL load itself again at most once for the same build of the hub during the life of its tab: if after loading itself again it still finds that the hub's page names other built files than its own, it SHALL stay as it is.
