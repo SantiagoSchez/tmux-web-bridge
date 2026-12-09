@@ -78,6 +78,13 @@
 - [x] 8.3 Open the pull request with `/ka:commit --pr`.
 - [ ] 8.4 Run `/ka:review-pr` in rounds, recording each with `ka review-rounds record <file> --pr <number>`, until `ka review-rounds gate` passes and the pending suggestions have gone through `ka-evaluator`.
 
+- [x] 8.4.1 Fix R2-01 (the requirement «The panel waits for what the owner would lose», design D6): `web/src/upload.ts` exports `uploading` (files on their way, counted around each request) and `pickingFiles` (set by `AttachButton` when it opens the picker, cleared on `change`, `cancel` or the page back in front); `unsavedWork` in `web/src/panelBuild.ts` also reads `dictating`, `uploading` and `pickingFiles`. `pnpm --filter web typecheck` passes.
+- [x] 8.4.2 Check by hand against the isolated hub, as in 8.2.3: with `dictating`, `uploading` or `pickingFiles` set, a new build and the page to the background do not reload; cleared, the page reloads when it next goes to the background; a file picked through 📎 is uploaded with the reload pending. Record the results here.
+  - Upload: `fetch` of `/api/upload` held 8 s in the page, a picture pasted into the window, hub on another build, page to the background: no reload while the upload was on its way; once it ended, with the page still in the background, reloaded onto the new build, and the file had reached the pane's machine.
+  - File picker: a process named `claude` in the test pane to show 📎. Headless Chrome cancels a file picker at once (its `cancel` event fires, logged), so the input's `click()` was stubbed to leave the picker «open», as on a phone. 📎 tapped, hub on another build, page to the background: no reload. Back in front and a file picked (`change`): the file was uploaded and the reload stayed pending; page to the background again: reloaded.
+  - Dictation was not checked by hand: it needs a microphone. `dictating` holds the reload through the same `unsavedWork` read as `uploading` and `pickingFiles`.
+- [x] 8.4.3 Reword the changelog entry with `/ka:changelog` so it names what holds the reload (R2's nitpick), run `/opsx:verify` and commit with `/ka:commit`.
+
 ## 9. Update the feature catalogue
 <!-- ka-step: 7 -->
 

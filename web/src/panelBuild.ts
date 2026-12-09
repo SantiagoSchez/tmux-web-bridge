@@ -10,7 +10,9 @@
 
 import { effect } from '@preact/signals';
 import { builtFiles, reloadFor, reloadWhen } from '../../shared/panel-build';
+import { dictating } from './dictation';
 import { dialog, sheet, taskLayer, wsStatus } from './state';
+import { pickingFiles, uploading } from './upload';
 import { editedTabs } from './windowTabs';
 
 /** The built files this page named when it loaded, before any dynamic import added a link. */
@@ -38,11 +40,20 @@ function typingInField(): boolean {
 
 /**
  * Whether the owner has something a reload would lose: a file tab with unsaved changes, an
- * open dialog, panel or «Tareas» layer, or the focus in a text field. Every signal is read
- * each time, so an effect calling it follows all of them.
+ * open dialog, panel or «Tareas» layer, a dictation, files on their way or being picked, or
+ * the focus in a text field. Every signal is read each time, so an effect calling it follows
+ * all of them.
  */
 function unsavedWork(): boolean {
-  const held = [editedTabs.value.size > 0, dialog.value !== null, sheet.value !== null, taskLayer.value !== null];
+  const held = [
+    editedTabs.value.size > 0,
+    dialog.value !== null,
+    sheet.value !== null,
+    taskLayer.value !== null,
+    dictating.value !== null,
+    uploading.value > 0,
+    pickingFiles.value,
+  ];
   return held.includes(true) || typingInField();
 }
 
@@ -104,7 +115,8 @@ effect(() => {
 
 addEventListener('visibilitychange', () => settle());
 
-// What held the reload is gone (changes saved or discarded, a dialog or panel closed): a page
+// What held the reload is gone (changes saved or discarded, a dialog or panel closed, a dictation
+// or an upload ended): a page
 // already in the background reloads now. The focus leaving a field is read once it settles.
 effect(() => {
   if (!unsavedWork()) settle();
