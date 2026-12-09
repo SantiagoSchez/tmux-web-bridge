@@ -144,9 +144,9 @@
 ## 8. Update the feature catalogue
 <!-- ka-step: 7 -->
 
-- [ ] 8.1 Run `/ka:update-features remove-composer`. It removes the area «Campo de texto propio» with its index line, and the sections of the removed requirements of the other capabilities. It moves «The hub reads a window's new size right away» under `terminal-links`, and rewrites the sections of the requirements added again under a new name.
-- [ ] 8.2 Run `ka features-check --strict` and verify it exits 0.
-- [ ] 8.3 Commit the catalogue with `/ka:commit`.
+- [x] 8.1 Run `/ka:update-features remove-composer`. It removes the area «Campo de texto propio» with its index line, and the sections of the removed requirements of the other capabilities. It moves «The hub reads a window's new size right away» under `terminal-links`, and rewrites the sections of the requirements added again under a new name.
+- [x] 8.2 Run `ka features-check --strict` and verify it exits 0.
+- [x] 8.3 Commit the catalogue with `/ka:commit`.
 
 ## 9. Green E2E pipeline run
 <!-- ka-step: 8 -->
