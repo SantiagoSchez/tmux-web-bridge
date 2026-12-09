@@ -330,19 +330,25 @@ async function addFolder(host: HostMonitor, machine: MachineFolders, action: Ext
   const path = String(action.path).trim().replace(/(.)\/+$/, '$1');
   if (!folderPathOk(path)) throw new Error('La ruta tiene que empezar por / o por ~');
   const subfolders = action.subfolders === true;
-  const entry = machine.folders.find((f) => sameFolder(f, path, subfolders));
-  if (entry) return { name: entry.name, folder: entry.path };
-  // The root has no name a space can take.
-  const name = projectName(baseName(path));
-  const parent = path.slice(0, path.lastIndexOf('/'));
-  if (!subfolders && machine.folders.some((f) => sameFolder(f, parent, true))) return { name, folder: parent, sub: name };
+  if (!subfolders) {
+    const loose = machine.folders.find((f) => sameFolder(f, path, false));
+    if (loose) return { name: loose.name, folder: loose.path };
+    const sub = baseName(path);
+    const parent = path.slice(0, path.lastIndexOf('/'));
+    if (machine.folders.some((f) => sameFolder(f, parent, true))) return { name: sub, folder: parent, sub };
+  }
+  // A group (also its own folder without subfolders: it cannot open as a space) is shown, not opened.
+  const group = machine.folders.find((f) => sameFolder(f, path, true));
+  if (group) return { name: group.name, folder: group.path, group: true };
 
+  // A name of the list cannot start with a dot: ~/.claude is «claude». The root has no name.
+  const name = projectName(baseName(path).replace(/^\.+/, ''));
   if (machine.folders.some((f) => f.name === name)) throw new Error(`Ya hay una carpeta llamada «${name}» en ${host.name}`);
   if (machine.folders.length >= MAX_FOLDERS) throw new Error(`${host.name} ya tiene ${MAX_FOLDERS} carpetas`);
   const there = (await host.exec.shell(`if [ -d ${shPath(path)} ]; then echo ok; fi`)).trim();
   if (there !== 'ok') throw new Error(`No existe la carpeta ${path} en ${host.name}`);
   machine.save?.([...machine.folders, subfolders ? { name, path, subfolders } : { name, path }]);
-  return { name, folder: path };
+  return subfolders ? { name, folder: path, group: true } : { name, folder: path };
 }
 
 /**

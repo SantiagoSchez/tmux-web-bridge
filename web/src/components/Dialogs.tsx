@@ -399,7 +399,7 @@ function ProjectDialog({ d, close }: { d: Extract<Dialog, { kind: 'project' }>; 
 
   /**
    * «Abrir esta»: the folder goes into the host's folders (unless it is one, or inside one with
-   * subfolders) and opens as if picked from the list; with subfolders, the list shows it.
+   * subfolders) and opens as if picked from the list; a folder with subfolders, the list shows it.
    */
   const addExisting = async (path: string, subfolders: boolean) => {
     setBusy(true);
@@ -411,7 +411,8 @@ function ProjectDialog({ d, close }: { d: Extract<Dialog, { kind: 'project' }>; 
       return;
     }
     await load();
-    if (subfolders) {
+    // A folder with subfolders, added now or there already, opens nothing: the list shows it.
+    if (target.group) {
       setQuery('');
       setStep({ kind: 'list' });
       setBusy(false);

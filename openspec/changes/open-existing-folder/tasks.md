@@ -45,6 +45,17 @@
   - Not tried by hand, covered by the hub's tests of 3.1: a folder deleted meanwhile, the root `/`, a full list. The ＋ of a folder with subfolders keeps its back to the list (`from: 'list'`), unchanged code.
 - [x] 4.5 Commit the group with `/ka:commit` once `pnpm --filter web typecheck` passes.
 
+## 4b. Fixes of the adversarial review
+
+- [x] 4b.1 Write the failing tests in `server/src/actions.test.ts` (findings R1-01 and R1-02, design D2): `~/.claude` is added as «claude» and answered so, with nothing else saved; `~/.dotfiles` with a loose «dotfiles» in the list is refused as a name taken; a name over 100 characters is refused; `~/Proyectos`, the folder of the group «Proyectos», without `subfolders`, is answered with `group` and nothing saved; a folder added with `subfolders`, and one with subfolders already, are answered with `group`. Run `pnpm --filter server test` and see them fail.
+  - The hidden-folder test and the group answers failed before the fix; the refusal of a name over 100 characters passed at once (`projectName` already refused it), so its assertion pins that behaviour.
+- [x] 4b.2 Implement them in `addFolder` (`server/src/actions.ts`) and add `group?: true` to `AddedFolderTarget` (`shared/types.ts`, its JSDoc); the tests of 4b.1 pass.
+- [x] 4b.3 In `addExisting` (`web/src/components/Dialogs.tsx`), show the list when the answer has `group`, instead of reading the checkbox (design D1).
+- [x] 4b.4 Check by hand on the isolated hub of 4.4, at 390×844: «Abrir esta» on `~/Proyectos` without the checkbox goes back to the list with the group «Proyectos» and saves nothing; on `~/.hidden` (made for the check) opens the space «hidden» and saves «hidden»; record the result here.
+  - «Abrir esta» on `~/Proyectos` (the group «p») without the checkbox: the list shows again with «p», «shop2» and «twb», no error, the machine's 7 folders unchanged. On `~/.hidden`: the space «hidden» opens in `~/.hidden` and `{ name: 'hidden', path: '~/.hidden' }` is saved.
+- [x] 4b.5 Commit the group with `/ka:commit` once `pnpm --filter server test`, `pnpm --filter server typecheck` and `pnpm --filter web typecheck` pass.
+  - `pnpm --filter server test`: 1065 pass, 0 fail; both typechecks pass.
+
 ## 5. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
 

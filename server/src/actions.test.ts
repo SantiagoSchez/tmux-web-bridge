@@ -165,7 +165,7 @@ test(
 );
 
 test(
-  'addFolder with subfolders: the folder goes in as one with subfolders, unless it already is one',
+  'addFolder with subfolders: the folder goes in as one with subfolders, unless it already is one, and is answered as a group',
   withHome(async (home) => {
     mkdirSync(join(home, 'clients'));
     mkdirSync(join(home, 'Proyectos'));
@@ -174,14 +174,33 @@ test(
     const machine = savingMachine([{ name: 'p', path: '~/Proyectos' }, { name: 'otros', path: '~/otros', subfolders: true }], saves);
     const host = fakeHost(home);
 
-    assert.deepEqual(await runAction(host, { op: 'addFolder', path: '~/clients', subfolders: true }, null, machine), { name: 'clients', folder: '~/clients' });
+    assert.deepEqual(await runAction(host, { op: 'addFolder', path: '~/clients', subfolders: true }, null, machine), { name: 'clients', folder: '~/clients', group: true });
     assert.deepEqual(saves, [[...machine.folders, { name: 'clients', path: '~/clients', subfolders: true }]]);
 
     saves.length = 0;
-    assert.deepEqual(await runAction(host, { op: 'addFolder', path: '~/otros', subfolders: true }, null, machine), { name: 'otros', folder: '~/otros' });
+    assert.deepEqual(await runAction(host, { op: 'addFolder', path: '~/otros', subfolders: true }, null, machine), { name: 'otros', folder: '~/otros', group: true });
+    assert.deepEqual(saves, []);
+    // The folder of a group, without subfolders: it cannot open as a space, so it is the group.
+    assert.deepEqual(await runAction(host, { op: 'addFolder', path: '~/otros' }, null, machine), { name: 'otros', folder: '~/otros', group: true });
     assert.deepEqual(saves, []);
     await runAction(host, { op: 'addFolder', path: '~/Proyectos', subfolders: true }, null, machine);
     assert.deepEqual(saves, [[...machine.folders, { name: 'Proyectos', path: '~/Proyectos', subfolders: true }]]);
+  }),
+);
+
+test(
+  'addFolder: a hidden folder goes in named without its leading dots',
+  withHome(async (home) => {
+    mkdirSync(join(home, '.claude'));
+    mkdirSync(join(home, '.dotfiles'));
+    const saves: SavedFolder[][] = [];
+    const machine = savingMachine([{ name: 'dotfiles', path: '~/dotfiles' }], saves);
+    const host = fakeHost(home);
+
+    assert.deepEqual(await runAction(host, { op: 'addFolder', path: '~/.claude' }, null, machine), { name: 'claude', folder: '~/.claude' });
+    assert.deepEqual(saves, [[...machine.folders, { name: 'claude', path: '~/.claude' }]]);
+    await assert.rejects(runAction(host, { op: 'addFolder', path: '~/.dotfiles' }, null, machine), /Ya hay una carpeta llamada «dotfiles» en Prueba/);
+    assert.equal(saves.length, 1);
   }),
 );
 
@@ -204,6 +223,9 @@ test(
     writeFileSync(join(home, 'work/notes.md'), '');
     await assert.rejects(runAction(host, { op: 'addFolder', path: '~/work/notes.md' }, null, machine), /No existe la carpeta ~\/work\/notes\.md en Prueba/);
     await assert.rejects(runAction(host, { op: 'addFolder', path: '/' }, null, machine), /inválido/);
+    const long = 'x'.repeat(101);
+    mkdirSync(join(home, long));
+    await assert.rejects(runAction(host, { op: 'addFolder', path: `~/${long}` }, null, machine), /inválido/);
     await assert.rejects(runAction(host, { op: 'addFolder', path: 'work/shop' }, null, machine), /tiene que empezar/);
     assert.deepEqual(saves, []);
   }),

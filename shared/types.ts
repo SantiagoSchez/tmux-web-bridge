@@ -879,11 +879,13 @@ export interface ProjectList {
 /**
  * The answer of addFolder: the folder as openProject, newWindow and listWorktrees take it
  * (an added folder, or `sub` inside one with subfolders), and the name it shows with.
+ * With `group`, it is a folder with subfolders, which opens nothing: the list shows it.
  */
 export interface AddedFolderTarget {
   name: string;
   folder: string;
   sub?: string;
+  group?: true;
 }
 
 /** The repo of a folder of «Nuevo espacio», to pick where claude starts. */
@@ -1069,8 +1071,9 @@ export type ActionOp =
   /**
    * «Abrir esta» of «Otra carpeta»: a folder already on the disk becomes one of the host's
    * folders, named like it, unless it already is one or sits inside a folder with
-   * subfolders. With `subfolders`, it is added as one of those. Opens nothing: answers an
-   * AddedFolderTarget, which the panel opens as a folder picked from the list.
+   * subfolders. With `subfolders`, it is added as one of those; the folder of one of those is
+   * answered as it is. A hidden folder is named without its leading dots. Opens nothing:
+   * answers an AddedFolderTarget, which the panel opens as a folder picked from the list.
    */
   | { op: 'addFolder'; path: string; subfolders?: boolean }
   /** A task, as the browser extension launches it (ExtLaunchRequest without `host`): answers an ExtLaunchResult. */

@@ -107,7 +107,7 @@ On the first screen, every added folder SHALL carry a «⋯» button: a folder w
 
 ### Requirement: «Abrir esta» adds the folder shown and opens it
 
-The «Otra carpeta» step SHALL have an «Abrir esta» button that takes the folder its explorer shows, as it is on the disk. A folder that is not among the machine's folders SHALL become one of them, with its own name, as if added in Ajustes › Carpetas, on every device. It SHALL then open as that folder picked from the list does: in a space, in a new window of the space from «Nueva ventana», and asking first where Claude starts when it is a git repo.
+The «Otra carpeta» step SHALL have an «Abrir esta» button that takes the folder its explorer shows, as it is on the disk. A folder that is not among the machine's folders SHALL become one of them, with its own name (without the leading dots of a hidden folder), as if added in Ajustes › Carpetas, on every device. It SHALL then open as that folder picked from the list does: in a space, in a new window of the space from «Nueva ventana», and asking first where Claude starts when it is a git repo.
 
 #### Scenario: Opening a folder that is not in the list
 
@@ -115,6 +115,12 @@ The «Otra carpeta» step SHALL have an «Abrir esta» button that takes the fol
 - **WHEN** the owner presses «Otra carpeta», browses to `~/work/shop` and presses «Abrir esta»
 - **THEN** the space «shop» opens in `~/work/shop`, running the machine's command
 - **AND** «shop» is among the loose folders of «linux-box», in «Nuevo espacio» and in Ajustes › Carpetas, on every device
+
+#### Scenario: A hidden folder
+
+- **GIVEN** `~/.claude` on the disk, not among the added folders, and no added folder named «claude»
+- **WHEN** the owner browses to `~/.claude` in «Otra carpeta» and presses «Abrir esta»
+- **THEN** the space «claude» opens in `~/.claude`, and «claude» of `~/.claude` is among the machine's loose folders
 
 #### Scenario: From «Nueva ventana»
 
@@ -142,7 +148,7 @@ The «Otra carpeta» step SHALL have an «Abrir esta» button that takes the fol
 
 ### Requirement: A folder already of the machine opens without changing the list
 
-«Abrir esta» on a folder that already is one of the machine's loose folders, or a folder inside one of its folders with subfolders, SHALL open it as the list does, and SHALL leave the machine's folders as they were.
+«Abrir esta» on a folder that already is one of the machine's loose folders, or a folder inside one of its folders with subfolders, SHALL open it as the list does. On the folder of one of its folders with subfolders, it SHALL open nothing and the dialog SHALL go back to the list, which shows that group. The machine's folders SHALL stay as they were.
 
 #### Scenario: A loose folder already in the list
 
@@ -155,6 +161,12 @@ The «Otra carpeta» step SHALL have an «Abrir esta» button that takes the fol
 - **GIVEN** the folder «proyectos» of `~/proyectos` with subfolders, and `~/proyectos/shop` on the disk
 - **WHEN** the owner browses to `~/proyectos/shop` in «Otra carpeta» and presses «Abrir esta»
 - **THEN** the space «shop» opens, and the machine's folders are unchanged
+
+#### Scenario: The folder of a folder with subfolders
+
+- **GIVEN** the folder «Proyectos» of `~/Proyectos` with subfolders among the machine's folders
+- **WHEN** the owner browses to `~/Proyectos` in «Otra carpeta», leaves «Incluir todas sus subcarpetas» unchecked and presses «Abrir esta»
+- **THEN** nothing opens, the dialog shows the list with the group «Proyectos», and the machine's folders are unchanged
 
 ### Requirement: «Abrir esta» with subfolders only adds the folder
 
@@ -181,7 +193,7 @@ The «Otra carpeta» step SHALL offer «Incluir todas sus subcarpetas» for «Ab
 
 ### Requirement: A folder that cannot be added is refused with a reason
 
-«Abrir esta» SHALL add nothing and open nothing, and SHALL say why in an error, when the folder's name is already the name of another of the machine's folders, when the machine already has the most folders allowed, when the folder is not on the disk, or when it is the root folder `/`. The dialog SHALL stay on the «Otra carpeta» step.
+«Abrir esta» SHALL add nothing and open nothing, and SHALL say why in an error, when the folder's name is already the name of another of the machine's folders, when its name is longer than 100 characters, when the machine already has the most folders allowed, when the folder is not on the disk, or when it is the root folder `/`. The dialog SHALL stay on the «Otra carpeta» step.
 
 #### Scenario: A name already taken
 
