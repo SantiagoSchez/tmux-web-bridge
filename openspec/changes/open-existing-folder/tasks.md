@@ -28,11 +28,22 @@
 
 ## 4. Panel: the «Otra carpeta» step
 
-- [ ] 4.1 In `web/src/components/Dialogs.tsx`, rename the row's button to «Otra carpeta» (its title: a folder of the machine that is not in the list, or a new one), give `ProjectStep`'s `where` an optional `at` and `name` a `from`, and replace `NewFolderWhere` with `OtherFolderStep` (design D3): the explorer starting at `at`, «Incluir todas sus subcarpetas» hidden inside a folder with subfolders, and «Atrás», «Nueva aquí…» and «Abrir esta» in its footer with «Saltarse los permisos».
-- [ ] 4.2 Make «Nueva aquí…» open the `name` step on the folder shown (after `here()`), with «Atrás» back to `OtherFolderStep` on that folder; the ＋ of a folder with subfolders keeps going back to the list.
-- [ ] 4.3 Make «Abrir esta» call `here()`, send `addFolder` with the folder shown and the checkbox, and then: with subfolders, empty the search, reload the list and show it; otherwise reload the list and call `open()` with the answer, so a repo shows `RepoStep` and anything else opens with `openHere`. An error stays on the step (the toast already says why).
-- [ ] 4.4 Check by hand on an isolated hub (own `TMUX_TMPDIR`, no `TMUX`/`TMUX_PANE`, `-L` and `-f /dev/null` for its tmux) with the `vite` dev server, at 390×844 with a coarse pointer and at 1280×800, every scenario of the `new-space-dialog` delta and the modified scenarios of `file-explorer`, from «Nuevo espacio» and from «Nueva ventana»; record the result here.
-- [ ] 4.5 Commit the group with `/ka:commit` once `pnpm --filter web typecheck` passes.
+- [x] 4.1 In `web/src/components/Dialogs.tsx`, rename the row's button to «Otra carpeta» (its title: a folder of the machine that is not in the list, or a new one), give `ProjectStep`'s `where` an optional `at` and `name` a `from`, and replace `NewFolderWhere` with `OtherFolderStep` (design D3): the explorer starting at `at`, «Incluir todas sus subcarpetas» hidden inside a folder with subfolders, and «Atrás», «Nueva aquí…» and «Abrir esta» in its footer with «Saltarse los permisos».
+- [x] 4.2 Make «Nueva aquí…» open the `name` step on the folder shown (after `here()`), with «Atrás» back to `OtherFolderStep` on that folder; the ＋ of a folder with subfolders keeps going back to the list.
+- [x] 4.3 Make «Abrir esta» call `here()`, send `addFolder` with the folder shown and the checkbox, and then: with subfolders, empty the search, reload the list and show it; otherwise reload the list and call `open()` with the answer, so a repo shows `RepoStep` and anything else opens with `openHere`. An error stays on the step (the toast already says why).
+- [x] 4.4 Check by hand on an isolated hub (own `TMUX_TMPDIR`, no `TMUX`/`TMUX_PANE`, `-L` and `-f /dev/null` for its tmux) with the `vite` dev server, at 390×844 with a coarse pointer and at 1280×800, every scenario of the `new-space-dialog` delta and the modified scenarios of `file-explorer`, from «Nuevo espacio» and from «Nueva ventana»; record the result here.
+  - Isolated hub (own `HOME`, `TMUX_TMPDIR`, a socket of its own, its tmux through a `-f /dev/null` wrapper) with `vite`, driven with agent-browser at 390×844 and 1280×800. The machine's list held «p» (`~/Proyectos`, with subfolders), «shop» (`~/old/shop`) and «dotfiles».
+  - The row shows «Otra carpeta», «Carpeta temporal», «Espacio vacío»; «Otra carpeta» opens the step on `~` with «Atrás», «Nueva aquí…» and «Abrir esta».
+  - `~/work/shop` typed and not opened, «Abrir esta»: the explorer opens it, then the toast «Ya hay una carpeta llamada «shop» en linux-box»; nothing saved, the step stays on `~/work/shop`.
+  - `~/work/blogs` with `notes.md` selected and previewed, «Abrir esta»: the space «blogs» opens in `~/work/blogs` and «blogs» is saved as a loose folder.
+  - `~/work/repo` (a git repo), «Abrir esta»: «repo» is saved and «¿Dónde arranca Claude?» shows.
+  - `~/clients` with «Incluir todas sus subcarpetas»: no space opens, the list shows the group «clients» with «acme» and «globex», saved with subfolders; the footer drops «Saltarse los permisos» and the hint says nothing opens.
+  - `~/Proyectos/shop2`: no subfolders checkbox; the space «shop2» opens; the list is unchanged.
+  - «Nueva ventana» on «api», `~/dotfiles` (already loose): a new window of «api» in `~/dotfiles`, no new space, the list unchanged; the subtitle reads «En api · linux-box».
+  - «Nueva aquí…» on `~/work`: the name step «Nueva carpeta», «en ~/work · linux-box»; «Atrás» shows «Otra carpeta» on `~/work` again; «nuevo» + «Crear y abrir» makes `~/work/nuevo`, opens its space and saves it.
+  - Escape with `notes.md` previewed closes the preview and keeps the step; a second Escape closes the dialog.
+  - Not tried by hand, covered by the hub's tests of 3.1: a folder deleted meanwhile, the root `/`, a full list. The ＋ of a folder with subfolders keeps its back to the list (`from: 'list'`), unchanged code.
+- [x] 4.5 Commit the group with `/ka:commit` once `pnpm --filter web typecheck` passes.
 
 ## 5. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
