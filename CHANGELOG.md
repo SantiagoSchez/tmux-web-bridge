@@ -4,6 +4,12 @@ Todos los cambios relevantes del proyecto, del más reciente al más antiguo. La
 
 No edites este fichero a mano: cada cambio registra una entrada con `ka changelog add` (la skill `/ka:changelog`), y `/ka:release` compila las entradas pendientes en una sección nueva.
 
+## 1.42.0 - 2026-12-09
+
+### Añadido
+
+- «Nuevo espacio» y «Nueva ventana» abren una carpeta que ya está en la máquina sin pasar por Ajustes: «Otra carpeta» recorre la máquina, y «Abrir esta» añade a la lista la carpeta que ves y la abre. «Nueva aquí…» crea una carpeta nueva dentro, como hacía «Nueva carpeta».
+
 ## 1.41.0 - 2026-12-08
 
 ### Añadido
