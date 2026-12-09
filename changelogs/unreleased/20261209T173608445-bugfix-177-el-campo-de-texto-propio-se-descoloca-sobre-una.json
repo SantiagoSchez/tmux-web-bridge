@@ -1,8 +1,8 @@
 {
   "type": "fixed",
   "scope": "web",
-  "description": "Corregido el campo de texto propio de Claude Code, que al abrir o cerrar el teclado del móvil se veía sobre otro texto (en la última fila, bajo una pregunta, o a media pantalla) hasta que Claude Code volvía a dibujar la pantalla: ahora no se ve mientras espera, conserva lo escrito y el teclado, y aparece de nuevo sobre la caja o la opción de la pregunta",
+  "description": "Corregido el campo de texto propio de Claude Code, que al abrir o cerrar el teclado del móvil se veía sobre otro texto (en la última fila, bajo una pregunta, o a media pantalla) hasta que Claude Code volvía a dibujar la pantalla: ahora no se ve mientras espera, conserva lo escrito y el teclado, y aparece de nuevo sobre la caja o la opción de la pregunta. Con las preguntas de las versiones recientes de Claude Code, cuya opción de texto libre es la última, el campo vuelve a ponerse sobre esa opción, y tocarla ya no escribe su número en la respuesta",
+  "pr": "181",
   "issue": "177",
-  "breaking": false,
-  "pr": "181"
+  "breaking": false
 }

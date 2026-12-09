@@ -1,0 +1,20 @@
+ │ una pregunta o la caja, abre y cierra el
+ │ teclado (el campo no debe verse sobre otro
+ │ texto y debe reaparecer en su sitio con lo
+ │ escrito), y pulsa Intro mientras Gboard o el
+ │ teclado de Samsung completan una palabra (debe
+ │ enviar el texto entero, sin salto ni la
+ │ palabra repetida). ¿Quién revisa la PR?
+   [38;5;246m1.[39m La reviso yo
+      [38;5;246mEspero a que la pruebes y me digas si está[39m
+      [38;5;246mbien o qué falla; lo que encuentres pasa[39m
+      [38;5;246mpor el mismo arreglo que los hallazgos de[39m
+      [38;5;246mla revisión automática.[39m
+   [38;5;246m2.[39m La doy por buena
+      [38;5;246mSin revisión manual: lo anoto en la tarea[39m
+      [38;5;246m10.2 y sigo con el archivado y el merge[39m
+      [38;5;246m(que haría solo con tu sí).[39m
+ [38;5;153m❯[39m [38;5;246m3. [39m333
+[33m↑ 5 more lines[39m
+  [38;5;246mEnter to submit · ctrl+g to edit in Vim · Esc to[39m
+  [38;5;246mcancel[39m

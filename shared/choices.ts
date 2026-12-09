@@ -32,6 +32,10 @@ const RULE = /^\s*[─━]{10,}\s*$/;
 const SUBMIT = /^(?:\s{3,}|\s*(?:❯|›|>)\s+)(?:Submit|Next)\s*$/;
 /** A row that goes on with the option above: its description, or its wrapped text. */
 const CONTINUES = /^[│┃|]?\s{3,}\S/;
+/** The label of a free-text option before anything is typed in it: Claude Code's placeholder, or blank when it is drawn faint. */
+const PLACEHOLDER = /^(?:Type something\.?)?$/;
+/** Claude Code's footer while the cursor is on the free-text option. */
+const EDIT_HINT = /ctrl\+g to edit/;
 
 function hash(s: string): string {
   let h = 5381;
@@ -128,6 +132,10 @@ function findMenu(rows: string[], bottomLines: number): { options: Found[]; subm
       if (SUBMIT.test(lines[r])) submit = r;
     }
   });
+  // Without that rule (Claude Code 2.1.340 draws the free-text option last): its placeholder, read blank when
+  // faint, or the cursor on it with the footer offering ctrl+g, which Claude Code shows only on that option.
+  const editHint = lines.slice(best[best.length - 1].top, end).some((l) => EDIT_HINT.test(l));
+  for (const o of best) if (PLACEHOLDER.test(o.label) || (o.cursor && editHint)) o.free = true;
   const submitCursor = submit !== null && /^\s*(?:❯|›|>)/.test(lines[submit]);
   // A menu has a cursor, on an option or on the row that moves on; a numbered list in Claude's prose does not.
   if (!submitCursor && !best.some((o) => o.cursor)) return null;

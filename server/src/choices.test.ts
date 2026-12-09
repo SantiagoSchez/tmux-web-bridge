@@ -101,6 +101,28 @@ test('a permission: its options, none of them free text', () => {
   ]);
 });
 
+test('Claude Code 2.1.340: a free-text option last in the menu, with no rule under it, is free text with the cursor on it', () => {
+  // Rebuilt from a phone capture: the question cut short by the keyboard, option 3 holding «333», the footer offering ctrl+g.
+  assert.deepEqual(options('2.1.340-question-free-last-typed'), [
+    { key: '1', top: 7, height: 5, left: 6, label: 'La reviso yo', cursor: false, checked: undefined, free: false },
+    { key: '2', top: 12, height: 4, left: 6, label: 'La doy por buena', cursor: false, checked: undefined, free: false },
+    { key: '3', top: 16, height: 1, left: 6, label: '333', cursor: true, checked: undefined, free: true },
+  ]);
+});
+
+test('Claude Code 2.1.340: with the cursor elsewhere, the free-text option last in the menu is known by its placeholder', () => {
+  assert.deepEqual(options('2.1.340-question-free-last'), [
+    { key: '1', top: 7, height: 5, left: 6, label: 'La reviso yo', cursor: true, checked: undefined, free: false },
+    { key: '2', top: 12, height: 4, left: 6, label: 'La doy por buena', cursor: false, checked: undefined, free: false },
+    { key: '3', top: 16, height: 1, left: 6, label: 'Type something.', cursor: false, checked: undefined, free: true },
+  ]);
+});
+
+test('an option with a blank label (a faint placeholder) is free text, last in the menu too', () => {
+  const menu = choiceMenu(['¿Qué color?', '', '❯ 1. Rojo', '  2. Verde', '  3. ', '', 'Enter to submit · Esc to cancel']);
+  assert.deepEqual(menu?.options.map((o) => o.free), [false, false, true]);
+});
+
 test('a numbered list with no cursor is no menu', () => {
   assert.equal(choiceMenu(['Pasos:', '', '1. Instalar', '2. Configurar', '3. Arrancar']), null);
   assert.equal(parseChoices('Pasos:\n\n1. Instalar\n2. Configurar\n3. Arrancar'), null);

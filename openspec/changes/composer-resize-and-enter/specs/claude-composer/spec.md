@@ -125,3 +125,56 @@ On a computer, with the composer focused: Enter SHALL send, Shift+Enter SHALL ad
 - **GIVEN** a computer with the composer empty over Claude Code's input box
 - **WHEN** the owner holds Enter down
 - **THEN** Claude Code receives one Enter and the composer stays empty, with no new lines
+
+### Requirement: The composer covers a question's free-text option
+
+When the cursor of a choice menu is on an option that takes text («Type something.»), also when it is the menu's last option with no rule or «Chat about this» under it, the composer SHALL cover that option's text, under the same conditions as over the box, starting with the option's text when it holds some and with the answer's draft otherwise. Sending SHALL empty the option, type the composer's text into it and, in a single-choice question, press Enter, which picks it; in a multiple-choice question only the text, which checks it.
+
+#### Scenario: Typing an answer on a phone
+
+- **GIVEN** a phone and Claude Code asking «¿Cuál es tu color favorito?» with «4. Type something.»
+- **WHEN** the owner taps «4. Type something.», writes «morado oscuro» in the composer and taps its send button
+- **THEN** Claude Code takes «morado oscuro» as the answer and goes on
+
+#### Scenario: Free text in a multiple-choice question
+
+- **GIVEN** Claude Code asking «¿Qué frutas te gustan?» with its cursor on «4. [ ] Type something»
+- **WHEN** the owner writes «kiwi» in the composer and sends it
+- **THEN** the option reads «4. [✔] kiwi», nothing else is pressed, and the composer over it holds «kiwi»
+
+#### Scenario: Editing an answer typed before
+
+- **GIVEN** Claude Code asking «¿Cuál es tu color favorito?» whose option 4 already holds «morado», typed on the terminal
+- **WHEN** the owner moves the cursor to option 4, the composer shows holding «morado», and the owner changes it to «morado oscuro» and sends it
+- **THEN** the option is emptied before the paste and Claude Code takes «morado oscuro», not «moradomorado oscuro», as the answer
+
+#### Scenario: The option cannot be emptied
+
+- **GIVEN** the composer over option 4, which holds «morado», with «morado oscuro» written
+- **WHEN** the owner sends it and the option still holds text a second after the panel tried to empty it
+- **THEN** nothing is pasted, the panel says the answer could not be replaced, and the composer keeps «morado oscuro»
+
+#### Scenario: From «Chat about this» to the free-text option
+
+- **GIVEN** Claude Code asking «¿Qué frutas?» with «3. [ ] Type something», its row «Submit», and its cursor on «4. Chat about this»
+- **WHEN** the owner taps «3. [ ] Type something»
+- **THEN** the cursor moves to option 3, past the row «Submit», and the composer covers it
+
+#### Scenario: The cursor leaves the option
+
+- **GIVEN** the composer over «4. Type something.» holding «mor»
+- **WHEN** the owner presses ↑ on the key bar
+- **THEN** the cursor moves to option 3, the composer hides, and «mor» comes back when the cursor returns to the empty option
+
+#### Scenario: A free-text option last in the menu
+
+- **GIVEN** a phone and Claude Code asking a question with «1. La reviso yo», «2. La doy por buena» and «3. Type something.» last, nothing under it but the footer, and its cursor on option 3 holding «333»
+- **WHEN** the panel reads the screen
+- **THEN** the composer covers option 3 holding «333», and a tap on it types nothing into the pane
+
+#### Scenario: Tapping a free-text option last in the menu
+
+- **GIVEN** the same question with its cursor on option 1 and option 3 showing its faint «Type something.»
+- **WHEN** the owner taps option 3
+- **THEN** the cursor moves to option 3 without typing «3», and the composer covers it
+

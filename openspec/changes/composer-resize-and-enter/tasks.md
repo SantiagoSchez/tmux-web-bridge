@@ -27,7 +27,7 @@
   - The tests of 3.6 failed before `lineBreakMark` and `lineBreakAction` existed, and each of ten branch inversions makes one fail.
 - [x] 3.8 Commit the fix with `/ka:commit`.
 
-## 4. The composer unseen while it waits for its box
+## 4. The composer unseen while it waits for its box, and a free-text option last in the menu
 
 - [x] 4.1 Add `waiting` to `ComposerPlace` (design D1): the holding branch of `detect` in `web/src/components/TerminalView.tsx` sets it with the clamped `y`; a place from a found box or option leaves it unset; `Composer.tsx` draws a waiting place with `opacity: 0` and `pointer-events: none`, with the textarea still mounted and focused. `pnpm --filter web typecheck` passes.
 - [x] 4.2 Check by hand against the isolated hub, with the test tmux wrapper delaying `list-panes` and `list-windows` by 2 s (a machine over SSH) and a `claude`-named script that draws a question with a free-text option, cut short («↑ N more lines») at small heights and drawn again on SIGWINCH: with the composer over the option, shrink the viewport (the keyboard coming up) and type; the composer is not seen on the last row nor elsewhere until the hub reports the new size, then shows over the option holding what was typed. Also: grow the viewport back, and scroll the terminal back during the wait. Run the same steps on the code before 4.1 and record that the composer showed on the last row there. Record the results here.
@@ -37,6 +37,12 @@
   - Keyboard down (480 → 860 px, 42 rows): unseen from 0.4 s to 2.4 s, then over «❯ 4.» on row 38 with the text.
   - Scrolled back by a finger swipe during the wait: unseen until the hold ends at 3.4 s, then hidden while scrolled back; «Ir al final» shows it over «❯ 4.» with the text kept.
 - [x] 4.3 Commit the group with `/ka:commit` once `pnpm --filter web typecheck` and `pnpm --filter server test` pass.
+- [x] 4.4 Owner's trial of PR #181 (design D4): add to `server/src/fixtures/composer/` two screens of a question whose free-text option is last, rebuilt from the owner's phone capture of Claude Code 2.1.340 (cursor on option 3 holding «333» under a cut-short question, footer «Enter to submit · ctrl+g to edit in Vim · Esc to cancel»; cursor on option 1 with option 3 showing «Type something.»), and write first the failing tests in `server/src/choices.test.ts` and `server/src/composer.test.ts`: option 3 is free text in both; an option with a blank label is free text; `composerShows` covers it with «333»; a permission's last option and an ordinary option under the cursor are not free text.
+- [x] 4.5 In `shared/choices.ts`, mark an option free text also when its label is blank or the placeholder «Type something» (with or without a period), or when it has the cursor and a row under the menu offers «ctrl+g to edit in Vim». `pnpm --filter server test` passes, and each new condition makes a test fail when removed.
+  - The four new tests failed only on `free` before the change; each of five removals of the new conditions (placeholder, blank label, cursor with the hint) makes one fail. `pnpm --filter server test`: 1090 pass.
+- [x] 4.6 Check by hand in the touch panel against the isolated hub, the fake `claude` drawing that question: the composer covers option 3 with its text, a tap on the option types nothing into the pane, and a tap on option 3 with the cursor on option 1 moves the cursor there (arrows, not «3»). Record the results here.
+  - Fake `claude` drawing the 2.1.340 question: with the cursor on option 1, a tap on «3. Type something.» sends two ↓ and no «3»; with the cursor on option 3 holding «333», the composer shows over it holding «333», option 3 has no tap area, and two taps on the composer send nothing to the pane and keep its focus.
+- [x] 4.7 Commit with `/ka:commit`.
 
 ## 5. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
@@ -80,7 +86,8 @@
 ## 10. Human review
 <!-- ka-step: 9 -->
 
-- [ ] 10.1 Run the before-human-review action `Deploy the branch on the hub` (`ka scope` says whether it applies).
+- [x] 10.1 Run the before-human-review action `Deploy the branch on the hub` (`ka scope` says whether it applies).
+  - at be96ed9: deployed on the hub on the owner's yes (deploy run 48369853942, success); before the trial the hub ran v1.42.0.
 - [ ] 10.2 Ask the owner, with `AskUserQuestion`, who reviews the pull request, and record the answer here; wait for the approval or record that they take it as good.
   - Owner check on a real phone (from the adversarial review's R1-01): Intro while Gboard or the Samsung keyboard is still composing a word sends the whole text, with no new line and no word written back after the send; and the composer while the keyboard opens or closes over SSH.
 

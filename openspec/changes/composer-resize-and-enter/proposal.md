@@ -12,6 +12,7 @@ Separately, Enter on the phone's keyboard adds a new line in the composer, and s
 
 - While the composer waits for its box after a resize, it keeps its text, the focus and the keyboard, but is not drawn: it shows again over the box, or over the question's free-text option, once it is found at its new place. It never shows over other text meanwhile, also when the terminal is scrolled back during the wait. A box read holding text still makes it step aside at once, and after the 3 seconds it hides as today.
 - Enter in the composer follows the same rules on every device: with text it sends, with the composer empty it goes to Claude Code, Shift+Enter adds a new line, Alt+Enter pastes without Enter. The phone keyboard's Enter key shows the send icon. An Enter the phone keyboard delivers while it is still composing a word sends too. Pasted text keeps its line breaks.
+- A question whose free-text option is its last option, with no rule and no «Chat about this» under it (as Claude Code draws a question it asks itself), has its free-text option recognised: the composer covers it when the cursor is on it, and a tap on it never types its number into it. Found in the owner's trial of the branch: the composer did not show over such an option, and each tap on it typed «3».
 
 No contract changes: no API payload, websocket message, stored data or environment variable changes.
 

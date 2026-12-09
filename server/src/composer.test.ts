@@ -487,6 +487,13 @@ test('the composer covers a question\'s empty free-text option under the cursor,
   });
 });
 
+test('Claude Code 2.1.340: the composer covers a free-text option last in the menu, holding its text', () => {
+  const box = composerShows({ ...claude, rows: screen('2.1.340-question-free-last-typed') });
+  assert.deepEqual(box && { top: box.top, text: box.text, multi: box.answer?.multi }, { top: 16, text: '333', multi: false });
+  // With the cursor on an ordinary option, it does not show.
+  assert.equal(composerShows({ ...claude, rows: screen('2.1.340-question-free-last') }), null);
+});
+
 test('over a free-text option holding an answer, the composer takes its text', () => {
   const text = (name: string) => {
     const box = composerShows({ ...claude, rows: screen(name) });
