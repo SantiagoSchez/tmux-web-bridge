@@ -3,5 +3,6 @@
   "scope": "web",
   "description": "Corregida la app instalada en el móvil, que seguía mostrando una versión antigua del panel después de actualizar el servidor central: ahora el servidor no deja que el navegador guarde la página del panel, y el panel se recarga solo con la versión nueva, al abrirlo o al pasar a segundo plano, nunca con un fichero sin guardar. Un móvil que ya muestra una versión antigua necesita borrar una vez los archivos en caché de Chrome (Chrome › Ajustes › Privacidad y seguridad › Borrar datos de navegación › Archivos e imágenes almacenados en caché); borrar la caché de la app en los ajustes de Android no basta",
   "issue": "176",
-  "breaking": false
+  "breaking": false,
+  "pr": "178"
 }

@@ -75,7 +75,7 @@
   - Focus in a field with the composer's class (`.composer-input`, created by hand: no Claude Code runs on the test machine), page to the background: reloaded.
   - Two false starts, recorded so they are not read as failures: a stray click on «Ajustes» closed the dialog in the first run, and a click on «Cancelar» did not reach the button (out of view in headless), so the dialog stayed open and correctly held the reload.
 - [x] 8.2.4 Run `/opsx:verify` and commit the fix with `/ka:commit`.
-- [ ] 8.3 Open the pull request with `/ka:commit --pr`.
+- [x] 8.3 Open the pull request with `/ka:commit --pr`.
 - [ ] 8.4 Run `/ka:review-pr` in rounds, recording each with `ka review-rounds record <file> --pr <number>`, until `ka review-rounds gate` passes and the pending suggestions have gone through `ka-evaluator`.
 
 ## 9. Update the feature catalogue
