@@ -117,12 +117,14 @@
 
 - [x] 10.1 Run the before-human-review action `Deploy the branch on the hub` (`ka scope` says whether it applies).
   - at 162513c: the owner said yes; deploy run 48298109608 succeeded, so the hub runs the branch. Before the trial it ran `v1.41.0`.
-- [ ] 10.2 Ask the owner, with `AskUserQuestion`, who reviews the pull request, and record the answer here; wait for the approval or record that the owner takes it as good.
+- [x] 10.2 Ask the owner, with `AskUserQuestion`, who reviews the pull request, and record the answer here; wait for the approval or record that the owner takes it as good.
+  - The owner takes it as good without a manual review (2026-12-09).
 
 ## 11. features-check before the archive
 <!-- ka-step: 10 -->
 
-- [ ] 11.1 Run `ka features-check --strict` as the last task before `/opsx:archive` and verify it exits 0.
+- [x] 11.1 Run `ka features-check --strict` as the last task before `/opsx:archive` and verify it exits 0.
+  - Exit 0: 357 sections verified.
 
 ## Workflow follow-up
 

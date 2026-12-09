@@ -88,7 +88,7 @@ The explorer SHALL hide the folders and files whose name starts with `.` until �
 
 ### Requirement: The selected file shows its preview
 
-Tapping a file in the explorer SHALL select it and show its preview next to the list: to the right of the list when the explorer is at least 720 px wide (its tab on a computer), below the list when it is narrower (the phone, and the folder pickers of Ajustes and «Nueva carpeta» on any screen). The preview SHALL show what the file's tab shows for that kind of file. In the explorer's tab the preview SHALL have an «Abrir» button; the folder pickers' preview SHALL have none.
+Tapping a file in the explorer SHALL select it and show its preview next to the list: to the right of the list when the explorer is at least 720 px wide (its tab on a computer), below the list when it is narrower (the phone, and the folder pickers of Ajustes and «Otra carpeta» on any screen). The preview SHALL show what the file's tab shows for that kind of file. In the explorer's tab the preview SHALL have an «Abrir» button; the folder pickers' preview SHALL have none.
 
 #### Scenario: Preview on the phone
 
@@ -157,7 +157,7 @@ When the file viewer is asked to open a path that is a folder of the machine, it
 
 ### Requirement: The folder pickers browse with the explorer
 
-Ajustes › Carpetas and «Nueva carpeta» SHALL browse the machine with the file explorer, files and preview included. Their confirming button SHALL use the folder the explorer shows, never a selected file. While a picker's explorer shows a preview, the phone's back button and Escape SHALL close the preview first, and the next press SHALL do what it does with no preview: close «Nueva carpeta», or leave Ajustes › Carpetas.
+Ajustes › Carpetas and «Otra carpeta» SHALL browse the machine with the file explorer, files and preview included. Their confirming buttons (in «Otra carpeta», «Abrir esta» and «Nueva aquí…») SHALL use the folder the explorer shows, never a selected file. While a picker's explorer shows a preview, the phone's back button and Escape SHALL close the preview first, and the next press SHALL do what it does with no preview: close «Otra carpeta», or leave Ajustes › Carpetas.
 
 #### Scenario: Adding a folder in Ajustes › Carpetas
 
@@ -167,21 +167,27 @@ Ajustes › Carpetas and «Nueva carpeta» SHALL browse the machine with the fil
 
 #### Scenario: Files in «Nueva carpeta»
 
-- **GIVEN** «Nueva carpeta» browsing a folder that holds files
+- **GIVEN** «Otra carpeta» browsing a folder that holds files
 - **WHEN** the user looks at the list and taps one of the files
 - **THEN** the files are listed with their sizes and the one tapped is previewed
 
 #### Scenario: Opening a file from a picker
 
-- **GIVEN** «Nueva carpeta» browsing `~/projects` with `notes.md` selected
+- **GIVEN** «Otra carpeta» browsing `~/projects` with `notes.md` selected
 - **WHEN** the user looks at its preview
-- **THEN** it shows `notes.md` with no «Abrir», and «Nueva carpeta» stays on `~/projects`
+- **THEN** it shows `notes.md` with no «Abrir», and «Otra carpeta» stays on `~/projects`
 
 #### Scenario: Back in a picker with a preview open
 
-- **GIVEN** «Nueva carpeta» on a phone, browsing `~/projects` with `notes.md` selected and its preview shown
+- **GIVEN** «Otra carpeta» on a phone, browsing `~/projects` with `notes.md` selected and its preview shown
 - **WHEN** the user presses the phone's back button twice
-- **THEN** the first press closes the preview and leaves «Nueva carpeta» on `~/projects`, and the second closes «Nueva carpeta»
+- **THEN** the first press closes the preview and leaves «Otra carpeta» on `~/projects`, and the second closes «Otra carpeta»
+
+#### Scenario: Making a folder from a picker with a file selected
+
+- **GIVEN** «Otra carpeta» browsing `~/projects` with `notes.md` selected
+- **WHEN** the user presses «Nueva aquí…»
+- **THEN** the name step asks for a new folder inside `~/projects`
 
 ### Requirement: The preview closes
 
