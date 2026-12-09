@@ -6,8 +6,7 @@
 //      2. Yes, and don't ask again for this command
 //      3. No, and tell Claude what to do differently (esc)
 //
-// Shared by the web app (the areas over the options, the composer) and the hub (notification actions).
-// Plain functions: imported at runtime by both sides.
+// Read by the hub for the notifications' answer buttons (POST /api/respond). Plain functions.
 
 export interface Choice {
   key: string; // the digit that selects it
@@ -40,42 +39,25 @@ function hash(s: string): string {
 }
 
 /** One option of a choice menu on a pane's rows. */
-export interface MenuOption {
-  /** The digit that picks it. */
+interface Found {
+  /** The number that picks it, and its digits. */
+  n: number;
   key: string;
   /** Its first row. */
   top: number;
   /** Its rows: its first one, and its description or its wrapped text. */
   height: number;
-  /** The column its label starts at, after the number and a checkbox. */
-  left: number;
-  /** The text of its first row after the number and a checkbox; empty for a free-text option whose placeholder is blank. */
-  label: string;
+  /** What follows the number, checkbox included. */
+  text: string;
   /** The cursor (`❯`) is on it. */
   cursor: boolean;
-  /** In a multiple-choice question, whether its box is checked; undefined in any other menu. */
-  checked?: boolean;
-  /** The option the owner writes an answer in («Type something»): the last one before the rule that sets off «Chat about this». */
-  free: boolean;
 }
 
-/** A choice menu on a pane's rows, as the panel lays its areas over it. */
-export interface ChoiceMenu {
-  options: MenuOption[];
-  /** The row `Submit` (or `Next`) of a multiple-choice question, or null. */
-  submit: number | null;
-  /** The cursor is on that row (↑ and ↓ stop on it), so on no option. */
-  submitCursor: boolean;
-}
-
-interface Found extends MenuOption {
-  n: number;
-  /** What follows the number, checkbox included, as the hub's notifications read it. */
-  text: string;
-}
-
-/** The menu among the last `bottomLines` rows that are not blank: its options and the rows around them. */
-function findMenu(rows: string[], bottomLines: number): { options: Found[]; submit: number | null; submitCursor: boolean } | null {
+/**
+ * The options of the menu among the last `bottomLines` rows that are not blank, or null. A menu has
+ * a cursor, on an option or on the row `Submit` (or `Next`) of a multiple-choice question.
+ */
+function findMenu(rows: string[], bottomLines: number): Found[] | null {
   const lines = rows.map((l) => l.replace(/\s*[│┃|]\s*$/, ''));
   let end = lines.length;
   while (end && !lines[end - 1].trim()) end--;
@@ -91,18 +73,7 @@ function findMenu(rows: string[], bottomLines: number): { options: Found[]; subm
       if (OPTION.test(next) || RULE.test(next) || SUBMIT.test(next) || !CONTINUES.test(next)) break;
       height++;
     }
-    found.push({
-      n: Number(m[3]),
-      key: m[3],
-      top: i,
-      height,
-      left: lines[i].length - m[5].length,
-      label: m[5].trim(),
-      text: `${m[4] ?? ''}${m[5]}`.trim(),
-      cursor: !!m[2],
-      checked: m[4] ? m[4][1] !== ' ' : undefined,
-      free: false,
-    });
+    found.push({ n: Number(m[3]), key: m[3], top: i, height, text: `${m[4] ?? ''}${m[5]}`.trim(), cursor: !!m[2] });
   }
 
   // The last run 1, 2, 3... with at most 3 rows between an option's last row and the next option.
@@ -120,92 +91,23 @@ function findMenu(rows: string[], bottomLines: number): { options: Found[]; subm
   }
   if (best.length < 2) return null;
 
+  // The row that moves on sits between the options, or right under the last one.
   let submit: number | null = null;
   best.forEach((o, k) => {
     const until = k + 1 < best.length ? best[k + 1].top : Math.min(end, o.top + o.height + 2);
-    for (let r = o.top + o.height; r < until; r++) {
-      if (RULE.test(lines[r]) && k + 1 < best.length) o.free = true;
-      if (SUBMIT.test(lines[r])) submit = r;
-    }
+    for (let r = o.top + o.height; r < until; r++) if (SUBMIT.test(lines[r])) submit = r;
   });
   const submitCursor = submit !== null && /^\s*(?:❯|›|>)/.test(lines[submit]);
-  // A menu has a cursor, on an option or on the row that moves on; a numbered list in Claude's prose does not.
+  // A numbered list in Claude's prose has no cursor.
   if (!submitCursor && !best.some((o) => o.cursor)) return null;
-  return { options: best, submit, submitCursor };
-}
-
-/** The choice menu on a pane's rows (the cells written faint already blank), with where each option sits, or null. */
-export function choiceMenu(rows: string[], bottomLines = 24): ChoiceMenu | null {
-  const menu = findMenu(rows, bottomLines);
-  if (!menu) return null;
-  return { options: menu.options.map(({ n: _n, text: _text, ...o }) => o), submit: menu.submit, submitCursor: menu.submitCursor };
-}
-
-/**
- * The arrows that move a menu's cursor to its option at `index`: ↓ or ↑ once per stop between, the
- * row `Submit` (or `Next`) being one, between the free-text option and the rule.
- */
-export function arrowsTo(menu: ChoiceMenu, index: number): string {
-  const stops = menu.options.map((o) => o.top);
-  if (menu.submit !== null) stops.push(menu.submit);
-  stops.sort((a, b) => a - b);
-  const from = stops.indexOf(menu.submitCursor ? (menu.submit as number) : (menu.options.find((o) => o.cursor)?.top ?? -1));
-  const to = stops.indexOf(menu.options[index].top);
-  if (from < 0 || to < 0) return '';
-  return to > from ? '\x1b[B'.repeat(to - from) : '\x1b[A'.repeat(from - to);
-}
-
-/** One part of a question of several, on its tabs row. */
-export interface QuestionTab {
-  /** Its columns, from `left` up to `right` (not included): its mark and label with a space on each side. */
-  left: number;
-  right: number;
-  /** Its header, without the mark before it (`☐`, `☒`, `✔`). */
-  label: string;
-  /** It is the part on screen. */
-  current: boolean;
-}
-
-/** The tabs row of a question of several parts: `←  ☐ Color  ☐ Frutas  ✔ Submit  →`. */
-export interface QuestionTabs {
-  /** The columns of `←` (the part before) and `→` (the part after). */
-  back: number;
-  forward: number;
-  tabs: QuestionTab[];
-}
-
-/**
- * The tabs on a question's tabs row, or null when the row is not one. Claude Code draws the part on
- * screen with a background colour, which the row's text does not hold: `highlighted` says, for a
- * column, whether its cell has one.
- */
-export function questionTabs(row: string, highlighted: (col: number) => boolean): QuestionTabs | null {
-  const text = row.trimEnd();
-  const back = text.indexOf('←');
-  if (back < 0 || text.slice(0, back).trim() || !text.endsWith('→')) return null;
-  const forward = text.length - 1;
-  const tabs: QuestionTab[] = [];
-  // The tabs are set apart by two spaces or more.
-  const part = /\S+(?: \S+)*/g;
-  const inner = text.slice(back + 1, forward);
-  for (let m = part.exec(inner); m; m = part.exec(inner)) {
-    const start = back + 1 + m.index;
-    const end = start + m[0].length;
-    const left = start - 1;
-    const right = end + 1;
-    let current = false;
-    for (let c = left; c < right && !current; c++) current = highlighted(c);
-    tabs.push({ left, right, label: m[0].replace(/^[☐☒✔✓]\s+/, ''), current });
-  }
-  return tabs.length ? { back, forward, tabs } : null;
+  return best;
 }
 
 /** The choice menu at the bottom of a pane's screen, or null if there is none. */
 export function parseChoices(screen: string, bottomLines = 24): ChoicePrompt | null {
   const rows = screen.replace(ANSI, '').split('\n');
-  const menu = findMenu(rows, bottomLines);
-  if (!menu) return null;
-  const best = menu.options;
+  const best = findMenu(rows, bottomLines);
+  if (!best) return null;
   const lines = rows.map((l) => l.replace(BOX, ''));
 
   let question: string | undefined;

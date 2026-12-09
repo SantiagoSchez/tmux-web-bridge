@@ -6,9 +6,9 @@ When the panel's terminal takes the keyboard focus on its own, so that the owner
 
 ## Requirements
 
-### Requirement: Opening a window gives the terminal the focus on a computer
+### Requirement: Opening a window on a computer gives its terminal the focus
 
-On a computer, whenever the panel opens a window, from any of the places that open one (the list of spaces and windows, its cards, the rail, the grid, the search, the activity, the usage limits bar, the pane tabs, the number shortcuts or a window just created), the terminal SHALL take the keyboard focus, so that the next key typed reaches tmux. When the window's composer shows (see the `claude-composer` capability), the composer SHALL take the focus instead, so that the next key typed goes into it. This SHALL hold for a window of the space already shown as well as for one of another space.
+On a computer, whenever the panel opens a window, from any of the places that open one (the list of spaces and windows, its cards, the rail, the grid, the search, the activity, the usage limits bar, the pane tabs, the number shortcuts or a window just created), the terminal SHALL take the keyboard focus, so that the next key typed reaches tmux. This SHALL hold for a window of the space already shown as well as for one of another space.
 
 #### Scenario: Another window of the same space
 
@@ -28,11 +28,11 @@ On a computer, whenever the panel opens a window, from any of the places that op
 - **WHEN** the owner picks window 2 «shell» of «Local · demo» and presses Enter
 - **THEN** the search closes, the panel shows that window and the next key typed reaches its pane
 
-#### Scenario: A window whose composer shows
+#### Scenario: A window where Claude Code waits
 
 - **GIVEN** the panel on a computer showing window 2 «shell» of «Local · demo», and window 1 «claude» with Claude Code waiting for a message
 - **WHEN** the owner clicks window 1 «claude» in the list
-- **THEN** the panel shows that window, its composer covers Claude Code's input box and the next letter typed appears in the composer
+- **THEN** the panel shows that window, nothing covers Claude Code's input box and the next letter typed appears in that box
 
 ### Requirement: An open sheet or dialog keeps the focus when a window opens
 
@@ -44,9 +44,9 @@ On a computer, when a window opens while a sheet or a dialog of the panel is ope
 - **WHEN** the window appears and the panel opens it
 - **THEN** the panel shows that window behind «Ajustes» and the next key typed reaches the field of «Ajustes»
 
-### Requirement: Clicking the window already open gives its terminal the focus
+### Requirement: Clicking the window already open gives the focus back to its terminal
 
-On a computer, clicking the window the panel already shows, from any place that opens a window, or pressing its number shortcut (Ctrl+1…9), SHALL give the focus back to its terminal, or to its composer when it shows, without reloading the window or changing its selected pane.
+On a computer, clicking the window the panel already shows, from any place that opens a window, or pressing its number shortcut (Ctrl+1…9), SHALL give the focus back to its terminal, without reloading the window or changing its selected pane.
 
 #### Scenario: Back to the terminal from the list
 
@@ -60,11 +60,11 @@ On a computer, clicking the window the panel already shows, from any place that 
 - **WHEN** the owner presses Ctrl+2
 - **THEN** the terminal keeps what it shows, the second pane stays selected and the next key typed reaches it
 
-#### Scenario: Back to the composer
+#### Scenario: Back to Claude Code's input box
 
-- **GIVEN** the panel on a computer showing window 1 «claude» with its composer, after the owner clicked a button of the list
+- **GIVEN** the panel on a computer showing window 1 «claude», where Claude Code waits with «revisa» typed in its input box, after the owner clicked a button of the list
 - **WHEN** the owner presses Ctrl+1
-- **THEN** the composer keeps what it holds and the next letter typed appears in it
+- **THEN** Claude Code's input box keeps «revisa» and the next letter typed appears in it
 
 ### Requirement: Opening a window leaves the on-screen keyboard as it was on a touch device
 

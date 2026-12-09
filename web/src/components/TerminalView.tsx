@@ -15,9 +15,8 @@ import type { ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import type { ClaudeImageResult, HostInfo, PaneInfo, SessionInfo, TrelloCardUrl, WindowInfo } from '../../../shared/types';
 import { cleanCopy } from '../../../shared/copy';
-import { arrowsTo, questionTabs } from '../../../shared/choices';
-import { CEDE_HOLD_MS, type InputBox, RESIZE_HOLD_MS, composerHides, composerRecheckMs, composerShows, composerYields, ctrlSeq, endsPrefixHold, findInputBox, markerSpans, markerView, type Removal, type RemovalScreen, removalStep, startRemoval, tappableMenu } from '../../../shared/composer';
-import { paneAt, runsClaudeCode, terminalActions, windowFits, windowSize } from '../../../shared/panes';
+import { findInputBox } from '../../../shared/claude-box';
+import { paneAt, runsClaudeCode, terminalActions } from '../../../shared/panes';
 import { hyperlinkTarget } from '../../../shared/paths';
 import { AT_END, scrollBack } from '../../../shared/scroll-back';
 import { clickReport, tapAction } from '../../../shared/tap';
@@ -32,8 +31,6 @@ import type { FileOrigin } from '../windowTabs';
 import { appearance, TERM_THEMES } from '../theme';
 import { CONNECT_TIMEOUT_MS, hub, PROBE_MS } from '../ws';
 import { AttachButton } from './Attach';
-import { type AreaBox, ChoiceAreas, type ChoiceAreasState } from './ChoiceAreas';
-import { Composer, type ComposerPlace } from './Composer';
 import { MicButton } from './Mic';
 import { IconClose, IconEnd, IconPageDown, IconPageUp } from './icons';
 
@@ -78,10 +75,6 @@ type Mod = 'ctrl' | 'alt';
 const ENTER_DELAY_MS = 80;
 /** A new line without sending (Ctrl+J), what Ghostty's shift+enter sends: Claude Code breaks the line. */
 const NEWLINE = '\n';
-/** The longest the composer covers Claude Code's box while its send waits for the hub. */
-const SEND_COVER_MS = 5000;
-/** After the hub pressed Enter, the longest the composer covers the box while Claude Code empties it. */
-const SENT_COVER_MS = 1000;
 
 /** The path of the image Claude Code saved for `[Image #N]` in a pane, asked to the hub. */
 function imagePath(at: FileOrigin, n: number): Promise<string> {
@@ -428,6 +421,33 @@ type Range = [number, number];
 
 function screenRect(el: HTMLElement): DOMRect {
   return ((el.querySelector('.xterm-screen') as HTMLElement | null) ?? el).getBoundingClientRect();
+}
+
+/**
+ * Where Claude Code's input box is on the screen, its rules included, in rows and columns of the screen,
+ * or null: on a touch device a tap outside it while typing on the terminal clicks (tapAction). Read from
+ * the pane's cells as they are now, the faint ones (an empty box's placeholder) blank; null for a pane
+ * that does not run Claude Code, and while xterm is scrolled into its own scrollback, where the screen
+ * is not where the panes are.
+ */
+function claudeBoxAt(term: Terminal, pane: PaneInfo): { top: number; bottom: number; left: number; right: number } | null {
+  if (!runsClaudeCode(pane)) return null;
+  const buf = term.buffer.active;
+  if (buf.viewportY !== buf.baseY) return null;
+  const rows: string[] = [];
+  const cell = buf.getNullCell();
+  for (let r = pane.top; r < pane.top + pane.height; r++) {
+    const line = buf.getLine(buf.baseY + r);
+    let row = '';
+    for (let c = pane.left; c < pane.left + pane.width; c++) {
+      const got = line?.getCell(c, cell);
+      if (!got || got.getWidth() === 0) continue;
+      row += got.isDim() ? ' ' : got.getChars() || ' ';
+    }
+    rows.push(row);
+  }
+  const found = findInputBox(rows);
+  return found && { top: pane.top + found.top - 1, bottom: pane.top + found.top + found.height, left: pane.left, right: pane.left + pane.width - 1 };
 }
 
 /** Buffer cell under a point of the screen, clamped to the visible rows. */
@@ -808,62 +828,12 @@ export function TerminalView({ host, session, window, pane, above }: Props) {
   const sendRaw = (d: string) => {
     if (wsRef.current?.readyState === WebSocket.OPEN) wsRef.current.send(JSON.stringify({ t: 'i', d }));
   };
-  /** The composer's textarea while it shows over Claude Code's box (null otherwise). */
-  const composerInput = useRef<HTMLTextAreaElement>(null);
-  /** The machine and pane the terminal shows (`host\tpane`), "" once this view is gone: where a cede's keys may go. */
-  const openPane = useRef('');
-  openPane.current = `${host.id}\t${pane.id}`;
-  /** The bytes of this machine's tmux prefix, for the terminal's key handler, bound once. */
-  const prefixSeq = useRef('');
-  prefixSeq.current = prefixBytes(host.prefix);
   /**
-   * The keys go to the terminal while the composer shows: after the tmux prefix until Enter or Esc
-   * (`hold`, see endsPrefixHold), after a sticky Ctrl or Alt of the key bar for one key. `back`: the
-   * composer had the keyboard and gets it back after.
-   */
-  const nextKey = useRef<{ back: boolean; hold: boolean } | null>(null);
-  /** A hold lasts: the composer shows dimmed. */
-  const [holding, setHolding] = useState(false);
-  /** Hands the keys to the terminal; from the composer, the terminal (the input proxy on touch) takes the keyboard to translate them. */
-  const armNextKey = (hold: boolean) => {
-    const back = !!composerInput.current && document.activeElement === composerInput.current;
-    const prev = nextKey.current;
-    nextKey.current = { back: back || !!prev?.back, hold: hold || !!prev?.hold };
-    setHolding(nextKey.current.hold);
-    if (back) (isTouch ? input.current : termRef.current)?.focus({ preventScroll: true });
-  };
-  /** The keys are the composer's again; with `refocus`, it takes the keyboard back if it had it. */
-  const releaseKeys = (refocus: boolean) => {
-    const n = nextKey.current;
-    if (!n) return;
-    nextKey.current = null;
-    setHolding(false);
-    if (refocus && n.back) composerInput.current?.focus({ preventScroll: true });
-  };
-  /** Bytes reached the terminal: they use up a single key, and end a hold when they are Enter or Esc. */
-  const keySent = (d: string) => {
-    if (nextKey.current && (!nextKey.current.hold || endsPrefixHold(d))) releaseKeys(true);
-  };
-  /** Bytes from the composer (composerKey): the prefix starts a hold. */
-  const composerTerminal = (seq: string) => {
-    // After the removal of an attachment on its way (D3): a key now would move Claude Code's cursor under its check, or send what it removes.
-    // It goes only once the attachment is gone, and to the pane it was typed for, which the removal's is: otherwise it is dropped.
-    const from = removal.current?.pane;
-    if (from !== undefined) {
-      return void removed().then((gone) => {
-        if (gone && screenSeen.current?.pane === from) composerTerminal(seq);
-      });
-    }
-    sendRaw(seq);
-    if (seq === prefixSeq.current) armNextKey(true);
-  };
-  /**
-   * Opens the phone keyboard on the composer when it shows, else on our input proxy (never on
-   * xterm's own textarea). Still focused after the keyboard was put away, focus() alone would not
-   * bring it back.
+   * Opens the phone keyboard on our input proxy (never on xterm's own textarea). Still focused
+   * after the keyboard was put away, focus() alone would not bring it back.
    */
   const focusInput = () => {
-    const el = (nextKey.current?.hold ? null : composerInput.current) ?? input.current;
+    const el = input.current;
     if (!el) return;
     if (document.activeElement === el) {
       if (keyboardShown() && !keyboardDismissed) return;
@@ -872,19 +842,10 @@ export function TerminalView({ host, session, window, pane, above }: Props) {
     keyboardDismissed = false;
     el.focus({ preventScroll: true });
   };
-  /** Scrolling to read: the keyboard goes away (what was typed is already sent, or kept in the composer). */
+  /** Scrolling to read: the keyboard goes away (what was typed is already sent). */
   const hideKeyboard = () => {
     keyboardDismissed = false;
     input.current?.blur();
-    composerInput.current?.blur();
-  };
-  /**
-   * On a computer, the keyboard for the window: the composer when it shows, else the terminal,
-   * unless a sheet or a dialog has it (see takeFocus).
-   */
-  const giveKeyboard = () => {
-    if (composerInput.current && !isTouch && !document.querySelector('[aria-modal="true"]')) composerInput.current.focus({ preventScroll: true });
-    else takeFocus(termRef.current);
   };
 
   // Terminal lifetime: one per space (the component is keyed by session). It outlives its
@@ -1073,27 +1034,10 @@ export function TerminalView({ host, session, window, pane, above }: Props) {
       // whose paste event uploads an image (WindowView) or types text (xterm), instead of
       // xterm sending ^V, which would read the clipboard of the pane's machine, not this one's.
       if (!isMac && isPasteKey(e)) return false;
-      // A letter typed on the terminal while the composer shows goes into the composer, which takes the keyboard.
-      const composer = composerInput.current;
-      // The prefix typed here while the composer shows: sent, and the keys after it stay with tmux until Enter or Esc.
-      if (composer && ctrlSeq(e) === prefixSeq.current) {
-        e.preventDefault();
-        sendRaw(prefixSeq.current);
-        armNextKey(true);
-        return false;
-      }
-      if (composer && !nextKey.current && e.key.length === 1 && !e.ctrlKey && !e.altKey && !e.metaKey) {
-        e.preventDefault();
-        composer.focus({ preventScroll: true });
-        composer.setRangeText(e.key, composer.selectionStart, composer.selectionEnd, 'end');
-        composer.dispatchEvent(new Event('input', { bubbles: true }));
-        return false;
-      }
       const seq = macShortcut(e);
       if (seq === null) return true;
       e.preventDefault();
       sendRaw(seq);
-      keySent(seq);
       return false;
     });
     const dataSub = term.onData((d) => {
@@ -1103,22 +1047,11 @@ export function TerminalView({ host, session, window, pane, above }: Props) {
         setMods(new Set());
       }
       sendRaw(d);
-      keySent(d);
-    });
-    // Every redraw may move Claude Code's input box, or fill or empty it: the composer follows, once per frame.
-    let frame = 0;
-    const renderSub = term.onRender(() => {
-      if (frame) return;
-      frame = requestAnimationFrame(() => {
-        frame = 0;
-        detectBox.current();
-      });
     });
     const selectionSub = term.onSelectionChange(() => {
       if (!term.hasSelection()) setRange(null);
     });
     const resizeSub = term.onResize(({ cols, rows }) => {
-      resizedAt.current = performance.now();
       // The selection is kept as offsets for the old width.
       term.clearSelection();
       const ws = wsRef.current;
@@ -1148,7 +1081,7 @@ export function TerminalView({ host, session, window, pane, above }: Props) {
           tap: (x, y) => {
             const { col, row } = cellAt(box.current!, term, x, y);
             const link = linkAt(term, col, row);
-            const seen = boxSeen.current;
+            const seen = claudeBoxAt(term, shownPane.current);
             const at = row - term.buffer.active.viewportY;
             const action = tapAction({
               onLink: !!link,
@@ -1185,10 +1118,7 @@ export function TerminalView({ host, session, window, pane, above }: Props) {
     const unbindInput = isTouch
       ? bindInputProxy(
           input.current!,
-          (d) => {
-            sendRaw(d);
-            keySent(d);
-          },
+          sendRaw,
           () => modsRef.current,
           () => setMods(new Set()),
         )
@@ -1203,8 +1133,6 @@ export function TerminalView({ host, session, window, pane, above }: Props) {
       unbindInput();
       clearTimeout(t);
       dataSub.dispose();
-      renderSub.dispose();
-      cancelAnimationFrame(frame);
       selectionSub.dispose();
       resizeSub.dispose();
       releaseWebgl();
@@ -1432,426 +1360,24 @@ export function TerminalView({ host, session, window, pane, above }: Props) {
   // ready for Enter. On a phone the keyboard stays as it was, like with the key buttons.
   const ended = dictationEnded.value;
   useEffect(() => {
-    if (ended?.pane === pane.id && !isTouch) (composerInput.current ?? termRef.current)?.focus();
+    if (ended?.pane === pane.id && !isTouch) termRef.current?.focus();
   }, [ended]);
 
   // The same after a scratchpad note is pasted here (Enter sends it instead of pressing the paste button
   // again), or the quick note closes over it. A window opened, this one again included, asks for
   // whichever terminal is shown (`pane: null`); one of another space is mounted anew and takes the
-  // focus when it is created. The composer, when it shows, takes it instead of the terminal.
+  // focus when it is created.
   const refocus = terminalFocus.value;
   useEffect(() => {
     if (!refocus || isTouch) return;
-    if (refocus.pane === null) giveKeyboard();
-    else if (refocus.pane === pane.id) (composerInput.current ?? termRef.current)?.focus();
+    if (refocus.pane === null) takeFocus(termRef.current);
+    else if (refocus.pane === pane.id) termRef.current?.focus();
   }, [refocus]);
 
-  // The composer: over Claude Code's input box while it is empty (composerShows), found again on every
-  // redraw. It shows once the box has stayed empty for 150 ms and hides once it has been missing for
-  // 100 ms, so the frames of a redraw neither make it flicker nor hide it while the owner types.
-  const [composer, setComposer] = useState<{ place: ComposerPlace; markers: string[]; prompt: string; answer?: { multi: boolean; question: string; text: string } } | null>(null);
-  const composerShown = useRef(false);
-  /** Since when the box has been found empty while the composer was hidden (0: not found). */
-  const emptySince = useRef(0);
-  const settleTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-  /** Since when no empty box has been found while the composer showed (0: found). */
-  const missingSince = useRef(0);
-  /** When the terminal last changed size (performance.now()): tmux's window, as polled, trails it (composerHides). */
-  const resizedAt = useRef(-Infinity);
-  const hideTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const scrolledBack = pane.inMode || scrolledUp > 0;
-  /**
-   * The composer's send on its way (composerSend): until when it covers Claude Code's box, which holds
-   * the text being sent, and whether the hub already pressed Enter. Only for the pane it was sent from.
-   */
-  const sendCover = useRef({ pane: '', until: 0, sent: false });
-  const coverTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-  /**
-   * The composer ceded the box to a menu (composerCeded): until when it stays off the box of that pane
-   * while the box still reads empty. Ended once the box is read holding text (composerYields).
-   */
-  const cedeHold = useRef({ pane: '', until: 0 });
-  const cedeTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-  const hideComposer = () => {
-    emptySince.current = 0;
-    missingSince.current = 0;
-    clearTimeout(settleTimer.current);
-    clearTimeout(hideTimer.current);
-    if (!composerShown.current) return;
-    composerShown.current = false;
-    // The keyboard goes back to the terminal in the same task, so a phone keeps it up.
-    if (document.activeElement === composerInput.current) {
-      if (isTouch) input.current?.focus({ preventScroll: true });
-      else termRef.current?.focus();
-    }
-    setComposer(null);
-  };
-  // The areas over a choice menu's options and a question's tabs (ChoiceAreas), found again on every redraw
-  // under the composer's conditions, whatever the device and its preference «Campo de texto propio».
-  const [areas, setAreas] = useState<ChoiceAreasState | null>(null);
-  const showAreas = (next: ChoiceAreasState | null) => setAreas((prev) => (JSON.stringify(prev) === JSON.stringify(next) ? prev : next));
-  /** Where a choice menu on the pane's rows takes taps, or null; `found`: what the composer covers now. */
-  const areasFor = (term: Terminal, el: HTMLElement, m: HTMLElement, rows: string[], found: InputBox | null): ChoiceAreasState | null => {
-    if (!runsClaudeCode(pane) || pane.inMode || scrolledBack || !windowFits(window, term.cols, term.rows)) return null;
-    const menu = tappableMenu(rows);
-    if (!menu) return null;
-    const r = screenRect(el);
-    const mr = m.getBoundingClientRect();
-    const cw = r.width / term.cols;
-    const ch = r.height / term.rows;
-    const at = (top: number, height: number, left = 0, right = pane.width): AreaBox => ({
-      x: r.left - mr.left + (pane.left + left) * cw,
-      y: r.top - mr.top + (pane.top + top) * ch,
-      w: (right - left) * cw,
-      h: height * ch,
-    });
-    const cursor = menu.options.findIndex((o) => o.cursor);
-    const onFree = menu.options[cursor]?.free ?? false;
-    // On the free-text option a digit or Tab would be typed into it (or, holding text, do nothing): ↑ leaves it first.
-    const leave = onFree ? '\x1b[A' : '';
-    const leaveText = onFree && menu.options[cursor].label !== '' ? '\x1b[A' : '';
-    const options = menu.options
-      // The option the composer covers takes the composer's taps.
-      .filter((o) => !(found?.answer && o.cursor))
-      .map((o) => {
-        // The free-text option is reached with the arrows: its digit, with the cursor on it, would be typed in.
-        const seq = o.free ? arrowsTo(menu, menu.options.indexOf(o)) : leave + o.key;
-        return { ...at(o.top, o.height), label: o.label ? `${o.key}. ${o.label.replace(/\s+✔$/, '')}` : `${o.key}. Escribir una respuesta`, seq, free: o.free };
-      });
-    const submit = menu.submit === null ? null : { ...at(menu.submit, 1), label: rows[menu.submit].trim(), seq: `${leaveText}\t` };
-    let tabs: ChoiceAreasState['tabs'] = [];
-    let back: ChoiceAreasState['back'] = null;
-    let forward: ChoiceAreasState['forward'] = null;
-    const buf = term.buffer.active;
-    const cell = buf.getNullCell();
-    // The tabs row is above the question, which a review of the answers makes long; the rule over it ends the search.
-    for (let t = menu.options[0].top - 1; t >= Math.max(0, menu.options[0].top - 16); t--) {
-      if (/^─{10,}/.test(rows[t])) break;
-      const line = buf.getLine(buf.baseY + pane.top + t);
-      const read = questionTabs(rows[t], (col) => {
-        const got = line?.getCell(pane.left + col, cell);
-        return !!got && !got.isBgDefault();
-      });
-      if (!read) continue;
-      const now = read.tabs.findIndex((x) => x.current);
-      if (now >= 0)
-        tabs = read.tabs.flatMap((x, i) =>
-          x.current ? [] : [{ ...at(t, 1, x.left, x.right), label: `Pregunta «${x.label}»`, seq: leaveText + (i > now ? '\t'.repeat(i - now) : '\x1b[Z'.repeat(now - i)) }],
-        );
-      back = { ...at(t, 1, read.back, read.back + 2), label: 'Pregunta anterior', seq: `${leaveText}\x1b[Z` };
-      forward = { ...at(t, 1, read.forward - 1, pane.width), label: 'Pregunta siguiente', seq: `${leaveText}\t` };
-      break;
-    }
-    return { options, submit, tabs, back, forward };
-  };
-  /**
-   * A tap on an area. On a computer the keyboard goes back to the terminal, as a click on it would give
-   * it; on a phone only a tap on the free-text option brings the keyboard up, on the terminal's input,
-   * within the tap. The composer appearing over the option takes it from there.
-   */
-  const pressArea = (seq: string, free: boolean) => {
-    if (!isTouch) termRef.current?.focus();
-    else if (free) input.current?.focus({ preventScroll: true });
-    if (seq) sendRaw(seq);
-  };
-  /** The composer waiting for its free-text option to read empty (clearAnswer). */
-  const answerWait = useRef<((empty: boolean) => void) | null>(null);
-  /**
-   * Empties the free-text option holding `text` on `rows` rows: Ctrl+E and Ctrl+U empty the row the
-   * cursor is on, and the Backspaces the rows above (they do nothing once it is empty). True once the
-   * option reads empty, false after a second.
-   */
-  const clearAnswer = (text: string, rows: number) =>
-    new Promise<boolean>((resolve) => {
-      answerWait.current?.(false);
-      const timer = setTimeout(() => {
-        answerWait.current = null;
-        resolve(false);
-      }, 1000);
-      answerWait.current = (empty) => {
-        clearTimeout(timer);
-        answerWait.current = null;
-        resolve(empty);
-      };
-      sendRaw('\x05\x15' + '\x7f'.repeat([...text].length + rows));
-    });
-  const detect = () => {
-    screenSeen.current = null;
-    boxSeen.current = null;
-    const term = termRef.current;
-    const el = box.current;
-    const m = main.current;
-    if (!term || !el || !m) {
-      showAreas(null);
-      return hideComposer();
-    }
-    const buf = term.buffer.active;
-    // xterm scrolled into its own scrollback: the screen is not where the panes are.
-    if (buf.viewportY !== buf.baseY) {
-      showAreas(null);
-      return hideComposer();
-    }
-    // The pane's rows, cell by cell (a wide character's second cell holds nothing), with the faint cells
-    // (the placeholder of an empty box) blank.
-    const rows: string[] = [];
-    const cell = buf.getNullCell();
-    for (let r = pane.top; r < pane.top + pane.height; r++) {
-      const line = buf.getLine(buf.baseY + r);
-      let row = '';
-      for (let c = pane.left; c < pane.left + pane.width; c++) {
-        const got = line?.getCell(c, cell);
-        if (!got || got.getWidth() === 0) continue;
-        row += got.isDim() ? ' ' : got.getChars() || ' ';
-      }
-      rows.push(row);
-    }
-    // Claude Code's box, empty or holding text, with the rule above and the one below it.
-    const anyBox = runsClaudeCode(pane) ? findInputBox(rows) : null;
-    if (anyBox) boxSeen.current = { top: pane.top + anyBox.top - 1, bottom: pane.top + anyBox.top + anyBox.height, left: pane.left, right: pane.left + pane.width - 1 };
-    // Claude Code's cursor, where tmux puts the terminal's: relative to the pane, null outside it.
-    const cy = buf.cursorY - pane.top;
-    const cx = buf.cursorX - pane.left;
-    const cursor = cy >= 0 && cy < pane.height && cx >= 0 && cx < pane.width ? { row: cy, col: cx } : null;
-    const cover = sendCover.current;
-    const sending = cover.pane === pane.id && cover.until > performance.now();
-    const read = { enabled: prefs.value.composer, pane, scrolledBack, fits: windowFits(window, term.cols, term.rows), rows, sending, ceding: false };
-    // Ceded to a menu: off the box until Claude Code is read drawing the key in it, or the hold ends.
-    const held = cedeHold.current;
-    if (held.pane === pane.id && held.until > performance.now() && composerYields(read)) cedeHold.current = { pane: '', until: 0 };
-    const state = { ...read, ceding: cedeHold.current.pane === pane.id && cedeHold.current.until > performance.now() };
-    const found = composerShows(state);
-    // Sent, and Claude Code has taken the text out of its box: the cover is no longer needed.
-    if (sending && cover.sent && found?.text === '') sendCover.current = { pane: '', until: 0, sent: false };
-    // A question's free-text option is not Claude Code's box: it holds no attachment to remove.
-    const claudeBox = found && !found.answer ? found : null;
-    screenSeen.current = { pane: pane.id, markers: claudeBox?.markers ?? [], spans: claudeBox ? markerSpans(claudeBox, rows) : null, cursor };
-    stepRemoval.current();
-    showAreas(areasFor(term, el, m, rows, found));
-    if (found?.answer && found.text === '') answerWait.current?.(true);
-    if (!found) {
-      // Shown, it waits for the box to stay missing: keys typed meanwhile stay in the composer. Right
-      // after a resize it waits for the hub to report the window's new size and for Claude Code to
-      // draw its screen again at that size, where the box is found again; not for a box that holds text.
-      if (!composerShown.current) return hideComposer();
-      const now = performance.now();
-      if (!missingSince.current) missingSince.current = now;
-      const missingMs = now - missingSince.current;
-      const resizedMs = now - resizedAt.current;
-      const miss = { missingMs, resizedMs, boxText: composerYields(state) };
-      if (composerHides(miss)) return hideComposer();
-      // Waiting for Claude Code's redraw, not for a box that holds text.
-      const holding = resizedMs < RESIZE_HOLD_MS && !miss.boxText;
-      clearTimeout(hideTimer.current);
-      hideTimer.current = setTimeout(() => detectBox.current(), composerRecheckMs(miss) + 10);
-      if (holding) {
-        // A shorter screen (the phone keyboard came up): the composer stays inside it, or the browser
-        // scrolls the page to show the focused field.
-        const r = screenRect(el);
-        const mr = m.getBoundingClientRect();
-        const top = r.top - mr.top;
-        const bottom = top + r.height;
-        const maxRows = Math.max(3, Math.floor(term.rows / 2));
-        setComposer((prev) => {
-          if (!prev) return prev;
-          const p = prev.place;
-          const y = Math.max(top, Math.min(p.y, bottom - p.boxRows * p.cellH));
-          return y === p.y && maxRows === p.maxRows ? prev : { ...prev, place: { ...p, y, maxRows } };
-        });
-      }
-      return;
-    }
-    missingSince.current = 0;
-    clearTimeout(hideTimer.current);
-    if (!composerShown.current) {
-      const now = performance.now();
-      if (!emptySince.current) emptySince.current = now;
-      if (now - emptySince.current < 150) {
-        clearTimeout(settleTimer.current);
-        settleTimer.current = setTimeout(() => detectBox.current(), 160);
-        return;
-      }
-    }
-    const r = screenRect(el);
-    const mr = m.getBoundingClientRect();
-    const cw = r.width / term.cols;
-    const ch = r.height / term.rows;
-    const place: ComposerPlace = {
-      x: r.left - mr.left + (pane.left + found.left) * cw,
-      y: r.top - mr.top + (pane.top + found.top) * ch,
-      width: (pane.width - found.left - found.right) * cw,
-      gutter: found.left * cw,
-      inset: 0,
-      cellH: ch,
-      boxRows: found.height,
-      maxRows: Math.max(3, Math.floor(term.rows / 2)),
-    };
-    // The 📎 and 🎤 float over the terminal's bottom right corner: when the composer could reach them, its
-    // text and send button end before them, so the button stays in sight.
-    const fab = m.querySelector('.term-actions')?.getBoundingClientRect();
-    if (fab?.width) {
-      const bottom = place.y + place.boxRows * ch;
-      const fabLeft = fab.left - mr.left - 8;
-      const under = bottom > fab.top - mr.top && bottom - place.maxRows * ch < fab.bottom - mr.top;
-      if (under && place.x + place.width > fabLeft) place.inset = Math.min(place.width - 10 * cw, place.x + place.width - fabLeft);
-    }
-    const next = { place, markers: found.markers, prompt: rows[found.top].slice(0, found.left), answer: found.answer && { ...found.answer, text: found.text } };
-    // The terminal's own input had the keyboard: the composer takes it as it appears.
-    const takeKeyboard = !composerShown.current && (document.activeElement === term.textarea || document.activeElement === input.current);
-    if (!composerShown.current) releaseKeys(false);
-    composerShown.current = true;
-    setComposer((prev) => (prev && JSON.stringify(prev) === JSON.stringify(next) ? prev : next));
-    if (takeKeyboard) requestAnimationFrame(() => composerInput.current?.focus({ preventScroll: true }));
-  };
-  /** The latest `detect`, for the terminal's render listener, bound once. */
-  const detectBox = useRef(detect);
-  detectBox.current = detect;
-
-  /** What the last `detect` saw for a removal: the pane, its box's markers and their cells, and Claude Code's cursor. */
-  const screenSeen = useRef<RemovalScreen | null>(null);
-  /**
-   * Where the last `detect` found Claude Code's input box, empty or not, in rows and columns of the screen:
-   * its rules included, across its pane. A tap outside it while typing on the terminal clicks (tapAction).
-   */
-  const boxSeen = useRef<{ top: number; bottom: number; left: number; right: number } | null>(null);
-  /** The removal of an attachment on its way (D2, D3 of the composer's attachments), decided by `removalStep`. */
-  const removal = useRef<Removal | null>(null);
-  const removalTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-  /** A step of the removal, on every redraw and at its timer: sends the keys `removalStep` returns, only to the removal's own pane. */
-  const stepRemovalNow = () => {
-    const r = removal.current;
-    if (!r) return;
-    clearTimeout(removalTimer.current);
-    const step = removalStep(r, screenSeen.current, performance.now());
-    removal.current = step.removal;
-    if (step.send && r.pane === pane.id) sendRaw(step.send);
-    if (!step.removal) endRemovalWaits(step.gone);
-    else if (step.wait !== null) removalTimer.current = setTimeout(() => stepRemoval.current(), step.wait);
-  };
-  /** What waits for the removal on its way to end: the composer's keys and its send, in the order they came (D3). */
-  const removalWaits = useRef<((gone: boolean) => void)[]>([]);
-  const endRemovalWaits = (gone: boolean) => {
-    const waits = removalWaits.current;
-    removalWaits.current = [];
-    for (const done of waits) done(gone);
-  };
-  /**
-   * Resolves once no removal is on its way: true at once when none is, else when `removalStep` ends it, true
-   * only if the box showed the attachment gone (D3); false when the view goes first.
-   */
-  const removed = (): Promise<boolean> => (removal.current ? new Promise((done) => removalWaits.current.push(done)) : Promise.resolve(true));
-  /** The latest step, for `detect` and the timer. */
-  const stepRemoval = useRef(stepRemovalNow);
-  stepRemoval.current = stepRemovalNow;
-  /** Removes the attachment the composer showed as `marker` at `index` of Claude Code's box (its X, or Backspace from it empty); dropped while another removal is on its way. */
-  const removeAttachment = (index: number, marker: string) => {
-    if (removal.current) return;
-    removal.current = startRemoval(screenSeen.current, index, marker, performance.now());
-    stepRemoval.current();
-  };
-
-  /** The pane the composer covers, for its attachments' preview and viewer. */
-  const composerOrigin = (): FileOrigin => ({ host: host.id, window: window.id, pane: pane.id });
-  /** Counts the composer's hovers, so a preview asked before the mouse left never shows. */
-  const attachmentHover = useRef(0);
-  /** The preview showing is an attachment's: only that one goes when the mouse leaves or the attachments change. */
-  const attachmentPeek = useRef(false);
-  /** Resting the mouse on an attachment of the composer: the preview of the terminal's links (D4). */
-  const hoverAttachment = (e: MouseEvent, marker: string) => {
-    const v = markerView(marker);
-    if (!canHover.matches || (v.path === undefined && v.image === undefined)) return;
-    const mine = ++attachmentHover.current;
-    const at = composerOrigin();
-    setTimeout(() => {
-      if (mine !== attachmentHover.current) return;
-      const path = v.path !== undefined ? Promise.resolve(v.path) : v.image !== undefined ? hoverPath(at, v.image) : null;
-      if (!path) return;
-      void path
-        .then((p) => {
-          if (mine !== attachmentHover.current) return;
-          attachmentPeek.current = true;
-          peekFile(at, p, undefined, e, 0);
-        })
-        .catch(() => {});
-    }, PEEK_DELAY);
-  };
-  const leaveAttachment = () => {
-    attachmentHover.current++;
-    if (!attachmentPeek.current) return;
-    attachmentPeek.current = false;
-    hidePeek();
-  };
-  /** A click or a tap on an attachment: its file in the viewer, as from the terminal. */
-  const openAttachment = (marker: string) => {
-    leaveAttachment();
-    const v = markerView(marker);
-    const at = composerOrigin();
-    if (v.path !== undefined) openFile(at, v.path);
-    else if (v.image !== undefined)
-      void imagePath(at, v.image)
-        .then((p) => openFile(at, p))
-        .catch((err: Error) => toast(err.message, 'error'));
-  };
-  const paneGeometry = `${pane.left},${pane.top},${pane.width},${pane.height}`;
-  const polledSize = windowSize(window);
-  // The hub's poll reporting the window's new size reads the screen again: the box may be found at its new place.
-  const polledSizeKey = `${polledSize.width}x${polledSize.height}`;
-  useEffect(() => detectBox.current(), [prefs.value.composer, pane.id, pane.command, scrolledBack, paneGeometry, polledSizeKey, fontSize, ready]);
-  useEffect(
-    () => () => {
-      clearTimeout(settleTimer.current);
-      clearTimeout(hideTimer.current);
-      clearTimeout(coverTimer.current);
-      clearTimeout(removalTimer.current);
-      clearTimeout(cedeTimer.current);
-      openPane.current = '';
-      // The removal ends unseen: what waits for it does not go.
-      removal.current = null;
-      endRemovalWaits(false);
-    },
-    [],
-  );
-  /**
-   * The composer's send: it covers the box from the start for up to SEND_COVER_MS, and once the hub has
-   * pressed Enter until the box is found empty, for up to SENT_COVER_MS. A paste without Enter or a
-   * failure ends it at once. At each limit the box is looked at again, even with no redraw. A cede to a
-   * menu (`cede`) covers it with no limit until it settles (composerCeded, or `over`): past a limit the
-   * box holds the pasted text, the composer would hide and keys typed after would pass the held ones.
-   */
-  const composerSend = (phase: 'start' | 'cede' | 'sent' | 'over') => {
-    clearTimeout(coverTimer.current);
-    if (phase === 'over') sendCover.current = { pane: '', until: 0, sent: false };
-    else if (phase === 'cede') sendCover.current = { pane: pane.id, until: Infinity, sent: false };
-    else {
-      const ms = phase === 'start' ? SEND_COVER_MS : SENT_COVER_MS;
-      sendCover.current = { pane: pane.id, until: performance.now() + ms, sent: phase === 'sent' };
-      coverTimer.current = setTimeout(() => detectBox.current(), ms + 10);
-    }
-    detectBox.current();
-  };
-  /** The composer's text went into Claude Code's box without Enter: the owner reviews it on the terminal. */
-  const composerPasted = () => {
-    if (isTouch) input.current?.focus({ preventScroll: true });
-    else termRef.current?.focus();
-  };
-  /**
-   * The composer of `hostId`/`paneId` ceded the box to a menu: its text and the key are in Claude Code's
-   * box (or on their way), and `typed`, what the owner typed meanwhile or the key itself when there was
-   * nothing to paste, goes after them. The send's cover ends, the composer hides at once with the keyboard
-   * handed to the terminal, and stays off the box for CEDE_HOLD_MS while it still reads empty. Only while
-   * the terminal shows that pane (openPane): `sendRaw` types into the session's active pane, so for another
-   * one, or once this view is gone, it does nothing and answers false.
-   */
-  const composerCeded = (hostId: string, paneId: string, typed: string): boolean => {
-    if (openPane.current !== `${hostId}\t${paneId}`) return false;
-    clearTimeout(coverTimer.current);
-    sendCover.current = { pane: '', until: 0, sent: false };
-    cedeHold.current = { pane: paneId, until: performance.now() + CEDE_HOLD_MS };
-    clearTimeout(cedeTimer.current);
-    cedeTimer.current = setTimeout(() => detectBox.current(), CEDE_HOLD_MS + 10);
-    hideComposer();
-    if (typed) sendRaw(typed);
-    return true;
-  };
+  /** The pane the terminal shows, for the touch handlers bound once per terminal. */
+  const shownPane = useRef(pane);
+  shownPane.current = pane;
 
   useEffect(() => {
     const term = termRef.current;
@@ -1865,9 +1391,6 @@ export function TerminalView({ host, session, window, pane, above }: Props) {
     if (next.has(m)) next.delete(m);
     else next.add(m);
     setMods(next);
-    // With the composer showing, the next key typed takes the sticky Ctrl or Alt to the terminal.
-    if (next.size && composerInput.current) armNextKey(false);
-    else if (!next.size && !nextKey.current?.hold) releaseKeys(true);
   };
 
   /** A key or text button of the bar, with the sticky Ctrl/Alt (used up by it). */
@@ -1876,13 +1399,10 @@ export function TerminalView({ host, session, window, pane, above }: Props) {
     const alt = mods.has('alt');
     if (mods.size) setMods(new Set());
     if (b.kind === 'key') {
-      const seq = keySeq(b.key, ctrl || !!b.ctrl, alt || !!b.alt);
-      sendRaw(seq);
-      return keySent(seq);
+      return sendRaw(keySeq(b.key, ctrl || !!b.ctrl, alt || !!b.alt));
     }
     if (b.kind !== 'text') return;
     sendRaw(b.text.length === 1 ? applyMods(b.text, ctrl, alt) : b.text);
-    keySent(b.enter ? '\r' : b.text);
     if (b.enter) setTimeout(() => sendRaw('\r'), ENTER_DELAY_MS);
   };
 
@@ -1907,10 +1427,7 @@ export function TerminalView({ host, session, window, pane, above }: Props) {
         );
       case 'prefix':
         return (
-          <button key={i} class="key key-prefix" onPointerDown={keepFocus} onClick={() => {
-              sendRaw(prefixBytes(host.prefix));
-              if (composerInput.current) armNextKey(true);
-            }} title={`Prefijo de tmux (${host.prefix ?? 'C-b'})`}>
+          <button key={i} class="key key-prefix" onPointerDown={keepFocus} onClick={() => sendRaw(prefixBytes(host.prefix))} title={`Prefijo de tmux (${host.prefix ?? 'C-b'})`}>
             {b.label || (host.prefix ?? 'C-b').replace('C-', '^')}
           </button>
         );
@@ -1925,8 +1442,6 @@ export function TerminalView({ host, session, window, pane, above }: Props) {
   const keybar = hubSettings.value?.keybar ?? DEFAULT_KEYBAR;
   const actions = terminalActions({ host: host.id, pane, scrolledBack, dictating: dictating.value });
   const keyScale = (hubSettings.value?.keybarScale ?? KEYBAR_SCALE_DEFAULT) / 100;
-  // The 📎 and 🎤 came, went or changed width (the recording's clock): the composer measures them again.
-  useEffect(() => detectBox.current(), [actions?.attach, actions?.beside, dictating.value?.phase]);
   /** A socket again after one that worked: the screen keeps the old one's, dimmed, under a small notice. */
   const reconnecting = attempt > 0 && (state === 'connecting' || state === 'lost');
 
@@ -1934,33 +1449,6 @@ export function TerminalView({ host, session, window, pane, above }: Props) {
     <div class="term">
       <div class="term-main" ref={main}>
         <div class={`term-box ${attempt > 0 && state !== 'open' ? 'stale' : ''}`} ref={box} />
-        {areas && <ChoiceAreas areas={areas} onPress={pressArea} />}
-        {composer && (
-          <Composer
-            key={`${host.id}:${pane.id}:${composer.answer ? `answer:${composer.answer.question}` : 'box'}`}
-            host={host.id}
-            pane={pane.id}
-            place={composer.place}
-            markers={composer.markers}
-            prompt={composer.prompt}
-            font={{ family: FONT_FAMILY, size: fontSize, background: TERM_THEMES[theme].xterm.background ?? 'var(--base)', foreground: TERM_THEMES[theme].xterm.foreground ?? 'var(--text)' }}
-            inputRef={composerInput}
-            tmuxPrefix={prefixSeq.current}
-            onTerminal={composerTerminal}
-            onPasted={composerPasted}
-            onCeded={composerCeded}
-            onSend={composerSend}
-            onRemove={removeAttachment}
-            removed={removed}
-            hover={hoverAttachment}
-            leave={leaveAttachment}
-            open={openAttachment}
-            aside={holding}
-            onFocus={() => releaseKeys(false)}
-            answer={composer.answer}
-            onClearAnswer={clearAnswer}
-          />
-        )}
         {/*
           📎 and 🎤 (see terminalActions). The 📎 is a conditional child before the 🎤, so the 🎤 keeps its
           element when the group moves beside the page buttons: unmounted, a held press would never be released.

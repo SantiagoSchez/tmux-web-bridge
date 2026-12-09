@@ -3,7 +3,6 @@ import { dictationKeyStep, dictationShortcutOf, type DictationButton } from '../
 import { matchesShortcut, type Shortcut } from '../../shared/shortcuts';
 import { recordingShortcut } from './shortcuts';
 import type { DictateResult, DictationInfo } from '../../shared/types';
-import { composerOf, giveComposer } from './composer';
 import { isTouch } from './prefs';
 import { dictationInfo, hubSettings, toast } from './state';
 
@@ -124,10 +123,7 @@ async function finish(rec: MediaRecorder, host: string, pane: string): Promise<v
   try {
     const pcm = await toPcm(new Blob(chunks, { type: rec.mimeType }));
     if (pcm.length < SAMPLE_RATE * MIN_SECONDS) return;
-    // With the pane's composer showing, the hub only transcribes: the text goes into the composer.
-    const field = composerOf(host, pane)?.field;
-    const toComposer = !!field;
-    const res = await fetch(`/api/dictate?${new URLSearchParams({ host, pane, ...(toComposer ? { into: 'composer' } : {}) })}`, {
+    const res = await fetch(`/api/dictate?${new URLSearchParams({ host, pane })}`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/octet-stream' },
       body: pcm.buffer as ArrayBuffer,
@@ -135,10 +131,7 @@ async function finish(rec: MediaRecorder, host: string, pane: string): Promise<v
     const data = (await res.json().catch(() => ({}))) as Partial<DictateResult> & { error?: string; message?: string };
     if (!res.ok) throw new Error(data.error ?? data.message ?? `Error ${res.status}`);
     if (!data.text) toast('No se ha entendido nada');
-    else {
-      if (field) giveComposer(host, pane, data.text, field);
-      if (data.fallback) toast(FALLBACK[data.fallback]);
-    }
+    else if (data.fallback) toast(FALLBACK[data.fallback]);
   } catch (err) {
     toast(`Dictado: ${(err as Error).message}`, 'error');
   } finally {

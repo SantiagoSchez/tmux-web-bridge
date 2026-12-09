@@ -69,8 +69,8 @@ export function WindowView({ host, session, window, paneId }: Props) {
   };
 
   const solo = isSolo(session);
-  // A tab other than the window's own shows over its body: the terminal, the key bar and the
-  // composer stay mounted under it, out of the focus and the keys.
+  // A tab other than the window's own shows over its body: the terminal and the key bar stay
+  // mounted under it, out of the focus and the keys.
   const onTab = !!windowTabs.value[tabKey(host.id, window.id)]?.shown;
   const slot = useTabSlot();
 
