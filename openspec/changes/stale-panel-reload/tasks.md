@@ -26,9 +26,10 @@
 
 ## 4. Shared: what a build is and when to reload
 
-- [ ] 4.1 Write `server/src/panel-build.test.ts` first, failing, with shells shaped like Vite's output (design D2, D3): `builtFiles` returns the `/assets/` paths of `src` and `href` (the module script, the stylesheet, a `modulepreload`), ignores other paths (`/manifest.webmanifest`, `/icons/…`) and returns nothing for the dev server's page (`/src/main.tsx`); `otherBuild` is false for the same set in another order, true when the entry script or only the stylesheet changes, and false when the served set is empty; `buildKey` is the same for the same set in any order; `reloadWhen` gives `'when-saved'` with unsaved tabs whatever the rest, `'now'` on the first connection or when hidden, and `'when-hidden'` otherwise. Run `pnpm --filter server test` and see it fail.
-- [ ] 4.2 Implement `shared/panel-build.ts` (plain TypeScript, no DOM), with JSDoc; `pnpm --filter server test` passes. See each rule fail by breaking it once (an empty served set counted as another build, unsaved tabs ignored), then restore it.
-- [ ] 4.3 Commit the group with `/ka:commit` once `pnpm --filter server test` and `pnpm --filter server typecheck` pass.
+- [x] 4.1 Write `server/src/panel-build.test.ts` first, failing, with shells shaped like Vite's output (design D2, D3): `builtFiles` returns the `/assets/` paths of `src` and `href` (the module script, the stylesheet, a `modulepreload`), ignores other paths (`/manifest.webmanifest`, `/icons/…`) and returns nothing for the dev server's page (`/src/main.tsx`); `otherBuild` is false for the same set in another order, true when the entry script or only the stylesheet changes, and false when the served set is empty; `buildKey` is the same for the same set in any order; `reloadFor` gives the served key once and null when the tab already reloaded for it, for the same build or an unknown one, and a new key for a later build; `reloadWhen` gives `'when-saved'` with unsaved tabs whatever the rest, `'now'` on the first connection or when hidden, and `'when-hidden'` otherwise. Run `pnpm --filter server test` and see it fail.
+- [x] 4.2 Implement `shared/panel-build.ts` (plain TypeScript, no DOM), with JSDoc; `pnpm --filter server test` passes. See each rule fail by breaking it once (an empty served set counted as another build, unsaved tabs ignored), then restore it.
+  - Broken one at a time: an empty served set counted (tests 5 and 7 fail), unsaved tabs ignored (8), the loop guard removed (7), a hidden page ignored (9); restored, 10 pass.
+- [x] 4.3 Commit the group with `/ka:commit` once `pnpm --filter server test` and `pnpm --filter server typecheck` pass.
 
 ## 5. Panel: the check and the reload
 

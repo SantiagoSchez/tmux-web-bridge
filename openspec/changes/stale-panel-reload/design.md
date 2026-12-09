@@ -52,7 +52,7 @@ Alternatives: `no-store` for every non-hashed file, which would download the fon
 
 ### D3. The decision is pure logic in shared/
 
-**Decision.** `shared/panel-build.ts` also holds `otherBuild(own, served)` (true only when `served` is not empty and the two sets differ), `buildKey(files)` (the sorted paths joined, used to remember a build) and `reloadWhen({ first, hidden, edited })` returning `'now'`, `'when-hidden'` or `'when-saved'`. They are tested in `server/src/panel-build.test.ts`, with shells shaped like Vite's output. **Consequences.** The web module only gathers inputs and acts on the answer; the rules the spec states are covered by tests although `web` has none.
+**Decision.** `shared/panel-build.ts` also holds `otherBuild(own, served)` (true only when `served` is not empty and the two sets differ), `buildKey(files)` (the sorted paths joined, used to remember a build), `reloadFor(own, served, reloadedFor)` (the key of the served build to reload for, or null when the build is the same, unknown or already reloaded for: the loop guard of D5) and `reloadWhen({ first, hidden, edited })` returning `'now'`, `'when-hidden'` or `'when-saved'`. They are tested in `server/src/panel-build.test.ts`, with shells shaped like Vite's output. **Consequences.** The web module only gathers inputs and acts on the answer; the rules the spec states are covered by tests although `web` has none.
 
 ### D4. The check follows `wsStatus`, in a web module of its own
 
