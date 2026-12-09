@@ -1,7 +1,7 @@
 import type { ComponentChildren } from 'preact';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { folderNameProblem, homePath, sameFolder } from '../../../shared/folders';
-import type { ActionOp, ExtLaunchResult, ProjectList, WorktreeList } from '../../../shared/types';
+import type { ActionOp, AddedFolderTarget, ExtLaunchResult, ProjectList, WorktreeList } from '../../../shared/types';
 import { worktreeNameProblem } from '../../../shared/worktree';
 import { newSession, newWindow, openNewWindow, openSessionWhenReady, openWindowWhenReady } from '../menus';
 import { isDesktop, prefs, setPref } from '../prefs';
@@ -294,20 +294,25 @@ interface AddedFolder {
   subfolders: boolean;
 }
 
-/** What «Nuevo espacio» shows: the folders, where a new one goes, its name, where claude starts in a repo, or what to do with an added folder. */
+/**
+ * What «Nuevo espacio» shows: the folders, «Otra carpeta» (browsing from `at`), the name of
+ * a new folder (asked from the list or from «Otra carpeta»), where claude starts in a repo,
+ * or what to do with an added folder.
+ */
 type ProjectStep =
   | { kind: 'list' }
   | { kind: 'folder'; folder: AddedFolder }
-  | { kind: 'where' }
-  | { kind: 'name'; parent: string }
+  | { kind: 'where'; at?: string }
+  | { kind: 'name'; parent: string; from: 'list' | 'where' }
   | { kind: 'repo'; item: FolderItem; repo: Repo }
   | { kind: 'worktree'; item: FolderItem; repo: Repo };
 
 /**
  * "Nuevo espacio" on a host with folders, like the `c` shell function: pick a folder and
  * the space opens there with the host's command (claude) running; an open space of
- * that name is reused. A new folder is made inside one with subfolders (its ＋), or
- * anywhere on the machine, and then it is one more of the host's folders. An added folder
+ * that name is reused. «Otra carpeta» browses the machine: the folder shown is added to the
+ * host's folders and opened as one of the list, or a new folder is made inside it, as inside
+ * a folder with subfolders (its ＋). An added folder
  * can be taken out of the list (its ⋯), the disk untouched. From «Nueva ventana» (with
  * `d.session`), the same, but in a new window of that space.
  */
@@ -392,6 +397,30 @@ function ProjectDialog({ d, close }: { d: Extract<Dialog, { kind: 'project' }>; 
     }
   };
 
+  /**
+   * «Abrir esta»: the folder goes into the host's folders (unless it is one, or inside one with
+   * subfolders) and opens as if picked from the list; a folder with subfolders, the list shows it.
+   */
+  const addExisting = async (path: string, subfolders: boolean) => {
+    setBusy(true);
+    let target: AddedFolderTarget;
+    try {
+      target = await hub.action<AddedFolderTarget>(d.host.id, { op: 'addFolder', path, subfolders });
+    } catch {
+      setBusy(false); // the error is already a toast
+      return;
+    }
+    await load();
+    // A folder with subfolders, added now or there already, opens nothing: the list shows it.
+    if (target.group) {
+      setQuery('');
+      setStep({ kind: 'list' });
+      setBusy(false);
+      return;
+    }
+    void open({ key: `${target.folder}\t${target.sub ?? ''}`, name: target.name, folder: target.folder, sub: target.sub });
+  };
+
   const make = (parent: string, name: string, subfolders: boolean) =>
     subfolders ? addGroup(parent, name) : run({ op: 'createFolder', parent, name, skipPermissions: prefs.value.skipPermissions, session: win?.id });
   const back = () => setStep({ kind: 'list' });
@@ -440,12 +469,26 @@ function ProjectDialog({ d, close }: { d: Extract<Dialog, { kind: 'project' }>; 
     return <WorktreeStep d={d} item={item} close={close} back={() => setStep({ kind: 'repo', item, repo })} />;
   }
   if (step.kind === 'folder') return <FolderStep d={d} folder={step.folder} path={abs(step.folder.path)} back={back} remove={remove} />;
-  if (step.kind === 'where') return <NewFolderWhere d={d} value={q} busy={busy} close={close} back={back} create={make} />;
+  if (step.kind === 'where') {
+    return (
+      <OtherFolderStep
+        d={d}
+        at={step.at}
+        busy={busy}
+        close={close}
+        back={back}
+        open={(path, subfolders) => void addExisting(path, subfolders)}
+        create={(parent) => setStep({ kind: 'name', parent, from: 'where' })}
+      />
+    );
+  }
   if (step.kind === 'name') {
     const parent = step.parent;
+    // From «Otra carpeta», back to it on the same folder.
+    const toWhere = step.from === 'where' ? () => setStep({ kind: 'where', at: parent }) : back;
     return (
       <Sheet title="Nueva carpeta" subtitle={`en ${abs(parent)} · ${d.host.name}`} onClose={close}>
-        <NewFolderForm hostId={d.host.id} space={win?.name} parent={parent} value={q} busy={busy} focus back={back} create={(name, sub) => make(parent, name, sub)} />
+        <NewFolderForm hostId={d.host.id} space={win?.name} parent={parent} value={q} busy={busy} focus back={toWhere} create={(name, sub) => make(parent, name, sub)} />
       </Sheet>
     );
   }
@@ -503,8 +546,8 @@ function ProjectDialog({ d, close }: { d: Extract<Dialog, { kind: 'project' }>; 
         />
       </form>
       <div class="project-ways">
-        <button class="btn" disabled={busy} title={`Una carpeta nueva, en cualquier sitio de ${d.host.name}`} onClick={() => setStep({ kind: 'where' })}>
-          <span aria-hidden="true">＋</span> Nueva carpeta
+        <button class="btn" disabled={busy} title={`Una carpeta de ${d.host.name} que no está en la lista, o una nueva`} onClick={() => setStep({ kind: 'where' })}>
+          <span aria-hidden="true">＋</span> Otra carpeta
         </button>
         <button
           class="btn"
@@ -547,7 +590,7 @@ function ProjectDialog({ d, close }: { d: Extract<Dialog, { kind: 'project' }>; 
                     disabled={busy}
                     aria-label={`Nueva carpeta en ${r.name}`}
                     title={`Nueva carpeta en ${abs(path)}`}
-                    onClick={() => setStep({ kind: 'name', parent: path })}
+                    onClick={() => setStep({ kind: 'name', parent: path, from: 'list' })}
                   >
                     ＋
                   </button>
@@ -748,35 +791,61 @@ function WorktreeStep(props: { d: Extract<Dialog, { kind: 'project' }>; item: Fo
 }
 
 /**
- * «Nueva carpeta» anywhere, as Ajustes › Carpetas adds one: browsing to where it goes,
- * with its name and whether it offers its subfolders.
+ * «Otra carpeta» of «Nuevo espacio» or «Nueva ventana»: browsing the machine from `at`, the
+ * folder shown is opened as it is («Abrir esta»: `open`, with whether it goes in with its
+ * subfolders) or gets a new folder inside («Nueva aquí…»: `create`). A path typed and not
+ * opened yet is opened first, so both use the folder it names.
  */
-function NewFolderWhere(props: {
+function OtherFolderStep(props: {
   d: Extract<Dialog, { kind: 'project' }>;
-  value: string;
+  at?: string;
   busy: boolean;
   close: () => void;
   back: () => void;
-  create: (parent: string, name: string, subfolders: boolean) => void;
+  open: (path: string, subfolders: boolean) => void;
+  create: (parent: string) => void;
 }) {
-  const b = useExplorer({ host: props.d.host.id }, props.d);
+  const { d } = props;
+  const b = useExplorer({ host: d.host.id }, d, props.at);
+  const [subfolders, setSubfolders] = useState(false);
+  const saved = hubSettings.value?.folders[d.host.id] ?? [];
+  /** Inside a folder with subfolders: it is one of them already, and opens as one. */
+  const inGroup = (path: string) => saved.some((f) => f.subfolders && f.path === path.slice(0, path.lastIndexOf('/')));
+  const shown = b.at?.path;
+  const group = subfolders && !(shown && inGroup(shown));
+  const busy = props.busy || b.busy;
+  const here = async (then: (path: string) => void) => {
+    const l = await b.here();
+    if (l) then(l.path);
+  };
+  const space = d.session ? 'una ventana' : 'un espacio';
   return (
-    <Sheet title="Nueva carpeta" subtitle={`¿Dónde? · ${props.d.host.name}`} onClose={props.close}>
+    <Sheet title="Otra carpeta" subtitle={`${d.session ? `En ${d.session.name} · ` : ''}${d.host.name}`} onClose={props.close}>
       <div class="folder-picker">
         <Explorer x={b} />
-        <NewFolderForm
-          hostId={props.d.host.id}
-          space={props.d.session?.name}
-          parent={b.at?.path ?? null}
-          value={props.value}
-          busy={props.busy || b.busy}
-          back={props.back}
-          create={async (name, subfolders) => {
-            // A path typed but not opened yet: opened first, so it goes where it says.
-            const l = await b.here();
-            if (l) props.create(l.path, name, subfolders);
-          }}
-        />
+        {!(shown && inGroup(shown)) && <SubfoldersCheck checked={subfolders} onChange={setSubfolders} />}
+        <p class="dim small">
+          {group
+            ? `«Abrir esta» la deja entre las carpetas de esta máquina, con sus subcarpetas, sin abrir ${d.session ? 'ninguna ventana' : 'ningún espacio'}.`
+            : `«Abrir esta» abre ${space} en la carpeta que ves y, si no está ya, la añade a las carpetas de esta máquina. «Nueva aquí…» crea una dentro.`}
+        </p>
+        <div class="sheet-actions">
+          {!group && <SkipPermissions />}
+          <button type="button" class="btn" onClick={props.back}>
+            Atrás
+          </button>
+          <button type="button" class="btn" disabled={busy || !b.at} onClick={() => void here(props.create)}>
+            Nueva aquí…
+          </button>
+          <button
+            type="button"
+            class="btn btn-primary"
+            disabled={busy || !b.at}
+            onClick={() => void here((path) => props.open(path, subfolders && !inGroup(path)))}
+          >
+            Abrir esta
+          </button>
+        </div>
       </div>
     </Sheet>
   );
@@ -792,7 +861,7 @@ function NewFolderForm(props: {
   hostId: string;
   /** From «Nueva ventana»: the space the window goes in. */
   space?: string;
-  parent: string | null;
+  parent: string;
   value: string;
   busy: boolean;
   /** Straight to the name (no folders to browse above): the keyboard is wanted. */
@@ -818,7 +887,7 @@ function NewFolderForm(props: {
       class="folder-picker"
       onSubmit={(e) => {
         e.preventDefault();
-        if (!props.busy && props.parent && n && !problem) props.create(n, group);
+        if (!props.busy && n && !problem) props.create(n, group);
       }}
     >
       {!inGroup && <SubfoldersCheck checked={subfolders} onChange={setSubfolders} />}
@@ -844,7 +913,7 @@ function NewFolderForm(props: {
         <button type="button" class="btn" onClick={props.back}>
           Atrás
         </button>
-        <button type="submit" class="btn btn-primary" disabled={props.busy || !props.parent || !n || !!problem}>
+        <button type="submit" class="btn btn-primary" disabled={props.busy || !n || !!problem}>
           {group ? 'Crear' : 'Crear y abrir'}
         </button>
       </div>

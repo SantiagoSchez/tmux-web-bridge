@@ -1,6 +1,6 @@
-import { childPath, DEFAULT_COMMAND, folderNameProblem, folderPathOk, MAX_FOLDERS, sameFolder } from '../../shared/folders.js';
+import { baseName, childPath, DEFAULT_COMMAND, folderNameProblem, folderPathOk, MAX_FOLDERS, sameFolder } from '../../shared/folders.js';
 import { bySpaceOrder, reindexed } from '../../shared/list-order.js';
-import type { ActionOp, ProjectList, SavedFolder, WorktreeList } from '../../shared/types.js';
+import type { ActionOp, AddedFolderTarget, ProjectList, SavedFolder, WorktreeList } from '../../shared/types.js';
 import { shPath, TmuxError } from './exec.js';
 import { WEB_SESSION_PREFIX, type HostMonitor } from './host.js';
 import { setBrowserExtension, updateKit } from './kit.js';
@@ -323,6 +323,36 @@ async function createFolder(
 }
 
 /**
+ * «Abrir esta» of «Otra carpeta»: a folder already on the disk becomes one of the host's
+ * folders, named like it, and is answered as the panel opens it (see AddedFolderTarget).
+ */
+async function addFolder(host: HostMonitor, machine: MachineFolders, action: Extract<ActionOp, { op: 'addFolder' }>): Promise<AddedFolderTarget> {
+  const path = String(action.path).trim().replace(/(.)\/+$/, '$1');
+  if (!folderPathOk(path)) throw new Error('La ruta tiene que empezar por / o por ~');
+  const subfolders = action.subfolders === true;
+  if (!subfolders) {
+    const loose = machine.folders.find((f) => sameFolder(f, path, false));
+    if (loose) return { name: loose.name, folder: loose.path };
+    const sub = baseName(path);
+    const parent = path.slice(0, path.lastIndexOf('/'));
+    // A group never offers its hidden folders: one of those goes in on its own, below.
+    if (!sub.startsWith('.') && machine.folders.some((f) => sameFolder(f, parent, true))) return { name: sub, folder: parent, sub };
+  }
+  // A group (also its own folder without subfolders: it cannot open as a space) is shown, not opened.
+  const group = machine.folders.find((f) => sameFolder(f, path, true));
+  if (group) return { name: group.name, folder: group.path, group: true };
+
+  // A name of the list cannot start with a dot: ~/.claude is «claude». The root has no name.
+  const name = projectName(baseName(path).replace(/^\.+/, ''));
+  if (machine.folders.some((f) => f.name === name)) throw new Error(`Ya hay una carpeta llamada «${name}» en ${host.name}`);
+  if (machine.folders.length >= MAX_FOLDERS) throw new Error(`${host.name} ya tiene ${MAX_FOLDERS} carpetas`);
+  const there = (await host.exec.shell(`if [ -d ${shPath(path)} ]; then echo ok; fi`)).trim();
+  if (there !== 'ok') throw new Error(`No existe la carpeta ${path} en ${host.name}`);
+  machine.save?.([...machine.folders, subfolders ? { name, path, subfolders } : { name, path }]);
+  return subfolders ? { name, folder: path, group: true } : { name, folder: path };
+}
+
+/**
  * «Carpeta temporal»: a new folder in the machine's temp dir and, running the host's
  * command there, a space named tmp-xxxx or, with `session`, a window of that space
  * (named and pinned so, marked as a generated title that the first prompt replaces). The window
@@ -497,6 +527,8 @@ export async function runAction(
       return openProject(host, machine, action);
     case 'createFolder':
       return createFolder(host, machine, action);
+    case 'addFolder':
+      return addFolder(host, machine, action);
     case 'listWorktrees':
       return listWorktrees(host, machine, action);
     case 'openWorktree':

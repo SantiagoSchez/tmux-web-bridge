@@ -322,7 +322,7 @@ Las carpetas y ficheros cuyo nombre empieza por `.`, como `.git` o `.env`, no se
 ### La vista previa del fichero elegido
 <!-- capability: file-explorer; requirement: the-selected-file-shows-its-preview -->
 
-Tocar un fichero lo selecciona y muestra su vista previa, la misma que daría su pestaña para ese tipo de fichero (Markdown renderizado, la imagen, el vídeo, el texto resaltado…). Cuando el explorador tiene al menos 720 px de ancho, como su pestaña en el ordenador, sale a la derecha de la lista; más estrecho, como en el móvil o en los selectores de carpeta de Ajustes y de «Nueva carpeta», sale debajo. En la pestaña del explorador la vista previa tiene un botón «Abrir»; en los selectores no. Al pasar a otra carpeta no queda ningún fichero elegido.
+Tocar un fichero lo selecciona y muestra su vista previa, la misma que daría su pestaña para ese tipo de fichero (Markdown renderizado, la imagen, el vídeo, el texto resaltado…). Cuando el explorador tiene al menos 720 px de ancho, como su pestaña en el ordenador, sale a la derecha de la lista; más estrecho, como en el móvil o en los selectores de carpeta de Ajustes y de «Otra carpeta», sale debajo. En la pestaña del explorador la vista previa tiene un botón «Abrir»; en los selectores no. Al pasar a otra carpeta no queda ningún fichero elegido.
 
 ### Cerrar la vista previa
 <!-- capability: file-explorer; requirement: the-preview-closes -->
@@ -347,7 +347,7 @@ Si una ruta del terminal sin `/` al final, como `~/Downloads/tests`, resulta ser
 ### Los selectores de carpeta usan el explorador
 <!-- capability: file-explorer; requirement: the-folder-pickers-browse-with-the-explorer -->
 
-Ajustes › Carpetas y «Nueva carpeta» recorren la máquina con el explorador, con los ficheros, sus tamaños y la vista previa, que en ellos no tiene «Abrir». Su botón de confirmar usa siempre la carpeta que se está viendo, nunca el fichero elegido: con `README.md` elegido en `~/projects/shop`, se añade `~/projects/shop`. Con una vista previa abierta, el botón atrás del móvil y Esc la cierran primero; la siguiente pulsación hace lo de siempre: cierra «Nueva carpeta» o sale de Ajustes › Carpetas.
+Ajustes › Carpetas y «Otra carpeta», en «Nuevo espacio», recorren la máquina con el explorador, con los ficheros, sus tamaños y la vista previa, que en ellos no tiene «Abrir». Sus botones de confirmar («Abrir esta» y «Nueva aquí…» en «Otra carpeta») usan siempre la carpeta que se está viendo, nunca el fichero elegido: con `README.md` elegido en `~/projects/shop`, se añade `~/projects/shop`, y «Nueva aquí…» crea la carpeta nueva dentro de `~/projects`, no junto a `notes.md`. Con una vista previa abierta, el botón atrás del móvil y Esc la cierran primero; la siguiente pulsación hace lo de siempre: cierra «Otra carpeta» o sale de Ajustes › Carpetas.
 
 ## Edición de ficheros
 
@@ -1624,7 +1624,7 @@ La línea con el estado sube hasta pegarse al nombre, pero no les quita ningún 
 ### Las otras formas de abrir, bajo el buscador
 <!-- capability: new-space-dialog; requirement: the-other-ways-to-open-sit-in-one-row-under-the-search -->
 
-La primera pantalla de «Nuevo espacio» y de «Nueva ventana» deja la lista de carpetas como lo principal: arriba va el buscador y, justo debajo, una fila con tres botones para abrir sin elegir una carpeta de la lista. «Nueva carpeta» pregunta dónde crearla; «Temporal» abre en una carpeta para usar y tirar, que se borra al cerrar el espacio o la ventana; «Vacío» (o «Vacía» en «Nueva ventana») abre un espacio o una ventana sin carpeta. Debajo, la lista solo tiene carpetas. Un lector de pantalla lee los botones con su nombre completo: «Nueva carpeta», «Carpeta temporal» y «Espacio vacío» o «Ventana vacía». En un móvil estrecho, los tres caben en una línea.
+La primera pantalla de «Nuevo espacio» y de «Nueva ventana» deja la lista de carpetas como lo principal: arriba va el buscador y, justo debajo, una fila con tres botones para abrir sin elegir una carpeta de la lista. «Otra carpeta» recorre la máquina para abrir una carpeta que no está en la lista o crear una nueva; «Temporal» abre en una carpeta para usar y tirar, que se borra al cerrar el espacio o la ventana; «Vacío» (o «Vacía» en «Nueva ventana») abre un espacio o una ventana sin carpeta. Debajo, la lista solo tiene carpetas. Un lector de pantalla lee los botones con su nombre completo: «Otra carpeta», «Carpeta temporal» y «Espacio vacío» o «Ventana vacía». En un móvil estrecho, los tres caben en una línea.
 
 ### Las carpetas se gestionan desde la cabecera
 <!-- capability: new-space-dialog; requirement: the-folder-settings-open-from-the-dialog-s-header -->
@@ -1634,7 +1634,7 @@ Un engranaje en la cabecera del diálogo, «Gestionar carpetas», lo cierra y ab
 ### Un pie solo con los permisos
 <!-- capability: new-space-dialog; requirement: the-first-screen-s-footer-holds-only-the-permissions-choice -->
 
-El pie de la primera pantalla solo tiene «Saltarse los permisos», sin más botones al lado. Los pasos siguientes (dónde arranca Claude en un repo, «Nuevo worktree» y «Nueva carpeta») mantienen su pie como estaba.
+El pie de la primera pantalla solo tiene «Saltarse los permisos», sin más botones al lado. Los pasos siguientes (dónde arranca Claude en un repo, «Nuevo worktree», «Otra carpeta» y «Nueva carpeta») tienen su propio pie.
 
 ### Quitar una carpeta de la lista desde el diálogo
 <!-- capability: new-space-dialog; requirement: an-added-folder-can-be-taken-out-of-the-list-from-the-dialog -->
@@ -1648,6 +1648,33 @@ Al quitarla, el diálogo vuelve a la lista sin esa carpeta y con lo que hubieras
 #### Sin conexión
 
 Si el panel no tiene conexión con el servidor central, «Quitar de la lista» avisa con un error y la carpeta se queda en la lista y en los ajustes.
+
+### Abrir una carpeta que no está en la lista
+<!-- capability: new-space-dialog; requirement: abrir-esta-adds-the-folder-shown-and-opens-it -->
+
+«Otra carpeta» enseña el explorador de la máquina, empezando en la carpeta personal, y su botón «Abrir esta» usa la carpeta que se está viendo tal como está en el disco. Si no estaba entre las carpetas de la máquina, pasa a estarlo con su propio nombre, en todos los dispositivos, igual que si se hubiera añadido en Ajustes › Carpetas; una carpeta oculta entra sin el punto del principio, así que `~/.claude` se llama «claude». Después se abre como si se hubiera elegido de la lista: en un espacio nuevo, en una ventana nueva del espacio si se llegó desde «Nueva ventana», y, si es un repo de git, preguntando antes dónde arranca Claude.
+
+Una ruta escrita a mano y todavía sin abrir se abre primero, y con un fichero elegido en la vista previa se usa su carpeta, no el fichero.
+
+### Las carpetas que ya están se abren sin tocar la lista
+<!-- capability: new-space-dialog; requirement: a-folder-already-of-the-machine-opens-without-changing-the-list -->
+
+«Abrir esta» sobre una carpeta que ya es una de las sueltas de la máquina, o que está dentro de una carpeta con subcarpetas (y la lista la ofrece, es decir, no es oculta), la abre como lo haría la lista y deja las carpetas de la máquina como estaban. Sobre la carpeta de un grupo, como `~/proyectos` cuando «proyectos» se añadió con sus subcarpetas, no abre nada: el diálogo vuelve a la lista, que enseña ese grupo para elegir una de sus carpetas.
+
+### Añadir una carpeta con sus subcarpetas
+<!-- capability: new-space-dialog; requirement: abrir-esta-with-subfolders-only-adds-the-folder -->
+
+Con «Incluir todas sus subcarpetas» marcado, «Abrir esta» añade la carpeta que se está viendo como carpeta con subcarpetas y no abre ningún espacio ni ventana: el diálogo vuelve a la lista, donde aparece como grupo con las carpetas que tiene dentro, por ejemplo «clients» con «acme» y «globex». Si ya estaba añadida así, solo vuelve a la lista. La casilla no sale en una carpeta que está dentro de otra con subcarpetas, porque ya es una de ellas.
+
+### Cuándo no se puede añadir
+<!-- capability: new-space-dialog; requirement: a-folder-that-cannot-be-added-is-refused-with-a-reason -->
+
+«Abrir esta» no añade ni abre nada, y un aviso dice por qué, cuando el nombre de la carpeta ya lo tiene otra carpeta de la máquina (por ejemplo, otra «shop» en otra ruta), cuando el nombre pasa de 100 caracteres, cuando la máquina ya tiene el máximo de carpetas, cuando la carpeta ya no está en el disco o cuando es la raíz `/`. El diálogo se queda en «Otra carpeta», en la misma carpeta. Para añadir una carpeta con un nombre que ya está cogido, Ajustes › Carpetas deja elegir otro.
+
+### Crear una carpeta nueva desde el explorador
+<!-- capability: new-space-dialog; requirement: nueva-aqui-makes-a-new-folder-inside-the-one-shown -->
+
+«Nueva aquí…», en «Otra carpeta», pide el nombre de una carpeta nueva dentro de la que se está viendo; «Crear y abrir» la crea, abre un espacio en ella y la deja entre las carpetas de la máquina, como hacía antes «Nueva carpeta». «Atrás» en ese paso vuelve a «Otra carpeta» en la misma carpeta, no a la lista.
 
 ## Carpeta del panel
 
