@@ -37,8 +37,6 @@ export interface Prefs {
   scratchpad: number;
   /** The panel shortcuts changed on this device (Ajustes › Atajos), serialized; a missing one is its default. */
   shortcuts: Partial<Record<PanelShortcutId, string>>;
-  /** The composer: the panel's own text field over Claude Code's input box (shared/composer.ts). Off, keys go straight to the terminal. */
-  composer: boolean;
   /** The right column's tab: «Notas» («Programados» and the scratchpads) or «Archivos» (the open window's project tree). */
   padsTab: 'notes' | 'files';
   /** The project tree of «Archivos» also shows, dimmed, the entries git ignores and those whose name starts with «.». */
@@ -50,7 +48,7 @@ export interface Prefs {
 }
 
 const DEFAULTS: Prefs = { termFontSize: 13, collapsedHosts: [], collapsedSessions: [], silenceWhilePresent: false, theme: 'dark', skipPermissions: false, listView: 'detailed',
-  taskPlace: null, taskLaunch: {}, taskWorktree: false, worktreeBases: {}, sidebarCollapsed: false, scratchpadsCollapsed: false, listWidth: COLUMN_DEFAULT.list, padsWidth: COLUMN_DEFAULT.pads, scheduledFolded: false, scratchpad: 0, shortcuts: {}, composer: true,
+  taskPlace: null, taskLaunch: {}, taskWorktree: false, worktreeBases: {}, sidebarCollapsed: false, scratchpadsCollapsed: false, listWidth: COLUMN_DEFAULT.list, padsWidth: COLUMN_DEFAULT.pads, scheduledFolded: false, scratchpad: 0, shortcuts: {},
   padsTab: 'notes', treeHidden: false, changesTree: false, wrapLines: false };
 const KEY = 'tmux-web-bridge:prefs';
 

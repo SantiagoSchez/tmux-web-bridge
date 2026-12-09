@@ -27,8 +27,8 @@ const CHECK_TIMEOUT_MS = 10_000;
 /** The served build a reload waits for, or null. */
 let pending: string | null = null;
 
-/** Fields whose text is never lost by a reload: the composer keeps drafts, and the terminal's input sends each key at once. */
-const KEPT_FIELDS = '.composer-input, .term-input, .xterm-helper-textarea';
+/** Fields whose text is never lost by a reload: the terminal's input sends each key at once. */
+const KEPT_FIELDS = '.term-input, .xterm-helper-textarea';
 
 /** The focus is in a text field whose text a reload would lose. */
 function typingInField(): boolean {

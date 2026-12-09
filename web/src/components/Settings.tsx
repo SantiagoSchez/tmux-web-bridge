@@ -325,13 +325,6 @@ function DeviceSettings() {
       </section>
 
       <Toggle
-        title="Campo de texto propio"
-        desc="Encima de la caja de entrada de Claude Code, un campo del panel donde escribes el mensaje sin esperar a la red, con el autocorrector del teclado, y que se envía de una vez. Apagado, escribes directamente en el terminal."
-        on={prefs.value.composer}
-        onChange={(on) => setPref('composer', on)}
-      />
-
-      <Toggle
         title="Notificaciones"
         desc="Avisos de 🙋 preguntas, 💬 permisos y ✅ tareas terminadas de Claude en este dispositivo, salvo que ya lo estés mirando."
         on={push === 'on'}

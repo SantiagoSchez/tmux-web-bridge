@@ -3,7 +3,6 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import { noteLength, SCRATCHPAD_COUNT, SCRATCHPAD_COUNTER_FROM, SCRATCHPAD_MAX_CHARS, SCRATCHPAD_MAX_NOTES } from '../../../shared/scratchpads';
 import type { ScratchpadAddRequest, ScratchpadEditRequest, ScratchpadNote, ScratchpadNoteOrigin, ScratchpadPasteRequest } from '../../../shared/types';
 import { api } from '../api';
-import { composerOf } from '../composer';
 import { isDesktop, prefs, setPref, toggleScratchpads } from '../prefs';
 import { isMac, shortcutLabel } from '../shortcuts';
 import { openWindow, route } from '../router';
@@ -171,15 +170,6 @@ function NoteRow({ note }: { note: ScratchpadNote }) {
 
   const paste = async () => {
     if (!to || busy) return;
-    // With the pane's composer showing, the note goes into it, to be sent from there.
-    const composer = composerOf(to.host, to.pane);
-    if (composer) {
-      composer.insert(note.text);
-      if (!note.pinned) void call(`${notePath(note.id)}/delete`, {});
-      if (isDesktop.value) composer.focus();
-      else scratchpadsOpen.value = false;
-      return;
-    }
     setBusy(true);
     const ok = await call(`${notePath(note.id)}/paste`, to);
     setBusy(false);
@@ -205,7 +195,7 @@ function NoteRow({ note }: { note: ScratchpadNote }) {
         <button
           class="icon-btn"
           aria-label="Pegar en el panel"
-          title={!to ? 'Abre una ventana para pegar' : composerOf(to.host, to.pane) ? 'Pegar en el campo de texto' : 'Pegar en el panel, sin Enter'}
+          title={to ? 'Pegar en el panel, sin Enter' : 'Abre una ventana para pegar'}
           disabled={!to || busy}
           onClick={() => void paste()}
         >
