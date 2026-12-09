@@ -78,7 +78,10 @@
 
 - [x] 7.1 Run `/opsx:verify` and fix what it reports through the artifacts.
   - No critical issue or warning: the 9 requirements of the deltas are implemented (the hub's by the tests of 3.1, the panel's by the check of 4.4) and D1 to D4 are followed. Suggestion fixed: the hint of «Otra carpeta» says the folder is added only when it is not one already. Suggestion left: when reading the list again fails after `addFolder`, the dialog closes and the folder still opens.
-- [ ] 7.2 Run `/ka:adversarial-review open-existing-folder`: it applies because the change has a spec delta. Record its block with `ka review-rounds record <file> --source pre-pr`, ask its QUESTION findings, and fix its blockers through the artifacts, `/opsx:apply`, `/opsx:verify` and `/ka:commit`.
+- [x] 7.2 Run `/ka:adversarial-review open-existing-folder`: it applies because the change has a spec delta. Record its block with `ka review-rounds record <file> --source pre-pr`, ask its QUESTION findings, and fix its blockers through the artifacts, `/opsx:apply`, `/opsx:verify` and `/ka:commit`.
+  - Recorded as round pre-pr on `dad6712`: one REQUIRED (R1-01, a hidden folder refused although the delta adds it), one QUESTION (R1-02, a group's own folder refused as a name taken), three suggestions and a nitpick.
+  - The owner answered: a hidden folder goes in without its leading dots (R1-01), and a group's own folder goes back to the list that shows it; R1-02 escalated with that answer.
+  - Fixed through the artifacts (the `new-space-dialog` delta gained «A hidden folder» and «The folder of a folder with subfolders» and the 100-character refusal; design D1 and D2; group 4b), re-implemented with `/opsx:apply`, re-verified with `/opsx:verify` (no issue) and committed in `1c62173`. The suggestions wait for the evaluator.
 - [ ] 7.3 Open the pull request with `/ka:commit --pr`.
 - [ ] 7.4 Run `/ka:review-pr` in rounds, recording each with `ka review-rounds record <file> --pr <number>`, until `ka review-rounds gate` passes and the pending suggestions have gone through `ka-evaluator`.
 
