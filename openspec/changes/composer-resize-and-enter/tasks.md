@@ -52,7 +52,8 @@
 ## 7. Review loop
 <!-- ka-step: 6 -->
 
-- [ ] 7.1 Run `/opsx:verify` and fix what it reports through the artifacts.
+- [x] 7.1 Run `/opsx:verify` and fix what it reports through the artifacts.
+  - 18/29 tasks done (the rest are steps 7 to 11); both requirements implemented, no `touch` left in the key rules, D1 to D3 followed. One fix: the scenario «Pasted without Enter right after the keyboard comes up» now says the composer shows over the box again first, since a waiting composer cannot be touched.
 - [ ] 7.2 Run `/ka:adversarial-review composer-resize-and-enter`: it applies because the change has a spec delta. Record its block with `ka review-rounds record <file> --source pre-pr`, ask its questions, and fix its blockers through the artifacts.
 - [ ] 7.3 Open the pull request with `/ka:commit --pr`; its body closes Issue #177.
 - [ ] 7.4 Run `/ka:review-pr` in rounds, recording each with `ka review-rounds record <file> --pr <number>`, until `ka review-rounds gate` passes and the pending suggestions have gone through `ka-evaluator`.

@@ -83,5 +83,5 @@ When the terminal changes size (the phone keyboard comes up or goes away, the sc
 #### Scenario: Pasted without Enter right after the keyboard comes up
 
 - **GIVEN** a phone with «sí» in the composer, the on-screen keyboard just come up
-- **WHEN** the owner long-presses the send button and «sí» shows in Claude Code's box
+- **WHEN** the composer shows over the box again within the 3 seconds, the owner long-presses the send button and «sí» shows in Claude Code's box
 - **THEN** the composer steps aside at once and the next key reaches the terminal
