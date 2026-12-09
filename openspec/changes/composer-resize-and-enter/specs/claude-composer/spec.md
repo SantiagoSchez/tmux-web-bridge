@@ -190,6 +190,12 @@ When the cursor of a choice menu is on an option that takes text («Type somethi
 - **WHEN** the owner taps the key bar's tmux prefix and then «n»
 - **THEN** the option holds «kiwi», and tmux gets the prefix and «n» after it, none of them typed into the option
 
+#### Scenario: The tmux prefix typed in the composer
+
+- **GIVEN** a computer and the composer over a free-text option, holding «kiwi» not yet written
+- **WHEN** the owner presses the tmux prefix and «n» at once in the composer
+- **THEN** the option holds «kiwi», and tmux gets the prefix and «n» after it, none of them typed into the option or the composer
+
 #### Scenario: The composer loses the focus
 
 - **GIVEN** a computer and the composer over a free-text option, holding «morado»

@@ -68,6 +68,11 @@
 - [x] 4.23 Update the PR description with D5, and the review loop task to the rounds of the new budget.
   - PR description rewritten with the questions of Claude Code 2.1.340 and design D5; task 7.4 unticked with the rounds of the new budget.
 - [x] 4.24 Commit with `/ka:commit`.
+- [x] 4.25 Fix of round 2 after the reset (R8-01, design D5): in `web/src/components/TerminalView.tsx`, `composerTerminal` arms the terminal at once for the tmux prefix and sends every key but Esc with `sendTyped`; in `web/src/components/Composer.tsx`, `runKey` hands the keys for the terminal to `onTerminal` without waiting for the write. `pnpm --filter web typecheck` passes.
+  - `pnpm --filter web typecheck` passes.
+- [x] 4.26 Check by hand on the computer with the interactive fake question: «kiwi» over the free-text option, then Ctrl+B and «n» pressed at once in the composer: the pane gets `kiwi`, then the prefix, then `n`, and the option keeps «kiwi». Record the bytes.
+  - With a second window in the test session: «kiwi» typed over option 4, then Ctrl+B and «n» pressed at once in the composer. The fake question read `kiwi` and nothing after it (no Ctrl+E, no `n`); the panel's tmux client moved to window 1, so tmux took the prefix and «n» as next-window; option 4 still reads «kiwi».
+- [x] 4.27 Commit with `/ka:commit`.
 
 ## 5. Run tests, typecheck and lint
 <!-- ka-step: 4 -->

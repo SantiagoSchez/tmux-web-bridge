@@ -1,7 +1,6 @@
 import type { RefObject } from 'preact';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { COMPOSER_MAX_CHARS, cededKeys, cedeKey, composerKey, type ComposerKeyEvent, type HeldKey, lineBreakAction, type LineBreakMark, lineBreakMark, type MenuCede, markerView, menuCede } from '../../../shared/composer';
-import { keySeq } from '../../../shared/keybar';
 import type { PasteRequest, PasteResult } from '../../../shared/types';
 import { api } from '../api';
 import { type ComposerField, answerField, composerAt, composerOf, draftOf, restoreComposer, saveDraft } from '../composer';
@@ -387,11 +386,8 @@ export function Composer({ host, pane, place, markers, prompt, font, inputRef, t
       lastLine: !el.value.slice(el.selectionEnd).includes('\n'),
     });
     if (action.kind === 'keep') return false;
-    // Over a free-text option, a key that may leave it goes once the text is in it (D5); Esc, which drops the question, at once.
-    if (action.kind === 'terminal' && answer && action.seq !== keySeq('esc')) {
-      const seq = action.seq;
-      void flush().then((ok) => ok && onTerminal(seq));
-    } else if (action.kind === 'terminal') onTerminal(action.seq);
+    // Over a free-text option, onTerminal sends it once the text is in the option (D5).
+    if (action.kind === 'terminal') onTerminal(action.seq);
     else if (action.kind === 'remove') onRemove(markers.length - 1, markers[markers.length - 1]);
     else void submit(action.kind === 'send');
     return true;

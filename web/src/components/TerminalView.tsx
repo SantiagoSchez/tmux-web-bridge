@@ -851,7 +851,11 @@ export function TerminalView({ host, session, window, pane, above }: Props) {
   const keySent = (d: string) => {
     if (nextKey.current && (!nextKey.current.hold || endsPrefixHold(d))) releaseKeys(true);
   };
-  /** Bytes from the composer (composerKey): the prefix starts a hold. */
+  /**
+   * Bytes from the composer (composerKey): the prefix starts a hold, the terminal taking the keyboard at
+   * once. Over a free-text option they go after the write of the composer's text into it (`sendTyped`,
+   * design D5), Esc, which drops the question, at once.
+   */
   const composerTerminal = (seq: string) => {
     // After the removal of an attachment on its way (D3): a key now would move Claude Code's cursor under its check, or send what it removes.
     // It goes only once the attachment is gone, and to the pane it was typed for, which the removal's is: otherwise it is dropped.
@@ -861,8 +865,10 @@ export function TerminalView({ host, session, window, pane, above }: Props) {
         if (gone && screenSeen.current?.pane === from) composerTerminal(seq);
       });
     }
-    sendRaw(seq);
+    // Armed first: the composer losing the keyboard starts the write the prefix then waits for.
     if (seq === prefixSeq.current) armNextKey(true);
+    if (seq === keySeq('esc')) sendRaw(seq);
+    else sendTyped(seq);
   };
   /**
    * Opens the phone keyboard on the composer when it shows, else on our input proxy (never on
