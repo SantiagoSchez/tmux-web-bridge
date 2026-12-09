@@ -82,7 +82,8 @@
   - Recorded as round pre-pr on `dad6712`: one REQUIRED (R1-01, a hidden folder refused although the delta adds it), one QUESTION (R1-02, a group's own folder refused as a name taken), three suggestions and a nitpick.
   - The owner answered: a hidden folder goes in without its leading dots (R1-01), and a group's own folder goes back to the list that shows it; R1-02 escalated with that answer.
   - Fixed through the artifacts (the `new-space-dialog` delta gained «A hidden folder» and «The folder of a folder with subfolders» and the 100-character refusal; design D1 and D2; group 4b), re-implemented with `/opsx:apply`, re-verified with `/opsx:verify` (no issue) and committed in `1c62173`. The suggestions wait for the evaluator.
-- [ ] 7.3 Open the pull request with `/ka:commit --pr`.
+- [x] 7.3 Open the pull request with `/ka:commit --pr`.
+  - PR #175.
 - [ ] 7.4 Run `/ka:review-pr` in rounds, recording each with `ka review-rounds record <file> --pr <number>`, until `ka review-rounds gate` passes and the pending suggestions have gone through `ka-evaluator`.
 
 ## 8. Update the feature catalogue

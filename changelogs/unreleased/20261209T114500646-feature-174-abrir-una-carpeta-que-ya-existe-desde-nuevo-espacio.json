@@ -3,5 +3,6 @@
   "scope": "web",
   "description": "«Nuevo espacio» y «Nueva ventana» abren una carpeta que ya está en la máquina sin pasar por Ajustes: el botón «Otra carpeta» recorre la máquina y «Abrir esta» añade a la lista la carpeta que ves y la abre (con sus subcarpetas, solo la añade). «Nueva aquí…» crea una carpeta nueva dentro, como hacía «Nueva carpeta»",
   "issue": "174",
-  "breaking": false
+  "breaking": false,
+  "pr": "175"
 }
