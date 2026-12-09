@@ -48,16 +48,19 @@
 ## 5. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
 
-- [ ] 5.1 server: `pnpm --filter server test` and `pnpm --filter server typecheck` pass.
-- [ ] 5.2 web: `pnpm --filter web typecheck` passes.
-- [ ] 5.3 Project checks from `ka scope`: `ka features-check` and `ka docs-check` pass, and `pnpm boundaries` passes (the branch changes `server/**`, `web/**` and `shared/**`).
+- [x] 5.1 server: `pnpm --filter server test` and `pnpm --filter server typecheck` pass.
+  - 1064 tests pass, 0 fail; the typecheck passes.
+- [x] 5.2 web: `pnpm --filter web typecheck` passes.
+- [x] 5.3 Project checks from `ka scope`: `ka features-check` and `ka docs-check` pass, and `pnpm boundaries` passes (the branch changes `server/**`, `web/**` and `shared/**`).
+  - `ka features-check` passes with the five requirements of this change pending (step 7 writes them); `ka docs-check` finds no dead reference; `pnpm boundaries` finds no violation (267 modules), with dependency-cruiser's warning that TypeScript 7.0 is not one it supports, which `master` gives too.
 
 ## 6. Update the documentation and the changelog
 <!-- ka-step: 5 -->
 
-- [ ] 6.1 Run `/ka:update-docs` for the new tree action and the renamed picker (`docs/dev-standards/web-standards.md` names «Nueva carpeta» as a picker of the explorer); verify with `ka docs-check`.
-- [ ] 6.2 Add the changelog entry with `/ka:changelog` (a flow visible to the end user).
-- [ ] 6.3 Commit the group with `/ka:commit`.
+- [x] 6.1 Run `/ka:update-docs` for the new tree action and the renamed picker (`docs/dev-standards/web-standards.md` names «Nueva carpeta» as a picker of the explorer); verify with `ka docs-check`.
+  - `docs/dev-standards/web-standards.md`: the explorer's pickers are «Ajustes › Carpetas» and «Otra carpeta» of «Nuevo espacio». `README.md`: «Carpetas por máquina» names «Otra carpeta» with «Abrir esta» and «Nueva aquí…». The server's standards already hold the recipe of a new tree action. `ka docs-check` passes.
+- [x] 6.2 Add the changelog entry with `/ka:changelog` (a flow visible to the end user).
+- [x] 6.3 Commit the group with `/ka:commit`.
 
 ## 7. Review loop
 <!-- ka-step: 6 -->
