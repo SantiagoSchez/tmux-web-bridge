@@ -76,7 +76,7 @@
   - Two false starts, recorded so they are not read as failures: a stray click on «Ajustes» closed the dialog in the first run, and a click on «Cancelar» did not reach the button (out of view in headless), so the dialog stayed open and correctly held the reload.
 - [x] 8.2.4 Run `/opsx:verify` and commit the fix with `/ka:commit`.
 - [x] 8.3 Open the pull request with `/ka:commit --pr`.
-- [ ] 8.4 Run `/ka:review-pr` in rounds, recording each with `ka review-rounds record <file> --pr <number>`, until `ka review-rounds gate` passes and the pending suggestions have gone through `ka-evaluator`.
+- [x] 8.4 Run `/ka:review-pr` in rounds, recording each with `ka review-rounds record <file> --pr <number>`, until `ka review-rounds gate` passes and the pending suggestions have gone through `ka-evaluator`.
 
 - [x] 8.4.1 Fix R2-01 (the requirement «The panel waits for what the owner would lose», design D6): `web/src/upload.ts` exports `uploading` (files on their way, counted around each request) and `pickingFiles` (set by `AttachButton` when it opens the picker, cleared on `change`, `cancel` or the page back in front); `unsavedWork` in `web/src/panelBuild.ts` also reads `dictating`, `uploading` and `pickingFiles`. `pnpm --filter web typecheck` passes.
 - [x] 8.4.2 Check by hand against the isolated hub, as in 8.2.3: with `dictating`, `uploading` or `pickingFiles` set, a new build and the page to the background do not reload; cleared, the page reloads when it next goes to the background; a file picked through 📎 is uploaded with the reload pending. Record the results here.
@@ -93,14 +93,14 @@
 ## 9. Update the feature catalogue
 <!-- ka-step: 7 -->
 
-- [ ] 9.1 Run `/ka:update-features stale-panel-reload` to write the sections of the new `panel-build` capability in `docs/FEATURES.md`.
-- [ ] 9.2 Run `ka features-check --strict` and verify it exits 0.
-- [ ] 9.3 Commit the catalogue with `/ka:commit`.
+- [x] 9.1 Run `/ka:update-features stale-panel-reload` to write the sections of the new `panel-build` capability in `docs/FEATURES.md`.
+- [x] 9.2 Run `ka features-check --strict` and verify it exits 0.
+- [x] 9.3 Commit the catalogue with `/ka:commit`.
 
 ## 10. Green E2E pipeline run
 <!-- ka-step: 8 -->
 
-- [ ] 10.1 The project has no E2E suite; this step does not apply.
+- [x] 10.1 The project has no E2E suite; this step does not apply.
 
 ## 11. Human review
 <!-- ka-step: 9 -->

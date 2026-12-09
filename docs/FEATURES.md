@@ -52,6 +52,7 @@ Las funcionalidades del producto tal y como las ven sus usuarios y el equipo de 
 - [Desplegables del panel](#desplegables-del-panel): la lista propia que abren los desplegables con el ratón, con su buscador, sus grupos y su teclado, y el selector del sistema en las pantallas táctiles.
 - [Campo de texto propio](#campo-de-texto-propio): el campo del panel que tapa la caja vacía de Claude Code para escribir sin esperar a la red, cómo se envía o se pega sin enviar, qué teclas siguen yendo a Claude Code y a tmux, y el ajuste que lo apaga.
 - [Versión del servidor central](#versión-del-servidor-central): la rama que ejecuta el servidor central, al pie de la lista lateral, cuando no viene de una release.
+- [Versión del panel](#versión-del-panel): cómo se mantiene cada dispositivo, también la app instalada en el móvil, en la versión del panel que sirve el servidor central, y cuándo se recarga solo sin hacerte perder nada.
 - [Título de las ventanas](#título-de-las-ventanas): el título que Claude pone a su ventana con el primer prompt de una sesión nueva, qué nombres no se tocan, cómo se hace tuyo y el interruptor que lo apaga.
 
 ## Terminal
@@ -2021,6 +2022,41 @@ El servidor central recibe el texto del campo para un panel en una sola petició
 <!-- capability: hub-version; requirement: the-sidebar-names-the-branch-the-hub-runs -->
 
 Al pie de la lista lateral, bajo la versión y la fecha de su release, el panel dice qué rama ejecuta el servidor central cuando se desplegó desde una rama y no desde una release, como al probar una pull request antes de fusionarla: «rama feature/42-dark-mode». Un servidor central desplegado desde una release, o instalado y actualizado a mano como explica el README, no muestra esa línea. Un nombre que no cabe se corta con «…», y al pasar el ratón por encima se ve entero.
+
+## Versión del panel
+
+### El navegador no guarda la página del panel
+<!-- capability: panel-build; requirement: browsers-never-keep-the-panel-s-shell -->
+
+El servidor central sirve la página del panel, su service worker y su manifiesto con la orden de no guardarlos nunca, así que ningún navegador puede volver a enseñar una copia vieja al restaurar la pestaña o la app instalada. Los ficheros del panel cuyo nombre cambia con su contenido se guardan un año, porque una versión nueva siempre trae nombres nuevos, y el resto (fuentes, iconos) se vuelve a comprobar con el servidor cada vez.
+
+### El panel comprueba que es la versión del servidor
+<!-- capability: panel-build; requirement: the-panel-checks-that-it-runs-the-hub-s-build -->
+
+Cada vez que el panel se conecta al servidor central, al abrirse y tras cada reconexión (un reinicio del servidor, por ejemplo después de actualizarlo), pide la página del panel sin pasar por ninguna caché y la compara con la suya. Si el servidor sirve otra versión, el panel se recarga con ella. Si la página no se puede leer, o no dice de qué versión es, como en el servidor de desarrollo, el panel se queda como está.
+
+### La recarga no interrumpe
+<!-- capability: panel-build; requirement: the-panel-replaces-another-build-without-interrupting-the-owner -->
+
+Si la versión distinta aparece justo al abrir el panel, se recarga en el acto: aún no has hecho nada en él. Si aparece más tarde, con el panel delante, sigue enseñando lo que estás haciendo y se recarga la próxima vez que pasa a segundo plano, al cambiar de ventana o de pestaña o al salir de la app en el móvil; si ya estaba en segundo plano, se recarga al momento. Si el servidor vuelve a la versión del panel antes de que llegue la recarga, por ejemplo al deshacer un despliegue, la recarga pendiente se descarta.
+
+### La recarga espera a lo que perderías
+<!-- capability: panel-build; requirement: the-panel-waits-for-what-the-owner-would-lose -->
+
+El panel no se recarga mientras tengas algo que una recarga haría perder, y lo hace en cuanto ya no queda nada, con las mismas condiciones de antes:
+
+- un fichero con cambios sin guardar;
+- un diálogo o un panel abierto, como «Programar mensaje», Ajustes o el explorador de tareas;
+- el cursor en un campo de texto, como una nota de los scratchpads;
+- un dictado que se está grabando o transcribiendo;
+- ficheros subiéndose a un panel, o el selector del 📎 abierto, que en el móvil manda el panel a segundo plano.
+
+El campo de texto propio y el terminal no retienen la recarga: lo que escribes en el campo se guarda como borrador y vuelve tras recargar, y lo que tecleas en el terminal ya ha llegado a la máquina.
+
+### Sin bucles de recargas
+<!-- capability: panel-build; requirement: the-panel-never-reloads-in-a-loop -->
+
+El panel no se vuelve a recargar por la misma versión por la que ya se recargó en esa pestaña: si tras recargar el navegador le sigue dando la copia vieja, se queda como está en lugar de recargar sin fin. Una versión distinta sí tiene su propia recarga, tanto una más nueva como una anterior, como cuando el servidor vuelve a la release que tenía después de probar una rama.
 
 ## Título de las ventanas
 

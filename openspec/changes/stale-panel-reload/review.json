@@ -54,6 +54,22 @@
         "question": 0,
         "nitpick": 1
       }
+    },
+    {
+      "n": 4,
+      "budgetRound": 3,
+      "mode": "final",
+      "sha": "903f0e39f20ed27d94390875ddf2dae01902abe4",
+      "counted": true,
+      "source": "review-pr",
+      "at": "2026-12-09T17:06:39.594Z",
+      "counts": {
+        "critical": 0,
+        "required": 0,
+        "suggestion": 1,
+        "question": 0,
+        "nitpick": 0
+      }
     }
   ],
   "findings": [
@@ -110,8 +126,8 @@
       "fixedIn": null,
       "reopened": 0,
       "reason": null,
-      "score": null,
-      "scoreReason": null,
+      "score": 5,
+      "scoreReason": "The reviewer is right that the `if (served.length > 0) pending = null` branch in web/src/panelBuild.ts has no test, but if it broke the panel would only do one extra reload onto the build it already runs, and moving one line into shared/panel-build.ts with a test is too small for its own work item, so it belongs in the final comment.",
       "followUp": null
     },
     {
@@ -125,8 +141,8 @@
       "origin": "introduced",
       "round": 2,
       "sha": "b2c0814814857ac2ff6cb6bd56afff15c24107e3",
-      "state": "open",
-      "fixedIn": null,
+      "state": "fixed",
+      "fixedIn": 4,
       "reopened": 0,
       "reason": null,
       "score": null,
@@ -172,18 +188,18 @@
       "followUp": null
     },
     {
+      "line": 119,
+      "category": "process",
       "id": "R3-01",
       "severity": "NITPICK",
       "path": "web/src/panelBuild.ts",
       "symbol": null,
-      "line": 119,
       "title": "The comment above the unsavedWork effect is broken mid-sentence across lines 118-120",
       "origin": "introduced",
-      "category": "process",
       "round": 3,
       "sha": "794fafe46b2cd2e61eced403f8dfa95cd1e8a216",
-      "state": "open",
-      "fixedIn": null,
+      "state": "fixed",
+      "fixedIn": 4,
       "reopened": 0,
       "reason": null,
       "score": null,
