@@ -826,7 +826,7 @@ function OtherFolderStep(props: {
         <p class="dim small">
           {group
             ? `«Abrir esta» la deja entre las carpetas de esta máquina, con sus subcarpetas, sin abrir ${d.session ? 'ninguna ventana' : 'ningún espacio'}.`
-            : `«Abrir esta» abre ${space} en la carpeta que ves y la deja entre las carpetas de esta máquina. «Nueva aquí…» crea una dentro.`}
+            : `«Abrir esta» abre ${space} en la carpeta que ves y, si no está ya, la añade a las carpetas de esta máquina. «Nueva aquí…» crea una dentro.`}
         </p>
         <div class="sheet-actions">
           {!group && <SkipPermissions />}

@@ -65,7 +65,8 @@
 ## 7. Review loop
 <!-- ka-step: 6 -->
 
-- [ ] 7.1 Run `/opsx:verify` and fix what it reports through the artifacts.
+- [x] 7.1 Run `/opsx:verify` and fix what it reports through the artifacts.
+  - No critical issue or warning: the 9 requirements of the deltas are implemented (the hub's by the tests of 3.1, the panel's by the check of 4.4) and D1 to D4 are followed. Suggestion fixed: the hint of «Otra carpeta» says the folder is added only when it is not one already. Suggestion left: when reading the list again fails after `addFolder`, the dialog closes and the folder still opens.
 - [ ] 7.2 Run `/ka:adversarial-review open-existing-folder`: it applies because the change has a spec delta. Record its block with `ka review-rounds record <file> --source pre-pr`, ask its QUESTION findings, and fix its blockers through the artifacts, `/opsx:apply`, `/opsx:verify` and `/ka:commit`.
 - [ ] 7.3 Open the pull request with `/ka:commit --pr`.
 - [ ] 7.4 Run `/ka:review-pr` in rounds, recording each with `ka review-rounds record <file> --pr <number>`, until `ka review-rounds gate` passes and the pending suggestions have gone through `ka-evaluator`.
