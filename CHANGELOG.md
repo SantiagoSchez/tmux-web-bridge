@@ -4,6 +4,17 @@ Todos los cambios relevantes del proyecto, del más reciente al más antiguo. La
 
 No edites este fichero a mano: cada cambio registra una entrada con `ka changelog add` (la skill `/ka:changelog`), y `/ka:release` compila las entradas pendientes en una sección nueva.
 
+## 1.42.1 - 2026-12-09
+
+### Eliminado
+
+- Quitados el campo de texto propio sobre Claude Code (ajuste «Campo de texto propio») y las zonas táctiles sobre sus preguntas y menús: ahora se escribe, se dicta y se pegan las notas directamente en Claude Code, y sus preguntas se responden con las teclas, igual en el ordenador y en el móvil.
+
+### Corregido
+
+- Corregida la app instalada en el móvil, que seguía mostrando una versión antigua del panel tras actualizar el servidor central: ahora el panel se recarga solo con la versión nueva al abrirlo o al pasar a segundo plano, y espera mientras tengas algo que perder, como un fichero sin guardar o un dictado en curso.
+- Un móvil que ya muestra una versión antigua necesita borrar una vez los archivos en caché de Chrome (Chrome › Ajustes › Privacidad y seguridad › Borrar datos de navegación › Archivos e imágenes almacenados en caché); borrar la caché de la app en los ajustes de Android no basta.
+
 ## 1.42.0 - 2026-12-09
 
 ### Añadido

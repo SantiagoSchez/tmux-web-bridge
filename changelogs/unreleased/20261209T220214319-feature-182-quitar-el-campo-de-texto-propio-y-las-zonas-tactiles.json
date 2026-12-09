@@ -1,8 +1,0 @@
-{
-  "type": "removed",
-  "scope": "web",
-  "description": "Quitados el campo de texto propio del panel sobre Claude Code (ajuste «Campo de texto propio») y las zonas táctiles sobre sus preguntas y menús: ahora se escribe, se dicta y se pegan las notas directamente en Claude Code, y sus preguntas se responden con las teclas, igual en el ordenador y en el móvil",
-  "issue": "182",
-  "breaking": false,
-  "pr": "183"
-}
