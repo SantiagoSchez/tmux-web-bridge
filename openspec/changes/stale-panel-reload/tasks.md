@@ -33,9 +33,17 @@
 
 ## 5. Panel: the check and the reload
 
-- [ ] 5.1 Write `web/src/panelBuild.ts` (design D4, D5): the own build from `document.documentElement.outerHTML` at import; an `effect` on `wsStatus` that, on each `'open'`, fetches `/` with `cache: 'no-store'` and a timeout and, when `otherBuild` says so and `sessionStorage` (`tmux-web-bridge:reloaded-for`, in `try`/`catch`) does not hold the served key, acts on `reloadWhen`; a pending reload run by `visibilitychange` to hidden and by an `effect` on `editedTabs`; the key written before `location.reload()`. Import it in `web/src/main.tsx` before `render`. `pnpm --filter web typecheck` passes.
-- [ ] 5.2 Check by hand in a browser against the hub of 3.3 (isolated as there): load the panel, then rebuild the panel with a visible change and restart the hub. With the page in front it does not reload; switching to another tab and back shows the new build. With a file tab holding unsaved changes it does not reload until the change is saved and the page next goes to the background. A page loaded from the old build (an old `index.html` served once by hand) reloads at once on its first connection, and only once if the hub keeps serving the old page. The Vite dev server (`pnpm --filter web dev`) never reloads. Record the results here.
-- [ ] 5.3 Commit the group with `/ka:commit` once `pnpm --filter web typecheck` and `pnpm --filter server test` pass.
+- [x] 5.1 Write `web/src/panelBuild.ts` (design D4, D5): the own build from `document.documentElement.outerHTML` at import; an `effect` on `wsStatus` that, on each `'open'`, fetches `/` with `cache: 'no-store'` and a timeout and, when `otherBuild` says so and `sessionStorage` (`tmux-web-bridge:reloaded-for`, in `try`/`catch`) does not hold the served key, acts on `reloadWhen`; a pending reload run by `visibilitychange` to hidden and by an `effect` on `editedTabs`; the key written before `location.reload()`. Import it in `web/src/main.tsx` before `render`. `pnpm --filter web typecheck` passes.
+- [x] 5.2 Check by hand in a browser against the hub of 3.3 (isolated as there): load the panel, then rebuild the panel with a visible change and restart the hub. With the page in front it does not reload; switching to another tab and back shows the new build. With a file tab holding unsaved changes it does not reload until the change is saved and the page next goes to the background. A page loaded from the old build (an old `index.html` served once by hand) reloads at once on its first connection, and only once if the hub keeps serving the old page. The Vite dev server (`pnpm --filter web dev`) never reloads. Record the results here.
+  - Isolated hub (own data, `HOME`, a tmux server on a scratch socket with `-f /dev/null`, one local machine) and headless Chrome through agent-browser; headless keeps every tab visible, so the background is stood in for by redefining `document.visibilityState` and dispatching `visibilitychange`. A page marker (`window.__mark`) and the navigation type tell a reload.
+  - Same build: no reload after the first connection.
+  - Hub restarted with a new build, page in front: no reload; sent to the background: reloaded onto the new build (`reload`, the new assets, the key in `sessionStorage`).
+  - Page in the background when the hub restarted with a new build: reloaded at once.
+  - `notas.txt` edited and not saved (tab «notas.txt ●»), new build, page sent to the background: no reload. Brought back to front and saved: no reload; sent to the background again: reloaded onto the new build.
+  - The old build's page served as `old.html` beside its assets, the hub serving a newer one: reloaded at once on its first connection, came back old (the same copy), and did not reload again.
+  - Vite dev server against the hub: its page names no built file; no reload on connecting, on the hub's restart or in the background.
+  - Test hub, Vite and tmux server stopped; the temporary style changes reverted.
+- [x] 5.3 Commit the group with `/ka:commit` once `pnpm --filter web typecheck` and `pnpm --filter server test` pass.
 
 ## 6. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
