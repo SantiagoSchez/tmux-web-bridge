@@ -85,6 +85,11 @@
   - Dictation was not checked by hand: it needs a microphone. `dictating` holds the reload through the same `unsavedWork` read as `uploading` and `pickingFiles`.
 - [x] 8.4.3 Reword the changelog entry with `/ka:changelog` so it names what holds the reload (R2's nitpick), run `/opsx:verify` and commit with `/ka:commit`.
 
+- [x] 8.4.4 Fix R2-01 of round 2 (scenario «Picking files on a phone», design D6): in `AttachButton`'s `onChange`, clear `pickingFiles` after `uploadFiles` has counted the files; fix the comment broken mid-sentence above the `unsavedWork` effect in `web/src/panelBuild.ts` (the round's nitpick). `pnpm --filter web typecheck` passes.
+- [x] 8.4.5 Check by hand as in 8.4.2, with the file picked (`change`) while the page is still in the background: no reload while the upload is on its way, the file reaches the pane, then the reload. Record the results here.
+  - Same setup as 8.4.2 (picker kept «open», uploads held 8 s, a `claude`-named process for 📎). 📎 tapped, hub on another build, page to the background: no reload. File picked with the page still in the background: no reload while the upload was on its way; once it ended, still in the background, reloaded onto the new build, and the file had reached the pane's machine. The reviewer reproduced the failure of the previous order with the same signals library.
+- [x] 8.4.6 Run `/opsx:verify` and commit with `/ka:commit`.
+
 ## 9. Update the feature catalogue
 <!-- ka-step: 7 -->
 

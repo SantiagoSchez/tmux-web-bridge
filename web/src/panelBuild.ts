@@ -116,8 +116,8 @@ effect(() => {
 addEventListener('visibilitychange', () => settle());
 
 // What held the reload is gone (changes saved or discarded, a dialog or panel closed, a dictation
-// or an upload ended): a page
-// already in the background reloads now. The focus leaving a field is read once it settles.
+// or an upload ended): a page already in the background reloads now. The focus leaving a field
+// is read once it settles.
 effect(() => {
   if (!unsavedWork()) settle();
 });

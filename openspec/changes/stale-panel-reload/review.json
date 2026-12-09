@@ -38,6 +38,22 @@
         "question": 1,
         "nitpick": 1
       }
+    },
+    {
+      "n": 3,
+      "budgetRound": 2,
+      "mode": "incremental",
+      "sha": "794fafe46b2cd2e61eced403f8dfa95cd1e8a216",
+      "counted": true,
+      "source": "review-pr",
+      "at": "2026-12-09T17:03:02.603Z",
+      "counts": {
+        "critical": 0,
+        "required": 1,
+        "suggestion": 1,
+        "question": 0,
+        "nitpick": 1
+      }
     }
   ],
   "findings": [
@@ -80,7 +96,7 @@
       "followUp": null
     },
     {
-      "line": 90,
+      "line": 101,
       "category": "tests",
       "id": "R1-03",
       "severity": "SUGGESTION",
@@ -99,13 +115,13 @@
       "followUp": null
     },
     {
-      "line": 45,
+      "line": 26,
       "category": "ux",
       "id": "R2-01",
       "severity": "REQUIRED",
-      "path": "web/src/panelBuild.ts",
-      "symbol": "unsavedWork",
-      "title": "Work in flight does not hold the background reload: a dictation being transcribed, an upload in progress, the 📎 file picker hiding the page on a phone",
+      "path": "web/src/components/Attach.tsx",
+      "symbol": "AttachButton",
+      "title": "The picker's change clears pickingFiles before uploadFiles counts the upload, so a change arriving with the page still hidden reloads the panel and loses the picked files (dictation and uploads are now held)",
       "origin": "introduced",
       "round": 2,
       "sha": "b2c0814814857ac2ff6cb6bd56afff15c24107e3",
@@ -147,6 +163,25 @@
       "origin": "introduced",
       "round": 2,
       "sha": "b2c0814814857ac2ff6cb6bd56afff15c24107e3",
+      "state": "fixed",
+      "fixedIn": 3,
+      "reopened": 0,
+      "reason": null,
+      "score": null,
+      "scoreReason": null,
+      "followUp": null
+    },
+    {
+      "id": "R3-01",
+      "severity": "NITPICK",
+      "path": "web/src/panelBuild.ts",
+      "symbol": null,
+      "line": 119,
+      "title": "The comment above the unsavedWork effect is broken mid-sentence across lines 118-120",
+      "origin": "introduced",
+      "category": "process",
+      "round": 3,
+      "sha": "794fafe46b2cd2e61eced403f8dfa95cd1e8a216",
       "state": "open",
       "fixedIn": null,
       "reopened": 0,

@@ -106,7 +106,7 @@ The panel SHALL NOT load itself again while the owner has something it would los
 #### Scenario: Picking files on a phone
 
 - **GIVEN** a panel on a phone whose check found a new build
-- **WHEN** the owner taps 📎 and the file picker sends the page to the background
+- **WHEN** the owner taps 📎, the file picker sends the page to the background, and the files picked arrive before the page is back in front
 - **THEN** the panel does not load itself again, and the files picked are uploaded to the pane
 
 #### Scenario: Files being uploaded

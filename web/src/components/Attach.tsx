@@ -23,10 +23,11 @@ export function AttachButton({ hostId, paneId, class: cls, onPointerDown }: { ho
         hidden
         onCancel={() => (pickingFiles.value = false)}
         onChange={(e) => {
-          pickingFiles.value = false;
           const files = [...(e.currentTarget.files ?? [])];
           e.currentTarget.value = '';
+          // Counted as an upload first: on Android the files can arrive with the page still in the background.
           if (files.length) void uploadFiles(hostId, paneId, files);
+          pickingFiles.value = false;
         }}
       />
     </>
