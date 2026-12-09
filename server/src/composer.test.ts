@@ -616,7 +616,7 @@ function key(k: string, mods: { ctrl?: boolean; alt?: boolean; shift?: boolean; 
   return { key: k, code, ctrlKey: !!mods.ctrl, altKey: !!mods.alt, shiftKey: !!mods.shift, metaKey: !!mods.meta, isComposing: !!mods.composing, repeat: !!mods.repeat };
 }
 /** A composer on a Linux computer holding text, nothing selected, on a machine with tmux's default prefix (Ctrl+B). */
-const linux = { empty: false, selection: false, mac: false, prefix: '\x02', attachments: false };
+const linux = { empty: false, selection: false, mac: false, prefix: '\x02', attachments: false, answer: false, firstLine: true, lastLine: true };
 const toTerminal = (seq: string) => ({ kind: 'terminal', seq });
 const keep = { kind: 'keep' };
 
@@ -677,6 +677,29 @@ test('Esc, Tab and Shift+Tab go to the terminal, whatever the composer holds', (
   assert.deepEqual(composerKey(key('Escape'), linux), toTerminal(keySeq('esc')));
   assert.deepEqual(composerKey(key('Tab'), linux), toTerminal(keySeq('tab')));
   assert.deepEqual(composerKey(key('Tab', { shift: true }), linux), toTerminal(keySeq('shiftTab')));
+});
+
+test('over a free-text option, ↑ on the first line and ↓ on the last go to the terminal with text', () => {
+  const answer = { ...linux, answer: true };
+  assert.deepEqual(composerKey(key('ArrowUp'), answer), toTerminal(keySeq('up')));
+  assert.deepEqual(composerKey(key('ArrowDown'), answer), toTerminal(keySeq('down')));
+  // Off its line, they move the caret in the text.
+  assert.deepEqual(composerKey(key('ArrowUp'), { ...answer, firstLine: false }), keep);
+  assert.deepEqual(composerKey(key('ArrowDown'), { ...answer, lastLine: false }), keep);
+  // On the other line they still go: ↓ on the first line of one line is on the last too.
+  assert.deepEqual(composerKey(key('ArrowUp'), { ...answer, lastLine: false }), toTerminal(keySeq('up')));
+  assert.deepEqual(composerKey(key('ArrowDown'), { ...answer, firstLine: false }), toTerminal(keySeq('down')));
+  // A selection, Shift (which selects) or a held arrow stay in the composer.
+  assert.deepEqual(composerKey(key('ArrowUp'), { ...answer, selection: true }), keep);
+  assert.deepEqual(composerKey(key('ArrowDown', { shift: true }), answer), keep);
+  assert.deepEqual(composerKey(key('ArrowUp', { repeat: true }), answer), keep);
+  // With Ctrl or Alt, an arrow does over the option what it does over the box.
+  for (const mods of [{ ctrl: true }, { alt: true }]) {
+    assert.deepEqual(composerKey(key('ArrowUp', mods), answer), composerKey(key('ArrowUp', mods), linux));
+  }
+  // Over the box, ↑ and ↓ with text stay in the composer.
+  assert.deepEqual(composerKey(key('ArrowUp'), linux), keep);
+  assert.deepEqual(composerKey(key('ArrowDown'), linux), keep);
 });
 
 test('a held ↑, ↓ or Enter does not repeat into the terminal from an empty composer', () => {

@@ -88,7 +88,7 @@ When the terminal changes size (the phone keyboard comes up or goes away, the sc
 
 ### Requirement: Keys on a computer
 
-On a computer, with the composer focused: Enter SHALL send, Shift+Enter SHALL add a new line and Alt+Enter SHALL paste without Enter. Esc, Tab, Shift+Tab, Ctrl with a letter and ↑ or ↓ with the composer empty SHALL go to the terminal. Select all, copy and cut with a selection, paste and undo (Cmd on a Mac, Ctrl elsewhere) SHALL stay in the composer. A letter typed while the terminal has the focus SHALL go into the composer.
+On a computer, with the composer focused: Enter SHALL send, Shift+Enter SHALL add a new line and Alt+Enter SHALL paste without Enter. Esc, Tab, Shift+Tab, Ctrl with a letter and ↑ or ↓ with the composer empty SHALL go to the terminal. Over a question's free-text option, ↑ with the caret on the composer's first line and ↓ on its last, with nothing selected, SHALL go to the terminal also with text. Select all, copy and cut with a selection, paste and undo (Cmd on a Mac, Ctrl elsewhere) SHALL stay in the composer. A letter typed while the terminal has the focus SHALL go into the composer.
 
 #### Scenario: Esc reaches Claude Code
 
@@ -128,7 +128,7 @@ On a computer, with the composer focused: Enter SHALL send, Shift+Enter SHALL ad
 
 ### Requirement: The composer covers a question's free-text option
 
-When the cursor of a choice menu is on an option that takes text («Type something.»), also when it is the menu's last option with no rule or «Chat about this» under it, the composer SHALL cover that option's text, under the same conditions as over the box, starting with the option's text when it holds some and with the answer's draft otherwise. Sending SHALL empty the option, type the composer's text into it and, in a single-choice question, press Enter, which picks it; in a multiple-choice question only the text, which checks it.
+When the cursor of a choice menu is on an option that takes text («Type something.»), also when it is the menu's last option with no rule or «Chat about this» under it, the composer SHALL cover that option's text, under the same conditions as over the box, starting with the option's text when it holds some and with the answer's draft otherwise. Sending SHALL empty the option, type the composer's text into it and, in a single-choice question, press Enter, which picks it; in a multiple-choice question only the text, which checks it. When the owner leaves the option, the composer SHALL write its text into it, without Enter, when the option holds other text: when the composer loses the focus, and before any key or tap the panel sends to Claude Code meanwhile (a key the composer passes on, a tap on another option, a key of the key bar). When the option cannot be emptied, that key SHALL not be sent and the composer SHALL keep the text.
 
 #### Scenario: Typing an answer on a phone
 
@@ -164,7 +164,25 @@ When the cursor of a choice menu is on an option that takes text («Type somethi
 
 - **GIVEN** the composer over «4. Type something.» holding «mor»
 - **WHEN** the owner presses ↑ on the key bar
-- **THEN** the cursor moves to option 3, the composer hides, and «mor» comes back when the cursor returns to the empty option
+- **THEN** the option is written «mor» first, then the cursor moves to option 3, the composer hides, and «mor» is still in the option and in the composer when the cursor returns
+
+#### Scenario: Leaving with ↑ on a computer
+
+- **GIVEN** a computer and the composer over a single-choice question's last option, holding «morado» on one line
+- **WHEN** the owner presses ↑
+- **THEN** the option holds «morado», without Enter, and the cursor moves to the option above
+
+#### Scenario: Leaving with a tap on another option
+
+- **GIVEN** the composer over a multiple-choice question's free-text option, holding «kiwi»
+- **WHEN** the owner taps «1. [ ] Manzana»
+- **THEN** the option reads «[✔] kiwi» before Manzana is checked, and no «1» is typed into it
+
+#### Scenario: The composer loses the focus
+
+- **GIVEN** a computer and the composer over a free-text option, holding «morado»
+- **WHEN** the owner clicks the terminal
+- **THEN** the option holds «morado», without Enter, and the composer still covers it holding «morado»
 
 #### Scenario: A free-text option last in the menu
 

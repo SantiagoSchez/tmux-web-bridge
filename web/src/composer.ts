@@ -57,6 +57,12 @@ export interface ComposerTarget {
   focus(): void;
   /** Shows its pane's draft again, after the draft changed outside it. */
   reload(): void;
+  /**
+   * Over a question's free-text option, writes its text into the option without Enter, when the option
+   * holds other text; at once true over the box. False when the option keeps other text: the keys that
+   * would leave it are not sent.
+   */
+  flush(): Promise<boolean>;
 }
 
 /** Set by the composer while it shows (and only then). */

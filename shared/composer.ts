@@ -570,6 +570,11 @@ export interface ComposerKeyContext {
   prefix: string;
   /** Claude Code's box holds attachment markers: Backspace from the empty composer removes the last one. */
   attachments: boolean;
+  /** It covers a question's free-text option, not Claude Code's box. */
+  answer: boolean;
+  /** The caret is on its first line, and on its last: no line break before it, and none after it. */
+  firstLine: boolean;
+  lastLine: boolean;
 }
 
 /**
@@ -622,7 +627,8 @@ export function cedeKey(e: ComposerKeyEvent, c: CedeKeyContext): CedeKey {
   const keep: CedeKey = { kind: 'keep' };
   if (e.isComposing || e.metaKey) return keep;
   if (e.key === 'Enter') return e.shiftKey || e.ctrlKey || e.altKey ? keep : { kind: 'hold', seq: '\r' };
-  const k = composerKey(e, { ...c, attachments: false });
+  // A cede is the box's: no free-text option.
+  const k = composerKey(e, { ...c, attachments: false, answer: false, firstLine: true, lastLine: true });
   if (k.kind !== 'terminal') return keep;
   return k.seq === c.prefix ? k : { kind: 'hold', seq: k.seq };
 }
@@ -695,7 +701,10 @@ export function lineBreakAction(mark: LineBreakMark, inputType: string): 'insert
  * Ctrl+V included (Claude Code reads the Mac's clipboard). ↑, ↓ and Backspace go only from an empty
  * composer: ↑ and ↓ never when repeating, the history one press at a time; Backspace, held too, removes
  * the box's last attachment whole (one at a time: `TerminalView` drops a removal asked while one runs),
- * and is a Backspace for the terminal when the box holds none. The machine's tmux prefix always goes, before the Ctrl keys the composer keeps (`ctrlSeq`).
+ * and is a Backspace for the terminal when the box holds none. Over a question's free-text option, ↑ on
+ * the first line and ↓ on the last go also with text, with nothing selected and not repeating: they move
+ * to the next option (the composer writes its text into the option first). The machine's tmux prefix
+ * always goes, before the Ctrl keys the composer keeps (`ctrlSeq`).
  */
 export function composerKey(e: ComposerKeyEvent, c: ComposerKeyContext): ComposerKey {
   if (e.isComposing || e.metaKey) return KEEP;
@@ -708,6 +717,10 @@ export function composerKey(e: ComposerKeyEvent, c: ComposerKeyContext): Compose
   }
   if (e.key === 'Escape') return terminal(keySeq('esc'));
   if (e.key === 'Tab' && !e.ctrlKey && !e.altKey) return terminal(keySeq(e.shiftKey ? 'shiftTab' : 'tab'));
+  if (c.answer && !c.selection && !e.repeat && !e.ctrlKey && !e.altKey && !e.shiftKey) {
+    if (e.key === 'ArrowUp' && c.firstLine) return terminal(keySeq('up'));
+    if (e.key === 'ArrowDown' && c.lastLine) return terminal(keySeq('down'));
+  }
   if (c.empty && !e.ctrlKey && !e.altKey && !e.shiftKey) {
     if (e.key === 'Backspace') return c.attachments ? { kind: 'remove' } : terminal(keySeq('backspace'));
     if (e.repeat) return KEEP;

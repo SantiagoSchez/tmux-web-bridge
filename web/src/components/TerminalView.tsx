@@ -27,6 +27,7 @@ import { INITIAL_RENDERER, nextRenderer, type RendererEvent, WEBGL_STEADY_MS } f
 import { isTouch, prefs } from '../prefs';
 import { isMac } from '../shortcuts';
 import { dictating, dictationEnded } from '../dictation';
+import { composerOf } from '../composer';
 import { clientId, findWindow, hubSettings, terminalFocus, toast } from '../state';
 import type { FileOrigin } from '../windowTabs';
 import { appearance, TERM_THEMES } from '../theme';
@@ -1552,8 +1553,13 @@ export function TerminalView({ host, session, window, pane, above }: Props) {
   const pressArea = (seq: string, free: boolean) => {
     if (!isTouch) termRef.current?.focus();
     else if (free) input.current?.focus({ preventScroll: true });
-    if (seq) sendRaw(seq);
+    if (seq) void answerWritten().then((ok) => ok && sendRaw(seq));
   };
+  /**
+   * Before the keys of a tap on a menu or of the key bar: the composer over a free-text option writes its
+   * text there first (design D5). True at once with no composer, or over the box.
+   */
+  const answerWritten = () => composerOf(host.id, pane.id)?.flush() ?? Promise.resolve(true);
   /** The composer waiting for its free-text option to read empty (clearAnswer). */
   const answerWait = useRef<((empty: boolean) => void) | null>(null);
   /**
@@ -1871,20 +1877,24 @@ export function TerminalView({ host, session, window, pane, above }: Props) {
     else if (!next.size && !nextKey.current?.hold) releaseKeys(true);
   };
 
-  /** A key or text button of the bar, with the sticky Ctrl/Alt (used up by it). */
+  /** A key or text button of the bar, with the sticky Ctrl/Alt (used up by it), sent once the composer's answer is in its option. */
   const press = (b: KeybarButton) => {
     const ctrl = mods.has('ctrl');
     const alt = mods.has('alt');
     if (mods.size) setMods(new Set());
     if (b.kind === 'key') {
       const seq = keySeq(b.key, ctrl || !!b.ctrl, alt || !!b.alt);
-      sendRaw(seq);
+      void answerWritten().then((ok) => ok && sendRaw(seq));
       return keySent(seq);
     }
     if (b.kind !== 'text') return;
-    sendRaw(b.text.length === 1 ? applyMods(b.text, ctrl, alt) : b.text);
+    const text = b.text.length === 1 ? applyMods(b.text, ctrl, alt) : b.text;
+    void answerWritten().then((ok) => {
+      if (!ok) return;
+      sendRaw(text);
+      if (b.enter) setTimeout(() => sendRaw('\r'), ENTER_DELAY_MS);
+    });
     keySent(b.enter ? '\r' : b.text);
-    if (b.enter) setTimeout(() => sendRaw('\r'), ENTER_DELAY_MS);
   };
 
   /**

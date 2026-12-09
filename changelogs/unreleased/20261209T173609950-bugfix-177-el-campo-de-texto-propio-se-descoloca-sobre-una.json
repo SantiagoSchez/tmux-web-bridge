@@ -1,8 +1,8 @@
 {
   "type": "changed",
   "scope": "web",
-  "description": "Cambiado el Intro del teclado del móvil en el campo de texto propio de Claude Code: ahora envía el mensaje como en el ordenador (con el campo vacío, pulsa Intro en Claude Code), también si el teclado aún está completando una palabra, y la tecla muestra el icono de enviar. Con un teclado físico, Mayús+Intro añade una línea",
+  "description": "Cambiado el Intro del teclado del móvil en el campo de texto propio de Claude Code: ahora envía el mensaje como en el ordenador (con el campo vacío, pulsa Intro en Claude Code), también si el teclado aún está completando una palabra, y la tecla muestra el icono de enviar. Con un teclado físico, Mayús+Intro añade una línea. Sobre la opción de texto libre de una pregunta, lo escrito en el campo pasa a la opción de Claude Code al salir de ella (con las flechas, tocando otra opción o con la barra de teclas), en lugar de quedarse solo en el panel; en el ordenador, ↑ y ↓ cambian de opción también con texto",
+  "pr": "181",
   "issue": "177",
-  "breaking": false,
-  "pr": "181"
+  "breaking": false
 }

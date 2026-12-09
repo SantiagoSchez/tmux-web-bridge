@@ -1,6 +1,7 @@
 import type { RefObject } from 'preact';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { COMPOSER_MAX_CHARS, cededKeys, cedeKey, composerKey, type ComposerKeyEvent, type HeldKey, lineBreakAction, type LineBreakMark, lineBreakMark, type MenuCede, markerView, menuCede } from '../../../shared/composer';
+import { keySeq } from '../../../shared/keybar';
 import type { PasteRequest, PasteResult } from '../../../shared/types';
 import { api } from '../api';
 import { type ComposerField, answerField, composerAt, composerOf, draftOf, restoreComposer, saveDraft } from '../composer';
@@ -118,6 +119,56 @@ export function Composer({ host, pane, place, markers, prompt, font, inputRef, t
     [],
   );
 
+  /** What a write started from outside a render (a blur, the registry) reads: the latest of these. */
+  const live = useRef({ answer, boxRows: place.boxRows, busy });
+  live.current = { answer, boxRows: place.boxRows, busy };
+  /** A write of the text into the free-text option on its way (flush), shared by whoever asks meanwhile. */
+  const writing = useRef<Promise<boolean> | null>(null);
+  /**
+   * The text the last write left in the option. The screen read after it may come later than the key
+   * that leaves the option, and the composer must not write it again over the option it moved to.
+   */
+  const written = useRef<string | null>(null);
+  /**
+   * Writes the text into the free-text option it covers, without Enter, when the option holds other
+   * text (design D5): the option emptied first (onClearAnswer), then the text pasted, as a send does in
+   * a multiple-choice question. True at once when there is nothing to write (over the box, a send or a
+   * cede on its way, the option holding the text already); false when the option cannot be emptied or
+   * the paste fails, and the composer keeps the text.
+   */
+  const flush = (): Promise<boolean> => {
+    if (writing.current) return writing.current;
+    const { answer: a, boxRows, busy: sending } = live.current;
+    const text = inputRef.current?.value ?? '';
+    if (!a || sending || ceding.current || text === a.text || text === written.current) return Promise.resolve(true);
+    if (text.length > COMPOSER_MAX_CHARS) {
+      toast(`El mensaje pasa de ${COMPOSER_MAX_CHARS} caracteres`, 'error');
+      return Promise.resolve(false);
+    }
+    const run = (async () => {
+      try {
+        if (a.text && !(await onClearAnswer(a.text, boxRows))) {
+          toast('No se ha podido sustituir la respuesta', 'error');
+          return false;
+        }
+        if (text) await api<PasteResult>('/api/paste', { host, pane, text, send: false });
+        written.current = text;
+        // The option holds it now: no draft brings it back over another text.
+        if (draftOf(host, pane, field) === text) saveDraft(host, pane, '', field);
+        return true;
+      } catch (err) {
+        toast((err as Error).message, 'error');
+        return false;
+      } finally {
+        writing.current = null;
+      }
+    })();
+    writing.current = run;
+    return run;
+  };
+  const flushNow = useRef(flush);
+  flushNow.current = flush;
+
   const update = (text: string) => {
     last.current = text;
     setValue(text);
@@ -151,6 +202,7 @@ export function Composer({ host, pane, place, markers, prompt, font, inputRef, t
         last.current = draftOf(host, pane, field);
         setValue(last.current);
       },
+      flush: () => flushNow.current(),
     };
     composerAt.value = target;
     return () => {
@@ -178,6 +230,8 @@ export function Composer({ host, pane, place, markers, prompt, font, inputRef, t
   const submitAnswer = async (text: string, enter: boolean) => {
     setBusy(true);
     try {
+      // A write on its way (flush) ends first: the option it leaves is the one emptied here.
+      if (writing.current) await writing.current;
       if (answer?.text && !(await onClearAnswer(answer.text, place.boxRows))) {
         toast('No se ha podido sustituir la respuesta', 'error');
         return;
@@ -319,9 +373,22 @@ export function Composer({ host, pane, place, markers, prompt, font, inputRef, t
       return true;
     }
     // While a send is on its way the composer is not empty for its keys: a second Enter must not reach Claude Code.
-    const action = composerKey(e, { empty: el.value === '' && !busy, selection: el.selectionStart !== el.selectionEnd, mac: isMac, prefix: tmuxPrefix, attachments: markers.length > 0 });
+    const action = composerKey(e, {
+      empty: el.value === '' && !busy,
+      selection: el.selectionStart !== el.selectionEnd,
+      mac: isMac,
+      prefix: tmuxPrefix,
+      attachments: markers.length > 0,
+      answer: !!answer,
+      firstLine: !el.value.slice(0, el.selectionStart).includes('\n'),
+      lastLine: !el.value.slice(el.selectionEnd).includes('\n'),
+    });
     if (action.kind === 'keep') return false;
-    if (action.kind === 'terminal') onTerminal(action.seq);
+    // Over a free-text option, a key that may leave it goes once the text is in it (D5); Esc, which drops the question, at once.
+    if (action.kind === 'terminal' && answer && action.seq !== keySeq('esc')) {
+      const seq = action.seq;
+      void flush().then((ok) => ok && onTerminal(seq));
+    } else if (action.kind === 'terminal') onTerminal(action.seq);
     else if (action.kind === 'remove') onRemove(markers.length - 1, markers[markers.length - 1]);
     else void submit(action.kind === 'send');
     return true;
@@ -462,6 +529,10 @@ export function Composer({ host, pane, place, markers, prompt, font, inputRef, t
         onKeyDown={onKeyDown}
         onBeforeInput={onBeforeInput}
         onFocus={onFocus}
+        onBlur={(e) => {
+          // Not when it leaves the page: the cursor moved on, or another pane shows, and a write would land there.
+          if (mounted.current && e.currentTarget.isConnected) void flush();
+        }}
         onScroll={(e) => {
           // Below its cap every line shows: the pixel a font's line box overflows by must not scroll it.
           const el = e.currentTarget;

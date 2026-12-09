@@ -4,7 +4,13 @@
   "budget": {
     "maxRounds": 3,
     "extensions": [],
-    "resets": []
+    "resets": [
+      {
+        "reason": "Scope change from the owner's trial: on a question's free-text option, ↑ on the first row and ↓ on the last leave the option, and leaving the composer by any way writes its text into Claude Code's option without Enter, instead of keeping it as a draft.",
+        "at": "2026-12-09T19:12:57.912Z",
+        "afterRound": 6
+      }
+    ]
   },
   "rounds": [
     {
