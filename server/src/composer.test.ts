@@ -598,11 +598,11 @@ function key(k: string, mods: { ctrl?: boolean; alt?: boolean; shift?: boolean; 
   return { key: k, code, ctrlKey: !!mods.ctrl, altKey: !!mods.alt, shiftKey: !!mods.shift, metaKey: !!mods.meta, isComposing: !!mods.composing, repeat: !!mods.repeat };
 }
 /** A composer on a Linux computer holding text, nothing selected, on a machine with tmux's default prefix (Ctrl+B). */
-const linux = { empty: false, selection: false, mac: false, touch: false, prefix: '\x02', attachments: false };
+const linux = { empty: false, selection: false, mac: false, prefix: '\x02', attachments: false };
 const toTerminal = (seq: string) => ({ kind: 'terminal', seq });
 const keep = { kind: 'keep' };
 
-test('Enter sends, Alt+Enter pastes without Enter, Shift+Enter is a new line of the composer', () => {
+test('Enter sends on every device, Alt+Enter pastes without Enter, Shift+Enter is a new line of the composer', () => {
   assert.deepEqual(composerKey(key('Enter'), linux), { kind: 'send' });
   assert.deepEqual(composerKey(key('Enter', { alt: true }), linux), { kind: 'paste' });
   assert.deepEqual(composerKey(key('Enter', { shift: true }), linux), keep);
@@ -611,15 +611,15 @@ test('Enter sends, Alt+Enter pastes without Enter, Shift+Enter is a new line of 
 test('Enter with the composer empty presses Enter in the terminal, so the attachments in the box go alone', () => {
   assert.deepEqual(composerKey(key('Enter'), { ...linux, empty: true }), toTerminal('\r'));
   assert.deepEqual(composerKey(key('Enter', { shift: true }), { ...linux, empty: true }), keep);
-  assert.deepEqual(composerKey(key('Enter'), { ...linux, empty: true, touch: true }), keep);
 });
 
 test('an Enter that ends a composition of the keyboard sends nothing', () => {
   assert.deepEqual(composerKey(key('Enter', { composing: true }), linux), keep);
 });
 
-test('on a touch device Enter is a new line: the send button inside the composer sends', () => {
-  assert.deepEqual(composerKey(key('Enter'), { ...linux, touch: true }), keep);
+test('Ctrl+Enter stays in the composer, with text or empty: it neither sends nor reaches the terminal', () => {
+  assert.deepEqual(composerKey(key('Enter', { ctrl: true }), linux), keep);
+  assert.deepEqual(composerKey(key('Enter', { ctrl: true }), { ...linux, empty: true }), keep);
 });
 
 test('Esc, Tab and Shift+Tab go to the terminal, whatever the composer holds', () => {

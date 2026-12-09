@@ -566,8 +566,6 @@ export interface ComposerKeyContext {
   /** Text is selected in it. */
   selection: boolean;
   mac: boolean;
-  /** A touch device: Enter is a new line, and the send button sends. */
-  touch: boolean;
   /** The bytes of the tmux prefix of the pane's machine (Ctrl+B: `\x02`), which always goes to tmux. */
   prefix: string;
   /** Claude Code's box holds attachment markers: Backspace from the empty composer removes the last one. */
@@ -624,7 +622,7 @@ export function cedeKey(e: ComposerKeyEvent, c: CedeKeyContext): CedeKey {
   const keep: CedeKey = { kind: 'keep' };
   if (e.isComposing || e.metaKey) return keep;
   if (e.key === 'Enter') return e.shiftKey || e.ctrlKey || e.altKey ? keep : { kind: 'hold', seq: '\r' };
-  const k = composerKey(e, { ...c, touch: false, attachments: false });
+  const k = composerKey(e, { ...c, attachments: false });
   if (k.kind !== 'terminal') return keep;
   return k.seq === c.prefix ? k : { kind: 'hold', seq: k.seq };
 }
@@ -661,9 +659,10 @@ export function endsPrefixHold(data: string): boolean {
 }
 
 /**
- * What a key does in the composer. Enter sends (a new line on a touch device, and during a
- * keyboard's composition); from an empty composer it is Enter for the terminal, which sends the
- * box's attachments alone. Shift+Enter is a new line, Alt+Enter pastes without Enter. Esc, Tab,
+ * What a key does in the composer. Enter sends, on a phone as on a computer; from an empty composer
+ * it is Enter for the terminal, which sends the box's attachments alone. During a keyboard's
+ * composition it is kept, and the composer catches the line break it then inserts (`Composer`'s
+ * `beforeinput`). Shift+Enter and Ctrl+Enter are a new line, Alt+Enter pastes without Enter. Esc, Tab,
  * Shift+Tab and Ctrl with a letter go to the terminal, so Claude Code still gets its keys; off a
  * Mac, Ctrl keeps the editing keys (`keepsCtrl`), on a Mac Cmd has them and every Ctrl+letter goes,
  * Ctrl+V included (Claude Code reads the Mac's clipboard). ↑, ↓ and Backspace go only from an empty
@@ -674,7 +673,7 @@ export function endsPrefixHold(data: string): boolean {
 export function composerKey(e: ComposerKeyEvent, c: ComposerKeyContext): ComposerKey {
   if (e.isComposing || e.metaKey) return KEEP;
   if (e.key === 'Enter') {
-    if (c.touch || e.shiftKey || e.ctrlKey) return KEEP;
+    if (e.shiftKey || e.ctrlKey) return KEEP;
     if (e.altKey) return { kind: 'paste' };
     if (!c.empty) return { kind: 'send' };
     // Nothing to paste: Enter for Claude Code, which sends the attachments in its box alone, once.

@@ -1,0 +1,78 @@
+# Tasks
+
+## 1. Create the branch
+<!-- ka-step: 1 -->
+
+- [x] 1.1 Create `bugfix/177-el-campo-de-texto-propio-se-descoloca-sobre-una` from `master` in its own worktree with `/ka:git-worktree create` (the issue's title shortened to stay within 64 characters, prefix and number kept); `git branch --show-current` prints it.
+
+## 2. Review the existing tests
+<!-- ka-step: 2 -->
+
+- [x] 2.1 Read the tests of `composerKey`, `cedeKey`, `composerHides` and `composerRecheckMs` in `server/src/composer.test.ts` and say for each module whether they still describe the intended behaviour: the Enter-on-touch tests (lines 614 and 622) describe the old rule and are rewritten in 3.1; `TerminalView.tsx` and `Composer.tsx` have no tests (web has none).
+  - `composerKey`: tests updated in this change (3.1). `cedeKey`, `composerHides`, `composerRecheckMs`: tests up to date. `TerminalView.tsx`, `Composer.tsx`: no tests; checked by hand in 3.4 and 4.2.
+- [x] 2.2 Trace the bug before the fix changes its line: run `ka review-rounds escape --path web/src/components/TerminalView.tsx --line 1657 --reason "while it waits for its box after a resize, the composer stays drawn at its old row, only clamped inside the screen, so it shows over other text"`.
+- [x] 2.3 Write the question a reviewer would have needed into the web standards with `/ka:update-docs`: what an element the panel keeps mounted and focused shows while what it covers is not on screen (a hold, a redraw), or name the section that already asks it.
+
+## 3. Enter sends on every device
+
+- [x] 3.1 Rewrite the Enter tests in `server/src/composer.test.ts` first, failing: Enter with text sends and Enter with the composer empty sends `\r` to the terminal with no `touch` in the context (design D2); Shift+Enter and Ctrl+Enter keep (Ctrl+Enter, already kept, gets its own test); the composing Enter still keeps. `pnpm --filter server test` fails on them.
+- [x] 3.2 Drop `touch` from `ComposerKeyContext` and the Enter rule of `composerKey` in `shared/composer.ts`, and from `cedeKey`'s call and `Composer.tsx`'s; update the JSDoc. `pnpm --filter server test` and `pnpm --filter web typecheck` pass.
+- [x] 3.3 In `web/src/components/Composer.tsx` (design D3): `enterkeyhint="send"`; `onKeyDown` marks the line break a Shift or Ctrl Enter asked for, and the one of another Enter the rules keep as dropped; an `onBeforeInput` lets a marked-asked line break through, cancels a dropped one, and cancels an unmarked `insertLineBreak` or `insertParagraph` and runs Enter's action as `onKeyDown` does for a plain Enter (through `cedeKey` while ceding). `pnpm --filter web typecheck` passes.
+- [x] 3.4 Check by hand in a touch-emulated headless Chrome against an isolated hub (its tmux with `-f /dev/null`, its own socket and `TMUX_TMPDIR`, a process named `claude` drawing an empty input box): Enter with text sends it; Enter empty sends Enter to the pane; Shift+Enter adds a line; a pasted text of three lines stays in the composer; a `beforeinput` `insertLineBreak` dispatched after a composing `keydown` sends instead of adding a line. Record the results here.
+  - Touch panel (headless Chrome, `maxTouchPoints` 5) against an isolated hub: Enter with text sends (`send: true`, the pane gets the text and Enter), the composer is left empty and focused; Shift+Enter adds a line; a composing Enter (keydown 229 + `insertLineBreak`) sends the whole text with no new line; the same from an empty composer sends `\r` to the pane; a paste (`insertFromPaste`) is not cancelled; Ctrl+Enter sends nothing and Chrome adds no line (as on `master`: the spec delta now says only Shift+Enter adds one).
+- [x] 3.5 Commit the group with `/ka:commit` once `pnpm --filter server test`, `pnpm --filter server typecheck` and `pnpm --filter web typecheck` pass; the first commit also carries the change's OpenSpec artifacts.
+
+## 4. The composer unseen while it waits for its box
+
+- [ ] 4.1 Add `waiting` to `ComposerPlace` (design D1): the holding branch of `detect` in `web/src/components/TerminalView.tsx` sets it with the clamped `y`; a place from a found box or option leaves it unset; `Composer.tsx` draws a waiting place with `opacity: 0` and `pointer-events: none`, with the textarea still mounted and focused. `pnpm --filter web typecheck` passes.
+- [ ] 4.2 Check by hand against the isolated hub, with the test tmux wrapper delaying `list-panes` and `list-windows` by 2 s (a machine over SSH) and a `claude`-named script that draws a question with a free-text option, cut short («↑ N more lines») at small heights and drawn again on SIGWINCH: with the composer over the option, shrink the viewport (the keyboard coming up) and type; the composer is not seen on the last row nor elsewhere until the hub reports the new size, then shows over the option holding what was typed. Also: grow the viewport back, and scroll the terminal back during the wait. Run the same steps on the code before 4.1 and record that the composer showed on the last row there. Record the results here.
+- [ ] 4.3 Commit the group with `/ka:commit` once `pnpm --filter web typecheck` and `pnpm --filter server test` pass.
+
+## 5. Run tests, typecheck and lint
+<!-- ka-step: 4 -->
+
+- [ ] 5.1 server: `pnpm --filter server test` and `pnpm --filter server typecheck` pass.
+- [ ] 5.2 web: `pnpm --filter web typecheck` passes.
+- [ ] 5.3 Project checks from `ka scope`: `ka features-check`, `ka docs-check` and `pnpm boundaries` pass, or are reported as not applicable.
+
+## 6. Update the documentation and the changelog
+<!-- ka-step: 5 -->
+
+- [ ] 6.1 Run `/ka:update-docs`: the web standards' lines on the composer's keys (Enter on touch) and on the wait after a resize, if they describe the old behaviour.
+- [ ] 6.2 Add the changelog entries with `/ka:changelog`, both for Issue #177: a `fixed` one (the composer no longer shows over other text when the keyboard comes up or goes away) and a `changed` one (Enter sends on the phone; Shift+Enter on a hardware keyboard adds a line).
+- [ ] 6.3 Commit the group with `/ka:commit`.
+
+## 7. Review loop
+<!-- ka-step: 6 -->
+
+- [ ] 7.1 Run `/opsx:verify` and fix what it reports through the artifacts.
+- [ ] 7.2 Run `/ka:adversarial-review composer-resize-and-enter`: it applies because the change has a spec delta. Record its block with `ka review-rounds record <file> --source pre-pr`, ask its questions, and fix its blockers through the artifacts.
+- [ ] 7.3 Open the pull request with `/ka:commit --pr`; its body closes Issue #177.
+- [ ] 7.4 Run `/ka:review-pr` in rounds, recording each with `ka review-rounds record <file> --pr <number>`, until `ka review-rounds gate` passes and the pending suggestions have gone through `ka-evaluator`.
+
+## 8. Update the feature catalogue
+<!-- ka-step: 7 -->
+
+- [ ] 8.1 Run `/ka:update-features composer-resize-and-enter` to rewrite the sections of the two modified requirements in `docs/FEATURES.md`.
+- [ ] 8.2 Run `ka features-check --strict` and verify it exits 0.
+- [ ] 8.3 Commit the catalogue with `/ka:commit`.
+
+## 9. Green E2E pipeline run
+<!-- ka-step: 8 -->
+
+- [ ] 9.1 The project has no E2E suite; this step does not apply.
+
+## 10. Human review
+<!-- ka-step: 9 -->
+
+- [ ] 10.1 Run the before-human-review action `Deploy the branch on the hub` (`ka scope` says whether it applies).
+- [ ] 10.2 Ask the owner, with `AskUserQuestion`, who reviews the pull request, and record the answer here; wait for the approval or record that they take it as good.
+
+## 11. features-check before the archive
+<!-- ka-step: 10 -->
+
+- [ ] 11.1 Run `ka features-check --strict` as the last task before `/opsx:archive` and verify it exits 0.
+
+## Workflow follow-up
+
+- Archive with `/opsx:archive`, run `ka pr-check --archived`, merge with squash, restore the hub after the trial, then offer the issue comments and the worktree removal.

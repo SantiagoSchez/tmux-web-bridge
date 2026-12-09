@@ -1,10 +1,9 @@
 import type { RefObject } from 'preact';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
-import { COMPOSER_MAX_CHARS, cededKeys, cedeKey, composerKey, type HeldKey, type MenuCede, markerView, menuCede } from '../../../shared/composer';
+import { COMPOSER_MAX_CHARS, cededKeys, cedeKey, composerKey, type ComposerKeyEvent, type HeldKey, type MenuCede, markerView, menuCede } from '../../../shared/composer';
 import type { PasteRequest, PasteResult } from '../../../shared/types';
 import { api } from '../api';
 import { type ComposerField, answerField, composerAt, composerOf, draftOf, restoreComposer, saveDraft } from '../composer';
-import { isTouch } from '../prefs';
 import { isMac } from '../shortcuts';
 import { toast } from '../state';
 import { IconClose, IconSend, TypeIcon } from './icons';
@@ -304,26 +303,51 @@ export function Composer({ host, pane, place, markers, prompt, font, inputRef, t
     if (prev !== null) cedeOn(prev, e.currentTarget as HTMLTextAreaElement);
   };
 
-  const onKeyDown = (e: KeyboardEvent) => {
-    const el = e.currentTarget as HTMLTextAreaElement;
+  /** Runs a key on the composer; false when the textarea keeps it (a letter, a new line, an editing key). */
+  const runKey = (e: ComposerKeyEvent, el: HTMLTextAreaElement): boolean => {
     // While ceding, the keys for Claude Code wait for the key, in order with the letters (cededKeys).
     if (ceding.current) {
       const k = cedeKey(e, { empty: el.value === '', selection: el.selectionStart !== el.selectionEnd, mac: isMac, prefix: tmuxPrefix });
-      if (k.kind === 'keep') return;
-      e.preventDefault();
-      e.stopPropagation();
+      if (k.kind === 'keep') return false;
       if (k.kind === 'terminal') onTerminal(k.seq);
       else held.current.push({ at: el.value.length, seq: k.seq });
-      return;
+      return true;
     }
     // While a send is on its way the composer is not empty for its keys: a second Enter must not reach Claude Code.
-    const action = composerKey(e, { empty: el.value === '' && !busy, selection: el.selectionStart !== el.selectionEnd, mac: isMac, touch: isTouch, prefix: tmuxPrefix, attachments: markers.length > 0 });
-    if (action.kind === 'keep') return;
-    e.preventDefault();
-    e.stopPropagation();
+    const action = composerKey(e, { empty: el.value === '' && !busy, selection: el.selectionStart !== el.selectionEnd, mac: isMac, prefix: tmuxPrefix, attachments: markers.length > 0 });
+    if (action.kind === 'keep') return false;
     if (action.kind === 'terminal') onTerminal(action.seq);
     else if (action.kind === 'remove') onRemove(markers.length - 1, markers[markers.length - 1]);
     else void submit(action.kind === 'send');
+    return true;
+  };
+  /**
+   * What the keydown before a line break said of it: asked for (Shift or Ctrl with Enter, the textarea's
+   * new line), dropped (an Enter the rules keep for another reason, as one held down), or null: no
+   * keydown said, as a phone's keyboard composing a word leaves it.
+   */
+  const lineBreak = useRef<'asked' | 'dropped' | null>(null);
+  const onKeyDown = (e: KeyboardEvent) => {
+    const enter = e.key === 'Enter' && !e.isComposing;
+    lineBreak.current = enter ? (e.shiftKey || e.ctrlKey ? 'asked' : 'dropped') : null;
+    if (!runKey(e, e.currentTarget as HTMLTextAreaElement)) return;
+    e.preventDefault();
+    e.stopPropagation();
+  };
+  /**
+   * A line break no keydown accounted for is an Enter: a phone's keyboard delivers it while still
+   * composing a word, with a keydown composerKey keeps. It runs as a plain Enter, on the text with the
+   * word in it. Pasted text is no line break here (`insertFromPaste`) and keeps its lines.
+   */
+  const onBeforeInput = (e: InputEvent) => {
+    if (e.inputType !== 'insertLineBreak' && e.inputType !== 'insertParagraph') return;
+    const from = lineBreak.current;
+    lineBreak.current = null;
+    if (from === 'asked') return;
+    e.preventDefault();
+    if (from === 'dropped') return;
+    const enter = { key: 'Enter', code: 'Enter', ctrlKey: false, altKey: false, shiftKey: false, metaKey: false, isComposing: false, repeat: false };
+    runKey(enter, e.currentTarget as HTMLTextAreaElement);
   };
 
   // The send button: a tap sends, a long press pastes without Enter. It never takes the keyboard from the textarea.
@@ -429,13 +453,14 @@ export function Composer({ host, pane, place, markers, prompt, font, inputRef, t
         autocapitalize="sentences"
         autocomplete="off"
         spellcheck
-        enterkeyhint="enter"
+        enterkeyhint="send"
         onInput={onInput}
         onCompositionStart={(e) => {
           composing.current = e.currentTarget.value;
         }}
         onCompositionEnd={onCompositionEnd}
         onKeyDown={onKeyDown}
+        onBeforeInput={onBeforeInput}
         onFocus={onFocus}
         onScroll={(e) => {
           // Below its cap every line shows: the pixel a font's line box overflows by must not scroll it.

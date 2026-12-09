@@ -1,0 +1,50 @@
+# Design
+
+## Context
+
+See proposal.md for why. Two parts of the composer change, both in the `web` layer, with one rule of the shared key logic.
+
+The wait after a resize lives in `detect` of `web/src/components/TerminalView.tsx`. When the composer shows and `composerShows` finds nothing, `composerHides` (`shared/composer.ts`) keeps it for up to `RESIZE_HOLD_MS` (3 s) after the terminal's last resize. Meanwhile the holding branch only moves the composer's `y` inside the terminal's screen (`Math.min(p.y, bottom - boxRows * cellH)`), so the browser does not scroll the page to the focused textarea, and leaves it drawn. The box cannot be found during the wait for two reasons. The first is the hub's report of the window's new size: `pane.top`, `pane.height` and `windowFits` use it, and over SSH it arrives about two seconds after the change, even with `refreshSoon`. The second is Claude Code's redraw at the new size. While either is missing, the composer is drawn over whatever the new screen holds at its old row, or on the last row.
+
+Enter is decided by `composerKey` (`shared/composer.ts`), called from `onKeyDown` in `web/src/components/Composer.tsx`: `KEEP` for Enter when `touch` is set, so the textarea adds a new line. On Android the on-screen keyboard often delivers Enter while a word is still being composed: the `keydown` comes with `isComposing` (or as key 229, `Unidentified`), which `composerKey` keeps, and the line break arrives as a `beforeinput` of type `insertLineBreak`. The textarea has `enterkeyhint="enter"`.
+
+## Goals / Non-Goals
+
+**Goals:**
+
+- The composer is never drawn over text that is not its box or option, and keeps the keyboard and what is typed during the wait.
+- One Enter rule for every device, including an Enter delivered during a composition.
+
+**Non-Goals:**
+
+- Shortening the wait: it stays bounded by `RESIZE_HOLD_MS` and ends as soon as the box is found.
+- Changing `cedeKey`: while the composer cedes the box to a menu, Enter is already held as a return on every device.
+
+## Decisions
+
+### D1. The composer waiting for its box is drawn invisible, not moved elsewhere
+
+**Context.** The composer must keep the focus (and so the phone keyboard) and its text through the wait, and must not show over other text. **Decision.** `ComposerPlace` gets a `waiting` flag. The holding branch of `detect` sets it, while it keeps clamping `y` inside the screen. A place computed from a found box or option has it unset. `Composer` draws a waiting place with `opacity: 0` and `pointer-events: none`, so the textarea stays mounted, focused and typed into. `visibility: hidden` and `display: none` would take the focus away and close the keyboard. **Consequences.** For up to 3 seconds after a resize the owner types into a composer they cannot see. Nothing typed is lost, and the composer shows with it as soon as its box is found. A box read holding text still hides it at once, through `composerHides`, as today.
+
+Alternatives:
+
+- Reading a window that shows a single pane as filling the terminal, before the hub reports its size. This finds the option sooner on a phone, but places it wrong when another tmux client keeps the window at another size, as in the scenario «tmux keeps another size».
+- Hiding the composer outright (unmounting it). This loses the focus, so the keyboard drops while it is opening.
+
+### D2. Enter has one rule on every device
+
+**Decision.** `composerKey` stops looking at the device. Enter sends with text, goes to the terminal as `\r` with the composer empty, and is kept with Shift (a new line) or Ctrl (nothing sent; the browser adds no line). Alt+Enter pastes without Enter. The `touch` field of `ComposerKeyContext` goes, and so does its use in `cedeKey`. The tests in `server/src/composer.test.ts` that expect `KEEP` for Enter on touch become the opposite cases. The textarea's `enterkeyhint` becomes `send`.
+
+### D3. An Enter delivered during a composition is caught as the line break it inserts
+
+**Context.** A `keydown` with `isComposing` (or key 229) cannot be told apart from a letter being composed, so `composerKey` keeps it, and the browser then inserts the line break. **Decision.** `Composer` handles `beforeinput`. When its `inputType` is `insertLineBreak` or `insertParagraph`, the event is cancelled and Enter's action runs, exactly as `onKeyDown` would run it for a plain Enter: through `cedeKey` while the composer cedes, and through `composerKey` otherwise. The exception is a line break a key accounted for: `onKeyDown` marks the one an Enter with Shift or Ctrl asked for, and the `beforeinput` that follows it goes through; it marks as dropped the one of another Enter it saw and the rules keep (held down from an empty composer, with Cmd), and that `beforeinput` is cancelled with no action, so a held Enter no longer fills an empty composer with new lines. Pasted text arrives as `insertFromPaste` and keeps its line breaks. A plain Enter that `onKeyDown` already handled never reaches `beforeinput`, since its `keydown` was cancelled. **Consequences.** The composition's word is already committed into the textarea's value when the line break is cancelled, so the text sent is what the owner sees.
+
+## Risks / Trade-offs
+
+- [The text of a composition on some keyboard is not committed when the line break is cancelled] → The send reads the textarea's value at that moment. This is checked on a real phone (Gboard and Samsung's keyboard), and recorded as an owner check.
+- [Owners lose Enter as a new line on the phone] → Asked for in Issue #177. A tablet's hardware keyboard keeps Shift+Enter, and pasted text keeps its lines.
+- [The composer is invisible for up to 3 s when its box never comes back, as when another client keeps the window at another size] → It then hides as before. Unlike today, it is not seen over the wrong text first.
+
+## Migration Plan
+
+None: no stored data or contract changes. Rolling back the web build restores the previous behaviour.
