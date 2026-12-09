@@ -42,13 +42,13 @@ const FOOTER = /^\s*Enter to /;
 const MORE_LINES = /^\s*[↑↓]\s*\d+\s+more\s+lines?\s*$/;
 
 /**
- * Whether the question's footer, the first row from `from` on past blank rows and a «↑ N more lines» row,
- * offers ctrl+g to edit, read with the row after it (a narrow pane wraps it). The same hint written
+ * Whether the question's footer, the first row from `from` on past blank rows, a «↑ N more lines» row and
+ * the row that moves on (Submit, Next), offers ctrl+g to edit, read with the row after it (a narrow pane wraps it). The same hint written
  * above an input box of three lines is no footer.
  */
 function footerOffersEdit(lines: string[], from: number, end: number): boolean {
   let r = from;
-  while (r < end && (!lines[r].trim() || MORE_LINES.test(lines[r]))) r++;
+  while (r < end && (!lines[r].trim() || MORE_LINES.test(lines[r]) || SUBMIT.test(lines[r]))) r++;
   if (r >= end || !FOOTER.test(lines[r])) return false;
   return EDIT_HINT.test(lines.slice(r, r + 2).join(' '));
 }

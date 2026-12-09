@@ -47,6 +47,10 @@
 - [x] 4.9 In `shared/choices.ts`, read the hint only in the question's footer as D4 says, and correct the JSDoc of `MenuOption.free`. `pnpm --filter server test` passes, and each footer condition makes a test fail when removed.
   - The three new tests failed before `footerOffersEdit`; each of five weakenings of the footer rule (no «Enter to» check, no skipping of blank rows or of «↑ N more lines», one row only, a single space in the hint) makes one fail. `pnpm --filter server test`: 1093 pass.
 - [x] 4.10 Commit with `/ka:commit`.
+- [x] 4.11 Fix of R5-01, confirmed by the owner on Claude Code 2.1.340 (design D4): add `server/src/fixtures/composer/2.1.340-question-multi-free-last-typed.ansi`, rebuilt from the owner's capture (options 1 to 3 with descriptions, «❯ 4. [✔] 44» last, «Submit» right under it, the footer «Enter to confirm · ctrl+g to edit in Vim · Esc to cancel» wrapped), and write first the failing tests: option 4 is free text and `composerShows` covers it holding «44» as a multiple-choice answer; with the cursor on «Submit» no option is free text by the cursor.
+- [x] 4.12 In `shared/choices.ts`, skip the row that moves on before the footer. `pnpm --filter server test` passes, and removing the skip makes a test fail.
+  - The multiple-choice test failed only on `free` before the skip, which is the only condition added. `pnpm --filter server test`: 1096 pass.
+- [x] 4.13 Commit with `/ka:commit`.
 
 ## 5. Run tests, typecheck and lint
 <!-- ka-step: 4 -->

@@ -494,6 +494,11 @@ test('Claude Code 2.1.340: the composer covers a free-text option last in the me
   assert.equal(composerShows({ ...claude, rows: screen('2.1.340-question-free-last') }), null);
 });
 
+test('Claude Code 2.1.340: the composer covers a multiple-choice question\'s free-text option drawn last, over «Submit»', () => {
+  const box = composerShows({ ...claude, rows: screen('2.1.340-question-multi-free-last-typed') });
+  assert.deepEqual(box && { top: box.top, text: box.text, multi: box.answer?.multi }, { top: 11, text: '44', multi: true });
+});
+
 test('a numbered message above an input box of three lines is no question: the composer never covers it', () => {
   const rule = '─'.repeat(40);
   const rows = ['❯ 1. Revisa el login', '  2. Añade tests', '', '● Hecho.', '', '                              ctrl+g to edit in Vim', rule, '❯ primera línea', '  segunda línea', '  tercera línea', rule];

@@ -1,0 +1,16 @@
+ │ Pregunta de prueba de opción múltiple: mira
+ │ cómo la dibuja Claude Code y, si puedes,
+ │ escribe algo en la opción de texto libre con
+ │ el cursor encima y haz una captura antes de
+ │ enviar. ¿Qué frutas te gustan?
+   [38;5;246m1.[39m [ ] Manzana
+          [38;5;246mOpción de prueba.[39m
+   [38;5;246m2.[39m [ ] Plátano
+          [38;5;246mOpción de prueba.[39m
+   [38;5;246m3.[39m [ ] Fresa
+          [38;5;246mOpción de prueba.[39m
+ [38;5;153m❯[39m [38;5;246m4.[39m [32m[✔][39m 44
+     Submit
+
+  [38;5;246mEnter to confirm · ctrl+g to edit in Vim · Esc[39m
+  [38;5;246mto cancel[39m

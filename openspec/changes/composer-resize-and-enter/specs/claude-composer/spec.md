@@ -178,6 +178,12 @@ When the cursor of a choice menu is on an option that takes text («Type somethi
 - **WHEN** the owner taps option 3
 - **THEN** the cursor moves to option 3 without typing «3», and the composer covers it
 
+#### Scenario: A free-text option last in a multiple-choice question
+
+- **GIVEN** a phone and Claude Code asking a multiple-choice question whose last option «4.» holds «44» under the cursor, with «Submit» right under it and no «Chat about this»
+- **WHEN** the panel reads the screen
+- **THEN** the composer covers option 4 holding «44», and a tap on it types nothing into the pane
+
 #### Scenario: A numbered message above a box of three lines
 
 - **GIVEN** a message the owner sent that reads «1. Revisa el login» and «2. Añade tests», shown with `❯` before its first row, and Claude Code's input box under it holding three lines, with «ctrl+g to edit in Vim» above the box

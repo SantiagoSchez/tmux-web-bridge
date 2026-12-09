@@ -132,6 +132,21 @@ test('Claude Code 2.1.340: a footer a narrow pane wraps between «ctrl+g to» an
   assert.deepEqual(choiceMenu(rows)?.options.map((o) => o.free), [false, false, true]);
 });
 
+test('Claude Code 2.1.340: a multiple-choice question with its free-text option last and «Submit» right under it', () => {
+  // Rebuilt from a phone capture: option 4 holding «44» under the cursor, the footer offering ctrl+g.
+  assert.deepEqual(options('2.1.340-question-multi-free-last-typed'), [
+    { key: '1', top: 5, height: 2, left: 10, label: 'Manzana', cursor: false, checked: false, free: false },
+    { key: '2', top: 7, height: 2, left: 10, label: 'Plátano', cursor: false, checked: false, free: false },
+    { key: '3', top: 9, height: 2, left: 10, label: 'Fresa', cursor: false, checked: false, free: false },
+    { key: '4', top: 11, height: 1, left: 10, label: '44', cursor: true, checked: true, free: true },
+  ]);
+});
+
+test('Claude Code 2.1.340: with the cursor on «Submit», the footer offering ctrl+g marks no option free text', () => {
+  const rows = ['¿Qué frutas te gustan?', '', '  1. [ ] Manzana', '  2. [✔] 44', '❯    Submit', '', 'Enter to confirm · ctrl+g to edit in Vim · Esc to cancel'];
+  assert.deepEqual(choiceMenu(rows)?.options.map((o) => o.free), [false, false]);
+});
+
 test('an option with a blank label (a faint placeholder) is free text, last in the menu too', () => {
   const menu = choiceMenu(['¿Qué color?', '', '❯ 1. Rojo', '  2. Verde', '  3. ', '', 'Enter to submit · Esc to cancel']);
   assert.deepEqual(menu?.options.map((o) => o.free), [false, false, true]);
