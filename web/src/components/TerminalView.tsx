@@ -15,7 +15,7 @@ import type { ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import type { ClaudeImageResult, HostInfo, PaneInfo, SessionInfo, TrelloCardUrl, WindowInfo } from '../../../shared/types';
 import { cleanCopy } from '../../../shared/copy';
-import { findInputBox } from '../../../shared/composer';
+import { findInputBox } from '../../../shared/claude-box';
 import { paneAt, runsClaudeCode, terminalActions } from '../../../shared/panes';
 import { hyperlinkTarget } from '../../../shared/paths';
 import { AT_END, scrollBack } from '../../../shared/scroll-back';

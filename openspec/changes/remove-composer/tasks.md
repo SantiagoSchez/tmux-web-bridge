@@ -11,7 +11,7 @@
 - [x] 2.1 Read the tests of every module the change touches and write one line per module here, «tests up to date» or «tests updated/added in this change»:
   - `server/src/composer.test.ts` (`shared/composer.ts`): tests updated in this change. The file is deleted; its `uploadName` test moves to `server/src/upload.test.ts`, and its tests of where `findInputBox` finds the box move to `server/src/claude-box.test.ts`, asserting only the box's place (design D4); the three of `uploadedName` and those of the text, markers, removal, keys and holds go with it, since only the composer called them.
   - `server/src/choices.test.ts` (`shared/choices.ts`): tests updated in this change. The cases of what `findMenu` finds go through `parseChoices`; the free-text option, `arrowsTo` and `questionTabs` cases go (design D5).
-  - `server/src/paste.test.ts` (`server/src/paste.ts`): tests updated in this change. The `deliverDictation` test «for the composer», the eight composer-text tests of `sendComposer` and the three `pasteRequestOf` tests go; «a dictation for the pane is typed as before» drops its `'pane'` argument (design D6). The `pasteIntoPane` and dictation-to-pane tests stay up to date.
+  - `server/src/paste.test.ts` (`server/src/paste.ts`): tests updated in this change. The two `deliverDictation` tests, the eight composer-text tests of `sendComposer`, the menu-key test and the three `pasteRequestOf` tests go; `typeDictation`'s own tests already type a dictation into the pane (design D6). The `pasteIntoPane` and dictation-to-pane tests stay up to date.
   - `server/src/notifications.test.ts` (`server/src/notifications.ts`): tests up to date; it does not read the screens of `parseChoices`.
   - `server/src/host-refresh.test.ts` (`refreshSoon` of `server/src/host.ts`): tests up to date; the behaviour stays (design D2).
   - `server/src/dictation.test.ts`, `server/src/scratchpads.test.ts`: tests up to date; they do not touch the composer.
@@ -80,35 +80,40 @@
 
 ## 4. Hub and shared: what only the composer used goes
 
-- [ ] 4.1 Upload names and Claude Code's box (design D4):
+- [x] 4.1 Upload names and Claude Code's box (design D4):
   1. Write `server/src/upload.test.ts` first, with the `uploadName` test of `server/src/composer.test.ts` importing from `shared/upload.js`, and `server/src/claude-box.test.ts` with its tests of where `findInputBox` finds the box (both forms, the fixtures' screens, a permission and a past prompt that are no box), asserting only `top` and `height` and importing from `shared/claude-box.js`. Both fail until the modules exist.
   2. Create `shared/upload.ts` with `UPLOAD_DIR` and `uploadName`, and `shared/claude-box.ts` with `findInputBox` cut down to `top` and `height`, each with JSDoc and a module comment. Point `server/src/index.ts` and `TerminalView.tsx` at them.
   3. Verify: `pnpm --filter server test` and `pnpm --filter web typecheck` pass. See each `claude-box` test fail by breaking one rule of `findInputBox` once (the rule above the `❯` row not required, the older form's bottom border ignored), then restore it.
-- [ ] 4.2 The choices tests (design D5):
+- [x] 4.2 The choices tests (design D5):
   1. Rewrite `server/src/choices.test.ts` so that every case of what `findMenu` finds goes through `parseChoices`: a single choice, a multiple choice, the cursor on the row that moves on, a numbered list with no cursor, a permission, and the existing fingerprint test.
   2. Delete the tests of the free-text option, `arrowsTo` and `questionTabs`.
-  3. Move the fixtures those tests read to `server/src/fixtures/claude-code/`, delete the others, and keep in `server/src/fixtures/screen.ts` only the helpers a test still calls.
+  3. Move the fixtures these tests and `server/src/claude-box.test.ts` read to `server/src/fixtures/claude-code/`, delete the others, and keep in `server/src/fixtures/screen.ts` only the helpers a test still calls. Point `server/src/paste.test.ts` at the new folder, and delete `server/src/composer.test.ts`, which reads the deleted fixtures and whose tests of what stays moved in 4.1.
   4. Verify: the tests pass. See each rewritten test fail by breaking `findMenu` once (the cursor ignored, the last option dropped), then restore it.
-- [ ] 4.3 Strip `shared/choices.ts` down to `parseChoices` and what `findMenu` needs for it (design D5). Verify:
+  - Result: `pnpm --filter server test` passes (981 tests). The cursor ignored fails tests 1–4, 6 and 7; the last option dropped fails 1–5 and 7; a menu taken with no cursor fails 8; the cursor on `Submit` unread fails 5 and 6.
+- [x] 4.3 Strip `shared/choices.ts` down to `parseChoices` and what `findMenu` needs for it (design D5). Run it after 4.4: until then `server/src/paste.ts` loads `shared/composer.ts`, which imports what this removes. Verify:
   - `pnpm --filter server test` passes;
   - `grep -rn "choiceMenu\|arrowsTo\|questionTabs" server shared web/src` finds nothing.
-- [ ] 4.4 Remove the paste route and the dictation's `into` (design D6):
-  1. Delete the tests of `pasteRequestOf`, `sendComposer` and `into` in `server/src/paste.test.ts`.
-  2. Remove `sendComposer`, `pasteRequestOf` and the `into` argument of `deliverDictation` from `server/src/paste.ts`.
-  3. Remove `POST /api/paste` and the `into` reading of `POST /api/dictate` from `server/src/index.ts`.
+  - Result: `pnpm --filter server test` passes (968 tests) and the grep finds nothing; `findMenu` keeps the options' number, text, rows and cursor, and the cursor on `Submit`.
+- [x] 4.4 Remove the paste route and the dictation's `into` (design D6):
+  1. Delete the tests of `pasteRequestOf`, `sendComposer` and `deliverDictation` in `server/src/paste.test.ts`.
+  2. Remove `sendComposer`, `pasteRequestOf`, `deliverDictation` and the `key` option of `pasteIntoPane` from `server/src/paste.ts`, with the test setup only their tests used.
+  3. Remove `POST /api/paste` from `server/src/index.ts`, and have `POST /api/dictate` call `typeDictation` without reading `into`.
   4. Remove `PasteRequest` and `PasteResult` from `shared/types.ts`.
-  5. Verify: `pnpm --filter server test` and `pnpm --filter server typecheck` pass, and `grep -rn "api/paste\b\|PasteRequest\|PasteResult" server shared web/src browser-extension` finds nothing.
-- [ ] 4.5 Delete `shared/composer.ts` and `server/src/composer.test.ts`. Rewrite the comments that name the composer:
+  5. Verify: `pnpm --filter server test` and `pnpm --filter server typecheck` pass, and `grep -rn "api/paste\b\|\bPasteRequest\|PasteResult\|deliverDictation\|MenuKey" server/src shared web/src browser-extension/src` finds nothing but `shared/composer.ts`, which 4.5 deletes.
+  - Result: typecheck passes and `pnpm --filter server test` passes (968 tests); the grep finds only `shared/composer.ts`.
+- [x] 4.5 Delete `shared/composer.ts` (its test went in 4.2). Rewrite the comments that name the composer:
   - in `server/src/terminal.ts`, so they name the links of a split window (design D2);
   - in `shared/panel-build.ts`.
 
   Verify:
   - `grep -rn -i "composer" server shared web/src` finds nothing;
   - `pnpm --filter server test`, `pnpm --filter server typecheck` and `pnpm --filter web typecheck` pass.
-- [ ] 4.6 Boot smoke test: build the panel and the hub (`pnpm --filter web build`, `pnpm --filter server build`). Start `node server/dist/index.js` with a temporary `TMUX_WEB_CONFIG` (a free loopback port, a temporary `dataDir`), wait for its ready log line, then stop it. Also check:
+  - Result: deleted together with 4.3, once nothing imported it; the comments in `terminal.ts` and `panel-build.ts`, and the one of `DictateResult.text` in `shared/types.ts`, rewritten. The grep finds nothing, and the three commands pass.
+- [x] 4.6 Boot smoke test: build the panel and the hub (`pnpm --filter web build`, `pnpm --filter server build`). Start `node server/dist/index.js` with a temporary `TMUX_WEB_CONFIG` (a free loopback port, a temporary `dataDir`), wait for its ready log line, then stop it. Also check:
   - `POST /api/paste` answers 404;
   - `POST /api/upload` still stores a file and types its path into a pane of the isolated tmux.
-- [ ] 4.7 Commit the group with `/ka:commit` once `pnpm --filter server test`, `pnpm --filter server typecheck` and `pnpm --filter web typecheck` pass.
+  - Result: both builds succeed; the hub, started from `server/dist` with the isolated config of 3.1 (loopback port, temporary `dataDir`, isolated tmux), logs «escuchando en», and stops when killed. `POST /api/paste` answers 404; `POST /api/upload` of `humo.txt` stores `/tmp/twb-uploads/…-humo.txt` holding `humo` and types `/tmp/twb-uploads/…-humo.txt ` into the fake claude's pane, without Enter.
+- [x] 4.7 Commit the group with `/ka:commit` once `pnpm --filter server test`, `pnpm --filter server typecheck` and `pnpm --filter web typecheck` pass.
 
 ## 5. Run tests, typecheck and lint
 <!-- ka-step: 4 -->

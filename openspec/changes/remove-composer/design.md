@@ -79,9 +79,9 @@ See proposal.md for why the composer and the choice areas go. What stands today:
 
 - **Decision:**
   - The route `POST /api/paste`, with `sendComposer` and `pasteRequestOf` of `server/src/paste.ts`, and `PasteRequest` and `PasteResult` of `shared/types.ts`, are deleted.
-  - `deliverDictation` loses its `into` argument and always types.
+  - `deliverDictation` goes: without its `into` argument it would only call `typeDictation`, which `POST /api/dictate` calls instead.
   - `POST /api/dictate` no longer reads `into`: an old panel still asking `into=composer` gets the text typed into the pane, which is what that panel would get today with no composer showing.
-  - `pasteIntoPane` and `dictationSubmits` stay.
+  - `pasteIntoPane` loses its `key` option (a menu key typed after the paste), which only `sendComposer` passed; `MenuKey` goes with it. `pasteIntoPane`, `typeDictation` and `dictationSubmits` stay.
 - **Flow after the change** (panel to hub to machine):
   - Keys: the terminal (xterm, or the touch input proxy) sends bytes over the pane's websocket to the hub, which writes them to the tmux client's pty. This path is unchanged.
   - Dictation: the panel sends the recording with `POST /api/dictate?host&pane`. The hub transcribes it and types it with `pasteIntoPane`, with or without Enter as «Enviar al terminar» says.

@@ -77,7 +77,7 @@ export function openTerminal(ws: WebSocket, host: HostMonitor, params: TerminalP
   };
 
   host.liveWebSessions.add(name);
-  // Attaching resizes the window to this terminal: the panel places the composer by the window's size.
+  // Attaching resizes the window to this terminal: the panel finds the pane under a link by the window's size.
   host.refreshSoon();
   if (params.clientId) conns.terminalDelta(params.clientId, +1);
 
@@ -118,7 +118,7 @@ export function openTerminal(ws: WebSocket, host: HostMonitor, params: TerminalP
     else if (msg.t === 'i' && typeof msg.d === 'string') term.write(msg.d);
     else if (msg.t === 'r') {
       term.resize(clamp(msg.cols, 10, 500), clamp(msg.rows, 4, 300));
-      // The window takes the new size: read it again soon, not at the next poll (the phone keyboard's composer waits for it).
+      // The window takes the new size: read it again soon, not at the next poll (the panel finds the pane under a link by it).
       host.refreshSoon();
     }
     else if (msg.t === 'sel' && /^@\d+$/.test(msg.window)) void retarget(msg.window, msg.pane);

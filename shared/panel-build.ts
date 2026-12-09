@@ -36,7 +36,7 @@ export function reloadFor(own: string[], served: string[], reloadedFor: string |
 export interface ReloadState {
   first: boolean;
   hidden: boolean;
-  /** A file tab with unsaved changes, an open dialog or panel, or the focus in a text field other than the composer and the terminal. */
+  /** A file tab with unsaved changes, an open dialog or panel, or the focus in a text field other than the terminal's. */
   unsaved: boolean;
 }
 
