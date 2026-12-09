@@ -1,0 +1,27 @@
+{
+  "version": 1,
+  "pr": null,
+  "budget": {
+    "maxRounds": 3,
+    "extensions": [],
+    "resets": []
+  },
+  "rounds": [],
+  "findings": [],
+  "escapes": [
+    {
+      "id": "E01",
+      "source": "manual",
+      "finding": null,
+      "path": "server/src/index.ts",
+      "line": 1805,
+      "commit": "0a3de0e150e0a78f1203207cbebf11d84fc5003a",
+      "pr": null,
+      "reason": "the panel's shell is served with no-cache, which Chrome reuses without revalidating when it restores a page",
+      "round": null,
+      "category": null,
+      "at": "2026-12-09T16:11:34.603Z"
+    }
+  ],
+  "outcome": null
+}
