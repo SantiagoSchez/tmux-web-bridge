@@ -85,3 +85,43 @@ When the terminal changes size (the phone keyboard comes up or goes away, the sc
 - **GIVEN** a phone with «sí» in the composer, the on-screen keyboard just come up
 - **WHEN** the composer shows over the box again within the 3 seconds, the owner long-presses the send button and «sí» shows in Claude Code's box
 - **THEN** the composer steps aside at once and the next key reaches the terminal
+
+### Requirement: Keys on a computer
+
+On a computer, with the composer focused: Enter SHALL send, Shift+Enter SHALL add a new line and Alt+Enter SHALL paste without Enter. Esc, Tab, Shift+Tab, Ctrl with a letter and ↑ or ↓ with the composer empty SHALL go to the terminal. Select all, copy and cut with a selection, paste and undo (Cmd on a Mac, Ctrl elsewhere) SHALL stay in the composer. A letter typed while the terminal has the focus SHALL go into the composer.
+
+#### Scenario: Esc reaches Claude Code
+
+- **GIVEN** Claude Code working and the composer focused, holding «luego»
+- **WHEN** the owner presses Esc
+- **THEN** Claude Code receives Esc and the composer keeps «luego»
+
+#### Scenario: Ctrl+C without a selection
+
+- **GIVEN** the composer focused on Linux with nothing selected
+- **WHEN** the owner presses Ctrl+C
+- **THEN** Claude Code receives Ctrl+C
+
+#### Scenario: Ctrl+C with a selection
+
+- **GIVEN** the composer focused on Linux with a word selected
+- **WHEN** the owner presses Ctrl+C
+- **THEN** the word is copied and nothing reaches the pane
+
+#### Scenario: Ctrl+A selects the composer's text
+
+- **GIVEN** the composer focused on Linux, holding «revisa el login»
+- **WHEN** the owner presses Ctrl+A
+- **THEN** the whole text is selected and nothing reaches the pane
+
+#### Scenario: A letter typed on the terminal
+
+- **GIVEN** a computer with the composer showing and the terminal focused after a click on it
+- **WHEN** the owner types «h»
+- **THEN** «h» appears in the composer, which takes the focus, and nothing reaches the pane
+
+#### Scenario: A held Enter from an empty composer
+
+- **GIVEN** a computer with the composer empty over Claude Code's input box
+- **WHEN** the owner holds Enter down
+- **THEN** Claude Code receives one Enter and the composer stays empty, with no new lines

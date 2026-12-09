@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { afterMarker, cededKeys, cedeKey, composerHides, composerKey, composerRecheckMs, composerShows, composerSubmits, composerYields, ctrlSeq, endsPrefixHold, ERASE_WAIT_MS, eraseKeys, findInputBox, markerSpans, markerView, menuCede, REMOVAL_MS, removalStep, SEEK_QUIET_MS, seekKeys, startRemoval, tappableMenu, UPLOAD_DIR, uploadedName, uploadName } from '../../shared/composer.js';
+import { afterMarker, cededKeys, cedeKey, composerHides, composerKey, composerRecheckMs, composerShows, composerSubmits, composerYields, ctrlSeq, endsPrefixHold, ERASE_WAIT_MS, eraseKeys, findInputBox, lineBreakAction, lineBreakMark, markerSpans, markerView, menuCede, REMOVAL_MS, removalStep, SEEK_QUIET_MS, seekKeys, startRemoval, tappableMenu, UPLOAD_DIR, uploadedName, uploadName } from '../../shared/composer.js';
 import { keySeq } from '../../shared/keybar.js';
 import type { PaneState } from '../../shared/types.js';
 import { plainScreen, screen } from './fixtures/screen.js';
@@ -620,6 +620,39 @@ test('an Enter that ends a composition of the keyboard sends nothing', () => {
 test('Ctrl+Enter stays in the composer, with text or empty: it neither sends nor reaches the terminal', () => {
   assert.deepEqual(composerKey(key('Enter', { ctrl: true }), linux), keep);
   assert.deepEqual(composerKey(key('Enter', { ctrl: true }), { ...linux, empty: true }), keep);
+});
+
+test('a kept Enter with Shift or Ctrl asks for its line break, also while the keyboard composes', () => {
+  assert.equal(lineBreakMark(key('Enter', { shift: true }), true), 'asked');
+  assert.equal(lineBreakMark(key('Enter', { ctrl: true }), true), 'asked');
+  assert.equal(lineBreakMark(key('Enter', { shift: true, composing: true }), true), 'asked');
+});
+
+test('another Enter the rules keep drops its line break: a held Enter does not fill an empty composer with lines', () => {
+  assert.equal(lineBreakMark(key('Enter', { repeat: true }), true), 'dropped');
+  assert.equal(lineBreakMark(key('Enter', { meta: true }), true), 'dropped');
+});
+
+test('a key the composer handled, a plain Enter while composing and any other key leave no mark', () => {
+  assert.equal(lineBreakMark(key('Enter'), false), null);
+  assert.equal(lineBreakMark(key('Enter', { shift: true }), false), null);
+  assert.equal(lineBreakMark(key('Enter', { composing: true }), true), null);
+  assert.equal(lineBreakMark(key('a'), true), null);
+});
+
+test('a line break asked for is inserted, a dropped one cancelled, one no key accounted for runs Enter', () => {
+  for (const kind of ['insertLineBreak', 'insertParagraph']) {
+    assert.equal(lineBreakAction('asked', kind), 'insert', kind);
+    assert.equal(lineBreakAction('dropped', kind), 'cancel', kind);
+    assert.equal(lineBreakAction(null, kind), 'enter', kind);
+  }
+});
+
+test('a paste or a letter is no line break: it is inserted whatever the mark, so pasted text keeps its lines', () => {
+  for (const mark of ['asked', 'dropped', null] as const) {
+    assert.equal(lineBreakAction(mark, 'insertFromPaste'), 'insert');
+    assert.equal(lineBreakAction(mark, 'insertText'), 'insert');
+  }
 });
 
 test('Esc, Tab and Shift+Tab go to the terminal, whatever the composer holds', () => {

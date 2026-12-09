@@ -1,6 +1,6 @@
 import type { RefObject } from 'preact';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
-import { COMPOSER_MAX_CHARS, cededKeys, cedeKey, composerKey, type ComposerKeyEvent, type HeldKey, type MenuCede, markerView, menuCede } from '../../../shared/composer';
+import { COMPOSER_MAX_CHARS, cededKeys, cedeKey, composerKey, type ComposerKeyEvent, type HeldKey, lineBreakAction, type LineBreakMark, lineBreakMark, type MenuCede, markerView, menuCede } from '../../../shared/composer';
 import type { PasteRequest, PasteResult } from '../../../shared/types';
 import { api } from '../api';
 import { type ComposerField, answerField, composerAt, composerOf, draftOf, restoreComposer, saveDraft } from '../composer';
@@ -326,31 +326,26 @@ export function Composer({ host, pane, place, markers, prompt, font, inputRef, t
     else void submit(action.kind === 'send');
     return true;
   };
-  /**
-   * What the keydown before a line break said of it: asked for (Shift+Enter, the textarea's new line;
-   * Ctrl+Enter too, though the browser inserts none), dropped (an Enter the rules keep for another reason, as one held down), or null: no
-   * keydown said, as a phone's keyboard composing a word leaves it.
-   */
-  const lineBreak = useRef<'asked' | 'dropped' | null>(null);
+  /** What the last keydown said of the line break that may follow it (`lineBreakMark`), used up by the next input. */
+  const lineBreak = useRef<LineBreakMark>(null);
   const onKeyDown = (e: KeyboardEvent) => {
-    const enter = e.key === 'Enter' && !e.isComposing;
-    lineBreak.current = enter ? (e.shiftKey || e.ctrlKey ? 'asked' : 'dropped') : null;
-    if (!runKey(e, e.currentTarget as HTMLTextAreaElement)) return;
+    const handled = runKey(e, e.currentTarget as HTMLTextAreaElement);
+    lineBreak.current = lineBreakMark(e, !handled);
+    if (!handled) return;
     e.preventDefault();
     e.stopPropagation();
   };
   /**
-   * A line break no keydown accounted for is an Enter: a phone's keyboard delivers it while still
-   * composing a word, with a keydown composerKey keeps. It runs as a plain Enter, on the text with the
-   * word in it. Pasted text is no line break here (`insertFromPaste`) and keeps its lines.
+   * A line break no keydown accounted for is an Enter (`lineBreakAction`): a phone's keyboard delivers
+   * it while still composing a word, with a keydown composerKey keeps. It runs as a plain Enter, on the
+   * text with the word in it.
    */
   const onBeforeInput = (e: InputEvent) => {
-    if (e.inputType !== 'insertLineBreak' && e.inputType !== 'insertParagraph') return;
-    const from = lineBreak.current;
+    const action = lineBreakAction(lineBreak.current, e.inputType);
     lineBreak.current = null;
-    if (from === 'asked') return;
+    if (action === 'insert') return;
     e.preventDefault();
-    if (from === 'dropped') return;
+    if (action === 'cancel') return;
     const enter = { key: 'Enter', code: 'Enter', ctrlKey: false, altKey: false, shiftKey: false, metaKey: false, isComposing: false, repeat: false };
     runKey(enter, e.currentTarget as HTMLTextAreaElement);
   };

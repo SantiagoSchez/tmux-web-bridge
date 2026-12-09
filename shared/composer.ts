@@ -658,6 +658,33 @@ export function endsPrefixHold(data: string): boolean {
   return data === '\r' || data === '\x1b';
 }
 
+/** What a `keydown` said of the line break that may follow it: asked for, dropped, or nothing (`null`). */
+export type LineBreakMark = 'asked' | 'dropped' | null;
+
+/**
+ * The mark a `keydown` leaves for the line break the textarea may insert after it. `kept`: the
+ * composer let the key through (`composerKey` or `cedeKey` kept it); a key it handled is cancelled, and
+ * no line break follows. A kept Enter with Shift or Ctrl asks for its line break, also while the
+ * keyboard composes; another kept Enter, not composing (held down, with Cmd), drops it. A plain Enter
+ * while composing leaves none: the line break that follows is the phone keyboard's Enter.
+ */
+export function lineBreakMark(e: ComposerKeyEvent, kept: boolean): LineBreakMark {
+  if (!kept || e.key !== 'Enter') return null;
+  if (e.shiftKey || e.ctrlKey) return 'asked';
+  return e.isComposing ? null : 'dropped';
+}
+
+/**
+ * What the composer does with an input about to happen (`beforeinput`): a line break asked for is the
+ * textarea's, a dropped one is cancelled, and one no key accounted for is Enter (cancelled, and Enter's
+ * action runs). Any other input, a paste included, is inserted.
+ */
+export function lineBreakAction(mark: LineBreakMark, inputType: string): 'insert' | 'cancel' | 'enter' {
+  if (inputType !== 'insertLineBreak' && inputType !== 'insertParagraph') return 'insert';
+  if (mark === 'asked') return 'insert';
+  return mark === 'dropped' ? 'cancel' : 'enter';
+}
+
 /**
  * What a key does in the composer. Enter sends, on a phone as on a computer; from an empty composer
  * it is Enter for the terminal, which sends the box's attachments alone. During a keyboard's

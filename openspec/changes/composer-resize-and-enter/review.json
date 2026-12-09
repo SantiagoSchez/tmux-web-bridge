@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "pr": null,
+  "pr": 181,
   "budget": {
     "maxRounds": 3,
     "extensions": [],
@@ -21,6 +21,22 @@
         "suggestion": 2,
         "question": 2,
         "nitpick": 1
+      }
+    },
+    {
+      "n": 2,
+      "budgetRound": 1,
+      "mode": "full",
+      "sha": "8b71d583d99d296aab7a7efbfdc7b56b12f672b7",
+      "counted": true,
+      "source": "review-pr",
+      "at": "2026-12-09T17:53:43.983Z",
+      "counts": {
+        "critical": 0,
+        "required": 1,
+        "suggestion": 2,
+        "question": 0,
+        "nitpick": 0
       }
     }
   ],
@@ -112,6 +128,25 @@
       "origin": "introduced",
       "round": 1,
       "sha": "775b3f8a98c00ce1094f3e1c0fb01c3542c748d2",
+      "state": "fixed",
+      "fixedIn": 2,
+      "reopened": 0,
+      "reason": null,
+      "score": null,
+      "scoreReason": null,
+      "followUp": null
+    },
+    {
+      "id": "R2-01",
+      "severity": "REQUIRED",
+      "path": "server/src/composer.test.ts",
+      "symbol": "composerKey",
+      "line": 605,
+      "title": "The Enter tests ticked as seen failing (tasks 3.1, PR description) pass against master's composerKey, and the behaviour that changed (lineBreak mark and onBeforeInput in Composer.tsx) has no test that fails when it breaks",
+      "origin": "introduced",
+      "category": "tests",
+      "round": 2,
+      "sha": "8b71d583d99d296aab7a7efbfdc7b56b12f672b7",
       "state": "open",
       "fixedIn": null,
       "reopened": 0,
