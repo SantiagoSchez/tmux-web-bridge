@@ -94,19 +94,23 @@
   - Fixed through the artifacts (the `new-space-dialog` delta gained «A hidden folder» and «The folder of a folder with subfolders» and the 100-character refusal; design D1 and D2; group 4b), re-implemented with `/opsx:apply`, re-verified with `/opsx:verify` (no issue) and committed in `1c62173`. The suggestions wait for the evaluator.
 - [x] 7.3 Open the pull request with `/ka:commit --pr`.
   - PR #175.
-- [ ] 7.4 Run `/ka:review-pr` in rounds, recording each with `ka review-rounds record <file> --pr <number>`, until `ka review-rounds gate` passes and the pending suggestions have gone through `ka-evaluator`.
+- [x] 7.4 Run `/ka:review-pr` in rounds, recording each with `ka review-rounds record <file> --pr <number>`, until `ka review-rounds gate` passes and the pending suggestions have gone through `ka-evaluator`.
+  - Round 1 (full, `90a73ec`): one REQUIRED (R2-01, a hidden folder inside a group could not open), fixed in group 4c. Round 2 (incremental, `162513c`): approved, no new finding. `ka review-rounds gate` passed on `162513c`.
+  - `ka-evaluator`: none reaches 8; R1-03 and R2-02 (5) listed in the PR's final review comment; R1-04, R1-05, R2-03 dropped.
 
 ## 8. Update the feature catalogue
 <!-- ka-step: 7 -->
 
-- [ ] 8.1 Run `/ka:update-features open-existing-folder` to write the sections of the `new-space-dialog` and `file-explorer` capabilities in `docs/FEATURES.md`.
-- [ ] 8.2 Run `ka features-check --strict` and verify it exits 0.
-- [ ] 8.3 Commit the catalogue with `/ka:commit`.
+- [x] 8.1 Run `/ka:update-features open-existing-folder` to write the sections of the `new-space-dialog` and `file-explorer` capabilities in `docs/FEATURES.md`.
+  - Updated «Las otras formas de abrir, bajo el buscador», «Un pie solo con los permisos», «La vista previa del fichero elegido» and «Los selectores de carpeta usan el explorador»; added five sections under «Diálogo de «Nuevo espacio»», from «Abrir una carpeta que no está en la lista» to «Crear una carpeta nueva desde el explorador».
+- [x] 8.2 Run `ka features-check --strict` and verify it exits 0.
+  - Exit 0: 357 sections verified with the change's deltas.
+- [x] 8.3 Commit the catalogue with `/ka:commit`.
 
 ## 9. Green E2E pipeline run
 <!-- ka-step: 8 -->
 
-- [ ] 9.1 The project has no E2E suite; this step does not apply.
+- [x] 9.1 The project has no E2E suite; this step does not apply.
 
 ## 10. Human review
 <!-- ka-step: 9 -->
