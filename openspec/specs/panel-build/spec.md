@@ -69,9 +69,9 @@ When the check finds that the hub serves another build, the panel SHALL load its
 - **WHEN** the hub restarts serving the panel's own build again and the check finds it
 - **THEN** the panel drops the pending reload and does not load itself again when its page goes to the background
 
-### Requirement: The panel waits for what the owner would lose
+### Requirement: The panel does not reload over what the owner would lose
 
-The panel SHALL NOT load itself again while the owner has something it would lose: a file tab with unsaved changes, an open dialog or panel over the page, the focus in a text field other than the composer and the terminal, a dictation being recorded or transcribed, files being uploaded, or the file picker open. Once none is left, it SHALL load itself again under the conditions of the requirement above.
+The panel SHALL NOT load itself again while the owner has something it would lose: a file tab with unsaved changes, an open dialog or panel over the page, the focus in a text field other than the terminal, a dictation being recorded or transcribed, files being uploaded, or the file picker open. Once none is left, it SHALL load itself again under the conditions of the requirement above.
 
 #### Scenario: A file with unsaved changes
 
@@ -91,11 +91,11 @@ The panel SHALL NOT load itself again while the owner has something it would los
 - **WHEN** its page goes to the background
 - **THEN** the panel does not load itself again while the note keeps the focus
 
-#### Scenario: Typing in the composer
+#### Scenario: Typing in the terminal
 
-- **GIVEN** a panel with the focus in the composer over Claude Code's input box, whose check found a new build
+- **GIVEN** a panel with the focus in the terminal, where the owner typed «revisa» into Claude Code's input box, whose check found a new build
 - **WHEN** its page goes to the background
-- **THEN** the panel loads itself again, and the composer's text comes back from its draft
+- **THEN** the panel loads itself again, and Claude Code's input box still holds «revisa», since every key already reached the pane
 
 #### Scenario: A dictation being transcribed
 
