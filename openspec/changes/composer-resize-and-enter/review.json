@@ -86,6 +86,22 @@
         "question": 1,
         "nitpick": 1
       }
+    },
+    {
+      "n": 6,
+      "budgetRound": null,
+      "mode": "incremental",
+      "sha": "566dd80073b3902be206de92835f71fcd5871150",
+      "counted": false,
+      "source": "human",
+      "at": "2026-12-09T18:43:04.510Z",
+      "counts": {
+        "critical": 0,
+        "required": 0,
+        "suggestion": 0,
+        "question": 0,
+        "nitpick": 0
+      }
     }
   ],
   "findings": [
@@ -290,8 +306,8 @@
       "origin": "introduced",
       "round": 5,
       "sha": "edb1e20820416a0ab561a60afdf6ce2eb4beb809",
-      "state": "open",
-      "fixedIn": null,
+      "state": "fixed",
+      "fixedIn": 6,
       "reopened": 0,
       "reason": "The owner saw it live on Claude Code 2.1.340: a multiple-choice question draws «❯ 4. [✔] 44» last, «Submit» right under it, then the footer «Enter to confirm · ctrl+g to edit in Vim · Esc to cancel»; the composer did not cover option 4 and each tap typed «4».",
       "score": null,
@@ -309,8 +325,8 @@
       "origin": "introduced",
       "round": 5,
       "sha": "edb1e20820416a0ab561a60afdf6ce2eb4beb809",
-      "state": "open",
-      "fixedIn": null,
+      "state": "fixed",
+      "fixedIn": 6,
       "reopened": 0,
       "reason": null,
       "score": null,

@@ -96,6 +96,7 @@
 
 - [x] 10.1 Run the before-human-review action `Deploy the branch on the hub` (`ka scope` says whether it applies).
   - at be96ed9: deployed on the hub on the owner's yes (deploy run 48369853942, success); before the trial the hub ran v1.42.0.
+  - at 566dd80: deployed again on the owner's yes after the fixes of the owner's trial (deploy run 48377968411, success).
 - [ ] 10.2 Ask the owner, with `AskUserQuestion`, who reviews the pull request, and record the answer here; wait for the approval or record that they take it as good.
   - Owner check on a real phone (from the adversarial review's R1-01): Intro while Gboard or the Samsung keyboard is still composing a word sends the whole text, with no new line and no word written back after the send; and the composer while the keyboard opens or closes over SSH.
 
