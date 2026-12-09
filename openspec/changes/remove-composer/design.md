@@ -80,7 +80,7 @@ See proposal.md for why the composer and the choice areas go. What stands today:
 - **Decision:**
   - The route `POST /api/paste`, with `sendComposer` and `pasteRequestOf` of `server/src/paste.ts`, and `PasteRequest` and `PasteResult` of `shared/types.ts`, are deleted.
   - `deliverDictation` goes: without its `into` argument it would only call `typeDictation`, which `POST /api/dictate` calls instead.
-  - `POST /api/dictate` no longer reads `into`: an old panel still asking `into=composer` gets the text typed into the pane, which is what that panel would get today with no composer showing.
+  - `POST /api/dictate` no longer reads `into`, and no longer accepts it for a panel from before the deploy: only the panel the hub serves calls it, and that panel reloads on a new build. Until it reloads, an old panel with its composer showing gets the dictation twice: typed into the pane (with Enter when «Enviar al terminar» is on and Claude Code waits) and inserted into its composer.
   - `pasteIntoPane` loses its `key` option (a menu key typed after the paste), which only `sendComposer` passed; `MenuKey` goes with it. `pasteIntoPane`, `typeDictation` and `dictationSubmits` stay.
 - **Flow after the change** (panel to hub to machine):
   - Keys: the terminal (xterm, or the touch input proxy) sends bytes over the pane's websocket to the hub, which writes them to the tmux client's pty. This path is unchanged.
@@ -107,7 +107,7 @@ See proposal.md for why the composer and the choice areas go. What stands today:
 - [Answering a question on a phone takes more taps: the arrows and Enter of the key bar, or a digit from the keyboard, instead of a tap on the option] → The key bar already holds the arrows, Enter, Tab and Esc. The notifications' answer buttons still answer a question from the lock screen.
 - [The phone's on-screen keyboard types through the terminal's input proxy, with its autocorrection limits, where the composer offered a plain text field] → This is the owner's choice and today's behaviour with the setting off. Dictation covers long messages.
 - [Deleting `TerminalView` code that the composer shares with the terminal by accident (focus, the input proxy, the key bar's sticky keys)] → The manual checks of tasks.md run each input path on a computer and a touch device against an isolated hub, before and after, and the typecheck flags every dangling reference.
-- [A device with an open panel from before the deploy still calls `POST /api/paste`] → The panel reloads itself on a new build (`panel-build`). Until then its composer's send fails with a toast and keeps the text, as a failed send does today.
+- [A device with an open panel from before the deploy still calls `POST /api/paste`] → The panel reloads itself on a new build (`panel-build`). Until then its composer's send fails with a toast and keeps the text, as a failed send does today. A dictation from it while its composer shows is typed into the pane and also inserted into the composer (D6).
 
 ## Migration Plan
 

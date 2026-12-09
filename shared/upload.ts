@@ -1,4 +1,4 @@
-// Where the panel's uploads go (POST /api/upload) and how each one is named. Plain functions: imported by web and server.
+// Where the panel's uploads go (POST /api/upload) and how each one is named. Imported by the hub.
 
 /** Where the panel uploads files for Claude (POST /api/upload). */
 export const UPLOAD_DIR = '/tmp/twb-uploads';
