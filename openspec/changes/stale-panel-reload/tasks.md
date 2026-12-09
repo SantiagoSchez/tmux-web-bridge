@@ -48,16 +48,17 @@
 ## 6. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
 
-- [ ] 6.1 server: `pnpm --filter server test` and `pnpm --filter server typecheck` pass.
-- [ ] 6.2 web: `pnpm --filter web typecheck` passes.
-- [ ] 6.3 Project checks from `ka scope`: `ka features-check`, `ka docs-check` and `pnpm boundaries` pass (the branch changes `server/**`, `web/**` and `shared/**`).
+- [x] 6.1 server: `pnpm --filter server test` and `pnpm --filter server typecheck` pass.
+- [x] 6.2 web: `pnpm --filter web typecheck` passes.
+- [x] 6.3 Project checks from `ka scope`: `ka features-check`, `ka docs-check` and `pnpm boundaries` pass (the branch changes `server/**`, `web/**` and `shared/**`).
+  - At `f79ac9d`: server 1080 tests pass, both typechecks clean; `ka features-check` passes with the 4 `panel-build` sections pending for step 7; `ka docs-check` finds no dead reference; `pnpm boundaries` finds no violation (272 modules), with dependency-cruiser's warning that it does not support TypeScript 7.0, which predates this change.
 
 ## 7. Update the documentation and the changelog
 <!-- ka-step: 5 -->
 
-- [ ] 7.1 Run `/ka:update-docs`: `web-standards.md` (the PWA line: the shell is never cached and the panel reloads itself onto the hub's build through `web/src/panelBuild.ts`; `panel-build.ts` among the shared modules tested from `server`) and `server-standards.md` (the cache policy of the static panel in `web-cache.ts`); verify with `ka docs-check`.
-- [ ] 7.2 Add the changelog entry with `/ka:changelog`: the installed app no longer stays on an old build after an update, and a phone that already shows an old build needs one clear of Chrome's cached files (Chrome › Ajustes › Privacidad y seguridad › Borrar datos de navegación › Archivos e imágenes almacenados en caché).
-- [ ] 7.3 Commit the group with `/ka:commit`.
+- [x] 7.1 Run `/ka:update-docs`: `web-standards.md` (the PWA line: the shell is never cached and the panel reloads itself onto the hub's build through `web/src/panelBuild.ts`; `panel-build.ts` among the shared modules tested from `server`) and `server-standards.md` (the cache policy of the static panel in `web-cache.ts`); verify with `ka docs-check`.
+- [x] 7.2 Add the changelog entry with `/ka:changelog`: the installed app no longer stays on an old build after an update, and a phone that already shows an old build needs one clear of Chrome's cached files (Chrome › Ajustes › Privacidad y seguridad › Borrar datos de navegación › Archivos e imágenes almacenados en caché).
+- [x] 7.3 Commit the group with `/ka:commit`.
 
 ## 8. Review loop
 <!-- ka-step: 6 -->
