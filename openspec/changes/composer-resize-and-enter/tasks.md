@@ -24,9 +24,14 @@
 
 ## 4. The composer unseen while it waits for its box
 
-- [ ] 4.1 Add `waiting` to `ComposerPlace` (design D1): the holding branch of `detect` in `web/src/components/TerminalView.tsx` sets it with the clamped `y`; a place from a found box or option leaves it unset; `Composer.tsx` draws a waiting place with `opacity: 0` and `pointer-events: none`, with the textarea still mounted and focused. `pnpm --filter web typecheck` passes.
-- [ ] 4.2 Check by hand against the isolated hub, with the test tmux wrapper delaying `list-panes` and `list-windows` by 2 s (a machine over SSH) and a `claude`-named script that draws a question with a free-text option, cut short («↑ N more lines») at small heights and drawn again on SIGWINCH: with the composer over the option, shrink the viewport (the keyboard coming up) and type; the composer is not seen on the last row nor elsewhere until the hub reports the new size, then shows over the option holding what was typed. Also: grow the viewport back, and scroll the terminal back during the wait. Run the same steps on the code before 4.1 and record that the composer showed on the last row there. Record the results here.
-- [ ] 4.3 Commit the group with `/ka:commit` once `pnpm --filter web typecheck` and `pnpm --filter server test` pass.
+- [x] 4.1 Add `waiting` to `ComposerPlace` (design D1): the holding branch of `detect` in `web/src/components/TerminalView.tsx` sets it with the clamped `y`; a place from a found box or option leaves it unset; `Composer.tsx` draws a waiting place with `opacity: 0` and `pointer-events: none`, with the textarea still mounted and focused. `pnpm --filter web typecheck` passes.
+- [x] 4.2 Check by hand against the isolated hub, with the test tmux wrapper delaying `list-panes` and `list-windows` by 2 s (a machine over SSH) and a `claude`-named script that draws a question with a free-text option, cut short («↑ N more lines») at small heights and drawn again on SIGWINCH: with the composer over the option, shrink the viewport (the keyboard coming up) and type; the composer is not seen on the last row nor elsewhere until the hub reports the new size, then shows over the option holding what was typed. Also: grow the viewport back, and scroll the terminal back during the wait. Run the same steps on the code before 4.1 and record that the composer showed on the last row there. Record the results here.
+  - Isolated hub, touch panel 412 px wide, a `claude`-named script drawing a question (free-text option «❯ 4.» under the cursor) and redrawing 0.4 s after SIGWINCH, `list-panes` slowed by 2 s; the composer sampled every 200 ms.
+  - Control, the code before 4.1 (a waiting composer drawn as before): keyboard up (860 → 480 px, 19 rows): from 0.4 s to 2 s the composer is seen on the last row («Enter to select…»), then over «❯ 4.» on row 15.
+  - Keyboard up with the fix: from 0.4 s to 2.4 s the composer has `opacity: 0`, keeps the focus and takes what is typed; at 2.6 s it shows over «❯ 4.» (row 15) holding it.
+  - Keyboard down (480 → 860 px, 42 rows): unseen from 0.4 s to 2.4 s, then over «❯ 4.» on row 38 with the text.
+  - Scrolled back by a finger swipe during the wait: unseen until the hold ends at 3.4 s, then hidden while scrolled back; «Ir al final» shows it over «❯ 4.» with the text kept.
+- [x] 4.3 Commit the group with `/ka:commit` once `pnpm --filter web typecheck` and `pnpm --filter server test` pass.
 
 ## 5. Run tests, typecheck and lint
 <!-- ka-step: 4 -->

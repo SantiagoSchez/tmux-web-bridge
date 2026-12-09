@@ -2124,6 +2124,12 @@ body.list-dragging * {
   /* Nothing in it widens the page past its right edge; the rule and the attachments above it stay (the clip is sideways only). */
   overflow-x: clip;
 }
+/* Waiting for its box after a resize: unseen and out of reach, still focused (visibility or display would
+   take the focus and the phone keyboard away). */
+.composer.waiting {
+  opacity: 0;
+  pointer-events: none;
+}
 /* The terminal keeps the keyboard after the tmux prefix: the keys go to tmux, not here. Only the content
    fades, so Claude Code's placeholder never shows through. */
 .composer.aside > * {

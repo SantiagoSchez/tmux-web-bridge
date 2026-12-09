@@ -1644,8 +1644,9 @@ export function TerminalView({ host, session, window, pane, above }: Props) {
       clearTimeout(hideTimer.current);
       hideTimer.current = setTimeout(() => detectBox.current(), composerRecheckMs(miss) + 10);
       if (holding) {
-        // A shorter screen (the phone keyboard came up): the composer stays inside it, or the browser
-        // scrolls the page to show the focused field.
+        // Unseen until the box is found again: its old row now holds other text. A shorter screen (the
+        // phone keyboard came up): it still stays inside it, or the browser scrolls the page to show the
+        // focused field.
         const r = screenRect(el);
         const mr = m.getBoundingClientRect();
         const top = r.top - mr.top;
@@ -1655,7 +1656,7 @@ export function TerminalView({ host, session, window, pane, above }: Props) {
           if (!prev) return prev;
           const p = prev.place;
           const y = Math.max(top, Math.min(p.y, bottom - p.boxRows * p.cellH));
-          return y === p.y && maxRows === p.maxRows ? prev : { ...prev, place: { ...p, y, maxRows } };
+          return y === p.y && maxRows === p.maxRows && p.waiting ? prev : { ...prev, place: { ...p, y, maxRows, waiting: true } };
         });
       }
       return;

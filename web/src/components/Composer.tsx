@@ -28,6 +28,11 @@ export interface ComposerPlace {
   boxRows: number;
   /** The most rows it grows to before it scrolls. */
   maxRows: number;
+  /**
+   * The box or option is not on the screen yet (the wait after a resize): the composer keeps its text,
+   * the focus and the keyboard, but is not seen nor touched until it is found again.
+   */
+  waiting?: boolean;
 }
 
 interface Props {
@@ -383,7 +388,7 @@ export function Composer({ host, pane, place, markers, prompt, font, inputRef, t
   const grown = rows > place.boxRows && !answer;
   return (
     <div
-      class={`composer ${grown ? 'grown' : ''} ${aside ? 'aside' : ''}`}
+      class={`composer ${grown ? 'grown' : ''} ${aside ? 'aside' : ''} ${place.waiting ? 'waiting' : ''}`}
       style={{ left: `${place.x - place.gutter}px`, top: `${top}px`, width: `${place.width + place.gutter}px`, height: `${height}px`, paddingLeft: `${place.gutter}px`, paddingRight: `${place.inset}px`, '--cell-h': `${place.cellH}px`, fontFamily: font.family, fontSize: `${font.size}px`, background: font.background, color: font.foreground }}
     >
       {place.gutter > 0 && !scrolled && (
