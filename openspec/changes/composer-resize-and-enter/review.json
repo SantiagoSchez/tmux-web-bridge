@@ -140,6 +140,22 @@
         "question": 0,
         "nitpick": 0
       }
+    },
+    {
+      "n": 9,
+      "budgetRound": 3,
+      "mode": "final",
+      "sha": "9c59b0fba78d138ec423da7a8cd8b5bcb356633d",
+      "counted": true,
+      "source": "review-pr",
+      "at": "2026-12-09T19:43:22.798Z",
+      "counts": {
+        "critical": 0,
+        "required": 0,
+        "suggestion": 1,
+        "question": 0,
+        "nitpick": 0
+      }
     }
   ],
   "findings": [
@@ -448,18 +464,18 @@
       "followUp": null
     },
     {
+      "line": 393,
+      "category": "reliability",
       "id": "R8-01",
       "severity": "REQUIRED",
       "path": "web/src/components/Composer.tsx",
       "symbol": "runKey",
-      "line": 393,
       "title": "The tmux prefix typed in the composer over a free-text option arms the terminal only after the write: a key typed meanwhile lands in the composer, and the blur's second write sends Ctrl+E right after the prefix, which tmux takes as its command",
       "origin": "introduced",
-      "category": "reliability",
       "round": 8,
       "sha": "a549b88074a7c63cef0e8bf868f80e57e2403d29",
-      "state": "open",
-      "fixedIn": null,
+      "state": "fixed",
+      "fixedIn": 9,
       "reopened": 0,
       "reason": null,
       "score": null,
@@ -467,22 +483,22 @@
       "followUp": null
     },
     {
+      "line": 235,
+      "category": "reliability",
       "id": "R8-02",
       "severity": "SUGGESTION",
       "path": "web/src/components/Composer.tsx",
       "symbol": "submitAnswer",
-      "line": 236,
       "title": "With holds taken from written, clearAnswer can resolve on a redraw from before the write's paste reached the screen, so the wait no longer proves the option was emptied",
       "origin": "introduced",
-      "category": "reliability",
       "round": 8,
       "sha": "a549b88074a7c63cef0e8bf868f80e57e2403d29",
       "state": "open",
       "fixedIn": null,
       "reopened": 0,
       "reason": null,
-      "score": null,
-      "scoreReason": null,
+      "score": 5,
+      "scoreReason": "The reviewer is right that clearAnswer can resolve on an old redraw taken before the paste, because detect() fires answerWait on any frame where the option reads empty, but a doubled answer needs a narrow timing race: tmux already applies the earlier paste before the clear keys, and the manual check (task 4.22) left the answer correct, so it belongs in the final comment rather than a work item.",
       "followUp": null
     }
   ],

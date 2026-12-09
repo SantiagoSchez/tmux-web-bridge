@@ -97,10 +97,11 @@
   - 18/29 tasks done (the rest are steps 7 to 11); both requirements implemented, no `touch` left in the key rules, D1 to D3 followed. One fix: the scenario «Pasted without Enter right after the keyboard comes up» now says the composer shows over the box again first, since a waiting composer cannot be touched.
 - [x] 7.2 Run `/ka:adversarial-review composer-resize-and-enter`: it applies because the change has a spec delta. Record its block with `ka review-rounds record <file> --source pre-pr`, ask its questions, and fix its blockers through the artifacts.
 - [x] 7.3 Open the pull request with `/ka:commit --pr`; its body closes Issue #177.
-- [ ] 7.4 Run `/ka:review-pr` in rounds, recording each with `ka review-rounds record <file> --pr <number>`, until `ka review-rounds gate` passes and the pending suggestions have gone through `ka-evaluator`.
+- [x] 7.4 Run `/ka:review-pr` in rounds, recording each with `ka review-rounds record <file> --pr <number>`, until `ka review-rounds gate` passes and the pending suggestions have gone through `ka-evaluator`.
   - Round 1 (full, 8b71d58): R2-01 REQUIRED, the Enter tests passed on `master` and the line-break decision had no test; fixed in e82d1d3 (tasks 3.6 to 3.8). Round 2 (incremental, e82d1d3): approved, R2-01, R1-03 and R1-04 resolved; `ka review-rounds gate` passed on e82d1d3. R3-01 scored 4 by `ka-evaluator`: dropped.
   - Owner's trial (human rounds outside the budget): R4-01 fixed in edb1e20, R5-01 confirmed on Claude Code 2.1.340 and fixed in 566dd80; the human rounds approved 566dd80.
   - Budget reset for the change of scope of design D5 (the composer writes its answer into the option on leaving it). Round 1 (full, df6aa1c): R1-01 and R1-02 REQUIRED, R1-03 and R1-04 SUGGESTION; fixed in tasks 4.20 to 4.24.
+  - Round 2 (incremental, a549b88): R8-01 REQUIRED, the prefix typed in the composer; fixed in 9c59b0f (tasks 4.25 to 4.27). Round 3 (final, 9c59b0f): approved; `ka review-rounds gate` passed on 9c59b0f. R8-02 scored 5 by `ka-evaluator`: listed in the final review comment of the pull request.
 
 ## 8. Update the feature catalogue
 <!-- ka-step: 7 -->
