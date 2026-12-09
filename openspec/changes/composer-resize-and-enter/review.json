@@ -38,6 +38,22 @@
         "question": 0,
         "nitpick": 0
       }
+    },
+    {
+      "n": 3,
+      "budgetRound": 2,
+      "mode": "incremental",
+      "sha": "e82d1d3f93ac59233fcfe2b6927eaff41381287b",
+      "counted": true,
+      "source": "review-pr",
+      "at": "2026-12-09T17:58:52.285Z",
+      "counts": {
+        "critical": 0,
+        "required": 0,
+        "suggestion": 1,
+        "question": 0,
+        "nitpick": 0
+      }
     }
   ],
   "findings": [
@@ -90,8 +106,8 @@
       "origin": "introduced",
       "round": 1,
       "sha": "775b3f8a98c00ce1094f3e1c0fb01c3542c748d2",
-      "state": "open",
-      "fixedIn": null,
+      "state": "fixed",
+      "fixedIn": 3,
       "reopened": 0,
       "reason": null,
       "score": null,
@@ -109,8 +125,8 @@
       "origin": "introduced",
       "round": 1,
       "sha": "775b3f8a98c00ce1094f3e1c0fb01c3542c748d2",
-      "state": "open",
-      "fixedIn": null,
+      "state": "fixed",
+      "fixedIn": 3,
       "reopened": 0,
       "reason": null,
       "score": null,
@@ -137,22 +153,41 @@
       "followUp": null
     },
     {
+      "line": 605,
+      "category": "tests",
       "id": "R2-01",
       "severity": "REQUIRED",
       "path": "server/src/composer.test.ts",
       "symbol": "composerKey",
-      "line": 605,
       "title": "The Enter tests ticked as seen failing (tasks 3.1, PR description) pass against master's composerKey, and the behaviour that changed (lineBreak mark and onBeforeInput in Composer.tsx) has no test that fails when it breaks",
       "origin": "introduced",
-      "category": "tests",
       "round": 2,
       "sha": "8b71d583d99d296aab7a7efbfdc7b56b12f672b7",
-      "state": "open",
-      "fixedIn": null,
+      "state": "fixed",
+      "fixedIn": 3,
       "reopened": 0,
       "reason": null,
       "score": null,
       "scoreReason": null,
+      "followUp": null
+    },
+    {
+      "line": 345,
+      "category": "correctness",
+      "id": "R3-01",
+      "severity": "SUGGESTION",
+      "path": "web/src/components/Composer.tsx",
+      "symbol": "onBeforeInput",
+      "title": "The line-break mark is cleared on every beforeinput, so a composition commit between a composing Shift+Enter keydown and its insertLineBreak would turn the asked line break into a send",
+      "origin": "introduced",
+      "round": 3,
+      "sha": "e82d1d3f93ac59233fcfe2b6927eaff41381287b",
+      "state": "dropped",
+      "fixedIn": null,
+      "reopened": 0,
+      "reason": null,
+      "score": 4,
+      "scoreReason": "The code does clear the mark on every beforeinput, but a hardware Shift+Enter keydown during an on-screen composition followed by a composition commit before the line break is a speculative event order nobody has reproduced, and the fix is a one-line condition, better done now or dropped than tracked as a work item.",
       "followUp": null
     }
   ],

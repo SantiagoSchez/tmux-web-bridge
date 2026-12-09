@@ -61,19 +61,21 @@
   - 18/29 tasks done (the rest are steps 7 to 11); both requirements implemented, no `touch` left in the key rules, D1 to D3 followed. One fix: the scenario «Pasted without Enter right after the keyboard comes up» now says the composer shows over the box again first, since a waiting composer cannot be touched.
 - [x] 7.2 Run `/ka:adversarial-review composer-resize-and-enter`: it applies because the change has a spec delta. Record its block with `ka review-rounds record <file> --source pre-pr`, ask its questions, and fix its blockers through the artifacts.
 - [x] 7.3 Open the pull request with `/ka:commit --pr`; its body closes Issue #177.
-- [ ] 7.4 Run `/ka:review-pr` in rounds, recording each with `ka review-rounds record <file> --pr <number>`, until `ka review-rounds gate` passes and the pending suggestions have gone through `ka-evaluator`.
+- [x] 7.4 Run `/ka:review-pr` in rounds, recording each with `ka review-rounds record <file> --pr <number>`, until `ka review-rounds gate` passes and the pending suggestions have gone through `ka-evaluator`.
+  - Round 1 (full, 8b71d58): R2-01 REQUIRED, the Enter tests passed on `master` and the line-break decision had no test; fixed in e82d1d3 (tasks 3.6 to 3.8). Round 2 (incremental, e82d1d3): approved, R2-01, R1-03 and R1-04 resolved; `ka review-rounds gate` passed on e82d1d3. R3-01 scored 4 by `ka-evaluator`: dropped.
 
 ## 8. Update the feature catalogue
 <!-- ka-step: 7 -->
 
-- [ ] 8.1 Run `/ka:update-features composer-resize-and-enter` to rewrite the sections of the two modified requirements in `docs/FEATURES.md`.
-- [ ] 8.2 Run `ka features-check --strict` and verify it exits 0.
-- [ ] 8.3 Commit the catalogue with `/ka:commit`.
+- [x] 8.1 Run `/ka:update-features composer-resize-and-enter` to rewrite the sections of the two modified requirements in `docs/FEATURES.md`.
+  - `docs/FEATURES.md`: «Un cambio de tamaño no oculta el campo» (the composer unseen while it waits), «Las teclas en el ordenador» (a held Enter from an empty composer), «Escribir en el móvil» (Intro sends). `ka features-check --strict` exits 0.
+- [x] 8.2 Run `ka features-check --strict` and verify it exits 0.
+- [x] 8.3 Commit the catalogue with `/ka:commit`.
 
 ## 9. Green E2E pipeline run
 <!-- ka-step: 8 -->
 
-- [ ] 9.1 The project has no E2E suite; this step does not apply.
+- [x] 9.1 The project has no E2E suite; this step does not apply.
 
 ## 10. Human review
 <!-- ka-step: 9 -->
