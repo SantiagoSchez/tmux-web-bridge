@@ -98,14 +98,18 @@
 - [x] 10.2 Run `/ka:adversarial-review live-dictation`: it applies because the change has a spec delta. Record it with `ka review-rounds record <file> --source pre-pr`, ask its QUESTION findings, and fix its blockers through the artifacts, `/opsx:apply`, `/opsx:verify` and `/ka:commit`.
   - Round recorded (`--source pre-pr`): 1 CRITICAL, 3 REQUIRED, 2 QUESTION, 1 SUGGESTION. The owner's answers escalated both questions (no emptying a box with an attachment; add `resume()`, a real phone still to check). All six blockers fixed through the artifacts in group 6 (commit `a31e118`); R1-07 waits for the evaluator.
 - [x] 10.3 Open the pull request with `/ka:commit --pr`: PR #185.
-- [ ] 10.4 Run `/ka:review-pr` in rounds as the bounded review loop says, until `ka review-rounds gate` passes and the pending suggestions have gone through `ka-evaluator`.
+- [x] 10.4 Run `/ka:review-pr` in rounds as the bounded review loop says, until `ka review-rounds gate` passes and the pending suggestions have gone through `ka-evaluator`.
+  - Round 1 (full, `a4eacad`): no blocker; its question (a cut during the cleanup) became R2-01 on the owner's answer and was fixed in group 7. Round 2 (incremental, `73ac5da`): no blocker. `ka review-rounds gate` passed on `73ac5da`. Suggestions R1-07 (3) and R3-01 (4) scored below 5 by `ka-evaluator`: dropped.
 
 ## 11. Feature catalogue
 <!-- ka-step: 7 -->
 
-- [ ] 11.1 Run `/ka:update-features live-dictation` for the «Dictado» and «Botón de dictado» sections of `docs/FEATURES.md`.
-- [ ] 11.2 Run `ka features-check --strict`; verify the exit code is 0.
-- [ ] 11.3 Commit it with `/ka:commit`.
+- [x] 11.1 Run `/ka:update-features live-dictation` for the «Dictado» and «Botón de dictado» sections of `docs/FEATURES.md`.
+  - Rewritten: «Un anillo mientras se transcribe», «Tocar y volver a tocar», «Enviar al terminar». Added under «Dictado»: «Las frases aparecen mientras hablas», «La limpieza sustituye lo dictado al terminar», «Una caja con un adjunto no se vacía», «Si una frase no se puede escribir», «Descartar deja lo que ya se escribió».
+- [x] 11.2 Run `ka features-check --strict`; verify the exit code is 0.
+  - Exit code 0: 328 sections verified.
+- [x] 11.3 Commit it with `/ka:commit`.
+  - Commit `6958b2e`.
 
 ## 12. E2E pipeline
 <!-- ka-step: 8 -->
