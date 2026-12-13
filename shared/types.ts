@@ -478,6 +478,29 @@ export interface DictateResult {
   fallback?: 'timeout' | 'error' | 'unavailable';
 }
 
+/**
+ * Why a dictation's phrases stayed as heard instead of being replaced by the cleaned text: the cleanup
+ * took too long, failed, has no model, or the pane did not take the replacement (not Claude Code with
+ * its input box free, see takesCleanText).
+ */
+export type DictateFallback = 'timeout' | 'error' | 'unavailable' | 'pane';
+
+/**
+ * The panel's text messages on /ws/dictate (its binary frames are 16 kHz 16-bit mono samples):
+ * stop and end the dictation (last phrase, cleanup, Enter), or discard it. A socket closed before
+ * either counts as discarded.
+ */
+export type DictateClientMessage = { t: 'stop' } | { t: 'cancel' };
+
+/**
+ * The hub's messages on /ws/dictate: a phrase typed into the pane, the dictation ended (`text` is what
+ * the pane got last, '' when nothing was understood), or an error (Spanish), after which it closes.
+ */
+export type DictateServerMessage =
+  | { t: 'phrase'; text: string }
+  | { t: 'done'; text: string; fallback?: DictateFallback }
+  | { t: 'error'; error: string };
+
 /** The token of the browser extension (Settings › Extensión): whether there is one, and since when. */
 export interface ExtTokenInfo {
   active: boolean;

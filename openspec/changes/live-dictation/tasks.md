@@ -1,0 +1,92 @@
+# Tasks
+
+## 1. Create the branch
+<!-- ka-step: 1 -->
+
+- [x] 1.1 Create `feature/184-dictado-en-vivo-escribir-cada-frase` from `master` in its own worktree with `/ka:git-worktree create` (slug shortened to fit 64 characters); verify `git branch --show-current` prints it.
+
+## 2. Review the existing tests
+<!-- ka-step: 2 -->
+
+- [x] 2.1 Read `server/src/dictation.test.ts`, `server/src/paste.test.ts`, `server/src/shortcut.test.ts`, `server/src/settings.test.ts` and `server/src/panes.test.ts` against the spec deltas, and write one line per module: «tests up to date» or «tests updated/added in this change». The `typeDictation` tests of `paste.test.ts` describe the trailing-space rule that D5 changes: they are rewritten in group 4, with the code that makes them pass.
+  - `server/src/dictation.test.ts`: tests up to date (key steps and `dictationSubmits`); tests added in this change for `downsample`, `takesCleanText` and `clearKeys` (group 3).
+  - `server/src/paste.test.ts`: tests updated in this change (the `typeDictation` tests become `replaceInput` and end-of-dictation Enter tests, group 4).
+  - `server/src/shortcut.test.ts`: tests up to date (the dictation shortcut does not change).
+  - `server/src/settings.test.ts`: tests up to date (no dictation setting changes).
+  - `server/src/panes.test.ts`: tests up to date (the `dictating` phases keep their names).
+  - `server/src/live-dictation.test.ts`: tests added in this change (group 4).
+
+## 3. Shared logic and contract
+<!-- Tests first: each test is seen failing before the code it guards. -->
+
+- [x] 3.1 Write failing tests in `server/src/dictation.test.ts` for `Downsampler` (48 kHz and 44.1 kHz blocks to 16 kHz: output length, a constant signal kept, the remainder carried between blocks so two halves equal the whole, values clamped to 16 bits), for `takesCleanText()` (Claude Code 🔨, 🤖 and ✅ take it; 🙋, 💬, no state, copy mode, a shell and a null pane do not) and for `clearKeys()` (pairs grow with the text and shrink with the width, the 50-pair margin, the 400-pair cap, only `C-u` and `BSpace`); verify with `pnpm --filter server test` that they fail.
+- [x] 3.2 Implement `Downsampler`, `takesCleanText()` and `clearKeys()` in `shared/dictation.ts` (D3, D5, D6), and declare `DictateClientMessage`, `DictateServerMessage` and `DictateFallback` in `shared/types.ts` (D2); verify the tests of 3.1 pass.
+- [ ] 3.3 Commit the group with `/ka:commit` (it also carries the change's OpenSpec artifacts) once `pnpm --filter server test` passes.
+
+## 4. Hub: live session, replacement and route
+
+- [ ] 4.1 Rewrite the `typeDictation` tests of `server/src/paste.test.ts` (real isolated tmux, `cat` panes) for `replaceInput()` and the end-of-dictation Enter: on a fake Claude Code pane 🤖, typed phrases followed by the replacement leave only the clean text, submitted when «Enviar al terminar» is on (the tty's kill and erase characters empty the line as Claude Code's box does); on 🔨 the line is replaced and no Enter is sent; on 💬, copy mode, a shell and a failed poll nothing is replaced. Verify they fail.
+- [ ] 4.2 Implement `replaceInput()` and the end-of-dictation Enter in `server/src/paste.ts`, and remove `typeDictation()`; verify 4.1 passes.
+- [ ] 4.3 Write failing tests in a new `server/src/live-dictation.test.ts` for `LiveDictation` with the VAD and the recognizer injected as fakes (true boundaries: native models of 2 MB and 650 MB) and the cleanup's `fetch` faked as llama-server answers, typing into a real isolated tmux pane: phrases are typed in order with a trailing space even when an earlier one transcribes slower; an empty transcription types nothing; `cancel` keeps what was typed and types nothing more; `stop` types the flushed last phrase, then cleans and replaces on a pane that takes it; a timeout, an unusable answer, no cleanup model and a pane that does not take it end with the matching `fallback`; fewer than four words and «Sin limpieza» skip the cleanup; the socket messages sent are `phrase`, then `done`.
+- [ ] 4.4 Implement `server/src/live-dictation.ts` (D2, D4, D5): the session, the socket handler with its checks and its `{ t: 'error' }` answers, `cancel` on close; and in `server/src/dictation.ts` the Silero VAD model download at the pinned revision (D1) into `dataDir/models/silero-vad/` inside `load()`, a `createVad()` per session, and `transcribe()` taking Float32 samples; verify 4.3 passes.
+- [ ] 4.5 Register `/ws/dictate` in `server/src/index.ts` (`bindSession`, `heartbeat.watch`) and remove `POST /api/dictate`, `DICTATE_MAX` and `DictateResult`; verify with `pnpm --filter server typecheck` and a search that nothing references them.
+- [ ] 4.6 Audit every producer and consumer of the removed `POST /api/dictate`/`DictateResult` and of the new `DictateClientMessage`/`DictateServerMessage` (`server/`, `web/`, `browser-extension/`, docs) and list them in this task; verify each was updated.
+- [ ] 4.7 Boot smoke test: start an isolated hub (own `TMUX_TMPDIR`, no `TMUX`, `-f /dev/null`, temporary `dataDir`) with dictation on, wait for its ready line and for `[dictado] … cargado`, check the VAD model was downloaded into `dataDir/models/silero-vad/`, stop it; record the outcome here.
+- [ ] 4.8 Commit the group with `/ka:commit` once `pnpm --filter server test` and `pnpm --filter server typecheck` pass.
+
+## 5. Panel: capture and button
+
+- [ ] 5.1 Add `web/public/dictation-worklet.js` (posts each Float32 block to the page) and rewrite `web/src/dictation.ts` (D3, D7): socket and microphone opened together, audio queued until the socket opens, `Downsampler` and a binary frame every 100 ms, `stop`/`cancel` messages, phases `recording` and `sending`, the toasts for `done` with no text, each `fallback` (with `'pane'`), `error` and a lost connection; remove `MediaRecorder`, `toPcm()` and `MIN_SECONDS`. Verify with `pnpm --filter web typecheck`.
+- [ ] 5.2 Update `web/src/components/Mic.tsx` and the texts of Ajustes › Dictado in `web/src/components/Settings.tsx` that describe when the text is typed, so the ring lasts until `done` and the descriptions match the spec deltas; verify with `pnpm --filter web typecheck`.
+- [ ] 5.3 Manual end-to-end check against an isolated hub and a headless Chrome fed a Spanish WAV with pauses (`--use-fake-device-for-media-stream --use-file-for-fake-audio-capture`): phrases appear in a `cat` pane while the audio plays; on a real Claude Code pane in the isolated tmux, the replacement leaves only the cleaned text, also while Claude Code works, and Escape keeps the typed phrases; check hold and tap modes and a phone-sized viewport. Record what was checked here.
+- [ ] 5.4 Commit the group with `/ka:commit` once `pnpm --filter web typecheck` and `pnpm --filter server test` pass.
+
+## 6. Run tests, typecheck and lint
+<!-- ka-step: 4 -->
+
+- [ ] 6.1 Run `pnpm --filter server test`, `pnpm --filter server typecheck` and `pnpm --filter web typecheck`; verify they pass.
+- [ ] 6.2 Run `ka features-check`, `ka docs-check` and `pnpm boundaries` (the branch changes `server/**`, `web/**` and `shared/**`); verify they pass, and report any `ka scope` says does not apply.
+
+## 7. Documentation and changelog
+<!-- ka-step: 5 -->
+
+- [ ] 7.1 Run `/ka:update-docs`: `server-standards.md` (the dictation socket in the list of modules that handle sockets, the text typed for the owner through `replaceInput()` and the end-of-dictation Enter instead of `typeDictation()`), `web-standards.md` (`shared/dictation.ts` now also holds `Downsampler`, `takesCleanText()`, `clearKeys()`), and the dictation section of `README.md` (text appears while talking, cleanup replaces it at the end on Claude Code, the VAD model download).
+- [ ] 7.2 Add the changelog entry with `/ka:changelog` (user-visible flow and a removed endpoint).
+- [ ] 7.3 Commit the group with `/ka:commit` once `ka docs-check` passes.
+
+## 8. Review loop
+<!-- ka-step: 6 -->
+
+- [ ] 8.1 Run `/opsx:verify` and fix what it reports through the artifacts.
+- [ ] 8.2 Run `/ka:adversarial-review live-dictation`: it applies because the change has a spec delta. Record it with `ka review-rounds record <file> --source pre-pr`, ask its QUESTION findings, and fix its blockers through the artifacts, `/opsx:apply`, `/opsx:verify` and `/ka:commit`.
+- [ ] 8.3 Open the pull request with `/ka:commit --pr`.
+- [ ] 8.4 Run `/ka:review-pr` in rounds as the bounded review loop says, until `ka review-rounds gate` passes and the pending suggestions have gone through `ka-evaluator`.
+
+## 9. Feature catalogue
+<!-- ka-step: 7 -->
+
+- [ ] 9.1 Run `/ka:update-features live-dictation` for the «Dictado» and «Botón de dictado» sections of `docs/FEATURES.md`.
+- [ ] 9.2 Run `ka features-check --strict`; verify the exit code is 0.
+- [ ] 9.3 Commit it with `/ka:commit`.
+
+## 10. E2E pipeline
+<!-- ka-step: 8 -->
+
+- [ ] 10.1 The project has no E2E suite; this step does not apply.
+
+## 11. Human review
+<!-- ka-step: 9 -->
+
+- [ ] 11.1 Run the before-human-review action `Deploy the branch on the hub` (`ka scope` says whether it applies).
+- [ ] 11.2 Ask the owner, with `AskUserQuestion`, who reviews the pull request, naming any before-human-review action that failed; wait for the approval or record that the owner takes it as good.
+
+## 12. features-check before the archive
+<!-- ka-step: 10 -->
+
+- [ ] 12.1 Run `ka features-check --strict` as the last task before `/opsx:archive`; verify the exit code is 0.
+
+## Workflow follow-up
+
+- Archive with `/opsx:archive`, run `ka pr-check --archived` and commit the archive moves with `/ka:commit`.
+- Check the pull request's head matches `git rev-parse HEAD`, merge with `gh pr merge <n> --squash --delete-branch --match-head-commit <sha>`, and check it shows merged.
+- Run the after-merge action «Restore the hub after a branch trial», then offer the comment on Issue #184 and the worktree removal.
