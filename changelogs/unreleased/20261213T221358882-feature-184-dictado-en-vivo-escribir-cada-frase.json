@@ -1,0 +1,7 @@
+{
+  "type": "changed",
+  "scope": "web",
+  "description": "Cambiado el dictado para que escriba cada frase en el panel mientras hablas, al hacer una pausa, en vez de esperar a que termines; al acabar, con la limpieza activada, el texto limpio sustituye a lo dictado en la caja de Claude Code (también a lo que hubieras escrito antes), y en una terminal u otro programa lo dictado se queda tal y como se oyó. Descartar el dictado lo para y deja escritas las frases que ya habían salido",
+  "issue": "184",
+  "breaking": false
+}

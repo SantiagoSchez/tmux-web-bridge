@@ -57,15 +57,21 @@
 ## 6. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
 
-- [ ] 6.1 Run `pnpm --filter server test`, `pnpm --filter server typecheck` and `pnpm --filter web typecheck`; verify they pass.
-- [ ] 6.2 Run `ka features-check`, `ka docs-check` and `pnpm boundaries` (the branch changes `server/**`, `web/**` and `shared/**`); verify they pass, and report any `ka scope` says does not apply.
+- [x] 6.1 Run `pnpm --filter server test`, `pnpm --filter server typecheck` and `pnpm --filter web typecheck`; verify they pass.
+  - `pnpm --filter server test`: 988 pass, 0 fail; `pnpm --filter server typecheck` and `pnpm --filter web typecheck`: clean.
+- [x] 6.2 Run `ka features-check`, `ka docs-check` and `pnpm boundaries` (the branch changes `server/**`, `web/**` and `shared/**`); verify they pass, and report any `ka scope` says does not apply.
+  - `ka scope`: all three apply. `ka features-check`: passes, with 3 sections pending for step 7. `ka docs-check`: no dead reference. `pnpm boundaries`: no dependency violations (exit 0), with dependency-cruiser's warning that it does not support the installed TypeScript 7.0 and may miss TypeScript-only imports (not from this change).
 
 ## 7. Documentation and changelog
 <!-- ka-step: 5 -->
 
-- [ ] 7.1 Run `/ka:update-docs`: `server-standards.md` (the dictation socket in the list of modules that handle sockets, the text typed for the owner through `finishDictation()` and the end-of-dictation Enter instead of `typeDictation()`), `web-standards.md` (`shared/dictation.ts` now also holds `Downsampler`, `takesCleanText()`, `clearKeys()`), and the dictation section of `README.md` (text appears while talking, cleanup replaces it at the end on Claude Code, the VAD model download).
-- [ ] 7.2 Add the changelog entry with `/ka:changelog` (user-visible flow and a removed endpoint).
-- [ ] 7.3 Commit the group with `/ka:commit` once `ka docs-check` passes.
+- [x] 7.1 Run `/ka:update-docs`: `server-standards.md` (the dictation socket in the list of modules that handle sockets, the text typed for the owner through `finishDictation()` and the end-of-dictation Enter instead of `typeDictation()`), `web-standards.md` (`shared/dictation.ts` now also holds `Downsampler`, `takesCleanText()`, `clearKeys()`), and the dictation section of `README.md` (text appears while talking, cleanup replaces it at the end on Claude Code, the VAD model download).
+  - `docs/dev-standards/server-standards.md`: «Structure» (every websocket endpoint, `/ws/dictate` included), «Conventions» (`finishDictation()` in place of `typeDictation()`; text deleted from a pane only on `takesCleanText()` panes with `clearKeys()`, never Ctrl+C or Escape; `live-dictation.ts` among the modules that handle sockets).
+  - `docs/dev-standards/web-standards.md`: «Structure» (`dictation-worklet.js` in `web/public/`), «Testing» (`shared/dictation.ts` holds the `Downsampler`).
+  - `README.md`: the dictation bullet and «Extra: dictado» (phrases while talking, the cleanup replaces on Claude Code, Silero VAD).
+- [x] 7.2 Add the changelog entry with `/ka:changelog` (user-visible flow and a removed endpoint).
+  - `changelogs/unreleased/20261213T221358882-feature-184-dictado-en-vivo-escribir-cada-frase.json`: `changed`, scope `web`, Issue #184.
+- [x] 7.3 Commit the group with `/ka:commit` once `ka docs-check` passes.
 
 ## 8. Review loop
 <!-- ka-step: 6 -->
