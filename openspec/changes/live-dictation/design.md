@@ -68,6 +68,8 @@ The hub refuses with `{ t: 'error' }` and closes when the machine is unknown, th
 
 `LiveDictation` (in `live-dictation.ts`) holds the socket's `Vad`, the transcript so far and one promise chain: each popped segment is transcribed and typed with `pasteIntoPane(exec, pane, text + ' ', { submit: false })` after the previous one, so phrases never overtake each other even when one takes longer to transcribe. After each phrase it sends `{ t: 'phrase' }`. An empty transcription types nothing.
 
+The session takes at most five minutes of audio and ignores what comes after, so a panel that never stops cannot grow the transcript past what the cleanup's token limit holds; the panel stops by itself at 4.5 minutes (D7).
+
 `cancel` (or the socket closing) sets a flag that every step of the chain checks before typing: what is already typed stays, nothing more is typed, and neither cleanup nor Enter follows. `stop` flushes the VAD, waits for the chain and then ends the dictation as D5 says.
 
 ### D5. At the end, the hub cleans once and replaces the box only on a pane that takes it

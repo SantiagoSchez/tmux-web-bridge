@@ -76,7 +76,8 @@
 ## 8. Review loop
 <!-- ka-step: 6 -->
 
-- [ ] 8.1 Run `/opsx:verify` and fix what it reports through the artifacts.
+- [x] 8.1 Run `/opsx:verify` and fix what it reports through the artifacts.
+  - Outcome: every ADDED and MODIFIED requirement maps to code and tests (`server/src/live-dictation.ts`, `server/src/paste.ts` `finishDictation()`, `shared/dictation.ts`, `web/src/dictation.ts`; tests in `live-dictation.test.ts`, `paste.test.ts`, `dictation.test.ts`; the panel's side checked by hand in 5.3). Fixed through the artifacts: design D4 now states the hub's five-minute audio limit. Left as is: the 20-second cut of a phrase without a pause («Long phrase without a pause») rests on the VAD's `maxSpeechDuration`, which only the native model runs; no automated test covers it, and the manual check used pauses of 1.5 s.
 - [ ] 8.2 Run `/ka:adversarial-review live-dictation`: it applies because the change has a spec delta. Record it with `ka review-rounds record <file> --source pre-pr`, ask its QUESTION findings, and fix its blockers through the artifacts, `/opsx:apply`, `/opsx:verify` and `/ka:commit`.
 - [ ] 8.3 Open the pull request with `/ka:commit --pr`.
 - [ ] 8.4 Run `/ka:review-pr` in rounds as the bounded review loop says, until `ka review-rounds gate` passes and the pending suggestions have gone through `ka-evaluator`.
@@ -91,7 +92,8 @@
 ## 10. E2E pipeline
 <!-- ka-step: 8 -->
 
-- [ ] 10.1 The project has no E2E suite; this step does not apply.
+- [x] 10.1 The project has no E2E suite; this step does not apply.
+  - Does not apply: `ka scope` reports «the project has no E2E suite».
 
 ## 11. Human review
 <!-- ka-step: 9 -->
