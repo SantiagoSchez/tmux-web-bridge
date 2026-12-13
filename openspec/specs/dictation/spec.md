@@ -48,7 +48,7 @@ With the recording mode «Tocar y volver a tocar», a tap on the 🎤 button or 
 
 - **GIVEN** the recording mode «Tocar y volver a tocar»
 - **WHEN** the owner presses the dictation shortcut, talks for three seconds and presses it again
-- **THEN** the recording stops on the second press and the hub transcribes what was said
+- **THEN** the recording stops on the second press and the hub types the rest of what was said
 
 #### Scenario: Shortcut held and released
 
@@ -59,17 +59,17 @@ With the recording mode «Tocar y volver a tocar», a tap on the 🎤 button or 
 #### Scenario: Escape discards
 
 - **GIVEN** the recording mode «Tocar y volver a tocar» and a recording started with the shortcut
-- **WHEN** the owner presses Escape
+- **WHEN** the owner presses Escape before pausing
 - **THEN** the recording is thrown away and nothing is typed into the pane
 
 ### Requirement: The dictation is sent when it ends
 
-Ajustes › Dictado SHALL have a setting «Enviar al terminar», kept by the hub and off until the owner turns it on. When it is on and, at the moment of typing, the pane runs Claude Code, is not in tmux's copy mode, and the kit marks it waiting (🤖) or finished (✅), the hub SHALL press Enter right after typing the dictated text, without the trailing space. Otherwise the text SHALL be typed followed by a space and without Enter.
+Ajustes › Dictado SHALL have a setting «Enviar al terminar», kept by the hub and off until the owner turns it on. When it is on, the dictation ends without being discarded, something was understood and, at that moment, the pane runs Claude Code, is not in tmux's copy mode, and the kit marks it waiting (🤖) or finished (✅), the hub SHALL press Enter right after the dictation's last text (the cleaned text, or the last phrase typed). Otherwise no Enter SHALL be pressed, and each phrase SHALL stay followed by a space.
 
 #### Scenario: Sent with Enter
 
 - **GIVEN** «Enviar al terminar» on and a pane where Claude Code is waiting (🤖) or finished (✅)
-- **WHEN** the owner dictates «revisa los tests»
+- **WHEN** the owner dictates «revisa los tests» and the dictation ends
 - **THEN** «revisa los tests» is typed into the pane and submitted, as if the owner had pressed Enter
 
 #### Scenario: Not sent while Claude Code works
@@ -104,7 +104,7 @@ Ajustes › Dictado SHALL have a setting «Enviar al terminar», kept by the hub
 
 #### Scenario: Not sent when the machine does not answer
 
-- **GIVEN** «Enviar al terminar» on and a pane with Claude Code waiting on a machine whose poll fails right before typing
+- **GIVEN** «Enviar al terminar» on and a pane with Claude Code waiting on a machine whose poll fails right before the end
 - **WHEN** the owner dictates «revisa los tests»
 - **THEN** «revisa los tests » is typed and no Enter is pressed, since the pane's state is not known
 
@@ -135,3 +135,131 @@ Ajustes › Dictado SHALL offer the recording mode as «Modo de grabación», wi
 - **GIVEN** Ajustes › Dictado open with «Mantener pulsado» chosen
 - **WHEN** the owner chooses «Tocar y volver a tocar»
 - **THEN** the description of the button and of the shortcut changes to tapping or pressing once to start and again to send
+
+### Requirement: Phrases are typed while the owner talks
+
+While a dictation records, the hub SHALL type each phrase into the pane as soon as the owner pauses after it and the phrase is transcribed, followed by a space, without waiting for the dictation to end. A pause SHALL be about half a second of silence; a phrase with no pause SHALL be cut after 20 seconds. Silence alone SHALL type nothing.
+
+#### Scenario: Two phrases with a pause
+
+- **GIVEN** a dictation recording into a pane
+- **WHEN** the owner says «revisa los tests», pauses for a second and goes on talking
+- **THEN** «revisa los tests » is in the pane while the owner is still talking, before the dictation ends
+
+#### Scenario: Last phrase on stop
+
+- **GIVEN** a dictation recording into a pane, with one phrase already typed
+- **WHEN** the owner says «y luego el lint» and stops the dictation without pausing first
+- **THEN** «y luego el lint » is typed after the first phrase once the recording stops
+
+#### Scenario: Long phrase without a pause
+
+- **GIVEN** a dictation recording into a pane
+- **WHEN** the owner talks for 30 seconds without pausing
+- **THEN** the first part is typed after about 20 seconds, and the rest when the owner pauses or stops
+
+#### Scenario: Silence
+
+- **GIVEN** a dictation recording into a pane
+- **WHEN** the owner stops it without having said anything
+- **THEN** nothing is typed, and the panel says nothing was understood
+
+### Requirement: The cleanup replaces the typed text at the end
+
+With «Limpieza» on and at least four words dictated, when the dictation ends the hub SHALL clean the whole transcript with the cleanup model. If it succeeds and the pane, read right then, runs Claude Code, is not in tmux's copy mode, does not ask a permission (💬) or a question (🙋), the hub SHALL empty Claude Code's input box before the cursor and type the cleaned text there. It SHALL do so without interrupting Claude Code.
+
+#### Scenario: Cleaned on Claude Code waiting
+
+- **GIVEN** «Limpieza» on and a pane where Claude Code is waiting (🤖) with an empty input box
+- **WHEN** the owner dictates «eh pues revisa los tests, no, espera, el lint» and the dictation ends, and the cleanup model returns «Revisa el lint.»
+- **THEN** the phrases typed while talking are replaced in the box by «Revisa el lint.»
+
+#### Scenario: Cleaned while Claude Code works
+
+- **GIVEN** «Limpieza» on and a pane where Claude Code is working (🔨)
+- **WHEN** a dictation of five words ends and the cleanup succeeds
+- **THEN** the input box holds only the cleaned text, and Claude Code goes on working
+
+#### Scenario: What was typed before the dictation goes too
+
+- **GIVEN** «Limpieza» on and Claude Code waiting with «hola» already typed in its input box
+- **WHEN** the owner dictates five words and the dictation ends
+- **THEN** the box holds only the cleaned text
+
+#### Scenario: Not replaced outside Claude Code
+
+- **GIVEN** «Limpieza» on and a pane running a shell
+- **WHEN** the owner dictates five words and the dictation ends
+- **THEN** the phrases stay as they were typed, and the panel says the text was left as heard because the pane is not Claude Code ready for it
+
+#### Scenario: Not replaced in a permission, a question or copy mode
+
+- **GIVEN** «Limpieza» on and a pane where Claude Code asks a permission (💬) or a question (🙋), or is in tmux's copy mode, when the dictation ends
+- **WHEN** the cleanup succeeds
+- **THEN** no key is sent to empty the box, the phrases stay as they were typed, and the panel says so
+
+#### Scenario: Cleanup fails or takes too long
+
+- **GIVEN** «Limpieza» on and a dictation of five words to Claude Code waiting
+- **WHEN** the cleanup model does not answer within the time limit of Ajustes › Dictado, or answers something unusable
+- **THEN** the phrases stay as they were typed, and the panel says the text went as heard
+
+#### Scenario: Short dictation
+
+- **GIVEN** «Limpieza» on
+- **WHEN** the owner dictates «la tercera» and the dictation ends
+- **THEN** «la tercera » stays as typed and the cleanup model is not asked
+
+#### Scenario: Without cleanup
+
+- **GIVEN** «Limpieza» set to «Sin limpieza» and «Enviar al terminar» off
+- **WHEN** a dictation of any length ends
+- **THEN** the phrases stay as they were typed and nothing more is sent to the pane
+
+### Requirement: An input box with an attachment is not emptied
+
+Before emptying Claude Code's input box, the hub SHALL read it from the screen. When it holds an attachment (an image or a long paste, which Claude Code shows as `[Image #n]` or `[Pasted text #n …]`), the hub SHALL leave the box and the phrases as they are and the panel SHALL say why.
+
+#### Scenario: Not replaced when the box holds an attachment
+
+- **GIVEN** «Limpieza» on and Claude Code waiting with `[Pasted text #1 +30 lines]` (or `[Image #1]`) in its input box
+- **WHEN** the owner dictates five words, the dictation ends and the cleanup succeeds
+- **THEN** no key is sent to empty the box, the attachment and the phrases stay as they were, and the panel says the text was left as heard because the box holds an attachment
+
+#### Scenario: An attachment earlier in the conversation does not count
+
+- **GIVEN** «Limpieza» on and Claude Code waiting with an empty input box, and `[Image #1]` in an earlier message shown above it
+- **WHEN** the owner dictates five words, the dictation ends and the cleanup succeeds
+- **THEN** the box holds only the cleaned text
+
+### Requirement: A phrase that cannot be typed ends the dictation
+
+When a phrase cannot be transcribed or typed (the pane closed, the machine stopped answering), the hub SHALL end the dictation with an error and keep running. The phrases already typed SHALL stay, and nothing more SHALL be typed, cleaned or sent.
+
+#### Scenario: Phrase cannot be typed
+
+- **GIVEN** a dictation recording into a pane, with one phrase already typed
+- **WHEN** the pane closes, or its machine stops answering, before the next phrase is typed
+- **THEN** the hub ends the dictation and keeps serving the other panes and devices, the panel shows the error and its 🎤 again, and no later phrase, cleanup or Enter is sent
+
+### Requirement: Discarding keeps what was typed
+
+Discarding a dictation (Escape, «✕», sliding off the 🎤, or letting go of it too soon) SHALL stop the recording and drop the phrase not yet typed. The phrases already typed SHALL stay in the pane, and neither the cleanup nor Enter SHALL follow.
+
+#### Scenario: Discarded after two phrases
+
+- **GIVEN** a dictation recording into Claude Code waiting, with «Limpieza» and «Enviar al terminar» on, and two phrases already typed
+- **WHEN** the owner presses Escape in the middle of a third phrase
+- **THEN** the two phrases stay in the input box as typed, the third is not typed, and nothing is cleaned or sent
+
+#### Scenario: Connection lost
+
+- **GIVEN** a dictation recording, with one phrase already typed
+- **WHEN** the panel loses its connection to the hub
+- **THEN** the hub stops the dictation as if it were discarded, the typed phrase stays, and the panel says the dictation was cut
+
+#### Scenario: Connection lost while the hub finishes
+
+- **GIVEN** «Limpieza» and «Enviar al terminar» on, and a dictation to Claude Code waiting that the owner has just stopped, its cleanup still running
+- **WHEN** the panel loses its connection to the hub
+- **THEN** the hub neither empties the box nor presses Enter, the phrases stay as they were typed, and the panel says the dictation was cut
