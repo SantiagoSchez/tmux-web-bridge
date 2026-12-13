@@ -28,9 +28,10 @@ function RecClock({ since }: { since: number }) {
 }
 
 /**
- * 🎤: dictate to the pane (typed in without Enter, unless «Enviar al terminar» sends it to Claude Code waiting). Hold mode: talk while pressing it,
- * let go to send, slide off it to throw the recording away. Tap mode: tap to start,
- * tap again to send, ✕ to throw it away. The mode and the shortcut are hub settings;
+ * 🎤: dictate to the pane, each phrase typed in as soon as it is heard (without Enter, unless «Enviar al terminar» sends the
+ * end of it to Claude Code waiting). Hold mode: talk while pressing it, let go to end, slide off it to stop and drop the phrase
+ * not typed yet. Tap mode: tap to start, tap again to end, ✕ to stop. Between the end and the hub's last word (the last
+ * phrase, the cleanup) it shows the ring. The mode and the shortcut are hub settings;
  * the button is only there when dictation is on. onPointerDown lets the terminal keep
  * the phone keyboard as it is.
  */
@@ -42,7 +43,7 @@ export function MicButton(props: Props) {
 
   if (d?.phase === 'sending') {
     return (
-      <button type="button" class={`${props.class} mic busy`} disabled aria-label="Transcribiendo" title="Transcribiendo…">
+      <button type="button" class={`${props.class} mic busy`} disabled aria-label="Terminando el dictado" title="Terminando el dictado…">
         <span class="mic-spinner" aria-hidden="true" />
       </button>
     );

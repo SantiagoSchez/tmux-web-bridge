@@ -483,9 +483,9 @@ function DictationSettings() {
         title="Dictado"
         desc={
           <>
-            Un botón 🎤 que flota sobre el terminal, en la esquina inferior derecha, y un atajo de teclado. El servidor central transcribe lo que dices y
-            lo escribe en el panel, sin Enter salvo con «Enviar al terminar». Nada sale de tu red. El modelo de voz (Parakeet v3) se descarga la primera vez (unos 670 MB) y ocupa
-            alrededor de 1 GB de memoria del servidor.
+            Un botón 🎤 que flota sobre el terminal, en la esquina inferior derecha, y un atajo de teclado. Mientras hablas, el servidor central transcribe cada frase al hacer
+            una pausa y la escribe en el panel, sin Enter salvo con «Enviar al terminar». Nada sale de tu red. Los modelos de voz (Parakeet v3 y el detector de pausas Silero) se
+            descargan la primera vez (unos 670 MB) y ocupan alrededor de 1 GB de memoria del servidor.
           </>
         }
         on={s.dictation}
@@ -499,8 +499,8 @@ function DictationSettings() {
             <h3>Modo de grabación</h3>
             <p class="dim small">
               {s.dictationButton === 'toggle'
-                ? 'Toca 🎤, o pulsa el atajo, para empezar a hablar, y otra vez para enviarlo; ✕ lo descarta.'
-                : 'Mantén pulsado 🎤, o el atajo, mientras hablas, y suéltalo para enviarlo. Para descartarlo, desliza el dedo fuera del botón antes de soltar.'}
+                ? 'Toca 🎤, o pulsa el atajo, para empezar a hablar, y otra vez para terminar; ✕ lo para y tira la frase que no se ha escrito aún.'
+                : 'Mantén pulsado 🎤, o el atajo, mientras hablas, y suéltalo para terminar. Para descartarlo, desliza el dedo fuera del botón antes de soltar: se para y tira la frase que no se ha escrito aún.'}
             </p>
             <div class="seg" role="radiogroup" aria-label="Modo de grabación">
               {MIC_MODES.map(([id, label]) => (
@@ -512,7 +512,7 @@ function DictationSettings() {
           </section>
           <Toggle
             title="Enviar al terminar"
-            desc="Al terminar de dictar, pulsa Enter después de escribir el texto, así se envía sin tocar nada más. Solo con Claude Code esperando, según el icono del panel (🤖 o ✅): mientras trabaja, si te pide un permiso o te hace una pregunta, o en una terminal, el texto se escribe sin Enter. Si no se entiende nada, no se envía nada."
+            desc="Al terminar de dictar, pulsa Enter después del último texto, así se envía sin tocar nada más. Solo con Claude Code esperando, según el icono del panel (🤖 o ✅): mientras trabaja, si te pide un permiso o te hace una pregunta, o en una terminal, el texto se escribe sin Enter. Si no se entiende nada, no se envía nada."
             on={s.dictationSend}
             onChange={(on) => set({ dictationSend: on })}
           />
@@ -523,7 +523,7 @@ function DictationSettings() {
               {s.dictationButton === 'toggle'
                 ? 'Púlsalo una vez para empezar y otra para enviar.'
                 : 'Mantenlo pulsado mientras hablas y suéltalo para enviar.'}{' '}
-              Sigue el modo de grabación. Esc descarta lo grabado.
+              Sigue el modo de grabación. Esc para el dictado y tira la frase que no se ha escrito aún.
             </p>
             <div class="row-btns">
               <button class="btn" onClick={() => (settingsTab.value = 'shortcuts')}>
@@ -534,8 +534,10 @@ function DictationSettings() {
           <section class="setting">
             <h3>Limpieza</h3>
             <p class="dim small">
-              Un modelo local quita las muletillas, se queda con la última versión cuando te corriges («la dos, no, la tres») y arregla los términos técnicos, con el
-              glosario y lo que hay en la pantalla del panel.
+              Al terminar de dictar, un modelo local limpia todo lo dictado: quita las muletillas, se queda con la última versión cuando te corriges («la dos, no, la
+              tres») y arregla los términos técnicos, con el glosario y lo que hay en la pantalla del panel. Con Claude Code, vacía su caja de texto (también lo que
+              hubieras escrito antes) y escribe ahí el texto limpio, salvo que la caja tenga un adjunto (una imagen o un texto pegado largo); en una
+              terminal u otro programa, lo dictado se queda tal y como se oyó.
             </p>
             <div class="seg" role="radiogroup" aria-label="Limpieza del dictado">
               <button role="radio" aria-checked={s.dictationCleanup === 'llm'} class={s.dictationCleanup === 'llm' ? 'on' : ''} onClick={() => set({ dictationCleanup: 'llm' })}>

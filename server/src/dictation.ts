@@ -3,27 +3,60 @@ import { createWriteStream, existsSync, mkdirSync, renameSync, rmSync } from 'no
 import { join } from 'node:path';
 import { Readable, Transform } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
+import { DICTATION_RATE } from '../../shared/dictation.js';
 import type { DictationInfo } from '../../shared/types.js';
 import type { Config } from './config.js';
+import type { Segmenter } from './live-dictation.js';
 
-/** Parakeet TDT 0.6B v3 (25 European languages) for sherpa-onnx, int8, at a fixed revision. */
-const MODEL_NAME = 'parakeet-tdt-0.6b-v3-int8';
-const MODEL_URL = 'https://huggingface.co/csukuangfj/sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8/resolve/2bda32ec70b097a55adaa07d9a7173915b43cc78';
-const MODEL_FILES: [string, number][] = [
-  ['encoder.int8.onnx', 652_184_281],
-  ['decoder.int8.onnx', 11_845_275],
-  ['joiner.int8.onnx', 6_355_277],
-  ['tokens.txt', 93_939],
-];
-export const SAMPLE_RATE = 16_000;
+/** A model downloaded once into dataDir/models/<name>: its files, with their sizes, at a fixed revision. */
+interface Model {
+  name: string;
+  url: string;
+  files: [string, number][];
+}
+
+/** Parakeet TDT 0.6B v3 (25 European languages) for sherpa-onnx, int8. */
+const PARAKEET: Model = {
+  name: 'parakeet-tdt-0.6b-v3-int8',
+  url: 'https://huggingface.co/csukuangfj/sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8/resolve/2bda32ec70b097a55adaa07d9a7173915b43cc78',
+  files: [
+    ['encoder.int8.onnx', 652_184_281],
+    ['decoder.int8.onnx', 11_845_275],
+    ['joiner.int8.onnx', 6_355_277],
+    ['tokens.txt', 93_939],
+  ],
+};
+
+/** Silero VAD: where the pauses are, to cut the audio into phrases while the owner talks. */
+const SILERO: Model = {
+  name: 'silero-vad',
+  url: 'https://huggingface.co/csukuangfj/vad/resolve/fba88cd2e921609e7675c3aaf51e0b9b295da4bc',
+  files: [['silero_vad.onnx', 1_807_522]],
+};
+
+/**
+ * How the VAD cuts: half a second of silence ends a phrase, a sound shorter than a quarter of a
+ * second is not one, and a phrase with no pause is cut after 20 seconds. It reads 512 samples at a time.
+ */
+const VAD_CONFIG = { threshold: 0.5, minSilenceDuration: 0.5, minSpeechDuration: 0.25, maxSpeechDuration: 20, windowSize: 512 };
+
+export const SAMPLE_RATE = DICTATION_RATE;
 
 /** The bits of sherpa-onnx-node used here (it ships no types). */
 interface Recognizer {
   createStream(): { acceptWaveform(w: { sampleRate: number; samples: Float32Array }): void };
   decodeAsync(stream: ReturnType<Recognizer['createStream']>): Promise<{ text: string }>;
 }
+interface Vad {
+  acceptWaveform(samples: Float32Array): void;
+  isEmpty(): boolean;
+  front(enableExternalBuffer?: boolean): { samples: Float32Array; start: number };
+  pop(): void;
+  flush(): void;
+}
 interface Sherpa {
   OfflineRecognizer: { createAsync(config: object): Promise<Recognizer> };
+  Vad: new (config: object, bufferSizeInSeconds: number) => Vad;
 }
 
 /**
@@ -124,20 +157,30 @@ class UnusableOutput extends Error {}
 export class Dictation extends EventEmitter {
   private state: DictationInfo = { state: 'off', llm: 'unset' };
   private recognizer: Recognizer | null = null;
+  private sherpa: Sherpa | null = null;
   /** The load in progress: switching off while it runs drops what it loads. */
   private loading: Promise<void> | null = null;
   private wanted = false;
   private llmTimer: NodeJS.Timeout | null = null;
   private glossary = '';
-  private readonly dir: string;
+  private readonly models: string;
 
   constructor(private readonly config: Config['dictation'], dataDir: string) {
     super();
-    this.dir = join(dataDir, 'models', MODEL_NAME);
+    this.models = join(dataDir, 'models');
   }
 
   get info(): DictationInfo {
     return this.state;
+  }
+
+  /** Whether a cleanup model is configured (llmUrl). */
+  get hasCleanup(): boolean {
+    return !!this.config.llmUrl;
+  }
+
+  private path(model: Model, file: string): string {
+    return join(this.models, model.name, file);
   }
 
   private set(patch: Partial<DictationInfo>): void {
@@ -214,14 +257,15 @@ export class Dictation extends EventEmitter {
     if (this.recognizer || this.loading) return;
     this.loading = this.load()
       .catch((err: Error) => {
-        console.warn(`[dictado] no se pudo cargar ${MODEL_NAME}: ${err.message}`);
+        console.warn(`[dictado] no se pudo cargar ${PARAKEET.name}: ${err.message}`);
         if (this.wanted) this.set({ state: 'error', error: err.message });
       })
       .finally(() => (this.loading = null));
   }
 
   private async load(): Promise<void> {
-    if (!MODEL_FILES.every(([f]) => existsSync(join(this.dir, f)))) await this.download();
+    const missing = [PARAKEET, SILERO].filter((m) => !m.files.every(([f]) => existsSync(this.path(m, f))));
+    if (missing.length) await this.download(missing);
     if (!this.wanted) return;
     this.set({ state: 'loading' });
     const t = Date.now();
@@ -229,8 +273,8 @@ export class Dictation extends EventEmitter {
     const recognizer = await sherpa.OfflineRecognizer.createAsync({
       featConfig: { sampleRate: SAMPLE_RATE, featureDim: 80 },
       modelConfig: {
-        transducer: { encoder: join(this.dir, 'encoder.int8.onnx'), decoder: join(this.dir, 'decoder.int8.onnx'), joiner: join(this.dir, 'joiner.int8.onnx') },
-        tokens: join(this.dir, 'tokens.txt'),
+        transducer: { encoder: this.path(PARAKEET, 'encoder.int8.onnx'), decoder: this.path(PARAKEET, 'decoder.int8.onnx'), joiner: this.path(PARAKEET, 'joiner.int8.onnx') },
+        tokens: this.path(PARAKEET, 'tokens.txt'),
         modelType: 'nemo_transducer',
         numThreads: this.config.threads,
         provider: 'cpu',
@@ -238,40 +282,44 @@ export class Dictation extends EventEmitter {
       },
     });
     if (!this.wanted) return;
+    this.sherpa = sherpa;
     this.recognizer = recognizer;
     this.set({ state: 'ready' });
-    console.log(`[dictado] ${MODEL_NAME} cargado en ${Date.now() - t} ms`);
+    console.log(`[dictado] ${PARAKEET.name} cargado en ${Date.now() - t} ms`);
   }
 
-  /** Into a scratch folder first: a half-downloaded model never looks like a model. */
-  private async download(): Promise<void> {
-    const part = `${this.dir}.part`;
-    rmSync(part, { recursive: true, force: true });
-    mkdirSync(part, { recursive: true });
-    const total = MODEL_FILES.reduce((n, [, size]) => n + size, 0);
+  /** Each model into a scratch folder first: a half-downloaded model never looks like a model. */
+  private async download(models: Model[]): Promise<void> {
+    const total = models.reduce((n, m) => n + m.files.reduce((k, [, size]) => k + size, 0), 0);
     let done = 0;
     let shown = 0;
     this.set({ state: 'downloading', progress: 0 });
-    console.log(`[dictado] descargando ${MODEL_NAME} (${Math.round(total / 1e6)} MB)`);
-    for (const [file] of MODEL_FILES) {
-      if (!this.wanted) return;
-      const res = await fetch(`${MODEL_URL}/${file}`);
-      if (!res.ok || !res.body) throw new Error(`descarga de ${file}: HTTP ${res.status}`);
-      const count = new Transform({
-        transform: (chunk: Buffer, _enc, cb) => {
-          done += chunk.length;
-          // A message every 2 %: enough for a progress line, without flooding the sockets.
-          if (done / total - shown >= 0.02) {
-            shown = done / total;
-            this.set({ progress: Math.min(1, shown) });
-          }
-          cb(null, chunk);
-        },
-      });
-      await pipeline(Readable.fromWeb(res.body as never), count, createWriteStream(join(part, file)));
+    for (const model of models) {
+      const dir = join(this.models, model.name);
+      const part = `${dir}.part`;
+      rmSync(part, { recursive: true, force: true });
+      mkdirSync(part, { recursive: true });
+      console.log(`[dictado] descargando ${model.name} (${Math.round(model.files.reduce((k, [, size]) => k + size, 0) / 1e6)} MB)`);
+      for (const [file] of model.files) {
+        if (!this.wanted) return;
+        const res = await fetch(`${model.url}/${file}`);
+        if (!res.ok || !res.body) throw new Error(`descarga de ${file}: HTTP ${res.status}`);
+        const count = new Transform({
+          transform: (chunk: Buffer, _enc, cb) => {
+            done += chunk.length;
+            // A message every 2 %: enough for a progress line, without flooding the sockets.
+            if (done / total - shown >= 0.02) {
+              shown = done / total;
+              this.set({ progress: Math.min(1, shown) });
+            }
+            cb(null, chunk);
+          },
+        });
+        await pipeline(Readable.fromWeb(res.body as never), count, createWriteStream(join(part, file)));
+      }
+      rmSync(dir, { recursive: true, force: true });
+      renameSync(part, dir);
     }
-    rmSync(this.dir, { recursive: true, force: true });
-    renameSync(part, this.dir);
   }
 
   private async checkLlm(): Promise<void> {
@@ -290,15 +338,50 @@ export class Dictation extends EventEmitter {
     }
   }
 
-  /** Mono 16 kHz signed 16-bit samples to text ("" when nothing was said). */
-  async transcribe(pcm: Int16Array): Promise<string> {
+  /** Mono 16 kHz samples (-1 to 1) to text ("" when nothing was said). */
+  async transcribe(samples: Float32Array): Promise<string> {
     if (!this.recognizer) throw new Error('El dictado no está listo');
-    const samples = new Float32Array(pcm.length);
-    for (let i = 0; i < pcm.length; i++) samples[i] = pcm[i] / 32768;
     const stream = this.recognizer.createStream();
     stream.acceptWaveform({ sampleRate: SAMPLE_RATE, samples });
     const result = await this.recognizer.decodeAsync(stream);
     return result.text.trim();
+  }
+
+  /** A voice activity detector of its own for one dictation: it cuts the audio into phrases at the pauses. */
+  createSegmenter(): Segmenter {
+    if (!this.sherpa) throw new Error('El dictado no está listo');
+    const vad = new this.sherpa.Vad(
+      { sileroVad: { model: this.path(SILERO, 'silero_vad.onnx'), ...VAD_CONFIG }, sampleRate: SAMPLE_RATE, numThreads: 1, provider: 'cpu', debug: 0 },
+      VAD_CONFIG.maxSpeechDuration + 10,
+    );
+    // The VAD reads whole windows: what does not fill one waits for the next block.
+    let rest = new Float32Array(0);
+    return {
+      accept(samples) {
+        const all = new Float32Array(rest.length + samples.length);
+        all.set(rest);
+        all.set(samples, rest.length);
+        let i = 0;
+        for (; i + VAD_CONFIG.windowSize <= all.length; i += VAD_CONFIG.windowSize) vad.acceptWaveform(all.slice(i, i + VAD_CONFIG.windowSize));
+        rest = all.slice(i);
+      },
+      flush() {
+        // The last part of a window, filled with silence.
+        if (rest.length) {
+          const last = new Float32Array(VAD_CONFIG.windowSize);
+          last.set(rest);
+          vad.acceptWaveform(last);
+        }
+        rest = new Float32Array(0);
+        vad.flush();
+      },
+      next() {
+        if (vad.isEmpty()) return null;
+        const seg = vad.front(false);
+        vad.pop();
+        return seg.samples;
+      },
+    };
   }
 
   /**

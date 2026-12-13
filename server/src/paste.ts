@@ -1,5 +1,5 @@
 import { randomBytes } from 'node:crypto';
-import { dictationSubmits } from '../../shared/dictation.js';
+import { boxHoldsAttachment, clearKeys, dictationSubmits, takesCleanText } from '../../shared/dictation.js';
 import type { TmuxExec } from './exec.js';
 import type { HostMonitor } from './host.js';
 
@@ -34,20 +34,33 @@ export async function pasteIntoPane(
 }
 
 /**
- * Types a dictation into a pane: with Enter when «Enviar al terminar» is on (send) and the pane,
- * polled right now, is Claude Code with nothing to answer (dictationSubmits); otherwise followed by
- * a space, so the next dictation does not stick to this one. A poll that fails decides nothing on
- * the last one's panes: no Enter. Returns whether it was sent.
+ * Ends a dictation whose phrases were typed into a pane as the owner talked (`typed`, each followed
+ * by a space). With a cleaned text and a pane that, polled right now, takes it (takesCleanText) and
+ * whose input box holds no attachment (boxHoldsAttachment, `attachment` in the result otherwise), it
+ * empties the box with clearKeys and pastes the cleaned text in its place; otherwise the phrases
+ * stay as typed. Either way Enter follows when «Enviar al terminar» is on (send) and the pane takes it
+ * (dictationSubmits). A poll that fails decides nothing on the last one's panes: no keys at all.
  */
-export async function typeDictation(host: HostMonitor, pane: string, text: string, send: boolean): Promise<boolean> {
-  const submit = await takesEnter(host, pane, text, send);
-  await pasteIntoPane(host.exec, pane, submit ? text : `${text} `, { submit });
-  return submit;
-}
-
-/** Whether a text typed for the owner gets Enter: asked for, and the pane polled now takes it (dictationSubmits). */
-async function takesEnter(host: HostMonitor, pane: string, text: string, send: boolean): Promise<boolean> {
-  if (send) await host.refresh();
+export async function finishDictation(
+  host: HostMonitor,
+  pane: string,
+  o: { typed: string; clean: string | null; send: boolean },
+): Promise<{ replaced: boolean; submitted: boolean; attachment?: true }> {
+  if (o.clean === null && !o.send) return { replaced: false, submitted: false };
+  await host.refresh();
   const now = host.snapshot.status === 'ok' ? (host.findPane(pane)?.pane ?? null) : null;
-  return dictationSubmits(send, now, text);
+  let kept: { attachment?: true } = {};
+  if (o.clean !== null && now && takesCleanText(now)) {
+    const screen = await host.exec.run(['capture-pane', '-p', '-J', '-t', pane]);
+    if (!boxHoldsAttachment(screen)) {
+      await host.exec.run(['send-keys', '-t', pane, ...clearKeys(o.typed, now.width)]);
+      const submitted = await pasteIntoPane(host.exec, pane, o.clean, { submit: dictationSubmits(o.send, now, o.clean) });
+      return { replaced: true, submitted };
+    }
+    kept = { attachment: true };
+  }
+  if (!dictationSubmits(o.send, now, o.typed)) return { replaced: false, submitted: false, ...kept };
+  await new Promise((r) => setTimeout(r, SUBMIT_PAUSE_MS));
+  await host.exec.run(['send-keys', '-t', pane, 'Enter']);
+  return { replaced: false, submitted: true, ...kept };
 }

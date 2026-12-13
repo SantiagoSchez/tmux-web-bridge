@@ -12,7 +12,7 @@ import { UPLOAD_DIR, uploadName } from '../../shared/upload.js';
 import { DEFAULT_COMMAND } from '../../shared/folders.js';
 import { quietReason } from '../../shared/mute.js';
 import { branchNameProblem } from '../../shared/worktree.js';
-import type { AccountsInfo, ActivityAccount, ActivityEvent, BoardTask, HostInfo, ClaudeImageResult, DirListing, FilesError, GitDiffMode, HubSettings, ClientMessage, DictateResult, Automation, AutomationRun, ExtLaunchRequest, ExtLaunchResult, FileCreated, FileNew, FilePage, FileSave, FileSaved, FileTrashed, GitHubIssueContext, FileRef, KitReport, MachinesInfo, MachineStats, NotifyRequest, RefContext, RespondRequest, SavedFolder, SavedHost, ScratchpadAddRequest, ScratchpadEditRequest, ScratchpadPasteRequest, Scratchpads, ScheduledMessage, ServerMessage, TrelloCardContext, TrelloCardUrl } from '../../shared/types.js';
+import type { AccountsInfo, ActivityAccount, ActivityEvent, BoardTask, HostInfo, ClaudeImageResult, DirListing, FilesError, GitDiffMode, HubSettings, ClientMessage, DictateServerMessage, Automation, AutomationRun, ExtLaunchRequest, ExtLaunchResult, FileCreated, FileNew, FilePage, FileSave, FileSaved, FileTrashed, GitHubIssueContext, FileRef, KitReport, MachinesInfo, MachineStats, NotifyRequest, RefContext, RespondRequest, SavedFolder, SavedHost, ScratchpadAddRequest, ScratchpadEditRequest, ScratchpadPasteRequest, Scratchpads, ScheduledMessage, ServerMessage, TrelloCardContext, TrelloCardUrl } from '../../shared/types.js';
 import { AccountStore, NeedsLoginError } from './account-store.js';
 import { AccountManager } from './accounts.js';
 import { READ_ONLY_OPS, runAction, runTitleScript, type MachineFolders } from './actions.js';
@@ -23,7 +23,8 @@ import { checkMachine as checkMachineData, authorizedKeyLine, hostConfig, hubKey
 import { checkMachine, installKit, uninstallKit } from './kit.js';
 import { ConnectionRegistry } from './connections.js';
 import { filesContentType, filesSandboxed, pageContentType } from './content-types.js';
-import { Dictation, SAMPLE_RATE } from './dictation.js';
+import { Dictation } from './dictation.js';
+import { openDictation } from './live-dictation.js';
 import { ExtTokenStore } from './ext.js';
 import { GitHubService, GitHubSetupError } from './github.js';
 import { hostTargets, launchTask, listBranches, type TaskItem } from './tasks.js';
@@ -41,7 +42,7 @@ import { HostMonitor } from './host.js';
 import { checkLimits, type LimitsCheck, SentLimits } from './limits-check.js';
 import { Notifier } from './notifications.js';
 import { HostOrder } from './order.js';
-import { pasteIntoPane, typeDictation } from './paste.js';
+import { pasteIntoPane } from './paste.js';
 import { pagePath, pageTarget, PageTokens, statPageFile } from './pages.js';
 import { imageScript, isImageRef, parseImage } from './claude-image.js';
 import { PreviewCache } from './preview.js';
@@ -678,6 +679,33 @@ app.get('/ws/term', { websocket: true }, (ws, req) => {
   openTerminal(ws, host, { session: q.session, window: q.window, pane: q.pane, cols: Number(q.cols), rows: Number(q.rows), clientId: q.client }, conns);
 });
 
+/**
+ * Dictation: the panel streams what the owner says (16 kHz 16-bit mono, converted by the browser)
+ * while they talk, and the hub types each phrase into the pane as it is heard; when they stop, it
+ * cleans the whole transcript and replaces the typed text on Claude Code (live-dictation.ts).
+ */
+app.get('/ws/dictate', { websocket: true }, (ws, req) => {
+  bindSession(req, ws);
+  heartbeat.watch(ws);
+  const q = req.query as Record<string, string | undefined>;
+  const host = q.host ? hosts.get(q.host) : undefined;
+  const refuse = (error: string) => {
+    ws.send(JSON.stringify({ t: 'error', error } satisfies DictateServerMessage));
+    ws.close();
+  };
+  if (!host || !/^%\d+$/.test(q.pane ?? '')) return refuse('Petición inválida');
+  if (!host.findPane(q.pane!)) return refuse('El panel ya no existe');
+  if (dictation.info.state !== 'ready') return refuse('El dictado no está listo');
+  openDictation(ws, {
+    host,
+    pane: q.pane!,
+    segmenter: dictation.createSegmenter(),
+    transcribe: (samples) => dictation.transcribe(samples),
+    dictation,
+    settings: settings.value,
+  });
+});
+
 // ---------------------------------------------------------------- HTTP API
 
 const UPLOAD_MAX = 25 * 1024 * 1024;
@@ -702,57 +730,6 @@ app.post('/api/upload', { bodyLimit: UPLOAD_MAX }, async (req, reply) => {
   }
   console.log(`[upload] ${host.id} ${q.pane}: ${path} (${Math.round(req.body.length / 1024)} KB)`);
   return { path };
-});
-
-/** Five minutes of 16 kHz 16-bit mono. */
-const DICTATE_MAX = 5 * 60 * SAMPLE_RATE * 2;
-/** Too short to have anything to clean up ("Sí.", "La tercera."): typed as heard, without the wait. */
-const CLEANUP_MIN_WORDS = 4;
-
-/**
- * Dictation: what was said (16 kHz 16-bit mono PCM, converted by the browser) to text,
- * cleaned up by the local model with the glossary and the words on the pane's screen,
- * and typed into the pane as a paste, followed by Enter when «Enviar al terminar» is on
- * (dictationSend) and the pane is Claude Code with nothing to answer (typeDictation).
- * A cleanup that fails or takes too long leaves the transcript as heard.
- */
-app.post('/api/dictate', { bodyLimit: DICTATE_MAX }, async (req, reply) => {
-  const q = req.query as Record<string, string | undefined>;
-  const host = q.host ? hosts.get(q.host) : undefined;
-  if (!host || !/^%\d+$/.test(q.pane ?? '') || !Buffer.isBuffer(req.body) || req.body.length < 2) return reply.code(400).send({ error: 'Petición inválida' });
-  if (!host.findPane(q.pane!)) return reply.code(404).send({ error: 'El panel ya no existe' });
-  if (dictation.info.state !== 'ready') return reply.code(409).send({ error: 'El dictado no está listo' });
-
-  // A Buffer may start at an odd offset of its pool: copied to read it as 16-bit samples.
-  const bytes = new Uint8Array(req.body);
-  const pcm = new Int16Array(bytes.buffer, 0, bytes.length >> 1);
-  const t0 = Date.now();
-  const heard = await dictation.transcribe(pcm);
-  const t1 = Date.now();
-  const result: DictateResult = { text: heard };
-  if (!heard) return result;
-
-  const s = settings.value;
-  if (s.dictationCleanup === 'llm' && heard.split(/\s+/).length >= CLEANUP_MIN_WORDS) {
-    if (dictation.info.llm === 'unset') result.fallback = 'unavailable';
-    else {
-      try {
-        const screen = await host.exec.run(['capture-pane', '-p', '-J', '-t', q.pane!]).catch(() => '');
-        result.text = await dictation.clean(heard, screen, s.dictationTimeout * 1000);
-      } catch (err) {
-        result.fallback = (err as Error).name === 'TimeoutError' ? 'timeout' : 'error';
-        console.warn(`[dictado] limpieza fallida (${result.fallback}): ${(err as Error).message}`);
-      }
-    }
-  }
-  try {
-    await typeDictation(host, q.pane!, result.text, s.dictationSend);
-  } catch (err) {
-    return reply.code(502).send({ error: `No se pudo escribir en ${host.name}: ${(err as Error).message}` });
-  }
-  const secs = (pcm.length / SAMPLE_RATE).toFixed(1);
-  console.log(`[dictado] ${host.id} ${q.pane}: ${secs} s de audio, transcrito en ${t1 - t0} ms, ${result.fallback ? `sin limpiar (${result.fallback})` : `listo en ${Date.now() - t0} ms`}`);
-  return result;
 });
 
 /** Screens of every pane for the windows grid, polled while it is open (only what changed since `since`). */

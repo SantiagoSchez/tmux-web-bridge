@@ -1337,9 +1337,38 @@ Mientras grabas un dictado, el botón 🎤 se pone rojo y muestra un punto y el 
 ### Un anillo mientras se transcribe
 <!-- capability: dictation-button; requirement: transcribing-indicator -->
 
-Al soltar el botón, o al tocarlo para enviar, el 🎤 se cambia por un anillo que gira, sobre el fondo normal del botón, mientras el servidor central transcribe y limpia lo que has dicho. Mientras gira, el botón no responde a los toques. Cuando el texto llega al panel, o si el dictado falla y el panel lo avisa, el botón vuelve a mostrar 🎤. Si descartas la grabación (deslizando fuera del botón, con «✕» o con Escape), no aparece el anillo.
+Al soltar el botón, o al tocarlo para terminar, el 🎤 se cambia por un anillo que gira, sobre el fondo normal del botón, mientras el servidor central escribe la última frase y, con la limpieza activada, limpia el dictado. Mientras gira, el botón no responde a los toques. Cuando el servidor termina, o si el dictado falla y el panel lo avisa, el botón vuelve a mostrar 🎤. Si descartas la grabación (deslizando fuera del botón, con «✕» o con Escape), no aparece el anillo.
+
+Si el servidor rechaza el dictado, o se corta la conexión, mientras el navegador aún está abriendo el micrófono, el panel avisa, cierra el micrófono en cuanto se abre y el botón vuelve a 🎤 sin llegar a mostrar el contador ni el anillo.
 
 ## Dictado
+
+### Las frases aparecen mientras hablas
+<!-- capability: dictation; requirement: phrases-are-typed-while-the-owner-talks -->
+
+Mientras grabas, el servidor central escribe cada frase en el panel en cuanto haces una pausa de medio segundo, seguida de un espacio, sin esperar a que termines el dictado. Si hablas 20 segundos seguidos sin pausa, escribe ese trozo y sigue. Al terminar escribe la última frase, aunque no hayas hecho pausa. El silencio no escribe nada: si no dices nada, el panel avisa de que no se ha entendido nada.
+
+### La limpieza sustituye lo dictado al terminar
+<!-- capability: dictation; requirement: the-cleanup-replaces-the-typed-text-at-the-end -->
+
+Con la limpieza activada y al menos cuatro palabras dictadas, al terminar el servidor central limpia todo el dictado de una vez con el modelo local: quita muletillas y se queda con lo último cuando te corriges. Si el panel tiene Claude Code esperando, trabajando o terminado, fuera del modo copia de tmux y sin un permiso o una pregunta abiertos, vacía su caja de texto, también lo que hubieras escrito antes, y escribe ahí el texto limpio, sin interrumpir a Claude Code aunque esté trabajando.
+
+En una terminal, en un permiso o una pregunta, o en el modo copia, las frases se quedan tal y como se oyeron y el panel lo avisa. Lo mismo si la limpieza falla o tarda más que el tiempo máximo de Ajustes › Dictado. Un dictado corto, como «la tercera», o con «Sin limpieza», se queda tal cual sin preguntar al modelo.
+
+### Una caja con un adjunto no se vacía
+<!-- capability: dictation; requirement: an-input-box-with-an-attachment-is-not-emptied -->
+
+Antes de vaciar la caja de texto de Claude Code, el servidor central la lee en la pantalla. Si tiene un adjunto, una imagen o un texto pegado largo (que Claude Code muestra como «[Image #1]» o «[Pasted text #1 +30 lines]»), no la toca: el adjunto y las frases se quedan como estaban y el panel avisa de que la caja tiene un adjunto. Un adjunto de un mensaje anterior de la conversación no cuenta.
+
+### Si una frase no se puede escribir
+<!-- capability: dictation; requirement: a-phrase-that-cannot-be-typed-ends-the-dictation -->
+
+Si una frase no se puede transcribir o escribir, porque el panel se ha cerrado o la máquina ha dejado de responder, el dictado termina con un aviso de error y el servidor central sigue funcionando para los demás paneles y dispositivos. Las frases ya escritas se quedan, y no se escribe, limpia ni envía nada más.
+
+### Descartar deja lo que ya se escribió
+<!-- capability: dictation; requirement: discarding-keeps-what-was-typed -->
+
+Descartar un dictado (con Escape, «✕», deslizando fuera del 🎤 o soltándolo demasiado pronto) para la grabación y tira la frase que aún no se había escrito. Las frases que ya estaban en el panel se quedan, y no se limpian ni se envían. Si se corta la conexión con el servidor central, pasa lo mismo, aunque ya estuviera limpiando: no se toca la caja ni se pulsa Enter, y el panel avisa de que se ha cortado el dictado.
 
 ### Mantener pulsado
 <!-- capability: dictation; requirement: hold-mode -->
@@ -1351,20 +1380,20 @@ Para descartar lo grabado, pulsa Escape, aunque sigas con Ctrl y Shift del atajo
 ### Tocar y volver a tocar
 <!-- capability: dictation; requirement: tap-mode -->
 
-Con el modo «Tocar y volver a tocar», un toque en el botón 🎤 o una pulsación del atajo empieza a grabar, y el siguiente toque o pulsación para y envía. Soltar el atajo no hace nada, aunque lo hayas mantenido un rato: la grabación sigue hasta la próxima pulsación. «✕» o Escape, con o sin Ctrl y Shift pulsados, descartan lo grabado y no se escribe nada en el panel.
+Con el modo «Tocar y volver a tocar», un toque en el botón 🎤 o una pulsación del atajo empieza a grabar, y el siguiente toque o pulsación para y termina el dictado: el servidor central escribe lo que faltaba. Soltar el atajo no hace nada, aunque lo hayas mantenido un rato: la grabación sigue hasta la próxima pulsación. «✕» o Escape, con o sin Ctrl y Shift pulsados, descartan la grabación; si lo haces antes de la primera pausa, no se escribe nada en el panel.
 
 ### Enviar al terminar
 <!-- capability: dictation; requirement: the-dictation-is-sent-when-it-ends -->
 
-Ajustes › Dictado tiene el ajuste «Enviar al terminar». Lo guarda el servidor central para todas las máquinas y dispositivos, y viene apagado. Apagado, el texto dictado se escribe en el panel seguido de un espacio y sin Enter, para que lo revises y lo envíes tú. Encendido, el servidor central pulsa Enter justo después de escribirlo, sin el espacio final, y el mensaje se envía sin tocar nada más.
+Ajustes › Dictado tiene el ajuste «Enviar al terminar». Lo guarda el servidor central para todas las máquinas y dispositivos, y viene apagado. Apagado, cada frase queda en el panel seguida de un espacio y sin Enter, para que lo revises y lo envíes tú. Encendido, al terminar el dictado el servidor central pulsa Enter justo después del último texto (el limpio, o la última frase escrita) y el mensaje se envía sin tocar nada más.
 
-Solo lo envía cuando, en el momento de escribirlo, el panel tiene Claude Code esperando (🤖) o terminado (✅) según su icono. En cualquier otro caso el texto se escribe sin Enter:
+Solo lo envía cuando, al terminar, el panel tiene Claude Code esperando (🤖) o terminado (✅) según su icono. En cualquier otro caso el texto se queda sin Enter:
 
 - Claude Code está trabajando (🔨): podría estar mostrando un permiso que el icono aún no refleja, y el Enter lo aceptaría.
 - Claude Code pide un permiso (💬) o hace una pregunta (🙋): el Enter elegiría la opción marcada.
 - El panel es una terminal, una máquina sin el kit, o una terminal que conserva el icono de un Claude Code que ya se cerró: el Enter ejecutaría el texto como una orden.
 - El panel está desplazado hacia atrás en el modo copia de tmux, que se quedaría el Enter.
-- La máquina no responde justo antes de escribir, así que no se sabe cómo está el panel.
+- La máquina no responde justo antes de terminar, así que no se sabe cómo está el panel.
 
 Si el dictado no entiende nada, no se escribe ni se envía nada, y el panel lo dice.
 
