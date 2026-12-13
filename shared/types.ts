@@ -470,14 +470,6 @@ export interface DictationInfo {
   llmModel?: string;
 }
 
-/** Answer of POST /api/dictate. */
-export interface DictateResult {
-  /** What was typed into the pane ("" when nothing was heard). */
-  text: string;
-  /** Why the cleanup was skipped and the transcript typed as heard. */
-  fallback?: 'timeout' | 'error' | 'unavailable';
-}
-
 /**
  * Why a dictation's phrases stayed as heard instead of being replaced by the cleaned text: the cleanup
  * took too long, failed, has no model, or the pane did not take the replacement (not Claude Code with

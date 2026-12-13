@@ -77,7 +77,7 @@ After the last phrase, with «Limpieza» on, the transcript at least `CLEANUP_MI
 - `takesCleanText(pane)` of `shared/dictation.ts`: the pane runs Claude Code (`runsClaudeCode`), is not in copy mode, and its kit state is `busy` (🔨), `claude` (🤖) or `done` (✅). `question` (🙋), `attention` (💬), no state, or a failed poll (no pane) do not take it.
 - `dictationSubmits()` as today, on the final text.
 
-When the cleanup succeeded and the pane takes it, `replaceInput()` of `paste.ts` sends the keys of D6 in one `send-keys` call and pastes the cleaned text with `pasteIntoPane(..., { submit })`. When the cleanup succeeded and the pane does not take it, nothing is sent and the result carries `fallback: 'pane'`. When the cleanup failed or timed out, `fallback` says why, as today. In every case where the raw phrases stay, an Enter is sent on its own, after the same pause `pasteIntoPane` uses, when `dictationSubmits()` allows it.
+When the cleanup succeeded and the pane takes it, `finishDictation()` of `paste.ts` sends the keys of D6 in one `send-keys` call and pastes the cleaned text with `pasteIntoPane(..., { submit })`. When the cleanup succeeded and the pane does not take it, nothing is sent and the result carries `fallback: 'pane'`. When the cleanup failed or timed out, `fallback` says why, as today. In every case where the raw phrases stay, an Enter is sent on its own, after the same pause `pasteIntoPane` uses, when `dictationSubmits()` allows it.
 
 **Consequences.** With «Enviar al terminar» on and the raw phrases kept, the submitted prompt ends with the last phrase's space; Claude Code receives it as typed. The spec drops «without the trailing space» for that reason.
 

@@ -6,7 +6,7 @@ import { after, before, test } from 'node:test';
 import type { Config, HostConfig } from './config.js';
 import { TmuxExec } from './exec.js';
 import { HostMonitor } from './host.js';
-import { pasteIntoPane, typeDictation } from './paste.js';
+import { finishDictation, pasteIntoPane } from './paste.js';
 
 /** The tmux of this machine, if it has one: without it, these tests are skipped. */
 function findTmux(): string | null {
@@ -37,7 +37,7 @@ before(() => {
   const machine: HostConfig = { id: 'prueba', name: 'Prueba', local: true, sshOptions: [], tmux: wrapper, socketArgs: ['-S', join(dir, 's')] };
   exec = new TmuxExec(machine, {} as Config);
   host = new HostMonitor(machine, { pollIntervalMs: 60_000 } as Config);
-  host.stop(); // polled only by typeDictation and the tests, never on a timer
+  host.stop(); // polled only by finishDictation and the tests, never on a timer
   pollFails = join(dir, 'poll-fails');
   const flaky = join(dir, 'tmux-flaky');
   writeFileSync(flaky, `#!/bin/sh\ncase "$*" in *list-panes*) [ -f ${pollFails} ] && exit 1 ;; esac\nexec ${wrapper} "$@"\n`, { mode: 0o755 });
@@ -113,58 +113,102 @@ async function finishLine(pane: string): Promise<void> {
   await exec.run(['send-keys', '-t', pane, 'X', 'Enter']);
 }
 
-test('a dictation to Claude Code waiting is sent with Enter, without the trailing space', { skip: !realTmux && 'no tmux here' }, async () => {
-  const { pane, got } = await claudePane('esperando');
+/** The phrases of a dictation as the hub types them while the owner talks: each one followed by a space. */
+async function talk(pane: string, ...phrases: string[]): Promise<string> {
+  for (const p of phrases) await pasteIntoPane(exec, pane, `${p} `, { submit: false });
+  return phrases.map((p) => `${p} `).join('');
+}
+
+const SAID = ['eh pues revisa los tests', 'no espera el lint'];
+const CLEAN = 'Revisa el lint.';
+
+test('a cleaned dictation to Claude Code waiting replaces the typed phrases and is sent with Enter', { skip: !realTmux && 'no tmux here' }, async () => {
+  const { pane, got } = await claudePane('limpio-esperando');
   await mark(pane, '🤖');
-  assert.equal(await typeDictation(host, pane, 'revisa los tests', true), true);
-  assert.equal(await got(), 'revisa los tests\n');
+  const typed = await talk(pane, ...SAID);
+  assert.deepEqual(await finishDictation(host, pane, { typed, clean: CLEAN, send: true }), { replaced: true, submitted: true });
+  assert.equal(await got(), `${CLEAN}\n`);
 });
 
-test('a dictation to Claude Code working is typed without Enter, followed by a space', { skip: !realTmux && 'no tmux here' }, async () => {
-  const { pane, got } = await claudePane('trabajando');
+test('a cleaned dictation to Claude Code working replaces the typed phrases without Enter', { skip: !realTmux && 'no tmux here' }, async () => {
+  const { pane, got } = await claudePane('limpio-trabajando');
   await mark(pane, '🔨');
-  assert.equal(await typeDictation(host, pane, 'revisa los tests', true), false);
+  const typed = await talk(pane, ...SAID);
+  assert.deepEqual(await finishDictation(host, pane, { typed, clean: CLEAN, send: true }), { replaced: true, submitted: false });
   await new Promise((r) => setTimeout(r, 300));
   await finishLine(pane);
-  assert.equal(await got(), 'revisa los tests X\n');
+  assert.equal(await got(), `${CLEAN}X\n`);
 });
 
-test('a dictation reads the pane as it is now: a permission opened since the last poll gets no Enter', { skip: !realTmux && 'no tmux here' }, async () => {
-  const { pane, got } = await claudePane('permiso');
+test('a cleaned dictation replaces a line the owner had typed before it too', { skip: !realTmux && 'no tmux here' }, async () => {
+  const { pane, got } = await claudePane('limpio-con-previo');
+  await mark(pane, '🤖');
+  await exec.run(['send-keys', '-t', pane, '-l', 'hola ']);
+  const typed = await talk(pane, ...SAID);
+  await finishDictation(host, pane, { typed, clean: CLEAN, send: true });
+  assert.equal(await got(), `${CLEAN}\n`);
+});
+
+test('a cleaned dictation leaves the phrases as typed when a permission opened since the last poll', { skip: !realTmux && 'no tmux here' }, async () => {
+  const { pane, got } = await claudePane('limpio-permiso');
   await mark(pane, '🤖');
   await host.refresh();
   await mark(pane, '💬');
-  assert.equal(await typeDictation(host, pane, 'revisa los tests', true), false);
+  const typed = await talk(pane, ...SAID);
+  assert.deepEqual(await finishDictation(host, pane, { typed, clean: CLEAN, send: true }), { replaced: false, submitted: false });
   await new Promise((r) => setTimeout(r, 300));
   await finishLine(pane);
-  assert.equal(await got(), 'revisa los tests X\n');
+  assert.equal(await got(), `${typed}X\n`);
 });
 
-test('a dictation to Claude Code in copy mode is typed without Enter: copy mode would take it', { skip: !realTmux && 'no tmux here' }, async () => {
-  const { pane, got } = await claudePane('copia');
+test('a cleaned dictation to Claude Code in copy mode leaves the phrases as typed: copy mode would take the keys', { skip: !realTmux && 'no tmux here' }, async () => {
+  const { pane, got } = await claudePane('limpio-copia');
   await mark(pane, '🤖');
+  const typed = await talk(pane, ...SAID);
   await exec.run(['copy-mode', '-t', pane]);
-  assert.equal(await typeDictation(host, pane, 'revisa los tests', true), false);
+  assert.deepEqual(await finishDictation(host, pane, { typed, clean: CLEAN, send: true }), { replaced: false, submitted: false });
   await exec.run(['send-keys', '-t', pane, '-X', 'cancel']);
   await finishLine(pane);
-  assert.equal(await got(), 'revisa los tests X\n');
+  assert.equal(await got(), `${typed}X\n`);
 });
 
-test('a dictation gets no Enter when the poll fails: the pane is not known as it is now', { skip: !realTmux && 'no tmux here' }, async () => {
-  const { pane, got } = await claudePane('sin-sondeo');
+test('a cleaned dictation leaves the phrases as typed when the poll fails: the pane is not known as it is now', { skip: !realTmux && 'no tmux here' }, async () => {
+  const { pane, got } = await claudePane('limpio-sin-sondeo');
   await mark(pane, '🤖');
   await flakyHost.refresh();
   writeFileSync(pollFails, '');
-  assert.equal(await typeDictation(flakyHost, pane, 'revisa los tests', true), false);
+  const typed = await talk(pane, ...SAID);
+  assert.deepEqual(await finishDictation(flakyHost, pane, { typed, clean: CLEAN, send: true }), { replaced: false, submitted: false });
+  await new Promise((r) => setTimeout(r, 300));
+  await finishLine(pane);
+  rmSync(pollFails);
+  assert.equal(await got(), `${typed}X\n`);
+});
+
+test('a cleaned dictation to a shell the kit still marks as Claude Code leaves the phrases as typed and runs nothing', { skip: !realTmux && 'no tmux here' }, async () => {
+  const pane = await catPane('limpio-marca-vieja');
+  await mark(pane, '🤖');
+  await talk(pane, 'borra la carpeta build');
+  assert.deepEqual(await finishDictation(host, pane, { typed: 'borra la carpeta build ', clean: 'Borra la carpeta build.', send: true }), { replaced: false, submitted: false });
+  const screen = await screenWith(pane, 'borra la carpeta build', 2);
+  assert.equal(count(screen, 'borra la carpeta build'), 1, screen);
+  assert.equal(count(screen, 'Borra la carpeta build.'), 0, screen);
+});
+
+test('a dictation left as heard is sent with Enter to Claude Code waiting, its last space kept', { skip: !realTmux && 'no tmux here' }, async () => {
+  const { pane, got } = await claudePane('crudo-esperando');
+  await mark(pane, '🤖');
+  const typed = await talk(pane, 'revisa los tests');
+  assert.deepEqual(await finishDictation(host, pane, { typed, clean: null, send: true }), { replaced: false, submitted: true });
+  assert.equal(await got(), 'revisa los tests \n');
+});
+
+test('a dictation left as heard gets no Enter with «Enviar al terminar» off', { skip: !realTmux && 'no tmux here' }, async () => {
+  const { pane, got } = await claudePane('crudo-sin-enviar');
+  await mark(pane, '🤖');
+  const typed = await talk(pane, 'revisa los tests');
+  assert.deepEqual(await finishDictation(host, pane, { typed, clean: null, send: false }), { replaced: false, submitted: false });
   await new Promise((r) => setTimeout(r, 300));
   await finishLine(pane);
   assert.equal(await got(), 'revisa los tests X\n');
-});
-
-test('a dictation to a shell the kit still marks as Claude Code is typed without Enter', { skip: !realTmux && 'no tmux here' }, async () => {
-  const pane = await catPane('marca-vieja');
-  await mark(pane, '🤖');
-  assert.equal(await typeDictation(host, pane, 'borra la carpeta build', true), false);
-  const screen = await screenWith(pane, 'borra la carpeta build', 2);
-  assert.equal(count(screen, 'borra la carpeta build'), 1, screen);
 });
