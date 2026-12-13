@@ -4,6 +4,13 @@ Todos los cambios relevantes del proyecto, del más reciente al más antiguo. La
 
 No edites este fichero a mano: cada cambio registra una entrada con `ka changelog add` (la skill `/ka:changelog`), y `/ka:release` compila las entradas pendientes en una sección nueva.
 
+## 1.42.2 - 2026-12-13
+
+### Cambiado
+
+- El dictado escribe cada frase en el panel en cuanto haces una pausa, sin esperar a que termines de hablar. Al acabar, con la limpieza activada, el texto limpio sustituye a lo dictado en la caja de Claude Code, también a lo que hubieras escrito antes, salvo que la caja tenga un adjunto (una imagen o un texto pegado largo); en una terminal u otro programa, lo dictado se queda tal y como se oyó.
+- Descartar un dictado lo para y deja escritas las frases que ya habían salido.
+
 ## 1.42.1 - 2026-12-09
 
 ### Eliminado
