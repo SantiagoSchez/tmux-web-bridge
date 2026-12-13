@@ -35,6 +35,7 @@ const FALLBACK: Record<DictateFallback, string> = {
   error: 'No se pudo limpiar: va tal y como se oyó',
   unavailable: 'No hay modelo de limpieza: va tal y como se oyó',
   pane: 'El panel no es Claude Code listo para recibirlo: va tal y como se oyó',
+  attachment: 'La caja de Claude Code tiene un adjunto: va tal y como se oyó',
 };
 
 /** Why the hub cannot transcribe yet, for a tap on the microphone. */
@@ -93,6 +94,13 @@ function end(pane: string): void {
   dictationEnded.value = { pane, at: Date.now() };
 }
 
+/** The dictation ended (refused, or its connection lost) while the microphone was opening: what opened since is closed. */
+function abandon(): void {
+  starting = false;
+  stopCapture();
+  queue = [];
+}
+
 /** The hub's socket for a dictation into `pane`: phrases are typed there as they are heard. */
 function openSocket(host: string, pane: string): WebSocket {
   const ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws/dictate?${new URLSearchParams({ host, pane })}`);
@@ -134,12 +142,19 @@ export async function startDictation(host: string, pane: string): Promise<void> 
   stopWanted = false;
   queue = [];
   unsent = [];
-  socket = openSocket(host, pane);
+  const ws = openSocket(host, pane);
+  socket = ws;
+  /** The hub refused or the connection dropped while waiting: the dictation already ended, with its toast. */
+  const gone = () => socket !== ws;
   try {
     stream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true } });
+    if (gone()) return abandon();
     if (!stopWanted) {
       audio = new AudioContext();
+      // Created out of a tap (after the microphone's prompt), a browser may leave it suspended: no audio would flow.
+      void audio.resume().catch(() => {});
       await audio.audioWorklet.addModule('/dictation-worklet.js');
+      if (gone()) return abandon();
       downsampler = new Downsampler(audio.sampleRate);
       // No outputs: a node that only listens, which the browser still runs.
       const node = new AudioWorkletNode(audio, 'dictation-capture', { numberOfInputs: 1, numberOfOutputs: 0 });
@@ -147,6 +162,7 @@ export async function startDictation(host: string, pane: string): Promise<void> 
       audio.createMediaStreamSource(stream).connect(node);
     }
   } catch (err) {
+    if (gone()) return abandon();
     starting = false;
     const denied = (err as Error).name === 'NotAllowedError';
     toast(denied ? 'Has bloqueado el micrófono para este sitio. Actívalo en los ajustes del navegador.' : `No se pudo abrir el micrófono: ${(err as Error).message}`, 'error');

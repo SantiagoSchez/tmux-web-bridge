@@ -223,7 +223,7 @@ Abre la URL del panel en Chrome (Android), **Añadir a pantalla de inicio**, y a
 
 ### Extra: dictado
 
-Se activa en ⚙️ **Ajustes › Dictado** y vale para todos los dispositivos. Mientras hablas, cada frase se escribe en el panel al hacer una pausa, sin Enter. Al terminar, con la limpieza activada, el texto limpio sustituye a lo dictado si el panel tiene Claude Code (vacía su caja de texto, también lo que hubieras escrito antes); en una terminal u otro programa, lo dictado se queda tal y como se oyó. Con «Enviar al terminar» se pulsa Enter también, pero solo si el panel tiene Claude Code esperando o terminado según su icono (🤖 o ✅): mientras trabaja, en un permiso, en una pregunta o en una terminal se escribe sin enviar. Todo corre en CPU en tu servidor central. El navegador necesita HTTPS para usar el micrófono.
+Se activa en ⚙️ **Ajustes › Dictado** y vale para todos los dispositivos. Mientras hablas, cada frase se escribe en el panel al hacer una pausa, sin Enter. Al terminar, con la limpieza activada, el texto limpio sustituye a lo dictado si el panel tiene Claude Code (vacía su caja de texto, también lo que hubieras escrito antes, salvo que tenga un adjunto como una imagen o un texto pegado largo); en una terminal u otro programa, lo dictado se queda tal y como se oyó. Con «Enviar al terminar» se pulsa Enter también, pero solo si el panel tiene Claude Code esperando o terminado según su icono (🤖 o ✅): mientras trabaja, en un permiso, en una pregunta o en una terminal se escribe sin enviar. Todo corre en CPU en tu servidor central. El navegador necesita HTTPS para usar el micrófono.
 
 <details>
 <summary>Modelos, memoria y cómo activar la limpieza del texto</summary>

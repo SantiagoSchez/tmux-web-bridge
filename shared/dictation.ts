@@ -87,6 +87,23 @@ export function clearKeys(typed: string, width: number): string[] {
 /** The dictation shortcut until the owner changes it (Ajustes › Atajos), in the form of `serializeShortcut` (shared/shortcuts.ts). */
 export const DEFAULT_DICTATION_SHORTCUT = 'ctrl+shift+Space';
 
+/** Claude Code's marker of an attachment in its input box: an image, or a long paste. */
+const ATTACHMENT = /\[(?:Image #\d+\]|Pasted text #\d+)/;
+/** A line of the rules Claude Code draws above and below its input box. */
+const RULE_LINE = /^\s*─{10,}\s*$/;
+
+/**
+ * Whether Claude Code's input box, on a screen of its pane, holds an attachment, which emptying the
+ * box would delete. The box is what lies between the last two rules of the screen; a screen with
+ * fewer counts whole, so a box that cannot be found is never emptied over a marker in sight.
+ */
+export function boxHoldsAttachment(screen: string): boolean {
+  const lines = screen.split('\n');
+  const rules = lines.flatMap((line, i) => (RULE_LINE.test(line) ? [i] : []));
+  const box = rules.length >= 2 ? lines.slice(rules[rules.length - 2] + 1, rules[rules.length - 1]) : lines;
+  return box.some((line) => ATTACHMENT.test(line));
+}
+
 /** The dictation shortcut the hub keeps, or the default when it is missing or not a valid one. */
 export function dictationShortcutOf(raw: string | undefined): Shortcut {
   return parseShortcut(raw ?? '') ?? parseShortcut(DEFAULT_DICTATION_SHORTCUT)!;

@@ -30,7 +30,7 @@ While a dictation records, the hub SHALL type each phrase into the pane as soon 
 
 ### Requirement: The cleanup replaces the typed text at the end
 
-With «Limpieza» on and at least four words dictated, when the dictation ends the hub SHALL clean the whole transcript with the cleanup model. If it succeeds and the pane, read right then, runs Claude Code, is not in tmux's copy mode and does not ask a permission (💬) or a question (🙋), the hub SHALL empty Claude Code's input box before the cursor and type the cleaned text there. It SHALL do so without interrupting Claude Code.
+With «Limpieza» on and at least four words dictated, when the dictation ends the hub SHALL clean the whole transcript with the cleanup model. If it succeeds and the pane, read right then, runs Claude Code, is not in tmux's copy mode, does not ask a permission (💬) or a question (🙋), the hub SHALL empty Claude Code's input box before the cursor and type the cleaned text there. It SHALL do so without interrupting Claude Code.
 
 #### Scenario: Cleaned on Claude Code waiting
 
@@ -76,9 +76,35 @@ With «Limpieza» on and at least four words dictated, when the dictation ends t
 
 #### Scenario: Without cleanup
 
-- **GIVEN** «Limpieza» set to «Sin limpieza»
+- **GIVEN** «Limpieza» set to «Sin limpieza» and «Enviar al terminar» off
 - **WHEN** a dictation of any length ends
 - **THEN** the phrases stay as they were typed and nothing more is sent to the pane
+
+### Requirement: An input box with an attachment is not emptied
+
+Before emptying Claude Code's input box, the hub SHALL read it from the screen. When it holds an attachment (an image or a long paste, which Claude Code shows as `[Image #n]` or `[Pasted text #n …]`), the hub SHALL leave the box and the phrases as they are and the panel SHALL say why.
+
+#### Scenario: Not replaced when the box holds an attachment
+
+- **GIVEN** «Limpieza» on and Claude Code waiting with `[Pasted text #1 +30 lines]` (or `[Image #1]`) in its input box
+- **WHEN** the owner dictates five words, the dictation ends and the cleanup succeeds
+- **THEN** no key is sent to empty the box, the attachment and the phrases stay as they were, and the panel says the text was left as heard because the box holds an attachment
+
+#### Scenario: An attachment earlier in the conversation does not count
+
+- **GIVEN** «Limpieza» on and Claude Code waiting with an empty input box, and `[Image #1]` in an earlier message shown above it
+- **WHEN** the owner dictates five words, the dictation ends and the cleanup succeeds
+- **THEN** the box holds only the cleaned text
+
+### Requirement: A phrase that cannot be typed ends the dictation
+
+When a phrase cannot be transcribed or typed (the pane closed, the machine stopped answering), the hub SHALL end the dictation with an error and keep running. The phrases already typed SHALL stay, and nothing more SHALL be typed, cleaned or sent.
+
+#### Scenario: Phrase cannot be typed
+
+- **GIVEN** a dictation recording into a pane, with one phrase already typed
+- **WHEN** the pane closes, or its machine stops answering, before the next phrase is typed
+- **THEN** the hub ends the dictation and keeps serving the other panes and devices, the panel shows the error and its 🎤 again, and no later phrase, cleanup or Enter is sent
 
 ### Requirement: Discarding keeps what was typed
 

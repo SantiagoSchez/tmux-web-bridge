@@ -14,6 +14,7 @@ Constraints:
 - `sherpa-onnx-node` 2.0.1, already pinned, ships a voice activity detector (`Vad`, Silero or Ten models) next to the recognizer.
 - The panel draws nothing over Claude Code's input box (web standards): text goes to the pane as keys and pastes.
 - Claude Code's input box, checked on Claude Code 2.1.346 in an isolated tmux: Ctrl+U deletes one visual line backwards from the cursor and Backspace at the start of a line joins it to the previous one; both work while Claude Code works and do not interrupt it. Ctrl+C and Esc Esc empty the box only while Claude Code waits: while it works they interrupt it, and Ctrl+C on an empty box arms Claude Code's exit.
+- On the same version, the input box is drawn between the last two lines of the screen made only of `─`, and an attachment shows in it as a marker: a long paste as `[Pasted text #1 +30 lines]`, an image as `[Image #1]`. Ctrl+U deletes a marker like any other text.
 
 ## Goals / Non-Goals
 
@@ -26,7 +27,7 @@ Constraints:
 **Non-Goals:**
 
 - Recognising partial words before a pause.
-- Reading Claude Code's input box from the screen to decide what to delete.
+- Reading Claude Code's input box from the screen to decide what to delete. It is read only to refuse the replacement when it holds an attachment (D5).
 
 ## Decisions
 
@@ -48,7 +49,7 @@ The model is `silero_vad.onnx` from the Hugging Face repository `csukuangfj/vad`
 
 - `DictateClientMessage`: `{ t: 'stop' }` (end and finish: last phrase, cleanup, Enter), `{ t: 'cancel' }` (discard).
 - `DictateServerMessage`: `{ t: 'phrase'; text }` (a phrase was typed), `{ t: 'done'; text; fallback? }` (the dictation ended; `text` is what the pane got last, `''` when nothing was understood), `{ t: 'error'; error }` (Spanish message, then the hub closes).
-- `DictateFallback`: `'timeout' | 'error' | 'unavailable' | 'pane'`, why the text stayed as heard (`'pane'`: the pane did not take the replacement, D5).
+- `DictateFallback`: `'timeout' | 'error' | 'unavailable' | 'pane' | 'attachment'`, why the text stayed as heard (`'pane'`: the pane did not take the replacement; `'attachment'`: its input box holds an attachment, D5).
 
 The hub refuses with `{ t: 'error' }` and closes when the machine is unknown, the pane id does not match `^%\d+$` or no longer exists, or the dictation is not ready. A socket that closes before `stop` counts as `cancel`. The socket code lives in a new module `server/src/live-dictation.ts`, which joins `terminal.ts` and `heartbeat.ts` as the only modules that handle sockets directly.
 
@@ -58,7 +59,7 @@ The hub refuses with `{ t: 'error' }` and closes when the machine is unknown, th
 
 **Context.** `MediaRecorder` gives compressed chunks; the VAD and Parakeet take 16 kHz samples.
 
-**Decision.** An `AudioContext` at the device's own rate, the microphone stream (same constraints as today: mono, echo cancellation, noise suppression) into an `AudioWorkletNode` whose processor, `web/public/dictation-worklet.js` (plain JavaScript, served as is like `sw.js`), posts each block of Float32 samples to the page. The page downsamples them with `Downsampler` of `shared/dictation.ts` (averaging over each output sample's span, so it also filters what 16 kHz cannot hold, and carrying the remainder between blocks) and sends a binary frame every 100 ms. Audio captured before the socket opens is queued and sent when it opens.
+**Decision.** An `AudioContext` at the device's own rate, the microphone stream (same constraints as today: mono, echo cancellation, noise suppression) into an `AudioWorkletNode` whose processor, `web/public/dictation-worklet.js` (plain JavaScript, served as is like `sw.js`), posts each block of Float32 samples to the page. The page downsamples them with `Downsampler` of `shared/dictation.ts` (averaging over each output sample's span, so it also filters what 16 kHz cannot hold, and carrying the remainder between blocks) and sends a binary frame every 100 ms. Audio captured before the socket opens is queued and sent when it opens. The page calls `resume()` on the `AudioContext` right after creating it, without waiting for it: a browser that creates it suspended outside a tap (Safari on iOS, Chrome on Android without a recent tap) would otherwise run no worklet and send no audio.
 
 **Alternatives.** `new AudioContext({ sampleRate: 16000 })` would resample in the browser, but Firefox refuses to connect a microphone stream to a context at another rate. A `ScriptProcessorNode` is deprecated and runs on the main thread.
 
@@ -70,6 +71,8 @@ The hub refuses with `{ t: 'error' }` and closes when the machine is unknown, th
 
 The session takes at most five minutes of audio and ignores what comes after, so a panel that never stops cannot grow the transcript past what the cleanup's token limit holds; the panel stops by itself at 4.5 minutes (D7).
 
+A step that fails (the paste, because the pane closed or the machine stopped answering; the transcription, because the dictation was turned off meanwhile) does not leave the chain rejected: the session stops as a discard would, sends `{ t: 'error' }` with the reason, and the socket closes. A rejected promise that nothing awaits ends the hub's process in Node 22.
+
 `cancel` (or the socket closing) sets a flag that every step of the chain checks before typing: what is already typed stays, nothing more is typed, and neither cleanup nor Enter follows. `stop` flushes the VAD, waits for the chain and then ends the dictation as D5 says.
 
 ### D5. At the end, the hub cleans once and replaces the box only on a pane that takes it
@@ -79,7 +82,9 @@ After the last phrase, with «Limpieza» on, the transcript at least `CLEANUP_MI
 - `takesCleanText(pane)` of `shared/dictation.ts`: the pane runs Claude Code (`runsClaudeCode`), is not in copy mode, and its kit state is `busy` (🔨), `claude` (🤖) or `done` (✅). `question` (🙋), `attention` (💬), no state, or a failed poll (no pane) do not take it.
 - `dictationSubmits()` as today, on the final text.
 
-When the cleanup succeeded and the pane takes it, `finishDictation()` of `paste.ts` sends the keys of D6 in one `send-keys` call and pastes the cleaned text with `pasteIntoPane(..., { submit })`. When the cleanup succeeded and the pane does not take it, nothing is sent and the result carries `fallback: 'pane'`. When the cleanup failed or timed out, `fallback` says why, as today. In every case where the raw phrases stay, an Enter is sent on its own, after the same pause `pasteIntoPane` uses, when `dictationSubmits()` allows it.
+When the cleanup succeeded and the pane takes it, the hub reads the screen (`capture-pane`) and `boxHoldsAttachment(screen)` of `shared/dictation.ts` looks for `[Image #n]` or `[Pasted text #n` between the last two lines made only of `─`. A screen with fewer than two such lines counts whole, so a box the hub cannot find is never emptied over a marker it can see. With an attachment, nothing is sent and the result carries `fallback: 'attachment'`.
+
+When the cleanup succeeded, the pane takes it and its box holds no attachment, `finishDictation()` of `paste.ts` sends the keys of D6 in one `send-keys` call and pastes the cleaned text with `pasteIntoPane(..., { submit })`. When the cleanup succeeded and the pane does not take it, nothing is sent and the result carries `fallback: 'pane'`. When the cleanup failed or timed out, `fallback` says why, as today. In every case where the raw phrases stay, an Enter is sent on its own, after the same pause `pasteIntoPane` uses, when `dictationSubmits()` allows it.
 
 **Consequences.** With «Enviar al terminar» on and the raw phrases kept, the submitted prompt ends with the last phrase's space; Claude Code receives it as typed. The spec drops «without the trailing space» for that reason.
 
@@ -95,7 +100,7 @@ When the cleanup succeeded and the pane takes it, `finishDictation()` of `paste.
 
 ### D7. The panel keeps its phases and maps the new messages to today's toasts
 
-`dictating` keeps `recording` and `sending`. Starting opens the socket and the microphone in parallel; a failure of either ends the dictation with an error toast. `stop` sends `{ t: 'stop' }` and goes to `sending` (the ring) until `done`, `error` or the socket closing. Discarding sends `{ t: 'cancel' }` and closes, without the ring. `done` with `text: ''` shows «No se ha entendido nada»; a `fallback` shows the toast of today, plus `'pane'`: «El panel no es Claude Code listo para recibirlo: va tal y como se oyó». A socket closed by the network while recording shows «Se ha cortado el dictado». The recording still stops by itself after 4.5 minutes, so the cleanup's prompt stays within its token limit.
+`dictating` keeps `recording` and `sending`. Starting opens the socket and the microphone in parallel; a failure of either ends the dictation with an error toast. When the hub refuses or the socket closes while the microphone is still opening, the dictation has already ended: once the microphone opens, the page sees that its socket is gone, closes the microphone and the audio graph, and does not start recording. `stop` sends `{ t: 'stop' }` and goes to `sending` (the ring) until `done`, `error` or the socket closing. Discarding sends `{ t: 'cancel' }` and closes, without the ring. `done` with `text: ''` shows «No se ha entendido nada»; a `fallback` shows the toast of today, plus `'pane'`: «El panel no es Claude Code listo para recibirlo: va tal y como se oyó», and `'attachment'`: «La caja de Claude Code tiene un adjunto: va tal y como se oyó». A socket closed by the network while recording shows «Se ha cortado el dictado». The recording still stops by itself after 4.5 minutes, so the cleanup's prompt stays within its token limit.
 
 Removed: `POST /api/dictate`, `DICTATE_MAX`, `DictateResult`, `typeDictation()` (its Enter rule moves to D5), `toPcm()`, `MediaRecorder` and the `MIN_SECONDS` check (the VAD's `minSpeechDuration` replaces it).
 
@@ -119,6 +124,7 @@ The new route is registered in `index.ts`. A boot smoke test (start the hub, wai
 - [The hub transcribes slower than the owner talks] → Phrases queue and arrive late, in order; the ring waits for the queue after stop.
 - [A short pause cuts a sentence in two] → Without cleanup the two halves stay as Parakeet wrote them. `minSilenceDuration` is a constant to tune.
 - [The owner types in the box while dictating] → The replacement deletes it too, by the owner's choice.
+- [Claude Code draws its box or its markers differently] → `boxHoldsAttachment()` reads the whole screen when it finds no box, so it refuses more often rather than deleting a marker it can see. A marker it does not recognise is deleted with the box; Ctrl+Y in Claude Code brings it back.
 
 ## Migration Plan
 

@@ -38,7 +38,9 @@ export interface LiveDictationDeps {
 /**
  * One dictation into one pane. Phrases go through one promise chain, so each is typed after the one
  * before it however long its transcription takes. Discarding (cancel) stops typing at once: what is
- * typed stays, and neither the cleanup nor Enter follows.
+ * typed stays, and neither the cleanup nor Enter follows. A phrase that cannot be transcribed or typed
+ * ends the dictation the same way, with an error to the panel: the chain never stays rejected, since
+ * a rejection nobody awaits ends the hub's process.
  */
 export class LiveDictation {
   private chain: Promise<void> = Promise.resolve();
@@ -71,13 +73,19 @@ export class LiveDictation {
     this.ended = true;
     this.d.segmenter.flush();
     this.drain();
+    await this.chain;
+    if (this.cancelled) return;
     try {
-      await this.chain;
-      if (this.cancelled) return;
       this.d.send(await this.finish());
     } catch (err) {
-      this.d.send({ t: 'error', error: `No se pudo escribir en ${this.d.host.name}: ${(err as Error).message}` });
+      this.fail(err);
     }
+  }
+
+  /** Ends the dictation on an error: nothing more is typed, and the panel is told why. */
+  private fail(err: unknown): void {
+    this.cancelled = true;
+    this.d.send({ t: 'error', error: `No se pudo escribir en ${this.d.host.name}: ${(err as Error).message}` });
   }
 
   /** Queues every phrase the segmenter has ready. */
@@ -86,11 +94,15 @@ export class LiveDictation {
       const samples = seg;
       this.chain = this.chain.then(async () => {
         if (this.cancelled) return;
-        const text = (await this.d.transcribe(samples)).trim();
-        if (!text || this.cancelled) return;
-        await pasteIntoPane(this.d.host.exec, this.d.pane, `${text} `, { submit: false });
-        this.phrases.push(text);
-        this.d.send({ t: 'phrase', text });
+        try {
+          const text = (await this.d.transcribe(samples)).trim();
+          if (!text || this.cancelled) return;
+          await pasteIntoPane(this.d.host.exec, this.d.pane, `${text} `, { submit: false });
+          this.phrases.push(text);
+          this.d.send({ t: 'phrase', text });
+        } catch (err) {
+          if (!this.cancelled) this.fail(err);
+        }
       });
     }
   }
@@ -114,8 +126,8 @@ export class LiveDictation {
         }
       }
     }
-    const { replaced } = await finishDictation(this.d.host, this.d.pane, { typed, clean, send: s.dictationSend });
-    if (clean !== null && !replaced) fallback = 'pane';
+    const { replaced, attachment } = await finishDictation(this.d.host, this.d.pane, { typed, clean, send: s.dictationSend });
+    if (clean !== null && !replaced) fallback = attachment ? 'attachment' : 'pane';
     const secs = (this.samples / DICTATION_RATE).toFixed(1);
     console.log(
       `[dictado] ${this.d.host.id} ${this.d.pane}: ${this.phrases.length} frases, ${secs} s de audio, ${replaced ? 'limpio' : `sin limpiar${fallback ? ` (${fallback})` : ''}`} en ${Date.now() - this.started} ms`,
@@ -127,11 +139,12 @@ export class LiveDictation {
 /**
  * The /ws/dictate socket of one dictation: binary frames are audio, text frames the panel's
  * DictateClientMessage. A socket closed before `stop` discards the dictation; the hub closes it
- * once the dictation has ended.
+ * once the dictation has ended or failed.
  */
 export function openDictation(ws: WebSocket, deps: Omit<LiveDictationDeps, 'send'>): void {
   const send = (msg: DictateServerMessage) => {
     if (ws.readyState === ws.OPEN) ws.send(JSON.stringify(msg));
+    if (msg.t === 'error') ws.close();
   };
   const live = new LiveDictation({ ...deps, send });
   ws.on('message', (data: Buffer, isBinary: boolean) => {

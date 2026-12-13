@@ -195,6 +195,15 @@ test('a cleaned dictation to a shell the kit still marks as Claude Code leaves t
   assert.equal(count(screen, 'Borra la carpeta build.'), 0, screen);
 });
 
+test('a cleaned dictation leaves the phrases and the attachment as typed when the box holds one, and says so', { skip: !realTmux && 'no tmux here' }, async () => {
+  const { pane, got } = await claudePane('limpio-adjunto');
+  await mark(pane, '🤖');
+  await exec.run(['send-keys', '-t', pane, '-l', '[Pasted text #1 +30 lines] ']);
+  const typed = await talk(pane, ...SAID);
+  assert.deepEqual(await finishDictation(host, pane, { typed, clean: CLEAN, send: true }), { replaced: false, submitted: true, attachment: true });
+  assert.equal(await got(), `[Pasted text #1 +30 lines] ${typed}\n`);
+});
+
 test('a dictation left as heard is sent with Enter to Claude Code waiting, its last space kept', { skip: !realTmux && 'no tmux here' }, async () => {
   const { pane, got } = await claudePane('crudo-esperando');
   await mark(pane, '🤖');

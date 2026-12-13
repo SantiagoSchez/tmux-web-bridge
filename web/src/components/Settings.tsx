@@ -536,7 +536,8 @@ function DictationSettings() {
             <p class="dim small">
               Al terminar de dictar, un modelo local limpia todo lo dictado: quita las muletillas, se queda con la última versión cuando te corriges («la dos, no, la
               tres») y arregla los términos técnicos, con el glosario y lo que hay en la pantalla del panel. Con Claude Code, vacía su caja de texto (también lo que
-              hubieras escrito antes) y escribe ahí el texto limpio; en una terminal u otro programa, lo dictado se queda tal y como se oyó.
+              hubieras escrito antes) y escribe ahí el texto limpio, salvo que la caja tenga un adjunto (una imagen o un texto pegado largo); en una
+              terminal u otro programa, lo dictado se queda tal y como se oyó.
             </p>
             <div class="seg" role="radiogroup" aria-label="Limpieza del dictado">
               <button role="radio" aria-checked={s.dictationCleanup === 'llm'} class={s.dictationCleanup === 'llm' ? 'on' : ''} onClick={() => set({ dictationCleanup: 'llm' })}>

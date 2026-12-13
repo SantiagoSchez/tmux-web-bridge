@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { Downsampler, clearKeys, dictationKeyStep, dictationSubmits, takesCleanText } from '../../shared/dictation.js';
+import { Downsampler, boxHoldsAttachment, clearKeys, dictationKeyStep, dictationSubmits, takesCleanText } from '../../shared/dictation.js';
 import type { PaneState } from '../../shared/types.js';
 import { modelLabel, screenWords } from './dictation.js';
 
@@ -121,4 +121,20 @@ test('the box is emptied line by line: one more Ctrl+U and Backspace per line th
 test('emptying the box never sends more than 400 pairs, however long the dictation or narrow the pane', () => {
   assert.equal(pairs(clearKeys('x'.repeat(100_000), 20)), 400);
   assert.equal(pairs(clearKeys('x'.repeat(100), 0)), 60);
+});
+
+/** A line of the rules Claude Code draws above and below its input box. */
+const RULE = '─'.repeat(40);
+
+test('an attachment counts only inside Claude Code\'s input box, between the last two rules of the screen', () => {
+  assert.equal(boxHoldsAttachment([RULE, '❯ antes [Pasted text #1 +30 lines] despues', RULE, '  🧠 Opus 5.5 | 12%'].join('\n')), true);
+  assert.equal(boxHoldsAttachment(['● Revisado', RULE, '❯ uno', '  dos [Image #3]', RULE, ''].join('\n')), true);
+  assert.equal(boxHoldsAttachment(['❯ mira esto [Image #1]', '● Ya lo veo', RULE, '❯ revisa los tests ', RULE].join('\n')), false);
+  assert.equal(boxHoldsAttachment([RULE, '❯ revisa el PR #12 y el Issue #3 ', RULE].join('\n')), false);
+});
+
+test('without a box on the screen, an attachment anywhere on it counts', () => {
+  assert.equal(boxHoldsAttachment('[Image #1] eh pues revisa los tests '), true);
+  assert.equal(boxHoldsAttachment(['[Pasted text #2 +5 lines]', RULE, '❯ hola'].join('\n')), true);
+  assert.equal(boxHoldsAttachment('eh pues revisa los tests '), false);
 });

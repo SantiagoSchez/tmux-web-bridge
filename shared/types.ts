@@ -475,7 +475,7 @@ export interface DictationInfo {
  * took too long, failed, has no model, or the pane did not take the replacement (not Claude Code with
  * its input box free, see takesCleanText).
  */
-export type DictateFallback = 'timeout' | 'error' | 'unavailable' | 'pane';
+export type DictateFallback = 'timeout' | 'error' | 'unavailable' | 'pane' | 'attachment';
 
 /**
  * The panel's text messages on /ws/dictate (its binary frames are 16 kHz 16-bit mono samples):
