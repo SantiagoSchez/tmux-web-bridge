@@ -1,18 +1,17 @@
 import { signal } from '@preact/signals';
-import { dictationKeyStep, dictationShortcutOf, type DictationButton } from '../../shared/dictation';
+import { DICTATION_RATE, Downsampler, dictationKeyStep, dictationShortcutOf, type DictationButton } from '../../shared/dictation';
 import { matchesShortcut, type Shortcut } from '../../shared/shortcuts';
 import { recordingShortcut } from './shortcuts';
-import type { DictateResult, DictationInfo } from '../../shared/types';
+import type { DictateClientMessage, DictateFallback, DictateServerMessage, DictationInfo } from '../../shared/types';
 import { isTouch } from './prefs';
 import { dictationInfo, hubSettings, toast } from './state';
 
-const SAMPLE_RATE = 16_000;
-/** The hub takes up to five minutes; the recording stops by itself a bit before. */
+/** The hub takes five minutes of audio; the recording stops by itself a bit before. */
 const MAX_MS = 4.5 * 60 * 1000;
-/** Shorter than this is a tap by mistake, not something said. */
-const MIN_SECONDS = 0.4;
+/** Samples sent to the hub at a time: a tenth of a second. */
+const FRAME = DICTATION_RATE / 10;
 
-/** The dictation in progress (one at a time): recording, or being transcribed by the hub. */
+/** The dictation in progress (one at a time): recording, or being ended by the hub (last phrase, cleanup). */
 export const dictating = signal<{ phase: 'recording' | 'sending'; host: string; pane: string; since: number } | null>(null);
 /** The pane a dictation just ended on (typed, discarded or failed): the terminal takes the focus back. */
 export const dictationEnded = signal<{ pane: string; at: number } | null>(null);
@@ -21,16 +20,21 @@ export const dictationEnded = signal<{ pane: string; at: number } | null>(null);
 let starting = false;
 let stopWanted = false;
 
-let recorder: MediaRecorder | null = null;
+/** The dictation's socket and capture: /ws/dictate, the microphone, and the audio graph that reads it. */
+let socket: WebSocket | null = null;
 let stream: MediaStream | null = null;
-let chunks: Blob[] = [];
-let cancelled = false;
+let audio: AudioContext | null = null;
+let downsampler: Downsampler | null = null;
+/** Samples not sent yet (less than a frame), and what waits for the socket to open. */
+let unsent: number[] = [];
+let queue: (ArrayBuffer | string)[] = [];
 let maxTimer: ReturnType<typeof setTimeout> | undefined;
 
-const FALLBACK: Record<NonNullable<DictateResult['fallback']>, string> = {
+const FALLBACK: Record<DictateFallback, string> = {
   timeout: 'La limpieza tardaba demasiado: va tal y como se oyó',
   error: 'No se pudo limpiar: va tal y como se oyó',
   unavailable: 'No hay modelo de limpieza: va tal y como se oyó',
+  pane: 'El panel no es Claude Code listo para recibirlo: va tal y como se oyó',
 };
 
 /** Why the hub cannot transcribe yet, for a tap on the microphone. */
@@ -49,57 +53,134 @@ export function notReady(info: DictationInfo | null): string | null {
   }
 }
 
-/** Starts recording for a pane; what is said goes there when it stops. */
+/** To the hub now, or as soon as the socket opens. */
+function send(data: ArrayBuffer | string): void {
+  if (socket?.readyState === WebSocket.OPEN) socket.send(data);
+  else queue.push(data);
+}
+
+function sendMessage(msg: DictateClientMessage): void {
+  send(JSON.stringify(msg));
+}
+
+/** Samples from the microphone, at its rate, to the hub as 16 kHz frames. */
+function capture(block: Float32Array): void {
+  if (!downsampler) return;
+  for (const v of downsampler.push(block)) unsent.push(v);
+  while (unsent.length >= FRAME) send(Int16Array.from(unsent.splice(0, FRAME)).buffer);
+}
+
+/** Closes the microphone and the audio graph; what was captured but not sent yet goes now. */
+function stopCapture(): void {
+  clearTimeout(maxTimer);
+  stream?.getTracks().forEach((t) => t.stop());
+  stream = null;
+  void audio?.close();
+  audio = null;
+  downsampler = null;
+  if (unsent.length) send(Int16Array.from(unsent).buffer);
+  unsent = [];
+}
+
+/** The dictation is over (ended, discarded or failed): the 🎤 shows its label and the terminal takes the focus back. */
+function end(pane: string): void {
+  stopCapture();
+  const s = socket;
+  socket = null;
+  queue = [];
+  if (s && s.readyState <= WebSocket.OPEN) s.close();
+  dictating.value = null;
+  dictationEnded.value = { pane, at: Date.now() };
+}
+
+/** The hub's socket for a dictation into `pane`: phrases are typed there as they are heard. */
+function openSocket(host: string, pane: string): WebSocket {
+  const ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws/dictate?${new URLSearchParams({ host, pane })}`);
+  ws.binaryType = 'arraybuffer';
+  ws.onopen = () => {
+    for (const data of queue) ws.send(data);
+    queue = [];
+  };
+  ws.onmessage = (e) => {
+    if (ws !== socket || typeof e.data !== 'string') return;
+    const msg = JSON.parse(e.data) as DictateServerMessage;
+    if (msg.t === 'done') {
+      if (!msg.text) toast('No se ha entendido nada');
+      else if (msg.fallback) toast(FALLBACK[msg.fallback]);
+      end(pane);
+    } else if (msg.t === 'error') {
+      toast(`Dictado: ${msg.error}`, 'error');
+      end(pane);
+    }
+  };
+  ws.onclose = () => {
+    // Closed by the network or the hub before the dictation ended: what was typed stays.
+    if (ws !== socket) return;
+    toast('Se ha cortado el dictado', 'error');
+    end(pane);
+  };
+  return ws;
+}
+
+/** Starts recording for a pane; each phrase goes there as soon as it is heard. */
 export async function startDictation(host: string, pane: string): Promise<void> {
   if (dictating.value || starting) return;
   const why = notReady(dictationInfo.value);
   if (why) return toast(why, 'error');
-  if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === 'undefined') {
+  if (!navigator.mediaDevices?.getUserMedia || typeof AudioWorkletNode === 'undefined') {
     return toast('Este navegador no puede grabar audio aquí (hace falta HTTPS)', 'error');
   }
   starting = true;
   stopWanted = false;
+  queue = [];
+  unsent = [];
+  socket = openSocket(host, pane);
   try {
     stream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true } });
+    if (!stopWanted) {
+      audio = new AudioContext();
+      await audio.audioWorklet.addModule('/dictation-worklet.js');
+      downsampler = new Downsampler(audio.sampleRate);
+      // No outputs: a node that only listens, which the browser still runs.
+      const node = new AudioWorkletNode(audio, 'dictation-capture', { numberOfInputs: 1, numberOfOutputs: 0 });
+      node.port.onmessage = (e: MessageEvent<Float32Array>) => capture(e.data);
+      audio.createMediaStreamSource(stream).connect(node);
+    }
   } catch (err) {
-    const denied = (err as Error).name === 'NotAllowedError';
-    return toast(denied ? 'Has bloqueado el micrófono para este sitio. Actívalo en los ajustes del navegador.' : `No se pudo abrir el micrófono: ${(err as Error).message}`, 'error');
-  } finally {
     starting = false;
+    const denied = (err as Error).name === 'NotAllowedError';
+    toast(denied ? 'Has bloqueado el micrófono para este sitio. Actívalo en los ajustes del navegador.' : `No se pudo abrir el micrófono: ${(err as Error).message}`, 'error');
+    sendMessage({ t: 'cancel' });
+    return end(pane);
   }
+  starting = false;
   if (stopWanted) {
-    stream.getTracks().forEach((t) => t.stop());
-    stream = null;
-    dictationEnded.value = { pane, at: Date.now() };
-    return;
+    sendMessage({ t: 'cancel' });
+    return end(pane);
   }
-  chunks = [];
-  cancelled = false;
-  const rec = new MediaRecorder(stream);
-  recorder = rec;
-  rec.ondataavailable = (e) => {
-    if (e.data.size) chunks.push(e.data);
-  };
-  rec.onstop = () => void finish(rec, host, pane);
-  rec.start();
   dictating.value = { phase: 'recording', host, pane, since: Date.now() };
   // On a phone, a tick under the finger: it is listening, start talking.
   if (isTouch) navigator.vibrate?.(15);
   maxTimer = setTimeout(stopDictation, MAX_MS);
 }
 
-/** Stops recording and sends what was said. */
+/** Stops recording: the hub types the last phrase, cleans up and ends the dictation. */
 export function stopDictation(): void {
   if (starting) stopWanted = true;
-  else if (dictating.value?.phase === 'recording') recorder?.stop();
+  else if (dictating.value?.phase === 'recording') {
+    stopCapture();
+    sendMessage({ t: 'stop' });
+    dictating.value = { ...dictating.value, phase: 'sending' };
+  }
 }
 
-/** Stops recording and throws it away. */
+/** Stops recording and drops the phrase not typed yet; what was typed stays. */
 export function cancelDictation(): void {
   if (starting) stopWanted = true;
-  if (dictating.value?.phase !== 'recording') return;
-  cancelled = true;
-  recorder?.stop();
+  const d = dictating.value;
+  if (d?.phase !== 'recording') return;
+  sendMessage({ t: 'cancel' });
+  end(d.pane);
 }
 
 /** The microphone's button and shortcut: start, or stop and send. */
@@ -107,38 +188,6 @@ export function toggleDictation(host: string, pane: string): void {
   const d = dictating.value;
   if (!d) void startDictation(host, pane);
   else if (d.phase === 'recording') stopDictation();
-}
-
-async function finish(rec: MediaRecorder, host: string, pane: string): Promise<void> {
-  clearTimeout(maxTimer);
-  stream?.getTracks().forEach((t) => t.stop());
-  stream = null;
-  recorder = null;
-  if (cancelled) {
-    dictating.value = null;
-    dictationEnded.value = { pane, at: Date.now() };
-    return;
-  }
-  dictating.value = { ...dictating.value!, phase: 'sending' };
-  try {
-    const pcm = await toPcm(new Blob(chunks, { type: rec.mimeType }));
-    if (pcm.length < SAMPLE_RATE * MIN_SECONDS) return;
-    const res = await fetch(`/api/dictate?${new URLSearchParams({ host, pane })}`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/octet-stream' },
-      body: pcm.buffer as ArrayBuffer,
-    });
-    const data = (await res.json().catch(() => ({}))) as Partial<DictateResult> & { error?: string; message?: string };
-    if (!res.ok) throw new Error(data.error ?? data.message ?? `Error ${res.status}`);
-    if (!data.text) toast('No se ha entendido nada');
-    else if (data.fallback) toast(FALLBACK[data.fallback]);
-  } catch (err) {
-    toast(`Dictado: ${(err as Error).message}`, 'error');
-  } finally {
-    chunks = [];
-    dictating.value = null;
-    dictationEnded.value = { pane, at: Date.now() };
-  }
 }
 
 /** The hub's shortcut (Ajustes › Atajos), or the default one. */
@@ -199,22 +248,4 @@ export function dictationKeyUp(e: KeyboardEvent): boolean {
 /** The window lost the keyboard while the shortcut was held: its release will not arrive, so it counts as one. */
 export function dictationBlur(): void {
   if (keyHold) dictationKeyUp(new KeyboardEvent('keyup', { code: keyHold.code }));
-}
-
-/**
- * The recording (WebM/Opus on Chrome, MP4/AAC on Safari) as 16 kHz mono 16-bit PCM,
- * what Parakeet takes: the browser decodes and resamples it, so the hub needs no ffmpeg.
- */
-async function toPcm(blob: Blob): Promise<Int16Array> {
-  const ctx = new OfflineAudioContext(1, 1, SAMPLE_RATE);
-  const audio = await ctx.decodeAudioData(await blob.arrayBuffer());
-  const n = audio.length;
-  const mono = new Float32Array(n);
-  for (let c = 0; c < audio.numberOfChannels; c++) {
-    const data = audio.getChannelData(c);
-    for (let i = 0; i < n; i++) mono[i] += data[i] / audio.numberOfChannels;
-  }
-  const pcm = new Int16Array(n);
-  for (let i = 0; i < n; i++) pcm[i] = Math.max(-1, Math.min(1, mono[i])) * 0x7fff;
-  return pcm;
 }
