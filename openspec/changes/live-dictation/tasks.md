@@ -65,58 +65,64 @@
 - [x] 6.6 Update the attachment rule in `docs/dev-standards/server-standards.md`, the texts of Ajustes › Dictado in `web/src/components/Settings.tsx` and of `README.md` that say the whole box is emptied, and the changelog entry, so they say a box with an attachment is not emptied.
 - [x] 6.7 Commit the group with `/ka:commit` once `pnpm --filter server test`, `pnpm --filter server typecheck` and `pnpm --filter web typecheck` pass.
 
-## 7. Run tests, typecheck and lint
+## 7. Fixes from the first review of the pull request
+
+- [x] 7.1 Write a failing test in `server/src/live-dictation.test.ts`: a dictation to a fake Claude Code pane 🤖 with «Limpieza» and «Enviar al terminar» on, stopped, and discarded while the cleanup model answers, leaves the phrases as typed, with no replacement and no Enter, and tells the panel nothing more. Verify it fails.
+- [x] 7.2 In `LiveDictation`, check the discard flag again once the cleanup returns and before `finishDictation()`, and send nothing when it is set (D4); verify 7.1 passes.
+- [x] 7.3 Commit the group with `/ka:commit` once `pnpm --filter server test` and `pnpm --filter server typecheck` pass.
+
+## 8. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
 
-- [x] 7.1 Run `pnpm --filter server test`, `pnpm --filter server typecheck` and `pnpm --filter web typecheck`; verify they pass.
-  - `pnpm --filter server test`: 988 pass, 0 fail; `pnpm --filter server typecheck` and `pnpm --filter web typecheck`: clean.
-- [x] 7.2 Run `ka features-check`, `ka docs-check` and `pnpm boundaries` (the branch changes `server/**`, `web/**` and `shared/**`); verify they pass, and report any `ka scope` says does not apply.
+- [x] 8.1 Run `pnpm --filter server test`, `pnpm --filter server typecheck` and `pnpm --filter web typecheck`; verify they pass.
+  - `pnpm --filter server test`: 988 pass, 0 fail; `pnpm --filter server typecheck` and `pnpm --filter web typecheck`: clean. Rerun after groups 6 and 7: 999 pass, 0 fail; both typechecks clean.
+- [x] 8.2 Run `ka features-check`, `ka docs-check` and `pnpm boundaries` (the branch changes `server/**`, `web/**` and `shared/**`); verify they pass, and report any `ka scope` says does not apply.
   - `ka scope`: all three apply. `ka features-check`: passes, with 3 sections pending for step 7. `ka docs-check`: no dead reference. `pnpm boundaries`: no dependency violations (exit 0), with dependency-cruiser's warning that it does not support the installed TypeScript 7.0 and may miss TypeScript-only imports (not from this change).
 
-## 8. Documentation and changelog
+## 9. Documentation and changelog
 <!-- ka-step: 5 -->
 
-- [x] 8.1 Run `/ka:update-docs`: `server-standards.md` (the dictation socket in the list of modules that handle sockets, the text typed for the owner through `finishDictation()` and the end-of-dictation Enter instead of `typeDictation()`), `web-standards.md` (`shared/dictation.ts` now also holds `Downsampler`, `takesCleanText()`, `clearKeys()`), and the dictation section of `README.md` (text appears while talking, cleanup replaces it at the end on Claude Code, the VAD model download).
+- [x] 9.1 Run `/ka:update-docs`: `server-standards.md` (the dictation socket in the list of modules that handle sockets, the text typed for the owner through `finishDictation()` and the end-of-dictation Enter instead of `typeDictation()`), `web-standards.md` (`shared/dictation.ts` now also holds `Downsampler`, `takesCleanText()`, `clearKeys()`), and the dictation section of `README.md` (text appears while talking, cleanup replaces it at the end on Claude Code, the VAD model download).
   - `docs/dev-standards/server-standards.md`: «Structure» (every websocket endpoint, `/ws/dictate` included), «Conventions» (`finishDictation()` in place of `typeDictation()`; text deleted from a pane only on `takesCleanText()` panes with `clearKeys()`, never Ctrl+C or Escape; `live-dictation.ts` among the modules that handle sockets).
   - `docs/dev-standards/web-standards.md`: «Structure» (`dictation-worklet.js` in `web/public/`), «Testing» (`shared/dictation.ts` holds the `Downsampler`).
   - `README.md`: the dictation bullet and «Extra: dictado» (phrases while talking, the cleanup replaces on Claude Code, Silero VAD).
-- [x] 8.2 Add the changelog entry with `/ka:changelog` (user-visible flow and a removed endpoint).
+- [x] 9.2 Add the changelog entry with `/ka:changelog` (user-visible flow and a removed endpoint).
   - `changelogs/unreleased/20261213T221358882-feature-184-dictado-en-vivo-escribir-cada-frase.json`: `changed`, scope `web`, Issue #184.
-- [x] 8.3 Commit the group with `/ka:commit` once `ka docs-check` passes.
+- [x] 9.3 Commit the group with `/ka:commit` once `ka docs-check` passes.
 
-## 9. Review loop
+## 10. Review loop
 <!-- ka-step: 6 -->
 
-- [x] 9.1 Run `/opsx:verify` and fix what it reports through the artifacts.
+- [x] 10.1 Run `/opsx:verify` and fix what it reports through the artifacts.
   - Outcome: every ADDED and MODIFIED requirement maps to code and tests (`server/src/live-dictation.ts`, `server/src/paste.ts` `finishDictation()`, `shared/dictation.ts`, `web/src/dictation.ts`; tests in `live-dictation.test.ts`, `paste.test.ts`, `dictation.test.ts`; the panel's side checked by hand in 5.3). Fixed through the artifacts: design D4 now states the hub's five-minute audio limit. Left as is: the 20-second cut of a phrase without a pause («Long phrase without a pause») rests on the VAD's `maxSpeechDuration`, which only the native model runs; no automated test covers it, and the manual check used pauses of 1.5 s.
-- [x] 9.2 Run `/ka:adversarial-review live-dictation`: it applies because the change has a spec delta. Record it with `ka review-rounds record <file> --source pre-pr`, ask its QUESTION findings, and fix its blockers through the artifacts, `/opsx:apply`, `/opsx:verify` and `/ka:commit`.
+- [x] 10.2 Run `/ka:adversarial-review live-dictation`: it applies because the change has a spec delta. Record it with `ka review-rounds record <file> --source pre-pr`, ask its QUESTION findings, and fix its blockers through the artifacts, `/opsx:apply`, `/opsx:verify` and `/ka:commit`.
   - Round recorded (`--source pre-pr`): 1 CRITICAL, 3 REQUIRED, 2 QUESTION, 1 SUGGESTION. The owner's answers escalated both questions (no emptying a box with an attachment; add `resume()`, a real phone still to check). All six blockers fixed through the artifacts in group 6 (commit `a31e118`); R1-07 waits for the evaluator.
-- [ ] 9.3 Open the pull request with `/ka:commit --pr`.
-- [ ] 9.4 Run `/ka:review-pr` in rounds as the bounded review loop says, until `ka review-rounds gate` passes and the pending suggestions have gone through `ka-evaluator`.
+- [x] 10.3 Open the pull request with `/ka:commit --pr`: PR #185.
+- [ ] 10.4 Run `/ka:review-pr` in rounds as the bounded review loop says, until `ka review-rounds gate` passes and the pending suggestions have gone through `ka-evaluator`.
 
-## 10. Feature catalogue
+## 11. Feature catalogue
 <!-- ka-step: 7 -->
 
-- [ ] 10.1 Run `/ka:update-features live-dictation` for the «Dictado» and «Botón de dictado» sections of `docs/FEATURES.md`.
-- [ ] 10.2 Run `ka features-check --strict`; verify the exit code is 0.
-- [ ] 10.3 Commit it with `/ka:commit`.
+- [ ] 11.1 Run `/ka:update-features live-dictation` for the «Dictado» and «Botón de dictado» sections of `docs/FEATURES.md`.
+- [ ] 11.2 Run `ka features-check --strict`; verify the exit code is 0.
+- [ ] 11.3 Commit it with `/ka:commit`.
 
-## 11. E2E pipeline
+## 12. E2E pipeline
 <!-- ka-step: 8 -->
 
-- [x] 11.1 The project has no E2E suite; this step does not apply.
+- [x] 12.1 The project has no E2E suite; this step does not apply.
   - Does not apply: `ka scope` reports «the project has no E2E suite».
 
-## 12. Human review
+## 13. Human review
 <!-- ka-step: 9 -->
 
-- [ ] 12.1 Run the before-human-review action `Deploy the branch on the hub` (`ka scope` says whether it applies).
-- [ ] 12.2 Ask the owner, with `AskUserQuestion`, who reviews the pull request, naming any before-human-review action that failed; wait for the approval or record that the owner takes it as good.
+- [ ] 13.1 Run the before-human-review action `Deploy the branch on the hub` (`ka scope` says whether it applies).
+- [ ] 13.2 Ask the owner, with `AskUserQuestion`, who reviews the pull request, naming any before-human-review action that failed; wait for the approval or record that the owner takes it as good.
 
-## 13. features-check before the archive
+## 14. features-check before the archive
 <!-- ka-step: 10 -->
 
-- [ ] 13.1 Run `ka features-check --strict` as the last task before `/opsx:archive`; verify the exit code is 0.
+- [ ] 14.1 Run `ka features-check --strict` as the last task before `/opsx:archive`; verify the exit code is 0.
 
 ## Workflow follow-up
 

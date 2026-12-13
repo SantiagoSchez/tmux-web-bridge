@@ -311,6 +311,25 @@ test('a dictation with nothing said types nothing and ends with no text', { skip
   assert.equal(await got(), 'X\n');
 });
 
+test('a dictation discarded while the hub cleans it up leaves the phrases as typed, with no replacement and no Enter', { skip }, async () => {
+  answer = 'Revisa los tests.';
+  delayMs = 500;
+  try {
+    const { pane, got } = await claudePane('corte-limpiando', '🤖');
+    const { live, sent } = dictate(pane);
+    live.audio(phraseAudio(1));
+    const stopped = live.stop();
+    await new Promise((r) => setTimeout(r, 200));
+    live.cancel();
+    await stopped;
+    assert.deepEqual(sent, [{ t: 'phrase', text: 'eh pues revisa los tests' }]);
+    await finishLine(pane);
+    assert.equal(await got(), 'eh pues revisa los tests X\n');
+  } finally {
+    delayMs = 0;
+  }
+});
+
 /** Runs `body` and returns the promise rejections nobody handled meanwhile (each one would end the hub). */
 async function unhandledDuring(body: () => Promise<void>): Promise<unknown[]> {
   const seen: unknown[] = [];

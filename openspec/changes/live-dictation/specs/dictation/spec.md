@@ -122,6 +122,12 @@ Discarding a dictation (Escape, «✕», sliding off the 🎤, or letting go of 
 - **WHEN** the panel loses its connection to the hub
 - **THEN** the hub stops the dictation as if it were discarded, the typed phrase stays, and the panel says the dictation was cut
 
+#### Scenario: Connection lost while the hub finishes
+
+- **GIVEN** «Limpieza» and «Enviar al terminar» on, and a dictation to Claude Code waiting that the owner has just stopped, its cleanup still running
+- **WHEN** the panel loses its connection to the hub
+- **THEN** the hub neither empties the box nor presses Enter, the phrases stay as they were typed, and the panel says the dictation was cut
+
 ## MODIFIED Requirements
 
 ### Requirement: Tap mode

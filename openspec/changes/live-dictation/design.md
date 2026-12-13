@@ -73,7 +73,7 @@ The session takes at most five minutes of audio and ignores what comes after, so
 
 A step that fails (the paste, because the pane closed or the machine stopped answering; the transcription, because the dictation was turned off meanwhile) does not leave the chain rejected: the session stops as a discard would, sends `{ t: 'error' }` with the reason, and the socket closes. A rejected promise that nothing awaits ends the hub's process in Node 22.
 
-`cancel` (or the socket closing) sets a flag that every step of the chain checks before typing: what is already typed stays, nothing more is typed, and neither cleanup nor Enter follows. `stop` flushes the VAD, waits for the chain and then ends the dictation as D5 says.
+`cancel` (or the socket closing) sets a flag that every step of the chain checks before typing: what is already typed stays, nothing more is typed, and neither cleanup nor Enter follows. `stop` flushes the VAD, waits for the chain and then ends the dictation as D5 says. The flag is checked again once the cleanup returns, right before the box is touched: a socket that closed while the hub cleaned (the panel has already said the dictation was cut) leaves the phrases as typed, with no replacement and no Enter.
 
 ### D5. At the end, the hub cleans once and replaces the box only on a pane that takes it
 

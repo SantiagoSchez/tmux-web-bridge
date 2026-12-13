@@ -76,7 +76,8 @@ export class LiveDictation {
     await this.chain;
     if (this.cancelled) return;
     try {
-      this.d.send(await this.finish());
+      const done = await this.finish();
+      if (done) this.d.send(done);
     } catch (err) {
       this.fail(err);
     }
@@ -107,7 +108,8 @@ export class LiveDictation {
     }
   }
 
-  private async finish(): Promise<DictateServerMessage> {
+  /** The end of the dictation, or null when it was discarded during the cleanup: then the box is left alone. */
+  private async finish(): Promise<DictateServerMessage | null> {
     const transcript = this.phrases.join(' ');
     if (!transcript) return { t: 'done', text: '' };
     const typed = this.phrases.map((p) => `${p} `).join('');
@@ -126,6 +128,8 @@ export class LiveDictation {
         }
       }
     }
+    // Discarded (the socket closed) while cleaning: the panel already said it was cut, so no replacement and no Enter.
+    if (this.cancelled) return null;
     const { replaced, attachment } = await finishDictation(this.d.host, this.d.pane, { typed, clean, send: s.dictationSend });
     if (clean !== null && !replaced) fallback = attachment ? 'attachment' : 'pane';
     const secs = (this.samples / DICTATION_RATE).toFixed(1);
