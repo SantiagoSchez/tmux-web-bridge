@@ -89,7 +89,8 @@
 
 - [x] 9.1 Run `/opsx:verify` and fix what it reports through the artifacts.
   - Outcome: every ADDED and MODIFIED requirement maps to code and tests (`server/src/live-dictation.ts`, `server/src/paste.ts` `finishDictation()`, `shared/dictation.ts`, `web/src/dictation.ts`; tests in `live-dictation.test.ts`, `paste.test.ts`, `dictation.test.ts`; the panel's side checked by hand in 5.3). Fixed through the artifacts: design D4 now states the hub's five-minute audio limit. Left as is: the 20-second cut of a phrase without a pause («Long phrase without a pause») rests on the VAD's `maxSpeechDuration`, which only the native model runs; no automated test covers it, and the manual check used pauses of 1.5 s.
-- [ ] 9.2 Run `/ka:adversarial-review live-dictation`: it applies because the change has a spec delta. Record it with `ka review-rounds record <file> --source pre-pr`, ask its QUESTION findings, and fix its blockers through the artifacts, `/opsx:apply`, `/opsx:verify` and `/ka:commit`.
+- [x] 9.2 Run `/ka:adversarial-review live-dictation`: it applies because the change has a spec delta. Record it with `ka review-rounds record <file> --source pre-pr`, ask its QUESTION findings, and fix its blockers through the artifacts, `/opsx:apply`, `/opsx:verify` and `/ka:commit`.
+  - Round recorded (`--source pre-pr`): 1 CRITICAL, 3 REQUIRED, 2 QUESTION, 1 SUGGESTION. The owner's answers escalated both questions (no emptying a box with an attachment; add `resume()`, a real phone still to check). All six blockers fixed through the artifacts in group 6 (commit `a31e118`); R1-07 waits for the evaluator.
 - [ ] 9.3 Open the pull request with `/ka:commit --pr`.
 - [ ] 9.4 Run `/ka:review-pr` in rounds as the bounded review loop says, until `ka review-rounds gate` passes and the pending suggestions have gone through `ka-evaluator`.
 
