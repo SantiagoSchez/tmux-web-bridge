@@ -141,13 +141,16 @@
 ## 13. E2E pipeline
 <!-- ka-step: 8 -->
 
-- [ ] 13.1 The project has no E2E suite; this step does not apply.
+- [x] 13.1 The project has no E2E suite; this step does not apply.
+  - The project has no E2E suite (`ka scope`: «the project has no E2E suite»).
 
 ## 14. Human review
 <!-- ka-step: 9 -->
 
-- [ ] 14.1 Run the before-human-review action `Deploy the branch on the hub` (`ka scope` says whether it applies).
-- [ ] 14.2 Make the branch's `.streamDeckPlugin` reachable from the owner's computer and list what to try on the Mac: install it, set the hub, each key's scenarios, the long press, a revoked token, the link capturing of «A link opened from outside reuses the installed app's window», and opening the app from its icon while its window shows a pane («Opening the app from its icon keeps its place»).
+- [x] 14.1 Run the before-human-review action `Deploy the branch on the hub` (`ka scope` says whether it applies).
+  - at a261749: deployed on the owner's yes, `deploy` run 49356700967 of the branch succeeded (the hub ran v1.43.0 before, from run 49326640507).
+- [x] 14.2 Make the branch's `.streamDeckPlugin` reachable from the owner's computer and list what to try on the Mac: install it, set the hub, each key's scenarios, the long press, a revoked token, the link capturing of «A link opened from outside reuses the installed app's window», and opening the app from its icon while its window shows a pane («Opening the app from its icon keeps its place»).
+  - Packed at a261749 (manifest 1.43.0.0, the version of the branch) and served on the owner's tailnet only, through the dev machine's preview tunnel; the checklist went to the owner in the chat.
 - [ ] 14.3 Ask the owner, with `AskUserQuestion`, who reviews the pull request, naming any before-human-review action that failed; wait for the approval or record that the owner takes it as good.
 
 ## 15. features-check before the archive
