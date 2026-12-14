@@ -141,11 +141,11 @@ When Claude does not rename its window after the instruction, the window SHALL k
 
 ### Requirement: The panel can turn the titles off for every machine
 
-Ajustes › Máquinas SHALL hold a switch, «Título de las ventanas a partir del primer prompt», on by default, that turns the instruction off on every machine of the hub. A machine the hub has not told it is off, or whose kit has no hub, SHALL keep it on. A kit older than this change SHALL give no instruction, whatever the setting.
+Ajustes › Claude Code SHALL hold a switch, «Título de las ventanas a partir del primer prompt», on by default, that turns the instruction off on every machine of the hub. A machine the hub has not told it is off, or whose kit has no hub, SHALL keep it on. A kit older than this change SHALL give no instruction, whatever the setting.
 
 #### Scenario: Turned off in the panel
 
-- **GIVEN** the switch turned off in Ajustes › Máquinas
+- **GIVEN** the switch turned off in Ajustes › Claude Code
 - **WHEN** a new session on any connected machine gets its first prompt
 - **THEN** Claude receives no instruction to rename
 

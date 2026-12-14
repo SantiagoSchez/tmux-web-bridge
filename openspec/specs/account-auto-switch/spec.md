@@ -8,7 +8,7 @@ Defines when the hub switches a machine's Claude account on its own as that acco
 
 ### Requirement: The owner turns the automatic switch on per machine
 
-The panel SHALL offer, in Ajustes › Máquinas, one switch per machine for the automatic account switch, off for every machine until the owner turns it on, and the same for every device. The hub SHALL never switch on its own a machine whose switch is off. A machine removed from the hub SHALL lose its switch.
+The panel SHALL offer, in Ajustes › Claude Code, one switch per machine for the automatic account switch, off for every machine until the owner turns it on, and the same for every device. The hub SHALL never switch on its own a machine whose switch is off. A machine removed from the hub SHALL lose its switch.
 
 #### Scenario: A machine with the switch off
 
@@ -20,7 +20,7 @@ The panel SHALL offer, in Ajustes › Máquinas, one switch per machine for the 
 
 - **GIVEN** the owner turns on the automatic switch of `linux-box` from the phone
 - **WHEN** the panel is opened on the computer
-- **THEN** Ajustes › Máquinas shows the switch of `linux-box` on
+- **THEN** Ajustes › Claude Code shows the switch of `linux-box` on
 
 #### Scenario: A removed machine
 
@@ -30,12 +30,12 @@ The panel SHALL offer, in Ajustes › Máquinas, one switch per machine for the 
 
 ### Requirement: Two thresholds, the same for every machine
 
-The hub SHALL keep two thresholds, one for the 5-hour limit and one for the weekly limit, each a whole percentage from 1 to 100, 90 and 95 by default, editable in Ajustes › Máquinas and the same for every machine and device. A value outside that range or that is not a whole number SHALL be refused, keeping the previous one.
+The hub SHALL keep two thresholds, one for the 5-hour limit and one for the weekly limit, each a whole percentage from 1 to 100, 90 and 95 by default, editable in Ajustes › Claude Code and the same for every machine and device. A value outside that range or that is not a whole number SHALL be refused, keeping the previous one.
 
 #### Scenario: Default thresholds
 
 - **GIVEN** a hub where the owner never changed the thresholds
-- **WHEN** the owner opens Ajustes › Máquinas
+- **WHEN** the owner opens Ajustes › Claude Code
 - **THEN** it shows 90 % for the 5-hour limit and 95 % for the weekly one
 
 #### Scenario: A threshold out of range
