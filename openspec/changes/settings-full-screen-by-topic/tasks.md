@@ -91,7 +91,8 @@
   - At 0265007: tasks 27/38 (the rest are steps 6 to 10); every ADDED and MODIFIED requirement found in the code, both renames kept. Two warnings, fixed in the artifacts: D5 named `--mantle` and a «Vale para todos los dispositivos.» line where the code has `--crust` and the «En todos los dispositivos» label, and the requirement «A page splits this device's settings from every device's» asked for a label in every all-device section, which the sections that list the hub's things (machines, folders, automations, connectors, login) do not show; it now names both kinds, with a scenario each. The UI scenarios are checked by hand (the web layer has no test runner, 5.6); `sectionValue` and `settingsBlocks` by `server/src/settings-sections.test.ts`.
 - [x] 9.2 Run `/ka:adversarial-review settings-full-screen-by-topic`: it applies because the change has a spec delta. Record it with `ka review-rounds record <file> --source pre-pr`, ask its QUESTION findings, and fix its blockers through the artifacts, `/opsx:apply`, `/opsx:verify` and `/ka:commit`.
   - At 368b86c, recorded with `--source pre-pr`: three REQUIRED, fixed through the artifacts (5.8 and 8.4, the claude-accounts delta, the about scenario): the about row showed «Nueva: …» with the check off; a main-spec scenario of claude-accounts and a README line still named «Ajustes › Máquinas» for the accounts. The QUESTION on a label for the connectors' prompt was withdrawn on the owner's answer (no label: a connector is the hub's). The release-notes link is now in D6 and the about scenario; D4's text and a note under 4.1 fix the two nitpicks.
-- [ ] 9.3 Open the pull request with `/ka:commit --pr`.
+- [x] 9.3 Open the pull request with `/ka:commit --pr`.
+  - PR #189; the changelog entry references it.
 - [ ] 9.4 Run `/ka:review-pr` in rounds as the bounded review loop says, until `ka review-rounds gate` passes and the pending suggestions have gone through `ka-evaluator`.
 
 ## 10. Feature catalogue
