@@ -93,11 +93,12 @@
   - At 368b86c, recorded with `--source pre-pr`: three REQUIRED, fixed through the artifacts (5.8 and 8.4, the claude-accounts delta, the about scenario): the about row showed «Nueva: …» with the check off; a main-spec scenario of claude-accounts and a README line still named «Ajustes › Máquinas» for the accounts. The QUESTION on a label for the connectors' prompt was withdrawn on the owner's answer (no label: a connector is the hub's). The release-notes link is now in D6 and the about scenario; D4's text and a note under 4.1 fix the two nitpicks.
 - [x] 9.3 Open the pull request with `/ka:commit --pr`.
   - PR #189; the changelog entry references it.
-- [ ] 9.4 Run `/ka:review-pr` in rounds as the bounded review loop says, until `ka review-rounds gate` passes and the pending suggestions have gone through `ka-evaluator`.
+- [x] 9.4 Run `/ka:review-pr` in rounds as the bounded review loop says, until `ka review-rounds gate` passes and the pending suggestions have gone through `ka-evaluator`.
 
 ## 10. Feature catalogue
 <!-- ka-step: 7 -->
 
+  - Round 1 of 3 (full) on PR #189 at aed77e2: approved, R1-01 to R1-03 found fixed, no new blocker; `ka review-rounds gate` passed. Its suggestion R2-01 scored 3 by `ka-evaluator` (dropped); the two nitpicks dropped.
 - [x] 10.1 Run `/ka:update-features settings-full-screen-by-topic`: the new `settings-screen` capability, and the sections of `window-title`, `account-auto-switch`, `claude-accounts`, `machine-stats` and `status-api` whose requirements changed or were renamed.
   - New area «Ajustes» (index line added) with the eleven sections of `settings-screen`; the two renamed anchors (claude-accounts «Añadir una cuenta nueva», status-api «Generar y revocar el token») and the bodies that named the old paths (account-auto-switch, machine-stats, the window-title heading and body) rewritten.
 - [x] 10.2 Run `ka features-check --strict`; verify the exit code is 0.
@@ -107,7 +108,7 @@
 ## 11. E2E pipeline
 <!-- ka-step: 8 -->
 
-- [ ] 11.1 The project has no E2E suite; this step does not apply.
+- [x] 11.1 The project has no E2E suite; this step does not apply.
 
 ## 12. Human review
 <!-- ka-step: 9 -->
