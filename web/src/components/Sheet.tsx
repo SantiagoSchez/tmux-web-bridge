@@ -77,7 +77,7 @@ function dragToClose(down: PointerEvent, sheet: HTMLElement, backdrop: HTMLEleme
 export function Sheet(props: {
   title: string;
   subtitle?: string;
-  /** A way back above the title (a section of the settings on the phone). */
+  /** A way back above the title (a step of the explorer of «Tareas»). */
   back?: { label: string; onClick: () => void };
   /** An icon button at the right of the title (the folder settings of «Nuevo espacio»). */
   action?: { label: string; icon: ComponentChildren; onClick: () => void };
@@ -86,10 +86,16 @@ export function Sheet(props: {
   stacked?: boolean;
   /** Covered by another sheet: out of the focus order, the pointer and the accessibility tree, its scroll kept. */
   inert?: boolean;
+  /**
+   * On the phone, the whole screen: no grip, no drag to close and no header of its own, which
+   * its children draw (the settings' pages). On a big screen it changes nothing.
+   */
+  screen?: boolean;
   onClose: () => void;
   children: ComponentChildren;
 }) {
   const { title, subtitle, back, action, stacked, inert, onClose, children } = props;
+  const screen = !!props.screen && !isDesktop.value;
   const backdrop = useRef<HTMLDivElement>(null);
   const panel = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -102,29 +108,31 @@ export function Sheet(props: {
     return () => removeEventListener('keydown', onKey);
   }, [onClose]);
   return (
-    <div class={`sheet-backdrop ${stacked ? 'stacked' : ''}`} ref={backdrop} onClick={(e) => e.target === e.currentTarget && onClose()}>
-      <div class={`sheet ${props.class ?? ''}`} ref={panel} role="dialog" aria-modal="true" aria-label={title}>
-        <div class="sheet-top" onPointerDown={(e) => dragToClose(e, panel.current!, stacked ? null : backdrop.current!, onClose)}>
-          <div class="sheet-grip" />
-          <div class="sheet-head">
-            {back && (
-              <button class="sheet-back" onClick={back.onClick}>
-                ‹ {back.label}
-              </button>
-            )}
-            <div class="sheet-head-row">
-              <div class="sheet-head-text">
-                <h2>{title}</h2>
-                {subtitle && <p class="dim small">{subtitle}</p>}
-              </div>
-              {action && (
-                <button class="icon-btn" aria-label={action.label} title={action.label} onClick={action.onClick}>
-                  {action.icon}
+    <div class={`sheet-backdrop ${stacked ? 'stacked' : ''} ${screen ? 'screen' : ''}`} ref={backdrop} onClick={(e) => e.target === e.currentTarget && onClose()}>
+      <div class={`sheet ${screen ? 'screen' : ''} ${props.class ?? ''}`} ref={panel} role="dialog" aria-modal="true" aria-label={title}>
+        {!screen && (
+          <div class="sheet-top" onPointerDown={(e) => dragToClose(e, panel.current!, stacked ? null : backdrop.current!, onClose)}>
+            <div class="sheet-grip" />
+            <div class="sheet-head">
+              {back && (
+                <button class="sheet-back" onClick={back.onClick}>
+                  ‹ {back.label}
                 </button>
               )}
+              <div class="sheet-head-row">
+                <div class="sheet-head-text">
+                  <h2>{title}</h2>
+                  {subtitle && <p class="dim small">{subtitle}</p>}
+                </div>
+                {action && (
+                  <button class="icon-btn" aria-label={action.label} title={action.label} onClick={action.onClick}>
+                    {action.icon}
+                  </button>
+                )}
+              </div>
             </div>
           </div>
-        </div>
+        )}
         {children}
       </div>
     </div>

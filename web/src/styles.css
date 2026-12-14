@@ -2843,12 +2843,164 @@ body.list-dragging * {
   color: var(--mauve);
   font-size: 15px;
 }
-/* The phone: the list of sections. */
-.settings-chevron {
-  margin-left: auto;
-  padding-left: 8px;
-  font-size: 20px;
-  color: var(--overlay1);
+/* A sheet that is the whole screen on the phone (the settings): its pages draw their own bar.
+   Only the phone gets the class, so no layout class (and no .tasks-layout copy) is needed. */
+.sheet-backdrop.screen {
+  align-items: stretch;
+}
+.sheet.screen {
+  height: 100%;
+  max-height: none;
+  border-radius: 0;
+  padding: 0;
+  box-shadow: none;
+  overflow: hidden;
+  background: var(--crust);
+}
+/* The phone's settings: the list, and over it the section's page. */
+.settings-screens {
+  position: relative;
+  height: 100%;
+  overflow: hidden;
+}
+.screen-page {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--crust);
+}
+.screen-bar {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: calc(8px + var(--safe-top)) 12px 8px;
+  border-bottom: 1px solid transparent;
+  transition: border-color 0.15s;
+}
+.screen-page.scrolled .screen-bar {
+  border-bottom-color: var(--surface0);
+}
+.screen-btn {
+  flex-shrink: 0;
+  width: var(--tap);
+  height: var(--tap);
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--base);
+  color: var(--text);
+}
+.screen-btn svg {
+  width: 20px;
+  height: 20px;
+}
+/* The small title in the bar, shown once the large one has scrolled under it. */
+.screen-bar-title {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 17px;
+  font-weight: 650;
+  opacity: 0;
+  transform: translateY(4px);
+  transition: opacity 0.15s, transform 0.15s;
+}
+.screen-page.scrolled .screen-bar-title {
+  opacity: 1;
+  transform: none;
+}
+.screen-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 0 12px calc(24px + var(--safe-bottom));
+}
+.screen-title {
+  margin: 4px 4px 18px;
+  font-size: 30px;
+  font-weight: 700;
+  line-height: 1.15;
+}
+.settings-page {
+  box-shadow: -8px 0 24px var(--shadow);
+  animation: page-in 0.2s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.settings-page.leaving {
+  animation: page-out 0.2s ease-in forwards;
+}
+@keyframes page-in {
+  from {
+    transform: translateX(100%);
+  }
+}
+@keyframes page-out {
+  to {
+    transform: translateX(100%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .settings-page,
+  .settings-page.leaving {
+    animation: none;
+  }
+}
+/* The list of sections: rows in rounded blocks, as the phone's own settings. */
+.settings-block {
+  margin: 0 0 22px;
+}
+.settings-block-title {
+  margin: 0 6px 8px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--subtext0);
+}
+.settings-rows {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border-radius: 14px;
+  overflow: hidden;
+  background: var(--base);
+}
+.settings-rows li + li {
+  border-top: 1px solid var(--crust);
+}
+.settings-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  min-height: 52px;
+  padding: 0 16px;
+  text-align: left;
+  font-size: 16px;
+}
+.settings-row:active {
+  background: var(--surface0);
+}
+.settings-row-icon {
+  display: flex;
+  color: var(--subtext1);
+}
+.settings-row-icon svg {
+  width: 20px;
+  height: 20px;
+}
+.settings-row-label {
+  flex: 1;
+  min-width: 0;
+}
+.settings-row-value {
+  font-size: 14px;
+  color: var(--subtext0);
+}
+.settings-row.danger,
+.settings-row.danger .settings-row-icon {
+  color: var(--red);
 }
 /* A big screen: a wide card of fixed height, the sections down the side and the one shown scrolling on its own. */
 .layout.desktop .sheet.settings-sheet {
@@ -2878,14 +3030,48 @@ body.list-dragging * {
   border-right: 1px solid var(--surface0);
   overflow-y: auto;
 }
+.settings-nav [role='tablist'] {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.settings-nav-block {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.settings-nav-block + .settings-nav-block {
+  padding-top: 14px;
+  border-top: 1px solid var(--surface0);
+}
+.settings-nav-title {
+  padding: 0 12px 4px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--overlay1);
+}
 .settings-nav button {
-  min-height: 38px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 36px;
   padding: 0 12px;
   border-radius: 9px;
   text-align: left;
   color: var(--subtext0);
   font-weight: 600;
   font-size: 14px;
+}
+.settings-nav button svg {
+  flex-shrink: 0;
+  width: 17px;
+  height: 17px;
+}
+.settings-nav .settings-nav-logout,
+.settings-nav .settings-nav-logout:hover {
+  margin-top: 14px;
+  color: var(--red);
 }
 .settings-nav button:hover {
   color: var(--text);
