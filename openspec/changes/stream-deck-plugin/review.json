@@ -38,6 +38,22 @@
         "question": 1,
         "nitpick": 3
       }
+    },
+    {
+      "n": 3,
+      "budgetRound": 2,
+      "mode": "incremental",
+      "sha": "b0513320eacecb78cc08a30c32e20e44d43ce1da",
+      "counted": true,
+      "source": "review-pr",
+      "at": "2026-12-14T18:04:08.764Z",
+      "counts": {
+        "critical": 0,
+        "required": 0,
+        "suggestion": 5,
+        "question": 0,
+        "nitpick": 3
+      }
     }
   ],
   "findings": [
@@ -75,8 +91,8 @@
       "fixedIn": null,
       "reopened": 0,
       "reason": null,
-      "score": null,
-      "scoreReason": null,
+      "score": 5,
+      "scoreReason": "The reviewer is right: tick() returns while a request is in flight, so D4's 'polls at once' does not hold. But the cost is at most about 5 s of «Conectando…» after fixing a wrong hub address, a rare one-off moment, so it is worth mentioning, not tracking.",
       "followUp": null
     },
     {
@@ -94,8 +110,8 @@
       "fixedIn": null,
       "reopened": 0,
       "reason": null,
-      "score": null,
-      "scoreReason": null,
+      "score": 5,
+      "scoreReason": "Correct: «Elige una máquina/cuenta», «Sin máquina», a machine still «Conectando…» and Doing in amber are in keys.ts but no spec scenario covers them. It is a short spec edit that belongs in this change before the archive, not a follow-up item.",
       "followUp": null
     },
     {
@@ -109,12 +125,12 @@
       "origin": "introduced",
       "round": 1,
       "sha": "76719700bf4006a7c5e6fef62e21bfd5e92d404e",
-      "state": "open",
+      "state": "dropped",
       "fixedIn": null,
       "reopened": 0,
       "reason": null,
-      "score": null,
-      "scoreReason": null,
+      "score": 3,
+      "scoreReason": "Type-checker workaround only; the `if` before each call and the WAITING filter already make the `!` and the cast safe, so nothing goes wrong if it is never done.",
       "followUp": null
     },
     {
@@ -128,7 +144,7 @@
       "origin": "introduced",
       "round": 1,
       "sha": "76719700bf4006a7c5e6fef62e21bfd5e92d404e",
-      "state": "open",
+      "state": "dropped",
       "fixedIn": null,
       "reopened": 0,
       "reason": null,
@@ -147,7 +163,7 @@
       "origin": "introduced",
       "round": 1,
       "sha": "76719700bf4006a7c5e6fef62e21bfd5e92d404e",
-      "state": "open",
+      "state": "dropped",
       "fixedIn": null,
       "reopened": 0,
       "reason": null,
@@ -166,8 +182,8 @@
       "origin": "introduced",
       "round": 2,
       "sha": "046f262297ed93db56c5d4866e2062452ebfeb82",
-      "state": "open",
-      "fixedIn": null,
+      "state": "fixed",
+      "fixedIn": 3,
       "reopened": 0,
       "reason": "El owner quiere que abrir la app desde su icono la deje donde estaba: un enlace sin hash solo trae la ventana al frente, sin moverla ni tocar el historial",
       "score": null,
@@ -185,12 +201,12 @@
       "origin": "introduced",
       "round": 2,
       "sha": "046f262297ed93db56c5d4866e2062452ebfeb82",
-      "state": "open",
+      "state": "dropped",
       "fixedIn": null,
       "reopened": 0,
       "reason": null,
-      "score": null,
-      "scoreReason": null,
+      "score": 2,
+      "scoreReason": "Only affects the log message, and only when something that is not an Error is thrown from a key's draw; a one-line fix that is not worth a work item.",
       "followUp": null
     },
     {
@@ -204,12 +220,31 @@
       "origin": "introduced",
       "round": 2,
       "sha": "046f262297ed93db56c5d4866e2062452ebfeb82",
-      "state": "open",
+      "state": "dropped",
       "fixedIn": null,
       "reopened": 0,
       "reason": null,
       "score": null,
       "scoreReason": null,
+      "followUp": null
+    },
+    {
+      "line": 35,
+      "category": "process",
+      "id": "R3-01",
+      "severity": "SUGGESTION",
+      "path": "openspec/changes/stream-deck-plugin/specs/app-launch/spec.md",
+      "symbol": null,
+      "title": "The icon scenario is not in the owner's check on the Mac (task 14.2) nor in the PR's test plan",
+      "origin": "introduced",
+      "round": 3,
+      "sha": "b0513320eacecb78cc08a30c32e20e44d43ce1da",
+      "state": "open",
+      "fixedIn": null,
+      "reopened": 0,
+      "reason": null,
+      "score": 5,
+      "scoreReason": "Valid: task 14.2 lists the link capturing but not the new «Opening the app from its icon keeps its place». Adding it is a one-line tasks.md change that belongs to this pull request's human review, not a separate item.",
       "followUp": null
     }
   ],

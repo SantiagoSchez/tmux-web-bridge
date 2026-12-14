@@ -125,14 +125,18 @@
   - Round on 7671970, recorded with `--source pre-pr`; no QUESTION. One REQUIRED (contract): an older hub's answer without `accounts` made `limitsView` throw and the plugin's process end at the second throw. Fixed through the artifacts (the requirement «The keys keep working with an older hub» and its scenario, D4, task 7.7), implemented with `/opsx:apply`, verified with `/opsx:verify`, committed as 8984d17; the first round on the pull request checks it. Its four suggestions and two nitpicks wait for the evaluator.
 - [x] 11.3 Open the pull request with `/ka:commit --pr`.
   - PR #192: https://github.com/SantiagoSchez/tmux-web-bridge/pull/192
-- [ ] 11.4 Run `/ka:review-pr` in rounds as the bounded review loop says, until `ka review-rounds gate` passes and the pending suggestions have gone through `ka-evaluator`.
+- [x] 11.4 Run `/ka:review-pr` in rounds as the bounded review loop says, until `ka review-rounds gate` passes and the pending suggestions have gone through `ka-evaluator`.
+  - Round 1 (full, 046f262): R1-01 found fixed; one QUESTION (R2-01, the app's icon moved the open window to the list), escalated on the owner's answer and fixed in b051332 (task 5.4). Round 2 (incremental, b051332): R2-01 fixed, no blocker. `ka review-rounds gate`: passed on b051332. `ka-evaluator`: nothing at 8 or more; R1-02, R1-03 and R3-01 at 5, listed in the closing comment of PR #192; R1-04 (3), R2-02 (2) and the nitpicks dropped. R3-01's check added to task 14.2.
 
 ## 12. Feature catalogue
 <!-- ka-step: 7 -->
 
-- [ ] 12.1 Run `/ka:update-features stream-deck-plugin`: the new `stream-deck-plugin` and `app-launch` capabilities, and the `status-api` sections of the two new requirements.
-- [ ] 12.2 Run `ka features-check --strict`; verify the exit code is 0.
-- [ ] 12.3 Commit it with `/ka:commit`.
+- [x] 12.1 Run `/ka:update-features stream-deck-plugin`: the new `stream-deck-plugin` and `app-launch` capabilities, and the `status-api` sections of the two new requirements.
+  - `/ka:update-features stream-deck-plugin`: two sections in «Ruta de estado» (load, limits), the new areas «Plugin de Stream Deck» (14 sections) and «Abrir la app desde fuera» (2), their index lines, and the index line of «Ruta de estado».
+- [x] 12.2 Run `ka features-check --strict`; verify the exit code is 0.
+  - `ka features-check --strict`: in sync, 365 sections, exit 0.
+- [x] 12.3 Commit it with `/ka:commit`.
+  - Committed with the catalogue.
 
 ## 13. E2E pipeline
 <!-- ka-step: 8 -->
@@ -143,7 +147,7 @@
 <!-- ka-step: 9 -->
 
 - [ ] 14.1 Run the before-human-review action `Deploy the branch on the hub` (`ka scope` says whether it applies).
-- [ ] 14.2 Make the branch's `.streamDeckPlugin` reachable from the owner's computer and list what to try on the Mac: install it, set the hub, each key's scenarios, the long press, a revoked token, and the link capturing of «A link opened from outside reuses the installed app's window».
+- [ ] 14.2 Make the branch's `.streamDeckPlugin` reachable from the owner's computer and list what to try on the Mac: install it, set the hub, each key's scenarios, the long press, a revoked token, the link capturing of «A link opened from outside reuses the installed app's window», and opening the app from its icon while its window shows a pane («Opening the app from its icon keeps its place»).
 - [ ] 14.3 Ask the owner, with `AskUserQuestion`, who reviews the pull request, naming any before-human-review action that failed; wait for the approval or record that the owner takes it as good.
 
 ## 15. features-check before the archive
