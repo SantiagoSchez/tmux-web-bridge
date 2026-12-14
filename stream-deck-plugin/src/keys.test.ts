@@ -132,6 +132,12 @@ test('a disconnected machine turns the key red', () => {
   assert.equal(keyText(v), 'mac Sin conexión');
 });
 
+test('a machine the hub is still connecting to says so, without values', () => {
+  const v = machineView(ok({ machines: [machine('mac', [], { status: 'connecting', load: { cpu: 10 } })] }), { host: 'mac' });
+  assert.equal(v.background, COLORS.rest);
+  assert.equal(keyText(v), 'mac Conectando…');
+});
+
 test('a machine key with no machine chosen asks for one, and one the hub no longer has says so', () => {
   assert.equal(keyText(machineView(ok(), {})), 'Elige una máquina');
   assert.equal(keyText(machineView(ok(), { host: 'old-box' })), 'old-box Sin máquina');

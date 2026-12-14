@@ -61,7 +61,7 @@ The plugin's UUID is `dev.twb.status`, its folder `dev.twb.status.sdPlugin`, and
 
 ### D4. One poller for every key, at 1 Hz, only while a key is visible
 
-A single `Poller` in the plugin counts the visible keys of every action (`onWillAppear` / `onWillDisappear`) and runs a 1 s timer only while the count is above zero; it sends one request at a time (a request still in flight skips the tick) with a 4 s timeout. Its state is a pure reducer, `next(state, event, now)`, over the events `answer(status)`, `unauthorized`, `failed` and `unset`, giving one of `unset`, `unauthorized`, `offline` (no good answer for 5 s, so a single lost request does not flash the keys) or `ok(status)`. After each change it re-renders every visible key. A change of the global settings resets it and polls at once.
+A single `Poller` in the plugin counts the visible keys of every action (`onWillAppear` / `onWillDisappear`) and runs a 1 s timer only while the count is above zero; it sends one request at a time (a request still in flight skips the tick) with a 4 s timeout. Its state is pure (`poll.ts`): `startPoll(configured, now)` gives `unset` without an address or a token and `connecting` with them, and the reducer `nextPoll(poll, event, now)`, over the events `answer(status)`, `unauthorized` and `failed`, gives `unauthorized`, `offline` (no good answer for 5 s, so a single lost request does not flash the keys) or `ok(status)`. After each change it re-renders every visible key. A change of the global settings resets it and polls at once.
 
 ### D5. What a key shows is a pure view, drawn as SVG
 

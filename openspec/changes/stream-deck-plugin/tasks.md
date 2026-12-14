@@ -115,7 +115,8 @@
 ## 11. Review loop
 <!-- ka-step: 6 -->
 
-- [ ] 11.1 Run `/opsx:verify` and fix what it reports through the artifacts.
+- [x] 11.1 Run `/opsx:verify` and fix what it reports through the artifacts.
+  - No critical issue. D4 named the reducer `next(state, event, now)` with an `unset` event: it now says `startPoll` gives `unset` or `connecting` and `nextPoll` takes `answer`, `unauthorized` and `failed`. The machine key on a machine still `connecting` had no test: `keys.test.ts` has one, seen failing without that branch. Left for the Mac (step 9): the global settings set from one key, the two `app-launch` scenarios in Chrome, and the release scenario at the next release. The «wrong account» scenario of `status-api` rests on `hostView` (tested in `limits-check.test.ts`) and the route passing `treeView(check)`, checked by reading `index.ts` and by the boot smoke test of group 4.
 - [ ] 11.2 Run `/ka:adversarial-review stream-deck-plugin`: it applies because the change has a spec delta. Record it with `ka review-rounds record <file> --source pre-pr`, ask its QUESTION findings, and fix its blockers through the artifacts, `/opsx:apply`, `/opsx:verify` and `/ka:commit`.
 - [ ] 11.3 Open the pull request with `/ka:commit --pr`.
 - [ ] 11.4 Run `/ka:review-pr` in rounds as the bounded review loop says, until `ka review-rounds gate` passes and the pending suggestions have gone through `ka-evaluator`.
