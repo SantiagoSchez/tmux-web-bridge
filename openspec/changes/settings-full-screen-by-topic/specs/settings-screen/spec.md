@@ -68,13 +68,25 @@ On a phone, «Ajustes» SHALL take the whole screen, with no grip and no drag do
 
 ### Requirement: A page splits this device's settings from every device's
 
-A section that holds settings of this device and settings of every device SHALL show them under two labels, «En este dispositivo» first and «En todos los dispositivos» after. A section whose settings all apply to every device SHALL say so once at its top.
+A section that holds settings of this device and settings of every device SHALL show them under two labels, «En este dispositivo» first and «En todos los dispositivos» after. A section of switches and choices that all apply to every device («Teclas», «Claude Code», «Dictado», «Acerca de twb») SHALL show «En todos los dispositivos» once at its top. A section that lists what the hub keeps (machines, folders, automations, the connectors' accounts and tokens, the login) SHALL show no label.
 
 #### Scenario: The appearance section
 
 - **GIVEN** «Ajustes» open
 - **WHEN** the owner opens «Apariencia»
 - **THEN** the theme and the list view show under «En este dispositivo», and one-window spaces in one row and the machines' load under «En todos los dispositivos»
+
+#### Scenario: A section of every device
+
+- **GIVEN** «Ajustes» open
+- **WHEN** the owner opens «Claude Code»
+- **THEN** «En todos los dispositivos» shows once above its first card, and «En este dispositivo» does not show
+
+#### Scenario: A section of the hub's things
+
+- **GIVEN** «Ajustes» open
+- **WHEN** the owner opens «Máquinas»
+- **THEN** no label of devices shows
 
 ### Requirement: Each setting is a card
 

@@ -80,7 +80,8 @@
 ## 9. Review loop
 <!-- ka-step: 6 -->
 
-- [ ] 9.1 Run `/opsx:verify` and fix what it reports through the artifacts.
+- [x] 9.1 Run `/opsx:verify` and fix what it reports through the artifacts.
+  - At 0265007: tasks 27/38 (the rest are steps 6 to 10); every ADDED and MODIFIED requirement found in the code, both renames kept. Two warnings, fixed in the artifacts: D5 named `--mantle` and a «Vale para todos los dispositivos.» line where the code has `--crust` and the «En todos los dispositivos» label, and the requirement «A page splits this device's settings from every device's» asked for a label in every all-device section, which the sections that list the hub's things (machines, folders, automations, connectors, login) do not show; it now names both kinds, with a scenario each. The UI scenarios are checked by hand (the web layer has no test runner, 5.6); `sectionValue` and `settingsBlocks` by `server/src/settings-sections.test.ts`.
 - [ ] 9.2 Run `/ka:adversarial-review settings-full-screen-by-topic`: it applies because the change has a spec delta. Record it with `ka review-rounds record <file> --source pre-pr`, ask its QUESTION findings, and fix its blockers through the artifacts, `/opsx:apply`, `/opsx:verify` and `/ka:commit`.
 - [ ] 9.3 Open the pull request with `/ka:commit --pr`.
 - [ ] 9.4 Run `/ka:review-pr` in rounds as the bounded review loop says, until `ka review-rounds gate` passes and the pending suggestions have gone through `ka-evaluator`.
