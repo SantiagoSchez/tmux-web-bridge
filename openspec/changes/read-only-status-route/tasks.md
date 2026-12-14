@@ -103,7 +103,8 @@
 - [x] 10.2 Run `/ka:adversarial-review read-only-status-route`: it applies because the change has a spec delta. Record it with `ka review-rounds record <file> --source pre-pr`, ask its QUESTION findings, and fix its blockers through the artifacts, `/opsx:apply`, `/opsx:verify` and `/ka:commit`.
   - Round recorded (`--source pre-pr`) on `d2f3c09`: no CRITICAL, REQUIRED or QUESTION. R1-01 (the status branch of the `onRequest` hook has no automated test) and R1-02 (the pane order is a second copy of the comparator of `pending`) wait for the evaluator; the NITPICK on D7 (the example carries the new token) is fixed in design.md.
 - [x] 10.3 Open the pull request with `/ka:commit --pr`: PR #187.
-- [ ] 10.4 Run `/ka:review-pr` in rounds as the bounded review loop says, until `ka review-rounds gate` passes and the pending suggestions have gone through `ka-evaluator`.
+- [x] 10.4 Run `/ka:review-pr` in rounds as the bounded review loop says, until `ka review-rounds gate` passes and the pending suggestions have gone through `ka-evaluator`.
+  - Three rounds on PR #187: round 1 (full, `45fb27e`) and round 3 (final, `61a8565`) approved; round 2 (`b23de37`) raised R3-01, design.md D4 against the code, fixed in `61a8565` and verified by round 3. `ka review-rounds gate`: passed on `61a8565`. `ka-evaluator`: R1-01 scored 5 (listed in the final review comment), R1-02 scored 4 (dropped, and its design line corrected).
 
 ## 11. Feature catalogue
 <!-- ka-step: 7 -->
