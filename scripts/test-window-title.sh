@@ -37,6 +37,9 @@ T="$(mktemp -d /tmp/twbwt.XXXXXX)"
 # ------------------------------------------------------------ aislamiento
 export HOME="$T/home" TMUX_TMPDIR="$T/tmux" XDG_CONFIG_HOME="$T/config"
 unset TMUX TMUX_PANE
+# The default socket of the test's own TMUX_TMPDIR (where the sentinel lives): always through
+# env -u TMUX -u TMUX_PANE, since a tmux with TMUX set uses that socket and ignores TMUX_TMPDIR.
+tmd() { env -u TMUX -u TMUX_PANE tmux "$@"; }
 SOCKET=twbwt
 tm() { tmux -L "$SOCKET" -f /dev/null "$@"; }
 PIDS=()
@@ -44,7 +47,7 @@ PIDS=()
 cleanup() {
     if [ "${TMUX_TMPDIR:-}" = "$T/tmux" ]; then
         tm kill-server 2>/dev/null || true
-        tmux kill-server 2>/dev/null || true
+        tmd kill-server 2>/dev/null || true
     fi
     for pid in "${PIDS[@]}"; do kill "$pid" 2>/dev/null || true; done
     # Los sleep que mantenían abierta la entrada de cada cliente (hijos de este script).
@@ -57,7 +60,7 @@ mkdir -p "$HOME" "$TMUX_TMPDIR" "$XDG_CONFIG_HOME/tmux-web-bridge" "$T/bin"
 : > "$T/hub.log"
 
 # Un tmux en el socket por defecto (también aislado): el script no debe tocarlo.
-tmux -f /dev/null new-session -d -s centinela
+tmd -f /dev/null new-session -d -s centinela
 
 # ------------------------------------------------------------ hub falso
 # Guarda cada cuerpo en hub.log y su cabecera Authorization en hub.auth. A un task-done
@@ -626,7 +629,7 @@ expect "…no se pide título" "$PROMPT_OUT|" '^[|]$'
 
 echo "El tmux del socket por defecto"
 expect "…sigue con su sesión y sin iconos del kit" \
-    "$(tmux list-sessions -F '#{session_name}' 2>/dev/null)|$(tmux show-options -p -t centinela -qv @pane_icon 2>/dev/null)" '^centinela[|]$'
+    "$(tmd list-sessions -F '#{session_name}' 2>/dev/null)|$(tmd show-options -p -t centinela -qv @pane_icon 2>/dev/null)" '^centinela[|]$'
 
 echo
 if [ "$FAILS" = 0 ]; then echo "Todo bien."; else echo "$FAILS comprobaciones fallidas (KEEP=1 para conservar $T)."; exit 1; fi

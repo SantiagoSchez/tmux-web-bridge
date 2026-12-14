@@ -15,6 +15,7 @@ To know whether a Claude is waiting for the owner, the panel has to be open, or 
 - A read-only status token, separate from the extension's: it opens `GET /api/status` and nothing else, and the extension's token does not open the status route. The hub keeps only its SHA-256 hash, in a file of `dataDir` written with mode 0600.
 - A new Settings tab, «Estado», to generate the token (shown once; generating another invalidates the previous one) and revoke it at once, as Settings › Extensión does for the extension's token. It also shows the route's address and an example request.
 - The token store of the extension becomes a store any bearer token can use, so both tokens share one implementation.
+- Added on the owner's request: the rule on isolating tmux in tests and manual checks (every call, the closing `kill-server` included, names its socket with `-S` or runs under `env -u TMUX -u TMUX_PANE`; `TMUX_TMPDIR` alone isolates nothing), in the standards and `AGENTS.md`, and the host-kit test scripts reach their sentinel tmux that way.
 
 ## Capabilities
 
@@ -28,7 +29,7 @@ None. The extension's token keeps its behaviour; only its implementation is shar
 
 ## Impact
 
-- Layers: `server` (the route, its authentication in the `onRequest` hook, the status report, the token store, the shared types in `shared/`) and `web` (the «Estado» tab of Settings, and the hash link moved to `shared/` so the hub and the panel build it the same way). No change to `browser-extension` or `host-kit`. No external service.
+- Layers: `server` (the route, its authentication in the `onRequest` hook, the status report, the token store, the shared types in `shared/`), `web` (the «Estado» tab of Settings, and the hash link moved to `shared/` so the hub and the panel build it the same way) and `host-kit` (only its test scripts' tmux calls). `browser-extension` changes only in its README (a stale path). No external service.
 - Contracts:
   - New HTTP endpoints: `GET /api/status` (and its `OPTIONS` preflight), and, for the panel, `GET /api/status-token`, `POST /api/status-token` and `POST /api/status-token/revoke`.
   - New shared types in `shared/types.ts` for the status report and the status token's info; `ExtTokenInfo` becomes a type shared by both tokens.

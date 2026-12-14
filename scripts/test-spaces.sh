@@ -27,6 +27,9 @@ T="$(mktemp -d /tmp/twbsp.XXXXXX)"
 # ------------------------------------------------------------ aislamiento
 export HOME="$T/home" TMUX_TMPDIR="$T/tmux" XDG_DATA_HOME="$T/data"
 unset TMUX TMUX_PANE
+# The default socket of the test's own TMUX_TMPDIR (where the sentinel lives): always through
+# env -u TMUX -u TMUX_PANE, since a tmux with TMUX set uses that socket and ignores TMUX_TMPDIR.
+tmd() { env -u TMUX -u TMUX_PANE tmux "$@"; }
 SOCKET=twbsp
 tm() { tmux -L "$SOCKET" -f /dev/null "$@"; }
 PIDS=()
@@ -34,7 +37,7 @@ PIDS=()
 cleanup() {
     if [ "${TMUX_TMPDIR:-}" = "$T/tmux" ]; then
         tm kill-server 2>/dev/null || true
-        tmux kill-server 2>/dev/null || true
+        tmd kill-server 2>/dev/null || true
     fi
     for pid in "${PIDS[@]}"; do kill "$pid" 2>/dev/null || true; done
     pkill -P $$ -x sleep 2>/dev/null || true
@@ -44,7 +47,7 @@ trap cleanup EXIT
 mkdir -p "$HOME" "$TMUX_TMPDIR" "$T/resurrect"
 
 # Un tmux en el socket por defecto (también aislado): el script no debe tocarlo.
-tmux -f /dev/null new-session -d -s centinela
+tmd -f /dev/null new-session -d -s centinela
 
 FAILS=0
 ok() { printf '\033[32m✓\033[0m %s\n' "$1"; }
@@ -133,7 +136,7 @@ expect "…y el nombre puesto a mano, fijado y como tuyo" \
 
 echo "El tmux del socket por defecto"
 expect "…sigue con su sesión y sin número de espacio" \
-    "$(tmux list-sessions -F '#{session_name}|#{@space_num}' 2>/dev/null)" '^centinela[|]$'
+    "$(tmd list-sessions -F '#{session_name}|#{@space_num}' 2>/dev/null)" '^centinela[|]$'
 
 echo
 if [ "$FAILS" = 0 ]; then echo "Todo bien."; else echo "$FAILS comprobaciones fallidas (KEEP=1 para conservar $T)."; exit 1; fi

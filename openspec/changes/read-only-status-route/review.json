@@ -1,0 +1,88 @@
+{
+  "version": 1,
+  "pr": null,
+  "budget": {
+    "maxRounds": 3,
+    "extensions": [],
+    "resets": []
+  },
+  "rounds": [
+    {
+      "n": 1,
+      "budgetRound": null,
+      "mode": "full",
+      "sha": "d2f3c09200e5425d2ffe530275e81bc9524589f9",
+      "counted": false,
+      "source": "pre-pr",
+      "at": "2026-12-14T12:59:09.129Z",
+      "counts": {
+        "critical": 0,
+        "required": 0,
+        "suggestion": 2,
+        "question": 0,
+        "nitpick": 1
+      }
+    }
+  ],
+  "findings": [
+    {
+      "id": "R1-01",
+      "severity": "SUGGESTION",
+      "path": "server/src/index.ts",
+      "symbol": "onRequest",
+      "line": 214,
+      "title": "The status branch of the onRequest hook (which store checks the status scope, the OPTIONS exemption, the 401 with CORS) has no automated test; its spec scenarios rest on manual curl checks",
+      "origin": "introduced",
+      "category": "tests",
+      "round": 1,
+      "sha": "d2f3c09200e5425d2ffe530275e81bc9524589f9",
+      "state": "open",
+      "fixedIn": null,
+      "reopened": 0,
+      "reason": null,
+      "score": null,
+      "scoreReason": null,
+      "followUp": null
+    },
+    {
+      "id": "R1-02",
+      "severity": "SUGGESTION",
+      "path": "server/src/status.ts",
+      "symbol": "machinePanes",
+      "line": 36,
+      "title": "The pane order is a second copy of the comparator of pending in web/src/state.ts, while design.md's goal says the hub and the panel compute it with the same code",
+      "origin": "introduced",
+      "category": "architecture",
+      "round": 1,
+      "sha": "d2f3c09200e5425d2ffe530275e81bc9524589f9",
+      "state": "open",
+      "fixedIn": null,
+      "reopened": 0,
+      "reason": null,
+      "score": null,
+      "scoreReason": null,
+      "followUp": null
+    },
+    {
+      "id": "R1-03",
+      "severity": "NITPICK",
+      "path": "openspec/changes/read-only-status-route/design.md",
+      "symbol": null,
+      "line": 108,
+      "title": "D7 describes the example request with a <token> placeholder, while StatusToken.tsx embeds the new token itself",
+      "origin": "introduced",
+      "category": "artifacts",
+      "round": 1,
+      "sha": "d2f3c09200e5425d2ffe530275e81bc9524589f9",
+      "state": "open",
+      "fixedIn": null,
+      "reopened": 0,
+      "reason": null,
+      "score": null,
+      "scoreReason": null,
+      "followUp": null
+    }
+  ],
+  "escapes": [],
+  "outcome": null
+}

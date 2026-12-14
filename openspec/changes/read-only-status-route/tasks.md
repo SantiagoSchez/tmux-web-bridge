@@ -62,58 +62,71 @@
 - [x] 6.4 Run `pnpm --filter web typecheck` and `pnpm --filter server test`; commit the group with `/ka:commit`.
   - Both typechecks clean; `pnpm --filter server test`: the same 38 failures as `origin/master` (see 3.5), no other.
 
-## 7. Run tests, typecheck and lint
+## 7. Isolating tmux in tests and manual checks
+<!-- Added on the owner's request after the teardown of the manual check of 5.4 ran `TMUX_TMPDIR=… tmux kill-server` with the session's TMUX inherited and closed the owner's real tmux server. -->
+
+- [x] 7.1 Audit every test and script that starts tmux for a call that relies on `TMUX_TMPDIR` alone with `TMUX` inherited, and fix what does.
+  - `server/src/*.test.ts` (`host-refresh`, `host-offline`, `host-path`, `paste`, `live-dictation`, `reorder`): their wrapper unsets `TMUX` and `TMUX_PANE` and every call carries `-S`: up to date. `worktree-base.test.ts` and `kit.test.ts` start no tmux.
+  - `scripts/test-spaces.sh`, `scripts/test-kit-update.sh`, `scripts/test-window-title.sh`: they unset `TMUX` at their top, but reached the default socket of their own `TMUX_TMPDIR` (the sentinel, and the `kill-server` of the cleanup) with a bare `tmux`, guarded only by a `TMUX_TMPDIR` check. Those calls now go through `tmd`, which runs `env -u TMUX -u TMUX_PANE tmux`. `scripts/test-statusline.sh` starts no tmux.
+  - Run under `env -u TMUX -u TMUX_PANE`: the four host-kit scripts pass («Todo bien.»), the sentinel checks included.
+- [x] 7.2 Write the rule with `/ka:update-docs`: every tmux call, the closing `kill-server` included, names its socket with `-S <path>` or runs under `env -u TMUX -u TMUX_PANE`, never `TMUX_TMPDIR` alone.
+  - `docs/dev-standards/host-kit-standards.md` «Testing», `docs/dev-standards/server-standards.md` «Testing» (the wrapper of a manual check and the commands run by hand on its tmux), `docs/dev-standards/testing-standards.md` «Tests that touch the environment» (the rule, and the hub's wrapper unsets `TMUX`), and the `AGENTS.md` «Always in view» line. `ka docs-check`: no dead reference.
+- [x] 7.3 Run the host-kit layer's test command under `env -u TMUX -u TMUX_PANE` and commit the group with `/ka:commit`.
+  - `scripts/test-kit-update.sh && scripts/test-window-title.sh && scripts/test-spaces.sh && scripts/test-statusline.sh` under `env -u TMUX -u TMUX_PANE`: exit 0, «Todo bien.»; «El tmux por defecto no se ha tocado» and both «El tmux del socket por defecto» checks pass.
+
+## 8. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
 
-- [x] 7.1 Run `pnpm --filter server test`, `pnpm --filter server typecheck` and `pnpm --filter web typecheck`; verify they pass. The branch changes neither `browser-extension/**` nor `host-kit/**`: their commands do not apply.
+- [x] 8.1 Run `pnpm --filter server test`, `pnpm --filter server typecheck` and `pnpm --filter web typecheck`; verify they pass. The branch changes neither `browser-extension/**` nor `host-kit/**`: their commands do not apply.
   - Both typechecks clean. `pnpm --filter server test`: 971 pass, 38 fail; the 38 are the same tests that fail on `origin/master` on this machine (see 3.5), none touched by this change.
-- [x] 7.2 Run `ka features-check`, `ka docs-check` and `pnpm boundaries`; verify they pass, and report any `ka scope` says does not apply.
-  - Run after group 8: `ka scope` says all three apply. `ka features-check`: passes, with the 8 sections of `status-api` pending for step 7. `ka docs-check`: no dead reference (the first run found two references to the removed `server/src/ext.ts`, fixed in 8.1). `pnpm boundaries`: exit 0, with dependency-cruiser's warning that it does not support the installed TypeScript 7.0. The branch now also changes `browser-extension/README.md` (8.1): `pnpm --filter browser-extension test` 23 pass, 0 fail, and its typecheck is clean.
+- [x] 8.2 Run `ka features-check`, `ka docs-check` and `pnpm boundaries`; verify they pass, and report any `ka scope` says does not apply.
+  - Run after group 8: `ka scope` says all three apply. `ka features-check`: passes, with the 8 sections of `status-api` pending for step 7. `ka docs-check`: no dead reference (the first run found two references to the removed `server/src/ext.ts`, fixed in 9.1). `pnpm boundaries`: exit 0, with dependency-cruiser's warning that it does not support the installed TypeScript 7.0. The branch now also changes `browser-extension/README.md` (9.1): `pnpm --filter browser-extension test` 23 pass, 0 fail, and its typecheck is clean.
 
-## 8. Documentation and changelog
+## 9. Documentation and changelog
 <!-- ka-step: 5 -->
 
-- [x] 8.1 Run `/ka:update-docs`: `server-standards.md` («Structure»: `status-token.json` in the `dataDir` list; «Conventions»: `/api/status` only takes the status token, from any origin, and its answer `HubStatus` is a contract with programs outside the repository; «Common workflows»: a new bearer token is a `BearerTokenStore` and a case of `bearerScope`), `web-standards.md` if it names `windowHref` or `PRIO` where they no longer live, and `README.md` (the status route among the features, how to make its token in Ajustes › Estado, and in the security section that it reads only and keeps its hash in `status-token.json` with mode 600).
+- [x] 9.1 Run `/ka:update-docs`: `server-standards.md` («Structure»: `status-token.json` in the `dataDir` list; «Conventions»: `/api/status` only takes the status token, from any origin, and its answer `HubStatus` is a contract with programs outside the repository; «Common workflows»: a new bearer token is a `BearerTokenStore` and a case of `bearerScope`), `web-standards.md` if it names `windowHref` or `PRIO` where they no longer live, and `README.md` (the status route among the features, how to make its token in Ajustes › Estado, and in the security section that it reads only and keeps its hash in `status-token.json` with mode 600).
   - `docs/dev-standards/server-standards.md`: «Structure» (`status-token.json` in the `dataDir` list), «Conventions» (`GET /api/status` and its token in the authentication rule, `bearerScope()`), «Common workflows» (a change to `HubStatus`; a new bearer token; the `Ext*` recipe without `server/src/ext.ts`).
   - `docs/dev-standards/browser-extension-standards.md`: the token store is `server/src/bearer-token.ts`.
   - `docs/dev-standards/web-standards.md`: «Conventions» (the hash link is built with `windowHref()` of `shared/panel-links.ts`; `PRIO` lives in `shared/window-details.ts`).
   - `README.md`: the feature bullet «Ruta de estado para indicadores externos», «Seguridad» (what the status token opens and where its hash lives), and a new section «Ruta de estado» with the answer and its fields.
   - `browser-extension/README.md`: the server's `Ext*` types are used in `server/src/index.ts`, no longer `server/src/ext.ts`.
-- [x] 8.2 Add the changelog entry with `/ka:changelog` (new endpoint, new flow in Settings), referring to Issue #186.
+- [x] 9.2 Add the changelog entry with `/ka:changelog` (new endpoint, new flow in Settings), referring to Issue #186.
   - `changelogs/unreleased/20261214T125410152-feature-186-ruta-de-estado-solo-lectura-indicadores-externos.json`: `added`, scope `server`, Issue #186.
-- [x] 8.3 Commit the group with `/ka:commit` once `ka docs-check` passes.
+- [x] 9.3 Commit the group with `/ka:commit` once `ka docs-check` passes.
 
-## 9. Review loop
+## 10. Review loop
 <!-- ka-step: 6 -->
 
-- [x] 9.1 Run `/opsx:verify` and fix what it reports through the artifacts.
+- [x] 10.1 Run `/opsx:verify` and fix what it reports through the artifacts.
   - Outcome: the 8 ADDED requirements map to code (`server/src/status.ts`, `server/src/auth.ts` `bearerScope`, `server/src/bearer-token.ts`, the hook and routes in `server/src/index.ts`, `web/src/components/TokenSettings.tsx` and `StatusToken.tsx`). The scenarios of the report and the token store are covered by `status.test.ts` and `bearer-token.test.ts`, the token scope by `auth.test.ts`; the route-level ones (401s, CORS, the preflight, a token on another route, the restart) by the `curl` checks of 5.5 and the restart of 6.3, as the layer keeps route handlers untested; Settings › Estado by the browser check of 6.3. Fixed through the artifacts: design D4 now names the copy of `PRIO` in `server/src/host.ts`, and D7 the `ExtTokenSettings` and `StatusTokenSettings` wrappers. Tasks of steps 6 to 10 remain, as expected at this point.
-- [ ] 9.2 Run `/ka:adversarial-review read-only-status-route`: it applies because the change has a spec delta. Record it with `ka review-rounds record <file> --source pre-pr`, ask its QUESTION findings, and fix its blockers through the artifacts, `/opsx:apply`, `/opsx:verify` and `/ka:commit`.
-- [ ] 9.3 Open the pull request with `/ka:commit --pr`.
-- [ ] 9.4 Run `/ka:review-pr` in rounds as the bounded review loop says, until `ka review-rounds gate` passes and the pending suggestions have gone through `ka-evaluator`.
+- [x] 10.2 Run `/ka:adversarial-review read-only-status-route`: it applies because the change has a spec delta. Record it with `ka review-rounds record <file> --source pre-pr`, ask its QUESTION findings, and fix its blockers through the artifacts, `/opsx:apply`, `/opsx:verify` and `/ka:commit`.
+  - Round recorded (`--source pre-pr`) on `d2f3c09`: no CRITICAL, REQUIRED or QUESTION. R1-01 (the status branch of the `onRequest` hook has no automated test) and R1-02 (the pane order is a second copy of the comparator of `pending`) wait for the evaluator; the NITPICK on D7 (the example carries the new token) is fixed in design.md.
+- [ ] 10.3 Open the pull request with `/ka:commit --pr`.
+- [ ] 10.4 Run `/ka:review-pr` in rounds as the bounded review loop says, until `ka review-rounds gate` passes and the pending suggestions have gone through `ka-evaluator`.
 
-## 10. Feature catalogue
+## 11. Feature catalogue
 <!-- ka-step: 7 -->
 
-- [ ] 10.1 Run `/ka:update-features read-only-status-route` for the new `status-api` capability in `docs/FEATURES.md`.
-- [ ] 10.2 Run `ka features-check --strict`; verify the exit code is 0.
-- [ ] 10.3 Commit it with `/ka:commit`.
+- [ ] 11.1 Run `/ka:update-features read-only-status-route` for the new `status-api` capability in `docs/FEATURES.md`.
+- [ ] 11.2 Run `ka features-check --strict`; verify the exit code is 0.
+- [ ] 11.3 Commit it with `/ka:commit`.
 
-## 11. E2E pipeline
+## 12. E2E pipeline
 <!-- ka-step: 8 -->
 
-- [ ] 11.1 The project has no E2E suite; this step does not apply.
+- [ ] 12.1 The project has no E2E suite; this step does not apply.
 
-## 12. Human review
+## 13. Human review
 <!-- ka-step: 9 -->
 
-- [ ] 12.1 Run the before-human-review action `Deploy the branch on the hub` (`ka scope` says whether it applies).
-- [ ] 12.2 Ask the owner, with `AskUserQuestion`, who reviews the pull request, naming any before-human-review action that failed; wait for the approval or record that the owner takes it as good.
+- [ ] 13.1 Run the before-human-review action `Deploy the branch on the hub` (`ka scope` says whether it applies).
+- [ ] 13.2 Ask the owner, with `AskUserQuestion`, who reviews the pull request, naming any before-human-review action that failed; wait for the approval or record that the owner takes it as good.
 
-## 13. features-check before the archive
+## 14. features-check before the archive
 <!-- ka-step: 10 -->
 
-- [ ] 13.1 Run `ka features-check --strict` as the last task before `/opsx:archive`; verify the exit code is 0.
+- [ ] 14.1 Run `ka features-check --strict` as the last task before `/opsx:archive`; verify the exit code is 0.
 
 ## Workflow follow-up
 
