@@ -34,7 +34,7 @@ Las funcionalidades del producto tal y como las ven sus usuarios y el equipo de 
 - [Tareas desde issues de GitHub](#tareas-desde-issues-de-github): la cuenta de GitHub del panel, el prompt, los nombres y el renombrado de la ventana de la tarea de un issue, y lo que el panel hace en el issue al lanzarla y al terminarla.
 - [Diálogo de la extensión de Trello](#diálogo-de-la-extensión-de-trello): por qué lo que escribes en el diálogo de la extensión no dispara los atajos de Trello.
 - [Extensión de twb](#extensión-de-twb): la extensión de Chrome que añade tareas al tablero desde Trello y GitHub, dónde pone sus botones, qué recuerda y cómo llega a cada máquina.
-- [Ruta de estado](#ruta-de-estado): la dirección de solo lectura que dice a un programa de fuera del panel (una botonera, un widget, un atajo) qué Claude te espera en cada máquina, con su propio token, y la pestaña de Ajustes que lo genera y lo revoca.
+- [Ruta de estado](#ruta-de-estado): la dirección de solo lectura que dice a un programa de fuera del panel (una botonera, un widget, un atajo) qué Claude te espera en cada máquina, con su propio token, y la sección de Ajustes que lo genera y lo revoca.
 - [Mensajes programados](#mensajes-programados): prompts que el servidor central lanza una sola vez, a la hora elegida, para gastar el límite que sobra.
 - [Cambio automático de cuenta](#cambio-automático-de-cuenta): cuándo y a qué cuenta pasa el servidor central una máquina que se acerca al límite de 5 horas o al semanal, y cómo lo avisa.
 - [Vistas de la barra](#vistas-de-la-barra): el botón «Tareas» y el menú «Más vistas» de la barra de la lista, con la vista de ventanas y «Actividad», y el ancho común de sus botones.
@@ -54,6 +54,7 @@ Las funcionalidades del producto tal y como las ven sus usuarios y el equipo de 
 - [Versión del servidor central](#versión-del-servidor-central): la rama que ejecuta el servidor central, al pie de la lista lateral, cuando no viene de una release.
 - [Versión del panel](#versión-del-panel): cómo se mantiene cada dispositivo, también la app instalada en el móvil, en la versión del panel que sirve el servidor central, y cuándo se recarga solo sin hacerte perder nada.
 - [Título de las ventanas](#título-de-las-ventanas): el título que Claude pone a su ventana con el primer prompt de una sesión nueva, qué nombres no se tocan, cómo se hace tuyo y el interruptor que lo apaga.
+- [Ajustes](#ajustes): cómo se abren los ajustes en el móvil y en el ordenador, sus secciones por temas, qué ajuste está en cada una y qué vale para este dispositivo o para todos.
 
 ## Terminal
 
@@ -751,9 +752,9 @@ En la franja de límites, cada cuenta muestra junto a su nombre y su plan cuánt
 El menú de una cuenta tiene «Añadir una sesión de esta cuenta», que abre el login de Claude con el correo de esa cuenta. La sesión se suma a la misma fila de la franja, que no se duplica, y su número sube en uno. Si se entra con otra cuenta, la sesión se guarda en la suya, ninguna máquina cambia de cuenta y el panel avisa de que era de otra. Cuando ya no queda ningún login de la cuenta que funcione, el menú ofrece en su lugar «Iniciar sesión otra vez». Desde el menú de una cuenta no se añade otra cuenta distinta.
 
 ### Añadir una cuenta nueva
-<!-- capability: claude-accounts; requirement: a-new-account-is-added-from-ajustes-maquinas -->
+<!-- capability: claude-accounts; requirement: a-new-account-is-added-from-ajustes-claude-code -->
 
-Una cuenta de Claude nueva se añade en ⚙️ Ajustes › Máquinas, con el botón «Añadir una cuenta de Claude» de la sección «Cambio automático de cuenta», que abre el login de Claude sin pedir ninguna cuenta concreta. Si la cuenta es nueva, el panel avisa de que se ha añadido y aparece en la franja con su sesión libre (`·1`). Si ya la tenía, el panel dice que ha guardado otra sesión suya y la suma a su fila. Ninguna máquina cambia de cuenta. Tocar en la franja una cuenta que solo conoce la status line de una máquina abre ese mismo login.
+Una cuenta de Claude nueva se añade en ⚙️ Ajustes › Claude Code, con el botón «Añadir una cuenta de Claude» de la sección «Cambio automático de cuenta», que abre el login de Claude sin pedir ninguna cuenta concreta. Si la cuenta es nueva, el panel avisa de que se ha añadido y aparece en la franja con su sesión libre (`·1`). Si ya la tenía, el panel dice que ha guardado otra sesión suya y la suma a su fila. Ninguna máquina cambia de cuenta. Tocar en la franja una cuenta que solo conoce la status line de una máquina abre ese mismo login.
 
 ### Quitar una cuenta que se está usando
 <!-- capability: claude-accounts; requirement: an-account-in-use-can-be-removed -->
@@ -1177,9 +1178,9 @@ La ruta se puede leer desde una página de cualquier dirección (un widget servi
 El servidor central no guarda el token, sino su huella (SHA-256) y cuándo se creó, en un fichero de su carpeta de datos que solo puede leer su usuario, aparte del token de la extensión. El token sigue valiendo tras reiniciar el servidor central y nunca aparece en sus registros.
 
 ### Generar y revocar el token
-<!-- capability: status-api; requirement: settings-estado-makes-and-revokes-the-status-token -->
+<!-- capability: status-api; requirement: settings-ruta-de-estado-makes-and-revokes-the-status-token -->
 
-En ⚙️ Ajustes › Estado se ve si hay un token de estado activo y desde cuándo. «Generar token» crea uno y lo enseña una sola vez, con la dirección de la ruta y una petición de ejemplo lista para probar, cada una con su botón de copiar: «Copia el token ahora: no se volverá a mostrar.». Con un token activo, «Generar otro» pide confirmación y deja inválido el anterior, y «Revocar» pide confirmación y cierra la ruta al momento.
+En ⚙️ Ajustes › Ruta de estado se ve si hay un token de estado activo y desde cuándo. «Generar token» crea uno y lo enseña una sola vez, con la dirección de la ruta y una petición de ejemplo lista para probar, cada una con su botón de copiar: «Copia el token ahora: no se volverá a mostrar.». Con un token activo, «Generar otro» pide confirmación y deja inválido el anterior, y «Revocar» pide confirmación y cierra la ruta al momento.
 
 ## Mensajes programados
 
@@ -1243,12 +1244,12 @@ Un mensaje lanzado o fallido se queda en la lista con su resultado durante 7 dí
 ### Un interruptor por máquina
 <!-- capability: account-auto-switch; requirement: the-owner-turns-the-automatic-switch-on-per-machine -->
 
-En Ajustes › Máquinas, la sección «Cambio automático de cuenta» tiene un interruptor por máquina. Todos empiezan apagados, y el servidor central nunca cambia por su cuenta la cuenta de Claude de una máquina con el interruptor apagado. El interruptor se guarda en el servidor central, así que se ve igual desde el móvil y desde el ordenador. Si se quita una máquina del panel, pierde su interruptor: una máquina nueva con el mismo nombre empieza apagada.
+En Ajustes › Claude Code, «Cambio automático de cuenta» tiene un interruptor por máquina. Todos empiezan apagados, y el servidor central nunca cambia por su cuenta la cuenta de Claude de una máquina con el interruptor apagado. El interruptor se guarda en el servidor central, así que se ve igual desde el móvil y desde el ordenador. Si se quita una máquina del panel, pierde su interruptor: una máquina nueva con el mismo nombre empieza apagada.
 
 ### Dos umbrales para todas las máquinas
 <!-- capability: account-auto-switch; requirement: two-thresholds-the-same-for-every-machine -->
 
-La misma sección tiene dos umbrales, comunes a todas las máquinas y dispositivos: uno para el límite de 5 horas y otro para el semanal, el 90 % y el 95 % por defecto. Cada uno es un porcentaje entero del 1 al 100. Un valor fuera de ese rango o con decimales no se guarda: el panel avisa con «Tiene que ser un número entero del 1 al 100.» y deja el anterior. Los umbrales siguen igual después de reiniciar el servidor central.
+«Cambio automático de cuenta» tiene también dos umbrales, comunes a todas las máquinas y dispositivos: uno para el límite de 5 horas y otro para el semanal, el 90 % y el 95 % por defecto. Cada uno es un porcentaje entero del 1 al 100. Un valor fuera de ese rango o con decimales no se guarda: el panel avisa con «Tiene que ser un número entero del 1 al 100.» y deja el anterior. Los umbrales siguen igual después de reiniciar el servidor central.
 
 ### El cambio a una cuenta con margen
 <!-- capability: account-auto-switch; requirement: a-machine-over-a-threshold-switches-to-an-account-with-margin -->
@@ -1550,7 +1551,7 @@ Una máquina sin conexión no se lee: en cuanto el servidor central la pierde, d
 ### Qué valores se ven
 <!-- capability: machine-stats; requirement: the-owner-chooses-which-of-the-load-s-values-show -->
 
-En Ajustes › Máquinas, «Carga de las máquinas» tiene una casilla por valor: «CPU», «Memoria», «Temperatura» y «Disco». Vienen las cuatro marcadas y valen igual para todos los dispositivos; no hay otro interruptor para la carga. Al desmarcar «Temperatura», todos los paneles abiertos pasan de «⧉ 3 · CPU 23 % · Mem 61 % · 54 °C · Disco 72 %» a «⧉ 3 · CPU 23 % · Mem 61 % · Disco 72 %», donde ⧉ es el icono de los espacios.
+En Ajustes › Apariencia, «Carga de las máquinas» tiene una casilla por valor: «CPU», «Memoria», «Temperatura» y «Disco». Vienen las cuatro marcadas y valen igual para todos los dispositivos; no hay otro interruptor para la carga. Al desmarcar «Temperatura», todos los paneles abiertos pasan de «⧉ 3 · CPU 23 % · Mem 61 % · 54 °C · Disco 72 %» a «⧉ 3 · CPU 23 % · Mem 61 % · Disco 72 %», donde ⧉ es el icono de los espacios.
 
 Un servidor central de antes de estos ajustes enseña los cuatro, cada 5 segundos; uno que tenía la carga apagada arranca con las cuatro casillas desmarcadas y no lee ninguna máquina. Un panel que se abre con las cuatro desmarcadas no muestra valores de carga.
 
@@ -1572,7 +1573,7 @@ Al marcar un valor que estaba oculto, el servidor central lee al momento cada m�
 ### Cada cuánto se lee
 <!-- capability: machine-stats; requirement: the-owner-chooses-how-often-the-load-is-read -->
 
-Mientras se muestre al menos un valor de la carga, Ajustes › Máquinas ofrece «Cada cuánto se lee»: 2, 5, 10, 30 o 60 segundos, 5 por defecto. Vale igual para todos los dispositivos. Leer más a menudo tiene la carga más al día, pero es un comando más en cada máquina cada vez.
+Mientras se muestre al menos un valor de la carga, Ajustes › Apariencia ofrece «Cada cuánto se lee»: 2, 5, 10, 30 o 60 segundos, 5 por defecto. Vale igual para todos los dispositivos. Leer más a menudo tiene la carga más al día, pero es un comando más en cada máquina cada vez.
 
 Cualquier otro valor se ignora y el intervalo se queda como estaba. Con las cuatro casillas desmarcadas, la elección no sale.
 
@@ -1955,10 +1956,10 @@ Si renombras una ventana con «Renombrar ventana» del panel o con el comando `r
 
 Si Claude no renombra su ventana tras la instrucción, la ventana conserva su nombre y esa sesión no vuelve a recibir la instrucción. Un renombrado que falla no impide que Claude haga lo que le pediste.
 
-### El interruptor de Ajustes › Máquinas
+### El interruptor de Ajustes › Claude Code
 <!-- capability: window-title; requirement: the-panel-can-turn-the-titles-off-for-every-machine -->
 
-Ajustes › Máquinas tiene el interruptor «Título de las ventanas a partir del primer prompt», encendido de serie, que apaga los títulos en todas las máquinas del panel. Una máquina cuyo tmux se reinicia vuelve a tenerlos apagados en cuanto el panel la lee de nuevo, sin que hagas nada. Una máquina sin panel los tiene encendidos, y una con un kit anterior a esta función no titula ninguna ventana hasta que se actualice.
+Ajustes › Claude Code tiene el interruptor «Título de las ventanas a partir del primer prompt», encendido de serie, que apaga los títulos en todas las máquinas del panel. Una máquina cuyo tmux se reinicia vuelve a tenerlos apagados en cuanto el panel la lee de nuevo, sin que hagas nada. Una máquina sin panel los tiene encendidos, y una con un kit anterior a esta función no titula ninguna ventana hasta que se actualice.
 
 ### El panel no muestra un título generado como un nombre fijado
 <!-- capability: window-title; requirement: the-panel-does-not-show-a-generated-title-as-a-pinned-name -->
@@ -1969,3 +1970,79 @@ La lista, la cabecera de la ventana y la vista de ventanas muestran un título g
 <!-- capability: window-title; requirement: the-kit-allows-claude-to-rename-its-window-without-asking -->
 
 El kit deja que Claude ejecute sin pedir permiso solo la orden de renombrar que da la instrucción, `tmux rename-window -t "$TMUX_PANE" '<título>'`, con un título entre comillas simples sin comillas, `;`, barras inversas ni `#`. Cualquier otra orden, también un renombrado seguido de otra orden de tmux, pasa por los permisos de Claude Code como siempre. El kit no añade ninguna regla a los ajustes de Claude Code al instalarse, actualizarse ni desinstalarse.
+
+## Ajustes
+
+### Pantalla completa en el móvil
+<!-- capability: settings-screen; requirement: the-settings-fill-the-phone-s-screen -->
+
+En el móvil, ⚙️ abre «Ajustes» a pantalla completa, sin asa ni gesto de arrastrar hacia abajo para cerrarlo: arrastrar su parte de arriba no lo cierra. La lista lleva arriba a la izquierda un botón redondo para cerrar y el título grande «Ajustes». Al desplazar la lista hasta que el título grande sale de la pantalla, «Ajustes» pasa en pequeño a la barra de arriba, y el botón de cerrar sigue en su sitio.
+
+### Secciones por temas
+<!-- capability: settings-screen; requirement: the-sections-come-in-blocks-by-topic -->
+
+Las secciones van en cuatro bloques, en este orden:
+
+1. «Apariencia», «Notificaciones», «Atajos», «Teclas».
+2. «Máquinas», «Carpetas», «Claude Code», «Dictado», «Automatizaciones».
+3. «Conectores», el único bloque con título: «Trello», «GitHub», «Extensión», «Ruta de estado».
+4. «Acerca de twb», «Cuenta». «Cuenta» sale solo cuando se entra con contraseña; a un panel abierto desde la red privada, sin contraseña, el último bloque le muestra solo «Acerca de twb».
+
+### Cada ajuste en la sección de su tema
+<!-- capability: settings-screen; requirement: each-section-s-settings-are-in-that-section -->
+
+«Máquinas» tiene solo las máquinas y «Conexión con las máquinas». El resto de ajustes que había allí está en la sección de su tema:
+
+- «Claude Code»: «Cambio automático de cuenta» (con «Añadir una cuenta de Claude»), «Límites en la status line» y «Título de las ventanas a partir del primer prompt».
+- «Apariencia»: el tema, la vista de la lista, los espacios de una ventana en una fila y la carga de las máquinas.
+- «Notificaciones»: las notificaciones de este dispositivo, con «Enviar prueba» y «Silenciar mientras lo uso», y el horario de descanso.
+- «Acerca de twb»: la versión del servidor central, con el enlace a sus notas cuando la release las tiene, y el interruptor «Buscar actualizaciones».
+
+### Este dispositivo y todos los dispositivos
+<!-- capability: settings-screen; requirement: a-page-splits-this-device-s-settings-from-every-device-s -->
+
+Una sección que mezcla ajustes de este dispositivo y de todos los separa con dos rótulos: primero «En este dispositivo» y después «En todos los dispositivos». En «Apariencia», el tema y la vista de la lista van bajo el primero, y los espacios de una ventana y la carga de las máquinas bajo el segundo. Las secciones de interruptores y elecciones que valen para todos («Teclas», «Claude Code», «Dictado», «Acerca de twb») lo dicen una vez arriba, con «En todos los dispositivos». Las que listan lo que guarda el servidor central (las máquinas, las carpetas, las automatizaciones, los conectores, la cuenta) no llevan rótulo.
+
+### Cada ajuste, una tarjeta
+<!-- capability: settings-screen; requirement: each-setting-is-a-card -->
+
+Dentro de una sección, en el móvil y en el ordenador, cada ajuste es una tarjeta redondeada que se distingue del fondo de la página. El nombre y su interruptor, si lo tiene, van en la misma fila, y la explicación debajo del nombre, como en «Límites en la status line».
+
+### El icono y el valor de cada fila
+<!-- capability: settings-screen; requirement: each-row-shows-its-icon-and-a-short-value -->
+
+Cada fila de la lista lleva el icono y el nombre de su sección. Algunas resumen además su valor a la derecha:
+
+| Sección | Valor |
+|---|---|
+| Apariencia | El tema de este dispositivo: «Oscuro», «Claro» o «Sistema» |
+| Máquinas | Cuántas máquinas tiene el servidor central, por ejemplo «3» |
+| Dictado | «Activado» o «Desactivado» |
+| Acerca de twb | La versión del servidor central, por ejemplo «1.42.2», o «Nueva: 1.43.0» si «Buscar actualizaciones» está encendido y ha encontrado una release más nueva |
+
+Las demás filas no muestran valor. Con «Buscar actualizaciones» apagado, «Acerca de twb» enseña la versión aunque la última comprobación hubiera encontrado una más nueva.
+
+### Cada sección, una página en el móvil
+<!-- capability: settings-screen; requirement: a-section-opens-as-a-page-of-its-own-on-the-phone -->
+
+En el móvil, tocar una fila abre su sección en una página a pantalla completa que entra desde la derecha, con un botón redondo para volver arriba a la izquierda y el nombre de la sección como título grande. Al volver, la página sale hacia la derecha y la lista aparece donde estaba: si se había bajado hasta «Dictado», sigue ahí. Si el sistema pide reducir el movimiento, la página aparece y se va sin deslizarse.
+
+### Atrás sale primero de la sección
+<!-- capability: settings-screen; requirement: back-leaves-a-section-before-it-closes-the-settings -->
+
+En el móvil, el botón atrás del teléfono y Escape llevan de la página de una sección a la lista, y «Ajustes» sigue abierto. Solo desde la lista cierran «Ajustes» y dejan ver lo que había debajo. El botón de cerrar de la lista cierra «Ajustes» directamente.
+
+### Los accesos a una sección abren su página
+<!-- capability: settings-screen; requirement: a-way-into-a-section-opens-its-page -->
+
+Los botones de otras partes del panel que llevan a una sección abren su página: el engranaje de «Nuevo espacio» abre «Carpetas», y «Cambiarlo en Atajos», en «Dictado», abre «Atajos». En el móvil, volver desde esa página enseña la lista de secciones.
+
+### Ajustes en el ordenador
+<!-- capability: settings-screen; requirement: the-settings-on-a-computer-keep-the-sections-at-the-side -->
+
+En el ordenador, «Ajustes» sigue siendo una tarjeta ancha: a la izquierda, la columna de secciones con los mismos bloques, el mismo orden y los mismos iconos que la lista del móvil; a la derecha, la sección elegida. Al abrirlo se ve «Apariencia».
+
+### Cerrar sesión pregunta antes
+<!-- capability: settings-screen; requirement: logging-out-from-the-settings-asks-first -->
+
+Cuando se entra con contraseña, «Ajustes» termina con una fila roja «Cerrar sesión»: al final de la lista en el móvil y al pie de la columna en el ordenador. Tocarla pregunta «¿Cerrar sesión en este dispositivo?». Al confirmar, el dispositivo cierra la sesión y muestra la pantalla de entrada; al cancelar, sigue dentro y con «Ajustes» abierto. Sin contraseña, desde la red privada, la fila no sale.

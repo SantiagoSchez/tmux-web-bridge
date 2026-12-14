@@ -76,7 +76,7 @@ export function FolderSettings() {
 
   return (
     <>
-      <p class="settings-scope dim small">
+      <p class="settings-intro dim small">
         Las carpetas que ofrece «Nuevo espacio» en cada máquina. Al elegir una se abre un espacio con su nombre, en esa carpeta y con el comando de la máquina. Con
         «Subcarpetas», la carpeta ofrece cada una de las que tiene dentro, siempre al día, y en ella se pueden crear proyectos nuevos. Se guardan en el servidor
         central.

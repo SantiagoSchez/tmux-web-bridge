@@ -417,7 +417,7 @@ export interface HubSettings {
   githubPromptTemplate: string;
   /** When the hub sends no push notification, for every device. */
   quietHours: QuietHours;
-  /** The automatic account switch: its thresholds and the machines it is on for (Ajustes › Máquinas). */
+  /** The automatic account switch: its thresholds and the machines it is on for (Ajustes › Claude Code). */
   accountRotation: AccountRotationSettings;
   /** The «Tareas» board's limits and its pause. */
   tasks: TaskSettings;
@@ -493,7 +493,7 @@ export type DictateServerMessage =
   | { t: 'done'; text: string; fallback?: DictateFallback }
   | { t: 'error'; error: string };
 
-/** A bearer token of Settings (the extension's, Settings › Extensión, or the status token, Settings › Estado): whether there is one, and since when. */
+/** A bearer token of Settings (the extension's, Settings › Extensión, or the status token, Settings › Ruta de estado): whether there is one, and since when. */
 export interface TokenInfo {
   active: boolean;
   /** Epoch milliseconds. */
@@ -537,7 +537,7 @@ export interface StatusMachine {
 }
 
 /**
- * GET /api/status, the read-only status route (Settings › Estado). Programs outside this
+ * GET /api/status, the read-only status route (Settings › Ruta de estado). Programs outside this
  * repository read it (a button box's script, a desktop widget): a change to these fields
  * breaks them, and needs the owner's go-ahead.
  */

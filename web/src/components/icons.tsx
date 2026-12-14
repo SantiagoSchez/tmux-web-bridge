@@ -341,3 +341,92 @@ export function TypeIcon({ type }: { type: FileType }) {
     </span>
   );
 }
+
+// The sections of «Ajustes», one each (the list on the phone, the column on a computer).
+
+/** A palette: Ajustes › Apariencia. */
+export const IconPalette = () => (
+  <Svg>
+    <path d="M12 3a9 9 0 0 0 0 18c1.1 0 1.8-.8 1.8-1.7 0-.5-.2-.9-.5-1.2-.3-.3-.5-.7-.5-1.2 0-1 .8-1.7 1.8-1.7H16a5 5 0 0 0 5-5c0-4-4-7.2-9-7.2z" />
+    <circle cx="7.5" cy="11.5" r="1" />
+    <circle cx="10.5" cy="7.5" r="1" />
+    <circle cx="15.5" cy="8.5" r="1" />
+  </Svg>
+);
+/** A keyboard: Ajustes › Atajos. */
+export const IconKeyboard = () => (
+  <Svg>
+    <rect x="2.5" y="5.5" width="19" height="13" rx="2" />
+    <path d="M6.5 9.5h.01M10 9.5h.01M14 9.5h.01M17.5 9.5h.01M6.5 13h.01M17.5 13h.01M10 13h4M8 15.5h8" />
+  </Svg>
+);
+/** A row of keys: Ajustes › Teclas, the phone's key bar. */
+export const IconKeyRow = () => (
+  <Svg>
+    <rect x="2.5" y="8" width="5.5" height="8" rx="1.5" />
+    <rect x="9.25" y="8" width="5.5" height="8" rx="1.5" />
+    <rect x="16" y="8" width="5.5" height="8" rx="1.5" />
+  </Svg>
+);
+/** A machine: Ajustes › Máquinas. */
+export const IconMachine = () => (
+  <Svg>
+    <rect x="3" y="4" width="18" height="12" rx="2" />
+    <path d="M8 20h8M12 16v4" />
+  </Svg>
+);
+/** Code brackets: Ajustes › Claude Code. */
+export const IconCode = () => (
+  <Svg>
+    <path d="M8 7l-5 5 5 5M16 7l5 5-5 5M13.5 5l-3 14" />
+  </Svg>
+);
+/** A microphone: Ajustes › Dictado. */
+export const IconMic = () => (
+  <Svg>
+    <rect x="9" y="3" width="6" height="11" rx="3" />
+    <path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21" />
+  </Svg>
+);
+/** A puzzle piece: Ajustes › Extensión. */
+export const IconPuzzle = () => (
+  <Svg>
+    <path d="M10 4.5a2 2 0 1 1 4 0V6h3.5a1.5 1.5 0 0 1 1.5 1.5V11h-1.5a2 2 0 1 0 0 4H19v3.5a1.5 1.5 0 0 1-1.5 1.5H14v-1.5a2 2 0 1 0-4 0V20H6.5A1.5 1.5 0 0 1 5 18.5V15h1.5a2 2 0 1 0 0-4H5V7.5A1.5 1.5 0 0 1 6.5 6H10z" />
+  </Svg>
+);
+/** Waves going out: Ajustes › Ruta de estado. */
+export const IconSignal = () => (
+  <Svg>
+    <circle cx="12" cy="12" r="1.5" />
+    <path d="M8.5 15.5a5 5 0 0 1 0-7M15.5 8.5a5 5 0 0 1 0 7M5.6 18.4a9 9 0 0 1 0-12.8M18.4 5.6a9 9 0 0 1 0 12.8" />
+  </Svg>
+);
+/** An «i» in a circle: Ajustes › Acerca de twb. */
+export const IconInfo = () => (
+  <Svg>
+    <circle cx="12" cy="12" r="9" />
+    <path d="M12 11v5.5M12 7.5h.01" />
+  </Svg>
+);
+/** A person: Ajustes › Cuenta. */
+export const IconPerson = () => (
+  <Svg>
+    <circle cx="12" cy="8" r="4" />
+    <path d="M4.5 21c0-4.1 3.4-7 7.5-7s7.5 2.9 7.5 7" />
+  </Svg>
+);
+/** An arrow out of a door: «Cerrar sesión». */
+export const IconLogout = () => (
+  <Svg>
+    <path d="M10 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h4M15 8l4 4-4 4M19 12H9" />
+  </Svg>
+);
+/** A git branch, full size: Ajustes › GitHub. */
+export const IconGit = () => (
+  <Svg>
+    <circle cx="6" cy="18" r="2.5" />
+    <circle cx="6" cy="6" r="2.5" />
+    <circle cx="18" cy="8" r="2.5" />
+    <path d="M6 8.5v7M18 10.5a6 6 0 0 1-6 6H8.5" />
+  </Svg>
+);

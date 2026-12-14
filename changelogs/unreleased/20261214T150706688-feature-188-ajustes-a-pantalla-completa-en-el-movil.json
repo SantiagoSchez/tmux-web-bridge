@@ -1,0 +1,8 @@
+{
+  "type": "changed",
+  "scope": "web",
+  "description": "Cambiados los ajustes: en el móvil ocupan toda la pantalla, con una lista de secciones agrupadas por temas (con su icono y, en algunas, su valor, como el tema o la versión) y cada sección en una página propia que entra desde la derecha, de la que se sale con la flecha o con el botón atrás. Cada ajuste es una tarjeta, bajo un rótulo que dice si vale para este dispositivo o para todos, también en el ordenador. Algunos ajustes cambian de sección: los de Claude Code (cambio automático de cuenta, límites en la status line y título de las ventanas) están en la nueva «Claude Code»; la versión y «Buscar actualizaciones», en la nueva «Acerca de twb»; el tema, la vista de la lista, los espacios de una ventana y la carga de las máquinas, en «Apariencia»; las notificaciones de este dispositivo, junto al horario de descanso en «Notificaciones»; «Estado» se llama ahora «Ruta de estado». «Cerrar sesión» está al final de los ajustes y pregunta antes de cerrarla",
+  "issue": "188",
+  "breaking": false,
+  "pr": "189"
+}

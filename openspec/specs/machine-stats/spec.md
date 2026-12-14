@@ -234,7 +234,7 @@ On a touch screen, a tap on a machine's load line SHALL show the same detail nex
 
 ### Requirement: The owner chooses how often the load is read
 
-The hub's settings SHALL hold the reading interval, one of 2, 5, 10, 30 or 60 seconds, 5 by default, the same for every device; any other value SHALL be ignored. Ajustes › Máquinas SHALL offer the five intervals while at least one of the load's values shows.
+The hub's settings SHALL hold the reading interval, one of 2, 5, 10, 30 or 60 seconds, 5 by default, the same for every device; any other value SHALL be ignored. Ajustes › Apariencia SHALL offer the five intervals while at least one of the load's values shows.
 
 #### Scenario: A value not offered
 
@@ -245,7 +245,7 @@ The hub's settings SHALL hold the reading interval, one of 2, 5, 10, 30 or 60 se
 #### Scenario: The choice hides while the load is off
 
 - **GIVEN** the four values unticked
-- **WHEN** the owner opens Ajustes › Máquinas
+- **WHEN** the owner opens Ajustes › Apariencia
 - **THEN** «Cada cuánto se lee» does not show
 
 ### Requirement: A new interval applies to the reading already waiting
@@ -318,12 +318,12 @@ A reading SHALL carry each local disk of the machine with its mount point, total
 
 ### Requirement: The owner chooses which of the load's values show
 
-The hub's settings SHALL hold which of the load's values show: CPU, memory, temperature and disk, all four by default, the same for every device. A saved value that is not a yes or a no for one of them SHALL leave that one as it was. Ajustes › Máquinas SHALL offer the four as the checkboxes «CPU», «Memoria», «Temperatura» and «Disco»; there SHALL be no other switch for the load.
+The hub's settings SHALL hold which of the load's values show: CPU, memory, temperature and disk, all four by default, the same for every device. A saved value that is not a yes or a no for one of them SHALL leave that one as it was. Ajustes › Apariencia SHALL offer the four as the checkboxes «CPU», «Memoria», «Temperatura» and «Disco»; there SHALL be no other switch for the load.
 
 #### Scenario: The owner hides the temperature
 
 - **GIVEN** the machine «linux-box» shown as «⧉ 3 · CPU 23 % · Mem 61 % · 54 °C · Disco 72 %», where ⧉ is the spaces icon
-- **WHEN** the owner unticks «Temperatura» in Ajustes › Máquinas
+- **WHEN** the owner unticks «Temperatura» in Ajustes › Apariencia
 - **THEN** every open panel shows «⧉ 3 · CPU 23 % · Mem 61 % · Disco 72 %»
 
 #### Scenario: A hub from before

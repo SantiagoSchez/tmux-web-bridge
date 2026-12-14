@@ -105,12 +105,12 @@ const notifier = new Notifier(config, hosts, push, conns);
 const previews = new PreviewCache(hosts);
 const updates = new UpdateChecker(config.dataDir);
 const extTokens = new BearerTokenStore(config.dataDir, { file: 'ext-token.json', prefix: 'twbx_', tag: 'ext' });
-/** The read-only status token (Settings › Estado): it opens GET /api/status and nothing else. */
+/** The read-only status token (Settings › Ruta de estado): it opens GET /api/status and nothing else. */
 const statusTokens = new BearerTokenStore(config.dataDir, { file: 'status-token.json', prefix: 'twbs_', tag: 'estado' });
 /** The tokens of the HTML pages rendered from the panel (pages.ts), each alive only with its password session. */
 const pages = new PageTokens({ sessionAlive: (id) => sessions.alive(id) });
 const activity = new ActivityLog(config.dataDir);
-// The automatic account switch (Ajustes › Máquinas): evaluated when an account's usage,
+// The automatic account switch (Ajustes › Claude Code): evaluated when an account's usage,
 // a statusline reading or the settings change (see the handlers below).
 const rotation = new AccountRotation({
   settings: () => settings.value.accountRotation,
@@ -773,7 +773,7 @@ app.get('/api/ext/ping', async () => ({ ok: true }));
 
 // ---------------------------------------------------------------- read-only status
 
-/** Settings › Estado: whether there is a status token (only its hash is kept). */
+/** Settings › Ruta de estado: whether there is a status token (only its hash is kept). */
 app.get('/api/status-token', async () => statusTokens.info);
 /** A new status token, replacing the one there was. The only time it is shown. */
 app.post('/api/status-token', async () => {

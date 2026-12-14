@@ -5,7 +5,7 @@ import { addAccount } from '../accounts';
 import { hubSettings, machinesInfo } from '../state';
 import { hub } from '../ws';
 
-// Ajustes › Máquinas › «Cambio automático de cuenta»: the two thresholds, the same for
+// Ajustes › Claude Code › «Cambio automático de cuenta»: the two thresholds, the same for
 // every machine, one switch per machine, and adding a Claude account. The hub decides
 // (server/src/rotation.ts).
 

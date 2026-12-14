@@ -143,7 +143,7 @@ export class SessionStore {
   }
 }
 
-/** The read-only status route, opened only by the status token (Settings › Estado). */
+/** The read-only status route, opened only by the status token (Settings › Ruta de estado). */
 export const STATUS_ROUTE = '/api/status';
 
 /**

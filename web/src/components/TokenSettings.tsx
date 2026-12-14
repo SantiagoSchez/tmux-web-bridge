@@ -5,7 +5,7 @@ import { api } from '../api';
 import { dialog, toast } from '../state';
 
 // A bearer token of Settings, for a client outside the panel: the browser extension's
-// (Settings › Extensión) or the read-only status token (Settings › Estado). Shown once, when
+// (Settings › Extensión) or the read-only status token (Settings › Ruta de estado). Shown once, when
 // made; the hub keeps only its hash.
 
 const since = (t?: number) => (t ? new Date(t).toLocaleDateString('es-ES', { day: 'numeric', month: 'long', year: 'numeric' }) : '');

@@ -1,6 +1,7 @@
 import { computed, signal } from '@preact/signals';
 import type { ComponentChildren } from 'preact';
 import { PRIO } from '../../shared/window-details';
+import type { SettingsSectionId } from '../../shared/settings-sections';
 import type { AccountsInfo, ActivityEvent, BoardTask, ConnectionInfo, DictationInfo, GitHubRepo, HostInfo, HubSettings, MachinesInfo, MachineStats, PaneInfo, PaneState, ScheduledMessage, Scratchpads, SessionInfo, TaskOrigin, TrelloBoard, UsageSample, WindowInfo } from '../../shared/types';
 
 export type WsStatus = 'connecting' | 'open' | 'closed';
@@ -184,7 +185,8 @@ export const scheduled = signal<ScheduledMessage[]>([]);
 /** The notes of the five scratchpads by storage position (from the hub). */
 export const scratchpads = signal<Scratchpads>([[], [], [], [], []]);
 
-export type SettingsTab = 'device' | 'shortcuts' | 'machines' | 'folders' | 'notifications' | 'automations' | 'dictation' | 'keys' | 'trello' | 'github' | 'extension' | 'status' | 'account';
+/** A section of «Ajustes» (`shared/settings-sections.ts` holds them, in their blocks and order). */
+export type SettingsTab = SettingsSectionId;
 /** The settings section shown; null: the list of sections on the phone, the first one on a big screen. */
 export const settingsTab = signal<SettingsTab | null>(null);
 

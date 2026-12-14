@@ -21,6 +21,7 @@ import { hubSettings } from '../state';
 import { IconClose, IconGrip } from './icons';
 import { Select } from './Select';
 import { hub } from '../ws';
+import { ScopeLabel } from './ScopeLabel';
 
 /** Saved for the whole hub; shown here at once, before the hub sends it back to every device. */
 function save(keybar: KeybarButton[]): void {
@@ -171,7 +172,7 @@ export function KeybarSettings() {
 
   return (
     <>
-      <p class="settings-scope dim small">Valen para todas las máquinas y todos los dispositivos. La barra sale bajo la terminal en las pantallas táctiles.</p>
+      <ScopeLabel scope="all" note="La barra sale bajo la terminal en las pantallas táctiles." />
       <div class="kb-size">
         <span class="kb-size-label">Tamaño de los botones</span>
         <div class="view-tools">

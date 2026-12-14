@@ -1,5 +1,5 @@
-import type { ComponentChildren } from 'preact';
-import { useEffect, useState } from 'preact/hooks';
+import type { ComponentChildren, JSX } from 'preact';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import { auth, logout } from '../auth';
 import { isDesktop, prefs, setPref, type Prefs } from '../prefs';
 import { disablePresence, enablePresence, presenceState, type PresenceState } from '../presence';
@@ -10,10 +10,14 @@ import { describeQuietHours, editQuietHours } from '../../../shared/quiet-hours'
 import type { MachineStatsShow, QuietHours } from '../../../shared/types';
 import { shortcutText } from '../shortcuts';
 import { dictationShortcut, notReady } from '../dictation';
-import { dialog, dictationInfo, hubSettings, settingsTab, sheet, toast, vapidKey, wsStatus, type SettingsTab } from '../state';
-import { newer, updateInfo } from '../updates';
+import { sectionValue, settingsBlocks, type SectionFacts, type SettingsBlock, type SettingsSection } from '../../../shared/settings-sections';
+import { dialog, dictationInfo, hubSettings, machinesInfo, settingsTab, sheet, toast, vapidKey, wsStatus, type SettingsTab } from '../state';
+import { newer } from '../../../shared/versions';
+import { latestRelease, updateInfo } from '../updates';
 import { hub } from '../ws';
+import { ScopeLabel } from './ScopeLabel';
 import { Sheet } from './Sheet';
+import { IconBack, IconBell, IconBoard, IconClose, IconCode, IconFolder, IconGit, IconInfo, IconKeyboard, IconKeyRow, IconLogout, IconMachine, IconMic, IconPalette, IconPerson, IconPuzzle, IconScheduled, IconSignal } from './icons';
 import { AccountRotationSettings } from './AccountRotation';
 import { ExtensionMachines, ExtTokenSettings } from './Extension';
 import { StatusTokenSettings } from './StatusToken';
@@ -129,75 +133,236 @@ function showStat(key: keyof MachineStatsShow, on: boolean): boolean {
   return true;
 }
 
-const SECTIONS: { id: SettingsTab; label: string; hint: string }[] = [
-  { id: 'device', label: 'Dispositivo', hint: 'Tema, vista de la lista y notificaciones de este dispositivo' },
-  { id: 'shortcuts', label: 'Atajos', hint: 'Búsqueda, plegar, nota rápida, tablero y dictado' },
-  { id: 'machines', label: 'Máquinas', hint: 'Añadir, editar y quitar máquinas; cuentas de Claude y su cambio automático, lista de espacios, carga de las máquinas, status line, título de las ventanas y actualizaciones' },
-  { id: 'folders', label: 'Carpetas', hint: 'Las que ofrece «Nuevo espacio» en cada máquina' },
-  { id: 'notifications', label: 'Notificaciones', hint: 'Horario de descanso sin notificaciones push' },
-  { id: 'automations', label: 'Automatizaciones', hint: 'Prompts que se lanzan solos a su hora' },
-  { id: 'dictation', label: 'Dictado', hint: 'Botón 🎤, atajo, limpieza y glosario' },
-  { id: 'keys', label: 'Teclas', hint: 'La barra de teclas del móvil' },
-  { id: 'trello', label: 'Trello', hint: 'Cuenta y prompt de las tareas sobre una tarjeta' },
-  { id: 'github', label: 'GitHub', hint: 'Cuenta y prompt de las tareas sobre un issue' },
-  { id: 'extension', label: 'Extensión', hint: 'La extensión de Chrome: su token y las máquinas que la descargan' },
-  { id: 'status', label: 'Estado', hint: 'Token de solo lectura para indicadores externos' },
-  { id: 'account', label: 'Cuenta', hint: 'Verificación en dos pasos y sesiones' },
-];
+/** Each section's icon, in the phone's list and the computer's column. */
+const SECTION_ICONS: Record<SettingsTab, () => JSX.Element> = {
+  appearance: IconPalette,
+  notifications: IconBell,
+  shortcuts: IconKeyboard,
+  keys: IconKeyRow,
+  machines: IconMachine,
+  folders: IconFolder,
+  claude: IconCode,
+  dictation: IconMic,
+  automations: IconScheduled,
+  trello: IconBoard,
+  github: IconGit,
+  extension: IconPuzzle,
+  status: IconSignal,
+  about: IconInfo,
+  account: IconPerson,
+};
+
+/** How long a section's page takes to slide in or out (the CSS animation's). */
+const SLIDE_MS = 200;
+const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/** «Cerrar sesión» at the end of the settings: asked first, since a row in a list is easy to hit by mistake. */
+function askLogout(): void {
+  dialog.value = {
+    kind: 'confirm',
+    title: '¿Cerrar sesión en este dispositivo?',
+    message: 'Tendrás que volver a escribir la contraseña para entrar.',
+    confirm: 'Cerrar sesión',
+    danger: true,
+    onSubmit: () => {
+      sheet.value = null;
+      void logout();
+    },
+  };
+}
+
+/** What the rows sum up at their right, from what the panel already has. */
+function rowFacts(): SectionFacts {
+  const info = updateInfo.value;
+  return {
+    theme: prefs.value.theme,
+    machines: machinesInfo.value?.list.length ?? null,
+    dictation: hubSettings.value?.dictation ?? null,
+    version: info?.current ?? null,
+    // Empty while «Buscar actualizaciones» is off, as the notice's: the row says nothing new then.
+    latest: latestRelease.value,
+  };
+}
 
 /**
- * A wide card with the sections down the side on a big screen. On the phone, the
- * list of sections, and each one on its own with a way back, as in the system settings.
+ * On the phone, the whole screen with its list of sections, and each section a page that slides
+ * in over it; on a big screen, a wide card with the sections down the side.
  */
 export function Settings() {
-  const open = sheet.value === 'settings';
-  const account = auth.value?.method === 'password';
-  if (!open) return null;
+  if (sheet.value !== 'settings') return null;
+  const blocks = settingsBlocks(auth.value?.method === 'password');
+  return isDesktop.value ? <DesktopSettings blocks={blocks} /> : <PhoneSettings blocks={blocks} />;
+}
 
-  const sections = SECTIONS.filter((s) => s.id !== 'account' || account);
-  const picked = sections.find((s) => s.id === settingsTab.value) ?? null;
-  const close = () => (sheet.value = null);
-  const go = (id: SettingsTab | null) => (settingsTab.value = id);
+const closeSettings = () => (sheet.value = null);
+const goTo = (id: SettingsTab | null) => (settingsTab.value = id);
 
-  if (!isDesktop.value) {
-    if (!picked) {
-      return (
-        <Sheet title="Ajustes" onClose={close}>
-          <ul class="menu settings-list">
-            {sections.map((s) => (
-              <li key={s.id}>
-                <button class="menu-item" onClick={() => go(s.id)}>
-                  <span class="project-text">
-                    <span class="project-name">{s.label}</span>
-                    <span class="project-hint">{s.hint}</span>
-                  </span>
-                  <span class="settings-chevron" aria-hidden="true">
-                    ›
-                  </span>
-                </button>
-              </li>
-            ))}
-          </ul>
-        </Sheet>
-      );
-    }
-    return (
-      <Sheet title={picked.label} back={{ label: 'Ajustes', onClick: () => go(null) }} onClose={close}>
-        <SettingsSection id={picked.id} />
-      </Sheet>
-    );
-  }
-
-  const current = picked ?? sections[0];
+/**
+ * A full-screen page: a bar with its round button and a small title, and a scrolling body that starts
+ * with the large title. The small one shows once the large one has scrolled under the bar.
+ */
+function ScreenPage(props: { title: string; button: { label: string; icon: ComponentChildren; onClick: () => void }; class?: string; inert?: boolean; children: ComponentChildren }) {
+  const body = useRef<HTMLDivElement>(null);
+  const big = useRef<HTMLHeadingElement>(null);
+  const [scrolled, setScrolled] = useState(false);
+  useEffect(() => {
+    const root = body.current;
+    const title = big.current;
+    if (!root || !title) return;
+    // The body starts under the bar, so the title is gone once it leaves the body's top.
+    const io = new IntersectionObserver(([e]) => setScrolled(!e.isIntersecting), { root, threshold: 0 });
+    io.observe(title);
+    return () => io.disconnect();
+  }, []);
   return (
-    <Sheet title="Ajustes" class="settings-sheet" onClose={close}>
-      <div class="settings-layout">
-        <nav class="settings-nav" role="tablist" aria-orientation="vertical" aria-label="Secciones de los ajustes">
-          {sections.map((s) => (
-            <button key={s.id} role="tab" aria-selected={current.id === s.id} class={current.id === s.id ? 'on' : ''} onClick={() => go(s.id)}>
-              {s.label}
+    <div class={`screen-page ${scrolled ? 'scrolled' : ''} ${props.class ?? ''}`} inert={props.inert}>
+      <div class="screen-bar">
+        <button class="screen-btn" aria-label={props.button.label} title={props.button.label} onClick={props.button.onClick}>
+          {props.button.icon}
+        </button>
+        <span class="screen-bar-title" aria-hidden={!scrolled}>
+          {props.title}
+        </span>
+      </div>
+      <div class="screen-body" ref={body}>
+        <h2 class="screen-title" ref={big}>
+          {props.title}
+        </h2>
+        {props.children}
+      </div>
+    </div>
+  );
+}
+
+/** The sections as rows in their blocks, each with its icon, its name and its short value. */
+function SectionList({ blocks, password }: { blocks: SettingsBlock[]; password: boolean }) {
+  const facts = rowFacts();
+  return (
+    <>
+      {blocks.map((b, i) => (
+        <section key={i} class="settings-block" aria-label={b.title ?? undefined}>
+          {b.title && <h3 class="settings-block-title">{b.title}</h3>}
+          <ul class="settings-rows">
+            {b.sections.map((s) => {
+              const Icon = SECTION_ICONS[s.id];
+              const value = sectionValue(s.id, facts);
+              return (
+                <li key={s.id}>
+                  <button class="settings-row" data-section={s.id} onClick={() => goTo(s.id)}>
+                    <span class="settings-row-icon">
+                      <Icon />
+                    </span>
+                    <span class="settings-row-label">{s.label}</span>
+                    {value && <span class="settings-row-value">{value}</span>}
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      ))}
+      {password && (
+        <ul class="settings-rows settings-block">
+          <li>
+            <button class="settings-row danger" onClick={askLogout}>
+              <span class="settings-row-icon">
+                <IconLogout />
+              </span>
+              <span class="settings-row-label">Cerrar sesión</span>
             </button>
-          ))}
+          </li>
+        </ul>
+      )}
+    </>
+  );
+}
+
+/**
+ * The phone: the list stays mounted under the section's page, so it keeps its scroll, and the page
+ * stays a moment after the section is left (by its button, Escape or the phone's back button,
+ * which all clear settingsTab) to slide out.
+ */
+function PhoneSettings({ blocks }: { blocks: SettingsBlock[] }) {
+  const picked = blocks.flatMap((b) => b.sections).find((s) => s.id === settingsTab.value) ?? null;
+  const [shown, setShown] = useState<SettingsSection | null>(picked);
+  const [leaving, setLeaving] = useState(false);
+  const list = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (picked) {
+      setShown(picked);
+      setLeaving(false);
+      return;
+    }
+    if (!shown) return;
+    // Back on the list: the row that was opened gets the focus again.
+    list.current?.querySelector<HTMLElement>(`[data-section="${shown.id}"]`)?.focus({ preventScroll: true });
+    if (reducedMotion()) {
+      setShown(null);
+      return;
+    }
+    setLeaving(true);
+    const t = setTimeout(() => {
+      setShown(null);
+      setLeaving(false);
+    }, SLIDE_MS);
+    return () => clearTimeout(t);
+  }, [picked?.id]);
+  // A page that opens takes the focus: the row that opened it is under it, inert.
+  useEffect(() => {
+    if (picked) list.current?.querySelector<HTMLElement>('.settings-page .screen-btn')?.focus({ preventScroll: true });
+  }, [shown?.id]);
+  const password = blocks.some((b) => b.sections.some((s) => s.id === 'account'));
+  return (
+    <Sheet title="Ajustes" screen onClose={picked ? () => goTo(null) : closeSettings}>
+      <div class="settings-screens" ref={list}>
+        <ScreenPage title="Ajustes" class="settings-home" inert={!!picked} button={{ label: 'Cerrar los ajustes', icon: <IconClose />, onClick: closeSettings }}>
+          <SectionList blocks={blocks} password={password} />
+        </ScreenPage>
+        {shown && (
+          <ScreenPage key={shown.id} title={shown.label} class={`settings-page ${leaving ? 'leaving' : ''}`} inert={leaving} button={{ label: 'Volver a Ajustes', icon: <IconBack />, onClick: () => goTo(null) }}>
+            <SettingsSection id={shown.id} />
+          </ScreenPage>
+        )}
+      </div>
+    </Sheet>
+  );
+}
+
+/** A big screen: a wide card, the sections down the side in their blocks and the one shown at the right. */
+function DesktopSettings({ blocks }: { blocks: SettingsBlock[] }) {
+  const sections = blocks.flatMap((b) => b.sections);
+  const current = sections.find((s) => s.id === settingsTab.value) ?? sections[0];
+  const password = sections.some((s) => s.id === 'account');
+  return (
+    <Sheet title="Ajustes" class="settings-sheet" onClose={closeSettings}>
+      <div class="settings-layout">
+        <nav class="settings-nav" aria-label="Secciones de los ajustes">
+          <div role="tablist" aria-orientation="vertical" aria-label="Secciones de los ajustes">
+            {blocks.map((b, i) => (
+              <div key={i} class="settings-nav-block" role="presentation">
+                {b.title && (
+                  <span class="settings-nav-title" role="presentation">
+                    {b.title}
+                  </span>
+                )}
+                {b.sections.map((s) => {
+                  const Icon = SECTION_ICONS[s.id];
+                  return (
+                    <button key={s.id} role="tab" aria-selected={current.id === s.id} class={current.id === s.id ? 'on' : ''} onClick={() => goTo(s.id)}>
+                      <Icon />
+                      <span>{s.label}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            ))}
+          </div>
+          {password && (
+            <button class="settings-nav-logout" onClick={askLogout}>
+              <IconLogout />
+              <span>Cerrar sesión</span>
+            </button>
+          )}
         </nav>
         <div class="settings-panel" role="tabpanel" aria-label={current.label}>
           <h3 class="settings-title">{current.label}</h3>
@@ -210,22 +375,24 @@ export function Settings() {
 
 function SettingsSection({ id }: { id: SettingsTab }) {
   switch (id) {
-    case 'device':
-      return <DeviceSettings />;
+    case 'appearance':
+      return <AppearanceSettings />;
+    case 'notifications':
+      return <NotificationSettings />;
     case 'shortcuts':
       return <ShortcutSettings />;
+    case 'keys':
+      return <KeybarSettings />;
     case 'machines':
       return <MachineSettings />;
     case 'folders':
       return <FolderSettings />;
-    case 'notifications':
-      return <QuietHoursSettings />;
-    case 'automations':
-      return <AutomationSettings />;
+    case 'claude':
+      return <ClaudeCodeSettings />;
     case 'dictation':
       return <DictationSettings />;
-    case 'keys':
-      return <KeybarSettings />;
+    case 'automations':
+      return <AutomationSettings />;
     case 'trello':
       return <TrelloAccountSettings />;
     case 'github':
@@ -239,10 +406,13 @@ function SettingsSection({ id }: { id: SettingsTab }) {
       );
     case 'status':
       return <StatusTokenSettings />;
+    case 'about':
+      return <AboutSettings />;
     case 'account':
       return <AccountSettings />;
   }
 }
+
 
 const THEMES: [Prefs['theme'], string][] = [
   ['dark', 'Oscuro'],
@@ -255,52 +425,14 @@ const LIST_VIEWS: [Prefs['listView'], string][] = [
   ['compact', 'Condensada'],
 ];
 
-/** This browser only: its look, its notifications and whether using it silences them. */
-function DeviceSettings() {
-  const [push, setPush] = useState<PushState>('busy');
-  useEffect(() => {
-    detect().then(setPush, () => setPush('unsupported'));
-  }, []);
-
-  const enable = async () => {
-    setPush('busy');
-    try {
-      if ((await Notification.requestPermission()) !== 'granted') return setPush('denied');
-      if (!vapidKey.value) throw new Error('El servidor no ha enviado su clave VAPID');
-      const reg = await navigator.serviceWorker.ready;
-      const sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64ToBytes(vapidKey.value) });
-      await post('/api/push/subscribe', { subscription: sub.toJSON() });
-      hub.setPushEndpoint(sub.endpoint);
-      setPush('on');
-      toast('Notificaciones activadas');
-    } catch (err) {
-      toast(`No se pudieron activar: ${(err as Error).message}`, 'error');
-      setPush(await detect().catch(() => 'unsupported' as const));
-    }
-  };
-
-  const disable = async () => {
-    setPush('busy');
-    const sub = await currentSubscription();
-    if (sub) {
-      await post('/api/push/unsubscribe', { endpoint: sub.endpoint }).catch(() => {});
-      await sub.unsubscribe();
-    }
-    hub.setPushEndpoint(null);
-    setPush('off');
-  };
-
-  const test = async () => {
-    const sub = await currentSubscription();
-    const res = await post('/api/push/test', { endpoint: sub?.endpoint }).catch((e) => ({ ok: false, error: e.message }));
-    toast(res.ok ? 'Notificación de prueba enviada' : `Fallo al enviar: ${res.error ?? 'sin destinatarios'}`, res.ok ? 'info' : 'error');
-  };
-
-  const presence = presenceState.value;
+/** How the panel looks: on this device, its theme and list; on every device, how spaces and the machines' load show. */
+function AppearanceSettings() {
+  const s = hubSettings.value;
   const theme = prefs.value.theme;
   const listView = prefs.value.listView;
   return (
     <>
+      <ScopeLabel scope="device" />
       <section class="setting">
         <h3>Tema</h3>
         <p class="dim small">Los colores del panel y del terminal en este dispositivo. «Sistema» sigue el modo claro u oscuro que tenga configurado.</p>
@@ -327,85 +459,13 @@ function DeviceSettings() {
           ))}
         </div>
       </section>
-
-      <Toggle
-        title="Notificaciones"
-        desc="Avisos de 🙋 preguntas, 💬 permisos y ✅ tareas terminadas de Claude en este dispositivo, salvo que ya lo estés mirando."
-        on={push === 'on'}
-        disabled={push !== 'on' && push !== 'off'}
-        onChange={(on) => void (on ? enable() : disable())}
-      >
-        {PUSH_NOTE[push] && <p class="settings-state small">{PUSH_NOTE[push]}</p>}
-        {push === 'on' && (
-          <div class="row-btns">
-            <button class="btn" onClick={test}>
-              Enviar prueba
-            </button>
-          </div>
-        )}
-      </Toggle>
-
-      <Toggle
-        title="Silenciar mientras lo uso"
-        desc="Si has usado el teclado o el ratón en los últimos 5 minutos (en cualquier aplicación) y la pantalla no está bloqueada, las notificaciones llegan solo a este dispositivo, y ninguna mientras tengas esta app a la vista: los avisos ya están en la lista de pendientes. Si aquí no tienes activadas las notificaciones, llegan a los demás dispositivos. Necesita esta app abierta, aunque sea oculta o en segundo plano."
-        on={presence === 'on'}
-        disabled={presence !== 'on' && presence !== 'off'}
-        onChange={(on) => (on ? void enablePresence() : disablePresence())}
-      >
-        {PRESENCE_NOTE[presence] && <p class="settings-state small">{PRESENCE_NOTE[presence]}</p>}
-      </Toggle>
-    </>
-  );
-}
-
-/** Ajustes › Máquinas: the hub's machines, their automatic account switch and, under them, what is the same for all of them. */
-function MachineSettings() {
-  // While a machine is added or edited, only its form (the same MachinesList: it stays mounted).
-  const editing = !!machineEditing.value;
-  return (
-    <>
-      <MachinesList />
-      {!editing && <AccountRotationSettings />}
-      {!editing && <MachineWideSettings />}
-    </>
-  );
-}
-
-/** What is the same for every machine and every device. */
-function MachineWideSettings() {
-  const s = hubSettings.value;
-  const info = updateInfo.value;
-  const latest = info?.latest?.version;
-  const updateState = !info?.enabled
-    ? null
-    : latest && newer(latest, info.current)
-      ? `Hay una versión nueva: ${latest} (este servidor tiene la ${info.current}).`
-      : `Al día: versión ${info.current}.`;
-  return (
-    <>
-      <p class="settings-scope dim small">Lo de abajo vale para todas las máquinas y todos los dispositivos.</p>
+      {s && <ScopeLabel scope="all" />}
       {s && (
         <Toggle
           title="Espacios de una ventana en una fila"
           desc="Un espacio con una sola ventana se muestra como una única fila, sin cabecera aparte. Desactívalo para ver siempre el espacio y sus ventanas por separado."
           on={s.soloSpaces}
           onChange={(on) => hub.send({ t: 'settings', settings: { soloSpaces: on } })}
-        />
-      )}
-      {s && (
-        <Toggle
-          title="Límites en la status line"
-          desc="Los límites de 5 h y semanal al final de la línea de estado de Claude Code. Desactívalo si la barra de tmux ya los muestra; en el panel siguen siempre en la franja de arriba."
-          on={s.limitsInStatusLine}
-          onChange={(on) => hub.send({ t: 'settings', settings: { limitsInStatusLine: on } })}
-        />
-      )}
-      {s && (
-        <Toggle
-          title="Título de las ventanas a partir del primer prompt"
-          desc="Con el primer mensaje de cada sesión nueva de Claude Code (al empezar o tras /clear), Claude pone a su ventana un título corto con lo que le pides. También las que abre el panel con nombre propio (una automatización, un mensaje programado, un worktree o una carpeta temporal). Nunca cambia un nombre que hayas puesto tú a la ventana ni el de una tarea de Trello o GitHub. Una máquina con un kit anterior no lo hace hasta que lo actualices."
-          on={s.windowTitles}
-          onChange={(on) => hub.send({ t: 'settings', settings: { windowTitles: on } })}
         />
       )}
       {s && (
@@ -448,6 +508,155 @@ function MachineWideSettings() {
           </div>
         </section>
       )}
+    </>
+  );
+}
+
+/** This browser's notifications and whether using it silences them; then the quiet schedule, for every device. */
+function NotificationSettings() {
+  const [push, setPush] = useState<PushState>('busy');
+  useEffect(() => {
+    detect().then(setPush, () => setPush('unsupported'));
+  }, []);
+
+  const enable = async () => {
+    setPush('busy');
+    try {
+      if ((await Notification.requestPermission()) !== 'granted') return setPush('denied');
+      if (!vapidKey.value) throw new Error('El servidor no ha enviado su clave VAPID');
+      const reg = await navigator.serviceWorker.ready;
+      const sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64ToBytes(vapidKey.value) });
+      await post('/api/push/subscribe', { subscription: sub.toJSON() });
+      hub.setPushEndpoint(sub.endpoint);
+      setPush('on');
+      toast('Notificaciones activadas');
+    } catch (err) {
+      toast(`No se pudieron activar: ${(err as Error).message}`, 'error');
+      setPush(await detect().catch(() => 'unsupported' as const));
+    }
+  };
+
+  const disable = async () => {
+    setPush('busy');
+    const sub = await currentSubscription();
+    if (sub) {
+      await post('/api/push/unsubscribe', { endpoint: sub.endpoint }).catch(() => {});
+      await sub.unsubscribe();
+    }
+    hub.setPushEndpoint(null);
+    setPush('off');
+  };
+
+  const test = async () => {
+    const sub = await currentSubscription();
+    const res = await post('/api/push/test', { endpoint: sub?.endpoint }).catch((e) => ({ ok: false, error: e.message }));
+    toast(res.ok ? 'Notificación de prueba enviada' : `Fallo al enviar: ${res.error ?? 'sin destinatarios'}`, res.ok ? 'info' : 'error');
+  };
+
+  const presence = presenceState.value;
+  return (
+    <>
+      <ScopeLabel scope="device" />
+      <Toggle
+        title="Notificaciones"
+        desc="Avisos de 🙋 preguntas, 💬 permisos y ✅ tareas terminadas de Claude en este dispositivo, salvo que ya lo estés mirando."
+        on={push === 'on'}
+        disabled={push !== 'on' && push !== 'off'}
+        onChange={(on) => void (on ? enable() : disable())}
+      >
+        {PUSH_NOTE[push] && <p class="settings-state small">{PUSH_NOTE[push]}</p>}
+        {push === 'on' && (
+          <div class="row-btns">
+            <button class="btn" onClick={test}>
+              Enviar prueba
+            </button>
+          </div>
+        )}
+      </Toggle>
+
+      <Toggle
+        title="Silenciar mientras lo uso"
+        desc="Si has usado el teclado o el ratón en los últimos 5 minutos (en cualquier aplicación) y la pantalla no está bloqueada, las notificaciones llegan solo a este dispositivo, y ninguna mientras tengas esta app a la vista: los avisos ya están en la lista de pendientes. Si aquí no tienes activadas las notificaciones, llegan a los demás dispositivos. Necesita esta app abierta, aunque sea oculta o en segundo plano."
+        on={presence === 'on'}
+        disabled={presence !== 'on' && presence !== 'off'}
+        onChange={(on) => (on ? void enablePresence() : disablePresence())}
+      >
+        {PRESENCE_NOTE[presence] && <p class="settings-state small">{PRESENCE_NOTE[presence]}</p>}
+      </Toggle>
+      <ScopeLabel scope="all" note="Las horas son las del servidor central, como las de las automatizaciones." />
+      <QuietHoursSettings />
+    </>
+  );
+}
+
+/** Ajustes › Máquinas: the hub's machines, and how it reaches them. */
+function MachineSettings() {
+  // While a machine is added or edited, only its form (the same MachinesList: it stays mounted).
+  const editing = !!machineEditing.value;
+  return (
+    <>
+      <MachinesList />
+      {!editing && <HubConnection />}
+    </>
+  );
+}
+
+/** What the hub does with Claude Code on every machine: the account switch, the status line's limits and the window titles. */
+function ClaudeCodeSettings() {
+  const s = hubSettings.value;
+  return (
+    <>
+      <ScopeLabel scope="all" />
+      <AccountRotationSettings />
+      {s && (
+        <Toggle
+          title="Límites en la status line"
+          desc="Los límites de 5 h y semanal al final de la línea de estado de Claude Code. Desactívalo si la barra de tmux ya los muestra; en el panel siguen siempre en la franja de arriba."
+          on={s.limitsInStatusLine}
+          onChange={(on) => hub.send({ t: 'settings', settings: { limitsInStatusLine: on } })}
+        />
+      )}
+      {s && (
+        <Toggle
+          title="Título de las ventanas a partir del primer prompt"
+          desc="Con el primer mensaje de cada sesión nueva de Claude Code (al empezar o tras /clear), Claude pone a su ventana un título corto con lo que le pides. También las que abre el panel con nombre propio (una automatización, un mensaje programado, un worktree o una carpeta temporal). Nunca cambia un nombre que hayas puesto tú a la ventana ni el de una tarea de Trello o GitHub. Una máquina con un kit anterior no lo hace hasta que lo actualices."
+          on={s.windowTitles}
+          onChange={(on) => hub.send({ t: 'settings', settings: { windowTitles: on } })}
+        />
+      )}
+    </>
+  );
+}
+
+/** The hub's version, and whether it looks for new ones. */
+function AboutSettings() {
+  const info = updateInfo.value;
+  const latest = info?.latest?.version;
+  const updateState = !info?.enabled
+    ? null
+    : latest && newer(latest, info.current)
+      ? `Hay una versión nueva: ${latest} (este servidor tiene la ${info.current}).`
+      : `Al día: versión ${info.current}.`;
+  return (
+    <>
+      <ScopeLabel scope="all" />
+      {info && (
+        <section class="setting">
+          <h3>Versión</h3>
+          <p class="dim small">
+            twb {info.current}
+            {info.branch && ` · rama ${info.branch}`}
+            {info.released && (
+              <>
+                {' · '}
+                <a href={info.released.url} target="_blank" rel="noreferrer">
+                  notas de la versión
+                </a>
+              </>
+            )}
+          </p>
+        </section>
+      )}
       {info && (
         <Toggle
           title="Buscar actualizaciones"
@@ -458,7 +667,6 @@ function MachineWideSettings() {
           {updateState && <p class="settings-state small">{updateState}</p>}
         </Toggle>
       )}
-      <HubConnection />
     </>
   );
 }
@@ -482,7 +690,7 @@ function DictationSettings() {
   const llm = info?.llm ?? 'unset';
   return (
     <>
-      <p class="settings-scope dim small">Valen para todas las máquinas y todos los dispositivos.</p>
+      <ScopeLabel scope="all" />
       <Toggle
         title="Dictado"
         desc={
@@ -616,7 +824,6 @@ function QuietHoursSettings() {
   };
   return (
     <>
-      <p class="settings-scope dim small">Vale para todos los dispositivos. Las horas son las del servidor central, como las de las automatizaciones.</p>
       <Toggle
         title="Horario de descanso"
         desc="Dentro del horario no se envía ninguna notificación push: ni 🙋 preguntas, 💬 permisos o ✅ tareas terminadas, ni los avisos de automatizaciones que no se han podido lanzar. Lo pendiente se sigue viendo en el panel. «Enviar prueba» llega siempre."

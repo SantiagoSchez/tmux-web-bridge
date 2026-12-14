@@ -2,7 +2,7 @@ import { useEffect, useState } from 'preact/hooks';
 import type { HostInfo } from '../../../shared/types';
 import { api } from '../api';
 import { dialog, hosts, hubSettings, toast } from '../state';
-import { newer } from '../updates';
+import { newer } from '../../../shared/versions';
 import { hub } from '../ws';
 import { TokenSettings } from './TokenSettings';
 

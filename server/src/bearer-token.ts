@@ -6,7 +6,7 @@ import type { TokenInfo } from '../../shared/types.js';
 // A bearer token made and revoked in Settings, sent as Authorization: Bearer by a client
 // outside the panel. The hub keeps only its hash, in a file of dataDir readable by its user
 // alone. Two of them: the browser extension's (Settings › Extensión, /api/ext/*) and the
-// read-only status token (Settings › Estado, /api/status); auth.ts says which governs a route.
+// read-only status token (Settings › Ruta de estado, /api/status); auth.ts says which governs a route.
 
 const sha256 = (s: string) => createHash('sha256').update(s).digest();
 

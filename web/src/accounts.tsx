@@ -143,7 +143,7 @@ export function spareLabel(n: number): string | undefined {
  * An account's menu: where it is in use (as tags, however many machines there are),
  * switching a machine to it (picked in a second step), and rename, one more login of
  * it (or a new one when every login stopped working), remove. A new account is added
- * from Ajustes › Máquinas.
+ * from Ajustes › Claude Code.
  */
 export function accountMenu(acc: ClaudeAccount, here?: string): void {
   const items: MenuItem[] = [];

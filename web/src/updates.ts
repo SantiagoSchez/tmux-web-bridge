@@ -1,19 +1,12 @@
 import { computed, signal } from '@preact/signals';
 import type { HostInfo, UpdateInfo } from '../../shared/types';
+import { newer } from '../../shared/versions';
 import { hosts } from './state';
 
 /** The hub's daily check for a new release (see server/src/updates.ts). */
 export const updateInfo = signal<UpdateInfo | null>(null);
 /** Kits being updated from the panel: the buttons wait meanwhile. */
 export const kitUpdating = signal(false);
-
-/** Whether version a ("1.2.0") is newer than b. */
-export function newer(a: string, b: string): boolean {
-  const pa = a.split('.').map((n) => parseInt(n, 10) || 0);
-  const pb = b.split('.').map((n) => parseInt(n, 10) || 0);
-  for (let i = 0; i < 3; i++) if ((pa[i] ?? 0) !== (pb[i] ?? 0)) return (pa[i] ?? 0) > (pb[i] ?? 0);
-  return false;
-}
 
 /**
  * Whether a machine's kit is behind that release. A kit older than 1.0.0 publishes no
