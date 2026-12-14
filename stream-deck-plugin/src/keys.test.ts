@@ -94,6 +94,12 @@ test('a use from 60 % is amber, and a use the hub does not know shows a dash', (
   assert.equal(lineColor(v, 'Sem'), COLORS.mid);
 });
 
+test("an older hub's answer, without accounts, shows a dash for both uses", () => {
+  const view = ok();
+  Reflect.deleteProperty(view.status, 'accounts');
+  assert.equal(keyText(limitsView(view, { account: 'w' })), 'Límites 5 h — Sem —');
+});
+
 test('an account the hub no longer keeps says so, and a key with none chosen asks for one', () => {
   assert.equal(keyText(limitsView(limitsStatus, { account: 'gone' })), 'Sin cuenta');
   assert.equal(keyText(limitsView(limitsStatus, {})), 'Elige una cuenta');

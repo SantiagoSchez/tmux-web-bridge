@@ -164,6 +164,16 @@ A «Máquina» key SHALL show the name of the machine chosen in its settings and
 - **WHEN** the key shows it
 - **THEN** the key shows «—» for the temperature
 
+### Requirement: The keys keep working with an older hub
+
+The keys SHALL show the answer of a hub older than the plugin, which lacks fields the plugin reads: a use or a value it does not give SHALL show «—», the limits key included, and a key SHALL NOT stop the other keys of the plugin from updating.
+
+#### Scenario: An older hub
+
+- **GIVEN** a hub whose status answer gives neither accounts nor any machine's load
+- **WHEN** a «Límites de Claude» key set to an account and a «Máquina» key show it, answer after answer
+- **THEN** the limits key shows «—» for both uses, the machine key shows «—» for its values, and both keep showing each new answer
+
 ### Requirement: A key's settings offer what the hub has
 
 The settings of a key SHALL offer to pick its machine, space or account among those of the hub's latest answer, and SHALL keep showing a saved choice the hub no longer has.

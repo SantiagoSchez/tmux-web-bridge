@@ -37,7 +37,7 @@ function key(id = 'key-1') {
 
 async function setUp<A extends ClaudeAction | TasksAction>(make: (hub: Hub) => A, configured = true) {
   const opened: string[] = [];
-  const hub = new Hub(async (url) => void opened.push(url));
+  const hub = new Hub({ openUrl: async (url) => void opened.push(url) });
   const action = make(hub);
   const k = key();
   const ev = { action: k, payload: { settings: {} } } as never;
@@ -123,4 +123,22 @@ test('the tasks key opens the board, and shows the alert while the hub is not se
     set.action.onWillDisappear(set.ev);
     unset.action.onWillDisappear(unset.ev);
   }
+});
+
+test('a key whose drawing throws is reported, and the other keys still redraw', async () => {
+  status = withPanes([pane(1, 'question')]);
+  const errors: unknown[] = [];
+  const hub = new Hub({ openUrl: async () => {}, onError: (err) => void errors.push(err) });
+  hub.onChange(() => {
+    throw new Error('boom');
+  });
+  const action = new ClaudeAction(hub);
+  const k = key();
+  const ev = { action: k, payload: { settings: {} } } as never;
+  hub.poller.configure(base, 'tok');
+  action.onWillAppear(ev);
+  await hub.poller.idle();
+  action.onWillDisappear(ev);
+  assert.ok(errors.length > 0 && errors.every((e) => (e as Error).message === 'boom'));
+  assert.ok(decodeURIComponent(k.images.at(-1) ?? '').includes('>w1<'));
 });

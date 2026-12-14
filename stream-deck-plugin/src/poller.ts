@@ -1,5 +1,4 @@
-import type { HubStatus } from '../../shared/types.js';
-import { nextPoll, startPoll, type Poll, type PollEvent, type PollView } from './poll.js';
+import { nextPoll, startPoll, type PluginStatus, type Poll, type PollEvent, type PollView } from './poll.js';
 
 // The one loop that asks the hub for its status, for every key of the plugin: once a second,
 // one request at a time, and only while at least one key is on screen.
@@ -23,8 +22,8 @@ export const realClock: PollerClock = {
   },
 };
 
-/** The answer looks like a HubStatus: an older hub, or another server at that address, does not. */
-function isStatus(x: unknown): x is HubStatus {
+/** The answer looks like a status: another server at that address does not. An older hub's does, without the fields it lacks. */
+function isStatus(x: unknown): x is PluginStatus {
   if (typeof x !== 'object' || x === null) return false;
   const machines: unknown = Reflect.get(x, 'machines');
   const tasks: unknown = Reflect.get(x, 'tasks');

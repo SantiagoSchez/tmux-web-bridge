@@ -1,6 +1,5 @@
 import streamDeck from '@elgato/streamdeck';
-import type { HubStatus } from '../../shared/types.js';
-import type { PollView } from './poll.js';
+import type { PluginStatus, PollView } from './poll.js';
 import { Poller } from './poller.js';
 
 // The plugin's one connection to the hub, shared by every action: the poller, the latest status
@@ -9,10 +8,15 @@ import { Poller } from './poller.js';
 export class Hub {
   readonly poller: Poller;
   /** The latest status the hub gave, kept while it cannot be read: the pickers offer its machines. */
-  lastStatus: HubStatus | undefined;
+  lastStatus: PluginStatus | undefined;
   private readonly listeners: (() => void)[] = [];
 
-  constructor(private readonly openUrl: (url: string) => Promise<void> = (url) => streamDeck.system.openUrl(url)) {
+  private readonly openUrl: (url: string) => Promise<void>;
+  private readonly onError: (err: unknown) => void;
+
+  constructor(opts: { openUrl?: (url: string) => Promise<void>; onError?: (err: unknown) => void } = {}) {
+    this.openUrl = opts.openUrl ?? ((url) => streamDeck.system.openUrl(url));
+    this.onError = opts.onError ?? ((err) => streamDeck.logger.error(`No se pudo dibujar una tecla: ${(err as Error).message}`));
     this.poller = new Poller((view) => this.changed(view));
   }
 
@@ -32,6 +36,14 @@ export class Hub {
 
   private changed(view: PollView): void {
     if (view.kind === 'ok') this.lastStatus = view.status;
-    for (const fn of this.listeners) fn();
+    // Each on its own: a key that fails to draw must not leave the others behind, nor end the
+    // plugin, whose SDK exits on a second uncaught error.
+    for (const fn of this.listeners) {
+      try {
+        fn();
+      } catch (err) {
+        this.onError(err);
+      }
+    }
   }
 }

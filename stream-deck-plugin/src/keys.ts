@@ -1,8 +1,8 @@
 import { limitLevel } from '../../shared/limits.js';
 import { HIGH } from '../../shared/machine-stats.js';
-import type { HubStatus, StatusLimit, StatusLoad, StatusPane } from '../../shared/types.js';
+import type { StatusLimit, StatusLoad, StatusPane } from '../../shared/types.js';
 import { PRIO } from '../../shared/window-details.js';
-import type { PollView } from './poll.js';
+import type { PluginStatus, PollView } from './poll.js';
 
 // What each key shows, from what the keys know of the hub and the key's own settings. Pure:
 // svg.ts draws a view, and the actions (src/actions/) hand it to the Stream Deck.
@@ -74,7 +74,7 @@ export interface ClaudeSettings {
 const WAITING: readonly string[] = ['question', 'attention', 'done'] satisfies StateIcon[];
 
 /** The panes a Claude key counts and opens, most urgent first: by state, then in the status' order (machines in the panel's order). */
-export function waitingPanes(status: HubStatus, s: ClaudeSettings): StatusPane[] {
+export function waitingPanes(status: PluginStatus, s: ClaudeSettings): StatusPane[] {
   return status.machines
     .filter((m) => !s.host || m.id === s.host)
     .flatMap((m) => m.panes)
@@ -114,7 +114,10 @@ function limitLine(label: string, l: StatusLimit | undefined): KeyLine {
 export function limitsView(view: PollView, s: LimitsSettings): KeyView {
   if (view.kind !== 'ok') return noStatus(view)!;
   if (!s.account) return rest(line('Elige una cuenta', 'small', COLORS.dim));
-  const acc = view.status.accounts.find((a) => a.id === s.account);
+  // A hub older than the plugin gives no accounts: their use is unknown, not gone.
+  const accounts = view.status.accounts;
+  if (!accounts) return rest(line('Límites', 'small', COLORS.dim), limitLine('5 h', undefined), limitLine('Sem', undefined));
+  const acc = accounts.find((a) => a.id === s.account);
   if (!acc) return rest(line('Sin cuenta', 'small', COLORS.high));
   return rest(line(acc.alias, 'small', COLORS.dim), limitLine('5 h', acc.fiveHour), limitLine('Sem', acc.sevenDay));
 }

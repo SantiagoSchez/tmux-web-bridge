@@ -6,14 +6,20 @@ import type { HubStatus } from '../../shared/types.js';
 /** Without a good answer for this long, the keys say the hub cannot be reached. */
 export const OFFLINE_AFTER_MS = 5_000;
 
+/**
+ * A status answer as the plugin takes it: a hub older than the plugin leaves out fields it added
+ * (`accounts`, and each machine's `load`, which is optional already).
+ */
+export type PluginStatus = Omit<HubStatus, 'accounts'> & { accounts?: HubStatus['accounts'] };
+
 export type PollView =
   | { kind: 'unset' } // no address or no token
   | { kind: 'connecting' } // set up, no answer yet
   | { kind: 'unauthorized' } // the hub answered 401
   | { kind: 'offline' } // no good answer for OFFLINE_AFTER_MS
-  | { kind: 'ok'; status: HubStatus };
+  | { kind: 'ok'; status: PluginStatus };
 
-export type PollEvent = { t: 'answer'; status: HubStatus } | { t: 'unauthorized' } | { t: 'failed' };
+export type PollEvent = { t: 'answer'; status: PluginStatus } | { t: 'unauthorized' } | { t: 'failed' };
 
 export interface Poll {
   view: PollView;
