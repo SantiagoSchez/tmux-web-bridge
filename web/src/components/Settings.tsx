@@ -11,7 +11,8 @@ import type { MachineStatsShow, QuietHours } from '../../../shared/types';
 import { shortcutText } from '../shortcuts';
 import { dictationShortcut, notReady } from '../dictation';
 import { dialog, dictationInfo, hubSettings, settingsTab, sheet, toast, vapidKey, wsStatus, type SettingsTab } from '../state';
-import { newer, updateInfo } from '../updates';
+import { newer } from '../../../shared/versions';
+import { updateInfo } from '../updates';
 import { hub } from '../ws';
 import { Sheet } from './Sheet';
 import { AccountRotationSettings } from './AccountRotation';
@@ -130,7 +131,7 @@ function showStat(key: keyof MachineStatsShow, on: boolean): boolean {
 }
 
 const SECTIONS: { id: SettingsTab; label: string; hint: string }[] = [
-  { id: 'device', label: 'Dispositivo', hint: 'Tema, vista de la lista y notificaciones de este dispositivo' },
+  { id: 'appearance', label: 'Dispositivo', hint: 'Tema, vista de la lista y notificaciones de este dispositivo' },
   { id: 'shortcuts', label: 'Atajos', hint: 'Búsqueda, plegar, nota rápida, tablero y dictado' },
   { id: 'machines', label: 'Máquinas', hint: 'Añadir, editar y quitar máquinas; cuentas de Claude y su cambio automático, lista de espacios, carga de las máquinas, status line, título de las ventanas y actualizaciones' },
   { id: 'folders', label: 'Carpetas', hint: 'Las que ofrece «Nuevo espacio» en cada máquina' },
@@ -210,7 +211,7 @@ export function Settings() {
 
 function SettingsSection({ id }: { id: SettingsTab }) {
   switch (id) {
-    case 'device':
+    case 'appearance':
       return <DeviceSettings />;
     case 'shortcuts':
       return <ShortcutSettings />;

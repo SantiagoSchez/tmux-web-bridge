@@ -1,0 +1,49 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { sectionValue, settingsBlocks, type SectionFacts } from '../../shared/settings-sections.js';
+
+const ids = (password: boolean) => settingsBlocks(password).map((b) => b.sections.map((s) => s.id));
+
+test('without a password login the settings have no account section and no empty block', () => {
+  const blocks = settingsBlocks(false);
+  assert.ok(!ids(false).flat().includes('account'));
+  assert.ok(blocks.every((b) => b.sections.length > 0));
+  assert.deepEqual(ids(false).at(-1), ['about']);
+});
+
+test('with a password login the account section is the last one', () => {
+  assert.deepEqual(ids(true).at(-1), ['about', 'account']);
+});
+
+const facts: SectionFacts = { theme: 'dark', machines: 3, dictation: true, version: '1.42.2', latest: null };
+
+test('the appearance row shows the theme', () => {
+  assert.equal(sectionValue('appearance', facts), 'Oscuro');
+  assert.equal(sectionValue('appearance', { ...facts, theme: 'light' }), 'Claro');
+  assert.equal(sectionValue('appearance', { ...facts, theme: 'system' }), 'Sistema');
+});
+
+test('the machines row shows how many machines the hub has, once known', () => {
+  assert.equal(sectionValue('machines', facts), '3');
+  assert.equal(sectionValue('machines', { ...facts, machines: 0 }), '0');
+  assert.equal(sectionValue('machines', { ...facts, machines: null }), null);
+});
+
+test('the dictation row says whether dictation is on, once known', () => {
+  assert.equal(sectionValue('dictation', facts), 'Activado');
+  assert.equal(sectionValue('dictation', { ...facts, dictation: false }), 'Desactivado');
+  assert.equal(sectionValue('dictation', { ...facts, dictation: null }), null);
+});
+
+test("the about row shows the hub's version, or the newer release", () => {
+  assert.equal(sectionValue('about', facts), '1.42.2');
+  assert.equal(sectionValue('about', { ...facts, latest: '1.43.0' }), 'Nueva: 1.43.0');
+  assert.equal(sectionValue('about', { ...facts, latest: '1.42.2' }), '1.42.2');
+  assert.equal(sectionValue('about', { ...facts, latest: '1.41.0' }), '1.42.2');
+  assert.equal(sectionValue('about', { ...facts, version: null }), null);
+});
+
+test('a section with nothing to sum up shows no value', () => {
+  assert.equal(sectionValue('notifications', facts), null);
+  assert.equal(sectionValue('claude', facts), null);
+});
