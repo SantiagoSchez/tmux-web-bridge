@@ -98,9 +98,11 @@
 ## 10. Feature catalogue
 <!-- ka-step: 7 -->
 
-- [ ] 10.1 Run `/ka:update-features settings-full-screen-by-topic`: the new `settings-screen` capability, and the sections of `window-title`, `account-auto-switch`, `claude-accounts`, `machine-stats` and `status-api` whose requirements changed or were renamed.
-- [ ] 10.2 Run `ka features-check --strict`; verify the exit code is 0.
-- [ ] 10.3 Commit it with `/ka:commit`.
+- [x] 10.1 Run `/ka:update-features settings-full-screen-by-topic`: the new `settings-screen` capability, and the sections of `window-title`, `account-auto-switch`, `claude-accounts`, `machine-stats` and `status-api` whose requirements changed or were renamed.
+  - New area «Ajustes» (index line added) with the eleven sections of `settings-screen`; the two renamed anchors (claude-accounts «Añadir una cuenta nueva», status-api «Generar y revocar el token») and the bodies that named the old paths (account-auto-switch, machine-stats, the window-title heading and body) rewritten.
+- [x] 10.2 Run `ka features-check --strict`; verify the exit code is 0.
+  - Exit 0: 347 sections verified.
+- [x] 10.3 Commit it with `/ka:commit`.
 
 ## 11. E2E pipeline
 <!-- ka-step: 8 -->
