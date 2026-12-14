@@ -1,5 +1,6 @@
 import { computed, signal } from '@preact/signals';
 import type { ComponentChildren } from 'preact';
+import { PRIO } from '../../shared/window-details';
 import type { AccountsInfo, ActivityEvent, BoardTask, ConnectionInfo, DictationInfo, GitHubRepo, HostInfo, HubSettings, MachinesInfo, MachineStats, PaneInfo, PaneState, ScheduledMessage, Scratchpads, SessionInfo, TaskOrigin, TrelloBoard, UsageSample, WindowInfo } from '../../shared/types';
 
 export type WsStatus = 'connecting' | 'open' | 'closed';
@@ -27,7 +28,6 @@ export function isSolo(session: SessionInfo): boolean {
   return session.windows.length === 1 && hubSettings.value?.soloSpaces !== false;
 }
 
-export const PRIO: Record<PaneState, number> = { question: 60, attention: 50, done: 40, busy: 30, claude: 20, ssh: 10 };
 export const ALERT_STATES: PaneState[] = ['question', 'attention', 'done'];
 export { STATE_LABEL } from '../../shared/window-details';
 

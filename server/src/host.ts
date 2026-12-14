@@ -1,6 +1,7 @@
 import { EventEmitter } from 'node:events';
 import { bySpaceOrder } from '../../shared/list-order.js';
 import type { HostInfo, PaneInfo, PaneState, RateLimits, SessionInfo, WindowInfo } from '../../shared/types.js';
+import { PRIO } from '../../shared/window-details.js';
 import type { Config, HostConfig } from './config.js';
 import { TmuxError, TmuxExec } from './exec.js';
 import { GitScanner } from './git.js';
@@ -62,7 +63,6 @@ function stateOf(icon: string, explicit = ''): PaneState | null {
   return ICON_STATES[icon] ?? null;
 }
 
-const PRIO: Record<PaneState, number> = { question: 60, attention: 50, done: 40, busy: 30, claude: 20, ssh: 10 };
 const STATE_ICONS = Object.fromEntries(Object.entries(ICON_STATES).map(([icon, state]) => [state, icon])) as Record<PaneState, string>;
 
 function mostUrgent(states: (PaneState | null)[]): PaneState | null {

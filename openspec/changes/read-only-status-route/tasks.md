@@ -27,11 +27,12 @@
 ## 4. The status report
 <!-- Tests first: each test is seen failing before the code it guards. -->
 
-- [ ] 4.1 Move `PRIO` from `web/src/state.ts` to `shared/window-details.ts` and `windowHref()` from `web/src/router.ts` to a new `shared/panel-links.ts` (D4); import them from `shared/` in `web/src/state.ts`, `web/src/components/Palette.tsx`, `web/src/router.ts` and every other caller `findReferences` lists; verify `pnpm --filter web typecheck` passes.
-- [ ] 4.2 Add `StatusPaneState`, `StatusPane`, `StatusMachine` and `HubStatus` to `shared/types.ts` as D3 writes them, with a JSDoc that says `HubStatus` is consumed by programs outside the repository.
-- [ ] 4.3 Write `server/src/status.test.ts` for `hubStatus(hosts, tasks, now)` with built `HostInfo` and `BoardTask` values, one test per scenario of the requirements «The status route lists each machine and its Claude panes», «The status route counts the panes per state» and «The status route counts the board's open tasks»: the pane's fields and its link, panes at rest and ssh panes left out, a machine with status `error` and its reason with no pane even when its snapshot still holds sessions, the order question > attention > done > busy then space number, window index and pane index, counts with zeros, and Inbox and Doing counted by column with a launching task in Inbox. See them fail.
-- [ ] 4.4 Implement `hubStatus` in `server/src/status.ts` with `PRIO` and `windowHref` from `shared/`; verify `status.test.ts` passes.
-- [ ] 4.5 Run `pnpm --filter server test`, `pnpm --filter server typecheck` and `pnpm --filter web typecheck`; commit the group with `/ka:commit`.
+- [x] 4.1 Move `PRIO` from `web/src/state.ts` (and the copy in `server/src/host.ts`) to `shared/window-details.ts` and `windowHref()` from `web/src/router.ts` to a new `shared/panel-links.ts` (D4); import them from `shared/` in `web/src/state.ts`, `web/src/components/Palette.tsx`, `web/src/router.ts` and every other caller `findReferences` lists; verify `pnpm --filter web typecheck` passes.
+- [x] 4.2 Add `StatusPaneState`, `StatusPane`, `StatusMachine` and `HubStatus` to `shared/types.ts` as D3 writes them, with a JSDoc that says `HubStatus` is consumed by programs outside the repository.
+- [x] 4.3 Write `server/src/status.test.ts` for `hubStatus(hosts, tasks, now)` with built `HostInfo` and `BoardTask` values, one test per scenario of the requirements «The status route lists each machine and its Claude panes», «The status route counts the panes per state» and «The status route counts the board's open tasks»: the pane's fields and its link, panes at rest and ssh panes left out, a machine with status `error` and its reason with no pane even when its snapshot still holds sessions, the order question > attention > done > busy then space number, window index and pane index, counts with zeros, and Inbox and Doing counted by column with a launching task in Inbox. See them fail.
+- [x] 4.4 Implement `hubStatus` in `server/src/status.ts` with `PRIO` and `windowHref` from `shared/`; verify `status.test.ts` passes.
+- [x] 4.5 Run `pnpm --filter server test`, `pnpm --filter server typecheck` and `pnpm --filter web typecheck`; commit the group with `/ka:commit`.
+  - Both typechecks clean. `pnpm --filter server test`: 971 pass, 38 fail, the same 38 as on `origin/master` (see 3.5). Seen failing: the `status.test.ts` tests for a disconnected machine, the order and the Doing count each fail when their rule is removed.
 
 ## 5. The status route and its token in the hub
 

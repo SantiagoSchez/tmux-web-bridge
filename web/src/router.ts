@@ -1,4 +1,5 @@
 import { effect, signal } from '@preact/signals';
+import { windowHref } from '../../shared/panel-links';
 import { goBack, replaceCurrent, takeOverlayEntry } from './backButton';
 import { terminalFocus } from './state';
 import { forgetOpeners, openWindowKey, tabKey } from './windowTabs';
@@ -17,9 +18,6 @@ function parse(hash: string): Route {
   return { name: 'window', host: decodeURIComponent(m[1]), window: `@${m[2]}`, pane: m[3] ? `%${m[3]}` : null };
 }
 
-export function windowHref(host: string, window: string, pane?: string | null): string {
-  return `#/h/${encodeURIComponent(host)}/w/${window.slice(1)}${pane ? `/p/${pane.slice(1)}` : ''}`;
-}
 
 export const route = signal<Route>(parse(location.hash));
 
