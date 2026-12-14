@@ -16,7 +16,7 @@ See proposal.md for the motivation. The code this change builds on:
 
 - A status answer cheap enough to be asked once a second by every indicator: built from what the hub already holds in memory, with no SSH call.
 - One implementation of a bearer token, used by both tokens.
-- The hash link and the pane order computed by the same code in the hub and in the panel.
+- The hash link and the urgency of each state (`PRIO`) shared by the hub and the panel; the rest of the pane order (space number, window index, pane index) is written in each, as D4 says.
 
 **Non-Goals:**
 
