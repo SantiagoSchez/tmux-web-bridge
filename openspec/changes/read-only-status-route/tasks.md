@@ -86,7 +86,8 @@
 ## 9. Review loop
 <!-- ka-step: 6 -->
 
-- [ ] 9.1 Run `/opsx:verify` and fix what it reports through the artifacts.
+- [x] 9.1 Run `/opsx:verify` and fix what it reports through the artifacts.
+  - Outcome: the 8 ADDED requirements map to code (`server/src/status.ts`, `server/src/auth.ts` `bearerScope`, `server/src/bearer-token.ts`, the hook and routes in `server/src/index.ts`, `web/src/components/TokenSettings.tsx` and `StatusToken.tsx`). The scenarios of the report and the token store are covered by `status.test.ts` and `bearer-token.test.ts`, the token scope by `auth.test.ts`; the route-level ones (401s, CORS, the preflight, a token on another route, the restart) by the `curl` checks of 5.5 and the restart of 6.3, as the layer keeps route handlers untested; Settings › Estado by the browser check of 6.3. Fixed through the artifacts: design D4 now names the copy of `PRIO` in `server/src/host.ts`, and D7 the `ExtTokenSettings` and `StatusTokenSettings` wrappers. Tasks of steps 6 to 10 remain, as expected at this point.
 - [ ] 9.2 Run `/ka:adversarial-review read-only-status-route`: it applies because the change has a spec delta. Record it with `ka review-rounds record <file> --source pre-pr`, ask its QUESTION findings, and fix its blockers through the artifacts, `/opsx:apply`, `/opsx:verify` and `/ka:commit`.
 - [ ] 9.3 Open the pull request with `/ka:commit --pr`.
 - [ ] 9.4 Run `/ka:review-pr` in rounds as the bounded review loop says, until `ka review-rounds gate` passes and the pending suggestions have gone through `ka-evaluator`.

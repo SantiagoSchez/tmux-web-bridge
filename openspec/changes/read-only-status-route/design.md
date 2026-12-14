@@ -91,7 +91,7 @@ export interface HubStatus {
 
 **Context.** The hub needs the panel's order and link; a second copy would drift.
 
-**Decision.** `PRIO` moves from `web/src/state.ts` to `shared/window-details.ts`, next to `STATE_LABEL`, and `windowHref()` moves from `web/src/router.ts` to a new `shared/panel-links.ts`. `state.ts`, `Palette.tsx` and `router.ts` import them from `shared/`; nothing keeps the old exports. The link stays a hash, relative to the panel's address: the hub does not know the address its clients reach it by, and the client already knows it.
+**Decision.** `PRIO` moves from `web/src/state.ts` to `shared/window-details.ts`, next to `STATE_LABEL`, and `windowHref()` moves from `web/src/router.ts` to a new `shared/panel-links.ts`. `state.ts`, `Palette.tsx` and `router.ts` import them from `shared/`; nothing keeps the old exports. `server/src/host.ts` held a copy of `PRIO` for a window's most urgent state: it imports the shared one too. The link stays a hash, relative to the panel's address: the hub does not know the address its clients reach it by, and the client already knows it.
 
 ### D5. CORS: any origin may read the route, no credential rides on it
 
@@ -105,7 +105,7 @@ export interface HubStatus {
 
 ### D7. Settings › Estado reuses the extension's token section
 
-**Decision.** `ExtTokenSettings` becomes `TokenSettings` in `web/src/components/TokenSettings.tsx`, taking the token's API path, its title, its description, the confirmation texts and what to show beside a new token. Settings › Extensión renders it with the extension's texts and the panel's address. A new tab `status` («Estado», hint «Token de solo lectura para indicadores externos») renders it with the status texts, the address `${location.origin}/api/status` and an example request `curl -H 'Authorization: Bearer <token>' <address>`, each with a copy button. Its routes are `GET /api/status-token`, `POST /api/status-token` and `POST /api/status-token/revoke`, which go through the session and same-origin checks like every panel route.
+**Decision.** The body of `ExtTokenSettings` becomes `TokenSettings` in `web/src/components/TokenSettings.tsx`, taking the token's API path, its title, its description, the confirmation texts and what to show beside a new token. `ExtTokenSettings` (in `Extension.tsx`) renders it with the extension's texts and the panel's address. A new tab `status` («Estado», hint «Token de solo lectura para indicadores externos») renders `StatusTokenSettings` of `web/src/components/StatusToken.tsx`, which renders it with the status texts, the address `${location.origin}/api/status` and an example request `curl -H 'Authorization: Bearer <token>' <address>`, each with a copy button. Its routes are `GET /api/status-token`, `POST /api/status-token` and `POST /api/status-token/revoke`, which go through the session and same-origin checks like every panel route.
 
 ## Risks / Trade-offs
 
