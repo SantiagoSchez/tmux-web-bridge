@@ -81,7 +81,8 @@
 - [x] 8.2 Add the changelog entry with `/ka:changelog` (a flow visible to the user), referring to Issue #188.
   - `changed`, scope `web`, `--issue 188`. The pending entry of the status route (not released yet) said «Ajustes › Estado»: corrected to «Ajustes › Ruta de estado».
 - [x] 8.3 Commit the group with `/ka:commit` once `ka docs-check` passes.
-- [ ] 8.4 The review before the pull request: `README.md` still says the Claude accounts are managed «desde la franja de límites y desde ⚙️ Ajustes › Máquinas»; it becomes «Ajustes › Claude Code». The claude-accounts delta also carries «The removed account's login is not adopted again», whose scenario adds the account again from «Ajustes › Claude Code». Run `ka docs-check` and commit with `/ka:commit`.
+- [x] 8.4 The review before the pull request: `README.md` still says the Claude accounts are managed «desde la franja de límites y desde ⚙️ Ajustes › Máquinas»; it becomes «Ajustes › Claude Code». The claude-accounts delta also carries «The removed account's login is not adopted again», whose scenario adds the account again from «Ajustes › Claude Code». Run `ka docs-check` and commit with `/ka:commit`.
+  - `ka docs-check`: no dead reference.
 
 ## 9. Review loop
 <!-- ka-step: 6 -->
