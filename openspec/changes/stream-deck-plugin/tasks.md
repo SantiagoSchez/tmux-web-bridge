@@ -97,15 +97,20 @@
 ## 9. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
 
-- [ ] 9.1 Run `pnpm --filter server test`, `pnpm --filter server typecheck`, `pnpm --filter web typecheck`, `pnpm --filter browser-extension test`, `pnpm --filter browser-extension typecheck`, `pnpm --filter stream-deck-plugin test` and `pnpm --filter stream-deck-plugin typecheck`; verify they pass.
-- [ ] 9.2 Run `ka features-check`, `ka docs-check` and `pnpm boundaries`; verify they pass, and report any that `ka scope` says does not apply.
+- [x] 9.1 Run `pnpm --filter server test`, `pnpm --filter server typecheck`, `pnpm --filter web typecheck`, `pnpm --filter browser-extension test`, `pnpm --filter browser-extension typecheck`, `pnpm --filter stream-deck-plugin test` and `pnpm --filter stream-deck-plugin typecheck`; verify they pass.
+  - At 463a3c3: server 1036 pass, 0 fail; browser-extension 23 pass; stream-deck-plugin 50 pass; the server, web, browser-extension and stream-deck-plugin typechecks clean.
+- [x] 9.2 Run `ka features-check`, `ka docs-check` and `pnpm boundaries`; verify they pass, and report any that `ka scope` says does not apply.
+  - `ka scope` says all three apply. `ka features-check`: in sync, 347 sections, 16 pending (the change's requirements, written at step 7); `ka docs-check`: no dead reference; `pnpm boundaries`: no violation (308 modules; the TypeScript 7.0 warning already on `master`).
 
 ## 10. Documentation and changelog
 <!-- ka-step: 5 -->
 
-- [ ] 10.1 Run `/ka:update-docs`: the server standards (the new fields of `HubStatus` and `shared/limits.ts`), the web standards (`launch.ts`, the launch handler, `shared/limits.ts` among the shared pure logic), the browser-extension standards if they name the release assets, and the new layer's standards.
-- [ ] 10.2 Add the changelog entries with `/ka:changelog` (a new API field and a flow visible to the owner), referring to Issue #190: the plugin, and the status route's new fields.
-- [ ] 10.3 Commit the group with `/ka:commit` once `ka docs-check` passes.
+- [x] 10.1 Run `/ka:update-docs`: the server standards (the new fields of `HubStatus` and `shared/limits.ts`), the web standards (`launch.ts`, the launch handler, `shared/limits.ts` among the shared pure logic), the browser-extension standards if they name the release assets, and the new layer's standards.
+  - `server-standards.md`: `shared/` has four consumers (two lines), and a convention on `GET /api/status`: fields only added, load from `statusLoad()`, limits from `accountLimits()`. `web-standards.md`: outside links through `launch_handler` and `launch.ts`, and the limits strip on `shared/limits.ts`. The browser-extension standards name no file the branch changed; the new layer's and the release standards were updated with their groups. `ka docs-check`: no dead reference.
+- [x] 10.2 Add the changelog entries with `/ka:changelog` (a new API field and a flow visible to the owner), referring to Issue #190: the plugin, and the status route's new fields.
+  - Three entries referring to Issue #190: the plugin (added, stream-deck-plugin), the status route's load and limits (added, server), outside links into the open app window (changed, web).
+- [x] 10.3 Commit the group with `/ka:commit` once `ka docs-check` passes.
+  - `ka docs-check`: no dead reference.
 
 ## 11. Review loop
 <!-- ka-step: 6 -->
