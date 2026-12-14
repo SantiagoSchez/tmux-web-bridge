@@ -4,6 +4,17 @@ Todos los cambios relevantes del proyecto, del más reciente al más antiguo. La
 
 No edites este fichero a mano: cada cambio registra una entrada con `ka changelog add` (la skill `/ka:changelog`), y `/ka:release` compila las entradas pendientes en una sección nueva.
 
+## 1.44.0 - 2026-12-14
+
+### Añadido
+
+- Añadido un plugin de Stream Deck para Mac y Windows: sus teclas muestran qué Claude te espera, las tareas en Inbox y en Doing, los límites de una cuenta y la carga de una máquina, y al pulsarlas abren el panel en ese sitio. Se instala con doble clic desde el fichero `.streamDeckPlugin` que trae cada release de GitHub, y se configura con la dirección del servidor central y el token de la ruta de estado.
+- Añadidas a la ruta de estado la carga de cada máquina conectada (CPU, memoria, temperatura y disco, como en el panel) y el uso de 5 h y semanal de cada cuenta de Claude, sin su email.
+
+### Cambiado
+
+- En Chrome, con «Abrir enlaces compatibles» activado, un enlace al panel que llega de fuera (una tecla del Stream Deck, otro programa) va a la ventana de la app ya abierta y salta al sitio sin recargarla. Abrir la app desde su icono la deja donde estaba.
+
 ## 1.43.0 - 2026-12-14
 
 ### Añadido
