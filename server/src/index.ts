@@ -793,12 +793,14 @@ function statusHeaders(reply: FastifyReply): FastifyReply {
 }
 
 /**
- * The Claude panes that wait or work on every machine, and the board's open tasks, for a
- * program outside the panel (status.ts). Asked often: it reads memory and logs nothing.
+ * The Claude panes that wait or work on every machine, the machines' load, the accounts' limits
+ * and the board's open tasks, for a program outside the panel (status.ts). Asked often: it reads
+ * memory and logs nothing.
  */
 app.get(STATUS_ROUTE, async (_req, reply) => {
   statusHeaders(reply);
-  return hubStatus(treeView(checkNow()), board.list, Date.now()) satisfies HubStatus;
+  const check = checkNow();
+  return hubStatus(treeView(check), board.list, Date.now(), lastStats, accountsView(check).list) satisfies HubStatus;
 });
 /** The CORS preflight of a page that sends the token from another origin. */
 app.options(STATUS_ROUTE, async (_req, reply) =>

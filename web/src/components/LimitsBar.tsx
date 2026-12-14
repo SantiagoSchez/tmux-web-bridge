@@ -1,7 +1,8 @@
 import { signal } from '@preact/signals';
 import type { ComponentChildren } from 'preact';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
-import type { ClaudeAccount, PaneState, RateLimits, UsageSample, UsageWindow } from '../../../shared/types';
+import type { ClaudeAccount, PaneState, UsageSample, UsageWindow } from '../../../shared/types';
+import { accountReadings, limitLevel, shownUse, statuslineLimits } from '../../../shared/limits';
 import { accountMenu, addAccount, mislabelledWarning, spareLabel, useAccount } from '../accounts';
 import { openWindow, route } from '../router';
 import { accountsInfo, findWindow, hosts, STATE_LABEL, usageSamples, type PaneRef } from '../state';
@@ -62,8 +63,8 @@ const tip = signal<Tip | null>(null);
  */
 function Meter({ id, label, pct, resetsAt, now, runsOut }: { id: string; label: ComponentChildren; pct: number; resetsAt: number; now: number; runsOut: number | null }) {
   const reset = resetsAt > 0 && resetsAt <= now; // the window already restarted since it was read
-  const value = reset ? 0 : Math.max(0, Math.min(100, Math.round(pct)));
-  const level = value >= 80 ? 'high' : value >= 60 ? 'mid' : 'low';
+  const value = shownUse({ pct, resetsAt }, now);
+  const level = limitLevel(value);
   const open = tip.value?.key === id;
   const content = (
     <>
@@ -180,17 +181,6 @@ function Summary({ groups }: { groups: Group[] }) {
   );
 }
 
-/** The freshest statusline reading of each account among all hosts (by email). */
-function statuslineLimits(): Map<string, RateLimits> {
-  const by = new Map<string, RateLimits>();
-  for (const h of hosts.value)
-    for (const l of h.limits ?? []) {
-      const prev = by.get(l.account ?? '');
-      if (!prev || l.updatedAt > prev.updatedAt) by.set(l.account ?? '', l);
-    }
-  return by;
-}
-
 /** One row of the strip: an account the hub keeps, or one only a statusline knows of. */
 interface Row {
   key: string;
@@ -204,31 +194,20 @@ interface Row {
   readAt: number;
 }
 
-/**
- * The hub's accounts, each with the freshest of its two readings: the hub's own
- * (every few minutes, with the per-model limits) and a statusline's (live, while a
- * Claude of it works). An email two accounts share cannot tell which one a statusline
- * reading is of, so it is left out for both. Then the accounts only a statusline knows.
- */
+/** The hub's accounts, each with the freshest of its two readings (accountReadings of shared/limits.ts), then the accounts only a statusline knows. */
 function rows(): Row[] {
-  const live = statuslineLimits();
+  const live = statuslineLimits(hosts.value);
   const list = accountsInfo.value?.list ?? [];
-  const out: Row[] = list.map((acc) => {
-    const u = acc.usage;
-    const shared = list.some((b) => b !== acc && b.email === acc.email);
-    const sl = shared ? undefined : live.get(acc.email);
-    const fresher = sl && sl.updatedAt > (u?.t ?? 0);
-    return {
-      key: acc.id,
-      label: acc.alias,
-      email: acc.email,
-      acc,
-      five: fresher ? sl.fiveHour : u?.fiveHour,
-      seven: fresher ? sl.sevenDay : u?.sevenDay,
-      models: u?.models ?? [],
-      readAt: fresher ? sl.updatedAt : (u?.t ?? 0),
-    };
-  });
+  const out: Row[] = accountReadings(list, hosts.value).map(({ acc, five, seven, readAt }) => ({
+    key: acc.id,
+    label: acc.alias,
+    email: acc.email,
+    acc,
+    five,
+    seven,
+    models: acc.usage?.models ?? [],
+    readAt,
+  }));
   const known = new Set(list.map((a) => a.email));
   for (const [email, l] of live) {
     if (known.has(email)) continue;
