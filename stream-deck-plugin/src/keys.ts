@@ -1,0 +1,158 @@
+import { limitLevel } from '../../shared/limits.js';
+import { HIGH } from '../../shared/machine-stats.js';
+import type { HubStatus, StatusLimit, StatusLoad, StatusPane } from '../../shared/types.js';
+import { PRIO } from '../../shared/window-details.js';
+import type { PollView } from './poll.js';
+
+// What each key shows, from what the keys know of the hub and the key's own settings. Pure:
+// svg.ts draws a view, and the actions (src/actions/) hand it to the Stream Deck.
+
+/** The panel's dark palette (web/src/styles.css). */
+export const COLORS = {
+  rest: '#303446',
+  text: '#c6d0f5',
+  dim: '#737994',
+  /** Text over a coloured key. */
+  ink: '#232634',
+  question: '#ca9ee6',
+  attention: '#ef9f76',
+  done: '#a6d189',
+  low: '#a6d189',
+  mid: '#e5c890',
+  high: '#e78284',
+  down: '#e78284',
+} as const;
+
+export type StateIcon = 'question' | 'attention' | 'done';
+
+export interface KeyLine {
+  text: string;
+  color: string;
+  size: 'small' | 'medium' | 'large';
+}
+
+export interface KeyView {
+  background: string;
+  /** The most urgent waiting state's icon, drawn above the lines. */
+  icon?: StateIcon;
+  lines: KeyLine[];
+}
+
+/** The key's texts in one line, as a person reads it top to bottom. */
+export function keyText(v: KeyView): string {
+  return v.lines.map((l) => l.text).join(' ');
+}
+
+const line = (text: string, size: KeyLine['size'] = 'medium', color: string = COLORS.text): KeyLine => ({ text, color, size });
+const rest = (...lines: KeyLine[]): KeyView => ({ background: COLORS.rest, lines });
+
+/** The view of a key while the plugin has no status to show, or null when it has one. */
+function noStatus(view: PollView): KeyView | null {
+  switch (view.kind) {
+    case 'ok':
+      return null;
+    case 'unset':
+      return rest(line('Configura', 'small'), line('el hub', 'small'));
+    case 'unauthorized':
+      return rest(line('Token', 'small', COLORS.high), line('no válido', 'small', COLORS.high));
+    case 'offline':
+      return rest(line('Sin', 'small', COLORS.high), line('conexión', 'small', COLORS.high));
+    case 'connecting':
+      return rest(line('Conectando…', 'small', COLORS.dim));
+  }
+}
+
+// Claude esperando
+
+export interface ClaudeSettings {
+  /** Only this machine's panes (its id). */
+  host?: string;
+  /** Only the panes of spaces with this name (on that machine, when one is set too). */
+  space?: string;
+}
+
+const WAITING: readonly string[] = ['question', 'attention', 'done'] satisfies StateIcon[];
+
+/** The panes a Claude key counts and opens, most urgent first: by state, then in the status' order (machines in the panel's order). */
+export function waitingPanes(status: HubStatus, s: ClaudeSettings): StatusPane[] {
+  return status.machines
+    .filter((m) => !s.host || m.id === s.host)
+    .flatMap((m) => m.panes)
+    .filter((p) => WAITING.includes(p.state) && (!s.space || p.space === s.space))
+    .sort((a, b) => PRIO[b.state] - PRIO[a.state]);
+}
+
+export function claudeView(view: PollView, s: ClaudeSettings): KeyView {
+  if (view.kind !== 'ok') return noStatus(view)!;
+  const panes = waitingPanes(view.status, s);
+  const first = panes[0];
+  if (!first) return rest(line('0', 'large', COLORS.dim));
+  const icon = first.state as StateIcon;
+  return { background: COLORS[icon], icon, lines: [line(String(panes.length), 'large', COLORS.ink), line(first.windowName, 'small', COLORS.ink)] };
+}
+
+// Tareas
+
+export function tasksView(view: PollView): KeyView {
+  if (view.kind !== 'ok') return noStatus(view)!;
+  const { inbox, doing } = view.status.tasks;
+  return rest(line('Tareas', 'small', COLORS.dim), line(`Inbox ${inbox}`), line(`Doing ${doing}`, 'medium', doing > 0 ? COLORS.mid : COLORS.text));
+}
+
+// Límites de Claude
+
+export interface LimitsSettings {
+  /** The account's id. */
+  account?: string;
+}
+
+function limitLine(label: string, l: StatusLimit | undefined): KeyLine {
+  if (!l) return line(`${label} —`, 'medium', COLORS.dim);
+  return line(`${label} ${l.pct} %`, 'medium', COLORS[limitLevel(l.pct)]);
+}
+
+export function limitsView(view: PollView, s: LimitsSettings): KeyView {
+  if (view.kind !== 'ok') return noStatus(view)!;
+  if (!s.account) return rest(line('Elige una cuenta', 'small', COLORS.dim));
+  const acc = view.status.accounts.find((a) => a.id === s.account);
+  if (!acc) return rest(line('Sin cuenta', 'small', COLORS.high));
+  return rest(line(acc.alias, 'small', COLORS.dim), limitLine('5 h', acc.fiveHour), limitLine('Sem', acc.sevenDay));
+}
+
+// Máquina
+
+export type Metric = keyof StatusLoad;
+
+export interface MachineSettings {
+  /** The machine's id. */
+  host?: string;
+  first?: Metric;
+  second?: Metric | 'none';
+}
+
+const METRIC: Record<Metric, { label: string; unit: string }> = {
+  cpu: { label: 'CPU', unit: ' %' },
+  mem: { label: 'Mem', unit: ' %' },
+  temp: { label: 'Temp', unit: ' °C' },
+  disk: { label: 'Disco', unit: ' %' },
+};
+
+function metricLine(m: Metric, load: StatusLoad | undefined): KeyLine {
+  const v = load?.[m];
+  if (v === undefined) return line(`${METRIC[m].label} —`, 'medium', COLORS.dim);
+  const text = m === 'temp' ? `${v}${METRIC.temp.unit}` : `${METRIC[m].label} ${v}${METRIC[m].unit}`;
+  return line(text, 'medium', v > HIGH[m] ? COLORS.high : COLORS.text);
+}
+
+export function machineView(view: PollView, s: MachineSettings): KeyView {
+  if (view.kind !== 'ok') return noStatus(view)!;
+  if (!s.host) return rest(line('Elige una máquina', 'small', COLORS.dim));
+  const m = view.status.machines.find((x) => x.id === s.host);
+  if (!m) return rest(line(s.host, 'small', COLORS.dim), line('Sin máquina', 'small', COLORS.high));
+  if (m.status === 'error') return { background: COLORS.down, lines: [line(m.name, 'small', COLORS.ink), line('Sin conexión', 'small', COLORS.ink)] };
+  if (m.status !== 'ok') return rest(line(m.name, 'small', COLORS.dim), line('Conectando…', 'small', COLORS.dim));
+  const metrics: Metric[] = [s.first ?? 'cpu'];
+  const second = s.second ?? 'mem';
+  if (second !== 'none' && second !== metrics[0]) metrics.push(second);
+  return rest(line(m.name, 'small', COLORS.dim), ...metrics.map((x) => metricLine(x, m.load)));
+}

@@ -66,13 +66,13 @@ Every key of the plugin SHALL say why it shows no status instead of looking at r
 
 ### Requirement: The Claude key shows the panes that wait for the owner
 
-A «Claude esperando» key SHALL count the panes in state question, attention or done, and show the most urgent state's colour and icon (🙋, 💬, ✅), the count and the most urgent pane's window name. With no pane waiting, it SHALL show 0 at rest. Panes at work SHALL NOT count.
+A «Claude esperando» key SHALL count the panes in state question, attention or done, and show the most urgent state's colour and icon (a question mark, a speech bubble or a check mark, for the panel's 🙋, 💬 and ✅), the count and the most urgent pane's window name. With no pane waiting, it SHALL show 0 at rest. Panes at work SHALL NOT count.
 
 #### Scenario: A question and two finished panes
 
 - **GIVEN** the status lists a pane in state question in window «api» and two panes in state done
 - **WHEN** a «Claude esperando» key without a filter shows it
-- **THEN** the key shows the question's colour, 🙋, 3 and «api»
+- **THEN** the key shows the question's colour and icon, 3 and «api»
 
 #### Scenario: Only panes at work
 
@@ -88,7 +88,7 @@ A «Claude esperando» key SHALL optionally take a machine, a space or both from
 
 - **GIVEN** a pane in state question in the space «shop» of `dev-box`, and one in state attention in the space «blog» of `mac`
 - **WHEN** a «Claude esperando» key filtered by the space «shop» shows the status
-- **THEN** the key shows 1, 🙋 and the window of «shop»
+- **THEN** the key shows 1, the question's icon and the window of «shop»
 
 ### Requirement: A short press opens the most urgent pane
 
