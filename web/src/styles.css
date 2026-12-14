@@ -2982,6 +2982,10 @@ body.list-dragging * {
 .settings-row:active {
   background: var(--surface0);
 }
+/* Inside the block, whose rounded corners would cut the ring off. */
+.settings-row:focus-visible {
+  outline-offset: -2px;
+}
 .settings-row-icon {
   display: flex;
   color: var(--subtext1);
@@ -3022,7 +3026,8 @@ body.list-dragging * {
 }
 .settings-nav {
   flex-shrink: 0;
-  width: 190px;
+  width: 214px;
+  overflow-x: hidden;
   display: flex;
   flex-direction: column;
   gap: 2px;
@@ -3034,7 +3039,7 @@ body.list-dragging * {
   flex: 1;
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 10px;
 }
 .settings-nav-block {
   display: flex;
@@ -3042,7 +3047,7 @@ body.list-dragging * {
   gap: 2px;
 }
 .settings-nav-block + .settings-nav-block {
-  padding-top: 14px;
+  padding-top: 10px;
   border-top: 1px solid var(--surface0);
 }
 .settings-nav-title {
@@ -3068,6 +3073,12 @@ body.list-dragging * {
   width: 17px;
   height: 17px;
 }
+.settings-nav button span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 .settings-nav .settings-nav-logout,
 .settings-nav .settings-nav-logout:hover {
   margin-top: 14px;
@@ -3085,19 +3096,41 @@ body.list-dragging * {
   min-width: 0;
   overflow-y: auto;
   padding: 16px 24px 20px;
+  background: var(--crust);
 }
 .settings-title {
-  font-size: 17px;
-  margin: 0 4px 4px;
+  font-size: 22px;
+  margin: 0 6px 16px;
 }
-.settings-scope {
-  margin: 8px 4px 0;
+/* Who the settings below apply to (ScopeLabel), and a section's opening paragraph. */
+.scope-label {
+  margin: 22px 6px 8px;
 }
+.scope-label:first-child {
+  margin-top: 0;
+}
+.scope-label h3 {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--subtext0);
+}
+.scope-label p {
+  margin: 2px 0 0;
+}
+.settings-intro {
+  margin: 0 6px 12px;
+}
+/* Each setting is a card over the page, which is darker (--crust) on both layouts. */
 .setting {
-  padding: 16px 4px;
+  padding: 14px 16px;
+  border-radius: 14px;
+  background: var(--base);
 }
 .setting + .setting {
-  border-top: 1px solid var(--surface0);
+  margin-top: 8px;
+}
+.setting > :last-child {
+  margin-bottom: 0;
 }
 .setting h3 {
   font-size: 14px;

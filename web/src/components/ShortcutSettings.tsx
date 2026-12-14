@@ -5,6 +5,7 @@ import { prefs, setPref } from '../prefs';
 import { isMac, recordingShortcut, shortcutFromEvent, shortcutOf, shortcutText } from '../shortcuts';
 import { hubSettings } from '../state';
 import { hub } from '../ws';
+import { ScopeLabel } from './ScopeLabel';
 
 type Taken = { label: string; shortcut: Shortcut };
 
@@ -124,7 +125,7 @@ export function ShortcutSettings() {
   const tasksClash = shortcutClash(shortcutOf('tasks'), others('tasks').filter((t) => t.id !== 'dictation'));
   return (
     <>
-      <p class="settings-scope dim small">Se guardan en este dispositivo, salvo el del dictado, que vale para todos.</p>
+      <ScopeLabel scope="device" />
       {panel.map((p) => (
         <ShortcutRow
           key={p.id}
@@ -137,6 +138,7 @@ export function ShortcutSettings() {
           note={p.id === 'tasks' && tasksClash ? `En este dispositivo coincide con «${tasksClash}», que es el que actúa.` : null}
         />
       ))}
+      {s && <ScopeLabel scope="all" />}
       {s && (
         <ShortcutRow
           id="dictation"
