@@ -1,0 +1,193 @@
+{
+  "version": 1,
+  "pr": 187,
+  "budget": {
+    "maxRounds": 3,
+    "extensions": [],
+    "resets": []
+  },
+  "rounds": [
+    {
+      "n": 1,
+      "budgetRound": null,
+      "mode": "full",
+      "sha": "d2f3c09200e5425d2ffe530275e81bc9524589f9",
+      "counted": false,
+      "source": "pre-pr",
+      "at": "2026-12-14T12:59:09.129Z",
+      "counts": {
+        "critical": 0,
+        "required": 0,
+        "suggestion": 2,
+        "question": 0,
+        "nitpick": 1
+      }
+    },
+    {
+      "n": 2,
+      "budgetRound": 1,
+      "mode": "full",
+      "sha": "45fb27e6ddcf8a4a666b434238625f424625e5e2",
+      "counted": true,
+      "source": "review-pr",
+      "at": "2026-12-14T13:07:13.627Z",
+      "counts": {
+        "critical": 0,
+        "required": 0,
+        "suggestion": 2,
+        "question": 0,
+        "nitpick": 2
+      }
+    },
+    {
+      "n": 3,
+      "budgetRound": 2,
+      "mode": "incremental",
+      "sha": "b23de3730d0175ddb3a0a90a7a693091a78d37e4",
+      "counted": true,
+      "source": "review-pr",
+      "at": "2026-12-14T13:10:42.406Z",
+      "counts": {
+        "critical": 0,
+        "required": 1,
+        "suggestion": 1,
+        "question": 0,
+        "nitpick": 0
+      }
+    },
+    {
+      "n": 4,
+      "budgetRound": 3,
+      "mode": "final",
+      "sha": "61a8565cce2df8a3ec6121d30abbb00de4394462",
+      "counted": true,
+      "source": "review-pr",
+      "at": "2026-12-14T13:12:21.313Z",
+      "counts": {
+        "critical": 0,
+        "required": 0,
+        "suggestion": 1,
+        "question": 0,
+        "nitpick": 0
+      }
+    }
+  ],
+  "findings": [
+    {
+      "line": 214,
+      "category": "tests",
+      "id": "R1-01",
+      "severity": "SUGGESTION",
+      "path": "server/src/index.ts",
+      "symbol": "onRequest",
+      "title": "The status branch of the onRequest hook (which store checks the status scope, the OPTIONS exemption, the 401 with CORS) has no automated test; its spec scenarios rest on manual curl checks",
+      "origin": "introduced",
+      "round": 1,
+      "sha": "d2f3c09200e5425d2ffe530275e81bc9524589f9",
+      "state": "open",
+      "fixedIn": null,
+      "reopened": 0,
+      "reason": null,
+      "score": 5,
+      "scoreReason": "Correct that the status branch of the onRequest hook (server/src/index.ts:213-218) can lose its token check or its OPTIONS exemption without failing a test, but the server standards and design D2 deliberately leave route wiring to the boot smoke test and curl checks, and the ext branch next to it follows the same pattern, so it belongs in the final review comment rather than a work item.",
+      "followUp": null
+    },
+    {
+      "line": 36,
+      "category": "architecture",
+      "id": "R1-02",
+      "severity": "SUGGESTION",
+      "path": "server/src/status.ts",
+      "symbol": "machinePanes",
+      "title": "The pane order is a second copy of the comparator of pending in web/src/state.ts, while design.md's goal says the hub and the panel compute it with the same code",
+      "origin": "introduced",
+      "round": 1,
+      "sha": "d2f3c09200e5425d2ffe530275e81bc9524589f9",
+      "state": "dropped",
+      "fixedIn": null,
+      "reopened": 0,
+      "reason": null,
+      "score": 4,
+      "scoreReason": "The comparator is duplicated and design.md line 19 does claim the order is computed by the same code, but today the two orders agree per machine, a mismatch only reorders an external program's list, and the fix is either a one-line design correction or a small shared comparator, which is better done now than tracked.",
+      "followUp": null
+    },
+    {
+      "line": 108,
+      "category": "artifacts",
+      "id": "R1-03",
+      "severity": "NITPICK",
+      "path": "openspec/changes/read-only-status-route/design.md",
+      "symbol": null,
+      "title": "D7 describes the example request with a <token> placeholder, while StatusToken.tsx embeds the new token itself",
+      "origin": "introduced",
+      "round": 1,
+      "sha": "d2f3c09200e5425d2ffe530275e81bc9524589f9",
+      "state": "fixed",
+      "fixedIn": 2,
+      "reopened": 0,
+      "reason": null,
+      "score": null,
+      "scoreReason": null,
+      "followUp": null
+    },
+    {
+      "line": 80,
+      "category": "process",
+      "id": "R2-01",
+      "severity": "NITPICK",
+      "path": "openspec/changes/read-only-status-route/tasks.md",
+      "symbol": null,
+      "title": "Task 8.1 says the branch changes no host-kit path, but it changes three scripts/test-*.sh of that layer; the evidence is in 7.3",
+      "origin": "introduced",
+      "round": 2,
+      "sha": "45fb27e6ddcf8a4a666b434238625f424625e5e2",
+      "state": "dropped",
+      "fixedIn": null,
+      "reopened": 0,
+      "reason": null,
+      "score": null,
+      "scoreReason": null,
+      "followUp": null
+    },
+    {
+      "line": 21,
+      "category": "correctness",
+      "id": "R2-02",
+      "severity": "NITPICK",
+      "path": "web/src/router.ts",
+      "symbol": null,
+      "title": "Two blank lines in a row left where windowHref was removed",
+      "origin": "introduced",
+      "round": 2,
+      "sha": "45fb27e6ddcf8a4a666b434238625f424625e5e2",
+      "state": "dropped",
+      "fixedIn": null,
+      "reopened": 0,
+      "reason": null,
+      "score": null,
+      "scoreReason": null,
+      "followUp": null
+    },
+    {
+      "line": 90,
+      "category": "artifacts",
+      "id": "R3-01",
+      "severity": "REQUIRED",
+      "path": "openspec/changes/read-only-status-route/design.md",
+      "symbol": null,
+      "title": "design.md:19 now says the tie-breakers of the pane order are written in each 'as D4 says', but D4's heading and context say the pane order moves to shared/ to avoid a second copy; only PRIO moved, the tie-breakers stay copied in server/src/status.ts and web/src/state.ts",
+      "origin": "introduced",
+      "round": 3,
+      "sha": "b23de3730d0175ddb3a0a90a7a693091a78d37e4",
+      "state": "fixed",
+      "fixedIn": 4,
+      "reopened": 0,
+      "reason": null,
+      "score": null,
+      "scoreReason": null,
+      "followUp": null
+    }
+  ],
+  "escapes": [],
+  "outcome": null
+}

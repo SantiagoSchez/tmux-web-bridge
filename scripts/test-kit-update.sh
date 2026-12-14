@@ -24,11 +24,14 @@ T="$(cd "$(mktemp -d /tmp/twb-kit-test.XXXXXX)" && pwd -P)"
 # ------------------------------------------------------------ aislamiento
 export HOME="$T/home" TMUX_TMPDIR="$T/tmux" GIT_CONFIG_GLOBAL="$T/gitconfig" GIT_CONFIG_NOSYSTEM=1
 unset TMUX TMUX_PANE XDG_CONFIG_HOME CLAUDE_CONFIG_DIR
+# The default socket of the test's own TMUX_TMPDIR (where the sentinel lives): always through
+# env -u TMUX -u TMUX_PANE, since a tmux with TMUX set uses that socket and ignores TMUX_TMPDIR.
+tmd() { env -u TMUX -u TMUX_PANE tmux "$@"; }
 # Después del aislamiento, y solo con él: un kill-server sin él cerraría el tmux de verdad.
 cleanup() {
     if [ "${TMUX_TMPDIR:-}" = "$T/tmux" ]; then
         tmux -L twbkit kill-server 2>/dev/null || true
-        tmux kill-server 2>/dev/null || true
+        tmd kill-server 2>/dev/null || true
     fi
     if [ "${KEEP:-0}" = 1 ]; then echo "Conservado: $T"; else rm -rf "$T"; fi
 }
@@ -69,7 +72,7 @@ jq '.permissions.allow = ["Bash(ls:*)"]' "$HOME/.claude/settings.json" > "$T/set
 printf '\n# Keep this line at the end of the config\nset -g @twb_test_last 1\n' >> "$HOME/.tmux.conf"
 tmux -L twbkit -f "$KIT/host-kit/tmux.conf" new-session -d -s demo -c "$HOME"
 # Un tmux en el socket por defecto: la actualización no debe recargar el kit en él.
-tmux -f /dev/null new-session -d -s centinela
+tmd -f /dev/null new-session -d -s centinela
 sleep 1
 
 cat > "$T/config.yaml" <<EOF
@@ -155,7 +158,7 @@ expect "Actualiza a la release" "$(update "$NEW")" "^OK $NEW\$"
 expect "El clon queda en el tag" "$(git -C "$KIT" describe --tags)" "^v$NEW\$"
 expect "El tmux de la máquina publica la versión nueva" "$(tmux -L twbkit show -gqv @twb_kit_version)" "^$NEW\$"
 expect "…y la ruta del clon" "$(tmux -L twbkit show -gqv @twb_kit_dir)" "^$KIT\$"
-expect "El tmux por defecto no se ha tocado" "[$(tmux show -gqv @twb_kit_version)]" '^\[\]$'
+expect "El tmux por defecto no se ha tocado" "[$(tmd show -gqv @twb_kit_version)]" '^\[\]$'
 expect "Hook post-checkout instalado" "$(ls "$KIT/.git/hooks")" "post-checkout"
 expect "Hooks de Claude en el settings.json del HOME falso" "$(grep -c tmux-window-title "$HOME/.claude/settings.json")" "^[1-9]"
 

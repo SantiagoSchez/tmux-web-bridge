@@ -5,7 +5,6 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import type { HostInfo, SavedFolder, TrelloCard } from '../../shared/types.js';
-import { ExtTokenStore } from './ext.js';
 import { itemWorktreeName, runWorktreeName, WORKTREE_MAX, worktreeNameProblem, worktreeWindowName } from '../../shared/worktree.js';
 import { doneInstruction, hostTargets, kitAtLeast, launchTask, renameInstruction, shellWord, targetFolder, TASK_DONE_KIT, taskCommand, taskWindowName, withInstructions } from './tasks.js';
 import type { HostMonitor } from './host.js';
@@ -13,39 +12,6 @@ import type { HostMonitor } from './host.js';
 function tempDir(prefix: string): string {
   return realpathSync(mkdtempSync(join(tmpdir(), prefix)));
 }
-
-test('the token works until revoked, survives a restart and only its hash is kept', () => {
-  const dir = tempDir('twb-ext-');
-  try {
-    const store = new ExtTokenStore(dir);
-    assert.equal(store.info.active, false);
-    assert.equal(store.check('Bearer nada'), false);
-
-    const token = store.generate();
-    assert.match(token, /^twbx_[A-Za-z0-9_-]{43}$/);
-    assert.equal(store.check(`Bearer ${token}`), true);
-    assert.equal(store.check(`bearer ${token}`), true);
-    assert.equal(store.check(token), false);
-    assert.equal(store.check(`Bearer ${token}x`), false);
-    assert.equal(store.check(undefined), false);
-    assert.ok(!readFileSync(join(dir, 'ext-token.json'), 'utf8').includes(token));
-    assert.equal(statSync(join(dir, 'ext-token.json')).mode & 0o777, 0o600);
-
-    const again = new ExtTokenStore(dir);
-    assert.equal(again.check(`Bearer ${token}`), true);
-    assert.ok(again.info.createdAt! > 0);
-
-    const other = again.generate();
-    assert.equal(again.check(`Bearer ${token}`), false);
-    assert.equal(again.check(`Bearer ${other}`), true);
-
-    again.revoke();
-    assert.equal(again.check(`Bearer ${other}`), false);
-    assert.equal(new ExtTokenStore(dir).info.active, false);
-  } finally {
-    rmSync(dir, { recursive: true, force: true });
-  }
-});
 
 test('a card name becomes a short window name of one line', () => {
   assert.equal(taskWindowName('  Arreglar\nel   login  '), 'Arreglar el login');

@@ -1,5 +1,6 @@
 import { computed, signal } from '@preact/signals';
 import type { ComponentChildren } from 'preact';
+import { PRIO } from '../../shared/window-details';
 import type { AccountsInfo, ActivityEvent, BoardTask, ConnectionInfo, DictationInfo, GitHubRepo, HostInfo, HubSettings, MachinesInfo, MachineStats, PaneInfo, PaneState, ScheduledMessage, Scratchpads, SessionInfo, TaskOrigin, TrelloBoard, UsageSample, WindowInfo } from '../../shared/types';
 
 export type WsStatus = 'connecting' | 'open' | 'closed';
@@ -27,7 +28,6 @@ export function isSolo(session: SessionInfo): boolean {
   return session.windows.length === 1 && hubSettings.value?.soloSpaces !== false;
 }
 
-export const PRIO: Record<PaneState, number> = { question: 60, attention: 50, done: 40, busy: 30, claude: 20, ssh: 10 };
 export const ALERT_STATES: PaneState[] = ['question', 'attention', 'done'];
 export { STATE_LABEL } from '../../shared/window-details';
 
@@ -184,7 +184,7 @@ export const scheduled = signal<ScheduledMessage[]>([]);
 /** The notes of the five scratchpads by storage position (from the hub). */
 export const scratchpads = signal<Scratchpads>([[], [], [], [], []]);
 
-export type SettingsTab = 'device' | 'shortcuts' | 'machines' | 'folders' | 'notifications' | 'automations' | 'dictation' | 'keys' | 'trello' | 'github' | 'extension' | 'account';
+export type SettingsTab = 'device' | 'shortcuts' | 'machines' | 'folders' | 'notifications' | 'automations' | 'dictation' | 'keys' | 'trello' | 'github' | 'extension' | 'status' | 'account';
 /** The settings section shown; null: the list of sections on the phone, the first one on a big screen. */
 export const settingsTab = signal<SettingsTab | null>(null);
 

@@ -16,6 +16,7 @@ import { hub } from '../ws';
 import { Sheet } from './Sheet';
 import { AccountRotationSettings } from './AccountRotation';
 import { ExtensionMachines, ExtTokenSettings } from './Extension';
+import { StatusTokenSettings } from './StatusToken';
 import { GitHubSettings } from './GitHub';
 import { TrelloAccountSettings } from './TrelloSettings';
 import { AutomationSettings } from './Automations';
@@ -140,6 +141,7 @@ const SECTIONS: { id: SettingsTab; label: string; hint: string }[] = [
   { id: 'trello', label: 'Trello', hint: 'Cuenta y prompt de las tareas sobre una tarjeta' },
   { id: 'github', label: 'GitHub', hint: 'Cuenta y prompt de las tareas sobre un issue' },
   { id: 'extension', label: 'Extensión', hint: 'La extensión de Chrome: su token y las máquinas que la descargan' },
+  { id: 'status', label: 'Estado', hint: 'Token de solo lectura para indicadores externos' },
   { id: 'account', label: 'Cuenta', hint: 'Verificación en dos pasos y sesiones' },
 ];
 
@@ -235,6 +237,8 @@ function SettingsSection({ id }: { id: SettingsTab }) {
           <ExtensionMachines />
         </>
       );
+    case 'status':
+      return <StatusTokenSettings />;
     case 'account':
       return <AccountSettings />;
   }

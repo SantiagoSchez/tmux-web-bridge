@@ -1,21 +1,33 @@
 import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
 import { existsSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import type { ExtTokenInfo } from '../../shared/types.js';
+import type { TokenInfo } from '../../shared/types.js';
 
-// The browser extension of twb: it launches a Claude on a Trello card or a GitHub issue from
-// trello.com or github.com. It talks to the hub with its own token (Authorization: Bearer), made
-// and revoked in Settings › Extensión; the hub keeps only its hash, in dataDir/ext-token.json.
+// A bearer token made and revoked in Settings, sent as Authorization: Bearer by a client
+// outside the panel. The hub keeps only its hash, in a file of dataDir readable by its user
+// alone. Two of them: the browser extension's (Settings › Extensión, /api/ext/*) and the
+// read-only status token (Settings › Estado, /api/status); auth.ts says which governs a route.
 
 const sha256 = (s: string) => createHash('sha256').update(s).digest();
 
-export class ExtTokenStore {
+export interface BearerTokenOptions {
+  /** Its file in dataDir. */
+  file: string;
+  /** What every token of it starts with, so the owner tells the tokens apart. */
+  prefix: string;
+  /** The area tag of its log lines. */
+  tag: string;
+}
+
+export class BearerTokenStore {
   private readonly file: string;
+  private readonly prefix: string;
   private hash: Buffer | null = null;
   private createdAt = 0;
 
-  constructor(dataDir: string) {
-    this.file = join(dataDir, 'ext-token.json');
+  constructor(dataDir: string, opts: BearerTokenOptions) {
+    this.file = join(dataDir, opts.file);
+    this.prefix = opts.prefix;
     if (!existsSync(this.file)) return;
     try {
       const data = JSON.parse(readFileSync(this.file, 'utf8')) as { hash?: string; createdAt?: number };
@@ -24,17 +36,17 @@ export class ExtTokenStore {
         this.createdAt = Number(data.createdAt) || 0;
       }
     } catch {
-      console.warn('[ext] ext-token.json ilegible: la extensión de twb no tiene token');
+      console.warn(`[${opts.tag}] ${opts.file} ilegible: no hay token`);
     }
   }
 
-  get info(): ExtTokenInfo {
+  get info(): TokenInfo {
     return this.hash ? { active: true, createdAt: this.createdAt } : { active: false };
   }
 
   /** A new token, replacing the one there was. Shown once: only its hash is kept. */
   generate(): string {
-    const token = `twbx_${randomBytes(32).toString('base64url')}`;
+    const token = `${this.prefix}${randomBytes(32).toString('base64url')}`;
     this.hash = sha256(token);
     this.createdAt = Date.now();
     const tmp = `${this.file}.tmp`;

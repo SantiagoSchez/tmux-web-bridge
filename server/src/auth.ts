@@ -143,6 +143,22 @@ export class SessionStore {
   }
 }
 
+/** The read-only status route, opened only by the status token (Settings › Estado). */
+export const STATUS_ROUTE = '/api/status';
+
+/**
+ * Which bearer token alone opens a request, decided on its matched route (`matched`), or on
+ * its raw URL when no route matched: `'status'` for `/api/status` and nothing else, `'ext'`
+ * for `/api/ext/*` (the browser extension). Null for every other route, which then needs the
+ * session or the identity: a bearer token there opens nothing.
+ */
+export function bearerScope(matched: string | undefined, rawUrl: string): 'status' | 'ext' | null {
+  const route = matched ?? rawUrl.split('?')[0];
+  if (route === STATUS_ROUTE) return 'status';
+  if ((matched ?? (rawUrl.startsWith('/api/ext/') ? rawUrl : '')).startsWith('/api/ext/')) return 'ext';
+  return null;
+}
+
 /**
  * Whether a request comes from another site's page, another subdomain of the hub's, or an
  * opaque origin (a rendered page's sandbox): `Origin: null`, or `Sec-Fetch-Site` `cross-site`

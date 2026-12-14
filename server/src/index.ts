@@ -12,12 +12,12 @@ import { UPLOAD_DIR, uploadName } from '../../shared/upload.js';
 import { DEFAULT_COMMAND } from '../../shared/folders.js';
 import { quietReason } from '../../shared/mute.js';
 import { branchNameProblem } from '../../shared/worktree.js';
-import type { AccountsInfo, ActivityAccount, ActivityEvent, BoardTask, HostInfo, ClaudeImageResult, DirListing, FilesError, GitDiffMode, HubSettings, ClientMessage, DictateServerMessage, Automation, AutomationRun, ExtLaunchRequest, ExtLaunchResult, FileCreated, FileNew, FilePage, FileSave, FileSaved, FileTrashed, GitHubIssueContext, FileRef, KitReport, MachinesInfo, MachineStats, NotifyRequest, RefContext, RespondRequest, SavedFolder, SavedHost, ScratchpadAddRequest, ScratchpadEditRequest, ScratchpadPasteRequest, Scratchpads, ScheduledMessage, ServerMessage, TrelloCardContext, TrelloCardUrl } from '../../shared/types.js';
+import type { AccountsInfo, ActivityAccount, ActivityEvent, BoardTask, HostInfo, ClaudeImageResult, DirListing, FilesError, GitDiffMode, HubSettings, ClientMessage, DictateServerMessage, Automation, AutomationRun, ExtLaunchRequest, ExtLaunchResult, FileCreated, FileNew, FilePage, FileSave, FileSaved, FileTrashed, GitHubIssueContext, FileRef, HubStatus, KitReport, MachinesInfo, MachineStats, NotifyRequest, RefContext, RespondRequest, SavedFolder, SavedHost, ScratchpadAddRequest, ScratchpadEditRequest, ScratchpadPasteRequest, Scratchpads, ScheduledMessage, ServerMessage, TrelloCardContext, TrelloCardUrl } from '../../shared/types.js';
 import { AccountStore, NeedsLoginError } from './account-store.js';
 import { AccountManager } from './accounts.js';
 import { READ_ONLY_OPS, runAction, runTitleScript, type MachineFolders } from './actions.js';
 import { shq, TmuxError } from './exec.js';
-import { clearSessionCookie, fromAnotherSite, hashPasswordCli, LoginLimiter, readCookie, SessionStore, setSessionCookie, verifyPassword } from './auth.js';
+import { bearerScope, clearSessionCookie, fromAnotherSite, hashPasswordCli, LoginLimiter, readCookie, SessionStore, setSessionCookie, STATUS_ROUTE, verifyPassword } from './auth.js';
 import { loadConfig, removeConfigHosts } from './config.js';
 import { checkMachine as checkMachineData, authorizedKeyLine, hostConfig, hubKeyPath, MachineStore, publicKey } from './machines.js';
 import { checkMachine, installKit, uninstallKit } from './kit.js';
@@ -25,7 +25,8 @@ import { ConnectionRegistry } from './connections.js';
 import { filesContentType, filesSandboxed, pageContentType } from './content-types.js';
 import { Dictation } from './dictation.js';
 import { openDictation } from './live-dictation.js';
-import { ExtTokenStore } from './ext.js';
+import { BearerTokenStore } from './bearer-token.js';
+import { hubStatus } from './status.js';
 import { GitHubService, GitHubSetupError } from './github.js';
 import { hostTargets, launchTask, listBranches, type TaskItem } from './tasks.js';
 import { BoardError, TaskBoard } from './board.js';
@@ -103,7 +104,9 @@ const push = new PushService(config, () => quietReason(settings.value.mute, sett
 const notifier = new Notifier(config, hosts, push, conns);
 const previews = new PreviewCache(hosts);
 const updates = new UpdateChecker(config.dataDir);
-const extTokens = new ExtTokenStore(config.dataDir);
+const extTokens = new BearerTokenStore(config.dataDir, { file: 'ext-token.json', prefix: 'twbx_', tag: 'ext' });
+/** The read-only status token (Settings › Estado): it opens GET /api/status and nothing else. */
+const statusTokens = new BearerTokenStore(config.dataDir, { file: 'status-token.json', prefix: 'twbs_', tag: 'estado' });
 /** The tokens of the HTML pages rendered from the panel (pages.ts), each alive only with its password session. */
 const pages = new PageTokens({ sessionAlive: (id) => sessions.alive(id) });
 const activity = new ActivityLog(config.dataDir);
@@ -198,11 +201,19 @@ app.addHook('onRequest', async (req, reply) => {
     if (!tokenOk(req)) return reply.code(401).send({ error: 'token inválido' });
     return;
   }
-  // The browser extension of twb: only its token, from any origin (a bearer token is no ambient
-  // credential another site's page could ride on). Decided on the matched route; a path of it
-  // with no route (one an older extension still calls) gets the same check, then its 404.
-  if ((req.routeOptions.url ?? (req.url.startsWith('/api/ext/') ? req.url : '')).startsWith('/api/ext/')) {
+  // A route a bearer token alone opens (bearerScope of auth.ts), from any origin: a bearer token
+  // is no ambient credential another site's page could ride on.
+  const scope = bearerScope(req.routeOptions.url, req.url);
+  // The browser extension of twb: only its token. A path of it with no route (one an older
+  // extension still calls) gets the same check, then its 404.
+  if (scope === 'ext') {
     if (!extTokens.check(req.headers.authorization)) return reply.code(401).send({ error: 'Token de la extensión inválido o revocado' });
+    return;
+  }
+  // The read-only status route: only the status token; its CORS preflight carries none.
+  if (scope === 'status') {
+    if (req.method === 'OPTIONS') return;
+    if (!statusTokens.check(req.headers.authorization)) return statusHeaders(reply).code(401).send({ error: 'Token de estado inválido o revocado' });
     return;
   }
   // No other site's page, nor a rendered page's sandbox, reaches the API: tailscale serve
@@ -759,6 +770,45 @@ app.post('/api/ext-token/revoke', async () => {
 
 /** The extension checks its URL and token. */
 app.get('/api/ext/ping', async () => ({ ok: true }));
+
+// ---------------------------------------------------------------- read-only status
+
+/** Settings › Estado: whether there is a status token (only its hash is kept). */
+app.get('/api/status-token', async () => statusTokens.info);
+/** A new status token, replacing the one there was. The only time it is shown. */
+app.post('/api/status-token', async () => {
+  const token = statusTokens.generate();
+  console.log('[estado] token nuevo para la ruta de estado');
+  return { token, info: statusTokens.info };
+});
+app.post('/api/status-token/revoke', async () => {
+  statusTokens.revoke();
+  console.log('[estado] token de la ruta de estado revocado');
+  return statusTokens.info;
+});
+
+/** Any origin may read the status route: no cookie or identity rides on it, only its token. */
+function statusHeaders(reply: FastifyReply): FastifyReply {
+  return reply.header('Access-Control-Allow-Origin', '*').header('Cache-Control', 'no-store');
+}
+
+/**
+ * The Claude panes that wait or work on every machine, and the board's open tasks, for a
+ * program outside the panel (status.ts). Asked often: it reads memory and logs nothing.
+ */
+app.get(STATUS_ROUTE, async (_req, reply) => {
+  statusHeaders(reply);
+  return hubStatus(treeView(checkNow()), board.list, Date.now()) satisfies HubStatus;
+});
+/** The CORS preflight of a page that sends the token from another origin. */
+app.options(STATUS_ROUTE, async (_req, reply) =>
+  statusHeaders(reply)
+    .header('Access-Control-Allow-Methods', 'GET')
+    .header('Access-Control-Allow-Headers', 'Authorization')
+    .header('Access-Control-Max-Age', '600')
+    .code(204)
+    .send(),
+);
 
 /** Where the extension can launch a task: every machine's open spaces and folders. */
 app.get('/api/ext/targets', async () => ({

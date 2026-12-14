@@ -493,11 +493,62 @@ export type DictateServerMessage =
   | { t: 'done'; text: string; fallback?: DictateFallback }
   | { t: 'error'; error: string };
 
-/** The token of the browser extension (Settings › Extensión): whether there is one, and since when. */
-export interface ExtTokenInfo {
+/** A bearer token of Settings (the extension's, Settings › Extensión, or the status token, Settings › Estado): whether there is one, and since when. */
+export interface TokenInfo {
   active: boolean;
   /** Epoch milliseconds. */
   createdAt?: number;
+}
+
+/** The pane states the status route reports: waiting for the owner (🙋 💬 ✅), or working (🔨). */
+export type StatusPaneState = 'question' | 'attention' | 'done' | 'busy';
+
+/** A pane running Claude Code in one of the reported states (GET /api/status). */
+export interface StatusPane {
+  /** The machine's id. */
+  host: string;
+  hostName: string;
+  /** The space: its tmux session's name, and its number when it has one. */
+  space: string;
+  spaceNum: number | null;
+  /** @3 */
+  window: string;
+  windowIndex: number;
+  windowName: string;
+  /** %12 */
+  pane: string;
+  paneIndex: number;
+  state: StatusPaneState;
+  /** When the hub saw it get this state (epoch ms); missing when it had it before the hub started. */
+  since?: number;
+  /** The pane in the panel, as a hash route to append to the panel's address: #/h/<host>/w/<window>/p/<pane>. */
+  link: string;
+}
+
+/** A machine of the hub in the status route, in the panel's order. */
+export interface StatusMachine {
+  id: string;
+  name: string;
+  status: HostStatus;
+  /** Why the hub cannot reach it, when it cannot. */
+  error?: string;
+  /** Its reported panes, most urgent first; none unless it is connected (`ok`). */
+  panes: StatusPane[];
+}
+
+/**
+ * GET /api/status, the read-only status route (Settings › Estado). Programs outside this
+ * repository read it (a button box's script, a desktop widget): a change to these fields
+ * breaks them, and needs the owner's go-ahead.
+ */
+export interface HubStatus {
+  /** When the hub answered (epoch ms). */
+  at: number;
+  machines: StatusMachine[];
+  /** How many reported panes have each state, across every machine. */
+  counts: Record<StatusPaneState, number>;
+  /** How many tasks the «Tareas» board holds in Inbox and in Doing. */
+  tasks: { inbox: number; doing: number };
 }
 
 /** Where the browser extension can launch a task on one machine (GET /api/ext/targets). */

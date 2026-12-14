@@ -65,7 +65,7 @@ A mano: descomprime el `.zip` de la release nueva encima de la misma carpeta (o 
 | `src/background.ts` | El service worker: habla con twb (`/api/ext/*`, con `Authorization: Bearer`) y le pasa las tareas a `/api/ext/tasks`. Trello, GitHub y el tablero los lleva el panel. |
 | `src/options.ts` | La página de opciones. Todo se guarda en `chrome.storage.local`. |
 | `src/logic.ts` | Lo que no depende del navegador: la tarjeta o el issue del diálogo, dónde recuerda sus elecciones, qué dice cuando el panel falla y qué enlaces de GitHub son issues. Las plantillas, la lista Doing, las carpetas, el origen de una tarea y sus avisos vienen de `shared/`, que comparte con el panel. Con tests. |
-| `src/types.ts` | Los tipos propios de la extensión. Los de la API de twb (`Ext*`) vienen de `shared/types.ts`, los mismos que usa el servidor central (`server/src/ext.ts`). |
+| `src/types.ts` | Los tipos propios de la extensión. Los de la API de twb (`Ext*`) vienen de `shared/types.ts`, los mismos que usa el servidor central (`server/src/index.ts`). |
 
 La API está documentada en el [README de twb](../README.md#api-de-la-extensión-de-twb). El permiso para el panel se pide al guardar las opciones (`optional_host_permissions`), solo para su origen.
 

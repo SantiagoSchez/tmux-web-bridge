@@ -15,6 +15,9 @@ export const STATE_LABEL: Record<PaneState, string> = {
   ssh: 'SSH',
 };
 
+/** How urgent each state is, higher first (🙋 > 💬 > ✅ > 🔨): the order of the pending list, the palette and the status route. */
+export const PRIO: Record<PaneState, number> = { question: 60, attention: 50, done: 40, busy: 30, claude: 20, ssh: 10 };
+
 export interface PaneDetails {
   index: number;
   /** The window's active pane; only said when the window has several. */
