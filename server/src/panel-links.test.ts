@@ -1,0 +1,19 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { launchHash } from '../../shared/panel-links.js';
+
+const ORIGIN = 'https://hub.example';
+
+test("a link of the panel's own origin gives its hash", () => {
+  assert.equal(launchHash('https://hub.example/#/h/dev-box/w/3/p/12', ORIGIN), '#/h/dev-box/w/3/p/12');
+  assert.equal(launchHash('https://hub.example/#/tasks', ORIGIN), '#/tasks');
+});
+
+test('a link without a hash goes to the list', () => {
+  assert.equal(launchHash('https://hub.example/', ORIGIN), '#/');
+});
+
+test("another origin's link, or no address, goes nowhere", () => {
+  assert.equal(launchHash('https://evil.example/#/tasks', ORIGIN), null);
+  assert.equal(launchHash('not a url', ORIGIN), null);
+});

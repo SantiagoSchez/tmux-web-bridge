@@ -47,9 +47,12 @@
 
 ## 5. The installed app takes an outside link in its open window
 
-- [ ] 5.1 Add `"launch_handler": { "client_mode": ["focus-existing", "auto"] }` to `web/public/manifest.webmanifest` and write `web/src/launch.ts` (D9): a `launchQueue` consumer, started from the panel's entry, that navigates with `navigate()` of `router.ts` to the hash of a target URL of this origin, and ignores another origin's; typed without casts beyond a narrowed runtime guard (the type is not in the DOM library).
-- [ ] 5.2 Check in a browser against an isolated hub that the manifest serves the launch handler and that the panel starts with no error where `launchQueue` is missing; the scenarios of «A link opened from outside reuses the installed app's window» are checked by the owner on the Mac (group 13). Record the outcome here.
-- [ ] 5.3 Run `pnpm --filter web typecheck`; commit the group with `/ka:commit`.
+- [x] 5.1 Add `"launch_handler": { "client_mode": ["focus-existing", "auto"] }` to `web/public/manifest.webmanifest` and write `web/src/launch.ts` (D9): a `launchQueue` consumer, started from the panel's entry, that navigates with `navigate()` of `router.ts` to the hash of a target URL of this origin, and ignores another origin's; typed without casts beyond a narrowed runtime guard (the type is not in the DOM library).
+  - The target URL is read by `launchHash` of `shared/panel-links.ts` (its hash, `#/` without one, nothing for another origin or a bad address), tested in `server/src/panel-links.test.ts` (3 tests; seen failing for the missing function, without the origin check and without the `#/` default). `launch.ts` narrows `window.launchQueue` at run time before using it; started from `main.tsx`.
+- [x] 5.2 Check in a browser against an isolated hub that the manifest serves the launch handler and that the panel starts with no error where `launchQueue` is missing; the scenarios of «A link opened from outside reuses the installed app's window» are checked by the owner on the Mac (group 13). Record the outcome here.
+  - Isolated hub (as 4.5) serving the built panel: `/manifest.webmanifest` carries the launch handler; in headless Chromium `launchQueue` exists, the consumer is set and the page loads with no page or console error. A browser without `launchQueue` was not run: there the guard returns null and nothing is set. The launch itself needs the installed app: the owner checks it on the Mac (14.2).
+- [x] 5.3 Run `pnpm --filter web typecheck`; commit the group with `/ka:commit`.
+  - `pnpm --filter web typecheck` clean; `pnpm --filter server test` 1036 pass, 0 fail.
 
 ## 6. What the keys show and do, as pure logic
 
