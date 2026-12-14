@@ -1,8 +1,0 @@
-{
-  "type": "added",
-  "scope": "server",
-  "description": "Añadida una ruta de estado de solo lectura, GET /api/status, para que un programa fuera del panel (una tecla de una botonera, un widget del escritorio, un atajo) sepa qué Claude te espera: por máquina, los paneles que preguntan, piden atención, han terminado o trabajan, con el enlace para abrir cada uno, el recuento por estado y cuántas tareas hay en Inbox y en Doing. Usa su propio token, que solo lee y se genera y se revoca en Ajustes › Ruta de estado",
-  "issue": "186",
-  "breaking": false,
-  "pr": "187"
-}

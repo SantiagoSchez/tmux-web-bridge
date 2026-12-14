@@ -4,6 +4,17 @@ Todos los cambios relevantes del proyecto, del más reciente al más antiguo. La
 
 No edites este fichero a mano: cada cambio registra una entrada con `ka changelog add` (la skill `/ka:changelog`), y `/ka:release` compila las entradas pendientes en una sección nueva.
 
+## 1.43.0 - 2026-12-14
+
+### Añadido
+
+- Añadida una ruta de estado de solo lectura para programas fuera del panel (una tecla de una botonera, un widget del escritorio, un atajo): dice qué Claude te espera en cada máquina, con el enlace para abrirlo, y cuántas tareas hay en Inbox y en Doing. Usa su propio token, que se genera y se revoca en Ajustes › Ruta de estado.
+
+### Cambiado
+
+- Cambiados los ajustes: en el móvil ocupan toda la pantalla, con las secciones agrupadas por temas y cada una en su propia página, y cada ajuste es una tarjeta que dice si vale para este dispositivo o para todos. Algunos ajustes cambian de sitio: los de Claude Code (cambio automático de cuenta, límites en la status line, título de las ventanas) están en la nueva sección «Claude Code»; la versión y «Buscar actualizaciones», en «Acerca de twb»; la carga de las máquinas, en «Apariencia», y las notificaciones del dispositivo, en «Notificaciones».
+- «Cerrar sesión» está ahora al final de los ajustes y pregunta antes de cerrarla.
+
 ## 1.42.2 - 2026-12-13
 
 ### Cambiado
