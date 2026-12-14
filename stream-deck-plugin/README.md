@@ -1,0 +1,54 @@
+# Plugin de Stream Deck de twb
+
+Plugin para la app de Stream Deck de Elgato que pone el estado de twb en las teclas: qué Claude te espera, cuántas tareas hay en el tablero, el uso de los límites de una cuenta y la carga de una máquina. Una pulsación abre el panel justo donde hace falta. Lee la [ruta de estado](../README.md#ruta-de-estado) del servidor central, con su token de solo lectura, y no puede cambiar nada.
+
+Vive en el repo de twb y se publica con sus mismas versiones. Funciona en Mac y en Windows, con la app de Stream Deck 7.1 o posterior.
+
+## Las teclas
+
+Están en la categoría **twb** de la app.
+
+- **Claude esperando**: cuenta los paneles que preguntan, piden atención o han terminado. La tecla toma el color y el icono del más urgente (una interrogación si pregunta, un bocadillo si pide atención, una marca si ha terminado), el número y el nombre de su ventana. En reposo, con nada esperando, muestra un 0 gris.
+  - Una pulsación corta abre ese panel, el más urgente.
+  - Mantenerla pulsada medio segundo abre el siguiente, en orden de urgencia, y vuelve al primero después del último. Así se recorren todos sin mirar el panel.
+  - En sus ajustes puede seguir solo una máquina, solo los espacios con un nombre, o un espacio de una máquina. Sin filtro cuenta los de todas.
+- **Tareas**: cuántas tareas hay en Inbox y en Doing. Al pulsarla abre el tablero.
+- **Límites de Claude**: el uso de 5 h y el semanal de la cuenta que elijas, en verde, en ámbar desde el 60 % y en rojo desde el 80 %, como la tira del panel. «—» si el servidor central aún no sabe uno de los dos; «Sin cuenta» si la cuenta ya no está. Al pulsarla abre el panel.
+- **Máquina**: el nombre de una máquina y uno o dos valores entre CPU, memoria, temperatura y disco (CPU y memoria si no eliges). Un valor por encima del umbral del panel sale en rojo. Si el servidor central no llega a la máquina, la tecla se pone roja y dice «Sin conexión». «—» para un valor que el servidor central no lee porque el panel lo oculta (⚙️ **Ajustes › Máquinas**). Al pulsarla abre el panel.
+
+Si las teclas no pueden leer el servidor central, todas dicen por qué: «Configura el hub» sin dirección o sin token, «Token no válido» si el servidor central lo rechaza (por ejemplo, porque se ha revocado) y «Sin conexión» si lleva 5 segundos sin responder.
+
+El plugin pregunta al servidor central una vez por segundo, con una sola consulta para todas las teclas, y solo mientras alguna está en pantalla.
+
+## Instalación
+
+1. Descarga `twb-stream-deck-vX.Y.Z.streamDeckPlugin` de la [release de GitHub](https://github.com/SantiagoSchez/tmux-web-bridge/releases/latest) de la misma versión que tu servidor central, en el ordenador que tiene la app de Stream Deck.
+2. Ábrelo con doble clic. La app instala el plugin, o sustituye el que había.
+3. Arrastra una tecla de la categoría **twb** al Stream Deck.
+4. En los ajustes de la tecla, rellena **Hub** con la dirección del panel (`https://…`, la misma que abres en el navegador) y **Token** con un token de ⚙️ **Ajustes › Ruta de estado** del panel, que solo se muestra una vez al generarlo. Se ponen una vez y valen para todas las teclas.
+
+Para actualizarlo, abre el `.streamDeckPlugin` de la release nueva igual. Los ajustes se conservan.
+
+## Que se abra en la app del panel
+
+Las teclas abren el enlace con el navegador por defecto. Para que se abra en la app instalada del panel, en la ventana que ya tienes abierta, y no en una pestaña:
+
+1. Usa Chrome como navegador por defecto e instala el panel como app (en Chrome, el icono de instalar de la barra de direcciones).
+2. En `chrome://apps`, haz clic derecho sobre twb y activa **Abrir enlaces compatibles** (en algunas versiones está en la página de la app, en `chrome://app-settings`).
+
+Con eso, Chrome lleva el enlace a la ventana de la app que ya está abierta y el panel salta al sitio sin recargarse. Sin ella, el enlace se abre en una pestaña nueva.
+
+## Desarrollo
+
+Desde la raíz del repo, `pnpm typecheck` y `pnpm test` lo incluyen. Solo el plugin:
+
+```sh
+pnpm --filter stream-deck-plugin build      # dist/dev.twb.status.sdPlugin
+pnpm --filter stream-deck-plugin package    # build y twb-stream-deck-vX.Y.Z.streamDeckPlugin, el de las releases
+pnpm --filter stream-deck-plugin typecheck
+pnpm --filter stream-deck-plugin test
+```
+
+La app de Stream Deck no existe para Linux, así que lo que se puede probar sin ella está en módulos puros con sus tests (`src/keys.ts`, `src/poll.ts`, `src/turn.ts`, `src/svg.ts`, `src/choices.ts`) y las acciones se prueban con el poller real contra un servidor HTTP local. Para probar una rama en un Mac, construye el `.streamDeckPlugin` con `package` y ábrelo allí.
+
+Sus cambios no llegan al servidor central: el plugin se instala en el ordenador del Stream Deck.

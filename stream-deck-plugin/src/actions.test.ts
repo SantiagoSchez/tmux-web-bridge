@@ -1,0 +1,126 @@
+import assert from 'node:assert/strict';
+import { createServer, type Server } from 'node:http';
+import type { AddressInfo } from 'node:net';
+import { after, before, mock, test } from 'node:test';
+import type { HubStatus, StatusPane, StatusPaneState } from '../../shared/types.js';
+import { ClaudeAction, LONG_PRESS_MS } from './actions/claude.js';
+import { TasksAction } from './actions/tasks.js';
+import { Hub } from './hub.js';
+
+// The actions with a real hub and poller against a loopback stand-in of the hub; only the
+// Stream Deck key and the browser are fakes.
+
+function pane(id: number, state: StatusPaneState): StatusPane {
+  return { host: 'dev-box', hostName: 'dev-box', space: 'shop', spaceNum: 1, window: `@${id}`, windowIndex: id, windowName: `w${id}`, pane: `%${id}`, paneIndex: 0, state, link: `#/h/dev-box/w/${id}/p/${id}` };
+}
+
+let status: HubStatus;
+let server: Server;
+let base: string;
+
+before(async () => {
+  server = createServer((_req, res) => res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify(status)));
+  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+  base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+});
+after(() => new Promise<void>((resolve) => server.close(() => resolve())));
+
+function withPanes(panes: StatusPane[]): HubStatus {
+  return { at: 0, machines: [{ id: 'dev-box', name: 'dev-box', status: 'ok', panes }], counts: { question: 0, attention: 0, done: 0, busy: 0 }, tasks: { inbox: 0, doing: 0 }, accounts: [] };
+}
+
+/** A key on the Stream Deck: it records the alerts it shows. */
+function key(id = 'key-1') {
+  const k = { id, alerts: 0, images: [] as string[], isKey: () => true, showAlert: async () => void k.alerts++, setImage: async (img: string) => void k.images.push(img) };
+  return k;
+}
+
+async function setUp<A extends ClaudeAction | TasksAction>(make: (hub: Hub) => A, configured = true) {
+  const opened: string[] = [];
+  const hub = new Hub(async (url) => void opened.push(url));
+  const action = make(hub);
+  const k = key();
+  const ev = { action: k, payload: { settings: {} } } as never;
+  hub.poller.configure(configured ? base : '', 'tok');
+  action.onWillAppear(ev);
+  await hub.poller.idle();
+  return { hub, action, k, ev, opened };
+}
+
+async function press(action: ClaudeAction | TasksAction, ev: never, ms: number) {
+  await action.onKeyDown?.(ev);
+  mock.timers.tick(ms);
+  await action.onKeyUp?.(ev);
+  await new Promise((r) => setImmediate(r));
+}
+
+test('a short press opens the most urgent pane on the hub', async () => {
+  status = withPanes([pane(12, 'question'), pane(4, 'done')]);
+  const { action, ev, opened, hub } = await setUp((h) => new ClaudeAction(h));
+  mock.timers.enable({ apis: ['setTimeout'] });
+  try {
+    await press(action, ev, 100);
+    assert.deepEqual(opened, [`${base}/#/h/dev-box/w/12/p/12`]);
+  } finally {
+    mock.timers.reset();
+    action.onWillDisappear(ev);
+    await hub.poller.idle();
+  }
+});
+
+test('with nothing waiting a press opens nothing and shows the alert', async () => {
+  status = withPanes([pane(3, 'busy')]);
+  const { action, ev, opened, k } = await setUp((h) => new ClaudeAction(h));
+  mock.timers.enable({ apis: ['setTimeout'] });
+  try {
+    await press(action, ev, 100);
+    await press(action, ev, LONG_PRESS_MS);
+    assert.deepEqual(opened, []);
+    assert.equal(k.alerts, 2);
+  } finally {
+    mock.timers.reset();
+    action.onWillDisappear(ev);
+  }
+});
+
+test('a short press and three long ones open A, B, C and A again', async () => {
+  status = withPanes([pane(1, 'question'), pane(2, 'attention'), pane(3, 'done')]);
+  const { action, ev, opened } = await setUp((h) => new ClaudeAction(h));
+  mock.timers.enable({ apis: ['setTimeout'] });
+  try {
+    await press(action, ev, LONG_PRESS_MS - 1);
+    for (let i = 0; i < 3; i++) await press(action, ev, LONG_PRESS_MS);
+    assert.deepEqual(
+      opened.map((u) => u.slice(u.lastIndexOf('/') + 1)),
+      ['1', '2', '3', '1'],
+    );
+  } finally {
+    mock.timers.reset();
+    action.onWillDisappear(ev);
+  }
+});
+
+test('the key shows the status as soon as it is on screen', async () => {
+  status = withPanes([pane(1, 'question')]);
+  const { action, ev, k } = await setUp((h) => new ClaudeAction(h));
+  action.onWillDisappear(ev);
+  assert.ok(decodeURIComponent(k.images.at(-1) ?? '').includes('>w1<'));
+});
+
+test('the tasks key opens the board, and shows the alert while the hub is not set', async () => {
+  status = withPanes([]);
+  const set = await setUp((h) => new TasksAction(h));
+  const unset = await setUp((h) => new TasksAction(h), false);
+  mock.timers.enable({ apis: ['setTimeout'] });
+  try {
+    await press(set.action, set.ev, 0);
+    assert.deepEqual(set.opened, [`${base}/#/tasks`]);
+    await press(unset.action, unset.ev, 0);
+    assert.deepEqual(unset.opened, []);
+    assert.equal(unset.k.alerts, 1);
+  } finally {
+    mock.timers.reset();
+    set.action.onWillDisappear(set.ev);
+    unset.action.onWillDisappear(unset.ev);
+  }
+});

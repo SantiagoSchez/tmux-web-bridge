@@ -57,7 +57,7 @@ The plugin's UUID is `dev.twb.status`, its folder `dev.twb.status.sdPlugin`, and
 
 ### D3. Built with Vite into one file, the SDK bundled
 
-`scripts/build.mjs` builds `src/plugin.ts` with Vite into `dist/dev.twb.status.sdPlugin/bin/plugin.js`, one self-contained ES module for Node 24 with `@elgato/streamdeck` and its `ws` bundled in, and copies `static/dev.twb.status.sdPlugin/` (the manifest, the property inspector pages, the icons) next to it, writing the repository's `VERSION` into the manifest's `Version` as `X.Y.Z.0`. Vite (esbuild) compiles the SDK's TC39 decorators. Alternative: Rollup, as Elgato's template does; refused to keep one bundler in the repository, as the extension does.
+`scripts/build.mjs` builds `src/plugin.ts` with Vite into `dist/dev.twb.status.sdPlugin/bin/plugin.js`, one self-contained ES module for Node 24 with `@elgato/streamdeck` and its `ws` bundled in, and copies `static/dev.twb.status.sdPlugin/` (the manifest, the property inspector pages, the icons) next to it, writing the repository's `VERSION` into the manifest's `Version` as `X.Y.Z.0`. Each action sets `manifestId` as a class field instead of using the SDK's `@action` decorator, which only sets that field, so the build needs no decorator support. Alternative: Rollup, as Elgato's template does; refused to keep one bundler in the repository, as the extension does.
 
 ### D4. One poller for every key, at 1 Hz, only while a key is visible
 
