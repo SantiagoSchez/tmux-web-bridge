@@ -11,7 +11,7 @@ The conventions of the `browser-extension` layer (browser-extension/**). The pri
 
 ## Structure
 
-- The hub side lives in the server layer: the routes and their auth hook in `server/src/index.ts`, the token store in `server/src/ext.ts`, the «Tareas» board that takes the extension's tasks in `server/src/board.ts` (which launches them with `server/src/tasks.ts`), Trello in `server/src/trello.ts`, GitHub in `server/src/github.ts`. The API is documented in the root `README.md` («API de la extensión de twb») and the extension in `browser-extension/README.md`.
+- The hub side lives in the server layer: the routes and their auth hook in `server/src/index.ts`, the token store in `server/src/bearer-token.ts` (scoped to `/api/ext/*` by `bearerScope()` of `server/src/auth.ts`), the «Tareas» board that takes the extension's tasks in `server/src/board.ts` (which launches them with `server/src/tasks.ts`), Trello in `server/src/trello.ts`, GitHub in `server/src/github.ts`. The API is documented in the root `README.md` («API de la extensión de twb») and the extension in `browser-extension/README.md`.
 
 ## Boundaries
 
