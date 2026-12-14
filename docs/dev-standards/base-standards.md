@@ -75,6 +75,9 @@ human review                         a person reviews (findings reopen the loop 
 /opsx:archive                        after the approval, always merging the deltas; ka pr-check --archived,
                                      then commit the archive moves
 the agent merges                     into master
+                                     (on a conflict, merges the base branch in, runs the checks and the gate,
+                                     and reviews the resolution in a round of --source conflict when it asks)
+harness feedback                     /ka:harness-feedback proposes the harness's own faults to its maintainers
 post-merge actions                   the project's own (pullRequests.afterMerge), in order, once the merge shows on the platform
 ```
 
