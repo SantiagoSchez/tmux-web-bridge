@@ -1,0 +1,120 @@
+# Tasks
+
+## 1. Create the branch
+<!-- ka-step: 1 -->
+
+- [x] 1.1 Create `feature/190-plugin-de-stream-deck-para-la-ruta-de-estado` from `master` in its own worktree with `/ka:git-worktree create`; verify `git branch --show-current` prints it.
+
+## 2. Review the existing tests
+<!-- ka-step: 2 -->
+
+- [x] 2.1 Read the tests of every module the change touches against the spec deltas and the design, and write one line per module: «tests up to date» or «tests updated/added in this change». Expected: `server/src/status.test.ts` (`hubStatus` gains inputs and fields: updated in group 4), `server/src/machine-stats.test.ts` (`memUse`, `diskUse`, `HIGH`: reused as they are), `server/src/limits-check.test.ts` (the statusline filter `treeView` applies: reused), `web/src/components/LimitsBar.tsx` and `web/src/router.ts` (no test; the account choice moves to `shared/limits.ts`, tested in group 4), the extension's tests (untouched).
+  - `server/src/status.test.ts`: tests up to date for the panes, counts and tasks; the load and the accounts are added in this change (4.3), and `hubStatus` takes them as optional inputs, so the existing tests stay as they are.
+  - `server/src/machine-stats.test.ts`: tests up to date (`memUse`, `diskUse`, `HIGH` are reused unchanged).
+  - `server/src/limits-check.test.ts`: tests up to date (the statusline filter `treeView` applies is reused unchanged).
+  - `web/src/components/LimitsBar.tsx`: no test; the account choice it holds moves to `shared/limits.ts`, tested in this change (`server/src/limits.test.ts`, 4.1).
+  - `web/src/router.ts`: no test; `launch.ts` only calls its `navigate()` and is checked by hand (5.2, 14.2).
+  - `browser-extension/src/*.test.ts`: tests up to date (the extension is not touched).
+
+## 3. The new layer, `stream-deck-plugin`
+
+- [x] 3.1 Create the package `stream-deck-plugin/` (D1, D3): `package.json` with `build`, `typecheck` and `test` (`tsx --test src/*.test.ts`), `@elgato/streamdeck` 3.x and `@elgato/cli` as locked dependencies, `tsconfig.json`, `scripts/build.mjs` (Vite, one ES module for Node 24 in `dist/dev.twb.status.sdPlugin/bin/plugin.js`, the static folder copied, `VERSION` written into the manifest's `Version` as `X.Y.Z.0`), and `static/dev.twb.status.sdPlugin/manifest.json` (D2: UUID, category «twb», the four actions with their icons, `Nodejs.Version` 24, `Software.MinimumVersion` 7.1, macOS and Windows); add it to `pnpm-workspace.yaml`. Verify `pnpm install` and `pnpm --filter stream-deck-plugin build` succeed and `dist/dev.twb.status.sdPlugin/manifest.json` carries the repository's version.
+  - Built with `pnpm --filter stream-deck-plugin build`: `dist/dev.twb.status.sdPlugin/bin/plugin.js` (one ES module that imports only `node:` modules) and a manifest with `"Version": "1.43.0.0"`. `src/plugin.ts` only connects for now (group 7 writes it). The `package` script comes with the release in group 8.
+- [x] 3.2 Register the layer in `.claude/ka.json` (asking the owner to approve the write under `.claude/`): paths `stream-deck-plugin/**`, standards `docs/dev-standards/stream-deck-plugin-standards.md`, commands `pnpm --filter stream-deck-plugin test` and `typecheck`, the changelog scope `stream-deck-plugin`, and the boundaries check's paths; run `ka sync --scaffold` and fill the standards document it writes from D1 to D10 (stack, structure, boundaries, conventions); add the layer's row to `AGENTS.md`; add the layer to `.dependency-cruiser.cjs` (it may import only `shared/`) and to the root `boundaries` script. Verify `ka config` shows the layer, `ka docs-check` and `pnpm boundaries` pass.
+  - Layer, changelog scope and boundaries paths in `.claude/ka.json`; `!stream-deck-plugin/**` added to the paths of the before-human-review action «Deploy the branch on the hub», since the plugin does not deploy with the hub. `ka sync --scaffold` wrote the standards document, the agent `stream-deck-plugin-developer` and the two allow rules of ka 1.7.1; `AGENTS.md`, `documentation-standards.md` (scope) and `openspec/config.yaml` (stack, architecture, standards) merged by hand and acknowledged. `ka docs-check`: no dead reference; `pnpm boundaries`: no violation (285 modules; its warning about TypeScript 7.0 was already there on `master`).
+- [x] 3.3 Run `pnpm --filter stream-deck-plugin typecheck`; commit the group with `/ka:commit` (this first commit carries the change's OpenSpec artifacts).
+  - Typecheck clean.
+
+## 4. The status route gives the load and the limits
+
+<!-- Tests first: each test is seen failing before the code it guards. -->
+
+- [ ] 4.1 Write `server/src/limits.test.ts` for `accountLimits(accounts, hosts, now)` (D7), one test per behaviour of «The status route gives each account's limits»: the fresher statusline reading wins, the hub's own reading wins when fresher, no statusline reading for an email two accounts share, a window whose reset passed reads 0, the order by alias, no email in the result. See them fail.
+- [ ] 4.2 Implement `shared/limits.ts` (`accountLimits` and the 60/80 thresholds) and make `rows()` of `web/src/components/LimitsBar.tsx` and its `Meter` use them, keeping its rows of accounts only a statusline knows (`findReferences` on `rows` and `machineLimits` first); verify the tests pass and `pnpm --filter web typecheck` is clean.
+- [ ] 4.3 Extend `server/src/status.test.ts` for «The status route gives each connected machine's load» and the accounts of `hubStatus` (every scenario of both requirements); see them fail.
+- [ ] 4.4 Add `StatusLoad`, `StatusAccount`, `StatusMachine.load` and `HubStatus.accounts` to `shared/types.ts`, `statusLoad()` and the new inputs to `hubStatus()` in `server/src/status.ts`, and pass `lastStats` and `accountsView(check)` from the route in `server/src/index.ts`; verify the tests pass.
+- [ ] 4.5 Audit every producer and consumer of `HubStatus` (`grep -rn "HubStatus\|api/status"` over `server`, `web`, `shared`, `browser-extension`, `stream-deck-plugin` and `README.md`) and confirm each was updated; then a boot smoke test: start an isolated hub (own `TMUX_TMPDIR`, `TMUX` and `TMUX_PANE` unset, a `local` machine whose tmux runs with `-f /dev/null`, a temporary `dataDir`), wait for its ready log line, generate a status token, ask `GET /api/status` with `curl` and check `machines[].load` and `accounts` are there (plus 401 without the token), stop it and remove the folder. Record the outcome here.
+- [ ] 4.6 Document the new fields in the `README.md` section «Ruta de estado».
+- [ ] 4.7 Run `pnpm --filter server test`, `pnpm --filter server typecheck` and `pnpm --filter web typecheck`; commit the group with `/ka:commit`.
+
+## 5. The installed app takes an outside link in its open window
+
+- [ ] 5.1 Add `"launch_handler": { "client_mode": ["focus-existing", "auto"] }` to `web/public/manifest.webmanifest` and write `web/src/launch.ts` (D9): a `launchQueue` consumer, started from the panel's entry, that navigates with `navigate()` of `router.ts` to the hash of a target URL of this origin, and ignores another origin's; typed without casts beyond a narrowed runtime guard (the type is not in the DOM library).
+- [ ] 5.2 Check in a browser against an isolated hub that the manifest serves the launch handler and that the panel starts with no error where `launchQueue` is missing; the scenarios of «A link opened from outside reuses the installed app's window» are checked by the owner on the Mac (group 13). Record the outcome here.
+- [ ] 5.3 Run `pnpm --filter web typecheck`; commit the group with `/ka:commit`.
+
+## 6. What the keys show and do, as pure logic
+
+<!-- Tests first: each test is seen failing before the code it guards. -->
+
+- [ ] 6.1 Write `stream-deck-plugin/src/poll.test.ts` for the poll reducer (D4): `unset` without address or token, `ok` on an answer, `unauthorized` on a 401 at once, `offline` only after 5 s without a good answer, back to `ok` at the next answer. See them fail; implement `src/poll.ts`; verify they pass.
+- [ ] 6.2 Write `stream-deck-plugin/src/keys.test.ts`, one test per scenario of the key requirements of the `stream-deck-plugin` delta (the Claude key and its filters, the tasks key, the limits key with its colours, «—» and «Sin cuenta», the machine key with its default values, «—», red when disconnected and a high value set apart, and the three states that hide the status), on the views (D5). See them fail; implement `src/keys.ts` with the thresholds from `shared/`; verify they pass.
+- [ ] 6.3 Write `stream-deck-plugin/src/turn.test.ts` for the long press's turn (D6): the next pane after the last opened, the first after the last, the most urgent when the last no longer waits, and a short press that starts again. See them fail; implement `src/turn.ts`; verify they pass.
+- [ ] 6.4 Write `stream-deck-plugin/src/svg.test.ts` for `src/svg.ts` (D5): the texts of a view are in the SVG, escaped (`<`, `&`, quotes in a window name), and a long name is cut with «…». See them fail; implement it; verify they pass.
+- [ ] 6.5 Run `pnpm --filter stream-deck-plugin test` and `typecheck`; commit the group with `/ka:commit`.
+
+## 7. The plugin in the Stream Deck app
+
+- [ ] 7.1 Write `stream-deck-plugin/src/poller.test.ts` against a real HTTP server on a loopback port: one request per tick whatever the number of visible keys, none with no key visible, the `Authorization` header, a slow answer skipping the next tick, a 401. See them fail; implement `src/poller.ts` (D4) with an injectable timer; verify they pass.
+- [ ] 7.2 Implement `src/plugin.ts` and the four actions (`src/actions/*.ts`): visibility counting, key settings, global settings, the press timer of D6, `setImage` with the views, `openUrl` with the hub's address and the link, `showAlert` with nothing to open, and the datasources of the property inspector (machines, spaces, accounts, with a saved choice the hub no longer has).
+- [ ] 7.3 Write the property inspector pages in `static/dev.twb.status.sdPlugin/ui/` (D8) with the vendored `sdpi-components.js` v4 and its licence: the hub section on every page (address, token as a password field), and per action its pickers (machine and space for «Claude esperando», account for «Límites de Claude», machine and its two values for «Máquina»).
+- [ ] 7.4 Build and validate: `pnpm --filter stream-deck-plugin build`, then `streamdeck validate` on `dist/dev.twb.status.sdPlugin`, and load the bundle with Node 24 (`node --check` and an import of `bin/plugin.js` with no Stream Deck arguments, which must fail only for the missing connection). Record the outcome here.
+- [ ] 7.5 Write `stream-deck-plugin/README.md` in Spanish: what each key shows, installing the `.streamDeckPlugin`, setting the hub's address and the token (Ajustes › Ruta de estado), and turning on «Abrir enlaces compatibles» for the installed twb app in Chrome on the Mac.
+- [ ] 7.6 Run `pnpm --filter stream-deck-plugin test` and `typecheck`; commit the group with `/ka:commit`.
+
+## 8. Released with the hub
+
+- [ ] 8.1 Extend `.github/workflows/release.yml` (D10): install, typecheck, test and build `stream-deck-plugin`, `streamdeck validate` and `streamdeck pack` the built folder, and upload `twb-stream-deck-$TAG.streamDeckPlugin` before the release is published; run the same pack locally and check the file opens as a zip holding `dev.twb.status.sdPlugin/manifest.json` with the version.
+- [ ] 8.2 Update `docs/dev-standards/release-standards.md` (what the release carries, how the plugin is tried before the merge) and the root `README.md` (a short section on the Stream Deck plugin pointing to its README).
+- [ ] 8.3 Commit the group with `/ka:commit` once `ka docs-check` passes.
+
+## 9. Run tests, typecheck and lint
+<!-- ka-step: 4 -->
+
+- [ ] 9.1 Run `pnpm --filter server test`, `pnpm --filter server typecheck`, `pnpm --filter web typecheck`, `pnpm --filter browser-extension test`, `pnpm --filter browser-extension typecheck`, `pnpm --filter stream-deck-plugin test` and `pnpm --filter stream-deck-plugin typecheck`; verify they pass.
+- [ ] 9.2 Run `ka features-check`, `ka docs-check` and `pnpm boundaries`; verify they pass, and report any that `ka scope` says does not apply.
+
+## 10. Documentation and changelog
+<!-- ka-step: 5 -->
+
+- [ ] 10.1 Run `/ka:update-docs`: the server standards (the new fields of `HubStatus` and `shared/limits.ts`), the web standards (`launch.ts`, the launch handler, `shared/limits.ts` among the shared pure logic), the browser-extension standards if they name the release assets, and the new layer's standards.
+- [ ] 10.2 Add the changelog entries with `/ka:changelog` (a new API field and a flow visible to the owner), referring to Issue #190: the plugin, and the status route's new fields.
+- [ ] 10.3 Commit the group with `/ka:commit` once `ka docs-check` passes.
+
+## 11. Review loop
+<!-- ka-step: 6 -->
+
+- [ ] 11.1 Run `/opsx:verify` and fix what it reports through the artifacts.
+- [ ] 11.2 Run `/ka:adversarial-review stream-deck-plugin`: it applies because the change has a spec delta. Record it with `ka review-rounds record <file> --source pre-pr`, ask its QUESTION findings, and fix its blockers through the artifacts, `/opsx:apply`, `/opsx:verify` and `/ka:commit`.
+- [ ] 11.3 Open the pull request with `/ka:commit --pr`.
+- [ ] 11.4 Run `/ka:review-pr` in rounds as the bounded review loop says, until `ka review-rounds gate` passes and the pending suggestions have gone through `ka-evaluator`.
+
+## 12. Feature catalogue
+<!-- ka-step: 7 -->
+
+- [ ] 12.1 Run `/ka:update-features stream-deck-plugin`: the new `stream-deck-plugin` and `app-launch` capabilities, and the `status-api` sections of the two new requirements.
+- [ ] 12.2 Run `ka features-check --strict`; verify the exit code is 0.
+- [ ] 12.3 Commit it with `/ka:commit`.
+
+## 13. E2E pipeline
+<!-- ka-step: 8 -->
+
+- [ ] 13.1 The project has no E2E suite; this step does not apply.
+
+## 14. Human review
+<!-- ka-step: 9 -->
+
+- [ ] 14.1 Run the before-human-review action `Deploy the branch on the hub` (`ka scope` says whether it applies).
+- [ ] 14.2 Make the branch's `.streamDeckPlugin` reachable from the owner's computer and list what to try on the Mac: install it, set the hub, each key's scenarios, the long press, a revoked token, and the link capturing of «A link opened from outside reuses the installed app's window».
+- [ ] 14.3 Ask the owner, with `AskUserQuestion`, who reviews the pull request, naming any before-human-review action that failed; wait for the approval or record that the owner takes it as good.
+
+## 15. features-check before the archive
+<!-- ka-step: 10 -->
+
+- [ ] 15.1 Run `ka features-check --strict` as the last task before `/opsx:archive`; verify the exit code is 0.
+
+## Workflow follow-up
+
+- Archive with `/opsx:archive`, run `ka pr-check --archived` and commit the archive moves with `/ka:commit`.
+- Check the pull request's head matches `git rev-parse HEAD`, merge with `gh pr merge <n> --squash --delete-branch --match-head-commit <sha>`, and check it shows merged.
+- Run `/ka:harness-feedback`, then the after-merge action «Restore the hub after a branch trial», then offer the comment on Issue #190 and the worktree removal.

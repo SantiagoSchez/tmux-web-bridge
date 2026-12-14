@@ -6,15 +6,15 @@
   "managed": {
     ".claude/agents/ka-evaluator.md": "5ffab257fbc53c659566769e5404e12a846e8e990d0301c07d3204736864ff70",
     ".claude/agents/ka-reviewer.md": "e59dc326da68b8c5087c6eb4e797be24d7a353db03a7f4a751ecff3419c37294",
-    ".claude/rules/ka-mandatory-steps.md": "193a5a0f3c30ec1db5fa205378b0c6f13fb61e4f3e56767082d44ea0f8da1414",
+    ".claude/rules/ka-mandatory-steps.md": "3de7bd161faa7f928d603635d85253a565073f391927052985386b813e936c28",
     "docs/dev-standards/ka.md": "09217be19c2baaa9684764873e791d09e05c44b3afeb61daf4d933fa40215047"
   },
   "scaffold": {
-    "AGENTS.md": "96b2bb753b36157de747eb8fd4e6fe377f19002f333b5852867ab3495ed06c48",
+    "AGENTS.md": "0f190418f3fe541c1ef9cdffc4f04011288c0cafd75e9b65a5f426496f3ad8e7",
     "docs/dev-standards/base-standards.md": "3189cd59c00b70a3c3796c99b5bb9699c4614277cfccc19fdd09272c641dab3f",
-    "docs/dev-standards/documentation-standards.md": "dd673687afcae57005b28dc5b9c02b8c77de196a6de88db59c3f52b81f39153f",
+    "docs/dev-standards/documentation-standards.md": "a16d8345fc11bfb60d55f43c3bf5cca9118546b1e684e87d7bfb155165d548fb",
     "docs/dev-standards/testing-standards.md": "921d4f1c49c3bf7657d76285f6a9758510e005b8d6e83289353863b6b0c1d6ef",
-    "openspec/config.yaml": "8bc99c456ff2f7f609db881432bd709da65f48c70695cba2af726af916ab4cb3",
+    "openspec/config.yaml": "2fdda33a2c772fc73b859e7b2f898255c59422d3abf341b4d8e9f2a5d8c48699",
     "docs/FEATURES.md": "1d3a94c4263408ebac2b17a519d5c5ca2bfe8373d23ee68999c498c9499c7ae1",
     "CHANGELOG.md": "d24fa810bc2e5295e8334073abc003fe1a5b959b3db621359f243d62c3ab04ec",
     "changelogs/unreleased/.gitkeep": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
@@ -24,6 +24,8 @@
     ".claude/agents/server-developer.md": "04760ab8b0c97d6c7322afc770a5f3c526753169ee0809a09574b6fbec239c66",
     ".claude/agents/web-developer.md": "0a2ccaa8b0fd2cf8ca80b548058b21976121ee6e44815eed449e232ce23693e5",
     ".claude/agents/host-kit-developer.md": "516552c57ae6dfe25c2c642acd37da94b1320eebaba1d13853580016bfdd48c7",
-    ".claude/agents/browser-extension-developer.md": "67c900a3df37e27271ef8bb690aa23a7725fa6a6726f14bf0a320ad974ca3259"
+    ".claude/agents/browser-extension-developer.md": "67c900a3df37e27271ef8bb690aa23a7725fa6a6726f14bf0a320ad974ca3259",
+    "docs/dev-standards/stream-deck-plugin-standards.md": "b76d39c6a15ebef55ca993452652f29587f0178901d66af81119e72d1cbd9eb6",
+    ".claude/agents/stream-deck-plugin-developer.md": "ed734367a95ca1c3f3352edd82d07e04aeee06badc331301f7185a9400fcb636"
   }
 }

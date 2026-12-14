@@ -43,7 +43,9 @@
       "Bash(ka pr-check *)",
       "Bash(ka todo list *)",
       "Bash(ka todo show *)",
-      "Bash(pnpm boundaries)"
+      "Bash(pnpm boundaries)",
+      "Bash(ka e2e-counts *)",
+      "Bash(ka signals list *)"
     ]
   }
 }

@@ -1,0 +1,52 @@
+# stream-deck-plugin standards
+
+The conventions of the `stream-deck-plugin` layer (stream-deck-plugin/**). The principles in [base-standards.md](base-standards.md) apply first; this document adds what is specific to this layer. Keep it short and concrete: a rule here is something a reviewer can check, and something the code does not already show. What the manifests, the directory tree or the linter say is left out, where it cannot go stale.
+
+## Stack
+
+- A plugin for Elgato's Stream Deck app (7.1 or later, macOS and Windows), written with Elgato's Node.js SDK `@elgato/streamdeck` 3.x, run by the app's own Node 24. Actions are `SingletonAction` subclasses registered with the SDK's TC39 class decorator `@action`.
+- Vite through `scripts/build.mjs`: `src/plugin.ts` into one ES module, `dist/dev.twb.status.sdPlugin/bin/plugin.js`, with the SDK and its `ws` bundled in (the app runs it with no `node_modules` beside it), plus the static folder. Rollup, Elgato's template's bundler, is not introduced.
+- The property inspector pages (`static/dev.twb.status.sdPlugin/ui/*.html`) use Elgato's sdpi-components v4, a copy kept in the repository with its licence: the inspector never loads a script from the network.
+- `@elgato/cli` (a locked dev dependency) validates and packs the built folder into the `.streamDeckPlugin`.
+- Tests with `node:test` and `node:assert/strict`, run by `tsx`.
+
+## Structure
+
+- The pure logic, what the keys show and do, lives in modules of its own with no SDK import: `poll.ts` (the poll state), `keys.ts` (each action's view), `turn.ts` (the long press's turn), `svg.ts` (a view drawn as SVG). The SDK is imported only by `plugin.ts`, `poller.ts`'s caller and `src/actions/*.ts`, one file per action.
+- The identifiers are fixed for good (the app keys every placed key on them): the plugin `dev.twb.status`, its folder `dev.twb.status.sdPlugin`, and the actions `dev.twb.status.<action>`. A new action takes `dev.twb.status.<name>`; an existing one is never renamed.
+- The hub side lives in the server layer: the route and its token in `server/src/index.ts`, `server/src/auth.ts` and `server/src/bearer-token.ts`, the answer in `server/src/status.ts` (`hubStatus`), the contract in `shared/types.ts` (`HubStatus` and its `Status*` types), documented in the root `README.md` («Ruta de estado»).
+
+## Boundaries
+
+- What other layers this one may import lives in [`.dependency-cruiser.cjs`](../../.dependency-cruiser.cjs), run by the `boundaries` check of `.claude/ka.json` (`pnpm boundaries`): `/ka:review-pr` leaves it to the tool. It may import `shared/` only.
+- Inside the layer, not enforced by a tool: the pure modules (`poll.ts`, `keys.ts`, `turn.ts`, `svg.ts`) import neither the SDK nor `node:` modules, so their tests need no Stream Deck.
+
+## Conventions
+
+- **The plugin is a client of `GET /api/status` only.** It needs nothing a widget on another origin could not have: no other route, no other token. A key that needs more from the hub first adds it to the status route (server layer).
+- **One poller for every key.** One request at a time, at most once a second, only while a key of the plugin is visible (`onWillAppear` / `onWillDisappear` across every action); a slow answer skips the tick. The keys show «Sin conexión» only after 5 s without a good answer, and «Token no válido» at the first 401.
+- **One version for hub and plugin.** `static/dev.twb.status.sdPlugin/manifest.json` carries `"Version": "0.0.0.0"`; `build.mjs` writes the repository's `VERSION` into the built manifest as `X.Y.Z.0`. The `.streamDeckPlugin` is attached to the GitHub release of the same tag.
+- **Settings.** The hub's address and the token are global settings (every key reads them); a key's own choices are its settings. Every reader of a setting defaults a missing field, so settings saved by an older version still load. A saved choice the hub no longer lists stays selected, marked «(no está)».
+- **Keys are drawn, not titled.** Each key gets a 144×144 SVG from `svg.ts` through `setImage()`, with `ShowTitle: false` in the manifest. Colours are the panel's dark palette, and the thresholds come from `shared/` (`HIGH` of `machine-stats.ts`, the limits' of `limits.ts`), so a key and the panel never disagree.
+- **Links open with the default browser.** A press calls `streamDeck.system.openUrl()` with the hub's address and the panel link; with Chrome and its link capturing on, the installed panel app takes it (the web layer's `launch.ts`).
+- **Languages.** Code, identifiers and comments in English; the keys' texts, the property inspector and the README in Spanish (Spain, «tú»).
+
+## Forbidden patterns
+
+- A second request loop, or a request per key: go through the poller.
+- `fetch` without a timeout: the poller's request carries one, so a hub that hangs turns into «Sin conexión».
+- A script or style loaded from the network in a property inspector page: keep a local copy.
+- Renaming a UUID of the manifest: placed keys would be lost.
+
+## Testing
+
+- The pure modules are tested next to them (`src/<module>.test.ts`), one test per scenario of the `stream-deck-plugin` spec that they decide.
+- The poller is tested against a real HTTP server on a loopback port the test picked, with an injected timer: never a mocked `fetch`.
+- The SDK wiring (the actions) has no test: the build is checked with `streamdeck validate`, and the keys are tried in the Stream Deck app by hand.
+- The test, typecheck and lint commands are configured in `.claude/ka.json` and listed in the «Run tests, typecheck and lint» step of [the mandatory steps](../../.claude/rules/ka-mandatory-steps.md); never copy them here, where they would go stale.
+
+## Common workflows
+
+- **A new key action**: its UUID, name, tooltip, icon (`imgs/action-<name>.svg`) and inspector page in `static/dev.twb.status.sdPlugin/manifest.json` and `ui/<name>.html`; its view in `keys.ts` with its tests; its class in `src/actions/<name>.ts`, registered in `plugin.ts`; the README; the `stream-deck-plugin` spec.
+- **A new value on a key**: first in `HubStatus` (`shared/types.ts`, `server/src/status.ts` with its test, the README's «Ruta de estado»), then the view in `keys.ts`.
+- **Trying a branch**: `pnpm --filter stream-deck-plugin package` builds and packs `dist/twb-stream-deck.streamDeckPlugin`; open it on the computer with the Stream Deck app, which replaces the installed plugin.

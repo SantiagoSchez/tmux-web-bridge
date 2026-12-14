@@ -10,7 +10,7 @@
         "name": "Deploy the branch on the hub",
         "instructions": "Deploy the branch on the owner's hub so the owner can try it, as «Trying a branch before the merge» in docs/dev-standards/release-standards.md says: note the id of the latest `deploy` run, start `gh workflow run deploy --ref <branch>`, wait for a run of that branch with a larger id and follow it with `gh run watch <run-id> --exit-status`, then tell the owner it is ready to try. When the pull request is left open or abandoned after the trial, offer to deploy back what the hub ran before the trial, found as that section says.",
         "confirm": true,
-        "paths": ["**", "!**/*.md", "!.claude/**", "!openspec/**", "!host-kit/**", "!browser-extension/**", "!.github/workflows/release.yml", "!deploy/install-hub.sh", "!deploy/tmux-web-bridge.service", "!changelogs/**", "!VERSION", "!docs/**", "!scripts/test-*.sh"]
+        "paths": ["**", "!**/*.md", "!.claude/**", "!openspec/**", "!host-kit/**", "!browser-extension/**", "!stream-deck-plugin/**", "!.github/workflows/release.yml", "!deploy/install-hub.sh", "!deploy/tmux-web-bridge.service", "!changelogs/**", "!VERSION", "!docs/**", "!scripts/test-*.sh"]
       }
     ],
     "afterMerge": [
@@ -47,6 +47,15 @@
       }
     },
     {
+      "name": "stream-deck-plugin",
+      "paths": ["stream-deck-plugin/**"],
+      "standards": "docs/dev-standards/stream-deck-plugin-standards.md",
+      "commands": {
+        "test": "pnpm --filter stream-deck-plugin test",
+        "typecheck": "pnpm --filter stream-deck-plugin typecheck"
+      }
+    },
+    {
       "name": "host-kit",
       "paths": ["host-kit/**", "server/src/kit.ts", "scripts/test-kit-update.sh", "scripts/test-window-title.sh", "scripts/test-spaces.sh", "scripts/test-statusline.sh"],
       "standards": "docs/dev-standards/host-kit-standards.md",
@@ -54,7 +63,7 @@
     }
   ],
   "changelog": {
-    "scopes": ["server", "web", "browser-extension", "host-kit"],
+    "scopes": ["server", "web", "browser-extension", "stream-deck-plugin", "host-kit"],
     "refs": { "pr": "PR", "issue": "Issue" },
     "versionFile": "VERSION"
   },
@@ -66,7 +75,7 @@
       "name": "boundaries",
       "command": "pnpm boundaries",
       "gate": true,
-      "paths": ["server/**", "web/**", "browser-extension/**", "shared/**", ".dependency-cruiser.cjs", "package.json"]
+      "paths": ["server/**", "web/**", "browser-extension/**", "stream-deck-plugin/**", "shared/**", ".dependency-cruiser.cjs", "package.json"]
     }
   ],
   "claude": { "lspPlugins": ["typescript-lsp"] },

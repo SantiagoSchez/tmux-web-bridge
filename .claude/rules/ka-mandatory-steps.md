@@ -68,6 +68,9 @@ The agent must run these for every layer the change touches and verify they pass
 - **browser-extension**:
   - test: `pnpm --filter browser-extension test`
   - typecheck: `pnpm --filter browser-extension typecheck`
+- **stream-deck-plugin**:
+  - test: `pnpm --filter stream-deck-plugin test`
+  - typecheck: `pnpm --filter stream-deck-plugin typecheck`
 - **host-kit**:
   - test: `scripts/test-kit-update.sh && scripts/test-window-title.sh && scripts/test-spaces.sh && scripts/test-statusline.sh`
 
@@ -75,7 +78,7 @@ Also run the project checks. A check with paths runs only when the branch change
 
 - feature catalogue: `ka features-check` (must pass)
 - standards documents: `ka docs-check` (must pass)
-- boundaries: `pnpm boundaries` (must pass); only when the branch changes `server/**, web/**, browser-extension/**, shared/**, .dependency-cruiser.cjs, package.json`
+- boundaries: `pnpm boundaries` (must pass); only when the branch changes `server/**, web/**, browser-extension/**, stream-deck-plugin/**, shared/**, .dependency-cruiser.cjs, package.json`
 
 When a type or lint error surfaces, fix the root cause; do not silence the rule. The plugin's stop hook runs the typecheck and the lint of the layers the branch touches when you end a turn, and hands you a failure once per state of the tree. It does not replace this step either: it runs no test, so run every command here and read its result.
 
@@ -137,7 +140,7 @@ The user's own manual testing of the change belongs to this step: it comes after
 
 Run `ka scope` first: an action it reports not applicable does not run. Each action gets the pull request's context: its number and link, the branch, the head commit, and the path of the change under `openspec/changes/`, whose proposal, design and tasks say what the change does. A skill gets them as its arguments, in that order; for instructions, write them above the instructions. An action asked first is asked in an `AskUserQuestion` of its own each time, never reusing an earlier answer: parallel work may be using what it changes. When an action fails, say what failed and what the user has to do by hand, then go on with the other actions. The actions belong to a change's pull request, never to the release pull request of `/ka:release`. Run these in order:
 
-1. **Deploy the branch on the hub** (only when the branch changes `**, !**/*.md, !.claude/**, !openspec/**, !host-kit/**, !browser-extension/**, !.github/workflows/release.yml, !deploy/install-hub.sh, !deploy/tmux-web-bridge.service, !changelogs/**, !VERSION, !docs/**, !scripts/test-*.sh`), asked first: follow these instructions with the context: Deploy the branch on the owner's hub so the owner can try it, as «Trying a branch before the merge» in docs/dev-standards/release-standards.md says: note the id of the latest `deploy` run, start `gh workflow run deploy --ref <branch>`, wait for a run of that branch with a larger id and follow it with `gh run watch <run-id> --exit-status`, then tell the owner it is ready to try. When the pull request is left open or abandoned after the trial, offer to deploy back what the hub ran before the trial, found as that section says.
+1. **Deploy the branch on the hub** (only when the branch changes `**, !**/*.md, !.claude/**, !openspec/**, !host-kit/**, !browser-extension/**, !stream-deck-plugin/**, !.github/workflows/release.yml, !deploy/install-hub.sh, !deploy/tmux-web-bridge.service, !changelogs/**, !VERSION, !docs/**, !scripts/test-*.sh`), asked first: follow these instructions with the context: Deploy the branch on the owner's hub so the owner can try it, as «Trying a branch before the merge» in docs/dev-standards/release-standards.md says: note the id of the latest `deploy` run, start `gh workflow run deploy --ref <branch>`, wait for a run of that branch with a larger id and follow it with `gh run watch <run-id> --exit-status`, then tell the owner it is ready to try. When the pull request is left open or abandoned after the trial, offer to deploy back what the hub ran before the trial, found as that section says.
 
 After `ka review-rounds gate` passes, the catalogue sync of step 7 is committed and step 8 is green (or recorded as not applicable), only the human review is left. Ask the user, with `AskUserQuestion`, who reviews the pull request, naming in the question any before-human-review action that failed:
 

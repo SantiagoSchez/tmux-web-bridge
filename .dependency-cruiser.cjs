@@ -1,6 +1,6 @@
 // Boundaries between the layers: each one may import shared/, and none imports another
 // layer's code. Run by the "boundaries" check of .claude/ka.json.
-const LAYERS = ['server', 'web', 'browser-extension'];
+const LAYERS = ['server', 'web', 'browser-extension', 'stream-deck-plugin'];
 
 /** @type {import('dependency-cruiser').IConfiguration} */
 module.exports = {
