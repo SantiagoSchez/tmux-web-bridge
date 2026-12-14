@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { mock, test } from 'node:test';
 import { createHash } from 'node:crypto';
-import { fromAnotherSite, SessionStore } from './auth.js';
+import { bearerScope, fromAnotherSite, SessionStore } from './auth.js';
 
 // ---------------------------------------------------------------- sessions alive
 
@@ -58,4 +58,24 @@ test('the panel, the address bar and an allowed origin do not', () => {
   assert.equal(fromAnotherSite({ 'sec-fetch-site': 'none' }, []), false);
   assert.equal(fromAnotherSite({}, []), false);
   assert.equal(fromAnotherSite({ 'sec-fetch-site': 'cross-site', origin: 'http://localhost:5173' }, ['http://localhost:5173']), false);
+});
+
+// ---------------------------------------------------------------- bearer tokens
+
+test('only the status route is governed by the status token', () => {
+  assert.equal(bearerScope('/api/status', '/api/status'), 'status');
+  assert.equal(bearerScope(undefined, '/api/status'), 'status');
+  assert.equal(bearerScope(undefined, '/api/status?x=1'), 'status');
+  assert.equal(bearerScope(undefined, '/api/statusx'), null);
+  assert.equal(bearerScope(undefined, '/api/status/more'), null);
+  assert.equal(bearerScope('/api/status-token', '/api/status-token'), null);
+  assert.equal(bearerScope('/api/status-token/revoke', '/api/status-token/revoke'), null);
+});
+
+test('the extension token governs /api/ext/ and nothing else', () => {
+  assert.equal(bearerScope('/api/ext/tasks', '/api/ext/tasks'), 'ext');
+  assert.equal(bearerScope(undefined, '/api/ext/old'), 'ext');
+  assert.equal(bearerScope('/api/ext-token', '/api/ext-token'), null);
+  assert.equal(bearerScope('/api/previews', '/api/previews?since=0'), null);
+  assert.equal(bearerScope('/*', '/api/status'), null);
 });

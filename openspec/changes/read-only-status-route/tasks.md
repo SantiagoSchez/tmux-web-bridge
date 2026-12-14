@@ -1,0 +1,100 @@
+# Tasks
+
+## 1. Create the branch
+<!-- ka-step: 1 -->
+
+- [x] 1.1 Create `feature/186-ruta-de-estado-solo-lectura-indicadores-externos` from `master` in its own worktree with `/ka:git-worktree create`; verify `git branch --show-current` prints it.
+
+## 2. Review the existing tests
+<!-- ka-step: 2 -->
+
+- [x] 2.1 Read `server/src/ext.test.ts` (the token test), `server/src/auth.test.ts` and `server/src/board.test.ts` against the spec delta and the design, and write one line per module: «tests up to date» or «tests updated/added in this change». The token test moves to `server/src/bearer-token.test.ts` in group 3, with the code that makes it pass; `server/src/status.test.ts` is new in group 4.
+  - `server/src/ext.test.ts`: tests updated in this change (its token test moves to `bearer-token.test.ts`, group 3; the task tests stay and are up to date).
+  - `server/src/auth.test.ts`: tests added in this change (`bearerScope`, group 3); the session and cross-site tests are up to date.
+  - `server/src/board.test.ts`: tests up to date (the board's columns do not change; the status report counts them in `status.test.ts`).
+  - `server/src/status.test.ts`, `server/src/bearer-token.test.ts`: tests added in this change (groups 3 and 4).
+
+## 3. One bearer-token store and its scope
+<!-- Tests first: each test is seen failing before the code it guards. -->
+
+- [x] 3.1 Move the token test of `server/src/ext.test.ts` to a new `server/src/bearer-token.test.ts` written against `BearerTokenStore` (data folder, file name, prefix, log tag), and add a test that a `twbx_` store and a `twbs_` store in the same folder keep apart: each token opens only its own store, revoking one leaves the other, and each file has mode 0600 and holds no token. See it fail (no module yet).
+- [x] 3.2 Create `server/src/bearer-token.ts` with `BearerTokenStore` (D1), delete `server/src/ext.ts`, rename `ExtTokenInfo` to `TokenInfo` in `shared/types.ts`, and update `server/src/index.ts` and `web/src/components/Extension.tsx`; verify `bearer-token.test.ts` passes and `ext-token.json` keeps its name and format.
+- [x] 3.3 Add to `server/src/auth.test.ts` the tests of `bearerScope(matchedRoute, rawUrl)` (D2): `'status'` for `/api/status` matched, and raw `/api/status` and `/api/status?x=1` unmatched; null for `/api/statusx`, `/api/status/more`, `/api/status-token` and `/api/ext-token`; `'ext'` for `/api/ext/tasks` matched and for an unmatched `/api/ext/old`. See them fail.
+- [x] 3.4 Implement `bearerScope` in `server/src/auth.ts` and use it in the `onRequest` hook of `server/src/index.ts` for the `/api/ext/*` check it replaces; verify the auth tests pass.
+- [x] 3.5 Run `pnpm --filter server test`, `pnpm --filter server typecheck` and `pnpm --filter web typecheck`; commit the group with `/ka:commit` (this first commit carries the change's OpenSpec artifacts).
+  - Both typechecks clean. `pnpm --filter server test`: 964 pass, 38 fail; the same 38 tests fail on `origin/master` on this machine (Linux-only machine scripts, the desktop trash without gio, BSD stat, and `live-dictation.test.ts`, whose tmux server does not start here), none of them touched by this change.
+
+## 4. The status report
+<!-- Tests first: each test is seen failing before the code it guards. -->
+
+- [ ] 4.1 Move `PRIO` from `web/src/state.ts` to `shared/window-details.ts` and `windowHref()` from `web/src/router.ts` to a new `shared/panel-links.ts` (D4); import them from `shared/` in `web/src/state.ts`, `web/src/components/Palette.tsx`, `web/src/router.ts` and every other caller `findReferences` lists; verify `pnpm --filter web typecheck` passes.
+- [ ] 4.2 Add `StatusPaneState`, `StatusPane`, `StatusMachine` and `HubStatus` to `shared/types.ts` as D3 writes them, with a JSDoc that says `HubStatus` is consumed by programs outside the repository.
+- [ ] 4.3 Write `server/src/status.test.ts` for `hubStatus(hosts, tasks, now)` with built `HostInfo` and `BoardTask` values, one test per scenario of the requirements «The status route lists each machine and its Claude panes», «The status route counts the panes per state» and «The status route counts the board's open tasks»: the pane's fields and its link, panes at rest and ssh panes left out, a machine with status `error` and its reason with no pane even when its snapshot still holds sessions, the order question > attention > done > busy then space number, window index and pane index, counts with zeros, and Inbox and Doing counted by column with a launching task in Inbox. See them fail.
+- [ ] 4.4 Implement `hubStatus` in `server/src/status.ts` with `PRIO` and `windowHref` from `shared/`; verify `status.test.ts` passes.
+- [ ] 4.5 Run `pnpm --filter server test`, `pnpm --filter server typecheck` and `pnpm --filter web typecheck`; commit the group with `/ka:commit`.
+
+## 5. The status route and its token in the hub
+
+- [ ] 5.1 In `server/src/index.ts`, construct the status token's store (`status-token.json`, `twbs_`, `[estado]`), and add `GET /api/status-token`, `POST /api/status-token` and `POST /api/status-token/revoke` beside the extension's token routes, logging generation and revocation without the token (D6).
+- [ ] 5.2 In the `onRequest` hook, after `/api/notify`, handle `bearerScope` `'status'` as D2 and D5 say: `OPTIONS` passes without a token; any other method needs the status token, else 401 «Token de estado inválido o revocado» with `Access-Control-Allow-Origin: *`; the cross-site check, the session and the Tailscale identity are skipped for it.
+- [ ] 5.3 Add `GET /api/status`, answering `hubStatus(treeView(checkNow()), board.list, Date.now())` with `Access-Control-Allow-Origin: *` and `Cache-Control: no-store`, and `OPTIONS /api/status`, answering 204 with `Access-Control-Allow-Methods: GET`, `Access-Control-Allow-Headers: Authorization` and `Access-Control-Max-Age: 600`, under a section banner of their own; verify `pnpm --filter server typecheck` passes.
+- [ ] 5.4 Boot smoke test: start an isolated hub (own `TMUX_TMPDIR`, no `TMUX` or `TMUX_PANE`, a `local` machine whose tmux runs with `-f /dev/null`, a temporary `dataDir`), wait for its ready line, stop it; record the outcome here.
+- [ ] 5.5 Manual endpoint testing with `curl` against that isolated hub, with password authentication: without a token, with the extension's token, with a revoked status token (401 each, with `Access-Control-Allow-Origin: *`); with the status token (200 and a `HubStatus`); the preflight with an `Origin` and no token (204 and its headers); `POST /api/ext/tasks`, `GET /api/status-token` and `GET /api/previews` with only the status token (401 each); `ls -l` of `status-token.json` (mode 0600, no token in it) and the hub's log (no token). Record each outcome here; remove the temporary `dataDir` afterwards.
+- [ ] 5.6 Run `pnpm --filter server test` and `pnpm --filter server typecheck`; commit the group with `/ka:commit`.
+
+## 6. Settings › Estado in the panel
+
+- [ ] 6.1 Turn `ExtTokenSettings` into `TokenSettings` in `web/src/components/TokenSettings.tsx` (D7), taking the API path, the title, the description, the confirmation texts and what to show beside a new token; render it in Settings › Extensión with today's texts and the panel's address.
+- [ ] 6.2 Add the tab `status` («Estado», hint «Token de solo lectura para indicadores externos») to `SECTIONS` and the `SettingsTab` type in `web/src/components/Settings.tsx`, rendering `TokenSettings` with `/api/status-token`, a description of what the route returns and that the token cannot launch tasks or write to a pane, «Sin token: la ruta de estado no responde a nadie.» when there is none, and, beside a new token, the address `${location.origin}/api/status` and the example `curl -H 'Authorization: Bearer <token>' <address>`, each with a copy button.
+- [ ] 6.3 Check it in a browser against the isolated hub of 5.4: generate, reload (only «Hay un token activo desde el …»), generate another with its confirmation (the first one now gets 401 from `curl`), revoke with its confirmation (401), and the same flow in Settings › Extensión still works; record the outcome here.
+- [ ] 6.4 Run `pnpm --filter web typecheck` and `pnpm --filter server test`; commit the group with `/ka:commit`.
+
+## 7. Run tests, typecheck and lint
+<!-- ka-step: 4 -->
+
+- [ ] 7.1 Run `pnpm --filter server test`, `pnpm --filter server typecheck` and `pnpm --filter web typecheck`; verify they pass. The branch changes neither `browser-extension/**` nor `host-kit/**`: their commands do not apply.
+- [ ] 7.2 Run `ka features-check`, `ka docs-check` and `pnpm boundaries`; verify they pass, and report any `ka scope` says does not apply.
+
+## 8. Documentation and changelog
+<!-- ka-step: 5 -->
+
+- [ ] 8.1 Run `/ka:update-docs`: `server-standards.md` («Structure»: `status-token.json` in the `dataDir` list; «Conventions»: `/api/status` only takes the status token, from any origin, and its answer `HubStatus` is a contract with programs outside the repository; «Common workflows»: a new bearer token is a `BearerTokenStore` and a case of `bearerScope`), `web-standards.md` if it names `windowHref` or `PRIO` where they no longer live, and `README.md` (the status route among the features, how to make its token in Ajustes › Estado, and in the security section that it reads only and keeps its hash in `status-token.json` with mode 600).
+- [ ] 8.2 Add the changelog entry with `/ka:changelog` (new endpoint, new flow in Settings), referring to Issue #186.
+- [ ] 8.3 Commit the group with `/ka:commit` once `ka docs-check` passes.
+
+## 9. Review loop
+<!-- ka-step: 6 -->
+
+- [ ] 9.1 Run `/opsx:verify` and fix what it reports through the artifacts.
+- [ ] 9.2 Run `/ka:adversarial-review read-only-status-route`: it applies because the change has a spec delta. Record it with `ka review-rounds record <file> --source pre-pr`, ask its QUESTION findings, and fix its blockers through the artifacts, `/opsx:apply`, `/opsx:verify` and `/ka:commit`.
+- [ ] 9.3 Open the pull request with `/ka:commit --pr`.
+- [ ] 9.4 Run `/ka:review-pr` in rounds as the bounded review loop says, until `ka review-rounds gate` passes and the pending suggestions have gone through `ka-evaluator`.
+
+## 10. Feature catalogue
+<!-- ka-step: 7 -->
+
+- [ ] 10.1 Run `/ka:update-features read-only-status-route` for the new `status-api` capability in `docs/FEATURES.md`.
+- [ ] 10.2 Run `ka features-check --strict`; verify the exit code is 0.
+- [ ] 10.3 Commit it with `/ka:commit`.
+
+## 11. E2E pipeline
+<!-- ka-step: 8 -->
+
+- [ ] 11.1 The project has no E2E suite; this step does not apply.
+
+## 12. Human review
+<!-- ka-step: 9 -->
+
+- [ ] 12.1 Run the before-human-review action `Deploy the branch on the hub` (`ka scope` says whether it applies).
+- [ ] 12.2 Ask the owner, with `AskUserQuestion`, who reviews the pull request, naming any before-human-review action that failed; wait for the approval or record that the owner takes it as good.
+
+## 13. features-check before the archive
+<!-- ka-step: 10 -->
+
+- [ ] 13.1 Run `ka features-check --strict` as the last task before `/opsx:archive`; verify the exit code is 0.
+
+## Workflow follow-up
+
+- Archive with `/opsx:archive`, run `ka pr-check --archived` and commit the archive moves with `/ka:commit`.
+- Check the pull request's head matches `git rev-parse HEAD`, merge with `gh pr merge <n> --squash --delete-branch --match-head-commit <sha>`, and check it shows merged.
+- Run the after-merge action «Restore the hub after a branch trial», then offer the comment on Issue #186 and the worktree removal.

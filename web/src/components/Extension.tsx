@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'preact/hooks';
-import type { ExtTokenInfo, HostInfo } from '../../../shared/types';
+import type { TokenInfo, HostInfo } from '../../../shared/types';
 import { api } from '../api';
 import { dialog, hosts, hubSettings, toast } from '../state';
 import { newer } from '../updates';
@@ -12,18 +12,18 @@ const since = (t?: number) => (t ? new Date(t).toLocaleDateString('es-ES', { day
 
 /** The token of the extension. Shown once, when made; the hub keeps only its hash. */
 export function ExtTokenSettings() {
-  const [info, setInfo] = useState<ExtTokenInfo | null>(null);
+  const [info, setInfo] = useState<TokenInfo | null>(null);
   const [token, setToken] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
-    api<ExtTokenInfo>('/api/ext-token').then(setInfo, () => setInfo(null));
+    api<TokenInfo>('/api/ext-token').then(setInfo, () => setInfo(null));
   }, []);
 
   const generate = async () => {
     setBusy(true);
     try {
-      const res = await api<{ token: string; info: ExtTokenInfo }>('/api/ext-token', {});
+      const res = await api<{ token: string; info: TokenInfo }>('/api/ext-token', {});
       setToken(res.token);
       setInfo(res.info);
     } catch (err) {
@@ -52,7 +52,7 @@ export function ExtTokenSettings() {
       confirm: 'Revocar',
       danger: true,
       onSubmit: () => {
-        api<ExtTokenInfo>('/api/ext-token/revoke', {}).then(
+        api<TokenInfo>('/api/ext-token/revoke', {}).then(
           (i) => {
             setInfo(i);
             setToken(null);

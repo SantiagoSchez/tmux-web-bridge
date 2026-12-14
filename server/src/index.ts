@@ -17,7 +17,7 @@ import { AccountStore, NeedsLoginError } from './account-store.js';
 import { AccountManager } from './accounts.js';
 import { READ_ONLY_OPS, runAction, runTitleScript, type MachineFolders } from './actions.js';
 import { shq, TmuxError } from './exec.js';
-import { clearSessionCookie, fromAnotherSite, hashPasswordCli, LoginLimiter, readCookie, SessionStore, setSessionCookie, verifyPassword } from './auth.js';
+import { bearerScope, clearSessionCookie, fromAnotherSite, hashPasswordCli, LoginLimiter, readCookie, SessionStore, setSessionCookie, verifyPassword } from './auth.js';
 import { loadConfig, removeConfigHosts } from './config.js';
 import { checkMachine as checkMachineData, authorizedKeyLine, hostConfig, hubKeyPath, MachineStore, publicKey } from './machines.js';
 import { checkMachine, installKit, uninstallKit } from './kit.js';
@@ -25,7 +25,7 @@ import { ConnectionRegistry } from './connections.js';
 import { filesContentType, filesSandboxed, pageContentType } from './content-types.js';
 import { Dictation } from './dictation.js';
 import { openDictation } from './live-dictation.js';
-import { ExtTokenStore } from './ext.js';
+import { BearerTokenStore } from './bearer-token.js';
 import { GitHubService, GitHubSetupError } from './github.js';
 import { hostTargets, launchTask, listBranches, type TaskItem } from './tasks.js';
 import { BoardError, TaskBoard } from './board.js';
@@ -103,7 +103,7 @@ const push = new PushService(config, () => quietReason(settings.value.mute, sett
 const notifier = new Notifier(config, hosts, push, conns);
 const previews = new PreviewCache(hosts);
 const updates = new UpdateChecker(config.dataDir);
-const extTokens = new ExtTokenStore(config.dataDir);
+const extTokens = new BearerTokenStore(config.dataDir, { file: 'ext-token.json', prefix: 'twbx_', tag: 'ext' });
 /** The tokens of the HTML pages rendered from the panel (pages.ts), each alive only with its password session. */
 const pages = new PageTokens({ sessionAlive: (id) => sessions.alive(id) });
 const activity = new ActivityLog(config.dataDir);
@@ -198,10 +198,12 @@ app.addHook('onRequest', async (req, reply) => {
     if (!tokenOk(req)) return reply.code(401).send({ error: 'token inválido' });
     return;
   }
-  // The browser extension of twb: only its token, from any origin (a bearer token is no ambient
-  // credential another site's page could ride on). Decided on the matched route; a path of it
-  // with no route (one an older extension still calls) gets the same check, then its 404.
-  if ((req.routeOptions.url ?? (req.url.startsWith('/api/ext/') ? req.url : '')).startsWith('/api/ext/')) {
+  // A route a bearer token alone opens (bearerScope of auth.ts), from any origin: a bearer token
+  // is no ambient credential another site's page could ride on.
+  const scope = bearerScope(req.routeOptions.url, req.url);
+  // The browser extension of twb: only its token. A path of it with no route (one an older
+  // extension still calls) gets the same check, then its 404.
+  if (scope === 'ext') {
     if (!extTokens.check(req.headers.authorization)) return reply.code(401).send({ error: 'Token de la extensión inválido o revocado' });
     return;
   }

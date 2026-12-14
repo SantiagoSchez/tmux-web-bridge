@@ -493,8 +493,8 @@ export type DictateServerMessage =
   | { t: 'done'; text: string; fallback?: DictateFallback }
   | { t: 'error'; error: string };
 
-/** The token of the browser extension (Settings › Extensión): whether there is one, and since when. */
-export interface ExtTokenInfo {
+/** A bearer token of Settings (the extension's, Settings › Extensión, or the status token, Settings › Estado): whether there is one, and since when. */
+export interface TokenInfo {
   active: boolean;
   /** Epoch milliseconds. */
   createdAt?: number;
