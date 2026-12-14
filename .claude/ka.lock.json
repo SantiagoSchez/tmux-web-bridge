@@ -1,17 +1,17 @@
 {
   "plugin": {
     "name": "ka",
-    "version": "1.6.1"
+    "version": "1.7.1"
   },
   "managed": {
     ".claude/agents/ka-evaluator.md": "5ffab257fbc53c659566769e5404e12a846e8e990d0301c07d3204736864ff70",
     ".claude/agents/ka-reviewer.md": "e59dc326da68b8c5087c6eb4e797be24d7a353db03a7f4a751ecff3419c37294",
-    ".claude/rules/ka-mandatory-steps.md": "4269b11d8bb05943737ad49186b4ad0b1428509887b2a523ab8139047ba1f566",
-    "docs/dev-standards/ka.md": "a2367f87e38601d908f67eb8a3d911ff7c20a62d20cf51d624402b777f159635"
+    ".claude/rules/ka-mandatory-steps.md": "193a5a0f3c30ec1db5fa205378b0c6f13fb61e4f3e56767082d44ea0f8da1414",
+    "docs/dev-standards/ka.md": "09217be19c2baaa9684764873e791d09e05c44b3afeb61daf4d933fa40215047"
   },
   "scaffold": {
     "AGENTS.md": "96b2bb753b36157de747eb8fd4e6fe377f19002f333b5852867ab3495ed06c48",
-    "docs/dev-standards/base-standards.md": "19f3d86d4067045161b129efe5b105a941cb562944855f6489898f71f0563f01",
+    "docs/dev-standards/base-standards.md": "3189cd59c00b70a3c3796c99b5bb9699c4614277cfccc19fdd09272c641dab3f",
     "docs/dev-standards/documentation-standards.md": "dd673687afcae57005b28dc5b9c02b8c77de196a6de88db59c3f52b81f39153f",
     "docs/dev-standards/testing-standards.md": "921d4f1c49c3bf7657d76285f6a9758510e005b8d6e83289353863b6b0c1d6ef",
     "openspec/config.yaml": "8bc99c456ff2f7f609db881432bd709da65f48c70695cba2af726af916ab4cb3",
