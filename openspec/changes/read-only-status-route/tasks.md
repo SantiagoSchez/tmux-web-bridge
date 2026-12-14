@@ -117,7 +117,7 @@
 ## 12. E2E pipeline
 <!-- ka-step: 8 -->
 
-- [ ] 12.1 The project has no E2E suite; this step does not apply.
+- [x] 12.1 The project has no E2E suite; this step does not apply.
 
 ## 13. Human review
 <!-- ka-step: 9 -->

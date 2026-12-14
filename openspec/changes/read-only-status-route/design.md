@@ -87,11 +87,11 @@ export interface HubStatus {
 
 **Consequences.** The answer is a contract with programs outside the repository: a later change to these fields is a breaking change for them, and is treated as one.
 
-### D4. The pane order and the hash link move to `shared/`
+### D4. `PRIO` and the hash link move to `shared/`
 
-**Context.** The hub needs the panel's order and link; a second copy would drift.
+**Context.** The hub needs the panel's urgency of each state and its link; a second copy of either would drift.
 
-**Decision.** `PRIO` moves from `web/src/state.ts` to `shared/window-details.ts`, next to `STATE_LABEL`, and `windowHref()` moves from `web/src/router.ts` to a new `shared/panel-links.ts`. `state.ts`, `Palette.tsx` and `router.ts` import them from `shared/`; nothing keeps the old exports. `server/src/host.ts` held a copy of `PRIO` for a window's most urgent state: it imports the shared one too. The link stays a hash, relative to the panel's address: the hub does not know the address its clients reach it by, and the client already knows it.
+**Decision.** `PRIO` moves from `web/src/state.ts` to `shared/window-details.ts`, next to `STATE_LABEL`, and `windowHref()` moves from `web/src/router.ts` to a new `shared/panel-links.ts`. `state.ts`, `Palette.tsx` and `router.ts` import them from `shared/`; nothing keeps the old exports. `server/src/host.ts` held a copy of `PRIO` for a window's most urgent state: it imports the shared one too. The link stays a hash, relative to the panel's address: the hub does not know the address its clients reach it by, and the client already knows it. The tie-breakers of the pane order (space number, `99` without one, window index, pane index) stay written in `server/src/status.ts` and in `pending` of `web/src/state.ts`: the two lists are built from different shapes (the hub's flat `StatusPane`, the panel's nested `PaneRef`) and `pending` also orders by machine, so a shared comparator would need an adapter on each side for three subtractions.
 
 ### D5. CORS: any origin may read the route, no credential rides on it
 

@@ -38,6 +38,22 @@
         "question": 0,
         "nitpick": 2
       }
+    },
+    {
+      "n": 3,
+      "budgetRound": 2,
+      "mode": "incremental",
+      "sha": "b23de3730d0175ddb3a0a90a7a693091a78d37e4",
+      "counted": true,
+      "source": "review-pr",
+      "at": "2026-12-14T13:10:42.406Z",
+      "counts": {
+        "critical": 0,
+        "required": 1,
+        "suggestion": 1,
+        "question": 0,
+        "nitpick": 0
+      }
     }
   ],
   "findings": [
@@ -129,6 +145,25 @@
       "round": 2,
       "sha": "45fb27e6ddcf8a4a666b434238625f424625e5e2",
       "state": "dropped",
+      "fixedIn": null,
+      "reopened": 0,
+      "reason": null,
+      "score": null,
+      "scoreReason": null,
+      "followUp": null
+    },
+    {
+      "id": "R3-01",
+      "severity": "REQUIRED",
+      "path": "openspec/changes/read-only-status-route/design.md",
+      "symbol": null,
+      "line": 90,
+      "title": "design.md:19 now says the tie-breakers of the pane order are written in each 'as D4 says', but D4's heading and context say the pane order moves to shared/ to avoid a second copy; only PRIO moved, the tie-breakers stay copied in server/src/status.ts and web/src/state.ts",
+      "origin": "introduced",
+      "category": "artifacts",
+      "round": 3,
+      "sha": "b23de3730d0175ddb3a0a90a7a693091a78d37e4",
+      "state": "open",
       "fixedIn": null,
       "reopened": 0,
       "reason": null,
