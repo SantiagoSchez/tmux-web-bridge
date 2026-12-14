@@ -184,7 +184,7 @@ export const scheduled = signal<ScheduledMessage[]>([]);
 /** The notes of the five scratchpads by storage position (from the hub). */
 export const scratchpads = signal<Scratchpads>([[], [], [], [], []]);
 
-export type SettingsTab = 'device' | 'shortcuts' | 'machines' | 'folders' | 'notifications' | 'automations' | 'dictation' | 'keys' | 'trello' | 'github' | 'extension' | 'account';
+export type SettingsTab = 'device' | 'shortcuts' | 'machines' | 'folders' | 'notifications' | 'automations' | 'dictation' | 'keys' | 'trello' | 'github' | 'extension' | 'status' | 'account';
 /** The settings section shown; null: the list of sections on the phone, the first one on a big screen. */
 export const settingsTab = signal<SettingsTab | null>(null);
 

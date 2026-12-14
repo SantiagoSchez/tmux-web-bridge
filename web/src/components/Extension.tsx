@@ -1,116 +1,32 @@
 import { useEffect, useState } from 'preact/hooks';
-import type { TokenInfo, HostInfo } from '../../../shared/types';
+import type { HostInfo } from '../../../shared/types';
 import { api } from '../api';
 import { dialog, hosts, hubSettings, toast } from '../state';
 import { newer } from '../updates';
 import { hub } from '../ws';
+import { TokenSettings } from './TokenSettings';
 
 // Settings › Extensión: the browser extension of twb, which launches a Claude on a Trello
 // card or a GitHub issue. Its token, and the machines whose kit downloads it.
 
-const since = (t?: number) => (t ? new Date(t).toLocaleDateString('es-ES', { day: 'numeric', month: 'long', year: 'numeric' }) : '');
-
-/** The token of the extension. Shown once, when made; the hub keeps only its hash. */
+/** The token of the extension. */
 export function ExtTokenSettings() {
-  const [info, setInfo] = useState<TokenInfo | null>(null);
-  const [token, setToken] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
-
-  useEffect(() => {
-    api<TokenInfo>('/api/ext-token').then(setInfo, () => setInfo(null));
-  }, []);
-
-  const generate = async () => {
-    setBusy(true);
-    try {
-      const res = await api<{ token: string; info: TokenInfo }>('/api/ext-token', {});
-      setToken(res.token);
-      setInfo(res.info);
-    } catch (err) {
-      toast((err as Error).message, 'error');
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const confirmGenerate = () => {
-    if (!info?.active) return void generate();
-    dialog.value = {
-      kind: 'confirm',
-      title: '¿Generar otro token?',
-      message: 'El token actual dejará de funcionar: tendrás que pegar el nuevo en las opciones de la extensión.',
-      confirm: 'Generar otro',
-      onSubmit: () => void generate(),
-    };
-  };
-
-  const revoke = () => {
-    dialog.value = {
-      kind: 'confirm',
-      title: '¿Revocar el token?',
-      message: 'La extensión de twb dejará de poder lanzar tareas hasta que generes otro.',
-      confirm: 'Revocar',
-      danger: true,
-      onSubmit: () => {
-        api<TokenInfo>('/api/ext-token/revoke', {}).then(
-          (i) => {
-            setInfo(i);
-            setToken(null);
-            toast('Token revocado');
-          },
-          (err: Error) => toast(err.message, 'error'),
-        );
-      },
-    };
-  };
-
-  const copy = (text: string, what: string) =>
-    navigator.clipboard.writeText(text).then(
-      () => toast(`${what} copiado`),
-      () => toast('No se pudo copiar', 'error'),
-    );
-
-  if (!info) return null;
   return (
-    <section class="setting">
-      <h3>Extensión de twb</h3>
-      <p class="dim small">
-        La extensión de Chrome añade a cada tarjeta de Trello y a cada issue de GitHub un botón que lanza un Claude con la tarjeta o el issue en la máquina y el espacio que elijas. Con las
-        cuentas de <strong>Ajustes › Trello</strong> y <strong>Ajustes › GitHub</strong>, el panel mueve la tarjeta a Doing, o se asigna el issue, y lo comenta. Se conecta a
-        este panel con su propio token: pégalo en las opciones de la extensión junto con la dirección del panel.
-      </p>
-
-      {token ? (
+    <TokenSettings
+      path="/api/ext-token"
+      title="Extensión de twb"
+      description={
         <>
-          <p class="settings-state">Copia el token ahora: no se volverá a mostrar.</p>
-          <code class="ext-token">{token}</code>
-          <p class="dim small">
-            Dirección del panel: <code>{location.origin}</code>
-          </p>
-          <div class="row-btns">
-            <button class="btn" onClick={() => copy(location.origin, 'Dirección')}>
-              Copiar dirección
-            </button>
-            <button class="btn btn-primary" onClick={() => copy(token, 'Token')}>
-              Copiar token
-            </button>
-          </div>
+          La extensión de Chrome añade a cada tarjeta de Trello y a cada issue de GitHub un botón que lanza un Claude con la tarjeta o el issue en la máquina y el espacio que elijas. Con las
+          cuentas de <strong>Ajustes › Trello</strong> y <strong>Ajustes › GitHub</strong>, el panel mueve la tarjeta a Doing, o se asigna el issue, y lo comenta. Se conecta a
+          este panel con su propio token: pégalo en las opciones de la extensión junto con la dirección del panel.
         </>
-      ) : (
-        <p class="settings-state">{info.active ? `Hay un token activo desde el ${since(info.createdAt)}.` : 'Sin token: la extensión no puede lanzar tareas.'}</p>
-      )}
-
-      <div class="row-btns">
-        {info.active && (
-          <button class="btn" onClick={revoke} disabled={busy}>
-            Revocar
-          </button>
-        )}
-        <button class={`btn ${info.active ? '' : 'btn-primary'}`} onClick={confirmGenerate} disabled={busy}>
-          {info.active ? 'Generar otro' : 'Generar token'}
-        </button>
-      </div>
-    </section>
+      }
+      none="Sin token: la extensión no puede lanzar tareas."
+      replaceMessage="El token actual dejará de funcionar: tendrás que pegar el nuevo en las opciones de la extensión."
+      revokeMessage="La extensión de twb dejará de poder lanzar tareas hasta que generes otro."
+      extras={() => [{ label: 'Dirección del panel', text: location.origin, button: 'Copiar dirección', what: 'Dirección' }]}
+    />
   );
 }
 

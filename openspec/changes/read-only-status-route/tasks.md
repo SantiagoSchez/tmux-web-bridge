@@ -52,10 +52,15 @@
 
 ## 6. Settings › Estado in the panel
 
-- [ ] 6.1 Turn `ExtTokenSettings` into `TokenSettings` in `web/src/components/TokenSettings.tsx` (D7), taking the API path, the title, the description, the confirmation texts and what to show beside a new token; render it in Settings › Extensión with today's texts and the panel's address.
-- [ ] 6.2 Add the tab `status` («Estado», hint «Token de solo lectura para indicadores externos») to `SECTIONS` and the `SettingsTab` type in `web/src/components/Settings.tsx`, rendering `TokenSettings` with `/api/status-token`, a description of what the route returns and that the token cannot launch tasks or write to a pane, «Sin token: la ruta de estado no responde a nadie.» when there is none, and, beside a new token, the address `${location.origin}/api/status` and the example `curl -H 'Authorization: Bearer <token>' <address>`, each with a copy button.
-- [ ] 6.3 Check it in a browser against the isolated hub of 5.4: generate, reload (only «Hay un token activo desde el …»), generate another with its confirmation (the first one now gets 401 from `curl`), revoke with its confirmation (401), and the same flow in Settings › Extensión still works; record the outcome here.
-- [ ] 6.4 Run `pnpm --filter web typecheck` and `pnpm --filter server test`; commit the group with `/ka:commit`.
+- [x] 6.1 Turn `ExtTokenSettings` into `TokenSettings` in `web/src/components/TokenSettings.tsx` (D7), taking the API path, the title, the description, the confirmation texts and what to show beside a new token; render it in Settings › Extensión with today's texts and the panel's address.
+- [x] 6.2 Add the tab `status` («Estado», hint «Token de solo lectura para indicadores externos») to `SECTIONS` and the `SettingsTab` type in `web/src/components/Settings.tsx`, rendering `TokenSettings` with `/api/status-token`, a description of what the route returns and that the token cannot launch tasks or write to a pane, «Sin token: la ruta de estado no responde a nadie.» when there is none, and, beside a new token, the address `${location.origin}/api/status` and the example `curl -H 'Authorization: Bearer <token>' <address>`, each with a copy button.
+  - The tab's component is `StatusTokenSettings` in `web/src/components/StatusToken.tsx`; the example carries the new token itself, so it runs as copied.
+- [x] 6.3 Check it in a browser against the isolated hub of 5.4: generate, reload (only «Hay un token activo desde el …»), generate another with its confirmation (the first one now gets 401 from `curl`), revoke with its confirmation (401), and the same flow in Settings › Extensión still works; record the outcome here.
+  - With `agent-browser` against the isolated hub, restarted after `pnpm --filter web build` (the token made in 5.5 still opened the route after the restart: 200). Ajustes › Estado showed «Hay un token activo desde el 14 de diciembre de 2026.»; «Revocar» asked «¿Revocar el token?» and, confirmed, left «Sin token: la ruta de estado no responde a nadie.», and that token got 401. «Generar token» showed the token, «Copia el token ahora: no se volverá a mostrar.», the address `http://127.0.0.1:7699/api/status` and the example, which answered 200 when run as shown. After a reload, only «Hay un token activo desde el …», no token. «Generar otro» asked «¿Generar otro token?» and, confirmed, showed a new token: the previous one got 401, the new one 200.
+  - Ajustes › Extensión looks and works as before: its text, «Generar otro» with its confirmation, a new `twbx_` token with the panel's address and «Copiar dirección» and «Copiar token».
+  - The hub and its isolated tmux stopped, and the temporary folder removed.
+- [x] 6.4 Run `pnpm --filter web typecheck` and `pnpm --filter server test`; commit the group with `/ka:commit`.
+  - Both typechecks clean; `pnpm --filter server test`: the same 38 failures as `origin/master` (see 3.5), no other.
 
 ## 7. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
