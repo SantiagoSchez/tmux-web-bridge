@@ -63,15 +63,19 @@
 ## 7. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
 
-- [ ] 7.1 Run `pnpm --filter server test`, `pnpm --filter server typecheck` and `pnpm --filter web typecheck`; verify they pass.
-- [ ] 7.2 Run `ka features-check`, `ka docs-check` and `pnpm boundaries`; verify they pass, and report any that `ka scope` says does not apply.
+- [x] 7.1 Run `pnpm --filter server test`, `pnpm --filter server typecheck` and `pnpm --filter web typecheck`; verify they pass.
+  - At 7828ecf: server test 1019 pass, 0 fail; both typechecks clean.
+- [x] 7.2 Run `ka features-check`, `ka docs-check` and `pnpm boundaries`; verify they pass, and report any that `ka scope` says does not apply.
+  - `ka scope`: all three apply. `ka features-check` passes (the change's requirements pending for step 7), `ka docs-check` finds no dead reference, `pnpm boundaries` finds no violation (284 modules).
 
 ## 8. Documentation and changelog
 <!-- ka-step: 5 -->
 
-- [ ] 8.1 Run `/ka:update-docs`: `docs/dev-standards/web-standards.md` («A new Settings section»: its id, block and label in `shared/settings-sections.ts`, its icon in `icons.tsx` and its component in `Settings.tsx`; «A new per-device preference»: the control goes in the section of its topic; settings are `.setting` cards under a `ScopeLabel`; `Sheet`'s `screen` mode in «Structure»), and `README.md` (⚙️ «Ajustes › Dispositivo › Notificaciones» and «Enviar prueba» become «Ajustes › Notificaciones»; «Añadir una cuenta de Claude» in «Ajustes › Claude Code»; «Ajustes › Estado» becomes «Ajustes › Ruta de estado»; the status line's limits in «Ajustes › Claude Code»; the update check in «Ajustes › Acerca de twb»).
-- [ ] 8.2 Add the changelog entry with `/ka:changelog` (a flow visible to the user), referring to Issue #188.
-- [ ] 8.3 Commit the group with `/ka:commit` once `ka docs-check` passes.
+- [x] 8.1 Run `/ka:update-docs`: `docs/dev-standards/web-standards.md` («A new Settings section»: its id, block and label in `shared/settings-sections.ts`, its icon in `icons.tsx` and its component in `Settings.tsx`; «A new per-device preference»: the control goes in the section of its topic; settings are `.setting` cards under a `ScopeLabel`; `Sheet`'s `screen` mode in «Structure»), and `README.md` (⚙️ «Ajustes › Dispositivo › Notificaciones» and «Enviar prueba» become «Ajustes › Notificaciones»; «Añadir una cuenta de Claude» in «Ajustes › Claude Code»; «Ajustes › Estado» becomes «Ajustes › Ruta de estado»; the status line's limits in «Ajustes › Claude Code»; the update check in «Ajustes › Acerca de twb»).
+  - `web-standards.md`: «Structure» (`Sheet`'s `screen`), «A new hub setting with its control», «A new per-device preference» and «A new Settings section» rewritten. `README.md`: the nine moved paths (also «Carga de las máquinas» in «Apariencia», the window titles in «Claude Code» and «Ajustes › Notificaciones › Enviar prueba» in «Problemas»). `docs/FEATURES.md` and `openspec/specs/status-api` still name the old paths: step 7 and the archive rewrite them from the deltas.
+- [x] 8.2 Add the changelog entry with `/ka:changelog` (a flow visible to the user), referring to Issue #188.
+  - `changed`, scope `web`, `--issue 188`. The pending entry of the status route (not released yet) said «Ajustes › Estado»: corrected to «Ajustes › Ruta de estado».
+- [x] 8.3 Commit the group with `/ka:commit` once `ka docs-check` passes.
 
 ## 9. Review loop
 <!-- ka-step: 6 -->
