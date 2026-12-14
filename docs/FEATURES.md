@@ -34,6 +34,7 @@ Las funcionalidades del producto tal y como las ven sus usuarios y el equipo de 
 - [Tareas desde issues de GitHub](#tareas-desde-issues-de-github): la cuenta de GitHub del panel, el prompt, los nombres y el renombrado de la ventana de la tarea de un issue, y lo que el panel hace en el issue al lanzarla y al terminarla.
 - [Diálogo de la extensión de Trello](#diálogo-de-la-extensión-de-trello): por qué lo que escribes en el diálogo de la extensión no dispara los atajos de Trello.
 - [Extensión de twb](#extensión-de-twb): la extensión de Chrome que añade tareas al tablero desde Trello y GitHub, dónde pone sus botones, qué recuerda y cómo llega a cada máquina.
+- [Ruta de estado](#ruta-de-estado): la dirección de solo lectura que dice a un programa de fuera del panel (una botonera, un widget, un atajo) qué Claude te espera en cada máquina, con su propio token, y la pestaña de Ajustes que lo genera y lo revoca.
 - [Mensajes programados](#mensajes-programados): prompts que el servidor central lanza una sola vez, a la hora elegida, para gastar el límite que sobra.
 - [Cambio automático de cuenta](#cambio-automático-de-cuenta): cuándo y a qué cuenta pasa el servidor central una máquina que se acerca al límite de 5 horas o al semanal, y cómo lo avisa.
 - [Vistas de la barra](#vistas-de-la-barra): el botón «Tareas» y el menú «Más vistas» de la barra de la lista, con la vista de ventanas y «Actividad», y el ancho común de sus botones.
@@ -1135,6 +1136,50 @@ En ⚙️ Ajustes › Extensión se eligen las máquinas que reciben la extensi�
 <!-- capability: browser-extension; requirement: a-machine-with-the-trello-extension-moves-to-the-renamed-one -->
 
 Una máquina que tenía la extensión de Trello activada pasa a la extensión de twb en su primera actualización del kit: la descarga en la carpeta nueva, deja la antigua donde estaba y avisa una vez de que en Chrome hay que quitar la de antes, cargar la carpeta nueva y volver a poner sus opciones. El panel conserva esas máquinas como activadas, sin tener que volver a elegirlas.
+
+## Ruta de estado
+
+### Las máquinas y sus Claude
+<!-- capability: status-api; requirement: the-status-route-lists-each-machine-and-its-claude-panes -->
+
+La ruta de estado, `GET /api/status`, responde con todas las máquinas del servidor central, en el orden de la lista del panel, cada una con su nombre y si está conectada. De cada máquina conectada lista los paneles con Claude Code que preguntan (🙋), piden atención (💬), han terminado (✅) o están trabajando (🔨): la máquina, el espacio, la ventana con su nombre, el panel, el estado, desde cuándo cuando se sabe, y el enlace del panel a ese panel (`#/h/<máquina>/w/<ventana>/p/<panel>`). Los Claude en reposo y las sesiones ssh no salen.
+
+Los paneles van del más urgente al menos: primero las preguntas, luego lo que pide atención, lo terminado y lo que trabaja; a igualdad de estado, por el número del espacio, la ventana y el panel. Una máquina desconectada sale con su error y sin paneles.
+
+### Cuántos hay de cada estado
+<!-- capability: status-api; requirement: the-status-route-counts-the-panes-per-state -->
+
+La respuesta suma, de todas las máquinas juntas, cuántos paneles hay en cada estado (pregunta, atención, terminado y trabajando), también los que están a cero. Un indicador puede enseñar solo esos números sin recorrer la lista.
+
+### Las tareas abiertas del tablero
+<!-- capability: status-api; requirement: the-status-route-counts-the-board-s-open-tasks -->
+
+La respuesta dice también cuántas tareas del tablero «Tareas» hay en Inbox y cuántas en Doing, tal como las enseña el tablero: una tarea del Inbox con un error cuenta en el Inbox.
+
+### Solo su token la abre
+<!-- capability: status-api; requirement: only-the-status-token-opens-the-status-route -->
+
+La ruta solo se abre con el token de estado en la cabecera `Authorization: Bearer <token>`, sea cual sea la forma de entrar al panel. Ni la sesión del panel, ni la identidad de Tailscale, ni el token de la extensión, ni un token revocado o sustituido por otro la abren: el servidor central responde 401 con el motivo.
+
+### El token no abre nada más
+<!-- capability: status-api; requirement: the-status-token-opens-nothing-else -->
+
+El token de estado es de solo lectura: no sirve para ninguna otra parte del panel. Con él no se lanzan tareas ni se lee nada más (los ajustes, las vistas previas…); esas peticiones se rechazan igual que si no llevaran credenciales. Si alguien se lo lleva, solo puede ver qué Claude te esperan.
+
+### Desde cualquier origen
+<!-- capability: status-api; requirement: the-status-route-answers-any-origin -->
+
+La ruta se puede leer desde una página de cualquier dirección (un widget servido en local, por ejemplo) y desde un script sin navegador. Sus respuestas, también los rechazos, permiten la lectura desde cualquier origen y no se guardan en caché, y la consulta previa del navegador se responde sin token.
+
+### El servidor central guarda solo su huella
+<!-- capability: status-api; requirement: the-hub-keeps-only-the-status-token-s-hash -->
+
+El servidor central no guarda el token, sino su huella (SHA-256) y cuándo se creó, en un fichero de su carpeta de datos que solo puede leer su usuario, aparte del token de la extensión. El token sigue valiendo tras reiniciar el servidor central y nunca aparece en sus registros.
+
+### Generar y revocar el token
+<!-- capability: status-api; requirement: settings-estado-makes-and-revokes-the-status-token -->
+
+En ⚙️ Ajustes › Estado se ve si hay un token de estado activo y desde cuándo. «Generar token» crea uno y lo enseña una sola vez, con la dirección de la ruta y una petición de ejemplo lista para probar, cada una con su botón de copiar: «Copia el token ahora: no se volverá a mostrar.». Con un token activo, «Generar otro» pide confirmación y deja inválido el anterior, y «Revocar» pide confirmación y cierra la ruta al momento.
 
 ## Mensajes programados
 

@@ -77,7 +77,7 @@
 ## 8. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
 
-- [x] 8.1 Run `pnpm --filter server test`, `pnpm --filter server typecheck` and `pnpm --filter web typecheck`; verify they pass. The branch changes neither `browser-extension/**` nor `host-kit/**`: their commands do not apply.
+- [x] 8.1 Run `pnpm --filter server test`, `pnpm --filter server typecheck` and `pnpm --filter web typecheck`; verify they pass. The branch changes `browser-extension/README.md` (9.1) and three `scripts/test-*.sh` of the host-kit layer (group 7): their commands run in 8.2 and 7.3.
   - Both typechecks clean. `pnpm --filter server test`: 971 pass, 38 fail; the 38 are the same tests that fail on `origin/master` on this machine (see 3.5), none touched by this change.
 - [x] 8.2 Run `ka features-check`, `ka docs-check` and `pnpm boundaries`; verify they pass, and report any `ka scope` says does not apply.
   - Run after group 8: `ka scope` says all three apply. `ka features-check`: passes, with the 8 sections of `status-api` pending for step 7. `ka docs-check`: no dead reference (the first run found two references to the removed `server/src/ext.ts`, fixed in 9.1). `pnpm boundaries`: exit 0, with dependency-cruiser's warning that it does not support the installed TypeScript 7.0. The branch now also changes `browser-extension/README.md` (9.1): `pnpm --filter browser-extension test` 23 pass, 0 fail, and its typecheck is clean.
@@ -108,9 +108,11 @@
 ## 11. Feature catalogue
 <!-- ka-step: 7 -->
 
-- [ ] 11.1 Run `/ka:update-features read-only-status-route` for the new `status-api` capability in `docs/FEATURES.md`.
-- [ ] 11.2 Run `ka features-check --strict`; verify the exit code is 0.
-- [ ] 11.3 Commit it with `/ka:commit`.
+- [x] 11.1 Run `/ka:update-features read-only-status-route` for the new `status-api` capability in `docs/FEATURES.md`.
+  - New area «Ruta de estado» (and its index line) with its 8 sections, one per requirement.
+- [x] 11.2 Run `ka features-check --strict`; verify the exit code is 0.
+  - Exit 0: 336 sections verified, with the change's deltas.
+- [x] 11.3 Commit it with `/ka:commit`.
 
 ## 12. E2E pipeline
 <!-- ka-step: 8 -->
