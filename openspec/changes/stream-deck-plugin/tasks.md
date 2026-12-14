@@ -87,9 +87,12 @@
 
 ## 8. Released with the hub
 
-- [ ] 8.1 Extend `.github/workflows/release.yml` (D10): install, typecheck, test and build `stream-deck-plugin`, `streamdeck validate` and `streamdeck pack` the built folder, and upload `twb-stream-deck-$TAG.streamDeckPlugin` before the release is published; run the same pack locally and check the file opens as a zip holding `dev.twb.status.sdPlugin/manifest.json` with the version.
-- [ ] 8.2 Update `docs/dev-standards/release-standards.md` (what the release carries, how the plugin is tried before the merge) and the root `README.md` (a short section on the Stream Deck plugin pointing to its README).
-- [ ] 8.3 Commit the group with `/ka:commit` once `ka docs-check` passes.
+- [x] 8.1 Extend `.github/workflows/release.yml` (D10): install, typecheck, test and build `stream-deck-plugin`, `streamdeck validate` and `streamdeck pack` the built folder, and upload `twb-stream-deck-$TAG.streamDeckPlugin` before the release is published; run the same pack locally and check the file opens as a zip holding `dev.twb.status.sdPlugin/manifest.json` with the version.
+  - A step guarded by `hashFiles('stream-deck-plugin/package.json')`, so the workflow still runs by hand on a tag older than the plugin: install, typecheck, test, `package`; the upload step attaches the plugin when it was built. The new `package` script (`scripts/package.mjs`) runs the locked `streamdeck validate` and `pack` with no schema update check and renames the file to `dist/twb-stream-deck-vX.Y.Z.streamDeckPlugin`. Locally it made `twb-stream-deck-v1.43.0.streamDeckPlugin`, a zip of 16 files under `dev.twb.status.sdPlugin/` whose manifest says `1.43.0.0`; in a clean copy with only the plugin installed, typecheck, the 50 tests and the package pass. The upload step was run with a stand-in `gh`, with and without the plugin file. The workflow itself runs at the next release.
+- [x] 8.2 Update `docs/dev-standards/release-standards.md` (what the release carries, how the plugin is tried before the merge) and the root `README.md` (a short section on the Stream Deck plugin pointing to its README).
+  - `release-standards.md`: the plugin does not deploy with the hub, a branch is tried with the `.streamDeckPlugin` from `package`, the release attaches it. Root `README.md`: a feature line pointing to `stream-deck-plugin/README.md`, and the «Ruta de estado» section names the plugin as a client. Checked what else builds the workspace: the `Dockerfile` copies each package's manifest before `pnpm install --frozen-lockfile`, but a simulation without the plugin's passes (pnpm skips a missing package) and the image builds only `server` and `web`, so it stays as it is; `deploy/install-hub.sh` runs `pnpm build`, which already built the extension and now builds the plugin too.
+- [x] 8.3 Commit the group with `/ka:commit` once `ka docs-check` passes.
+  - `ka docs-check`: no dead reference.
 
 ## 9. Run tests, typecheck and lint
 <!-- ka-step: 4 -->

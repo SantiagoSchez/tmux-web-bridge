@@ -5,6 +5,7 @@
   "description": "Stream Deck plugin of twb: the hub's status route on the keys",
   "scripts": {
     "build": "node scripts/build.mjs",
+    "package": "node scripts/build.mjs && node scripts/package.mjs",
     "typecheck": "tsc --noEmit",
     "test": "tsx --test src/*.test.ts"
   },

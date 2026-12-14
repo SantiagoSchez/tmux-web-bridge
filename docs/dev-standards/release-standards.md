@@ -8,7 +8,7 @@ The owner's hub follows the releases: `.github/workflows/deploy.yml` runs `deplo
 
 That runner is registered in this repository and runs on the host of the owner's hub, so only that hub deploys. A clone or a fork has no runner with the label. Other hubs update by hand, as the README's «Actualizaciones» says.
 
-The host kit and the browser extension never deploy with the hub: see the Shipping recipe of the [host-kit standards](host-kit-standards.md) and of the [browser-extension standards](browser-extension-standards.md).
+The host kit, the browser extension and the Stream Deck plugin never deploy with the hub: see the Shipping recipe of the [host-kit standards](host-kit-standards.md) and of the [browser-extension standards](browser-extension-standards.md), and the [stream-deck-plugin standards](stream-deck-plugin-standards.md).
 
 ### Following a deploy run
 
@@ -42,7 +42,7 @@ Before deploying a branch, keep in mind:
 - A release tag pushed meanwhile deploys the release over the branch.
 - `deploy.sh` goes back to the previous version only when the build fails or `/api/health` does not answer. A branch that boots and misbehaves stays until a release is deployed again.
 - What the branch writes under `data/` stays after the hub is put back. The branch carries every merge `master` has not released yet, not only its own change: when any of them changes a stored format, copy `data/` first.
-- Only the hub deploys this way. The browser extension is tried with a local build reloaded in `chrome://extensions`; the host kit reaches the machines with the release.
+- Only the hub deploys this way. The browser extension is tried with a local build reloaded in `chrome://extensions`; the Stream Deck plugin with the `.streamDeckPlugin` that `pnpm --filter stream-deck-plugin package` builds from the branch, opened on the computer with the Stream Deck app; the host kit reaches the machines with the release.
 
 ## Versions
 
@@ -56,7 +56,7 @@ A release is cut with `/ka:release` from the main checkout, on `master`. It make
 
 The tag starts two workflows; follow each run as «Following a deploy run» says, the release's with `gh run list --workflow release --branch vX.Y.Z`:
 
-- `.github/workflows/release.yml` (a GitHub runner) publishes the GitHub release. It builds the browser extension, creates the release as a draft with the version's section of `CHANGELOG.md` as its notes, attaches `twb-browser-extension-vX.Y.Z.zip` and only then publishes it: machines with the extension turned on (Ajustes › Extensión) download it when they update the kit.
+- `.github/workflows/release.yml` (a GitHub runner) publishes the GitHub release. It builds the browser extension, creates the release as a draft with the version's section of `CHANGELOG.md` as its notes, attaches `twb-browser-extension-vX.Y.Z.zip` and `twb-stream-deck-vX.Y.Z.streamDeckPlugin` (the Stream Deck plugin, validated and packed with the locked `@elgato/cli`) and only then publishes it: machines with the extension turned on (Ajustes › Extensión) download it when they update the kit. The plugin is installed by hand, with a double click on its file.
 - `.github/workflows/deploy.yml` deploys the hub, which looks for the release of its version every 2 minutes and then warns about the kits to update.
 
 If the release workflow fails, the release stays a draft or does not exist: fix the cause and start it again with `gh workflow run release -f tag=vX.Y.Z`. It reuses a release that already exists. If the deploy fails, the hub stays on its previous version: fix the cause and deploy the tag again with `gh workflow run deploy --ref vX.Y.Z`.
