@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import type { BoardTask, HostInfo, PaneInfo, PaneState, SessionInfo, WindowInfo } from '../../shared/types.js';
+import type { BoardTask, ClaudeAccount, HostInfo, MachineStats, PaneInfo, PaneState, RateLimits, SessionInfo, WindowInfo } from '../../shared/types.js';
 import { hubStatus } from './status.js';
 
 const NOW = 1_700_000_000_000;
@@ -118,4 +118,56 @@ test('the board counts its Inbox and its Doing by column, a task with an error o
     ...Array.from({ length: 5 }, () => task('done')),
   ];
   assert.deepEqual(hubStatus([], tasks, NOW).tasks, { inbox: 3, doing: 2 });
+});
+
+// The machines' load and the accounts' limits (ruta de estado, Stream Deck).
+
+const GiB = 1024 ** 3;
+const GB = 1000 ** 3;
+
+function stats(over: Partial<MachineStats> = {}): MachineStats {
+  return { at: NOW, ...over };
+}
+
+test("a connected machine's load is given in whole numbers, as the panel shows it", () => {
+  const load = stats({ cpu: 37.4, memTotal: 16 * GiB, memAvailable: 4 * GiB, temp: 61.6, disks: [{ mount: '/data', total: GB, used: 0, avail: GB, main: false }, { mount: '/', total: 500 * GB, used: 450 * GB, avail: 50 * GB, main: true }] });
+  const status = hubStatus([host('dev-box', [])], [], NOW, new Map([['dev-box', load]]));
+  assert.deepEqual(status.machines[0].load, { cpu: 37, mem: 75, temp: 62, disk: 90 });
+});
+
+test('a value the hub does not read is absent alone', () => {
+  const status = hubStatus([host('dev-box', [])], [], NOW, new Map([['dev-box', stats({ cpu: 12, memTotal: 8 * GiB, memAvailable: 6 * GiB })]]));
+  assert.deepEqual(status.machines[0].load, { cpu: 12, mem: 25 });
+});
+
+test('a machine without a reading, or not connected, has no load', () => {
+  const down = host('mac', [], { status: 'error', error: 'sin conexión' });
+  const status = hubStatus([host('dev-box', []), down], [], NOW, new Map([['mac', stats({ cpu: 50 })]]));
+  assert.deepEqual(
+    status.machines.map((m) => 'load' in m),
+    [false, false],
+  );
+});
+
+test('the accounts carry their limits as the usage strip shows them, and no email', () => {
+  const nowSec = Math.floor(NOW / 1000);
+  const work: ClaudeAccount = {
+    id: 'w:org',
+    alias: 'work',
+    email: 'ana@example.com',
+    plan: 'Max 5x',
+    usage: { t: nowSec - 600, fiveHour: { pct: 40, resetsAt: nowSec + 3600 }, sevenDay: { pct: 85, resetsAt: nowSec - 10 }, models: [] },
+    activeOn: ['dev-box'],
+    mislabelledOn: [],
+    spare: 0,
+    needsLogin: false,
+  };
+  const live: RateLimits = { fiveHour: { pct: 52, resetsAt: nowSec + 3000 }, sevenDay: { pct: 30, resetsAt: nowSec + 90000 }, updatedAt: nowSec - 60, account: 'ana@example.com' };
+  const status = hubStatus([host('dev-box', [], { limits: [live] })], [], NOW, new Map(), [work]);
+  assert.deepEqual(status.accounts, [{ id: 'w:org', alias: 'work', plan: 'Max 5x', fiveHour: { pct: 52, resetsAt: nowSec + 3000 }, sevenDay: { pct: 30, resetsAt: nowSec + 90000 } }]);
+  assert.ok(!JSON.stringify(status).includes('ana@example.com'));
+});
+
+test('without accounts the list is empty', () => {
+  assert.deepEqual(hubStatus([], [], NOW).accounts, []);
 });

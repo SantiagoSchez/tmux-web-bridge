@@ -1,0 +1,8 @@
+{
+  "type": "changed",
+  "scope": "web",
+  "description": "Cambiado cómo abre la app instalada del panel un enlace que llega de fuera (una tecla del Stream Deck, otro programa): en Chrome, con «Abrir enlaces compatibles» activado, va a la ventana que ya está abierta y salta al sitio sin recargarla, en lugar de abrir otra",
+  "issue": "190",
+  "breaking": false,
+  "pr": "192"
+}

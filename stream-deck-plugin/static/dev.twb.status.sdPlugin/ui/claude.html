@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <title>Claude esperando</title>
+  <script src="sdpi-components.js"></script>
+  <style>
+    .hint { color: #969696; font-family: -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; font-size: 9pt; margin: 4px 0 12px 98px; }
+  </style>
+</head>
+<body>
+  <sdpi-item label="Hub">
+    <sdpi-textfield global setting="hubUrl" placeholder="https://twb.example.com"></sdpi-textfield>
+  </sdpi-item>
+  <sdpi-item label="Token">
+    <sdpi-password global setting="token"></sdpi-password>
+  </sdpi-item>
+  <p class="hint">El token de lectura sale en el panel, en Ajustes › Ruta de estado. Vale para todas las teclas.</p>
+  <sdpi-item label="Máquina">
+    <sdpi-select setting="host" datasource="machines" loading="Cargando…" show-refresh></sdpi-select>
+  </sdpi-item>
+  <sdpi-item label="Espacio">
+    <sdpi-select setting="space" datasource="spaces" loading="Cargando…" hot-reload show-refresh></sdpi-select>
+  </sdpi-item>
+  <p class="hint">Sin filtro, la tecla cuenta los paneles de todas las máquinas. Pulsa para abrir el más urgente; mantén pulsado para el siguiente.</p>
+</body>
+</html>

@@ -525,6 +525,36 @@ export interface StatusPane {
   link: string;
 }
 
+/** A connected machine's load in the status route, as the panel shows it under its name: whole numbers; a value the hub does not read is absent. */
+export interface StatusLoad {
+  /** CPU use, 0–100. */
+  cpu?: number;
+  /** Memory the system cannot hand out, 0–100 (memUse of shared/machine-stats.ts). */
+  mem?: number;
+  /** The hottest CPU sensor, °C. */
+  temp?: number;
+  /** The main disk's use, 0–100 (diskUse of shared/machine-stats.ts). */
+  disk?: number;
+}
+
+/** One limit of an account in the status route: its use as the panel's usage strip shows it (0 once it started over), and when it starts over. */
+export interface StatusLimit {
+  /** Whole percentage, 0–100. */
+  pct: number;
+  /** Epoch seconds; 0 when unknown. */
+  resetsAt: number;
+}
+
+/** A Claude account the hub keeps, in the status route: its 5-hour and weekly limits, never its email. */
+export interface StatusAccount {
+  /** accountUuid:organizationUuid, as ClaudeAccount.id. */
+  id: string;
+  alias: string;
+  plan?: string;
+  fiveHour?: StatusLimit;
+  sevenDay?: StatusLimit;
+}
+
 /** A machine of the hub in the status route, in the panel's order. */
 export interface StatusMachine {
   id: string;
@@ -534,6 +564,8 @@ export interface StatusMachine {
   error?: string;
   /** Its reported panes, most urgent first; none unless it is connected (`ok`). */
   panes: StatusPane[];
+  /** Its load, while it is connected and the panel shows any of it. */
+  load?: StatusLoad;
 }
 
 /**
@@ -549,6 +581,8 @@ export interface HubStatus {
   counts: Record<StatusPaneState, number>;
   /** How many tasks the «Tareas» board holds in Inbox and in Doing. */
   tasks: { inbox: number; doing: number };
+  /** The Claude accounts the hub keeps, by alias, with their 5-hour and weekly limits. */
+  accounts: StatusAccount[];
 }
 
 /** Where the browser extension can launch a task on one machine (GET /api/ext/targets). */

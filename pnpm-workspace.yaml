@@ -2,6 +2,7 @@ packages:
   - server
   - web
   - browser-extension
+  - stream-deck-plugin
 onlyBuiltDependencies:
   - node-pty
   - esbuild

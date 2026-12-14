@@ -1,0 +1,55 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import type { HubStatus, StatusMachine, StatusPane } from '../../shared/types.js';
+import { accountChoices, machineChoices, spaceChoices } from './choices.js';
+
+function pane(host: string, space: string): StatusPane {
+  return { host, hostName: host, space, spaceNum: 1, window: '@1', windowIndex: 1, windowName: 'w', pane: '%1', paneIndex: 0, state: 'busy', link: '#/' };
+}
+const machine = (id: string, name: string, panes: StatusPane[] = []): StatusMachine => ({ id, name, status: 'ok', panes });
+const status: HubStatus = {
+  at: 0,
+  machines: [machine('dev-box', 'Dev box', [pane('dev-box', 'shop'), pane('dev-box', 'blog'), pane('dev-box', 'shop')]), machine('mac', 'Mac', [pane('mac', 'shop'), pane('mac', 'notes')])],
+  counts: { question: 0, attention: 0, done: 0, busy: 0 },
+  tasks: { inbox: 0, doing: 0 },
+  accounts: [
+    { id: 'p', alias: 'personal' },
+    { id: 'w', alias: 'work' },
+  ],
+};
+
+test('the machine list offers the hub machines, by name', () => {
+  assert.deepEqual(machineChoices(status, undefined), [
+    { label: 'Dev box', value: 'dev-box' },
+    { label: 'Mac', value: 'mac' },
+  ]);
+});
+
+test('a saved machine the hub no longer has is kept, marked', () => {
+  assert.deepEqual(machineChoices(status, 'old-box').at(-1), { label: 'old-box (no está)', value: 'old-box' });
+  assert.equal(machineChoices(status, 'mac').length, 2);
+});
+
+test("the space list offers each space name once, only the chosen machine's when there is one", () => {
+  assert.deepEqual(
+    spaceChoices(status, undefined, undefined).map((c) => c.value),
+    ['blog', 'notes', 'shop'],
+  );
+  assert.deepEqual(
+    spaceChoices(status, 'mac', undefined).map((c) => c.value),
+    ['notes', 'shop'],
+  );
+  assert.deepEqual(spaceChoices(status, 'mac', 'blog').at(-1), { label: 'blog (no está)', value: 'blog' });
+});
+
+test('the account list offers the accounts by alias, and keeps a saved one that is gone', () => {
+  assert.deepEqual(
+    accountChoices(status, 'gone').map((c) => c.label),
+    ['personal', 'work', 'gone (no está)'],
+  );
+});
+
+test('without a status yet, only the saved choice is offered, unmarked', () => {
+  assert.deepEqual(machineChoices(undefined, 'mac'), [{ label: 'mac', value: 'mac' }]);
+  assert.deepEqual(accountChoices(undefined, undefined), []);
+});

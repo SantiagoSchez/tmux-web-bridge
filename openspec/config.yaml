@@ -5,7 +5,7 @@ schema: spec-driven
 # architecture and the domain below.
 context: |
   Tech stack: TypeScript on Node 24 (pnpm workspace: server, web,
-  browser-extension); the hub server runs tsx in development and an esbuild
+  browser-extension, stream-deck-plugin); the hub server runs tsx in development and an esbuild
   bundle in production (Docker); a hub installed without Docker may run
   Node 22, so the code uses no newer API; the web panel is built with Vite; tests
   use node:test through tsx. The host kit is bash plus a tmux.conf. State
@@ -17,7 +17,9 @@ context: |
   extension live in shared/. The host kit (host-kit/), installed on each
   machine from a release tag, publishes Claude Code's state to tmux and
   notifies the hub. The browser extension (browser-extension/) calls the
-  hub's /api/ext/*.
+  hub's /api/ext/*. The Stream Deck plugin (stream-deck-plugin/), run by
+  Elgato's Stream Deck app on the owner's computer, reads the hub's
+  GET /api/status.
   Domain: a phone-first web panel to watch and drive tmux and Claude Code
   sessions on the owner's own machines, with push notifications. The UI is
   in Spanish (Spain); code and comments are in English.
@@ -35,6 +37,7 @@ context: |
   - server (server/**, shared/**): docs/dev-standards/server-standards.md
   - web (web/**): docs/dev-standards/web-standards.md
   - browser-extension (browser-extension/**): docs/dev-standards/browser-extension-standards.md
+  - stream-deck-plugin (stream-deck-plugin/**): docs/dev-standards/stream-deck-plugin-standards.md
   - host-kit (host-kit/**, server/src/kit.ts, scripts/test-kit-update.sh, scripts/test-window-title.sh, scripts/test-spaces.sh, scripts/test-statusline.sh): docs/dev-standards/host-kit-standards.md
 
   Workflow: Route A (refine, opsx:propose) or Route B (refine, opsx:explore,

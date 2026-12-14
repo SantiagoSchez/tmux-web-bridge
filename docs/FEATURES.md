@@ -34,7 +34,7 @@ Las funcionalidades del producto tal y como las ven sus usuarios y el equipo de 
 - [Tareas desde issues de GitHub](#tareas-desde-issues-de-github): la cuenta de GitHub del panel, el prompt, los nombres y el renombrado de la ventana de la tarea de un issue, y lo que el panel hace en el issue al lanzarla y al terminarla.
 - [Diálogo de la extensión de Trello](#diálogo-de-la-extensión-de-trello): por qué lo que escribes en el diálogo de la extensión no dispara los atajos de Trello.
 - [Extensión de twb](#extensión-de-twb): la extensión de Chrome que añade tareas al tablero desde Trello y GitHub, dónde pone sus botones, qué recuerda y cómo llega a cada máquina.
-- [Ruta de estado](#ruta-de-estado): la dirección de solo lectura que dice a un programa de fuera del panel (una botonera, un widget, un atajo) qué Claude te espera en cada máquina, con su propio token, y la sección de Ajustes que lo genera y lo revoca.
+- [Ruta de estado](#ruta-de-estado): la dirección de solo lectura que dice a un programa de fuera del panel (una botonera, un widget, un atajo) qué Claude te espera en cada máquina, la carga de cada máquina y los límites de cada cuenta, con su propio token, y la sección de Ajustes que lo genera y lo revoca.
 - [Mensajes programados](#mensajes-programados): prompts que el servidor central lanza una sola vez, a la hora elegida, para gastar el límite que sobra.
 - [Cambio automático de cuenta](#cambio-automático-de-cuenta): cuándo y a qué cuenta pasa el servidor central una máquina que se acerca al límite de 5 horas o al semanal, y cómo lo avisa.
 - [Vistas de la barra](#vistas-de-la-barra): el botón «Tareas» y el menú «Más vistas» de la barra de la lista, con la vista de ventanas y «Actividad», y el ancho común de sus botones.
@@ -55,6 +55,8 @@ Las funcionalidades del producto tal y como las ven sus usuarios y el equipo de 
 - [Versión del panel](#versión-del-panel): cómo se mantiene cada dispositivo, también la app instalada en el móvil, en la versión del panel que sirve el servidor central, y cuándo se recarga solo sin hacerte perder nada.
 - [Título de las ventanas](#título-de-las-ventanas): el título que Claude pone a su ventana con el primer prompt de una sesión nueva, qué nombres no se tocan, cómo se hace tuyo y el interruptor que lo apaga.
 - [Ajustes](#ajustes): cómo se abren los ajustes en el móvil y en el ordenador, sus secciones por temas, qué ajuste está en cada una y qué vale para este dispositivo o para todos.
+- [Plugin de Stream Deck](#plugin-de-stream-deck): las teclas que enseñan qué Claude te espera, las tareas, los límites de una cuenta y la carga de una máquina, qué abren al pulsarlas y cómo se configuran y se publican.
+- [Abrir la app desde fuera](#abrir-la-app-desde-fuera): cómo un enlace de fuera llega a la ventana abierta de la app instalada, y qué hace su icono.
 
 ## Terminal
 
@@ -1182,6 +1184,18 @@ El servidor central no guarda el token, sino su huella (SHA-256) y cuándo se cr
 
 En ⚙️ Ajustes › Ruta de estado se ve si hay un token de estado activo y desde cuándo. «Generar token» crea uno y lo enseña una sola vez, con la dirección de la ruta y una petición de ejemplo lista para probar, cada una con su botón de copiar: «Copia el token ahora: no se volverá a mostrar.». Con un token activo, «Generar otro» pide confirmación y deja inválido el anterior, y «Revocar» pide confirmación y cierra la ruta al momento.
 
+### La carga de cada máquina
+<!-- capability: status-api; requirement: the-status-route-gives-each-connected-machine-s-load -->
+
+De cada máquina conectada, la respuesta da también su carga tal como el panel la enseña bajo su nombre: el uso de CPU, de memoria y del disco principal en porcentajes enteros, y la temperatura en grados enteros. Una máquina con un 37,4 % de CPU, 4 GiB libres de 16, 61,6 °C y un disco con 450 GB usados de 500 sale con CPU 37, memoria 75, temperatura 62 y disco 90.
+
+Un valor que el panel oculta (en ⚙️ Ajustes › Máquinas) o que la máquina no puede dar falta solo él. Una máquina desconectada, o todas si el panel no enseña ningún valor de carga, sale sin carga.
+
+### Los límites de cada cuenta
+<!-- capability: status-api; requirement: the-status-route-gives-each-account-s-limits -->
+
+La respuesta lista las cuentas de Claude del servidor central, en el orden de la franja de límites del panel, cada una con su alias y su plan y, si se saben, el uso de 5 h y el semanal en porcentajes enteros con la hora a la que se reinicia cada uno. El uso es el mismo que enseña la franja: la lectura más reciente entre la del servidor central y las de las barras de estado de las máquinas, sin las que se publicaron con la cuenta equivocada, y a 0 % si su ventana ya se ha reiniciado. El email de las cuentas no sale.
+
 ## Mensajes programados
 
 ### El botón del reloj de cada máquina
@@ -2046,3 +2060,94 @@ En el ordenador, «Ajustes» sigue siendo una tarjeta ancha: a la izquierda, la 
 <!-- capability: settings-screen; requirement: logging-out-from-the-settings-asks-first -->
 
 Cuando se entra con contraseña, «Ajustes» termina con una fila roja «Cerrar sesión»: al final de la lista en el móvil y al pie de la columna en el ordenador. Tocarla pregunta «¿Cerrar sesión en este dispositivo?». Al confirmar, el dispositivo cierra la sesión y muestra la pantalla de entrada; al cancelar, sigue dentro y con «Ajustes» abierto. Sin contraseña, desde la red privada, la fila no sale.
+
+## Plugin de Stream Deck
+
+### Cuatro teclas en la categoría «twb»
+<!-- capability: stream-deck-plugin; requirement: the-plugin-s-actions-are-in-the-twb-category -->
+
+El plugin añade a la app de Stream Deck (Mac y Windows) la categoría «twb» con cuatro teclas: «Claude esperando», «Tareas», «Límites de Claude» y «Máquina». Cada una se puede poner en tantas teclas como se quiera, y cada tecla guarda sus propios ajustes: dos teclas «Máquina» pueden seguir a dos máquinas distintas.
+
+### El hub y el token, una vez para todas
+<!-- capability: stream-deck-plugin; requirement: the-hub-s-address-and-token-are-set-once-for-every-key -->
+
+La dirección del servidor central y el token de solo lectura de ⚙️ Ajustes › Ruta de estado se ponen una vez, desde los ajustes de cualquier tecla del plugin, y valen para todas. El campo del token oculta lo que lleva. Puestos en una tecla «Tareas», una tecla «Máquina» ya enseña lo que responde el servidor central y sus ajustes muestran la misma dirección.
+
+### Una consulta por segundo, solo con teclas a la vista
+<!-- capability: stream-deck-plugin; requirement: one-request-a-second-feeds-every-key-while-one-is-on-screen -->
+
+El plugin pregunta a la ruta de estado como mucho una vez por segundo, tenga las teclas que tenga: con seis teclas en pantalla, en diez segundos el servidor central recibe como mucho diez consultas. Cuando el Stream Deck pasa a una página sin teclas del plugin, deja de preguntar.
+
+### Las teclas dicen por qué no hay estado
+<!-- capability: stream-deck-plugin; requirement: the-keys-say-when-the-hub-cannot-be-read -->
+
+Cuando no puede leer el servidor central, cada tecla lo dice en lugar de parecer en reposo, y vuelve al estado con la siguiente respuesta buena:
+
+- «Configura el hub»: falta la dirección o el token, como en un plugin recién instalado.
+- «Token no válido»: el servidor central rechaza el token, por ejemplo porque se ha revocado.
+- «Sin conexión»: el servidor central lleva 5 segundos sin responder. Una sola consulta perdida no cambia las teclas.
+
+### La tecla de Claude
+<!-- capability: stream-deck-plugin; requirement: the-claude-key-shows-the-panes-that-wait-for-the-owner -->
+
+La tecla «Claude esperando» cuenta los paneles que preguntan, piden atención o han terminado, y toma el color y el icono del más urgente (una interrogación si pregunta, un bocadillo si pide atención, una marca si ha terminado, como 🙋, 💬 y ✅ en el panel), con el número y el nombre de la ventana de ese panel. Con una pregunta en la ventana «api» y dos paneles terminados enseña el color de la pregunta, 3 y «api». Los paneles que trabajan no cuentan: sin nada esperando, la tecla queda en reposo con un 0 y sin nombre.
+
+### Una tecla de Claude por máquina o por espacio
+<!-- capability: stream-deck-plugin; requirement: the-claude-key-may-follow-one-machine-or-one-space -->
+
+En sus ajustes, una tecla «Claude esperando» puede seguir solo una máquina, solo los espacios con un nombre (en todas las máquinas) o un espacio de una máquina, y entonces cuenta y abre solo esos paneles. Una tecla del espacio «shop» ignora lo que espera en «blog». Si la máquina elegida ya no existe, la tecla se queda en 0.
+
+### Pulsación corta: el más urgente
+<!-- capability: stream-deck-plugin; requirement: a-short-press-opens-the-most-urgent-pane -->
+
+Una pulsación corta en la tecla «Claude esperando» abre el panel más urgente de los que cuenta, en la app instalada del panel si la hay (por ejemplo `https://<hub>/#/h/dev-box/w/3/p/12`). Con nada esperando no abre nada y la tecla muestra la marca de aviso del Stream Deck.
+
+### Pulsación larga: el siguiente en turno
+<!-- capability: stream-deck-plugin; requirement: a-long-press-opens-the-next-pane-in-turn -->
+
+Mantener pulsada la tecla «Claude esperando» medio segundo o más abre el panel siguiente al último que abrió esa tecla, en orden de urgencia, y vuelve al primero después del último: con los paneles A, B y C, una pulsación corta y tres largas abren A, B, C y otra vez A. Si el último que abrió ya no espera, la pulsación larga abre el más urgente, y una pulsación corta siempre empieza el turno desde él.
+
+### La tecla de tareas
+<!-- capability: stream-deck-plugin; requirement: the-tasks-key-counts-the-board-s-open-tasks -->
+
+La tecla «Tareas» enseña cuántas tareas hay en Inbox y cuántas en Doing en el tablero «Tareas», cada número con el nombre de su columna («Inbox 3», «Doing 2»). Al pulsarla, el panel abre el tablero.
+
+### La tecla de límites
+<!-- capability: stream-deck-plugin; requirement: the-limits-key-shows-one-account-s-use -->
+
+La tecla «Límites de Claude» enseña el alias de la cuenta elegida en sus ajustes y su uso de 5 h y semanal, cada uno en verde por debajo del 60 %, en ámbar desde el 60 % y en rojo desde el 80 %, como la franja de límites del panel: con 83 % y 41 %, «5 h 83 %» sale en rojo y la semana en verde. Un uso que el servidor central no sabe sale como «—», y una cuenta que ya no está, como «Sin cuenta». Al pulsarla se abre el panel.
+
+### La tecla de una máquina
+<!-- capability: stream-deck-plugin; requirement: the-machine-key-shows-one-machine-s-state-and-load -->
+
+La tecla «Máquina» enseña el nombre de la máquina elegida en sus ajustes y, mientras está conectada, uno o dos valores entre CPU, memoria, temperatura y disco, uno encima del otro; si no se elige, CPU y memoria. Un valor por encima del umbral del panel sale destacado. Al pulsarla se abre el panel.
+
+- Una máquina desconectada pone la tecla en rojo con su nombre y «Sin conexión».
+- Un valor que la ruta de estado no da (porque el panel lo oculta) sale como «—».
+
+### Con un servidor central anterior
+<!-- capability: stream-deck-plugin; requirement: the-keys-keep-working-with-an-older-hub -->
+
+Si el servidor central es de una versión anterior al plugin y su respuesta no trae las cuentas ni la carga de las máquinas, las teclas siguen funcionando: la de límites enseña «—» en los dos usos, la de una máquina «—» en sus valores, y todas siguen al día con cada respuesta. Una tecla que falla al dibujarse no deja a las demás sin actualizar.
+
+### Los ajustes ofrecen lo que tiene el servidor central
+<!-- capability: stream-deck-plugin; requirement: a-key-s-settings-offer-what-the-hub-has -->
+
+Los ajustes de una tecla ofrecen elegir su máquina, su espacio o su cuenta entre los de la última respuesta del servidor central: si lista `dev-box` y `mac`, la lista de máquinas de una tecla «Máquina» ofrece esas dos. Una elección guardada que el servidor central ya no tiene sigue a la vista, marcada «(no está)».
+
+### Se publica con cada versión
+<!-- capability: stream-deck-plugin; requirement: the-plugin-is-released-with-the-hub -->
+
+Cada release de GitHub del servidor central trae el plugin como `twb-stream-deck-vX.Y.Z.streamDeckPlugin`, con la versión de esa release: la `v1.44.0` trae `twb-stream-deck-v1.44.0.streamDeckPlugin`, que instala el plugin 1.44.0. Se instala abriendo el fichero con la app de Stream Deck.
+
+## Abrir la app desde fuera
+
+### Un enlace de fuera va a la ventana abierta
+<!-- capability: app-launch; requirement: a-link-opened-from-outside-reuses-the-installed-app-s-window -->
+
+Con el panel instalado como app y un navegador que le pasa los enlaces (Chrome con «Abrir enlaces compatibles»), un enlace al panel que se abre desde fuera, desde una tecla del Stream Deck u otro programa, trae al frente la ventana de la app que ya está abierta y la lleva a ese sitio (una ventana, un panel, el tablero de tareas) sin recargarla ni abrir otra. Si ya estaba en ese sitio, solo viene al frente. Con la app cerrada, se abre directamente en el sitio del enlace, como el tablero «Tareas» para `#/tasks`.
+
+### El icono de la app no la mueve
+<!-- capability: app-launch; requirement: opening-the-app-from-its-icon-keeps-its-place -->
+
+Abrir la app desde su icono, sin un sitio concreto del panel, solo trae al frente la ventana abierta: sigue en el panel que enseñaba y su botón de atrás va donde iba, sin entradas nuevas en el historial.

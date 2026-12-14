@@ -1,7 +1,7 @@
-# Publishes the GitHub release of each tag, with the browser extension built and zipped. On a
-# tag push it creates the release as a draft (unless it exists) with the version's section of
-# CHANGELOG.md, attaches the .zip and only then publishes it: the kits that update when they see
-# the new release already find it. By hand (workflow_dispatch), on a tag already pushed: for
+# Publishes the GitHub release of each tag, with the browser extension built and zipped and the
+# Stream Deck plugin packed. On a tag push it creates the release as a draft (unless it exists)
+# with the version's section of CHANGELOG.md, attaches both files and only then publishes it: the
+# kits that update when they see the new release already find the extension. By hand (workflow_dispatch), on a tag already pushed: for
 # instance, after this workflow failed.
 name: release
 
@@ -43,6 +43,16 @@ jobs:
       - run: pnpm --filter browser-extension build
       # Zipped here and not with the package script, so any tag works (even one older than it).
       - run: cd browser-extension/dist && zip -qr "$RUNNER_TEMP/twb-browser-extension-$TAG.zip" .
+      # Only on the tags that have the plugin, so an older tag still works by hand.
+      - name: Construye y empaqueta el plugin de Stream Deck
+        if: hashFiles('stream-deck-plugin/package.json') != ''
+        run: |
+          pnpm install --frozen-lockfile --filter stream-deck-plugin
+          pnpm --filter stream-deck-plugin typecheck
+          pnpm --filter stream-deck-plugin test
+          # Builds, validates and packs it with the locked @elgato/cli.
+          pnpm --filter stream-deck-plugin package
+          cp "stream-deck-plugin/dist/twb-stream-deck-$TAG.streamDeckPlugin" "$RUNNER_TEMP/"
       - name: Crea la release en borrador si aún no existe
         run: |
           # Only "release not found" means it is missing: any other failure of gh stops here.
@@ -62,11 +72,16 @@ jobs:
             exit 1
           fi
           gh release create "$TAG" --draft --verify-tag --title "$TAG" --notes-file "$RUNNER_TEMP/notes.md"
-      - run: gh release upload "$TAG" "$RUNNER_TEMP/twb-browser-extension-$TAG.zip" --clobber
+      - name: Adjunta la extensión y el plugin
+        run: |
+          files=("$RUNNER_TEMP/twb-browser-extension-$TAG.zip")
+          plugin="$RUNNER_TEMP/twb-stream-deck-$TAG.streamDeckPlugin"
+          if [ -f "$plugin" ]; then files+=("$plugin"); fi
+          gh release upload "$TAG" "${files[@]}" --clobber
       # Only a draft: editing a published release could mark an older one as the latest again.
       # It is the latest only when no published release has a higher version: the hub takes the
       # latest release as the version to update to.
-      - name: Publica la release, ya con el .zip
+      - name: Publica la release, ya con sus ficheros
         run: |
           draft=$(gh release view "$TAG" --json isDraft -q .isDraft)
           if [ "$draft" != true ]; then exit 0; fi

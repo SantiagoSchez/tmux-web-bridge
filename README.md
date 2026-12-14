@@ -84,7 +84,8 @@
 - **Mensajes programados**, para gastar el límite semanal que sobra: el botón del despertador junto al «+» de cada máquina, en la lista, programa un prompt que el servidor central lanza una sola vez, a la fecha y hora que elijas, en una ventana nueva del espacio de una carpeta (con las mismas opciones que una automatización: worktree nuevo, rama base y saltarse los permisos). El formulario sugiere horas a partir de los límites de la cuenta de esa máquina: 1 día, 12 h y 3 h antes del reinicio semanal, y cuando se reinicia el límite de 5 h; la hora elegida se guarda tal cual. Se lanza aunque el límite esté agotado; si el servidor central estaba parado a esa hora, lo lanza al arrancar y lo marca como tarde. Los pendientes y los resultados de los últimos 7 días salen en «Programados», encima de los scratchpads, donde se editan, se cancelan o se abre su ventana; si uno no se puede lanzar, llega una notificación.
 - **Tablero de tareas** (el botón **Tareas** de la cabecera, o ⌃⌥T en el Mac y Ctrl+Shift+L en los demás): un tablero a pantalla completa, sobre un fondo de estrellas que se queda quieto si el sistema pide reducir el movimiento, con Inbox, Doing y Done para las tarjetas de Trello y los issues de GitHub que le encargas a Claude. Con «Añadir», un explorador recorre los tableros de la cuenta de Trello del panel (⚙️ **Ajustes › Trello**) y los repositorios de la de GitHub (⚙️ **Ajustes › GitHub**), con sus tarjetas o issues abiertos, sus etiquetas, personas, el principio de la descripción y cuándo cambiaron, y un buscador por título o número. Cada uno se añade **a la cola** o se **ejecuta ya**, en la máquina y la carpeta que elijas, con el prompt de su plantilla («Haz la tarjeta …», «Haz el issue …», editables), si quieres en un worktree nuevo (`feature/142-arreglar-login-movil`, o `bugfix/…` si tiene una etiqueta «bug», «fix» o «issue»; la ventana lo abrevia a `feat/` o `bug/`) que parte de la rama de `origin` que elijas, y recuerda todo eso por tablero o repositorio. La cola lanza el Inbox por orden con dos límites, de tareas en curso en total y por máquina, y no lanza en una máquina cuya cuenta va por el umbral del cambio automático de cuenta; se pausa desde el tablero, y cada tarea en espera dice por qué. Al lanzarse, la tarjeta pasa a la lista «Doing» de su tablero, o el issue se le asigna al usuario del token, con un comentario; el issue no nombra la máquina ni el espacio. Lo primero que hace ese Claude es cambiar el nombre de su ventana por un resumen del título, de 30 caracteres como mucho (el kit le deja ejecutar esa orden sin preguntar; con un kit anterior o instalado con `--skip-claude`, si lanzas sin saltar permisos te pide permiso), y, cuando termina, ejecuta `tmux-window-title.sh task-done` del kit. Entonces, o al cerrar su ventana o con «Hecha», la tarea pasa a Done: la tarjeta va a la lista «Done» y el issue se cierra. Una tarjeta o un issue tienen una sola tarea en Inbox o Doing; Done se vacía a los 7 días. En el móvil, las columnas son pestañas.
 - **Extensión de twb**: una extensión de Chrome que añade un botón a cada tarjeta en trello.com y, en github.com, junto al título de cada issue y en cada fila de la lista de issues. Abre el mismo formulario, que añade la tarea al tablero a la cola o la ejecuta ya (también con Ctrl+Enter). Se conecta con su propio token, que se genera y se revoca en ⚙️ **Ajustes › Extensión**, donde también se activa en la máquina donde usas Chrome: su kit la descarga y la pone al día en cada actualización. Está en [`browser-extension/`](browser-extension/README.md).
-- **Ruta de estado para indicadores externos**: `GET /api/status` dice qué Claude te espera en cada máquina, para un programa fuera del panel (una tecla de una botonera que cambia de color, un widget del escritorio, un atajo): los paneles que preguntan (🙋), piden atención (💬), han terminado (✅) o trabajan (🔨), con el enlace para abrir cada uno en el panel, el recuento por estado y cuántas tareas hay en Inbox y en Doing. Usa su propio token, de solo lectura, que se genera y se revoca en ⚙️ **Ajustes › Ruta de estado**. Ver [Ruta de estado](#ruta-de-estado).
+- **Ruta de estado para indicadores externos**: `GET /api/status` dice qué Claude te espera en cada máquina, para un programa fuera del panel (una tecla de una botonera que cambia de color, un widget del escritorio, un atajo): los paneles que preguntan (🙋), piden atención (💬), han terminado (✅) o trabajan (🔨), con el enlace para abrir cada uno en el panel, el recuento por estado, cuántas tareas hay en Inbox y en Doing, la carga de cada máquina y el uso de los límites de cada cuenta. Usa su propio token, de solo lectura, que se genera y se revoca en ⚙️ **Ajustes › Ruta de estado**. Ver [Ruta de estado](#ruta-de-estado).
+- **Plugin de Stream Deck**: teclas que muestran qué Claude te espera (con el color y el número del más urgente), las tareas en Inbox y Doing, el uso de los límites de una cuenta y la carga de una máquina. Una pulsación abre el panel en ese sitio, y mantener pulsada la tecla de Claude recorre los paneles que esperan. Lee la ruta de estado con su token, para Mac y Windows, y cada release de GitHub trae su `.streamDeckPlugin`. Está en [`stream-deck-plugin/`](stream-deck-plugin/README.md).
 
 ### 📊 Límites y cuentas de Claude siempre a la vista
 
@@ -298,7 +299,7 @@ La usa [`browser-extension/`](browser-extension/README.md). Todas con `Authoriza
 
 ### Ruta de estado
 
-`GET /api/status`, con `Authorization: Bearer <token>` y el token de ⚙️ **Ajustes › Ruta de estado**, desde cualquier origen (responde al preflight de CORS). Sin el token, con otro o con uno revocado, responde 401. Lee lo que el servidor central ya tiene en memoria, así que se puede consultar cada segundo. Responde un `HubStatus` (en `shared/types.ts`):
+`GET /api/status`, con `Authorization: Bearer <token>` y el token de ⚙️ **Ajustes › Ruta de estado**, desde cualquier origen (responde al preflight de CORS). Sin el token, con otro o con uno revocado, responde 401. Lee lo que el servidor central ya tiene en memoria, así que se puede consultar cada segundo; el [plugin de Stream Deck](stream-deck-plugin/README.md) lo hace. Responde un `HubStatus` (en `shared/types.ts`):
 
 ```json
 {
@@ -310,12 +311,17 @@ La usa [`browser-extension/`](browser-extension/README.md). Todas con `Authoriza
         { "host": "dev-box", "hostName": "Dev box", "space": "shop", "spaceNum": 1,
           "window": "@3", "windowIndex": 3, "windowName": "api", "pane": "%12", "paneIndex": 0,
           "state": "question", "since": 1797252280000, "link": "#/h/dev-box/w/3/p/12" }
-      ]
+      ],
+      "load": { "cpu": 37, "mem": 75, "temp": 62, "disk": 90 }
     },
     { "id": "mac", "name": "Mac", "status": "error", "error": "…", "panes": [] }
   ],
   "counts": { "question": 1, "attention": 0, "done": 0, "busy": 0 },
-  "tasks": { "inbox": 2, "doing": 1 }
+  "tasks": { "inbox": 2, "doing": 1 },
+  "accounts": [
+    { "id": "…", "alias": "work", "plan": "Max 5x",
+      "fiveHour": { "pct": 52, "resetsAt": 1797260000 }, "sevenDay": { "pct": 30, "resetsAt": 1797600000 } }
+  ]
 }
 ```
 
@@ -323,6 +329,8 @@ La usa [`browser-extension/`](browser-extension/README.md). Todas con `Authoriza
 - `panes`: los paneles con Claude Code que preguntan (`question`), piden atención (`attention`), han terminado sin verse (`done`) o trabajan (`busy`), primero los más urgentes. `since`, cuando se sabe, es desde cuándo tiene ese estado. `link` se añade a la dirección del panel para abrir ese panel.
 - `counts`: cuántos paneles hay en cada estado, de todas las máquinas juntas.
 - `tasks`: las tareas del tablero «Tareas» en Inbox y en Doing.
+- `load`: la carga de una máquina conectada, como la enseña el panel bajo su nombre, en números enteros: CPU, memoria y disco principal en %, y temperatura en °C. Falta cada valor que el panel oculta (⚙️ **Ajustes › Apariencia**) o que la máquina no da, y falta entera si el panel no enseña ninguno.
+- `accounts`: las cuentas de Claude del servidor central, por alias, con su uso de las 5 h (`fiveHour`) y el semanal (`sevenDay`) en % entero, el mismo que enseña la franja de límites (0 si ya se reinició), y cuándo se reinicia cada uno (`resetsAt`, segundos desde 1970; 0 si no se sabe). Falta el límite que no se conoce. No lleva el email de la cuenta.
 
 ### API del tablero de tareas
 

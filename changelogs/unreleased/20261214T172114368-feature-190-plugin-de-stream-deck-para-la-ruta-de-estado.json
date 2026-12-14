@@ -1,0 +1,8 @@
+{
+  "type": "added",
+  "scope": "server",
+  "description": "Añadidas a la ruta de estado la carga de cada máquina conectada (CPU, memoria, temperatura y disco principal, como en el panel) y el uso de los límites de 5 h y semanal de cada cuenta de Claude, sin su email",
+  "issue": "190",
+  "breaking": false,
+  "pr": "192"
+}

@@ -1,0 +1,8 @@
+{
+  "type": "added",
+  "scope": "stream-deck-plugin",
+  "description": "Añadido un plugin de Stream Deck para Mac y Windows: sus teclas muestran qué Claude te espera (con el color y el número del más urgente y el nombre de su ventana), las tareas en Inbox y en Doing, el uso de 5 h y semanal de una cuenta y la carga de una máquina. Una pulsación abre el panel en ese sitio, y mantener pulsada la tecla de Claude recorre los paneles que esperan. Lee la ruta de estado con su token, y cada release de GitHub trae su .streamDeckPlugin, que se instala con doble clic",
+  "issue": "190",
+  "breaking": false,
+  "pr": "192"
+}

@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <title>Máquina</title>
+  <script src="sdpi-components.js"></script>
+  <style>
+    .hint { color: #969696; font-family: -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; font-size: 9pt; margin: 4px 0 12px 98px; }
+  </style>
+</head>
+<body>
+  <sdpi-item label="Hub">
+    <sdpi-textfield global setting="hubUrl" placeholder="https://twb.example.com"></sdpi-textfield>
+  </sdpi-item>
+  <sdpi-item label="Token">
+    <sdpi-password global setting="token"></sdpi-password>
+  </sdpi-item>
+  <p class="hint">El token de lectura sale en el panel, en Ajustes › Ruta de estado. Vale para todas las teclas.</p>
+  <sdpi-item label="Máquina">
+    <sdpi-select setting="host" datasource="machines" loading="Cargando…" placeholder="Elige una máquina" show-refresh></sdpi-select>
+  </sdpi-item>
+  <sdpi-item label="Primer valor">
+    <sdpi-select setting="first" default="cpu">
+      <option value="cpu">CPU</option>
+      <option value="mem">Memoria</option>
+      <option value="temp">Temperatura</option>
+      <option value="disk">Disco</option>
+    </sdpi-select>
+  </sdpi-item>
+  <sdpi-item label="Segundo valor">
+    <sdpi-select setting="second" default="mem">
+      <option value="mem">Memoria</option>
+      <option value="cpu">CPU</option>
+      <option value="temp">Temperatura</option>
+      <option value="disk">Disco</option>
+      <option value="none">Ninguno</option>
+    </sdpi-select>
+  </sdpi-item>
+</body>
+</html>

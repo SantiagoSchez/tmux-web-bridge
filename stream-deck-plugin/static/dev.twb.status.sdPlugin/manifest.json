@@ -1,0 +1,57 @@
+{
+  "$schema": "https://schemas.elgato.com/streamdeck/plugins/manifest.json",
+  "UUID": "dev.twb.status",
+  "Name": "twb",
+  "Author": "twb",
+  "Description": "El estado del hub de twb en las teclas: Claude esperando, tareas, límites y máquinas.",
+  "Version": "0.0.0.0",
+  "SDKVersion": 2,
+  "CodePath": "bin/plugin.js",
+  "Icon": "imgs/plugin",
+  "Category": "twb",
+  "CategoryIcon": "imgs/category",
+  "Nodejs": { "Version": "24" },
+  "Software": { "MinimumVersion": "7.1" },
+  "OS": [
+    { "Platform": "mac", "MinimumVersion": "13" },
+    { "Platform": "windows", "MinimumVersion": "10" }
+  ],
+  "Actions": [
+    {
+      "UUID": "dev.twb.status.claude",
+      "Name": "Claude esperando",
+      "Tooltip": "Los paneles de Claude que preguntan, piden atención o han terminado. Pulsa para abrir el más urgente; mantén pulsado para el siguiente.",
+      "Icon": "imgs/action-claude",
+      "PropertyInspectorPath": "ui/claude.html",
+      "Controllers": ["Keypad"],
+      "States": [{ "Image": "imgs/key", "ShowTitle": false }]
+    },
+    {
+      "UUID": "dev.twb.status.tasks",
+      "Name": "Tareas",
+      "Tooltip": "Las tareas de Inbox y de Doing del tablero «Tareas». Pulsa para abrir el tablero.",
+      "Icon": "imgs/action-tasks",
+      "PropertyInspectorPath": "ui/tasks.html",
+      "Controllers": ["Keypad"],
+      "States": [{ "Image": "imgs/key", "ShowTitle": false }]
+    },
+    {
+      "UUID": "dev.twb.status.limits",
+      "Name": "Límites de Claude",
+      "Tooltip": "El uso de las 5 h y el semanal de una cuenta de Claude.",
+      "Icon": "imgs/action-limits",
+      "PropertyInspectorPath": "ui/limits.html",
+      "Controllers": ["Keypad"],
+      "States": [{ "Image": "imgs/key", "ShowTitle": false }]
+    },
+    {
+      "UUID": "dev.twb.status.machine",
+      "Name": "Máquina",
+      "Tooltip": "Una máquina: si está conectada y su carga.",
+      "Icon": "imgs/action-machine",
+      "PropertyInspectorPath": "ui/machine.html",
+      "Controllers": ["Keypad"],
+      "States": [{ "Image": "imgs/key", "ShowTitle": false }]
+    }
+  ]
+}
