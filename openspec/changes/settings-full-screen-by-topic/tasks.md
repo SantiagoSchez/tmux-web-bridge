@@ -28,6 +28,7 @@
 ## 4. The full-screen settings on the phone
 
 - [x] 4.1 Add the `screen` prop to `Sheet` (`web/src/components/Sheet.tsx`) as D2 says: on a phone, no `sheet-top`, no drag, the sheet fills the viewport with the safe areas as padding; on a computer, no change. Styles in `web/src/styles.css`, with the `.tasks-layout` copy the web standards ask for each new sheet rule of a layout class.
+  - No `.tasks-layout` copy: the `screen` class only goes on on the phone, and its rules do not hang from `.layout.mobile`, so they also apply under «Tareas» (`styles.css`, the comment above `.sheet.screen`).
 - [x] 4.2 Add one `Icon…` per section to `web/src/components/icons.tsx` (24 px grid, `currentColor`, `aria-hidden`) and a round close icon and back arrow if none fits.
 - [x] 4.3 Write `ScreenPage` (D4) in `web/src/components/Settings.tsx`: the top bar with its round button and small title, the large title and the scrolling body, with the `IntersectionObserver` that shows the small title once the large one is under the bar.
 - [x] 4.4 Rewrite the phone branch of `Settings` (D3): the list page always mounted, built from `settingsBlocks`, each row a button with its icon, name and `sectionValue` (facts from `prefs`, `machinesInfo`, `hubSettings` and `updateInfo`), the block titles, and with a password login the red row «Cerrar sesión» (D7); over it the section page that slides in, the local `shown` state that keeps it for the slide out, the list `inert` while covered, no slide under `prefers-reduced-motion: reduce`, and the `Sheet`'s `onClose` going back to the list from a section and closing from the list.
@@ -52,6 +53,10 @@
   - Every section at 390×844 in the dark theme, and the list, «Apariencia» and «Máquinas» in the light one: each setting a card, «Apariencia» with «En este dispositivo» (theme, list view) and «En todos los dispositivos» (one-window spaces, the load and its interval), «Notificaciones» with the push and presence switches and then the quiet schedule, «Claude Code» with the account switch, the status line's limits and the window titles, «Máquinas» with the machines and «Conexión con las máquinas» only, «Acerca de twb» with the version and the update switch. Choosing «Claro» in «Apariencia» shows «Claro» on its row. A machine's list, the folders, the keybar's editor and the automations read well on the new background. At 1280×800, light and dark: the column in its blocks with icons, «Apariencia» first, «Cerrar sesión» at its foot. A confirm dialog opened from «Cuenta» stacks over the page, and Escape closes only the dialog. Hub, vite, the isolated tmux and the browser stopped, the folder removed; no tmux-resurrect file holds the test server.
 - [x] 5.7 Run `pnpm --filter web typecheck` and `pnpm --filter server test`; commit the group with `/ka:commit`.
   - Typecheck clean; `pnpm --filter server test`: 1019 pass, 0 fail.
+- [x] 5.8 The review before the pull request: the «Acerca de twb» row takes its newer release from `latestRelease` (`web/src/updates.ts`), empty while «Buscar actualizaciones» is off, instead of `updateInfo.latest`, so it shows the hub's version then (scenario «A newer release with the check off»). Check it with the isolated hub: the check on with a newer release seen, then off.
+  - Isolated hub with a saved check that had found 9.9.9: the row showed «Nueva: 9.9.9»; after «Buscar actualizaciones» was turned off in «Acerca de twb» (the hub kept 9.9.9 with `enabled: false`), it showed «1.42.2». Hub, tmux and browser stopped, folder removed.
+- [x] 5.9 Run `pnpm --filter web typecheck`; commit with `/ka:commit`.
+  - Typecheck clean.
 
 ## 6. Every text that names a moved setting
 
@@ -76,6 +81,7 @@
 - [x] 8.2 Add the changelog entry with `/ka:changelog` (a flow visible to the user), referring to Issue #188.
   - `changed`, scope `web`, `--issue 188`. The pending entry of the status route (not released yet) said «Ajustes › Estado»: corrected to «Ajustes › Ruta de estado».
 - [x] 8.3 Commit the group with `/ka:commit` once `ka docs-check` passes.
+- [ ] 8.4 The review before the pull request: `README.md` still says the Claude accounts are managed «desde la franja de límites y desde ⚙️ Ajustes › Máquinas»; it becomes «Ajustes › Claude Code». The claude-accounts delta also carries «The removed account's login is not adopted again», whose scenario adds the account again from «Ajustes › Claude Code». Run `ka docs-check` and commit with `/ka:commit`.
 
 ## 9. Review loop
 <!-- ka-step: 6 -->

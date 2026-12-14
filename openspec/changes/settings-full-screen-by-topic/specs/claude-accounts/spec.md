@@ -28,3 +28,37 @@ The «Cambio automático de cuenta» section of Ajustes › Claude Code SHALL ha
 - **GIVEN** a machine's statusline publishes the limits of an account the hub keeps no login of
 - **WHEN** the owner taps that account's name in the strip
 - **THEN** the panel opens the Claude login dialog for no particular account
+
+### Requirement: The removed account's login is not adopted again
+
+While a machine's move off a removed account is pending, the hub SHALL NOT adopt its login of that account, told by the account its files name, and SHALL show the machine with no account. Once nothing is pending for the machine, a new login there with that account SHALL be adopted as any other. The account coming back, from the panel or through a new login on any machine, SHALL cancel every pending move off it.
+
+#### Scenario: The old login seen again
+
+- **GIVEN** s1 was removed while in use on `mac`, which is not connected
+- **WHEN** `mac` connects and the hub reads its s1 login before moving it
+- **THEN** s1 does not reappear in the panel
+
+#### Scenario: A machine whose files name another account
+
+- **GIVEN** `mac`'s `~/.claude.json` names account s3 while its login is s1's, which the hub keeps under s1, and s1 was removed while `mac` was not connected
+- **WHEN** `mac` connects and the hub reads its login before moving it
+- **THEN** s1 does not reappear in the panel, neither then nor once the hub has asked Anthropic whose the login is
+
+#### Scenario: A new /login with the removed account
+
+- **GIVEN** s1 was removed and `linux-box` was moved to s2
+- **WHEN** the owner later runs `/login` on `linux-box` with s1 and the hub looks at it
+- **THEN** s1 appears in the panel again, in use on `linux-box`
+
+#### Scenario: The account added again from the panel
+
+- **GIVEN** `mac`'s move off removed account s1 is pending
+- **WHEN** the owner adds s1 again from Ajustes › Claude Code
+- **THEN** nothing is pending for `mac`, and when it connects the hub shows it on s1
+
+#### Scenario: The account comes back through another machine
+
+- **GIVEN** s1 was removed; `linux-box` was moved to s2, and `mac`'s move off s1 is pending
+- **WHEN** the owner runs `/login` on `linux-box` with s1, the hub looks at it, and `mac` connects afterwards
+- **THEN** s1 is in the panel again, nothing is pending for `mac`, and the hub shows `mac` on s1

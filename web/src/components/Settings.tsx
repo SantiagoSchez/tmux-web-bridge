@@ -13,7 +13,7 @@ import { dictationShortcut, notReady } from '../dictation';
 import { sectionValue, settingsBlocks, type SectionFacts, type SettingsBlock, type SettingsSection } from '../../../shared/settings-sections';
 import { dialog, dictationInfo, hubSettings, machinesInfo, settingsTab, sheet, toast, vapidKey, wsStatus, type SettingsTab } from '../state';
 import { newer } from '../../../shared/versions';
-import { updateInfo } from '../updates';
+import { latestRelease, updateInfo } from '../updates';
 import { hub } from '../ws';
 import { ScopeLabel } from './ScopeLabel';
 import { Sheet } from './Sheet';
@@ -179,7 +179,8 @@ function rowFacts(): SectionFacts {
     machines: machinesInfo.value?.list.length ?? null,
     dictation: hubSettings.value?.dictation ?? null,
     version: info?.current ?? null,
-    latest: info?.latest?.version ?? null,
+    // Empty while «Buscar actualizaciones» is off, as the notice's: the row says nothing new then.
+    latest: latestRelease.value,
   };
 }
 

@@ -64,11 +64,11 @@ On a phone, «Ajustes» SHALL take the whole screen, with no grip and no drag do
 
 - **GIVEN** a hub with the update check on
 - **WHEN** the owner opens «Acerca de twb»
-- **THEN** it shows the hub's version and the «Buscar actualizaciones» switch
+- **THEN** it shows the hub's version, with a link to its release notes when the release has them, and the «Buscar actualizaciones» switch
 
 ### Requirement: A page splits this device's settings from every device's
 
-A section that holds settings of this device and settings of every device SHALL show them under two labels, «En este dispositivo» first and «En todos los dispositivos» after. A section of switches and choices that all apply to every device («Teclas», «Claude Code», «Dictado», «Acerca de twb») SHALL show «En todos los dispositivos» once at its top. A section that lists what the hub keeps (machines, folders, automations, the connectors' accounts and tokens, the login) SHALL show no label.
+A section that mixes settings of this device and of every device SHALL show them under «En este dispositivo» first and «En todos los dispositivos» after. A section of switches and choices that all apply to every device («Teclas», «Claude Code», «Dictado», «Acerca de twb») SHALL show «En todos los dispositivos» once at its top. A section of what the hub keeps (machines, folders, automations, connectors, the login) SHALL show no label.
 
 #### Scenario: The appearance section
 
@@ -100,7 +100,7 @@ Inside a section, on a phone and on a computer, each setting SHALL show as a rou
 
 ### Requirement: Each row shows its icon and a short value
 
-Each section's row SHALL show an icon and the section's name. «Apariencia» SHALL show the theme at its right («Oscuro», «Claro» or «Sistema»), «Máquinas» how many machines the hub has, «Dictado» «Activado» or «Desactivado», and «Acerca de twb» the hub's version, or «Nueva: <version>» while a newer release is out. The other rows SHALL show no value.
+Each section's row SHALL show an icon and the section's name. «Apariencia» SHALL show the theme at its right («Oscuro», «Claro» or «Sistema»), «Máquinas» how many machines the hub has, «Dictado» «Activado» or «Desactivado», and «Acerca de twb» the hub's version, or «Nueva: <version>» while the update check is on and has found a newer release. The other rows SHALL show no value.
 
 #### Scenario: The values of the rows
 
@@ -113,6 +113,12 @@ Each section's row SHALL show an icon and the section's name. «Apariencia» SHA
 - **GIVEN** the hub on version 1.42.2 and release 1.43.0 out
 - **WHEN** the owner opens «Ajustes»
 - **THEN** «Acerca de twb» shows «Nueva: 1.43.0»
+
+#### Scenario: A newer release with the check off
+
+- **GIVEN** the hub on version 1.42.2, whose check found release 1.43.0 before the owner turned «Buscar actualizaciones» off
+- **WHEN** the owner opens «Ajustes»
+- **THEN** «Acerca de twb» shows «1.42.2»
 
 ### Requirement: A section opens as a page of its own on the phone
 
