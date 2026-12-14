@@ -1,4 +1,4 @@
-// The automatic account switch (Ajustes › Máquinas): when a machine's Claude account
+// The automatic account switch (Ajustes › Claude Code): when a machine's Claude account
 // reaches a threshold of its 5-hour or weekly limit, the hub moves the machine to
 // another account it holds a spare login of. This module holds the whole decision as
 // pure logic; server/src/rotation.ts gathers its inputs, switches and reports.

@@ -1417,7 +1417,7 @@ body.list-dragging * {
   color: var(--overlay1);
 }
 
-/* The condensed list (Ajustes › Este dispositivo): each row one line, lower, less space between
+/* The condensed list (Ajustes › Apariencia): each row one line, lower, less space between
    spaces; what goes under the name in the detailed one follows it, small, cut if it does not fit. */
 .tree.compact .host {
   padding-top: 4px;
@@ -3753,7 +3753,7 @@ select.text-input,
 .kb-char input {
   text-align: center;
 }
-/* Ajustes › Máquinas: the four values of the load, side by side while they fit. */
+/* Ajustes › Apariencia: the four values of the load, side by side while they fit. */
 .stats-show {
   display: flex;
   flex-wrap: wrap;

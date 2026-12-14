@@ -2,7 +2,7 @@ import { windowHref } from '../../shared/panel-links.js';
 import type { BoardTask, HostInfo, HubStatus, PaneState, StatusMachine, StatusPane, StatusPaneState } from '../../shared/types.js';
 import { PRIO } from '../../shared/window-details.js';
 
-// The read-only status route (GET /api/status, Settings › Estado): which Claude Code panes wait
+// The read-only status route (GET /api/status, Settings › Ruta de estado): which Claude Code panes wait
 // for the owner or work on every machine, and how many tasks the «Tareas» board holds open, for
 // a program outside the panel. Built from what the hub holds in memory: no machine is asked.
 

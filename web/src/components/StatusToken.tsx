@@ -1,6 +1,6 @@
 import { TokenSettings } from './TokenSettings';
 
-// Settings › Estado: the read-only status token, for a program outside the panel (a button
+// Settings › Ruta de estado: the read-only status token, for a program outside the panel (a button
 // box, a desktop widget) that asks GET /api/status which Claude waits or works.
 
 export function StatusTokenSettings() {

@@ -55,8 +55,10 @@
 
 ## 6. Every text that names a moved setting
 
-- [ ] 6.1 Update the code comments that name a moved path (`grep -rn "Ajustes › Máquinas\|Ajustes › Este\|Ajustes › Dispositivo\|Ajustes › Estado"` over `web/src`, `server/src` and `shared`): the account switch to «Ajustes › Claude Code», the list view to «Ajustes › Apariencia»; the ones about adding or editing machines stay.
-- [ ] 6.2 Run `pnpm --filter server typecheck` and `pnpm --filter web typecheck`; commit the group with `/ka:commit`.
+- [x] 6.1 Update the code comments that name a moved path (`grep -rn "Ajustes › Máquinas\|Ajustes › Este\|Ajustes › Dispositivo\|Ajustes › Estado"` over `web/src`, `server/src` and `shared`): the account switch to «Ajustes › Claude Code», the list view to «Ajustes › Apariencia»; the ones about adding or editing machines stay.
+  - To «Ajustes › Claude Code»: `web/src/accounts.tsx`, `AccountRotation.tsx`, `shared/rotation.ts`, `server/src/index.ts`, `shared/types.ts`. To «Ajustes › Apariencia»: the condensed list and the load's checkboxes in `styles.css`. «Settings › Estado» to «Settings › Ruta de estado» in `TokenSettings.tsx`, `StatusToken.tsx`, `server/src/bearer-token.ts`, `index.ts`, `auth.ts`, `status.ts` and `shared/types.ts`. No text the owner sees named a moved path.
+- [x] 6.2 Run `pnpm --filter server typecheck` and `pnpm --filter web typecheck`; commit the group with `/ka:commit`.
+  - Both typechecks clean.
 
 ## 7. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
