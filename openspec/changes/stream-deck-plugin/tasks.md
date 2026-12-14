@@ -53,6 +53,8 @@
   - Isolated hub (as 4.5) serving the built panel: `/manifest.webmanifest` carries the launch handler; in headless Chromium `launchQueue` exists, the consumer is set and the page loads with no page or console error. A browser without `launchQueue` was not run: there the guard returns null and nothing is set. The launch itself needs the installed app: the owner checks it on the Mac (14.2).
 - [x] 5.3 Run `pnpm --filter web typecheck`; commit the group with `/ka:commit`.
   - `pnpm --filter web typecheck` clean; `pnpm --filter server test` 1036 pass, 0 fail.
+- [x] 5.4 Fix of the pull request review (R2-01, escalated by the owner): opening the app from its icon, with no hash, moved the open window to the list and, at a cold start, added a `#/` entry to its history. Test first in `server/src/panel-links.test.ts`: `launchHash` gives null for a link of the panel's origin without a hash. Then make it so; `web/src/launch.ts` already ignores null. Run the server tests and the web typecheck, and commit with `/ka:commit`.
+  - The test of a link with no hash (and with an empty `#`) now expects null, seen failing against the old `#/`; a new test keeps `#/` itself a place. `launchHash` gives null without a hash, so the open window stays where it was and a cold start adds no `#/` entry (the note of 5.1 describes the behaviour before this fix). The comment of `launch.ts` and the web standards say so. Server 1037 pass; server and web typechecks clean; `ka docs-check` clean.
 
 ## 6. What the keys show and do, as pure logic
 

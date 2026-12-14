@@ -4,7 +4,8 @@ import { navigate } from './router';
 // A link to the panel opened from outside it (a Stream Deck key, another program) while the panel
 // is installed as an app: with the manifest's launch_handler (focus-existing), the browser brings the
 // open window to the front and queues the launch here instead of opening a second window. The
-// window goes to the link's place without reloading.
+// window goes to the link's place without reloading. The app's own icon names no place, and the
+// window stays where it was.
 
 interface LaunchParams {
   targetURL?: string;

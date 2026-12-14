@@ -27,3 +27,13 @@ When a browser that captures links for the installed panel app opens a link to t
 - **GIVEN** the app's window already shows pane `%12` of window `@3` of `dev-box`
 - **WHEN** another program opens the link to that same pane
 - **THEN** the window comes to the front and keeps showing that pane
+
+### Requirement: Opening the app from its icon keeps its place
+
+A launch of the installed app that names no place in the panel (its own address, opened from its icon) SHALL only bring the open window to the front, where it was, without adding an entry to its history.
+
+#### Scenario: The app's own icon
+
+- **GIVEN** the app's window shows pane `%12` of window `@3` of `dev-box`
+- **WHEN** the owner opens the app from its icon
+- **THEN** the window comes to the front, keeps showing that pane, and its back button still goes where it went before

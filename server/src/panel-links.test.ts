@@ -9,8 +9,13 @@ test("a link of the panel's own origin gives its hash", () => {
   assert.equal(launchHash('https://hub.example/#/tasks', ORIGIN), '#/tasks');
 });
 
-test('a link without a hash goes to the list', () => {
-  assert.equal(launchHash('https://hub.example/', ORIGIN), '#/');
+test("the app's own address, with no hash or an empty one, moves nothing", () => {
+  assert.equal(launchHash('https://hub.example/', ORIGIN), null);
+  assert.equal(launchHash('https://hub.example/#', ORIGIN), null);
+});
+
+test('the list is a place too', () => {
+  assert.equal(launchHash('https://hub.example/#/', ORIGIN), '#/');
 });
 
 test("another origin's link, or no address, goes nowhere", () => {
