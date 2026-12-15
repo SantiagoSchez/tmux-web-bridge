@@ -195,3 +195,9 @@ Tapping a folder's name SHALL show the tree from that folder, its path above and
 - **GIVEN** that tree at `~/projects/shop`, with `.claude/worktrees` folded by the owner
 - **WHEN** the owner taps the name `.claude`
 - **THEN** the tree shows `~/projects/shop/.claude` with `worktrees` dimmed and folded
+
+#### Scenario: A folder «Volver a mirar» forgot is read again after moving
+
+- **GIVEN** the tree of `~/projects/blog`, entered from `~/projects` after `blog/posts` was read there, with `posts` folded and `posts/new.md` made since
+- **WHEN** the owner taps «Volver a mirar», then «..», and unfolds `blog/posts`
+- **THEN** `blog/posts` is read again and lists `new.md`

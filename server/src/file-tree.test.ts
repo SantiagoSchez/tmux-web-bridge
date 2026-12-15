@@ -317,3 +317,35 @@ test('a later time carried in replaces an older kept one, so the next move still
   const blog = { unfolded: [], folders: {}, toggled: { a: 2 }, scroll: 0 };
   assert.deepEqual(enterTree(projects, 'blog', blog).toggled, { a: 6 });
 });
+
+// ---------------------------------------------------------------- what «Volver a mirar» forgot stays forgotten
+
+test('going up drops the parent\'s reads inside the folder it comes from that are older than the child\'s last «Volver a mirar», and keeps the others', () => {
+  const parent = { unfolded: ['blog'], folders: { '': read('~/p', ['blog', 'shop'], 1), blog: read('~/p/blog', ['posts'], 1), 'blog/posts': read('~/p/blog/posts', [], 1), shop: read('~/p/shop', [], 1) }, scroll: 0, forgot: 0 };
+  const child = { unfolded: [], folders: { '': read('~/p/blog', ['posts'], 6) }, forgot: 5 };
+  const up = climbTree(child, 'blog', parent, 10);
+  assert.equal('blog/posts' in up.folders, false);
+  assert.deepEqual(up.folders.shop, parent.folders.shop);
+  assert.deepEqual(up.folders[''], parent.folders['']);
+  assert.equal(up.forgot, 0);
+});
+
+test('entering drops the reads of either tree older than the other\'s last «Volver a mirar», and keeps the later time', () => {
+  const projects = { unfolded: ['blog', 'blog/src'], folders: { blog: read('~/p/blog', ['posts', 'src'], 6), 'blog/src': read('~/p/blog/src', [], 6) }, forgot: 5 };
+  const blog = { unfolded: [], folders: { posts: read('~/p/blog/posts', [], 1), old: read('~/p/blog/old', [], 4) }, scroll: 0, forgot: 3 };
+  const into = enterTree(projects, 'blog', blog);
+  assert.deepEqual(Object.keys(into.folders).sort(), ['', 'src']);
+  assert.equal(into.forgot, 5);
+  const reread = { unfolded: [], folders: { '': read('~/p/blog', ['posts', 'src'], 7) }, scroll: 0, forgot: 7 };
+  const later = enterTree(projects, 'blog', reread);
+  assert.deepEqual(later.folders, reread.folders);
+  assert.equal(later.forgot, 7);
+});
+
+test('going up drops the child\'s reads older than the parent\'s last «Volver a mirar», and keeps one read in the same ms as it', () => {
+  const parent = { unfolded: ['blog'], folders: { '': read('~/p', ['blog'], 5), blog: read('~/p/blog', ['posts', 'src'], 5) }, scroll: 0, forgot: 5 };
+  const child = { unfolded: [], folders: { '': read('~/p/blog', ['posts', 'src'], 5), posts: read('~/p/blog/posts', [], 2), src: read('~/p/blog/src', [], 5) } };
+  const up = climbTree(child, 'blog', parent, 10);
+  assert.equal('blog/posts' in up.folders, false);
+  assert.deepEqual(up.folders['blog/src'], child.folders.src);
+});

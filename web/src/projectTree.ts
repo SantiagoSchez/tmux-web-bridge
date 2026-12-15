@@ -20,6 +20,8 @@ export interface ProjectTreeState {
   toggled?: Record<string, number>;
   /** Each folder read, by its path relative to the project folder ('' is the project folder). */
   folders: Record<string, FolderRead>;
+  /** When «Volver a mirar» last started, in ms: moving to another folder drops the older reads it forgot (climbTree, enterTree). */
+  forgot?: number;
   /** The tree's scroll position, in px. */
   scroll: number;
 }
@@ -189,9 +191,11 @@ export function toggleFolder(p: TreeProject, rel: string): void {
  * «Volver a mirar»: reads again the project folder and every folder unfolded, at once,
  * showing what each held until its new contents arrive. A folder the hub no longer finds
  * (404) drops out of the tree. What the folded folders held is forgotten, so each is read
- * again when it next unfolds.
+ * again when it next unfolds, and when it started is kept, so moving to another folder does not
+ * bring back an older copy of them from another tree.
  */
 export async function rereadProject(p: TreeProject): Promise<void> {
+  const forgot = Date.now();
   const rels = ['', ...treeOf(p).unfolded];
   const reads = await Promise.all(rels.map(async (rel) => [rel, await list(p, rel)] as const));
   update(p, (s) => {
@@ -204,7 +208,7 @@ export async function rereadProject(p: TreeProject): Promise<void> {
     }
     // A folder unfolded while the reads were on their way keeps what it read meanwhile.
     for (const rel of s.unfolded) if (!(rel in folders) && !gone.has(rel) && s.folders[rel]) folders[rel] = s.folders[rel];
-    return { ...s, folders, unfolded: s.unfolded.filter((u) => !gone.has(u)) };
+    return { ...s, folders, forgot, unfolded: s.unfolded.filter((u) => !gone.has(u)) };
   });
 }
 

@@ -49,11 +49,20 @@
   - `~/projects/blog` shown once with `posts` folded; from `~/projects`, `blog/posts` and `blog/src` unfolded and `posts/new.md` made; tapping `src` and «..» twice: `~/projects` with `blog/posts` unfolded and `new.md` listed. From a window in `.claude/worktrees/feature-12-login` gone up to `~/projects/shop`, `worktrees` folded, tapping `.claude`: `worktrees` dimmed and folded; unfolding it there and «..»: unfolded in `~/projects/shop`.
 - [x] 4c.5 Commit the group with `/ka:commit` once `pnpm --filter server test` and `pnpm --filter web typecheck` pass.
 
+## 4d. Fixes of the second pull request review round
+
+- [x] 4d.1 Write the failing tests in `server/src/file-tree.test.ts` (design D2, `forgot`): going up drops a parent's listing read inside the folder it comes from older than the child's last «Volver a mirar», and keeps the ones outside it; entering drops a kept listing read older than the last «Volver a mirar» of the tree entered from, and a carried one older than the kept tree's; the tree after entering keeps the later time, after going up the parent's.
+- [x] 4d.2 Add `forgot` to `TreeView` in `shared/file-tree.ts`, set by `rereadProject` in `web/src/projectTree.ts` when it starts, and make `climbTree` and `enterTree` drop the reads as D2 says; verify `pnpm --filter server test` passes and see each new test fail when its clause is broken.
+  - 1065 pass; both typechecks with 0 errors. Broken in turn: the parent's reads inside the child never forgotten, or forgotten outside it too, the child's reads never forgotten, the child's time kept after going up, the kept or the carried reads never forgotten when entering, one of the two times only after entering, a read in the same ms as the reread dropped: each fails 1 test.
+- [x] 4d.3 Check by hand against the isolated hub the scenario «A folder «Volver a mirar» forgot is read again after moving».
+  - From `~/projects` with `blog/posts` read, tapping `blog`, folding `posts`, making `posts/new.md`, «Volver a mirar», «..» and unfolding `blog/posts`: it is read again and lists `new.md`.
+- [x] 4d.4 Commit the group with `/ka:commit` once `pnpm --filter server test`, `pnpm --filter server typecheck` and `pnpm --filter web typecheck` pass.
+
 ## 5. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
 
 - [x] 5.1 Run `pnpm --filter server test`, `pnpm --filter server typecheck` and `pnpm --filter web typecheck`; verify they pass.
-  - 1052 pass, 0 fail; both typechecks with 0 errors (1056 after group 4b; run again after 4c).
+  - 1052 pass, 0 fail; both typechecks with 0 errors. After group 4b: 1056 pass. After group 4c: 1062 pass, both typechecks with 0 errors.
 - [x] 5.2 Run `ka features-check`, `ka docs-check` and `pnpm boundaries`; verify they pass, and report any that `ka scope` says does not apply.
   - All three apply and pass; features-check lists the added requirement as pending until step 7.
 

@@ -41,10 +41,17 @@ export interface TreeView {
   unfolded: string[];
   toggled?: Record<string, number>;
   folders: Record<string, FolderRead>;
+  /** When «Volver a mirar» last read the tree again, forgetting what the folded folders held (ms). */
+  forgot?: number;
   scroll: number;
 }
 
-type Carried = Pick<TreeView, 'unfolded' | 'folders' | 'toggled'>;
+type Carried = Pick<TreeView, 'unfolded' | 'folders' | 'toggled' | 'forgot'>;
+
+/** Whether a listing read is older than a «Volver a mirar» of the other tree over its folder, which forgot it. */
+function forgotten(read: FolderRead, since: number | undefined): boolean {
+  return since !== undefined && 'listing' in read && read.at < since;
+}
 
 /**
  * The folders unfolded when a tree moves into another one kept before, both by paths of the
@@ -81,7 +88,8 @@ function moveTimes(times: Record<string, number> | undefined, move: (rel: string
  * is read again, merged with what a parent shown before kept (mergeUnfolded; `name` counts as
  * unfolded at `now`), and of a folder read in both the newer read (the child is not always
  * newer: entering `blog/src` from the folder above and going up twice passes through an older
- * `blog`), with the parent's scroll. A read still on its way is left behind: its answer goes to the child's
+ * `blog`), with the parent's scroll. Of the parent's reads inside `name`, those older than the
+ * child's last «Volver a mirar» go (forgotten), and so do the child's older than the parent's. A read still on its way is left behind: its answer goes to the child's
  * tree, so the tree above reads that folder again. The parent's own listing goes when it lacks
  * `name` (made since), so the tree reads it again.
  */
@@ -89,10 +97,14 @@ export function climbTree(child: Carried, name: string, parent: TreeView | undef
   const under = (rel: string) => (rel ? `${name}/${rel}` : name);
   const stale = (rel: string, read: FolderRead) => rel === '' && 'listing' in read && !read.listing.dirs.includes(name);
   const folders: Record<string, FolderRead> = {};
-  for (const [rel, read] of Object.entries(parent?.folders ?? {})) if (!stale(rel, read)) folders[rel] = read;
-  for (const [rel, read] of Object.entries(child.folders)) if (!('loading' in read) && newer(read, folders[under(rel)])) folders[under(rel)] = read;
+  const ofChild = (rel: string) => rel === name || rel.startsWith(`${name}/`);
+  for (const [rel, read] of Object.entries(parent?.folders ?? {})) if (!stale(rel, read) && !(ofChild(rel) && forgotten(read, child.forgot))) folders[rel] = read;
+  for (const [rel, read] of Object.entries(child.folders)) {
+    if (!('loading' in read) && !forgotten(read, parent?.forgot) && newer(read, folders[under(rel)])) folders[under(rel)] = read;
+  }
   const times = { ...moveTimes(child.toggled, under), [name]: now };
-  return { ...mergeUnfolded([name, ...child.unfolded.map(under)], times, parent), folders, scroll: parent?.scroll ?? 0 };
+  const merged = mergeUnfolded([name, ...child.unfolded.map(under)], times, parent);
+  return { ...merged, folders, ...(parent?.forgot !== undefined && { forgot: parent.forgot }), scroll: parent?.scroll ?? 0 };
 }
 
 /**
@@ -100,7 +112,8 @@ export function climbTree(child: Carried, name: string, parent: TreeView | undef
  * name, or a deeper path): when that tree read it, what it unfolded and read inside it, each
  * path moved from under `rel/` to the top, so nothing known is read again, merged with what
  * was kept of the folder entered when it was shown before (mergeUnfolded), and of a folder read
- * in both the newer read (neither tree is newer by itself), with its scroll.
+ * in both the newer read (neither tree is newer by itself), with its scroll. A read of either
+ * tree older than the other's last «Volver a mirar» goes (forgotten); the later of the two stays.
  * A read still on its way is left behind, as when going up. When the folder was never read, or
  * failed, what was kept of it, or nothing, and the tree reads it.
  */
@@ -109,13 +122,15 @@ export function enterTree(tree: Carried, rel: string, kept: TreeView | undefined
   if (!own || !('listing' in own)) return kept ?? { unfolded: [], toggled: {}, folders: {}, scroll: 0 };
   const inside = (r: string) => (r === rel ? '' : r.startsWith(`${rel}/`) ? r.slice(rel.length + 1) : null);
   const folders: Record<string, FolderRead> = {};
-  for (const [r, read] of Object.entries(kept?.folders ?? {})) if (!('loading' in read)) folders[r] = read;
+  for (const [r, read] of Object.entries(kept?.folders ?? {})) if (!('loading' in read) && !forgotten(read, tree.forgot)) folders[r] = read;
   for (const [r, read] of Object.entries(tree.folders)) {
     const at = inside(r);
-    if (at !== null && !('loading' in read) && newer(read, folders[at])) folders[at] = read;
+    if (at !== null && !('loading' in read) && !forgotten(read, kept?.forgot) && newer(read, folders[at])) folders[at] = read;
   }
   const carried = tree.unfolded.map(inside).filter((r): r is string => !!r);
-  return { ...mergeUnfolded(carried, moveTimes(tree.toggled, inside), kept), folders, scroll: kept?.scroll ?? 0 };
+  const forgot = Math.max(tree.forgot ?? -Infinity, kept?.forgot ?? -Infinity);
+  const merged = mergeUnfolded(carried, moveTimes(tree.toggled, inside), kept);
+  return { ...merged, folders, ...(forgot > -Infinity && { forgot }), scroll: kept?.scroll ?? 0 };
 }
 
 /** A read takes the place of another unless that one is a listing read later: an error never hides a later listing either. */
