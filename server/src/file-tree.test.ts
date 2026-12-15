@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { changesTree, listingRows, type ChangesNode } from '../../shared/file-tree.js';
+import { changesTree, climbTree, listingRows, type ChangesNode } from '../../shared/file-tree.js';
 import type { GitChange } from '../../shared/types.js';
 
 // ---------------------------------------------------------------- a folder of the project tree
@@ -102,4 +102,33 @@ test('each file keeps its change: a renamed one its former path', () => {
 
 test('no changed files make no tree', () => {
   assert.deepEqual(changesTree([]), []);
+});
+
+// ---------------------------------------------------------------- going up in the project tree
+
+test('going up shows the folder it came from unfolded, with what was unfolded and read inside it', () => {
+  const child = { unfolded: ['src', 'src/components'], folders: { '': 'shop', src: 'shop/src', 'src/components': 'shop/src/components' } };
+  assert.deepEqual(climbTree(child, 'shop', undefined), {
+    unfolded: ['shop', 'shop/src', 'shop/src/components'],
+    folders: { shop: 'shop', 'shop/src': 'shop/src', 'shop/src/components': 'shop/src/components' },
+    scroll: 0,
+  });
+});
+
+test('a parent shown before keeps its other folders and its scroll, and the child\'s reads replace what it kept of the child', () => {
+  const parent = {
+    unfolded: ['blog', 'shop', 'shop/old', 'shopping'],
+    folders: { '': 'projects', blog: 'blog', shop: 'shop then', 'shop/old': 'old', shopping: 'shopping' },
+    scroll: 120,
+  };
+  const child = { unfolded: ['src'], folders: { '': 'shop now', src: 'src' } };
+  assert.deepEqual(climbTree(child, 'shop', parent), {
+    unfolded: ['blog', 'shopping', 'shop', 'shop/src'],
+    folders: { '': 'projects', blog: 'blog', shopping: 'shopping', shop: 'shop now', 'shop/src': 'src' },
+    scroll: 120,
+  });
+});
+
+test('a child with nothing unfolded nor read shows only itself unfolded, to be read', () => {
+  assert.deepEqual(climbTree({ unfolded: [], folders: {} }, 'shop', undefined), { unfolded: ['shop'], folders: {}, scroll: 0 });
 });

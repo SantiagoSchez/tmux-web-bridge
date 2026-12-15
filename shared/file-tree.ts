@@ -28,6 +28,34 @@ export function listingRows(listing: Pick<DirListing, 'dirs' | 'files' | 'ignore
   return showHidden ? rows : rows.filter((r) => !r.hidden && !r.ignored);
 }
 
+/**
+ * What the project tree keeps of one folder it shows: the folders unfolded and what each
+ * folder read held (`R`), both by their path relative to it ('' is the folder itself), and
+ * its scroll position in px.
+ */
+export interface TreeView<R> {
+  unfolded: string[];
+  folders: Record<string, R>;
+  scroll: number;
+}
+
+/**
+ * The tree of the folder above, after «..» from its folder `name`: `name` unfolded, holding
+ * what the child's tree unfolded and read, each path moved under `name/`, so nothing known
+ * is read again. What a parent shown before kept of other folders, and its scroll, stay;
+ * what it kept of `name` gives way to the child's, which is newer. The parent's own folder
+ * ('') is read by the tree as any folder it shows.
+ */
+export function climbTree<R>(child: Pick<TreeView<R>, 'unfolded' | 'folders'>, name: string, parent: TreeView<R> | undefined): TreeView<R> {
+  const under = (rel: string) => (rel ? `${name}/${rel}` : name);
+  const ofChild = (rel: string) => rel === name || rel.startsWith(`${name}/`);
+  const folders: Record<string, R> = {};
+  for (const [rel, read] of Object.entries(parent?.folders ?? {})) if (!ofChild(rel)) folders[rel] = read;
+  for (const [rel, read] of Object.entries(child.folders)) folders[under(rel)] = read;
+  const unfolded = [...(parent?.unfolded ?? []).filter((rel) => !ofChild(rel)), name, ...child.unfolded.map(under)];
+  return { unfolded, folders, scroll: parent?.scroll ?? 0 };
+}
+
 /** A folder of the tree of changed files. */
 export interface ChangesFolder {
   kind: 'dir';

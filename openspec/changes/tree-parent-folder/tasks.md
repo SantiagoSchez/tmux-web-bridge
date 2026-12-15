@@ -1,0 +1,77 @@
+# Tasks
+
+## 1. Create the branch
+<!-- ka-step: 1 -->
+
+- [x] 1.1 Create `feature/197-navegar-a-la-carpeta-superior-en-el-arbol-archivos` from `master` in its own worktree with `/ka:git-worktree create`; verify `git branch --show-current` prints it.
+
+## 2. Review the existing tests
+<!-- ka-step: 2 -->
+
+- [x] 2.1 Read the tests of every module the change touches against the spec delta and the design, and write one line per module: «tests up to date» or «tests updated/added in this change». Expected: `server/src/file-tree.test.ts` (`listingRows` and `changesTree` reused as they are; `climbTree` added in 3.1), `web/src/projectTree.ts` and `web/src/components/ProjectTree.tsx` (no test; checked by hand in 4.4).
+  - `server/src/file-tree.test.ts`: tests up to date for `listingRows` and `changesTree`; `climbTree` tests added in this change (3.1).
+  - `web/src/projectTree.ts`, `web/src/components/ProjectTree.tsx`: no test (the layer has no runner); checked by hand in 4.4.
+
+## 3. Going up carries the child tree into the parent's
+
+- [x] 3.1 Write the failing tests of `climbTree` in `server/src/file-tree.test.ts` (design D2): the child folder unfolded under its name with its own unfolded folders and reads moved under `name/`, its listing as the read of `name`; a parent kept before keeps its other folders and its scroll, and the child's reads win under `name`; a child with nothing unfolded leaves only `name` unfolded. Verify they fail for the missing function.
+- [x] 3.2 Implement `climbTree` in `shared/file-tree.ts`, generic over the read type; verify `pnpm --filter server test` passes, and see each test fail when its clause is broken.
+- [x] 3.3 Commit the group with `/ka:commit`, with the change's OpenSpec artifacts, once `pnpm --filter server test` and `pnpm --filter server typecheck` pass.
+
+## 4. «..» and the button back in the tree
+
+- [ ] 4.1 In `web/src/projectTree.ts`, add the per-project pointer `treeTops` and the pane folder to `TreeProject` (design D1), and `climbProject(p)` and `backToProject(p)`, which move the pointer and, when climbing, write the parent's state with `climbTree`; verify `pnpm --filter web typecheck` passes.
+- [ ] 4.2 In `web/src/components/ProjectTree.tsx`, build the `TreeProject` of the folder shown from the pointer, add the «..» row from `listing.parent` (design D3), the row of the folder it came from scrolled into view (D4), the «Volver a la carpeta del proyecto» button with a new `IconLocate` in `icons.tsx` (D5), and the header's «Nuevo fichero» on the folder shown; styles in `web/src/styles.css`. Verify `pnpm --filter web typecheck` passes.
+- [ ] 4.3 Update the project tree line of `docs/dev-standards/web-standards.md` (it no longer says the tree never goes above the pane folder; it names `treeTops` and `climbTree`), and add `climbTree` to the list of `file-tree.ts` in its Testing section; verify `ka docs-check` passes.
+- [ ] 4.4 Check by hand in a browser against an isolated hub (its own `TMUX_TMPDIR`, a tmux with `-f /dev/null`), wide and phone-sized: each scenario of the spec delta (going up with `src` unfolded, up to `/`, out of a repository, back to the project folder, another window and back, «Nuevo fichero» above the project).
+- [ ] 4.5 Commit the group with `/ka:commit` once `pnpm --filter web typecheck` and `pnpm --filter server test` pass.
+
+## 5. Run tests, typecheck and lint
+<!-- ka-step: 4 -->
+
+- [ ] 5.1 Run `pnpm --filter server test`, `pnpm --filter server typecheck` and `pnpm --filter web typecheck`; verify they pass.
+- [ ] 5.2 Run `ka features-check`, `ka docs-check` and `pnpm boundaries`; verify they pass, and report any that `ka scope` says does not apply.
+
+## 6. Documentation and changelog
+<!-- ka-step: 5 -->
+
+- [ ] 6.1 Run `/ka:update-docs` to confirm the standards match the branch (the project tree line was updated in 4.3).
+- [ ] 6.2 Add the changelog entry with `/ka:changelog` (a flow visible to the owner), referring to Issue #197.
+- [ ] 6.3 Commit the group with `/ka:commit` once `ka docs-check` passes.
+
+## 7. Review loop
+<!-- ka-step: 6 -->
+
+- [ ] 7.1 Run `/opsx:verify` and fix what it reports through the artifacts.
+- [ ] 7.2 Run `/ka:adversarial-review tree-parent-folder`: it applies because the change has a spec delta. Record it with `ka review-rounds record <file> --source pre-pr`, ask its QUESTION findings, and fix its blockers through the artifacts, `/opsx:apply`, `/opsx:verify` and `/ka:commit`.
+- [ ] 7.3 Open the pull request with `/ka:commit --pr`.
+- [ ] 7.4 Run `/ka:review-pr` in rounds as the bounded review loop says, until `ka review-rounds gate` passes and the pending suggestions have gone through `ka-evaluator`.
+
+## 8. Feature catalogue
+<!-- ka-step: 7 -->
+
+- [ ] 8.1 Run `/ka:update-features tree-parent-folder`: the `project-tree` sections of the two modified and three added requirements.
+- [ ] 8.2 Run `ka features-check --strict`; verify the exit code is 0.
+- [ ] 8.3 Commit it with `/ka:commit`.
+
+## 9. E2E pipeline
+<!-- ka-step: 8 -->
+
+- [ ] 9.1 The project has no E2E suite; this step does not apply.
+
+## 10. Human review
+<!-- ka-step: 9 -->
+
+- [ ] 10.1 Run the before-human-review action `Deploy the branch on the hub` (`ka scope` says whether it applies).
+- [ ] 10.2 Ask the owner, with `AskUserQuestion`, who reviews the pull request, naming any before-human-review action that failed; wait for the approval or record that the owner takes it as good.
+
+## 11. features-check before the archive
+<!-- ka-step: 10 -->
+
+- [ ] 11.1 Run `ka features-check --strict` as the last task before `/opsx:archive`; verify the exit code is 0.
+
+## Workflow follow-up
+
+- Archive with `/opsx:archive`, run `ka pr-check --archived` and commit the archive moves with `/ka:commit`.
+- Check the pull request's head matches `git rev-parse HEAD`, merge with `gh pr merge <n> --squash --delete-branch --match-head-commit <sha>`, and check it shows merged.
+- Run `/ka:harness-feedback`, then the after-merge action «Restore the hub after a branch trial», then offer the comment on Issue #197 and the worktree removal.
