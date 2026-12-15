@@ -64,6 +64,20 @@ Alternative: try `web+twb:` and fall back to `https:` when no app takes it. Refu
 
 Alternative: a panel route for a machine (`#/h/<machine>`). Refused: the panel has none, and the hub already knows which window comes first.
 
+### D8. «Atajo» opens a panel link, and the panel opens the folder's space
+
+The plugin's token can only read, and stays so: the key never creates anything itself. `folderHref(host, folder, sub?)` of `shared/panel-links.ts` builds the link `#/h/<host>/open?folder=<path>[&sub=<name>]` (each part URL-encoded), and `parseFolderHref(hash)` reads it back; both are tested from `server`, as `launchHash` is. A press on an «Atajo» key opens that link through `Hub.open`, so «Abrir en» applies to it as to every key.
+
+In the panel, `router.ts` does not make the link a page: it parses as the list. `web/src/openFolder.ts` watches the route; when the address carries a folder link, it puts `#/` in its place (`navigate('#/', true)`, so going back never runs it again), waits up to 20 seconds until the websocket is open and the machine is in the tree with status `ok`, then runs the tree action `openProject` with the folder, the subfolder and the owner's `skipPermissions`, exactly as «Nuevo espacio» opens a folder that is not a repository, and shows the space with `openSessionWhenReady`. `openProject` already reuses an open space of that name and refuses a folder that is not among the machine's. A failure is the action's own toast; a machine that never answers gives the toast «No se pudo abrir <carpeta>: <máquina> no responde».
+
+The key's picker needs the machine's folders: `StatusMachine` gains `folders?: StatusFolder[]` (`name`, `path`, and `subfolders: true` for a folder with subfolders), from the hub's settings, for every machine whatever its connection, passed to `hubStatus` as one more argument. A folder with subfolders takes the subfolder's name in a text field of the inspector («Subcarpeta»): the status route never asks a machine, and its subfolders are on the machine's disk.
+
+The key (`shortcutView` of `keys.ts`) shows the folder's name (the subfolder's when set; its label, left out under a shown title) and the machine's name below, both on the rest colour; a disconnected machine turns it red with «Sin conexión», a connecting one says «Conectando…», a machine the hub no longer has «Sin máquina», a folder no longer among the machine's «Sin carpeta», and a folder with subfolders with no subfolder set «Escribe la subcarpeta». A subfolder set on a folder without subfolders is ignored. `shortcutLink(view, settings)` gives the link a press opens, or null in each of those cases. A press shows the alert mark instead of opening when `shortcutLink` gives null: the machine is not connected, the folder is not among its folders (an older hub, which gives no folders, included), or the subfolder is missing.
+
+Alternative: a write token for the plugin, which would open the space itself. Refused with the owner: whoever holds that token could open spaces on the owner's machines, and the press opens the panel anyway.
+
+Alternative: the folder typed as a path. Refused with the owner: a typo shows only at the press, and the panel would have to add the folder to the machine's list.
+
 ## Flow
 
 ```mermaid
@@ -93,7 +107,9 @@ With «Navegador», the plugin opens `https://<hub>/#/tasks` as today and the re
 - [The first `web+twb:` link asks for permission] → Chromium asks once whether the app may open these links; the README says to allow it and remember the choice.
 - [`setImage` four times a second for each «Claude esperando» key] → only while it is on screen, and only images, no request.
 - [Clawd is Anthropic's mascot] → the key draws an original pixel-art rendering of it, with no asset copied.
+- [Any page can link to the panel's folder link] → opening it does what «Nuevo espacio» does with one of the machine's own folders and types nothing but the machine's command; the panel needs the owner's session, and `openProject` refuses any other folder.
+- [The status route lists folder names and paths to whoever holds the read-only token] → the token already lists every pane's machine, space and window; the folders' names and paths are of the same kind.
 
 ## Migration Plan
 
-Nothing to migrate: a missing `openIn` means «Navegador», and the existing account values are left as they are. Rolling back the plugin leaves `openIn` and `*` in the stored settings, which 1.44.0 ignores (`*` then shows «Sin cuenta»). The status route's new `link` is ignored by readers that do not know it.
+Nothing to migrate: a missing `openIn` means «Navegador», and the existing account values are left as they are. Rolling back the plugin leaves `openIn` and `*` in the stored settings, which 1.44.0 ignores (`*` then shows «Sin cuenta»). The status route's new `link` and `folders` are ignored by readers that do not know them.

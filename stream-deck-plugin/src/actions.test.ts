@@ -6,6 +6,7 @@ import type { HubStatus, StatusPane, StatusPaneState } from '../../shared/types.
 import { ClaudeAction, LONG_PRESS_MS } from './actions/claude.js';
 import { LimitsAction } from './actions/limits.js';
 import { MachineAction } from './actions/machine.js';
+import { ShortcutAction } from './actions/shortcut.js';
 import type { StatusAction } from './actions/status-action.js';
 import { TasksAction } from './actions/tasks.js';
 import { Hub } from './hub.js';
@@ -322,6 +323,25 @@ test("a press on a machine key opens its first window, and the panel when the hu
   } finally {
     up.action.onWillDisappear(up.ev);
     down.action.onWillDisappear(down.ev);
+  }
+});
+
+test("a press on a shortcut key opens its folder's link, and shows the alert while its machine is down or the folder is gone", async () => {
+  const folders = [{ name: 'shop', path: '~/shop' }];
+  status = { ...withPanes([]), machines: [{ id: 'dev-box', name: 'dev-box', status: 'ok', panes: [], folders }, { id: 'mac', name: 'mac', status: 'error', panes: [], folders }] };
+  const up = await setUp((h) => new ShortcutAction(h), { settings: { host: 'dev-box', folder: '~/shop' } });
+  const down = await setUp((h) => new ShortcutAction(h), { settings: { host: 'mac', folder: '~/shop' } });
+  const gone = await setUp((h) => new ShortcutAction(h), { settings: { host: 'dev-box', folder: '~/old' } });
+  try {
+    await up.action.onKeyDown(up.ev);
+    assert.deepEqual(up.opened, [`${base}/#/h/dev-box/open?folder=~%2Fshop`]);
+    for (const k of [down, gone]) {
+      await k.action.onKeyDown(k.ev);
+      assert.deepEqual(k.opened, []);
+      assert.equal(k.k.alerts, 1);
+    }
+  } finally {
+    for (const k of [up, down, gone]) k.action.onWillDisappear(k.ev);
   }
 });
 

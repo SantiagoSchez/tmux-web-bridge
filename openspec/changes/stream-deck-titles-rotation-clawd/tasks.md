@@ -99,6 +99,28 @@ The owner tried the branch and asked for four changes (`ka review-rounds reset`)
 - [x] 6f.1 `ka pr-check` refused three requirement texts over 500 characters. «The Claude key shows the panes that wait for the owner» is reworded; the machine key's press moves to the ADDED «A press on the machine key opens its first window», with its two scenarios; the status route's machine link moves from the MODIFIED requirement to the ADDED «The status route gives each machine's first window», which leaves the existing one as it was. The catalogue gets the two new sections. No code changes.
   - `openspec validate --strict`: valid; `ka features-check --strict`: 371 sections, exit 0.
 
+## 6g. The «Atajo» key
+
+The owner asked, after trying the branch, for a shortcut key that opens a folder's space on a machine (`ka review-rounds reset`). D8 and the deltas (`stream-deck-plugin`, `status-api`, `app-launch`) say what it does.
+
+- [x] 6g.1 Review the tests of the modules this group touches, one line per module: `server/src/status.test.ts`, `server/src/panel-links.test.ts`, `stream-deck-plugin/src/keys.test.ts`, `choices.test.ts`, `actions.test.ts`; `web/src/openFolder.ts` and `router.ts` have no test (their decisions go in `shared/panel-links.ts`).
+  - `server/src/status.test.ts`: tests updated/added in this change (folders; the error machine's exact answer gains `folders: []`).
+  - `server/src/panel-links.test.ts`: tests added in this change (`folderHref`, `parseFolderHref`).
+  - `stream-deck-plugin/src/keys.test.ts`, `choices.test.ts`, `actions.test.ts`: tests added in this change (the «Atajo» key); the rest up to date.
+  - `web/src/openFolder.ts`, `router.ts`: no unit test, as the web layer has none; checked in a browser (6g.4).
+- [x] 6g.2 In `server/src/status.test.ts`, write failing tests: «Two folders» and «A disconnected machine keeps its folders». Add `StatusFolder` and `StatusMachine.folders` to `shared/types.ts`, the folders to `hubStatus` and its call in `server/src/index.ts`, and the field to the README's «Ruta de estado». Verify they pass.
+  - Seen failing (2 tests), then 14 pass.
+- [x] 6g.3 In `server/src/panel-links.test.ts`, write failing tests for `folderHref` and `parseFolderHref`: a folder, a folder and a subfolder, characters that need encoding, the round trip, and other hashes (a window, the list, a link without `folder`) read as none. Implement them in `shared/panel-links.ts`. Verify they pass.
+  - Seen failing (missing export), then 11 pass.
+- [x] 6g.4 Add `web/src/openFolder.ts` (D8), imported from `main.tsx`: on a folder link it replaces the address with `#/`, waits for the websocket and the machine, runs `openProject` and shows the space with `openSessionWhenReady`, or toasts that the machine does not answer. Check it in a browser against an isolated hub with a fake machine if one can be set up; otherwise record what was checked and leave the rest to the owner's trial.
+  - Checked with agent-browser against an isolated hub (own port, data, HOME, `TMUX_TMPDIR`, tmux socket `-S`, empty command): the link opened the space «shop» in its folder and showed it; going back showed the list; the same link again went to «shop» and opened no other; `work` with `sub=api` opened «api» in `work/api`; a folder not among the machine's showed «Esa carpeta no está entre las de Lab» on the list; the `web+twb` launch (`/?open=…`) opened it and dropped the parameter; a machine that never answers gave «No se pudo abrir /tmp: nadie no responde» after 20 s.
+- [x] 6g.5 In `keys.test.ts`, `choices.test.ts` and `actions.test.ts`, write failing tests for the «Atajo» key: `shortcutView` (folder and machine names, the subfolder's name, «Sin conexión» in red, «Conectando…», «Sin máquina», «Sin carpeta», the folder's name left out under a shown title, «Elige una máquina» and «Elige una carpeta»), `folderChoices` (the chosen machine's folders, a saved one that is gone kept as «(no está)»), and the presses (the link opened, the alert with the machine down or the folder gone). Then add `shortcutView`, `folderChoices`, `ShortcutAction` (`src/actions/shortcut.ts`, registered in `plugin.ts`), its manifest entry, icon and inspector page (`ui/shortcut.html`: «Máquina», «Carpeta», «Subcarpeta» and the global settings). Verify they pass.
+  - Seen failing (missing exports and module), then 90 pass. A folder with subfolders and no subfolder set says «Escribe la subcarpeta» and opens nothing (added to D8).
+- [x] 6g.6 Audit the `HubStatus` payload: list every producer and consumer of `StatusMachine` (`server/src/status.ts`, `server/src/index.ts`, the plugin's `keys.ts`, `choices.ts` and actions, the README's «Ruta de estado») and confirm each was updated for `folders`.
+  - Producers: `server/src/status.ts` (`hubStatus` takes the folders), `server/src/index.ts` (passes `settings.value.folders`). Consumers: `stream-deck-plugin/src/keys.ts` (`shortcutView`, `shortcutLink`), `choices.ts` (`folderChoices`), `actions/shortcut.ts`; `poller.ts` passes the body as it comes; `claude.ts`, `limits.ts`, `machine.ts` do not read it; the README's «Ruta de estado» shows the field. All updated.
+- [x] 6g.7 Run the tests and typechecks of `server`, `web` and `stream-deck-plugin`, and `pnpm --filter stream-deck-plugin package`; commit the group with `/ka:commit`.
+  - server 1046 pass, typecheck clean; web typecheck clean; stream-deck-plugin 90 pass, typecheck clean; package validated.
+
 ## 7. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
 
@@ -108,6 +130,8 @@ The owner tried the branch and asked for four changes (`ka review-rounds reset`)
 
 - [x] 7.3 After group 6e, run the commands of 7.1 and the checks of 7.2 again; verify they pass.
   - Plugin 81 tests, server 1042 tests, every typecheck clean (group 6e). `ka docs-check` clean; `pnpm boundaries` no violations (308 modules; its warning about TypeScript 7.0 was there before); `ka features-check` reports the catalogue sections of the removed Clawd requirement and the renamed title requirement, which 10.4 rewrites.
+
+- [ ] 7.4 After group 6g, run the commands of 7.1 and the checks of 7.2 again; verify they pass.
 
 ## 8. Documentation and changelog
 <!-- ka-step: 5 -->
@@ -122,6 +146,8 @@ The owner tried the branch and asked for four changes (`ka review-rounds reset`)
   - stream-deck-plugin standards: the title drawn by the app and `titled`, a press's state per key (the rotation), the animation on «Claude esperando», a place a press opens added to `HubStatus` first. Server standards: links of the status route built with `windowHref()`. Plugin README: «Claude esperando» with Clawd, «Todas» on a press, «Máquina» opening its first window, the title with «Mostrar título»; the Clawd key removed. Root README: the plugin's line.
 - [x] 8.5 Rewrite the plugin's changelog entries with `/ka:changelog` (the title, «Todas» on a press, Clawd on «Claude esperando», the machine key opening its machine) and add one for the status route's `link` (server); commit with `/ka:commit` once `ka docs-check` passes.
   - Rewritten: the title, «Todas» and Clawd (now on «Claude esperando», `changed`). Added: «Máquina» opening its first window (stream-deck-plugin, `changed`) and the machine's link of the status route (server, `added`).
+
+- [ ] 8.6 After group 6g, run `/ka:update-docs` (the stream-deck-plugin standards: a key that opens a link the panel acts on; the web standards: `openFolder.ts`; the server standards: the status route's folders; the plugin's README) and `/ka:changelog` (the «Atajo» key; the status route's folders; the panel's folder link), and commit with `/ka:commit`.
 
 ## 9. Review loop
 <!-- ka-step: 6 -->
@@ -140,6 +166,9 @@ The owner tried the branch and asked for four changes (`ka review-rounds reset`)
 - [x] 9.6 Run `/ka:review-pr` in rounds on the budget the reset opened (its first round is a full review), until `ka review-rounds gate` passes and the pending suggestions have gone through `ka-evaluator`.
   - Round 1 (full, 0b8b18a): no finding; R1-04 resolved, R1-03 covered by the «Todas» press test; `ka pr-check` refused three requirements over 500 characters, fixed in 6f (b2189b1). Round 2 (incremental, b2189b1): no finding. `ka review-rounds gate`: passed on b2189b1; no suggestion pending for `ka-evaluator`.
 
+- [ ] 9.7 After group 6g, run `/opsx:verify` again and fix what it reports through the artifacts.
+- [ ] 9.8 Run `/ka:review-pr` in rounds on the budget the second reset opened (its first round is a full review), until `ka review-rounds gate` passes and the pending suggestions have gone through `ka-evaluator`.
+
 ## 10. Feature catalogue
 <!-- ka-step: 7 -->
 
@@ -151,6 +180,8 @@ The owner tried the branch and asked for four changes (`ka review-rounds reset`)
 
 - [x] 10.4 After group 6e, run `/ka:update-features stream-deck-titles-rotation-clawd` again (the `stream-deck-plugin` requirements modified and added, the `status-api` requirement added, after 6f), then `ka features-check --strict`, and commit with `/ka:commit`.
   - Rewritten: «Las máquinas y sus Claude» (status-api: the machine's link), «Cuatro teclas en la categoría «twb»», «La tecla de Claude» (Clawd, table of moods), «Una tecla de Claude por máquina o por espacio», «La tecla de límites», «Todas las cuentas por turno» (the press), «La tecla de una máquina» (the press), «El título de cada tecla» (anchor renamed to `a-key-leaves-its-label-to-the-owner-s-title`). Removed: «La tecla de Clawd». `ka features-check --strict`: 369 sections in sync, exit 0.
+
+- [ ] 10.5 After group 6g, run `/ka:update-features stream-deck-titles-rotation-clawd` again (the shortcut key, the actions in the category, the status route's folders, the panel's folder link), then `ka features-check --strict`, and commit with `/ka:commit`.
 
 ## 11. E2E pipeline
 <!-- ka-step: 8 -->
@@ -168,6 +199,7 @@ The owner tried the branch and asked for four changes (`ka review-rounds reset`)
   - Packed at c16bf13 (manifest 1.44.0.0, the version of the branch) and served on the owner's tailnet only, through the dev machine's preview tunnel; the checklist went to the owner in the chat.
 - [x] 12.4 Package the plugin of the new head and make it reachable from the owner's computer as in 12.2; list what to try on the Mac: the title with «Mostrar título» (the label gone, after a restart), a press on «Todas», a press on «Máquina», Clawd on «Claude esperando» in its three moods with the badge.
   - Packed at b5495ec and served at the same address as 12.2; the checklist went to the owner in the chat.
+- [ ] 12.5 Package the plugin of the new head and make it reachable from the owner's computer as in 12.2; list what to try on the Mac: an «Atajo» key on a folder (its space opened, then reused), a subfolder, a machine down.
 - [ ] 12.3 Ask the owner, with `AskUserQuestion`, who reviews the pull request, naming any before-human-review action that failed; wait for the approval or record that the owner takes it as good.
 
 ## 13. features-check before the archive

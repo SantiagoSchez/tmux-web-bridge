@@ -81,11 +81,24 @@ test("a connected machine carries the link of its first space's first window, in
   assert.equal('link' in status.machines[1], false);
 });
 
+test("every machine carries its folders of «Nuevo espacio», connected or not, with whether they have subfolders", () => {
+  const devBox = host('dev-box', []);
+  const mac = host('mac', [], { status: 'error', error: 'timeout' });
+  const folders = { 'dev-box': [{ name: 'shop', path: '~/shop' }, { name: 'work', path: '~/work', subfolders: true }], mac: [{ name: 'blog', path: '/srv/blog' }] };
+  const status = hubStatus([devBox, mac, host('linux-box', [])], [], NOW, new Map(), [], folders);
+  assert.deepEqual(status.machines[0].folders, [
+    { name: 'shop', path: '~/shop' },
+    { name: 'work', path: '~/work', subfolders: true },
+  ]);
+  assert.deepEqual(status.machines[1].folders, [{ name: 'blog', path: '/srv/blog' }]);
+  assert.deepEqual(status.machines[2].folders, []);
+});
+
 test('a machine the hub cannot reach is listed with its reason and no pane, even with sessions left in its snapshot', () => {
   const mac = host('mac', [space('shop', 1, [win('@1', 'a', [pane('%1', 'question')])])], { status: 'error', error: 'ssh: connect to host mac: Connection refused' });
   const connecting = host('dev-box', [space('shop', 1, [win('@1', 'a', [pane('%1', 'done')])])], { status: 'connecting' });
   const status = hubStatus([mac, connecting], [], NOW);
-  assert.deepEqual(status.machines[0], { id: 'mac', name: 'mac', status: 'error', error: 'ssh: connect to host mac: Connection refused', panes: [] });
+  assert.deepEqual(status.machines[0], { id: 'mac', name: 'mac', status: 'error', error: 'ssh: connect to host mac: Connection refused', panes: [], folders: [] });
   assert.deepEqual(status.machines[1].panes, []);
   assert.deepEqual(status.counts, { question: 0, attention: 0, done: 0, busy: 0 });
 });

@@ -3,6 +3,7 @@ import './attention';
 import { boot } from './auth';
 import { Root } from './components/App';
 import './launch';
+import './openFolder';
 import './panelBuild';
 import { resumePresence } from './presence';
 import { syncPushEndpoint } from './push';

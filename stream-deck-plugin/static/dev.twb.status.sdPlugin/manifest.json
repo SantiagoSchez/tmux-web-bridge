@@ -3,7 +3,7 @@
   "UUID": "dev.twb.status",
   "Name": "twb",
   "Author": "twb",
-  "Description": "El estado del hub de twb en las teclas: Claude esperando (con Clawd), tareas, límites y máquinas.",
+  "Description": "El estado del hub de twb en las teclas: Claude esperando (con Clawd), tareas, límites, máquinas y atajos a carpetas.",
   "Version": "0.0.0.0",
   "SDKVersion": 2,
   "CodePath": "bin/plugin.js",
@@ -50,6 +50,15 @@
       "Tooltip": "Una máquina: si está conectada y su carga. Pulsa para abrir su primera ventana.",
       "Icon": "imgs/action-machine",
       "PropertyInspectorPath": "ui/machine.html",
+      "Controllers": ["Keypad"],
+      "States": [{ "Image": "imgs/key" }]
+    },
+    {
+      "UUID": "dev.twb.status.shortcut",
+      "Name": "Atajo",
+      "Tooltip": "Una carpeta de «Nuevo espacio» de una máquina. Pulsa para abrir su espacio, o ir a él si ya está abierto.",
+      "Icon": "imgs/action-shortcut",
+      "PropertyInspectorPath": "ui/shortcut.html",
       "Controllers": ["Keypad"],
       "States": [{ "Image": "imgs/key" }]
     }

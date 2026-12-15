@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { HubStatus, StatusMachine, StatusPane, StatusPaneState } from '../../shared/types.js';
-import { ALL_ACCOUNTS, claudeView, CLAWD_FRAMES, FRAME_MS, COLORS, keyText, limitsView, machineView, nextRotation, ROTATE_MS, rotationTurn, START_ROTATION, tasksView, titleShown, waitingPanes, type KeyView } from './keys.js';
+import { ALL_ACCOUNTS, claudeView, CLAWD_FRAMES, FRAME_MS, COLORS, keyText, limitsView, machineView, nextRotation, shortcutLink, shortcutView, ROTATE_MS, rotationTurn, START_ROTATION, tasksView, titleShown, waitingPanes, type KeyView } from './keys.js';
 import type { PollView } from './poll.js';
 
 let seq = 0;
@@ -253,6 +253,61 @@ test('without a shown title every key keeps its own label', () => {
 });
 
 // When the hub cannot be read
+
+// Atajo
+
+const FOLDERS = [{ name: 'shop', path: '~/shop' }, { name: 'work', path: '~/work', subfolders: true as const }];
+const withFolders = (over: Partial<StatusMachine> = {}) => ok({ machines: [machine('dev-box', [], { name: 'Dev box', folders: FOLDERS, ...over })] });
+
+test("a shortcut key shows its folder's name and its machine's below", () => {
+  const v = shortcutView(withFolders(), { host: 'dev-box', folder: '~/shop' });
+  assert.equal(keyText(v), 'shop Dev box');
+  assert.equal(v.background, COLORS.rest);
+  assert.equal(shortcutLink(withFolders(), { host: 'dev-box', folder: '~/shop' }), '#/h/dev-box/open?folder=~%2Fshop');
+});
+
+test('a shortcut to a folder with subfolders shows and opens the subfolder, and asks for one while none is set', () => {
+  assert.equal(keyText(shortcutView(withFolders(), { host: 'dev-box', folder: '~/work', sub: 'api' })), 'api Dev box');
+  assert.equal(shortcutLink(withFolders(), { host: 'dev-box', folder: '~/work', sub: 'api' }), '#/h/dev-box/open?folder=~%2Fwork&sub=api');
+  assert.equal(keyText(shortcutView(withFolders(), { host: 'dev-box', folder: '~/work' })), 'work Escribe la subcarpeta');
+  assert.equal(shortcutLink(withFolders(), { host: 'dev-box', folder: '~/work' }), null);
+});
+
+test('a subfolder set on a folder without subfolders is ignored', () => {
+  assert.equal(keyText(shortcutView(withFolders(), { host: 'dev-box', folder: '~/shop', sub: 'api' })), 'shop Dev box');
+  assert.equal(shortcutLink(withFolders(), { host: 'dev-box', folder: '~/shop', sub: 'api' }), '#/h/dev-box/open?folder=~%2Fshop');
+});
+
+test('a shortcut whose machine went down turns red and opens nothing, and one connecting says so', () => {
+  const down = withFolders({ status: 'error' });
+  const v = shortcutView(down, { host: 'dev-box', folder: '~/shop' });
+  assert.equal(v.background, COLORS.down);
+  assert.equal(keyText(v), 'shop Sin conexión');
+  assert.equal(shortcutLink(down, { host: 'dev-box', folder: '~/shop' }), null);
+  const connecting = withFolders({ status: 'connecting' });
+  assert.equal(keyText(shortcutView(connecting, { host: 'dev-box', folder: '~/shop' })), 'shop Conectando…');
+  assert.equal(shortcutLink(connecting, { host: 'dev-box', folder: '~/shop' }), null);
+});
+
+test('a shortcut asks for its machine and its folder, and says when the hub no longer has either', () => {
+  assert.equal(keyText(shortcutView(withFolders(), {})), 'Elige una máquina');
+  assert.equal(keyText(shortcutView(withFolders(), { host: 'dev-box' })), 'Elige una carpeta');
+  assert.equal(keyText(shortcutView(withFolders(), { host: 'old-box', folder: '~/shop' })), 'shop Sin máquina');
+  assert.equal(keyText(shortcutView(withFolders(), { host: 'dev-box', folder: '~/old' })), 'old Sin carpeta');
+  assert.equal(shortcutLink(withFolders(), { host: 'old-box', folder: '~/shop' }), null);
+  assert.equal(shortcutLink(withFolders(), { host: 'dev-box', folder: '~/old' }), null);
+});
+
+test('a hub that gives no folders leaves the shortcut without its folder', () => {
+  const older = withFolders({ folders: undefined });
+  assert.equal(keyText(shortcutView(older, { host: 'dev-box', folder: '~/shop' })), 'shop Sin carpeta');
+  assert.equal(shortcutLink(older, { host: 'dev-box', folder: '~/shop' }), null);
+});
+
+test("a shortcut key with a shown title leaves out its folder's name and keeps its machine's", () => {
+  assert.equal(keyText(shortcutView(withFolders(), { host: 'dev-box', folder: '~/shop' }, true)), 'Dev box');
+  assert.equal(keyText(shortcutView(withFolders({ status: 'error' }), { host: 'dev-box', folder: '~/shop' }, true)), 'Sin conexión');
+});
 
 test('every key says why it shows no status', () => {
   const views: [PollView, string][] = [

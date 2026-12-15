@@ -21,3 +21,25 @@ The panel's web app manifest SHALL register the `web+twb` protocol, so that a br
 - **GIVEN** the app's window shows pane `%12` of window `@3` of `dev-box`
 - **WHEN** another program opens `web+twb://panel/`
 - **THEN** the window comes to the front and keeps showing that pane
+
+### Requirement: A panel link opens a folder's space
+
+A panel link `#/h/<machine>/open?folder=<path>`, with `sub=<name>` for a subfolder, SHALL open the space of that folder of «Nuevo espacio» on that machine, running the machine's command, or go to it when it is open, as «Nuevo espacio» does, waiting for the hub and the machine to answer. The list SHALL stay before it in the history, and going back SHALL NOT open the space again.
+
+#### Scenario: A folder's space opened from outside
+
+- **GIVEN** the panel, with `dev-box` connected and no space open for its folder `~/shop`
+- **WHEN** the link `https://<hub>/#/h/dev-box/open?folder=~%2Fshop` is opened
+- **THEN** the panel opens the space «shop» on `dev-box` running its command and shows it, and going back shows the list
+
+#### Scenario: The space is open already
+
+- **GIVEN** the panel, with the space «shop» of `~/shop` open on `dev-box`
+- **WHEN** the same link is opened
+- **THEN** the panel shows that space and opens no other
+
+#### Scenario: A folder that is not the machine's
+
+- **GIVEN** the panel, with `dev-box` connected and no folder `~/old` among its folders
+- **WHEN** the link of `~/old` on `dev-box` is opened
+- **THEN** the panel says that the folder is not among those of `dev-box` and stays on the list

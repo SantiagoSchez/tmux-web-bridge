@@ -313,9 +313,10 @@ La usa [`browser-extension/`](browser-extension/README.md). Todas con `Authoriza
           "state": "question", "since": 1797252280000, "link": "#/h/dev-box/w/3/p/12" }
       ],
       "load": { "cpu": 37, "mem": 75, "temp": 62, "disk": 90 },
-      "link": "#/h/dev-box/w/3"
+      "link": "#/h/dev-box/w/3",
+      "folders": [{ "name": "shop", "path": "~/shop" }, { "name": "work", "path": "~/work", "subfolders": true }]
     },
-    { "id": "mac", "name": "Mac", "status": "error", "error": "…", "panes": [] }
+    { "id": "mac", "name": "Mac", "status": "error", "error": "…", "panes": [], "folders": [] }
   ],
   "counts": { "question": 1, "attention": 0, "done": 0, "busy": 0 },
   "tasks": { "inbox": 2, "doing": 1 },
@@ -326,7 +327,7 @@ La usa [`browser-extension/`](browser-extension/README.md). Todas con `Authoriza
 }
 ```
 
-- `machines`: todas, en el orden del panel; `status` es `ok`, `connecting` o `error`. Solo una máquina conectada lista paneles. `link`, en una máquina conectada, abre la primera ventana de su primer espacio, en el orden del panel.
+- `machines`: todas, en el orden del panel; `status` es `ok`, `connecting` o `error`. Solo una máquina conectada lista paneles. `link`, en una máquina conectada, abre la primera ventana de su primer espacio, en el orden del panel. `folders` son sus carpetas de «Nuevo espacio», conectada o no; `subfolders` marca una carpeta con subcarpetas.
 - `panes`: los paneles con Claude Code que preguntan (`question`), piden atención (`attention`), han terminado sin verse (`done`) o trabajan (`busy`), primero los más urgentes. `since`, cuando se sabe, es desde cuándo tiene ese estado. `link` se añade a la dirección del panel para abrir ese panel.
 - `counts`: cuántos paneles hay en cada estado, de todas las máquinas juntas.
 - `tasks`: las tareas del tablero «Tareas» en Inbox y en Doing.

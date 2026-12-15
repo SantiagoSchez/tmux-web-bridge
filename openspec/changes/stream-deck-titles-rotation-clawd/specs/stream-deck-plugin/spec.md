@@ -1,5 +1,21 @@
 ## MODIFIED Requirements
 
+### Requirement: The plugin's actions are in the twb category
+
+The plugin SHALL offer five key actions under the category «twb» of the Stream Deck app: «Claude esperando», «Tareas», «Límites de Claude», «Máquina» and «Atajo». Each one SHALL be placeable on any number of keys, each key with its own settings.
+
+#### Scenario: Placing two machine keys
+
+- **GIVEN** the plugin is installed
+- **WHEN** the owner drags «Máquina» from the category «twb» onto two keys and picks `dev-box` on one and `mac` on the other
+- **THEN** each key shows its own machine
+
+#### Scenario: Placing a shortcut key
+
+- **GIVEN** the plugin is installed
+- **WHEN** the owner opens the category «twb»
+- **THEN** it offers «Atajo» beside the other four actions
+
 ### Requirement: The Claude key shows the panes that wait for the owner
 
 A «Claude esperando» key SHALL show Clawd, Claude Code's mascot, animated while on screen, asking the hub nothing beyond the plugin's one request a second. While panes wait (question, attention or done), Clawd SHALL call over the most urgent state's colour, with their count in a badge and the most urgent pane's window name. Otherwise Clawd SHALL work while one of its panes is busy and sleep if none is, with no count and no window name.
@@ -84,6 +100,40 @@ A «Máquina» key SHALL show the name of the machine chosen in its settings (le
 
 ## ADDED Requirements
 
+### Requirement: The shortcut key opens a folder's space
+
+An «Atajo» key SHALL take a machine and one of its folders of «Nuevo espacio» from its settings, with a subfolder's name for a folder with subfolders, and SHALL show the folder's name and the machine's. A press SHALL open the panel link of that folder, which opens its space; while the machine is not connected or the folder is not among its folders, the key SHALL say so and a press SHALL show the alert mark.
+
+#### Scenario: Picking the folder
+
+- **GIVEN** the hub's latest answer gives `dev-box` the folders «shop» (`~/shop`) and «blog» (`~/blog`)
+- **WHEN** the owner picks `dev-box` in the settings of an «Atajo» key
+- **THEN** the folder list offers «shop» and «blog»
+
+#### Scenario: A press opens the folder
+
+- **GIVEN** an «Atajo» key set to `dev-box` and `~/shop`, and `dev-box` connected
+- **WHEN** the owner presses it
+- **THEN** the key shows «shop» and `dev-box`, and the panel opens `https://<hub>/#/h/dev-box/open?folder=~%2Fshop`
+
+#### Scenario: A subfolder
+
+- **GIVEN** an «Atajo» key set to `dev-box`, the folder with subfolders `~/work` and the subfolder «api»
+- **WHEN** the owner presses it
+- **THEN** the key shows «api», and the panel opens the link of `~/work` with the subfolder «api»
+
+#### Scenario: A machine that went down
+
+- **GIVEN** an «Atajo» key set to `mac` and `~/shop`, and `mac` with status `error`
+- **WHEN** the owner presses it
+- **THEN** the key is red and says «Sin conexión», and the press shows the alert mark
+
+#### Scenario: A folder removed from the machine
+
+- **GIVEN** an «Atajo» key set to `dev-box` and `~/old`, which is no longer among the folders of `dev-box`
+- **WHEN** the key shows the status, and the owner presses it
+- **THEN** the key says «Sin carpeta», and the press shows the alert mark
+
 ### Requirement: A press on the machine key opens its first window
 
 A press on a «Máquina» key SHALL open the first window of the machine's first space, in the panel's order, as the hub's status gives it, and the panel's home when the hub gives no such window.
@@ -102,7 +152,7 @@ A press on a «Máquina» key SHALL open the first window of the machine's first
 
 ### Requirement: A key leaves its label to the owner's title
 
-The owner's title SHALL be drawn only by the Stream Deck app, as the owner styles it, and shown by default. While a key's title is not blank and «Mostrar título» is on, the key SHALL leave out its own label (the machine's name, «Tareas», a single account's alias) and keep its values. Otherwise the key SHALL show its label.
+The owner's title SHALL be drawn only by the Stream Deck app, as the owner styles it, and shown by default. While a key's title is not blank and «Mostrar título» is on, the key SHALL leave out its own label (the machine's name, «Tareas», a single account's alias, a shortcut's folder) and keep its values. Otherwise the key SHALL show its label.
 
 #### Scenario: A machine key renamed
 

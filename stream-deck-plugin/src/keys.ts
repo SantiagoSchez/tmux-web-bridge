@@ -1,6 +1,7 @@
 import { limitLevel } from '../../shared/limits.js';
+import { folderHref } from '../../shared/panel-links.js';
 import { HIGH } from '../../shared/machine-stats.js';
-import type { StatusLimit, StatusLoad, StatusPane } from '../../shared/types.js';
+import type { StatusFolder, StatusLimit, StatusLoad, StatusMachine, StatusPane } from '../../shared/types.js';
 import { PRIO } from '../../shared/window-details.js';
 import type { PluginStatus, PollView } from './poll.js';
 
@@ -227,4 +228,52 @@ export function machineView(view: PollView, s: MachineSettings, titled = false):
   const second = s.second ?? 'mem';
   if (second !== 'none' && second !== metrics[0]) metrics.push(second);
   return rest(...label(titled, m.name), ...metrics.map((x) => metricLine(x, m.load)));
+}
+
+// Atajo
+
+export interface ShortcutSettings {
+  /** The machine's id. */
+  host?: string;
+  /** One of its folders of «Nuevo espacio» (its path). */
+  folder?: string;
+  /** A subfolder's name, for a folder with subfolders. */
+  sub?: string;
+}
+
+/** The last part of a path, as a folder the hub no longer gives is named. */
+const baseName = (path: string): string => path.replace(/\/+$/, '').split('/').pop() || path;
+
+/** The key's machine and folder, as the hub gives them now, and the subfolder that applies. */
+function shortcutTarget(status: PluginStatus, s: ShortcutSettings): { machine?: StatusMachine; folder?: StatusFolder; sub?: string } {
+  const machine = status.machines.find((m) => m.id === s.host);
+  const folder = machine?.folders?.find((f) => f.path === s.folder);
+  return { machine, folder, sub: folder?.subfolders ? s.sub?.trim() || undefined : undefined };
+}
+
+/**
+ * The folder's name (its subfolder's, when it has one) and the machine's below, or what keeps the
+ * key from opening it: a machine down or connecting, gone from the hub, a folder gone from its
+ * list (or a hub that gives none), a folder with subfolders with no subfolder set.
+ */
+export function shortcutView(view: PollView, s: ShortcutSettings, titled = false): KeyView {
+  if (view.kind !== 'ok') return noStatus(view)!;
+  if (!s.host) return rest(line('Elige una máquina', 'small', COLORS.dim));
+  if (!s.folder) return rest(line('Elige una carpeta', 'small', COLORS.dim));
+  const { machine, folder, sub } = shortcutTarget(view.status, s);
+  const name = (color: string = COLORS.text): KeyLine[] => (titled ? [] : [line(sub ?? folder?.name ?? baseName(s.folder!), 'medium', color)]);
+  if (!machine) return rest(...name(), line('Sin máquina', 'small', COLORS.high));
+  if (!folder) return rest(...name(), line('Sin carpeta', 'small', COLORS.high));
+  if (folder.subfolders && !sub) return rest(...name(), line('Escribe la subcarpeta', 'small', COLORS.mid));
+  if (machine.status === 'error') return { background: COLORS.down, lines: [...name(COLORS.ink), line('Sin conexión', 'small', COLORS.ink)] };
+  if (machine.status !== 'ok') return rest(...name(), line('Conectando…', 'small', COLORS.dim));
+  return rest(...name(), line(machine.name, 'small', COLORS.dim));
+}
+
+/** The panel link a press on a shortcut key opens, or null while the key shows why it cannot. */
+export function shortcutLink(view: PollView, s: ShortcutSettings): string | null {
+  if (view.kind !== 'ok' || !s.host) return null;
+  const { machine, folder, sub } = shortcutTarget(view.status, s);
+  if (machine?.status !== 'ok' || !folder || (folder.subfolders && !sub)) return null;
+  return folderHref(machine.id, folder.path, sub);
 }
