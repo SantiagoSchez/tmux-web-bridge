@@ -71,7 +71,7 @@
 ## 11. Review loop
 <!-- ka-step: 6 -->
 
-- [ ] 11.1 Run `/opsx:verify` and fix what it reports through the artifacts
+- [x] 11.1 Run `/opsx:verify` and fix what it reports through the artifacts
 - [ ] 11.2 Run `/ka:adversarial-review open-folder-on-panel-machine`: it applies because the change has a spec delta. Record its round with `ka review-rounds record <file> --source pre-pr`, ask its QUESTION findings, and fix its CRITICAL and REQUIRED findings through the artifacts, `/opsx:apply`, `/opsx:verify` and `/ka:commit`
 - [ ] 11.3 Open the pull request with `/ka:commit --pr`
 - [ ] 11.4 Run `/ka:review-pr` in rounds as the bounded review loop says; tick only once `ka review-rounds gate` passes and the pending suggestions have gone through `ka-evaluator`
