@@ -57,19 +57,23 @@
   - At 4522a9f, recorded as round 1 (pre-pr): no CRITICAL, REQUIRED or QUESTION finding. R1-01 (SUGGESTION, ux: a new window in an open space does not unfold that space in the list, unlike `openWorktree`) and R1-02 (NITPICK: `ProjectDialog`'s JSDoc still says the space is reused) wait for the evaluator with the pull request review's suggestions.
 - [x] 6.3 Open the pull request with `/ka:commit --pr`.
   - PR #196: https://github.com/SantiagoSchez/tmux-web-bridge/pull/196
-- [ ] 6.4 Run `/ka:review-pr` in rounds as the bounded review loop says, until `ka review-rounds gate` passes and the pending suggestions have gone through `ka-evaluator`.
+- [x] 6.4 Run `/ka:review-pr` in rounds as the bounded review loop says, until `ka review-rounds gate` passes and the pending suggestions have gone through `ka-evaluator`.
+  - Round 1 (full) at e67616c: approved, no CRITICAL, REQUIRED or QUESTION finding; R1-01 and R1-02 of the pre-pr round still open. `ka review-rounds gate`: passed on e67616c. `ka-evaluator` scored R1-01 at 5 (listed in the pull request's final comment); R1-02 is a nitpick, dropped.
 
 ## 7. Feature catalogue
 <!-- ka-step: 7 -->
 
-- [ ] 7.1 Run `/ka:update-features new-window-in-open-space`: the new requirement of `new-space-dialog`.
-- [ ] 7.2 Run `ka features-check --strict`; verify the exit code is 0.
-- [ ] 7.3 Commit it with `/ka:commit`.
+- [x] 7.1 Run `/ka:update-features new-window-in-open-space`: the new requirement of `new-space-dialog`.
+  - `docs/FEATURES.md`: «Una carpeta con su espacio abierto se abre en una ventana nueva», at the end of the area «Diálogo de «Nuevo espacio»».
+- [x] 7.2 Run `ka features-check --strict`; verify the exit code is 0.
+  - In sync, 366 sections, exit 0.
+- [x] 7.3 Commit it with `/ka:commit`.
 
 ## 8. E2E pipeline
 <!-- ka-step: 8 -->
 
-- [ ] 8.1 The project has no E2E suite; this step does not apply. Record that here.
+- [x] 8.1 The project has no E2E suite; this step does not apply. Record that here.
+  - `ka scope`: «the project has no E2E suite».
 
 ## 9. Human review
 <!-- ka-step: 9 -->

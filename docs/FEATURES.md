@@ -1750,6 +1750,11 @@ Con «Incluir todas sus subcarpetas» marcado, «Abrir esta» añade la carpeta 
 
 «Nueva aquí…», en «Otra carpeta», pide el nombre de una carpeta nueva dentro de la que se está viendo; «Crear y abrir» la crea, abre un espacio en ella y la deja entre las carpetas de la máquina, como hacía antes «Nueva carpeta». «Atrás» en ese paso vuelve a «Otra carpeta» en la misma carpeta, no a la lista.
 
+### Una carpeta con su espacio abierto se abre en una ventana nueva
+<!-- capability: new-space-dialog; requirement: a-folder-whose-space-is-open-opens-in-a-new-window-of-that-space -->
+
+Cada carpeta tiene un único espacio, que se llama como ella. Si al abrir una carpeta desde «Nuevo espacio» la máquina ya tiene abierto un espacio con ese nombre, no se crea otro: se abre una ventana nueva en ese espacio, en la carpeta y con el comando de la máquina (Claude), y el panel muestra esa ventana. Así, elegir «shop» con el espacio «shop» abierto deja ese espacio con una ventana más donde arranca otro Claude. Pasa igual al elegir la carpeta de la lista (en un repo de git, cuando Claude arranca en la propia carpeta), con «Abrir esta» y con «Nueva aquí…» sobre un nombre cuyo espacio ya está abierto. Si no hay ningún espacio con ese nombre, se crea como siempre.
+
 ## Carpeta del panel
 
 ### Un panel con Claude Code toma la carpeta de Claude

@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "pr": null,
+  "pr": 196,
   "budget": {
     "maxRounds": 3,
     "extensions": [],
@@ -22,40 +22,56 @@
         "question": 0,
         "nitpick": 1
       }
+    },
+    {
+      "n": 2,
+      "budgetRound": 1,
+      "mode": "full",
+      "sha": "e67616c5263413e7d81c792f0c8023664e797348",
+      "counted": true,
+      "source": "review-pr",
+      "at": "2026-12-15T12:30:40.349Z",
+      "counts": {
+        "critical": 0,
+        "required": 0,
+        "suggestion": 1,
+        "question": 0,
+        "nitpick": 1
+      }
     }
   ],
   "findings": [
     {
+      "line": 360,
+      "category": "ux",
       "id": "R1-01",
       "severity": "SUGGESTION",
       "path": "web/src/components/Dialogs.tsx",
       "symbol": "ProjectDialog.run",
-      "line": 360,
       "title": "A new window in an open space no longer unfolds that space and its machine in the list, unlike openWorktree from the same dialog",
       "origin": "introduced",
-      "category": "ux",
       "round": 1,
       "sha": "4522a9f98b80ca8b573b181687993c5695ae494d",
       "state": "open",
       "fixedIn": null,
       "reopened": 0,
       "reason": null,
-      "score": null,
-      "scoreReason": null,
+      "score": 5,
+      "scoreReason": "The reviewer is right: openNewWindow (web/src/menus.ts:87-89) never calls unfold, whereas the old openSessionWhenReady path and openWorktree's openWindowWhenReady did. But the effect is minor and cosmetic (the window still opens, and only a folded space stays folded in the list), and the fix is a few lines (return `session` and call openWindowWhenReady), so it fits better in this PR's final comment or a quick fix now than in a work item of its own.",
       "followUp": null
     },
     {
+      "line": 312,
+      "category": "artifacts",
       "id": "R1-02",
       "severity": "NITPICK",
       "path": "web/src/components/Dialogs.tsx",
       "symbol": "ProjectDialog",
-      "line": 312,
       "title": "ProjectDialog's JSDoc still says an open space of that name is reused, with no mention of the new window",
       "origin": "introduced",
-      "category": "artifacts",
       "round": 1,
       "sha": "4522a9f98b80ca8b573b181687993c5695ae494d",
-      "state": "open",
+      "state": "dropped",
       "fixedIn": null,
       "reopened": 0,
       "reason": null,
