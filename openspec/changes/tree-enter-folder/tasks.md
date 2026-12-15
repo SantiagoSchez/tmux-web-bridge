@@ -31,15 +31,18 @@
 ## 5. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
 
-- [ ] 5.1 Run `pnpm --filter server test`, `pnpm --filter server typecheck` and `pnpm --filter web typecheck`; verify they pass.
-- [ ] 5.2 Run `ka features-check`, `ka docs-check` and `pnpm boundaries`; verify they pass, and report any that `ka scope` says does not apply.
+- [x] 5.1 Run `pnpm --filter server test`, `pnpm --filter server typecheck` and `pnpm --filter web typecheck`; verify they pass.
+  - 1052 pass, 0 fail; both typechecks with 0 errors.
+- [x] 5.2 Run `ka features-check`, `ka docs-check` and `pnpm boundaries`; verify they pass, and report any that `ka scope` says does not apply.
+  - All three apply and pass; features-check lists the added requirement as pending until step 7.
 
 ## 6. Documentation and changelog
 <!-- ka-step: 5 -->
 
-- [ ] 6.1 Run `/ka:update-docs` to confirm the standards match the branch (the project tree line was updated in 4.3).
-- [ ] 6.2 Add the changelog entry with `/ka:changelog` (a flow visible to the owner), referring to Issue #200.
-- [ ] 6.3 Commit the group with `/ka:commit` once `ka docs-check` passes.
+- [x] 6.1 Run `/ka:update-docs` to confirm the standards match the branch (the project tree line was updated in 4.3).
+  - No other document describes the tree's rows or the folder shown; no stale reference to `chain` or `isAbove` left.
+- [x] 6.2 Add the changelog entry with `/ka:changelog` (a flow visible to the owner), referring to Issue #200.
+- [x] 6.3 Commit the group with `/ka:commit` once `ka docs-check` passes.
 
 ## 7. Review loop
 <!-- ka-step: 6 -->
