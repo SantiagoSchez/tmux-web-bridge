@@ -78,13 +78,16 @@
 ## 9. Human review
 <!-- ka-step: 9 -->
 
-- [ ] 9.1 Run the before-human-review action `Deploy the branch on the hub` (`ka scope` says whether it applies).
-- [ ] 9.2 Ask the owner, with `AskUserQuestion`, who reviews the pull request, naming any before-human-review action that failed; wait for the approval or record that the owner takes it as good.
+- [x] 9.1 Run the before-human-review action `Deploy the branch on the hub` (`ka scope` says whether it applies).
+  - at ebd801b: deployed on the owner's yes, `deploy` run 49544122954 of the branch succeeded (the hub ran the trial of `feature/193-stream-deck-titulos-propios-rotacion-de-cuentas` before, from run 49542255491; the owner chose to replace it).
+- [x] 9.2 Ask the owner, with `AskUserQuestion`, who reviews the pull request, naming any before-human-review action that failed; wait for the approval or record that the owner takes it as good.
+  - The owner tried the branch on the hub and approved it: «Ya la he probado, funciona bien» (no before-human-review action failed).
 
 ## 10. features-check before the archive
 <!-- ka-step: 10 -->
 
-- [ ] 10.1 Run `ka features-check --strict` as the last task before `/opsx:archive`; verify the exit code is 0.
+- [x] 10.1 Run `ka features-check --strict` as the last task before `/opsx:archive`; verify the exit code is 0.
+  - In sync, 366 sections, exit 0.
 
 ## Workflow follow-up
 
