@@ -1135,7 +1135,8 @@ export type ActionOp =
   | { op: 'listProjects' }
   /**
    * Opens a space in an added folder (its path), or in `sub`, a folder inside one with
-   * subfolders, created first with `create`. An open space of that name is reused.
+   * subfolders, created first with `create`. An open space of that name gets a new window
+   * there instead: answered `{ session }` for a new space, `{ window, pane }` for that window.
    */
   | { op: 'openProject'; folder: string; sub?: string; create?: boolean; skipPermissions?: boolean }
   /**
