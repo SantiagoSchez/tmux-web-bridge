@@ -126,6 +126,17 @@ The owner asked, after trying the branch, for a shortcut key that opens a folder
 - [x] 6h.1 Fix R7-01 of the review on the second budget (round 1): in `keys.test.ts` and `choices.test.ts`, write failing tests for «A folder added twice» (both entries of `~/work` offered with different values; each key shows and opens its own) and «A subfolder name the panel would refuse»; then add `folderKey`, match it in `shortcutTarget` and `folderChoices`, refuse the subfolder with `folderNameProblem`, use `baseName` of `shared/folders.ts` (R7-02), and move the «When the hub cannot be read» heading back above its tests (R7-03). Run the plugin's tests and typecheck, and commit with `/ka:commit`.
   - Seen failing (5 tests), then 93 pass; typecheck clean; `pnpm boundaries` no violations; package validated. The catalogue's table and the plugin's README gain «Subcarpeta no válida».
 
+## 6i. The settings kept across a reinstall
+
+The owner asked that the hub's address and the token survive a reinstall of the plugin (`ka review-rounds reset`). D9 and the `stream-deck-plugin` delta say what it does.
+
+- [x] 6i.1 Review the tests of the modules this group touches: `stream-deck-plugin/src/hub.ts` (its tests in `actions.test.ts`), `plugin.ts` (no test: the SDK's entry point). One line per module.
+  - `hub.ts`: tests up to date (`actions.test.ts` still drives `Hub.configure`, unchanged). `plugin.ts`: no test, the SDK's entry point; its decision lives in `saved-settings.ts` (`startSettings`), tested. New `saved-settings.test.ts` in this change.
+- [x] 6i.2 In `src/saved-settings.test.ts`, write failing tests against a temporary folder: the file's place per platform (`settingsFile`), a round trip of `writeSaved` and `readSaved` keeping only `hubUrl`, `token` and `openIn`, the file's mode `0600` and its folder's `0700`, an unreadable or broken file read as none, and `startSettings` (a reinstall takes the file's settings and asks to restore them; global settings with an address or a token win; no file keeps the global settings; both fields emptied stay empty). Then write `src/saved-settings.ts`, and wire it in `plugin.ts` (read and decide at start, `setGlobalSettings` when restoring, write at start and on each `onDidReceiveGlobalSettings`, a failed write logged). Verify they pass.
+  - Seen failing (module missing), then 8 pass; a mutation of `startSettings` (the file always wins) fails one. The SDK's listener does not get the answer to `getGlobalSettings()` (it carries an `id`), so the empty settings of a reinstall never reach the file first (noted in D9).
+- [x] 6i.3 Run the plugin's tests and typecheck, `pnpm boundaries` and `pnpm --filter stream-deck-plugin package`; commit the group with `/ka:commit`.
+  - stream-deck-plugin 101 pass, typecheck clean; `pnpm boundaries` no violations (312 modules); package validated.
+
 ## 7. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
 
@@ -156,6 +167,8 @@ The owner asked, after trying the branch, for a shortcut key that opens a folder
 - [x] 8.6 After group 6g, run `/ka:update-docs` (the stream-deck-plugin standards: a key that opens a link the panel acts on; the web standards: `openFolder.ts`; the server standards: the status route's folders; the plugin's README) and `/ka:changelog` (the «Atajo» key; the status route's folders; the panel's folder link), and commit with `/ka:commit`.
   - `docs/dev-standards/stream-deck-plugin-standards.md`: a key that makes something happen opens a panel link and checks first what the panel would refuse; a picker that depends on another; `folders` beside `link`. `docs/dev-standards/web-standards.md`: an action link is not a route (`openFolder.ts`). `docs/dev-standards/server-standards.md`: where a machine's folders come from. `stream-deck-plugin/README.md` and the root `README.md`: the «Atajo» key. Changelog: 130438966 (stream-deck-plugin, the key), 130439012 (server, the folders), 130439057 (web, the folder link).
 
+- [ ] 8.7 After group 6i, run `/ka:update-docs` (the stream-deck-plugin standards: where the global settings are kept; the plugin's README: a reinstall keeps the hub) and `/ka:changelog` (the settings kept across a reinstall), and commit with `/ka:commit`.
+
 ## 9. Review loop
 <!-- ka-step: 6 -->
 
@@ -178,6 +191,9 @@ The owner asked, after trying the branch, for a shortcut key that opens a folder
 - [x] 9.8 Run `/ka:review-pr` in rounds on the budget the second reset opened (its first round is a full review), until `ka review-rounds gate` passes and the pending suggestions have gone through `ka-evaluator`.
   - Round 1 (full, 60c6bc6): R7-01 REQUIRED, R7-02 SUGGESTION, R7-03 NITPICK; fixed in 6h. Round 2 (incremental, bba0aa8): the three resolved, one process nitpick (fixed in the task list). `ka review-rounds gate` passed on bba0aa8; no suggestion pending for `ka-evaluator`.
 
+- [ ] 9.9 After group 6i, run `/opsx:verify` again and fix what it reports through the artifacts.
+- [ ] 9.10 Run `/ka:review-pr` in rounds on the budget the third reset opened (its first round is a full review), until `ka review-rounds gate` passes and the pending suggestions have gone through `ka-evaluator`.
+
 ## 10. Feature catalogue
 <!-- ka-step: 7 -->
 
@@ -192,6 +208,8 @@ The owner asked, after trying the branch, for a shortcut key that opens a folder
 
 - [x] 10.5 After group 6g, run `/ka:update-features stream-deck-titles-rotation-clawd` again (the shortcut key, the actions in the category, the status route's folders, the panel's folder link), then `ka features-check --strict`, and commit with `/ka:commit`.
   - Done before the review of 9.8, so that it reads the catalogue. Written: «Cinco teclas en la categoría «twb»» (rewritten), «Atajo a una carpeta» (new, with a table of its states), «El título de cada tecla» (the shortcut's line), «Las carpetas de cada máquina» (new, status-api), «Un enlace que abre el espacio de una carpeta» (new, app-launch). `ka features-check --strict`: 374 sections in sync.
+
+- [ ] 10.6 After group 6i, run `/ka:update-features stream-deck-titles-rotation-clawd` again (the settings kept across a reinstall), then `ka features-check --strict`, and commit with `/ka:commit`.
 
 ## 11. E2E pipeline
 <!-- ka-step: 8 -->
@@ -212,6 +230,7 @@ The owner asked, after trying the branch, for a shortcut key that opens a folder
   - Packed at b5495ec and served at the same address as 12.2; the checklist went to the owner in the chat.
 - [x] 12.5 Package the plugin of the new head and make it reachable from the owner's computer as in 12.2; list what to try on the Mac: an «Atajo» key on a folder (its space opened, then reused), a subfolder, a machine down.
   - at bba0aa8: packaged and served at the same address as 12.2 (123232 bytes, with `ui/shortcut.html` and `imgs/action-shortcut.svg`).
+- [ ] 12.6 Package the plugin of the new head and make it reachable as in 12.2; the owner tries a reinstall on the Mac (uninstall, install, the hub kept).
 - [ ] 12.3 Ask the owner, with `AskUserQuestion`, who reviews the pull request, naming any before-human-review action that failed; wait for the approval or record that the owner takes it as good.
 
 ## 13. features-check before the archive

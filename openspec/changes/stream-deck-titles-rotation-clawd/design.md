@@ -78,6 +78,14 @@ Alternative: a write token for the plugin, which would open the space itself. Re
 
 Alternative: the folder typed as a path. Refused with the owner: a typo shows only at the press, and the panel would have to add the folder to the machine's list.
 
+### D9. The global settings are kept in a file of the owner's folder too
+
+Uninstalling a plugin deletes its global settings in the Stream Deck app, so a reinstall asked for the hub's address and the token again. `src/saved-settings.ts` keeps a copy in `twb/stream-deck.json` under the operating system's per-user application data folder (`~/Library/Application Support` on macOS, `%APPDATA%` on Windows, `$XDG_CONFIG_HOME` or `~/.config` elsewhere): `hubUrl`, `token` and `openIn`, nothing else. It is written with mode `0600` in a folder of mode `0700`, through a temporary file renamed over it, so a crash never leaves half a file. Each time the plugin receives its global settings, and once at start, it writes them when they differ from the file. The SDK's listener of `onDidReceiveGlobalSettings` does not receive the answer to `getGlobalSettings()` (it carries an `id`), so the empty settings a reinstall starts with never reach the file before `startSettings` reads it.
+
+At start (`plugin.ts`), `startSettings(global, saved)` decides: global settings with neither an address nor a token, and a file that has one, mean a reinstall; the plugin then takes the file's settings and writes them back into its global settings (`setGlobalSettings`), so every key's settings page shows them. Any other case keeps the global settings, which are the owner's latest edit. Clearing both fields in a settings page clears the file too, so the owner can forget the hub. A file that cannot be read or parsed counts as none; a failed write is logged and changes nothing else.
+
+Alternative: the token in the macOS Keychain. Refused with the owner: it works only on the Mac, and macOS may ask for permission to read it; the Stream Deck app keeps the same token in plain text in its own settings anyway.
+
 ## Flow
 
 ```mermaid
@@ -107,6 +115,7 @@ With «Navegador», the plugin opens `https://<hub>/#/tasks` as today and the re
 - [The first `web+twb:` link asks for permission] → Chromium asks once whether the app may open these links; the README says to allow it and remember the choice.
 - [`setImage` four times a second for each «Claude esperando» key] → only while it is on screen, and only images, no request.
 - [Clawd is Anthropic's mascot] → the key draws an original pixel-art rendering of it, with no asset copied.
+- [The token sits in a file of the owner's folder] → readable only by the owner (`0600`), as the Stream Deck app already keeps it in its settings; it only reads the status.
 - [Any page can link to the panel's folder link] → opening it does what «Nuevo espacio» does with one of the machine's own folders and types nothing but the machine's command; the panel needs the owner's session, and `openProject` refuses any other folder.
 - [The status route lists folder names and paths to whoever holds the read-only token] → the token already lists every pane's machine, space and window; the folders' names and paths are of the same kind.
 

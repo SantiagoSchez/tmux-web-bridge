@@ -100,6 +100,28 @@ A «Máquina» key SHALL show the name of the machine chosen in its settings (le
 
 ## ADDED Requirements
 
+### Requirement: The hub's settings survive a reinstall of the plugin
+
+The plugin SHALL keep the hub's address, the status token and «Abrir en» in a file of the owner's application data folder, readable only by the owner, each time they change. When it starts with neither an address nor a token in its global settings and the file holds them, it SHALL take them from the file and put them back in its global settings.
+
+#### Scenario: Reinstalling the plugin
+
+- **GIVEN** the owner set the hub's address, the token and «Abrir en: App instalada», then uninstalled the plugin
+- **WHEN** the owner installs it again and places a «Tareas» key
+- **THEN** the key shows what the hub answers, and its settings page shows the same address and «App instalada»
+
+#### Scenario: Changing the hub
+
+- **GIVEN** the plugin set to one hub, with the file holding it
+- **WHEN** the owner enters another address in a key's settings and reinstalls the plugin
+- **THEN** the plugin uses the new address
+
+#### Scenario: Forgetting the hub
+
+- **GIVEN** the plugin set to a hub
+- **WHEN** the owner empties the address and the token, and reinstalls the plugin
+- **THEN** the keys ask for the hub
+
 ### Requirement: The shortcut key opens a folder's space
 
 An «Atajo» key SHALL take a machine and one of its folders of «Nuevo espacio» from its settings, told apart from the same path added with subfolders, with a subfolder's name for a folder with subfolders, and SHALL show the folder's name and the machine's. A press SHALL open the panel link of that folder, which opens its space; while the machine is not connected or the folder is not among its folders, the key SHALL say so and a press SHALL show the alert mark.

@@ -14,6 +14,11 @@
         "reason": "El dueño añade a esta PR una tecla «Atajo»: máquina + carpeta de «Nuevo espacio»; al pulsarla, el panel abre el espacio de esa carpeta o va al que ya está abierto. La ruta de estado da las carpetas de cada máquina y el panel acepta un enlace que abre una carpeta.",
         "at": "2026-12-15T12:57:16.440Z",
         "afterRound": 6
+      },
+      {
+        "reason": "El dueño añade a esta PR que la dirección del hub, el token y «Abrir en» se guarden en un fichero de su carpeta de usuario y se recuperen al reinstalar el plugin.",
+        "at": "2026-12-15T16:40:03.111Z",
+        "afterRound": 8
       }
     ]
   },
@@ -358,14 +363,14 @@
       "followUp": null
     },
     {
+      "line": 134,
+      "category": "process",
       "id": "R8-01",
       "severity": "NITPICK",
       "path": "openspec/changes/stream-deck-titles-rotation-clawd/tasks.md",
       "symbol": null,
-      "line": 134,
       "title": "Task 6g.8 cites R1-01 and R1-03 instead of the registry's R7-01 and R7-03, and sits inside group 7 instead of a fix group of its own",
       "origin": "introduced",
-      "category": "process",
       "round": 8,
       "sha": "bba0aa8e5afce9f90bbc0a9280787d7496d491b6",
       "state": "open",
