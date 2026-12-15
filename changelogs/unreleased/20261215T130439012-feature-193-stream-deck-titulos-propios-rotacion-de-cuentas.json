@@ -1,8 +1,0 @@
-{
-  "type": "added",
-  "scope": "server",
-  "description": "Añadidas a cada máquina de la ruta de estado (GET /api/status) sus carpetas de «Nuevo espacio», con su nombre, su ruta y si tienen subcarpetas",
-  "pr": "194",
-  "issue": "193",
-  "breaking": false
-}

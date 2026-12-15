@@ -4,6 +4,30 @@ Todos los cambios relevantes del proyecto, del más reciente al más antiguo. La
 
 No edites este fichero a mano: cada cambio registra una entrada con `ka changelog add` (la skill `/ka:changelog`), y `/ka:release` compila las entradas pendientes en una sección nueva.
 
+## 1.45.0 - 2026-12-15
+
+### Añadido
+
+- «Abrir carpeta» del visor abre la carpeta del fichero en el ordenador desde el que usas el panel, si su navegador tiene la extensión de twb activada para esa máquina en ⚙️ Ajustes › Extensión: en macOS, Finder con el fichero seleccionado. Lo busca bajo tu home si estaba bajo el de su máquina, y avisa si no está en ese ordenador o si macOS no deja verlo al navegador. Sin la extensión, en el móvil por ejemplo, la abre en la máquina del fichero como antes. Tras actualizar el kit, recarga la extensión una vez en chrome://extensions: pide dos permisos nuevos.
+- En el árbol «Archivos», una fila «..» lo muestra desde la carpeta superior, hasta /, y un botón de la cabecera vuelve a la carpeta del proyecto tal como la dejaste. «Nuevo fichero» crea el fichero en la carpeta que muestra el árbol.
+- Tocar el nombre de una carpeta del árbol «Archivos» entra en ella, con lo que tenías desplegado dentro; la flecha y el icono la despliegan o la pliegan en su sitio, como en la vista de lista del Finder de macOS.
+- Tecla «Atajo» del plugin de Stream Deck: muestra una carpeta de «Nuevo espacio» de una máquina y, al pulsarla, el panel abre el espacio de esa carpeta o va a él si ya está abierto.
+- Opción «Todas» en la tecla de límites de Claude del plugin de Stream Deck: enseña cada cuenta por turno, con su uso de 5 h y semanal, y una pulsación pasa a la siguiente.
+- Ajuste «Abrir en» de las teclas de Stream Deck: con «App instalada», una pulsación abre el panel en la app instalada con Chrome, Edge o Brave, en la ventana que ya está abierta, sea cual sea el navegador por defecto.
+- El plugin de Stream Deck recuerda la dirección del servidor central, el token y «Abrir en» al reinstalarlo.
+- El título que pones a una tecla en la app de Stream Deck, con «Mostrar título» activado, sustituye a su rótulo, con la letra, el color y la posición que elijas.
+- La ruta de estado del servidor central da también, para cada máquina, sus carpetas de «Nuevo espacio» y el enlace a la primera ventana de su primer espacio.
+
+### Cambiado
+
+- La tecla «Claude esperando» de Stream Deck enseña a Clawd, la mascota de Claude Code, animado: te llama sobre el color del más urgente, con cuántos paneles esperan y el nombre de su ventana; trabaja mientras algún Claude está ocupado y duerme si no hay nada.
+- La tecla «Máquina» de Stream Deck abre la primera ventana del primer espacio de esa máquina, en lugar del inicio del panel.
+- La app instalada del panel recibe los enlaces que abre el plugin de Stream Deck: va a la ventana abierta y salta al sitio sin recargarla, también con Brave.
+
+### Corregido
+
+- «Nuevo espacio» en una carpeta cuyo espacio ya está abierto abre Claude en una ventana nueva de ese espacio, en vez de mostrar solo el espacio sin crear nada.
+
 ## 1.44.0 - 2026-12-14
 
 ### Añadido

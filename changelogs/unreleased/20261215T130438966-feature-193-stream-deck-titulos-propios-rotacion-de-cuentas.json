@@ -1,8 +1,0 @@
-{
-  "type": "added",
-  "scope": "stream-deck-plugin",
-  "description": "Añadida la tecla «Atajo» del plugin de Stream Deck: muestra una carpeta de «Nuevo espacio» de una máquina y, al pulsarla, el panel abre el espacio de esa carpeta o va a él si ya está abierto",
-  "pr": "194",
-  "issue": "193",
-  "breaking": false
-}
