@@ -2,7 +2,7 @@
 
 ### Requirement: The Claude key shows the panes that wait for the owner
 
-A «Claude esperando» key SHALL show Clawd, Claude Code's mascot, animated while the key is on screen. While panes wait in state question, attention or done, it SHALL show Clawd calling over the most urgent state's colour, how many wait in a badge, and the most urgent pane's window name. With none waiting, it SHALL show Clawd at work while one of its panes is busy and asleep otherwise, with no count and no window name. Panes at work SHALL NOT count. The animation SHALL ask the hub nothing beyond the plugin's one request a second.
+A «Claude esperando» key SHALL show Clawd, Claude Code's mascot, animated while on screen, asking the hub nothing beyond the plugin's one request a second. While panes wait (question, attention or done), Clawd SHALL call over the most urgent state's colour, with their count in a badge and the most urgent pane's window name. Otherwise Clawd SHALL work while one of its panes is busy and sleep if none is, with no count and no window name.
 
 #### Scenario: A question and two finished panes
 
@@ -62,7 +62,7 @@ A «Límites de Claude» key SHALL show the 5-hour and the weekly use of the acc
 
 ### Requirement: The machine key shows one machine's state and load
 
-A «Máquina» key SHALL show the name of the machine chosen in its settings (left out while the owner's title is shown) and, while it is connected, one or two values chosen among CPU, memory, temperature and disk, one above the other (CPU and memory unless the owner chooses otherwise), a value above the panel's threshold set apart. A disconnected machine SHALL turn the key red with «Sin conexión»; a value the status does not give SHALL show «—». A press SHALL open the first window of the machine's first space, in the panel's order, and the panel's home when the hub gives no such window.
+A «Máquina» key SHALL show the name of the machine chosen in its settings (left out while the owner's title is shown) and, while it is connected, one or two values chosen among CPU, memory, temperature and disk, one above the other (CPU and memory unless the owner chooses otherwise), a value above the panel's threshold set apart. A disconnected machine SHALL turn the key red with «Sin conexión»; a value the status does not give SHALL show «—».
 
 #### Scenario: A connected machine with the default values
 
@@ -82,6 +82,12 @@ A «Máquina» key SHALL show the name of the machine chosen in its settings (le
 - **WHEN** the key shows it
 - **THEN** the key shows «—» for the temperature
 
+## ADDED Requirements
+
+### Requirement: A press on the machine key opens its first window
+
+A press on a «Máquina» key SHALL open the first window of the machine's first space, in the panel's order, as the hub's status gives it, and the panel's home when the hub gives no such window.
+
 #### Scenario: A press opens the machine
 
 - **GIVEN** the status gives `dev-box` the link `#/h/dev-box/w/1` of its first window
@@ -93,8 +99,6 @@ A «Máquina» key SHALL show the name of the machine chosen in its settings (le
 - **GIVEN** the status gives `mac` with status `error`, and so no link
 - **WHEN** the owner presses a «Máquina» key set to `mac`
 - **THEN** the panel opens `https://<hub>/#/`
-
-## ADDED Requirements
 
 ### Requirement: A key leaves its label to the owner's title
 

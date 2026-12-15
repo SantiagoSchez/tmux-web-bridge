@@ -94,6 +94,11 @@ The owner tried the branch and asked for four changes (`ka review-rounds reset`)
 - [x] 6e.7 Run `pnpm --filter stream-deck-plugin test`, `typecheck` and `package`, and `pnpm --filter server test` and `typecheck`; commit the group with `/ka:commit`.
   - Plugin: 81 tests pass, typecheck clean, package validated. Server: 1042 tests pass, typecheck clean; web typecheck clean.
 
+## 6f. Fix of the first round's process failures on the new budget
+
+- [x] 6f.1 `ka pr-check` refused three requirement texts over 500 characters. «The Claude key shows the panes that wait for the owner» is reworded; the machine key's press moves to the ADDED «A press on the machine key opens its first window», with its two scenarios; the status route's machine link moves from the MODIFIED requirement to the ADDED «The status route gives each machine's first window», which leaves the existing one as it was. The catalogue gets the two new sections. No code changes.
+  - `openspec validate --strict`: valid; `ka features-check --strict`: 371 sections, exit 0.
+
 ## 7. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
 

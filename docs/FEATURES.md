@@ -1145,9 +1145,14 @@ Una máquina que tenía la extensión de Trello activada pasa a la extensión de
 ### Las máquinas y sus Claude
 <!-- capability: status-api; requirement: the-status-route-lists-each-machine-and-its-claude-panes -->
 
-La ruta de estado, `GET /api/status`, responde con todas las máquinas del servidor central, en el orden de la lista del panel, cada una con su nombre y si está conectada. De cada máquina conectada lista los paneles con Claude Code que preguntan (🙋), piden atención (💬), han terminado (✅) o están trabajando (🔨): la máquina, el espacio, la ventana con su nombre, el panel, el estado, desde cuándo cuando se sabe, y el enlace del panel a ese panel (`#/h/<máquina>/w/<ventana>/p/<panel>`). Los Claude en reposo y las sesiones ssh no salen. Cada máquina conectada trae además el enlace a la primera ventana de su primer espacio, en el orden del panel (`#/h/<máquina>/w/<ventana>`).
+La ruta de estado, `GET /api/status`, responde con todas las máquinas del servidor central, en el orden de la lista del panel, cada una con su nombre y si está conectada. De cada máquina conectada lista los paneles con Claude Code que preguntan (🙋), piden atención (💬), han terminado (✅) o están trabajando (🔨): la máquina, el espacio, la ventana con su nombre, el panel, el estado, desde cuándo cuando se sabe, y el enlace del panel a ese panel (`#/h/<máquina>/w/<ventana>/p/<panel>`). Los Claude en reposo y las sesiones ssh no salen.
 
-Los paneles van del más urgente al menos: primero las preguntas, luego lo que pide atención, lo terminado y lo que trabaja; a igualdad de estado, por el número del espacio, la ventana y el panel. Una máquina desconectada sale con su error, sin paneles y sin enlace.
+Los paneles van del más urgente al menos: primero las preguntas, luego lo que pide atención, lo terminado y lo que trabaja; a igualdad de estado, por el número del espacio, la ventana y el panel. Una máquina desconectada sale con su error y sin paneles.
+
+### La primera ventana de cada máquina
+<!-- capability: status-api; requirement: the-status-route-gives-each-machine-s-first-window -->
+
+Cada máquina conectada de la ruta de estado trae el enlace del panel a la primera ventana de su primer espacio, en el orden del panel (`#/h/<máquina>/w/<ventana>`): un programa de fuera puede abrir esa máquina con un toque, como hace la tecla «Máquina» del plugin de Stream Deck. Una máquina desconectada no trae enlace.
 
 ### Cuántos hay de cada estado
 <!-- capability: status-api; requirement: the-status-route-counts-the-panes-per-state -->
@@ -2133,10 +2138,15 @@ La lista de cuentas de la tecla «Límites de Claude» empieza por «Todas». Co
 ### La tecla de una máquina
 <!-- capability: stream-deck-plugin; requirement: the-machine-key-shows-one-machine-s-state-and-load -->
 
-La tecla «Máquina» enseña el nombre de la máquina elegida en sus ajustes (salvo que la tapa el título propio de la tecla) y, mientras está conectada, uno o dos valores entre CPU, memoria, temperatura y disco, uno encima del otro; si no se elige, CPU y memoria. Un valor por encima del umbral del panel sale destacado. Al pulsarla se abre la primera ventana del primer espacio de esa máquina, en el orden del panel, como `https://<hub>/#/h/dev-box/w/1`; si la máquina no está conectada, o el servidor central es anterior y no da esa ventana, se abre el panel.
+La tecla «Máquina» enseña el nombre de la máquina elegida en sus ajustes (salvo que la tapa el título propio de la tecla) y, mientras está conectada, uno o dos valores entre CPU, memoria, temperatura y disco, uno encima del otro; si no se elige, CPU y memoria. Un valor por encima del umbral del panel sale destacado.
 
 - Una máquina desconectada pone la tecla en rojo con su nombre y «Sin conexión».
 - Un valor que la ruta de estado no da (porque el panel lo oculta) sale como «—».
+
+### Pulsar una máquina abre su primera ventana
+<!-- capability: stream-deck-plugin; requirement: a-press-on-the-machine-key-opens-its-first-window -->
+
+Al pulsar la tecla «Máquina» se abre la primera ventana del primer espacio de esa máquina, en el orden del panel, como `https://<hub>/#/h/dev-box/w/1`. Si la máquina no está conectada, o el servidor central es anterior y no da esa ventana, se abre el panel.
 
 ### El título de cada tecla
 <!-- capability: stream-deck-plugin; requirement: a-key-leaves-its-label-to-the-owner-s-title -->
