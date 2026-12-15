@@ -120,8 +120,10 @@
 ## 12. Human review
 <!-- ka-step: 9 -->
 
-- [ ] 12.1 Run the before-human-review action `Deploy the branch on the hub` (`ka scope` says whether it applies).
-- [ ] 12.2 Make the branch's `.streamDeckPlugin` reachable from the owner's computer and list what to try on the Mac: a title on each key, after another page or folder and after restarting the Stream Deck app, «Todas» rotating, the Clawd key's three moods, and «Abrir en: App instalada» with the panel app installed with Brave (the permission prompt, the open window taking the link, the app closed).
+- [x] 12.1 Run the before-human-review action `Deploy the branch on the hub` (`ka scope` says whether it applies).
+  - at 53463bd: deployed on the owner's yes, `deploy` run 49506530763 of the branch succeeded (the hub ran v1.44.0 before, from run 49361154764).
+- [x] 12.2 Make the branch's `.streamDeckPlugin` reachable from the owner's computer and list what to try on the Mac: a title on each key, after another page or folder and after restarting the Stream Deck app, «Todas» rotating, the Clawd key's three moods, and «Abrir en: App instalada» with the panel app installed with Brave (the permission prompt, the open window taking the link, the app closed).
+  - Packed at c16bf13 (manifest 1.44.0.0, the version of the branch) and served on the owner's tailnet only, through the dev machine's preview tunnel; the checklist went to the owner in the chat.
 - [ ] 12.3 Ask the owner, with `AskUserQuestion`, who reviews the pull request, naming any before-human-review action that failed; wait for the approval or record that the owner takes it as good.
 
 ## 13. features-check before the archive
