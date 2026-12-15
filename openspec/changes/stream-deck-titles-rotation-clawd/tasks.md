@@ -175,7 +175,8 @@ The owner asked, after trying the branch, for a shortcut key that opens a folder
 
 - [x] 9.7 After group 6g, run `/opsx:verify` again and fix what it reports through the artifacts.
   - at ef633b0: no critical issue and no warning. The three new requirements and the modified actions category map to `keys.ts` (`shortcutView`, `shortcutLink`), `choices.ts` (`folderChoices`), `actions/shortcut.ts`, the manifest, `server/src/status.ts`, `shared/panel-links.ts` and `web/src/openFolder.ts`; each scenario has a test (`keys.test.ts`, `choices.test.ts`, `actions.test.ts`, `status.test.ts`, `panel-links.test.ts`), except those of `app-launch`'s folder link, checked in a browser (6g.4) since the web layer has no tests. D8 is followed. The open tasks are the workflow's later steps.
-- [ ] 9.8 Run `/ka:review-pr` in rounds on the budget the second reset opened (its first round is a full review), until `ka review-rounds gate` passes and the pending suggestions have gone through `ka-evaluator`.
+- [x] 9.8 Run `/ka:review-pr` in rounds on the budget the second reset opened (its first round is a full review), until `ka review-rounds gate` passes and the pending suggestions have gone through `ka-evaluator`.
+  - Round 1 (full, 60c6bc6): R7-01 REQUIRED, R7-02 SUGGESTION, R7-03 NITPICK; fixed in 6h. Round 2 (incremental, bba0aa8): the three resolved, one process nitpick (fixed in the task list). `ka review-rounds gate` passed on bba0aa8; no suggestion pending for `ka-evaluator`.
 
 ## 10. Feature catalogue
 <!-- ka-step: 7 -->
@@ -204,11 +205,13 @@ The owner asked, after trying the branch, for a shortcut key that opens a folder
 - [x] 12.1 Run the before-human-review action `Deploy the branch on the hub` (`ka scope` says whether it applies).
   - at 53463bd: deployed on the owner's yes, `deploy` run 49506530763 of the branch succeeded (the hub ran v1.44.0 before, from run 49361154764).
   - at b5495ec: deployed again on the owner's yes after the owner's review, `deploy` run 49542255491 of the branch succeeded (the status route's machine link).
+  - at bba0aa8: deployed on the owner's yes, `deploy` run 49589990067 of the branch succeeded (the hub ran v1.44.0 before, from run 49583732166, after other branches' trials).
 - [x] 12.2 Make the branch's `.streamDeckPlugin` reachable from the owner's computer and list what to try on the Mac: a title on each key, after another page or folder and after restarting the Stream Deck app, «Todas» rotating, the Clawd key's three moods, and «Abrir en: App instalada» with the panel app installed with Brave (the permission prompt, the open window taking the link, the app closed).
   - Packed at c16bf13 (manifest 1.44.0.0, the version of the branch) and served on the owner's tailnet only, through the dev machine's preview tunnel; the checklist went to the owner in the chat.
 - [x] 12.4 Package the plugin of the new head and make it reachable from the owner's computer as in 12.2; list what to try on the Mac: the title with «Mostrar título» (the label gone, after a restart), a press on «Todas», a press on «Máquina», Clawd on «Claude esperando» in its three moods with the badge.
   - Packed at b5495ec and served at the same address as 12.2; the checklist went to the owner in the chat.
-- [ ] 12.5 Package the plugin of the new head and make it reachable from the owner's computer as in 12.2; list what to try on the Mac: an «Atajo» key on a folder (its space opened, then reused), a subfolder, a machine down.
+- [x] 12.5 Package the plugin of the new head and make it reachable from the owner's computer as in 12.2; list what to try on the Mac: an «Atajo» key on a folder (its space opened, then reused), a subfolder, a machine down.
+  - at bba0aa8: packaged and served at the same address as 12.2 (123232 bytes, with `ui/shortcut.html` and `imgs/action-shortcut.svg`).
 - [ ] 12.3 Ask the owner, with `AskUserQuestion`, who reviews the pull request, naming any before-human-review action that failed; wait for the approval or record that the owner takes it as good.
 
 ## 13. features-check before the archive
