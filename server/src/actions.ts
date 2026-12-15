@@ -96,15 +96,20 @@ export interface MachineFolders {
 /**
  * Opens a space like `c <name>`: named after the folder, in it, running the host's
  * command (claude). The folder is an added one, or one inside an added folder with
- * subfolders (created first if asked). If a space of that name is open, it is reused.
+ * subfolders (created first if asked). If a space of that name is open, the command
+ * runs in a new window of it, in the folder: the owner asked for one more.
  */
-async function openProject(host: HostMonitor, machine: MachineFolders, action: Extract<ActionOp, { op: 'openProject' }>): Promise<{ session: string; created: boolean }> {
+async function openProject(
+  host: HostMonitor,
+  machine: MachineFolders,
+  action: Extract<ActionOp, { op: 'openProject' }>,
+): Promise<{ session: string } | { window: string; pane: string }> {
   const space = await openSpace(host, machine, action);
-  if (!space.pane) return { session: space.session, created: false };
+  if (!space.pane) return openFolderWindow(host, machine, { ...action, session: space.session });
   // The space starts in a shell (with its .zshrc) and the command is typed into it,
   // as `c` does: quitting claude leaves you in the project's folder.
   if (machine.command) await host.exec.run(['send-keys', '-t', space.pane, projectCommand(machine.command, action.skipPermissions === true), 'Enter']);
-  return { session: space.session, created: true };
+  return { session: space.session };
 }
 
 /** A space of an added folder, as openSpace leaves it. */
@@ -298,7 +303,7 @@ async function createFolder(
   host: HostMonitor,
   machine: MachineFolders,
   action: Extract<ActionOp, { op: 'createFolder' }>,
-): Promise<{ session: string; created: boolean } | { window: string; pane: string } | { folder: string }> {
+): Promise<{ session: string } | { window: string; pane: string } | { folder: string }> {
   const name = projectName(String(action.name));
   const parent = String(action.parent).trim().replace(/(.)\/+$/, '$1');
   if (!folderPathOk(parent)) throw new Error('La ruta tiene que empezar por / o por ~');

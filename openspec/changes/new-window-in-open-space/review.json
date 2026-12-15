@@ -1,0 +1,27 @@
+{
+  "version": 1,
+  "pr": null,
+  "budget": {
+    "maxRounds": 3,
+    "extensions": [],
+    "resets": []
+  },
+  "rounds": [],
+  "findings": [],
+  "escapes": [
+    {
+      "id": "E01",
+      "source": "manual",
+      "finding": null,
+      "path": "server/src/actions.ts",
+      "line": 103,
+      "commit": "8b8e641dcc25714fd44ff9aa98a841b4e2bd1168",
+      "pr": null,
+      "reason": "openProject on a folder whose space is open answers the space and makes no window",
+      "round": null,
+      "category": null,
+      "at": "2026-12-15T12:21:35.368Z"
+    }
+  ],
+  "outcome": null
+}

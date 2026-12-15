@@ -12,14 +12,15 @@ import type { HostMonitor } from './host.js';
 /**
  * A host without tmux: its shell scripts run here, with `home` as $HOME. With `tmux`, the
  * tmux commands are noted there (a new space is $1 with pane %1); without it, none may run.
+ * `spaces` are the spaces open there, as `<id>\t<name>` (none by default).
  */
-function fakeHost(home: string, tmux?: string[][]): HostMonitor {
+function fakeHost(home: string, tmux?: string[][], spaces: string[] = []): HostMonitor {
   const shell = (script: string) =>
     new Promise<string>((resolve, reject) =>
       execFile('/bin/sh', ['-c', script], { env: { PATH: process.env.PATH, HOME: home } }, (err, out) => (err ? reject(err) : resolve(out))),
     );
-  // No tmux here: no spaces open, and nothing may be created.
-  const runFormat = async () => '';
+  // No tmux here: only `spaces` are open, and nothing may be created.
+  const runFormat = async (args: string[]) => (args[0] === 'list-sessions' && spaces.length ? spaces.join('\n') + '\n' : '');
   const run = async (args: string[]) => {
     if (!tmux) assert.fail('tmux no se toca en estas pruebas');
     tmux.push(args);
@@ -91,6 +92,44 @@ test(
 );
 
 test(
+  'openProject: a folder whose space is open gets a new window of that space, in it, running the command',
+  withHome(async (home) => {
+    mkdirSync(join(home, 'work/shop'), { recursive: true });
+    const tmux: string[][] = [];
+    const host = fakeHost(home, tmux, ['$2\tapi', '$3\tshop']);
+    const machine = { folders: [{ name: 'shop', path: '~/work/shop' }], command: 'claude' };
+
+    const res = await runAction(host, { op: 'openProject', folder: '~/work/shop' }, null, machine);
+    assert.deepEqual(res, { window: '$1', pane: '%1' });
+    assert.ok(!tmux.some((a) => a[0] === 'new-session'));
+    assert.deepEqual(tmux[0], ['new-window', '-P', '-F', '#{window_id} #{pane_id}', '-t', '$3:', '-c', join(home, 'work/shop')]);
+    assert.deepEqual(tmux[1], ['send-keys', '-t', '%1', 'claude --permission-mode auto', 'Enter']);
+  }),
+);
+
+test(
+  'openProject and createFolder: a subfolder whose space is open gets a new window there, with the permissions chosen',
+  withHome(async (home) => {
+    mkdirSync(join(home, 'proyectos/blog'), { recursive: true });
+    const tmux: string[][] = [];
+    const host = fakeHost(home, tmux, ['$4\tblog']);
+    const machine = { folders: [{ name: 'proyectos', path: '~/proyectos', subfolders: true }], command: 'claude', save: () => assert.fail('no folder goes in') };
+
+    const res = await runAction(host, { op: 'openProject', folder: '~/proyectos', sub: 'blog', skipPermissions: true }, null, machine);
+    assert.deepEqual(res, { window: '$1', pane: '%1' });
+    assert.deepEqual(tmux[0], ['new-window', '-P', '-F', '#{window_id} #{pane_id}', '-t', '$4:', '-c', join(home, 'proyectos/blog')]);
+    assert.deepEqual(tmux[1], ['send-keys', '-t', '%1', 'claude --dangerously-skip-permissions', 'Enter']);
+
+    // «Nueva aquí…» on that name: the folder is there, and its open space gets the window.
+    tmux.length = 0;
+    const made = await runAction(host, { op: 'createFolder', parent: '~/proyectos', name: 'blog' }, null, machine);
+    assert.deepEqual(made, { window: '$1', pane: '%1' });
+    assert.ok(!tmux.some((a) => a[0] === 'new-session'));
+    assert.deepEqual(tmux[0].slice(-3), ['$4:', '-c', join(home, 'proyectos/blog')]);
+  }),
+);
+
+test(
   'createFolder: a new folder anywhere goes into the host\'s folders, and one inside a folder with subfolders does not',
   withHome(async (home) => {
     mkdirSync(join(home, 'Proyectos/twb'), { recursive: true });
@@ -101,7 +140,7 @@ test(
     const machine = { folders: [{ name: 'p', path: '~/Proyectos', subfolders: true }], command: 'claude', save: (f: SavedFolder[]) => (saved = f) };
 
     const res = await runAction(host, { op: 'createFolder', parent: '~/otros/', name: 'nuevo' }, null, machine);
-    assert.deepEqual(res, { session: '$1', created: true });
+    assert.deepEqual(res, { session: '$1' });
     assert.ok(existsSync(join(home, 'otros/nuevo')));
     assert.deepEqual(saved, [...machine.folders, { name: 'nuevo', path: '~/otros/nuevo' }]);
     assert.deepEqual(tmux[0], ['new-session', '-d', '-E', '-P', '-F', '#{session_id} #{pane_id}', '-s', 'nuevo', '-c', join(home, 'otros/nuevo')]);
