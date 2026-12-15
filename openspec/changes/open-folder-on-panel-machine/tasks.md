@@ -29,10 +29,10 @@
 
 ## 5. The kit registers and removes the helper
 
-- [ ] 5.1 Extend `scripts/test-kit-update.sh` with failing `expect` lines: with a fake `HOME` that has Chrome's and Brave's profile folders (Linux paths on Linux, `~/Library/Application Support` ones on macOS) and no Chromium or Edge, turning the extension on writes `tmux_web_bridge.host.json` into those two browsers' `NativeMessagingHosts` only, with the clone's helper as `path` and only the extension's origin in `allowed_origins`; a second run reports no change and leaves the files' contents as they were; turning it off removes both; with it on again, the uninstall removes both. See them fail
-- [ ] 5.2 In `host-kit/install.sh`, write and remove the manifests as design D7 says (compare with `jq -S`, one `say` per change, `same` when unchanged), and list them in its header; in `uninstallScript` of `server/src/kit.ts`, remove the file from every browser folder of D7; verify the `host-kit` test command passes and `pnpm --filter server test` and `pnpm --filter server typecheck` pass
-- [ ] 5.3 Update «Qué toca el kit» in `README.md` and the «Structure» list of `docs/dev-standards/host-kit-standards.md` with the helper's manifests, and add the helper's case to its «Testing» section; verify `ka docs-check` passes
-- [ ] 5.4 Commit the group with `/ka:commit`, once the `host-kit` and `server` test commands pass
+- [x] 5.1 Extend `scripts/test-kit-update.sh` with failing `expect` lines: with a fake `HOME` that has Chrome's and Brave's profile folders (Linux paths on Linux, `~/Library/Application Support` ones on macOS) and no Chromium or Edge, turning the extension on writes `tmux_web_bridge.host.json` into those two browsers' `NativeMessagingHosts` only, with the clone's helper as `path` and only the extension's origin in `allowed_origins`; a second run reports no change and leaves the files' contents as they were; turning it off removes both; with it on again, the uninstall removes both. See them fail
+- [x] 5.2 In `host-kit/install.sh`, write and remove the manifests as design D7 says (compare with `jq -S`, one `say` per change, `same` when unchanged), and list them in its header; in `uninstallScript` of `server/src/kit.ts`, remove the file from every browser folder of D7; verify the `host-kit` test command passes and `pnpm --filter server test` and `pnpm --filter server typecheck` pass
+- [x] 5.3 Update «Qué toca el kit» in `README.md` and the «Structure» list of `docs/dev-standards/host-kit-standards.md` with the helper's manifests, and add the helper's case to its «Testing» section; verify `ka docs-check` passes
+- [x] 5.4 Commit the group with `/ka:commit`, once the `host-kit` and `server` test commands pass
 
 ## 6. The extension links the panel and the helper
 
