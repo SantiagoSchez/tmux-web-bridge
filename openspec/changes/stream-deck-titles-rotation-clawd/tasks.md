@@ -101,7 +101,8 @@ The owner tried the branch and asked for four changes (`ka review-rounds reset`)
 - [x] 7.2 Run `ka features-check`, `ka docs-check` and `pnpm boundaries`; verify they pass, and report any that `ka scope` says does not apply.
   - At c502a50: server 1041 pass, 0 fail; stream-deck-plugin 75 pass, 0 fail; the server, web and stream-deck-plugin typechecks clean. `ka scope` says all three checks apply: `ka features-check` in sync (365 sections, 5 pending, written at step 7); `ka docs-check` no dead reference; `pnpm boundaries` no violation (309 modules; the TypeScript 7.0 warning already on `master`).
 
-- [ ] 7.3 After group 6e, run the commands of 7.1 and the checks of 7.2 again; verify they pass.
+- [x] 7.3 After group 6e, run the commands of 7.1 and the checks of 7.2 again; verify they pass.
+  - Plugin 81 tests, server 1042 tests, every typecheck clean (group 6e). `ka docs-check` clean; `pnpm boundaries` no violations (308 modules; its warning about TypeScript 7.0 was there before); `ka features-check` reports the catalogue sections of the removed Clawd requirement and the renamed title requirement, which 10.4 rewrites.
 
 ## 8. Documentation and changelog
 <!-- ka-step: 5 -->
@@ -112,8 +113,10 @@ The owner tried the branch and asked for four changes (`ka review-rounds reset`)
   - Five entries referring to Issue #193: the title, «Todas», the Clawd key and «Abrir en» (added, stream-deck-plugin), and the panel app taking `web+twb` links (changed, web).
 - [x] 8.3 Commit the group with `/ka:commit` once `ka docs-check` passes.
 
-- [ ] 8.4 After group 6e, run `/ka:update-docs`: the stream-deck-plugin standards (the title drawn by the app and `titled`, the rotation's press, Clawd on «Claude esperando», the machine's link; four actions again), the server standards (`StatusMachine.link`), and the plugin's README.
-- [ ] 8.5 Rewrite the plugin's changelog entries with `/ka:changelog` (the title, «Todas» on a press, Clawd on «Claude esperando», the machine key opening its machine) and add one for the status route's `link` (server); commit with `/ka:commit` once `ka docs-check` passes.
+- [x] 8.4 After group 6e, run `/ka:update-docs`: the stream-deck-plugin standards (the title drawn by the app and `titled`, the rotation's press, Clawd on «Claude esperando», the machine's link; four actions again), the server standards (`StatusMachine.link`), and the plugin's README.
+  - stream-deck-plugin standards: the title drawn by the app and `titled`, a press's state per key (the rotation), the animation on «Claude esperando», a place a press opens added to `HubStatus` first. Server standards: links of the status route built with `windowHref()`. Plugin README: «Claude esperando» with Clawd, «Todas» on a press, «Máquina» opening its first window, the title with «Mostrar título»; the Clawd key removed. Root README: the plugin's line.
+- [x] 8.5 Rewrite the plugin's changelog entries with `/ka:changelog` (the title, «Todas» on a press, Clawd on «Claude esperando», the machine key opening its machine) and add one for the status route's `link` (server); commit with `/ka:commit` once `ka docs-check` passes.
+  - Rewritten: the title, «Todas» and Clawd (now on «Claude esperando», `changed`). Added: «Máquina» opening its first window (stream-deck-plugin, `changed`) and the machine's link of the status route (server, `added`).
 
 ## 9. Review loop
 <!-- ka-step: 6 -->

@@ -1,6 +1,6 @@
 # Plugin de Stream Deck de twb
 
-Plugin para la app de Stream Deck de Elgato que pone el estado de twb en las teclas: qué Claude te espera, cuántas tareas hay en el tablero, el uso de los límites de una cuenta, la carga de una máquina y un Clawd animado. Una pulsación abre el panel justo donde hace falta. Lee la [ruta de estado](../README.md#ruta-de-estado) del servidor central, con su token de solo lectura, y no puede cambiar nada.
+Plugin para la app de Stream Deck de Elgato que pone el estado de twb en las teclas: qué Claude te espera, cuántas tareas hay en el tablero, el uso de los límites de una cuenta y la carga de una máquina, con Clawd animado en la tecla de Claude. Una pulsación abre el panel justo donde hace falta. Lee la [ruta de estado](../README.md#ruta-de-estado) del servidor central, con su token de solo lectura, y no puede cambiar nada.
 
 Vive en el repo de twb y se publica con sus mismas versiones. Funciona en Mac y en Windows, con la app de Stream Deck 7.1 o posterior.
 
@@ -8,17 +8,15 @@ Vive en el repo de twb y se publica con sus mismas versiones. Funciona en Mac y 
 
 Están en la categoría **twb** de la app.
 
-- **Claude esperando**: cuenta los paneles que preguntan, piden atención o han terminado. La tecla toma el color y el icono del más urgente (una interrogación si pregunta, un bocadillo si pide atención, una marca si ha terminado), el número y el nombre de su ventana. En reposo, con nada esperando, muestra un 0 gris.
+- **Claude esperando**: Clawd, la mascota de Claude Code, animado según lo que hacen los paneles. Si alguno pregunta, pide atención o ha terminado, Clawd te llama dando saltos sobre el color del más urgente, con cuántos esperan en un círculo arriba a la derecha y el nombre de la ventana del más urgente debajo. Si no espera ninguno, Clawd trabaja mientras algún Claude está ocupado y duerme si no hay nada.
   - Una pulsación corta abre ese panel, el más urgente.
   - Mantenerla pulsada medio segundo abre el siguiente, en orden de urgencia, y vuelve al primero después del último. Así se recorren todos sin mirar el panel.
-  - En sus ajustes puede seguir solo una máquina, solo los espacios con un nombre, o un espacio de una máquina. Sin filtro cuenta los de todas.
+  - En sus ajustes puede seguir solo una máquina, solo los espacios con un nombre, o un espacio de una máquina: entonces cuenta, abre y anima solo esos paneles. Sin filtro sigue los de todas.
 - **Tareas**: cuántas tareas hay en Inbox y en Doing. Al pulsarla abre el tablero.
-- **Límites de Claude**: el uso de 5 h y el semanal de la cuenta que elijas, en verde, en ámbar desde el 60 % y en rojo desde el 80 %, como la tira del panel. «—» si el servidor central aún no sabe uno de los dos; «Sin cuenta» si la cuenta ya no está. Con **Todas**, la tecla enseña cada cuenta por turno, 5 segundos cada una. Al pulsarla abre el panel.
-- **Máquina**: el nombre de una máquina y uno o dos valores entre CPU, memoria, temperatura y disco (CPU y memoria si no eliges). Un valor por encima del umbral del panel sale en rojo. Si el servidor central no llega a la máquina, la tecla se pone roja y dice «Sin conexión». «—» para un valor que el servidor central no lee porque el panel lo oculta (⚙️ **Ajustes › Máquinas**). Al pulsarla abre el panel.
+- **Límites de Claude**: el uso de 5 h y el semanal de la cuenta que elijas, en verde, en ámbar desde el 60 % y en rojo desde el 80 %, como la tira del panel. «—» si el servidor central aún no sabe uno de los dos; «Sin cuenta» si la cuenta ya no está. Con una cuenta elegida, al pulsarla abre el panel. Con **Todas**, la tecla enseña cada cuenta por turno, 5 segundos cada una, y al pulsarla pasa en el momento a la siguiente.
+- **Máquina**: el nombre de una máquina y uno o dos valores entre CPU, memoria, temperatura y disco (CPU y memoria si no eliges). Un valor por encima del umbral del panel sale en rojo. Si el servidor central no llega a la máquina, la tecla se pone roja y dice «Sin conexión». «—» para un valor que el servidor central no lee porque el panel lo oculta (⚙️ **Ajustes › Máquinas**). Al pulsarla abre la primera ventana del primer espacio de esa máquina, en el orden del panel; si está desconectada, abre el panel.
 
-- **Clawd**: la mascota de Claude Code, animada según lo que hacen los paneles. Trabaja si algún Claude está trabajando, te llama (con el color del más urgente) si alguno pregunta, pide atención o ha terminado, y duerme si no hay nada. Al pulsarla abre el panel.
-
-El campo **Título** de la app de Stream Deck cambia el rótulo de la tecla: el nombre de la máquina en Máquina, «Tareas» en Tareas y el alias de la cuenta en Límites (con «Todas» se queda el alias, que es lo que distingue las cuentas). En Claude esperando sale encima del número, y en Clawd debajo. Vacío, la tecla vuelve a su rótulo. Deja desactivado «Mostrar título» en el menú «T» de la app: si lo activas, la app pinta el título otra vez encima de la tecla.
+El campo **Título** de la app de Stream Deck pone tu propio nombre a la tecla, con la letra, el tamaño, el color y la posición (arriba, en medio, abajo) que elijas en el menú «T». Con un título y «Mostrar título» activado, la tecla quita su rótulo para dejarle el sitio: el nombre de la máquina en Máquina, «Tareas» en Tareas y el alias de la cuenta en Límites (con «Todas» se queda el alias, que es lo que distingue las cuentas). Los números se quedan; coloca el título donde no los tape. Con el título vacío o «Mostrar título» desactivado, la tecla vuelve a su rótulo. En las teclas que pusiste con la versión 1.44.0 «Mostrar título» puede estar desactivado: actívalo en el menú «T».
 
 Si las teclas no pueden leer el servidor central, todas dicen por qué: «Configura el hub» sin dirección o sin token, «Token no válido» si el servidor central lo rechaza (por ejemplo, porque se ha revocado) y «Sin conexión» si lleva 5 segundos sin responder.
 

@@ -1,8 +1,8 @@
 {
-  "type": "added",
+  "type": "changed",
   "scope": "stream-deck-plugin",
-  "description": "Añadida la tecla «Clawd»: la mascota de Claude Code, animada según lo que hacen los paneles; trabaja si algún Claude está trabajando, te llama si alguno te espera y duerme si no hay nada. Al pulsarla abre el panel",
+  "description": "Cambiada la tecla «Claude esperando» para que enseñe a Clawd, la mascota de Claude Code, animado: te llama sobre el color del más urgente, con cuántos paneles esperan en un círculo y el nombre de su ventana; si no espera ninguno, trabaja mientras algún Claude está ocupado y duerme si no hay nada",
+  "pr": "194",
   "issue": "193",
-  "breaking": false,
-  "pr": "194"
+  "breaking": false
 }

@@ -1,0 +1,8 @@
+{
+  "type": "changed",
+  "scope": "stream-deck-plugin",
+  "description": "Cambiada la tecla «Máquina» para que, al pulsarla, abra la primera ventana del primer espacio de esa máquina en lugar del inicio del panel",
+  "pr": "194",
+  "issue": "193",
+  "breaking": false
+}
