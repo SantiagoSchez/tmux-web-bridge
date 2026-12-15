@@ -32,6 +32,8 @@ El plugin pregunta al servidor central una vez por segundo, con una sola consult
 
 Para actualizarlo, abre el `.streamDeckPlugin` de la release nueva igual. Los ajustes se conservan.
 
+**Hub**, **Token** y **Abrir en** se guardan también en un fichero de tu carpeta de usuario, que solo puede leer tu usuario: `~/Library/Application Support/twb/stream-deck.json` en Mac y `%APPDATA%\twb\stream-deck.json` en Windows. Si desinstalas el plugin y lo vuelves a instalar, los recupera de ahí y no hay que volver a ponerlos. Para que el plugin olvide el servidor central, vacía **Hub** y **Token** en los ajustes de una tecla.
+
 ## Que se abra en la app del panel
 
 El ajuste **Abrir en** de cualquier tecla decide dónde se abre el panel al pulsar, y vale para todas.

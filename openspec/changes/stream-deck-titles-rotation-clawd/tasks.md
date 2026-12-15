@@ -167,7 +167,8 @@ The owner asked that the hub's address and the token survive a reinstall of the 
 - [x] 8.6 After group 6g, run `/ka:update-docs` (the stream-deck-plugin standards: a key that opens a link the panel acts on; the web standards: `openFolder.ts`; the server standards: the status route's folders; the plugin's README) and `/ka:changelog` (the «Atajo» key; the status route's folders; the panel's folder link), and commit with `/ka:commit`.
   - `docs/dev-standards/stream-deck-plugin-standards.md`: a key that makes something happen opens a panel link and checks first what the panel would refuse; a picker that depends on another; `folders` beside `link`. `docs/dev-standards/web-standards.md`: an action link is not a route (`openFolder.ts`). `docs/dev-standards/server-standards.md`: where a machine's folders come from. `stream-deck-plugin/README.md` and the root `README.md`: the «Atajo» key. Changelog: 130438966 (stream-deck-plugin, the key), 130439012 (server, the folders), 130439057 (web, the folder link).
 
-- [ ] 8.7 After group 6i, run `/ka:update-docs` (the stream-deck-plugin standards: where the global settings are kept; the plugin's README: a reinstall keeps the hub) and `/ka:changelog` (the settings kept across a reinstall), and commit with `/ka:commit`.
+- [x] 8.7 After group 6i, run `/ka:update-docs` (the stream-deck-plugin standards: where the global settings are kept; the plugin's README: a reinstall keeps the hub) and `/ka:changelog` (the settings kept across a reinstall), and commit with `/ka:commit`.
+  - `docs/dev-standards/stream-deck-plugin-standards.md`: `saved-settings.ts` among the modules, and where the global settings are kept. `stream-deck-plugin/README.md`: «Instalación», a reinstall keeps the hub. Changelog: 164148827.
 
 ## 9. Review loop
 <!-- ka-step: 6 -->
@@ -191,7 +192,8 @@ The owner asked that the hub's address and the token survive a reinstall of the 
 - [x] 9.8 Run `/ka:review-pr` in rounds on the budget the second reset opened (its first round is a full review), until `ka review-rounds gate` passes and the pending suggestions have gone through `ka-evaluator`.
   - Round 1 (full, 60c6bc6): R7-01 REQUIRED, R7-02 SUGGESTION, R7-03 NITPICK; fixed in 6h. Round 2 (incremental, bba0aa8): the three resolved, one process nitpick (fixed in the task list). `ka review-rounds gate` passed on bba0aa8; no suggestion pending for `ka-evaluator`.
 
-- [ ] 9.9 After group 6i, run `/opsx:verify` again and fix what it reports through the artifacts.
+- [x] 9.9 After group 6i, run `/opsx:verify` again and fix what it reports through the artifacts.
+  - No critical issue and no warning. «The hub's settings survive a reinstall of the plugin» maps to `saved-settings.ts` and `plugin.ts`; its scenarios are tested in `saved-settings.test.ts` (a start that restores, a changed hub written, a forgotten hub kept forgotten). D9 is followed. The wiring of `plugin.ts` has no test (the SDK's entry point).
 - [ ] 9.10 Run `/ka:review-pr` in rounds on the budget the third reset opened (its first round is a full review), until `ka review-rounds gate` passes and the pending suggestions have gone through `ka-evaluator`.
 
 ## 10. Feature catalogue
@@ -209,7 +211,8 @@ The owner asked that the hub's address and the token survive a reinstall of the 
 - [x] 10.5 After group 6g, run `/ka:update-features stream-deck-titles-rotation-clawd` again (the shortcut key, the actions in the category, the status route's folders, the panel's folder link), then `ka features-check --strict`, and commit with `/ka:commit`.
   - Done before the review of 9.8, so that it reads the catalogue. Written: «Cinco teclas en la categoría «twb»» (rewritten), «Atajo a una carpeta» (new, with a table of its states), «El título de cada tecla» (the shortcut's line), «Las carpetas de cada máquina» (new, status-api), «Un enlace que abre el espacio de una carpeta» (new, app-launch). `ka features-check --strict`: 374 sections in sync.
 
-- [ ] 10.6 After group 6i, run `/ka:update-features stream-deck-titles-rotation-clawd` again (the settings kept across a reinstall), then `ka features-check --strict`, and commit with `/ka:commit`.
+- [x] 10.6 After group 6i, run `/ka:update-features stream-deck-titles-rotation-clawd` again (the settings kept across a reinstall), then `ka features-check --strict`, and commit with `/ka:commit`.
+  - Written: «El hub y el token sobreviven a una reinstalación» (new). `ka features-check --strict` in sync.
 
 ## 11. E2E pipeline
 <!-- ka-step: 8 -->

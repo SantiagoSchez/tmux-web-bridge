@@ -1,0 +1,8 @@
+{
+  "type": "added",
+  "scope": "stream-deck-plugin",
+  "description": "Añadido que el plugin de Stream Deck guarde la dirección del servidor central, el token y «Abrir en» en un fichero de tu carpeta de usuario y los recupere al reinstalarlo, sin tener que volver a ponerlos",
+  "pr": "194",
+  "issue": "193",
+  "breaking": false
+}

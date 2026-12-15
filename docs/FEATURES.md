@@ -2083,6 +2083,14 @@ El plugin añade a la app de Stream Deck (Mac y Windows) la categoría «twb» c
 
 La dirección del servidor central y el token de solo lectura de ⚙️ Ajustes › Ruta de estado se ponen una vez, desde los ajustes de cualquier tecla del plugin, y valen para todas. El campo del token oculta lo que lleva. Puestos en una tecla «Tareas», una tecla «Máquina» ya enseña lo que responde el servidor central y sus ajustes muestran la misma dirección.
 
+### El hub y el token sobreviven a una reinstalación
+<!-- capability: stream-deck-plugin; requirement: the-hub-s-settings-survive-a-reinstall-of-the-plugin -->
+
+La dirección del servidor central, el token y «Abrir en» se guardan, cada vez que cambian, en un fichero de la carpeta de usuario que solo puede leer el propio usuario (`~/Library/Application Support/twb/stream-deck.json` en Mac, `%APPDATA%\twb\stream-deck.json` en Windows). Si el plugin se desinstala y se vuelve a instalar, arranca sin ajustes, los recupera de ese fichero y los vuelve a poner en los ajustes de todas sus teclas: no hay que escribirlos otra vez.
+
+- Si se cambia la dirección del hub antes de reinstalar, se recupera la nueva.
+- Si se vacían la dirección y el token, el plugin olvida el servidor central también después de reinstalarlo.
+
 ### Una consulta por segundo, solo con teclas a la vista
 <!-- capability: stream-deck-plugin; requirement: one-request-a-second-feeds-every-key-while-one-is-on-screen -->
 
