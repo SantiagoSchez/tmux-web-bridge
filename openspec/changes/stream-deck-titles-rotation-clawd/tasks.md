@@ -54,15 +54,18 @@
 ## 7. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
 
-- [ ] 7.1 Run `pnpm --filter server test`, `pnpm --filter server typecheck`, `pnpm --filter web typecheck`, `pnpm --filter stream-deck-plugin test` and `pnpm --filter stream-deck-plugin typecheck`; verify they pass. The browser-extension and host-kit layers are not touched.
-- [ ] 7.2 Run `ka features-check`, `ka docs-check` and `pnpm boundaries`; verify they pass, and report any that `ka scope` says does not apply.
+- [x] 7.1 Run `pnpm --filter server test`, `pnpm --filter server typecheck`, `pnpm --filter web typecheck`, `pnpm --filter stream-deck-plugin test` and `pnpm --filter stream-deck-plugin typecheck`; verify they pass. The browser-extension and host-kit layers are not touched.
+- [x] 7.2 Run `ka features-check`, `ka docs-check` and `pnpm boundaries`; verify they pass, and report any that `ka scope` says does not apply.
+  - At c502a50: server 1041 pass, 0 fail; stream-deck-plugin 75 pass, 0 fail; the server, web and stream-deck-plugin typechecks clean. `ka scope` says all three checks apply: `ka features-check` in sync (365 sections, 5 pending, written at step 7); `ka docs-check` no dead reference; `pnpm boundaries` no violation (309 modules; the TypeScript 7.0 warning already on `master`).
 
 ## 8. Documentation and changelog
 <!-- ka-step: 5 -->
 
-- [ ] 8.1 Run `/ka:update-docs`: the stream-deck-plugin standards (the title as an input of the views, the `animate` timer, `openIn` and the `web+twb` link, the fifth action) and the web standards (the manifest's protocol handler and `launch.ts` at load).
-- [ ] 8.2 Add the changelog entries with `/ka:changelog`, referring to Issue #193: the plugin's title, «Todas», Clawd and «Abrir en» (stream-deck-plugin), and the panel app taking `web+twb:` links (web).
-- [ ] 8.3 Commit the group with `/ka:commit` once `ka docs-check` passes.
+- [x] 8.1 Run `/ka:update-docs`: the stream-deck-plugin standards (the title as an input of the views, the `animate` timer, `openIn` and the `web+twb` link, the fifth action) and the web standards (the manifest's protocol handler and `launch.ts` at load).
+  - `stream-deck-plugin-standards.md`: `hub.ts` holds the global settings; the README lists the title and «Abrir en»; a new convention «Animation without requests»; «Settings» with `openIn` and `Hub.configure`; «Keys are drawn, not titled» with the owner's title; «Links open where «Abrir en» says» in place of «Links open with the default browser». `web-standards.md`: outside links through the `web+twb` protocol handler and `launch.ts` at load. The root `README.md`'s line on the plugin. `ka docs-check`: no dead reference.
+- [x] 8.2 Add the changelog entries with `/ka:changelog`, referring to Issue #193: the plugin's title, «Todas», Clawd and «Abrir en» (stream-deck-plugin), and the panel app taking `web+twb:` links (web).
+  - Five entries referring to Issue #193: the title, «Todas», the Clawd key and «Abrir en» (added, stream-deck-plugin), and the panel app taking `web+twb` links (changed, web).
+- [x] 8.3 Commit the group with `/ka:commit` once `ka docs-check` passes.
 
 ## 9. Review loop
 <!-- ka-step: 6 -->

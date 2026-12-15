@@ -1,0 +1,7 @@
+{
+  "type": "added",
+  "scope": "stream-deck-plugin",
+  "description": "Añadida la opción «Todas» a la tecla de límites de Claude: enseña cada cuenta por turno, 5 segundos cada una, con su uso de 5 h y semanal",
+  "issue": "193",
+  "breaking": false
+}

@@ -1,0 +1,7 @@
+{
+  "type": "added",
+  "scope": "stream-deck-plugin",
+  "description": "Añadido el ajuste «Abrir en» de las teclas: con «App instalada», una pulsación abre el panel en la app instalada con Chrome, Edge o Brave, en la ventana que ya está abierta, sea cual sea el navegador por defecto",
+  "issue": "193",
+  "breaking": false
+}

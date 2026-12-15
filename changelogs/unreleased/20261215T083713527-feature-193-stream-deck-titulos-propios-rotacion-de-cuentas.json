@@ -1,0 +1,7 @@
+{
+  "type": "added",
+  "scope": "stream-deck-plugin",
+  "description": "Añadido que el título que pones a una tecla en la app de Stream Deck sustituya a su rótulo: el nombre de la máquina, «Tareas» o el alias de la cuenta; en «Claude esperando» sale encima del número",
+  "issue": "193",
+  "breaking": false
+}
