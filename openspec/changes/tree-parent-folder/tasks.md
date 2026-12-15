@@ -70,14 +70,16 @@
 - [x] 7.2 Run `/ka:adversarial-review tree-parent-folder`: it applies because the change has a spec delta. Record it with `ka review-rounds record <file> --source pre-pr`, ask its QUESTION findings, and fix its blockers through the artifacts, `/opsx:apply`, `/opsx:verify` and `/ka:commit`.
   - Round recorded (pre-pr): 3 REQUIRED, no QUESTION, 3 SUGGESTION. The three blockers (the way down hidden when ignored or hidden, reads on their way carried as «Cargando…», no «..» when the folder fails) were fixed through the artifacts (spec scenarios, design D2, D3, D6, group 4b), re-implemented, re-verified and committed in `daefd3d`. The suggestions wait for the evaluator.
 - [x] 7.3 Open the pull request with `/ka:commit --pr`.
-- [ ] 7.4 Run `/ka:review-pr` in rounds as the bounded review loop says, until `ka review-rounds gate` passes and the pending suggestions have gone through `ka-evaluator`.
+- [x] 7.4 Run `/ka:review-pr` in rounds as the bounded review loop says, until `ka review-rounds gate` passes and the pending suggestions have gone through `ka-evaluator`.
+  - Round 1 (full, `b13e404`): R2-01 REQUIRED, fixed in group 4c (`9540961`). Round 2 (incremental, `9540961`): R2-01 resolved, no new blocker; the gate passed on `9540961`. Scores: R1-04 6, R1-06 5, R2-02 5 (listed in the final comment), R1-05 4 (dropped); none reached 8.
 
 ## 8. Feature catalogue
 <!-- ka-step: 7 -->
 
-- [ ] 8.1 Run `/ka:update-features tree-parent-folder`: the `project-tree` sections of the two modified and three added requirements.
-- [ ] 8.2 Run `ka features-check --strict`; verify the exit code is 0.
-- [ ] 8.3 Commit it with `/ka:commit`.
+- [x] 8.1 Run `/ka:update-features tree-parent-folder`: the `project-tree` sections of the two modified and three added requirements.
+  - Rewrote «El proyecto de la ventana abierta» (line 519) and «El árbol recuerda cada proyecto» (534); added «Subir a la carpeta superior» (539), «Volver a la carpeta del proyecto» (544) and «"Nuevo fichero" en la carpeta mostrada» (549) under the project-tree area.
+- [x] 8.2 Run `ka features-check --strict`; verify the exit code is 0.
+- [x] 8.3 Commit it with `/ka:commit`.
 
 ## 9. E2E pipeline
 <!-- ka-step: 8 -->
