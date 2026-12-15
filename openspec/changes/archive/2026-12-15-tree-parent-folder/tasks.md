@@ -84,18 +84,20 @@
 ## 9. E2E pipeline
 <!-- ka-step: 8 -->
 
-- [ ] 9.1 The project has no E2E suite; this step does not apply.
+- [x] 9.1 The project has no E2E suite; this step does not apply.
 
 ## 10. Human review
 <!-- ka-step: 9 -->
 
-- [ ] 10.1 Run the before-human-review action `Deploy the branch on the hub` (`ka scope` says whether it applies).
-- [ ] 10.2 Ask the owner, with `AskUserQuestion`, who reviews the pull request, naming any before-human-review action that failed; wait for the approval or record that the owner takes it as good.
+- [x] 10.1 Run the before-human-review action `Deploy the branch on the hub` (`ka scope` says whether it applies).
+  - at c6027b2: deployed on the owner's yes (run 49559086254, green); the hub ran `v1.44.0` before the trial.
+- [x] 10.2 Ask the owner, with `AskUserQuestion`, who reviews the pull request, naming any before-human-review action that failed; wait for the approval or record that the owner takes it as good.
+  - The owner takes it as good, without a manual review (asked at c6027b2, with the branch deployed on the hub).
 
 ## 11. features-check before the archive
 <!-- ka-step: 10 -->
 
-- [ ] 11.1 Run `ka features-check --strict` as the last task before `/opsx:archive`; verify the exit code is 0.
+- [x] 11.1 Run `ka features-check --strict` as the last task before `/opsx:archive`; verify the exit code is 0.
 
 ## Workflow follow-up
 
