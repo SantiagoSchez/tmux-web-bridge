@@ -50,7 +50,8 @@ ORIGIN="$T/github/SantiagoSchez/tmux-web-bridge.git"
 # está en una carpeta de Dropbox (el clon local fallaba a veces con objetos que no existían).
 git clone -q --no-local --bare "$REPO" "$ORIGIN"
 git clone -q "$ORIGIN" "$T/work"
-(cd "$REPO" && git ls-files -m -o --exclude-standard) | while read -r f; do
+# Los cambiados, los nuevos sin seguimiento y los nuevos ya añadidos al índice.
+(cd "$REPO" && { git ls-files -m -o --exclude-standard; git diff --cached --name-only --diff-filter=d; } | sort -u) | while read -r f; do
     [ -f "$REPO/$f" ] || continue
     mkdir -p "$T/work/$(dirname "$f")"
     cp "$REPO/$f" "$T/work/$f"

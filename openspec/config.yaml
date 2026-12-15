@@ -38,7 +38,7 @@ context: |
   - web (web/**): docs/dev-standards/web-standards.md
   - browser-extension (browser-extension/**): docs/dev-standards/browser-extension-standards.md
   - stream-deck-plugin (stream-deck-plugin/**): docs/dev-standards/stream-deck-plugin-standards.md
-  - host-kit (host-kit/**, server/src/kit.ts, scripts/test-kit-update.sh, scripts/test-window-title.sh, scripts/test-spaces.sh, scripts/test-statusline.sh): docs/dev-standards/host-kit-standards.md
+  - host-kit (host-kit/**, server/src/kit.ts, scripts/test-kit-update.sh, scripts/test-window-title.sh, scripts/test-spaces.sh, scripts/test-statusline.sh, scripts/test-native-host.sh): docs/dev-standards/host-kit-standards.md
 
   Workflow: Route A (refine, opsx:propose) or Route B (refine, opsx:explore,
   opsx:new, opsx:continue per artifact), then opsx:apply with a commit per
