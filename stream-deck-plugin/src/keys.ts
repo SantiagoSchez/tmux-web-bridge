@@ -43,6 +43,12 @@ export function keyText(v: KeyView): string {
   return v.lines.map((l) => l.text).join(' ');
 }
 
+/** The owner's title of a key (the Stream Deck app's title field), or undefined when it is empty. */
+export function ownTitle(title: string | undefined): string | undefined {
+  const t = title?.trim();
+  return t ? t : undefined;
+}
+
 const line = (text: string, size: KeyLine['size'] = 'medium', color: string = COLORS.text): KeyLine => ({ text, color, size });
 const rest = (...lines: KeyLine[]): KeyView => ({ background: COLORS.rest, lines });
 
@@ -82,21 +88,23 @@ export function waitingPanes(status: PluginStatus, s: ClaudeSettings): StatusPan
     .sort((a, b) => PRIO[b.state] - PRIO[a.state]);
 }
 
-export function claudeView(view: PollView, s: ClaudeSettings): KeyView {
+export function claudeView(view: PollView, s: ClaudeSettings, title?: string): KeyView {
   if (view.kind !== 'ok') return noStatus(view)!;
+  const label = ownTitle(title);
   const panes = waitingPanes(view.status, s);
   const first = panes[0];
-  if (!first) return rest(line('0', 'large', COLORS.dim));
+  if (!first) return rest(...(label ? [line(label, 'small', COLORS.dim)] : []), line('0', 'large', COLORS.dim));
   const icon = first.state as StateIcon;
-  return { background: COLORS[icon], icon, lines: [line(String(panes.length), 'large', COLORS.ink), line(first.windowName, 'small', COLORS.ink)] };
+  const lines = [line(String(panes.length), 'large', COLORS.ink), line(first.windowName, 'small', COLORS.ink)];
+  return { background: COLORS[icon], icon, lines: label ? [line(label, 'small', COLORS.ink), ...lines] : lines };
 }
 
 // Tareas
 
-export function tasksView(view: PollView): KeyView {
+export function tasksView(view: PollView, title?: string): KeyView {
   if (view.kind !== 'ok') return noStatus(view)!;
   const { inbox, doing } = view.status.tasks;
-  return rest(line('Tareas', 'small', COLORS.dim), line(`Inbox ${inbox}`), line(`Doing ${doing}`, 'medium', doing > 0 ? COLORS.mid : COLORS.text));
+  return rest(line(ownTitle(title) ?? 'Tareas', 'small', COLORS.dim), line(`Inbox ${inbox}`), line(`Doing ${doing}`, 'medium', doing > 0 ? COLORS.mid : COLORS.text));
 }
 
 // Límites de Claude
@@ -111,7 +119,7 @@ function limitLine(label: string, l: StatusLimit | undefined): KeyLine {
   return line(`${label} ${l.pct} %`, 'medium', COLORS[limitLevel(l.pct)]);
 }
 
-export function limitsView(view: PollView, s: LimitsSettings): KeyView {
+export function limitsView(view: PollView, s: LimitsSettings, title?: string): KeyView {
   if (view.kind !== 'ok') return noStatus(view)!;
   if (!s.account) return rest(line('Elige una cuenta', 'small', COLORS.dim));
   // A hub older than the plugin gives no accounts: their use is unknown, not gone.
@@ -119,7 +127,7 @@ export function limitsView(view: PollView, s: LimitsSettings): KeyView {
   if (!accounts) return rest(line('Límites', 'small', COLORS.dim), limitLine('5 h', undefined), limitLine('Sem', undefined));
   const acc = accounts.find((a) => a.id === s.account);
   if (!acc) return rest(line('Sin cuenta', 'small', COLORS.high));
-  return rest(line(acc.alias, 'small', COLORS.dim), limitLine('5 h', acc.fiveHour), limitLine('Sem', acc.sevenDay));
+  return rest(line(ownTitle(title) ?? acc.alias, 'small', COLORS.dim), limitLine('5 h', acc.fiveHour), limitLine('Sem', acc.sevenDay));
 }
 
 // Máquina
@@ -147,15 +155,17 @@ function metricLine(m: Metric, load: StatusLoad | undefined): KeyLine {
   return line(text, 'medium', v > HIGH[m] ? COLORS.high : COLORS.text);
 }
 
-export function machineView(view: PollView, s: MachineSettings): KeyView {
+export function machineView(view: PollView, s: MachineSettings, title?: string): KeyView {
   if (view.kind !== 'ok') return noStatus(view)!;
   if (!s.host) return rest(line('Elige una máquina', 'small', COLORS.dim));
   const m = view.status.machines.find((x) => x.id === s.host);
-  if (!m) return rest(line(s.host, 'small', COLORS.dim), line('Sin máquina', 'small', COLORS.high));
-  if (m.status === 'error') return { background: COLORS.down, lines: [line(m.name, 'small', COLORS.ink), line('Sin conexión', 'small', COLORS.ink)] };
-  if (m.status !== 'ok') return rest(line(m.name, 'small', COLORS.dim), line('Conectando…', 'small', COLORS.dim));
+  const label = ownTitle(title);
+  if (!m) return rest(line(label ?? s.host, 'small', COLORS.dim), line('Sin máquina', 'small', COLORS.high));
+  const name = label ?? m.name;
+  if (m.status === 'error') return { background: COLORS.down, lines: [line(name, 'small', COLORS.ink), line('Sin conexión', 'small', COLORS.ink)] };
+  if (m.status !== 'ok') return rest(line(name, 'small', COLORS.dim), line('Conectando…', 'small', COLORS.dim));
   const metrics: Metric[] = [s.first ?? 'cpu'];
   const second = s.second ?? 'mem';
   if (second !== 'none' && second !== metrics[0]) metrics.push(second);
-  return rest(line(m.name, 'small', COLORS.dim), ...metrics.map((x) => metricLine(x, m.load)));
+  return rest(line(name, 'small', COLORS.dim), ...metrics.map((x) => metricLine(x, m.load)));
 }

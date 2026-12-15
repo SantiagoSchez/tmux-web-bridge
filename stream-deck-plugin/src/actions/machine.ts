@@ -15,8 +15,8 @@ function machineSettings(s: Settings): MachineSettings {
 export class MachineAction extends StatusAction {
   override readonly manifestId = 'dev.twb.status.machine';
 
-  protected view(s: Settings): KeyView {
-    return machineView(this.hub.view, machineSettings(s));
+  protected view(s: Settings, title: string): KeyView {
+    return machineView(this.hub.view, machineSettings(s), title);
   }
 
   protected override choices(datasource: string, s: Settings): Choice[] | undefined {

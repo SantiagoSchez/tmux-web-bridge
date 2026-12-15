@@ -1,0 +1,100 @@
+# Tasks
+
+## 1. Create the branch
+<!-- ka-step: 1 -->
+
+- [x] 1.1 Create `feature/193-stream-deck-titulos-propios-rotacion-de-cuentas` from `master` in its own worktree with `/ka:git-worktree create`; verify `git branch --show-current` prints it.
+  - Created with `/ka:git-worktree create`; `git branch --show-current` prints `feature/193-stream-deck-titulos-propios-rotacion-de-cuentas` (the issue's title shortened to 64 characters).
+
+## 2. Review the existing tests
+<!-- ka-step: 2 -->
+
+- [x] 2.1 Read the tests of every module the change touches against the spec deltas and the design, and write one line per module: «tests up to date» or «tests updated/added in this change». Expected: `stream-deck-plugin/src/keys.test.ts` (every view gains the title; `limitsView` gains «Todas»; `clawdView` is new), `svg.test.ts` (Clawd's pixel art), `choices.test.ts` (accounts with «Todas»), `actions.test.ts` (the title event, the animation timer, `openIn`), `poller.test.ts` and `poll.test.ts` (untouched), `server/src/panel-links.test.ts` (`launchHash` with `?open=`), `web/src/launch.ts` (no test; its decision stays in `launchHash`).
+  - `stream-deck-plugin/src/keys.test.ts`: tests up to date for today's labels; tests added in this change for the title (3.1), «Todas» (4.1) and Clawd (5.1).
+  - `stream-deck-plugin/src/svg.test.ts`: tests up to date; Clawd's drawing added (5.2).
+  - `stream-deck-plugin/src/choices.test.ts`: tests up to date; `accountChoices` is unchanged, «Todas» is prepended by the action and tested in 4.1.
+  - `stream-deck-plugin/src/actions.test.ts`: tests up to date; the title event (3.3), the animation timer (5.3) and `openIn` (6.3) added.
+  - `stream-deck-plugin/src/poller.test.ts`, `poll.test.ts`, `turn.test.ts`: tests up to date (not touched).
+  - `server/src/panel-links.test.ts`: tests up to date for today's cases; `?open=` cases added (6.1).
+  - `web/src/launch.ts`: no test; its decision stays in `launchHash`, and the load-time path is checked in a browser (6.2).
+
+## 3. The owner's title on every key
+
+- [x] 3.1 In `keys.test.ts`, write failing tests for the title (D1): «A machine key renamed», «A tasks key renamed», «A title on the Claude key» (above the count, window name below), «The title cleared» (empty and blank titles), «A disconnected machine keeps the title», and the title in place of a single account's alias; see each fail.
+- [x] 3.2 Give `machineView`, `tasksView`, `limitsView` and `claudeView` an optional `title` (trimmed, empty is none) as D1 says; verify the tests of 3.1 pass.
+- [x] 3.3 In `actions.test.ts`, write a failing test: a key whose `onTitleParametersDidChange` carries «Cola» is drawn with «Cola», and a second event with an empty title draws «Tareas» again; then make `StatusAction` keep the title per key, pass it to `view(settings, title)`, drop it on `onWillDisappear`, and redraw on the event. Verify it passes.
+  - Five tests in `keys.test.ts`, seen failing (5 fail) before `ownTitle` and the `title` parameter of the four views; one in `actions.test.ts`, seen failing before `onTitleParametersDidChange` in `StatusAction`.
+- [x] 3.4 Run `pnpm --filter stream-deck-plugin test` and `typecheck`; commit the group with `/ka:commit` (this first commit carries the change's OpenSpec artifacts).
+
+## 4. «Todas» on the limits key
+
+- [ ] 4.1 In `choices.test.ts` and `keys.test.ts`, write failing tests (D2): «Every account offered» (the limits key's picker lists «Todas», value `*`, first), «Two accounts in turn» (the account at `now` 0, 5 000 and 10 000 ms), «An account added while rotating», «No account» («Sin cuentas»), the title ignored with «Todas», and an older hub without `accounts` keeping «—»; see each fail.
+- [ ] 4.2 Implement them: `LimitsAction.choices` prepends «Todas»; `limitsView(view, settings, title, now)` with `ROTATE_MS`; the action passes `Date.now()`. Verify the tests pass.
+- [ ] 4.3 Run `pnpm --filter stream-deck-plugin test` and `typecheck`; commit the group with `/ka:commit`.
+
+## 5. The Clawd key
+
+- [ ] 5.1 In `keys.test.ts`, write failing tests for `clawdView(view, title, now)` (D3): «A pane at work» (mood `working`, the frame changing with `now`), «A pane waits» (mood `calling`, the most urgent state's background), «Nothing runs» (mood `sleeping`), «The hub goes down» («Sin conexión»), and the title as a line under Clawd; see each fail.
+- [ ] 5.2 In `svg.test.ts`, write failing tests: a view with `clawd` draws Clawd's body in `#d97757` and its eyes, each mood's 4 frames differ from one another, and the moods differ (asleep has no open eyes); see them fail. Implement Clawd's pixel art in `svg.ts` and `clawdView` in `keys.ts`; verify 5.1 and 5.2 pass.
+- [ ] 5.3 In `actions.test.ts`, write failing tests with `node:test`'s mock timers (`setInterval`, `Date`): a Clawd key on screen with a busy pane gets a new image after `FRAME_MS`; after its `onWillDisappear` no image comes and no timer is left; the hub still receives one request a second; a press opens `<hub>/#/`. Then add the optional `animate` period to `StatusAction` (D4) and `ClawdAction` in `src/actions/clawd.ts`, registered in `plugin.ts`. Verify they pass.
+- [ ] 5.4 Add the action to the manifest (`dev.twb.status.clawd`, «Clawd», its tooltip, `imgs/action-clawd.svg`, `ui/clawd.html` with the hub, token and «Abrir en» fields, `ShowTitle: false`) and add the key to the README's list of keys. Verify `pnpm --filter stream-deck-plugin package` builds and `streamdeck validate` (run by it) passes.
+- [ ] 5.5 Run `pnpm --filter stream-deck-plugin test` and `typecheck`; commit the group with `/ka:commit`.
+
+## 6. Opening through web+twb
+
+- [ ] 6.1 In `server/src/panel-links.test.ts`, write failing tests for `launchHash` (D6): `https://hub.example/?open=web%2Btwb%3A%2F%2Fpanel%2F%23%2Ftasks` gives `#/tasks`; `?open=web%2Btwb%3A%2F%2Fpanel%2F` gives null; an `open` that is not a `web+twb:` URL, or of another origin, gives null; today's cases keep their answers. See them fail, then implement it in `shared/panel-links.ts`; verify they pass.
+- [ ] 6.2 Add `protocol_handlers` to `web/public/manifest.webmanifest`, and make `web/src/launch.ts` also run `launchHash` once at load on `location.href`, removing the `open` parameter with `history.replaceState` after both kinds of launch (D6). Verify `pnpm --filter web typecheck` passes and, in a browser against a local hub, that `/?open=web%2Btwb%3A%2F%2Fpanel%2F%23%2Ftasks` lands on the board with the address `/#/tasks`.
+- [ ] 6.3 In `actions.test.ts`, write failing tests (D5): with `openIn` missing, a «Tareas» press opens `<hub>/#/tasks` («The default»); with `openIn: 'app'`, a «Claude esperando» press opens `web+twb://panel/#/h/dev-box/w/12/p/12` («Opening in the installed app»). Then add `Hub.configure(hubUrl, token, openIn)` and make `plugin.ts` read `openIn` from the global settings. Verify they pass.
+- [ ] 6.4 Add the «Abrir en» select (`global setting="openIn"`, «Navegador» by default, «App instalada») under the token on every inspector page; rewrite the README's «Que se abra en la app del panel» for both ways (the protocol, its first permission prompt, reinstalling the app when links do nothing, leaving «Mostrar título» off), and describe the title and «Todas» in its list of keys.
+- [ ] 6.5 Run `pnpm --filter server test`, `pnpm --filter server typecheck`, `pnpm --filter web typecheck`, `pnpm --filter stream-deck-plugin test` and `typecheck`; commit the group with `/ka:commit`.
+
+## 7. Run tests, typecheck and lint
+<!-- ka-step: 4 -->
+
+- [ ] 7.1 Run `pnpm --filter server test`, `pnpm --filter server typecheck`, `pnpm --filter web typecheck`, `pnpm --filter stream-deck-plugin test` and `pnpm --filter stream-deck-plugin typecheck`; verify they pass. The browser-extension and host-kit layers are not touched.
+- [ ] 7.2 Run `ka features-check`, `ka docs-check` and `pnpm boundaries`; verify they pass, and report any that `ka scope` says does not apply.
+
+## 8. Documentation and changelog
+<!-- ka-step: 5 -->
+
+- [ ] 8.1 Run `/ka:update-docs`: the stream-deck-plugin standards (the title as an input of the views, the `animate` timer, `openIn` and the `web+twb` link, the fifth action) and the web standards (the manifest's protocol handler and `launch.ts` at load).
+- [ ] 8.2 Add the changelog entries with `/ka:changelog`, referring to Issue #193: the plugin's title, «Todas», Clawd and «Abrir en» (stream-deck-plugin), and the panel app taking `web+twb:` links (web).
+- [ ] 8.3 Commit the group with `/ka:commit` once `ka docs-check` passes.
+
+## 9. Review loop
+<!-- ka-step: 6 -->
+
+- [ ] 9.1 Run `/opsx:verify` and fix what it reports through the artifacts.
+- [ ] 9.2 Run `/ka:adversarial-review stream-deck-titles-rotation-clawd`: it applies because the change has a spec delta. Record it with `ka review-rounds record <file> --source pre-pr`, ask its QUESTION findings, and fix its blockers through the artifacts, `/opsx:apply`, `/opsx:verify` and `/ka:commit`.
+- [ ] 9.3 Open the pull request with `/ka:commit --pr`.
+- [ ] 9.4 Run `/ka:review-pr` in rounds as the bounded review loop says, until `ka review-rounds gate` passes and the pending suggestions have gone through `ka-evaluator`.
+
+## 10. Feature catalogue
+<!-- ka-step: 7 -->
+
+- [ ] 10.1 Run `/ka:update-features stream-deck-titles-rotation-clawd`: the `stream-deck-plugin` requirements added and modified, and the `app-launch` requirement added.
+- [ ] 10.2 Run `ka features-check --strict`; verify the exit code is 0.
+- [ ] 10.3 Commit it with `/ka:commit`.
+
+## 11. E2E pipeline
+<!-- ka-step: 8 -->
+
+- [ ] 11.1 The project has no E2E suite; this step does not apply.
+
+## 12. Human review
+<!-- ka-step: 9 -->
+
+- [ ] 12.1 Run the before-human-review action `Deploy the branch on the hub` (`ka scope` says whether it applies).
+- [ ] 12.2 Make the branch's `.streamDeckPlugin` reachable from the owner's computer and list what to try on the Mac: a title on each key and after restarting the Stream Deck app, «Todas» rotating, the Clawd key's three moods, and «Abrir en: App instalada» with the panel app installed with Brave (the permission prompt, the open window taking the link, the app closed).
+- [ ] 12.3 Ask the owner, with `AskUserQuestion`, who reviews the pull request, naming any before-human-review action that failed; wait for the approval or record that the owner takes it as good.
+
+## 13. features-check before the archive
+<!-- ka-step: 10 -->
+
+- [ ] 13.1 Run `ka features-check --strict` as the last task before `/opsx:archive`; verify the exit code is 0.
+
+## Workflow follow-up
+
+- Archive with `/opsx:archive`, run `ka pr-check --archived` and commit the archive moves with `/ka:commit`.
+- Check the pull request's head matches `git rev-parse HEAD`, merge with `gh pr merge <n> --squash --delete-branch --match-head-commit <sha>`, and check it shows merged.
+- Run `/ka:harness-feedback`, then the after-merge action «Restore the hub after a branch trial», then offer the comment on Issue #193 and the worktree removal.

@@ -21,8 +21,8 @@ export class ClaudeAction extends StatusAction {
   /** The pane each key opened last, where its turn goes on from. */
   private readonly lastOpened = new Map<string, PaneKey>();
 
-  protected view(s: Settings): KeyView {
-    return claudeView(this.hub.view, claudeSettings(s));
+  protected view(s: Settings, title: string): KeyView {
+    return claudeView(this.hub.view, claudeSettings(s), title);
   }
 
   protected override choices(datasource: string, s: Settings): Choice[] | undefined {

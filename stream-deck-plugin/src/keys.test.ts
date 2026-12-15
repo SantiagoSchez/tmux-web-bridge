@@ -149,6 +149,50 @@ test('a machine key with no machine chosen asks for one, and one the hub no long
   assert.equal(keyText(machineView(ok(), { host: 'old-box' })), 'old-box Sin máquina');
 });
 
+// The owner's title
+
+test("a machine key's title replaces the machine's name in every state that names it", () => {
+  const up = ok({ machines: [machine('dev-box', [], { load: { cpu: 37, mem: 75 } })] });
+  assert.deepEqual(
+    machineView(up, { host: 'dev-box' }, 'Server').lines.map((l) => l.text),
+    ['Server', 'CPU 37 %', 'Mem 75 %'],
+  );
+  const down = machineView(ok({ machines: [machine('mac', [], { status: 'error' })] }), { host: 'mac' }, 'Laptop');
+  assert.equal(down.background, COLORS.down);
+  assert.equal(keyText(down), 'Laptop Sin conexión');
+  assert.equal(keyText(machineView(ok({ machines: [machine('mac', [], { status: 'connecting' })] }), { host: 'mac' }, 'Laptop')), 'Laptop Conectando…');
+  assert.equal(keyText(machineView(ok(), { host: 'old-box' }, 'Laptop')), 'Laptop Sin máquina');
+});
+
+test("a tasks key's title replaces «Tareas»", () => {
+  assert.equal(keyText(tasksView(ok({ tasks: { inbox: 3, doing: 2 } }), 'Cola')), 'Cola Inbox 3 Doing 2');
+});
+
+test("a single account's title replaces its alias", () => {
+  assert.equal(keyText(limitsView(limitsStatus, { account: 'w' }, 'Trabajo')), 'Trabajo 5 h 83 % Sem 41 %');
+});
+
+test("the Claude key draws its title above the count, in the key's ink, and the window name below", () => {
+  const v = claudeView(ok({ machines: [machine('dev-box', [pane('dev-box', 'shop', 'api', 'question')])] }), {}, 'Shop');
+  assert.deepEqual(
+    v.lines.map((l) => l.text),
+    ['Shop', '1', 'api'],
+  );
+  assert.equal(v.lines[0]?.color, COLORS.ink);
+  assert.deepEqual(
+    claudeView(ok(), {}, 'Shop').lines.map((l) => l.text),
+    ['Shop', '0'],
+  );
+});
+
+test('an empty or blank title leaves the key its own label, and a title is trimmed', () => {
+  const up = ok({ machines: [machine('dev-box', [], { load: { cpu: 37, mem: 75 } })], tasks: { inbox: 1, doing: 0 } });
+  assert.equal(keyText(machineView(up, { host: 'dev-box' }, '')), 'dev-box CPU 37 % Mem 75 %');
+  assert.equal(keyText(tasksView(up, '   ')), 'Tareas Inbox 1 Doing 0');
+  assert.equal(keyText(tasksView(up, '  Cola ')), 'Cola Inbox 1 Doing 0');
+  assert.equal(keyText(claudeView(up, {}, ' ')), '0');
+});
+
 // When the hub cannot be read
 
 test('every key says why it shows no status', () => {

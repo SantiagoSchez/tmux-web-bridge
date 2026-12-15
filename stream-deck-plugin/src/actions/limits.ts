@@ -7,8 +7,8 @@ import { StatusAction, text, type Settings } from './status-action.js';
 export class LimitsAction extends StatusAction {
   override readonly manifestId = 'dev.twb.status.limits';
 
-  protected view(s: Settings): KeyView {
-    return limitsView(this.hub.view, { account: text(s, 'account') });
+  protected view(s: Settings, title: string): KeyView {
+    return limitsView(this.hub.view, { account: text(s, 'account') }, title);
   }
 
   protected override choices(datasource: string, s: Settings): Choice[] | undefined {

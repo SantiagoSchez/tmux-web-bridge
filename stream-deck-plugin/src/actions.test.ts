@@ -125,6 +125,20 @@ test('the tasks key opens the board, and shows the alert while the hub is not se
   }
 });
 
+test("the owner's title redraws the key, and an empty one brings back its label", async () => {
+  status = withPanes([]);
+  const { action, ev, k } = await setUp((h) => new TasksAction(h));
+  const title = (t: string) => ({ action: k, payload: { title: t, settings: {}, titleParameters: { showTitle: false } } }) as never;
+  try {
+    await action.onTitleParametersDidChange(title('Cola'));
+    assert.ok(decodeURIComponent(k.images.at(-1) ?? '').includes('>Cola<'));
+    await action.onTitleParametersDidChange(title(''));
+    assert.ok(decodeURIComponent(k.images.at(-1) ?? '').includes('>Tareas<'));
+  } finally {
+    action.onWillDisappear(ev);
+  }
+});
+
 test('a key whose drawing throws is reported, and the other keys still redraw', async () => {
   status = withPanes([pane(1, 'question')]);
   const errors: unknown[] = [];

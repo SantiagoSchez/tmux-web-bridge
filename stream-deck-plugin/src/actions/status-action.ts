@@ -1,4 +1,4 @@
-import streamDeck, { SingletonAction, type KeyAction, type SendToPluginEvent, type WillAppearEvent, type WillDisappearEvent, type DidReceiveSettingsEvent } from '@elgato/streamdeck';
+import streamDeck, { SingletonAction, type DidReceiveSettingsEvent, type KeyAction, type SendToPluginEvent, type TitleParametersDidChangeEvent, type WillAppearEvent, type WillDisappearEvent } from '@elgato/streamdeck';
 import type { Choice } from '../choices.js';
 import type { Hub } from '../hub.js';
 import type { KeyView } from '../keys.js';
@@ -20,10 +20,12 @@ export function text(s: Settings, key: string): string | undefined {
 }
 
 // What every action of the plugin does the same way: it counts its keys on screen for the
-// poller, keeps each key's settings, draws each key from the hub's status, and answers the
-// pickers of its property inspector.
+// poller, keeps each key's settings and the owner's title, draws each key from the hub's status,
+// and answers the pickers of its property inspector.
 export abstract class StatusAction extends SingletonAction {
   protected readonly settings = new Map<string, Settings>();
+  /** The title the owner typed in the Stream Deck app for each key, drawn in place of its label. */
+  private readonly titles = new Map<string, string>();
   /** The keys of this action on screen. */
   private readonly keys = new Map<string, Key>();
   /** The image each key shows, so a key is drawn again only when it changes. */
@@ -34,8 +36,8 @@ export abstract class StatusAction extends SingletonAction {
     hub.onChange(() => this.drawAll());
   }
 
-  /** What a key with these settings shows. */
-  protected abstract view(s: Settings): KeyView;
+  /** What a key with these settings and the owner's title (empty when none) shows. */
+  protected abstract view(s: Settings, title: string): KeyView;
 
   /** The items of a picker (its `datasource`), or undefined for one this action does not have. */
   protected choices(_datasource: string, _s: Settings): Choice[] | undefined {
@@ -53,12 +55,18 @@ export abstract class StatusAction extends SingletonAction {
   override onWillDisappear(ev: WillDisappearEvent): void {
     this.hub.poller.hide(ev.action.id);
     this.settings.delete(ev.action.id);
+    this.titles.delete(ev.action.id);
     this.keys.delete(ev.action.id);
     this.drawn.delete(ev.action.id);
   }
 
   override onDidReceiveSettings(ev: DidReceiveSettingsEvent): void {
     this.settings.set(ev.action.id, ev.payload.settings);
+    if (ev.action.isKey()) this.draw(ev.action);
+  }
+
+  override onTitleParametersDidChange(ev: TitleParametersDidChangeEvent): void {
+    this.titles.set(ev.action.id, ev.payload.title);
     if (ev.action.isKey()) this.draw(ev.action);
   }
 
@@ -90,7 +98,7 @@ export abstract class StatusAction extends SingletonAction {
   }
 
   private draw(action: Key): void {
-    const image = keyImage(this.view(this.settingsOf(action)));
+    const image = keyImage(this.view(this.settingsOf(action), this.titles.get(action.id) ?? ''));
     if (this.drawn.get(action.id) === image) return;
     this.drawn.set(action.id, image);
     void action.setImage(image);
