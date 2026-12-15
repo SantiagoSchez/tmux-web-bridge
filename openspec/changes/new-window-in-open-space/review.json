@@ -6,10 +6,67 @@
     "extensions": [],
     "resets": []
   },
-  "rounds": [],
-  "findings": [],
+  "rounds": [
+    {
+      "n": 1,
+      "budgetRound": null,
+      "mode": "full",
+      "sha": "4522a9f98b80ca8b573b181687993c5695ae494d",
+      "counted": false,
+      "source": "pre-pr",
+      "at": "2026-12-15T12:27:44.829Z",
+      "counts": {
+        "critical": 0,
+        "required": 0,
+        "suggestion": 1,
+        "question": 0,
+        "nitpick": 1
+      }
+    }
+  ],
+  "findings": [
+    {
+      "id": "R1-01",
+      "severity": "SUGGESTION",
+      "path": "web/src/components/Dialogs.tsx",
+      "symbol": "ProjectDialog.run",
+      "line": 360,
+      "title": "A new window in an open space no longer unfolds that space and its machine in the list, unlike openWorktree from the same dialog",
+      "origin": "introduced",
+      "category": "ux",
+      "round": 1,
+      "sha": "4522a9f98b80ca8b573b181687993c5695ae494d",
+      "state": "open",
+      "fixedIn": null,
+      "reopened": 0,
+      "reason": null,
+      "score": null,
+      "scoreReason": null,
+      "followUp": null
+    },
+    {
+      "id": "R1-02",
+      "severity": "NITPICK",
+      "path": "web/src/components/Dialogs.tsx",
+      "symbol": "ProjectDialog",
+      "line": 312,
+      "title": "ProjectDialog's JSDoc still says an open space of that name is reused, with no mention of the new window",
+      "origin": "introduced",
+      "category": "artifacts",
+      "round": 1,
+      "sha": "4522a9f98b80ca8b573b181687993c5695ae494d",
+      "state": "open",
+      "fixedIn": null,
+      "reopened": 0,
+      "reason": null,
+      "score": null,
+      "scoreReason": null,
+      "followUp": null
+    }
+  ],
   "escapes": [
     {
+      "category": null,
       "id": "E01",
       "source": "manual",
       "finding": null,
@@ -19,7 +76,6 @@
       "pr": null,
       "reason": "openProject on a folder whose space is open answers the space and makes no window",
       "round": null,
-      "category": null,
       "at": "2026-12-15T12:21:35.368Z"
     }
   ],
