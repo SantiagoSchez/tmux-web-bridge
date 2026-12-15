@@ -54,6 +54,22 @@
         "question": 0,
         "nitpick": 0
       }
+    },
+    {
+      "n": 4,
+      "budgetRound": 3,
+      "mode": "final",
+      "sha": "53463bd3290d45d5179f48fac6c253c56e874811",
+      "counted": true,
+      "source": "review-pr",
+      "at": "2026-12-15T09:11:15.190Z",
+      "counts": {
+        "critical": 0,
+        "required": 0,
+        "suggestion": 2,
+        "question": 0,
+        "nitpick": 0
+      }
     }
   ],
   "findings": [
@@ -106,16 +122,16 @@
       "origin": "introduced",
       "round": 1,
       "sha": "0032e47bc4f8e74d49ea81d900f46f6d7dccecbb",
-      "state": "open",
+      "state": "dropped",
       "fixedIn": null,
       "reopened": 0,
       "reason": null,
-      "score": null,
-      "scoreReason": null,
+      "score": 4,
+      "scoreReason": "The turn logic is tested in keys.test.ts with explicit times and the 1 s poll redraws the key well within ROTATE_MS; the gap is a single line that would visibly freeze the key.",
       "followUp": null
     },
     {
-      "line": 97,
+      "line": null,
       "category": "artifacts",
       "id": "R1-04",
       "severity": "SUGGESTION",
@@ -129,8 +145,8 @@
       "fixedIn": null,
       "reopened": 0,
       "reason": null,
-      "score": null,
-      "scoreReason": null,
+      "score": 6,
+      "scoreReason": "The machine and limits requirements of the main spec are not MODIFIED for the owner's title or «Todas», so the main spec would partly contradict itself after the archive; the https://<hub>/… scenarios still hold under the default «Navegador».",
       "followUp": null
     },
     {
@@ -191,18 +207,18 @@
       "followUp": null
     },
     {
+      "line": 49,
+      "category": "artifacts",
       "id": "R3-01",
       "severity": "REQUIRED",
       "path": "openspec/changes/stream-deck-titles-rotation-clawd/design.md",
       "symbol": null,
-      "line": 49,
       "title": "D5's refused alternative says open and explorer.exe never report whether an app took the link, which the rewritten D5 and openWithSystem contradict on macOS",
       "origin": "introduced",
-      "category": "artifacts",
       "round": 3,
       "sha": "78c899b49a9d3f4d6861061de3c51b5583389d34",
-      "state": "open",
-      "fixedIn": null,
+      "state": "fixed",
+      "fixedIn": 4,
       "reopened": 0,
       "reason": null,
       "score": null,

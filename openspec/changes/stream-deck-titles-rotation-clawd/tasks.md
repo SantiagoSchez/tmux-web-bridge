@@ -99,19 +99,23 @@
   - Round on 0032e47, recorded with `--source pre-pr`; no QUESTION. Two REQUIRED: «App instalada» handed the `web+twb:` link to `streamDeck.system.openUrl()`, which the SDK documents as not supporting custom schemes; a titled «Claude esperando» key with a pane waiting drew the window name below the key (baseline 149 of 144). Fixed through the artifacts (D1, D5, the scenarios «A title on the Claude key», «The title after another page» and «Opening in the installed app», group 6b). Its two suggestions wait for the evaluator.
 - [x] 9.3 Open the pull request with `/ka:commit --pr`.
   - PR #194: https://github.com/SantiagoSchez/tmux-web-bridge/pull/194
-- [ ] 9.4 Run `/ka:review-pr` in rounds as the bounded review loop says, until `ka review-rounds gate` passes and the pending suggestions have gone through `ka-evaluator`.
+- [x] 9.4 Run `/ka:review-pr` in rounds as the bounded review loop says, until `ka review-rounds gate` passes and the pending suggestions have gone through `ka-evaluator`.
+  - Round 1 (full, 9d7a52a): R1-01 and R1-02 found fixed; one REQUIRED (R2-01, the Clawd test's request count could not fail) and one QUESTION (R2-02), escalated on the owner's answer (Mac only; alert when no app takes the link) and fixed in 78c899b (group 6c). Round 2 (incremental, 78c899b): one REQUIRED (R3-01, D5's refused alternative contradicted the code), fixed in 53463bd (6d). Round 3 (final, 53463bd): no blocker. `ka review-rounds gate`: passed on 53463bd. `ka-evaluator`: nothing at 8 or more; R1-04 (6) listed in the closing comment of PR #194; R1-03 (4) dropped.
 
 ## 10. Feature catalogue
 <!-- ka-step: 7 -->
 
-- [ ] 10.1 Run `/ka:update-features stream-deck-titles-rotation-clawd`: the `stream-deck-plugin` requirements added and modified, and the `app-launch` requirement added.
-- [ ] 10.2 Run `ka features-check --strict`; verify the exit code is 0.
-- [ ] 10.3 Commit it with `/ka:commit`.
+- [x] 10.1 Run `/ka:update-features stream-deck-titles-rotation-clawd`: the `stream-deck-plugin` requirements added and modified, and the `app-launch` requirement added.
+  - Sections written: «Cinco teclas en la categoría «twb»» (renamed from four), «Todas las cuentas por turno», «La tecla de Clawd», «El título de cada tecla», «Abrir en el navegador o en la app» (Plugin de Stream Deck) and «Los enlaces web+twb van a la app» (Abrir la app desde fuera).
+- [x] 10.2 Run `ka features-check --strict`; verify the exit code is 0.
+  - `ka features-check --strict`: in sync, 370 sections, exit 0.
+- [x] 10.3 Commit it with `/ka:commit`.
 
 ## 11. E2E pipeline
 <!-- ka-step: 8 -->
 
-- [ ] 11.1 The project has no E2E suite; this step does not apply.
+- [x] 11.1 The project has no E2E suite; this step does not apply.
+  - The project has no E2E suite (`ka scope`: «the project has no E2E suite»).
 
 ## 12. Human review
 <!-- ka-step: 9 -->

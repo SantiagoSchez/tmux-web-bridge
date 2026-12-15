@@ -2063,10 +2063,10 @@ Cuando se entra con contraseña, «Ajustes» termina con una fila roja «Cerrar 
 
 ## Plugin de Stream Deck
 
-### Cuatro teclas en la categoría «twb»
+### Cinco teclas en la categoría «twb»
 <!-- capability: stream-deck-plugin; requirement: the-plugin-s-actions-are-in-the-twb-category -->
 
-El plugin añade a la app de Stream Deck (Mac y Windows) la categoría «twb» con cuatro teclas: «Claude esperando», «Tareas», «Límites de Claude» y «Máquina». Cada una se puede poner en tantas teclas como se quiera, y cada tecla guarda sus propios ajustes: dos teclas «Máquina» pueden seguir a dos máquinas distintas.
+El plugin añade a la app de Stream Deck (Mac y Windows) la categoría «twb» con cinco teclas: «Claude esperando», «Tareas», «Límites de Claude», «Máquina» y «Clawd». Cada una se puede poner en tantas teclas como se quiera, y cada tecla guarda sus propios ajustes: dos teclas «Máquina» pueden seguir a dos máquinas distintas.
 
 ### El hub y el token, una vez para todas
 <!-- capability: stream-deck-plugin; requirement: the-hub-s-address-and-token-are-set-once-for-every-key -->
@@ -2117,6 +2117,11 @@ La tecla «Tareas» enseña cuántas tareas hay en Inbox y cuántas en Doing en 
 
 La tecla «Límites de Claude» enseña el alias de la cuenta elegida en sus ajustes y su uso de 5 h y semanal, cada uno en verde por debajo del 60 %, en ámbar desde el 60 % y en rojo desde el 80 %, como la franja de límites del panel: con 83 % y 41 %, «5 h 83 %» sale en rojo y la semana en verde. Un uso que el servidor central no sabe sale como «—», y una cuenta que ya no está, como «Sin cuenta». Al pulsarla se abre el panel.
 
+### Todas las cuentas por turno
+<!-- capability: stream-deck-plugin; requirement: the-limits-key-can-show-every-account-in-turn -->
+
+La lista de cuentas de la tecla «Límites de Claude» empieza por «Todas». Con ella, la tecla enseña las cuentas del servidor central una a una, en su orden, cada una con su alias y sus dos usos, y pasa a la siguiente cada 5 segundos; después de la última vuelve a la primera. Con «work» y «personal», en 12 segundos enseña «work», «personal» y otra vez «work». Una cuenta que se añade entra en el turno, y sin ninguna cuenta la tecla dice «Sin cuentas». Aquí el título de la tecla no sustituye al alias, que es lo que distingue una cuenta de otra. Al pulsarla se abre el panel.
+
 ### La tecla de una máquina
 <!-- capability: stream-deck-plugin; requirement: the-machine-key-shows-one-machine-s-state-and-load -->
 
@@ -2124,6 +2129,24 @@ La tecla «Máquina» enseña el nombre de la máquina elegida en sus ajustes y,
 
 - Una máquina desconectada pone la tecla en rojo con su nombre y «Sin conexión».
 - Un valor que la ruta de estado no da (porque el panel lo oculta) sale como «—».
+
+### La tecla de Clawd
+<!-- capability: stream-deck-plugin; requirement: the-clawd-key-follows-what-the-panes-do -->
+
+La tecla «Clawd» enseña a Clawd, la mascota de Claude Code, animado mientras la tecla está en pantalla y según lo que hacen los paneles:
+
+| Paneles | Clawd |
+|---|---|
+| Alguno pregunta, pide atención o ha terminado | Te llama dando saltos, sobre el color del más urgente |
+| Ninguno espera y alguno trabaja | Trabaja |
+| Ninguno hace nada | Duerme |
+
+Si el servidor central no responde, dice «Sin conexión» como las demás teclas. No hace consultas propias: usa la misma consulta por segundo que el resto. Al pulsarla se abre el panel.
+
+### El título de cada tecla
+<!-- capability: stream-deck-plugin; requirement: a-key-draws-the-owner-s-title-in-place-of-its-label -->
+
+El título que se escribe en el campo «Título» de la app de Stream Deck sustituye al rótulo de la tecla: al nombre de la máquina en «Máquina» (también con la máquina desconectada, en rojo con «Sin conexión»), a «Tareas» en «Tareas» y al alias en «Límites de Claude» con una cuenta elegida. En «Claude esperando» sale encima del número, en el lugar del icono, con el color del estado y el nombre de la ventana debajo; en «Clawd», debajo de Clawd. Con el campo vacío, la tecla vuelve a su rótulo, y el título sigue ahí al cambiar de página y volver.
 
 ### Con un servidor central anterior
 <!-- capability: stream-deck-plugin; requirement: the-keys-keep-working-with-an-older-hub -->
@@ -2134,6 +2157,14 @@ Si el servidor central es de una versión anterior al plugin y su respuesta no t
 <!-- capability: stream-deck-plugin; requirement: a-key-s-settings-offer-what-the-hub-has -->
 
 Los ajustes de una tecla ofrecen elegir su máquina, su espacio o su cuenta entre los de la última respuesta del servidor central: si lista `dev-box` y `mac`, la lista de máquinas de una tecla «Máquina» ofrece esas dos. Una elección guardada que el servidor central ya no tiene sigue a la vista, marcada «(no está)».
+
+### Abrir en el navegador o en la app
+<!-- capability: stream-deck-plugin; requirement: the-keys-can-open-the-panel-through-the-web-twb-protocol -->
+
+El ajuste «Abrir en», que vale para todas las teclas, decide dónde se abre el panel al pulsar:
+
+- «Navegador», el valor por defecto y el de unos ajustes guardados antes de que existiera: abre la dirección del panel con el navegador por defecto, como `https://<hub>/#/tasks`.
+- «App instalada»: pide al sistema que abra el enlace `web+twb://panel/#/…` del sitio, que llega a la app instalada del panel sea cual sea el navegador por defecto. Si en el Mac ninguna app recibe esos enlaces, la tecla muestra la marca de aviso.
 
 ### Se publica con cada versión
 <!-- capability: stream-deck-plugin; requirement: the-plugin-is-released-with-the-hub -->
@@ -2146,6 +2177,11 @@ Cada release de GitHub del servidor central trae el plugin como `twb-stream-deck
 <!-- capability: app-launch; requirement: a-link-opened-from-outside-reuses-the-installed-app-s-window -->
 
 Con el panel instalado como app y un navegador que le pasa los enlaces (Chrome con «Abrir enlaces compatibles»), un enlace al panel que se abre desde fuera, desde una tecla del Stream Deck u otro programa, trae al frente la ventana de la app que ya está abierta y la lleva a ese sitio (una ventana, un panel, el tablero de tareas) sin recargarla ni abrir otra. Si ya estaba en ese sitio, solo viene al frente. Con la app cerrada, se abre directamente en el sitio del enlace, como el tablero «Tareas» para `#/tasks`.
+
+### Los enlaces web+twb van a la app
+<!-- capability: app-launch; requirement: the-installed-app-takes-web-twb-links -->
+
+La app del panel se registra para los enlaces `web+twb:`, así que un navegador que registra los protocolos de sus apps (como Chrome, Edge o Brave) le pasa esos enlaces aunque no sea el navegador por defecto ni capture los enlaces normales. Un enlace como `web+twb://panel/#/h/dev-box/w/3/p/12` trae al frente la ventana abierta y la lleva a ese panel sin recargarla ni abrir otra. Con la app cerrada, se abre en el sitio del enlace y su dirección queda como la del panel, sin rastro del protocolo. Un enlace que no nombra un sitio solo trae la ventana al frente.
 
 ### El icono de la app no la mueve
 <!-- capability: app-launch; requirement: opening-the-app-from-its-icon-keeps-its-place -->
