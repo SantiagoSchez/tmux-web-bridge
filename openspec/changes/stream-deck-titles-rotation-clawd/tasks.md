@@ -199,7 +199,8 @@ The owner asked that the hub's address and the token survive a reinstall of the 
 
 - [x] 9.9 After group 6i, run `/opsx:verify` again and fix what it reports through the artifacts.
   - No critical issue and no warning. «The hub's settings survive a reinstall of the plugin» maps to `saved-settings.ts` and `plugin.ts`; its scenarios are tested in `saved-settings.test.ts` (a start that restores, a changed hub written, a forgotten hub kept forgotten). D9 is followed. The wiring of `plugin.ts` has no test (the SDK's entry point).
-- [ ] 9.10 Run `/ka:review-pr` in rounds on the budget the third reset opened (its first round is a full review), until `ka review-rounds gate` passes and the pending suggestions have gone through `ka-evaluator`.
+- [x] 9.10 Run `/ka:review-pr` in rounds on the budget the third reset opened (its first round is a full review), until `ka review-rounds gate` passes and the pending suggestions have gone through `ka-evaluator`.
+  - Round 1 (full, 6d3fda2): R9-01 REQUIRED (fixed in 6j), R9-02 and R9-03 SUGGESTION; R8-01 resolved. Round 2 (incremental, f86128b): R9-01 and R9-03 resolved. `ka review-rounds gate` passed on f86128b; `ka-evaluator` scored R9-02 at 5, listed in the final comment of the pull request.
 
 ## 10. Feature catalogue
 <!-- ka-step: 7 -->
@@ -232,13 +233,15 @@ The owner asked that the hub's address and the token survive a reinstall of the 
   - at 53463bd: deployed on the owner's yes, `deploy` run 49506530763 of the branch succeeded (the hub ran v1.44.0 before, from run 49361154764).
   - at b5495ec: deployed again on the owner's yes after the owner's review, `deploy` run 49542255491 of the branch succeeded (the status route's machine link).
   - at bba0aa8: deployed on the owner's yes, `deploy` run 49589990067 of the branch succeeded (the hub ran v1.44.0 before, from run 49583732166, after other branches' trials).
+  - at f86128b: deployed on the owner's yes, `deploy` run 49594269039 of the branch succeeded (only the plugin had changed since bba0aa8).
 - [x] 12.2 Make the branch's `.streamDeckPlugin` reachable from the owner's computer and list what to try on the Mac: a title on each key, after another page or folder and after restarting the Stream Deck app, «Todas» rotating, the Clawd key's three moods, and «Abrir en: App instalada» with the panel app installed with Brave (the permission prompt, the open window taking the link, the app closed).
   - Packed at c16bf13 (manifest 1.44.0.0, the version of the branch) and served on the owner's tailnet only, through the dev machine's preview tunnel; the checklist went to the owner in the chat.
 - [x] 12.4 Package the plugin of the new head and make it reachable from the owner's computer as in 12.2; list what to try on the Mac: the title with «Mostrar título» (the label gone, after a restart), a press on «Todas», a press on «Máquina», Clawd on «Claude esperando» in its three moods with the badge.
   - Packed at b5495ec and served at the same address as 12.2; the checklist went to the owner in the chat.
 - [x] 12.5 Package the plugin of the new head and make it reachable from the owner's computer as in 12.2; list what to try on the Mac: an «Atajo» key on a folder (its space opened, then reused), a subfolder, a machine down.
   - at bba0aa8: packaged and served at the same address as 12.2 (123232 bytes, with `ui/shortcut.html` and `imgs/action-shortcut.svg`).
-- [ ] 12.6 Package the plugin of the new head and make it reachable as in 12.2; the owner tries a reinstall on the Mac (uninstall, install, the hub kept).
+- [x] 12.6 Package the plugin of the new head and make it reachable as in 12.2; the owner tries a reinstall on the Mac (uninstall, install, the hub kept).
+  - at f86128b: packaged and served at the same address as 12.2 (124251 bytes).
 - [ ] 12.3 Ask the owner, with `AskUserQuestion`, who reviews the pull request, naming any before-human-review action that failed; wait for the approval or record that the owner takes it as good.
 
 ## 13. features-check before the archive
