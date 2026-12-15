@@ -519,12 +519,12 @@ El icono de «Notas» son tres círculos con tres de los colores de los scratchp
 ### El proyecto de la ventana abierta
 <!-- capability: project-tree; requirement: the-tree-shows-the-open-window-s-project -->
 
-«Archivos» enseña el árbol de la carpeta del panel elegido de la ventana abierta, la misma que dicen los detalles del panel, o de una carpeta superior a la que se haya subido con «..», con la ruta entera de la carpeta mostrada encima y `~` para la carpeta personal: una ruta más larga que la columna ocupa las líneas que necesite, partida detrás de una `/` o un `-`, y nunca se corta. Con Claude Code trabajando en un worktree, como `~/projects/shop/.claude/worktrees/feature-12-login`, es la carpeta del worktree. Al abrir otra ventana, o elegir otro panel de una ventana dividida, el árbol pasa al de su panel. Sin ninguna ventana abierta, la pestaña dice que hay que abrir una para ver los archivos de su proyecto.
+«Archivos» enseña el árbol de la carpeta del panel elegido de la ventana abierta, la misma que dicen los detalles del panel, o de otra carpeta a la que se haya ido con «..» o entrando en ella, con la ruta entera de la carpeta mostrada encima y `~` para la carpeta personal: una ruta más larga que la columna ocupa las líneas que necesite, partida detrás de una `/` o un `-`, y nunca se corta. Con Claude Code trabajando en un worktree, como `~/projects/shop/.claude/worktrees/feature-12-login`, es la carpeta del worktree. Al abrir otra ventana, o elegir otro panel de una ventana dividida, el árbol pasa al de su panel. Sin ninguna ventana abierta, la pestaña dice que hay que abrir una para ver los archivos de su proyecto.
 
 ### Desplegar carpetas
 <!-- capability: project-tree; requirement: folders-unfold-in-place -->
 
-El árbol lista primero las carpetas y después los ficheros de cada carpeta, cada grupo por nombre sin distinguir mayúsculas, y cada fichero con el icono de su tipo. Tocar una carpeta la despliega debajo de ella, con sangría, y tocarla otra vez la pliega. Unas líneas unen cada fila a su carpeta como las dibuja el comando `tree`: una vertical baja desde la flecha de la carpeta, sin cortes de una fila a otra, una horizontal llega a la flecha o al icono de cada fila, y la vertical acaba en la última fila de la carpeta.
+El árbol lista primero las carpetas y después los ficheros de cada carpeta, cada grupo por nombre sin distinguir mayúsculas, y cada fichero con el icono de su tipo. Tocar la flecha o el icono de una carpeta la despliega debajo de ella, con sangría, y tocarlos otra vez la pliega, como en la vista de lista del Finder de macOS; tocar su nombre entra en ella. En el móvil, la flecha y el icono forman una sola zona de al menos 44 px de ancho para el dedo. Unas líneas unen cada fila a su carpeta como las dibuja el comando `tree`: una vertical baja desde la flecha de la carpeta, sin cortes de una fila a otra, una horizontal llega a la flecha o al icono de cada fila, y la vertical acaba en la última fila de la carpeta.
 
 ### Cada carpeta se lee al desplegarla
 <!-- capability: project-tree; requirement: a-folder-is-read-when-it-first-unfolds -->
@@ -541,15 +541,20 @@ Mientras el panel sigue abierto, el árbol recuerda de cada proyecto qué carpet
 
 Encima de la primera entrada del árbol hay una fila «..» que lo enseña desde la carpeta que contiene a la mostrada, un nivel cada vez, hasta `/`, donde ya no sale. La carpeta de la que vienes aparece desplegada como estaba, con lo que tenías desplegado dentro y a la vista, sin volver a leerla: desde `~/projects/shop` con `src` desplegada, «..» enseña `~/projects` con `shop` y `shop/src` abiertas. Las carpetas del camino hasta la del proyecto se ven aunque estén ocultas o las ignore git, atenuadas: subiendo desde un worktree en `.claude/worktrees/`, `.claude`, `worktrees` y el worktree salen desplegados, y nada más oculto. «..» sale también mientras la carpeta carga o si no se puede leer, como la de un worktree borrado. Si subes a una carpeta que ya habías visto y le falta la carpeta de la que vienes, porque se creó después, se vuelve a leer para que salga.
 
+### Entrar en una carpeta
+<!-- capability: project-tree; requirement: tapping-a-folder-s-name-shows-the-tree-from-it -->
+
+Tocar el nombre de una carpeta enseña el árbol desde ella, con su ruta encima y «..» sobre la primera entrada, así que tras subir se puede bajar a otra rama: desde `~/projects`, tocar `blog` enseña `~/projects/blog`. Lo que estaba desplegado y leído dentro sale tal cual, sin «Cargando…», junto con lo que se recordaba de esa carpeta si ya se había visto antes; de una carpeta leída en los dos sitios queda la lectura más reciente, y una carpeta plegada o desplegada en los dos queda como se dejó la última vez. «..» junta los árboles de la misma forma al subir. Lo que «Volver a mirar» olvidó no vuelve al moverse: esa carpeta se lee otra vez al desplegarla. Al llegar a la carpeta del proyecto, entrando o subiendo, sale su propio árbol tal como se dejó, y las carpetas ocultas o ignoradas del camino hasta ella se ven atenuadas, plegadas o desplegadas como estaban.
+
 ### Volver a la carpeta del proyecto
 <!-- capability: project-tree; requirement: a-button-goes-back-to-the-project-folder -->
 
-Mientras el árbol enseña una carpeta superior a la del proyecto, su cabecera tiene el botón «Volver a la carpeta del proyecto», que vuelve a ella tal como la dejaste, con sus carpetas desplegadas y en el mismo punto. En la carpeta del proyecto el botón no sale.
+Mientras el árbol enseña otra carpeta que no es la del proyecto, por encima, por debajo o al lado de ella, su cabecera tiene el botón «Volver a la carpeta del proyecto», que vuelve a ella tal como la dejaste, con sus carpetas desplegadas y en el mismo punto. En la carpeta del proyecto el botón no sale.
 
 ### «Nuevo fichero» en la carpeta mostrada
 <!-- capability: project-tree; requirement: the-header-s-nuevo-fichero-uses-the-folder-shown -->
 
-«Nuevo fichero» de la cabecera del árbol crea el fichero en la carpeta que se está enseñando: la del proyecto, o la carpeta superior a la que se haya subido, como `~/projects` desde una ventana de `~/projects/shop`.
+«Nuevo fichero» de la cabecera del árbol crea el fichero en la carpeta que se está enseñando: la del proyecto, o la carpeta a la que se haya ido, como `~/projects` desde una ventana de `~/projects/shop`, o `~/projects/blog` tras subir a `~/projects` y entrar en `blog`.
 
 ### Ocultos e ignorados
 <!-- capability: project-tree; requirement: the-tree-hides-ignored-and-hidden-entries-until-asked -->

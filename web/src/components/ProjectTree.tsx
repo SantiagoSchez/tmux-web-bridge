@@ -1,9 +1,9 @@
 import { Fragment } from 'preact';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
-import { listingRows, type ListingRow } from '../../../shared/file-tree';
+import { keptNames, listingRows, type ListingRow } from '../../../shared/file-tree';
 import { prefs, setPref } from '../prefs';
 import { baseName } from '../../../shared/folders';
-import { absolutePath, backToProject, climbProject, isAbove, keepScroll, keptNames, parentFromPath, projectKey, readFolder, rereadProject, shownFolder, takeReveal, toggleFolder, treeOf, type TreeProject } from '../projectTree';
+import { absolutePath, backToProject, climbProject, enterFolder, isElsewhere, keepScroll, parentFromPath, projectKey, readFolder, rereadProject, shownFolder, takeReveal, toggleFolder, treeOf, type TreeProject } from '../projectTree';
 import { route } from '../router';
 import { findWindow, hosts, paneOf } from '../state';
 import { askNewFile, openFile } from './Files';
@@ -12,10 +12,11 @@ import { useHoverTip } from './HoverTip';
 import { FileTypeIcon, IconChevronRight, IconFolder, IconLocate, IconNewFile, IconReload } from './icons';
 
 // The «Archivos» tab of the right column: the tree of the open window's project, the folder
-// of its selected pane (Claude's folder while Claude runs there), or a folder above it the
-// owner went up to with «..». Folders unfold in place, read the first time; a file opens in
-// the file viewer. What git ignores and the hidden entries show only with «Mostrar ocultos».
-// What was unfolded, and the folder each project shows, live in projectTree.ts.
+// of its selected pane (Claude's folder while Claude runs there), or another folder the owner
+// moved to with «..» or by tapping a folder's name. A folder's arrow and icon unfold it in
+// place, read the first time; a file opens in the file viewer. What git ignores and the
+// hidden entries show only with «Mostrar ocultos». What was unfolded, and the folder each
+// project shows, live in projectTree.ts.
 
 /** The open window's project, or a message when there is none. */
 export function ProjectTree() {
@@ -90,7 +91,7 @@ function Project({ project }: { project: TreeProject }) {
         <span class="ptree-path">
           <BreakablePath path={shown} />
         </span>
-        {isAbove(project) && (
+        {isElsewhere(project) && (
           <button class="icon-btn" aria-label="Volver a la carpeta del proyecto" title="Volver a la carpeta del proyecto" onClick={() => backToProject(project)}>
             <IconLocate />
           </button>
@@ -137,7 +138,7 @@ function FolderBody({ project, rel, depth }: { project: TreeProject; rel: string
   if (!read || 'loading' in read) return note('Cargando…');
   if ('error' in read) return note(read.error, 'ptree-error');
   const { listing } = read;
-  const rows = listingRows(listing, prefs.value.treeHidden, keptNames(project, rel));
+  const rows = listingRows(listing, prefs.value.treeHidden, keptNames(project.toPane, rel));
   return (
     <>
       {rows.map((row) => (row.dir ? <FolderRow key={`d:${row.name}`} project={project} rel={rel ? `${rel}/${row.name}` : row.name} row={row} depth={depth} /> : <FileRow key={`f:${row.name}`} project={project} rel={rel ? `${rel}/${row.name}` : row.name} row={row} depth={depth} />))}
@@ -152,22 +153,28 @@ type RowProps = { project: TreeProject; rel: string; row: ListingRow; depth: num
 /** The tip of a row: its path in the project, whole. */
 const useRowTip = ({ project, rel }: RowProps) => useHoverTip(`ptree:${projectKey(project)}:${rel}`, () => <span class="ptree-tip">{rel}</span>);
 
-/** A folder: a button that unfolds it under itself, and folds it again. */
+/**
+ * A folder, as the list view of the macOS Finder: its arrow and icon, a button that unfolds it
+ * under itself and folds it again; its name, a button that shows the tree from it.
+ */
 function FolderRow(props: RowProps) {
   const { project, rel, row, depth } = props;
   const open = treeOf(project).unfolded.includes(rel);
   const tip = useRowTip(props);
+  const dim = row.hidden || row.ignored ? 'dim' : '';
   return (
     <li class="tree-node" style={{ '--depth': depth }} data-rel={rel}>
-      {/* The «+» is the row's sibling, never inside its button: a button holds no button. */}
+      {/* The buttons are siblings, never one inside another: a button holds no button. */}
       <div class="ptree-folder">
-        <button class={`ptree-row ${row.hidden || row.ignored ? 'dim' : ''}`} style={{ '--depth': depth }} aria-expanded={open} {...tip} onClick={() => toggleFolder(project, rel)}>
+        <button class={`ptree-toggle ${dim}`} style={{ '--depth': depth }} aria-expanded={open} aria-label={`${open ? 'Plegar' : 'Desplegar'} ${row.name}`} onClick={() => toggleFolder(project, rel)}>
           <span class={`ptree-chevron ${open ? 'open' : ''}`} aria-hidden="true">
             <IconChevronRight />
           </span>
           <span class="ptree-icon" aria-hidden="true">
             <IconFolder />
           </span>
+        </button>
+        <button class={`ptree-row ptree-enter ${dim}`} {...tip} onClick={() => enterFolder(project, rel)}>
           <span class="ptree-name">{row.name}</span>
         </button>
         <button
