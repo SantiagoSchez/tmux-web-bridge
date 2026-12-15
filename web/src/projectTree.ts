@@ -9,8 +9,9 @@ import { folderOf, type FileOrigin } from './windowTabs';
 // What the project tree of «Archivos» keeps while the panel stays open: for each folder it
 // showed, the folders unfolded, what each folder read held, and the scroll position; for each
 // project (machine and pane folder), the other folder its tree shows, if the owner moved with
-// «..» or by entering a folder. Kept in memory only, so going back to a project shows it as it was left without
-// reading it again; folder contents go stale, so nothing of it is stored on the device.
+// «..» or by entering a folder. Kept in memory only, so going back to a project shows it as it
+// was left without reading it again; folder contents go stale, so nothing of it is stored on
+// the device.
 
 export interface ProjectTreeState {
   /** The folders unfolded, relative to the project folder. */
