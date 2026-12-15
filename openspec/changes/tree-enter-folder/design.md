@@ -31,9 +31,13 @@ Alternative considered: keep the folder shown only and compare it with the pane'
 
 `isAbove` becomes `isElsewhere`: `toPane !== ''`, true also while unknown. `keptNames(toPane, rel)` moves to `shared/file-tree.ts` and gives the next segment under `rel` only when `toPane` does not start with `..`: a folder beside or below the pane's has no way down to keep.
 
-### D2. Entering carries the folder's subtree with `enterTree`
+### D2. Entering merges the folder's subtree with what was kept of it, the newer read winning
 
-`enterTree(tree, rel, target)` in `shared/file-tree.ts`, the counterpart of `climbTree`: when `tree` holds a listing of `rel`, the new tree is the subtree under `rel`, its unfolded folders and reads re-based (`rel/x` → `x`, `rel` itself → `''`), reads still on their way dropped, as `climbTree` drops them, with the target's kept scroll or 0. When `tree` has no listing of `rel` (never unfolded, or failed), the target's kept state is used as it is, or none, and the tree reads its folder on mount. The subtree wins over the target's kept state because it is the newer read: what the owner just saw.
+`enterTree(tree, rel, target)` in `shared/file-tree.ts`, the counterpart of `climbTree`: when `tree` holds a listing of `rel`, the new tree takes the subtree under `rel`, its unfolded folders and reads re-based (`rel/x` → `x`, `rel` itself → `''`), reads still on their way dropped, as `climbTree` drops them, and merges it with the target's kept state: the unfolded folders of both, and for a folder read in both, the newer read. When `tree` has no listing of `rel` (never unfolded, or failed), the target's kept state is used as it is, or none, and the tree reads its folder on mount. The scroll is the target's, or 0.
+
+Neither side is newer by itself: the subtree is newer after «Volver a mirar» above, the kept state after a file was created inside the folder and the owner left it with «Volver a la carpeta del proyecto», which carries nothing up. So a listing read carries the time it was read (`at`, set by `list` in `web/src/projectTree.ts`, in `FolderRead`), and each folder keeps the newer of its two reads. Unfolded folders carry no time: the union may reopen a folder folded in one of the two trees, which costs a tap, while dropping one loses what the owner left open.
+
+`climbTree` keeps its rule, the child's reads over the parent's copy of them: the child is the tree the owner just left, read since or as recently.
 
 ### D3. A folder row holds two buttons: the arrow and icon, and the name
 

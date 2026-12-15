@@ -6,7 +6,7 @@ Once the «Archivos» tree goes up with «..», the only way down again is «Vol
 
 ## What Changes
 
-- Tapping a folder's name shows the tree from that folder, as «..» does with the folder above. What was unfolded and read inside it carries into the new tree, without reading it again.
+- Tapping a folder's name shows the tree from that folder, as «..» does with the folder above. What was unfolded and read inside it carries into the new tree, without reading it again, together with what was kept of that folder when it was shown before; for each folder, the newer read wins.
 - Tapping a folder's arrow or icon unfolds or folds it in place, as tapping the whole row does today, like the list view of the macOS Finder. Each zone is its own button: a finger gets the arrow and the icon together, at least as wide as the panel's tap size.
 - «Volver a la carpeta del proyecto» shows whenever the tree does not show the pane's folder: above it, below it or beside it.
 - Each project keeps the way from the folder shown to the pane's folder as a relative path (`shop/src`, `..`, `../blog`), in place of the way down only. «..» and entering a folder update it; when it is empty, the tree is back at the pane's folder and shows the pane's own kept tree. The folders on the way down to the pane's folder still show when hidden or ignored, dimmed.
@@ -20,7 +20,7 @@ None.
 
 ### Modified Capabilities
 
-- `project-tree`: tapping a folder's name enters it and its arrow or icon unfolds it; «Folders unfold in place», «A folder is read when it first unfolds», «The tree shows the open window's project», «The tree keeps what was unfolded for each project», «A button goes back to the project folder» and «The header's «Nuevo fichero» uses the folder shown» change; a requirement for entering a folder is added.
+- `project-tree`: tapping a folder's name enters it and its arrow or icon unfolds it; «Folders unfold in place», «A folder is read when it first unfolds», «The tree shows the open window's project», «A button goes back to the project folder» and «The header's «Nuevo fichero» uses the folder shown» change; a requirement for entering a folder is added.
 
 ## Impact
 

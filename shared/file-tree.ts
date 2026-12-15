@@ -29,8 +29,8 @@ export function listingRows(listing: Pick<DirListing, 'dirs' | 'files' | 'ignore
   return showHidden ? rows : rows.filter((r) => (!r.hidden && !r.ignored) || keep.includes(r.name));
 }
 
-/** One folder of the project tree: read (its listing), being read, or its error. */
-export type FolderRead = { listing: DirListing } | { loading: true } | { error: string };
+/** One folder of the project tree: read (its listing, and when, in ms), being read, or its error. */
+export type FolderRead = { listing: DirListing; at: number } | { loading: true } | { error: string };
 
 /**
  * What the project tree keeps of one folder it shows: the folders unfolded and what each
@@ -65,22 +65,31 @@ export function climbTree(child: Pick<TreeView, 'unfolded' | 'folders'>, name: s
 /**
  * The tree of a folder entered from the tree that showed it, `rel` being its path there (one
  * name, or a deeper path): when that tree read it, what it unfolded and read inside it, each
- * path moved from under `rel/` to the top, so nothing known is read again, with the scroll the
- * folder entered was left at, if any. A read still on its way is left behind, as when going
- * up. When the folder was never read, or failed, what was kept of it, or nothing, and the
- * tree reads it.
+ * path moved from under `rel/` to the top, so nothing known is read again, merged with what
+ * was kept of the folder entered when it was shown before: the folders unfolded in either, and
+ * of a folder read in both the newer read (neither tree is newer by itself), with its scroll.
+ * A read still on its way is left behind, as when going up. When the folder was never read, or
+ * failed, what was kept of it, or nothing, and the tree reads it.
  */
 export function enterTree(tree: Pick<TreeView, 'unfolded' | 'folders'>, rel: string, kept: TreeView | undefined): TreeView {
   const own = tree.folders[rel];
   if (!own || !('listing' in own)) return kept ?? { unfolded: [], folders: {}, scroll: 0 };
-  const inside = (r: string) => (r.startsWith(`${rel}/`) ? r.slice(rel.length + 1) : null);
-  const folders: Record<string, FolderRead> = { '': own };
+  const inside = (r: string) => (r === rel ? '' : r.startsWith(`${rel}/`) ? r.slice(rel.length + 1) : null);
+  const folders: Record<string, FolderRead> = {};
+  for (const [r, read] of Object.entries(kept?.folders ?? {})) if (!('loading' in read)) folders[r] = read;
   for (const [r, read] of Object.entries(tree.folders)) {
     const at = inside(r);
-    if (at !== null && !('loading' in read)) folders[at] = read;
+    if (at !== null && !('loading' in read) && newer(read, folders[at])) folders[at] = read;
   }
-  const unfolded = tree.unfolded.map(inside).filter((r): r is string => r !== null);
+  const carried = tree.unfolded.map(inside).filter((r): r is string => !!r);
+  const unfolded = [...carried, ...(kept?.unfolded ?? []).filter((r) => !carried.includes(r))];
   return { unfolded, folders, scroll: kept?.scroll ?? 0 };
+}
+
+/** A read takes the place of another unless that one is a listing read later: an error never hides a later listing either. */
+function newer(read: FolderRead, than: FolderRead | undefined): boolean {
+  if (!than || !('listing' in than)) return true;
+  return 'listing' in read && read.at > than.at;
 }
 
 // The way from the folder a project tree shows to its pane's folder, as a relative path:

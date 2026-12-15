@@ -140,7 +140,7 @@ The header's «Nuevo fichero» SHALL ask for a new file inside the folder the tr
 
 ### Requirement: Tapping a folder's name shows the tree from it
 
-Tapping a folder's name SHALL show the tree from that folder, with its whole path above it and «..» above its first entry, keeping what was unfolded inside it, without reading it again. Entering the project folder, or reaching it with «..», SHALL show its own tree as it was left. The folders on the way down to the project folder SHALL show dimmed and unfolded when hidden or ignored, as «..» shows them.
+Tapping a folder's name SHALL show the tree from that folder, with its whole path above it and «..» above its first entry, keeping what was unfolded inside it and what was kept of it when shown before, the newer read of each folder winning, without reading it again. Entering the project folder, or reaching it with «..», SHALL show its own tree as it was left. The folders on the way down to the project folder SHALL show dimmed and unfolded when hidden or ignored, as «..» shows them.
 
 #### Scenario: Entering a folder
 
@@ -153,6 +153,18 @@ Tapping a folder's name SHALL show the tree from that folder, with its whole pat
 - **GIVEN** the tree of `~/projects` with `blog` and `blog/src` unfolded
 - **WHEN** the owner taps the name `blog`
 - **THEN** the tree shows `~/projects/blog` with `src` unfolded, without «Cargando…» under it
+
+#### Scenario: Entering a folder shown before
+
+- **GIVEN** the tree of a window in `~/projects/shop`, gone up to `~/projects` with `blog` unfolded, then into `blog`, where `posts` was unfolded and `todo.md` created, then back with «Volver a la carpeta del proyecto» and up to `~/projects` again
+- **WHEN** the owner taps the name `blog`
+- **THEN** the tree shows `~/projects/blog` with `posts` unfolded and `todo.md` listed
+
+#### Scenario: Entering a folder nested in the tree
+
+- **GIVEN** the tree of a window in `~/projects/shop`, gone up to `~/projects`, with `blog` unfolded holding `src`
+- **WHEN** the owner taps the name `src` under `blog`, and then taps «..» twice and the name `shop`
+- **THEN** the tree shows `~/projects/blog/src`, then `~/projects/blog` and `~/projects`, and last `~/projects/shop` with no «Volver a la carpeta del proyecto» button
 
 #### Scenario: Back down into the project folder
 

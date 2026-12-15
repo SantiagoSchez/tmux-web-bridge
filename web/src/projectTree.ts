@@ -100,7 +100,8 @@ export function climbProject(p: TreeProject, parent: string, name: string | null
 
 /**
  * A folder's name tapped: the tree shows that folder (`rel`, its path in the tree), with what
- * the tree unfolded and read inside it (enterTree), scrolled where that folder was left.
+ * the tree unfolded and read inside it merged with what was kept of that folder, the newer
+ * read of each folder winning (enterTree), scrolled where that folder was left.
  */
 export function enterFolder(p: TreeProject, rel: string): void {
   const into = moveTo(p, absolutePath(p, rel), pathInto(p.toPane, rel));
@@ -151,11 +152,13 @@ export function absolutePath(p: TreeProject, rel: string): string {
   return rel ? childPath(base, rel) : base;
 }
 
-/** Reads one folder of the project: its listing, or the hub's error with its HTTP status. */
-async function list(p: TreeProject, rel: string): Promise<{ listing: DirListing } | { error: string; status?: number }> {
+/** Reads one folder of the project: its listing and when it came, or the hub's error with its HTTP status. */
+async function list(p: TreeProject, rel: string): Promise<{ listing: DirListing; at: number } | { error: string; status?: number }> {
   try {
     const { host, window, pane } = p.origin;
-    return { listing: await api<DirListing>(`/api/dir?${qs({ host, window, pane, path: absolutePath(p, rel) })}`) };
+    const listing = await api<DirListing>(`/api/dir?${qs({ host, window, pane, path: absolutePath(p, rel) })}`);
+    // When it was read: entering a folder keeps, of two reads of one folder, the newer (enterTree).
+    return { listing, at: Date.now() };
   } catch (err) {
     return { error: (err as Error).message, status: (err as { status?: number }).status };
   }

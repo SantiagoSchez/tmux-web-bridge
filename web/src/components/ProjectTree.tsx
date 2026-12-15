@@ -14,8 +14,9 @@ import { FileTypeIcon, IconChevronRight, IconFolder, IconLocate, IconNewFile, Ic
 // The «Archivos» tab of the right column: the tree of the open window's project, the folder
 // of its selected pane (Claude's folder while Claude runs there), or another folder the owner
 // moved to with «..» or by tapping a folder's name. A folder's arrow and icon unfold it in
-// place, read the first time; a file opens in the file viewer. What git ignores and the hidden entries show only with «Mostrar ocultos».
-// What was unfolded, and the folder each project shows, live in projectTree.ts.
+// place, read the first time; a file opens in the file viewer. What git ignores and the
+// hidden entries show only with «Mostrar ocultos». What was unfolded, and the folder each
+// project shows, live in projectTree.ts.
 
 /** The open window's project, or a message when there is none. */
 export function ProjectTree() {

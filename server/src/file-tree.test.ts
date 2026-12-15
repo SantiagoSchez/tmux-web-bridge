@@ -123,7 +123,7 @@ test('a kept name the folder does not hold adds no row', () => {
 // ---------------------------------------------------------------- going up in the project tree
 
 /** A folder read, holding the folders `dirs`. */
-const read = (path: string, dirs: string[] = []): FolderRead => ({ listing: { path, parent: null, dirs, files: [] } });
+const read = (path: string, dirs: string[] = [], at = 0): FolderRead => ({ listing: { path, parent: null, dirs, files: [] }, at });
 
 test('going up shows the folder it came from unfolded, with what was unfolded and read inside it', () => {
   const child = { unfolded: ['src', 'src/components'], folders: { '': read('~/shop', ['src']), src: read('~/shop/src', ['components']), 'src/components': read('~/shop/src/components') } };
@@ -190,6 +190,13 @@ test('entering a folder drops it from the front of the way, or puts «..» in fr
   assert.equal(pathInto(null, 'shop'), null);
 });
 
+test('entering a folder nested in the tree takes its path one name at a time', () => {
+  assert.equal(pathInto('shop', 'blog/src'), '../../shop');
+  assert.equal(pathInto('shop/src/x', 'shop/src'), 'x');
+  assert.equal(pathInto('', 'a/b'), '../..');
+  assert.equal(pathInto('shop/src', 'shop/lib'), '../src');
+});
+
 test('a folder of the way down keeps the next folder of the way, and no other folder keeps any', () => {
   assert.deepEqual(keptNames('shop/.claude/worktrees', ''), ['shop']);
   assert.deepEqual(keptNames('shop/.claude/worktrees', 'shop'), ['.claude']);
@@ -219,7 +226,7 @@ test('entering a folder read takes what was unfolded and read inside it, and not
 
 test('entering a folder read keeps the scroll the folder entered was left at, and drops reads on their way', () => {
   const tree: { unfolded: string[]; folders: Record<string, FolderRead> } = { unfolded: ['blog', 'blog/src'], folders: { blog: read('~/projects/blog', ['src']), 'blog/src': { loading: true } } };
-  const kept = { unfolded: ['old'], folders: { '': read('~/projects/blog', ['old']), old: read('~/projects/blog/old') }, scroll: 80 };
+  const kept = { unfolded: [], folders: {}, scroll: 80 };
   assert.deepEqual(enterTree(tree, 'blog', kept), { unfolded: ['src'], folders: { '': tree.folders.blog }, scroll: 80 });
 });
 
@@ -230,4 +237,27 @@ test('entering a folder never read, failed or on its way shows what was kept of 
     assert.deepEqual(enterTree(tree, 'blog', kept), kept);
     assert.deepEqual(enterTree(tree, 'blog', undefined), { unfolded: [], folders: {}, scroll: 0 });
   }
+});
+
+test('entering a folder nested in the tree takes what lies under its whole path', () => {
+  const tree = { unfolded: ['blog', 'blog/src', 'blog/src/lib'], folders: { blog: read('~/p/blog', ['src']), 'blog/src': read('~/p/blog/src', ['lib']), 'blog/src/lib': read('~/p/blog/src/lib') } };
+  assert.deepEqual(enterTree(tree, 'blog/src', undefined), { unfolded: ['lib'], folders: { '': tree.folders['blog/src'], lib: tree.folders['blog/src/lib'] }, scroll: 0 });
+});
+
+test('entering a folder shown before keeps what both trees unfolded, and the newer read of each folder', () => {
+  const tree = { unfolded: ['blog', 'blog/src'], folders: { blog: read('~/p/blog', ['posts', 'src'], 3), 'blog/src': read('~/p/blog/src', [], 3), 'blog/posts': read('~/p/blog/posts', [], 9) } };
+  const kept = { unfolded: ['posts'], folders: { '': read('~/p/blog', ['posts', 'src'], 5), posts: read('~/p/blog/posts', [], 5), old: read('~/p/blog/old', [], 1) }, scroll: 30 };
+  assert.deepEqual(enterTree(tree, 'blog', kept), {
+    unfolded: ['src', 'posts'],
+    folders: { '': kept.folders[''], src: tree.folders['blog/src'], posts: tree.folders['blog/posts'], old: kept.folders.old },
+    scroll: 30,
+  });
+});
+
+test('entering a folder shown before, a listing takes the place of an error and an error never hides a listing', () => {
+  const tree: { unfolded: string[]; folders: Record<string, FolderRead> } = { unfolded: ['blog'], folders: { blog: read('~/p/blog', ['a', 'b'], 1), 'blog/a': read('~/p/blog/a', [], 1), 'blog/b': { error: 'no' } } };
+  const kept = { unfolded: [], folders: { a: { error: 'no' }, b: read('~/p/blog/b', [], 0) }, scroll: 0 };
+  const into = enterTree(tree, 'blog', kept);
+  assert.deepEqual(into.folders.a, tree.folders['blog/a']);
+  assert.deepEqual(into.folders.b, kept.folders.b);
 });

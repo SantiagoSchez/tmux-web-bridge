@@ -28,6 +28,16 @@
   - Wide (1400 px) and phone-sized with a coarse-pointer Chrome (`--blink-settings` primaryPointerType=2): unfolding and folding from the arrow and icon button; on the phone, the toggle spans 44 px from the arrow (x 64 to 108) and a tap at x 104, right of the icon, unfolds `src` with the tree still on `~/projects/shop`; entering `src` and «..» back (no button back); up to `~/projects`, `blog/posts` unfolded, tapping `blog` shows `~/projects/blog` with `posts` unfolded at once; the button back from `blog`; tapping `shop` from `~/projects` shows it with `src` unfolded and no button back; from the worktree window gone up to `~/projects/shop`, tapping `.claude` shows `worktrees` and `feature-12-login` dimmed and unfolded (the repository ignoring `.claude/worktrees/`); «Nuevo fichero» in `~/projects/blog` asks «En ~/projects/blog» and creates `todo.md` there; tapping `README.md` opens its tab.
 - [x] 4.5 Commit the group with `/ka:commit` once `pnpm --filter web typecheck` and `pnpm --filter server test` pass.
 
+## 4b. Fixes of the adversarial review
+
+- [x] 4b.1 Write the failing tests in `server/src/file-tree.test.ts` (design D1, D2): `pathInto` with a nested path (`('shop', 'blog/src')` → `'../../shop'`, `('shop/src/x', 'shop/src')` → `'x'`, `('', 'a/b')` → `'../..'`, `('shop/src', 'shop/lib')` → `'../src'`); `enterTree` of a nested folder (`blog/src`); `enterTree` of a folder kept before: the unfolded folders of both, and for a folder read in both the read with the larger `at`, whichever side it is on.
+- [x] 4b.2 Add `at` to the listing read of `FolderRead` in `shared/file-tree.ts`, set by `list` in `web/src/projectTree.ts`, and make `enterTree` merge as D2 says; verify `pnpm --filter server test` passes and see each new test fail when its clause is broken (the per-segment loop of `pathInto` included).
+  - 1056 pass. Broken in turn: `pathInto` taking `rel` as one name, `newer` always taking either side, its error clause and its listing clause, the kept reads and the kept unfolded folders dropped, the folder's own read: each fails 1 to 3 tests. An older test that expected the kept reads to be dropped was rewritten to what still holds (the kept scroll, reads on their way dropped).
+- [x] 4b.3 Say in the `.ptree-row` sentence of `docs/dev-standards/web-standards.md` that a project tree folder's indent sits on `.ptree-toggle`, and wrap the header comment of `web/src/components/ProjectTree.tsx`.
+- [x] 4b.4 Check by hand against the isolated hub the scenarios «Entering a folder shown before» and «Entering a folder nested in the tree».
+  - `blog` entered from `~/projects`, `posts` unfolded and `todo.md` created there, then the button back and «..»: tapping `blog` shows `posts` unfolded and `todo.md`. From `~/projects`, tapping `posts` under `blog` shows `~/projects/blog/posts`; «..» twice gives `~/projects/blog` and `~/projects`; tapping `shop` shows it with no button back.
+- [x] 4b.5 Commit the group with `/ka:commit` once `pnpm --filter server test` and `pnpm --filter web typecheck` pass.
+
 ## 5. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
 
