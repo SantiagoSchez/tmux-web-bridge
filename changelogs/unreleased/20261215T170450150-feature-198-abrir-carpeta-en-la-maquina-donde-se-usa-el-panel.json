@@ -3,5 +3,6 @@
   "scope": "browser-extension",
   "description": "Añadido «Abrir carpeta» en el ordenador desde el que usas el panel: con la extensión de twb cargada en su navegador y activada para esa máquina en ⚙️ Ajustes › Extensión, el botón del visor abre allí la carpeta del fichero (en macOS, Finder con el fichero seleccionado), buscándola bajo tu home si estaba bajo el de su máquina. Si el fichero no está en ese ordenador, lo avisa y no abre nada; sin la extensión, en el móvil por ejemplo, la abre en la máquina del fichero como antes. El kit registra el ayudante de la extensión en Chrome, Chromium, Brave y Edge al actualizarse, y la extensión pide dos permisos nuevos: recárgala una vez en chrome://extensions",
   "issue": "198",
-  "breaking": false
+  "breaking": false,
+  "pr": "202"
 }
