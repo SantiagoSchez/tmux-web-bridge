@@ -168,7 +168,8 @@ The owner asked, after trying the branch, for a shortcut key that opens a folder
 - [x] 9.6 Run `/ka:review-pr` in rounds on the budget the reset opened (its first round is a full review), until `ka review-rounds gate` passes and the pending suggestions have gone through `ka-evaluator`.
   - Round 1 (full, 0b8b18a): no finding; R1-04 resolved, R1-03 covered by the «Todas» press test; `ka pr-check` refused three requirements over 500 characters, fixed in 6f (b2189b1). Round 2 (incremental, b2189b1): no finding. `ka review-rounds gate`: passed on b2189b1; no suggestion pending for `ka-evaluator`.
 
-- [ ] 9.7 After group 6g, run `/opsx:verify` again and fix what it reports through the artifacts.
+- [x] 9.7 After group 6g, run `/opsx:verify` again and fix what it reports through the artifacts.
+  - at ef633b0: no critical issue and no warning. The three new requirements and the modified actions category map to `keys.ts` (`shortcutView`, `shortcutLink`), `choices.ts` (`folderChoices`), `actions/shortcut.ts`, the manifest, `server/src/status.ts`, `shared/panel-links.ts` and `web/src/openFolder.ts`; each scenario has a test (`keys.test.ts`, `choices.test.ts`, `actions.test.ts`, `status.test.ts`, `panel-links.test.ts`), except those of `app-launch`'s folder link, checked in a browser (6g.4) since the web layer has no tests. D8 is followed. The open tasks are the workflow's later steps.
 - [ ] 9.8 Run `/ka:review-pr` in rounds on the budget the second reset opened (its first round is a full review), until `ka review-rounds gate` passes and the pending suggestions have gone through `ka-evaluator`.
 
 ## 10. Feature catalogue
