@@ -59,8 +59,9 @@
 
 - [x] 7.1 Run `/opsx:verify` and fix what it reports through the artifacts.
   - No critical issue or warning; two suggestions (no «..» when the project folder cannot be read; the project's kept tree not refreshed by a file made from the folder above), left for the review.
-- [ ] 7.2 Run `/ka:adversarial-review tree-parent-folder`: it applies because the change has a spec delta. Record it with `ka review-rounds record <file> --source pre-pr`, ask its QUESTION findings, and fix its blockers through the artifacts, `/opsx:apply`, `/opsx:verify` and `/ka:commit`.
-- [ ] 7.3 Open the pull request with `/ka:commit --pr`.
+- [x] 7.2 Run `/ka:adversarial-review tree-parent-folder`: it applies because the change has a spec delta. Record it with `ka review-rounds record <file> --source pre-pr`, ask its QUESTION findings, and fix its blockers through the artifacts, `/opsx:apply`, `/opsx:verify` and `/ka:commit`.
+  - Round recorded (pre-pr): 3 REQUIRED, no QUESTION, 3 SUGGESTION. The three blockers (the way down hidden when ignored or hidden, reads on their way carried as «Cargando…», no «..» when the folder fails) were fixed through the artifacts (spec scenarios, design D2, D3, D6, group 4b), re-implemented, re-verified and committed in `daefd3d`. The suggestions wait for the evaluator.
+- [x] 7.3 Open the pull request with `/ka:commit --pr`.
 - [ ] 7.4 Run `/ka:review-pr` in rounds as the bounded review loop says, until `ka review-rounds gate` passes and the pending suggestions have gone through `ka-evaluator`.
 
 ## 8. Feature catalogue
