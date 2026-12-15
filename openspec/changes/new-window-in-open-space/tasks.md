@@ -51,7 +51,8 @@
 ## 6. Review loop
 <!-- ka-step: 6 -->
 
-- [ ] 6.1 Run `/opsx:verify` and fix what it reports through the artifacts.
+- [x] 6.1 Run `/opsx:verify` and fix what it reports through the artifacts.
+  - At 9e778a8: the requirement is implemented in `openProject`; its five scenarios go through it (three with a test of their own, the git repo's «in the folder itself» and «Abrir esta» through the same `openProject` path); D1 and D2 followed. Open tasks are only the later steps. One suggestion (the spread passes `op` along, unused). Nothing to fix in the artifacts.
 - [ ] 6.2 Run `/ka:adversarial-review new-window-in-open-space`: it applies because the change has a spec delta. Record it with `ka review-rounds record <file> --source pre-pr`, ask its QUESTION findings, and fix its blockers through the artifacts, `/opsx:apply`, `/opsx:verify` and `/ka:commit`.
 - [ ] 6.3 Open the pull request with `/ka:commit --pr`.
 - [ ] 6.4 Run `/ka:review-pr` in rounds as the bounded review loop says, until `ka review-rounds gate` passes and the pending suggestions have gone through `ka-evaluator`.
