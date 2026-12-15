@@ -33,47 +33,80 @@ export function listingRows(listing: Pick<DirListing, 'dirs' | 'files' | 'ignore
 export type FolderRead = { listing: DirListing; at: number } | { loading: true } | { error: string };
 
 /**
- * What the project tree keeps of one folder it shows: the folders unfolded and what each
- * folder read held, both by their path relative to it ('' is the folder itself), and its
- * scroll position in px.
+ * What the project tree keeps of one folder it shows: the folders unfolded, when the owner last
+ * unfolded or folded each one (ms; absent, none), and what each folder read held, all by their
+ * path relative to it ('' is the folder itself), and its scroll position in px.
  */
 export interface TreeView {
   unfolded: string[];
+  toggled?: Record<string, number>;
   folders: Record<string, FolderRead>;
   scroll: number;
+}
+
+type Carried = Pick<TreeView, 'unfolded' | 'folders' | 'toggled'>;
+
+/**
+ * The folders unfolded when a tree moves into another one kept before, both by paths of the
+ * target: of a folder the owner unfolded or folded in either, what the later of the two did;
+ * of one neither touched, unfolded when either has it unfolded. The kept ones come first.
+ */
+function mergeUnfolded(carried: string[], carriedAt: Record<string, number>, kept: TreeView | undefined): Pick<TreeView, 'unfolded' | 'toggled'> {
+  const keptAt = kept?.toggled ?? {};
+  const keptOpen = kept?.unfolded ?? [];
+  const toggled = { ...keptAt };
+  for (const [rel, at] of Object.entries(carriedAt)) if (!(rel in toggled) || at > toggled[rel]) toggled[rel] = at;
+  const shows = (rel: string) => {
+    const c = carriedAt[rel];
+    const k = keptAt[rel];
+    if (c === undefined && k === undefined) return true;
+    return (c ?? -Infinity) > (k ?? -Infinity) ? carried.includes(rel) : keptOpen.includes(rel);
+  };
+  return { unfolded: [...new Set([...keptOpen, ...carried])].filter(shows), toggled };
+}
+
+/** The entries of `times` whose path `move` keeps, under their new path. */
+function moveTimes(times: Record<string, number> | undefined, move: (rel: string) => string | null): Record<string, number> {
+  const moved: Record<string, number> = {};
+  for (const [rel, at] of Object.entries(times ?? {})) {
+    const to = move(rel);
+    if (to) moved[to] = at;
+  }
+  return moved;
 }
 
 /**
  * The tree of the folder above, after «..» from its folder `name`: `name` unfolded, holding
  * what the child's tree unfolded and read, each path moved under `name/`, so nothing known
- * is read again. A read still on its way is left behind: its answer goes to the child's tree,
- * so the tree above reads that folder again. What a parent shown before kept of other folders,
- * and its scroll, stay; what it kept of `name` gives way to the child's, which is newer, and
- * its own listing goes when it lacks `name` (made since), so the tree reads it again.
+ * is read again, merged with what a parent shown before kept (mergeUnfolded; `name` counts as
+ * unfolded at `now`), and of a folder read in both the newer read (the child is not always
+ * newer: entering `blog/src` from the folder above and going up twice passes through an older
+ * `blog`), with the parent's scroll. A read still on its way is left behind: its answer goes to the child's
+ * tree, so the tree above reads that folder again. The parent's own listing goes when it lacks
+ * `name` (made since), so the tree reads it again.
  */
-export function climbTree(child: Pick<TreeView, 'unfolded' | 'folders'>, name: string, parent: TreeView | undefined): TreeView {
+export function climbTree(child: Carried, name: string, parent: TreeView | undefined, now: number): TreeView {
   const under = (rel: string) => (rel ? `${name}/${rel}` : name);
-  const ofChild = (rel: string) => rel === name || rel.startsWith(`${name}/`);
   const stale = (rel: string, read: FolderRead) => rel === '' && 'listing' in read && !read.listing.dirs.includes(name);
   const folders: Record<string, FolderRead> = {};
-  for (const [rel, read] of Object.entries(parent?.folders ?? {})) if (!ofChild(rel) && !stale(rel, read)) folders[rel] = read;
-  for (const [rel, read] of Object.entries(child.folders)) if (!('loading' in read)) folders[under(rel)] = read;
-  const unfolded = [...(parent?.unfolded ?? []).filter((rel) => !ofChild(rel)), name, ...child.unfolded.map(under)];
-  return { unfolded, folders, scroll: parent?.scroll ?? 0 };
+  for (const [rel, read] of Object.entries(parent?.folders ?? {})) if (!stale(rel, read)) folders[rel] = read;
+  for (const [rel, read] of Object.entries(child.folders)) if (!('loading' in read) && newer(read, folders[under(rel)])) folders[under(rel)] = read;
+  const times = { ...moveTimes(child.toggled, under), [name]: now };
+  return { ...mergeUnfolded([name, ...child.unfolded.map(under)], times, parent), folders, scroll: parent?.scroll ?? 0 };
 }
 
 /**
  * The tree of a folder entered from the tree that showed it, `rel` being its path there (one
  * name, or a deeper path): when that tree read it, what it unfolded and read inside it, each
  * path moved from under `rel/` to the top, so nothing known is read again, merged with what
- * was kept of the folder entered when it was shown before: the folders unfolded in either, and
- * of a folder read in both the newer read (neither tree is newer by itself), with its scroll.
+ * was kept of the folder entered when it was shown before (mergeUnfolded), and of a folder read
+ * in both the newer read (neither tree is newer by itself), with its scroll.
  * A read still on its way is left behind, as when going up. When the folder was never read, or
  * failed, what was kept of it, or nothing, and the tree reads it.
  */
-export function enterTree(tree: Pick<TreeView, 'unfolded' | 'folders'>, rel: string, kept: TreeView | undefined): TreeView {
+export function enterTree(tree: Carried, rel: string, kept: TreeView | undefined): TreeView {
   const own = tree.folders[rel];
-  if (!own || !('listing' in own)) return kept ?? { unfolded: [], folders: {}, scroll: 0 };
+  if (!own || !('listing' in own)) return kept ?? { unfolded: [], toggled: {}, folders: {}, scroll: 0 };
   const inside = (r: string) => (r === rel ? '' : r.startsWith(`${rel}/`) ? r.slice(rel.length + 1) : null);
   const folders: Record<string, FolderRead> = {};
   for (const [r, read] of Object.entries(kept?.folders ?? {})) if (!('loading' in read)) folders[r] = read;
@@ -82,8 +115,7 @@ export function enterTree(tree: Pick<TreeView, 'unfolded' | 'folders'>, rel: str
     if (at !== null && !('loading' in read) && newer(read, folders[at])) folders[at] = read;
   }
   const carried = tree.unfolded.map(inside).filter((r): r is string => !!r);
-  const unfolded = [...carried, ...(kept?.unfolded ?? []).filter((r) => !carried.includes(r))];
-  return { unfolded, folders, scroll: kept?.scroll ?? 0 };
+  return { ...mergeUnfolded(carried, moveTimes(tree.toggled, inside), kept), folders, scroll: kept?.scroll ?? 0 };
 }
 
 /** A read takes the place of another unless that one is a listing read later: an error never hides a later listing either. */

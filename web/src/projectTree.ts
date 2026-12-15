@@ -16,6 +16,8 @@ import { folderOf, type FileOrigin } from './windowTabs';
 export interface ProjectTreeState {
   /** The folders unfolded, relative to the project folder. */
   unfolded: string[];
+  /** When the owner last unfolded or folded each folder, in ms: moving to another folder keeps the later (climbTree, enterTree). */
+  toggled?: Record<string, number>;
   /** Each folder read, by its path relative to the project folder ('' is the project folder). */
   folders: Record<string, FolderRead>;
   /** The tree's scroll position, in px. */
@@ -93,7 +95,7 @@ export function climbProject(p: TreeProject, parent: string, name: string | null
   const up = moveTo(p, parent, toPane);
   if (name) {
     const key = projectKey(up);
-    projectTrees.value = { ...projectTrees.value, [key]: climbTree(treeOf(p), name, projectTrees.value[key]) };
+    projectTrees.value = { ...projectTrees.value, [key]: climbTree(treeOf(p), name, projectTrees.value[key], Date.now()) };
     reveal = { key, rel: name };
   }
 }
@@ -179,7 +181,7 @@ export async function readFolder(p: TreeProject, rel: string): Promise<void> {
 /** Unfolds a folder, reading it if it never was, or folds it. */
 export function toggleFolder(p: TreeProject, rel: string): void {
   const open = treeOf(p).unfolded.includes(rel);
-  update(p, (s) => ({ ...s, unfolded: open ? s.unfolded.filter((u) => u !== rel) : [...s.unfolded, rel] }));
+  update(p, (s) => ({ ...s, unfolded: open ? s.unfolded.filter((u) => u !== rel) : [...s.unfolded, rel], toggled: { ...s.toggled, [rel]: Date.now() } }));
   if (!open) void readFolder(p, rel);
 }
 

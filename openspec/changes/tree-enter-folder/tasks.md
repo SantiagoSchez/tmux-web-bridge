@@ -38,11 +38,22 @@
   - `blog` entered from `~/projects`, `posts` unfolded and `todo.md` created there, then the button back and «..»: tapping `blog` shows `posts` unfolded and `todo.md`. From `~/projects`, tapping `posts` under `blog` shows `~/projects/blog/posts`; «..» twice gives `~/projects/blog` and `~/projects`; tapping `shop` shows it with no button back.
 - [x] 4b.5 Commit the group with `/ka:commit` once `pnpm --filter server test` and `pnpm --filter web typecheck` pass.
 
+## 4c. Fixes of the first pull request review round
+
+- [x] 4c.1 Rewrite the `climbTree` tests in `server/src/file-tree.test.ts` that expected the child's reads to replace the parent's copy and the parent's unfolded child folders to go (design D2), and write the failing tests: a parent's copy read later than the child's stays, a child's read later replaces it, the parent's folders unfolded inside the child stay unfolded; and a test of `enterTree` dropping a kept read on its way.
+- [x] 4c.2 Make `climbTree` merge as D2 says, with the `newer` rule of `enterTree`; verify `pnpm --filter server test` passes and see each new test fail when its clause is broken.
+  - Broken in turn: the child always winning, the parent always winning, the parent's folders unfolded inside the child dropped, a stale parent listing kept, a kept read on its way kept: each fails 1 or 2 tests.
+- [x] 4c.3 Add `toggled` to `TreeView` in `shared/file-tree.ts` (design D2): `toggleFolder` records the time of each fold or unfold, `climbTree` takes the time of the climb for the folder it comes from, and both merges decide a folder's unfolding by the later time, the union only for folders neither tree timed. Write the failing tests first: a folder folded in the tree left later than the target unfolded it shows folded, after entering and after going up; a folder unfolded later in the target stays unfolded; untimed folders unfolded in either stay unfolded; see each fail when its clause is broken.
+  - 1062 pass. Broken in turn: untimed folders taking one side only (either), timed folders taking one side always (either), the kept time or the carried time always winning, the climbed folder untimed, the child's or the entered tree's times dropped: each fails 1 to 9 tests. Found while checking 4c.4: with a plain union, `worktrees` folded before entering `.claude` showed unfolded.
+- [x] 4c.4 Check by hand against the isolated hub the scenarios «Up again after entering a nested folder» and «A folder of the way down folded before entering».
+  - `~/projects/blog` shown once with `posts` folded; from `~/projects`, `blog/posts` and `blog/src` unfolded and `posts/new.md` made; tapping `src` and «..» twice: `~/projects` with `blog/posts` unfolded and `new.md` listed. From a window in `.claude/worktrees/feature-12-login` gone up to `~/projects/shop`, `worktrees` folded, tapping `.claude`: `worktrees` dimmed and folded; unfolding it there and «..»: unfolded in `~/projects/shop`.
+- [x] 4c.5 Commit the group with `/ka:commit` once `pnpm --filter server test` and `pnpm --filter web typecheck` pass.
+
 ## 5. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
 
 - [x] 5.1 Run `pnpm --filter server test`, `pnpm --filter server typecheck` and `pnpm --filter web typecheck`; verify they pass.
-  - 1052 pass, 0 fail; both typechecks with 0 errors.
+  - 1052 pass, 0 fail; both typechecks with 0 errors (1056 after group 4b; run again after 4c).
 - [x] 5.2 Run `ka features-check`, `ka docs-check` and `pnpm boundaries`; verify they pass, and report any that `ka scope` says does not apply.
   - All three apply and pass; features-check lists the added requirement as pending until step 7.
 

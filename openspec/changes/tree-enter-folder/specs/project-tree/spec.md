@@ -140,7 +140,7 @@ The header's «Nuevo fichero» SHALL ask for a new file inside the folder the tr
 
 ### Requirement: Tapping a folder's name shows the tree from it
 
-Tapping a folder's name SHALL show the tree from that folder, with its whole path above it and «..» above its first entry, keeping what was unfolded inside it and what was kept of it when shown before, the newer read of each folder winning, without reading it again. Entering the project folder, or reaching it with «..», SHALL show its own tree as it was left. The folders on the way down to the project folder SHALL show dimmed and unfolded when hidden or ignored, as «..» shows them.
+Tapping a folder's name SHALL show the tree from that folder, its path above and «..» over its first entry, with what was unfolded inside it and what was kept of it from before, without reading it again; «..» SHALL merge into the folder above the same way. Of a folder read in both trees, the newer read SHALL win. Reaching the project folder SHALL show its own tree as left. The folders on the way down to it SHALL show even when hidden or ignored, dimmed, unfolded or folded as they were.
 
 #### Scenario: Entering a folder
 
@@ -166,6 +166,12 @@ Tapping a folder's name SHALL show the tree from that folder, with its whole pat
 - **WHEN** the owner taps the name `src` under `blog`, and then taps «..» twice and the name `shop`
 - **THEN** the tree shows `~/projects/blog/src`, then `~/projects/blog` and `~/projects`, and last `~/projects/shop` with no «Volver a la carpeta del proyecto» button
 
+#### Scenario: Up again after entering a nested folder
+
+- **GIVEN** the tree of `~/projects` with `blog`, `blog/posts` and `blog/src` unfolded, and `~/projects/blog` shown once before, when `posts` was folded and `posts/new.md` not yet made
+- **WHEN** the owner taps the name `src` under `blog`, and then taps «..» twice
+- **THEN** the tree shows `~/projects` with `blog/posts` still unfolded and `posts/new.md` listed
+
 #### Scenario: Back down into the project folder
 
 - **GIVEN** the tree of a window in `~/projects/shop` with `src` unfolded, gone up to `~/projects`
@@ -182,4 +188,10 @@ Tapping a folder's name SHALL show the tree from that folder, with its whole pat
 
 - **GIVEN** the tree of a window in `~/projects/shop/.claude/worktrees/feature-12-login`, gone up to `~/projects/shop`, with «Mostrar ocultos» off
 - **WHEN** the owner taps the name `.claude`
-- **THEN** the tree shows `~/projects/shop/.claude` with `worktrees` dimmed and unfolded, holding `feature-12-login`
+- **THEN** the tree shows `~/projects/shop/.claude` with `worktrees` dimmed and unfolded, holding `feature-12-login`, as «..» left them
+
+#### Scenario: A folder of the way down folded before entering
+
+- **GIVEN** that tree at `~/projects/shop`, with `.claude/worktrees` folded by the owner
+- **WHEN** the owner taps the name `.claude`
+- **THEN** the tree shows `~/projects/shop/.claude` with `worktrees` dimmed and folded
