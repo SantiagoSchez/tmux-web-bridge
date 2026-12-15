@@ -201,3 +201,9 @@ Tapping a folder's name SHALL show the tree from that folder, its path above and
 - **GIVEN** the tree of `~/projects/blog`, entered from `~/projects` after `blog/posts` was read there, with `posts` folded and `posts/new.md` made since
 - **WHEN** the owner taps «Volver a mirar», then «..», and unfolds `blog/posts`
 - **THEN** `blog/posts` is read again and lists `new.md`
+
+#### Scenario: Up twice after «Volver a mirar»
+
+- **GIVEN** that tree of `~/projects/blog` with «Volver a mirar» tapped, and `~` shown before with `projects/blog/posts` read
+- **WHEN** the owner taps «..» twice and unfolds `projects/blog/posts`
+- **THEN** `projects/blog/posts` is read again and lists `new.md`

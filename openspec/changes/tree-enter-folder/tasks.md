@@ -58,6 +58,15 @@
   - From `~/projects` with `blog/posts` read, tapping `blog`, folding `posts`, making `posts/new.md`, «Volver a mirar», «..» and unfolding `blog/posts`: it is read again and lists `new.md`.
 - [x] 4d.4 Commit the group with `/ka:commit` once `pnpm --filter server test`, `pnpm --filter server typecheck` and `pnpm --filter web typecheck` pass.
 
+## 4e. Fixes of the third pull request review round (one more round granted)
+
+- [x] 4e.1 Rewrite the `forgot` tests in `server/src/file-tree.test.ts` to the map of design D2 and write the failing ones: going up twice still drops what a «Volver a mirar» two folders down forgot; entering moves the tree's times inside the folder entered and above it, drops the others, and keeps the later time of each path; entering a folder the tree above has no listing of drops what was kept of it older than the tree's time.
+- [x] 4e.2 Make `forgot` a map by folder path in `shared/file-tree.ts` and `web/src/projectTree.ts` (`rereadProject` sets `''`), moved and merged by `climbTree` and `enterTree`, the early return of `enterTree` included, as D2 says; verify `pnpm --filter server test` passes and see each new test fail when its clause is broken.
+  - 1068 pass; both typechecks with 0 errors. Broken in turn, 18 clauses: what a time covers (deeper paths, the folder itself, '' over all), the same ms, which of two merged times wins, two times landing on one path, the top time dropped when moving, either tree's times dropped going up, the times above or beside the folder entered, the early return of `enterTree` unfiltered or without the times, either tree's reads never forgotten, entering or going up: each fails 1 to 3 tests.
+- [x] 4e.3 Check by hand against the isolated hub the scenario «Up twice after «Volver a mirar»».
+  - From `~` with `projects/blog/posts` read, tapping `blog`, folding `posts`, making `posts/new.md`, «Volver a mirar», «..» twice and unfolding `projects/blog/posts`: it is read again and lists `new.md`.
+- [x] 4e.4 Commit the group with `/ka:commit` once `pnpm --filter server test`, `pnpm --filter server typecheck` and `pnpm --filter web typecheck` pass.
+
 ## 5. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
 

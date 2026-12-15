@@ -3,7 +3,13 @@
   "pr": 201,
   "budget": {
     "maxRounds": 3,
-    "extensions": [],
+    "extensions": [
+      {
+        "reason": "The owner grants one more round to fix R3-01: «Volver a mirar» times kept per folder and carried when going up and entering.",
+        "at": "2026-12-15T15:44:26.067Z",
+        "afterRound": 4
+      }
+    ],
     "resets": []
   },
   "rounds": [
@@ -53,6 +59,22 @@
         "suggestion": 1,
         "question": 0,
         "nitpick": 1
+      }
+    },
+    {
+      "n": 4,
+      "budgetRound": 3,
+      "mode": "final",
+      "sha": "f054da157c4bd798dbae8c8e1c2510b4a8b587a6",
+      "counted": true,
+      "source": "review-pr",
+      "at": "2026-12-15T15:29:07.888Z",
+      "counts": {
+        "critical": 0,
+        "required": 1,
+        "suggestion": 1,
+        "question": 0,
+        "nitpick": 0
       }
     }
   ],
@@ -239,8 +261,8 @@
       "origin": "introduced",
       "round": 2,
       "sha": "37d4a3f46b802a768f4398b4aa7424221833d286",
-      "state": "open",
-      "fixedIn": null,
+      "state": "fixed",
+      "fixedIn": 4,
       "reopened": 0,
       "reason": null,
       "score": null,
@@ -248,14 +270,14 @@
       "followUp": null
     },
     {
+      "line": 107,
+      "category": "correctness",
       "id": "R3-01",
       "severity": "REQUIRED",
       "path": "shared/file-tree.ts",
       "symbol": "climbTree",
-      "line": 92,
       "title": "Going up keeps the parent's older reads inside name that the child forgot with «Volver a mirar», so a folded folder is no longer read again when it unfolds (enterTree does the same with the kept tree)",
       "origin": "introduced",
-      "category": "correctness",
       "round": 3,
       "sha": "2236f16693aa1f1e5b47aa8b63db596ca44cd9ca",
       "state": "open",

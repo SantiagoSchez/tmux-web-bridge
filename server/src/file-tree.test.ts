@@ -131,6 +131,7 @@ test('going up shows the folder it came from unfolded, with what was unfolded an
     unfolded: ['shop', 'shop/src', 'shop/src/components'],
     folders: { shop: child.folders[''], 'shop/src': child.folders.src, 'shop/src/components': child.folders['src/components'] },
     toggled: { shop: 0 },
+    forgot: {},
     scroll: 0,
   });
 });
@@ -146,6 +147,7 @@ test('a parent shown before keeps its other folders, its scroll and what it unfo
     unfolded: ['blog', 'shop', 'shop/old', 'shopping', 'shop/src'],
     folders: { '': parent.folders[''], blog: parent.folders.blog, shopping: parent.folders.shopping, shop: child.folders[''], 'shop/old': parent.folders['shop/old'], 'shop/src': child.folders.src },
     toggled: { shop: 0 },
+    forgot: {},
     scroll: 120,
   });
 });
@@ -178,7 +180,7 @@ test('a read still on its way is not carried up: the tree above reads that folde
 });
 
 test('a child with nothing unfolded nor read shows only itself unfolded, to be read', () => {
-  assert.deepEqual(climbTree({ unfolded: [], folders: {} }, 'shop', undefined, 0), { unfolded: ['shop'], toggled: { shop: 0 }, folders: {}, scroll: 0 });
+  assert.deepEqual(climbTree({ unfolded: [], folders: {} }, 'shop', undefined, 0), { unfolded: ['shop'], toggled: { shop: 0 }, folders: {}, forgot: {}, scroll: 0 });
 });
 
 // ---------------------------------------------------------------- the way from the folder shown to the pane's folder
@@ -233,6 +235,7 @@ test('entering a folder read takes what was unfolded and read inside it, and not
     unfolded: ['src'],
     folders: { '': tree.folders.blog, src: tree.folders['blog/src'] },
     toggled: {},
+    forgot: {},
     scroll: 0,
   });
 });
@@ -240,21 +243,21 @@ test('entering a folder read takes what was unfolded and read inside it, and not
 test('entering a folder read keeps the scroll the folder entered was left at, and drops reads on their way', () => {
   const tree: { unfolded: string[]; folders: Record<string, FolderRead> } = { unfolded: ['blog', 'blog/src'], folders: { blog: read('~/projects/blog', ['src']), 'blog/src': { loading: true } } };
   const kept = { unfolded: [], folders: {}, scroll: 80 };
-  assert.deepEqual(enterTree(tree, 'blog', kept), { unfolded: ['src'], toggled: {}, folders: { '': tree.folders.blog }, scroll: 80 });
+  assert.deepEqual(enterTree(tree, 'blog', kept), { unfolded: ['src'], toggled: {}, folders: { '': tree.folders.blog }, forgot: {}, scroll: 80 });
 });
 
 test('entering a folder never read, failed or on its way shows what was kept of it, or nothing', () => {
   const kept = { unfolded: ['old'], folders: { '': read('~/projects/blog', ['old']) }, scroll: 80 };
   for (const blog of [undefined, { error: 'no' }, { loading: true }] as (FolderRead | undefined)[]) {
     const tree: { unfolded: string[]; folders: Record<string, FolderRead> } = { unfolded: ['blog/src'], folders: blog ? { blog } : {} };
-    assert.deepEqual(enterTree(tree, 'blog', kept), kept);
-    assert.deepEqual(enterTree(tree, 'blog', undefined), { unfolded: [], toggled: {}, folders: {}, scroll: 0 });
+    assert.deepEqual(enterTree(tree, 'blog', kept), { ...kept, forgot: {} });
+    assert.deepEqual(enterTree(tree, 'blog', undefined), { unfolded: [], toggled: {}, folders: {}, forgot: {}, scroll: 0 });
   }
 });
 
 test('entering a folder nested in the tree takes what lies under its whole path', () => {
   const tree = { unfolded: ['blog', 'blog/src', 'blog/src/lib'], folders: { blog: read('~/p/blog', ['src']), 'blog/src': read('~/p/blog/src', ['lib']), 'blog/src/lib': read('~/p/blog/src/lib') } };
-  assert.deepEqual(enterTree(tree, 'blog/src', undefined), { unfolded: ['lib'], toggled: {}, folders: { '': tree.folders['blog/src'], lib: tree.folders['blog/src/lib'] }, scroll: 0 });
+  assert.deepEqual(enterTree(tree, 'blog/src', undefined), { unfolded: ['lib'], toggled: {}, folders: { '': tree.folders['blog/src'], lib: tree.folders['blog/src/lib'] }, forgot: {}, scroll: 0 });
 });
 
 test('entering a folder shown before keeps what both trees unfolded, and the newer read of each folder', () => {
@@ -264,6 +267,7 @@ test('entering a folder shown before keeps what both trees unfolded, and the new
     unfolded: ['posts', 'src'],
     toggled: {},
     folders: { '': kept.folders[''], src: tree.folders['blog/src'], posts: tree.folders['blog/posts'], old: kept.folders.old },
+    forgot: {},
     scroll: 30,
   });
 });
@@ -320,32 +324,60 @@ test('a later time carried in replaces an older kept one, so the next move still
 
 // ---------------------------------------------------------------- what «Volver a mirar» forgot stays forgotten
 
-test('going up drops the parent\'s reads inside the folder it comes from that are older than the child\'s last «Volver a mirar», and keeps the others', () => {
-  const parent = { unfolded: ['blog'], folders: { '': read('~/p', ['blog', 'shop'], 1), blog: read('~/p/blog', ['posts'], 1), 'blog/posts': read('~/p/blog/posts', [], 1), shop: read('~/p/shop', [], 1) }, scroll: 0, forgot: 0 };
-  const child = { unfolded: [], folders: { '': read('~/p/blog', ['posts'], 6) }, forgot: 5 };
+test('going up drops the parent\'s reads inside the folder it comes from older than the child\'s last «Volver a mirar», and keeps the others', () => {
+  const parent = { unfolded: ['blog'], folders: { '': read('~/p', ['blog', 'shop'], 1), blog: read('~/p/blog', ['posts'], 1), 'blog/posts': read('~/p/blog/posts', [], 1), shop: read('~/p/shop', [], 1) }, scroll: 0 };
+  const child = { unfolded: [], folders: { '': read('~/p/blog', ['posts'], 6) }, forgot: { '': 5 } };
   const up = climbTree(child, 'blog', parent, 10);
   assert.equal('blog/posts' in up.folders, false);
   assert.deepEqual(up.folders.shop, parent.folders.shop);
   assert.deepEqual(up.folders[''], parent.folders['']);
-  assert.equal(up.forgot, 0);
-});
-
-test('entering drops the reads of either tree older than the other\'s last «Volver a mirar», and keeps the later time', () => {
-  const projects = { unfolded: ['blog', 'blog/src'], folders: { blog: read('~/p/blog', ['posts', 'src'], 6), 'blog/src': read('~/p/blog/src', [], 6) }, forgot: 5 };
-  const blog = { unfolded: [], folders: { posts: read('~/p/blog/posts', [], 1), old: read('~/p/blog/old', [], 4) }, scroll: 0, forgot: 3 };
-  const into = enterTree(projects, 'blog', blog);
-  assert.deepEqual(Object.keys(into.folders).sort(), ['', 'src']);
-  assert.equal(into.forgot, 5);
-  const reread = { unfolded: [], folders: { '': read('~/p/blog', ['posts', 'src'], 7) }, scroll: 0, forgot: 7 };
-  const later = enterTree(projects, 'blog', reread);
-  assert.deepEqual(later.folders, reread.folders);
-  assert.equal(later.forgot, 7);
+  assert.deepEqual(up.forgot, { blog: 5 });
 });
 
 test('going up drops the child\'s reads older than the parent\'s last «Volver a mirar», and keeps one read in the same ms as it', () => {
-  const parent = { unfolded: ['blog'], folders: { '': read('~/p', ['blog'], 5), blog: read('~/p/blog', ['posts', 'src'], 5) }, scroll: 0, forgot: 5 };
+  const parent = { unfolded: ['blog'], folders: { '': read('~/p', ['blog'], 5), blog: read('~/p/blog', ['posts', 'src'], 5) }, scroll: 0, forgot: { '': 5 } };
   const child = { unfolded: [], folders: { '': read('~/p/blog', ['posts', 'src'], 5), posts: read('~/p/blog/posts', [], 2), src: read('~/p/blog/src', [], 5) } };
   const up = climbTree(child, 'blog', parent, 10);
   assert.equal('blog/posts' in up.folders, false);
   assert.deepEqual(up.folders['blog/src'], child.folders.src);
+});
+
+test('going up twice still drops what a «Volver a mirar» two folders down forgot', () => {
+  const home = { unfolded: ['p', 'p/blog', 'p/blog/posts'], folders: { '': read('~', ['p'], 5), p: read('~/p', ['blog'], 5), 'p/blog': read('~/p/blog', ['posts'], 5), 'p/blog/posts': read('~/p/blog/posts', [], 5) }, scroll: 0 };
+  const blog = { unfolded: [], folders: { '': read('~/p/blog', ['posts'], 7) }, forgot: { '': 7 } };
+  const p = climbTree(blog, 'blog', undefined, 10);
+  const up = climbTree(p, 'p', home, 11);
+  assert.equal('p/blog/posts' in up.folders, false);
+  assert.deepEqual(up.folders['p/blog'], blog.folders['']);
+  assert.deepEqual(up.forgot, { 'p/blog': 7 });
+});
+
+test('entering drops the reads of either tree older than the other\'s «Volver a mirar», moving the times inside and above the folder entered and keeping the later of each', () => {
+  const projects = { unfolded: ['blog', 'blog/src'], folders: { blog: read('~/p/blog', ['posts', 'src'], 6), 'blog/src': read('~/p/blog/src', [], 6) }, forgot: { '': 5, 'blog/posts': 8, shop: 9 } };
+  const blog = { unfolded: [], folders: { posts: read('~/p/blog/posts', [], 1), old: read('~/p/blog/old', [], 4) }, scroll: 0, forgot: { '': 3 } };
+  const into = enterTree(projects, 'blog', blog);
+  assert.deepEqual(Object.keys(into.folders).sort(), ['', 'src']);
+  assert.deepEqual(into.forgot, { '': 5, posts: 8 });
+  const reread = { unfolded: [], folders: { '': read('~/p/blog', ['posts', 'src'], 7) }, scroll: 0, forgot: { '': 7 } };
+  const later = enterTree(projects, 'blog', reread);
+  assert.deepEqual(later.folders, reread.folders);
+  assert.deepEqual(later.forgot, { '': 7, posts: 8 });
+});
+
+test('entering a folder the tree above has no listing of drops what was kept of it older than that tree\'s «Volver a mirar»', () => {
+  const projects = { unfolded: [], folders: {}, forgot: { '': 5 } };
+  const blog = { unfolded: ['posts'], folders: { '': read('~/p/blog', ['posts'], 3), posts: read('~/p/blog/posts', [], 6) }, scroll: 20 };
+  const into = enterTree(projects, 'blog', blog);
+  assert.deepEqual(into.folders, { posts: blog.folders.posts });
+  assert.deepEqual(into.unfolded, ['posts']);
+  assert.deepEqual(into.forgot, { '': 5 });
+  assert.equal(into.scroll, 20);
+});
+
+test('a «Volver a mirar» forgets the older read of the folder it read again too, and of times landing on one path the later stays', () => {
+  const parent = { unfolded: ['blog'], folders: { blog: read('~/p/blog', [], 6) }, scroll: 0 };
+  const up = climbTree({ unfolded: [], folders: {}, forgot: { '': 7 } }, 'blog', parent, 10);
+  assert.equal('blog' in up.folders, false);
+  const projects = { unfolded: [], folders: { 'blog/src': read('~/p/blog/src', [], 10) }, forgot: { '': 5, blog: 9, 'blog/src': 3 } };
+  assert.deepEqual(enterTree(projects, 'blog/src', undefined).forgot, { '': 9 });
 });

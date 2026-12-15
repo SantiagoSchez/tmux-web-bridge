@@ -20,8 +20,11 @@ export interface ProjectTreeState {
   toggled?: Record<string, number>;
   /** Each folder read, by its path relative to the project folder ('' is the project folder). */
   folders: Record<string, FolderRead>;
-  /** When «Volver a mirar» last started, in ms: moving to another folder drops the older reads it forgot (climbTree, enterTree). */
-  forgot?: number;
+  /**
+   * When «Volver a mirar» last started on a folder, in ms, by its path ('' is the folder shown):
+   * moving to another folder drops the older reads it forgot (climbTree, enterTree).
+   */
+  forgot?: Record<string, number>;
   /** The tree's scroll position, in px. */
   scroll: number;
 }
@@ -208,7 +211,7 @@ export async function rereadProject(p: TreeProject): Promise<void> {
     }
     // A folder unfolded while the reads were on their way keeps what it read meanwhile.
     for (const rel of s.unfolded) if (!(rel in folders) && !gone.has(rel) && s.folders[rel]) folders[rel] = s.folders[rel];
-    return { ...s, folders, forgot, unfolded: s.unfolded.filter((u) => !gone.has(u)) };
+    return { ...s, folders, forgot: { ...s.forgot, '': forgot }, unfolded: s.unfolded.filter((u) => !gone.has(u)) };
   });
 }
 
