@@ -31,15 +31,17 @@
 ## 5. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
 
-- [ ] 5.1 Run `pnpm --filter server test`, `pnpm --filter server typecheck` and `pnpm --filter web typecheck`; verify they pass.
-- [ ] 5.2 Run `ka features-check`, `ka docs-check` and `pnpm boundaries`; verify they pass, and report any that `ka scope` says does not apply.
+- [x] 5.1 Run `pnpm --filter server test`, `pnpm --filter server typecheck` and `pnpm --filter web typecheck`; verify they pass.
+- [x] 5.2 Run `ka features-check`, `ka docs-check` and `pnpm boundaries`; verify they pass, and report any that `ka scope` says does not apply.
+  - All three apply and pass (features-check with the 3 pending sections of step 7). `pnpm boundaries` exits 0 with a warning that predates this change: dependency-cruiser cannot read TypeScript 7.0.
 
 ## 6. Documentation and changelog
 <!-- ka-step: 5 -->
 
-- [ ] 6.1 Run `/ka:update-docs` to confirm the standards match the branch (the project tree line was updated in 4.3).
-- [ ] 6.2 Add the changelog entry with `/ka:changelog` (a flow visible to the owner), referring to Issue #197.
-- [ ] 6.3 Commit the group with `/ka:commit` once `ka docs-check` passes.
+- [x] 6.1 Run `/ka:update-docs` to confirm the standards match the branch (the project tree line was updated in 4.3).
+  - No other standard names the tree's behaviour; no stale line left (grep of «never goes above»). Only the web standards change.
+- [x] 6.2 Add the changelog entry with `/ka:changelog` (a flow visible to the owner), referring to Issue #197.
+- [x] 6.3 Commit the group with `/ka:commit` once `ka docs-check` passes.
 
 ## 7. Review loop
 <!-- ka-step: 6 -->
