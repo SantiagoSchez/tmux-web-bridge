@@ -62,6 +62,64 @@ export function climbTree(child: Pick<TreeView, 'unfolded' | 'folders'>, name: s
   return { unfolded, folders, scroll: parent?.scroll ?? 0 };
 }
 
+/**
+ * The tree of a folder entered from the tree that showed it, `rel` being its path there (one
+ * name, or a deeper path): when that tree read it, what it unfolded and read inside it, each
+ * path moved from under `rel/` to the top, so nothing known is read again, with the scroll the
+ * folder entered was left at, if any. A read still on its way is left behind, as when going
+ * up. When the folder was never read, or failed, what was kept of it, or nothing, and the
+ * tree reads it.
+ */
+export function enterTree(tree: Pick<TreeView, 'unfolded' | 'folders'>, rel: string, kept: TreeView | undefined): TreeView {
+  const own = tree.folders[rel];
+  if (!own || !('listing' in own)) return kept ?? { unfolded: [], folders: {}, scroll: 0 };
+  const inside = (r: string) => (r.startsWith(`${rel}/`) ? r.slice(rel.length + 1) : null);
+  const folders: Record<string, FolderRead> = { '': own };
+  for (const [r, read] of Object.entries(tree.folders)) {
+    const at = inside(r);
+    if (at !== null && !('loading' in read)) folders[at] = read;
+  }
+  const unfolded = tree.unfolded.map(inside).filter((r): r is string => r !== null);
+  return { unfolded, folders, scroll: kept?.scroll ?? 0 };
+}
+
+// The way from the folder a project tree shows to its pane's folder, as a relative path:
+// `shop/src` (the pane's folder is below), `..` (above), `../blog` (beside), '' (it is the
+// pane's folder), null (unknown: a climb that could not name the folder it left).
+
+/** The way after «..» from the folder `name`: one `..` less, or `name` in front. */
+export function pathUp(toPane: string | null, name: string): string | null {
+  if (toPane === null) return null;
+  if (toPane === '..') return '';
+  if (toPane.startsWith('../')) return toPane.slice(3);
+  return toPane ? `${name}/${toPane}` : name;
+}
+
+/** The way after entering the folder `rel` (one name, or a deeper path), one name at a time: that name off the front, or `..` in front. */
+export function pathInto(toPane: string | null, rel: string): string | null {
+  let way = toPane;
+  for (const name of rel.split('/')) {
+    if (way === null) return null;
+    if (way === name) way = '';
+    else if (way.startsWith(`${name}/`)) way = way.slice(name.length + 1);
+    else way = way ? `../${way}` : '..';
+  }
+  return way;
+}
+
+/**
+ * The names a folder of the tree (`rel`, relative to the folder shown) keeps whether hidden
+ * or ignored: the next folder of the way down to the pane's folder under it, if any. A way
+ * that starts by going up has nothing to keep.
+ */
+export function keptNames(toPane: string | null, rel: string): string[] {
+  if (!toPane || toPane === '..' || toPane.startsWith('../')) return [];
+  const prefix = rel ? `${rel}/` : '';
+  if (!toPane.startsWith(prefix)) return [];
+  const next = toPane.slice(prefix.length).split('/')[0];
+  return next ? [next] : [];
+}
+
 /** A folder of the tree of changed files. */
 export interface ChangesFolder {
   kind: 'dir';

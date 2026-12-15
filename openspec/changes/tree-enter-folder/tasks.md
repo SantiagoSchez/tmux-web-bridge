@@ -1,0 +1,78 @@
+# Tasks
+
+## 1. Create the branch
+<!-- ka-step: 1 -->
+
+- [x] 1.1 Create `feature/200-entrar-en-una-carpeta-del-arbol-archivos-con-un-clic` from `master` in its own worktree with `/ka:git-worktree create`; verify `git branch --show-current` prints it.
+
+## 2. Review the existing tests
+<!-- ka-step: 2 -->
+
+- [x] 2.1 Read the tests of every module the change touches against the spec delta and the design, and write one line per module: «tests up to date» or «tests updated/added in this change». Expected: `server/src/file-tree.test.ts` gains the tests of `pathUp`, `pathInto`, `keptNames` and `enterTree`; `web/` has no tests.
+  - `server/src/file-tree.test.ts`: tests updated/added in this change (its `listingRows` and `climbTree` tests still describe the behaviour). `web/`: no tests.
+
+## 3. The relative path and the tree carried into a folder entered
+
+- [x] 3.1 Write the failing tests in `server/src/file-tree.test.ts` (design D1): `pathUp` drops a leading `..` (`../x` → `x`, `..` → `''`, `../..` → `..`) and otherwise puts the name in front (`''` → `shop`, `src` → `shop/src`); `pathInto` drops a leading matching segment (`shop/src` → `src`, `shop` → `''`) and otherwise puts `..` in front (`''` → `..`, `src` → `../src`, `../x` → `../../x`), a name that only starts like the segment (`shop` against `shopping/x`) included; both keep null; `keptNames` gives the next segment under a folder of the way down and nothing for a path that starts with `..`, for a folder off the way, or at the pane's folder.
+- [x] 3.2 Write the failing tests of `enterTree` (design D2): with a listing of `rel`, its unfolded folders and reads re-based under it and nothing outside it kept, reads on their way dropped, the target's scroll or 0; without a listing of `rel` (never read, failed, on its way), the target's kept state, or an empty tree.
+- [x] 3.3 Implement `pathUp`, `pathInto`, `keptNames` and `enterTree` in `shared/file-tree.ts`; verify `pnpm --filter server test` passes, and see each new test fail when its clause is broken.
+  - 1052 pass; each of the 11 clauses broken in turn fails 1 or 2 tests.
+- [x] 3.4 Commit the group with `/ka:commit`, with the change's OpenSpec artifacts, once `pnpm --filter server test` and `pnpm --filter server typecheck` pass.
+
+## 4. Entering a folder and the two zones of a folder row
+
+- [ ] 4.1 In `web/src/projectTree.ts` (design D1, D2, D4): `treeTops` keeps `{ folder, toPane }` and `TreeProject` carries `toPane` in place of `chain`; `climbProject` uses `pathUp`, and `enterFolder(p, rel)` uses `pathInto` and `enterTree`; a result of `''` deletes the project's `treeTops` entry and writes the carried tree under the pane folder's key; `isAbove` becomes `isElsewhere` (`toPane !== ''`); `keptNames` comes from `shared/file-tree.ts`.
+- [ ] 4.2 In `web/src/components/ProjectTree.tsx` (design D3): the folder row holds the `.ptree-toggle` button (indent, arrow, icon, `aria-expanded`, «Desplegar»/«Plegar <nombre>») that unfolds or folds, and the name's `.ptree-row` button, titled «Entrar en <nombre>», with the hover tip, that enters; the button back shows with `isElsewhere`. In `web/src/styles.css`, the toggle's width and indent, at least `var(--tap)` past the indent to a finger, and the row's hover background over both buttons.
+- [ ] 4.3 Update the project tree line of `docs/dev-standards/web-standards.md` (any folder reached with «..» or by entering one, `toPane` in place of the way down, `enterTree`, the two buttons of a folder row) and the `file-tree.ts` entry of its Testing list (the relative path steps and what a folder entered keeps).
+- [ ] 4.4 Check by hand in a browser against an isolated hub (its own `TMUX_TMPDIR`, a tmux with `-f /dev/null` and its own socket), wide and phone-sized: each scenario of the spec delta (unfolding from the arrow and from the icon, the finger's zone on a phone, entering a folder, what was unfolded inside comes along, back down into the project folder, into `src` and up again, into a hidden folder on the way, the button back from a folder beside, «Nuevo fichero» in a folder entered), and that a file row still opens the file.
+- [ ] 4.5 Commit the group with `/ka:commit` once `pnpm --filter web typecheck` and `pnpm --filter server test` pass.
+
+## 5. Run tests, typecheck and lint
+<!-- ka-step: 4 -->
+
+- [ ] 5.1 Run `pnpm --filter server test`, `pnpm --filter server typecheck` and `pnpm --filter web typecheck`; verify they pass.
+- [ ] 5.2 Run `ka features-check`, `ka docs-check` and `pnpm boundaries`; verify they pass, and report any that `ka scope` says does not apply.
+
+## 6. Documentation and changelog
+<!-- ka-step: 5 -->
+
+- [ ] 6.1 Run `/ka:update-docs` to confirm the standards match the branch (the project tree line was updated in 4.3).
+- [ ] 6.2 Add the changelog entry with `/ka:changelog` (a flow visible to the owner), referring to Issue #200.
+- [ ] 6.3 Commit the group with `/ka:commit` once `ka docs-check` passes.
+
+## 7. Review loop
+<!-- ka-step: 6 -->
+
+- [ ] 7.1 Run `/opsx:verify` and fix what it reports through the artifacts.
+- [ ] 7.2 Run `/ka:adversarial-review tree-enter-folder`: it applies because the change has a spec delta. Record it with `ka review-rounds record <file> --source pre-pr`, ask its QUESTION findings, and fix its blockers through the artifacts.
+- [ ] 7.3 Open the pull request with `/ka:commit --pr`.
+- [ ] 7.4 Run `/ka:review-pr` in rounds as the bounded review loop says, until `ka review-rounds gate` passes and the pending suggestions have gone through `ka-evaluator`.
+
+## 8. Feature catalogue
+<!-- ka-step: 7 -->
+
+- [ ] 8.1 Run `/ka:update-features tree-enter-folder`: the `project-tree` sections of the five modified requirements and the added one.
+- [ ] 8.2 Run `ka features-check --strict`; verify the exit code is 0.
+- [ ] 8.3 Commit it with `/ka:commit`.
+
+## 9. E2E pipeline
+<!-- ka-step: 8 -->
+
+- [ ] 9.1 The project has no E2E suite; this step does not apply.
+
+## 10. Human review
+<!-- ka-step: 9 -->
+
+- [ ] 10.1 Run the before-human-review action `Deploy the branch on the hub` (`ka scope` says whether it applies).
+- [ ] 10.2 Ask the owner, with `AskUserQuestion`, who reviews the pull request, naming any before-human-review action that failed; wait for the approval or record that the owner takes it as good.
+
+## 11. features-check before the archive
+<!-- ka-step: 10 -->
+
+- [ ] 11.1 Run `ka features-check --strict` as the last task before `/opsx:archive`; verify the exit code is 0.
+
+## Workflow follow-up
+
+- Archive with `/opsx:archive`, run `ka pr-check --archived` and commit the archive moves with `/ka:commit`.
+- Check the pull request's head matches `git rev-parse HEAD`, merge with `gh pr merge <n> --squash --delete-branch --match-head-commit <sha>`, and check it shows merged.
+- Run `/ka:harness-feedback`, then the after-merge action «Restore the hub after a branch trial», then offer the comment on Issue #200 and the worktree removal.
