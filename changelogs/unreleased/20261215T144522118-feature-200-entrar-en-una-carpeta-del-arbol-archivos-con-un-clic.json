@@ -3,5 +3,6 @@
   "scope": "web",
   "description": "Añadido entrar en una carpeta del árbol «Archivos» tocando su nombre: el árbol pasa a mostrarla, con lo que tenías desplegado dentro. La flecha y el icono de la carpeta son ahora los que la despliegan o la pliegan en su sitio, como en la vista de lista del Finder de macOS, y «Volver a la carpeta del proyecto» sale siempre que el árbol muestre otra carpeta",
   "issue": "200",
-  "breaking": false
+  "breaking": false,
+  "pr": "201"
 }
