@@ -519,7 +519,7 @@ El icono de «Notas» son tres círculos con tres de los colores de los scratchp
 ### El proyecto de la ventana abierta
 <!-- capability: project-tree; requirement: the-tree-shows-the-open-window-s-project -->
 
-«Archivos» enseña el árbol de la carpeta del panel elegido de la ventana abierta, la misma que dicen los detalles del panel, con su ruta entera encima y `~` para la carpeta personal: una ruta más larga que la columna ocupa las líneas que necesite, partida detrás de una `/` o un `-`, y nunca se corta. Con Claude Code trabajando en un worktree, como `~/projects/shop/.claude/worktrees/feature-12-login`, es la carpeta del worktree. Al abrir otra ventana, o elegir otro panel de una ventana dividida, el árbol pasa a su carpeta. Sin ninguna ventana abierta, la pestaña dice que hay que abrir una para ver los archivos de su proyecto.
+«Archivos» enseña el árbol de la carpeta del panel elegido de la ventana abierta, la misma que dicen los detalles del panel, o de una carpeta superior a la que se haya subido con «..», con la ruta entera de la carpeta mostrada encima y `~` para la carpeta personal: una ruta más larga que la columna ocupa las líneas que necesite, partida detrás de una `/` o un `-`, y nunca se corta. Con Claude Code trabajando en un worktree, como `~/projects/shop/.claude/worktrees/feature-12-login`, es la carpeta del worktree. Al abrir otra ventana, o elegir otro panel de una ventana dividida, el árbol pasa al de su panel. Sin ninguna ventana abierta, la pestaña dice que hay que abrir una para ver los archivos de su proyecto.
 
 ### Desplegar carpetas
 <!-- capability: project-tree; requirement: folders-unfold-in-place -->
@@ -534,7 +534,22 @@ Una carpeta se lee de la máquina la primera vez que se despliega, con «Cargand
 ### El árbol recuerda cada proyecto
 <!-- capability: project-tree; requirement: the-tree-keeps-what-was-unfolded-for-each-project -->
 
-Mientras el panel sigue abierto, el árbol recuerda de cada proyecto qué carpetas estaban desplegadas y hasta dónde estaba desplazado: al volver a una ventana de ese proyecto sale como se dejó, sin «Cargando…». El botón «Volver a mirar» lee otra vez todas las carpetas desplegadas del proyecto, así que un fichero creado entretanto en la máquina aparece, y una carpeta que ya no existe desaparece del árbol. Una carpeta plegada que ya se había leído se lee otra vez al desplegarla después de «Volver a mirar».
+Mientras el panel sigue abierto, el árbol recuerda de cada proyecto qué carpeta enseña (la suya o una superior a la que se subió) y, de cada carpeta mostrada, qué carpetas estaban desplegadas y hasta dónde estaba desplazado: al volver a una ventana de ese proyecto sale como se dejó, sin «Cargando…». Si la ventana de `~/projects/shop` se había quedado en `~/projects`, al volver a ella sigue en `~/projects`. El botón «Volver a mirar» lee otra vez todas las carpetas desplegadas de la carpeta mostrada, así que un fichero creado entretanto en la máquina aparece, y una carpeta que ya no existe desaparece del árbol. Una carpeta plegada que ya se había leído se lee otra vez al desplegarla después de «Volver a mirar».
+
+### Subir a la carpeta superior
+<!-- capability: project-tree; requirement: shows-the-tree-from-the-folder-above -->
+
+Encima de la primera entrada del árbol hay una fila «..» que lo enseña desde la carpeta que contiene a la mostrada, un nivel cada vez, hasta `/`, donde ya no sale. La carpeta de la que vienes aparece desplegada como estaba, con lo que tenías desplegado dentro y a la vista, sin volver a leerla: desde `~/projects/shop` con `src` desplegada, «..» enseña `~/projects` con `shop` y `shop/src` abiertas. Las carpetas del camino hasta la del proyecto se ven aunque estén ocultas o las ignore git, atenuadas: subiendo desde un worktree en `.claude/worktrees/`, `.claude`, `worktrees` y el worktree salen desplegados, y nada más oculto. «..» sale también mientras la carpeta carga o si no se puede leer, como la de un worktree borrado. Si subes a una carpeta que ya habías visto y le falta la carpeta de la que vienes, porque se creó después, se vuelve a leer para que salga.
+
+### Volver a la carpeta del proyecto
+<!-- capability: project-tree; requirement: a-button-goes-back-to-the-project-folder -->
+
+Mientras el árbol enseña una carpeta superior a la del proyecto, su cabecera tiene el botón «Volver a la carpeta del proyecto», que vuelve a ella tal como la dejaste, con sus carpetas desplegadas y en el mismo punto. En la carpeta del proyecto el botón no sale.
+
+### «Nuevo fichero» en la carpeta mostrada
+<!-- capability: project-tree; requirement: the-header-s-nuevo-fichero-uses-the-folder-shown -->
+
+«Nuevo fichero» de la cabecera del árbol crea el fichero en la carpeta que se está enseñando: la del proyecto, o la carpeta superior a la que se haya subido, como `~/projects` desde una ventana de `~/projects/shop`.
 
 ### Ocultos e ignorados
 <!-- capability: project-tree; requirement: the-tree-hides-ignored-and-hidden-entries-until-asked -->

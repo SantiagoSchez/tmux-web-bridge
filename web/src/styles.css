@@ -5305,6 +5305,10 @@ textarea.text-input {
 .ptree-row.dim {
   color: var(--overlay1);
 }
+/* «..»: the folder above the one shown, its icon dimmed so it reads as a way out, not an entry. */
+.ptree-up .ptree-icon {
+  color: var(--overlay1);
+}
 .ptree-chevron {
   flex: none;
   width: 14px;

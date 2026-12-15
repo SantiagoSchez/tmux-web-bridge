@@ -1,0 +1,8 @@
+{
+  "type": "added",
+  "scope": "web",
+  "description": "Añadida una fila «..» en el árbol «Archivos» que lo muestra desde la carpeta superior, hasta /, con la carpeta de la que vienes desplegada como estaba; un botón de la cabecera vuelve a la carpeta del proyecto tal como la dejaste. Cada proyecto recuerda la carpeta que muestra mientras el panel sigue abierto, y «Nuevo fichero» crea el fichero en esa carpeta",
+  "issue": "197",
+  "breaking": false,
+  "pr": "199"
+}

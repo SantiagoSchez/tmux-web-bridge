@@ -19,13 +19,47 @@ export interface ListingRow {
 /**
  * The rows of one folder of the project tree: its folders, then its files, in the listing's
  * order. Without `showHidden` the entries git ignores and those whose name starts with `.`
- * are left out; with it they stay, marked, so the panel dims them.
+ * are left out; with it they stay, marked, so the panel dims them. The names in `keep` (the
+ * folder on the way down to the project folder, in a tree above it) stay either way, marked.
  */
-export function listingRows(listing: Pick<DirListing, 'dirs' | 'files' | 'ignored'>, showHidden: boolean): ListingRow[] {
+export function listingRows(listing: Pick<DirListing, 'dirs' | 'files' | 'ignored'>, showHidden: boolean, keep: readonly string[] = []): ListingRow[] {
   const ignored = new Set(listing.ignored ?? []);
   const row = (name: string, dir: boolean, size?: number): ListingRow => ({ name, dir, ...(dir ? {} : { size }), hidden: name.startsWith('.'), ignored: ignored.has(name) });
   const rows = [...listing.dirs.map((d) => row(d, true)), ...listing.files.map((f) => row(f.name, false, f.size))];
-  return showHidden ? rows : rows.filter((r) => !r.hidden && !r.ignored);
+  return showHidden ? rows : rows.filter((r) => (!r.hidden && !r.ignored) || keep.includes(r.name));
+}
+
+/** One folder of the project tree: read (its listing), being read, or its error. */
+export type FolderRead = { listing: DirListing } | { loading: true } | { error: string };
+
+/**
+ * What the project tree keeps of one folder it shows: the folders unfolded and what each
+ * folder read held, both by their path relative to it ('' is the folder itself), and its
+ * scroll position in px.
+ */
+export interface TreeView {
+  unfolded: string[];
+  folders: Record<string, FolderRead>;
+  scroll: number;
+}
+
+/**
+ * The tree of the folder above, after «..» from its folder `name`: `name` unfolded, holding
+ * what the child's tree unfolded and read, each path moved under `name/`, so nothing known
+ * is read again. A read still on its way is left behind: its answer goes to the child's tree,
+ * so the tree above reads that folder again. What a parent shown before kept of other folders,
+ * and its scroll, stay; what it kept of `name` gives way to the child's, which is newer, and
+ * its own listing goes when it lacks `name` (made since), so the tree reads it again.
+ */
+export function climbTree(child: Pick<TreeView, 'unfolded' | 'folders'>, name: string, parent: TreeView | undefined): TreeView {
+  const under = (rel: string) => (rel ? `${name}/${rel}` : name);
+  const ofChild = (rel: string) => rel === name || rel.startsWith(`${name}/`);
+  const stale = (rel: string, read: FolderRead) => rel === '' && 'listing' in read && !read.listing.dirs.includes(name);
+  const folders: Record<string, FolderRead> = {};
+  for (const [rel, read] of Object.entries(parent?.folders ?? {})) if (!ofChild(rel) && !stale(rel, read)) folders[rel] = read;
+  for (const [rel, read] of Object.entries(child.folders)) if (!('loading' in read)) folders[under(rel)] = read;
+  const unfolded = [...(parent?.unfolded ?? []).filter((rel) => !ofChild(rel)), name, ...child.unfolded.map(under)];
+  return { unfolded, folders, scroll: parent?.scroll ?? 0 };
 }
 
 /** A folder of the tree of changed files. */
