@@ -52,13 +52,23 @@ export function statusLoad(s: MachineStats): StatusLoad {
 
 /**
  * The status route's answer: `hosts` in the panel's order (its tree view, which holds only the
- * statusline readings the hub accepts), the board's tasks, the time of the answer (epoch ms), the
+ * statusline readings the hub accepts), each connected machine's first window, the board's tasks, the time of the answer (epoch ms), the
  * machines' latest load (only of those the panel shows it for) and the hub's accounts.
  */
 export function hubStatus(hosts: HostInfo[], tasks: BoardTask[], now: number, stats: ReadonlyMap<string, MachineStats> = new Map(), accounts: ClaudeAccount[] = []): HubStatus {
   const machines = hosts.map((h): StatusMachine => {
     const s = h.status === 'ok' ? stats.get(h.id) : undefined;
-    return { id: h.id, name: h.name, status: h.status, ...(h.error !== undefined && { error: h.error }), panes: machinePanes(h), ...(s && { load: statusLoad(s) }) };
+    // The first window of its first space, as the panel lists them: where a press on its key goes.
+    const first = h.status === 'ok' ? h.sessions[0]?.windows[0] : undefined;
+    return {
+      id: h.id,
+      name: h.name,
+      status: h.status,
+      ...(h.error !== undefined && { error: h.error }),
+      panes: machinePanes(h),
+      ...(s && { load: statusLoad(s) }),
+      ...(first && { link: windowHref(h.id, first.id) }),
+    };
   });
   const counts: Record<StatusPaneState, number> = { question: 0, attention: 0, done: 0, busy: 0 };
   for (const m of machines) for (const p of m.panes) counts[p.state]++;

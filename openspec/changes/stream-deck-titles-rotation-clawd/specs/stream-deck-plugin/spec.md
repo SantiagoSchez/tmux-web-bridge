@@ -1,50 +1,122 @@
 ## MODIFIED Requirements
 
-### Requirement: The plugin's actions are in the twb category
+### Requirement: The Claude key shows the panes that wait for the owner
 
-The plugin SHALL offer five key actions under the category «twb» of the Stream Deck app: «Claude esperando», «Tareas», «Límites de Claude», «Máquina» and «Clawd». Each one SHALL be placeable on any number of keys, each key with its own settings.
+A «Claude esperando» key SHALL show Clawd, Claude Code's mascot, animated while the key is on screen. While panes wait in state question, attention or done, it SHALL show Clawd calling over the most urgent state's colour, how many wait in a badge, and the most urgent pane's window name. With none waiting, it SHALL show Clawd at work while one of its panes is busy and asleep otherwise, with no count and no window name. Panes at work SHALL NOT count. The animation SHALL ask the hub nothing beyond the plugin's one request a second.
 
-#### Scenario: Placing two machine keys
+#### Scenario: A question and two finished panes
 
-- **GIVEN** the plugin is installed
-- **WHEN** the owner drags «Máquina» from the category «twb» onto two keys and picks `dev-box` on one and `mac` on the other
-- **THEN** each key shows its own machine
+- **GIVEN** the status lists a pane in state question in window «api» and two panes in state done
+- **WHEN** a «Claude esperando» key without a filter shows it
+- **THEN** the key shows the question's colour, Clawd calling, 3 in the badge and «api»
 
-#### Scenario: Placing a Clawd key
+#### Scenario: Only panes at work
 
-- **GIVEN** the plugin is installed
-- **WHEN** the owner opens the category «twb»
-- **THEN** it offers «Clawd» beside the other four actions
+- **GIVEN** the status lists two panes in state busy and none waiting
+- **WHEN** a «Claude esperando» key shows it
+- **THEN** the key shows Clawd at work, no count and no window name, and its image changes over time
+
+#### Scenario: Nothing runs
+
+- **GIVEN** the status lists no pane
+- **WHEN** a «Claude esperando» key shows it
+- **THEN** the key shows Clawd asleep and no count
+
+### Requirement: The Claude key may follow one machine or one space
+
+A «Claude esperando» key SHALL optionally take a machine, a space or both from its settings, and then count, open and follow only the panes of that machine, of spaces with that name, or of that space of that machine. A filter whose machine no longer exists SHALL leave the key with nothing waiting.
+
+#### Scenario: A key for one project
+
+- **GIVEN** a pane in state question in the space «shop» of `dev-box`, and one in state attention in the space «blog» of `mac`
+- **WHEN** a «Claude esperando» key filtered by the space «shop» shows the status
+- **THEN** the key shows the question's colour, 1 in the badge and the window of «shop»
+
+#### Scenario: Work elsewhere
+
+- **GIVEN** a pane in state busy in the space «blog» and none in the space «shop»
+- **WHEN** a «Claude esperando» key filtered by the space «shop» shows the status
+- **THEN** the key shows Clawd asleep
+
+### Requirement: The limits key shows one account's use
+
+A «Límites de Claude» key SHALL show the 5-hour and the weekly use of the account chosen in its settings, by its alias (left out while the owner's title is shown), each coloured green below 60 %, amber from 60 % and red from 80 %, as the panel's usage strip does. A use the hub does not know SHALL show «—»; an account the hub no longer keeps SHALL show «Sin cuenta». A press SHALL open the panel.
+
+#### Scenario: An account near its limit
+
+- **GIVEN** the status gives the account «work» a 5-hour use of 83 % and a weekly use of 41 %
+- **WHEN** a «Límites de Claude» key set to «work» shows it
+- **THEN** the key shows «work», 5 h 83 % in red and the week 41 % in green
+
+#### Scenario: A removed account
+
+- **GIVEN** a «Límites de Claude» key set to an account the hub no longer keeps
+- **WHEN** it shows the status
+- **THEN** the key shows «Sin cuenta»
+
+#### Scenario: A press on one account
+
+- **GIVEN** a «Límites de Claude» key set to «work»
+- **WHEN** the owner presses it
+- **THEN** the panel opens
+
+### Requirement: The machine key shows one machine's state and load
+
+A «Máquina» key SHALL show the name of the machine chosen in its settings (left out while the owner's title is shown) and, while it is connected, one or two values chosen among CPU, memory, temperature and disk, one above the other (CPU and memory unless the owner chooses otherwise), a value above the panel's threshold set apart. A disconnected machine SHALL turn the key red with «Sin conexión»; a value the status does not give SHALL show «—». A press SHALL open the first window of the machine's first space, in the panel's order, and the panel's home when the hub gives no such window.
+
+#### Scenario: A connected machine with the default values
+
+- **GIVEN** the status gives `dev-box` connected with CPU 37 and memory 75
+- **WHEN** a «Máquina» key set to `dev-box` with its default values shows it
+- **THEN** the key shows `dev-box`, CPU 37 % and memory 75 %, one above the other
+
+#### Scenario: A machine that went down
+
+- **GIVEN** the status gives `mac` with status `error`
+- **WHEN** a «Máquina» key set to `mac` shows it
+- **THEN** the key is red and shows `mac` and «Sin conexión»
+
+#### Scenario: A value the hub does not read
+
+- **GIVEN** a «Máquina» key set to show the temperature, and the status gives `dev-box` a load without temperature
+- **WHEN** the key shows it
+- **THEN** the key shows «—» for the temperature
+
+#### Scenario: A press opens the machine
+
+- **GIVEN** the status gives `dev-box` the link `#/h/dev-box/w/1` of its first window
+- **WHEN** the owner presses a «Máquina» key set to `dev-box`
+- **THEN** the panel opens `https://<hub>/#/h/dev-box/w/1`
+
+#### Scenario: A press with no window to open
+
+- **GIVEN** the status gives `mac` with status `error`, and so no link
+- **WHEN** the owner presses a «Máquina» key set to `mac`
+- **THEN** the panel opens `https://<hub>/#/`
 
 ## ADDED Requirements
 
-### Requirement: A key draws the owner's title in place of its label
+### Requirement: A key leaves its label to the owner's title
 
-When the owner types a title in the Stream Deck app's title field of a key, the key SHALL draw it in place of its own label: the machine's name on «Máquina», «Tareas» on «Tareas», the account's alias on «Límites de Claude» set to one account. «Claude esperando» SHALL draw it above its count, and «Clawd» below the creature. An empty title SHALL leave the key's own label.
+The owner's title SHALL be drawn only by the Stream Deck app, as the owner styles it, and shown by default. While a key's title is not blank and «Mostrar título» is on, the key SHALL leave out its own label (the machine's name, «Tareas», a single account's alias) and keep its values. Otherwise the key SHALL show its label.
 
 #### Scenario: A machine key renamed
 
 - **GIVEN** a «Máquina» key set to `dev-box`, connected with CPU 37 and memory 75
-- **WHEN** the owner types «Server» in the key's title field
-- **THEN** the key shows «Server», CPU 37 % and memory 75 %, and no longer shows `dev-box`
+- **WHEN** the owner types «Server» in the key's title field, with «Mostrar título» on
+- **THEN** the key shows CPU 37 % and memory 75 %, and no longer shows `dev-box`
 
 #### Scenario: A tasks key renamed
 
 - **GIVEN** a «Tareas» key and a status with 3 tasks in Inbox and 2 in Doing
-- **WHEN** the owner types «Cola» in the key's title field
-- **THEN** the key shows «Cola», Inbox 3 and Doing 2
+- **WHEN** the owner types «Cola» in the key's title field, with «Mostrar título» on
+- **THEN** the key shows Inbox 3 and Doing 2, and no longer shows «Tareas»
 
-#### Scenario: A title on the Claude key
-
-- **GIVEN** a «Claude esperando» key counting one pane in state question in window «api»
-- **WHEN** the owner types «Shop» in the key's title field
-- **THEN** the key shows the question's colour, «Shop» above the count 1 and «api» below it, every line inside the key
-
-#### Scenario: The title after another page
+#### Scenario: The title hidden
 
 - **GIVEN** a «Máquina» key set to `dev-box` with the title «Server»
-- **WHEN** the owner moves the Stream Deck to another page and back
-- **THEN** the key shows «Server» again
+- **WHEN** the owner turns «Mostrar título» off
+- **THEN** the key shows `dev-box` again
 
 #### Scenario: The title cleared
 
@@ -52,15 +124,21 @@ When the owner types a title in the Stream Deck app's title field of a key, the 
 - **WHEN** the owner empties the title field
 - **THEN** the key shows `dev-box` again
 
-#### Scenario: A disconnected machine keeps the title
+#### Scenario: The title after another page
 
-- **GIVEN** a «Máquina» key set to `mac` with the title «Laptop»
+- **GIVEN** a «Máquina» key set to `dev-box` with the title «Server» shown
+- **WHEN** the owner moves the Stream Deck to another page and back
+- **THEN** the key still leaves out `dev-box`
+
+#### Scenario: A disconnected machine with a title
+
+- **GIVEN** a «Máquina» key set to `mac` with the title «Laptop» shown
 - **WHEN** the status gives `mac` with status `error`
-- **THEN** the key is red and shows «Laptop» and «Sin conexión»
+- **THEN** the key is red and shows «Sin conexión», without `mac`
 
 ### Requirement: The limits key can show every account in turn
 
-A «Límites de Claude» key set to «Todas» SHALL show the accounts of the hub's answer one at a time, in the hub's order, each by its alias and with its two uses, moving to the next every 5 seconds and back to the first after the last. Its title SHALL NOT replace the alias. With no account in the answer, it SHALL show «Sin cuentas». A press SHALL open the panel.
+A «Límites de Claude» key set to «Todas» SHALL show the hub's accounts one at a time, in the hub's order, each by its alias (which the owner's title does not remove) and its two uses, moving on every 5 seconds and back to the first after the last. A press SHALL move it to the next account at once, for 5 seconds, without opening the panel, or show the alert mark when there is none. With no account, it SHALL show «Sin cuentas».
 
 #### Scenario: Every account offered
 
@@ -74,6 +152,12 @@ A «Límites de Claude» key set to «Todas» SHALL show the accounts of the hub
 - **WHEN** the key shows it for 12 seconds
 - **THEN** it shows «work» with its uses, then «personal» with its uses, then «work» again
 
+#### Scenario: A press moves to the next account
+
+- **GIVEN** a «Límites de Claude» key set to «Todas» that shows «work», of the accounts «work» and «personal»
+- **WHEN** the owner presses it
+- **THEN** the key shows «personal» at once, nothing opens, and it shows «work» again 5 seconds later
+
 #### Scenario: An account added while rotating
 
 - **GIVEN** a «Límites de Claude» key set to «Todas» that shows «work», the hub's only account
@@ -83,42 +167,8 @@ A «Límites de Claude» key set to «Todas» SHALL show the accounts of the hub
 #### Scenario: No account
 
 - **GIVEN** a «Límites de Claude» key set to «Todas», and a status with an empty list of accounts
-- **WHEN** the key shows it
-- **THEN** the key shows «Sin cuentas»
-
-### Requirement: The Clawd key follows what the panes do
-
-A «Clawd» key SHALL show Clawd, Claude Code's mascot, animated while the key is on screen: calling when a pane is in state question, attention or done; at work when none waits and a pane is busy; asleep otherwise. It SHALL say why it cannot read the hub as the other keys do, and SHALL ask the hub nothing beyond the plugin's one request a second. A press SHALL open the panel.
-
-#### Scenario: A pane at work
-
-- **GIVEN** the status lists a pane in state busy and none waiting
-- **WHEN** a «Clawd» key shows it
-- **THEN** the key shows Clawd at work, and its image changes over time
-
-#### Scenario: A pane waits
-
-- **GIVEN** the status lists a pane in state busy and one in state question
-- **WHEN** a «Clawd» key shows it
-- **THEN** the key shows Clawd calling
-
-#### Scenario: Nothing runs
-
-- **GIVEN** the status lists no pane
-- **WHEN** a «Clawd» key shows it
-- **THEN** the key shows Clawd asleep
-
-#### Scenario: The hub goes down
-
-- **GIVEN** a «Clawd» key showing the hub's status
-- **WHEN** the hub stops answering for 5 seconds
-- **THEN** the key shows «Sin conexión»
-
-#### Scenario: A press
-
-- **GIVEN** a «Clawd» key and the hub set up
-- **WHEN** the owner presses it
-- **THEN** the panel opens `https://<hub>/#/`
+- **WHEN** the key shows it, and the owner presses it
+- **THEN** the key shows «Sin cuentas», and the press shows the alert mark
 
 ### Requirement: The keys can open the panel through the web+twb protocol
 

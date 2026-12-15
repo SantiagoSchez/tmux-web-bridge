@@ -566,6 +566,8 @@ export interface StatusMachine {
   panes: StatusPane[];
   /** Its load, while it is connected and the panel shows any of it. */
   load?: StatusLoad;
+  /** The panel link of its first space's first window (`#/h/<machine>/w/<window>`), while it is connected and has one. */
+  link?: string;
 }
 
 /**

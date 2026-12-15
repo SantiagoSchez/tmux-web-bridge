@@ -4,11 +4,12 @@ import type { AddressInfo } from 'node:net';
 import { after, before, mock, test } from 'node:test';
 import type { HubStatus, StatusPane, StatusPaneState } from '../../shared/types.js';
 import { ClaudeAction, LONG_PRESS_MS } from './actions/claude.js';
-import { ClawdAction } from './actions/clawd.js';
+import { LimitsAction } from './actions/limits.js';
+import { MachineAction } from './actions/machine.js';
 import type { StatusAction } from './actions/status-action.js';
 import { TasksAction } from './actions/tasks.js';
 import { Hub } from './hub.js';
-import { FRAME_MS } from './keys.js';
+import { ALL_ACCOUNTS, FRAME_MS, ROTATE_MS } from './keys.js';
 
 // The actions with a real hub and poller against a loopback stand-in of the hub; only the
 // Stream Deck key, the browser and the operating system's opener are fakes.
@@ -43,7 +44,17 @@ function key(id = 'key-1') {
   return k;
 }
 
-async function setUp<A extends StatusAction>(make: (hub: Hub) => A, configured = true, openIn?: string, systemFails = false) {
+interface SetUp {
+  /** Whether the hub's address and token are set (they are by default). */
+  configured?: boolean;
+  openIn?: string;
+  /** The operating system's opener fails, as with no app for web+twb. */
+  systemFails?: boolean;
+  /** The key's own settings. */
+  settings?: Record<string, string>;
+}
+
+async function setUp<A extends StatusAction>(make: (hub: Hub) => A, { configured = true, openIn, systemFails = false, settings = {} }: SetUp = {}) {
   /** What the default browser opened (the SDK's openUrl), and what the operating system was asked to open. */
   const opened: string[] = [];
   const system: string[] = [];
@@ -54,7 +65,7 @@ async function setUp<A extends StatusAction>(make: (hub: Hub) => A, configured =
   const hub = new Hub({ openUrl: async (url) => void opened.push(url), openWithSystem });
   const action = make(hub);
   const k = key();
-  const ev = { action: k, payload: { settings: {} } } as never;
+  const ev = { action: k, payload: { settings } } as never;
   hub.configure({ hubUrl: configured ? base : '', token: 'tok', openIn });
   action.onWillAppear(ev);
   await hub.poller.idle();
@@ -124,7 +135,7 @@ test('the key shows the status as soon as it is on screen', async () => {
 test('the tasks key opens the board, and shows the alert while the hub is not set', async () => {
   status = withPanes([]);
   const set = await setUp((h) => new TasksAction(h));
-  const unset = await setUp((h) => new TasksAction(h), false);
+  const unset = await setUp((h) => new TasksAction(h), { configured: false });
   mock.timers.enable({ apis: ['setTimeout'] });
   try {
     await press(set.action, set.ev, 0);
@@ -139,15 +150,34 @@ test('the tasks key opens the board, and shows the alert while the hub is not se
   }
 });
 
-test("the owner's title redraws the key, and an empty one brings back its label", async () => {
+/** The title event the Stream Deck app sends when the owner edits a key's title or «Mostrar título». */
+const titleEvent = (k: ReturnType<typeof key>, title: string, showTitle: boolean) => ({ action: k, payload: { title, settings: {}, titleParameters: { showTitle } } }) as never;
+const drawnText = (k: ReturnType<typeof key>) => decodeURIComponent(k.images.at(-1) ?? '');
+
+test("a shown title takes the key's label away, and the key never draws the title itself", async () => {
   status = withPanes([]);
   const { action, ev, k } = await setUp((h) => new TasksAction(h));
-  const title = (t: string) => ({ action: k, payload: { title: t, settings: {}, titleParameters: { showTitle: false } } }) as never;
   try {
-    await action.onTitleParametersDidChange(title('Cola'));
-    assert.ok(decodeURIComponent(k.images.at(-1) ?? '').includes('>Cola<'));
-    await action.onTitleParametersDidChange(title(''));
-    assert.ok(decodeURIComponent(k.images.at(-1) ?? '').includes('>Tareas<'));
+    assert.ok(drawnText(k).includes('>Tareas<'));
+    action.onTitleParametersDidChange(titleEvent(k, 'Cola', true));
+    assert.ok(!drawnText(k).includes('>Tareas<'));
+    assert.ok(!drawnText(k).includes('Cola'));
+    assert.ok(drawnText(k).includes('>Inbox 0<'));
+  } finally {
+    action.onWillDisappear(ev);
+  }
+});
+
+test('the label comes back with «Mostrar título» off or a blank title', async () => {
+  status = withPanes([]);
+  const { action, ev, k } = await setUp((h) => new TasksAction(h));
+  try {
+    action.onTitleParametersDidChange(titleEvent(k, 'Cola', true));
+    action.onTitleParametersDidChange(titleEvent(k, 'Cola', false));
+    assert.ok(drawnText(k).includes('>Tareas<'));
+    action.onTitleParametersDidChange(titleEvent(k, 'Cola', true));
+    action.onTitleParametersDidChange(titleEvent(k, '  ', true));
+    assert.ok(drawnText(k).includes('>Tareas<'));
   } finally {
     action.onWillDisappear(ev);
   }
@@ -155,7 +185,7 @@ test("the owner's title redraws the key, and an empty one brings back its label"
 
 test('with «Abrir en» set to the installed app, a press opens the web+twb link of the place', async () => {
   status = withPanes([pane(12, 'question')]);
-  const { action, ev, opened, system } = await setUp((h) => new ClaudeAction(h), true, 'app');
+  const { action, ev, opened, system } = await setUp((h) => new ClaudeAction(h), { openIn: 'app' });
   mock.timers.enable({ apis: ['setTimeout'] });
   try {
     await press(action, ev, 100);
@@ -183,7 +213,7 @@ test('changing «Abrir en» alone keeps the keys showing the status', async () =
 
 test('with «App instalada» and no app for the link, a press shows the alert', async () => {
   status = withPanes([]);
-  const { action, ev, opened, system, k } = await setUp((h) => new TasksAction(h), true, 'app', true);
+  const { action, ev, opened, system, k } = await setUp((h) => new TasksAction(h), { openIn: 'app', systemFails: true });
   try {
     await action.onKeyDown(ev);
     assert.deepEqual(system, ['web+twb://panel/#/tasks']);
@@ -196,7 +226,7 @@ test('with «App instalada» and no app for the link, a press shows the alert', 
 
 test('an unknown «Abrir en» opens the hub in the browser', async () => {
   status = withPanes([]);
-  const { action, ev, opened, system } = await setUp((h) => new TasksAction(h), true, 'elsewhere');
+  const { action, ev, opened, system } = await setUp((h) => new TasksAction(h), { openIn: 'elsewhere' });
   try {
     await action.onKeyDown(ev);
     assert.deepEqual(opened, [`${base}/#/tasks`]);
@@ -206,11 +236,11 @@ test('an unknown «Abrir en» opens the hub in the browser', async () => {
   }
 });
 
-test('a Clawd key animates while it is on screen, asks the hub nothing more, and stops when it leaves', async () => {
+test('a Claude key animates Clawd while it is on screen, asks the hub nothing more, and stops when it leaves', async () => {
   status = withPanes([pane(1, 'busy')]);
   mock.timers.enable({ apis: ['setInterval', 'Date'], now: 0 });
+  const { hub, action, ev, k } = await setUp((h) => new ClaudeAction(h));
   try {
-    const { hub, action, ev, k } = await setUp((h) => new ClawdAction(h));
     const drawn = k.images.length;
     const asked = requests;
     // One frame at a time, each request answered before the next frame: a single tick moves the
@@ -230,30 +260,81 @@ test('a Clawd key animates while it is on screen, asks the hub nothing more, and
     for (let i = 0; i < 8; i++) await frame();
     assert.equal(k.images.length, left);
   } finally {
+    action.onWillDisappear(ev);
     mock.timers.reset();
   }
 });
 
-test('a press on a Clawd key opens the panel', async () => {
-  status = withPanes([]);
-  const { action, ev, opened } = await setUp((h) => new ClawdAction(h));
+function withAccounts(): HubStatus {
+  return { ...withPanes([]), accounts: [{ id: 'w', alias: 'work' }, { id: 'p', alias: 'personal' }] };
+}
+
+test('a press on a «Todas» key shows the next account at once, opens nothing, and the turn goes on 5 seconds later', async () => {
+  status = withAccounts();
+  mock.timers.enable({ apis: ['Date'], now: 0 });
+  const settings = { account: ALL_ACCOUNTS };
+  const { action, ev, k, opened, system } = await setUp((h) => new LimitsAction(h), { settings });
   try {
+    assert.ok(drawnText(k).includes('>work<'));
+    mock.timers.tick(2_000);
     await action.onKeyDown(ev);
-    assert.deepEqual(opened, [`${base}/#/`]);
+    assert.ok(drawnText(k).includes('>personal<'));
+    assert.deepEqual([opened, system, k.alerts], [[], [], 0]);
+    // The key is redrawn at each answer; a settings event redraws it here without waiting for one.
+    mock.timers.tick(ROTATE_MS - 1);
+    action.onDidReceiveSettings({ action: k, payload: { settings } } as never);
+    assert.ok(drawnText(k).includes('>personal<'));
+    mock.timers.tick(1);
+    action.onDidReceiveSettings({ action: k, payload: { settings } } as never);
+    assert.ok(drawnText(k).includes('>work<'));
   } finally {
     action.onWillDisappear(ev);
+    mock.timers.reset();
   }
 });
 
-test('a key keeps its title after leaving the screen and coming back', async () => {
+test('a press on a «Todas» key with no account shows the alert, and one on a single account opens the panel', async () => {
+  status = withPanes([]);
+  const all = await setUp((h) => new LimitsAction(h), { settings: { account: ALL_ACCOUNTS } });
+  status = withAccounts();
+  const one = await setUp((h) => new LimitsAction(h), { settings: { account: 'w' } });
+  try {
+    await all.action.onKeyDown(all.ev);
+    assert.equal(all.k.alerts, 1);
+    assert.deepEqual(all.opened, []);
+    await one.action.onKeyDown(one.ev);
+    assert.deepEqual(one.opened, [`${base}/#/`]);
+  } finally {
+    all.action.onWillDisappear(all.ev);
+    one.action.onWillDisappear(one.ev);
+  }
+});
+
+test("a press on a machine key opens its first window, and the panel when the hub gives none", async () => {
+  status = { ...withPanes([]), machines: [{ id: 'dev-box', name: 'dev-box', status: 'ok', panes: [], link: '#/h/dev-box/w/1' }, { id: 'mac', name: 'mac', status: 'error', panes: [] }] };
+  const up = await setUp((h) => new MachineAction(h), { settings: { host: 'dev-box' } });
+  const down = await setUp((h) => new MachineAction(h), { settings: { host: 'mac' } });
+  try {
+    await up.action.onKeyDown(up.ev);
+    assert.deepEqual(up.opened, [`${base}/#/h/dev-box/w/1`]);
+    await down.action.onKeyDown(down.ev);
+    assert.deepEqual(down.opened, [`${base}/#/`]);
+  } finally {
+    up.action.onWillDisappear(up.ev);
+    down.action.onWillDisappear(down.ev);
+  }
+});
+
+test('a key keeps leaving out its label after leaving the screen and coming back', async () => {
   status = withPanes([]);
   const { hub, action, ev, k } = await setUp((h) => new TasksAction(h));
   try {
-    await action.onTitleParametersDidChange({ action: k, payload: { title: 'Cola', settings: {}, titleParameters: { showTitle: false } } } as never);
+    action.onTitleParametersDidChange(titleEvent(k, 'Cola', true));
     action.onWillDisappear(ev);
     action.onWillAppear(ev);
     await hub.poller.idle();
-    assert.ok(decodeURIComponent(k.images.at(-1) ?? '').includes('>Cola<'));
+    assert.ok(drawnText(k).includes('>Inbox 0<'));
+    assert.ok(!drawnText(k).includes('>Tareas<'));
   } finally {
     action.onWillDisappear(ev);
   }

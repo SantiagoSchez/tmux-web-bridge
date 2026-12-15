@@ -74,12 +74,34 @@
 - [x] 6d.1 (R3-01) Rewrite D5's refused alternative, which said `open` and `explorer.exe` never report whether an app took the link: on macOS `open` does, and the key shows the alert; on Windows it does not. Say in the plugin's README that with no app installed the key shows the alert.
   - D5's alternative rewritten; README «Que se abra en la app del panel» updated. No code changes; `/opsx:verify`: D5 matches `openWithSystem` and `StatusAction.open`.
 
+## 6e. The owner's review on the Mac
+
+The owner tried the branch and asked for four changes (`ka review-rounds reset`): a press on a «Todas» key moves to the next account; a press on «Máquina» opens the machine's first window; the title is the Stream Deck app's own, and a key with a shown title leaves out its label; Clawd moves onto «Claude esperando». The proposal, the design (D1 to D4, D7) and the spec deltas (`stream-deck-plugin`, `status-api`) say what changes.
+
+- [x] 6e.1 Review the tests of the modules these changes touch, one line per module: `stream-deck-plugin/src/keys.test.ts`, `svg.test.ts`, `actions.test.ts`, `choices.test.ts`, and `server/src/status.test.ts`.
+  - `stream-deck-plugin/src/keys.test.ts`: tests updated in this change (the title as `titled`, Clawd inside `claudeView`, the rotation's turn).
+  - `stream-deck-plugin/src/svg.test.ts`: tests updated in this change (the badge in place of the state icon; the tallest Claude view).
+  - `stream-deck-plugin/src/actions.test.ts`: tests updated/added in this change (the title with `showTitle`, the Claude key's animation, the presses on «Todas» and «Máquina»); `setUp` takes its options as an object.
+  - `stream-deck-plugin/src/choices.test.ts`: tests up to date.
+  - `server/src/status.test.ts`: test added in this change (the machine's link); the disconnected machine's `deepEqual` already refuses a link.
+- [x] 6e.2 (D7) In `server/src/status.test.ts`, write failing tests: «The machine's first window» (the link of the first space's first window) and «A disconnected machine» without a link; see them fail. Add `link` to `StatusMachine` and to `hubStatus`, and name the field in the `README.md` section «Ruta de estado». Verify they pass.
+  - Seen failing (no `link`) before `hubStatus` took the first window of `sessions[0]`; 13 pass after.
+- [x] 6e.3 (D1) In `keys.test.ts`, write failing tests for `titleShown(title, showTitle)` and for each view with `titled`: the machine's name left out in every branch, «Tareas» left out, a single account's alias left out, «Todas» keeping its alias, and the label back when `titled` is false. In `actions.test.ts`, a key whose title event carries «Cola» with `showTitle` on leaves out «Tareas», one with `showTitle` off or a blank title shows it, and the flag outlives a page change. See them fail; then make `StatusAction` keep `titled` per key and pass it to `view()`, give the views their `titled` parameter, drop `ownTitle`, and drop `ShowTitle: false` from the manifest's states. Verify they pass.
+- [x] 6e.4 (D2) In `keys.test.ts`, write failing tests for `rotationTurn`, `nextRotation` and `limitsView` with a turn. In `actions.test.ts`, with mock timers: a «Todas» key with two accounts shows the second right after a press and opens nothing, and the first again `ROTATE_MS` later; a press on a «Todas» key with no account shows the alert mark; a press on a key set to one account opens `#/`. See them fail; then keep a rotation per key in `LimitsAction` and redraw the key on a press. Verify they pass.
+- [x] 6e.5 (D7) In `actions.test.ts`, write failing tests: a press on «Máquina» opens the machine's `link`, and `#/` for a machine without one; see them fail. Make `MachineAction` open it. Verify they pass.
+- [x] 6e.6 (D3, D4) In `keys.test.ts`, write failing tests for `claudeView(view, settings, now)`: calling with the most urgent state's colour, the count as the badge and the window name; at work with the filter's busy panes and no badge; asleep when the filter keeps no busy pane; the frame changing with `now`. In `svg.test.ts`: the badge drawn with the count at the top right, no state icon left, and the tallest Claude view inside the key. In `actions.test.ts`: the Claude key animates while on screen, asks the hub one request a second, stops when it leaves. See them fail; then move Clawd into `claudeView`, add `badge` to `KeyView` and drop `icon`, set `animate` on `ClaudeAction`, and remove `ClawdAction`, its manifest entry, its inspector page and `clawdView` (its image becomes «Claude esperando»'s action icon). Verify they pass.
+  - 6e.3 to 6e.6: `keys.test.ts` failed to load (no `START_ROTATION`, `titleShown`), `svg.test.ts` failed 2 (badge, tallest view) and `actions.test.ts` failed 6 (the two title tests, the Claude animation, both «Todas» presses, the machine press) before the code. The machine press, the «Todas» press and the single-account press cover R1-03 at the action level.
+- [x] 6e.7 Run `pnpm --filter stream-deck-plugin test`, `typecheck` and `package`, and `pnpm --filter server test` and `typecheck`; commit the group with `/ka:commit`.
+  - Plugin: 81 tests pass, typecheck clean, package validated. Server: 1042 tests pass, typecheck clean; web typecheck clean.
+
 ## 7. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
 
 - [x] 7.1 Run `pnpm --filter server test`, `pnpm --filter server typecheck`, `pnpm --filter web typecheck`, `pnpm --filter stream-deck-plugin test` and `pnpm --filter stream-deck-plugin typecheck`; verify they pass. The browser-extension and host-kit layers are not touched.
 - [x] 7.2 Run `ka features-check`, `ka docs-check` and `pnpm boundaries`; verify they pass, and report any that `ka scope` says does not apply.
   - At c502a50: server 1041 pass, 0 fail; stream-deck-plugin 75 pass, 0 fail; the server, web and stream-deck-plugin typechecks clean. `ka scope` says all three checks apply: `ka features-check` in sync (365 sections, 5 pending, written at step 7); `ka docs-check` no dead reference; `pnpm boundaries` no violation (309 modules; the TypeScript 7.0 warning already on `master`).
+
+- [ ] 7.3 After group 6e, run the commands of 7.1 and the checks of 7.2 again; verify they pass.
 
 ## 8. Documentation and changelog
 <!-- ka-step: 5 -->
@@ -89,6 +111,9 @@
 - [x] 8.2 Add the changelog entries with `/ka:changelog`, referring to Issue #193: the plugin's title, «Todas», Clawd and «Abrir en» (stream-deck-plugin), and the panel app taking `web+twb:` links (web).
   - Five entries referring to Issue #193: the title, «Todas», the Clawd key and «Abrir en» (added, stream-deck-plugin), and the panel app taking `web+twb` links (changed, web).
 - [x] 8.3 Commit the group with `/ka:commit` once `ka docs-check` passes.
+
+- [ ] 8.4 After group 6e, run `/ka:update-docs`: the stream-deck-plugin standards (the title drawn by the app and `titled`, the rotation's press, Clawd on «Claude esperando», the machine's link; four actions again), the server standards (`StatusMachine.link`), and the plugin's README.
+- [ ] 8.5 Rewrite the plugin's changelog entries with `/ka:changelog` (the title, «Todas» on a press, Clawd on «Claude esperando», the machine key opening its machine) and add one for the status route's `link` (server); commit with `/ka:commit` once `ka docs-check` passes.
 
 ## 9. Review loop
 <!-- ka-step: 6 -->
@@ -102,6 +127,9 @@
 - [x] 9.4 Run `/ka:review-pr` in rounds as the bounded review loop says, until `ka review-rounds gate` passes and the pending suggestions have gone through `ka-evaluator`.
   - Round 1 (full, 9d7a52a): R1-01 and R1-02 found fixed; one REQUIRED (R2-01, the Clawd test's request count could not fail) and one QUESTION (R2-02), escalated on the owner's answer (Mac only; alert when no app takes the link) and fixed in 78c899b (group 6c). Round 2 (incremental, 78c899b): one REQUIRED (R3-01, D5's refused alternative contradicted the code), fixed in 53463bd (6d). Round 3 (final, 53463bd): no blocker. `ka review-rounds gate`: passed on 53463bd. `ka-evaluator`: nothing at 8 or more; R1-04 (6) listed in the closing comment of PR #194; R1-03 (4) dropped.
 
+- [ ] 9.5 After group 6e, run `/opsx:verify` again and fix what it reports through the artifacts.
+- [ ] 9.6 Run `/ka:review-pr` in rounds on the budget the reset opened (its first round is a full review), until `ka review-rounds gate` passes and the pending suggestions have gone through `ka-evaluator`.
+
 ## 10. Feature catalogue
 <!-- ka-step: 7 -->
 
@@ -110,6 +138,8 @@
 - [x] 10.2 Run `ka features-check --strict`; verify the exit code is 0.
   - `ka features-check --strict`: in sync, 370 sections, exit 0.
 - [x] 10.3 Commit it with `/ka:commit`.
+
+- [ ] 10.4 After group 6e, run `/ka:update-features stream-deck-titles-rotation-clawd` again (the `stream-deck-plugin` requirements modified and added, the `status-api` requirement modified), then `ka features-check --strict`, and commit with `/ka:commit`.
 
 ## 11. E2E pipeline
 <!-- ka-step: 8 -->
@@ -124,6 +154,7 @@
   - at 53463bd: deployed on the owner's yes, `deploy` run 49506530763 of the branch succeeded (the hub ran v1.44.0 before, from run 49361154764).
 - [x] 12.2 Make the branch's `.streamDeckPlugin` reachable from the owner's computer and list what to try on the Mac: a title on each key, after another page or folder and after restarting the Stream Deck app, «Todas» rotating, the Clawd key's three moods, and «Abrir en: App instalada» with the panel app installed with Brave (the permission prompt, the open window taking the link, the app closed).
   - Packed at c16bf13 (manifest 1.44.0.0, the version of the branch) and served on the owner's tailnet only, through the dev machine's preview tunnel; the checklist went to the owner in the chat.
+- [ ] 12.4 Package the plugin of the new head and make it reachable from the owner's computer as in 12.2; list what to try on the Mac: the title with «Mostrar título» (the label gone, after a restart), a press on «Todas», a press on «Máquina», Clawd on «Claude esperando» in its three moods with the badge.
 - [ ] 12.3 Ask the owner, with `AskUserQuestion`, who reviews the pull request, naming any before-human-review action that failed; wait for the approval or record that the owner takes it as good.
 
 ## 13. features-check before the archive

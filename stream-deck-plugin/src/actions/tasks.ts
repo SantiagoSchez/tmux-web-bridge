@@ -6,8 +6,8 @@ import { StatusAction, type Settings } from './status-action.js';
 export class TasksAction extends StatusAction {
   override readonly manifestId = 'dev.twb.status.tasks';
 
-  protected view(_s: Settings, title: string): KeyView {
-    return tasksView(this.hub.view, title);
+  protected view(_s: Settings, titled: boolean): KeyView {
+    return tasksView(this.hub.view, titled);
   }
 
   override async onKeyDown(ev: KeyDownEvent): Promise<void> {

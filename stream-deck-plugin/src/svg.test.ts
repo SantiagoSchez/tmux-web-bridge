@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { HubStatus, StatusPane } from '../../shared/types.js';
-import { claudeView, CLAWD_FRAMES, clawdView, COLORS, limitsView, machineView, type ClawdMood, type KeyView } from './keys.js';
+import { claudeView, CLAWD_FRAMES, COLORS, FRAME_MS, limitsView, machineView, type ClawdMood, type KeyView } from './keys.js';
 import type { PollView } from './poll.js';
 import { fit, keyImage, keySvg } from './svg.js';
 
@@ -26,11 +26,19 @@ test('a larger text fits fewer characters', () => {
   assert.ok(fit('1234567890123', 'large').length < fit('1234567890123', 'small').length);
 });
 
-test("the key's colour is its background, and a state icon is drawn", () => {
-  const svg = keySvg({ background: COLORS.question, icon: 'question', lines: [{ text: '3', color: COLORS.ink, size: 'large' }] });
-  assert.ok(svg.includes(`fill="${COLORS.question}"`));
-  assert.ok(svg.includes('data-icon="question"'));
-  assert.ok(!keySvg(view('0')).includes('data-icon'));
+test("the key's colour is its background, and a badge is drawn at the top right with its count in the key's colour", () => {
+  const svg = keySvg({ background: COLORS.question, badge: '3', clawd: { mood: 'calling', frame: 0 }, lines: [{ text: 'api', color: COLORS.ink, size: 'small' }] });
+  assert.ok(svg.startsWith(`<svg`) && svg.includes(`<rect width="144" height="144" fill="${COLORS.question}"/>`));
+  const badge = /<g data-badge="3"><circle cx="(\d+)" cy="(\d+)" r="(\d+)" fill="([^"]+)"[^>]*\/><text[^>]*fill="([^"]+)"[^>]*>3<\/text><\/g>/.exec(svg);
+  assert.ok(badge, svg);
+  const [cx, cy, r] = badge.slice(1, 4).map(Number) as [number, number, number];
+  assert.ok(cx > 72 && cy < 72, `badge at ${cx},${cy}`);
+  assert.ok(cx + r <= 144 && cy - r >= 0);
+  assert.equal(badge[4], COLORS.ink);
+  assert.equal(badge[5], COLORS.question);
+  // Drawn last, over Clawd's raised arm.
+  assert.ok(svg.indexOf('data-badge') > svg.indexOf('data-clawd'));
+  assert.ok(!keySvg(view('0')).includes('data-badge'));
 });
 
 test('the image is an SVG data URL the Stream Deck takes', () => {
@@ -61,8 +69,8 @@ test('the three moods look different, and Clawd sleeps with its eyes closed', ()
   assert.ok(clawd('working', 0).includes('data-eyes="open"'));
 });
 
-test("Clawd's title is drawn under it", () => {
-  const svg = clawd('sleeping', 0, [{ text: 'Clawd', color: COLORS.text, size: 'small' }]);
+test('the window name is drawn under Clawd', () => {
+  const svg = clawd('calling', 0, [{ text: 'api', color: COLORS.ink, size: 'small' }]);
   const textY = Number(/<text[^>]* y="(\d+)"/.exec(svg)?.[1]);
   const lowest = Math.max(...[...svg.matchAll(/<rect x="\d+" y="(\d+)" width="\d+" height="(\d+)"/g)].map((m) => Number(m[1]) + Number(m[2])));
   assert.ok(textY > lowest, `${textY} > ${lowest}`);
@@ -79,13 +87,16 @@ test("the tallest view of each key, every optional line at once, keeps its lines
   };
   const ok: PollView = { kind: 'ok', status };
   const views: [string, KeyView][] = [
-    ['claude', claudeView(ok, {}, 'Shop')],
-    ...Array.from({ length: CLAWD_FRAMES }, (_, f): [string, KeyView] => [`clawd ${f}`, clawdView(ok, 'Clawd', f * 250)]),
-    ['machine', machineView(ok, { host: 'dev-box' }, 'Server')],
-    ['limits', limitsView(ok, { account: 'w' }, 'Trabajo')],
+    ...Array.from({ length: CLAWD_FRAMES }, (_, f): [string, KeyView] => [`claude ${f}`, claudeView(ok, {}, f * FRAME_MS)]),
+    ['machine', machineView(ok, { host: 'dev-box' })],
+    ['limits', limitsView(ok, { account: 'w' })],
   ];
   for (const [name, v] of views) {
     const svg = keySvg(v);
+    for (const m of svg.matchAll(/<circle cx="(\d+)" cy="(\d+)" r="(\d+)"/g)) {
+      const [cx, cy, r] = m.slice(1).map(Number) as [number, number, number];
+      assert.ok(cx - r >= 0 && cy - r >= 0 && cx + r <= 144 && cy + r <= 144, `${name}: the badge outside the key`);
+    }
     for (const m of svg.matchAll(/<text[^>]* y="(-?\d+)"/g)) assert.ok(Number(m[1]) <= 144 - 8, `${name}: a line at ${m[1]}`);
     for (const m of svg.matchAll(/<rect x="(-?\d+)" y="(-?\d+)" width="(\d+)" height="(\d+)"/g)) {
       const [x, y, w, h] = m.slice(1).map(Number) as [number, number, number, number];

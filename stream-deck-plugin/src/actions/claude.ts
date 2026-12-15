@@ -1,7 +1,7 @@
 import type { DidReceiveSettingsEvent, KeyDownEvent, KeyUpEvent, WillDisappearEvent } from '@elgato/streamdeck';
 import streamDeck from '@elgato/streamdeck';
 import { spaceChoices, machineChoices, type Choice } from '../choices.js';
-import { claudeView, waitingPanes, type ClaudeSettings, type KeyView } from '../keys.js';
+import { claudeView, FRAME_MS, waitingPanes, type ClaudeSettings, type KeyView } from '../keys.js';
 import { nextInTurn, paneKey, type PaneKey } from '../turn.js';
 import { StatusAction, text, type Key, type Settings } from './status-action.js';
 
@@ -12,17 +12,19 @@ const ANY: Choice = { label: 'Todas', value: '' };
 
 const claudeSettings = (s: Settings): ClaudeSettings => ({ host: text(s, 'host'), space: text(s, 'space') });
 
-// «Claude esperando»: the panes that wait for the owner. A short press opens the most urgent;
-// a long one the next in turn (D6).
+// «Claude esperando»: Clawd after what the panes do, and the panes that wait for the owner. A
+// short press opens the most urgent; a long one the next in turn.
 export class ClaudeAction extends StatusAction {
   override readonly manifestId = 'dev.twb.status.claude';
+  protected override readonly animate = FRAME_MS;
   /** The pending press of each key: its long-press timer, and whether it fired. */
   private readonly presses = new Map<string, { timer: NodeJS.Timeout; long: boolean }>();
   /** The pane each key opened last, where its turn goes on from. */
   private readonly lastOpened = new Map<string, PaneKey>();
 
-  protected view(s: Settings, title: string): KeyView {
-    return claudeView(this.hub.view, claudeSettings(s), title);
+  // No label: the owner's title goes wherever the app puts it.
+  protected view(s: Settings): KeyView {
+    return claudeView(this.hub.view, claudeSettings(s), Date.now());
   }
 
   protected override choices(datasource: string, s: Settings): Choice[] | undefined {

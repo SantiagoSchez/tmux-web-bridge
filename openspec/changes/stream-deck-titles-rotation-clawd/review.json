@@ -4,7 +4,13 @@
   "budget": {
     "maxRounds": 3,
     "extensions": [],
-    "resets": []
+    "resets": [
+      {
+        "reason": "Revisión del dueño en el Mac: «Todas» también avanza al pulsar; Máquina abre la primera ventana de la primera sesión; el título pasa a ser el nativo de la app (Mostrar título) y la tecla quita su rótulo; Clawd se une a «Claude esperando» (trabaja/duerme, llama con color, número y ventana).",
+        "at": "2026-12-15T12:19:54.586Z",
+        "afterRound": 4
+      }
+    ]
   },
   "rounds": [
     {

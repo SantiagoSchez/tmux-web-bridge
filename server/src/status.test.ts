@@ -73,6 +73,14 @@ test('panes at rest, ssh panes and plain shells are left out', () => {
   assert.deepEqual(status.machines[0].panes, []);
 });
 
+test("a connected machine carries the link of its first space's first window, in the panel's order", () => {
+  const devBox = host('dev-box', [space('shop', 2, [win('@3', 'api', []), win('@5', 'web', [])]), space('blog', 1, [win('@1', 'a', [])])]);
+  const empty = host('mac', []);
+  const status = hubStatus([devBox, empty], [], NOW);
+  assert.equal(status.machines[0].link, '#/h/dev-box/w/3');
+  assert.equal('link' in status.machines[1], false);
+});
+
 test('a machine the hub cannot reach is listed with its reason and no pane, even with sessions left in its snapshot', () => {
   const mac = host('mac', [space('shop', 1, [win('@1', 'a', [pane('%1', 'question')])])], { status: 'error', error: 'ssh: connect to host mac: Connection refused' });
   const connecting = host('dev-box', [space('shop', 1, [win('@1', 'a', [pane('%1', 'done')])])], { status: 'connecting' });

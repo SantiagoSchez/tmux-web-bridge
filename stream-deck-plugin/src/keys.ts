@@ -23,7 +23,8 @@ export const COLORS = {
   down: '#e78284',
 } as const;
 
-export type StateIcon = 'question' | 'attention' | 'done';
+/** The states a Claude key counts: a pane that waits for the owner. */
+export type WaitingState = 'question' | 'attention' | 'done';
 
 export interface KeyLine {
   text: string;
@@ -35,10 +36,10 @@ export type ClawdMood = 'working' | 'calling' | 'sleeping';
 
 export interface KeyView {
   background: string;
-  /** The most urgent waiting state's icon, drawn above the lines. */
-  icon?: StateIcon;
   /** Clawd, drawn above the lines in this mood and frame of its animation. */
   clawd?: { mood: ClawdMood; frame: number };
+  /** A count in a badge at the top right corner, as an app icon's. */
+  badge?: string;
   lines: KeyLine[];
 }
 
@@ -47,10 +48,12 @@ export function keyText(v: KeyView): string {
   return v.lines.map((l) => l.text).join(' ');
 }
 
-/** The owner's title of a key (the Stream Deck app's title field), or undefined when it is empty. */
-export function ownTitle(title: string | undefined): string | undefined {
-  const t = title?.trim();
-  return t ? t : undefined;
+/**
+ * Whether the Stream Deck app shows the owner's title on a key: «Mostrar título» on and a title
+ * that is not blank. The app draws it; the key then leaves out its own label.
+ */
+export function titleShown(title: string, showTitle: boolean): boolean {
+  return showTitle && title.trim() !== '';
 }
 
 const line = (text: string, size: KeyLine['size'] = 'medium', color: string = COLORS.text): KeyLine => ({ text, color, size });
@@ -81,36 +84,58 @@ export interface ClaudeSettings {
   space?: string;
 }
 
-const WAITING: readonly string[] = ['question', 'attention', 'done'] satisfies StateIcon[];
+const WAITING: readonly string[] = ['question', 'attention', 'done'] satisfies WaitingState[];
 
-/** The panes a Claude key counts and opens, most urgent first: by state, then in the status' order (machines in the panel's order). */
-export function waitingPanes(status: PluginStatus, s: ClaudeSettings): StatusPane[] {
+/** The panes a Claude key follows, whatever their state: those of its machine and its space. */
+function keyPanes(status: PluginStatus, s: ClaudeSettings): StatusPane[] {
   return status.machines
     .filter((m) => !s.host || m.id === s.host)
     .flatMap((m) => m.panes)
-    .filter((p) => WAITING.includes(p.state) && (!s.space || p.space === s.space))
+    .filter((p) => !s.space || p.space === s.space);
+}
+
+/** The panes a Claude key counts and opens, most urgent first: by state, then in the status' order (machines in the panel's order). */
+export function waitingPanes(status: PluginStatus, s: ClaudeSettings): StatusPane[] {
+  return keyPanes(status, s)
+    .filter((p) => WAITING.includes(p.state))
     .sort((a, b) => PRIO[b.state] - PRIO[a.state]);
 }
 
-export function claudeView(view: PollView, s: ClaudeSettings, title?: string): KeyView {
+/** How long each frame of Clawd's animation lasts, and how many frames a mood loops through. */
+export const FRAME_MS = 250;
+export const CLAWD_FRAMES = 4;
+
+/**
+ * Clawd, Claude Code's mascot, after what the key's panes do: calling while some wait for the
+ * owner, over the most urgent state's colour, with their count and the most urgent one's window;
+ * at work while one is busy; asleep otherwise. The frame comes from the clock, which the action
+ * advances while the key is on screen.
+ */
+export function claudeView(view: PollView, s: ClaudeSettings, now: number): KeyView {
   if (view.kind !== 'ok') return noStatus(view)!;
-  const label = ownTitle(title);
+  const frame = Math.floor(now / FRAME_MS) % CLAWD_FRAMES;
   const panes = waitingPanes(view.status, s);
   const first = panes[0];
-  if (!first) return rest(...(label ? [line(label, 'small', COLORS.dim)] : []), line('0', 'large', COLORS.dim));
-  const icon = first.state as StateIcon;
-  const lines = [line(String(panes.length), 'large', COLORS.ink), line(first.windowName, 'small', COLORS.ink)];
-  // The title takes the icon's place: all four do not fit in the key, and its colour still tells the state.
-  if (label) return { background: COLORS[icon], lines: [line(label, 'small', COLORS.ink), ...lines] };
-  return { background: COLORS[icon], icon, lines };
+  if (first)
+    return {
+      background: COLORS[first.state as WaitingState],
+      clawd: { mood: 'calling', frame },
+      badge: String(panes.length),
+      lines: [line(first.windowName, 'small', COLORS.ink)],
+    };
+  const busy = keyPanes(view.status, s).some((p) => p.state === 'busy');
+  return { background: COLORS.rest, clawd: { mood: busy ? 'working' : 'sleeping', frame }, lines: [] };
 }
 
 // Tareas
 
-export function tasksView(view: PollView, title?: string): KeyView {
+/** A key's label line, left out while the app shows the owner's title in its place. */
+const label = (titled: boolean, text: string, color: string = COLORS.dim): KeyLine[] => (titled ? [] : [line(text, 'small', color)]);
+
+export function tasksView(view: PollView, titled = false): KeyView {
   if (view.kind !== 'ok') return noStatus(view)!;
   const { inbox, doing } = view.status.tasks;
-  return rest(line(ownTitle(title) ?? 'Tareas', 'small', COLORS.dim), line(`Inbox ${inbox}`), line(`Doing ${doing}`, 'medium', doing > 0 ? COLORS.mid : COLORS.text));
+  return rest(...label(titled, 'Tareas'), line(`Inbox ${inbox}`), line(`Doing ${doing}`, 'medium', doing > 0 ? COLORS.mid : COLORS.text));
 }
 
 // Límites de Claude
@@ -125,48 +150,45 @@ export const ALL_ACCOUNTS = '*';
 /** How long «Todas» shows each account. */
 export const ROTATE_MS = 5_000;
 
+/** Where a «Todas» key's turn stands: at `step` at the time `at` (ms), moving on every ROTATE_MS. */
+export interface Rotation {
+  step: number;
+  at: number;
+}
+
+/** A key nobody pressed: every such key shows the same account, from the clock alone. */
+export const START_ROTATION: Rotation = { step: 0, at: 0 };
+
+/** The turn of a «Todas» key at `now`: which account it shows, before wrapping around the list. */
+export function rotationTurn(r: Rotation, now: number): number {
+  return r.step + Math.floor((now - r.at) / ROTATE_MS);
+}
+
+/** A press on a «Todas» key: the next account at once, for a full ROTATE_MS. */
+export function nextRotation(r: Rotation, now: number): Rotation {
+  return { step: rotationTurn(r, now) + 1, at: now };
+}
+
 function limitLine(label: string, l: StatusLimit | undefined): KeyLine {
   if (!l) return line(`${label} —`, 'medium', COLORS.dim);
   return line(`${label} ${l.pct} %`, 'medium', COLORS[limitLevel(l.pct)]);
 }
 
-export function limitsView(view: PollView, s: LimitsSettings, title?: string, now = 0): KeyView {
+export function limitsView(view: PollView, s: LimitsSettings, titled = false, turn = 0): KeyView {
   if (view.kind !== 'ok') return noStatus(view)!;
   if (!s.account) return rest(line('Elige una cuenta', 'small', COLORS.dim));
   // A hub older than the plugin gives no accounts: their use is unknown, not gone.
   const accounts = view.status.accounts;
   if (!accounts) return rest(line('Límites', 'small', COLORS.dim), limitLine('5 h', undefined), limitLine('Sem', undefined));
   if (s.account === ALL_ACCOUNTS) {
-    // The turn comes from the clock, so the key needs no timer of its own: it is redrawn at each answer.
-    const acc = accounts[Math.floor(now / ROTATE_MS) % accounts.length];
+    // The alias stays under the owner's title: it is what tells the accounts apart.
+    const acc = accounts[turn % accounts.length];
     if (!acc) return rest(line('Sin cuentas', 'small', COLORS.dim));
     return rest(line(acc.alias, 'small', COLORS.dim), limitLine('5 h', acc.fiveHour), limitLine('Sem', acc.sevenDay));
   }
   const acc = accounts.find((a) => a.id === s.account);
   if (!acc) return rest(line('Sin cuenta', 'small', COLORS.high));
-  return rest(line(ownTitle(title) ?? acc.alias, 'small', COLORS.dim), limitLine('5 h', acc.fiveHour), limitLine('Sem', acc.sevenDay));
-}
-
-// Clawd
-
-/** How long each frame of Clawd's animation lasts, and how many frames a mood loops through. */
-export const FRAME_MS = 250;
-export const CLAWD_FRAMES = 4;
-
-/**
- * Clawd, Claude Code's mascot, after what the panes do: calling while one waits for the owner,
- * at work while one is busy, asleep otherwise. The frame comes from the clock, which the action
- * advances while the key is on screen.
- */
-export function clawdView(view: PollView, title: string | undefined, now: number): KeyView {
-  if (view.kind !== 'ok') return noStatus(view)!;
-  const frame = Math.floor(now / FRAME_MS) % CLAWD_FRAMES;
-  const label = ownTitle(title);
-  const first = waitingPanes(view.status, {})[0];
-  const busy = view.status.machines.some((m) => m.panes.some((p) => p.state === 'busy'));
-  const mood: ClawdMood = first ? 'calling' : busy ? 'working' : 'sleeping';
-  const background = first ? COLORS[first.state as StateIcon] : COLORS.rest;
-  return { background, clawd: { mood, frame }, lines: label ? [line(label, 'small', first ? COLORS.ink : COLORS.dim)] : [] };
+  return rest(...label(titled, acc.alias), limitLine('5 h', acc.fiveHour), limitLine('Sem', acc.sevenDay));
 }
 
 // Máquina
@@ -194,17 +216,15 @@ function metricLine(m: Metric, load: StatusLoad | undefined): KeyLine {
   return line(text, 'medium', v > HIGH[m] ? COLORS.high : COLORS.text);
 }
 
-export function machineView(view: PollView, s: MachineSettings, title?: string): KeyView {
+export function machineView(view: PollView, s: MachineSettings, titled = false): KeyView {
   if (view.kind !== 'ok') return noStatus(view)!;
   if (!s.host) return rest(line('Elige una máquina', 'small', COLORS.dim));
   const m = view.status.machines.find((x) => x.id === s.host);
-  const label = ownTitle(title);
-  if (!m) return rest(line(label ?? s.host, 'small', COLORS.dim), line('Sin máquina', 'small', COLORS.high));
-  const name = label ?? m.name;
-  if (m.status === 'error') return { background: COLORS.down, lines: [line(name, 'small', COLORS.ink), line('Sin conexión', 'small', COLORS.ink)] };
-  if (m.status !== 'ok') return rest(line(name, 'small', COLORS.dim), line('Conectando…', 'small', COLORS.dim));
+  if (!m) return rest(...label(titled, s.host), line('Sin máquina', 'small', COLORS.high));
+  if (m.status === 'error') return { background: COLORS.down, lines: [...label(titled, m.name, COLORS.ink), line('Sin conexión', 'small', COLORS.ink)] };
+  if (m.status !== 'ok') return rest(...label(titled, m.name), line('Conectando…', 'small', COLORS.dim));
   const metrics: Metric[] = [s.first ?? 'cpu'];
   const second = s.second ?? 'mem';
   if (second !== 'none' && second !== metrics[0]) metrics.push(second);
-  return rest(line(name, 'small', COLORS.dim), ...metrics.map((x) => metricLine(x, m.load)));
+  return rest(...label(titled, m.name), ...metrics.map((x) => metricLine(x, m.load)));
 }

@@ -1,7 +1,7 @@
 import streamDeck, { SingletonAction, type DidReceiveSettingsEvent, type KeyAction, type SendToPluginEvent, type TitleParametersDidChangeEvent, type WillAppearEvent, type WillDisappearEvent } from '@elgato/streamdeck';
 import type { Choice } from '../choices.js';
 import type { Hub } from '../hub.js';
-import type { KeyView } from '../keys.js';
+import { titleShown, type KeyView } from '../keys.js';
 import { keyImage } from '../svg.js';
 
 /** The JSON object the Stream Deck stores a key's settings in (the SDK does not export its type). */
@@ -20,16 +20,16 @@ export function text(s: Settings, key: string): string | undefined {
 }
 
 // What every action of the plugin does the same way: it counts its keys on screen for the
-// poller, keeps each key's settings and the owner's title, draws each key from the hub's status,
-// and answers the pickers of its property inspector.
+// poller, keeps each key's settings and whether the app shows the owner's title on it, draws each
+// key from the hub's status, and answers the pickers of its property inspector.
 export abstract class StatusAction extends SingletonAction {
   protected readonly settings = new Map<string, Settings>();
   /**
-   * The title the owner typed in the Stream Deck app for each key, drawn in place of its label. Kept
-   * when the key leaves the screen: it comes back with the same id, and the app need not send the
-   * title again.
+   * The keys on which the Stream Deck app shows the owner's title, which then leave out their
+   * label. Kept when the key leaves the screen: it comes back with the same id, and the app need
+   * not send the title again.
    */
-  private readonly titles = new Map<string, string>();
+  private readonly titled = new Set<string>();
   /** The keys of this action on screen. */
   private readonly keys = new Map<string, Key>();
   /** The image each key shows, so a key is drawn again only when it changes. */
@@ -45,8 +45,8 @@ export abstract class StatusAction extends SingletonAction {
     hub.onChange(() => this.drawAll());
   }
 
-  /** What a key with these settings and the owner's title (empty when none) shows. */
-  protected abstract view(s: Settings, title: string): KeyView;
+  /** What the key `id` with these settings shows, `titled` when the app shows the owner's title on it. */
+  protected abstract view(s: Settings, titled: boolean, id: string): KeyView;
 
   /** The items of a picker (its `datasource`), or undefined for one this action does not have. */
   protected choices(_datasource: string, _s: Settings): Choice[] | undefined {
@@ -79,7 +79,8 @@ export abstract class StatusAction extends SingletonAction {
   }
 
   override onTitleParametersDidChange(ev: TitleParametersDidChangeEvent): void {
-    this.titles.set(ev.action.id, ev.payload.title);
+    if (titleShown(ev.payload.title, ev.payload.titleParameters.showTitle)) this.titled.add(ev.action.id);
+    else this.titled.delete(ev.action.id);
     if (ev.action.isKey()) this.draw(ev.action);
   }
 
@@ -116,8 +117,9 @@ export abstract class StatusAction extends SingletonAction {
     for (const key of this.keys.values()) this.draw(key);
   }
 
-  private draw(action: Key): void {
-    const image = keyImage(this.view(this.settingsOf(action), this.titles.get(action.id) ?? ''));
+  /** Draws the key again from its view, unless its image did not change. */
+  protected draw(action: Key): void {
+    const image = keyImage(this.view(this.settingsOf(action), this.titled.has(action.id), action.id));
     if (this.drawn.get(action.id) === image) return;
     this.drawn.set(action.id, image);
     void action.setImage(image);

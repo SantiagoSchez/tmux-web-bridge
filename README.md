@@ -312,7 +312,8 @@ La usa [`browser-extension/`](browser-extension/README.md). Todas con `Authoriza
           "window": "@3", "windowIndex": 3, "windowName": "api", "pane": "%12", "paneIndex": 0,
           "state": "question", "since": 1797252280000, "link": "#/h/dev-box/w/3/p/12" }
       ],
-      "load": { "cpu": 37, "mem": 75, "temp": 62, "disk": 90 }
+      "load": { "cpu": 37, "mem": 75, "temp": 62, "disk": 90 },
+      "link": "#/h/dev-box/w/3"
     },
     { "id": "mac", "name": "Mac", "status": "error", "error": "…", "panes": [] }
   ],
@@ -325,7 +326,7 @@ La usa [`browser-extension/`](browser-extension/README.md). Todas con `Authoriza
 }
 ```
 
-- `machines`: todas, en el orden del panel; `status` es `ok`, `connecting` o `error`. Solo una máquina conectada lista paneles.
+- `machines`: todas, en el orden del panel; `status` es `ok`, `connecting` o `error`. Solo una máquina conectada lista paneles. `link`, en una máquina conectada, abre la primera ventana de su primer espacio, en el orden del panel.
 - `panes`: los paneles con Claude Code que preguntan (`question`), piden atención (`attention`), han terminado sin verse (`done`) o trabajan (`busy`), primero los más urgentes. `since`, cuando se sabe, es desde cuándo tiene ese estado. `link` se añade a la dirección del panel para abrir ese panel.
 - `counts`: cuántos paneles hay en cada estado, de todas las máquinas juntas.
 - `tasks`: las tareas del tablero «Tareas» en Inbox y en Doing.
