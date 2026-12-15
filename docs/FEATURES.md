@@ -2156,7 +2156,7 @@ Al pulsar la tecla «Máquina» se abre la primera ventana del primer espacio de
 ### Atajo a una carpeta
 <!-- capability: stream-deck-plugin; requirement: the-shortcut-key-opens-a-folder-s-space -->
 
-La tecla «Atajo» lleva a una carpeta de «Nuevo espacio» de una máquina. En sus ajustes se elige la máquina y una de sus carpetas, de la lista que da el servidor central; en una carpeta con subcarpetas se escribe además el nombre de la subcarpeta. La tecla enseña el nombre de la carpeta (o de la subcarpeta) y, debajo, el de la máquina.
+La tecla «Atajo» lleva a una carpeta de «Nuevo espacio» de una máquina. En sus ajustes se elige la máquina y una de sus carpetas, de la lista que da el servidor central (una carpeta añadida sola y con subcarpetas sale dos veces, y cada tecla se queda con la que se eligió); en una carpeta con subcarpetas se escribe además el nombre de la subcarpeta. La tecla enseña el nombre de la carpeta (o de la subcarpeta) y, debajo, el de la máquina.
 
 Al pulsarla, el panel abre el espacio de esa carpeta con el comando de la máquina o, si ya está abierto, va a él, igual que «Nuevo espacio». El plugin no crea nada: abre un enlace del panel, y es el panel, con la sesión del dueño, el que abre el espacio.
 
@@ -2167,6 +2167,7 @@ Al pulsarla, el panel abre el espacio de esa carpeta con el comando de la máqui
 | «Sin máquina» | El servidor central ya no tiene esa máquina | Marca de alerta |
 | «Sin carpeta» | La carpeta ya no está en la lista de la máquina | Marca de alerta |
 | «Escribe la subcarpeta» | La carpeta tiene subcarpetas y no se ha escrito ninguna | Marca de alerta |
+| «Subcarpeta no válida» | El nombre lleva «/» o empieza por punto, y el panel no lo aceptaría | Marca de alerta |
 
 ### El título de cada tecla
 <!-- capability: stream-deck-plugin; requirement: a-key-leaves-its-label-to-the-owner-s-title -->

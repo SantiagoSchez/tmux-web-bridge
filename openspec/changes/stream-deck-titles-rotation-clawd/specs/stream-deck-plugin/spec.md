@@ -102,7 +102,7 @@ A «Máquina» key SHALL show the name of the machine chosen in its settings (le
 
 ### Requirement: The shortcut key opens a folder's space
 
-An «Atajo» key SHALL take a machine and one of its folders of «Nuevo espacio» from its settings, with a subfolder's name for a folder with subfolders, and SHALL show the folder's name and the machine's. A press SHALL open the panel link of that folder, which opens its space; while the machine is not connected or the folder is not among its folders, the key SHALL say so and a press SHALL show the alert mark.
+An «Atajo» key SHALL take a machine and one of its folders of «Nuevo espacio» from its settings, told apart from the same path added with subfolders, with a subfolder's name for a folder with subfolders, and SHALL show the folder's name and the machine's. A press SHALL open the panel link of that folder, which opens its space; while the machine is not connected or the folder is not among its folders, the key SHALL say so and a press SHALL show the alert mark.
 
 #### Scenario: Picking the folder
 
@@ -127,6 +127,18 @@ An «Atajo» key SHALL take a machine and one of its folders of «Nuevo espacio�
 - **GIVEN** an «Atajo» key set to `mac` and `~/shop`, and `mac` with status `error`
 - **WHEN** the owner presses it
 - **THEN** the key is red and says «Sin conexión», and the press shows the alert mark
+
+#### Scenario: A folder added twice
+
+- **GIVEN** `dev-box` has `~/work` both on its own and as a folder with subfolders
+- **WHEN** the owner picks «work (subcarpetas)» in an «Atajo» key and writes the subfolder «api»
+- **THEN** the key shows «api», and a press opens the link of `~/work` with the subfolder «api»; a key that picks «work» shows «work» and opens `~/work` itself
+
+#### Scenario: A subfolder name the panel would refuse
+
+- **GIVEN** an «Atajo» key set to `dev-box`, the folder with subfolders `~/work` and the subfolder «api/v2»
+- **WHEN** the key shows the status, and the owner presses it
+- **THEN** the key says «Subcarpeta no válida», and the press shows the alert mark
 
 #### Scenario: A folder removed from the machine
 

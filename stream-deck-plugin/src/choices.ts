@@ -1,4 +1,4 @@
-import { ALL_ACCOUNTS } from './keys.js';
+import { ALL_ACCOUNTS, folderKey } from './keys.js';
 import type { PluginStatus } from './poll.js';
 
 // What the property inspector's pickers offer, from the hub's latest answer. Pure: the actions
@@ -40,6 +40,6 @@ export function limitsAccountChoices(status: PluginStatus | undefined, saved: st
 /** The folders of «Nuevo espacio» of the chosen machine, a folder with subfolders marked so. */
 export function folderChoices(status: PluginStatus | undefined, host: string | undefined, saved: string | undefined): Choice[] {
   const machine = status?.machines.find((m) => m.id === host);
-  const items = (machine?.folders ?? []).map((f) => ({ label: f.subfolders ? `${f.name} (subcarpetas)` : f.name, value: f.path }));
+  const items = (machine?.folders ?? []).map((f) => ({ label: f.subfolders ? `${f.name} (subcarpetas)` : f.name, value: folderKey(f) }));
   return withSaved(items, saved, status !== undefined);
 }

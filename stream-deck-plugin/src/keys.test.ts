@@ -252,8 +252,6 @@ test('without a shown title every key keeps its own label', () => {
   assert.equal(keyText(limitsView(limitsStatus, { account: 'w' }, false)), 'work 5 h 83 % Sem 41 %');
 });
 
-// When the hub cannot be read
-
 // Atajo
 
 const FOLDERS = [{ name: 'shop', path: '~/shop' }, { name: 'work', path: '~/work', subfolders: true as const }];
@@ -267,10 +265,10 @@ test("a shortcut key shows its folder's name and its machine's below", () => {
 });
 
 test('a shortcut to a folder with subfolders shows and opens the subfolder, and asks for one while none is set', () => {
-  assert.equal(keyText(shortcutView(withFolders(), { host: 'dev-box', folder: '~/work', sub: 'api' })), 'api Dev box');
-  assert.equal(shortcutLink(withFolders(), { host: 'dev-box', folder: '~/work', sub: 'api' }), '#/h/dev-box/open?folder=~%2Fwork&sub=api');
-  assert.equal(keyText(shortcutView(withFolders(), { host: 'dev-box', folder: '~/work' })), 'work Escribe la subcarpeta');
-  assert.equal(shortcutLink(withFolders(), { host: 'dev-box', folder: '~/work' }), null);
+  assert.equal(keyText(shortcutView(withFolders(), { host: 'dev-box', folder: '~/work/*', sub: 'api' })), 'api Dev box');
+  assert.equal(shortcutLink(withFolders(), { host: 'dev-box', folder: '~/work/*', sub: 'api' }), '#/h/dev-box/open?folder=~%2Fwork&sub=api');
+  assert.equal(keyText(shortcutView(withFolders(), { host: 'dev-box', folder: '~/work/*' })), 'work Escribe la subcarpeta');
+  assert.equal(shortcutLink(withFolders(), { host: 'dev-box', folder: '~/work/*' }), null);
 });
 
 test('a subfolder set on a folder without subfolders is ignored', () => {
@@ -308,6 +306,23 @@ test("a shortcut key with a shown title leaves out its folder's name and keeps i
   assert.equal(keyText(shortcutView(withFolders(), { host: 'dev-box', folder: '~/shop' }, true)), 'Dev box');
   assert.equal(keyText(shortcutView(withFolders({ status: 'error' }), { host: 'dev-box', folder: '~/shop' }, true)), 'Sin conexión');
 });
+
+test('a path added on its own and with subfolders: each key shows and opens its own entry', () => {
+  const twice = withFolders({ folders: [{ name: 'work', path: '~/work' }, { name: 'work', path: '~/work', subfolders: true }] });
+  assert.equal(keyText(shortcutView(twice, { host: 'dev-box', folder: '~/work/*', sub: 'api' })), 'api Dev box');
+  assert.equal(shortcutLink(twice, { host: 'dev-box', folder: '~/work/*', sub: 'api' }), '#/h/dev-box/open?folder=~%2Fwork&sub=api');
+  assert.equal(keyText(shortcutView(twice, { host: 'dev-box', folder: '~/work' })), 'work Dev box');
+  assert.equal(shortcutLink(twice, { host: 'dev-box', folder: '~/work', sub: 'api' }), '#/h/dev-box/open?folder=~%2Fwork');
+});
+
+test('a subfolder name the panel would refuse opens nothing', () => {
+  for (const sub of ['api/v2', '.git']) {
+    assert.equal(keyText(shortcutView(withFolders(), { host: 'dev-box', folder: '~/work/*', sub })), 'work Subcarpeta no válida', sub);
+    assert.equal(shortcutLink(withFolders(), { host: 'dev-box', folder: '~/work/*', sub }), null, sub);
+  }
+});
+
+// When the hub cannot be read
 
 test('every key says why it shows no status', () => {
   const views: [PollView, string][] = [

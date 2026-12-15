@@ -68,9 +68,17 @@ test("the folder list offers the chosen machine's folders, marking those with su
   const st: HubStatus = { ...status, machines: [{ ...machine('dev-box', 'Dev box'), folders: [{ name: 'shop', path: '~/shop' }, { name: 'work', path: '~/work', subfolders: true }] }, machine('mac', 'Mac')] };
   assert.deepEqual(folderChoices(st, 'dev-box', undefined), [
     { label: 'shop', value: '~/shop' },
-    { label: 'work (subcarpetas)', value: '~/work' },
+    { label: 'work (subcarpetas)', value: '~/work/*' },
   ]);
   assert.deepEqual(folderChoices(st, 'dev-box', '~/old').at(-1), { label: '~/old (no está)', value: '~/old' });
   assert.deepEqual(folderChoices(st, 'mac', undefined), []);
   assert.deepEqual(folderChoices(st, undefined, undefined), []);
+});
+
+test('a path added on its own and with subfolders is offered twice, with a value each', () => {
+  const st: HubStatus = { ...status, machines: [{ ...machine('dev-box', 'Dev box'), folders: [{ name: 'work', path: '~/work' }, { name: 'work', path: '~/work', subfolders: true }] }] };
+  assert.deepEqual(folderChoices(st, 'dev-box', '~/work/*'), [
+    { label: 'work', value: '~/work' },
+    { label: 'work (subcarpetas)', value: '~/work/*' },
+  ]);
 });

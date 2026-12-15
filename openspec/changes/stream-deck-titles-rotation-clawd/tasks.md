@@ -131,6 +131,9 @@ The owner asked, after trying the branch, for a shortcut key that opens a folder
 - [x] 7.3 After group 6e, run the commands of 7.1 and the checks of 7.2 again; verify they pass.
   - Plugin 81 tests, server 1042 tests, every typecheck clean (group 6e). `ka docs-check` clean; `pnpm boundaries` no violations (308 modules; its warning about TypeScript 7.0 was there before); `ka features-check` reports the catalogue sections of the removed Clawd requirement and the renamed title requirement, which 10.4 rewrites.
 
+- [x] 6g.8 Fix R1-01 of the review on the second budget: in `keys.test.ts` and `choices.test.ts`, write failing tests for «A folder added twice» (both entries of `~/work` offered with different values; each key shows and opens its own) and «A subfolder name the panel would refuse»; then add `folderKey`, match it in `shortcutTarget` and `folderChoices`, refuse the subfolder with `folderNameProblem`, use `baseName` of `shared/folders.ts`, and move the «When the hub cannot be read» heading back above its tests (R1-03). Run the plugin's tests and typecheck, and commit with `/ka:commit`.
+  - Seen failing (5 tests), then 93 pass; typecheck clean; `pnpm boundaries` no violations; package validated. The catalogue's table and the plugin's README gain «Subcarpeta no válida».
+
 - [x] 7.4 After group 6g, run the commands of 7.1 and the checks of 7.2 again; verify they pass.
   - at 421b83c: server 1046 pass and typecheck clean; web typecheck clean; stream-deck-plugin 90 pass and typecheck clean; `ka docs-check` no dead reference; `pnpm boundaries` no violations (310 modules); `ka features-check` in sync with 3 pending (the catalogue step, 10.5).
 
