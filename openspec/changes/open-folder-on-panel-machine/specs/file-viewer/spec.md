@@ -66,8 +66,16 @@ On the panel's computer, a file under its machine's home SHALL be looked up at t
 
 When the file is not on the panel's computer at the path it looks up, the panel SHALL show an error that names that path and says it is not on this computer, and nothing SHALL open on any machine.
 
+When the panel's computer denies access to that path, the error SHALL say that permission is missing, not that the file is not there.
+
 #### Scenario: A file only on its machine
 
 - **GIVEN** the panel in a browser with the extension and its helper, and the viewer showing `~/work/log.txt` of «linux-box», which this computer does not have
 - **WHEN** the owner presses «Abrir carpeta»
 - **THEN** the panel shows an error saying that `~/work/log.txt` is not on this computer, and no file manager opens on this computer or on «linux-box»
+
+#### Scenario: A file the browser has no permission to see
+
+- **GIVEN** the panel in a browser with the extension and its helper on a Mac whose privacy settings deny the browser access to `~/Documents`, and the viewer showing `~/Documents/plan.md` of «linux-box», which the Mac has at the same path
+- **WHEN** the owner presses «Abrir carpeta»
+- **THEN** the panel shows an error saying that macOS does not let the browser see `~/Documents/plan.md` and that access is granted in System Settings › Privacy & Security › Files and Folders, not that the file is missing, and no file manager opens

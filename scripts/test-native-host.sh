@@ -22,7 +22,7 @@ T="$(cd "$(mktemp -d /tmp/twbnh.XXXXXX)" && pwd -P)"
 # ------------------------------------------------------------ aislamiento
 export HOME="$T/home"
 unset TMUX TMUX_PANE
-cleanup() { if [ "${KEEP:-0}" = 1 ]; then echo "Conservado: $T"; else rm -rf "$T"; fi; }
+cleanup() { chmod -R u+rwx "$T" 2>/dev/null || true; if [ "${KEEP:-0}" = 1 ]; then echo "Conservado: $T"; else rm -rf "$T"; fi; }
 trap cleanup EXIT
 mkdir -p "$HOME" "$T/bin" "$T/log"
 
@@ -146,6 +146,24 @@ expect "…y no abre nada" "[$(cat "$T/log/xdg-open" "$T/log/open" 2>/dev/null)]
 echo "Una ruta que solo empieza como el home"
 ask "$(reveal /home/ana2/notas/plan.md /home/ana)"
 expect "…no se traduce: se busca tal cual" "$ANSWER" '"error":"/home/ana2/notas/plan\.md no está en este ordenador"'
+
+echo "Un fichero que el ordenador no deja ver"
+if [ "$(id -u)" = 0 ]; then
+    echo "  --   no se prueba como root: los permisos de una carpeta no lo paran"
+else
+    # Una carpeta sin permisos falla como la protección de privacidad de macOS: no se puede
+    # mirar dentro, aunque el fichero esté.
+    mkdir -p "$HOME/privado"
+    touch "$HOME/privado/plan.md"
+    chmod 000 "$HOME/privado"
+    ask "$(reveal /home/ana/privado/plan.md /home/ana)"
+    expect "…en Linux, dice que falta permiso, no que no está" "$ANSWER" '^\{"ok":false,"error":"Este ordenador no deja ver ~/privado/plan\.md: falta permiso sobre su carpeta"\}$'
+    expect "…y no abre nada" "[$(cat "$T/log/xdg-open" "$T/log/open" 2>/dev/null)]" '^\[\]$'
+    FAKE_OS=Darwin ask "$(reveal /home/ana/privado/plan.md /home/ana)"
+    expect "…en macOS, dice dónde se da el permiso al navegador" "$ANSWER" '^\{"ok":false,"error":"macOS no deja a este navegador ver ~/privado/plan\.md: dale acceso en Ajustes del Sistema › Privacidad y seguridad › Archivos y carpetas"\}$'
+    expect "…y no abre nada" "[$(cat "$T/log/xdg-open" "$T/log/open" 2>/dev/null)]" '^\[\]$'
+    chmod 700 "$HOME/privado"
+fi
 
 echo "Mensajes que no son una orden suya"
 ask 'esto no es json'

@@ -1,0 +1,88 @@
+{
+  "version": 1,
+  "pr": null,
+  "budget": {
+    "maxRounds": 3,
+    "extensions": [],
+    "resets": []
+  },
+  "rounds": [
+    {
+      "n": 1,
+      "budgetRound": null,
+      "mode": "full",
+      "sha": "2ffba6582c8a30d7b2b7793e466b33e3141b43ba",
+      "counted": false,
+      "source": "pre-pr",
+      "at": "2026-12-15T17:12:15.119Z",
+      "counts": {
+        "critical": 0,
+        "required": 0,
+        "suggestion": 1,
+        "question": 1,
+        "nitpick": 1
+      }
+    }
+  ],
+  "findings": [
+    {
+      "line": 65,
+      "category": "correctness",
+      "id": "R1-01",
+      "severity": "REQUIRED",
+      "path": "host-kit/twb-native-host.sh",
+      "symbol": null,
+      "title": "A synced folder that lives elsewhere under the Mac's home (Dropbox under ~/Library/CloudStorage) or behind macOS privacy protection is reported as not on this computer",
+      "origin": "introduced",
+      "round": 1,
+      "sha": "2ffba6582c8a30d7b2b7793e466b33e3141b43ba",
+      "state": "open",
+      "fixedIn": null,
+      "reopened": 0,
+      "reason": "The owner's Mac has a ~/Dropbox link, so the relative path works; but when macOS privacy settings deny the browser access to the file's folder, the helper must say permission is missing instead of «no está en este ordenador»",
+      "score": null,
+      "scoreReason": null,
+      "followUp": null
+    },
+    {
+      "line": 110,
+      "category": "ux",
+      "id": "R1-02",
+      "severity": "SUGGESTION",
+      "path": "browser-extension/src/options.ts",
+      "symbol": null,
+      "title": "The options page drops the helper's own error and always tells the owner to turn the extension on in Ajustes",
+      "origin": "introduced",
+      "round": 1,
+      "sha": "2ffba6582c8a30d7b2b7793e466b33e3141b43ba",
+      "state": "open",
+      "fixedIn": null,
+      "reopened": 0,
+      "reason": null,
+      "score": null,
+      "scoreReason": null,
+      "followUp": null
+    },
+    {
+      "line": 262,
+      "category": "artifacts",
+      "id": "R1-03",
+      "severity": "NITPICK",
+      "path": "server/src/kit.ts",
+      "symbol": null,
+      "title": "The uninstallScript docstring line is no longer wrapped like the rest of the comment",
+      "origin": "introduced",
+      "round": 1,
+      "sha": "2ffba6582c8a30d7b2b7793e466b33e3141b43ba",
+      "state": "open",
+      "fixedIn": null,
+      "reopened": 0,
+      "reason": null,
+      "score": null,
+      "scoreReason": null,
+      "followUp": null
+    }
+  ],
+  "escapes": [],
+  "outcome": null
+}

@@ -26,6 +26,9 @@
 - [x] 4.2 Write `host-kit/twb-native-host.sh` (design D3 to D6: `#!/bin/bash`, `set -u`, one message in and one out, `PATH` extended with the Homebrew prefixes, answers built with `jq -n --arg`, Spanish messages, comments as the kit's scripts have them), executable in git and in the `chmod +x` line of `host-kit/install.sh`; verify `scripts/test-native-host.sh` passes
 - [x] 4.3 Add `scripts/test-native-host.sh` to the `host-kit` layer's `paths` and `test` command in `.claude/ka.json`, run `ka sync`, and verify `ka config` lists it and `.claude/rules/ka-mandatory-steps.md` names it in step 4 (`ka sync` also refreshes `docs/dev-standards/ka.md` to the installed plugin's text: keep that, it is generated)
 - [x] 4.4 Commit the group with `/ka:commit`, once the `host-kit` test command passes
+- [x] 4.5 (Adversarial review R1-01) Add a failing case to `scripts/test-native-host.sh`: a file under a folder of the fake `HOME` with mode `000` (skipped as root, which mode bits do not stop) gives an error that says permission is missing, on Linux and with `FAKE_OS=Darwin` the one that names System Settings › Privacy & Security › Files and Folders, and opens nothing
+- [x] 4.6 In `host-kit/twb-native-host.sh`, tell a denied access from a missing file as design D4 says, until 4.5 passes
+- [x] 4.7 Commit the fix with `/ka:commit`, once the `host-kit` test command passes
 
 ## 5. The kit registers and removes the helper
 

@@ -72,7 +72,18 @@ case "$here" in
     "$HOME") shown="~" ;;
     "$HOME"/*) shown="~/${here#"$HOME"/}" ;;
 esac
-[ -e "$here" ] || fail "$shown no está en este ordenador"
+if [ ! -e "$here" ]; then
+    # [ -e ] también falla si no se puede mirar en su carpeta: la privacidad de macOS
+    # (Operation not permitted, contada al navegador que arrancó el ayudante) o sus permisos.
+    case "$(ls -d -- "$here" 2>&1)" in
+        *"Operation not permitted"* | *"Permission denied"*)
+            if [ "$(uname)" = Darwin ]; then
+                fail "macOS no deja a este navegador ver $shown: dale acceso en Ajustes del Sistema › Privacidad y seguridad › Archivos y carpetas"
+            fi
+            fail "Este ordenador no deja ver $shown: falta permiso sobre su carpeta" ;;
+    esac
+    fail "$shown no está en este ordenador"
+fi
 
 if [ "$(uname)" = Darwin ]; then
     out="$(open -R "$here" 2>&1)" || fail "${out:-open no pudo mostrar $shown}"
