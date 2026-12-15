@@ -52,20 +52,21 @@
 
 ## 8. Check the whole flow in a browser
 
-- [ ] 8.1 Build the extension with `TWB_EXTRA_HOSTS` for a local hub, start a hub isolated as `docs/dev-standards/testing-standards.md` says (its own `TMUX_TMPDIR`, a `local` machine with the tmux wrapper), and run a headless Chromium with its own `--user-data-dir` holding the helper's manifest under `NativeMessagingHosts` and a fake `xdg-open` first on `PATH`. Check: the options page says the helper answers; «Abrir carpeta» on a file present under the fake home starts the fake `xdg-open` on its folder and the toast names this computer; a missing file shows the error and starts nothing; with the manifest removed and the panel reloaded, «Abrir carpeta» posts to `/api/files/reveal`; a page of another origin posting a `reveal` gets no answer. Record the outcome under this task
+- [x] 8.1 Build the extension with `TWB_EXTRA_HOSTS` for a local hub, start a hub isolated as `docs/dev-standards/testing-standards.md` says (its own `TMUX_TMPDIR`, a `local` machine with the tmux wrapper), and run a headless Chromium with its own `--user-data-dir` holding the helper's manifest under `NativeMessagingHosts` and a fake `xdg-open` first on `PATH`. Check: the options page says the helper answers; «Abrir carpeta» on a file present under the fake home starts the fake `xdg-open` on its folder and the toast names this computer; a missing file shows the error and starts nothing; with the manifest removed and the panel reloaded, «Abrir carpeta» posts to `/api/files/reveal`; a page of another origin posting a `reveal` gets no answer. Record the outcome under this task
+  - at 9db20b6: passed, in Chrome for Testing 156 headless with its own profile and `HOME`, the extension built with `TWB_EXTRA_HOSTS`, the real helper registered in `<profile>/NativeMessagingHosts` and a fake `xdg-open`. Against an isolated hub (own `TMUX_TMPDIR`, a `local` machine with the tmux wrapper and `-f /dev/null`, a fake `HOME`): «Abrir carpeta» on `Dropbox/notas/plan.md` from «Archivos» toasted «Carpeta abierta en este ordenador (…)» and opened `Dropbox/notas` under the browser's home, not the hub's; with the manifest removed and the panel reloaded, the press went to `/api/files/reveal` (the hub answered that the machine has no graphical session). On a page with the real `web/src/localFolder.ts`: `ready` named the computer, a missing file gave «~/trabajo/registro.txt no está en este ordenador» and started nothing, the options said folders open here (and, without the manifest, on the file's machine), and a page of `localhost` (another origin) got no answer and opened nothing.
 
 ## 9. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
 
-- [ ] 9.1 Run, and see pass: `pnpm --filter server test`, `pnpm --filter server typecheck`, `pnpm --filter web typecheck`, `pnpm --filter browser-extension test`, `pnpm --filter browser-extension typecheck`, and the `host-kit` test command (`scripts/test-kit-update.sh && scripts/test-window-title.sh && scripts/test-spaces.sh && scripts/test-statusline.sh && scripts/test-native-host.sh`)
-- [ ] 9.2 Run the project checks that `ka scope` says apply, and see them pass: `ka features-check`, `ka docs-check`, `pnpm boundaries`
+- [x] 9.1 Run, and see pass: `pnpm --filter server test`, `pnpm --filter server typecheck`, `pnpm --filter web typecheck`, `pnpm --filter browser-extension test`, `pnpm --filter browser-extension typecheck`, and the `host-kit` test command (`scripts/test-kit-update.sh && scripts/test-window-title.sh && scripts/test-spaces.sh && scripts/test-statusline.sh && scripts/test-native-host.sh`)
+- [x] 9.2 Run the project checks that `ka scope` says apply, and see them pass: `ka features-check`, `ka docs-check`, `pnpm boundaries`
 
 ## 10. Update the documentation and the changelog
 <!-- ka-step: 5 -->
 
-- [ ] 10.1 Run `/ka:update-docs` and check that the standards documents of the layers touched hold what groups 5 to 7 added (the helper, the panel's content script, the panel's link with the extension)
-- [ ] 10.2 Add a changelog entry with `/ka:changelog` for the user-visible flow: «Abrir carpeta» opens on this computer with the extension and the kit's helper, and the extension needs one reload in `chrome://extensions`
-- [ ] 10.3 Commit the group with `/ka:commit`, if it changed any file
+- [x] 10.1 Run `/ka:update-docs` and check that the standards documents of the layers touched hold what groups 5 to 7 added (the helper, the panel's content script, the panel's link with the extension)
+- [x] 10.2 Add a changelog entry with `/ka:changelog` for the user-visible flow: «Abrir carpeta» opens on this computer with the extension and the kit's helper, and the extension needs one reload in `chrome://extensions`
+- [x] 10.3 Commit the group with `/ka:commit`, if it changed any file
 
 ## 11. Review loop
 <!-- ka-step: 6 -->

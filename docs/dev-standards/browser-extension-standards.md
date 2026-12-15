@@ -5,7 +5,7 @@ The conventions of the `browser-extension` layer (browser-extension/**). The pri
 ## Stack
 
 - A Chrome extension, Manifest V3 (`static/manifest.json`): a content script on `https://trello.com/*` and `https://github.com/*`, another (`panel`) on the panel's origin registered at run time, a service worker and an options page. It talks to the kit's native messaging helper (`host-kit/twb-native-host.sh`, host `tmux_web_bridge.host`). No runtime dependencies.
-- Vite through `scripts/build.mjs`: one self-contained IIFE per entry (`content`, `background`, `options`), target `chrome120`, not minified, into `dist/`. Content scripts cannot load modules, so the entries must not share chunks.
+- Vite through `scripts/build.mjs`: one self-contained IIFE per entry (`content`, `panel`, `background`, `options`), target `chrome120`, not minified, into `dist/`. Content scripts cannot load modules, so the entries must not share chunks.
 - Tests with `node:test` and `node:assert/strict`, run by `tsx`.
 - A pnpm workspace package (`browser-extension`). It is not deployed: it is built by hand or by `.github/workflows/release.yml` on each release tag, and loaded unpacked in `chrome://extensions`.
 
@@ -60,7 +60,7 @@ The conventions of the `browser-extension` layer (browser-extension/**). The pri
 - The test, typecheck and lint commands are configured in `.claude/ka.json` and listed in the «Run tests, typecheck and lint» step of [the mandatory steps](../../.claude/rules/ka-mandatory-steps.md); never copy them here, where they would go stale.
 - Unit tests live next to the code as `src/*.test.ts` and cover the browser-free logic of `logic.ts`, including the `shared/trello.ts`, `shared/github.ts`, `shared/launch.ts`, `shared/board.ts` and `shared/worktree.ts` functions it re-exports, with no mocks.
 - The hub side of `/api/ext/*` is tested in the server layer: the token and the targets in `server/src/ext.test.ts`, the tasks it adds in `server/src/board.test.ts`.
-- `content.ts`, `background.ts` and `options.ts` have no automated tests in the repo: a change to them is checked in Chrome against a local hub, building with `TWB_EXTRA_HOSTS` for a headless browser (to confirm the expected level for UI changes).
+- `content.ts`, `panel.ts`, `background.ts` and `options.ts` have no automated tests in the repo: a change to them is checked in Chrome against a local hub, building with `TWB_EXTRA_HOSTS` for a headless browser (to confirm the expected level for UI changes). A change that reaches the native messaging helper is checked with Chrome on a profile of its own (`--user-data-dir`), whose `NativeMessagingHosts` folder holds the helper's manifest (Chrome reads it there for that profile), and a fake `xdg-open` first on the browser's `PATH`.
 - The `release` workflow runs typecheck, tests and build again on every release tag before it attaches the zip.
 
 ## Common workflows
