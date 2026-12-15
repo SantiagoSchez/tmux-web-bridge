@@ -2,18 +2,20 @@ import { Fragment } from 'preact';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { listingRows, type ListingRow } from '../../../shared/file-tree';
 import { prefs, setPref } from '../prefs';
-import { absolutePath, keepScroll, projectKey, readFolder, rereadProject, toggleFolder, treeOf, type TreeProject } from '../projectTree';
+import { baseName } from '../../../shared/folders';
+import { absolutePath, backToProject, climbProject, isAbove, keepScroll, projectKey, readFolder, rereadProject, shownFolder, takeReveal, toggleFolder, treeOf, type TreeProject } from '../projectTree';
 import { route } from '../router';
-import { findWindow, paneOf } from '../state';
+import { findWindow, hosts, paneOf } from '../state';
 import { askNewFile, openFile } from './Files';
 import { folderOf, folderTouched, sameFolder } from '../windowTabs';
 import { useHoverTip } from './HoverTip';
-import { FileTypeIcon, IconChevronRight, IconFolder, IconNewFile, IconReload } from './icons';
+import { FileTypeIcon, IconChevronRight, IconFolder, IconLocate, IconNewFile, IconReload } from './icons';
 
 // The «Archivos» tab of the right column: the tree of the open window's project, the folder
-// of its selected pane (Claude's folder while Claude runs there). Folders unfold in place,
-// read the first time; a file opens in the file viewer. What git ignores and the hidden
-// entries show only with «Mostrar ocultos». What was unfolded lives in projectTree.ts.
+// of its selected pane (Claude's folder while Claude runs there), or a folder above it the
+// owner went up to with «..». Folders unfold in place, read the first time; a file opens in
+// the file viewer. What git ignores and the hidden entries show only with «Mostrar ocultos».
+// What was unfolded, and the folder each project shows, live in projectTree.ts.
 
 /** The open window's project, or a message when there is none. */
 export function ProjectTree() {
@@ -21,12 +23,12 @@ export function ProjectTree() {
   const found = r.name === 'window' ? findWindow(r.host, r.window) : null;
   const pane = found && r.name === 'window' ? paneOf(found.window, r.pane) : undefined;
   if (!found || !pane?.path) return <p class="ptree-empty dim small">Abre una ventana para ver los archivos de su proyecto.</p>;
-  const project: TreeProject = { origin: { host: found.host.id, window: found.window.id, pane: pane.id }, root: pane.path };
-  // One tree per project: another folder mounts a new one, scrolled where that project was left.
+  const project: TreeProject = { origin: { host: found.host.id, window: found.window.id, pane: pane.id }, root: shownFolder(found.host.id, pane.path), project: pane.path };
+  // One tree per folder shown: another folder mounts a new one, scrolled where it was left.
   return <Project key={projectKey(project)} project={project} />;
 }
 
-/** A project's header (its folder, «Volver a mirar», «Mostrar ocultos») and its tree. */
+/** A project's header (the folder shown, the way back to the project's, «Nuevo fichero», «Volver a mirar», «Mostrar ocultos») and its tree. */
 function Project({ project }: { project: TreeProject }) {
   const tree = treeOf(project);
   const top = tree.folders[''];
@@ -36,12 +38,32 @@ function Project({ project }: { project: TreeProject }) {
   useLayoutEffect(() => {
     if (scroller.current) scroller.current.scrollTop = treeOf(project).scroll;
   }, []);
+  // Just gone up: the folder it came from shows, wherever the scroll it kept was, as soon as
+  // its row is there (the folder shown may still be on its way).
+  const [revealRel] = useState(() => takeReveal(project));
+  const reveal = useRef(revealRel);
+  useLayoutEffect(() => {
+    if (reveal.current === null) return;
+    const row = scroller.current?.querySelector<HTMLElement>(`[data-rel="${CSS.escape(reveal.current)}"]`);
+    if (!row) return;
+    row.scrollIntoView({ block: 'nearest' });
+    reveal.current = null;
+  }, [top]);
   const again = async () => {
     setBusy(true);
     await rereadProject(project);
     setBusy(false);
   };
-  const shown = top && 'listing' in top ? top.listing.path : project.root;
+  const listing = top && 'listing' in top ? top.listing : null;
+  const shown = listing ? listing.path : project.root;
+  const host = hosts.value.find((h) => h.id === project.origin.host);
+  // «..»: the folder it leaves is named in the one above by its last part; the home folder,
+  // which the hub writes `~`, by its real name, when the machine gave it.
+  const up = () => {
+    if (!listing?.parent) return;
+    const name = listing.path === '~' ? (host?.home ? baseName(host.home) : null) : baseName(listing.path);
+    climbProject(project, listing.parent, name);
+  };
   // A file created or moved to the trash from the panel inside the project: its folders read again.
   const touched = folderTouched.value;
   useEffect(() => {
@@ -61,7 +83,12 @@ function Project({ project }: { project: TreeProject }) {
         <span class="ptree-path">
           <BreakablePath path={shown} />
         </span>
-        <button class="icon-btn" aria-label="Nuevo fichero" title="Nuevo fichero en el proyecto" onClick={() => askNewFile(project.origin, project.root, shown)}>
+        {isAbove(project) && (
+          <button class="icon-btn" aria-label="Volver a la carpeta del proyecto" title="Volver a la carpeta del proyecto" onClick={() => backToProject(project)}>
+            <IconLocate />
+          </button>
+        )}
+        <button class="icon-btn" aria-label="Nuevo fichero" title="Nuevo fichero aquí" onClick={() => askNewFile(project.origin, project.root, shown)}>
           <IconNewFile />
         </button>
         <button class="icon-btn" aria-label="Volver a mirar" title="Volver a mirar" disabled={busy} onClick={() => void again()}>
@@ -74,6 +101,17 @@ function Project({ project }: { project: TreeProject }) {
       </label>
       <div class="ptree-scroll scroll" ref={scroller} onScroll={(e) => keepScroll(project, e.currentTarget.scrollTop)} aria-busy={busy}>
         <ul class="ptree-list">
+          {listing?.parent && (
+            <li class="tree-node" style={{ '--depth': 0 }}>
+              <button class="ptree-row ptree-up" style={{ '--depth': 0 }} aria-label={`Subir a ${listing.parent}`} onClick={up}>
+                <span class="ptree-chevron" aria-hidden="true" />
+                <span class="ptree-icon" aria-hidden="true">
+                  <IconFolder />
+                </span>
+                <span class="ptree-name">..</span>
+              </button>
+            </li>
+          )}
           <FolderBody project={project} rel="" depth={0} />
         </ul>
       </div>
@@ -113,7 +151,7 @@ function FolderRow(props: RowProps) {
   const open = treeOf(project).unfolded.includes(rel);
   const tip = useRowTip(props);
   return (
-    <li class="tree-node" style={{ '--depth': depth }}>
+    <li class="tree-node" style={{ '--depth': depth }} data-rel={rel}>
       {/* The «+» is the row's sibling, never inside its button: a button holds no button. */}
       <div class="ptree-folder">
         <button class={`ptree-row ${row.hidden || row.ignored ? 'dim' : ''}`} style={{ '--depth': depth }} aria-expanded={open} {...tip} onClick={() => toggleFolder(project, rel)}>

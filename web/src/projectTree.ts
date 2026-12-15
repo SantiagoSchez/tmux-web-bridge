@@ -1,14 +1,16 @@
 import { signal } from '@preact/signals';
+import { climbTree } from '../../shared/file-tree';
 import { childPath } from '../../shared/folders';
 import type { DirListing } from '../../shared/types';
 import { api } from './api';
 import { qs } from './components/Files';
 import type { FileOrigin } from './windowTabs';
 
-// What the project tree of «Archivos» keeps of each project while the panel stays open: the
-// folders unfolded, what each folder read held, and the scroll position. Kept in memory only,
-// keyed by machine and project folder, so going back to a project shows it as it was left
-// without reading it again; folder contents go stale, so nothing of it is stored on the device.
+// What the project tree of «Archivos» keeps while the panel stays open: for each folder it
+// showed, the folders unfolded, what each folder read held, and the scroll position; for each
+// project (machine and pane folder), the folder above it that its tree shows, if the owner went
+// up with «..». Kept in memory only, so going back to a project shows it as it was left without
+// reading it again; folder contents go stale, so nothing of it is stored on the device.
 
 /** One folder of a project: read (its listing), being read for the first time, or its error. */
 export type FolderRead = { listing: DirListing } | { loading: true } | { error: string };
@@ -22,17 +24,73 @@ export interface ProjectTreeState {
   scroll: number;
 }
 
-/** Every project shown since the panel opened, keyed by `projectKey`. */
+/** Every folder a tree showed since the panel opened, keyed by `projectKey`. */
 export const projectTrees = signal<Record<string, ProjectTreeState>>({});
 
-/** Where a project tree comes from: the window and pane it follows, and their folder. */
+/**
+ * The folder each project's tree shows when the owner went up from the pane's folder, keyed
+ * by machine and pane folder (`paneKey`), as the hub wrote it (`~/projects`, `/home`). A
+ * project missing here shows its pane's folder.
+ */
+export const treeTops = signal<Record<string, string>>({});
+
+/** Where a project tree comes from: the window and pane it follows, their folder, and the folder it shows. */
 export interface TreeProject {
   origin: Required<FileOrigin>;
-  /** The pane's folder, absolute. */
+  /** The folder the tree shows: the pane's folder, or one above it. */
   root: string;
+  /** The pane's folder, absolute. */
+  project: string;
 }
 
+/** The key of the folder a tree shows, which holds what it unfolded, read and scrolled. */
 export const projectKey = (p: TreeProject) => `${p.origin.host}:${p.root}`;
+
+const paneKey = (host: string, paneFolder: string) => `${host}:${paneFolder}`;
+
+/** The folder a project's tree shows: the one above its pane's folder it went up to, else the pane's folder. */
+export function shownFolder(host: string, paneFolder: string): string {
+  return treeTops.value[paneKey(host, paneFolder)] ?? paneFolder;
+}
+
+/** The tree shows a folder above its pane's folder. */
+export const isAbove = (p: TreeProject) => p.root !== p.project;
+
+/**
+ * Where a tree that just went up scrolls to: the row of the folder it came from, by the key of
+ * the new tree. Taken once, by the tree that mounts with that key.
+ */
+let reveal: { key: string; rel: string } | null = null;
+
+export function takeReveal(p: TreeProject): string | null {
+  if (reveal?.key !== projectKey(p)) return null;
+  const rel = reveal.rel;
+  reveal = null;
+  return rel;
+}
+
+/**
+ * «..»: the tree shows `parent`, the folder above the one it shows. The tree it leaves goes
+ * into the new one under `name`, its name in `parent`, unfolded with what it unfolded and
+ * read (climbTree); with no name (a home folder whose real name the machine never gave), the
+ * new tree starts as any tree does.
+ */
+export function climbProject(p: TreeProject, parent: string, name: string | null): void {
+  const up: TreeProject = { ...p, root: parent };
+  if (name) {
+    const key = projectKey(up);
+    projectTrees.value = { ...projectTrees.value, [key]: climbTree(treeOf(p), name, projectTrees.value[key]) };
+    reveal = { key, rel: name };
+  }
+  treeTops.value = { ...treeTops.value, [paneKey(p.origin.host, p.project)]: parent };
+}
+
+/** «Volver a la carpeta del proyecto»: the tree shows its pane's folder again, as it was left. */
+export function backToProject(p: TreeProject): void {
+  const tops = { ...treeTops.value };
+  delete tops[paneKey(p.origin.host, p.project)];
+  treeTops.value = tops;
+}
 
 const EMPTY: ProjectTreeState = { unfolded: [], folders: {}, scroll: 0 };
 

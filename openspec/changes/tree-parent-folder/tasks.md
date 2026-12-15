@@ -20,11 +20,13 @@
 
 ## 4. «..» and the button back in the tree
 
-- [ ] 4.1 In `web/src/projectTree.ts`, add the per-project pointer `treeTops` and the pane folder to `TreeProject` (design D1), and `climbProject(p)` and `backToProject(p)`, which move the pointer and, when climbing, write the parent's state with `climbTree`; verify `pnpm --filter web typecheck` passes.
-- [ ] 4.2 In `web/src/components/ProjectTree.tsx`, build the `TreeProject` of the folder shown from the pointer, add the «..» row from `listing.parent` (design D3), the row of the folder it came from scrolled into view (D4), the «Volver a la carpeta del proyecto» button with a new `IconLocate` in `icons.tsx` (D5), and the header's «Nuevo fichero» on the folder shown; styles in `web/src/styles.css`. Verify `pnpm --filter web typecheck` passes.
-- [ ] 4.3 Update the project tree line of `docs/dev-standards/web-standards.md` (it no longer says the tree never goes above the pane folder; it names `treeTops` and `climbTree`), and add `climbTree` to the list of `file-tree.ts` in its Testing section; verify `ka docs-check` passes.
-- [ ] 4.4 Check by hand in a browser against an isolated hub (its own `TMUX_TMPDIR`, a tmux with `-f /dev/null`), wide and phone-sized: each scenario of the spec delta (going up with `src` unfolded, up to `/`, out of a repository, back to the project folder, another window and back, «Nuevo fichero» above the project).
-- [ ] 4.5 Commit the group with `/ka:commit` once `pnpm --filter web typecheck` and `pnpm --filter server test` pass.
+- [x] 4.1 In `web/src/projectTree.ts`, add the per-project pointer `treeTops` and the pane folder to `TreeProject` (design D1), and `climbProject(p)` and `backToProject(p)`, which move the pointer and, when climbing, write the parent's state with `climbTree`; verify `pnpm --filter web typecheck` passes.
+- [x] 4.2 In `web/src/components/ProjectTree.tsx`, build the `TreeProject` of the folder shown from the pointer, add the «..» row from `listing.parent` (design D3), the row of the folder it came from scrolled into view (D4), the «Volver a la carpeta del proyecto» button with a new `IconLocate` in `icons.tsx` (D5), and the header's «Nuevo fichero» on the folder shown; styles in `web/src/styles.css`. Verify `pnpm --filter web typecheck` passes.
+- [x] 4.3 Update the project tree line of `docs/dev-standards/web-standards.md` (it no longer says the tree never goes above the pane folder; it names `treeTops` and `climbTree`), and add `climbTree` to the list of `file-tree.ts` in its Testing section; verify `ka docs-check` passes.
+- [x] 4.4 Check by hand in a browser against an isolated hub (its own `TMUX_TMPDIR`, a tmux with `-f /dev/null`), wide and phone-sized: each scenario of the spec delta (going up with `src` unfolded, up to `/`, out of a repository, back to the project folder, another window and back, «Nuevo fichero» above the project).
+  - Wide (1400 px): «..» from `~/projects/shop` with `src/components` unfolded shows `~/projects` with `shop/src/components` unfolded and no «Cargando…»; up to `/` with the chain unfolded and no «..» there; the button back shows the project folder as it was and hides; no button at the project folder; «Nuevo fichero» says «En ~» above the project; another window (`~/projects/blog`) and back shows `~` again.
+  - Phone (390 px, the right drawer): «..» and the button back fit the header; going up into a home of 80 folders first left the row out of view (the parent was still being read when the tree mounted); fixed so the scroll waits for the row (design D4), checked again.
+- [x] 4.5 Commit the group with `/ka:commit` once `pnpm --filter web typecheck` and `pnpm --filter server test` pass.
 
 ## 5. Run tests, typecheck and lint
 <!-- ka-step: 4 -->

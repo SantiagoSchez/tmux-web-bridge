@@ -180,6 +180,14 @@ export const IconFolder = () => (
     <path d="M3 6.5a2 2 0 0 1 2-2h4.2l2 2.5H19a2 2 0 0 1 2 2v8.5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
   </Svg>
 );
+/** A crosshair: back to the project's own folder in the tree of «Archivos». */
+export const IconLocate = () => (
+  <Svg>
+    <circle cx="12" cy="12" r="6.5" />
+    <circle cx="12" cy="12" r="1.6" />
+    <path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3" />
+  </Svg>
+);
 export const IconSidebar = () => (
   <Svg>
     <rect x="3" y="4" width="18" height="16" rx="2.5" />

@@ -36,13 +36,13 @@
 
 ### D3. The parent comes from the listing, written as the hub writes it
 
-**Decision.** «..» shows once the folder shown is read, from `listing.parent`, and is hidden when it is null (`/`) or while the folder is loading or failed. The parent path is used as the hub wrote it (`~` or absolute), as the explorer's «..» does; the child's name is the last segment of the listing's `path` (`baseName` of `shared/folders.ts`).
+**Decision.** «..» shows once the folder shown is read, from `listing.parent`, and is hidden when it is null (`/`) or while the folder is loading or failed. The parent path is used as the hub wrote it (`~` or absolute), as the explorer's «..» does; the child's name is the last segment of the listing's `path` (`baseName` of `shared/folders.ts`). The home folder, which the hub writes `~`, is named by the last segment of the machine's `home` (`HostInfo.home`); a machine that never gave it climbs without carrying the child tree, which the new tree then reads as any folder.
 
 **Consequences.** Above the home folder the paths turn absolute (`/home`, `/`), as in the explorer.
 
 ### D4. The folder it came from is scrolled into view
 
-**Decision.** After climbing, the new `Project` scrolls the row of the folder it came from into view (`scrollIntoView({ block: 'nearest' })` on the row, once, on mount) instead of restoring a stored scroll, which for a parent shown for the first time is 0. A parent shown before keeps its stored scroll unless the row is out of view.
+**Decision.** After climbing, the new `Project` scrolls the row of the folder it came from into view (`scrollIntoView({ block: 'nearest' })` on the row, once) instead of keeping only a stored scroll, which for a parent shown for the first time is 0. The row may not exist when the tree mounts, since the parent folder is still being read: the scroll waits for the folder's read and happens the first time the row is there. A parent shown before keeps its stored scroll unless the row is out of view.
 
 ### D5. The button back uses a new crosshair icon
 
