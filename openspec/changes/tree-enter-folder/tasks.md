@@ -91,19 +91,22 @@
 - [x] 7.2 Run `/ka:adversarial-review tree-enter-folder`: it applies because the change has a spec delta. Record it with `ka review-rounds record <file> --source pre-pr`, ask its QUESTION findings, and fix its blockers through the artifacts.
   - Round at `caec68e`: R1-01 and R1-02 REQUIRED, fixed in group 4b; three nitpicks fixed with it. No QUESTION findings.
 - [x] 7.3 Open the pull request with `/ka:commit --pr`.
-- [ ] 7.4 Run `/ka:review-pr` in rounds as the bounded review loop says, until `ka review-rounds gate` passes and the pending suggestions have gone through `ka-evaluator`.
+- [x] 7.4 Run `/ka:review-pr` in rounds as the bounded review loop says, until `ka review-rounds gate` passes and the pending suggestions have gone through `ka-evaluator`.
+  - Four rounds on the pull request (one granted after the budget ran out, for R3-01); the gate passed on `3c8fac7`. R2-03 (focus after entering from the keyboard) scored 5: listed in the final review comment.
 
 ## 8. Feature catalogue
 <!-- ka-step: 7 -->
 
-- [ ] 8.1 Run `/ka:update-features tree-enter-folder`: the `project-tree` sections of the five modified requirements and the added one.
-- [ ] 8.2 Run `ka features-check --strict`; verify the exit code is 0.
-- [ ] 8.3 Commit it with `/ka:commit`.
+- [x] 8.1 Run `/ka:update-features tree-enter-folder`: the `project-tree` sections of the five modified requirements and the added one.
+- [x] 8.2 Run `ka features-check --strict`; verify the exit code is 0.
+  - Exit code 0, 370 sections verified.
+- [x] 8.3 Commit it with `/ka:commit`.
 
 ## 9. E2E pipeline
 <!-- ka-step: 8 -->
 
-- [ ] 9.1 The project has no E2E suite; this step does not apply.
+- [x] 9.1 The project has no E2E suite; this step does not apply.
+  - Does not apply: the project has no E2E suite.
 
 ## 10. Human review
 <!-- ka-step: 9 -->

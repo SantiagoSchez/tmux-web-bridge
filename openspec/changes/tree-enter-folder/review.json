@@ -76,6 +76,22 @@
         "question": 0,
         "nitpick": 0
       }
+    },
+    {
+      "n": 5,
+      "budgetRound": 4,
+      "mode": "final",
+      "sha": "3c8fac792c61ca4d84657a21292f4ad01d2e7ebe",
+      "counted": true,
+      "source": "review-pr",
+      "at": "2026-12-15T15:52:23.054Z",
+      "counts": {
+        "critical": 0,
+        "required": 0,
+        "suggestion": 1,
+        "question": 0,
+        "nitpick": 0
+      }
     }
   ],
   "findings": [
@@ -227,8 +243,8 @@
       "fixedIn": null,
       "reopened": 0,
       "reason": null,
-      "score": null,
-      "scoreReason": null,
+      "score": 5,
+      "scoreReason": "The claim is right: Project is keyed by projectKey, so entering a folder, climbing with «..» or going back to the project's folder all remount the tree and the focus falls to the body. But the only cost is keyboard navigation in a panel used mostly by touch and mouse, and the fix is a small focus-on-mount flag, so it belongs in the final comment rather than in a work item.",
       "followUp": null
     },
     {
@@ -280,8 +296,8 @@
       "origin": "introduced",
       "round": 3,
       "sha": "2236f16693aa1f1e5b47aa8b63db596ca44cd9ca",
-      "state": "open",
-      "fixedIn": null,
+      "state": "fixed",
+      "fixedIn": 5,
       "reopened": 0,
       "reason": null,
       "score": null,
