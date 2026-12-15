@@ -1,6 +1,6 @@
 # Plugin de Stream Deck de twb
 
-Plugin para la app de Stream Deck de Elgato que pone el estado de twb en las teclas: qué Claude te espera, cuántas tareas hay en el tablero, el uso de los límites de una cuenta y la carga de una máquina. Una pulsación abre el panel justo donde hace falta. Lee la [ruta de estado](../README.md#ruta-de-estado) del servidor central, con su token de solo lectura, y no puede cambiar nada.
+Plugin para la app de Stream Deck de Elgato que pone el estado de twb en las teclas: qué Claude te espera, cuántas tareas hay en el tablero, el uso de los límites de una cuenta y la carga de una máquina, con Clawd animado en la tecla de Claude, y atajos que abren el espacio de una carpeta. Una pulsación abre el panel justo donde hace falta. Lee la [ruta de estado](../README.md#ruta-de-estado) del servidor central, con su token de solo lectura, y no puede cambiar nada por sí mismo: el espacio de un atajo lo abre el panel, con tu sesión.
 
 Vive en el repo de twb y se publica con sus mismas versiones. Funciona en Mac y en Windows, con la app de Stream Deck 7.1 o posterior.
 
@@ -8,13 +8,16 @@ Vive en el repo de twb y se publica con sus mismas versiones. Funciona en Mac y 
 
 Están en la categoría **twb** de la app.
 
-- **Claude esperando**: cuenta los paneles que preguntan, piden atención o han terminado. La tecla toma el color y el icono del más urgente (una interrogación si pregunta, un bocadillo si pide atención, una marca si ha terminado), el número y el nombre de su ventana. En reposo, con nada esperando, muestra un 0 gris.
+- **Claude esperando**: Clawd, la mascota de Claude Code, animado según lo que hacen los paneles. Si alguno pregunta, pide atención o ha terminado, Clawd te llama dando saltos sobre el color del más urgente, con cuántos esperan en un círculo arriba a la derecha y el nombre de la ventana del más urgente debajo. Si no espera ninguno, Clawd trabaja mientras algún Claude está ocupado y duerme si no hay nada.
   - Una pulsación corta abre ese panel, el más urgente.
   - Mantenerla pulsada medio segundo abre el siguiente, en orden de urgencia, y vuelve al primero después del último. Así se recorren todos sin mirar el panel.
-  - En sus ajustes puede seguir solo una máquina, solo los espacios con un nombre, o un espacio de una máquina. Sin filtro cuenta los de todas.
+  - En sus ajustes puede seguir solo una máquina, solo los espacios con un nombre, o un espacio de una máquina: entonces cuenta, abre y anima solo esos paneles. Sin filtro sigue los de todas.
 - **Tareas**: cuántas tareas hay en Inbox y en Doing. Al pulsarla abre el tablero.
-- **Límites de Claude**: el uso de 5 h y el semanal de la cuenta que elijas, en verde, en ámbar desde el 60 % y en rojo desde el 80 %, como la tira del panel. «—» si el servidor central aún no sabe uno de los dos; «Sin cuenta» si la cuenta ya no está. Al pulsarla abre el panel.
-- **Máquina**: el nombre de una máquina y uno o dos valores entre CPU, memoria, temperatura y disco (CPU y memoria si no eliges). Un valor por encima del umbral del panel sale en rojo. Si el servidor central no llega a la máquina, la tecla se pone roja y dice «Sin conexión». «—» para un valor que el servidor central no lee porque el panel lo oculta (⚙️ **Ajustes › Máquinas**). Al pulsarla abre el panel.
+- **Límites de Claude**: el uso de 5 h y el semanal de la cuenta que elijas, en verde, en ámbar desde el 60 % y en rojo desde el 80 %, como la tira del panel. «—» si el servidor central aún no sabe uno de los dos; «Sin cuenta» si la cuenta ya no está. Con una cuenta elegida, al pulsarla abre el panel. Con **Todas**, la tecla enseña cada cuenta por turno, 5 segundos cada una, y al pulsarla pasa en el momento a la siguiente.
+- **Máquina**: el nombre de una máquina y uno o dos valores entre CPU, memoria, temperatura y disco (CPU y memoria si no eliges). Un valor por encima del umbral del panel sale en rojo. Si el servidor central no llega a la máquina, la tecla se pone roja y dice «Sin conexión». «—» para un valor que el servidor central no lee porque el panel lo oculta (⚙️ **Ajustes › Máquinas**). Al pulsarla abre la primera ventana del primer espacio de esa máquina, en el orden del panel; si está desconectada, abre el panel.
+- **Atajo**: una carpeta de «Nuevo espacio» de una máquina, con su nombre y el de la máquina debajo. Al pulsarla, el panel abre el espacio de esa carpeta con el comando de la máquina o, si ya está abierto, va a él, como «Nuevo espacio». En sus ajustes eliges la máquina y una de sus carpetas; en una carpeta con subcarpetas escribes además el nombre de la subcarpeta. Si la máquina no está conectada («Sin conexión», en rojo), la carpeta ya no está en su lista («Sin carpeta») o falta la subcarpeta o su nombre no vale (lleva «/» o empieza por punto), la pulsación muestra la marca de alerta y no abre nada.
+
+El campo **Título** de la app de Stream Deck pone tu propio nombre a la tecla, con la letra, el tamaño, el color y la posición (arriba, en medio, abajo) que elijas en el menú «T». Con un título y «Mostrar título» activado, la tecla quita su rótulo para dejarle el sitio: el nombre de la máquina en Máquina, «Tareas» en Tareas, el alias de la cuenta en Límites y el nombre de la carpeta en Atajo (con «Todas» se queda el alias, que es lo que distingue las cuentas). Los números se quedan; coloca el título donde no los tape. Con el título vacío o «Mostrar título» desactivado, la tecla vuelve a su rótulo. En las teclas que pusiste con la versión 1.44.0 «Mostrar título» puede estar desactivado: actívalo en el menú «T».
 
 Si las teclas no pueden leer el servidor central, todas dicen por qué: «Configura el hub» sin dirección o sin token, «Token no válido» si el servidor central lo rechaza (por ejemplo, porque se ha revocado) y «Sin conexión» si lleva 5 segundos sin responder.
 
@@ -25,18 +28,25 @@ El plugin pregunta al servidor central una vez por segundo, con una sola consult
 1. Descarga `twb-stream-deck-vX.Y.Z.streamDeckPlugin` de la [release de GitHub](https://github.com/SantiagoSchez/tmux-web-bridge/releases/latest) de la misma versión que tu servidor central, en el ordenador que tiene la app de Stream Deck.
 2. Ábrelo con doble clic. La app instala el plugin, o sustituye el que había.
 3. Arrastra una tecla de la categoría **twb** al Stream Deck.
-4. En los ajustes de la tecla, rellena **Hub** con la dirección del panel (`https://…`, la misma que abres en el navegador) y **Token** con un token de ⚙️ **Ajustes › Ruta de estado** del panel, que solo se muestra una vez al generarlo. Se ponen una vez y valen para todas las teclas.
+4. En los ajustes de la tecla, rellena **Hub** con la dirección del panel (`https://…`, la misma que abres en el navegador) y **Token** con un token de ⚙️ **Ajustes › Ruta de estado** del panel, que solo se muestra una vez al generarlo. Se ponen una vez y valen para todas las teclas, igual que **Abrir en** (ver [Que se abra en la app del panel](#que-se-abra-en-la-app-del-panel)).
 
 Para actualizarlo, abre el `.streamDeckPlugin` de la release nueva igual. Los ajustes se conservan.
 
+**Hub**, **Token** y **Abrir en** se guardan también en un fichero de tu carpeta de usuario, que solo puede leer tu usuario: `~/Library/Application Support/twb/stream-deck.json` en Mac y `%APPDATA%\twb\stream-deck.json` en Windows. Si desinstalas el plugin y lo vuelves a instalar, los recupera de ahí y no hay que volver a ponerlos. Para que el plugin olvide el servidor central, vacía **Hub** y **Token** en los ajustes de una tecla.
+
 ## Que se abra en la app del panel
 
-Las teclas abren el enlace con el navegador por defecto. Para que se abra en la app instalada del panel, en la ventana que ya tienes abierta, y no en una pestaña:
+El ajuste **Abrir en** de cualquier tecla decide dónde se abre el panel al pulsar, y vale para todas.
 
-1. Usa Chrome como navegador por defecto e instala el panel como app (en Chrome, el icono de instalar de la barra de direcciones).
-2. En `chrome://apps`, haz clic derecho sobre twb y activa **Abrir enlaces compatibles** (en algunas versiones está en la página de la app, en `chrome://app-settings`).
+**App instalada** abre el panel en la app instalada, en la ventana que ya tienes abierta, sin pestaña nueva, con cualquier navegador por defecto. Sirve si instalaste el panel como app con un navegador basado en Chromium (Chrome, Edge o Brave):
 
-Con eso, Chrome lleva el enlace a la ventana de la app que ya está abierta y el panel salta al sitio sin recargarse. Sin ella, el enlace se abre en una pestaña nueva.
+1. Instala el panel como app desde ese navegador (el icono de instalar de la barra de direcciones). Si ya estaba instalado de una versión anterior y los enlaces no hacen nada, desinstálalo y vuelve a instalarlo: así la app se registra para los enlaces `web+twb:`.
+2. Pon **Abrir en** en **App instalada**.
+3. La primera vez que pulses una tecla, el navegador pregunta si la app puede abrir esos enlaces: permítelo y marca que lo recuerde.
+
+La ventana abierta salta al sitio sin recargarse; si la app está cerrada, se abre en ese sitio. Con la app sin instalar, la tecla no abre nada y muestra la marca de aviso del Stream Deck.
+
+**Navegador**, el valor por defecto, abre la dirección del panel con el navegador por defecto, en una pestaña. Con Chrome, la app instalada se queda con el enlace si en `chrome://apps` haces clic derecho sobre twb y activas **Abrir enlaces compatibles** (en algunas versiones está en `chrome://app-settings`).
 
 ## Desarrollo
 

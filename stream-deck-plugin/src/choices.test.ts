@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { HubStatus, StatusMachine, StatusPane } from '../../shared/types.js';
-import { accountChoices, machineChoices, spaceChoices } from './choices.js';
+import { accountChoices, folderChoices, limitsAccountChoices, machineChoices, spaceChoices } from './choices.js';
+import { ALL_ACCOUNTS } from './keys.js';
 
 function pane(host: string, space: string): StatusPane {
   return { host, hostName: host, space, spaceNum: 1, window: '@1', windowIndex: 1, windowName: 'w', pane: '%1', paneIndex: 0, state: 'busy', link: '#/' };
@@ -52,4 +53,32 @@ test('the account list offers the accounts by alias, and keeps a saved one that 
 test('without a status yet, only the saved choice is offered, unmarked', () => {
   assert.deepEqual(machineChoices(undefined, 'mac'), [{ label: 'mac', value: 'mac' }]);
   assert.deepEqual(accountChoices(undefined, undefined), []);
+});
+
+test('the limits key offers «Todas» first, then the accounts, and «Todas» saved is not marked as gone', () => {
+  assert.deepEqual(limitsAccountChoices(status, ALL_ACCOUNTS), [
+    { label: 'Todas', value: ALL_ACCOUNTS },
+    { label: 'personal', value: 'p' },
+    { label: 'work', value: 'w' },
+  ]);
+  assert.deepEqual(limitsAccountChoices(status, 'gone').at(-1), { label: 'gone (no está)', value: 'gone' });
+});
+
+test("the folder list offers the chosen machine's folders, marking those with subfolders, and keeps a saved one that is gone", () => {
+  const st: HubStatus = { ...status, machines: [{ ...machine('dev-box', 'Dev box'), folders: [{ name: 'shop', path: '~/shop' }, { name: 'work', path: '~/work', subfolders: true }] }, machine('mac', 'Mac')] };
+  assert.deepEqual(folderChoices(st, 'dev-box', undefined), [
+    { label: 'shop', value: '~/shop' },
+    { label: 'work (subcarpetas)', value: '~/work/*' },
+  ]);
+  assert.deepEqual(folderChoices(st, 'dev-box', '~/old').at(-1), { label: '~/old (no está)', value: '~/old' });
+  assert.deepEqual(folderChoices(st, 'mac', undefined), []);
+  assert.deepEqual(folderChoices(st, undefined, undefined), []);
+});
+
+test('a path added on its own and with subfolders is offered twice, with a value each', () => {
+  const st: HubStatus = { ...status, machines: [{ ...machine('dev-box', 'Dev box'), folders: [{ name: 'work', path: '~/work' }, { name: 'work', path: '~/work', subfolders: true }] }] };
+  assert.deepEqual(folderChoices(st, 'dev-box', '~/work/*'), [
+    { label: 'work', value: '~/work' },
+    { label: 'work (subcarpetas)', value: '~/work/*' },
+  ]);
 });

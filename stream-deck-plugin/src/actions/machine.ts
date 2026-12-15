@@ -11,12 +11,13 @@ function machineSettings(s: Settings): MachineSettings {
   return { host: text(s, 'host'), first: metric(text(s, 'first')), second: second === 'none' ? 'none' : metric(second) };
 }
 
-// «Máquina»: one machine's state and one or two of its values; a press opens the panel.
+// «Máquina»: one machine's state and one or two of its values; a press opens the machine's first
+// window, or the panel when the hub gives none (a machine not connected, an older hub).
 export class MachineAction extends StatusAction {
   override readonly manifestId = 'dev.twb.status.machine';
 
-  protected view(s: Settings): KeyView {
-    return machineView(this.hub.view, machineSettings(s));
+  protected view(s: Settings, titled: boolean): KeyView {
+    return machineView(this.hub.view, machineSettings(s), titled);
   }
 
   protected override choices(datasource: string, s: Settings): Choice[] | undefined {
@@ -24,6 +25,10 @@ export class MachineAction extends StatusAction {
   }
 
   override async onKeyDown(ev: KeyDownEvent): Promise<void> {
-    if (ev.action.isKey()) await this.open(ev.action, '#/');
+    if (!ev.action.isKey()) return;
+    const view = this.hub.view;
+    const host = text(this.settingsOf(ev.action), 'host');
+    const link = view.kind === 'ok' ? view.status.machines.find((m) => m.id === host)?.link : undefined;
+    await this.open(ev.action, link ?? '#/');
   }
 }

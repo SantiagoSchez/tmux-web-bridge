@@ -1,0 +1,8 @@
+{
+  "type": "added",
+  "scope": "server",
+  "description": "Añadido a cada máquina conectada de la ruta de estado (GET /api/status) el enlace a la primera ventana de su primer espacio, en el orden del panel",
+  "pr": "194",
+  "issue": "193",
+  "breaking": false
+}

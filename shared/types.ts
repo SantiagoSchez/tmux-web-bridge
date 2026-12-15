@@ -566,6 +566,19 @@ export interface StatusMachine {
   panes: StatusPane[];
   /** Its load, while it is connected and the panel shows any of it. */
   load?: StatusLoad;
+  /** The panel link of its first space's first window (`#/h/<machine>/w/<window>`), while it is connected and has one. */
+  link?: string;
+  /** Its folders of «Nuevo espacio», in the panel's order, whatever its connection. */
+  folders?: StatusFolder[];
+}
+
+/** A folder of «Nuevo espacio» of a machine, in the status route. */
+export interface StatusFolder {
+  name: string;
+  /** On that machine: absolute, or under ~ (written ~/…). */
+  path: string;
+  /** It offers the folders inside it instead of itself. */
+  subfolders?: true;
 }
 
 /**

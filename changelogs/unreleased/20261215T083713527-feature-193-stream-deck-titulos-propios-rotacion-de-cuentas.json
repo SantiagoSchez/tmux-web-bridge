@@ -1,0 +1,8 @@
+{
+  "type": "added",
+  "scope": "stream-deck-plugin",
+  "description": "Añadido que el título que pones a una tecla en la app de Stream Deck ocupe el sitio de su rótulo: con «Mostrar título» activado, la tecla quita el nombre de la máquina, «Tareas» o el alias de la cuenta, y el título sale con la letra, el color y la posición que elijas",
+  "pr": "194",
+  "issue": "193",
+  "breaking": false
+}

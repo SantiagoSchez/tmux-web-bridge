@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <title>Atajo</title>
+  <script src="sdpi-components.js"></script>
+  <style>
+    .hint { color: #969696; font-family: -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; font-size: 9pt; margin: 4px 0 12px 98px; }
+  </style>
+</head>
+<body>
+  <sdpi-item label="Hub">
+    <sdpi-textfield global setting="hubUrl" placeholder="https://twb.example.com"></sdpi-textfield>
+  </sdpi-item>
+  <sdpi-item label="Token">
+    <sdpi-password global setting="token"></sdpi-password>
+  </sdpi-item>
+  <sdpi-item label="Abrir en">
+    <sdpi-select global setting="openIn" default="browser">
+      <option value="browser">Navegador</option>
+      <option value="app">App instalada</option>
+    </sdpi-select>
+  </sdpi-item>
+  <p class="hint">El token de lectura sale en el panel, en Ajustes › Ruta de estado. «App instalada» abre el panel en la app que instalaste con Chrome, Edge o Brave. Todo esto vale para todas las teclas.</p>
+  <sdpi-item label="Máquina">
+    <sdpi-select setting="host" datasource="machines" loading="Cargando…" placeholder="Elige una máquina" show-refresh></sdpi-select>
+  </sdpi-item>
+  <sdpi-item label="Carpeta">
+    <sdpi-select setting="folder" datasource="folders" loading="Cargando…" placeholder="Elige una carpeta" show-refresh></sdpi-select>
+  </sdpi-item>
+  <sdpi-item label="Subcarpeta">
+    <sdpi-textfield setting="sub" placeholder="Solo en una carpeta con subcarpetas"></sdpi-textfield>
+  </sdpi-item>
+  <p class="hint">Las carpetas son las de «Nuevo espacio» de la máquina en el panel. Al pulsar, el panel abre el espacio de la carpeta, o va a él si ya está abierto.</p>
+</body>
+</html>

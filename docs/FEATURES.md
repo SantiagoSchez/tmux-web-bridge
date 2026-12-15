@@ -1169,6 +1169,16 @@ La ruta de estado, `GET /api/status`, responde con todas las máquinas del servi
 
 Los paneles van del más urgente al menos: primero las preguntas, luego lo que pide atención, lo terminado y lo que trabaja; a igualdad de estado, por el número del espacio, la ventana y el panel. Una máquina desconectada sale con su error y sin paneles.
 
+### La primera ventana de cada máquina
+<!-- capability: status-api; requirement: the-status-route-gives-each-machine-s-first-window -->
+
+Cada máquina conectada de la ruta de estado trae el enlace del panel a la primera ventana de su primer espacio, en el orden del panel (`#/h/<máquina>/w/<ventana>`): un programa de fuera puede abrir esa máquina con un toque, como hace la tecla «Máquina» del plugin de Stream Deck. Una máquina desconectada no trae enlace.
+
+### Las carpetas de cada máquina
+<!-- capability: status-api; requirement: the-status-route-gives-each-machine-s-folders -->
+
+Cada máquina de la ruta de estado, conectada o no, trae sus carpetas de «Nuevo espacio» en el orden del panel, cada una con su nombre, su ruta y si es una carpeta con subcarpetas. Con ellas, la tecla «Atajo» del plugin de Stream Deck ofrece en sus ajustes las carpetas de la máquina elegida.
+
 ### Cuántos hay de cada estado
 <!-- capability: status-api; requirement: the-status-route-counts-the-panes-per-state -->
 
@@ -2088,15 +2098,23 @@ Cuando se entra con contraseña, «Ajustes» termina con una fila roja «Cerrar 
 
 ## Plugin de Stream Deck
 
-### Cuatro teclas en la categoría «twb»
+### Cinco teclas en la categoría «twb»
 <!-- capability: stream-deck-plugin; requirement: the-plugin-s-actions-are-in-the-twb-category -->
 
-El plugin añade a la app de Stream Deck (Mac y Windows) la categoría «twb» con cuatro teclas: «Claude esperando», «Tareas», «Límites de Claude» y «Máquina». Cada una se puede poner en tantas teclas como se quiera, y cada tecla guarda sus propios ajustes: dos teclas «Máquina» pueden seguir a dos máquinas distintas.
+El plugin añade a la app de Stream Deck (Mac y Windows) la categoría «twb» con cinco teclas: «Claude esperando», «Tareas», «Límites de Claude», «Máquina» y «Atajo». Cada una se puede poner en tantas teclas como se quiera, y cada tecla guarda sus propios ajustes: dos teclas «Máquina» pueden seguir a dos máquinas distintas.
 
 ### El hub y el token, una vez para todas
 <!-- capability: stream-deck-plugin; requirement: the-hub-s-address-and-token-are-set-once-for-every-key -->
 
 La dirección del servidor central y el token de solo lectura de ⚙️ Ajustes › Ruta de estado se ponen una vez, desde los ajustes de cualquier tecla del plugin, y valen para todas. El campo del token oculta lo que lleva. Puestos en una tecla «Tareas», una tecla «Máquina» ya enseña lo que responde el servidor central y sus ajustes muestran la misma dirección.
+
+### El hub y el token sobreviven a una reinstalación
+<!-- capability: stream-deck-plugin; requirement: the-hub-s-settings-survive-a-reinstall-of-the-plugin -->
+
+La dirección del servidor central, el token y «Abrir en» se guardan, cada vez que cambian, en un fichero de la carpeta de usuario que solo puede leer el propio usuario (`~/Library/Application Support/twb/stream-deck.json` en Mac, `%APPDATA%\twb\stream-deck.json` en Windows). Si el plugin se desinstala y se vuelve a instalar, arranca sin ajustes, los recupera de ese fichero y los vuelve a poner en los ajustes de todas sus teclas: no hay que escribirlos otra vez.
+
+- Si se cambia la dirección del hub antes de reinstalar, se recupera la nueva.
+- Si se vacían la dirección y el token, el plugin olvida el servidor central también después de reinstalarlo.
 
 ### Una consulta por segundo, solo con teclas a la vista
 <!-- capability: stream-deck-plugin; requirement: one-request-a-second-feeds-every-key-while-one-is-on-screen -->
@@ -2115,12 +2133,20 @@ Cuando no puede leer el servidor central, cada tecla lo dice en lugar de parecer
 ### La tecla de Claude
 <!-- capability: stream-deck-plugin; requirement: the-claude-key-shows-the-panes-that-wait-for-the-owner -->
 
-La tecla «Claude esperando» cuenta los paneles que preguntan, piden atención o han terminado, y toma el color y el icono del más urgente (una interrogación si pregunta, un bocadillo si pide atención, una marca si ha terminado, como 🙋, 💬 y ✅ en el panel), con el número y el nombre de la ventana de ese panel. Con una pregunta en la ventana «api» y dos paneles terminados enseña el color de la pregunta, 3 y «api». Los paneles que trabajan no cuentan: sin nada esperando, la tecla queda en reposo con un 0 y sin nombre.
+La tecla «Claude esperando» enseña a Clawd, la mascota de Claude Code, animado mientras la tecla está en pantalla y según lo que hacen sus paneles:
+
+| Paneles | La tecla |
+|---|---|
+| Alguno pregunta, pide atención o ha terminado | Clawd te llama dando saltos sobre el color del más urgente, con cuántos esperan en un círculo arriba a la derecha y el nombre de la ventana del más urgente debajo |
+| Ninguno espera y alguno trabaja | Clawd trabaja, sin número |
+| Ninguno hace nada | Clawd duerme, sin número |
+
+Con una pregunta en la ventana «api» y dos paneles terminados enseña el color de la pregunta, un 3 y «api». Los paneles que trabajan no cuentan como pendientes. La animación no hace consultas propias: usa la misma consulta por segundo que las demás teclas.
 
 ### Una tecla de Claude por máquina o por espacio
 <!-- capability: stream-deck-plugin; requirement: the-claude-key-may-follow-one-machine-or-one-space -->
 
-En sus ajustes, una tecla «Claude esperando» puede seguir solo una máquina, solo los espacios con un nombre (en todas las máquinas) o un espacio de una máquina, y entonces cuenta y abre solo esos paneles. Una tecla del espacio «shop» ignora lo que espera en «blog». Si la máquina elegida ya no existe, la tecla se queda en 0.
+En sus ajustes, una tecla «Claude esperando» puede seguir solo una máquina, solo los espacios con un nombre (en todas las máquinas) o un espacio de una máquina, y entonces cuenta, abre y sigue solo esos paneles: una tecla del espacio «shop» ignora lo que espera en «blog», y su Clawd duerme aunque en «blog» haya un Claude trabajando. Si la máquina elegida ya no existe, la tecla no tiene nada pendiente.
 
 ### Pulsación corta: el más urgente
 <!-- capability: stream-deck-plugin; requirement: a-short-press-opens-the-most-urgent-pane -->
@@ -2140,15 +2166,53 @@ La tecla «Tareas» enseña cuántas tareas hay en Inbox y cuántas en Doing en 
 ### La tecla de límites
 <!-- capability: stream-deck-plugin; requirement: the-limits-key-shows-one-account-s-use -->
 
-La tecla «Límites de Claude» enseña el alias de la cuenta elegida en sus ajustes y su uso de 5 h y semanal, cada uno en verde por debajo del 60 %, en ámbar desde el 60 % y en rojo desde el 80 %, como la franja de límites del panel: con 83 % y 41 %, «5 h 83 %» sale en rojo y la semana en verde. Un uso que el servidor central no sabe sale como «—», y una cuenta que ya no está, como «Sin cuenta». Al pulsarla se abre el panel.
+La tecla «Límites de Claude» enseña el alias de la cuenta elegida en sus ajustes (salvo que la tapa el título propio de la tecla) y su uso de 5 h y semanal, cada uno en verde por debajo del 60 %, en ámbar desde el 60 % y en rojo desde el 80 %, como la franja de límites del panel: con 83 % y 41 %, «5 h 83 %» sale en rojo y la semana en verde. Un uso que el servidor central no sabe sale como «—», y una cuenta que ya no está, como «Sin cuenta». Al pulsarla se abre el panel.
+
+### Todas las cuentas por turno
+<!-- capability: stream-deck-plugin; requirement: the-limits-key-can-show-every-account-in-turn -->
+
+La lista de cuentas de la tecla «Límites de Claude» empieza por «Todas». Con ella, la tecla enseña las cuentas del servidor central una a una, en su orden, cada una con su alias y sus dos usos, y pasa a la siguiente cada 5 segundos; después de la última vuelve a la primera. Con «work» y «personal», en 12 segundos enseña «work», «personal» y otra vez «work». Al pulsarla pasa en el momento a la siguiente cuenta, que se queda sus 5 segundos, sin abrir el panel. Una cuenta que se añade entra en el turno; sin ninguna cuenta, la tecla dice «Sin cuentas» y una pulsación muestra la marca de aviso. Aquí el título propio de la tecla no quita el alias, que es lo que distingue una cuenta de otra.
 
 ### La tecla de una máquina
 <!-- capability: stream-deck-plugin; requirement: the-machine-key-shows-one-machine-s-state-and-load -->
 
-La tecla «Máquina» enseña el nombre de la máquina elegida en sus ajustes y, mientras está conectada, uno o dos valores entre CPU, memoria, temperatura y disco, uno encima del otro; si no se elige, CPU y memoria. Un valor por encima del umbral del panel sale destacado. Al pulsarla se abre el panel.
+La tecla «Máquina» enseña el nombre de la máquina elegida en sus ajustes (salvo que la tapa el título propio de la tecla) y, mientras está conectada, uno o dos valores entre CPU, memoria, temperatura y disco, uno encima del otro; si no se elige, CPU y memoria. Un valor por encima del umbral del panel sale destacado.
 
 - Una máquina desconectada pone la tecla en rojo con su nombre y «Sin conexión».
 - Un valor que la ruta de estado no da (porque el panel lo oculta) sale como «—».
+
+### Pulsar una máquina abre su primera ventana
+<!-- capability: stream-deck-plugin; requirement: a-press-on-the-machine-key-opens-its-first-window -->
+
+Al pulsar la tecla «Máquina» se abre la primera ventana del primer espacio de esa máquina, en el orden del panel, como `https://<hub>/#/h/dev-box/w/1`. Si la máquina no está conectada, o el servidor central es anterior y no da esa ventana, se abre el panel.
+
+### Atajo a una carpeta
+<!-- capability: stream-deck-plugin; requirement: the-shortcut-key-opens-a-folder-s-space -->
+
+La tecla «Atajo» lleva a una carpeta de «Nuevo espacio» de una máquina. En sus ajustes se elige la máquina y una de sus carpetas, de la lista que da el servidor central (una carpeta añadida sola y con subcarpetas sale dos veces, y cada tecla se queda con la que se eligió); en una carpeta con subcarpetas se escribe además el nombre de la subcarpeta. La tecla enseña el nombre de la carpeta (o de la subcarpeta) y, debajo, el de la máquina.
+
+Al pulsarla, el panel abre el espacio de esa carpeta con el comando de la máquina o, si ya está abierto, va a él, igual que «Nuevo espacio». El plugin no crea nada: abre un enlace del panel, y es el panel, con la sesión del dueño, el que abre el espacio.
+
+| La tecla dice | Cuándo | Al pulsar |
+|---|---|---|
+| «Sin conexión», en rojo | La máquina no está conectada | Marca de alerta |
+| «Conectando…» | El servidor central aún conecta con ella | Marca de alerta |
+| «Sin máquina» | El servidor central ya no tiene esa máquina | Marca de alerta |
+| «Sin carpeta» | La carpeta ya no está en la lista de la máquina | Marca de alerta |
+| «Escribe la subcarpeta» | La carpeta tiene subcarpetas y no se ha escrito ninguna | Marca de alerta |
+| «Subcarpeta no válida» | El nombre lleva «/» o empieza por punto, y el panel no lo aceptaría | Marca de alerta |
+
+### El título de cada tecla
+<!-- capability: stream-deck-plugin; requirement: a-key-leaves-its-label-to-the-owner-s-title -->
+
+El título que se escribe en el campo «Título» de la app de Stream Deck lo dibuja la propia app, con la letra, el tamaño, el color y la posición (arriba, en medio o abajo) que se elijan en su menú «T»; el plugin no lo dibuja. Mientras el título no está vacío y «Mostrar título» está activado, la tecla quita su propio rótulo para dejarle el sitio y conserva sus valores:
+
+- «Máquina» quita el nombre de la máquina, también desconectada, en rojo con «Sin conexión».
+- «Tareas» quita «Tareas» y deja «Inbox 3» y «Doing 2».
+- «Límites de Claude» con una cuenta elegida quita su alias; con «Todas» lo conserva.
+- «Atajo» quita el nombre de la carpeta y deja el de la máquina.
+
+Con el campo vacío o «Mostrar título» desactivado, la tecla vuelve a su rótulo. Al cambiar de página y volver, la tecla sigue sin rótulo.
 
 ### Con un servidor central anterior
 <!-- capability: stream-deck-plugin; requirement: the-keys-keep-working-with-an-older-hub -->
@@ -2159,6 +2223,14 @@ Si el servidor central es de una versión anterior al plugin y su respuesta no t
 <!-- capability: stream-deck-plugin; requirement: a-key-s-settings-offer-what-the-hub-has -->
 
 Los ajustes de una tecla ofrecen elegir su máquina, su espacio o su cuenta entre los de la última respuesta del servidor central: si lista `dev-box` y `mac`, la lista de máquinas de una tecla «Máquina» ofrece esas dos. Una elección guardada que el servidor central ya no tiene sigue a la vista, marcada «(no está)».
+
+### Abrir en el navegador o en la app
+<!-- capability: stream-deck-plugin; requirement: the-keys-can-open-the-panel-through-the-web-twb-protocol -->
+
+El ajuste «Abrir en», que vale para todas las teclas, decide dónde se abre el panel al pulsar:
+
+- «Navegador», el valor por defecto y el de unos ajustes guardados antes de que existiera: abre la dirección del panel con el navegador por defecto, como `https://<hub>/#/tasks`.
+- «App instalada»: pide al sistema que abra el enlace `web+twb://panel/#/…` del sitio, que llega a la app instalada del panel sea cual sea el navegador por defecto. Si en el Mac ninguna app recibe esos enlaces, la tecla muestra la marca de aviso.
 
 ### Se publica con cada versión
 <!-- capability: stream-deck-plugin; requirement: the-plugin-is-released-with-the-hub -->
@@ -2171,6 +2243,20 @@ Cada release de GitHub del servidor central trae el plugin como `twb-stream-deck
 <!-- capability: app-launch; requirement: a-link-opened-from-outside-reuses-the-installed-app-s-window -->
 
 Con el panel instalado como app y un navegador que le pasa los enlaces (Chrome con «Abrir enlaces compatibles»), un enlace al panel que se abre desde fuera, desde una tecla del Stream Deck u otro programa, trae al frente la ventana de la app que ya está abierta y la lleva a ese sitio (una ventana, un panel, el tablero de tareas) sin recargarla ni abrir otra. Si ya estaba en ese sitio, solo viene al frente. Con la app cerrada, se abre directamente en el sitio del enlace, como el tablero «Tareas» para `#/tasks`.
+
+### Los enlaces web+twb van a la app
+<!-- capability: app-launch; requirement: the-installed-app-takes-web-twb-links -->
+
+La app del panel se registra para los enlaces `web+twb:`, así que un navegador que registra los protocolos de sus apps (como Chrome, Edge o Brave) le pasa esos enlaces aunque no sea el navegador por defecto ni capture los enlaces normales. Un enlace como `web+twb://panel/#/h/dev-box/w/3/p/12` trae al frente la ventana abierta y la lleva a ese panel sin recargarla ni abrir otra. Con la app cerrada, se abre en el sitio del enlace y su dirección queda como la del panel, sin rastro del protocolo. Un enlace que no nombra un sitio solo trae la ventana al frente.
+
+### Un enlace que abre el espacio de una carpeta
+<!-- capability: app-launch; requirement: a-panel-link-opens-a-folder-s-space -->
+
+Un enlace del panel como `#/h/dev-box/open?folder=~%2Fshop` (con `&sub=api` para una subcarpeta) abre el espacio de esa carpeta de «Nuevo espacio» en esa máquina, con su comando, o va a él si ya está abierto, como «Nuevo espacio». Si el panel acaba de abrirse, espera a conectar con el servidor central y con la máquina. Funciona en el navegador y como enlace `web+twb:` de la app instalada.
+
+- Atrás vuelve a la lista, y no abre el espacio otra vez.
+- Una carpeta que no es de la máquina no abre nada: el panel avisa de que no está entre las suyas y se queda en la lista.
+- Si la máquina no responde en 20 segundos, el panel avisa de que no se pudo abrir.
 
 ### El icono de la app no la mueve
 <!-- capability: app-launch; requirement: opening-the-app-from-its-icon-keeps-its-place -->

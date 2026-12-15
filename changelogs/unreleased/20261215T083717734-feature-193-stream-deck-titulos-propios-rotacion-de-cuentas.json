@@ -1,0 +1,8 @@
+{
+  "type": "changed",
+  "scope": "web",
+  "description": "Cambiada la app instalada del panel para que reciba los enlaces del protocolo web+twb, que abre el plugin de Stream Deck: va a la ventana abierta y salta al sitio sin recargarla, también con navegadores que no capturan los enlaces que llegan de otro programa, como Brave",
+  "issue": "193",
+  "breaking": false,
+  "pr": "194"
+}

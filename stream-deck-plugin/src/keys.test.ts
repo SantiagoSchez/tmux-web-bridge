@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { HubStatus, StatusMachine, StatusPane, StatusPaneState } from '../../shared/types.js';
-import { claudeView, COLORS, keyText, limitsView, machineView, tasksView, waitingPanes, type KeyView } from './keys.js';
+import { ALL_ACCOUNTS, claudeView, CLAWD_FRAMES, FRAME_MS, COLORS, keyText, limitsView, machineView, nextRotation, shortcutLink, shortcutView, ROTATE_MS, rotationTurn, START_ROTATION, tasksView, titleShown, waitingPanes, type KeyView } from './keys.js';
 import type { PollView } from './poll.js';
 
 let seq = 0;
@@ -22,19 +22,44 @@ const lineColor = (v: KeyView, text: string) => v.lines.find((l) => l.text.inclu
 
 // Claude esperando
 
-test('the Claude key counts the panes that wait and shows the most urgent one', () => {
+test('the Claude key shows Clawd calling over the most urgent colour, the count as a badge and its window name', () => {
   const view = ok({ machines: [machine('dev-box', [pane('dev-box', 'shop', 'web', 'done'), pane('dev-box', 'shop', 'tests', 'done')]), machine('mac', [pane('mac', 'blog', 'api', 'question')])] });
-  const v = claudeView(view, {});
+  const v = claudeView(view, {}, 0);
   assert.equal(v.background, COLORS.question);
-  assert.equal(v.icon, 'question');
-  assert.equal(keyText(v), '3 api');
+  assert.equal(v.clawd?.mood, 'calling');
+  assert.equal(v.badge, '3');
+  assert.equal(keyText(v), 'api');
+  assert.equal(v.lines[0]?.color, COLORS.ink);
 });
 
-test('panes at work do not count, and with none waiting the key is at rest', () => {
-  const v = claudeView(ok({ machines: [machine('dev-box', [pane('dev-box', 'shop', 'api', 'busy'), pane('dev-box', 'shop', 'web', 'busy')])] }), {});
+test('panes at work do not count: Clawd works on the rest colour, with no count and no window name', () => {
+  const v = claudeView(ok({ machines: [machine('dev-box', [pane('dev-box', 'shop', 'api', 'busy'), pane('dev-box', 'shop', 'web', 'busy')])] }), {}, 0);
   assert.equal(v.background, COLORS.rest);
-  assert.equal(v.icon, undefined);
-  assert.equal(keyText(v), '0');
+  assert.equal(v.clawd?.mood, 'working');
+  assert.equal(v.badge, undefined);
+  assert.deepEqual(v.lines, []);
+});
+
+test('Clawd sleeps when no Claude does anything', () => {
+  const v = claudeView(ok(), {}, 0);
+  assert.equal(v.clawd?.mood, 'sleeping');
+  assert.equal(v.badge, undefined);
+  assert.deepEqual(v.lines, []);
+});
+
+test("Clawd's frame moves with the clock and loops", () => {
+  const view = ok({ machines: [machine('dev-box', [pane('dev-box', 'shop', 'api', 'busy')])] });
+  assert.deepEqual(
+    Array.from({ length: CLAWD_FRAMES + 1 }, (_, i) => claudeView(view, {}, i * FRAME_MS).clawd?.frame),
+    [...Array.from({ length: CLAWD_FRAMES }, (_, i) => i), 0],
+  );
+});
+
+test("Clawd calls when a pane waits, even beside busy ones, on the most urgent state's colour", () => {
+  const v = claudeView(ok({ machines: [machine('dev-box', [pane('dev-box', 'shop', 'a', 'busy'), pane('dev-box', 'shop', 'b', 'done'), pane('dev-box', 'shop', 'c', 'attention')])] }), {}, 0);
+  assert.equal(v.clawd?.mood, 'calling');
+  assert.equal(v.background, COLORS.attention);
+  assert.equal(v.badge, '2');
 });
 
 test('the most urgent pane is ordered across machines: a question before an attention before a done', () => {
@@ -50,20 +75,31 @@ test('the most urgent pane is ordered across machines: a question before an atte
 
 test('a key filtered by a space counts only the panes of spaces with that name', () => {
   const view = ok({ machines: [machine('dev-box', [pane('dev-box', 'shop', 'checkout', 'question')]), machine('mac', [pane('mac', 'blog', 'posts', 'attention')])] });
-  const v = claudeView(view, { space: 'shop' });
-  assert.equal(keyText(v), '1 checkout');
-  assert.equal(v.icon, 'question');
+  const v = claudeView(view, { space: 'shop' }, 0);
+  assert.equal(v.badge, '1');
+  assert.equal(keyText(v), 'checkout');
+  assert.equal(v.background, COLORS.question);
+});
+
+test('Clawd follows only the busy panes its filter keeps', () => {
+  const view = ok({ machines: [machine('dev-box', [pane('dev-box', 'blog', 'posts', 'busy')]), machine('mac', [pane('mac', 'shop', 'cart', 'busy')])] });
+  assert.equal(claudeView(view, { space: 'shop' }, 0).clawd?.mood, 'working');
+  assert.equal(claudeView(view, { space: 'shop', host: 'dev-box' }, 0).clawd?.mood, 'sleeping');
+  assert.equal(claudeView(view, { host: 'dev-box' }, 0).clawd?.mood, 'working');
 });
 
 test('a key filtered by a machine, or by a machine and a space, counts only those', () => {
   const view = ok({ machines: [machine('dev-box', [pane('dev-box', 'shop', 'a', 'question'), pane('dev-box', 'blog', 'b', 'done')]), machine('mac', [pane('mac', 'shop', 'c', 'attention')])] });
-  assert.equal(keyText(claudeView(view, { host: 'mac' })), '1 c');
-  assert.equal(keyText(claudeView(view, { host: 'dev-box', space: 'blog' })), '1 b');
+  assert.equal(claudeView(view, { host: 'mac' }, 0).badge, '1');
+  assert.equal(keyText(claudeView(view, { host: 'mac' }, 0)), 'c');
+  assert.equal(keyText(claudeView(view, { host: 'dev-box', space: 'blog' }, 0)), 'b');
 });
 
-test('a filter whose machine no longer exists leaves the key at 0', () => {
+test('a filter whose machine no longer exists leaves the key with nothing waiting', () => {
   const view = ok({ machines: [machine('dev-box', [pane('dev-box', 'shop', 'a', 'question')])] });
-  assert.equal(keyText(claudeView(view, { host: 'gone' })), '0');
+  const v = claudeView(view, { host: 'gone' }, 0);
+  assert.equal(v.badge, undefined);
+  assert.equal(v.clawd?.mood, 'sleeping');
 });
 
 // Tareas
@@ -103,6 +139,38 @@ test("an older hub's answer, without accounts, shows a dash for both uses", () =
 test('an account the hub no longer keeps says so, and a key with none chosen asks for one', () => {
   assert.equal(keyText(limitsView(limitsStatus, { account: 'gone' })), 'Sin cuenta');
   assert.equal(keyText(limitsView(limitsStatus, {})), 'Elige una cuenta');
+});
+
+test('«Todas» shows each account in turn, in the hub\'s order, and the first again after the last', () => {
+  const at = (now: number) => keyText(limitsView(limitsStatus, { account: ALL_ACCOUNTS }, false, rotationTurn(START_ROTATION, now)));
+  assert.equal(at(0), 'work 5 h 83 % Sem 41 %');
+  assert.equal(at(ROTATE_MS - 1), 'work 5 h 83 % Sem 41 %');
+  assert.equal(at(ROTATE_MS), 'personal 5 h — Sem 65 %');
+  assert.equal(at(2 * ROTATE_MS), 'work 5 h 83 % Sem 41 %');
+});
+
+test('a press moves the turn to the next account at once, which then stays its full time', () => {
+  const pressed = nextRotation(START_ROTATION, 3_000);
+  assert.equal(rotationTurn(pressed, 3_000), 1);
+  assert.equal(rotationTurn(pressed, 3_000 + ROTATE_MS - 1), 1);
+  assert.equal(rotationTurn(pressed, 3_000 + ROTATE_MS), 2);
+  // After the clock moved the turn on, a press goes one past where the key is.
+  assert.equal(rotationTurn(nextRotation(START_ROTATION, ROTATE_MS + 10), ROTATE_MS + 10), 2);
+});
+
+test('«Todas» takes in an account the hub adds while it rotates', () => {
+  const one = ok({ accounts: [{ id: 'w', alias: 'work' }] });
+  assert.equal(keyText(limitsView(one, { account: ALL_ACCOUNTS }, false, 1)), 'work 5 h — Sem —');
+  const two = ok({ accounts: [{ id: 'w', alias: 'work' }, { id: 'p', alias: 'personal' }] });
+  assert.equal(keyText(limitsView(two, { account: ALL_ACCOUNTS }, false, 1)), 'personal 5 h — Sem —');
+});
+
+test('«Todas» keeps the alias under a shown title, says when there is no account, and an older hub shows dashes', () => {
+  assert.equal(keyText(limitsView(limitsStatus, { account: ALL_ACCOUNTS }, true, 0)), 'work 5 h 83 % Sem 41 %');
+  assert.equal(keyText(limitsView(ok({ accounts: [] }), { account: ALL_ACCOUNTS }, false, 0)), 'Sin cuentas');
+  const older = ok();
+  Reflect.deleteProperty(older.status, 'accounts');
+  assert.equal(keyText(limitsView(older, { account: ALL_ACCOUNTS }, false, 0)), 'Límites 5 h — Sem —');
 });
 
 // Máquina
@@ -149,6 +217,111 @@ test('a machine key with no machine chosen asks for one, and one the hub no long
   assert.equal(keyText(machineView(ok(), { host: 'old-box' })), 'old-box Sin máquina');
 });
 
+// The owner's title
+
+test('a title is shown when it is not blank and «Mostrar título» is on', () => {
+  assert.equal(titleShown('Server', true), true);
+  assert.equal(titleShown('  Server ', true), true);
+  assert.equal(titleShown('Server', false), false);
+  assert.equal(titleShown('', true), false);
+  assert.equal(titleShown('   ', true), false);
+});
+
+test("a machine key with a shown title leaves out the machine's name in every state that names it, and keeps its values", () => {
+  const up = ok({ machines: [machine('dev-box', [], { load: { cpu: 37, mem: 75 } })] });
+  assert.deepEqual(
+    machineView(up, { host: 'dev-box' }, true).lines.map((l) => l.text),
+    ['CPU 37 %', 'Mem 75 %'],
+  );
+  const down = machineView(ok({ machines: [machine('mac', [], { status: 'error' })] }), { host: 'mac' }, true);
+  assert.equal(down.background, COLORS.down);
+  assert.equal(keyText(down), 'Sin conexión');
+  assert.equal(keyText(machineView(ok({ machines: [machine('mac', [], { status: 'connecting' })] }), { host: 'mac' }, true)), 'Conectando…');
+  assert.equal(keyText(machineView(ok(), { host: 'old-box' }, true)), 'Sin máquina');
+});
+
+test('a tasks key with a shown title leaves out «Tareas», and a single account its alias', () => {
+  assert.equal(keyText(tasksView(ok({ tasks: { inbox: 3, doing: 2 } }), true)), 'Inbox 3 Doing 2');
+  assert.equal(keyText(limitsView(limitsStatus, { account: 'w' }, true)), '5 h 83 % Sem 41 %');
+});
+
+test('without a shown title every key keeps its own label', () => {
+  const up = ok({ machines: [machine('dev-box', [], { load: { cpu: 37, mem: 75 } })], tasks: { inbox: 1, doing: 0 } });
+  assert.equal(keyText(machineView(up, { host: 'dev-box' }, false)), 'dev-box CPU 37 % Mem 75 %');
+  assert.equal(keyText(tasksView(up, false)), 'Tareas Inbox 1 Doing 0');
+  assert.equal(keyText(limitsView(limitsStatus, { account: 'w' }, false)), 'work 5 h 83 % Sem 41 %');
+});
+
+// Atajo
+
+const FOLDERS = [{ name: 'shop', path: '~/shop' }, { name: 'work', path: '~/work', subfolders: true as const }];
+const withFolders = (over: Partial<StatusMachine> = {}) => ok({ machines: [machine('dev-box', [], { name: 'Dev box', folders: FOLDERS, ...over })] });
+
+test("a shortcut key shows its folder's name and its machine's below", () => {
+  const v = shortcutView(withFolders(), { host: 'dev-box', folder: '~/shop' });
+  assert.equal(keyText(v), 'shop Dev box');
+  assert.equal(v.background, COLORS.rest);
+  assert.equal(shortcutLink(withFolders(), { host: 'dev-box', folder: '~/shop' }), '#/h/dev-box/open?folder=~%2Fshop');
+});
+
+test('a shortcut to a folder with subfolders shows and opens the subfolder, and asks for one while none is set', () => {
+  assert.equal(keyText(shortcutView(withFolders(), { host: 'dev-box', folder: '~/work/*', sub: 'api' })), 'api Dev box');
+  assert.equal(shortcutLink(withFolders(), { host: 'dev-box', folder: '~/work/*', sub: 'api' }), '#/h/dev-box/open?folder=~%2Fwork&sub=api');
+  assert.equal(keyText(shortcutView(withFolders(), { host: 'dev-box', folder: '~/work/*' })), 'work Escribe la subcarpeta');
+  assert.equal(shortcutLink(withFolders(), { host: 'dev-box', folder: '~/work/*' }), null);
+});
+
+test('a subfolder set on a folder without subfolders is ignored', () => {
+  assert.equal(keyText(shortcutView(withFolders(), { host: 'dev-box', folder: '~/shop', sub: 'api' })), 'shop Dev box');
+  assert.equal(shortcutLink(withFolders(), { host: 'dev-box', folder: '~/shop', sub: 'api' }), '#/h/dev-box/open?folder=~%2Fshop');
+});
+
+test('a shortcut whose machine went down turns red and opens nothing, and one connecting says so', () => {
+  const down = withFolders({ status: 'error' });
+  const v = shortcutView(down, { host: 'dev-box', folder: '~/shop' });
+  assert.equal(v.background, COLORS.down);
+  assert.equal(keyText(v), 'shop Sin conexión');
+  assert.equal(shortcutLink(down, { host: 'dev-box', folder: '~/shop' }), null);
+  const connecting = withFolders({ status: 'connecting' });
+  assert.equal(keyText(shortcutView(connecting, { host: 'dev-box', folder: '~/shop' })), 'shop Conectando…');
+  assert.equal(shortcutLink(connecting, { host: 'dev-box', folder: '~/shop' }), null);
+});
+
+test('a shortcut asks for its machine and its folder, and says when the hub no longer has either', () => {
+  assert.equal(keyText(shortcutView(withFolders(), {})), 'Elige una máquina');
+  assert.equal(keyText(shortcutView(withFolders(), { host: 'dev-box' })), 'Elige una carpeta');
+  assert.equal(keyText(shortcutView(withFolders(), { host: 'old-box', folder: '~/shop' })), 'shop Sin máquina');
+  assert.equal(keyText(shortcutView(withFolders(), { host: 'dev-box', folder: '~/old' })), 'old Sin carpeta');
+  assert.equal(shortcutLink(withFolders(), { host: 'old-box', folder: '~/shop' }), null);
+  assert.equal(shortcutLink(withFolders(), { host: 'dev-box', folder: '~/old' }), null);
+});
+
+test('a hub that gives no folders leaves the shortcut without its folder', () => {
+  const older = withFolders({ folders: undefined });
+  assert.equal(keyText(shortcutView(older, { host: 'dev-box', folder: '~/shop' })), 'shop Sin carpeta');
+  assert.equal(shortcutLink(older, { host: 'dev-box', folder: '~/shop' }), null);
+});
+
+test("a shortcut key with a shown title leaves out its folder's name and keeps its machine's", () => {
+  assert.equal(keyText(shortcutView(withFolders(), { host: 'dev-box', folder: '~/shop' }, true)), 'Dev box');
+  assert.equal(keyText(shortcutView(withFolders({ status: 'error' }), { host: 'dev-box', folder: '~/shop' }, true)), 'Sin conexión');
+});
+
+test('a path added on its own and with subfolders: each key shows and opens its own entry', () => {
+  const twice = withFolders({ folders: [{ name: 'work', path: '~/work' }, { name: 'work', path: '~/work', subfolders: true }] });
+  assert.equal(keyText(shortcutView(twice, { host: 'dev-box', folder: '~/work/*', sub: 'api' })), 'api Dev box');
+  assert.equal(shortcutLink(twice, { host: 'dev-box', folder: '~/work/*', sub: 'api' }), '#/h/dev-box/open?folder=~%2Fwork&sub=api');
+  assert.equal(keyText(shortcutView(twice, { host: 'dev-box', folder: '~/work' })), 'work Dev box');
+  assert.equal(shortcutLink(twice, { host: 'dev-box', folder: '~/work', sub: 'api' }), '#/h/dev-box/open?folder=~%2Fwork');
+});
+
+test('a subfolder name the panel would refuse opens nothing', () => {
+  for (const sub of ['api/v2', '.git']) {
+    assert.equal(keyText(shortcutView(withFolders(), { host: 'dev-box', folder: '~/work/*', sub })), 'work Subcarpeta no válida', sub);
+    assert.equal(shortcutLink(withFolders(), { host: 'dev-box', folder: '~/work/*', sub }), null, sub);
+  }
+});
+
 // When the hub cannot be read
 
 test('every key says why it shows no status', () => {
@@ -159,8 +332,9 @@ test('every key says why it shows no status', () => {
     [{ kind: 'connecting' }, 'Conectando…'],
   ];
   for (const [view, text] of views)
-    for (const v of [claudeView(view, {}), tasksView(view), limitsView(view, { account: 'w' }), machineView(view, { host: 'dev-box' })]) {
+    for (const v of [claudeView(view, {}, 0), tasksView(view), limitsView(view, { account: 'w' }), machineView(view, { host: 'dev-box' })]) {
       assert.equal(keyText(v), text);
-      assert.equal(v.icon, undefined);
+      assert.equal(v.badge, undefined);
+      assert.equal(v.clawd, undefined);
     }
 });

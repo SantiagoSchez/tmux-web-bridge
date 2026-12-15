@@ -1,7 +1,7 @@
 import { windowHref } from '../../shared/panel-links.js';
 import { accountLimits } from '../../shared/limits.js';
 import { diskUse, memUse } from '../../shared/machine-stats.js';
-import type { BoardTask, ClaudeAccount, HostInfo, HubStatus, MachineStats, PaneState, StatusLoad, StatusMachine, StatusPane, StatusPaneState } from '../../shared/types.js';
+import type { BoardTask, ClaudeAccount, HostInfo, HubStatus, MachineStats, PaneState, SavedFolder, StatusFolder, StatusLoad, StatusMachine, StatusPane, StatusPaneState } from '../../shared/types.js';
 import { PRIO } from '../../shared/window-details.js';
 
 // The read-only status route (GET /api/status, Settings › Ruta de estado): which Claude Code panes wait
@@ -52,13 +52,33 @@ export function statusLoad(s: MachineStats): StatusLoad {
 
 /**
  * The status route's answer: `hosts` in the panel's order (its tree view, which holds only the
- * statusline readings the hub accepts), the board's tasks, the time of the answer (epoch ms), the
+ * statusline readings the hub accepts), each connected machine's first window, every machine's folders of «Nuevo espacio», the board's tasks, the time of the answer (epoch ms), the
  * machines' latest load (only of those the panel shows it for) and the hub's accounts.
  */
-export function hubStatus(hosts: HostInfo[], tasks: BoardTask[], now: number, stats: ReadonlyMap<string, MachineStats> = new Map(), accounts: ClaudeAccount[] = []): HubStatus {
+const statusFolder = (f: SavedFolder): StatusFolder => ({ name: f.name, path: f.path, ...(f.subfolders && { subfolders: true }) });
+
+export function hubStatus(
+  hosts: HostInfo[],
+  tasks: BoardTask[],
+  now: number,
+  stats: ReadonlyMap<string, MachineStats> = new Map(),
+  accounts: ClaudeAccount[] = [],
+  folders: Readonly<Record<string, readonly SavedFolder[]>> = {},
+): HubStatus {
   const machines = hosts.map((h): StatusMachine => {
     const s = h.status === 'ok' ? stats.get(h.id) : undefined;
-    return { id: h.id, name: h.name, status: h.status, ...(h.error !== undefined && { error: h.error }), panes: machinePanes(h), ...(s && { load: statusLoad(s) }) };
+    // The first window of its first space, as the panel lists them: where a press on its key goes.
+    const first = h.status === 'ok' ? h.sessions[0]?.windows[0] : undefined;
+    return {
+      id: h.id,
+      name: h.name,
+      status: h.status,
+      ...(h.error !== undefined && { error: h.error }),
+      panes: machinePanes(h),
+      ...(s && { load: statusLoad(s) }),
+      ...(first && { link: windowHref(h.id, first.id) }),
+      folders: (folders[h.id] ?? []).map(statusFolder),
+    };
   });
   const counts: Record<StatusPaneState, number> = { question: 0, attention: 0, done: 0, busy: 0 };
   for (const m of machines) for (const p of m.panes) counts[p.state]++;
