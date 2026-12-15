@@ -96,7 +96,8 @@
 ## 14. Human review
 <!-- ka-step: 9 -->
 
-- [ ] 14.1 Run the before-human-review action `Deploy the branch on the hub` (`ka scope` says whether it applies)
+- [x] 14.1 Run the before-human-review action `Deploy the branch on the hub` (`ka scope` says whether it applies)
+  - at 388484b: asked and accepted; `deploy` run 49604804690 deployed the branch on the hub and ended green. The kit update installs the latest release, so the helper reaches the owner's machines only with the release: on the hub the panel keeps the hub fallback until then
 - [ ] 14.2 Ask the user, with `AskUserQuestion`, who reviews the pull request, and record the answer here; wait for the approval when a person reviews it
 
 ## 15. features-check before the archive
