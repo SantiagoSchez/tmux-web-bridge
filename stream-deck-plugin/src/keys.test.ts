@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { HubStatus, StatusMachine, StatusPane, StatusPaneState } from '../../shared/types.js';
-import { ALL_ACCOUNTS, claudeView, COLORS, keyText, limitsView, machineView, ROTATE_MS, tasksView, waitingPanes, type KeyView } from './keys.js';
+import { ALL_ACCOUNTS, claudeView, clawdView, CLAWD_FRAMES, FRAME_MS, COLORS, keyText, limitsView, machineView, ROTATE_MS, tasksView, waitingPanes, type KeyView } from './keys.js';
 import type { PollView } from './poll.js';
 
 let seq = 0;
@@ -172,6 +172,35 @@ test('a machine key with no machine chosen asks for one, and one the hub no long
   assert.equal(keyText(machineView(ok(), { host: 'old-box' })), 'old-box Sin máquina');
 });
 
+// Clawd
+
+test('Clawd works while a pane is busy, and its frame moves with the clock', () => {
+  const view = ok({ machines: [machine('dev-box', [pane('dev-box', 'shop', 'api', 'busy')])] });
+  const at = (now: number) => clawdView(view, undefined, now);
+  assert.equal(at(0).clawd?.mood, 'working');
+  assert.equal(at(0).background, COLORS.rest);
+  assert.deepEqual(
+    Array.from({ length: CLAWD_FRAMES + 1 }, (_, i) => at(i * FRAME_MS).clawd?.frame),
+    [...Array.from({ length: CLAWD_FRAMES }, (_, i) => i), 0],
+  );
+});
+
+test("Clawd calls when a pane waits, even beside busy ones, on the most urgent state's colour", () => {
+  const v = clawdView(ok({ machines: [machine('dev-box', [pane('dev-box', 'shop', 'a', 'busy'), pane('dev-box', 'shop', 'b', 'done'), pane('dev-box', 'shop', 'c', 'attention')])] }), undefined, 0);
+  assert.equal(v.clawd?.mood, 'calling');
+  assert.equal(v.background, COLORS.attention);
+});
+
+test('Clawd sleeps when no Claude does anything, and draws no text without a title', () => {
+  const v = clawdView(ok(), undefined, 0);
+  assert.equal(v.clawd?.mood, 'sleeping');
+  assert.deepEqual(v.lines, []);
+});
+
+test("Clawd draws the owner's title under itself", () => {
+  assert.equal(keyText(clawdView(ok(), ' Clawd ', 0)), 'Clawd');
+});
+
 // The owner's title
 
 test("a machine key's title replaces the machine's name in every state that names it", () => {
@@ -226,8 +255,9 @@ test('every key says why it shows no status', () => {
     [{ kind: 'connecting' }, 'Conectando…'],
   ];
   for (const [view, text] of views)
-    for (const v of [claudeView(view, {}), tasksView(view), limitsView(view, { account: 'w' }), machineView(view, { host: 'dev-box' })]) {
+    for (const v of [claudeView(view, {}), tasksView(view), limitsView(view, { account: 'w' }), machineView(view, { host: 'dev-box' }), clawdView(view, 'Clawd', 0)]) {
       assert.equal(keyText(v), text);
       assert.equal(v.icon, undefined);
+      assert.equal(v.clawd, undefined);
     }
 });

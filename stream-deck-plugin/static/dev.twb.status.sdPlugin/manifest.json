@@ -3,7 +3,7 @@
   "UUID": "dev.twb.status",
   "Name": "twb",
   "Author": "twb",
-  "Description": "El estado del hub de twb en las teclas: Claude esperando, tareas, límites y máquinas.",
+  "Description": "El estado del hub de twb en las teclas: Claude esperando, tareas, límites, máquinas y Clawd.",
   "Version": "0.0.0.0",
   "SDKVersion": 2,
   "CodePath": "bin/plugin.js",
@@ -50,6 +50,15 @@
       "Tooltip": "Una máquina: si está conectada y su carga.",
       "Icon": "imgs/action-machine",
       "PropertyInspectorPath": "ui/machine.html",
+      "Controllers": ["Keypad"],
+      "States": [{ "Image": "imgs/key", "ShowTitle": false }]
+    },
+    {
+      "UUID": "dev.twb.status.clawd",
+      "Name": "Clawd",
+      "Tooltip": "Clawd, animado según lo que hacen los paneles: trabaja, te llama o duerme. Pulsa para abrir el panel.",
+      "Icon": "imgs/action-clawd",
+      "PropertyInspectorPath": "ui/clawd.html",
       "Controllers": ["Keypad"],
       "States": [{ "Image": "imgs/key", "ShowTitle": false }]
     }

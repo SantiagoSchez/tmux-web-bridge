@@ -30,6 +30,11 @@ export abstract class StatusAction extends SingletonAction {
   private readonly keys = new Map<string, Key>();
   /** The image each key shows, so a key is drawn again only when it changes. */
   private readonly drawn = new Map<string, string>();
+  /** The animation's timer, running while a key of the action is on screen. */
+  private ticker: NodeJS.Timeout | null = null;
+
+  /** Set by an animated action: its keys are redrawn this often (ms) while one is on screen. */
+  protected readonly animate: number | undefined = undefined;
 
   constructor(protected readonly hub: Hub) {
     super();
@@ -50,6 +55,7 @@ export abstract class StatusAction extends SingletonAction {
     if (!ev.action.isKey()) return;
     this.keys.set(ev.action.id, ev.action);
     this.draw(ev.action);
+    if (this.animate && !this.ticker) this.ticker = setInterval(() => this.drawAll(), this.animate);
   }
 
   override onWillDisappear(ev: WillDisappearEvent): void {
@@ -58,6 +64,10 @@ export abstract class StatusAction extends SingletonAction {
     this.titles.delete(ev.action.id);
     this.keys.delete(ev.action.id);
     this.drawn.delete(ev.action.id);
+    if (this.ticker && this.keys.size === 0) {
+      clearInterval(this.ticker);
+      this.ticker = null;
+    }
   }
 
   override onDidReceiveSettings(ev: DidReceiveSettingsEvent): void {

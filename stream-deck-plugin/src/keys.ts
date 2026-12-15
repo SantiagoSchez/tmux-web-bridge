@@ -31,10 +31,14 @@ export interface KeyLine {
   size: 'small' | 'medium' | 'large';
 }
 
+export type ClawdMood = 'working' | 'calling' | 'sleeping';
+
 export interface KeyView {
   background: string;
   /** The most urgent waiting state's icon, drawn above the lines. */
   icon?: StateIcon;
+  /** Clawd, drawn above the lines in this mood and frame of its animation. */
+  clawd?: { mood: ClawdMood; frame: number };
   lines: KeyLine[];
 }
 
@@ -139,6 +143,28 @@ export function limitsView(view: PollView, s: LimitsSettings, title?: string, no
   const acc = accounts.find((a) => a.id === s.account);
   if (!acc) return rest(line('Sin cuenta', 'small', COLORS.high));
   return rest(line(ownTitle(title) ?? acc.alias, 'small', COLORS.dim), limitLine('5 h', acc.fiveHour), limitLine('Sem', acc.sevenDay));
+}
+
+// Clawd
+
+/** How long each frame of Clawd's animation lasts, and how many frames a mood loops through. */
+export const FRAME_MS = 250;
+export const CLAWD_FRAMES = 4;
+
+/**
+ * Clawd, Claude Code's mascot, after what the panes do: calling while one waits for the owner,
+ * at work while one is busy, asleep otherwise. The frame comes from the clock, which the action
+ * advances while the key is on screen.
+ */
+export function clawdView(view: PollView, title: string | undefined, now: number): KeyView {
+  if (view.kind !== 'ok') return noStatus(view)!;
+  const frame = Math.floor(now / FRAME_MS) % CLAWD_FRAMES;
+  const label = ownTitle(title);
+  const first = waitingPanes(view.status, {})[0];
+  const busy = view.status.machines.some((m) => m.panes.some((p) => p.state === 'busy'));
+  const mood: ClawdMood = first ? 'calling' : busy ? 'working' : 'sleeping';
+  const background = first ? COLORS[first.state as StateIcon] : COLORS.rest;
+  return { background, clawd: { mood, frame }, lines: label ? [line(label, 'small', first ? COLORS.ink : COLORS.dim)] : [] };
 }
 
 // Máquina

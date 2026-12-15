@@ -4,8 +4,11 @@ import type { AddressInfo } from 'node:net';
 import { after, before, mock, test } from 'node:test';
 import type { HubStatus, StatusPane, StatusPaneState } from '../../shared/types.js';
 import { ClaudeAction, LONG_PRESS_MS } from './actions/claude.js';
+import { ClawdAction } from './actions/clawd.js';
+import type { StatusAction } from './actions/status-action.js';
 import { TasksAction } from './actions/tasks.js';
 import { Hub } from './hub.js';
+import { FRAME_MS } from './keys.js';
 
 // The actions with a real hub and poller against a loopback stand-in of the hub; only the
 // Stream Deck key and the browser are fakes.
@@ -15,11 +18,16 @@ function pane(id: number, state: StatusPaneState): StatusPane {
 }
 
 let status: HubStatus;
+/** The status requests the stand-in hub has answered. */
+let requests = 0;
 let server: Server;
 let base: string;
 
 before(async () => {
-  server = createServer((_req, res) => res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify(status)));
+  server = createServer((_req, res) => {
+    requests++;
+    res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify(status));
+  });
   await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
   base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
 });
@@ -35,7 +43,7 @@ function key(id = 'key-1') {
   return k;
 }
 
-async function setUp<A extends ClaudeAction | TasksAction>(make: (hub: Hub) => A, configured = true) {
+async function setUp<A extends StatusAction>(make: (hub: Hub) => A, configured = true) {
   const opened: string[] = [];
   const hub = new Hub({ openUrl: async (url) => void opened.push(url) });
   const action = make(hub);
@@ -47,7 +55,7 @@ async function setUp<A extends ClaudeAction | TasksAction>(make: (hub: Hub) => A
   return { hub, action, k, ev, opened };
 }
 
-async function press(action: ClaudeAction | TasksAction, ev: never, ms: number) {
+async function press(action: StatusAction, ev: never, ms: number) {
   await action.onKeyDown?.(ev);
   mock.timers.tick(ms);
   await action.onKeyUp?.(ev);
@@ -134,6 +142,41 @@ test("the owner's title redraws the key, and an empty one brings back its label"
     assert.ok(decodeURIComponent(k.images.at(-1) ?? '').includes('>Cola<'));
     await action.onTitleParametersDidChange(title(''));
     assert.ok(decodeURIComponent(k.images.at(-1) ?? '').includes('>Tareas<'));
+  } finally {
+    action.onWillDisappear(ev);
+  }
+});
+
+test('a Clawd key animates while it is on screen, asks the hub nothing more, and stops when it leaves', async () => {
+  status = withPanes([pane(1, 'busy')]);
+  mock.timers.enable({ apis: ['setInterval', 'Date'], now: 0 });
+  try {
+    const { hub, action, ev, k } = await setUp((h) => new ClawdAction(h));
+    const drawn = k.images.length;
+    const asked = requests;
+    mock.timers.tick(FRAME_MS);
+    assert.equal(k.images.length, drawn + 1);
+    assert.notEqual(k.images.at(-1), k.images.at(-2));
+    // One frame at a time: a single tick moves the mocked clock to its end before the timers run.
+    for (let i = 0; i < 3; i++) mock.timers.tick(FRAME_MS);
+    await hub.poller.idle();
+    assert.ok(k.images.length >= drawn + 3);
+    assert.ok(requests - asked <= 1, `${requests - asked} requests in a second`);
+    action.onWillDisappear(ev);
+    const left = k.images.length;
+    for (let i = 0; i < 8; i++) mock.timers.tick(FRAME_MS);
+    assert.equal(k.images.length, left);
+  } finally {
+    mock.timers.reset();
+  }
+});
+
+test('a press on a Clawd key opens the panel', async () => {
+  status = withPanes([]);
+  const { action, ev, opened } = await setUp((h) => new ClawdAction(h));
+  try {
+    await action.onKeyDown(ev);
+    assert.deepEqual(opened, [`${base}/#/`]);
   } finally {
     action.onWillDisappear(ev);
   }

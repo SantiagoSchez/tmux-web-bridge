@@ -1,5 +1,6 @@
 import streamDeck from '@elgato/streamdeck';
 import { ClaudeAction } from './actions/claude.js';
+import { ClawdAction } from './actions/clawd.js';
 import { LimitsAction } from './actions/limits.js';
 import { MachineAction } from './actions/machine.js';
 import { TasksAction } from './actions/tasks.js';
@@ -20,6 +21,7 @@ streamDeck.actions.registerAction(new ClaudeAction(hub));
 streamDeck.actions.registerAction(new TasksAction(hub));
 streamDeck.actions.registerAction(new LimitsAction(hub));
 streamDeck.actions.registerAction(new MachineAction(hub));
+streamDeck.actions.registerAction(new ClawdAction(hub));
 streamDeck.settings.onDidReceiveGlobalSettings((ev) => configure(ev.settings));
 
 await streamDeck.connect();
