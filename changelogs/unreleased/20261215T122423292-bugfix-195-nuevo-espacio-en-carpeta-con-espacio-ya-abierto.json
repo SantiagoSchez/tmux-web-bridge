@@ -1,0 +1,7 @@
+{
+  "type": "fixed",
+  "scope": "server",
+  "description": "Corregido «Nuevo espacio» en una carpeta cuyo espacio ya está abierto: ahora abre Claude en una ventana nueva de ese espacio, en vez de mostrar solo el espacio sin crear nada",
+  "issue": "195",
+  "breaking": false
+}

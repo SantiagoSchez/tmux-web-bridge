@@ -34,15 +34,19 @@
 ## 4. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
 
-- [ ] 4.1 Run `pnpm --filter server test`, `pnpm --filter server typecheck` and `pnpm --filter web typecheck`; verify they pass.
-- [ ] 4.2 Run `ka features-check`, `ka docs-check` and `pnpm boundaries`; verify they pass, and report any that `ka scope` says does not apply.
+- [x] 4.1 Run `pnpm --filter server test`, `pnpm --filter server typecheck` and `pnpm --filter web typecheck`; verify they pass.
+  - At 4ac26a0: server 1039 pass, 0 fail; the server and web typechecks clean.
+- [x] 4.2 Run `ka features-check`, `ka docs-check` and `pnpm boundaries`; verify they pass, and report any that `ka scope` says does not apply.
+  - `ka scope` says all three apply. `ka features-check`: in sync, 365 sections, 1 pending (the new requirement, written at step 7); `ka docs-check`: no dead reference; `pnpm boundaries`: no violation (308 modules; the TypeScript 7.0 warning already on `master`).
 
 ## 5. Documentation and changelog
 <!-- ka-step: 5 -->
 
-- [ ] 5.1 Run `/ka:update-docs` for the change of the `openProject` answer (a tree action's payload) and the flow of «Nuevo espacio» on an open space; report each section it changed, or that none needed a change.
-- [ ] 5.2 Add the changelog entry with `/ka:changelog` (fixed, server), referring to Issue #195.
-- [ ] 5.3 Commit the group with `/ka:commit` once `ka docs-check` passes.
+- [x] 5.1 Run `/ka:update-docs` for the change of the `openProject` answer (a tree action's payload) and the flow of «Nuevo espacio» on an open space; report each section it changed, or that none needed a change.
+  - `README.md`, the feature list's «Control completo»: «Nuevo espacio» on a folder whose space is open starts Claude in a new window of it. No standards line described the old answer; the line of step 2 in `server-standards.md` covers the answer. No stale `created` or «is reused» left; `ka docs-check`: no dead reference.
+- [x] 5.2 Add the changelog entry with `/ka:changelog` (fixed, server), referring to Issue #195.
+  - `changelogs/unreleased/20261215T122423292-bugfix-195-…json`: fixed, server, Issue 195.
+- [x] 5.3 Commit the group with `/ka:commit` once `ka docs-check` passes.
 
 ## 6. Review loop
 <!-- ka-step: 6 -->
