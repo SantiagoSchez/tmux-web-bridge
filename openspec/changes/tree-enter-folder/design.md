@@ -37,7 +37,7 @@ Alternative considered: keep the folder shown only and compare it with the pane'
 
 ### D3. A folder row holds two buttons: the arrow and icon, and the name
 
-The row's `.ptree-folder` wrapper holds a `.ptree-toggle` button (the indent, the arrow and the icon; `aria-expanded`, `aria-label` «Desplegar <nombre>» or «Plegar <nombre>») and the `.ptree-row` button with the name, whose accessible name stays the visible name and whose title is «Entrar en <nombre>». The hover tip with the folder's path stays on the name. To a finger (`pointer: coarse`), the toggle is at least `var(--tap)` wide past its indent. The row's hover background covers both buttons through the wrapper, so it still reads as one row. File rows and «..» do not change, and nor do the lines: they hang from `li.tree-node`, and the arrow keeps its place.
+The row's `.ptree-folder` wrapper holds a `.ptree-toggle` button (the indent, the arrow and the icon; `aria-expanded`, `aria-label` «Desplegar <nombre>» or «Plegar <nombre>») and the `.ptree-row` button with the name, whose accessible name stays the visible name. The hover tip with the folder's path stays on the name, with no native title beside it, which would show a second tip. To a finger (`pointer: coarse`), the toggle is at least `var(--tap)` wide past its indent. Under the mouse each button lights on its own, so the two zones show; untouched, the row looks as it does today. File rows and «..» do not change, and nor do the lines: they hang from `li.tree-node`, and the arrow keeps its place.
 
 Alternative considered: double tap to enter, single tap to unfold. Rejected: a double tap zooms on phones and gives no sign it exists.
 

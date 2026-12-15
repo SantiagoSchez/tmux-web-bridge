@@ -5278,6 +5278,35 @@ textarea.text-input {
   flex: 1;
   min-width: 0;
 }
+/* A folder's arrow and icon, which unfold it, and its name, which shows the tree from it: two
+   buttons side by side, each lit on its own under the mouse, so the two zones show. The arrow
+   keeps its place, so the tree's lines still meet it. To a finger, the arrow and the icon make
+   one zone a tap wide past the indent. */
+.ptree-toggle {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 30px;
+  padding: 0 2px 0 calc(4px + var(--depth, 0) * 14px);
+  border-radius: 6px;
+}
+.ptree-toggle:hover,
+.ptree-toggle:active {
+  background-color: var(--surface0);
+}
+.ptree-toggle.dim {
+  color: var(--overlay1);
+}
+.ptree-folder > .ptree-enter {
+  padding-left: 2px;
+}
+@media (pointer: coarse) {
+  .ptree-toggle {
+    min-height: 40px;
+    min-width: calc(4px + var(--depth, 0) * 14px + var(--tap));
+  }
+}
 .ptree-new {
   flex: none;
   width: 28px;
