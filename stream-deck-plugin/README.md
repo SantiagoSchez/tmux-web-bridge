@@ -43,7 +43,7 @@ El ajuste **Abrir en** de cualquier tecla decide dónde se abre el panel al puls
 2. Pon **Abrir en** en **App instalada**.
 3. La primera vez que pulses una tecla, el navegador pregunta si la app puede abrir esos enlaces: permítelo y marca que lo recuerde.
 
-La ventana abierta salta al sitio sin recargarse; si la app está cerrada, se abre en ese sitio. Con la app sin instalar, la tecla no abre nada.
+La ventana abierta salta al sitio sin recargarse; si la app está cerrada, se abre en ese sitio. Con la app sin instalar, la tecla no abre nada y muestra la marca de aviso del Stream Deck.
 
 **Navegador**, el valor por defecto, abre la dirección del panel con el navegador por defecto, en una pestaña. Con Chrome, la app instalada se queda con el enlace si en `chrome://apps` haces clic derecho sobre twb y activas **Abrir enlaces compatibles** (en algunas versiones está en `chrome://app-settings`).
 

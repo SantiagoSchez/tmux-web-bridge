@@ -69,6 +69,11 @@
 
   - 6c.1: with a `fetch` to the status route added to `ClawdAction.view`, the test fails («5 requests in a second»); with the real action it passes. 6c.2: the test failed (no alert) before `StatusAction.open` caught the opener's failure; `Hub`'s default opener no longer swallows it. 78 tests pass, typecheck clean, `ka docs-check` clean. `/opsx:verify` again: «No app takes the link» has its test, D5 matches the code.
 
+## 6d. Fix of the second pull request round's blocker
+
+- [x] 6d.1 (R3-01) Rewrite D5's refused alternative, which said `open` and `explorer.exe` never report whether an app took the link: on macOS `open` does, and the key shows the alert; on Windows it does not. Say in the plugin's README that with no app installed the key shows the alert.
+  - D5's alternative rewritten; README «Que se abra en la app del panel» updated. No code changes; `/opsx:verify`: D5 matches `openWithSystem` and `StatusAction.open`.
+
 ## 7. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
 

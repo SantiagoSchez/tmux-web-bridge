@@ -38,6 +38,22 @@
         "question": 1,
         "nitpick": 1
       }
+    },
+    {
+      "n": 3,
+      "budgetRound": 2,
+      "mode": "incremental",
+      "sha": "78c899b49a9d3f4d6861061de3c51b5583389d34",
+      "counted": true,
+      "source": "review-pr",
+      "at": "2026-12-15T09:09:38.586Z",
+      "counts": {
+        "critical": 0,
+        "required": 1,
+        "suggestion": 0,
+        "question": 0,
+        "nitpick": 0
+      }
     }
   ],
   "findings": [
@@ -128,8 +144,8 @@
       "origin": "introduced",
       "round": 2,
       "sha": "9d7a52a2d6891f67efc02aad43341087f8c2b831",
-      "state": "open",
-      "fixedIn": null,
+      "state": "fixed",
+      "fixedIn": 3,
       "reopened": 0,
       "reason": null,
       "score": null,
@@ -147,8 +163,8 @@
       "origin": "introduced",
       "round": 2,
       "sha": "9d7a52a2d6891f67efc02aad43341087f8c2b831",
-      "state": "open",
-      "fixedIn": null,
+      "state": "fixed",
+      "fixedIn": 3,
       "reopened": 0,
       "reason": "El dueño solo usa el Stream Deck en Mac (Windows queda sin probar), y quiere que la tecla muestre la marca de alerta cuando el sistema no puede abrir el enlace web+twb, en lugar de fallar en silencio.",
       "score": null,
@@ -166,6 +182,25 @@
       "origin": "introduced",
       "round": 2,
       "sha": "9d7a52a2d6891f67efc02aad43341087f8c2b831",
+      "state": "fixed",
+      "fixedIn": 3,
+      "reopened": 0,
+      "reason": null,
+      "score": null,
+      "scoreReason": null,
+      "followUp": null
+    },
+    {
+      "id": "R3-01",
+      "severity": "REQUIRED",
+      "path": "openspec/changes/stream-deck-titles-rotation-clawd/design.md",
+      "symbol": null,
+      "line": 49,
+      "title": "D5's refused alternative says open and explorer.exe never report whether an app took the link, which the rewritten D5 and openWithSystem contradict on macOS",
+      "origin": "introduced",
+      "category": "artifacts",
+      "round": 3,
+      "sha": "78c899b49a9d3f4d6861061de3c51b5583389d34",
       "state": "open",
       "fixedIn": null,
       "reopened": 0,
