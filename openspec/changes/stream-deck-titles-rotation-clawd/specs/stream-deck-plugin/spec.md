@@ -122,7 +122,7 @@ A «Clawd» key SHALL show Clawd, Claude Code's mascot, animated while the key i
 
 ### Requirement: The keys can open the panel through the web+twb protocol
 
-The plugin's global settings SHALL offer «Abrir en», «Navegador» by default or «App instalada». With «Navegador», a press SHALL open the hub's address and the link with the default browser. With «App instalada», it SHALL have the operating system open the link as `web+twb://panel/` followed by the link, so that it reaches the installed panel app whatever browser is the default.
+The plugin's global settings SHALL offer «Abrir en», «Navegador» by default or «App instalada». With «Navegador», a press SHALL open the hub's address and the link with the default browser. With «App instalada», it SHALL have the operating system open the link as `web+twb://panel/` followed by the link, so that it reaches the installed panel app whatever browser is the default. When the operating system cannot open it, the key SHALL show the Stream Deck's alert mark.
 
 #### Scenario: The default
 
@@ -135,3 +135,9 @@ The plugin's global settings SHALL offer «Abrir en», «Navegador» by default 
 - **GIVEN** «Abrir en» set to «App instalada»
 - **WHEN** the owner presses a «Claude esperando» key whose most urgent pane links to `#/h/dev-box/w/3/p/12`
 - **THEN** the operating system is asked to open `web+twb://panel/#/h/dev-box/w/3/p/12`, not the default browser
+
+#### Scenario: No app takes the link
+
+- **GIVEN** «Abrir en» set to «App instalada», on a Mac where no app is registered for `web+twb`
+- **WHEN** the owner presses a «Tareas» key
+- **THEN** the key shows the alert mark

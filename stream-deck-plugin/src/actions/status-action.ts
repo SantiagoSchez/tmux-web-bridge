@@ -100,10 +100,16 @@ export abstract class StatusAction extends SingletonAction {
     return this.settings.get(action.id) ?? {};
   }
 
-  /** Opens a panel link, or shows the alert mark when the hub is not set up. */
+  /** Opens a panel link, or shows the alert mark when the hub is not set up or the link could not be opened. */
   protected async open(action: Key, link: string): Promise<void> {
     if (!this.hub.poller.hubUrl) return action.showAlert();
-    await this.hub.open(link);
+    try {
+      await this.hub.open(link);
+    } catch (err) {
+      // «App instalada» with no app registered for web+twb: the operating system opened nothing.
+      streamDeck.logger.error(`No se pudo abrir ${link}: ${(err as Error).message}`);
+      await action.showAlert();
+    }
   }
 
   private drawAll(): void {

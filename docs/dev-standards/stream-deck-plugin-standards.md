@@ -45,7 +45,7 @@ The conventions of the `stream-deck-plugin` layer (stream-deck-plugin/**). The p
 
 - The pure modules are tested next to them (`src/<module>.test.ts`), one test per scenario of the `stream-deck-plugin` spec that they decide.
 - The poller is tested against a real HTTP server on a loopback port the test picked, with an injected timer: never a mocked `fetch`.
-- The actions are tested in `src/actions.test.ts` with the real hub and poller against the loopback server; only the key (`showAlert`, `setImage`) and the browser (the `openUrl` the `Hub` takes) are fakes, and the long press runs on `node:test`'s mock timers. What only the app can show (the inspector's connection, the images on a real key, Chrome taking the link) is checked by `streamdeck validate` and tried on the Mac by hand.
+- The actions are tested in `src/actions.test.ts` with the real hub and poller against the loopback server; only the key (`showAlert`, `setImage`), the browser (the `openUrl` the `Hub` takes) and the operating system's opener (its `openWithSystem`) are fakes, and the long press and Clawd's frames run on `node:test`'s mock timers (one `tick` per frame, each followed by `hub.poller.idle()`: a single tick moves the mocked clock to its end before the timers run). What only the app can show (the inspector's connection, the images on a real key, Chrome taking the link) is checked by `streamdeck validate` and tried on the Mac by hand.
 - The test, typecheck and lint commands are configured in `.claude/ka.json` and listed in the «Run tests, typecheck and lint» step of [the mandatory steps](../../.claude/rules/ka-mandatory-steps.md); never copy them here, where they would go stale.
 
 ## Common workflows

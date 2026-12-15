@@ -22,7 +22,7 @@
 
 - [x] 3.1 In `keys.test.ts`, write failing tests for the title (D1): «A machine key renamed», «A tasks key renamed», «A title on the Claude key» (above the count, window name below), «The title cleared» (empty and blank titles), «A disconnected machine keeps the title», and the title in place of a single account's alias; see each fail.
 - [x] 3.2 Give `machineView`, `tasksView`, `limitsView` and `claudeView` an optional `title` (trimmed, empty is none) as D1 says; verify the tests of 3.1 pass.
-- [x] 3.3 In `actions.test.ts`, write a failing test: a key whose `onTitleParametersDidChange` carries «Cola» is drawn with «Cola», and a second event with an empty title draws «Tareas» again; then make `StatusAction` keep the title per key, pass it to `view(settings, title)`, drop it on `onWillDisappear`, and redraw on the event. Verify it passes.
+- [x] 3.3 In `actions.test.ts`, write a failing test: a key whose `onTitleParametersDidChange` carries «Cola» is drawn with «Cola», and a second event with an empty title draws «Tareas» again; then make `StatusAction` keep the title per key, pass it to `view(settings, title)`, and redraw on the event (6b.2 later keeps it across `onWillDisappear`). Verify it passes.
   - Five tests in `keys.test.ts`, seen failing (5 fail) before `ownTitle` and the `title` parameter of the four views; one in `actions.test.ts`, seen failing before `onTitleParametersDidChange` in `StatusAction`.
 - [x] 3.4 Run `pnpm --filter stream-deck-plugin test` and `typecheck`; commit the group with `/ka:commit` (this first commit carries the change's OpenSpec artifacts).
 
@@ -59,6 +59,15 @@
 - [x] 6b.4 Run `pnpm --filter stream-deck-plugin test` and `typecheck`; re-verify with `/opsx:verify`, and commit the group with `/ka:commit`.
 
   - The fit test failed on the Claude key («a line at 149») before its title took the icon's place; it checks Clawd's four calling frames too. The title test failed («Tareas» drawn) before the titles outlived `onWillDisappear`. The opener tests failed (the link went to `openUrl`) before `Hub.open` handed it to `openWithSystem`; that function runs a real process and is tried on the Mac (12.2). `pnpm --filter stream-deck-plugin package` validates; 77 tests pass, typecheck clean. `/opsx:verify` again: the three changed scenarios have their tests, D1 and D5 match the code; the stream-deck-plugin standards' line on links updated to `openWithSystem`.
+
+## 6c. Fix of the first pull request round's blockers
+
+- [x] 6c.1 (R2-01) In the Clawd action test, wait for `hub.poller.idle()` after each frame's tick, so that a request per frame would count; see it fail against a `ClawdAction` that asks the hub at each frame, then pass against the real one.
+- [x] 6c.2 (R2-02) In `actions.test.ts`, write a failing test («No app takes the link»): with «App instalada» and a system opener that rejects, a «Tareas» press shows the alert mark and opens nothing in the browser. Then make `openWithSystem` reject on failure, `Hub.open` pass the failure on, and `StatusAction.open` log it and show the alert (D5). Verify it passes.
+- [x] 6c.3 Say in the stream-deck-plugin standards' testing section and in `actions.test.ts`'s header that the system opener is a fake too.
+- [x] 6c.4 Run `pnpm --filter stream-deck-plugin test` and `typecheck`; re-verify with `/opsx:verify`, and commit the group with `/ka:commit`.
+
+  - 6c.1: with a `fetch` to the status route added to `ClawdAction.view`, the test fails («5 requests in a second»); with the real action it passes. 6c.2: the test failed (no alert) before `StatusAction.open` caught the opener's failure; `Hub`'s default opener no longer swallows it. 78 tests pass, typecheck clean, `ka docs-check` clean. `/opsx:verify` again: «No app takes the link» has its test, D5 matches the code.
 
 ## 7. Run tests, typecheck and lint
 <!-- ka-step: 4 -->

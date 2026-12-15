@@ -47,7 +47,7 @@ export class Hub {
 
   constructor(opts: { openUrl?: (url: string) => Promise<void>; openWithSystem?: (url: string) => Promise<void>; onError?: (err: unknown) => void } = {}) {
     this.openUrl = opts.openUrl ?? ((url) => streamDeck.system.openUrl(url));
-    this.openApp = opts.openWithSystem ?? ((url) => openWithSystem(url).catch((err: unknown) => void streamDeck.logger.error(`No se pudo abrir ${url}: ${(err as Error).message}`)));
+    this.openApp = opts.openWithSystem ?? openWithSystem;
     this.onError = opts.onError ?? ((err) => streamDeck.logger.error(`No se pudo dibujar una tecla: ${(err as Error).message}`));
     this.poller = new Poller((view) => this.changed(view));
   }
@@ -75,7 +75,8 @@ export class Hub {
   /**
    * Opens a panel link (`#/…`): on the hub's address with the default browser, which hands it to
    * the installed app when it captures links; or, with «Abrir en» set to the app, as a web+twb
-   * link the operating system opens, which hands it to the app that registered the protocol.
+   * link the operating system opens, which hands it to the app that registered the protocol. It
+   * rejects when the operating system could not open the link.
    */
   open(link: string): Promise<void> {
     return this.inApp ? this.openApp(protocolLink(link)) : this.openUrl(`${this.poller.hubUrl}/${link}`);

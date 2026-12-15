@@ -11,7 +11,7 @@ import { Hub } from './hub.js';
 import { FRAME_MS } from './keys.js';
 
 // The actions with a real hub and poller against a loopback stand-in of the hub; only the
-// Stream Deck key and the browser are fakes.
+// Stream Deck key, the browser and the operating system's opener are fakes.
 
 function pane(id: number, state: StatusPaneState): StatusPane {
   return { host: 'dev-box', hostName: 'dev-box', space: 'shop', spaceNum: 1, window: `@${id}`, windowIndex: id, windowName: `w${id}`, pane: `%${id}`, paneIndex: 0, state, link: `#/h/dev-box/w/${id}/p/${id}` };
@@ -43,11 +43,15 @@ function key(id = 'key-1') {
   return k;
 }
 
-async function setUp<A extends StatusAction>(make: (hub: Hub) => A, configured = true, openIn?: string) {
+async function setUp<A extends StatusAction>(make: (hub: Hub) => A, configured = true, openIn?: string, systemFails = false) {
   /** What the default browser opened (the SDK's openUrl), and what the operating system was asked to open. */
   const opened: string[] = [];
   const system: string[] = [];
-  const hub = new Hub({ openUrl: async (url) => void opened.push(url), openWithSystem: async (url) => void system.push(url) });
+  const openWithSystem = async (url: string) => {
+    system.push(url);
+    if (systemFails) throw new Error('No application knows how to open the URL');
+  };
+  const hub = new Hub({ openUrl: async (url) => void opened.push(url), openWithSystem });
   const action = make(hub);
   const k = key();
   const ev = { action: k, payload: { settings: {} } } as never;
@@ -177,6 +181,19 @@ test('changing «Abrir en» alone keeps the keys showing the status', async () =
   }
 });
 
+test('with «App instalada» and no app for the link, a press shows the alert', async () => {
+  status = withPanes([]);
+  const { action, ev, opened, system, k } = await setUp((h) => new TasksAction(h), true, 'app', true);
+  try {
+    await action.onKeyDown(ev);
+    assert.deepEqual(system, ['web+twb://panel/#/tasks']);
+    assert.deepEqual(opened, []);
+    assert.equal(k.alerts, 1);
+  } finally {
+    action.onWillDisappear(ev);
+  }
+});
+
 test('an unknown «Abrir en» opens the hub in the browser', async () => {
   status = withPanes([]);
   const { action, ev, opened, system } = await setUp((h) => new TasksAction(h), true, 'elsewhere');
@@ -196,17 +213,21 @@ test('a Clawd key animates while it is on screen, asks the hub nothing more, and
     const { hub, action, ev, k } = await setUp((h) => new ClawdAction(h));
     const drawn = k.images.length;
     const asked = requests;
-    mock.timers.tick(FRAME_MS);
+    // One frame at a time, each request answered before the next frame: a single tick moves the
+    // mocked clock to its end before the timers run, and unanswered requests would pile into one.
+    const frame = async () => {
+      mock.timers.tick(FRAME_MS);
+      await hub.poller.idle();
+    };
+    await frame();
     assert.equal(k.images.length, drawn + 1);
     assert.notEqual(k.images.at(-1), k.images.at(-2));
-    // One frame at a time: a single tick moves the mocked clock to its end before the timers run.
-    for (let i = 0; i < 3; i++) mock.timers.tick(FRAME_MS);
-    await hub.poller.idle();
+    for (let i = 0; i < 3; i++) await frame();
     assert.ok(k.images.length >= drawn + 3);
     assert.ok(requests - asked <= 1, `${requests - asked} requests in a second`);
     action.onWillDisappear(ev);
     const left = k.images.length;
-    for (let i = 0; i < 8; i++) mock.timers.tick(FRAME_MS);
+    for (let i = 0; i < 8; i++) await frame();
     assert.equal(k.images.length, left);
   } finally {
     mock.timers.reset();
