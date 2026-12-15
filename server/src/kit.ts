@@ -259,7 +259,7 @@ const LOWER_REPO = REPO.toLowerCase();
 
 /**
  * Script that takes off a machine what the kit put there: its block in ~/.tmux.conf, its hooks
- * and status line in Claude Code's settings.json, the links of kits before 1.22, its config
+ * and status line in Claude Code's settings.json, the links of kits before 1.22, the twb extension's helper in each browser, its config
  * and the clone (the hub's key goes after: removeKeyScript). A file in shared dotfiles (a link,
  * or in a linked folder) stays as it is, and then so does the clone if that file still needs
  * it: the other machines that share it keep working. Every such thing is a LEFT= line.
@@ -320,6 +320,14 @@ elif [ -f "$s" ] && grep -q 'tmux-window-title' "$s"; then
   left "$s: sin jq no se pueden quitar los hooks del kit"
   keep="$s"
 fi
+
+# El ayudante de la extensión de twb, en cada navegador Chromium (install.sh --browser-extension).
+if [ "$(uname -s)" = Darwin ]; then b="$HOME/Library/Application Support"; set -- "$b/Google/Chrome" "$b/Chromium" "$b/BraveSoftware/Brave-Browser" "$b/Microsoft Edge"
+else b="${'${XDG_CONFIG_HOME:-$HOME/.config}'}"; set -- "$b/google-chrome" "$b/chromium" "$b/BraveSoftware/Brave-Browser" "$b/microsoft-edge"; fi
+for b in "$@"; do
+  h="$b/NativeMessagingHosts/tmux_web_bridge.host.json"
+  [ -f "$h" ] && rm -f "$h" && echo "Quitado el ayudante de la extensión de twb de $b"
+done
 
 rm -rf "$conf" "${'${XDG_DATA_HOME:-$HOME/.local/share}'}/tmux-web-bridge" && echo "Quitada la configuración del kit ($conf)"
 

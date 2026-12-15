@@ -1,7 +1,7 @@
 // The extension's API in twb (/api/ext/*) is typed in shared/types.ts.
-import type { ExtLaunchTarget, ExtTargets, TaskOrigin, TaskRequest } from '../../shared/types';
+import type { ExtLaunchTarget, ExtTargets, LocalRevealRequest, TaskOrigin, TaskRequest } from '../../shared/types';
 
-export type { BoardTask, BranchList, ExtHostTargets, ExtLaunchTarget, ExtTargets, GitHubIssue, TaskAddResult, TaskOrigin, TaskRequest, TrelloCard as CardInfo } from '../../shared/types';
+export type { BoardTask, BranchList, ExtHostTargets, ExtLaunchTarget, ExtTargets, ExtToPanel, GitHubIssue, LocalHelperRequest, LocalRevealRequest, LocalRevealResult, PanelToExt, TaskAddResult, TaskOrigin, TaskRequest, TrelloCard as CardInfo } from '../../shared/types';
 
 // ---------------------------------------------------------------- the extension's own
 
@@ -56,7 +56,7 @@ export interface LaunchContext {
   worktree: boolean;
 }
 
-/** From the content script to the service worker. */
+/** From the content scripts (and the options page) to the service worker. */
 export type Request =
   | { type: 'context'; source: Source }
   /** A task on the item, to the queue or run now; answers a TaskAddResult. */
@@ -67,6 +67,10 @@ export type Request =
   /** A newer version waiting on disk (the kit downloaded it), or null. */
   | { type: 'update' }
   /** Its card in chrome://extensions, where it reloads. */
-  | { type: 'openExtensions' };
+  | { type: 'openExtensions' }
+  /** Whether the native messaging helper answers here: a LocalRevealResult (from the panel's pages and the options). */
+  | { type: 'helper' }
+  /** «Abrir carpeta» on this computer, through the helper: a LocalRevealResult (from the panel's pages only). */
+  | { type: 'reveal'; req: LocalRevealRequest };
 
 export type Reply<T> = { ok: true; data: T } | { ok: false; error: string; setup?: boolean };

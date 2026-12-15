@@ -294,12 +294,27 @@ Un vídeo o un sonido de la carpeta que la página muestre se reproduce y se pue
 ### «Abrir carpeta» enseña el fichero en su máquina
 <!-- capability: file-viewer; requirement: abrir-carpeta-shows-the-file-in-its-machine-s-file-manager -->
 
-El visor tiene un botón «Abrir carpeta», junto a «Abrir aparte» (o «Descargar» en un fichero que no es de texto), en todos los dispositivos y con cualquier tipo de fichero. Abre el explorador de archivos de la máquina donde está el fichero, no el del dispositivo desde el que lo miras: en un Mac, Finder con la carpeta del fichero y el fichero seleccionado; en Linux, su carpeta en la sesión gráfica de esa máquina. Pulsarlo desde el móvil abre Finder en el Mac, no en el móvil. Cuando se abre, el panel avisa con «Carpeta abierta en <máquina>».
+El visor tiene un botón «Abrir carpeta», junto a «Abrir aparte» (o «Descargar» en un fichero que no es de texto), en todos los dispositivos y con cualquier tipo de fichero. Si el navegador no tiene la extensión de twb con su ayudante, abre el explorador de archivos de la máquina donde está el fichero, no el del dispositivo desde el que lo miras: en un Mac, Finder con la carpeta del fichero y el fichero seleccionado; en Linux, su carpeta en la sesión gráfica de esa máquina. Pulsarlo desde el móvil abre Finder en el Mac, no en el móvil, y lo mismo pasa con la extensión en un ordenador cuyo kit aún no ha instalado su ayudante. Cuando se abre, el panel avisa con «Carpeta abierta en <máquina>».
 
 ### «Abrir carpeta» dice por qué no ha podido
 <!-- capability: file-viewer; requirement: abrir-carpeta-says-why-it-could-not-open -->
 
 Si el explorador no se puede abrir, no se abre nada y el panel muestra un aviso de error con el motivo. Una máquina Linux sin sesión gráfica, como un servidor, responde que no tiene una sesión gráfica donde abrir la carpeta. Un fichero borrado desde que se abrió en el visor da «No existe en <máquina>».
+
+### «Abrir carpeta» en el ordenador desde el que usas el panel
+<!-- capability: file-viewer; requirement: abrir-carpeta-opens-on-the-panel-s-computer-through-the-extension -->
+
+Con la extensión de twb en el navegador y su ayudante instalado, «Abrir carpeta» abre la carpeta del fichero en el ordenador que tienes delante, no en la máquina del fichero, donde no se abre nada. Así, un fichero de Dropbox que Claude ha escrito en un servidor Linux se abre en el Finder del Mac desde el que miras el panel, con el fichero seleccionado; en un escritorio Linux, en su explorador de archivos. El aviso dice que la carpeta se ha abierto en este ordenador y lo nombra.
+
+### El ordenador del panel busca el fichero bajo su propio home
+<!-- capability: file-viewer; requirement: the-panel-s-computer-finds-the-file-under-its-own-home -->
+
+Un fichero que está bajo el home de su máquina se busca en el mismo sitio bajo el home del ordenador del panel: `/home/ana/Dropbox/notas/plan.md` de un servidor Linux se busca en `/Users/ana/Dropbox/notas/plan.md` del Mac. Un fichero fuera del home, como `/srv/datos/informe.pdf`, se busca en la misma ruta.
+
+### «Abrir carpeta» avisa si el fichero no está en este ordenador
+<!-- capability: file-viewer; requirement: abrir-carpeta-on-the-panel-s-computer-says-when-the-file-is-not-there -->
+
+Si el ordenador del panel no tiene el fichero donde lo busca, el panel muestra un error con esa ruta que dice que no está en este ordenador, y no se abre nada en ninguna máquina. Si el fichero sí puede estar pero el ordenador no deja mirarlo, el error dice que falta permiso, no que no está: en macOS, cuando la privacidad del sistema no deja al navegador entrar en una carpeta como Documentos, dice que el acceso se da en Ajustes del Sistema › Privacidad y seguridad › Archivos y carpetas.
 
 ### La API del hub solo responde al panel
 <!-- capability: file-viewer; requirement: the-hub-s-api-answers-only-the-panel -->
@@ -1159,6 +1174,21 @@ En ⚙️ Ajustes › Extensión se eligen las máquinas que reciben la extensi�
 <!-- capability: browser-extension; requirement: a-machine-with-the-trello-extension-moves-to-the-renamed-one -->
 
 Una máquina que tenía la extensión de Trello activada pasa a la extensión de twb en su primera actualización del kit: la descarga en la carpeta nueva, deja la antigua donde estaba y avisa una vez de que en Chrome hay que quitar la de antes, cargar la carpeta nueva y volver a poner sus opciones. El panel conserva esas máquinas como activadas, sin tener que volver a elegirlas.
+
+### El kit instala el ayudante de la extensión
+<!-- capability: browser-extension; requirement: the-kit-installs-the-extension-s-helper -->
+
+En una máquina con la extensión activada en ⚙️ Ajustes › Extensión, el kit instala también el ayudante que deja a la extensión abrir carpetas en ese ordenador. Lo registra en cada navegador Chromium que tiene un perfil en ella (Chrome, Chromium, Brave o Edge), solo para la extensión de twb. Una actualización sin nada nuevo no lo reescribe. Al desactivar la extensión para esa máquina, o al desinstalar su kit, el ayudante desaparece de todos sus navegadores.
+
+### La extensión solo abre carpetas para el panel
+<!-- capability: browser-extension; requirement: the-extension-serves-abrir-carpeta-only-to-the-panel -->
+
+La extensión le dice al panel, en el navegador donde está cargada, si su ayudante contesta, y solo pasa al ayudante las peticiones de «Abrir carpeta» que llegan de páginas del panel cuya dirección tiene en sus opciones. Una página de cualquier otra web no recibe respuesta y no abre nada.
+
+### Las opciones dicen si las carpetas se abren en este ordenador
+<!-- capability: browser-extension; requirement: the-options-page-says-whether-the-helper-answers -->
+
+Las opciones de la extensión dicen dónde abre «Abrir carpeta»: en este ordenador, cuando el ayudante contesta, o en la máquina del fichero, cuando no. En ese caso explican que, para abrirlas aquí, hay que activar la extensión para esta máquina en ⚙️ Ajustes › Extensión, con el kit al día.
 
 ## Ruta de estado
 

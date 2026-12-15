@@ -50,7 +50,8 @@ ORIGIN="$T/github/SantiagoSchez/tmux-web-bridge.git"
 # está en una carpeta de Dropbox (el clon local fallaba a veces con objetos que no existían).
 git clone -q --no-local --bare "$REPO" "$ORIGIN"
 git clone -q "$ORIGIN" "$T/work"
-(cd "$REPO" && git ls-files -m -o --exclude-standard) | while read -r f; do
+# Los cambiados, los nuevos sin seguimiento y los nuevos ya añadidos al índice.
+(cd "$REPO" && { git ls-files -m -o --exclude-standard; git diff --cached --name-only --diff-filter=d; } | sort -u) | while read -r f; do
     [ -f "$REPO/$f" ] || continue
     mkdir -p "$T/work/$(dirname "$f")"
     cp "$REPO/$f" "$T/work/$f"
@@ -59,7 +60,8 @@ echo "$NEW" > "$T/work/VERSION"
 git -C "$T/work" add -A
 git -C "$T/work" commit -qm "Release $NEW (prueba)"
 git -C "$T/work" tag "v$NEW"
-git -C "$T/work" push -q origin HEAD:refs/heads/master "v$NEW"
+# Con +: el master del origen falso es el del repo, que puede ir por delante de esta rama.
+git -C "$T/work" push -q origin +HEAD:refs/heads/master "v$NEW"
 
 # ------------------------------------------------------------ máquina: kit en la release anterior
 KIT="$HOME/tmux-web-bridge"
@@ -97,6 +99,7 @@ const [what, arg] = process.argv.slice(2);
 try {
   if (what === 'extension') {
     const r = await setBrowserExtension(host, arg === 'on');
+    if (r.changes) console.log(r.changes);
     console.log('OK ' + (r.dir ?? '-'));
   } else if (what === 'uninstall' || what === 'install') {
     const r = what === 'install' ? await installKit(host, arg, 'https://twb.example.invalid', 'TOKEN-PRUEBA') : await uninstallKit(host, 'ssh-ed25519 $KEY_BLOB');
@@ -123,6 +126,22 @@ printf '{ "manifest_version": 3, "name": "twb", "version": "%s" }\n' "$NEW" > "$
 export TWB_RELEASES_URL="file://$T/releases"
 EXT="$HOME/.local/share/tmux-web-bridge/browser-extension"
 EXT_CONF="$HOME/.config/tmux-web-bridge/browser-extension"
+# Los navegadores de la máquina: Chrome y Brave tienen perfil; Chromium y Edge, no.
+if [ "$(uname -s)" = Darwin ]; then
+    BROWSERS="$HOME/Library/Application Support"
+    CHROME="$BROWSERS/Google/Chrome" BRAVE="$BROWSERS/BraveSoftware/Brave-Browser" CHROMIUM="$BROWSERS/Chromium" EDGE="$BROWSERS/Microsoft Edge"
+else
+    CHROME="$HOME/.config/google-chrome" BRAVE="$HOME/.config/BraveSoftware/Brave-Browser" CHROMIUM="$HOME/.config/chromium" EDGE="$HOME/.config/microsoft-edge"
+fi
+HOST_JSON="NativeMessagingHosts/tmux_web_bridge.host.json"
+# Dónde está registrado el ayudante, de los cuatro navegadores.
+helper_in() {
+    local b out=""
+    for b in "$CHROME:chrome" "$BRAVE:brave" "$CHROMIUM:chromium" "$EDGE:edge"; do
+        [ -f "${b%:*}/$HOST_JSON" ] && out="$out ${b##*:}"
+    done
+    echo "[${out# }]"
+}
 # La carpeta y el fichero de la extensión cuando se llamaba extensión de Trello.
 OLD_EXT="$HOME/.local/share/tmux-web-bridge/trello-extension"
 OLD_EXT_CONF="$HOME/.config/tmux-web-bridge/trello-extension"
@@ -190,12 +209,22 @@ expect "…tampoco al reinstalar" "$(allow_rules)" '^\["Bash\(ls:\*\)"\]$'
 
 # ------------------------------------------------------------ extensión de twb
 expect "Sin activarla, no se descarga" "[$(ls "$EXT" 2>/dev/null)]" '^\[\]$'
+mkdir -p "$CHROME/Default" "$BRAVE/Default"
+expect "Sin activarla, el ayudante no se registra" "$(helper_in)" '^\[\]$'
 expect "Activarla devuelve su carpeta" "$(run extension on)" "^OK $EXT\$"
 expect "…con la extensión de la release del kit" "$(jq -r .version "$EXT/manifest.json")" "^$NEW\$"
 expect "…y se recuerda" "$(cat "$EXT_CONF")" "^$EXT\$"
+expect "…y registra el ayudante en los navegadores con perfil, y solo en ellos" "$(helper_in)" '^\[chrome brave\]$'
+expect "…sin crear las carpetas de los otros" "[$(ls -d "$CHROMIUM" "$EDGE" 2>/dev/null)]" '^\[\]$'
+expect "…con su nombre y el script del clon" "$(jq -r '"\(.name) \(.type) \(.path)"' "$CHROME/$HOST_JSON")" "^tmux_web_bridge\.host stdio $KIT/host-kit/twb-native-host\.sh\$"
+expect "…y solo para la extensión de twb" "$(jq -c .allowed_origins "$BRAVE/$HOST_JSON")" '^\["chrome-extension://ocdijganloemmhainajlhcphepggaihd/"\]$'
+expect "…y lo dice una vez por navegador" "$(grep -c 'Ayudante de la extensión de twb registrado' "$T/driver.log")" "^2\$"
+helper_before="$(cat "$CHROME/$HOST_JSON" "$BRAVE/$HOST_JSON")"
 rm -rf "$EXT"
 expect "Una actualización con ella activada la vuelve a poner, y dice dónde" "$(run update-ext "$NEW")" "^OK $NEW $EXT\$"
 expect "…en su carpeta" "$(jq -r .version "$EXT/manifest.json" 2>/dev/null)" "^$NEW\$"
+expect "…y deja el ayudante como estaba" "$([ "$helper_before" = "$(cat "$CHROME/$HOST_JSON" "$BRAVE/$HOST_JSON")" ] && echo igual)" "^igual\$"
+expect "…sin decir nada de él" "$(grep -c 'Ayudante de la extensión de twb registrado' "$T/driver.log")" "^2\$"
 rm -rf "$EXT"
 git -C "$KIT" -c core.hooksPath=/dev/null checkout -q "$OLD" && git -C "$KIT" checkout -q "v$NEW"
 expect "El hook de git (git checkout a mano) también, porque se recuerda" "$(jq -r .version "$EXT/manifest.json" 2>/dev/null)" "^$NEW\$"
@@ -206,6 +235,7 @@ expect "…y avisa de que no pudo descargarla" "$(grep -c 'Aviso: no se pudo des
 mv "$T/releases/aparte" "$T/releases/v$NEW"
 expect "Desactivarla" "$(run extension off)" "^OK -\$"
 expect "…deja de recordarse" "[$(cat "$EXT_CONF" 2>/dev/null)]" '^\[\]$'
+expect "…y quita el ayudante de los navegadores" "$(helper_in)" '^\[\]$'
 
 # ------------------------------------------------------------ de la extensión de Trello a la de twb
 # Lo que deja un kit de antes con la extensión de Trello activada: su fichero y su carpeta.
@@ -217,6 +247,7 @@ expect "Una máquina con la de Trello activada la tiene activada tras actualizar
 expect "…con la extensión de la release del kit" "$(jq -r .version "$EXT/manifest.json" 2>/dev/null)" "^$NEW\$"
 expect "…se recuerda con el nombre nuevo" "$(cat "$EXT_CONF" 2>/dev/null)" "^$EXT\$"
 expect "…y no con el de antes" "[$(cat "$OLD_EXT_CONF" 2>/dev/null)]" '^\[\]$'
+expect "…y con el ayudante registrado" "$(helper_in)" '^\[chrome brave\]$'
 expect "…deja la carpeta de antes" "$(jq -r .version "$OLD_EXT/manifest.json" 2>/dev/null)" "^0\.0\.1\$"
 expect "…y dice que se cargue la nueva en Chrome y se vuelvan a poner sus opciones" "$(grep -c "ahora es la extensión de twb, en $EXT\..*vuelve a poner sus opciones" "$T/driver.log")" "^1\$"
 run update-ext "$NEW" >/dev/null
@@ -229,6 +260,7 @@ expect "…ni el clon" "[$(ls -d "$KIT" 2>/dev/null)]" '^\[\]$'
 expect "…ni el bloque de ~/.tmux.conf" "$(grep -c 'tmux-web-bridge' "$HOME/.tmux.conf" || true)" "^0\$"
 expect "…ni los hooks de Claude" "$(grep -c 'tmux-web-bridge' "$HOME/.claude/settings.json" || true)" "^0\$"
 expect "…y tus reglas de permisos se quedan como estaban" "$(jq -c '.permissions' "$HOME/.claude/settings.json")" '^\{"allow":\["Bash\(ls:\*\)"\]\}$'
+expect "…ni el ayudante en los navegadores" "$(helper_in)" '^\[\]$'
 expect "…ni la configuración" "[$(ls -d "$HOME/.config/tmux-web-bridge" 2>/dev/null)]" '^\[\]$'
 expect "…ni la clave del hub, y las demás se quedan" "$(cat "$HOME/.ssh/authorized_keys")" '^ssh-ed25519 AAAAotra yo$'
 expect "El tmux en marcha deja el kit: prefix x vuelve a ser el de tmux" "$(tmux -L twbkit list-keys -T prefix x)" 'confirm-before -p "kill-pane #P\? \(y/n\)" kill-pane'

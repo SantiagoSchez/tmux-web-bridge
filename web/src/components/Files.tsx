@@ -5,6 +5,7 @@ import { newFileName, textForm } from '../../../shared/files-edit';
 import type { Editor } from '../codemirror';
 import { fileType, isHtml } from '../../../shared/file-types';
 import { api } from '../api';
+import { localFolders, revealHere } from '../localFolder';
 import { dialog, drawerOpen, hosts, scratchpadsOpen, toast } from '../state';
 import { openWindow, route } from '../router';
 import { fold } from '../../../shared/text';
@@ -419,7 +420,7 @@ export function FileView({ tabKey, tab, screen }: { tabKey: string; tab: Tab; sc
           Abrir aparte
         </a>
       )}
-      <RevealButton origin={origin} path={screen.path} />
+      <RevealButton origin={origin} path={screen.path} abs={abs} />
       {known && !f.error && (
         <button class="btn btn-danger-quiet" onClick={trash}>
           Borrar
@@ -455,25 +456,38 @@ export function FileView({ tabKey, tab, screen }: { tabKey: string; tab: Tab; sc
   );
 }
 
-/** «Abrir carpeta»: the hub opens the file's folder in the file manager of the machine that holds it. */
-function RevealButton({ origin, path }: { origin: FileOrigin; path: string }) {
+/**
+ * «Abrir carpeta»: on this computer when the twb extension's helper answers here
+ * (localFolders), with the file's whole path and its machine's home; otherwise the hub opens
+ * the file's folder in the file manager of the machine that holds it. `abs` is the file's
+ * whole path once the hub said it, else the path as typed.
+ */
+function RevealButton({ origin, path, abs }: { origin: FileOrigin; path: string; abs: string }) {
   const [busy, setBusy] = useState(false);
+  const here = localFolders.value;
   const reveal = () => {
     setBusy(true);
-    const body: FileRef = { host: origin.host, window: origin.window, pane: origin.pane, path };
-    const machine = hosts.value.find((h) => h.id === origin.host)?.name ?? origin.host;
-    api('/api/files/reveal', body)
-      .then(
-        () => toast(`Carpeta abierta en ${machine}`),
-        (err: Error) => toast(err.message, 'error'),
-      )
-      .finally(() => setBusy(false));
+    const host = hosts.value.find((h) => h.id === origin.host);
+    const done = here !== null ? revealOnThisComputer(origin, path, abs, host?.home) : revealOnItsMachine(origin, path, host?.name ?? origin.host);
+    done.then((text) => toast(text), (err: Error) => toast(err.message, 'error')).finally(() => setBusy(false));
   };
   return (
     <button class="btn" disabled={busy} onClick={reveal}>
       Abrir carpeta
     </button>
   );
+}
+
+async function revealOnItsMachine(origin: FileOrigin, path: string, machine: string): Promise<string> {
+  const body: FileRef = { host: origin.host, window: origin.window, pane: origin.pane, path };
+  await api('/api/files/reveal', body);
+  return `Carpeta abierta en ${machine}`;
+}
+
+async function revealOnThisComputer(origin: FileOrigin, path: string, abs: string, home: string | undefined): Promise<string> {
+  const whole = abs.startsWith('/') ? abs : (await probeFile(origin, path)).path;
+  const { machine } = await revealHere(home ? { path: whole, home } : { path: whole });
+  return machine ? `Carpeta abierta en este ordenador (${machine})` : 'Carpeta abierta en este ordenador';
 }
 
 // ---------------------------------------------------------------- changed files

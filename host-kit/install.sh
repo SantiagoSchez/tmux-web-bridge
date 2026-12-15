@@ -34,7 +34,11 @@
 #                   ~/.local/share/tmux-web-bridge/browser-extension (para «Cargar descomprimida» en
 #                   Chrome) y la pone al día en cada actualización; se recuerda en
 #                   ~/.config/tmux-web-bridge/browser-extension. Lo activa el panel (Ajustes › Extensión)
-#   --no-browser-extension  deja de ponerla al día (la carpeta se queda)
+#                   Con ella, también registra en cada navegador Chromium con perfil (Chrome,
+#                   Chromium, Brave, Edge) el ayudante de «Abrir carpeta» en este ordenador:
+#                   <navegador>/NativeMessagingHosts/tmux_web_bridge.host.json, que llama a
+#                   host-kit/twb-native-host.sh del clon
+#   --no-browser-extension  deja de ponerla al día (la carpeta se queda) y quita el ayudante
 #   --check         solo comprueba la conexión con el servidor central
 #   --quiet         solo cuenta lo que cambia (lo usan los hooks de git)
 #
@@ -148,7 +152,7 @@ case "$KIT" in *[\"\$\`\\]*) die "La ruta del kit tiene caracteres que no admite
 case "$KIT" in "$HOME"/*) KIT_REF="\$HOME/${KIT#"$HOME"/}" ;; *) KIT_REF="$KIT" ;; esac
 
 # ------------------------------------------------------------ scripts
-chmod +x "$KIT/tmux-window-title.sh" "$KIT/tmux-spaces.sh" "$KIT/statusline.sh"
+chmod +x "$KIT/tmux-window-title.sh" "$KIT/tmux-spaces.sh" "$KIT/statusline.sh" "$KIT/twb-native-host.sh"
 unlink_old "$HOME/.scripts/tmux-window-title.sh"
 unlink_old "$HOME/.scripts/tmux-spaces.sh"
 
@@ -320,6 +324,40 @@ if [ -f "$EXT_FILE" ]; then
         rm -rf "$tmp"
     fi
 fi
+
+# ------------------------------------------------------------ ayudante de la extensión de twb
+# «Abrir carpeta» en el ordenador donde se usa el panel: con la extensión activada, el
+# manifiesto de native messaging de twb-native-host.sh (en el clon) va a cada navegador
+# Chromium con perfil en esta máquina, solo para la extensión de twb (su id sale de la clave
+# de su manifest.json). Con ella desactivada, se quita. El navegador pide una ruta absoluta.
+HELPER_NAME="tmux_web_bridge.host"
+EXT_ID="ocdijganloemmhainajlhcphepggaihd"
+if [ "$(uname -s)" = Darwin ]; then
+    BROWSERS_BASE="$HOME/Library/Application Support"
+    BROWSER_DIRS=("$BROWSERS_BASE/Google/Chrome" "$BROWSERS_BASE/Chromium" "$BROWSERS_BASE/BraveSoftware/Brave-Browser" "$BROWSERS_BASE/Microsoft Edge")
+else
+    BROWSERS_BASE="${XDG_CONFIG_HOME:-$HOME/.config}"
+    BROWSER_DIRS=("$BROWSERS_BASE/google-chrome" "$BROWSERS_BASE/chromium" "$BROWSERS_BASE/BraveSoftware/Brave-Browser" "$BROWSERS_BASE/microsoft-edge")
+fi
+for browser in "${BROWSER_DIRS[@]}"; do
+    host_json="$browser/NativeMessagingHosts/$HELPER_NAME.json"
+    if [ -f "$EXT_FILE" ] && [ -d "$browser" ]; then
+        tmp="$(mktemp)"
+        jq -n --arg name "$HELPER_NAME" --arg path "$KIT/twb-native-host.sh" --arg origin "chrome-extension://$EXT_ID/" \
+            '{name: $name, description: "twb: abre en este ordenador las carpetas de «Abrir carpeta»", path: $path, type: "stdio", allowed_origins: [$origin]}' > "$tmp"
+        if [ -f "$host_json" ] && [ "$(jq -S . "$tmp")" = "$(jq -S . "$host_json" 2>/dev/null)" ]; then
+            same "Ayudante de la extensión de twb al día en $browser"
+        else
+            mkdir -p "$(dirname "$host_json")"
+            cat "$tmp" > "$host_json"
+            say "Ayudante de la extensión de twb registrado en $browser"
+        fi
+        rm -f "$tmp"
+    elif [ -f "$host_json" ]; then
+        rm -f "$host_json"
+        say "Ayudante de la extensión de twb quitado de $browser"
+    fi
+done
 
 # ------------------------------------------------------------ hooks de git
 # Tras un pull (merge, o rebase con pull.rebase) o un checkout de la release, este script

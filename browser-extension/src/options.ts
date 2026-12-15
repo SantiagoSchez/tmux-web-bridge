@@ -1,6 +1,6 @@
 import { normalizeHubUrl } from './logic';
 import { hubPattern, loadSettings, saveSettings } from './settings';
-import type { Settings } from './types';
+import type { LocalRevealResult, Reply, Settings } from './types';
 
 const FIELDS = ['hubUrl', 'hubToken'] as const;
 const input = (id: (typeof FIELDS)[number]) => document.getElementById(id) as HTMLInputElement;
@@ -103,4 +103,12 @@ void chrome.runtime.sendMessage({ type: 'update' }).then((reply: { ok: boolean; 
     `Versión ${version} lista (tienes la ${chrome.runtime.getManifest().version}): recárgala con el botón de su tarjeta en chrome://extensions, o reinicia Chrome.`;
   document.getElementById('update-open')!.addEventListener('click', () => void chrome.runtime.sendMessage({ type: 'openExtensions' }));
   (document.getElementById('update') as HTMLElement).hidden = false;
+});
+
+// Whether «Abrir carpeta» of the panel opens folders here: the kit's helper answers or not.
+void chrome.runtime.sendMessage({ type: 'helper' }).then((reply: Reply<LocalRevealResult> | undefined) => {
+  const helper = reply?.ok ? reply.data : null;
+  (document.getElementById('helper') as HTMLElement).textContent = helper?.ok
+    ? `✓ «Abrir carpeta» del panel abre las carpetas en este ordenador (${helper.machine}).`
+    : '«Abrir carpeta» del panel abre las carpetas en la máquina del fichero. Para abrirlas en este ordenador, activa la extensión para esta máquina en ⚙️ Ajustes › Extensión del panel, con el kit al día, y recarga el panel.';
 });

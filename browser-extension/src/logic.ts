@@ -6,13 +6,15 @@ import type { CardInfo, GitHubIssue, LaunchItem, PlaceMemory } from './types';
 
 // What the dialog, the panel and the hub share lives in shared/: the folders and the comment
 // in launch.ts, a task's origin and what adding it says in board.ts, Trello's template and
-// Doing list in trello.ts, GitHub's in github.ts, and the worktree names in worktree.ts.
+// Doing list in trello.ts, GitHub's in github.ts, the worktree names in worktree.ts, and the
+// messages of «Abrir carpeta» on this computer in local-folder.ts.
 // This extension bundles them.
 export { addedNotices, type AddedNotice } from '../../shared/board';
 export { commentText, folderGroups, folderKey, folderTarget, spaceName, type Destination, type DestinationGroup } from '../../shared/launch';
 export { DEFAULT_TEMPLATE, findDoingList, renderTemplate } from '../../shared/trello';
 export { DEFAULT_GITHUB_TEMPLATE, issueFromPath, parseIssueRef, renderIssueTemplate } from '../../shared/github';
 export { itemWorktreeName, pickBase, worktreeNameProblem, worktreeWindowName } from '../../shared/worktree';
+export { isPanelToExt, localRevealResult } from '../../shared/local-folder';
 
 /** The panel's address as the extension keeps it: http(s), origin and path, no trailing slash. */
 export function normalizeHubUrl(value: string): string {

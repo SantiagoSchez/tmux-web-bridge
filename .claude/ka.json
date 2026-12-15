@@ -57,9 +57,9 @@
     },
     {
       "name": "host-kit",
-      "paths": ["host-kit/**", "server/src/kit.ts", "scripts/test-kit-update.sh", "scripts/test-window-title.sh", "scripts/test-spaces.sh", "scripts/test-statusline.sh"],
+      "paths": ["host-kit/**", "server/src/kit.ts", "scripts/test-kit-update.sh", "scripts/test-window-title.sh", "scripts/test-spaces.sh", "scripts/test-statusline.sh", "scripts/test-native-host.sh"],
       "standards": "docs/dev-standards/host-kit-standards.md",
-      "commands": { "test": "scripts/test-kit-update.sh && scripts/test-window-title.sh && scripts/test-spaces.sh && scripts/test-statusline.sh" }
+      "commands": { "test": "scripts/test-kit-update.sh && scripts/test-window-title.sh && scripts/test-spaces.sh && scripts/test-statusline.sh && scripts/test-native-host.sh" }
     }
   ],
   "changelog": {
