@@ -1,5 +1,5 @@
 import { signal } from '@preact/signals';
-import { climbTree } from '../../shared/file-tree';
+import { climbTree, type FolderRead } from '../../shared/file-tree';
 import { childPath } from '../../shared/folders';
 import type { DirListing } from '../../shared/types';
 import { api } from './api';
@@ -11,9 +11,6 @@ import { folderOf, type FileOrigin } from './windowTabs';
 // project (machine and pane folder), the folder above it that its tree shows, if the owner went
 // up with «..». Kept in memory only, so going back to a project shows it as it was left without
 // reading it again; folder contents go stale, so nothing of it is stored on the device.
-
-/** One folder of a project: read (its listing), being read for the first time, or its error. */
-export type FolderRead = { listing: DirListing } | { loading: true } | { error: string };
 
 export interface ProjectTreeState {
   /** The folders unfolded, relative to the project folder. */
@@ -105,10 +102,7 @@ export function climbProject(p: TreeProject, parent: string, name: string | null
   const up: TreeProject = { ...p, root: parent };
   if (name) {
     const key = projectKey(up);
-    // A read on its way answers under the folder it leaves, never here: the new tree reads it again.
-    const { unfolded, folders } = treeOf(p);
-    const known = Object.fromEntries(Object.entries(folders).filter(([, read]) => !('loading' in read)));
-    projectTrees.value = { ...projectTrees.value, [key]: climbTree({ unfolded, folders: known }, name, projectTrees.value[key]) };
+    projectTrees.value = { ...projectTrees.value, [key]: climbTree(treeOf(p), name, projectTrees.value[key]) };
     reveal = { key, rel: name };
   }
   const chain = name && p.chain !== null ? (p.chain ? `${name}/${p.chain}` : name) : null;

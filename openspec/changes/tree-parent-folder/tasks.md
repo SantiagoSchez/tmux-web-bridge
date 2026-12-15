@@ -39,6 +39,14 @@
   - Deleted: a window whose folder was deleted shows its error and «..», which shows `worktrees`; a pane left in a deleted folder (`… (deleted)`) adds no row above.
 - [x] 4b.5 Commit the group with `/ka:commit` once `pnpm --filter server test` and `pnpm --filter web typecheck` pass.
 
+## 4c. Fix of the first pull request review round
+
+- [x] 4c.1 Write the failing tests in `server/src/file-tree.test.ts` (design D2): a parent's own listing that lacks the child's name is dropped while one that holds it stays; a child's read on its way is not carried. Verify they fail.
+- [x] 4c.2 Move `FolderRead` to `shared/file-tree.ts`, type `climbTree` with it, and make it drop the child's reads on their way and a parent's own listing without `name`; `climbProject` no longer filters. Verify `pnpm --filter server test` passes, each new test fails when its clause is broken, and `pnpm --filter web typecheck` passes.
+- [x] 4c.3 Check by hand against the isolated hub the scenario «Going up into a folder shown before, from a folder made since», and that «..» from a folder shown before still keeps what it kept.
+  - A window in `~/worktrees/repo/feature-1` went up to `~/worktrees/repo`; `feature-2` was made afterwards and its window went up: the tree listed `feature-1` (still unfolded with `a.md`, its kept read) and `feature-2` unfolded with `b.md`.
+- [x] 4c.4 Commit the group with `/ka:commit` once `pnpm --filter server test` and `pnpm --filter web typecheck` pass.
+
 ## 5. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
 

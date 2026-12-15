@@ -106,6 +106,12 @@ The tree SHALL show a «..» row above the first entry of the folder shown, exce
 - **WHEN** the owner taps «..»
 - **THEN** the tree shows `~/projects` with `shop/src` unfolded, and the contents of `shop/src` show under it once they arrive
 
+#### Scenario: Going up into a folder shown before, from a folder made since
+
+- **GIVEN** the tree of a window in `~/worktrees/repo/feature-1` gone up to `~/worktrees/repo`, and the folder `~/worktrees/repo/feature-2` made on the machine afterwards
+- **WHEN** the owner taps «..» in the tree of a window in `~/worktrees/repo/feature-2`
+- **THEN** the tree shows `~/worktrees/repo` listing `feature-1` and `feature-2`, with `feature-2` unfolded and in view
+
 #### Scenario: A folder that no longer exists
 
 - **GIVEN** a window whose pane is in `~/projects/shop/.claude/worktrees/old`, deleted on the machine, and the tree showing the error that says so

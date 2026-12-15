@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { changesTree, climbTree, listingRows, type ChangesNode } from '../../shared/file-tree.js';
+import { changesTree, climbTree, listingRows, type ChangesNode, type FolderRead } from '../../shared/file-tree.js';
 import type { GitChange } from '../../shared/types.js';
 
 // ---------------------------------------------------------------- a folder of the project tree
@@ -122,11 +122,14 @@ test('a kept name the folder does not hold adds no row', () => {
 
 // ---------------------------------------------------------------- going up in the project tree
 
+/** A folder read, holding the folders `dirs`. */
+const read = (path: string, dirs: string[] = []): FolderRead => ({ listing: { path, parent: null, dirs, files: [] } });
+
 test('going up shows the folder it came from unfolded, with what was unfolded and read inside it', () => {
-  const child = { unfolded: ['src', 'src/components'], folders: { '': 'shop', src: 'shop/src', 'src/components': 'shop/src/components' } };
+  const child = { unfolded: ['src', 'src/components'], folders: { '': read('~/shop', ['src']), src: read('~/shop/src', ['components']), 'src/components': read('~/shop/src/components') } };
   assert.deepEqual(climbTree(child, 'shop', undefined), {
     unfolded: ['shop', 'shop/src', 'shop/src/components'],
-    folders: { shop: 'shop', 'shop/src': 'shop/src', 'shop/src/components': 'shop/src/components' },
+    folders: { shop: child.folders[''], 'shop/src': child.folders.src, 'shop/src/components': child.folders['src/components'] },
     scroll: 0,
   });
 });
@@ -134,15 +137,32 @@ test('going up shows the folder it came from unfolded, with what was unfolded an
 test('a parent shown before keeps its other folders and its scroll, and the child\'s reads replace what it kept of the child', () => {
   const parent = {
     unfolded: ['blog', 'shop', 'shop/old', 'shopping'],
-    folders: { '': 'projects', blog: 'blog', shop: 'shop then', 'shop/old': 'old', shopping: 'shopping' },
+    folders: { '': read('~/projects', ['blog', 'shop', 'shopping']), blog: read('~/projects/blog'), shop: read('~/projects/shop', ['old']), 'shop/old': read('~/projects/shop/old'), shopping: read('~/projects/shopping') },
     scroll: 120,
   };
-  const child = { unfolded: ['src'], folders: { '': 'shop now', src: 'src' } };
+  const child = { unfolded: ['src'], folders: { '': read('~/projects/shop', ['src']), src: read('~/projects/shop/src') } };
   assert.deepEqual(climbTree(child, 'shop', parent), {
     unfolded: ['blog', 'shopping', 'shop', 'shop/src'],
-    folders: { '': 'projects', blog: 'blog', shopping: 'shopping', shop: 'shop now', 'shop/src': 'src' },
+    folders: { '': parent.folders[''], blog: parent.folders.blog, shopping: parent.folders.shopping, shop: child.folders[''], 'shop/src': child.folders.src },
     scroll: 120,
   });
+});
+
+test('a parent shown before whose listing lacks the folder it came from reads its folder again', () => {
+  const parent = { unfolded: ['feature-1'], folders: { '': read('~/repo', ['feature-1']), 'feature-1': read('~/repo/feature-1') }, scroll: 40 };
+  const child = { unfolded: [], folders: { '': read('~/repo/feature-2') } };
+  const up = climbTree(child, 'feature-2', parent);
+  assert.equal('' in up.folders, false);
+  assert.deepEqual(up.folders['feature-1'], parent.folders['feature-1']);
+  assert.deepEqual(up.unfolded, ['feature-1', 'feature-2']);
+});
+
+test('a read still on its way is not carried up: the tree above reads that folder again', () => {
+  const child: { unfolded: string[]; folders: Record<string, FolderRead> } = { unfolded: ['src'], folders: { '': read('~/shop', ['src']), src: { loading: true } } };
+  const up = climbTree(child, 'shop', undefined);
+  assert.deepEqual(up.unfolded, ['shop', 'shop/src']);
+  assert.equal('shop/src' in up.folders, false);
+  assert.deepEqual(up.folders.shop, child.folders['']);
 });
 
 test('a child with nothing unfolded nor read shows only itself unfolded, to be read', () => {
