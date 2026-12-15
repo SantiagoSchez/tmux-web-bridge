@@ -28,9 +28,10 @@
 
 ## 4. «Todas» on the limits key
 
-- [ ] 4.1 In `choices.test.ts` and `keys.test.ts`, write failing tests (D2): «Every account offered» (the limits key's picker lists «Todas», value `*`, first), «Two accounts in turn» (the account at `now` 0, 5 000 and 10 000 ms), «An account added while rotating», «No account» («Sin cuentas»), the title ignored with «Todas», and an older hub without `accounts` keeping «—»; see each fail.
-- [ ] 4.2 Implement them: `LimitsAction.choices` prepends «Todas»; `limitsView(view, settings, title, now)` with `ROTATE_MS`; the action passes `Date.now()`. Verify the tests pass.
-- [ ] 4.3 Run `pnpm --filter stream-deck-plugin test` and `typecheck`; commit the group with `/ka:commit`.
+- [x] 4.1 In `choices.test.ts` and `keys.test.ts`, write failing tests (D2): «Every account offered» (the limits key's picker lists «Todas», value `*`, first), «Two accounts in turn» (the account at `now` 0, 5 000 and 10 000 ms), «An account added while rotating», «No account» («Sin cuentas»), the title ignored with «Todas», and an older hub without `accounts` keeping «—»; see each fail.
+- [x] 4.2 Implement them: `LimitsAction.choices` prepends «Todas»; `limitsView(view, settings, title, now)` with `ROTATE_MS`; the action passes `Date.now()`. Verify the tests pass.
+  - Three tests in `keys.test.ts` and one in `choices.test.ts`, seen failing (the module had no `ALL_ACCOUNTS`) before the code. The picker's list is the pure `limitsAccountChoices` of `choices.ts`, which `LimitsAction.choices` returns; it does not mark a saved «Todas» as gone.
+- [x] 4.3 Run `pnpm --filter stream-deck-plugin test` and `typecheck`; commit the group with `/ka:commit`.
 
 ## 5. The Clawd key
 

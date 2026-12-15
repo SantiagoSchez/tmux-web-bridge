@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { HubStatus, StatusMachine, StatusPane, StatusPaneState } from '../../shared/types.js';
-import { claudeView, COLORS, keyText, limitsView, machineView, tasksView, waitingPanes, type KeyView } from './keys.js';
+import { ALL_ACCOUNTS, claudeView, COLORS, keyText, limitsView, machineView, ROTATE_MS, tasksView, waitingPanes, type KeyView } from './keys.js';
 import type { PollView } from './poll.js';
 
 let seq = 0;
@@ -103,6 +103,29 @@ test("an older hub's answer, without accounts, shows a dash for both uses", () =
 test('an account the hub no longer keeps says so, and a key with none chosen asks for one', () => {
   assert.equal(keyText(limitsView(limitsStatus, { account: 'gone' })), 'Sin cuenta');
   assert.equal(keyText(limitsView(limitsStatus, {})), 'Elige una cuenta');
+});
+
+test('«Todas» shows each account in turn, in the hub\'s order, and the first again after the last', () => {
+  const at = (now: number) => keyText(limitsView(limitsStatus, { account: ALL_ACCOUNTS }, undefined, now));
+  assert.equal(at(0), 'work 5 h 83 % Sem 41 %');
+  assert.equal(at(ROTATE_MS - 1), 'work 5 h 83 % Sem 41 %');
+  assert.equal(at(ROTATE_MS), 'personal 5 h — Sem 65 %');
+  assert.equal(at(2 * ROTATE_MS), 'work 5 h 83 % Sem 41 %');
+});
+
+test('«Todas» takes in an account the hub adds while it rotates', () => {
+  const one = ok({ accounts: [{ id: 'w', alias: 'work' }] });
+  assert.equal(keyText(limitsView(one, { account: ALL_ACCOUNTS }, undefined, ROTATE_MS)), 'work 5 h — Sem —');
+  const two = ok({ accounts: [{ id: 'w', alias: 'work' }, { id: 'p', alias: 'personal' }] });
+  assert.equal(keyText(limitsView(two, { account: ALL_ACCOUNTS }, undefined, ROTATE_MS)), 'personal 5 h — Sem —');
+});
+
+test('«Todas» keeps the alias whatever the title, says when there is no account, and an older hub shows dashes', () => {
+  assert.equal(keyText(limitsView(limitsStatus, { account: ALL_ACCOUNTS }, 'Cuentas', 0)), 'work 5 h 83 % Sem 41 %');
+  assert.equal(keyText(limitsView(ok({ accounts: [] }), { account: ALL_ACCOUNTS }, undefined, 0)), 'Sin cuentas');
+  const older = ok();
+  Reflect.deleteProperty(older.status, 'accounts');
+  assert.equal(keyText(limitsView(older, { account: ALL_ACCOUNTS }, undefined, 0)), 'Límites 5 h — Sem —');
 });
 
 // Máquina

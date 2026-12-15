@@ -110,21 +110,32 @@ export function tasksView(view: PollView, title?: string): KeyView {
 // Límites de Claude
 
 export interface LimitsSettings {
-  /** The account's id. */
+  /** The account's id, or ALL_ACCOUNTS. */
   account?: string;
 }
+
+/** The account value «Todas»: every account in turn. An account id is `accountUuid:organizationUuid`, never this. */
+export const ALL_ACCOUNTS = '*';
+/** How long «Todas» shows each account. */
+export const ROTATE_MS = 5_000;
 
 function limitLine(label: string, l: StatusLimit | undefined): KeyLine {
   if (!l) return line(`${label} —`, 'medium', COLORS.dim);
   return line(`${label} ${l.pct} %`, 'medium', COLORS[limitLevel(l.pct)]);
 }
 
-export function limitsView(view: PollView, s: LimitsSettings, title?: string): KeyView {
+export function limitsView(view: PollView, s: LimitsSettings, title?: string, now = 0): KeyView {
   if (view.kind !== 'ok') return noStatus(view)!;
   if (!s.account) return rest(line('Elige una cuenta', 'small', COLORS.dim));
   // A hub older than the plugin gives no accounts: their use is unknown, not gone.
   const accounts = view.status.accounts;
   if (!accounts) return rest(line('Límites', 'small', COLORS.dim), limitLine('5 h', undefined), limitLine('Sem', undefined));
+  if (s.account === ALL_ACCOUNTS) {
+    // The turn comes from the clock, so the key needs no timer of its own: it is redrawn at each answer.
+    const acc = accounts[Math.floor(now / ROTATE_MS) % accounts.length];
+    if (!acc) return rest(line('Sin cuentas', 'small', COLORS.dim));
+    return rest(line(acc.alias, 'small', COLORS.dim), limitLine('5 h', acc.fiveHour), limitLine('Sem', acc.sevenDay));
+  }
   const acc = accounts.find((a) => a.id === s.account);
   if (!acc) return rest(line('Sin cuenta', 'small', COLORS.high));
   return rest(line(ownTitle(title) ?? acc.alias, 'small', COLORS.dim), limitLine('5 h', acc.fiveHour), limitLine('Sem', acc.sevenDay));

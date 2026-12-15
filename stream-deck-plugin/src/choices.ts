@@ -1,3 +1,4 @@
+import { ALL_ACCOUNTS } from './keys.js';
 import type { PluginStatus } from './poll.js';
 
 // What the property inspector's pickers offer, from the hub's latest answer. Pure: the actions
@@ -29,4 +30,9 @@ export function spaceChoices(status: PluginStatus | undefined, host: string | un
 export function accountChoices(status: PluginStatus | undefined, saved: string | undefined): Choice[] {
   const items = (status?.accounts ?? []).map((a) => ({ label: a.alias, value: a.id }));
   return withSaved(items, saved, status !== undefined);
+}
+
+/** The limits key's accounts: «Todas» first, which is never a gone account. */
+export function limitsAccountChoices(status: PluginStatus | undefined, saved: string | undefined): Choice[] {
+  return [{ label: 'Todas', value: ALL_ACCOUNTS }, ...accountChoices(status, saved === ALL_ACCOUNTS ? undefined : saved)];
 }
