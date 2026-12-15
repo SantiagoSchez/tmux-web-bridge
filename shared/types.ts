@@ -1038,6 +1038,34 @@ export interface FileRef {
   path: string;
 }
 
+// ---------------------------------------------------------------- «Abrir carpeta» on the panel's computer
+
+/**
+ * What the twb extension asks its native messaging helper (host-kit/twb-native-host.sh), on
+ * the computer the panel's browser runs on: `ping`, whether it answers; `reveal`, open the
+ * folder that holds `path` (a file's whole path on its machine) there, looking it up under the
+ * local home when it is under `home`, its machine's home.
+ */
+export type LocalHelperRequest = { type: 'ping' } | ({ type: 'reveal' } & LocalRevealRequest);
+
+/** A file to show in the file manager of the panel's computer: its whole path and its machine's home, when known. */
+export interface LocalRevealRequest {
+  path: string;
+  home?: string;
+}
+
+/** The helper's answer: the computer's name, or a Spanish sentence saying why nothing opened. */
+export type LocalRevealResult = { ok: true; machine: string } | { ok: false; error: string };
+
+/** What the panel posts on its own page to the extension's content script (window.postMessage). */
+export type PanelToExt = { twb: 'panel'; type: 'hello' } | ({ twb: 'panel'; type: 'reveal'; id: string } & LocalRevealRequest);
+
+/**
+ * What the extension's content script posts back to the panel: `ready`, whether its helper
+ * answers (and the computer's name); `revealed`, the result of the reveal `id`.
+ */
+export type ExtToPanel = { twb: 'ext'; type: 'ready'; reveal: boolean; machine?: string } | { twb: 'ext'; type: 'revealed'; id: string; result: LocalRevealResult };
+
 /**
  * The body of `POST /api/files/save`: a file's new text, written only while the file is still
  * the `version` its tab read (the `X-File-Version` of `GET /api/files`, a SHA-256); null
