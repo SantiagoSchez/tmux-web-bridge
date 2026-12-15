@@ -78,19 +78,20 @@
 - [x] 11.2 Run `/ka:adversarial-review open-folder-on-panel-machine`: it applies because the change has a spec delta. Record its round with `ka review-rounds record <file> --source pre-pr`, ask its QUESTION findings, and fix its CRITICAL and REQUIRED findings through the artifacts, `/opsx:apply`, `/opsx:verify` and `/ka:commit`
   - at 2ffba65: round recorded with `--source pre-pr`; no blocker of its own; question R1-01 answered by the owner (the Mac has a `~/Dropbox` link; a denied access must say so), escalated and fixed in 1cab2a3 (tasks 4.5 to 4.7), re-verified with `/opsx:verify`; suggestion R1-02 waits for the evaluator
 - [x] 11.3 Open the pull request with `/ka:commit --pr`
-- [ ] 11.4 Run `/ka:review-pr` in rounds as the bounded review loop says; tick only once `ka review-rounds gate` passes and the pending suggestions have gone through `ka-evaluator`
+- [x] 11.4 Run `/ka:review-pr` in rounds as the bounded review loop says; tick only once `ka review-rounds gate` passes and the pending suggestions have gone through `ka-evaluator`
+  - round 1 (full) on 23dfead: no blocker, R1-01 resolved; `ka review-rounds gate` passed; R1-02 scored 5 by `ka-evaluator` and listed in the final review comment of PR #202; R1-03 (nitpick) dropped
 
 ## 12. Update the feature catalogue
 <!-- ka-step: 7 -->
 
-- [ ] 12.1 Run `/ka:update-features open-folder-on-panel-machine`
-- [ ] 12.2 Run `ka features-check --strict` and see it exit 0
-- [ ] 12.3 Commit the catalogue with `/ka:commit`
+- [x] 12.1 Run `/ka:update-features open-folder-on-panel-machine`
+- [x] 12.2 Run `ka features-check --strict` and see it exit 0
+- [x] 12.3 Commit the catalogue with `/ka:commit`
 
 ## 13. Green E2E pipeline run
 <!-- ka-step: 8 -->
 
-- [ ] 13.1 The project has no E2E suite: this step does not apply (the flow is checked in a browser in task 8.1)
+- [x] 13.1 The project has no E2E suite: this step does not apply (the flow is checked in a browser in task 8.1)
 
 ## 14. Human review
 <!-- ka-step: 9 -->

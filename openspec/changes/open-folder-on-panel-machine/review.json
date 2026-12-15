@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "pr": null,
+  "pr": 202,
   "budget": {
     "maxRounds": 3,
     "extensions": [],
@@ -22,6 +22,22 @@
         "question": 1,
         "nitpick": 1
       }
+    },
+    {
+      "n": 2,
+      "budgetRound": 1,
+      "mode": "full",
+      "sha": "23dfead90caa631887aa947ade9687700404b1b9",
+      "counted": true,
+      "source": "review-pr",
+      "at": "2026-12-15T17:34:49.251Z",
+      "counts": {
+        "critical": 0,
+        "required": 0,
+        "suggestion": 1,
+        "question": 0,
+        "nitpick": 1
+      }
     }
   ],
   "findings": [
@@ -36,8 +52,8 @@
       "origin": "introduced",
       "round": 1,
       "sha": "2ffba6582c8a30d7b2b7793e466b33e3141b43ba",
-      "state": "open",
-      "fixedIn": null,
+      "state": "fixed",
+      "fixedIn": 2,
       "reopened": 0,
       "reason": "The owner's Mac has a ~/Dropbox link, so the relative path works; but when macOS privacy settings deny the browser access to the file's folder, the helper must say permission is missing instead of «no está en este ordenador»",
       "score": null,
@@ -59,8 +75,8 @@
       "fixedIn": null,
       "reopened": 0,
       "reason": null,
-      "score": null,
-      "scoreReason": null,
+      "score": 5,
+      "scoreReason": "The reviewer is right: options.ts:110-113 shows the same 'turn the extension on in Ajustes' text for every non-ok answer, so a registered helper that fails (for example a missing jq) is reported with the wrong advice and its real error is hidden. But this only affects the owner's diagnostic page, and the fix is about one line: compare the error with NO_HELPER, otherwise show it. That is worth a mention in the final comment, not its own work item.",
       "followUp": null
     },
     {
@@ -69,12 +85,12 @@
       "id": "R1-03",
       "severity": "NITPICK",
       "path": "server/src/kit.ts",
-      "symbol": null,
+      "symbol": "uninstallScript",
       "title": "The uninstallScript docstring line is no longer wrapped like the rest of the comment",
       "origin": "introduced",
       "round": 1,
       "sha": "2ffba6582c8a30d7b2b7793e466b33e3141b43ba",
-      "state": "open",
+      "state": "dropped",
       "fixedIn": null,
       "reopened": 0,
       "reason": null,
