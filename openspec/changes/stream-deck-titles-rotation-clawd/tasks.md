@@ -81,9 +81,10 @@
 
 - [x] 9.1 Run `/opsx:verify` and fix what it reports through the artifacts.
   - No critical issue: the 12 open tasks are steps 6 to 10. Every scenario of the `stream-deck-plugin` delta has a test (`keys.test.ts`, `svg.test.ts`, `choices.test.ts`, `actions.test.ts`); «Placing a Clawd key» rests on the manifest, checked by `streamdeck validate`. Of `app-launch`, `launchHash` and the round trip through `protocolLink` are tested, and «The app is closed» and «A web+twb link that names no place» were checked in a browser; «The app is already open» (the launch queue of an open window) is left for the Mac at step 9. Two drifts in the design fixed: D3 named the frame count `FRAMES` (it is `CLAWD_FRAMES`), and D5 and task 6.3 named `hub.configure(hubUrl, token, openIn)` (it takes the global settings).
-- [ ] 9.2 Run `/ka:adversarial-review stream-deck-titles-rotation-clawd`: it applies because the change has a spec delta. Record it with `ka review-rounds record <file> --source pre-pr`, ask its QUESTION findings, and fix its blockers through the artifacts, `/opsx:apply`, `/opsx:verify` and `/ka:commit`.
+- [x] 9.2 Run `/ka:adversarial-review stream-deck-titles-rotation-clawd`: it applies because the change has a spec delta. Record it with `ka review-rounds record <file> --source pre-pr`, ask its QUESTION findings, and fix its blockers through the artifacts, `/opsx:apply`, `/opsx:verify` and `/ka:commit`.
   - Round on 0032e47, recorded with `--source pre-pr`; no QUESTION. Two REQUIRED: «App instalada» handed the `web+twb:` link to `streamDeck.system.openUrl()`, which the SDK documents as not supporting custom schemes; a titled «Claude esperando» key with a pane waiting drew the window name below the key (baseline 149 of 144). Fixed through the artifacts (D1, D5, the scenarios «A title on the Claude key», «The title after another page» and «Opening in the installed app», group 6b). Its two suggestions wait for the evaluator.
-- [ ] 9.3 Open the pull request with `/ka:commit --pr`.
+- [x] 9.3 Open the pull request with `/ka:commit --pr`.
+  - PR #194: https://github.com/SantiagoSchez/tmux-web-bridge/pull/194
 - [ ] 9.4 Run `/ka:review-pr` in rounds as the bounded review loop says, until `ka review-rounds gate` passes and the pending suggestions have gone through `ka-evaluator`.
 
 ## 10. Feature catalogue
