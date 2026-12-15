@@ -183,7 +183,8 @@ The owner asked, after trying the branch, for a shortcut key that opens a folder
 - [x] 10.4 After group 6e, run `/ka:update-features stream-deck-titles-rotation-clawd` again (the `stream-deck-plugin` requirements modified and added, the `status-api` requirement added, after 6f), then `ka features-check --strict`, and commit with `/ka:commit`.
   - Rewritten: «Las máquinas y sus Claude» (status-api: the machine's link), «Cuatro teclas en la categoría «twb»», «La tecla de Claude» (Clawd, table of moods), «Una tecla de Claude por máquina o por espacio», «La tecla de límites», «Todas las cuentas por turno» (the press), «La tecla de una máquina» (the press), «El título de cada tecla» (anchor renamed to `a-key-leaves-its-label-to-the-owner-s-title`). Removed: «La tecla de Clawd». `ka features-check --strict`: 369 sections in sync, exit 0.
 
-- [ ] 10.5 After group 6g, run `/ka:update-features stream-deck-titles-rotation-clawd` again (the shortcut key, the actions in the category, the status route's folders, the panel's folder link), then `ka features-check --strict`, and commit with `/ka:commit`.
+- [x] 10.5 After group 6g, run `/ka:update-features stream-deck-titles-rotation-clawd` again (the shortcut key, the actions in the category, the status route's folders, the panel's folder link), then `ka features-check --strict`, and commit with `/ka:commit`.
+  - Done before the review of 9.8, so that it reads the catalogue. Written: «Cinco teclas en la categoría «twb»» (rewritten), «Atajo a una carpeta» (new, with a table of its states), «El título de cada tecla» (the shortcut's line), «Las carpetas de cada máquina» (new, status-api), «Un enlace que abre el espacio de una carpeta» (new, app-launch). `ka features-check --strict`: 374 sections in sync.
 
 ## 11. E2E pipeline
 <!-- ka-step: 8 -->
