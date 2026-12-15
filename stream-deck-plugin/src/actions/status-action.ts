@@ -24,7 +24,11 @@ export function text(s: Settings, key: string): string | undefined {
 // and answers the pickers of its property inspector.
 export abstract class StatusAction extends SingletonAction {
   protected readonly settings = new Map<string, Settings>();
-  /** The title the owner typed in the Stream Deck app for each key, drawn in place of its label. */
+  /**
+   * The title the owner typed in the Stream Deck app for each key, drawn in place of its label. Kept
+   * when the key leaves the screen: it comes back with the same id, and the app need not send the
+   * title again.
+   */
   private readonly titles = new Map<string, string>();
   /** The keys of this action on screen. */
   private readonly keys = new Map<string, Key>();
@@ -61,7 +65,6 @@ export abstract class StatusAction extends SingletonAction {
   override onWillDisappear(ev: WillDisappearEvent): void {
     this.hub.poller.hide(ev.action.id);
     this.settings.delete(ev.action.id);
-    this.titles.delete(ev.action.id);
     this.keys.delete(ev.action.id);
     this.drawn.delete(ev.action.id);
     if (this.ticker && this.keys.size === 0) {

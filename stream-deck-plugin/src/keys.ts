@@ -100,7 +100,9 @@ export function claudeView(view: PollView, s: ClaudeSettings, title?: string): K
   if (!first) return rest(...(label ? [line(label, 'small', COLORS.dim)] : []), line('0', 'large', COLORS.dim));
   const icon = first.state as StateIcon;
   const lines = [line(String(panes.length), 'large', COLORS.ink), line(first.windowName, 'small', COLORS.ink)];
-  return { background: COLORS[icon], icon, lines: label ? [line(label, 'small', COLORS.ink), ...lines] : lines };
+  // The title takes the icon's place: all four do not fit in the key, and its colour still tells the state.
+  if (label) return { background: COLORS[icon], lines: [line(label, 'small', COLORS.ink), ...lines] };
+  return { background: COLORS[icon], icon, lines };
 }
 
 // Tareas

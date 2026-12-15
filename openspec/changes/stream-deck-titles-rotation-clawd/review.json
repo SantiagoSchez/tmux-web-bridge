@@ -1,0 +1,107 @@
+{
+  "version": 1,
+  "pr": null,
+  "budget": {
+    "maxRounds": 3,
+    "extensions": [],
+    "resets": []
+  },
+  "rounds": [
+    {
+      "n": 1,
+      "budgetRound": null,
+      "mode": "full",
+      "sha": "0032e47bc4f8e74d49ea81d900f46f6d7dccecbb",
+      "counted": false,
+      "source": "pre-pr",
+      "at": "2026-12-15T08:42:52.573Z",
+      "counts": {
+        "critical": 0,
+        "required": 2,
+        "suggestion": 2,
+        "question": 0,
+        "nitpick": 0
+      }
+    }
+  ],
+  "findings": [
+    {
+      "id": "R1-01",
+      "severity": "REQUIRED",
+      "path": "stream-deck-plugin/src/hub.ts",
+      "symbol": "Hub.open",
+      "line": 62,
+      "title": "«App instalada» hands a web+twb: link to streamDeck.system.openUrl(), which the SDK documents as not supporting custom URL schemes",
+      "origin": "introduced",
+      "category": "contract",
+      "round": 1,
+      "sha": "0032e47bc4f8e74d49ea81d900f46f6d7dccecbb",
+      "state": "open",
+      "fixedIn": null,
+      "reopened": 0,
+      "reason": null,
+      "score": null,
+      "scoreReason": null,
+      "followUp": null
+    },
+    {
+      "id": "R1-02",
+      "severity": "REQUIRED",
+      "path": "stream-deck-plugin/src/keys.ts",
+      "symbol": "claudeView",
+      "line": 103,
+      "title": "A titled Claude key with a pane waiting draws the window name below the key's bottom edge (baseline 149 on a 144 px key)",
+      "origin": "introduced",
+      "category": "correctness",
+      "round": 1,
+      "sha": "0032e47bc4f8e74d49ea81d900f46f6d7dccecbb",
+      "state": "open",
+      "fixedIn": null,
+      "reopened": 0,
+      "reason": null,
+      "score": null,
+      "scoreReason": null,
+      "followUp": null
+    },
+    {
+      "id": "R1-03",
+      "severity": "SUGGESTION",
+      "path": "stream-deck-plugin/src/actions/limits.ts",
+      "symbol": "LimitsAction.view",
+      "line": 11,
+      "title": "No action-level test shows a «Todas» key's image moving to the next account; passing a fixed time instead of Date.now() would keep every test green",
+      "origin": "introduced",
+      "category": "tests",
+      "round": 1,
+      "sha": "0032e47bc4f8e74d49ea81d900f46f6d7dccecbb",
+      "state": "open",
+      "fixedIn": null,
+      "reopened": 0,
+      "reason": null,
+      "score": null,
+      "scoreReason": null,
+      "followUp": null
+    },
+    {
+      "id": "R1-04",
+      "severity": "SUGGESTION",
+      "path": "openspec/specs/stream-deck-plugin/spec.md",
+      "symbol": null,
+      "line": 97,
+      "title": "Main-spec requirements the change narrows (press opens https://<hub>/…, the machine's name, the account's alias) are not MODIFIED in the delta",
+      "origin": "introduced",
+      "category": "artifacts",
+      "round": 1,
+      "sha": "0032e47bc4f8e74d49ea81d900f46f6d7dccecbb",
+      "state": "open",
+      "fixedIn": null,
+      "reopened": 0,
+      "reason": null,
+      "score": null,
+      "scoreReason": null,
+      "followUp": null
+    }
+  ],
+  "escapes": [],
+  "outcome": null
+}

@@ -44,15 +44,17 @@ function key(id = 'key-1') {
 }
 
 async function setUp<A extends StatusAction>(make: (hub: Hub) => A, configured = true, openIn?: string) {
+  /** What the default browser opened (the SDK's openUrl), and what the operating system was asked to open. */
   const opened: string[] = [];
-  const hub = new Hub({ openUrl: async (url) => void opened.push(url) });
+  const system: string[] = [];
+  const hub = new Hub({ openUrl: async (url) => void opened.push(url), openWithSystem: async (url) => void system.push(url) });
   const action = make(hub);
   const k = key();
   const ev = { action: k, payload: { settings: {} } } as never;
   hub.configure({ hubUrl: configured ? base : '', token: 'tok', openIn });
   action.onWillAppear(ev);
   await hub.poller.idle();
-  return { hub, action, k, ev, opened };
+  return { hub, action, k, ev, opened, system };
 }
 
 async function press(action: StatusAction, ev: never, ms: number) {
@@ -149,11 +151,12 @@ test("the owner's title redraws the key, and an empty one brings back its label"
 
 test('with «Abrir en» set to the installed app, a press opens the web+twb link of the place', async () => {
   status = withPanes([pane(12, 'question')]);
-  const { action, ev, opened } = await setUp((h) => new ClaudeAction(h), true, 'app');
+  const { action, ev, opened, system } = await setUp((h) => new ClaudeAction(h), true, 'app');
   mock.timers.enable({ apis: ['setTimeout'] });
   try {
     await press(action, ev, 100);
-    assert.deepEqual(opened, ['web+twb://panel/#/h/dev-box/w/12/p/12']);
+    assert.deepEqual(system, ['web+twb://panel/#/h/dev-box/w/12/p/12']);
+    assert.deepEqual(opened, []);
   } finally {
     mock.timers.reset();
     action.onWillDisappear(ev);
@@ -162,12 +165,13 @@ test('with «Abrir en» set to the installed app, a press opens the web+twb link
 
 test('changing «Abrir en» alone keeps the keys showing the status', async () => {
   status = withPanes([]);
-  const { hub, action, ev, opened } = await setUp((h) => new TasksAction(h));
+  const { hub, action, ev, opened, system } = await setUp((h) => new TasksAction(h));
   try {
     hub.configure({ hubUrl: base, token: 'tok', openIn: 'app' });
     assert.equal(hub.view.kind, 'ok');
     await action.onKeyDown(ev);
-    assert.deepEqual(opened, ['web+twb://panel/#/tasks']);
+    assert.deepEqual(system, ['web+twb://panel/#/tasks']);
+    assert.deepEqual(opened, []);
   } finally {
     action.onWillDisappear(ev);
   }
@@ -175,10 +179,11 @@ test('changing «Abrir en» alone keeps the keys showing the status', async () =
 
 test('an unknown «Abrir en» opens the hub in the browser', async () => {
   status = withPanes([]);
-  const { action, ev, opened } = await setUp((h) => new TasksAction(h), true, 'elsewhere');
+  const { action, ev, opened, system } = await setUp((h) => new TasksAction(h), true, 'elsewhere');
   try {
     await action.onKeyDown(ev);
     assert.deepEqual(opened, [`${base}/#/tasks`]);
+    assert.deepEqual(system, []);
   } finally {
     action.onWillDisappear(ev);
   }
@@ -214,6 +219,20 @@ test('a press on a Clawd key opens the panel', async () => {
   try {
     await action.onKeyDown(ev);
     assert.deepEqual(opened, [`${base}/#/`]);
+  } finally {
+    action.onWillDisappear(ev);
+  }
+});
+
+test('a key keeps its title after leaving the screen and coming back', async () => {
+  status = withPanes([]);
+  const { hub, action, ev, k } = await setUp((h) => new TasksAction(h));
+  try {
+    await action.onTitleParametersDidChange({ action: k, payload: { title: 'Cola', settings: {}, titleParameters: { showTitle: false } } } as never);
+    action.onWillDisappear(ev);
+    action.onWillAppear(ev);
+    await hub.poller.idle();
+    assert.ok(decodeURIComponent(k.images.at(-1) ?? '').includes('>Cola<'));
   } finally {
     action.onWillDisappear(ev);
   }

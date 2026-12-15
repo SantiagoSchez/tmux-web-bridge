@@ -224,13 +224,15 @@ test("a single account's title replaces its alias", () => {
   assert.equal(keyText(limitsView(limitsStatus, { account: 'w' }, 'Trabajo')), 'Trabajo 5 h 83 % Sem 41 %');
 });
 
-test("the Claude key draws its title above the count, in the key's ink, and the window name below", () => {
+test("the Claude key draws its title above the count, in the key's ink and in place of the state's icon, and the window name below", () => {
   const v = claudeView(ok({ machines: [machine('dev-box', [pane('dev-box', 'shop', 'api', 'question')])] }), {}, 'Shop');
   assert.deepEqual(
     v.lines.map((l) => l.text),
     ['Shop', '1', 'api'],
   );
   assert.equal(v.lines[0]?.color, COLORS.ink);
+  assert.equal(v.background, COLORS.question);
+  assert.equal(v.icon, undefined);
   assert.deepEqual(
     claudeView(ok(), {}, 'Shop').lines.map((l) => l.text),
     ['Shop', '0'],

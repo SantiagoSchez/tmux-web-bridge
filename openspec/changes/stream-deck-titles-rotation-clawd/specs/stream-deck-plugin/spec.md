@@ -38,7 +38,13 @@ When the owner types a title in the Stream Deck app's title field of a key, the 
 
 - **GIVEN** a «Claude esperando» key counting one pane in state question in window «api»
 - **WHEN** the owner types «Shop» in the key's title field
-- **THEN** the key shows «Shop» above the count 1, and «api» below it
+- **THEN** the key shows the question's colour, «Shop» above the count 1 and «api» below it, every line inside the key
+
+#### Scenario: The title after another page
+
+- **GIVEN** a «Máquina» key set to `dev-box` with the title «Server»
+- **WHEN** the owner moves the Stream Deck to another page and back
+- **THEN** the key shows «Server» again
 
 #### Scenario: The title cleared
 
@@ -116,7 +122,7 @@ A «Clawd» key SHALL show Clawd, Claude Code's mascot, animated while the key i
 
 ### Requirement: The keys can open the panel through the web+twb protocol
 
-The plugin's global settings SHALL offer «Abrir en», «Navegador» by default or «App instalada». With «Navegador», a press SHALL open the hub's address and the link with the default browser. With «App instalada», it SHALL open the link as `web+twb://panel/` followed by the link, which the operating system hands to the installed panel app.
+The plugin's global settings SHALL offer «Abrir en», «Navegador» by default or «App instalada». With «Navegador», a press SHALL open the hub's address and the link with the default browser. With «App instalada», it SHALL have the operating system open the link as `web+twb://panel/` followed by the link, so that it reaches the installed panel app whatever browser is the default.
 
 #### Scenario: The default
 
@@ -128,4 +134,4 @@ The plugin's global settings SHALL offer «Abrir en», «Navegador» by default 
 
 - **GIVEN** «Abrir en» set to «App instalada»
 - **WHEN** the owner presses a «Claude esperando» key whose most urgent pane links to `#/h/dev-box/w/3/p/12`
-- **THEN** the plugin opens `web+twb://panel/#/h/dev-box/w/3/p/12`
+- **THEN** the operating system is asked to open `web+twb://panel/#/h/dev-box/w/3/p/12`, not the default browser

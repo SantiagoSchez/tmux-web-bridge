@@ -1,3 +1,4 @@
+import { execFile } from 'node:child_process';
 import streamDeck from '@elgato/streamdeck';
 import { protocolLink } from '../../shared/panel-links.js';
 import type { PluginStatus, PollView } from './poll.js';
@@ -5,6 +6,22 @@ import { Poller } from './poller.js';
 
 // The plugin's one connection to the hub, shared by every action: the poller, the latest status
 // it got, and opening a panel link.
+
+/**
+ * Has the operating system open a link, through the app registered for its scheme: the SDK's
+ * openUrl takes every URL to the default browser, and does not support custom schemes such as
+ * web+twb. Never through a shell: the link carries a pane link the hub gave.
+ */
+export function openWithSystem(url: string): Promise<void> {
+  const windows = process.platform === 'win32';
+  return new Promise((resolve, reject) => {
+    execFile(windows ? 'explorer.exe' : 'open', [url], (err) => {
+      // explorer.exe exits with 1 even when it opened the link: there, only a command that did not run failed.
+      if (err && (!windows || typeof err.code === 'string')) reject(err);
+      else resolve();
+    });
+  });
+}
 
 /** The plugin's global settings, edited from any key's settings page, as the Stream Deck stores them. */
 export interface GlobalSettings {
@@ -25,10 +42,12 @@ export class Hub {
   private readonly listeners: (() => void)[] = [];
 
   private readonly openUrl: (url: string) => Promise<void>;
+  private readonly openApp: (url: string) => Promise<void>;
   private readonly onError: (err: unknown) => void;
 
-  constructor(opts: { openUrl?: (url: string) => Promise<void>; onError?: (err: unknown) => void } = {}) {
+  constructor(opts: { openUrl?: (url: string) => Promise<void>; openWithSystem?: (url: string) => Promise<void>; onError?: (err: unknown) => void } = {}) {
     this.openUrl = opts.openUrl ?? ((url) => streamDeck.system.openUrl(url));
+    this.openApp = opts.openWithSystem ?? ((url) => openWithSystem(url).catch((err: unknown) => void streamDeck.logger.error(`No se pudo abrir ${url}: ${(err as Error).message}`)));
     this.onError = opts.onError ?? ((err) => streamDeck.logger.error(`No se pudo dibujar una tecla: ${(err as Error).message}`));
     this.poller = new Poller((view) => this.changed(view));
   }
@@ -56,10 +75,10 @@ export class Hub {
   /**
    * Opens a panel link (`#/…`): on the hub's address with the default browser, which hands it to
    * the installed app when it captures links; or, with «Abrir en» set to the app, as a web+twb
-   * link, which the operating system hands to the app that registered the protocol.
+   * link the operating system opens, which hands it to the app that registered the protocol.
    */
   open(link: string): Promise<void> {
-    return this.openUrl(this.inApp ? protocolLink(link) : `${this.poller.hubUrl}/${link}`);
+    return this.inApp ? this.openApp(protocolLink(link)) : this.openUrl(`${this.poller.hubUrl}/${link}`);
   }
 
   private changed(view: PollView): void {

@@ -51,6 +51,15 @@
   - `launchHash` (`panel-links.test.ts`): the place of a `web+twb` launch seen failing before the code; a round trip through `protocolLink`, the plugin's builder, added. In a browser, `web/dist` served by `vite preview` (no hub needed for the address): `/?open=web%2Btwb%3A%2F%2Fpanel%2F%23%2Ftasks` shows the «Tareas» board at `/#/tasks`; `web+twb://panel/` and an `open` of another origin leave `/` on the list. The plugin's three `openIn` tests failed before `Hub.configure`; a fourth, «changing «Abrir en» alone keeps the keys showing the status», failed before `Hub.configure` kept the poll for an unchanged address and token (added to D5). The «Abrir en» select is on the five inspector pages, `ui/clawd.html` included.
 - [x] 6.5 Run `pnpm --filter server test`, `pnpm --filter server typecheck`, `pnpm --filter web typecheck`, `pnpm --filter stream-deck-plugin test` and `typecheck`; commit the group with `/ka:commit`.
 
+## 6b. Fix of the adversarial review's blockers
+
+- [x] 6b.1 In `svg.test.ts`, write a failing test (D1): the tallest view of each key fits (a «Claude esperando» key waiting with a title, Clawd calling with a title, a machine key and a limits key with a title): every `<text>` baseline is at most 144 − 8 and every Clawd rectangle is inside the key; see it fail on the Claude key. Then make `claudeView` draw the title in place of the state's icon; verify it passes, and the scenario «A title on the Claude key».
+- [x] 6b.2 In `actions.test.ts`, write a failing test («The title after another page»): a key with the title «Cola» that leaves the screen and comes back, with no new title event, is drawn with «Cola». Then keep the titles across `onWillDisappear` (D1); verify it passes.
+- [x] 6b.3 In `actions.test.ts`, change the «App instalada» tests to inject both openers and check that the press hands `web+twb://panel/…` to the system opener and nothing to `openUrl`, and the browser press the reverse; see them fail. Then add `openWithSystem` to `hub.ts` (D5: `execFile` of `open` on macOS, `explorer.exe` on Windows, no shell, a failure logged) as the `Hub`'s default system opener. Verify they pass and `pnpm --filter stream-deck-plugin package` builds and validates.
+- [x] 6b.4 Run `pnpm --filter stream-deck-plugin test` and `typecheck`; re-verify with `/opsx:verify`, and commit the group with `/ka:commit`.
+
+  - The fit test failed on the Claude key («a line at 149») before its title took the icon's place; it checks Clawd's four calling frames too. The title test failed («Tareas» drawn) before the titles outlived `onWillDisappear`. The opener tests failed (the link went to `openUrl`) before `Hub.open` handed it to `openWithSystem`; that function runs a real process and is tried on the Mac (12.2). `pnpm --filter stream-deck-plugin package` validates; 77 tests pass, typecheck clean. `/opsx:verify` again: the three changed scenarios have their tests, D1 and D5 match the code; the stream-deck-plugin standards' line on links updated to `openWithSystem`.
+
 ## 7. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
 
@@ -73,6 +82,7 @@
 - [x] 9.1 Run `/opsx:verify` and fix what it reports through the artifacts.
   - No critical issue: the 12 open tasks are steps 6 to 10. Every scenario of the `stream-deck-plugin` delta has a test (`keys.test.ts`, `svg.test.ts`, `choices.test.ts`, `actions.test.ts`); «Placing a Clawd key» rests on the manifest, checked by `streamdeck validate`. Of `app-launch`, `launchHash` and the round trip through `protocolLink` are tested, and «The app is closed» and «A web+twb link that names no place» were checked in a browser; «The app is already open» (the launch queue of an open window) is left for the Mac at step 9. Two drifts in the design fixed: D3 named the frame count `FRAMES` (it is `CLAWD_FRAMES`), and D5 and task 6.3 named `hub.configure(hubUrl, token, openIn)` (it takes the global settings).
 - [ ] 9.2 Run `/ka:adversarial-review stream-deck-titles-rotation-clawd`: it applies because the change has a spec delta. Record it with `ka review-rounds record <file> --source pre-pr`, ask its QUESTION findings, and fix its blockers through the artifacts, `/opsx:apply`, `/opsx:verify` and `/ka:commit`.
+  - Round on 0032e47, recorded with `--source pre-pr`; no QUESTION. Two REQUIRED: «App instalada» handed the `web+twb:` link to `streamDeck.system.openUrl()`, which the SDK documents as not supporting custom schemes; a titled «Claude esperando» key with a pane waiting drew the window name below the key (baseline 149 of 144). Fixed through the artifacts (D1, D5, the scenarios «A title on the Claude key», «The title after another page» and «Opening in the installed app», group 6b). Its two suggestions wait for the evaluator.
 - [ ] 9.3 Open the pull request with `/ka:commit --pr`.
 - [ ] 9.4 Run `/ka:review-pr` in rounds as the bounded review loop says, until `ka review-rounds gate` passes and the pending suggestions have gone through `ka-evaluator`.
 
@@ -92,7 +102,7 @@
 <!-- ka-step: 9 -->
 
 - [ ] 12.1 Run the before-human-review action `Deploy the branch on the hub` (`ka scope` says whether it applies).
-- [ ] 12.2 Make the branch's `.streamDeckPlugin` reachable from the owner's computer and list what to try on the Mac: a title on each key and after restarting the Stream Deck app, «Todas» rotating, the Clawd key's three moods, and «Abrir en: App instalada» with the panel app installed with Brave (the permission prompt, the open window taking the link, the app closed).
+- [ ] 12.2 Make the branch's `.streamDeckPlugin` reachable from the owner's computer and list what to try on the Mac: a title on each key, after another page or folder and after restarting the Stream Deck app, «Todas» rotating, the Clawd key's three moods, and «Abrir en: App instalada» with the panel app installed with Brave (the permission prompt, the open window taking the link, the app closed).
 - [ ] 12.3 Ask the owner, with `AskUserQuestion`, who reviews the pull request, naming any before-human-review action that failed; wait for the approval or record that the owner takes it as good.
 
 ## 13. features-check before the archive
