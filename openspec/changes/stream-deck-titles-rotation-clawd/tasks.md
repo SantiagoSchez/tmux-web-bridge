@@ -137,6 +137,11 @@ The owner asked that the hub's address and the token survive a reinstall of the 
 - [x] 6i.3 Run the plugin's tests and typecheck, `pnpm boundaries` and `pnpm --filter stream-deck-plugin package`; commit the group with `/ka:commit`.
   - stream-deck-plugin 101 pass, typecheck clean; `pnpm boundaries` no violations (312 modules); package validated.
 
+## 6j. Fix of the first review round on the third budget
+
+- [x] 6j.1 Fix R9-01: give `startSettings` the discriminated return type of D9 and drop the cast of `plugin.ts`; pass the extra field of `saved-settings.test.ts` through a variable instead of `as never`. Run the plugin's tests and typecheck, and commit with `/ka:commit`.
+  - `SavedSettings` became a type alias: an interface has no index signature, and the SDK's `setGlobalSettings` wants a JSON object (noted in D9). Typecheck clean with no cast left; 101 pass; package validated.
+
 ## 7. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
 

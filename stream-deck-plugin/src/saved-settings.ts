@@ -7,11 +7,12 @@ import type { GlobalSettings } from './hub.js';
 // and the token again. Only what the owner types is kept, readable only by the owner.
 
 /** The global settings the file keeps, each only when set. */
-export interface SavedSettings {
+// A type, not an interface: the SDK's setGlobalSettings takes it as a JSON object.
+export type SavedSettings = {
   hubUrl?: string;
   token?: string;
   openIn?: string;
-}
+};
 
 const FIELDS = ['hubUrl', 'token', 'openIn'] as const;
 
@@ -66,7 +67,7 @@ export function keepSaved(file: string, s: GlobalSettings | SavedSettings): bool
  * a token and the file has one (a reinstall), which the plugin then restores into its global
  * settings; its global settings otherwise, the owner's latest edit.
  */
-export function startSettings(global: GlobalSettings, saved: SavedSettings | null): { settings: GlobalSettings; restore: boolean } {
+export function startSettings(global: GlobalSettings, saved: SavedSettings | null): { settings: SavedSettings; restore: true } | { settings: GlobalSettings; restore: false } {
   const set = (s: GlobalSettings | SavedSettings) => Boolean(toSaved(s).hubUrl || toSaved(s).token);
   if (!set(global) && saved && set(saved)) return { settings: saved, restore: true };
   return { settings: global, restore: false };

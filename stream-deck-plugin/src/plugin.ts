@@ -35,6 +35,5 @@ streamDeck.settings.onDidReceiveGlobalSettings((ev) => configure(ev.settings));
 await streamDeck.connect();
 // A reinstall starts with no global settings: they come back from the file, and into every key's settings page.
 const start = startSettings(await streamDeck.settings.getGlobalSettings(), readSaved(savedFile));
-// Only the file's strings, as its settings type says.
-if (start.restore) await streamDeck.settings.setGlobalSettings({ ...start.settings } as Record<string, string>);
+if (start.restore) await streamDeck.settings.setGlobalSettings(start.settings);
 configure(start.settings);

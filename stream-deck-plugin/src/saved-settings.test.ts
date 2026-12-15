@@ -19,7 +19,8 @@ test("the file lives in the platform's per-user application data folder", () => 
 
 test('the settings are kept and read back, only the hub, the token and «Abrir en»', () => {
   const file = fresh();
-  assert.equal(keepSaved(file, { hubUrl: 'https://twb.example', token: 'tok', openIn: 'app', other: 'x' } as never), true);
+  const withOther = { hubUrl: 'https://twb.example', token: 'tok', openIn: 'app', other: 'x' };
+  assert.equal(keepSaved(file, withOther), true);
   assert.deepEqual(readSaved(file), { hubUrl: 'https://twb.example', token: 'tok', openIn: 'app' });
   assert.deepEqual(JSON.parse(readFileSync(file, 'utf8')), { hubUrl: 'https://twb.example', token: 'tok', openIn: 'app' });
 });
