@@ -44,7 +44,7 @@ Alternative: an animated GIF given to `setImage`. Refused: the app's support for
 
 ### D5. «Abrir en» is a global setting the hub uses to build every link
 
-The global settings gain `openIn`: `'browser'` (the default, also for a missing or unknown value) or `'app'`. Every inspector page shows it as a select under the token. `plugin.ts` passes it to the `Hub` with the address and the token (`hub.configure(hubUrl, token, openIn)`, which configures the poller as before); `Hub.open(link)` opens `<hub>/<link>` for `browser` and `web+twb://panel/<link>` for `app`. The `web+twb://panel/` prefix gives a well-formed URL with an authority, which the operating system's URL handling accepts, and leaves the panel link as its hash.
+The global settings gain `openIn`: `'browser'` (the default, also for a missing or unknown value) or `'app'`. Every inspector page shows it as a select under the token. `plugin.ts` passes it to the `Hub` with the address and the token (`hub.configure(hubUrl, token, openIn)`, which configures the poller as before); `Hub.open(link)` opens `<hub>/<link>` for `browser` and `web+twb://panel/<link>` for `app` (`protocolLink` of `shared/panel-links.ts`, beside `launchHash`, which reads it back). `Hub.configure` hands the poller a new address and token only when one of them changed, so changing «Abrir en» alone does not send the keys back to «Conectando…». The `web+twb://panel/` prefix gives a well-formed URL with an authority, which the operating system's URL handling accepts, and leaves the panel link as its hash.
 
 Alternative: try `web+twb:` and fall back to `https:` when no app takes it. Refused: `openUrl` reports nothing back, so the plugin cannot know the link went nowhere.
 

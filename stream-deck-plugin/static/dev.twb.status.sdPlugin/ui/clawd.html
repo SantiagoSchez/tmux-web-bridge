@@ -15,7 +15,13 @@
   <sdpi-item label="Token">
     <sdpi-password global setting="token"></sdpi-password>
   </sdpi-item>
-  <p class="hint">El token de lectura sale en el panel, en Ajustes › Ruta de estado. Vale para todas las teclas.</p>
+  <sdpi-item label="Abrir en">
+    <sdpi-select global setting="openIn" default="browser">
+      <option value="browser">Navegador</option>
+      <option value="app">App instalada</option>
+    </sdpi-select>
+  </sdpi-item>
+  <p class="hint">El token de lectura sale en el panel, en Ajustes › Ruta de estado. «App instalada» abre el panel en la app que instalaste con Chrome, Edge o Brave. Todo esto vale para todas las teclas.</p>
   <p class="hint">Clawd trabaja si algún Claude está trabajando, te llama si alguno te espera y duerme si no hay nada. Pulsa para abrir el panel.</p>
 </body>
 </html>

@@ -29,18 +29,23 @@ El plugin pregunta al servidor central una vez por segundo, con una sola consult
 1. Descarga `twb-stream-deck-vX.Y.Z.streamDeckPlugin` de la [release de GitHub](https://github.com/SantiagoSchez/tmux-web-bridge/releases/latest) de la misma versión que tu servidor central, en el ordenador que tiene la app de Stream Deck.
 2. Ábrelo con doble clic. La app instala el plugin, o sustituye el que había.
 3. Arrastra una tecla de la categoría **twb** al Stream Deck.
-4. En los ajustes de la tecla, rellena **Hub** con la dirección del panel (`https://…`, la misma que abres en el navegador) y **Token** con un token de ⚙️ **Ajustes › Ruta de estado** del panel, que solo se muestra una vez al generarlo. Se ponen una vez y valen para todas las teclas.
+4. En los ajustes de la tecla, rellena **Hub** con la dirección del panel (`https://…`, la misma que abres en el navegador) y **Token** con un token de ⚙️ **Ajustes › Ruta de estado** del panel, que solo se muestra una vez al generarlo. Se ponen una vez y valen para todas las teclas, igual que **Abrir en** (ver [Que se abra en la app del panel](#que-se-abra-en-la-app-del-panel)).
 
 Para actualizarlo, abre el `.streamDeckPlugin` de la release nueva igual. Los ajustes se conservan.
 
 ## Que se abra en la app del panel
 
-Las teclas abren el enlace con el navegador por defecto. Para que se abra en la app instalada del panel, en la ventana que ya tienes abierta, y no en una pestaña:
+El ajuste **Abrir en** de cualquier tecla decide dónde se abre el panel al pulsar, y vale para todas.
 
-1. Usa Chrome como navegador por defecto e instala el panel como app (en Chrome, el icono de instalar de la barra de direcciones).
-2. En `chrome://apps`, haz clic derecho sobre twb y activa **Abrir enlaces compatibles** (en algunas versiones está en la página de la app, en `chrome://app-settings`).
+**App instalada** abre el panel en la app instalada, en la ventana que ya tienes abierta, sin pestaña nueva, con cualquier navegador por defecto. Sirve si instalaste el panel como app con un navegador basado en Chromium (Chrome, Edge o Brave):
 
-Con eso, Chrome lleva el enlace a la ventana de la app que ya está abierta y el panel salta al sitio sin recargarse. Sin ella, el enlace se abre en una pestaña nueva.
+1. Instala el panel como app desde ese navegador (el icono de instalar de la barra de direcciones). Si ya estaba instalado de una versión anterior y los enlaces no hacen nada, desinstálalo y vuelve a instalarlo: así la app se registra para los enlaces `web+twb:`.
+2. Pon **Abrir en** en **App instalada**.
+3. La primera vez que pulses una tecla, el navegador pregunta si la app puede abrir esos enlaces: permítelo y marca que lo recuerde.
+
+La ventana abierta salta al sitio sin recargarse; si la app está cerrada, se abre en ese sitio. Con la app sin instalar, la tecla no abre nada.
+
+**Navegador**, el valor por defecto, abre la dirección del panel con el navegador por defecto, en una pestaña. Con Chrome, la app instalada se queda con el enlace si en `chrome://apps` haces clic derecho sobre twb y activas **Abrir enlaces compatibles** (en algunas versiones está en `chrome://app-settings`).
 
 ## Desarrollo
 

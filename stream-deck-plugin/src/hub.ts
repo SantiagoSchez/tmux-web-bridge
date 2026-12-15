@@ -1,14 +1,27 @@
 import streamDeck from '@elgato/streamdeck';
+import { protocolLink } from '../../shared/panel-links.js';
 import type { PluginStatus, PollView } from './poll.js';
 import { Poller } from './poller.js';
 
 // The plugin's one connection to the hub, shared by every action: the poller, the latest status
 // it got, and opening a panel link.
 
+/** The plugin's global settings, edited from any key's settings page, as the Stream Deck stores them. */
+export interface GlobalSettings {
+  hubUrl?: unknown;
+  token?: unknown;
+  /** «Abrir en»: 'app' opens links through the web+twb protocol; anything else, the browser. */
+  openIn?: unknown;
+}
+
 export class Hub {
   readonly poller: Poller;
   /** The latest status the hub gave, kept while it cannot be read: the pickers offer its machines. */
   lastStatus: PluginStatus | undefined;
+  /** Open links in the installed panel app, through the web+twb protocol, instead of the browser. */
+  private inApp = false;
+  /** The address and token last given to the poller. */
+  private configured: { hubUrl: string; token: string } | null = null;
   private readonly listeners: (() => void)[] = [];
 
   private readonly openUrl: (url: string) => Promise<void>;
@@ -24,14 +37,29 @@ export class Hub {
     return this.poller.view;
   }
 
+  /** Takes the global settings: the hub's address and token for the poller, and where links open. */
+  configure(s: GlobalSettings): void {
+    this.inApp = s.openIn === 'app';
+    const hubUrl = typeof s.hubUrl === 'string' ? s.hubUrl : '';
+    const token = typeof s.token === 'string' ? s.token : '';
+    // The keys start over only for another hub or token, not when «Abrir en» alone changes.
+    if (hubUrl === this.configured?.hubUrl && token === this.configured.token) return;
+    this.configured = { hubUrl, token };
+    this.poller.configure(hubUrl, token);
+  }
+
   /** Called whenever the keys' view changes. */
   onChange(fn: () => void): void {
     this.listeners.push(fn);
   }
 
-  /** Opens a panel link (`#/…`) on the hub, in the installed app when the browser hands it over. */
+  /**
+   * Opens a panel link (`#/…`): on the hub's address with the default browser, which hands it to
+   * the installed app when it captures links; or, with «Abrir en» set to the app, as a web+twb
+   * link, which the operating system hands to the app that registered the protocol.
+   */
   open(link: string): Promise<void> {
-    return this.openUrl(`${this.poller.hubUrl}/${link}`);
+    return this.openUrl(this.inApp ? protocolLink(link) : `${this.poller.hubUrl}/${link}`);
   }
 
   private changed(view: PollView): void {

@@ -4,18 +4,13 @@ import { ClawdAction } from './actions/clawd.js';
 import { LimitsAction } from './actions/limits.js';
 import { MachineAction } from './actions/machine.js';
 import { TasksAction } from './actions/tasks.js';
-import { Hub } from './hub.js';
+import { Hub, type GlobalSettings } from './hub.js';
 
 // The plugin's entry point: one hub for every action, set from the global settings (the hub's
-// address and the status token, which every key's settings page edits).
-
-interface GlobalSettings {
-  hubUrl?: unknown;
-  token?: unknown;
-}
+// address, the status token and where links open, which every key's settings page edits).
 
 const hub = new Hub();
-const configure = (s: GlobalSettings) => hub.poller.configure(typeof s.hubUrl === 'string' ? s.hubUrl : '', typeof s.token === 'string' ? s.token : '');
+const configure = (s: GlobalSettings): void => hub.configure(s);
 
 streamDeck.actions.registerAction(new ClaudeAction(hub));
 streamDeck.actions.registerAction(new TasksAction(hub));

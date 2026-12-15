@@ -43,13 +43,13 @@ function key(id = 'key-1') {
   return k;
 }
 
-async function setUp<A extends StatusAction>(make: (hub: Hub) => A, configured = true) {
+async function setUp<A extends StatusAction>(make: (hub: Hub) => A, configured = true, openIn?: string) {
   const opened: string[] = [];
   const hub = new Hub({ openUrl: async (url) => void opened.push(url) });
   const action = make(hub);
   const k = key();
   const ev = { action: k, payload: { settings: {} } } as never;
-  hub.poller.configure(configured ? base : '', 'tok');
+  hub.configure({ hubUrl: configured ? base : '', token: 'tok', openIn });
   action.onWillAppear(ev);
   await hub.poller.idle();
   return { hub, action, k, ev, opened };
@@ -147,6 +147,43 @@ test("the owner's title redraws the key, and an empty one brings back its label"
   }
 });
 
+test('with «Abrir en» set to the installed app, a press opens the web+twb link of the place', async () => {
+  status = withPanes([pane(12, 'question')]);
+  const { action, ev, opened } = await setUp((h) => new ClaudeAction(h), true, 'app');
+  mock.timers.enable({ apis: ['setTimeout'] });
+  try {
+    await press(action, ev, 100);
+    assert.deepEqual(opened, ['web+twb://panel/#/h/dev-box/w/12/p/12']);
+  } finally {
+    mock.timers.reset();
+    action.onWillDisappear(ev);
+  }
+});
+
+test('changing «Abrir en» alone keeps the keys showing the status', async () => {
+  status = withPanes([]);
+  const { hub, action, ev, opened } = await setUp((h) => new TasksAction(h));
+  try {
+    hub.configure({ hubUrl: base, token: 'tok', openIn: 'app' });
+    assert.equal(hub.view.kind, 'ok');
+    await action.onKeyDown(ev);
+    assert.deepEqual(opened, ['web+twb://panel/#/tasks']);
+  } finally {
+    action.onWillDisappear(ev);
+  }
+});
+
+test('an unknown «Abrir en» opens the hub in the browser', async () => {
+  status = withPanes([]);
+  const { action, ev, opened } = await setUp((h) => new TasksAction(h), true, 'elsewhere');
+  try {
+    await action.onKeyDown(ev);
+    assert.deepEqual(opened, [`${base}/#/tasks`]);
+  } finally {
+    action.onWillDisappear(ev);
+  }
+});
+
 test('a Clawd key animates while it is on screen, asks the hub nothing more, and stops when it leaves', async () => {
   status = withPanes([pane(1, 'busy')]);
   mock.timers.enable({ apis: ['setInterval', 'Date'], now: 0 });
@@ -192,7 +229,7 @@ test('a key whose drawing throws is reported, and the other keys still redraw', 
   const action = new ClaudeAction(hub);
   const k = key();
   const ev = { action: k, payload: { settings: {} } } as never;
-  hub.poller.configure(base, 'tok');
+  hub.configure({ hubUrl: base, token: 'tok' });
   action.onWillAppear(ev);
   await hub.poller.idle();
   action.onWillDisappear(ev);
