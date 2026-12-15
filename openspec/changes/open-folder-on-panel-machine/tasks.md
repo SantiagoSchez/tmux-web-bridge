@@ -77,7 +77,7 @@
 - [x] 11.1 Run `/opsx:verify` and fix what it reports through the artifacts
 - [x] 11.2 Run `/ka:adversarial-review open-folder-on-panel-machine`: it applies because the change has a spec delta. Record its round with `ka review-rounds record <file> --source pre-pr`, ask its QUESTION findings, and fix its CRITICAL and REQUIRED findings through the artifacts, `/opsx:apply`, `/opsx:verify` and `/ka:commit`
   - at 2ffba65: round recorded with `--source pre-pr`; no blocker of its own; question R1-01 answered by the owner (the Mac has a `~/Dropbox` link; a denied access must say so), escalated and fixed in 1cab2a3 (tasks 4.5 to 4.7), re-verified with `/opsx:verify`; suggestion R1-02 waits for the evaluator
-- [ ] 11.3 Open the pull request with `/ka:commit --pr`
+- [x] 11.3 Open the pull request with `/ka:commit --pr`
 - [ ] 11.4 Run `/ka:review-pr` in rounds as the bounded review loop says; tick only once `ka review-rounds gate` passes and the pending suggestions have gone through `ka-evaluator`
 
 ## 12. Update the feature catalogue
