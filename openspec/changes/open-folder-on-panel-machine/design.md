@@ -58,7 +58,7 @@ Without `ready` (no extension, an older extension, a helper that did not answer)
 ### D2. The panel chooses the place at load, from the helper's answer
 
 - **Context:** the owner chose that a browser with the extension but no working helper behaves as today.
-- **Decision:** `panel.js` pings the helper through the service worker when it starts and again when the panel says `hello`, and posts `ready` with `reveal: true` only when the ping answers. The panel keeps that in a signal (`web/src/localFolder.ts`): `true` sends the press to the extension, anything else to the hub. A press that gets no answer within 10 seconds shows an error; it does not fall back to the hub.
+- **Decision:** `panel.js` pings the helper through the service worker once per page, when it starts, and posts `ready` with that answer then and again each time the panel says `hello` (whichever of the two loads first); `reveal: true` only when the ping answered. The panel keeps that in a signal (`web/src/localFolder.ts`): `true` sends the press to the extension, anything else to the hub. A press that gets no answer within 10 seconds shows an error; it does not fall back to the hub.
 - **Consequences:** the helper's process starts once per panel load for the ping. A helper removed while the panel is open gives an error on the next press, until the panel reloads.
 - **Alternatives:** trying the helper on each press and falling back to the hub on failure, which opens the folder on a machine the owner did not expect.
 

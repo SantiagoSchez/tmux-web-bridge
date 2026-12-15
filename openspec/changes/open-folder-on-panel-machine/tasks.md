@@ -36,12 +36,12 @@
 
 ## 6. The extension links the panel and the helper
 
-- [ ] 6.1 Add `nativeMessaging` and `scripting` to `browser-extension/static/manifest.json` and `panel` to the entries of `browser-extension/scripts/build.mjs`; verify `pnpm --filter browser-extension build` leaves `dist/panel.js` and a manifest with both permissions
-- [ ] 6.2 Write `browser-extension/src/panel.ts`: it answers only messages from its own `window` and origin that `isPanelToExt` accepts, pings the helper through the service worker at start and on `hello`, posts `ready` only when the helper answers, and passes `reveal` on with its `id` (design D1, D2)
-- [ ] 6.3 In `browser-extension/src/background.ts`, add the `helper` and `reveal` requests to `Request` (`src/types.ts`) and `handle()`, calling `chrome.runtime.sendNativeMessage('tmux_web_bridge.host', …)` and narrowing its answer with `localRevealResult`; refuse a `reveal` whose `sender.origin` is not the saved hub's origin; register `panel.js` for `hubPattern(hubUrl)` on `onInstalled` and when the saved settings change, and unregister it without the hub's permission (design D1)
-- [ ] 6.4 In `browser-extension/src/options.ts` (and `static/options.html`), add the line that says whether the helper answers, with the text of the spec «The options page says whether the helper answers»; re-export the guards from `src/logic.ts`
-- [ ] 6.5 Update `browser-extension/README.md` («Instalación», «Cómo funciona», the reload for the new permissions) and the «Stack», «Conventions» and «Common workflows» of `docs/dev-standards/browser-extension-standards.md` (the panel's content script, the helper through the service worker); verify `pnpm --filter browser-extension test`, `pnpm --filter browser-extension typecheck` and `ka docs-check` pass
-- [ ] 6.6 Commit the group with `/ka:commit`, once the `browser-extension` tests pass
+- [x] 6.1 Add `nativeMessaging` and `scripting` to `browser-extension/static/manifest.json` and `panel` to the entries of `browser-extension/scripts/build.mjs`; verify `pnpm --filter browser-extension build` leaves `dist/panel.js` and a manifest with both permissions
+- [x] 6.2 Write `browser-extension/src/panel.ts`: it answers only messages from its own `window` and origin that `isPanelToExt` accepts, pings the helper through the service worker at start and on `hello`, posts `ready` only when the helper answers, and passes `reveal` on with its `id` (design D1, D2)
+- [x] 6.3 In `browser-extension/src/background.ts`, add the `helper` and `reveal` requests to `Request` (`src/types.ts`) and `handle()`, calling `chrome.runtime.sendNativeMessage('tmux_web_bridge.host', …)` and narrowing its answer with `localRevealResult`; refuse a `reveal` whose `sender.origin` is not the saved hub's origin; register `panel.js` for `hubPattern(hubUrl)` on `onInstalled` and when the saved settings change, and unregister it without the hub's permission (design D1)
+- [x] 6.4 In `browser-extension/src/options.ts` (and `static/options.html`), add the line that says whether the helper answers, with the text of the spec «The options page says whether the helper answers»; re-export the guards from `src/logic.ts`
+- [x] 6.5 Update `browser-extension/README.md` («Instalación», «Cómo funciona», the reload for the new permissions) and the «Stack», «Conventions» and «Common workflows» of `docs/dev-standards/browser-extension-standards.md` (the panel's content script, the helper through the service worker); verify `pnpm --filter browser-extension test`, `pnpm --filter browser-extension typecheck` and `ka docs-check` pass
+- [x] 6.6 Commit the group with `/ka:commit`, once the `browser-extension` tests pass
 
 ## 7. The panel opens on this computer when it can
 

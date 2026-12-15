@@ -34,6 +34,16 @@ Al lanzarse la tarea, con un botón o con la cola:
 
 El panel lo hace con sus propias cuentas, la de Trello (⚙️ Ajustes › Trello) y la de GitHub (⚙️ Ajustes › GitHub): la extensión no habla con Trello ni con GitHub. Si falla el paso 2 o el 3, la tarea ya está en marcha: sale un aviso, que también queda en la tarea del tablero, y no se deshace nada. Cuando la tarea termina, el tablero la pasa a Done, mueve la tarjeta a la lista «Done» o cierra el issue. El diálogo recuerda la última máquina, la última carpeta y la última rama base de cada tablero y de cada repositorio.
 
+## «Abrir carpeta» en este ordenador
+
+Con la extensión cargada en el navegador desde el que usas el panel, «Abrir carpeta» del visor de ficheros abre la carpeta en ese ordenador, no en la máquina del fichero. Sirve para una carpeta que tienen los dos, sincronizada bajo el home o en un disco montado en la misma ruta:
+
+- Una ruta bajo el home de la máquina del fichero se busca en el mismo sitio de tu home (`/home/ana/Dropbox/x.md` en Linux es `/Users/ana/Dropbox/x.md` en el Mac); cualquier otra, tal cual.
+- En macOS, Finder muestra la carpeta con el fichero seleccionado; en Linux, la abre el gestor de ficheros.
+- Si el fichero no está en este ordenador, el panel lo dice y no abre nada en ninguna máquina.
+
+Lo hace un ayudante del kit (native messaging), que el kit registra en Chrome, Chromium, Brave y Edge (los que tengan perfil) en las máquinas con la extensión activada en ⚙️ **Ajustes › Extensión**. Sin él, o en el móvil, el botón abre la carpeta en la máquina del fichero, como siempre. Las opciones de la extensión dicen si el ayudante contesta. Si acabas de activarlo, recarga el panel.
+
 ## Instalación
 
 1. Consíguela en la máquina donde usas Chrome. Lo más sencillo es que la ponga el kit: en el panel, ⚙️ **Ajustes › Extensión › Instalarla en las máquinas**, activa esa máquina (necesita el kit 1.40.0 o posterior). La descarga en `~/.local/share/tmux-web-bridge/browser-extension`, y el panel te dice la carpeta. Si no, descarga `twb-browser-extension-vX.Y.Z.zip` de la [release de GitHub](https://github.com/SantiagoSchez/tmux-web-bridge/releases/latest) de la misma versión que tu servidor central y descomprímelo en una carpeta que vayas a conservar; o constrúyela: en la raíz del repo, `pnpm install && pnpm --filter browser-extension build`, que la deja en `browser-extension/dist/`.
@@ -55,14 +65,15 @@ La carpeta de antes, `~/.local/share/tmux-web-bridge/trello-extension`, se queda
 
 Con la máquina activada en el panel, cada actualización de su kit («Actualizar» en el panel, o un `git checkout` de la release en el clon) descarga la extensión de esa release en su carpeta. La extensión lo nota: su icono muestra **↑**, y su diálogo y sus opciones avisan con un botón que abre su tarjeta en `chrome://extensions`, donde se recarga con el botón de recargar. También se pone al día al reiniciar Chrome. No se recarga sola: en las pruebas, `chrome.runtime.reload()` dejaba la extensión desactivada.
 
-A mano: descomprime el `.zip` de la release nueva encima de la misma carpeta (o `pnpm --filter browser-extension build`) y recárgala igual. Las opciones se conservan; después, recarga la pestaña de Trello o de GitHub. Una release nueva de twb puede cambiar la API (`/api/ext/*`): conviene actualizar a la vez el servidor central y la extensión.
+A mano: descomprime el `.zip` de la release nueva encima de la misma carpeta (o `pnpm --filter browser-extension build`) y recárgala igual. Las opciones se conservan; después, recarga la pestaña de Trello o de GitHub. Desde la 1.45, la extensión pide dos permisos más, `nativeMessaging` (hablar con el ayudante de «Abrir carpeta») y `scripting` (su parte en las páginas del panel): Chrome los da al recargarla, sin preguntar. Una release nueva de twb puede cambiar la API (`/api/ext/*`): conviene actualizar a la vez el servidor central y la extensión.
 
 ## Cómo funciona
 
 | Fichero | Qué hace |
 | --- | --- |
 | `src/content.ts` | El diálogo, en un shadow DOM que usa los tokens de color de Trello (tema claro y oscuro; en GitHub, el claro), y un adaptador por sitio. En trello.com, el botón de cada tarjeta (`li[data-testid="list-card"]`, con el id en `data-card-id`). En github.com, los issues se reconocen por su dirección, la de la página y la de cada enlace de la lista, nunca por las clases de GitHub. |
-| `src/background.ts` | El service worker: habla con twb (`/api/ext/*`, con `Authorization: Bearer`) y le pasa las tareas a `/api/ext/tasks`. Trello, GitHub y el tablero los lleva el panel. |
+| `src/background.ts` | El service worker: habla con twb (`/api/ext/*`, con `Authorization: Bearer`) y le pasa las tareas a `/api/ext/tasks`. Trello, GitHub y el tablero los lleva el panel. También habla con el ayudante del kit (`tmux_web_bridge.host`, `host-kit/twb-native-host.sh`), solo para las páginas del panel y las opciones, y registra `panel.js` para el origen del panel de las opciones. |
+| `src/panel.ts` | En las páginas del panel: le dice si el ayudante contesta y le pasa sus «Abrir carpeta», por `window.postMessage`, solo a mensajes de su propia ventana y origen. Los mensajes se comprueban con `shared/local-folder.ts`, el mismo que usa el panel. |
 | `src/options.ts` | La página de opciones. Todo se guarda en `chrome.storage.local`. |
 | `src/logic.ts` | Lo que no depende del navegador: la tarjeta o el issue del diálogo, dónde recuerda sus elecciones, qué dice cuando el panel falla y qué enlaces de GitHub son issues. Las plantillas, la lista Doing, las carpetas, el origen de una tarea y sus avisos vienen de `shared/`, que comparte con el panel. Con tests. |
 | `src/types.ts` | Los tipos propios de la extensión. Los de la API de twb (`Ext*`) vienen de `shared/types.ts`, los mismos que usa el servidor central (`server/src/index.ts`). |
