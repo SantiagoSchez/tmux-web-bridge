@@ -242,12 +242,14 @@ The owner asked that the hub's address and the token survive a reinstall of the 
   - at bba0aa8: packaged and served at the same address as 12.2 (123232 bytes, with `ui/shortcut.html` and `imgs/action-shortcut.svg`).
 - [x] 12.6 Package the plugin of the new head and make it reachable as in 12.2; the owner tries a reinstall on the Mac (uninstall, install, the hub kept).
   - at f86128b: packaged and served at the same address as 12.2 (124251 bytes).
-- [ ] 12.3 Ask the owner, with `AskUserQuestion`, who reviews the pull request, naming any before-human-review action that failed; wait for the approval or record that the owner takes it as good.
+- [x] 12.3 Ask the owner, with `AskUserQuestion`, who reviews the pull request, naming any before-human-review action that failed; wait for the approval or record that the owner takes it as good.
+  - The owner tried the branch on the Mac twice («La pruebo yo en el Mac»: it works, then the review changes, then the «Atajo» key), and after the settings kept across a reinstall took the pull request as good without another manual review («La doy por buena»). Unverified on the Mac: the «Atajo» key and a reinstall keeping the hub.
 
 ## 13. features-check before the archive
 <!-- ka-step: 10 -->
 
-- [ ] 13.1 Run `ka features-check --strict` as the last task before `/opsx:archive`; verify the exit code is 0.
+- [x] 13.1 Run `ka features-check --strict` as the last task before `/opsx:archive`; verify the exit code is 0.
+  - at f86128b: 375 sections in sync, exit 0.
 
 ## Workflow follow-up
 
