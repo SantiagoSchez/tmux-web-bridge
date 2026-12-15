@@ -131,7 +131,8 @@ The owner asked, after trying the branch, for a shortcut key that opens a folder
 - [x] 7.3 After group 6e, run the commands of 7.1 and the checks of 7.2 again; verify they pass.
   - Plugin 81 tests, server 1042 tests, every typecheck clean (group 6e). `ka docs-check` clean; `pnpm boundaries` no violations (308 modules; its warning about TypeScript 7.0 was there before); `ka features-check` reports the catalogue sections of the removed Clawd requirement and the renamed title requirement, which 10.4 rewrites.
 
-- [ ] 7.4 After group 6g, run the commands of 7.1 and the checks of 7.2 again; verify they pass.
+- [x] 7.4 After group 6g, run the commands of 7.1 and the checks of 7.2 again; verify they pass.
+  - at 421b83c: server 1046 pass and typecheck clean; web typecheck clean; stream-deck-plugin 90 pass and typecheck clean; `ka docs-check` no dead reference; `pnpm boundaries` no violations (310 modules); `ka features-check` in sync with 3 pending (the catalogue step, 10.5).
 
 ## 8. Documentation and changelog
 <!-- ka-step: 5 -->
@@ -147,7 +148,8 @@ The owner asked, after trying the branch, for a shortcut key that opens a folder
 - [x] 8.5 Rewrite the plugin's changelog entries with `/ka:changelog` (the title, «Todas» on a press, Clawd on «Claude esperando», the machine key opening its machine) and add one for the status route's `link` (server); commit with `/ka:commit` once `ka docs-check` passes.
   - Rewritten: the title, «Todas» and Clawd (now on «Claude esperando», `changed`). Added: «Máquina» opening its first window (stream-deck-plugin, `changed`) and the machine's link of the status route (server, `added`).
 
-- [ ] 8.6 After group 6g, run `/ka:update-docs` (the stream-deck-plugin standards: a key that opens a link the panel acts on; the web standards: `openFolder.ts`; the server standards: the status route's folders; the plugin's README) and `/ka:changelog` (the «Atajo» key; the status route's folders; the panel's folder link), and commit with `/ka:commit`.
+- [x] 8.6 After group 6g, run `/ka:update-docs` (the stream-deck-plugin standards: a key that opens a link the panel acts on; the web standards: `openFolder.ts`; the server standards: the status route's folders; the plugin's README) and `/ka:changelog` (the «Atajo» key; the status route's folders; the panel's folder link), and commit with `/ka:commit`.
+  - `docs/dev-standards/stream-deck-plugin-standards.md`: a key that makes something happen opens a panel link and checks first what the panel would refuse; a picker that depends on another; `folders` beside `link`. `docs/dev-standards/web-standards.md`: an action link is not a route (`openFolder.ts`). `docs/dev-standards/server-standards.md`: where a machine's folders come from. `stream-deck-plugin/README.md` and the root `README.md`: the «Atajo» key. Changelog: 130438966 (stream-deck-plugin, the key), 130439012 (server, the folders), 130439057 (web, the folder link).
 
 ## 9. Review loop
 <!-- ka-step: 6 -->

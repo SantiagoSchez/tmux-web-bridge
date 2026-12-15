@@ -1,0 +1,8 @@
+{
+  "type": "added",
+  "scope": "web",
+  "description": "Añadido un enlace del panel que abre el espacio de una carpeta de una máquina, o va a él si ya está abierto, como «Nuevo espacio»: lo usa la tecla «Atajo» de Stream Deck",
+  "pr": "194",
+  "issue": "193",
+  "breaking": false
+}
