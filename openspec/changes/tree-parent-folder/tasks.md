@@ -28,6 +28,17 @@
   - Phone (390 px, the right drawer): «..» and the button back fit the header; going up into a home of 80 folders first left the row out of view (the parent was still being read when the tree mounted); fixed so the scroll waits for the row (design D4), checked again.
 - [x] 4.5 Commit the group with `/ka:commit` once `pnpm --filter web typecheck` and `pnpm --filter server test` pass.
 
+## 4b. Fixes of the adversarial review
+
+- [x] 4b.1 Write the failing tests of `listingRows` with `keep` in `server/src/file-tree.test.ts` (design D6): a kept hidden folder and a kept ignored folder stay, marked, with «Mostrar ocultos» off; a kept name the listing does not hold adds no row; nothing else hidden or ignored shows. Verify they fail for the missing parameter.
+- [x] 4b.2 Implement `keep` in `listingRows`; verify `pnpm --filter server test` passes and see each new test fail when its clause is broken.
+- [x] 4b.3 In `web/src/projectTree.ts` and `ProjectTree.tsx`: `treeTops` keeps `chain` and `TreeProject` carries it (D1, D6), `FolderBody` keeps the chain's next folder; `climbProject` drops the reads on their way and the tree reads, on mount, every unfolded folder with no read (D2); «..» shows while the folder shown loads or failed, its parent from the path (D3). Verify `pnpm --filter web typecheck` passes.
+- [x] 4b.4 Check by hand against the isolated hub the scenarios «Going up out of an ignored folder», «Going up out of a hidden folder», «Going up while a folder is loading» (a slowed `/api/dir`) and «A folder that no longer exists», and that the earlier ones still hold.
+  - Ignored: from a real git worktree under `.claude/worktrees/` (ignored by the repository), «..» shows `worktrees` with `feature-12-login` dimmed and unfolded, and the ignored `old` left out. Hidden: two levels up, `~/projects/shop` shows `.claude` and `worktrees` dimmed and unfolded, with `.git`, `.gitignore` and `node_modules` left out.
+  - Loading: with `/api/dir` of `src` delayed 3 s in the page, «..» right after unfolding `src` shows it unfolded with «Cargando…» in the tree above, and its contents arrive there.
+  - Deleted: a window whose folder was deleted shows its error and «..», which shows `worktrees`; a pane left in a deleted folder (`… (deleted)`) adds no row above.
+- [x] 4b.5 Commit the group with `/ka:commit` once `pnpm --filter server test` and `pnpm --filter web typecheck` pass.
+
 ## 5. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
 

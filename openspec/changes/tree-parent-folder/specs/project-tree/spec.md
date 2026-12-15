@@ -68,7 +68,7 @@ While the panel stays open, the tree SHALL keep for each project the folder its 
 
 ### Requirement: «..» shows the tree from the folder above
 
-The tree SHALL show a «..» row above the first entry of the folder shown, except at `/`. Tapping it SHALL show the tree from the folder that contains the one shown, with the folder it came from unfolded as it was, the folders unfolded inside it included, and its row in view. What git ignores SHALL be left out by the repository that holds each folder, and outside a repository only the hidden entries.
+The tree SHALL show a «..» row above the first entry of the folder shown, except at `/`, also while that folder loads or cannot be read. Tapping it SHALL show the tree from the folder that contains the one shown, with the folder it came from unfolded as it was, the folders unfolded inside it included, and its row in view. Entries git ignores and hidden ones SHALL be left out as anywhere in the tree, except the folders on the way down to the project folder, which SHALL show dimmed.
 
 #### Scenario: Going up one level
 
@@ -87,6 +87,30 @@ The tree SHALL show a «..» row above the first entry of the folder shown, exce
 - **GIVEN** the tree of `~/projects/shop`, a git repository, and `~/projects`, which is no repository and holds `.cache`, `blog` and `shop`
 - **WHEN** the owner taps «..»
 - **THEN** the tree lists `blog` and `shop`
+
+#### Scenario: Going up out of an ignored folder
+
+- **GIVEN** the tree of a window in `~/projects/shop/.claude/worktrees/feature-12-login`, in a repository that ignores `.claude/worktrees/`, with «Mostrar ocultos» off
+- **WHEN** the owner taps «..»
+- **THEN** the tree shows `~/projects/shop/.claude/worktrees` with `feature-12-login` dimmed, unfolded and in view
+
+#### Scenario: Going up out of a hidden folder
+
+- **GIVEN** the tree of that window gone up to `~/projects/shop/.claude`, with «Mostrar ocultos» off
+- **WHEN** the owner taps «..»
+- **THEN** the tree shows `~/projects/shop` with `.claude` dimmed and unfolded, holding `worktrees` dimmed and unfolded, and no other hidden or ignored entry
+
+#### Scenario: Going up while a folder is loading
+
+- **GIVEN** the tree of `~/projects/shop` on a slow machine, with `src` just unfolded and still showing «Cargando…»
+- **WHEN** the owner taps «..»
+- **THEN** the tree shows `~/projects` with `shop/src` unfolded, and the contents of `shop/src` show under it once they arrive
+
+#### Scenario: A folder that no longer exists
+
+- **GIVEN** a window whose pane is in `~/projects/shop/.claude/worktrees/old`, deleted on the machine, and the tree showing the error that says so
+- **WHEN** the owner taps «..»
+- **THEN** the tree shows `~/projects/shop/.claude/worktrees`
 
 ### Requirement: A button goes back to the project folder
 

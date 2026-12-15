@@ -104,6 +104,22 @@ test('no changed files make no tree', () => {
   assert.deepEqual(changesTree([]), []);
 });
 
+test('the folders on the way down to the project folder stay, marked, with «Mostrar ocultos» off', () => {
+  const rows = listingRows({ dirs: ['.claude', 'node_modules', 'src', 'worktrees'], files: [{ name: '.env', size: 3 }], ignored: ['node_modules', 'worktrees'] }, false, ['.claude', 'worktrees']);
+  assert.deepEqual(
+    rows.map((r) => [r.name, r.hidden, r.ignored]),
+    [
+      ['.claude', true, false],
+      ['src', false, false],
+      ['worktrees', false, true],
+    ],
+  );
+});
+
+test('a kept name the folder does not hold adds no row', () => {
+  assert.deepEqual(names(listingRows(PROJECT, false, ['gone'])), ['src', 'package.json']);
+});
+
 // ---------------------------------------------------------------- going up in the project tree
 
 test('going up shows the folder it came from unfolded, with what was unfolded and read inside it', () => {

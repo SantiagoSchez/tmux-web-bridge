@@ -19,13 +19,14 @@ export interface ListingRow {
 /**
  * The rows of one folder of the project tree: its folders, then its files, in the listing's
  * order. Without `showHidden` the entries git ignores and those whose name starts with `.`
- * are left out; with it they stay, marked, so the panel dims them.
+ * are left out; with it they stay, marked, so the panel dims them. The names in `keep` (the
+ * folder on the way down to the project folder, in a tree above it) stay either way, marked.
  */
-export function listingRows(listing: Pick<DirListing, 'dirs' | 'files' | 'ignored'>, showHidden: boolean): ListingRow[] {
+export function listingRows(listing: Pick<DirListing, 'dirs' | 'files' | 'ignored'>, showHidden: boolean, keep: readonly string[] = []): ListingRow[] {
   const ignored = new Set(listing.ignored ?? []);
   const row = (name: string, dir: boolean, size?: number): ListingRow => ({ name, dir, ...(dir ? {} : { size }), hidden: name.startsWith('.'), ignored: ignored.has(name) });
   const rows = [...listing.dirs.map((d) => row(d, true)), ...listing.files.map((f) => row(f.name, false, f.size))];
-  return showHidden ? rows : rows.filter((r) => !r.hidden && !r.ignored);
+  return showHidden ? rows : rows.filter((r) => (!r.hidden && !r.ignored) || keep.includes(r.name));
 }
 
 /**
