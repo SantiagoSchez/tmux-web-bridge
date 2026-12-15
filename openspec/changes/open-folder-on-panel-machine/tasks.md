@@ -45,10 +45,10 @@
 
 ## 7. The panel opens on this computer when it can
 
-- [ ] 7.1 Write `web/src/localFolder.ts`: it posts `hello` at load, keeps in a signal whether the extension said `ready` with `reveal: true` and the computer's name, and sends a `reveal` with an `id` that resolves on its `revealed` answer or fails after 10 seconds (design D2); verify `pnpm --filter web typecheck` passes
-- [ ] 7.2 Change `RevealButton` in `web/src/components/Files.tsx` to take the viewer's whole path (`abs`, or `probeFile` while it is the typed one) and the file machine's `HostInfo.home`, send them to the extension when it is ready, and post to `/api/files/reveal` as today otherwise; the toast says «Carpeta abierta en este ordenador (<nombre>)» or the helper's error; verify `pnpm --filter web typecheck` passes
-- [ ] 7.3 Add the panel's link with the extension to the «Conventions» of `docs/dev-standards/web-standards.md` (the decision is the extension's `ready`, never a fallback after a press); verify `ka docs-check` passes
-- [ ] 7.4 Commit the group with `/ka:commit`, once `pnpm --filter web typecheck` and `pnpm --filter server test` pass
+- [x] 7.1 Write `web/src/localFolder.ts`: it posts `hello` at load, keeps in a signal whether the extension said `ready` with `reveal: true` and the computer's name, and sends a `reveal` with an `id` that resolves on its `revealed` answer or fails after 10 seconds (design D2); verify `pnpm --filter web typecheck` passes
+- [x] 7.2 Change `RevealButton` in `web/src/components/Files.tsx` to take the viewer's whole path (`abs`, or `probeFile` while it is the typed one) and the file machine's `HostInfo.home`, send them to the extension when it is ready, and post to `/api/files/reveal` as today otherwise; the toast says «Carpeta abierta en este ordenador (<nombre>)» or the helper's error; verify `pnpm --filter web typecheck` passes
+- [x] 7.3 Add the panel's link with the extension to the «Conventions» of `docs/dev-standards/web-standards.md` (the decision is the extension's `ready`, never a fallback after a press); verify `ka docs-check` passes
+- [x] 7.4 Commit the group with `/ka:commit`, once `pnpm --filter web typecheck` and `pnpm --filter server test` pass
 
 ## 8. Check the whole flow in a browser
 
