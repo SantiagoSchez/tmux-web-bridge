@@ -130,7 +130,8 @@ The owner tried the branch and asked for four changes (`ka review-rounds reset`)
 - [x] 9.4 Run `/ka:review-pr` in rounds as the bounded review loop says, until `ka review-rounds gate` passes and the pending suggestions have gone through `ka-evaluator`.
   - Round 1 (full, 9d7a52a): R1-01 and R1-02 found fixed; one REQUIRED (R2-01, the Clawd test's request count could not fail) and one QUESTION (R2-02), escalated on the owner's answer (Mac only; alert when no app takes the link) and fixed in 78c899b (group 6c). Round 2 (incremental, 78c899b): one REQUIRED (R3-01, D5's refused alternative contradicted the code), fixed in 53463bd (6d). Round 3 (final, 53463bd): no blocker. `ka review-rounds gate`: passed on 53463bd. `ka-evaluator`: nothing at 8 or more; R1-04 (6) listed in the closing comment of PR #194; R1-03 (4) dropped.
 
-- [ ] 9.5 After group 6e, run `/opsx:verify` again and fix what it reports through the artifacts.
+- [x] 9.5 After group 6e, run `/opsx:verify` again and fix what it reports through the artifacts.
+  - Every scenario of the modified and added requirements has its test (`keys.test.ts`, `svg.test.ts`, `actions.test.ts`, `choices.test.ts`, `server/src/status.test.ts`). One drift fixed in the design: D1 named `view(settings, titled)`, the code passes the key's id too, which D2's rotation needs.
 - [ ] 9.6 Run `/ka:review-pr` in rounds on the budget the reset opened (its first round is a full review), until `ka review-rounds gate` passes and the pending suggestions have gone through `ka-evaluator`.
 
 ## 10. Feature catalogue
@@ -142,7 +143,8 @@ The owner tried the branch and asked for four changes (`ka review-rounds reset`)
   - `ka features-check --strict`: in sync, 370 sections, exit 0.
 - [x] 10.3 Commit it with `/ka:commit`.
 
-- [ ] 10.4 After group 6e, run `/ka:update-features stream-deck-titles-rotation-clawd` again (the `stream-deck-plugin` requirements modified and added, the `status-api` requirement modified), then `ka features-check --strict`, and commit with `/ka:commit`.
+- [x] 10.4 After group 6e, run `/ka:update-features stream-deck-titles-rotation-clawd` again (the `stream-deck-plugin` requirements modified and added, the `status-api` requirement modified), then `ka features-check --strict`, and commit with `/ka:commit`.
+  - Rewritten: «Las máquinas y sus Claude» (status-api: the machine's link), «Cuatro teclas en la categoría «twb»», «La tecla de Claude» (Clawd, table of moods), «Una tecla de Claude por máquina o por espacio», «La tecla de límites», «Todas las cuentas por turno» (the press), «La tecla de una máquina» (the press), «El título de cada tecla» (anchor renamed to `a-key-leaves-its-label-to-the-owner-s-title`). Removed: «La tecla de Clawd». `ka features-check --strict`: 369 sections in sync, exit 0.
 
 ## 11. E2E pipeline
 <!-- ka-step: 8 -->

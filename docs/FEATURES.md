@@ -1145,9 +1145,9 @@ Una máquina que tenía la extensión de Trello activada pasa a la extensión de
 ### Las máquinas y sus Claude
 <!-- capability: status-api; requirement: the-status-route-lists-each-machine-and-its-claude-panes -->
 
-La ruta de estado, `GET /api/status`, responde con todas las máquinas del servidor central, en el orden de la lista del panel, cada una con su nombre y si está conectada. De cada máquina conectada lista los paneles con Claude Code que preguntan (🙋), piden atención (💬), han terminado (✅) o están trabajando (🔨): la máquina, el espacio, la ventana con su nombre, el panel, el estado, desde cuándo cuando se sabe, y el enlace del panel a ese panel (`#/h/<máquina>/w/<ventana>/p/<panel>`). Los Claude en reposo y las sesiones ssh no salen.
+La ruta de estado, `GET /api/status`, responde con todas las máquinas del servidor central, en el orden de la lista del panel, cada una con su nombre y si está conectada. De cada máquina conectada lista los paneles con Claude Code que preguntan (🙋), piden atención (💬), han terminado (✅) o están trabajando (🔨): la máquina, el espacio, la ventana con su nombre, el panel, el estado, desde cuándo cuando se sabe, y el enlace del panel a ese panel (`#/h/<máquina>/w/<ventana>/p/<panel>`). Los Claude en reposo y las sesiones ssh no salen. Cada máquina conectada trae además el enlace a la primera ventana de su primer espacio, en el orden del panel (`#/h/<máquina>/w/<ventana>`).
 
-Los paneles van del más urgente al menos: primero las preguntas, luego lo que pide atención, lo terminado y lo que trabaja; a igualdad de estado, por el número del espacio, la ventana y el panel. Una máquina desconectada sale con su error y sin paneles.
+Los paneles van del más urgente al menos: primero las preguntas, luego lo que pide atención, lo terminado y lo que trabaja; a igualdad de estado, por el número del espacio, la ventana y el panel. Una máquina desconectada sale con su error, sin paneles y sin enlace.
 
 ### Cuántos hay de cada estado
 <!-- capability: status-api; requirement: the-status-route-counts-the-panes-per-state -->
@@ -2063,10 +2063,10 @@ Cuando se entra con contraseña, «Ajustes» termina con una fila roja «Cerrar 
 
 ## Plugin de Stream Deck
 
-### Cinco teclas en la categoría «twb»
+### Cuatro teclas en la categoría «twb»
 <!-- capability: stream-deck-plugin; requirement: the-plugin-s-actions-are-in-the-twb-category -->
 
-El plugin añade a la app de Stream Deck (Mac y Windows) la categoría «twb» con cinco teclas: «Claude esperando», «Tareas», «Límites de Claude», «Máquina» y «Clawd». Cada una se puede poner en tantas teclas como se quiera, y cada tecla guarda sus propios ajustes: dos teclas «Máquina» pueden seguir a dos máquinas distintas.
+El plugin añade a la app de Stream Deck (Mac y Windows) la categoría «twb» con cuatro teclas: «Claude esperando», «Tareas», «Límites de Claude» y «Máquina». Cada una se puede poner en tantas teclas como se quiera, y cada tecla guarda sus propios ajustes: dos teclas «Máquina» pueden seguir a dos máquinas distintas.
 
 ### El hub y el token, una vez para todas
 <!-- capability: stream-deck-plugin; requirement: the-hub-s-address-and-token-are-set-once-for-every-key -->
@@ -2090,12 +2090,20 @@ Cuando no puede leer el servidor central, cada tecla lo dice en lugar de parecer
 ### La tecla de Claude
 <!-- capability: stream-deck-plugin; requirement: the-claude-key-shows-the-panes-that-wait-for-the-owner -->
 
-La tecla «Claude esperando» cuenta los paneles que preguntan, piden atención o han terminado, y toma el color y el icono del más urgente (una interrogación si pregunta, un bocadillo si pide atención, una marca si ha terminado, como 🙋, 💬 y ✅ en el panel), con el número y el nombre de la ventana de ese panel. Con una pregunta en la ventana «api» y dos paneles terminados enseña el color de la pregunta, 3 y «api». Los paneles que trabajan no cuentan: sin nada esperando, la tecla queda en reposo con un 0 y sin nombre.
+La tecla «Claude esperando» enseña a Clawd, la mascota de Claude Code, animado mientras la tecla está en pantalla y según lo que hacen sus paneles:
+
+| Paneles | La tecla |
+|---|---|
+| Alguno pregunta, pide atención o ha terminado | Clawd te llama dando saltos sobre el color del más urgente, con cuántos esperan en un círculo arriba a la derecha y el nombre de la ventana del más urgente debajo |
+| Ninguno espera y alguno trabaja | Clawd trabaja, sin número |
+| Ninguno hace nada | Clawd duerme, sin número |
+
+Con una pregunta en la ventana «api» y dos paneles terminados enseña el color de la pregunta, un 3 y «api». Los paneles que trabajan no cuentan como pendientes. La animación no hace consultas propias: usa la misma consulta por segundo que las demás teclas.
 
 ### Una tecla de Claude por máquina o por espacio
 <!-- capability: stream-deck-plugin; requirement: the-claude-key-may-follow-one-machine-or-one-space -->
 
-En sus ajustes, una tecla «Claude esperando» puede seguir solo una máquina, solo los espacios con un nombre (en todas las máquinas) o un espacio de una máquina, y entonces cuenta y abre solo esos paneles. Una tecla del espacio «shop» ignora lo que espera en «blog». Si la máquina elegida ya no existe, la tecla se queda en 0.
+En sus ajustes, una tecla «Claude esperando» puede seguir solo una máquina, solo los espacios con un nombre (en todas las máquinas) o un espacio de una máquina, y entonces cuenta, abre y sigue solo esos paneles: una tecla del espacio «shop» ignora lo que espera en «blog», y su Clawd duerme aunque en «blog» haya un Claude trabajando. Si la máquina elegida ya no existe, la tecla no tiene nada pendiente.
 
 ### Pulsación corta: el más urgente
 <!-- capability: stream-deck-plugin; requirement: a-short-press-opens-the-most-urgent-pane -->
@@ -2115,38 +2123,31 @@ La tecla «Tareas» enseña cuántas tareas hay en Inbox y cuántas en Doing en 
 ### La tecla de límites
 <!-- capability: stream-deck-plugin; requirement: the-limits-key-shows-one-account-s-use -->
 
-La tecla «Límites de Claude» enseña el alias de la cuenta elegida en sus ajustes y su uso de 5 h y semanal, cada uno en verde por debajo del 60 %, en ámbar desde el 60 % y en rojo desde el 80 %, como la franja de límites del panel: con 83 % y 41 %, «5 h 83 %» sale en rojo y la semana en verde. Un uso que el servidor central no sabe sale como «—», y una cuenta que ya no está, como «Sin cuenta». Al pulsarla se abre el panel.
+La tecla «Límites de Claude» enseña el alias de la cuenta elegida en sus ajustes (salvo que la tapa el título propio de la tecla) y su uso de 5 h y semanal, cada uno en verde por debajo del 60 %, en ámbar desde el 60 % y en rojo desde el 80 %, como la franja de límites del panel: con 83 % y 41 %, «5 h 83 %» sale en rojo y la semana en verde. Un uso que el servidor central no sabe sale como «—», y una cuenta que ya no está, como «Sin cuenta». Al pulsarla se abre el panel.
 
 ### Todas las cuentas por turno
 <!-- capability: stream-deck-plugin; requirement: the-limits-key-can-show-every-account-in-turn -->
 
-La lista de cuentas de la tecla «Límites de Claude» empieza por «Todas». Con ella, la tecla enseña las cuentas del servidor central una a una, en su orden, cada una con su alias y sus dos usos, y pasa a la siguiente cada 5 segundos; después de la última vuelve a la primera. Con «work» y «personal», en 12 segundos enseña «work», «personal» y otra vez «work». Una cuenta que se añade entra en el turno, y sin ninguna cuenta la tecla dice «Sin cuentas». Aquí el título de la tecla no sustituye al alias, que es lo que distingue una cuenta de otra. Al pulsarla se abre el panel.
+La lista de cuentas de la tecla «Límites de Claude» empieza por «Todas». Con ella, la tecla enseña las cuentas del servidor central una a una, en su orden, cada una con su alias y sus dos usos, y pasa a la siguiente cada 5 segundos; después de la última vuelve a la primera. Con «work» y «personal», en 12 segundos enseña «work», «personal» y otra vez «work». Al pulsarla pasa en el momento a la siguiente cuenta, que se queda sus 5 segundos, sin abrir el panel. Una cuenta que se añade entra en el turno; sin ninguna cuenta, la tecla dice «Sin cuentas» y una pulsación muestra la marca de aviso. Aquí el título propio de la tecla no quita el alias, que es lo que distingue una cuenta de otra.
 
 ### La tecla de una máquina
 <!-- capability: stream-deck-plugin; requirement: the-machine-key-shows-one-machine-s-state-and-load -->
 
-La tecla «Máquina» enseña el nombre de la máquina elegida en sus ajustes y, mientras está conectada, uno o dos valores entre CPU, memoria, temperatura y disco, uno encima del otro; si no se elige, CPU y memoria. Un valor por encima del umbral del panel sale destacado. Al pulsarla se abre el panel.
+La tecla «Máquina» enseña el nombre de la máquina elegida en sus ajustes (salvo que la tapa el título propio de la tecla) y, mientras está conectada, uno o dos valores entre CPU, memoria, temperatura y disco, uno encima del otro; si no se elige, CPU y memoria. Un valor por encima del umbral del panel sale destacado. Al pulsarla se abre la primera ventana del primer espacio de esa máquina, en el orden del panel, como `https://<hub>/#/h/dev-box/w/1`; si la máquina no está conectada, o el servidor central es anterior y no da esa ventana, se abre el panel.
 
 - Una máquina desconectada pone la tecla en rojo con su nombre y «Sin conexión».
 - Un valor que la ruta de estado no da (porque el panel lo oculta) sale como «—».
 
-### La tecla de Clawd
-<!-- capability: stream-deck-plugin; requirement: the-clawd-key-follows-what-the-panes-do -->
-
-La tecla «Clawd» enseña a Clawd, la mascota de Claude Code, animado mientras la tecla está en pantalla y según lo que hacen los paneles:
-
-| Paneles | Clawd |
-|---|---|
-| Alguno pregunta, pide atención o ha terminado | Te llama dando saltos, sobre el color del más urgente |
-| Ninguno espera y alguno trabaja | Trabaja |
-| Ninguno hace nada | Duerme |
-
-Si el servidor central no responde, dice «Sin conexión» como las demás teclas. No hace consultas propias: usa la misma consulta por segundo que el resto. Al pulsarla se abre el panel.
-
 ### El título de cada tecla
-<!-- capability: stream-deck-plugin; requirement: a-key-draws-the-owner-s-title-in-place-of-its-label -->
+<!-- capability: stream-deck-plugin; requirement: a-key-leaves-its-label-to-the-owner-s-title -->
 
-El título que se escribe en el campo «Título» de la app de Stream Deck sustituye al rótulo de la tecla: al nombre de la máquina en «Máquina» (también con la máquina desconectada, en rojo con «Sin conexión»), a «Tareas» en «Tareas» y al alias en «Límites de Claude» con una cuenta elegida. En «Claude esperando» sale encima del número, en el lugar del icono, con el color del estado y el nombre de la ventana debajo; en «Clawd», debajo de Clawd. Con el campo vacío, la tecla vuelve a su rótulo, y el título sigue ahí al cambiar de página y volver.
+El título que se escribe en el campo «Título» de la app de Stream Deck lo dibuja la propia app, con la letra, el tamaño, el color y la posición (arriba, en medio o abajo) que se elijan en su menú «T»; el plugin no lo dibuja. Mientras el título no está vacío y «Mostrar título» está activado, la tecla quita su propio rótulo para dejarle el sitio y conserva sus valores:
+
+- «Máquina» quita el nombre de la máquina, también desconectada, en rojo con «Sin conexión».
+- «Tareas» quita «Tareas» y deja «Inbox 3» y «Doing 2».
+- «Límites de Claude» con una cuenta elegida quita su alias; con «Todas» lo conserva.
+
+Con el campo vacío o «Mostrar título» desactivado, la tecla vuelve a su rótulo. Al cambiar de página y volver, la tecla sigue sin rótulo.
 
 ### Con un servidor central anterior
 <!-- capability: stream-deck-plugin; requirement: the-keys-keep-working-with-an-older-hub -->
