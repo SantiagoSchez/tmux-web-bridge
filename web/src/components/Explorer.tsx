@@ -4,7 +4,7 @@ import type { DirListing } from '../../../shared/types';
 import { api } from '../api';
 import { revealEntry } from '../reveal';
 import { toast } from '../state';
-import { explorerPreviews, folderTouched, sameFolder, setExplorerPath, type ExplorerPreview, type FileOrigin, type FileScreen, type Tab } from '../windowTabs';
+import { previewLayers, folderTouched, sameFolder, setExplorerPath, type PreviewLayer, type FileOrigin, type FileScreen, type Tab } from '../windowTabs';
 import { fold } from '../../../shared/text';
 import { askNewFile, FileBody, fileSize, openFile, qs, showsCode, useFile } from './Files';
 import { WrapButton } from './CodeView';
@@ -24,7 +24,7 @@ const PREVIEW_MAX = 256 * 1024;
  * Where an explorer is and what it shows: the folder listed, the path typed, the filter,
  * the hidden entries, the selected file. Moving to another folder clears the filter and
  * the selection. `start` may be relative to the origin's panes (`.` is the pane's own).
- * `owner` is the layer that holds the explorer (see ExplorerPreview): the back button
+ * `owner` is the layer that holds the explorer (see PreviewLayer): the back button
  * closes the preview before it.
  */
 export function useExplorer(origin: FileOrigin, owner: unknown, start = '~') {
@@ -54,9 +54,9 @@ export function useExplorer(origin: FileOrigin, owner: unknown, start = '~') {
   const previewing = selected !== null;
   useLayoutEffect(() => {
     if (!previewing) return;
-    const mine: ExplorerPreview = { owner, close: closePreview };
-    explorerPreviews.value = [...explorerPreviews.value, mine];
-    return () => void (explorerPreviews.value = explorerPreviews.value.filter((p) => p !== mine));
+    const mine: PreviewLayer = { owner, close: closePreview };
+    previewLayers.value = [...previewLayers.value, mine];
+    return () => void (previewLayers.value = previewLayers.value.filter((p) => p !== mine));
   }, [previewing, owner]);
 
   const go = async (to: string): Promise<DirListing | null> => {

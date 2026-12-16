@@ -52,6 +52,11 @@ export function openExplorer(origin: FileOrigin, path: string): void {
   openInTab(origin, { kind: 'dir', path });
 }
 
+/** The graph of an active OpenSpec change of the origin pane's folder, one tab per change (ChangeGraph.tsx). */
+export function openChange(origin: FileOrigin, name: string): void {
+  openInTab(origin, { kind: 'change', name });
+}
+
 /** «Ficheros cambiados», which a window has one of; `mode`: the comparison it starts with, else the hub picks one. */
 export function openChanges(origin: FileOrigin, mode?: GitDiffMode): void {
   openInTab(origin, { kind: 'changes', mode });

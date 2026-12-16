@@ -5103,6 +5103,479 @@ textarea.text-input {
   }
 }
 
+/* ------------------------------------------------------------ a change's graph (ChangeGraph.tsx) */
+
+.window-tab-change {
+  font-size: 13px;
+}
+.cg-page .tab-page-body.fill {
+  padding: 0;
+  container-type: inline-size;
+}
+.cg {
+  flex: 1;
+  min-height: 0;
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+}
+.cg-main {
+  min-height: 0;
+  overflow-y: auto;
+  container-type: size;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 8px 12px calc(12px + var(--safe-bottom));
+}
+.cg-error {
+  margin: 0;
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: var(--error-bg);
+  color: var(--error-fg);
+  font-size: 13px;
+}
+.cg-gone {
+  margin: 0;
+  padding: 12px 0;
+  color: var(--subtext0);
+}
+
+/* The graph: a scroll box with the lanes' names kept at its left, and a layer scaled to the zoom. */
+.cg-canvas {
+  position: relative;
+  flex: none;
+}
+.cg-scroll {
+  overflow: auto;
+  overscroll-behavior: contain;
+  /* The browser pans the graph and never zooms the page from it: the pinch is the graph's (D9). */
+  touch-action: pan-x pan-y;
+  border: 1px solid var(--surface0);
+  border-radius: var(--radius);
+  background: var(--mantle);
+}
+.cg-sizer {
+  display: flex;
+  /* As wide as the graph, so the lanes' names stay sticky across all of it. */
+  width: max-content;
+}
+.cg-lane-names {
+  position: sticky;
+  left: 0;
+  z-index: 2;
+  flex: none;
+  width: 28px;
+  background: var(--mantle);
+  border-right: 1px solid var(--surface0);
+}
+.cg-lane-name {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  border-bottom: 1px solid var(--surface0);
+}
+.cg-lane-name span {
+  max-height: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  writing-mode: vertical-rl;
+  transform: rotate(180deg);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--subtext0);
+}
+.cg-stage {
+  position: relative;
+  flex: none;
+  overflow: hidden;
+}
+.cg-layer {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform-origin: 0 0;
+}
+.cg-lane {
+  position: absolute;
+  left: 0;
+  right: 0;
+  border-bottom: 1px solid var(--surface0);
+}
+.cg-lane.lane-implementation,
+.cg-lane.lane-closing {
+  background: color-mix(in srgb, var(--surface0) 22%, transparent);
+}
+.cg-edges {
+  position: absolute;
+  left: 0;
+  top: 0;
+  overflow: visible;
+  pointer-events: none;
+}
+.cg-edge {
+  fill: none;
+  stroke: var(--overlay0);
+  stroke-width: 1.6;
+}
+.cg-edge.live {
+  stroke: var(--peach);
+  stroke-width: 2.2;
+}
+.cg-edges marker path {
+  fill: var(--overlay0);
+}
+.cg-node {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 7px 9px;
+  overflow: hidden;
+  font: inherit;
+  text-align: left;
+  color: var(--text);
+  background: var(--base);
+  border: 1px solid var(--surface1);
+  border-left-width: 4px;
+  border-radius: 9px;
+  cursor: pointer;
+}
+.cg-node:hover {
+  background: var(--surface0);
+}
+.cg-node:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 2px;
+}
+.cg-node.picked {
+  box-shadow: 0 0 0 2px var(--blue);
+}
+.cg-node[aria-disabled='true'] {
+  cursor: default;
+  opacity: 0.7;
+}
+.cg-node-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  min-width: 0;
+  font-size: 11px;
+  color: var(--subtext0);
+}
+.cg-node-kind {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--mono);
+}
+.cg-chip {
+  flex: none;
+  padding: 1px 7px;
+  border-radius: 99px;
+  font-size: 10.5px;
+  font-weight: 600;
+  background: var(--surface0);
+  color: var(--subtext1);
+}
+.cg-node-title {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-line-clamp: 1;
+  -webkit-box-orient: vertical;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.25;
+}
+.cg-node-title.two {
+  -webkit-line-clamp: 2;
+}
+.cg-node-foot {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: auto;
+  font-size: 11px;
+  color: var(--subtext0);
+}
+.cg-bar {
+  flex: 1;
+  height: 4px;
+  overflow: hidden;
+  border-radius: 2px;
+  background: var(--surface0);
+}
+.cg-bar > span {
+  display: block;
+  height: 100%;
+  background: var(--green);
+}
+.cg-sha {
+  font: 11px var(--mono);
+}
+/* Each state's colour; its words say it too. */
+.cg-node.tone-done {
+  border-left-color: var(--green);
+}
+.cg-node.tone-doing {
+  border-left-color: var(--peach);
+}
+.cg-node.tone-pending,
+.cg-node.tone-empty,
+.cg-node.tone-na,
+.cg-node.tone-closed {
+  border-left-color: var(--surface2);
+}
+.cg-node.tone-round {
+  border-left-color: var(--lavender);
+}
+.cg-node.tone-blocking {
+  border-left-color: var(--red);
+}
+.cg-node.tone-open {
+  border-left-color: var(--yellow);
+}
+.cg-node.tone-done .cg-chip,
+.cg-chip.tone-done,
+.cg-chip.tone-closed {
+  background: color-mix(in srgb, var(--green) 22%, transparent);
+  color: var(--text);
+}
+.cg-node.tone-doing .cg-chip,
+.cg-chip.tone-doing {
+  background: color-mix(in srgb, var(--peach) 30%, transparent);
+  color: var(--text);
+}
+.cg-node.tone-blocking .cg-chip,
+.cg-chip.tone-blocking {
+  background: color-mix(in srgb, var(--red) 30%, transparent);
+  color: var(--text);
+}
+.cg-node.tone-open .cg-chip,
+.cg-chip.tone-open {
+  background: color-mix(in srgb, var(--yellow) 30%, transparent);
+  color: var(--text);
+}
+.cg-zoom {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px 4px;
+  background: var(--base);
+  border: 1px solid var(--surface1);
+  border-radius: 99px;
+  box-shadow: 0 2px 8px var(--shadow);
+}
+.cg-zoom .icon-btn {
+  width: 34px;
+  height: 34px;
+  font-size: 18px;
+}
+.cg-zoom-pct {
+  min-width: 46px;
+  text-align: center;
+  font: 12px var(--mono);
+}
+.cg-fit {
+  padding: 6px 10px;
+  font: inherit;
+  font-size: 12px;
+  color: var(--blue);
+  background: none;
+  border: none;
+  cursor: pointer;
+}
+@media (pointer: coarse) {
+  .cg-zoom .icon-btn,
+  .cg-fit {
+    min-height: var(--tap);
+  }
+  .cg-zoom .icon-btn {
+    width: var(--tap);
+  }
+}
+
+/* The details of the node picked: over the graph's lower half, beside it on a wide tab. */
+.cg-details {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 4;
+  height: 50%;
+  display: flex;
+  flex-direction: column;
+  background: var(--base);
+  border-top: 1px solid var(--surface1);
+  box-shadow: 0 -6px 18px var(--shadow);
+}
+.cg-details-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 6px 6px 14px;
+  border-bottom: 1px solid var(--surface0);
+}
+.cg-details-head h3 {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  font-size: 15px;
+  overflow-wrap: anywhere;
+}
+.cg-details-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 10px 14px calc(14px + var(--safe-bottom));
+}
+@container (min-width: 720px) {
+  .cg.with-details {
+    grid-template-columns: minmax(0, 1fr) 360px;
+  }
+  .cg-details {
+    position: static;
+    height: auto;
+    min-height: 0;
+    border-top: none;
+    border-left: 1px solid var(--surface1);
+    box-shadow: none;
+  }
+}
+.cg-facts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 10px;
+  font-size: 13px;
+  color: var(--subtext0);
+}
+.cg-finding-title {
+  margin: 0 0 6px;
+  font-weight: 600;
+}
+.cg-dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 4px 12px;
+  margin: 10px 0;
+  font-size: 13px;
+}
+.cg-dl dt {
+  color: var(--subtext0);
+}
+.cg-dl dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.cg-findings {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.cg-finding {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: 100%;
+  min-height: var(--tap);
+  padding: 6px 10px;
+  font: inherit;
+  font-size: 13px;
+  text-align: left;
+  color: var(--text);
+  background: var(--mantle);
+  border: 1px solid var(--surface0);
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+/* The repository's other worktrees and changes, as collapsed rows under the graph. */
+.cg-others {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.cg-others-title {
+  margin: 4px 0 0;
+  font-size: 12px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--subtext0);
+}
+.cg-row {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 8px 10px;
+  background: var(--mantle);
+  border: 1px solid var(--surface0);
+  border-radius: var(--radius);
+}
+.cg-row-head {
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.cg-row-none {
+  margin: 0;
+  font-size: 13px;
+}
+.cg-row-toggle {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 8px;
+  width: 100%;
+  min-height: 36px;
+  padding: 6px 0;
+  font: inherit;
+  font-size: 13px;
+  text-align: left;
+  color: var(--text);
+  background: none;
+  border: none;
+  cursor: pointer;
+}
+.cg-row-windows {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.cg-win {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 4px 10px;
+  font: inherit;
+  font-size: 12px;
+  color: var(--text);
+  background: var(--base);
+  border: 1px solid var(--surface1);
+  border-radius: 99px;
+  cursor: pointer;
+}
+.cg-nested {
+  margin: 4px 0 6px;
+}
+
 /* ------------------------------------------------------------ the right column's tabs */
 
 /* «Notas» and «Archivos» (SideTabs.tsx), with the fold button at the right on a wide screen. */

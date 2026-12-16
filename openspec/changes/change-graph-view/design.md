@@ -63,7 +63,7 @@ Alternative: draw the nodes in the SVG. Rejected: SVG text does not wrap titles,
 
 ### D5. A window has one tab per change
 
-Decision: a `FileScreen` kind `{ kind: 'change'; name: string }`; `holds` matches the same `name`; its tab is titled with the name and a «☑» icon. `openChange(origin, name)` in `web/src/components/ChangeGraph.tsx` opens it through `openInTab`, as `openChanges` does. The header button calls it instead of `openFile`.
+Decision: a `FileScreen` kind `{ kind: 'change'; name: string }`; `holds` matches the same `name`; its tab is titled with the name and a «☑» icon. `openChange(origin, name)` in `web/src/components/Files.tsx`, beside `openChanges`, opens it through the same `openInTab`. The header button calls it instead of `openFile`.
 
 ### D6. The tab reads again on show, every 15 s, and when the hub's counts change
 
