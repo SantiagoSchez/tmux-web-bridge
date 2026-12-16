@@ -99,6 +99,13 @@
   - Result: in a headless Chromium against the isolated hub, window feat-74 had pane A on «feature-74-estado», pane B on «feature-80-export» and pane C on «feature-74-estado». Opened from A, then B, then A, the one tab «Cambios» listed each pane's worktree with the asked change expanded and in view, each row with its facts («add-import 1/3 (33 %)»). This showed that the facts kept reading the first pane once the view was no longer remounted: they now come from a computed made again for each origin. With «show-progress» at 150 % and the details of group 1 open from A, opening «fix-login» from C expanded it in view and kept «show-progress» at 150 % and the details. With the tab hidden, pane A moved by `cd` to «feature-80-export»; its «☑» for «add-import» then showed the tab on «feature-80-export» with «add-import» expanded and in view. With the guard on the reading's number removed, the same steps left «add-import» collapsed; restored, it expanded.
 - [x] 3i.3 Commit the group with `/ka:commit` once `pnpm --filter server test`, `pnpm --filter server typecheck` and `pnpm --filter web typecheck` pass.
 
+## 3j. The owner's trial: a graph fills the tab
+
+- [x] 3j.1 Make an expanded graph's box as tall as the tab below its row's head, or the graph's height when shorter, instead of 68 % of the tab (design D4, scenario «A tall graph fills the tab»).
+- [x] 3j.2 Check by hand against the isolated hub, on a computer and on a phone-sized window: a tall graph's box reaches the tab's bottom with its zoom buttons in view, a short one keeps its own height. Note the result under this task.
+  - Result: in a headless Chromium against the isolated hub, at 1280×860 the row of «show-progress» at the top of the tab ran from 167 to 848 px in a rows' area ending at 860 (its 12 px padding), its graph's box from 216 to 839 px with the zoom buttons' bottom at 831, for a graph 992 px tall; the short graph of «fix-login» kept its own height (482 px for 465 of content). At 390×844, where the row's head takes two lines, the row ran from 167 to 832 px in an area ending at 844 and the box from 230 to 823 px, the zoom buttons at 815.
+- [x] 3j.3 Commit the group with `/ka:commit` once `pnpm --filter server test`, `pnpm --filter server typecheck` and `pnpm --filter web typecheck` pass.
+
 ## 4. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
 

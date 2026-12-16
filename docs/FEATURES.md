@@ -1548,7 +1548,7 @@ Cada nodo se alcanza con el tabulador y se pulsa con Enter o con la barra espaci
 ### Desplazar, acercar y ajustar
 <!-- capability: change-graph; requirement: the-graph-scrolls-and-zooms-with-buttons -->
 
-Cada grafo se desplaza en las dos direcciones cuando no cabe, y el nombre de cada calle se ve entero, sin «…», a la izquierda de su calle mientras se desplaza de lado, también al 25 %. Sus botones lo alejan, lo acercan, lo devuelven al 100 % y, con «Ajustar», lo encajan al ancho de la pestaña, entre el 25 % y el 200 %, con el zoom a la vista en porcentaje. Un grafo que no cabe ni al 25 %, como uno de doce grupos en un móvil, se queda al 25 % enseñando su principio y el resto se alcanza desplazándolo. El zoom dura mientras la pestaña siga abierta. El grafo se abre desplazado hasta el grupo «En curso», o hasta su último nodo si no hay ninguno.
+Un grafo desplegado ocupa todo el alto de la pestaña bajo la cabecera de su fila, o menos si es más bajo, con los botones de zoom abajo. Cada grafo se desplaza en las dos direcciones cuando no cabe, y el nombre de cada calle se ve entero, sin «…», a la izquierda de su calle mientras se desplaza de lado, también al 25 %. Sus botones lo alejan, lo acercan, lo devuelven al 100 % y, con «Ajustar», lo encajan al ancho de la pestaña, entre el 25 % y el 200 %, con el zoom a la vista en porcentaje. Un grafo que no cabe ni al 25 %, como uno de doce grupos en un móvil, se queda al 25 % enseñando su principio y el resto se alcanza desplazándolo. El zoom dura mientras la pestaña siga abierta. El grafo se abre desplazado hasta el grupo «En curso», o hasta su último nodo si no hay ninguno.
 
 ### Rueda, pellizco y arrastre
 <!-- capability: change-graph; requirement: the-wheel-and-a-pinch-zoom-a-drag-pans -->

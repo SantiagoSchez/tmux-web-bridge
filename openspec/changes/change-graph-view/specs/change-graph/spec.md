@@ -264,7 +264,7 @@ Every node SHALL be reachable with Tab, pressable with Enter and Space, and carr
 
 ### Requirement: The graph scrolls and zooms with buttons
 
-A graph SHALL scroll both ways when it does not fit, each lane's name whole and in view while it scrolls sideways. Buttons SHALL zoom out, zoom in, set 100 % and fit the graph to the width, from 25 % to 200 %, showing the zoom; a graph wider than the tab at 25 % SHALL fit at 25 % and scroll sideways. The zoom SHALL last while the tab is open. A graph SHALL open scrolled to its group «En curso», else to its last node.
+An expanded graph SHALL be as tall as the tab below its row's head, or less when shorter, and SHALL scroll both ways when it does not fit, each lane's name whole and in view while it scrolls sideways. Buttons SHALL zoom out, zoom in, set 100 % and fit the graph to the width, from 25 % to 200 %, showing the zoom; a graph too wide at 25 % SHALL stay at 25 % and scroll. The zoom SHALL last while the tab is open. A graph SHALL open scrolled to its group «En curso», else to its last node.
 
 #### Scenario: Fitting a wide graph on a computer
 
@@ -277,6 +277,12 @@ A graph SHALL scroll both ways when it does not fit, each lane's name whole and 
 - **GIVEN** the graph of a change with twelve groups open on a phone
 - **WHEN** the owner presses «Ajustar»
 - **THEN** the zoom shows 25 % and the graph's start shows, the rest reachable by scrolling sideways
+
+#### Scenario: A tall graph fills the tab
+
+- **GIVEN** the tab «Cambios» with the row of «show-progress» expanded at the top of the tab, its graph at 100 % taller than the tab
+- **WHEN** the tab shows
+- **THEN** the graph's box reaches the bottom of the tab, with its zoom buttons in view, and its lower part is reached by scrolling the graph
 
 #### Scenario: Back to 100 %
 

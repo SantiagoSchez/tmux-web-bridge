@@ -448,7 +448,7 @@ function GraphCanvas(props: { graph: ChangeGraph; label: string; zoom: number; o
 
   return (
     <div class="cg-canvas">
-      <div ref={scroller} class="cg-scroll" role="group" aria-label={props.label} style={{ height: `min(${Math.ceil(height * zoom) + 18}px, 68cqh)` }}>
+      <div ref={scroller} class="cg-scroll" role="group" aria-label={props.label} style={{ height: `${Math.ceil(height * zoom) + 18}px` }}>
         <div class="cg-stage" style={{ width: `${Math.ceil(width * zoom)}px`, height: `${Math.ceil(height * zoom)}px` }}>
           <div ref={layer} class="cg-layer" style={{ width: `${width}px`, height: `${height}px`, transform: `scale(${zoom})` }}>
             {lanes.map((l) => (

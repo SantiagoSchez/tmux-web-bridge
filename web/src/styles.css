@@ -5146,9 +5146,14 @@ textarea.text-input {
 /* The graph: a scroll box holding a layer scaled to the zoom; the wheel zooms it and a mouse drag pans it (D9). */
 .cg-canvas {
   position: relative;
-  flex: none;
+  flex: 0 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
 }
 .cg-scroll {
+  flex: 0 1 auto;
+  min-height: 0;
   overflow: auto;
   overscroll-behavior: contain;
   /* The browser pans the graph and never zooms the page from it: the pinch is the graph's (D9). */
@@ -5508,6 +5513,9 @@ textarea.text-input {
 
 /* The worktree's changes, each a row that expands its graph. */
 .cg-row {
+  /* As tall as its content, at most the tab: an expanded row at the top fills it, its graph shrinking to fit (D4). */
+  flex: none;
+  max-height: 100cqh;
   display: flex;
   flex-direction: column;
   gap: 4px;
@@ -5517,6 +5525,7 @@ textarea.text-input {
   border-radius: var(--radius);
 }
 .cg-row-toggle {
+  flex: none;
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
