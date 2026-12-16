@@ -179,23 +179,29 @@ export async function statHostFile(host: HostMonitor, paths: string[], orElse?: 
 const SESSION_VARS = 'DISPLAY=*|WAYLAND_DISPLAY=*|XAUTHORITY=*|DBUS_SESSION_BUS_ADDRESS=*|XDG_RUNTIME_DIR=*|XDG_CURRENT_DESKTOP=*';
 
 /**
- * Shows a file (an absolute path, as statHostFile gives it) in the file manager of its
- * machine, «Abrir carpeta»: on macOS Finder with the file selected (`open -R`), on Linux
- * its folder (`xdg-open`) in the graphical session, whose environment an SSH command
- * reads from systemd. xdg-open starts detached: some file managers stay attached to the
- * command that started them. Only shell builtins besides those tools. 409 when the
- * machine has no graphical session or no xdg-open.
+ * Shows a file or a folder (an absolute path, as statHostFile gives it) in the file
+ * manager of its machine, «Abrir carpeta»: on macOS Finder with it selected (`open -R`), on
+ * Linux the folder that holds it (`xdg-open`) in the graphical session, whose environment an
+ * SSH command reads from systemd. `open`: a folder opened itself, its contents shown (`open`,
+ * `xdg-open` of the folder), as the explorer's tab asks; the script checks it is a folder, and
+ * on macOS shows a folder whose name has an extension as above, since `open` would launch a
+ * package's application (Foo.app, Shop.xcodeproj). xdg-open starts
+ * detached: some file managers stay attached to the command that started them. Only shell
+ * builtins besides those tools. 409 when the machine has no graphical session or no xdg-open.
  */
-export async function revealHostFile(host: HostMonitor, path: string): Promise<void> {
+export async function revealHostFile(host: HostMonitor, path: string, opts: { open?: boolean } = {}): Promise<void> {
+  // o=1: the folder itself is opened. Only a folder, and on macOS no package.
+  const inside = opts.open ? `o=0; [ -d "$p" ] && o=1; ` : 'o=0; ';
   const script =
-    `p=${quote(path)}; ` +
-    `if [ "$(uname)" = Darwin ]; then out=$(open -R "$p" 2>&1) && echo OK || printf '%s\n' "\${out:-open falló}"; exit 0; fi; ` +
+    `p=${quote(path)}; ${inside}` +
+    `if [ "$(uname)" = Darwin ]; then case "\${p##*/}" in .*) ;; *.*) o=0 ;; esac; ` +
+    `if [ $o = 1 ]; then out=$(open "$p" 2>&1); else out=$(open -R "$p" 2>&1); fi && echo OK || printf '%s\n' "\${out:-open falló}"; exit 0; fi; ` +
     `if [ -z "$DISPLAY$WAYLAND_DISPLAY" ] && command -v systemctl >/dev/null 2>&1; then ` +
     `vars=$(systemctl --user show-environment 2>/dev/null); set -f; nl=$(printf '\n_'); IFS=\${nl%_}; ` +
     `for v in $vars; do case "$v" in ${SESSION_VARS}) export "$v" ;; esac; done; unset IFS; set +f; fi; ` +
     `[ -n "$DISPLAY$WAYLAND_DISPLAY" ] || { echo NOGUI; exit 0; }; ` +
     `command -v xdg-open >/dev/null 2>&1 || { echo NOTOOL; exit 0; }; ` +
-    `d=\${p%/*}; [ -n "$d" ] || d=/; ` +
+    `if [ $o = 1 ]; then d=$p; else d=\${p%/*}; [ -n "$d" ] || d=/; fi; ` +
     `if command -v setsid >/dev/null 2>&1; then setsid xdg-open "$d" </dev/null >/dev/null 2>&1 & ` +
     `elif command -v nohup >/dev/null 2>&1; then nohup xdg-open "$d" </dev/null >/dev/null 2>&1 & ` +
     `else xdg-open "$d" </dev/null >/dev/null 2>&1 & fi; echo OK`;

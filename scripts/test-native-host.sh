@@ -137,6 +137,37 @@ echo "Sin el home de su máquina"
 ask "$(reveal "$T/srv/datos/informe.pdf" '')"
 expect "…se busca en la misma ruta" "$(called xdg-open)" "^$T/srv/datos\$"
 
+echo "Una carpeta para abrirla por dentro (la pestaña del explorador)"
+ask "$(reveal /home/ana/Dropbox/notas /home/ana | jq -c '. + {open: true}')"
+expect "…contesta que se abrió aquí" "$ANSWER" '^\{"ok":true,"machine":"caja-de-prueba"\}$'
+expect "…en Linux, abre con xdg-open la carpeta misma, no la de arriba" "$(called xdg-open)" "^$HOME/Dropbox/notas\$"
+FAKE_OS=Darwin ask "$(reveal /home/ana/Dropbox/notas /home/ana | jq -c '. + {open: true}')"
+expect "…en macOS, abre la carpeta con open, sin -R" "$(called open)" "^$HOME/Dropbox/notas\$"
+
+echo "Un paquete de macOS (una carpeta con extensión) con open"
+mkdir -p "$HOME/Dropbox/Tienda.xcodeproj" "$HOME/Dropbox/v1.2"
+FAKE_OS=Darwin ask "$(reveal /home/ana/Dropbox/Tienda.xcodeproj /home/ana | jq -c '. + {open: true}')"
+expect "…en macOS, lo muestra seleccionado con open -R: open arrancaría su aplicación" "$(called open)" "^-R $HOME/Dropbox/Tienda\.xcodeproj\$"
+ask "$(reveal /home/ana/Dropbox/v1.2 /home/ana | jq -c '. + {open: true}')"
+expect "…en Linux, una carpeta con punto se abre por dentro igual" "$(called xdg-open)" "^$HOME/Dropbox/v1\.2\$"
+
+echo "Una carpeta oculta de macOS con open: no es un paquete"
+mkdir -p "$HOME/Dropbox/.config"
+FAKE_OS=Darwin ask "$(reveal /home/ana/Dropbox/.config /home/ana | jq -c '. + {open: true}')"
+expect "…en macOS, la abre por dentro con open" "$(called open)" "^$HOME/Dropbox/\.config\$"
+
+echo "Una carpeta sin abrirla por dentro (el árbol «Archivos»)"
+ask "$(reveal /home/ana/Dropbox/notas /home/ana)"
+expect "…en Linux, abre la carpeta de arriba" "$(called xdg-open)" "^$HOME/Dropbox\$"
+FAKE_OS=Darwin ask "$(reveal /home/ana/Dropbox/notas /home/ana)"
+expect "…en macOS, la muestra seleccionada con open -R" "$(called open)" "^-R $HOME/Dropbox/notas\$"
+
+echo "Un fichero con open: se muestra en su carpeta igual"
+ask "$(reveal /home/ana/Dropbox/notas/plan.md /home/ana | jq -c '. + {open: true}')"
+expect "…en Linux, abre la carpeta que lo tiene" "$(called xdg-open)" "^$HOME/Dropbox/notas\$"
+FAKE_OS=Darwin ask "$(reveal /home/ana/Dropbox/notas/plan.md /home/ana | jq -c '. + {open: true}')"
+expect "…en macOS, open -R del fichero" "$(called open)" "^-R $HOME/Dropbox/notas/plan\.md\$"
+
 echo "Un fichero que no está en este ordenador"
 ask "$(reveal /home/ana/trabajo/registro.txt /home/ana)"
 expect "…dice que no está, con la ruta local bajo ~" "$ANSWER" '^\{"ok":false,"error":"~/trabajo/registro\.txt no está en este ordenador"\}$'

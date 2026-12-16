@@ -180,6 +180,13 @@ export const IconFolder = () => (
     <path d="M3 6.5a2 2 0 0 1 2-2h4.2l2 2.5H19a2 2 0 0 1 2 2v8.5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
   </Svg>
 );
+/** «Abrir carpeta» of a row of «Archivos»: a folder with an arrow leaving it, to the file manager. */
+export const IconReveal = () => (
+  <Svg>
+    <path d="M21 12.5v4.5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6.5a2 2 0 0 1 2-2h4.2l2 2.5H13" />
+    <path d="M13.5 13.5 21 6M16 5.5h5.5V11" />
+  </Svg>
+);
 /** A crosshair: back to the project's own folder in the tree of «Archivos». */
 export const IconLocate = () => (
   <Svg>

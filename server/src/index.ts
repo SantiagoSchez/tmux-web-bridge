@@ -12,7 +12,7 @@ import { UPLOAD_DIR, uploadName } from '../../shared/upload.js';
 import { DEFAULT_COMMAND } from '../../shared/folders.js';
 import { quietReason } from '../../shared/mute.js';
 import { branchNameProblem } from '../../shared/worktree.js';
-import type { AccountsInfo, ActivityAccount, ActivityEvent, BoardTask, HostInfo, ClaudeImageResult, DirListing, FilesError, GitDiffMode, HubSettings, ClientMessage, DictateServerMessage, Automation, AutomationRun, ExtLaunchRequest, ExtLaunchResult, FileCreated, FileNew, FilePage, FileSave, FileSaved, FileTrashed, GitHubIssueContext, FileRef, HubStatus, KitReport, MachinesInfo, MachineStats, NotifyRequest, RefContext, RespondRequest, SavedFolder, SavedHost, ScratchpadAddRequest, ScratchpadEditRequest, ScratchpadPasteRequest, Scratchpads, ScheduledMessage, ServerMessage, TrelloCardContext, TrelloCardUrl } from '../../shared/types.js';
+import type { AccountsInfo, ActivityAccount, ActivityEvent, BoardTask, HostInfo, ClaudeImageResult, DirListing, FilesError, GitDiffMode, HubSettings, ClientMessage, DictateServerMessage, Automation, AutomationRun, ExtLaunchRequest, ExtLaunchResult, FileCreated, FileNew, FilePage, FileSave, FileSaved, FileTrashed, GitHubIssueContext, FileRef, FileReveal, HubStatus, KitReport, MachinesInfo, MachineStats, NotifyRequest, RefContext, RespondRequest, SavedFolder, SavedHost, ScratchpadAddRequest, ScratchpadEditRequest, ScratchpadPasteRequest, Scratchpads, ScheduledMessage, ServerMessage, TrelloCardContext, TrelloCardUrl } from '../../shared/types.js';
 import { AccountStore, NeedsLoginError } from './account-store.js';
 import { AccountManager } from './accounts.js';
 import { READ_ONLY_OPS, runAction, runTitleScript, type MachineFolders } from './actions.js';
@@ -1379,16 +1379,25 @@ app.post('/api/files/page', async (req, reply) => {
 });
 
 /**
- * «Abrir carpeta» in the viewer: the file, found as /api/files finds it, shown in the file
- * manager of its machine (revealHostFile). 409 when that machine has no graphical session
- * or no xdg-open.
+ * «Abrir carpeta» (FileReveal), from the viewer, a row of the project tree or the explorer's
+ * tab: the file or folder, found as /api/files finds it, shown in the file manager of its
+ * machine (revealHostFile); a folder with `open: true` opened itself. 409 when that machine
+ * has no graphical session or no xdg-open.
  */
 app.post('/api/files/reveal', async (req, reply) => {
   const ref = fileRef(req.body);
   if ('error' in ref) return reply.code(400).send(ref);
+  const open = (req.body as Partial<Record<keyof FileReveal, unknown>>).open === true;
   try {
-    const { path } = await locateFile(ref.host, ref.path, ref.window, ref.pane);
-    await revealHostFile(ref.host, path);
+    // A folder comes back as the refusal's whole path: revealed too, and opened only if it is one.
+    const path = await locateFile(ref.host, ref.path, ref.window, ref.pane).then(
+      (f) => f.path,
+      (err: unknown) => {
+        if (err instanceof FileError && err.dir) return err.dir;
+        throw err;
+      },
+    );
+    await revealHostFile(ref.host, path, { open });
     return { ok: true };
   } catch (err) {
     return fileError(reply, err);

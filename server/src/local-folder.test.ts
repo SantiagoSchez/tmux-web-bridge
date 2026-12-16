@@ -8,6 +8,13 @@ test("the panel's messages to the extension: its hello and a reveal with its pat
   assert.equal(isPanelToExt({ twb: 'panel', type: 'reveal', id: '1', path: '/srv/data/report.pdf' }), true);
 });
 
+test('a reveal may ask to open the folder itself, with a boolean', () => {
+  assert.equal(isPanelToExt({ twb: 'panel', type: 'reveal', id: '1', path: '/home/ana/notes', open: true }), true);
+  assert.equal(isPanelToExt({ twb: 'panel', type: 'reveal', id: '1', path: '/home/ana/notes', home: '/home/ana', open: false }), true);
+  assert.equal(isPanelToExt({ twb: 'panel', type: 'reveal', id: '1', path: '/home/ana/notes', open: 'yes' }), false);
+  assert.equal(isPanelToExt({ twb: 'panel', type: 'reveal', id: '1', path: '/home/ana/notes', open: 1 }), false);
+});
+
 test("anything else posted on the panel's page is not the panel talking to the extension", () => {
   assert.equal(isPanelToExt(null), false);
   assert.equal(isPanelToExt('reveal'), false);

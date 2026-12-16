@@ -4,8 +4,9 @@ import type { LocalRevealRequest, LocalRevealResult, PanelToExt } from '../../sh
 
 // «Abrir carpeta» on this computer, through the twb extension loaded in this browser and the
 // kit's native messaging helper (browser-extension/src/panel.ts, host-kit/twb-native-host.sh).
-// The extension says at load whether its helper answers: only then does the viewer's button
-// open here instead of on the file's machine, so a press never falls back to the hub.
+// The extension says at load whether its helper answers: only then does «Abrir carpeta» (the
+// viewer's, the project tree's, the explorer tab's, all through reveal.ts) open here instead of
+// on the entry's machine, so a press never falls back to the hub.
 
 /** This computer's name when the extension's helper opens folders here ('' when it gave none); null otherwise. */
 export const localFolders = signal<string | null>(null);
@@ -34,7 +35,7 @@ window.addEventListener('message', (e: MessageEvent) => {
 // The extension may have announced itself before this module loaded: ask again.
 post({ twb: 'panel', type: 'hello' });
 
-/** Opens the folder that holds a file on this computer; rejects with the reason when nothing opened. */
+/** Opens on this computer the folder that holds a file or a folder, or with `open` that folder itself; rejects with the reason when nothing opened. */
 export function revealHere(req: LocalRevealRequest): Promise<{ machine: string }> {
   const id = `r${++nextId}`;
   return new Promise((resolve, reject) => {

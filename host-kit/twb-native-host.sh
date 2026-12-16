@@ -7,10 +7,13 @@
 # Cada mensaje son 4 bytes con la longitud (en el orden de la máquina) y luego el JSON en UTF-8.
 #   {"type":"ping"}                                   → {"ok":true,"machine":"<nombre>"}
 #   {"type":"reveal","path":"/home/ana/x/f.md","home":"/home/ana"}
-#       → abre la carpeta que tiene el fichero: bajo "home" (el de su máquina) se busca en el
-#         home de aquí; fuera de él, en la misma ruta. En macOS, Finder con el fichero
-#         seleccionado (open -R); en Linux, la carpeta con xdg-open, nunca el fichero (lo
-#         abriría con su aplicación).
+#       → abre la carpeta que tiene el fichero (o la carpeta): bajo "home" (el de su máquina) se
+#         busca en el home de aquí; fuera de él, en la misma ruta. En macOS, Finder con el
+#         fichero seleccionado (open -R); en Linux, la carpeta con xdg-open, nunca el fichero
+#         (lo abriría con su aplicación).
+#   {"type":"reveal","path":"/home/ana/x","home":"/home/ana","open":true}
+#       → una carpeta se abre ella misma, con su contenido (open, o xdg-open de la carpeta),
+#         no seleccionada en la de arriba. Con un fichero, "open" no cambia nada.
 #       → {"ok":true,"machine":"<nombre>"} o {"ok":false,"error":"<por qué, en español>"}
 #
 # Chrome abierto desde el Dock de macOS da un PATH mínimo, sin Homebrew: se añaden sus rutas.
@@ -57,6 +60,7 @@ esac
 printf '%s' "$msg" | jq -e '(.path | type == "string" and startswith("/") and (test("\n") | not)) and ((.home // "") | type == "string" and (test("\n") | not))' >/dev/null 2>&1 ||
     fail "El ayudante de la extensión de twb necesita la ruta entera del fichero"
 path="$(printf '%s' "$msg" | jq -r .path)"
+open="$(printf '%s' "$msg" | jq -r '.open == true')"
 home="$(printf '%s' "$msg" | jq -r '.home // ""')"
 home="${home%/}"
 
@@ -85,12 +89,26 @@ if [ ! -e "$here" ]; then
     fail "$shown no está en este ordenador"
 fi
 
+# Con "open", una carpeta se abre ella misma; si no (o es un fichero), se enseña en la de arriba.
+inside=no
+[ "$open" = true ] && [ -d "$here" ] && inside=yes
 if [ "$(uname)" = Darwin ]; then
-    out="$(open -R "$here" 2>&1)" || fail "${out:-open no pudo mostrar $shown}"
+    # En macOS, una carpeta con extensión es un paquete (Foo.app, Tienda.xcodeproj): open
+    # arrancaría su aplicación, así que se enseña seleccionada en la de arriba.
+    case "${here##*/}" in .*) ;; *.*) inside=no ;; esac
+    if [ "$inside" = yes ]; then
+        out="$(open "$here" 2>&1)" || fail "${out:-open no pudo abrir $shown}"
+    else
+        out="$(open -R "$here" 2>&1)" || fail "${out:-open no pudo mostrar $shown}"
+    fi
 else
     command -v xdg-open >/dev/null 2>&1 || fail "Este ordenador no tiene xdg-open para abrir $shown"
-    dir="${here%/*}"
-    [ -n "$dir" ] || dir=/
+    if [ "$inside" = yes ]; then
+        dir="$here"
+    else
+        dir="${here%/*}"
+        [ -n "$dir" ] || dir=/
+    fi
     # Aparte y sin la salida del ayudante, que es la tubería de Chrome: algunos gestores de
     # ficheros siguen pegados a quien los arrancó, y Chrome cierra el ayudante al contestar.
     if command -v setsid >/dev/null 2>&1; then

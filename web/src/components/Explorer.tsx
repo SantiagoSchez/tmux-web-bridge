@@ -2,6 +2,8 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { childPath } from '../../../shared/folders';
 import type { DirListing } from '../../../shared/types';
 import { api } from '../api';
+import { revealEntry } from '../reveal';
+import { toast } from '../state';
 import { explorerPreviews, folderTouched, sameFolder, setExplorerPath, type ExplorerPreview, type FileOrigin, type FileScreen, type Tab } from '../windowTabs';
 import { fold } from '../../../shared/text';
 import { askNewFile, FileBody, fileSize, openFile, qs, showsCode, useFile } from './Files';
@@ -268,8 +270,29 @@ export function ExplorerView({ tabKey, tab, screen }: { tabKey: string; tab: Tab
     if (at) setExplorerPath(tabKey, tab.id, at);
   }, [at]);
   return (
-    <TabPage title={at ?? 'Explorador'} class="explorer-page" fill>
+    <TabPage title={at ?? 'Explorador'} class="explorer-page" actions={<OpenFolderButton origin={tab.origin} folder={at ?? null} />} fill>
       <Explorer x={x} open={(path) => openFile(tab.origin, path)} create={(dir) => askNewFile(tab.origin, dir, dir)} fill />
     </TabPage>
+  );
+}
+
+/**
+ * «Abrir carpeta» of the explorer's tab: the folder it shows opened in a file manager, its
+ * contents in view, where the viewer's button would open it. Waits for the folder's listing,
+ * so it never opens a path that was only typed.
+ */
+function OpenFolderButton({ origin, folder }: { origin: FileOrigin; folder: string | null }) {
+  const [busy, setBusy] = useState(false);
+  const open = () => {
+    if (!folder) return;
+    setBusy(true);
+    revealEntry(origin, folder, { open: true })
+      .then((text) => toast(text), (err: Error) => toast(err.message, 'error'))
+      .finally(() => setBusy(false));
+  };
+  return (
+    <button class="btn" disabled={!folder || busy} onClick={open}>
+      Abrir carpeta
+    </button>
   );
 }
