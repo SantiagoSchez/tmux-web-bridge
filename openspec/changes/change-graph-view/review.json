@@ -177,6 +177,22 @@
         "question": 0,
         "nitpick": 0
       }
+    },
+    {
+      "n": 11,
+      "budgetRound": null,
+      "mode": "incremental",
+      "sha": "a7ea59ef420c1750c4279854cb6be151e8ba00b8",
+      "counted": false,
+      "source": "human",
+      "at": "2026-12-16T18:23:38.783Z",
+      "counts": {
+        "critical": 0,
+        "required": 1,
+        "suggestion": 1,
+        "question": 0,
+        "nitpick": 0
+      }
     }
   ],
   "findings": [
@@ -601,6 +617,50 @@
       "reopened": 0,
       "reason": "The owner keeps it: the graph fills the tab as asked; the other rows are reached with the list's scrollbar, by collapsing the row or by dragging its head.",
       "route": null,
+      "followUp": null
+    },
+    {
+      "line": 331,
+      "category": "correctness",
+      "triage": null,
+      "id": "R11-01",
+      "severity": "REQUIRED",
+      "path": "web/src/components/ChangeGraph.tsx",
+      "symbol": "zoomAt",
+      "title": "Zoom no longer keeps the graph point under the pointer: lane bands of LANE_HEAD / zoom shift it by (k + 1) · 16 · (z / old − 1) px",
+      "origin": "introduced",
+      "round": 11,
+      "sha": "a7ea59ef420c1750c4279854cb6be151e8ba00b8",
+      "state": "open",
+      "fixedIn": null,
+      "reopened": 0,
+      "reason": null,
+      "route": null,
+      "followUp": null
+    },
+    {
+      "line": 304,
+      "category": "architecture",
+      "triage": {
+        "holds": true,
+        "harm": "cost",
+        "scope": "diff",
+        "fix": "local",
+        "reason": "Line 304 repeats the lane height formula from line 311, with LANE_HEAD in place of head, so the two give the same result today; but a later edit to one formula would silently stop the fixed box from matching the graph at 100 %, so every future change to lane sizing has to remember both places."
+      },
+      "id": "R11-02",
+      "severity": "SUGGESTION",
+      "path": "web/src/components/ChangeGraph.tsx",
+      "symbol": "boxHeight",
+      "title": "boxHeight duplicates the lane height formula of the layout",
+      "origin": "introduced",
+      "round": 11,
+      "sha": "a7ea59ef420c1750c4279854cb6be151e8ba00b8",
+      "state": "open",
+      "fixedIn": null,
+      "reopened": 0,
+      "reason": null,
+      "route": "fix",
       "followUp": null
     }
   ],

@@ -118,6 +118,14 @@
 - [x] 3l.3 Run `/ka:update-features change-graph-view` for the new requirement, then `ka features-check --strict`.
 - [x] 3l.4 Commit the group with `/ka:commit` once `pnpm --filter server test`, `pnpm --filter server typecheck` and `pnpm --filter web typecheck` pass.
 
+## 3m. Fix of the round that reviewed the fixed box
+
+- [x] 3m.1 Write the failing tests of `zoomOffsetY(lanes, band, from, to, y)` in `server/src/change-graph.test.ts`: a point inside a lane below its band, one in a lower lane, one inside a band, a round trip from 25 % to 200 % and back, and a point below the last lane; see them fail.
+- [x] 3m.2 Implement `zoomOffsetY` in `shared/change-graph.ts` and use it in `zoomAt` for the vertical scroll, with each lane's height at 100 % without its band from one helper that the layout and the box height share (R11-01, R11-02; design D9, scenario «Zooming far keeps the point under the pointer»).
+- [x] 3m.3 Check by hand against the isolated hub: a node under the pointer at 100 % stays under it after zooming to 200 % with wheel events, and back.
+  - Result: in a headless Chromium at 1280×860, round 2 of «show-progress» under the pointer: wheel events from 100 % to 122, 149, 182 and 200 % left it 0 to 2 px from the pointer, and back to 164, 134 and 110 % 0 to 1 px; at 90 % the scroll reached 0 and it moved 25 px, as below 100 % the graph is shorter than its box. Starting at 25 % it moved down while the graph still fitted in the box (77 px by 56 %), and from there the zoom kept the point then under the pointer. Note the result under this task.
+- [x] 3m.4 Commit the group with `/ka:commit` once `pnpm --filter server test`, `pnpm --filter server typecheck` and `pnpm --filter web typecheck` pass.
+
 ## 4. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
 

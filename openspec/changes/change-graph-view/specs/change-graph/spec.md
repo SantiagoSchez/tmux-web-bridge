@@ -334,6 +334,12 @@ The mouse wheel, a trackpad's two-finger scroll or pinch, and a two-finger pinch
 - **WHEN** the owner turns the wheel back, with no key held
 - **THEN** the graph zooms in around round 2, and neither the page nor the browser's zoom changes
 
+#### Scenario: Zooming far keeps the point under the pointer
+
+- **GIVEN** the graph at 100 % on a computer, the pointer over round 2 in the lane «Revisión», below the bands of the lanes «Plan» and «Implementación»
+- **WHEN** the owner turns the wheel until the zoom reaches 200 %, and back to 110 %
+- **THEN** round 2 is still under the pointer at each step
+
 #### Scenario: Panning with the mouse
 
 - **GIVEN** the graph at 150 % on a computer

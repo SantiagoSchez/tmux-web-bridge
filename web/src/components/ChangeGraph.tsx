@@ -1,7 +1,7 @@
 import { computed, useComputed } from '@preact/signals';
 import type { ComponentChildren } from 'preact';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
-import { layoutGraph } from '../../../shared/change-graph';
+import { layoutGraph, zoomOffsetY } from '../../../shared/change-graph';
 import { changeFacts } from '../../../shared/change-progress';
 import type { ChangeEntry, ChangeGraph, ChangeGraphNode, ChangeLane, ChangeProgress, ChangesResult, HostInfo } from '../../../shared/types';
 import { api } from '../api';
@@ -27,6 +27,8 @@ const PAD = 14;
 const LANE_HEAD = 16;
 const MIN_ZOOM = 0.25;
 const MAX_ZOOM = 2;
+/** A lane's height at 100 % without its name's band, for `rows` rows of nodes: the layout and the box both use it. */
+const laneBody = (rows: number) => rows * ROW_H - (ROW_H - NODE_H) + 2 * PAD;
 const clampZoom = (z: number) => Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, Math.round(z * 1000) / 1000));
 /** A mouse drag pans the graph past this many pixels; less is a tap on the node under it. */
 const DRAG_PX = 4;
@@ -300,15 +302,19 @@ function GraphCanvas(props: { graph: ChangeGraph; label: string; zoom: number; o
   const pending = useRef<{ left: number; top: number } | null>(null);
 
   const layout = useMemo(() => layoutGraph(graph), [graph]);
-  /** The graph's height at 100 %, which the box keeps at any zoom. */
-  const boxHeight = useMemo(() => layout.lanes.reduce((h, { rows }) => h + LANE_HEAD + rows * ROW_H - (ROW_H - NODE_H) + 2 * PAD, 0), [layout]);
+  /** Each lane's height at 100 % without its band, and the graph's height at 100 %, which the box keeps at any zoom. */
+  const bodies = useMemo(() => layout.lanes.map(({ rows }) => laneBody(rows)), [layout]);
+  const boxHeight = bodies.reduce((h, b) => h + LANE_HEAD + b, 0);
+  // Read by the wheel and pinch handlers, registered once: the lanes of the latest reading.
+  const bodiesNow = useRef(bodies);
+  bodiesNow.current = bodies;
   // Each lane's band is LANE_HEAD / zoom graph units, so its name keeps the same room on screen at any zoom.
   const { boxes, lanes, width, height } = useMemo(() => {
     const head = LANE_HEAD / zoom;
     const top: Partial<Record<ChangeLane, number>> = {};
     let y = 0;
     const lanes = layout.lanes.map(({ lane, rows }) => {
-      const h = head + rows * ROW_H - (ROW_H - NODE_H) + 2 * PAD;
+      const h = head + laneBody(rows);
       top[lane] = y;
       y += h;
       return { lane, top: top[lane]!, height: h };
@@ -328,8 +334,9 @@ function GraphCanvas(props: { graph: ChangeGraph; label: string; zoom: number; o
     const ox = (cx ?? r.left + el.clientWidth / 2) - r.left;
     const oy = (cy ?? r.top + el.clientHeight / 2) - r.top;
     const gx = (el.scrollLeft + ox) / old;
-    const gy = (el.scrollTop + oy) / old;
-    pending.current = { left: left ?? gx * z - ox, top: gy * z - oy };
+    // The lanes' bands keep their size while the rest scales, so the vertical offset goes lane by lane (D9).
+    const y = zoomOffsetY(bodiesNow.current, LANE_HEAD, old, z, el.scrollTop + oy);
+    pending.current = { left: left ?? gx * z - ox, top: y - oy };
     zoomNow.current = z;
     onZoom.current(z);
   };

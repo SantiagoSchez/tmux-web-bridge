@@ -278,3 +278,21 @@ export function layoutGraph(graph: ChangeGraph): GraphLayout {
   const cols = graph.nodes.length ? Math.max(...[...col.values()]) + 1 : 0;
   return { at, cols, lanes: LANES.map((lane) => ({ lane, rows: rows.get(lane) ?? 1 })) };
 }
+
+/**
+ * Where a point of the graph lands, as an offset from the graph's top in screen pixels, when the zoom goes from
+ * `from` to `to`. `lanes` holds each lane's height at 100 % without its name's band, which keeps `band` pixels on
+ * screen at any zoom while the rest scales: a point inside a band keeps its offset in it, one below scales its
+ * offset in the lane, and one below the last lane keeps its distance from the lanes' end.
+ */
+export function zoomOffsetY(lanes: readonly number[], band: number, from: number, to: number, y: number): number {
+  let start = 0;
+  let next = 0;
+  for (const lane of lanes) {
+    const d = y - start;
+    if (d < band + lane * from) return next + (d < band ? d : band + ((d - band) / from) * to);
+    start += band + lane * from;
+    next += band + lane * to;
+  }
+  return next + (y - start);
+}

@@ -4,7 +4,7 @@ import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'nod
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import { buildChangeGraph, layoutGraph, parseTaskGroups, type ChangeArtifacts } from '../../shared/change-graph.js';
+import { buildChangeGraph, layoutGraph, parseTaskGroups, zoomOffsetY, type ChangeArtifacts } from '../../shared/change-graph.js';
 import type { ChangeGraph, ChangeGraphNode } from '../../shared/types.js';
 import { changesScript, parseChangesView } from './change-graph.js';
 import { MAX_REVIEW } from './change-progress.js';
@@ -337,6 +337,35 @@ function repository(home: string) {
 }
 
 const read = async (cwd: string, home: string) => parseChangesView(await sh(changesScript(cwd), home));
+
+// Two lanes 100 and 200 units tall at 100 % without their bands, each band 16 px on screen at any zoom.
+const LANES = [100, 200];
+
+test('a zoom keeps a point below a lane\'s band where it was in the graph', () => {
+  // Lane 0, 50 units below its band: 16 + 50 at 100 %, 16 + 100 at 200 %.
+  assert.equal(zoomOffsetY(LANES, 16, 1, 2, 66), 116);
+  // Lane 1, 20 units below its band: (16 + 100) + 16 + 20 at 100 %; (16 + 200) + 16 + 40 at 200 %.
+  assert.equal(zoomOffsetY(LANES, 16, 1, 2, 152), 272);
+});
+
+test('a point inside a band keeps its offset in it, after the lanes above have scaled', () => {
+  // 4 px into lane 1's band: at 116 + 4 at 100 %, at 216 + 4 at 200 %.
+  assert.equal(zoomOffsetY(LANES, 16, 1, 2, 120), 220);
+});
+
+test('zooming from 25 % to 200 % and back returns the same offset', () => {
+  // Lane 1, 60 units below its band at 25 %: (16 + 25) + 16 + 15.
+  const at25 = 72;
+  const at200 = zoomOffsetY(LANES, 16, 0.25, 2, at25);
+  // (16 + 200) + 16 + 120.
+  assert.equal(at200, 352);
+  assert.equal(zoomOffsetY(LANES, 16, 2, 0.25, at200), at25);
+});
+
+test('a point below the last lane stays as far below its end', () => {
+  // The lanes end at 16 + 100 + 16 + 200 = 332 at 100 % and 16 + 200 + 16 + 400 = 632 at 200 %.
+  assert.equal(zoomOffsetY(LANES, 16, 1, 2, 340), 640);
+});
 
 test('the script reads the active changes of the pane\'s worktree in name order, with their artifacts, tasks and registry', async () => {
   const home = realpathSync(mkdtempSync(join(tmpdir(), 'twb-graph-')));
