@@ -5266,7 +5266,8 @@ textarea.text-input {
   border-top: 1px solid var(--surface1);
 }
 /* A file of the project tree has an empty arrow's place: its line goes across it to the icon. */
-.tree-node:has(> .ptree-row > .ptree-chevron:empty) {
+.tree-node:has(> .ptree-row > .ptree-chevron:empty),
+.tree-node:has(> .ptree-file > .ptree-row > .ptree-chevron:empty) {
   --tree-arm: 23px;
 }
 .ptree-note.tree-node {
@@ -5348,6 +5349,39 @@ textarea.text-input {
   }
   .ptree-folder:hover .ptree-new,
   .ptree-folder:focus-within .ptree-new {
+    opacity: 1;
+  }
+}
+/* A file row and the «Abrir carpeta» of every row: only with a mouse (hover and a fine pointer),
+   on the row's hover or focus. Left out of the page elsewhere, so a touch screen gets no
+   invisible button on each row, nor one more stop of its screen reader. */
+.ptree-file {
+  display: flex;
+  align-items: center;
+}
+.ptree-file > .ptree-row {
+  flex: 1;
+  min-width: 0;
+}
+.ptree-reveal {
+  display: none;
+  flex: none;
+  width: 28px;
+  height: 28px;
+}
+.ptree-reveal svg {
+  width: 16px;
+  height: 16px;
+}
+@media (hover: hover) and (pointer: fine) {
+  .ptree-reveal {
+    display: inline-flex;
+    opacity: 0;
+  }
+  .ptree-folder:hover .ptree-reveal,
+  .ptree-folder:focus-within .ptree-reveal,
+  .ptree-file:hover .ptree-reveal,
+  .ptree-file:focus-within .ptree-reveal {
     opacity: 1;
   }
 }

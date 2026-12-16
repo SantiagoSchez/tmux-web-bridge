@@ -40,7 +40,7 @@ The tree's rows (`FolderRow`, `FileRow` in `web/src/components/ProjectTree.tsx`)
 
 ### D3. The panel's reveal moves to `web/src/reveal.ts`
 
-**Decision.** `revealEntry(origin, path, { open?, whole? })` in a new module `web/src/reveal.ts` chooses the computer from `localFolders`, gets the whole path (`whole` when the caller has it, as the viewer does once the hub sent the file; the path as is when it starts with `/`; otherwise from `probeFile`, taking the `dir` of its error for a folder), calls `revealHere` or `/api/files/reveal`, and resolves with the confirmation text («Carpeta abierta en <máquina>», «Carpeta abierta en este ordenador (<nombre>)»). The viewer's `RevealButton` becomes a caller of it, and so do the tree's buttons and the explorer tab's. The callers show the toast.
+**Decision.** `revealEntry(origin, path, { open?, whole? })` in a new module `web/src/reveal.ts` chooses the computer from `localFolders`, gets the whole path (`whole` when the caller has it, as the viewer does once the hub sent the file; the path as is when it starts with `/`; otherwise from the hub's probe, `GET /api/files?probe=1` through `api`, taking the `dir` of its refusal for a folder; not `probeFile` of `Files.tsx`, which would make the two modules import each other), calls `revealHere` or `/api/files/reveal`, and resolves with the confirmation text («Carpeta abierta en <máquina>», «Carpeta abierta en este ordenador (<nombre>)»). The viewer's `RevealButton` becomes a caller of it, and so do the tree's buttons and the explorer tab's. The callers show the toast.
 
 **Alternatives.** Exporting the helpers from `Files.tsx`, which already holds the viewer, the diff and «Ficheros cambiados»: the tree and the explorer would import a component file for non-visual logic.
 

@@ -4,12 +4,13 @@ import { keptNames, listingRows, type ListingRow } from '../../../shared/file-tr
 import { prefs, setPref } from '../prefs';
 import { baseName } from '../../../shared/folders';
 import { absolutePath, backToProject, climbProject, enterFolder, isElsewhere, keepScroll, parentFromPath, projectKey, readFolder, rereadProject, shownFolder, takeReveal, toggleFolder, treeOf, type TreeProject } from '../projectTree';
+import { revealEntry } from '../reveal';
 import { route } from '../router';
-import { findWindow, hosts, paneOf } from '../state';
+import { findWindow, hosts, paneOf, toast } from '../state';
 import { askNewFile, openFile } from './Files';
 import { folderOf, folderTouched, sameFolder } from '../windowTabs';
 import { useHoverTip } from './HoverTip';
-import { FileTypeIcon, IconChevronRight, IconFolder, IconLocate, IconNewFile, IconReload } from './icons';
+import { FileTypeIcon, IconChevronRight, IconFolder, IconLocate, IconNewFile, IconReload, IconReveal } from './icons';
 
 // The «Archivos» tab of the right column: the tree of the open window's project, the folder
 // of its selected pane (Claude's folder while Claude runs there), or another folder the owner
@@ -188,6 +189,7 @@ function FolderRow(props: RowProps) {
         >
           <IconNewFile />
         </button>
+        <RevealRow project={project} rel={rel} name={row.name} />
       </div>
       {open && (
         <ul class="ptree-list tree-branch" role="group" aria-label={row.name}>
@@ -198,20 +200,44 @@ function FolderRow(props: RowProps) {
   );
 }
 
-/** A file: a button that opens it in the file viewer. */
+/** A file: a button that opens it in the file viewer, and beside it the one that shows it in its folder. */
 function FileRow(props: RowProps) {
   const { project, rel, row, depth } = props;
   const tip = useRowTip(props);
   return (
     <li class="tree-node" style={{ '--depth': depth }}>
-      <button class={`ptree-row ${row.hidden || row.ignored ? 'dim' : ''}`} style={{ '--depth': depth }} {...tip} onClick={() => openFile(project.origin, absolutePath(project, rel))}>
-        <span class="ptree-chevron" aria-hidden="true" />
-        <span class="ptree-icon" aria-hidden="true">
-          <FileTypeIcon name={row.name} />
-        </span>
-        <span class="ptree-name">{row.name}</span>
-      </button>
+      <div class="ptree-file">
+        <button class={`ptree-row ${row.hidden || row.ignored ? 'dim' : ''}`} style={{ '--depth': depth }} {...tip} onClick={() => openFile(project.origin, absolutePath(project, rel))}>
+          <span class="ptree-chevron" aria-hidden="true" />
+          <span class="ptree-icon" aria-hidden="true">
+            <FileTypeIcon name={row.name} />
+          </span>
+          <span class="ptree-name">{row.name}</span>
+        </button>
+        <RevealRow project={project} rel={rel} name={row.name} />
+      </div>
     </li>
+  );
+}
+
+/**
+ * «Abrir carpeta» of a row, file or folder: the entry shown in the folder that holds it, where
+ * the viewer's button would open it. Only under a mouse, on the row's hover or focus: the
+ * stylesheet leaves it out on touch screens, where every row would carry one more button.
+ */
+function RevealRow({ project, rel, name }: { project: TreeProject; rel: string; name: string }) {
+  const [busy, setBusy] = useState(false);
+  const label = `Mostrar ${name} en su carpeta`;
+  const reveal = () => {
+    setBusy(true);
+    revealEntry(project.origin, absolutePath(project, rel))
+      .then((text) => toast(text), (err: Error) => toast(err.message, 'error'))
+      .finally(() => setBusy(false));
+  };
+  return (
+    <button class="icon-btn ptree-reveal" aria-label={label} title={label} disabled={busy} onClick={reveal}>
+      <IconReveal />
+    </button>
   );
 }
 
