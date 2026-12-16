@@ -4,7 +4,13 @@
   "budget": {
     "maxRounds": 3,
     "extensions": [],
-    "resets": []
+    "resets": [
+      {
+        "reason": "The owner asked, on the follow-up R1-05, to fix the README in this pull request and bring the rest of it up to date with the code",
+        "at": "2026-12-16T16:53:29.578Z",
+        "afterRound": 3
+      }
+    ]
   },
   "rounds": [
     {
@@ -36,6 +42,22 @@
         "required": 1,
         "suggestion": 2,
         "question": 1,
+        "nitpick": 1
+      }
+    },
+    {
+      "n": 3,
+      "budgetRound": 2,
+      "mode": "incremental",
+      "sha": "09a0b6eabb661f23cf2abc4c06d9dc2b91cb70fc",
+      "counted": true,
+      "source": "review-pr",
+      "at": "2026-12-16T16:49:51.251Z",
+      "counts": {
+        "critical": 0,
+        "required": 0,
+        "suggestion": 1,
+        "question": 0,
         "nitpick": 1
       }
     }
@@ -192,8 +214,8 @@
       "origin": "introduced",
       "round": 2,
       "sha": "f0b1b8c6924149ec5e0bafab523423e3e3e76390",
-      "state": "open",
-      "fixedIn": null,
+      "state": "fixed",
+      "fixedIn": 3,
       "reopened": 0,
       "reason": null,
       "route": null,
@@ -217,8 +239,8 @@
       "origin": "introduced",
       "round": 2,
       "sha": "f0b1b8c6924149ec5e0bafab523423e3e3e76390",
-      "state": "open",
-      "fixedIn": null,
+      "state": "fixed",
+      "fixedIn": 3,
       "reopened": 0,
       "reason": null,
       "route": "fix",
@@ -236,8 +258,8 @@
       "origin": "introduced",
       "round": 2,
       "sha": "f0b1b8c6924149ec5e0bafab523423e3e3e76390",
-      "state": "open",
-      "fixedIn": null,
+      "state": "fixed",
+      "fixedIn": 3,
       "reopened": 0,
       "reason": "The owner wants the severity translated like the rest of the panel («Obligatorio», «Sugerencia», «Pregunta», «Crítico»), so the node, the details and the scenario that asks for «REQUIRED» change.",
       "route": null,
@@ -256,6 +278,25 @@
       "round": 2,
       "sha": "f0b1b8c6924149ec5e0bafab523423e3e3e76390",
       "state": "dropped",
+      "fixedIn": null,
+      "reopened": 0,
+      "reason": null,
+      "route": null,
+      "followUp": null
+    },
+    {
+      "line": 157,
+      "category": "artifacts",
+      "triage": null,
+      "id": "R3-01",
+      "severity": "NITPICK",
+      "path": "openspec/changes/change-graph-view/specs/change-graph/spec.md",
+      "symbol": null,
+      "title": "The rewritten requirement has «The details panel» as its subject but says «their graph» and «SHALL replace them», which reads as the node replacing the panel",
+      "origin": "introduced",
+      "round": 3,
+      "sha": "09a0b6eabb661f23cf2abc4c06d9dc2b91cb70fc",
+      "state": "open",
       "fixedIn": null,
       "reopened": 0,
       "reason": null,

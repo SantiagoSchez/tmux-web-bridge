@@ -66,6 +66,12 @@
   - Checked 2026-12-16 against the isolated hub at 1400×900: the details of group 3 of «add-export», expanded under its row, went from «1 de 2» to «Hecho, 2 de 2» with the second box ticked 12 s after the task was ticked, as the node did; collapsing the row closed its details; archiving «add-export» removed its row and closed its details 6 s later; a finding reads «R1-01 · Obligatorio» in its node, its accessible name and its details.
 - [x] 3e.5 Commit the group with `/ka:commit` once `pnpm --filter server test`, `pnpm --filter server typecheck` and `pnpm --filter web typecheck` pass.
 
+## 3f. The README catches up
+
+- [x] 3f.1 In `README.md`, replace «abre su `tasks.md`» of «Cómo va cada cambio de OpenSpec» with the change's graph (lanes, details, zoom and pinch, the repository's other worktrees) (R1-05).
+- [x] 3f.2 Bring the rest of `README.md` up to date with the code: «Abrir carpeta» of the viewer, of a folder's tab and of each row of «Archivos»; the «..» row, entering a folder by its name and «Volver a la carpeta del proyecto» in «Archivos»; one-window spaces named after their window and «Espacios de una ventana en una fila»; `stream-deck-plugin/` in the folders table; every `scripts/test-*.sh` in «Desarrollo». Check each sentence against the code it describes.
+- [x] 3f.3 Commit the group with `/ka:commit`.
+
 ## 4. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
 
