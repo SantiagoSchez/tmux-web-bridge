@@ -264,7 +264,7 @@ Every node SHALL be reachable with Tab, pressable with Enter and Space, and carr
 
 ### Requirement: The graph scrolls and zooms with buttons
 
-A graph SHALL scroll both ways when it does not fit, each lane's name whole and in view while it scrolls sideways. Buttons SHALL zoom out, zoom in, set 100 % and fit the graph to the width, from 25 % to 200 %, showing the zoom; a graph wider than the tab at 25 % SHALL fit at 25 % and scroll sideways. The zoom SHALL last while the tab is open. A graph SHALL open scrolled to its group «En curso», else to its last node.
+A graph SHALL scroll both ways when it does not fit, each lane's name whole and in view while it scrolls sideways. Buttons SHALL zoom out, zoom in, set 100 % and fit the graph to the width, from 25 % to 200 %, showing the zoom; a graph wider than the tab at 25 % SHALL fit at 25 % and scroll sideways. The zoom SHALL last while the tab is open.
 
 #### Scenario: Fitting a wide graph on a computer
 
@@ -289,12 +289,6 @@ A graph SHALL scroll both ways when it does not fit, each lane's name whole and 
 - **GIVEN** a graph at 25 % whose lane «Implementación» holds one row of groups
 - **WHEN** the owner scrolls it sideways
 - **THEN** «Implementación» shows whole, with no «…», at the left of its lane
-
-#### Scenario: Opening a change half done
-
-- **GIVEN** a change whose ninth group is «En curso»
-- **WHEN** the owner opens its graph
-- **THEN** the ninth group's node shows in the graph's visible part
 
 ### Requirement: The zoom works inside a box of fixed size
 
@@ -339,6 +333,12 @@ An expanded graph SHALL open scrolled to its right end, level with its rightmost
 - **GIVEN** the graph on a phone, group 3 in the lower half of the screen
 - **WHEN** the owner taps group 3 and the details panel covers the lower part of the tab
 - **THEN** the graph or the tab scrolls so that group 3 shows above the panel
+
+#### Scenario: Tapping a low node of a graph that fits the tab
+
+- **GIVEN** a phone, «fix-login» the only change expanded, its whole graph in view and its group «Cierre» in the lower half of the screen
+- **WHEN** the owner taps that group and the details panel covers the lower part of the tab
+- **THEN** the tab scrolls, with room left below its rows, so that the group shows above the panel
 
 ### Requirement: The wheel and a pinch zoom, a drag pans
 

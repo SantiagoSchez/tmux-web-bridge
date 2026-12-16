@@ -280,6 +280,8 @@ export function OpenSpecChanges({ tabKey, tab, focus, at }: { tabKey: string; ta
               );
             })
           )}
+          {/* Room for the list to scroll a low node above the details panel when it lies over the tab (D4). */}
+          {pick && <div class="cg-room" aria-hidden="true" />}
         </div>
         {pick && <Details pick={pick} origin={origin} onClose={() => setPick(null)} onPick={(node) => setPick({ ...pick, node })} />}
       </div>
@@ -628,7 +630,6 @@ function FindingButton({ f, onPick }: { f: FindingNode; onPick: (node: ChangeGra
   );
 }
 
-/** The details of the node picked, beside the graphs or over their lower half. */
 /** The room kept around a node scrolled into view. */
 const REVEAL_PAD = 12;
 
@@ -656,6 +657,7 @@ function revealNode(el: HTMLElement, node: HTMLElement) {
   if (list && Math.abs(rest) >= 1) list.scrollTop += rest;
 }
 
+/** The details of the node picked, beside the graphs or over their lower half. */
 function Details({ pick, origin, onClose, onPick }: { pick: Pick; origin: FileOrigin; onClose: () => void; onPick: (node: ChangeGraphNode) => void }) {
   const n = pick.node;
   let title: string;

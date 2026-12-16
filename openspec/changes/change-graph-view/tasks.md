@@ -135,6 +135,14 @@
 - [x] 3n.4 Run `/ka:update-features change-graph-view` for the new requirement, then `ka features-check --strict`.
 - [x] 3n.5 Commit the group with `/ka:commit` once `pnpm --filter server test`, `pnpm --filter server typecheck` and `pnpm --filter web typecheck` pass.
 
+## 3o. Fix of the round that reviewed the opening and the tapped node
+
+- [x] 3o.1 Drop the sentence of the zoom requirement and the scenario «Opening a change half done» that open the graph on the group «En curso», and the same sentence of `docs/FEATURES.md` (R12-01).
+- [x] 3o.2 While the details panel lies over the tab, end the list of rows with an empty block as tall as the panel, so that a low node of a graph that fits the tab can scroll above it; none on a wide screen (R12-02, design D4, scenario «Tapping a low node of a graph that fits the tab»). Move the doc comment of `Details` back above it (R12-03).
+- [x] 3o.3 Check by hand against the isolated hub on a phone, with «fix-login» the only change expanded: tap its lowest node and see it above the panel; on a wide screen, no block below the rows. Note the result under this task.
+  - Result: in a headless Chromium at 390×844, with «fix-login» given the groups 9 and 10 in the test hub and the only change expanded, neither the list nor the graph could scroll (0 and 0 px of range); group 9, tapped with its bottom at y 667, below the panel's top at 501, moved to y 490 as the list scrolled 177 px into the 333 px block. At 1900×900 the panel showed beside the graphs and the block measured 0 px, its −12 px margin taking back the list's gap.
+- [x] 3o.4 Commit the group with `/ka:commit` once `ka features-check --strict`, `pnpm --filter server test`, `pnpm --filter server typecheck` and `pnpm --filter web typecheck` pass.
+
 ## 4. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
 

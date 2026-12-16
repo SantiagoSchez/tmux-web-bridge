@@ -5129,6 +5129,13 @@ textarea.text-input {
   gap: 12px;
   padding: 8px 12px calc(12px + var(--safe-bottom));
 }
+/* As tall as the details panel over the tab (the list is as tall as the tab); none beside it (--cg-room: 0). */
+.cg-room {
+  flex: none;
+  height: calc(50cqh * var(--cg-room, 1));
+  /* Beside the panel, it also takes back the list's gap before it. */
+  margin-top: calc((var(--cg-room, 1) - 1) * 12px);
+}
 .cg-error {
   margin: 0;
   padding: 6px 10px;
@@ -5443,6 +5450,7 @@ textarea.text-input {
 }
 @container (min-width: 720px) {
   .cg.with-details {
+    --cg-room: 0;
     grid-template-columns: minmax(0, 1fr) 360px;
   }
   .cg-details {
