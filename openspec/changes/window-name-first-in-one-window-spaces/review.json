@@ -76,6 +76,22 @@
         "question": 0,
         "nitpick": 0
       }
+    },
+    {
+      "n": 5,
+      "budgetRound": 4,
+      "mode": "final",
+      "sha": "41cbfc205fd34bb812128d2caa03ecfb6ef8a9ea",
+      "counted": true,
+      "source": "review-pr",
+      "at": "2026-12-16T09:40:41.911Z",
+      "counts": {
+        "critical": 0,
+        "required": 0,
+        "suggestion": 0,
+        "question": 0,
+        "nitpick": 0
+      }
     }
   ],
   "findings": [
@@ -211,8 +227,8 @@
       "origin": "introduced",
       "round": 4,
       "sha": "b5df83854bdde0f7be70c0fe57733239c58d2a0e",
-      "state": "open",
-      "fixedIn": null,
+      "state": "fixed",
+      "fixedIn": 5,
       "reopened": 0,
       "reason": null,
       "route": null,
