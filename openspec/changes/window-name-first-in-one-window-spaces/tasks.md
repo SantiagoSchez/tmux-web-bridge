@@ -39,14 +39,17 @@
 ## 4. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
 
-- [ ] 4.1 Run `pnpm --filter server test`, `pnpm --filter server typecheck` and `pnpm --filter web typecheck`; verify they pass.
-- [ ] 4.2 Run `ka features-check`, `ka docs-check` and `pnpm boundaries`; verify they pass, and report any that `ka scope` says does not apply.
+- [x] 4.1 Run `pnpm --filter server test`, `pnpm --filter server typecheck` and `pnpm --filter web typecheck`; verify they pass.
+  - `pnpm --filter server test` 1090 pass; both typechecks pass.
+- [x] 4.2 Run `ka features-check`, `ka docs-check` and `pnpm boundaries`; verify they pass, and report any that `ka scope` says does not apply.
+  - All three apply and pass (features-check with the 4 pending sections of step 7). `pnpm boundaries` exits 0 with the warning that predates this change: dependency-cruiser cannot read TypeScript 7.0.
 
 ## 5. Documentation and changelog
 <!-- ka-step: 5 -->
 
 - [x] 5.1 Run `/ka:update-docs` to confirm the standards match the branch (no API, payload, data model or environment variable changes; the flow visible to the owner is the row's and the header's names).
   - No standard describes the one-window row or the window header, and the change brings no new convention: no standards patch.
+  - After the adversarial review's fix: `space-names.ts` added to the `shared/` modules of the web standards' Testing section; the changelog entry rewritten to cover the menu, the palette, the tab and the shell's automatic name.
 - [x] 5.2 Add the changelog entry with `/ka:changelog` (a flow visible to the owner), referring to Issue #204.
 - [x] 5.3 Commit the group with `/ka:commit` once `ka docs-check` passes.
 
@@ -55,7 +58,8 @@
 
 - [x] 6.1 Run `/opsx:verify` and fix what it reports through the artifacts.
   - Both requirements and their 7 scenarios map to `Tree.tsx` (`SoloSession`, `WhereLine`), `WindowView.tsx` and the `win-space` rule; design D1 to D4 followed. No critical issue or warning; the scenarios are covered by the manual check of 3.3, since `web` has no test runner. The open tasks are the later workflow steps.
-- [ ] 6.2 Run `/ka:adversarial-review window-name-first-in-one-window-spaces`: it applies because the change has a spec delta. Record it with `ka review-rounds record <file> --source pre-pr`, triage its suggestions with `ka-evaluator` and `ka review-rounds triage`, ask its QUESTION findings, and fix its blockers and the suggestions routed to `fix` through the artifacts, `/opsx:apply`, `/opsx:verify` and `/ka:commit`.
+- [x] 6.2 Run `/ka:adversarial-review window-name-first-in-one-window-spaces`: it applies because the change has a spec delta. Record it with `ka review-rounds record <file> --source pre-pr`, triage its suggestions with `ka-evaluator` and `ka review-rounds triage`, ask its QUESTION findings, and fix its blockers and the suggestions routed to `fix` through the artifacts, `/opsx:apply`, `/opsx:verify` and `/ka:commit`.
+  - Round recorded (pre-pr, at 9361d81): R1-01 REQUIRED (the «tmux» tab's tooltip named the space; an escape of PR #173), R1-02 and R1-03 QUESTION, escalated on the owner's answers (a name tmux gave does not lead; the menu and the palette follow the row), R1-04 SUGGESTION triaged to follow-up. The three blockers were fixed through the artifacts (spec rewritten into four requirements, design D5 and D6, group 3b), re-implemented, re-verified (`/opsx:verify`: the four requirements map to `shared/space-names.ts` and its 7 tests, `Tree.tsx`, `WindowView.tsx`, `menus.ts`, `Palette.tsx`; D1 to D6 followed) and committed in 3ed6b24.
 - [ ] 6.3 Open the pull request with `/ka:commit --pr`.
 - [ ] 6.4 Run `/ka:review-pr` in rounds as the bounded review loop says, triaging each round's suggestions, until `ka review-rounds gate` passes and the suggestions routed to `follow-up` have been offered.
 

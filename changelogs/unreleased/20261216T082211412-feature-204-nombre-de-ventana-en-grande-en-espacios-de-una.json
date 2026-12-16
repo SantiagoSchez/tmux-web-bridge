@@ -1,7 +1,7 @@
 {
   "type": "changed",
   "scope": "web",
-  "description": "En la lista, un espacio de una sola ventana lleva en grande el nombre de la ventana, que es el que cambia con el trabajo (el título que pone Claude Code o el que le diste); el nombre del espacio pasa al principio de la segunda línea, delante de la rama o la carpeta, y en la vista compacta va en pequeño tras el título. La cabecera de esa ventana, al abrirla, lleva también su nombre como título y el del espacio debajo",
+  "description": "En la lista, un espacio de una sola ventana lleva en grande el nombre de la ventana, que es el que cambia con el trabajo (el título que pone Claude Code o el que le diste); el nombre del espacio pasa al principio de la segunda línea, delante de la rama o la carpeta, y en la vista compacta va en pequeño tras el título. La cabecera de la ventana, su menú «⋯» y la búsqueda de ventanas siguen el mismo criterio, y el tooltip de la pestaña «tmux» muestra el nombre de la ventana. Un shell al que tmux pone el nombre de su comando («zsh») no encabeza: sigue mandando el nombre del espacio",
   "issue": "204",
   "breaking": false
 }
