@@ -328,6 +328,12 @@ A node «En curso» SHALL have a background tinted with its state's colour, a pe
 - **WHEN** the owner looks at the lane «Revisión»
 - **THEN** R3-01 shows tinted red, R3-02 tinted yellow and R2-01 sunken with greyed text
 
+#### Scenario: Legible when hovered and when it cannot open
+
+- **GIVEN** the light theme, the plan of a change without `design.md` and its group 1 «Hecho»
+- **WHEN** the owner moves the pointer over group 1 and over «Diseño»
+- **THEN** every text of group 1, its chip included, keeps 4.5:1 against its hovered background, and «Diseño» reads «Pendiente» as legibly as any pending node and does not change under the pointer
+
 ### Requirement: The graph opens at its end and keeps the tapped node in view
 
 An expanded graph SHALL open scrolled to its right end, level with its rightmost node, where the latest work shows. When tapping a node opens the details panel or changes what it shows, the graph and the tab SHALL scroll so that the node stays in view, beside the panel on a wide screen and above it on a phone.

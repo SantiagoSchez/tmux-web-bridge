@@ -5263,7 +5263,10 @@ textarea.text-input {
 }
 .cg-node[aria-disabled='true'] {
   cursor: default;
-  opacity: 0.7;
+}
+/* A plan node whose file is missing opens nothing: it shows as any pending node and does not react to the pointer. */
+.cg-node[aria-disabled='true']:hover {
+  background: var(--cg-bg, var(--base));
 }
 .cg-node-top {
   display: flex;
@@ -5335,6 +5338,7 @@ textarea.text-input {
 }
 .cg-node.tone-done,
 .cg-node.tone-closed {
+  --cg-tone: var(--green);
   --cg-bg: var(--mantle);
   color: var(--subtext1);
 }
@@ -5400,9 +5404,15 @@ textarea.text-input {
   box-shadow: inset 0 0 0 1px var(--cg-tone);
   color: var(--text);
 }
-/* A hovered done node takes --surface0, where --subtext1 falls under 4.5:1 in the light theme. */
-.cg-node:is(.tone-done, .tone-closed):hover,
-.cg-node:is(.tone-done, .tone-closed):hover :is(.cg-node-top, .cg-node-foot) {
+/* A hovered node takes --surface0, where --subtext1 and a filled chip fall under 4.5:1: its lines take --text and its
+   chip an outline of its tone (D4). A plan node that opens nothing keeps its look. */
+.cg-node:not([aria-disabled='true']):hover,
+.cg-node:not([aria-disabled='true']):hover :is(.cg-node-top, .cg-node-foot) {
+  color: var(--text);
+}
+.cg-node:not([aria-disabled='true']):hover .cg-chip {
+  background: transparent;
+  box-shadow: inset 0 0 0 1px var(--cg-tone, var(--surface2));
   color: var(--text);
 }
 .cg-zoom {
