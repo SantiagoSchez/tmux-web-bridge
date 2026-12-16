@@ -4,6 +4,16 @@ Todos los cambios relevantes del proyecto, del más reciente al más antiguo. La
 
 No edites este fichero a mano: cada cambio registra una entrada con `ka changelog add` (la skill `/ka:changelog`), y `/ka:release` compila las entradas pendientes en una sección nueva.
 
+## 1.46.0 - 2026-12-16
+
+### Añadido
+
+- Añadido «Abrir carpeta» en dos sitios más: al pasar el ratón por una fila del árbol «Archivos», un botón la enseña en su carpeta en Finder o en el gestor de ficheros, y la pestaña de una carpeta tiene un botón que la abre por dentro. Como el del visor, abre en el ordenador que tienes delante si el navegador tiene la extensión de twb con su ayudante, y si no en la máquina donde está; hasta que actualices el kit y recargues la extensión, la pestaña enseña la carpeta seleccionada en la de arriba.
+
+### Cambiado
+
+- En la lista, un espacio de una sola ventana lleva en grande el nombre de la ventana (el título que pone Claude Code o el que le diste), y el del espacio pasa a la segunda línea, o en pequeño tras el título en la vista compacta. La cabecera de la ventana, su menú «⋯» y la búsqueda de ventanas siguen el mismo criterio; si es tmux quien nombra la ventana, como un shell «zsh», manda el nombre del espacio.
+
 ## 1.45.0 - 2026-12-15
 
 ### Añadido

@@ -1,8 +1,0 @@
-{
-  "type": "added",
-  "scope": "web",
-  "description": "Añadido «Abrir carpeta» en dos sitios más: al pasar el ratón por una fila del árbol «Archivos» (fichero o carpeta), un botón la muestra en su carpeta en Finder o en el gestor de ficheros, y la pestaña de una carpeta tiene un botón que la abre por dentro. Como el del visor, se abre en el ordenador que tienes delante si el navegador tiene la extensión de twb con su ayudante; si no, en la máquina donde está. Hasta que actualices el kit y recargues la extensión, la pestaña de una carpeta la muestra seleccionada en la de arriba en vez de abrirla",
-  "issue": "206",
-  "breaking": false,
-  "pr": "207"
-}
