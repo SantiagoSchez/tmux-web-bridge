@@ -23,7 +23,7 @@ const NODE_H = 72;
 const COL_W = 236;
 const ROW_H = 88;
 const PAD = 14;
-/** The band at the top of each lane that holds its name, in graph units. */
+/** The band at the top of each lane that holds its name, in screen pixels at any zoom. */
 const LANE_HEAD = 16;
 const MIN_ZOOM = 0.25;
 const MAX_ZOOM = 2;
@@ -299,20 +299,24 @@ function GraphCanvas(props: { graph: ChangeGraph; label: string; zoom: number; o
   onZoom.current = props.onZoom;
   const pending = useRef<{ left: number; top: number } | null>(null);
 
+  const layout = useMemo(() => layoutGraph(graph), [graph]);
+  /** The graph's height at 100 %, which the box keeps at any zoom. */
+  const boxHeight = useMemo(() => layout.lanes.reduce((h, { rows }) => h + LANE_HEAD + rows * ROW_H - (ROW_H - NODE_H) + 2 * PAD, 0), [layout]);
+  // Each lane's band is LANE_HEAD / zoom graph units, so its name keeps the same room on screen at any zoom.
   const { boxes, lanes, width, height } = useMemo(() => {
-    const layout = layoutGraph(graph);
+    const head = LANE_HEAD / zoom;
     const top: Partial<Record<ChangeLane, number>> = {};
     let y = 0;
     const lanes = layout.lanes.map(({ lane, rows }) => {
-      const h = LANE_HEAD + rows * ROW_H - (ROW_H - NODE_H) + 2 * PAD;
+      const h = head + rows * ROW_H - (ROW_H - NODE_H) + 2 * PAD;
       top[lane] = y;
       y += h;
       return { lane, top: top[lane]!, height: h };
     });
-    const boxes = new Map(graph.nodes.map((n) => [n.id, { x: PAD + layout.at[n.id].col * COL_W, y: (top[n.lane] ?? 0) + LANE_HEAD + PAD + layout.at[n.id].row * ROW_H }]));
+    const boxes = new Map(graph.nodes.map((n) => [n.id, { x: PAD + layout.at[n.id].col * COL_W, y: (top[n.lane] ?? 0) + head + PAD + layout.at[n.id].row * ROW_H }]));
     const width = Math.max(COL_W, 2 * PAD + layout.cols * COL_W - (COL_W - NODE_W));
     return { boxes, lanes, width, height: y };
-  }, [graph]);
+  }, [graph, layout, zoom]);
 
   /** Sets the zoom, keeping the graph's point under (cx, cy), the middle by default, where it was. */
   const zoomAt = (next: number, cx?: number, cy?: number, left?: number) => {
@@ -448,9 +452,9 @@ function GraphCanvas(props: { graph: ChangeGraph; label: string; zoom: number; o
 
   return (
     <div class="cg-canvas">
-      <div ref={scroller} class="cg-scroll" role="group" aria-label={props.label} style={{ height: `${Math.ceil(height * zoom) + 18}px` }}>
+      <div ref={scroller} class="cg-scroll" role="group" aria-label={props.label} style={{ height: `${Math.ceil(boxHeight) + 18}px` }}>
         <div class="cg-stage" style={{ width: `${Math.ceil(width * zoom)}px`, height: `${Math.ceil(height * zoom)}px` }}>
-          <div ref={layer} class="cg-layer" style={{ width: `${width}px`, height: `${height}px`, transform: `scale(${zoom})` }}>
+          <div ref={layer} class="cg-layer" style={{ width: `${width}px`, height: `${height}px`, transform: `scale(${zoom})`, '--cg-inv': `${1 / zoom}` }}>
             {lanes.map((l) => (
               <div key={l.lane} class={`cg-lane lane-${l.lane}`} style={{ top: `${l.top}px`, height: `${l.height}px` }}>
                 <span class="cg-lane-name" aria-hidden="true">

@@ -110,6 +110,14 @@
 
 - [x] 3k.1 Correct the web standards' line on the graph's pinch, which still says the wheel alone scrolls and `PinchGesture` takes Ctrl with the wheel: every wheel event zooms through the component's own handler and `PinchGesture` runs with `pinchOnWheel: false` (R9-01, design D9); commit with `/ka:commit` once `ka docs-check` passes.
 
+## 3l. The owner's trial: the zoom inside a box of fixed size
+
+- [x] 3l.1 Give an expanded graph's box the graph's height at 100 % (capped by the tab), whatever the zoom; counter-scale each lane's name and make its band `LANE_HEAD / zoom` graph units tall, so the name keeps its size and its band its height on screen (design D4, requirement «The zoom works inside a box of fixed size»).
+- [x] 3l.2 Check by hand against the isolated hub: the box's height at 100 %, 25 % and 200 %, a short graph and a tall one, and the lane names' size and place at each zoom. Note the result under this task.
+  - Result: in a headless Chromium at 1280×860 against the isolated hub, with «fix-login» (short) and «show-progress» (tall) expanded, the boxes stayed 482 and 623 px tall at 100 %, after «Ajustar» (47 % and 25 %) and at 200 %; every lane name stayed 15 px tall with the same width («IMPLEMENTACIÓN» 113 px), and the lane «Implementación» measured 116, 41 and 216 px at 100 %, 25 % and 200 %, its name's band 16 px at each.
+- [x] 3l.3 Run `/ka:update-features change-graph-view` for the new requirement, then `ka features-check --strict`.
+- [x] 3l.4 Commit the group with `/ka:commit` once `pnpm --filter server test`, `pnpm --filter server typecheck` and `pnpm --filter web typecheck` pass.
+
 ## 4. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
 

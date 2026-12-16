@@ -1548,7 +1548,12 @@ Cada nodo se alcanza con el tabulador y se pulsa con Enter o con la barra espaci
 ### Desplazar, acercar y ajustar
 <!-- capability: change-graph; requirement: the-graph-scrolls-and-zooms-with-buttons -->
 
-Un grafo desplegado ocupa todo el alto de la pestaña bajo la cabecera de su fila, o menos si es más bajo, con los botones de zoom abajo. Cada grafo se desplaza en las dos direcciones cuando no cabe, y el nombre de cada calle se ve entero, sin «…», a la izquierda de su calle mientras se desplaza de lado, también al 25 %. Sus botones lo alejan, lo acercan, lo devuelven al 100 % y, con «Ajustar», lo encajan al ancho de la pestaña, entre el 25 % y el 200 %, con el zoom a la vista en porcentaje. Un grafo que no cabe ni al 25 %, como uno de doce grupos en un móvil, se queda al 25 % enseñando su principio y el resto se alcanza desplazándolo. El zoom dura mientras la pestaña siga abierta. El grafo se abre desplazado hasta el grupo «En curso», o hasta su último nodo si no hay ninguno.
+Cada grafo se desplaza en las dos direcciones cuando no cabe, y el nombre de cada calle se ve entero, sin «…», a la izquierda de su calle mientras se desplaza de lado, también al 25 %. Sus botones lo alejan, lo acercan, lo devuelven al 100 % y, con «Ajustar», lo encajan al ancho de la pestaña, entre el 25 % y el 200 %, con el zoom a la vista en porcentaje. Un grafo que no cabe ni al 25 %, como uno de doce grupos en un móvil, se queda al 25 % enseñando su principio y el resto se alcanza desplazándolo. El zoom dura mientras la pestaña siga abierta. El grafo se abre desplazado hasta el grupo «En curso», o hasta su último nodo si no hay ninguno.
+
+### El zoom, dentro de un recuadro fijo
+<!-- capability: change-graph; requirement: the-zoom-works-inside-a-box-of-fixed-size -->
+
+El recuadro de un grafo desplegado mide lo que el grafo al 100 %, como mucho el alto de la pestaña bajo la cabecera de su fila, y no cambia de tamaño con el zoom. Un grafo alto llena así la pestaña, con los botones de zoom abajo, y uno bajo ocupa lo suyo. Acercar o alejar escala los nodos, las flechas y las calles dentro del recuadro, como en un mapa: al pulsar «Ajustar» las calles encogen y queda sitio libre debajo, y al 200 % se recorren desplazándolas. Los nombres de las calles conservan siempre su tamaño, a la izquierda de cada una.
 
 ### Rueda, pellizco y arrastre
 <!-- capability: change-graph; requirement: the-wheel-and-a-pinch-zoom-a-drag-pans -->
