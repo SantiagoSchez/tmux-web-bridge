@@ -1558,7 +1558,7 @@ El recuadro de un grafo desplegado mide lo que el grafo al 100 %, como mucho el 
 ### El fondo de cada nodo dice su estado
 <!-- capability: change-graph; requirement: a-node-s-background-tells-its-state -->
 
-El fondo de los nodos deja ver de un vistazo dónde va el trabajo. Lo que está en curso lleva un fondo teñido del color de su estado y lo pendiente, el fondo normal del grafo. Lo hecho queda hundido, con el texto en gris, pero se sigue leyendo bien en el tema claro y en el oscuro. En la revisión, un hallazgo abierto que bloquea se tiñe de rojo, uno abierto que no bloquea, de amarillo, y uno corregido o retirado queda hundido como lo hecho. Las rondas y las marcas del presupuesto conservan el fondo normal, y cada nodo sigue diciendo su estado con palabras.
+El fondo de los nodos deja ver de un vistazo dónde va el trabajo. Lo que está en curso lleva un fondo teñido del color de su estado y lo pendiente, el fondo normal de un nodo. Lo hecho queda hundido, con el texto en gris. Todo el texto de un nodo, también su etiqueta de estado, se sigue leyendo bien en el tema claro y en el oscuro, con el ratón encima o sin él. En la revisión, un hallazgo abierto que bloquea se tiñe de rojo, uno abierto que no bloquea, de amarillo, y uno corregido o retirado queda hundido como lo hecho. Las rondas y las marcas del presupuesto conservan el fondo normal, y cada nodo sigue diciendo su estado con palabras.
 
 ### El grafo se abre al final y no tapa el nodo pulsado
 <!-- capability: change-graph; requirement: the-graph-opens-at-its-end-and-keeps-the-tapped-node-in-view -->

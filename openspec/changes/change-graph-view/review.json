@@ -225,6 +225,22 @@
         "question": 0,
         "nitpick": 0
       }
+    },
+    {
+      "n": 14,
+      "budgetRound": null,
+      "mode": "incremental",
+      "sha": "484079d6951b4e614a79e513170a0f838dc946a5",
+      "counted": false,
+      "source": "human",
+      "at": "2026-12-16T18:51:28.856Z",
+      "counts": {
+        "critical": 0,
+        "required": 1,
+        "suggestion": 0,
+        "question": 0,
+        "nitpick": 1
+      }
     }
   ],
   "findings": [
@@ -749,6 +765,44 @@
       "fixedIn": 13,
       "reopened": 0,
       "reason": null,
+      "route": null,
+      "followUp": null
+    },
+    {
+      "id": "R14-01",
+      "severity": "REQUIRED",
+      "path": "web/src/styles.css",
+      "symbol": ".cg-node.tone-doing",
+      "line": 5345,
+      "title": "The 14 % tint drops the state chip and the --subtext0 top and foot lines of doing, blocking and open nodes under 4.5:1 in both themes",
+      "origin": "introduced",
+      "category": "ux",
+      "round": 14,
+      "sha": "484079d6951b4e614a79e513170a0f838dc946a5",
+      "state": "open",
+      "fixedIn": null,
+      "reopened": 0,
+      "reason": null,
+      "triage": null,
+      "route": null,
+      "followUp": null
+    },
+    {
+      "id": "R14-02",
+      "severity": "NITPICK",
+      "path": "openspec/changes/change-graph-view/specs/change-graph/spec.md",
+      "symbol": null,
+      "line": 317,
+      "title": "«the graph's plain background» names --mantle, the done nodes' background; a pending node takes a node's plain --base (also docs/FEATURES.md:1561)",
+      "origin": "introduced",
+      "category": "artifacts",
+      "round": 14,
+      "sha": "484079d6951b4e614a79e513170a0f838dc946a5",
+      "state": "open",
+      "fixedIn": null,
+      "reopened": 0,
+      "reason": null,
+      "triage": null,
       "route": null,
       "followUp": null
     }

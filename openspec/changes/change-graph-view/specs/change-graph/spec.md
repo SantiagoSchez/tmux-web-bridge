@@ -314,7 +314,7 @@ An expanded graph's box SHALL be as tall as the graph at 100 %, at most as tall 
 
 ### Requirement: A node's background tells its state
 
-A node «En curso» SHALL have a background tinted with its state's colour, a pending one the graph's plain background, and a done one a sunken background with greyed text that keeps a legible contrast. An open finding SHALL be tinted red when it blocks and yellow otherwise, and a fixed or withdrawn one shown as done. Rounds and budget marks SHALL keep the plain background. The state SHALL still show in words on each node.
+A node «En curso» SHALL have a background tinted with its state's colour, a pending one a node's plain background, and a done one a sunken background with greyed text. Every text of a node SHALL keep 4.5:1 against its background, hovered or not. An open finding SHALL be tinted red when it blocks and yellow otherwise, and a fixed or withdrawn one shown as done. Rounds and budget marks SHALL keep the plain background. The state SHALL still show in words on each node.
 
 #### Scenario: Telling groups apart at a glance
 

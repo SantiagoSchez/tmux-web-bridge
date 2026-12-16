@@ -5272,7 +5272,8 @@ textarea.text-input {
   gap: 6px;
   min-width: 0;
   font-size: 11px;
-  color: var(--subtext0);
+  /* --subtext0 on a node falls under 4.5:1 in the light theme. */
+  color: var(--subtext1);
 }
 .cg-node-kind {
   min-width: 0;
@@ -5288,7 +5289,8 @@ textarea.text-input {
   font-size: 10.5px;
   font-weight: 600;
   background: var(--surface0);
-  color: var(--subtext1);
+  /* --subtext1 on --surface0 falls under 4.5:1 in the light theme. */
+  color: var(--text);
 }
 .cg-node-title {
   display: -webkit-box;
@@ -5308,7 +5310,7 @@ textarea.text-input {
   gap: 8px;
   margin-top: auto;
   font-size: 11px;
-  color: var(--subtext0);
+  color: var(--subtext1);
 }
 .cg-bar {
   flex: 1;
@@ -5342,6 +5344,7 @@ textarea.text-input {
 }
 .cg-node.tone-doing {
   border-left-color: var(--peach);
+  --cg-tone: var(--peach);
   --cg-bg: color-mix(in srgb, var(--peach) 14%, var(--base));
 }
 .cg-node.tone-pending,
@@ -5355,6 +5358,7 @@ textarea.text-input {
 }
 .cg-node.tone-blocking {
   border-left-color: var(--red);
+  --cg-tone: var(--red);
   --cg-bg: color-mix(in srgb, var(--red) 14%, var(--base));
 }
 .cg-node.tone-mark {
@@ -5363,6 +5367,7 @@ textarea.text-input {
 }
 .cg-node.tone-open {
   border-left-color: var(--yellow);
+  --cg-tone: var(--yellow);
   --cg-bg: color-mix(in srgb, var(--yellow) 14%, var(--base));
 }
 .cg-node.tone-done .cg-chip,
@@ -5384,6 +5389,20 @@ textarea.text-input {
 .cg-node.tone-open .cg-chip,
 .cg-chip.tone-open {
   background: color-mix(in srgb, var(--yellow) 30%, transparent);
+  color: var(--text);
+}
+/* On a tinted node every text keeps 4.5:1: its lines in --text and its chip outlined instead of filled (D4). */
+.cg-node:is(.tone-doing, .tone-blocking, .tone-open) :is(.cg-node-top, .cg-node-foot) {
+  color: var(--text);
+}
+.cg-node:is(.tone-doing, .tone-blocking, .tone-open) .cg-chip {
+  background: transparent;
+  box-shadow: inset 0 0 0 1px var(--cg-tone);
+  color: var(--text);
+}
+/* A hovered done node takes --surface0, where --subtext1 falls under 4.5:1 in the light theme. */
+.cg-node:is(.tone-done, .tone-closed):hover,
+.cg-node:is(.tone-done, .tone-closed):hover :is(.cg-node-top, .cg-node-foot) {
   color: var(--text);
 }
 .cg-zoom {

@@ -151,6 +151,13 @@
 - [x] 3p.3 Run `/ka:update-features change-graph-view` for the new requirement, then `ka features-check --strict`.
 - [x] 3p.4 Commit the group with `/ka:commit` once `pnpm --filter server test`, `pnpm --filter server typecheck` and `pnpm --filter web typecheck` pass.
 
+## 3q. Fix of the round that reviewed the node backgrounds
+
+- [x] 3q.1 On tinted nodes, set the top and foot lines to `--text` and give the state chip a border of its colour instead of a fill; on a hovered done or closed node, set the text to `--text` (R13-01, design D4, requirement «A node's background tells its state»). Reword «the graph's plain background» as a node's plain background in the spec and the catalogue (R13-02).
+- [x] 3q.2 Measure in both themes the contrast of every text of a doing, blocking, open, done and closed node (its chip, its top and foot lines, its title), hovered or not, against its background: at least 4.5:1. Note the result under this task.
+  - Result: measured in a headless Chromium against the isolated hub from the computed colours, the lowest text of each tone: dark theme done 5.47, doing 6.23, pending 6.19, round and mark 6.75, closed 6.19 (hovered 6.19), blocking 6.51, open 5.85; light theme done 4.97, doing 5.81, pending 5.17, round and mark 5.53, closed 5.14 (hovered 5.17), blocking 5.59, open 5.91. The first measure in the light theme found the plain chip at 4.05 and the top line of rounds and marks at 4.37, from before this change; the plain chip now takes `--text` and the top and foot lines `--subtext1`.
+- [x] 3q.3 Commit the group with `/ka:commit` once `ka features-check --strict`, `pnpm --filter server test`, `pnpm --filter server typecheck` and `pnpm --filter web typecheck` pass.
+
 ## 4. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
 
