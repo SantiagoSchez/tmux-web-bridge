@@ -12,7 +12,7 @@ import { UPLOAD_DIR, uploadName } from '../../shared/upload.js';
 import { DEFAULT_COMMAND } from '../../shared/folders.js';
 import { quietReason } from '../../shared/mute.js';
 import { branchNameProblem } from '../../shared/worktree.js';
-import type { AccountsInfo, ActivityAccount, ActivityEvent, BoardTask, HostInfo, ClaudeImageResult, DirListing, FilesError, GitDiffMode, HubSettings, ClientMessage, DictateServerMessage, Automation, AutomationRun, ExtLaunchRequest, ExtLaunchResult, FileCreated, FileNew, FilePage, FileSave, FileSaved, FileTrashed, GitHubIssueContext, FileRef, FileReveal, HubStatus, KitReport, MachinesInfo, MachineStats, NotifyRequest, RefContext, RespondRequest, SavedFolder, SavedHost, ScratchpadAddRequest, ScratchpadEditRequest, ScratchpadPasteRequest, Scratchpads, ScheduledMessage, ServerMessage, TrelloCardContext, TrelloCardUrl } from '../../shared/types.js';
+import type { AccountsInfo, ActivityAccount, ActivityEvent, BoardTask, ChangeGraphResult, HostInfo, ClaudeImageResult, DirListing, FilesError, GitDiffMode, HubSettings, ClientMessage, DictateServerMessage, Automation, AutomationRun, ExtLaunchRequest, ExtLaunchResult, FileCreated, FileNew, FilePage, FileSave, FileSaved, FileTrashed, GitHubIssueContext, FileRef, FileReveal, HubStatus, KitReport, MachinesInfo, MachineStats, NotifyRequest, RefContext, RespondRequest, SavedFolder, SavedHost, ScratchpadAddRequest, ScratchpadEditRequest, ScratchpadPasteRequest, Scratchpads, ScheduledMessage, ServerMessage, TrelloCardContext, TrelloCardUrl } from '../../shared/types.js';
 import { AccountStore, NeedsLoginError } from './account-store.js';
 import { AccountManager } from './accounts.js';
 import { READ_ONLY_OPS, runAction, runTitleScript, type MachineFolders } from './actions.js';
@@ -36,6 +36,7 @@ import { workItemError } from './work-item-errors.js';
 import { Automations } from './automations.js';
 import { ScheduledError, ScheduledMessages } from './scheduled.js';
 import { ActivityLog } from './activity.js';
+import { changeGraphScript, changeNameProblem, parseChangeGraph } from './change-graph.js';
 import { createHostFile, FileError, findInReposScript, gitChanges, gitDiff, gitStat, hashHostFile, listHostDir, paneFolders, parseRange, resolvePath, revealHostFile, saveHostFile, statHostFile, streamHostFile, trashHostFile } from './files.js';
 import { newFileName } from '../../shared/files-edit.js';
 import { Heartbeat } from './heartbeat.js';
@@ -1569,6 +1570,34 @@ app.get('/api/git/stat', async (req, reply) => {
   } catch (err) {
     return fileError(reply, err);
   }
+});
+
+/**
+ * The graph of an active OpenSpec change of the pane's repository (the capability change-graph),
+ * read from the pane's worktree or from `worktree`, another of the repository's, with the
+ * repository's worktrees and their changes. Read when the panel's tab asks, apart from the
+ * git scanner's pass.
+ */
+app.get('/api/openspec/change', async (req, reply) => {
+  const q = req.query as { host?: unknown; window?: unknown; pane?: unknown; change?: unknown; worktree?: unknown };
+  const host = typeof q.host === 'string' ? hosts.get(q.host) : undefined;
+  if (!host) return reply.code(400).send({ error: 'Máquina desconocida' });
+  const change = typeof q.change === 'string' ? q.change : '';
+  const bad = changeNameProblem(change);
+  if (bad) return reply.code(400).send({ error: bad });
+  const worktree = typeof q.worktree === 'string' && q.worktree !== '' ? q.worktree : undefined;
+  if (worktree !== undefined && !worktree.startsWith('/')) return reply.code(400).send({ error: 'Worktree inválido' });
+  const cwd = paneFolders(host, typeof q.window === 'string' ? q.window : undefined, typeof q.pane === 'string' ? q.pane : undefined)[0];
+  if (!cwd) return reply.code(400).send({ error: 'No se sabe en qué carpeta está esa ventana' });
+  let out: string;
+  try {
+    out = await host.exec.shell(changeGraphScript(cwd, change, worktree), 15_000);
+  } catch (err) {
+    return reply.code(502).send({ error: `No se pudo leer el cambio en ${host.name}: ${(err as Error).message}` });
+  }
+  const result = parseChangeGraph(out, change);
+  if (!result) return reply.code(404).send({ error: 'Ese worktree ya no es del repositorio' });
+  return result satisfies ChangeGraphResult;
 });
 
 /** What the pane's project lets the terminal link (PR #12, Trello #470…): its repository and its Trello board. */

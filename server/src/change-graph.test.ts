@@ -1,7 +1,13 @@
 import assert from 'node:assert/strict';
+import { execFile, execFileSync } from 'node:child_process';
+import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { test } from 'node:test';
 import { buildChangeGraph, layoutGraph, parseTaskGroups, windowsInFolder, type ChangeArtifacts } from '../../shared/change-graph.js';
 import type { ChangeGraph, ChangeGraphNode, PaneInfo, SessionInfo, WindowInfo } from '../../shared/types.js';
+import { changeGraphScript, changeNameProblem, parseChangeGraph } from './change-graph.js';
+import { MAX_REVIEW } from './change-progress.js';
 
 // ---------------------------------------------------------------- parseTaskGroups
 
@@ -275,4 +281,128 @@ test('the windows working in a folder are those with a pane in it or under it, o
   assert.deepEqual(windowsInFolder(sessions, '/srv/shop-wt').map((w) => w.window.id), ['@1', '@2']);
   assert.deepEqual(windowsInFolder(sessions, '/srv/shop-wt/').map((w) => w.window.id), ['@1', '@2']);
   assert.deepEqual(windowsInFolder(sessions, '/srv/nothing'), []);
+});
+
+// ---------------------------------------------------------------- the machine's script (server/src/change-graph.ts)
+
+/** Runs a script as the machine would, with only PATH and HOME: no GIT_* variable inherited from a hook. */
+const sh = (script: string, home: string) =>
+  new Promise<string>((resolve, reject) =>
+    execFile('/bin/sh', ['-c', script], { env: { PATH: process.env.PATH, HOME: home } }, (err, out) => (err ? reject(err) : resolve(out))),
+  );
+
+/** A main checkout «shop» with .claude/ka.json and two linked worktrees, one with a quote in its folder's name. */
+function repository(home: string) {
+  const env = { PATH: process.env.PATH, HOME: home };
+  const main = join(home, 'shop');
+  const put = (path: string, text: string) => {
+    mkdirSync(join(path, '..'), { recursive: true });
+    writeFileSync(path, text);
+  };
+  mkdirSync(main);
+  const git = (...args: string[]) => execFileSync('git', ['-C', main, '-c', 'user.name=t', '-c', 'user.email=t@t', ...args], { env, stdio: 'pipe' });
+  git('init', '-q', '-b', 'master');
+  put(join(main, '.claude/ka.json'), '{}');
+  git('add', '.');
+  git('commit', '-q', '-m', 'x');
+  const wt = join(home, 'feature-74-estado');
+  const quoted = join(home, "feature-80 'export'");
+  git('worktree', 'add', '-q', '-b', 'feature/74-estado', wt);
+  git('worktree', 'add', '-q', '-b', 'feature/80-export', quoted);
+  return { main, wt, quoted, put };
+}
+
+test('the script reads the asked change of the pane\'s worktree, its artifacts, tasks and registry, and every worktree with its changes', async () => {
+  const home = realpathSync(mkdtempSync(join(tmpdir(), 'twb-graph-')));
+  try {
+    const { main, wt, quoted, put } = repository(home);
+    const change = join(wt, 'openspec/changes/show-progress');
+    put(join(change, 'proposal.md'), '# Proposal');
+    put(join(change, 'specs/change-graph/spec.md'), '# Spec');
+    put(join(change, 'specs/change-progress/spec.md'), '# Spec');
+    put(join(change, 'specs/empty/notes.md'), 'not a spec');
+    put(join(change, 'tasks.md'), '# Tasks\r\n\r\n## 1. Create the branch\r\n<!-- ka-step: 1 -->\r\n\r\n- [x] 1.1 Done\r\n\r\n## 3. The graph\r\n\r\n- [ ] 3.1 Write\tit');
+    put(join(change, 'review.json'), JSON.stringify({ version: 1, pr: 74, rounds: [{ n: 1, source: 'pre-pr', counts: {} }], findings: [{ id: 'R1-01', severity: 'REQUIRED', title: 'A\ttab', round: 1, state: 'open' }] }, null, 2));
+    put(join(wt, 'openspec/changes/fix-login/tasks.md'), '## 1. A\n- [ ] a\n');
+    put(join(quoted, 'openspec/changes/add-export/tasks.md'), '## 1. A\n- [x] a\n- [ ] b\n');
+
+    const result = parseChangeGraph(await sh(changeGraphScript(join(wt, 'src'), 'show-progress'), home), 'show-progress');
+    mkdirSync(join(wt, 'src'), { recursive: true });
+    const fromSrc = parseChangeGraph(await sh(changeGraphScript(join(wt, 'src'), 'show-progress'), home), 'show-progress');
+    // A folder that is gone gives no repository at all.
+    assert.deepEqual(result, { state: 'gone', change: 'show-progress', worktrees: [] });
+    assert.ok(fromSrc && fromSrc.state === 'active');
+    assert.equal(fromSrc.root, wt);
+    assert.equal(fromSrc.path, change);
+    const art = Object.fromEntries(fromSrc.graph.nodes.flatMap((n) => (n.kind === 'artifact' ? [[n.artifact, [n.state, n.count]]] : [])));
+    assert.deepEqual(art, { proposal: ['done', undefined], design: ['pending', undefined], specs: ['done', 2], tasks: ['done', undefined] });
+    const groups = fromSrc.graph.nodes.flatMap((n) => (n.kind === 'group' ? [[n.number, n.state, n.line, n.text]] : []));
+    assert.deepEqual(groups, [
+      ['1', 'done', 3, '- [x] 1.1 Done'],
+      ['3', 'doing', 8, '- [ ] 3.1 Write\tit'],
+    ]);
+    assert.deepEqual(fromSrc.graph.nodes.flatMap((n) => (n.kind === 'finding' ? [n.title] : n.kind === 'round' ? [n.source] : [])), ['pre-pr', 'A\ttab']);
+    assert.deepEqual(
+      fromSrc.worktrees.map((w) => [w.path, w.name, w.branch, w.own, w.changes.map((c) => [c.name, c.tasks])]),
+      [
+        [wt, 'feature-74-estado', 'feature/74-estado', true, [['fix-login', { done: 0, total: 1 }], ['show-progress', { done: 1, total: 2 }]]],
+        [main, 'shop', 'master', false, []],
+        [quoted, "feature-80 'export'", 'feature/80-export', false, [['add-export', { done: 1, total: 2 }]]],
+      ],
+    );
+  } finally {
+    rmSync(home, { recursive: true, force: true });
+  }
+});
+
+test('the script reads a change of another worktree of the repository, and refuses a folder that is not one of them', async () => {
+  const home = realpathSync(mkdtempSync(join(tmpdir(), 'twb-graph-')));
+  try {
+    const { wt, quoted, put } = repository(home);
+    put(join(quoted, 'openspec/changes/add-export/tasks.md'), '## 1. A\n- [x] a\n- [ ] b\n');
+    const other = parseChangeGraph(await sh(changeGraphScript(wt, 'add-export', quoted), home), 'add-export');
+    assert.ok(other && other.state === 'active');
+    assert.equal(other.root, quoted);
+    assert.equal(other.path, join(quoted, 'openspec/changes/add-export'));
+    // No specs/ folder: none counted, though its pattern matches nothing.
+    assert.deepEqual(other.graph.nodes.flatMap((n) => (n.kind === 'artifact' && n.artifact === 'specs' ? [[n.state, n.count]] : [])), [['pending', undefined]]);
+    // Not one of the repository's worktrees, even if it holds a repository with that change.
+    const outside = join(home, 'outside');
+    put(join(outside, '.claude/ka.json'), '{}');
+    put(join(outside, 'openspec/changes/add-export/tasks.md'), '## 1. A\n- [ ] a\n');
+    assert.equal(parseChangeGraph(await sh(changeGraphScript(wt, 'add-export', outside), home), 'add-export'), null);
+    assert.equal(parseChangeGraph(await sh(changeGraphScript(wt, 'add-export', `${quoted}/`), home), 'add-export'), null);
+  } finally {
+    rmSync(home, { recursive: true, force: true });
+  }
+});
+
+test('a change that is not there, or a repository without a harness configuration, is gone; skipped specs and a registry too big read as such', async () => {
+  const home = realpathSync(mkdtempSync(join(tmpdir(), 'twb-graph-')));
+  try {
+    const { main, wt, put } = repository(home);
+    const gone = parseChangeGraph(await sh(changeGraphScript(wt, 'archived'), home), 'archived');
+    assert.ok(gone && gone.state === 'gone');
+    assert.equal(gone.worktrees.length, 3);
+
+    const change = join(wt, 'openspec/changes/chore');
+    put(join(change, '.openspec.yaml'), 'schema: spec-driven\nskip_specs: true\n');
+    put(join(change, 'tasks.md'), '## 6. Review loop\n<!-- ka-step: 6 -->\n- [ ] 6.1 Review\n');
+    put(join(change, 'review.json'), JSON.stringify({ version: 1, rounds: [{ n: 1, counts: {}, pad: 'x'.repeat(MAX_REVIEW) }], findings: [] }));
+    const skipped = parseChangeGraph(await sh(changeGraphScript(wt, 'chore'), home), 'chore');
+    assert.ok(skipped && skipped.state === 'active');
+    assert.deepEqual(skipped.graph.nodes.flatMap((n) => (n.kind === 'artifact' && n.artifact === 'specs' ? [n.state] : [])), ['na']);
+    assert.deepEqual(skipped.graph.nodes.filter((n) => n.lane === 'review').map((n) => n.kind), ['group']);
+
+    rmSync(join(main, '.claude'), { recursive: true });
+    rmSync(join(wt, '.claude'), { recursive: true });
+    assert.equal(parseChangeGraph(await sh(changeGraphScript(wt, 'chore'), home), 'chore')?.state, 'gone');
+  } finally {
+    rmSync(home, { recursive: true, force: true });
+  }
+});
+
+test('a change name the route would refuse never reaches the script', () => {
+  for (const bad of ['', 'archive', '../x', 'a b', '-x', "a'b", 'a\nb']) assert.equal(changeNameProblem(bad) !== null, true, bad);
+  for (const good of ['show-progress', 'fix.login_2', 'A1']) assert.equal(changeNameProblem(good), null, good);
 });
