@@ -90,14 +90,16 @@
 
 <!-- ka-step: 9 -->
 
-- [ ] 11.1 Run the before-human-review action `Deploy the branch on the hub` (`ka scope` says whether it applies)
-- [ ] 11.2 Ask the owner, with `AskUserQuestion`, who reviews the pull request, and record the answer here; wait for the approval or the owner taking it as good
+- [x] 11.1 Run the before-human-review action `Deploy the branch on the hub` (`ka scope` says whether it applies)
+  - at 4f5fe26: deployed on the hub on the owner's yes (deploy run 49780315735, success); before the trial the hub ran v1.45.0
+- [x] 11.2 Ask the owner, with `AskUserQuestion`, who reviews the pull request, and record the answer here; wait for the approval or the owner taking it as good
+  - The owner tried the branch on the hub and approved it: «Ya lo he probado, funciona bien»
 
 ## 12. features-check before the archive
 
 <!-- ka-step: 10 -->
 
-- [ ] 12.1 Run `ka features-check --strict` as the last task before archiving, and verify it exits 0
+- [x] 12.1 Run `ka features-check --strict` as the last task before archiving, and verify it exits 0
 
 ## Workflow follow-up
 
