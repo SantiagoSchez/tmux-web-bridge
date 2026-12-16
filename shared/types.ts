@@ -1035,7 +1035,7 @@ export interface DirFile {
   size: number;
 }
 
-/** The error body of `GET /api/files`, `POST /api/files/page` and `POST /api/files/reveal`; `dir` when the path is a folder (absolute), which the viewer opens in the explorer. */
+/** The error body of `GET /api/files`, `POST /api/files/page` and `POST /api/files/reveal`; `dir` when the path is a folder (absolute), which the viewer opens in the explorer (never from the reveal, which takes folders). */
 export interface FilesError {
   error: string;
   dir?: string;
@@ -1043,14 +1043,23 @@ export interface FilesError {
 
 /**
  * A file as the viewer knows it, its path given as to `GET /api/files` (seen in a pane, maybe
- * relative): the body of `POST /api/files/page` (an HTML file to render) and of
- * `POST /api/files/reveal` («Abrir carpeta»).
+ * relative): the body of `POST /api/files/page` (an HTML file to render) and, as `FileReveal`,
+ * of `POST /api/files/reveal` («Abrir carpeta»).
  */
 export interface FileRef {
   host: string;
   window?: string;
   pane?: string;
   path: string;
+}
+
+/**
+ * The body of `POST /api/files/reveal` («Abrir carpeta»): a file or a folder, shown in the
+ * folder that holds it; `open`, a folder opened itself instead (the explorer's tab), ignored
+ * for a file.
+ */
+export interface FileReveal extends FileRef {
+  open?: boolean;
 }
 
 // ---------------------------------------------------------------- «Abrir carpeta» on the panel's computer

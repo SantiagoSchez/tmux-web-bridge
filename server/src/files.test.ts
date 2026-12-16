@@ -486,6 +486,40 @@ test('on Linux, «Abrir carpeta» opens the folder in the graphical session syst
   }
 });
 
+test('on macOS, a folder to open shows its own contents in Finder: open without -R', async () => {
+  const bin = revealTools('Darwin', ['open']);
+  try {
+    await revealHostFile(onlyHost(bin), '/Users/ana/src/docs', { open: true });
+    assert.equal(await toolLog(bin, 'open'), '/Users/ana/src/docs');
+  } finally {
+    rmSync(bin, { recursive: true, force: true });
+  }
+});
+
+test('on Linux, a folder to open is opened itself, not the one above, in the graphical session', async () => {
+  const bin = revealTools('Linux', ['xdg-open', 'systemctl'], 'DISPLAY=:0\nXAUTHORITY=/run/user/1000/gdm/Xauthority\n');
+  try {
+    await revealHostFile(onlyHost(bin), '/home/ana/notes', { open: true });
+    assert.equal(await toolLog(bin, 'xdg-open'), '/home/ana/notes DISPLAY=:0 XAUTHORITY=/run/user/1000/gdm/Xauthority DESKTOP= DBUS=');
+  } finally {
+    rmSync(bin, { recursive: true, force: true });
+  }
+});
+
+test('a folder revealed without opening it shows in the folder above, as a file does', async () => {
+  const mac = revealTools('Darwin', ['open']);
+  const linux = revealTools('Linux', ['xdg-open', 'systemctl'], 'DISPLAY=:0\n');
+  try {
+    await revealHostFile(onlyHost(mac), '/Users/ana/src/docs');
+    assert.equal(await toolLog(mac, 'open'), '-R /Users/ana/src/docs');
+    await revealHostFile(onlyHost(linux), '/home/ana/notes');
+    assert.match(await toolLog(linux, 'xdg-open'), /^\/home\/ana DISPLAY=:0/);
+  } finally {
+    rmSync(mac, { recursive: true, force: true });
+    rmSync(linux, { recursive: true, force: true });
+  }
+});
+
 test('a Linux machine with no graphical session says so, and opens nothing', async () => {
   const bin = revealTools('Linux', ['xdg-open', 'systemctl'], 'HOME=/home/ana\nLANG=es_ES.UTF-8\n');
   try {

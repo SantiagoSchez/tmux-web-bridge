@@ -1,0 +1,97 @@
+# Tasks
+
+## 1. Create the branch
+
+<!-- ka-step: 1 -->
+
+- [x] 1.1 Create `feature/206-abrir-carpeta-en-el-arbol-archivos-y-en-la-pestana` from `master` in its own worktree with `/ka:git-worktree create`, and verify `git branch --show-current` prints it
+
+## 2. Review the existing tests
+
+<!-- ka-step: 2 -->
+
+- [x] 2.1 Read the tests of every module the change touches (`server/src/files.test.ts` «Abrir carpeta» block, `server/src/local-folder.test.ts`, `scripts/test-native-host.sh`; `web` and `browser-extension/src/panel.ts` have none) and confirm they still describe the intended behaviour; output one line per module saying «tests up to date» or «tests updated/added in this change»
+
+## 3. Hub: reveal a folder and open it
+
+- [x] 3.1 Write failing tests in `server/src/files.test.ts` for `revealHostFile` with `{ open: true }` on a folder: macOS runs `open <folder>` (no `-R`), Linux runs `xdg-open <folder>` itself in the graphical session; and that without `open` a folder shows as a file does (`open -R <folder>`, `xdg-open <parent>`); see them fail
+- [x] 3.2 Add the `open` option to `revealHostFile` (`server/src/files.ts`) and verify the tests of 3.1 pass
+- [x] 3.3 Add `FileReveal` (`FileRef & { open?: boolean }`) to `shared/types.ts` and make `POST /api/files/reveal` (`server/src/index.ts`) take a folder: on a `FileError` with `dir` from `locateFile`, reveal that whole path, passing `open` only for a folder and only when the body's `open` is `true`; verify with `pnpm --filter server typecheck`
+- [x] 3.4 Commit the group with `/ka:commit` once `pnpm --filter server test` passes (this first commit also carries the change's OpenSpec artifacts)
+
+## 4. Helper and extension: carry `open` to the panel's computer
+
+- [ ] 4.1 Write failing tests: in `server/src/local-folder.test.ts`, `isPanelToExt` accepts a reveal with `open: true` or `false` and refuses one with a non-boolean `open`; in `scripts/test-native-host.sh`, a reveal of a folder with `open: true` runs `open <folder>` on macOS and `xdg-open <folder>` on Linux, a file with `open: true` still shows in its folder, and a folder without `open` keeps `open -R` / the parent; see them fail
+- [ ] 4.2 Add `open?: boolean` to `LocalRevealRequest` (`shared/types.ts`) and to `isPanelToExt` (`shared/local-folder.ts`); verify the `local-folder` tests pass
+- [ ] 4.3 Make `host-kit/twb-native-host.sh` open the folder itself when the message carries `"open": true` and the path is a folder, and update its header comment; verify `scripts/test-native-host.sh` passes
+- [ ] 4.4 Make `browser-extension/src/panel.ts` forward `open` in the request it rebuilds; verify `pnpm --filter browser-extension typecheck` and `pnpm --filter browser-extension test` pass
+- [ ] 4.5 Commit the group with `/ka:commit` once `pnpm --filter server test`, `pnpm --filter browser-extension test` and `scripts/test-native-host.sh` pass
+
+## 5. Panel: one reveal for the viewer, the tree and the explorer tab
+
+- [ ] 5.1 Create `web/src/reveal.ts` with `revealEntry(origin, path, { open?, whole? })` as design D3 says (computer from `localFolders`, whole path from `whole`, an absolute path, or `probeFile` with the `dir` of its error for a folder; the confirmation text), and make the viewer's `RevealButton` (`web/src/components/Files.tsx`) call it; verify `pnpm --filter web typecheck` passes
+- [ ] 5.2 Add `IconReveal` to `web/src/components/icons.tsx` (24 px grid, `currentColor`, `aria-hidden`)
+- [ ] 5.3 Add the reveal button to the tree's folder and file rows in `web/src/components/ProjectTree.tsx` (file rows wrapped in `.ptree-file`, the buttons siblings), with `aria-label` and `title` «Mostrar <nombre> en su carpeta», disabled while in flight, and the toast of its result; style `.ptree-file` and `.ptree-reveal` in `web/src/styles.css` as design D4 says (hidden unless `(hover: hover) and (pointer: fine)`, shown on row hover or focus); verify `pnpm --filter web typecheck` passes
+- [ ] 5.4 Add «Abrir carpeta» to the explorer tab's `TabPage` actions in `web/src/components/Explorer.tsx`, with `open: true` on `x.at.path`, disabled until the listing arrives and while in flight; verify `pnpm --filter web typecheck` passes
+- [ ] 5.5 Check by hand in a browser against a hub isolated as the testing standards say (own `TMUX_TMPDIR`, wrapper unsetting `TMUX`, `-f /dev/null`) with a fake `xdg-open` and a fake graphical session for the `local` machine: hover a file row and a folder row on a wide viewport and press the button (the fake records the parent folder), press «Abrir carpeta» in an explorer tab (it records the folder itself), the viewer's «Abrir carpeta» still records the file's folder, and on a phone-sized touch viewport no tree row shows the button while the explorer tab's button shows
+- [ ] 5.6 Commit the group with `/ka:commit` once `pnpm --filter web typecheck` and `pnpm --filter server test` pass
+
+## 6. Run tests, typecheck and lint
+
+<!-- ka-step: 4 -->
+
+- [ ] 6.1 Run `pnpm --filter server test` and `pnpm --filter server typecheck`, and verify both pass
+- [ ] 6.2 Run `pnpm --filter web typecheck`, and verify it passes
+- [ ] 6.3 Run `pnpm --filter browser-extension test` and `pnpm --filter browser-extension typecheck`, and verify both pass
+- [ ] 6.4 Run `scripts/test-kit-update.sh && scripts/test-window-title.sh && scripts/test-spaces.sh && scripts/test-statusline.sh && scripts/test-native-host.sh`, and verify it passes
+- [ ] 6.5 Run `ka scope`, then `ka features-check`, `ka docs-check` and `pnpm boundaries` where they apply, and verify each passes or record it as not applicable
+
+## 7. Update the documentation and the changelog
+
+<!-- ka-step: 5 -->
+
+- [ ] 7.1 Update the standards with `/ka:update-docs`: the «Abrir carpeta» convention of `docs/dev-standards/web-standards.md` (the tree and the explorer tab go through `revealEntry` of `web/src/reveal.ts`; the tree's button only with a hovering fine pointer), the `test-native-host.sh` line of `docs/dev-standards/host-kit-standards.md` (the `open` case), and `browser-extension/README.md` «Abrir carpeta» en este ordenador (the tree and the explorer tab too); verify `ka docs-check` passes
+- [ ] 7.2 Add a changelog entry with `/ka:changelog` (es-ES: the tree's button, the explorer tab's button, and that an older helper or extension opens the folder above until it updates), and verify the entry file exists under `changelogs/unreleased/`
+- [ ] 7.3 Commit the group with `/ka:commit` once `pnpm --filter server test` passes
+
+## 8. Review loop
+
+<!-- ka-step: 6 -->
+
+- [ ] 8.1 Run `/opsx:verify` and fix what it reports through the artifacts
+- [ ] 8.2 Run `/ka:adversarial-review reveal-in-tree-and-folder-tab`: it applies because the change has a spec delta. Record its round with `ka review-rounds record <file> --source pre-pr`, ask its QUESTION findings, triage its suggestions, and fix its blockers through the artifacts
+- [ ] 8.3 Open the pull request with `/ka:commit --pr`
+- [ ] 8.4 Run `/ka:review-pr` in rounds as the bounded review loop says; tick only once `ka review-rounds gate` passes and the suggestions routed to `follow-up` have been offered
+
+## 9. Update the feature catalogue
+
+<!-- ka-step: 7 -->
+
+- [ ] 9.1 Run `/ka:update-features reveal-in-tree-and-folder-tab` to write the two new requirements into `docs/FEATURES.md`
+- [ ] 9.2 Run `ka features-check --strict` and verify it exits 0
+- [ ] 9.3 Commit the catalogue with `/ka:commit`
+
+## 10. Green E2E pipeline run
+
+<!-- ka-step: 8 -->
+
+- [ ] 10.1 The project has no E2E suite; this step does not apply. Record that here
+
+## 11. Human review
+
+<!-- ka-step: 9 -->
+
+- [ ] 11.1 Run the before-human-review action `Deploy the branch on the hub` (`ka scope` says whether it applies)
+- [ ] 11.2 Ask the owner, with `AskUserQuestion`, who reviews the pull request, and record the answer here; wait for the approval or the owner taking it as good
+
+## 12. features-check before the archive
+
+<!-- ka-step: 10 -->
+
+- [ ] 12.1 Run `ka features-check --strict` as the last task before archiving, and verify it exits 0
+
+## Workflow follow-up
+
+- Archive the change with `/opsx:archive`, run `ka pr-check --archived` and commit the archive moves with `/ka:commit`.
+- Check the pull request's head matches `git rev-parse HEAD`, then merge it with `gh pr merge <n> --squash --delete-branch --match-head-commit <commit>`.
+- Run `/ka:harness-feedback` and the post-merge action «Restore the hub after a branch trial», then offer the Issue #206 comment and the worktree removal.
