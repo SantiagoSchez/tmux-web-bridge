@@ -64,7 +64,7 @@
 - [x] 8.4 Move the open-only-a-folder rule into `revealHostFile`'s script (`[ -d "$p" ]`, and on macOS no name with an extension, design D2 and D6), make the route pass the body's `open` as is, and add the package rule to `host-kit/twb-native-host.sh`; verify the tests of 8.3, `pnpm --filter server test`, `pnpm --filter server typecheck` and `scripts/test-native-host.sh` pass
 - [x] 8.5 Update the comments of `web/src/localFolder.ts` (R1-04: `revealHere` opens a file's or a folder's folder, or the folder itself, for the viewer, the tree and the explorer tab), the helper's line of `docs/dev-standards/host-kit-standards.md` and the «Abrir carpeta» convention of `docs/dev-standards/web-standards.md` for the package rule; verify `ka docs-check` passes
 - [x] 8.6 Re-verify with `/opsx:verify`, then commit the fix with `/ka:commit` once `pnpm --filter server test` passes
-- [ ] 8.7 Open the pull request with `/ka:commit --pr`
+- [x] 8.7 Open the pull request with `/ka:commit --pr`
 - [ ] 8.8 Run `/ka:review-pr` in rounds as the bounded review loop says; tick only once `ka review-rounds gate` passes and the suggestions routed to `follow-up` have been offered
 
 ## 9. Update the feature catalogue
