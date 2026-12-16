@@ -105,12 +105,13 @@
 ## 8. E2E pipeline
 <!-- ka-step: 8 -->
 
-- [ ] 8.1 The project has no E2E suite; this step does not apply.
+- [x] 8.1 The project has no E2E suite; this step does not apply.
 
 ## 9. Human review
 <!-- ka-step: 9 -->
 
-- [ ] 9.1 Run the before-human-review action `Deploy the branch on the hub` (`ka scope` says whether it applies).
+- [x] 9.1 Run the before-human-review action `Deploy the branch on the hub` (`ka scope` says whether it applies).
+  - at ed78e4a: deployed on the hub on the owner's yes (run 49766790251, success); before the trial the hub ran the release v1.45.0.
 - [ ] 9.2 Ask the owner, with `AskUserQuestion`, who reviews the pull request, naming any before-human-review action that failed; wait for the approval or record that the owner takes it as good.
 
 ## 10. features-check before the archive
