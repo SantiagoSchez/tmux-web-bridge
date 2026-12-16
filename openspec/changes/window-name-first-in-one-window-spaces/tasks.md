@@ -26,15 +26,17 @@
 ## 4. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
 
-- [ ] 4.1 Run `pnpm --filter web typecheck`; verify it passes.
-- [ ] 4.2 Run `ka features-check`, `ka docs-check` and `pnpm boundaries`; verify they pass, and report any that `ka scope` says does not apply.
+- [x] 4.1 Run `pnpm --filter web typecheck`; verify it passes.
+- [x] 4.2 Run `ka features-check`, `ka docs-check` and `pnpm boundaries`; verify they pass, and report any that `ka scope` says does not apply.
+  - All three apply and pass (features-check with the 2 pending sections of step 7). `pnpm boundaries` exits 0 with the warning that predates this change: dependency-cruiser cannot read TypeScript 7.0.
 
 ## 5. Documentation and changelog
 <!-- ka-step: 5 -->
 
-- [ ] 5.1 Run `/ka:update-docs` to confirm the standards match the branch (no API, payload, data model or environment variable changes; the flow visible to the owner is the row's and the header's names).
-- [ ] 5.2 Add the changelog entry with `/ka:changelog` (a flow visible to the owner), referring to Issue #204.
-- [ ] 5.3 Commit the group with `/ka:commit` once `ka docs-check` passes.
+- [x] 5.1 Run `/ka:update-docs` to confirm the standards match the branch (no API, payload, data model or environment variable changes; the flow visible to the owner is the row's and the header's names).
+  - No standard describes the one-window row or the window header, and the change brings no new convention: no standards patch.
+- [x] 5.2 Add the changelog entry with `/ka:changelog` (a flow visible to the owner), referring to Issue #204.
+- [x] 5.3 Commit the group with `/ka:commit` once `ka docs-check` passes.
 
 ## 6. Review loop
 <!-- ka-step: 6 -->

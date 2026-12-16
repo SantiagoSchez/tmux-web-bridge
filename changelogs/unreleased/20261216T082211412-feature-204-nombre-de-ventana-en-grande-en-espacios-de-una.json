@@ -1,0 +1,7 @@
+{
+  "type": "changed",
+  "scope": "web",
+  "description": "En la lista, un espacio de una sola ventana lleva en grande el nombre de la ventana, que es el que cambia con el trabajo (el título que pone Claude Code o el que le diste); el nombre del espacio pasa al principio de la segunda línea, delante de la rama o la carpeta, y en la vista compacta va en pequeño tras el título. La cabecera de esa ventana, al abrirla, lleva también su nombre como título y el del espacio debajo",
+  "issue": "204",
+  "breaking": false
+}
