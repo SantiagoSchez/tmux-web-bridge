@@ -215,12 +215,13 @@
   - at b1e7216: deployed again after the fix of the owner's trial (the graph fills the tab), `deploy` run 49869290327 (success); the hub ran v1.46.0 before the trial.
   - at e48b3c7: deployed again after the fixes of the owner's second trial (the zoom inside a fixed box, the graph opening at its end, the tapped node in view), `deploy` run 49874549768 (success); the hub ran v1.46.0 before the trial.
   - at 2d8bf6b: deployed again with the node backgrounds by state, `deploy` run 49879320034 (success); the hub ran v1.46.0 before the trial.
-- [ ] 9.2 Ask the owner, with `AskUserQuestion`, who reviews the pull request, naming any before-human-review action that failed; wait for the approval or record that the owner takes it as good.
+- [x] 9.2 Ask the owner, with `AskUserQuestion`, who reviews the pull request, naming any before-human-review action that failed; wait for the approval or record that the owner takes it as good.
+  - The owner reviewed it on the hub through five branch deploys; their findings were fixed in groups 3j to 3r, each reviewed in a round outside the budget. At fddcf7f the owner approved it in the chat.
 
 ## 10. features-check before the archive
 <!-- ka-step: 10 -->
 
-- [ ] 10.1 Run `ka features-check --strict`; verify the exit code is 0.
+- [x] 10.1 Run `ka features-check --strict`; verify the exit code is 0.
 
 ## Workflow follow-up
 
