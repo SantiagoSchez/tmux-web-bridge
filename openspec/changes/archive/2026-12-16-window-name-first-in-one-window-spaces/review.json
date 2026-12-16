@@ -1,0 +1,255 @@
+{
+  "version": 1,
+  "pr": 205,
+  "budget": {
+    "maxRounds": 3,
+    "extensions": [
+      {
+        "reason": "The owner granted one more round to verify the fix of R4-01 (grid stretching the separator column).",
+        "at": "2026-12-16T09:37:42.423Z",
+        "afterRound": 4
+      }
+    ],
+    "resets": []
+  },
+  "rounds": [
+    {
+      "n": 1,
+      "budgetRound": null,
+      "mode": "full",
+      "sha": "9361d812168b95fede08f84a08251997ece08567",
+      "counted": false,
+      "source": "pre-pr",
+      "at": "2026-12-16T08:26:39.867Z",
+      "counts": {
+        "critical": 0,
+        "required": 1,
+        "suggestion": 1,
+        "question": 2,
+        "nitpick": 0
+      }
+    },
+    {
+      "n": 2,
+      "budgetRound": 1,
+      "mode": "full",
+      "sha": "73ed315706382e269c37e41359397be676aee03d",
+      "counted": true,
+      "source": "review-pr",
+      "at": "2026-12-16T09:21:25.659Z",
+      "counts": {
+        "critical": 0,
+        "required": 1,
+        "suggestion": 0,
+        "question": 0,
+        "nitpick": 1
+      }
+    },
+    {
+      "n": 3,
+      "budgetRound": 2,
+      "mode": "incremental",
+      "sha": "f4dafd3cd457a6251455831445b8823068857c8d",
+      "counted": true,
+      "source": "review-pr",
+      "at": "2026-12-16T09:28:07.451Z",
+      "counts": {
+        "critical": 0,
+        "required": 0,
+        "suggestion": 0,
+        "question": 0,
+        "nitpick": 0
+      }
+    },
+    {
+      "n": 4,
+      "budgetRound": 3,
+      "mode": "final",
+      "sha": "b5df83854bdde0f7be70c0fe57733239c58d2a0e",
+      "counted": true,
+      "source": "review-pr",
+      "at": "2026-12-16T09:35:09.185Z",
+      "counts": {
+        "critical": 0,
+        "required": 1,
+        "suggestion": 0,
+        "question": 0,
+        "nitpick": 0
+      }
+    },
+    {
+      "n": 5,
+      "budgetRound": 4,
+      "mode": "final",
+      "sha": "41cbfc205fd34bb812128d2caa03ecfb6ef8a9ea",
+      "counted": true,
+      "source": "review-pr",
+      "at": "2026-12-16T09:40:41.911Z",
+      "counts": {
+        "critical": 0,
+        "required": 0,
+        "suggestion": 0,
+        "question": 0,
+        "nitpick": 0
+      }
+    }
+  ],
+  "findings": [
+    {
+      "line": 177,
+      "category": "correctness",
+      "triage": null,
+      "id": "R1-01",
+      "severity": "REQUIRED",
+      "path": "web/src/components/WindowView.tsx",
+      "symbol": "WindowView",
+      "title": "The tmux tab's tooltip of a one-window space still names the space, against window-tabs and the new header",
+      "origin": "pre-existing",
+      "round": 1,
+      "sha": "9361d812168b95fede08f84a08251997ece08567",
+      "state": "fixed",
+      "fixedIn": 2,
+      "reopened": 0,
+      "reason": null,
+      "route": null,
+      "followUp": null
+    },
+    {
+      "line": 370,
+      "category": "ux",
+      "triage": null,
+      "id": "R1-02",
+      "severity": "REQUIRED",
+      "path": "web/src/components/Tree.tsx",
+      "symbol": "SoloSession",
+      "title": "A bare shell's automatic name (the command, e.g. «zsh») now leads the row and pushes the space's name to the dim line",
+      "origin": "introduced",
+      "round": 1,
+      "sha": "9361d812168b95fede08f84a08251997ece08567",
+      "state": "fixed",
+      "fixedIn": 2,
+      "reopened": 0,
+      "reason": "The owner: a tmux automatic name (not pinned, equal to the pane's command) must not lead; the space's name keeps the large place there, as before.",
+      "route": null,
+      "followUp": null
+    },
+    {
+      "line": 293,
+      "category": "ux",
+      "triage": null,
+      "id": "R1-03",
+      "severity": "REQUIRED",
+      "path": "web/src/menus.ts",
+      "symbol": "windowMenu",
+      "title": "The window menu and the palette still lead a one-window space with the space's name",
+      "origin": "introduced",
+      "round": 1,
+      "sha": "9361d812168b95fede08f84a08251997ece08567",
+      "state": "fixed",
+      "fixedIn": 2,
+      "reopened": 0,
+      "reason": "The owner: the window menu and the palette follow the row, leading with the window's name and giving the space's as subtitle.",
+      "route": null,
+      "followUp": null
+    },
+    {
+      "line": 1349,
+      "category": "ux",
+      "triage": {
+        "holds": true,
+        "harm": "cost",
+        "scope": "diff",
+        "fix": "design",
+        "reason": "`.win-space` is `flex: none; max-width: 50%`, so a long space name gets cut with «…» at half the line even when a short branch, or no folder at all, leaves the other half empty. Nothing fails, but the row keeps hiding the very name it is meant to show, and acting on it means reopening D4's decision that the name is \"never wider than half the line\"."
+      },
+      "id": "R1-04",
+      "severity": "SUGGESTION",
+      "path": "web/src/styles.css",
+      "symbol": null,
+      "title": "The space's name is cut at half the line even when the branch or folder leaves the rest empty",
+      "origin": "introduced",
+      "round": 1,
+      "sha": "9361d812168b95fede08f84a08251997ece08567",
+      "state": "fixed",
+      "fixedIn": 4,
+      "reopened": 0,
+      "reason": null,
+      "route": "follow-up",
+      "followUp": null
+    },
+    {
+      "line": 24,
+      "category": "correctness",
+      "triage": null,
+      "id": "R2-01",
+      "severity": "REQUIRED",
+      "path": "shared/space-names.ts",
+      "symbol": "oneWindowNames",
+      "title": "The automatic-name rule misses tmux's default format in copy mode ([tmux]) and for a dead pane ([dead]), so «[tmux]» leads the row and the open window's header while scrolling back",
+      "origin": "introduced",
+      "round": 2,
+      "sha": "73ed315706382e269c37e41359397be676aee03d",
+      "state": "fixed",
+      "fixedIn": 3,
+      "reopened": 0,
+      "reason": null,
+      "route": null,
+      "followUp": null
+    },
+    {
+      "line": 69,
+      "category": "process",
+      "triage": null,
+      "id": "R2-02",
+      "severity": "NITPICK",
+      "path": "openspec/changes/window-name-first-in-one-window-spaces/tasks.md",
+      "symbol": null,
+      "title": "Task 7.1 names two requirements of one-window-spaces; the delta now has four",
+      "origin": "introduced",
+      "round": 2,
+      "sha": "73ed315706382e269c37e41359397be676aee03d",
+      "state": "fixed",
+      "fixedIn": 3,
+      "reopened": 0,
+      "reason": null,
+      "route": null,
+      "followUp": null
+    },
+    {
+      "line": 1351,
+      "category": "ux",
+      "triage": null,
+      "id": "R4-01",
+      "severity": "REQUIRED",
+      "path": "web/src/styles.css",
+      "symbol": ".win-where.with-space",
+      "title": "When the space's name and the branch both fit, the separator's auto column stretches with the leftover room and pushes the branch to the line's right edge",
+      "origin": "introduced",
+      "round": 4,
+      "sha": "b5df83854bdde0f7be70c0fe57733239c58d2a0e",
+      "state": "fixed",
+      "fixedIn": 5,
+      "reopened": 0,
+      "reason": null,
+      "route": null,
+      "followUp": null
+    }
+  ],
+  "escapes": [
+    {
+      "category": "correctness",
+      "commitLine": 173,
+      "id": "E01",
+      "source": "review",
+      "finding": "R1-01",
+      "path": "web/src/components/WindowView.tsx",
+      "line": 177,
+      "commit": "c835896f10fee25d1e08e7daccc2d94f7d5823d6",
+      "pr": 173,
+      "reason": null,
+      "round": 1,
+      "at": "2026-12-16T08:26:39.867Z"
+    }
+  ],
+  "outcome": null
+}

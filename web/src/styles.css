@@ -1342,6 +1342,26 @@ body.list-dragging * {
 .win-where {
   display: flex;
 }
+/* A one-window row's second line with the other name first: a grid where both the name and the
+   branch or folder show whole while they fit; when they do not, the grid gives each column an
+   equal share of the room, freezing one once its content fits, so each keeps at least half and
+   a short one leaves the rest to the other. Packed to the start: the default would stretch the
+   separator's auto column with the room the names leave. */
+.win-where.with-space {
+  display: grid;
+  grid-template-columns: minmax(0, max-content) auto minmax(0, max-content);
+  justify-content: start;
+}
+.win-space {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--subtext0);
+}
+.win-sep {
+  padding: 0 6px;
+}
 .win-git {
   flex: 0 1 auto;
   min-width: 0;

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { HostInfo, SessionInfo, WindowInfo } from '../../../shared/types';
 import { openWindow, route } from '../router';
+import { oneWindowNames } from '../../../shared/space-names';
 import { PRIO } from '../../../shared/window-details';
 import { ALERT_STATES, hosts, isSolo, multiHost, paletteOpen } from '../state';
 import { fold } from '../../../shared/text';
@@ -31,8 +32,10 @@ function entries(): Entry[] {
       for (const window of session.windows) {
         const solo = isSolo(session);
         const pane = window.panes.find((p) => p.active) ?? window.panes[0];
-        const title = solo ? session.name : `${session.name} › ${window.name}`;
-        const meta = [solo && window.name !== session.name ? window.name : '', pane?.command, pane ? shortPath(pane.path) : '', multiHost.value ? host.name : '']
+        // A one-window space is named as its row names it; a name tmux gave is the command, shown next.
+        const names = solo ? oneWindowNames(session, window) : null;
+        const title = names ? names.lead : `${session.name} › ${window.name}`;
+        const meta = [names && !names.auto ? names.other : '', pane?.command, pane ? shortPath(pane.path) : '', multiHost.value ? host.name : '']
           .filter(Boolean)
           .join(' · ');
         list.push({

@@ -1,0 +1,8 @@
+{
+  "type": "changed",
+  "scope": "web",
+  "description": "En la lista, un espacio de una sola ventana lleva en grande el nombre de la ventana, que es el que cambia con el trabajo (el título que pone Claude Code o el que le diste); el nombre del espacio pasa al principio de la segunda línea, delante de la rama o la carpeta, y en la vista compacta va en pequeño tras el título. La cabecera de la ventana, su menú «⋯» y la búsqueda de ventanas siguen el mismo criterio, y el tooltip de la pestaña «tmux» muestra el nombre de la ventana. Si es tmux quien nombra la ventana (un shell que se llama «zsh», o «[tmux]» mientras subes en él), sigue mandando el nombre del espacio",
+  "pr": "205",
+  "issue": "204",
+  "breaking": false
+}

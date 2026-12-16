@@ -129,7 +129,7 @@ const host = (windows: string[], serverPid = 100, status: HostInfo['status'] = '
   name: 'linux-box',
   status,
   serverPid,
-  sessions: [{ id: '$1', name: 'shop', num: 1, icon: '', attached: 0, created: 0, windows: windows.map((id, index) => ({ id, index, name: 'w', active: false, icon: '', state: null, pinned: false, bell: false, activity: false, zoomed: false, panes: [] })) }],
+  sessions: [{ id: '$1', name: 'shop', num: 1, icon: '', attached: 0, created: 0, windows: windows.map((id, index) => ({ id, index, name: 'w', active: false, icon: '', state: null, pinned: false, autoName: false, bell: false, activity: false, zoomed: false, panes: [] })) }],
 });
 
 // ---------------------------------------------------------------- requests

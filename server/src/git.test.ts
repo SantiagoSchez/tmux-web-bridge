@@ -172,7 +172,7 @@ test('a pane changing state reads the folders again before the 15 s, also when s
       num: 1,
       icon: '',
       attached: 0,
-      windows: [{ id: '@1', index: 1, name: 'w', active: true, icon: '', state: null, pinned: false, bell: false, activity: false, zoomed: false, panes }],
+      windows: [{ id: '@1', index: 1, name: 'w', active: true, icon: '', state: null, pinned: false, autoName: false, bell: false, activity: false, zoomed: false, panes }],
     },
   ];
   const settle = () => new Promise((resolve) => setImmediate(resolve));
