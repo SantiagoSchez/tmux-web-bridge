@@ -340,8 +340,13 @@ function SoloSession({ host, session, window, drag }: { host: HostInfo; session:
   const r = route.value;
   const current = r.name === 'window' && r.host === host.id && r.window === window.id;
   const active = window.panes.find((p) => p.active) ?? window.panes[0];
+  // The window's name leads (it changes with the work). The space's, when it differs, starts the
+  // second line, where a long window name cannot hide it; the condensed list has none, so there
+  // it leads the small text after the name.
+  const space = session.name !== window.name ? session.name : undefined;
+  const compact = prefs.value.listView === 'compact';
   const meta = [
-    window.name !== session.name ? window.name : '',
+    compact ? space : '',
     active?.command,
     window.panes.length > 1 ? `${window.panes.length} paneles` : '',
     window.zoomed ? 'zoom' : '',
@@ -362,10 +367,10 @@ function SoloSession({ host, session, window, drag }: { host: HostInfo; session:
           <span class="win-icon">{window.icon || session.icon}</span>
           <span class="win-body">
             <span class="win-line">
-              <span class="session-name">{session.name}</span>
+              <span class={`session-name ${window.pinned ? 'pinned' : ''}`}>{window.name}</span>
               <span class="win-meta">{meta.join(' · ')}</span>
             </span>
-            <WhereLine host={host} pane={active} />
+            <WhereLine host={host} pane={active} space={space} />
             <ChangeLines pane={active} />
           </span>
           {session.attached > 0 && <span class="attached" title="Hay un cliente de tmux conectado" />}
@@ -391,25 +396,28 @@ function SoloSession({ host, session, window, drag }: { host: HostInfo; session:
 /**
  * The detailed list's second line of a window: the git worktree its active pane is in or
  * else the branch; out of a repo, its folder, cut at the start if it does not fit (the
- * end is what tells one from another).
+ * end is what tells one from another). `space`, the space's name of a one-window row,
+ * goes first.
  */
-function WhereLine({ host, pane }: { host: HostInfo; pane: PaneInfo | undefined }) {
-  if (prefs.value.listView === 'compact' || !pane?.path) return null;
-  const git = pane.git;
-  const path = homePath(pane.path, host.home ?? '');
+function WhereLine({ host, pane, space }: { host: HostInfo; pane: PaneInfo | undefined; space?: string }) {
+  if (prefs.value.listView === 'compact' || (!pane?.path && !space)) return null;
+  const git = pane?.git;
+  const path = pane?.path ? homePath(pane.path, host.home ?? '') : '';
   return (
     <span class="win-meta win-where">
+      {space && <span class="win-space">{space}</span>}
+      {space && (git || path) && <span class="win-sep">·</span>}
       {git ? (
         <span class="win-git">
           <span class="git-icon">{git.worktree ? <IconWorktree /> : <IconBranch />}</span>
           {git.worktree ?? git.branch}
         </span>
-      ) : (
+      ) : path ? (
         // Right to left, so the ellipsis goes at the start; the marks keep ~ and / where they are.
         <span class="win-path">
           {`\u200e${path}\u200e`}
         </span>
-      )}
+      ) : null}
     </span>
   );
 }

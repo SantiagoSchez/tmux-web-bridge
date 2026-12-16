@@ -134,13 +134,17 @@ export function WindowView({ host, session, window, paneId }: Props) {
         <div class="wv-title">
           <div class="wv-name">
             {window.icon && <span class="wv-icon">{window.icon}</span>}
-            {/* The only window of a space goes by the space's name. */}
-            {solo ? <span>{session.name}</span> : <span class={window.pinned ? 'pinned' : ''}>{window.name}</span>}
+            <span class={window.pinned ? 'pinned' : ''}>{window.name}</span>
           </div>
           <div class="wv-sub">
             <span>
-              {solo ? (window.name !== session.name ? window.name : '') : `${session.name} · ${window.index}/${session.windows.length}`}
-              {multiHost.value ? `${solo && window.name === session.name ? '' : ' · '}${host.name}` : ''}
+              {/* The only window of a space names the space only when it is named apart from it. */}
+              {[
+                solo ? (session.name !== window.name ? session.name : '') : `${session.name} · ${window.index}/${session.windows.length}`,
+                multiHost.value ? host.name : '',
+              ]
+                .filter(Boolean)
+                .join(' · ')}
             </span>
             {window.state && <span class={`state-chip state-${window.state}`}>{STATE_LABEL[window.state]}</span>}
           </div>
