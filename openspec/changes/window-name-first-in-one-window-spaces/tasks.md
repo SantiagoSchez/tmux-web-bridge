@@ -56,15 +56,21 @@
   - Second line, sidebar at 1400 px (122 px) and phone at 390 px (173 px). «blog-personal-de-recetas · main»: `main` whole (49 px), the space's name takes the rest (53 px, 104 px), cut. «recetas-del-blog-personal · feature/123-…»: 51 px and 51 px, 77 px and 77 px, both cut. «notes» (39 px) and «shop» (31 px) whole beside a folder cut at its start. Rows with no space's name (`blog`, `term`, the windows of `backend`) unchanged.
 - [x] 3d.3 Commit the group with `/ka:commit` once `pnpm --filter web typecheck` passes.
 
+## 3e. Keep the second line packed to the left (R4-01)
+
+- [x] 3e.1 In `web/src/styles.css`, add `justify-content: start` to `.win-where.with-space`, so the room the two names leave stays at the end of the line instead of widening the separator's `auto` column (design D4). Verify `pnpm --filter web typecheck` passes.
+  - Typecheck of `web` passes.
+- [x] 3e.2 Check by hand against an isolated hub, wide and phone-sized, measuring each part of the second line: «shop · main», a short space's name beside a short branch, packed to the left with the separator at its own width; and the cases of 3d.2, unchanged. Note the result under this task.
+  - Sidebar at 1400 px (122 px) and phone at 390 px (173 px). «tienda · main» (a short space's name beside a short branch): 47 px, separator 20 px, 49 px, ending at 116 px, the rest of the line empty after `main`. The cases of 3d.2 measure as before.
+- [x] 3e.3 Commit the group with `/ka:commit` once `pnpm --filter web typecheck` passes.
+
 ## 4. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
 
-- [x] 4.1 Run `pnpm --filter server test`, `pnpm --filter server typecheck` and `pnpm --filter web typecheck`; verify they pass.
+- [ ] 4.1 Run `pnpm --filter server test`, `pnpm --filter server typecheck` and `pnpm --filter web typecheck`; verify they pass.
   - `pnpm --filter server test` 1092 pass; both typechecks pass.
-  - `pnpm --filter server test` 1092 pass; both typechecks pass.
-- [x] 4.2 Run `ka features-check`, `ka docs-check` and `pnpm boundaries`; verify they pass, and report any that `ka scope` says does not apply.
+- [ ] 4.2 Run `ka features-check`, `ka docs-check` and `pnpm boundaries`; verify they pass, and report any that `ka scope` says does not apply.
   - All three apply and pass (features-check with the 5 pending sections of step 7). `pnpm boundaries` exits 0 with the warning that predates this change: dependency-cruiser cannot read TypeScript 7.0.
-  - All three apply and pass (features-check with the 4 pending sections of step 7). `pnpm boundaries` exits 0 with the warning that predates this change: dependency-cruiser cannot read TypeScript 7.0.
 
 ## 5. Documentation and changelog
 <!-- ka-step: 5 -->

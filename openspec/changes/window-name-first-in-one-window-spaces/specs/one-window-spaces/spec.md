@@ -72,6 +72,12 @@ The row of a space with a single window SHALL show the leading name in the large
 
 On the second line of a one-window space's row, the other name and the branch, worktree or folder SHALL both show whole while they fit. When they do not, each SHALL keep at least half of the room, the one that needs less SHALL leave the rest to the other, and what still does not fit SHALL be cut with «…».
 
+#### Scenario: A short space's name beside a short branch
+
+- **GIVEN** the detailed list, and the space «shop» with a single window titled «Login en el móvil», on the branch `main`
+- **WHEN** the list shows it
+- **THEN** the second line reads «shop · main» from its start, with the room left over at its end, not between the names
+
 #### Scenario: A long space's name beside a short branch
 
 - **GIVEN** the detailed list, and the space «blog-personal-de-recetas» with a single window titled «Login», on the branch `main`, the two not fitting together

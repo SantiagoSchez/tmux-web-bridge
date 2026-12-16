@@ -3,7 +3,13 @@
   "pr": 205,
   "budget": {
     "maxRounds": 3,
-    "extensions": [],
+    "extensions": [
+      {
+        "reason": "The owner granted one more round to verify the fix of R4-01 (grid stretching the separator column).",
+        "at": "2026-12-16T09:37:42.423Z",
+        "afterRound": 4
+      }
+    ],
     "resets": []
   },
   "rounds": [
@@ -50,6 +56,22 @@
       "counts": {
         "critical": 0,
         "required": 0,
+        "suggestion": 0,
+        "question": 0,
+        "nitpick": 0
+      }
+    },
+    {
+      "n": 4,
+      "budgetRound": 3,
+      "mode": "final",
+      "sha": "b5df83854bdde0f7be70c0fe57733239c58d2a0e",
+      "counted": true,
+      "source": "review-pr",
+      "at": "2026-12-16T09:35:09.185Z",
+      "counts": {
+        "critical": 0,
+        "required": 1,
         "suggestion": 0,
         "question": 0,
         "nitpick": 0
@@ -132,8 +154,8 @@
       "origin": "introduced",
       "round": 1,
       "sha": "9361d812168b95fede08f84a08251997ece08567",
-      "state": "open",
-      "fixedIn": null,
+      "state": "fixed",
+      "fixedIn": 4,
       "reopened": 0,
       "reason": null,
       "route": "follow-up",
@@ -172,6 +194,25 @@
       "sha": "73ed315706382e269c37e41359397be676aee03d",
       "state": "fixed",
       "fixedIn": 3,
+      "reopened": 0,
+      "reason": null,
+      "route": null,
+      "followUp": null
+    },
+    {
+      "line": 1351,
+      "category": "ux",
+      "triage": null,
+      "id": "R4-01",
+      "severity": "REQUIRED",
+      "path": "web/src/styles.css",
+      "symbol": ".win-where.with-space",
+      "title": "When the space's name and the branch both fit, the separator's auto column stretches with the leftover room and pushes the branch to the line's right edge",
+      "origin": "introduced",
+      "round": 4,
+      "sha": "b5df83854bdde0f7be70c0fe57733239c58d2a0e",
+      "state": "open",
+      "fixedIn": null,
       "reopened": 0,
       "reason": null,
       "route": null,
