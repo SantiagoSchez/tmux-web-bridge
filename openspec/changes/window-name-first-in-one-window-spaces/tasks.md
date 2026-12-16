@@ -51,8 +51,10 @@
 ## 4. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
 
-- [ ] 4.1 Run `pnpm --filter server test`, `pnpm --filter server typecheck` and `pnpm --filter web typecheck`; verify they pass.
-- [ ] 4.2 Run `ka features-check`, `ka docs-check` and `pnpm boundaries`; verify they pass, and report any that `ka scope` says does not apply.
+- [x] 4.1 Run `pnpm --filter server test`, `pnpm --filter server typecheck` and `pnpm --filter web typecheck`; verify they pass.
+  - `pnpm --filter server test` 1092 pass; both typechecks pass.
+- [x] 4.2 Run `ka features-check`, `ka docs-check` and `pnpm boundaries`; verify they pass, and report any that `ka scope` says does not apply.
+  - All three apply and pass (features-check with the 4 pending sections of step 7). `pnpm boundaries` exits 0 with the warning that predates this change: dependency-cruiser cannot read TypeScript 7.0.
 
 ## 5. Documentation and changelog
 <!-- ka-step: 5 -->
@@ -60,6 +62,7 @@
 - [x] 5.1 Run `/ka:update-docs` to confirm the standards match the branch (no API, payload, data model or environment variable changes; the flow visible to the owner is the row's and the header's names).
   - No standard describes the one-window row or the window header, and the change brings no new convention: no standards patch.
   - After the adversarial review's fix: `space-names.ts` added to the `shared/` modules of the web standards' Testing section; the changelog entry rewritten to cover the menu, the palette, the tab and the shell's automatic name.
+  - After the first pull request round's fix: `WindowInfo.autoName` is documented on the type in `shared/types.ts`, which the server standards name as the contract between hub and browser, so no standards patch; the changelog entry rewritten to cover «[tmux]».
 - [x] 5.2 Add the changelog entry with `/ka:changelog` (a flow visible to the owner), referring to Issue #204.
 - [x] 5.3 Commit the group with `/ka:commit` once `ka docs-check` passes.
 
