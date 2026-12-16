@@ -440,17 +440,22 @@ function GraphCanvas(props: { graph: ChangeGraph; label: string; zoom: number; o
     };
   }, []);
 
-  // It opens on the group in progress, or on its last node when none is.
+  // It opens at its right end, where the latest work is, level with its rightmost node.
   useLayoutEffect(() => {
     const el = scroller.current;
-    const doing = graph.nodes.find((n) => n.kind === 'group' && n.state === 'doing');
-    const last = [...boxes.entries()].reduce<[string, { x: number; y: number }] | null>((m, e) => (!m || e[1].x > m[1].x ? e : m), null);
-    const spot = doing ? boxes.get(doing.id) : last?.[1];
+    const spot = [...boxes.values()].reduce<{ x: number; y: number } | null>((m, b) => (!m || b.x > m.x ? b : m), null);
     if (!el || !spot) return;
-    el.scrollLeft = Math.max(0, (spot.x + NODE_W / 2) * zoomNow.current - el.clientWidth / 2);
+    el.scrollLeft = el.scrollWidth - el.clientWidth;
     el.scrollTop = Math.max(0, (spot.y + NODE_H / 2) * zoomNow.current - el.clientHeight / 2);
     keepNames();
   }, []);
+
+  // The tapped node stays in view once the details panel opens beside the graph or over the tab's lower part.
+  useLayoutEffect(() => {
+    const el = scroller.current;
+    const node = picked ? el?.querySelector<HTMLElement>(`[data-node="${CSS.escape(picked)}"]`) : null;
+    if (el && node) revealNode(el, node);
+  }, [picked]);
 
   const fit = () => {
     const el = scroller.current;
@@ -498,6 +503,7 @@ function GraphCanvas(props: { graph: ChangeGraph; label: string; zoom: number; o
                   type="button"
                   class={`cg-node kind-${n.kind} tone-${tone(n)} ${picked === n.id ? 'picked' : ''}`}
                   style={{ left: `${spot.x}px`, top: `${spot.y}px`, width: `${NODE_W}px`, height: `${NODE_H}px` }}
+                  data-node={n.id}
                   aria-label={nodeLabel(n)}
                   aria-disabled={off || undefined}
                   aria-pressed={n.kind === 'artifact' ? undefined : picked === n.id}
@@ -623,6 +629,33 @@ function FindingButton({ f, onPick }: { f: FindingNode; onPick: (node: ChangeGra
 }
 
 /** The details of the node picked, beside the graphs or over their lower half. */
+/** The room kept around a node scrolled into view. */
+const REVEAL_PAD = 12;
+
+/**
+ * Scrolls `node` into the part of its graph that shows: the scroll container's box, less the details panel when it
+ * lies over the tab (a phone), within the list of rows. The graph scrolls first and the list for what it cannot.
+ */
+function revealNode(el: HTMLElement, node: HTMLElement) {
+  const box = el.getBoundingClientRect();
+  const list = el.closest<HTMLElement>('.cg-main');
+  const panel = el.closest('.cg')?.querySelector<HTMLElement>('.cg-details');
+  const room = list?.getBoundingClientRect();
+  const cover = panel && getComputedStyle(panel).position === 'absolute' ? panel.getBoundingClientRect().top : Infinity;
+  const r = node.getBoundingClientRect();
+  const right = box.left + el.clientWidth;
+  if (r.right + REVEAL_PAD > right) el.scrollLeft += r.right + REVEAL_PAD - right;
+  else if (r.left - REVEAL_PAD < box.left) el.scrollLeft -= box.left - r.left + REVEAL_PAD;
+  const top = Math.max(box.top, room?.top ?? -Infinity);
+  const bottom = Math.min(box.top + el.clientHeight, cover, room?.bottom ?? Infinity);
+  const shift = r.bottom + REVEAL_PAD > bottom ? r.bottom + REVEAL_PAD - bottom : r.top - REVEAL_PAD < top ? r.top - REVEAL_PAD - top : 0;
+  if (!shift) return;
+  const before = el.scrollTop;
+  el.scrollTop += shift;
+  const rest = shift - (el.scrollTop - before);
+  if (list && Math.abs(rest) >= 1) list.scrollTop += rest;
+}
+
 function Details({ pick, origin, onClose, onPick }: { pick: Pick; origin: FileOrigin; onClose: () => void; onPick: (node: ChangeGraphNode) => void }) {
   const n = pick.node;
   let title: string;

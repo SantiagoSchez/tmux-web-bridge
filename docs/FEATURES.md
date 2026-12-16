@@ -1555,6 +1555,11 @@ Cada grafo se desplaza en las dos direcciones cuando no cabe, y el nombre de cad
 
 El recuadro de un grafo desplegado mide lo que el grafo al 100 %, como mucho el alto de la pestaña bajo la cabecera de su fila, y no cambia de tamaño con el zoom. Un grafo alto llena así la pestaña, con los botones de zoom abajo, y uno bajo ocupa lo suyo. Acercar o alejar escala los nodos, las flechas y las calles dentro del recuadro, como en un mapa: al pulsar «Ajustar» las calles encogen y queda sitio libre debajo, y al 200 % se recorren desplazándolas. Los nombres de las calles conservan siempre su tamaño, a la izquierda de cada una.
 
+### El grafo se abre al final y no tapa el nodo pulsado
+<!-- capability: change-graph; requirement: the-graph-opens-at-its-end-and-keeps-the-tapped-node-in-view -->
+
+Al desplegar un cambio, su grafo se abre desplazado hasta el borde derecho, a la altura de su último nodo, que es donde está el trabajo más reciente: las últimas rondas de revisión y los grupos en curso. Al pulsar un nodo, el grafo y la lista se desplazan lo necesario para que siga a la vista con sus detalles abiertos: en una pantalla ancha, dentro del grafo que se estrecha para dejar sitio a la columna de detalles; en el móvil, por encima del panel que cubre la parte de abajo.
+
 ### Rueda, pellizco y arrastre
 <!-- capability: change-graph; requirement: the-wheel-and-a-pinch-zoom-a-drag-pans -->
 

@@ -126,6 +126,15 @@
   - Result: in a headless Chromium at 1280×860, round 2 of «show-progress» under the pointer: wheel events from 100 % to 122, 149, 182 and 200 % left it 0 to 2 px from the pointer, and back to 164, 134 and 110 % 0 to 1 px; at 90 % the scroll reached 0 and it moved 25 px, as below 100 % the graph is shorter than its box. Starting at 25 % it moved down while the graph still fitted in the box (77 px by 56 %), and from there the zoom kept the point then under the pointer. Note the result under this task.
 - [x] 3m.4 Commit the group with `/ka:commit` once `pnpm --filter server test`, `pnpm --filter server typecheck` and `pnpm --filter web typecheck` pass.
 
+## 3n. The owner's trial: where the graph opens, the tapped node in view
+
+- [x] 3n.1 Open an expanded graph scrolled to its right end, level with its rightmost node (requirement «The graph opens at its end and keeps the tapped node in view», design D4).
+- [x] 3n.2 When the selected node changes, scroll it into the visible part of its graph, beside the details panel on a wide screen and above it on a phone, scrolling the graph first and the list of rows for the rest.
+- [x] 3n.3 Check by hand against the isolated hub, on a computer and on a phone: the opening position, a node at the right edge tapped on a computer and a low node tapped on a phone. Note the result under this task.
+  - Result: in a headless Chromium against the isolated hub, «show-progress» opened scrolled to its right end at 1280×860 (9594 of 9594 px), 1900×900 (8974 of 8974) and 390×844 (9824 of 9824). At 1900×900 the panel opened beside the graph and R11-01, tapped at its right edge (x 1512), scrolled to x 1153, inside the narrowed graph; at 1280×860, where the tab is under 720 px wide, and at 390×844 the panel covered the lower part, and the node tapped (R11-01 at y 551, R11-02 at y 652) moved up above it (y 498 and 489).
+- [x] 3n.4 Run `/ka:update-features change-graph-view` for the new requirement, then `ka features-check --strict`.
+- [x] 3n.5 Commit the group with `/ka:commit` once `pnpm --filter server test`, `pnpm --filter server typecheck` and `pnpm --filter web typecheck` pass.
+
 ## 4. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
 

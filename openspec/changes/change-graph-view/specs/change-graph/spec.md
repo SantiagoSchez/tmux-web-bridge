@@ -318,6 +318,28 @@ An expanded graph's box SHALL be as tall as the graph at 100 %, at most as tall 
 - **WHEN** the owner zooms it to 200 %
 - **THEN** the nodes and the lanes double, the box keeps its height, and each lane's name keeps its size at the left of its lane
 
+### Requirement: The graph opens at its end and keeps the tapped node in view
+
+An expanded graph SHALL open scrolled to its right end, level with its rightmost node, where the latest work shows. When tapping a node opens the details panel or changes what it shows, the graph and the tab SHALL scroll so that the node stays in view, beside the panel on a wide screen and above it on a phone.
+
+#### Scenario: Opening a graph wider than the tab
+
+- **GIVEN** «show-progress», whose graph at 100 % is wider than the tab
+- **WHEN** the owner expands its row
+- **THEN** the graph shows scrolled to its right end, with its last nodes in view
+
+#### Scenario: Tapping a node at the right edge on a computer
+
+- **GIVEN** the graph scrolled to its right end on a computer, round 3 at its right edge
+- **WHEN** the owner taps round 3 and the details panel opens beside the graph, narrowing it
+- **THEN** the graph scrolls sideways so that round 3 stays in view
+
+#### Scenario: Tapping a low node on a phone
+
+- **GIVEN** the graph on a phone, group 3 in the lower half of the screen
+- **WHEN** the owner taps group 3 and the details panel covers the lower part of the tab
+- **THEN** the graph or the tab scrolls so that group 3 shows above the panel
+
 ### Requirement: The wheel and a pinch zoom, a drag pans
 
 The mouse wheel, a trackpad's two-finger scroll or pinch, and a two-finger pinch on a touch screen SHALL zoom the graph around the pointer or the fingers, within the buttons' limits, without zooming the page or scrolling it. Dragging the graph with the mouse button held SHALL pan it, and a drag SHALL NOT tap the node it started on. One finger on a touch screen SHALL scroll it.
