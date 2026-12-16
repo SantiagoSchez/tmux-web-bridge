@@ -72,12 +72,23 @@
 - [x] 3f.2 Bring the rest of `README.md` up to date with the code: «Abrir carpeta» of the viewer, of a folder's tab and of each row of «Archivos»; the «..» row, entering a folder by its name and «Volver a la carpeta del proyecto» in «Archivos»; one-window spaces named after their window and «Espacios de una ventana en una fila»; `stream-deck-plugin/` in the folders table; every `scripts/test-*.sh` in «Desarrollo». Check each sentence against the code it describes.
 - [x] 3f.3 Commit the group with `/ka:commit`.
 
+## 3g. The owner's review: one tab «Cambios» of the session's worktree
+
+- [x] 3g.1 Update the tests of `server/src/change-graph.test.ts` first and see them fail: every finding becomes a node (a `NITPICK` reads «Detalle»), a reset and an extension of `budget` become nodes between their round and the next with the edges of the spec, the finding nodes carry the rounds that opened and fixed them; the script tests read the active changes and those archived on the branch (committed, staged and untracked; none on the base branch), with their dates; `windowsInFolder`'s tests go with it.
+- [x] 3g.2 In `shared/`: the node kinds and fields of D3, `ChangesResult` and `ChangeEntry` in place of `ChangeGraphResult` and `WorktreeChanges`, the reserved band of each lane, and `windowsInFolder` removed.
+- [x] 3g.3 In `server/`: export `BRANCH_BASE_SCRIPT` from `files.ts` and use it in `baseScript`; write `changesScript` and `parseChangesView` (design D2); replace the route with `GET /api/openspec/changes?host&window&pane`.
+- [x] 3g.4 In `web/`: the `change` screen held by kind with `at` (D5), the tab «Cambios», the rows of the worktree's changes with their facts or «Archivado» and their expanded set (D7), the details keyed by change name (D8) with a round's three lists and a mark's reason, the lane names whole in their band, «100 %», the wheel zooming and the mouse drag panning (D9), «Cambios de OpenSpec» in the window's menu (D5); `OtherLanes` and `NestedGraph` removed.
+- [x] 3g.5 Check by hand against the isolated hub: the tab opened from two changes' «☑», the archived change of a finished worktree, the main checkout's empty tab, nitpicks and the reset node with their details, a round's three lists, the lane names at 25 %, «100 %», the wheel zooming around the pointer, a mouse drag panning without opening the node, the details following a tick and closing when their row collapses. Note the result under this task.
+  - Result: in a 1280×860 headless Chromium against the isolated hub, both «☑» of window feat-74 opened the one tab «Cambios», the second expanding its row too; the finished worktree's menu entry «Cambios de OpenSpec» showed «add-export Archivado · 2026-12-16» with its graph; the main checkout's tab read «Este worktree no tiene cambios de OpenSpec.». The review lane of this change's own registry held its nitpicks («Detalle») and both resets; round 3's details listed «Abiertos en esta ronda» R3-01, «Corregidos en esta ronda» R2-01, R2-02 and R2-03, «Seguían abiertos» R1-05; a reset's details gave its round, date and reason. The lane names stayed whole and followed the horizontal scroll; «Ajustar» went to 25 % and «100 %» back. A wheel event zoomed to 122 % (the tool's own `mouse wheel` reaches no page, so it was dispatched on the graph); a mouse drag of 100 px panned exactly 100 px, from the background and from a node, and opened no details, while a 2 px press opened the node. Ticking a task updated its row to «2/2 (100 %)» in 12 s and the open group's details to «4 de 6 tareas» in 3 s; collapsing the row closed them.
+- [x] 3g.6 Commit the group with `/ka:commit` once `pnpm --filter server test`, `pnpm --filter server typecheck` and `pnpm --filter web typecheck` pass.
+
 ## 4. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
 
 - [x] 4.1 Run `pnpm --filter server test`, `pnpm --filter server typecheck` and `pnpm --filter web typecheck`; verify they pass.
 - [x] 4.2 Run `ka features-check`, `ka docs-check` and `pnpm boundaries`; verify they pass, and report any that `ka scope` says does not apply.
   - 2026-12-16: `ka scope` says all three apply; `ka features-check` passes (16 sections pending for step 7), `ka docs-check` finds no dead reference, `pnpm boundaries` finds no violation (323 modules) and warns, as on `master`, that dependency-cruiser does not support TypeScript 7.0.
+- [ ] 4.3 After group 3g, run every command of 4.1 and 4.2 again; verify they pass.
 
 ## 5. Documentation and changelog
 <!-- ka-step: 5 -->
@@ -85,6 +96,7 @@
 - [x] 5.1 Run `/ka:update-docs`: the new route and its result type, the new dependency `@use-gesture/vanilla` in the web standards' Stack, the renamed `previewLayers` in the web standards' explorer convention, the server standards' sentence that a tab's on-demand reading of a folder is a route like `/api/git/stat` (design D1), and `change-graph.ts` in the web standards' list of `shared/` modules tested from `server`.
 - [x] 5.2 Add the changelog entry with `/ka:changelog` (a flow visible to the owner and a new API route), referring to Issue #208.
 - [x] 5.3 Commit the group with `/ka:commit` once `ka docs-check` passes.
+- [ ] 5.4 After group 3g, bring `README.md`, the server and web standards (the route `GET /api/openspec/changes`, `openChange` and the tab «Cambios», `BRANCH_BASE_SCRIPT`) and the changelog entry up to the new scope with `/ka:update-docs` and `/ka:changelog`, then commit with `/ka:commit` once `ka docs-check` passes.
 
 ## 6. Review loop
 <!-- ka-step: 6 -->
@@ -95,6 +107,8 @@
   - 2026-12-16: round `pre-pr` recorded on e273f04 with four REQUIRED findings, one SUGGESTION, one QUESTION and one NITPICK. The owner answered R1-06 that a round's details keep leaving the nitpicks out, so the scenario changed (escalated, fixed in 3d). R1-01 to R1-04 and R1-06 fixed in group 3d, with a scenario each in the spec delta, `/opsx:verify` run again; R1-05 (the README's line on the ☑ button) triaged as a follow-up; R1-07 (the text of task 3b.2) fixed in the task.
 - [x] 6.3 Open the pull request with `/ka:commit --pr`.
 - [x] 6.4 Run `/ka:review-pr` in rounds as the bounded review loop says, triaging each round's suggestions, until `ka review-rounds gate` passes and the suggestions routed to `follow-up` have been offered.
+- [ ] 6.5 After group 3g, run `/opsx:verify` and fix what it reports through the artifacts.
+- [ ] 6.6 Run `/ka:review-pr` in rounds of the budget the scope change reset, as the bounded review loop says, until `ka review-rounds gate` passes and the follow-ups have been offered.
 
 ## 7. Feature catalogue
 <!-- ka-step: 7 -->
@@ -102,6 +116,7 @@
 - [x] 7.1 Run `/ka:update-features change-graph-view`: the sections of the requirements of `change-graph`, and that of the modified requirement of `change-progress`.
 - [x] 7.2 Run `ka features-check --strict`; verify the exit code is 0.
 - [x] 7.3 Commit it with `/ka:commit`.
+- [ ] 7.4 After group 3g, run `/ka:update-features change-graph-view` again (the removed requirements' sections go, the new ones come), `ka features-check --strict`, and commit with `/ka:commit`.
 
 ## 8. E2E pipeline
 <!-- ka-step: 8 -->

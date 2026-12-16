@@ -5143,7 +5143,7 @@ textarea.text-input {
   color: var(--subtext0);
 }
 
-/* The graph: a scroll box with the lanes' names kept at its left, and a layer scaled to the zoom. */
+/* The graph: a scroll box holding a layer scaled to the zoom; the wheel zooms it and a mouse drag pans it (D9). */
 .cg-canvas {
   position: relative;
   flex: none;
@@ -5156,40 +5156,14 @@ textarea.text-input {
   border: 1px solid var(--surface0);
   border-radius: var(--radius);
   background: var(--mantle);
+  cursor: grab;
 }
-.cg-sizer {
-  display: flex;
-  /* As wide as the graph, so the lanes' names stay sticky across all of it. */
-  width: max-content;
+.cg-scroll.panning {
+  cursor: grabbing;
+  user-select: none;
 }
-.cg-lane-names {
-  position: sticky;
-  left: 0;
-  z-index: 2;
-  flex: none;
-  width: 28px;
-  background: var(--mantle);
-  border-right: 1px solid var(--surface0);
-}
-.cg-lane-name {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  overflow: hidden;
-  border-bottom: 1px solid var(--surface0);
-}
-.cg-lane-name span {
-  max-height: 100%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  writing-mode: vertical-rl;
-  transform: rotate(180deg);
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: var(--subtext0);
+.cg-scroll.panning .cg-node {
+  cursor: grabbing;
 }
 .cg-stage {
   position: relative;
@@ -5207,6 +5181,20 @@ textarea.text-input {
   left: 0;
   right: 0;
   border-bottom: 1px solid var(--surface0);
+}
+/* Each lane's name, whole, in the band at its top; --cg-sx (the scroll over the zoom) keeps it at the visible left. */
+.cg-lane-name {
+  position: absolute;
+  top: 4px;
+  left: 14px;
+  transform: translateX(var(--cg-sx, 0px));
+  white-space: nowrap;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--subtext0);
 }
 .cg-lane.lane-implementation,
 .cg-lane.lane-closing {
@@ -5339,6 +5327,10 @@ textarea.text-input {
 }
 .cg-node.tone-blocking {
   border-left-color: var(--red);
+}
+.cg-node.tone-mark {
+  border-left-color: var(--peach);
+  border-style: dashed;
 }
 .cg-node.tone-open {
   border-left-color: var(--yellow);
@@ -5506,20 +5498,15 @@ textarea.text-input {
   cursor: pointer;
 }
 
-/* The repository's other worktrees and changes, as collapsed rows under the graph. */
-.cg-others {
-  flex: none;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-.cg-others-title {
-  margin: 4px 0 0;
+.cg-round-list h4 {
+  margin: 14px 0 0;
   font-size: 12px;
   letter-spacing: 0.04em;
   text-transform: uppercase;
   color: var(--subtext0);
 }
+
+/* The worktree's changes, each a row that expands its graph. */
 .cg-row {
   display: flex;
   flex-direction: column;
@@ -5528,14 +5515,6 @@ textarea.text-input {
   background: var(--mantle);
   border: 1px solid var(--surface0);
   border-radius: var(--radius);
-}
-.cg-row-head {
-  font-size: 13px;
-  overflow-wrap: anywhere;
-}
-.cg-row-none {
-  margin: 0;
-  font-size: 13px;
 }
 .cg-row-toggle {
   display: flex;
@@ -5553,27 +5532,18 @@ textarea.text-input {
   border: none;
   cursor: pointer;
 }
-.cg-row-windows {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
+.cg-row-caret {
+  align-self: center;
+  display: grid;
+  place-items: center;
+  color: var(--subtext0);
+  transition: transform 0.15s;
 }
-.cg-win {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 32px;
-  padding: 4px 10px;
-  font: inherit;
-  font-size: 12px;
-  color: var(--text);
-  background: var(--base);
-  border: 1px solid var(--surface1);
-  border-radius: 99px;
-  cursor: pointer;
+.cg-row-caret.open {
+  transform: rotate(90deg);
 }
-.cg-nested {
-  margin: 4px 0 6px;
+.cg-row.archived strong {
+  color: var(--subtext0);
 }
 
 /* ------------------------------------------------------------ the right column's tabs */

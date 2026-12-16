@@ -1,32 +1,35 @@
 import { useComputed } from '@preact/signals';
 import type { ComponentChildren } from 'preact';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
-import { layoutGraph, windowsInFolder } from '../../../shared/change-graph';
+import { layoutGraph } from '../../../shared/change-graph';
 import { changeFacts } from '../../../shared/change-progress';
-import type { ChangeGraph, ChangeGraphNode, ChangeGraphResult, ChangeLane, ChangeProgress, HostInfo, WorktreeChanges } from '../../../shared/types';
+import type { ChangeEntry, ChangeGraph, ChangeGraphNode, ChangeLane, ChangeProgress, ChangesResult, HostInfo } from '../../../shared/types';
 import { api } from '../api';
-import { openWindow } from '../router';
-import { dialog, hosts, paletteOpen, sheet, STATE_LABEL, taskLayer } from '../state';
+import { dialog, hosts, paletteOpen, sheet, taskLayer } from '../state';
 import { openWindowKey, previewLayers, windowTabs, type FileOrigin, type PreviewLayer, type Tab } from '../windowTabs';
 import { openExplorer, openFile, qs } from './Files';
+import { IconChevronRight } from './icons';
 import { Markdown } from './Markdown';
 import { dropdownOpen } from './Select';
 import { TabPage } from './TabPage';
 
-// The graph of an OpenSpec change in a window's tab (the capability change-graph): its lanes,
-// nodes and edges as positioned buttons over one SVG, zoomed with buttons and a pinch, the
-// details of the node picked, and the repository's other worktrees and changes under it.
+// The tab «Cambios» of a window (the capability change-graph): the OpenSpec changes of the
+// worktree of the pane it was opened from, active and archived on its branch, each a row that
+// expands its graph (lanes, nodes and edges as positioned buttons over one SVG, zoomed with
+// buttons, the wheel and a pinch, panned with a mouse drag), and the details of the node picked.
 
 const NODE_W = 196;
 const NODE_H = 72;
 const COL_W = 236;
 const ROW_H = 88;
 const PAD = 14;
-/** The column of the lanes' names, kept in view while the graph scrolls sideways. */
-const LABEL_W = 28;
+/** The band at the top of each lane that holds its name, in graph units. */
+const LANE_HEAD = 16;
 const MIN_ZOOM = 0.25;
 const MAX_ZOOM = 2;
 const clampZoom = (z: number) => Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, Math.round(z * 1000) / 1000));
+/** A mouse drag pans the graph past this many pixels; less is a tap on the node under it. */
+const DRAG_PX = 4;
 
 const LANE_NAME: Record<ChangeLane, string> = { plan: 'Plan', implementation: 'Implementación', review: 'Revisión', closing: 'Cierre' };
 const ARTIFACT_NAME = { proposal: 'Propuesta', design: 'Diseño', specs: 'Specs', tasks: 'Tareas' } as const;
@@ -36,6 +39,7 @@ const ARTIFACT_STATE = { done: 'Hecho', pending: 'Pendiente', na: 'No aplica' } 
 const FINDING_STATE: Record<string, string> = { open: 'Abierto', fixed: 'Corregido', withdrawn: 'Retirado', dropped: 'Descartado' };
 const SOURCE: Record<string, string> = { 'pre-pr': 'antes del PR', 'review-pr': 'revisión del PR', human: 'revisión humana', manual: 'manual', e2e: 'E2E', conflict: 'conflicto' };
 const MODE: Record<string, string> = { full: 'completa', incremental: 'incremental', final: 'final' };
+const MARK_TITLE = { reset: 'Presupuesto reiniciado', extension: 'Ronda extra' } as const;
 const SEVERITY_WORDS: [string, string, string][] = [
   ['critical', 'crítico', 'críticos'],
   ['required', 'obligatorio', 'obligatorios'],
@@ -51,17 +55,20 @@ function roundCounts(counts: Record<string, number>): string {
 }
 
 type RoundNode = Extract<ChangeGraphNode, { kind: 'round' }>;
+type FindingNode = Extract<ChangeGraphNode, { kind: 'finding' }>;
 const roundTitle = (n: RoundNode) => (n.source === 'pre-pr' ? 'Antes del PR' : `Ronda ${n.n}`);
 const findingState = (s: string) => FINDING_STATE[s] ?? s;
-const SEVERITY: Record<string, string> = { CRITICAL: 'Crítico', REQUIRED: 'Obligatorio', SUGGESTION: 'Sugerencia', QUESTION: 'Pregunta' };
+const SEVERITY: Record<string, string> = { CRITICAL: 'Crítico', REQUIRED: 'Obligatorio', SUGGESTION: 'Sugerencia', QUESTION: 'Pregunta', NITPICK: 'Detalle' };
 /** A finding's severity as the panel writes it; one the harness adds later shows as recorded. */
 const severity = (s: string) => SEVERITY[s] ?? s;
+const when = (at: string) => new Date(at).toLocaleString('es-ES', { dateStyle: 'medium', timeStyle: 'short' });
 
 /** What a node says of itself to a screen reader: its title and its state. */
 function nodeLabel(n: ChangeGraphNode): string {
   if (n.kind === 'artifact') return `${ARTIFACT_NAME[n.artifact]}: ${ARTIFACT_STATE[n.state]}${n.count ? `, ${n.count} ${n.count === 1 ? 'capacidad' : 'capacidades'}` : ''}`;
   if (n.kind === 'group') return `${n.number ? `${n.number}. ` : ''}${n.title}: ${GROUP_STATE[n.state]}${n.total ? `, ${n.done} de ${n.total} tareas` : ''}`;
   if (n.kind === 'round') return `${roundTitle(n)}: ${roundCounts(n.counts)}`;
+  if (n.kind === 'mark') return `${MARK_TITLE[n.mark]} tras la ronda ${n.afterRound}${n.reason ? `: ${n.reason}` : ''}`;
   return `${n.findingId}, ${severity(n.severity)}: ${n.title}. ${findingState(n.state)}`;
 }
 
@@ -70,70 +77,57 @@ function tone(n: ChangeGraphNode): string {
   if (n.kind === 'artifact') return n.state;
   if (n.kind === 'group') return n.state;
   if (n.kind === 'round') return 'round';
+  if (n.kind === 'mark') return 'mark';
   return n.state === 'open' ? (n.severity === 'CRITICAL' || n.severity === 'REQUIRED' ? 'blocking' : 'open') : 'closed';
 }
 
-/** The node picked, with the change it belongs to: the window's own or one of a collapsed lane. */
+/** The node picked, with the change it belongs to. */
 interface Pick {
   node: ChangeGraphNode;
-  /** Which graph it is of: `own`, the tab's change, or `<worktree>#<change>` of an expanded row. */
-  key: string;
+  /** The change's name, which keys its row. */
+  change: string;
   graph: ChangeGraph;
-  /** The worktree the change is in, and its folder. */
+  /** The worktree's top folder, and the change's folder. */
   root: string;
   path: string;
 }
 
-/** What the hub reports of the change `name` on the origin's pane. */
-function paneChange(list: HostInfo[], origin: FileOrigin, name: string): ChangeProgress | undefined {
+/** What the hub reports of the changes of the origin's pane. */
+function paneChanges(list: HostInfo[], origin: FileOrigin): ChangeProgress[] {
   const host = list.find((h) => h.id === origin.host);
-  for (const s of host?.sessions ?? []) for (const w of s.windows) for (const p of w.panes) if (p.id === origin.pane) return p.changes?.find((c) => c.name === name);
-  return undefined;
+  for (const s of host?.sessions ?? []) for (const w of s.windows) for (const p of w.panes) if (p.id === origin.pane) return p.changes ?? [];
+  return [];
 }
 
-const changeUrl = (origin: FileOrigin, change: string, worktree?: string) =>
-  `/api/openspec/change?${qs({ host: origin.host, window: origin.window, pane: origin.pane, change, worktree })}`;
+const changesUrl = (origin: FileOrigin) => `/api/openspec/changes?${qs({ host: origin.host, window: origin.window, pane: origin.pane })}`;
 
-/** What tapping a node does: an artifact opens, anything else shows its details. */
-function useNodeAction(origin: FileOrigin, setPick: (p: Pick | null) => void) {
-  return useCallback(
-    (node: ChangeGraphNode, ctx: Omit<Pick, 'node'>) => {
-      if (node.kind !== 'artifact') return setPick({ ...ctx, node });
-      if (node.state !== 'done') return;
-      if (node.artifact === 'specs') openExplorer(origin, `${ctx.path}/specs`);
-      else openFile(origin, `${ctx.path}/${ARTIFACT_FILE[node.artifact]}`);
-    },
-    [origin.host, origin.window, origin.pane],
-  );
-}
-
-/** The tab of a change's graph. */
-export function ChangeGraphView({ tabKey, tab, name }: { tabKey: string; tab: Tab; name: string }) {
+/** The tab «Cambios»: `focus` is the change to expand and show, again each time `at` changes. */
+export function OpenSpecChanges({ tabKey, tab, focus, at }: { tabKey: string; tab: Tab; focus: string; at?: number }) {
   const origin = tab.origin;
-  const [result, setResult] = useState<ChangeGraphResult | null>(null);
+  const [result, setResult] = useState<ChangesResult | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [zoom, setZoom] = useState(1);
+  const [open, setOpen] = useState<Set<string>>(new Set());
+  const [zooms, setZooms] = useState<Record<string, number>>({});
   const [pick, setPick] = useState<Pick | null>(null);
-  const [tick, setTick] = useState(0);
   const seq = useRef(0);
+  const rows = useRef(new Map<string, HTMLElement>());
 
-  // Whether this tab shows, and what the hub reports of the change on the pane: a new count reads it again.
+  // Whether this tab shows, and what the hub reports of the pane's changes: a new count reads them again.
   const shown = useComputed(() => openWindowKey.value === tabKey && windowTabs.value[tabKey]?.shown === tab.id).value;
-  const progress = useComputed(() => JSON.stringify(paneChange(hosts.value, origin, name) ?? null)).value;
-  const own = useMemo(() => paneChange(hosts.peek(), origin, name), [progress]);
+  const progress = useComputed(() => JSON.stringify(paneChanges(hosts.value, origin))).value;
+  const facts = useMemo(() => new Map(paneChanges(hosts.peek(), origin).map((c) => [c.name, c])), [progress]);
 
   const load = useCallback(() => {
     const n = ++seq.current;
-    api<ChangeGraphResult>(changeUrl(origin, name)).then(
+    api<ChangesResult>(changesUrl(origin)).then(
       (r) => {
         if (n !== seq.current) return;
         setResult(r);
         setError(null);
-        setTick((t) => t + 1);
       },
       (err: Error) => n === seq.current && setError(err.message),
     );
-  }, [origin.host, origin.window, origin.pane, name]);
+  }, [origin.host, origin.window, origin.pane]);
 
   useEffect(() => {
     if (!shown) return;
@@ -153,21 +147,26 @@ export function ChangeGraphView({ tabKey, tab, name }: { tabKey: string; tab: Ta
     if (shown) load();
   }, [progress, shown, load]);
 
-  /**
-   * A new reading of a graph (null: it failed, or its row collapsed): the node picked in it shows as read
-   * again, or closes when it, its change or its graph is gone.
-   */
-  const follow = useCallback((key: string, r: ChangeGraphResult | null) => {
-    setPick((p) => {
-      if (!p || p.key !== key) return p;
-      if (!r || r.state !== 'active') return null;
-      const node = r.graph.nodes.find((n) => n.id === p.node.id);
-      return node ? { ...p, node, graph: r.graph, root: r.root, path: r.path } : null;
-    });
-  }, []);
-  // A failed reading of the tab's own graph keeps it, and its details with it.
+  // The change asked for (or the only one) expands and comes into view, on the first reading and each time it is asked again.
+  const focused = useRef<number | undefined | null>(null);
   useEffect(() => {
-    if (result) follow('own', result);
+    if (!result || focused.current === at) return;
+    focused.current = at;
+    const name = result.changes.some((c) => c.name === focus) ? focus : result.changes.length === 1 ? result.changes[0].name : null;
+    if (!name) return;
+    setOpen((s) => (s.has(name) ? s : new Set(s).add(name)));
+    requestAnimationFrame(() => rows.current.get(name)?.scrollIntoView({ block: 'start', behavior: 'smooth' }));
+  }, [result, focus, at]);
+
+  // Each reading: the node picked shows as read again, or closes when it or its change is gone; a failed reading keeps it.
+  useEffect(() => {
+    if (!result) return;
+    setPick((p) => {
+      if (!p) return p;
+      const entry = result.changes.find((c) => c.name === p.change);
+      const node = entry?.graph.nodes.find((n) => n.id === p.node.id);
+      return entry && node ? { ...p, node, graph: entry.graph, root: result.root ?? p.root, path: entry.path } : null;
+    });
   }, [result]);
 
   // The details are a layer of the back button over this tab, and Escape closes them.
@@ -195,37 +194,67 @@ export function ChangeGraphView({ tabKey, tab, name }: { tabKey: string; tab: Ta
     return () => removeEventListener('keydown', onKey, true);
   }, [picking, shown]);
 
-  const act = useNodeAction(origin, setPick);
-  const mine = result?.worktrees.find((w) => w.own);
-  const subtitle = [mine?.name, mine?.branch, ...(own ? changeFacts(own).slice(1) : [])].filter(Boolean).join(' · ');
+  /** Tapping a node: an artifact opens, anything else shows its details. */
+  const act = (entry: ChangeEntry, node: ChangeGraphNode) => {
+    if (node.kind !== 'artifact') return setPick({ node, change: entry.name, graph: entry.graph, root: result?.root ?? '', path: entry.path });
+    if (node.state !== 'done') return;
+    if (node.artifact === 'specs') openExplorer(origin, `${entry.path}/specs`);
+    else openFile(origin, `${entry.path}/${ARTIFACT_FILE[node.artifact]}`);
+  };
+  const toggle = (name: string) => {
+    const closing = open.has(name);
+    setOpen((s) => {
+      const next = new Set(s);
+      if (!next.delete(name)) next.add(name);
+      return next;
+    });
+    if (closing) setPick((p) => (p?.change === name ? null : p));
+  };
 
+  const worktree = result?.root?.split('/').pop();
   return (
-    <TabPage title={name} subtitle={subtitle || undefined} class="cg-page" fill>
+    <TabPage title="Cambios" subtitle={worktree} class="cg-page" fill>
       <div class={`cg ${pick ? 'with-details' : ''}`} ref={root}>
         <div class="cg-main">
           {error && (
             <p class="cg-error" role="status">
-              No se pudo leer el cambio: {error}
+              No se pudieron leer los cambios: {error}
             </p>
           )}
           {!result ? (
-            !error && <p class="dim pad">Leyendo el cambio…</p>
-          ) : result.state === 'gone' ? (
-            <p class="cg-gone">«{name}» ya no es un cambio activo.</p>
+            !error && <p class="dim pad">Leyendo los cambios…</p>
+          ) : !result.changes.length ? (
+            <p class="cg-gone">Este worktree no tiene cambios de OpenSpec.</p>
           ) : (
-            <GraphCanvas
-              graph={result.graph}
-              label={`Grafo de ${name}`}
-              zoom={zoom}
-              onZoom={setZoom}
-              picked={pick?.key === 'own' ? pick.node.id : null}
-              onPick={(node) => act(node, { key: 'own', graph: result.graph, root: result.root, path: result.path })}
-              height="min(var(--cg-h), 68cqh)"
-            />
+            result.changes.map((entry) => {
+              const expanded = open.has(entry.name);
+              const c = entry.archived ? undefined : facts.get(entry.name);
+              const line = entry.archived ? `Archivado · ${entry.archived}` : c ? changeFacts(c).join(' · ') : '';
+              return (
+                <section key={`${entry.name}#${entry.archived ?? ''}`} class={`cg-row ${entry.archived ? 'archived' : ''}`} ref={(el) => void (el ? rows.current.set(entry.name, el) : rows.current.delete(entry.name))}>
+                  <button type="button" class="cg-row-toggle" aria-expanded={expanded} onClick={() => toggle(entry.name)}>
+                    <span class={`cg-row-caret ${expanded ? 'open' : ''}`} aria-hidden="true">
+                      <IconChevronRight />
+                    </span>
+                    <strong>☑ {entry.name}</strong>
+                    {line && <span class="dim">{line}</span>}
+                  </button>
+                  {expanded && (
+                    <GraphCanvas
+                      graph={entry.graph}
+                      label={`Grafo de ${entry.name}`}
+                      zoom={zooms[entry.name] ?? 1}
+                      onZoom={(z) => setZooms((m) => ({ ...m, [entry.name]: z }))}
+                      picked={pick?.change === entry.name ? pick.node.id : null}
+                      onPick={(node) => act(entry, node)}
+                    />
+                  )}
+                </section>
+              );
+            })
           )}
-          {result && <OtherLanes result={result} name={name} origin={origin} tick={tick} pick={pick} onPick={act} onResult={follow} />}
         </div>
-        {pick && <Details pick={pick} origin={origin} onClose={() => setPick(null)} onPick={(node) => act(node, pick)} />}
+        {pick && <Details pick={pick} origin={origin} onClose={() => setPick(null)} onPick={(node) => setPick({ ...pick, node })} />}
       </div>
     </TabPage>
   );
@@ -233,20 +262,12 @@ export function ChangeGraphView({ tabKey, tab, name }: { tabKey: string; tab: Ta
 
 let markers = 0;
 
-/** A graph laid out in its lanes, scrolled in both directions and zoomed with its buttons and a pinch. */
-function GraphCanvas(props: {
-  graph: ChangeGraph;
-  label: string;
-  zoom: number;
-  onZoom: (z: number) => void;
-  picked: string | null;
-  onPick: (node: ChangeGraphNode) => void;
-  /** Its height at most, as CSS; `--cg-h` is the graph's own height at the zoom. */
-  height: string;
-}) {
+/** A graph laid out in its lanes, scrolled in both directions, zoomed with its buttons, the wheel and a pinch, panned with a mouse drag. */
+function GraphCanvas(props: { graph: ChangeGraph; label: string; zoom: number; onZoom: (z: number) => void; picked: string | null; onPick: (node: ChangeGraphNode) => void }) {
   const { graph, zoom, picked, onPick } = props;
   const marker = useMemo(() => `cg-arrow-${++markers}`, []);
   const scroller = useRef<HTMLDivElement>(null);
+  const layer = useRef<HTMLDivElement>(null);
   const zoomNow = useRef(zoom);
   zoomNow.current = zoom;
   const onZoom = useRef(props.onZoom);
@@ -258,12 +279,12 @@ function GraphCanvas(props: {
     const top: Partial<Record<ChangeLane, number>> = {};
     let y = 0;
     const lanes = layout.lanes.map(({ lane, rows }) => {
-      const h = rows * ROW_H - (ROW_H - NODE_H) + 2 * PAD;
+      const h = LANE_HEAD + rows * ROW_H - (ROW_H - NODE_H) + 2 * PAD;
       top[lane] = y;
       y += h;
       return { lane, top: top[lane]!, height: h };
     });
-    const boxes = new Map(graph.nodes.map((n) => [n.id, { x: PAD + layout.at[n.id].col * COL_W, y: (top[n.lane] ?? 0) + PAD + layout.at[n.id].row * ROW_H }]));
+    const boxes = new Map(graph.nodes.map((n) => [n.id, { x: PAD + layout.at[n.id].col * COL_W, y: (top[n.lane] ?? 0) + LANE_HEAD + PAD + layout.at[n.id].row * ROW_H }]));
     const width = Math.max(COL_W, 2 * PAD + layout.cols * COL_W - (COL_W - NODE_W));
     return { boxes, lanes, width, height: y };
   }, [graph]);
@@ -277,48 +298,103 @@ function GraphCanvas(props: {
     const r = el.getBoundingClientRect();
     const ox = (cx ?? r.left + el.clientWidth / 2) - r.left;
     const oy = (cy ?? r.top + el.clientHeight / 2) - r.top;
-    const gx = (el.scrollLeft + ox - LABEL_W) / old;
+    const gx = (el.scrollLeft + ox) / old;
     const gy = (el.scrollTop + oy) / old;
-    pending.current = { left: left ?? gx * z + LABEL_W - ox, top: gy * z - oy };
+    pending.current = { left: left ?? gx * z - ox, top: gy * z - oy };
     zoomNow.current = z;
     onZoom.current(z);
+  };
+  /** The lanes' names follow the scroll sideways, so each stays whole at the left of the visible part. */
+  const keepNames = () => {
+    const el = scroller.current;
+    if (el && layer.current) layer.current.style.setProperty('--cg-sx', `${el.scrollLeft / zoomNow.current}px`);
   };
   useLayoutEffect(() => {
     const el = scroller.current;
     const p = pending.current;
-    if (!el || !p) return;
-    pending.current = null;
-    el.scrollLeft = Math.max(0, p.left);
-    el.scrollTop = Math.max(0, p.top);
+    if (el && p) {
+      pending.current = null;
+      el.scrollLeft = Math.max(0, p.left);
+      el.scrollTop = Math.max(0, p.top);
+    }
+    keepNames();
   }, [zoom]);
 
-  // The pinch: touch events on a touch screen, Safari's gesture events and Ctrl with the wheel on a computer.
+  // The pinch: touch events on a touch screen and Safari's gesture events; the wheel is handled below.
   useEffect(() => {
     let alive = true;
     let gesture: { destroy(): void } | undefined;
     void import('@use-gesture/vanilla').then(({ PinchGesture }) => {
       if (!alive || !scroller.current) return;
-      gesture = new PinchGesture(
-        scroller.current,
-        ({ event, offset: [scale], origin: [ox, oy] }) => {
-          if (!(event instanceof WheelEvent)) return zoomAt(scale, ox, oy);
-          // The library doubles the zoom for each notch of a mouse wheel (deltaY 100): a notch is ±20 % here,
-          // and a trackpad's small steps stay smooth.
-          const dy = event.deltaY * (event.deltaMode === 1 ? 16 : 1);
-          zoomAt(zoomNow.current * Math.exp(-Math.max(-50, Math.min(50, dy)) / 250), ox, oy);
-        },
-        {
+      gesture = new PinchGesture(scroller.current, ({ offset: [scale], origin: [ox, oy] }) => zoomAt(scale, ox, oy), {
         scaleBounds: { min: MIN_ZOOM, max: MAX_ZOOM },
         from: () => [zoomNow.current, 0],
         pointer: { touch: true },
+        pinchOnWheel: false,
         preventDefault: true,
         eventOptions: { passive: false },
-        },
-      );
+      });
     });
     return () => {
       alive = false;
       gesture?.destroy();
+    };
+  }, []);
+
+  // The wheel zooms around the pointer, a mouse's or a trackpad's (the owner's choice, D9), and a mouse drag pans.
+  useEffect(() => {
+    const el = scroller.current;
+    if (!el) return;
+    const wheel = (e: WheelEvent) => {
+      e.preventDefault();
+      const dy = e.deltaY * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? 400 : 1);
+      zoomAt(zoomNow.current * Math.exp(-Math.max(-50, Math.min(50, dy)) / 250), e.clientX, e.clientY);
+    };
+    let drag: { id: number; x: number; y: number; left: number; top: number; moved: boolean } | null = null;
+    const down = (e: PointerEvent) => {
+      if (e.pointerType !== 'mouse' || e.button !== 0) return;
+      drag = { id: e.pointerId, x: e.clientX, y: e.clientY, left: el.scrollLeft, top: el.scrollTop, moved: false };
+    };
+    const move = (e: PointerEvent) => {
+      if (!drag || e.pointerId !== drag.id) return;
+      const dx = e.clientX - drag.x;
+      const dy = e.clientY - drag.y;
+      if (!drag.moved && Math.hypot(dx, dy) < DRAG_PX) return;
+      if (!drag.moved) {
+        drag.moved = true;
+        el.setPointerCapture(e.pointerId);
+        el.classList.add('panning');
+      }
+      el.scrollLeft = drag.left - dx;
+      el.scrollTop = drag.top - dy;
+    };
+    const up = (e: PointerEvent) => {
+      if (!drag || e.pointerId !== drag.id) return;
+      const moved = drag.moved;
+      drag = null;
+      el.classList.remove('panning');
+      if (!moved) return;
+      // The click that ends a drag is not a tap on the node it started on.
+      const swallow = (c: MouseEvent) => {
+        c.stopPropagation();
+        c.preventDefault();
+      };
+      el.addEventListener('click', swallow, { capture: true, once: true });
+      setTimeout(() => el.removeEventListener('click', swallow, { capture: true }), 0);
+    };
+    el.addEventListener('wheel', wheel, { passive: false });
+    el.addEventListener('pointerdown', down);
+    el.addEventListener('pointermove', move);
+    el.addEventListener('pointerup', up);
+    el.addEventListener('pointercancel', up);
+    el.addEventListener('scroll', keepNames, { passive: true });
+    return () => {
+      el.removeEventListener('wheel', wheel);
+      el.removeEventListener('pointerdown', down);
+      el.removeEventListener('pointermove', move);
+      el.removeEventListener('pointerup', up);
+      el.removeEventListener('pointercancel', up);
+      el.removeEventListener('scroll', keepNames);
     };
   }, []);
 
@@ -327,38 +403,29 @@ function GraphCanvas(props: {
     const el = scroller.current;
     const doing = graph.nodes.find((n) => n.kind === 'group' && n.state === 'doing');
     const last = [...boxes.entries()].reduce<[string, { x: number; y: number }] | null>((m, e) => (!m || e[1].x > m[1].x ? e : m), null);
-    const at = doing ? boxes.get(doing.id) : last?.[1];
-    if (!el || !at) return;
-    el.scrollLeft = Math.max(0, (at.x + NODE_W / 2) * zoomNow.current + LABEL_W - el.clientWidth / 2);
-    el.scrollTop = Math.max(0, (at.y + NODE_H / 2) * zoomNow.current - el.clientHeight / 2);
+    const spot = doing ? boxes.get(doing.id) : last?.[1];
+    if (!el || !spot) return;
+    el.scrollLeft = Math.max(0, (spot.x + NODE_W / 2) * zoomNow.current - el.clientWidth / 2);
+    el.scrollTop = Math.max(0, (spot.y + NODE_H / 2) * zoomNow.current - el.clientHeight / 2);
+    keepNames();
   }, []);
 
   const fit = () => {
     const el = scroller.current;
-    if (el) zoomAt((el.clientWidth - LABEL_W - 4) / width, undefined, undefined, 0);
+    if (el) zoomAt((el.clientWidth - 4) / width, undefined, undefined, 0);
   };
 
   return (
     <div class="cg-canvas">
-      <div
-        ref={scroller}
-        class="cg-scroll"
-        role="group"
-        aria-label={props.label}
-        style={{ '--cg-h': `${Math.ceil(height * zoom) + 18}px`, height: props.height }}
-      >
-        <div class="cg-sizer">
-          <div class="cg-lane-names" aria-hidden="true">
+      <div ref={scroller} class="cg-scroll" role="group" aria-label={props.label} style={{ height: `min(${Math.ceil(height * zoom) + 18}px, 68cqh)` }}>
+        <div class="cg-stage" style={{ width: `${Math.ceil(width * zoom)}px`, height: `${Math.ceil(height * zoom)}px` }}>
+          <div ref={layer} class="cg-layer" style={{ width: `${width}px`, height: `${height}px`, transform: `scale(${zoom})` }}>
             {lanes.map((l) => (
-              <div key={l.lane} class={`cg-lane-name lane-${l.lane}`} style={{ height: `${l.height * zoom}px` }}>
-                <span>{LANE_NAME[l.lane]}</span>
+              <div key={l.lane} class={`cg-lane lane-${l.lane}`} style={{ top: `${l.top}px`, height: `${l.height}px` }}>
+                <span class="cg-lane-name" aria-hidden="true">
+                  {LANE_NAME[l.lane]}
+                </span>
               </div>
-            ))}
-          </div>
-          <div class="cg-stage" style={{ width: `${Math.ceil(width * zoom)}px`, height: `${Math.ceil(height * zoom)}px` }}>
-          <div class="cg-layer" style={{ width: `${width}px`, height: `${height}px`, transform: `scale(${zoom})` }}>
-            {lanes.map((l) => (
-              <div key={l.lane} class={`cg-lane lane-${l.lane}`} style={{ top: `${l.top}px`, height: `${l.height}px` }} />
             ))}
             <svg class="cg-edges" width={width} height={height} aria-hidden="true">
               <defs>
@@ -381,14 +448,14 @@ function GraphCanvas(props: {
               })}
             </svg>
             {graph.nodes.map((n) => {
-              const at = boxes.get(n.id)!;
+              const spot = boxes.get(n.id)!;
               const off = n.kind === 'artifact' && n.state !== 'done';
               return (
                 <button
                   key={n.id}
                   type="button"
                   class={`cg-node kind-${n.kind} tone-${tone(n)} ${picked === n.id ? 'picked' : ''}`}
-                  style={{ left: `${at.x}px`, top: `${at.y}px`, width: `${NODE_W}px`, height: `${NODE_H}px` }}
+                  style={{ left: `${spot.x}px`, top: `${spot.y}px`, width: `${NODE_W}px`, height: `${NODE_H}px` }}
                   aria-label={nodeLabel(n)}
                   aria-disabled={off || undefined}
                   aria-pressed={n.kind === 'artifact' ? undefined : picked === n.id}
@@ -399,7 +466,6 @@ function GraphCanvas(props: {
                 </button>
               );
             })}
-          </div>
           </div>
         </div>
       </div>
@@ -412,6 +478,9 @@ function GraphCanvas(props: {
         </span>
         <button type="button" class="icon-btn" aria-label="Acercar" onClick={() => zoomAt(zoom + 0.1)} disabled={zoom >= MAX_ZOOM}>
           +
+        </button>
+        <button type="button" class="cg-fit" onClick={() => zoomAt(1)} disabled={zoom === 1}>
+          100 %
         </button>
         <button type="button" class="cg-fit" onClick={fit}>
           Ajustar
@@ -473,6 +542,17 @@ function NodeBody({ node: n }: { node: ChangeGraphNode }) {
       </>
     );
   }
+  if (n.kind === 'mark') {
+    return (
+      <>
+        <span class="cg-node-top">
+          <span class="cg-node-kind">Presupuesto</span>
+        </span>
+        <span class="cg-node-title">{MARK_TITLE[n.mark]}</span>
+        <span class="cg-node-foot">Tras la ronda {n.afterRound}</span>
+      </>
+    );
+  }
   return (
     <>
       <span class="cg-node-top">
@@ -486,7 +566,21 @@ function NodeBody({ node: n }: { node: ChangeGraphNode }) {
   );
 }
 
-/** The details of the node picked, beside the graph or over its lower half. */
+/** A finding as a button of a round's details, which shows its own details. */
+function FindingButton({ f, onPick }: { f: FindingNode; onPick: (node: ChangeGraphNode) => void }) {
+  return (
+    <li>
+      <button type="button" class="cg-finding" onClick={() => onPick(f)}>
+        <span class="cg-node-kind">
+          {f.findingId} · {severity(f.severity)} · {findingState(f.state)}
+        </span>
+        <span>{f.title}</span>
+      </button>
+    </li>
+  );
+}
+
+/** The details of the node picked, beside the graphs or over their lower half. */
 function Details({ pick, origin, onClose, onPick }: { pick: Pick; origin: FileOrigin; onClose: () => void; onPick: (node: ChangeGraphNode) => void }) {
   const n = pick.node;
   let title: string;
@@ -551,7 +645,16 @@ function Details({ pick, origin, onClose, onPick }: { pick: Pick; origin: FileOr
     );
   } else if (n.kind === 'round') {
     title = roundTitle(n);
-    const findings = pick.graph.nodes.filter((f): f is Extract<ChangeGraphNode, { kind: 'finding' }> => f.kind === 'finding' && f.round === n.n);
+    const all = pick.graph.nodes.filter((f): f is FindingNode => f.kind === 'finding');
+    const opened = all.filter((f) => f.round === n.n);
+    const fixed = all.filter((f) => f.state === 'fixed' && f.fixedIn === n.n && f.round !== n.n);
+    // Opened in an earlier round and not fixed yet when this one ran: what it reviewed again.
+    const still = all.filter((f) => f.round !== undefined && f.round < n.n && (f.state === 'open' || (f.state === 'fixed' && f.fixedIn !== undefined && f.fixedIn > n.n)));
+    const lists: [string, FindingNode[]][] = [
+      ['Abiertos en esta ronda', opened],
+      ['Corregidos en esta ronda', fixed],
+      ['Seguían abiertos', still],
+    ];
     body = (
       <>
         <dl class="cg-dl">
@@ -578,27 +681,41 @@ function Details({ pick, origin, onClose, onPick }: { pick: Pick; origin: FileOr
           {n.at && (
             <>
               <dt>Fecha</dt>
-              <dd>{new Date(n.at).toLocaleString('es-ES', { dateStyle: 'medium', timeStyle: 'short' })}</dd>
+              <dd>{when(n.at)}</dd>
             </>
           )}
           <dt>Hallazgos</dt>
           <dd>{roundCounts(n.counts)}</dd>
         </dl>
-        {findings.length > 0 && (
-          <ul class="cg-findings">
-            {findings.map((f) => (
-              <li key={f.id}>
-                <button type="button" class="cg-finding" onClick={() => onPick(f)}>
-                  <span class="cg-node-kind">
-                    {f.findingId} · {severity(f.severity)} · {findingState(f.state)}
-                  </span>
-                  <span>{f.title}</span>
-                </button>
-              </li>
-            ))}
-          </ul>
+        {lists.map(([heading, list]) =>
+          list.length ? (
+            <section key={heading} class="cg-round-list">
+              <h4>{heading}</h4>
+              <ul class="cg-findings">
+                {list.map((f) => (
+                  <FindingButton key={f.id} f={f} onPick={onPick} />
+                ))}
+              </ul>
+            </section>
+          ) : null,
         )}
       </>
+    );
+  } else if (n.kind === 'mark') {
+    title = MARK_TITLE[n.mark];
+    body = (
+      <dl class="cg-dl">
+        <dt>Tras la ronda</dt>
+        <dd>{n.afterRound}</dd>
+        {n.at && (
+          <>
+            <dt>Fecha</dt>
+            <dd>{when(n.at)}</dd>
+          </>
+        )}
+        <dt>Motivo</dt>
+        <dd>{n.reason ?? 'Sin motivo apuntado.'}</dd>
+      </dl>
     );
   } else return null;
   return (
@@ -611,133 +728,5 @@ function Details({ pick, origin, onClose, onPick }: { pick: Pick; origin: FileOr
       </div>
       <div class="cg-details-body">{body}</div>
     </aside>
-  );
-}
-
-/** The repository's other worktrees, then the other changes of the window's own, as collapsed rows. */
-function OtherLanes(props: {
-  result: ChangeGraphResult;
-  name: string;
-  origin: FileOrigin;
-  tick: number;
-  pick: Pick | null;
-  onPick: (node: ChangeGraphNode, ctx: Omit<Pick, 'node'>) => void;
-  onResult: (key: string, r: ChangeGraphResult | null) => void;
-}) {
-  const { result, name, origin } = props;
-  const [open, setOpen] = useState<Set<string>>(new Set());
-  const sessions = useComputed(() => hosts.value.find((h) => h.id === origin.host)?.sessions ?? []).value;
-  const rows: { wt: WorktreeChanges; changes: ChangeProgress[] }[] = [
-    ...result.worktrees.filter((w) => !w.own).map((wt) => ({ wt, changes: wt.changes })),
-    ...result.worktrees.filter((w) => w.own && w.changes.some((c) => c.name !== name)).map((wt) => ({ wt, changes: wt.changes.filter((c) => c.name !== name) })),
-  ];
-  if (!rows.length) return null;
-  const toggle = (key: string) =>
-    setOpen((s) => {
-      const next = new Set(s);
-      if (!next.delete(key)) next.add(key);
-      return next;
-    });
-  return (
-    <section class="cg-others" aria-label="Otros worktrees y cambios del repositorio">
-      <h3 class="cg-others-title">{result.worktrees.length > 1 ? 'En paralelo' : 'Otros cambios'}</h3>
-      {rows.map(({ wt, changes }) => {
-        const windows = windowsInFolder(sessions, wt.path, result.worktrees.map((w) => w.path));
-        return (
-          <div key={wt.path} class="cg-row">
-            <div class="cg-row-head">
-              <strong>{wt.name}</strong>
-              {wt.branch && <span class="dim"> · {wt.branch}</span>}
-            </div>
-            {changes.length === 0 ? (
-              <p class="dim cg-row-none">Sin cambios activos</p>
-            ) : (
-              changes.map((c) => {
-                const key = `${wt.path}#${c.name}`;
-                const expanded = open.has(key);
-                const facts = changeFacts(c);
-                return (
-                  <div key={key} class="cg-row-change">
-                    <button type="button" class="cg-row-toggle" aria-expanded={expanded} onClick={() => toggle(key)}>
-                      <span aria-hidden="true">{expanded ? '▾' : '▸'}</span>
-                      <span>☑ {c.name}</span>
-                      {facts.length > 0 && <span class="dim">{facts.join(' · ')}</span>}
-                    </button>
-                    {expanded && <NestedGraph origin={origin} worktree={wt.path} change={c.name} tick={props.tick} pick={props.pick} onPick={props.onPick} onResult={props.onResult} />}
-                  </div>
-                );
-              })
-            )}
-            {windows.length > 0 && (
-              <div class="cg-row-windows">
-                {windows.map(({ window: w }) => (
-                  <button key={w.id} type="button" class="cg-win" onClick={() => openWindow(origin.host, w.id)}>
-                    <span>{w.name}</span>
-                    {w.state && <span class={`state-chip state-${w.state}`}>{STATE_LABEL[w.state]}</span>}
-                  </button>
-                ))}
-              </div>
-            )}
-          </div>
-        );
-      })}
-    </section>
-  );
-}
-
-/** The graph of a change of a collapsed lane, read from its worktree when expanded and with each reading of the tab. */
-function NestedGraph(props: {
-  origin: FileOrigin;
-  worktree: string;
-  change: string;
-  tick: number;
-  pick: Pick | null;
-  onPick: (node: ChangeGraphNode, ctx: Omit<Pick, 'node'>) => void;
-  /** Each reading, null when it failed and when the row collapses, so the details picked in it follow. */
-  onResult: (key: string, r: ChangeGraphResult | null) => void;
-}) {
-  const { origin, worktree, change, onResult } = props;
-  const key = `${worktree}#${change}`;
-  useEffect(() => () => onResult(key, null), [key]);
-  const [result, setResult] = useState<ChangeGraphResult | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [zoom, setZoom] = useState(0.75);
-  useEffect(() => {
-    let alive = true;
-    api<ChangeGraphResult>(changeUrl(origin, change, worktree)).then(
-      (r) => {
-        if (!alive) return;
-        setResult(r);
-        setError(null);
-        onResult(key, r);
-      },
-      // A worktree no longer of the repository, or a failed reading: the error alone, never an old graph.
-      (err: Error) => {
-        if (!alive) return;
-        setResult(null);
-        setError(err.message);
-        onResult(key, null);
-      },
-    );
-    return () => {
-      alive = false;
-    };
-  }, [props.tick, worktree, change]);
-  if (error) return <p class="cg-error">{error}</p>;
-  if (!result) return <p class="dim pad">Leyendo el cambio…</p>;
-  if (result.state === 'gone') return <p class="cg-gone">«{change}» ya no es un cambio activo.</p>;
-  const ctx = { key, graph: result.graph, root: result.root, path: result.path };
-  return (
-    <div class="cg-nested">
-      <GraphCanvas
-        graph={result.graph}
-        label={`Grafo de ${change}`}
-        zoom={zoom}
-        onZoom={setZoom}
-        picked={props.pick?.key === key ? props.pick.node.id : null}
-        onPick={(node) => props.onPick(node, ctx)}
-        height="min(var(--cg-h), 360px)"
-      />
-    </div>
   );
 }

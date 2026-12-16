@@ -4,9 +4,9 @@ import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'nod
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import { buildChangeGraph, layoutGraph, parseTaskGroups, windowsInFolder, type ChangeArtifacts } from '../../shared/change-graph.js';
-import type { ChangeGraph, ChangeGraphNode, PaneInfo, SessionInfo, WindowInfo } from '../../shared/types.js';
-import { changeGraphScript, changeNameProblem, parseChangeGraph } from './change-graph.js';
+import { buildChangeGraph, layoutGraph, parseTaskGroups, type ChangeArtifacts } from '../../shared/change-graph.js';
+import type { ChangeGraph, ChangeGraphNode } from '../../shared/types.js';
+import { changesScript, parseChangesView } from './change-graph.js';
 import { MAX_REVIEW } from './change-progress.js';
 
 // ---------------------------------------------------------------- parseTaskGroups
@@ -162,7 +162,7 @@ const FINDINGS = [
   { id: 'R2-02', severity: 'NITPICK', title: 'A word', round: 2, state: 'open' },
 ];
 
-test('the review lane shows each round and each finding but the nitpicks, with their facts', () => {
+test('the review lane shows each round and every finding, nitpicks included, with their facts and rounds', () => {
   const g = buildChangeGraph({ artifacts: ALL, tasks: tasks(['6', 6, 1, 0]), review: registry(ROUNDS, FINDINGS) });
   assert.deepEqual(
     byKind(g, 'round').map(({ lane, n, source, mode, sha, at, counts }) => ({ lane, n, source, mode, sha, at, counts })),
@@ -172,16 +172,17 @@ test('the review lane shows each round and each finding but the nitpicks, with t
     ],
   );
   assert.deepEqual(
-    byKind(g, 'finding').map(({ lane, findingId, severity, title, state, path, line, reason }) => ({ lane, findingId, severity, title, state, path, line, reason })),
+    byKind(g, 'finding').map(({ lane, findingId, severity, title, state, path, line, reason, round, fixedIn }) => ({ lane, findingId, severity, title, state, path, line, reason, round, fixedIn })),
     [
-      { lane: 'review', findingId: 'R1-01', severity: 'REQUIRED', title: 'The tooltip names the space', state: 'fixed', path: 'web/src/components/WindowView.tsx', line: 177, reason: 'The owner agreed.' },
-      { lane: 'review', findingId: 'R2-01', severity: 'SUGGESTION', title: 'Split the helper', state: 'open', path: 'shared/a.ts', line: 3, reason: undefined },
+      { lane: 'review', findingId: 'R1-01', severity: 'REQUIRED', title: 'The tooltip names the space', state: 'fixed', path: 'web/src/components/WindowView.tsx', line: 177, reason: 'The owner agreed.', round: 1, fixedIn: 2 },
+      { lane: 'review', findingId: 'R2-01', severity: 'SUGGESTION', title: 'Split the helper', state: 'open', path: 'shared/a.ts', line: 3, reason: undefined, round: 2, fixedIn: undefined },
+      { lane: 'review', findingId: 'R2-02', severity: 'NITPICK', title: 'A word', state: 'open', path: undefined, line: undefined, reason: undefined, round: 2, fixedIn: undefined },
     ],
   );
 });
 
 test('a registry of another version, or no registry at all, adds no round or finding', () => {
-  for (const review of [registry(ROUNDS, FINDINGS, 2), 'not json', undefined]) {
+  for (const review of [{ ...registry(ROUNDS, FINDINGS, 2), budget: { resets: [{ reason: 'x', afterRound: 1 }], extensions: [] } }, 'not json', undefined]) {
     const g = buildChangeGraph({ artifacts: ALL, tasks: tasks(['6', 6, 1, 0]), review });
     assert.deepEqual(g.nodes.filter((n) => n.lane === 'review').map((n) => n.kind), ['group']);
   }
@@ -223,9 +224,37 @@ test('edges join the plan, the groups in order, step 6 with the first round, the
     [rnd(1), fnd('R1-01')],
     [fnd('R1-01'), rnd(2)],
     [rnd(2), fnd('R2-01')],
+    [rnd(2), fnd('R2-02')],
   ];
   for (const [from, to] of expected) assert.ok(hasEdge(g, from, to), `${from.id} → ${to.id}`);
   assert.equal(g.edges.length, expected.length);
+});
+
+test('a budget reset and an extension sit between their round and the next, with their reason and date', () => {
+  const r3 = { ...ROUNDS[1], n: 3 };
+  const review = {
+    ...registry([ROUNDS[0], ROUNDS[1], r3], []),
+    budget: {
+      maxRounds: 3,
+      resets: [{ reason: 'The scope changed', at: '2026-12-16T16:53:29.578Z', afterRound: 1 }, { reason: 'No round of its own' }],
+      extensions: [{ reason: 'One more', at: '2026-12-16T18:00:00.000Z', afterRound: 2 }],
+    },
+  };
+  const g = buildChangeGraph({ artifacts: ALL, review });
+  const marks = byKind(g, 'mark');
+  assert.deepEqual(
+    marks.map(({ lane, mark, afterRound, reason, at }) => ({ lane, mark, afterRound, reason, at })),
+    [
+      { lane: 'review', mark: 'reset', afterRound: 1, reason: 'The scope changed', at: '2026-12-16T16:53:29.578Z' },
+      { lane: 'review', mark: 'extension', afterRound: 2, reason: 'One more', at: '2026-12-16T18:00:00.000Z' },
+    ],
+  );
+  const rnd = (k: number) => node(g, (n) => n.kind === 'round' && n.n === k);
+  for (const [from, to] of [[rnd(1), marks[0]], [marks[0], rnd(2)], [rnd(2), marks[1]], [marks[1], rnd(3)]] as const) assert.ok(hasEdge(g, from, to), `${from.id} → ${to.id}`);
+  assert.ok(!hasEdge(g, rnd(1), rnd(2)));
+  assert.ok(!hasEdge(g, rnd(2), rnd(3)));
+  const layout = layoutGraph(g);
+  assert.ok(layout.at[marks[0].id].col > layout.at[rnd(1).id].col && layout.at[marks[0].id].col < layout.at[rnd(2).id].col);
 });
 
 test('a finding fixed in a round the registry does not list keeps the edge from the round that opened it and gets none after it', () => {
@@ -279,36 +308,6 @@ test('a cycle in the edges does not stop the layout: every node still gets a pla
   assert.deepEqual(Object.keys(layout.at).sort(), ['a', 'b']);
 });
 
-// ---------------------------------------------------------------- windowsInFolder
-
-const pane = (id: string, path: string): PaneInfo => ({ id, index: 0, active: true, command: 'claude', path, title: '', icon: '', state: null, width: 80, height: 24, left: 0, top: 0, dead: false, inMode: false });
-const win = (id: string, ...panes: PaneInfo[]): WindowInfo => ({ id, index: 1, name: id, active: true, icon: '', state: null, pinned: false, autoName: false, bell: false, activity: false, zoomed: false, panes });
-const session = (id: string, ...windows: WindowInfo[]): SessionInfo => ({ id, name: id, created: 1, num: null, icon: '', attached: 0, windows });
-
-test('the windows working in a folder are those with a pane in it or under it, once each, in the list order', () => {
-  const sessions = [
-    session('$1', win('@1', pane('%1', '/srv/shop-wt')), win('@2', pane('%2', '/srv/shop-wt/src'), pane('%3', '/srv/shop-wt'))),
-    session('$2', win('@3', pane('%4', '/srv/shop-wt-2')), win('@4', pane('%5', '/srv/shop'))),
-    // The same window linked into another session is listed once.
-    session('$3', win('@1', pane('%1', '/srv/shop-wt'))),
-  ];
-  const worktrees = ['/srv/shop', '/srv/shop-wt', '/srv/shop-wt-2'];
-  assert.deepEqual(windowsInFolder(sessions, '/srv/shop-wt', worktrees).map((w) => w.window.id), ['@1', '@2']);
-  assert.deepEqual(windowsInFolder(sessions, '/srv/shop-wt/', worktrees).map((w) => w.window.id), ['@1', '@2']);
-  assert.deepEqual(windowsInFolder(sessions, '/srv/nothing', worktrees), []);
-});
-
-test('a window working in a worktree nested inside another shows only under the innermost one', () => {
-  const sessions = [
-    session('$1', win('@1', pane('%1', '/srv/shop')), win('@2', pane('%2', '/srv/shop/.claude/worktrees/fix/src'))),
-    // A window with panes in both shows under each.
-    session('$2', win('@3', pane('%3', '/srv/shop/web'), pane('%4', '/srv/shop/.claude/worktrees/fix'))),
-  ];
-  const worktrees = ['/srv/shop', '/srv/shop/.claude/worktrees/fix'];
-  assert.deepEqual(windowsInFolder(sessions, '/srv/shop', worktrees).map((w) => w.window.id), ['@1', '@3']);
-  assert.deepEqual(windowsInFolder(sessions, '/srv/shop/.claude/worktrees/fix', worktrees).map((w) => w.window.id), ['@2', '@3']);
-});
-
 // ---------------------------------------------------------------- the machine's script (server/src/change-graph.ts)
 
 /** Runs a script as the machine would, with only PATH and HOME: no GIT_* variable inherited from a hook. */
@@ -317,7 +316,7 @@ const sh = (script: string, home: string) =>
     execFile('/bin/sh', ['-c', script], { env: { PATH: process.env.PATH, HOME: home } }, (err, out) => (err ? reject(err) : resolve(out))),
   );
 
-/** A main checkout «shop» with .claude/ka.json and two linked worktrees, one with a quote in its folder's name. */
+/** A main checkout «shop» on master with .claude/ka.json and one merged, archived change, and a linked worktree branched from it. */
 function repository(home: string) {
   const env = { PATH: process.env.PATH, HOME: home };
   const main = join(home, 'shop');
@@ -326,22 +325,23 @@ function repository(home: string) {
     writeFileSync(path, text);
   };
   mkdirSync(main);
-  const git = (...args: string[]) => execFileSync('git', ['-C', main, '-c', 'user.name=t', '-c', 'user.email=t@t', ...args], { env, stdio: 'pipe' });
-  git('init', '-q', '-b', 'master');
+  const git = (cwd: string, ...args: string[]) => execFileSync('git', ['-C', cwd, '-c', 'user.name=t', '-c', 'user.email=t@t', ...args], { env, stdio: 'pipe' });
+  git(main, 'init', '-q', '-b', 'master');
   put(join(main, '.claude/ka.json'), '{}');
-  git('add', '.');
-  git('commit', '-q', '-m', 'x');
-  const wt = join(home, 'feature-74-estado');
-  const quoted = join(home, "feature-80 'export'");
-  git('worktree', 'add', '-q', '-b', 'feature/74-estado', wt);
-  git('worktree', 'add', '-q', '-b', 'feature/80-export', quoted);
-  return { main, wt, quoted, put };
+  put(join(main, 'openspec/changes/archive/2026-12-01-merged/tasks.md'), '## 1. A\n- [x] a\n');
+  git(main, 'add', '.');
+  git(main, 'commit', '-q', '-m', 'x');
+  const wt = join(home, "feature-74 'estado'");
+  git(main, 'worktree', 'add', '-q', '-b', 'feature/74-estado', wt);
+  return { main, wt, put, git };
 }
 
-test('the script reads the asked change of the pane\'s worktree, its artifacts, tasks and registry, and every worktree with its changes', async () => {
+const read = async (cwd: string, home: string) => parseChangesView(await sh(changesScript(cwd), home));
+
+test('the script reads the active changes of the pane\'s worktree in name order, with their artifacts, tasks and registry', async () => {
   const home = realpathSync(mkdtempSync(join(tmpdir(), 'twb-graph-')));
   try {
-    const { main, wt, quoted, put } = repository(home);
+    const { wt, put } = repository(home);
     const change = join(wt, 'openspec/changes/show-progress');
     put(join(change, 'proposal.md'), '# Proposal');
     put(join(change, 'specs/change-graph/spec.md'), '# Spec');
@@ -350,85 +350,83 @@ test('the script reads the asked change of the pane\'s worktree, its artifacts, 
     put(join(change, 'tasks.md'), '# Tasks\r\n\r\n## 1. Create the branch\r\n<!-- ka-step: 1 -->\r\n\r\n- [x] 1.1 Done\r\n\r\n## 3. The graph\r\n\r\n- [ ] 3.1 Write\tit');
     put(join(change, 'review.json'), JSON.stringify({ version: 1, pr: 74, rounds: [{ n: 1, source: 'pre-pr', counts: {} }], findings: [{ id: 'R1-01', severity: 'REQUIRED', title: 'A\ttab', round: 1, state: 'open' }] }, null, 2));
     put(join(wt, 'openspec/changes/fix-login/tasks.md'), '## 1. A\n- [ ] a\n');
-    put(join(quoted, 'openspec/changes/add-export/tasks.md'), '## 1. A\n- [x] a\n- [ ] b\n');
 
-    const result = parseChangeGraph(await sh(changeGraphScript(join(wt, 'src'), 'show-progress'), home), 'show-progress');
-    mkdirSync(join(wt, 'src'), { recursive: true });
-    const fromSrc = parseChangeGraph(await sh(changeGraphScript(join(wt, 'src'), 'show-progress'), home), 'show-progress');
     // A folder that is gone gives no repository at all.
-    assert.deepEqual(result, { state: 'gone', change: 'show-progress', worktrees: [] });
-    assert.ok(fromSrc && fromSrc.state === 'active');
-    assert.equal(fromSrc.root, wt);
-    assert.equal(fromSrc.path, change);
-    const art = Object.fromEntries(fromSrc.graph.nodes.flatMap((n) => (n.kind === 'artifact' ? [[n.artifact, [n.state, n.count]]] : [])));
+    assert.deepEqual(await read(join(wt, 'src'), home), { root: null, changes: [] });
+    mkdirSync(join(wt, 'src'), { recursive: true });
+    const view = await read(join(wt, 'src'), home);
+    assert.equal(view.root, wt);
+    assert.deepEqual(view.changes.map((c) => [c.name, c.path, c.archived]), [
+      ['fix-login', join(wt, 'openspec/changes/fix-login'), undefined],
+      ['show-progress', change, undefined],
+    ]);
+    const graph = view.changes[1].graph;
+    const art = Object.fromEntries(graph.nodes.flatMap((n) => (n.kind === 'artifact' ? [[n.artifact, [n.state, n.count]]] : [])));
     assert.deepEqual(art, { proposal: ['done', undefined], design: ['pending', undefined], specs: ['done', 2], tasks: ['done', undefined] });
-    const groups = fromSrc.graph.nodes.flatMap((n) => (n.kind === 'group' ? [[n.number, n.state, n.line, n.text]] : []));
-    assert.deepEqual(groups, [
+    assert.deepEqual(graph.nodes.flatMap((n) => (n.kind === 'group' ? [[n.number, n.state, n.line, n.text]] : [])), [
       ['1', 'done', 3, '- [x] 1.1 Done'],
       ['3', 'doing', 8, '- [ ] 3.1 Write\tit'],
     ]);
-    assert.deepEqual(fromSrc.graph.nodes.flatMap((n) => (n.kind === 'finding' ? [n.title] : n.kind === 'round' ? [n.source] : [])), ['pre-pr', 'A\ttab']);
-    assert.deepEqual(
-      fromSrc.worktrees.map((w) => [w.path, w.name, w.branch, w.own, w.changes.map((c) => [c.name, c.tasks])]),
-      [
-        [wt, 'feature-74-estado', 'feature/74-estado', true, [['fix-login', { done: 0, total: 1 }], ['show-progress', { done: 1, total: 2 }]]],
-        [main, 'shop', 'master', false, []],
-        [quoted, "feature-80 'export'", 'feature/80-export', false, [['add-export', { done: 1, total: 2 }]]],
-      ],
-    );
+    assert.deepEqual(graph.nodes.flatMap((n) => (n.kind === 'finding' ? [n.title] : n.kind === 'round' ? [n.source] : [])), ['pre-pr', 'A\ttab']);
+    // No specs/ folder: none counted, though its pattern matches nothing.
+    assert.deepEqual(view.changes[0].graph.nodes.flatMap((n) => (n.kind === 'artifact' && n.artifact === 'specs' ? [[n.state, n.count]] : [])), [['pending', undefined]]);
   } finally {
     rmSync(home, { recursive: true, force: true });
   }
 });
 
-test('the script reads a change of another worktree of the repository, and refuses a folder that is not one of them', async () => {
+test('the script reads the changes archived on the branch, committed, staged or not, newest first, and none on the base branch', async () => {
   const home = realpathSync(mkdtempSync(join(tmpdir(), 'twb-graph-')));
   try {
-    const { wt, quoted, put } = repository(home);
-    put(join(quoted, 'openspec/changes/add-export/tasks.md'), '## 1. A\n- [x] a\n- [ ] b\n');
-    const other = parseChangeGraph(await sh(changeGraphScript(wt, 'add-export', quoted), home), 'add-export');
-    assert.ok(other && other.state === 'active');
-    assert.equal(other.root, quoted);
-    assert.equal(other.path, join(quoted, 'openspec/changes/add-export'));
-    // No specs/ folder: none counted, though its pattern matches nothing.
-    assert.deepEqual(other.graph.nodes.flatMap((n) => (n.kind === 'artifact' && n.artifact === 'specs' ? [[n.state, n.count]] : [])), [['pending', undefined]]);
-    // Not one of the repository's worktrees, even if it holds a repository with that change.
-    const outside = join(home, 'outside');
-    put(join(outside, '.claude/ka.json'), '{}');
-    put(join(outside, 'openspec/changes/add-export/tasks.md'), '## 1. A\n- [ ] a\n');
-    assert.equal(parseChangeGraph(await sh(changeGraphScript(wt, 'add-export', outside), home), 'add-export'), null);
-    assert.equal(parseChangeGraph(await sh(changeGraphScript(wt, 'add-export', `${quoted}/`), home), 'add-export'), null);
+    const { main, wt, put, git } = repository(home);
+    const archive = join(wt, 'openspec/changes/archive');
+    put(join(archive, '2026-12-15-old/tasks.md'), '## 1. A\n- [x] a\n');
+    git(wt, 'add', '.');
+    git(wt, 'commit', '-q', '-m', 'archive old');
+    put(join(archive, '2026-12-16-staged/proposal.md'), '# Proposal');
+    git(wt, 'add', '.');
+    put(join(archive, '2026-12-17-fresh/review.json'), JSON.stringify({ version: 1, rounds: [{ n: 1, counts: {} }], findings: [] }));
+    put(join(wt, 'openspec/changes/next/proposal.md'), '# Proposal');
+
+    const view = await read(wt, home);
+    assert.deepEqual(view.changes.map((c) => [c.name, c.archived, c.path]), [
+      ['next', undefined, join(wt, 'openspec/changes/next')],
+      ['fresh', '2026-12-17', join(archive, '2026-12-17-fresh')],
+      ['staged', '2026-12-16', join(archive, '2026-12-16-staged')],
+      ['old', '2026-12-15', join(archive, '2026-12-15-old')],
+    ]);
+    assert.deepEqual(view.changes[1].graph.nodes.flatMap((n) => (n.kind === 'round' ? [n.n] : [])), [1]);
+    assert.deepEqual(view.changes[2].graph.nodes.flatMap((n) => (n.kind === 'artifact' ? [n.state] : [])), ['done', 'pending', 'pending', 'pending']);
+
+    // The main checkout on master holds the archive of every merged change, and lists none of it.
+    assert.deepEqual(await read(main, home), { root: main, changes: [] });
+
+    // At most ten archived changes, the newest.
+    for (let d = 1; d <= 12; d++) put(join(archive, `2027-01-${String(d).padStart(2, '0')}-many/proposal.md`), '#');
+    const many = (await read(wt, home)).changes.filter((c) => c.archived);
+    assert.equal(many.length, 10);
+    assert.equal(many[0].archived, '2027-01-12');
   } finally {
     rmSync(home, { recursive: true, force: true });
   }
 });
 
-test('a change that is not there, or a repository without a harness configuration, is gone; skipped specs and a registry too big read as such', async () => {
+test('a repository without a harness configuration lists no change; skipped specs and a registry too big read as such', async () => {
   const home = realpathSync(mkdtempSync(join(tmpdir(), 'twb-graph-')));
   try {
     const { main, wt, put } = repository(home);
-    const gone = parseChangeGraph(await sh(changeGraphScript(wt, 'archived'), home), 'archived');
-    assert.ok(gone && gone.state === 'gone');
-    assert.equal(gone.worktrees.length, 3);
-
     const change = join(wt, 'openspec/changes/chore');
     put(join(change, '.openspec.yaml'), 'schema: spec-driven\nskip_specs: true\n');
     put(join(change, 'tasks.md'), '## 6. Review loop\n<!-- ka-step: 6 -->\n- [ ] 6.1 Review\n');
     put(join(change, 'review.json'), JSON.stringify({ version: 1, rounds: [{ n: 1, counts: {}, pad: 'x'.repeat(MAX_REVIEW) }], findings: [] }));
-    const skipped = parseChangeGraph(await sh(changeGraphScript(wt, 'chore'), home), 'chore');
-    assert.ok(skipped && skipped.state === 'active');
-    assert.deepEqual(skipped.graph.nodes.flatMap((n) => (n.kind === 'artifact' && n.artifact === 'specs' ? [n.state] : [])), ['na']);
-    assert.deepEqual(skipped.graph.nodes.filter((n) => n.lane === 'review').map((n) => n.kind), ['group']);
+    const skipped = (await read(wt, home)).changes[0].graph;
+    assert.deepEqual(skipped.nodes.flatMap((n) => (n.kind === 'artifact' && n.artifact === 'specs' ? [n.state] : [])), ['na']);
+    assert.deepEqual(skipped.nodes.filter((n) => n.lane === 'review').map((n) => n.kind), ['group']);
 
     rmSync(join(main, '.claude'), { recursive: true });
     rmSync(join(wt, '.claude'), { recursive: true });
-    assert.equal(parseChangeGraph(await sh(changeGraphScript(wt, 'chore'), home), 'chore')?.state, 'gone');
+    assert.deepEqual(await read(wt, home), { root: wt, changes: [] });
   } finally {
     rmSync(home, { recursive: true, force: true });
   }
-});
-
-test('a change name the route would refuse never reaches the script', () => {
-  for (const bad of ['', 'archive', '../x', 'a b', '-x', "a'b", 'a\nb']) assert.equal(changeNameProblem(bad) !== null, true, bad);
-  for (const good of ['show-progress', 'fix.login_2', 'A1']) assert.equal(changeNameProblem(good), null, good);
 });

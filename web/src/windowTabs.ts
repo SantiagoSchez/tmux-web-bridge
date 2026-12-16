@@ -23,7 +23,8 @@ export type FileScreen =
   | { kind: 'changes'; mode?: GitDiffMode }
   | { kind: 'diff'; changes: GitChanges; file: GitChange }
   /** The graph of the active OpenSpec change `name` of the origin pane's folder (ChangeGraph.tsx). */
-  | { kind: 'change'; name: string };
+  /** The tab «Cambios», one per window: `name` the change to expand and show, again each time `at` changes. */
+  | { kind: 'change'; name: string; at?: number };
 
 export interface Tab {
   id: string;
@@ -64,8 +65,7 @@ const isAbsolute = (p: string) => p.startsWith('/') || p === '~' || p.startsWith
 function holds(t: Tab, origin: FileOrigin, screen: FileScreen): boolean {
   const s = t.screen;
   if (s.kind !== screen.kind) return false;
-  if (s.kind === 'changes' || s.kind === 'dir') return true;
-  if (s.kind === 'change' && screen.kind === 'change') return s.name === screen.name;
+  if (s.kind === 'changes' || s.kind === 'dir' || s.kind === 'change') return true;
   if (s.kind === 'file' && screen.kind === 'file') {
     // A relative path is the same file only from the same pane's folder.
     const asked = s.path === screen.path && (isAbsolute(screen.path) || t.origin.pane === origin.pane);
@@ -97,18 +97,18 @@ export function openTab(origin: FileOrigin, screen: FileScreen, opener?: TabFrom
     const from = opener === undefined ? (w.shown ? { tab: w.shown } : undefined) : (opener ?? undefined);
     const had = w.tabs.find((t) => holds(t, origin, screen));
     if (!had) {
-      const tab: Tab = { id: nextId(), origin, screen: screen.kind === 'file' || screen.kind === 'dir' ? { ...screen, at: ++seq } : screen, from };
+      const tab: Tab = { id: nextId(), origin, screen: screen.kind === 'file' || screen.kind === 'dir' || screen.kind === 'change' ? { ...screen, at: ++seq } : screen, from };
       return { tabs: [...w.tabs, tab], shown: tab.id };
     }
     const s = had.screen;
     const moved: FileScreen =
       s.kind === 'file' && screen.kind === 'file'
         ? { ...s, line: screen.line, at: ++seq, edit: s.edit || screen.edit }
-        : s.kind === 'dir' && screen.kind === 'dir'
+        : (s.kind === 'dir' && screen.kind === 'dir') || (s.kind === 'change' && screen.kind === 'change')
           ? { ...screen, at: ++seq }
           : s;
-    // The explorer moved by a link from another pane starts at that pane's folder.
-    const tab: Tab = { ...had, origin: s.kind === 'dir' ? origin : had.origin, screen: moved, from: linkFrom(w.tabs, had.id, from) };
+    // The explorer moved by a link from another pane starts at that pane's folder; «Cambios» lists that pane's worktree.
+    const tab: Tab = { ...had, origin: s.kind === 'dir' || s.kind === 'change' ? origin : had.origin, screen: moved, from: linkFrom(w.tabs, had.id, from) };
     return { tabs: w.tabs.map((t) => (t === had ? tab : t)), shown: had.id };
   });
 }

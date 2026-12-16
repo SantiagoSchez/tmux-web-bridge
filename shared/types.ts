@@ -65,8 +65,10 @@ export type ChangeGraphNode =
   | { id: string; kind: 'group'; lane: ChangeLane; number?: string; title: string; step?: number; line: number; done: number; total: number; state: 'done' | 'doing' | 'pending' | 'empty'; text: string }
   /** A round of review.json: `sha` shortened to 7 characters, `counts` its findings by severity (lower case). */
   | { id: string; kind: 'round'; lane: 'review'; n: number; source?: string; mode?: string; sha?: string; at?: string; counts: Record<string, number> }
-  /** A finding of review.json that is not a nitpick; `round` and `fixedIn` are round numbers (`n`). */
-  | { id: string; kind: 'finding'; lane: 'review'; findingId: string; severity: string; title: string; state: string; path?: string; line?: number; reason?: string; round?: number; fixedIn?: number };
+  /** A finding of review.json, nitpicks included; `round` (the one that opened it) and `fixedIn` are round numbers (`n`). */
+  | { id: string; kind: 'finding'; lane: 'review'; findingId: string; severity: string; title: string; state: string; path?: string; line?: number; reason?: string; round?: number; fixedIn?: number }
+  /** A reset or an extension of the review budget, after the round `afterRound`. */
+  | { id: string; kind: 'mark'; lane: 'review'; mark: 'reset' | 'extension'; afterRound: number; reason?: string; at?: string };
 
 export interface ChangeGraphEdge {
   from: string;
@@ -79,23 +81,22 @@ export interface ChangeGraph {
   edges: ChangeGraphEdge[];
 }
 
-/** A worktree of a change's repository (its main checkout too), with its active changes. `own`: the one the window's pane is in. */
-export interface WorktreeChanges {
-  path: string;
+/** A change of a pane's worktree: active, or archived on its branch (`archived`: the date of its archive folder, YYYY-MM-DD). `path`: its folder. */
+export interface ChangeEntry {
   name: string;
-  branch?: string;
-  own: boolean;
-  changes: ChangeProgress[];
+  path: string;
+  archived?: string;
+  graph: ChangeGraph;
 }
 
 /**
- * GET /api/openspec/change: an active change of a pane's repository, read from the pane's
- * worktree or from another worktree of it (`root`), with the repository's worktrees. `gone`:
- * the change's folder, or the harness configuration, is not there (archived, removed).
+ * GET /api/openspec/changes: the changes of a pane's worktree (`root`, null outside a
+ * repository), its active ones in name order, then those archived on its branch, newest first.
  */
-export type ChangeGraphResult =
-  | { state: 'active'; change: string; root: string; path: string; graph: ChangeGraph; worktrees: WorktreeChanges[] }
-  | { state: 'gone'; change: string; worktrees: WorktreeChanges[] };
+export interface ChangesResult {
+  root: string | null;
+  changes: ChangeEntry[];
+}
 
 export interface WindowInfo {
   id: string; // @3

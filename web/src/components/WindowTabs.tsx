@@ -2,7 +2,7 @@ import { signal } from '@preact/signals';
 import { useEffect, useLayoutEffect, useRef } from 'preact/hooks';
 import { dialog, terminalFocus } from '../state';
 import { closeTab, editedTabs, openWindowKey, showTab, tabKey, windowTabs, type Tab } from '../windowTabs';
-import { ChangeGraphView } from './ChangeGraph';
+import { OpenSpecChanges } from './ChangeGraph';
 import { ExplorerView } from './Explorer';
 import { ChangesView, DiffView, FileView } from './Files';
 import { FileTypeIcon, IconClose, IconFileDiff, IconFolder, IconTerminal } from './icons';
@@ -46,7 +46,7 @@ function label(t: Tab): { name: string; path: string; icon: preact.ComponentChil
   if (s.kind === 'file') return { name: base(s.abs ?? s.path), path: s.abs ?? s.path, icon: <FileTypeIcon name={s.path} /> };
   if (s.kind === 'diff') return { name: base(s.file.path), path: `${s.changes.root}/${s.file.path}`, icon: <IconFileDiff /> };
   if (s.kind === 'dir') return { name: base(s.path), path: s.path, icon: <IconFolder /> };
-  if (s.kind === 'change') return { name: s.name, path: `Cambio ${s.name}`, icon: <span class="window-tab-change" aria-hidden="true">☑</span> };
+  if (s.kind === 'change') return { name: 'Cambios', path: 'Cambios de OpenSpec', icon: <span class="window-tab-change" aria-hidden="true">☑</span> };
   return { name: 'Ficheros cambiados', path: 'Ficheros cambiados', icon: <span class="window-tab-diff">±</span> };
 }
 
@@ -165,6 +165,6 @@ function TabContent({ tabKey: key, tab }: { tabKey: string; tab: Tab }) {
   if (s.kind === 'changes') return <ChangesView tabKey={key} tab={tab} mode={s.mode} />;
   if (s.kind === 'diff') return <DiffView origin={tab.origin} changes={s.changes} file={s.file} />;
   if (s.kind === 'dir') return <ExplorerView tabKey={key} tab={tab} screen={s} />;
-  if (s.kind === 'change') return <ChangeGraphView tabKey={key} tab={tab} name={s.name} />;
+  if (s.kind === 'change') return <OpenSpecChanges tabKey={key} tab={tab} focus={s.name} at={s.at} />;
   return <FileView tabKey={key} tab={tab} screen={s} />;
 }

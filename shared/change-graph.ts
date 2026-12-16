@@ -3,7 +3,7 @@
 // The hub builds the graph from the files it read on the machine (server/src/change-graph.ts);
 // the panel lays it out and draws it (web/src/components/ChangeGraph.tsx).
 
-import type { ChangeGraph, ChangeGraphEdge, ChangeGraphNode, ChangeLane, SessionInfo, WindowInfo } from './types.js';
+import type { ChangeGraph, ChangeGraphEdge, ChangeGraphNode, ChangeLane } from './types.js';
 
 /** A `## ` group of a tasks.md, as parseTaskGroups reads it. */
 export interface TaskGroup {
@@ -161,14 +161,32 @@ export function buildChangeGraph(input: { artifacts: ChangeArtifacts; tasks?: st
       if (at) node.at = at;
       rounds.set(n, node);
     }
-    const ordered = [...rounds.values()].sort((x, y) => (x.kind === 'round' && y.kind === 'round' ? x.n - y.n : 0));
+    // The budget's resets and extensions sit after their round, before the next one.
+    const budget = obj(r.budget);
+    const marks: { node: ChangeGraphNode; key: number }[] = [];
+    for (const kind of ['reset', 'extension'] as const) {
+      list(budget?.[kind === 'reset' ? 'resets' : 'extensions']).forEach((raw, i) => {
+        const o = obj(raw);
+        const after = count(o?.afterRound);
+        if (!o || after === undefined) return;
+        const node: Extract<ChangeGraphNode, { kind: 'mark' }> = { id: `m:${kind}:${i}`, kind: 'mark', lane: 'review', mark: kind, afterRound: after };
+        const reason = str(o.reason);
+        const at = str(o.at);
+        if (reason) node.reason = reason;
+        if (at) node.at = at;
+        marks.push({ node, key: after + 0.5 });
+      });
+    }
+    const ordered = [...[...rounds.values()].map((node) => ({ node, key: node.kind === 'round' ? node.n : 0 })), ...marks]
+      .sort((x, y) => x.key - y.key || ((x.node.kind === 'mark' && x.node.at) || '').localeCompare((y.node.kind === 'mark' && y.node.at) || ''))
+      .map((o) => o.node);
     nodes.push(...ordered);
     link(reviewGroup, ordered[0]);
     ordered.slice(1).forEach((n, i) => link(ordered[i], n));
 
     list(r.findings).forEach((raw, i) => {
       const o = obj(raw);
-      if (!o || o.severity === 'NITPICK') return;
+      if (!o) return;
       const node: Extract<ChangeGraphNode, { kind: 'finding' }> = {
         id: `f:${i}`,
         kind: 'finding',
@@ -259,30 +277,4 @@ export function layoutGraph(graph: ChangeGraph): GraphLayout {
   }
   const cols = graph.nodes.length ? Math.max(...[...col.values()]) + 1 : 0;
   return { at, cols, lanes: LANES.map((lane) => ({ lane, rows: rows.get(lane) ?? 1 })) };
-}
-
-const trimSlash = (folder: string) => (folder.length > 1 ? folder.replace(/\/+$/, '') : folder);
-const holds = (folder: string, path: string) => path === folder || path.startsWith(folder === '/' ? '/' : `${folder}/`);
-
-/**
- * The windows working in a folder: those with a pane in it or under it, but not under another of
- * `worktrees` nested inside it (a linked worktree under the main checkout), once each (a window
- * linked into several spaces too), in the list's order, with the space that holds them.
- */
-export function windowsInFolder(sessions: SessionInfo[], folder: string, worktrees: string[]): { session: SessionInfo; window: WindowInfo }[] {
-  const top = trimSlash(folder);
-  const inner = worktrees.map(trimSlash).filter((w) => w !== top && holds(top, w));
-  const mine = (path: string) => holds(top, path) && !inner.some((w) => holds(w, path));
-  const seen = new Set<string>();
-  const out: { session: SessionInfo; window: WindowInfo }[] = [];
-  for (const session of sessions) {
-    for (const window of session.windows) {
-      if (seen.has(window.id)) continue;
-      if (window.panes.some((p) => mine(p.path))) {
-        seen.add(window.id);
-        out.push({ session, window });
-      }
-    }
-  }
-  return out;
 }

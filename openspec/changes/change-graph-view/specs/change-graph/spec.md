@@ -2,35 +2,61 @@
 
 ## Purpose
 
-Lets the owner see, in a window's tab, where an OpenSpec change of that window's repository stands: its artifacts, its task groups, its review rounds and findings, and what the repository's other worktrees are doing in parallel.
+Lets the owner see, in a window's tab, where the OpenSpec changes of the worktree that window works on stand: their artifacts, their task groups, their review rounds and findings, including the changes already archived on that worktree's branch.
 
 ## ADDED Requirements
 
-### Requirement: A change's graph opens as a tab of its window
+### Requirement: A window's changes open in one tab
 
-The panel SHALL show the graph of an active OpenSpec change of the folder of the pane a window works on in a tab of that window titled with the change's name. A window SHALL hold one graph tab per change: opening the graph of a change whose tab is open SHALL show that tab.
+A window SHALL have at most one tab «Cambios», which lists the changes of the worktree of the pane it was opened from. Opening the graph of a change SHALL show that tab, adding it after the window's tabs when it is not open, with that change's row expanded and in view. The window's menu SHALL offer «Cambios de OpenSpec», which opens that tab, when its pane is in a git repository.
 
 #### Scenario: Opening a change's graph
 
 - **GIVEN** window «feat/74-estado» of «Local · shop» open, working on a pane whose folder has the change «show-progress»
 - **WHEN** the owner opens the graph of «show-progress»
-- **THEN** a tab «show-progress» is added after the window's tabs and shows the graph of that change
+- **THEN** a tab «Cambios» is added after the window's tabs, with the row of «show-progress» expanded and showing its graph
 
-#### Scenario: Opening it again
+#### Scenario: Opening the tab of a finished worktree
 
-- **GIVEN** the same window with the tab «show-progress» open and its terminal shown
-- **WHEN** the owner opens the graph of «show-progress» again
-- **THEN** no tab is added and the tab «show-progress» shows
+- **GIVEN** window «feat/80-export» working on a worktree whose only change was archived on its branch, so its header has no «☑» button
+- **WHEN** the owner chooses «Cambios de OpenSpec» in the window's menu
+- **THEN** the tab «Cambios» opens with the archived change's row
 
-#### Scenario: Two changes' graphs
+#### Scenario: Opening another change of the same window
 
-- **GIVEN** the window «shop» with the tab «show-progress» holding that change's graph, and the active change «fix-login» in the same folder
+- **GIVEN** the same window with the tab «Cambios» open, the row of «show-progress» expanded, and the active change «fix-login» in the same folder, its row collapsed
 - **WHEN** the owner opens the graph of «fix-login»
-- **THEN** a tab «fix-login» is added after «show-progress» and shown
+- **THEN** no tab is added, the tab «Cambios» shows, and the row of «fix-login» is expanded and in view
+
+### Requirement: The tab lists the worktree's active and archived changes
+
+The tab SHALL list, as rows, the active changes of the pane's worktree in alphabetical order, then the changes archived on its branch (an archive folder the branch added since it left the branch it was created from, committed or not) from the newest. An archived row SHALL say «Archivado» and its date. The main checkout on its base branch has no archived row. With no row, the tab SHALL say that the worktree has no OpenSpec change.
+
+#### Scenario: A finished worktree
+
+- **GIVEN** the worktree «feature-74-estado», branched from `master`, whose change «show-progress» was archived as `openspec/changes/archive/2026-12-16-show-progress/` on its branch, and which has no active change
+- **WHEN** the owner opens its tab «Cambios»
+- **THEN** it shows the row «show-progress» with «Archivado» and «2026-12-16», whose graph can be expanded
+
+#### Scenario: The main checkout
+
+- **GIVEN** a window working on the main checkout on `master`, which holds the archive of every merged change and no active change
+- **WHEN** its tab «Cambios» shows
+- **THEN** it lists no change and says that the worktree has no OpenSpec change
+
+### Requirement: A change's row expands and collapses its graph
+
+Each row SHALL show the change's name and the facts the list shows for it («7/23 (30 %) · PR #74 · ronda 2/3 · 1 bloqueante»). Tapping a row SHALL expand its graph under it, or collapse it. When the tab opens, only the row of the change it was opened for SHALL be expanded, or the only row when there is one.
+
+#### Scenario: Two changes in the worktree
+
+- **GIVEN** the tab «Cambios» opened for «show-progress», in a worktree that also has «fix-login»
+- **WHEN** the owner taps the row of «fix-login»
+- **THEN** the graph of «fix-login» shows under its row, and the graph of «show-progress» stays expanded
 
 ### Requirement: The graph lays a change out in four lanes
 
-The graph SHALL show four lanes in this order: «Plan», «Implementación», «Revisión» and «Cierre». «Plan» SHALL hold the artifacts. A task group of `tasks.md` SHALL go to «Revisión» when its `ka-step` marker is 6, to «Cierre» when it is 7 to 10 or the group has no number, and to «Implementación» otherwise. «Revisión» SHALL also hold the review rounds and findings. Reading `tasks.md` SHALL take a time in proportion to its length, whatever its lines hold.
+The graph SHALL show four lanes in this order: «Plan», «Implementación», «Revisión» and «Cierre». «Plan» SHALL hold the artifacts. A task group of `tasks.md` SHALL go to «Revisión» when its `ka-step` marker is 6, to «Cierre» when it is 7 to 10 or the group has no number, and to «Implementación» otherwise. «Revisión» SHALL also hold the review rounds, the budget's marks and the findings. Reading `tasks.md` SHALL take a time in proportion to its length, whatever its lines hold.
 
 #### Scenario: The groups of a change
 
@@ -82,25 +108,31 @@ A task group's node SHALL show its number, its title and its ticked checkboxes o
 - **WHEN** its graph shows
 - **THEN** group 2 reads «En curso», and groups 3 and 4 read «Hecho»
 
-### Requirement: The review lane shows each round and its findings
+### Requirement: The review lane shows each round, the budget's marks and every finding
 
-When the change has a `review.json` of version 1 of at most 64 KB, «Revisión» SHALL show a node per round in its order, titled «Antes del PR» for the source `pre-pr` and «Ronda <n>» otherwise, with its source when it is not a pull request review, and the counts of its findings by severity. It SHALL show a node per finding that is not a `NITPICK`, with its id, severity, title and state («Abierto», «Corregido», «Retirado», «Descartado»). Any other `review.json` SHALL add no round or finding.
+With a `review.json` of version 1 of at most 64 KB, «Revisión» SHALL show a node per round in its order («Antes del PR» for `pre-pr`, else «Ronda <n>», with its source when not a pull request review and its findings' counts by severity), a node per budget reset («Presupuesto reiniciado») and extension («Ronda extra») after its round, and a node per finding with its id, severity, title and state («Abierto», «Corregido», «Retirado», «Descartado»). Any other `review.json` SHALL add none.
 
 #### Scenario: A change in its second round
 
-- **GIVEN** a `review.json` of version 1 with a round 1 of source `pre-pr` and a round 2 of source `review-pr`, the finding «R1-01» (REQUIRED, opened in round 1, fixed in round 2), the finding «R2-01» (SUGGESTION, opened in round 2, open) and the finding «R2-02» (NITPICK)
+- **GIVEN** a `review.json` of version 1 with a round 1 of source `pre-pr` and a round 2 of source `review-pr`, the finding «R1-01» (REQUIRED, opened in round 1, fixed in round 2), the finding «R2-01» (SUGGESTION, opened in round 2, open) and the finding «R2-02» (NITPICK, open)
 - **WHEN** the graph shows
-- **THEN** «Revisión» shows «Antes del PR», «Ronda 2», «R1-01» reading «Corregido» and «R2-01» reading «Abierto», and no node for «R2-02»
+- **THEN** «Revisión» shows «Antes del PR», «Ronda 2», «R1-01» reading «Corregido», «R2-01» reading «Abierto» and «R2-02» reading «Detalle» and «Abierto»
+
+#### Scenario: A budget reset
+
+- **GIVEN** a `review.json` of version 1 with rounds 3 and 4 and a reset with `afterRound` 3 and a reason
+- **WHEN** the graph shows
+- **THEN** a node «Presupuesto reiniciado» sits between round 3 and round 4
 
 #### Scenario: A registry of another version
 
 - **GIVEN** a change whose `review.json` has `version` 2
 - **WHEN** its graph shows
-- **THEN** «Revisión» shows the change's step 6 group and no round or finding
+- **THEN** «Revisión» shows the change's step 6 group and no round, mark or finding
 
 ### Requirement: Edges follow the order of the work and of the review
 
-The graph SHALL draw an edge from each task group to the next one in the order of `tasks.md`, from each artifact of «Plan» to the next one and from «Tareas» to the first group, from the group of step 6 to the first round, from each round to the next one, from each round to each finding it opened, and from each fixed finding to the round in which it was marked fixed. An edge whose end has no node SHALL be left out.
+The graph SHALL draw an edge from each task group to the next one in the order of `tasks.md`, from each artifact of «Plan» to the next one and from «Tareas» to the first group, from the group of step 6 to the first round, from each round to the next one through the budget's marks after it, from each round to each finding it opened, and from each fixed finding to the round in which it was marked fixed. An edge whose end has no node SHALL be left out.
 
 #### Scenario: A finding fixed in a later round
 
@@ -130,9 +162,9 @@ Tapping a task group SHALL show, in a details panel of the graph's tab, only tha
 - **WHEN** its group's details show
 - **THEN** `pnpm test` shows as code and «passes» in bold, not as the raw Markdown
 
-### Requirement: Tapping a finding or a round shows its details
+### Requirement: Tapping a finding, a round or a mark shows its details
 
-Tapping a finding SHALL show in the details panel its id, severity, state, title, file and line, and the reason recorded when it was closed, with a button that opens its file of the change's repository at its line. Tapping a round SHALL show its source, its mode, its commit, its date and its findings, each of which shows its own details when tapped. A finding's severity SHALL read «Crítico», «Obligatorio», «Sugerencia» or «Pregunta», in its node and in its details.
+A finding's details SHALL show its id, severity, state, title, file and line, and the reason it was closed with, with a button that opens its file at its line. A round's SHALL show its source, mode, commit and date and, as buttons to their details, the findings it opened, those it found fixed and those still open from earlier rounds. A mark's SHALL show its reason and date. A severity SHALL read «Crítico», «Obligatorio», «Sugerencia», «Pregunta» or «Detalle».
 
 #### Scenario: A finding's details
 
@@ -148,41 +180,47 @@ Tapping a finding SHALL show in the details panel its id, severity, state, title
 
 #### Scenario: A round's details
 
-- **GIVEN** round 2 of source `review-pr`, mode `full`, commit `73ed315`, with the findings «R2-01» (SUGGESTION), «R2-03» (REQUIRED) and «R2-02» (NITPICK)
+- **GIVEN** round 3 of source `review-pr`, mode `incremental`, commit `09a0b6e`, which opened «R3-01» (NITPICK), found fixed «R2-01», and after which «R1-05» (SUGGESTION, opened in round 1) was still open until round 4
 - **WHEN** the owner taps it
-- **THEN** the details panel shows «Ronda 2», its mode, `73ed315`, its date, «R2-01» and «R2-03», and not «R2-02»
+- **THEN** the details panel shows «Ronda 3», its mode, `09a0b6e` and its date, «R3-01» among the findings it opened, «R2-01» among those it found fixed, and «R1-05» among those still open
+
+#### Scenario: A reset's details
+
+- **GIVEN** the node «Presupuesto reiniciado» of a reset whose reason is «The owner asked to fix the README in this pull request»
+- **WHEN** the owner taps it
+- **THEN** the details panel shows that reason and the reset's date
 
 ### Requirement: The details panel stays inside the graph's tab
 
-The details panel SHALL show beside the graph on a wide screen and over its lower part on a phone, follow each new reading of its graph, and close when its node or graph goes. Tapping another node SHALL replace its content. The close button, Escape (with nothing over the tab) and the back button SHALL close it, leaving the graph as it was, before back closes the tab; while the tab is hidden, back SHALL act as without it.
+The details panel SHALL show beside the graphs on a wide screen and over their lower part on a phone, follow each new reading of its change, and close when its node, its change or its row's graph goes. Tapping another node SHALL replace its content. The close button, Escape (with nothing over the tab) and the back button SHALL close it, leaving the graphs as they were, before back closes the tab; while the tab is hidden, back SHALL act as without it.
 
 #### Scenario: Back on a phone
 
-- **GIVEN** the graph of «show-progress» on a phone with the details of group 3 showing
+- **GIVEN** the tab «Cambios» on a phone with the details of group 3 of «show-progress» showing
 - **WHEN** the owner presses the phone's back button
-- **THEN** the details panel closes and the graph tab stays, scrolled and zoomed as it was
+- **THEN** the details panel closes and the tab stays, scrolled and zoomed as it was
 
 #### Scenario: Back from the terminal with the details open
 
-- **GIVEN** the graph of «show-progress» on a phone with the details of group 3 showing, and then the window's terminal shown
+- **GIVEN** the tab «Cambios» on a phone with the details of group 3 showing, and then the window's terminal shown
 - **WHEN** the owner presses the phone's back button twice
-- **THEN** each press does what it does with no graph open, and the graph's tab, shown again, still shows the details of group 3
+- **THEN** each press does what it does with no tab «Cambios» open, and the tab, shown again, still shows the details of group 3
 
-#### Scenario: A parallel change's details stay current
+#### Scenario: The details stay current
 
-- **GIVEN** the graph of «add-export» expanded under its row, with the details of its group 3 at «2/5» showing
-- **WHEN** a task of that group is ticked and the graphs are read again
+- **GIVEN** the details of group 3 of «add-export» at «2/5» showing
+- **WHEN** a task of that group is ticked and the changes are read again
 - **THEN** the node and the details of group 3 both show «3/5» and the new tick
 
 #### Scenario: The details close when their graph goes
 
-- **GIVEN** the details of a node of «add-export», expanded under its row, showing
-- **WHEN** the owner collapses «add-export», or «add-export» is archived
+- **GIVEN** the details of a node of «fix-login» showing
+- **WHEN** the owner collapses the row of «fix-login»
 - **THEN** the details panel closes
 
 #### Scenario: Escape with the settings open
 
-- **GIVEN** the graph of «show-progress» on a computer with the details of group 3 showing, and «Ajustes» opened over it
+- **GIVEN** the tab «Cambios» on a computer with the details of group 3 showing, and «Ajustes» opened over it
 - **WHEN** the owner presses Escape
 - **THEN** «Ajustes» closes and the details of group 3 still show
 
@@ -208,7 +246,7 @@ Every node SHALL be reachable with Tab, pressable with Enter and Space, and carr
 
 ### Requirement: The graph scrolls and zooms with buttons
 
-The graph SHALL scroll in both directions when it does not fit the tab and keep each lane's name in view while it scrolls sideways. Buttons SHALL zoom out, zoom in and fit the whole graph to the tab's width, between 25 % and 200 %, with the zoom shown as a percentage; a graph wider than the tab at 25 % SHALL fit at 25 % and scroll sideways. The zoom SHALL last while the tab is open. The graph SHALL open scrolled to the group «En curso», or to its last node when no group is.
+A graph SHALL scroll both ways when it does not fit, each lane's name whole and in view while it scrolls sideways. Buttons SHALL zoom out, zoom in, set 100 % and fit the graph to the width, from 25 % to 200 %, showing the zoom; a graph wider than the tab at 25 % SHALL fit at 25 % and scroll sideways. The zoom SHALL last while the tab is open. A graph SHALL open scrolled to its group «En curso», else to its last node.
 
 #### Scenario: Fitting a wide graph on a computer
 
@@ -222,15 +260,27 @@ The graph SHALL scroll in both directions when it does not fit the tab and keep 
 - **WHEN** the owner presses «Ajustar»
 - **THEN** the zoom shows 25 % and the graph's start shows, the rest reachable by scrolling sideways
 
+#### Scenario: Back to 100 %
+
+- **GIVEN** a graph zoomed to 40 %
+- **WHEN** the owner presses «100 %»
+- **THEN** the zoom shows 100 %
+
+#### Scenario: Lane names at a small zoom
+
+- **GIVEN** a graph at 25 % whose lane «Implementación» holds one row of groups
+- **WHEN** the owner scrolls it sideways
+- **THEN** «Implementación» shows whole, with no «…», at the left of its lane
+
 #### Scenario: Opening a change half done
 
 - **GIVEN** a change whose ninth group is «En curso»
 - **WHEN** the owner opens its graph
 - **THEN** the ninth group's node shows in the graph's visible part
 
-### Requirement: A pinch zooms the graph around the fingers
+### Requirement: The wheel and a pinch zoom, a drag pans
 
-On a touch screen, a two-finger pinch on the graph SHALL zoom it, keeping the point between the fingers in place, within the limits of the buttons, without zooming the page. On a computer, a trackpad pinch, or the wheel with Ctrl held, SHALL do the same around the pointer. One finger, and the wheel alone, SHALL scroll the graph.
+The mouse wheel, a trackpad's two-finger scroll or pinch, and a two-finger pinch on a touch screen SHALL zoom the graph around the pointer or the fingers, within the buttons' limits, without zooming the page or scrolling it. Dragging the graph with the mouse button held SHALL pan it, and a drag SHALL NOT tap the node it started on. One finger on a touch screen SHALL scroll it.
 
 #### Scenario: Pinching on a phone
 
@@ -238,11 +288,17 @@ On a touch screen, a two-finger pinch on the graph SHALL zoom it, keeping the po
 - **WHEN** the owner spreads two fingers on the graph
 - **THEN** the graph zooms in, group 3 stays between the fingers, the zoom's percentage follows, and the page itself does not zoom
 
-#### Scenario: Zooming with Ctrl and the wheel
+#### Scenario: Zooming with the wheel
 
 - **GIVEN** the graph at 100 % on a computer, the pointer over round 2
-- **WHEN** the owner turns the wheel back with Ctrl held
-- **THEN** the graph zooms in around round 2 and the browser's own zoom does not change
+- **WHEN** the owner turns the wheel back, with no key held
+- **THEN** the graph zooms in around round 2, and neither the page nor the browser's zoom changes
+
+#### Scenario: Panning with the mouse
+
+- **GIVEN** the graph at 150 % on a computer
+- **WHEN** the owner presses the mouse button on group 3 and drags to the left
+- **THEN** the graph scrolls to the right with the pointer, and the details of group 3 do not open
 
 #### Scenario: Scrolling with one finger
 
@@ -250,9 +306,9 @@ On a touch screen, a two-finger pinch on the graph SHALL zoom it, keeping the po
 - **WHEN** the owner drags one finger sideways
 - **THEN** the graph scrolls sideways and its zoom stays at 150 %
 
-### Requirement: The graph stays current while it shows
+### Requirement: The tab stays current while it shows
 
-While a graph tab shows and the page is visible, the panel SHALL read the graph again every 15 seconds and as soon as the progress or review state the hub reports for that change changes. A failed reading SHALL keep the last graph and say that it could not be read. When the change is no longer active (archived or removed), the tab SHALL say so instead of the graph.
+While the tab shows and the page is visible, the panel SHALL read the changes again every 15 seconds and as soon as the progress or review state the hub reports for the pane changes. A failed reading SHALL keep the last rows and say that they could not be read. A change archived on the branch SHALL stay, as archived; a change neither active nor archived on the branch SHALL leave the list.
 
 #### Scenario: Claude ticks a task
 
@@ -262,44 +318,6 @@ While a graph tab shows and the page is visible, the panel SHALL read the graph 
 
 #### Scenario: The change is archived
 
-- **GIVEN** the graph of «show-progress» open
-- **WHEN** the change is archived and its folder leaves `openspec/changes/`
-- **THEN** the tab says that «show-progress» is no longer an active change
-
-### Requirement: The other worktrees and changes show as collapsed lanes
-
-Under the graph, the panel SHALL list as collapsed rows the repository's other worktrees, its main checkout among them, and the other active changes of the window's own worktree. A worktree's row SHALL show its name, its branch, each active change with the list's facts for it, or that it has none, and the windows working in it with their state: a window shows only in the row of the innermost worktree holding its pane's folder.
-
-#### Scenario: Two worktrees in parallel
-
-- **GIVEN** the graph of «show-progress» in the worktree «feature-74-estado» of «shop», whose repository also has the main checkout on `master` with no active change and the worktree «feature-80-export» on `feature/80-export` with the change «add-export» at 3 of 10 tasks and pull request 81, in which window «feat/80-export» of «Local · shop» works and has finished
-- **WHEN** the graph shows
-- **THEN** a row «shop · master» says it has no active change, and a row «feature-80-export · feature/80-export» shows «add-export», «3/10 (30 %) · PR #81» and the window «feat/80-export» as finished
-
-#### Scenario: A worktree inside the main checkout
-
-- **GIVEN** the graph of «add-export» in the worktree «feature-80-export», whose repository's main checkout is «/srv/shop» and has the linked worktree «/srv/shop/.claude/worktrees/fix» in which window «fix» works
-- **WHEN** the graph shows
-- **THEN** the window «fix» shows in the row of «fix» and not in the row of «shop»
-
-#### Scenario: Another change of the same worktree
-
-- **GIVEN** the graph of «show-progress» in a worktree that also has the active change «fix-login»
-- **WHEN** the graph shows
-- **THEN** a row of that worktree lists «fix-login» with its facts
-
-### Requirement: A collapsed lane opens its window or expands its graph
-
-Tapping a window of a collapsed row SHALL open that window. Tapping a change of a collapsed row SHALL expand that change's graph in place, read from its worktree, whose nodes show their details and open their files as in the window's own change; tapping it again SHALL collapse it. A worktree that is no longer one of the repository's SHALL show an error and nothing else.
-
-#### Scenario: Expanding a parallel change
-
-- **GIVEN** the graph of «show-progress» with the collapsed row of «feature-80-export» listing «add-export»
-- **WHEN** the owner taps «add-export»
-- **THEN** the graph of «add-export» shows under that row, and tapping its group 3 shows the tasks of that group of «add-export» in the worktree «feature-80-export»
-
-#### Scenario: Going to the window of a parallel worktree
-
-- **GIVEN** the same row showing the window «feat/80-export»
-- **WHEN** the owner taps that window
-- **THEN** the panel opens window «feat/80-export»
+- **GIVEN** the tab «Cambios» with the graph of «show-progress» expanded, in a worktree branched from `master`
+- **WHEN** the change is archived on the branch
+- **THEN** its row says «Archivado» with the date and its graph stays expanded

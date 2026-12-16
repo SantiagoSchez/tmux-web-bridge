@@ -9,6 +9,11 @@
         "reason": "The owner asked, on the follow-up R1-05, to fix the README in this pull request and bring the rest of it up to date with the code",
         "at": "2026-12-16T16:53:29.578Z",
         "afterRound": 3
+      },
+      {
+        "reason": "The owner's review changed the scope: one «Cambios» tab per window with only the session's worktree (active changes and those archived on its branch), no other worktrees, every finding and the budget's resets in the review lane, lane names whole, a 100 % button, the wheel zooms and a mouse drag pans",
+        "at": "2026-12-16T17:23:22.430Z",
+        "afterRound": 5
       }
     ]
   },
@@ -355,21 +360,21 @@
       "followUp": null
     },
     {
+      "line": 1481,
+      "category": "artifacts",
+      "triage": null,
       "id": "R5-01",
       "severity": "NITPICK",
       "path": "docs/FEATURES.md",
       "symbol": null,
-      "line": 1481,
       "title": "The catalogue compares the long heading with the same number of short lines, while the requirement and its test compare with a tasks.md of the same length",
       "origin": "introduced",
-      "category": "artifacts",
       "round": 5,
       "sha": "10482b8fd79091f4d90e8eb1a12608083972d7b8",
       "state": "open",
       "fixedIn": null,
       "reopened": 0,
       "reason": null,
-      "triage": null,
       "route": null,
       "followUp": null
     }
