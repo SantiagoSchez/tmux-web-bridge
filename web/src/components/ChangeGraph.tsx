@@ -53,13 +53,16 @@ function roundCounts(counts: Record<string, number>): string {
 type RoundNode = Extract<ChangeGraphNode, { kind: 'round' }>;
 const roundTitle = (n: RoundNode) => (n.source === 'pre-pr' ? 'Antes del PR' : `Ronda ${n.n}`);
 const findingState = (s: string) => FINDING_STATE[s] ?? s;
+const SEVERITY: Record<string, string> = { CRITICAL: 'Crítico', REQUIRED: 'Obligatorio', SUGGESTION: 'Sugerencia', QUESTION: 'Pregunta' };
+/** A finding's severity as the panel writes it; one the harness adds later shows as recorded. */
+const severity = (s: string) => SEVERITY[s] ?? s;
 
 /** What a node says of itself to a screen reader: its title and its state. */
 function nodeLabel(n: ChangeGraphNode): string {
   if (n.kind === 'artifact') return `${ARTIFACT_NAME[n.artifact]}: ${ARTIFACT_STATE[n.state]}${n.count ? `, ${n.count} ${n.count === 1 ? 'capacidad' : 'capacidades'}` : ''}`;
   if (n.kind === 'group') return `${n.number ? `${n.number}. ` : ''}${n.title}: ${GROUP_STATE[n.state]}${n.total ? `, ${n.done} de ${n.total} tareas` : ''}`;
   if (n.kind === 'round') return `${roundTitle(n)}: ${roundCounts(n.counts)}`;
-  return `${n.findingId}, ${n.severity}: ${n.title}. ${findingState(n.state)}`;
+  return `${n.findingId}, ${severity(n.severity)}: ${n.title}. ${findingState(n.state)}`;
 }
 
 /** The state class of a node, for its colour; its words say it too. */
@@ -73,6 +76,8 @@ function tone(n: ChangeGraphNode): string {
 /** The node picked, with the change it belongs to: the window's own or one of a collapsed lane. */
 interface Pick {
   node: ChangeGraphNode;
+  /** Which graph it is of: `own`, the tab's change, or `<worktree>#<change>` of an expanded row. */
+  key: string;
   graph: ChangeGraph;
   /** The worktree the change is in, and its folder. */
   root: string;
@@ -148,11 +153,21 @@ export function ChangeGraphView({ tabKey, tab, name }: { tabKey: string; tab: Ta
     if (shown) load();
   }, [progress, shown, load]);
 
-  // The node picked follows the graph read again, or goes when it is gone.
+  /**
+   * A new reading of a graph (null: it failed, or its row collapsed): the node picked in it shows as read
+   * again, or closes when it, its change or its graph is gone.
+   */
+  const follow = useCallback((key: string, r: ChangeGraphResult | null) => {
+    setPick((p) => {
+      if (!p || p.key !== key) return p;
+      if (!r || r.state !== 'active') return null;
+      const node = r.graph.nodes.find((n) => n.id === p.node.id);
+      return node ? { ...p, node, graph: r.graph, root: r.root, path: r.path } : null;
+    });
+  }, []);
+  // A failed reading of the tab's own graph keeps it, and its details with it.
   useEffect(() => {
-    if (!pick || !result || result.state !== 'active' || pick.path !== result.path) return;
-    const node = result.graph.nodes.find((n) => n.id === pick.node.id);
-    setPick(node ? { ...pick, node, graph: result.graph } : null);
+    if (result) follow('own', result);
   }, [result]);
 
   // The details are a layer of the back button over this tab, and Escape closes them.
@@ -203,12 +218,12 @@ export function ChangeGraphView({ tabKey, tab, name }: { tabKey: string; tab: Ta
               label={`Grafo de ${name}`}
               zoom={zoom}
               onZoom={setZoom}
-              picked={pick?.path === result.path ? pick.node.id : null}
-              onPick={(node) => act(node, { graph: result.graph, root: result.root, path: result.path })}
+              picked={pick?.key === 'own' ? pick.node.id : null}
+              onPick={(node) => act(node, { key: 'own', graph: result.graph, root: result.root, path: result.path })}
               height="min(var(--cg-h), 68cqh)"
             />
           )}
-          {result && <OtherLanes result={result} name={name} origin={origin} tick={tick} pick={pick} onPick={act} />}
+          {result && <OtherLanes result={result} name={name} origin={origin} tick={tick} pick={pick} onPick={act} onResult={follow} />}
         </div>
         {pick && <Details pick={pick} origin={origin} onClose={() => setPick(null)} onPick={(node) => act(node, pick)} />}
       </div>
@@ -462,7 +477,7 @@ function NodeBody({ node: n }: { node: ChangeGraphNode }) {
     <>
       <span class="cg-node-top">
         <span class="cg-node-kind">
-          {n.findingId} · {n.severity}
+          {n.findingId} · {severity(n.severity)}
         </span>
         <span class="cg-chip">{findingState(n.state)}</span>
       </span>
@@ -492,7 +507,7 @@ function Details({ pick, origin, onClose, onPick }: { pick: Pick; origin: FileOr
     body = (
       <>
         <p class="cg-facts">
-          <span class="cg-chip">{n.severity}</span>
+          <span class="cg-chip">{severity(n.severity)}</span>
           <span class={`cg-chip tone-${tone(n)}`}>{findingState(n.state)}</span>
         </p>
         <p class="cg-finding-title">{n.title}</p>
@@ -575,7 +590,7 @@ function Details({ pick, origin, onClose, onPick }: { pick: Pick; origin: FileOr
               <li key={f.id}>
                 <button type="button" class="cg-finding" onClick={() => onPick(f)}>
                   <span class="cg-node-kind">
-                    {f.findingId} · {f.severity} · {findingState(f.state)}
+                    {f.findingId} · {severity(f.severity)} · {findingState(f.state)}
                   </span>
                   <span>{f.title}</span>
                 </button>
@@ -607,6 +622,7 @@ function OtherLanes(props: {
   tick: number;
   pick: Pick | null;
   onPick: (node: ChangeGraphNode, ctx: Omit<Pick, 'node'>) => void;
+  onResult: (key: string, r: ChangeGraphResult | null) => void;
 }) {
   const { result, name, origin } = props;
   const [open, setOpen] = useState<Set<string>>(new Set());
@@ -647,7 +663,7 @@ function OtherLanes(props: {
                       <span>☑ {c.name}</span>
                       {facts.length > 0 && <span class="dim">{facts.join(' · ')}</span>}
                     </button>
-                    {expanded && <NestedGraph origin={origin} worktree={wt.path} change={c.name} tick={props.tick} pick={props.pick} onPick={props.onPick} />}
+                    {expanded && <NestedGraph origin={origin} worktree={wt.path} change={c.name} tick={props.tick} pick={props.pick} onPick={props.onPick} onResult={props.onResult} />}
                   </div>
                 );
               })
@@ -670,8 +686,19 @@ function OtherLanes(props: {
 }
 
 /** The graph of a change of a collapsed lane, read from its worktree when expanded and with each reading of the tab. */
-function NestedGraph(props: { origin: FileOrigin; worktree: string; change: string; tick: number; pick: Pick | null; onPick: (node: ChangeGraphNode, ctx: Omit<Pick, 'node'>) => void }) {
-  const { origin, worktree, change } = props;
+function NestedGraph(props: {
+  origin: FileOrigin;
+  worktree: string;
+  change: string;
+  tick: number;
+  pick: Pick | null;
+  onPick: (node: ChangeGraphNode, ctx: Omit<Pick, 'node'>) => void;
+  /** Each reading, null when it failed and when the row collapses, so the details picked in it follow. */
+  onResult: (key: string, r: ChangeGraphResult | null) => void;
+}) {
+  const { origin, worktree, change, onResult } = props;
+  const key = `${worktree}#${change}`;
+  useEffect(() => () => onResult(key, null), [key]);
   const [result, setResult] = useState<ChangeGraphResult | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [zoom, setZoom] = useState(0.75);
@@ -682,12 +709,14 @@ function NestedGraph(props: { origin: FileOrigin; worktree: string; change: stri
         if (!alive) return;
         setResult(r);
         setError(null);
+        onResult(key, r);
       },
       // A worktree no longer of the repository, or a failed reading: the error alone, never an old graph.
       (err: Error) => {
         if (!alive) return;
         setResult(null);
         setError(err.message);
+        onResult(key, null);
       },
     );
     return () => {
@@ -697,7 +726,7 @@ function NestedGraph(props: { origin: FileOrigin; worktree: string; change: stri
   if (error) return <p class="cg-error">{error}</p>;
   if (!result) return <p class="dim pad">Leyendo el cambio…</p>;
   if (result.state === 'gone') return <p class="cg-gone">«{change}» ya no es un cambio activo.</p>;
-  const ctx = { graph: result.graph, root: result.root, path: result.path };
+  const ctx = { key, graph: result.graph, root: result.root, path: result.path };
   return (
     <div class="cg-nested">
       <GraphCanvas
@@ -705,7 +734,7 @@ function NestedGraph(props: { origin: FileOrigin; worktree: string; change: stri
         label={`Grafo de ${change}`}
         zoom={zoom}
         onZoom={setZoom}
-        picked={props.pick?.path === result.path ? props.pick.node.id : null}
+        picked={props.pick?.key === key ? props.pick.node.id : null}
         onPick={(node) => props.onPick(node, ctx)}
         height="min(var(--cg-h), 360px)"
       />

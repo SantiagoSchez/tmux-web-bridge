@@ -57,6 +57,15 @@
   - Checked 2026-12-16 against the isolated hub, in headless Chrome as an iPhone 14 and at 1400×900, entering the window from the list: with the details of a group open and the terminal shown, two presses of back did what they do with the details closed (the list, then the window) and the page kept responding; the graph's tab, shown again, still had the details open, counted again as a layer, and back closed them, leaving the graph; with «Ajustes» over the details, Escape closed «Ajustes» and the details stayed, and a second Escape closed them; the explorer's preview, opened from «Specs», still closed with back.
 - [x] 3d.5 Commit the group with `/ka:commit` once `pnpm --filter server test`, `pnpm --filter server typecheck` and `pnpm --filter web typecheck` pass.
 
+## 3e. Fixes of the pull request's first review
+
+- [x] 3e.1 Key the node picked by its graph, and have an expanded row report each reading (`onResult`) and its collapse, so the details follow a new reading and close when their node, their graph or the change goes (R2-01, design D8).
+- [x] 3e.2 Write a finding's severity in Spanish in its node, its accessible name and its details («Crítico», «Obligatorio», «Sugerencia», «Pregunta») (R2-03).
+- [x] 3e.3 Check the harness configuration in `changeGraphScript` through `CONFIG_FILE` of `harness-config.ts` (R2-02, design D2); verify the script tests still pass.
+- [x] 3e.4 Check by hand against the isolated hub: the details of a group of an expanded row, then a task of it ticked; the row collapsed with its details open; the change of the row archived; a finding's severity in Spanish. Note the result under this task.
+  - Checked 2026-12-16 against the isolated hub at 1400×900: the details of group 3 of «add-export», expanded under its row, went from «1 de 2» to «Hecho, 2 de 2» with the second box ticked 12 s after the task was ticked, as the node did; collapsing the row closed its details; archiving «add-export» removed its row and closed its details 6 s later; a finding reads «R1-01 · Obligatorio» in its node, its accessible name and its details.
+- [x] 3e.5 Commit the group with `/ka:commit` once `pnpm --filter server test`, `pnpm --filter server typecheck` and `pnpm --filter web typecheck` pass.
+
 ## 4. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
 

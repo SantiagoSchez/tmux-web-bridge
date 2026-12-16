@@ -132,13 +132,13 @@ Tapping a task group SHALL show, in a details panel of the graph's tab, only tha
 
 ### Requirement: Tapping a finding or a round shows its details
 
-Tapping a finding SHALL show in the details panel its id, severity, state, title, file and line, and the reason recorded when it was closed, with a button that opens its file of the change's repository at its line. Tapping a round SHALL show its source, its mode, its commit, its date and its findings, each of which shows its own details when tapped.
+Tapping a finding SHALL show in the details panel its id, severity, state, title, file and line, and the reason recorded when it was closed, with a button that opens its file of the change's repository at its line. Tapping a round SHALL show its source, its mode, its commit, its date and its findings, each of which shows its own details when tapped. A finding's severity SHALL read «Crítico», «Obligatorio», «Sugerencia» or «Pregunta», in its node and in its details.
 
 #### Scenario: A finding's details
 
 - **GIVEN** the finding «R1-02» (REQUIRED, fixed in round 2) of `web/src/components/Tree.tsx`, line 370, with a reason recorded
 - **WHEN** the owner taps it
-- **THEN** the details panel shows «R1-02», «REQUIRED», «Corregido», its title, `web/src/components/Tree.tsx:370` and the reason
+- **THEN** the details panel shows «R1-02», «Obligatorio», «Corregido», its title, `web/src/components/Tree.tsx:370` and the reason
 
 #### Scenario: Opening a finding's file
 
@@ -154,7 +154,7 @@ Tapping a finding SHALL show in the details panel its id, severity, state, title
 
 ### Requirement: The details panel stays inside the graph's tab
 
-The details panel SHALL show beside the graph on a wide screen and over the lower part of the graph on a phone. Tapping another node SHALL replace its content. Its close button, Escape and the phone's back button SHALL close it and leave the graph where it was, before the back button closes the tab. Escape SHALL close it only with nothing over the graph's tab. While its tab is hidden, the back button SHALL act as without it.
+The details panel SHALL show beside the graph on a wide screen and over its lower part on a phone, follow each new reading of their graph, and close when their node or graph goes. Tapping another node SHALL replace them. The close button, Escape (with nothing over the tab) and the back button SHALL close them, leaving the graph as it was, before back closes the tab; while the tab is hidden, back SHALL act as without them.
 
 #### Scenario: Back on a phone
 
@@ -167,6 +167,18 @@ The details panel SHALL show beside the graph on a wide screen and over the lowe
 - **GIVEN** the graph of «show-progress» on a phone with the details of group 3 showing, and then the window's terminal shown
 - **WHEN** the owner presses the phone's back button twice
 - **THEN** each press does what it does with no graph open, and the graph's tab, shown again, still shows the details of group 3
+
+#### Scenario: A parallel change's details stay current
+
+- **GIVEN** the graph of «add-export» expanded under its row, with the details of its group 3 at «2/5» showing
+- **WHEN** a task of that group is ticked and the graphs are read again
+- **THEN** the node and the details of group 3 both show «3/5» and the new tick
+
+#### Scenario: The details close when their graph goes
+
+- **GIVEN** the details of a node of «add-export», expanded under its row, showing
+- **WHEN** the owner collapses «add-export», or «add-export» is archived
+- **THEN** the details panel closes
 
 #### Scenario: Escape with the settings open
 

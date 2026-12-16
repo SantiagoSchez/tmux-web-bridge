@@ -8,6 +8,7 @@ import type { ChangeGraphResult, WorktreeChanges } from '../../shared/types.js';
 import { parseWorktrees } from './actions.js';
 import { CHANGES_SCRIPT, MAX_REVIEW, parseChanges } from './change-progress.js';
 import { shPath, shQuote } from './exec.js';
+import { CONFIG_FILE } from './harness-config.js';
 
 /** At most this much of a tasks.md is read: a bigger one shows its first groups. */
 export const MAX_TASKS = 262_144;
@@ -40,7 +41,8 @@ export function changeGraphScript(cwd: string, change: string, worktree?: string
     `if [ -n "$want" ]; then root=$(git worktree list --porcelain | sed -n 's/^worktree //p' | while IFS= read -r w; do [ "$w" = "$want" ] && printf '%s' "$w"; done); ` +
     `[ -n "$root" ] || { printf 'E\\tworktree\\n'; exit 0; }; fi; ` +
     `d="$root/openspec/changes/"${shQuote(change)}; ` +
-    `if [ ! -f "$root/.claude/ka.json" ] || [ ! -d "$d" ]; then printf 'G\\t%s\\n' "$root"; exit 0; fi; ` +
+    // The list's own check of the harness configuration (CHANGES_SCRIPT), so both agree on what is active.
+    `top=$root; ${CONFIG_FILE}if [ ! -f "$f" ] || [ ! -d "$d" ]; then printf 'G\\t%s\\n' "$root"; exit 0; fi; ` +
     `fl=; [ -f "$d/proposal.md" ] && fl=p; [ -f "$d/design.md" ] && fl="\${fl}d"; [ -f "$d/tasks.md" ] && fl="\${fl}t"; ` +
     `grep -qE '^[[:space:]]*skip_specs:[[:space:]]*true[[:space:]]*$' "$d/.openspec.yaml" 2>/dev/null && fl="\${fl}k"; ` +
     `n=0; for s in "$d"/specs/*/spec.md; do [ -f "$s" ] && n=$((n + 1)); done; ` +
