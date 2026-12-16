@@ -1,0 +1,93 @@
+# Tasks
+
+## 1. Create the branch
+<!-- ka-step: 1 -->
+
+- [x] 1.1 Create `feature/208-vista-de-grafo-de-un-cambio-openspec-en-la-ventana` from `master` in its own worktree with `/ka:git-worktree create`; verify `git branch --show-current` prints it.
+
+## 2. Review the existing tests
+<!-- ka-step: 2 -->
+
+- [x] 2.1 Read the tests of every module the change touches against the spec deltas and the design, and write one line per module under this task: «tests up to date» or «tests updated/added in this change». Expected: `server/src/change-progress.test.ts` (`CHANGES_SCRIPT` and `parseChanges`, reused unchanged), `server/src/actions.test.ts` (`parseWorktrees`, reused), `server/src/window-tabs.test.ts` (`shared/window-tabs.ts`, unchanged), and `web/src/windowTabs.ts`, `web/src/components/WindowTabs.tsx`, `web/src/components/WindowView.tsx` (no test, the layer has no runner; checked by hand in 3c).
+  - `server/src/change-progress.test.ts` (`reviewState`, `changeLine`): tests up to date.
+  - `server/src/git.test.ts` (`CHANGES_SCRIPT` and `parseChanges`, run for real through `gitScript`): tests up to date.
+  - `server/src/actions.test.ts` (`parseWorktrees`, through `listWorktrees`): tests up to date.
+  - `server/src/window-tabs.test.ts` (`shared/window-tabs.ts`): tests up to date.
+  - `server/src/change-graph.test.ts`: tests added in this change (3, 3b).
+  - `web/src/windowTabs.ts`, `web/src/components/WindowTabs.tsx`, `web/src/components/WindowView.tsx`, `web/src/backButton.ts`, `web/src/components/Explorer.tsx`: no test, the layer has no runner; checked by hand in 3c.
+
+## 3. The graph model in shared
+
+- [x] 3.1 Write the failing tests of `parseTaskGroups` in `server/src/change-graph.test.ts` (design D3): numbered headings with and without `ka-step` markers, a lettered group (`3b`), a heading without a number with and without checkboxes, checkboxes at any indentation and with `X`, text before the first heading, each group's line number, and each group's section text without its marker line and with its notes. Verify they fail for the missing module.
+- [x] 3.2 Write the failing tests of `buildChangeGraph`, one per scenario of the requirements «The graph lays a change out in four lanes», «The plan lane shows each artifact present or missing», «Each task group shows its state and its progress», «The review lane shows each round and its findings» and «Edges follow the order of the work and of the review» of the `change-graph` delta, plus each round's source, mode, short commit and date and each finding's path, line and reason, and a `review.json` with malformed fields (a finding without `round`, a round without `n`). Verify they fail.
+- [x] 3.3 Write the failing tests of `layoutGraph` (every edge goes to a later column; nodes of one lane and column stack; lanes keep their order and take the height of their tallest column) and of `windowsInFolder` (a pane in the folder, a pane under it, a pane in a sibling folder whose name starts the same, a window with two panes listed once). Verify they fail.
+- [x] 3.4 Add the types `ChangeGraph`, `ChangeGraphNode`, `ChangeGraphEdge`, `ChangeGraphResult` and `WorktreeChanges` to `shared/types.ts`, and implement `shared/change-graph.ts`; verify `pnpm --filter server test` passes and see each new test fail when its clause is broken.
+- [ ] 3.5 Commit the group with `/ka:commit`, with the change's OpenSpec artifacts, once `pnpm --filter server test` and `pnpm --filter server typecheck` pass.
+
+## 3b. The route and its script
+
+- [ ] 3b.1 Write the failing tests of `changeGraphScript` and `parseChangeGraph` in `server/src/change-graph.test.ts`, running the script with `/bin/sh` against a temporary `HOME` with real git repositories (an explicit `{ PATH, HOME }` environment, as `git.test.ts` does), design D2: a main checkout and two linked worktrees with `.claude/ka.json`, each with its changes; the asked change read from the pane's worktree with its artifacts, `tasks.md` and `review.json`; the same change read through `worktree=<another worktree>`; a `worktree` that is not one of the repository's (`E`); a change folder that does not exist and a repository without `.claude/ka.json` (`G`); a `skip_specs: true` `.openspec.yaml`; a `review.json` over `MAX_REVIEW`; a worktree path with a quote in it. Verify they fail.
+- [ ] 3b.2 Implement `server/src/change-graph.ts` (reusing `CHANGES_SCRIPT`, `parseChanges` and `parseWorktrees`; every value quoted with `shQuote`/`shPath`), and the route `GET /api/openspec/change` in `server/src/index.ts` under the git section: host checked, `change` against `^[A-Za-z0-9][A-Za-z0-9._-]*$` and not `archive` (400 otherwise), the pane folder from `paneFolders`, errors through `fileError`. Verify `pnpm --filter server test` passes and see each new test fail when its clause is broken.
+- [ ] 3b.3 Boot smoke test: start an isolated hub (its own `TMUX_TMPDIR`, a `tmux` wrapper running `-f /dev/null` with `TMUX` and `TMUX_PANE` unset, as the testing standards say), wait for its ready log line, call `GET /api/openspec/change` on a pane of a throwaway repository with a change and check the result, then stop it. Note the result under this task.
+- [ ] 3b.4 Commit the group with `/ka:commit` once `pnpm --filter server test` and `pnpm --filter server typecheck` pass.
+
+## 3c. The tab and the graph view
+
+- [ ] 3c.1 Rename `explorerPreviews`, `ExplorerPreview` and `closeExplorerPreview` of `web/src/windowTabs.ts` to `previewLayers`, `PreviewLayer` and `closePreviewLayer`, updating every user (`git grep -n "xplorerPreview"` in `web` and `docs`), with no alias (design D8). Verify `pnpm --filter web typecheck` passes and the grep finds nothing.
+- [ ] 3c.2 Add the `FileScreen` kind `change` to `web/src/windowTabs.ts` (`holds` by name) and its name, icon and panel to `web/src/components/WindowTabs.tsx` (design D5); audit every consumer of `FileScreen` and `Tab['screen']` (`git grep -n "screen.kind\|FileScreen"` in `web`) and note under this task that each handles the new kind or needs nothing. Verify `pnpm --filter web typecheck` passes.
+- [ ] 3c.3 Implement `web/src/components/ChangeGraph.tsx` (`openChange`, the graph body, the zoom buttons, the sticky lane names, the keyboard focus scrolled into view, the rows of the other worktrees and changes with their windows and the expandable nested graph) and its styles in `web/src/styles.css`, from `:root` custom properties only (design D4, D6, D7). Verify `pnpm --filter web typecheck` passes.
+- [ ] 3c.4 Add the details panel (design D8): a group's section rendered with `Markdown`, a finding's facts with its button to open the file at its line, a round's facts with its findings, an artifact opened with `openFile` or `openExplorer`; beside the graph from 720 px and over its lower half below; closed by ×, Escape and the back button through `previewLayers` with the tab as owner. Verify `pnpm --filter web typecheck` passes.
+- [ ] 3c.5 Add `@use-gesture/vanilla` to `web` with `pnpm --filter web add @use-gesture/vanilla`, import it dynamically in the graph view, and implement the pinch (design D9): `touch-action: pan-x pan-y` on the scroll container, the zoom clamped to 25 %–200 % and the scroll moved so the pinch's origin stays in place. Verify `pnpm --filter web typecheck` passes and `pnpm --filter web build` puts the library in a chunk apart from the entry one.
+- [ ] 3c.6 Make the header's change buttons of `web/src/components/WindowView.tsx` call `openChange` instead of `openFile`. Verify `pnpm --filter web typecheck` passes.
+- [ ] 3c.7 Check by hand in a browser against an isolated hub (its own `TMUX_TMPDIR`, a tmux with `-f /dev/null`, every call with `-S <socket>`), wide and phone-sized, on a throwaway repository with `.claude/ka.json`, two worktrees and changes in each: every scenario of the `change-graph` and `change-progress` deltas, the keyboard on the nodes, the back button with the details panel open and from a file opened from it, the pinch with Chrome's touch emulation and Ctrl+wheel on a wide viewport, the explorer's preview still closing with the back button after the rename, and the graph updating after ticking a task in the change's `tasks.md`. Note the result under this task, and add the pinch on a real iPhone and Android phone and on a Mac trackpad to what the owner checks in step 9. Note the result under this task.
+- [ ] 3c.8 Commit the group with `/ka:commit` once `pnpm --filter server test`, `pnpm --filter server typecheck` and `pnpm --filter web typecheck` pass.
+
+## 4. Run tests, typecheck and lint
+<!-- ka-step: 4 -->
+
+- [ ] 4.1 Run `pnpm --filter server test`, `pnpm --filter server typecheck` and `pnpm --filter web typecheck`; verify they pass.
+- [ ] 4.2 Run `ka features-check`, `ka docs-check` and `pnpm boundaries`; verify they pass, and report any that `ka scope` says does not apply.
+
+## 5. Documentation and changelog
+<!-- ka-step: 5 -->
+
+- [ ] 5.1 Run `/ka:update-docs`: the new route and its result type, the new dependency `@use-gesture/vanilla` in the web standards' Stack, the renamed `previewLayers` in the web standards' explorer convention, the server standards' sentence that a tab's on-demand reading of a folder is a route like `/api/git/stat` (design D1), and `change-graph.ts` in the web standards' list of `shared/` modules tested from `server`.
+- [ ] 5.2 Add the changelog entry with `/ka:changelog` (a flow visible to the owner and a new API route), referring to Issue #208.
+- [ ] 5.3 Commit the group with `/ka:commit` once `ka docs-check` passes.
+
+## 6. Review loop
+<!-- ka-step: 6 -->
+
+- [ ] 6.1 Run `/opsx:verify` and fix what it reports through the artifacts.
+- [ ] 6.2 Run `/ka:adversarial-review change-graph-view`: it applies because the change has a spec delta. Record it with `ka review-rounds record <file> --source pre-pr`, triage its suggestions with `ka-evaluator` and `ka review-rounds triage`, ask its QUESTION findings, and fix its blockers and the suggestions routed to `fix` through the artifacts, `/opsx:apply`, `/opsx:verify` and `/ka:commit`.
+- [ ] 6.3 Open the pull request with `/ka:commit --pr`.
+- [ ] 6.4 Run `/ka:review-pr` in rounds as the bounded review loop says, triaging each round's suggestions, until `ka review-rounds gate` passes and the suggestions routed to `follow-up` have been offered.
+
+## 7. Feature catalogue
+<!-- ka-step: 7 -->
+
+- [ ] 7.1 Run `/ka:update-features change-graph-view`: the sections of the requirements of `change-graph`, and that of the modified requirement of `change-progress`.
+- [ ] 7.2 Run `ka features-check --strict`; verify the exit code is 0.
+- [ ] 7.3 Commit it with `/ka:commit`.
+
+## 8. E2E pipeline
+<!-- ka-step: 8 -->
+
+- [ ] 8.1 The project has no E2E suite; this step does not apply.
+
+## 9. Human review
+<!-- ka-step: 9 -->
+
+- [ ] 9.1 Run the before-human-review action `Deploy the branch on the hub` (`ka scope` says whether it applies).
+- [ ] 9.2 Ask the owner, with `AskUserQuestion`, who reviews the pull request, naming any before-human-review action that failed; wait for the approval or record that the owner takes it as good.
+
+## 10. features-check before the archive
+<!-- ka-step: 10 -->
+
+- [ ] 10.1 Run `ka features-check --strict`; verify the exit code is 0.
+
+## Workflow follow-up
+
+- Run `/opsx:archive`, then `ka pr-check --archived`, and commit the archive moves with `/ka:commit`.
+- Merge the pull request with `--squash` once the platform shows the last pushed commit, then run the harness feedback and the post-merge actions.
+- Offer the comment on Issue #208 and the removal of the worktree.
