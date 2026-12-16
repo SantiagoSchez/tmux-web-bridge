@@ -1,8 +1,0 @@
-{
-  "type": "added",
-  "scope": "web",
-  "description": "Añadida la pestaña «Cambios» de cada ventana, con los cambios de OpenSpec de su worktree, los activos y los ya archivados en su rama, cada uno con su grafo en cuatro calles (Plan, Implementación, Revisión y Cierre): sus artefactos, cada grupo de tareas con su avance y su estado, y las rondas de revisión con los reinicios del presupuesto y todos sus hallazgos. El botón ☑ de la cabecera ya no abre el tasks.md, sino esta pestaña con su cambio desplegado, y el menú ··· de la ventana también la abre. Se abre en el grupo en curso y se actualiza sola. Tocar un grupo enseña solo sus tareas; una ronda, lo que abrió, lo que corrigió y lo que seguía abierto; un hallazgo o un reinicio, sus detalles; los artefactos abren su fichero. Se acerca y se aleja con botones, «100 %» y «Ajustar», con la rueda del ratón o el trackpad y pellizcando con dos dedos, y se desplaza arrastrándolo con el ratón",
-  "pr": "209",
-  "issue": "208",
-  "breaking": false
-}

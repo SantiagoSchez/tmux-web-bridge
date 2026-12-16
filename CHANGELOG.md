@@ -4,6 +4,14 @@ Todos los cambios relevantes del proyecto, del más reciente al más antiguo. La
 
 No edites este fichero a mano: cada cambio registra una entrada con `ka changelog add` (la skill `/ka:changelog`), y `/ka:release` compila las entradas pendientes en una sección nueva.
 
+## 1.47.0 - 2026-12-16
+
+### Añadido
+
+- Añadida la pestaña «Cambios» de cada ventana, que se abre con el botón ☑ de la cabecera (que ya no abre el tasks.md) o desde el menú ··· de la ventana. Muestra los cambios de OpenSpec de su worktree, los activos y los archivados en su rama, cada uno con un grafo en cuatro calles (Plan, Implementación, Revisión y Cierre) que se actualiza solo.
+- En ese grafo, el fondo de cada nodo dice su estado: lo que está en curso va teñido, lo pendiente con el fondo normal y lo hecho atenuado; los hallazgos abiertos de la revisión, en rojo si bloquean y en amarillo si no. Tocar un nodo enseña sus detalles (las tareas de un grupo, lo que abrió y corrigió una ronda, los datos de un hallazgo) y un artefacto abre su fichero.
+- El grafo se abre desplazado hasta el trabajo más reciente y mantiene a la vista el nodo que tocas. Se acerca y se aleja dentro de un recuadro de tamaño fijo con los botones, la rueda, el trackpad o pellizcando, y se desplaza arrastrándolo con el ratón.
+
 ## 1.46.0 - 2026-12-16
 
 ### Añadido
