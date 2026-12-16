@@ -357,6 +357,12 @@ function GraphCanvas(props: { graph: ChangeGraph; label: string; zoom: number; o
     };
     const move = (e: PointerEvent) => {
       if (!drag || e.pointerId !== drag.id) return;
+      // Released outside the graph before the drag captured the pointer: no pointerup came, so end it here.
+      if (!(e.buttons & 1)) {
+        drag = null;
+        el.classList.remove('panning');
+        return;
+      }
       const dx = e.clientX - drag.x;
       const dy = e.clientY - drag.y;
       if (!drag.moved && Math.hypot(dx, dy) < DRAG_PX) return;

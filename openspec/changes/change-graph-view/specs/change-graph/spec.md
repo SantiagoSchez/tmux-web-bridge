@@ -28,6 +28,12 @@ A window SHALL have at most one tab «Cambios», which lists the changes of the 
 - **WHEN** the owner opens the graph of «fix-login»
 - **THEN** no tab is added, the tab «Cambios» shows, and the row of «fix-login» is expanded and in view
 
+#### Scenario: Opening a change from a pane of another worktree
+
+- **GIVEN** a window with two panes, the tab «Cambios» open for the left pane's worktree «feature-74-estado», and the right pane on the worktree «feature-80-export» with the active change «add-export»
+- **WHEN** the owner opens the graph of «add-export» from the right pane
+- **THEN** the tab «Cambios» lists the changes of «feature-80-export», with the row of «add-export» expanded and in view, and no row or details of «feature-74-estado»
+
 ### Requirement: The tab lists the worktree's active and archived changes
 
 The tab SHALL list, as rows, the active changes of the pane's worktree in alphabetical order, then the changes archived on its branch (an archive folder the branch added since it left the branch it was created from, committed or not) from the newest. An archived row SHALL say «Archivado» and its date. The main checkout on its base branch has no archived row. With no row, the tab SHALL say that the worktree has no OpenSpec change.
@@ -299,6 +305,12 @@ The mouse wheel, a trackpad's two-finger scroll or pinch, and a two-finger pinch
 - **GIVEN** the graph at 150 % on a computer
 - **WHEN** the owner presses the mouse button on group 3 and drags to the left
 - **THEN** the graph scrolls to the right with the pointer, and the details of group 3 do not open
+
+#### Scenario: Releasing the button outside the graph
+
+- **GIVEN** the graph on a computer
+- **WHEN** the owner presses the mouse button on the graph, moves out of it by less than 4 px and releases the button there, then moves the pointer back over the graph with no button held
+- **THEN** the graph does not scroll, and the owner's next click on a node opens it
 
 #### Scenario: Scrolling with one finger
 

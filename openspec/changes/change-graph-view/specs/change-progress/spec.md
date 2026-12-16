@@ -4,7 +4,7 @@
 
 ### Requirement: The open window's header opens each change's tasks
 
-The header of an open window SHALL show one button per active change with progress of the folder of the pane the window works on, as many as fit its width (see «The open window's header fits its width»), labelled «☑» and its progress with its percentage, whose accessible name holds the change's name and its full progress. When the header is narrow, the button SHALL show only «☑» and the percentage. Pressing it SHALL open the window's tab «Cambios» with that change's graph expanded (capability `change-graph`).
+The header of an open window SHALL show one button per active change with progress of the folder of the pane the window works on, as many as fit its width, labelled «☑» and its progress with its percentage, whose accessible name holds the change's name and its full progress. When the header is narrow, the button SHALL show only «☑» and the percentage. Pressing it SHALL open the window's tab «Cambios» with that change's graph expanded (capability `change-graph`).
 
 #### Scenario: Opening the tasks from the header
 

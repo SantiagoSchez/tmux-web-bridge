@@ -165,6 +165,7 @@ function TabContent({ tabKey: key, tab }: { tabKey: string; tab: Tab }) {
   if (s.kind === 'changes') return <ChangesView tabKey={key} tab={tab} mode={s.mode} />;
   if (s.kind === 'diff') return <DiffView origin={tab.origin} changes={s.changes} file={s.file} />;
   if (s.kind === 'dir') return <ExplorerView tabKey={key} tab={tab} screen={s} />;
-  if (s.kind === 'change') return <OpenSpecChanges tabKey={key} tab={tab} focus={s.name} at={s.at} />;
+  // Keyed by its origin: opened again from a pane of another worktree, it starts anew with that worktree's changes.
+  if (s.kind === 'change') return <OpenSpecChanges key={`${tab.origin.host}#${tab.origin.pane ?? ''}`} tabKey={key} tab={tab} focus={s.name} at={s.at} />;
   return <FileView tabKey={key} tab={tab} screen={s} />;
 }

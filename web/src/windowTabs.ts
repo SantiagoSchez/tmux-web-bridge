@@ -22,7 +22,6 @@ export type FileScreen =
   /** `mode`: the comparison it starts with (until then the hub picks one); what it shows then lives in the tab. */
   | { kind: 'changes'; mode?: GitDiffMode }
   | { kind: 'diff'; changes: GitChanges; file: GitChange }
-  /** The graph of the active OpenSpec change `name` of the origin pane's folder (ChangeGraph.tsx). */
   /** The tab «Cambios», one per window: `name` the change to expand and show, again each time `at` changes. */
   | { kind: 'change'; name: string; at?: number };
 
