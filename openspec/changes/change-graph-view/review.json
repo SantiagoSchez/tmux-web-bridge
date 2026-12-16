@@ -60,6 +60,38 @@
         "question": 0,
         "nitpick": 1
       }
+    },
+    {
+      "n": 4,
+      "budgetRound": 1,
+      "mode": "full",
+      "sha": "30fc8236c16fa98f554ca516351e2f276b0097fb",
+      "counted": true,
+      "source": "review-pr",
+      "at": "2026-12-16T16:58:32.808Z",
+      "counts": {
+        "critical": 0,
+        "required": 0,
+        "suggestion": 0,
+        "question": 0,
+        "nitpick": 2
+      }
+    },
+    {
+      "n": 5,
+      "budgetRound": 2,
+      "mode": "incremental",
+      "sha": "10482b8fd79091f4d90e8eb1a12608083972d7b8",
+      "counted": true,
+      "source": "review-pr",
+      "at": "2026-12-16T17:02:11.818Z",
+      "counts": {
+        "critical": 0,
+        "required": 0,
+        "suggestion": 0,
+        "question": 0,
+        "nitpick": 1
+      }
     }
   ],
   "findings": [
@@ -157,8 +189,8 @@
       "origin": "introduced",
       "round": 1,
       "sha": "e273f04a40dd184eccdd50b1b71c19006939362c",
-      "state": "open",
-      "fixedIn": null,
+      "state": "fixed",
+      "fixedIn": 4,
       "reopened": 0,
       "reason": null,
       "route": "follow-up",
@@ -296,10 +328,48 @@
       "origin": "introduced",
       "round": 3,
       "sha": "09a0b6eabb661f23cf2abc4c06d9dc2b91cb70fc",
+      "state": "fixed",
+      "fixedIn": 5,
+      "reopened": 0,
+      "reason": null,
+      "route": null,
+      "followUp": null
+    },
+    {
+      "line": 83,
+      "category": "artifacts",
+      "triage": null,
+      "id": "R4-01",
+      "severity": "NITPICK",
+      "path": "README.md",
+      "symbol": null,
+      "title": "The README says the review lane shows each round's findings, but the graph leaves the nitpicks out",
+      "origin": "introduced",
+      "round": 4,
+      "sha": "30fc8236c16fa98f554ca516351e2f276b0097fb",
+      "state": "fixed",
+      "fixedIn": 5,
+      "reopened": 0,
+      "reason": null,
+      "route": null,
+      "followUp": null
+    },
+    {
+      "id": "R5-01",
+      "severity": "NITPICK",
+      "path": "docs/FEATURES.md",
+      "symbol": null,
+      "line": 1481,
+      "title": "The catalogue compares the long heading with the same number of short lines, while the requirement and its test compare with a tasks.md of the same length",
+      "origin": "introduced",
+      "category": "artifacts",
+      "round": 5,
+      "sha": "10482b8fd79091f4d90e8eb1a12608083972d7b8",
       "state": "open",
       "fixedIn": null,
       "reopened": 0,
       "reason": null,
+      "triage": null,
       "route": null,
       "followUp": null
     }

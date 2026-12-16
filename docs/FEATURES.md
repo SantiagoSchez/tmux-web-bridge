@@ -1478,7 +1478,7 @@ El grafo reparte el cambio en cuatro calles, en este orden:
 | «Revisión» | El grupo del bucle de revisión (paso 6), cada ronda de revisión y sus hallazgos. |
 | «Cierre» | Los grupos del catálogo, las pruebas de punta a punta, la revisión humana y el archivo (pasos 7 a 10), y cualquier sección sin número con casillas, como «Workflow follow-up». |
 
-Leer un `tasks.md` tarda lo que pide su longitud, tenga lo que tenga en sus líneas: un encabezado con 100 000 espacios se lee tan rápido como el mismo número de líneas cortas.
+Leer un `tasks.md` tarda lo que pide su longitud, tenga lo que tenga en sus líneas: un encabezado con 100 000 espacios se lee tan rápido como un `tasks.md` de la misma longitud con líneas cortas.
 
 ### El plan, hecho o pendiente
 <!-- capability: change-graph; requirement: the-plan-lane-shows-each-artifact-present-or-missing -->
