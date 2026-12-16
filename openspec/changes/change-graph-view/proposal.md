@@ -46,11 +46,12 @@ Contract changes:
 
 ## Impact
 
-- `shared/types.ts`: `ChangeGraphResult` and its parts.
+- `shared/types.ts`: `ChangesResult`, `ChangeEntry` and the graph's nodes and edges.
 - `shared/change-graph.ts` (new): parsing `tasks.md` into groups, building the nodes and edges from the groups, the artifacts and `review.json`, and laying them out in lanes; tested in `server/src/change-graph.test.ts`.
 - `server/src/change-graph.ts` (new): the shell script that reads the worktree's active and branch-archived changes, reusing `CONFIG_FILE` and the branch base of `files.ts` (`BRANCH_BASE_SCRIPT`, exported); tested by running the script against a temporary repository.
 - `server/src/index.ts`: the route.
-- `web/src/windowTabs.ts`, `web/src/components/WindowTabs.tsx`: the `change` tab.
+- `web/src/windowTabs.ts`, `web/src/components/WindowTabs.tsx`: the `change` tab, one per window.
+- `web/src/menus.ts`: «Cambios de OpenSpec» in the window's menu.
 - `web/src/components/ChangeGraph.tsx` (new), `web/src/components/WindowView.tsx`, `web/src/styles.css`: the view, its details panel, its zoom and the header button.
 - `web/package.json`: the dependency `@use-gesture/vanilla`, for the pinch only, loaded with the graph's view.
 - `README.md`: the user-facing description of the graph and the catch-up above.

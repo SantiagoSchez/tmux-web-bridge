@@ -107,7 +107,7 @@
   - 2026-12-16: round `pre-pr` recorded on e273f04 with four REQUIRED findings, one SUGGESTION, one QUESTION and one NITPICK. The owner answered R1-06 that a round's details keep leaving the nitpicks out, so the scenario changed (escalated, fixed in 3d). R1-01 to R1-04 and R1-06 fixed in group 3d, with a scenario each in the spec delta, `/opsx:verify` run again; R1-05 (the README's line on the ☑ button) triaged as a follow-up; R1-07 (the text of task 3b.2) fixed in the task.
 - [x] 6.3 Open the pull request with `/ka:commit --pr`.
 - [x] 6.4 Run `/ka:review-pr` in rounds as the bounded review loop says, triaging each round's suggestions, until `ka review-rounds gate` passes and the suggestions routed to `follow-up` have been offered.
-- [ ] 6.5 After group 3g, run `/opsx:verify` and fix what it reports through the artifacts.
+- [x] 6.5 After group 3g, run `/opsx:verify` and fix what it reports through the artifacts.
 - [ ] 6.6 Run `/ka:review-pr` in rounds of the budget the scope change reset, as the bounded review loop says, until `ka review-rounds gate` passes and the follow-ups have been offered.
 
 ## 7. Feature catalogue
