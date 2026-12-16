@@ -3,5 +3,6 @@
   "scope": "web",
   "description": "Añadido el grafo de un cambio de OpenSpec: el botón ☑ de la cabecera de la ventana ya no abre su tasks.md, sino una pestaña con el cambio en cuatro calles (Plan, Implementación, Revisión y Cierre): sus artefactos, cada grupo de tareas con su avance y su estado, y las rondas de revisión con sus hallazgos. Se abre en el grupo en curso y se actualiza solo. Tocar un grupo enseña solo sus tareas, y tocar una ronda o un hallazgo, sus detalles; los artefactos abren su fichero. Se acerca y se aleja con botones, con «Ajustar», pellizcando con dos dedos o con Ctrl y la rueda. Debajo salen plegados los otros worktrees del repositorio, con sus cambios y las ventanas que trabajan en ellos, para desplegar su grafo o ir a la ventana",
   "issue": "208",
-  "breaking": false
+  "breaking": false,
+  "pr": "209"
 }
