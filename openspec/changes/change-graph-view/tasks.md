@@ -191,6 +191,7 @@
   - at e0d4247: deployed on the owner's hub by the `deploy` run 49853893472 (success); the hub ran v1.46.0 before the trial.
   - at 189ae79: deployed again after the owner's review was fixed, `deploy` run 49866405412 (success); the hub ran v1.46.0 before the trial.
   - at b1e7216: deployed again after the fix of the owner's trial (the graph fills the tab), `deploy` run 49869290327 (success); the hub ran v1.46.0 before the trial.
+  - at e48b3c7: deployed again after the fixes of the owner's second trial (the zoom inside a fixed box, the graph opening at its end, the tapped node in view), `deploy` run 49874549768 (success); the hub ran v1.46.0 before the trial.
 - [ ] 9.2 Ask the owner, with `AskUserQuestion`, who reviews the pull request, naming any before-human-review action that failed; wait for the approval or record that the owner takes it as good.
 
 ## 10. features-check before the archive
