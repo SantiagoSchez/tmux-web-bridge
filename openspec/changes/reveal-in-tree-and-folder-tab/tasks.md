@@ -70,21 +70,21 @@
 - [x] 8.7 Open the pull request with `/ka:commit --pr`
 - [x] 8.8 Fix R2-01 and R2-03 in the tests: the test of a folder revealed without `open` in `server/src/files.test.ts` uses the real `docs` folder of `revealPlace()`, and a hidden folder (`.config`) with `open: true` on macOS is opened itself, in `server/src/files.test.ts` and in `scripts/test-native-host.sh`; see each fail against the code mutated for it (the folder opened without `open`, the `.*) ;;` branch deleted), then pass against the real code
 - [x] 8.9 Re-verify with `/opsx:verify`, then commit the fix with `/ka:commit` once `pnpm --filter server test` and `scripts/test-native-host.sh` pass
-- [ ] 8.10 Run `/ka:review-pr` in rounds as the bounded review loop says; tick only once `ka review-rounds gate` passes and the suggestions routed to `follow-up` have been offered
+- [x] 8.10 Run `/ka:review-pr` in rounds as the bounded review loop says; tick only once `ka review-rounds gate` passes and the suggestions routed to `follow-up` have been offered
 
 ## 9. Update the feature catalogue
 
 <!-- ka-step: 7 -->
 
-- [ ] 9.1 Run `/ka:update-features reveal-in-tree-and-folder-tab` to write the two new requirements into `docs/FEATURES.md`
-- [ ] 9.2 Run `ka features-check --strict` and verify it exits 0
-- [ ] 9.3 Commit the catalogue with `/ka:commit`
+- [x] 9.1 Run `/ka:update-features reveal-in-tree-and-folder-tab` to write the two new requirements into `docs/FEATURES.md`
+- [x] 9.2 Run `ka features-check --strict` and verify it exits 0
+- [x] 9.3 Commit the catalogue with `/ka:commit`
 
 ## 10. Green E2E pipeline run
 
 <!-- ka-step: 8 -->
 
-- [ ] 10.1 The project has no E2E suite; this step does not apply. Record that here
+- [x] 10.1 The project has no E2E suite; this step does not apply. Recorded: no E2E suite exists (`ka scope` reports none), nothing to run
 
 ## 11. Human review
 

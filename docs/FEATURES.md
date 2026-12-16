@@ -374,6 +374,11 @@ Si una ruta del terminal sin `/` al final, como `~/Downloads/tests`, resulta ser
 
 Ajustes › Carpetas y «Otra carpeta», en «Nuevo espacio», recorren la máquina con el explorador, con los ficheros, sus tamaños y la vista previa, que en ellos no tiene «Abrir». Sus botones de confirmar («Abrir esta» y «Nueva aquí…» en «Otra carpeta») usan siempre la carpeta que se está viendo, nunca el fichero elegido: con `README.md` elegido en `~/projects/shop`, se añade `~/projects/shop`, y «Nueva aquí…» crea la carpeta nueva dentro de `~/projects`, no junto a `notes.md`. Con una vista previa abierta, el botón atrás del móvil y Esc la cierran primero; la siguiente pulsación hace lo de siempre: cierra «Otra carpeta» o sale de Ajustes › Carpetas.
 
+### «Abrir carpeta» en la pestaña del explorador
+<!-- capability: file-explorer; requirement: the-explorer-tab-opens-its-folder-in-the-file-manager -->
+
+La pestaña del explorador tiene un botón «Abrir carpeta», en todos los dispositivos, que abre la carpeta que enseña en el gestor de ficheros, por dentro, con su contenido a la vista. Sigue a la carpeta en la que estés: si entraste en `src` desde `~/projects/shop`, abre `src`. Abre donde lo haría «Abrir carpeta» del visor: en este ordenador si el navegador tiene la extensión de twb con su ayudante, y si no en la máquina de la carpeta (Finder en un Mac, el gestor de ficheros de la sesión gráfica en Linux). El panel dice dónde la abrió o por qué no pudo. En un Mac, una carpeta con extensión en el nombre, como `Shop.xcodeproj` o `Foo.app`, se enseña seleccionada en la de arriba, para que no arranque su aplicación. Con una extensión o un ayudante anteriores, la carpeta sale seleccionada en la de arriba hasta actualizarlos. Los selectores de carpeta no tienen este botón.
+
 ## Edición de ficheros
 
 ### Editar un fichero de texto
@@ -586,6 +591,11 @@ Tocar un fichero del árbol lo abre en una pestaña de la ventana abierta, igual
 <!-- capability: project-tree; requirement: the-folded-column-opens-on-the-files -->
 
 En una pantalla ancha, la tira de la columna derecha plegada tiene dos botones, uno encima de otro, con los iconos de las pestañas de la columna: «Notas», con el total de notas como en su pestaña (con 5 notas, los tres círculos y «5»), que despliega la columna en «Notas» con el último scratchpad que enseñó, y «Archivos», que la despliega directamente en el árbol del proyecto. La tira ya no lleva los colores de cada scratchpad.
+
+### Enseñar una entrada del árbol en su carpeta
+<!-- capability: project-tree; requirement: a-row-of-the-tree-shows-its-entry-in-its-folder -->
+
+En un ordenador con ratón, cada fila del árbol, fichero o carpeta, enseña un botón mientras el ratón está encima o la fila tiene el foco. El botón enseña la entrada en la carpeta que la contiene: en un Mac, Finder con la entrada seleccionada; en Linux, la carpeta que la contiene. Abre donde lo haría «Abrir carpeta» del visor: en este ordenador si el navegador tiene la extensión de twb con su ayudante, y si no en la máquina del proyecto. El panel dice dónde la abrió o por qué no pudo. En el móvil y en las pantallas táctiles el botón no sale.
 
 ## Atajos
 
