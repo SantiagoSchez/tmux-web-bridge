@@ -96,9 +96,11 @@
 ## 7. Feature catalogue
 <!-- ka-step: 7 -->
 
-- [ ] 7.1 Run `/ka:update-features window-name-first-in-one-window-spaces`: the sections of the five requirements of `one-window-spaces`.
-- [ ] 7.2 Run `ka features-check --strict`; verify the exit code is 0.
-- [ ] 7.3 Commit it with `/ka:commit`.
+- [x] 7.1 Run `/ka:update-features window-name-first-in-one-window-spaces`: the sections of the five requirements of `one-window-spaces`.
+  - New area «Espacios de una sola ventana» in `docs/FEATURES.md`, after «Orden de la lista», with its line in the index and one section per requirement (five).
+- [x] 7.2 Run `ka features-check --strict`; verify the exit code is 0.
+  - Exit code 0: 391 sections verified, none pending.
+- [x] 7.3 Commit it with `/ka:commit`.
 
 ## 8. E2E pipeline
 <!-- ka-step: 8 -->

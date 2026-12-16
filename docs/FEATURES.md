@@ -42,6 +42,7 @@ Las funcionalidades del producto tal y como las ven sus usuarios y el equipo de 
 - [Botón de dictado](#botón-de-dictado): qué muestra el botón 🎤 mientras grabas un dictado y mientras se transcribe.
 - [Dictado](#dictado): cómo empiezan y acaban los dictados con el botón 🎤 y con su atajo, y cuándo se envía el texto con Enter.
 - [Orden de la lista](#orden-de-la-lista): cómo se reordenan las máquinas, los espacios y las ventanas de la lista, arrastrándolos o desde sus menús, y cómo conserva cada máquina el orden de sus espacios.
+- [Espacios de una sola ventana](#espacios-de-una-sola-ventana): qué nombre lleva delante un espacio con una sola ventana (el de la ventana, salvo si lo pone tmux) en la lista, la cabecera, el menú y la paleta, y dónde va el otro.
 - [Botones sobre el terminal](#botones-sobre-el-terminal): dónde flotan los botones 📎 y 🎤, en qué paneles salen y por qué ya no están en la barra de teclas.
 - [Carga de las máquinas](#carga-de-las-máquinas): el uso de CPU, de memoria y la temperatura bajo el nombre de cada máquina, y su detalle con los procesos que más consumen; desde los ajustes se apaga o se lee más o menos a menudo.
 - [Cabecera de las máquinas](#cabecera-de-las-máquinas): qué lleva la cabecera de cada máquina en la lista y la línea de debajo con su estado, para que el nombre no se corte.
@@ -1576,6 +1577,41 @@ Cuando tmux-resurrect guarda y restaura las sesiones de una máquina con el kit,
 <!-- capability: list-order; requirement: a-stale-order-is-refused -->
 
 Si mientras arrastras se abre o se cierra un espacio o una ventana en la máquina y el panel aún no lo sabe, el orden que envía ya no coincide con el real. En ese caso el servidor central no mueve nada, el panel muestra un error que dice que la lista ha cambiado y vuelve a mostrar el orden real, para que lo intentes otra vez.
+
+## Espacios de una sola ventana
+
+### Manda el nombre de la ventana, salvo si lo pone tmux
+<!-- capability: one-window-spaces; requirement: a-one-window-space-leads-with-the-window-s-name-unless-tmux-named-it -->
+
+Un espacio con una sola ventana, que la lista muestra en una fila, lleva delante el nombre de la ventana, que es el que dice qué se está haciendo (el título que pone Claude Code o el que le diste), y el del espacio pasa a segundo plano. Por ejemplo, el espacio «shop» con la ventana «Login en el móvil» se ve como «Login en el móvil», con «shop» al lado.
+
+Cuando es tmux quien nombra la ventana, manda el nombre del espacio: un shell que se llama «zsh» por su comando, «[tmux]» mientras subes por su historial o la marca de un panel muerto. Un nombre que pusiste a mano manda siempre, con el color de los nombres fijados, aunque coincida con el comando. Si la ventana y el espacio se llaman igual, el nombre sale una sola vez.
+
+### El otro nombre va donde un título largo no lo tapa
+<!-- capability: one-window-spaces; requirement: the-row-of-a-one-window-space-shows-the-other-name-where-a-long-title-cannot-hide-it -->
+
+La fila muestra en grande el nombre que manda. En la lista detallada, el otro nombre abre la segunda línea, delante de la rama, el worktree o la carpeta, así que un título largo cortado con «…» no lo esconde: «Login en el móvil» arriba y «shop · feature/12-login» debajo. En la lista compacta, que no tiene segunda línea, va en pequeño tras el nombre grande, delante del comando: «Login» y «shop · claude».
+
+Cuando el otro nombre es el que puso tmux, la fila no lo repite, porque la línea pequeña ya enseña el comando: un shell del espacio «shop» se ve como «shop» con «zsh» al lado, una vez, y solo la carpeta debajo.
+
+### El otro nombre y la rama se reparten la segunda línea
+<!-- capability: one-window-spaces; requirement: the-other-name-and-the-branch-share-the-second-line -->
+
+En la segunda línea, el otro nombre y la rama, el worktree o la carpeta salen enteros mientras quepan, uno tras otro desde el principio y con el hueco que sobre al final. Cuando no caben, cada uno se queda al menos con la mitad, el que necesita menos deja el resto al otro y lo que sigue sin caber se corta con «…».
+
+- «blog-personal-de-recetas» con la rama `main`: `main` sale entera y el nombre del espacio ocupa el resto, cortado.
+- «recetas-del-blog-personal» con una rama larga, en un móvil: cada uno ocupa la mitad, los dos cortados.
+- «notes» con una carpeta larga: «notes» sale entero y la carpeta ocupa el resto, cortada por el principio.
+
+### La ventana abierta lleva el mismo nombre delante
+<!-- capability: one-window-spaces; requirement: the-open-window-of-a-one-window-space-leads-with-the-same-name -->
+
+Al abrir la ventana de un espacio de una sola ventana, su cabecera lleva como título el nombre que manda y debajo el otro, seguido del nombre de la máquina cuando el panel enseña varias: «Login en el móvil» con «shop · linux-box» debajo. Si la ventana y el espacio se llaman igual, debajo no sale ningún nombre más; un shell que nombra tmux lleva «shop» de título y «zsh» debajo. El tooltip de la pestaña «tmux» enseña el nombre de la ventana.
+
+### El menú y la paleta lo nombran como la fila
+<!-- capability: one-window-spaces; requirement: the-menu-and-the-palette-name-a-one-window-space-as-its-row-does -->
+
+El menú «⋯» de la ventana, abierto desde la lista o desde la cabecera, lleva como título el nombre que manda y como subtítulo el otro, más la máquina cuando el panel enseña varias: «Login en el móvil», con «shop» debajo. En la paleta, la entrada se titula con el nombre que manda y su línea pequeña empieza por el otro nombre, salvo que sea el que puso tmux: «Login en el móvil», con «shop · claude · ~/work/shop» debajo.
 
 ## Botones sobre el terminal
 
