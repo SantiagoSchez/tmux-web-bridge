@@ -486,23 +486,66 @@ test('on Linux, «Abrir carpeta» opens the folder in the graphical session syst
   }
 });
 
+/** A folder of its own holding `docs/`, `Shop.xcodeproj/`, `v1.2/` and `plan.md`: what an `open` is decided on. */
+function revealPlace(): string {
+  const place = realpathSync(mkdtempSync(join(tmpdir(), 'twb-place-')));
+  for (const d of ['docs', 'Shop.xcodeproj', 'v1.2']) mkdirSync(join(place, d));
+  writeFileSync(join(place, 'plan.md'), 'x');
+  return place;
+}
+
 test('on macOS, a folder to open shows its own contents in Finder: open without -R', async () => {
   const bin = revealTools('Darwin', ['open']);
+  const place = revealPlace();
   try {
-    await revealHostFile(onlyHost(bin), '/Users/ana/src/docs', { open: true });
-    assert.equal(await toolLog(bin, 'open'), '/Users/ana/src/docs');
+    await revealHostFile(onlyHost(bin), `${place}/docs`, { open: true });
+    assert.equal(await toolLog(bin, 'open'), `${place}/docs`);
   } finally {
     rmSync(bin, { recursive: true, force: true });
+    rmSync(place, { recursive: true, force: true });
   }
 });
 
-test('on Linux, a folder to open is opened itself, not the one above, in the graphical session', async () => {
+test('on Linux, a folder to open is opened itself, not the one above, in the graphical session; a dot in its name changes nothing', async () => {
   const bin = revealTools('Linux', ['xdg-open', 'systemctl'], 'DISPLAY=:0\nXAUTHORITY=/run/user/1000/gdm/Xauthority\n');
+  const place = revealPlace();
   try {
-    await revealHostFile(onlyHost(bin), '/home/ana/notes', { open: true });
-    assert.equal(await toolLog(bin, 'xdg-open'), '/home/ana/notes DISPLAY=:0 XAUTHORITY=/run/user/1000/gdm/Xauthority DESKTOP= DBUS=');
+    await revealHostFile(onlyHost(bin), `${place}/docs`, { open: true });
+    assert.equal(await toolLog(bin, 'xdg-open'), `${place}/docs DISPLAY=:0 XAUTHORITY=/run/user/1000/gdm/Xauthority DESKTOP= DBUS=`);
+    rmSync(join(bin, 'xdg-open.log'));
+    await revealHostFile(onlyHost(bin), `${place}/v1.2`, { open: true });
+    assert.match(await toolLog(bin, 'xdg-open'), new RegExp(`^${place}/v1\\.2 `));
   } finally {
     rmSync(bin, { recursive: true, force: true });
+    rmSync(place, { recursive: true, force: true });
+  }
+});
+
+test('on macOS, a folder whose name has an extension (a package) is shown with -R, never opened: open would launch its application', async () => {
+  const bin = revealTools('Darwin', ['open']);
+  const place = revealPlace();
+  try {
+    await revealHostFile(onlyHost(bin), `${place}/Shop.xcodeproj`, { open: true });
+    assert.equal(await toolLog(bin, 'open'), `-R ${place}/Shop.xcodeproj`);
+  } finally {
+    rmSync(bin, { recursive: true, force: true });
+    rmSync(place, { recursive: true, force: true });
+  }
+});
+
+test('a file asked to open is still shown in its folder: open never hands a file to its application', async () => {
+  const mac = revealTools('Darwin', ['open']);
+  const linux = revealTools('Linux', ['xdg-open', 'systemctl'], 'DISPLAY=:0\n');
+  const place = revealPlace();
+  try {
+    await revealHostFile(onlyHost(mac), `${place}/plan.md`, { open: true });
+    assert.equal(await toolLog(mac, 'open'), `-R ${place}/plan.md`);
+    await revealHostFile(onlyHost(linux), `${place}/plan.md`, { open: true });
+    assert.match(await toolLog(linux, 'xdg-open'), new RegExp(`^${place} DISPLAY=:0`));
+  } finally {
+    rmSync(mac, { recursive: true, force: true });
+    rmSync(linux, { recursive: true, force: true });
+    rmSync(place, { recursive: true, force: true });
   }
 });
 

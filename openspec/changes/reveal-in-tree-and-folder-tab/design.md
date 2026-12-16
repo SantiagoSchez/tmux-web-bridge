@@ -34,7 +34,7 @@ The tree's rows (`FolderRow`, `FileRow` in `web/src/components/ProjectTree.tsx`)
 
 ### D2. The hub reveals a folder by taking the whole path `statHostFile` already reports
 
-**Decision.** `/api/files/reveal` keeps `locateFile`; when it throws a `FileError` with `dir`, the route takes that whole path as a folder. It then calls `revealHostFile(host, path, { open })` with `open` true only when the path is a folder and the body asked for it. `revealHostFile` keeps its script and switches two lines: `open -R "$p"` or `open "$p"` on macOS, `xdg-open "${p%/*}"` or `xdg-open "$p"` on Linux.
+**Decision.** `/api/files/reveal` keeps `locateFile`; when it throws a `FileError` with `dir`, the route takes that whole path. It then calls `revealHostFile(host, path, { open })` with the body's `open`. `revealHostFile`'s script decides on the machine, as the kit's helper does: it opens the path itself only when `open` is asked and the path is a folder (`[ -d "$p" ]`), and not a package on macOS (D6); otherwise it shows it as today, `open -R "$p"` on macOS, `xdg-open "${p%/*}"` on Linux. The rule lives in the module, where `server/src/files.test.ts` runs it, not in the untested route.
 
 **Alternatives.** A second locate for folders (`resolvePath` plus a `-d` test): a copy of what `statHostFile` already does, against the server standards' rule that a path relative to a window is resolved as `/api/files` does.
 
@@ -54,6 +54,14 @@ The tree's rows (`FolderRow`, `FileRow` in `web/src/components/ProjectTree.tsx`)
 
 **Decision.** `ExplorerView` passes an «Abrir carpeta» button as `TabPage`'s `actions`, which calls `revealEntry(tab.origin, x.at.path, { open: true })`, disabled while no listing has arrived and while the reveal is in flight. The folder pickers embed `Explorer` without `ExplorerView`, so they get no button.
 
+### D6. On macOS, a folder whose name has an extension is never opened itself
+
+**Context.** On macOS, `open <path>` acts as a double click. A package (`Foo.app`, `Shop.xcodeproj`, `Fotos.photoslibrary`, `.rtfd`) is a folder to `[ -d ]` and to the explorer, but `open` launches its application. Found by the adversarial review before the pull request.
+
+**Decision.** On macOS, both the hub's script and the kit's helper treat a folder whose last part has an extension (`*.*`, not starting with `.`) as a package: `open: true` shows it selected in the folder above (`open -R`) instead of opening it. Linux has no packages and keeps opening the folder.
+
+**Alternatives.** Asking macOS whether the folder is a package (`mdls`, Launch Services): precise, but it cannot be tested off a Mac, and the owner chose the name rule. A plain folder with a dot in its name (`v1.2`) is shown selected instead of opened: a mild cost, never an application launched.
+
 ### Flow
 
 ```
@@ -64,12 +72,12 @@ tree row / explorer tab / viewer
        │    └─ window.postMessage { twb:'panel', type:'reveal', id, path, home?, open? }
        │         → panel.ts (isPanelToExt) → chrome.runtime.sendMessage { type:'reveal', req }
        │         → background.ts → sendNativeMessage { type:'reveal', path, home?, open? }
-       │         → twb-native-host.sh: open [-R] / xdg-open <folder|parent>
+       │         → twb-native-host.sh: open [-R] / xdg-open <folder|parent> (a Mac package: -R)
        │         ← { ok, machine } | { ok:false, error } ← revealed { id, result }
        └─ otherwise
             └─ POST /api/files/reveal { host, window?, pane?, path, open? }
                  → locateFile (file, or FileError with dir → folder)
-                 → revealHostFile(host, path, { open: open && folder }) over SSH
+                 → revealHostFile(host, path, { open }) over SSH: open only a folder, never a Mac package
                  ← { ok: true } | { error } (404, 409 no graphical session or no xdg-open)
 ```
 

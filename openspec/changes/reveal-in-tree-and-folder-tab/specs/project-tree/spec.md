@@ -4,7 +4,7 @@
 
 ### Requirement: A row of the tree shows its entry in its folder
 
-On a device with a mouse, each row of the tree, file or folder, SHALL show a button while the mouse is over the row or the row holds the keyboard focus. Pressing it SHALL show the entry in its containing folder, where the viewer's «Abrir carpeta» opens: on macOS, Finder with the entry selected; on Linux, the containing folder. The panel SHALL say where it opened, or why it could not. Touch screens SHALL never show the button.
+On a device with a mouse, each row of the tree, file or folder, SHALL show a button while the mouse is over the row or the row holds the focus. Pressing it SHALL show the entry in its containing folder, where the viewer's «Abrir carpeta» opens: on macOS, Finder with the entry selected; on Linux, the containing folder. The panel SHALL say where it opened, or why it could not. Touch screens SHALL never show the button.
 
 #### Scenario: A file of a Mac, without the extension
 
@@ -33,7 +33,7 @@ On a device with a mouse, each row of the tree, file or folder, SHALL show a but
 #### Scenario: The mouse leaves the row
 
 - **GIVEN** the tree on a computer with a mouse
-- **WHEN** the mouse is over no row and no row holds the keyboard focus
+- **WHEN** the mouse is over no row and no row holds the focus
 - **THEN** no row shows the button
 
 #### Scenario: On a phone

@@ -1,0 +1,113 @@
+{
+  "version": 1,
+  "pr": null,
+  "budget": {
+    "maxRounds": 3,
+    "extensions": [],
+    "resets": []
+  },
+  "rounds": [
+    {
+      "n": 1,
+      "budgetRound": null,
+      "mode": "full",
+      "sha": "03d646449db2a6a728889740357c8e560eb9c7a6",
+      "counted": false,
+      "source": "pre-pr",
+      "at": "2026-12-16T10:35:12.211Z",
+      "counts": {
+        "critical": 0,
+        "required": 1,
+        "suggestion": 1,
+        "question": 1,
+        "nitpick": 1
+      }
+    }
+  ],
+  "findings": [
+    {
+      "line": 191,
+      "category": "correctness",
+      "triage": null,
+      "id": "R1-01",
+      "severity": "REQUIRED",
+      "path": "server/src/files.ts",
+      "symbol": "revealHostFile",
+      "title": "On macOS, «Abrir carpeta» of the explorer tab on a package folder (.app, .xcodeproj, .photoslibrary…) launches its application instead of opening the folder (hub script and the kit's helper)",
+      "origin": "introduced",
+      "round": 1,
+      "sha": "03d646449db2a6a728889740357c8e560eb9c7a6",
+      "state": "open",
+      "fixedIn": null,
+      "reopened": 0,
+      "reason": null,
+      "route": null,
+      "followUp": null
+    },
+    {
+      "line": 1399,
+      "category": "tests",
+      "triage": {
+        "holds": true,
+        "harm": "cost",
+        "scope": "diff",
+        "fix": "local",
+        "reason": "Today the route sends `open: open && folder`, so no file is opened, but revealHostFile's script (files.ts:191,200) runs `open \"$p\"` / `xdg-open \"$p\"` without a `[ -d ]` check, and files.test.ts only tests `open: true` on folders, so deleting the gate the route adds would fail no test."
+      },
+      "id": "R1-02",
+      "severity": "SUGGESTION",
+      "path": "server/src/index.ts",
+      "symbol": "POST /api/files/reveal",
+      "title": "The folder detection and the open-only-for-a-folder gate live in the untested route; revealHostFile with open on a file would open it with its application",
+      "origin": "introduced",
+      "round": 1,
+      "sha": "03d646449db2a6a728889740357c8e560eb9c7a6",
+      "state": "open",
+      "fixedIn": null,
+      "reopened": 0,
+      "reason": null,
+      "route": "fix",
+      "followUp": null
+    },
+    {
+      "line": 5384,
+      "category": "ux",
+      "triage": null,
+      "id": "R1-03",
+      "severity": "QUESTION",
+      "path": "web/src/styles.css",
+      "symbol": null,
+      "title": ":focus-within shows the tree's button on the last row clicked (Chrome focuses a clicked button), while the spec speaks of keyboard focus only",
+      "origin": "introduced",
+      "round": 1,
+      "sha": "03d646449db2a6a728889740357c8e560eb9c7a6",
+      "state": "withdrawn",
+      "fixedIn": null,
+      "reopened": 0,
+      "reason": "El dueño prefiere dejarlo igual que «Nuevo fichero»: con el ratón encima o con el foco (también tras un clic). Se ajusta el escenario para que hable del foco sin precisar que sea de teclado.",
+      "route": null,
+      "followUp": null
+    },
+    {
+      "line": 37,
+      "category": "artifacts",
+      "triage": null,
+      "id": "R1-04",
+      "severity": "NITPICK",
+      "path": "web/src/localFolder.ts",
+      "symbol": "revealHere",
+      "title": "revealHere's comment and the module header still describe only a file and only the viewer's button",
+      "origin": "introduced",
+      "round": 1,
+      "sha": "03d646449db2a6a728889740357c8e560eb9c7a6",
+      "state": "dropped",
+      "fixedIn": null,
+      "reopened": 0,
+      "reason": null,
+      "route": null,
+      "followUp": null
+    }
+  ],
+  "escapes": [],
+  "outcome": null
+}

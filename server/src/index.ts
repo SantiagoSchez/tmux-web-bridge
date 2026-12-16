@@ -1389,14 +1389,15 @@ app.post('/api/files/reveal', async (req, reply) => {
   if ('error' in ref) return reply.code(400).send(ref);
   const open = (req.body as Partial<Record<keyof FileReveal, unknown>>).open === true;
   try {
-    const { path, folder } = await locateFile(ref.host, ref.path, ref.window, ref.pane).then(
-      (f) => ({ path: f.path, folder: false }),
+    // A folder comes back as the refusal's whole path: revealed too, and opened only if it is one.
+    const path = await locateFile(ref.host, ref.path, ref.window, ref.pane).then(
+      (f) => f.path,
       (err: unknown) => {
-        if (err instanceof FileError && err.dir) return { path: err.dir, folder: true };
+        if (err instanceof FileError && err.dir) return err.dir;
         throw err;
       },
     );
-    await revealHostFile(ref.host, path, { open: open && folder });
+    await revealHostFile(ref.host, path, { open });
     return { ok: true };
   } catch (err) {
     return fileError(reply, err);

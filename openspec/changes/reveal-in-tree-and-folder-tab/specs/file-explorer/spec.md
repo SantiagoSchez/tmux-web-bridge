@@ -4,7 +4,7 @@
 
 ### Requirement: The explorer tab opens its folder in the file manager
 
-The explorer's tab SHALL have an «Abrir carpeta» button, on every device, that opens the folder the explorer shows in the file manager, inside that folder: on the panel's computer when the twb extension's helper answers there, otherwise on the folder's machine, as the viewer's «Abrir carpeta» chooses. The panel SHALL say where it opened, or why it could not. The folder pickers SHALL have no such button.
+The explorer's tab SHALL have an «Abrir carpeta» button, on every device, that opens the folder it shows in the file manager, inside that folder, on the computer the viewer's «Abrir carpeta» would choose. On macOS, a folder whose name has an extension (a package such as `Shop.xcodeproj`) SHALL show selected in the folder above, so no application starts. The panel SHALL say where it opened, or why not. The folder pickers SHALL have no such button.
 
 #### Scenario: A folder of a Mac, without the extension
 
@@ -17,6 +17,12 @@ The explorer's tab SHALL have an «Abrir carpeta» button, on every device, that
 - **GIVEN** the explorer's tab showing `~/notes` of a Linux machine with a graphical session open, in a browser without the twb extension
 - **WHEN** the owner presses «Abrir carpeta»
 - **THEN** the machine's file manager opens `~/notes` in that session, and the panel says the folder was opened there
+
+#### Scenario: A package folder of a Mac
+
+- **GIVEN** the explorer's tab showing `~/projects/shop/Shop.xcodeproj` of «mac», in a browser without the twb extension
+- **WHEN** the owner presses «Abrir carpeta»
+- **THEN** Finder on «mac» shows `~/projects/shop` with `Shop.xcodeproj` selected, and no application starts
 
 #### Scenario: The folder the explorer moved to
 

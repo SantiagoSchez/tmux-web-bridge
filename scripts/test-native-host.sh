@@ -144,6 +144,13 @@ expect "…en Linux, abre con xdg-open la carpeta misma, no la de arriba" "$(cal
 FAKE_OS=Darwin ask "$(reveal /home/ana/Dropbox/notas /home/ana | jq -c '. + {open: true}')"
 expect "…en macOS, abre la carpeta con open, sin -R" "$(called open)" "^$HOME/Dropbox/notas\$"
 
+echo "Un paquete de macOS (una carpeta con extensión) con open"
+mkdir -p "$HOME/Dropbox/Tienda.xcodeproj" "$HOME/Dropbox/v1.2"
+FAKE_OS=Darwin ask "$(reveal /home/ana/Dropbox/Tienda.xcodeproj /home/ana | jq -c '. + {open: true}')"
+expect "…en macOS, lo muestra seleccionado con open -R: open arrancaría su aplicación" "$(called open)" "^-R $HOME/Dropbox/Tienda\.xcodeproj\$"
+ask "$(reveal /home/ana/Dropbox/v1.2 /home/ana | jq -c '. + {open: true}')"
+expect "…en Linux, una carpeta con punto se abre por dentro igual" "$(called xdg-open)" "^$HOME/Dropbox/v1\.2\$"
+
 echo "Una carpeta sin abrirla por dentro (el árbol «Archivos»)"
 ask "$(reveal /home/ana/Dropbox/notas /home/ana)"
 expect "…en Linux, abre la carpeta de arriba" "$(called xdg-open)" "^$HOME/Dropbox\$"

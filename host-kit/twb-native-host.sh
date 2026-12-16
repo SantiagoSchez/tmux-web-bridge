@@ -93,6 +93,9 @@ fi
 inside=no
 [ "$open" = true ] && [ -d "$here" ] && inside=yes
 if [ "$(uname)" = Darwin ]; then
+    # En macOS, una carpeta con extensión es un paquete (Foo.app, Tienda.xcodeproj): open
+    # arrancaría su aplicación, así que se enseña seleccionada en la de arriba.
+    case "${here##*/}" in .*) ;; *.*) inside=no ;; esac
     if [ "$inside" = yes ]; then
         out="$(open "$here" 2>&1)" || fail "${out:-open no pudo abrir $shown}"
     else
