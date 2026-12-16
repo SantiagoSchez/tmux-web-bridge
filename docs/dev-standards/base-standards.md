@@ -65,10 +65,13 @@ From there the path is shared:
                                      its blockers go back through the artifacts, with no second run
 /ka:commit --pr          open the pull request
 /ka:review-pr            automated review of the pull request, in a fresh context; ka review-rounds record
-  blockers open?                     the agent edits the artifacts, then apply → verify → commit → review-pr again
+ka-evaluator                         after each round: four facts per suggestion; ka review-rounds triage
+                                     sends each to the round's fix, to the follow-ups or nowhere
+  blockers open?                     blockers and suggestions to fix: the agent edits the artifacts,
+                                     then apply → verify → commit → review-pr again
                                      (at most 3 rounds; then the user decides)
 ka review-rounds gate                no open blocker on the reviewed commit, then ka pr-check (process
-                                     failures are fixed with no new round); suggestions scored, follow-ups offered
+                                     failures are fixed with no new round); the follow-ups are offered
 /ka:update-features      when a requirement changed, then commit
 before-human-review actions          the project's own (pullRequests.beforeHumanReview), once only the human review is left
 human review                         a person reviews (findings reopen the loop above), or the user takes it as good
