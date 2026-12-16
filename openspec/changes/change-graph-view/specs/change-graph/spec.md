@@ -154,7 +154,7 @@ Tapping a finding SHALL show in the details panel its id, severity, state, title
 
 ### Requirement: The details panel stays inside the graph's tab
 
-The details panel SHALL show beside the graph on a wide screen and over its lower part on a phone, follow each new reading of their graph, and close when their node or graph goes. Tapping another node SHALL replace them. The close button, Escape (with nothing over the tab) and the back button SHALL close them, leaving the graph as it was, before back closes the tab; while the tab is hidden, back SHALL act as without them.
+The details panel SHALL show beside the graph on a wide screen and over its lower part on a phone, follow each new reading of its graph, and close when its node or graph goes. Tapping another node SHALL replace its content. The close button, Escape (with nothing over the tab) and the back button SHALL close it, leaving the graph as it was, before back closes the tab; while the tab is hidden, back SHALL act as without it.
 
 #### Scenario: Back on a phone
 
