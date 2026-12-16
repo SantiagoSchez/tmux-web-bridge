@@ -25,7 +25,10 @@
 - [x] 4.2 Add `open?: boolean` to `LocalRevealRequest` (`shared/types.ts`) and to `isPanelToExt` (`shared/local-folder.ts`); verify the `local-folder` tests pass
 - [x] 4.3 Make `host-kit/twb-native-host.sh` open the folder itself when the message carries `"open": true` and the path is a folder, and update its header comment; verify `scripts/test-native-host.sh` passes
 - [x] 4.4 Make `browser-extension/src/panel.ts` forward `open` in the request it rebuilds; verify `pnpm --filter browser-extension typecheck` and `pnpm --filter browser-extension test` pass
-- [x] 4.5 Commit the group with `/ka:commit` once `pnpm --filter server test`, `pnpm --filter browser-extension test` and `scripts/test-native-host.sh` pass
+- [x] 4.5 Audit every producer and consumer of the changed payloads, the panel's `PanelToExt` reveal message with `LocalRevealRequest` and the body `FileReveal` of `POST /api/files/reveal`, and confirm each was updated: list them with `grep` over `web/`, `browser-extension/`, `server/`, `shared/` and `host-kit/`
+  - Producers: `web/src/reveal.ts` (`FileReveal` to `/api/files/reveal`, and `revealHere` with `open`), `web/src/localFolder.ts` (posts the `PanelToExt` reveal); `revealEntry` is called by `Files.tsx`, `ProjectTree.tsx` and `Explorer.tsx`. All carry `open` only from the explorer tab.
+  - Consumers: `server/src/index.ts` (route reads `open === true`, passes it to `revealHostFile`), `shared/local-folder.ts` (`isPanelToExt` checks `open` is a boolean), `browser-extension/src/panel.ts` (rebuilds the request with `open`), `browser-extension/src/background.ts` (spreads `msg.req` to the helper), `host-kit/twb-native-host.sh` (reads `.open == true`). All updated; the stream deck plugin and scripts send neither payload.
+- [x] 4.6 Commit the group with `/ka:commit` once `pnpm --filter server test`, `pnpm --filter browser-extension test` and `scripts/test-native-host.sh` pass
 
 ## 5. Panel: one reveal for the viewer, the tree and the explorer tab
 
@@ -65,7 +68,9 @@
 - [x] 8.5 Update the comments of `web/src/localFolder.ts` (R1-04: `revealHere` opens a file's or a folder's folder, or the folder itself, for the viewer, the tree and the explorer tab), the helper's line of `docs/dev-standards/host-kit-standards.md` and the «Abrir carpeta» convention of `docs/dev-standards/web-standards.md` for the package rule; verify `ka docs-check` passes
 - [x] 8.6 Re-verify with `/opsx:verify`, then commit the fix with `/ka:commit` once `pnpm --filter server test` passes
 - [x] 8.7 Open the pull request with `/ka:commit --pr`
-- [ ] 8.8 Run `/ka:review-pr` in rounds as the bounded review loop says; tick only once `ka review-rounds gate` passes and the suggestions routed to `follow-up` have been offered
+- [x] 8.8 Fix R2-01 and R2-03 in the tests: the test of a folder revealed without `open` in `server/src/files.test.ts` uses the real `docs` folder of `revealPlace()`, and a hidden folder (`.config`) with `open: true` on macOS is opened itself, in `server/src/files.test.ts` and in `scripts/test-native-host.sh`; see each fail against the code mutated for it (the folder opened without `open`, the `.*) ;;` branch deleted), then pass against the real code
+- [x] 8.9 Re-verify with `/opsx:verify`, then commit the fix with `/ka:commit` once `pnpm --filter server test` and `scripts/test-native-host.sh` pass
+- [ ] 8.10 Run `/ka:review-pr` in rounds as the bounded review loop says; tick only once `ka review-rounds gate` passes and the suggestions routed to `follow-up` have been offered
 
 ## 9. Update the feature catalogue
 

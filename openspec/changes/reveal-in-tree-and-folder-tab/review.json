@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "pr": null,
+  "pr": 207,
   "budget": {
     "maxRounds": 3,
     "extensions": [],
@@ -22,6 +22,22 @@
         "question": 1,
         "nitpick": 1
       }
+    },
+    {
+      "n": 2,
+      "budgetRound": 1,
+      "mode": "full",
+      "sha": "338dac2d4504b3dfdef634371bfcb9713ec73b4a",
+      "counted": true,
+      "source": "review-pr",
+      "at": "2026-12-16T10:47:40.786Z",
+      "counts": {
+        "critical": 0,
+        "required": 2,
+        "suggestion": 1,
+        "question": 0,
+        "nitpick": 0
+      }
     }
   ],
   "findings": [
@@ -37,8 +53,8 @@
       "origin": "introduced",
       "round": 1,
       "sha": "03d646449db2a6a728889740357c8e560eb9c7a6",
-      "state": "open",
-      "fixedIn": null,
+      "state": "fixed",
+      "fixedIn": 2,
       "reopened": 0,
       "reason": null,
       "route": null,
@@ -62,8 +78,8 @@
       "origin": "introduced",
       "round": 1,
       "sha": "03d646449db2a6a728889740357c8e560eb9c7a6",
-      "state": "open",
-      "fixedIn": null,
+      "state": "fixed",
+      "fixedIn": 2,
       "reopened": 0,
       "reason": null,
       "route": "fix",
@@ -105,6 +121,69 @@
       "reopened": 0,
       "reason": null,
       "route": null,
+      "followUp": null
+    },
+    {
+      "line": 552,
+      "category": "tests",
+      "triage": null,
+      "id": "R2-01",
+      "severity": "REQUIRED",
+      "path": "server/src/files.test.ts",
+      "symbol": "revealHostFile",
+      "title": "The test of a folder revealed without open uses paths that do not exist, so it cannot fail when the hub opens folders without open",
+      "origin": "introduced",
+      "round": 2,
+      "sha": "338dac2d4504b3dfdef634371bfcb9713ec73b4a",
+      "state": "open",
+      "fixedIn": null,
+      "reopened": 0,
+      "reason": null,
+      "route": null,
+      "followUp": null
+    },
+    {
+      "line": null,
+      "category": "process",
+      "triage": null,
+      "id": "R2-02",
+      "severity": "REQUIRED",
+      "path": "openspec/changes/reveal-in-tree-and-folder-tab/tasks.md",
+      "symbol": null,
+      "title": "tasks.md lacks the audit task over every producer and consumer of the changed reveal message and body",
+      "origin": "introduced",
+      "round": 2,
+      "sha": "338dac2d4504b3dfdef634371bfcb9713ec73b4a",
+      "state": "open",
+      "fixedIn": null,
+      "reopened": 0,
+      "reason": null,
+      "route": null,
+      "followUp": null
+    },
+    {
+      "line": 197,
+      "category": "tests",
+      "triage": {
+        "holds": true,
+        "harm": "cost",
+        "scope": "diff",
+        "fix": "local",
+        "reason": "Design D6 calls for the `.*) ;;` branch (a name starting with a dot is not treated as a package), but the Darwin tests in server/src/files.test.ts and scripts/test-native-host.sh only try `docs`/`notas`, `Shop.xcodeproj`/`Tienda.xcodeproj` and a Linux-only `v1.2`, so deleting the branch from either script would fail no test; a hidden-folder case in each of those two files closes the gap."
+      },
+      "id": "R2-03",
+      "severity": "SUGGESTION",
+      "path": "server/src/files.ts",
+      "symbol": "revealHostFile",
+      "title": "The macOS hidden-folder branch (.config opened itself) is untested in the hub script and the kit's helper",
+      "origin": "introduced",
+      "round": 2,
+      "sha": "338dac2d4504b3dfdef634371bfcb9713ec73b4a",
+      "state": "open",
+      "fixedIn": null,
+      "reopened": 0,
+      "reason": null,
+      "route": "fix",
       "followUp": null
     }
   ],

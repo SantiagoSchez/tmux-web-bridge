@@ -552,14 +552,29 @@ test('a file asked to open is still shown in its folder: open never hands a file
 test('a folder revealed without opening it shows in the folder above, as a file does', async () => {
   const mac = revealTools('Darwin', ['open']);
   const linux = revealTools('Linux', ['xdg-open', 'systemctl'], 'DISPLAY=:0\n');
+  const place = revealPlace();
   try {
-    await revealHostFile(onlyHost(mac), '/Users/ana/src/docs');
-    assert.equal(await toolLog(mac, 'open'), '-R /Users/ana/src/docs');
-    await revealHostFile(onlyHost(linux), '/home/ana/notes');
-    assert.match(await toolLog(linux, 'xdg-open'), /^\/home\/ana DISPLAY=:0/);
+    await revealHostFile(onlyHost(mac), `${place}/docs`);
+    assert.equal(await toolLog(mac, 'open'), `-R ${place}/docs`);
+    await revealHostFile(onlyHost(linux), `${place}/docs`);
+    assert.match(await toolLog(linux, 'xdg-open'), new RegExp(`^${place} DISPLAY=:0`));
   } finally {
     rmSync(mac, { recursive: true, force: true });
     rmSync(linux, { recursive: true, force: true });
+    rmSync(place, { recursive: true, force: true });
+  }
+});
+
+test('on macOS, a hidden folder (.config) is no package: asked to open, it is opened itself', async () => {
+  const bin = revealTools('Darwin', ['open']);
+  const place = revealPlace();
+  mkdirSync(join(place, '.config'));
+  try {
+    await revealHostFile(onlyHost(bin), `${place}/.config`, { open: true });
+    assert.equal(await toolLog(bin, 'open'), `${place}/.config`);
+  } finally {
+    rmSync(bin, { recursive: true, force: true });
+    rmSync(place, { recursive: true, force: true });
   }
 });
 
