@@ -54,6 +54,50 @@ export interface ChangeProgress {
   review?: { pr?: number; round?: { n: number; of: number }; blockers: number };
 }
 
+/** A lane of a change's graph, in the order they show: «Plan», «Implementación», «Revisión», «Cierre». */
+export type ChangeLane = 'plan' | 'implementation' | 'review' | 'closing';
+
+/** A node of a change's graph (shared/change-graph.ts builds them from the change's files). */
+export type ChangeGraphNode =
+  /** An artifact of the change's folder; `count`: the capabilities with a spec delta. `na`: specs skipped. */
+  | { id: string; kind: 'artifact'; lane: 'plan'; artifact: 'proposal' | 'design' | 'specs' | 'tasks'; state: 'done' | 'pending' | 'na'; count?: number }
+  /** A `## ` group of tasks.md: its number («3b») when it has one, its ka-step marker, the line of its heading, its boxes and its section's text. */
+  | { id: string; kind: 'group'; lane: ChangeLane; number?: string; title: string; step?: number; line: number; done: number; total: number; state: 'done' | 'doing' | 'pending' | 'empty'; text: string }
+  /** A round of review.json: `sha` shortened to 7 characters, `counts` its findings by severity (lower case). */
+  | { id: string; kind: 'round'; lane: 'review'; n: number; source?: string; mode?: string; sha?: string; at?: string; counts: Record<string, number> }
+  /** A finding of review.json, nitpicks included; `round` (the one that opened it) and `fixedIn` are round numbers (`n`). */
+  | { id: string; kind: 'finding'; lane: 'review'; findingId: string; severity: string; title: string; state: string; path?: string; line?: number; reason?: string; round?: number; fixedIn?: number }
+  /** A reset or an extension of the review budget, after the round `afterRound`. */
+  | { id: string; kind: 'mark'; lane: 'review'; mark: 'reset' | 'extension'; afterRound: number; reason?: string; at?: string };
+
+export interface ChangeGraphEdge {
+  from: string;
+  to: string;
+}
+
+/** A change's graph: its nodes in a stable order and the edges between them, each from an earlier step to a later one. */
+export interface ChangeGraph {
+  nodes: ChangeGraphNode[];
+  edges: ChangeGraphEdge[];
+}
+
+/** A change of a pane's worktree: active, or archived on its branch (`archived`: the date of its archive folder, YYYY-MM-DD). `path`: its folder. */
+export interface ChangeEntry {
+  name: string;
+  path: string;
+  archived?: string;
+  graph: ChangeGraph;
+}
+
+/**
+ * GET /api/openspec/changes: the changes of a pane's worktree (`root`, null outside a
+ * repository), its active ones in name order, then those archived on its branch, newest first.
+ */
+export interface ChangesResult {
+  root: string | null;
+  changes: ChangeEntry[];
+}
+
 export interface WindowInfo {
   id: string; // @3
   index: number;

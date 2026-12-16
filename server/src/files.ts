@@ -349,6 +349,16 @@ const START_SCRIPT =
   `*) if git show-ref --verify -q "refs/remotes/origin/$n"; then start=origin/$n; elif git show-ref --verify -q "refs/heads/$n"; then start=$n; fi ;; esac; fi`;
 
 /**
+ * Sets $d to the branch the current one is compared with (the branch it was created from, else
+ * the repo's main branch: origin's HEAD, else main or master) and $dbase to the commit where they
+ * part; both empty when there is none. Shared with the changes archived on a branch (change-graph.ts).
+ */
+export const BRANCH_BASE_SCRIPT =
+  `${START_SCRIPT}; d=''; dbase=''; ` +
+  `for r in "$start" "$(git symbolic-ref -q --short refs/remotes/origin/HEAD 2>/dev/null)" origin/main origin/master main master; do ` +
+  `[ -n "$r" ] || continue; if git rev-parse -q --verify "$r^{commit}" >/dev/null 2>&1; then dbase=$(git merge-base HEAD "$r" 2>/dev/null) && { d=$r; break; }; fi; done; `;
+
+/**
  * What the whole branch is compared with, printed as D<tab>ref: the branch the current one
  * was created from, else the repo's main branch (origin's HEAD, else main or master); and
  * the ref compared with and the commit where they part, as M<tab>ref<tab>commit, in $base.
@@ -361,12 +371,7 @@ function baseScript(asked?: string): string {
     ? `a=${quote(asked)}; git show-ref --verify -q "refs/remotes/origin/$a" || { echo GONE; exit 0; }; ` +
       `base=$(git merge-base HEAD "refs/remotes/origin/$a" 2>/dev/null) || { echo NOBASE; exit 0; }; printf 'M\\t%s\\t%s\\n' "origin/$a" "$base"`
     : `base=$dbase; [ -n "$base" ] && printf 'M\\t%s\\t%s\\n' "$d" "$base"; true`;
-  return (
-    `${START_SCRIPT}; d=''; dbase=''; ` +
-    `for r in "$start" "$(git symbolic-ref -q --short refs/remotes/origin/HEAD 2>/dev/null)" origin/main origin/master main master; do ` +
-    `[ -n "$r" ] || continue; if git rev-parse -q --verify "$r^{commit}" >/dev/null 2>&1; then dbase=$(git merge-base HEAD "$r" 2>/dev/null) && { d=$r; break; }; fi; done; ` +
-    `[ -n "$d" ] && printf 'D\\t%s\\n' "$d"; ${compared}`
-  );
+  return `${BRANCH_BASE_SCRIPT}[ -n "$d" ] && printf 'D\\t%s\\n' "$d"; ${compared}`;
 }
 
 /** The branches of origin the machine knows, one O<tab>name line each, without origin's HEAD. */

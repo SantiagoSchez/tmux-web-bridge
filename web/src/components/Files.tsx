@@ -52,6 +52,11 @@ export function openExplorer(origin: FileOrigin, path: string): void {
   openInTab(origin, { kind: 'dir', path });
 }
 
+/** The window's tab «Cambios» with the change `name` of the origin pane's worktree expanded and in view (ChangeGraph.tsx). */
+export function openChange(origin: FileOrigin, name: string): void {
+  openInTab(origin, { kind: 'change', name });
+}
+
 /** «Ficheros cambiados», which a window has one of; `mode`: the comparison it starts with, else the hub picks one. */
 export function openChanges(origin: FileOrigin, mode?: GitDiffMode): void {
   openInTab(origin, { kind: 'changes', mode });

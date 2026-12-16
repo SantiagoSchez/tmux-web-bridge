@@ -38,7 +38,8 @@ Las funcionalidades del producto tal y como las ven sus usuarios y el equipo de 
 - [Mensajes programados](#mensajes-programados): prompts que el servidor central lanza una sola vez, a la hora elegida, para gastar el límite que sobra.
 - [Cambio automático de cuenta](#cambio-automático-de-cuenta): cuándo y a qué cuenta pasa el servidor central una máquina que se acerca al límite de 5 horas o al semanal, y cómo lo avisa.
 - [Vistas de la barra](#vistas-de-la-barra): el botón «Tareas» y el menú «Más vistas» de la barra de la lista, con la vista de ventanas y «Actividad», y el ancho común de sus botones.
-- [Cambios de OpenSpec](#cambios-de-openspec): cómo va cada cambio activo del repositorio de una ventana (tareas hechas, PR, ronda de revisión y bloqueantes) y cómo abrir sus tareas y su propuesta.
+- [Cambios de OpenSpec](#cambios-de-openspec): cómo va cada cambio activo del repositorio de una ventana (tareas hechas, PR, ronda de revisión y bloqueantes) y cómo abrir su grafo y su propuesta.
+- [Grafo de un cambio](#grafo-de-un-cambio): los cambios de OpenSpec del worktree de una ventana, activos y archivados, en su pestaña «Cambios», cada uno con su plan, sus grupos de tareas, sus rondas de revisión, las marcas del presupuesto y sus hallazgos, los detalles de cada uno, el zoom, la rueda, el pellizco y el arrastre.
 - [Botón de dictado](#botón-de-dictado): qué muestra el botón 🎤 mientras grabas un dictado y mientras se transcribe.
 - [Dictado](#dictado): cómo empiezan y acaban los dictados con el botón 🎤 y con su atajo, y cuándo se envía el texto con Enter.
 - [Orden de la lista](#orden-de-la-lista): cómo se reordenan las máquinas, los espacios y las ventanas de la lista, arrastrándolos o desde sus menús, y cómo conserva cada máquina el orden de sus espacios.
@@ -1438,10 +1439,10 @@ En la lista detallada, la fila de cada ventana muestra, debajo de la línea de s
 
 Cada tarjeta de «Pendientes» muestra, debajo de su línea de estado, las mismas líneas que la fila de la lista para los cambios de la carpeta del panel del que trata. Así, una tarjeta ✅ dice de un vistazo si el turno terminó el cambio o lo dejó a medias: «Terminado hace 2 min» y, debajo, «☑ 7/23 (30 %) · PR #74 · ronda 2/3». En la lista compacta las tarjetas también las muestran, cada una en su propia fila.
 
-### Las tareas, desde la cabecera de la ventana
+### El grafo, desde la cabecera de la ventana
 <!-- capability: change-progress; requirement: the-open-window-s-header-opens-each-change-s-tasks -->
 
-La cabecera de una ventana abierta tiene un botón por cada cambio con progreso de la carpeta del panel en el que trabaja, tantos como quepan, con «☑» y sus tareas con el porcentaje, por ejemplo «☑ 7/23 (30 %)». Cuando la cabecera es estrecha, como en el móvil, el botón enseña solo el porcentaje: «☑ 30 %». Los lectores de pantalla lo anuncian siempre con el nombre del cambio y sus tareas completas. Al pulsarlo, el visor de ficheros abre el `tasks.md` de ese cambio con el formato de Markdown. Un cambio sin `tasks.md` no tiene botón.
+La cabecera de una ventana abierta tiene un botón por cada cambio con progreso de la carpeta del panel en el que trabaja, tantos como quepan, con «☑» y sus tareas con el porcentaje, por ejemplo «☑ 7/23 (30 %)». Cuando la cabecera es estrecha, como en el móvil, el botón enseña solo el porcentaje: «☑ 30 %». Los lectores de pantalla lo anuncian siempre con el nombre del cambio y sus tareas completas. Al pulsarlo, se abre la pestaña «Cambios» de la ventana con el [grafo de ese cambio](#grafo-de-un-cambio) desplegado, con sus grupos de tareas entre sus nodos. Un cambio sin `tasks.md` no tiene botón.
 
 ### La cabecera de la ventana cabe en la pantalla
 <!-- capability: change-progress; requirement: the-open-window-s-header-fits-its-width -->
@@ -1457,6 +1458,122 @@ Cuando la cabecera de una ventana es estrecha, el botón de las líneas cambiada
 <!-- capability: change-progress; requirement: the-window-menu-opens-each-change-s-proposal -->
 
 El menú ··· de una ventana tiene una entrada «Propuesta de <cambio>» por cada cambio activo con `proposal.md` de la carpeta del panel sobre el que actúa. Al elegirla, el visor de ficheros abre esa propuesta con el formato de Markdown.
+
+## Grafo de un cambio
+
+### Los cambios de una ventana, en una pestaña
+<!-- capability: change-graph; requirement: a-window-s-changes-open-in-one-tab -->
+
+Cada ventana tiene como mucho una pestaña «Cambios», con los cambios de OpenSpec del worktree del panel desde el que se abrió. Abrir el grafo de un cambio, con su botón «☑» de la cabecera, enseña esa pestaña (o la añade detrás de las de la ventana) con la fila de ese cambio desplegada y a la vista. Abrir después el grafo de otro cambio de la misma carpeta, como «fix-login», no añade otra pestaña: vuelve a «Cambios» y despliega también su fila. Abierta desde un panel de la misma ventana que trabaja en otro worktree, la pestaña pasa a enseñar los cambios de ese worktree, sin nada del anterior. El menú ··· de la ventana tiene «Cambios de OpenSpec» cuando su panel está en un repositorio de git; así se llega a los cambios de un worktree terminado, cuya cabecera ya no tiene ningún botón «☑».
+
+### Los cambios activos y los archivados
+<!-- capability: change-graph; requirement: the-tab-lists-the-worktree-s-active-and-archived-changes -->
+
+La pestaña enseña una fila por cada cambio activo del worktree, en orden alfabético, y después los cambios que su rama ha archivado desde que salió de la rama de la que se creó, del más nuevo al más antiguo, con o sin commit. La fila de un cambio archivado dice «Archivado» y su fecha, por ejemplo «show-progress · Archivado · 2026-12-16», y su grafo se despliega igual que el de uno activo. El checkout principal sobre su rama base no tiene filas de archivados, aunque guarde el archivo de todos los cambios fusionados. Sin ninguna fila, la pestaña dice que el worktree no tiene cambios de OpenSpec.
+
+### Desplegar y plegar un cambio
+<!-- capability: change-graph; requirement: a-change-s-row-expands-and-collapses-its-graph -->
+
+Cada fila enseña el nombre del cambio y lo mismo que la lista dice de él: «7/23 (30 %) · PR #74 · ronda 2/3 · 1 bloqueante». Tocarla despliega su grafo debajo, y tocarla otra vez lo pliega. Al abrir la pestaña solo está desplegada la fila del cambio para el que se abrió, o la única que hay; las que se despliegan después se quedan así, de modo que se pueden ver dos grafos a la vez.
+
+### Cuatro calles
+<!-- capability: change-graph; requirement: the-graph-lays-a-change-out-in-four-lanes -->
+
+El grafo reparte el cambio en cuatro calles, en este orden:
+
+| Calle | Qué lleva |
+| --- | --- |
+| «Plan» | La propuesta, el diseño, las specs y las tareas. |
+| «Implementación» | Los grupos de `tasks.md` del trabajo: la rama, los tests, los propios del cambio y sus arreglos, la comprobación final y la documentación. |
+| «Revisión» | El grupo del bucle de revisión (paso 6), cada ronda de revisión, las marcas del presupuesto de rondas y todos los hallazgos. |
+| «Cierre» | Los grupos del catálogo, las pruebas de punta a punta, la revisión humana y el archivo (pasos 7 a 10), y cualquier sección sin número con casillas, como «Workflow follow-up». |
+
+Leer un `tasks.md` tarda lo que pide su longitud, tenga lo que tenga en sus líneas: un encabezado con 100 000 espacios se lee tan rápido como un `tasks.md` de la misma longitud con líneas cortas.
+
+### El plan, hecho o pendiente
+<!-- capability: change-graph; requirement: the-plan-lane-shows-each-artifact-present-or-missing -->
+
+«Plan» tiene cuatro nodos, «Propuesta», «Diseño», «Specs» y «Tareas», y cada uno dice «Hecho» si su fichero está en la carpeta del cambio y «Pendiente» si no. «Specs» cuenta las capacidades que tienen su spec: con dos, «Hecho» y «2 capacidades». Un cambio que se salta las specs (`skip_specs: true`) enseña «Specs» como «No aplica».
+
+### Cada grupo, con su estado y sus tareas
+<!-- capability: change-graph; requirement: each-task-group-shows-its-state-and-its-progress -->
+
+El nodo de un grupo de tareas lleva su número, su título y sus casillas marcadas sobre el total («3/5»), contadas como en la lista. Su estado va escrito, no solo en el color:
+
+- «Hecho», con todas sus casillas marcadas;
+- «En curso», el primer grupo de `tasks.md` con alguna casilla sin marcar;
+- «Pendiente», los que vienen después de ese.
+
+Un grupo sin casillas enseña «Sin tareas» y ningún estado. Una tarea que se quedó atrás manda: si al grupo 2 le falta una y los grupos 3 y 4 están completos, el 2 va «En curso» y el 3 y el 4, «Hecho».
+
+### Las rondas, las marcas del presupuesto y los hallazgos
+<!-- capability: change-graph; requirement: the-review-lane-shows-each-round-the-budget-s-marks-and-every-finding -->
+
+Con un `review.json` de la versión 1 y de 64 KB como mucho, «Revisión» enseña un nodo por ronda, en su orden: «Antes del PR» para la revisión adversaria y «Ronda <n>» para las demás, con su origen cuando no es una revisión del PR y sus hallazgos por gravedad. Entre una ronda y la siguiente va un nodo por cada marca del presupuesto de rondas que se puso tras ella: «Presupuesto reiniciado» cuando el presupuesto volvió a empezar, por ejemplo porque cambió el alcance, y «Ronda extra» cuando se concedió una más. Cada hallazgo tiene su nodo, también los detalles (nitpicks), con su identificador, su gravedad, su título y su estado: «Abierto», «Corregido», «Retirado» o «Descartado». Un registro de otra versión no añade rondas, marcas ni hallazgos, y la calle se queda con el grupo del paso 6.
+
+### Las flechas
+<!-- capability: change-graph; requirement: edges-follow-the-order-of-the-work-and-of-the-review -->
+
+Las flechas siguen el orden del trabajo: de un documento del plan al siguiente, de «Tareas» al primer grupo y de cada grupo al siguiente de `tasks.md`. En la revisión, van del grupo del paso 6 a la primera ronda, de cada ronda a la siguiente pasando por las marcas del presupuesto que haya entre ellas, de cada ronda a cada hallazgo que abrió, y de cada hallazgo corregido a la ronda en la que se dio por corregido. Así, «R1-01», abierto en la ronda 1 y corregido en la 2, tiene una flecha que llega de la ronda 1 y otra que sale hacia la 2. Una flecha sin nodo en su extremo no se dibuja: un hallazgo corregido en una ronda que el registro no tiene solo lleva la flecha de la ronda que lo abrió.
+
+### Las tareas de un grupo
+<!-- capability: change-graph; requirement: tapping-a-task-group-shows-only-its-tasks -->
+
+Tocar un grupo enseña, en el panel de detalles de la pestaña, solo su parte de `tasks.md`: su número, su título y su estado, y cada tarea con sus notas, con las casillas marcadas o sin marcar y el formato de Markdown (el código como código, la negrita en negrita). Nunca abre el `tasks.md` entero ni enseña la marca del paso de su encabezado.
+
+### Los detalles de un hallazgo, de una ronda y de una marca
+<!-- capability: change-graph; requirement: tapping-a-finding-a-round-or-a-mark-shows-its-details -->
+
+Tocar un hallazgo enseña su identificador, su gravedad, su estado, su título, su fichero y su línea, y el motivo con el que se cerró; su botón abre ese fichero del repositorio del cambio, en una pestaña de la ventana y en esa línea. La gravedad va en castellano, en el nodo y en los detalles: «Crítico», «Obligatorio», «Sugerencia», «Pregunta» o «Detalle».
+
+Tocar una ronda enseña su origen, su modo, su commit y su fecha, y tres listas para saber qué pasó en ella: «Abiertos en esta ronda», «Corregidos en esta ronda» y «Seguían abiertos», los hallazgos de rondas anteriores que aún no estaban corregidos cuando se hizo. Cada hallazgo de las listas enseña los suyos al tocarlo. Tocar una marca del presupuesto enseña tras qué ronda se puso, su fecha y su motivo.
+
+### El panel de detalles
+<!-- capability: change-graph; requirement: the-details-panel-stays-inside-the-graph-s-tab -->
+
+Los detalles salen al lado de los grafos en una pantalla ancha y sobre su parte de abajo en el móvil. Tocar otro nodo cambia lo que enseñan. Se cierran con su botón, con Esc (si no hay nada abierto encima de la pestaña: con «Ajustes» abiertos, Esc cierra «Ajustes» y los detalles siguen) y con el botón atrás del móvil, que los cierra antes que la pestaña y deja los grafos con el mismo desplazamiento y el mismo zoom. Mientras la pestaña está oculta, atrás hace lo mismo que sin ellos, y al volver a la pestaña siguen ahí.
+
+Los detalles siguen cada nueva lectura de su cambio: si se marca una tarea del grupo que enseñan, pasan de «2/5» a «3/5» con su casilla nueva. Se cierran solos cuando su nodo o su cambio desaparecen, o al plegar la fila de su cambio.
+
+### Los documentos del plan
+<!-- capability: change-graph; requirement: tapping-an-artifact-opens-it -->
+
+Tocar «Propuesta», «Diseño» o «Tareas» abre ese documento en una pestaña de la ventana, con el formato de Markdown; tocar «Specs» abre la carpeta `specs` del cambio en el explorador. Un documento que falta no abre nada.
+
+### Con el teclado
+<!-- capability: change-graph; requirement: every-node-works-with-the-keyboard -->
+
+Cada nodo se alcanza con el tabulador y se pulsa con Enter o con la barra espaciadora, y los lectores de pantalla lo anuncian con su título y su estado. Un nodo que recibe el foco fuera de la parte visible del grafo se desplaza hasta verse.
+
+### Desplazar, acercar y ajustar
+<!-- capability: change-graph; requirement: the-graph-scrolls-and-zooms-with-buttons -->
+
+Cada grafo se desplaza en las dos direcciones cuando no cabe, y el nombre de cada calle se ve entero, sin «…», a la izquierda de su calle mientras se desplaza de lado, también al 25 %. Sus botones lo alejan, lo acercan, lo devuelven al 100 % y, con «Ajustar», lo encajan al ancho de la pestaña, entre el 25 % y el 200 %, con el zoom a la vista en porcentaje. Un grafo que no cabe ni al 25 %, como uno de doce grupos en un móvil, se queda al 25 % enseñando su principio y el resto se alcanza desplazándolo. El zoom dura mientras la pestaña siga abierta.
+
+### El zoom, dentro de un recuadro fijo
+<!-- capability: change-graph; requirement: the-zoom-works-inside-a-box-of-fixed-size -->
+
+El recuadro de un grafo desplegado mide lo que el grafo al 100 %, como mucho el alto de la pestaña bajo la cabecera de su fila, y no cambia de tamaño con el zoom. Un grafo alto llena así la pestaña, con los botones de zoom abajo, y uno bajo ocupa lo suyo. Acercar o alejar escala los nodos, las flechas y las calles dentro del recuadro, como en un mapa: al pulsar «Ajustar» las calles encogen y queda sitio libre debajo, y al 200 % se recorren desplazándolas. Los nombres de las calles conservan siempre su tamaño, a la izquierda de cada una.
+
+### El fondo de cada nodo dice su estado
+<!-- capability: change-graph; requirement: a-node-s-background-tells-its-state -->
+
+El fondo de los nodos deja ver de un vistazo dónde va el trabajo. Lo que está en curso lleva un fondo teñido del color de su estado y lo pendiente, el fondo normal de un nodo. Lo hecho queda hundido, con el texto en gris. Todo el texto de un nodo, también su etiqueta de estado, se sigue leyendo bien en el tema claro y en el oscuro, con el ratón encima o sin él. Un documento del plan que aún no existe se ve como cualquier otro pendiente, y no cambia al pasar el ratón porque no hay nada que abrir. En la revisión, un hallazgo abierto que bloquea se tiñe de rojo, uno abierto que no bloquea, de amarillo, y uno corregido o retirado queda hundido como lo hecho. Las rondas y las marcas del presupuesto conservan el fondo normal, y cada nodo sigue diciendo su estado con palabras.
+
+### El grafo se abre al final y no tapa el nodo pulsado
+<!-- capability: change-graph; requirement: the-graph-opens-at-its-end-and-keeps-the-tapped-node-in-view -->
+
+Al desplegar un cambio, su grafo se abre desplazado hasta el borde derecho, a la altura de su último nodo, que es donde está el trabajo más reciente: las últimas rondas de revisión y los grupos en curso. Al pulsar un nodo, el grafo y la lista se desplazan lo necesario para que siga a la vista con sus detalles abiertos: en una pantalla ancha, dentro del grafo que se estrecha para dejar sitio a la columna de detalles; en el móvil, por encima del panel que cubre la parte de abajo.
+
+### Rueda, pellizco y arrastre
+<!-- capability: change-graph; requirement: the-wheel-and-a-pinch-zoom-a-drag-pans -->
+
+En el ordenador, la rueda del ratón, el desplazamiento con dos dedos en el trackpad y el pellizco acercan o alejan el grafo alrededor del puntero, sin mover la página ni tocar el zoom del navegador. Arrastrar el grafo con el botón del ratón pulsado lo desplaza, y un arrastre que empieza sobre un nodo no lo abre. En una pantalla táctil, pellizcar con dos dedos acerca o aleja el grafo con el punto entre los dedos quieto, sin que la página entera cambie de zoom, y un solo dedo lo desplaza. Todos usan los mismos límites que los botones.
+
+### Siempre al día
+<!-- capability: change-graph; requirement: the-tab-stays-current-while-it-shows -->
+
+Mientras la pestaña «Cambios» se ve, el panel vuelve a leer los cambios cada 15 segundos y en cuanto cambia lo que la lista dice de ellos: cuando Claude marca una tarea y la línea pasa de «☑ 7/23 (30 %)» a «☑ 8/23 (34 %)», el grupo pasa de «2/5» a «3/5» sin esperar a la siguiente lectura. Si una lectura falla, las filas anteriores se quedan y el panel avisa de que no se pudieron leer. Un cambio que se archiva en la rama se queda en su fila, ahora «Archivado», con su grafo desplegado; uno que se borra sin archivarlo deja la lista.
 
 ## Botón de dictado
 

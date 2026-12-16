@@ -1,6 +1,6 @@
 import { effect } from '@preact/signals';
 import { isDesktop } from './prefs';
-import { closeExplorerPreview, explorerPreviews, leaveTab, shownTab, shownTabSteps } from './windowTabs';
+import { closePreviewLayer, previewLayers, leaveTab, shownTab, shownTabSteps } from './windowTabs';
 import { dialog, dialogStep, drawerOpen, paletteOpen, scratchpadsOpen, settingsTab, sheet, taskLayer } from './state';
 
 // The phone's back button closes what is open on top (a dialog, a menu, a sheet, a
@@ -22,18 +22,29 @@ import { dialog, dialogStep, drawerOpen, paletteOpen, scratchpadsOpen, settingsT
  * Open layers, each with its own entry: the settings on the phone count a section apart,
  * the open window one per step of the shown tab's way back (itself, the tabs it was opened from, a drawer
  * at the end: see leaveTab), an explorer's
- * preview one more over the tab, dialog or sheet that holds it, a dialog's step
+ * preview or a graph's details one more over the tab, dialog or sheet that holds it, a dialog's step
  * (`dialogStep`) one more over its dialog, and the «Tareas» board's explorer one per step
  * (its boards and repositories, a board's or repository's items, an item whole, an item's form).
  */
 function layers(): number {
   const settingsSection = sheet.value === 'settings' && !!settingsTab.value && !isDesktop.value;
   const tab = shownTabSteps();
-  const previews = explorerPreviews.value.length;
+  const previews = livePreviews();
   const step = !!dialog.value && !!dialogStep.value;
   const t = taskLayer.value;
   const board = !t ? 0 : t.kind === 'edit' ? 1 : 1 + Number(!!t.place) + Number(!!t.viewing) + Number(!!t.picked);
   return Number(!!dialog.value) + Number(step) + Number(!!sheet.value) + Number(settingsSection) + Number(paletteOpen.value) + Number(drawerOpen.value) + Number(scratchpadsOpen.value) + tab + previews + board;
+}
+
+/**
+ * The preview layers whose owner is open (the dialog, the sheet, the tab shown): a hidden tab keeps its
+ * graph's details or explorer's preview for when it shows again, but that layer has no entry until then,
+ * and closeTop() could never reach it.
+ */
+function livePreviews(): number {
+  const shown = shownTab();
+  const tab = shown ? `${shown.key}#${shown.tab.id}` : null;
+  return previewLayers.value.filter((p) => p.owner === tab || (p.owner !== null && (p.owner === dialog.value || p.owner === sheet.value))).length;
 }
 
 /** The depth of an entry of ours, 0 for a page (true: one from before depths were kept). */
@@ -48,8 +59,8 @@ let depth = depthOf(history.state);
 let afterLeaving: (() => void) | null = null;
 
 /**
- * What is on top, as the owner of an explorer's preview (see ExplorerPreview): the dialog,
- * the sheet or the tab shown (`<key>#<id>`); null for the search and the rest, which hold no explorer.
+ * What is on top, as the owner of a preview layer (see PreviewLayer): the dialog,
+ * the sheet or the tab shown (`<key>#<id>`); null for the search and the rest, which hold no preview layer.
  */
 function topOwner(): unknown {
   if (dialog.value) return dialog.value;
@@ -61,14 +72,14 @@ function topOwner(): unknown {
 }
 
 /**
- * Closes the one on top; an explorer's preview before what holds it, and the settings on
+ * Closes the one on top; a preview layer (an explorer's preview, a graph's details) before what holds it, and the settings on
  * the phone go from a section back to their list first. The tab shown is under all the
  * rest: it closes (or, with changes not saved, stays) and where it was opened from shows.
  */
 function closeTop(): void {
   const owner = topOwner();
-  const preview = owner === null ? undefined : explorerPreviews.value.find((p) => p.owner === owner);
-  if (preview) closeExplorerPreview(preview);
+  const preview = owner === null ? undefined : previewLayers.value.find((p) => p.owner === owner);
+  if (preview) closePreviewLayer(preview);
   else if (dialog.value && dialogStep.value) {
     // Out of the count at once: the step goes only on the next render, and popstate
     // keeps calling this while more layers are counted than entries are left.
@@ -114,8 +125,14 @@ window.addEventListener('popstate', () => {
   depth = depthOf(history.state);
   if (depth >= from) return; // forward, or onto a page
   if (depth < layers()) {
-    // Off live entries: close their layers (more than one with history.go).
-    while (depth < layers()) closeTop();
+    // Off live entries: close their layers (more than one with history.go), and stop on one that
+    // closeTop() cannot close, rather than hang the page.
+    for (let open = layers(); depth < open; ) {
+      closeTop();
+      const left = layers();
+      if (left >= open) break;
+      open = left;
+    }
   } else {
     // Off a stale one: once more, onto the next live entry or off the page.
     history.back();

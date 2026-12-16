@@ -21,7 +21,9 @@ export type FileScreen =
   | { kind: 'dir'; path: string; at?: number }
   /** `mode`: the comparison it starts with (until then the hub picks one); what it shows then lives in the tab. */
   | { kind: 'changes'; mode?: GitDiffMode }
-  | { kind: 'diff'; changes: GitChanges; file: GitChange };
+  | { kind: 'diff'; changes: GitChanges; file: GitChange }
+  /** The tab «Cambios», one per window: `name` the change to expand and show, again each time `at` changes. */
+  | { kind: 'change'; name: string; at?: number };
 
 export interface Tab {
   id: string;
@@ -58,11 +60,11 @@ export const editedTabs = signal<Set<string>>(new Set());
 
 const isAbsolute = (p: string) => p.startsWith('/') || p === '~' || p.startsWith('~/');
 
-/** Whether a tab already holds what is opened: the same file or diff, or the window's one «Ficheros cambiados» or explorer. */
+/** Whether a tab already holds what is opened: the same file, diff or change's graph, or the window's one «Ficheros cambiados» or explorer. */
 function holds(t: Tab, origin: FileOrigin, screen: FileScreen): boolean {
   const s = t.screen;
   if (s.kind !== screen.kind) return false;
-  if (s.kind === 'changes' || s.kind === 'dir') return true;
+  if (s.kind === 'changes' || s.kind === 'dir' || s.kind === 'change') return true;
   if (s.kind === 'file' && screen.kind === 'file') {
     // A relative path is the same file only from the same pane's folder.
     const asked = s.path === screen.path && (isAbsolute(screen.path) || t.origin.pane === origin.pane);
@@ -94,18 +96,18 @@ export function openTab(origin: FileOrigin, screen: FileScreen, opener?: TabFrom
     const from = opener === undefined ? (w.shown ? { tab: w.shown } : undefined) : (opener ?? undefined);
     const had = w.tabs.find((t) => holds(t, origin, screen));
     if (!had) {
-      const tab: Tab = { id: nextId(), origin, screen: screen.kind === 'file' || screen.kind === 'dir' ? { ...screen, at: ++seq } : screen, from };
+      const tab: Tab = { id: nextId(), origin, screen: screen.kind === 'file' || screen.kind === 'dir' || screen.kind === 'change' ? { ...screen, at: ++seq } : screen, from };
       return { tabs: [...w.tabs, tab], shown: tab.id };
     }
     const s = had.screen;
     const moved: FileScreen =
       s.kind === 'file' && screen.kind === 'file'
         ? { ...s, line: screen.line, at: ++seq, edit: s.edit || screen.edit }
-        : s.kind === 'dir' && screen.kind === 'dir'
+        : (s.kind === 'dir' && screen.kind === 'dir') || (s.kind === 'change' && screen.kind === 'change')
           ? { ...screen, at: ++seq }
           : s;
-    // The explorer moved by a link from another pane starts at that pane's folder.
-    const tab: Tab = { ...had, origin: s.kind === 'dir' ? origin : had.origin, screen: moved, from: linkFrom(w.tabs, had.id, from) };
+    // The explorer moved by a link from another pane starts at that pane's folder; «Cambios» lists that pane's worktree.
+    const tab: Tab = { ...had, origin: s.kind === 'dir' || s.kind === 'change' ? origin : had.origin, screen: moved, from: linkFrom(w.tabs, had.id, from) };
     return { tabs: w.tabs.map((t) => (t === had ? tab : t)), shown: had.id };
   });
 }
@@ -241,25 +243,28 @@ effect(() => {
   windowTabs.value = kept;
 });
 
-/** An explorer's open preview, and the layer that holds the explorer (`owner`). */
-export interface ExplorerPreview {
-  /** The explorer's tab (`<key>#<id>`), the dialog value of a picker in a dialog, or the sheet value of one in a sheet. */
+/**
+ * A layer shown over part of what holds it, closed by the back button before its owner: an
+ * explorer's open preview, or the details panel of a change's graph (ChangeGraph.tsx).
+ */
+export interface PreviewLayer {
+  /** What holds it: a tab (`<key>#<id>`), the dialog value of a picker in a dialog, or the sheet value of one in a sheet. */
   owner: unknown;
   close: () => void;
 }
 
 /**
- * The explorers' open previews (Explorer.tsx). Each is a layer of the back button, which
- * closes it before the tab, dialog or sheet that owns it.
+ * The open preview layers (Explorer.tsx, ChangeGraph.tsx). Each is a layer of the back button,
+ * which closes it before the tab, dialog or sheet that owns it.
  */
-export const explorerPreviews = signal<ExplorerPreview[]>([]);
+export const previewLayers = signal<PreviewLayer[]>([]);
 
 /**
- * Closes a preview, out of the list at once: the back button closes layers until it
- * counts as many as there are entries, and the explorer drops its own only on its next render.
+ * Closes a preview layer, out of the list at once: the back button closes layers until it
+ * counts as many as there are entries, and its component drops its own only on its next render.
  */
-export function closeExplorerPreview(p: ExplorerPreview): void {
-  explorerPreviews.value = explorerPreviews.value.filter((o) => o !== p);
+export function closePreviewLayer(p: PreviewLayer): void {
+  previewLayers.value = previewLayers.value.filter((o) => o !== p);
   p.close();
 }
 

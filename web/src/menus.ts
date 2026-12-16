@@ -7,7 +7,7 @@ import { goHome, openWindow, route } from './router';
 import { applyHostOrder, dialog, hosts, hubSettings, isSolo, multiHost, toast, wsStatus, type ClaudeResume, type MenuItem } from './state';
 import { kitBehind, kitUpdating, latestRelease } from './updates';
 import { hub } from './ws';
-import { openChanges, openFile } from './components/Files';
+import { openChange, openChanges, openFile } from './components/Files';
 
 // Tree actions shared by the list and the window view. Anything that destroys
 // something asks first.
@@ -273,6 +273,8 @@ export function windowMenu(
   const items: MenuItem[] = [
     ...(inView ? [] : [{ label: 'Ficheros cambiados', icon: '±', run: () => openChanges({ host: host.id, window: window.id, pane: target?.id }) }]),
     ...proposals,
+    // Also where a finished worktree, whose changes are archived on its branch and have no header button, opens them.
+    ...(target?.git ? [{ label: 'Cambios de OpenSpec', icon: '☑', run: () => openChange({ host: host.id, window: window.id, pane: target.id }, target.changes?.[0]?.name ?? '') }] : []),
     { label: 'Recargar ventana (.zshrc y Claude)', icon: '↻', run: () => reloadWindow(host, window) },
     ...(solo ? [{ label: 'Renombrar espacio', icon: '✎', run: () => renameSession(host, session) }] : []),
     { label: 'Renombrar ventana', icon: '✎', run: () => renameWindow(host, window) },

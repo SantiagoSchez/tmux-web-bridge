@@ -12,7 +12,7 @@ import { hub } from '../ws';
 import { PendingStrip } from './Assist';
 import { IconBack, IconMore } from './icons';
 import { EDGE } from './Drawer';
-import { ChangesButton, openFile } from './Files';
+import { ChangesButton, openChange } from './Files';
 import { TerminalView } from './TerminalView';
 import { useTabSlot, WindowTabsRow } from './WindowTabs';
 import { tabKey, windowTabs } from '../windowTabs';
@@ -151,15 +151,15 @@ export function WindowView({ host, session, window, paneId }: Props) {
             {window.state && <span class={`state-chip state-${window.state}`}>{STATE_LABEL[window.state]}</span>}
           </div>
         </div>
-        {/* Each active OpenSpec change with tasks of the pane's repository: its progress, opening its tasks.md.
+        {/* Each active OpenSpec change with tasks of the pane's repository: its progress, opening its graph.
             The group gives up its room first, leaving out the buttons that do not fit (styles.css). */}
         {pane?.changes?.some((c) => c.tasks) && (
           <div class="wv-changes">
-            {pane.changes.map(({ name, path, tasks }) => {
+            {pane.changes.map(({ name, tasks }) => {
               if (!tasks) return null;
-              const label = `Tareas de ${name}: ${taskProgress(tasks)}`;
+              const label = `Grafo de ${name}: ${taskProgress(tasks)}`;
               return (
-                <button key={name} class="changes-btn wv-change" aria-label={label} title={label} onClick={() => openFile({ host: host.id, window: window.id, pane: pane.id }, `${path}/tasks.md`)}>
+                <button key={name} class="changes-btn wv-change" aria-label={label} title={label} onClick={() => openChange({ host: host.id, window: window.id, pane: pane.id }, name)}>
                   {/* The whole count, or only the percentage when the header is narrow. */}
                   <span class="wv-change-text">
                     ☑ <span class="wv-change-full">{taskProgress(tasks)}</span>
