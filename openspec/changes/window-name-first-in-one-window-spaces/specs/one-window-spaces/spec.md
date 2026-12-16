@@ -2,49 +2,71 @@
 
 ## Purpose
 
-How the panel presents a space that has a single window, shown in the list as one row that is both: which name leads, in the list and in the open window's header.
+How the panel names a space that has a single window, shown in the list as one row that is both: which name leads, in the list, the open window's header, its menu and the palette, and where the other one goes.
 
 ## ADDED Requirements
 
-### Requirement: The row of a one-window space leads with the window's name
+### Requirement: A one-window space leads with the window's name unless tmux named it
 
-The row of a space with a single window, shown as one row, SHALL show the window's name in the large place, with the mark of a pinned name when the window has one. In the detailed list the space's name SHALL start the row's second line, before the branch, worktree or folder, so a long window name never hides it. In the condensed list, which has no second line, it SHALL lead the small line after the window's name. When both names are equal, the name SHALL show once, in the large place.
+For a space with a single window, shown as one row, the panel SHALL lead with the window's name, the other name being the space's. When the window's name is the one tmux gives on its own, not set by hand and equal to the command of its active pane, the panel SHALL lead with the space's name instead, the other name being the window's. When both names are equal, the panel SHALL show the name once. The leading name SHALL carry the mark of a pinned name when it is a window's name set by hand.
 
 #### Scenario: A window named apart from its space
 
-- **GIVEN** the detailed list, and the space «shop» with a single window titled «Login en el móvil», whose active pane runs `claude` on the branch `feature/12-login`, shown as one row
+- **GIVEN** the space «shop» with a single window titled «Login en el móvil», whose active pane runs `claude`
+- **WHEN** the panel names it
+- **THEN** «Login en el móvil» leads and «shop» is the other name
+
+#### Scenario: A shell named after its command
+
+- **GIVEN** the space «shop» with a single window whose name tmux set to `zsh`, the command its active pane runs, not set by hand
+- **WHEN** the panel names it
+- **THEN** «shop» leads and «zsh» is the other name
+
+#### Scenario: A name set by hand that matches the command
+
+- **GIVEN** the space «shop» with a single window renamed by hand to `htop`, whose active pane runs `htop`
+- **WHEN** the panel names it
+- **THEN** «htop» leads, with the mark of a pinned name, and «shop» is the other name
+
+#### Scenario: A window with the space's name
+
+- **GIVEN** the space «shop» with a single window also named «shop»
+- **WHEN** the panel names it
+- **THEN** «shop» leads and there is no other name
+
+### Requirement: The row of a one-window space shows the other name where a long title cannot hide it
+
+The row of a space with a single window SHALL show the leading name in the large place. In the detailed list the other name SHALL start the row's second line, before the branch, worktree or folder, so a long leading name never hides it; in the condensed list, which has no second line, it SHALL lead the small line after the leading name. The row SHALL not show the other name when it is the window's name tmux gave, since the small line already shows the command.
+
+#### Scenario: A window named apart, in the detailed list
+
+- **GIVEN** the detailed list, and the space «shop» with a single window titled «Login en el móvil», whose active pane runs `claude` on the branch `feature/12-login`
 - **WHEN** the list shows it
 - **THEN** the row shows «Login en el móvil» in the large place with «claude» small after it, and «shop · feature/12-login» on its second line
 
 #### Scenario: A long window name in a narrow list
 
-- **GIVEN** the detailed list on a phone 390 px wide, and the space «shop» with a single window titled «Revisar el login de la app en el móvil», shown as one row
+- **GIVEN** the detailed list on a phone 390 px wide, and the space «shop» with a single window titled «Revisar el login de la app en el móvil»
 - **WHEN** the list shows it
 - **THEN** the window's name fills the first line, cut with «…» if it does not fit, and «shop» still shows at the start of the second line
 
-#### Scenario: A window with the space's name
+#### Scenario: A shell named after its command, in the list
 
-- **GIVEN** the detailed list, and the space «shop» with a single window also named «shop», whose active pane runs `zsh` in `~/work/shop`, shown as one row
+- **GIVEN** the detailed list, and the space «shop» with a single window whose name tmux set to `zsh`, in `~/work/shop`
 - **WHEN** the list shows it
-- **THEN** the row shows «shop» once, in the large place, «zsh» small after it, and only the folder on its second line
-
-#### Scenario: A name set by hand
-
-- **GIVEN** the space «shop» with a single window renamed by hand to «deploy», shown as one row
-- **WHEN** the list shows it
-- **THEN** «deploy» shows in the large place with the mark of a pinned name, and «shop» shows as the space's name
+- **THEN** the row shows «shop» in the large place with «zsh» small after it, once, and only the folder on its second line
 
 #### Scenario: The condensed list
 
-- **GIVEN** the condensed list, and the space «shop» with a single window titled «Login», whose active pane runs `claude`, shown as one row
+- **GIVEN** the condensed list, and the space «shop» with a single window titled «Login», whose active pane runs `claude`
 - **WHEN** the list shows it
 - **THEN** the row shows «Login» and, small after it, «shop · claude»
 
-### Requirement: The header of a one-window space's window leads with the window's name
+### Requirement: The open window of a one-window space leads with the same name
 
-When the window of a space with a single window, shown as one row, is open, its header SHALL show the window's name as its title, with the mark of a pinned name when it has one, and the space's name in the line under it, before the machine's name when the panel shows several machines. When the window and the space have the same name, the header SHALL show that name once, as its title.
+When the window of a space with a single window is open, its header SHALL show the leading name as its title and the other name under it, before the machine's name when the panel shows several machines. The «tmux» tab's tooltip SHALL show the window's name.
 
-#### Scenario: The header of a window named apart from its space
+#### Scenario: The header with several machines
 
 - **GIVEN** the panel shows several machines, and the space «shop» of «linux-box» has a single window titled «Login en el móvil»
 - **WHEN** the owner opens that window
@@ -55,3 +77,31 @@ When the window of a space with a single window, shown as one row, is open, its 
 - **GIVEN** the panel shows a single machine, and the space «shop» has a single window also named «shop»
 - **WHEN** the owner opens that window
 - **THEN** its header shows «shop» as its title and nothing of the names under it
+
+#### Scenario: The header of a shell named after its command
+
+- **GIVEN** the panel shows a single machine, and the space «shop» has a single window whose name tmux set to `zsh`
+- **WHEN** the owner opens that window
+- **THEN** its header shows «shop» as its title and «zsh» under it
+
+#### Scenario: The tooltip of the «tmux» tab
+
+- **GIVEN** the window «Login en el móvil», the only one of the space «shop», open with a file's tab besides its own
+- **WHEN** the owner rests the mouse on the «tmux» tab
+- **THEN** its tooltip shows «Login en el móvil»
+
+### Requirement: The menu and the palette name a one-window space as its row does
+
+The menu «⋯» of the window of a space with a single window SHALL be titled with the leading name and give the other name, and the machine's when the panel shows several machines, as its subtitle. The palette SHALL show the leading name as the entry's title and the other name first in its small line, unless it is the window's name tmux gave.
+
+#### Scenario: The window's menu
+
+- **GIVEN** the panel shows a single machine, and the space «shop» has a single window titled «Login en el móvil»
+- **WHEN** the owner opens its menu «⋯» from the list or from the header
+- **THEN** the menu is titled «Login en el móvil», with «shop» as its subtitle
+
+#### Scenario: The palette
+
+- **GIVEN** the panel shows a single machine, and the space «shop» has a single window titled «Login en el móvil», whose active pane runs `claude` in `~/work/shop`
+- **WHEN** the owner opens the palette
+- **THEN** its entry is titled «Login en el móvil», with «shop · claude · ~/work/shop» under it

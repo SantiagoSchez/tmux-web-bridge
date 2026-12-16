@@ -1,5 +1,6 @@
 import type { ComponentChildren } from 'preact';
 import { moveItem, reindexed } from '../../shared/list-order';
+import { oneWindowNames } from '../../shared/space-names';
 import type { ActionOp, HostInfo, PaneInfo, SessionInfo, WindowInfo } from '../../shared/types';
 import { prefs, setPref } from './prefs';
 import { goHome, openWindow, route } from './router';
@@ -290,8 +291,10 @@ export function windowMenu(
       ? { label: 'Cerrar espacio', icon: '✕', danger: true, run: () => killSession(host, session, leave) }
       : { label: 'Cerrar ventana', icon: '✕', danger: true, run: () => killWindow(host, window, leave) },
   );
-  const title = solo ? session.name : window.name;
-  const subtitle = [solo ? (window.name !== session.name ? window.name : '') : session.name, multiHost.value ? host.name : ''].filter(Boolean).join(' · ');
+  // A one-window space is named as its row names it (oneWindowNames).
+  const names = solo ? oneWindowNames(session, window) : { lead: window.name, other: session.name };
+  const title = names.lead;
+  const subtitle = [names.other, multiHost.value ? host.name : ''].filter(Boolean).join(' · ');
   dialog.value = { kind: 'menu', title: `${window.icon ? window.icon + ' ' : ''}${title}`, subtitle: subtitle || undefined, top, items };
 }
 

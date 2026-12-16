@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import type { HostInfo, SessionInfo, WindowInfo } from '../../../shared/types';
 import { taskPercent, taskProgress } from '../../../shared/change-progress';
+import { oneWindowNames } from '../../../shared/space-names';
 import { killPane, windowMenu } from '../menus';
 import { dictationBlur, dictationKeyDown, dictationKeyUp } from '../dictation';
 import { isDesktop, prefs, setPref } from '../prefs';
@@ -69,6 +70,8 @@ export function WindowView({ host, session, window, paneId }: Props) {
   };
 
   const solo = isSolo(session);
+  // The header's title: a one-window space is named as its row names it (oneWindowNames).
+  const names = solo ? oneWindowNames(session, window) : { lead: window.name, other: '', pinned: window.pinned };
   // A tab other than the window's own shows over its body: the terminal and the key bar stay
   // mounted under it, out of the focus and the keys.
   const onTab = !!windowTabs.value[tabKey(host.id, window.id)]?.shown;
@@ -134,13 +137,12 @@ export function WindowView({ host, session, window, paneId }: Props) {
         <div class="wv-title">
           <div class="wv-name">
             {window.icon && <span class="wv-icon">{window.icon}</span>}
-            <span class={window.pinned ? 'pinned' : ''}>{window.name}</span>
+            <span class={names.pinned ? 'pinned' : ''}>{names.lead}</span>
           </div>
           <div class="wv-sub">
             <span>
-              {/* The only window of a space names the space only when it is named apart from it. */}
               {[
-                solo ? (session.name !== window.name ? session.name : '') : `${session.name} · ${window.index}/${session.windows.length}`,
+                solo ? names.other : `${session.name} · ${window.index}/${session.windows.length}`,
                 multiHost.value ? host.name : '',
               ]
                 .filter(Boolean)
@@ -174,7 +176,7 @@ export function WindowView({ host, session, window, paneId }: Props) {
         </button>
       </header>
 
-      <WindowTabsRow host={host.id} window={window.id} name={solo ? session.name : window.name} />
+      <WindowTabsRow host={host.id} window={window.id} name={window.name} />
 
       {window.panes.length > 1 && !onTab && (
         <div class="pane-tabs scroll-x" role="tablist" aria-label="Paneles">

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import { changeLine } from '../../../shared/change-progress';
 import { homePath } from '../../../shared/folders';
 import { ALL_STATS_SHOWN, statsItems, visibleStats } from '../../../shared/machine-stats';
+import { oneWindowNames } from '../../../shared/space-names';
 import type { HostInfo, PaneInfo, SessionInfo, WindowInfo } from '../../../shared/types';
 import { dragAttrs, dropClass, guardTouch, startListDrag } from '../listDrag';
 import { hostMenu, killSession, killWindow, moveHost, moveSpace, moveWindow, newSession, newWindow, sessionMenu, windowMenu } from '../menus';
@@ -340,13 +341,14 @@ function SoloSession({ host, session, window, drag }: { host: HostInfo; session:
   const r = route.value;
   const current = r.name === 'window' && r.host === host.id && r.window === window.id;
   const active = window.panes.find((p) => p.active) ?? window.panes[0];
-  // The window's name leads (it changes with the work). The space's, when it differs, starts the
-  // second line, where a long window name cannot hide it; the condensed list has none, so there
-  // it leads the small text after the name.
-  const space = session.name !== window.name ? session.name : undefined;
+  // The other name starts the second line, where a long leading name cannot hide it; the
+  // condensed list has none, so there it leads the small text after the name. A name tmux gave
+  // is the command, which that small text already shows.
+  const names = oneWindowNames(session, window);
+  const other = names.auto ? '' : names.other;
   const compact = prefs.value.listView === 'compact';
   const meta = [
-    compact ? space : '',
+    compact ? other : '',
     active?.command,
     window.panes.length > 1 ? `${window.panes.length} paneles` : '',
     window.zoomed ? 'zoom' : '',
@@ -367,10 +369,10 @@ function SoloSession({ host, session, window, drag }: { host: HostInfo; session:
           <span class="win-icon">{window.icon || session.icon}</span>
           <span class="win-body">
             <span class="win-line">
-              <span class={`session-name ${window.pinned ? 'pinned' : ''}`}>{window.name}</span>
+              <span class={`session-name ${names.pinned ? 'pinned' : ''}`}>{names.lead}</span>
               <span class="win-meta">{meta.join(' · ')}</span>
             </span>
-            <WhereLine host={host} pane={active} space={space} />
+            <WhereLine host={host} pane={active} space={other} />
             <ChangeLines pane={active} />
           </span>
           {session.attached > 0 && <span class="attached" title="Hay un cliente de tmux conectado" />}
@@ -396,8 +398,8 @@ function SoloSession({ host, session, window, drag }: { host: HostInfo; session:
 /**
  * The detailed list's second line of a window: the git worktree its active pane is in or
  * else the branch; out of a repo, its folder, cut at the start if it does not fit (the
- * end is what tells one from another). `space`, the space's name of a one-window row,
- * goes first.
+ * end is what tells one from another). `space`, the other name of a one-window row
+ * (`oneWindowNames`), goes first.
  */
 function WhereLine({ host, pane, space }: { host: HostInfo; pane: PaneInfo | undefined; space?: string }) {
   if (prefs.value.listView === 'compact' || (!pane?.path && !space)) return null;
