@@ -68,6 +68,28 @@ The row of a space with a single window SHALL show the leading name in the large
 - **WHEN** the list shows it
 - **THEN** the row shows «Login» and, small after it, «shop · claude»
 
+### Requirement: The other name and the branch share the second line
+
+On the second line of a one-window space's row, the other name and the branch, worktree or folder SHALL both show whole while they fit. When they do not, each SHALL keep at least half of the room, the one that needs less SHALL leave the rest to the other, and what still does not fit SHALL be cut with «…».
+
+#### Scenario: A long space's name beside a short branch
+
+- **GIVEN** the detailed list, and the space «blog-personal-de-recetas» with a single window titled «Login», on the branch `main`, the two not fitting together
+- **WHEN** the list shows it
+- **THEN** «main» shows whole and the space's name takes the rest of the line, cut with «…» at its end
+
+#### Scenario: A space's name and a branch both long
+
+- **GIVEN** the detailed list on a phone 390 px wide, and the space «recetas-del-blog-personal» with a single window titled «Login», on the branch `feature/123-revisar-el-buscador-de-recetas`
+- **WHEN** the list shows it
+- **THEN** each takes about half of the line, both cut with «…»
+
+#### Scenario: A short space's name beside a long folder
+
+- **GIVEN** the detailed list, and the space «notes» with a single window titled «Repaso de notas», in a folder too long for the line
+- **WHEN** the list shows it
+- **THEN** «notes» shows whole and the folder takes the rest, cut at its start
+
 ### Requirement: The open window of a one-window space leads with the same name
 
 When the window of a space with a single window is open, its header SHALL show the leading name as its title and the other name under it, before the machine's name when the panel shows several machines. The «tmux» tab's tooltip SHALL show the window's name.

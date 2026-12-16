@@ -406,7 +406,7 @@ function WhereLine({ host, pane, space }: { host: HostInfo; pane: PaneInfo | und
   const git = pane?.git;
   const path = pane?.path ? homePath(pane.path, host.home ?? '') : '';
   return (
-    <span class="win-meta win-where">
+    <span class={`win-meta win-where ${space ? 'with-space' : ''}`}>
       {space && <span class="win-space">{space}</span>}
       {space && (git || path) && <span class="win-sep">·</span>}
       {git ? (

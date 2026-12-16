@@ -1342,18 +1342,22 @@ body.list-dragging * {
 .win-where {
   display: flex;
 }
-/* The space's name of a one-window row, before the branch or folder: whole up to half the
-   line (the branch or folder gives up its room first), cut with «…» beyond it. */
+/* A one-window row's second line with the other name first: a grid where both the name and the
+   branch or folder show whole while they fit; when they do not, the grid gives each column an
+   equal share of the room, freezing one once its content fits, so each keeps at least half and
+   a short one leaves the rest to the other. */
+.win-where.with-space {
+  display: grid;
+  grid-template-columns: minmax(0, max-content) auto minmax(0, max-content);
+}
 .win-space {
-  flex: none;
-  max-width: 50%;
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
   color: var(--subtext0);
 }
 .win-sep {
-  flex: none;
   padding: 0 6px;
 }
 .win-git {

@@ -40,11 +40,11 @@ Consequences: the non-solo branch keeps `<space> · <index>/<count>` and its mac
 
 Context: the first line's rule (`.win-line`) wraps the small text to a hidden second line when less than 4em of it fits after the name. A Claude Code title fills the first line in the sidebar and on a phone, so a space's name placed there would almost never show (seen in the manual check of 3.3).
 
-Decision: `WhereLine` takes an optional `space` and, when given, renders it first (`win-space`, ellipsised, never wider than half the line), then « · », then the branch, worktree or folder as today; with no folder known it renders the space's name alone. `SoloSession` passes the space's name when it differs from the window's. The condensed list has no second line (`WhereLine` renders nothing there), so `SoloSession` puts the space's name first in the `win-meta` list only in that view, where it hides with a long name as the command does.
+Decision: `WhereLine` takes an optional `space` and, when given, renders it first (`win-space`, ellipsised), then « · », then the branch, worktree or folder as today; with no folder known it renders the space's name alone. While the space's name and the branch or folder both fit, both show whole; when they do not, each keeps at least half of the line, and the one that needs less leaves the rest to the other. In CSS, a `.win-where` that holds the space's name (`with-space`) is a grid of three columns, `minmax(0, max-content) auto minmax(0, max-content)`: the grid gives each column its share of the free room equally, freezing a column once its content fits, which is that rule. A floor on the branch (`min-width: 5em`, tried first) was rejected: the sidebar's second line is about 120 px, so a short branch kept room it did not use and cut short space names that fit before.
 
 Alternatives: leave it in the first line and accept that it hides (the tooltip and the header still show it); cut the window's name to leave room for part of the space's. The owner chose the second line: the name stays whole and the space stays visible.
 
-Consequences: the window rows of a space of several windows call `WhereLine` without `space` and do not change. One CSS rule for `win-space` and its separator.
+Consequences: the window rows of a space of several windows call `WhereLine` without `space` and do not change. The first cut kept the space's name within half the line (`max-width: 50%`), even beside a short branch; the owner asked, on the review's suggestion R1-04, to let it take the room the branch leaves.
 
 ### D5. A name tmux gave does not lead, and the hub says which names tmux gives
 

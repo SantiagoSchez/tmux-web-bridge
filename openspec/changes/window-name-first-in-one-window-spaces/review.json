@@ -38,6 +38,22 @@
         "question": 0,
         "nitpick": 1
       }
+    },
+    {
+      "n": 3,
+      "budgetRound": 2,
+      "mode": "incremental",
+      "sha": "f4dafd3cd457a6251455831445b8823068857c8d",
+      "counted": true,
+      "source": "review-pr",
+      "at": "2026-12-16T09:28:07.451Z",
+      "counts": {
+        "critical": 0,
+        "required": 0,
+        "suggestion": 0,
+        "question": 0,
+        "nitpick": 0
+      }
     }
   ],
   "findings": [
@@ -124,40 +140,40 @@
       "followUp": null
     },
     {
+      "line": 24,
+      "category": "correctness",
+      "triage": null,
       "id": "R2-01",
       "severity": "REQUIRED",
       "path": "shared/space-names.ts",
       "symbol": "oneWindowNames",
-      "line": 24,
       "title": "The automatic-name rule misses tmux's default format in copy mode ([tmux]) and for a dead pane ([dead]), so «[tmux]» leads the row and the open window's header while scrolling back",
       "origin": "introduced",
-      "category": "correctness",
       "round": 2,
       "sha": "73ed315706382e269c37e41359397be676aee03d",
-      "state": "open",
-      "fixedIn": null,
+      "state": "fixed",
+      "fixedIn": 3,
       "reopened": 0,
       "reason": null,
-      "triage": null,
       "route": null,
       "followUp": null
     },
     {
+      "line": 69,
+      "category": "process",
+      "triage": null,
       "id": "R2-02",
       "severity": "NITPICK",
       "path": "openspec/changes/window-name-first-in-one-window-spaces/tasks.md",
       "symbol": null,
-      "line": 69,
       "title": "Task 7.1 names two requirements of one-window-spaces; the delta now has four",
       "origin": "introduced",
-      "category": "process",
       "round": 2,
       "sha": "73ed315706382e269c37e41359397be676aee03d",
-      "state": "open",
-      "fixedIn": null,
+      "state": "fixed",
+      "fixedIn": 3,
       "reopened": 0,
       "reason": null,
-      "triage": null,
       "route": null,
       "followUp": null
     }

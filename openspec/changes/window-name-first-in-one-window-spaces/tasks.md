@@ -48,12 +48,20 @@
   - Isolated hub, wide: the shell `term` (tmux names it, `automatic-rename` 1). Before: row «term» / «sleep» / folder; header «term» / «sleep · linux-box». With `copy-mode -u` (what the panel's page-up sends; the page buttons show only once scrolled back), the window named `[tmux]`: row unchanged, «term» leading and no «[tmux]»; header «term» / «[tmux] · linux-box». After leaving the copy mode, back to «sleep». The named windows still lead: «Login en el móvil», «blog», «deploy», «Revisar el login de la app en el móvil», «Repaso de notas».
 - [x] 3c.5 Commit the group with `/ka:commit` once `pnpm --filter server test`, `pnpm --filter server typecheck` and `pnpm --filter web typecheck` pass.
 
+## 3d. The space's name takes the room a short branch leaves (R1-04, on the owner's request)
+
+- [x] 3d.1 In `WhereLine` (`web/src/components/Tree.tsx`), add the class `with-space` to `.win-where` when it holds the space's name; in `web/src/styles.css`, drop the `max-width: 50%` of `.win-space` and make `.win-where.with-space` a grid of `minmax(0, max-content) auto minmax(0, max-content)` (design D4). Verify `pnpm --filter web typecheck` passes.
+  - Typecheck of `web` passes. A first try with `min-width: 5em` on the branch was dropped after measuring (design D4).
+- [x] 3d.2 Check by hand against an isolated hub, wide and phone-sized, measuring each part of the second line: «blog-personal-de-recetas» beside `main`, «recetas-del-blog-personal» beside a long branch, «notes» and «shop» beside a long folder, and a row with no space's name, unchanged. Note the result under this task.
+  - Second line, sidebar at 1400 px (122 px) and phone at 390 px (173 px). «blog-personal-de-recetas · main»: `main` whole (49 px), the space's name takes the rest (53 px, 104 px), cut. «recetas-del-blog-personal · feature/123-…»: 51 px and 51 px, 77 px and 77 px, both cut. «notes» (39 px) and «shop» (31 px) whole beside a folder cut at its start. Rows with no space's name (`blog`, `term`, the windows of `backend`) unchanged.
+- [x] 3d.3 Commit the group with `/ka:commit` once `pnpm --filter web typecheck` passes.
+
 ## 4. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
 
-- [x] 4.1 Run `pnpm --filter server test`, `pnpm --filter server typecheck` and `pnpm --filter web typecheck`; verify they pass.
+- [ ] 4.1 Run `pnpm --filter server test`, `pnpm --filter server typecheck` and `pnpm --filter web typecheck`; verify they pass.
   - `pnpm --filter server test` 1092 pass; both typechecks pass.
-- [x] 4.2 Run `ka features-check`, `ka docs-check` and `pnpm boundaries`; verify they pass, and report any that `ka scope` says does not apply.
+- [ ] 4.2 Run `ka features-check`, `ka docs-check` and `pnpm boundaries`; verify they pass, and report any that `ka scope` says does not apply.
   - All three apply and pass (features-check with the 4 pending sections of step 7). `pnpm boundaries` exits 0 with the warning that predates this change: dependency-cruiser cannot read TypeScript 7.0.
 
 ## 5. Documentation and changelog
@@ -79,7 +87,7 @@
 ## 7. Feature catalogue
 <!-- ka-step: 7 -->
 
-- [ ] 7.1 Run `/ka:update-features window-name-first-in-one-window-spaces`: the sections of the four requirements of `one-window-spaces`.
+- [ ] 7.1 Run `/ka:update-features window-name-first-in-one-window-spaces`: the sections of the five requirements of `one-window-spaces`.
 - [ ] 7.2 Run `ka features-check --strict`; verify the exit code is 0.
 - [ ] 7.3 Commit it with `/ka:commit`.
 
