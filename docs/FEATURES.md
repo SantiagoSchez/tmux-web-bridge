@@ -1555,6 +1555,11 @@ Cada grafo se desplaza en las dos direcciones cuando no cabe, y el nombre de cad
 
 El recuadro de un grafo desplegado mide lo que el grafo al 100 %, como mucho el alto de la pestaña bajo la cabecera de su fila, y no cambia de tamaño con el zoom. Un grafo alto llena así la pestaña, con los botones de zoom abajo, y uno bajo ocupa lo suyo. Acercar o alejar escala los nodos, las flechas y las calles dentro del recuadro, como en un mapa: al pulsar «Ajustar» las calles encogen y queda sitio libre debajo, y al 200 % se recorren desplazándolas. Los nombres de las calles conservan siempre su tamaño, a la izquierda de cada una.
 
+### El fondo de cada nodo dice su estado
+<!-- capability: change-graph; requirement: a-node-s-background-tells-its-state -->
+
+El fondo de los nodos deja ver de un vistazo dónde va el trabajo. Lo que está en curso lleva un fondo teñido del color de su estado y lo pendiente, el fondo normal del grafo. Lo hecho queda hundido, con el texto en gris, pero se sigue leyendo bien en el tema claro y en el oscuro. En la revisión, un hallazgo abierto que bloquea se tiñe de rojo, uno abierto que no bloquea, de amarillo, y uno corregido o retirado queda hundido como lo hecho. Las rondas y las marcas del presupuesto conservan el fondo normal, y cada nodo sigue diciendo su estado con palabras.
+
 ### El grafo se abre al final y no tapa el nodo pulsado
 <!-- capability: change-graph; requirement: the-graph-opens-at-its-end-and-keeps-the-tapped-node-in-view -->
 

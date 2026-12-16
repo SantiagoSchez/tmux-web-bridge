@@ -5244,7 +5244,8 @@ textarea.text-input {
   font: inherit;
   text-align: left;
   color: var(--text);
-  background: var(--base);
+  /* Each tone sets --cg-bg, so that hovering still shows. */
+  background: var(--cg-bg, var(--base));
   border: 1px solid var(--surface1);
   border-left-width: 4px;
   border-radius: 9px;
@@ -5325,11 +5326,23 @@ textarea.text-input {
   font: 11px var(--mono);
 }
 /* Each state's colour; its words say it too. */
+/* A node's background tells its state (D4): what is under way or open is tinted, what is done sunken with greyed text
+   (--subtext1, as --subtext0 on --mantle falls under 4.5:1 in the light theme), the rest plain. */
 .cg-node.tone-done {
   border-left-color: var(--green);
 }
+.cg-node.tone-done,
+.cg-node.tone-closed {
+  --cg-bg: var(--mantle);
+  color: var(--subtext1);
+}
+.cg-node.tone-done :is(.cg-node-top, .cg-node-foot),
+.cg-node.tone-closed :is(.cg-node-top, .cg-node-foot) {
+  color: var(--subtext1);
+}
 .cg-node.tone-doing {
   border-left-color: var(--peach);
+  --cg-bg: color-mix(in srgb, var(--peach) 14%, var(--base));
 }
 .cg-node.tone-pending,
 .cg-node.tone-empty,
@@ -5342,6 +5355,7 @@ textarea.text-input {
 }
 .cg-node.tone-blocking {
   border-left-color: var(--red);
+  --cg-bg: color-mix(in srgb, var(--red) 14%, var(--base));
 }
 .cg-node.tone-mark {
   border-left-color: var(--peach);
@@ -5349,6 +5363,7 @@ textarea.text-input {
 }
 .cg-node.tone-open {
   border-left-color: var(--yellow);
+  --cg-bg: color-mix(in srgb, var(--yellow) 14%, var(--base));
 }
 .cg-node.tone-done .cg-chip,
 .cg-chip.tone-done,

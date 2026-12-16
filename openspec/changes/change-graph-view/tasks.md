@@ -143,6 +143,14 @@
   - Result: in a headless Chromium at 390×844, with «fix-login» given the groups 9 and 10 in the test hub and the only change expanded, neither the list nor the graph could scroll (0 and 0 px of range); group 9, tapped with its bottom at y 667, below the panel's top at 501, moved to y 490 as the list scrolled 177 px into the 333 px block. At 1900×900 the panel showed beside the graphs and the block measured 0 px, its −12 px margin taking back the list's gap.
 - [x] 3o.4 Commit the group with `/ka:commit` once `ka features-check --strict`, `pnpm --filter server test`, `pnpm --filter server typecheck` and `pnpm --filter web typecheck` pass.
 
+## 3p. The owner's trial: a node's background tells its state
+
+- [x] 3p.1 Give each node tone its background in `web/src/styles.css`: «doing», «blocking» and «open» tinted with their colour, «done» and «closed» sunken with greyed text, the rest plain (requirement «A node's background tells its state», design D4).
+- [x] 3p.2 Check by hand against the isolated hub: the backgrounds of done, doing and pending groups and of open and fixed findings, and the contrast of the greyed text against the sunken background (at least 4.5:1). Note the result under this task.
+  - Result: in a headless Chromium at 1280×860 against the isolated hub, with R12-01 reopened as «Obligatorio» and R12-02 as an open «Sugerencia» in the test copy, the computed backgrounds were, in the dark theme, `#292c3c` for done and closed nodes with `#b5bfe2` text, a peach, red and yellow tint for doing, blocking and open ones, and `#303446` for pending nodes, rounds and marks; in the light theme, `#e6e9ef` with `#5c5f77` text for done and closed, and the same tints over `#eff1f5`. The greyed text measures 7.58:1 (dark) and 5.14:1 (light) on its background, and the plain text 5.6:1 or more on each tint; `--subtext0` would have given 4.06:1 in the light theme.
+- [x] 3p.3 Run `/ka:update-features change-graph-view` for the new requirement, then `ka features-check --strict`.
+- [x] 3p.4 Commit the group with `/ka:commit` once `pnpm --filter server test`, `pnpm --filter server typecheck` and `pnpm --filter web typecheck` pass.
+
 ## 4. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
 

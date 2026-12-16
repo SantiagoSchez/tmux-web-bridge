@@ -312,6 +312,22 @@ An expanded graph's box SHALL be as tall as the graph at 100 %, at most as tall 
 - **WHEN** the owner zooms it to 200 %
 - **THEN** the nodes and the lanes double, the box keeps its height, and each lane's name keeps its size at the left of its lane
 
+### Requirement: A node's background tells its state
+
+A node «En curso» SHALL have a background tinted with its state's colour, a pending one the graph's plain background, and a done one a sunken background with greyed text that keeps a legible contrast. An open finding SHALL be tinted red when it blocks and yellow otherwise, and a fixed or withdrawn one shown as done. Rounds and budget marks SHALL keep the plain background. The state SHALL still show in words on each node.
+
+#### Scenario: Telling groups apart at a glance
+
+- **GIVEN** the graph of «show-progress», with groups 1 and 2 «Hecho», group 3 «En curso» and group 4 «Pendiente»
+- **WHEN** the owner looks at the lane «Implementación»
+- **THEN** group 3 shows on a tinted background, group 4 on the plain one, and groups 1 and 2 sunken with greyed text, each still reading its state
+
+#### Scenario: Findings by state
+
+- **GIVEN** round 3 with R3-01 «Obligatorio» open, R3-02 «Sugerencia» open and R2-01 fixed
+- **WHEN** the owner looks at the lane «Revisión»
+- **THEN** R3-01 shows tinted red, R3-02 tinted yellow and R2-01 sunken with greyed text
+
 ### Requirement: The graph opens at its end and keeps the tapped node in view
 
 An expanded graph SHALL open scrolled to its right end, level with its rightmost node, where the latest work shows. When tapping a node opens the details panel or changes what it shows, the graph and the tab SHALL scroll so that the node stays in view, beside the panel on a wide screen and above it on a phone.
