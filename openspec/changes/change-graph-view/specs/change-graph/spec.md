@@ -34,6 +34,18 @@ A window SHALL have at most one tab «Cambios», which lists the changes of the 
 - **WHEN** the owner opens the graph of «add-export» from the right pane
 - **THEN** the tab «Cambios» lists the changes of «feature-80-export», with the row of «add-export» expanded and in view, and no row or details of «feature-74-estado»
 
+#### Scenario: The pane moves to another worktree
+
+- **GIVEN** the tab «Cambios» open for the pane's worktree «feature-74-estado» and then hidden, and the pane's Claude then working in the worktree «feature-80-export», which has the active change «add-export»
+- **WHEN** the owner opens the graph of «add-export» from the window's header
+- **THEN** the tab «Cambios» lists the changes of «feature-80-export», with the row of «add-export» expanded and in view
+
+#### Scenario: Opening from another pane of the same worktree
+
+- **GIVEN** the tab «Cambios» open from the left pane, with the row of «show-progress» expanded at 150 %, and the right pane in the same worktree
+- **WHEN** the owner opens the graph of «fix-login» from the right pane
+- **THEN** the row of «fix-login» is expanded and in view, and the row of «show-progress» stays expanded at 150 %
+
 ### Requirement: The tab lists the worktree's active and archived changes
 
 The tab SHALL list, as rows, the active changes of the pane's worktree in alphabetical order, then the changes archived on its branch (an archive folder the branch added since it left the branch it was created from, committed or not) from the newest. An archived row SHALL say «Archivado» and its date. The main checkout on its base branch has no archived row. With no row, the tab SHALL say that the worktree has no OpenSpec change.

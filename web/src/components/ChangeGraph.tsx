@@ -1,4 +1,4 @@
-import { useComputed } from '@preact/signals';
+import { computed, useComputed } from '@preact/signals';
 import type { ComponentChildren } from 'preact';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { layoutGraph } from '../../../shared/change-graph';
@@ -105,6 +105,8 @@ const changesUrl = (origin: FileOrigin) => `/api/openspec/changes?${qs({ host: o
 export function OpenSpecChanges({ tabKey, tab, focus, at }: { tabKey: string; tab: Tab; focus: string; at?: number }) {
   const origin = tab.origin;
   const [result, setResult] = useState<ChangesResult | null>(null);
+  /** The number of the request `result` answers, to tell a reading started after the change was asked for. */
+  const [readNo, setReadNo] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [open, setOpen] = useState<Set<string>>(new Set());
   const [zooms, setZooms] = useState<Record<string, number>>({});
@@ -114,8 +116,10 @@ export function OpenSpecChanges({ tabKey, tab, focus, at }: { tabKey: string; ta
 
   // Whether this tab shows, and what the hub reports of the pane's changes: a new count reads them again.
   const shown = useComputed(() => openWindowKey.value === tabKey && windowTabs.value[tabKey]?.shown === tab.id).value;
-  const progress = useComputed(() => JSON.stringify(paneChanges(hosts.value, origin))).value;
-  const facts = useMemo(() => new Map(paneChanges(hosts.peek(), origin).map((c) => [c.name, c])), [progress]);
+  // Made again for each origin: reopened from another pane, the tab follows that pane's changes.
+  const progressOf = useMemo(() => computed(() => JSON.stringify(paneChanges(hosts.value, origin))), [origin.host, origin.pane]);
+  const progress = progressOf.value;
+  const facts = useMemo(() => new Map((JSON.parse(progress) as ChangeProgress[]).map((c) => [c.name, c])), [progress]);
 
   const load = useCallback(() => {
     const n = ++seq.current;
@@ -123,11 +127,19 @@ export function OpenSpecChanges({ tabKey, tab, focus, at }: { tabKey: string; ta
       (r) => {
         if (n !== seq.current) return;
         setResult(r);
+        setReadNo(n);
         setError(null);
       },
       (err: Error) => n === seq.current && setError(err.message),
     );
   }, [origin.host, origin.window, origin.pane]);
+
+  // Each time a change is asked for, read at once: the pane may now be on another worktree than the last reading's.
+  const askedFrom = useRef(0);
+  useEffect(() => {
+    askedFrom.current = seq.current + 1;
+    load();
+  }, [at]);
 
   useEffect(() => {
     if (!shown) return;
@@ -147,16 +159,29 @@ export function OpenSpecChanges({ tabKey, tab, focus, at }: { tabKey: string; ta
     if (shown) load();
   }, [progress, shown, load]);
 
-  // The change asked for (or the only one) expands and comes into view, on the first reading and each time it is asked again.
+  // A reading of another worktree (opened from a pane on another one, or the pane's Claude moved) starts the rows over;
+  // one of the same worktree from another pane keeps what was expanded, zoomed and picked.
+  const lastRoot = useRef<string | null | undefined>(undefined);
+  useEffect(() => {
+    if (!result) return;
+    if (lastRoot.current !== undefined && result.root !== lastRoot.current) {
+      setOpen(new Set());
+      setZooms({});
+      setPick(null);
+    }
+    lastRoot.current = result.root;
+  }, [result]);
+
+  // The change asked for (or the only one) expands and comes into view, with the first reading started after it was asked.
   const focused = useRef<number | undefined | null>(null);
   useEffect(() => {
-    if (!result || focused.current === at) return;
+    if (!result || readNo < askedFrom.current || focused.current === at) return;
     focused.current = at;
     const name = result.changes.some((c) => c.name === focus) ? focus : result.changes.length === 1 ? result.changes[0].name : null;
     if (!name) return;
     setOpen((s) => (s.has(name) ? s : new Set(s).add(name)));
     requestAnimationFrame(() => rows.current.get(name)?.scrollIntoView({ block: 'start', behavior: 'smooth' }));
-  }, [result, focus, at]);
+  }, [result, readNo, focus, at]);
 
   // Each reading: the node picked shows as read again, or closes when it or its change is gone; a failed reading keeps it.
   useEffect(() => {

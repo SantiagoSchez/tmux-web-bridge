@@ -113,6 +113,22 @@
         "question": 0,
         "nitpick": 2
       }
+    },
+    {
+      "n": 7,
+      "budgetRound": 2,
+      "mode": "incremental",
+      "sha": "c44de8919f6596d4d190c170e92521cf9cce38ba",
+      "counted": true,
+      "source": "review-pr",
+      "at": "2026-12-16T17:54:04.866Z",
+      "counts": {
+        "critical": 0,
+        "required": 1,
+        "suggestion": 1,
+        "question": 0,
+        "nitpick": 0
+      }
     }
   ],
   "findings": [
@@ -431,8 +447,8 @@
       "origin": "introduced",
       "round": 6,
       "sha": "481b51ac66573b145082483631d1509b08c289a6",
-      "state": "open",
-      "fixedIn": null,
+      "state": "fixed",
+      "fixedIn": 7,
       "reopened": 0,
       "reason": null,
       "route": "fix",
@@ -474,6 +490,31 @@
       "reopened": 0,
       "reason": null,
       "route": null,
+      "followUp": null
+    },
+    {
+      "line": 169,
+      "category": "ux",
+      "triage": {
+        "holds": true,
+        "harm": "defect",
+        "scope": "diff",
+        "fix": "local",
+        "reason": "When the tab «Cambios» is opened again from a different pane, openTab (windowTabs.ts:110) gives it that pane's origin, so the `host#pane` key at WindowTabs.tsx:169 changes and OpenSpecChanges remounts with its open/zooms/pick state reset, even when both panes are on the same worktree, contradicting FEATURES.md's «despliega también su fila»; resetting only when the listed worktree changes (e.g. result.root) is a web-only change in files the PR already touches."
+      },
+      "id": "R7-01",
+      "severity": "SUGGESTION",
+      "path": "web/src/components/WindowTabs.tsx",
+      "symbol": "TabContent",
+      "title": "Keying «Cambios» by pane remounts it when opened from another pane of the same worktree, losing the expanded rows, zooms and open details",
+      "origin": "introduced",
+      "round": 7,
+      "sha": "c44de8919f6596d4d190c170e92521cf9cce38ba",
+      "state": "open",
+      "fixedIn": null,
+      "reopened": 0,
+      "reason": null,
+      "route": "fix",
       "followUp": null
     }
   ],
