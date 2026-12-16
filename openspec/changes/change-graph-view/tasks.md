@@ -106,6 +106,10 @@
   - Result: in a headless Chromium against the isolated hub, at 1280×860 the row of «show-progress» at the top of the tab ran from 167 to 848 px in a rows' area ending at 860 (its 12 px padding), its graph's box from 216 to 839 px with the zoom buttons' bottom at 831, for a graph 992 px tall; the short graph of «fix-login» kept its own height (482 px for 465 of content). At 390×844, where the row's head takes two lines, the row ran from 167 to 832 px in an area ending at 844 and the box from 230 to 823 px, the zoom buttons at 815.
 - [x] 3j.3 Commit the group with `/ka:commit` once `pnpm --filter server test`, `pnpm --filter server typecheck` and `pnpm --filter web typecheck` pass.
 
+## 3k. Fix of the round that reviewed the owner's trial
+
+- [x] 3k.1 Correct the web standards' line on the graph's pinch, which still says the wheel alone scrolls and `PinchGesture` takes Ctrl with the wheel: every wheel event zooms through the component's own handler and `PinchGesture` runs with `pinchOnWheel: false` (R9-01, design D9); commit with `/ka:commit` once `ka docs-check` passes.
+
 ## 4. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
 

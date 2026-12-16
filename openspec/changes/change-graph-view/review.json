@@ -145,6 +145,22 @@
         "question": 0,
         "nitpick": 0
       }
+    },
+    {
+      "n": 9,
+      "budgetRound": null,
+      "mode": "incremental",
+      "sha": "7b8ec501648f25b589dce923f1ec1792d7a89e0c",
+      "counted": false,
+      "source": "human",
+      "at": "2026-12-16T18:12:00.979Z",
+      "counts": {
+        "critical": 0,
+        "required": 1,
+        "suggestion": 0,
+        "question": 1,
+        "nitpick": 0
+      }
     }
   ],
   "findings": [
@@ -531,6 +547,44 @@
       "reopened": 0,
       "reason": null,
       "route": "fix",
+      "followUp": null
+    },
+    {
+      "line": 11,
+      "category": "artifacts",
+      "triage": null,
+      "id": "R9-01",
+      "severity": "REQUIRED",
+      "path": "docs/dev-standards/web-standards.md",
+      "symbol": null,
+      "title": "The web standards say the wheel alone scrolls and Ctrl+wheel goes to PinchGesture, but the component zooms on every wheel event (D9) and PinchGesture runs with pinchOnWheel: false",
+      "origin": "introduced",
+      "round": 9,
+      "sha": "7b8ec501648f25b589dce923f1ec1792d7a89e0c",
+      "state": "open",
+      "fixedIn": null,
+      "reopened": 0,
+      "reason": null,
+      "route": null,
+      "followUp": null
+    },
+    {
+      "line": 5518,
+      "category": "ux",
+      "triage": null,
+      "id": "R9-02",
+      "severity": "QUESTION",
+      "path": "web/src/styles.css",
+      "symbol": ".cg-row",
+      "title": "With an expanded tall graph filling the tab, the wheel (always zoom, D9) and a finger (overscroll contained) can no longer move the list past that row; accept it or leave a strip?",
+      "origin": "introduced",
+      "round": 9,
+      "sha": "7b8ec501648f25b589dce923f1ec1792d7a89e0c",
+      "state": "withdrawn",
+      "fixedIn": null,
+      "reopened": 0,
+      "reason": "The owner keeps it: the graph fills the tab as asked; the other rows are reached with the list's scrollbar, by collapsing the row or by dragging its head.",
+      "route": null,
       "followUp": null
     }
   ],
