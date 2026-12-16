@@ -257,6 +257,22 @@
         "question": 0,
         "nitpick": 0
       }
+    },
+    {
+      "n": 16,
+      "budgetRound": null,
+      "mode": "incremental",
+      "sha": "c8c6dbf7f6013cd129717b521b5c9fa7e2ccbf31",
+      "counted": false,
+      "source": "human",
+      "at": "2026-12-16T19:01:54.598Z",
+      "counts": {
+        "critical": 0,
+        "required": 0,
+        "suggestion": 0,
+        "question": 0,
+        "nitpick": 0
+      }
     }
   ],
   "findings": [
@@ -823,40 +839,40 @@
       "followUp": null
     },
     {
+      "line": 5404,
+      "category": "ux",
+      "triage": null,
       "id": "R15-01",
       "severity": "REQUIRED",
       "path": "web/src/styles.css",
       "symbol": ".cg-node:hover",
-      "line": 5404,
       "title": "A hovered node still drops text under 4.5:1: the done chip (4.04 dark, 4.05 light) and the --subtext1 top and foot lines of untinted nodes on --surface0 (4.05 light), against «hovered or not»",
       "origin": "introduced",
-      "category": "ux",
       "round": 15,
       "sha": "8d0a56a9c290de0854199f6229f633794e8033b3",
-      "state": "open",
-      "fixedIn": null,
+      "state": "fixed",
+      "fixedIn": 16,
       "reopened": 0,
       "reason": null,
-      "triage": null,
       "route": null,
       "followUp": null
     },
     {
+      "line": 317,
+      "category": "artifacts",
+      "triage": null,
       "id": "R15-02",
       "severity": "REQUIRED",
       "path": "openspec/changes/change-graph-view/specs/change-graph/spec.md",
       "symbol": null,
-      "line": 317,
       "title": "«Every text of a node SHALL keep 4.5:1» is not true of the aria-disabled plan nodes at opacity 0.7 (2.43-3.51 light, 4.05-4.86 dark); exempt them in the requirement, D4 and the catalogue, or drop the opacity, and add a scenario",
       "origin": "introduced",
-      "category": "artifacts",
       "round": 15,
       "sha": "8d0a56a9c290de0854199f6229f633794e8033b3",
-      "state": "open",
-      "fixedIn": null,
+      "state": "fixed",
+      "fixedIn": 16,
       "reopened": 0,
       "reason": null,
-      "triage": null,
       "route": null,
       "followUp": null
     }
