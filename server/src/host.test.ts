@@ -10,7 +10,7 @@ function pane(state: PaneState | null): PaneInfo {
 }
 
 function win(states: (PaneState | null)[], stale: PaneState | null = null): WindowInfo {
-  return { id: '@1', index: 0, name: 'w', active: true, icon: stale ? ICONS[stale] : '', state: stale, pinned: false, bell: false, activity: false, zoomed: false, panes: states.map(pane) };
+  return { id: '@1', index: 0, name: 'w', active: true, icon: stale ? ICONS[stale] : '', state: stale, pinned: false, autoName: false, bell: false, activity: false, zoomed: false, panes: states.map(pane) };
 }
 
 function space(windows: WindowInfo[], stale = ''): SessionInfo {
@@ -43,6 +43,24 @@ function row(values: Partial<Record<(typeof FIELDS)[number], string>>): string {
   const base = { session_id: '$1', session_name: 's', window_id: '@1', pane_id: '%1', ...values };
   return FIELDS.map((f) => base[f as keyof typeof base] ?? '').join('\x1f');
 }
+
+test("a window tmux names on its own is told apart from a named one, and a tmux that cannot say counts as named", () => {
+  const { sessions } = parse(
+    [
+      row({ window_id: '@1', window_name: '[tmux]', 'automatic-rename': '1', pane_id: '%1' }),
+      row({ window_id: '@2', window_index: '1', window_name: 'deploy', 'automatic-rename': '0', pane_id: '%2' }),
+      row({ window_id: '@3', window_index: '2', window_name: 'zsh', pane_id: '%3' }),
+    ].join('\n'),
+  );
+  assert.deepEqual(
+    sessions[0].windows.map((w) => [w.name, w.autoName]),
+    [
+      ['[tmux]', true],
+      ['deploy', false],
+      ['zsh', false],
+    ],
+  );
+});
 
 test('a generated window title is not shown as a name pinned by hand', () => {
   const { sessions } = parse(

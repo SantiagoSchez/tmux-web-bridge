@@ -10,7 +10,7 @@ function pane(over: Partial<PaneInfo>): PaneInfo {
 }
 
 function windowOf(over: Partial<WindowInfo>): WindowInfo {
-  return { id: '@1', index: 1, name: 'shell', active: true, icon: '', state: null, pinned: false, bell: false, activity: false, zoomed: false, panes: [pane({})], ...over };
+  return { id: '@1', index: 1, name: 'shell', active: true, icon: '', state: null, pinned: false, autoName: false, bell: false, activity: false, zoomed: false, panes: [pane({})], ...over };
 }
 
 test('a Claude window in a worktree gives every detail in full, with no active mark for its only pane', () => {

@@ -27,10 +27,11 @@ const CLONE_KIT_MS = 5 * 60_000;
 const REFRESH_SOON_MS = 150;
 
 const SEP = '\x1f';
-/** The fields of the poll's list-panes, in order (@name_auto: the kit marks a window title it asked Claude for). */
+/** The fields of the poll's list-panes, in order (@name_auto: the kit marks a window title it asked Claude for;
+ *  automatic-rename: the window option, 1 while tmux names the window, empty on a tmux whose formats cannot read it). */
 export const FIELDS = [
   'session_id', 'session_name', '@space_num', '@space_icon', 'session_attached', 'session_created',
-  'window_id', 'window_index', 'window_name', 'window_active', '@win_icon', '@win_state', '@name_pinned', '@name_auto', '@twb_temp',
+  'window_id', 'window_index', 'window_name', 'window_active', '@win_icon', '@win_state', '@name_pinned', '@name_auto', 'automatic-rename', '@twb_temp',
   'window_bell_flag', 'window_activity_flag', 'window_zoomed_flag',
   'pane_id', 'pane_index', 'pane_active', 'pane_current_command', 'pane_current_path', 'pane_title',
   '@pane_icon', 'pane_width', 'pane_height', 'pane_left', 'pane_top', 'pane_dead', 'pane_in_mode', '@claude_account', '@claude_session', '@claude_cwd',
@@ -216,6 +217,7 @@ export function parse(output: string): Parsed {
         state: stateOf(r['@win_icon'], r['@win_state']),
         // A title the kit asked Claude for is pinned so the kit keeps it, but it is not a name set by hand.
         pinned: r['@name_pinned'] === '1' && r['@name_auto'] !== '1',
+        autoName: r['automatic-rename'] === '1',
         temp: r['@twb_temp'] || undefined,
         bell: r.window_bell_flag === '1',
         activity: r.window_activity_flag === '1',

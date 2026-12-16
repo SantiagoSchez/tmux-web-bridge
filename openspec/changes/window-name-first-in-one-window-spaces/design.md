@@ -46,21 +46,21 @@ Alternatives: leave it in the first line and accept that it hides (the tooltip a
 
 Consequences: the window rows of a space of several windows call `WhereLine` without `space` and do not change. One CSS rule for `win-space` and its separator.
 
-### D5. A name tmux gave does not lead
+### D5. A name tmux gave does not lead, and the hub says which names tmux gives
 
-Context: a window the kit does not name (no Claude Code, no ssh, no name set by hand) gets tmux's `automatic-rename`, whose default format is the active pane's command (`host-kit/tmux-window-title.sh`, `cmd_refresh`). Leading with it would turn a list of shells into a column of «zsh».
+Context: a window the kit does not name (no Claude Code, no ssh, no name set by hand) keeps tmux's `automatic-rename` on (`host-kit/tmux-window-title.sh`, `cmd_refresh`). Its default format is `#{?pane_in_mode,[tmux],#{pane_current_command}}#{?pane_dead,[dead],}`: the command, but `[tmux]` while the pane is scrolled back (the panel's own page-up button does it) and `zsh[dead]` for a dead pane. Leading with such a name would turn a list of shells into a column of «zsh», and flash «[tmux]» in the header while scrolling.
 
-Decision: a one-window space leads with the space's name when the window's name is not pinned (`window.pinned` false) and equals the command of its active pane; the window's name is then the other name. A generated title is not pinned either, but it never equals the command, so it still leads.
+Decision: the hub reads tmux's window option in its poll (`#{automatic-rename}`, a format that reads options: `1` while tmux names the window, `0` once `-n` or `rename-window` named it) and sends it as `WindowInfo.autoName`. A one-window space leads with the space's name when `autoName` is true. A tmux whose formats cannot read the option gives an empty value, read as false: the window's name then leads, as for any other name.
 
-Alternatives: read tmux's `automatic-rename` option through the hub (a new `WindowInfo` field crossing `server` and `shared`), rejected as more than the rule needs; lead with the window's name and only drop the repeated command, rejected by the owner.
+Alternatives: compare the name with the active pane's command in the panel (the first fix of the adversarial review), rejected after the first pull request review: it misses `[tmux]`, `[dead]` and any user `automatic-rename-format`. Special-casing `[tmux]` and `[dead]` in the panel, rejected for the same reason with a custom format.
 
-Consequences: a name set by hand that happens to equal the command still leads, since it is pinned. A user `automatic-rename-format` other than the command makes those names lead, as any other name does.
+Consequences: `WindowInfo` gains a field (a payload change of the websocket's hosts state, additive; its producer is `server/src/host.ts`, its consumers `web` and the server's own tests); a name set by hand, a name the panel or the kit gave, and a generated title all have `autoName` false, so they lead.
 
 ### D6. One rule, `oneWindowNames`, in `shared/`, for every place that names a one-window space
 
 Context: four places decided which name heads a one-window space, each with its own copy (`SoloSession`, the header of `WindowView`, `windowMenu` of `web/src/menus.ts`, `entries` of `web/src/components/Palette.tsx`), and they had diverged; the «tmux» tab passed the space's name as the window's (`WindowTabsRow`'s `name`), against `window-tabs`.
 
-Decision: `oneWindowNames(session, window)` in `shared/space-names.ts` returns `{ lead, other, pinned, auto }`: the leading name, the other one (empty when equal), whether the leading name carries the pinned mark, and whether the window's name is the one tmux gave (D5). The four places call it; the row and the palette drop `other` when `auto`, since their small line already shows the command. It is pure logic, tested from `server/src/space-names.test.ts` as the web standards ask. `WindowTabsRow` always gets `window.name`.
+Decision: `oneWindowNames(session, window)` in `shared/space-names.ts` returns `{ lead, other, pinned, auto }`: the leading name, the other one (empty when equal), whether the leading name carries the pinned mark, and whether tmux names the window (`window.autoName`, D5). The four places call it; the row and the palette drop `other` when `auto`, since their small line already shows the command. It is pure logic, tested from `server/src/space-names.test.ts` as the web standards ask. `WindowTabsRow` always gets `window.name`.
 
 Consequences: a fifth place that names a one-window space calls the same function.
 

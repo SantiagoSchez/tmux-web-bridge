@@ -36,13 +36,23 @@
   - Wide (1400 px), two machines. Row of `term` (named `sleep` by tmux, its command): «term» in the large place, «sleep» once after it, only the folder under it. Headers: «term» / «sleep · linux-box»; «Login en el móvil» / «shop · linux-box»; «blog» / «linux-box». Menu «⋯» from the row and from the header: «Login en el móvil» with «shop · linux-box»; «term» for the shell. Palette: «Login en el móvil» with «shop · sleep · <folder> · linux-box», «term» with «sleep · …» (no repeat), «backend › web» unchanged. The «tmux» tab, with `config.yaml` open from «Archivos»: tooltip «Login en el móvil».
 - [x] 3b.5 Commit the group with `/ka:commit` once `pnpm --filter server test`, `pnpm --filter server typecheck` and `pnpm --filter web typecheck` pass.
 
+## 3c. Fix of the first pull request review round
+
+- [x] 3c.1 Write the failing test in `server/src/host.test.ts`: `parse` gives `autoName` true for a row whose `automatic-rename` is `1` and false for `0` and for an empty value (design D5). Update the tests of `server/src/space-names.test.ts` so `auto` follows `window.autoName`: a shell named `zsh`, a shell scrolled back named `[tmux]`, a pinned name equal to the command (`autoName` false), equal names. Verify they fail.
+  - `host.test.ts`: one test (`1`, `0`, empty). `space-names.test.ts`: 7 tests on `autoName`. Three failed before the implementation (the parse, the shell scrolled back, the panel's name equal to the command).
+- [x] 3c.2 Add `autoName: boolean` to `WindowInfo` in `shared/types.ts`, `automatic-rename` to `FIELDS` and `autoName` to `parse` in `server/src/host.ts`, and make `oneWindowNames` read it; update every `WindowInfo` built in the server's tests. Verify `pnpm --filter server test` and `pnpm --filter server typecheck` pass, and see each new test fail when its clause is broken.
+  - 1092 tests pass; typecheck passes. Each new clause broken in turn fails a test: an empty value read as automatic, `autoName` never set by the parse, the rule ignoring `autoName`, and the rule going back to comparing the name with the command.
+- [x] 3c.3 Audit the payload: list every producer and consumer of `WindowInfo` (`git grep -n WindowInfo`, and the readers of the hosts state in `web`) and confirm each was updated or needs nothing; note the list under this task.
+  - Producer: `parse` of `server/src/host.ts`, the only place that builds a `WindowInfo` outside tests; it reaches the panel in the websocket's hosts state (`HostInfo.sessions`). Consumer of `autoName`: `oneWindowNames` (`shared/space-names.ts`), and through it `SoloSession`, the header of `WindowView`, `windowMenu` and `Palette`; the other readers of `WindowInfo` in `web` and `shared` do not read it. `/api/status` and `/api/ext` build their own payloads and do not copy `WindowInfo`; `browser-extension` and `stream-deck-plugin` do not use it. Test fixtures of `WindowInfo` updated in board, git, host, panes, status, temp and window-details tests.
+- [x] 3c.4 Check by hand against an isolated hub, as in 3b.4: a shell's row and header while its pane is scrolled back with the panel's page-up button, and after leaving the copy mode. Note the result under this task.
+  - Isolated hub, wide: the shell `term` (tmux names it, `automatic-rename` 1). Before: row «term» / «sleep» / folder; header «term» / «sleep · linux-box». With `copy-mode -u` (what the panel's page-up sends; the page buttons show only once scrolled back), the window named `[tmux]`: row unchanged, «term» leading and no «[tmux]»; header «term» / «[tmux] · linux-box». After leaving the copy mode, back to «sleep». The named windows still lead: «Login en el móvil», «blog», «deploy», «Revisar el login de la app en el móvil», «Repaso de notas».
+- [x] 3c.5 Commit the group with `/ka:commit` once `pnpm --filter server test`, `pnpm --filter server typecheck` and `pnpm --filter web typecheck` pass.
+
 ## 4. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
 
-- [x] 4.1 Run `pnpm --filter server test`, `pnpm --filter server typecheck` and `pnpm --filter web typecheck`; verify they pass.
-  - `pnpm --filter server test` 1090 pass; both typechecks pass.
-- [x] 4.2 Run `ka features-check`, `ka docs-check` and `pnpm boundaries`; verify they pass, and report any that `ka scope` says does not apply.
-  - All three apply and pass (features-check with the 4 pending sections of step 7). `pnpm boundaries` exits 0 with the warning that predates this change: dependency-cruiser cannot read TypeScript 7.0.
+- [ ] 4.1 Run `pnpm --filter server test`, `pnpm --filter server typecheck` and `pnpm --filter web typecheck`; verify they pass.
+- [ ] 4.2 Run `ka features-check`, `ka docs-check` and `pnpm boundaries`; verify they pass, and report any that `ka scope` says does not apply.
 
 ## 5. Documentation and changelog
 <!-- ka-step: 5 -->
@@ -66,7 +76,7 @@
 ## 7. Feature catalogue
 <!-- ka-step: 7 -->
 
-- [ ] 7.1 Run `/ka:update-features window-name-first-in-one-window-spaces`: the sections of the two requirements of `one-window-spaces`.
+- [ ] 7.1 Run `/ka:update-features window-name-first-in-one-window-spaces`: the sections of the four requirements of `one-window-spaces`.
 - [ ] 7.2 Run `ka features-check --strict`; verify the exit code is 0.
 - [ ] 7.3 Commit it with `/ka:commit`.
 

@@ -11,7 +11,7 @@ function pane(id: string, state: PaneState | null, over: Partial<PaneInfo> = {})
 }
 
 function win(id: string, name: string, panes: PaneInfo[]): WindowInfo {
-  return { id, index: Number(id.slice(1)), name, active: false, icon: '', state: null, pinned: false, bell: false, activity: false, zoomed: false, panes };
+  return { id, index: Number(id.slice(1)), name, active: false, icon: '', state: null, pinned: false, autoName: false, bell: false, activity: false, zoomed: false, panes };
 }
 
 function space(name: string, num: number | null, windows: WindowInfo[]): SessionInfo {

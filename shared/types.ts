@@ -62,6 +62,8 @@ export interface WindowInfo {
   icon: string; // @win_icon
   state: PaneState | null; // @win_state
   pinned: boolean; // @name_pinned, and not a generated title (@name_auto)
+  /** tmux names the window on its own (its automatic-rename option is on): the command, «[tmux]» while scrolled back. */
+  autoName: boolean;
   /** A throwaway window (a «Carpeta temporal»): its folder, removed by the hub once nothing uses it. @twb_temp */
   temp?: string;
   bell: boolean;

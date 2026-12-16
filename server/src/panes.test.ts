@@ -9,7 +9,7 @@ function win(rects: [number, number, number, number][], zoomed = false): WindowI
     id: `%${i}`, index: i, active: i === 0, command: 'zsh', path: `/p${i}`, title: '', icon: '', state: null,
     width, height, left, top, dead: false, inMode: false,
   }));
-  return { id: '@1', index: 0, name: 'w', active: true, icon: '', state: null, pinned: false, bell: false, activity: false, zoomed, panes };
+  return { id: '@1', index: 0, name: 'w', active: true, icon: '', state: null, pinned: false, autoName: false, bell: false, activity: false, zoomed, panes };
 }
 
 const id = (w: WindowInfo, col: number, row: number, cols = 80, rows = 24) => paneAt(w, col, row, cols, rows)?.id;

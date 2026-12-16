@@ -10,18 +10,17 @@ export interface OneWindowNames {
   other: string;
   /** The leading name is a window's name set by hand (never the case of an automatic name): it carries the pinned mark. */
   pinned: boolean;
-  /** The window's name is the one tmux gave on its own (its pane's command): a small line that shows the command leaves `other` out. */
+  /** tmux names the window on its own (`WindowInfo.autoName`): a small line that shows the command leaves `other` out. */
   auto: boolean;
 }
 
 /**
  * The window's name leads, since it changes with the work (a title Claude Code gives, a name set
- * by hand), unless tmux named it after the command of its active pane (`automatic-rename`):
- * then the space's leads, so a list of shells does not read «zsh», «zsh», «zsh».
+ * by hand), unless tmux names it on its own (the command, «[tmux]» while scrolled back): then the
+ * space's leads, so a list of shells does not read «zsh», «zsh», «zsh».
  */
 export function oneWindowNames(session: SessionInfo, window: WindowInfo): OneWindowNames {
-  const active = window.panes.find((p) => p.active) ?? window.panes[0];
-  const auto = !window.pinned && window.name === active?.command;
+  const auto = window.autoName;
   const [lead, other] = auto ? [session.name, window.name] : [window.name, session.name];
   return { lead, other: other === lead ? '' : other, pinned: window.pinned, auto };
 }

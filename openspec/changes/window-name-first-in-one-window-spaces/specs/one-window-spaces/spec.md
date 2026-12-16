@@ -8,7 +8,7 @@ How the panel names a space that has a single window, shown in the list as one r
 
 ### Requirement: A one-window space leads with the window's name unless tmux named it
 
-For a space with a single window, shown as one row, the panel SHALL lead with the window's name, the other name being the space's. When the window's name is the one tmux gives on its own, not set by hand and equal to the command of its active pane, the panel SHALL lead with the space's name instead, the other name being the window's. When both names are equal, the panel SHALL show the name once. The leading name SHALL carry the mark of a pinned name when it is a window's name set by hand.
+For a space with a single window, shown as one row, the panel SHALL lead with the window's name, the other name being the space's. When tmux names the window on its own (its automatic renaming is on, whatever the name reads: the command, «[tmux]» while scrolled back, a dead pane's mark), the panel SHALL lead with the space's name, the other name being the window's. When both names are equal, the panel SHALL show the name once. A window's name set by hand SHALL carry the pinned mark.
 
 #### Scenario: A window named apart from its space
 
@@ -18,13 +18,19 @@ For a space with a single window, shown as one row, the panel SHALL lead with th
 
 #### Scenario: A shell named after its command
 
-- **GIVEN** the space «shop» with a single window whose name tmux set to `zsh`, the command its active pane runs, not set by hand
+- **GIVEN** the space «shop» with a single window that tmux names on its own, now `zsh`, the command its active pane runs
 - **WHEN** the panel names it
 - **THEN** «shop» leads and «zsh» is the other name
 
+#### Scenario: A shell scrolled back
+
+- **GIVEN** the space «shop» with a single window that tmux names on its own, now `[tmux]` because the owner scrolled its pane back
+- **WHEN** the panel names it
+- **THEN** «shop» leads and «[tmux]» is the other name
+
 #### Scenario: A name set by hand that matches the command
 
-- **GIVEN** the space «shop» with a single window renamed by hand to `htop`, whose active pane runs `htop`
+- **GIVEN** the space «shop» with a single window renamed by hand to `htop`, whose active pane runs `htop`, so tmux no longer names it
 - **WHEN** the panel names it
 - **THEN** «htop» leads, with the mark of a pinned name, and «shop» is the other name
 
@@ -36,7 +42,7 @@ For a space with a single window, shown as one row, the panel SHALL lead with th
 
 ### Requirement: The row of a one-window space shows the other name where a long title cannot hide it
 
-The row of a space with a single window SHALL show the leading name in the large place. In the detailed list the other name SHALL start the row's second line, before the branch, worktree or folder, so a long leading name never hides it; in the condensed list, which has no second line, it SHALL lead the small line after the leading name. The row SHALL not show the other name when it is the window's name tmux gave, since the small line already shows the command.
+The row of a space with a single window SHALL show the leading name in the large place. In the detailed list the other name SHALL start the row's second line, before the branch, worktree or folder, so a long leading name never hides it; in the condensed list, which has no second line, it SHALL lead the small line after the leading name. The row SHALL not show the other name when it is a name tmux gave, since the small line already shows the command.
 
 #### Scenario: A window named apart, in the detailed list
 
@@ -52,7 +58,7 @@ The row of a space with a single window SHALL show the leading name in the large
 
 #### Scenario: A shell named after its command, in the list
 
-- **GIVEN** the detailed list, and the space «shop» with a single window whose name tmux set to `zsh`, in `~/work/shop`
+- **GIVEN** the detailed list, and the space «shop» with a single window that tmux names on its own, now `zsh`, in `~/work/shop`
 - **WHEN** the list shows it
 - **THEN** the row shows «shop» in the large place with «zsh» small after it, once, and only the folder on its second line
 
@@ -80,7 +86,7 @@ When the window of a space with a single window is open, its header SHALL show t
 
 #### Scenario: The header of a shell named after its command
 
-- **GIVEN** the panel shows a single machine, and the space «shop» has a single window whose name tmux set to `zsh`
+- **GIVEN** the panel shows a single machine, and the space «shop» has a single window that tmux names on its own, now `zsh`
 - **WHEN** the owner opens that window
 - **THEN** its header shows «shop» as its title and «zsh» under it
 

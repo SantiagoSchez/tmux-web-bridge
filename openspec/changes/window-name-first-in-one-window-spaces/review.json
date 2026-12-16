@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "pr": null,
+  "pr": 205,
   "budget": {
     "maxRounds": 3,
     "extensions": [],
@@ -22,6 +22,22 @@
         "question": 2,
         "nitpick": 0
       }
+    },
+    {
+      "n": 2,
+      "budgetRound": 1,
+      "mode": "full",
+      "sha": "73ed315706382e269c37e41359397be676aee03d",
+      "counted": true,
+      "source": "review-pr",
+      "at": "2026-12-16T09:21:25.659Z",
+      "counts": {
+        "critical": 0,
+        "required": 1,
+        "suggestion": 0,
+        "question": 0,
+        "nitpick": 1
+      }
     }
   ],
   "findings": [
@@ -37,8 +53,8 @@
       "origin": "pre-existing",
       "round": 1,
       "sha": "9361d812168b95fede08f84a08251997ece08567",
-      "state": "open",
-      "fixedIn": null,
+      "state": "fixed",
+      "fixedIn": 2,
       "reopened": 0,
       "reason": null,
       "route": null,
@@ -56,8 +72,8 @@
       "origin": "introduced",
       "round": 1,
       "sha": "9361d812168b95fede08f84a08251997ece08567",
-      "state": "open",
-      "fixedIn": null,
+      "state": "fixed",
+      "fixedIn": 2,
       "reopened": 0,
       "reason": "The owner: a tmux automatic name (not pinned, equal to the pane's command) must not lead; the space's name keeps the large place there, as before.",
       "route": null,
@@ -75,8 +91,8 @@
       "origin": "introduced",
       "round": 1,
       "sha": "9361d812168b95fede08f84a08251997ece08567",
-      "state": "open",
-      "fixedIn": null,
+      "state": "fixed",
+      "fixedIn": 2,
       "reopened": 0,
       "reason": "The owner: the window menu and the palette follow the row, leading with the window's name and giving the space's as subtitle.",
       "route": null,
@@ -105,6 +121,44 @@
       "reopened": 0,
       "reason": null,
       "route": "follow-up",
+      "followUp": null
+    },
+    {
+      "id": "R2-01",
+      "severity": "REQUIRED",
+      "path": "shared/space-names.ts",
+      "symbol": "oneWindowNames",
+      "line": 24,
+      "title": "The automatic-name rule misses tmux's default format in copy mode ([tmux]) and for a dead pane ([dead]), so «[tmux]» leads the row and the open window's header while scrolling back",
+      "origin": "introduced",
+      "category": "correctness",
+      "round": 2,
+      "sha": "73ed315706382e269c37e41359397be676aee03d",
+      "state": "open",
+      "fixedIn": null,
+      "reopened": 0,
+      "reason": null,
+      "triage": null,
+      "route": null,
+      "followUp": null
+    },
+    {
+      "id": "R2-02",
+      "severity": "NITPICK",
+      "path": "openspec/changes/window-name-first-in-one-window-spaces/tasks.md",
+      "symbol": null,
+      "line": 69,
+      "title": "Task 7.1 names two requirements of one-window-spaces; the delta now has four",
+      "origin": "introduced",
+      "category": "process",
+      "round": 2,
+      "sha": "73ed315706382e269c37e41359397be676aee03d",
+      "state": "open",
+      "fixedIn": null,
+      "reopened": 0,
+      "reason": null,
+      "triage": null,
+      "route": null,
       "followUp": null
     }
   ],
