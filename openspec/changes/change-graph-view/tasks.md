@@ -65,7 +65,8 @@
 ## 6. Review loop
 <!-- ka-step: 6 -->
 
-- [ ] 6.1 Run `/opsx:verify` and fix what it reports through the artifacts.
+- [x] 6.1 Run `/opsx:verify` and fix what it reports through the artifacts.
+  - 2026-12-16: every requirement and scenario of both deltas maps to code; the tasks left are the workflow's own. Fixed: «The graph scrolls and zooms with buttons» asked a twelve-group graph to fit a phone's width, which the 25 % floor does not allow, so «Ajustar» now fits down to 25 % and scrolls beyond (the scenario moved to a computer, and one for the phone added); an expanded parallel graph kept its old nodes beside the error once its worktree left the repository, and now shows the error alone; `ChangeGraph.tsx` imports `ComponentChildren` instead of using the global type.
 - [ ] 6.2 Run `/ka:adversarial-review change-graph-view`: it applies because the change has a spec delta. Record it with `ka review-rounds record <file> --source pre-pr`, triage its suggestions with `ka-evaluator` and `ka review-rounds triage`, ask its QUESTION findings, and fix its blockers and the suggestions routed to `fix` through the artifacts, `/opsx:apply`, `/opsx:verify` and `/ka:commit`.
 - [ ] 6.3 Open the pull request with `/ka:commit --pr`.
 - [ ] 6.4 Run `/ka:review-pr` in rounds as the bounded review loop says, triaging each round's suggestions, until `ka review-rounds gate` passes and the suggestions routed to `follow-up` have been offered.
@@ -80,7 +81,7 @@
 ## 8. E2E pipeline
 <!-- ka-step: 8 -->
 
-- [ ] 8.1 The project has no E2E suite; this step does not apply.
+- [x] 8.1 The project has no E2E suite; this step does not apply.
 
 ## 9. Human review
 <!-- ka-step: 9 -->

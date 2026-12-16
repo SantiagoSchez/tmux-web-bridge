@@ -1,4 +1,5 @@
 import { useComputed } from '@preact/signals';
+import type { ComponentChildren } from 'preact';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { layoutGraph, windowsInFolder } from '../../../shared/change-graph';
 import { changeFacts } from '../../../shared/change-progress';
@@ -469,7 +470,7 @@ function NodeBody({ node: n }: { node: ChangeGraphNode }) {
 function Details({ pick, origin, onClose, onPick }: { pick: Pick; origin: FileOrigin; onClose: () => void; onPick: (node: ChangeGraphNode) => void }) {
   const n = pick.node;
   let title: string;
-  let body: preact.ComponentChildren;
+  let body: ComponentChildren;
   if (n.kind === 'group') {
     title = `${n.number ? `${n.number}. ` : ''}${n.title}`;
     body = (
@@ -677,19 +678,23 @@ function NestedGraph(props: { origin: FileOrigin; worktree: string; change: stri
         setResult(r);
         setError(null);
       },
-      (err: Error) => alive && setError(err.message),
+      // A worktree no longer of the repository, or a failed reading: the error alone, never an old graph.
+      (err: Error) => {
+        if (!alive) return;
+        setResult(null);
+        setError(err.message);
+      },
     );
     return () => {
       alive = false;
     };
   }, [props.tick, worktree, change]);
-  if (error && !result) return <p class="cg-error">{error}</p>;
+  if (error) return <p class="cg-error">{error}</p>;
   if (!result) return <p class="dim pad">Leyendo el cambio…</p>;
   if (result.state === 'gone') return <p class="cg-gone">«{change}» ya no es un cambio activo.</p>;
   const ctx = { graph: result.graph, root: result.root, path: result.path };
   return (
     <div class="cg-nested">
-      {error && <p class="cg-error">No se pudo leer el cambio: {error}</p>}
       <GraphCanvas
         graph={result.graph}
         label={`Grafo de ${change}`}

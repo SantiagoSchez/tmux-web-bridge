@@ -178,13 +178,19 @@ Every node SHALL be reachable with Tab, pressable with Enter and Space, and carr
 
 ### Requirement: The graph scrolls and zooms with buttons
 
-The graph SHALL scroll in both directions when it does not fit the tab and keep each lane's name in view while it scrolls sideways. Buttons SHALL zoom out, zoom in and fit the whole graph to the tab's width, between 25 % and 200 %, with the zoom shown as a percentage. The zoom SHALL last while the tab is open. The graph SHALL open scrolled to the group «En curso», or to its last node when no group is.
+The graph SHALL scroll in both directions when it does not fit the tab and keep each lane's name in view while it scrolls sideways. Buttons SHALL zoom out, zoom in and fit the whole graph to the tab's width, between 25 % and 200 %, with the zoom shown as a percentage; a graph wider than the tab at 25 % SHALL fit at 25 % and scroll sideways. The zoom SHALL last while the tab is open. The graph SHALL open scrolled to the group «En curso», or to its last node when no group is.
+
+#### Scenario: Fitting a wide graph on a computer
+
+- **GIVEN** the graph of a change with twelve groups open on a computer, in a tab 1100 px wide
+- **WHEN** the owner presses «Ajustar»
+- **THEN** the whole graph fits the tab's width and the zoom shows its percentage
 
 #### Scenario: Fitting a wide graph on a phone
 
 - **GIVEN** the graph of a change with twelve groups open on a phone
 - **WHEN** the owner presses «Ajustar»
-- **THEN** the whole graph fits the tab's width and the zoom shows its percentage
+- **THEN** the zoom shows 25 % and the graph's start shows, the rest reachable by scrolling sideways
 
 #### Scenario: Opening a change half done
 
