@@ -30,7 +30,7 @@ The panel SHALL show the graph of an active OpenSpec change of the folder of the
 
 ### Requirement: The graph lays a change out in four lanes
 
-The graph SHALL show four lanes in this order: «Plan», «Implementación», «Revisión» and «Cierre». «Plan» SHALL hold the artifacts. A task group of `tasks.md` SHALL go to «Revisión» when its `ka-step` marker is 6, to «Cierre» when it is 7 to 10 or the group has no number, and to «Implementación» otherwise. «Revisión» SHALL also hold the review rounds and findings.
+The graph SHALL show four lanes in this order: «Plan», «Implementación», «Revisión» and «Cierre». «Plan» SHALL hold the artifacts. A task group of `tasks.md` SHALL go to «Revisión» when its `ka-step` marker is 6, to «Cierre» when it is 7 to 10 or the group has no number, and to «Implementación» otherwise. «Revisión» SHALL also hold the review rounds and findings. Reading `tasks.md` SHALL take a time in proportion to its length, whatever its lines hold.
 
 #### Scenario: The groups of a change
 
@@ -43,6 +43,12 @@ The graph SHALL show four lanes in this order: «Plan», «Implementación», «
 - **GIVEN** a change whose `tasks.md` ends with a section «Workflow follow-up» holding two checkboxes
 - **WHEN** its graph shows
 - **THEN** «Cierre» holds a group «Workflow follow-up» after the numbered ones
+
+#### Scenario: A heading with a long run of spaces
+
+- **GIVEN** a change whose `tasks.md` holds a heading «## a», 100 000 spaces and «b»
+- **WHEN** its graph shows
+- **THEN** it shows as soon as the graph of a `tasks.md` of the same length with short lines does, with a group «a» followed by the spaces and «b» as its title
 
 ### Requirement: The plan lane shows each artifact present or missing
 
@@ -142,19 +148,31 @@ Tapping a finding SHALL show in the details panel its id, severity, state, title
 
 #### Scenario: A round's details
 
-- **GIVEN** round 2 of source `review-pr`, mode `full`, commit `73ed315`, with the findings «R2-01» and «R2-02»
+- **GIVEN** round 2 of source `review-pr`, mode `full`, commit `73ed315`, with the findings «R2-01» (SUGGESTION), «R2-03» (REQUIRED) and «R2-02» (NITPICK)
 - **WHEN** the owner taps it
-- **THEN** the details panel shows «Ronda 2», its mode, `73ed315`, its date and both findings
+- **THEN** the details panel shows «Ronda 2», its mode, `73ed315`, its date, «R2-01» and «R2-03», and not «R2-02»
 
 ### Requirement: The details panel stays inside the graph's tab
 
-The details panel SHALL show beside the graph on a wide screen and over the lower part of the graph on a phone. Tapping another node SHALL replace its content. Its close button, Escape and the phone's back button SHALL close it and leave the graph where it was, before the back button closes the tab.
+The details panel SHALL show beside the graph on a wide screen and over the lower part of the graph on a phone. Tapping another node SHALL replace its content. Its close button, Escape and the phone's back button SHALL close it and leave the graph where it was, before the back button closes the tab. Escape SHALL close it only with nothing over the graph's tab. While its tab is hidden, the back button SHALL act as without it.
 
 #### Scenario: Back on a phone
 
 - **GIVEN** the graph of «show-progress» on a phone with the details of group 3 showing
 - **WHEN** the owner presses the phone's back button
 - **THEN** the details panel closes and the graph tab stays, scrolled and zoomed as it was
+
+#### Scenario: Back from the terminal with the details open
+
+- **GIVEN** the graph of «show-progress» on a phone with the details of group 3 showing, and then the window's terminal shown
+- **WHEN** the owner presses the phone's back button twice
+- **THEN** each press does what it does with no graph open, and the graph's tab, shown again, still shows the details of group 3
+
+#### Scenario: Escape with the settings open
+
+- **GIVEN** the graph of «show-progress» on a computer with the details of group 3 showing, and «Ajustes» opened over it
+- **WHEN** the owner presses Escape
+- **THEN** «Ajustes» closes and the details of group 3 still show
 
 ### Requirement: Tapping an artifact opens it
 
@@ -238,13 +256,19 @@ While a graph tab shows and the page is visible, the panel SHALL read the graph 
 
 ### Requirement: The other worktrees and changes show as collapsed lanes
 
-Under the graph, the panel SHALL list as collapsed rows the repository's other worktrees (its main checkout among them when the window works in a linked worktree), and the other active changes of the window's own worktree. A worktree's row SHALL show its name and its branch, each of its active changes with the facts the list writes for it, or that it has none, and the panel's windows working in that worktree with their state.
+Under the graph, the panel SHALL list as collapsed rows the repository's other worktrees, its main checkout among them, and the other active changes of the window's own worktree. A worktree's row SHALL show its name, its branch, each active change with the list's facts for it, or that it has none, and the windows working in it with their state: a window shows only in the row of the innermost worktree holding its pane's folder.
 
 #### Scenario: Two worktrees in parallel
 
 - **GIVEN** the graph of «show-progress» in the worktree «feature-74-estado» of «shop», whose repository also has the main checkout on `master` with no active change and the worktree «feature-80-export» on `feature/80-export` with the change «add-export» at 3 of 10 tasks and pull request 81, in which window «feat/80-export» of «Local · shop» works and has finished
 - **WHEN** the graph shows
 - **THEN** a row «shop · master» says it has no active change, and a row «feature-80-export · feature/80-export» shows «add-export», «3/10 (30 %) · PR #81» and the window «feat/80-export» as finished
+
+#### Scenario: A worktree inside the main checkout
+
+- **GIVEN** the graph of «add-export» in the worktree «feature-80-export», whose repository's main checkout is «/srv/shop» and has the linked worktree «/srv/shop/.claude/worktrees/fix» in which window «fix» works
+- **WHEN** the graph shows
+- **THEN** the window «fix» shows in the row of «fix» and not in the row of «shop»
 
 #### Scenario: Another change of the same worktree
 

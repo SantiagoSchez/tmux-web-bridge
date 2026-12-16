@@ -29,11 +29,22 @@ import { dialog, dialogStep, drawerOpen, paletteOpen, scratchpadsOpen, settingsT
 function layers(): number {
   const settingsSection = sheet.value === 'settings' && !!settingsTab.value && !isDesktop.value;
   const tab = shownTabSteps();
-  const previews = previewLayers.value.length;
+  const previews = livePreviews();
   const step = !!dialog.value && !!dialogStep.value;
   const t = taskLayer.value;
   const board = !t ? 0 : t.kind === 'edit' ? 1 : 1 + Number(!!t.place) + Number(!!t.viewing) + Number(!!t.picked);
   return Number(!!dialog.value) + Number(step) + Number(!!sheet.value) + Number(settingsSection) + Number(paletteOpen.value) + Number(drawerOpen.value) + Number(scratchpadsOpen.value) + tab + previews + board;
+}
+
+/**
+ * The preview layers whose owner is open (the dialog, the sheet, the tab shown): a hidden tab keeps its
+ * graph's details or explorer's preview for when it shows again, but that layer has no entry until then,
+ * and closeTop() could never reach it.
+ */
+function livePreviews(): number {
+  const shown = shownTab();
+  const tab = shown ? `${shown.key}#${shown.tab.id}` : null;
+  return previewLayers.value.filter((p) => p.owner === tab || (p.owner !== null && (p.owner === dialog.value || p.owner === sheet.value))).length;
 }
 
 /** The depth of an entry of ours, 0 for a page (true: one from before depths were kept). */
@@ -114,8 +125,14 @@ window.addEventListener('popstate', () => {
   depth = depthOf(history.state);
   if (depth >= from) return; // forward, or onto a page
   if (depth < layers()) {
-    // Off live entries: close their layers (more than one with history.go).
-    while (depth < layers()) closeTop();
+    // Off live entries: close their layers (more than one with history.go), and stop on one that
+    // closeTop() cannot close, rather than hang the page.
+    for (let open = layers(); depth < open; ) {
+      closeTop();
+      const left = layers();
+      if (left >= open) break;
+      open = left;
+    }
   } else {
     // Off a stale one: once more, onto the next live entry or off the page.
     history.back();

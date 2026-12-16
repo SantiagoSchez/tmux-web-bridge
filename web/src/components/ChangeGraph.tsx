@@ -6,10 +6,11 @@ import { changeFacts } from '../../../shared/change-progress';
 import type { ChangeGraph, ChangeGraphNode, ChangeGraphResult, ChangeLane, ChangeProgress, HostInfo, WorktreeChanges } from '../../../shared/types';
 import { api } from '../api';
 import { openWindow } from '../router';
-import { dialog, hosts, STATE_LABEL } from '../state';
+import { dialog, hosts, paletteOpen, sheet, STATE_LABEL, taskLayer } from '../state';
 import { openWindowKey, previewLayers, windowTabs, type FileOrigin, type PreviewLayer, type Tab } from '../windowTabs';
 import { openExplorer, openFile, qs } from './Files';
 import { Markdown } from './Markdown';
+import { dropdownOpen } from './Select';
 import { TabPage } from './TabPage';
 
 // The graph of an OpenSpec change in a window's tab (the capability change-graph): its lanes,
@@ -163,10 +164,14 @@ export function ChangeGraphView({ tabKey, tab, name }: { tabKey: string; tab: Ta
     previewLayers.value = [...previewLayers.value, mine];
     return () => void (previewLayers.value = previewLayers.value.filter((p) => p !== mine));
   }, [picking, owner]);
+  const root = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!picking || !shown) return;
+    // Only with nothing over the tab, as the explorer's preview: an open drop-down's list, a sheet,
+    // a dialog, the search or the «Tareas» board take Escape first.
     const onKey = (e: KeyboardEvent) => {
-      if (e.key !== 'Escape' || dialog.value) return;
+      if (e.key !== 'Escape' || dropdownOpen() || dialog.value || sheet.value || paletteOpen.value || taskLayer.value) return;
+      if (root.current?.closest('[inert]') || document.querySelector('.sheet-backdrop')) return;
       e.preventDefault();
       e.stopPropagation();
       setPick(null);
@@ -181,7 +186,7 @@ export function ChangeGraphView({ tabKey, tab, name }: { tabKey: string; tab: Ta
 
   return (
     <TabPage title={name} subtitle={subtitle || undefined} class="cg-page" fill>
-      <div class={`cg ${pick ? 'with-details' : ''}`}>
+      <div class={`cg ${pick ? 'with-details' : ''}`} ref={root}>
         <div class="cg-main">
           {error && (
             <p class="cg-error" role="status">
@@ -621,7 +626,7 @@ function OtherLanes(props: {
     <section class="cg-others" aria-label="Otros worktrees y cambios del repositorio">
       <h3 class="cg-others-title">{result.worktrees.length > 1 ? 'En paralelo' : 'Otros cambios'}</h3>
       {rows.map(({ wt, changes }) => {
-        const windows = windowsInFolder(sessions, wt.path);
+        const windows = windowsInFolder(sessions, wt.path, result.worktrees.map((w) => w.path));
         return (
           <div key={wt.path} class="cg-row">
             <div class="cg-row-head">

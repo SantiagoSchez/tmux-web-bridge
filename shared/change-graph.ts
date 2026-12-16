@@ -20,7 +20,9 @@ export interface TaskGroup {
   text: string;
 }
 
-const HEADING = /^## (?:([0-9]+[A-Za-z]*)\.\s+)?(.+?)\s*$/;
+// No quantifier next to another that can take the same characters: the title's trailing spaces are
+// trimmed after the match, since `(.+?)\s*$` backtracks quadratically on a long run of spaces.
+const HEADING = /^## (?:([0-9]+[A-Za-z]*)\.\s+)?(.*)$/;
 const MARKER = /^\s*<!--\s*ka-step:\s*(\d+)\s*-->\s*$/;
 // The same boxes as CHANGES_SCRIPT counts for the list (server/src/change-progress.ts).
 const TICKED = /^\s*- \[[xX]\]/;
@@ -45,9 +47,10 @@ export function parseTaskGroups(text: string): TaskGroup[] {
   };
   lines.forEach((line, i) => {
     const h = HEADING.exec(line);
-    if (h) {
+    const title = h?.[2].trimEnd();
+    if (h && title) {
       close();
-      open = { group: { number: h[1], title: h[2], line: i + 1, done: 0, total: 0, text: '' }, body: [], seen: false };
+      open = { group: { number: h[1], title, line: i + 1, done: 0, total: 0, text: '' }, body: [], seen: false };
       return;
     }
     if (!open) return;
@@ -258,18 +261,24 @@ export function layoutGraph(graph: ChangeGraph): GraphLayout {
   return { at, cols, lanes: LANES.map((lane) => ({ lane, rows: rows.get(lane) ?? 1 })) };
 }
 
+const trimSlash = (folder: string) => (folder.length > 1 ? folder.replace(/\/+$/, '') : folder);
+const holds = (folder: string, path: string) => path === folder || path.startsWith(folder === '/' ? '/' : `${folder}/`);
+
 /**
- * The windows working in a folder: those with a pane in it or under it, once each (a window
+ * The windows working in a folder: those with a pane in it or under it, but not under another of
+ * `worktrees` nested inside it (a linked worktree under the main checkout), once each (a window
  * linked into several spaces too), in the list's order, with the space that holds them.
  */
-export function windowsInFolder(sessions: SessionInfo[], folder: string): { session: SessionInfo; window: WindowInfo }[] {
-  const top = folder.length > 1 ? folder.replace(/\/+$/, '') : folder;
+export function windowsInFolder(sessions: SessionInfo[], folder: string, worktrees: string[]): { session: SessionInfo; window: WindowInfo }[] {
+  const top = trimSlash(folder);
+  const inner = worktrees.map(trimSlash).filter((w) => w !== top && holds(top, w));
+  const mine = (path: string) => holds(top, path) && !inner.some((w) => holds(w, path));
   const seen = new Set<string>();
   const out: { session: SessionInfo; window: WindowInfo }[] = [];
   for (const session of sessions) {
     for (const window of session.windows) {
       if (seen.has(window.id)) continue;
-      if (window.panes.some((p) => p.path === top || p.path.startsWith(`${top}/`))) {
+      if (window.panes.some((p) => mine(p.path))) {
         seen.add(window.id);
         out.push({ session, window });
       }

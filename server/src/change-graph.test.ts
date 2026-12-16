@@ -72,6 +72,20 @@ test("a group's text is its section without the marker line, its notes kept, bla
   assert.equal(human.text, '- [ ] 9.1 Ask');
 });
 
+test('a heading with a long run of spaces is read in a time in proportion to its length', () => {
+  const run = ' '.repeat(100_000);
+  const time = (text: string) => {
+    const start = performance.now();
+    parseTaskGroups(text);
+    return performance.now() - start;
+  };
+  // The same length in short lines, so only how the heading is read differs.
+  const plain = time(`## a\n${'- note\n'.repeat(run.length / 7)}`);
+  const spaced = time(`## a${run}b\n- [ ] 1.1 Task\n`);
+  assert.ok(spaced < Math.max(100, 20 * plain), `the heading took ${spaced.toFixed(0)} ms, short lines ${plain.toFixed(0)} ms`);
+  assert.deepEqual(parseTaskGroups(`## a${run}b\n- [ ] 1.1 Task\n`).map((g) => g.title), [`a${run}b`]);
+});
+
 test('a marker that is not on the first line after the heading does not count', () => {
   const [g] = parseTaskGroups('## 4. Run tests\n\n- [ ] 4.1 Run\n<!-- ka-step: 4 -->\n');
   assert.equal(g.step, undefined);
@@ -278,9 +292,21 @@ test('the windows working in a folder are those with a pane in it or under it, o
     // The same window linked into another session is listed once.
     session('$3', win('@1', pane('%1', '/srv/shop-wt'))),
   ];
-  assert.deepEqual(windowsInFolder(sessions, '/srv/shop-wt').map((w) => w.window.id), ['@1', '@2']);
-  assert.deepEqual(windowsInFolder(sessions, '/srv/shop-wt/').map((w) => w.window.id), ['@1', '@2']);
-  assert.deepEqual(windowsInFolder(sessions, '/srv/nothing'), []);
+  const worktrees = ['/srv/shop', '/srv/shop-wt', '/srv/shop-wt-2'];
+  assert.deepEqual(windowsInFolder(sessions, '/srv/shop-wt', worktrees).map((w) => w.window.id), ['@1', '@2']);
+  assert.deepEqual(windowsInFolder(sessions, '/srv/shop-wt/', worktrees).map((w) => w.window.id), ['@1', '@2']);
+  assert.deepEqual(windowsInFolder(sessions, '/srv/nothing', worktrees), []);
+});
+
+test('a window working in a worktree nested inside another shows only under the innermost one', () => {
+  const sessions = [
+    session('$1', win('@1', pane('%1', '/srv/shop')), win('@2', pane('%2', '/srv/shop/.claude/worktrees/fix/src'))),
+    // A window with panes in both shows under each.
+    session('$2', win('@3', pane('%3', '/srv/shop/web'), pane('%4', '/srv/shop/.claude/worktrees/fix'))),
+  ];
+  const worktrees = ['/srv/shop', '/srv/shop/.claude/worktrees/fix'];
+  assert.deepEqual(windowsInFolder(sessions, '/srv/shop', worktrees).map((w) => w.window.id), ['@1', '@3']);
+  assert.deepEqual(windowsInFolder(sessions, '/srv/shop/.claude/worktrees/fix', worktrees).map((w) => w.window.id), ['@2', '@3']);
 });
 
 // ---------------------------------------------------------------- the machine's script (server/src/change-graph.ts)
