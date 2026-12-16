@@ -51,15 +51,16 @@
 ## 4. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
 
-- [ ] 4.1 Run `pnpm --filter server test`, `pnpm --filter server typecheck` and `pnpm --filter web typecheck`; verify they pass.
-- [ ] 4.2 Run `ka features-check`, `ka docs-check` and `pnpm boundaries`; verify they pass, and report any that `ka scope` says does not apply.
+- [x] 4.1 Run `pnpm --filter server test`, `pnpm --filter server typecheck` and `pnpm --filter web typecheck`; verify they pass.
+- [x] 4.2 Run `ka features-check`, `ka docs-check` and `pnpm boundaries`; verify they pass, and report any that `ka scope` says does not apply.
+  - 2026-12-16: `ka scope` says all three apply; `ka features-check` passes (16 sections pending for step 7), `ka docs-check` finds no dead reference, `pnpm boundaries` finds no violation (323 modules) and warns, as on `master`, that dependency-cruiser does not support TypeScript 7.0.
 
 ## 5. Documentation and changelog
 <!-- ka-step: 5 -->
 
-- [ ] 5.1 Run `/ka:update-docs`: the new route and its result type, the new dependency `@use-gesture/vanilla` in the web standards' Stack, the renamed `previewLayers` in the web standards' explorer convention, the server standards' sentence that a tab's on-demand reading of a folder is a route like `/api/git/stat` (design D1), and `change-graph.ts` in the web standards' list of `shared/` modules tested from `server`.
-- [ ] 5.2 Add the changelog entry with `/ka:changelog` (a flow visible to the owner and a new API route), referring to Issue #208.
-- [ ] 5.3 Commit the group with `/ka:commit` once `ka docs-check` passes.
+- [x] 5.1 Run `/ka:update-docs`: the new route and its result type, the new dependency `@use-gesture/vanilla` in the web standards' Stack, the renamed `previewLayers` in the web standards' explorer convention, the server standards' sentence that a tab's on-demand reading of a folder is a route like `/api/git/stat` (design D1), and `change-graph.ts` in the web standards' list of `shared/` modules tested from `server`.
+- [x] 5.2 Add the changelog entry with `/ka:changelog` (a flow visible to the owner and a new API route), referring to Issue #208.
+- [x] 5.3 Commit the group with `/ka:commit` once `ka docs-check` passes.
 
 ## 6. Review loop
 <!-- ka-step: 6 -->
