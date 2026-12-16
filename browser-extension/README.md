@@ -36,10 +36,10 @@ El panel lo hace con sus propias cuentas, la de Trello (⚙️ Ajustes › Trell
 
 ## «Abrir carpeta» en este ordenador
 
-Con la extensión cargada en el navegador desde el que usas el panel, «Abrir carpeta» del visor de ficheros abre la carpeta en ese ordenador, no en la máquina del fichero. Sirve para una carpeta que tienen los dos, sincronizada bajo el home o en un disco montado en la misma ruta:
+Con la extensión cargada en el navegador desde el que usas el panel, «Abrir carpeta» abre la carpeta en ese ordenador, no en la máquina del fichero: el del visor de ficheros, el de cada fila del árbol «Archivos» y el de la pestaña de una carpeta. Sirve para una carpeta que tienen los dos, sincronizada bajo el home o en un disco montado en la misma ruta:
 
 - Una ruta bajo el home de la máquina del fichero se busca en el mismo sitio de tu home (`/home/ana/Dropbox/x.md` en Linux es `/Users/ana/Dropbox/x.md` en el Mac); cualquier otra, tal cual.
-- En macOS, Finder muestra la carpeta con el fichero seleccionado; en Linux, la abre el gestor de ficheros.
+- En macOS, Finder muestra la carpeta con el fichero (o la carpeta) seleccionado; en Linux, la abre el gestor de ficheros. La pestaña de una carpeta la abre por dentro, con su contenido; un ayudante de un kit anterior la muestra seleccionada en la de arriba hasta que actualices el kit.
 - Si el fichero no está en este ordenador, el panel lo dice y no abre nada en ninguna máquina.
 
 Lo hace un ayudante del kit (native messaging), que el kit registra en Chrome, Chromium, Brave y Edge (los que tengan perfil) en las máquinas con la extensión activada en ⚙️ **Ajustes › Extensión**. Sin él, o en el móvil, el botón abre la carpeta en la máquina del fichero, como siempre. Las opciones de la extensión dicen si el ayudante contesta. Si acabas de activarlo, recarga el panel.

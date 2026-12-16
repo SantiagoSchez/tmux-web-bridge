@@ -40,19 +40,19 @@
 
 <!-- ka-step: 4 -->
 
-- [ ] 6.1 Run `pnpm --filter server test` and `pnpm --filter server typecheck`, and verify both pass
-- [ ] 6.2 Run `pnpm --filter web typecheck`, and verify it passes
-- [ ] 6.3 Run `pnpm --filter browser-extension test` and `pnpm --filter browser-extension typecheck`, and verify both pass
-- [ ] 6.4 Run `scripts/test-kit-update.sh && scripts/test-window-title.sh && scripts/test-spaces.sh && scripts/test-statusline.sh && scripts/test-native-host.sh`, and verify it passes
-- [ ] 6.5 Run `ka scope`, then `ka features-check`, `ka docs-check` and `pnpm boundaries` where they apply, and verify each passes or record it as not applicable
+- [x] 6.1 Run `pnpm --filter server test` and `pnpm --filter server typecheck`, and verify both pass
+- [x] 6.2 Run `pnpm --filter web typecheck`, and verify it passes
+- [x] 6.3 Run `pnpm --filter browser-extension test` and `pnpm --filter browser-extension typecheck`, and verify both pass
+- [x] 6.4 Run `scripts/test-kit-update.sh && scripts/test-window-title.sh && scripts/test-spaces.sh && scripts/test-statusline.sh && scripts/test-native-host.sh`, and verify it passes
+- [x] 6.5 Run `ka scope`, then `ka features-check`, `ka docs-check` and `pnpm boundaries` where they apply, and verify each passes or record it as not applicable
 
 ## 7. Update the documentation and the changelog
 
 <!-- ka-step: 5 -->
 
-- [ ] 7.1 Update the standards with `/ka:update-docs`: the «Abrir carpeta» convention of `docs/dev-standards/web-standards.md` (the tree and the explorer tab go through `revealEntry` of `web/src/reveal.ts`; the tree's button only with a hovering fine pointer), the `test-native-host.sh` line of `docs/dev-standards/host-kit-standards.md` (the `open` case), and `browser-extension/README.md` «Abrir carpeta» en este ordenador (the tree and the explorer tab too); verify `ka docs-check` passes
-- [ ] 7.2 Add a changelog entry with `/ka:changelog` (es-ES: the tree's button, the explorer tab's button, and that an older helper or extension opens the folder above until it updates), and verify the entry file exists under `changelogs/unreleased/`
-- [ ] 7.3 Commit the group with `/ka:commit` once `pnpm --filter server test` passes
+- [x] 7.1 Update the standards with `/ka:update-docs`: the «Abrir carpeta» convention of `docs/dev-standards/web-standards.md` (the tree and the explorer tab go through `revealEntry` of `web/src/reveal.ts`; the tree's button only with a hovering fine pointer), the `test-native-host.sh` line of `docs/dev-standards/host-kit-standards.md` (the `open` case), and `browser-extension/README.md` «Abrir carpeta» en este ordenador (the tree and the explorer tab too); verify `ka docs-check` passes
+- [x] 7.2 Add a changelog entry with `/ka:changelog` (es-ES: the tree's button, the explorer tab's button, and that an older helper or extension opens the folder above until it updates), and verify the entry file exists under `changelogs/unreleased/`
+- [x] 7.3 Commit the group with `/ka:commit` once `pnpm --filter server test` passes
 
 ## 8. Review loop
 
