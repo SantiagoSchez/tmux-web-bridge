@@ -96,7 +96,7 @@
 - [x] 5.1 Run `/ka:update-docs`: the new route and its result type, the new dependency `@use-gesture/vanilla` in the web standards' Stack, the renamed `previewLayers` in the web standards' explorer convention, the server standards' sentence that a tab's on-demand reading of a folder is a route like `/api/git/stat` (design D1), and `change-graph.ts` in the web standards' list of `shared/` modules tested from `server`.
 - [x] 5.2 Add the changelog entry with `/ka:changelog` (a flow visible to the owner and a new API route), referring to Issue #208.
 - [x] 5.3 Commit the group with `/ka:commit` once `ka docs-check` passes.
-- [ ] 5.4 After group 3g, bring `README.md`, the server and web standards (the route `GET /api/openspec/changes`, `openChange` and the tab «Cambios», `BRANCH_BASE_SCRIPT`) and the changelog entry up to the new scope with `/ka:update-docs` and `/ka:changelog`, then commit with `/ka:commit` once `ka docs-check` passes.
+- [x] 5.4 After group 3g, bring `README.md`, the server and web standards (the route `GET /api/openspec/changes`, `openChange` and the tab «Cambios», `BRANCH_BASE_SCRIPT`) and the changelog entry up to the new scope with `/ka:update-docs` and `/ka:changelog`, then commit with `/ka:commit` once `ka docs-check` passes.
 
 ## 6. Review loop
 <!-- ka-step: 6 -->
