@@ -88,7 +88,7 @@
 - [x] 4.1 Run `pnpm --filter server test`, `pnpm --filter server typecheck` and `pnpm --filter web typecheck`; verify they pass.
 - [x] 4.2 Run `ka features-check`, `ka docs-check` and `pnpm boundaries`; verify they pass, and report any that `ka scope` says does not apply.
   - 2026-12-16: `ka scope` says all three apply; `ka features-check` passes (16 sections pending for step 7), `ka docs-check` finds no dead reference, `pnpm boundaries` finds no violation (323 modules) and warns, as on `master`, that dependency-cruiser does not support TypeScript 7.0.
-- [ ] 4.3 After group 3g, run every command of 4.1 and 4.2 again; verify they pass.
+- [x] 4.3 After group 3g, run every command of 4.1 and 4.2 again; verify they pass.
 
 ## 5. Documentation and changelog
 <!-- ka-step: 5 -->
@@ -116,7 +116,7 @@
 - [x] 7.1 Run `/ka:update-features change-graph-view`: the sections of the requirements of `change-graph`, and that of the modified requirement of `change-progress`.
 - [x] 7.2 Run `ka features-check --strict`; verify the exit code is 0.
 - [x] 7.3 Commit it with `/ka:commit`.
-- [ ] 7.4 After group 3g, run `/ka:update-features change-graph-view` again (the removed requirements' sections go, the new ones come), `ka features-check --strict`, and commit with `/ka:commit`.
+- [x] 7.4 After group 3g, run `/ka:update-features change-graph-view` again (the removed requirements' sections go, the new ones come), `ka features-check --strict`, and commit with `/ka:commit`.
 
 ## 8. E2E pipeline
 <!-- ka-step: 8 -->
