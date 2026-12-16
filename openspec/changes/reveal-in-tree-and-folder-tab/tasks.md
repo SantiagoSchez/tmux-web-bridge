@@ -21,11 +21,11 @@
 
 ## 4. Helper and extension: carry `open` to the panel's computer
 
-- [ ] 4.1 Write failing tests: in `server/src/local-folder.test.ts`, `isPanelToExt` accepts a reveal with `open: true` or `false` and refuses one with a non-boolean `open`; in `scripts/test-native-host.sh`, a reveal of a folder with `open: true` runs `open <folder>` on macOS and `xdg-open <folder>` on Linux, a file with `open: true` still shows in its folder, and a folder without `open` keeps `open -R` / the parent; see them fail
-- [ ] 4.2 Add `open?: boolean` to `LocalRevealRequest` (`shared/types.ts`) and to `isPanelToExt` (`shared/local-folder.ts`); verify the `local-folder` tests pass
-- [ ] 4.3 Make `host-kit/twb-native-host.sh` open the folder itself when the message carries `"open": true` and the path is a folder, and update its header comment; verify `scripts/test-native-host.sh` passes
-- [ ] 4.4 Make `browser-extension/src/panel.ts` forward `open` in the request it rebuilds; verify `pnpm --filter browser-extension typecheck` and `pnpm --filter browser-extension test` pass
-- [ ] 4.5 Commit the group with `/ka:commit` once `pnpm --filter server test`, `pnpm --filter browser-extension test` and `scripts/test-native-host.sh` pass
+- [x] 4.1 Write failing tests: in `server/src/local-folder.test.ts`, `isPanelToExt` accepts a reveal with `open: true` or `false` and refuses one with a non-boolean `open`; in `scripts/test-native-host.sh`, a reveal of a folder with `open: true` runs `open <folder>` on macOS and `xdg-open <folder>` on Linux, a file with `open: true` still shows in its folder, and a folder without `open` keeps `open -R` / the parent; see them fail
+- [x] 4.2 Add `open?: boolean` to `LocalRevealRequest` (`shared/types.ts`) and to `isPanelToExt` (`shared/local-folder.ts`); verify the `local-folder` tests pass
+- [x] 4.3 Make `host-kit/twb-native-host.sh` open the folder itself when the message carries `"open": true` and the path is a folder, and update its header comment; verify `scripts/test-native-host.sh` passes
+- [x] 4.4 Make `browser-extension/src/panel.ts` forward `open` in the request it rebuilds; verify `pnpm --filter browser-extension typecheck` and `pnpm --filter browser-extension test` pass
+- [x] 4.5 Commit the group with `/ka:commit` once `pnpm --filter server test`, `pnpm --filter browser-extension test` and `scripts/test-native-host.sh` pass
 
 ## 5. Panel: one reveal for the viewer, the tree and the explorer tab
 

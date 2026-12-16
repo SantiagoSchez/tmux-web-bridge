@@ -1067,15 +1067,21 @@ export interface FileReveal extends FileRef {
 /**
  * What the twb extension asks its native messaging helper (host-kit/twb-native-host.sh), on
  * the computer the panel's browser runs on: `ping`, whether it answers; `reveal`, open the
- * folder that holds `path` (a file's whole path on its machine) there, looking it up under the
- * local home when it is under `home`, its machine's home.
+ * folder that holds `path` (a file's or a folder's whole path on its machine) there, or with
+ * `open` the folder itself, looking it up under the local home when it is under `home`, its
+ * machine's home.
  */
 export type LocalHelperRequest = { type: 'ping' } | ({ type: 'reveal' } & LocalRevealRequest);
 
-/** A file to show in the file manager of the panel's computer: its whole path and its machine's home, when known. */
+/**
+ * A file or a folder to show in the file manager of the panel's computer: its whole path and
+ * its machine's home, when known; `open`, a folder opened itself instead of shown in the one
+ * above (an older helper ignores it).
+ */
 export interface LocalRevealRequest {
   path: string;
   home?: string;
+  open?: boolean;
 }
 
 /** The helper's answer: the computer's name, or a Spanish sentence saying why nothing opened. */

@@ -1,5 +1,5 @@
 import { isPanelToExt, localRevealResult } from './logic';
-import type { ExtToPanel, LocalRevealResult, Reply, Request } from './types';
+import type { ExtToPanel, LocalRevealRequest, LocalRevealResult, Reply, Request } from './types';
 
 // On the pages of the panel's own origin (the one of the options, registered at run time by
 // background.ts): «Abrir carpeta» on this computer. The panel posts on its window and this
@@ -34,7 +34,9 @@ window.addEventListener('message', (e: MessageEvent) => {
   if (e.source !== window || e.origin !== location.origin || !isPanelToExt(e.data)) return;
   const msg = e.data;
   if (msg.type === 'hello') return announce();
-  const req = msg.home === undefined ? { path: msg.path } : { path: msg.path, home: msg.home };
+  const req: LocalRevealRequest = { path: msg.path };
+  if (msg.home !== undefined) req.home = msg.home;
+  if (msg.open) req.open = true;
   void ask({ type: 'reveal', req }).then((result) => post({ twb: 'ext', type: 'revealed', id: msg.id, result }));
 });
 

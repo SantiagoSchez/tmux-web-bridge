@@ -14,11 +14,11 @@ function isResult(v: unknown): v is LocalRevealResult {
   return false;
 }
 
-/** A message of the panel to the extension: its hello, or a reveal of a whole path. */
+/** A message of the panel to the extension: its hello, or a reveal of a whole path (a folder to open itself with `open`). */
 export function isPanelToExt(v: unknown): v is PanelToExt {
   if (!isRecord(v) || v.twb !== 'panel') return false;
   if (v.type === 'hello') return true;
-  return v.type === 'reveal' && typeof v.id === 'string' && typeof v.path === 'string' && v.path.startsWith('/') && optionalString(v.home);
+  return v.type === 'reveal' && typeof v.id === 'string' && typeof v.path === 'string' && v.path.startsWith('/') && optionalString(v.home) && (v.open === undefined || typeof v.open === 'boolean');
 }
 
 /** An answer of the extension to the panel: whether it can reveal here, or a reveal's result. */
