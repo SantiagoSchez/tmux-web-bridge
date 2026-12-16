@@ -99,9 +99,9 @@
 ## 7. Feature catalogue
 <!-- ka-step: 7 -->
 
-- [ ] 7.1 Run `/ka:update-features change-graph-view`: the sections of the requirements of `change-graph`, and that of the modified requirement of `change-progress`.
-- [ ] 7.2 Run `ka features-check --strict`; verify the exit code is 0.
-- [ ] 7.3 Commit it with `/ka:commit`.
+- [x] 7.1 Run `/ka:update-features change-graph-view`: the sections of the requirements of `change-graph`, and that of the modified requirement of `change-progress`.
+- [x] 7.2 Run `ka features-check --strict`; verify the exit code is 0.
+- [x] 7.3 Commit it with `/ka:commit`.
 
 ## 8. E2E pipeline
 <!-- ka-step: 8 -->
