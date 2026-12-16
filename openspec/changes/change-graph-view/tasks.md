@@ -125,7 +125,7 @@
 - [x] 6.3 Open the pull request with `/ka:commit --pr`.
 - [x] 6.4 Run `/ka:review-pr` in rounds as the bounded review loop says, triaging each round's suggestions, until `ka review-rounds gate` passes and the suggestions routed to `follow-up` have been offered.
 - [x] 6.5 After group 3g, run `/opsx:verify` and fix what it reports through the artifacts.
-- [ ] 6.6 Run `/ka:review-pr` in rounds of the budget the scope change reset, as the bounded review loop says, until `ka review-rounds gate` passes and the follow-ups have been offered.
+- [x] 6.6 Run `/ka:review-pr` in rounds of the budget the scope change reset, as the bounded review loop says, until `ka review-rounds gate` passes and the follow-ups have been offered.
 
 ## 7. Feature catalogue
 <!-- ka-step: 7 -->
