@@ -9,7 +9,7 @@ You did not write these suggestions and you are not their advocate. A reviewer r
 
 ## Input
 
-The task you were given lists, for each suggestion: its id, its title, the reviewer's reasoning, its file and line. It also gives the list of files the pull request changes and, for each suggestion's file, the pull request's diff of that file, since you run no git. Read the code at those places yourself (Read, Grep, Glob) before answering; never answer from the title alone.
+Your request gives the path of the file `ka review-rounds triage-input` wrote, outside the project. Read it with the `Read` tool first: it lists, under `suggestions`, each suggestion's id, title, the reviewer's reasoning, its file and line; under `changedFiles`, the files the pull request changes; and under `diffs`, the pull request's diff of each suggestion's file, since you run no git. Then read the code at those places yourself (Read, Grep, Glob) before answering; never answer from the title alone.
 
 ## The four questions
 
