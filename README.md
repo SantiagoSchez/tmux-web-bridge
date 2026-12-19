@@ -214,7 +214,7 @@ El `source-file` usa `~` y `-q`, así que vale aunque `~/.tmux.conf` viva en uno
 
 Al quitar la máquina del panel, el servidor central deshace todo eso (el bloque, los hooks, el ayudante de la extensión, la configuración y el clon, si no tiene cambios), devuelve el tmux en marcha a sus atajos de siempre y, por último, quita su propia clave del `authorized_keys`. Lo que esté en unos dotfiles compartidos con otras máquinas (un enlace, o una carpeta enlazada) se deja como está, y con ello el clon si aún lo usa: el panel lo lista para que lo limpies tú si hace falta.
 
-La status line del kit muestra los límites 5h/7d al final, salvo en un panel estrecho (el móvil, donde ya están en la franja de la app). Si la barra de tmux ya los muestra (por ejemplo, con un módulo de catppuccin), quítalos de la status line de todas las máquinas en ⚙️ **Ajustes › Claude Code › Límites en la status line**: el servidor central pone `@claude_limits_in_status` en el tmux de cada una y la vuelve a poner si tmux se reinicia, por encima de lo que diga su `~/.tmux.conf`.
+La status line del kit muestra los límites 5h/7d al final, salvo en un panel estrecho (el móvil, donde ya están en la franja de la app). Si la barra de tmux ya los muestra (por ejemplo, con un módulo de catppuccin), quítalos de la status line de todas las máquinas en ⚙️ **Ajustes › Claude Code › Límites en la status line**: el servidor central pone `@agent_limits_in_status` en el tmux de cada una y la vuelve a poner si tmux se reinicia, por encima de lo que diga su `~/.tmux.conf`.
 </details>
 
 <details>

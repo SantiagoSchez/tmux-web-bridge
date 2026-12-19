@@ -90,17 +90,17 @@
 ## 9. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
 
-- [ ] 9.1 Run `pnpm --filter server test` and `pnpm --filter server typecheck`, and verify both pass
-- [ ] 9.2 Run `pnpm --filter web typecheck`, and verify it passes
-- [ ] 9.3 Run `scripts/test-kit-update.sh && scripts/test-window-title.sh && scripts/test-spaces.sh && scripts/test-statusline.sh && scripts/test-native-host.sh && scripts/test-agent.sh`, and verify it passes
-- [ ] 9.4 Run `ka features-check`, `ka docs-check` and `pnpm boundaries` (the branch changes `server/**`, `web/**` and `shared/**`), and verify each passes
+- [x] 9.1 Run `pnpm --filter server test` and `pnpm --filter server typecheck`, and verify both pass
+- [x] 9.2 Run `pnpm --filter web typecheck`, and verify it passes
+- [x] 9.3 Run `scripts/test-kit-update.sh && scripts/test-window-title.sh && scripts/test-spaces.sh && scripts/test-statusline.sh && scripts/test-native-host.sh && scripts/test-agent.sh`, and verify it passes
+- [x] 9.4 Run `ka features-check`, `ka docs-check` and `pnpm boundaries` (the branch changes `server/**`, `web/**` and `shared/**`), and verify each passes
 
 ## 10. Update the documentation and the changelog
 <!-- ka-step: 5 -->
 
-- [ ] 10.1 Run `/ka:update-docs`: the server standards gain the provider pattern (where a new agent-dependent decision goes, `agentOf` against `markedAgentOf`, the account backend) and drop `@claude_*`, `runsClaudeCode` and `claude-box.ts` from the lines that name them; the host-kit standards rename the options, document `@agent`, the state file's fourth column, `migrate` and `agent_resume`, and write the exception to «Older kits keep working with a newer hub» of design D6; verify `ka docs-check` passes
-- [ ] 10.2 Add a changelog entry with `/ka:changelog` (es-ES) that says the kit must be updated from the banner after the release, and what a machine not updated yet shows meanwhile
-- [ ] 10.3 Commit the group with `/ka:commit`
+- [x] 10.1 Run `/ka:update-docs`: the server standards gain the provider pattern (where a new agent-dependent decision goes, `agentOf` against `markedAgentOf`, the account backend) and drop `@claude_*`, `runsClaudeCode` and `claude-box.ts` from the lines that name them; the host-kit standards rename the options, document `@agent`, the state file's fourth column, `migrate` and `agent_resume`, and write the exception to «Older kits keep working with a newer hub» of design D6; verify `ka docs-check` passes
+- [x] 10.2 Add a changelog entry with `/ka:changelog` (es-ES) that says the kit must be updated from the banner after the release, and what a machine not updated yet shows meanwhile
+- [x] 10.3 Commit the group with `/ka:commit`
 
 ## 11. Review loop
 <!-- ka-step: 6 -->
