@@ -1,5 +1,6 @@
 import { createHash, randomBytes } from 'node:crypto';
 import type { AccountUsage, UsageWindow } from '../../shared/types.js';
+import { OAuthError } from './account-backend.js';
 
 // Claude Code's own OAuth client: the logins the hub makes are the same kind
 // `/login` makes, so the hub can hand them to any machine's Claude Code.
@@ -30,20 +31,6 @@ export interface OAuthCred {
   subscriptionType?: string | null;
   rateLimitTier?: string | null;
   [key: string]: unknown;
-}
-
-/** An answer of Anthropic that is not a 2xx. */
-export class OAuthError extends Error {
-  constructor(
-    message: string,
-    readonly status: number,
-    /** Seconds to wait, from Retry-After (429). */
-    readonly retryAfter?: number,
-    /** The refresh token is no longer valid: only a new login fixes it. */
-    readonly deadGrant = false,
-  ) {
-    super(message);
-  }
 }
 
 export interface PendingLogin {

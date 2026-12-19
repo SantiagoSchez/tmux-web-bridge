@@ -49,6 +49,7 @@ import { Notifier } from './notifications.js';
 import { HostOrder } from './order.js';
 import { pasteIntoPane } from './paste.js';
 import { pagePath, pageTarget, PageTokens, statPageFile } from './pages.js';
+import { claudeBackend } from './claude-backend.js';
 import { imageScript, isImageRef, parseImage } from './claude-image.js';
 import { PreviewCache } from './preview.js';
 import { contextScript, parseContext } from './project-refs.js';
@@ -96,9 +97,11 @@ const hosts = new Map<string, HostMonitor>();
 const statsReaders = new Map<string, MachineStatsReader>();
 const lastStats = new Map<string, MachineStats>();
 const hostOrder = new HostOrder(config.dataDir, () => [...hosts.keys()]);
-// Removing an account in use picks where its machines go as the automatic switch would:
-// with the statusline readings, in the panel's order.
-const accounts = new AccountManager(new AccountStore(config.dataDir), hosts, fetch, {
+// Each agent keeps its accounts apart, in its backend's file: Claude Code's are the only ones
+// so far, and the panel's. Removing an account in use picks where its machines go as the
+// automatic switch would: with the statusline readings, in the panel's order.
+const claudeAccounts = claudeBackend();
+const accounts = new AccountManager(new AccountStore(config.dataDir, claudeAccounts), hosts, claudeAccounts, {
   readings: () => [...checkNow().kept.values()].flat(),
   order: () => hostOrder.list,
 });

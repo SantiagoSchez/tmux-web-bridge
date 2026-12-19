@@ -49,11 +49,15 @@
 ## 6. Accounts per agent
 <!-- Group 6: design D5, D9 -->
 
-- [ ] 6.1 Write failing tests: `accounts.test.ts` builds `AccountManager` with a fake `AccountBackend` and checks a refresh, a switch and a usage read go through it and nowhere else; an `AccountStore` built with a backend whose file is `accounts-test.json` reads and writes only that file; a store built with the Claude backend loads an `accounts.json` of the previous version byte for byte and writes it back in the same format; verify they fail
-- [ ] 6.2 Create `server/src/account-backend.ts` (the interface of design D5) and `server/src/claude-backend.ts` over `claude-oauth.ts` and `host-creds.ts`, file `accounts.json`; make `AccountStore` take its file from the backend and `AccountManager` call only the backend; verify 6.1, `accounts.test.ts`, `rotation.test.ts` and `limits-check.test.ts` pass
-- [ ] 6.3 Build the store, manager and rotation per agent in `server/src/index.ts`, Claude's being the one the panel's `AccountsInfo` comes from
-- [ ] 6.4 Boot smoke test: start the hub on a temporary `dataDir` holding an `accounts.json` of the previous version and a `config.yaml` with no machine, wait for its ready log line, check that the `/ws` snapshot lists its accounts, stop it, and confirm `accounts.json` is unchanged (`cmp`)
-- [ ] 6.5 Commit the group with `/ka:commit` once `pnpm --filter server test`, `pnpm --filter server typecheck` and `pnpm --filter web typecheck` pass
+- [x] 6.1 Write failing tests: `accounts.test.ts` builds `AccountManager` with a fake `AccountBackend` and checks a refresh, a switch and a usage read go through it and nowhere else; an `AccountStore` built with a backend whose file is `accounts-test.json` reads and writes only that file; a store built with the Claude backend loads an `accounts.json` of the previous version byte for byte and writes it back in the same format; verify they fail
+  - Seen failing: `claude-backend.js` did not exist. Once it passed, a manager that called `claude-oauth.ts` directly and a store that ignored the backend's file each made the first test fail. The existing manager tests now run through `claudeBackend` with the fake Anthropic.
+- [x] 6.2 Create `server/src/account-backend.ts` (the interface of design D5) and `server/src/claude-backend.ts` over `claude-oauth.ts` and `host-creds.ts`, file `accounts.json`; make `AccountStore` take its file from the backend and `AccountManager` call only the backend; verify 6.1, `accounts.test.ts`, `rotation.test.ts` and `limits-check.test.ts` pass
+  - `OAuthError` moved to `account-backend.ts`, since it is the backend's error and not only Anthropic's; the machine's write is `writeHost` (`switchHost` of `host-creds.ts` for Claude Code).
+- [x] 6.3 Build the store, manager and rotation per agent in `server/src/index.ts`, Claude's being the one the panel's `AccountsInfo` comes from
+  - With one agent, `index.ts` builds one backend (`claudeBackend()`) and its store, manager and rotation; the next agent adds its own beside them.
+- [x] 6.4 Boot smoke test: start the hub on a temporary `dataDir` holding an `accounts.json` of the previous version and a `config.yaml` with no machine, wait for its ready log line, check that the `/ws` snapshot lists its accounts, stop it, and confirm `accounts.json` is unchanged (`cmp`)
+  - A spare login of the fixture made the first round of usage reads ask Anthropic with a fake token and write its 401 into the file, a legitimate change. The fixture holds the login on a machine with an expired token instead, so no network is reached: after 35 s, past the first round, `cmp` found `accounts.json` unchanged, and the `/ws` snapshot listed the account with its usage and machine.
+- [x] 6.5 Commit the group with `/ka:commit` once `pnpm --filter server test`, `pnpm --filter server typecheck` and `pnpm --filter web typecheck` pass
 
 ## 7. The host kit
 <!-- Group 7: design D6 -->
