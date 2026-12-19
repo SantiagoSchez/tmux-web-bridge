@@ -119,7 +119,8 @@
 - [x] 11.3 Open the pull request with `/ka:commit --pr`
 - [x] 11.3.1 Fix round 1 on PR #212: the hub reads the `@agent*` options only from a kit at `AGENT_KIT` or later (`server/src/host.ts`), so a machine whose kit went back keeps no stale folder, session id, account or limits, with a test in `server/src/host.test.ts`; `kitAtLeast` moves to `server/src/kit.ts`, which `host.ts` already imports; the changelog entry drops `twb-agent.sh list`, which no released kit has; tasks 7.1, 7.3 and 8.1 note what 11.2.1 replaced
 - [x] 11.3.2 Fix round 2 on PR #212: a step 9 task checks `AGENT_KIT` against the release that ships the change (R3-02); the JSDoc of `parse` sits on `parse` again, and the note of task 8.1 no longer gives the previous kit a `twb-agent.sh`
-- [ ] 11.4 Run `/ka:review-pr` in rounds as the bounded review loop says; tick this task only once `ka review-rounds gate` passes and the suggestions routed to `follow-up` have been offered
+- [x] 11.4 Run `/ka:review-pr` in rounds as the bounded review loop says; tick this task only once `ka review-rounds gate` passes and the suggestions routed to `follow-up` have been offered
+  - Three rounds on PR #212 (full, incremental, final); `ka review-rounds gate` passed on 0593618 with no follow-ups to offer.
 
 ## 12. Update the feature catalogue
 <!-- ka-step: 7 -->
@@ -131,13 +132,14 @@
 ## 13. Green E2E pipeline run
 <!-- ka-step: 8 -->
 
-- [ ] 13.1 The project has no E2E suite; this step does not apply
+- [x] 13.1 The project has no E2E suite; this step does not apply
 
 ## 14. Human review
 <!-- ka-step: 9 -->
 
 - [ ] 14.1 Run the before-human-review action `Deploy the branch on the hub` (`ka scope` says whether it applies)
-- [ ] 14.2 Before the merge, compare `AGENT_KIT` (`server/src/host.ts`) with the version `ka changelog release --dry-run` gives: when a release took that version first, raise `AGENT_KIT`, and its mention in `design.md`, to the version that ships this change
+- [x] 14.2 Before the merge, compare `AGENT_KIT` (`server/src/host.ts`) with the version `ka changelog release --dry-run` gives: when a release took that version first, raise `AGENT_KIT`, and its mention in `design.md`, to the version that ships this change
+  - at 0593618: `ka changelog release --dry-run` gives 1.48.0, the same as `AGENT_KIT`; nothing to raise. Compare again right before the merge if a release is cut meanwhile.
 - [ ] 14.3 Ask the owner with `AskUserQuestion` who reviews the pull request, naming any before-human-review action that failed, and record the answer here
 
 ## 15. features-check before the archive
