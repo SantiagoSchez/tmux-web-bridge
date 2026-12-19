@@ -1,8 +1,0 @@
-{
-  "type": "changed",
-  "scope": "host-kit",
-  "description": "Cambiados los nombres de las opciones de tmux en las que el kit publica los datos de Claude Code (su carpeta, su conversación, su cuenta y sus límites), que ya no llevan el nombre de Claude, como primer paso para admitir otros agentes. Tras la actualización hay que actualizar el kit de cada máquina desde el aviso de actualización: lo hace sin reiniciar los Claude Code que estén corriendo, que conservan su conversación, su carpeta y su cuenta. Hasta entonces, una máquina con el kit anterior sigue mostrando sus estados, pero el panel no muestra la carpeta de un Claude que trabaja en un worktree (muestra la de tmux), no tiene el id de su conversación (al cerrarlo, copia «claude --continue»), y no resalta su cuenta ni recibe los límites 5h/7d de su status line. Si instalaste el kit con --skip-claude y copiaste a tu status line su bloque «Límites de uso para el panel web», cópialo otra vez, o el panel dejará de mostrar los límites y la cuenta de esa máquina. Las cuentas de Claude siguen en accounts.json, sin cambios",
-  "issue": "122",
-  "breaking": false,
-  "pr": "212"
-}

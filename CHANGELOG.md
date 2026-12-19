@@ -4,6 +4,19 @@ Todos los cambios relevantes del proyecto, del más reciente al más antiguo. La
 
 No edites este fichero a mano: cada cambio registra una entrada con `ka changelog add` (la skill `/ka:changelog`), y `/ka:release` compila las entradas pendientes en una sección nueva.
 
+## 1.48.0 - 2026-12-19
+
+### Añadido
+
+- Añadidos los mensajes entre agentes: un Claude Code puede escribir a otro de la misma máquina o de otra, y el que lo recibe sabe quién se lo manda (ventana, espacio y máquina) y cómo responderle. Cada máquina empieza a usarlos cuando actualizas su kit a esta versión.
+- Cada mensaje espera tu decisión en «Pendientes», con una notificación push con «Rechazar» (y «Aceptar» si el texto cabe entero en ella). Con «Permitir siempre», los mensajes entre esos dos espacios pasan sin preguntar, en los dos sentidos, hasta que revoques la regla en «Ajustes › Mensajes entre agentes».
+- El mensaje se entrega cuando el destinatario está esperando con su caja de entrada vacía. Si lo rechazas, caduca a las 24 horas o el destino se cierra, el que lo envió recibe un aviso, y «Actividad» recoge en qué quedó cada uno.
+
+### Cambiado
+
+- Preparado el kit para admitir otros agentes además de Claude Code. Tras esta versión hay que actualizar el kit de cada máquina desde el aviso de actualización; los Claude Code que estén corriendo siguen sin reiniciarse y conservan su conversación, su carpeta y su cuenta.
+- Hasta que actualices el kit de una máquina, el panel sigue mostrando sus estados, pero no la carpeta de un Claude que trabaja en un worktree, ni su cuenta, ni sus límites 5h/7d, y al cerrarlo copia «claude --continue» en lugar de su conversación. Si instalaste el kit con --skip-claude y copiaste a tu status line su bloque «Límites de uso para el panel web», cópialo otra vez.
+
 ## 1.47.0 - 2026-12-16
 
 ### Añadido
