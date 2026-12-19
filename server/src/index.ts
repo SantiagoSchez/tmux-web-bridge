@@ -109,15 +109,17 @@ const notifier = new Notifier(config, hosts, push, conns);
 const previews = new PreviewCache(hosts);
 const updates = new UpdateChecker(config.dataDir);
 const extTokens = new BearerTokenStore(config.dataDir, { file: 'ext-token.json', prefix: 'twbx_', tag: 'ext' });
-/** The read-only status token (Settings › Ruta de estado): it opens GET /api/status and nothing else. */
 /** Each machine's agent token, for its twb-agent.sh (/api/agents/*). */
 const agentTokens = new AgentTokenStore(config.dataDir);
+/** The read-only status token (Settings › Ruta de estado): it opens GET /api/status and nothing else. */
 const statusTokens = new BearerTokenStore(config.dataDir, { file: 'status-token.json', prefix: 'twbs_', tag: 'estado' });
 /** The tokens of the HTML pages rendered from the panel (pages.ts), each alive only with its password session. */
 const pages = new PageTokens({ sessionAlive: (id) => sessions.alive(id) });
 const activity = new ActivityLog(config.dataDir);
 /** The agents' messages (agent-messenger.ts): taken from twb-agent.sh, decided in the panel, pasted once the receiver is free. */
 const agentMessages = new AgentMessageStore(config.dataDir);
+/** The messages the panel shows: only those waiting for the owner's decision, not the whole history. */
+const awaitingOwner = () => agentMessages.list.filter((m) => m.status === 'pending');
 const agentRules = new AgentRuleStore(config.dataDir);
 const messenger = new AgentMessenger({ hosts, messages: agentMessages, rules: agentRules, tokens: agentTokens, push, activity });
 // The automatic account switch (Ajustes › Claude Code): evaluated when an account's usage,
@@ -409,7 +411,7 @@ function detachHost(id: string): void {
 
 for (const saved of machines.list) attachHost(saved);
 activity.on('add', (event: ActivityEvent) => broadcast({ t: 'activityAdd', event }));
-agentMessages.on('change', () => broadcast({ t: 'agentMessages', list: agentMessages.list }));
+agentMessages.on('change', () => broadcast({ t: 'agentMessages', list: awaitingOwner() }));
 agentRules.on('change', () => broadcast({ t: 'agentRules', rules: agentRules.list }));
 scratchpads.on('change', (pads: Scratchpads) => broadcast({ t: 'scratchpads', pads }));
 accounts.on('change', (info: AccountsInfo) => {
@@ -634,7 +636,7 @@ app.get('/ws', { websocket: true }, (ws, req) => {
   send(ws, { t: 'scratchpads', pads: scratchpads.pads });
   send(ws, { t: 'scheduled', list: scheduled.list });
   send(ws, { t: 'tasks', tasks: board.list });
-  send(ws, { t: 'agentMessages', list: agentMessages.list });
+  send(ws, { t: 'agentMessages', list: awaitingOwner() });
   send(ws, { t: 'agentRules', rules: agentRules.list });
 
   ws.on('message', async (raw) => {

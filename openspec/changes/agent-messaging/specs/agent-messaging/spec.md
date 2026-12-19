@@ -75,30 +75,41 @@ The hub SHALL take a message only when its sending pane exists on the token's ma
 
 ### Requirement: Messages are bounded
 
-The hub SHALL refuse with 400 a message whose text is longer than 8,000 characters, and with 409 a new message while 50 messages wait for the owner's decision.
+The hub SHALL refuse with 400 a message whose text is longer than 8,000 characters or holds a control character other than a line break or a tab, and with 409 a new message while 50 messages wait for the owner's decision or for their receiver.
 
 #### Scenario: A text that is too long
 
 - **WHEN** an agent sends a message of 8,001 characters
 - **THEN** the hub answers 400 and keeps no message
 
+#### Scenario: A text with control characters
+
+- **WHEN** an agent sends a text that holds an escape character
+- **THEN** the hub answers 400 and keeps no message
+
 #### Scenario: Too many messages waiting
 
-- **GIVEN** 50 messages wait for the owner's decision
+- **GIVEN** 30 messages wait for the owner's decision and 20 accepted messages wait for their receivers
 - **WHEN** an agent sends another message
 - **THEN** the hub answers 409 and keeps no message
 
 ### Requirement: A message waits for the owner's decision
 
-A message that no space rule allows SHALL wait for the owner's decision: it SHALL show in «Pendientes» on every device, with its sender and receiver (machine, space and window) and its whole text, and the hub SHALL send a push notification with its sender, receiver, the start of its text and the buttons «Aceptar» and «Rechazar». The command SHALL answer the message's id and that it waits.
+A message that no space rule allows SHALL wait for the owner's decision: it SHALL show in «Pendientes» on every device, with both ends' machine, space and window and its whole text, and the hub SHALL send a push notification with both ends, the start of the text and the buttons «Aceptar» and «Rechazar», or only «Rechazar» when it cannot show the whole text. The command SHALL answer the message's id and that it waits.
 
 #### Scenario: A new message
 
 - **GIVEN** no rule allows the spaces of `dev-box` pane `%3` and `mac` pane `%2`
-- **WHEN** the agent in `dev-box` pane `%3` sends a message to `mac:%2`
+- **WHEN** the agent in `dev-box` pane `%3` sends a short message to `mac:%2`
 - **THEN** the command prints the message's id and that it waits for the owner
 - **AND** «Pendientes» shows the message on every device, with both panes' machine, space and window and the whole text
 - **AND** the owner's subscribed devices get a push notification with «Aceptar» and «Rechazar»
+
+#### Scenario: A text the notification cannot show whole
+
+- **WHEN** an agent sends a message whose text is longer than the notification shows
+- **THEN** the push notification offers only «Rechazar»
+- **AND** a tap on it opens «Pendientes», where the card shows the whole text with «Aceptar»
 
 ### Requirement: The owner accepts or rejects a message
 
@@ -152,7 +163,7 @@ The card of a waiting message SHALL offer «Permitir siempre», which accepts it
 
 ### Requirement: An accepted message reaches the receiver when it is free
 
-The hub SHALL deliver an accepted message only when the receiving pane, read right before, runs Claude Code waiting or finished, is not in tmux's copy mode and its input box is empty. Otherwise it SHALL wait and try again. It SHALL paste the message into the input box and submit it. If the receiving pane closes before, the message SHALL end as undeliverable.
+The hub SHALL deliver an accepted message only when the receiving pane, read right before, runs Claude Code waiting or finished, is not in tmux's copy mode and its input box is empty. Otherwise it SHALL wait and try again. It SHALL paste the message into the input box and submit it. If the receiving pane closes, or no longer runs Claude Code, before, the message SHALL end as undeliverable and the hub SHALL type nothing into it, whatever the kit's marks of the pane say.
 
 #### Scenario: A receiver that is working
 
@@ -178,9 +189,16 @@ The hub SHALL deliver an accepted message only when the receiving pane, read rig
 - **WHEN** pane `%2` closes
 - **THEN** the message ends as undeliverable
 
+#### Scenario: The receiver's Claude Code exits
+
+- **GIVEN** a message to `mac:%2` was accepted and not delivered yet
+- **WHEN** Claude Code in `%2` exits and the pane runs a shell, its last input box still on the screen
+- **THEN** the hub types nothing into `%2`
+- **AND** the message ends as undeliverable
+
 ### Requirement: A delivered message names its sender
 
-The text the receiver gets SHALL start with a header that names the message's id, the sending pane's window, space and machine and its address, and the exact command that replies to it, followed by the sender's text unchanged.
+The text the receiver gets SHALL start with a header that names the message's id, the sending pane's window, space and machine and its address, and the exact command that replies to it, followed by the sender's text unchanged. The hub SHALL type no control character other than a line break or a tab into a pane: the names in the header lose theirs.
 
 #### Scenario: The header
 
@@ -188,6 +206,12 @@ The text the receiver gets SHALL start with a header that names the message's id
 - **WHEN** the hub delivers it
 - **THEN** the text pasted into `%2` starts with a header naming message 42, window `checkout`, space `shop`, machine `dev-box`, address `dev-box:%3` and the `twb-agent.sh reply 42` command
 - **AND** the sender's text follows unchanged
+
+#### Scenario: A window name with control characters
+
+- **GIVEN** the sending pane's window is named with an escape sequence in it
+- **WHEN** the hub delivers its message
+- **THEN** the text pasted into the receiver holds no control character but line breaks
 
 ### Requirement: The receiver replies to a message
 
@@ -223,7 +247,7 @@ The text the receiver gets SHALL start with a header that names the message's id
 
 ### Requirement: A message nobody decides on expires
 
-A message that waits for the owner's decision for 24 hours, and an accepted message not delivered within 24 hours of its acceptance, SHALL expire: it is never delivered and leaves «Pendientes». The hub SHALL keep each message and what became of it for 7 days, across restarts, and SHALL keep waiting to deliver an accepted message after a restart.
+A message that waits for the owner's decision for 24 hours, and an accepted message not delivered within 24 hours of its acceptance, SHALL expire: it is never delivered and leaves «Pendientes». The hub SHALL keep each message and what became of it for 7 days, and at most the 500 that ended last, across restarts, and SHALL keep waiting to deliver an accepted message after a restart.
 
 #### Scenario: No decision for a day
 
@@ -237,6 +261,12 @@ A message that waits for the owner's decision for 24 hours, and an accepted mess
 - **GIVEN** a message was accepted and its receiver is working
 - **WHEN** the hub restarts
 - **THEN** the hub delivers the message once the receiver is free
+
+#### Scenario: Many ended messages
+
+- **GIVEN** the hub keeps 500 ended messages
+- **WHEN** another message ends
+- **THEN** the hub drops the one that ended first
 
 ### Requirement: Claude Code learns about the command when its session starts
 

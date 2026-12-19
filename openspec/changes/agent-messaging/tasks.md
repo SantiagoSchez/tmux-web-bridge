@@ -102,7 +102,15 @@
 
 - [x] 11.1 Run `/opsx:verify` and fix what it reports through the artifacts.
   - No critical issue or warning on the 21 requirements. Two design texts followed the code: D12 (`help` works outside tmux) and D13 (the bare path `allow_agent` also accepts, as the hub's header writes it). One suggestion kept: a sender's machine the hub does not see answers 409, which the spec leaves open.
-- [ ] 11.2 Run `/ka:adversarial-review agent-messaging`: it applies because the change has a spec delta. Record it with `ka review-rounds record <file> --source pre-pr`, triage its suggestions with `ka-evaluator` and `ka review-rounds triage`, ask its QUESTION findings, and fix its blockers and the suggestions routed to `fix` through the artifacts, `/opsx:apply`, `/opsx:verify` and `/ka:commit`.
+- [x] 11.2 Run `/ka:adversarial-review agent-messaging`: it applies because the change has a spec delta. Record it with `ka review-rounds record <file> --source pre-pr`, triage its suggestions with `ka-evaluator` and `ka review-rounds triage`, ask its QUESTION findings, and fix its blockers and the suggestions routed to `fix` through the artifacts, `/opsx:apply`, `/opsx:verify` and `/ka:commit`.
+  - Round recorded (`pre-pr`, at 083850a): one CRITICAL, two REQUIRED, one QUESTION escalated by the owner's answer, one NITPICK. No suggestion to triage.
+  - [x] Fix R1-01, test first: `checkAgentText` refuses control characters but line break and tab; `deliveredText` and `noticeText` turn the names' control characters into spaces; the messenger pastes every text through `pasteSafe` (D15). Unit tests in `server/src/agent-messages.test.ts`, and a messenger test whose sender's window name holds an escape sequence.
+  - [x] Fix R1-02, test first: the list, the send checks and `reach()` use `runsClaudeCode` and never the kit's `claudeSession`; `isAgentPane` goes. Messenger tests: a shell pane with a stale session is not listed nor a receiver, and an accepted message to a pane whose Claude Code exited ends `failed` with nothing typed.
+  - [x] Fix R1-03, test first: `tooManyWaiting` counts every message not ended (409 past 50); `pruneMessages` keeps at most the 500 that ended last; `index.ts` broadcasts and snapshots only the messages waiting for the owner's decision.
+  - [x] Fix R1-04, test first: the push offers only «Rechazar» when its body cuts the text (D11). Messenger test of both pushes.
+  - [x] Fix the R1-05 nitpick: the status token's JSDoc back above `statusTokens` in `server/src/index.ts`.
+  - [x] Run the commands of group 9 again, `/opsx:verify`, and commit the fix with `/ka:commit`.
+    - Server 1190 tests pass; both typechecks, the six host-kit scripts, `ka docs-check`, `ka features-check` and `pnpm boundaries` pass. Each new test was seen failing with its fix undone (the stored-text test was added when `pasteSafe` survived). The change validates and each new scenario has its test. The README, the server standards and the web changelog entry follow the fix.
 - [ ] 11.3 Open the pull request with `/ka:commit --pr`.
 - [ ] 11.4 Run `/ka:review-pr` in rounds as the bounded review loop says, triaging each round's suggestions, until `ka review-rounds gate` passes and the suggestions routed to `follow-up` have been offered.
 

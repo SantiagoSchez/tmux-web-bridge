@@ -1,21 +1,22 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
-  AGENT_PENDING_MAX,
+  AGENT_KEEP_MAX,
+  AGENT_WAITING_MAX,
   AGENT_TEXT_MAX,
   agentAddress,
   checkAgentText,
   decideMessage,
   deliveredText,
   expireMessage,
-  isAgentPane,
   messageTransition,
   noticeText,
+  pasteSafe,
   parseAgentAddress,
   pruneMessages,
   ruleMatches,
   samePair,
-  tooManyPending,
+  tooManyWaiting,
 } from '../../shared/agent-messages.js';
 import type { AgentMessage, AgentMessageStatus, AgentRef, AgentRule } from '../../shared/types.js';
 
@@ -46,13 +47,26 @@ test('a text must hold something and stay within the limit', () => {
   assert.match(checkAgentText('  \n\t ') ?? '', /vacío/);
 });
 
-test('a new message is refused once 50 wait for the owner', () => {
-  const waiting = (n: number) => Array.from({ length: n }, (_, i) => msg({ id: i }));
-  assert.equal(AGENT_PENDING_MAX, 50);
-  assert.equal(tooManyPending(waiting(49)), false);
-  assert.equal(tooManyPending(waiting(50)), true);
-  // Accepted or ended messages do not count.
-  assert.equal(tooManyPending([...waiting(49), msg({ id: 99, status: 'accepted' }), msg({ id: 98, status: 'delivered' })]), false);
+test('a text may hold line breaks and tabs, and no other control character', () => {
+  assert.equal(checkAgentText('línea 1\n\tlínea 2 «ñ» $(x) `y` \'z\''), null);
+  for (const c of ['\x1b', '\r', '\x00', '\x07', '\x08', '\x0b', '\x1f', '\x7f', '\x80', '\x9b', '\x9f'])
+    assert.match(checkAgentText(`hola${c}[201~`) ?? '', /caracteres de control/, JSON.stringify(c));
+  assert.equal(checkAgentText('hola\xa0adiós'), null); // a no-break space is printable
+});
+
+test('what is pasted keeps its line breaks and tabs and loses every other control character', () => {
+  assert.equal(pasteSafe('a\x1b[201~b\r\nc\td\x9be\x7f'), 'a[201~b\nc\tde');
+  assert.equal(pasteSafe('línea «ñ»\n'), 'línea «ñ»\n');
+});
+
+test('a new message is refused once 50 wait for the owner or for their receiver', () => {
+  const waiting = (n: number, status: AgentMessageStatus = 'pending') => Array.from({ length: n }, (_, i) => msg({ id: i, status }));
+  assert.equal(AGENT_WAITING_MAX, 50);
+  assert.equal(tooManyWaiting(waiting(49)), false);
+  assert.equal(tooManyWaiting(waiting(50)), true);
+  assert.equal(tooManyWaiting([...waiting(30), ...waiting(19, 'accepted'), msg({ id: 99, status: 'delivering' })]), true);
+  // Ended messages do not count.
+  assert.equal(tooManyWaiting([...waiting(49), msg({ id: 99, status: 'delivered' }), msg({ id: 98, status: 'failed' })]), false);
 });
 
 test('each state moves only to the states that follow it', () => {
@@ -149,6 +163,13 @@ test('the notice names the message, its receiver and why it was not delivered', 
   assert.match(noticeText(msg({ status: 'failed' })), /could not be delivered: the receiving pane closed or stopped running Claude Code\.$/);
 });
 
+test('the names in a header lose their control characters', () => {
+  const from = { ...A, windowName: 'a\x1b[201~b', space: 's\nx', hostName: 'h\tz' };
+  const header = deliveredText(msg({ from, by: 'owner' }), null);
+  assert.match(header, /window «a \[201~b», space «s x», machine «h z»/);
+  assert.match(noticeText(msg({ to: from, status: 'rejected' })), /window «a \[201~b», space «s x», machine «h z»/);
+});
+
 test('ended messages stay 7 days; waiting and accepted ones stay whatever their age', () => {
   const now = 30 * DAY;
   const list = [
@@ -163,9 +184,14 @@ test('ended messages stay 7 days; waiting and accepted ones stay whatever their 
   );
 });
 
-test("a pane is an agent when it runs claude, or when the kit published its Claude Code session", () => {
-  assert.equal(isAgentPane({ command: 'claude' }), true);
-  assert.equal(isAgentPane({ command: 'zsh', claudeSession: 'abc' }), true);
-  assert.equal(isAgentPane({ command: 'zsh' }), false);
-  assert.equal(isAgentPane({ command: 'zsh', claudeSession: '' }), false);
+test('at most the 500 messages that ended last are kept, and every one not ended', () => {
+  const now = 30 * DAY;
+  assert.equal(AGENT_KEEP_MAX, 500);
+  const ended = Array.from({ length: AGENT_KEEP_MAX + 2 }, (_, i) => msg({ id: i + 1, status: 'delivered', endedAt: now - 1000 + i }));
+  const kept = pruneMessages([msg({ id: 9000, status: 'pending', at: 0 }), ...ended.reverse()], now).map((m) => m.id);
+  assert.equal(kept.length, AGENT_KEEP_MAX + 1);
+  assert.ok(kept.includes(9000));
+  assert.ok(!kept.includes(1) && !kept.includes(2) && kept.includes(3) && kept.includes(AGENT_KEEP_MAX + 2));
+  // The order of the list is kept.
+  assert.deepEqual(kept.slice(0, 3), [9000, AGENT_KEEP_MAX + 2, AGENT_KEEP_MAX + 1]);
 });

@@ -11,15 +11,16 @@ import {
   decideMessage,
   deliveredText,
   expireMessage,
-  isAgentPane,
   noticeText,
+  pasteSafe,
   parseAgentAddress,
   ruleMatches,
-  tooManyPending,
-  AGENT_PENDING_MAX,
+  tooManyWaiting,
+  AGENT_WAITING_MAX,
   AGENT_WAIT_MS,
 } from '../../shared/agent-messages.js';
 import { boxIsEmpty } from '../../shared/claude-box.js';
+import { runsClaudeCode } from '../../shared/panes.js';
 import type {
   ActivityEvent,
   AgentDecision,
@@ -116,7 +117,7 @@ export class AgentMessenger {
       for (const session of snap.sessions)
         for (const window of session.windows)
           for (const pane of window.panes) {
-            if (!isAgentPane(pane) || (h.id === host && pane.id === from)) continue;
+            if (!runsClaudeCode(pane) || (h.id === host && pane.id === from)) continue;
             agents.push({ address: agentAddress(h.id, pane.id), host: h.id, hostName: h.name, space: session.name, windowName: window.name, pane: pane.id, state: pane.state });
           }
     }
@@ -144,7 +145,7 @@ export class AgentMessenger {
     const back = this.deps.hosts.get(original.from.host);
     const snap = back?.snapshot;
     const ctx = snap?.status === 'ok' && !changedServer(original.from, snap.serverPid) ? back!.findPane(original.from.pane) : null;
-    if (!ctx || !isAgentPane(ctx.pane)) throw new AgentError('El panel que envió el mensaje ya no está', 404);
+    if (!ctx || !runsClaudeCode(ctx.pane)) throw new AgentError('El panel que envió el mensaje ya no está', 404);
     return this.take(from, this.receiver(original.from.host, original.from.pane), text, id);
   }
 
@@ -198,7 +199,7 @@ export class AgentMessenger {
     if (!h || h.snapshot.status !== 'ok') throw new AgentError('El hub no ve ahora esta máquina: prueba en un momento', 409);
     const ctx = h.findPane(from);
     if (!ctx) throw new AgentError(`No existe el panel ${from} en esta máquina`, 400);
-    if (!isAgentPane(ctx.pane)) throw new AgentError(`El panel ${from} no ejecuta Claude Code`, 400);
+    if (!runsClaudeCode(ctx.pane)) throw new AgentError(`El panel ${from} no ejecuta Claude Code`, 400);
     return this.ref(h, from);
   }
 
@@ -208,7 +209,7 @@ export class AgentMessenger {
     if (h.snapshot.status !== 'ok') throw new AgentError(`La máquina ${host} no está conectada`, 404);
     const ctx = h.findPane(pane);
     if (!ctx) throw new AgentError(`No existe el panel ${agentAddress(host, pane)}`, 404);
-    if (!isAgentPane(ctx.pane)) throw new AgentError(`${agentAddress(host, pane)} no ejecuta Claude Code`, 409);
+    if (!runsClaudeCode(ctx.pane)) throw new AgentError(`${agentAddress(host, pane)} no ejecuta Claude Code`, 409);
     return this.ref(h, pane);
   }
 
@@ -225,7 +226,7 @@ export class AgentMessenger {
   }
 
   private take(from: AgentRef, to: AgentRef, text: string, replyTo?: number): AgentSendResult {
-    if (tooManyPending(this.deps.messages.list)) throw new AgentError(`Ya hay ${AGENT_PENDING_MAX} mensajes esperando a que los aceptes o los rechaces`, 409);
+    if (tooManyWaiting(this.deps.messages.list)) throw new AgentError(`Ya hay ${AGENT_WAITING_MAX} mensajes sin entregar, esperando a que el dueño decida o a que su destino quede libre`, 409);
     const now = this.now();
     const fromSpace = { host: from.host, space: from.space };
     const toSpace = { host: to.host, space: to.space };
@@ -248,15 +249,15 @@ export class AgentMessenger {
     const many = this.deps.hosts.size > 1;
     const where = (r: AgentRef) => `«${r.windowName}» [${r.space}]${many ? ` · ${r.hostName}` : ''}`;
     const line = m.text.replace(/\s+/g, ' ').trim();
+    // «Aceptar» only on a text the owner could read whole: a cut one is accepted in the panel.
+    const cut = line.length > 140;
+    const reject = { action: 'agent:reject', title: 'Rechazar' };
     return {
       title: `📨 Mensaje de ${where(m.from)}`,
-      body: `Para ${where(m.to)}: ${line.length > 140 ? `${line.slice(0, 139)}…` : line}`,
+      body: `Para ${where(m.to)}: ${cut ? `${line.slice(0, 139)}…` : line}`,
       tag: `agent-${m.id}`,
       url: '/',
-      actions: [
-        { action: 'agent:accept', title: 'Aceptar' },
-        { action: 'agent:reject', title: 'Rechazar' },
-      ],
+      actions: cut ? [reject] : [{ action: 'agent:accept', title: 'Aceptar' }, reject],
       agentMessage: { id: m.id },
     };
   }
@@ -302,7 +303,7 @@ export class AgentMessenger {
     if (snap.status !== 'ok') return 'wait';
     if (changedServer(ref, snap.serverPid)) return 'gone';
     const ctx = host.findPane(ref.pane);
-    if (!ctx || !isAgentPane(ctx.pane)) return 'gone';
+    if (!ctx || !runsClaudeCode(ctx.pane)) return 'gone';
     if (!ctx.pane.state || !FREE.has(ctx.pane.state) || ctx.pane.inMode) return 'wait';
     const screen = await host.exec.run(['capture-pane', '-p', '-e', '-J', '-t', ref.pane]).catch(() => null);
     return screen !== null && boxIsEmpty(screen) ? { host } : 'wait';
@@ -318,7 +319,7 @@ export class AgentMessenger {
     const delivering: AgentMessage = { ...m, status: 'delivering' };
     this.deps.messages.update(delivering);
     try {
-      await pasteIntoPane(host.exec, m.to.pane, deliveredText(delivering, command), { submit: true });
+      await pasteIntoPane(host.exec, m.to.pane, pasteSafe(deliveredText(delivering, command)), { submit: true });
     } catch (err) {
       return this.fail(delivering, `No se pudo escribir en el destino: ${(err as Error).message}`);
     }
@@ -343,7 +344,7 @@ export class AgentMessenger {
     if (reach === 'wait' || reach === 'gone') return this.deps.messages.update({ ...m, notice: 'dropped' });
     this.deps.messages.update({ ...m, notice: 'delivering' });
     try {
-      await pasteIntoPane(reach.host.exec, m.from.pane, noticeText(m), { submit: true });
+      await pasteIntoPane(reach.host.exec, m.from.pane, pasteSafe(noticeText(m)), { submit: true });
     } catch {
       return this.deps.messages.update({ ...m, notice: 'dropped' });
     }

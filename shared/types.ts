@@ -1355,7 +1355,7 @@ export type ServerMessage =
   /** The activity of the last days, newest first (on connect), and each new event. */
   | { t: 'activity'; events: ActivityEvent[] }
   | { t: 'activityAdd'; event: ActivityEvent }
-  /** The agents' messages: those waiting or on their way, and the outcomes of the last 7 days (on connect, and after every change). */
+  /** The agents' messages waiting for the owner's decision (on connect, and after every change). */
   | { t: 'agentMessages'; list: AgentMessage[] }
   /** The rules that let two spaces message each other without asking (on connect, and after every change). */
   | { t: 'agentRules'; rules: AgentRule[] }

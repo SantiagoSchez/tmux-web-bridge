@@ -73,11 +73,11 @@ sequenceDiagram
 
 ### D5. Stores and one delivery service
 
-**Decision:** `AgentMessageStore` (`dataDir/agent-messages.json`) keeps messages and their outcomes for 7 days; `AgentRuleStore` (`dataDir/agent-rules.json`) keeps the rules. Both extend `EventEmitter` and emit `'change'`; `index.ts` turns it into `agentMessages` and `agentRules` broadcasts and adds both to the `/ws` snapshot. `AgentMessenger` (`server/src/agent-messenger.ts`) takes messages from the routes, applies decisions, and delivers: it runs a check every 2 s while something waits to be delivered, and also when a host reports a transition of a pane it waits for. Checks of one pane never overlap. **Consequences:** a new service in the composition root: boot smoke test required.
+**Decision:** `AgentMessageStore` (`dataDir/agent-messages.json`) keeps messages and their outcomes for 7 days, and at most the 500 that ended last (`pruneMessages`); `AgentRuleStore` (`dataDir/agent-rules.json`) keeps the rules. Both extend `EventEmitter` and emit `'change'`; `index.ts` turns it into `agentMessages` and `agentRules` broadcasts and adds both to the `/ws` snapshot; `agentMessages` carries only the messages waiting for the owner's decision, the only ones the panel shows, so a busy history does not travel to every browser on each change. At most 50 messages wait at once, for the owner or for their receiver (`tooManyWaiting`), so a looping agent with a rule cannot grow the store without bound. `AgentMessenger` (`server/src/agent-messenger.ts`) takes messages from the routes, applies decisions, and delivers: it runs a check every 2 s while something waits to be delivered, and also when a host reports a transition of a pane it waits for. Checks of one pane never overlap. **Consequences:** a new service in the composition root: boot smoke test required.
 
 ### D6. A free receiver is checked on its screen right before the paste
 
-**Context:** the kit's state says nothing about text the owner typed and did not send. **Decision:** right before a delivery the messenger refreshes the machine and requires the pane to be in the stored tmux server, to run Claude Code (`runsClaudeCode`), to be `claude` or `done`, and not `inMode`. Then it reads the screen with `capture-pane -p -e -J` and requires `boxIsEmpty()`, a new function of `shared/claude-box.ts`: the box `findInputBox` finds, with the cells written faint (Claude Code's placeholder) dropped, holds nothing after the `❯`. No box found counts as not free. The message is saved as `delivering` before `pasteIntoPane(…, { submit: true })` and as `delivered` after. **Alternatives:** trusting the kit's state alone would append to the owner's draft and submit it. **Consequences:** if Claude Code draws its box in a form the parser does not know, messages wait and expire instead of being typed blind; the expiry notice tells the sender.
+**Context:** the kit's state says nothing about text the owner typed and did not send. **Decision:** right before a delivery the messenger refreshes the machine and requires the pane to be in the stored tmux server, to run Claude Code (`runsClaudeCode`: the pane's command, never the kit's `@claude_session`, which a shell keeps after Claude Code exits; a pane that no longer runs it ends the message `failed`), to be `claude` or `done`, and not `inMode`. Then it reads the screen with `capture-pane -p -e -J` and requires `boxIsEmpty()`, a new function of `shared/claude-box.ts`: the box `findInputBox` finds, with the cells written faint (Claude Code's placeholder) dropped, holds nothing after the `❯`. No box found counts as not free. The message is saved as `delivering` before `pasteIntoPane(…, { submit: true })` and as `delivered` after. **Alternatives:** trusting the kit's state alone would append to the owner's draft and submit it. **Consequences:** if Claude Code draws its box in a form the parser does not know, messages wait and expire instead of being typed blind; the expiry notice tells the sender.
 
 ### D7. At most one delivery
 
@@ -103,7 +103,7 @@ sequenceDiagram
 
 ### D11. Push buttons and their route
 
-**Decision:** a waiting message pushes once, tag `agent-<id>`, with two actions, `agent:accept` and `agent:reject` (Chrome shows at most two on Android, so «Permitir siempre» stays in the panel). `sw.js` posts `{ decision }` to `POST /api/agent-messages/:id/decide`, a panel route under the session like `/api/respond`, outside `/api/agents/` so that `bearerScope()` never gives it to an agent token; on failure it opens the panel. A tap on the notification's body opens the panel at `#/`. The push goes through `PushService.send()`, so the mute and the quiet schedule hold it back while the message stays in «Pendientes».
+**Decision:** a waiting message pushes once, tag `agent-<id>`, with two actions, `agent:accept` and `agent:reject` (Chrome shows at most two on Android, so «Permitir siempre» stays in the panel). Its body shows the text with its spaces collapsed, up to 140 characters; when the text is longer, the push offers only `agent:reject`, so the owner accepts only a text they could read whole, in the panel. `sw.js` posts `{ decision }` to `POST /api/agent-messages/:id/decide`, a panel route under the session like `/api/respond`, outside `/api/agents/` so that `bearerScope()` never gives it to an agent token; on failure it opens the panel. A tap on the notification's body opens the panel at `#/`. The push goes through `PushService.send()`, so the mute and the quiet schedule hold it back while the message stays in «Pendientes».
 
 ### D12. The kit command
 
@@ -117,11 +117,16 @@ sequenceDiagram
 
 **Decision:** `ActivityLog` gets one `message` event when a message reaches a final state (`delivered`, `rejected`, `expired`, `failed`), named by both ends' windows; the event's `host` and `window` are the receiver's, so a tap opens it while it exists.
 
+### D15. Only printable text reaches a pane
+
+**Context:** tmux before 3.7 pastes a buffer as it is, and the kit accepts tmux 3.2: a text holding `ESC[201~` would end the bracketed paste and type the rest into Claude Code as keys (`!` and Enter run a shell command, Shift+Tab changes the permission mode), past the receiver's permissions and the owner's reading. **Decision:** `checkAgentText` refuses with 400 any C0 or C1 control character or DEL but line break and tab, so the sender learns why. `deliveredText` and `noticeText` turn the control characters of the names (window, space, machine) into spaces. And `pasteSafe`, applied by the messenger to every text it pastes, drops any that is left, the last guard whatever the source. **Consequences:** a text with a carriage return (`\r\n` line ends) is refused; the agents' texts come from a here-document, with `\n`.
+
 ## Risks / Trade-offs
 
-- [A message can carry instructions that harm the receiver's work (prompt injection between agents)] → the owner sees the whole text before accepting; the header names the sender; a rule is an explicit choice of the owner, listed and revocable.
+- [A message can carry instructions that harm the receiver's work (prompt injection between agents)] → the owner sees the whole text before accepting (the push offers «Aceptar» only when it shows the whole text); the header names the sender; a rule is an explicit choice of the owner, listed and revocable.
 - [Inside a machine, any process of the owner's user can claim to be any of its Claude Code panes] → accepted: the hub checks the pane exists and runs Claude Code, and the owner approves; the machine itself is vouched for by its token.
 - [The input box parser misses a new Claude Code layout] → messages wait and expire with a notice to the sender; `boxIsEmpty` has fixtures of both known box forms.
+- [A text that types keys into the receiver instead of being pasted] → no control character reaches a pane (D15).
 - [Push shows only two buttons] → «Permitir siempre» is in the panel's card.
 - [A renamed space silently stops matching its rule] → messages fall back to asking the owner, the safe side.
 - [A hub restart between the save and the paste loses a message] → at most once by design (D7); the sender can ask `status`.

@@ -3,17 +3,24 @@
 // two spaces talk, and the texts the receiver and the sender get. Plain functions: imported by
 // server and web.
 
-import { runsClaudeCode } from './panes.js';
-import type { AgentDecision, AgentMessage, AgentMessageStatus, AgentRef, AgentRule, AgentSpace, PaneInfo } from './types.js';
+import type { AgentDecision, AgentMessage, AgentMessageStatus, AgentRef, AgentRule, AgentSpace } from './types.js';
 
 /** The longest text a message may carry, in characters. */
 export const AGENT_TEXT_MAX = 8000;
-/** How many messages may wait for the owner at once. */
-export const AGENT_PENDING_MAX = 50;
+/** How many messages may wait at once, for the owner's decision or for their receiver. */
+export const AGENT_WAITING_MAX = 50;
 /** How long a message waits for the owner, or once accepted for its receiver to be free. */
 export const AGENT_WAIT_MS = 24 * 3_600_000;
 /** How long an ended message stays in the list and the history. */
 export const AGENT_KEEP_MS = 7 * 24 * 3_600_000;
+/** How many ended messages stay at most: the ones that ended last. */
+export const AGENT_KEEP_MAX = 500;
+
+// C0 controls, DEL and C1 controls. tmux before 3.7 pastes a buffer as it is, so an ESC[201~ in it
+// would end the bracketed paste and type the rest into Claude Code as keys.
+const CONTROL = /[\u0000-\u0008\u000b-\u001f\u007f-\u009f]/;
+const CONTROL_ALL = /[\u0000-\u0008\u000b-\u001f\u007f-\u009f]/g;
+const CONTROL_OR_BREAK_ALL = /[\u0000-\u001f\u007f-\u009f]/g;
 
 const ADDRESS = /^([A-Za-z0-9._-]+):(%\d+)$/;
 
@@ -28,25 +35,22 @@ export function agentAddress(host: string, pane: string): string {
   return `${host}:${pane}`;
 }
 
-/**
- * Whether a pane holds an agent: Claude Code runs in it, as its command says, or as the kit's hooks
- * published (`@claude_session`), since a claude started from a shell without job control shows the
- * shell's name.
- */
-export function isAgentPane(pane: Pick<PaneInfo, 'command' | 'claudeSession'>): boolean {
-  return runsClaudeCode(pane) || !!pane.claudeSession;
-}
-
 /** Why a message's text cannot be sent, in Spanish, or null. */
 export function checkAgentText(text: string): string | null {
   if (text.trim() === '') return 'El mensaje está vacío';
   if (text.length > AGENT_TEXT_MAX) return `El mensaje pasa de ${AGENT_TEXT_MAX} caracteres`;
+  if (CONTROL.test(text)) return 'El mensaje tiene caracteres de control: solo valen saltos de línea y tabuladores';
   return null;
 }
 
-/** Whether a new message must be refused because too many wait for the owner. */
-export function tooManyPending(list: readonly AgentMessage[]): boolean {
-  return list.filter((m) => m.status === 'pending').length >= AGENT_PENDING_MAX;
+/** A text as it may be typed into a pane: its line breaks and tabs, and no other control character. */
+export function pasteSafe(text: string): string {
+  return text.replace(CONTROL_ALL, '');
+}
+
+/** Whether a new message must be refused because too many wait, for the owner or for their receiver. */
+export function tooManyWaiting(list: readonly AgentMessage[]): boolean {
+  return list.filter((m) => !isEnded(m.status)).length >= AGENT_WAITING_MAX;
 }
 
 const NEXT: Record<AgentMessageStatus, readonly AgentMessageStatus[]> = {
@@ -89,9 +93,15 @@ export function expireMessage(m: AgentMessage, now: number): AgentMessage | null
   return null;
 }
 
-/** The messages worth keeping: every one not ended, and the ended ones of the last 7 days. */
+/**
+ * The messages worth keeping, in their order: every one not ended, and the ended ones of the last 7
+ * days, at most the 500 that ended last.
+ */
 export function pruneMessages(list: readonly AgentMessage[], now: number): AgentMessage[] {
-  return list.filter((m) => !isEnded(m.status) || now - (m.endedAt ?? m.at) < AGENT_KEEP_MS);
+  const endedAt = (m: AgentMessage) => m.endedAt ?? m.at;
+  const recent = list.filter((m) => isEnded(m.status) && now - endedAt(m) < AGENT_KEEP_MS);
+  const kept = new Set(recent.sort((a, b) => endedAt(b) - endedAt(a)).slice(0, AGENT_KEEP_MAX));
+  return list.filter((m) => !isEnded(m.status) || kept.has(m));
 }
 
 const sameSpace = (x: AgentSpace, y: AgentSpace) => x.host === y.host && x.space === y.space;
@@ -108,7 +118,8 @@ export function ruleMatches(rule: AgentRule, from: AgentSpace, to: AgentSpace): 
 
 /** How a message's text names one of its ends, for the model. */
 function describe(r: AgentRef): string {
-  return `the Claude Code agent in window «${r.windowName}», space «${r.space}», machine «${r.hostName}» (${agentAddress(r.host, r.pane)})`;
+  const name = (s: string) => s.replace(CONTROL_OR_BREAK_ALL, ' ');
+  return `the Claude Code agent in window «${name(r.windowName)}», space «${name(r.space)}», machine «${name(r.hostName)}» (${agentAddress(r.host, r.pane)})`;
 }
 
 /**
