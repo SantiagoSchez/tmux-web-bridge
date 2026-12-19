@@ -112,7 +112,7 @@
   - [x] Run the commands of group 9 again, `/opsx:verify`, and commit the fix with `/ka:commit`.
     - Server 1190 tests pass; both typechecks, the six host-kit scripts, `ka docs-check`, `ka features-check` and `pnpm boundaries` pass. Each new test was seen failing with its fix undone (the stored-text test was added when `pasteSafe` survived). The change validates and each new scenario has its test. The README, the server standards and the web changelog entry follow the fix.
 - [x] 11.3 Open the pull request with `/ka:commit --pr`.
-- [x] 11.4 Run `/ka:review-pr` in rounds as the bounded review loop says, triaging each round's suggestions, until `ka review-rounds gate` passes and the suggestions routed to `follow-up` have been offered.
+- [ ] 11.4 Run `/ka:review-pr` in rounds as the bounded review loop says, triaging each round's suggestions, until `ka review-rounds gate` passes and the suggestions routed to `follow-up` have been offered.
   - Round 1 (`ec8aab2`): R1-01 to R1-04 resolved; R2-01 REQUIRED, R2-02 SUGGESTION routed to `fix` by `ka-evaluator`, R2-03 NITPICK.
   - [x] Fix R2-01: `server/src/agent-messages.test.ts` loses the restated `AGENT_WAITING_MAX` and `AGENT_KEEP_MAX` checks; the keep test uses fixed numbers (502 ended messages, the 500 that ended last kept).
   - [x] Fix R2-02, test first: `checkAgentText` refuses a line that starts with `[twb]`; `deliveredText`'s header says only it comes from twb (D8); `twb-agent.sh help` says which texts the hub refuses. Unit tests, a case of the messenger's refusals, and an `expect` of the help in `scripts/test-agent.sh`.
@@ -126,8 +126,12 @@
   - Round 3 (`6405741`, final): R2-02 resolved, no finding. `ka review-rounds gate` passed on 6405741; no follow-up to offer.
   - The final round measured the `[twb]` check as quadratic (about 250 ms for 8000 characters alternating line breaks and zero-width spaces); the owner chose to fix it with one more round (`ka review-rounds extend`).
   - [x] Fix the quadratic check, test first: the prefix before `[twb]` never crosses a line break (D8). A unit test that times `checkAgentText` on the worst text of 8000 characters, and the existing cases still pass.
-  - [ ] Run the commands of group 9 again, `/opsx:verify`, commit with `/ka:commit`, and run `/ka:review-pr` for the extra round until `ka review-rounds gate` passes.
+  - [x] Run the commands of group 9 again, `/opsx:verify`, commit with `/ka:commit`, and run `/ka:review-pr` for the extra round until `ka review-rounds gate` passes.
     - Server 1193 tests pass (the timing test took 250 ms before the fix); both typechecks, the six host-kit scripts, `ka docs-check`, `ka features-check --strict`, `pnpm boundaries` and `openspec validate --strict` pass.
+  - Round 4 (`4dc5680`, final, extra): the linear check holds; R5-01 REQUIRED, the timing test asserts an absolute budget. The owner granted one more round.
+  - [x] Fix R5-01: the linear-time test compares the worst text with a text of the same length without line breaks, the minimum of 5 runs of each, and requires a ratio under 10, with no absolute duration.
+  - [ ] Run the commands of group 9 again, `/opsx:verify`, commit with `/ka:commit`, and run `/ka:review-pr` until `ka review-rounds gate` passes.
+    - Server 1193 tests pass; the ratio test fails with the quadratic expression (1660 times) and passed five runs in a row with the linear one. Both typechecks, the six host-kit scripts, `ka docs-check`, `ka features-check --strict`, `pnpm boundaries` and `openspec validate --strict` pass.
 
 ## 12. Feature catalogue
 <!-- ka-step: 7 -->

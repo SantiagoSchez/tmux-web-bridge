@@ -8,6 +8,11 @@
         "reason": "The owner asked to fix the quadratic [twb] line check the final round measured (about 250 ms per 8000-character request) before the human review.",
         "at": "2026-12-19T16:02:09.596Z",
         "afterRound": 4
+      },
+      {
+        "reason": "The owner granted one more round to rewrite the linear-time test as a ratio (R5-01).",
+        "at": "2026-12-19T16:09:49.467Z",
+        "afterRound": 5
       }
     ],
     "resets": []
@@ -72,6 +77,22 @@
       "counts": {
         "critical": 0,
         "required": 0,
+        "suggestion": 0,
+        "question": 0,
+        "nitpick": 0
+      }
+    },
+    {
+      "n": 5,
+      "budgetRound": 4,
+      "mode": "final",
+      "sha": "4dc56809d82c527ec2674c985bc4bf57b2d51e13",
+      "counted": true,
+      "source": "review-pr",
+      "at": "2026-12-19T16:07:40.737Z",
+      "counts": {
+        "critical": 0,
+        "required": 1,
         "suggestion": 0,
         "question": 0,
         "nitpick": 0
@@ -231,6 +252,25 @@
       "round": 2,
       "sha": "ec8aab2c60506a470055a027a173c898386e2b83",
       "state": "dropped",
+      "fixedIn": null,
+      "reopened": 0,
+      "reason": null,
+      "route": null,
+      "followUp": null
+    },
+    {
+      "line": 73,
+      "category": "tests",
+      "triage": null,
+      "id": "R5-01",
+      "severity": "REQUIRED",
+      "path": "server/src/agent-messages.test.ts",
+      "symbol": null,
+      "title": "The linear-time test asserts an absolute duration budget (< 50 ms), which the testing standards refuse; compare a ratio against a same-length text without line breaks",
+      "origin": "introduced",
+      "round": 5,
+      "sha": "4dc56809d82c527ec2674c985bc4bf57b2d51e13",
+      "state": "open",
       "fixedIn": null,
       "reopened": 0,
       "reason": null,
