@@ -137,15 +137,17 @@
 ## 14. Human review
 <!-- ka-step: 9 -->
 
-- [ ] 14.1 Run the before-human-review action `Deploy the branch on the hub` (`ka scope` says whether it applies)
+- [x] 14.1 Run the before-human-review action `Deploy the branch on the hub` (`ka scope` says whether it applies)
+  - at 8485af0: the owner declined it.
 - [x] 14.2 Before the merge, compare `AGENT_KIT` (`server/src/host.ts`) with the version `ka changelog release --dry-run` gives: when a release took that version first, raise `AGENT_KIT`, and its mention in `design.md`, to the version that ships this change
   - at 0593618: `ka changelog release --dry-run` gives 1.48.0, the same as `AGENT_KIT`; nothing to raise. Compare again right before the merge if a release is cut meanwhile.
-- [ ] 14.3 Ask the owner with `AskUserQuestion` who reviews the pull request, naming any before-human-review action that failed, and record the answer here
+- [x] 14.3 Ask the owner with `AskUserQuestion` who reviews the pull request, naming any before-human-review action that failed, and record the answer here
+  - The owner takes it as good without a manual review (2026-12-19).
 
 ## 15. features-check before the archive
 <!-- ka-step: 10 -->
 
-- [ ] 15.1 Run `ka features-check --strict` as the last task before `/opsx:archive`, and verify it exits 0
+- [x] 15.1 Run `ka features-check --strict` as the last task before `/opsx:archive`, and verify it exits 0
 
 ## Workflow follow-up
 
