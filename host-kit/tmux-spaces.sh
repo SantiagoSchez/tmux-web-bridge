@@ -187,14 +187,15 @@ cmd_resurrect_save() {
     fi
     rm -f "$order" "$tmp"
 
-    # "<sesión>\t<ventana>\t<panel>\t<session_id>\t<agente>"; los kits anteriores no escribían
-    # la quinta columna.
-    : > "$dir/claude-panes.tsv"
+    # Los paneles de cada agente, en <agente>-panes.tsv ("<sesión>\t<ventana>\t<panel>\t<session_id>"):
+    # el agente va en el nombre y no en una quinta columna, que un kit anterior, al que se puede
+    # volver, leería como parte del session_id. Los de Claude Code, en claude-panes.tsv, como antes.
+    rm -f "$dir"/*-panes.tsv
     while read -r pane sess win_idx pane_idx; do
         state="" sid="" agent=""
         read_state "$STATE_DIR/$pane" state _ sid agent || continue
         [ -n "${sid:-}" ] && [ "${state:-}" != "ssh" ] &&
-            printf '%s\t%s\t%s\t%s\t%s\n' "$sess" "$win_idx" "$pane_idx" "$sid" "${agent:-claude}" >> "$dir/claude-panes.tsv"
+            printf '%s\t%s\t%s\t%s\n' "$sess" "$win_idx" "$pane_idx" "$sid" >> "$dir/${agent:-claude}-panes.tsv"
     done < <(tmux list-panes -a -f "$NOT_WEB" -F '#{pane_id} #{session_name} #{window_index} #{pane_index}' 2>/dev/null)
 
     # Las ventanas con nombre fijado y, en la tercera columna, si es un título que el kit le pidió
@@ -206,24 +207,26 @@ cmd_resurrect_save() {
 }
 
 # Tras restaurar: relanza cada agente con su conversación, desde la carpeta en que arrancó
-# si se encuentra (agent_resume), y vuelve a fijar nombres. Una línea sin agente (un kit
-# anterior) es de claude.
+# si se encuentra (agent_resume), y vuelve a fijar nombres. El fichero de un agente que el kit
+# no conoce se salta.
 cmd_resurrect_restore() {
-    local dir sess win_idx pane_idx sid agent target cmd line start
+    local dir file agent sess win_idx pane_idx sid target cmd line start
     dir="$(resurrect_dir)"
 
-    if [ -f "$dir/claude-panes.tsv" ]; then
-        while IFS=$'\t' read -r sess win_idx pane_idx sid agent; do
+    for file in "$dir"/*-panes.tsv; do
+        [ -f "$file" ] || continue
+        agent="${file##*/}" && agent="${agent%-panes.tsv}"
+        while IFS=$'\t' read -r sess win_idx pane_idx sid; do
             target="=$sess:$win_idx.$pane_idx"
             cmd="$(tmux display-message -p -t "$target" '#{pane_current_command}' 2>/dev/null)" || continue
             case "$cmd" in
                 zsh|bash|sh|-zsh|-bash)
-                    line="$(agent_resume "${agent:-claude}" "$sid" "")" || continue
+                    line="$(agent_resume "$agent" "$sid" "")" || continue
                     start="${line%%$'\t'*}"
                     tmux send-keys -t "$target" "${start:+cd $(printf '%q' "$start") && }${line#*$'\t'}" Enter ;;
             esac
-        done < "$dir/claude-panes.tsv"
-    fi
+        done < "$file"
+    done
 
     if [ -f "$dir/pinned-windows.tsv" ]; then
         while IFS=$'\t' read -r sess win_idx auto; do

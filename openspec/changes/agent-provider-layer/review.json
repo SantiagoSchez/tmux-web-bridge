@@ -1,0 +1,113 @@
+{
+  "version": 1,
+  "pr": null,
+  "budget": {
+    "maxRounds": 3,
+    "extensions": [],
+    "resets": []
+  },
+  "rounds": [
+    {
+      "n": 1,
+      "budgetRound": null,
+      "mode": "full",
+      "sha": "d0981d0be0de196a3ac7e0f66024fe5d689fde97",
+      "counted": false,
+      "source": "pre-pr",
+      "at": "2026-12-19T17:27:12.291Z",
+      "counts": {
+        "critical": 0,
+        "required": 2,
+        "suggestion": 1,
+        "question": 0,
+        "nitpick": 1
+      }
+    }
+  ],
+  "findings": [
+    {
+      "line": 400,
+      "category": "data",
+      "triage": null,
+      "id": "R1-01",
+      "severity": "REQUIRED",
+      "path": "host-kit/tmux-window-title.sh",
+      "symbol": "write_state",
+      "title": "La cuarta columna del fichero de estado rompe al kit anterior en la vuelta atrás que el plan de migración contempla: su lector la mete en el session id",
+      "origin": "introduced",
+      "round": 1,
+      "sha": "d0981d0be0de196a3ac7e0f66024fe5d689fde97",
+      "state": "open",
+      "fixedIn": null,
+      "reopened": 0,
+      "reason": null,
+      "route": null,
+      "followUp": null
+    },
+    {
+      "line": 223,
+      "category": "contract",
+      "triage": null,
+      "id": "R1-02",
+      "severity": "REQUIRED",
+      "path": "README.md",
+      "symbol": null,
+      "title": "Las instalaciones con --skip-claude, que copian el bloque de límites de statusline.sh, siguen escribiendo @claude_* y leyendo @claude_limits_in_status, y nada les dice que lo copien de nuevo",
+      "origin": "introduced",
+      "round": 1,
+      "sha": "d0981d0be0de196a3ac7e0f66024fe5d689fde97",
+      "state": "open",
+      "fixedIn": null,
+      "reopened": 0,
+      "reason": null,
+      "route": null,
+      "followUp": null
+    },
+    {
+      "line": 912,
+      "category": "reliability",
+      "triage": {
+        "holds": true,
+        "harm": "defect",
+        "scope": "diff",
+        "fix": "local",
+        "reason": "The kit checkout runs first and the source-file that starts migrate (via run-shell -b) comes later. Claude Code's statusLine already points at the kit's statusline.sh, so any Claude repainting in that gap reads an empty @agent_rate_limits and writes only its own account (statusline.sh:60-68). migrate then sees @agent_rate_limits non-empty and unsets @claude_rate_limits whole (tmux-window-title.sh:910-913), which drops the other accounts' readings on that host until each account is used there again. A per-account merge inside the new cmd_migrate, with a case in scripts/test-window-title.sh, fixes it without changing any contract."
+      },
+      "id": "R1-03",
+      "severity": "SUGGESTION",
+      "path": "host-kit/tmux-window-title.sh",
+      "symbol": "cmd_migrate",
+      "title": "migrate descarta las lecturas de las demás cuentas de @claude_rate_limits si la statusline nueva ya escribió @agent_rate_limits durante la actualización",
+      "origin": "introduced",
+      "round": 1,
+      "sha": "d0981d0be0de196a3ac7e0f66024fe5d689fde97",
+      "state": "open",
+      "fixedIn": null,
+      "reopened": 0,
+      "reason": null,
+      "route": "fix",
+      "followUp": null
+    },
+    {
+      "line": 56,
+      "category": "artifacts",
+      "triage": null,
+      "id": "R1-04",
+      "severity": "NITPICK",
+      "path": "openspec/changes/agent-provider-layer/design.md",
+      "symbol": null,
+      "title": "design.md y proposal.md nombran cosas que el código hace de otro modo: displayName (es processName), [Image #N] con agentOf (usa markedAgentOf), AccountRotation con backend (no lo recibe)",
+      "origin": "introduced",
+      "round": 1,
+      "sha": "d0981d0be0de196a3ac7e0f66024fe5d689fde97",
+      "state": "dropped",
+      "fixedIn": null,
+      "reopened": 0,
+      "reason": null,
+      "route": null,
+      "followUp": null
+    }
+  ],
+  "escapes": [],
+  "outcome": null
+}

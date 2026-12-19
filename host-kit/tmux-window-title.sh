@@ -80,7 +80,7 @@ fi
 
 # Un directorio por servidor tmux, para que los ids de panel (%1, %2...) de un
 # servidor anterior no se confundan con los actuales. Cada fichero contiene
-# "<estado>\t<nombre>\t<session_id>\t<agente>"; sin la cuarta columna (un kit anterior), claude.
+# "<estado>\t<nombre>\t<session_id>", y <panel>.agent su agente (sin él, un kit anterior: claude).
 STATE_DIR="/tmp/tmux-window-state-$(id -u)-$(printf '%s' "$TMUX" | cut -d, -f2)"
 
 IS_MAC=0
@@ -393,11 +393,13 @@ background_wakeups() {
             | select((.background_tasks | length > 0) or (.session_crons | length > 0))' <<< "$1" 2>/dev/null
 }
 
-# El estado de un panel. Los hooks que lo escriben son todos de Claude Code: el agente, claude.
+# El estado de un panel y, en <panel>.agent, su agente (read_state dice por qué aparte). Los
+# hooks que lo escriben son todos de Claude Code: el agente, claude.
 write_state() {
     local pane="$1" state="$2" name="$3" sid="$4" agent="${5:-claude}"
     mkdir -p "$STATE_DIR"
-    printf '%s\t%s\t%s\t%s\n' "$state" "$name" "$sid" "$agent" > "$STATE_DIR/$pane"
+    printf '%s\t%s\t%s\n' "$state" "$name" "$sid" > "$STATE_DIR/$pane"
+    printf '%s\n' "$agent" > "$STATE_DIR/$pane.agent"
 }
 
 # La carpeta de Claude, del cwd del JSON del hook: se guarda en <panel>.cwd y se publica en
@@ -622,7 +624,7 @@ cmd_focus() {
 cmd_clear() {
     [ -n "${TMUX_PANE:-}" ] || return 0
     rm -f "$STATE_DIR/$TMUX_PANE" "$STATE_DIR/$TMUX_PANE.since" "$STATE_DIR/$TMUX_PANE.pause" "$STATE_DIR/$TMUX_PANE.cwd" \
-        "$STATE_DIR/$TMUX_PANE.title"
+        "$STATE_DIR/$TMUX_PANE.title" "$STATE_DIR/$TMUX_PANE.agent"
     cmd_refresh "$(tmux display-message -p -t "$TMUX_PANE" '#{window_id}' 2>/dev/null)"
 }
 
@@ -675,7 +677,8 @@ cmd_reload() {
     fi
 
     # El Claude nuevo vuelve a escribir su estado al arrancar (hook SessionStart).
-    rm -f "$STATE_DIR/$pane" "$STATE_DIR/$pane.since" "$STATE_DIR/$pane.pause" "$STATE_DIR/$pane.cwd" "$STATE_DIR/$pane.title"
+    rm -f "$STATE_DIR/$pane" "$STATE_DIR/$pane.since" "$STATE_DIR/$pane.pause" "$STATE_DIR/$pane.cwd" "$STATE_DIR/$pane.title" \
+        "$STATE_DIR/$pane.agent"
     if [ -n "$resume" ]; then
         tmux respawn-pane -k -t "$pane" -c "$dir" "$shell" -ic "$resume; exec $(printf '%q' "$shell")"
     else
@@ -907,9 +910,22 @@ cmd_migrate() {
         tmux set-option -p -t "$pane" -u @claude_cwd 2>/dev/null
         tmux set-option -p -t "$pane" -u @claude_account 2>/dev/null
     done < <(tmux list-panes -a -F $'#{pane_id}\037#{@claude_session}\037#{@claude_cwd}\037#{@claude_account}' 2>/dev/null)
+    # Los límites, cuenta a cuenta (la sexta palabra de cada entrada): mientras se actualizaba
+    # el kit, la statusline nueva pudo escribir ya @agent_rate_limits con solo la suya, y las
+    # demás cuentas siguen en @claude_rate_limits.
     limits="$(tmux show-options -gqv @claude_rate_limits 2>/dev/null)"
     if [ -n "$limits" ]; then
-        [ -n "$(tmux show-options -gqv @agent_rate_limits 2>/dev/null)" ] || tmux set-option -gq @agent_rate_limits "$limits" 2>/dev/null
+        limits="$(awk -v cur="$(tmux show-options -gqv @agent_rate_limits 2>/dev/null)" -v old="$limits" 'BEGIN {
+            out = ""
+            n = split(cur ";" old, e, ";")
+            for (i = 1; i <= n; i++) {
+                if (split(e[i], f, " ") < 6 || (f[6] in seen)) continue
+                seen[f[6]] = 1
+                out = out (out == "" ? "" : ";") e[i]
+            }
+            print out
+        }')"
+        [ -n "$limits" ] && tmux set-option -gq @agent_rate_limits "$limits" 2>/dev/null
         tmux set-option -gu @claude_rate_limits 2>/dev/null
     fi
     [ -n "$(tmux show-options -gqv @claude_limits_in_status 2>/dev/null)" ] && tmux set-option -gu @claude_limits_in_status 2>/dev/null

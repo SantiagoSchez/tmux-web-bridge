@@ -107,7 +107,13 @@
 
 - [x] 11.1 Run `/opsx:verify` and fix what it reports through the artifacts
   - Nothing to fix: 9/9 requirements implemented and covered, design D1 to D9 followed; the open tasks were the review loop and the steps after it. One suggestion kept as is: the kit's reload still builds Claude Code's launcher (`TMUX_WEB_CLAUDE_CMD`, the permission flags) before `agent_resume`; the next agent moves its own flags into its branch of `lib.sh`.
-- [ ] 11.2 Run `/ka:adversarial-review agent-provider-layer`: it applies because the change has a spec delta. Record its round with `ka review-rounds record <file> --source pre-pr`, triage its suggestions, ask its questions, and fix its blockers through the artifacts
+- [x] 11.2 Run `/ka:adversarial-review agent-provider-layer`: it applies because the change has a spec delta. Record its round with `ka review-rounds record <file> --source pre-pr`, triage its suggestions, ask its questions, and fix its blockers through the artifacts
+- [x] 11.2.1 Fix R1-01 (REQUIRED): keep the state file at the previous kit's three columns with the agent in `<pane>.agent`, and tmux-resurrect's save in `<agent>-panes.tsv` with its four columns, so a kit rolled back reads both; a case in `scripts/test-window-title.sh` reads the state file as the previous kit does, and `scripts/test-spaces.sh` checks the save's columns and skips an unknown agent's file
+- [x] 11.2.2 Fix R1-02 (REQUIRED): the README, the changelog entry and the proposal's impact ask an install with `--skip-claude` to copy the statusline's limits block again
+- [x] 11.2.3 Fix R1-03 (SUGGESTION, routed to fix): `migrate` merges `@claude_rate_limits` into `@agent_rate_limits` account by account; a case in `scripts/test-window-title.sh` with the new statusline's reading written first
+- [x] 11.2.4 Align the design and the proposal with the code (R1-04): `processName`, `[Image #N]` under `markedAgentOf`, `AccountRotation` without a backend
+- [x] 11.2.5 Run the host-kit tests, `ka docs-check` and `openspec validate --strict`, and commit the fix with `/ka:commit`
+  - The six host-kit scripts pass; the new cases failed against the previous commit. The spec delta gains «A machine can go back to the previous kit» and the scenario of a statusline repainting during the update; `/opsx:verify` of the fix finds both implemented and tested.
 - [ ] 11.3 Open the pull request with `/ka:commit --pr`
 - [ ] 11.4 Run `/ka:review-pr` in rounds as the bounded review loop says; tick this task only once `ka review-rounds gate` passes and the suggestions routed to `follow-up` have been offered
 

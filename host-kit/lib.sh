@@ -4,15 +4,20 @@
 # cómo se reanuda la conversación de cada uno. No se ejecuta solo.
 
 # read_state <fichero> <variables...>: las columnas de un fichero de estado
-# ("<estado>\t<nombre>\t<session_id>\t<agente>") en las variables nombradas (_ para saltar
-# una). Con IFS=$'\t', dos tabuladores seguidos (una columna vacía) se leerían como uno.
-# Falla si el fichero no está.
+# ("<estado>\t<nombre>\t<session_id>") y el agente del panel, que está aparte, en
+# <fichero>.agent (vacío si no está: un kit anterior, cuyos paneles son de claude), en las
+# variables nombradas (_ para saltar una). El agente no va en una cuarta columna porque un kit
+# anterior, al que se puede volver, la leería como parte del session_id. Con IFS=$'\t', dos
+# tabuladores seguidos (una columna vacía) se leerían como uno. Falla si el fichero no está.
 read_state() {
-    local file="$1" line=""
+    local _rs_file="$1" _rs_line="" _rs_agent=""
+    local -a _rs_cols=()
     shift
-    [ -f "$file" ] || return 1
-    IFS= read -r line < "$file" || [ -n "$line" ] || return 1
-    IFS=$'\037' read -r "$@" <<< "${line//$'\t'/$'\037'}"
+    [ -f "$_rs_file" ] || return 1
+    IFS= read -r _rs_line < "$_rs_file" || [ -n "$_rs_line" ] || return 1
+    [ -f "$_rs_file.agent" ] && IFS= read -r _rs_agent < "$_rs_file.agent"
+    IFS=$'\037' read -r -a _rs_cols <<< "${_rs_line//$'\t'/$'\037'}"
+    IFS=$'\037' read -r "$@" <<< "${_rs_cols[0]:-}"$'\037'"${_rs_cols[1]:-}"$'\037'"${_rs_cols[2]:-}"$'\037'"$_rs_agent"
 }
 
 # Carpeta en la que arrancó una conversación de Claude, la única desde la que `--resume` la

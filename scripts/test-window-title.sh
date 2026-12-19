@@ -667,7 +667,8 @@ PROMPT_OUT="$(jq -nc --arg cwd "$CWD_A" '{session_id: "s1", cwd: $cwd, prompt: "
 expect "…no se pide título" "$PROMPT_OUT|" '^[|]$'
 
 # El agente del panel: start lo marca con @agent (claude: todos los hooks son de Claude Code),
-# @agent_session y @agent_cwd, y el fichero de estado lleva el agente en la cuarta columna.
+# @agent_session y @agent_cwd, y guarda el agente en <panel>.agent, junto al fichero de estado, que
+# sigue con sus tres columnas: un kit anterior, si se vuelve a él, lo lee bien.
 state_file() { printf '%s' "/tmp/tmux-window-state-$(id -u)-$SERVER_PID/$PANE"; }
 pane_option() { tm show-options -p -t "$PANE" -qv "$1"; }
 agent_options() { printf '%s|%s|%s' "$(pane_option @agent)" "$(pane_option @agent_session)" "$(pane_option @agent_cwd)"; }
@@ -676,7 +677,10 @@ echo "Claude empieza una sesión: el panel queda marcado con su agente"
 new_server
 printf '{"session_id":"s1","cwd":"%s","source":"startup"}' "$CWD_A" | hook start prueba
 expect "…con @agent, @agent_session y @agent_cwd" "$(agent_options)" "^claude[|]s1[|]$CWD_A\$"
-expect "…el fichero de estado lleva el estado idle y el agente" "$(tr '\t' '|' < "$(state_file)")" '^idle[|]prueba[|]s1[|]claude$'
+expect "…el fichero de estado lleva el estado idle, y <panel>.agent el agente" \
+    "$(tr '\t' '|' < "$(state_file)")|$(cat "$(state_file).agent")" '^idle[|]prueba[|]s1[|]claude$'
+IFS=$'\t' read -r _ _ old_sid < "$(state_file)"
+expect "…y un kit anterior, que lo lee con IFS de tabulador, toma el session_id entero" "$old_sid" '^s1$'
 expect "…y la ventana queda en idle" "$(win_option @win_state)" '^idle$'
 
 echo "Una sesión sin session_id (la columna del id, vacía)"
@@ -687,7 +691,7 @@ echo "Claude cierra la sesión (SessionEnd, clear)"
 hook clear </dev/null
 expect "…refresh quita @agent, @agent_session y @agent_cwd juntos" "$(agent_options)" '^[|][|]$'
 
-echo "Un fichero de estado sin la cuarta columna (de un kit anterior)"
+echo "Un fichero de estado sin <panel>.agent (de un kit anterior)"
 new_server
 mkdir -p "$(dirname "$(state_file)")"
 printf 'busy\tprueba\ts3\n' > "$(state_file)"
@@ -714,12 +718,21 @@ expect "…quita @claude_session, @claude_cwd y @claude_account" "$(pane_option 
 expect "…pasa los límites a @agent_rate_limits y quita los globales de antes" \
     "$(tm show-options -gqv @agent_rate_limits)|$(tm show-options -gqv @claude_rate_limits)|$(tm show-options -gqv @claude_limits_in_status)" \
     '^40 2000000000 20 2000500000 1900000000 s1@example[.]com[|][|]$'
-expect "…reescribe el estado claude como idle, con el agente" "$(tr '\t' '|' < "$(state_file)")" '^idle[|]prueba[|]s9[|]claude$'
+expect "…reescribe el estado claude como idle, con el agente" "$(tr '\t' '|' < "$(state_file)")|$(cat "$(state_file).agent")" '^idle[|]prueba[|]s9[|]claude$'
 expect "…y vuelve a pintar la ventana" "$(win_option @win_state)" '^idle$'
 antes="$(mtime "$(state_file)")|$(agent_options)|$(win_option @win_state)"
 sleep 1.1
 env TMUX="$TMUX_VALUE" "$KIT_SCRIPT" migrate </dev/null
 expect "…una segunda vez no cambia nada" "$(mtime "$(state_file)")|$(agent_options)|$(win_option @win_state)" "^$antes\$"
+
+echo "migrate después de que la statusline nueva escribiera ya los límites de su cuenta"
+new_server
+tm set-option -g @claude_rate_limits "40 2000000000 20 2000500000 1900000000 s1@example.com;70 2000000000 30 2000500000 1900000000 s2@example.com"
+tm set-option -g @agent_rate_limits "45 2000000000 22 2000500000 1900000100 s1@example.com"
+env TMUX="$TMUX_VALUE" "$KIT_SCRIPT" migrate </dev/null
+expect "…guarda la lectura nueva de esa cuenta y las demás cuentas de antes" \
+    "$(tm show-options -gqv @agent_rate_limits)|$(tm show-options -gqv @claude_rate_limits)" \
+    '^45 2000000000 22 2000500000 1900000100 s1@example[.]com;70 2000000000 30 2000500000 1900000000 s2@example[.]com[|]$'
 
 # Reanudar al recargar el panel y al cerrarlo: el comando del agente (agent_resume). Un
 # Claude falso apunta en resumed.log su carpeta y sus argumentos; otro, un enlace a sleep

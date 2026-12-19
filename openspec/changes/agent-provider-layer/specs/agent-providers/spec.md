@@ -121,7 +121,7 @@ The host kit SHALL publish the session id, the working folder and the account of
 
 ### Requirement: Updating the kit keeps the agents that are running
 
-When this kit loads on a machine the previous kit marked, it SHALL move the `@claude_` options of the panes and of the server to their `@agent_` names (`@claude_limits_in_status` is dropped: the hub writes its own), mark each moved pane with Claude Code, and turn the former `claude` state into `idle`, so a Claude Code running through the update keeps its session, folder, account, limits and 🤖.
+When this kit loads on a machine the previous kit marked, it SHALL move the `@claude_` options of the panes and of the server to their `@agent_` names, merging the usage limits account by account with those published meanwhile, mark each moved pane with Claude Code, and turn the former `claude` state into `idle`, so a Claude Code running through the update keeps its session, folder, account, limits and 🤖.
 
 #### Scenario: Claude Code runs through the update
 
@@ -135,6 +135,22 @@ When this kit loads on a machine the previous kit marked, it SHALL move the `@cl
 - **GIVEN** a machine whose panes this kit already migrated
 - **WHEN** tmux loads the kit again
 - **THEN** no pane option or state file changes
+
+#### Scenario: Claude Code repaints its statusline during the update
+
+- **GIVEN** machine `dev-box`, whose previous kit holds usage limits for the accounts «personal» and «trabajo», and whose Claude Code on «personal» repaints its statusline after the kit is checked out and before it loads
+- **WHEN** the kit loads
+- **THEN** the panel shows `dev-box`'s limits for «personal», from that repaint, and for «trabajo»
+
+### Requirement: A machine can go back to the previous kit
+
+The files the kit keeps for each pane and for tmux-resurrect SHALL stay readable by the previous kit, so a machine whose kit goes back to it resumes its panes' conversations as before.
+
+#### Scenario: Back to the previous kit
+
+- **GIVEN** pane `%3` of `dev-box` runs Claude Code with session `abc-123`, marked by this kit, and tmux-resurrect saved the spaces
+- **WHEN** `dev-box`'s kit goes back to the previous version and the owner reloads the pane from tmux, or tmux-resurrect restores the spaces
+- **THEN** the previous kit resumes it with `claude --resume abc-123`
 
 ### Requirement: A machine on the previous kit keeps its states
 
@@ -154,7 +170,7 @@ A machine whose kit predates this change SHALL keep showing its panes' states, w
 
 ### Requirement: The resurrect restore resumes each pane's agent
 
-When tmux-resurrect saves the spaces, the kit SHALL record, for each pane with a session id, its agent with the session. When it restores them, it SHALL resume each pane with its agent's resume command. A save file of the previous kit, which records no agent, SHALL be restored as Claude Code.
+When tmux-resurrect saves the spaces, the kit SHALL record, for each pane with a session id, its agent with the session. When it restores them, it SHALL resume each pane with its agent's resume command. A save file of the previous kit, which holds only Claude Code's panes, SHALL be restored as Claude Code.
 
 #### Scenario: A save of this kit
 

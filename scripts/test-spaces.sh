@@ -136,27 +136,30 @@ expect "…el título generado vuelve fijado y como generado" \
 expect "…y el nombre puesto a mano, fijado y como tuyo" \
     "$(tm show-options -w -t web: -qv @name_pinned)|$(tm show-options -w -t web: -qv @name_auto)" '^1[|]$'
 
-# Los agentes de los paneles: resurrect-save guarda en claude-panes.tsv su conversación y, en
-# la quinta columna, su agente; resurrect-restore los reanuda. Un fichero de un kit anterior
-# no tiene la quinta columna: sus paneles son de claude.
+# Los agentes de los paneles: resurrect-save guarda la conversación de cada panel en el fichero
+# de su agente (<agente>-panes.tsv, el de Claude Code claude-panes.tsv, con las cuatro columnas
+# de un kit anterior, que lo lee igual si se vuelve a él); resurrect-restore los reanuda.
 echo "Un panel con la conversación s1 de Claude, guardado"
 STATE_DIR="/tmp/tmux-window-state-$(id -u)-$SERVER_PID"
 mkdir -p "$STATE_DIR"
-printf 'idle\tapi\ts1\tclaude\n' > "$STATE_DIR/$(tm display-message -p -t api: '#{pane_id}')"
+api_pane="$(tm display-message -p -t api: '#{pane_id}')"
+printf 'idle\tapi\ts1\n' > "$STATE_DIR/$api_pane"
+printf 'claude\n' > "$STATE_DIR/$api_pane.agent"
 spaces resurrect-save || true
-expect "…con su agente en la quinta columna" "$(tr '\t' '|' < "$T/resurrect/claude-panes.tsv")" '^api[|]0[|]0[|]s1[|]claude$'
+expect "…en el fichero de su agente, con las columnas de antes" "$(tr '\t' '|' < "$T/resurrect/claude-panes.tsv")" '^api[|]0[|]0[|]s1$'
 
-echo "Restaurados un panel guardado con su agente y otro de un kit anterior"
+echo "Restaurados dos paneles de Claude y el fichero de un agente que el kit no conoce"
 for s in api web; do tm respawn-pane -k -t "$s:" /bin/sh; done
-printf 'api\t0\t0\ts1\tclaude\nweb\t0\t0\ts2\n' > "$T/resurrect/claude-panes.tsv"
+printf 'api\t0\t0\ts1\nweb\t0\t0\ts2\n' > "$T/resurrect/claude-panes.tsv"
+printf 'web\t0\t0\ts3\n' > "$T/resurrect/otro-panes.tsv"
 spaces resurrect-restore
 # La orden que se tecleó en el panel: la línea entera desde claude, sin los espacios del final.
 typed() {
     for _ in $(seq 30); do tm capture-pane -p -t "$1:" | grep -q 'claude --' && break; sleep 0.1; done
     tm capture-pane -p -t "$1:" | grep -m 1 'claude --' | sed -e 's/^.*\(claude --\)/\1/' -e 's/[[:space:]]*$//'
 }
-expect "…el de la quinta columna se reanuda con claude --resume" "$(typed api)" '^claude --resume s1$'
-expect "…y el del kit anterior, también" "$(typed web)" '^claude --resume s2$'
+expect "…cada uno se reanuda con claude --resume" "$(typed api)|$(typed web)" '^claude --resume s1[|]claude --resume s2$'
+expect "…y el agente desconocido no teclea nada" "$(tm capture-pane -p -t web: | grep -c 's3')" '^0$'
 
 echo "El tmux del socket por defecto"
 expect "…sigue con su sesión y sin número de espacio" \
