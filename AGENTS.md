@@ -13,7 +13,7 @@ Every technical standard, convention and workflow rule lives under [`docs/dev-st
 | [web standards](./docs/dev-standards/web-standards.md) | Before reading or changing the `web` layer (`web/**`). |
 | [browser-extension standards](./docs/dev-standards/browser-extension-standards.md) | Before reading or changing the `browser-extension` layer (`browser-extension/**`). |
 | [stream-deck-plugin standards](./docs/dev-standards/stream-deck-plugin-standards.md) | Before reading or changing the `stream-deck-plugin` layer (`stream-deck-plugin/**`). |
-| [host-kit standards](./docs/dev-standards/host-kit-standards.md) | Before reading or changing the `host-kit` layer (`host-kit/**, server/src/kit.ts, scripts/test-kit-update.sh, scripts/test-window-title.sh, scripts/test-spaces.sh, scripts/test-statusline.sh, scripts/test-native-host.sh`). |
+| [host-kit standards](./docs/dev-standards/host-kit-standards.md) | Before reading or changing the `host-kit` layer (`host-kit/**, server/src/kit.ts, scripts/test-kit-update.sh, scripts/test-window-title.sh, scripts/test-spaces.sh, scripts/test-statusline.sh, scripts/test-native-host.sh, scripts/test-agent.sh`). |
 | [Testing standards](./docs/dev-standards/testing-standards.md) | Before writing or changing a test, or deciding which level one belongs at. |
 | [Documentation standards](./docs/dev-standards/documentation-standards.md) | Before writing a comment, a docstring, an ADR, a standards document, a changelog entry or the feature catalogue. |
 | [Release standards](./docs/dev-standards/release-standards.md) | Before cutting a release, to know what deploys the hub (a release, never a merge), and before trying a branch on it. |

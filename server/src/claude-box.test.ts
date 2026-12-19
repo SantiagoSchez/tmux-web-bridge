@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { findInputBox } from '../../shared/claude-box.js';
+import { boxIsEmpty, findInputBox } from '../../shared/claude-box.js';
 import { screen } from './fixtures/screen.js';
 
 const RULE = /^─{10,}$/;
@@ -70,4 +70,46 @@ test('no box: a shell, a box without its closing rule, a ❯ row without rules',
   assert.equal(findInputBox(['$ ls', 'a  b  c', '$ ']), null);
   assert.equal(findInputBox(['─'.repeat(40), '❯ hola', '  ? for shortcuts']), null);
   assert.equal(findInputBox(['❯ hola', '']), null);
+});
+
+// boxIsEmpty reads `capture-pane -p -e -J`: the screen with its SGR escapes.
+const E = '\x1b[';
+const LINE = '─'.repeat(60);
+const current = (row: string, more: string[] = []) => ['● Hecho.', '', LINE, row, ...more, LINE, '  ? for shortcuts'].join('\n');
+const older = (row: string) => ['● Hecho.', `╭${'─'.repeat(58)}╮`, row, `╰${'─'.repeat(58)}╯`, '  ? for shortcuts'].join('\n');
+
+test('an empty box, with or without colours around its prompt, is empty', () => {
+  assert.equal(boxIsEmpty(current('❯ ')), true);
+  assert.equal(boxIsEmpty(current('❯ ')), true);
+  assert.equal(boxIsEmpty(current(`${E}38;5;246m❯${E}0m ${E}7m ${E}27m`)), true);
+});
+
+test("a box holding only Claude Code's faint placeholder is empty", () => {
+  assert.equal(boxIsEmpty(current(`❯ ${E}2mTry "fix lint errors"${E}22m`)), true);
+  // As Claude Code 2.1 draws it, read from a real pane: coloured rules, a no-break space after ❯.
+  const rule = `${E}38;5;244m${'─'.repeat(60)}`;
+  assert.equal(boxIsEmpty(['● Hecho.', rule, `${E}39m❯\u00a0${E}2mTry "fix typecheck errors"${E}0m${' '.repeat(40)}`, rule, `  ${E}1m${E}36mOpus 5.5 ${E}0;2m${E}38;5;248m| ${E}0m`].join('\n')), true);
+  assert.equal(boxIsEmpty(older(`│ > ${E}2mTry "how does this work?"${E}0m${' '.repeat(28)}│`)), true);
+});
+
+test('a box with typed text is not empty, on its first row or a later one', () => {
+  assert.equal(boxIsEmpty(current('❯ revisa los tests')), false);
+  assert.equal(boxIsEmpty(current('❯ ', ['  segunda línea'])), false);
+  assert.equal(boxIsEmpty(older(`│ > hola${' '.repeat(48)}│`)), false);
+});
+
+test('text after a faint stretch ends, or written in a truecolour whose components hold a 2, is not faint', () => {
+  assert.equal(boxIsEmpty(current(`❯ ${E}2mTry${E}0m hola`)), false);
+  assert.equal(boxIsEmpty(current(`❯ ${E}2mTry${E}m hola`)), false);
+  assert.equal(boxIsEmpty(current(`❯ ${E}38;2;2;2;2mhola${E}0m`)), false);
+  assert.equal(boxIsEmpty(current(`❯ ${E}38;5;2mhola${E}0m`)), false);
+});
+
+test('a box holding an attachment is not empty', () => {
+  assert.equal(boxIsEmpty(current('❯ [Image #1] ')), false);
+});
+
+test('no box on the screen (a shell, a permission) is never empty', () => {
+  assert.equal(boxIsEmpty('$ ls\na  b\n$ '), false);
+  assert.equal(boxIsEmpty(['Do you want to proceed?', LINE, '❯ 1. Yes', '  2. No'].join('\n')), false);
 });

@@ -238,6 +238,27 @@ export function installScript(dir: string, tag: string, hubUrl: string, hostId: 
   ].join('\n');
 }
 
+/**
+ * Script that writes a machine's agent token, which comes on stdin (never on a command line the hub
+ * logs), to the kit's config: ~/.config/tmux-web-bridge/agent-token, readable by its user alone,
+ * where twb-agent.sh and the SessionStart hook look for it. The uninstall removes it with the folder.
+ */
+export function agentTokenScript(): string {
+  return [
+    `PATH="$PATH:${EXTRA_PATH}"; export PATH`,
+    `IFS= read -r token`,
+    `conf="\${XDG_CONFIG_HOME:-$HOME/.config}/tmux-web-bridge"`,
+    `mkdir -p "$conf" || { echo "No se pudo crear $conf" >&2; exit 1; }`,
+    `(umask 077; printf '%s\\n' "$token" > "$conf/agent-token") && chmod 600 "$conf/agent-token" || { echo "No se pudo escribir el token de mensajes en $conf/agent-token" >&2; exit 1; }`,
+    `echo "Token de mensajes entre agentes escrito en $conf/agent-token"`,
+  ].join('\n');
+}
+
+/** Writes a machine's agent token there (agentTokenScript); throws why it could not. */
+export async function writeAgentToken(host: HostMonitor, token: string): Promise<void> {
+  await runKit(host, agentTokenScript(), 30_000, `${token}\n`);
+}
+
 /** Installs (or reinstalls) the kit on a machine at the last release, and loads it in its tmux. */
 export async function installKit(host: HostMonitor, latest: string | null, hubUrl: string, token: string): Promise<KitReport> {
   try {

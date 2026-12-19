@@ -11,19 +11,20 @@ import type { MachineStatsShow, QuietHours } from '../../../shared/types';
 import { shortcutText } from '../shortcuts';
 import { dictationShortcut, notReady } from '../dictation';
 import { sectionValue, settingsBlocks, type SectionFacts, type SettingsBlock, type SettingsSection } from '../../../shared/settings-sections';
-import { dialog, dictationInfo, hubSettings, machinesInfo, settingsTab, sheet, toast, vapidKey, wsStatus, type SettingsTab } from '../state';
+import { agentRules, dialog, dictationInfo, hubSettings, machinesInfo, settingsTab, sheet, toast, vapidKey, wsStatus, type SettingsTab } from '../state';
 import { newer } from '../../../shared/versions';
 import { latestRelease, updateInfo } from '../updates';
 import { hub } from '../ws';
 import { ScopeLabel } from './ScopeLabel';
 import { Sheet } from './Sheet';
-import { IconBack, IconBell, IconBoard, IconClose, IconCode, IconFolder, IconGit, IconInfo, IconKeyboard, IconKeyRow, IconLogout, IconMachine, IconMic, IconPalette, IconPerson, IconPuzzle, IconScheduled, IconSignal } from './icons';
+import { IconBack, IconBell, IconBoard, IconClose, IconCode, IconFolder, IconGit, IconInfo, IconKeyboard, IconKeyRow, IconLogout, IconMachine, IconMessage, IconMic, IconPalette, IconPerson, IconPuzzle, IconScheduled, IconSignal } from './icons';
 import { AccountRotationSettings } from './AccountRotation';
 import { ExtensionMachines, ExtTokenSettings } from './Extension';
 import { StatusTokenSettings } from './StatusToken';
 import { GitHubSettings } from './GitHub';
 import { TrelloAccountSettings } from './TrelloSettings';
 import { AutomationSettings } from './Automations';
+import { AgentRules } from './AgentRules';
 import { DayPicker } from './DayPicker';
 import { FolderSettings } from './Folders';
 import { KeybarSettings } from './KeybarSettings';
@@ -144,6 +145,7 @@ const SECTION_ICONS: Record<SettingsTab, () => JSX.Element> = {
   claude: IconCode,
   dictation: IconMic,
   automations: IconScheduled,
+  agents: IconMessage,
   trello: IconBoard,
   github: IconGit,
   extension: IconPuzzle,
@@ -181,6 +183,7 @@ function rowFacts(): SectionFacts {
     version: info?.current ?? null,
     // Empty while «Buscar actualizaciones» is off, as the notice's: the row says nothing new then.
     latest: latestRelease.value,
+    agentRules: agentRules.value?.length ?? null,
   };
 }
 
@@ -393,6 +396,8 @@ function SettingsSection({ id }: { id: SettingsTab }) {
       return <DictationSettings />;
     case 'automations':
       return <AutomationSettings />;
+    case 'agents':
+      return <AgentRules />;
     case 'trello':
       return <TrelloAccountSettings />;
     case 'github':

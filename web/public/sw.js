@@ -1,6 +1,6 @@
-// Service worker: shows Web Push notifications, answers Claude's menus from their
-// buttons and opens the app on the pane. No offline cache: the app is useless
-// without the hub anyway.
+// Service worker: shows Web Push notifications, answers Claude's menus and decides on the
+// agents' messages from their buttons, and opens the app on the pane. No offline cache: the
+// app is useless without the hub anyway.
 
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', (event) => event.waitUntil(self.clients.claim()));
@@ -12,7 +12,7 @@ self.addEventListener('push', (event) => {
   } catch {
     data = { title: 'twb', body: event.data ? event.data.text() : '' };
   }
-  const { title = 'twb', body = '', tag = 'tmux', url = '/', actions = [], respond = null } = data;
+  const { title = 'twb', body = '', tag = 'tmux', url = '/', actions = [], respond = null, agentMessage = null } = data;
   event.waitUntil(
     self.registration.showNotification(title, {
       body,
@@ -21,7 +21,7 @@ self.addEventListener('push', (event) => {
       icon: '/icons/icon-192.png',
       badge: '/icons/badge-96.png',
       actions,
-      data: { url, respond },
+      data: { url, respond, agentMessage },
     }),
   );
 });
@@ -38,7 +38,7 @@ async function openApp(url) {
 }
 
 self.addEventListener('notificationclick', (event) => {
-  const { url: path = '/', respond } = event.notification.data ?? {};
+  const { url: path = '/', respond, agentMessage } = event.notification.data ?? {};
   const url = new URL(path, self.location.origin).href;
   event.notification.close();
 
@@ -53,6 +53,28 @@ self.addEventListener('notificationclick', (event) => {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ ...respond, key }),
+          });
+          if (res.ok) return;
+        } catch {
+          /* fall through to opening the app */
+        }
+        await openApp(url);
+      })(),
+    );
+    return;
+  }
+
+  // «Aceptar» or «Rechazar» of a message between agents, without opening the app. A message
+  // already decided elsewhere (or any error) opens the panel, where «Pendientes» shows what is left.
+  if ((event.action === 'agent:accept' || event.action === 'agent:reject') && agentMessage) {
+    const decision = event.action.slice('agent:'.length);
+    event.waitUntil(
+      (async () => {
+        try {
+          const res = await fetch(`/api/agent-messages/${encodeURIComponent(agentMessage.id)}/decide`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ decision }),
           });
           if (res.ok) return;
         } catch {

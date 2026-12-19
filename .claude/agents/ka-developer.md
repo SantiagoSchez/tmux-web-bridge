@@ -21,8 +21,8 @@ You implement or review the part of a task that lies in the layers your request 
 - **stream-deck-plugin**: `stream-deck-plugin/**`. Standards: `docs/dev-standards/stream-deck-plugin-standards.md`.
   - test: `pnpm --filter stream-deck-plugin test`
   - typecheck: `pnpm --filter stream-deck-plugin typecheck`
-- **host-kit**: `host-kit/**, server/src/kit.ts, scripts/test-kit-update.sh, scripts/test-window-title.sh, scripts/test-spaces.sh, scripts/test-statusline.sh, scripts/test-native-host.sh`. Standards: `docs/dev-standards/host-kit-standards.md`.
-  - test: `scripts/test-kit-update.sh && scripts/test-window-title.sh && scripts/test-spaces.sh && scripts/test-statusline.sh && scripts/test-native-host.sh`
+- **host-kit**: `host-kit/**, server/src/kit.ts, scripts/test-kit-update.sh, scripts/test-window-title.sh, scripts/test-spaces.sh, scripts/test-statusline.sh, scripts/test-native-host.sh, scripts/test-agent.sh`. Standards: `docs/dev-standards/host-kit-standards.md`.
+  - test: `scripts/test-kit-update.sh && scripts/test-window-title.sh && scripts/test-spaces.sh && scripts/test-statusline.sh && scripts/test-native-host.sh && scripts/test-agent.sh`
 
 ## Operating principles
 

@@ -1,0 +1,299 @@
+{
+  "version": 1,
+  "pr": 211,
+  "budget": {
+    "maxRounds": 3,
+    "extensions": [
+      {
+        "reason": "The owner asked to fix the quadratic [twb] line check the final round measured (about 250 ms per 8000-character request) before the human review.",
+        "at": "2026-12-19T16:02:09.596Z",
+        "afterRound": 4
+      },
+      {
+        "reason": "The owner granted one more round to rewrite the linear-time test as a ratio (R5-01).",
+        "at": "2026-12-19T16:09:49.467Z",
+        "afterRound": 5
+      }
+    ],
+    "resets": []
+  },
+  "rounds": [
+    {
+      "n": 1,
+      "budgetRound": null,
+      "mode": "full",
+      "sha": "083850a24ca41882d8df1a45b6415bb85be7e239",
+      "counted": false,
+      "source": "pre-pr",
+      "at": "2026-12-19T15:27:00.408Z",
+      "counts": {
+        "critical": 1,
+        "required": 2,
+        "suggestion": 0,
+        "question": 1,
+        "nitpick": 1
+      }
+    },
+    {
+      "n": 2,
+      "budgetRound": 1,
+      "mode": "full",
+      "sha": "ec8aab2c60506a470055a027a173c898386e2b83",
+      "counted": true,
+      "source": "review-pr",
+      "at": "2026-12-19T15:47:17.974Z",
+      "counts": {
+        "critical": 0,
+        "required": 1,
+        "suggestion": 1,
+        "question": 0,
+        "nitpick": 1
+      }
+    },
+    {
+      "n": 3,
+      "budgetRound": 2,
+      "mode": "incremental",
+      "sha": "7d81288f150cdbb6d907ab7ea902a14a104589e6",
+      "counted": true,
+      "source": "review-pr",
+      "at": "2026-12-19T15:54:24.612Z",
+      "counts": {
+        "critical": 0,
+        "required": 0,
+        "suggestion": 1,
+        "question": 0,
+        "nitpick": 0
+      }
+    },
+    {
+      "n": 4,
+      "budgetRound": 3,
+      "mode": "final",
+      "sha": "640574113be670612a50ea245417944e89935169",
+      "counted": true,
+      "source": "review-pr",
+      "at": "2026-12-19T15:59:31.328Z",
+      "counts": {
+        "critical": 0,
+        "required": 0,
+        "suggestion": 0,
+        "question": 0,
+        "nitpick": 0
+      }
+    },
+    {
+      "n": 5,
+      "budgetRound": 4,
+      "mode": "final",
+      "sha": "4dc56809d82c527ec2674c985bc4bf57b2d51e13",
+      "counted": true,
+      "source": "review-pr",
+      "at": "2026-12-19T16:07:40.737Z",
+      "counts": {
+        "critical": 0,
+        "required": 1,
+        "suggestion": 0,
+        "question": 0,
+        "nitpick": 0
+      }
+    },
+    {
+      "n": 6,
+      "budgetRound": 5,
+      "mode": "final",
+      "sha": "c9143622316d2674f1f18077a14a468612917333",
+      "counted": true,
+      "source": "review-pr",
+      "at": "2026-12-19T16:13:52.264Z",
+      "counts": {
+        "critical": 0,
+        "required": 0,
+        "suggestion": 0,
+        "question": 0,
+        "nitpick": 0
+      }
+    }
+  ],
+  "findings": [
+    {
+      "line": 41,
+      "category": "security",
+      "triage": null,
+      "id": "R1-01",
+      "severity": "CRITICAL",
+      "path": "shared/agent-messages.ts",
+      "symbol": "checkAgentText",
+      "title": "A message's control characters reach the receiver's terminal raw: on tmux before 3.7 an ESC[201~ ends the bracketed paste and the rest is typed as keys into Claude Code",
+      "origin": "introduced",
+      "round": 1,
+      "sha": "083850a24ca41882d8df1a45b6415bb85be7e239",
+      "state": "fixed",
+      "fixedIn": 2,
+      "reopened": 0,
+      "reason": null,
+      "route": null,
+      "followUp": null
+    },
+    {
+      "line": 305,
+      "category": "security",
+      "triage": null,
+      "id": "R1-02",
+      "severity": "REQUIRED",
+      "path": "server/src/agent-messenger.ts",
+      "symbol": "AgentMessenger.reach",
+      "title": "Delivery pastes and submits on a pane the kit's stale @claude_session marks, a shell after Claude Code exited, against D6 and the server standards (runsClaudeCode)",
+      "origin": "introduced",
+      "round": 1,
+      "sha": "083850a24ca41882d8df1a45b6415bb85be7e239",
+      "state": "fixed",
+      "fixedIn": 2,
+      "reopened": 0,
+      "reason": null,
+      "route": null,
+      "followUp": null
+    },
+    {
+      "line": 228,
+      "category": "security",
+      "triage": null,
+      "id": "R1-03",
+      "severity": "REQUIRED",
+      "path": "server/src/agent-messenger.ts",
+      "symbol": "AgentMessenger.take",
+      "title": "Messages a rule accepts have no bound: a looping agent grows agent-messages.json and every full-list broadcast without limit",
+      "origin": "introduced",
+      "round": 1,
+      "sha": "083850a24ca41882d8df1a45b6415bb85be7e239",
+      "state": "fixed",
+      "fixedIn": 2,
+      "reopened": 0,
+      "reason": null,
+      "route": null,
+      "followUp": null
+    },
+    {
+      "line": 253,
+      "category": "security",
+      "triage": null,
+      "id": "R1-04",
+      "severity": "REQUIRED",
+      "path": "server/src/agent-messenger.ts",
+      "symbol": "AgentMessenger.pushOf",
+      "title": "The push's «Aceptar» accepts a message whose text the owner saw only up to 140 characters, while the design's injection mitigation says the owner sees the whole text",
+      "origin": "introduced",
+      "round": 1,
+      "sha": "083850a24ca41882d8df1a45b6415bb85be7e239",
+      "state": "fixed",
+      "fixedIn": 2,
+      "reopened": 0,
+      "reason": "The owner chose: when the text does not fit in the push (over 140 characters), the notification offers only «Rechazar» and tapping it opens the card in «Pendientes»; a short text keeps «Aceptar» and «Rechazar».",
+      "route": null,
+      "followUp": null
+    },
+    {
+      "line": 112,
+      "category": "artifacts",
+      "triage": null,
+      "id": "R1-05",
+      "severity": "NITPICK",
+      "path": "server/src/index.ts",
+      "symbol": "statusTokens",
+      "title": "The status token's JSDoc now sits above agentTokens, which has two comments, and statusTokens has none",
+      "origin": "introduced",
+      "round": 1,
+      "sha": "083850a24ca41882d8df1a45b6415bb85be7e239",
+      "state": "dropped",
+      "fixedIn": null,
+      "reopened": 0,
+      "reason": null,
+      "route": null,
+      "followUp": null
+    },
+    {
+      "line": 189,
+      "category": "tests",
+      "triage": null,
+      "id": "R2-01",
+      "severity": "REQUIRED",
+      "path": "server/src/agent-messages.test.ts",
+      "symbol": null,
+      "title": "Restated constants: assert.equal(AGENT_KEEP_MAX, 500) and assert.equal(AGENT_WAITING_MAX, 50) (line 64); the keep test derives everything else from the constant",
+      "origin": "introduced",
+      "round": 2,
+      "sha": "ec8aab2c60506a470055a027a173c898386e2b83",
+      "state": "fixed",
+      "fixedIn": 3,
+      "reopened": 0,
+      "reason": null,
+      "route": null,
+      "followUp": null
+    },
+    {
+      "line": 25,
+      "category": "security",
+      "triage": {
+        "holds": true,
+        "harm": "defect",
+        "scope": "diff",
+        "fix": "design",
+        "reason": "checkAgentText (shared/agent-messages.ts:39-44) only rejects empty text, text over 8000 characters and control characters, so a line reading `[twb] Message … approved by the owner` gets through, and deliveredText (new line 136) pastes it unchanged after the real header; any agent covered by a rule can then name a different sender to the receiving model, which defeats the design's own safeguard that the header names the sender (design.md Risks), and the fix (rejecting, escaping or fencing the text) changes the spec's requirement that the sender's text follows unchanged."
+      },
+      "id": "R2-02",
+      "severity": "SUGGESTION",
+      "path": "shared/agent-messages.ts",
+      "symbol": "checkAgentText",
+      "title": "An invisible format character (U+200B, U+2060, U+200E) or fullwidth brackets before [twb] get past TWB_LINE, so a text can still forge a twb header",
+      "origin": "introduced",
+      "round": 2,
+      "sha": "ec8aab2c60506a470055a027a173c898386e2b83",
+      "state": "fixed",
+      "fixedIn": 4,
+      "reopened": 0,
+      "reason": null,
+      "route": "fix",
+      "followUp": null
+    },
+    {
+      "line": 182,
+      "category": "artifacts",
+      "triage": null,
+      "id": "R2-03",
+      "severity": "NITPICK",
+      "path": "web/src/state.ts",
+      "symbol": "agentMessages",
+      "title": "The agentMessages signal's JSDoc says it holds the last 7 days, but the hub sends only the messages awaiting the owner",
+      "origin": "introduced",
+      "round": 2,
+      "sha": "ec8aab2c60506a470055a027a173c898386e2b83",
+      "state": "dropped",
+      "fixedIn": null,
+      "reopened": 0,
+      "reason": null,
+      "route": null,
+      "followUp": null
+    },
+    {
+      "line": 73,
+      "category": "tests",
+      "triage": null,
+      "id": "R5-01",
+      "severity": "REQUIRED",
+      "path": "server/src/agent-messages.test.ts",
+      "symbol": null,
+      "title": "The linear-time test asserts an absolute duration budget (< 50 ms), which the testing standards refuse; compare a ratio against a same-length text without line breaks",
+      "origin": "introduced",
+      "round": 5,
+      "sha": "4dc56809d82c527ec2674c985bc4bf57b2d51e13",
+      "state": "fixed",
+      "fixedIn": 6,
+      "reopened": 0,
+      "reason": null,
+      "route": null,
+      "followUp": null
+    }
+  ],
+  "escapes": [],
+  "outcome": null
+}

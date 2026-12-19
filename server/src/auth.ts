@@ -145,16 +145,20 @@ export class SessionStore {
 
 /** The read-only status route, opened only by the status token (Settings › Ruta de estado). */
 export const STATUS_ROUTE = '/api/status';
+/** The routes of the agents' kit (twb-agent.sh): only a machine's agent token opens them. The owner's decisions live elsewhere (/api/agent-messages/…). */
+export const AGENTS_ROUTE = '/api/agents';
 
 /**
  * Which bearer token alone opens a request, decided on its matched route (`matched`), or on
  * its raw URL when no route matched: `'status'` for `/api/status` and nothing else, `'ext'`
- * for `/api/ext/*` (the browser extension). Null for every other route, which then needs the
+ * for `/api/ext/*` (the browser extension), `'agent'` for `/api/agents` and `/api/agents/*` (a
+ * machine's twb-agent.sh). Null for every other route, which then needs the
  * session or the identity: a bearer token there opens nothing.
  */
-export function bearerScope(matched: string | undefined, rawUrl: string): 'status' | 'ext' | null {
+export function bearerScope(matched: string | undefined, rawUrl: string): 'status' | 'ext' | 'agent' | null {
   const route = matched ?? rawUrl.split('?')[0];
   if (route === STATUS_ROUTE) return 'status';
+  if (route === AGENTS_ROUTE || route.startsWith(`${AGENTS_ROUTE}/`)) return 'agent';
   if ((matched ?? (rawUrl.startsWith('/api/ext/') ? rawUrl : '')).startsWith('/api/ext/')) return 'ext';
   return null;
 }

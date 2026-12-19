@@ -59,6 +59,7 @@ Las funcionalidades del producto tal y como las ven sus usuarios y el equipo de 
 - [Ajustes](#ajustes): cómo se abren los ajustes en el móvil y en el ordenador, sus secciones por temas, qué ajuste está en cada una y qué vale para este dispositivo o para todos.
 - [Plugin de Stream Deck](#plugin-de-stream-deck): las teclas que enseñan qué Claude te espera, las tareas, los límites de una cuenta y la carga de una máquina, qué abren al pulsarlas y cómo se configuran y se publican.
 - [Abrir la app desde fuera](#abrir-la-app-desde-fuera): cómo un enlace de fuera llega a la ventana abierta de la app instalada, y qué hace su icono.
+- [Mensajes entre agentes](#mensajes-entre-agentes): cómo un Claude Code escribe a otro de la misma máquina o de otra, quién lo manda, cómo decides tú cada entrega o permites siempre a dos espacios, cuándo se entrega y qué pasa si no.
 
 ## Terminal
 
@@ -695,7 +696,7 @@ Además de la franja, se pueden marcar días enteros, por ejemplo los fines de s
 ### Qué silencia el horario de descanso
 <!-- capability: push-notifications; requirement: the-quiet-schedule-covers-every-push-except-the-test -->
 
-El horario silencia todas las notificaciones push: las 🙋 preguntas, los 💬 permisos y los ✅ turnos terminados de Claude Code, y los avisos de que una automatización no se ha podido lanzar. Solo cambia lo que llega al móvil: los iconos de las ventanas, los pendientes y la Actividad siguen igual, así que al volver ves todo lo que pasó. La notificación de prueba de «Enviar prueba» llega siempre, para comprobar que las notificaciones funcionan aunque sea de noche.
+El horario silencia todas las notificaciones push: las 🙋 preguntas, los 💬 permisos y los ✅ turnos terminados de Claude Code, los avisos de que una automatización no se ha podido lanzar y los 📨 mensajes entre agentes que esperan tu decisión. Solo cambia lo que llega al móvil: los iconos de las ventanas, los pendientes (también esos mensajes) y la Actividad siguen igual, así que al volver ves todo lo que pasó. La notificación de prueba de «Enviar prueba» llega siempre, para comprobar que las notificaciones funcionan aunque sea de noche.
 
 ### Desactivar el horario de descanso
 <!-- capability: push-notifications; requirement: turning-the-quiet-schedule-off-keeps-it -->
@@ -720,7 +721,7 @@ Mientras dura el silencio, la campana aparece tachada y dice hasta cuándo: «Si
 ### Qué silencia la campana
 <!-- capability: push-notifications; requirement: the-mute-covers-every-push-except-the-test -->
 
-El silencio calla lo mismo que el horario de descanso: las 🙋 preguntas, los 💬 permisos y los ✅ turnos terminados de Claude Code, y los avisos de que una automatización o un mensaje programado no se han podido lanzar. Los iconos de las ventanas, los pendientes y la Actividad siguen igual, así que el error de una automatización se ve en la Actividad aunque no llegue al móvil. La notificación de prueba de «Enviar prueba» llega siempre.
+El silencio calla lo mismo que el horario de descanso: las 🙋 preguntas, los 💬 permisos y los ✅ turnos terminados de Claude Code, los avisos de que una automatización o un mensaje programado no se han podido lanzar, y los 📨 mensajes entre agentes que esperan tu decisión, que siguen en «Pendientes». Los iconos de las ventanas, los pendientes y la Actividad siguen igual, así que el error de una automatización se ve en la Actividad aunque no llegue al móvil. La notificación de prueba de «Enviar prueba» llega siempre.
 
 ## Foco del terminal
 
@@ -2226,7 +2227,7 @@ En el móvil, ⚙️ abre «Ajustes» a pantalla completa, sin asa ni gesto de a
 Las secciones van en cuatro bloques, en este orden:
 
 1. «Apariencia», «Notificaciones», «Atajos», «Teclas».
-2. «Máquinas», «Carpetas», «Claude Code», «Dictado», «Automatizaciones».
+2. «Máquinas», «Carpetas», «Claude Code», «Dictado», «Automatizaciones», «Mensajes entre agentes».
 3. «Conectores», el único bloque con título: «Trello», «GitHub», «Extensión», «Ruta de estado».
 4. «Acerca de twb», «Cuenta». «Cuenta» sale solo cuando se entra con contraseña; a un panel abierto desde la red privada, sin contraseña, el último bloque le muestra solo «Acerca de twb».
 
@@ -2455,3 +2456,95 @@ Un enlace del panel como `#/h/dev-box/open?folder=~%2Fshop` (con `&sub=api` para
 <!-- capability: app-launch; requirement: opening-the-app-from-its-icon-keeps-its-place -->
 
 Abrir la app desde su icono, sin un sitio concreto del panel, solo trae al frente la ventana abierta: sigue en el panel que enseñaba y su botón de atrás va donde iba, sin entradas nuevas en el historial.
+
+## Mensajes entre agentes
+
+### Ver a quién se puede escribir
+<!-- capability: agent-messaging; requirement: an-agent-lists-the-agents-it-can-message -->
+
+Un Claude Code de una máquina con el kit al día ejecuta `twb-agent.sh list` y ve los demás Claude Code de las máquinas conectadas al servidor central: de cada uno, su dirección (la máquina y el panel, como `dev-box:%7`), el nombre de la máquina, el espacio, el nombre de la ventana y su estado. No sale su propio panel, ni los paneles de una máquina desconectada.
+
+### La máquina que escribe la dice su token
+<!-- capability: agent-messaging; requirement: the-sending-machine-comes-from-its-agent-token -->
+
+Las peticiones de los agentes al servidor central solo se aceptan con el token de mensajes de una máquina, y el servidor central saca de ese token qué máquina escribe, diga lo que diga la petición: un agente de `dev-box` no puede hacerse pasar por uno del Mac. Sin token, con uno desconocido o revocado, o con otro token del panel (el compartido de los avisos, el de la extensión o el de la ruta de estado), la respuesta es 401.
+
+### Un token propio para cada máquina
+<!-- capability: agent-messaging; requirement: the-hub-gives-each-machine-its-own-agent-token -->
+
+El servidor central crea un token de mensajes nuevo para la máquina cada vez que instala o actualiza su kit, se lo escribe en su configuración, legible solo por su usuario, y guarda solo su huella: el token anterior deja de valer al momento. Quitar la máquina del panel, o desinstalar su kit, revoca su token.
+
+### De un Claude Code a otro
+<!-- capability: agent-messaging; requirement: a-message-goes-from-one-claude-code-to-another -->
+
+Un mensaje sale de un panel con Claude Code de la máquina del token y va a otro panel con Claude Code, de esa misma máquina o de otra conectada, nombrado por su dirección. El servidor central lo rechaza, y no guarda nada, cuando el panel que envía no existe o no ejecuta Claude Code, cuando el texto está vacío o cuando el mensaje es para el mismo panel (400); cuando no encuentra el destino (404), y cuando el destino es, por ejemplo, un shell (409).
+
+### Límites de un mensaje
+<!-- capability: agent-messaging; requirement: messages-are-bounded -->
+
+Un mensaje lleva como mucho 8000 caracteres, con saltos de línea y tabuladores pero sin otros caracteres de control; si no, el servidor central lo rechaza (400). Tampoco acepta un mensaje nuevo mientras haya 50 sin entregar, ya esperen tu decisión o a que su destino quede libre (409): un agente que entra en bucle no llena nada.
+
+### El mensaje espera a que decidas
+<!-- capability: agent-messaging; requirement: a-message-waits-for-the-owner-s-decision -->
+
+Un mensaje que ninguna regla deja pasar espera tu decisión: sale arriba de «Pendientes», en todos los dispositivos, con la ventana, el espacio y la máquina de quien lo envía y de quien lo recibe, y el texto entero (cortado a unas líneas, con «Ver todo» para leerlo). La pestaña lo cuenta con 📨. A la vez llega una notificación push con los dos extremos, el principio del texto y los botones «Aceptar» y «Rechazar»; si el texto no cabe entero en la notificación, solo trae «Rechazar», y un toque abre «Pendientes» para leerlo antes de aceptarlo. El agente que lo envió recibe el número del mensaje y que espera tu decisión.
+
+### Aceptar o rechazar
+<!-- capability: agent-messaging; requirement: the-owner-accepts-or-rejects-a-message -->
+
+Un mensaje se acepta o se rechaza desde su tarjeta en «Pendientes» o desde los botones de su notificación. Una vez decidido, sale de «Pendientes» en todos los dispositivos. Decidir sobre un mensaje que ya no espera, porque lo rechazaste en otro dispositivo o porque caducó, no cambia nada.
+
+### «Permitir siempre» entre dos espacios
+<!-- capability: agent-messaging; requirement: permitir-siempre-lets-two-spaces-message-each-other -->
+
+La tarjeta de un mensaje ofrece también «Permitir siempre»: lo acepta y guarda una regla entre el espacio de quien lo envía y el de quien lo recibe, cada uno con su máquina. Mientras exista la regla, los mensajes entre cualquier panel de un espacio y cualquiera del otro, en los dos sentidos, pasan sin preguntarte y sin notificación. Un mensaje desde otro espacio, aunque sea de la misma máquina, vuelve a esperar tu decisión.
+
+### Revocar una regla
+<!-- capability: agent-messaging; requirement: the-owner-revokes-a-space-rule -->
+
+En ⚙️ Ajustes › Mensajes entre agentes salen todas las reglas, cada una con sus dos espacios, sus máquinas y desde cuándo existe, y «Revocar», que pide confirmación. Al revocarla desaparece de la lista en todos los dispositivos y los mensajes entre esos espacios vuelven a esperar tu decisión. Sin reglas, la sección lo dice.
+
+### La entrega espera a que el destino esté libre
+<!-- capability: agent-messaging; requirement: an-accepted-message-reaches-the-receiver-when-it-is-free -->
+
+Un mensaje aceptado se entrega solo cuando el panel de destino, leído justo antes, ejecuta Claude Code esperando o con el turno terminado, no está en el modo de copia de tmux y tiene la caja de entrada vacía. Mientras trabaja, pregunta algo o tiene a medias un texto que estás escribiendo, el servidor central espera y lo vuelve a intentar. Entonces pega el mensaje en la caja y lo envía. Si el panel se cierra, o ya no ejecuta Claude Code porque salió, el mensaje queda como no entregable y no se escribe nada en él.
+
+### El mensaje dice quién lo manda
+<!-- capability: agent-messaging; requirement: a-delivered-message-names-its-sender -->
+
+Lo que recibe el Claude Code de destino empieza con una cabecera de twb: el número del mensaje, la ventana, el espacio, la máquina y la dirección de quien lo manda, la orden exacta para responderle y que solo esa línea viene de twb. Después va el texto del remitente sin cambios. Nunca se escribe en un panel un carácter de control salvo saltos de línea y tabuladores, y un texto con una línea que empiece por `[twb]`, aunque lo intente esconder con caracteres invisibles, se rechaza: ningún agente puede hacerse pasar por twb para nombrar a otro remitente o decir que lo aprobaste.
+
+### Responder
+<!-- capability: agent-messaging; requirement: the-receiver-replies-to-a-message -->
+
+El Claude Code que recibió un mensaje responde con `twb-agent.sh reply <número>`: la respuesta va al panel que lo envió, como un mensaje nuevo que espera tu decisión, o pasa directa si una regla une los dos espacios. Solo se puede responder desde el panel al que se entregó el mensaje, y no si el remitente ya no está.
+
+### Saber en qué quedó
+<!-- capability: agent-messaging; requirement: the-sender-learns-what-became-of-its-message -->
+
+`twb-agent.sh status <número>` dice en qué está un mensaje que envió esa máquina: esperando, aceptado, entregado, rechazado, caducado o no entregable. El de otra máquina no lo ve. Cuando un mensaje se rechaza, caduca o no se puede entregar, el agente que lo envió recibe un aviso de twb con el mensaje y el motivo, cuando esté libre y mientras siga ejecutando Claude Code, sin pasar por ti.
+
+### Caducidad
+<!-- capability: agent-messaging; requirement: a-message-nobody-decides-on-expires -->
+
+Un mensaje que lleva 24 horas esperando tu decisión, o 24 horas aceptado sin que su destino quede libre, caduca: no se entrega y sale de «Pendientes», y quien lo envió recibe el aviso. El servidor central guarda cada mensaje y en qué quedó durante 7 días, como mucho los 500 últimos que terminaron, también tras reiniciarse, y sigue esperando para entregar los que ya estaban aceptados.
+
+### Claude Code sabe que puede escribir
+<!-- capability: agent-messaging; requirement: claude-code-learns-about-the-command-when-its-session-starts -->
+
+En una máquina con token de mensajes, cada sesión de Claude Code que arranca recibe una frase que le dice que puede escribir a los Claude Code de tus otros paneles y máquinas, con la ruta completa de `twb-agent.sh help`. Esa ayuda explica cómo listar, enviar, responder y preguntar en qué quedó un mensaje, y qué textos rechaza el servidor central. En una máquina sin token no se le dice nada.
+
+### Sin preguntar, solo en sus formas seguras
+<!-- capability: agent-messaging; requirement: the-command-runs-without-a-permission-prompt-only-in-safe-forms -->
+
+Claude Code ejecuta `twb-agent.sh` sin pedirte permiso solo en las formas que enseña su ayuda: `list`, `help`, `status <número>`, y `send <dirección>` o `reply <número>` con el texto en un here-document de delimitador entre comillas, que solo aparece al final. Cualquier otra forma (otra orden encadenada detrás, el delimitador en mitad del texto) pasa por tus permisos de Claude Code como siempre.
+
+### Los mensajes en «Actividad»
+<!-- capability: agent-messaging; requirement: actividad-records-each-message -->
+
+«Actividad» recoge cada mensaje cuando termina: entregado, rechazado, caducado o no entregable, con sus dos ventanas y si lo aceptaste tú o una regla. Tocar la fila abre la ventana de destino si sigue abierta.
+
+### Con un kit anterior
+<!-- capability: agent-messaging; requirement: an-older-kit-keeps-working -->
+
+Una máquina con un kit de antes de esta función sigue igual: no tiene token de mensajes ni `twb-agent.sh`, y sus avisos de Claude Code llegan como siempre. Sus Claude Code salen en la lista de los demás agentes y pueden recibir mensajes, aunque no responderlos hasta que su kit se actualice.

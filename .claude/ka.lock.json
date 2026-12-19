@@ -6,23 +6,23 @@
   "managed": {
     ".claude/agents/ka-evaluator.md": "7047a3da4cb98c398ae5488bf4e39e09f1c0dbba91a9d18de73495ee0ab87b18",
     ".claude/agents/ka-reviewer.md": "e59dc326da68b8c5087c6eb4e797be24d7a353db03a7f4a751ecff3419c37294",
-    ".claude/rules/ka-mandatory-steps.md": "93e08055a297e98b36d10219167e7450a5628c8882727688458ad24d33e21c88",
+    ".claude/rules/ka-mandatory-steps.md": "52ab1ee20e0bab9a300030dc88b1a8e1841af407a9a335a96208a22b95f7c365",
     "docs/dev-standards/ka.md": "6c8949dfafdb4b248014ae0408dd8244ccc2891e08b02ebe0957fd76fee1afb8",
-    ".claude/agents/ka-developer.md": "51dd69c2ca04c189fb68372c0498d67f189b73bf43059983d527ffed94692acb",
+    ".claude/agents/ka-developer.md": "4e144f0e2fdc1bfb7ae41e07e1c2a87ab94a0a669aec7c1308073f4f40453455",
     ".claude/agents/ka-eval-judge.md": "b811de5e8bbd290e0815df43ee8acce35fc0a638c5fc6530a5c4c7a1d41fadfe"
   },
   "scaffold": {
-    "AGENTS.md": "f728f048206b0723c752e0dd0a61b1fe792c880bb3024852272f954c1d881e92",
+    "AGENTS.md": "3d697e1d15a69a49123453a680a8fe800b6e6e03a0386bbbac3edd1806197a78",
     "docs/dev-standards/base-standards.md": "632f1a10362815e6c82fc0977ee63532b776f577d7442ad9eb3431b2673b2780",
     "docs/dev-standards/documentation-standards.md": "a16d8345fc11bfb60d55f43c3bf5cca9118546b1e684e87d7bfb155165d548fb",
     "docs/dev-standards/testing-standards.md": "921d4f1c49c3bf7657d76285f6a9758510e005b8d6e83289353863b6b0c1d6ef",
-    "openspec/config.yaml": "82f462b36c571da68d3b0c66b86fd52f43eefa9662dc7182a232e7220814eec0",
+    "openspec/config.yaml": "981d3c19dff4a1ff8350881e5abb75b63c6c0cf26af5381850dfa9818a1a376d",
     "docs/FEATURES.md": "1d3a94c4263408ebac2b17a519d5c5ca2bfe8373d23ee68999c498c9499c7ae1",
     "CHANGELOG.md": "d24fa810bc2e5295e8334073abc003fe1a5b959b3db621359f243d62c3ab04ec",
     "changelogs/unreleased/.gitkeep": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
     "docs/dev-standards/server-standards.md": "5e589cc185e94b687286a9284cd3b299cd71cf96f9b0fce3673c30a813f7954b",
     "docs/dev-standards/web-standards.md": "5211f49dd2fe63145b93cb11f9a7cc26d92d7f550aa59629fd881833d39e761c",
-    "docs/dev-standards/host-kit-standards.md": "1aaebf28c12cb0e0dd260561ad2821dfb825a3c4d8794f7828ff96c9c6cfec6a",
+    "docs/dev-standards/host-kit-standards.md": "398fdf3f916824905fea1cdab433f5d92b6433c4655227e76ec383ca58d5aabe",
     "docs/dev-standards/stream-deck-plugin-standards.md": "b76d39c6a15ebef55ca993452652f29587f0178901d66af81119e72d1cbd9eb6"
   }
 }

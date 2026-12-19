@@ -72,6 +72,17 @@ test('only the status route is governed by the status token', () => {
   assert.equal(bearerScope('/api/status-token/revoke', '/api/status-token/revoke'), null);
 });
 
+test("a machine's agent token governs /api/agents/ and nothing else, not the owner's decisions", () => {
+  assert.equal(bearerScope('/api/agents', '/api/agents'), 'agent');
+  assert.equal(bearerScope('/api/agents/messages', '/api/agents/messages'), 'agent');
+  assert.equal(bearerScope('/api/agents/messages/:id/reply', '/api/agents/messages/4/reply'), 'agent');
+  assert.equal(bearerScope(undefined, '/api/agents/old'), 'agent');
+  assert.equal(bearerScope(undefined, '/api/agents?x=1'), 'agent');
+  assert.equal(bearerScope('/api/agent-messages/:id/decide', '/api/agent-messages/4/decide'), null);
+  assert.equal(bearerScope(undefined, '/api/agentsx'), null);
+  assert.equal(bearerScope('/*', '/api/agents'), null);
+});
+
 test('the extension token governs /api/ext/ and nothing else', () => {
   assert.equal(bearerScope('/api/ext/tasks', '/api/ext/tasks'), 'ext');
   assert.equal(bearerScope(undefined, '/api/ext/old'), 'ext');

@@ -470,8 +470,18 @@ cmd_start() {
 # terminal del panel corta las líneas largas; un enlace (OSC 8) llega entero y se abre con un
 # toque. Ni candado ni tmux.
 CONTEXT_PATHS='In your replies in this terminal, whenever you name a file or a folder, write its path as a Markdown link whose target is the absolute path, with a trailing / for a folder: [notes.md](/home/me/project/docs/notes.md), [frames/](/home/me/project/frames/). Never use a file:// URL as the target. This is only for your replies in the terminal: what you write into files, commit messages, pull requests, issues, comments or tracker cards keeps its own conventions. The user reads you in a terminal whose long lines get broken, and only links stay whole and open with a tap.'
+# Con el token de mensajes entre agentes (lo escribe el servidor central al instalar o
+# actualizar el kit), una frase más: que puede escribir a otros agentes, y con qué orden
+# aprende cómo. Lo demás está en esa ayuda, no en cada sesión.
+AGENT_CMD="${SELF%/*}/twb-agent.sh"
+AGENT_TOKEN="${XDG_CONFIG_HOME:-$HOME/.config}/tmux-web-bridge/agent-token"
+CONTEXT_AGENTS="Through twb you can message the other Claude Code agents on the owner's machines and receive their messages, which start with a [twb] header naming the sender. Run \`\"$AGENT_CMD\" help\` to learn how, before you send one."
 cmd_context() {
     [ -n "${TMUX_PANE:-}" ] || return 0
+    if [ -r "$AGENT_TOKEN" ] && command -v jq >/dev/null 2>&1; then
+        jq -nc --arg context "$CONTEXT_PATHS $CONTEXT_AGENTS" '{hookSpecificOutput: {hookEventName: "SessionStart", additionalContext: $context}}'
+        return 0
+    fi
     printf '{"hookSpecificOutput":{"hookEventName":"SessionStart","additionalContext":"%s"}}\n' "$CONTEXT_PATHS"
 }
 
@@ -515,6 +525,41 @@ allow_rename() {
     [[ "$cmd" =~ $RENAME_ALLOWED ]] || return 0
     jq -nc '{hookSpecificOutput: {hookEventName: "PreToolUse", permissionDecision: "allow",
         permissionDecisionReason: "tmux-web-bridge: the window title the kit asked for"}}'
+}
+
+# Las órdenes de twb-agent.sh también pasan sin pedir permiso, en las formas exactas que
+# enseña su ayuda: list, help, status <id>, y send o reply con el texto en un here-document
+# con el delimitador entre comillas simples (nada se expande en él), cuya última línea es el
+# delimitador y ninguna anterior lo es (si no, lo que sigue se ejecutaría). Se mira línea a
+# línea, no con una sola expresión regular. Lo demás lo deciden los permisos de Claude.
+AGENT_SIMPLE='^(list|help|status [0-9]{1,9})$'
+AGENT_HEREDOC="^(send [A-Za-z0-9._-]+:%[0-9]{1,9}|reply [0-9]{1,9}) <<'([A-Za-z_][A-Za-z0-9_]{0,31})'\$"
+allow_agent() {
+    local cmd line rest="" delim="" n=0 ended=0
+    [[ "$PAYLOAD" == *twb-agent.sh* ]] && command -v jq >/dev/null 2>&1 || return 0
+    cmd="$(jq -r 'select(.tool_name == "Bash") | .tool_input.command // empty' <<< "$PAYLOAD" 2>/dev/null)"
+    [ -n "$cmd" ] || return 0
+    while IFS= read -r line || [ -n "$line" ]; do
+        n=$((n + 1))
+        if [ "$n" = 1 ]; then
+            case "$line" in
+                "\"$AGENT_CMD\" "*) rest="${line#\"$AGENT_CMD\" }" ;;
+                "$AGENT_CMD "*) [[ "$AGENT_CMD" =~ ^[A-Za-z0-9._/-]+$ ]] && rest="${line#"$AGENT_CMD" }" ;;
+            esac
+            if [[ "$rest" =~ $AGENT_HEREDOC ]]; then
+                delim="${BASH_REMATCH[2]}"
+            elif [[ ! "$rest" =~ $AGENT_SIMPLE ]]; then
+                return 0
+            fi
+            continue
+        fi
+        # Ya cerró el here-document: cualquier línea después es otra orden.
+        [ "$ended" = 1 ] || [ -z "$delim" ] && return 0
+        [ "$line" = "$delim" ] && ended=1
+    done <<< "$cmd"
+    [ -z "$delim" ] || [ "$ended" = 1 ] || return 0
+    jq -nc '{hookSpecificOutput: {hookEventName: "PreToolUse", permissionDecision: "allow",
+        permissionDecisionReason: "tmux-web-bridge: a twb-agent.sh command in the form its help gives"}}'
 }
 
 # Claude usa una herramienta (hooks PreToolUse y PostToolUse de todas): está trabajando.
@@ -856,7 +901,7 @@ esac
 # Un hook de subagente (agent_id) sale sin comparar: su carpeta no es la del panel. Si el
 # "agent_id" estaba dentro de la entrada de una herramienta de la sesión principal, esa
 # llamada no apunta un cambio de carpeta y lo apunta el hook siguiente.
-[ "$action" = "tool" ] && [ "${1:-}" = "pre" ] && [ -n "${TMUX_PANE:-}" ] && allow_rename
+[ "$action" = "tool" ] && [ "${1:-}" = "pre" ] && [ -n "${TMUX_PANE:-}" ] && { allow_rename; allow_agent; }
 if [ "$action" = "tool" ] && [ -n "${TMUX_PANE:-}" ] && [ -f "$STATE_DIR/$TMUX_PANE" ] &&
     [[ ! "$PAYLOAD" =~ \"tool_name\"[[:space:]]*:[[:space:]]*\"(AskUserQuestion|ExitPlanMode)\" ]]; then
     IFS=$'\t' read -r fast_state _ < "$STATE_DIR/$TMUX_PANE"

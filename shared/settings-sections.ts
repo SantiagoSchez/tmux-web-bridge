@@ -13,6 +13,7 @@ export type SettingsSectionId =
   | 'claude'
   | 'dictation'
   | 'automations'
+  | 'agents'
   | 'trello'
   | 'github'
   | 'extension'
@@ -50,6 +51,7 @@ export const SETTINGS_BLOCKS: SettingsBlock[] = [
       { id: 'claude', label: 'Claude Code' },
       { id: 'dictation', label: 'Dictado' },
       { id: 'automations', label: 'Automatizaciones' },
+      { id: 'agents', label: 'Mensajes entre agentes' },
     ],
   },
   {
@@ -87,6 +89,8 @@ export interface SectionFacts {
   version: string | null;
   /** The last release found by the update check, if it is on. */
   latest: string | null;
+  /** How many rules let two spaces' agents message each other without asking. */
+  agentRules: number | null;
 }
 
 const THEME_NAMES: Record<SectionFacts['theme'], string> = { dark: 'Oscuro', light: 'Claro', system: 'Sistema' };
@@ -98,6 +102,8 @@ export function sectionValue(id: SettingsSectionId, facts: SectionFacts): string
       return THEME_NAMES[facts.theme];
     case 'machines':
       return facts.machines === null ? null : String(facts.machines);
+    case 'agents':
+      return facts.agentRules === null ? null : facts.agentRules === 0 ? 'Ninguna' : String(facts.agentRules);
     case 'dictation':
       return facts.dictation === null ? null : facts.dictation ? 'Activado' : 'Desactivado';
     case 'about':

@@ -1327,6 +1327,10 @@ export type ClientMessage =
   | { t: 'mute'; hours: MuteHours | null }
   /** The bell again: pushes go out from now on. */
   | { t: 'unmute' }
+  /** The owner's decision on an agent's message waiting in «Pendientes». */
+  | { t: 'agentDecide'; id: number; decision: AgentDecision }
+  /** «Revocar» on a rule of «Ajustes › Mensajes entre agentes». */
+  | { t: 'agentRuleRevoke'; id: string }
   | ({ t: 'action'; id: number; host: string } & ActionOp)
   | ({ t: 'account'; id: number } & AccountOp);
 
@@ -1351,6 +1355,10 @@ export type ServerMessage =
   /** The activity of the last days, newest first (on connect), and each new event. */
   | { t: 'activity'; events: ActivityEvent[] }
   | { t: 'activityAdd'; event: ActivityEvent }
+  /** The agents' messages waiting for the owner's decision (on connect, and after every change). */
+  | { t: 'agentMessages'; list: AgentMessage[] }
+  /** The rules that let two spaces message each other without asking (on connect, and after every change). */
+  | { t: 'agentRules'; rules: AgentRule[] }
   /** The notes of the five scratchpads (on connect, and after every change). */
   | { t: 'scratchpads'; pads: Scratchpads }
   /** The scheduled messages, pending and the results of the last 7 days (on connect, and after every change). */
@@ -1432,6 +1440,8 @@ export interface PushPayload {
   /** Answer buttons for a Claude choice menu: the service worker posts them to /api/respond. */
   actions?: { action: string; title: string }[];
   respond?: { host: string; pane: string; fingerprint: string };
+  /** An agent's message waiting for the owner: the service worker posts its buttons to /api/agent-messages/<id>/decide. */
+  agentMessage?: { id: number };
 }
 
 /** Body of POST /api/respond: pick an option of a choice menu from a notification. */
@@ -1572,7 +1582,9 @@ export interface ActivityEvent {
   id: number;
   /** Epoch milliseconds. */
   at: number;
-  kind: 'question' | 'attention' | 'done' | 'launch' | 'skipped' | 'error' | 'account';
+  kind: 'question' | 'attention' | 'done' | 'launch' | 'skipped' | 'error' | 'account' | 'message';
+  /** message: an agent's message that reached its end (host, window and pane are its receiver's). */
+  message?: ActivityMessage;
   /** account: what the automatic account switch did on the machine. */
   account?: ActivityAccount;
   host: string;
@@ -1602,4 +1614,129 @@ export interface ActivityAccount {
   limit: UsageLimit;
   pct: number;
   error?: string;
+}
+
+// ---------------------------------------------------------------- agents' messages
+
+/**
+ * One end of an agent's message: a pane that runs Claude Code, with the names the hub saw when it
+ * took the message, so the panel can show it after the pane closed.
+ */
+export interface AgentRef {
+  host: string;
+  hostName: string;
+  /** The space's (tmux session's) name. */
+  space: string;
+  window: string;
+  windowName: string;
+  pane: string;
+  /** The pid of the machine's tmux server then: a pane id names a pane only on the server that gave it. */
+  serverPid: number | null;
+}
+
+/**
+ * Where an agent's message is: waiting for the owner (pending), accepted and waiting for its
+ * receiver to be free, being pasted (delivering), or ended: delivered, rejected, expired or
+ * undeliverable (failed).
+ */
+export type AgentMessageStatus = 'pending' | 'accepted' | 'delivering' | 'delivered' | 'rejected' | 'expired' | 'failed';
+
+/** What the owner does with a waiting message: «Aceptar», «Rechazar» or «Permitir siempre». */
+export type AgentDecision = 'accept' | 'reject' | 'always';
+
+/** Where the notice to the sender of a rejected, expired or undeliverable message is. */
+export type AgentNoticeStatus = 'pending' | 'delivering' | 'delivered' | 'dropped';
+
+/** A message from one agent (a Claude Code pane) to another, carried by the hub. */
+export interface AgentMessage {
+  id: number;
+  /** When the hub took it (epoch ms). */
+  at: number;
+  from: AgentRef;
+  to: AgentRef;
+  text: string;
+  /** The message it answers, when sent with «twb-agent.sh reply». */
+  replyTo?: number;
+  status: AgentMessageStatus;
+  /** Who accepted it: the owner, or a rule between the two spaces. */
+  by?: 'owner' | 'rule';
+  /** When the owner (or a rule) decided (epoch ms). */
+  decidedAt?: number;
+  /** When it reached its end (delivered, rejected, expired, failed). */
+  endedAt?: number;
+  /** expired, failed: why, in Spanish, for the panel. */
+  reason?: string;
+  /** rejected, expired, failed: the notice from twb to its sender. */
+  notice?: AgentNoticeStatus;
+}
+
+/** A space of a machine: one side of a rule. */
+export interface AgentSpace {
+  host: string;
+  space: string;
+}
+
+/** «Permitir siempre»: messages between any pane of `a` and any pane of `b`, either way, are accepted without asking. */
+export interface AgentRule {
+  id: string;
+  a: AgentSpace;
+  b: AgentSpace;
+  createdAt: number;
+}
+
+/** An activity event's message: both ends' names and what became of it. */
+export interface ActivityMessage {
+  id: number;
+  from: Pick<AgentRef, 'hostName' | 'space' | 'windowName'>;
+  to: Pick<AgentRef, 'hostName' | 'space' | 'windowName'>;
+  outcome: 'delivered' | 'rejected' | 'expired' | 'failed';
+  by?: 'owner' | 'rule';
+}
+
+/** An agent another agent can message, as `GET /api/agents` lists it. */
+export interface AgentInfo {
+  /** What `twb-agent.sh send` takes: `<machine id>:%<pane>`. */
+  address: string;
+  host: string;
+  hostName: string;
+  space: string;
+  windowName: string;
+  pane: string;
+  state: PaneState | null;
+}
+
+/** Answer of `GET /api/agents`: the Claude Code panes of the connected machines but the caller's own. */
+export interface AgentList {
+  agents: AgentInfo[];
+}
+
+/** Body of `POST /api/agents/messages`: the sending pane of the token's machine, the receiver's address and the text. */
+export interface AgentSendRequest {
+  from: string;
+  to: string;
+  text: string;
+}
+
+/** Body of `POST /api/agents/messages/:id/reply`: the pane the message was delivered to, and the text. */
+export interface AgentReplyRequest {
+  from: string;
+  text: string;
+}
+
+/** Answer of a send or a reply: the new message and whether it waits for the owner or a rule accepted it. */
+export interface AgentSendResult {
+  id: number;
+  status: AgentMessageStatus;
+}
+
+/** Answer of `GET /api/agents/messages/:id`. */
+export interface AgentStatusResult {
+  id: number;
+  status: AgentMessageStatus;
+  reason?: string;
+}
+
+/** Body of `POST /api/agent-messages/:id/decide`, from a notification's button. */
+export interface AgentDecideRequest {
+  decision: 'accept' | 'reject';
 }

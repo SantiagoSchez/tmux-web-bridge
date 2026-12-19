@@ -15,7 +15,12 @@ test('with a password login the account section is the last one', () => {
   assert.deepEqual(ids(true).at(-1), ['about', 'account']);
 });
 
-const facts: SectionFacts = { theme: 'dark', machines: 3, dictation: true, version: '1.42.2', latest: null };
+test('the agent messages section follows the automations, in the second block', () => {
+  assert.deepEqual(ids(false)[1], ['machines', 'folders', 'claude', 'dictation', 'automations', 'agents']);
+  assert.equal(settingsBlocks(false)[1].sections.at(-1)?.label, 'Mensajes entre agentes');
+});
+
+const facts: SectionFacts = { theme: 'dark', machines: 3, dictation: true, version: '1.42.2', latest: null, agentRules: 2 };
 
 test('the appearance row shows the theme', () => {
   assert.equal(sectionValue('appearance', facts), 'Oscuro');
@@ -41,6 +46,13 @@ test("the about row shows the hub's version, or the newer release", () => {
   assert.equal(sectionValue('about', { ...facts, latest: '1.42.2' }), '1.42.2');
   assert.equal(sectionValue('about', { ...facts, latest: '1.41.0' }), '1.42.2');
   assert.equal(sectionValue('about', { ...facts, version: null }), null);
+});
+
+test('the agent messages row shows how many space rules there are, once known', () => {
+  assert.equal(sectionValue('agents', facts), '2');
+  assert.equal(sectionValue('agents', { ...facts, agentRules: 1 }), '1');
+  assert.equal(sectionValue('agents', { ...facts, agentRules: 0 }), 'Ninguna');
+  assert.equal(sectionValue('agents', { ...facts, agentRules: null }), null);
 });
 
 test('a section with nothing to sum up shows no value', () => {

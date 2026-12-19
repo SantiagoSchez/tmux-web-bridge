@@ -3,14 +3,15 @@ import { changeLine } from '../../../shared/change-progress';
 import { homePath } from '../../../shared/folders';
 import { ALL_STATS_SHOWN, statsItems, visibleStats } from '../../../shared/machine-stats';
 import { oneWindowNames } from '../../../shared/space-names';
-import type { HostInfo, PaneInfo, SessionInfo, WindowInfo } from '../../../shared/types';
+import type { AgentDecision, AgentMessage, AgentRef, HostInfo, PaneInfo, SessionInfo, WindowInfo } from '../../../shared/types';
 import { dragAttrs, dropClass, guardTouch, startListDrag } from '../listDrag';
 import { hostMenu, killSession, killWindow, moveHost, moveSpace, moveWindow, newSession, newWindow, sessionMenu, windowMenu } from '../menus';
 import { isTouch, prefs, setPref } from '../prefs';
 import { openWindow, route } from '../router';
-import { activity, hosts, hubSettings, isSolo, machineStats, multiHost, pending, STATE_LABEL, toast, wsStatus, type PaneRef } from '../state';
+import { activity, agentMessages, hosts, hubSettings, isSolo, machineStats, multiHost, pending, STATE_LABEL, toast, wsStatus, type PaneRef } from '../state';
 import { ago, duration } from '../time';
 import { updateInfo } from '../updates';
+import { hub } from '../ws';
 import { LoadItems, showHoverTip, spaceTip, statsTip, useHoverTip, windowTip } from './HoverTip';
 import { IconBranch, IconClose, IconMore, IconPlus, IconScheduled, IconSpaces, IconWorktree } from './icons';
 import { openScheduled } from './Scheduled';
@@ -62,6 +63,7 @@ const FRESH_MS = 10_000;
 
 function Pending() {
   const items = pending.value;
+  const messages = agentMessages.value.filter((m) => m.status === 'pending');
   const seen = useRef<Set<string> | null>(null);
   const cards = useRef(new Map<string, HTMLElement>());
   const [fresh, setFresh] = useState<Set<string>>(new Set());
@@ -81,11 +83,14 @@ function Pending() {
     return () => clearTimeout(t);
   }, [items.map((p) => `${p.host.id}:${p.pane.id}:${p.pane.state}`).join('|')]);
 
-  if (items.length === 0) return null;
+  if (items.length === 0 && messages.length === 0) return null;
   return (
     <section class="pending">
       <h2 class="section-title">Pendientes</h2>
       <ul class="cards">
+        {messages.map((m) => (
+          <AgentMessageCard key={`agent-${m.id}`} message={m} />
+        ))}
         {items.map((p) => {
           const key = `${p.host.id}:${p.pane.id}:${p.pane.state}`;
           return (
@@ -125,6 +130,52 @@ function PendingCard({ item, fresh, cardRef }: { item: PaneRef; fresh: boolean; 
           <ChangeLines pane={pane} always />
         </span>
       </button>
+    </li>
+  );
+}
+
+/** A message longer than this, in characters or lines, shows cut until «Ver todo». */
+const MESSAGE_CUT = { chars: 280, lines: 5 };
+
+/** Where one end of a message is: its window, space and, with more than one machine, machine. */
+function agentPlace(r: AgentRef): string {
+  return `«${r.windowName}» · ${r.space}${multiHost.value ? ` · ${r.hostName}` : ''}`;
+}
+
+/** A message between two agents, waiting for the owner: who sends it to whom, its text and the decision. */
+function AgentMessageCard({ message: m }: { message: AgentMessage }) {
+  const [whole, setWhole] = useState(false);
+  const long = m.text.length > MESSAGE_CUT.chars || m.text.split('\n').length > MESSAGE_CUT.lines;
+  const decide = (decision: AgentDecision) => hub.send({ t: 'agentDecide', id: m.id, decision });
+  return (
+    <li>
+      <div class="card agent-card">
+        <span class="card-icon">📨</span>
+        <span class="card-body">
+          <span class="card-title">Mensaje de {agentPlace(m.from)}</span>
+          <span class="agent-to">
+            para {agentPlace(m.to)}
+            {m.replyTo !== undefined ? ` · responde al mensaje ${m.replyTo}` : ''} · {ago(m.at)}
+          </span>
+          <span class={`agent-text ${long && !whole ? 'cut' : ''}`}>{m.text}</span>
+          {long && (
+            <button class="link-btn agent-more" onClick={() => setWhole(!whole)} aria-expanded={whole}>
+              {whole ? 'Ver menos' : 'Ver todo'}
+            </button>
+          )}
+          <span class="row-btns agent-btns">
+            <button class="btn btn-primary" onClick={() => decide('accept')}>
+              Aceptar
+            </button>
+            <button class="btn" onClick={() => decide('reject')}>
+              Rechazar
+            </button>
+            <button class="btn" onClick={() => decide('always')} title={`Acepta este mensaje y los de «${m.from.space}» y «${m.to.space}», en los dos sentidos, sin preguntar`}>
+              Permitir siempre
+            </button>
+          </span>
+        </span>
+      </div>
     </li>
   );
 }
