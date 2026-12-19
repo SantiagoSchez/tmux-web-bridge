@@ -114,7 +114,7 @@
 - [x] 11.2.4 Align the design and the proposal with the code (R1-04): `processName`, `[Image #N]` under `markedAgentOf`, `AccountRotation` without a backend
 - [x] 11.2.5 Run the host-kit tests, `ka docs-check` and `openspec validate --strict`, and commit the fix with `/ka:commit`
   - The six host-kit scripts pass; the new cases failed against the previous commit. The spec delta gains «A machine can go back to the previous kit» and the scenario of a statusline repainting during the update; `/opsx:verify` of the fix finds both implemented and tested.
-- [ ] 11.3 Open the pull request with `/ka:commit --pr`
+- [x] 11.3 Open the pull request with `/ka:commit --pr`
 - [ ] 11.4 Run `/ka:review-pr` in rounds as the bounded review loop says; tick this task only once `ka review-rounds gate` passes and the suggestions routed to `follow-up` have been offered
 
 ## 12. Update the feature catalogue
