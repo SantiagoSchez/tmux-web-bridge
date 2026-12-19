@@ -29,7 +29,7 @@ On a phone, «Ajustes» SHALL take the whole screen, with no grip and no drag do
 
 ### Requirement: The sections come in blocks by topic
 
-«Ajustes» SHALL list its sections in four blocks, in this order: «Apariencia», «Notificaciones», «Atajos», «Teclas»; «Máquinas», «Carpetas», «Claude Code», «Dictado», «Automatizaciones»; a block titled «Conectores» with «Trello», «GitHub», «Extensión», «Ruta de estado»; «Acerca de twb» and «Cuenta». «Cuenta» SHALL show only with a password login.
+«Ajustes» SHALL list its sections in four blocks, in this order: «Apariencia», «Notificaciones», «Atajos», «Teclas»; «Máquinas», «Carpetas», «Claude Code», «Dictado», «Automatizaciones», «Mensajes entre agentes»; a block titled «Conectores» with «Trello», «GitHub», «Extensión», «Ruta de estado»; «Acerca de twb» and «Cuenta». «Cuenta» SHALL show only with a password login.
 
 #### Scenario: A password login
 
@@ -42,6 +42,11 @@ On a phone, «Ajustes» SHALL take the whole screen, with no grip and no drag do
 - **GIVEN** the owner reached the panel through the private network, with no password
 - **WHEN** the owner opens «Ajustes»
 - **THEN** the last block shows only «Acerca de twb»
+
+#### Scenario: The agent messages section
+
+- **WHEN** the owner opens «Ajustes»
+- **THEN** «Mensajes entre agentes» shows in the second block, right after «Automatizaciones»
 
 ### Requirement: Each section's settings are in that section
 

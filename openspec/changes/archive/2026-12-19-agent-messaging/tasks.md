@@ -153,12 +153,13 @@
 
 - [x] 14.1 Run the before-human-review action `Deploy the branch on the hub` (`ka scope` says whether it applies).
   - at cf6db82: deployed on the hub by run 50509960111 (success); before the trial the hub ran v1.47.0.
-- [ ] 14.2 Ask the owner, with `AskUserQuestion`, who reviews the pull request, naming any before-human-review action that failed; wait for the approval or record that the owner takes it as good.
+- [x] 14.2 Ask the owner, with `AskUserQuestion`, who reviews the pull request, naming any before-human-review action that failed; wait for the approval or record that the owner takes it as good.
+  - The owner reviewed the pull request on the hub trial and approved it on 2026-12-19.
 
 ## 15. features-check before the archive
 <!-- ka-step: 10 -->
 
-- [ ] 15.1 Run `ka features-check --strict` as the last task before `/opsx:archive`; verify the exit code is 0.
+- [x] 15.1 Run `ka features-check --strict` as the last task before `/opsx:archive`; verify the exit code is 0.
 
 ## Workflow follow-up
 
