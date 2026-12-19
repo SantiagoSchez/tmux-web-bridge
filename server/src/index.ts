@@ -5,19 +5,19 @@ import { relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import fastifyStatic from '@fastify/static';
 import fastifyWebsocket from '@fastify/websocket';
-import Fastify, { type FastifyReply, type FastifyRequest } from 'fastify';
+import Fastify, { type FastifyInstance, type FastifyReply, type FastifyRequest } from 'fastify';
 import type { WebSocket } from 'ws';
 import { parseChoices } from '../../shared/choices.js';
 import { UPLOAD_DIR, uploadName } from '../../shared/upload.js';
 import { DEFAULT_COMMAND } from '../../shared/folders.js';
 import { quietReason } from '../../shared/mute.js';
 import { branchNameProblem } from '../../shared/worktree.js';
-import type { AccountsInfo, ActivityAccount, ActivityEvent, BoardTask, ChangesResult, HostInfo, ClaudeImageResult, DirListing, FilesError, GitDiffMode, HubSettings, ClientMessage, DictateServerMessage, Automation, AutomationRun, ExtLaunchRequest, ExtLaunchResult, FileCreated, FileNew, FilePage, FileSave, FileSaved, FileTrashed, GitHubIssueContext, FileRef, FileReveal, HubStatus, KitReport, MachinesInfo, MachineStats, NotifyRequest, RefContext, RespondRequest, SavedFolder, SavedHost, ScratchpadAddRequest, ScratchpadEditRequest, ScratchpadPasteRequest, Scratchpads, ScheduledMessage, ServerMessage, TrelloCardContext, TrelloCardUrl } from '../../shared/types.js';
+import type { AccountsInfo, ActivityAccount, ActivityEvent, AgentDecideRequest, AgentDecision, AgentReplyRequest, AgentSendRequest, BoardTask, ChangesResult, HostInfo, ClaudeImageResult, DirListing, FilesError, GitDiffMode, HubSettings, ClientMessage, DictateServerMessage, Automation, AutomationRun, ExtLaunchRequest, ExtLaunchResult, FileCreated, FileNew, FilePage, FileSave, FileSaved, FileTrashed, GitHubIssueContext, FileRef, FileReveal, HubStatus, KitReport, MachinesInfo, MachineStats, NotifyRequest, RefContext, RespondRequest, SavedFolder, SavedHost, ScratchpadAddRequest, ScratchpadEditRequest, ScratchpadPasteRequest, Scratchpads, ScheduledMessage, ServerMessage, TrelloCardContext, TrelloCardUrl } from '../../shared/types.js';
 import { AccountStore, NeedsLoginError } from './account-store.js';
 import { AccountManager } from './accounts.js';
 import { READ_ONLY_OPS, runAction, runTitleScript, type MachineFolders } from './actions.js';
 import { shq, TmuxError } from './exec.js';
-import { bearerScope, clearSessionCookie, fromAnotherSite, hashPasswordCli, LoginLimiter, readCookie, SessionStore, setSessionCookie, STATUS_ROUTE, verifyPassword } from './auth.js';
+import { AGENTS_ROUTE, bearerScope, clearSessionCookie, fromAnotherSite, hashPasswordCli, LoginLimiter, readCookie, SessionStore, setSessionCookie, STATUS_ROUTE, verifyPassword } from './auth.js';
 import { loadConfig, removeConfigHosts } from './config.js';
 import { checkMachine as checkMachineData, authorizedKeyLine, hostConfig, hubKeyPath, MachineStore, publicKey } from './machines.js';
 import { checkMachine, installKit, uninstallKit, writeAgentToken } from './kit.js';
@@ -27,6 +27,8 @@ import { Dictation } from './dictation.js';
 import { openDictation } from './live-dictation.js';
 import { BearerTokenStore } from './bearer-token.js';
 import { AgentTokenStore } from './agent-tokens.js';
+import { AgentError, AgentMessenger } from './agent-messenger.js';
+import { AgentMessageStore, AgentRuleStore } from './agent-store.js';
 import { hubStatus } from './status.js';
 import { GitHubService, GitHubSetupError } from './github.js';
 import { hostTargets, launchTask, listBranches, type TaskItem } from './tasks.js';
@@ -114,6 +116,10 @@ const statusTokens = new BearerTokenStore(config.dataDir, { file: 'status-token.
 /** The tokens of the HTML pages rendered from the panel (pages.ts), each alive only with its password session. */
 const pages = new PageTokens({ sessionAlive: (id) => sessions.alive(id) });
 const activity = new ActivityLog(config.dataDir);
+/** The agents' messages (agent-messenger.ts): taken from twb-agent.sh, decided in the panel, pasted once the receiver is free. */
+const agentMessages = new AgentMessageStore(config.dataDir);
+const agentRules = new AgentRuleStore(config.dataDir);
+const messenger = new AgentMessenger({ hosts, messages: agentMessages, rules: agentRules, tokens: agentTokens, push, activity });
 // The automatic account switch (Ajustes › Claude Code): evaluated when an account's usage,
 // a statusline reading or the settings change (see the handlers below).
 const rotation = new AccountRotation({
@@ -138,6 +144,7 @@ dictation.setEnabled(settings.value.dictation);
 
 const app = Fastify({ logger: { level: process.env.LOG_LEVEL ?? 'warn' }, trustProxy: config.trustProxy });
 app.decorateRequest('sessionId', null);
+app.decorateRequest('agentHost', null);
 await app.register(fastifyWebsocket, { options: { maxPayload: 1024 * 1024 } });
 
 // ---------------------------------------------------------------- identity & auth
@@ -158,6 +165,8 @@ declare module 'fastify' {
   interface FastifyRequest {
     /** Password login this request belongs to (method "password"). */
     sessionId: string | null;
+    /** The machine whose agent token opened this request (/api/agents/*). */
+    agentHost: string | null;
   }
 }
 
@@ -212,6 +221,12 @@ app.addHook('onRequest', async (req, reply) => {
   // extension still calls) gets the same check, then its 404.
   if (scope === 'ext') {
     if (!extTokens.check(req.headers.authorization)) return reply.code(401).send({ error: 'Token de la extensión inválido o revocado' });
+    return;
+  }
+  // A kit's twb-agent.sh: only a machine's agent token, which names the machine.
+  if (scope === 'agent') {
+    req.agentHost = agentTokens.hostOf(req.headers.authorization);
+    if (!req.agentHost) return reply.code(401).send({ error: 'Token de mensajes entre agentes inválido o revocado' });
     return;
   }
   // The read-only status route: only the status token; its CORS preflight carries none.
@@ -371,6 +386,7 @@ function attachHost(saved: SavedHost): HostMonitor {
   host.on('transition', (t) => {
     notifier.onTransition(t);
     activity.onTransition(t);
+    messenger.wake();
   });
   hosts.set(host.id, host);
   accounts.watch(host);
@@ -393,6 +409,8 @@ function detachHost(id: string): void {
 
 for (const saved of machines.list) attachHost(saved);
 activity.on('add', (event: ActivityEvent) => broadcast({ t: 'activityAdd', event }));
+agentMessages.on('change', () => broadcast({ t: 'agentMessages', list: agentMessages.list }));
+agentRules.on('change', () => broadcast({ t: 'agentRules', rules: agentRules.list }));
 scratchpads.on('change', (pads: Scratchpads) => broadcast({ t: 'scratchpads', pads }));
 accounts.on('change', (info: AccountsInfo) => {
   const check = checkNow();
@@ -616,6 +634,8 @@ app.get('/ws', { websocket: true }, (ws, req) => {
   send(ws, { t: 'scratchpads', pads: scratchpads.pads });
   send(ws, { t: 'scheduled', list: scheduled.list });
   send(ws, { t: 'tasks', tasks: board.list });
+  send(ws, { t: 'agentMessages', list: agentMessages.list });
+  send(ws, { t: 'agentRules', rules: agentRules.list });
 
   ws.on('message', async (raw) => {
     let msg: ClientMessage;
@@ -662,6 +682,12 @@ app.get('/ws', { websocket: true }, (ws, req) => {
           break;
         case 'unmute':
           settings.unmute();
+          break;
+        case 'agentDecide':
+          if (isDecision(msg.decision)) messenger.decide(msg.id, msg.decision);
+          break;
+        case 'agentRuleRevoke':
+          messenger.revokeRule(msg.id);
           break;
         case 'action': {
           if (!host) throw new Error('Máquina desconocida');
@@ -1840,17 +1866,72 @@ app.post('/api/respond', async (req, reply) => {
   return { ok: true };
 });
 
+// ---------------------------------------------------------------- agent messages
+
+const DECISIONS: readonly AgentDecision[] = ['accept', 'reject', 'always'];
+const isDecision = (d: unknown): d is AgentDecision => DECISIONS.includes(d as AgentDecision);
+
+/** Runs a kit request of the machine its agent token named, turning a refusal into its status. */
+function agentRoute<T>(fn: (host: string, req: FastifyRequest) => T) {
+  return async (req: FastifyRequest, reply: FastifyReply) => {
+    try {
+      return fn(req.agentHost!, req);
+    } catch (err) {
+      if (err instanceof AgentError) return reply.code(err.status).send({ error: err.message });
+      throw err;
+    }
+  };
+}
+const agentId = (req: FastifyRequest) => Number((req.params as { id: string }).id);
+const pickString = (v: unknown) => (typeof v === 'string' ? v : undefined);
+
+/** The routes of twb-agent.sh, on the panel's listener and on the machines' one. */
+function agentRoutes(server: FastifyInstance): void {
+  server.get(AGENTS_ROUTE, agentRoute((host, req) => messenger.list(host, pickString((req.query as { from?: unknown }).from) ?? null)));
+  server.post(
+    `${AGENTS_ROUTE}/messages`,
+    agentRoute((host, req) => {
+      const body = (req.body ?? {}) as Record<string, unknown>;
+      return messenger.send(host, { from: pickString(body.from), to: pickString(body.to), text: pickString(body.text) } as Partial<AgentSendRequest>);
+    }),
+  );
+  server.post(
+    `${AGENTS_ROUTE}/messages/:id/reply`,
+    agentRoute((host, req) => {
+      const body = (req.body ?? {}) as Record<string, unknown>;
+      return messenger.reply(host, agentId(req), { from: pickString(body.from), text: pickString(body.text) } as Partial<AgentReplyRequest>);
+    }),
+  );
+  server.get(`${AGENTS_ROUTE}/messages/:id`, agentRoute((host, req) => messenger.status(host, agentId(req))));
+}
+agentRoutes(app);
+
+/** «Aceptar» or «Rechazar» of a message's push (sw.js), under the session like /api/respond. */
+app.post('/api/agent-messages/:id/decide', async (req, reply) => {
+  const decision = ((req.body ?? {}) as Partial<AgentDecideRequest>).decision;
+  if (decision !== 'accept' && decision !== 'reject') return reply.code(400).send({ ok: false, error: 'decisión inválida' });
+  if (!messenger.decide(agentId(req), decision)) return reply.code(409).send({ ok: false, error: 'Ese mensaje ya no espera tu decisión' });
+  return { ok: true };
+});
+
 /**
  * Hosts outside the tailnet (other containers on the LAN) report through a
- * listener that only knows /api/notify: the panel itself is never exposed there,
- * since Tailscale identity headers could be forged off the tailnet.
+ * listener that only knows /api/notify and the agents' routes: the panel itself is
+ * never exposed there, since Tailscale identity headers could be forged off the tailnet.
  */
 const notifyApp = config.notifyListen ? Fastify({ logger: false }) : null;
 if (notifyApp) {
+  notifyApp.decorateRequest('agentHost', null);
+  notifyApp.addHook('onRequest', async (req, reply) => {
+    if (bearerScope(req.routeOptions.url, req.url) !== 'agent') return;
+    req.agentHost = agentTokens.hostOf(req.headers.authorization);
+    if (!req.agentHost) return reply.code(401).send({ error: 'Token de mensajes entre agentes inválido o revocado' });
+  });
   notifyApp.post('/api/notify', async (req, reply) => {
     if (!tokenOk(req)) return reply.code(401).send({ error: 'token inválido' });
     return handleNotify(req, reply);
   });
+  agentRoutes(notifyApp);
 }
 
 // ---------------------------------------------------------------- static web app
@@ -1871,10 +1952,11 @@ if (existsSync(webDist)) {
 
 for (const host of hosts.values()) host.start();
 accounts.start();
+messenger.start();
 await app.listen({ host: config.listen.host, port: config.listen.port });
 if (notifyApp && config.notifyListen) {
   await notifyApp.listen(config.notifyListen);
-  console.log(`avisos de máquinas (solo /api/notify) en http://${config.notifyListen.host}:${config.notifyListen.port}`);
+  console.log(`avisos de máquinas (solo /api/notify y /api/agents) en http://${config.notifyListen.host}:${config.notifyListen.port}`);
 }
 console.log(`tmux-web-bridge escuchando en http://${config.listen.host}:${config.listen.port} (${hosts.size} máquinas, config ${config.configPath})`);
 
