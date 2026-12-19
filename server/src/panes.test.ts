@@ -85,7 +85,14 @@ test('scrolled back, the page buttons take the corner unless the pane is dictati
 });
 
 test('pins the command copied to resume a closed Claude Code: its session, else --continue, in its folder quoted only when needed', () => {
-  assert.equal(resumeCommand({ path: '/home/dev/shop', agentSession: 'abc-123' }), 'cd /home/dev/shop && claude --resume abc-123');
-  assert.equal(resumeCommand({ path: '/home/dev/shop' }), 'cd /home/dev/shop && claude --continue');
-  assert.equal(resumeCommand({ path: "/home/dev/it's here" }), "cd '/home/dev/it'\\''s here' && claude --continue");
+  const claude = { agent: 'claude' as const, state: 'idle' as const };
+  assert.equal(resumeCommand({ ...claude, path: '/home/dev/shop', agentSession: 'abc-123' }), 'cd /home/dev/shop && claude --resume abc-123');
+  assert.equal(resumeCommand({ ...claude, path: '/home/dev/shop' }), 'cd /home/dev/shop && claude --continue');
+  assert.equal(resumeCommand({ ...claude, path: "/home/dev/it's here" }), "cd '/home/dev/it'\\''s here' && claude --continue");
+});
+
+test('a pane the kit marks with an agent is resumed as that agent, and a pane with no agent is not resumed', () => {
+  assert.equal(resumeCommand({ agent: null, agentMark: 'claude', state: 'idle', path: '/home/dev/shop', agentSession: 'abc-123' }), 'cd /home/dev/shop && claude --resume abc-123');
+  assert.equal(resumeCommand({ agent: null, state: 'idle', path: '/home/dev/shop' }), null);
+  assert.equal(resumeCommand({ agent: null, state: null, path: '/home/dev/shop' }), null);
 });

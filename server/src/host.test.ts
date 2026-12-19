@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import type { PaneInfo, PaneState, SessionInfo, WindowInfo } from '../../shared/types.js';
 import { FIELDS, globalOptionWrites, parse, rollUpStates } from './host.js';
 
-const ICONS: Record<PaneState, string> = { question: '🙋', attention: '💬', done: '✅', busy: '🔨', claude: '🤖', ssh: '📡' };
+const ICONS: Record<PaneState, string> = { question: '🙋', attention: '💬', done: '✅', busy: '🔨', idle: '🤖', ssh: '📡' };
 
 function pane(state: PaneState | null): PaneInfo {
   return { id: '%1', index: 0, active: true, command: 'claude', agent: 'claude', path: '/', title: '', icon: state ? ICONS[state] : '', state, width: 80, height: 24, left: 0, top: 0, dead: false, inMode: false };
@@ -18,7 +18,7 @@ function space(windows: WindowInfo[], stale = ''): SessionInfo {
 }
 
 test('a window and its space take the most urgent state of their panes, whatever tmux left behind', () => {
-  const s = space([win(['claude', 'busy'], 'claude'), win(['question'], 'busy'), win([null], 'done')], '🔨');
+  const s = space([win(['idle', 'busy'], 'idle'), win(['question'], 'busy'), win([null], 'done')], '🔨');
   rollUpStates([s]);
   assert.deepEqual(
     s.windows.map((w) => [w.state, w.icon]),
@@ -98,6 +98,14 @@ test("a pane's agent is the one its process is, and the kit's mark is kept apart
       ['%4', 'zsh', null, undefined],
     ],
   );
+});
+
+test("🤖 is an agent waiting, idle, also under the window state a previous kit names claude", () => {
+  const { sessions } = parse(row({ pane_id: '%1', pane_current_command: '2.1.301', '@pane_icon': '🤖', '@win_icon': '🤖', '@win_state': 'claude' }));
+  rollUpStates(sessions);
+  assert.equal(sessions[0].windows[0].panes[0].state, 'idle');
+  assert.equal(sessions[0].windows[0].state, 'idle');
+  assert.equal(sessions[0].icon, '🤖');
 });
 
 const ON = { limitsInStatusLine: true, windowTitles: true };

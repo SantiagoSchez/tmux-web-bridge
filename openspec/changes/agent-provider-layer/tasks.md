@@ -32,10 +32,11 @@
 ## 4. The neutral state and the commands
 <!-- Group 4: design D3, D4 -->
 
-- [ ] 4.1 Write failing tests: `host.test.ts` reads 🤖 as `idle` and a previous kit's `@win_state` `claude` through its icon; `dictation.test.ts` submits to and cleans `idle`; `window-details.test.ts` orders and labels `idle` as it did `claude`; verify they fail
-- [ ] 4.2 Rename `PaneState` `'claude'` to `'idle'` in `shared/types.ts`, `host.ts` (`ICON_STATES`), `shared/window-details.ts` (`PRIO`, `STATE_LABEL`), `shared/dictation.ts`, `server/src/agent-messenger.ts` (`FREE`) and every other use the web and server typechecks list; verify 4.1 passes
-- [ ] 4.3 Build `projectCommand`, `taskCommand`, `DEFAULT_COMMAND` (`shared/folders.ts`), the `projects.command` default (`server/src/config.ts`) and the resume commands of `web/src/menus.ts` through the provider (`launch`, `resume`, `defaultCommand`), the resume command computed in `shared/` so a test reaches it; verify the characterisation tests of 2.2 pass unchanged
-- [ ] 4.4 Commit the group with `/ka:commit` once `pnpm --filter server test`, `pnpm --filter server typecheck` and `pnpm --filter web typecheck` pass
+- [x] 4.1 Write failing tests: `host.test.ts` reads 🤖 as `idle` and a previous kit's `@win_state` `claude` through its icon; `dictation.test.ts` submits to and cleans `idle`; `window-details.test.ts` orders and labels `idle` as it did `claude`; verify they fail
+  - `window-details.test.ts` gets no test of its own: asserting `PRIO` and `STATE_LABEL` would restate constants (testing standards); the order is proven by `rollUpStates` in `host.test.ts`.
+- [x] 4.2 Rename `PaneState` `'claude'` to `'idle'` in `shared/types.ts`, `host.ts` (`ICON_STATES`), `shared/window-details.ts` (`PRIO`, `STATE_LABEL`), `shared/dictation.ts`, `server/src/agent-messenger.ts` (`FREE`) and every other use the web and server typechecks list; verify 4.1 passes
+- [x] 4.3 Build `projectCommand`, `taskCommand`, `DEFAULT_COMMAND` (`shared/folders.ts`), the `projects.command` default (`server/src/config.ts`) and the resume commands of `web/src/menus.ts` through the provider (`launch`, `resume`, `defaultCommand`), the resume command computed in `shared/` so a test reaches it; verify the characterisation tests of 2.2 pass unchanged
+- [x] 4.4 Commit the group with `/ka:commit` once `pnpm --filter server test`, `pnpm --filter server typecheck` and `pnpm --filter web typecheck` pass
 
 ## 5. The agent messages, the paste path and the extras through the provider
 <!-- Group 5: design D7 -->

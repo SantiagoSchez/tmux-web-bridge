@@ -1,3 +1,4 @@
+import { agentByCommand } from '../../shared/agents.js';
 import { baseName, childPath, DEFAULT_COMMAND, folderNameProblem, folderPathOk, MAX_FOLDERS, sameFolder } from '../../shared/folders.js';
 import { bySpaceOrder, reindexed } from '../../shared/list-order.js';
 import type { ActionOp, AddedFolderTarget, ProjectList, SavedFolder, WorktreeList } from '../../shared/types.js';
@@ -73,12 +74,11 @@ export async function listProjects(host: HostMonitor, saved: SavedFolder[]): Pro
 
 
 /**
- * The command of a space opened from a folder, with the permission mode chosen in the panel: auto mode, or
- * skipping the permissions. Only a claude command gets the flag; any other is typed as is.
+ * The command of a space opened from a folder, with the permission mode chosen in the panel, as the
+ * agent it starts launches (shared/agents.ts). A command that starts no agent is typed as is.
  */
 export function projectCommand(command: string, skipPermissions: boolean): string {
-  if (!/^(\S*\/)?claude(\s|$)/.test(command)) return command;
-  return `${command} ${skipPermissions ? '--dangerously-skip-permissions' : '--permission-mode auto'}`;
+  return agentByCommand(command)?.launch({ command, skipPermissions }) ?? command;
 }
 
 /** The folders a host offers in «Nuevo espacio» and what is typed into a space opened there. */

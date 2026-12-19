@@ -52,7 +52,7 @@ const ICON_STATES: Record<string, PaneState> = {
   '💬': 'attention',
   '✅': 'done',
   '🔨': 'busy',
-  '🤖': 'claude',
+  '🤖': 'idle',
   '📡': 'ssh',
 };
 const STATES = new Set<string>(Object.values(ICON_STATES));

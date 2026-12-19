@@ -1,3 +1,4 @@
+import { defaultAgent } from './agents.js';
 import type { SavedFolder } from './types.js';
 
 /** Folders added in the panel, per machine. */
@@ -38,7 +39,7 @@ export function childPath(parent: string, name: string): string {
 }
 
 /** What is typed into a new space when a machine has no command set. */
-export const DEFAULT_COMMAND = 'claude';
+export const DEFAULT_COMMAND = defaultAgent.defaultCommand;
 const MAX_COMMAND = 300;
 
 /** A machine's command as the hub keeps it (one line), or null if it can't be one. */

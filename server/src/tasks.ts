@@ -1,8 +1,7 @@
-import { DEFAULT_COMMAND } from '../../shared/folders.js';
+import { agentByCommand, defaultAgent } from '../../shared/agents.js';
 import type { BranchList, ExtHostTargets, ExtLaunchRequest, ExtLaunchResult, WorkItemKind } from '../../shared/types.js';
 import { branchNameProblem, worktreeNameProblem } from '../../shared/worktree.js';
-import { shellWord } from '../../shared/shell.js';
-import { folderPath, folderWindow, listProjects, openSpace, projectCommand, type MachineFolders } from './actions.js';
+import { folderPath, folderWindow, listProjects, openSpace, type MachineFolders } from './actions.js';
 import type { HostMonitor } from './host.js';
 import { branchesScript, parseBranches, parsePrepare, prepareScript, type Prepared } from './worktree-base.js';
 
@@ -92,21 +91,14 @@ export function withInstructions(prompt: string, item: TaskItem | undefined, kit
 }
 
 /**
- * What is typed to launch a task: the machine's command when it runs claude (any other,
- * or none, gives way to plain claude), with the permission mode chosen, the worktree it
- * makes (`--worktree`, through the machine's WorktreeCreate hook if it has one) and the
- * prompt, if any. With `cd`, a worktree the hub prepared: claude starts in it instead.
+ * What is typed to launch a task: the machine's command when it starts an agent (any other,
+ * or none, gives way to the default agent's own command), as that agent launches with the
+ * permission mode chosen, the worktree it makes, the prompt and the folder the hub prepared.
  */
 export function taskCommand(command: string, skipPermissions: boolean, prompt: string, worktree?: string, cd?: string): string {
-  const claude = /^(\S*\/)?claude(\s|$)/.test(command) ? command : DEFAULT_COMMAND;
-  return [
-    cd ? `cd ${shellWord(cd)} &&` : '',
-    projectCommand(claude, skipPermissions),
-    worktree && !cd ? `--worktree ${shellWord(worktree)}` : '',
-    prompt ? shellWord(prompt) : '',
-  ]
-    .filter(Boolean)
-    .join(' ');
+  const started = agentByCommand(command);
+  const agent = started ?? defaultAgent;
+  return agent.launch({ command: started ? command : agent.defaultCommand, skipPermissions, prompt, worktree, cd });
 }
 
 /** Where tasks can go on a machine: its open spaces, and its folders if it answers in time. */

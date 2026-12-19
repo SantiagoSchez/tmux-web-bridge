@@ -7,8 +7,8 @@ import type { KeybarButton } from './keybar.js';
 import type { MuteHours } from './mute.js';
 import type { Schedule } from './schedule.js';
 
-/** Claude/tmux pane states set by host-kit/tmux-window-title.sh (most urgent first). */
-export type PaneState = 'question' | 'attention' | 'done' | 'busy' | 'claude' | 'ssh';
+/** Agent/tmux pane states set by host-kit/tmux-window-title.sh (most urgent first); idle: an agent waiting with nothing to answer. */
+export type PaneState = 'question' | 'attention' | 'done' | 'busy' | 'idle' | 'ssh';
 
 export interface PaneInfo {
   id: string; // %12

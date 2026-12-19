@@ -45,8 +45,8 @@ test('a press of the shortcut sends a recording already going, and does nothing 
 /** A pane as the hub sees it: its kit state, the agent its process is (`zsh` runs none), and whether it is in copy mode. */
 const pane = (state: PaneState | null, command = 'claude', inMode = false) => ({ state, agent: command === 'claude' ? ('claude' as const) : null, inMode });
 
-test('with «Enviar al terminar» on, a dictation is sent with Enter to Claude Code waiting or finished', () => {
-  for (const state of ['claude', 'done'] as const) assert.equal(dictationSubmits(true, pane(state), 'revisa los tests'), true, state);
+test('with «Enviar al terminar» on, a dictation is sent with Enter to an agent waiting or finished', () => {
+  for (const state of ['idle', 'done'] as const) assert.equal(dictationSubmits(true, pane(state), 'revisa los tests'), true, state);
 });
 
 test('a dictation is not sent while Claude Code works: a permission may be open before the kit marks it', () => {
@@ -59,17 +59,17 @@ test('a dictation is not sent to a permission or a question of Claude Code, a te
 });
 
 test('a dictation is not sent to a shell the kit still marks as Claude Code waiting', () => {
-  assert.equal(dictationSubmits(true, pane('claude', 'zsh'), 'borra la carpeta build'), false);
+  assert.equal(dictationSubmits(true, pane('idle', 'zsh'), 'borra la carpeta build'), false);
 });
 
 test('a dictation is not sent to a pane in copy mode, which would take the Enter as its own key', () => {
-  assert.equal(dictationSubmits(true, pane('claude', 'claude', true), 'revisa los tests'), false);
+  assert.equal(dictationSubmits(true, pane('idle', 'claude', true), 'revisa los tests'), false);
 });
 
 test('a dictation is not sent with the setting off, or when nothing was understood', () => {
-  assert.equal(dictationSubmits(false, pane('claude'), 'revisa los tests'), false);
-  assert.equal(dictationSubmits(true, pane('claude'), ''), false);
-  assert.equal(dictationSubmits(true, pane('claude'), '  '), false);
+  assert.equal(dictationSubmits(false, pane('idle'), 'revisa los tests'), false);
+  assert.equal(dictationSubmits(true, pane('idle'), ''), false);
+  assert.equal(dictationSubmits(true, pane('idle'), '  '), false);
 });
 
 test('the microphone at 48 kHz or 44.1 kHz reaches the hub as 16 kHz samples, a steady signal kept', () => {
@@ -94,12 +94,12 @@ test('a sample beyond full scale is clamped to 16 bits instead of wrapping aroun
 });
 
 test('the cleaned text replaces the typed one on Claude Code working, waiting or finished', () => {
-  for (const state of ['busy', 'claude', 'done'] as const) assert.equal(takesCleanText(pane(state)), true, state);
+  for (const state of ['busy', 'idle', 'done'] as const) assert.equal(takesCleanText(pane(state)), true, state);
 });
 
 test('the cleaned text replaces nothing in a question, a permission, copy mode, a shell, or a pane not known now', () => {
   for (const state of ['question', 'attention', 'ssh', null] as const) assert.equal(takesCleanText(pane(state)), false, String(state));
-  assert.equal(takesCleanText(pane('claude', 'claude', true)), false);
-  assert.equal(takesCleanText(pane('claude', 'zsh')), false);
+  assert.equal(takesCleanText(pane('idle', 'claude', true)), false);
+  assert.equal(takesCleanText(pane('idle', 'zsh')), false);
   assert.equal(takesCleanText(null), false);
 });

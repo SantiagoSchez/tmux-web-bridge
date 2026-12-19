@@ -43,7 +43,7 @@ const CHECK_MS = 2000;
 /** After a paste into a pane, the next one waits this long: the kit marks the turn a moment later. */
 const COOLDOWN_MS = 5000;
 /** The pane states of a Claude Code that takes a new prompt: waiting or finished. */
-const FREE: ReadonlySet<PaneState> = new Set(['claude', 'done']);
+const FREE: ReadonlySet<PaneState> = new Set(['idle', 'done']);
 
 /** A refusal of a kit's request, with the HTTP status the route answers. */
 export class AgentError extends Error {

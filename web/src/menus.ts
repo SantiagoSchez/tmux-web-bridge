@@ -143,15 +143,13 @@ export function renameWindow(host: HostInfo, window: WindowInfo): void {
   };
 }
 
-/** The Claude Code open in these panes, with how to resume each one once closed. */
+/** The agents open in these panes, with how to resume each one once closed. */
 function claudeResumes(panes: { pane: PaneInfo; where: string }[]): ClaudeResume[] {
-  return panes
-    .filter(({ pane }) => markedAgentOf(pane) !== null)
-    .map(({ pane, where }) => ({
-      label: [`${pane.icon || '🤖'} ${pane.path.split('/').pop() || pane.path}`, where].filter(Boolean).join(' · '),
-      session: pane.agentSession,
-      command: resumeCommand(pane),
-    }));
+  return panes.flatMap(({ pane, where }) => {
+    const command = resumeCommand(pane);
+    if (!command) return [];
+    return [{ label: [`${pane.icon || '🤖'} ${pane.path.split('/').pop() || pane.path}`, where].filter(Boolean).join(' · '), session: pane.agentSession, command }];
+  });
 }
 
 /** What the close dialog adds when Claude is open in what is about to close. */

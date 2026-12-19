@@ -2,8 +2,7 @@
 // the whole window from its top left corner (the panel's tmux client has no status line),
 // so a link in a split window belongs to the pane under it, not to the selected one.
 
-import { agentOf } from './agents.js';
-import { shellPath } from './shell.js';
+import { agentOf, markedAgentOf } from './agents.js';
 import type { PaneInfo, WindowInfo } from './types.js';
 
 /**
@@ -57,7 +56,7 @@ export function terminalActions(o: {
   return here ? { attach: false, beside: true } : null;
 }
 
-/** How to resume the Claude Code of a pane once it is closed: its session when the kit gave one, else the folder's last. */
-export function resumeCommand(pane: Pick<PaneInfo, 'path' | 'agentSession'>): string {
-  return `cd ${shellPath(pane.path)} && claude ${pane.agentSession ? `--resume ${pane.agentSession}` : '--continue'}`;
+/** How to resume the agent of a pane once it is closed (its session when the kit gave one, else the folder's last), or null without one. */
+export function resumeCommand(pane: Pick<PaneInfo, 'path' | 'agentSession' | 'agent' | 'agentMark' | 'state'>): string | null {
+  return markedAgentOf(pane)?.resume({ path: pane.path, session: pane.agentSession }) ?? null;
 }

@@ -36,8 +36,8 @@ export function dictationKeyStep(mode: DictationButton, e: DictationKeyEvent): D
   return e.state === 'idle' ? 'start' : 'ignore';
 }
 
-/** The pane states (from the kit) of Claude Code with nothing to answer: waiting, or finished. */
-const SUBMIT_STATES: ReadonlySet<PaneState> = new Set(['claude', 'done']);
+/** The pane states (from the kit) of an agent with nothing to answer: waiting, or finished. */
+const SUBMIT_STATES: ReadonlySet<PaneState> = new Set(['idle', 'done']);
 
 /**
  * Whether a dictation is typed with Enter («Enviar al terminar»): only with the setting on, something
@@ -52,8 +52,8 @@ export function dictationSubmits(send: boolean, pane: Pick<PaneInfo, 'state' | '
   return agentOf(pane) !== null && SUBMIT_STATES.has(pane.state);
 }
 
-/** The pane states (from the kit) of Claude Code with its input box free: working, waiting, or finished. */
-const CLEAN_STATES: ReadonlySet<PaneState> = new Set(['busy', 'claude', 'done']);
+/** The pane states (from the kit) of an agent with its input box free: working, waiting, or finished. */
+const CLEAN_STATES: ReadonlySet<PaneState> = new Set(['busy', 'idle', 'done']);
 
 /**
  * Whether the hub may replace what a dictation typed with its cleaned text: only on a pane, polled
