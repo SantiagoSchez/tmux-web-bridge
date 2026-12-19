@@ -1,0 +1,295 @@
+## Purpose
+
+Lets the Claude Code agents on the hub's machines send each other text messages through the hub, on the same machine or across machines, with a sender the hub vouches for and the owner's approval before each delivery, unless the owner allowed the two spaces to talk.
+
+## ADDED Requirements
+
+### Requirement: An agent lists the agents it can message
+
+The kit command `twb-agent.sh list`, run in a pane of a machine that holds an agent token, SHALL print every pane that runs Claude Code on the hub's connected machines, other than its own pane: for each, its address (machine id and pane id), machine name, space, window name and state. A machine that is not connected SHALL be left out.
+
+#### Scenario: Two machines with Claude Code panes
+
+- **GIVEN** machine `dev-box` has Claude Code in panes `%3` and `%7`, and machine `mac` in pane `%2`, both connected
+- **WHEN** the agent in `dev-box` pane `%3` runs `twb-agent.sh list`
+- **THEN** it prints `dev-box:%7` and `mac:%2`, each with its machine name, space, window name and state
+- **AND** it does not print `dev-box:%3`
+
+#### Scenario: A machine that is not connected
+
+- **GIVEN** machine `mac` is not connected to the hub
+- **WHEN** an agent runs `twb-agent.sh list`
+- **THEN** no pane of `mac` is printed
+
+### Requirement: The sending machine comes from its agent token
+
+Every route an agent calls SHALL accept only a machine's agent token, and SHALL take the sending machine from that token, whatever machine the request body names. A request with no token, an unknown or revoked token, the shared notify token, the extension's token or the status token SHALL be refused with 401.
+
+#### Scenario: A body that names another machine
+
+- **GIVEN** a request to send a message carries the agent token of `dev-box` and a body that names `mac` as its machine
+- **WHEN** the hub takes the message
+- **THEN** the message's sender is a pane of `dev-box`
+
+#### Scenario: The shared notify token
+
+- **WHEN** a request to an agent route carries the hub's shared notify token
+- **THEN** the hub answers 401
+
+### Requirement: The hub gives each machine its own agent token
+
+The hub SHALL make a new agent token for a machine each time it installs or updates the kit there, write it to the machine's kit configuration readable only by its user, and keep only its hash, so the token sent before stops working. Removing the machine from the panel or uninstalling its kit SHALL revoke its token.
+
+#### Scenario: Updating the kit
+
+- **GIVEN** machine `dev-box` holds an agent token
+- **WHEN** the owner updates the kit of `dev-box` from «Ajustes › Máquinas»
+- **THEN** the machine holds a new agent token
+- **AND** the hub refuses the old one with 401
+
+#### Scenario: Removing the machine
+
+- **WHEN** the owner removes `dev-box` from the panel
+- **THEN** the hub refuses the agent token of `dev-box` with 401
+
+### Requirement: A message goes from one Claude Code to another
+
+The hub SHALL take a message only when its sending pane exists on the token's machine and runs Claude Code, and its receiving pane, named by machine and pane id, exists on a connected machine and runs Claude Code. It SHALL answer 400 for a missing or invalid sending pane, an empty text or a message to the sender's own pane, 404 for a receiver it cannot find, and 409 for a receiver that does not run Claude Code.
+
+#### Scenario: A receiver that is a shell
+
+- **GIVEN** pane `%5` of `mac` runs a shell, not Claude Code
+- **WHEN** an agent sends a message to `mac:%5`
+- **THEN** the hub answers 409 and keeps no message
+
+#### Scenario: A receiver that does not exist
+
+- **WHEN** an agent sends a message to `mac:%99`, a pane `mac` does not have
+- **THEN** the hub answers 404 and keeps no message
+
+#### Scenario: A sending pane without Claude Code
+
+- **GIVEN** pane `%4` of `dev-box` runs a shell
+- **WHEN** a request with the agent token of `dev-box` sends a message from `%4`
+- **THEN** the hub answers 400 and keeps no message
+
+### Requirement: Messages are bounded
+
+The hub SHALL refuse with 400 a message whose text is longer than 8,000 characters, and with 409 a new message while 50 messages wait for the owner's decision.
+
+#### Scenario: A text that is too long
+
+- **WHEN** an agent sends a message of 8,001 characters
+- **THEN** the hub answers 400 and keeps no message
+
+#### Scenario: Too many messages waiting
+
+- **GIVEN** 50 messages wait for the owner's decision
+- **WHEN** an agent sends another message
+- **THEN** the hub answers 409 and keeps no message
+
+### Requirement: A message waits for the owner's decision
+
+A message that no space rule allows SHALL wait for the owner's decision: it SHALL show in «Pendientes» on every device, with its sender and receiver (machine, space and window) and its whole text, and the hub SHALL send a push notification with its sender, receiver, the start of its text and the buttons «Aceptar» and «Rechazar». The command SHALL answer the message's id and that it waits.
+
+#### Scenario: A new message
+
+- **GIVEN** no rule allows the spaces of `dev-box` pane `%3` and `mac` pane `%2`
+- **WHEN** the agent in `dev-box` pane `%3` sends a message to `mac:%2`
+- **THEN** the command prints the message's id and that it waits for the owner
+- **AND** «Pendientes» shows the message on every device, with both panes' machine, space and window and the whole text
+- **AND** the owner's subscribed devices get a push notification with «Aceptar» and «Rechazar»
+
+### Requirement: The owner accepts or rejects a message
+
+The owner SHALL accept or reject a waiting message from its card in «Pendientes» or from the buttons of its push notification. Once decided, the message SHALL leave «Pendientes» on every device. A decision on a message that is no longer waiting SHALL change nothing.
+
+#### Scenario: Accepting from the notification
+
+- **GIVEN** a message waits for the owner's decision
+- **WHEN** the owner taps «Aceptar» on its push notification
+- **THEN** the message is accepted and leaves «Pendientes» on every device
+
+#### Scenario: Rejecting from the panel
+
+- **GIVEN** a message waits for the owner's decision
+- **WHEN** the owner presses «Rechazar» on its card
+- **THEN** the message is never delivered and leaves «Pendientes» on every device
+
+#### Scenario: A second decision
+
+- **GIVEN** the owner rejected a message on one device
+- **WHEN** the owner taps «Aceptar» on the same message's notification on another device
+- **THEN** the message stays rejected
+
+### Requirement: «Permitir siempre» lets two spaces message each other
+
+The card of a waiting message SHALL offer «Permitir siempre», which accepts it and saves a rule between the sender's space and the receiver's space, each named by machine and space name. While the rule exists, a message between any pane of one space and any pane of the other, in either direction, SHALL be accepted without asking and without a push notification.
+
+#### Scenario: Allowing the pair
+
+- **GIVEN** a message from space `shop` of `dev-box` to space `api` of `mac` waits for the owner's decision
+- **WHEN** the owner presses «Permitir siempre»
+- **THEN** the message is accepted
+- **AND** a later message from any pane of `api` on `mac` to any pane of `shop` on `dev-box` is accepted without asking
+
+#### Scenario: Another space
+
+- **GIVEN** a rule allows space `shop` of `dev-box` and space `api` of `mac`
+- **WHEN** an agent in space `web` of `dev-box` sends a message to a pane of `api` on `mac`
+- **THEN** the message waits for the owner's decision
+
+### Requirement: The owner revokes a space rule
+
+«Ajustes › Mensajes entre agentes» SHALL list every space rule, naming both spaces with their machines, and SHALL let the owner revoke each one. After a rule is revoked, messages between its spaces SHALL wait for the owner's decision again. With no rule, the section SHALL say that there is none.
+
+#### Scenario: Revoking a rule
+
+- **GIVEN** a rule allows space `shop` of `dev-box` and space `api` of `mac`
+- **WHEN** the owner revokes it in «Ajustes › Mensajes entre agentes»
+- **THEN** the rule leaves the list on every device
+- **AND** the next message between those spaces waits for the owner's decision
+
+### Requirement: An accepted message reaches the receiver when it is free
+
+The hub SHALL deliver an accepted message only when the receiving pane, read right before, runs Claude Code waiting or finished, is not in tmux's copy mode and its input box is empty. Otherwise it SHALL wait and try again. It SHALL paste the message into the input box and submit it. If the receiving pane closes before, the message SHALL end as undeliverable.
+
+#### Scenario: A receiver that is working
+
+- **GIVEN** a message to `mac:%2` was accepted and Claude Code in `%2` is working
+- **WHEN** Claude Code in `%2` finishes its turn
+- **THEN** the hub pastes the message into `%2` and submits it
+
+#### Scenario: A receiver asking a question
+
+- **GIVEN** a message to `mac:%2` was accepted and Claude Code in `%2` asks a question
+- **WHEN** the hub checks the receiver
+- **THEN** it types nothing into `%2` until the question is answered
+
+#### Scenario: Text in the receiver's input box
+
+- **GIVEN** a message to `mac:%2` was accepted and the owner has typed text into the input box of `%2` without sending it
+- **WHEN** the hub checks the receiver
+- **THEN** it types nothing into `%2` while the box holds that text
+
+#### Scenario: The receiver closes
+
+- **GIVEN** a message to `mac:%2` was accepted and not delivered yet
+- **WHEN** pane `%2` closes
+- **THEN** the message ends as undeliverable
+
+### Requirement: A delivered message names its sender
+
+The text the receiver gets SHALL start with a header that names the message's id, the sending pane's window, space and machine and its address, and the exact command that replies to it, followed by the sender's text unchanged.
+
+#### Scenario: The header
+
+- **GIVEN** the agent in window `checkout` of space `shop` on `dev-box`, pane `%3`, sent message 42 to `mac:%2`
+- **WHEN** the hub delivers it
+- **THEN** the text pasted into `%2` starts with a header naming message 42, window `checkout`, space `shop`, machine `dev-box`, address `dev-box:%3` and the `twb-agent.sh reply 42` command
+- **AND** the sender's text follows unchanged
+
+### Requirement: The receiver replies to a message
+
+`twb-agent.sh reply <id>`, run in the pane a message was delivered to, SHALL send its text to the pane that sent that message, as a new message that waits for the owner's decision or passes by a space rule like any other. A reply from any other pane, or to a message not delivered, SHALL be refused with 409; a reply whose original sender closed SHALL be refused with 404.
+
+#### Scenario: Replying
+
+- **GIVEN** message 42 from `dev-box:%3` was delivered to `mac:%2`
+- **WHEN** the agent in `mac:%2` runs `twb-agent.sh reply 42` with a text
+- **THEN** a new message from `mac:%2` to `dev-box:%3` waits for the owner's decision, marked as a reply to message 42
+
+#### Scenario: Replying from another pane
+
+- **GIVEN** message 42 was delivered to `mac:%2`
+- **WHEN** the agent in `mac:%6` runs `twb-agent.sh reply 42`
+- **THEN** the hub answers 409 and keeps no message
+
+### Requirement: The sender learns what became of its message
+
+`twb-agent.sh status <id>` SHALL print the state of a message the machine sent: waiting, accepted, delivered, rejected, expired or undeliverable. When a message is rejected, expires or ends as undeliverable, the hub SHALL deliver to the sending pane, while it still runs Claude Code, a notice from twb that says which message and why, without asking the owner, as a free receiver is defined above.
+
+#### Scenario: A rejected message
+
+- **GIVEN** the agent in `dev-box:%3` sent message 42 to `mac:%2`
+- **WHEN** the owner rejects it
+- **THEN** `dev-box:%3` receives a notice from twb that message 42 to `mac:%2` was rejected
+- **AND** `twb-agent.sh status 42` on `dev-box` prints that it was rejected
+
+#### Scenario: Status from another machine
+
+- **WHEN** an agent on `mac` asks the status of message 42, which `dev-box` sent
+- **THEN** the hub answers 404
+
+### Requirement: A message nobody decides on expires
+
+A message that waits for the owner's decision for 24 hours, and an accepted message not delivered within 24 hours of its acceptance, SHALL expire: it is never delivered and leaves «Pendientes». The hub SHALL keep each message and what became of it for 7 days, across restarts, and SHALL keep waiting to deliver an accepted message after a restart.
+
+#### Scenario: No decision for a day
+
+- **GIVEN** a message has waited for the owner's decision for 24 hours
+- **WHEN** the hub checks its messages
+- **THEN** the message expires and leaves «Pendientes»
+- **AND** its sender receives the notice that it expired
+
+#### Scenario: A restart in the middle
+
+- **GIVEN** a message was accepted and its receiver is working
+- **WHEN** the hub restarts
+- **THEN** the hub delivers the message once the receiver is free
+
+### Requirement: Claude Code learns about the command when its session starts
+
+On a machine that holds an agent token, the kit's SessionStart hook SHALL add one sentence to Claude Code's context saying that it can message the Claude Code agents of the owner's other panes and machines, and naming the full path of the `twb-agent.sh help` command. On a machine without an agent token it SHALL add nothing about it. `twb-agent.sh help` SHALL print how to list agents, send, reply and ask a message's status.
+
+#### Scenario: A machine with a token
+
+- **GIVEN** the machine holds an agent token
+- **WHEN** a Claude Code session starts in one of its panes
+- **THEN** its context holds the sentence with the path of `twb-agent.sh help`
+
+#### Scenario: A machine without a token
+
+- **GIVEN** the machine holds no agent token
+- **WHEN** a Claude Code session starts in one of its panes
+- **THEN** its context holds nothing about messaging agents
+
+### Requirement: The command runs without a permission prompt only in safe forms
+
+The kit's `PreToolUse` hook SHALL let Claude Code run `twb-agent.sh` without a permission prompt only as `list`, `help`, `status <id>`, or `send <address>` and `reply <id>` with the text in a quoted here-document whose delimiter line appears only at its end. Any other command line SHALL be left to Claude Code's own permissions.
+
+#### Scenario: A send with a here-document
+
+- **WHEN** Claude Code runs `twb-agent.sh send mac:%2` with its text in a quoted here-document
+- **THEN** it runs without a permission prompt
+
+#### Scenario: A command chained after the command
+
+- **WHEN** Claude Code runs `twb-agent.sh list; rm -rf ~/x`
+- **THEN** the hook does not allow it and Claude Code's own permissions decide
+
+#### Scenario: The delimiter in the middle of the text
+
+- **WHEN** Claude Code runs a `send` whose here-document holds its delimiter line before the end, followed by more lines
+- **THEN** the hook does not allow it
+
+### Requirement: «Actividad» records each message
+
+«Actividad» SHALL show each message once it is delivered, rejected, expires or ends as undeliverable, with its sender and receiver and what became of it, and whether the owner or a space rule accepted it.
+
+#### Scenario: A delivered message
+
+- **GIVEN** the owner accepted a message from `dev-box:%3` to `mac:%2`
+- **WHEN** the hub delivers it
+- **THEN** «Actividad» shows the message as delivered, accepted by the owner, with both windows
+
+### Requirement: An older kit keeps working
+
+A machine whose kit predates this feature SHALL keep working as before: it holds no agent token and no `twb-agent.sh`, and its notices to `/api/notify` with the shared notify token SHALL be taken as before. Its Claude Code panes SHALL still show in other agents' `list` and receive messages.
+
+#### Scenario: A machine with an older kit
+
+- **GIVEN** machine `mac` runs a kit from before this feature
+- **WHEN** Claude Code in `mac` asks a question
+- **THEN** the hub takes its notice with the shared notify token as before
+- **AND** an agent on another machine can send a message to a Claude Code pane of `mac`

@@ -1,0 +1,117 @@
+# Tasks
+
+## 1. Create the branch
+<!-- ka-step: 1 -->
+
+- [x] 1.1 Create `feature/210-mensajeria-entre-agentes-con-remitente-y-aprobacion` (the issue's slug shortened to fit 64 characters) from `master` in its own worktree with `/ka:git-worktree create`; verify `git branch --show-current` prints it.
+
+## 2. Review the existing tests
+<!-- ka-step: 2 -->
+
+- [x] 2.1 Read the tests of every module the change touches against the spec delta and the design, and write one line per module under this task: «tests up to date» or «tests updated/added in this change». Expected: `server/src/auth.test.ts` (`bearerScope`), `server/src/bearer-token.test.ts`, `server/src/claude-box.test.ts` (`findInputBox`), `server/src/paste.test.ts`, `server/src/activity.test.ts`, `server/src/mute.test.ts` and `server/src/notifications.test.ts` (push coverage), `server/src/settings-sections.test.ts`, `server/src/kit.test.ts`, `scripts/test-window-title.sh` (`context`, `tool pre`), `scripts/test-kit-update.sh`.
+  - `server/src/auth.test.ts`: tests updated/added in this change (the `'agent'` scope, 4.3); the `status` and `ext` cases still hold.
+  - `server/src/bearer-token.test.ts`: tests up to date (the per-machine store is a module of its own, `agent-tokens.ts`).
+  - `server/src/claude-box.test.ts`: tests updated/added in this change (`boxIsEmpty`, 3.4); `findInputBox`'s cases still hold.
+  - `server/src/paste.test.ts`: tests up to date (`pasteIntoPane` is reused unchanged).
+  - `server/src/activity.test.ts`: tests up to date (the `message` event is added by the messenger, tested in `agent-messenger.test.ts`).
+  - `server/src/mute.test.ts`, `server/src/notifications.test.ts`: tests up to date (the message push goes through `PushService.send()`, whose mute and quiet checks they cover; the messenger's test checks it sends through it).
+  - `server/src/settings-sections.test.ts`: tests updated/added in this change (8.1); the existing ones do not pin the second block.
+  - `server/src/kit.test.ts`: tests updated/added in this change (`agentTokenScript`, 4.3).
+  - `scripts/test-window-title.sh`: tests updated/added in this change (7.4); the `context` and rename cases still hold.
+  - `scripts/test-kit-update.sh`: tests updated/added in this change (4.4); the `notify.env` expectations still hold.
+
+## 3. Shared contract and pure logic
+
+- [x] 3.1 Add to `shared/types.ts` the types of design D10: `AgentRef`, `AgentMessageStatus`, `AgentMessage`, `AgentRule`, `AgentList`, `AgentSendRequest`, `AgentReplyRequest`, `AgentSendResult`, `AgentStatusResult`, the `ServerMessage` variants `agentMessages` and `agentRules`, the `ClientMessage` variants `agentDecide` and `agentRuleRevoke`, `ActivityEvent.kind` `'message'` with its `message` field, and `PushPayload.agentMessage`. Verify `pnpm --filter server typecheck` and `pnpm --filter web typecheck` pass.
+  - The `message` kind of `web/src/components/Activity.tsx` (part of 8.2) landed here: the web typecheck requires it once `ActivityEvent.kind` has it.
+- [x] 3.2 Write the failing tests of `shared/agent-messages.ts` in `server/src/agent-messages.test.ts` (design D4, D8, D9): the transitions allowed from each state and a decision on a decided message refused; expiry at 24 h waiting and 24 h accepted; the bounds (8,000 characters, 50 waiting); the rule match in both directions and not for a third space; the address parser (`<machine>:%<n>`, refusing anything else); the header for the owner and for a rule, with and without a reply path; the notices for rejected, expired and undeliverable. Verify they fail for the missing module.
+- [x] 3.3 Implement `shared/agent-messages.ts`; verify `pnpm --filter server test` passes, and see each test fail when its clause is broken.
+- [x] 3.4 Write the failing tests of `boxIsEmpty` in `server/src/claude-box.test.ts` (design D6), from `capture-pane -e` screens of both box forms: an empty box, a box with the faint placeholder only, a box with typed text, a box with an attachment, no box at all (not empty). Implement it in `shared/claude-box.ts`; verify `pnpm --filter server test` passes and each test fails when its clause is broken.
+- [ ] 3.5 Commit the group with `/ka:commit`, with the change's OpenSpec artifacts, once `pnpm --filter server test`, `pnpm --filter server typecheck` and `pnpm --filter web typecheck` pass.
+
+## 4. Hub stores and the agent token
+
+- [ ] 4.1 Write the failing tests, against a temporary `dataDir` and reloading a new instance from the saved file, of `AgentTokenStore` (`server/src/agent-tokens.test.ts`: a token per machine, the machine found from a header, a new token replacing the old, revoke, the file at mode 600, an unreadable file), `AgentMessageStore` and `AgentRuleStore` (`server/src/agent-store.test.ts`: save on every change, `'change'` events, 7-day pruning, a `delivering` message marked `delivered` on load (D7), a duplicate rule in either order not saved). Verify they fail for the missing modules.
+- [ ] 4.2 Implement `server/src/agent-tokens.ts` and `server/src/agent-store.ts` (design D2, D5, D7, D9); verify `pnpm --filter server test` passes, and see each test fail when its clause is broken.
+- [ ] 4.3 Write the failing tests: `bearerScope` gives `'agent'` for `/api/agents/*` and nothing for `/api/agent-messages/:id/decide` (`server/src/auth.test.ts`); `agentTokenScript` of `server/src/kit.ts` reads the token from stdin, writes `~/.config/tmux-web-bridge/agent-token` at mode 600 and puts no token on its command line, run for real with `/bin/sh` against a temporary `HOME` (`server/src/kit.test.ts`). Implement both; verify `pnpm --filter server test` passes and each test fails when its clause is broken.
+- [ ] 4.4 Make `installKit` and `updateKit` callers in `server/src/index.ts` issue a new token after a successful install or update, write it with `agentTokenScript` and store its hash only once written; revoke it when the machine is removed and when its kit is uninstalled (design D2). Extend `scripts/test-kit-update.sh` with `expect` lines: the file exists at mode 600 after install and after update, holds a new token after the update, and is gone after uninstall. Verify `scripts/test-kit-update.sh` passes.
+- [ ] 4.5 Commit the group with `/ka:commit` once `pnpm --filter server test`, `pnpm --filter server typecheck` and `scripts/test-kit-update.sh` pass.
+
+## 5. The delivery service
+
+- [ ] 5.1 Write the failing tests of `AgentMessenger` in `server/src/agent-messenger.test.ts`, with temporary stores and a fake host that implements only the `exec` methods and the snapshot the code uses, pinning the tmux argument arrays (design D3, D5, D6, D7, D8, D14): taking a message (sender must run Claude Code, receiver 404 and 409, own pane, bounds); a rule accepts without a push; a waiting message pushes once with `agent:accept` and `agent:reject`; accept, reject, «Permitir siempre» and a second decision; delivery waits while the receiver is busy, asks a question, is in copy mode or holds text in its box, and pastes with submit once free; a receiver whose pane closed or whose tmux server changed ends `failed`; the notice to the sender on reject, expiry and failure, and none to a sender that no longer runs Claude Code; replies (from the receiver only, 409 otherwise, 404 when the sender closed); status only for the sending machine; expiry after 24 h; one `message` activity event per final state; a hub restart keeps waiting to deliver an accepted message. Verify they fail for the missing module.
+- [ ] 5.2 Implement `server/src/agent-messenger.ts`; verify `pnpm --filter server test` passes, and see each test fail when its clause is broken.
+- [ ] 5.3 Commit the group with `/ka:commit` once `pnpm --filter server test` and `pnpm --filter server typecheck` pass.
+
+## 6. Hub wiring
+
+- [ ] 6.1 In `server/src/index.ts`: instantiate the stores and `AgentMessenger`; check the agent token for `scope === 'agent'` in the `onRequest` hook, before the cross-site check, and pass the machine to the handlers; declare `GET /api/agents`, `POST /api/agents/messages`, `POST /api/agents/messages/:id/reply`, `GET /api/agents/messages/:id` under their section banner, narrowing every body field, and the same four on the `notifyListen` listener with the same check; declare `POST /api/agent-messages/:id/decide` under the session; handle `agentDecide` and `agentRuleRevoke` on `/ws`; broadcast `agentMessages`, `agentRules` and `activityAdd` on change and add both lists to the `/ws` snapshot; feed host transitions to the messenger (design D2, D5, D10, D11). Verify `pnpm --filter server typecheck` passes.
+- [ ] 6.2 Boot smoke test: start the hub with an isolated config and `dataDir` (no `local` machine, or one isolated as the server standards say), wait for its «escuchando» log line, call `GET /api/agents` with no token (401) and with an unknown one (401), stop it. Note the result under this task.
+- [ ] 6.3 Audit the payloads: list every producer and consumer of the new and changed types of `shared/types.ts` (`ServerMessage`, `ClientMessage`, `ActivityEvent`, `PushPayload`, the `Agent*` types) with `git grep`, including `web/public/sw.js`, and confirm each was updated or needs nothing; note the list under this task.
+- [ ] 6.4 Commit the group with `/ka:commit` once `pnpm --filter server test` and `pnpm --filter server typecheck` pass.
+
+## 7. The kit command and hooks
+
+- [ ] 7.1 Add `host-kit/twb-agent.sh` to the host-kit layer's `paths` and its test script to the layer's test command in `.claude/ka.json`, and run `ka sync`; verify `.claude/rules/ka-mandatory-steps.md` lists `scripts/test-agent.sh`.
+- [ ] 7.2 Write `scripts/test-agent.sh` (Linux and macOS, as `scripts/test-window-title.sh`): a fake hub with `node` on a loopback port that records requests and answers like the hub, a fake `HOME` with `notify.env` and `agent-token`, `TMUX_PANE` set and no real tmux. Cases: `list` prints the agents; `send` and `reply` post the text from stdin unchanged (accents, quotes, `$(…)`, a trailing newline) with the bearer token and print the id; `status` prints the state; an error answer prints its Spanish message on stderr and exits 1; no `agent-token` or no `notify.env` exits 1 with a message; outside tmux it refuses; `help` prints the guide. Verify it fails for the missing script.
+- [ ] 7.3 Implement `host-kit/twb-agent.sh` (design D12), executable in git and in the `chmod +x` line of `host-kit/install.sh`; verify `scripts/test-agent.sh` passes, and see each case fail when its clause is broken.
+- [ ] 7.4 Add cases to `scripts/test-window-title.sh` for `context` (the sentence with the path of `twb-agent.sh help` only when `agent-token` exists) and for `tool pre` (allowed: `list`, `help`, `status 42`, `send dev-box:%3` and `reply 42` with a quoted here-document; refused: a chained `;`, `&&` or a pipe, an unquoted delimiter, the delimiter line before the end followed by more lines, another path, another subcommand). Verify they fail, implement `cmd_context`'s sentence and `allow_agent` in `host-kit/tmux-window-title.sh` (design D13), and verify `scripts/test-window-title.sh` passes.
+- [ ] 7.5 Commit the group with `/ka:commit` once the host-kit test command passes.
+
+## 8. The panel
+
+- [ ] 8.1 Write the failing test in `server/src/settings-sections.test.ts`: the section `agents` «Mensajes entre agentes» follows «Automatizaciones» in the second block, and its row value is the number of rules (none, one, several). Add it to `SETTINGS_BLOCKS` and `sectionValue` of `shared/settings-sections.ts`; verify `pnpm --filter server test` passes and the test fails when broken.
+- [ ] 8.2 Add the `agentMessages` and `agentRules` signals to `web/src/state.ts` and their `case`s to `web/src/ws.ts`; the message cards at the top of «Pendientes» in `web/src/components/Tree.tsx` (sender and receiver with machine, space and window, the text cut with «Ver todo», «Aceptar», «Rechazar», «Permitir siempre», sent with `hub.send`), with their styles in `web/src/styles.css`; the count and 📨 in `web/src/attention.ts`; `AgentRules.tsx` in the `SettingsSection` switch with `SECTION_ICONS`, listing the rules with «Revocar» and saying when there is none; the `message` kind in `web/src/components/Activity.tsx` (design D10, D14). Verify `pnpm --filter web typecheck` passes.
+- [ ] 8.3 In `web/public/sw.js`, handle `agent:accept` and `agent:reject`: post `{ decision }` to `/api/agent-messages/<id>/decide` and open the panel on failure; a tap on the body opens `#/` (design D11).
+- [ ] 8.4 Check by hand in a browser against an isolated hub (its own `TMUX_TMPDIR`, a tmux with `-f /dev/null`, every call with `-S <socket>`, a `local` machine with two panes running a fake `claude` that draws an input box), wide and phone-sized: a message sent with `twb-agent.sh` shows in «Pendientes» on two tabs; «Aceptar» delivers it with its header once the receiver is free; «Rechazar» leaves the sender's notice; «Permitir siempre» lets the reply through and the rule shows in «Ajustes › Mensajes entre agentes», where «Revocar» removes it; «Actividad» shows each outcome; the notification buttons through a subscribed browser. Note the result under this task.
+- [ ] 8.5 Commit the group with `/ka:commit` once `pnpm --filter server test`, `pnpm --filter server typecheck` and `pnpm --filter web typecheck` pass.
+
+## 9. Run tests, typecheck and lint
+<!-- ka-step: 4 -->
+
+- [ ] 9.1 Run `pnpm --filter server test`, `pnpm --filter server typecheck`, `pnpm --filter web typecheck` and the host-kit test command; verify they pass.
+- [ ] 9.2 Run `ka features-check`, `ka docs-check` and `pnpm boundaries`; verify they pass, and report any that `ka scope` says does not apply.
+
+## 10. Documentation and changelog
+<!-- ka-step: 5 -->
+
+- [ ] 10.1 Run `/ka:update-docs`: the new API and its token scope, the stores and the delivery rules in `docs/dev-standards/server-standards.md`; the new kit file, script, hook sentence and `allow_agent` in `docs/dev-standards/host-kit-standards.md`; the README («Qué hace», «Seguridad» with the agent API, «Qué toca el kit»).
+- [ ] 10.2 Add the changelog entry with `/ka:changelog` (a new API, a new data file and a flow visible to the owner), referring to Issue #210.
+- [ ] 10.3 Commit the group with `/ka:commit` once `ka docs-check` passes.
+
+## 11. Review loop
+<!-- ka-step: 6 -->
+
+- [ ] 11.1 Run `/opsx:verify` and fix what it reports through the artifacts.
+- [ ] 11.2 Run `/ka:adversarial-review agent-messaging`: it applies because the change has a spec delta. Record it with `ka review-rounds record <file> --source pre-pr`, triage its suggestions with `ka-evaluator` and `ka review-rounds triage`, ask its QUESTION findings, and fix its blockers and the suggestions routed to `fix` through the artifacts, `/opsx:apply`, `/opsx:verify` and `/ka:commit`.
+- [ ] 11.3 Open the pull request with `/ka:commit --pr`.
+- [ ] 11.4 Run `/ka:review-pr` in rounds as the bounded review loop says, triaging each round's suggestions, until `ka review-rounds gate` passes and the suggestions routed to `follow-up` have been offered.
+
+## 12. Feature catalogue
+<!-- ka-step: 7 -->
+
+- [ ] 12.1 Run `/ka:update-features agent-messaging`: the sections of the requirements of `agent-messaging`, and those of the modified requirements of `settings-screen` and `push-notifications`.
+- [ ] 12.2 Run `ka features-check --strict`; verify the exit code is 0.
+- [ ] 12.3 Commit it with `/ka:commit`.
+
+## 13. E2E pipeline
+<!-- ka-step: 8 -->
+
+- [ ] 13.1 The project has no E2E suite; this step does not apply.
+
+## 14. Human review
+<!-- ka-step: 9 -->
+
+- [ ] 14.1 Run the before-human-review action `Deploy the branch on the hub` (`ka scope` says whether it applies).
+- [ ] 14.2 Ask the owner, with `AskUserQuestion`, who reviews the pull request, naming any before-human-review action that failed; wait for the approval or record that the owner takes it as good.
+
+## 15. features-check before the archive
+<!-- ka-step: 10 -->
+
+- [ ] 15.1 Run `ka features-check --strict` as the last task before `/opsx:archive`; verify the exit code is 0.
+
+## Workflow follow-up
+
+- Archive with `/opsx:archive`, run `ka pr-check --archived` and commit the archive moves with `/ka:commit`.
+- Check the pull request's head matches `git rev-parse HEAD`, merge with `gh pr merge <n> --squash --delete-branch --match-head-commit <sha>`, and check it shows merged.
+- Run `/ka:harness-feedback`, then the after-merge action «Restore the hub after a branch trial», then offer the comment on Issue #210 and the worktree removal.

@@ -50,3 +50,50 @@ export function findInputBox(rows: string[]): InputBox | null {
   }
   return null;
 }
+
+const ESCAPE = /\x1b(?:\[([0-9;:?]*)([A-Za-z])|\][^\x07\x1b]*(?:\x07|\x1b\\)|.)/g;
+
+/** Whether an SGR's parameters leave the text faint, from `faint` before it. Colour arguments (38;5;n, 38;2;r;g;b) are skipped, so their numbers are never read as codes. */
+function faintAfter(params: string, faint: boolean): boolean {
+  const codes = params.split(';').map((p) => Number(p.split(':')[0]) || 0);
+  for (let i = 0; i < codes.length; i++) {
+    const c = codes[i];
+    if (c === 38 || c === 48 || c === 58) i += codes[i + 1] === 5 ? 2 : codes[i + 1] === 2 ? 4 : 0;
+    else if (c === 2) faint = true;
+    else if (c === 0 || c === 22) faint = false;
+  }
+  return faint;
+}
+
+/** A row of `capture-pane -e` as plain text, its faint cells blank. Faintness carries over from row to row, as on the terminal. */
+function plainRows(screen: string): string[] {
+  let faint = false;
+  return screen.split('\n').map((line) => {
+    let out = '';
+    let last = 0;
+    for (const m of line.matchAll(ESCAPE)) {
+      const text = line.slice(last, m.index);
+      out += faint ? ' '.repeat([...text].length) : text;
+      last = m.index + m[0].length;
+      if (m[2] === 'm') faint = faintAfter(m[1] ?? '', faint);
+    }
+    const rest = line.slice(last);
+    return out + (faint ? ' '.repeat([...rest].length) : rest);
+  });
+}
+
+/**
+ * Whether Claude Code's input box on a screen read with `capture-pane -p -e -J` holds nothing: no
+ * typed text, no attachment, only its faint placeholder at most. No box found (a shell, a
+ * permission, a box drawn some other way) is not empty: the hub types nothing it cannot see room for.
+ */
+export function boxIsEmpty(screen: string): boolean {
+  const rows = plainRows(screen);
+  const box = findInputBox(rows);
+  if (!box) return false;
+  // Only the box's first row can start with ❯ (or │ >): findInputBox takes no other.
+  return rows.slice(box.top, box.top + box.height).every((row) => {
+    const text = row.trimEnd().startsWith('│') ? row.trimEnd().replace(/^│( >)?/, '').replace(/│$/, '') : row.replace(/^❯/, '');
+    return text.trim() === '';
+  });
+}

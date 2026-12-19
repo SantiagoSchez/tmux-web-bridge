@@ -1,5 +1,5 @@
 import { useState } from 'preact/hooks';
-import type { ActivityAccount, ActivityEvent, UsageLimit } from '../../../shared/types';
+import type { ActivityAccount, ActivityEvent, ActivityMessage, UsageLimit } from '../../../shared/types';
 import { openWindow } from '../router';
 import { activity, findWindow, multiHost, sheet } from '../state';
 import { ago, clock, duration } from '../time';
@@ -8,7 +8,7 @@ import { Sheet } from './Sheet';
 // «Actividad»: what happened on every machine in the last days, newest first. A row
 // whose window is still open opens it.
 
-const ICON: Record<ActivityEvent['kind'], string> = { question: '🙋', attention: '💬', done: '✅', launch: '▶', skipped: '⏭', error: '⚠', account: '🔄' };
+const ICON: Record<ActivityEvent['kind'], string> = { question: '🙋', attention: '💬', done: '✅', launch: '▶', skipped: '⏭', error: '⚠', account: '🔄', message: '📨' };
 const LIMIT: Record<UsageLimit, string> = { fiveHour: 'límite de 5 h', sevenDay: 'límite semanal' };
 const SOURCE: Record<NonNullable<ActivityEvent['source']>, string> = { trello: 'desde Trello', extension: 'desde la extensión de twb', automation: 'por una automatización', scheduled: 'por un mensaje programado', panel: 'desde el panel', board: 'desde el tablero de tareas' };
 
@@ -37,7 +37,18 @@ function what(e: ActivityEvent): string {
       return `${e.source === 'scheduled' ? 'Mensaje programado fallido' : 'Automatización fallida'}${e.text ? `: ${e.text}` : ''}`;
     case 'account':
       return e.account ? accountText(e.account) : 'Cambio automático de cuenta';
+    case 'message':
+      return e.message ? messageText(e.message) : 'Mensaje de otro agente';
   }
+}
+
+const OUTCOME: Record<ActivityMessage['outcome'], string> = { delivered: 'entregado', rejected: 'rechazado', expired: 'caducado sin entregar', failed: 'sin entregar: el destino ya no estaba' };
+
+/** An agent's message that reached its end: who sent it and what became of it. */
+function messageText(m: ActivityMessage): string {
+  const from = `«${m.from.windowName}» [${m.from.space}]${multiHost.value ? ` de ${m.from.hostName}` : ''}`;
+  const by = m.outcome === 'delivered' && m.by === 'rule' ? ' (permitido siempre)' : '';
+  return `Mensaje de ${from} ${OUTCOME[m.outcome]}${by}`;
 }
 
 /** What the automatic account switch did: switched, found no account with margin, or failed. */
@@ -73,7 +84,7 @@ export function ActivitySheet() {
 function ActivityList({ close }: { close: () => void }) {
   const [filter, setFilter] = useState<Filter>('all');
   const now = clock.value;
-  const list = activity.value.filter((e) => filter === 'all' || (filter === 'tasks' ? ['launch', 'skipped', 'error'].includes(e.kind) : ['question', 'attention', 'done'].includes(e.kind)));
+  const list = activity.value.filter((e) => filter === 'all' || (filter === 'tasks' ? ['launch', 'skipped', 'error'].includes(e.kind) : ['question', 'attention', 'done', 'message'].includes(e.kind)));
   const groups: { label: string; events: ActivityEvent[] }[] = [];
   for (const e of list.slice(0, 300)) {
     const label = dayLabel(e.at, now);
