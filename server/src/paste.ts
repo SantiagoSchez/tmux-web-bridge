@@ -1,5 +1,6 @@
 import { randomBytes } from 'node:crypto';
-import { boxHoldsAttachment, clearKeys, dictationSubmits, takesCleanText } from '../../shared/dictation.js';
+import { boxHoldsAttachment, clearKeys } from '../../shared/agent-claude.js';
+import { dictationSubmits, takesCleanText } from '../../shared/dictation.js';
 import type { TmuxExec } from './exec.js';
 import type { HostMonitor } from './host.js';
 

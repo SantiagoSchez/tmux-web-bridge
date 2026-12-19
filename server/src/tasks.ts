@@ -1,6 +1,7 @@
 import { DEFAULT_COMMAND } from '../../shared/folders.js';
 import type { BranchList, ExtHostTargets, ExtLaunchRequest, ExtLaunchResult, WorkItemKind } from '../../shared/types.js';
 import { branchNameProblem, worktreeNameProblem } from '../../shared/worktree.js';
+import { shellWord } from '../../shared/shell.js';
 import { folderPath, folderWindow, listProjects, openSpace, projectCommand, type MachineFolders } from './actions.js';
 import type { HostMonitor } from './host.js';
 import { branchesScript, parseBranches, parsePrepare, prepareScript, type Prepared } from './worktree-base.js';
@@ -88,22 +89,6 @@ export function doneInstruction(): string {
 export function withInstructions(prompt: string, item: TaskItem | undefined, kit: string | undefined): string {
   if (!item) return prompt;
   return [renameInstruction(item), kitAtLeast(kit, TASK_DONE_KIT) ? doneInstruction() : '', prompt].filter(Boolean).join('\n\n');
-}
-
-/**
- * One word for the shell (zsh or bash) with the text as is: single quotes, or $'…' when
- * it has new lines or other control characters, which single quotes would send as keys.
- */
-export function shellWord(text: string): string {
-  if (!/[\x00-\x1f\x7f]/.test(text)) return `'${text.replace(/'/g, `'\\''`)}'`;
-  const esc = text.replace(/[\\'\x00-\x1f\x7f]/g, (c) => {
-    if (c === '\\' || c === "'") return `\\${c}`;
-    if (c === '\n') return '\\n';
-    if (c === '\t') return '\\t';
-    if (c === '\r') return '\\r';
-    return `\\x${c.charCodeAt(0).toString(16).padStart(2, '0')}`;
-  });
-  return `$'${esc}'`;
 }
 
 /**

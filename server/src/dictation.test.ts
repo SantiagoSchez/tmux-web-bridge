@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { Downsampler, boxHoldsAttachment, clearKeys, dictationKeyStep, dictationSubmits, takesCleanText } from '../../shared/dictation.js';
+import { Downsampler, dictationKeyStep, dictationSubmits, takesCleanText } from '../../shared/dictation.js';
 import type { PaneState } from '../../shared/types.js';
 import { modelLabel, screenWords } from './dictation.js';
 
@@ -42,8 +42,8 @@ test('a press of the shortcut sends a recording already going, and does nothing 
   }
 });
 
-/** A pane as the hub sees it: its kit state, its command (`claude` for Claude Code), and whether it is in copy mode. */
-const pane = (state: PaneState | null, command = 'claude', inMode = false) => ({ state, command, inMode });
+/** A pane as the hub sees it: its kit state, the agent its process is (`zsh` runs none), and whether it is in copy mode. */
+const pane = (state: PaneState | null, command = 'claude', inMode = false) => ({ state, agent: command === 'claude' ? ('claude' as const) : null, inMode });
 
 test('with «Enviar al terminar» on, a dictation is sent with Enter to Claude Code waiting or finished', () => {
   for (const state of ['claude', 'done'] as const) assert.equal(dictationSubmits(true, pane(state), 'revisa los tests'), true, state);
@@ -102,39 +102,4 @@ test('the cleaned text replaces nothing in a question, a permission, copy mode, 
   assert.equal(takesCleanText(pane('claude', 'claude', true)), false);
   assert.equal(takesCleanText(pane('claude', 'zsh')), false);
   assert.equal(takesCleanText(null), false);
-});
-
-/** How many Ctrl+U and Backspace pairs clearKeys sends, after checking it sends nothing else, in that order. */
-function pairs(keys: string[]): number {
-  keys.forEach((k, i) => assert.equal(k, i % 2 ? 'BSpace' : 'C-u'));
-  assert.equal(keys.length % 2, 0);
-  return keys.length / 2;
-}
-
-test('the box is emptied line by line: one more Ctrl+U and Backspace per line the dictation takes, and 50 for what was there before', () => {
-  assert.equal(pairs(clearKeys('', 80)), 50);
-  assert.equal(pairs(clearKeys('x'.repeat(760), 80)), 60);
-  assert.ok(pairs(clearKeys('x'.repeat(760), 40)) > pairs(clearKeys('x'.repeat(760), 80)));
-  assert.equal(pairs(clearKeys('uno\ndos\ntres', 80)), 53);
-});
-
-test('emptying the box never sends more than 400 pairs, however long the dictation or narrow the pane', () => {
-  assert.equal(pairs(clearKeys('x'.repeat(100_000), 20)), 400);
-  assert.equal(pairs(clearKeys('x'.repeat(100), 0)), 60);
-});
-
-/** A line of the rules Claude Code draws above and below its input box. */
-const RULE = '─'.repeat(40);
-
-test('an attachment counts only inside Claude Code\'s input box, between the last two rules of the screen', () => {
-  assert.equal(boxHoldsAttachment([RULE, '❯ antes [Pasted text #1 +30 lines] despues', RULE, '  🧠 Opus 5.5 | 12%'].join('\n')), true);
-  assert.equal(boxHoldsAttachment(['● Revisado', RULE, '❯ uno', '  dos [Image #3]', RULE, ''].join('\n')), true);
-  assert.equal(boxHoldsAttachment(['❯ mira esto [Image #1]', '● Ya lo veo', RULE, '❯ revisa los tests ', RULE].join('\n')), false);
-  assert.equal(boxHoldsAttachment([RULE, '❯ revisa el PR #12 y el Issue #3 ', RULE].join('\n')), false);
-});
-
-test('without a box on the screen, an attachment anywhere on it counts', () => {
-  assert.equal(boxHoldsAttachment('[Image #1] eh pues revisa los tests '), true);
-  assert.equal(boxHoldsAttachment(['[Pasted text #2 +5 lines]', RULE, '❯ hola'].join('\n')), true);
-  assert.equal(boxHoldsAttachment('eh pues revisa los tests '), false);
 });

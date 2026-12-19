@@ -19,8 +19,8 @@ import {
   AGENT_WAITING_MAX,
   AGENT_WAIT_MS,
 } from '../../shared/agent-messages.js';
-import { boxIsEmpty } from '../../shared/claude-box.js';
-import { runsClaudeCode } from '../../shared/panes.js';
+import { boxIsEmpty } from '../../shared/agent-claude.js';
+import { agentOf } from '../../shared/agents.js';
 import type {
   ActivityEvent,
   AgentDecision,
@@ -117,7 +117,7 @@ export class AgentMessenger {
       for (const session of snap.sessions)
         for (const window of session.windows)
           for (const pane of window.panes) {
-            if (!runsClaudeCode(pane) || (h.id === host && pane.id === from)) continue;
+            if (agentOf(pane) === null || (h.id === host && pane.id === from)) continue;
             agents.push({ address: agentAddress(h.id, pane.id), host: h.id, hostName: h.name, space: session.name, windowName: window.name, pane: pane.id, state: pane.state });
           }
     }
@@ -145,7 +145,7 @@ export class AgentMessenger {
     const back = this.deps.hosts.get(original.from.host);
     const snap = back?.snapshot;
     const ctx = snap?.status === 'ok' && !changedServer(original.from, snap.serverPid) ? back!.findPane(original.from.pane) : null;
-    if (!ctx || !runsClaudeCode(ctx.pane)) throw new AgentError('El panel que envió el mensaje ya no está', 404);
+    if (!ctx || agentOf(ctx.pane) === null) throw new AgentError('El panel que envió el mensaje ya no está', 404);
     return this.take(from, this.receiver(original.from.host, original.from.pane), text, id);
   }
 
@@ -199,7 +199,7 @@ export class AgentMessenger {
     if (!h || h.snapshot.status !== 'ok') throw new AgentError('El hub no ve ahora esta máquina: prueba en un momento', 409);
     const ctx = h.findPane(from);
     if (!ctx) throw new AgentError(`No existe el panel ${from} en esta máquina`, 400);
-    if (!runsClaudeCode(ctx.pane)) throw new AgentError(`El panel ${from} no ejecuta Claude Code`, 400);
+    if (agentOf(ctx.pane) === null) throw new AgentError(`El panel ${from} no ejecuta Claude Code`, 400);
     return this.ref(h, from);
   }
 
@@ -209,7 +209,7 @@ export class AgentMessenger {
     if (h.snapshot.status !== 'ok') throw new AgentError(`La máquina ${host} no está conectada`, 404);
     const ctx = h.findPane(pane);
     if (!ctx) throw new AgentError(`No existe el panel ${agentAddress(host, pane)}`, 404);
-    if (!runsClaudeCode(ctx.pane)) throw new AgentError(`${agentAddress(host, pane)} no ejecuta Claude Code`, 409);
+    if (agentOf(ctx.pane) === null) throw new AgentError(`${agentAddress(host, pane)} no ejecuta Claude Code`, 409);
     return this.ref(h, pane);
   }
 
@@ -303,7 +303,7 @@ export class AgentMessenger {
     if (snap.status !== 'ok') return 'wait';
     if (changedServer(ref, snap.serverPid)) return 'gone';
     const ctx = host.findPane(ref.pane);
-    if (!ctx || !runsClaudeCode(ctx.pane)) return 'gone';
+    if (!ctx || agentOf(ctx.pane) === null) return 'gone';
     if (!ctx.pane.state || !FREE.has(ctx.pane.state) || ctx.pane.inMode) return 'wait';
     const screen = await host.exec.run(['capture-pane', '-p', '-e', '-J', '-t', ref.pane]).catch(() => null);
     return screen !== null && boxIsEmpty(screen) ? { host } : 'wait';

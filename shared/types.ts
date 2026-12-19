@@ -1,6 +1,7 @@
 // Types shared by the hub (server/) and the web app (web/). Type-only: both sides
 // import them with `import type`, so nothing here exists at runtime.
 
+import type { AgentId } from './agents.js';
 import type { DictationButton } from './dictation.js';
 import type { KeybarButton } from './keybar.js';
 import type { MuteHours } from './mute.js';
@@ -14,6 +15,10 @@ export interface PaneInfo {
   index: number;
   active: boolean;
   command: string;
+  /** The agent whose process runs in it (from its command), or null: see agentOf in shared/agents.ts. */
+  agent: AgentId | null;
+  /** The agent the kit marks it with (@agent, from the agent's hooks), while it holds an agent's state: see markedAgentOf. */
+  agentMark?: AgentId;
   /** Its folder: the one Claude Code works in when it runs there (@claude_cwd, from host-kit/tmux-window-title.sh), else tmux's pane_current_path. */
   path: string;
   title: string;
@@ -28,8 +33,8 @@ export interface PaneInfo {
   inMode: boolean;
   /** Email of the Claude account of the Claude Code in it (@claude_account, from its statusline). */
   account?: string;
-  /** Session id of the Claude Code in it (@claude_session, from host-kit/tmux-window-title.sh), to resume it. */
-  claudeSession?: string;
+  /** Session id of the agent in it (@agent_session, from host-kit/tmux-window-title.sh), to resume it. */
+  agentSession?: string;
   /** The git worktree or branch of its folder, when it is in a repo (read by the hub every few seconds). */
   git?: PaneGit;
   /** The active OpenSpec changes of its repository, when it runs the ka harness (read with `git`); missing when there is none. */

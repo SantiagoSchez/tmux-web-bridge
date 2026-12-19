@@ -1665,7 +1665,7 @@ app.get('/api/claude-image', async (req, reply) => {
   const ctx = host.findPane(q.pane!);
   if (!ctx) return reply.code(404).send({ error: 'El panel ya no existe' });
   const n = Number(q.n);
-  const session = ctx.pane.claudeSession;
+  const session = ctx.pane.agentSession;
   const notFound = () => reply.code(404).send({ error: `No encuentro la imagen ${n}` });
   if (!session || !isImageRef(session, n)) return notFound();
   try {

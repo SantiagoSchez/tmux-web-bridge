@@ -21,7 +21,7 @@ interface FakePane {
   id: string;
   command?: string;
   state?: PaneState | null;
-  claudeSession?: string;
+  agentSession?: string;
   inMode?: boolean;
   screen?: string;
 }
@@ -59,7 +59,7 @@ class FakeMachine {
       windows: Object.entries(windows).map(([wname, panes]) => ({
         id: `@${++w}`,
         name: wname,
-        panes: panes.map((p) => ({ id: p.id, command: p.command ?? 'claude', state: p.state === undefined ? 'claude' : p.state, claudeSession: p.claudeSession, inMode: p.inMode ?? false })),
+        panes: panes.map((p) => ({ id: p.id, command: p.command ?? 'claude', agent: (p.command ?? 'claude') === 'claude' ? 'claude' : null, state: p.state === undefined ? 'claude' : p.state, agentSession: p.agentSession, inMode: p.inMode ?? false })),
       })),
     }));
     return { id: this.id, name: this.name, status: this.status, sessions, serverPid: this.serverPid } as unknown as HostInfo;
@@ -173,8 +173,8 @@ test('the list holds the Claude Code panes of the connected machines but the cal
 }));
 
 test("a shell that kept the kit's Claude Code session is no agent: not listed, not a receiver, not a sender", world(async (w) => {
-  w.mac.pane('%5').claudeSession = 'abc'; // Claude Code exited; the kit's mark stays
-  w.devBox.pane('%4').claudeSession = 'abc';
+  w.mac.pane('%5').agentSession = 'abc'; // Claude Code exited; the kit's mark stays
+  w.devBox.pane('%4').agentSession = 'abc';
   assert.ok(!w.messenger.list('dev-box', '%3').agents.some((a) => a.pane === '%5'));
   refuses(() => w.messenger.send('dev-box', { from: '%3', to: 'mac:%5', text: 'x' }), 409, /no ejecuta Claude Code/);
   refuses(() => w.messenger.send('dev-box', { from: '%4', to: 'mac:%2', text: 'x' }), 400, /no ejecuta Claude Code/);
@@ -337,7 +337,7 @@ test('a stored text that holds a control character is pasted without it', world(
 test("a receiver whose Claude Code exited gets nothing typed, whatever the kit's marks and its screen say", world(async (w) => {
   w.messenger.send('dev-box', { from: '%3', to: 'mac:%2', text: 'hola' });
   w.messenger.decide(1, 'accept');
-  Object.assign(w.mac.pane('%2'), { command: 'zsh', claudeSession: 'abc', state: 'done', screen: EMPTY_BOX });
+  Object.assign(w.mac.pane('%2'), { command: 'zsh', agentSession: 'abc', state: 'done', screen: EMPTY_BOX });
   await w.messenger.check();
   assert.deepEqual(typed(w, 'mac'), []);
   assert.equal(w.messages.get(1)!.status, 'failed');

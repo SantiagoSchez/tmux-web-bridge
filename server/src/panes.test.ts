@@ -1,12 +1,12 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { paneAt, runsClaudeCode, terminalActions, windowFits, windowSize } from '../../shared/panes.js';
+import { paneAt, resumeCommand, terminalActions, windowFits, windowSize } from '../../shared/panes.js';
 import type { PaneInfo, WindowInfo } from '../../shared/types.js';
 
 /** A window of panes at [left, top, width, height]; the first one is the active one. */
 function win(rects: [number, number, number, number][], zoomed = false): WindowInfo {
   const panes = rects.map(([left, top, width, height], i): PaneInfo => ({
-    id: `%${i}`, index: i, active: i === 0, command: 'zsh', path: `/p${i}`, title: '', icon: '', state: null,
+    id: `%${i}`, index: i, active: i === 0, command: 'zsh', agent: null, path: `/p${i}`, title: '', icon: '', state: null,
     width, height, left, top, dead: false, inMode: false,
   }));
   return { id: '@1', index: 0, name: 'w', active: true, icon: '', state: null, pinned: false, autoName: false, bell: false, activity: false, zoomed, panes };
@@ -67,24 +67,14 @@ test('a window smaller than the terminal sits at its top left corner', () => {
   assert.equal(id(w, 35, 15), undefined);
 });
 
-test('a pane runs Claude Code when the hub reports its command as claude', () => {
-  const pane = (command: string, state: PaneInfo['state'] = null) => ({ command, state });
-  assert.equal(runsClaudeCode(pane('claude')), true);
-  assert.equal(runsClaudeCode(pane('claude', 'busy')), true);
-  assert.equal(runsClaudeCode(pane('zsh')), false);
-  assert.equal(runsClaudeCode(pane('ssh', 'ssh')), false);
-  // A shell left with the kit's mark of a Claude Code that exited.
-  assert.equal(runsClaudeCode(pane('zsh', 'done')), false);
-});
-
-test('the floating 📎 and 🎤 at the end of a pane: the 📎 only on Claude Code', () => {
-  const at = (command: string) => terminalActions({ host: 'a', pane: { id: '%1', command }, scrolledBack: false, dictating: null });
+test('the floating 📎 and 🎤 at the end of a pane: the 📎 only on an agent that takes files', () => {
+  const at = (agent: 'claude' | null) => terminalActions({ host: 'a', pane: { id: '%1', agent }, scrolledBack: false, dictating: null });
   assert.deepEqual(at('claude'), { attach: true, beside: false });
-  assert.deepEqual(at('zsh'), { attach: false, beside: false });
+  assert.deepEqual(at(null), { attach: false, beside: false });
 });
 
 test('scrolled back, the page buttons take the corner unless the pane is dictating', () => {
-  const pane = { id: '%1', command: 'claude' };
+  const pane = { id: '%1', agent: 'claude' as const };
   assert.equal(terminalActions({ host: 'a', pane, scrolledBack: true, dictating: null }), null);
   for (const phase of ['recording', 'sending'] as const) {
     assert.deepEqual(terminalActions({ host: 'a', pane, scrolledBack: true, dictating: { phase, host: 'a', pane: '%1' } }), { attach: false, beside: true });
@@ -92,4 +82,10 @@ test('scrolled back, the page buttons take the corner unless the pane is dictati
   // A dictation of another pane, or of the same pane id on another machine, does not keep it.
   assert.equal(terminalActions({ host: 'a', pane, scrolledBack: true, dictating: { phase: 'recording', host: 'a', pane: '%2' } }), null);
   assert.equal(terminalActions({ host: 'a', pane, scrolledBack: true, dictating: { phase: 'recording', host: 'b', pane: '%1' } }), null);
+});
+
+test('pins the command copied to resume a closed Claude Code: its session, else --continue, in its folder quoted only when needed', () => {
+  assert.equal(resumeCommand({ path: '/home/dev/shop', agentSession: 'abc-123' }), 'cd /home/dev/shop && claude --resume abc-123');
+  assert.equal(resumeCommand({ path: '/home/dev/shop' }), 'cd /home/dev/shop && claude --continue');
+  assert.equal(resumeCommand({ path: "/home/dev/it's here" }), "cd '/home/dev/it'\\''s here' && claude --continue");
 });

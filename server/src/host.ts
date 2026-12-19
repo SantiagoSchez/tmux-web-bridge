@@ -1,4 +1,5 @@
 import { EventEmitter } from 'node:events';
+import { agentById, agentByProcess } from '../../shared/agents.js';
 import { bySpaceOrder } from '../../shared/list-order.js';
 import type { HostInfo, PaneInfo, PaneState, RateLimits, SessionInfo, WindowInfo } from '../../shared/types.js';
 import { PRIO } from '../../shared/window-details.js';
@@ -35,6 +36,8 @@ export const FIELDS = [
   'window_bell_flag', 'window_activity_flag', 'window_zoomed_flag',
   'pane_id', 'pane_index', 'pane_active', 'pane_current_command', 'pane_current_path', 'pane_title',
   '@pane_icon', 'pane_width', 'pane_height', 'pane_left', 'pane_top', 'pane_dead', 'pane_in_mode', '@claude_account', '@claude_session', '@claude_cwd',
+  // The agent the kit marks the pane with, from its hooks (see PaneInfo.agentMark).
+  '@agent',
   // Global options, the same on every row: Claude's usage limits from the statusline,
   // the version of the host-kit (its tmux.conf sets it), and the hub's settings the kit
   // reads: whether the statusline leaves the limits out, and whether the windows get no title.
@@ -54,9 +57,9 @@ const ICON_STATES: Record<string, PaneState> = {
 };
 const STATES = new Set<string>(Object.values(ICON_STATES));
 
-// Claude Code's process title is its version (2.1.301): show it as what it is.
+// An agent's process may set a title of its own (Claude Code's is its version, 2.1.301): show it as what it is.
 function commandName(cmd: string): string {
-  return /^\d+\.\d+\.\d+/.test(cmd) ? 'claude' : cmd;
+  return agentByProcess(cmd)?.processName ?? cmd;
 }
 
 function stateOf(icon: string, explicit = ''): PaneState | null {
@@ -232,6 +235,8 @@ export function parse(output: string): Parsed {
       index: Number(r.pane_index),
       active: r.pane_active === '1',
       command: commandName(r.pane_current_command),
+      agent: agentByProcess(r.pane_current_command)?.id ?? null,
+      agentMark: agentById(r['@agent'])?.id,
       // Claude Code's own folder when the kit publishes it: tmux reports the foreground process
       // group's, which is the launching shell's when that shell has no job control.
       path: r['@claude_cwd'] || r.pane_current_path,
@@ -245,7 +250,7 @@ export function parse(output: string): Parsed {
       dead: r.pane_dead === '1',
       inMode: r.pane_in_mode === '1',
       account: r['@claude_account'] && r['@claude_account'] !== '-' ? r['@claude_account'] : undefined,
-      claudeSession: r['@claude_session'] || undefined,
+      agentSession: r['@claude_session'] || undefined,
     });
   }
   const list = [...sessions.values()];

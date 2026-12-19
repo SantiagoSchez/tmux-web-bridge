@@ -1,5 +1,7 @@
 import type { ComponentChildren } from 'preact';
 import { moveItem, reindexed } from '../../shared/list-order';
+import { markedAgentOf } from '../../shared/agents';
+import { resumeCommand } from '../../shared/panes';
 import { oneWindowNames } from '../../shared/space-names';
 import type { ActionOp, HostInfo, PaneInfo, SessionInfo, WindowInfo } from '../../shared/types';
 import { prefs, setPref } from './prefs';
@@ -141,21 +143,14 @@ export function renameWindow(host: HostInfo, window: WindowInfo): void {
   };
 }
 
-const isClaude = (p: PaneInfo) => p.command === 'claude' || (p.state !== null && p.state !== 'ssh');
-
-/** A path as typed in a shell: quoted only when it needs it. */
-function shellPath(path: string): string {
-  return /^[\w@%+=:,./~-]+$/.test(path) ? path : `'${path.replace(/'/g, `'\\''`)}'`;
-}
-
 /** The Claude Code open in these panes, with how to resume each one once closed. */
 function claudeResumes(panes: { pane: PaneInfo; where: string }[]): ClaudeResume[] {
   return panes
-    .filter(({ pane }) => isClaude(pane))
+    .filter(({ pane }) => markedAgentOf(pane) !== null)
     .map(({ pane, where }) => ({
       label: [`${pane.icon || '🤖'} ${pane.path.split('/').pop() || pane.path}`, where].filter(Boolean).join(' · '),
-      session: pane.claudeSession,
-      command: `cd ${shellPath(pane.path)} && claude ${pane.claudeSession ? `--resume ${pane.claudeSession}` : '--continue'}`,
+      session: pane.agentSession,
+      command: resumeCommand(pane),
     }));
 }
 
@@ -230,7 +225,7 @@ export function killPane(host: HostInfo, window: WindowInfo, pane: PaneInfo): vo
 
 /** Restarts every pane of a window: fresh shell (.zshrc reloaded) and Claude resumed. */
 export function reloadWindow(host: HostInfo, window: WindowInfo): void {
-  const claude = window.panes.filter(isClaude);
+  const claude = window.panes.filter((p) => markedAgentOf(p) !== null);
   const busy = window.panes.filter((p) => p.state === 'busy');
   const many = window.panes.length > 1;
   let message = many

@@ -153,6 +153,7 @@ test('a pane changing state reads the folders again before the 15 s, also when s
     index: 0,
     active: true,
     command: 'claude',
+    agent: 'claude',
     path: '/srv/a',
     title: '',
     icon: '',

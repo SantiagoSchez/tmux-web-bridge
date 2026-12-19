@@ -4,7 +4,7 @@ import type { PaneInfo, SessionInfo, WindowInfo } from '../../shared/types.js';
 import { oneWindowNames } from '../../shared/space-names.js';
 
 function pane(command: string): PaneInfo {
-  return { id: '%1', index: 0, active: true, command, path: '/home/ana/work/shop', title: '', icon: '', state: null, width: 80, height: 24, left: 0, top: 0, dead: false, inMode: false };
+  return { id: '%1', index: 0, active: true, command, agent: null, path: '/home/ana/work/shop', title: '', icon: '', state: null, width: 80, height: 24, left: 0, top: 0, dead: false, inMode: false };
 }
 
 /** The space «shop» with a single window: its name, whether it was set by hand, whether tmux names it, and its pane's command. */

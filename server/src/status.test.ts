@@ -7,7 +7,7 @@ const NOW = 1_700_000_000_000;
 
 function pane(id: string, state: PaneState | null, over: Partial<PaneInfo> = {}): PaneInfo {
   const index = Number(id.slice(1));
-  return { id, index, active: true, command: 'claude', path: '/home/ana/shop', title: '', icon: '', state, width: 80, height: 24, left: 0, top: 0, dead: false, inMode: false, ...over };
+  return { id, index, active: true, command: 'claude', agent: 'claude', path: '/home/ana/shop', title: '', icon: '', state, width: 80, height: 24, left: 0, top: 0, dead: false, inMode: false, ...over };
 }
 
 function win(id: string, name: string, panes: PaneInfo[]): WindowInfo {

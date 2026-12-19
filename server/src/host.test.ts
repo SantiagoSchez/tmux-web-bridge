@@ -6,7 +6,7 @@ import { FIELDS, globalOptionWrites, parse, rollUpStates } from './host.js';
 const ICONS: Record<PaneState, string> = { question: '🙋', attention: '💬', done: '✅', busy: '🔨', claude: '🤖', ssh: '📡' };
 
 function pane(state: PaneState | null): PaneInfo {
-  return { id: '%1', index: 0, active: true, command: 'claude', path: '/', title: '', icon: state ? ICONS[state] : '', state, width: 80, height: 24, left: 0, top: 0, dead: false, inMode: false };
+  return { id: '%1', index: 0, active: true, command: 'claude', agent: 'claude', path: '/', title: '', icon: state ? ICONS[state] : '', state, width: 80, height: 24, left: 0, top: 0, dead: false, inMode: false };
 }
 
 function win(states: (PaneState | null)[], stale: PaneState | null = null): WindowInfo {
@@ -76,6 +76,26 @@ test('a generated window title is not shown as a name pinned by hand', () => {
       ['Login en el móvil', false],
       ['deploy', true],
       ['shop', false],
+    ],
+  );
+});
+
+test("a pane's agent is the one its process is, and the kit's mark is kept apart, an unknown one dropped", () => {
+  const { sessions } = parse(
+    [
+      row({ pane_id: '%1', pane_index: '0', pane_current_command: '2.1.301', '@pane_icon': '🔨', '@agent': 'claude' }),
+      row({ pane_id: '%2', pane_index: '1', pane_current_command: 'zsh', '@pane_icon': '🤖', '@agent': 'claude' }),
+      row({ pane_id: '%3', pane_index: '2', pane_current_command: 'zsh', '@pane_icon': '🤖', '@agent': 'codex' }),
+      row({ pane_id: '%4', pane_index: '3', pane_current_command: 'zsh' }),
+    ].join('\n'),
+  );
+  assert.deepEqual(
+    sessions[0].windows[0].panes.map((p) => [p.id, p.command, p.agent, p.agentMark]),
+    [
+      ['%1', 'claude', 'claude', 'claude'],
+      ['%2', 'zsh', null, 'claude'],
+      ['%3', 'zsh', null, undefined],
+      ['%4', 'zsh', null, undefined],
     ],
   );
 });
