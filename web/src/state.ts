@@ -2,7 +2,7 @@ import { computed, signal } from '@preact/signals';
 import type { ComponentChildren } from 'preact';
 import { PRIO } from '../../shared/window-details';
 import type { SettingsSectionId } from '../../shared/settings-sections';
-import type { AccountsInfo, ActivityEvent, BoardTask, ConnectionInfo, DictationInfo, GitHubRepo, HostInfo, HubSettings, MachinesInfo, MachineStats, PaneInfo, PaneState, ScheduledMessage, Scratchpads, SessionInfo, TaskOrigin, TrelloBoard, UsageSample, WindowInfo } from '../../shared/types';
+import type { AccountsInfo, ActivityEvent, AgentMessage, AgentRule, BoardTask, ConnectionInfo, DictationInfo, GitHubRepo, HostInfo, HubSettings, MachinesInfo, MachineStats, PaneInfo, PaneState, ScheduledMessage, Scratchpads, SessionInfo, TaskOrigin, TrelloBoard, UsageSample, WindowInfo } from '../../shared/types';
 
 export type WsStatus = 'connecting' | 'open' | 'closed';
 
@@ -178,6 +178,11 @@ export const taskLayer = signal<{ kind: 'explorer'; place?: ExplorerPlace; viewi
 
 /** The activity of the last days, newest first (see ActivityEvent). */
 export const activity = signal<ActivityEvent[]>([]);
+
+/** The agents' messages of the last 7 days, waiting ones included (from the hub; see agent-messenger.ts). */
+export const agentMessages = signal<AgentMessage[]>([]);
+/** The rules that let two spaces' agents message each other without asking (from the hub). */
+export const agentRules = signal<AgentRule[] | null>(null);
 
 /** The scheduled messages, pending and the results of the last 7 days (from the hub). */
 export const scheduled = signal<ScheduledMessage[]>([]);

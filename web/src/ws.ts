@@ -1,6 +1,6 @@
 import type { AccountOp, ActionOp, ClientMessage, ServerMessage, ViewInfo } from '../../shared/types';
 import { recheck, signedOut } from './auth';
-import { accountsInfo, activity, applyHostOrder, clientId, connections, dictationInfo, hosts, hubSettings, machinesInfo, machineStats, scheduled, scratchpads, tasks, toast, usageSamples, vapidKey, wsStatus } from './state';
+import { accountsInfo, activity, agentMessages, agentRules, applyHostOrder, clientId, connections, dictationInfo, hosts, hubSettings, machinesInfo, machineStats, scheduled, scratchpads, tasks, toast, usageSamples, vapidKey, wsStatus } from './state';
 import { updateInfo } from './updates';
 
 type Pending = { resolve: (v: unknown) => void; reject: (e: Error) => void };
@@ -184,6 +184,12 @@ class HubSocket {
         break;
       case 'scheduled':
         scheduled.value = msg.list;
+        break;
+      case 'agentMessages':
+        agentMessages.value = msg.list;
+        break;
+      case 'agentRules':
+        agentRules.value = msg.rules;
         break;
       case 'tasks':
         tasks.value = msg.tasks;

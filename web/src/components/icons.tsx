@@ -85,6 +85,13 @@ export const IconBell = () => (
     <path d="M10 21a2 2 0 0 0 4 0" />
   </Svg>
 );
+/** An envelope: the messages between agents. */
+export const IconMessage = () => (
+  <Svg>
+    <rect x="3" y="5" width="18" height="14" rx="2" />
+    <path d="m3.5 6.5 8.5 6.5 8.5-6.5" />
+  </Svg>
+);
 /** The bell crossed out: push notifications are muted. */
 export const IconBellOff = () => (
   <Svg>

@@ -1119,6 +1119,36 @@ body.list-dragging * {
   color: var(--overlay1);
   white-space: nowrap;
 }
+/* A message between agents waiting for the owner: its text whole or cut, and the decision. */
+.agent-card {
+  --state-color: var(--mauve);
+  align-items: flex-start;
+}
+.agent-to {
+  font-size: 13px;
+  color: var(--overlay1);
+}
+.agent-text {
+  margin-top: 8px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: 14px;
+}
+.agent-text.cut {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 5;
+  line-clamp: 5;
+  overflow: hidden;
+}
+.agent-card .agent-more {
+  align-self: flex-start;
+  margin-top: 4px;
+}
+.agent-btns {
+  margin-top: 10px;
+  flex-wrap: wrap;
+}
 /* Scrolled to on arrival: keep the "Pendientes" title in view above it. */
 .pending .cards li {
   scroll-margin-top: 44px;
