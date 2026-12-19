@@ -83,15 +83,19 @@
 ## 9. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
 
-- [ ] 9.1 Run `pnpm --filter server test`, `pnpm --filter server typecheck`, `pnpm --filter web typecheck` and the host-kit test command; verify they pass.
-- [ ] 9.2 Run `ka features-check`, `ka docs-check` and `pnpm boundaries`; verify they pass, and report any that `ka scope` says does not apply.
+- [x] 9.1 Run `pnpm --filter server test`, `pnpm --filter server typecheck`, `pnpm --filter web typecheck` and the host-kit test command; verify they pass.
+  - At f72d05c: server tests 1182 pass, 0 fail; both typechecks exit 0; the six host-kit scripts end «Todo bien».
+- [x] 9.2 Run `ka features-check`, `ka docs-check` and `pnpm boundaries`; verify they pass, and report any that `ka scope` says does not apply.
+  - `ka scope` says all three apply. `ka features-check` passes with 18 pending sections, the new requirements the catalogue step (12) writes; `ka docs-check` finds no dead reference; `pnpm boundaries` finds no violation, with dependency-cruiser's warning that it does not support the lockfile's TypeScript 7.0, which this branch does not change.
 
 ## 10. Documentation and changelog
 <!-- ka-step: 5 -->
 
-- [ ] 10.1 Run `/ka:update-docs`: the new API and its token scope, the stores and the delivery rules in `docs/dev-standards/server-standards.md`; the new kit file, script, hook sentence and `allow_agent` in `docs/dev-standards/host-kit-standards.md`; the README («Qué hace», «Seguridad» with the agent API, «Qué toca el kit»).
-- [ ] 10.2 Add the changelog entry with `/ka:changelog` (a new API, a new data file and a flow visible to the owner), referring to Issue #210.
-- [ ] 10.3 Commit the group with `/ka:commit` once `ka docs-check` passes.
+- [x] 10.1 Run `/ka:update-docs`: the new API and its token scope, the stores and the delivery rules in `docs/dev-standards/server-standards.md`; the new kit file, script, hook sentence and `allow_agent` in `docs/dev-standards/host-kit-standards.md`; the README («Qué hace», «Seguridad» with the agent API, «Qué toca el kit»).
+  - `server-standards.md`: «Structure» (the data file), «Conventions» (the agent token in the authentication bullet; the reply command only on a machine with a token; a new bullet on the messages: pure rules, delivery on an empty box, at most once, the decision outside `/api/agents/`), «Common workflows» (a token per machine). `host-kit-standards.md`: what the kit touches, quoting and secrets, the commands Claude runs, `allow_agent`'s line-by-line check, the cases of `test-window-title.sh` and `test-agent.sh`. README: «Qué hace», «Qué toca el kit», «Seguridad» and a new «API de mensajes entre agentes». `web-standards.md` needed nothing: the section followed its «A new Settings section» recipe.
+- [x] 10.2 Add the changelog entry with `/ka:changelog` (a new API, a new data file and a flow visible to the owner), referring to Issue #210.
+  - Two entries, both `added` with Issue 210: the messages as the owner sees them (`web`) and the kit's `twb-agent.sh` with the per-machine token (`host-kit`).
+- [x] 10.3 Commit the group with `/ka:commit` once `ka docs-check` passes.
 
 ## 11. Review loop
 <!-- ka-step: 6 -->

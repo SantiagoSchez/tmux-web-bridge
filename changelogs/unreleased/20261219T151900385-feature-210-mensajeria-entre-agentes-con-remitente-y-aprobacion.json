@@ -1,0 +1,7 @@
+{
+  "type": "added",
+  "scope": "web",
+  "description": "Añadidos los mensajes entre agentes: un Claude Code puede escribir a otro de la misma máquina o de otra a través del servidor central, y el que lo recibe sabe quién se lo manda (ventana, espacio y máquina) y cómo responderle. Cada mensaje espera en «Pendientes», con una notificación push con «Aceptar» y «Rechazar», a que decidas; con «Permitir siempre», los de esos dos espacios pasan sin preguntar, en los dos sentidos, hasta que revoques la regla en «Ajustes › Mensajes entre agentes». Se entrega cuando el que lo recibe está esperando con su caja de entrada vacía, y si lo rechazas, caduca a las 24 horas o el destino se cierra, el que lo envió recibe un aviso. «Actividad» recoge en qué quedó cada uno",
+  "issue": "210",
+  "breaking": false
+}
