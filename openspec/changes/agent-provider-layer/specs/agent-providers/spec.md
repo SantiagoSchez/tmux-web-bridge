@@ -121,13 +121,14 @@ The host kit SHALL publish the session id, the working folder and the account of
 
 ### Requirement: Updating the kit keeps the agents that are running
 
-When this kit loads on a machine whose panes were marked by the previous kit, it SHALL move each pane's `@claude_session` and `@claude_cwd` to `@agent_session` and `@agent_cwd`, mark it with Claude Code, and turn the former `claude` state of its state files and window marks into `idle`, so a Claude Code that kept running through the update keeps its resume session, its folder and its 🤖.
+When this kit loads on a machine the previous kit marked, it SHALL move the `@claude_` options of the panes and of the server to their `@agent_` names (`@claude_limits_in_status` is dropped: the hub writes its own), mark each moved pane with Claude Code, and turn the former `claude` state into `idle`, so a Claude Code running through the update keeps its session, folder, account, limits and 🤖.
 
 #### Scenario: Claude Code runs through the update
 
 - **GIVEN** pane `%3` of `dev-box` runs Claude Code with session `abc-123` in the worktree `fix-login`, marked by the previous kit, waiting with 🤖
 - **WHEN** the owner updates `dev-box`'s kit from the panel
-- **THEN** pane `%3` shows 🤖 in state `idle`, its folder is still the worktree `fix-login`, and closing it from the panel copies `claude --resume abc-123`
+- **THEN** pane `%3` shows 🤖 in state `idle`, its folder is still the worktree `fix-login`, its account and the machine's usage limits still show, and closing it from the panel copies `claude --resume abc-123`
+- **AND** no `@claude_` option is left in the machine's tmux
 
 #### Scenario: Loading the kit again
 

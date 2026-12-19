@@ -15,7 +15,7 @@
 #   tmux-window-title.sh refresh [window-id]   recalcula nombre e icono
 #   tmux-window-title.sh refresh-all           recalcula todas las ventanas
 #   tmux-window-title.sh state <estado> [nombre]   marca el estado del panel actual
-#   tmux-window-title.sh start [nombre]        inicio de Claude: estado claude + session_id (JSON por stdin);
+#   tmux-window-title.sh start [nombre]        inicio de Claude: estado idle + session_id (JSON por stdin);
 #                                              tras compactar conserva el estado que tenía
 #   tmux-window-title.sh tool <pre|post> [nombre]  Claude usa una herramienta (JSON por stdin): 🔨
 #   tmux-window-title.sh prompt [nombre]       mensaje tuyo a Claude (JSON por stdin): 🔨 y, si es el
@@ -34,6 +34,8 @@
 #   tmux-window-title.sh wrap-kill-keys        los atajos que cierran a pelo pasan por close
 #   tmux-window-title.sh task-done             la tarea del tablero «Tareas» de este panel está
 #                                              hecha: el servidor central la pasa a Done
+#   tmux-window-title.sh migrate               al cargar el kit: pasa los paneles de un kit anterior
+#                                              a los nombres de ahora (@agent_*, estado idle)
 #
 # Avisos: si existe ~/.config/tmux-web-bridge/notify.env (HUB_URL, HOST_ID,
 # NOTIFY_TOKEN), cada pregunta/atención/terminado se envía al servidor central de
@@ -44,23 +46,27 @@
 # panel sigue en 🔨 y no se avisa (background_wakeups). Lo que la retuvo queda en
 # $STATE_DIR/<panel>.pause hasta la siguiente pausa o el final de verdad.
 # La carpeta en la que trabaja Claude (el cwd del JSON de cada hook) queda en
-# $STATE_DIR/<panel>.cwd y en la opción @claude_cwd del panel, que el hub toma como carpeta
+# $STATE_DIR/<panel>.cwd y en la opción @agent_cwd del panel, que el hub toma como carpeta
 # del panel: tmux da la del grupo de procesos en primer plano, que es la del shell que lanzó
 # a Claude cuando ese shell no tiene control de trabajos (zsh -c 'claude …'), y no se mueve
-# cuando Claude entra en un worktree. Vive y se va con @claude_session.
+# cuando Claude entra en un worktree. Vive y se va con @agent (el agente del panel, claude) y
+# @agent_session (el id de su conversación).
 # Título de la ventana: una sesión nueva de Claude (startup o /clear) deja el panel pendiente
 # de título en $STATE_DIR/<panel>.title. Su primer prompt (prompt) le pide a Claude que
 # renombre su ventana con un resumen, salvo que la ventana tenga un nombre fijado a mano o
 # por una tarea, o que el panel web lo haya apagado (@twb_window_titles_off). La ventana queda
 # fijada y marcada con @name_auto (título generado), que rename quita.
 #
-# Estados: question | attention | done | busy | claude | ssh
+# Estados: question | attention | done | busy | idle | ssh (idle: un agente esperándote sin
+# nada que contestar; los kits anteriores lo llamaban claude, ver migrate)
 #
 # Lo invocan: los hooks de ~/.tmux.conf, los hooks de Claude Code
 # (~/.claude/settings.json) y el wrapper ssh de ~/.zshrc.
 
 # Este script, donde esté (en el clon del kit; los kits anteriores lo enlazaban en ~/.scripts).
 SELF="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/$(basename "${BASH_SOURCE[0]}")"
+# shellcheck source=host-kit/lib.sh
+. "$(dirname "$SELF")/lib.sh"
 
 set -u
 
@@ -74,7 +80,7 @@ fi
 
 # Un directorio por servidor tmux, para que los ids de panel (%1, %2...) de un
 # servidor anterior no se confundan con los actuales. Cada fichero contiene
-# "<estado>\t<nombre>\t<session_id de Claude>".
+# "<estado>\t<nombre>\t<session_id>\t<agente>"; sin la cuarta columna (un kit anterior), claude.
 STATE_DIR="/tmp/tmux-window-state-$(id -u)-$(printf '%s' "$TMUX" | cut -d, -f2)"
 
 IS_MAC=0
@@ -89,7 +95,7 @@ icon_for() {
         attention) printf '💬' ;;
         done)      printf '✅' ;;
         busy)      printf '🔨' ;;
-        claude)    printf '🤖' ;;
+        idle)      printf '🤖' ;;
         ssh)       printf '📡' ;;
     esac
 }
@@ -100,7 +106,7 @@ prio_for() {
         attention) echo 50 ;;
         done)      echo 40 ;;
         busy)      echo 30 ;;
-        claude)    echo 20 ;;
+        idle)      echo 20 ;;
         ssh)       echo 10 ;;
         *)         echo 0  ;;
     esac
@@ -136,8 +142,7 @@ ssh_host_for_pid() {
 # Estado de un panel: "<estado>\t<nombre>" desde su fichero, o detección de ssh.
 state_of_pane() {
     local pane="$1" pane_pid="$2" state name host
-    if [ -f "$STATE_DIR/$pane" ]; then
-        IFS=$'\t' read -r state name _ < "$STATE_DIR/$pane"
+    if read_state "$STATE_DIR/$pane" state name _; then
         [ -n "${state:-}" ] && printf '%s\t%s' "$state" "${name:-}"
         return 0
     fi
@@ -162,6 +167,22 @@ refresh_space() {
     fi
 }
 
+# Una opción de panel con valor, o sin ella si está vacío.
+set_or_unset() {
+    if [ -n "$3" ]; then
+        tmux set-option -p -t "$1" "$2" "$3" 2>/dev/null
+    else
+        tmux set-option -p -t "$1" -u "$2" 2>/dev/null
+    fi
+}
+
+# Un panel sin agente: sus tres opciones se van juntas.
+unset_agent() {
+    tmux set-option -p -t "$1" -u @agent 2>/dev/null
+    tmux set-option -p -t "$1" -u @agent_session 2>/dev/null
+    tmux set-option -p -t "$1" -u @agent_cwd 2>/dev/null
+}
+
 # Recalcula nombre e icono de una ventana. Con "nospace" no toca el icono del espacio
 # (refresh-all lo recalcula una sola vez por sesión al final).
 cmd_refresh() {
@@ -169,33 +190,28 @@ cmd_refresh() {
     [ -n "$win" ] || win="$(tmux display-message -p '#{window_id}' 2>/dev/null)"
     [ -n "$win" ] || return 0
 
-    local top_prio=0 top_state="" active_name="" pane pane_pid active entry state name prio sid cwd
+    local top_prio=0 top_state="" active_name="" pane pane_pid active entry state name prio sid cwd agent
 
     while read -r pane pane_pid active; do
         entry="$(state_of_pane "$pane" "$pane_pid")"
         if [ -z "$entry" ]; then
             tmux set-option -p -t "$pane" -u @pane_icon 2>/dev/null
-            tmux set-option -p -t "$pane" -u @claude_session 2>/dev/null
-            tmux set-option -p -t "$pane" -u @claude_cwd 2>/dev/null
+            unset_agent "$pane"
             continue
         fi
         IFS=$'\t' read -r state name <<< "$entry"
         tmux set-option -p -t "$pane" @pane_icon "$(icon_for "$state")" 2>/dev/null
-        # El id de la conversación, para el panel web (cerrar y reanudar luego).
-        sid=""
-        [ "$state" != "ssh" ] && [ -f "$STATE_DIR/$pane" ] && IFS=$'\t' read -r _ _ sid < "$STATE_DIR/$pane"
-        if [ -n "$sid" ]; then
-            tmux set-option -p -t "$pane" @claude_session "$sid" 2>/dev/null
+        if [ "$state" = "ssh" ] || [ ! -f "$STATE_DIR/$pane" ]; then
+            unset_agent "$pane"
         else
-            tmux set-option -p -t "$pane" -u @claude_session 2>/dev/null
-        fi
-        # La carpeta de Claude, para el hub (ver note_cwd).
-        cwd=""
-        [ "$state" != "ssh" ] && [ -f "$STATE_DIR/$pane.cwd" ] && IFS= read -r cwd < "$STATE_DIR/$pane.cwd"
-        if [ -n "$cwd" ]; then
-            tmux set-option -p -t "$pane" @claude_cwd "$cwd" 2>/dev/null
-        else
-            tmux set-option -p -t "$pane" -u @claude_cwd 2>/dev/null
+            # El agente, el id de su conversación (cerrar y reanudar luego) y su carpeta (ver
+            # note_cwd), para el panel web.
+            sid="" agent="" cwd=""
+            read_state "$STATE_DIR/$pane" _ _ sid agent
+            [ -f "$STATE_DIR/$pane.cwd" ] && IFS= read -r cwd < "$STATE_DIR/$pane.cwd"
+            tmux set-option -p -t "$pane" @agent "${agent:-claude}" 2>/dev/null
+            set_or_unset "$pane" @agent_session "$sid"
+            set_or_unset "$pane" @agent_cwd "$cwd"
         fi
         prio="$(prio_for "$state")"
         if [ "$prio" -gt "$top_prio" ]; then
@@ -377,14 +393,15 @@ background_wakeups() {
             | select((.background_tasks | length > 0) or (.session_crons | length > 0))' <<< "$1" 2>/dev/null
 }
 
+# El estado de un panel. Los hooks que lo escriben son todos de Claude Code: el agente, claude.
 write_state() {
-    local pane="$1" state="$2" name="$3" sid="$4"
+    local pane="$1" state="$2" name="$3" sid="$4" agent="${5:-claude}"
     mkdir -p "$STATE_DIR"
-    printf '%s\t%s\t%s\n' "$state" "$name" "$sid" > "$STATE_DIR/$pane"
+    printf '%s\t%s\t%s\t%s\n' "$state" "$name" "$sid" "$agent" > "$STATE_DIR/$pane"
 }
 
 # La carpeta de Claude, del cwd del JSON del hook: se guarda en <panel>.cwd y se publica en
-# @claude_cwd solo si cambió (entrar en un worktree pasa a mitad de turno, entre dos
+# @agent_cwd solo si cambió (entrar en un worktree pasa a mitad de turno, entre dos
 # herramientas, cuando tool ya no refresca nada). Solo una ruta absoluta sin tabuladores ni
 # saltos de línea; con cualquier otra cosa se queda la que había. Los hooks de un subagente
 # (llevan agent_id) no cuentan: con isolation "worktree" trabaja en otro worktree, y el panel
@@ -399,15 +416,15 @@ note_cwd() {
     [ "$cwd" = "$old" ] && return 0
     mkdir -p "$STATE_DIR"
     printf '%s\n' "$cwd" > "$STATE_DIR/$TMUX_PANE.cwd"
-    tmux set-option -p -t "$TMUX_PANE" @claude_cwd "$cwd" 2>/dev/null
+    tmux set-option -p -t "$TMUX_PANE" @agent_cwd "$cwd" 2>/dev/null
     return 0
 }
 
 cmd_state() {
-    local state="$1" name="${2:-}" old_state="" old_sid="" payload="" event wakeups=""
+    local state="$1" name="${2:-}" old_state="" old_sid="" old_agent="" payload="" event wakeups=""
     [ -n "${TMUX_PANE:-}" ] || return 0
     note_cwd
-    [ -f "$STATE_DIR/$TMUX_PANE" ] && IFS=$'\t' read -r old_state _ old_sid < "$STATE_DIR/$TMUX_PANE"
+    read_state "$STATE_DIR/$TMUX_PANE" old_state _ old_sid old_agent
     # JSON del hook de Claude (para el texto de la notificación).
     payload="$PAYLOAD"
     event="$state"
@@ -422,9 +439,9 @@ cmd_state() {
         state="busy"; event=""
     fi
     # Terminado: si lo estás viendo no hay nada pendiente de ver.
-    [ "$state" = "done" ] && pane_is_viewed "$TMUX_PANE" && state="claude"
+    [ "$state" = "done" ] && pane_is_viewed "$TMUX_PANE" && state="idle"
 
-    write_state "$TMUX_PANE" "$state" "$name" "${old_sid:-}"
+    write_state "$TMUX_PANE" "$state" "$name" "${old_sid:-}" "${old_agent:-}"
     # Lo que retuvo la pausa, para saber por qué el panel sigue en 🔨 sin aviso. Cada pausa
     # lo sustituye y un final de verdad lo borra.
     if [ -n "$wakeups" ]; then
@@ -454,7 +471,7 @@ cmd_start() {
     # Tras compactar (a mano, o sola a mitad de una tarea) Claude sigue con lo que estaba:
     # no vuelve a 🤖 si estaba trabajando o esperándote.
     [ "$source" = "compact" ] && [ -f "$STATE_DIR/$TMUX_PANE" ] && IFS=$'\t' read -r state _ < "$STATE_DIR/$TMUX_PANE"
-    write_state "$TMUX_PANE" "${state:-claude}" "$name" "$sid"
+    write_state "$TMUX_PANE" "${state:-idle}" "$name" "$sid"
     # Pendiente de título: una sesión nueva o tras /clear. Al reanudar no; tras compactar,
     # lo que hubiera (una sesión compactada antes de su primer prompt sigue pendiente).
     case "$source" in
@@ -594,11 +611,10 @@ cmd_tool() {
 }
 
 cmd_focus() {
-    local pane="${1:-}" state name sid
+    local pane="${1:-}" state name sid agent
     [ -n "$pane" ] || return 0
-    if [ -f "$STATE_DIR/$pane" ]; then
-        IFS=$'\t' read -r state name sid < "$STATE_DIR/$pane"
-        [ "${state:-}" = "done" ] && write_state "$pane" claude "${name:-}" "${sid:-}"
+    if read_state "$STATE_DIR/$pane" state name sid agent; then
+        [ "${state:-}" = "done" ] && write_state "$pane" idle "${name:-}" "${sid:-}" "${agent:-}"
     fi
     cmd_refresh "$(tmux display-message -p -t "$pane" '#{window_id}' 2>/dev/null)"
 }
@@ -626,23 +642,6 @@ cmd_rename() {
     fi
 }
 
-# Directorio desde el que se reanuda una conversación de Claude. Claude la guarda bajo
-# el directorio en que arrancó (~/.claude/projects/<ruta>/<id>.jsonl) y `--resume` solo
-# la busca en el de la carpeta actual: si luego entró en un worktree, el panel está en el
-# worktree y desde ahí no la encuentra. Reanudada desde el original, Claude vuelve él
-# solo al worktree. Si no se encuentra la conversación, la ruta que se le pasa.
-session_dir() {
-    local sid="$1" fallback="$2" file dir=""
-    if [ -n "$sid" ] && [ "$sid" != "-" ]; then
-        for file in "${CLAUDE_CONFIG_DIR:-$HOME/.claude}"/projects/*/"$sid".jsonl; do
-            [ -f "$file" ] || continue
-            dir="$(grep -m 1 '"cwd":"' "$file" | jq -r '.cwd // empty' 2>/dev/null)"
-            break
-        done
-    fi
-    if [ -n "$dir" ] && [ -d "$dir" ]; then printf '%s' "$dir"; else printf '%s' "$fallback"; fi
-}
-
 # Relanza un panel (botón «Recargar ventana» del panel web): mata lo que corre en él y
 # arranca la shell por defecto en el mismo directorio, que vuelve a leer .zshrc. Si el
 # panel tenía un Claude, la shell nueva lo reanuda con su conversación (claude --resume,
@@ -650,7 +649,7 @@ session_dir() {
 # El modo, elegido en el diálogo: «auto» (--permission-mode auto) o «skip»
 # (--dangerously-skip-permissions); sin él, Claude arranca con su modo por defecto.
 cmd_reload() {
-    local pane="${1:-}" mode="${2:-}" state="" name="" sid="" cmd dir shell claude resume=""
+    local pane="${1:-}" mode="${2:-}" state="" name="" sid="" agent="" cmd dir shell claude resume="" line=""
     [ -n "$pane" ] || return 0
     cmd="$(tmux display-message -p -t "$pane" '#{pane_current_command}' 2>/dev/null)" || return 0
     dir="$(tmux display-message -p -t "$pane" '#{pane_current_path}' 2>/dev/null)"
@@ -661,14 +660,18 @@ cmd_reload() {
         auto) claude="$claude --permission-mode auto" ;;
         skip) claude="$claude --dangerously-skip-permissions" ;;
     esac
-    [ -f "$STATE_DIR/$pane" ] && IFS=$'\t' read -r state name sid < "$STATE_DIR/$pane"
+    read_state "$STATE_DIR/$pane" state name sid agent
 
+    # Desde la carpeta en que arrancó la conversación (agent_resume). Un agente sin session_id
+    # guardado: la conversación más reciente de ese directorio.
     if [ -n "${sid:-}" ] && [ "${state:-}" != "ssh" ]; then
-        resume="$claude --resume $sid"
-        dir="$(session_dir "$sid" "$dir")"
-    elif [[ "$cmd" =~ ^[0-9]+\.[0-9]+\.[0-9]+ || "$cmd" == claude ]]; then
-        # Un Claude sin session_id guardado: la conversación más reciente de ese directorio.
-        resume="$claude --continue"
+        line="$(agent_resume "${agent:-claude}" "$sid" "$dir" "$claude")"
+    elif [ -n "$(agent_of_command "$cmd")" ]; then
+        line="$(agent_resume "$(agent_of_command "$cmd")" - "$dir" "$claude")"
+    fi
+    if [ -n "$line" ]; then
+        dir="${line%%$'\t'*}"
+        resume="${line#*$'\t'}"
     fi
 
     # El Claude nuevo vuelve a escribir su estado al arrancar (hook SessionStart).
@@ -697,10 +700,10 @@ shell_path() {
 }
 
 # Los Claude de lo que se va a cerrar, uno por línea:
-# "<pane_id>\t<estado>\t<nombre>\t<session_id>\t<ventana>\t<panel>\t<ruta>".
+# "<pane_id>\t<estado>\t<nombre>\t<session_id>\t<agente>\t<ventana>\t<panel>\t<ruta>".
 # Un Claude que no guardó su session_id va con el id "-" (se reanuda con --continue).
 claude_panes() {
-    local kind="$1" target="$2" pane cmd win_idx pane_idx path state name sid scope=()
+    local kind="$1" target="$2" pane cmd win_idx pane_idx path state name sid agent scope=()
     case "$kind" in
         pane)    scope=(-t "$target" -f "#{==:#{pane_id},$target}") ;;
         window)  scope=(-t "$target") ;;
@@ -708,27 +711,25 @@ claude_panes() {
         *)       return 0 ;;
     esac
     while IFS=$'\t' read -r pane cmd win_idx pane_idx path; do
-        state="" name="" sid=""
-        [ -f "$STATE_DIR/$pane" ] && IFS=$'\t' read -r state name sid < "$STATE_DIR/$pane"
+        state="" name="" sid="" agent=""
+        read_state "$STATE_DIR/$pane" state name sid agent
         if [ -n "$state" ] && [ "$state" != "ssh" ]; then
-            :
-        elif [[ "$cmd" =~ ^[0-9]+\.[0-9]+\.[0-9]+ || "$cmd" == claude ]]; then
-            state="claude" name="" sid=""
+            agent="${agent:-claude}"
+        elif [ -n "$(agent_of_command "$cmd")" ]; then
+            state="idle" name="" sid="" agent="$(agent_of_command "$cmd")"
         else
             continue
         fi
         # "-" por id vacío: dos tabuladores seguidos se leen como uno.
-        printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$pane" "$state" "${name:-$(basename "$path")}" "${sid:--}" "$win_idx" "$pane_idx" "$path"
+        printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$pane" "$state" "${name:-$(basename "$path")}" "${sid:--}" "$agent" "$win_idx" "$pane_idx" "$path"
     done < <(tmux list-panes "${scope[@]}" -F '#{pane_id}	#{pane_current_command}	#{window_index}	#{pane_index}	#{pane_current_path}' 2>/dev/null)
 }
 
+# Cómo reanudar la conversación de un panel, para pegarlo en una shell: resume_cmd <session_id|-> <ruta> <agente>.
 resume_cmd() {
-    local sid="$1" path="$2"
-    if [ -n "$sid" ] && [ "$sid" != "-" ]; then
-        printf 'cd %s && claude --resume %s' "$(shell_path "$(session_dir "$sid" "$path")")" "$sid"
-    else
-        printf 'cd %s && claude --continue' "$(shell_path "$path")"
-    fi
+    local line
+    line="$(agent_resume "$3" "$1" "$2")" || return 0
+    printf 'cd %s && %s' "$(shell_path "${line%%$'\t'*}")" "${line#*$'\t'}"
 }
 
 state_label() {
@@ -788,12 +789,12 @@ cmd_close() {
 
 # Texto del popup (también da su tamaño).
 cmd_close_text() {
-    local kind="$1" target="$2" list="$3" n pane state name sid win_idx pane_idx path multi=0
+    local kind="$1" target="$2" list="$3" n pane state name sid agent win_idx pane_idx path multi=0
     n="$(printf '%s\n' "$list" | wc -l)"
     [ "$kind" = "window" ] && [ "$(tmux list-panes -t "$target" 2>/dev/null | wc -l)" -gt 1 ] && multi=1
     echo
     if [ "$n" -gt 1 ]; then echo " Hay $n Claude abiertos:"; else echo " Hay un Claude abierto:"; fi
-    while IFS=$'\t' read -r pane state name sid win_idx pane_idx path; do
+    while IFS=$'\t' read -r pane state name sid agent win_idx pane_idx path; do
         echo
         case "$kind" in
             session) printf '  %s %s · ventana %s, panel %s · %s\n' "$(icon_for "$state")" "$name" "$win_idx" "$pane_idx" "$(state_label "$state")" ;;
@@ -801,7 +802,7 @@ cmd_close_text() {
             *)       printf '  %s %s · %s\n' "$(icon_for "$state")" "$name" "$(state_label "$state")" ;;
         esac
         if [ "$sid" != "-" ]; then printf '    sesión %s\n' "$sid"; else printf '    sin id de sesión guardado\n'; fi
-        printf '    %s\n' "$(resume_cmd "$sid" "$path")"
+        printf '    %s\n' "$(resume_cmd "$sid" "$path" "$agent")"
     done <<< "$list"
     echo
     if [ "$n" -gt 1 ]; then echo " Al cerrar, los comandos se copian al portapapeles."; else echo " Al cerrar, el comando se copia al portapapeles."; fi
@@ -818,7 +819,7 @@ cmd_close_popup() {
     IFS= read -rsn1 key || return 0
     case "$key" in y|Y|s|S) ;; *) return 0 ;; esac
 
-    cmds="$(while IFS=$'\t' read -r _ _ _ sid _ _ path; do resume_cmd "$sid" "$path"; echo; done <<< "$list")"
+    cmds="$(while IFS=$'\t' read -r _ _ _ sid agent _ _ path; do resume_cmd "$sid" "$path" "$agent"; echo; done <<< "$list")"
     cmds="${cmds%$'\n'}"
     n="$(printf '%s\n' "$cmds" | wc -l)"
     # -w: también al portapapeles del terminal (OSC 52, set-clipboard on).
@@ -885,6 +886,41 @@ cmd_task_done() {
     fi
 }
 
+# Los kits anteriores publicaban los datos del agente con nombres de Claude (@claude_session,
+# @claude_cwd y @claude_account de cada panel; @claude_rate_limits y @claude_limits_in_status,
+# globales) y llamaban claude al estado de un agente que te espera (ahora idle). Al cargar el
+# kit (tmux.conf), migrate pasa cada panel y cada opción a los nombres de ahora y vuelve a
+# pintar las ventanas; una segunda vez no encuentra nada que cambiar. El hub solo lee los
+# nombres nuevos, y vuelve a poner él @agent_limits_in_status.
+cmd_migrate() {
+    local pane sid cwd account file state name agent limits
+    # \037 y no un tabulador: dos tabuladores seguidos (una opción vacía) se leerían como uno.
+    while IFS=$'\037' read -r pane sid cwd account; do
+        [ -n "$sid$cwd$account" ] || continue
+        if [ -n "$sid$cwd" ]; then
+            [ -n "$sid" ] && tmux set-option -p -t "$pane" @agent_session "$sid" 2>/dev/null
+            [ -n "$cwd" ] && tmux set-option -p -t "$pane" @agent_cwd "$cwd" 2>/dev/null
+            tmux set-option -p -t "$pane" @agent claude 2>/dev/null
+        fi
+        [ -n "$account" ] && tmux set-option -p -t "$pane" @agent_account "$account" 2>/dev/null
+        tmux set-option -p -t "$pane" -u @claude_session 2>/dev/null
+        tmux set-option -p -t "$pane" -u @claude_cwd 2>/dev/null
+        tmux set-option -p -t "$pane" -u @claude_account 2>/dev/null
+    done < <(tmux list-panes -a -F $'#{pane_id}\037#{@claude_session}\037#{@claude_cwd}\037#{@claude_account}' 2>/dev/null)
+    limits="$(tmux show-options -gqv @claude_rate_limits 2>/dev/null)"
+    if [ -n "$limits" ]; then
+        [ -n "$(tmux show-options -gqv @agent_rate_limits 2>/dev/null)" ] || tmux set-option -gq @agent_rate_limits "$limits" 2>/dev/null
+        tmux set-option -gu @claude_rate_limits 2>/dev/null
+    fi
+    [ -n "$(tmux show-options -gqv @claude_limits_in_status 2>/dev/null)" ] && tmux set-option -gu @claude_limits_in_status 2>/dev/null
+    for file in "$STATE_DIR"/%*; do
+        case "${file##*/}" in *.*) continue ;; esac
+        read_state "$file" state name sid agent || continue
+        [ "$state" = "claude" ] && write_state "${file##*/}" idle "$name" "$sid" "${agent:-claude}"
+    done
+    cmd_refresh_all
+}
+
 action="${1:-refresh}"
 [ $# -gt 0 ] && shift
 
@@ -912,7 +948,7 @@ if [ "$action" = "tool" ] && [ -n "${TMUX_PANE:-}" ] && [ -f "$STATE_DIR/$TMUX_P
     [ "${fast_state:-}" = "busy" ] && [ "$fast_cwd" = "$fast_old" ] && exit 0
 fi
 case "$action" in
-    refresh|refresh-all|state|start|tool|prompt|focus|clear) lock ;;
+    refresh|refresh-all|state|start|tool|prompt|focus|clear|migrate) lock ;;
 esac
 
 case "$action" in
@@ -931,5 +967,6 @@ case "$action" in
     close-popup) cmd_close_popup "${1:-}" "${2:-}" ;;
     wrap-kill-keys) cmd_wrap_kill_keys ;;
     task-done)   cmd_task_done ;;
-    *)           echo "uso: $(basename "$0") {refresh [window-id]|refresh-all|state <estado> [nombre]|start [nombre]|tool <pre|post> [nombre]|prompt [nombre]|context|focus <pane-id>|clear|rename <window-id> [nombre]|reload <pane-id>|close <pane|window|session> <id> [cliente]|wrap-kill-keys|task-done}" >&2; exit 2 ;;
+    migrate)     cmd_migrate ;;
+    *)           echo "uso: $(basename "$0") {refresh [window-id]|refresh-all|state <estado> [nombre]|start [nombre]|tool <pre|post> [nombre]|prompt [nombre]|context|focus <pane-id>|clear|rename <window-id> [nombre]|reload <pane-id>|close <pane|window|session> <id> [cliente]|wrap-kill-keys|task-done|migrate}" >&2; exit 2 ;;
 esac

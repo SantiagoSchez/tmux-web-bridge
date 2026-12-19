@@ -41,6 +41,7 @@ cleanup() {
     fi
     for pid in "${PIDS[@]}"; do kill "$pid" 2>/dev/null || true; done
     pkill -P $$ -x sleep 2>/dev/null || true
+    rm -rf /tmp/tmux-window-state-"$(id -u)"-"${SERVER_PID:-none}"
     if [ "${KEEP:-0}" = 1 ]; then echo "Conservado: $T"; else rm -rf "$T"; fi
 }
 trap cleanup EXIT
@@ -75,7 +76,8 @@ client() {
 
 # ------------------------------------------------------------ escenario
 for s in api web docs; do tm new-session -d -s "$s" -x 80 -y 24 -c "$HOME"; done
-TMUX_VALUE="$(tm display-message -p '#{socket_path}'),$(tm display-message -p '#{pid}'),0"
+SERVER_PID="$(tm display-message -p '#{pid}')"
+TMUX_VALUE="$(tm display-message -p '#{socket_path}'),$SERVER_PID,0"
 # Una terminal del panel: no es un espacio.
 tm new-session -d -s _tw-prueba -t api
 
@@ -133,6 +135,28 @@ expect "…el título generado vuelve fijado y como generado" \
     "$(tm show-options -w -t api: -qv @name_pinned)|$(tm show-options -w -t api: -qv @name_auto)" '^1[|]1$'
 expect "…y el nombre puesto a mano, fijado y como tuyo" \
     "$(tm show-options -w -t web: -qv @name_pinned)|$(tm show-options -w -t web: -qv @name_auto)" '^1[|]$'
+
+# Los agentes de los paneles: resurrect-save guarda en claude-panes.tsv su conversación y, en
+# la quinta columna, su agente; resurrect-restore los reanuda. Un fichero de un kit anterior
+# no tiene la quinta columna: sus paneles son de claude.
+echo "Un panel con la conversación s1 de Claude, guardado"
+STATE_DIR="/tmp/tmux-window-state-$(id -u)-$SERVER_PID"
+mkdir -p "$STATE_DIR"
+printf 'idle\tapi\ts1\tclaude\n' > "$STATE_DIR/$(tm display-message -p -t api: '#{pane_id}')"
+spaces resurrect-save || true
+expect "…con su agente en la quinta columna" "$(tr '\t' '|' < "$T/resurrect/claude-panes.tsv")" '^api[|]0[|]0[|]s1[|]claude$'
+
+echo "Restaurados un panel guardado con su agente y otro de un kit anterior"
+for s in api web; do tm respawn-pane -k -t "$s:" /bin/sh; done
+printf 'api\t0\t0\ts1\tclaude\nweb\t0\t0\ts2\n' > "$T/resurrect/claude-panes.tsv"
+spaces resurrect-restore
+# La orden que se tecleó en el panel: la línea entera desde claude, sin los espacios del final.
+typed() {
+    for _ in $(seq 30); do tm capture-pane -p -t "$1:" | grep -q 'claude --' && break; sleep 0.1; done
+    tm capture-pane -p -t "$1:" | grep -m 1 'claude --' | sed -e 's/^.*\(claude --\)/\1/' -e 's/[[:space:]]*$//'
+}
+expect "…el de la quinta columna se reanuda con claude --resume" "$(typed api)" '^claude --resume s1$'
+expect "…y el del kit anterior, también" "$(typed web)" '^claude --resume s2$'
 
 echo "El tmux del socket por defecto"
 expect "…sigue con su sesión y sin número de espacio" \

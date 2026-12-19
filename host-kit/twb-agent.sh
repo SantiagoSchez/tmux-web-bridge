@@ -157,7 +157,7 @@ case "$action" in
             echo "No other Claude Code agent is reachable through twb right now."
         else
             jq -r '.agents[] | "\(.address)  machine \"\(.hostName)\", space \"\(.space)\", window \"\(.windowName)\", \(
-                {claude: "idle", done: "idle (finished its turn)", busy: "working", question: "asking its owner a question", attention: "waiting for its owner"}[.state // ""] // "state unknown")"' <<< "$BODY"
+                {idle: "idle", done: "idle (finished its turn)", busy: "working", question: "asking its owner a question", attention: "waiting for its owner"}[.state // ""] // "state unknown")"' <<< "$BODY"
         fi
         ;;
     send)

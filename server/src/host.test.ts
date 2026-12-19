@@ -80,6 +80,14 @@ test('a generated window title is not shown as a name pinned by hand', () => {
   );
 });
 
+test("a pane's agent data comes from the kit's @agent_* options: its folder, its conversation and its account", () => {
+  const { sessions } = parse(
+    row({ pane_current_command: '2.1.301', pane_current_path: '/home/dev', '@agent': 'claude', '@agent_cwd': '/home/dev/shop', '@agent_session': 'abc-123', '@agent_account': 's1@example.com' }),
+  );
+  const p = sessions[0].windows[0].panes[0];
+  assert.deepEqual([p.path, p.agentSession, p.account], ['/home/dev/shop', 'abc-123', 's1@example.com']);
+});
+
 test("a pane's agent is the one its process is, and the kit's mark is kept apart, an unknown one dropped", () => {
   const { sessions } = parse(
     [
@@ -124,8 +132,8 @@ test('the hub writes nothing when the machine already has the settings, or has n
 
 test('the hub hides the limits from the status line and turns the titles off in one go', () => {
   assert.deepEqual(globalOptionWrites({ limitsInStatusLine: false, windowTitles: false }, { limitsInStatus: '', windowTitlesOff: '' }), [
-    ['set-option', '-gq', '@claude_limits_in_status', '1'],
+    ['set-option', '-gq', '@agent_limits_in_status', '1'],
     ['set-option', '-gq', '@twb_window_titles_off', '1'],
   ]);
-  assert.deepEqual(globalOptionWrites(ON, { limitsInStatus: '1', windowTitlesOff: '' }), [['set-option', '-gq', '@claude_limits_in_status', '0']]);
+  assert.deepEqual(globalOptionWrites(ON, { limitsInStatus: '1', windowTitlesOff: '' }), [['set-option', '-gq', '@agent_limits_in_status', '0']]);
 });

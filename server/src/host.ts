@@ -35,13 +35,14 @@ export const FIELDS = [
   'window_id', 'window_index', 'window_name', 'window_active', '@win_icon', '@win_state', '@name_pinned', '@name_auto', 'automatic-rename', '@twb_temp',
   'window_bell_flag', 'window_activity_flag', 'window_zoomed_flag',
   'pane_id', 'pane_index', 'pane_active', 'pane_current_command', 'pane_current_path', 'pane_title',
-  '@pane_icon', 'pane_width', 'pane_height', 'pane_left', 'pane_top', 'pane_dead', 'pane_in_mode', '@claude_account', '@claude_session', '@claude_cwd',
-  // The agent the kit marks the pane with, from its hooks (see PaneInfo.agentMark).
-  '@agent',
-  // Global options, the same on every row: Claude's usage limits from the statusline,
+  '@pane_icon', 'pane_width', 'pane_height', 'pane_left', 'pane_top', 'pane_dead', 'pane_in_mode',
+  // What the kit publishes of the pane's agent: which one it marks the pane with (see
+  // PaneInfo.agentMark), its account, its conversation and the folder it works in.
+  '@agent', '@agent_account', '@agent_session', '@agent_cwd',
+  // Global options, the same on every row: the agent's usage limits from the statusline,
   // the version of the host-kit (its tmux.conf sets it), and the hub's settings the kit
   // reads: whether the statusline leaves the limits out, and whether the windows get no title.
-  '@claude_rate_limits', '@twb_kit_version', '@claude_limits_in_status', '@twb_window_titles_off',
+  '@agent_rate_limits', '@twb_kit_version', '@agent_limits_in_status', '@twb_window_titles_off',
   // The tmux server's pid: a window id names that window only on the server that gave it.
   'pid',
 ] as const;
@@ -139,7 +140,7 @@ export interface MachineSettings {
 
 /** What a machine's tmux holds of those options; null with no rows (no tmux server to ask). */
 export interface HeldOptions {
-  /** @claude_limits_in_status */
+  /** @agent_limits_in_status */
   limitsInStatus: string | null;
   /** @twb_window_titles_off */
   windowTitlesOff: string | null;
@@ -155,7 +156,7 @@ export function globalOptionWrites(want: MachineSettings, held: HeldOptions): st
   const keep = (option: string, off: boolean, value: string | null) => {
     if (value !== null && (off ? value !== '1' : value === '1')) writes.push(['set-option', '-gq', option, off ? '1' : '0']);
   };
-  keep('@claude_limits_in_status', !want.limitsInStatusLine, held.limitsInStatus);
+  keep('@agent_limits_in_status', !want.limitsInStatusLine, held.limitsInStatus);
   keep('@twb_window_titles_off', !want.windowTitles, held.windowTitlesOff);
   return writes;
 }
@@ -183,9 +184,9 @@ export function parse(output: string): Parsed {
     const v = line.split(SEP);
     if (v.length < FIELDS.length) continue;
     const r = Object.fromEntries(FIELDS.map((f, i) => [f, v[i]])) as Record<(typeof FIELDS)[number], string>;
-    limits ??= parseLimits(r['@claude_rate_limits']);
+    limits ??= parseLimits(r['@agent_rate_limits']);
     kit ||= r['@twb_kit_version'] || undefined;
-    limitsInStatus ??= r['@claude_limits_in_status'];
+    limitsInStatus ??= r['@agent_limits_in_status'];
     windowTitlesOff ??= r['@twb_window_titles_off'];
     serverPid ??= Number(r.pid) || undefined;
 
@@ -239,7 +240,7 @@ export function parse(output: string): Parsed {
       agentMark: agentById(r['@agent'])?.id,
       // Claude Code's own folder when the kit publishes it: tmux reports the foreground process
       // group's, which is the launching shell's when that shell has no job control.
-      path: r['@claude_cwd'] || r.pane_current_path,
+      path: r['@agent_cwd'] || r.pane_current_path,
       title: r.pane_title,
       icon: r['@pane_icon'],
       state: stateOf(r['@pane_icon']),
@@ -249,8 +250,8 @@ export function parse(output: string): Parsed {
       top: Number(r.pane_top),
       dead: r.pane_dead === '1',
       inMode: r.pane_in_mode === '1',
-      account: r['@claude_account'] && r['@claude_account'] !== '-' ? r['@claude_account'] : undefined,
-      agentSession: r['@claude_session'] || undefined,
+      account: r['@agent_account'] && r['@agent_account'] !== '-' ? r['@agent_account'] : undefined,
+      agentSession: r['@agent_session'] || undefined,
     });
   }
   const list = [...sessions.values()];
@@ -294,7 +295,7 @@ export class HostMonitor extends EventEmitter {
   readonly liveWebSessions = new Set<string>();
   /**
    * Whether the Claude statusline shows the 5h/7d limits (the hub's setting). Polling
-   * puts @claude_limits_in_status back when tmux lost it (restarted) or its own
+   * puts @agent_limits_in_status back when tmux lost it (restarted) or its own
    * config set it otherwise (see globalOptionWrites).
    */
   limitsInStatusLine = true;

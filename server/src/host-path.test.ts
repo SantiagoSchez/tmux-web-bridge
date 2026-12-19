@@ -10,7 +10,7 @@ import { paneFolders } from './files.js';
 import { HostMonitor } from './host.js';
 
 // Which folder the hub takes as a pane's, against a real tmux: the folder tmux reports is
-// the one of the terminal's foreground process group, and the kit's @claude_cwd, when set,
+// the one of the terminal's foreground process group, and the kit's @agent_cwd, when set,
 // is Claude Code's own (see openspec/specs/pane-folder).
 
 /** The tmux of this machine, if it has one: without it, these tests are skipped. */
@@ -58,7 +58,7 @@ async function polled(id: string): Promise<PaneInfo> {
   return pane;
 }
 
-test("a pane takes Claude's folder from @claude_cwd while it is set, and tmux's folder otherwise", { skip: !realTmux && 'no tmux here' }, async () => {
+test("a pane takes Claude's folder from @agent_cwd while it is set, and tmux's folder otherwise", { skip: !realTmux && 'no tmux here' }, async () => {
   // A repository on «main» and a linked worktree of it, as Claude Code's EnterWorktree leaves them.
   const repo = join(dir, 'shop');
   const worktree = join(repo, '.claude', 'worktrees', 'feature-12-login');
@@ -84,7 +84,7 @@ test("a pane takes Claude's folder from @claude_cwd while it is set, and tmux's 
   assert.equal(p.changes, undefined);
 
   // Claude entered the worktree and the kit published its folder.
-  await tmux('set-option', '-p', '-t', pane, '@claude_cwd', worktree);
+  await tmux('set-option', '-p', '-t', pane, '@agent_cwd', worktree);
   p = await polled(pane);
   assert.equal(p.path, worktree);
   for (let i = 0; i < 50 && !p.git?.worktree; i++) p = await polled(pane);
@@ -94,7 +94,7 @@ test("a pane takes Claude's folder from @claude_cwd while it is set, and tmux's 
   assert.equal(paneFolders(host, undefined, pane)[0], worktree);
 
   // Claude ended: the kit unset it, and the pane is the shell's folder again.
-  await tmux('set-option', '-p', '-t', pane, '-u', '@claude_cwd');
+  await tmux('set-option', '-p', '-t', pane, '-u', '@agent_cwd');
   p = await polled(pane);
   assert.equal(p.path, repo);
   for (let i = 0; i < 50 && p.git?.branch !== 'main'; i++) p = await polled(pane);
