@@ -152,7 +152,7 @@ case "$KIT" in *[\"\$\`\\]*) die "La ruta del kit tiene caracteres que no admite
 case "$KIT" in "$HOME"/*) KIT_REF="\$HOME/${KIT#"$HOME"/}" ;; *) KIT_REF="$KIT" ;; esac
 
 # ------------------------------------------------------------ scripts
-chmod +x "$KIT/tmux-window-title.sh" "$KIT/tmux-spaces.sh" "$KIT/statusline.sh" "$KIT/twb-native-host.sh"
+chmod +x "$KIT/tmux-window-title.sh" "$KIT/tmux-spaces.sh" "$KIT/statusline.sh" "$KIT/twb-native-host.sh" "$KIT/twb-agent.sh"
 unlink_old "$HOME/.scripts/tmux-window-title.sh"
 unlink_old "$HOME/.scripts/tmux-spaces.sh"
 

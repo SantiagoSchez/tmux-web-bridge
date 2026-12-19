@@ -342,6 +342,15 @@ expect "…y no toca el estado del panel" \
     "$([ -e "/tmp/tmux-window-state-$(id -u)-$SERVER_PID/$PANE" ] && echo 'lo toca' || echo 'no')" '^no$'
 expect "…fuera de un panel no dice nada" \
     "$(env TMUX="$TMUX_VALUE" "$KIT_SCRIPT" context </dev/null | wc -c | tr -d ' ')" '^0$'
+AGENT_CMD="$REPO/host-kit/twb-agent.sh"
+agent_context() { env TMUX="$TMUX_VALUE" TMUX_PANE="$PANE" "$KIT_SCRIPT" context </dev/null | jq -r '.hookSpecificOutput.additionalContext' 2>/dev/null; }
+expect "…sin token de mensajes, no habla de los mensajes entre agentes" "[$(agent_context | grep -c 'agents' || true)]" '^\[0\]$'
+expect "…ni de twb-agent.sh" "[$(agent_context | grep -c twb-agent.sh || true)]" '^\[0\]$'
+printf 'TOKEN-AGENTE\n' > "$XDG_CONFIG_HOME/tmux-web-bridge/agent-token"
+expect "…con él, dice que puede escribir a otros agentes y cómo aprenderlo, con la ruta entera" \
+    "$(agent_context)" "message.*agents.*\"$AGENT_CMD\" help"
+expect "…sin perder lo de las rutas" "$(agent_context)" 'Markdown link'
+rm "$XDG_CONFIG_HOME/tmux-web-bridge/agent-token"
 
 # El agente de una tarea del tablero «Tareas» la marca como hecha (task-done): el kit se lo
 # dice al hub en primer plano, con el token de la máquina, y cuenta si lo consiguió.
@@ -575,6 +584,36 @@ pre_tool Bash "git status"
 expect "…otra orden" "$PRE_OUT|" '^[|]$'
 pre_tool Write "$RENAME_CMD 'Login'"
 expect "…otra herramienta" "$PRE_OUT|" '^[|]$'
+
+echo "Las órdenes de twb-agent.sh que pasan sin pedir permiso"
+for cmd in \
+    "\"$AGENT_CMD\" list" \
+    "$AGENT_CMD help" \
+    "\"$AGENT_CMD\" status 42" \
+    "\"$AGENT_CMD\" send dev-box:%3 <<'TWB_MSG'"$'\n'"Hola, soy el agente de «checkout».\$(no se ejecuta)"$'\n'"TWB_MSG" \
+    "$AGENT_CMD reply 42 <<'FIN'"$'\n'"Hecho."$'\n\n'"Dos párrafos."$'\n'"FIN"; do
+    pre_tool Bash "$cmd"
+    expect "…$(head -n 1 <<< "${cmd#*twb-agent.sh}")" "$(decision)" '^allow$'
+done
+
+echo "Las de twb-agent.sh que se dejan a los permisos de Claude"
+for cmd in \
+    "\"$AGENT_CMD\" list; rm -rf $T/nada" \
+    "\"$AGENT_CMD\" list && touch $T/nada" \
+    "\"$AGENT_CMD\" list | sh" \
+    "\"$AGENT_CMD\" status 42 \$(touch $T/nada)" \
+    "\"$AGENT_CMD\" send dev-box:%3 <<TWB_MSG"$'\n'"\$(touch $T/nada)"$'\n'"TWB_MSG" \
+    "\"$AGENT_CMD\" send dev-box:%3 <<'TWB_MSG'"$'\n'"hola"$'\n'"TWB_MSG"$'\n'"touch $T/nada"$'\n'"TWB_MSG" \
+    "\"$AGENT_CMD\" send dev-box:%3 <<'TWB_MSG'"$'\n'"hola" \
+    "\"$AGENT_CMD\" send dev-box:%3 <<'TWB_MSG' > $T/nada"$'\n'"hola"$'\n'"TWB_MSG" \
+    "\"$AGENT_CMD\" send dev-box <<'TWB_MSG'"$'\n'"hola"$'\n'"TWB_MSG" \
+    "\"$AGENT_CMD\" list"$'\n'"touch $T/nada" \
+    "\"$AGENT_CMD\" borra 42" \
+    "\"/otra/carpeta/host-kit/twb-agent.sh\" list" \
+    "bash \"$AGENT_CMD\" list"; do
+    pre_tool Bash "$cmd"
+    expect "…$(tr '\n' ' ' <<< "${cmd#*twb-agent.sh}" | cut -c1-60)" "$PRE_OUT|" '^[|]$'
+done
 
 echo "Un comando suelto como primer prompt (/model)"
 new_server
