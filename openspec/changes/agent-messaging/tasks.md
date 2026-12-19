@@ -111,7 +111,7 @@
   - [x] Fix the R1-05 nitpick: the status token's JSDoc back above `statusTokens` in `server/src/index.ts`.
   - [x] Run the commands of group 9 again, `/opsx:verify`, and commit the fix with `/ka:commit`.
     - Server 1190 tests pass; both typechecks, the six host-kit scripts, `ka docs-check`, `ka features-check` and `pnpm boundaries` pass. Each new test was seen failing with its fix undone (the stored-text test was added when `pasteSafe` survived). The change validates and each new scenario has its test. The README, the server standards and the web changelog entry follow the fix.
-- [ ] 11.3 Open the pull request with `/ka:commit --pr`.
+- [x] 11.3 Open the pull request with `/ka:commit --pr`.
 - [ ] 11.4 Run `/ka:review-pr` in rounds as the bounded review loop says, triaging each round's suggestions, until `ka review-rounds gate` passes and the suggestions routed to `follow-up` have been offered.
 
 ## 12. Feature catalogue

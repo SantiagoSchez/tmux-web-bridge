@@ -3,5 +3,6 @@
   "scope": "host-kit",
   "description": "Añadida al kit la orden twb-agent.sh, con la que un agente lista los demás, envía un mensaje, responde al que le llegó y pregunta en qué quedó el suyo. El servidor central da a cada máquina su propio token al instalar o actualizar el kit (en ~/.config/tmux-web-bridge/agent-token), así que las máquinas empiezan a usar los mensajes cuando actualizas su kit a esta versión",
   "issue": "210",
-  "breaking": false
+  "breaking": false,
+  "pr": "211"
 }
