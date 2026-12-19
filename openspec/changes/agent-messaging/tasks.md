@@ -100,7 +100,8 @@
 ## 11. Review loop
 <!-- ka-step: 6 -->
 
-- [ ] 11.1 Run `/opsx:verify` and fix what it reports through the artifacts.
+- [x] 11.1 Run `/opsx:verify` and fix what it reports through the artifacts.
+  - No critical issue or warning on the 21 requirements. Two design texts followed the code: D12 (`help` works outside tmux) and D13 (the bare path `allow_agent` also accepts, as the hub's header writes it). One suggestion kept: a sender's machine the hub does not see answers 409, which the spec leaves open.
 - [ ] 11.2 Run `/ka:adversarial-review agent-messaging`: it applies because the change has a spec delta. Record it with `ka review-rounds record <file> --source pre-pr`, triage its suggestions with `ka-evaluator` and `ka review-rounds triage`, ask its QUESTION findings, and fix its blockers and the suggestions routed to `fix` through the artifacts, `/opsx:apply`, `/opsx:verify` and `/ka:commit`.
 - [ ] 11.3 Open the pull request with `/ka:commit --pr`.
 - [ ] 11.4 Run `/ka:review-pr` in rounds as the bounded review loop says, triaging each round's suggestions, until `ka review-rounds gate` passes and the suggestions routed to `follow-up` have been offered.
