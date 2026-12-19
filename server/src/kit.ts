@@ -3,6 +3,19 @@ import { EXTRA_PATH, shq, shQuote, TmuxError } from './exec.js';
 import type { HostMonitor } from './host.js';
 import { REPO } from './updates.js';
 
+/** Whether kit version `version` (1.40.0, v1.40.0) is `min` or later, number by number; an unknown or odd version is not. */
+export function kitAtLeast(version: string | undefined, min: string): boolean {
+  const parse = (v: string) => (/^v?\d+(\.\d+)*$/.test(v) ? v.replace(/^v/, '').split('.').map(Number) : null);
+  const a = version ? parse(version.trim()) : null;
+  const b = parse(min);
+  if (!a || !b) return false;
+  for (let i = 0; i < Math.max(a.length, b.length); i++) {
+    const d = (a[i] ?? 0) - (b[i] ?? 0);
+    if (d) return d > 0;
+  }
+  return true;
+}
+
 const VERSION = /^\d+\.\d+\.\d+$/;
 
 /** The release tag to check out. The version comes from GitHub's API: only plain X.Y.Z gets into a script. */

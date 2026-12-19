@@ -144,13 +144,19 @@ When this kit loads on a machine the previous kit marked, it SHALL move the `@cl
 
 ### Requirement: A machine can go back to the previous kit
 
-The files the kit keeps for each pane and for tmux-resurrect SHALL stay readable by the previous kit, so a machine whose kit goes back to it resumes its panes' conversations as before.
+The files the kit keeps for each pane and for tmux-resurrect SHALL stay readable by the previous kit, so a machine whose kit goes back to it resumes its panes' conversations as before. The hub SHALL ignore the agent options this kit left on that machine, which the previous kit never clears.
 
 #### Scenario: Back to the previous kit
 
 - **GIVEN** pane `%3` of `dev-box` runs Claude Code with session `abc-123`, marked by this kit, and tmux-resurrect saved the spaces
 - **WHEN** `dev-box`'s kit goes back to the previous version and the owner reloads the pane from tmux, or tmux-resurrect restores the spaces
 - **THEN** the previous kit resumes it with `claude --resume abc-123`
+
+#### Scenario: The hub after the kit went back
+
+- **GIVEN** pane `%3` of `dev-box` ran Claude Code in the worktree `fix-login` with this kit, and `dev-box`'s kit went back to the previous version
+- **WHEN** Claude Code exits and pane `%3` is left at its shell in `/home/dev/shop`
+- **THEN** the panel shows pane `%3`'s folder as `/home/dev/shop`, and no session id, account or usage limits that this kit published
 
 ### Requirement: A machine on the previous kit keeps its states
 

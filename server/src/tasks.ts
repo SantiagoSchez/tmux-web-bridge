@@ -3,6 +3,7 @@ import type { BranchList, ExtHostTargets, ExtLaunchRequest, ExtLaunchResult, Wor
 import { branchNameProblem, worktreeNameProblem } from '../../shared/worktree.js';
 import { folderPath, folderWindow, listProjects, openSpace, type MachineFolders } from './actions.js';
 import type { HostMonitor } from './host.js';
+import { kitAtLeast } from './kit.js';
 import { branchesScript, parseBranches, parsePrepare, prepareScript, type Prepared } from './worktree-base.js';
 
 // Tasks: a new window running claude with a prompt, in an open space or in the space of
@@ -54,19 +55,6 @@ export function renameInstruction(item: TaskItem): string {
 
 /** The first version of the host kit with the `task-done` command (tmux-window-title.sh). */
 export const TASK_DONE_KIT = '1.40.0';
-
-/** Whether kit version `version` (1.40.0, v1.40.0) is `min` or later, number by number; an unknown or odd version is not. */
-export function kitAtLeast(version: string | undefined, min: string): boolean {
-  const parse = (v: string) => (/^v?\d+(\.\d+)*$/.test(v) ? v.replace(/^v/, '').split('.').map(Number) : null);
-  const a = version ? parse(version.trim()) : null;
-  const b = parse(min);
-  if (!a || !b) return false;
-  for (let i = 0; i < Math.max(a.length, b.length); i++) {
-    const d = (a[i] ?? 0) - (b[i] ?? 0);
-    if (d) return d > 0;
-  }
-  return true;
-}
 
 /**
  * What a task on a work item asks the agent after renaming its window: to tell the «Tareas»

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { PaneInfo, PaneState, SessionInfo, WindowInfo } from '../../shared/types.js';
-import { FIELDS, globalOptionWrites, parse, rollUpStates } from './host.js';
+import { AGENT_KIT, FIELDS, globalOptionWrites, parse, rollUpStates } from './host.js';
 
 const ICONS: Record<PaneState, string> = { question: '🙋', attention: '💬', done: '✅', busy: '🔨', idle: '🤖', ssh: '📡' };
 
@@ -86,6 +86,17 @@ test("a pane's agent data comes from the kit's @agent_* options: its folder, its
   );
   const p = sessions[0].windows[0].panes[0];
   assert.deepEqual([p.path, p.agentSession, p.account], ['/home/dev/shop', 'abc-123', 's1@example.com']);
+});
+
+test("a kit older than the agent options' leaves them unread: what it left from a newer kit is stale", () => {
+  const agentData = { '@agent': 'claude', '@agent_cwd': '/home/dev/shop', '@agent_session': 'abc-123', '@agent_account': 's1@example.com', '@agent_rate_limits': '40 2000000000 20 2000500000 1900000000 s1@example.com' };
+  const read = (kit: string) => {
+    const { sessions, limits } = parse(row({ pane_current_command: 'zsh', pane_current_path: '/home/dev', '@twb_kit_version': kit, ...agentData }));
+    const p = sessions[0].windows[0].panes[0];
+    return [p.agentMark, p.path, p.agentSession, p.account, limits?.length ?? 0];
+  };
+  assert.deepEqual(read('1.47.0'), [undefined, '/home/dev', undefined, undefined, 0]);
+  assert.deepEqual(read(AGENT_KIT), ['claude', '/home/dev/shop', 'abc-123', 's1@example.com', 1]);
 });
 
 test("a pane's agent is the one its process is, and the kit's mark is kept apart, an unknown one dropped", () => {

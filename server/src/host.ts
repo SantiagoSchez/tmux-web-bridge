@@ -6,7 +6,7 @@ import { PRIO } from '../../shared/window-details.js';
 import type { Config, HostConfig } from './config.js';
 import { TmuxError, TmuxExec } from './exec.js';
 import { GitScanner } from './git.js';
-import { kitVersionScript } from './kit.js';
+import { kitAtLeast, kitVersionScript } from './kit.js';
 
 /**
  * Prefix of the grouped sessions opened by web terminals (hidden from the tree).
@@ -170,6 +170,13 @@ interface Parsed extends HeldOptions {
 }
 
 /** Reads the poll's list-panes output (one line per pane, the fields of FIELDS) into the host's tree. */
+/**
+ * The first kit that publishes the agent's options (`@agent`, `@agent_cwd`, `@agent_session`, `@agent_account`,
+ * `@agent_rate_limits`): the release of the agent provider layer. An older kit never clears them, so on a machine
+ * whose kit went back to one, what a newer kit left there is stale.
+ */
+export const AGENT_KIT = '1.48.0';
+
 export function parse(output: string): Parsed {
   let limits: RateLimits[] | null = null;
   let kit: string | undefined;
@@ -184,7 +191,9 @@ export function parse(output: string): Parsed {
     const v = line.split(SEP);
     if (v.length < FIELDS.length) continue;
     const r = Object.fromEntries(FIELDS.map((f, i) => [f, v[i]])) as Record<(typeof FIELDS)[number], string>;
-    limits ??= parseLimits(r['@agent_rate_limits']);
+    // A kit that says its version and is older than AGENT_KIT leaves the agent's options unread.
+    const agentOptions = !r['@twb_kit_version'] || kitAtLeast(r['@twb_kit_version'], AGENT_KIT);
+    if (agentOptions) limits ??= parseLimits(r['@agent_rate_limits']);
     kit ||= r['@twb_kit_version'] || undefined;
     limitsInStatus ??= r['@agent_limits_in_status'];
     windowTitlesOff ??= r['@twb_window_titles_off'];
@@ -237,10 +246,10 @@ export function parse(output: string): Parsed {
       active: r.pane_active === '1',
       command: commandName(r.pane_current_command),
       agent: agentByProcess(r.pane_current_command)?.id ?? null,
-      agentMark: agentById(r['@agent'])?.id,
+      agentMark: agentOptions ? agentById(r['@agent'])?.id : undefined,
       // Claude Code's own folder when the kit publishes it: tmux reports the foreground process
       // group's, which is the launching shell's when that shell has no job control.
-      path: r['@agent_cwd'] || r.pane_current_path,
+      path: (agentOptions && r['@agent_cwd']) || r.pane_current_path,
       title: r.pane_title,
       icon: r['@pane_icon'],
       state: stateOf(r['@pane_icon']),
@@ -250,8 +259,8 @@ export function parse(output: string): Parsed {
       top: Number(r.pane_top),
       dead: r.pane_dead === '1',
       inMode: r.pane_in_mode === '1',
-      account: r['@agent_account'] && r['@agent_account'] !== '-' ? r['@agent_account'] : undefined,
-      agentSession: r['@agent_session'] || undefined,
+      account: agentOptions && r['@agent_account'] && r['@agent_account'] !== '-' ? r['@agent_account'] : undefined,
+      agentSession: (agentOptions && r['@agent_session']) || undefined,
     });
   }
   const list = [...sessions.values()];
