@@ -1,24 +1,25 @@
 import assert from 'node:assert/strict';
 import { test, type TestContext } from 'node:test';
-import type { PushPayload } from '../../shared/types.js';
+import type { PaneInfo, PushPayload } from '../../shared/types.js';
 import type { Config } from './config.js';
 import { ConnectionRegistry } from './connections.js';
 import type { HostMonitor, PaneContext } from './host.js';
 import { Notifier } from './notifications.js';
 import type { PushService, QuietReason } from './push.js';
+import { plainScreen } from './fixtures/screen.js';
 
 const MAC = 'https://push.example/mac';
 
-/** A machine with one Claude pane (%1 in window @1) that answers every tmux call with nothing. */
-function fakeHost(): HostMonitor {
+/** A machine with one Claude pane (%1 in window @1) whose tmux answers every call with `screen` (nothing by default). */
+function fakeHost(pane: Partial<PaneInfo> = {}, screen = ''): HostMonitor {
   const host = {
     id: 'mac',
     name: 'Mac',
     refresh: async () => {},
-    exec: { run: async () => '' },
+    exec: { run: async () => screen },
     findPane: (paneId: string): PaneContext | null =>
       paneId === '%1'
-        ? ({ host, session: { id: '$1', name: 'twb' }, window: { id: '@1', name: 'claude' }, pane: { id: '%1', state: 'done' } } as unknown as PaneContext)
+        ? ({ host, session: { id: '$1', name: 'twb' }, window: { id: '@1', name: 'claude' }, pane: { id: '%1', state: 'done', agent: 'claude', ...pane } } as unknown as PaneContext)
         : null,
   };
   return host as unknown as HostMonitor;
@@ -206,4 +207,18 @@ test('a notice while muted is not pushed and says so in the log', async (t) => {
   assert.deepEqual(result, { pushed: false, reason: 'muted' });
   assert.equal(sent.length, 0);
   assert.deepEqual(lines, ['[push] ✅ claude [twb]: no se envía, las notificaciones están silenciadas']);
+});
+
+test("a question's push carries the answer buttons of the menu its agent draws; a pane no agent ran in gets none", async () => {
+  const menu = plainScreen('2.1.337-question-single').join('\n');
+  const question = { host: 'mac', pane: '%1', state: 'question' as const, title: '🙋 claude [twb]', message: 'Pregunta' };
+  const buttons = async (pane: Partial<PaneInfo>) => {
+    const { push, sent } = fakePush([MAC]);
+    const n = new Notifier({ fallbackDelayMs: 4000 } as Config, new Map([['mac', fakeHost(pane, menu)]]), push, new ConnectionRegistry());
+    await n.onScriptNotify(question);
+    return sent.map((s) => s.payload.actions?.map((a) => a.action) ?? []);
+  };
+  assert.deepEqual(await buttons({ state: 'question' }), [['choice:1', 'choice:5']]);
+  assert.deepEqual(await buttons({ state: 'question', agent: null, agentMark: 'claude' }), [['choice:1', 'choice:5']]);
+  assert.deepEqual(await buttons({ state: 'question', agent: null }), [[]]);
 });

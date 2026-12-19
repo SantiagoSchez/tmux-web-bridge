@@ -6,7 +6,7 @@ Which coding agent runs in each pane, and what the hub, the panel and the host k
 
 ### Requirement: A pane names the agent that runs in it
 
-The hub SHALL give every pane the agent whose process runs in it, or none: Claude Code when tmux reports the command as `claude` or as a version-shaped title (`2.1.301`), which Claude Code sets as its process title. Dictation, the agent messages and the terminal's extras (📎, `[Image #N]`) SHALL follow that agent only.
+The hub SHALL give every pane the agent whose process runs in it, or none: Claude Code when tmux reports the command as `claude` or as a version-shaped title (`2.1.301`), which Claude Code sets as its process title. Dictation, the agent messages and the terminal's 📎 SHALL follow that agent only.
 
 #### Scenario: Claude Code under its version title
 
@@ -137,7 +137,7 @@ When this kit loads on a machine whose panes were marked by the previous kit, it
 
 ### Requirement: A machine on the previous kit keeps its states
 
-A machine whose kit predates this change SHALL keep showing its panes' states, which come from their marks. Until its kit is updated, the hub SHALL show no Claude session id, Claude folder, account or statusline limits from it: resume SHALL fall back to `--continue`, a pane's folder to the one tmux reports, and a pane tmux reports as a shell SHALL get no resume command.
+A machine whose kit predates this change SHALL keep showing its panes' states, which come from their marks. Until its kit is updated, the hub SHALL show no Claude session id, Claude folder, account or statusline limits from it: resume SHALL fall back to `--continue`, a pane's folder to the one tmux reports, and a pane tmux reports as a shell SHALL get no resume command and no answer buttons in its pushes.
 
 #### Scenario: A machine not updated yet
 

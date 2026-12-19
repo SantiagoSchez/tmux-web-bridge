@@ -41,9 +41,10 @@
 ## 5. The agent messages, the paste path and the extras through the provider
 <!-- Group 5: design D7 -->
 
-- [ ] 5.1 Write failing tests in `agent-messenger.test.ts`: a message to a pane whose agent has no `messages` is refused with 409 as for a shell, the free states are `idle` and `done`, and the empty-box check is the receiving pane's provider's; verify they fail
-- [ ] 5.2 Make `AgentMessenger` ask `agentOf(pane)?.messages` and the provider's `boxIsEmpty`; make `paste.ts` ask the pane's provider for `boxHoldsAttachment` and `clearKeys`; make `/api/respond` and the question push of `notifications.ts` read choices with `markedAgentOf(pane)?.parseChoices`, and `/api/claude-image` answer only for a pane whose agent has `images`, with `agentSession`; verify 5.1, `paste.test.ts`, `notifications.test.ts`, `choices.test.ts` and `claude-image.test.ts` pass
-- [ ] 5.3 Commit the group with `/ka:commit` once `pnpm --filter server test`, `pnpm --filter server typecheck` and `pnpm --filter web typecheck` pass
+- [x] 5.1 Write failing tests in `agent-messenger.test.ts`: a message to a pane whose agent has no `messages` is refused with 409 as for a shell, the free states are `idle` and `done`, and the empty-box check is the receiving pane's provider's; verify they fail
+  - Covered by the messenger tests updated in group 4 (a shell refused with 409, the free states `idle` and `done`, the empty box read from the screen). An agent without `messages` cannot be built while Claude Code is the only provider, and a registry seam only for the test was not added. Added instead: a test in `notifications.test.ts` that a question's push takes its answer buttons from the pane's agent and gets none for a pane no agent ran in.
+- [x] 5.2 Make `AgentMessenger` ask `agentOf(pane)?.messages` and the provider's `boxIsEmpty`; make `paste.ts` ask the pane's provider for `boxHoldsAttachment` and `clearKeys`; make `/api/respond` and the question push of `notifications.ts` read choices with `markedAgentOf(pane)?.parseChoices`, and `/api/claude-image` answer only for a pane whose agent has `images`, with `agentSession`; verify 5.1, `paste.test.ts`, `notifications.test.ts`, `choices.test.ts` and `claude-image.test.ts` pass
+- [x] 5.3 Commit the group with `/ka:commit` once `pnpm --filter server test`, `pnpm --filter server typecheck` and `pnpm --filter web typecheck` pass
 
 ## 6. Accounts per agent
 <!-- Group 6: design D5, D9 -->

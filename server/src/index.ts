@@ -7,7 +7,7 @@ import fastifyStatic from '@fastify/static';
 import fastifyWebsocket from '@fastify/websocket';
 import Fastify, { type FastifyInstance, type FastifyReply, type FastifyRequest } from 'fastify';
 import type { WebSocket } from 'ws';
-import { parseChoices } from '../../shared/choices.js';
+import { markedAgentOf } from '../../shared/agents.js';
 import { UPLOAD_DIR, uploadName } from '../../shared/upload.js';
 import { DEFAULT_COMMAND } from '../../shared/folders.js';
 import { quietReason } from '../../shared/mute.js';
@@ -1665,7 +1665,7 @@ app.get('/api/claude-image', async (req, reply) => {
   const ctx = host.findPane(q.pane!);
   if (!ctx) return reply.code(404).send({ error: 'El panel ya no existe' });
   const n = Number(q.n);
-  const session = ctx.pane.agentSession;
+  const session = markedAgentOf(ctx.pane)?.images ? ctx.pane.agentSession : undefined;
   const notFound = () => reply.code(404).send({ error: `No encuentro la imagen ${n}` });
   if (!session || !isImageRef(session, n)) return notFound();
   try {
@@ -1859,7 +1859,10 @@ app.post('/api/respond', async (req, reply) => {
   if (!host || !/^%\d+$/.test(body.pane ?? '') || !/^\d{1,2}$/.test(body.key ?? '') || !body.fingerprint) {
     return reply.code(400).send({ ok: false, error: 'petición inválida' });
   }
-  const prompt = parseChoices(await host.exec.run(['capture-pane', '-p', '-J', '-t', body.pane!]).catch(() => ''));
+  // The menu as the pane's agent draws it: a pane no agent ran in has none.
+  const ctx = host.findPane(body.pane!);
+  const agent = ctx ? markedAgentOf(ctx.pane) : null;
+  const prompt = agent && agent.parseChoices(await host.exec.run(['capture-pane', '-p', '-J', '-t', body.pane!]).catch(() => ''));
   if (!prompt || prompt.fingerprint !== body.fingerprint || !prompt.choices.some((c) => c.key === body.key)) {
     return reply.code(409).send({ ok: false, error: 'la pregunta ya no está' });
   }
