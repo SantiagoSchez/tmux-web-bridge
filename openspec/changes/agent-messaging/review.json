@@ -38,6 +38,22 @@
         "question": 0,
         "nitpick": 1
       }
+    },
+    {
+      "n": 3,
+      "budgetRound": 2,
+      "mode": "incremental",
+      "sha": "7d81288f150cdbb6d907ab7ea902a14a104589e6",
+      "counted": true,
+      "source": "review-pr",
+      "at": "2026-12-19T15:54:24.612Z",
+      "counts": {
+        "critical": 0,
+        "required": 0,
+        "suggestion": 1,
+        "question": 0,
+        "nitpick": 0
+      }
     }
   ],
   "findings": [
@@ -148,15 +164,15 @@
       "origin": "introduced",
       "round": 2,
       "sha": "ec8aab2c60506a470055a027a173c898386e2b83",
-      "state": "open",
-      "fixedIn": null,
+      "state": "fixed",
+      "fixedIn": 3,
       "reopened": 0,
       "reason": null,
       "route": null,
       "followUp": null
     },
     {
-      "line": 136,
+      "line": 25,
       "category": "security",
       "triage": {
         "holds": true,
@@ -168,8 +184,8 @@
       "id": "R2-02",
       "severity": "SUGGESTION",
       "path": "shared/agent-messages.ts",
-      "symbol": "deliveredText",
-      "title": "A message's text can carry a forged [twb] header naming another sender and the owner's approval; checkAgentText accepts it and it is pasted after the real header",
+      "symbol": "checkAgentText",
+      "title": "An invisible format character (U+200B, U+2060, U+200E) or fullwidth brackets before [twb] get past TWB_LINE, so a text can still forge a twb header",
       "origin": "introduced",
       "round": 2,
       "sha": "ec8aab2c60506a470055a027a173c898386e2b83",

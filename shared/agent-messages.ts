@@ -21,8 +21,10 @@ export const AGENT_KEEP_MAX = 500;
 const CONTROL = /[\u0000-\u0008\u000b-\u001f\u007f-\u009f]/;
 const CONTROL_ALL = /[\u0000-\u0008\u000b-\u001f\u007f-\u009f]/g;
 const CONTROL_OR_BREAK_ALL = /[\u0000-\u001f\u007f-\u009f]/g;
-// The mark that starts every line twb writes into a pane; a sender's line may not start with it.
-const TWB_LINE = /^\s*\[twb\]/im;
+// The mark that starts every line twb writes into a pane; a sender's line may not start with it,
+// not even behind spaces, format characters (zero-width, joiners, direction marks) or combining
+// marks. Read on the NFKC form, where full-width brackets are plain ones.
+const TWB_LINE = /^[\s\p{Cf}\p{M}]*\[twb\]/imu;
 
 const ADDRESS = /^([A-Za-z0-9._-]+):(%\d+)$/;
 
@@ -42,7 +44,7 @@ export function checkAgentText(text: string): string | null {
   if (text.trim() === '') return 'El mensaje está vacío';
   if (text.length > AGENT_TEXT_MAX) return `El mensaje pasa de ${AGENT_TEXT_MAX} caracteres`;
   if (CONTROL.test(text)) return 'El mensaje tiene caracteres de control: solo valen saltos de línea y tabuladores';
-  if (TWB_LINE.test(text)) return 'Una línea del mensaje empieza por «[twb]», la marca que solo usa twb';
+  if (TWB_LINE.test(text.normalize('NFKC'))) return 'Una línea del mensaje empieza por «[twb]», la marca que solo usa twb';
   return null;
 }
 

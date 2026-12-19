@@ -119,6 +119,10 @@
   - [x] Fix the R2-03 nitpick: the JSDoc of `agentMessages` in `web/src/state.ts` says it holds the messages waiting for the owner.
   - [x] Run the commands of group 9 again, `/opsx:verify`, and commit the fix with `/ka:commit`.
     - Server 1191 tests pass; both typechecks, the six host-kit scripts, `ka docs-check`, `ka features-check`, `pnpm boundaries` and `openspec validate --strict` pass. The new tests failed before the fix; the new scenario has its test.
+  - Round 2 (`7d81288`, incremental): R2-01 and R2-03 resolved; R2-02 still open, with invisible characters or full-width brackets before `[twb]`.
+  - [x] Fix R2-02 again, test first: `checkAgentText` reads the text in NFKC form and allows spaces, `\p{Cf}` and combining marks before `[twb]` (D8). Unit cases for U+200B, U+2060, U+200D, U+200E, U+00AD, a combining mark and `［twb］`, and that `[twb]` mid-line, `[twbx]` and an emoji with U+200D still pass.
+  - [x] Run the commands of group 9 again, `/opsx:verify`, and commit the fix with `/ka:commit`.
+    - Server 1192 tests pass; both typechecks, the six host-kit scripts, `ka docs-check`, `ka features-check`, `pnpm boundaries` and `openspec validate --strict` pass. The new test failed before the fix, and with the NFKC form, `\p{Cf}` or `\p{M}` taken out.
 
 ## 12. Feature catalogue
 <!-- ka-step: 7 -->
