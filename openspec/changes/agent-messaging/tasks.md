@@ -112,7 +112,7 @@
   - [x] Run the commands of group 9 again, `/opsx:verify`, and commit the fix with `/ka:commit`.
     - Server 1190 tests pass; both typechecks, the six host-kit scripts, `ka docs-check`, `ka features-check` and `pnpm boundaries` pass. Each new test was seen failing with its fix undone (the stored-text test was added when `pasteSafe` survived). The change validates and each new scenario has its test. The README, the server standards and the web changelog entry follow the fix.
 - [x] 11.3 Open the pull request with `/ka:commit --pr`.
-- [ ] 11.4 Run `/ka:review-pr` in rounds as the bounded review loop says, triaging each round's suggestions, until `ka review-rounds gate` passes and the suggestions routed to `follow-up` have been offered.
+- [x] 11.4 Run `/ka:review-pr` in rounds as the bounded review loop says, triaging each round's suggestions, until `ka review-rounds gate` passes and the suggestions routed to `follow-up` have been offered.
   - Round 1 (`ec8aab2`): R1-01 to R1-04 resolved; R2-01 REQUIRED, R2-02 SUGGESTION routed to `fix` by `ka-evaluator`, R2-03 NITPICK.
   - [x] Fix R2-01: `server/src/agent-messages.test.ts` loses the restated `AGENT_WAITING_MAX` and `AGENT_KEEP_MAX` checks; the keep test uses fixed numbers (502 ended messages, the 500 that ended last kept).
   - [x] Fix R2-02, test first: `checkAgentText` refuses a line that starts with `[twb]`; `deliveredText`'s header says only it comes from twb (D8); `twb-agent.sh help` says which texts the hub refuses. Unit tests, a case of the messenger's refusals, and an `expect` of the help in `scripts/test-agent.sh`.
@@ -123,13 +123,16 @@
   - [x] Fix R2-02 again, test first: `checkAgentText` reads the text in NFKC form and allows spaces, `\p{Cf}` and combining marks before `[twb]` (D8). Unit cases for U+200B, U+2060, U+200D, U+200E, U+00AD, a combining mark and `［twb］`, and that `[twb]` mid-line, `[twbx]` and an emoji with U+200D still pass.
   - [x] Run the commands of group 9 again, `/opsx:verify`, and commit the fix with `/ka:commit`.
     - Server 1192 tests pass; both typechecks, the six host-kit scripts, `ka docs-check`, `ka features-check`, `pnpm boundaries` and `openspec validate --strict` pass. The new test failed before the fix, and with the NFKC form, `\p{Cf}` or `\p{M}` taken out.
+  - Round 3 (`6405741`, final): R2-02 resolved, no finding. `ka review-rounds gate` passed on 6405741; no follow-up to offer.
 
 ## 12. Feature catalogue
 <!-- ka-step: 7 -->
 
-- [ ] 12.1 Run `/ka:update-features agent-messaging`: the sections of the requirements of `agent-messaging`, and those of the modified requirements of `settings-screen` and `push-notifications`.
-- [ ] 12.2 Run `ka features-check --strict`; verify the exit code is 0.
-- [ ] 12.3 Commit it with `/ka:commit`.
+- [x] 12.1 Run `/ka:update-features agent-messaging`: the sections of the requirements of `agent-messaging`, and those of the modified requirements of `settings-screen` and `push-notifications`.
+  - New area «Mensajes entre agentes» at the end of `docs/FEATURES.md`, one section per requirement (18), with its line in the index; «Qué silencia el horario de descanso», «Qué silencia la campana» and «Secciones por temas» rewritten.
+- [x] 12.2 Run `ka features-check --strict`; verify the exit code is 0.
+  - Exit 0: 430 sections verified.
+- [x] 12.3 Commit it with `/ka:commit`.
 
 ## 13. E2E pipeline
 <!-- ka-step: 8 -->
