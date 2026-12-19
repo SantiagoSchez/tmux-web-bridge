@@ -77,7 +77,15 @@
 ## 8. Payload audit
 <!-- Group 8: base standards, principle 6 -->
 
-- [ ] 8.1 List every producer and consumer of `PaneInfo.agent`, `PaneInfo.agentMark`, `PaneInfo.agentSession`, `PaneState` `idle`, the `@agent*` tmux options, the state file's fourth column, the resurrect file's fifth column and `GET /api/agents`'s `state`, and confirm each was updated; write the list as a note under this task
+- [x] 8.1 List every producer and consumer of `PaneInfo.agent`, `PaneInfo.agentMark`, `PaneInfo.agentSession`, `PaneState` `idle`, the `@agent*` tmux options, the state file's fourth column, the resurrect file's fifth column and `GET /api/agents`'s `state`, and confirm each was updated; write the list as a note under this task
+  - `PaneInfo.agent` and `agentMark`: produced by `parse` in `server/src/host.ts` (the process, `@agent`); read through `agentOf` (`shared/dictation.ts`, `shared/panes.ts` `terminalActions`, `server/src/agent-messenger.ts`, `server/src/paste.ts`, `web/src/components/TerminalView.tsx`) and `markedAgentOf` (`shared/panes.ts` `resumeCommand`, `web/src/menus.ts`, `server/src/index.ts` respond and `[Image #N]`, `server/src/notifications.ts`). Updated.
+  - `PaneInfo.agentSession`: produced by `host.ts` from `@agent_session`; read by `resumeCommand`, `web/src/menus.ts` and `/api/claude-image`. Updated.
+  - `PaneState` `idle`: produced by `host.ts` (🤖); read by `shared/window-details.ts` (`STATE_LABEL`, `PRIO`), `shared/dictation.ts`, `server/src/agent-messenger.ts` and the panel's state classes, where `web/src/styles.css` still had `.state-claude`: renamed `.state-idle` in this group (no typecheck sees a class name). `GET /api/status` reports no waiting state (`StatusPaneState`), so the Stream Deck plugin and the browser extension read nothing that changed.
+  - `@agent`, `@agent_session`, `@agent_cwd`: written by `tmux-window-title.sh` (`cmd_refresh`, `note_cwd`, `migrate`); `@agent_account`, `@agent_rate_limits`: written by `statusline.sh` and `migrate`; `@agent_limits_in_status`: written by the hub (`globalOptionWrites`), read by `statusline.sh`. All read by `FIELDS` in `host.ts`. Updated.
+  - State file's fourth column: written by `write_state`; read by `read_state` in `cmd_refresh`, `cmd_state`, `cmd_focus`, `cmd_reload`, `claude_panes`, `migrate` and `tmux-spaces.sh`'s `resurrect-save`. The reads of the first column only (`tmux-spaces.sh` `pending`, `cmd_tool`, the fast path) are unaffected.
+  - Resurrect file's fifth column: written by `resurrect-save`, read by `resurrect-restore`. Updated.
+  - `GET /api/agents`'s `state`: produced by the messenger from `PaneState`; read by `twb-agent.sh list`, which maps `idle`. A machine still on the previous kit lists an idle agent as `state unknown` until its kit updates, as design D6 accepts for the kit's data.
+- [x] 8.2 Commit the group with `/ka:commit` once `pnpm --filter web typecheck` passes
 
 ## 9. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
