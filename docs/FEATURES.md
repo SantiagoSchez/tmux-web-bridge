@@ -60,6 +60,7 @@ Las funcionalidades del producto tal y como las ven sus usuarios y el equipo de 
 - [Plugin de Stream Deck](#plugin-de-stream-deck): las teclas que enseñan qué Claude te espera, las tareas, los límites de una cuenta y la carga de una máquina, qué abren al pulsarlas y cómo se configuran y se publican.
 - [Abrir la app desde fuera](#abrir-la-app-desde-fuera): cómo un enlace de fuera llega a la ventana abierta de la app instalada, y qué hace su icono.
 - [Mensajes entre agentes](#mensajes-entre-agentes): cómo un Claude Code escribe a otro de la misma máquina o de otra, quién lo manda, cómo decides tú cada entrega o permites siempre a dos espacios, cuándo se entrega y qué pasa si no.
+- [Agentes de los paneles](#agentes-de-los-paneles): qué agente corre en cada panel y qué cambia según cuál sea, el estado de un agente en espera, sus órdenes y sus cuentas, y cómo pasan sus datos al actualizar el kit de una máquina o volver al anterior.
 
 ## Terminal
 
@@ -2548,3 +2549,64 @@ Claude Code ejecuta `twb-agent.sh` sin pedirte permiso solo en las formas que en
 <!-- capability: agent-messaging; requirement: an-older-kit-keeps-working -->
 
 Una máquina con un kit de antes de esta función sigue igual: no tiene token de mensajes ni `twb-agent.sh`, y sus avisos de Claude Code llegan como siempre. Sus Claude Code salen en la lista de los demás agentes y pueden recibir mensajes, aunque no responderlos hasta que su kit se actualice.
+
+## Agentes de los paneles
+
+### El agente de cada panel
+<!-- capability: agent-providers; requirement: a-pane-names-the-agent-that-runs-in-it -->
+
+El servidor central sabe qué agente corre en cada panel por su proceso: Claude Code, tanto si tmux lo ve como `claude` como si lo ve por su número de versión (`2.1.301`), que el panel muestra como `claude`. Por ahora es el único agente que reconoce; un shell no ejecuta ninguno. El dictado, los mensajes entre agentes y el 📎 del terminal solo actúan sobre un panel que ejecuta un agente: en un shell no sale el 📎, un dictado nunca se envía solo y cerrarlo no copia ninguna orden para reanudar.
+
+### La marca del kit
+<!-- capability: agent-providers; requirement: the-kit-marks-the-agent-of-a-pane -->
+
+El kit marca con su agente cada panel en el que corren sus hooks, junto a su estado y su conversación, y quita la marca con ellos. Así, un Claude Code lanzado desde un shell sin control de trabajos (por ejemplo, `zsh -c 'claude'`), que tmux ve como `zsh`, sigue siendo suyo al cerrar o recargar la ventana desde el panel: se copia su orden para reanudarlo. Lo que necesita el proceso vivo, como el dictado, sigue sin enviarse en ese panel.
+
+### Un agente en espera
+<!-- capability: agent-providers; requirement: the-waiting-state-is-named-for-any-agent -->
+
+Un agente que ha terminado su turno, sin nada que responder, está en espera, con 🤖 como siempre, en el servidor central, en el panel y en el kit. Todo lo que trataba así a Claude Code (el dictado con «Enviar al terminar», los mensajes entre agentes, «Pendientes», las automatizaciones y las etiquetas) se comporta igual que antes.
+
+### Las órdenes de siempre
+<!-- capability: agent-providers; requirement: the-commands-typed-for-an-agent-do-not-change -->
+
+Las órdenes que se teclean para lanzar Claude Code («Nuevo espacio» sobre una carpeta, una tarea, «Nuevo worktree», una automatización, un mensaje programado) y la que se copia o se teclea para reanudarlo son exactamente las de antes:
+
+| Situación | Orden |
+|---|---|
+| Abrir una carpeta sin saltar permisos | `claude --permission-mode auto` |
+| Una tarea en un worktree nuevo, saltando permisos | `claude --dangerously-skip-permissions --worktree <nombre>` y el prompt |
+| Reanudar una conversación guardada | `cd <carpeta> && claude --resume <id>` |
+| Reanudar sin id de conversación | `cd <carpeta> && claude --continue` |
+
+Si la orden de las carpetas de una máquina no es un agente (por ejemplo, `nvim`), «Nuevo espacio» la teclea tal cual, y una tarea en esa máquina lanza Claude Code con sus opciones.
+
+### Las cuentas de cada agente
+<!-- capability: agent-providers; requirement: the-hub-keeps-each-agent-s-accounts-apart -->
+
+Cada cuenta que guarda el servidor central es de un agente, junto a las demás cuentas de ese agente y a la que usa cada máquina. Las de Claude Code siguen donde y como estaban, sin migración: Ajustes › Claude Code las muestra como antes, cada máquina sigue en su cuenta, el cambio de cuenta, a mano o automático, funciona igual, y si se vuelve a desplegar la versión anterior del servidor central, encuentra las cuentas con las sesiones renovadas mientras tanto.
+
+### Los datos del agente en tmux
+<!-- capability: agent-providers; requirement: the-kit-publishes-an-agent-s-pane-data-under-agent-names -->
+
+El kit publica en tmux, con nombres de agente y no de Claude, la conversación, la carpeta y la cuenta del agente de cada panel y los límites de uso de su status line (`@agent_session`, `@agent_cwd`, `@agent_account`, `@agent_rate_limits`), y lee de `@agent_limits_in_status` si el servidor central quiere los límites fuera de la status line. El servidor central lee solo esos nombres. Si tu status line es tuya (instalaste con `--skip-claude`) y copiaste el bloque de límites del kit, hay que copiarlo otra vez.
+
+### Actualizar el kit con los agentes en marcha
+<!-- capability: agent-providers; requirement: updating-the-kit-keeps-the-agents-that-are-running -->
+
+Al actualizar el kit de una máquina desde el panel, los Claude Code que estén corriendo siguen igual, sin reiniciarlos: conservan su 🤖, su carpeta (también un worktree), su cuenta y los límites de la máquina, y al cerrar uno se copia su `claude --resume` con su conversación. No queda ningún dato con los nombres de antes. Si un Claude Code repinta su status line justo mientras se actualiza el kit, se conservan tanto su lectura nueva como los límites de las demás cuentas. Volver a cargar el kit no cambia nada.
+
+### Volver al kit anterior
+<!-- capability: agent-providers; requirement: a-machine-can-go-back-to-the-previous-kit -->
+
+Si una máquina vuelve al kit anterior, este lee los ficheros que dejó el nuevo como suyos: al recargar un panel desde tmux, o al restaurar los espacios con tmux-resurrect, reanuda cada Claude Code con su `claude --resume`. El servidor central deja de leer los datos del agente que el kit nuevo dejó en esa máquina, que el anterior nunca borra: un panel que vuelve a su shell muestra su carpeta, no la de un Claude Code que ya salió, ni su conversación, su cuenta o sus límites.
+
+### Una máquina sin actualizar
+<!-- capability: agent-providers; requirement: a-machine-on-the-previous-kit-keeps-its-states -->
+
+Una máquina con el kit anterior a este cambio sigue mostrando los estados de sus paneles (🙋, 🔨, 🤖…). Hasta que actualices su kit desde el aviso de actualización del panel, el servidor central no recibe de ella el id de la conversación, la carpeta, la cuenta ni los límites de su Claude Code: al cerrarlo se copia `claude --continue`, la carpeta es la que ve tmux, y un panel que tmux ve como shell no tiene orden para reanudar ni botones de respuesta en sus notificaciones. Al actualizarlo, todo eso vuelve.
+
+### Restaurar los espacios con su agente
+<!-- capability: agent-providers; requirement: the-resurrect-restore-resumes-each-pane-s-agent -->
+
+Cuando tmux-resurrect guarda los espacios, el kit apunta la conversación de cada panel que tiene una, con su agente. Al restaurarlos, cada panel se reanuda con la orden de su agente, desde la carpeta de su conversación: un Claude Code, con `claude --resume <id>`. Lo que guardó el kit anterior se restaura como Claude Code, como antes.

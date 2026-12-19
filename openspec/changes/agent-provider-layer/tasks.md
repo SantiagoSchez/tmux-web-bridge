@@ -123,9 +123,9 @@
 ## 12. Update the feature catalogue
 <!-- ka-step: 7 -->
 
-- [ ] 12.1 Run `/ka:update-features agent-provider-layer` for the new capability `agent-providers`
-- [ ] 12.2 Run `ka features-check --strict`, and verify it exits 0
-- [ ] 12.3 Commit it with `/ka:commit`
+- [x] 12.1 Run `/ka:update-features agent-provider-layer` for the new capability `agent-providers`
+- [x] 12.2 Run `ka features-check --strict`, and verify it exits 0
+- [x] 12.3 Commit it with `/ka:commit`
 
 ## 13. Green E2E pipeline run
 <!-- ka-step: 8 -->
