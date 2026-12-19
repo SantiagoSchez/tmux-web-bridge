@@ -1,5 +1,6 @@
 import { randomBytes } from 'node:crypto';
-import { boxHoldsAttachment, clearKeys, dictationSubmits, takesCleanText } from '../../shared/dictation.js';
+import { agentOf } from '../../shared/agents.js';
+import { dictationSubmits, takesCleanText } from '../../shared/dictation.js';
 import type { TmuxExec } from './exec.js';
 import type { HostMonitor } from './host.js';
 
@@ -50,10 +51,11 @@ export async function finishDictation(
   await host.refresh();
   const now = host.snapshot.status === 'ok' ? (host.findPane(pane)?.pane ?? null) : null;
   let kept: { attachment?: true } = {};
-  if (o.clean !== null && now && takesCleanText(now)) {
+  const agent = now ? agentOf(now) : null;
+  if (o.clean !== null && now && agent && takesCleanText(now)) {
     const screen = await host.exec.run(['capture-pane', '-p', '-J', '-t', pane]);
-    if (!boxHoldsAttachment(screen)) {
-      await host.exec.run(['send-keys', '-t', pane, ...clearKeys(o.typed, now.width)]);
+    if (!agent.boxHoldsAttachment(screen)) {
+      await host.exec.run(['send-keys', '-t', pane, ...agent.clearKeys(o.typed, now.width)]);
       const submitted = await pasteIntoPane(host.exec, pane, o.clean, { submit: dictationSubmits(o.send, now, o.clean) });
       return { replaced: true, submitted };
     }

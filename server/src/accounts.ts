@@ -2,9 +2,8 @@ import { EventEmitter } from 'node:events';
 import { RETRY_AFTER, removalPlan, removalTarget, rotationAccounts, type RotationAccount } from '../../shared/rotation.js';
 import type { AccountOp, AccountRemovalOutcome, AccountRemovalStep, AccountsInfo, RateLimits } from '../../shared/types.js';
 import { AccountStore, NeedsLoginError, type StoredAccount, type StoredLogin } from './account-store.js';
-import { exchangeCode, type Fetch, fetchProfile, fetchUsage, OAuthError, type OAuthCred, type PendingLogin, type Profile, refresh, splitCode, startLogin } from './claude-oauth.js';
+import { type AccountBackend, type HostSnapshot, type OAuthCred, OAuthError, type PendingLogin, type Profile } from './account-backend.js';
 import type { HostMonitor } from './host.js';
-import { type HostSnapshot, inspectHost, switchHost } from './host-creds.js';
 
 /** How often each account's usage is read: the endpoint allows ~30 reads an hour per account. */
 const USAGE_EVERY = 5 * 60_000;
@@ -60,8 +59,8 @@ export class AccountManager extends EventEmitter {
   constructor(
     readonly store: AccountStore,
     private readonly hosts: Map<string, HostMonitor>,
-    /** How Anthropic is reached: the global `fetch`, or the tests' fake. */
-    private readonly doFetch: Fetch = fetch,
+    /** The agent these accounts are of: how they are reached, and the machines' logins read and written. */
+    private readonly backend: AccountBackend,
     private readonly removal: RemovalInputs = { readings: () => [], order: () => [...hosts.keys()] },
   ) {
     super();
@@ -122,7 +121,7 @@ export class AccountManager extends EventEmitter {
     this.inspected.set(hostId, Date.now());
     const job = (async () => {
       try {
-        const snap = await inspectHost(host.exec);
+        const snap = await this.backend.inspectHost(host.exec);
         if (this.switching.has(hostId)) return; // the switch takes it in itself
         if (this.store.observe(hostId, snap)) this.changed();
         // Still on an account the owner removed: off it now, unless a try failed a moment ago.
@@ -152,7 +151,7 @@ export class AccountManager extends EventEmitter {
   private async freshen(login: StoredLogin): Promise<OAuthCred> {
     if (login.cred.expiresAt - Date.now() > EXPIRY_MARGIN) return login.cred;
     try {
-      const cred = await refresh(login.cred, this.doFetch);
+      const cred = await this.backend.refresh(login.cred);
       this.store.updateCred(login.id, cred);
       return cred;
     } catch (err) {
@@ -190,7 +189,7 @@ export class AccountManager extends EventEmitter {
     if (login.confirmed && Date.now() - (acc.profileAt ?? 0) <= PROFILE_EVERY) return true;
     let prof: Profile;
     try {
-      prof = await fetchProfile(accessToken, this.doFetch);
+      prof = await this.backend.fetchProfile(accessToken);
     } catch (err) {
       if (login.confirmed) return true; // only the plan's look failed
       throw err;
@@ -244,7 +243,7 @@ export class AccountManager extends EventEmitter {
         p.next = 0; // read again next round, with another login
         return;
       }
-      const usage = await fetchUsage(got.token, this.doFetch);
+      const usage = await this.backend.fetchUsage(got.token);
       this.store.setUsage(acc.id, usage);
       p.backoff = 0;
       p.next = Date.now() + USAGE_EVERY;
@@ -281,7 +280,7 @@ export class AccountManager extends EventEmitter {
       try {
         // Already on it (as far as the hub knows): the machine says, without writing anything.
         if (this.store.hostAccount(hostId) === accId) {
-          const { snap } = await switchHost(host.exec, () => null);
+          const { snap } = await this.backend.writeHost(host.exec, () => null);
           this.store.observe(hostId, snap);
           if (this.store.hostAccount(hostId) === accId) {
             ok = true;
@@ -305,7 +304,7 @@ export class AccountManager extends EventEmitter {
         // Already on it only if its login is one the hub keeps under the account: its
         // ~/.claude.json may name an account its login is not of.
         const onIt = (s: HostSnapshot) => !!s.cred && this.store.tokenAccount(s.cred.refreshToken) === accId;
-        const { snap, written } = await switchHost(host.exec, (s) => (onIt(s) ? null : { cred, oauthAccount: acc.oauthAccount }));
+        const { snap, written } = await this.backend.writeHost(host.exec, (s) => (onIt(s) ? null : { cred, oauthAccount: acc.oauthAccount }));
         if (written) this.store.commitSwitch(hostId, snap, login.id, cred);
         else this.store.observe(hostId, snap);
         this.inspected.set(hostId, Date.now());
@@ -335,7 +334,7 @@ export class AccountManager extends EventEmitter {
     return this.serial(async () => {
       let ok = false;
       try {
-        const { snap } = await switchHost(host.exec, () => ({ cred: null, oauthAccount: null }));
+        const { snap } = await this.backend.writeHost(host.exec, () => ({ cred: null, oauthAccount: null }));
         this.store.commitLogout(hostId, snap);
         this.inspected.set(hostId, Date.now());
         ok = true;
@@ -359,7 +358,7 @@ export class AccountManager extends EventEmitter {
     if (!leave || !snap.cred?.accessToken || snap.cred.expiresAt - Date.now() < 60_000) return false;
     let prof: Profile;
     try {
-      prof = await fetchProfile(snap.cred.accessToken, this.doFetch);
+      prof = await this.backend.fetchProfile(snap.cred.accessToken);
     } catch {
       return false;
     }
@@ -476,7 +475,7 @@ export class AccountManager extends EventEmitter {
   private loginStart(): { url: string; state: string } {
     const now = Date.now();
     for (const [k, v] of this.pending) if (now - v.at > LOGIN_TTL) this.pending.delete(k);
-    const p = startLogin();
+    const p = this.backend.startLogin();
     this.pending.set(p.state, { ...p, at: now });
     return { url: p.url, state: p.state };
   }
@@ -490,17 +489,17 @@ export class AccountManager extends EventEmitter {
   ): Promise<{ account: string; alias: string; switched: boolean; other?: boolean }> {
     const pending = this.pending.get(state);
     if (!pending) throw new Error('Ese inicio de sesión ha caducado: empieza otra vez');
-    const { code, state: pastedState } = splitCode(pasted);
+    const { code, state: pastedState } = this.backend.splitCode(pasted);
     if (!code) throw new Error('Pega el código que muestra la página de Claude');
     if (pastedState && pastedState !== state) throw new Error('Ese código es de otro inicio de sesión');
     let got;
     try {
-      got = await exchangeCode(pending, code, this.doFetch);
+      got = await this.backend.exchangeCode(pending, code);
     } catch (err) {
       throw new Error(`Claude no ha aceptado el código: ${(err as Error).message}`);
     }
     this.pending.delete(state);
-    const prof = await fetchProfile(got.cred.accessToken, this.doFetch);
+    const prof = await this.backend.fetchProfile(got.cred.accessToken);
     const cred: OAuthCred = { ...got.cred, subscriptionType: prof.subscriptionType ?? null, rateLimitTier: prof.rateLimitTier ?? null };
     const acc = this.store.addLogin(prof.oauthAccount, cred, { alias, plan: prof.plan, orgName: prof.orgName });
     this.polls.delete(acc.id); // its usage, on the next round

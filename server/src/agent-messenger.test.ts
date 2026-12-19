@@ -21,7 +21,7 @@ interface FakePane {
   id: string;
   command?: string;
   state?: PaneState | null;
-  claudeSession?: string;
+  agentSession?: string;
   inMode?: boolean;
   screen?: string;
 }
@@ -59,7 +59,7 @@ class FakeMachine {
       windows: Object.entries(windows).map(([wname, panes]) => ({
         id: `@${++w}`,
         name: wname,
-        panes: panes.map((p) => ({ id: p.id, command: p.command ?? 'claude', state: p.state === undefined ? 'claude' : p.state, claudeSession: p.claudeSession, inMode: p.inMode ?? false })),
+        panes: panes.map((p) => ({ id: p.id, command: p.command ?? 'claude', agent: (p.command ?? 'claude') === 'claude' ? 'claude' : null, state: p.state === undefined ? 'idle' : p.state, agentSession: p.agentSession, inMode: p.inMode ?? false })),
       })),
     }));
     return { id: this.id, name: this.name, status: this.status, sessions, serverPid: this.serverPid } as unknown as HostInfo;
@@ -167,14 +167,14 @@ test('the list holds the Claude Code panes of the connected machines but the cal
   w.mac.status = 'error';
   const list = w.messenger.list('dev-box', '%3');
   assert.deepEqual(list.agents.map((a) => a.address), ['dev-box:%8']);
-  assert.deepEqual(list.agents[0], { address: 'dev-box:%8', host: 'dev-box', hostName: 'Dev box', space: 'web', windowName: 'front', pane: '%8', state: 'claude' });
+  assert.deepEqual(list.agents[0], { address: 'dev-box:%8', host: 'dev-box', hostName: 'Dev box', space: 'web', windowName: 'front', pane: '%8', state: 'idle' });
   w.mac.status = 'ok';
   assert.deepEqual(w.messenger.list('dev-box', '%3').agents.map((a) => a.address), ['dev-box:%8', 'mac:%2', 'mac:%6']);
 }));
 
 test("a shell that kept the kit's Claude Code session is no agent: not listed, not a receiver, not a sender", world(async (w) => {
-  w.mac.pane('%5').claudeSession = 'abc'; // Claude Code exited; the kit's mark stays
-  w.devBox.pane('%4').claudeSession = 'abc';
+  w.mac.pane('%5').agentSession = 'abc'; // Claude Code exited; the kit's mark stays
+  w.devBox.pane('%4').agentSession = 'abc';
   assert.ok(!w.messenger.list('dev-box', '%3').agents.some((a) => a.pane === '%5'));
   refuses(() => w.messenger.send('dev-box', { from: '%3', to: 'mac:%5', text: 'x' }), 409, /no ejecuta Claude Code/);
   refuses(() => w.messenger.send('dev-box', { from: '%4', to: 'mac:%2', text: 'x' }), 400, /no ejecuta Claude Code/);
@@ -290,8 +290,8 @@ test('an accepted message waits while its receiver works, asks, is in copy mode 
   w.messenger.send('dev-box', { from: '%3', to: 'mac:%2', text: 'Revisa "esto"\ny $HOME' });
   w.messenger.decide(1, 'accept');
   const receiver = w.mac.pane('%2');
-  for (const wait of [{ state: 'busy' }, { state: 'question' }, { state: 'attention' }, { state: 'claude', inMode: true }, { state: 'claude', screen: TYPED_BOX }] as const) {
-    Object.assign(receiver, { state: 'claude', inMode: false, screen: EMPTY_BOX }, wait);
+  for (const wait of [{ state: 'busy' }, { state: 'question' }, { state: 'attention' }, { state: 'idle', inMode: true }, { state: 'idle', screen: TYPED_BOX }] as const) {
+    Object.assign(receiver, { state: 'idle', inMode: false, screen: EMPTY_BOX }, wait);
     await w.messenger.check();
     assert.deepEqual(typed(w, 'mac'), [], JSON.stringify(wait));
     assert.equal(w.messages.get(1)!.status, 'accepted');
@@ -329,7 +329,7 @@ test('a stored text that holds a control character is pasted without it', world(
   w.messenger.decide(1, 'accept');
   await w.messenger.idle();
   w.messages.update({ ...w.messages.get(1)!, text: 'a\x1b[201~b' }); // a file written by hand, or by an older hub
-  w.mac.pane('%2').state = 'claude';
+  w.mac.pane('%2').state = 'idle';
   await w.messenger.check();
   assert.match(typed(w, 'mac')[0].input ?? '', /\n\na\[201~b$/);
 }));
@@ -337,7 +337,7 @@ test('a stored text that holds a control character is pasted without it', world(
 test("a receiver whose Claude Code exited gets nothing typed, whatever the kit's marks and its screen say", world(async (w) => {
   w.messenger.send('dev-box', { from: '%3', to: 'mac:%2', text: 'hola' });
   w.messenger.decide(1, 'accept');
-  Object.assign(w.mac.pane('%2'), { command: 'zsh', claudeSession: 'abc', state: 'done', screen: EMPTY_BOX });
+  Object.assign(w.mac.pane('%2'), { command: 'zsh', agentSession: 'abc', state: 'done', screen: EMPTY_BOX });
   await w.messenger.check();
   assert.deepEqual(typed(w, 'mac'), []);
   assert.equal(w.messages.get(1)!.status, 'failed');
@@ -383,7 +383,7 @@ test('the notice of a rejected message reaches its sender once free, and is drop
   await w.messenger.check();
   assert.deepEqual(typed(w, 'dev-box'), []);
   assert.equal(w.messages.get(2)!.notice, 'dropped');
-  w.devBox.pane('%3').state = 'claude';
+  w.devBox.pane('%3').state = 'idle';
   await w.messenger.check();
   assert.equal(typed(w, 'dev-box')[0].input, noticeText(w.messages.get(1)!));
   assert.equal(w.messages.get(1)!.notice, 'delivered');
@@ -410,7 +410,7 @@ test('after a restart the hub still delivers an accepted message once its receiv
   await w.messenger.check();
   const messages = new AgentMessageStore(w.dir, () => w.now.t);
   const restarted = makeMessenger({ ...w, messages, rules: new AgentRuleStore(w.dir, () => w.now.t) });
-  w.mac.pane('%2').state = 'claude';
+  w.mac.pane('%2').state = 'idle';
   await restarted.check();
   await restarted.idle();
   assert.equal(messages.get(1)!.status, 'delivered');
@@ -471,7 +471,7 @@ test('a receiver takes the oldest message first, and rests a moment before the n
   messenger.decide(2, 'accept');
   messenger.decide(1, 'accept');
   await messenger.idle();
-  w.mac.pane('%2').state = 'claude';
+  w.mac.pane('%2').state = 'idle';
   await messenger.check();
   assert.deepEqual([w.messages.get(1)!.status, w.messages.get(2)!.status], ['delivered', 'accepted']);
   w.now.t += 4999;
@@ -512,7 +512,7 @@ test('a notice whose sender stays busy for a day is dropped', world(async (w) =>
   w.now.t += 1;
   await w.messenger.check();
   assert.equal(w.messages.get(1)!.notice, 'dropped');
-  w.devBox.pane('%3').state = 'claude';
+  w.devBox.pane('%3').state = 'idle';
   await w.messenger.check();
   assert.deepEqual(typed(w, 'dev-box'), []);
 }));

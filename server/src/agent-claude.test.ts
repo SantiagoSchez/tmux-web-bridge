@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { boxIsEmpty, findInputBox } from '../../shared/claude-box.js';
+import { boxHoldsAttachment, boxIsEmpty, clearKeys, findInputBox } from '../../shared/agent-claude.js';
 import { screen } from './fixtures/screen.js';
 
 const RULE = /^─{10,}$/;
@@ -112,4 +112,39 @@ test('a box holding an attachment is not empty', () => {
 test('no box on the screen (a shell, a permission) is never empty', () => {
   assert.equal(boxIsEmpty('$ ls\na  b\n$ '), false);
   assert.equal(boxIsEmpty(['Do you want to proceed?', LINE, '❯ 1. Yes', '  2. No'].join('\n')), false);
+});
+
+/** How many Ctrl+U and Backspace pairs clearKeys sends, after checking it sends nothing else, in that order. */
+function pairs(keys: string[]): number {
+  keys.forEach((k, i) => assert.equal(k, i % 2 ? 'BSpace' : 'C-u'));
+  assert.equal(keys.length % 2, 0);
+  return keys.length / 2;
+}
+
+test('the box is emptied line by line: one more Ctrl+U and Backspace per line the dictation takes, and 50 for what was there before', () => {
+  assert.equal(pairs(clearKeys('', 80)), 50);
+  assert.equal(pairs(clearKeys('x'.repeat(760), 80)), 60);
+  assert.ok(pairs(clearKeys('x'.repeat(760), 40)) > pairs(clearKeys('x'.repeat(760), 80)));
+  assert.equal(pairs(clearKeys('uno\ndos\ntres', 80)), 53);
+});
+
+test('emptying the box never sends more than 400 pairs, however long the dictation or narrow the pane', () => {
+  assert.equal(pairs(clearKeys('x'.repeat(100_000), 20)), 400);
+  assert.equal(pairs(clearKeys('x'.repeat(100), 0)), 60);
+});
+
+/** A line of the rules Claude Code draws above and below its input box. */
+const RULE_LINE = '─'.repeat(40);
+
+test('an attachment counts only inside Claude Code\'s input box, between the last two rules of the screen', () => {
+  assert.equal(boxHoldsAttachment([RULE_LINE, '❯ antes [Pasted text #1 +30 lines] despues', RULE_LINE, '  🧠 Opus 5.5 | 12%'].join('\n')), true);
+  assert.equal(boxHoldsAttachment(['● Revisado', RULE_LINE, '❯ uno', '  dos [Image #3]', RULE_LINE, ''].join('\n')), true);
+  assert.equal(boxHoldsAttachment(['❯ mira esto [Image #1]', '● Ya lo veo', RULE_LINE, '❯ revisa los tests ', RULE_LINE].join('\n')), false);
+  assert.equal(boxHoldsAttachment([RULE_LINE, '❯ revisa el PR #12 y el Issue #3 ', RULE_LINE].join('\n')), false);
+});
+
+test('without a box on the screen, an attachment anywhere on it counts', () => {
+  assert.equal(boxHoldsAttachment('[Image #1] eh pues revisa los tests '), true);
+  assert.equal(boxHoldsAttachment(['[Pasted text #2 +5 lines]', RULE_LINE, '❯ hola'].join('\n')), true);
+  assert.equal(boxHoldsAttachment('eh pues revisa los tests '), false);
 });

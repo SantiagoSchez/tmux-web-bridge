@@ -967,7 +967,7 @@ h3 {
 .state-busy {
   --state-color: var(--yellow);
 }
-.state-claude {
+.state-idle {
   --state-color: var(--blue);
 }
 .state-ssh {

@@ -1,12 +1,12 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { PaneInfo, PaneState, SessionInfo, WindowInfo } from '../../shared/types.js';
-import { FIELDS, globalOptionWrites, parse, rollUpStates } from './host.js';
+import { AGENT_KIT, FIELDS, globalOptionWrites, parse, rollUpStates } from './host.js';
 
-const ICONS: Record<PaneState, string> = { question: '🙋', attention: '💬', done: '✅', busy: '🔨', claude: '🤖', ssh: '📡' };
+const ICONS: Record<PaneState, string> = { question: '🙋', attention: '💬', done: '✅', busy: '🔨', idle: '🤖', ssh: '📡' };
 
 function pane(state: PaneState | null): PaneInfo {
-  return { id: '%1', index: 0, active: true, command: 'claude', path: '/', title: '', icon: state ? ICONS[state] : '', state, width: 80, height: 24, left: 0, top: 0, dead: false, inMode: false };
+  return { id: '%1', index: 0, active: true, command: 'claude', agent: 'claude', path: '/', title: '', icon: state ? ICONS[state] : '', state, width: 80, height: 24, left: 0, top: 0, dead: false, inMode: false };
 }
 
 function win(states: (PaneState | null)[], stale: PaneState | null = null): WindowInfo {
@@ -18,7 +18,7 @@ function space(windows: WindowInfo[], stale = ''): SessionInfo {
 }
 
 test('a window and its space take the most urgent state of their panes, whatever tmux left behind', () => {
-  const s = space([win(['claude', 'busy'], 'claude'), win(['question'], 'busy'), win([null], 'done')], '🔨');
+  const s = space([win(['idle', 'busy'], 'idle'), win(['question'], 'busy'), win([null], 'done')], '🔨');
   rollUpStates([s]);
   assert.deepEqual(
     s.windows.map((w) => [w.state, w.icon]),
@@ -80,6 +80,53 @@ test('a generated window title is not shown as a name pinned by hand', () => {
   );
 });
 
+test("a pane's agent data comes from the kit's @agent_* options: its folder, its conversation and its account", () => {
+  const { sessions } = parse(
+    row({ pane_current_command: '2.1.301', pane_current_path: '/home/dev', '@agent': 'claude', '@agent_cwd': '/home/dev/shop', '@agent_session': 'abc-123', '@agent_account': 's1@example.com' }),
+  );
+  const p = sessions[0].windows[0].panes[0];
+  assert.deepEqual([p.path, p.agentSession, p.account], ['/home/dev/shop', 'abc-123', 's1@example.com']);
+});
+
+test("a kit older than the agent options' leaves them unread: what it left from a newer kit is stale", () => {
+  const agentData = { '@agent': 'claude', '@agent_cwd': '/home/dev/shop', '@agent_session': 'abc-123', '@agent_account': 's1@example.com', '@agent_rate_limits': '40 2000000000 20 2000500000 1900000000 s1@example.com' };
+  const read = (kit: string) => {
+    const { sessions, limits } = parse(row({ pane_current_command: 'zsh', pane_current_path: '/home/dev', '@twb_kit_version': kit, ...agentData }));
+    const p = sessions[0].windows[0].panes[0];
+    return [p.agentMark, p.path, p.agentSession, p.account, limits?.length ?? 0];
+  };
+  assert.deepEqual(read('1.47.0'), [undefined, '/home/dev', undefined, undefined, 0]);
+  assert.deepEqual(read(AGENT_KIT), ['claude', '/home/dev/shop', 'abc-123', 's1@example.com', 1]);
+});
+
+test("a pane's agent is the one its process is, and the kit's mark is kept apart, an unknown one dropped", () => {
+  const { sessions } = parse(
+    [
+      row({ pane_id: '%1', pane_index: '0', pane_current_command: '2.1.301', '@pane_icon': '🔨', '@agent': 'claude' }),
+      row({ pane_id: '%2', pane_index: '1', pane_current_command: 'zsh', '@pane_icon': '🤖', '@agent': 'claude' }),
+      row({ pane_id: '%3', pane_index: '2', pane_current_command: 'zsh', '@pane_icon': '🤖', '@agent': 'codex' }),
+      row({ pane_id: '%4', pane_index: '3', pane_current_command: 'zsh' }),
+    ].join('\n'),
+  );
+  assert.deepEqual(
+    sessions[0].windows[0].panes.map((p) => [p.id, p.command, p.agent, p.agentMark]),
+    [
+      ['%1', 'claude', 'claude', 'claude'],
+      ['%2', 'zsh', null, 'claude'],
+      ['%3', 'zsh', null, undefined],
+      ['%4', 'zsh', null, undefined],
+    ],
+  );
+});
+
+test("🤖 is an agent waiting, idle, also under the window state a previous kit names claude", () => {
+  const { sessions } = parse(row({ pane_id: '%1', pane_current_command: '2.1.301', '@pane_icon': '🤖', '@win_icon': '🤖', '@win_state': 'claude' }));
+  rollUpStates(sessions);
+  assert.equal(sessions[0].windows[0].panes[0].state, 'idle');
+  assert.equal(sessions[0].windows[0].state, 'idle');
+  assert.equal(sessions[0].icon, '🤖');
+});
+
 const ON = { limitsInStatusLine: true, windowTitles: true };
 
 test('the hub turns the window titles off on a machine whose tmux lacks it, and back on', () => {
@@ -96,8 +143,8 @@ test('the hub writes nothing when the machine already has the settings, or has n
 
 test('the hub hides the limits from the status line and turns the titles off in one go', () => {
   assert.deepEqual(globalOptionWrites({ limitsInStatusLine: false, windowTitles: false }, { limitsInStatus: '', windowTitlesOff: '' }), [
-    ['set-option', '-gq', '@claude_limits_in_status', '1'],
+    ['set-option', '-gq', '@agent_limits_in_status', '1'],
     ['set-option', '-gq', '@twb_window_titles_off', '1'],
   ]);
-  assert.deepEqual(globalOptionWrites(ON, { limitsInStatus: '1', windowTitlesOff: '' }), [['set-option', '-gq', '@claude_limits_in_status', '0']]);
+  assert.deepEqual(globalOptionWrites(ON, { limitsInStatus: '1', windowTitlesOff: '' }), [['set-option', '-gq', '@agent_limits_in_status', '0']]);
 });

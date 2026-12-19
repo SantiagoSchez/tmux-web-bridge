@@ -153,6 +153,7 @@ test('a pane changing state reads the folders again before the 15 s, also when s
     index: 0,
     active: true,
     command: 'claude',
+    agent: 'claude',
     path: '/srv/a',
     title: '',
     icon: '',
@@ -188,18 +189,18 @@ test('a pane changing state reads the folders again before the 15 s, also when s
   await finish();
   scanner.apply(tree(pane('%1', 'busy'))); // the same panes and states: not again
   assert.equal(pending.length, 0);
-  scanner.apply(tree(pane('%1', 'busy'), pane('%2', 'claude'))); // a pane seen for the first time is no change
+  scanner.apply(tree(pane('%1', 'busy'), pane('%2', 'idle'))); // a pane seen for the first time is no change
   assert.equal(pending.length, 0);
 
-  scanner.apply(tree(pane('%1', 'done'), pane('%2', 'claude'))); // a pane changed state: read again
+  scanner.apply(tree(pane('%1', 'done'), pane('%2', 'idle'))); // a pane changed state: read again
   assert.equal(pending.length, 1);
 
-  scanner.apply(tree(pane('%1', 'busy'), pane('%2', 'claude'))); // another change, during that reading
+  scanner.apply(tree(pane('%1', 'busy'), pane('%2', 'idle'))); // another change, during that reading
   assert.equal(pending.length, 1, 'never two readings at once');
   await finish();
-  scanner.apply(tree(pane('%1', 'busy'), pane('%2', 'claude')));
+  scanner.apply(tree(pane('%1', 'busy'), pane('%2', 'idle')));
   assert.equal(pending.length, 1, 'the change seen during the reading reads once it ends');
   await finish();
-  scanner.apply(tree(pane('%1', 'busy'), pane('%2', 'claude')));
+  scanner.apply(tree(pane('%1', 'busy'), pane('%2', 'idle')));
   assert.equal(pending.length, 0);
 });

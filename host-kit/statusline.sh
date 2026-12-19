@@ -57,7 +57,7 @@ if [ -n "$TMUX" ] && [ "${RESET_5H:-0}" -gt 0 ] 2>/dev/null; then
   RL_NOW="$PCT_5H $RESET_5H $PCT_7D $RESET_7D"
   RL_T=$(date +%s)
   RL_KEEP="" RL_MINE=""
-  IFS=';' read -ra RL_ENTRIES <<< "$(tmux show-options -gqv @claude_rate_limits 2>/dev/null)"
+  IFS=';' read -ra RL_ENTRIES <<< "$(tmux show-options -gqv @agent_rate_limits 2>/dev/null)"
   for e in "${RL_ENTRIES[@]}"; do
     read -r p5 r5 p7 r7 at acct <<< "$e"
     [ -n "$acct" ] || continue # sin cuenta: de una statusline anterior
@@ -65,10 +65,10 @@ if [ -n "$TMUX" ] && [ "${RESET_5H:-0}" -gt 0 ] 2>/dev/null; then
     # Las demás cuentas se quedan, salvo si llevan una semana sin leerse.
     [ $((RL_T - at)) -lt 604800 ] 2>/dev/null && RL_KEEP+="$p5 $r5 $p7 $r7 $at $acct;"
   done
-  [ "$RL_MINE" = "$RL_NOW" ] || tmux set-option -gq @claude_rate_limits "${RL_KEEP}$RL_NOW $RL_T $RL_ACCT" 2>/dev/null
+  [ "$RL_MINE" = "$RL_NOW" ] || tmux set-option -gq @agent_rate_limits "${RL_KEEP}$RL_NOW $RL_T $RL_ACCT" 2>/dev/null
   # Y la cuenta de este agente en su panel, para que el panel web resalte la suya.
-  if [ -n "$TMUX_PANE" ] && [ "$(tmux display -p -t "$TMUX_PANE" '#{@claude_account}' 2>/dev/null)" != "$RL_ACCT" ]; then
-    tmux set-option -pq -t "$TMUX_PANE" @claude_account "$RL_ACCT" 2>/dev/null
+  if [ -n "$TMUX_PANE" ] && [ "$(tmux display -p -t "$TMUX_PANE" '#{@agent_account}' 2>/dev/null)" != "$RL_ACCT" ]; then
+    tmux set-option -pq -t "$TMUX_PANE" @agent_account "$RL_ACCT" 2>/dev/null
   fi
 fi
 
@@ -206,9 +206,9 @@ TERM_W=""
 [ -z "$TERM_W" ] && TERM_W=120
 
 # Inside tmux, a status bar that already shows the 5h/7d limits says so with
-# @claude_limits_in_status=1, and they're left out here.
+# @agent_limits_in_status=1, and they're left out here.
 LIMITS_IN_BAR=""
-[ -n "$TMUX" ] && LIMITS_IN_BAR=$(tmux show-options -gqv @claude_limits_in_status 2>/dev/null)
+[ -n "$TMUX" ] && LIMITS_IN_BAR=$(tmux show-options -gqv @agent_limits_in_status 2>/dev/null)
 
 # Ordered segments (empty ones skipped automatically). On a narrow pane (the phone,
 # through tmux-web-bridge) only model, context and git: the folder is the window's

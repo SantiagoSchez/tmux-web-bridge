@@ -1,0 +1,107 @@
+// The coding agents the panel knows, each described once by a provider: how its process shows in
+// tmux, what is typed to launch and resume it, how its screen is read and which of the panel's
+// extras it takes. Whatever depends on the agent of a pane asks its provider, found here, instead
+// of naming the agent. Claude Code is the only one so far. Plain functions: imported by web and server.
+
+import { claude } from './agent-claude.js';
+import type { ChoicePrompt } from './choices.js';
+import type { PaneInfo } from './types.js';
+
+/** The agents the panel knows, by the id the hub and the kit name them with. */
+export type AgentId = 'claude';
+
+/** Where an agent's input box is on a pane's screen, relative to the pane. */
+export interface InputBox {
+  /** First row of the text area. */
+  top: number;
+  /** Rows of the text area. */
+  height: number;
+}
+
+/** What is typed to launch an agent. */
+export interface LaunchOptions {
+  /** The command the machine runs for its folders, when it starts this agent; else the agent's default command. */
+  command: string;
+  /** Skip the agent's permission prompts instead of its automatic mode. */
+  skipPermissions: boolean;
+  /** A git worktree the agent makes for itself, by name. */
+  worktree?: string;
+  prompt?: string;
+  /** A folder to start in (a worktree the hub prepared): typed as `cd <folder> &&` first. */
+  cd?: string;
+}
+
+/** One agent, as the hub, the panel and the kit's tables see it. */
+export interface AgentProvider {
+  id: AgentId;
+  /** Its name for people («Claude Code»). */
+  name: string;
+  /** Whether a pane runs it, from the command tmux reports there (its process name or the title it sets). */
+  runs(command: string): boolean;
+  /** The command the panel shows for a pane that runs it, whatever title its process set. */
+  processName: string;
+  /** Whether a typed command starts it. */
+  starts(command: string): boolean;
+  /** What is typed to start it when nothing else is said. */
+  defaultCommand: string;
+  /** The line typed into a shell to launch it. */
+  launch(o: LaunchOptions): string;
+  /** The line that resumes it in a folder: its session when known, else the folder's last. */
+  resume(o: { path: string; session?: string }): string;
+  /** Its input box on the rows of a pane's screen, or null when it is not drawn there. */
+  findInputBox(rows: string[]): InputBox | null;
+  /** Whether its input box, on a screen read with `capture-pane -p -e -J`, holds nothing. */
+  boxIsEmpty(screen: string): boolean;
+  /** Whether its input box, on a screen of its pane, holds an attachment that emptying the box would delete. */
+  boxHoldsAttachment(screen: string): boolean;
+  /** The `send-keys` arguments that empty its input box of what a dictation typed, without interrupting it. */
+  clearKeys(typed: string, width: number): string[];
+  /** The choice menu it shows at the bottom of a screen, for the answer buttons of a push. */
+  parseChoices(screen: string): ChoicePrompt | null;
+  /** It takes files dropped or uploaded into its pane (the 📎). */
+  attach: boolean;
+  /** It shows pasted images as `[Image #N]`, which the panel opens. */
+  images: boolean;
+  /** It takes the messages of other agents through the hub. */
+  messages: boolean;
+}
+
+const AGENTS: readonly AgentProvider[] = [claude];
+
+/** The agent launched when a machine's command starts none. */
+export const defaultAgent: AgentProvider = claude;
+
+/** The agent of an id, or null for an id the panel does not know (a newer kit's, a typo). */
+export function agentById(id: string): AgentProvider | null {
+  return AGENTS.find((a) => a.id === id) ?? null;
+}
+
+/** The agent running in a pane, from the command tmux reports there, or null. */
+export function agentByProcess(command: string): AgentProvider | null {
+  return AGENTS.find((a) => a.runs(command)) ?? null;
+}
+
+/** The agent a typed command starts, or null for any other command. */
+export function agentByCommand(command: string): AgentProvider | null {
+  return AGENTS.find((a) => a.starts(command)) ?? null;
+}
+
+/**
+ * The agent whose process runs in a pane, or null: what dictation, the agent messages and the
+ * terminal's extras follow. A shell the kit still marks (an agent that exited, or one started from
+ * a shell without job control, which tmux reports as that shell) has none.
+ */
+export function agentOf(pane: Pick<PaneInfo, 'agent'>): AgentProvider | null {
+  return pane.agent ? agentById(pane.agent) : null;
+}
+
+/**
+ * The agent of a pane as closing or reloading it sees it: the running one, else the one the kit
+ * marks the pane with while it shows an agent's state (any but ssh), since tmux reports the launching
+ * shell for an agent started from a shell without job control.
+ */
+export function markedAgentOf(pane: Pick<PaneInfo, 'agent' | 'agentMark' | 'state'>): AgentProvider | null {
+  const running = agentOf(pane);
+  if (running) return running;
+  return pane.agentMark && pane.state !== null && pane.state !== 'ssh' ? agentById(pane.agentMark) : null;
+}

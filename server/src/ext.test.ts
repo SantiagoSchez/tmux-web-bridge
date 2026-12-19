@@ -6,7 +6,9 @@ import { join } from 'node:path';
 import { test } from 'node:test';
 import type { HostInfo, SavedFolder, TrelloCard } from '../../shared/types.js';
 import { itemWorktreeName, runWorktreeName, WORKTREE_MAX, worktreeNameProblem, worktreeWindowName } from '../../shared/worktree.js';
-import { doneInstruction, hostTargets, kitAtLeast, launchTask, renameInstruction, shellWord, targetFolder, TASK_DONE_KIT, taskCommand, taskWindowName, withInstructions } from './tasks.js';
+import { doneInstruction, hostTargets, launchTask, renameInstruction, targetFolder, TASK_DONE_KIT, taskCommand, taskWindowName, withInstructions } from './tasks.js';
+import { kitAtLeast } from './kit.js';
+import { shellWord } from '../../shared/shell.js';
 import type { HostMonitor } from './host.js';
 
 function tempDir(prefix: string): string {

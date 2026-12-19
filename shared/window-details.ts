@@ -5,18 +5,18 @@ import { changeFacts } from './change-progress.js';
 import { homePath } from './folders.js';
 import type { PaneState, SessionInfo, WindowInfo } from './types.js';
 
-/** The name of each Claude/tmux state, as the panel writes it. */
+/** The name of each agent/tmux state, as the panel writes it (Claude Code is the only agent so far). */
 export const STATE_LABEL: Record<PaneState, string> = {
   question: 'Pregunta',
   attention: 'Necesita atención',
   done: 'Terminado',
   busy: 'Trabajando',
-  claude: 'Claude',
+  idle: 'Claude',
   ssh: 'SSH',
 };
 
 /** How urgent each state is, higher first (🙋 > 💬 > ✅ > 🔨): the order of the pending list, the palette and the status route. */
-export const PRIO: Record<PaneState, number> = { question: 60, attention: 50, done: 40, busy: 30, claude: 20, ssh: 10 };
+export const PRIO: Record<PaneState, number> = { question: 60, attention: 50, done: 40, busy: 30, idle: 20, ssh: 10 };
 
 export interface PaneDetails {
   index: number;

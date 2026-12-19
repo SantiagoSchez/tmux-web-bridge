@@ -1,4 +1,4 @@
-import { runsClaudeCode } from './panes.js';
+import { agentOf } from './agents.js';
 import { parseShortcut, type Shortcut } from './shortcuts.js';
 import type { PaneInfo, PaneState } from './types.js';
 
@@ -36,8 +36,8 @@ export function dictationKeyStep(mode: DictationButton, e: DictationKeyEvent): D
   return e.state === 'idle' ? 'start' : 'ignore';
 }
 
-/** The pane states (from the kit) of Claude Code with nothing to answer: waiting, or finished. */
-const SUBMIT_STATES: ReadonlySet<PaneState> = new Set(['claude', 'done']);
+/** The pane states (from the kit) of an agent with nothing to answer: waiting, or finished. */
+const SUBMIT_STATES: ReadonlySet<PaneState> = new Set(['idle', 'done']);
 
 /**
  * Whether a dictation is typed with Enter («Enviar al terminar»): only with the setting on, something
@@ -47,13 +47,13 @@ const SUBMIT_STATES: ReadonlySet<PaneState> = new Set(['claude', 'done']);
  * or a pane the kit does not mark, nor to a shell left with the mark of a Claude Code that died, nor
  * to a pane in tmux's copy mode, which would take the Enter as its own key.
  */
-export function dictationSubmits(send: boolean, pane: Pick<PaneInfo, 'state' | 'command' | 'inMode'> | null, text: string): boolean {
+export function dictationSubmits(send: boolean, pane: Pick<PaneInfo, 'state' | 'agent' | 'inMode'> | null, text: string): boolean {
   if (!send || !pane?.state || pane.inMode || text.trim() === '') return false;
-  return runsClaudeCode(pane) && SUBMIT_STATES.has(pane.state);
+  return agentOf(pane) !== null && SUBMIT_STATES.has(pane.state);
 }
 
-/** The pane states (from the kit) of Claude Code with its input box free: working, waiting, or finished. */
-const CLEAN_STATES: ReadonlySet<PaneState> = new Set(['busy', 'claude', 'done']);
+/** The pane states (from the kit) of an agent with its input box free: working, waiting, or finished. */
+const CLEAN_STATES: ReadonlySet<PaneState> = new Set(['busy', 'idle', 'done']);
 
 /**
  * Whether the hub may replace what a dictation typed with its cleaned text: only on a pane, polled
@@ -61,48 +61,13 @@ const CLEAN_STATES: ReadonlySet<PaneState> = new Set(['busy', 'claude', 'done'])
  * not in tmux's copy mode. The keys that empty the box (clearKeys) would answer a permission or a
  * question, join a shell's or an editor's lines, or move copy mode's cursor.
  */
-export function takesCleanText(pane: Pick<PaneInfo, 'state' | 'command' | 'inMode'> | null): boolean {
+export function takesCleanText(pane: Pick<PaneInfo, 'state' | 'agent' | 'inMode'> | null): boolean {
   if (!pane?.state || pane.inMode) return false;
-  return runsClaudeCode(pane) && CLEAN_STATES.has(pane.state);
-}
-
-/** Ctrl+U and Backspace pairs for what the box held before the dictation, and the most ever sent. */
-const CLEAR_MARGIN = 50;
-const CLEAR_MAX = 400;
-
-/**
- * The `send-keys` arguments that empty Claude Code's input box before the cursor: Ctrl+U deletes one
- * line as the box shows it, wrapped at the pane's width, and Backspace joins the line above, so one
- * pair per line the dictated text can take, plus a margin for what was typed before. Neither key
- * interrupts Claude Code while it works, as Ctrl+C and Escape do, and an extra pair on an empty box
- * does nothing.
- */
-export function clearKeys(typed: string, width: number): string[] {
-  const cols = Math.max(width - 4, 10);
-  const lines = Math.ceil(typed.length / cols) + (typed.match(/\n/g)?.length ?? 0);
-  const n = Math.min(CLEAR_MAX, lines + CLEAR_MARGIN);
-  return Array.from({ length: n }, () => ['C-u', 'BSpace']).flat();
+  return agentOf(pane) !== null && CLEAN_STATES.has(pane.state);
 }
 
 /** The dictation shortcut until the owner changes it (Ajustes › Atajos), in the form of `serializeShortcut` (shared/shortcuts.ts). */
 export const DEFAULT_DICTATION_SHORTCUT = 'ctrl+shift+Space';
-
-/** Claude Code's marker of an attachment in its input box: an image, or a long paste. */
-const ATTACHMENT = /\[(?:Image #\d+\]|Pasted text #\d+)/;
-/** A line of the rules Claude Code draws above and below its input box. */
-const RULE_LINE = /^\s*─{10,}\s*$/;
-
-/**
- * Whether Claude Code's input box, on a screen of its pane, holds an attachment, which emptying the
- * box would delete. The box is what lies between the last two rules of the screen; a screen with
- * fewer counts whole, so a box that cannot be found is never emptied over a marker in sight.
- */
-export function boxHoldsAttachment(screen: string): boolean {
-  const lines = screen.split('\n');
-  const rules = lines.flatMap((line, i) => (RULE_LINE.test(line) ? [i] : []));
-  const box = rules.length >= 2 ? lines.slice(rules[rules.length - 2] + 1, rules[rules.length - 1]) : lines;
-  return box.some((line) => ATTACHMENT.test(line));
-}
 
 /** The dictation shortcut the hub keeps, or the default when it is missing or not a valid one. */
 export function dictationShortcutOf(raw: string | undefined): Shortcut {

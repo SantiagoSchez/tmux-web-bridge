@@ -6,7 +6,7 @@ import { spaceDetails, windowDetails } from '../../shared/window-details.js';
 const HOME = '/home/ana';
 
 function pane(over: Partial<PaneInfo>): PaneInfo {
-  return { id: '%1', index: 0, active: true, command: 'zsh', path: `${HOME}/Proyectos/demo`, title: '', icon: '', state: null, width: 80, height: 24, left: 0, top: 0, dead: false, inMode: false, ...over };
+  return { id: '%1', index: 0, active: true, command: 'zsh', agent: null, path: `${HOME}/Proyectos/demo`, title: '', icon: '', state: null, width: 80, height: 24, left: 0, top: 0, dead: false, inMode: false, ...over };
 }
 
 function windowOf(over: Partial<WindowInfo>): WindowInfo {

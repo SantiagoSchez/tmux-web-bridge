@@ -7,7 +7,7 @@ const NOW = 1_700_000_000_000;
 
 function pane(id: string, state: PaneState | null, over: Partial<PaneInfo> = {}): PaneInfo {
   const index = Number(id.slice(1));
-  return { id, index, active: true, command: 'claude', path: '/home/ana/shop', title: '', icon: '', state, width: 80, height: 24, left: 0, top: 0, dead: false, inMode: false, ...over };
+  return { id, index, active: true, command: 'claude', agent: 'claude', path: '/home/ana/shop', title: '', icon: '', state, width: 80, height: 24, left: 0, top: 0, dead: false, inMode: false, ...over };
 }
 
 function win(id: string, name: string, panes: PaneInfo[]): WindowInfo {
@@ -67,7 +67,7 @@ test('a connected machine lists its question and its pane at work, each with its
 });
 
 test('panes at rest, ssh panes and plain shells are left out', () => {
-  const box = host('linux-box', [space('shop', 1, [win('@1', 'a', [pane('%1', 'claude'), pane('%2', 'ssh'), pane('%3', null, { command: 'zsh' })])])]);
+  const box = host('linux-box', [space('shop', 1, [win('@1', 'a', [pane('%1', 'idle'), pane('%2', 'ssh'), pane('%3', null, { command: 'zsh' })])])]);
   const status = hubStatus([box], [], NOW);
   assert.deepEqual(status.machines.map((m) => m.id), ['linux-box']);
   assert.deepEqual(status.machines[0].panes, []);
@@ -123,7 +123,7 @@ test('machines keep the order they come in', () => {
 
 test('the counts add every machine, with zero for a state no pane has', () => {
   const devBox = host('dev-box', [space('shop', 1, [win('@1', 'a', [pane('%1', 'question'), pane('%2', 'question')])])]);
-  const linuxBox = host('linux-box', [space('shop', 1, [win('@1', 'a', [pane('%1', 'question'), pane('%2', 'busy'), pane('%3', 'claude')])])]);
+  const linuxBox = host('linux-box', [space('shop', 1, [win('@1', 'a', [pane('%1', 'question'), pane('%2', 'busy'), pane('%3', 'idle')])])]);
   const status = hubStatus([devBox, linuxBox], [], NOW);
   assert.deepEqual(status.counts, { question: 3, attention: 0, done: 0, busy: 1 });
   assert.deepEqual(states(status.machines[1]), ['question', 'busy']);

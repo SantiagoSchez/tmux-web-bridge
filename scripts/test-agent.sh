@@ -56,7 +56,7 @@ const TOKEN = "Bearer TOKEN-AGENTE";
 let n = 0;
 const answers = {
   "GET /api/agents": [200, { agents: [
-    { address: "dev-box:%7", host: "dev-box", hostName: "Dev box", space: "shop", windowName: "checkout", pane: "%7", state: "claude" },
+    { address: "dev-box:%7", host: "dev-box", hostName: "Dev box", space: "shop", windowName: "checkout", pane: "%7", state: "idle" },
     { address: "mac:%2", host: "mac", hostName: "Mac", space: "api", windowName: "server", pane: "%2", state: "busy" },
   ] }],
   "POST /api/agents/messages": [200, { id: 12, status: "pending" }],
@@ -114,6 +114,7 @@ echo "list"
 run '' list
 same "…termina bien" "$CODE" 0
 expect "…lista los agentes con su dirección" "$OUT" 'dev-box:%7'
+expect "…uno que te espera (idle), como libre" "$(grep 'dev-box:%7' <<< "$OUT")" 'idle$'
 expect "…y el otro, con su máquina, espacio, ventana y estado" "$(grep 'mac:%2' <<< "$OUT")" 'Mac.*api.*server.*(busy|working)'
 expect "…pregunta por los que ve este panel, con el token de la máquina" "$(cat "$T/req/$(last).line")" '^GET /api/agents\?from=%255 Bearer TOKEN-AGENTE$'
 

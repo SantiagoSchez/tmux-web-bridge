@@ -42,7 +42,7 @@ before(async () => {
   exec = new TmuxExec(machine, {} as Config);
   await exec.run(['new-session', '-d', '-s', 'trabajo', '-x', '80', '-y', '24']);
   const now = Math.floor(Date.now() / 1000);
-  await exec.run(['set-option', '-g', '@claude_rate_limits', `40 ${now + 3600} 20 ${now + 86_400} ${now} s1@example.com`]);
+  await exec.run(['set-option', '-g', '@agent_rate_limits', `40 ${now + 3600} 20 ${now + 86_400} ${now} s1@example.com`]);
 });
 
 afterEach(() => {

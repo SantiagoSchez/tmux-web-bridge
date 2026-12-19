@@ -15,8 +15,8 @@ import type { ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import type { ClaudeImageResult, HostInfo, PaneInfo, SessionInfo, TrelloCardUrl, WindowInfo } from '../../../shared/types';
 import { cleanCopy } from '../../../shared/copy';
-import { findInputBox } from '../../../shared/claude-box';
-import { paneAt, runsClaudeCode, terminalActions } from '../../../shared/panes';
+import { agentOf } from '../../../shared/agents';
+import { paneAt, terminalActions } from '../../../shared/panes';
 import { hyperlinkTarget } from '../../../shared/paths';
 import { AT_END, scrollBack } from '../../../shared/scroll-back';
 import { clickReport, tapAction } from '../../../shared/tap';
@@ -424,14 +424,15 @@ function screenRect(el: HTMLElement): DOMRect {
 }
 
 /**
- * Where Claude Code's input box is on the screen, its rules included, in rows and columns of the screen,
+ * Where the input box of the pane's agent is on the screen, its rules included, in rows and columns of the screen,
  * or null: on a touch device a tap outside it while typing on the terminal clicks (tapAction). Read from
  * the pane's cells as they are now, the faint ones (an empty box's placeholder) blank; null for a pane
- * that does not run Claude Code, and while xterm is scrolled into its own scrollback, where the screen
+ * that runs no agent, and while xterm is scrolled into its own scrollback, where the screen
  * is not where the panes are.
  */
 function claudeBoxAt(term: Terminal, pane: PaneInfo): { top: number; bottom: number; left: number; right: number } | null {
-  if (!runsClaudeCode(pane)) return null;
+  const agent = agentOf(pane);
+  if (!agent) return null;
   const buf = term.buffer.active;
   if (buf.viewportY !== buf.baseY) return null;
   const rows: string[] = [];
@@ -446,7 +447,7 @@ function claudeBoxAt(term: Terminal, pane: PaneInfo): { top: number; bottom: num
     }
     rows.push(row);
   }
-  const found = findInputBox(rows);
+  const found = agent.findInputBox(rows);
   return found && { top: pane.top + found.top - 1, bottom: pane.top + found.top + found.height, left: pane.left, right: pane.left + pane.width - 1 };
 }
 

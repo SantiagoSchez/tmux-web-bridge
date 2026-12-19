@@ -34,7 +34,7 @@ test(
   withDir((dir) => {
     let now = 1_000_000;
     const log = new ActivityLog(dir, () => now);
-    log.onTransition(transition('claude', 'busy'));
+    log.onTransition(transition('idle', 'busy'));
     now += 60_000;
     log.onTransition(transition('busy', 'question'));
     log.onTransition(transition('question', 'attention'));

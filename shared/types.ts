@@ -1,20 +1,25 @@
 // Types shared by the hub (server/) and the web app (web/). Type-only: both sides
 // import them with `import type`, so nothing here exists at runtime.
 
+import type { AgentId } from './agents.js';
 import type { DictationButton } from './dictation.js';
 import type { KeybarButton } from './keybar.js';
 import type { MuteHours } from './mute.js';
 import type { Schedule } from './schedule.js';
 
-/** Claude/tmux pane states set by host-kit/tmux-window-title.sh (most urgent first). */
-export type PaneState = 'question' | 'attention' | 'done' | 'busy' | 'claude' | 'ssh';
+/** Agent/tmux pane states set by host-kit/tmux-window-title.sh (most urgent first); idle: an agent waiting with nothing to answer. */
+export type PaneState = 'question' | 'attention' | 'done' | 'busy' | 'idle' | 'ssh';
 
 export interface PaneInfo {
   id: string; // %12
   index: number;
   active: boolean;
   command: string;
-  /** Its folder: the one Claude Code works in when it runs there (@claude_cwd, from host-kit/tmux-window-title.sh), else tmux's pane_current_path. */
+  /** The agent whose process runs in it (from its command), or null: see agentOf in shared/agents.ts. */
+  agent: AgentId | null;
+  /** The agent the kit marks it with (@agent, from the agent's hooks), while it holds an agent's state: see markedAgentOf. */
+  agentMark?: AgentId;
+  /** Its folder: the one Claude Code works in when it runs there (@agent_cwd, from host-kit/tmux-window-title.sh), else tmux's pane_current_path. */
   path: string;
   title: string;
   icon: string; // @pane_icon
@@ -26,10 +31,10 @@ export interface PaneInfo {
   top: number;
   dead: boolean;
   inMode: boolean;
-  /** Email of the Claude account of the Claude Code in it (@claude_account, from its statusline). */
+  /** Email of the Claude account of the Claude Code in it (@agent_account, from its statusline). */
   account?: string;
-  /** Session id of the Claude Code in it (@claude_session, from host-kit/tmux-window-title.sh), to resume it. */
-  claudeSession?: string;
+  /** Session id of the agent in it (@agent_session, from host-kit/tmux-window-title.sh), to resume it. */
+  agentSession?: string;
   /** The git worktree or branch of its folder, when it is in a repo (read by the hub every few seconds). */
   git?: PaneGit;
   /** The active OpenSpec changes of its repository, when it runs the ka harness (read with `git`); missing when there is none. */
@@ -290,7 +295,7 @@ export interface HostInfo {
   sessions: SessionInfo[];
   /** tmux prefix key as tmux names it (C-a, C-b...). */
   prefix?: string;
-  /** Published by the Claude Code statusline on that host (@claude_rate_limits), one per account. */
+  /** Published by the Claude Code statusline on that host (@agent_rate_limits), one per account. */
   limits?: RateLimits[];
   /** Its menu offers to reboot it (SSH hosts; never the hub's own). */
   reboot?: boolean;
@@ -400,7 +405,7 @@ export interface NotificationMute {
 export interface HubSettings {
   /**
    * The 5h/7d limits at the end of the Claude Code status line on every machine. Off
-   * when tmux's own bar shows them: the hub sets @claude_limits_in_status=1 there.
+   * when tmux's own bar shows them: the hub sets @agent_limits_in_status=1 there.
    */
   limitsInStatusLine: boolean;
   /**

@@ -2,6 +2,7 @@ import { accessSync, constants, existsSync, mkdirSync, readFileSync, writeFileSy
 import { homedir, userInfo } from 'node:os';
 import { dirname, isAbsolute, resolve } from 'node:path';
 import { parse, parseDocument } from 'yaml';
+import { DEFAULT_COMMAND } from '../../shared/folders.js';
 import type { SavedHost } from '../../shared/types.js';
 import { isPasswordHash } from './auth.js';
 
@@ -114,7 +115,7 @@ export function loadConfig(): Config {
     if (h.socketPath) host.socketPath = String(h.socketPath);
     return {
       host,
-      projects: h.projects?.dir ? { dir: String(h.projects.dir), command: String(h.projects.command ?? 'claude') } : null,
+      projects: h.projects?.dir ? { dir: String(h.projects.dir), command: String(h.projects.command ?? DEFAULT_COMMAND) } : null,
     };
   });
 

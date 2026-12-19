@@ -1,4 +1,5 @@
-import { parseChoices, type ChoicePrompt } from '../../shared/choices.js';
+import { markedAgentOf } from '../../shared/agents.js';
+import type { ChoicePrompt } from '../../shared/choices.js';
 import type { NotifyRequest, PaneState, PushPayload } from '../../shared/types.js';
 import type { Config } from './config.js';
 import type { ConnectionRegistry } from './connections.js';
@@ -189,7 +190,9 @@ export class Notifier {
   private async waitForChoices(ctx: PaneContext): Promise<ChoicePrompt | null> {
     for (let i = 0; i < 6; i++) {
       try {
-        const prompt = parseChoices(await ctx.host.exec.run(['capture-pane', '-p', '-J', '-t', ctx.pane.id]));
+        const agent = markedAgentOf(ctx.pane);
+        if (!agent) return null;
+        const prompt = agent.parseChoices(await ctx.host.exec.run(['capture-pane', '-p', '-J', '-t', ctx.pane.id]));
         if (prompt) return prompt;
       } catch {
         return null;

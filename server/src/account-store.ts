@@ -2,7 +2,7 @@ import { randomBytes } from 'node:crypto';
 import { chmodSync, existsSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { AccountsInfo, AccountUsage, ClaudeAccount } from '../../shared/types.js';
-import type { OAuthCred } from './claude-oauth.js';
+import type { AccountBackend, OAuthCred } from './account-backend.js';
 
 /**
  * One Claude Code login of an account. Its refresh token works once, so a login lives
@@ -95,15 +95,15 @@ function usable(l: HostLogin): l is { oauthAccount: Record<string, unknown>; cre
 }
 
 /**
- * The Claude accounts and their logins, kept in dataDir (accounts.json, readable only
- * by the hub's user: it holds every login's tokens).
+ * An agent's accounts and their logins, kept in dataDir in the backend's file (accounts.json
+ * for Claude Code), readable only by the hub's user: it holds every login's tokens.
  */
 export class AccountStore {
   private readonly file: string;
   private data: StoreFile = { accounts: [], hosts: {}, leaving: {}, removedEmails: [] };
 
-  constructor(dataDir: string) {
-    this.file = join(dataDir, 'accounts.json');
+  constructor(dataDir: string, backend: Pick<AccountBackend, 'file'>) {
+    this.file = join(dataDir, backend.file);
     try {
       if (existsSync(this.file)) this.data = { accounts: [], hosts: {}, leaving: {}, removedEmails: [], ...JSON.parse(readFileSync(this.file, 'utf8')) };
     } catch (err) {

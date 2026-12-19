@@ -1,11 +1,12 @@
 import { EventEmitter } from 'node:events';
+import { agentById, agentByProcess } from '../../shared/agents.js';
 import { bySpaceOrder } from '../../shared/list-order.js';
 import type { HostInfo, PaneInfo, PaneState, RateLimits, SessionInfo, WindowInfo } from '../../shared/types.js';
 import { PRIO } from '../../shared/window-details.js';
 import type { Config, HostConfig } from './config.js';
 import { TmuxError, TmuxExec } from './exec.js';
 import { GitScanner } from './git.js';
-import { kitVersionScript } from './kit.js';
+import { kitAtLeast, kitVersionScript } from './kit.js';
 
 /**
  * Prefix of the grouped sessions opened by web terminals (hidden from the tree).
@@ -34,11 +35,14 @@ export const FIELDS = [
   'window_id', 'window_index', 'window_name', 'window_active', '@win_icon', '@win_state', '@name_pinned', '@name_auto', 'automatic-rename', '@twb_temp',
   'window_bell_flag', 'window_activity_flag', 'window_zoomed_flag',
   'pane_id', 'pane_index', 'pane_active', 'pane_current_command', 'pane_current_path', 'pane_title',
-  '@pane_icon', 'pane_width', 'pane_height', 'pane_left', 'pane_top', 'pane_dead', 'pane_in_mode', '@claude_account', '@claude_session', '@claude_cwd',
-  // Global options, the same on every row: Claude's usage limits from the statusline,
+  '@pane_icon', 'pane_width', 'pane_height', 'pane_left', 'pane_top', 'pane_dead', 'pane_in_mode',
+  // What the kit publishes of the pane's agent: which one it marks the pane with (see
+  // PaneInfo.agentMark), its account, its conversation and the folder it works in.
+  '@agent', '@agent_account', '@agent_session', '@agent_cwd',
+  // Global options, the same on every row: the agent's usage limits from the statusline,
   // the version of the host-kit (its tmux.conf sets it), and the hub's settings the kit
   // reads: whether the statusline leaves the limits out, and whether the windows get no title.
-  '@claude_rate_limits', '@twb_kit_version', '@claude_limits_in_status', '@twb_window_titles_off',
+  '@agent_rate_limits', '@twb_kit_version', '@agent_limits_in_status', '@twb_window_titles_off',
   // The tmux server's pid: a window id names that window only on the server that gave it.
   'pid',
 ] as const;
@@ -49,14 +53,14 @@ const ICON_STATES: Record<string, PaneState> = {
   '💬': 'attention',
   '✅': 'done',
   '🔨': 'busy',
-  '🤖': 'claude',
+  '🤖': 'idle',
   '📡': 'ssh',
 };
 const STATES = new Set<string>(Object.values(ICON_STATES));
 
-// Claude Code's process title is its version (2.1.301): show it as what it is.
+// An agent's process may set a title of its own (Claude Code's is its version, 2.1.301): show it as what it is.
 function commandName(cmd: string): string {
-  return /^\d+\.\d+\.\d+/.test(cmd) ? 'claude' : cmd;
+  return agentByProcess(cmd)?.processName ?? cmd;
 }
 
 function stateOf(icon: string, explicit = ''): PaneState | null {
@@ -136,7 +140,7 @@ export interface MachineSettings {
 
 /** What a machine's tmux holds of those options; null with no rows (no tmux server to ask). */
 export interface HeldOptions {
-  /** @claude_limits_in_status */
+  /** @agent_limits_in_status */
   limitsInStatus: string | null;
   /** @twb_window_titles_off */
   windowTitlesOff: string | null;
@@ -152,7 +156,7 @@ export function globalOptionWrites(want: MachineSettings, held: HeldOptions): st
   const keep = (option: string, off: boolean, value: string | null) => {
     if (value !== null && (off ? value !== '1' : value === '1')) writes.push(['set-option', '-gq', option, off ? '1' : '0']);
   };
-  keep('@claude_limits_in_status', !want.limitsInStatusLine, held.limitsInStatus);
+  keep('@agent_limits_in_status', !want.limitsInStatusLine, held.limitsInStatus);
   keep('@twb_window_titles_off', !want.windowTitles, held.windowTitlesOff);
   return writes;
 }
@@ -164,6 +168,13 @@ interface Parsed extends HeldOptions {
   kit?: string;
   serverPid?: number;
 }
+
+/**
+ * The first kit that publishes the agent's options (`@agent`, `@agent_cwd`, `@agent_session`, `@agent_account`,
+ * `@agent_rate_limits`): the release of the agent provider layer. An older kit never clears them, so on a machine
+ * whose kit went back to one, what a newer kit left there is stale.
+ */
+export const AGENT_KIT = '1.48.0';
 
 /** Reads the poll's list-panes output (one line per pane, the fields of FIELDS) into the host's tree. */
 export function parse(output: string): Parsed {
@@ -180,9 +191,11 @@ export function parse(output: string): Parsed {
     const v = line.split(SEP);
     if (v.length < FIELDS.length) continue;
     const r = Object.fromEntries(FIELDS.map((f, i) => [f, v[i]])) as Record<(typeof FIELDS)[number], string>;
-    limits ??= parseLimits(r['@claude_rate_limits']);
+    // A kit that says its version and is older than AGENT_KIT leaves the agent's options unread.
+    const agentOptions = !r['@twb_kit_version'] || kitAtLeast(r['@twb_kit_version'], AGENT_KIT);
+    if (agentOptions) limits ??= parseLimits(r['@agent_rate_limits']);
     kit ||= r['@twb_kit_version'] || undefined;
-    limitsInStatus ??= r['@claude_limits_in_status'];
+    limitsInStatus ??= r['@agent_limits_in_status'];
     windowTitlesOff ??= r['@twb_window_titles_off'];
     serverPid ??= Number(r.pid) || undefined;
 
@@ -232,9 +245,11 @@ export function parse(output: string): Parsed {
       index: Number(r.pane_index),
       active: r.pane_active === '1',
       command: commandName(r.pane_current_command),
+      agent: agentByProcess(r.pane_current_command)?.id ?? null,
+      agentMark: agentOptions ? agentById(r['@agent'])?.id : undefined,
       // Claude Code's own folder when the kit publishes it: tmux reports the foreground process
       // group's, which is the launching shell's when that shell has no job control.
-      path: r['@claude_cwd'] || r.pane_current_path,
+      path: (agentOptions && r['@agent_cwd']) || r.pane_current_path,
       title: r.pane_title,
       icon: r['@pane_icon'],
       state: stateOf(r['@pane_icon']),
@@ -244,8 +259,8 @@ export function parse(output: string): Parsed {
       top: Number(r.pane_top),
       dead: r.pane_dead === '1',
       inMode: r.pane_in_mode === '1',
-      account: r['@claude_account'] && r['@claude_account'] !== '-' ? r['@claude_account'] : undefined,
-      claudeSession: r['@claude_session'] || undefined,
+      account: agentOptions && r['@agent_account'] && r['@agent_account'] !== '-' ? r['@agent_account'] : undefined,
+      agentSession: (agentOptions && r['@agent_session']) || undefined,
     });
   }
   const list = [...sessions.values()];
@@ -289,7 +304,7 @@ export class HostMonitor extends EventEmitter {
   readonly liveWebSessions = new Set<string>();
   /**
    * Whether the Claude statusline shows the 5h/7d limits (the hub's setting). Polling
-   * puts @claude_limits_in_status back when tmux lost it (restarted) or its own
+   * puts @agent_limits_in_status back when tmux lost it (restarted) or its own
    * config set it otherwise (see globalOptionWrites).
    */
   limitsInStatusLine = true;

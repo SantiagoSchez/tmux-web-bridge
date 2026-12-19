@@ -1,8 +1,9 @@
-import { DEFAULT_COMMAND } from '../../shared/folders.js';
+import { agentByCommand, defaultAgent } from '../../shared/agents.js';
 import type { BranchList, ExtHostTargets, ExtLaunchRequest, ExtLaunchResult, WorkItemKind } from '../../shared/types.js';
 import { branchNameProblem, worktreeNameProblem } from '../../shared/worktree.js';
-import { folderPath, folderWindow, listProjects, openSpace, projectCommand, type MachineFolders } from './actions.js';
+import { folderPath, folderWindow, listProjects, openSpace, type MachineFolders } from './actions.js';
 import type { HostMonitor } from './host.js';
+import { kitAtLeast } from './kit.js';
 import { branchesScript, parseBranches, parsePrepare, prepareScript, type Prepared } from './worktree-base.js';
 
 // Tasks: a new window running claude with a prompt, in an open space or in the space of
@@ -55,19 +56,6 @@ export function renameInstruction(item: TaskItem): string {
 /** The first version of the host kit with the `task-done` command (tmux-window-title.sh). */
 export const TASK_DONE_KIT = '1.40.0';
 
-/** Whether kit version `version` (1.40.0, v1.40.0) is `min` or later, number by number; an unknown or odd version is not. */
-export function kitAtLeast(version: string | undefined, min: string): boolean {
-  const parse = (v: string) => (/^v?\d+(\.\d+)*$/.test(v) ? v.replace(/^v/, '').split('.').map(Number) : null);
-  const a = version ? parse(version.trim()) : null;
-  const b = parse(min);
-  if (!a || !b) return false;
-  for (let i = 0; i < Math.max(a.length, b.length); i++) {
-    const d = (a[i] ?? 0) - (b[i] ?? 0);
-    if (d) return d > 0;
-  }
-  return true;
-}
-
 /**
  * What a task on a work item asks the agent after renaming its window: to tell the «Tareas»
  * board, once the task is completely done, with the kit's command. The command reads the kit's
@@ -91,37 +79,14 @@ export function withInstructions(prompt: string, item: TaskItem | undefined, kit
 }
 
 /**
- * One word for the shell (zsh or bash) with the text as is: single quotes, or $'…' when
- * it has new lines or other control characters, which single quotes would send as keys.
- */
-export function shellWord(text: string): string {
-  if (!/[\x00-\x1f\x7f]/.test(text)) return `'${text.replace(/'/g, `'\\''`)}'`;
-  const esc = text.replace(/[\\'\x00-\x1f\x7f]/g, (c) => {
-    if (c === '\\' || c === "'") return `\\${c}`;
-    if (c === '\n') return '\\n';
-    if (c === '\t') return '\\t';
-    if (c === '\r') return '\\r';
-    return `\\x${c.charCodeAt(0).toString(16).padStart(2, '0')}`;
-  });
-  return `$'${esc}'`;
-}
-
-/**
- * What is typed to launch a task: the machine's command when it runs claude (any other,
- * or none, gives way to plain claude), with the permission mode chosen, the worktree it
- * makes (`--worktree`, through the machine's WorktreeCreate hook if it has one) and the
- * prompt, if any. With `cd`, a worktree the hub prepared: claude starts in it instead.
+ * What is typed to launch a task: the machine's command when it starts an agent (any other,
+ * or none, gives way to the default agent's own command), as that agent launches with the
+ * permission mode chosen, the worktree it makes, the prompt and the folder the hub prepared.
  */
 export function taskCommand(command: string, skipPermissions: boolean, prompt: string, worktree?: string, cd?: string): string {
-  const claude = /^(\S*\/)?claude(\s|$)/.test(command) ? command : DEFAULT_COMMAND;
-  return [
-    cd ? `cd ${shellWord(cd)} &&` : '',
-    projectCommand(claude, skipPermissions),
-    worktree && !cd ? `--worktree ${shellWord(worktree)}` : '',
-    prompt ? shellWord(prompt) : '',
-  ]
-    .filter(Boolean)
-    .join(' ');
+  const started = agentByCommand(command);
+  const agent = started ?? defaultAgent;
+  return agent.launch({ command: started ? command : agent.defaultCommand, skipPermissions, prompt, worktree, cd });
 }
 
 /** Where tasks can go on a machine: its open spaces, and its folders if it answers in time. */

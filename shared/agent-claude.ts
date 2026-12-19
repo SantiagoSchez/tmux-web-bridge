@@ -1,14 +1,10 @@
-// Where Claude Code's input box is on a pane's screen. On a touch device, a tap while typing on the
-// terminal that falls outside the box does what it does with the keyboard hidden (the panel's tapAction).
-// Plain functions: imported by web and server.
+// Claude Code, the first agent of the panel: how its process shows in tmux, what is typed to launch
+// and resume it, and how its screen is read (its input box, an attachment in it, its choice menus).
+// Plain functions: imported by web and server through the registry of shared/agents.ts.
 
-/** The rows of Claude Code's input box on a pane's screen, relative to the pane. */
-export interface InputBox {
-  /** First row of the text area. */
-  top: number;
-  /** Rows of the text area. */
-  height: number;
-}
+import type { AgentProvider, InputBox, LaunchOptions } from './agents.js';
+import { parseChoices } from './choices.js';
+import { shellPath, shellWord } from './shell.js';
 
 const RULE = /^─{10,}$/;
 
@@ -97,3 +93,81 @@ export function boxIsEmpty(screen: string): boolean {
     return text.trim() === '';
   });
 }
+
+/** Ctrl+U and Backspace pairs for what the box held before the dictation, and the most ever sent. */
+const CLEAR_MARGIN = 50;
+const CLEAR_MAX = 400;
+
+/**
+ * The `send-keys` arguments that empty Claude Code's input box before the cursor: Ctrl+U deletes one
+ * line as the box shows it, wrapped at the pane's width, and Backspace joins the line above, so one
+ * pair per line the dictated text can take, plus a margin for what was typed before. Neither key
+ * interrupts Claude Code while it works, as Ctrl+C and Escape do, and an extra pair on an empty box
+ * does nothing.
+ */
+export function clearKeys(typed: string, width: number): string[] {
+  const cols = Math.max(width - 4, 10);
+  const lines = Math.ceil(typed.length / cols) + (typed.match(/\n/g)?.length ?? 0);
+  const n = Math.min(CLEAR_MAX, lines + CLEAR_MARGIN);
+  return Array.from({ length: n }, () => ['C-u', 'BSpace']).flat();
+}
+
+/** Claude Code's marker of an attachment in its input box: an image, or a long paste. */
+const ATTACHMENT = /\[(?:Image #\d+\]|Pasted text #\d+)/;
+/** A line of the rules Claude Code draws above and below its input box. */
+const RULE_LINE = /^\s*─{10,}\s*$/;
+
+/**
+ * Whether Claude Code's input box, on a screen of its pane, holds an attachment, which emptying the
+ * box would delete. The box is what lies between the last two rules of the screen; a screen with
+ * fewer counts whole, so a box that cannot be found is never emptied over a marker in sight.
+ */
+export function boxHoldsAttachment(screen: string): boolean {
+  const lines = screen.split('\n');
+  const rules = lines.flatMap((line, i) => (RULE_LINE.test(line) ? [i] : []));
+  const box = rules.length >= 2 ? lines.slice(rules[rules.length - 2] + 1, rules[rules.length - 1]) : lines;
+  return box.some((line) => ATTACHMENT.test(line));
+}
+
+
+/** A typed command that starts Claude Code: its program is `claude`, by name or by path. */
+const CLAUDE_COMMAND = /^(\S*\/)?claude(\s|$)/;
+
+/** Claude Code's process title is its version (2.1.301), which tmux reports as the pane's command. */
+const VERSION_TITLE = /^\d+\.\d+\.\d+/;
+
+/**
+ * The launch line: the permission mode chosen in the panel (auto mode, or skipping the
+ * permissions), the worktree it makes (`--worktree`, through the machine's WorktreeCreate hook if
+ * it has one) and the prompt, if any. With `cd`, a worktree the hub prepared: it starts in it instead.
+ */
+function launch(o: LaunchOptions): string {
+  return [
+    o.cd ? `cd ${shellWord(o.cd)} &&` : '',
+    `${o.command} ${o.skipPermissions ? '--dangerously-skip-permissions' : '--permission-mode auto'}`,
+    o.worktree && !o.cd ? `--worktree ${shellWord(o.worktree)}` : '',
+    o.prompt ? shellWord(o.prompt) : '',
+  ]
+    .filter(Boolean)
+    .join(' ');
+}
+
+/** Claude Code as the panel's agents describe it. */
+export const claude: AgentProvider = {
+  id: 'claude',
+  name: 'Claude Code',
+  runs: (command) => command === 'claude' || VERSION_TITLE.test(command),
+  processName: 'claude',
+  starts: (command) => CLAUDE_COMMAND.test(command),
+  defaultCommand: 'claude',
+  launch,
+  resume: ({ path, session }) => `cd ${shellPath(path)} && claude ${session ? `--resume ${session}` : '--continue'}`,
+  findInputBox,
+  boxIsEmpty,
+  boxHoldsAttachment,
+  clearKeys,
+  parseChoices: (screen) => parseChoices(screen),
+  attach: true,
+  images: true,
+  messages: true,
+};
