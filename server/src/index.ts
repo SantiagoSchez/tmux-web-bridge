@@ -20,12 +20,13 @@ import { shq, TmuxError } from './exec.js';
 import { bearerScope, clearSessionCookie, fromAnotherSite, hashPasswordCli, LoginLimiter, readCookie, SessionStore, setSessionCookie, STATUS_ROUTE, verifyPassword } from './auth.js';
 import { loadConfig, removeConfigHosts } from './config.js';
 import { checkMachine as checkMachineData, authorizedKeyLine, hostConfig, hubKeyPath, MachineStore, publicKey } from './machines.js';
-import { checkMachine, installKit, uninstallKit } from './kit.js';
+import { checkMachine, installKit, uninstallKit, writeAgentToken } from './kit.js';
 import { ConnectionRegistry } from './connections.js';
 import { filesContentType, filesSandboxed, pageContentType } from './content-types.js';
 import { Dictation } from './dictation.js';
 import { openDictation } from './live-dictation.js';
 import { BearerTokenStore } from './bearer-token.js';
+import { AgentTokenStore } from './agent-tokens.js';
 import { hubStatus } from './status.js';
 import { GitHubService, GitHubSetupError } from './github.js';
 import { hostTargets, launchTask, listBranches, type TaskItem } from './tasks.js';
@@ -107,6 +108,8 @@ const previews = new PreviewCache(hosts);
 const updates = new UpdateChecker(config.dataDir);
 const extTokens = new BearerTokenStore(config.dataDir, { file: 'ext-token.json', prefix: 'twbx_', tag: 'ext' });
 /** The read-only status token (Settings › Ruta de estado): it opens GET /api/status and nothing else. */
+/** Each machine's agent token, for its twb-agent.sh (/api/agents/*). */
+const agentTokens = new AgentTokenStore(config.dataDir);
 const statusTokens = new BearerTokenStore(config.dataDir, { file: 'status-token.json', prefix: 'twbs_', tag: 'estado' });
 /** The tokens of the HTML pages rendered from the panel (pages.ts), each alive only with its password session. */
 const pages = new PageTokens({ sessionAlive: (id) => sessions.alive(id) });
@@ -459,7 +462,24 @@ function machineFolders(host: HostMonitor): MachineFolders {
     save: (folders: SavedFolder[]) => settings.update({ folders: { [host.id]: folders } }),
     browserExtension: settings.value.browserExtension[host.id],
     saveBrowserExtension: (dir: string | null) => settings.setBrowserExtension(host.id, dir),
+    issueAgentToken: () => issueAgentToken(host),
   };
+}
+
+/**
+ * Gives a machine a new agent token, after its kit was installed or updated: written there first,
+ * then kept, so the machine never lacks the token the hub expects. A failure leaves the old one and
+ * the kit as it is: the machine can still be messaged, its agents only cannot send.
+ */
+async function issueAgentToken(host: HostMonitor): Promise<void> {
+  const token = AgentTokenStore.make();
+  try {
+    await writeAgentToken(host, token);
+    agentTokens.set(host.id, token);
+    console.log(`[agentes] token nuevo para ${host.id}`);
+  } catch (err) {
+    console.warn(`[agentes] no se pudo dar el token a ${host.id}: ${(err as Error).message}`);
+  }
 }
 
 // ---------------------------------------------------------------- automations
@@ -1176,9 +1196,11 @@ function hubUrlFor(raw: unknown): string {
   return url;
 }
 
-function installOn(host: HostMonitor, url: string): Promise<KitReport> {
+async function installOn(host: HostMonitor, url: string): Promise<KitReport> {
   if (!config.notifyToken) return Promise.resolve({ ok: false, log: 'El hub no tiene notifyToken en su config: el kit no podría avisar', left: [] });
-  return installKit(host, updates.info.latest?.version ?? null, url, config.notifyToken);
+  const report = await installKit(host, updates.info.latest?.version ?? null, url, config.notifyToken);
+  if (report.ok) await issueAgentToken(host);
+  return report;
 }
 
 const badRequest = (reply: FastifyReply, err: unknown) => reply.code(400).send({ error: (err as Error).message });
@@ -1274,6 +1296,7 @@ app.post('/api/machines/:id/delete', async (req, reply) => {
   }
   detachHost(id);
   machines.remove(id);
+  agentTokens.revoke(id);
   settings.forgetHost(id);
   for (const a of automations.info.filter((x) => x.host === id && x.enabled)) automations.upsert({ ...a, enabled: false });
   machinesChanged();

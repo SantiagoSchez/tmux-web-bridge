@@ -91,13 +91,16 @@ git config --global "url.$ORIGIN.insteadOf" https://github.com/SantiagoSchez/tmu
 cat > "$T/driver.mts" <<EOF
 import { loadConfig } from '$REPO/server/src/config.ts';
 import { HostMonitor } from '$REPO/server/src/host.ts';
-import { installKit, setBrowserExtension, uninstallKit, updateKit } from '$REPO/server/src/kit.ts';
+import { installKit, setBrowserExtension, uninstallKit, updateKit, writeAgentToken } from '$REPO/server/src/kit.ts';
 import { hostConfig } from '$REPO/server/src/machines.ts';
 const config = loadConfig();
 const host = new HostMonitor(hostConfig({ id: 'maquina', name: 'maquina', local: true, socketName: 'twbkit' }), config);
 const [what, arg] = process.argv.slice(2);
 try {
-  if (what === 'extension') {
+  if (what === 'token') {
+    await writeAgentToken(host, arg);
+    console.log('OK');
+  } else if (what === 'extension') {
     const r = await setBrowserExtension(host, arg === 'on');
     if (r.changes) console.log(r.changes);
     console.log('OK ' + (r.dir ?? '-'));
@@ -175,6 +178,10 @@ fi
 # ------------------------------------------------------------ actualización
 expect "Actualiza a la release" "$(update "$NEW")" "^OK $NEW\$"
 expect "El clon queda en el tag" "$(git -C "$KIT" describe --tags)" "^v$NEW\$"
+AGENT_TOKEN_FILE="$HOME/.config/tmux-web-bridge/agent-token"
+expect "El hub le escribe a la máquina su token de mensajes entre agentes" "$(run token TOKEN-AGENTE-UNO)" "^OK\$"
+expect "…en la configuración del kit" "$(cat "$AGENT_TOKEN_FILE")" "^TOKEN-AGENTE-UNO\$"
+expect "…legible solo por su usuario" "$(ls -l "$AGENT_TOKEN_FILE" | cut -c1-10)" '^-rw-------$'
 expect "El tmux de la máquina publica la versión nueva" "$(tmux -L twbkit show -gqv @twb_kit_version)" "^$NEW\$"
 expect "…y la ruta del clon" "$(tmux -L twbkit show -gqv @twb_kit_dir)" "^$KIT\$"
 expect "El tmux por defecto no se ha tocado" "[$(tmd show -gqv @twb_kit_version)]" '^\[\]$'
@@ -225,6 +232,7 @@ expect "Una actualización con ella activada la vuelve a poner, y dice dónde" "
 expect "…en su carpeta" "$(jq -r .version "$EXT/manifest.json" 2>/dev/null)" "^$NEW\$"
 expect "…y deja el ayudante como estaba" "$([ "$helper_before" = "$(cat "$CHROME/$HOST_JSON" "$BRAVE/$HOST_JSON")" ] && echo igual)" "^igual\$"
 expect "…sin decir nada de él" "$(grep -c 'Ayudante de la extensión de twb registrado' "$T/driver.log")" "^2\$"
+expect "Tras la actualización, el token de mensajes nuevo sustituye al anterior" "$(run token TOKEN-AGENTE-DOS >/dev/null; cat "$AGENT_TOKEN_FILE")" "^TOKEN-AGENTE-DOS\$"
 rm -rf "$EXT"
 git -C "$KIT" -c core.hooksPath=/dev/null checkout -q "$OLD" && git -C "$KIT" checkout -q "v$NEW"
 expect "El hook de git (git checkout a mano) también, porque se recuerda" "$(jq -r .version "$EXT/manifest.json" 2>/dev/null)" "^$NEW\$"
@@ -262,6 +270,7 @@ expect "…ni los hooks de Claude" "$(grep -c 'tmux-web-bridge' "$HOME/.claude/s
 expect "…y tus reglas de permisos se quedan como estaban" "$(jq -c '.permissions' "$HOME/.claude/settings.json")" '^\{"allow":\["Bash\(ls:\*\)"\]\}$'
 expect "…ni el ayudante en los navegadores" "$(helper_in)" '^\[\]$'
 expect "…ni la configuración" "[$(ls -d "$HOME/.config/tmux-web-bridge" 2>/dev/null)]" '^\[\]$'
+expect "…ni el token de mensajes entre agentes" "[$(ls "$AGENT_TOKEN_FILE" 2>/dev/null)]" '^\[\]$'
 expect "…ni la clave del hub, y las demás se quedan" "$(cat "$HOME/.ssh/authorized_keys")" '^ssh-ed25519 AAAAotra yo$'
 expect "El tmux en marcha deja el kit: prefix x vuelve a ser el de tmux" "$(tmux -L twbkit list-keys -T prefix x)" 'confirm-before -p "kill-pane #P\? \(y/n\)" kill-pane'
 expect "…y sus hooks y opciones" "[$(tmux -L twbkit show-hooks -g pane-focus-in 2>/dev/null)$(tmux -L twbkit show -gqv @twb_kit_dir)]" '^\[(pane-focus-in)?\]$'

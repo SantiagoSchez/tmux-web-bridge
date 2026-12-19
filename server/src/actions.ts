@@ -91,6 +91,8 @@ export interface MachineFolders {
   browserExtension?: string;
   /** Keeps whether it does, once install.sh did it there: its folder, or null. */
   saveBrowserExtension?: (dir: string | null) => void;
+  /** Gives the machine a new agent token, once its kit was updated (agent messaging). */
+  issueAgentToken?: () => Promise<void>;
 }
 
 /**
@@ -639,6 +641,7 @@ export async function runAction(
       // The kit says where the extension is: a new folder after the Trello extension was renamed.
       const { extensionDir, ...res } = await updateKit(host, latestRelease, !!machine.browserExtension);
       if (extensionDir && extensionDir !== machine.browserExtension) machine.saveBrowserExtension?.(extensionDir);
+      await machine.issueAgentToken?.();
       return res;
     }
     case 'browserExtension': {
