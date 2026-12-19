@@ -179,7 +179,7 @@ export const taskLayer = signal<{ kind: 'explorer'; place?: ExplorerPlace; viewi
 /** The activity of the last days, newest first (see ActivityEvent). */
 export const activity = signal<ActivityEvent[]>([]);
 
-/** The agents' messages of the last 7 days, waiting ones included (from the hub; see agent-messenger.ts). */
+/** The agents' messages waiting for the owner's decision (from the hub; see agent-messenger.ts). */
 export const agentMessages = signal<AgentMessage[]>([]);
 /** The rules that let two spaces' agents message each other without asking (from the hub). */
 export const agentRules = signal<AgentRule[] | null>(null);

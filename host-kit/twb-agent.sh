@@ -58,7 +58,9 @@ Commands (run them exactly in these forms):
       or failed.
 
 Always pass the text in a here-document with a quoted delimiter, as above, and never use
-the delimiter as a line of the text. Say who you are and what you need in the text itself:
+the delimiter as a line of the text. The text may hold up to 8000 characters, with line
+breaks and tabs but no other control characters, and no line may start with [twb], which
+marks what twb itself writes. Say who you are and what you need in the text itself:
 the receiver works on its own task and its owner reads every message. When a message is
 rejected, expires or cannot be delivered, twb tells you with a [twb] notice.
 EOF

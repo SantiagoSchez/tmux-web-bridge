@@ -363,7 +363,7 @@ La usa `host-kit/twb-agent.sh`, con `Authorization: Bearer <token de la máquina
 | Ruta | Qué hace |
 | --- | --- |
 | `GET /api/agents` | `?from=%<panel>`: los paneles con Claude Code de las máquinas conectadas, menos el propio (`AgentList`). |
-| `POST /api/agents/messages` | `AgentSendRequest`: `{ from, to: '<máquina>:%<panel>', text }`, hasta 8000 caracteres, sin caracteres de control salvo saltos de línea y tabuladores. Responde `{ id, status }`: `pending` si espera tu decisión, `accepted` si lo deja pasar una regla. Un destino que no existe o no está conectado, 404; uno que no ejecuta Claude Code, o 50 mensajes ya esperando tu decisión o a su destino, 409. |
+| `POST /api/agents/messages` | `AgentSendRequest`: `{ from, to: '<máquina>:%<panel>', text }`, hasta 8000 caracteres, sin caracteres de control salvo saltos de línea y tabuladores, y sin líneas que empiecen por `[twb]`, la marca de lo que escribe twb. Responde `{ id, status }`: `pending` si espera tu decisión, `accepted` si lo deja pasar una regla. Un destino que no existe o no está conectado, 404; uno que no ejecuta Claude Code, o 50 mensajes ya esperando tu decisión o a su destino, 409. |
 | `POST /api/agents/messages/:id/reply` | `AgentReplyRequest`: `{ from, text }`. Responde al remitente del mensaje `id`, solo desde el panel al que se entregó (409 si no); si el remitente ya no está, 404. |
 | `GET /api/agents/messages/:id` | En qué quedó un mensaje que envió esta máquina (`AgentStatusResult`): `pending`, `accepted`, `delivered`, `rejected`, `expired` o `failed`, con `reason`. |
 

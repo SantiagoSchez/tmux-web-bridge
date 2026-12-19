@@ -113,6 +113,12 @@
     - Server 1190 tests pass; both typechecks, the six host-kit scripts, `ka docs-check`, `ka features-check` and `pnpm boundaries` pass. Each new test was seen failing with its fix undone (the stored-text test was added when `pasteSafe` survived). The change validates and each new scenario has its test. The README, the server standards and the web changelog entry follow the fix.
 - [x] 11.3 Open the pull request with `/ka:commit --pr`.
 - [ ] 11.4 Run `/ka:review-pr` in rounds as the bounded review loop says, triaging each round's suggestions, until `ka review-rounds gate` passes and the suggestions routed to `follow-up` have been offered.
+  - Round 1 (`ec8aab2`): R1-01 to R1-04 resolved; R2-01 REQUIRED, R2-02 SUGGESTION routed to `fix` by `ka-evaluator`, R2-03 NITPICK.
+  - [x] Fix R2-01: `server/src/agent-messages.test.ts` loses the restated `AGENT_WAITING_MAX` and `AGENT_KEEP_MAX` checks; the keep test uses fixed numbers (502 ended messages, the 500 that ended last kept).
+  - [x] Fix R2-02, test first: `checkAgentText` refuses a line that starts with `[twb]`; `deliveredText`'s header says only it comes from twb (D8); `twb-agent.sh help` says which texts the hub refuses. Unit tests, a case of the messenger's refusals, and an `expect` of the help in `scripts/test-agent.sh`.
+  - [x] Fix the R2-03 nitpick: the JSDoc of `agentMessages` in `web/src/state.ts` says it holds the messages waiting for the owner.
+  - [x] Run the commands of group 9 again, `/opsx:verify`, and commit the fix with `/ka:commit`.
+    - Server 1191 tests pass; both typechecks, the six host-kit scripts, `ka docs-check`, `ka features-check`, `pnpm boundaries` and `openspec validate --strict` pass. The new tests failed before the fix; the new scenario has its test.
 
 ## 12. Feature catalogue
 <!-- ka-step: 7 -->

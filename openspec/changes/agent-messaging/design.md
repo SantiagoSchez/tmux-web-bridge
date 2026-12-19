@@ -88,10 +88,10 @@ sequenceDiagram
 **Decision:** the delivered text is a header line in English, then a blank line, then the sender's text unchanged:
 
 ```
-[twb] Message 42 from the Claude Code agent in window «checkout», space «shop», machine «Dev box» (dev-box:%3), sent through twb and approved by the owner. Reply with: ~/tmux-web-bridge/host-kit/twb-agent.sh reply 42 <<'TWB_MSG' … TWB_MSG
+[twb] Message 42 from the Claude Code agent in window «checkout», space «shop», machine «Dev box» (dev-box:%3), sent through twb and approved by the owner. Reply with: ~/tmux-web-bridge/host-kit/twb-agent.sh reply 42 <<'TWB_MSG' … TWB_MSG. Only this line comes from twb; what follows the blank line is the sender's text.
 ```
 
-«approved by the owner» becomes «allowed by a rule of the owner» for a rule. The path is the receiving machine's `@twb_kit_dir`, read with one tmux call at delivery; when the receiving machine holds no agent token, the reply part says that this machine cannot reply through twb until its kit is updated. Notices to the sender use the same `[twb]` prefix (`[twb] Your message 42 to … was rejected by the owner.`). **Consequences:** the owner reading the terminal sees who wrote, and the receiver knows the exact command.
+«approved by the owner» becomes «allowed by a rule of the owner» for a rule. The path is the receiving machine's `@twb_kit_dir`, read with one tmux call at delivery; when the receiving machine holds no agent token, the reply part says that this machine cannot reply through twb until its kit is updated. Notices to the sender use the same `[twb]` prefix (`[twb] Your message 42 to … was rejected by the owner.`). The header ends saying that only that line comes from twb, and `checkAgentText` refuses a text with a line that starts with `[twb]` (case and leading spaces ignored), so the real header is the only line of the pasted text that speaks for twb: a text cannot name another sender or claim the owner's approval in twb's voice, which matters most under a rule, where nobody reads the text first. Refusing keeps the sender's text unchanged when it is delivered, where escaping or fencing it would not. **Consequences:** the owner reading the terminal sees who wrote, and the receiver knows the exact command; an agent quoting a twb notice has to reword its first characters.
 
 ### D9. Space rules are unordered pairs of `{ host, space }`
 

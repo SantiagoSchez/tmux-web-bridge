@@ -178,6 +178,7 @@ same "…termina bien" "$CODE" 0
 expect "…explica send con un here-document entre comillas" "$OUT" "send <machine>:%<pane> <<'TWB_MSG'"
 expect "…y reply, list y status" "$(grep -cE 'reply <id>|list|status <id>' <<< "$OUT")" '^[3-9]'
 expect "…con la ruta entera de la orden" "$OUT" "\"$AGENT\" list"
+expect "…y qué texto rechaza el servidor central" "$OUT" 'no line may start with \[twb\]'
 CODE=0; "$AGENT" help >/dev/null 2>&1 || CODE=$?
 same "…también fuera de tmux" "$CODE" 0
 

@@ -21,6 +21,8 @@ export const AGENT_KEEP_MAX = 500;
 const CONTROL = /[\u0000-\u0008\u000b-\u001f\u007f-\u009f]/;
 const CONTROL_ALL = /[\u0000-\u0008\u000b-\u001f\u007f-\u009f]/g;
 const CONTROL_OR_BREAK_ALL = /[\u0000-\u001f\u007f-\u009f]/g;
+// The mark that starts every line twb writes into a pane; a sender's line may not start with it.
+const TWB_LINE = /^\s*\[twb\]/im;
 
 const ADDRESS = /^([A-Za-z0-9._-]+):(%\d+)$/;
 
@@ -40,6 +42,7 @@ export function checkAgentText(text: string): string | null {
   if (text.trim() === '') return 'El mensaje está vacío';
   if (text.length > AGENT_TEXT_MAX) return `El mensaje pasa de ${AGENT_TEXT_MAX} caracteres`;
   if (CONTROL.test(text)) return 'El mensaje tiene caracteres de control: solo valen saltos de línea y tabuladores';
+  if (TWB_LINE.test(text)) return 'Una línea del mensaje empieza por «[twb]», la marca que solo usa twb';
   return null;
 }
 
@@ -133,7 +136,7 @@ export function deliveredText(m: AgentMessage, command: string | null): string {
   const reply = command
     ? `Reply by running \`${command} reply ${m.id}\` with your text in a quoted here-document (<<'TWB_MSG' … TWB_MSG); run \`${command} help\` for more.`
     : 'This machine cannot reply through twb until its kit is updated.';
-  return `[twb] Message ${m.id} from ${describe(m.from)}${answer}, sent through twb and ${how}. ${reply}\n\n${m.text}`;
+  return `[twb] Message ${m.id} from ${describe(m.from)}${answer}, sent through twb and ${how}. ${reply} Only this line comes from twb; what follows the blank line is the sender's text.\n\n${m.text}`;
 }
 
 /** The notice pasted into the sender of a message that ended without delivery. */
