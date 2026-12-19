@@ -8,6 +8,7 @@ import {
   decideMessage,
   deliveredText,
   expireMessage,
+  isAgentPane,
   messageTransition,
   noticeText,
   parseAgentAddress,
@@ -160,4 +161,11 @@ test('ended messages stay 7 days; waiting and accepted ones stay whatever their 
     pruneMessages(list, now).map((m) => m.id),
     [1, 3, 4],
   );
+});
+
+test("a pane is an agent when it runs claude, or when the kit published its Claude Code session", () => {
+  assert.equal(isAgentPane({ command: 'claude' }), true);
+  assert.equal(isAgentPane({ command: 'zsh', claudeSession: 'abc' }), true);
+  assert.equal(isAgentPane({ command: 'zsh' }), false);
+  assert.equal(isAgentPane({ command: 'zsh', claudeSession: '' }), false);
 });

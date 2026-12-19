@@ -3,7 +3,8 @@
 // two spaces talk, and the texts the receiver and the sender get. Plain functions: imported by
 // server and web.
 
-import type { AgentDecision, AgentMessage, AgentMessageStatus, AgentRef, AgentRule, AgentSpace } from './types.js';
+import { runsClaudeCode } from './panes.js';
+import type { AgentDecision, AgentMessage, AgentMessageStatus, AgentRef, AgentRule, AgentSpace, PaneInfo } from './types.js';
 
 /** The longest text a message may carry, in characters. */
 export const AGENT_TEXT_MAX = 8000;
@@ -25,6 +26,15 @@ export function parseAgentAddress(s: string): { host: string; pane: string } | n
 /** The address of a pane of a machine, as `twb-agent.sh list` prints it. */
 export function agentAddress(host: string, pane: string): string {
   return `${host}:${pane}`;
+}
+
+/**
+ * Whether a pane holds an agent: Claude Code runs in it, as its command says, or as the kit's hooks
+ * published (`@claude_session`), since a claude started from a shell without job control shows the
+ * shell's name.
+ */
+export function isAgentPane(pane: Pick<PaneInfo, 'command' | 'claudeSession'>): boolean {
+  return runsClaudeCode(pane) || !!pane.claudeSession;
 }
 
 /** Why a message's text cannot be sent, in Spanish, or null. */
