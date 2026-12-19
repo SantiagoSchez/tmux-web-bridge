@@ -75,7 +75,7 @@ ka review-rounds gate                no open blocker on the reviewed commit, the
 /ka:update-features      when a requirement changed, then commit
 before-human-review actions          the project's own (pullRequests.beforeHumanReview), once only the human review is left
 human review                         a person reviews (findings reopen the loop above), or the user takes it as good
-/opsx:archive                        after the approval, always merging the deltas; ka pr-check --archived,
+openspec archive <change> -y         after the approval, never --skip-specs; ka pr-check --archived,
                                      then commit the archive moves
 the agent merges                     into master
                                      (on a conflict, merges the base branch in, runs the checks and the gate,

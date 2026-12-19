@@ -48,7 +48,7 @@ context: |
   the agent edits the artifacts directly, never with opsx:continue, then
   re-applies),
   update-features if user-visible, human review,
-  opsx:archive, commit, merge into master. The full
+  openspec archive -y, commit, merge into master. The full
   pipeline is in docs/dev-standards/base-standards.md.
 
   Global rules for every artifact:
@@ -86,6 +86,7 @@ rules:
     - For schema work, include the exact command that generates the migration.
     - For a dependency-wiring or bootstrap change, add a boot smoke test task (start the application, wait for its ready log line, stop it).
     - For a message or job payload change, add an audit task over every producer and consumer of it.
+    - Start every task group of the change's own that changes files in a layer with a task that delegates it to `ka-developer` (its layers, its tasks, design.md and the spec deltas), which neither ticks tasks.md nor commits.
     - End every task group that changes files with a task that commits it with /ka:commit once the tests of its layers pass.
     - Write the review loop as checkboxes of its own task group (verify, the adversarial review, which applies when the change has a spec delta, the pull request, the review rounds), never as bullets of a Workflow follow-up section.
     - Unit and integration tests follow docs/dev-standards/testing-standards.md.

@@ -78,6 +78,6 @@
       "paths": ["server/**", "web/**", "browser-extension/**", "stream-deck-plugin/**", "shared/**", ".dependency-cruiser.cjs", "package.json"]
     }
   ],
-  "claude": { "lspPlugins": ["typescript-lsp"] },
+  "claude": { "lspPlugins": ["typescript-lsp"], "developerModel": "sonnet" },
   "hooks": { "checkOnStop": true }
 }

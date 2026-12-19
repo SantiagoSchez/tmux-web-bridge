@@ -14,7 +14,7 @@
   },
   "model": "opus",
   "effortLevel": "high",
-  "autoCompactWindow": 400000,
+  "autoCompactWindow": 250000,
   "outputStyle": "ka:Readable ISO",
   "attribution": {
     "commit": "",
@@ -45,7 +45,10 @@
       "Bash(ka todo show *)",
       "Bash(pnpm boundaries)",
       "Bash(ka e2e-counts *)",
-      "Bash(ka signals list *)"
+      "Bash(ka signals list *)",
+      "Bash(ka signals add *)",
+      "Bash(ka review-rounds triage-input *)",
+      "Bash(ka review-eval report *)"
     ]
   }
 }
