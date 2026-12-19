@@ -124,6 +124,10 @@
   - [x] Run the commands of group 9 again, `/opsx:verify`, and commit the fix with `/ka:commit`.
     - Server 1192 tests pass; both typechecks, the six host-kit scripts, `ka docs-check`, `ka features-check`, `pnpm boundaries` and `openspec validate --strict` pass. The new test failed before the fix, and with the NFKC form, `\p{Cf}` or `\p{M}` taken out.
   - Round 3 (`6405741`, final): R2-02 resolved, no finding. `ka review-rounds gate` passed on 6405741; no follow-up to offer.
+  - The final round measured the `[twb]` check as quadratic (about 250 ms for 8000 characters alternating line breaks and zero-width spaces); the owner chose to fix it with one more round (`ka review-rounds extend`).
+  - [x] Fix the quadratic check, test first: the prefix before `[twb]` never crosses a line break (D8). A unit test that times `checkAgentText` on the worst text of 8000 characters, and the existing cases still pass.
+  - [ ] Run the commands of group 9 again, `/opsx:verify`, commit with `/ka:commit`, and run `/ka:review-pr` for the extra round until `ka review-rounds gate` passes.
+    - Server 1193 tests pass (the timing test took 250 ms before the fix); both typechecks, the six host-kit scripts, `ka docs-check`, `ka features-check --strict`, `pnpm boundaries` and `openspec validate --strict` pass.
 
 ## 12. Feature catalogue
 <!-- ka-step: 7 -->
@@ -137,7 +141,7 @@
 ## 13. E2E pipeline
 <!-- ka-step: 8 -->
 
-- [ ] 13.1 The project has no E2E suite; this step does not apply.
+- [x] 13.1 The project has no E2E suite; this step does not apply.
 
 ## 14. Human review
 <!-- ka-step: 9 -->

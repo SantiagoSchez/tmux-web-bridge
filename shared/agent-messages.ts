@@ -23,8 +23,9 @@ const CONTROL_ALL = /[\u0000-\u0008\u000b-\u001f\u007f-\u009f]/g;
 const CONTROL_OR_BREAK_ALL = /[\u0000-\u001f\u007f-\u009f]/g;
 // The mark that starts every line twb writes into a pane; a sender's line may not start with it,
 // not even behind spaces, format characters (zero-width, joiners, direction marks) or combining
-// marks. Read on the NFKC form, where full-width brackets are plain ones.
-const TWB_LINE = /^[\s\p{Cf}\p{M}]*\[twb\]/imu;
+// marks. Read on the NFKC form, where full-width brackets are plain ones. The prefix never crosses
+// a line break, or the check would cost the square of the text's length.
+const TWB_LINE = /^(?:(?![\n\r\u2028\u2029])[\s\p{Cf}\p{M}])*\[twb\]/imu;
 
 const ADDRESS = /^([A-Za-z0-9._-]+):(%\d+)$/;
 

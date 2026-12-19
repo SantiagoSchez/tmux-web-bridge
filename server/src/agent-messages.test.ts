@@ -66,6 +66,13 @@ test('invisible characters or full-width brackets before [twb] do not hide it', 
   assert.equal(checkAgentText('👩\u200d💻 trabajo en [twb] y en [twbx]'), null);
 });
 
+test('the [twb] check takes linear time, even on line breaks and invisible characters', () => {
+  const worst = '\n\u200b'.repeat(3999) + 'x'; // 7999 characters, the worst case for a check that crosses lines
+  const start = performance.now();
+  assert.equal(checkAgentText(worst), null);
+  assert.ok(performance.now() - start < 50, `${Math.round(performance.now() - start)} ms`);
+});
+
 test('what is pasted keeps its line breaks and tabs and loses every other control character', () => {
   assert.equal(pasteSafe('a\x1b[201~b\r\nc\td\x9be\x7f'), 'a[201~b\nc\tde');
   assert.equal(pasteSafe('línea «ñ»\n'), 'línea «ñ»\n');

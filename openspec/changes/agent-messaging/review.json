@@ -3,7 +3,13 @@
   "pr": 211,
   "budget": {
     "maxRounds": 3,
-    "extensions": [],
+    "extensions": [
+      {
+        "reason": "The owner asked to fix the quadratic [twb] line check the final round measured (about 250 ms per 8000-character request) before the human review.",
+        "at": "2026-12-19T16:02:09.596Z",
+        "afterRound": 4
+      }
+    ],
     "resets": []
   },
   "rounds": [
