@@ -86,7 +86,7 @@
   - `@agent`, `@agent_session`, `@agent_cwd`: written by `tmux-window-title.sh` (`cmd_refresh`, `note_cwd`, `migrate`); `@agent_account`, `@agent_rate_limits`: written by `statusline.sh` and `migrate`; `@agent_limits_in_status`: written by the hub (`globalOptionWrites`), read by `statusline.sh`. All read by `FIELDS` in `host.ts`. Updated.
   - State file's fourth column (after 11.2.1, `<pane>.agent`): written by `write_state`; read by `read_state` in `cmd_refresh`, `cmd_state`, `cmd_focus`, `cmd_reload`, `claude_panes`, `migrate` and `tmux-spaces.sh`'s `resurrect-save`. The reads of the first column only (`tmux-spaces.sh` `pending`, `cmd_tool`, the fast path) are unaffected.
   - Resurrect file's fifth column (after 11.2.1, the agent in the file's name, `<agent>-panes.tsv`): written by `resurrect-save`, read by `resurrect-restore`. Updated.
-  - `GET /api/agents`'s `state`: produced by the messenger from `PaneState`; read by `twb-agent.sh list`, which maps `idle`. A machine still on the previous kit lists an idle agent as `state unknown` until its kit updates, as design D6 accepts for the kit's data.
+  - `GET /api/agents`'s `state`: produced by the messenger from `PaneState`; read by `twb-agent.sh list`, which maps `idle`. No released kit has `twb-agent.sh` yet (it ships with Issue #210's release), so no machine lists the former state.
 - [x] 8.2 Commit the group with `/ka:commit` once `pnpm --filter web typecheck` passes
 
 ## 9. Run tests, typecheck and lint
@@ -118,6 +118,7 @@
   - The six host-kit scripts pass; the new cases failed against the previous commit. The spec delta gains «A machine can go back to the previous kit» and the scenario of a statusline repainting during the update; `/opsx:verify` of the fix finds both implemented and tested.
 - [x] 11.3 Open the pull request with `/ka:commit --pr`
 - [x] 11.3.1 Fix round 1 on PR #212: the hub reads the `@agent*` options only from a kit at `AGENT_KIT` or later (`server/src/host.ts`), so a machine whose kit went back keeps no stale folder, session id, account or limits, with a test in `server/src/host.test.ts`; `kitAtLeast` moves to `server/src/kit.ts`, which `host.ts` already imports; the changelog entry drops `twb-agent.sh list`, which no released kit has; tasks 7.1, 7.3 and 8.1 note what 11.2.1 replaced
+- [x] 11.3.2 Fix round 2 on PR #212: a step 9 task checks `AGENT_KIT` against the release that ships the change (R3-02); the JSDoc of `parse` sits on `parse` again, and the note of task 8.1 no longer gives the previous kit a `twb-agent.sh`
 - [ ] 11.4 Run `/ka:review-pr` in rounds as the bounded review loop says; tick this task only once `ka review-rounds gate` passes and the suggestions routed to `follow-up` have been offered
 
 ## 12. Update the feature catalogue
@@ -136,7 +137,8 @@
 <!-- ka-step: 9 -->
 
 - [ ] 14.1 Run the before-human-review action `Deploy the branch on the hub` (`ka scope` says whether it applies)
-- [ ] 14.2 Ask the owner with `AskUserQuestion` who reviews the pull request, naming any before-human-review action that failed, and record the answer here
+- [ ] 14.2 Before the merge, compare `AGENT_KIT` (`server/src/host.ts`) with the version `ka changelog release --dry-run` gives: when a release took that version first, raise `AGENT_KIT`, and its mention in `design.md`, to the version that ships this change
+- [ ] 14.3 Ask the owner with `AskUserQuestion` who reviews the pull request, naming any before-human-review action that failed, and record the answer here
 
 ## 15. features-check before the archive
 <!-- ka-step: 10 -->

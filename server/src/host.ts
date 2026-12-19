@@ -169,7 +169,6 @@ interface Parsed extends HeldOptions {
   serverPid?: number;
 }
 
-/** Reads the poll's list-panes output (one line per pane, the fields of FIELDS) into the host's tree. */
 /**
  * The first kit that publishes the agent's options (`@agent`, `@agent_cwd`, `@agent_session`, `@agent_account`,
  * `@agent_rate_limits`): the release of the agent provider layer. An older kit never clears them, so on a machine
@@ -177,6 +176,7 @@ interface Parsed extends HeldOptions {
  */
 export const AGENT_KIT = '1.48.0';
 
+/** Reads the poll's list-panes output (one line per pane, the fields of FIELDS) into the host's tree. */
 export function parse(output: string): Parsed {
   let limits: RateLimits[] | null = null;
   let kit: string | undefined;
