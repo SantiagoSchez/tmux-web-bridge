@@ -153,14 +153,17 @@
   - Round recorded with `--source pre-pr`: 2 REQUIRED (R1-01, R1-02), 1 QUESTION (R1-03), 2 nitpicks, no suggestions to triage. R1-03 asked: the owner chose that agy's mark behave like Claude's (the kit publishes when agy exits, the hub trusts the mark), so it was escalated; D3 rewritten, three scenarios added to the `agent-providers` delta, fixed in group 12 with R1-04 (D6) and R1-05.
   - Re-verified after group 12 (`25506e3`): the three new scenarios have their cases (`test-window-title.sh`, `test-spaces.sh`, `host.test.ts`), D3 and D6 match the code; no finding.
 - [x] 15.3 Open the pull request with `/ka:commit --pr`
-- [ ] 15.4 Run `/ka:review-pr` in rounds as the bounded review loop says; tick this task only once `ka review-rounds gate` passes and the suggestions routed to `follow-up` have been offered
+- [x] 15.4 Run `/ka:review-pr` in rounds as the bounded review loop says; tick this task only once `ka review-rounds gate` passes and the suggestions routed to `follow-up` have been offered
+  - Round 1 (PR #214, `7e93fd8`): no blocker, R1-01 to R1-05 resolved, two nitpicks (stale comments in `tmux-window-title.sh`); `ka review-rounds gate` passed; no suggestion, so no follow-up to offer.
 
 ## 16. Update the feature catalogue
 <!-- ka-step: 7 -->
 
-- [ ] 16.1 Run `/ka:update-features agy-agent-provider` for the capabilities it adds and modifies
-- [ ] 16.2 Run `ka features-check --strict`, and verify it exits 0
-- [ ] 16.3 Run the test command of each layer the change touches, and commit with `/ka:commit` once they pass
+- [x] 16.1 Run `/ka:update-features agy-agent-provider` for the capabilities it adds and modifies
+  - The catalogue showed that «The dictation is sent when it ends» and «The cleanup replaces the typed text at the end» still named only Claude Code while `dictationSubmits`/`takesCleanText` take any agent (`server/src/dictation.test.ts`, agy case): both added as MODIFIED to the `dictation` delta with an Antigravity scenario, and the proposal's line updated. 30 new sections, 8 rewritten, a renamed one («De un agente a otro»), a new area «Mascotas de los agentes».
+- [x] 16.2 Run `ka features-check --strict`, and verify it exits 0
+- [x] 16.3 Run the test command of each layer the change touches, and commit with `/ka:commit` once they pass
+  - host-kit (six scripts) pass; server 1280/0; stream-deck-plugin 101/0; browser-extension 23/0; four typechecks pass. The same commit fixes round 1's two nitpicks (stale comments of `reload` and `close` in `tmux-window-title.sh`).
 
 ## 17. Green E2E pipeline run
 <!-- ka-step: 8 -->

@@ -11,7 +11,7 @@ Las funcionalidades del producto tal y como las ven sus usuarios y el equipo de 
 
 ## Índice
 
-- [Terminal](#terminal): enlaces en lo que escriben los agentes y Claude Code, también a ficheros y carpetas.
+- [Terminal](#terminal): enlaces en lo que escriben los agentes y Claude Code, también a ficheros, carpetas y las imágenes enviadas en Antigravity.
 - [Worktrees](#worktrees): la rama de la que parte cada worktree nuevo y con qué rama se comparan sus cambios.
 - [Pestañas de la ventana](#pestañas-de-la-ventana): los ficheros, los diffs, «Ficheros cambiados» y el explorador abiertos como pestañas de cada ventana, junto a su terminal.
 - [Visor de ficheros](#visor-de-ficheros): lo que enseña la pestaña de un fichero (el texto resaltado, un HTML como página, vídeos y sonidos) y «Ficheros cambiados» como lista o como árbol.
@@ -21,7 +21,7 @@ Las funcionalidades del producto tal y como las ven sus usuarios y el equipo de 
 - [Scratchpads](#scratchpads): las notas para decirle después a Claude y cómo se pegan en un panel.
 - [Archivos del proyecto](#archivos-del-proyecto): las pestañas «Notas» y «Archivos» de la columna derecha y el árbol de las carpetas y los ficheros del proyecto de la ventana abierta.
 - [Atajos](#atajos): los atajos de teclado del panel y la sección de Ajustes que los cambia.
-- [Notificaciones](#notificaciones): cuándo te avisa el panel de una pregunta o de un turno terminado y cuándo se calla porque ya lo estás viendo o porque lo has silenciado.
+- [Notificaciones](#notificaciones): cuándo te avisa el panel de una pregunta o de un turno terminado, de Claude Code o de Antigravity, y cuándo se calla porque ya lo estás viendo o porque lo has silenciado.
 - [Foco del terminal](#foco-del-terminal): cuándo el terminal recibe el teclado sin que tengas que hacer clic en él.
 - [Toques en el terminal](#toques-en-el-terminal): qué hace un toque en el terminal desde el móvil: clic en el panel, enlaces, mover el cursor y toques seguidos.
 - [Cuentas de Claude](#cuentas-de-claude): dónde escribe el cambio de cuenta en cada máquina, cómo se guarda cada login en su cuenta, y cómo se ven y se añaden las sesiones libres y las cuentas nuevas.
@@ -55,12 +55,13 @@ Las funcionalidades del producto tal y como las ven sus usuarios y el equipo de 
 - [Desplegables del panel](#desplegables-del-panel): la lista propia que abren los desplegables con el ratón, con su buscador, sus grupos y su teclado, y el selector del sistema en las pantallas táctiles.
 - [Versión del servidor central](#versión-del-servidor-central): la rama que ejecuta el servidor central, al pie de la lista lateral, cuando no viene de una release.
 - [Versión del panel](#versión-del-panel): cómo se mantiene cada dispositivo, también la app instalada en el móvil, en la versión del panel que sirve el servidor central, y cuándo se recarga solo sin hacerte perder nada.
-- [Título de las ventanas](#título-de-las-ventanas): el título que Claude pone a su ventana con el primer prompt de una sesión nueva, qué nombres no se tocan, cómo se hace tuyo y el interruptor que lo apaga.
+- [Título de las ventanas](#título-de-las-ventanas): el título que Claude Code o Antigravity ponen a su ventana con el primer mensaje de una conversación nueva, qué nombres no se tocan, cómo se hace tuyo y el interruptor que lo apaga.
 - [Ajustes](#ajustes): cómo se abren los ajustes en el móvil y en el ordenador, sus secciones por temas, qué ajuste está en cada una y qué vale para este dispositivo o para todos.
 - [Plugin de Stream Deck](#plugin-de-stream-deck): las teclas que enseñan qué Claude te espera, las tareas, los límites de una cuenta y la carga de una máquina, qué abren al pulsarlas y cómo se configuran y se publican.
 - [Abrir la app desde fuera](#abrir-la-app-desde-fuera): cómo un enlace de fuera llega a la ventana abierta de la app instalada, y qué hace su icono.
-- [Mensajes entre agentes](#mensajes-entre-agentes): cómo un Claude Code escribe a otro de la misma máquina o de otra, quién lo manda, cómo decides tú cada entrega o permites siempre a dos espacios, cuándo se entrega y qué pasa si no.
-- [Agentes de los paneles](#agentes-de-los-paneles): qué agente corre en cada panel y qué cambia según cuál sea, el estado de un agente en espera, sus órdenes y sus cuentas, y cómo pasan sus datos al actualizar el kit de una máquina o volver al anterior.
+- [Mensajes entre agentes](#mensajes-entre-agentes): cómo un agente (Claude Code o Antigravity) escribe a otro de la misma máquina o de otra, quién lo manda, cómo decides tú cada entrega o permites siempre a dos espacios, cuándo se entrega y qué pasa si no.
+- [Agentes de los paneles](#agentes-de-los-paneles): qué agente corre en cada panel (Claude Code o Antigravity) y qué cambia según cuál sea, el estado de un agente en espera, sus órdenes y sus cuentas, cómo se reanuda cada uno, y cómo pasan sus datos al actualizar el kit de una máquina o volver al anterior.
+- [Mascotas de los agentes](#mascotas-de-los-agentes): cómo dibuja el panel el estado de cada panel, ventana y espacio con la mascota de su agente, sus posturas y su animación, y dónde siguen los emojis.
 
 ## Terminal
 
@@ -93,6 +94,11 @@ Cuando un terminal del panel cambia de tamaño, pasa a otra ventana o se conecta
 <!-- capability: terminal-links; requirement: image-placeholders-open-the-pasted-image -->
 
 Claude Code muestra cada imagen adjunta como «[Image #1]». En el panel ese texto abre la imagen en el visor de ficheros, tanto si el mensaje ya se ha enviado como si aún se está escribiendo. Con ratón, basta con dejarlo encima para ver una vista previa, igual que con las rutas de fichero. Si Claude Code reutiliza un número en la misma sesión, se abre la imagen más reciente. En una ventana partida, abre la imagen de la sesión de Claude Code del panel donde aparece el texto. Cuando la imagen ya no está (por ejemplo, porque la máquina ha vaciado su carpeta temporal) o el panel no ejecuta Claude Code con el kit, el panel avisa de que no la encuentra.
+
+### Imágenes enviadas en Antigravity
+<!-- capability: terminal-links; requirement: agy-s-image-lines-open-the-images-they-stand-for -->
+
+En un panel con `agy`, cada línea `📎 N image(s) (T)` de un mensaje enviado es un enlace a sus imágenes: las del último mensaje tuyo de la conversación con ese número de imágenes y ese tamaño total. Tocarla abre cada imagen en el visor de ficheros del panel; con ratón, basta con dejarlo encima para ver una vista previa de la primera. Si dos mensajes coinciden en número y tamaño, se abren las del más reciente. El servidor central solo entrega ficheros que la conversación guardó como subidas. Si ningún mensaje coincide, por ejemplo con una línea vieja que sigue en pantalla, el panel avisa de que no encuentra esas imágenes y no abre nada. En un panel de Claude Code, ese mismo texto no es un enlace.
 
 ### Enlaces a ficheros y carpetas
 <!-- capability: terminal-links; requirement: hyperlinks-to-files-open-in-the-file-viewer -->
@@ -683,6 +689,41 @@ Cada vez que un fin de turno se trata como una pausa, la máquina guarda para es
 <!-- capability: push-notifications; requirement: a-notice-the-hub-holds-back-leaves-a-log-line -->
 
 Cada aviso que el servidor central recibe y no envía deja una línea `[push]` en su log con el motivo: ya lo has visto en la terminal, tienes el panel abierto en la web, tienes el panel a la vista en el dispositivo donde estás trabajando, la máquina que avisa no está en el panel (por ejemplo, porque la renombraste o la quitaste), las notificaciones están silenciadas con la campana o es horario de descanso. Si están silenciadas dentro del horario de descanso, la línea dice que están silenciadas. Así se puede saber por qué no llegó una notificación concreta.
+
+### Antigravity trabaja y pregunta
+<!-- capability: push-notifications; requirement: agy-s-work-and-questions-set-its-pane-s-state -->
+
+Cuando `agy` empieza un turno o usa una herramienta, su panel pasa a 🔨, sin notificación. Cuando te pregunta algo con su herramienta de preguntas, el panel pasa a 🙋, sale en «Pendientes» y llega una notificación con la pregunta, por ejemplo «¿Qué base de datos uso?». Al responderla, vuelve a 🔨.
+
+### Antigravity pide confirmar una herramienta
+<!-- capability: push-notifications; requirement: agy-asking-to-confirm-a-tool-is-a-pane-that-needs-attention -->
+
+Cuando la status line de `agy` dice que una herramienta espera tu confirmación, su panel pasa a 💬 y llega una notificación que la nombra: si pide ejecutar `npm test`, la notificación lo dice. Al confirmarla o rechazarla, el panel vuelve a 🔨.
+
+### Antigravity termina su turno
+<!-- capability: push-notifications; requirement: agy-finishing-its-turn-is-a-finished-pane -->
+
+Cuando `agy` acaba su turno del todo, sin nada pendiente de continuar, su panel pasa a ✅, o a 🤖 si una terminal conectada a la máquina tiene el panel delante, igual que con Claude Code. La notificación lleva el último mensaje de `agy`, cortado a 200 caracteres: si acaba con «Tests en verde.», ese es el texto que llega.
+
+### Una pausa de Antigravity no es el final del turno
+<!-- capability: push-notifications; requirement: an-agy-pause-is-not-the-end-of-its-turn -->
+
+Si `agy` se detiene sin haber acabado del todo, o con algo pendiente de continuar, como cuando un comando largo pasa a segundo plano, la ventana sigue en 🔨 y no llega notificación, aunque su status line diga después que está parado. Así sigue hasta que `agy` empieza o termina otro turno: cuando acaba el comando y `agy` cierra su turno del todo, la ventana pasa a ✅ y llega un único aviso.
+
+### Interrumpir a Antigravity no avisa
+<!-- capability: push-notifications; requirement: an-interrupted-agy-goes-idle-without-a-notice -->
+
+Si interrumpes a `agy` en mitad de un turno, por ejemplo con Esc, no dice que haya terminado. Cuando su status line dice que está parado, sin ninguna pausa pendiente, el panel pasa a 🤖 y no llega notificación.
+
+### Los botones de las notificaciones de Antigravity
+<!-- capability: push-notifications; requirement: agy-s-notices-offer-the-options-on-screen-as-buttons -->
+
+La notificación de una pregunta de `agy`, o de una herramienta que pide confirmación, trae como botones las opciones numeradas que `agy` muestra en pantalla, como las de Claude Code, salvo su opción de respuesta libre, «Write-in...». Con «1. PostgreSQL», «2. SQLite» y «3. Write-in...», la notificación ofrece «PostgreSQL» y «SQLite», y pulsar «SQLite» teclea `2` en el panel. Un botón solo teclea mientras el mismo menú sigue en pantalla: si ya respondiste en el terminal, no escribe nada.
+
+### Los hooks del kit nunca bloquean a Antigravity
+<!-- capability: push-notifications; requirement: agy-s-hooks-never-block-it -->
+
+Los hooks y la status line que el kit le da a `agy` terminan siempre bien, con una respuesta vacía o válida, aunque en la máquina falten `jq`, tmux o el servidor central, y no esperan a que se envíe la notificación. Si algo falla, `agy` sigue como si no tuviera hooks.
 
 ### Horario de descanso: la franja
 <!-- capability: push-notifications; requirement: the-quiet-window-silences-push-notifications-on-its-days -->
@@ -1601,14 +1642,14 @@ Mientras grabas, el servidor central escribe cada frase en el panel en cuanto ha
 ### La limpieza sustituye lo dictado al terminar
 <!-- capability: dictation; requirement: the-cleanup-replaces-the-typed-text-at-the-end -->
 
-Con la limpieza activada y al menos cuatro palabras dictadas, al terminar el servidor central limpia todo el dictado de una vez con el modelo local: quita muletillas y se queda con lo último cuando te corriges. Si el panel tiene Claude Code esperando, trabajando o terminado, fuera del modo copia de tmux y sin un permiso o una pregunta abiertos, vacía su caja de texto, también lo que hubieras escrito antes, y escribe ahí el texto limpio, sin interrumpir a Claude Code aunque esté trabajando.
+Con la limpieza activada y al menos cuatro palabras dictadas, al terminar el servidor central limpia todo el dictado de una vez con el modelo local: quita muletillas y se queda con lo último cuando te corriges. Si el panel tiene un agente, Claude Code o Antigravity, esperando, trabajando o terminado, fuera del modo copia de tmux y sin un permiso o una pregunta abiertos, vacía la caja de texto de ese agente con sus propias teclas, también lo que hubieras escrito antes, y escribe ahí el texto limpio, sin interrumpir al agente aunque esté trabajando.
 
-En una terminal, en un permiso o una pregunta, o en el modo copia, las frases se quedan tal y como se oyeron y el panel lo avisa. Lo mismo si la limpieza falla o tarda más que el tiempo máximo de Ajustes › Dictado. Un dictado corto, como «la tercera», o con «Sin limpieza», se queda tal cual sin preguntar al modelo.
+En una terminal, en un permiso o una pregunta, o en el modo copia, las frases se quedan tal y como se oyeron y el panel avisa de que el panel no es un agente listo para recibirlo. Lo mismo si la limpieza falla o tarda más que el tiempo máximo de Ajustes › Dictado. Un dictado corto, como «la tercera», o con «Sin limpieza», se queda tal cual sin preguntar al modelo.
 
 ### Una caja con un adjunto no se vacía
 <!-- capability: dictation; requirement: an-input-box-with-an-attachment-is-not-emptied -->
 
-Antes de vaciar la caja de texto de Claude Code, el servidor central la lee en la pantalla. Si tiene un adjunto, una imagen o un texto pegado largo (que Claude Code muestra como «[Image #1]» o «[Pasted text #1 +30 lines]»), no la toca: el adjunto y las frases se quedan como estaban y el panel avisa de que la caja tiene un adjunto. Un adjunto de un mensaje anterior de la conversación no cuenta.
+Antes de vaciar la caja de texto del agente, el servidor central la lee en la pantalla. Si tiene un adjunto, una imagen o un texto pegado largo, no la toca: el adjunto y las frases se quedan como estaban y el panel avisa de que la caja tiene un adjunto. Claude Code muestra el adjunto dentro de su caja, como «[Image #1]» o «[Pasted text #1 +30 lines]»; Antigravity, en una línea `📎 … media attached` justo encima de ella. Un adjunto de un mensaje anterior de la conversación no cuenta, tampoco la línea `📎 1 image(s)` de un mensaje que Antigravity ya envió.
 
 ### Si una frase no se puede escribir
 <!-- capability: dictation; requirement: a-phrase-that-cannot-be-typed-ends-the-dictation -->
@@ -1637,11 +1678,11 @@ Con el modo «Tocar y volver a tocar», un toque en el botón 🎤 o una pulsaci
 
 Ajustes › Dictado tiene el ajuste «Enviar al terminar». Lo guarda el servidor central para todas las máquinas y dispositivos, y viene apagado. Apagado, cada frase queda en el panel seguida de un espacio y sin Enter, para que lo revises y lo envíes tú. Encendido, al terminar el dictado el servidor central pulsa Enter justo después del último texto (el limpio, o la última frase escrita) y el mensaje se envía sin tocar nada más.
 
-Solo lo envía cuando, al terminar, el panel tiene Claude Code esperando (🤖) o terminado (✅) según su icono. En cualquier otro caso el texto se queda sin Enter:
+Solo lo envía cuando, al terminar, el panel tiene un agente, Claude Code o Antigravity, esperando (🤖) o terminado (✅) según su icono. En cualquier otro caso el texto se queda sin Enter:
 
-- Claude Code está trabajando (🔨): podría estar mostrando un permiso que el icono aún no refleja, y el Enter lo aceptaría.
-- Claude Code pide un permiso (💬) o hace una pregunta (🙋): el Enter elegiría la opción marcada.
-- El panel es una terminal, una máquina sin el kit, o una terminal que conserva el icono de un Claude Code que ya se cerró: el Enter ejecutaría el texto como una orden.
+- El agente está trabajando (🔨): podría estar mostrando un permiso que el icono aún no refleja, y el Enter lo aceptaría.
+- El agente pide un permiso (💬) o hace una pregunta (🙋): el Enter elegiría la opción marcada.
+- El panel es una terminal, una máquina sin el kit, o una terminal que conserva el icono de un agente que ya se cerró: el Enter ejecutaría el texto como una orden.
 - El panel está desplazado hacia atrás en el modo copia de tmux, que se quedaría el Enter.
 - La máquina no responde justo antes de terminar, así que no se sabe cómo está el panel.
 
@@ -2215,6 +2256,21 @@ La lista, la cabecera de la ventana y la vista de ventanas muestran un título g
 
 El kit deja que Claude ejecute sin pedir permiso solo la orden de renombrar que da la instrucción, `tmux rename-window -t "$TMUX_PANE" '<título>'`, con un título entre comillas simples sin comillas, `;`, barras inversas ni `#`. Cualquier otra orden, también un renombrado seguido de otra orden de tmux, pasa por los permisos de Claude Code como siempre. El kit no añade ninguna regla a los ajustes de Claude Code al instalarse, actualizarse ni desinstalarse.
 
+### Antigravity titula su ventana con el primer mensaje
+<!-- capability: window-title; requirement: the-first-message-of-a-new-agy-conversation-asks-agy-to-title-its-window -->
+
+En una máquina con el kit, el primer mensaje de una conversación nueva de `agy` dentro de tmux le llega con la misma instrucción que recibe Claude Code, como mensaje del sistema, y en las mismas condiciones: una ventana sin un nombre tuyo ni de una tarea, y los títulos encendidos en el panel. El título es un resumen de 2 a 6 palabras y 30 caracteres como mucho, y la ventana queda marcada como de título generado. Una conversación retomada con `agy --conversation <id>` no recibe la instrucción, y una ventana que renombraste, como «api», conserva su nombre.
+
+### Si Antigravity no renombra, vale su propio título
+<!-- capability: window-title; requirement: agy-s-own-title-stands-in-when-agy-does-not-rename-its-window -->
+
+Si el primer turno de una conversación nueva de `agy` termina y la ventana sigue esperando su título, el kit le pone el título que `agy` dio a la conversación, cortado en una palabra entera a 30 caracteres, y lo marca como generado: por ejemplo, «Fix mobile login session». Si `agy` ya renombró la ventana durante ese turno, se queda con el nombre que le puso.
+
+### Antigravity renombra sin pedir permiso
+<!-- capability: window-title; requirement: the-kit-allows-agy-to-rename-its-window-without-asking -->
+
+Dentro de tmux, el kit deja que `agy` ejecute sin pedirte confirmación exactamente la misma orden de renombrar que permite a Claude Code. Cualquier otra orden, también un renombrado seguido de otra orden de tmux, pasa por los permisos de `agy` como siempre. El kit no escribe ninguna regla de permisos en los ajustes de `agy`.
+
 ## Ajustes
 
 ### Pantalla completa en el móvil
@@ -2463,7 +2519,7 @@ Abrir la app desde su icono, sin un sitio concreto del panel, solo trae al frent
 ### Ver a quién se puede escribir
 <!-- capability: agent-messaging; requirement: an-agent-lists-the-agents-it-can-message -->
 
-Un Claude Code de una máquina con el kit al día ejecuta `twb-agent.sh list` y ve los demás Claude Code de las máquinas conectadas al servidor central: de cada uno, su dirección (la máquina y el panel, como `dev-box:%7`), el nombre de la máquina, el espacio, el nombre de la ventana y su estado. No sale su propio panel, ni los paneles de una máquina desconectada.
+Un agente de una máquina con el kit al día ejecuta `twb-agent.sh list` y ve los demás agentes, Claude Code o Antigravity, de las máquinas conectadas al servidor central: de cada uno, su dirección (la máquina y el panel, como `dev-box:%7`), el nombre de la máquina, el espacio, el nombre de la ventana, qué agente es y su estado. No sale su propio panel, ni los paneles de una máquina desconectada.
 
 ### La máquina que escribe la dice su token
 <!-- capability: agent-messaging; requirement: the-sending-machine-comes-from-its-agent-token -->
@@ -2475,10 +2531,10 @@ Las peticiones de los agentes al servidor central solo se aceptan con el token d
 
 El servidor central crea un token de mensajes nuevo para la máquina cada vez que instala o actualiza su kit, se lo escribe en su configuración, legible solo por su usuario, y guarda solo su huella: el token anterior deja de valer al momento. Quitar la máquina del panel, o desinstalar su kit, revoca su token.
 
-### De un Claude Code a otro
-<!-- capability: agent-messaging; requirement: a-message-goes-from-one-claude-code-to-another -->
+### De un agente a otro
+<!-- capability: agent-messaging; requirement: a-message-goes-from-one-agent-to-another -->
 
-Un mensaje sale de un panel con Claude Code de la máquina del token y va a otro panel con Claude Code, de esa misma máquina o de otra conectada, nombrado por su dirección. El servidor central lo rechaza, y no guarda nada, cuando el panel que envía no existe o no ejecuta Claude Code, cuando el texto está vacío o cuando el mensaje es para el mismo panel (400); cuando no encuentra el destino (404), y cuando el destino es, por ejemplo, un shell (409).
+Un mensaje sale de un panel con un agente (Claude Code o Antigravity) de la máquina del token y va a otro panel con un agente, de esa misma máquina o de otra conectada, nombrado por su dirección. Un Claude Code puede escribir a un Antigravity y al revés: el mensaje espera tu decisión igual que entre dos Claude Code, y al entregarse dice qué agente lo manda, con su ventana, su espacio, su máquina y su dirección. El servidor central lo rechaza, y no guarda nada, cuando el panel que envía no existe o no ejecuta ningún agente, cuando el texto está vacío o cuando el mensaje es para el mismo panel (400); cuando no encuentra el destino (404), y cuando el destino no ejecuta ningún agente, por ejemplo un shell (409).
 
 ### Límites de un mensaje
 <!-- capability: agent-messaging; requirement: messages-are-bounded -->
@@ -2508,12 +2564,12 @@ En ⚙️ Ajustes › Mensajes entre agentes salen todas las reglas, cada una co
 ### La entrega espera a que el destino esté libre
 <!-- capability: agent-messaging; requirement: an-accepted-message-reaches-the-receiver-when-it-is-free -->
 
-Un mensaje aceptado se entrega solo cuando el panel de destino, leído justo antes, ejecuta Claude Code esperando o con el turno terminado, no está en el modo de copia de tmux y tiene la caja de entrada vacía. Mientras trabaja, pregunta algo o tiene a medias un texto que estás escribiendo, el servidor central espera y lo vuelve a intentar. Entonces pega el mensaje en la caja y lo envía. Si el panel se cierra, o ya no ejecuta Claude Code porque salió, el mensaje queda como no entregable y no se escribe nada en él.
+Un mensaje aceptado se entrega solo cuando el panel de destino, leído justo antes, ejecuta un agente esperando o con el turno terminado, no está en el modo de copia de tmux y la caja de entrada de su agente está vacía. Mientras trabaja, pregunta algo o tiene a medias un texto que estás escribiendo, el servidor central espera y lo vuelve a intentar. Entonces pega el mensaje entero en la caja, también uno de varias líneas en Antigravity, y lo envía. Si el panel se cierra, o ya no ejecuta ningún agente porque salió, el mensaje queda como no entregable y no se escribe nada en él, aunque su última caja de entrada siga en pantalla y diga lo que diga la marca del kit.
 
 ### El mensaje dice quién lo manda
 <!-- capability: agent-messaging; requirement: a-delivered-message-names-its-sender -->
 
-Lo que recibe el Claude Code de destino empieza con una cabecera de twb: el número del mensaje, la ventana, el espacio, la máquina y la dirección de quien lo manda, la orden exacta para responderle y que solo esa línea viene de twb. Después va el texto del remitente sin cambios. Nunca se escribe en un panel un carácter de control salvo saltos de línea y tabuladores, y un texto con una línea que empiece por `[twb]`, aunque lo intente esconder con caracteres invisibles, se rechaza: ningún agente puede hacerse pasar por twb para nombrar a otro remitente o decir que lo aprobaste.
+Lo que recibe el agente de destino (Claude Code o Antigravity) empieza con una cabecera de twb: el número del mensaje, la ventana, el espacio, la máquina y la dirección de quien lo manda, la orden exacta para responderle y que solo esa línea viene de twb. Después va el texto del remitente sin cambios. Nunca se escribe en un panel un carácter de control salvo saltos de línea y tabuladores, y un texto con una línea que empiece por `[twb]`, aunque lo intente esconder con caracteres invisibles, se rechaza: ningún agente puede hacerse pasar por twb para nombrar a otro remitente o decir que lo aprobaste.
 
 ### Responder
 <!-- capability: agent-messaging; requirement: the-receiver-replies-to-a-message -->
@@ -2523,7 +2579,7 @@ El Claude Code que recibió un mensaje responde con `twb-agent.sh reply <número
 ### Saber en qué quedó
 <!-- capability: agent-messaging; requirement: the-sender-learns-what-became-of-its-message -->
 
-`twb-agent.sh status <número>` dice en qué está un mensaje que envió esa máquina: esperando, aceptado, entregado, rechazado, caducado o no entregable. El de otra máquina no lo ve. Cuando un mensaje se rechaza, caduca o no se puede entregar, el agente que lo envió recibe un aviso de twb con el mensaje y el motivo, cuando esté libre y mientras siga ejecutando Claude Code, sin pasar por ti.
+`twb-agent.sh status <número>` dice en qué está un mensaje que envió esa máquina: esperando, aceptado, entregado, rechazado, caducado o no entregable. El de otra máquina no lo ve. Cuando un mensaje se rechaza, caduca o no se puede entregar, el agente que lo envió, Claude Code o Antigravity, recibe un aviso de twb con el mensaje y el motivo (por ejemplo, que el panel de destino se cerró o dejó de ejecutar un agente), cuando esté libre y mientras siga ejecutando su agente, sin pasar por ti.
 
 ### Caducidad
 <!-- capability: agent-messaging; requirement: a-message-nobody-decides-on-expires -->
@@ -2533,12 +2589,22 @@ Un mensaje que lleva 24 horas esperando tu decisión, o 24 horas aceptado sin qu
 ### Claude Code sabe que puede escribir
 <!-- capability: agent-messaging; requirement: claude-code-learns-about-the-command-when-its-session-starts -->
 
-En una máquina con token de mensajes, cada sesión de Claude Code que arranca recibe una frase que le dice que puede escribir a los Claude Code de tus otros paneles y máquinas, con la ruta completa de `twb-agent.sh help`. Esa ayuda explica cómo listar, enviar, responder y preguntar en qué quedó un mensaje, y qué textos rechaza el servidor central. En una máquina sin token no se le dice nada.
+En una máquina con token de mensajes, cada sesión de Claude Code que arranca recibe una frase que le dice que puede escribir a los demás agentes de tus paneles y máquinas, Claude Code o Antigravity, con la ruta completa de `twb-agent.sh help`. Esa ayuda explica cómo listar, enviar, responder y preguntar en qué quedó un mensaje, y qué textos rechaza el servidor central. En una máquina sin token no se le dice nada.
 
 ### Sin preguntar, solo en sus formas seguras
 <!-- capability: agent-messaging; requirement: the-command-runs-without-a-permission-prompt-only-in-safe-forms -->
 
 Claude Code ejecuta `twb-agent.sh` sin pedirte permiso solo en las formas que enseña su ayuda: `list`, `help`, `status <número>`, y `send <dirección>` o `reply <número>` con el texto en un here-document de delimitador entre comillas, que solo aparece al final. Cualquier otra forma (otra orden encadenada detrás, el delimitador en mitad del texto) pasa por tus permisos de Claude Code como siempre.
+
+### Antigravity sabe que puede escribir
+<!-- capability: agent-messaging; requirement: antigravity-learns-about-the-command-when-its-conversation-starts -->
+
+En una máquina con token de mensajes, el primer mensaje de cada conversación nueva de `agy` lleva, como mensaje del sistema, la misma frase que recibe Claude Code sobre escribir a tus otros agentes, con la ruta completa de `twb-agent.sh help`. Una conversación retomada, por ejemplo con `agy -c`, no la recibe otra vez, porque ya la tuvo al empezar. En una máquina sin token no se le dice nada.
+
+### Antigravity, sin preguntar solo en las formas seguras
+<!-- capability: agent-messaging; requirement: antigravity-runs-the-command-without-a-prompt-only-in-safe-forms -->
+
+`agy` ejecuta `twb-agent.sh` sin pedirte confirmación exactamente en las mismas formas que Claude Code, como un `send` con el texto en un here-document de delimitador entre comillas. Cualquier otra línea de órdenes, como `twb-agent.sh list` seguida de otra orden, pasa por los permisos de `agy` como siempre.
 
 ### Los mensajes en «Actividad»
 <!-- capability: agent-messaging; requirement: actividad-records-each-message -->
@@ -2555,7 +2621,7 @@ Una máquina con un kit de antes de esta función sigue igual: no tiene token de
 ### El agente de cada panel
 <!-- capability: agent-providers; requirement: a-pane-names-the-agent-that-runs-in-it -->
 
-El servidor central sabe qué agente corre en cada panel por su proceso: Claude Code, tanto si tmux lo ve como `claude` como si lo ve por su número de versión (`2.1.301`), que el panel muestra como `claude`. Por ahora es el único agente que reconoce; un shell no ejecuta ninguno. El dictado, los mensajes entre agentes y el 📎 del terminal solo actúan sobre un panel que ejecuta un agente: en un shell no sale el 📎, un dictado nunca se envía solo y cerrarlo no copia ninguna orden para reanudar.
+El servidor central sabe qué agente corre en cada panel por su proceso: Claude Code, tanto si tmux lo ve como `claude` como si lo ve por su número de versión (`2.1.301`), que el panel muestra como `claude`, y Antigravity cuando tmux lo ve como `agy`. Un shell no ejecuta ninguno. El dictado, los mensajes entre agentes y el 📎 del terminal solo actúan sobre un panel que ejecuta un agente: en un shell no sale el 📎, un dictado nunca se envía solo y cerrarlo no copia ninguna orden para reanudar.
 
 ### La marca del kit
 <!-- capability: agent-providers; requirement: the-kit-marks-the-agent-of-a-pane -->
@@ -2610,3 +2676,92 @@ Una máquina con el kit anterior a este cambio sigue mostrando los estados de su
 <!-- capability: agent-providers; requirement: the-resurrect-restore-resumes-each-pane-s-agent -->
 
 Cuando tmux-resurrect guarda los espacios, el kit apunta la conversación de cada panel que tiene una, con su agente. Al restaurarlos, cada panel se reanuda con la orden de su agente, desde la carpeta de su conversación: un Claude Code, con `claude --resume <id>`. Lo que guardó el kit anterior se restaura como Claude Code, como antes.
+
+### Antigravity en un panel
+<!-- capability: agent-providers; requirement: a-pane-running-agy-is-antigravity-s -->
+
+Un panel en el que tmux ve `agy` ejecuta Antigravity, y el panel lo llama «Antigravity» donde nombra el agente de un panel. El dictado, los mensajes entre agentes y el 📎 del terminal funcionan en él como en un panel de Claude Code: una imagen subida con el 📎 pega su ruta en la caja de entrada de `agy`, que la muestra como adjunto pendiente.
+
+### La conversación y la carpeta de Antigravity
+<!-- capability: agent-providers; requirement: the-kit-records-agy-s-conversation-and-folder -->
+
+En cuanto `agy` pinta su status line, también al retomar una conversación, el kit marca su panel como de Antigravity, con el id de la conversación y la carpeta. Así el servidor central lo reconoce aunque tmux vea el shell que lo lanzó, como con `sh -c 'agy; true'`: sus preguntas cambian el estado del panel y sus notificaciones traen los botones de respuesta.
+
+Unos segundos después de que `agy` salga, el kit quita la marca, el estado, la conversación y la carpeta, sin esperar a ningún otro cambio en tmux, y el panel vuelve a ser un shell en su carpeta. Si en esos segundos recargas la ventana, la cierras con el atajo del kit o tmux-resurrect guarda los espacios, la conversación que ya salió no se reanuda, el aviso de cierre no la cuenta como un Antigravity abierto y no se guarda.
+
+### Reanudar Antigravity con su conversación
+<!-- capability: agent-providers; requirement: agy-is-resumed-with-its-conversation -->
+
+Un panel con `agy` se reanuda con su conversación y en su carpeta, al cerrarlo desde el panel, al recargar su ventana y al restaurar los espacios con tmux-resurrect:
+
+| Situación | Orden |
+|---|---|
+| Cerrar la ventana desde el panel | Se copia `cd <carpeta> && agy --conversation <id>` |
+| Cerrarla sin id de conversación | Se copia `cd <carpeta> && agy -c` |
+| Recargar la ventana | El panel se reabre con `agy --conversation <id>` en su carpeta |
+| Restaurar con tmux-resurrect | Se teclea `agy --conversation <id>` en la carpeta de la conversación |
+
+### Los avisos de cerrar y recargar nombran el agente
+<!-- capability: agent-providers; requirement: the-close-and-reload-texts-name-the-pane-s-agent -->
+
+Los diálogos de cerrar y recargar del panel, y el aviso de cierre del kit en tmux, nombran el agente de cada panel del que hablan, «Claude» o «Antigravity», y cuentan los de cada tipo que se van a cerrar. Una ventana con un Claude Code y un `agy` dice que tiene abiertos un Claude y un Antigravity, y que al cerrarla se copian las órdenes para reanudarlos; una con solo Claude Code dice lo mismo que antes.
+
+### La caja de entrada de Antigravity
+<!-- capability: agent-providers; requirement: agy-s-input-box-is-read-from-its-screen -->
+
+El servidor central encuentra la caja de entrada de `agy` en su pantalla: la fila que empieza por `>` entre las dos líneas horizontales del final del panel. La cuenta como vacía cuando solo tiene la pista gris del modo de `agy`, y la vacía con las mismas teclas que la de Claude Code. Una línea `📎 … media attached` justo encima de la caja es un adjunto que la caja tiene pendiente. Con esto sabe, por ejemplo, si puede entregarle un mensaje de otro agente.
+
+### El kit configura Antigravity solo donde está instalado
+<!-- capability: agent-providers; requirement: the-kit-wires-agy-only-where-it-is-installed -->
+
+Si la máquina tiene `agy`, instalar o actualizar el kit añade al `hooks.json` de `agy` una entrada `tmux-web-bridge`, que sustituye entera a la que hubiera, y apunta al kit la `statusLine` de su `settings.json`. Antes de cambiar cada fichero guarda una copia, y si no hay nada que cambiar no lo toca ni guarda copia. Tus otras entradas y ajustes se quedan como estaban. En una máquina sin `agy`, el kit no crea nada suyo, ni siquiera `~/.gemini`. Desinstalar el kit desde el panel quita la entrada y la `statusLine` que apunta al kit.
+
+### Claude Code sigue igual junto a Antigravity
+<!-- capability: agent-providers; requirement: a-claude-code-pane-works-as-before-next-to-agy -->
+
+En una máquina que también ejecuta `agy`, todo lo que el servidor central, el panel y el kit hacen con un panel de Claude Code sigue como antes: sus estados, sus notificaciones y la orden para reanudarlo son las mismas.
+
+## Mascotas de los agentes
+
+### Cada agente con su mascota
+<!-- capability: agent-mascots; requirement: the-panel-draws-an-agent-s-state-as-its-mascot -->
+
+Donde el panel muestra el icono de estado de un panel, una ventana o un espacio como un elemento propio, como la lista lateral, las pestañas o «Pendientes», los estados pregunta, atención, terminado, trabajando y en espera se dibujan como la mascota del agente del panel, en la postura de ese estado: Clawd para Claude Code y, para Antigravity, una mascota hecha a partir del logo en arco que `agy` muestra al arrancar. Así, una ventana con Claude Code trabajando enseña a Clawd trabajando en lugar de 🔨, y una con `agy` terminado, la mascota de Antigravity en su postura de terminado en lugar de ✅. Una sesión ssh sigue con 📡, y un panel sin estado no lleva icono, como antes.
+
+### El icono de una ventana y de un espacio
+<!-- capability: agent-mascots; requirement: a-window-and-a-space-show-the-mascot-of-their-most-urgent-pane -->
+
+Una ventana muestra la mascota del agente de su panel más urgente, en el estado de ese panel, y un espacio, la de su ventana más urgente. Entre paneles con el mismo estado, decide el primero en el orden de tmux. En una ventana con un Claude Code en espera y un `agy` que pregunta, el icono es la mascota de Antigravity preguntando; en un espacio con un Claude Code trabajando y un `agy` en espera, es Clawd trabajando.
+
+### Cada postura se distingue sin color
+<!-- capability: agent-mascots; requirement: each-state-s-pose-is-told-apart-without-colour -->
+
+Cada mascota tiene una postura para cada uno de los cinco estados, y las cinco se distinguen por su forma, no solo por sus colores, así que se reconocen también en una captura en gris:
+
+| Estado | Postura |
+|---|---|
+| Pregunta | Con un signo de interrogación |
+| Pide atención | Llama, con un signo de exclamación |
+| Terminado | Con una marca de hecho |
+| Trabajando | Trabajando |
+| En espera | Dormida, con una «z» |
+
+### La mascota se mueve, salvo con el movimiento reducido
+<!-- capability: agent-mascots; requirement: the-mascot-moves-on-screen-and-stays-still-when-motion-is-reduced -->
+
+La mascota repite en bucle los fotogramas de su postura mientras está en pantalla, sin pedir nada al servidor central y sin trabajar mientras la página está oculta. Si el sistema pide reducir el movimiento, muestra quieto el primer fotograma de su postura.
+
+### Lo que lee un lector de pantalla
+<!-- capability: agent-mascots; requirement: the-mascot-names-its-agent-and-state-for-assistive-technology -->
+
+Cada mascota es una sola imagen cuyo nombre accesible dice el agente y el estado, como «Claude Code: trabajando», «Antigravity: pregunta» o «Antigravity: pide atención». El emoji al que sustituye solo decía el estado.
+
+### Sin agente conocido, Clawd
+<!-- capability: agent-mascots; requirement: a-state-with-no-known-agent-shows-clawd -->
+
+Un panel en un estado de agente cuyo agente el servidor central no puede saber, porque no lleva la marca del kit ni corre en él el proceso de un agente, enseña a Clawd: un kit anterior a la marca de agente solo tenía los hooks de Claude Code. Así, el panel terminado de una máquina con ese kit, en el que tmux ve un shell, muestra a Clawd en su postura de terminado.
+
+### Dónde siguen los emojis
+<!-- capability: agent-mascots; requirement: places-that-cannot-draw-a-mascot-keep-the-emojis -->
+
+La barra de estado de tmux, las notificaciones del sistema, el título y el icono de la pestaña del navegador, y los textos que el panel escribe como etiqueta siguen con los emojis de estado: cuando un `agy` pregunta, la barra de tmux muestra 🙋 en su ventana y la notificación lleva su emoji, igual que con Claude Code.

@@ -27,10 +27,10 @@
 #   tmux-window-title.sh clear                 borra el estado del panel actual
 #   tmux-window-title.sh rename <window-id> [nombre]   fija el nombre (vacío = automático)
 #   tmux-window-title.sh reload <pane-id>      relanza el panel: shell nueva (recarga .zshrc) y,
-#                                              si tenía un Claude, lo reanuda con su conversación
+#                                              si tenía un agente, lo reanuda con su conversación
 #   tmux-window-title.sh close <pane|window|session> <id> [cliente]
-#                                              cierra; si hay un Claude dentro, antes pregunta en un
-#                                              popup con su session_id y copia cómo reanudarlo
+#                                              cierra; si hay un agente dentro, antes pregunta en un
+#                                              popup con su conversación y copia cómo reanudarlo
 #   tmux-window-title.sh wrap-kill-keys        los atajos que cierran a pelo pasan por close
 #   tmux-window-title.sh status                la status line de agy (JSON por stdin, la llama agy-statusline.sh
 #                                              cuando cambia algo): conversación, carpeta, permiso por
@@ -827,7 +827,8 @@ cmd_reload() {
         resume="${line#*$'\t'}"
     fi
 
-    # El Claude nuevo vuelve a escribir su estado al arrancar (hook SessionStart).
+    # El agente nuevo vuelve a escribir su estado al arrancar: Claude Code con su SessionStart, agy
+    # con su status line (al reanudar no lanza SessionStart).
     forget_pane "$pane"
     if [ -n "$resume" ]; then
         tmux respawn-pane -k -t "$pane" -c "$dir" "$shell" -ic "$resume; exec $(printf '%q' "$shell")"

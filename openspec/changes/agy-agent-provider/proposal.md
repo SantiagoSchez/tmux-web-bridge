@@ -36,7 +36,7 @@ Once two agents share the panel, the owner has to tell their panes apart at a gl
 - `push-notifications`: the states and notices of `agy` (the pause of a `Stop` that is not idle, the interruption, the permission from the status line, the notice texts, the answer buttons).
 - `window-title`: the title of an `agy` window, its fallback to `conversation_title`, and the rename allowed without a prompt for `agy`.
 - `terminal-links`: the sent-image lines of `agy` open their images; the image route answers a list.
-- `dictation`: the attachment check covers `agy`'s pending attachment line.
+- `dictation`: the attachment check covers `agy`'s pending attachment line, and «Enviar al terminar» and the cleanup name any agent, Antigravity included.
 - `agent-messaging`: messages go between any two agents of the panel, `agy` learns about the command when its conversation starts, and runs it in its safe forms without a prompt.
 
 ## Impact
