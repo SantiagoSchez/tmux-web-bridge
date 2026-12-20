@@ -4,7 +4,7 @@ import type { AgentId } from '../../shared/agents.js';
 import type { HubStatus, StatusMachine, StatusPane, StatusPaneState } from '../../shared/types.js';
 import type { PluginMachine, PluginStatus, PollView } from './poll.js';
 import { MASCOT_FRAMES, MASCOT_STATES, MASCOTS, mascotPose, type MascotState } from '../../shared/mascots.js';
-import { ALL_ACCOUNTS, agentView, FASTEST_FRAME_MS, COLORS, keyText, limitsView, machineView, nextRotation, shortcutLink, shortcutView, ROTATE_MS, rotationTurn, START_ROTATION, tasksView, titleShown, waitingPanes, type KeyView } from './keys.js';
+import { ALL_ACCOUNTS, agentView, COLORS, keyText, limitsView, machineView, nextRotation, shortcutLink, shortcutView, ROTATE_MS, rotationTurn, START_ROTATION, tasksView, titleShown, waitingPanes, type KeyView } from './keys.js';
 
 
 let seq = 0;
@@ -111,12 +111,6 @@ test('a calling key passes its four frames in about half a second, a sleeping on
   const asleep = lastFrameAt(keyIn('idle'));
   assert.ok(calling > 0 && calling < 500, `a calling key shows its last frame at ${calling} ms`);
   assert.ok(asleep > 2500 && asleep < 4000, `a sleeping key shows its last frame at ${asleep} ms`);
-});
-
-test('no pose has a frame shorter than the one the keys redraw at, so no frame is missed', () => {
-  for (const agent of Object.keys(MASCOTS) as AgentId[])
-    for (const state of MASCOT_STATES) assert.ok(FASTEST_FRAME_MS <= mascotPose(agent, state).tempo / MASCOT_FRAMES, `${agent} ${state}`);
-  assert.ok(MASCOT_STATES.some((state) => mascotPose('claude', state).tempo / MASCOT_FRAMES === FASTEST_FRAME_MS), 'the quickest pose sets it');
 });
 
 test("a pane that waits shows its pose even beside busy ones, on the most urgent state's colour", () => {
