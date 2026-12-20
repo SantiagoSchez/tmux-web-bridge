@@ -30,13 +30,19 @@ The launch dialogs SHALL offer the agent to start, Claude Code or Antigravity, b
 
 ### Requirement: Each agent of the selector shows its mascot
 
-Each option of the agent selector SHALL show its agent's mascot, the same the panel draws for that agent, beside its name. With «Mascotas de los agentes» off on the device, the options SHALL show only the names. The extension's dialog SHALL show only the names.
+Each option of the agent selector SHALL show its agent's mascot, the same figure the panel draws for that agent, beside its name, standing awake: eyes open, with a calm motion of its own, never asleep nor in a state's pose. With «Mascotas de los agentes» off on the device, the options SHALL show only the names. The extension's dialog SHALL show only the names.
 
 #### Scenario: Mascots on
 
 - **GIVEN** «Mascotas de los agentes» on
 - **WHEN** the owner opens «Nuevo espacio»
 - **THEN** the selector shows Clawd beside «Claude Code» and Antigravity's mascot beside «Antigravity»
+
+#### Scenario: Awake, not asleep
+
+- **GIVEN** «Mascotas de los agentes» on
+- **WHEN** the owner opens «Nuevo espacio»
+- **THEN** each mascot of the selector stands with its eyes open and moves calmly, with no «z» rising and no bubble
 
 #### Scenario: Mascots off
 

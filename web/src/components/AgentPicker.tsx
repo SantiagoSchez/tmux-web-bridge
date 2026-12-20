@@ -3,7 +3,7 @@ import { prefs } from '../prefs';
 import { Mascot } from './Mascot';
 
 /**
- * The agent a launch starts, as one button per agent: its mascot at rest (with «Mascotas de los agentes» off on this
+ * The agent a launch starts, as one button per agent: its mascot standing awake, breathing and blinking, never asleep (with «Mascotas de los agentes» off on this
  * device, its name alone) and its name. The one pressed is `value`.
  */
 export function AgentPicker({ value, onChange, disabled }: { value: AgentId; onChange: (agent: AgentId) => void; disabled?: boolean }) {
@@ -13,7 +13,7 @@ export function AgentPicker({ value, onChange, disabled }: { value: AgentId; onC
         <button key={a.id} type="button" class={value === a.id ? 'on' : ''} aria-pressed={value === a.id} disabled={disabled} onClick={() => onChange(a.id)}>
           {prefs.value.mascots && (
             <span aria-hidden="true" class="agent-mascot">
-              <Mascot agent={a.id} state="idle" />
+              <Mascot agent={a.id} state="rest" />
             </span>
           )}
           {a.name}

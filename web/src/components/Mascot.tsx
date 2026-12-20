@@ -1,4 +1,4 @@
-import { MASCOT_FRAMES, MASCOT_GRID, mascotLabel, mascotPose, particleAt, type MascotState, type Particle, type Shape } from '../../../shared/mascots';
+import { MASCOT_FRAMES, MASCOT_GRID, mascotLabel, mascotPose, mascotRestLabel, mascotRestPose, particleAt, type MascotState, type Particle, type Shape } from '../../../shared/mascots';
 import type { PaneState } from '../../../shared/types';
 import { prefs } from '../prefs';
 
@@ -23,8 +23,14 @@ const Pixels = ({ shapes }: { shapes: readonly Shape[] }) => (
 const particleStyle = (p: Particle): string =>
   `--x:${p.x};--y:${p.y};--dx:${p.dx ?? 0};--dy:${p.dy ?? 0};--up:${p.up ?? 0};--slow:${p.slow};--delay:${p.delay};--shift:${p.t0 === undefined ? 0 : p.t0 - 0.5}`;
 
+/** The states of a pane, and `rest`: the mascot standing awake (see `mascotRestPose`), for where no pane is in a state, as in the agent selector. */
+export type MascotPoseName = MascotState | 'rest';
+
 /** What each state shows with the mascots turned off (Ajustes › Apariencia): the emojis the panel and the kit drew before the mascots. */
-const EMOJI: Record<MascotState, string> = { question: '🙋', attention: '💬', done: '✅', busy: '🔨', idle: '🤖' };
+const EMOJI: Record<MascotPoseName, string> = { question: '🙋', attention: '💬', done: '✅', busy: '🔨', idle: '🤖', rest: '🤖' };
+
+/** A mascot's accessible name: its agent's, and its state's when it has one. */
+const labelOf = (agent: string | null | undefined, state: MascotPoseName): string => (state === 'rest' ? mascotRestLabel(agent) : mascotLabel(agent, state));
 
 /**
  * The mascot of `agent` (Claude Code's Clawd when it is none or unknown) in a state, as an image named
@@ -32,18 +38,18 @@ const EMOJI: Record<MascotState, string> = { question: '🙋', attention: '💬'
  * square box with the same name. Its box is a square whose side follows the text it sits in (`height` in `em`,
  * see styles.css). The bubble and the particles that take the state's colour use `--state-color`, which the
  * SVG's own `mascot-<state>` class sets as `.state-<state>` does, so it holds wherever the icon is drawn; the
- * body keeps the agent's colours.
+ * body keeps the agent's colours. The state `rest` is no pane's state: the mascot stands awake, named by its agent alone.
  */
-export function Mascot({ agent, state }: { agent?: string | null; state: MascotState }) {
+export function Mascot({ agent, state }: { agent?: string | null; state: MascotPoseName }) {
   if (!prefs.value.mascots)
     return (
-      <span class={`mascot mascot-emoji mascot-${state}`} role="img" aria-label={mascotLabel(agent, state)}>
+      <span class={`mascot mascot-emoji mascot-${state}`} role="img" aria-label={labelOf(agent, state)}>
         <span class="mascot-glyph" aria-hidden="true">
           {EMOJI[state]}
         </span>
       </span>
     );
-  const pose = mascotPose(agent, state);
+  const pose = state === 'rest' ? mascotRestPose(agent) : mascotPose(agent, state);
   // With reduced motion: the pose's still frame, and its particles where they are at its moment.
   const stillAt = (pose.still + 0.5) / MASCOT_FRAMES;
   // Keyed by what the pose is made of: when a pane changes state while it is on screen, Preact would keep this SVG
@@ -51,7 +57,7 @@ export function Mascot({ agent, state }: { agent?: string | null; state: MascotS
   // changed, started theirs at the change (the sparks flew with the hammer in the air). Another key mounts it anew,
   // so every motion of a pose starts together.
   return (
-    <svg key={`${agent ?? ''}:${state}`} class={`mascot mascot-${state}`} viewBox={VIEW_BOX} style={`--d:${pose.tempo}ms`} role="img" aria-label={mascotLabel(agent, state)} shape-rendering="crispEdges">
+    <svg key={`${agent ?? ''}:${state}`} class={`mascot mascot-${state}`} viewBox={VIEW_BOX} style={`--d:${pose.tempo}ms`} role="img" aria-label={labelOf(agent, state)} shape-rendering="crispEdges">
       <g class="mascot-cam">
         {pose.ring && (
           <>

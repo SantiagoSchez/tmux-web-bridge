@@ -6732,6 +6732,18 @@ button.pads-origin:hover {
     transform: translate(0px, 0px) rotate(0deg) scale(1, 1);
   }
 }
+/* At rest (the agent selector): the frames breathe and blink; the figure only bobs a hair, and the camera stays put. */
+@keyframes mascot-fig-rest {
+  0% {
+    transform: translate(0px, 0px) rotate(0deg) scale(1, 1);
+  }
+  50% {
+    transform: translate(0px, -0.3px) rotate(0deg) scale(1, 1);
+  }
+  100% {
+    transform: translate(0px, 0px) rotate(0deg) scale(1, 1);
+  }
+}
 @keyframes mascot-cam-idle {
   0% {
     transform: translate(0px, 0px) rotate(0deg) scale(0.94, 0.94);
@@ -6983,6 +6995,9 @@ button.pads-origin:hover {
   }
   .mascot-idle .mascot-fig {
     animation: mascot-fig-idle var(--d) ease-in-out infinite;
+  }
+  .mascot-rest .mascot-fig {
+    animation: mascot-fig-rest var(--d) ease-in-out infinite;
   }
   .mascot-question .mascot-cam {
     animation: mascot-cam-question var(--d) ease-in-out infinite;

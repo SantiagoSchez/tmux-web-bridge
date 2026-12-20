@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { build } from 'esbuild';
 import { transform } from 'lightningcss';
-import { MASCOT_FRAMES, MASCOT_GRID, MASCOT_STATES, MASCOTS, bubbleOffsetAt, mascotLabel, mascotPose, particleAt, particlePath, type MascotFrame, type MascotPose, type MascotState, type MotionKey, type Particle, type ParticleKind } from '../../shared/mascots.js';
+import { MASCOT_FRAMES, MASCOT_GRID, MASCOT_STATES, MASCOTS, bubbleOffsetAt, mascotLabel, mascotPose, mascotRestPose, particleAt, particlePath, type MascotFrame, type MascotPose, type MascotState, type MotionKey, type Particle, type ParticleKind } from '../../shared/mascots.js';
 
 const agents = Object.keys(MASCOTS);
 const poses = (agent: string): [MascotState, MascotPose][] => MASCOT_STATES.map((s) => [s, mascotPose(agent, s)]);
@@ -313,6 +313,44 @@ test('every state of every mascot has its own name, and an agent the panel does 
   for (const unknown of ['codex', '', null, undefined]) for (const s of MASCOT_STATES) assert.equal(mascotLabel(unknown, s), mascotLabel('claude', s), `${String(unknown)} ${s}`);
 });
 
+test("an agent's mascot at rest, the one the agent selector shows, stands awake: eyes open (tall, not a shut line), no bubble, no particles, no ring, outside the pane's states", () => {
+  for (const agent of agents) {
+    const rest = mascotRestPose(agent);
+    assert.equal(rest.eyes, 'open', agent);
+    assert.equal(rest.bubble, null, `${agent}: no bubble`);
+    assert.deepEqual(rest.particles, [], `${agent}: no z, no confetti, nothing rising`);
+    assert.equal(rest.ring, false, `${agent}: no ring`);
+    assert.equal(rest.frames.length, MASCOT_FRAMES, agent);
+    assert.ok(Number.isInteger(rest.still) && rest.still >= 0 && rest.still < MASCOT_FRAMES, `${agent}: frame ${rest.still}`);
+    // The frame a still page shows has its eyes open: every eye pixel column two rows tall, where a shut eye is a line of one.
+    const still = rest.frames[rest.still]!;
+    assert.ok(still.eyes.length > 0 && still.eyes.every((r) => r.h >= 2), `${agent}: the still frame's eyes ${JSON.stringify(still.eyes)}`);
+    assert.ok(!Object.keys(MASCOTS[agent]!.poses).includes('rest'), `${agent}: rest is no state of a pane`);
+  }
+});
+
+test('a mascot at rest moves calmly: its four frames are not all alike, and it cycles slower than a question, a call or a job', () => {
+  for (const agent of agents) {
+    const rest = mascotRestPose(agent);
+    assert.ok(new Set(rest.frames.map(silhouette)).size > 1, `${agent}: four identical frames`);
+    for (const s of ['question', 'attention', 'busy'] as const) assert.ok(rest.tempo > mascotPose(agent, s).tempo, `${agent}: rest is quicker than ${s}`);
+    assert.ok(rest.tempo >= 2400 && rest.tempo <= 3200, `${agent}: ${rest.tempo} ms`);
+    for (const [i, f] of rest.frames.entries()) {
+      assert.ok(f.body.length > 0 && f.eyes.length > 0, `${agent} frame ${i}`);
+      for (const r of [...f.body, ...f.eyes]) assert.ok(Number.isInteger(r.x) && Number.isInteger(r.y) && r.w > 0 && r.h > 0 && r.x >= 0 && r.y >= 0 && r.x + r.w <= MASCOT_GRID && r.y + r.h <= MASCOT_GRID, `${agent} frame ${i}: ${JSON.stringify(r)}`);
+      for (const r of f.eyes) assert.ok(r.x >= CORNER.columns || r.y >= CORNER.rows, `${agent} frame ${i}: an eye at ${JSON.stringify(r)} is under the badge`);
+    }
+  }
+});
+
+test("Clawd's and Antigravity's mascots at rest are drawn apart, and an agent the panel does not know, or none, rests as Clawd", () => {
+  assert.notEqual(silhouette(mascotRestPose('claude').frames[0]!), silhouette(mascotRestPose('agy').frames[0]!));
+  const clawd = new Set(mascotRestPose('claude').frames.flatMap((f) => f.body.map((r) => r.fill)));
+  const arch = new Set(mascotRestPose('agy').frames.flatMap((f) => f.body.map((r) => r.fill)));
+  assert.ok(clawd.has('#d97757') && !arch.has('#d97757'));
+  for (const unknown of ['codex', '', null, undefined, 'constructor']) assert.deepEqual(mascotRestPose(unknown), mascotRestPose('claude'), String(unknown));
+});
+
 /**
  * The panel's stylesheet repeats the particles' paths and the bubbles' motion as CSS keyframes, by hand, while the
  * Stream Deck key reads the same data from shared/mascots.ts: these tests parse the keyframes and hold them to it.
@@ -466,7 +504,7 @@ test('the particles still repeat forever, and linearly, in the stylesheet the pr
  * ones that did start anew. What the component returns is what Preact diffs, and a root with another key is mounted
  * anew; nothing here draws, since the server has no DOM. The browser check of the same fix is in the change's tasks.
  */
-async function mascotComponent(): Promise<(props: { agent?: string | null; state: MascotState }) => { type: unknown; key?: unknown }> {
+async function mascotComponent(): Promise<(props: { agent?: string | null; state: MascotState | 'rest' }) => { type: unknown; key?: unknown }> {
   const { outputFiles } = await build({
     entryPoints: [fileURLToPath(new URL('../../web/src/components/Mascot.tsx', import.meta.url))],
     bundle: true, write: false, format: 'esm', platform: 'node', jsx: 'automatic', jsxImportSource: 'preact', logLevel: 'silent',
@@ -484,12 +522,13 @@ async function mascotComponent(): Promise<(props: { agent?: string | null; state
 
 test('a mascot whose agent or state changes is mounted anew, so its frames, particles, bubble and ring start on one clock', async () => {
   const Mascot = await mascotComponent();
-  const keyOf = (agent: string | null | undefined, state: MascotState) => Mascot({ agent, state }).key;
+  const keyOf = (agent: string | null | undefined, state: MascotState | 'rest') => Mascot({ agent, state }).key;
   for (const agent of agents) {
     const keys = MASCOT_STATES.map((s) => keyOf(agent, s));
     assert.equal(new Set(keys).size, MASCOT_STATES.length, `${agent}: every state is a root of its own`);
     assert.ok(keys.every((k) => k !== undefined && k !== null), `${agent}: every state has a key`);
   }
+  for (const agent of agents) assert.ok(MASCOT_STATES.every((s) => keyOf(agent, 'rest') !== keyOf(agent, s)), `${agent}: rest is a root of its own`);
   assert.notEqual(keyOf('claude', 'busy'), keyOf('agy', 'busy'), 'another agent in the same state');
   assert.equal(keyOf('claude', 'busy'), keyOf('claude', 'busy'), 'a render with nothing changed keeps the root, and its animations run on');
 });
