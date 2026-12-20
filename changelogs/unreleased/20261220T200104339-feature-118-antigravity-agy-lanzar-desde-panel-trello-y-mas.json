@@ -3,5 +3,6 @@
   "scope": "web",
   "description": "Añadido el lanzamiento de Antigravity desde cualquier sitio que arranca un agente: los diálogos de «Nuevo espacio», «Nueva ventana» y worktree, el tablero de «Tareas», la extensión, las automatizaciones y los mensajes programados ofrecen Claude Code o Antigravity, que arranca con su prompt, en auto mode o saltándose los permisos, y en un worktree nuevo preparado por el hub (con el hook WorktreeCreate del repositorio, si lo tiene). Cada carpeta propone el último agente lanzado en ella y cada máquina, el que arranca su «Comando al abrir»",
   "issue": "118",
-  "breaking": false
+  "breaking": false,
+  "pr": "217"
 }
