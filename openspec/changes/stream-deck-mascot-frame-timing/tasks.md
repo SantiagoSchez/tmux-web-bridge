@@ -48,18 +48,18 @@
 - [x] 7.1 Run `/opsx:verify` and fix what it reports through the artifacts
 - [x] 7.2 Run `/ka:adversarial-review stream-deck-mascot-frame-timing`: it applies because the change has a spec delta. Record its round with `ka review-rounds record <file> --source pre-pr` and handle its findings as the rule says
 - [x] 7.3 Open the pull request with `/ka:commit --pr`
-- [ ] 7.4 Run `/ka:review-pr` in rounds as the bounded review loop says; tick only once `ka review-rounds gate` passes and the follow-ups have been offered
+- [x] 7.4 Run `/ka:review-pr` in rounds as the bounded review loop says; tick only once `ka review-rounds gate` passes and the follow-ups have been offered
 
 ## 8. Update the feature catalogue
 <!-- ka-step: 7 -->
 
-- [ ] 8.1 Run `/ka:update-features stream-deck-mascot-frame-timing` and verify `ka features-check --strict` exits 0
-- [ ] 8.2 Run `pnpm --filter stream-deck-plugin test` and commit with `/ka:commit`
+- [x] 8.1 Run `/ka:update-features stream-deck-mascot-frame-timing` and verify `ka features-check --strict` exits 0
+- [x] 8.2 Run `pnpm --filter stream-deck-plugin test` and commit with `/ka:commit`
 
 ## 9. Green E2E pipeline run
 <!-- ka-step: 8 -->
 
-- [ ] 9.1 The project has no E2E suite; this step does not apply
+- [x] 9.1 The project has no E2E suite; this step does not apply (recorded)
 
 ## 10. Human review
 <!-- ka-step: 9 -->
