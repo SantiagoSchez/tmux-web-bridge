@@ -1,0 +1,7 @@
+{
+  "type": "fixed",
+  "scope": "stream-deck-plugin",
+  "description": "Corregida la mascota de la tecla «Agente esperando» de la Stream Deck, que se movía a saltos: ahora cada fotograma dura lo mismo y va al ritmo de la del panel",
+  "issue": "215",
+  "breaking": false
+}

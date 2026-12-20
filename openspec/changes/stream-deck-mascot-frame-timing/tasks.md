@@ -27,14 +27,14 @@
 ## 4. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
 
-- [ ] 4.1 Run `pnpm --filter stream-deck-plugin test` and `pnpm --filter stream-deck-plugin typecheck` and verify both pass
-- [ ] 4.2 Run `ka pr-check --before-review` and fix every failure
+- [x] 4.1 Run `pnpm --filter stream-deck-plugin test` and `pnpm --filter stream-deck-plugin typecheck` and verify both pass
+- [x] 4.2 Run `ka pr-check --before-review` and fix every failure
 
 ## 5. Update the documentation and the changelog
 <!-- ka-step: 5 -->
 
-- [ ] 5.1 Add a changelog entry with `/ka:changelog` (fixed, stream-deck-plugin, es-ES, `--issue 215`) saying the mascot of the «Agente esperando» key now moves at the panel's pace, without jumps
-- [ ] 5.2 Commit with `/ka:commit` if the step changed files
+- [x] 5.1 Add a changelog entry with `/ka:changelog` (fixed, stream-deck-plugin, es-ES, `--issue 215`) saying the mascot of the «Agente esperando» key now moves at the panel's pace, without jumps
+- [x] 5.2 Commit with `/ka:commit` if the step changed files
 
 ## 6. Review loop
 <!-- ka-step: 6 -->
