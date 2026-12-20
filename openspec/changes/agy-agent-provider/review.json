@@ -278,6 +278,22 @@
         "question": 0,
         "nitpick": 0
       }
+    },
+    {
+      "n": 17,
+      "budgetRound": null,
+      "mode": "incremental",
+      "sha": "59743a6cc376c9dddabcb8902883737d61508e2b",
+      "counted": false,
+      "source": "human",
+      "at": "2026-12-20T14:43:02.872Z",
+      "counts": {
+        "critical": 0,
+        "required": 0,
+        "suggestion": 0,
+        "question": 0,
+        "nitpick": 1
+      }
     }
   ],
   "findings": [
@@ -1002,6 +1018,26 @@
       "fixedIn": 16,
       "reopened": 0,
       "reason": null,
+      "route": null,
+      "followUp": null
+    },
+    {
+      "id": "R17-01",
+      "severity": "NITPICK",
+      "path": "docs/dev-standards/web-standards.md",
+      "symbol": null,
+      "line": 61,
+      "title": "The new longhand rule says the mascots test checks the animation in a vite build; it minifies with lightningcss.transform and runs no vite build",
+      "reasoning": null,
+      "origin": "introduced",
+      "category": "artifacts",
+      "round": 17,
+      "sha": "59743a6cc376c9dddabcb8902883737d61508e2b",
+      "state": "open",
+      "fixedIn": null,
+      "reopened": 0,
+      "reason": null,
+      "triage": null,
       "route": null,
       "followUp": null
     }
