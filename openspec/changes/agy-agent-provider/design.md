@@ -166,6 +166,8 @@ Each provider gets a `shortName` beside its `name` («Claude», «Antigravity»)
 
 The square box adds empty rows above and below the drawing, so where a place is sized to the icon's line (the «Pendientes» card, whose compact form has a 40 px minimum) a negative block margin takes them back and the card keeps its height.
 
+**Second revision after the owner's review.** The owner found the space header's number too large, and too much free room left and below the windows' badge. So the mascot moves to the start of the row, right after the button's padding, and the badge floats over its top-left corner, above it: the drawing's top-left is mostly empty rows above the body, so the badge covers little of it, and the room the badge's column took goes to the name. Clawd's «!» moves to its right, above its right arm, as every other mark already is, so the badge never covers a mark. To fit it there Clawd no longer waves: it hops one row with both arms at its sides, swinging them so its four frames stay distinct. The Stream Deck draws this pose's body for its calling key, so that key's Clawd hops with its arms down too; it still paints no mark but the «z». The space header's `.session-num` takes the windows' badge size (14 px, 9 px monospace) inline in the header.
+
 ## Risks / Trade-offs
 
 - `agy` is young and its hook and status line fields may change: the adapter is the only place that reads them, and its tests replay captured JSON. A field that disappears leaves `agy` without a state, never blocked (the hooks fail open).

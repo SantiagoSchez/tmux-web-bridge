@@ -77,6 +77,38 @@ function oneRegion(cells: Set<string>): boolean {
   return seen.size === cells.size;
 }
 
+/**
+ * The side tree's number badge (`.win-num` in styles.css) floats over the mascot's top-left corner, which no mark
+ * may be under. In grid units, from the CSS of the worst case, the compact tree with three digits: the badge is
+ * 14px high and 20px wide at 5px from the button's top and left edges; the mascot is 1.6em of 17px (27.2px) square,
+ * starts 12px from the left edge and is centred in a 38px row; its 17 columns and 17 rows, the first at
+ * MASCOT_ROWS.top less the empty rows the square adds above the drawing.
+ */
+const BADGE = { inset: 5, width: 20, height: 14, mascotLeft: 12, mascotSide: 27.2, row: 38 };
+const BOX = Math.max(MASCOT_COLUMNS + 1, MASCOT_ROWS.bottom - MASCOT_ROWS.top);
+const UNIT = BADGE.mascotSide / BOX;
+const BADGE_COVERS = {
+  columns: Math.ceil((BADGE.inset + BADGE.width - BADGE.mascotLeft) / UNIT),
+  rows: Math.ceil(MASCOT_ROWS.top - (BOX - (MASCOT_ROWS.bottom - MASCOT_ROWS.top)) / 2 + (BADGE.inset + BADGE.height - (BADGE.row - BADGE.mascotSide) / 2) / UNIT),
+};
+
+test(`no mark of any mascot, in any pose or frame, is in the top-left ${BADGE_COVERS.columns} columns and rows up to ${BADGE_COVERS.rows} that the tree's number badge covers`, () => {
+  assert.deepEqual(BADGE_COVERS, { columns: 9, rows: 1 });
+  for (const agent of agents)
+    for (const [state, pose] of poses(agent))
+      for (const [i, f] of pose.frames.entries())
+        for (const r of f.mark)
+          assert.ok(r.x >= BADGE_COVERS.columns || r.y >= BADGE_COVERS.rows, `${agent} ${state} frame ${i}: a mark at ${JSON.stringify(r)} is under the badge`);
+});
+
+test("a mascot's «!» stays clear of its body, its arms and its eyes in every frame, with the badge's corner free", () => {
+  for (const agent of agents)
+    for (const [i, f] of mascotPose(agent, 'attention').frames.entries()) {
+      const drawn = cellsOf([...f.body, ...f.eyes]);
+      for (const cell of cellsOf(f.mark)) assert.ok(!drawn.has(cell), `${agent} frame ${i}: the «!» covers the drawing at ${cell}`);
+    }
+});
+
 test('the hammer is one piece whose head is clearly heavier and wider than its handle, and it swings on the slant across its frames', () => {
   for (const agent of agents) {
     const frames = mascotPose(agent, 'busy').frames;

@@ -109,17 +109,18 @@ const CLAWD: Mascot = {
         };
       }),
     },
-    // It hops, waving one arm high, under a «!».
+    // It hops, both arms at its sides, wide-eyed, under a «!» above its right arm, one row of air between them: the left is left to the panel's number badge.
     attention: {
       mark: '!',
       eyes: 'open',
       frames: frames((f) => {
-        const dy = [0, -2, -3, -1][f]!;
-        const wave = f % 2 === 0 ? clawd(14, dy - 1, 2, 3) : clawd(15, dy - 2, 1, 3);
+        const dy = [0, -1, 0, -1][f]!;
+        // The arms hang from the body, swinging a row with the hop (up as it lands, down as it falls), so the four frames differ in the body too: the Stream Deck's key draws no mark.
+        const arm = 2 + dy + [0, 0, -1, 1][f]!;
         return {
-          body: [clawd(2, dy, 12, 6), clawd(0, 2 + dy, 2, 2), wave, ...clawdLegs(6 + dy, 2)],
+          body: [clawd(2, dy, 12, 6), clawd(0, arm, 2, 2), clawd(14, arm, 2, 2), ...clawdLegs(6 + dy, 2)],
           eyes: [clawdEye(4, 1 + dy, 1, 3), clawdEye(11, 1 + dy, 1, 3)],
-          mark: exclamationMark(0, f % 2 === 0 ? -6 : -5),
+          mark: exclamationMark(14, f === 0 ? -5 : -6),
         };
       }),
     },

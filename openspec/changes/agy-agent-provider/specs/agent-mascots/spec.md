@@ -72,13 +72,13 @@ Each agent's mascot SHALL have a pose for each of the five states, and the five 
 
 ### Requirement: The side tree's window rows put the number in a corner
 
-In the side tree, a window's row and a one-window space's row SHALL show their number in a small square inside the item's top-left corner, rounded like that corner and clear of its edge and of the current window's bar, out of the row's line, and SHALL give its room to the mascot, drawn in a square box, without making the row taller.
+In the side tree, a window's row and a one-window space's row SHALL show their number in a small square floating over the top-left corner of the mascot, which starts the row behind it in a square box, rounded like the item's corner and clear of its edge and of the current window's bar, covering none of the mascot's marks, without making the row taller. A space's header SHALL show its number in a square of the same size.
 
 #### Scenario: A window row of a busy Claude Code
 
 - **GIVEN** space «shop» with windows 1 and 2, and window 2 runs Claude Code in state busy
 - **WHEN** the owner looks at the side tree
-- **THEN** window 2's row shows «2» in a small square inside its top-left corner, and Claude Code's mascot, in a square box, where the number was
+- **THEN** window 2's row starts with Claude Code's mascot, in a square box, and «2» shows in a small square floating over the mascot's top-left corner, with the mascot behind it
 
 #### Scenario: A one-window space
 
@@ -90,7 +90,13 @@ In the side tree, a window's row and a one-window space's row SHALL show their n
 
 - **GIVEN** window 12 of a space runs Claude Code in state attention
 - **WHEN** the owner looks at the side tree, normal or compact
-- **THEN** the square with «12» covers no part of the mascot or its «!»
+- **THEN** the square with «12» covers part of the mascot's top-left corner but not its «!», which Clawd carries at its right
+
+#### Scenario: A space's header
+
+- **GIVEN** space 2 «shop» with windows 1 and 2
+- **WHEN** the owner looks at the side tree
+- **THEN** the space's header shows «2» in a square the size of its windows' squares
 
 #### Scenario: The current window
 

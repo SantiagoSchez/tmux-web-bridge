@@ -1178,18 +1178,6 @@ body.list-dragging * {
     box-shadow: 0 0 0 0 transparent;
   }
 }
-.session-num {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 22px;
-  height: 22px;
-  padding: 0 6px;
-  border-radius: 6px;
-  background: var(--surface0);
-  font: 600 12px var(--mono);
-  color: var(--subtext1);
-}
 .session-name {
   font-weight: 600;
   flex: 0 1 auto;
@@ -1319,40 +1307,50 @@ body.list-dragging * {
   border-radius: 0 3px 3px 0;
   background: var(--mauve);
 }
-/* The window's number (or the one-window space's), a small square inside the button's top-left corner, out of
-   the row's line over its padding, so the mascot has the room a column of numbers took. It is inset from the
-   corner (--num-inset: 7px, 5px in the compact tree) and rounded to the corner's own curve less that inset (the
-   item's corner, --radius, inside its 1px border), so the two curves are concentric, and it stands right of the
-   current window's bar (3px at the edge). The square grows with its digits: at 9px it is 14px wide with one
-   digit, 15 with two and 20 with three, so it ends 21 to 22px from the button's edge (27px with three digits),
-   short of the mascot's column, which starts at 30px, so the «!» rising at its left edge stays clear. It is
-   drawn above the row's other layers, a throwaway window's dashed outline among them; `isolation` on .win makes
-   the button a stacking context, so the badge's z-index stays inside it and never rises over what lies outside. */
-.win-num {
-  --num-inset: 7px;
-  position: absolute;
-  z-index: 1;
-  top: var(--num-inset);
-  left: var(--num-inset);
+/* The window's number (or the one-window space's), a small square floating over the top-left corner of the
+   mascot, which starts the row right after the button's padding (12px) and so has all the room: the badge
+   covers the drawing's empty rows above its body and a corner of it, never a mark (see BADGE in
+   server/src/mascots.test.ts, which holds the figures of this rule). It leaves the flex row (absolute, over the
+   padding), inset from the button's corner (--num-inset: 7px, 5px in the compact tree) and rounded to the
+   corner's own curve less that inset (the item's corner, --radius, inside its 1px border), so the two curves are
+   concentric, and it stands right of the current window's bar (3px at the edge). The square grows with its
+   digits: at 9px it is 14px wide with one digit, 15 with two and 20 with three, so it ends 21 to 27px from the
+   button's edge. It is drawn above the mascot and the row's other layers, a throwaway window's dashed outline
+   among them, filled (--num-bg) so that it reads over the drawing with no outline of its own; `isolation` on
+   .win makes the button a stacking context, so the badge's z-index stays inside it and never rises over what
+   lies outside. The space header's number (.session-num) is the same square, inline, vertically centred by
+   the header's flex row. */
+.win-num,
+.session-num {
+  --num-bg: var(--surface0);
   display: flex;
   align-items: center;
   justify-content: center;
   min-width: 14px;
   height: 14px;
   padding: 0 2px;
-  border-radius: calc(var(--radius) - 1px - var(--num-inset));
-  background: var(--surface0);
+  background: var(--num-bg);
   font: 600 9px/1 var(--mono);
   color: var(--subtext1);
+}
+.win-num {
+  --num-inset: 7px;
+  position: absolute;
+  z-index: 1;
+  top: var(--num-inset);
+  left: var(--num-inset);
+  border-radius: calc(var(--radius) - 1px - var(--num-inset));
   pointer-events: none;
 }
-.win.current .win-num {
-  background: var(--surface1);
+.session-num {
+  flex: none;
+  border-radius: 4px;
 }
-/* The mascot's square starts at 30px from the button's edge (12px of padding and 18px of margin), past the square of a three-digit number (7 + 20px), which would cover the «!» at the mascot's left. */
+.win.current .win-num {
+  --num-bg: var(--surface1);
+}
 .win-icon {
   width: 2em;
-  margin-left: 18px;
   font-size: 17px;
   text-align: center;
   flex-shrink: 0;
@@ -1530,7 +1528,7 @@ body.list-dragging * {
   top: 6px;
   bottom: 6px;
 }
-/* The row is 30 px high inside its padding: a smaller mascot, the number higher in the corner. */
+/* The row is 30 px high inside its padding: a smaller mascot (27px, its top at 5.4px), the number higher in the corner (5px: it covers the mascot down to the grid's row 1, see BADGE in server/src/mascots.test.ts). */
 .tree.compact .win-icon {
   width: 1.6em;
 }
