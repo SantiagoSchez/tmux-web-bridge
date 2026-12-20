@@ -120,19 +120,19 @@
 - [x] 13.1 Run `/opsx:verify` and fix what it reports through the artifacts
 - [x] 13.2 Run `/ka:adversarial-review agy-launch-everywhere`: it applies because the change has a spec delta. Record its round with `ka review-rounds record <file> --source pre-pr`, triage its suggestions, ask its questions, and fix its blockers through the artifacts
 - [x] 13.3 Open the pull request with `/ka:commit --pr`
-- [ ] 13.4 Run `/ka:review-pr` in rounds as the bounded review loop says; tick this task only once `ka review-rounds gate` passes and the suggestions routed to `follow-up` have been offered
+- [x] 13.4 Run `/ka:review-pr` in rounds as the bounded review loop says; tick this task only once `ka review-rounds gate` passes and the suggestions routed to `follow-up` have been offered
 
 ## 14. Update the feature catalogue
 <!-- ka-step: 7 -->
 
-- [ ] 14.1 Run `/ka:update-features agy-launch-everywhere` for the capabilities it adds and modifies
-- [ ] 14.2 Run `ka features-check --strict`, and verify it exits 0
-- [ ] 14.3 Run the test command of each layer the change touches, and commit with `/ka:commit` once they pass
+- [x] 14.1 Run `/ka:update-features agy-launch-everywhere` for the capabilities it adds and modifies
+- [x] 14.2 Run `ka features-check --strict`, and verify it exits 0
+- [x] 14.3 Run the test command of each layer the change touches, and commit with `/ka:commit` once they pass
 
 ## 15. Green E2E pipeline run
 <!-- ka-step: 8 -->
 
-- [ ] 15.1 The project has no E2E suite; this step does not apply
+- [x] 15.1 The project has no E2E suite; this step does not apply
 
 ## 16. Human review
 <!-- ka-step: 9 -->

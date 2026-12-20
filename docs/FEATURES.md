@@ -62,6 +62,7 @@ Las funcionalidades del producto tal y como las ven sus usuarios y el equipo de 
 - [Mensajes entre agentes](#mensajes-entre-agentes): cómo un agente (Claude Code o Antigravity) escribe a otro de la misma máquina o de otra, quién lo manda, cómo decides tú cada entrega o permites siempre a dos espacios, cuándo se entrega y qué pasa si no.
 - [Agentes de los paneles](#agentes-de-los-paneles): qué agente corre en cada panel (Claude Code o Antigravity) y qué cambia según cuál sea, el estado de un agente en espera, sus órdenes y sus cuentas, cómo se reanuda cada uno, y cómo pasan sus datos al actualizar el kit de una máquina o volver al anterior.
 - [Mascotas de los agentes](#mascotas-de-los-agentes): cómo dibuja el panel el estado de cada panel, ventana y espacio con la mascota de su agente, sus posturas y su animación, el número de la ventana en una esquina de la lista lateral, dónde siguen los emojis y cómo apagarlas en un dispositivo.
+- [Agente de cada lanzamiento](#agente-de-cada-lanzamiento): dónde se elige si un lanzamiento arranca Claude Code o Antigravity, qué agente propone el panel según la carpeta y la máquina, y qué agente conservan las tareas, las automatizaciones y los mensajes programados.
 
 ## Terminal
 
@@ -141,6 +142,18 @@ Una automatización que se ejecuta en un worktree nuevo guarda su rama base y ca
 <!-- capability: worktree-base; requirement: an-existing-branch-with-the-worktree-s-name-is-reused -->
 
 Si el repositorio ya tiene una rama con el nombre del worktree, o la tiene el remoto aunque la máquina aún no la haya traído, el worktree usa esa rama tal cual (si la máquina no puede traerla, no se lanza nada y se avisa), sin aplicar la base elegida, y el panel o la extensión lo avisan después de lanzar. Si esa rama está abierta en otra carpeta, no se lanza nada y se avisa de dónde está, para que elijas otro nombre; si la carpeta de su worktree se borró a mano, el worktree se vuelve a crear. Si la rama base pedida no existe en el remoto, aunque la máquina aún guarde una copia antigua, no se lanza nada y se avisa de que esa rama no existe.
+
+### Antigravity en un worktree nuevo
+<!-- capability: worktree-base; requirement: antigravity-s-worktree-is-prepared-by-the-hub -->
+
+Al lanzar Antigravity en un worktree nuevo, `agy` arranca dentro de ese worktree, que parte de la rama base elegida y tiene el mismo nombre de rama, el mismo sitio y la misma preparación que tendría con Claude Code en esa máquina. Si la máquina no tiene un hook que cree los worktrees, el servidor central crea el worktree como lo hace para Claude Code, bajo `.claude/worktrees/` del repositorio y con su rama (`fix-login`) partiendo de `origin/master`, y teclea `cd` a su carpeta antes de `agy`. Si ya hay una rama con el nombre del worktree, `agy` arranca en el worktree de esa rama, como lo haría Claude Code.
+
+### El hook de worktrees, en la ventana de Antigravity
+<!-- capability: worktree-base; requirement: the-worktree-hook-runs-in-antigravity-s-window -->
+
+Si la máquina tiene un hook de Claude Code que crea los worktrees, también si viene de un plugin activado en sus ajustes, lanzar Antigravity en un worktree nuevo abre su ventana y teclea en ella una línea que ejecuta ese hook como lo ejecuta Claude Code (con el nombre del worktree y la carpeta del repositorio, y la carpeta del plugin cuando el hook es de uno), entra en la carpeta que imprime el hook y arranca `agy`. Con una rama base elegida, el servidor central crea antes la rama, por ejemplo `feature/14-login` desde `origin/release/2.0`, para que el hook la reutilice. Si el hook falla, la ventana enseña su error y se queda en el shell, sin arrancar `agy`.
+
+Con Claude Code no cambia nada: el servidor central teclea `claude` con `--worktree <nombre>`, como antes, y es Claude Code quien ejecuta el hook.
 
 ### Con qué rama se comparan los cambios
 <!-- capability: worktree-base; requirement: a-branch-s-changes-are-compared-with-the-branch-it-started-from -->
@@ -975,7 +988,9 @@ Un clic o un toque fuera de la ventana de arriba, Escape o arrastrarla hacia aba
 ### Qué guarda una tarea
 <!-- capability: task-board; requirement: a-task-holds-its-origin-target-and-launch-options -->
 
-Una tarea guarda de dónde viene (la tarjeta o el issue, con su título y su dirección), la máquina, la carpeta (una de las carpetas de «Nuevo espacio» de esa máquina, cuyo espacio se abre, o se reutiliza si ya está abierto, al lanzarla), el prompt, si corre en un worktree nuevo con su nombre y su rama base, y si se salta los permisos. El prompt, el nombre del worktree y la rama base siguen las mismas reglas que al lanzar sobre esa tarjeta o ese issue. La tarea recuerda cuándo se añadió y, una vez lanzada, su ventana.
+Una tarea guarda de dónde viene (la tarjeta o el issue, con su título y su dirección), la máquina, la carpeta (una de las carpetas de «Nuevo espacio» de esa máquina, cuyo espacio se abre, o se reutiliza si ya está abierto, al lanzarla), el prompt, si corre en un worktree nuevo con su nombre y su rama base, si se salta los permisos y el agente que lanza, Claude Code o Antigravity. El prompt, el nombre del worktree y la rama base siguen las mismas reglas que al lanzar sobre esa tarjeta o ese issue. La tarea recuerda cuándo se añadió y, una vez lanzada, su ventana.
+
+Una tarea con Antigravity lo muestra como su agente y, cuando la cola la lanza, su ventana arranca `agy` con el prompt, que sigue pidiendo primero que renombre la ventana con el nombre de la tarjeta y, al final, que marque la tarea como hecha.
 
 ### A la cola o ejecutar ya
 <!-- capability: task-board; requirement: a-task-is-added-to-run-now-or-to-the-queue -->
@@ -1205,6 +1220,11 @@ En github.com, la extensión pone un botón junto al título de la página de ca
 
 El diálogo recuerda, para cada repositorio de GitHub, la máquina, la carpeta y la rama base de la última tarea que añadió, igual que hace por tablero de Trello. Al abrirlo sobre otro issue del mismo repositorio, propone esas mismas opciones; la rama base, solo si sigue en el remoto.
 
+### El agente que recuerda por carpeta
+<!-- capability: browser-extension; requirement: the-dialog-remembers-the-agent-per-folder -->
+
+El diálogo recuerda, para cada máquina y carpeta, el agente de la última tarea que añadió, y lo propone cuando vuelves a elegir esa carpeta, también sobre otra tarjeta u otro issue. Si no recuerda ninguno, propone el agente por defecto de la máquina: Antigravity si su «Comando al abrir» es `agy`, y Claude Code si no. Un agente que eliges a mano se queda aunque luego cambies de máquina o de carpeta.
+
 ### El diálogo abierto se queda con el teclado en GitHub
 <!-- capability: browser-extension; requirement: the-open-dialog-keeps-the-keyboard-from-github -->
 
@@ -1213,7 +1233,14 @@ Mientras el diálogo está abierto sobre una página de GitHub, ninguna tecla ll
 ### El diálogo añade la tarea al tablero
 <!-- capability: browser-extension; requirement: the-dialog-adds-a-task-to-the-board -->
 
-El diálogo de la extensión, sobre una tarjeta de Trello o un issue de GitHub, ya no lanza un Claude directamente: añade una tarea al tablero «Tareas». Su formulario tiene la máquina, la carpeta, el prompt, el worktree nuevo con su nombre y su rama base, y «Saltar permisos», y dos botones: «A la cola», que pone la tarea la última del Inbox, y «Ejecutar ya», que la lanza en ese momento. Al terminar dice dónde ha ido la tarea (su puesto en el Inbox, o la máquina y la ventana en la que se lanzó) y los avisos de su tarjeta o su issue.
+El diálogo de la extensión, sobre una tarjeta de Trello o un issue de GitHub, no lanza el agente directamente: añade una tarea al tablero «Tareas». Su formulario tiene la máquina, la carpeta, el agente, el prompt, el worktree nuevo con su nombre y su rama base, y «Saltar permisos», y dos botones: «A la cola», que pone la tarea la última del Inbox, y «Ejecutar ya», que la lanza en ese momento. Al terminar dice dónde ha ido la tarea (su puesto en el Inbox, o la máquina y la ventana en la que se lanzó) y los avisos de su tarjeta o su issue.
+
+Con Antigravity elegido, la ventana de la tarea arranca `agy`, y su prompt sigue pidiendo que renombre la ventana con el nombre del issue o la tarjeta y que marque la tarea como hecha.
+
+### Un panel que aún no lanza Antigravity
+<!-- capability: browser-extension; requirement: the-dialog-says-when-the-hub-cannot-launch-antigravity -->
+
+Si el panel es de una versión anterior y no dice qué agente lanza cada máquina, el diálogo solo ofrece Claude Code y avisa de que hay que actualizar el panel para lanzar Antigravity, en lugar de añadir una tarea que arrancaría Claude Code.
 
 ### Lo que el panel no acepta
 <!-- capability: browser-extension; requirement: the-dialog-reports-what-the-hub-refuses -->
@@ -1331,7 +1358,7 @@ El servidor central no guarda un mensaje sin nombre, sin prompt, con una máquin
 ### Se lanza una vez, a su hora
 <!-- capability: scheduled-messages; requirement: a-scheduled-message-launches-once-at-its-time -->
 
-Cuando llega la fecha y la hora, el servidor central lanza el prompt una sola vez, como una tarea en una ventana nueva del espacio de la carpeta, con las opciones del mensaje. La ventana se llama como el mensaje o, con worktree nuevo, como el worktree, que lleva el nombre del mensaje y la hora prevista (`limpieza-20261120-1830`) y parte de la rama base elegida. El mensaje queda como lanzado, con su ventana, y el lanzamiento aparece en la Actividad como «Lanzado el mensaje programado «…»».
+Cuando llega la fecha y la hora, el servidor central lanza el prompt una sola vez, como una tarea en una ventana nueva del espacio de la carpeta, con las opciones del mensaje: su agente, Claude Code o Antigravity, el worktree nuevo con su rama base y si se salta los permisos. Un mensaje guardado con Antigravity arranca `agy` con el prompt. La ventana se llama como el mensaje o, con worktree nuevo, como el worktree, que lleva el nombre del mensaje y la hora prevista (`limpieza-20261120-1830`) y parte de la rama base elegida. El mensaje queda como lanzado, con su ventana, y el lanzamiento aparece en la Actividad como «Lanzado el mensaje programado «…»».
 
 ### Se lanza aunque el límite esté agotado
 <!-- capability: scheduled-messages; requirement: a-message-launches-whatever-the-account-s-limits -->
@@ -1971,10 +1998,10 @@ La primera pantalla de «Nuevo espacio» y de «Nueva ventana» deja la lista de
 
 Un engranaje en la cabecera del diálogo, «Gestionar carpetas», lo cierra y abre Ajustes › Carpetas en la misma máquina, para añadir carpetas, cambiarles el nombre o elegir si ofrecen sus subcarpetas.
 
-### Un pie solo con los permisos
-<!-- capability: new-space-dialog; requirement: the-first-screen-s-footer-holds-only-the-permissions-choice -->
+### Un pie solo con el agente y los permisos
+<!-- capability: new-space-dialog; requirement: the-first-screen-s-footer-holds-only-the-launch-choices -->
 
-El pie de la primera pantalla solo tiene «Saltarse los permisos», sin más botones al lado. Los pasos siguientes (dónde arranca Claude en un repo, «Nuevo worktree», «Otra carpeta» y «Nueva carpeta») tienen su propio pie.
+El pie de la primera pantalla de «Nuevo espacio» y de «Nueva ventana» solo tiene el selector del agente y «Saltarse los permisos», sin botones al lado. En una máquina cuyo «Comando al abrir» no arranca ningún agente, como `nvim`, solo queda «Saltarse los permisos». Los pasos siguientes (dónde arranca el agente en un repo, «Nuevo worktree», «Otra carpeta» y «Nueva carpeta») tienen su propio pie.
 
 ### Quitar una carpeta de la lista desde el diálogo
 <!-- capability: new-space-dialog; requirement: an-added-folder-can-be-taken-out-of-the-list-from-the-dialog -->
@@ -2710,8 +2737,25 @@ Un panel con `agy` se reanuda con su conversación y en su carpeta, al cerrarlo 
 |---|---|
 | Cerrar la ventana desde el panel | Se copia `cd <carpeta> && agy --conversation <id>` |
 | Cerrarla sin id de conversación | Se copia `cd <carpeta> && agy -c` |
-| Recargar la ventana | El panel se reabre con `agy --conversation <id>` en su carpeta |
+| Recargar la ventana | El panel se reabre en su carpeta con `agy --mode auto --conversation <id>`, o con `agy --dangerously-skip-permissions --conversation <id>` si marcas «Saltarse los permisos» |
 | Restaurar con tmux-resurrect | Se teclea `agy --conversation <id>` en la carpeta de la conversación |
+
+Al recargar, el diálogo ofrece «Saltarse los permisos» como con Claude Code, también en una ventana que solo tiene un `agy`.
+
+### Lanzar Antigravity con su prompt
+<!-- capability: agent-providers; requirement: agy-is-launched-with-its-prompt-and-permission-mode -->
+
+Para lanzar Antigravity, el servidor central teclea `agy` con su modo de permisos, `--mode auto` o, si el lanzamiento se salta los permisos, `--dangerously-skip-permissions`, y, si lleva prompt, `-i` y el prompt como una sola palabra entre comillas. El shell no lee nada del prompt: «borra $HOME y `ls`» llega a `agy` tal como se escribió. Cuando el servidor central ha preparado la carpeta, como un worktree nuevo, la línea empieza por `cd <carpeta> &&`. Nunca lleva `--worktree`.
+
+| Situación | Orden |
+|---|---|
+| Una tarea con el prompt «arregla el login», sin worktree | `agy --mode auto -i` y el prompt, con las instrucciones que añade la tarea, entre comillas |
+| La misma tarea en el worktree nuevo `fix-login`, sin hook de worktrees | `cd <repositorio>/.claude/worktrees/fix-login && agy --mode auto -i` y el prompt |
+
+### Una orden que arranca agy es de Antigravity
+<!-- capability: agent-providers; requirement: a-command-that-starts-agy-is-antigravity-s -->
+
+Una orden cuyo programa es `agy`, por su nombre o por su ruta y con opciones o sin ellas, arranca Antigravity, y el servidor central le añade el modo de permisos y el prompt igual que a `claude`. Así, si el «Comando al abrir» de una máquina es `/usr/local/bin/agy --model fast`, abrir la carpeta «shop» desde «Nuevo espacio» sin saltarse los permisos teclea `/usr/local/bin/agy --model fast --mode auto`. Una orden que solo contiene esas letras, como `agyfetch`, no es Antigravity y se teclea tal cual.
 
 ### Los avisos de cerrar y recargar nombran el agente
 <!-- capability: agent-providers; requirement: the-close-and-reload-texts-name-the-pane-s-agent -->
@@ -2801,3 +2845,55 @@ En ⚙️ Ajustes › Apariencia, entre los ajustes de «En este dispositivo», 
 | En espera | 🤖 |
 
 Así, con el interruptor apagado, la ventana 2 con `agy` terminado enseña ✅, que un lector de pantalla lee «Antigravity: terminado», con «2» encima. El ajuste solo vale para ese dispositivo: apagado en el móvil, el ordenador sigue con las mascotas, y las teclas del Stream Deck también.
+
+## Agente de cada lanzamiento
+
+### Elegir el agente al lanzar
+<!-- capability: launch-agent; requirement: each-launch-dialog-offers-the-agent-to-start -->
+
+Los diálogos que lanzan un agente ofrecen, junto a la opción de saltarse los permisos, cuál arrancar: Claude Code o Antigravity. Está en «Nuevo espacio», «Nueva ventana», el paso del repo, «Nuevo worktree», «Otra carpeta», «Nueva carpeta», el formulario de tarea, el de automatización, el de mensaje programado y el diálogo de la extensión, y lo que se lanza arranca el agente elegido, aunque el «Comando al abrir» de la máquina sea `claude`.
+
+| Situación | Orden |
+|---|---|
+| Abrir la carpeta «shop» con Antigravity, sin saltarse los permisos | `agy --mode auto` |
+| Abrirla con Antigravity, con «Saltarse los permisos» marcado | `agy --dangerously-skip-permissions` |
+| Una tarea con Antigravity y el prompt «arregla el login», sin worktree | `agy --mode auto -i` y el prompt entre comillas, en una ventana nueva del espacio de la carpeta |
+
+### La mascota de cada agente en el selector
+<!-- capability: launch-agent; requirement: each-agent-of-the-selector-shows-its-mascot -->
+
+Cada opción del selector lleva junto a su nombre la mascota que el panel dibuja para ese agente: Clawd junto a «Claude Code» y la mascota de Antigravity junto a «Antigravity». Con «Mascotas de los agentes» apagado en el dispositivo, el selector enseña solo los nombres. El diálogo de la extensión enseña siempre solo los nombres.
+
+### Qué agente propone
+<!-- capability: launch-agent; requirement: the-selector-proposes-the-folder-s-last-agent-else-the-machine-s -->
+
+El selector propone el último agente que lanzaste desde este dispositivo en la carpeta del diálogo, en esa máquina; si el diálogo aún no tiene carpeta, el último que lanzaste desde este dispositivo en esa máquina; y si no hay ninguno, el agente por defecto de la máquina. En un formulario, elegir una carpeta mueve el selector al agente de esa carpeta, mientras no lo hayas cambiado a mano.
+
+La memoria es de cada dispositivo, y la extensión tiene la suya: si lanzaste Antigravity en `~/src/api` desde el móvil, el paso del repo sobre esa carpeta lo propone en el móvil, pero en el ordenador, desde el que nunca lanzaste ahí, propone el agente de la máquina.
+
+### El agente por defecto de una máquina
+<!-- capability: launch-agent; requirement: a-machine-s-default-agent-comes-from-its-comando-al-abrir -->
+
+El agente por defecto de una máquina es el que arranca su «Comando al abrir», `claude` o `agy`, por su nombre o por su ruta y con opciones o sin ellas, y Claude Code si no arranca ninguno, como `nvim`. Un lanzamiento que no elige agente, por ejemplo desde una extensión aún sin actualizar, arranca el de la máquina: en una máquina con `agy`, una tarea arranca `agy` con su modo de permisos y su prompt.
+
+Si el agente elegido es el que arranca el comando de la máquina, se teclea ese comando con sus opciones; si es otro, la orden por defecto de ese agente. Así, en una máquina con `claude --model opus`, todo lo que se lanza con Claude Code teclea lo mismo que antes, y una tarea con Antigravity teclea `agy --mode auto -i` y el prompt, sin `--model opus`.
+
+### Sin selector en una máquina sin agente
+<!-- capability: launch-agent; requirement: a-session-dialog-on-a-machine-without-an-agent-command-shows-no-selector -->
+
+En una máquina cuyo «Comando al abrir» no arranca ningún agente (otro programa, como `nvim`, o vacío para quedarse en el shell), «Nuevo espacio», «Nueva ventana», el paso del repo, «Otra carpeta», «Nueva carpeta» y «Temporal» no enseñan el selector y teclean ese comando como siempre. «Nuevo worktree» y los formularios de tarea, de automatización y de mensaje programado lo ofrecen siempre.
+
+### Un agente desconocido se rechaza
+<!-- capability: launch-agent; requirement: an-unknown-agent-is-refused -->
+
+Un lanzamiento, una tarea, una automatización o un mensaje programado que nombra un agente que el servidor central no conoce, como `gemini`, se rechaza con un mensaje que lo dice, y no se lanza ni se guarda nada: el tablero, por ejemplo, se queda como estaba.
+
+### Lo guardado conserva su agente
+<!-- capability: launch-agent; requirement: stored-launches-keep-their-agent -->
+
+Una tarea del tablero «Tareas», una automatización y un mensaje programado guardan el agente con el que se guardaron y lo lanzan cada vez: una automatización con Antigravity arranca `agy` a su hora y al ejecutarla a mano, y al editar un mensaje programado el formulario lo enseña con su agente elegido. Lo que se guardó antes de esta funcionalidad, sin agente, lanza Claude Code como siempre, aunque el «Comando al abrir» de su máquina sea ahora `agy`. Las listas de automatizaciones y de mensajes programados enseñan el agente de cada uno.
+
+### Los textos no dan por hecho que es Claude
+<!-- capability: launch-agent; requirement: the-launch-texts-do-not-assume-claude -->
+
+Los textos de los diálogos y de los ajustes que hablan del agente que se lanza dicen «el agente» o nombran el elegido, no «Claude»: el paso del repo pregunta dónde arranca el agente, y lo mismo dicen la ayuda de los permisos, «Temporal», la ventana o el espacio vacíos, «Recargar ventana» (que habla de la configuración del shell y del agente) y la ayuda de Ajustes › Carpetas, Automatizaciones, Trello, GitHub y Extensión. Lo que solo tiene Claude Code, como sus cuentas, sus límites o sus ajustes, lo sigue nombrando.

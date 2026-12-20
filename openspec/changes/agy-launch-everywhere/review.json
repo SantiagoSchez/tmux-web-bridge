@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "pr": null,
+  "pr": 217,
   "budget": {
     "maxRounds": 3,
     "extensions": [],
@@ -22,6 +22,22 @@
         "question": 1,
         "nitpick": 1
       }
+    },
+    {
+      "n": 2,
+      "budgetRound": 1,
+      "mode": "full",
+      "sha": "2ca6ebeb16db5ac4d4a6372608c5d07ce5471ac9",
+      "counted": true,
+      "source": "review-pr",
+      "at": "2026-12-20T20:24:09.009Z",
+      "counts": {
+        "critical": 0,
+        "required": 0,
+        "suggestion": 0,
+        "question": 0,
+        "nitpick": 1
+      }
     }
   ],
   "findings": [
@@ -38,8 +54,8 @@
       "origin": "introduced",
       "round": 1,
       "sha": "685f96f1ec24058e65e138e8131be4ecfc333142",
-      "state": "open",
-      "fixedIn": null,
+      "state": "fixed",
+      "fixedIn": 2,
       "reopened": 0,
       "reason": null,
       "route": null,
@@ -78,10 +94,30 @@
       "origin": "introduced",
       "round": 1,
       "sha": "685f96f1ec24058e65e138e8131be4ecfc333142",
+      "state": "fixed",
+      "fixedIn": 2,
+      "reopened": 0,
+      "reason": null,
+      "route": null,
+      "followUp": null
+    },
+    {
+      "id": "R2-01",
+      "severity": "NITPICK",
+      "path": "server/src/tasks.ts",
+      "symbol": "launchTask",
+      "line": 192,
+      "title": "launchTask's comments still say claude where any agent starts",
+      "reasoning": null,
+      "origin": "introduced",
+      "category": "artifacts",
+      "round": 2,
+      "sha": "2ca6ebeb16db5ac4d4a6372608c5d07ce5471ac9",
       "state": "open",
       "fixedIn": null,
       "reopened": 0,
       "reason": null,
+      "triage": null,
       "route": null,
       "followUp": null
     }
