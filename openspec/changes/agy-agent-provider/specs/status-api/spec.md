@@ -7,7 +7,7 @@
 
 ### Requirement: The status route lists each machine and its agent panes
 
-`GET /api/status` SHALL answer a `HubStatus` with every machine of the hub, in the panel's order, each with its id, name and connection status, and the panes of a connected machine whose state is question, attention, done or busy, whatever agent runs them. Each pane SHALL carry its machine, space, window, pane, its agent (`claude` or `agy`, the one whose mascot the panel draws for it), its state, when it got that state when known, and its panel link `#/h/<machine>/w/<window>/p/<pane>`. A machine that is not connected SHALL list no pane.
+`GET /api/status` SHALL answer a `HubStatus` with every machine of the hub, in the panel's order, with its id, name and connection status, and the panes of a connected machine in state question, attention, done or busy, whatever their agent. Each pane SHALL carry its machine, space, window, pane, agent (`claude` or `agy`, as the panel's mascot), state, when it got that state if known, and its link `#/h/<machine>/w/<window>/p/<pane>`. A machine not connected SHALL list no pane.
 
 #### Scenario: A machine with a question and a pane at work
 

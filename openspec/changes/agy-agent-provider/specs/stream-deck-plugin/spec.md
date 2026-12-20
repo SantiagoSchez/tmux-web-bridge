@@ -49,13 +49,13 @@ The plugin SHALL offer five key actions under the category «twb» of the Stream
 
 ### Requirement: The agent key shows the panes that wait for the owner
 
-An «Agente esperando» key SHALL show an agent's mascot, drawn and posed as the panel draws it, animated while on screen, asking the hub nothing beyond the plugin's one request a second. While panes wait (question, attention or done), it SHALL show the most urgent pane's agent in that pane's state pose, over that state's colour, with their count in a badge at the key's top left corner, clear of the mascot's marks, and that pane's window name. Otherwise it SHALL show, with no count and no window name, the first busy pane's agent at work, or its default mascot asleep when no pane works. Each pose SHALL carry its mark, in the key's ink over a state's colour and in the state's colour over the resting background.
+An «Agente esperando» key SHALL show an agent's mascot as the panel draws it, animated while on screen, with no request beyond the plugin's one a second. While panes wait (question, attention or done), it SHALL show the most urgent pane's agent in that pane's state pose, over that state's colour, with their count in a badge at its top left and that pane's window name. Otherwise it SHALL show the first busy pane's agent at work, or its default mascot asleep, with no count and no window name.
 
 #### Scenario: A question and two finished panes
 
 - **GIVEN** the status lists a pane of Claude Code in state question in window «api» and two panes in state done
 - **WHEN** an «Agente esperando» key without a filter shows it
-- **THEN** the key shows the question's colour, Clawd in the question pose with its «?», 3 in the badge and «api»
+- **THEN** the key shows the question's colour, Clawd in the question pose with its «?» in the key's ink, 3 in the badge at the top left, clear of the «?», and «api»
 
 #### Scenario: An Antigravity pane asks for attention
 
@@ -67,13 +67,13 @@ An «Agente esperando» key SHALL show an agent's mascot, drawn and posed as the
 
 - **GIVEN** the status lists two panes in state busy, the first of Antigravity, and none waiting
 - **WHEN** an «Agente esperando» key shows it
-- **THEN** the key shows Antigravity's mascot at work with its hammer, no count and no window name, and its image changes over time
+- **THEN** the key shows, over the resting background, Antigravity's mascot at work with its hammer in the busy state's colour, no count and no window name, and its image changes over time
 
 #### Scenario: Nothing runs
 
 - **GIVEN** the status lists no pane
 - **WHEN** an «Agente esperando» key whose default mascot is Clawd shows it
-- **THEN** the key shows Clawd asleep, with its «z», and no count
+- **THEN** the key shows Clawd asleep, with its «z» in the idle state's colour, and no count
 
 ### Requirement: The agent key may follow one machine or one space
 
