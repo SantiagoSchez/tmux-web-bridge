@@ -390,6 +390,8 @@ test('an agent key asks the hub nothing more than the poll, and once the last ke
     assert.equal(pending.size, 1, 'one timeout while the key is on screen');
     assert.ok(requests - asked <= 5, `${requests - asked} requests in four seconds`);
     action.onWillDisappear(ev);
+    // Checked before any time passes: a timer left behind would fire once on the empty key set and die.
+    assert.equal(pending.size, 0, 'no timeout left as the last key leaves');
     const left = k.images.length;
     const askedAfter = requests;
     // A timer left running would fire on the mocked clock and bring the next frame's image.

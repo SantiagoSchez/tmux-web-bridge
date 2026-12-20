@@ -24,47 +24,53 @@
 - [x] 3.4 Update the stream-deck-plugin standards where they describe the agent key's redraw (Animation), and verify no stale mention of a fixed interval or `FASTEST_FRAME_MS` is left (`grep -rn FASTEST_FRAME_MS`)
 - [x] 3.5 Commit the group with `/ka:commit`, with the change's OpenSpec artifacts
 
-## 4. Run tests, typecheck and lint
+## 4. Fix of the review before the pull request
+
+- [x] 4.1 Delegate this group to `ka-developer`: layer stream-deck-plugin, finding R1-01, `design.md` and the spec delta
+- [x] 4.2 In `stream-deck-plugin/src/actions.test.ts`, check that no action timeout is pending right after the last key's `onWillDisappear`, before time passes, keeping the final check; verify the test fails when `this.schedule()` is removed from `onWillDisappear` and passes with it
+- [x] 4.3 Commit the group with `/ka:commit`
+
+## 5. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
 
-- [x] 4.1 Run `pnpm --filter stream-deck-plugin test` and `pnpm --filter stream-deck-plugin typecheck` and verify both pass
-- [x] 4.2 Run `ka pr-check --before-review` and fix every failure
+- [x] 5.1 Run `pnpm --filter stream-deck-plugin test` and `pnpm --filter stream-deck-plugin typecheck` and verify both pass
+- [x] 5.2 Run `ka pr-check --before-review` and fix every failure
 
-## 5. Update the documentation and the changelog
+## 6. Update the documentation and the changelog
 <!-- ka-step: 5 -->
 
-- [x] 5.1 Add a changelog entry with `/ka:changelog` (fixed, stream-deck-plugin, es-ES, `--issue 215`) saying the mascot of the «Agente esperando» key now moves at the panel's pace, without jumps
-- [x] 5.2 Commit with `/ka:commit` if the step changed files
+- [x] 6.1 Add a changelog entry with `/ka:changelog` (fixed, stream-deck-plugin, es-ES, `--issue 215`) saying the mascot of the «Agente esperando» key now moves at the panel's pace, without jumps
+- [x] 6.2 Commit with `/ka:commit` if the step changed files
 
-## 6. Review loop
+## 7. Review loop
 <!-- ka-step: 6 -->
 
-- [x] 6.1 Run `/opsx:verify` and fix what it reports through the artifacts
-- [ ] 6.2 Run `/ka:adversarial-review stream-deck-mascot-frame-timing`: it applies because the change has a spec delta. Record its round with `ka review-rounds record <file> --source pre-pr` and handle its findings as the rule says
-- [ ] 6.3 Open the pull request with `/ka:commit --pr`
-- [ ] 6.4 Run `/ka:review-pr` in rounds as the bounded review loop says; tick only once `ka review-rounds gate` passes and the follow-ups have been offered
+- [x] 7.1 Run `/opsx:verify` and fix what it reports through the artifacts
+- [ ] 7.2 Run `/ka:adversarial-review stream-deck-mascot-frame-timing`: it applies because the change has a spec delta. Record its round with `ka review-rounds record <file> --source pre-pr` and handle its findings as the rule says
+- [ ] 7.3 Open the pull request with `/ka:commit --pr`
+- [ ] 7.4 Run `/ka:review-pr` in rounds as the bounded review loop says; tick only once `ka review-rounds gate` passes and the follow-ups have been offered
 
-## 7. Update the feature catalogue
+## 8. Update the feature catalogue
 <!-- ka-step: 7 -->
 
-- [ ] 7.1 Run `/ka:update-features stream-deck-mascot-frame-timing` and verify `ka features-check --strict` exits 0
-- [ ] 7.2 Run `pnpm --filter stream-deck-plugin test` and commit with `/ka:commit`
+- [ ] 8.1 Run `/ka:update-features stream-deck-mascot-frame-timing` and verify `ka features-check --strict` exits 0
+- [ ] 8.2 Run `pnpm --filter stream-deck-plugin test` and commit with `/ka:commit`
 
-## 8. Green E2E pipeline run
+## 9. Green E2E pipeline run
 <!-- ka-step: 8 -->
 
-- [ ] 8.1 The project has no E2E suite; this step does not apply
+- [ ] 9.1 The project has no E2E suite; this step does not apply
 
-## 9. Human review
+## 10. Human review
 <!-- ka-step: 9 -->
 
-- [ ] 9.1 Run the before-human-review action `Deploy the branch on the hub` (`ka scope` says whether it applies).
-- [ ] 9.2 Ask the owner who reviews the pull request and record the answer
+- [ ] 10.1 Run the before-human-review action `Deploy the branch on the hub` (`ka scope` says whether it applies).
+- [ ] 10.2 Ask the owner who reviews the pull request and record the answer
 
-## 10. features-check before the archive
+## 11. features-check before the archive
 <!-- ka-step: 10 -->
 
-- [ ] 10.1 Run `ka features-check --strict` as the last task before `openspec archive` and verify it exits 0
+- [ ] 11.1 Run `ka features-check --strict` as the last task before `openspec archive` and verify it exits 0
 
 ## Workflow follow-up
 
