@@ -1,6 +1,6 @@
 # Extensión de twb
 
-Extensión de Chrome que añade a cada tarjeta de Trello y a cada issue de GitHub un botón para convertirla en una tarea del tablero «Tareas» de twb, a la cola o para lanzarla ya con Claude Code, sin salir del tablero o del repositorio. En Chrome se llama «twb». Vive en el repo de twb y se publica con sus mismas versiones: su versión es la del fichero `VERSION`.
+Extensión de Chrome que añade a cada tarjeta de Trello y a cada issue de GitHub un botón para convertirla en una tarea del tablero «Tareas» de twb, a la cola o para lanzarla ya con Claude Code o con Antigravity, sin salir del tablero o del repositorio. En Chrome se llama «twb». Vive en el repo de twb y se publica con sus mismas versiones: su versión es la del fichero `VERSION`.
 
 Hasta la 1.39 se llamaba «Trello → twb» y solo servía en Trello. Si la tenías, mira [Si tenías la extensión de Trello](#si-tenías-la-extensión-de-trello).
 
@@ -13,9 +13,10 @@ Lo pulsas y eliges:
 
 - **Máquina**: las de twb, con las que no están conectadas desactivadas.
 - **Carpeta**: una de «Nuevo espacio» (⚙️ Ajustes › Carpetas en twb). Al lanzarse, la tarea abre una ventana nueva en el espacio de esa carpeta, o lo crea si no está abierto. No se elige un espacio abierto: una tarea puede esperar horas en la cola, y ese espacio puede haberse cerrado.
+- **Agente**: Claude Code o Antigravity (`agy`). Propone el de la última tarea que añadiste para esa máquina y esa carpeta; si no hay ninguna, el que arranca la máquina con su «Comando al abrir» (Claude Code si ese comando no arranca ninguno). Con un panel anterior a esta opción, que no dice el agente de cada máquina, solo ofrece Claude Code y avisa de que hay que actualizar el panel para lanzar Antigravity: no añade una tarea que arrancaría Claude Code sin que lo sepas.
 - **Prompt**: sale de la plantilla del panel, en ⚙️ Ajustes › Trello (`Haz la tarjeta {url}` por defecto) o ⚙️ Ajustes › GitHub (`Haz el issue {url}`), y se puede retocar antes de añadirla.
-- **En un worktree nuevo**: Claude arranca con `claude --worktree <nombre>`, que por defecto es la rama: `bugfix/` si la tarjeta o el issue tiene una etiqueta «bug», «bugfix», «fix» o «issue» (o sus plurales) (`feature/` en cualquier otro caso, también sin etiquetas), seguido del número y el título (`feature/142-arreglar-login-movil`), y se puede cambiar. El nombre entero cabe en los 64 caracteres que admite Claude Code. Recuerda su último valor. Parte de la rama de `origin` que elijas en «Rama base»: la lista se lee de la máquina al elegir la carpeta y propone la última que usaste en ese tablero o repositorio o, si no, la base del proyecto. Si el repositorio no tiene ramas en `origin`, o la lista no se ha podido leer, lo dice, deja añadirla sin rama base y ofrece «Volver a leer».
-- **Saltar permisos**: arranca con `--dangerously-skip-permissions` en lugar de `--permission-mode auto`. Recuerda su último valor.
+- **En un worktree nuevo**: el agente trabaja en un worktree de ese nombre, que por defecto es la rama: `bugfix/` si la tarjeta o el issue tiene una etiqueta «bug», «bugfix», «fix» o «issue» (o sus plurales) (`feature/` en cualquier otro caso, también sin etiquetas), seguido del número y el título (`feature/142-arreglar-login-movil`), y se puede cambiar. El nombre entero cabe en los 64 caracteres que admite Claude Code. Recuerda su último valor. Parte de la rama de `origin` que elijas en «Rama base»: la lista se lee de la máquina al elegir la carpeta y propone la última que usaste en ese tablero o repositorio o, si no, la base del proyecto. Si el repositorio no tiene ramas en `origin`, o la lista no se ha podido leer, lo dice, deja añadirla sin rama base y ofrece «Volver a leer».
+- **Saltar permisos**: arranca con `--dangerously-skip-permissions` en lugar del modo automático del agente (`--permission-mode auto` en Claude Code, `--mode auto` en Antigravity). Recuerda su último valor.
 
 Mientras el diálogo está abierto, las teclas son suyas: lo que escribes no dispara los atajos de Trello ni los de GitHub. Escape lo cierra.
 
@@ -28,11 +29,11 @@ Una tarjeta o un issue que ya tiene una tarea en Inbox o en Doing no admite otra
 
 Al lanzarse la tarea, con un botón o con la cola:
 
-1. twb abre la ventana, llamada como la tarjeta o el issue (o como el worktree, con `feat/` o `bug/` en lugar de `feature/` o `bugfix/`), y escribe `claude … '<prompt>'` (o `cd <worktree> && claude …` cuando crea él el worktree, en una máquina sin hook `WorktreeCreate`). Lo primero que hace ese Claude es cambiar el nombre de su ventana por un resumen del título.
+1. twb abre la ventana, llamada como la tarjeta o el issue (o como el worktree, con `feat/` o `bug/` en lugar de `feature/` o `bugfix/`), y escribe el comando del agente elegido con el prompt: `claude … '<prompt>'` o `agy … '<prompt>'` (o `cd <worktree> && …` cuando crea él el worktree, en una máquina sin hook `WorktreeCreate`, y también con Antigravity, que no crea worktrees). Lo primero que hace ese agente es cambiar el nombre de su ventana por un resumen del título.
 2. Con una tarjeta, el panel la mueve al final de la lista «Doing» de su tablero (la que se llame así, con emoji o sin él). Con un issue, se lo asigna al usuario del token de GitHub del panel.
 3. Y lo comenta: en la tarjeta, «🤖 Lanzada en Mac › proyecto · ventana «…»»; en el issue, «🤖 Lanzada con twb · ventana «…»», sin la máquina ni el espacio, porque un issue de un repositorio público lo lee cualquiera.
 
-El panel lo hace con sus propias cuentas, la de Trello (⚙️ Ajustes › Trello) y la de GitHub (⚙️ Ajustes › GitHub): la extensión no habla con Trello ni con GitHub. Si falla el paso 2 o el 3, la tarea ya está en marcha: sale un aviso, que también queda en la tarea del tablero, y no se deshace nada. Cuando la tarea termina, el tablero la pasa a Done, mueve la tarjeta a la lista «Done» o cierra el issue. El diálogo recuerda la última máquina, la última carpeta y la última rama base de cada tablero y de cada repositorio.
+El panel lo hace con sus propias cuentas, la de Trello (⚙️ Ajustes › Trello) y la de GitHub (⚙️ Ajustes › GitHub): la extensión no habla con Trello ni con GitHub. Si falla el paso 2 o el 3, la tarea ya está en marcha: sale un aviso, que también queda en la tarea del tablero, y no se deshace nada. Cuando la tarea termina, el tablero la pasa a Done, mueve la tarjeta a la lista «Done» o cierra el issue. El diálogo recuerda la última máquina, la última carpeta y la última rama base de cada tablero y de cada repositorio, y el último agente de cada carpeta de cada máquina.
 
 ## «Abrir carpeta» en este ordenador
 

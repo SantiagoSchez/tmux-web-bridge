@@ -1,8 +1,9 @@
+import { AGENTS, agentById, type AgentId } from '../../shared/agents';
 import { githubOrigin, trelloOrigin } from '../../shared/board';
 import { issueFromPath, renderIssueTemplate } from '../../shared/github';
 import { renderTemplate } from '../../shared/trello';
 import { itemWorktreeName } from '../../shared/worktree';
-import type { CardInfo, GitHubIssue, LaunchItem, PlaceMemory } from './types';
+import type { CardInfo, ExtHostTargets, GitHubIssue, LaunchItem, PlaceMemory } from './types';
 
 // What the dialog, the panel and the hub share lives in shared/: the folders and the comment
 // in launch.ts, a task's origin and what adding it says in board.ts, Trello's template and
@@ -100,4 +101,47 @@ export function hubFailure(status: number, body: string, tooOld: string): { mess
     // Not JSON: a proxy's page, say.
   }
   return { message: `twb: ${body.trim() || `HTTP ${status}`}`, setup: false };
+}
+
+/** What the dialog's agent choice offers: every agent, or only Claude Code with a note when the hub is older than the choice. */
+export interface AgentChoices {
+  options: { id: AgentId; name: string }[];
+  note?: string;
+}
+
+/**
+ * The agents the dialog offers. A hub that launches Antigravity says each machine's agent in its targets: with
+ * none saying it, the hub is older and would start Claude Code whatever the task asks, so only Claude Code is offered.
+ */
+export function agentChoices(hosts: ExtHostTargets[]): AgentChoices {
+  if (hosts.some((h) => h.agent)) return { options: AGENTS.map((a) => ({ id: a.id, name: a.name })) };
+  return { options: [{ id: 'claude', name: agentById('claude')!.name }], note: 'Actualiza el hub para lanzar Antigravity' };
+}
+
+/** Where the last agent of a machine's folder is remembered. */
+function agentKey(host: string, folder: string): string {
+  return `${host}\t${folder}`;
+}
+
+/** The agent the dialog proposes for a machine's folder: the one of the last task added there, else the machine's, within what the hub offers. */
+export function proposedAgent(hosts: ExtHostTargets[], host: ExtHostTargets, agents: Record<string, AgentId>, folder: string): AgentId {
+  const offered = agentChoices(hosts).options.map((o) => o.id);
+  const wanted = agents[agentKey(host.id, folder)] ?? host.agent ?? 'claude';
+  return offered.includes(wanted) ? wanted : 'claude';
+}
+
+/** The agents memory after a task added on a machine's folder. */
+export function rememberAgent(agents: Record<string, AgentId>, host: string, folder: string, agent: AgentId): Record<string, AgentId> {
+  return { ...agents, [agentKey(host, folder)]: agent };
+}
+
+/** The agents memory as saved: absent in a memory of before, and an agent this version does not know is dropped. */
+export function agentMemory(raw: unknown): Record<string, AgentId> {
+  const agents: Record<string, AgentId> = {};
+  if (!raw || typeof raw !== 'object') return agents;
+  for (const [key, id] of Object.entries(raw)) {
+    const agent = typeof id === 'string' ? agentById(id) : null;
+    if (agent) agents[key] = agent.id;
+  }
+  return agents;
 }

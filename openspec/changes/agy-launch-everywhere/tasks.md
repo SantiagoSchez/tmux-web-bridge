@@ -36,7 +36,7 @@
 
 ## 5. Antigravity's worktree and the hook in its window
 
-- [ ] 5.1 Delegate this group to `ka-developer`: layer server (`server/src/worktree-base.ts`, `server/src/tasks.ts` and their tests), tasks 5.2 to 5.4, `design.md` (D4) and the spec delta of `worktree-base`
+- [x] 5.1 Delegate this group to `ka-developer`: layer server (`server/src/worktree-base.ts`, `server/src/tasks.ts` and their tests), tasks 5.2 to 5.4, `design.md` (D4) and the spec delta of `worktree-base`
 - [ ] 5.2 Write failing tests: `prepareScript` with the hook flag prints `K` for a settings file that declares `WorktreeCreate` and `P` with the plugin root (from `installed_plugins.json`'s `installPath`, else the last version folder) for an enabled plugin's hook file, run on a temporary repository with a fake `CLAUDE_CONFIG_DIR` as its existing tests do; `worktreeHook()` takes the first `command` hook in the order of D4 and fails with «No se ha podido leer el hook WorktreeCreate de <file>» on unreadable JSON; `launchTask` with `agent: 'agy'` types `cd <worktree> && agy --mode auto -i …` for `created` and `reused` with a path, and the hook line of D4 (JSON input with `name` and `cwd`, `CLAUDE_PROJECT_DIR`, `CLAUDE_PLUGIN_ROOT` for a plugin's, `[ -n "$d" ] && cd "$d" &&` before `agy`) for `native`, `hook` and `reused` without a path; with `agent: 'claude'` the line is the one typed before
 - [ ] 5.3 Implement the hook flag of `prepareScript`, `worktreeHook()` and the hook line in `taskCommand`; verify 5.2 passes
 - [ ] 5.4 Check with the real `agy` 1.6.1 in an isolated tmux (every call with `-S <socket>` and `-f /dev/null`, never `install.sh`), against a hub started on a temporary data folder: a space opened with Antigravity types `agy --mode auto`; a task with a prompt starts `agy` with it; a task in a new worktree of a repository without a hook starts `agy` inside `.claude/worktrees/<name>`; a task in a new worktree of a repository with a project-level `WorktreeCreate` hook that creates a worktree and prints its path starts `agy` there, and one whose hook exits 1 leaves its error in the window and no `agy`; record what was typed and seen here
@@ -44,7 +44,7 @@
 
 ## 6. The agent selector in the panel
 
-- [ ] 6.1 Delegate this group to `ka-developer`: layer web (`web/src/**`), tasks 6.2 to 6.5, `design.md` (D5) and the spec deltas of `launch-agent` and `new-space-dialog`
+- [x] 6.1 Delegate this group to `ka-developer`: layer web (`web/src/**`), tasks 6.2 to 6.5, `design.md` (D5) and the spec deltas of `launch-agent` and `new-space-dialog`
 - [ ] 6.2 Add `launchAgents` to `web/src/prefs.ts` and the helper that proposes an agent (folder's entry, then the machine's, then `machineAgent(command) ?? defaultAgent`), and create `web/src/components/AgentPicker.tsx` (two choice buttons with the agent's `Mascot` in its idle state when `prefs.mascots` is on, the names alone when off)
 - [ ] 6.3 Put the selector beside «Saltarse los permisos» in `Dialogs.tsx` (the first screen of «Nuevo espacio» and «Nueva ventana», the repo step, «Nuevo worktree», «Otra carpeta», «Nueva carpeta», «Temporal»), hidden in the session dialogs when the machine's command starts no agent, and in `LaunchFields.tsx` for `TaskForm.tsx`, `Automations.tsx` and `Scheduled.tsx`, which follow the folder until the owner touches it and show a stored entry's agent when editing; send `agent` in every launch, write the memory after a successful launch, and show each automation's and scheduled message's agent in their lists; `menus.ts`'s quick «Temporal» uses the machine's remembered agent
 - [ ] 6.4 Make the reload dialog of `menus.ts` offer «Saltarse los permisos» for any agent pane (`markedAgentOf`), and change the texts of the `launch-agent` requirement «The launch texts do not assume Claude» in `Dialogs.tsx`, `menus.ts`, `Folders.tsx`, `Automations.tsx`, `TrelloSettings.tsx`, `GitHub.tsx` and `Extension.tsx`
@@ -53,10 +53,10 @@
 
 ## 7. The extension's agent
 
-- [ ] 7.1 Delegate this group to `ka-developer`: layer browser-extension, tasks 7.2 to 7.4, `design.md` (D6) and the spec delta of `browser-extension`
-- [ ] 7.2 Write failing tests in the extension's logic tests: the proposed agent is the folder's remembered one, else the machine's `agent` from the targets; a target list without `agent` (an older hub) offers only Claude Code with the note «Actualiza el hub para lanzar Antigravity»; adding a task sends `agent` and remembers it per machine and folder
-- [ ] 7.3 Implement the agent choice in `content.ts`'s dialog, its memory in `settings.ts`/`logic.ts`/`background.ts`, and the texts: «En un worktree nuevo» without `claude --worktree`, the description of `manifest.json` and `options.html` without Claude; verify 7.2 passes
-- [ ] 7.4 Commit the group with `/ka:commit` once `pnpm --filter browser-extension test` and `pnpm --filter browser-extension typecheck` pass
+- [x] 7.1 Delegate this group to `ka-developer`: layer browser-extension, tasks 7.2 to 7.4, `design.md` (D6) and the spec delta of `browser-extension`
+- [x] 7.2 Write failing tests in the extension's logic tests: the proposed agent is the folder's remembered one, else the machine's `agent` from the targets; a target list without `agent` (an older hub) offers only Claude Code with the note «Actualiza el hub para lanzar Antigravity»; adding a task sends `agent` and remembers it per machine and folder
+- [x] 7.3 Implement the agent choice in `content.ts`'s dialog, its memory in `settings.ts`/`logic.ts`/`background.ts`, and the texts: «En un worktree nuevo» without `claude --worktree`, the description of `manifest.json` and `options.html` without Claude; verify 7.2 passes
+- [x] 7.4 Commit the group with `/ka:commit` once `pnpm --filter browser-extension test` and `pnpm --filter browser-extension typecheck` pass
 
 ## 8. Reloading agy with the permission mode
 
@@ -68,7 +68,8 @@
 ## 9. Payload audit
 
 - [ ] 9.1 List here every producer and consumer of `agent` on the `ActionOp`s, `ExtLaunchRequest`, `TaskRequest`, `TaskEdit`, `BoardTask`, `Automation`, `ScheduledMessage`, `ScheduledMessageInput` and `ExtHostTargets` (web senders, extension, routes, stores, `launchOnHost`, `launchTask`, `projectCommand`), and confirm each was updated
-- [ ] 9.2 Commit the group with `/ka:commit` if it changed any file
+- [ ] 9.2 Make `BoardTask.agent` required in `shared/types.ts` (the board always stores one): add `agent` to the fixtures of `server/src/board-rules.test.ts` and `server/src/status.test.ts`, and verify the server, web and browser-extension typechecks pass
+- [ ] 9.3 Commit the group with `/ka:commit` if it changed any file
 
 ## 10. Run tests, typecheck and lint
 <!-- ka-step: 4 -->

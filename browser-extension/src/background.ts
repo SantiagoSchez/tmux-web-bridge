@@ -1,4 +1,4 @@
-import { folderKey, githubItem, hubFailure, localRevealResult, olderHub, parseIssueRef, rememberPlace, trelloItem } from './logic';
+import { folderKey, githubItem, hubFailure, localRevealResult, olderHub, parseIssueRef, rememberAgent, rememberPlace, trelloItem } from './logic';
 import { hubPattern, loadMemory, loadSettings, saveMemory } from './settings';
 import type { GitHubIssueContext, TrelloCardContext } from '../../shared/types';
 import type { BranchList, ExtTargets, LaunchContext, LaunchItem, LocalHelperRequest, LocalRevealResult, Reply, Request, Settings, Source, TaskAddResult } from './types';
@@ -66,7 +66,7 @@ async function readItem(s: Settings, source: Source): Promise<LaunchItem> {
 async function context(source: Source): Promise<LaunchContext> {
   const s = await loadSettings();
   const [item, targets, memory] = await Promise.all([readItem(s, source), hub<ExtTargets>(s, '/api/ext/targets'), loadMemory()]);
-  return { item, targets, remembered: memory.places[item.place], skipPermissions: memory.skipPermissions, worktree: memory.worktree };
+  return { item, targets, remembered: memory.places[item.place], skipPermissions: memory.skipPermissions, worktree: memory.worktree, agents: memory.agents };
 }
 
 /** A task on the board, to the queue or run now; the place remembers where it went once the hub has it. */
@@ -91,6 +91,7 @@ async function add(req: Extract<Request, { type: 'add' }>): Promise<TaskAddResul
   memory.places[place] = rememberPlace(memory.places[place], { host: req.req.host, folder: folderKey(req.req.target), worktree: req.worktree, base: req.req.base });
   memory.skipPermissions = req.req.skipPermissions === true;
   memory.worktree = req.worktree;
+  if (req.req.agent) memory.agents = rememberAgent(memory.agents, req.req.host, folderKey(req.req.target), req.req.agent);
   await saveMemory(memory);
   return result;
 }

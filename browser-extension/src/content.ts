@@ -1,4 +1,5 @@
-import { addedNotices, folderGroups, folderTarget, issueFromHref, issueFromPath, isIssueList, pickBase, worktreeNameProblem } from './logic';
+import { addedNotices, agentChoices, folderGroups, folderTarget, issueFromHref, issueFromPath, isIssueList, pickBase, proposedAgent, worktreeNameProblem } from './logic';
+import type { AgentId } from '../../shared/agents';
 import type { BranchList, ExtHostTargets, LaunchContext, Reply, Request, Source, TaskAddResult } from './types';
 import { DIALOG_CSS, GITHUB_PAGE_CSS, TRELLO_PAGE_CSS } from './styles';
 
@@ -154,6 +155,10 @@ function buildForm(ctx: LaunchContext, body: HTMLElement, footer: HTMLElement, c
   }
   const destSel = el('select', { id: 'twb-dest' });
   const note = el('p', { class: 'muted small' });
+  const choices = agentChoices(hosts);
+  const agentSel = el('select', { id: 'twb-agent' });
+  for (const a of choices.options) agentSel.append(el('option', { value: a.id }, a.name));
+  const agentNote = el('p', { class: 'muted small' }, choices.note ?? '');
   const prompt = el('textarea', { id: 'twb-prompt', rows: 3, value: ctx.item.prompt });
   const skip = el('input', { type: 'checkbox', id: 'twb-skip', checked: ctx.skipPermissions });
   const inWorktree = el('input', { type: 'checkbox', id: 'twb-wt', checked: ctx.worktree });
@@ -229,6 +234,10 @@ function buildForm(ctx: LaunchContext, body: HTMLElement, footer: HTMLElement, c
     queueBtn.disabled = blocked;
     nowBtn.disabled = blocked;
   };
+  /** The agent proposed for the machine and folder chosen: the last one added there, else the machine's. */
+  const proposeAgent = (host: ExtHostTargets | undefined) => {
+    if (host) agentSel.value = proposedAgent(hosts, host, ctx.agents, destSel.value);
+  };
   /** The machine's folders of «Nuevo espacio»: a task goes in one, never in an open space. */
   const fillFolders = (host: ExtHostTargets | undefined, wanted = '') => {
     destSel.replaceChildren(el('option', { value: '', disabled: true }, 'Elige una carpeta…'));
@@ -240,6 +249,7 @@ function buildForm(ctx: LaunchContext, body: HTMLElement, footer: HTMLElement, c
     }
     destSel.value = wanted;
     if (destSel.value !== wanted) destSel.value = '';
+    proposeAgent(host);
     note.textContent = '';
     if (host?.foldersError) note.textContent = `No se han podido leer las carpetas: ${host.foldersError}`;
     else if (host && !groups.length) note.textContent = 'Esta máquina no tiene carpetas en Ajustes › Carpetas de twb.';
@@ -253,7 +263,10 @@ function buildForm(ctx: LaunchContext, body: HTMLElement, footer: HTMLElement, c
   if (!first) note.textContent = 'Ninguna máquina está conectada a twb ahora mismo.';
 
   hostSel.addEventListener('change', () => fillFolders(current()));
-  destSel.addEventListener('change', update);
+  destSel.addEventListener('change', () => {
+    proposeAgent(current());
+    update();
+  });
   baseAgain.addEventListener('click', () => {
     branchesKey = '';
     update();
@@ -267,8 +280,10 @@ function buildForm(ctx: LaunchContext, body: HTMLElement, footer: HTMLElement, c
     el('label', { class: 'field' }, el('span', {}, 'Máquina'), hostSel),
     el('label', { class: 'field' }, el('span', {}, 'Carpeta'), destSel),
     note,
+    el('label', { class: 'field' }, el('span', {}, 'Agente'), agentSel),
+    agentNote,
     el('label', { class: 'field' }, el('span', {}, 'Prompt'), prompt),
-    el('label', { class: 'check' }, inWorktree, el('span', {}, 'En un worktree nuevo ', el('code', {}, 'claude --worktree'))),
+    el('label', { class: 'check' }, inWorktree, el('span', {}, 'En un worktree nuevo')),
     wtField,
     baseField,
     el('label', { class: 'check' }, skip, el('span', {}, 'Saltar permisos ', el('code', {}, '--dangerously-skip-permissions'))),
@@ -295,6 +310,7 @@ function buildForm(ctx: LaunchContext, body: HTMLElement, footer: HTMLElement, c
           target: dest,
           prompt: prompt.value.trim(),
           skipPermissions: skip.checked,
+          agent: agentSel.value as AgentId,
           worktree,
           base: worktree && baseSel.value ? baseSel.value : undefined,
           run,

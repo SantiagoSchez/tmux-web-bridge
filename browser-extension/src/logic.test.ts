@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { addedNotices, commentText, findDoingList, folderGroups, folderTarget, githubItem, hubFailure, issueFromHref, isIssueList, normalizeHubUrl, olderHub, placeMemory, rememberPlace, renderTemplate, spaceName, trelloItem } from './logic';
+import { addedNotices, agentChoices, agentMemory, commentText, findDoingList, folderGroups, folderTarget, githubItem, hubFailure, issueFromHref, isIssueList, normalizeHubUrl, olderHub, placeMemory, proposedAgent, rememberAgent, rememberPlace, renderTemplate, spaceName, trelloItem } from './logic';
 import type { BoardTask, CardInfo, ExtHostTargets, GitHubIssue, TaskAddResult } from './types';
 
 const card: CardInfo = {
@@ -175,6 +175,7 @@ const task: BoardTask = {
   target: { folder: '~/shop' },
   prompt: 'Haz el issue',
   skipPermissions: false,
+  agent: 'claude',
   column: 'inbox',
   addedAt: 0,
   warnings: [],
@@ -223,4 +224,52 @@ test('a hub older than the board answers its tasks with 404, or with 401 or 403 
 test("a hub's answer that is not JSON still says something", () => {
   assert.deepEqual(hubFailure(502, 'Bad Gateway', OLD), { message: 'twb: Bad Gateway', setup: false });
   assert.deepEqual(hubFailure(500, '', OLD), { message: 'twb: HTTP 500', setup: false });
+});
+
+const agyHost: ExtHostTargets = { ...host, id: 'linux-box', name: 'Linux', agent: 'agy' };
+const claudeHost: ExtHostTargets = { ...host, agent: 'claude' };
+
+test('a hub that says each machine\'s agent offers both agents, by name', () => {
+  assert.deepEqual(agentChoices([claudeHost, agyHost]), {
+    options: [
+      { id: 'claude', name: 'Claude Code' },
+      { id: 'agy', name: 'Antigravity' },
+    ],
+  });
+});
+
+test('a hub that says no machine\'s agent is older: only Claude Code, and the note to update it', () => {
+  assert.deepEqual(agentChoices([host]), { options: [{ id: 'claude', name: 'Claude Code' }], note: 'Actualiza el hub para lanzar Antigravity' });
+  assert.deepEqual(agentChoices([]), { options: [{ id: 'claude', name: 'Claude Code' }], note: 'Actualiza el hub para lanzar Antigravity' });
+});
+
+test('the agent proposed for a folder is the one remembered for it, else the machine\'s', () => {
+  const hosts = [claudeHost, agyHost];
+  const agents = { 'linux-box\tfolder:~/shop': 'agy' as const, 'mac\tfolder:~/dotfiles': 'claude' as const };
+  assert.equal(proposedAgent(hosts, agyHost, agents, 'folder:~/shop'), 'agy');
+  assert.equal(proposedAgent(hosts, claudeHost, { 'mac\tfolder:~/dotfiles': 'agy' }, 'folder:~/dotfiles'), 'agy');
+  // No task added for this folder: the machine's command decides.
+  assert.equal(proposedAgent(hosts, agyHost, agents, 'folder:~/api'), 'agy');
+  assert.equal(proposedAgent(hosts, claudeHost, agents, 'folder:~/api'), 'claude');
+  // The same folder on another machine is another memory.
+  assert.equal(proposedAgent(hosts, { ...agyHost, id: 'other' }, { 'linux-box\tfolder:~/shop': 'claude' }, 'folder:~/shop'), 'agy');
+});
+
+test('an older hub proposes Claude Code even for a folder remembered with Antigravity', () => {
+  assert.equal(proposedAgent([host], host, { 'mac\tfolder:~/dotfiles': 'agy' }, 'folder:~/dotfiles'), 'claude');
+});
+
+test('a task added remembers its agent for its machine and folder, and keeps the others', () => {
+  const first = rememberAgent({}, 'linux-box', 'folder:~/shop', 'agy');
+  assert.deepEqual(first, { 'linux-box\tfolder:~/shop': 'agy' });
+  assert.deepEqual(rememberAgent(first, 'mac', 'sub:~/Proyectos\ntwb', 'claude'), { 'linux-box\tfolder:~/shop': 'agy', 'mac\tsub:~/Proyectos\ntwb': 'claude' });
+  assert.deepEqual(rememberAgent(first, 'linux-box', 'folder:~/shop', 'claude'), { 'linux-box\tfolder:~/shop': 'claude' });
+  // The saved memory is not edited in place.
+  assert.deepEqual(first, { 'linux-box\tfolder:~/shop': 'agy' });
+});
+
+test('the agents memory as saved: a memory of before has none, an agent the extension does not know is dropped', () => {
+  assert.deepEqual(agentMemory(undefined), {});
+  assert.deepEqual(agentMemory('agy'), {});
+  assert.deepEqual(agentMemory({ 'a\tb': 'agy', 'c\td': 'gemini', 'e\tf': 3, 'g\th': 'claude' }), { 'a\tb': 'agy', 'g\th': 'claude' });
 });
