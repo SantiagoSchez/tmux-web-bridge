@@ -115,7 +115,7 @@ const CLAWD: Mascot = {
       eyes: 'open',
       frames: frames((f) => {
         const dy = [0, -1, 0, -1][f]!;
-        // The arms hang from the body, swinging a row with the hop (up as it lands, down as it falls), so the four frames differ in the body too: the Stream Deck's key draws no mark.
+        // The arms hang from the body, swinging a row with the hop (up as it lands, down as it falls), so the four frames differ in the body too, and the hop reads without its mark.
         const arm = 2 + dy + [0, 0, -1, 1][f]!;
         return {
           body: [clawd(2, dy, 12, 6), clawd(0, arm, 2, 2), clawd(14, arm, 2, 2), ...clawdLegs(6 + dy, 2)],

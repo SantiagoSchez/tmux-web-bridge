@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { MASCOT_FRAMES, MASCOT_STATES, MASCOTS, type MascotState } from '../../shared/mascots.js';
 import type { HubStatus, StatusPane } from '../../shared/types.js';
@@ -86,9 +87,12 @@ test("a pose carries its mark: ink over the colour of a state that waits, the st
   for (const agent of AGENTS)
     for (const state of MASCOT_STATES)
       for (const svg of frames(agent, state)) assert.deepEqual(markOf(svg), { mark: marks[state], fill: inks[state] }, `${agent} ${state}`);
-  // The panel's dark theme: --yellow and --blue of web/src/styles.css.
-  assert.equal(COLORS.busy, '#e5c890');
-  assert.equal(COLORS.idle, '#8caaee');
+  // The key draws the panel's dark theme: the `:root` block of web/src/styles.css, whose --yellow is the busy state's and --blue the idle's.
+  const css = readFileSync(new URL('../../web/src/styles.css', import.meta.url), 'utf8');
+  const dark = /^:root \{([^}]*)\}/m.exec(css)?.[1] ?? '';
+  const panel = (name: string) => new RegExp(`${name}:\\s*(#[0-9a-fA-F]{6})\\s*;`).exec(dark)?.[1];
+  assert.equal(COLORS.busy, panel('--yellow'));
+  assert.equal(COLORS.idle, panel('--blue'));
 });
 
 test("the badge's count does not cover the mark: the key shows both", () => {

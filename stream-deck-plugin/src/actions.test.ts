@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { after, before, mock, test } from 'node:test';
@@ -397,4 +398,12 @@ test('a key whose drawing throws is reported, and the other keys still redraw', 
   action.onWillDisappear(ev);
   assert.ok(errors.length > 0 && errors.every((e) => (e as Error).message === 'boom'));
   assert.ok(decodeURIComponent(k.images.at(-1) ?? '').includes('>w1<'));
+});
+
+test("each action's id is a UUID of the manifest, and the agent key keeps «Agente esperando»' id", () => {
+  const manifest = JSON.parse(readFileSync(new URL('../static/dev.twb.status.sdPlugin/manifest.json', import.meta.url), 'utf8')) as { Actions: { UUID: string }[] };
+  const hub = new Hub({ openUrl: async () => {} });
+  const ids = [new AgentAction(hub), new TasksAction(hub), new LimitsAction(hub), new MachineAction(hub), new ShortcutAction(hub)].map((a) => a.manifestId);
+  assert.equal(new AgentAction(hub).manifestId, 'dev.twb.status.claude');
+  assert.deepEqual([...ids].sort(), manifest.Actions.map((a) => a.UUID).sort());
 });
