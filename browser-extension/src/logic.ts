@@ -130,6 +130,11 @@ export function proposedAgent(hosts: ExtHostTargets[], host: ExtHostTargets, age
   return offered.includes(wanted) ? wanted : 'claude';
 }
 
+/** The agent the dialog shows: the one the owner picked by hand, else the proposal for the machine and folder chosen. */
+export function agentToShow(picked: AgentId | null, proposal: AgentId): AgentId {
+  return picked ?? proposal;
+}
+
 /** The agents memory after a task added on a machine's folder. */
 export function rememberAgent(agents: Record<string, AgentId>, host: string, folder: string, agent: AgentId): Record<string, AgentId> {
   return { ...agents, [agentKey(host, folder)]: agent };

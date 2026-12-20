@@ -1,0 +1,91 @@
+{
+  "version": 1,
+  "pr": null,
+  "budget": {
+    "maxRounds": 3,
+    "extensions": [],
+    "resets": []
+  },
+  "rounds": [
+    {
+      "n": 1,
+      "budgetRound": null,
+      "mode": "full",
+      "sha": "685f96f1ec24058e65e138e8131be4ecfc333142",
+      "counted": false,
+      "source": "pre-pr",
+      "at": "2026-12-20T20:13:45.726Z",
+      "counts": {
+        "critical": 0,
+        "required": 1,
+        "suggestion": 0,
+        "question": 1,
+        "nitpick": 1
+      }
+    }
+  ],
+  "findings": [
+    {
+      "line": 238,
+      "category": "contract",
+      "reasoning": null,
+      "triage": null,
+      "id": "R1-01",
+      "severity": "REQUIRED",
+      "path": "browser-extension/src/content.ts",
+      "symbol": "proposeAgent",
+      "title": "The extension's dialog drops the agent picked by hand when the folder or the machine changes",
+      "origin": "introduced",
+      "round": 1,
+      "sha": "685f96f1ec24058e65e138e8131be4ecfc333142",
+      "state": "open",
+      "fixedIn": null,
+      "reopened": 0,
+      "reason": null,
+      "route": null,
+      "followUp": null
+    },
+    {
+      "line": 238,
+      "category": "security",
+      "reasoning": null,
+      "triage": null,
+      "id": "R1-02",
+      "severity": "QUESTION",
+      "path": "server/src/tasks.ts",
+      "symbol": "launchTask",
+      "title": "For Antigravity the hub runs the WorktreeCreate hook of the repository's committed .claude/settings.json without the trust check Claude Code applies first: is that accepted?",
+      "origin": "introduced",
+      "round": 1,
+      "sha": "685f96f1ec24058e65e138e8131be4ecfc333142",
+      "state": "withdrawn",
+      "fixedIn": null,
+      "reopened": 0,
+      "reason": "Aceptado por el dueño: las carpetas de Ajustes › Carpetas las añade él, y agy --mode auto ya ejecuta lo que el repositorio le pida; el hook versionado corre igual que con Claude Code en sus repositorios",
+      "route": null,
+      "followUp": null
+    },
+    {
+      "line": 701,
+      "category": "artifacts",
+      "reasoning": null,
+      "triage": null,
+      "id": "R1-03",
+      "severity": "NITPICK",
+      "path": "shared/types.ts",
+      "symbol": "ExtLaunchRequest.worktree",
+      "title": "The doc comments of ExtLaunchRequest.worktree and launchTask still say claude starts with `claude --worktree`",
+      "origin": "introduced",
+      "round": 1,
+      "sha": "685f96f1ec24058e65e138e8131be4ecfc333142",
+      "state": "open",
+      "fixedIn": null,
+      "reopened": 0,
+      "reason": null,
+      "route": null,
+      "followUp": null
+    }
+  ],
+  "escapes": [],
+  "outcome": null
+}

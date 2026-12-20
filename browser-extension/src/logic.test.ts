@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { addedNotices, agentChoices, agentMemory, commentText, findDoingList, folderGroups, folderTarget, githubItem, hubFailure, issueFromHref, isIssueList, normalizeHubUrl, olderHub, placeMemory, proposedAgent, rememberAgent, rememberPlace, renderTemplate, spaceName, trelloItem } from './logic';
+import { addedNotices, agentChoices, agentMemory, agentToShow, commentText, findDoingList, folderGroups, folderTarget, githubItem, hubFailure, issueFromHref, isIssueList, normalizeHubUrl, olderHub, placeMemory, proposedAgent, rememberAgent, rememberPlace, renderTemplate, spaceName, trelloItem } from './logic';
 import type { BoardTask, CardInfo, ExtHostTargets, GitHubIssue, TaskAddResult } from './types';
 
 const card: CardInfo = {
@@ -257,6 +257,19 @@ test('the agent proposed for a folder is the one remembered for it, else the mac
 
 test('an older hub proposes Claude Code even for a folder remembered with Antigravity', () => {
   assert.equal(proposedAgent([host], host, { 'mac\tfolder:~/dotfiles': 'agy' }, 'folder:~/dotfiles'), 'claude');
+});
+
+test('an agent picked by hand stays while the machine or the folder changes; the proposal applies only until one is picked', () => {
+  const hosts = [claudeHost, agyHost];
+  const agents = { 'linux-box\tfolder:~/shop': 'agy' as const };
+  // Nothing picked: the dialog follows the proposal of each machine and folder.
+  assert.equal(agentToShow(null, proposedAgent(hosts, agyHost, agents, 'folder:~/shop')), 'agy');
+  assert.equal(agentToShow(null, proposedAgent(hosts, claudeHost, agents, 'folder:~/api')), 'claude');
+  // Antigravity picked by hand on a folder proposing Claude Code: another folder or machine keeps it.
+  assert.equal(agentToShow('agy', proposedAgent(hosts, claudeHost, agents, 'folder:~/api')), 'agy');
+  assert.equal(agentToShow('agy', proposedAgent(hosts, claudeHost, agents, 'folder:~/other')), 'agy');
+  // Claude Code picked by hand stays even where the proposal is Antigravity.
+  assert.equal(agentToShow('claude', proposedAgent(hosts, agyHost, agents, 'folder:~/shop')), 'claude');
 });
 
 test('a task added remembers its agent for its machine and folder, and keeps the others', () => {

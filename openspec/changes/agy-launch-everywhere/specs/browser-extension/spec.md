@@ -28,13 +28,19 @@ The extension's dialog, on a Trello card or a GitHub issue, SHALL add a task to 
 
 ### Requirement: The dialog remembers the agent per folder
 
-The extension's dialog SHALL remember the agent of the last task it added for each machine and folder, and propose it when that folder is chosen again; with none remembered, the machine's default agent.
+The extension's dialog SHALL remember the agent of the last task it added for each machine and folder, and propose it when that folder is chosen again; with none remembered, the machine's default agent. An agent the owner picks by hand SHALL stay chosen when the machine or the folder changes.
 
 #### Scenario: The folder's last agent
 
 - **GIVEN** a task added from the extension with Antigravity for «linux-box», folder «shop»
 - **WHEN** the owner opens the dialog on another card and chooses «linux-box», folder «shop»
 - **THEN** the dialog proposes Antigravity
+
+#### Scenario: A hand-picked agent stays
+
+- **GIVEN** the dialog open with Claude Code proposed and the owner picking Antigravity
+- **WHEN** the owner chooses another folder, or another machine, with nothing remembered and a `claude` command
+- **THEN** the dialog keeps Antigravity
 
 #### Scenario: A machine whose command is agy
 

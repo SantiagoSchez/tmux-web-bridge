@@ -1,4 +1,4 @@
-import { addedNotices, agentChoices, folderGroups, folderTarget, issueFromHref, issueFromPath, isIssueList, pickBase, proposedAgent, worktreeNameProblem } from './logic';
+import { addedNotices, agentChoices, agentToShow, folderGroups, folderTarget, issueFromHref, issueFromPath, isIssueList, pickBase, proposedAgent, worktreeNameProblem } from './logic';
 import type { AgentId } from '../../shared/agents';
 import type { BranchList, ExtHostTargets, LaunchContext, Reply, Request, Source, TaskAddResult } from './types';
 import { DIALOG_CSS, GITHUB_PAGE_CSS, TRELLO_PAGE_CSS } from './styles';
@@ -158,6 +158,8 @@ function buildForm(ctx: LaunchContext, body: HTMLElement, footer: HTMLElement, c
   const choices = agentChoices(hosts);
   const agentSel = el('select', { id: 'twb-agent' });
   for (const a of choices.options) agentSel.append(el('option', { value: a.id }, a.name));
+  /** The agent the owner picked by hand: once set, a change of machine or folder keeps it. */
+  let pickedAgent: AgentId | null = null;
   const agentNote = el('p', { class: 'muted small' }, choices.note ?? '');
   const prompt = el('textarea', { id: 'twb-prompt', rows: 3, value: ctx.item.prompt });
   const skip = el('input', { type: 'checkbox', id: 'twb-skip', checked: ctx.skipPermissions });
@@ -236,7 +238,7 @@ function buildForm(ctx: LaunchContext, body: HTMLElement, footer: HTMLElement, c
   };
   /** The agent proposed for the machine and folder chosen: the last one added there, else the machine's. */
   const proposeAgent = (host: ExtHostTargets | undefined) => {
-    if (host) agentSel.value = proposedAgent(hosts, host, ctx.agents, destSel.value);
+    if (host) agentSel.value = agentToShow(pickedAgent, proposedAgent(hosts, host, ctx.agents, destSel.value));
   };
   /** The machine's folders of «Nuevo espacio»: a task goes in one, never in an open space. */
   const fillFolders = (host: ExtHostTargets | undefined, wanted = '') => {
@@ -266,6 +268,9 @@ function buildForm(ctx: LaunchContext, body: HTMLElement, footer: HTMLElement, c
   destSel.addEventListener('change', () => {
     proposeAgent(current());
     update();
+  });
+  agentSel.addEventListener('change', () => {
+    pickedAgent = agentSel.value as AgentId;
   });
   baseAgain.addEventListener('click', () => {
     branchesKey = '';

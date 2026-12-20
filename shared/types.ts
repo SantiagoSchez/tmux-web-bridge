@@ -698,11 +698,15 @@ export interface ExtLaunchRequest {
   skipPermissions?: boolean;
   /** The agent to start; missing: the machine's (`launchAgent` of shared/agents.ts). */
   agent?: AgentId;
-  /** Start claude in a new git worktree of this name (`claude --worktree`); the prompt may be left out then. */
+  /**
+   * Start the agent in a new git worktree of this name; the prompt may be left out then. Claude Code
+   * makes it with `--worktree`; the hub prepares Antigravity's, directly or through the repository's
+   * WorktreeCreate hook typed in the window.
+   */
   worktree?: string;
   /**
    * The branch of `origin` the new worktree starts from (with `worktree`). Missing: the
-   * machine's WorktreeCreate hook decides, as for `claude --worktree`; without a hook, the
+   * machine's WorktreeCreate hook decides, as for Claude Code's `--worktree`; without a hook, the
    * project's base.
    */
   base?: string;

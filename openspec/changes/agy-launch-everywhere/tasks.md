@@ -90,52 +90,60 @@
 - [x] 9.2 Make `BoardTask.agent` required in `shared/types.ts` (the board always stores one): add `agent` to the fixtures of `server/src/board-rules.test.ts` and `server/src/status.test.ts`, and verify the server, web and browser-extension typechecks pass
 - [x] 9.3 Commit the group with `/ka:commit` if it changed any file
 
-## 10. Run tests, typecheck and lint
+## 10. Fix of the review before the pull request
+
+- [x] 10.1 Delegate this group to `ka-developer`: layers browser-extension and server, findings R1-01 and R1-03 of the adversarial review, tasks 10.2 to 10.4, `design.md` (D6) and the spec delta of `browser-extension`
+- [x] 10.2 Write a failing test in `browser-extension/src/logic.test.ts`: an agent picked by hand stays chosen when the machine or the folder changes, and the proposal applies only while none has been picked (scenario «A hand-picked agent stays»)
+- [x] 10.3 Keep the hand-picked agent in the extension's dialog (`content.ts`), through a pure helper of `logic.ts`; verify 10.2 passes
+- [x] 10.4 Say in the doc comments of `ExtLaunchRequest.worktree` (`shared/types.ts`) and `launchTask` (`server/src/tasks.ts`) that Claude Code makes its worktree with `--worktree` and that the hub prepares Antigravity's
+- [x] 10.5 Commit the group with `/ka:commit`
+
+## 11. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
 
-- [x] 10.1 Run `pnpm --filter server test` and `pnpm --filter server typecheck`, and verify both pass
-- [x] 10.2 Run `pnpm --filter web typecheck`, and verify it passes
-- [x] 10.3 Run `pnpm --filter browser-extension test` and `pnpm --filter browser-extension typecheck`, and verify both pass
-- [x] 10.4 Run `scripts/test-kit-update.sh && scripts/test-window-title.sh && scripts/test-spaces.sh && scripts/test-statusline.sh && scripts/test-native-host.sh && scripts/test-agent.sh`, and verify it passes
-- [x] 10.5 Run `ka pr-check --before-review`, and fix every failure it reports
+- [ ] 11.1 Run `pnpm --filter server test` and `pnpm --filter server typecheck`, and verify both pass
+- [ ] 11.2 Run `pnpm --filter web typecheck`, and verify it passes
+- [ ] 11.3 Run `pnpm --filter browser-extension test` and `pnpm --filter browser-extension typecheck`, and verify both pass
+- [ ] 11.4 Run `scripts/test-kit-update.sh && scripts/test-window-title.sh && scripts/test-spaces.sh && scripts/test-statusline.sh && scripts/test-native-host.sh && scripts/test-agent.sh`, and verify it passes
+- [ ] 11.5 Run `ka pr-check --before-review`, and fix every failure it reports
 
-## 11. Update the documentation and the changelog
+## 12. Update the documentation and the changelog
 <!-- ka-step: 5 -->
 
-- [x] 11.1 Run `/ka:update-docs`: the server standards say a launch's agent is resolved by `launchAgent` and that a stored launch keeps its agent (a missing one is Claude Code's); the web standards name `AgentPicker` and the `launchAgents` memory as the pattern for a launch dialog; the browser-extension standards say the extension learns what the hub launches from `ExtHostTargets.agent`; verify `ka docs-check` passes
-- [x] 11.2 Add a changelog entry with `/ka:changelog` (es-ES): Antigravity can be launched from every launch dialog, the task board, the extension, the automations and the scheduled messages, with its prompt, its permission mode and its worktree, and each machine's «Comando al abrir» decides its default agent
-- [x] 11.3 Commit the group with `/ka:commit`
+- [x] 12.1 Run `/ka:update-docs`: the server standards say a launch's agent is resolved by `launchAgent` and that a stored launch keeps its agent (a missing one is Claude Code's); the web standards name `AgentPicker` and the `launchAgents` memory as the pattern for a launch dialog; the browser-extension standards say the extension learns what the hub launches from `ExtHostTargets.agent`; verify `ka docs-check` passes
+- [x] 12.2 Add a changelog entry with `/ka:changelog` (es-ES): Antigravity can be launched from every launch dialog, the task board, the extension, the automations and the scheduled messages, with its prompt, its permission mode and its worktree, and each machine's «Comando al abrir» decides its default agent
+- [x] 12.3 Commit the group with `/ka:commit`
 
-## 12. Review loop
+## 13. Review loop
 <!-- ka-step: 6 -->
 
-- [x] 12.1 Run `/opsx:verify` and fix what it reports through the artifacts
-- [ ] 12.2 Run `/ka:adversarial-review agy-launch-everywhere`: it applies because the change has a spec delta. Record its round with `ka review-rounds record <file> --source pre-pr`, triage its suggestions, ask its questions, and fix its blockers through the artifacts
-- [ ] 12.3 Open the pull request with `/ka:commit --pr`
-- [ ] 12.4 Run `/ka:review-pr` in rounds as the bounded review loop says; tick this task only once `ka review-rounds gate` passes and the suggestions routed to `follow-up` have been offered
+- [x] 13.1 Run `/opsx:verify` and fix what it reports through the artifacts
+- [ ] 13.2 Run `/ka:adversarial-review agy-launch-everywhere`: it applies because the change has a spec delta. Record its round with `ka review-rounds record <file> --source pre-pr`, triage its suggestions, ask its questions, and fix its blockers through the artifacts
+- [ ] 13.3 Open the pull request with `/ka:commit --pr`
+- [ ] 13.4 Run `/ka:review-pr` in rounds as the bounded review loop says; tick this task only once `ka review-rounds gate` passes and the suggestions routed to `follow-up` have been offered
 
-## 13. Update the feature catalogue
+## 14. Update the feature catalogue
 <!-- ka-step: 7 -->
 
-- [ ] 13.1 Run `/ka:update-features agy-launch-everywhere` for the capabilities it adds and modifies
-- [ ] 13.2 Run `ka features-check --strict`, and verify it exits 0
-- [ ] 13.3 Run the test command of each layer the change touches, and commit with `/ka:commit` once they pass
+- [ ] 14.1 Run `/ka:update-features agy-launch-everywhere` for the capabilities it adds and modifies
+- [ ] 14.2 Run `ka features-check --strict`, and verify it exits 0
+- [ ] 14.3 Run the test command of each layer the change touches, and commit with `/ka:commit` once they pass
 
-## 14. Green E2E pipeline run
+## 15. Green E2E pipeline run
 <!-- ka-step: 8 -->
 
-- [ ] 14.1 The project has no E2E suite; this step does not apply
+- [ ] 15.1 The project has no E2E suite; this step does not apply
 
-## 15. Human review
+## 16. Human review
 <!-- ka-step: 9 -->
 
-- [ ] 15.1 Run the before-human-review action `Deploy the branch on the hub` (`ka scope` says whether it applies)
-- [ ] 15.2 Ask the owner with `AskUserQuestion` who reviews the pull request, naming any before-human-review action that failed, and record the answer here
+- [ ] 16.1 Run the before-human-review action `Deploy the branch on the hub` (`ka scope` says whether it applies)
+- [ ] 16.2 Ask the owner with `AskUserQuestion` who reviews the pull request, naming any before-human-review action that failed, and record the answer here
 
-## 16. features-check before the archive
+## 17. features-check before the archive
 <!-- ka-step: 10 -->
 
-- [ ] 16.1 Run `ka features-check --strict` as the last task before `/opsx:archive`, and verify it exits 0
+- [ ] 17.1 Run `ka features-check --strict` as the last task before `/opsx:archive`, and verify it exits 0
 
 ## Workflow follow-up
 

@@ -192,10 +192,12 @@ export async function targetFolder(host: HostMonitor, machine: MachineFolders, t
  * Launches a task: a new window running claude with the prompt, in an open space or in
  * the space of an added folder. A folder without a space gets one, and the task goes in
  * its first window; with one open, in a new window there, in the folder. An open space
- * with a folder gets a new window in that folder. With `worktree`,
- * claude starts in a new git worktree of that name, and the prompt may be left out: the
- * worktree is prepared on the machine first, from origin/<base> when `base` is given (see
- * worktree-base.ts), and nothing opens if that fails. With `opts.item`, a task on a work item
+ * with a folder gets a new window in that folder. With `worktree`, the agent starts in a
+ * new git worktree of that name, and the prompt may be left out. Claude Code makes its own
+ * with `--worktree`; the hub prepares Antigravity's, directly or through the repository's
+ * WorktreeCreate hook typed in the window. When the hub prepares it, it does so on the
+ * machine first, from origin/<base> when `base` is given (see worktree-base.ts), and
+ * nothing opens if that fails. With `opts.item`, a task on a work item
  * (a Trello card, a GitHub issue), the agent is first asked to rename its window after it (see
  * renameInstruction); without one, a named window is marked as a generated title (@name_auto),
  * which the kit replaces with a summary of the first prompt.

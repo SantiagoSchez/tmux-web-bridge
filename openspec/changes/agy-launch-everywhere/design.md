@@ -103,6 +103,7 @@ Alternatives considered: running the hook over SSH before opening the window (re
 - [A hook with no `command` (an empty `WorktreeCreate` list, an `http` hook)] → The text match counts it as a hook, so the hub leaves the worktree to it; for Antigravity the launch fails with its message instead of running a hook it cannot. Claude Code keeps its own handling.
 - [The hook line is POSIX shell (`d=$(…)`)] → A window whose shell is `fish` cannot run it; bash and zsh can. The panel's other typed lines already assume a POSIX-like shell.
 - [`agy` asks whether to trust each new folder, a new worktree included] → Its prompt waits until the owner answers in the window; the hub cannot answer for them.
+- [A repository's committed `.claude/settings.json`, or a plugin it enables, runs its `WorktreeCreate` hook in Antigravity's window before agy asks whether to trust the folder; Claude Code runs it only in a trusted folder] → Accepted by the owner: the folders of Ajustes › Carpetas are the ones they added, and `agy --mode auto` already runs what the repository asks of it.
 - [Several `WorktreeCreate` hooks] → The hub runs the first in a fixed order, documented in D4; Claude Code's own order is not documented.
 - [Rollback to an older hub] → It ignores `agent` in the stored files and launches Claude Code for tasks, automations and messages saved with Antigravity; nothing is lost and a new upgrade launches them with `agy` again.
 - [The extension against an older hub] → Covered by D6: Antigravity is not offered there.
