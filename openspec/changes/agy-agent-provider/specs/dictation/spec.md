@@ -30,7 +30,7 @@ Before emptying an agent's input box, the hub SHALL read it from the screen. Whe
 
 ### Requirement: The dictation is sent when it ends
 
-Ajustes › Dictado SHALL have a setting «Enviar al terminar», kept by the hub and off until the owner turns it on. When it is on, the dictation ends without being discarded, something was understood and, at that moment, the pane runs an agent (Claude Code or Antigravity), is not in tmux's copy mode, and the kit marks it waiting (🤖) or finished (✅), the hub SHALL press Enter right after the dictation's last text (the cleaned text, or the last phrase typed). Otherwise no Enter SHALL be pressed, and each phrase SHALL stay followed by a space.
+Ajustes › Dictado SHALL have a setting «Enviar al terminar», kept by the hub and off by default. When it is on, the dictation ends without being discarded, something was understood and, at that moment, the pane runs an agent (Claude Code or Antigravity) that the kit marks waiting (🤖) or finished (✅), out of tmux's copy mode, the hub SHALL press Enter right after the dictation's last text (cleaned, or the last phrase). Otherwise no Enter SHALL be pressed; each phrase stays followed by a space.
 
 #### Scenario: Sent with Enter
 
