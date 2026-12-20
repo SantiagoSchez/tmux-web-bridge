@@ -101,6 +101,32 @@ test("the mascot's frame moves with the clock at its pose's tempo, a quarter of 
     }
 });
 
+test("an agent key says when its frame changes next: the next multiple of the pose's frame after now", () => {
+  // busy: 160 ms a frame; attention: 120; question: 180; sleeping Clawd: 1000.
+  const at = (state: MascotState, now: number) => agentView(keyIn(state), {}, now).nextFrameAt;
+  assert.equal(at('busy', 0), 160);
+  assert.equal(at('busy', 159), 160);
+  assert.equal(at('busy', 170), 320);
+  assert.equal(at('attention', 50), 120);
+  assert.equal(at('question', 400), 540);
+  assert.equal(at('idle', 1_000), 2_000);
+});
+
+test('the moment a key says its frame changes is the moment the mascot moves to another frame', () => {
+  for (const state of MASCOT_STATES)
+    for (const now of [0, 1, 99, 120, 333, 1_234]) {
+      const view = keyIn(state);
+      const next = agentView(view, {}, now).nextFrameAt!;
+      assert.ok(next > now, `${state} at ${now}: ${next}`);
+      assert.notEqual(agentView(view, {}, next - 1).mascot?.frame, agentView(view, {}, next).mascot?.frame, `${state} at ${now}`);
+    }
+});
+
+test('a key with no mascot has no frame to change', () => {
+  assert.equal(tasksView(ok()).nextFrameAt, undefined);
+  assert.equal(agentView({ kind: 'connecting' } as PollView, {}, 0).nextFrameAt, undefined);
+});
+
 test('a calling key passes its four frames in about half a second, a sleeping one in about four', () => {
   /** The first millisecond at which the key shows its last frame. */
   const lastFrameAt = (view: PollView): number => {

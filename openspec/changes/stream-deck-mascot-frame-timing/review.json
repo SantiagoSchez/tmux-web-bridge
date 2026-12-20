@@ -1,0 +1,28 @@
+{
+  "version": 1,
+  "pr": null,
+  "budget": {
+    "maxRounds": 3,
+    "extensions": [],
+    "resets": []
+  },
+  "rounds": [],
+  "findings": [],
+  "escapes": [
+    {
+      "id": "E01",
+      "source": "manual",
+      "finding": null,
+      "path": "stream-deck-plugin/src/actions/status-action.ts",
+      "line": 62,
+      "commitLine": 62,
+      "commit": "40398f1a0db8f45bea6eeaffe97304b1ea5007c7",
+      "pr": 194,
+      "reason": "animated keys redrawn on a fixed 120 ms interval, not at each frame boundary of their pose, so frames last 120 or 240 ms unevenly",
+      "round": null,
+      "category": null,
+      "at": "2026-12-20T19:03:50.754Z"
+    }
+  ],
+  "outcome": null
+}

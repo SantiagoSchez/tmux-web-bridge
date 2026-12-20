@@ -19,6 +19,9 @@ export function text(s: Settings, key: string): string | undefined {
   return typeof v === 'string' && v !== '' ? v : undefined;
 }
 
+/** How long after a frame is due its key is drawn, so that the clock is surely in the new frame. */
+const FRAME_MARGIN_MS = 5;
+
 // What every action of the plugin does the same way: it counts its keys on screen for the
 // poller, keeps each key's settings and whether the app shows the owner's title on it, draws each
 // key from the hub's status, and answers the pickers of its property inspector.
@@ -34,11 +37,10 @@ export abstract class StatusAction extends SingletonAction {
   private readonly keys = new Map<string, Key>();
   /** The image each key shows, so a key is drawn again only when it changes. */
   private readonly drawn = new Map<string, string>();
-  /** The animation's timer, running while a key of the action is on screen. */
+  /** When the image each animated key shows changes next (its view's `nextFrameAt`). */
+  private readonly nextFrameAt = new Map<string, number>();
+  /** The animation's timer: one for the action, set to the earliest of those moments while a key is on screen. */
   private ticker: NodeJS.Timeout | null = null;
-
-  /** Set by an animated action: its keys are redrawn this often (ms) while one is on screen. */
-  protected readonly animate: number | undefined = undefined;
 
   constructor(protected readonly hub: Hub) {
     super();
@@ -59,7 +61,6 @@ export abstract class StatusAction extends SingletonAction {
     if (!ev.action.isKey()) return;
     this.keys.set(ev.action.id, ev.action);
     this.draw(ev.action);
-    if (this.animate && !this.ticker) this.ticker = setInterval(() => this.drawAll(), this.animate);
   }
 
   override onWillDisappear(ev: WillDisappearEvent): void {
@@ -67,10 +68,8 @@ export abstract class StatusAction extends SingletonAction {
     this.settings.delete(ev.action.id);
     this.keys.delete(ev.action.id);
     this.drawn.delete(ev.action.id);
-    if (this.ticker && this.keys.size === 0) {
-      clearInterval(this.ticker);
-      this.ticker = null;
-    }
+    this.nextFrameAt.delete(ev.action.id);
+    this.schedule();
   }
 
   override onDidReceiveSettings(ev: DidReceiveSettingsEvent): void {
@@ -114,14 +113,38 @@ export abstract class StatusAction extends SingletonAction {
   }
 
   private drawAll(): void {
-    for (const key of this.keys.values()) this.draw(key);
+    for (const key of this.keys.values()) this.render(key);
+    this.schedule();
   }
 
   /** Draws the key again from its view, unless its image did not change. */
   protected draw(action: Key): void {
-    const image = keyImage(this.view(this.settingsOf(action), this.titled.has(action.id), action.id));
+    this.render(action);
+    this.schedule();
+  }
+
+  private render(action: Key): void {
+    const view = this.view(this.settingsOf(action), this.titled.has(action.id), action.id);
+    if (view.nextFrameAt === undefined) this.nextFrameAt.delete(action.id);
+    else this.nextFrameAt.set(action.id, view.nextFrameAt);
+    const image = keyImage(view);
     if (this.drawn.get(action.id) === image) return;
     this.drawn.set(action.id, image);
     void action.setImage(image);
+  }
+
+  /**
+   * Sets the one timer to draw the keys when the first of their frames changes, or leaves none when
+   * no key on screen moves. Run after every draw, since what a key shows decides its next frame.
+   */
+  private schedule(): void {
+    if (this.ticker) clearTimeout(this.ticker);
+    this.ticker = null;
+    if (this.nextFrameAt.size === 0) return;
+    const next = Math.min(...this.nextFrameAt.values());
+    this.ticker = setTimeout(() => {
+      this.ticker = null;
+      this.drawAll();
+    }, Math.max(next - Date.now(), 0) + FRAME_MARGIN_MS);
   }
 }
