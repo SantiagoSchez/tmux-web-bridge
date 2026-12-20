@@ -1,4 +1,4 @@
-import type { HubStatus } from '../../shared/types.js';
+import type { HubStatus, StatusMachine, StatusPane } from '../../shared/types.js';
 
 // What the keys know of the hub, from the answers of GET /api/status. Pure: the poller
 // (poller.ts) feeds it its events and re-renders the keys when the view changes.
@@ -6,11 +6,15 @@ import type { HubStatus } from '../../shared/types.js';
 /** Without a good answer for this long, the keys say the hub cannot be reached. */
 export const OFFLINE_AFTER_MS = 5_000;
 
+/** A pane as the plugin takes it: a hub older than the plugin does not name its agent. */
+export type PluginPane = Omit<StatusPane, 'agent'> & { agent?: StatusPane['agent'] };
+export type PluginMachine = Omit<StatusMachine, 'panes'> & { panes: PluginPane[] };
+
 /**
  * A status answer as the plugin takes it: a hub older than the plugin leaves out fields it added
- * (`accounts`, and each machine's `load`, which is optional already).
+ * (`accounts`, each pane's `agent`, and each machine's `load`, which is optional already).
  */
-export type PluginStatus = Omit<HubStatus, 'accounts'> & { accounts?: HubStatus['accounts'] };
+export type PluginStatus = Omit<HubStatus, 'accounts' | 'machines'> & { accounts?: HubStatus['accounts']; machines: PluginMachine[] };
 
 export type PollView =
   | { kind: 'unset' } // no address or no token

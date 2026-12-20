@@ -1,11 +1,12 @@
 // What the panel tells about a window or a space when the mouse rests on it: every detail
 // the list cuts with «…», whole. Plain data, so the panel only lays it out.
 
+import { agentById, type AgentId } from './agents.js';
 import { changeFacts } from './change-progress.js';
 import { homePath } from './folders.js';
 import type { PaneState, SessionInfo, WindowInfo } from './types.js';
 
-/** The name of each agent/tmux state, as the panel writes it (Claude Code is the only agent so far). */
+/** The name of each agent/tmux state, as the panel writes it, with Claude's name for the idle one: see `stateLabel` for a state whose agent is known. */
 export const STATE_LABEL: Record<PaneState, string> = {
   question: 'Pregunta',
   attention: 'Necesita atención',
@@ -15,8 +16,28 @@ export const STATE_LABEL: Record<PaneState, string> = {
   ssh: 'SSH',
 };
 
+/**
+ * The name of a state as the panel writes it for an agent: the idle state is the agent's own name, since
+ * it only says who waits; an agent the panel does not know, or none, reads as Claude does.
+ */
+export function stateLabel(state: PaneState, agent?: string | null): string {
+  return state === 'idle' && agent ? (agentById(agent)?.shortName ?? STATE_LABEL.idle) : STATE_LABEL[state];
+}
+
 /** How urgent each state is, higher first (🙋 > 💬 > ✅ > 🔨): the order of the pending list, the palette and the status route. */
 export const PRIO: Record<PaneState, number> = { question: 60, attention: 50, done: 40, busy: 30, idle: 20, ssh: 10 };
+
+/** The most urgent of some states, the first of them on a tie; null when none has a state. */
+export function mostUrgent(states: readonly (PaneState | null)[]): PaneState | null {
+  let top: PaneState | null = null;
+  for (const s of states) if (s && (!top || PRIO[s] > PRIO[top])) top = s;
+  return top;
+}
+
+/** A space's state, as the panel draws it: its most urgent window's, null when none has one. */
+export function spaceState(session: Pick<SessionInfo, 'windows'>): PaneState | null {
+  return mostUrgent(session.windows.map((w) => w.state));
+}
 
 export interface PaneDetails {
   index: number;
@@ -40,7 +61,7 @@ export interface WindowDetails {
   /** The machine, when the panel shows several. */
   host?: string;
   /** Its most urgent state and since when the pane in that state has had it (epoch ms), when known. */
-  state?: { icon: string; label: string; since?: number };
+  state?: { state: PaneState; /** The agent whose mascot draws it, as the window carries it. */ agent?: AgentId; icon: string; label: string; since?: number };
   panes: PaneDetails[];
 }
 
@@ -54,7 +75,7 @@ export function windowDetails(window: WindowInfo, opts: { home: string; hostName
   if (opts.hostName) out.host = opts.hostName;
   if (window.state) {
     const since = window.panes.find((p) => p.state === window.state)?.since;
-    out.state = { icon: window.icon, label: STATE_LABEL[window.state], ...(since ? { since } : {}) };
+    out.state = { state: window.state, ...(window.agent ? { agent: window.agent } : {}), icon: window.icon, label: stateLabel(window.state, window.agent), ...(since ? { since } : {}) };
   }
   for (const p of window.panes) {
     const d: PaneDetails = { index: p.index, active: several && p.active, marked: p.id === opts.mark, command: p.command };

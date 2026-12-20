@@ -1,14 +1,18 @@
-// Reads a pane captured with `tmux capture-pane -p -e` (fixtures/claude-code/*.ansi) the way the panel
-// reads xterm's cells, or the way the hub reads `capture-pane -p`.
+// Reads a pane captured with `tmux capture-pane -p -e` (fixtures/claude-code/*.ansi, and fixtures/agy/*.ansi
+// for Antigravity) the way the panel reads xterm's cells, or the way the hub reads `capture-pane -p`.
 
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-const capture = (name: string) => readFileSync(join(import.meta.dirname, 'claude-code', `${name}.ansi`), 'utf8');
+/** The folder of the captures of an agent. */
+type Agent = 'claude-code' | 'agy';
+
+/** A capture as `capture-pane -p -e` wrote it, escapes included. */
+export const capture = (name: string, agent: Agent = 'claude-code') => readFileSync(join(import.meta.dirname, agent, `${name}.ansi`), 'utf8');
 
 /** The rows of a captured pane, as the panel reads them: the cells written faint (a placeholder) blank. */
-export function screen(name: string): string[] {
-  const ansi = capture(name);
+export function screen(name: string, agent: Agent = 'claude-code'): string[] {
+  const ansi = capture(name, agent);
   const rows: string[] = [];
   let row = '';
   let faint = false;
@@ -37,8 +41,8 @@ export function screen(name: string): string[] {
 }
 
 /** The rows of a captured pane as the hub reads them with `capture-pane -p`: plain text, faint cells kept. */
-export function plainScreen(name: string): string[] {
-  return capture(name)
+export function plainScreen(name: string, agent: Agent = 'claude-code'): string[] {
+  return capture(name, agent)
     .replace(/\x1b\[[0-9;:]*[A-Za-z]/g, '')
     .split('\n');
 }

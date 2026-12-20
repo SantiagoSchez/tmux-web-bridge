@@ -25,11 +25,9 @@ test('the keyword matches in any letter case', () => {
   ]);
 });
 
-test('finds image placeholders as a whole', () => {
-  assert.deepEqual(hits('mira esto [Image #1] y [Image #12]'), [
-    ['[Image #1]', 'image', 1],
-    ['[Image #12]', 'image', 12],
-  ]);
+test("an image placeholder is no reference: the agent's provider finds it (imageRefs), not the references of a project", () => {
+  assert.deepEqual(hits('mira esto [Image #1] y [Image #12]'), []);
+  assert.deepEqual(hits('▸ 📎 2 image(s) (4 KB)'), []);
 });
 
 test('a reference in brackets or after punctuation is still found', () => {
@@ -78,9 +76,8 @@ test('builds the page of each reference on GitHub and Bitbucket', () => {
   assert.equal(refUrl('pipeline', 1987, bb), 'https://bitbucket.org/workspace/repo/pipelines/results/1987');
 });
 
-test('a pipeline on GitHub, a Trello card or an image have no repository page', () => {
+test('a pipeline on GitHub or a Trello card has no repository page', () => {
   const gh = { host: 'github', path: 'owner/repo' } as const;
   assert.equal(refUrl('pipeline', 1987, gh), undefined);
   assert.equal(refUrl('trello', 470, gh), undefined);
-  assert.equal(refUrl('image', 1, gh), undefined);
 });

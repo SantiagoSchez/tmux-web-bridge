@@ -1,16 +1,17 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { markedAgentOf } from '../../shared/agents.js';
 import type { PaneInfo, PaneState, SessionInfo, WindowInfo } from '../../shared/types.js';
 import { AGENT_KIT, FIELDS, globalOptionWrites, parse, rollUpStates } from './host.js';
 
 const ICONS: Record<PaneState, string> = { question: '🙋', attention: '💬', done: '✅', busy: '🔨', idle: '🤖', ssh: '📡' };
 
-function pane(state: PaneState | null): PaneInfo {
-  return { id: '%1', index: 0, active: true, command: 'claude', agent: 'claude', path: '/', title: '', icon: state ? ICONS[state] : '', state, width: 80, height: 24, left: 0, top: 0, dead: false, inMode: false };
+function pane(state: PaneState | null, agents: Pick<PaneInfo, 'agent' | 'agentMark'> = { agent: 'claude' }): PaneInfo {
+  return { id: '%1', index: 0, active: true, command: 'claude', path: '/', title: '', icon: state ? ICONS[state] : '', state, width: 80, height: 24, left: 0, top: 0, dead: false, inMode: false, ...agents };
 }
 
-function win(states: (PaneState | null)[], stale: PaneState | null = null): WindowInfo {
-  return { id: '@1', index: 0, name: 'w', active: true, icon: stale ? ICONS[stale] : '', state: stale, pinned: false, autoName: false, bell: false, activity: false, zoomed: false, panes: states.map(pane) };
+function win(states: (PaneState | null | PaneInfo)[], stale: PaneState | null = null): WindowInfo {
+  return { id: '@1', index: 0, name: 'w', active: true, icon: stale ? ICONS[stale] : '', state: stale, pinned: false, autoName: false, bell: false, activity: false, zoomed: false, panes: states.map((s) => (s !== null && typeof s === 'object' ? s : pane(s))) };
 }
 
 function space(windows: WindowInfo[], stale = ''): SessionInfo {
@@ -36,6 +37,56 @@ test('a space with nothing going on has no icon', () => {
   rollUpStates([s]);
   assert.equal(s.icon, '');
   assert.equal(s.windows[0].state, null);
+});
+
+const agy = (state: PaneState | null): PaneInfo => pane(state, { agent: 'agy', agentMark: 'agy' });
+
+test("a window carries the agent of its most urgent pane, and the first in tmux's order on a tie", () => {
+  const s = space([win([pane('idle'), agy('question')]), win([agy('busy'), pane('busy')]), win([pane('done'), agy('done')])]);
+  rollUpStates([s]);
+  assert.deepEqual(
+    s.windows.map((w) => [w.state, w.agent]),
+    [
+      ['question', 'agy'],
+      ['busy', 'agy'],
+      ['done', 'claude'],
+    ],
+  );
+});
+
+test("the agent of a state is the kit's mark, else the pane's process, else Claude Code, the only one whose hooks ran before the mark", () => {
+  const marked = pane('busy', { agent: null, agentMark: 'agy' });
+  const running = pane('busy', { agent: 'agy' });
+  const unknown = pane('done', { agent: null });
+  const s = space([win([marked]), win([running]), win([unknown])]);
+  rollUpStates([s]);
+  assert.deepEqual(
+    s.windows.map((w) => w.agent),
+    ['agy', 'agy', 'claude'],
+  );
+});
+
+test('a window with no state has no agent, nor has one that shows ssh, which keeps its emoji', () => {
+  const s = space([win([null, null]), win([pane('ssh', { agent: null })])]);
+  s.windows[0].agent = 'agy';
+  rollUpStates([s]);
+  assert.deepEqual(
+    s.windows.map((w) => [w.state, w.agent]),
+    [
+      [null, undefined],
+      ['ssh', undefined],
+    ],
+  );
+  assert.equal(s.agent, undefined);
+});
+
+test("a space carries the agent of its most urgent window, the first one on a tie", () => {
+  const busyAgy = space([win([pane('busy')]), win([agy('busy')]), win([agy('idle')])]);
+  const asking = space([win([pane('busy')]), win([agy('question')])]);
+  const quiet = space([win([null])]);
+  quiet.agent = 'agy';
+  rollUpStates([busyAgy, asking, quiet]);
+  assert.deepEqual([busyAgy.agent, asking.agent, quiet.agent], ['claude', 'agy', undefined]);
 });
 
 /** One line of the poll's list-panes, with these fields set and the rest empty. */
@@ -117,6 +168,39 @@ test("a pane's agent is the one its process is, and the kit's mark is kept apart
       ['%4', 'zsh', null, undefined],
     ],
   );
+});
+
+test("an agy mark is trusted as Claude Code's is: a pane whose command is a shell keeps its state, conversation, folder and the agent's buttons", () => {
+  const { sessions } = parse(
+    [
+      row({ window_id: '@1', pane_id: '%1', pane_current_command: 'agy', '@pane_icon': '🔨', '@agent': 'agy', '@agent_session': 'abc-123', '@agent_cwd': '/home/dev/shop' }),
+      // sh -c 'agy; true': tmux reports sh, and the kit's mark is what says agy runs.
+      row({ window_id: '@2', window_index: '1', pane_id: '%2', pane_current_command: 'sh', pane_current_path: '/home/dev', '@pane_icon': '🙋', '@agent': 'agy', '@agent_session': 'abc-123', '@agent_cwd': '/home/dev/shop' }),
+      row({ window_id: '@3', window_index: '2', pane_id: '%3', pane_current_command: 'zsh', '@pane_icon': '🔨', '@agent': 'claude' }),
+      // The kit clears the mark and the state when agy exits: a shell with neither shows none.
+      row({ window_id: '@4', window_index: '3', pane_id: '%4', pane_current_command: 'zsh', pane_current_path: '/home/dev/other' }),
+    ].join('\n'),
+  );
+  const panes = sessions[0].windows.map((w) => w.panes[0]);
+  assert.deepEqual(
+    panes.map((p) => [p.id, p.state, p.agentMark, p.agentSession, p.path, markedAgentOf(p)?.id ?? null]),
+    [
+      ['%1', 'busy', 'agy', 'abc-123', '/home/dev/shop', 'agy'],
+      ['%2', 'question', 'agy', 'abc-123', '/home/dev/shop', 'agy'],
+      ['%3', 'busy', 'claude', undefined, '', 'claude'],
+      ['%4', null, undefined, undefined, '/home/dev/other', null],
+    ],
+  );
+  assert.deepEqual(
+    sessions[0].windows.map((w) => [w.state, w.agent]),
+    [
+      ['busy', 'agy'],
+      ['question', 'agy'],
+      ['busy', 'claude'],
+      [null, undefined],
+    ],
+  );
+  assert.equal(sessions[0].icon, '🙋');
 });
 
 test("🤖 is an agent waiting, idle, also under the window state a previous kit names claude", () => {

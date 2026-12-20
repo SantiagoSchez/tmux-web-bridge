@@ -190,7 +190,17 @@ test('the notice names the message, its receiver and why it was not delivered', 
   );
   assert.match(noticeText(msg({ status: 'expired' })), /^\[twb\] Your message 42 to .* expired: the owner did not decide on it within 24 hours\.$/);
   assert.match(noticeText(msg({ status: 'expired', decidedAt: 5 })), /expired: the receiver was not free within 24 hours of its acceptance\.$/);
-  assert.match(noticeText(msg({ status: 'failed' })), /could not be delivered: the receiving pane closed or stopped running Claude Code\.$/);
+  assert.match(noticeText(msg({ status: 'failed' })), /could not be delivered: the receiving pane closed or stopped running an agent\.$/);
+});
+
+test("each end is named by its agent: Antigravity's by its own name, and a message stored without the agent names Claude Code", () => {
+  const agy = { ...A, agent: 'agy' as const };
+  const header = deliveredText(msg({ from: agy, by: 'owner' }), null).split('\n')[0];
+  assert.match(header, /^\[twb\] Message 42 from the Antigravity agent in window «checkout», space «shop», machine «Dev box» \(dev-box:%3\)/);
+  assert.match(deliveredText(msg({ from: { ...A, agent: 'claude' }, by: 'owner' }), null).split('\n')[0], /from the Claude Code agent in window/);
+  assert.match(deliveredText(msg({ by: 'owner' }), null).split('\n')[0], /from the Claude Code agent in window/);
+  assert.match(noticeText(msg({ to: { ...B, agent: 'agy' }, status: 'rejected' })), /to the Antigravity agent in window «server»/);
+  assert.doesNotMatch(noticeText(msg({ to: agy, status: 'failed' })), /Claude Code/);
 });
 
 test('the names in a header lose their control characters', () => {

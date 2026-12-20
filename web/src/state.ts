@@ -30,7 +30,7 @@ export function isSolo(session: SessionInfo): boolean {
 }
 
 export const ALERT_STATES: PaneState[] = ['question', 'attention', 'done'];
-export { STATE_LABEL } from '../../shared/window-details';
+export { STATE_LABEL, stateLabel } from '../../shared/window-details';
 
 export interface PaneRef {
   host: HostInfo;

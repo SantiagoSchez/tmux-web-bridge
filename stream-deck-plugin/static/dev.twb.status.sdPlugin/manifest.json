@@ -3,7 +3,7 @@
   "UUID": "dev.twb.status",
   "Name": "twb",
   "Author": "twb",
-  "Description": "El estado del hub de twb en las teclas: Claude esperando (con Clawd), tareas, límites, máquinas y atajos a carpetas.",
+  "Description": "El estado del hub de twb en las teclas: agente esperando (con la mascota de su agente), tareas, límites, máquinas y atajos a carpetas.",
   "Version": "0.0.0.0",
   "SDKVersion": 2,
   "CodePath": "bin/plugin.js",
@@ -19,10 +19,10 @@
   "Actions": [
     {
       "UUID": "dev.twb.status.claude",
-      "Name": "Claude esperando",
-      "Tooltip": "Clawd y los paneles de Claude que preguntan, piden atención o han terminado. Pulsa para abrir el más urgente; mantén pulsado para el siguiente.",
-      "Icon": "imgs/action-claude",
-      "PropertyInspectorPath": "ui/claude.html",
+      "Name": "Agente esperando",
+      "Tooltip": "La mascota del agente (Claude Code o Antigravity) de los paneles que preguntan, piden atención o han terminado. Pulsa para abrir el más urgente; mantén pulsado para el siguiente.",
+      "Icon": "imgs/action-agent",
+      "PropertyInspectorPath": "ui/agent.html",
       "Controllers": ["Keypad"],
       "States": [{ "Image": "imgs/key" }]
     },

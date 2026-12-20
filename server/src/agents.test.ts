@@ -44,3 +44,38 @@ test("a pane's marked agent is the running one, else the one the kit marks a pan
   // A machine on the previous kit publishes no agent mark.
   assert.equal(markedAgentOf(pane({ state: 'done' })), null);
 });
+
+test('Antigravity runs where tmux reports agy, and no shell or other program is taken for it', () => {
+  assert.equal(agentByProcess('agy')?.id, 'agy');
+  assert.equal(agentByProcess('agy')?.name, 'Antigravity');
+  assert.equal(agentByProcess('zsh'), null);
+  assert.equal(agentByProcess('agyx'), null);
+  assert.equal(agentByProcess('2.1.301')?.id, 'claude');
+});
+
+test('an agy pane is Antigravity whether tmux reports its process or the kit marks it', () => {
+  assert.equal(agentOf(pane({ agent: 'agy', state: 'busy' }))?.id, 'agy');
+  // The kit's mark on a shell, after agy exited: no agent runs there.
+  assert.equal(agentOf(pane({ agentMark: 'agy', state: 'done' })), null);
+  assert.equal(markedAgentOf(pane({ agentMark: 'agy', state: 'done' }))?.id, 'agy');
+  assert.equal(markedAgentOf(pane({ agentMark: 'agy', state: 'ssh' })), null);
+  assert.equal(agentById('agy')?.id, 'agy');
+});
+
+test('agy is resumed in its folder with its conversation, or with the last one when the hub has none', () => {
+  const agy = agentById('agy')!;
+  assert.equal(agy.resume({ path: '/home/dev/shop', session: 'abc-123' }), 'cd /home/dev/shop && agy --conversation abc-123');
+  assert.equal(agy.resume({ path: '/home/dev/shop' }), 'cd /home/dev/shop && agy -c');
+  assert.equal(agy.resume({ path: '/home/dev/my shop' }), "cd '/home/dev/my shop' && agy -c");
+});
+
+test('a typed command starts Claude Code only: launching agy from the panel waits for its own change', () => {
+  assert.equal(agentByCommand('agy'), null);
+  assert.equal(agentByCommand('claude')?.id, 'claude');
+});
+
+test('typing agy into a shell is the command as it is, in the folder the hub prepared when there is one', () => {
+  const agy = agentById('agy')!;
+  assert.equal(agy.launch({ command: 'agy', skipPermissions: false }), 'agy');
+  assert.equal(agy.launch({ command: 'agy', skipPermissions: true, cd: '/home/dev/shop' }), "cd '/home/dev/shop' && agy");
+});

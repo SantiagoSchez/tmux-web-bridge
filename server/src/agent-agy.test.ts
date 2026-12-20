@@ -1,0 +1,137 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { agy, boxHoldsAttachment, boxIsEmpty, findInputBox } from '../../shared/agent-agy.js';
+import { claude } from '../../shared/agent-claude.js';
+import { capture, plainScreen } from './fixtures/screen.js';
+
+const RULE = /^─{10,}$/;
+
+/** What lies around the box found on a captured screen: the rows above its text and below it, and its height. */
+function around(name: string) {
+  const rows = plainScreen(name, 'agy');
+  const box = findInputBox(rows);
+  assert.ok(box, 'a box is found');
+  return { above: rows[box.top - 1].trimEnd(), first: rows[box.top], below: rows[box.top + box.height].trimEnd(), height: box.height };
+}
+
+test("the box is the > row between the last two rules, whatever it holds", () => {
+  for (const name of ['empty', 'typed', 'attached', 'two-attached', 'working', 'done']) {
+    const box = around(name);
+    assert.match(box.above, RULE, name);
+    assert.match(box.first, /^>(\s|$)/, name);
+    assert.match(box.below, RULE, name);
+    assert.equal(box.height, 1, name);
+  }
+});
+
+test('the > of a past prompt in the conversation is no box, nor the menu a permission or a question draws', () => {
+  for (const name of ['permission', 'question']) assert.equal(findInputBox(plainScreen(name, 'agy')), null, name);
+});
+
+test('no box: a shell, a > row with no closing rule, a > row between rules of different widths', () => {
+  assert.equal(findInputBox(['$ ls', 'a  b  c', '$ ']), null);
+  assert.equal(findInputBox(['─'.repeat(40), '> hola', 'status']), null);
+  assert.equal(findInputBox(['─'.repeat(60), '> hola', '─'.repeat(140)]), null);
+  assert.equal(findInputBox(['─'.repeat(40), 'hola', '─'.repeat(40)]), null);
+});
+
+test("a row of the narrow pane's past prompt between two rules of its own width is no box while a menu follows", () => {
+  const rule = '─'.repeat(40);
+  assert.equal(findInputBox([rule, '> run it', '● Ran', rule, 'Run this command?', '> 1. Yes', '  2. No']), null);
+});
+
+test('a box holding only the grey mode hint is empty', () => {
+  assert.equal(boxIsEmpty(capture('empty', 'agy')), true);
+});
+
+test('a box with typed text is not empty', () => {
+  assert.equal(boxIsEmpty(capture('typed', 'agy')), false);
+  assert.equal(boxIsEmpty(capture('two-attached', 'agy')), false);
+});
+
+test('text typed over the hint, in the default colour, makes the box not empty', () => {
+  const rule = `\x1b[90m${'─'.repeat(60)}\x1b[39m`;
+  assert.equal(boxIsEmpty([rule, '\x1b[94m>\x1b[39m \x1b[90mAuto mode\x1b[39mhello', rule].join('\n')), false);
+  assert.equal(boxIsEmpty([rule, '\x1b[94m>\x1b[39m \x1b[90mAuto mode\x1b[39m', rule].join('\n')), true);
+});
+
+test('a box with nothing typed but a pending attachment is not empty: a message would be sent with it', () => {
+  assert.equal(boxIsEmpty(capture('attached', 'agy')), false);
+});
+
+test('no box on the screen (a shell, a permission, a question) is never empty', () => {
+  assert.equal(boxIsEmpty('$ ls\na  b\n$ '), false);
+  assert.equal(boxIsEmpty(capture('permission', 'agy')), false);
+  assert.equal(boxIsEmpty(capture('question', 'agy')), false);
+});
+
+test('a line "media attached" right above the top rule is an attachment the box holds, read with or without colours', () => {
+  for (const name of ['attached', 'two-attached']) {
+    assert.equal(boxHoldsAttachment(capture(name, 'agy')), true, name);
+    assert.equal(boxHoldsAttachment(plainScreen(name, 'agy').join('\n')), true, `${name} plain`);
+  }
+});
+
+test('an image sent earlier, shown as "image(s)" in the conversation, is no attachment of the box', () => {
+  for (const name of ['working', 'done', 'empty', 'typed']) assert.equal(boxHoldsAttachment(capture(name, 'agy')), false, name);
+});
+
+test('the words "media attached" written in the conversation are no attachment', () => {
+  const rule = '─'.repeat(40);
+  assert.equal(boxHoldsAttachment(['  1 media attached, says the doc', rule, '> hola', rule, 'status'].join('\n')), false);
+});
+
+test('without a box on the screen, a pending attachment anywhere on it counts: the box is never emptied over it', () => {
+  assert.equal(boxHoldsAttachment('  ▸ 📎 1 media attached (file, 69 B, image/png)  (ctrl+o to expand)\n$ '), true);
+  assert.equal(boxHoldsAttachment('$ ls\n$ '), false);
+});
+
+test("a permission's menu gives its four options, with the question above them", () => {
+  const prompt = agy.parseChoices(plainScreen('permission', 'agy').join('\n'));
+  assert.equal(prompt?.question, 'Run this command?');
+  assert.deepEqual(
+    prompt?.choices.map((c) => [c.key, c.selected]),
+    [['1', true], ['2', false], ['3', false], ['4', false]],
+  );
+  assert.equal(prompt?.choices[0].label, 'Yes, run command');
+  assert.equal(prompt?.choices[3].label, 'No, cancel');
+});
+
+test('a question gives its options without the write-in row, which a number cannot answer', () => {
+  const prompt = agy.parseChoices(plainScreen('question', 'agy').join('\n'));
+  assert.equal(prompt?.question, 'Question 1/1: Do you prefer red or blue?');
+  assert.deepEqual(prompt?.choices.map((c) => c.label), ['Red', 'Blue']);
+});
+
+test('a screen with only the input box has no menu', () => {
+  assert.equal(agy.parseChoices(plainScreen('typed', 'agy').join('\n')), null);
+  assert.equal(agy.parseChoices(plainScreen('empty', 'agy').join('\n')), null);
+});
+
+test('a line of images sent is found with its count and size, the range covering "📎 N image(s) (T)"', () => {
+  const line = '  ▸ 📎 2 image(s) (4 KB)  (ctrl+o to expand)';
+  const refs = agy.imageRefs(line);
+  assert.deepEqual(refs.map((r) => r.query), [{ count: 2, size: '4 KB' }]);
+  assert.equal(line.slice(refs[0].start, refs[0].end), '📎 2 image(s) (4 KB)');
+});
+
+test('sizes in bytes, KB and MB are read whole', () => {
+  const sizes = ['75 B', '600 B', '1 KB', '1.3 MB'].map((s) => agy.imageRefs(`▸ 📎 1 image(s) (${s})`)[0]?.query);
+  assert.deepEqual(sizes, [{ count: 1, size: '75 B' }, { count: 1, size: '600 B' }, { count: 1, size: '1 KB' }, { count: 1, size: '1.3 MB' }]);
+});
+
+test("what is not a sent image of agy gives none: a pending attachment, Claude Code's placeholder, a count with no size", () => {
+  for (const line of ['  ▸ 📎 1 media attached (file, 69 B, image/png)  (ctrl+o to expand)', 'mira esto [Image #1]', '📎 2 image(s)', '2 image(s) (4 KB)', '📎 x image(s) (4 KB)'])
+    assert.deepEqual(agy.imageRefs(line), [], line);
+});
+
+test("Claude Code's placeholders are not images of agy and agy's are not Claude Code's", () => {
+  assert.deepEqual(claude.imageRefs('▸ 📎 2 image(s) (4 KB)'), []);
+  assert.deepEqual(agy.imageRefs('[Image #1]'), []);
+});
+
+test('agy takes files and the agents messages, and empties its box with the keys Claude Code uses', () => {
+  assert.equal(agy.attach, true);
+  assert.equal(agy.messages, true);
+  assert.deepEqual(agy.clearKeys('hola', 80), claude.clearKeys('hola', 80));
+});

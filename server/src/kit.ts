@@ -293,8 +293,9 @@ const LOWER_REPO = REPO.toLowerCase();
 
 /**
  * Script that takes off a machine what the kit put there: its block in ~/.tmux.conf, its hooks
- * and status line in Claude Code's settings.json, the links of kits before 1.22, the twb extension's helper in each browser, its config
- * and the clone (the hub's key goes after: removeKeyScript). A file in shared dotfiles (a link,
+ * and status line in Claude Code's settings.json, its entry and status line in agy's hooks.json
+ * and settings.json (the rest of those files is the owner's), the links of kits before 1.22, the
+ * twb extension's helper in each browser, its config and the clone (the hub's key goes after: removeKeyScript). A file in shared dotfiles (a link,
  * or in a linked folder) stays as it is, and then so does the clone if that file still needs
  * it: the other machines that share it keep working. Every such thing is a LEFT= line.
  */
@@ -353,6 +354,35 @@ if [ -f "$s" ] && command -v jq >/dev/null 2>&1 && jq -e "$uses" "$s" >/dev/null
 elif [ -f "$s" ] && grep -q 'tmux-window-title' "$s"; then
   left "$s: sin jq no se pueden quitar los hooks del kit"
   keep="$s"
+fi
+
+# agy (Antigravity CLI): su entrada tmux-web-bridge de hooks.json y su statusLine (la de agy-statusline.sh), sin tocar
+# lo demás de esos ficheros, que son del dueño.
+ah="$HOME/.gemini/config/hooks.json"
+as="$HOME/.gemini/antigravity-cli/settings.json"
+if [ -f "$ah" ] && command -v jq >/dev/null 2>&1 && jq -e 'type == "object" and has("tmux-web-bridge")' "$ah" >/dev/null 2>&1; then
+  if shared "$ah"; then
+    left "$ah es compartido (dotfiles): se deja la entrada del kit"
+    keep="$ah"
+  else
+    t=$(mktemp)
+    jq 'del(.["tmux-web-bridge"])' "$ah" > "$t" && put "$ah" "$t" && echo "Quitada la entrada del kit de $ah (copia: $ah.bak.$stamp)"
+  fi
+elif [ -f "$ah" ] && grep -q 'agy-hook\.sh' "$ah"; then
+  left "$ah: sin jq no se pueden quitar los hooks del kit"
+  keep="$ah"
+fi
+if [ -f "$as" ] && command -v jq >/dev/null 2>&1 && jq -e '(.statusLine.command // "") | test("tmux-web-bridge|agy-statusline\\.sh")' "$as" >/dev/null 2>&1; then
+  if shared "$as"; then
+    left "$as es compartido (dotfiles): se deja la status line del kit"
+    keep="$as"
+  else
+    t=$(mktemp)
+    jq 'del(.statusLine)' "$as" > "$t" && put "$as" "$t" && echo "Quitada la status line del kit de $as (copia: $as.bak.$stamp)"
+  fi
+elif [ -f "$as" ] && grep -q 'agy-statusline\.sh' "$as"; then
+  left "$as: sin jq no se puede quitar la status line del kit"
+  keep="$as"
 fi
 
 # El ayudante de la extensión de twb, en cada navegador Chromium (install.sh --browser-extension).

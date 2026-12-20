@@ -4,7 +4,7 @@ import type { PaneInfo, PushPayload } from '../../shared/types.js';
 import type { Config } from './config.js';
 import { ConnectionRegistry } from './connections.js';
 import type { HostMonitor, PaneContext } from './host.js';
-import { Notifier } from './notifications.js';
+import { Notifier, respondToChoice } from './notifications.js';
 import type { PushService, QuietReason } from './push.js';
 import { plainScreen } from './fixtures/screen.js';
 
@@ -221,4 +221,47 @@ test("a question's push carries the answer buttons of the menu its agent draws; 
   assert.deepEqual(await buttons({ state: 'question' }), [['choice:1', 'choice:5']]);
   assert.deepEqual(await buttons({ state: 'question', agent: null, agentMark: 'claude' }), [['choice:1', 'choice:5']]);
   assert.deepEqual(await buttons({ state: 'question', agent: null }), [[]]);
+});
+
+/** The `[push]` of an agy pane in `state` that shows `screen`: its answer buttons and the menu they type into. */
+async function agyPush(screen: string, state: 'question' | 'attention') {
+  const { push, sent } = fakePush([MAC]);
+  const n = new Notifier({ fallbackDelayMs: 4000 } as Config, new Map([['mac', fakeHost({ state, agent: 'agy', agentMark: 'agy' }, screen)]]), push, new ConnectionRegistry());
+  await n.onScriptNotify({ host: 'mac', pane: '%1', state, title: '🙋 agy [twb]', message: '' });
+  return sent[0].payload;
+}
+
+test("an agy question's push offers its options as buttons, without the write-in row a number cannot answer", async () => {
+  const payload = await agyPush(plainScreen('question', 'agy').join('\n'), 'question');
+  assert.deepEqual(
+    payload.actions?.map((a) => [a.action, a.title]),
+    [['choice:1', '1. Red'], ['choice:2', '2. Blue']],
+  );
+  assert.equal(payload.respond?.pane, '%1');
+  assert.ok(payload.respond?.fingerprint);
+});
+
+test("an agy permission's push offers the first and the last of its four options, as for Claude Code", async () => {
+  const payload = await agyPush(plainScreen('permission', 'agy').join('\n'), 'attention');
+  assert.deepEqual(payload.actions?.map((a) => a.action), ['choice:1', 'choice:4']);
+  assert.equal(payload.body, 'Run this command?');
+});
+
+test('a button types its number into the pane only while the same menu is on screen', async () => {
+  const menu = plainScreen('question', 'agy').join('\n');
+  const fingerprint = (await agyPush(menu, 'question')).respond!.fingerprint;
+  const run = async (screen: string, key: string, fp: string) => {
+    const typed: string[][] = [];
+    const host = { findPane: () => ({ pane: { id: '%1', state: 'question', agent: 'agy', agentMark: 'agy' } }), exec: { run: async (args: string[]) => (args[0] === 'capture-pane' ? screen : (typed.push(args), '')) } };
+    const ok = await respondToChoice(host as unknown as HostMonitor, '%1', key, fp);
+    return { ok, typed };
+  };
+  assert.deepEqual(await run(menu, '2', fingerprint), { ok: true, typed: [['send-keys', '-t', '%1', '2']] });
+  // The owner answered in the terminal: the pane shows something else now.
+  assert.deepEqual(await run(plainScreen('empty', 'agy').join('\n'), '2', fingerprint), { ok: false, typed: [] });
+  // Another menu, with other options.
+  assert.deepEqual(await run(plainScreen('permission', 'agy').join('\n'), '2', fingerprint), { ok: false, typed: [] });
+  // The row no number answers.
+  assert.deepEqual(await run(menu, '3', fingerprint), { ok: false, typed: [] });
+  assert.deepEqual(await run(menu, '2', 'stale'), { ok: false, typed: [] });
 });

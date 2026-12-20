@@ -1,22 +1,23 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { after, before, mock, test } from 'node:test';
 import type { HubStatus, StatusPane, StatusPaneState } from '../../shared/types.js';
-import { ClaudeAction, LONG_PRESS_MS } from './actions/claude.js';
+import { AgentAction, LONG_PRESS_MS } from './actions/agent.js';
 import { LimitsAction } from './actions/limits.js';
 import { MachineAction } from './actions/machine.js';
 import { ShortcutAction } from './actions/shortcut.js';
 import type { StatusAction } from './actions/status-action.js';
 import { TasksAction } from './actions/tasks.js';
 import { Hub } from './hub.js';
-import { ALL_ACCOUNTS, FRAME_MS, ROTATE_MS } from './keys.js';
+import { ALL_ACCOUNTS, FASTEST_FRAME_MS, ROTATE_MS } from './keys.js';
 
 // The actions with a real hub and poller against a loopback stand-in of the hub; only the
 // Stream Deck key, the browser and the operating system's opener are fakes.
 
 function pane(id: number, state: StatusPaneState): StatusPane {
-  return { host: 'dev-box', hostName: 'dev-box', space: 'shop', spaceNum: 1, window: `@${id}`, windowIndex: id, windowName: `w${id}`, pane: `%${id}`, paneIndex: 0, state, link: `#/h/dev-box/w/${id}/p/${id}` };
+  return { host: 'dev-box', hostName: 'dev-box', space: 'shop', spaceNum: 1, window: `@${id}`, windowIndex: id, windowName: `w${id}`, pane: `%${id}`, paneIndex: 0, agent: 'claude', state, link: `#/h/dev-box/w/${id}/p/${id}` };
 }
 
 let status: HubStatus;
@@ -82,7 +83,7 @@ async function press(action: StatusAction, ev: never, ms: number) {
 
 test('a short press opens the most urgent pane on the hub', async () => {
   status = withPanes([pane(12, 'question'), pane(4, 'done')]);
-  const { action, ev, opened, hub } = await setUp((h) => new ClaudeAction(h));
+  const { action, ev, opened, hub } = await setUp((h) => new AgentAction(h));
   mock.timers.enable({ apis: ['setTimeout'] });
   try {
     await press(action, ev, 100);
@@ -96,7 +97,7 @@ test('a short press opens the most urgent pane on the hub', async () => {
 
 test('with nothing waiting a press opens nothing and shows the alert', async () => {
   status = withPanes([pane(3, 'busy')]);
-  const { action, ev, opened, k } = await setUp((h) => new ClaudeAction(h));
+  const { action, ev, opened, k } = await setUp((h) => new AgentAction(h));
   mock.timers.enable({ apis: ['setTimeout'] });
   try {
     await press(action, ev, 100);
@@ -111,7 +112,7 @@ test('with nothing waiting a press opens nothing and shows the alert', async () 
 
 test('a short press and three long ones open A, B, C and A again', async () => {
   status = withPanes([pane(1, 'question'), pane(2, 'attention'), pane(3, 'done')]);
-  const { action, ev, opened } = await setUp((h) => new ClaudeAction(h));
+  const { action, ev, opened } = await setUp((h) => new AgentAction(h));
   mock.timers.enable({ apis: ['setTimeout'] });
   try {
     await press(action, ev, LONG_PRESS_MS - 1);
@@ -128,9 +129,30 @@ test('a short press and three long ones open A, B, C and A again', async () => {
 
 test('the key shows the status as soon as it is on screen', async () => {
   status = withPanes([pane(1, 'question')]);
-  const { action, ev, k } = await setUp((h) => new ClaudeAction(h));
+  const { action, ev, k } = await setUp((h) => new AgentAction(h));
   action.onWillDisappear(ev);
   assert.ok(decodeURIComponent(k.images.at(-1) ?? '').includes('>w1<'));
+});
+
+test("an agent key at rest sleeps as the mascot its settings name: Antigravity's when chosen, Clawd's when saved before the setting existed", async () => {
+  status = withPanes([]);
+  for (const [settings, agent] of [[{ mascot: 'agy' }, 'agy'], [{}, 'claude']] as const) {
+    const { action, ev, k } = await setUp((h) => new AgentAction(h), { settings });
+    action.onWillDisappear(ev);
+    const image = decodeURIComponent(k.images.at(-1) ?? '');
+    assert.ok(image.includes(`data-mascot="${agent}" data-state="idle"`), `${agent}: ${image.slice(0, 400)}`);
+  }
+});
+
+test("an agent key shows the agent of the pane the hub reports, Clawd's when an older hub names none", async () => {
+  const antigravity = { ...pane(1, 'question'), agent: 'agy' as const };
+  const { agent: _agent, ...older } = pane(2, 'question');
+  for (const [panes, agent] of [[[antigravity], 'agy'], [[older as StatusPane], 'claude']] as const) {
+    status = withPanes([...panes]);
+    const { action, ev, k } = await setUp((h) => new AgentAction(h), { settings: { mascot: 'agy' } });
+    action.onWillDisappear(ev);
+    assert.ok(decodeURIComponent(k.images.at(-1) ?? '').includes(`data-mascot="${agent}" data-state="question"`), agent);
+  }
 });
 
 test('the tasks key opens the board, and shows the alert while the hub is not set', async () => {
@@ -186,7 +208,7 @@ test('the label comes back with «Mostrar título» off or a blank title', async
 
 test('with «Abrir en» set to the installed app, a press opens the web+twb link of the place', async () => {
   status = withPanes([pane(12, 'question')]);
-  const { action, ev, opened, system } = await setUp((h) => new ClaudeAction(h), { openIn: 'app' });
+  const { action, ev, opened, system } = await setUp((h) => new AgentAction(h), { openIn: 'app' });
   mock.timers.enable({ apis: ['setTimeout'] });
   try {
     await press(action, ev, 100);
@@ -237,33 +259,62 @@ test('an unknown «Abrir en» opens the hub in the browser', async () => {
   }
 });
 
-test('a Claude key animates Clawd while it is on screen, asks the hub nothing more, and stops when it leaves', async () => {
+test('an agent key animates its mascot while it is on screen, asks the hub nothing more, and stops when it leaves', async () => {
   status = withPanes([pane(1, 'busy')]);
   mock.timers.enable({ apis: ['setInterval', 'Date'], now: 0 });
-  const { hub, action, ev, k } = await setUp((h) => new ClaudeAction(h));
+  const { hub, action, ev, k } = await setUp((h) => new AgentAction(h));
   try {
     const drawn = k.images.length;
     const asked = requests;
-    // One frame at a time, each request answered before the next frame: a single tick moves the
+    // One tick at a time, each request answered before the next tick: a single tick moves the
     // mocked clock to its end before the timers run, and unanswered requests would pile into one.
     const frame = async () => {
-      mock.timers.tick(FRAME_MS);
+      mock.timers.tick(FASTEST_FRAME_MS);
       await hub.poller.idle();
     };
-    await frame();
-    assert.equal(k.images.length, drawn + 1);
+    // A busy key's frame lasts longer than a tick: a few ticks, and a new image.
+    for (let i = 0; i < 4; i++) await frame();
+    assert.ok(k.images.length > drawn, 'a new frame was drawn');
     assert.notEqual(k.images.at(-1), k.images.at(-2));
-    for (let i = 0; i < 3; i++) await frame();
-    assert.ok(k.images.length >= drawn + 3);
-    assert.ok(requests - asked <= 1, `${requests - asked} requests in a second`);
+    for (let i = 0; i < 4; i++) await frame();
+    assert.ok(requests - asked <= 2, `${requests - asked} requests in a second`);
     action.onWillDisappear(ev);
     const left = k.images.length;
-    for (let i = 0; i < 8; i++) await frame();
+    for (let i = 0; i < 40; i++) await frame();
     assert.equal(k.images.length, left);
   } finally {
     action.onWillDisappear(ev);
     mock.timers.reset();
   }
+});
+
+test('a calling key steps its four frames in about half a second, a sleeping one in about four', async () => {
+  /** The images a key on screen shows while `ms` pass, from the one it shows once the hub has answered, a tick at a time, each request answered before the next. */
+  async function imagesIn(panes: StatusPane[], ms: number): Promise<Set<string>> {
+    status = withPanes(panes);
+    mock.timers.enable({ apis: ['setInterval', 'Date'], now: 0 });
+    const { hub, action, ev, k } = await setUp((h) => new AgentAction(h));
+    try {
+      const shown = new Set([k.images.at(-1)!]);
+      const before = k.images.length;
+      for (let t = 0; t < ms; t += FASTEST_FRAME_MS) {
+        mock.timers.tick(FASTEST_FRAME_MS);
+        await hub.poller.idle();
+      }
+      for (const image of k.images.slice(before)) shown.add(image);
+      return shown;
+    } finally {
+      action.onWillDisappear(ev);
+      mock.timers.reset();
+    }
+  }
+  // Half a second: a calling key has been through its four frames, a sleeping one is still on its first.
+  const calling = await imagesIn([pane(1, 'attention')], 600);
+  const asleep = await imagesIn([], 600);
+  assert.ok(calling.size >= 4, `${calling.size} images of a calling key in 600 ms`);
+  assert.equal(asleep.size, 1, `${asleep.size} images of a sleeping key in 600 ms`);
+  // Four seconds: the sleeping one has changed frame as well.
+  assert.ok((await imagesIn([], 4_000)).size >= 2);
 });
 
 function withAccounts(): HubStatus {
@@ -367,7 +418,7 @@ test('a key whose drawing throws is reported, and the other keys still redraw', 
   hub.onChange(() => {
     throw new Error('boom');
   });
-  const action = new ClaudeAction(hub);
+  const action = new AgentAction(hub);
   const k = key();
   const ev = { action: k, payload: { settings: {} } } as never;
   hub.configure({ hubUrl: base, token: 'tok' });
@@ -376,4 +427,12 @@ test('a key whose drawing throws is reported, and the other keys still redraw', 
   action.onWillDisappear(ev);
   assert.ok(errors.length > 0 && errors.every((e) => (e as Error).message === 'boom'));
   assert.ok(decodeURIComponent(k.images.at(-1) ?? '').includes('>w1<'));
+});
+
+test("each action's id is a UUID of the manifest, and the agent key keeps the id of «Agente esperando»", () => {
+  const manifest = JSON.parse(readFileSync(new URL('../static/dev.twb.status.sdPlugin/manifest.json', import.meta.url), 'utf8')) as { Actions: { UUID: string }[] };
+  const hub = new Hub({ openUrl: async () => {} });
+  const ids = [new AgentAction(hub), new TasksAction(hub), new LimitsAction(hub), new MachineAction(hub), new ShortcutAction(hub)].map((a) => a.manifestId);
+  assert.equal(new AgentAction(hub).manifestId, 'dev.twb.status.claude');
+  assert.deepEqual([...ids].sort(), manifest.Actions.map((a) => a.UUID).sort());
 });

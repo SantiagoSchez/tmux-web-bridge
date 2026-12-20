@@ -161,6 +161,42 @@ typed() {
 expect "…cada uno se reanuda con claude --resume" "$(typed api)|$(typed web)" '^claude --resume s1[|]claude --resume s2$'
 expect "…y el agente desconocido no teclea nada" "$(tm capture-pane -p -t web: | grep -c 's3')" '^0$'
 
+# agy corriendo en un panel: un enlace a sleep llamado agy. El kit solo cree el estado de un agy
+# si el árbol de procesos del panel lo tiene (agy no avisa al salir).
+mkdir -p "$T/fake"
+ln -sf "$(command -v sleep)" "$T/fake/agy"
+run_agy() {  # sesión
+    tm respawn-pane -k -t "$1:" "$T/fake/agy 600"
+    for _ in $(seq 50); do [ "$(tm display-message -p -t "$1:" '#{pane_current_command}')" = agy ] && break; sleep 0.1; done
+}
+
+echo "Un panel con la conversación c1 de agy y otro con la s1 de Claude, guardados"
+web_pane="$(tm display-message -p -t web: '#{pane_id}')"
+run_agy web
+printf 'idle\tweb\tc1\n' > "$STATE_DIR/$web_pane"
+printf 'agy\n' > "$STATE_DIR/$web_pane.agent"
+spaces resurrect-save || true
+expect "…cada uno en el fichero de su agente" \
+    "$(tr '\t' '|' < "$T/resurrect/claude-panes.tsv")|$(tr '\t' '|' < "$T/resurrect/agy-panes.tsv")" '^api[|]0[|]0[|]s1[|]web[|]0[|]0[|]c1$'
+
+echo "Restaurados un panel de agy y otro de Claude"
+for s in api web; do tm respawn-pane -k -t "$s:" /bin/sh; done
+spaces resurrect-restore
+typed_agy() {
+    for _ in $(seq 30); do tm capture-pane -p -t "$1:" | grep -q 'agy -' && break; sleep 0.1; done
+    tm capture-pane -p -t "$1:" | grep -m 1 'agy -' | sed -e 's/^.*\(agy -\)/\1/' -e 's/[[:space:]]*$//'
+}
+expect "…el de agy se reanuda con agy --conversation" "$(typed_agy web)" '^agy --conversation c1$'
+expect "…y el de Claude, con claude --resume" "$(typed api)" '^claude --resume s1$'
+
+echo "agy salió de su panel y el kit aún no limpió su estado"
+tm respawn-pane -k -t web: /bin/sh
+for _ in $(seq 50); do [ "$(tm display-message -p -t web: '#{pane_current_command}')" != agy ] && break; sleep 0.1; done
+expect "…su estado sigue en el fichero" "$(cut -f1 "$STATE_DIR/$web_pane")" '^idle$'
+spaces resurrect-save || true
+expect "…el guardado no deja ninguna línea de agy" "$(ls "$T/resurrect" | grep -c '^agy-panes.tsv$' || true)" '^0$'
+expect "…y conserva la de Claude" "$(tr '\t' '|' < "$T/resurrect/claude-panes.tsv")" '^api[|]0[|]0[|]s1$'
+
 echo "El tmux del socket por defecto"
 expect "…sigue con su sesión y sin número de espacio" \
     "$(tmd list-sessions -F '#{session_name}|#{@space_num}' 2>/dev/null)" '^centinela[|]$'

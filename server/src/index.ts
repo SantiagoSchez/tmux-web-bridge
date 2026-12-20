@@ -12,7 +12,7 @@ import { UPLOAD_DIR, uploadName } from '../../shared/upload.js';
 import { DEFAULT_COMMAND } from '../../shared/folders.js';
 import { quietReason } from '../../shared/mute.js';
 import { branchNameProblem } from '../../shared/worktree.js';
-import type { AccountsInfo, ActivityAccount, ActivityEvent, AgentDecideRequest, AgentDecision, AgentReplyRequest, AgentSendRequest, BoardTask, ChangesResult, HostInfo, ClaudeImageResult, DirListing, FilesError, GitDiffMode, HubSettings, ClientMessage, DictateServerMessage, Automation, AutomationRun, ExtLaunchRequest, ExtLaunchResult, FileCreated, FileNew, FilePage, FileSave, FileSaved, FileTrashed, GitHubIssueContext, FileRef, FileReveal, HubStatus, KitReport, MachinesInfo, MachineStats, NotifyRequest, RefContext, RespondRequest, SavedFolder, SavedHost, ScratchpadAddRequest, ScratchpadEditRequest, ScratchpadPasteRequest, Scratchpads, ScheduledMessage, ServerMessage, TrelloCardContext, TrelloCardUrl } from '../../shared/types.js';
+import type { AccountsInfo, ActivityAccount, ActivityEvent, AgentDecideRequest, AgentDecision, AgentReplyRequest, AgentSendRequest, BoardTask, ChangesResult, HostInfo, AgentImagesResult, DirListing, FilesError, GitDiffMode, HubSettings, ClientMessage, DictateServerMessage, Automation, AutomationRun, ExtLaunchRequest, ExtLaunchResult, FileCreated, FileNew, FilePage, FileSave, FileSaved, FileTrashed, GitHubIssueContext, FileRef, FileReveal, HubStatus, KitReport, MachinesInfo, MachineStats, NotifyRequest, RefContext, RespondRequest, SavedFolder, SavedHost, ScratchpadAddRequest, ScratchpadEditRequest, ScratchpadPasteRequest, Scratchpads, ScheduledMessage, ServerMessage, TrelloCardContext, TrelloCardUrl } from '../../shared/types.js';
 import { AccountStore, NeedsLoginError } from './account-store.js';
 import { AccountManager } from './accounts.js';
 import { READ_ONLY_OPS, runAction, runTitleScript, type MachineFolders } from './actions.js';
@@ -45,12 +45,12 @@ import { newFileName } from '../../shared/files-edit.js';
 import { Heartbeat } from './heartbeat.js';
 import { HostMonitor } from './host.js';
 import { checkLimits, type LimitsCheck, SentLimits } from './limits-check.js';
-import { Notifier } from './notifications.js';
+import { Notifier, respondToChoice } from './notifications.js';
 import { HostOrder } from './order.js';
 import { pasteIntoPane } from './paste.js';
 import { pagePath, pageTarget, PageTokens, statPageFile } from './pages.js';
 import { claudeBackend } from './claude-backend.js';
-import { imageScript, isImageRef, parseImage } from './claude-image.js';
+import { imageLookup, imagesMissing, parseImageQuery } from './agent-images.js';
 import { PreviewCache } from './preview.js';
 import { contextScript, parseContext } from './project-refs.js';
 import { PushService } from './push.js';
@@ -1660,22 +1660,27 @@ app.get('/api/refs/context', async (req, reply) => {
   }
 });
 
-/** Where [Image #N] of the pane's Claude Code session is on its machine: the file Claude Code saved when it was pasted. */
-app.get('/api/claude-image', async (req, reply) => {
-  const q = req.query as { host?: string; pane?: string; n?: string };
+/**
+ * Where the images a line of the pane's agent stands for are on its machine: the pane's provider's
+ * finder (agent-images.ts) reads its session, with the reference the provider's imageRefs found
+ * (`n`, or `count` and `size`).
+ */
+app.get('/api/agent-images', async (req, reply) => {
+  const q = req.query as { host?: string; pane?: string; n?: string; count?: string; size?: string };
   const host = q.host ? hosts.get(q.host) : undefined;
-  if (!host || !/^%\d+$/.test(q.pane ?? '') || !/^\d{1,4}$/.test(q.n ?? '')) return reply.code(400).send({ error: 'Petición inválida' });
+  const query = parseImageQuery(q);
+  if (!host || !/^%\d+$/.test(q.pane ?? '') || !query) return reply.code(400).send({ error: 'Petición inválida' });
   const ctx = host.findPane(q.pane!);
   if (!ctx) return reply.code(404).send({ error: 'El panel ya no existe' });
-  const n = Number(q.n);
-  const session = markedAgentOf(ctx.pane)?.images ? ctx.pane.agentSession : undefined;
-  const notFound = () => reply.code(404).send({ error: `No encuentro la imagen ${n}` });
-  if (!session || !isImageRef(session, n)) return notFound();
+  const agent = markedAgentOf(ctx.pane);
+  const lookup = agent && ctx.pane.agentSession ? imageLookup(agent.id, ctx.pane.agentSession, query) : null;
+  const notFound = () => reply.code(404).send({ error: imagesMissing(query) } satisfies AgentImagesResult);
+  if (!lookup) return notFound();
   try {
-    const path = parseImage(await host.exec.shell(imageScript(session, n)));
-    return path ? ({ path } satisfies ClaudeImageResult) : notFound();
+    const paths = lookup.parse(await host.exec.shell(lookup.script));
+    return paths.length ? ({ paths } satisfies AgentImagesResult) : notFound();
   } catch (err) {
-    return reply.code(502).send({ error: `No se pudo buscar la imagen en ${host.name}: ${(err as Error).message}` });
+    return reply.code(502).send({ error: `No se pudo buscar las imágenes en ${host.name}: ${(err as Error).message}` });
   }
 });
 
@@ -1862,14 +1867,9 @@ app.post('/api/respond', async (req, reply) => {
   if (!host || !/^%\d+$/.test(body.pane ?? '') || !/^\d{1,2}$/.test(body.key ?? '') || !body.fingerprint) {
     return reply.code(400).send({ ok: false, error: 'petición inválida' });
   }
-  // The menu as the pane's agent draws it: a pane no agent ran in has none.
-  const ctx = host.findPane(body.pane!);
-  const agent = ctx ? markedAgentOf(ctx.pane) : null;
-  const prompt = agent && agent.parseChoices(await host.exec.run(['capture-pane', '-p', '-J', '-t', body.pane!]).catch(() => ''));
-  if (!prompt || prompt.fingerprint !== body.fingerprint || !prompt.choices.some((c) => c.key === body.key)) {
+  if (!(await respondToChoice(host, body.pane!, body.key!, body.fingerprint))) {
     return reply.code(409).send({ ok: false, error: 'la pregunta ya no está' });
   }
-  await host.exec.run(['send-keys', '-t', body.pane!, body.key!]);
   console.log(`[respond] ${host.id} ${body.pane}: opción ${body.key}`);
   return { ok: true };
 });

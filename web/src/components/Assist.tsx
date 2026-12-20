@@ -1,8 +1,10 @@
+import { stateAgent } from '../../../shared/mascots';
 import type { HostInfo, PaneInfo } from '../../../shared/types';
 import { openWindow } from '../router';
 import { multiHost, pending } from '../state';
+import { StateIcon } from './Mascot';
 
-/** The other panes waiting for you (🙋 💬 ✅), to jump between them without the list. */
+/** The other panes waiting for you (a question, a request for attention, a finished task), to jump between them without the list. */
 export function PendingStrip({ host, pane }: { host: HostInfo; pane: PaneInfo }) {
   const others = pending.value.filter((p) => !(p.host.id === host.id && p.pane.id === pane.id));
   if (!others.length) return null;
@@ -15,7 +17,9 @@ export function PendingStrip({ host, pane }: { host: HostInfo; pane: PaneInfo })
           onPointerDown={(e) => e.preventDefault()}
           onClick={() => openWindow(p.host.id, p.window.id, p.pane.id, true)}
         >
-          <span>{p.pane.icon}</span>
+          <span>
+            <StateIcon agent={stateAgent(p.pane)} state={p.pane.state} icon={p.pane.icon} />
+          </span>
           <span class="pchip-name">{p.window.name}</span>
           {multiHost.value && <span class="pchip-host">{p.host.name}</span>}
         </button>

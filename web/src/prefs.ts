@@ -16,6 +16,8 @@ export interface Prefs {
   skipPermissions: boolean;
   /** The list of spaces: with each window's folder and git worktree or branch, or one short line per row. */
   listView: 'detailed' | 'compact';
+  /** An agent's state drawn as its mascot; off, as the state's emoji (Mascot.tsx). */
+  mascots: boolean;
   /** The explorer of «Tareas»: the last board or repository opened, whole, which «Añadir» opens it on. */
   taskPlace: ExplorerPlace | null;
   /** Where the tasks of each board or repository went last (keyed «trello:<board id>» or «github:<owner/name>»): the machine, the folder, and the last base branch of a worktree. */
@@ -47,7 +49,7 @@ export interface Prefs {
   wrapLines: boolean;
 }
 
-const DEFAULTS: Prefs = { termFontSize: 13, collapsedHosts: [], collapsedSessions: [], silenceWhilePresent: false, theme: 'dark', skipPermissions: false, listView: 'detailed',
+const DEFAULTS: Prefs = { termFontSize: 13, collapsedHosts: [], collapsedSessions: [], silenceWhilePresent: false, theme: 'dark', skipPermissions: false, listView: 'detailed', mascots: true,
   taskPlace: null, taskLaunch: {}, taskWorktree: false, worktreeBases: {}, sidebarCollapsed: false, scratchpadsCollapsed: false, listWidth: COLUMN_DEFAULT.list, padsWidth: COLUMN_DEFAULT.pads, scheduledFolded: false, scratchpad: 0, shortcuts: {},
   padsTab: 'notes', treeHidden: false, changesTree: false, wrapLines: false };
 const KEY = 'tmux-web-bridge:prefs';

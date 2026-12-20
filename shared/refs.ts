@@ -1,10 +1,10 @@
-// References an agent writes in the terminal (PR #12, Issue #3, pipeline #9, Trello #470)
-// and Claude Code's image placeholders ([Image #1]), to turn them into links. Which page a
-// reference opens depends on the pane's project (RefContext, read by the hub).
+// References an agent writes in the terminal (PR #12, Issue #3, pipeline #9, Trello #470), to turn
+// them into links. Which page a reference opens depends on the pane's project (RefContext, read by
+// the hub). The images an agent writes (Claude Code's [Image #1]) are its provider's (imageRefs).
 
 import type { RefRepo } from './types.js';
 
-export type RefKind = 'pr' | 'issue' | 'pipeline' | 'trello' | 'image';
+export type RefKind = 'pr' | 'issue' | 'pipeline' | 'trello';
 
 export interface RefHit {
   /** Indices in the line: [start, end). */
@@ -18,14 +18,10 @@ const KEYWORD: Record<string, RefKind> = { pr: 'pr', issue: 'issue', pipeline: '
 
 /** A keyword not glued to a word before it, one space, # and the number, which ends there. */
 const REF = /(?<![\p{L}\p{N}_])(PR|Issue|pipeline|Trello) #(\d{1,9})(?![\p{L}\p{N}_])/giu;
-const IMAGE = /\[Image #(\d{1,9})\]/g;
 
-/** The references and image placeholders in a line of text, in order. */
+/** The references in a line of text, in order. */
 export function findRefs(text: string): RefHit[] {
-  const out: RefHit[] = [];
-  for (const m of text.matchAll(REF)) out.push({ start: m.index, end: m.index + m[0].length, kind: KEYWORD[m[1].toLowerCase()], n: Number(m[2]) });
-  for (const m of text.matchAll(IMAGE)) out.push({ start: m.index, end: m.index + m[0].length, kind: 'image', n: Number(m[1]) });
-  return out.sort((a, b) => a.start - b.start);
+  return [...text.matchAll(REF)].map((m) => ({ start: m.index, end: m.index + m[0].length, kind: KEYWORD[m[1].toLowerCase()], n: Number(m[2]) }));
 }
 
 const HOSTS: Record<string, RefRepo['host']> = { 'github.com': 'github', 'bitbucket.org': 'bitbucket' };

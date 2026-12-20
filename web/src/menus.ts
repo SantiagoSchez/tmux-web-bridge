@@ -1,7 +1,8 @@
 import type { ComponentChildren } from 'preact';
 import { moveItem, reindexed } from '../../shared/list-order';
-import { markedAgentOf } from '../../shared/agents';
-import { resumeCommand } from '../../shared/panes';
+import { agentById, markedAgentOf } from '../../shared/agents';
+import { stateAgent } from '../../shared/mascots';
+import { agentsPhrase, countAgents, resumeCommand } from '../../shared/panes';
 import { oneWindowNames } from '../../shared/space-names';
 import type { ActionOp, HostInfo, PaneInfo, SessionInfo, WindowInfo } from '../../shared/types';
 import { prefs, setPref } from './prefs';
@@ -144,7 +145,7 @@ export function renameWindow(host: HostInfo, window: WindowInfo): void {
 }
 
 /** The agents open in these panes, with how to resume each one once closed. */
-function claudeResumes(panes: { pane: PaneInfo; where: string }[]): ClaudeResume[] {
+function agentResumes(panes: { pane: PaneInfo; where: string }[]): ClaudeResume[] {
   return panes.flatMap(({ pane, where }) => {
     const command = resumeCommand(pane);
     if (!command) return [];
@@ -152,16 +153,23 @@ function claudeResumes(panes: { pane: PaneInfo; where: string }[]): ClaudeResume
   });
 }
 
-/** What the close dialog adds when Claude is open in what is about to close. */
-function claudeWarning(resume: ClaudeResume[]): string {
-  if (!resume.length) return '';
-  return resume.length === 1
-    ? ' Tiene un Claude abierto: al cerrar se copia el comando para reanudarlo.'
-    : ` Tiene ${resume.length} Claude abiertos: al cerrar se copian los comandos para reanudarlos.`;
+/** What the close dialog adds when an agent is open in what is about to close: how many of each, by name. */
+function agentWarning(panes: PaneInfo[]): string {
+  const counts = countAgents(panes.map(markedAgentOf));
+  const total = counts.reduce((n, c) => n + c.count, 0);
+  if (!total) return '';
+  return total === 1
+    ? ` Tiene ${agentsPhrase(counts)} abierto: al cerrar se copia el comando para reanudarlo.`
+    : ` Tiene ${agentsPhrase(counts)} abiertos: al cerrar se copian los comandos para reanudarlos.`;
+}
+
+/** The agents at work in these panes as a person says it («un Claude y un Antigravity»); a state with no known agent is Claude's, the only one whose hooks ran before the kit marked the pane. */
+function workingAgents(panes: PaneInfo[]): string {
+  return agentsPhrase(countAgents(panes.filter((p) => p.state === 'busy').map((p) => agentById(stateAgent(p)))));
 }
 
 export function killSession(host: HostInfo, session: SessionInfo, leave = false): void {
-  const resume = claudeResumes(
+  const resume = agentResumes(
     session.windows.flatMap((w) =>
       w.panes.map((pane) => ({
         pane,
@@ -175,7 +183,7 @@ export function killSession(host: HostInfo, session: SessionInfo, leave = false)
     message:
       (session.windows.length === 1
         ? 'Se terminará lo que se esté ejecutando en él.'
-        : `Se cerrarán sus ${session.windows.length} ventanas y todo lo que se esté ejecutando en ellas.`) + claudeWarning(resume),
+        : `Se cerrarán sus ${session.windows.length} ventanas y todo lo que se esté ejecutando en ellas.`) + agentWarning(session.windows.flatMap((w) => w.panes)),
     confirm: 'Cerrar espacio',
     danger: true,
     resume,
@@ -187,13 +195,13 @@ export function killSession(host: HostInfo, session: SessionInfo, leave = false)
 }
 
 export function killWindow(host: HostInfo, window: WindowInfo, leave = false): void {
-  const resume = claudeResumes(window.panes.map((pane) => ({ pane, where: window.panes.length > 1 ? `panel ${pane.index}` : '' })));
+  const resume = agentResumes(window.panes.map((pane) => ({ pane, where: window.panes.length > 1 ? `panel ${pane.index}` : '' })));
   dialog.value = {
     kind: 'confirm',
     title: `¿Cerrar la ventana «${window.name}»?`,
     message:
       (window.panes.length > 1 ? `Tiene ${window.panes.length} paneles; se cerrarán todos.` : 'Se terminará lo que se esté ejecutando en ella.') +
-      claudeWarning(resume),
+      agentWarning(window.panes),
     confirm: 'Cerrar ventana',
     danger: true,
     resume,
@@ -206,11 +214,11 @@ export function killWindow(host: HostInfo, window: WindowInfo, leave = false): v
 
 export function killPane(host: HostInfo, window: WindowInfo, pane: PaneInfo): void {
   const last = window.panes.length === 1;
-  const resume = claudeResumes([{ pane, where: '' }]);
+  const resume = agentResumes([{ pane, where: '' }]);
   dialog.value = {
     kind: 'confirm',
     title: `¿Cerrar el panel ${pane.index}?`,
-    message: `${pane.command}${last ? ' · Es el único panel: se cerrará la ventana.' : ''}${claudeWarning(resume)}`,
+    message: `${pane.command}${last ? ' · Es el único panel: se cerrará la ventana.' : ''}${agentWarning([pane])}`,
     confirm: 'Cerrar panel',
     danger: true,
     resume,
@@ -221,23 +229,27 @@ export function killPane(host: HostInfo, window: WindowInfo, pane: PaneInfo): vo
   };
 }
 
-/** Restarts every pane of a window: fresh shell (.zshrc reloaded) and Claude resumed. */
+/** Restarts every pane of a window: fresh shell (.zshrc reloaded) and its agents resumed. */
 export function reloadWindow(host: HostInfo, window: WindowInfo): void {
-  const claude = window.panes.filter((p) => markedAgentOf(p) !== null);
+  const agents = window.panes.filter((p) => markedAgentOf(p) !== null);
   const busy = window.panes.filter((p) => p.state === 'busy');
   const many = window.panes.length > 1;
   let message = many
     ? `Se reinician sus ${window.panes.length} paneles con una shell nueva, que vuelve a cargar .zshrc.`
     : 'Se reinicia el panel con una shell nueva, que vuelve a cargar .zshrc.';
-  if (claude.length) message += ` Claude se vuelve a abrir con su conversación${many ? ` (panel ${claude.map((p) => p.index).join(', ')})` : ''}.`;
-  if (busy.length) message += ` ⚠️ Claude está trabajando${many ? ` en el panel ${busy.map((p) => p.index).join(', ')}` : ''}: se interrumpirá lo que esté haciendo.`;
+  if (agents.length) {
+    const open = agentsPhrase(countAgents(agents.map(markedAgentOf)));
+    message += ` ${agents.length > 1 ? 'Se vuelven' : 'Se vuelve'} a abrir ${open} con su conversación${many ? ` (panel ${agents.map((p) => p.index).join(', ')})` : ''}.`;
+  }
+  if (busy.length) message += ` ⚠️ Hay ${workingAgents(busy)} trabajando${many ? ` en ${busy.length > 1 ? 'los paneles' : 'el panel'} ${busy.map((p) => p.index).join(', ')}` : ''}: se interrumpirá lo que esté haciendo.`;
   dialog.value = {
     kind: 'confirm',
     title: `¿Recargar «${window.name}»?`,
     message,
     confirm: 'Recargar',
     danger: busy.length > 0,
-    permissions: claude.length > 0,
+    // Only Claude Code launches with a permission mode.
+    permissions: agents.some((p) => markedAgentOf(p)?.id === 'claude'),
     onSubmit: () => void hub.action(host.id, { op: 'reloadWindow', window: window.id, skipPermissions: prefs.value.skipPermissions }),
   };
 }
@@ -399,7 +411,7 @@ export function updateKits(list: HostInfo[], latest: string): void {
   dialog.value = {
     kind: 'confirm',
     title: `¿Actualizar el kit a v${latest}?`,
-    message: `${names}. Se recarga su configuración de tmux: no se cierra nada y los Claude abiertos no se reinician.`,
+    message: `${names}. Se recarga su configuración de tmux: no se cierra nada y los agentes abiertos no se reinician.`,
     confirm: 'Actualizar',
     onSubmit: async () => {
       kitUpdating.value = true;
@@ -413,12 +425,12 @@ export function updateKits(list: HostInfo[], latest: string): void {
 
 export function rebootHost(host: HostInfo): void {
   const windows = host.sessions.reduce((n, s) => n + s.windows.length, 0);
-  const busy = host.sessions.flatMap((s) => s.windows.flatMap((w) => w.panes)).filter((p) => p.state === 'busy').length;
+  const busy = host.sessions.flatMap((s) => s.windows.flatMap((w) => w.panes)).filter((p) => p.state === 'busy');
   let message =
     host.status === 'ok' && host.sessions.length
       ? `Se cerrarán sus ${host.sessions.length} espacios (${windows} ventanas) y todo lo que se esté ejecutando en ellos.`
       : 'Se reiniciará el sistema operativo.';
-  if (busy) message += ` ⚠️ Claude está trabajando en ${busy === 1 ? 'un panel' : `${busy} paneles`}.`;
+  if (busy.length) message += ` ⚠️ Hay ${workingAgents(busy)} trabajando en ${busy.length === 1 ? 'un panel' : `${busy.length} paneles`}.`;
   message += ' Volverá a aparecer en la lista cuando arranque.';
   dialog.value = {
     kind: 'confirm',

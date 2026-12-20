@@ -3,6 +3,7 @@
 // two spaces talk, and the texts the receiver and the sender get. Plain functions: imported by
 // server and web.
 
+import { agentById, defaultAgent } from './agents.js';
 import type { AgentDecision, AgentMessage, AgentMessageStatus, AgentRef, AgentRule, AgentSpace } from './types.js';
 
 /** The longest text a message may carry, in characters. */
@@ -125,7 +126,7 @@ export function ruleMatches(rule: AgentRule, from: AgentSpace, to: AgentSpace): 
 /** How a message's text names one of its ends, for the model. */
 function describe(r: AgentRef): string {
   const name = (s: string) => s.replace(CONTROL_OR_BREAK_ALL, ' ');
-  return `the Claude Code agent in window «${name(r.windowName)}», space «${name(r.space)}», machine «${name(r.hostName)}» (${agentAddress(r.host, r.pane)})`;
+  return `the ${(r.agent ? agentById(r.agent) : null)?.name ?? defaultAgent.name} agent in window «${name(r.windowName)}», space «${name(r.space)}», machine «${name(r.hostName)}» (${agentAddress(r.host, r.pane)})`;
 }
 
 /**
@@ -151,6 +152,6 @@ export function noticeText(m: AgentMessage): string {
         ? m.decidedAt !== undefined
           ? 'expired: the receiver was not free within 24 hours of its acceptance'
           : 'expired: the owner did not decide on it within 24 hours'
-        : 'could not be delivered: the receiving pane closed or stopped running Claude Code';
+        : 'could not be delivered: the receiving pane closed or stopped running an agent';
   return `[twb] Your message ${m.id} to ${describe(m.to)} ${why}.`;
 }

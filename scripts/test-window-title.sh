@@ -43,9 +43,20 @@ tmd() { env -u TMUX -u TMUX_PANE tmux "$@"; }
 SOCKET=twbwt
 tm() { tmux -L "$SOCKET" -f /dev/null "$@"; }
 PIDS=()
+# Los vigilantes de agy (<panel>.agywatch) que dejó el servidor de tmux de la prueba: ninguno
+# debe sobrevivirla.
+kill_watchers() {
+    local f pid
+    for f in /tmp/tmux-window-state-"$(id -u)"-"${SERVER_PID:-none}"/*.agywatch; do
+        [ -f "$f" ] || continue
+        IFS= read -r pid < "$f" || true
+        [ -n "$pid" ] && kill "$pid" 2>/dev/null || true
+    done
+}
 # Después del aislamiento, y solo con él: un kill-server sin él cerraría el tmux de verdad.
 cleanup() {
     if [ "${TMUX_TMPDIR:-}" = "$T/tmux" ]; then
+        kill_watchers
         tm kill-server 2>/dev/null || true
         tmd kill-server 2>/dev/null || true
     fi
@@ -64,10 +75,11 @@ tmd -f /dev/null new-session -d -s centinela
 
 # ------------------------------------------------------------ hub falso
 # Guarda cada cuerpo en hub.log y su cabecera Authorization en hub.auth. A un task-done
-# responde lo que diga task-done.answer ({"done":true} si no existe).
+# responde lo que diga task-done.answer ({"done":true} si no existe). Si existe hub.delay,
+# tarda esos milisegundos en responder.
 node -e '
 const http = require("http"), fs = require("fs");
-const [log, portFile, answerFile] = process.argv.slice(1);
+const [log, portFile, answerFile, delayFile] = process.argv.slice(1);
 const server = http.createServer((req, res) => {
   let body = "";
   req.on("data", (c) => (body += c));
@@ -75,12 +87,15 @@ const server = http.createServer((req, res) => {
     fs.appendFileSync(log, body.replace(/\n/g, " ") + "\n");
     fs.appendFileSync(log.replace(/\.log$/, ".auth"), (req.headers.authorization || "") + "\n");
     res.setHeader("Content-Type", "application/json");
-    if (body.includes("\"task-done\"")) res.end(fs.existsSync(answerFile) ? fs.readFileSync(answerFile) : "{\"done\":true}");
-    else res.end("{\"pushed\":false}");
+    const answer = body.includes("\"task-done\"")
+      ? (fs.existsSync(answerFile) ? fs.readFileSync(answerFile) : "{\"done\":true}")
+      : "{\"pushed\":false}";
+    // Con hub.delay (milisegundos) responde tarde, después de guardar lo recibido.
+    setTimeout(() => res.end(answer), fs.existsSync(delayFile) ? Number(fs.readFileSync(delayFile)) : 0);
   });
 });
 server.listen(0, "127.0.0.1", () => fs.writeFileSync(portFile, String(server.address().port)));
-' "$T/hub.log" "$T/hub.port" "$T/task-done.answer" >/dev/null 2>&1 &
+' "$T/hub.log" "$T/hub.port" "$T/task-done.answer" "$T/hub.delay" >/dev/null 2>&1 &
 PIDS+=("$!")
 for _ in $(seq 50); do [ -s "$T/hub.port" ] && break; sleep 0.1; done
 [ -s "$T/hub.port" ] || { echo "El hub falso no arrancó" >&2; exit 1; }
@@ -131,6 +146,7 @@ expect() {  # descripción salida patrón
 # ------------------------------------------------------------ escenario
 # Un tmux nuevo por caso: la sesión main con dos ventanas; el panel que avisa es el de la 0.
 new_server() {
+    kill_watchers
     tm kill-server 2>/dev/null || true
     rm -rf /tmp/tmux-window-state-"$(id -u)"-"${SERVER_PID:-none}"
     tm new-session -d -s main -x 80 -y 24 -c "$HOME"
@@ -350,6 +366,8 @@ printf 'TOKEN-AGENTE\n' > "$XDG_CONFIG_HOME/tmux-web-bridge/agent-token"
 expect "…con él, dice que puede escribir a otros agentes y cómo aprenderlo, con la ruta entera" \
     "$(agent_context)" "message.*agents.*\"$AGENT_CMD\" help"
 expect "…sin perder lo de las rutas" "$(agent_context)" 'Markdown link'
+expect "…y nombra a los dos agentes con los que puede hablar: Claude Code y Antigravity" \
+    "$(agent_context)" 'agents \(Claude Code or Antigravity\)'
 rm "$XDG_CONFIG_HOME/tmux-web-bridge/agent-token"
 
 # El agente de una tarea del tablero «Tareas» la marca como hecha (task-done): el kit se lo
@@ -782,9 +800,730 @@ new_server
 running_claude
 expect "…copia cómo reanudarlo con claude --continue" "$(close_pane)" '^cd ~ && claude --continue$'
 
+# ------------------------------------------------------------ agy
+# agy (Antigravity CLI) no usa los hooks de Claude: host-kit/agy-hook.sh traduce los suyos a
+# los verbos de tmux-window-title.sh y host-kit/agy-statusline.sh (su status line) avisa de lo
+# que los hooks no ven (un permiso por confirmar, Esc, una conversación reanudada). Los JSON
+# tienen la forma de los que capturó agy 1.6.1, con carpetas genéricas. El panel tiene que
+# tener un agy corriendo (un enlace a sleep llamado agy): agy no avisa al salir, así que el kit
+# no cree el estado de un agy que ya no corre en el panel.
+KIT_AGY_HOOK="$REPO/host-kit/agy-hook.sh"
+KIT_AGY_SL="$REPO/host-kit/agy-statusline.sh"
+# El vigilante de agy mira cada 2 s si agy sigue en el panel; la prueba, cada 0,3 s.
+export TWB_AGY_WATCH_INTERVAL=0.3
+AGY_CONV=f22e01a2-453e-4e3a-b1db-c161a7f41730
+AGY_CWD=/home/dev/shop
+AGY_TRANSCRIPT="$T/agy/transcript_full.jsonl"
+AGY_PROMPT='arregla el login en el móvil, que no guarda la sesión'
+mkdir -p "$T/agy" "$T/fake"
+ln -sf "$(command -v sleep)" "$T/fake/agy"
+
+# El transcript de la conversación: lo último que dijo agy es el content del último
+# PLANNER_RESPONSE que lo tiene (el turno cancelado de después no lo tiene).
+agy_transcript() {  # último mensaje
+    {
+        jq -nc --arg p "$AGY_PROMPT" '{step_index: 0, source: "USER_EXPLICIT", type: "USER_INPUT", status: "DONE", content: ("<USER_REQUEST>\n" + $p + "\n</USER_REQUEST>")}'
+        jq -nc '{step_index: 1, source: "MODEL", type: "PLANNER_RESPONSE", status: "DONE", content: "Voy a mirarlo."}'
+        jq -nc '{step_index: 2, source: "MODEL", type: "RUN_COMMAND", status: "DONE"}'
+        jq -nc --arg m "$1" '{step_index: 3, source: "MODEL", type: "PLANNER_RESPONSE", status: "DONE", content: $m}'
+        jq -nc '{step_index: 4, source: "MODEL", type: "PLANNER_RESPONSE", status: "CANCELED", thinking: "Planning the next step."}'
+    } > "$AGY_TRANSCRIPT"
+}
+agy_event() {  # evento [filtro de jq]: el JSON de un hook
+    jq -nc --arg ev "$1" --arg conv "$AGY_CONV" --arg cwd "$AGY_CWD" --arg tp "$AGY_TRANSCRIPT" --arg p "$AGY_PROMPT" \
+        '{artifactDirectoryPath: ("/home/dev/.gemini/antigravity-cli/brain/" + $conv), conversationId: $conv, cwd: $cwd,
+          hookEventName: $ev, lastUserInput: $p, modelName: "gemini-4-neon-high", rootConversationId: $conv,
+          transcriptPath: $tp, workspacePaths: [$cwd]}' | jq -c "${2:-.}"
+}
+agy_stop() {  # fullyIdle (true|false) [continuationActive]
+    agy_event Stop ". + {continuationActive: ${2:-false}, error: \"\", executionNum: 0, fullyIdle: $1, terminationReason: \"NO_TOOL_CALL\"}"
+}
+agy_tool() {  # evento herramienta argumentos-JSON
+    agy_event "$1" ". + {stepIdx: 10, toolCall: {id: \"call_1\", name: \"$2\", args: $3}}"
+}
+agy_cmd_args() {  # orden [resumen]
+    jq -nc --arg c "$1" --arg s "${2:-Run a command}" '{CommandLine: $c, WaitMsBeforeAsync: 10000, toolSummary: $s}'
+}
+AGY_QUESTION_ARGS='{"questions":[{"is_multi_select":false,"options":["Red","Blue"],"question":"Do you prefer red or blue?"}]}'
+agy_status() {  # agent_state [true: confirmación pendiente] [título de la conversación]
+    jq -nc --arg conv "$AGY_CONV" --arg cwd "$AGY_CWD" --arg st "$1" --arg pending "${2:-false}" --arg title "${3:-}" \
+        '{cwd: $cwd, session_id: $conv, conversation_id: $conv,
+          transcript_path: "/home/dev/.gemini/antigravity/brain/none/.system_generated/logs/transcript.jsonl",
+          model: {id: "Gemini Neon (High)", display_name: "Gemini Neon (High)", effort: "high"},
+          workspace: {current_dir: $cwd, project_dir: $cwd}, version: "1.6.1",
+          context_window: {total_input_tokens: 22936, total_output_tokens: 645, context_window_size: 1048576,
+                           used_percentage: 4.4, remaining_percentage: 95.6,
+                           current_usage: {input_tokens: 18658, output_tokens: 113, cache_creation_input_tokens: 0, cache_read_input_tokens: 0}},
+          product: "antigravity", agent_state: $st, cycle_mode: "auto", sandbox: {enabled: false}, terminal_width: 140}
+         + (if $title != "" then {conversation_title: $title} else {} end)
+         + (if $pending == "true" then {tool_confirmation_pending: true} else {} end)'
+}
+
+agy_hook() {  # evento JSON: deja en HOOK_OUT lo que imprime y en HOOK_CODE su código de salida
+    HOOK_CODE=0
+    HOOK_OUT="$(printf '%s' "$2" | env TMUX="$TMUX_VALUE" TMUX_PANE="$PANE" "$KIT_AGY_HOOK" "$1" 2>/dev/null)" || HOOK_CODE=$?
+}
+agy_line() {  # JSON de la status line: deja en LINE_OUT lo que dibuja y en LINE_CODE su código de salida
+    LINE_CODE=0
+    LINE_OUT="$(printf '%s' "$1" | env TMUX="$TMUX_VALUE" TMUX_PANE="$PANE" "$KIT_AGY_SL" 2>/dev/null)" || LINE_CODE=$?
+}
+new_agy() {  # un tmux nuevo con un agy corriendo en el panel
+    new_server
+    tm respawn-pane -k -t "$PANE" -c "$HOME" "$T/fake/agy 600"
+    for _ in $(seq 50); do [ "$(tm display-message -p -t "$PANE" '#{pane_current_command}')" = agy ] && break; sleep 0.1; done
+    agy_transcript "Listo."
+}
+agy_state() { cut -f1 "$(state_file)" 2>/dev/null || echo 'sin estado'; }
+agy_icon() { pane_option @pane_icon; }
+hub_lines() { wc -l < "$T/hub.log" | tr -d ' '; }
+wait_notice() {  # nº de avisos de antes: espera a uno nuevo
+    for _ in $(seq 50); do [ "$(hub_lines)" -gt "$1" ] && return 0; sleep 0.1; done
+    return 0
+}
+last_notice() { tail -n 1 "$T/hub.log" | jq -r '"\(.state)|\(.message)"' 2>/dev/null || echo 'sin aviso'; }
+injected() { printf '%s' "$HOOK_OUT" | jq -r '.injectSteps[0].systemMessage.systemMessage // empty' 2>/dev/null | tr '\n' ' '; }
+agy_file() { printf '%s' "$(state_file).$1"; }
+alive() { [ -n "${1:-}" ] && [ "$1" != 0 ] && kill -0 "$1" 2>/dev/null && echo vivo || echo muerto; }
+watch_pid() { cat "$(agy_file agywatch)" 2>/dev/null || true; }
+wait_until() {  # hasta 8 s a que la orden $@ salga con 0
+    for _ in $(seq 80); do "$@" && return 0; sleep 0.1; done
+    return 1
+}
+dead() { [ "$(alive "$1")" = muerto ]; }
+not_agy() { [ "$(tm display-message -p -t "$PANE" '#{pane_current_command}')" != agy ]; }
+
+echo "agy empieza una conversación nueva (SessionStart) en una máquina sin token de mensajes"
+new_agy
+avisos_antes="$(hub_lines)"
+agy_hook SessionStart "$(agy_event SessionStart)"
+expect "…termina bien" "$HOOK_CODE" '^0$'
+expect "…responde con un solo injectSteps con un systemMessage" \
+    "$(printf '%s' "$HOOK_OUT" | jq -c '[(.injectSteps | length), (.injectSteps[0].systemMessage.systemMessage | type)]' 2>/dev/null || echo 'no es JSON')" '^\[1,"string"\]$'
+expect "…y nada más: ni el formato de los hooks de Claude" \
+    "$(printf '%s' "$HOOK_OUT" | jq -c 'keys' 2>/dev/null)" '^\["injectSteps"\]$'
+expect "…con las rutas como enlaces Markdown a la ruta absoluta" "$(injected)" 'Markdown link.*absolute path'
+expect "…sin hablar de mensajes entre agentes (no hay token)" "[$(injected | grep -c 'twb-agent.sh' || true)]" '^\[0\]$'
+expect "…y con la instrucción de titular la ventana" "$(injected)" 'tmux rename-window -t "\$TMUX_PANE"'
+expect "…el panel queda con @agent agy, su conversación y su carpeta" "$(agent_options)" "^agy[|]$AGY_CONV[|]$AGY_CWD\$"
+expect "…el fichero de estado lleva busy, el nombre y la conversación, y <panel>.agent el agente" \
+    "$(tr '\t' '|' < "$(state_file)")|$(cat "$(state_file).agent")" "^busy[|]shop[|]$AGY_CONV[|]agy\$"
+expect "…el panel muestra 🔨" "$(agy_icon)" '^🔨$'
+expect "…la ventana queda fijada y marcada como título generado" "$(win_option @name_pinned)$(win_option @name_auto)" '^11$'
+sleep 0.3
+expect "…y no avisa al hub" "$(( $(hub_lines) - avisos_antes ))" '^0$'
+
+echo "agy empieza una conversación nueva en una máquina con token de mensajes"
+new_agy
+printf 'TOKEN-AGENTE\n' > "$XDG_CONFIG_HOME/tmux-web-bridge/agent-token"
+agy_hook SessionStart "$(agy_event SessionStart)"
+rm "$XDG_CONFIG_HOME/tmux-web-bridge/agent-token"
+expect "…le dice que puede escribir a otros agentes y cómo aprenderlo, con la ruta entera" "$(injected)" "message.*agents.*\"$AGENT_CMD\" help"
+expect "…sin perder lo de las rutas ni el título" "$(injected)" 'Markdown link.*tmux rename-window'
+expect "…en un solo mensaje" "$(printf '%s' "$HOOK_OUT" | jq '.injectSteps | length' 2>/dev/null)" '^1$'
+expect "…y nombra a los dos agentes con los que puede hablar: Claude Code y Antigravity" "$(injected)" 'agents \(Claude Code or Antigravity\)'
+
+echo "agy empieza una conversación en una ventana que el dueño nombró"
+new_agy
+hook rename "$(window_of_pane)" api </dev/null
+agy_hook SessionStart "$(agy_event SessionStart)"
+expect "…el mensaje lleva las rutas" "$(injected)" 'Markdown link'
+expect "…pero no la instrucción de titular" "[$(injected | grep -c 'rename-window' || true)]" '^\[0\]$'
+expect "…y la ventana sigue llamándose api" "$(tm display-message -p -t "$PANE" '#W')" '^api$'
+
+echo "agy empieza una conversación con los títulos apagados desde el panel"
+new_agy
+tm set-option -g @twb_window_titles_off 1
+agy_hook SessionStart "$(agy_event SessionStart)"
+expect "…no pide el título" "[$(injected | grep -c 'rename-window' || true)]" '^\[0\]$'
+expect "…ni fija la ventana" "$(win_option @name_pinned)|" '^[|]$'
+
+echo "agy empieza una conversación con un comando suelto como primer mensaje"
+new_agy
+agy_hook SessionStart "$(agy_event SessionStart '. + {lastUserInput: "/model"}')"
+expect "…no pide el título" "[$(injected | grep -c 'rename-window' || true)]" '^\[0\]$'
+
+echo "agy empieza una invocación (PreInvocation)"
+new_agy
+agy_line "$(agy_status idle)"
+expect "…con la status line sola, el panel queda en idle" "$(agy_state)|$(agy_icon)" '^idle[|]🤖$'
+mkdir -p "$(dirname "$(pause_file)")"
+echo '{"background_tasks":[]}' > "$(pause_file)"
+agy_hook PreInvocation "$(agy_event PreInvocation '. + {initialNumSteps: 1, invocationNum: 0}')"
+expect "…responde {} y termina bien" "$HOOK_OUT $HOOK_CODE" '^\{\} 0$'
+expect "…el panel pasa a 🔨" "$(agy_state)|$(agy_icon)" '^busy[|]🔨$'
+expect "…y quita la pausa pendiente" "$([ -e "$(pause_file)" ] && echo 'sigue' || echo 'no está')" '^no está$'
+agy_hook PostInvocation "$(agy_event PostInvocation '. + {initialNumSteps: 1, invocationNum: 0}')"
+expect "…PostInvocation no cambia nada y responde {}" "$HOOK_OUT $HOOK_CODE $(agy_state)" '^\{\} 0 busy$'
+
+pre_agy() {  # herramienta argumentos-JSON: deja en HOOK_OUT lo que imprime el hook PreToolUse
+    agy_hook PreToolUse "$(agy_tool PreToolUse "$1" "$2")"
+}
+approved() { printf '%s' "$HOOK_OUT" | jq -c . 2>/dev/null || echo 'no es JSON'; }
+
+echo "agy ejecuta la orden exacta de renombrar su ventana"
+new_agy
+agy_line "$(agy_status idle)"
+pre_agy run_command "$(agy_cmd_args "$RENAME_CMD 'Login en el móvil'" "Rename the tmux window")"
+expect "…el hook la aprueba con la forma de agy" "$(approved) $HOOK_CODE" '^\{"decision":"auto_approve"\} 0$'
+expect "…y el panel pasa a 🔨" "$(agy_state)" '^busy$'
+pre_agy run_command "$(agy_cmd_args "$RENAME_CMD 'Login en el móvil'")"
+expect "…también con agy ya trabajando" "$(approved)" '^\{"decision":"auto_approve"\}$'
+
+echo "agy ejecuta órdenes que el hook no aprueba"
+pre_agy run_command "$(agy_cmd_args "$RENAME_CMD 'Login' \\; run-shell 'touch $T/no-debe-existir'")"
+expect "…un renombrado encadenado con otra orden de tmux: {}" "$(approved) $HOOK_CODE" '^\{\} 0$'
+pre_agy run_command "$(agy_cmd_args "git status")"
+expect "…otra orden: {}" "$(approved)" '^\{\}$'
+pre_agy write_to_file "$(agy_cmd_args "$RENAME_CMD 'Login'")"
+expect "…otra herramienta con la misma orden: {}" "$(approved)" '^\{\}$'
+
+echo "agy ejecuta twb-agent.sh"
+pre_agy run_command "$(agy_cmd_args "\"$AGENT_CMD\" list")"
+expect "…una forma de su ayuda se aprueba" "$(approved)" '^\{"decision":"auto_approve"\}$'
+pre_agy run_command "$(agy_cmd_args "\"$AGENT_CMD\" send dev-box:%3 <<'TWB_MSG'"$'\n'"Hola"$'\n'"TWB_MSG")"
+expect "…un send con su here-document también" "$(approved)" '^\{"decision":"auto_approve"\}$'
+pre_agy run_command "$(agy_cmd_args "\"$AGENT_CMD\" list; rm -rf $T/nada")"
+expect "…una orden encadenada después, no" "$(approved)" '^\{\}$'
+
+echo "agy hace una pregunta (ask_question)"
+new_agy
+agy_line "$(agy_status idle)"
+agy_hook PreInvocation "$(agy_event PreInvocation)"
+avisos_antes="$(hub_lines)"
+pre_agy ask_question "$AGY_QUESTION_ARGS"
+wait_notice "$avisos_antes"
+expect "…responde {}" "$(approved)" '^\{\}$'
+expect "…el panel pasa a 🙋" "$(agy_state)|$(agy_icon)" '^question[|]🙋$'
+expect "…y el hub recibe un aviso con el texto de la pregunta" "$(last_notice)" '^question[|]Do you prefer red or blue[?]$'
+agy_hook PostToolUse "$(agy_tool PostToolUse ask_question "$AGY_QUESTION_ARGS")"
+expect "…al responder, el panel vuelve a 🔨" "$(agy_state)|$(agy_icon)" '^busy[|]🔨$'
+
+echo "agy termina un turno con trabajo pendiente (un Stop con fullyIdle false)"
+new_agy
+agy_line "$(agy_status idle)"
+agy_hook PreInvocation "$(agy_event PreInvocation)"
+avisos_antes="$(hub_lines)"
+agy_hook Stop "$(agy_stop false)"
+sleep 0.5
+expect "…responde {} y termina bien" "$HOOK_OUT $HOOK_CODE" '^\{\} 0$'
+expect "…el panel sigue en 🔨" "$(agy_state)|$(agy_icon)" '^busy[|]🔨$'
+expect "…sin aviso al hub" "$(( $(hub_lines) - avisos_antes ))" '^0$'
+expect "…y deja el registro de la pausa" "$([ -e "$(pause_file)" ] && echo 'está' || echo 'no está')" '^está$'
+agy_hook Stop "$(agy_stop true true)"
+expect "…con una continuación activa también es una pausa" "$(agy_state)" '^busy$'
+
+echo "agy cierra el turno de verdad (Stop con fullyIdle true)"
+agy_transcript "Tests en verde."
+avisos_antes="$(hub_lines)"
+agy_hook Stop "$(agy_stop true)"
+wait_notice "$avisos_antes"
+expect "…el panel pasa a ✅" "$(agy_state)|$(agy_icon)" '^done[|]✅$'
+expect "…el hub recibe un aviso con el último mensaje" "$(last_notice)" '^done[|]Tests en verde[.]$'
+expect "…y la pausa desaparece" "$([ -e "$(pause_file)" ] && echo 'sigue' || echo 'no está')" '^no está$'
+
+echo "agy cierra el turno y el hub tarda en responder al aviso (los hooks de agy nunca lo bloquean)"
+agy_transcript "Listo, sin esperar."
+avisos_antes="$(hub_lines)"
+echo 3000 > "$T/hub.delay"
+HOOK_STARTED="$(node -e 'console.log(Date.now())')"
+agy_hook Stop "$(agy_stop true)"
+HOOK_MS=$(( $(node -e 'console.log(Date.now())') - HOOK_STARTED ))
+rm -f "$T/hub.delay"
+expect "…el hook vuelve antes de que el hub conteste (menos de 1,5 s, con 3 s de espera)" \
+    "$([ "$HOOK_MS" -lt 1500 ] && echo 'vuelve a tiempo' || echo "tardó $HOOK_MS ms")" '^vuelve a tiempo$'
+expect "…y termina bien" "$HOOK_CODE" '^0$'
+wait_notice "$avisos_antes"
+expect "…el aviso llega al hub" "$(last_notice)" '^done[|]Listo, sin esperar[.]$'
+
+echo "agy cierra el turno con un mensaje largo"
+agy_hook PreInvocation "$(agy_event PreInvocation)"
+agy_transcript "$(printf 'a%.0s' $(seq 300))"
+avisos_antes="$(hub_lines)"
+agy_hook Stop "$(agy_stop true)"
+wait_notice "$avisos_antes"
+expect "…el aviso lleva 200 caracteres" "$(tail -n 1 "$T/hub.log" | jq -r '.message | length' 2>/dev/null)" '^200$'
+
+echo "agy cierra el turno con el panel delante de una terminal"
+new_agy
+client attach -t main
+wait_clients 1
+agy_line "$(agy_status idle)"
+agy_hook PreInvocation "$(agy_event PreInvocation)"
+avisos_antes="$(hub_lines)"
+agy_hook Stop "$(agy_stop true)"
+wait_notice "$avisos_antes"
+expect "…el aviso va como visto y el panel pasa a 🤖" "$(tail -n 1 "$T/hub.log" | jq -r '.viewed' 2>/dev/null)|$(agy_icon)" '^true[|]🤖$'
+
+echo "agy pide confirmar una orden (su status line lo dice)"
+new_agy
+agy_line "$(agy_status idle)"
+agy_hook PreInvocation "$(agy_event PreInvocation)"
+agy_line "$(agy_status working)"
+pre_agy run_command "$(agy_cmd_args "npm test" "Run the unit tests")"
+avisos_antes="$(hub_lines)"
+agy_line "$(agy_status tool_use true)"
+wait_notice "$avisos_antes"
+expect "…la status line termina bien y dibuja la línea" "$LINE_CODE $LINE_OUT" '^0 .*Gemini Neon'
+expect "…el panel pasa a 💬" "$(agy_state)|$(agy_icon)" '^attention[|]💬$'
+expect "…y el aviso nombra la herramienta y lo que va a hacer" "$(last_notice)" '^attention[|].*run_command.*Run the unit tests.*npm test'
+agy_line "$(agy_status working)"
+expect "…al confirmarla, el panel vuelve a 🔨" "$(agy_state)|$(agy_icon)" '^busy[|]🔨$'
+agy_line "$(agy_status tool_use true)"
+agy_hook PostToolUse "$(agy_tool PostToolUse run_command "$(agy_cmd_args "npm test")")"
+expect "…y también si lo dice el hook PostToolUse" "$(agy_state)" '^busy$'
+
+echo "agy hace una pregunta y su status line dice solo tool_use"
+new_agy
+agy_line "$(agy_status idle)"
+agy_hook PreInvocation "$(agy_event PreInvocation)"
+pre_agy ask_question "$AGY_QUESTION_ARGS"
+agy_line "$(agy_status tool_use)"
+expect "…el panel sigue en 🙋" "$(agy_state)" '^question$'
+
+echo "El dueño interrumpe a agy con Esc (la status line pasa a idle, sin ningún hook)"
+new_agy
+agy_line "$(agy_status idle)"
+agy_hook PreInvocation "$(agy_event PreInvocation)"
+agy_line "$(agy_status working)"
+avisos_antes="$(hub_lines)"
+agy_line "$(agy_status idle)"
+sleep 1.7
+expect "…el panel pasa a 🤖" "$(agy_state)|$(agy_icon)" '^idle[|]🤖$'
+expect "…sin aviso al hub" "$(( $(hub_lines) - avisos_antes ))" '^0$'
+
+echo "Un comando de agy pasa a segundo plano (Stop con fullyIdle false y la status line en idle)"
+new_agy
+agy_line "$(agy_status idle)"
+agy_hook PreInvocation "$(agy_event PreInvocation)"
+agy_line "$(agy_status working)"
+agy_hook Stop "$(agy_stop false)"
+avisos_antes="$(hub_lines)"
+agy_line "$(agy_status idle)"
+sleep 1.7
+expect "…el panel sigue en 🔨" "$(agy_state)|$(agy_icon)" '^busy[|]🔨$'
+expect "…sin aviso al hub" "$(( $(hub_lines) - avisos_antes ))" '^0$'
+agy_hook PreInvocation "$(agy_event PreInvocation)"
+agy_line "$(agy_status working)"
+agy_hook Stop "$(agy_stop true)"
+agy_line "$(agy_status idle)"
+sleep 1.7
+expect "…y cuando agy cierra el turno de verdad, el panel queda en ✅ (la status line no lo rebaja)" "$(agy_state)|$(agy_icon)" '^done[|]✅$'
+
+echo "La status line pasa a idle y agy empieza otro turno antes de un segundo"
+new_agy
+agy_line "$(agy_status idle)"
+agy_hook PreInvocation "$(agy_event PreInvocation)"
+agy_line "$(agy_status working)"
+agy_line "$(agy_status idle)"
+agy_hook PreInvocation "$(agy_event PreInvocation)"
+agy_line "$(agy_status working)"
+sleep 1.7
+expect "…el panel sigue en 🔨" "$(agy_state)" '^busy$'
+
+# Una status line que no cambia (agy la repinta hasta cada 300 ms) solo dibuja: ni un
+# verbo del kit ni una llamada a tmux. Un tmux falso delante en el PATH apunta cada llamada.
+mkdir -p "$T/spy"
+# Las del vigilante de agy (un proceso suyo, que mira cada pocas décimas) no son de la status line.
+printf '#!/bin/sh\ncase "$(ps -o args= -p "$PPID" 2>/dev/null)" in *agy-watch-loop*) ;; *) printf "%%s\\n" "$*" >> %q ;; esac\nexec %q "$@"\n' "$T/spy.log" "$(command -v tmux)" > "$T/spy/tmux"
+chmod +x "$T/spy/tmux"
+agy_line_spied() {  # JSON de la status line: deja en SPY_CALLS las llamadas a tmux
+    : > "$T/spy.log"
+    LINE_OUT="$(printf '%s' "$1" | env PATH="$T/spy:$PATH" TMUX="$TMUX_VALUE" TMUX_PANE="$PANE" "$KIT_AGY_SL" 2>/dev/null)"
+    SPY_CALLS="$(wc -l < "$T/spy.log" | tr -d ' ')"
+}
+echo "La status line de agy se repinta sin que nada haya cambiado"
+new_agy
+agy_line_spied "$(agy_status working)"
+expect "…el primer dibujo sí avisa al kit (llama a tmux)" "$SPY_CALLS" '^[1-9]'
+agy_line_spied "$(agy_status working)"
+expect "…el segundo, igual, no llama a tmux" "$SPY_CALLS" '^0$'
+expect "…y dibuja el modelo, la carpeta y el contexto" "$LINE_OUT" 'Gemini Neon \(High\).*shop.*4%'
+expect "…sin los límites de uso 5h y 7d, que son de Claude" "[$(printf '%s' "$LINE_OUT" | grep -cE '5h|7d' || true)]" '^\[0\]$'
+agy_hook PreInvocation "$(agy_event PreInvocation)"
+agy_line_spied "$(agy_status working)"
+expect "…con el estado cambiado a mano y el mismo JSON, no vuelve a tocarlo" "$(agy_state)|$SPY_CALLS" '^busy[|]0$'
+agy_line_spied "$(agy_status working "false" "A title")"
+expect "…un JSON con otro título sí avisa al kit, que lo guarda" "$(cat "$(agy_file agytitle)" 2>/dev/null)" '^A title$'
+
+echo "agy repinta tras recargar el panel (el estado se borró y la firma quedó)"
+rm -f "$(state_file)" "$(state_file).agent"
+agy_line "$(agy_status working "false" "A title")"
+expect "…el panel vuelve a quedar marcado" "$(agent_options)|$(agy_state)" "^agy[|]$AGY_CONV[|]$AGY_CWD[|]idle\$"
+
+echo "agy reanuda una conversación (solo la status line, sin SessionStart)"
+new_agy
+agy_line "$(agy_status idle)"
+expect "…el panel queda marcado con agy, su conversación y su carpeta" "$(agent_options)" "^agy[|]$AGY_CONV[|]$AGY_CWD\$"
+expect "…en idle, con el agente en <panel>.agent" "$(tr '\t' '|' < "$(state_file)")|$(cat "$(state_file).agent")|$(agy_icon)" "^idle[|]shop[|]$AGY_CONV[|]agy[|]🤖\$"
+expect "…y la carpeta guardada" "$(cat "$(cwd_file)")" "^$AGY_CWD\$"
+
+echo "agy arranca y la status line aún no tiene conversación (autenticando)"
+new_agy
+agy_line "$(agy_status authenticating | jq -c '.conversation_id = "" | .session_id = ""')"
+expect "…el panel queda marcado con agy, sin conversación" "$(agent_options)" "^agy[|][|]$AGY_CWD\$"
+agy_line "$(agy_status working)"
+expect "…y al conocerla, la guarda" "$(agent_options)" "^agy[|]$AGY_CONV[|]$AGY_CWD\$"
+
+# Los hooks de agy fallan abiertos: sin jq, sin tmux o con una entrada rota responden {} y
+# terminan bien; la status line termina bien también.
+mkdir -p "$T/nojq"
+for t in cat tmux id sleep basename dirname sed cut tr date head tail ps pgrep mkdir rm; do
+    [ -e "$T/nojq/$t" ] || ln -s "$(command -v "$t")" "$T/nojq/$t" 2>/dev/null || true
+done
+echo "agy ejecuta un hook de la máquina sin jq"
+new_agy
+for ev in SessionStart PreInvocation PreToolUse PostToolUse PostInvocation Stop; do
+    OUT="$(printf '%s' "$(agy_tool "$ev" run_command "$(agy_cmd_args "$RENAME_CMD 'Login'")")" |
+        env PATH="$T/nojq" TMUX="$TMUX_VALUE" TMUX_PANE="$PANE" "$KIT_AGY_HOOK" "$ev" 2>/dev/null)" && CODE=0 || CODE=$?
+    expect "…$ev: {} y termina bien" "$OUT $CODE" '^\{\} 0$'
+done
+OUT="$(printf '%s' "$(agy_status idle)" | env PATH="$T/nojq" TMUX="$TMUX_VALUE" TMUX_PANE="$PANE" "$KIT_AGY_SL" 2>/dev/null)" && CODE=0 || CODE=$?
+expect "…la status line termina bien" "$CODE" '^0$'
+expect "…y el panel no se ha tocado" "$([ -e "$(state_file)" ] && echo 'lo toca' || echo 'no')" '^no$'
+
+echo "agy ejecuta un hook fuera de tmux, con una entrada rota o con un evento desconocido"
+for ev in SessionStart PreToolUse Stop; do
+    OUT="$(printf '%s' "$(agy_event "$ev")" | env -u TMUX -u TMUX_PANE "$KIT_AGY_HOOK" "$ev" 2>/dev/null)" && CODE=0 || CODE=$?
+    expect "…$ev fuera de tmux: {} y termina bien" "$OUT $CODE" '^\{\} 0$'
+done
+agy_hook PreToolUse 'esto no es JSON {'
+expect "…una entrada que no es JSON: {} y termina bien" "$HOOK_OUT $HOOK_CODE" '^\{\} 0$'
+agy_hook Stop ''
+expect "…una entrada vacía: {} y termina bien" "$HOOK_OUT $HOOK_CODE" '^\{\} 0$'
+agy_hook SubagentStart "$(agy_event SubagentStart)"
+expect "…un evento que el kit no conoce: {} y termina bien" "$HOOK_OUT $HOOK_CODE" '^\{\} 0$'
+OUT="$(printf '%s' "$(agy_status idle)" | env -u TMUX -u TMUX_PANE "$KIT_AGY_SL" 2>/dev/null)" && CODE=0 || CODE=$?
+expect "…la status line fuera de tmux dibuja y termina bien" "$CODE $OUT" '^0 .*Gemini Neon'
+
+# El título de la ventana: la instrucción del primer mensaje la pide en SessionStart; si agy no
+# renombra la ventana, el Stop del primer turno usa el título que agy dio a la conversación
+# (conversation_title, en inglés) recortado a una palabra entera de 30 caracteres como mucho.
+first_turn() {  # título de la conversación (vacío: ninguno)
+    agy_hook SessionStart "$(agy_event SessionStart)"
+    agy_line "$(agy_status working "false" "$1")"
+}
+end_turn() { agy_hook Stop "$(agy_stop true)"; }
+window_name() { tm display-message -p -t "$PANE" '#W'; }
+
+echo "agy no renombra la ventana en el primer turno de una conversación nueva"
+new_agy
+first_turn "Fix mobile login session"
+expect "…antes de que acabe el turno, la ventana se llama como el kit la nombró" "$(window_name)" '^shop$'
+end_turn
+expect "…al acabar, se llama como el título de agy" "$(window_name)" '^Fix mobile login session$'
+expect "…y sigue fijada y marcada como título generado" "$(win_option @name_pinned)$(win_option @name_auto)" '^11$'
+tm rename-window -t "$PANE" 'Otro título'
+agy_hook PreInvocation "$(agy_event PreInvocation)"
+end_turn
+expect "…y no vuelve a renombrarla en el turno siguiente" "$(window_name)" '^Otro título$'
+
+echo "El título de agy es más largo de 30 caracteres"
+new_agy
+first_turn "Fix the mobile login session expiry bug"
+end_turn
+expect "…se recorta en una palabra entera" "$(window_name)" '^Fix the mobile login session$'
+new_agy
+first_turn "Refactor the checkout flow for mobile"
+end_turn
+expect "…y si el corte cae justo tras una palabra, la conserva" "$(window_name)" '^Refactor the checkout flow for$'
+new_agy
+first_turn "Internationalization-and-localization-refactoring"
+end_turn
+expect "…una sola palabra de más de 30 caracteres se corta a 30" "$(window_name)" '^Internationalization-and-local$'
+
+echo "agy renombra su ventana durante el primer turno"
+new_agy
+first_turn "Fix mobile login session"
+tm rename-window -t "$PANE" 'Login en el móvil'
+end_turn
+expect "…el Stop respeta el nombre que puso" "$(window_name)" '^Login en el móvil$'
+
+echo "El dueño renombra la ventana a mano durante el primer turno"
+new_agy
+first_turn "Fix mobile login session"
+hook rename "$(window_of_pane)" api </dev/null
+end_turn
+expect "…el Stop respeta el nombre del dueño" "$(window_name)" '^api$'
+
+echo "Una ventana que el dueño nombró antes de la conversación"
+new_agy
+hook rename "$(window_of_pane)" deploy </dev/null
+first_turn "Fix mobile login session"
+end_turn
+expect "…el Stop no la renombra" "$(window_name)" '^deploy$'
+
+echo "Con los títulos apagados desde el panel"
+new_agy
+tm set-option -g @twb_window_titles_off 1
+first_turn "Fix mobile login session"
+end_turn
+expect "…el Stop no renombra la ventana" "$(window_name)" '^shop$'
+
+echo "Una conversación reanudada (sin SessionStart)"
+new_agy
+agy_line "$(agy_status idle "false" "Fix mobile login session")"
+agy_hook PreInvocation "$(agy_event PreInvocation)"
+end_turn
+expect "…no se pide ni se pone título" "$(window_name)|$(win_option @name_pinned)" '^shop[|]$'
+
+echo "agy aún no ha titulado la conversación cuando acaba el primer turno"
+new_agy
+first_turn ""
+end_turn
+expect "…la ventana conserva su nombre" "$(window_name)" '^shop$'
+
+echo "La sesión de agy se cierra (clear)"
+new_agy
+first_turn "Fix mobile login session"
+pre_agy run_command "$(agy_cmd_args "npm test" "Run the unit tests")"
+wpid="$(watch_pid)"
+hook clear </dev/null
+left=""
+for f in "" .agent .cwd .title .pause .since .agysl .agytitle .agyask .lasttool .agywatch; do
+    [ -e "$(state_file)$f" ] && left="$left ${f:-state}"
+done
+expect "…borra el estado y todos los ficheros del adaptador" "[$left]" '^\[\]$'
+wait_until dead "${wpid:-0}" || true
+expect "…y el vigilante, sin su fichero, termina" "$(alive "${wpid:-0}")" '^muerto$'
+
+# agy no avisa al salir: ningún hook corre. Lo que queda es el estado de un agy que ya no
+# está, y refresh lo quita cuando el árbol de procesos del panel no tiene ningún agy. El
+# estado de un Claude Code, que puede correr bajo una shell sin control de trabajos, se queda.
+echo "agy sale y el panel vuelve a la shell (sin ningún hook)"
+new_agy
+first_turn "Fix mobile login session"
+expect "…con agy corriendo, el panel está marcado" "$(agent_options)|$(agy_state)" "^agy[|]$AGY_CONV[|]$AGY_CWD[|]busy\$"
+hook refresh </dev/null
+expect "…un refresh con agy corriendo no toca nada" "$(agent_options)|$(agy_state)|$(agy_icon)" "^agy[|]$AGY_CONV[|]$AGY_CWD[|]busy[|]🔨\$"
+kill_watchers  # aquí lo que se prueba es refresh, no el vigilante
+tm respawn-pane -k -t "$PANE" -c "$HOME" sh
+for _ in $(seq 50); do [ "$(tm display-message -p -t "$PANE" '#{pane_current_command}')" != agy ] && break; sleep 0.1; done
+hook refresh </dev/null
+expect "…refresh quita @agent, @agent_session, @agent_cwd e icono" "$(agent_options)|$(agy_icon)|" '^[|][|][|][|]$'
+left=""
+for f in "" .agent .cwd .title .agysl .agytitle .agyask .lasttool; do
+    [ -e "$(state_file)$f" ] && left="$left ${f:-state}"
+done
+expect "…y borra su estado y sus ficheros" "[$left]" '^\[\]$'
+expect "…y el icono de la ventana" "$(win_option @win_state)|" '^[|]$'
+
+echo "agy sale y el panel vuelve a la shell: refresh-all"
+new_agy
+agy_line "$(agy_status idle)"
+kill_watchers  # aquí lo que se prueba es refresh-all, no el vigilante
+tm respawn-pane -k -t "$PANE" -c "$HOME" sh
+for _ in $(seq 50); do [ "$(tm display-message -p -t "$PANE" '#{pane_current_command}')" != agy ] && break; sleep 0.1; done
+hook refresh-all </dev/null
+expect "…también se queda sin estado" "$(agent_options)|$(agy_state)" '^[|][|][|]sin estado$'
+
+echo "agy corre bajo una shell que no se reemplaza por él"
+new_agy
+tm respawn-pane -k -t "$PANE" -c "$HOME" "sh -c '$T/fake/agy 600; true'"
+sleep 0.5
+agy_line "$(agy_status idle)"
+hook refresh </dev/null
+expect "…su estado se queda: el árbol del panel tiene un agy" "$(agent_options)|$(agy_state)" "^agy[|]$AGY_CONV[|]$AGY_CWD[|]idle\$"
+
+# El vigilante de agy (D3): agy no avisa al salir, y el kit solo se entera con un evento de tmux
+# (el foco, el cierre del panel), que puede tardar horas. Lo arranca SessionStart, o la status
+# line si ningún vigilante tiene el panel (<panel>.agywatch guarda su pid); cada
+# TWB_AGY_WATCH_INTERVAL segundos mira si el árbol de procesos del panel tiene un agy y, cuando
+# no, borra la marca, el estado y los ficheros del adaptador y refresca el icono de la ventana.
+agy_unmarked() { [ ! -e "$(state_file)" ] && [ -z "$(pane_option @agent)" ]; }
+adapter_files_left() {
+    local f left=""
+    for f in "" .agent .cwd .since .pause .title .agysl .agytitle .agyask .lasttool .agywatch; do
+        [ -e "$(state_file)$f" ] && left="$left ${f:-state}"
+    done
+    printf '[%s]' "$left"
+}
+back_to_shell() {  # agy sale y el panel pasa a una shell, sin ningún hook
+    tm respawn-pane -k -t "$PANE" -c "$HOME" "${1:-sh}"
+}
+
+echo "agy sale y no llega ningún otro evento de tmux (el vigilante)"
+new_agy
+first_turn "Fix mobile login session"
+pid1="$(watch_pid)"
+expect "…con agy corriendo, un vigilante tiene el panel" "$(alive "${pid1:-0}")" '^vivo$'
+sleep 1
+expect "…y no toca la marca mientras agy corre" "$(agent_options)|$(agy_state)|$(agy_icon)" "^agy[|]$AGY_CONV[|]$AGY_CWD[|]busy[|]🔨\$"
+back_to_shell
+wait_until agy_unmarked || true
+expect "…sin hook ni refresh, el panel se queda sin @agent, sesión, carpeta, estado e icono" \
+    "$(agent_options)|$(agy_state)|$(agy_icon)" '^[|][|][|]sin estado[|]$'
+expect "…el icono de la ventana también" "$(win_option @win_state)|$(win_option @win_icon)" '^[|]$'
+expect "…y no queda ningún fichero del adaptador, ni el del vigilante" "$(adapter_files_left)" '^\[\]$'
+wait_until dead "${pid1:-0}" || true
+expect "…y el vigilante terminó" "$(alive "${pid1:-0}")" '^muerto$'
+
+echo "agy corre bajo una shell que sigue viva cuando agy sale (sin control de trabajos)"
+new_agy
+back_to_shell "sh -c '$T/fake/agy 3; sleep 600'"
+for _ in $(seq 50); do [ "$(tm display-message -p -t "$PANE" '#{pane_current_command}')" != sh ] || [ "$(pgrep -P "$(tm display-message -p -t "$PANE" '#{pane_pid}')" -x agy 2>/dev/null | wc -l)" -gt 0 ] && break; sleep 0.1; done
+first_turn "Fix mobile login session"
+expect "…mientras agy corre, la marca se queda aunque tmux diga otro proceso" "$(agent_options)|$(agy_state)" "^agy[|]$AGY_CONV[|]$AGY_CWD[|]busy\$"
+wait_until agy_unmarked || true
+expect "…cuando agy sale y la shell sigue, la marca y el estado se van" "$(agent_options)|$(agy_state)" '^[|][|][|]sin estado$'
+expect "…con la shell todavía viva en el panel" "$(pgrep -P "$(tm display-message -p -t "$PANE" '#{pane_pid}')" -x sleep | wc -l | tr -d ' ')" '^1$'
+kill_watchers
+
+echo "agy empieza otra vez en un panel que ya tiene su vigilante"
+new_agy
+first_turn "Fix mobile login session"
+pid1="$(watch_pid)"
+agy_hook SessionStart "$(agy_event SessionStart)"
+agy_line "$(agy_status working "false" "Another title")"
+expect "…SessionStart y un cambio de la status line no lo sustituyen" "$(watch_pid)|$(alive "${pid1:-0}")" "^$pid1[|]vivo\$"
+expect "…y es el único vigilante de ese panel" "$(ps -eo args= | grep -c "agy-watch-loop $PANE\$" || true)" '^1$'
+
+echo "El vigilante de un panel murió (lo mataron a mano)"
+kill "$pid1" 2>/dev/null || true
+wait_until dead "$pid1" || true
+agy_line "$(agy_status working "false" "Another title")"
+pid2="$(watch_pid)"
+expect "…la status line, aunque no cambie nada, arranca otro" "$([ "${pid2:-$pid1}" != "$pid1" ] && echo distinto || echo igual)|$(alive "${pid2:-0}")" '^distinto[|]vivo$'
+
+echo "Los hooks y la status line de agy vuelven aunque el vigilante siga corriendo"
+# Un vigilante que heredase la salida de un hook mantendría abierta la tubería de quien la lee
+# (agy lee la de sus hooks y la de su status line): la prueba la lee con cat.
+returns() {  # ruta del script y sus argumentos; la entrada, por stdin: ¿vuelve en menos de 5 s?
+    local input hp i
+    input="$(cat)"
+    ( printf '%s' "$input" | env TMUX="$TMUX_VALUE" TMUX_PANE="$PANE" "$@" 2>/dev/null | cat > "$T/returns.out" ) &
+    hp=$!
+    for i in $(seq 50); do kill -0 "$hp" 2>/dev/null || break; sleep 0.1; done
+    if kill -0 "$hp" 2>/dev/null; then kill "$hp" 2>/dev/null || true; echo 'sigue esperando'; else echo 'vuelve'; fi
+}
+new_agy
+expect "…SessionStart, que arranca el vigilante, vuelve" "$(agy_event SessionStart | returns "$KIT_AGY_HOOK" SessionStart)" '^vuelve$'
+expect "…con su respuesta" "$(cat "$T/returns.out")" 'injectSteps'
+kill_watchers
+rm -f "$(agy_file agywatch)"
+expect "…el verbo agy-watch, con su salida en una tubería, también (no depende de las redirecciones de quien lo llama)" \
+    "$(printf '' | returns "$KIT_SCRIPT" agy-watch)" '^vuelve$'
+kill_watchers
+rm -f "$(agy_file agywatch)"
+expect "…la status line, que lo arranca si no hay otro, también" "$(agy_status working | returns "$KIT_AGY_SL")" '^vuelve$'
+expect "…y el vigilante quedó vivo" "$(alive "$(watch_pid || echo 0)")" '^vivo$'
+
+echo "Una status line llega después de que agy saliera"
+new_agy
+first_turn "Fix mobile login session"
+back_to_shell
+wait_until agy_unmarked || true
+agy_line "$(agy_status working "false" "Late title")"
+expect "…no vuelve a marcar el panel" "$(agent_options)|$(agy_state)" '^[|][|][|]sin estado$'
+wait_until dead "$(watch_pid || echo 0)" || true
+expect "…ni deja un vigilante" "$(adapter_files_left)" '^\[\]$'
+
+# Reanudar un agy: al recargar el panel, al cerrarlo y en el popup de cierre (agent_resume y
+# agent_of_command de lib.sh). Un agy falso que apunta en resumed.log su carpeta y sus
+# argumentos va delante en el PATH de la shell que lanza reload (la shell por defecto de tmux es
+# un envoltorio que lo pone: tmux no pasa a los paneles el PATH de su entorno); el agy en
+# marcha del panel es el enlace a sleep de antes.
+mkdir -p "$T/rec"
+printf '#!/bin/sh\nPATH=%q:"$PATH"; export PATH\nexec /bin/sh "$@"\n' "$T/rec" > "$T/rec/sh"
+chmod +x "$T/rec/sh"
+printf '#!/bin/sh\nprintf "%%s %%s\\n" "$PWD" "$*" >> %q\n' "$T/resumed.log" > "$T/rec/agy"
+chmod +x "$T/rec/agy"
+reload_agy() {
+    : > "$T/resumed.log"
+    tm set-option -g default-shell "$T/rec/sh"
+    env TMUX="$TMUX_VALUE" "$KIT_SCRIPT" reload "$PANE" "$@" </dev/null
+}
+saved_agy() {  # deja el estado de un agy con su conversación, como lo deja la status line
+    mkdir -p "$(dirname "$(state_file)")"
+    printf 'idle\tshop\t%s\n' "$AGY_CONV" > "$(state_file)"
+    printf 'agy\n' > "$(state_file).agent"
+}
+touch_agy_files() {
+    for f in .cwd .since .title .agysl .agytitle .agyask .lasttool .agywatch; do : > "$(state_file)$f"; done
+}
+
+echo "Recargar un panel con la conversación de agy guardada"
+new_agy
+saved_agy
+touch_agy_files
+reload_agy
+expect "…la reanuda con agy --conversation, sin los modos de Claude" "$(resumed)" "^$HOME --conversation $AGY_CONV\$"
+left=""
+for f in "" .agent .cwd .since .title .agysl .agytitle .agyask .lasttool .agywatch; do
+    [ -e "$(state_file)$f" ] && left="$left ${f:-state}"
+done
+expect "…y borra su estado y todos los ficheros del adaptador" "[$left]" '^\[\]$'
+
+echo "Recargar un panel con un agy que no guardó su conversación"
+new_agy
+reload_agy auto
+expect "…reanuda la más reciente de su carpeta con agy -c, sin el modo de Claude" "$(resumed)" "^$HOME -c\$"
+
+echo "Cerrar un panel con la conversación de agy guardada"
+new_agy
+saved_agy
+expect "…copia cómo reanudarla con agy --conversation" "$(close_pane)" "^cd ~ && agy --conversation $AGY_CONV\$"
+
+echo "Cerrar un panel con un agy que no guardó su conversación"
+new_agy
+expect "…lo reconoce por su proceso y copia agy -c" "$(close_pane)" '^cd ~ && agy -c$'
+
+echo "Cerrar una ventana con un Claude y un agy"
+new_agy
+tm split-window -d -t main:0 -c "$HOME" "$T/fake/claude 600"
+for _ in $(seq 50); do [ "$(tm list-panes -t main:0 -F '#{pane_current_command}' | sort | paste -sd ' ' -)" = "agy claude" ] && break; sleep 0.1; done
+popup="$(printf 'n' | env TMUX="$TMUX_VALUE" "$KIT_SCRIPT" close-popup window main:0 2>/dev/null)"
+expect "…el popup cuenta cada agente por su nombre" "$popup" 'Hay un Claude y un Antigravity abiertos:'
+expect "…y da el comando de cada uno" "$(printf '%s' "$popup" | grep -c -e 'claude --continue' -e 'agy -c' | tr -d ' ')" '^2$'
+tm kill-pane -t main:0.1
+popup="$(printf 'n' | env TMUX="$TMUX_VALUE" "$KIT_SCRIPT" close-popup window main:0 2>/dev/null)"
+expect "…con solo el agy, dice «un Antigravity abierto»" "$popup" 'Hay un Antigravity abierto:'
+
+echo "Recargar un panel cuyo agy ya salió, antes de que el kit limpiara la marca"
+new_agy
+saved_agy
+touch_agy_files
+back_to_shell
+wait_until not_agy || true
+expect "…el estado de agy sigue ahí (ningún vigilante lo limpió)" "$(agy_state)" '^idle$'
+reload_agy
+expect "…no abre ningún agy" "[$(resumed)]" '^\[\]$'
+expect "…y borra la marca y sus ficheros" "$(agent_options)|$(adapter_files_left)" '^[|][|][|]\[\]$'
+
+echo "Cerrar con un panel cuyo agy ya salió y un Claude vivo"
+new_agy
+saved_agy
+tm split-window -d -t main:0 -c "$HOME" "$T/fake/claude 600"
+back_to_shell
+for _ in $(seq 50); do [ "$(tm list-panes -t main:0 -F '#{pane_current_command}' | sort | paste -sd ' ' -)" = "claude sh" ] && break; sleep 0.1; done
+popup="$(printf 'n' | env TMUX="$TMUX_VALUE" "$KIT_SCRIPT" close-popup window main:0 2>/dev/null)"
+expect "…el popup cuenta solo al Claude" "$popup" 'Hay un Claude abierto:'
+expect "…y no nombra a Antigravity ni da un agy --conversation" "$(printf '%s' "$popup" | grep -c -e Antigravity -e 'agy --conversation' | tr -d ' ')" '^0$'
+new_agy
+saved_agy
+back_to_shell
+wait_until not_agy || true
+expect "…cerrar el panel solo no copia ningún comando" "[$(close_pane)]" '^\[\]$'
+
+echo "Un Claude Code corre bajo una shell, sin control de trabajos"
+new_server
+printf '{"session_id":"s1","cwd":"%s","source":"startup"}' "$CWD_A" | hook start prueba
+hook refresh </dev/null
+expect "…un refresh no le quita el estado ni el agente" "$(agent_options)|$(tr '\t' '|' < "$(state_file)")" "^claude[|]s1[|]$CWD_A[|]idle[|]prueba[|]s1\$"
+hook refresh-all </dev/null
+expect "…ni refresh-all" "$(agent_options)|$(agy_icon)" "^claude[|]s1[|]$CWD_A[|]🤖\$"
+
 echo "El tmux del socket por defecto"
 expect "…sigue con su sesión y sin iconos del kit" \
     "$(tmd list-sessions -F '#{session_name}' 2>/dev/null)|$(tmd show-options -p -t centinela -qv @pane_icon 2>/dev/null)" '^centinela[|]$'
+
+echo "El servidor de tmux se cierra con un vigilante en marcha"
+new_agy
+first_turn "Fix mobile login session"
+pid1="$(watch_pid)"
+expect "…el vigilante corre" "$(alive "${pid1:-0}")" '^vivo$'
+tm kill-server
+wait_until dead "${pid1:-0}" || true
+expect "…y termina solo, sin tmux al que mirar" "$(alive "${pid1:-0}")" '^muerto$'
 
 echo
 if [ "$FAILS" = 0 ]; then echo "Todo bien."; else echo "$FAILS comprobaciones fallidas (KEEP=1 para conservar $T)."; exit 1; fi

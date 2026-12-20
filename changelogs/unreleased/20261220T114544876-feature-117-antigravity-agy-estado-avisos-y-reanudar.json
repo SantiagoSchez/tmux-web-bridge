@@ -1,0 +1,8 @@
+{
+  "type": "changed",
+  "scope": "stream-deck-plugin",
+  "description": "Cambiada la tecla «Claude esperando» de la Stream Deck, que pasa a llamarse «Agente esperando»: enseña la mascota del agente que espera (Clawd o la de Antigravity) con la postura de su estado, como en el panel, en cuatro fotogramas: su «?», «!» o «✓» en un bocadillo, y chispas, confeti o zetas; en reposo, la mascota por defecto que elijas en sus ajustes. El contador pasa a la esquina superior izquierda. Las teclas ya colocadas siguen funcionando con sus ajustes",
+  "pr": "214",
+  "issue": "117",
+  "breaking": false
+}

@@ -13,9 +13,9 @@ import { type IBufferRange, type ILink, type ILinkProvider, Terminal } from '@xt
 import '@xterm/xterm/css/xterm.css';
 import type { ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
-import type { ClaudeImageResult, HostInfo, PaneInfo, SessionInfo, TrelloCardUrl, WindowInfo } from '../../../shared/types';
+import type { AgentImagesResult, HostInfo, PaneInfo, SessionInfo, TrelloCardUrl, WindowInfo } from '../../../shared/types';
 import { cleanCopy } from '../../../shared/copy';
-import { agentOf } from '../../../shared/agents';
+import { agentOf, markedAgentOf, type ImageRef } from '../../../shared/agents';
 import { paneAt, terminalActions } from '../../../shared/panes';
 import { hyperlinkTarget } from '../../../shared/paths';
 import { AT_END, scrollBack } from '../../../shared/scroll-back';
@@ -76,21 +76,29 @@ const ENTER_DELAY_MS = 80;
 /** A new line without sending (Ctrl+J), what Ghostty's shift+enter sends: Claude Code breaks the line. */
 const NEWLINE = '\n';
 
-/** The path of the image Claude Code saved for `[Image #N]` in a pane, asked to the hub. */
-function imagePath(at: FileOrigin, n: number): Promise<string> {
-  return api<ClaudeImageResult>(`/api/claude-image?${new URLSearchParams({ host: at.host, pane: at.pane ?? '', n: String(n) })}`).then((r) => r.path);
+/**
+ * The paths of the images an agent's reference stands for, in a pane, asked to the hub: its provider
+ * finds them with the reference's query (`/api/agent-images`). Rejects with the hub's reason when
+ * there are none.
+ */
+function imagePaths(at: FileOrigin, ref: ImageRef): Promise<string[]> {
+  const query = Object.fromEntries(Object.entries(ref.query).map(([k, v]) => [k, String(v)]));
+  return api<AgentImagesResult>(`/api/agent-images?${new URLSearchParams({ host: at.host, pane: at.pane ?? '', ...query })}`).then((r) => {
+    if ('error' in r) throw new Error(r.error);
+    return r.paths;
+  });
 }
 
 /** What a hover found, for a minute: crossing the same placeholder again does not ask the machine again. */
-const hoverPaths = new Map<string, { at: number; path: Promise<string> }>();
-function hoverPath(at: FileOrigin, n: number): Promise<string> {
-  const key = `${at.host}\n${at.pane}\n${n}`;
+const hoverPaths = new Map<string, { at: number; paths: Promise<string[]> }>();
+function hoverImagePaths(at: FileOrigin, ref: ImageRef): Promise<string[]> {
+  const key = `${at.host}\n${at.pane}\n${JSON.stringify(ref.query)}`;
   const hit = hoverPaths.get(key);
-  if (hit && Date.now() - hit.at < 60_000) return hit.path;
-  const path = imagePath(at, n);
-  hoverPaths.set(key, { at: Date.now(), path });
-  path.catch(() => hoverPaths.delete(key));
-  return path;
+  if (hit && Date.now() - hit.at < 60_000) return hit.paths;
+  const paths = imagePaths(at, ref);
+  hoverPaths.set(key, { at: Date.now(), paths });
+  paths.catch(() => hoverPaths.delete(key));
+  return paths;
 }
 
 /**
@@ -975,20 +983,26 @@ export function TerminalView({ host, session, window, pane, above }: Props) {
         },
       }),
     );
-    // [Image #N]: the image Claude Code saved, asked to the hub, in the viewer; a preview on hover.
+    // The images an agent writes ([Image #N] of Claude Code, the 📎 of an Antigravity message): its images, asked to the hub, each in
+    // the viewer; a preview of the first on hover. Which lines are images is the provider's of the agent of the pane they are written in.
     let hovering = 0;
+    const agentAt = (cell: ScreenCell) => {
+      const at = origin(cell);
+      const pane = at.window ? findWindow(at.host, at.window)?.window.panes.find((p) => p.id === at.pane) : undefined;
+      return pane ? markedAgentOf(pane) : null;
+    };
     term.registerLinkProvider(
-      imageLinkProvider(term, {
-        open: (e, n, cell) => {
+      imageLinkProvider(term, agentAt, {
+        open: (e, ref, cell) => {
           hidePeek();
           hovering++;
           if (dragged(e)) return;
           const at = origin(cell);
-          imagePath(at, n)
-            .then((path) => openFile(at, path))
+          imagePaths(at, ref)
+            .then((paths) => paths.forEach((path) => openFile(at, path)))
             .catch((err: Error) => toast(err.message, 'error'));
         },
-        hover: (e, n, cell) => {
+        hover: (e, ref, cell) => {
           // Only a real mouse rests on it (Android's compatibility mouse events land here too),
           // and only after the previews' wait, so crossing the terminal asks the machine nothing.
           if (!canHover.matches) return;
@@ -996,8 +1010,8 @@ export function TerminalView({ host, session, window, pane, above }: Props) {
           const at = origin(cell);
           setTimeout(() => {
             if (mine !== hovering) return;
-            hoverPath(at, n)
-              .then((path) => mine === hovering && peekFile(at, path, undefined, e, 0))
+            hoverImagePaths(at, ref)
+              .then(([first]) => mine === hovering && first && peekFile(at, first, undefined, e, 0))
               .catch(() => {});
           }, PEEK_DELAY);
         },

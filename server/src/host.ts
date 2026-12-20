@@ -1,8 +1,9 @@
 import { EventEmitter } from 'node:events';
 import { agentById, agentByProcess } from '../../shared/agents.js';
 import { bySpaceOrder } from '../../shared/list-order.js';
+import { stateAgent } from '../../shared/mascots.js';
 import type { HostInfo, PaneInfo, PaneState, RateLimits, SessionInfo, WindowInfo } from '../../shared/types.js';
-import { PRIO } from '../../shared/window-details.js';
+import { mostUrgent } from '../../shared/window-details.js';
 import type { Config, HostConfig } from './config.js';
 import { TmuxError, TmuxExec } from './exec.js';
 import { GitScanner } from './git.js';
@@ -70,16 +71,12 @@ function stateOf(icon: string, explicit = ''): PaneState | null {
 
 const STATE_ICONS = Object.fromEntries(Object.entries(ICON_STATES).map(([icon, state]) => [state, icon])) as Record<PaneState, string>;
 
-function mostUrgent(states: (PaneState | null)[]): PaneState | null {
-  let top: PaneState | null = null;
-  for (const s of states) if (s && (!top || PRIO[s] > PRIO[top])) top = s;
-  return top;
-}
-
 /**
  * A window's state is its most urgent pane's, and a space's its most urgent window's.
  * The host script keeps @win_icon and @space_icon for the tmux bar, but two Claudes
  * changing at once can leave them behind; the panes' own icons are the ground truth.
+ * The panel draws that state as the mascot of the agent of the pane (or window) that gave it,
+ * the first in tmux's order on a tie; ssh and no state have none.
  */
 export function rollUpStates(sessions: SessionInfo[]): void {
   for (const s of sessions) {
@@ -88,9 +85,12 @@ export function rollUpStates(sessions: SessionInfo[]): void {
       if (!w.panes.length) continue;
       w.state = mostUrgent(w.panes.map((p) => p.state));
       w.icon = w.state ? STATE_ICONS[w.state] : '';
+      const top = w.panes.find((p) => p.state === w.state);
+      w.agent = w.state && w.state !== 'ssh' && top ? stateAgent(top) : undefined;
     }
     const top = mostUrgent(s.windows.map((w) => w.state));
     s.icon = top ? STATE_ICONS[top] : '';
+    s.agent = top ? s.windows.find((w) => w.state === top)?.agent : undefined;
   }
 }
 
@@ -240,13 +240,15 @@ export function parse(output: string): Parsed {
       windows.set(wkey, win);
       session.windows.push(win);
     }
+    const agent = agentByProcess(r.pane_current_command)?.id ?? null;
+    const agentMark = agentOptions ? agentById(r['@agent'])?.id : undefined;
     win.panes.push({
       id: r.pane_id,
       index: Number(r.pane_index),
       active: r.pane_active === '1',
       command: commandName(r.pane_current_command),
-      agent: agentByProcess(r.pane_current_command)?.id ?? null,
-      agentMark: agentOptions ? agentById(r['@agent'])?.id : undefined,
+      agent,
+      agentMark,
       // Claude Code's own folder when the kit publishes it: tmux reports the foreground process
       // group's, which is the launching shell's when that shell has no job control.
       path: (agentOptions && r['@agent_cwd']) || r.pane_current_path,

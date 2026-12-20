@@ -2,7 +2,7 @@
 // and resume it, and how its screen is read (its input box, an attachment in it, its choice menus).
 // Plain functions: imported by web and server through the registry of shared/agents.ts.
 
-import type { AgentProvider, InputBox, LaunchOptions } from './agents.js';
+import type { AgentProvider, ImageRef, InputBox, LaunchOptions } from './agents.js';
 import { parseChoices } from './choices.js';
 import { shellPath, shellWord } from './shell.js';
 
@@ -129,6 +129,13 @@ export function boxHoldsAttachment(screen: string): boolean {
   return box.some((line) => ATTACHMENT.test(line));
 }
 
+/** What Claude Code writes for an image pasted into its box. */
+const IMAGE = /\[Image #(\d{1,9})\]/g;
+
+/** The `[Image #N]` placeholders of a terminal line: image N of the session, which Claude Code saved when it was pasted. */
+function imageRefs(line: string): ImageRef[] {
+  return [...line.matchAll(IMAGE)].map((m) => ({ start: m.index, end: m.index + m[0].length, query: { n: Number(m[1]) } }));
+}
 
 /** A typed command that starts Claude Code: its program is `claude`, by name or by path. */
 const CLAUDE_COMMAND = /^(\S*\/)?claude(\s|$)/;
@@ -156,6 +163,7 @@ function launch(o: LaunchOptions): string {
 export const claude: AgentProvider = {
   id: 'claude',
   name: 'Claude Code',
+  shortName: 'Claude',
   runs: (command) => command === 'claude' || VERSION_TITLE.test(command),
   processName: 'claude',
   starts: (command) => CLAUDE_COMMAND.test(command),
@@ -168,6 +176,6 @@ export const claude: AgentProvider = {
   clearKeys,
   parseChoices: (screen) => parseChoices(screen),
   attach: true,
-  images: true,
+  imageRefs,
   messages: true,
 };

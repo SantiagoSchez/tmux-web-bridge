@@ -2,9 +2,10 @@ import { signal } from '@preact/signals';
 import { DICTATION_RATE, Downsampler, dictationKeyStep, dictationShortcutOf, type DictationButton } from '../../shared/dictation';
 import { matchesShortcut, type Shortcut } from '../../shared/shortcuts';
 import { recordingShortcut } from './shortcuts';
+import { agentOf } from '../../shared/agents';
 import type { DictateClientMessage, DictateFallback, DictateServerMessage, DictationInfo } from '../../shared/types';
 import { isTouch } from './prefs';
-import { dictationInfo, hubSettings, toast } from './state';
+import { dictationInfo, hosts, hubSettings, toast } from './state';
 
 /** The hub takes five minutes of audio; the recording stops by itself a bit before. */
 const MAX_MS = 4.5 * 60 * 1000;
@@ -30,13 +31,36 @@ let unsent: number[] = [];
 let queue: (ArrayBuffer | string)[] = [];
 let maxTimer: ReturnType<typeof setTimeout> | undefined;
 
-const FALLBACK: Record<DictateFallback, string> = {
-  timeout: 'La limpieza tardaba demasiado: va tal y como se oyó',
-  error: 'No se pudo limpiar: va tal y como se oyó',
-  unavailable: 'No hay modelo de limpieza: va tal y como se oyó',
-  pane: 'El panel no es Claude Code listo para recibirlo: va tal y como se oyó',
-  attachment: 'La caja de Claude Code tiene un adjunto: va tal y como se oyó',
-};
+/** The name of the agent a pane of `host` runs («Claude Code», «Antigravity»), or null when the panel does not know the pane or it runs none. */
+function agentNameOf(host: string, pane: string): string | null {
+  for (const h of hosts.value) {
+    if (h.id !== host) continue;
+    for (const session of h.sessions)
+      for (const window of session.windows) {
+        const found = window.panes.find((p) => p.id === pane);
+        if (found) return agentOf(found)?.name ?? null;
+      }
+  }
+  return null;
+}
+
+/** Why a dictation went as heard instead of cleaned; the agent of `pane` is named where the text speaks of it. */
+function fallbackText(fallback: DictateFallback, host: string, pane: string): string {
+  switch (fallback) {
+    case 'timeout':
+      return 'La limpieza tardaba demasiado: va tal y como se oyó';
+    case 'error':
+      return 'No se pudo limpiar: va tal y como se oyó';
+    case 'unavailable':
+      return 'No hay modelo de limpieza: va tal y como se oyó';
+    case 'pane':
+      return 'El panel no es un agente listo para recibirlo: va tal y como se oyó';
+    case 'attachment': {
+      const agent = agentNameOf(host, pane);
+      return `La caja ${agent ? `de ${agent}` : 'del agente'} tiene un adjunto: va tal y como se oyó`;
+    }
+  }
+}
 
 /** Why the hub cannot transcribe yet, for a tap on the microphone. */
 export function notReady(info: DictationInfo | null): string | null {
@@ -114,7 +138,7 @@ function openSocket(host: string, pane: string): WebSocket {
     const msg = JSON.parse(e.data) as DictateServerMessage;
     if (msg.t === 'done') {
       if (!msg.text) toast('No se ha entendido nada');
-      else if (msg.fallback) toast(FALLBACK[msg.fallback]);
+      else if (msg.fallback) toast(fallbackText(msg.fallback, host, pane));
       end(pane);
     } else if (msg.t === 'error') {
       toast(`Dictado: ${msg.error}`, 'error');

@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
   <meta charset="utf-8" />
-  <title>Claude esperando</title>
+  <title>Agente esperando</title>
   <script src="sdpi-components.js"></script>
   <style>
     .hint { color: #969696; font-family: -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; font-size: 9pt; margin: 4px 0 12px 98px; }
@@ -29,5 +29,12 @@
     <sdpi-select setting="space" datasource="spaces" loading="Cargando…" hot-reload show-refresh></sdpi-select>
   </sdpi-item>
   <p class="hint">Sin filtro, la tecla cuenta los paneles de todas las máquinas. Pulsa para abrir el más urgente; mantén pulsado para el siguiente.</p>
+  <sdpi-item label="Mascota por defecto">
+    <sdpi-select setting="mascot" default="claude">
+      <option value="claude">Clawd (Claude Code)</option>
+      <option value="agy">Antigravity</option>
+    </sdpi-select>
+  </sdpi-item>
+  <p class="hint">La que duerme en la tecla cuando ningún panel espera ni trabaja. Si hay paneles, la tecla enseña la mascota de su agente.</p>
 </body>
 </html>

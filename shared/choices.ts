@@ -103,11 +103,16 @@ function findMenu(rows: string[], bottomLines: number): Found[] | null {
   return best;
 }
 
-/** The choice menu at the bottom of a pane's screen, or null if there is none. */
-export function parseChoices(screen: string, bottomLines = 24): ChoicePrompt | null {
+/**
+ * The choice menu at the bottom of a pane's screen, or null if there is none. `omit` drops the
+ * options whose text it says so for (a row that no number answers, as Antigravity's «Write-in...»);
+ * a menu left with none is no menu.
+ */
+export function parseChoices(screen: string, bottomLines = 24, omit?: (text: string) => boolean): ChoicePrompt | null {
   const rows = screen.replace(ANSI, '').split('\n');
-  const best = findMenu(rows, bottomLines);
-  if (!best) return null;
+  const found = findMenu(rows, bottomLines);
+  const best = found && (omit ? found.filter((o) => !omit(o.text)) : found);
+  if (!best?.length) return null;
   const lines = rows.map((l) => l.replace(BOX, ''));
 
   let question: string | undefined;

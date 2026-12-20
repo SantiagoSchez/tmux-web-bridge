@@ -1,0 +1,8 @@
+{
+  "type": "added",
+  "scope": "server",
+  "description": "Añadido a cada panel de la ruta de estado (GET /api/status) el campo agent, con el agente que lo ejecuta (claude o agy), para los programas que la leen; la tecla «Agente esperando» de la Stream Deck lo usa para dibujar la mascota de ese agente",
+  "pr": "214",
+  "issue": "117",
+  "breaking": false
+}

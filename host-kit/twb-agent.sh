@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Mensajes entre agentes de Claude Code a través del servidor central de twb: un agente lista
+# Mensajes entre agentes (Claude Code o Antigravity) a través del servidor central de twb: un agente lista
 # los demás (de esta máquina y de las otras), les envía un mensaje, responde al que le llegó y
 # pregunta en qué quedó el suyo. El servidor central sabe qué máquina habla por su token
 # (~/.config/tmux-web-bridge/agent-token, que escribe al instalar o actualizar el kit), y el
@@ -30,7 +30,7 @@ fail() {
 
 cmd_help() {
     cat <<EOF
-twb-agent.sh: message the other Claude Code agents on the owner's machines through twb.
+twb-agent.sh: message the other agents (Claude Code, Antigravity) on the owner's machines through twb.
 
 The owner approves every message in the twb panel before it is delivered, unless they
 allowed the two spaces to talk always. A message reaches its receiver as a prompt that
@@ -40,7 +40,7 @@ receiver is idle with an empty input box. Messages nobody accepts expire after 2
 Commands (run them exactly in these forms):
 
   "$SELF" list
-      The agents you can message: address, machine, space, window and state.
+      The agents you can message: address, which agent it is, machine, space, window and state.
 
   "$SELF" send <machine>:%<pane> <<'TWB_MSG'
   your text, as many lines as you need
@@ -154,9 +154,9 @@ case "$action" in
     list)
         call GET /api/agents --get --data-urlencode "from=$PANE"
         if [ "$(jq '.agents | length' <<< "$BODY")" = 0 ]; then
-            echo "No other Claude Code agent is reachable through twb right now."
+            echo "No other agent is reachable through twb right now."
         else
-            jq -r '.agents[] | "\(.address)  machine \"\(.hostName)\", space \"\(.space)\", window \"\(.windowName)\", \(
+            jq -r '.agents[] | "\(.address)  \(if .agent then "\(.agent), " else "" end)machine \"\(.hostName)\", space \"\(.space)\", window \"\(.windowName)\", \(
                 {idle: "idle", done: "idle (finished its turn)", busy: "working", question: "asking its owner a question", attention: "waiting for its owner"}[.state // ""] // "state unknown")"' <<< "$BODY"
         fi
         ;;

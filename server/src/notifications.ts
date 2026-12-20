@@ -18,6 +18,20 @@ function isAlert(s: PaneState | null | undefined): s is AlertState {
   return s === 'question' || s === 'attention' || s === 'done';
 }
 
+/**
+ * The answer button of a notification: types the option's number into the pane, only when the pane
+ * still shows the very same menu as its agent draws it (a late tap must never type a digit into whatever
+ * replaced it) and the option is one the menu offers. False when it types nothing.
+ */
+export async function respondToChoice(host: HostMonitor, pane: string, key: string, fingerprint: string): Promise<boolean> {
+  const ctx = host.findPane(pane);
+  const agent = ctx ? markedAgentOf(ctx.pane) : null;
+  const prompt = agent && agent.parseChoices(await host.exec.run(['capture-pane', '-p', '-J', '-t', pane]).catch(() => ''));
+  if (!prompt || prompt.fingerprint !== fingerprint || !prompt.choices.some((c) => c.key === key)) return false;
+  await host.exec.run(['send-keys', '-t', pane, key]);
+  return true;
+}
+
 /** Hash route of a pane in the web app (ids without their tmux sigil). */
 export function paneUrl(host: string, windowId: string, paneId: string): string {
   return `/#/h/${encodeURIComponent(host)}/w/${windowId.replace(/^@/, '')}/p/${paneId.replace(/^%/, '')}`;

@@ -1,0 +1,142 @@
+// Antigravity (`agy`), the second agent of the panel: how its process shows in tmux, what is typed to
+// resume it, and how its screen is read (its input box, an attachment pending in it, its numbered
+// menus, the images it shows as sent). Plain functions: imported by web and server through the
+// registry of shared/agents.ts.
+
+import { claude } from './agent-claude.js';
+import type { AgentProvider, ImageRef, InputBox, LaunchOptions } from './agents.js';
+import { parseChoices } from './choices.js';
+import { shellPath, shellWord } from './shell.js';
+
+/** A rule of `─` that agy draws above and below its input box, and between turns. */
+const RULE = /^─{10,}$/;
+/** The first row of the box: agy's `>`, alone or followed by what was typed. */
+const PROMPT = /^>(?:\s|$)/;
+/** An option of a menu (`> 1. Yes`, `  2. No`): what agy draws under a rule when it asks, never under the box. */
+const MENU_OPTION = /^(?:> | {2})\d{1,2}\. /;
+
+/**
+ * agy's input box on the rows of a pane, or null: the row starting with `>` between the last two
+ * rules, which have the width of the pane. The past prompts of the conversation start with `>` too and
+ * the turns are told apart by shorter rules, so a permission or a question (whose menu hangs from a
+ * rule of its own, followed by numbered options) is no box, whatever width the pane has.
+ */
+export function findInputBox(rows: string[]): InputBox | null {
+  const rules = rows.flatMap((row, i) => (RULE.test(row.trimEnd()) ? [i] : []));
+  if (rules.length < 2) return null;
+  const top = rules[rules.length - 2];
+  const end = rules[rules.length - 1];
+  if (end - top < 2 || rows[top].trimEnd().length !== rows[end].trimEnd().length) return null;
+  if (!PROMPT.test(rows[top + 1].trimEnd())) return null;
+  if (rows.slice(end + 1).some((row) => MENU_OPTION.test(row))) return null;
+  return { top: top + 1, height: end - top - 1 };
+}
+
+const ESCAPE = /\x1b(?:\[([0-9;:?]*)([A-Za-z])|\][^\x07\x1b]*(?:\x07|\x1b\\)|.)/g;
+
+/** Whether an SGR's parameters leave the text grey (90, agy's hint colour), from `grey` before it. Colour arguments (38;5;n, 38;2;r;g;b) are skipped, so their numbers are never read as codes. */
+function greyAfter(params: string, grey: boolean): boolean {
+  const codes = params.split(';').map((p) => Number(p.split(':')[0]) || 0);
+  for (let i = 0; i < codes.length; i++) {
+    const c = codes[i];
+    if (c === 38 || c === 48 || c === 58) {
+      i += codes[i + 1] === 5 ? 2 : codes[i + 1] === 2 ? 4 : 0;
+      if (c === 38) grey = false;
+    } else if (c === 90) grey = true;
+    else if (c === 0 || c === 39 || (c >= 30 && c <= 37) || (c >= 91 && c <= 97)) grey = false;
+  }
+  return grey;
+}
+
+/**
+ * The rows of a screen read with `capture-pane -p -e` as plain text, with the grey cells (agy's mode
+ * hint, and its rules) blank when `blankGrey` says so. The colour carries over from row to row, as on the terminal.
+ */
+function plainRows(screen: string, blankGrey: boolean): string[] {
+  let grey = false;
+  return screen.split('\n').map((line) => {
+    let out = '';
+    let last = 0;
+    for (const m of line.matchAll(ESCAPE)) {
+      const text = line.slice(last, m.index);
+      out += blankGrey && grey ? ' '.repeat([...text].length) : text;
+      last = m.index + m[0].length;
+      if (m[2] === 'm') grey = greyAfter(m[1] ?? '', grey);
+    }
+    const rest = line.slice(last);
+    return out + (blankGrey && grey ? ' '.repeat([...rest].length) : rest);
+  });
+}
+
+/** What agy draws for a file waiting in its box: `▸ 📎 1 media attached (file, 69 B, image/png)`. Once sent it reads `📎 1 image(s) (69 B)`. */
+const PENDING = /📎 \d+ media attached/;
+
+/** Whether the rows hold a pending attachment right above the box (the line of each pending file group), or anywhere when there is no box to look above. */
+function rowsHoldAttachment(rows: string[]): boolean {
+  const box = findInputBox(rows);
+  if (!box) return rows.some((row) => PENDING.test(row));
+  return PENDING.test(rows[box.top - 2] ?? '');
+}
+
+/**
+ * Whether agy's input box, on a screen of its pane (with or without colours), holds an attachment
+ * that emptying the box would delete: a line `📎 … media attached` right above the box's top rule.
+ * Without a box on the screen, one anywhere counts, so a box that cannot be found is never emptied
+ * over an attachment in sight.
+ */
+export function boxHoldsAttachment(screen: string): boolean {
+  return rowsHoldAttachment(plainRows(screen, false));
+}
+
+/**
+ * Whether agy's input box on a screen read with `capture-pane -p -e -J` holds nothing: no typed
+ * text and no pending attachment, only its grey mode hint at most. No box found (a shell, a
+ * permission, a question) is not empty: the hub types nothing it cannot see room for.
+ */
+export function boxIsEmpty(screen: string): boolean {
+  const rows = plainRows(screen, false);
+  const box = findInputBox(rows);
+  if (!box || rowsHoldAttachment(rows)) return false;
+  // The rules are grey too, so the box is found before the grey is blanked, on the same rows.
+  return plainRows(screen, true)
+    .slice(box.top, box.top + box.height)
+    .every((row, i) => (i === 0 ? row.replace(/^>/, '') : row).trim() === '');
+}
+
+/** The size agy writes after the images of a sent message: bytes, whole KB, or MB with a decimal. */
+const SENT = /📎 (\d{1,4}) image\(s\) \((\d+(?:\.\d+)? [KMG]?B)\)/g;
+
+/** The `📎 N image(s) (T)` of a terminal line: the images of one message, found by their count and the total size agy wrote. */
+function imageRefs(line: string): ImageRef[] {
+  return [...line.matchAll(SENT)].map((m) => ({ start: m.index, end: m.index + m[0].length, query: { count: Number(m[1]), size: m[2] } }));
+}
+
+/**
+ * The line typed into a shell to start it. Launching agy from the panel, a task or an automation
+ * is not offered yet (`starts` never says so), so it only types the command in its folder.
+ */
+function launch(o: LaunchOptions): string {
+  return [o.cd ? `cd ${shellWord(o.cd)} &&` : '', o.command].filter(Boolean).join(' ');
+}
+
+/** Antigravity as the panel's agents describe it. */
+export const agy: AgentProvider = {
+  id: 'agy',
+  name: 'Antigravity',
+  shortName: 'Antigravity',
+  runs: (command) => command === 'agy',
+  processName: 'agy',
+  starts: () => false,
+  defaultCommand: 'agy',
+  launch,
+  resume: ({ path, session }) => `cd ${shellPath(path)} && agy ${session ? `--conversation ${session}` : '-c'}`,
+  findInputBox,
+  boxIsEmpty,
+  boxHoldsAttachment,
+  clearKeys: claude.clearKeys,
+  // A number answers a menu's option, but not its «Write-in...» row.
+  parseChoices: (screen) => parseChoices(screen, undefined, (text) => /^Write-in\.*$/.test(text)),
+  attach: true,
+  imageRefs,
+  messages: true,
+};

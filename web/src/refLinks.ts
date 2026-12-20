@@ -1,4 +1,5 @@
 import type { ILink, ILinkProvider, Terminal } from '@xterm/xterm';
+import { AGENTS, type AgentProvider, type ImageRef } from '../../shared/agents';
 import { findRefs, refUrl, type RefHit } from '../../shared/refs';
 import { StaleCache } from '../../shared/stale-cache';
 import type { RefContext } from '../../shared/types';
@@ -8,9 +9,10 @@ import type { FileOrigin } from './windowTabs';
 import { findWindow } from './state';
 
 // Links on what agents write in the terminal: PR #12, Issue #3, pipeline #9 and Trello #470
-// (their page, from the project of the pane they are written in), and Claude Code's
-// [Image #N] (the pasted image, in the viewer). A tap asks the providers synchronously, so
-// the project is read ahead of it.
+// (their page, from the project of the pane they are written in), and the images an agent
+// writes ([Image #N] of Claude Code, the 📎 of a sent message of Antigravity), which its provider
+// finds (imageRefs) and the viewer opens. A tap asks the providers synchronously, so the
+// project is read ahead of it.
 
 /** How long what a project lets link holds: a new or edited ka.json shows up on the first look after it. */
 const CONTEXT_TTL = 5 * 60_000;
@@ -48,7 +50,7 @@ export function prefetchRefContext(origin: FileOrigin): void {
 type RowText = ReturnType<typeof readRow>;
 
 /** The link of one hit in a row (1-based y), covering its text. */
-function hitLink(row: RowText, y: number, hit: RefHit, link: Omit<ILink, 'range' | 'text'>): ILink {
+function hitLink(row: RowText, y: number, hit: Pick<RefHit, 'start' | 'end'>, link: Omit<ILink, 'range' | 'text'>): ILink {
   return { range: { start: { x: row.cols[hit.start] + 1, y }, end: { x: row.cols[hit.end - 1] + 1, y } }, text: row.text.slice(hit.start, hit.end), ...link };
 }
 
@@ -67,7 +69,7 @@ export function refLinkProvider(term: Terminal, origin: (cell: ScreenCell) => Fi
   return {
     provideLinks(y, callback) {
       const row = readRow(term, y - 1);
-      const hits = findRefs(row.text).filter((h) => h.kind !== 'image');
+      const hits = findRefs(row.text);
       if (!hits.length) return callback(undefined);
       const reads = hits.map((hit) => contextOf(origin(screenCell(term, y - 1, row.cols[hit.start]))));
       const decorations = { underline: true, pointerCursor: true };
@@ -94,28 +96,36 @@ export function refLinkProvider(term: Terminal, origin: (cell: ScreenCell) => Fi
 }
 
 export interface ImageLinkHandlers {
-  open: (e: MouseEvent, n: number, cell: ScreenCell) => void;
+  open: (e: MouseEvent, ref: ImageRef, cell: ScreenCell) => void;
   /** The mouse went onto it (a preview), and off it. */
-  hover: (e: MouseEvent, n: number, cell: ScreenCell) => void;
+  hover: (e: MouseEvent, ref: ImageRef, cell: ScreenCell) => void;
   leave: () => void;
 }
 
-/** Links on Claude Code's [Image #N]: the image as Claude Code saved it, in the viewer. */
-export function imageLinkProvider(term: Terminal, on: ImageLinkHandlers): ILinkProvider {
+/**
+ * Links on the images an agent writes in the terminal, in the viewer: each agent's provider finds
+ * the ranges of a row (imageRefs), and only those under a pane running that agent (`agentAt`, the
+ * marked agent of the pane a cell belongs to) link, so Claude Code's `[Image #1]` written in an
+ * Antigravity pane, or the other way round, is plain text.
+ */
+export function imageLinkProvider(term: Terminal, agentAt: (cell: ScreenCell) => AgentProvider | null, on: ImageLinkHandlers): ILinkProvider {
   return {
     provideLinks(y, callback) {
       const row = readRow(term, y - 1);
-      const links = findRefs(row.text)
-        .filter((hit) => hit.kind === 'image')
-        .map((hit) => {
-          const cell = screenCell(term, y - 1, row.cols[hit.start]);
-          return hitLink(row, y, hit, {
-            decorations: { underline: true, pointerCursor: true },
-            activate: (e) => on.open(e, hit.n, cell),
-            hover: (e) => on.hover(e, hit.n, cell),
-            leave: on.leave,
-          });
-        });
+      const links = AGENTS.flatMap((agent) =>
+        agent.imageRefs(row.text).flatMap((ref) => {
+          const cell = screenCell(term, y - 1, row.cols[ref.start]);
+          if (agentAt(cell) !== agent) return [];
+          return [
+            hitLink(row, y, ref, {
+              decorations: { underline: true, pointerCursor: true },
+              activate: (e) => on.open(e, ref, cell),
+              hover: (e) => on.hover(e, ref, cell),
+              leave: on.leave,
+            }),
+          ];
+        }),
+      );
       callback(links.length ? links : undefined);
     },
   };

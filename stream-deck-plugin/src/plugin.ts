@@ -1,6 +1,6 @@
 import { homedir } from 'node:os';
 import streamDeck from '@elgato/streamdeck';
-import { ClaudeAction } from './actions/claude.js';
+import { AgentAction } from './actions/agent.js';
 import { LimitsAction } from './actions/limits.js';
 import { MachineAction } from './actions/machine.js';
 import { ShortcutAction } from './actions/shortcut.js';
@@ -25,7 +25,7 @@ const configure = (s: GlobalSettings): void => {
   }
 };
 
-streamDeck.actions.registerAction(new ClaudeAction(hub));
+streamDeck.actions.registerAction(new AgentAction(hub));
 streamDeck.actions.registerAction(new TasksAction(hub));
 streamDeck.actions.registerAction(new LimitsAction(hub));
 streamDeck.actions.registerAction(new MachineAction(hub));

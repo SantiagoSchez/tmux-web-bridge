@@ -110,6 +110,8 @@ export interface WindowInfo {
   active: boolean;
   icon: string; // @win_icon
   state: PaneState | null; // @win_state
+  /** The agent of its most urgent pane, which the panel draws as that agent's mascot in that state; missing when it has no state or shows ssh. See rollUpStates. */
+  agent?: AgentId;
   pinned: boolean; // @name_pinned, and not a generated title (@name_auto)
   /** tmux names the window on its own (its automatic-rename option is on): the command, «[tmux]» while scrolled back. */
   autoName: boolean;
@@ -128,6 +130,8 @@ export interface SessionInfo {
   created: number;
   num: number | null; // @space_num
   icon: string; // @space_icon
+  /** The agent of its most urgent window; missing when none of them has a state to draw as a mascot. */
+  agent?: AgentId;
   attached: number;
   windows: WindowInfo[];
 }
@@ -554,7 +558,7 @@ export interface TokenInfo {
 /** The pane states the status route reports: waiting for the owner (🙋 💬 ✅), or working (🔨). */
 export type StatusPaneState = 'question' | 'attention' | 'done' | 'busy';
 
-/** A pane running Claude Code in one of the reported states (GET /api/status). */
+/** A pane running an agent in one of the reported states (GET /api/status). */
 export interface StatusPane {
   /** The machine's id. */
   host: string;
@@ -569,6 +573,8 @@ export interface StatusPane {
   /** %12 */
   pane: string;
   paneIndex: number;
+  /** The agent whose mascot the panel draws for the pane: the kit's mark, else the agent running in it, else Claude Code (`stateAgent` of shared/mascots.ts). */
+  agent: AgentId;
   state: StatusPaneState;
   /** When the hub saw it get this state (epoch ms); missing when it had it before the hub started. */
   since?: number;
@@ -970,10 +976,12 @@ export interface RefContext {
   trelloBoard?: string;
 }
 
-/** Where `[Image #N]` is on the pane's machine (GET /api/claude-image): the file Claude Code saved when it was pasted. */
-export interface ClaudeImageResult {
-  path: string;
-}
+/**
+ * Where the images an agent's line stands for are on the pane's machine (GET /api/agent-images):
+ * the files Claude Code saved for `[Image #N]`, or those of the Antigravity message a `📎 N image(s) (T)`
+ * line is, in the message's order; an error when none is found.
+ */
+export type AgentImagesResult = { paths: string[] } | { error: string };
 
 /** Trello in Settings › Trello: whether the hub has an account, and whose. */
 export interface TrelloInfo {
@@ -1624,7 +1632,7 @@ export interface ActivityAccount {
 // ---------------------------------------------------------------- agents' messages
 
 /**
- * One end of an agent's message: a pane that runs Claude Code, with the names the hub saw when it
+ * One end of an agent's message: a pane that runs an agent, with the names the hub saw when it
  * took the message, so the panel can show it after the pane closed.
  */
 export interface AgentRef {
@@ -1635,6 +1643,8 @@ export interface AgentRef {
   window: string;
   windowName: string;
   pane: string;
+  /** The agent that ran in the pane then; missing in a message stored before Antigravity, which was between Claude Code panes. */
+  agent?: AgentId;
   /** The pid of the machine's tmux server then: a pane id names a pane only on the server that gave it. */
   serverPid: number | null;
 }
@@ -1707,10 +1717,12 @@ export interface AgentInfo {
   space: string;
   windowName: string;
   pane: string;
+  /** The agent that runs in the pane, by its name for people: «Claude Code», «Antigravity». */
+  agent: string;
   state: PaneState | null;
 }
 
-/** Answer of `GET /api/agents`: the Claude Code panes of the connected machines but the caller's own. */
+/** Answer of `GET /api/agents`: the agent panes (Claude Code, Antigravity) of the connected machines but the caller's own. */
 export interface AgentList {
   agents: AgentInfo[];
 }

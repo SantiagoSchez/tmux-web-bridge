@@ -169,7 +169,7 @@ resurrect_dir() {
 # restauren en su orden (resurrect crea las sesiones en el orden del fichero);
 # 2) guarda la conversación y el agente de cada panel y los nombres de ventana fijados.
 cmd_resurrect_save() {
-    local dir last file order tmp pane state sid agent sess win_idx pane_idx pinned
+    local dir last file order tmp pane pane_pid state sid agent sess win_idx pane_idx pinned
     dir="$(resurrect_dir)"
     last="$dir/last"
     [ -e "$last" ] || return 0
@@ -191,12 +191,14 @@ cmd_resurrect_save() {
     # el agente va en el nombre y no en una quinta columna, que un kit anterior, al que se puede
     # volver, leería como parte del session_id. Los de Claude Code, en claude-panes.tsv, como antes.
     rm -f "$dir"/*-panes.tsv
-    while read -r pane sess win_idx pane_idx; do
+    while read -r pane pane_pid sess win_idx pane_idx; do
         state="" sid="" agent=""
         read_state "$STATE_DIR/$pane" state _ sid agent || continue
+        # Un agy que ya salió (el vigilante aún no limpió su marca) no se guarda para reanudarlo.
+        agent_gone "${agent:-}" "$pane_pid" && continue
         [ -n "${sid:-}" ] && [ "${state:-}" != "ssh" ] &&
             printf '%s\t%s\t%s\t%s\n' "$sess" "$win_idx" "$pane_idx" "$sid" >> "$dir/${agent:-claude}-panes.tsv"
-    done < <(tmux list-panes -a -f "$NOT_WEB" -F '#{pane_id} #{session_name} #{window_index} #{pane_index}' 2>/dev/null)
+    done < <(tmux list-panes -a -f "$NOT_WEB" -F '#{pane_id} #{pane_pid} #{session_name} #{window_index} #{pane_index}' 2>/dev/null)
 
     # Las ventanas con nombre fijado y, en la tercera columna, si es un título que el kit le pidió
     # a Claude (@name_auto): tras restaurar sigue siendo generado, no un nombre puesto a mano.

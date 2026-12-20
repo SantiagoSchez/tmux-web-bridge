@@ -1,0 +1,8 @@
+{
+  "type": "added",
+  "scope": "host-kit",
+  "description": "Añadido Antigravity (agy) junto a Claude Code: el panel sigue su estado, avisa con botones para responder a sus preguntas y permisos, le pide un título para la ventana, y le llegan el dictado, 📎, los mensajes entre agentes y las imágenes de sus líneas de adjuntos; cerrar, recargar y el arranque tras reiniciar retoman su conversación. Tras actualizar el kit desde el aviso del panel, cada máquina con agy instalado lo configura sola (sus hooks en ~/.gemini/config/hooks.json y la status line en ~/.gemini/antigravity-cli/settings.json)",
+  "issue": "117",
+  "breaking": false,
+  "pr": "214"
+}

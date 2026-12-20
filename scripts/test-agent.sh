@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Prueba de host-kit/twb-agent.sh, la orden con la que un agente de Claude Code habla con los
+# Prueba de host-kit/twb-agent.sh, la orden con la que un agente (Claude Code o Antigravity) habla con los
 # de otras ventanas y máquinas a través del hub. Ejecuta el script de verdad contra un hub
 # falso en un puerto de loopback, que guarda cada petición (método, ruta, cabecera
 # Authorization y cuerpo) y responde como el hub. Sin tmux: basta con TMUX_PANE. Un curl
@@ -56,13 +56,14 @@ const TOKEN = "Bearer TOKEN-AGENTE";
 let n = 0;
 const answers = {
   "GET /api/agents": [200, { agents: [
-    { address: "dev-box:%7", host: "dev-box", hostName: "Dev box", space: "shop", windowName: "checkout", pane: "%7", state: "idle" },
-    { address: "mac:%2", host: "mac", hostName: "Mac", space: "api", windowName: "server", pane: "%2", state: "busy" },
+    { address: "dev-box:%7", host: "dev-box", hostName: "Dev box", space: "shop", windowName: "checkout", pane: "%7", agent: "Claude Code", state: "idle" },
+    { address: "mac:%2", host: "mac", hostName: "Mac", space: "api", windowName: "server", pane: "%2", agent: "Claude Code", state: "busy" },
+    { address: "mac:%9", host: "mac", hostName: "Mac", space: "api", windowName: "logs", pane: "%9", agent: "Antigravity", state: "question" },
   ] }],
   "POST /api/agents/messages": [200, { id: 12, status: "pending" }],
   "POST /api/agents/messages/12/reply": [200, { id: 13, status: "accepted" }],
   "GET /api/agents/messages/12": [200, { id: 12, status: "rejected" }],
-  "GET /api/agents/messages/7": [200, { id: 7, status: "failed", reason: "El destino se cerró o dejó de ejecutar Claude Code" }],
+  "GET /api/agents/messages/7": [200, { id: 7, status: "failed", reason: "El destino se cerró o ya no ejecuta ningún agente" }],
 };
 http.createServer((req, res) => {
   let body = "";
@@ -116,6 +117,8 @@ same "…termina bien" "$CODE" 0
 expect "…lista los agentes con su dirección" "$OUT" 'dev-box:%7'
 expect "…uno que te espera (idle), como libre" "$(grep 'dev-box:%7' <<< "$OUT")" 'idle$'
 expect "…y el otro, con su máquina, espacio, ventana y estado" "$(grep 'mac:%2' <<< "$OUT")" 'Mac.*api.*server.*(busy|working)'
+expect "…dice qué agente es cada uno" "$(grep 'dev-box:%7' <<< "$OUT")" 'Claude Code'
+expect "…también uno que no es Claude Code, con su estado" "$(grep 'mac:%9' <<< "$OUT")" 'Antigravity.*Mac.*api.*logs.*(question|asking)'
 expect "…pregunta por los que ve este panel, con el token de la máquina" "$(cat "$T/req/$(last).line")" '^GET /api/agents\?from=%255 Bearer TOKEN-AGENTE$'
 
 echo "send"
