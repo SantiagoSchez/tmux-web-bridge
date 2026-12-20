@@ -101,7 +101,7 @@ test(`no mark of any mascot, in any pose or frame, is in the top-left ${BADGE_CO
           assert.ok(r.x >= BADGE_COVERS.columns || r.y >= BADGE_COVERS.rows, `${agent} ${state} frame ${i}: a mark at ${JSON.stringify(r)} is under the badge`);
 });
 
-test("a mascot's «!» stays clear of its body, its arms and its eyes in every frame, with the badge's corner free", () => {
+test("a mascot's «!» stays clear of its body, its arms and its eyes in every frame", () => {
   for (const agent of agents)
     for (const [i, f] of mascotPose(agent, 'attention').frames.entries()) {
       const drawn = cellsOf([...f.body, ...f.eyes]);

@@ -6384,8 +6384,9 @@ button.pads-origin:hover {
  * in (--side), the drawing centred in it. The 14-row drawing leaves 1.5 of the box's 17 rows empty above and
  * below it, so a line, a card or a header that sizes to its icon would grow with the box: the box counts for
  * --line in the layout (1.5em, the height of the box the mascot had before), a negative block margin taking
- * the rest of the side away equally above and below, so the drawing stays centred on the old box. Where a
- * place sets its own --side, it sets the --line its old box had, or the same as the side to leave it alone.
+ * the rest of the side away equally above and below, so the drawing stays centred on the old box. A place
+ * that sets its own --side keeps that default --line, unless it also sets a --line of its own (the same as
+ * the side leaves the box alone).
  * Its four frames are shown in turn, one second all round, by this rule alone; with reduced motion, only the
  * first, still. Its mark takes the state's colour (--state-color, set by its own .mascot-<state> class as by
  * .state-<state>), the body the agent's.
@@ -6425,7 +6426,7 @@ button.pads-origin:hover {
     animation-delay: calc(var(--i) * 0.25s - 1s);
   }
 }
-/* The bigger box counts for the default --line (1.5em, the old emoji's line), so a card is as tall as with the emoji: a compact card's 40px minimum sets its height, not the mascot. */
+/* The bigger box counts for the default --line, 1.5em: 25.5px at the compact card's 17px, which fits the 26px of content its 40px minimum height leaves (6px padding and 1px border above and below), so the minimum sets the card's height, not the mascot; likewise 33px at 22px against the 34px of a card's 60px minimum. */
 .card-icon .mascot {
   --side: 1.9em;
   vertical-align: top;
