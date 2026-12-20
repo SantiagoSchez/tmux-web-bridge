@@ -76,6 +76,22 @@
         "question": 0,
         "nitpick": 3
       }
+    },
+    {
+      "n": 5,
+      "budgetRound": 2,
+      "mode": "incremental",
+      "sha": "2e2ac63ecfd027d39f3f24829c102286d8ccdd7e",
+      "counted": true,
+      "source": "review-pr",
+      "at": "2026-12-20T10:01:55.753Z",
+      "counts": {
+        "critical": 0,
+        "required": 0,
+        "suggestion": 0,
+        "question": 0,
+        "nitpick": 1
+      }
     }
   ],
   "findings": [
@@ -252,8 +268,8 @@
       "origin": "introduced",
       "round": 4,
       "sha": "92c854b9e691535eaca9dcc904b5f29053432bc6",
-      "state": "open",
-      "fixedIn": null,
+      "state": "fixed",
+      "fixedIn": 5,
       "reopened": 0,
       "reason": null,
       "route": null,
@@ -272,8 +288,8 @@
       "origin": "introduced",
       "round": 4,
       "sha": "92c854b9e691535eaca9dcc904b5f29053432bc6",
-      "state": "open",
-      "fixedIn": null,
+      "state": "fixed",
+      "fixedIn": 5,
       "reopened": 0,
       "reason": null,
       "route": null,
@@ -292,8 +308,8 @@
       "origin": "introduced",
       "round": 4,
       "sha": "92c854b9e691535eaca9dcc904b5f29053432bc6",
-      "state": "open",
-      "fixedIn": null,
+      "state": "fixed",
+      "fixedIn": 5,
       "reopened": 0,
       "reason": null,
       "route": null,
@@ -312,10 +328,30 @@
       "origin": "introduced",
       "round": 4,
       "sha": "92c854b9e691535eaca9dcc904b5f29053432bc6",
+      "state": "fixed",
+      "fixedIn": 5,
+      "reopened": 0,
+      "reason": null,
+      "route": null,
+      "followUp": null
+    },
+    {
+      "id": "R5-01",
+      "severity": "NITPICK",
+      "path": "web/src/styles.css",
+      "symbol": ".win-num",
+      "line": 1321,
+      "title": "The comment says isolation keeps the badge under the sticky headers, but the side tree has none",
+      "reasoning": null,
+      "origin": "introduced",
+      "category": "artifacts",
+      "round": 5,
+      "sha": "2e2ac63ecfd027d39f3f24829c102286d8ccdd7e",
       "state": "open",
       "fixedIn": null,
       "reopened": 0,
       "reason": null,
+      "triage": null,
       "route": null,
       "followUp": null
     }

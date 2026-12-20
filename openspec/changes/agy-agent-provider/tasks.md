@@ -171,9 +171,10 @@
   - Round recorded with `--source pre-pr`: 2 REQUIRED (R1-01, R1-02), 1 QUESTION (R1-03), 2 nitpicks, no suggestions to triage. R1-03 asked: the owner chose that agy's mark behave like Claude's (the kit publishes when agy exits, the hub trusts the mark), so it was escalated; D3 rewritten, three scenarios added to the `agent-providers` delta, fixed in group 12 with R1-04 (D6) and R1-05.
   - Re-verified after group 12 (`25506e3`): the three new scenarios have their cases (`test-window-title.sh`, `test-spaces.sh`, `host.test.ts`), D3 and D6 match the code; no finding.
 - [x] 17.3 Open the pull request with `/ka:commit --pr`
-- [ ] 17.4 Run `/ka:review-pr` in rounds as the bounded review loop says; tick this task only once `ka review-rounds gate` passes and the suggestions routed to `follow-up` have been offered
+- [x] 17.4 Run `/ka:review-pr` in rounds as the bounded review loop says; tick this task only once `ka review-rounds gate` passes and the suggestions routed to `follow-up` have been offered
   - Round 1 (PR #214, `7e93fd8`): no blocker, R1-01 to R1-05 resolved, two nitpicks (stale comments in `tmux-window-title.sh`); `ka review-rounds gate` passed; no suggestion, so no follow-up to offer.
   - Round 2 (incremental, `f5fd9bf`): no blocker, R2-01 and R2-02 resolved, one nitpick (R3: the scenario «Not replaced outside Claude Code» keeps its name because OpenSpec refuses a renamed scenario inside a MODIFIED block; its text already says «not an agent»); gate passed.
+  - After the owner's scope change (`ka review-rounds reset`): round 1 on 92c854b raised R4-01 and R4-02 (REQUIRED, the corner badge over Clawd's «!» at two digits and under the temp outline) and two nitpicks, fixed in abb3c75; R3-01 withdrawn (OpenSpec refuses the rename inside MODIFIED; renamed in 21.2). Round 2, incremental on 2e2ac63, resolved them and left one nitpick (a comment naming sticky headers). Gate passed on 2e2ac63, 2 of 3 rounds used; no suggestions to offer.
 
 ## 18. Update the feature catalogue
 <!-- ka-step: 7 -->
