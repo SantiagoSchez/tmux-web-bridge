@@ -194,14 +194,15 @@
 ## 20. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
 
-- [ ] 20.1 Run `pnpm --filter server test` and `pnpm --filter server typecheck`, and verify both pass
-- [ ] 20.2 Run `pnpm --filter web typecheck`, and verify it passes
-- [ ] 20.3 Run `pnpm --filter stream-deck-plugin test` and `pnpm --filter stream-deck-plugin typecheck`, and verify both pass
-- [ ] 20.4 Run `scripts/test-kit-update.sh && scripts/test-window-title.sh && scripts/test-spaces.sh && scripts/test-statusline.sh && scripts/test-native-host.sh && scripts/test-agent.sh`, and verify it passes
-- [ ] 20.5 Run `ka pr-check --before-review`, and fix every failure it reports
+- [x] 20.1 Run `pnpm --filter server test` and `pnpm --filter server typecheck`, and verify both pass
+- [x] 20.2 Run `pnpm --filter web typecheck`, and verify it passes
+- [x] 20.3 Run `pnpm --filter stream-deck-plugin test` and `pnpm --filter stream-deck-plugin typecheck`, and verify both pass
+- [x] 20.4 Run `scripts/test-kit-update.sh && scripts/test-window-title.sh && scripts/test-spaces.sh && scripts/test-statusline.sh && scripts/test-native-host.sh && scripts/test-agent.sh`, and verify it passes
+- [x] 20.5 Run `ka pr-check --before-review`, and fix every failure it reports
   - At 1235a21: server 1282 / 0 (one run had one intermittent failure that two reruns did not repeat), stream-deck-plugin and browser-extension 0 failures, every typecheck passes, host-kit exit 0, `ka pr-check --before-review` passed.
   - At the fix of round 7 (CSS only): web typecheck passes, `ka pr-check --before-review` passed; the other layers as at 1235a21.
   - At e293f83: server 1284 / 0, stream-deck-plugin and browser-extension 0 failures, every typecheck passes, host-kit exit 0, `ka pr-check --before-review` passed.
+  - After the fix of round 9 (comments, a test title, a changelog entry): server 1284 / 0, stream-deck-plugin 0 failures, server, web and stream-deck-plugin typechecks pass, `ka pr-check --before-review` passed; browser-extension and host-kit as at e293f83.
 
 ## 21. Update the documentation and the changelog
 <!-- ka-step: 5 -->
