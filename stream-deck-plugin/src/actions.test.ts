@@ -11,7 +11,7 @@ import { ShortcutAction } from './actions/shortcut.js';
 import type { StatusAction } from './actions/status-action.js';
 import { TasksAction } from './actions/tasks.js';
 import { Hub } from './hub.js';
-import { ALL_ACCOUNTS, FASTEST_FRAME_MS, ROTATE_MS } from './keys.js';
+import { ALL_ACCOUNTS, ROTATE_MS } from './keys.js';
 
 // The actions with a real hub and poller against a loopback stand-in of the hub; only the
 // Stream Deck key, the browser and the operating system's opener are fakes.
@@ -40,9 +40,20 @@ function withPanes(panes: StatusPane[]): HubStatus {
   return { at: 0, machines: [{ id: 'dev-box', name: 'dev-box', status: 'ok', panes }], counts: { question: 0, attention: 0, done: 0, busy: 0 }, tasks: { inbox: 0, doing: 0 }, accounts: [] };
 }
 
-/** A key on the Stream Deck: it records the alerts it shows. */
+/** A key on the Stream Deck: it records the alerts it shows, the images it is sent and when (the clock's time at each). */
 function key(id = 'key-1') {
-  const k = { id, alerts: 0, images: [] as string[], isKey: () => true, showAlert: async () => void k.alerts++, setImage: async (img: string) => void k.images.push(img) };
+  const k = {
+    id,
+    alerts: 0,
+    images: [] as string[],
+    times: [] as number[],
+    isKey: () => true,
+    showAlert: async () => void k.alerts++,
+    setImage: async (img: string) => {
+      k.images.push(img);
+      k.times.push(Date.now());
+    },
+  };
   return k;
 }
 
@@ -259,62 +270,140 @@ test('an unknown «Abrir en» opens the hub in the browser', async () => {
   }
 });
 
-test('an agent key animates its mascot while it is on screen, asks the hub nothing more, and stops when it leaves', async () => {
+/** Lets `ms` pass in steps of 1 ms, each request answered before the next step: a single tick moves the mocked clock to its end before the timers run. */
+async function pass(hub: Hub, ms: number) {
+  for (let t = 0; t < ms; t++) {
+    mock.timers.tick(1);
+    await hub.poller.idle();
+  }
+}
+
+/**
+ * The timeouts the actions set and that neither fired nor were cleared yet, once `mock.timers` is
+ * enabled (the mocked clock has no way to say); `stop()` puts the clock's own functions back.
+ * The ones `fetch` sets for itself are not the actions' and are left out.
+ */
+function watchTimeouts() {
+  const pending = new Set<unknown>();
+  const set = globalThis.setTimeout;
+  const clear = globalThis.clearTimeout;
+  globalThis.setTimeout = ((fn: (...a: unknown[]) => void, ms?: number, ...args: unknown[]) => {
+    if (!/[\\/]src[\\/]actions[\\/]/.test(new Error().stack ?? '')) return set(fn, ms, ...args);
+    const t = set(() => {
+      pending.delete(t);
+      fn();
+    }, ms);
+    pending.add(t);
+    return t;
+  }) as never;
+  globalThis.clearTimeout = ((t: never) => {
+    pending.delete(t);
+    clear(t);
+  }) as never;
+  return {
+    pending,
+    stop() {
+      globalThis.setTimeout = set;
+      globalThis.clearTimeout = clear;
+    },
+  };
+}
+
+/** How late a timer may fire after the moment its frame changes (the margin the action adds, and a step of `pass`). */
+const LATE_MS = 10;
+
+/** The times a key was sent an image from the time `from` on, and the images. */
+const sentSince = (k: ReturnType<typeof key>, from: number) => ({ times: k.times.filter((_, i) => i >= from), images: k.images.slice(from) });
+
+test('an agent key at work changes its image at the start of each 160 ms frame, in order, none skipped or repeated', async () => {
   status = withPanes([pane(1, 'busy')]);
-  mock.timers.enable({ apis: ['setInterval', 'Date'], now: 0 });
+  mock.timers.enable({ apis: ['setInterval', 'setTimeout', 'Date'], now: 0 });
   const { hub, action, ev, k } = await setUp((h) => new AgentAction(h));
   try {
-    const drawn = k.images.length;
-    const asked = requests;
-    // One tick at a time, each request answered before the next tick: a single tick moves the
-    // mocked clock to its end before the timers run, and unanswered requests would pile into one.
-    const frame = async () => {
-      mock.timers.tick(FASTEST_FRAME_MS);
-      await hub.poller.idle();
-    };
-    // A busy key's frame lasts longer than a tick: a few ticks, and a new image.
-    for (let i = 0; i < 4; i++) await frame();
-    assert.ok(k.images.length > drawn, 'a new frame was drawn');
-    assert.notEqual(k.images.at(-1), k.images.at(-2));
-    for (let i = 0; i < 4; i++) await frame();
-    assert.ok(requests - asked <= 2, `${requests - asked} requests in a second`);
-    action.onWillDisappear(ev);
-    const left = k.images.length;
-    for (let i = 0; i < 40; i++) await frame();
-    assert.equal(k.images.length, left);
+    const first = k.images.length - 1;
+    await pass(hub, 160 * 12 + LATE_MS);
+    const { times, images } = sentSince(k, first);
+    assert.equal(times.length, 13, 'one image per frame, the first included');
+    times.forEach((t, i) => {
+      assert.ok(t >= 160 * i && t - 160 * i < LATE_MS, `image ${i} was sent at ${t} ms`);
+    });
+    for (let i = 1; i < times.length; i++) assert.ok(Math.abs(times[i]! - times[i - 1]! - 160) < LATE_MS, `frame ${i} lasted ${times[i]! - times[i - 1]!} ms`);
+    // Four different frames, over and over.
+    assert.equal(new Set(images.slice(0, 4)).size, 4);
+    images.forEach((img, i) => assert.equal(img, images[i % 4]));
   } finally {
     action.onWillDisappear(ev);
     mock.timers.reset();
   }
 });
 
-test('a calling key steps its four frames in about half a second, a sleeping one in about four', async () => {
-  /** The images a key on screen shows while `ms` pass, from the one it shows once the hub has answered, a tick at a time, each request answered before the next. */
-  async function imagesIn(panes: StatusPane[], ms: number): Promise<Set<string>> {
-    status = withPanes(panes);
-    mock.timers.enable({ apis: ['setInterval', 'Date'], now: 0 });
+test('a sleeping agent key changes its frame every second, a calling one every 120 ms', async () => {
+  for (const [panes, frame] of [[[], 1_000], [[pane(1, 'attention')], 120]] as const) {
+    status = withPanes([...panes]);
+    mock.timers.enable({ apis: ['setInterval', 'setTimeout', 'Date'], now: 0 });
     const { hub, action, ev, k } = await setUp((h) => new AgentAction(h));
     try {
-      const shown = new Set([k.images.at(-1)!]);
-      const before = k.images.length;
-      for (let t = 0; t < ms; t += FASTEST_FRAME_MS) {
-        mock.timers.tick(FASTEST_FRAME_MS);
-        await hub.poller.idle();
-      }
-      for (const image of k.images.slice(before)) shown.add(image);
-      return shown;
+      const first = k.images.length - 1;
+      await pass(hub, frame * 5 + LATE_MS);
+      const { times } = sentSince(k, first);
+      assert.equal(times.length, 6, `${frame} ms frames`);
+      for (let i = 1; i < times.length; i++) assert.ok(Math.abs(times[i]! - times[i - 1]! - frame) < LATE_MS, `${frame} ms frame lasted ${times[i]! - times[i - 1]!} ms`);
     } finally {
       action.onWillDisappear(ev);
       mock.timers.reset();
     }
   }
-  // Half a second: a calling key has been through its four frames, a sleeping one is still on its first.
-  const calling = await imagesIn([pane(1, 'attention')], 600);
-  const asleep = await imagesIn([], 600);
-  assert.ok(calling.size >= 4, `${calling.size} images of a calling key in 600 ms`);
-  assert.equal(asleep.size, 1, `${asleep.size} images of a sleeping key in 600 ms`);
-  // Four seconds: the sleeping one has changed frame as well.
-  assert.ok((await imagesIn([], 4_000)).size >= 2);
+});
+
+test('two agent keys in different poses each change at their own frames, and a key is sent an image only when it changes', async () => {
+  status = withPanes([{ ...pane(1, 'question'), space: 'a' }, { ...pane(2, 'busy'), space: 'b' }]);
+  mock.timers.enable({ apis: ['setInterval', 'setTimeout', 'Date'], now: 0 });
+  const { hub, action, ev, k: question } = await setUp((h) => new AgentAction(h), { settings: { space: 'a' } });
+  const busy = key('key-2');
+  const busyEv = { action: busy, payload: { settings: { space: 'b' } } } as never;
+  action.onWillAppear(busyEv);
+  try {
+    const [q0, b0] = [question.images.length - 1, busy.images.length - 1];
+    // 1440 ms: eight frames of 180 ms for the question, nine of 160 ms for the work.
+    await pass(hub, 1_440 + LATE_MS);
+    for (const [k, from, frame, changes] of [[question, q0, 180, 8], [busy, b0, 160, 9]] as const) {
+      const { times, images } = sentSince(k, from);
+      assert.equal(times.length, changes + 1, `${frame} ms frames`);
+      times.forEach((t, i) => assert.ok(t >= frame * i && t - frame * i < LATE_MS, `${frame} ms frame ${i} was sent at ${t} ms`));
+      for (let i = 1; i < images.length; i++) assert.notEqual(images[i], images[i - 1]);
+    }
+  } finally {
+    action.onWillDisappear(ev);
+    action.onWillDisappear(busyEv);
+    mock.timers.reset();
+  }
+});
+
+test('an agent key asks the hub nothing more than the poll, and once the last key leaves nothing is drawn nor kept running', async () => {
+  status = withPanes([pane(1, 'busy')]);
+  mock.timers.enable({ apis: ['setInterval', 'setTimeout', 'Date'], now: 0 });
+  const { pending, stop } = watchTimeouts();
+  const { hub, action, ev, k } = await setUp((h) => new AgentAction(h));
+  try {
+    const asked = requests;
+    await pass(hub, 4_000);
+    assert.equal(pending.size, 1, 'one timeout while the key is on screen');
+    assert.ok(requests - asked <= 5, `${requests - asked} requests in four seconds`);
+    action.onWillDisappear(ev);
+    // Checked before any time passes: a timer left behind would fire once on the empty key set and die.
+    assert.equal(pending.size, 0, 'no timeout left as the last key leaves');
+    const left = k.images.length;
+    const askedAfter = requests;
+    // A timer left running would fire on the mocked clock and bring the next frame's image.
+    await pass(hub, 4_000);
+    assert.equal(k.images.length, left);
+    assert.equal(requests, askedAfter);
+    assert.equal(pending.size, 0, 'no timeout left');
+  } finally {
+    action.onWillDisappear(ev);
+    stop();
+    mock.timers.reset();
+  }
 });
 
 function withAccounts(): HubStatus {

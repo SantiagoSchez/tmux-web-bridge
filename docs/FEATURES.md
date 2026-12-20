@@ -2396,6 +2396,11 @@ La tecla «Agente esperando» enseña la mascota de un agente, dibujada y en las
 
 Con una pregunta de Claude Code en la ventana «api» y dos paneles terminados, la tecla enseña el color de la pregunta, a Clawd con su «?» en un bocadillo del color de la tinta, un 3 arriba a la izquierda y «api»; con un `agy` que pide atención en «web» y un Claude Code terminado, el color de la atención, la mascota de Antigravity con su «!», un 2 y «web». Los paneles que trabajan no cuentan como pendientes. Como en el panel, una tecla que llama se mueve más deprisa que una que duerme: la de un panel que pide atención recorre sus cuatro fotogramas en cerca de medio segundo, y la de una mascota dormida, en unos cuatro segundos. La animación no hace consultas propias: usa la misma consulta por segundo que las demás teclas.
 
+### Cada fotograma de la mascota dura lo que en el panel
+<!-- capability: stream-deck-plugin; requirement: every-frame-of-the-agent-key-lasts-as-on-the-panel -->
+
+La mascota de la tecla «Agente esperando» se mueve con la misma soltura que en el panel, sin saltos: cada uno de sus cuatro fotogramas dura la cuarta parte del ritmo de su postura, por igual y en orden, sin saltarse ninguno ni repetirlo. La mascota de Antigravity trabajando, cuya postura dura 640 ms, enseña cada fotograma durante unos 160 ms. Con dos teclas en posturas distintas, por ejemplo una con un panel que pregunta (720 ms) y otra con uno que trabaja (640 ms), cada una lleva su propio paso, y la app de Stream Deck solo recibe una tecla cuando su imagen cambia. Al quitar del Stream Deck la última tecla «Agente esperando», el plugin deja de dibujarla y no sigue contando el tiempo de su animación.
+
 ### La mascota por defecto de la tecla
 <!-- capability: stream-deck-plugin; requirement: the-agent-key-s-default-mascot-is-chosen-in-its-settings -->
 

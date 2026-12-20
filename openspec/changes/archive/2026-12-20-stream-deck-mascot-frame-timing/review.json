@@ -1,0 +1,88 @@
+{
+  "version": 1,
+  "pr": 216,
+  "budget": {
+    "maxRounds": 3,
+    "extensions": [],
+    "resets": []
+  },
+  "rounds": [
+    {
+      "n": 1,
+      "budgetRound": null,
+      "mode": "full",
+      "sha": "ddd6ab0764f920418008ac8d358245aecd775599",
+      "counted": false,
+      "source": "pre-pr",
+      "at": "2026-12-20T19:16:43.121Z",
+      "counts": {
+        "critical": 0,
+        "required": 0,
+        "suggestion": 1,
+        "question": 0,
+        "nitpick": 0
+      }
+    },
+    {
+      "n": 2,
+      "budgetRound": 1,
+      "mode": "full",
+      "sha": "8d530902195d533954d25716f28c7070339a1219",
+      "counted": true,
+      "source": "review-pr",
+      "at": "2026-12-20T19:21:23.071Z",
+      "counts": {
+        "critical": 0,
+        "required": 0,
+        "suggestion": 0,
+        "question": 0,
+        "nitpick": 0
+      }
+    }
+  ],
+  "findings": [
+    {
+      "line": 480,
+      "category": "tests",
+      "reasoning": "The test checks `pending.size === 0` only after 4 s have passed, by when a timer left behind has already fired once on an empty key set and died. Deleting `this.schedule()` from `onWillDisappear` keeps the test green, so a regression that leaves the timer alive up to one frame (1 s for a sleeping mascot) after the last key goes would pass unnoticed.",
+      "triage": {
+        "holds": true,
+        "harm": "cost",
+        "scope": "diff",
+        "fix": "local",
+        "reason": "If `this.schedule()` is removed from `onWillDisappear` in status-action.ts, the timer left behind fires once, and `drawAll` then finds no keys and an empty `nextFrameAt`, so it sets no new timer. By the time the test checks `pending.size === 0` after another 4 s, it passes anyway, so this new test cannot catch the leftover timer its name says it guards against; checking `pending` right after `onWillDisappear` in actions.test.ts would fix it."
+      },
+      "id": "R1-01",
+      "severity": "SUGGESTION",
+      "path": "stream-deck-plugin/src/actions.test.ts",
+      "symbol": "an agent key asks the hub nothing more than the poll, and once the last key leaves nothing is drawn nor kept running",
+      "title": "The «no timer left» test does not fail when onWillDisappear stops clearing the timer",
+      "origin": "introduced",
+      "round": 1,
+      "sha": "ddd6ab0764f920418008ac8d358245aecd775599",
+      "state": "fixed",
+      "fixedIn": 2,
+      "reopened": 0,
+      "reason": null,
+      "route": "fix",
+      "followUp": null
+    }
+  ],
+  "escapes": [
+    {
+      "category": null,
+      "commitLine": 62,
+      "id": "E01",
+      "source": "manual",
+      "finding": null,
+      "path": "stream-deck-plugin/src/actions/status-action.ts",
+      "line": 62,
+      "commit": "40398f1a0db8f45bea6eeaffe97304b1ea5007c7",
+      "pr": 194,
+      "reason": "animated keys redrawn on a fixed 120 ms interval, not at each frame boundary of their pose, so frames last 120 or 240 ms unevenly",
+      "round": null,
+      "at": "2026-12-20T19:03:50.754Z"
+    }
+  ],
+  "outcome": null
+}
