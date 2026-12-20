@@ -64,6 +64,12 @@
   --blue: #8caaee;
   --teal: #81c8be;
   --lavender: #babbf1;
+  /* The tokens of the mascots' poses (shared/mascots.ts) that are not a state's colour: the ink of a bubble's glyph, a shadow, the sparks, drops of sweat and limbs. */
+  --px-ink: #232634;
+  --px-shadow: #00000057;
+  --px-spark: #f9e2af;
+  --px-drop: #99d1db;
+  --px-limb: #c6d0f5;
   /* Behind text drawn over a coloured bar, and the error toast. */
   --halo: #0009;
   --error-bg: #4a2f38;
@@ -107,6 +113,11 @@
   --blue: #1560f5;
   --teal: #13777d;
   --lavender: #3c59fc;
+  --px-ink: #ffffff;
+  --px-shadow: #4c4f6940;
+  --px-spark: #df8e1d;
+  --px-drop: #04a5e5;
+  --px-limb: #4c4f69;
   --halo: #fff9;
   --error-bg: #f5d0d7;
   --error-fg: #8a0f2c;
@@ -1309,14 +1320,14 @@ body.list-dragging * {
 }
 /* The window's number (or the one-window space's), a small square floating over the top-left corner of the
    mascot, which starts the row right after the button's padding (12px) and so has all the room: the badge
-   covers the drawing's empty rows above its body and a corner of it, never a mark (see BADGE in
+   covers a corner of the drawing's grid where no eye and no bubble is drawn (see BADGE in
    server/src/mascots.test.ts, which holds the figures of this rule). It leaves the flex row (absolute, over the
    padding), inset from the button's corner (--num-inset: 7px, 5px in the compact tree) and rounded to the
    corner's own curve less that inset (the item's corner, --radius, inside its 1px border), so the two curves are
    concentric, and it stands right of the current window's bar (3px at the edge). The square grows with its
    digits: at 9px it is 14px wide with one digit, 15 with two and 20 with three, so it ends 21 to 27px from the
    button's edge. It is drawn above the mascot and the row's other layers, a throwaway window's dashed outline
-   among them, filled (--num-bg) so that it reads over the drawing with no outline of its own; `isolation` on
+   among them, filled (--num-bg, translucent) so that it reads over the drawing with no outline of its own; `isolation` on
    .win makes the button a stacking context, so the badge's z-index stays inside it and never rises over what
    lies outside. The space header's number (.session-num) is the same square, inline, vertically centred by
    the header's flex row. */
@@ -1329,9 +1340,10 @@ body.list-dragging * {
   min-width: 14px;
   height: 14px;
   padding: 0 2px;
-  background: var(--num-bg);
+  /* Translucent, so that the number does not stand out and what lies behind it (the mascot's corner, the emoji) shows a little through it, its digits still reading over either. */
+  background: color-mix(in srgb, var(--num-bg) 55%, transparent);
   font: 600 9px/1 var(--mono);
-  color: var(--subtext1);
+  color: color-mix(in srgb, var(--subtext1) 85%, transparent);
 }
 .win-num {
   --num-inset: 7px;
@@ -1528,7 +1540,7 @@ body.list-dragging * {
   top: 6px;
   bottom: 6px;
 }
-/* The row is 30 px high inside its padding: a smaller mascot (27px, its top at 5.4px), the number higher in the corner (5px: it covers the mascot down to the grid's row 1, see BADGE in server/src/mascots.test.ts). */
+/* The row is 30 px high inside its padding: a smaller mascot (27px, its top at 5.4px), the number higher in the corner (5px: it covers the mascot's top-left corner, five columns by ten rows of the grid, see BADGE in server/src/mascots.test.ts). */
 .tree.compact .win-icon {
   width: 1.6em;
 }
@@ -6381,15 +6393,22 @@ button.pads-origin:hover {
 
 /*
  * An agent's mascot, where the state's emoji was (Mascot.tsx): a square box whose side follows the text it sits
- * in (--side), the drawing centred in it. The 14-row drawing leaves 1.5 of the box's 17 rows empty above and
- * below it, so a line, a card or a header that sizes to its icon would grow with the box: the box counts for
- * --line in the layout (1.5em, the height of the box the mascot had before), a negative block margin taking
- * the rest of the side away equally above and below, so the drawing stays centred on the old box. A place
- * that sets its own --side keeps that default --line, unless it also sets a --line of its own (the same as
- * the side leaves the box alone).
- * Its four frames are shown in turn, one second all round, by this rule alone; with reduced motion, only the
- * first, still. Its mark takes the state's colour (--state-color, set by its own .mascot-<state> class as by
- * .state-<state>), the body the agent's.
+ * in (--side), the drawing of 20 by 20 pixels filling it. A line, a card or a header that sizes to its icon
+ * would grow with a box taller than the text, so the box counts for --line in the layout (1.5em, the height of
+ * the box the mascot had before), a negative block margin taking the rest of the side away equally above and
+ * below. A place that sets its own --side keeps that default --line, unless it also sets a --line of its own
+ * (the same as the side leaves the box alone).
+ * Its four frames are shown in turn, a cycle each state's own tempo (--d, set inline from the pose: the more
+ * urgent the state, the quicker), stepped; on top of them the whole figure moves smoothly (squash, tilt, hop,
+ * shake: .mascot-fig), the scene zooms in on the urgent states and out on sleep (.mascot-cam), a ring pulses
+ * behind a question and a call (.mascot-ring), the bubble that says it pops and bobs (.mascot-bubble), and the
+ * particles (sparks, z, confetti, speed lines, drops, rays, floating question marks) leave the pose and fade
+ * (.mascot-particle, one keyframe per kind, from its own --x --y --dx --dy --up). The motions are the ones the
+ * poses of shared/mascots.ts hold (a particle's path is `particlePath` there), written out here as CSS.
+ * With reduced motion it is one still frame, the pose's, with its particles where they are at its moment, and
+ * no ring and no transform. The bubble, the sparks and the z take the state's colour (--state-color, set by
+ * its own .mascot-<state> class as by .state-<state>); the rest of the pixels are the drawing's own, or the
+ * theme's (--px-*, below).
  */
 .mascot {
   --side: 1.7em;
@@ -6402,8 +6421,24 @@ button.pads-origin:hover {
   vertical-align: -0.4em;
   overflow: visible;
 }
-.mascot-mark {
+/* The tokens of the poses (shared/mascots.ts) in the theme's colours. */
+.px-state {
   fill: var(--state-color, currentColor);
+}
+.px-ink {
+  fill: var(--px-ink);
+}
+.px-shadow {
+  fill: var(--px-shadow);
+}
+.px-spark {
+  fill: var(--px-spark);
+}
+.px-drop {
+  fill: var(--px-drop);
+}
+.px-limb {
+  fill: var(--px-limb);
 }
 /*
  * With the mascots off on this device (prefs.mascots), the box holds the state's emoji instead of the drawing:
@@ -6420,11 +6455,21 @@ button.pads-origin:hover {
   font-size: calc(var(--side) * 0.55);
   line-height: 1;
 }
+/* Still, only the frame that best says the state; moving, each frame in its quarter of the cycle. */
 .mascot-frame {
   visibility: hidden;
 }
-.mascot-frame:first-child {
+.mascot-frame.mascot-still {
   visibility: visible;
+}
+.mascot-ring,
+.mascot-particle {
+  display: none;
+}
+.mascot-ring {
+  fill: none;
+  stroke: var(--state-color);
+  stroke-width: 1;
 }
 @keyframes mascot-frame {
   0% {
@@ -6435,10 +6480,474 @@ button.pads-origin:hover {
     visibility: hidden;
   }
 }
+@keyframes mascot-ring {
+  0% {
+    opacity: 0.9;
+    transform: scale(0.5);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.7);
+  }
+}
+@keyframes mascot-fig-question {
+  0% {
+    transform: translate(0px, 0px) rotate(-2deg) scale(1, 1);
+  }
+  25% {
+    transform: translate(0px, -0.6px) rotate(3deg) scale(1, 1);
+  }
+  50% {
+    transform: translate(0px, 0px) rotate(-2deg) scale(1, 1);
+  }
+  75% {
+    transform: translate(0px, -0.6px) rotate(3deg) scale(1, 1);
+  }
+  100% {
+    transform: translate(0px, 0px) rotate(-2deg) scale(1, 1);
+  }
+}
+@keyframes mascot-cam-question {
+  0% {
+    transform: translate(0px, 0px) rotate(0deg) scale(1, 1);
+  }
+  50% {
+    transform: translate(0px, 0px) rotate(0deg) scale(1.07, 1.07);
+  }
+  100% {
+    transform: translate(0px, 0px) rotate(0deg) scale(1, 1);
+  }
+}
+@keyframes mascot-bub-question {
+  0% {
+    transform: translate(-0.6px, 0px) rotate(0deg) scale(1.06, 1.06);
+  }
+  25% {
+    transform: translate(0px, -1.2px) rotate(0deg) scale(1, 1);
+  }
+  50% {
+    transform: translate(0.6px, 0px) rotate(0deg) scale(1, 1);
+  }
+  75% {
+    transform: translate(0px, -1.2px) rotate(0deg) scale(1, 1);
+  }
+  100% {
+    transform: translate(-0.6px, 0px) rotate(0deg) scale(1.06, 1.06);
+  }
+}
+@keyframes mascot-fig-attention {
+  0% {
+    transform: translate(0px, 0px) rotate(0deg) scale(1.22, 0.72);
+  }
+  3% {
+    transform: translate(-0.7px, 0px) rotate(0deg) scale(1, 1);
+  }
+  6% {
+    transform: translate(0.7px, 0px) rotate(0deg) scale(1, 1);
+  }
+  12% {
+    transform: translate(0px, 0px) rotate(0deg) scale(0.88, 1.18);
+  }
+  30% {
+    transform: translate(0px, -1.5px) rotate(0deg) scale(1, 1);
+  }
+  50% {
+    transform: translate(0px, -3px) rotate(0deg) scale(1, 1);
+  }
+  75% {
+    transform: translate(0px, -1px) rotate(0deg) scale(1, 1);
+  }
+  92% {
+    transform: translate(0px, 0px) rotate(0deg) scale(0.95, 1.08);
+  }
+  100% {
+    transform: translate(0px, 0px) rotate(0deg) scale(1.22, 0.72);
+  }
+}
+@keyframes mascot-cam-attention {
+  0% {
+    transform: translate(0.5px, 0px) rotate(0deg) scale(1.12, 1.12);
+  }
+  4% {
+    transform: translate(-0.5px, 0px) rotate(0deg) scale(1, 1);
+  }
+  8% {
+    transform: translate(0.3px, 0px) rotate(0deg) scale(1, 1);
+  }
+  14% {
+    transform: translate(0px, 0px) rotate(0deg) scale(1.06, 1.06);
+  }
+  100% {
+    transform: translate(0px, 0px) rotate(0deg) scale(1.12, 1.12);
+  }
+}
+@keyframes mascot-bub-attention {
+  0% {
+    transform: translate(0px, 0px) rotate(0deg) scale(1.25, 1.25);
+  }
+  4% {
+    transform: translate(-1px, 0px) rotate(0deg) scale(1, 1);
+  }
+  8% {
+    transform: translate(1px, 0px) rotate(0deg) scale(1, 1);
+  }
+  12% {
+    transform: translate(-0.6px, 0px) rotate(0deg) scale(1.1, 1.1);
+  }
+  25% {
+    transform: translate(0px, 0px) rotate(0deg) scale(1, 1);
+  }
+  100% {
+    transform: translate(0px, 0px) rotate(0deg) scale(1.25, 1.25);
+  }
+}
+@keyframes mascot-fig-done {
+  0% {
+    transform: translate(0px, 0px) rotate(-3deg) scale(1, 1);
+  }
+  25% {
+    transform: translate(0px, -0.4px) rotate(0deg) scale(1, 1);
+  }
+  50% {
+    transform: translate(0px, 0px) rotate(3deg) scale(1, 1);
+  }
+  75% {
+    transform: translate(0px, -0.4px) rotate(0deg) scale(1, 1);
+  }
+  100% {
+    transform: translate(0px, 0px) rotate(-3deg) scale(1, 1);
+  }
+}
+@keyframes mascot-bub-done {
+  0% {
+    transform: translate(0px, 0px) rotate(0deg) scale(1, 1);
+  }
+  48% {
+    transform: translate(0px, 0px) rotate(0deg) scale(1, 1);
+  }
+  55% {
+    transform: translate(0px, -1.5px) rotate(0deg) scale(1.15, 1.15);
+  }
+  72% {
+    transform: translate(0px, 0px) rotate(0deg) scale(1, 1);
+  }
+  100% {
+    transform: translate(0px, 0px) rotate(0deg) scale(1, 1);
+  }
+}
+@keyframes mascot-fig-busy {
+  0% {
+    transform: translate(0px, 0px) rotate(0deg) scale(0.96, 1.06);
+  }
+  25% {
+    transform: translate(0px, 0px) rotate(0deg) scale(1, 1);
+  }
+  50% {
+    transform: translate(0.4px, 0px) rotate(0deg) scale(1.14, 0.8);
+  }
+  55% {
+    transform: translate(-0.4px, 0px) rotate(0deg) scale(1, 1);
+  }
+  60% {
+    transform: translate(0.3px, 0px) rotate(0deg) scale(1, 1);
+  }
+  75% {
+    transform: translate(0px, 0px) rotate(0deg) scale(1, 1);
+  }
+  100% {
+    transform: translate(0px, 0px) rotate(0deg) scale(0.96, 1.06);
+  }
+}
+@keyframes mascot-cam-busy {
+  0% {
+    transform: translate(0px, 0px) rotate(0deg) scale(1, 1);
+  }
+  49% {
+    transform: translate(0px, 0px) rotate(0deg) scale(1, 1);
+  }
+  52% {
+    transform: translate(0px, 0.4px) rotate(0deg) scale(1.05, 1.05);
+  }
+  62% {
+    transform: translate(0px, 0px) rotate(0deg) scale(1, 1);
+  }
+  100% {
+    transform: translate(0px, 0px) rotate(0deg) scale(1, 1);
+  }
+}
+@keyframes mascot-fig-idle {
+  0% {
+    transform: translate(0px, 0px) rotate(0deg) scale(1, 1);
+  }
+  50% {
+    transform: translate(0px, 0px) rotate(0deg) scale(0.97, 1.1);
+  }
+  100% {
+    transform: translate(0px, 0px) rotate(0deg) scale(1, 1);
+  }
+}
+@keyframes mascot-cam-idle {
+  0% {
+    transform: translate(0px, 0px) rotate(0deg) scale(0.94, 0.94);
+  }
+  100% {
+    transform: translate(0px, 0px) rotate(0deg) scale(0.94, 0.94);
+  }
+}
+@keyframes mascot-spark {
+  0%, 49% {
+    opacity: 0;
+    transform: translate(calc((var(--x)) * 1px), calc((var(--y)) * 1px));
+  }
+  50% {
+    opacity: 1;
+    transform: translate(calc((var(--x)) * 1px), calc((var(--y)) * 1px));
+  }
+  70% {
+    opacity: 1;
+    transform: translate(calc((var(--x) + var(--dx)) * 1px), calc((var(--y) + var(--dy)) * 1px));
+  }
+  78% {
+    opacity: 0;
+    transform: translate(calc((var(--x) + var(--dx) * 1.15) * 1px), calc((var(--y) + var(--dy) * 1.15 + 1) * 1px));
+  }
+  100% {
+    opacity: 0;
+    transform: translate(calc((var(--x)) * 1px), calc((var(--y)) * 1px));
+  }
+}
+@keyframes mascot-flash {
+  0%, 49% {
+    opacity: 0;
+    transform: translate(calc((var(--x)) * 1px), calc((var(--y)) * 1px));
+  }
+  50% {
+    opacity: 1;
+    transform: translate(calc((var(--x)) * 1px), calc((var(--y)) * 1px));
+  }
+  62%, 100% {
+    opacity: 0;
+    transform: translate(calc((var(--x)) * 1px), calc((var(--y)) * 1px));
+  }
+}
+@keyframes mascot-confetti {
+  0%, 49% {
+    opacity: 0;
+    transform: translate(calc((var(--x)) * 1px), calc((var(--y)) * 1px)) rotate(0deg);
+  }
+  50% {
+    opacity: 1;
+    transform: translate(calc((var(--x)) * 1px), calc((var(--y)) * 1px)) rotate(0deg);
+  }
+  60% {
+    opacity: 1;
+    transform: translate(calc((var(--x) + var(--dx)) * 1px), calc((var(--y) - var(--up)) * 1px)) rotate(90deg);
+  }
+  90% {
+    opacity: 0;
+    transform: translate(calc((var(--x) + var(--dx) * 1.6) * 1px), calc((var(--y) + 4) * 1px)) rotate(270deg);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(calc((var(--x)) * 1px), calc((var(--y)) * 1px)) rotate(0deg);
+  }
+}
+@keyframes mascot-zee {
+  0% {
+    opacity: 0;
+    transform: translate(calc((var(--x)) * 1px), calc((var(--y)) * 1px)) scale(0.6);
+  }
+  15% {
+    opacity: 1;
+    transform: translate(calc((var(--x) + 0.5) * 1px), calc((var(--y) - 1.5) * 1px)) scale(0.8);
+  }
+  60% {
+    opacity: 0.9;
+    transform: translate(calc((var(--x) - 1) * 1px), calc((var(--y) - 5) * 1px)) scale(1);
+  }
+  90% {
+    opacity: 0;
+    transform: translate(calc((var(--x) - 2) * 1px), calc((var(--y) - 7.5) * 1px)) scale(1.15);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(calc((var(--x)) * 1px), calc((var(--y)) * 1px)) scale(0.6);
+  }
+}
+@keyframes mascot-speed {
+  0%, 22% {
+    opacity: 0;
+    transform: translate(calc((var(--x)) * 1px), calc((var(--y)) * 1px));
+  }
+  26% {
+    opacity: 0.9;
+    transform: translate(calc((var(--x)) * 1px), calc((var(--y)) * 1px));
+  }
+  50% {
+    opacity: 0;
+    transform: translate(calc((var(--x)) * 1px), calc((var(--y) + 2) * 1px));
+  }
+  100% {
+    opacity: 0;
+    transform: translate(calc((var(--x)) * 1px), calc((var(--y)) * 1px));
+  }
+}
+@keyframes mascot-drop {
+  0% {
+    opacity: 1;
+    transform: translate(calc((var(--x)) * 1px), calc((var(--y)) * 1px));
+  }
+  18% {
+    opacity: 1;
+    transform: translate(calc((var(--x) + var(--dx)) * 1px), calc((var(--y) + var(--dy)) * 1px));
+  }
+  26% {
+    opacity: 0;
+    transform: translate(calc((var(--x) + var(--dx) * 1.3) * 1px), calc((var(--y) + var(--dy) + 2) * 1px));
+  }
+  100% {
+    opacity: 0;
+    transform: translate(calc((var(--x)) * 1px), calc((var(--y)) * 1px));
+  }
+}
+@keyframes mascot-ray {
+  0%, 45% {
+    opacity: 0;
+    transform: translate(calc((var(--x)) * 1px), calc((var(--y)) * 1px));
+  }
+  50% {
+    opacity: 1;
+    transform: translate(calc((var(--x)) * 1px), calc((var(--y)) * 1px));
+  }
+  70% {
+    opacity: 0;
+    transform: translate(calc((var(--x) + var(--dx)) * 1px), calc((var(--y)) * 1px));
+  }
+  100% {
+    opacity: 0;
+    transform: translate(calc((var(--x)) * 1px), calc((var(--y)) * 1px));
+  }
+}
+@keyframes mascot-float {
+  0% {
+    opacity: 0;
+    transform: translate(calc((var(--x)) * 1px), calc((var(--y)) * 1px));
+  }
+  15% {
+    opacity: 1;
+    transform: translate(calc((var(--x)) * 1px), calc((var(--y) - 1) * 1px));
+  }
+  50% {
+    opacity: 1;
+    transform: translate(calc((var(--x) - 1) * 1px), calc((var(--y) - 3) * 1px));
+  }
+  80% {
+    opacity: 0;
+    transform: translate(calc((var(--x) - 1.5) * 1px), calc((var(--y) - 5) * 1px));
+  }
+  100% {
+    opacity: 0;
+    transform: translate(calc((var(--x)) * 1px), calc((var(--y)) * 1px));
+  }
+}
 @media (prefers-reduced-motion: no-preference) {
   .mascot-frame {
-    animation: mascot-frame 1s steps(1, end) infinite;
-    animation-delay: calc(var(--i) * 0.25s - 1s);
+    animation: mascot-frame var(--d) steps(1, end) infinite;
+    animation-delay: calc(var(--i) * var(--d) / 4 - var(--d));
+  }
+  .mascot-fixed {
+    display: none;
+  }
+  .mascot-ring,
+  .mascot-particle {
+    display: inline;
+  }
+  .mascot-fig,
+  .mascot-cam,
+  .mascot-bubble,
+  .mascot-ring,
+  .mascot-particle {
+    transform-box: view-box;
+  }
+  .mascot-fig {
+    transform-origin: 10px 18px;
+  }
+  .mascot-cam {
+    transform-origin: 10px 11px;
+  }
+  .mascot-ring {
+    transform-origin: 9px 12px;
+    animation: mascot-ring calc(var(--d) * 2) ease-out infinite;
+  }
+  .mascot-ring-late {
+    animation-delay: calc(var(--d) * -1);
+  }
+  .mascot-particle {
+    transform-origin: 0 0;
+    opacity: 0;
+    animation: linear infinite;
+    animation-duration: calc(var(--d) * var(--slow));
+    animation-delay: calc(var(--d) * var(--slow) * (var(--shift) - var(--delay)));
+  }
+  .mascot-spark {
+    animation-name: mascot-spark;
+  }
+  .mascot-flash {
+    animation-name: mascot-flash;
+  }
+  .mascot-confetti {
+    animation-name: mascot-confetti;
+  }
+  .mascot-zee {
+    animation-name: mascot-zee;
+  }
+  .mascot-speed {
+    animation-name: mascot-speed;
+  }
+  .mascot-drop {
+    animation-name: mascot-drop;
+  }
+  .mascot-ray {
+    animation-name: mascot-ray;
+  }
+  .mascot-float {
+    animation-name: mascot-float;
+  }
+  .mascot-question .mascot-fig {
+    animation: mascot-fig-question var(--d) ease-in-out infinite;
+  }
+  .mascot-attention .mascot-fig {
+    animation: mascot-fig-attention var(--d) ease-in-out infinite;
+  }
+  .mascot-done .mascot-fig {
+    animation: mascot-fig-done var(--d) ease-in-out infinite;
+  }
+  .mascot-busy .mascot-fig {
+    animation: mascot-fig-busy var(--d) ease-in-out infinite;
+  }
+  .mascot-idle .mascot-fig {
+    animation: mascot-fig-idle var(--d) ease-in-out infinite;
+  }
+  .mascot-question .mascot-cam {
+    animation: mascot-cam-question var(--d) ease-in-out infinite;
+  }
+  .mascot-attention .mascot-cam {
+    animation: mascot-cam-attention var(--d) ease-in-out infinite;
+  }
+  .mascot-busy .mascot-cam {
+    animation: mascot-cam-busy var(--d) ease-in-out infinite;
+  }
+  .mascot-idle .mascot-cam {
+    animation: mascot-cam-idle var(--d) ease-in-out infinite;
+  }
+  .mascot-question .mascot-bubble {
+    animation: mascot-bub-question var(--d) ease-in-out infinite;
+  }
+  .mascot-attention .mascot-bubble {
+    animation: mascot-bub-attention var(--d) ease-in-out infinite;
+  }
+  .mascot-done .mascot-bubble {
+    animation: mascot-bub-done var(--d) ease-in-out infinite;
   }
 }
 /* The bigger box counts for the default --line, 1.5em: 25.5px at the compact card's 17px, which fits the 26px of content its 40px minimum height leaves (6px padding and 1px border above and below), so the minimum sets the card's height, not the mascot; likewise 33px at 22px against the 34px of a card's 60px minimum. */

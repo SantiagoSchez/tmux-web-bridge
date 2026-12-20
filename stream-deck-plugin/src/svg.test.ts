@@ -54,17 +54,29 @@ const AGENTS = Object.keys(MASCOTS);
 const BACKGROUND: Record<MascotState, string> = { question: COLORS.question, attention: COLORS.attention, done: COLORS.done, busy: COLORS.rest, idle: COLORS.rest };
 const mascot = (agent: string, state: MascotState, frame: number, lines: KeyView['lines'] = []): string => keySvg({ background: BACKGROUND[state], mascot: { agent, state, frame }, lines });
 const frames = (agent: string, state: MascotState, lines: KeyView['lines'] = []) => Array.from({ length: MASCOT_FRAMES }, (_, f) => mascot(agent, state, f, lines));
-/** What a pose's mark group says: the mark and the colour it is inked with. */
-const markOf = (svg: string) => {
-  const m = /<g data-part="mark" data-mark="([^"]+)" fill="([^"]+)">/.exec(svg);
-  return m ? { mark: m[1], fill: m[2] } : null;
+/** The bubble of a frame: the colour of its box (its biggest rectangle), the other colours (its glyph's), and the mark it says. */
+const bubbleOf = (svg: string) => {
+  const m = /<g data-part="bubble" data-mark="([^"]+)">(.*?)<\/g>/.exec(svg);
+  if (!m) return null;
+  const rects = [...m[2]!.matchAll(/<rect x="-?\d+" y="-?\d+" width="(\d+)" height="(\d+)" fill="([^"]+)"\/>/g)].map((r) => ({ area: Number(r[1]) * Number(r[2]), fill: r[3]! }));
+  rects.sort((p, q) => q.area - p.area);
+  return { mark: m[1], box: rects[0]?.fill, glyph: [...new Set(rects.map((r) => r.fill).filter((f) => f !== rects[0]?.fill))] };
+};
+/** The fills of a frame's particles. */
+const particlesOf = (svg: string): string[] => {
+  const m = /<g data-part="particles">(.*?)<\/g>/.exec(svg);
+  return m ? [...m[1]!.matchAll(/ fill="([^"]+)"/g)].map((r) => r[1]!) : [];
 };
 
-test("every agent's mascot is drawn in each state, in its own body colours, and the four frames of a pose differ from one another", () => {
+/** Four different images for each pose, but a done mascot, which the panel keeps nearly still: its last frame is its first. */
+const DISTINCT: Record<MascotState, number> = { question: 4, attention: 4, done: 3, busy: 4, idle: 4 };
+
+test("every agent's mascot is drawn in each state, in its own body colours, and the frames of a pose differ from one another", () => {
   for (const agent of AGENTS)
     for (const state of MASCOT_STATES) {
       const all = frames(agent, state);
-      assert.equal(new Set(all).size, MASCOT_FRAMES, `${agent} ${state}`);
+      assert.equal(new Set(all).size, DISTINCT[state], `${agent} ${state}`);
+      assert.equal(MASCOT_FRAMES, 4);
       for (const svg of all) {
         assert.ok(svg.includes(`data-mascot="${agent}" data-state="${state}"`));
         assert.ok(svg.includes('data-part="eyes"'));
@@ -75,27 +87,58 @@ test("every agent's mascot is drawn in each state, in its own body colours, and 
   assert.ok(!keySvg(view('0')).includes('data-mascot'));
 });
 
+test('the frames are stepped: the key draws pixels only, with no transform, rotation or scale', () => {
+  for (const agent of AGENTS) for (const state of MASCOT_STATES) for (const svg of frames(agent, state)) assert.ok(!/transform|rotate|scale|<animate/.test(svg), `${agent} ${state}`);
+});
+
 test("an agent's poses look different from one another, and from the other agent's", () => {
   const strip = (svg: string) => svg.replace(/data-state="\w+"/, '').replace(/data-mascot="\w+"/, '');
   for (const agent of AGENTS) assert.equal(new Set(MASCOT_STATES.map((st) => strip(mascot(agent, st, 0)))).size, MASCOT_STATES.length, agent);
   for (const state of MASCOT_STATES) assert.notEqual(strip(mascot('claude', state, 0)), strip(mascot('agy', state, 0)), state);
 });
 
-test("a pose carries its mark: ink over the colour of a state that waits, the state's panel colour over the resting background", () => {
-  const marks: Record<MascotState, string> = { question: '?', attention: '!', done: '✓', busy: 'hammer', idle: 'z' };
-  const inks: Record<MascotState, string> = { question: COLORS.ink, attention: COLORS.ink, done: COLORS.ink, busy: COLORS.busy, idle: COLORS.idle };
+test("over the colour of a state that waits, the bubble is in the key's ink and its glyph in the state's colour", () => {
+  const marks: Record<'question' | 'attention' | 'done', string> = { question: '?', attention: '!', done: '✓' };
   for (const agent of AGENTS)
-    for (const state of MASCOT_STATES)
-      for (const svg of frames(agent, state)) assert.deepEqual(markOf(svg), { mark: marks[state], fill: inks[state] }, `${agent} ${state}`);
-  // The key draws the panel's dark theme: the `:root` block of web/src/styles.css, whose --yellow is the busy state's and --blue the idle's.
+    for (const state of ['question', 'attention', 'done'] as const)
+      for (const svg of frames(agent, state)) {
+        const bubble = bubbleOf(svg);
+        assert.ok(bubble, `${agent} ${state}`);
+        assert.equal(bubble.mark, marks[state]);
+        assert.equal(bubble.box, COLORS.ink, `${agent} ${state}: the bubble is in the key's ink`);
+        assert.deepEqual(bubble.glyph, [COLORS[state]], `${agent} ${state}: the glyph is in the state's colour`);
+      }
+});
+
+test("over the resting background, a mascot at work or asleep has no bubble and its marks are in the state's colour: the sparks at the blow, the z that rise", () => {
+  for (const agent of AGENTS) {
+    for (const state of ['busy', 'idle'] as const) for (const svg of frames(agent, state)) assert.equal(bubbleOf(svg), null, `${agent} ${state}`);
+    // The blow is the third frame; the sparks are alternately the state's yellow and a spark's own.
+    assert.ok(particlesOf(mascot(agent, 'busy', 2)).includes(COLORS.busy), `${agent}: sparks in the busy colour`);
+    assert.ok(particlesOf(mascot(agent, 'busy', 2)).includes(COLORS.spark), `${agent}: sparks of their own colour`);
+    assert.deepEqual(particlesOf(mascot(agent, 'busy', 0)), [], `${agent}: no sparks before the blow`);
+    for (const svg of frames(agent, 'idle')) assert.ok(particlesOf(svg).length > 0 && particlesOf(svg).every((f) => f === COLORS.idle), `${agent}: the z in the idle colour`);
+  }
+  // The key draws the panel's dark theme: the `:root` block of web/src/styles.css, whose --yellow is the busy state's and --blue the idle's, and whose --px-spark and --px-drop are those particles'.
   const css = readFileSync(new URL('../../web/src/styles.css', import.meta.url), 'utf8');
   const dark = /^:root \{([^}]*)\}/m.exec(css)?.[1] ?? '';
   const panel = (name: string) => new RegExp(`${name}:\\s*(#[0-9a-fA-F]{6})\\s*;`).exec(dark)?.[1];
   assert.equal(COLORS.busy, panel('--yellow'));
   assert.equal(COLORS.idle, panel('--blue'));
+  assert.equal(COLORS.spark, panel('--px-spark'));
+  assert.equal(COLORS.drop, panel('--px-drop'));
 });
 
-test("the badge's count does not cover the mark: the key shows both", () => {
+test("a mascot over a state's colour paints its other tokens in the key's ink, and over the resting background its limbs in the key's text colour", () => {
+  assert.ok(mascot('agy', 'attention', 0).includes(`fill="${COLORS.ink}"`));
+  // The arch's little arms are limbs: ink over a colour, the text colour over the rest.
+  assert.ok(mascot('agy', 'busy', 0).includes(`fill="${COLORS.text}"`));
+  assert.ok(!mascot('agy', 'attention', 0).includes(`fill="${COLORS.text}"`));
+  // The shadow under it is a translucent black, never a token.
+  for (const svg of frames('claude', 'idle')) assert.ok(!svg.includes('fill="@'), svg);
+});
+
+test("the badge's count does not cover the bubble nor the eyes: the key shows them all", () => {
   for (const agent of AGENTS)
     for (const state of ['question', 'attention', 'done'] as const)
       for (let frame = 0; frame < MASCOT_FRAMES; frame++) {
@@ -103,13 +146,14 @@ test("the badge's count does not cover the mark: the key shows both", () => {
         const badge = /<circle cx="(\d+)" cy="(\d+)" r="(\d+)"/.exec(svg);
         assert.ok(badge, svg);
         const [cx, cy, r] = badge.slice(1).map(Number) as [number, number, number];
-        const mark = /<g data-part="mark"[^>]*>(.*?)<\/g>/.exec(svg)?.[1] ?? '';
-        for (const m of mark.matchAll(/<rect x="(-?\d+)" y="(-?\d+)" width="(\d+)" height="(\d+)"\/>/g)) {
+        const covered = ['bubble', 'eyes'].flatMap((part) => [...(new RegExp(`<g data-part="${part}"[^>]*>(.*?)</g>`).exec(svg)?.[1] ?? '').matchAll(/<rect x="(-?\d+)" y="(-?\d+)" width="(\d+)" height="(\d+)"/g)]);
+        assert.ok(covered.length > 0, `${agent} ${state}`);
+        for (const m of covered) {
           const [x, y, w, h] = m.slice(1).map(Number) as [number, number, number, number];
           // The rectangle's point nearest to the badge's centre is out of the circle.
           const dx = Math.max(x - cx, 0, cx - (x + w));
           const dy = Math.max(y - cy, 0, cy - (y + h));
-          assert.ok(Math.hypot(dx, dy) >= r, `${agent} ${state} frame ${frame}: the badge covers the mark at ${m[0]}`);
+          assert.ok(Math.hypot(dx, dy) >= r, `${agent} ${state} frame ${frame}: the badge covers ${m[0]}`);
         }
       }
 });

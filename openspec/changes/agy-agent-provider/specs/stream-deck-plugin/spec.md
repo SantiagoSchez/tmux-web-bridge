@@ -55,7 +55,7 @@ An «Agente esperando» key SHALL show an agent's mascot as the panel draws it, 
 
 - **GIVEN** the status lists a pane of Claude Code in state question in window «api» and two panes in state done
 - **WHEN** an «Agente esperando» key without a filter shows it
-- **THEN** the key shows the question's colour, Clawd in the question pose with its «?» in the key's ink, 3 in the badge at the top left, clear of the «?», and «api»
+- **THEN** the key shows the question's colour, Clawd in the question pose with its «?» in a bubble of the key's ink, 3 in the badge at the top left, clear of the bubble, and «api»
 
 #### Scenario: An Antigravity pane asks for attention
 

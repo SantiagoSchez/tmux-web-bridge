@@ -20,9 +20,12 @@ export const COLORS = {
   question: '#ca9ee6',
   attention: '#ef9f76',
   done: '#a6d189',
-  /** The colours of a state that does not wait: the mark of a mascot at work or asleep, over the resting background. */
+  /** The colours of a state that does not wait: the particles of a mascot at work or asleep, over the resting background. */
   busy: '#e5c890',
   idle: '#8caaee',
+  /** The colours of the sparks a mascot at work throws and of the drops of sweat it sheds, over the resting background: the panel's `--px-spark` and `--px-drop`. */
+  spark: '#f9e2af',
+  drop: '#99d1db',
   low: '#a6d189',
   mid: '#e5c890',
   high: '#e78284',

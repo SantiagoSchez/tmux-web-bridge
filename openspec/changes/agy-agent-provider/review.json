@@ -14,6 +14,11 @@
         "reason": "The owner's review asks for a change of scope: a setting to turn the mascots off (emoji fallback, number floating too), and the Stream Deck's «Claude esperando» key renamed «Agente esperando», drawing the waiting agent's mascot with the panel's poses and a default mascot to choose",
         "at": "2026-12-20T11:58:45.464Z",
         "afterRound": 11
+      },
+      {
+        "reason": "The owner's fourth review changes the scope: the mascots are redrawn as variant C of the mascot lab (a silhouette per state, tempo by urgency, the mark in a bubble of the state's colour, particles), and the side tree's number squares become translucent",
+        "at": "2026-12-20T13:03:55.247Z",
+        "afterRound": 13
       }
     ]
   },
@@ -807,22 +812,22 @@
       "followUp": null
     },
     {
+      "line": 403,
+      "category": "artifacts",
+      "reasoning": null,
+      "triage": null,
       "id": "R13-01",
       "severity": "NITPICK",
       "path": "stream-deck-plugin/src/actions.test.ts",
       "symbol": null,
-      "line": 403,
       "title": "Test title has a stray apostrophe after «Agente esperando» and names the new key, while the kept id is the old «Claude esperando» one",
-      "reasoning": null,
       "origin": "introduced",
-      "category": "artifacts",
       "round": 13,
       "sha": "8d78430c87da1c7f56a9970f8a050a8c4ebf9b63",
       "state": "open",
       "fixedIn": null,
       "reopened": 0,
       "reason": null,
-      "triage": null,
       "route": null,
       "followUp": null
     }

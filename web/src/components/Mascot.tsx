@@ -1,19 +1,27 @@
-import { MASCOT_COLUMNS, MASCOT_ROWS, mascotLabel, mascotPose, type MascotState } from '../../../shared/mascots';
+import { MASCOT_FRAMES, MASCOT_GRID, mascotLabel, mascotPose, particleAt, type MascotState, type Particle, type Shape } from '../../../shared/mascots';
 import type { PaneState } from '../../../shared/types';
 import { prefs } from '../prefs';
 
 // An agent's state drawn as its mascot (shared/mascots.ts): one inline SVG whose four frames the stylesheet
-// shows in turn (.mascot-frame), so it moves with no timer, no render and no request.
+// shows in turn at the state's tempo (.mascot-frame, stepped), with the motion of the whole figure, the ring,
+// the bubble and the particles in CSS too, so it moves with no timer, no render and no request. The poses say
+// what is drawn; the stylesheet's keyframes (`mascot-*`) say how it moves, and are written out from the
+// motions the poses hold (the figure's and the camera's are its own).
 
-/**
- * The drawing's box: a square whose side is the grid's columns plus the one a mark may reach past them (17), or
- * its rows from the top of a mark to the feet (14) when those are more, with the drawing centred in it, so that
- * the mascot takes a square space wherever the panel puts it.
- */
-const COLS = MASCOT_COLUMNS + 1;
-const ROWS = MASCOT_ROWS.bottom - MASCOT_ROWS.top;
-const SIDE = Math.max(COLS, ROWS);
-const VIEW_BOX = `${-(SIDE - COLS) / 2} ${MASCOT_ROWS.top - (SIDE - ROWS) / 2} ${SIDE} ${SIDE}`;
+const VIEW_BOX = `0 0 ${MASCOT_GRID} ${MASCOT_GRID}`;
+
+/** The theme's colour of each token the poses carry (see styles.css). */
+const TOKEN_CLASS: Record<string, string> = { '@state': 'px-state', '@ink': 'px-ink', '@shadow': 'px-shadow', '@spark': 'px-spark', '@drop': 'px-drop', '@limb': 'px-limb' };
+
+const Pixels = ({ shapes }: { shapes: readonly Shape[] }) => (
+  <>
+    {shapes.map((r, i) => (TOKEN_CLASS[r.fill] ? <rect key={i} x={r.x} y={r.y} width={r.w} height={r.h} class={TOKEN_CLASS[r.fill]} /> : <rect key={i} x={r.x} y={r.y} width={r.w} height={r.h} fill={r.fill} />))}
+  </>
+);
+
+/** A particle's own variables: where it starts, how far it goes, when in the cycle it starts. The kind's keyframes (`mascot-<kind>`) use them. */
+const particleStyle = (p: Particle): string =>
+  `--x:${p.x};--y:${p.y};--dx:${p.dx ?? 0};--dy:${p.dy ?? 0};--up:${p.up ?? 0};--slow:${p.slow};--delay:${p.delay};--shift:${p.t0 === undefined ? 0 : p.t0 - 0.5}`;
 
 /** What each state shows with the mascots turned off (Ajustes › Apariencia): the emojis the panel and the kit drew before the mascots. */
 const EMOJI: Record<MascotState, string> = { question: '🙋', attention: '💬', done: '✅', busy: '🔨', idle: '🤖' };
@@ -22,8 +30,8 @@ const EMOJI: Record<MascotState, string> = { question: '🙋', attention: '💬'
  * The mascot of `agent` (Claude Code's Clawd when it is none or unknown) in a state, as an image named
  * «<agent>: <state>», or, with the mascots off on this device (`prefs.mascots`), the state's emoji in the same
  * square box with the same name. Its box is a square whose side follows the text it sits in (`height` in `em`,
- * see styles.css). The mark (`?`, `!`, `✓`, `z`, the hammer) takes the state's colour (`--state-color`, which the
- * SVG's own `mascot-<state>` class sets as `.state-<state>` does, so it holds wherever the icon is drawn); the
+ * see styles.css). The bubble and the particles that take the state's colour use `--state-color`, which the
+ * SVG's own `mascot-<state>` class sets as `.state-<state>` does, so it holds wherever the icon is drawn; the
  * body keeps the agent's colours.
  */
 export function Mascot({ agent, state }: { agent?: string | null; state: MascotState }) {
@@ -36,20 +44,46 @@ export function Mascot({ agent, state }: { agent?: string | null; state: MascotS
       </span>
     );
   const pose = mascotPose(agent, state);
+  // With reduced motion: the pose's still frame, and its particles where they are at its moment.
+  const stillAt = (pose.still + 0.5) / MASCOT_FRAMES;
   return (
-    <svg class={`mascot mascot-${state}`} viewBox={VIEW_BOX} role="img" aria-label={mascotLabel(agent, state)} shape-rendering="crispEdges">
-      {pose.frames.map((frame, i) => (
-        <g key={i} class="mascot-frame" style={`--i:${i}`}>
-          {[...frame.body, ...frame.eyes].map((r, j) => (
-            <rect key={j} x={r.x} y={r.y} width={r.w} height={r.h} fill={r.fill} />
+    <svg class={`mascot mascot-${state}`} viewBox={VIEW_BOX} style={`--d:${pose.tempo}ms`} role="img" aria-label={mascotLabel(agent, state)} shape-rendering="crispEdges">
+      <g class="mascot-cam">
+        {pose.ring && (
+          <>
+            <circle class="mascot-ring" cx="9" cy="12" r="6" />
+            <circle class="mascot-ring mascot-ring-late" cx="9" cy="12" r="6" />
+          </>
+        )}
+        <g class="mascot-fig">
+          {pose.frames.map((frame, i) => (
+            <g key={i} class={i === pose.still ? 'mascot-frame mascot-still' : 'mascot-frame'} style={`--i:${i}`}>
+              <Pixels shapes={frame.body} />
+              <Pixels shapes={frame.eyes} />
+            </g>
           ))}
-          <g class="mascot-mark">
-            {frame.mark.map((r, j) => (
-              <rect key={j} x={r.x} y={r.y} width={r.w} height={r.h} />
-            ))}
-          </g>
         </g>
-      ))}
+        {pose.particles.map((p, i) => {
+          const at = particleAt(p, stillAt);
+          return (
+            <g key={i}>
+              <g class={`mascot-particle mascot-${p.kind}`} style={particleStyle(p)}>
+                <Pixels shapes={p.shapes} />
+              </g>
+              {at.o > 0.3 && (
+                <g class="mascot-fixed" transform={`translate(${at.x} ${at.y})`}>
+                  <Pixels shapes={p.shapes} />
+                </g>
+              )}
+            </g>
+          );
+        })}
+      </g>
+      {pose.bubble && (
+        <g class="mascot-bubble" style={`transform-origin:${pose.bubble.origin.x}px ${pose.bubble.origin.y}px`}>
+          <Pixels shapes={pose.bubble.shapes} />
+        </g>
+      )}
     </svg>
   );
 }

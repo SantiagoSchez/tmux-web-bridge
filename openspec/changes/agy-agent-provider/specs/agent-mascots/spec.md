@@ -50,35 +50,41 @@ A window SHALL show the mascot of the agent of its most urgent pane, in that pan
 
 ### Requirement: Each state's pose is told apart without colour
 
-Each agent's mascot SHALL have a pose for each of the five states, and the five poses of one agent SHALL differ in their shape, not only in their colours: asking with a question mark, calling with an exclamation mark, done with a check mark, at work with a hammer, and asleep with a «z». The panel SHALL draw the mark in the state's colour (question mauve, attention peach, done green, busy yellow, idle blue), the colours it gives each state elsewhere, while the body keeps its agent's colours.
+Each agent's mascot SHALL have a pose for each of the five states with a silhouette of its own, told apart without its mark or colours: tilted, scratching its head, under a «?» (question); jumping, arms up, under a «!» (attention); arms in a V under a «✓» (done); hammering an anvil (busy); lying flat under rising «z» (idle). The «?», «!» and «✓» SHALL sit in a bubble of the state's colour; the hammer's sparks and the «z» take that colour; the body keeps its agent's.
 
 #### Scenario: A question and an attention side by side
 
 - **GIVEN** two `agy` panes, one in state question and one in state attention
 - **WHEN** the panel shows both with its colours removed, as a grey-scale capture
-- **THEN** the two mascots still differ: one carries a question mark and the other an exclamation mark
+- **THEN** the two mascots still differ by their silhouette: one tilts, scratching its head, and the other jumps with its arms up
 
 #### Scenario: A busy mascot carries a hammer
 
 - **GIVEN** a Claude Code pane in state busy and an `agy` pane in state busy
 - **WHEN** the panel shows both
-- **THEN** each mascot carries a hammer that swings as it works, as an idle one carries a «z» and a done one a check mark
+- **THEN** each mascot swings a hammer onto an anvil, and sparks fly at each blow
 
 #### Scenario: The mark takes the state's colour
 
 - **GIVEN** a Claude Code pane in state done and another in state busy
 - **WHEN** the panel shows both
-- **THEN** the done mascot's check mark is green and the busy mascot's hammer is yellow, and both bodies stay Clawd's orange
+- **THEN** the done mascot's check mark sits in a green bubble and the busy mascot's sparks are yellow, and both bodies stay Clawd's orange
+
+#### Scenario: Every state of one agent at the smallest size
+
+- **GIVEN** five `agy` panes, one in each state, in the compact side tree
+- **WHEN** the owner looks at their five mascots, in grey scale
+- **THEN** each has a different silhouette: tilted, jumping, arms in a V, hammering and lying flat
 
 ### Requirement: The side tree's window rows put the number in a corner
 
-In the side tree, a window's row and a one-window space's row SHALL show their number in a small square floating over the top-left corner of the mascot, which starts the row behind it in a square box, rounded like the item's corner and clear of its edge and of the current window's bar, covering none of the mascot's marks, without making the row taller. A space's header SHALL show its number in a square of the same size.
+In the side tree, a window's row and a one-window space's row SHALL show their number in a small translucent square floating over the top-left corner of the mascot, which starts the row behind it in a square box, rounded like the item's corner and clear of its edge and of the current window's bar, covering none of the mascot's marks, without making the row taller. A space's header SHALL show its number in a square of the same size.
 
 #### Scenario: A window row of a busy Claude Code
 
 - **GIVEN** space «shop» with windows 1 and 2, and window 2 runs Claude Code in state busy
 - **WHEN** the owner looks at the side tree
-- **THEN** window 2's row starts with Claude Code's mascot, in a square box, and «2» shows in a small square floating over the mascot's top-left corner, with the mascot behind it
+- **THEN** window 2's row starts with Claude Code's mascot, in a square box, and «2» shows in a small translucent square floating over the mascot's top-left corner, the mascot showing through it
 
 #### Scenario: A one-window space
 
@@ -90,7 +96,7 @@ In the side tree, a window's row and a one-window space's row SHALL show their n
 
 - **GIVEN** window 12 of a space runs Claude Code in state attention
 - **WHEN** the owner looks at the side tree, normal or compact
-- **THEN** the square with «12» covers part of the mascot's top-left corner but not its «!», which Clawd carries at its right
+- **THEN** the square with «12» covers part of the mascot's top-left corner but not the bubble of its «!», at the mascot's top right
 
 #### Scenario: A space's header
 
@@ -112,7 +118,7 @@ In the side tree, a window's row and a one-window space's row SHALL show their n
 
 ### Requirement: The mascot moves on screen and stays still when motion is reduced
 
-The mascot SHALL loop through its pose's frames while it is on screen, with no request to the hub and no work while the page is hidden. When the browser asks for reduced motion, it SHALL show the pose's first frame, still.
+The mascot SHALL loop through its pose while it is on screen, with no request to the hub and no work while the page is hidden, faster and wider the more urgent its state: question and attention quick and large, busy at a steady beat, done and idle slow and nearly still. When the browser asks for reduced motion, it SHALL show one frame of the pose, still.
 
 #### Scenario: A busy pane on screen
 
@@ -120,11 +126,17 @@ The mascot SHALL loop through its pose's frames while it is on screen, with no r
 - **WHEN** the owner watches the tree for a second
 - **THEN** Clawd's frame changes, and the panel sends nothing to the hub for it
 
+#### Scenario: An urgent state moves more
+
+- **GIVEN** a Claude Code pane in state attention and another in state idle
+- **WHEN** the owner watches the tree for a few seconds
+- **THEN** the calling Clawd jumps several times while the sleeping one only breathes
+
 #### Scenario: Reduced motion
 
 - **GIVEN** a browser whose system asks for reduced motion
 - **WHEN** the panel shows a busy Claude Code pane
-- **THEN** Clawd shows the first frame of its working pose and does not move
+- **THEN** Clawd shows one frame of its working pose and does not move
 
 ### Requirement: The mascot names its agent and state for assistive technology
 

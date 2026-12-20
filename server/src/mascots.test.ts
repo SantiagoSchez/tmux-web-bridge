@@ -1,27 +1,41 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { MASCOT_COLUMNS, MASCOT_FRAMES, MASCOT_ROWS, MASCOT_STATES, MASCOTS, mascotLabel, mascotPose, type MascotFrame, type MascotPose, type MascotState } from '../../shared/mascots.js';
+import { MASCOT_FRAMES, MASCOT_GRID, MASCOT_STATES, MASCOTS, bubbleOffsetAt, mascotLabel, mascotPose, particleAt, type MascotFrame, type MascotPose, type MascotState } from '../../shared/mascots.js';
 
 const agents = Object.keys(MASCOTS);
 const poses = (agent: string): [MascotState, MascotPose][] => MASCOT_STATES.map((s) => [s, mascotPose(agent, s)]);
 
-/** What a frame draws without its colours, as the grid cells each layer fills: what a grey-scale capture still tells apart. */
+type Box = { x: number; y: number; w: number; h: number };
+/** The grid cells some rectangles fill. */
+const cellsOf = (rects: readonly Box[]): Set<string> => new Set(rects.flatMap(({ x, y, w, h }) => Array.from({ length: w * h }, (_, i) => `${x + (i % w)},${y + Math.floor(i / w)}`)));
+
+/** What a frame draws without its colours or its marks, as the cells each layer fills: what a grey-scale capture still tells apart. */
 function silhouette(f: MascotFrame): string {
-  const cells = (rects: readonly { x: number; y: number; w: number; h: number }[]): string[] =>
-    rects.flatMap(({ x, y, w, h }) => Array.from({ length: w * h }, (_, i) => `${x + (i % w)},${y + Math.floor(i / w)}`)).sort();
-  return JSON.stringify({ body: cells(f.body), eyes: cells(f.eyes), mark: cells(f.mark) });
+  return JSON.stringify({ body: [...cellsOf(f.body)].sort(), eyes: [...cellsOf(f.eyes)].sort() });
 }
 
-test('every mascot has a pose for each of the five states, of four frames each', () => {
+test('every mascot has a pose for each of the five states, of four frames, a body and eyes each, and a tempo of its own', () => {
   assert.ok(agents.includes('claude') && agents.includes('agy'), agents.join());
   assert.equal(MASCOT_FRAMES, 4);
   for (const agent of agents) {
     assert.deepEqual(Object.keys(MASCOTS[agent]!.poses).sort(), [...MASCOT_STATES].sort(), agent);
     for (const [state, pose] of poses(agent)) {
       assert.equal(pose.frames.length, MASCOT_FRAMES, `${agent} ${state}`);
-      for (const f of pose.frames) assert.ok(f.body.length > 0, `${agent} ${state} has a body`);
+      for (const f of pose.frames) {
+        assert.ok(f.body.length > 0, `${agent} ${state} has a body`);
+        assert.ok(f.eyes.length > 0, `${agent} ${state} has eyes`);
+      }
     }
   }
+});
+
+test('the more urgent the state, the quicker its tempo: attention 480 ms, question 720, busy 640, done 3.6 s, idle 4 s', () => {
+  for (const agent of agents)
+    assert.deepEqual(
+      Object.fromEntries(poses(agent).map(([s, p]) => [s, p.tempo])),
+      { attention: 480, question: 720, busy: 640, done: 3600, idle: 4000 },
+      agent,
+    );
 });
 
 test('the states ask with a ?, call with a !, finish with a check, sleep with a z and work with a hammer', () => {
@@ -33,141 +47,171 @@ test('the states ask with a ?, call with a !, finish with a check, sleep with a 
     busy: ['hammer', 'hammer'],
     idle: ['z', 'z'],
   });
+});
+
+test('only the states that wait for the owner carry a bubble of the state colour, with their glyph in ink: a 9 by 9 box and its tail', () => {
   for (const agent of agents)
-    for (const [state, pose] of poses(agent))
-      for (const f of pose.frames) assert.equal(f.mark.length > 0, pose.mark !== null, `${agent} ${state}: a mark is drawn exactly when the state has one`);
-});
-
-/** The grid cells a mark's rectangles fill. */
-const markCells = (f: MascotFrame): Set<string> => new Set(f.mark.flatMap(({ x, y, w, h }) => Array.from({ length: w * h }, (_, i) => `${x + (i % w)},${y + Math.floor(i / w)}`)));
-
-test('a busy mascot swings a hammer of a handle and a head, which moves in each of the four frames and clears the body', () => {
-  for (const agent of agents) {
-    const busy = mascotPose(agent, 'busy');
-    assert.equal(busy.mark, 'hammer', agent);
-    assert.equal(new Set(busy.frames.map((f) => [...markCells(f)].sort().join(';'))).size, MASCOT_FRAMES, `${agent}: the hammer is the same in two frames`);
-    for (const [i, f] of busy.frames.entries()) {
-      assert.ok(f.mark.length >= 2, `${agent} frame ${i}: a handle and a head`);
-      const body = new Set(f.body.flatMap(({ x, y, w, h }) => Array.from({ length: w * h }, (_, k) => `${x + (k % w)},${y + Math.floor(k / w)}`)));
-      for (const cell of markCells(f)) assert.ok(!body.has(cell), `${agent} frame ${i}: the hammer covers the body at ${cell}`);
-    }
-  }
-});
-
-/** The grid cells of some rectangles. */
-const cellsOf = (rects: readonly { x: number; y: number; w: number; h: number }[]): Set<string> => new Set(rects.flatMap(({ x, y, w, h }) => Array.from({ length: w * h }, (_, i) => `${x + (i % w)},${y + Math.floor(i / w)}`)));
-
-/** Whether every cell touches another by a side or a corner, so that the mark is one piece. */
-function oneRegion(cells: Set<string>): boolean {
-  const [first] = cells;
-  if (first === undefined) return false;
-  const seen = new Set([first]);
-  const queue = [first];
-  while (queue.length > 0) {
-    const [x, y] = queue.pop()!.split(',').map(Number) as [number, number];
-    for (let dx = -1; dx <= 1; dx++)
-      for (let dy = -1; dy <= 1; dy++) {
-        const next = `${x! + dx},${y! + dy}`;
-        if (cells.has(next) && !seen.has(next)) {
-          seen.add(next);
-          queue.push(next);
-        }
+    for (const [state, pose] of poses(agent)) {
+      if (!['question', 'attention', 'done'].includes(state)) {
+        assert.equal(pose.bubble, null, `${agent} ${state}: no bubble`);
+        continue;
       }
-  }
-  return seen.size === cells.size;
-}
+      const bubble = pose.bubble;
+      assert.ok(bubble, `${agent} ${state}`);
+      assert.equal(bubble.glyph, pose.mark);
+      assert.deepEqual([...new Set(bubble.shapes.map((r) => r.fill))].sort(), ['@ink', '@state']);
+      const state_ = cellsOf(bubble.shapes.filter((r) => r.fill === '@state'));
+      const xs = [...state_].map((c) => Number(c.split(',')[0]));
+      const ys = [...state_].map((c) => Number(c.split(',')[1]));
+      assert.equal(Math.max(...xs) - Math.min(...xs) + 1, 9, `${agent} ${state}: 9 wide`);
+      // 9 rows of box, then the tail's two cells below it.
+      assert.equal(Math.max(...ys) - Math.min(...ys) + 1, 11, `${agent} ${state}: 9 rows and a tail`);
+      assert.ok(bubble.shapes.some((r) => r.fill === '@ink'), `${agent} ${state}: a glyph`);
+    }
+});
+
+test('every rectangle of a body, eyes and bubble is inside the 20 by 20 grid', () => {
+  assert.equal(MASCOT_GRID, 20);
+  for (const agent of agents)
+    for (const [state, pose] of poses(agent)) {
+      const rects = [...pose.frames.flatMap((f) => [...f.body, ...f.eyes]), ...(pose.bubble?.shapes ?? [])];
+      for (const r of rects) {
+        const where = `${agent} ${state}: ${JSON.stringify(r)}`;
+        assert.ok(Number.isInteger(r.x) && Number.isInteger(r.y) && r.w > 0 && r.h > 0, where);
+        assert.ok(r.x >= 0 && r.y >= 0 && r.x + r.w <= MASCOT_GRID && r.y + r.h <= MASCOT_GRID, where);
+      }
+    }
+});
 
 /**
- * The side tree's number badge (`.win-num` in styles.css) floats over the mascot's top-left corner, which no mark
- * may be under. In grid units, from the CSS of the worst case, the compact tree with three digits: the badge is
- * 14px high and 20px wide at 5px from the button's top and left edges; the mascot is 1.6em of 17px (27.2px) square,
- * starts 12px from the left edge and is centred in a 38px row; its 17 columns and 17 rows, the first at
- * MASCOT_ROWS.top less the empty rows the square adds above the drawing.
+ * The side tree's number badge (`.win-num` in styles.css) floats over the mascot's top-left corner, which no glyph or
+ * eye may be under. From the CSS, with one digit, the badge's minimum 14px square, 7px from the button's top and left
+ * edges (34px mascot in a 56px row) or 5px (27.2px mascot in a 38px row); the mascot starts 12px from the left edge and
+ * is centred in its row. A grid cell is under the badge when its centre is.
  */
-const BADGE = { inset: 5, width: 20, height: 14, mascotLeft: 12, mascotSide: 27.2, row: 38 };
-const BOX = Math.max(MASCOT_COLUMNS + 1, MASCOT_ROWS.bottom - MASCOT_ROWS.top);
-const UNIT = BADGE.mascotSide / BOX;
-const BADGE_COVERS = {
-  columns: Math.ceil((BADGE.inset + BADGE.width - BADGE.mascotLeft) / UNIT),
-  rows: Math.ceil(MASCOT_ROWS.top - (BOX - (MASCOT_ROWS.bottom - MASCOT_ROWS.top)) / 2 + (BADGE.inset + BADGE.height - (BADGE.row - BADGE.mascotSide) / 2) / UNIT),
-};
-
-test(`no mark of any mascot, in any pose or frame, is in the top-left ${BADGE_COVERS.columns} columns and rows up to ${BADGE_COVERS.rows} that the tree's number badge covers`, () => {
-  assert.deepEqual(BADGE_COVERS, { columns: 9, rows: 1 });
-  for (const agent of agents)
-    for (const [state, pose] of poses(agent))
-      for (const [i, f] of pose.frames.entries())
-        for (const r of f.mark)
-          assert.ok(r.x >= BADGE_COVERS.columns || r.y >= BADGE_COVERS.rows, `${agent} ${state} frame ${i}: a mark at ${JSON.stringify(r)} is under the badge`);
+const BADGE = { width: 14, height: 14, mascotLeft: 12, trees: [{ inset: 7, side: 34, row: 56 }, { inset: 5, side: 27.2, row: 38 }] };
+const underBadge = BADGE.trees.map(({ inset, side, row }) => {
+  const unit = side / MASCOT_GRID;
+  const right = inset + BADGE.width - BADGE.mascotLeft;
+  const bottom = inset + BADGE.height - (row - side) / 2;
+  return { columns: Math.ceil(right / unit - 0.5 - 1e-9), rows: Math.ceil(bottom / unit - 0.5 - 1e-9) };
 });
+const CORNER = { columns: Math.max(...underBadge.map((c) => c.columns)), rows: Math.max(...underBadge.map((c) => c.rows)) };
 
-test("a mascot's «!» stays clear of its body, its arms and its eyes in every frame", () => {
+test(`no glyph and no eye of any mascot, in any pose or frame, is in the top-left ${CORNER.columns} columns and ${CORNER.rows} rows the tree's number badge covers`, () => {
+  assert.deepEqual(CORNER, { columns: 5, rows: 10 });
+  const free = (r: Box) => r.x >= CORNER.columns || r.y >= CORNER.rows;
   for (const agent of agents)
-    for (const [i, f] of mascotPose(agent, 'attention').frames.entries()) {
-      const drawn = cellsOf([...f.body, ...f.eyes]);
-      for (const cell of cellsOf(f.mark)) assert.ok(!drawn.has(cell), `${agent} frame ${i}: the «!» covers the drawing at ${cell}`);
+    for (const [state, pose] of poses(agent)) {
+      for (const [i, f] of pose.frames.entries()) for (const r of f.eyes) assert.ok(free(r), `${agent} ${state} frame ${i}: an eye at ${JSON.stringify(r)} is under the badge`);
+      for (const r of pose.bubble?.shapes ?? []) assert.ok(free(r), `${agent} ${state}: the bubble at ${JSON.stringify(r)} is under the badge`);
     }
 });
 
-test('the hammer is one piece whose head is clearly heavier and wider than its handle, and it swings on the slant across its frames', () => {
-  for (const agent of agents) {
-    const frames = mascotPose(agent, 'busy').frames;
-    let slanted = 0;
-    for (const [i, f] of frames.entries()) {
-      const where = `${agent} frame ${i}`;
-      assert.ok(oneRegion(markCells(f)), `${where}: the hammer is in pieces`);
-      const [head, ...handle] = [...f.mark].sort((a, b) => b.w * b.h - a.w * a.h);
-      assert.ok(Math.min(head!.w, head!.h) >= 2 && head!.w * head!.h >= 6, `${where}: the head is not a block of at least 2 by 3`);
-      assert.ok(handle.length > 0 && handle.every((r) => Math.min(r.w, r.h) === 1), `${where}: the handle is not one pixel thick`);
-      assert.ok(cellsOf(handle).size <= head!.w * head!.h, `${where}: the handle outweighs the head`);
-      // A handle on the slant spans more than one column and more than one row.
-      const xs = handle.flatMap((r) => [r.x, r.x + r.w]);
-      const ys = handle.flatMap((r) => [r.y, r.y + r.h]);
-      if (Math.max(...xs) - Math.min(...xs) > 1 && Math.max(...ys) - Math.min(...ys) > 1) slanted++;
-    }
-    assert.ok(slanted >= 2, `${agent}: only ${slanted} of the four frames swing on the slant`);
-  }
-});
-
-test('every rectangle is inside the 16-column grid and the rows the key has room for', () => {
-  assert.equal(MASCOT_COLUMNS, 16);
+test("a bubble stays clear of even a three-digit badge (20px wide) and of the mascot's eyes at its rest position", () => {
   for (const agent of agents)
-    for (const [state, pose] of poses(agent))
-      for (const [i, f] of pose.frames.entries()) {
-        for (const r of [...f.body, ...f.eyes, ...f.mark]) {
-          const where = `${agent} ${state} frame ${i}: ${JSON.stringify(r)}`;
-          assert.ok(Number.isInteger(r.x) && Number.isInteger(r.y) && r.w > 0 && r.h > 0, where);
-          assert.ok(r.x >= 0 && r.y >= MASCOT_ROWS.top && r.y + r.h <= MASCOT_ROWS.bottom, where);
-        }
-        // The body and the eyes stay in the 16 columns; a mark may reach one column more, as Clawd's z always did.
-        for (const r of [...f.body, ...f.eyes]) assert.ok(r.x + r.w <= MASCOT_COLUMNS, `${agent} ${state} frame ${i}: ${JSON.stringify(r)}`);
-        for (const r of f.mark) assert.ok(r.x + r.w <= MASCOT_COLUMNS + 1, `${agent} ${state} frame ${i}: a mark at ${JSON.stringify(r)}`);
-      }
+    for (const state of ['question', 'attention', 'done'] as const) {
+      const pose = mascotPose(agent, state);
+      assert.ok(pose.bubble!.shapes.every((r) => r.x >= 10), `${agent} ${state}`);
+    }
 });
 
-test('the five poses of one agent differ in shape, not only in colour, whatever the frame a still page shows', () => {
+test('the five poses of one agent have a silhouette of their own, whatever the frame a still page shows, with no mark and no colour', () => {
   for (const agent of agents) {
     const all = poses(agent);
     for (const [a, pa] of all)
       for (const [b, pb] of all) {
         if (a >= b) continue;
-        assert.notEqual(silhouette(pa.frames[0]!), silhouette(pb.frames[0]!), `${agent}: ${a} and ${b} look alike in the first frame`);
-        assert.notDeepEqual(pa.frames.map(silhouette), pb.frames.map(silhouette), `${agent}: ${a} and ${b} look alike`);
+        assert.notEqual(silhouette(pa.frames[pa.still]!), silhouette(pb.frames[pb.still]!), `${agent}: ${a} and ${b} look alike in the still frame`);
+        for (let f = 0; f < MASCOT_FRAMES; f++) assert.notEqual(silhouette(pa.frames[f]!), silhouette(pb.frames[f]!), `${agent}: ${a} and ${b} look alike in frame ${f}`);
       }
   }
 });
 
-test('the frames of a pose move: no two of its four are the same drawing', () => {
-  for (const agent of agents)
-    for (const [state, pose] of poses(agent)) assert.equal(new Set(pose.frames.map(silhouette)).size, MASCOT_FRAMES, `${agent} ${state}`);
+test('a mascot at rest lies flat, and every other pose is taller than that', () => {
+  /** The rows between a pose's highest and lowest body cell, its shadow left out. */
+  const height = (f: MascotFrame): number => {
+    const ys = [...cellsOf(f.body.filter((r) => r.fill !== '@shadow'))].map((c) => Number(c.split(',')[1]));
+    return Math.max(...ys) - Math.min(...ys) + 1;
+  };
+  for (const agent of agents) {
+    const tallest = (s: MascotState) => Math.max(...mascotPose(agent, s).frames.map(height));
+    assert.ok(tallest('idle') <= 6, `${agent} idle: ${tallest('idle')} rows`);
+    for (const s of ['question', 'attention', 'done', 'busy'] as const) assert.ok(tallest(s) >= 8, `${agent} ${s}: ${tallest(s)} rows`);
+  }
 });
 
-test('a mascot asleep has its eyes shut, and one at work or calling has them open', () => {
+test('the frames of a pose move: question, attention and busy are four different drawings, a done mascot holds still at its last frame and a sleeping one breathes in two', () => {
+  const expected: Record<MascotState, number> = { question: 4, attention: 4, busy: 4, done: 3, idle: 2 };
+  for (const agent of agents)
+    for (const [state, pose] of poses(agent)) assert.equal(new Set(pose.frames.map(silhouette)).size, expected[state], `${agent} ${state}`);
+});
+
+test('a busy mascot hammers an anvil with its hammer, in every frame', () => {
+  for (const agent of agents)
+    for (const [i, f] of mascotPose(agent, 'busy').frames.entries()) {
+      const fills = new Set(f.body.map((r) => r.fill));
+      assert.ok(fills.has('#b5bfe2') && fills.has('#737994'), `${agent} frame ${i}: the anvil`);
+      assert.ok(fills.has('#c6d0f5') && fills.has('#c08552'), `${agent} frame ${i}: the hammer's head and handle`);
+    }
+});
+
+test('a busy mascot throws sparks at the blow, which is the third frame: none before it, some after it, none when it rises again', () => {
+  const at = (agent: string, t: number) => mascotPose(agent, 'busy').particles.filter((p) => particleAt(p, t).o > 0.3).length;
+  for (const agent of agents) {
+    const sparks = mascotPose(agent, 'busy').particles;
+    assert.ok(sparks.length >= 6, `${agent}: ${sparks.length} particles`);
+    assert.equal(at(agent, 0.125), 0, `${agent}: sparks before the blow`);
+    assert.ok(at(agent, 0.6) >= 6, `${agent}: sparks at the blow`);
+    assert.equal(at(agent, 0.875), 0, `${agent}: sparks after it`);
+  }
+});
+
+test('the particles belong to the pose: z that rise while it sleeps, confetti when it is done, speed lines and sweat when it calls, a ? that floats when it asks', () => {
+  const kinds = (agent: string, s: MascotState) => [...new Set(mascotPose(agent, s).particles.map((p) => p.kind))].sort();
+  for (const agent of agents) {
+    assert.deepEqual(kinds(agent, 'idle'), ['zee'], agent);
+    assert.deepEqual(kinds(agent, 'done'), ['confetti'], agent);
+    assert.deepEqual(kinds(agent, 'attention'), ['drop', 'ray', 'speed'], agent);
+    assert.deepEqual(kinds(agent, 'question'), ['float'], agent);
+    assert.deepEqual(kinds(agent, 'busy'), ['flash', 'spark'], agent);
+    // The confetti is in six colours, and a z in the state's own.
+    assert.equal(new Set(mascotPose(agent, 'done').particles.flatMap((p) => p.shapes.map((r) => r.fill))).size, 6, agent);
+    for (const p of mascotPose(agent, 'idle').particles) assert.ok(p.shapes.every((r) => r.fill === '@state'), agent);
+  }
+});
+
+test('a particle takes the position its path has at a moment, rising for the z', () => {
+  const [z] = mascotPose('claude', 'idle').particles;
+  const early = particleAt(z!, 0.15);
+  assert.ok(early.o > 0.3, 'the z shows early in its rise');
+  assert.ok(particleAt(z!, 0.55).y < early.y, 'the z rises');
+});
+
+test("the bubble's own motion is sampled at a moment: a question bubble bobs, an attention one shakes, a done one pops after the middle of its cycle", () => {
+  const q = mascotPose('claude', 'question').bubble!;
+  assert.notDeepEqual(bubbleOffsetAt(q, 0.125), bubbleOffsetAt(q, 0.375));
+  const a = mascotPose('claude', 'attention').bubble!;
+  assert.ok(bubbleOffsetAt(a, 0.04).tx < 0 && bubbleOffsetAt(a, 0.08).tx > 0, 'it shakes to one side and the other');
+  const d = mascotPose('claude', 'done').bubble!;
+  assert.equal(bubbleOffsetAt(d, 0.125).ty, 0);
+  assert.ok(bubbleOffsetAt(d, 0.55).ty < 0, 'it pops up');
+});
+
+test("a state's eyes: shut asleep, happy when done, open at work, calling or asking", () => {
   for (const agent of agents) {
     assert.equal(mascotPose(agent, 'idle').eyes, 'closed', agent);
-    assert.equal(mascotPose(agent, 'busy').eyes, 'open', agent);
-    assert.equal(mascotPose(agent, 'attention').eyes, 'open', agent);
+    assert.equal(mascotPose(agent, 'done').eyes, 'happy', agent);
+    for (const s of ['busy', 'attention', 'question'] as const) assert.equal(mascotPose(agent, s).eyes, 'open', `${agent} ${s}`);
   }
+});
+
+test('the frame a still page shows is the one that best tells its state: where the mascot is up, not where it crouches', () => {
+  for (const agent of agents) assert.deepEqual(Object.fromEntries(poses(agent).map(([s, p]) => [s, p.still])), { question: 1, attention: 2, done: 2, busy: 2, idle: 1 }, agent);
+});
+
+test('a ring pulses behind the two states that call the owner, question and attention, and behind no other', () => {
+  for (const agent of agents) assert.deepEqual(Object.fromEntries(poses(agent).map(([s, p]) => [s, p.ring])), { question: true, attention: true, done: false, busy: false, idle: false }, agent);
 });
 
 test('an agent the panel does not know, or none, shows Clawd', () => {
@@ -178,10 +222,13 @@ test('an agent the panel does not know, or none, shows Clawd', () => {
   assert.deepEqual(mascotPose('constructor', 'busy'), mascotPose('claude', 'busy'));
 });
 
-test("Antigravity's arch runs through several colours, none of them Clawd's", () => {
-  const fills = (agent: string): Set<string> => new Set(poses(agent).flatMap(([, p]) => p.frames.flatMap((f) => f.body.map((r) => r.fill))));
+test("Antigravity's arch runs through several colours, none of them Clawd's orange", () => {
+  /** The colours of a mascot's own body: no token, and none of the props (anvil, hammer) both agents share. */
+  const props = new Set(['#b5bfe2', '#737994', '#626880', '#c6d0f5', '#838ba7', '#c08552']);
+  const fills = (agent: string): Set<string> => new Set(poses(agent).flatMap(([, p]) => p.frames.flatMap((f) => f.body.filter((r) => r.fill.startsWith('#') && !props.has(r.fill)).map((r) => r.fill))));
+  assert.deepEqual([...fills('claude')], ['#d97757']);
   assert.ok(fills('agy').size >= 5, `${fills('agy').size} colours`);
-  for (const fill of fills('claude')) assert.ok(!fills('agy').has(fill), fill);
+  assert.ok(!fills('agy').has('#d97757'));
 });
 
 test("a mascot's accessible name holds its agent's name and the state's, the emoji it replaces carried only the state", () => {
