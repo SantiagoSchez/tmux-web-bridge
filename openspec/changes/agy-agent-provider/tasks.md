@@ -360,6 +360,7 @@
   - at 92131a2: deployed after the owner's third review (yes asked again), run 50624817669 succeeded.
   - at 54a39c6: deployed on the owner's yes after the fourth review (run 50634588233, success).
   - at 4ac02d6: deployed on the owner's yes after the fix of the fifth review (run 50642036496, success).
+  - at fa50a51: deployed on the owner's yes after the fixes of the sixth and seventh reviews and of round 18 (run 50648510308, success).
 - [ ] 35.2 Ask the owner with `AskUserQuestion` who reviews the pull request, naming any before-human-review action that failed, and record the answer here; the drawing of Antigravity's mascot is shown for approval in the same question
   - Asked at f5fd9bf: the owner reviews it (trying the branch on the hub); waiting for the approval.
   - For the owner's trial: watch an `agy` pane in the panel while `agy` runs a long command (a `sleep 30` it is allowed to run): it must stay busy, and it must clear within a few seconds after `/quit`, with no other action on the pane. The kit's watcher clears the mark when `agy` leaves the pane's process tree and the hub trusts the mark, and the real check of 5.6 did not record the pane's command during a tool call.
@@ -371,6 +372,7 @@
   - Asked again at 92131a2, after the third review's scope change: the owner reviews it on the hub; waiting for the approval.
   - Asked again at 54a39c6, after the fourth review's scope change (variant C): the owner reviews it on the hub; waiting for the approval.
   - Asked again at 4ac02d6, after the fix of the fifth review (the particles' loop): the owner reviews it on the hub; waiting for the approval.
+  - Asked again at fa50a51, after the fixes of the sixth and seventh reviews (fewer «z», sparks at the blow) and of round 18: the owner reviews it on the hub; waiting for the approval.
 
 ## 36. features-check before the archive
 <!-- ka-step: 10 -->

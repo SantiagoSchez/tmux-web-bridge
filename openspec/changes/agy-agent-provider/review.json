@@ -310,6 +310,22 @@
         "question": 0,
         "nitpick": 3
       }
+    },
+    {
+      "n": 19,
+      "budgetRound": null,
+      "mode": "incremental",
+      "sha": "fa50a5142f02e66e5f896d904c317d204507df1a",
+      "counted": false,
+      "source": "human",
+      "at": "2026-12-20T16:01:30.407Z",
+      "counts": {
+        "critical": 0,
+        "required": 0,
+        "suggestion": 0,
+        "question": 0,
+        "nitpick": 1
+      }
     }
   ],
   "findings": [
@@ -1076,8 +1092,8 @@
       "origin": "introduced",
       "round": 18,
       "sha": "c28856168f2e932487e8c346ad6a22cabd33f896",
-      "state": "open",
-      "fixedIn": null,
+      "state": "fixed",
+      "fixedIn": 19,
       "reopened": 0,
       "reason": "The owner asked to fix it in this pull request",
       "route": "fix",
@@ -1120,6 +1136,26 @@
       "fixedIn": null,
       "reopened": 0,
       "reason": null,
+      "route": null,
+      "followUp": null
+    },
+    {
+      "id": "R19-01",
+      "severity": "NITPICK",
+      "path": "openspec/changes/agy-agent-provider/specs/agent-mascots/spec.md",
+      "symbol": "A sleeping mascot does not distract",
+      "line": 145,
+      "title": "The scenario (and D16) still allow two «z» at once, mostly one; the test now pins never more than one and the code never shows two",
+      "reasoning": null,
+      "origin": "introduced",
+      "category": "artifacts",
+      "round": 19,
+      "sha": "fa50a5142f02e66e5f896d904c317d204507df1a",
+      "state": "open",
+      "fixedIn": null,
+      "reopened": 0,
+      "reason": null,
+      "triage": null,
       "route": null,
       "followUp": null
     }
