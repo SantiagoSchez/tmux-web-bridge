@@ -4,6 +4,16 @@ Todos los cambios relevantes del proyecto, del más reciente al más antiguo. La
 
 No edites este fichero a mano: cada cambio registra una entrada con `ka changelog add` (la skill `/ka:changelog`), y `/ka:release` compila las entradas pendientes en una sección nueva.
 
+## 1.50.0 - 2026-12-20
+
+### Añadido
+
+- Añadido el lanzamiento de Antigravity desde cualquier sitio que arranca un agente: los diálogos de «Nuevo espacio», «Nueva ventana» y worktree, el tablero de «Tareas», la extensión, las automatizaciones y los mensajes programados dejan elegir entre Claude Code y Antigravity. Antigravity arranca con su prompt, con el modo de permisos elegido y, si se pide, en un worktree nuevo; cada carpeta propone el último agente lanzado en ella y cada máquina, el de su «Comando al abrir».
+
+### Corregido
+
+- Corregida la mascota de la tecla «Agente esperando» de la Stream Deck, que se movía a saltos: ahora va al ritmo de la del panel.
+
 ## 1.49.0 - 2026-12-20
 
 ### Añadido
