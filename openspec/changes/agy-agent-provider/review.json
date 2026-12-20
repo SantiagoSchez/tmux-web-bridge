@@ -209,6 +209,22 @@
         "question": 0,
         "nitpick": 2
       }
+    },
+    {
+      "n": 13,
+      "budgetRound": null,
+      "mode": "incremental",
+      "sha": "8d78430c87da1c7f56a9970f8a050a8c4ebf9b63",
+      "counted": false,
+      "source": "human",
+      "at": "2026-12-20T12:23:47.916Z",
+      "counts": {
+        "critical": 0,
+        "required": 0,
+        "suggestion": 0,
+        "question": 0,
+        "nitpick": 1
+      }
     }
   ],
   "findings": [
@@ -677,8 +693,8 @@
       "origin": "introduced",
       "round": 12,
       "sha": "d08557d4c9ac7cc67f9312e29e095e2aca63eabd",
-      "state": "open",
-      "fixedIn": null,
+      "state": "fixed",
+      "fixedIn": 13,
       "reopened": 0,
       "reason": null,
       "route": null,
@@ -697,8 +713,8 @@
       "origin": "introduced",
       "round": 12,
       "sha": "d08557d4c9ac7cc67f9312e29e095e2aca63eabd",
-      "state": "open",
-      "fixedIn": null,
+      "state": "fixed",
+      "fixedIn": 13,
       "reopened": 0,
       "reason": null,
       "route": null,
@@ -717,8 +733,8 @@
       "origin": "introduced",
       "round": 12,
       "sha": "d08557d4c9ac7cc67f9312e29e095e2aca63eabd",
-      "state": "open",
-      "fixedIn": null,
+      "state": "fixed",
+      "fixedIn": 13,
       "reopened": 0,
       "reason": null,
       "route": null,
@@ -743,8 +759,8 @@
       "origin": "introduced",
       "round": 12,
       "sha": "d08557d4c9ac7cc67f9312e29e095e2aca63eabd",
-      "state": "open",
-      "fixedIn": null,
+      "state": "fixed",
+      "fixedIn": 13,
       "reopened": 0,
       "reason": null,
       "route": "fix",
@@ -787,6 +803,26 @@
       "fixedIn": null,
       "reopened": 0,
       "reason": null,
+      "route": null,
+      "followUp": null
+    },
+    {
+      "id": "R13-01",
+      "severity": "NITPICK",
+      "path": "stream-deck-plugin/src/actions.test.ts",
+      "symbol": null,
+      "line": 403,
+      "title": "Test title has a stray apostrophe after «Agente esperando» and names the new key, while the kept id is the old «Claude esperando» one",
+      "reasoning": null,
+      "origin": "introduced",
+      "category": "artifacts",
+      "round": 13,
+      "sha": "8d78430c87da1c7f56a9970f8a050a8c4ebf9b63",
+      "state": "open",
+      "fixedIn": null,
+      "reopened": 0,
+      "reason": null,
+      "triage": null,
       "route": null,
       "followUp": null
     }
