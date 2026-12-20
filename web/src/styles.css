@@ -6427,10 +6427,9 @@ button.pads-origin:hover {
     animation-delay: calc(var(--i) * 0.25s - 1s);
   }
 }
-/* The card's height follows this icon (a compact card's 40px minimum), as it did with the 1.55em box. */
+/* The bigger box counts for the default --line (1.5em, the old emoji's line), so a card is as tall as with the emoji: a compact card's 40px minimum sets its height, not the mascot. */
 .card-icon .mascot {
   --side: 1.9em;
-  --line: 1.55em;
   vertical-align: top;
 }
 .win-icon .mascot {
