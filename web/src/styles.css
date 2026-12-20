@@ -1289,6 +1289,7 @@ body.list-dragging * {
   min-height: 56px;
   text-align: left;
   position: relative;
+  isolation: isolate;
 }
 .win:active,
 .win.current {
@@ -1314,30 +1315,34 @@ body.list-dragging * {
   background: var(--mauve);
 }
 /* The window's number (or the one-window space's), a small square in the button's top-left corner, out of
-   the row's line over its padding, so the mascot has the room a column of numbers took. */
+   the row's line over its padding, so the mascot has the room a column of numbers took. The square grows
+   with its digits: at 9px, two stop at 17px and three at 22px, where the mascot's column (and so the «!»
+   rising at its left edge) starts. It is drawn above the row's other layers, a throwaway window's dashed
+   outline among them; `isolation` on .win keeps that z-index inside the button, under the sticky headers. */
 .win-num {
   position: absolute;
+  z-index: 1;
   top: 3px;
-  left: 3px;
+  left: 2px;
   display: flex;
   align-items: center;
   justify-content: center;
   min-width: 14px;
   height: 14px;
-  padding: 0 3px;
+  padding: 0 2px;
   border-radius: 4px;
   background: var(--surface0);
-  font: 600 10px/1 var(--mono);
+  font: 600 9px/1 var(--mono);
   color: var(--subtext1);
   pointer-events: none;
 }
 .win.current .win-num {
   background: var(--surface1);
 }
-/* Its left edge stands past the number's square, which would cover a mark rising at the mascot's left (Clawd's «!»). */
+/* Its left edge stands past a three-digit number's square (22px), which would cover the «!» at the mascot's left. */
 .win-icon {
   width: 46px;
-  margin-left: 7px;
+  margin-left: 11px;
   font-size: 17px;
   text-align: center;
   flex-shrink: 0;

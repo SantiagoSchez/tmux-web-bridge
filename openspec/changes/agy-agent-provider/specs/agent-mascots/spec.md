@@ -74,6 +74,18 @@ In the side tree, a window's row and a one-window space's row SHALL show their n
 - **WHEN** the owner looks at the side tree
 - **THEN** the space's row shows «3» in a small square at its top-left corner, and Antigravity's mascot asleep beside the name
 
+#### Scenario: A two-digit number
+
+- **GIVEN** window 12 of a space runs Claude Code in state attention
+- **WHEN** the owner looks at the side tree, normal or compact
+- **THEN** the square with «12» covers no part of the mascot or its «!»
+
+#### Scenario: A throwaway window
+
+- **GIVEN** window 4 is a throwaway window, drawn with a dashed outline inside its row
+- **WHEN** the owner looks at the side tree
+- **THEN** the square with «4» shows above the outline, which crosses none of its digits
+
 ### Requirement: The mascot moves on screen and stays still when motion is reduced
 
 The mascot SHALL loop through its pose's frames while it is on screen, with no request to the hub and no work while the page is hidden. When the browser asks for reduced motion, it SHALL show the pose's first frame, still.

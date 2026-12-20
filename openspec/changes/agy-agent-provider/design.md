@@ -134,14 +134,6 @@ The capture of task 2.2 settled the matcher's details:
 
 **Decision.** `web/src/components/Mascot.tsx` renders one inline SVG with the four frames as groups; a CSS animation with `steps()` shows one at a time over one second, so no timer, no render and no request runs, and a hidden page stops painting it. Under `prefers-reduced-motion: reduce` only the first frame shows. The SVG has `role="img"` and an `aria-label` with the agent's and the state's names. It replaces the state emoji in every component that shows it as an element of its own: the tree's window, space and card icons, the rail, the tabs, the window header and its panes, the grid, the palette, the hover tip, «Pendientes», the task explorer and the assist list. A label built as text (`menus.ts`) keeps the emoji.
 
-
-### D13. The side tree's window rows give the number's room to the mascot
-
-**Context.** In the side tree a window row shows the window's number (`.win-index`) and a one-window space row the space's number (`.session-num`, a filled square) in a column of their own before the mascot, which therefore stays as small as the emoji it replaced. The owner asked for the number in a small square at the item's top-left corner, so the mascot can grow.
-
-**Decision.** In both rows (`WindowRow` and the one-window space row of `Tree.tsx`) the number becomes a small square badge placed absolutely in the button's top-left corner, over its padding, and leaves the flex row; the mascot's column takes that room and the mascot is drawn larger there (`.win-icon .mascot`). The badge keeps the number readable (monospace, the row's muted colour, the filled square of `.session-num`), stays out of the accessible name order only as a visual change (its text still precedes the mascot in the DOM), and the compact tree (`.tree.compact`) keeps the same layout at its smaller size. A row with no state shows the badge too. Other places (grid cards, rail, tabs) do not change.
-
-**Consequences.** The row's height does not grow; the mascot grows only within it. The number no longer lines up in a column, which the owner accepts in exchange for the mascot's room.
 ### D10. A window and a space carry the agent of their most urgent pane
 
 **Context.** The panel needs an agent for each window and space icon, and only panes have one.
@@ -161,6 +153,14 @@ Each provider gets a `shortName` beside its `name` («Claude», «Antigravity»)
 **Context.** The refinement of Issue #117 expected `AGENT_KIT` (`server/src/host.ts`) to rise with this change.
 
 **Decision.** It stays at 1.48.0. `AGENT_KIT` guards the tmux options the hub reads, and this change adds or renames none: an `agy` pane uses `@agent`, `@agent_session` and `@agent_cwd` as Claude Code's does, and the window's and space's agent come from the hub's own roll-up. A machine whose kit predates this change shows no `agy` state until it updates from the banner, as any kit feature.
+
+### D13. The side tree's window rows give the number's room to the mascot
+
+**Context.** In the side tree a window row shows the window's number (`.win-index`) and a one-window space row the space's number (`.session-num`, a filled square) in a column of their own before the mascot, which therefore stays as small as the emoji it replaced. The owner asked for the number in a small square at the item's top-left corner, so the mascot can grow.
+
+**Decision.** In both rows (`WindowRow` and the one-window space row of `Tree.tsx`) the number becomes a small square badge placed absolutely in the button's top-left corner, over its padding, and leaves the flex row; the mascot's column takes that room and the mascot is drawn larger there (`.win-icon .mascot`). The badge keeps the number readable (monospace, the row's muted colour, the filled square of `.session-num`), stays out of the accessible name order only as a visual change (its text still precedes the mascot in the DOM), and the compact tree (`.tree.compact`) keeps the same layout at its smaller size. A row with no state shows the badge too. The mascot's column starts far enough right that a two-digit badge clears the marks at the mascot's left edge (Clawd's «!»), and the badge is drawn above a throwaway window's dashed outline. Other places (grid cards, rail, tabs) do not change.
+
+**Consequences.** The row's height does not grow; the mascot grows only within it. The number no longer lines up in a column, which the owner accepts in exchange for the mascot's room.
 
 ## Risks / Trade-offs
 

@@ -10,7 +10,7 @@ const VIEW_BOX = `0 ${MASCOT_ROWS.top} ${MASCOT_COLUMNS + 1} ${MASCOT_ROWS.botto
 /**
  * The mascot of `agent` (Claude Code's Clawd when it is none or unknown) in a state, as an image named
  * «<agent>: <state>». Its size follows the text it sits in (`height` in `em`, see styles.css). The
- * mark (`?`, `!`, `✓`, `z`) takes the text's colour, so it reads on both themes.
+ * mark (`?`, `!`, `✓`, `z`, the hammer) takes the text's colour, so it reads on both themes.
  */
 export function Mascot({ agent, state }: { agent?: string | null; state: MascotState }) {
   const pose = mascotPose(agent, state);
