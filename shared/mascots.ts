@@ -6,7 +6,8 @@
 // The grid is 16 columns wide (x from 0 to 16) and runs from row -6, above the head where a mark
 // rises, to row 8, under the feet. Row 0 is the top of Clawd's body at rest. A mark (`?`, `!`, `✓`,
 // `z`, a hammer) may reach one column past the 16, as Clawd's z always did. A pose is drawn in the colours
-// its rectangles carry, but its marks are drawn in the surface's own ink: they carry none.
+// its rectangles carry, but its marks carry none: each surface inks them its own way (the panel in the state's
+// colour, the key in its own).
 
 import { agentById, defaultAgent, type AgentId } from './agents.js';
 import type { PaneInfo, PaneState } from './types.js';
@@ -64,19 +65,24 @@ const exclamationMark = (x: number, y: number): Rect[] => [rect(x, y, 2, 3), rec
 const checkMark = (x: number, y: number): Rect[] => [rect(x + 4, y, 1, 1), rect(x + 3, y + 1, 1, 1), rect(x, y + 2, 1, 1), rect(x + 2, y + 2, 1, 1), rect(x + 1, y + 3, 1, 1)];
 const sleepMark = (x: number, y: number): Rect[] => [rect(x, y, 4, 1), rect(x + 2, y + 1, 1, 1), rect(x + 1, y + 2, 1, 1), rect(x, y + 3, 4, 1)];
 /**
- * A hammer in a box of 5 × 5 pixels whose top left corner is at (x, y), in one of the four frames of its swing:
- * raised, swung to the side, struck down, and rising again on the slant.
+ * A hammer in a box of 5 × 6 pixels whose top left corner is at (x, y), in one of the four frames of its swing: the
+ * head (the first rectangle, a block of at least 2 by 3) is always far heavier than the one-pixel handle. It rises
+ * upright, leans back, comes forward on the slant and strikes with its handle level, then rises upright again.
  */
 const hammerMark = (x: number, y: number, f: number): Rect[] =>
   [
-    [rect(x + 1, y, 3, 2), rect(x + 2, y + 2, 1, 3)],
-    [rect(x, y + 1, 2, 3), rect(x + 2, y + 2, 3, 1)],
-    [rect(x + 1, y + 3, 3, 2), rect(x + 2, y, 1, 3)],
-    [rect(x, y + 1, 2, 2), rect(x + 2, y + 2, 1, 1), rect(x + 3, y + 3, 1, 1), rect(x + 4, y + 4, 1, 1)],
+    // Leaning back: the head up at the left, the grip down at the right.
+    [rect(x, y, 4, 2), rect(x + 2, y + 2, 1, 2), rect(x + 3, y + 3, 1, 3)],
+    // Coming forward on the slant: the head up at the right, the grip down at the left.
+    [rect(x + 1, y, 4, 2), rect(x + 2, y + 2, 1, 2), rect(x + 1, y + 3, 1, 3)],
+    // Struck: the handle level and the head down on its end.
+    [rect(x + 3, y + 2, 2, 4), rect(x, y + 4, 3, 1)],
+    // Rebounding, upright.
+    [rect(x, y, 5, 2), rect(x + 2, y + 2, 1, 4)],
   ][f]!;
-/** Where the hammer's box sits: right of the head, its rows -6 to -1 above the body, lower when it strikes. */
+/** Where the hammer's box sits: right of the head, its rows -6 to -1 above the body. */
 const HAMMER_X = 12;
-const HAMMER_Y = [-6, -6, -5, -6] as const;
+const HAMMER_Y = -6;
 
 // Clawd: an orange block body, two dark eyes, an arm on each side and four legs.
 
@@ -99,7 +105,7 @@ const CLAWD: Mascot = {
         return {
           body: [clawd(2, dy, 12, 6), clawd(0, 2 + dy - (leftUp ? 1 : 0), 2, 2), clawd(14, 2 + dy - (leftUp ? 0 : 1), 2, 2), ...clawdLegs(6 + dy, 2 - dy)],
           eyes: [clawdEye(4, 2 + dy, 1, 2), clawdEye(11, 2 + dy, 1, 2)],
-          mark: hammerMark(HAMMER_X, HAMMER_Y[f]!, f),
+          mark: hammerMark(HAMMER_X, HAMMER_Y, f),
         };
       }),
     },
@@ -221,7 +227,7 @@ const ANTIGRAVITY: Mascot = {
       frames: frames((f) => {
         const dy = [0, -1, -2, -1][f]!;
         const look = [0, -1, 0, 1][f]!;
-        return { body: arch(dy), eyes: [archEye(4 + look, 2, dy, 1, 2), archEye(7 + look, 2, dy, 1, 2)], mark: hammerMark(HAMMER_X, HAMMER_Y[f]!, f) };
+        return { body: arch(dy), eyes: [archEye(4 + look, 2, dy, 1, 2), archEye(7 + look, 2, dy, 1, 2)], mark: hammerMark(HAMMER_X, HAMMER_Y, f) };
       }),
     },
     // It hops, eyes wide, under a «!».

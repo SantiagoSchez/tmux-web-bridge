@@ -4,13 +4,22 @@ import type { PaneState } from '../../../shared/types';
 // An agent's state drawn as its mascot (shared/mascots.ts): one inline SVG whose four frames the stylesheet
 // shows in turn (.mascot-frame), so it moves with no timer, no render and no request.
 
-/** The grid's columns, plus the one a mark may reach past them, and its rows from the top of a mark to the feet. */
-const VIEW_BOX = `0 ${MASCOT_ROWS.top} ${MASCOT_COLUMNS + 1} ${MASCOT_ROWS.bottom - MASCOT_ROWS.top}`;
+/**
+ * The drawing's box: a square whose side is the grid's columns plus the one a mark may reach past them (17), or
+ * its rows from the top of a mark to the feet (14) when those are more, with the drawing centred in it, so that
+ * the mascot takes a square space wherever the panel puts it.
+ */
+const COLS = MASCOT_COLUMNS + 1;
+const ROWS = MASCOT_ROWS.bottom - MASCOT_ROWS.top;
+const SIDE = Math.max(COLS, ROWS);
+const VIEW_BOX = `${-(SIDE - COLS) / 2} ${MASCOT_ROWS.top - (SIDE - ROWS) / 2} ${SIDE} ${SIDE}`;
 
 /**
  * The mascot of `agent` (Claude Code's Clawd when it is none or unknown) in a state, as an image named
- * «<agent>: <state>». Its size follows the text it sits in (`height` in `em`, see styles.css). The
- * mark (`?`, `!`, `✓`, `z`, the hammer) takes the text's colour, so it reads on both themes.
+ * «<agent>: <state>». Its box is a square whose side follows the text it sits in (`height` in `em`, see
+ * styles.css). The mark (`?`, `!`, `✓`, `z`, the hammer) takes the state's colour (`--state-color`, which the
+ * SVG's own `mascot-<state>` class sets as `.state-<state>` does, so it holds wherever the icon is drawn); the
+ * body keeps the agent's colours.
  */
 export function Mascot({ agent, state }: { agent?: string | null; state: MascotState }) {
   const pose = mascotPose(agent, state);
@@ -21,7 +30,7 @@ export function Mascot({ agent, state }: { agent?: string | null; state: MascotS
           {[...frame.body, ...frame.eyes].map((r, j) => (
             <rect key={j} x={r.x} y={r.y} width={r.w} height={r.h} fill={r.fill} />
           ))}
-          <g fill="currentColor">
+          <g class="mascot-mark">
             {frame.mark.map((r, j) => (
               <rect key={j} x={r.x} y={r.y} width={r.w} height={r.h} />
             ))}

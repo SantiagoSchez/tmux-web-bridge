@@ -955,19 +955,24 @@ h3 {
   white-space: nowrap;
 }
 
-.state-question {
+.state-question,
+.mascot-question {
   --state-color: var(--mauve);
 }
-.state-attention {
+.state-attention,
+.mascot-attention {
   --state-color: var(--peach);
 }
-.state-done {
+.state-done,
+.mascot-done {
   --state-color: var(--green);
 }
-.state-busy {
+.state-busy,
+.mascot-busy {
   --state-color: var(--yellow);
 }
-.state-idle {
+.state-idle,
+.mascot-idle {
   --state-color: var(--blue);
 }
 .state-ssh {
@@ -1314,23 +1319,27 @@ body.list-dragging * {
   border-radius: 0 3px 3px 0;
   background: var(--mauve);
 }
-/* The window's number (or the one-window space's), a small square in the button's top-left corner, out of
-   the row's line over its padding, so the mascot has the room a column of numbers took. The square grows
-   with its digits: at 9px, two stop at 17px and three at 22px, where the mascot's column (and so the «!»
-   rising at its left edge) starts. It is drawn above the row's other layers, a throwaway window's dashed
-   outline among them; `isolation` on .win keeps that z-index inside the button, under the sticky headers. */
+/* The window's number (or the one-window space's), a small square inside the button's top-left corner, out of
+   the row's line over its padding, so the mascot has the room a column of numbers took. It is inset from the
+   corner (--num-inset) and rounded to the corner's own curve less that inset (the item's corner, --radius,
+   inside its 1px border), so the two curves are concentric, and it stands right of the current window's bar
+   (3px at the edge). The square grows with its digits: at 9px, two stop at 17px and three at 22px, where the
+   mascot's column (and so the «!» rising at its left edge) starts. It is drawn above the row's other layers, a
+   throwaway window's dashed outline among them; `isolation` on .win keeps that z-index inside the button,
+   under the sticky headers. */
 .win-num {
+  --num-inset: 7px;
   position: absolute;
   z-index: 1;
-  top: 3px;
-  left: 2px;
+  top: var(--num-inset);
+  left: var(--num-inset);
   display: flex;
   align-items: center;
   justify-content: center;
   min-width: 14px;
   height: 14px;
   padding: 0 2px;
-  border-radius: 4px;
+  border-radius: calc(var(--radius) - 1px - var(--num-inset));
   background: var(--surface0);
   font: 600 9px/1 var(--mono);
   color: var(--subtext1);
@@ -1339,13 +1348,14 @@ body.list-dragging * {
 .win.current .win-num {
   background: var(--surface1);
 }
-/* Its left edge stands past a three-digit number's square (22px), which would cover the «!» at the mascot's left. */
+/* The mascot's square starts at 30px from the row's edge, past a three-digit number's square (7 + 22px), which would cover the «!» at the mascot's left. */
 .win-icon {
-  width: 46px;
-  margin-left: 11px;
+  width: 2em;
+  margin-left: 18px;
   font-size: 17px;
   text-align: center;
   flex-shrink: 0;
+  line-height: 0;
 }
 .win-name {
   overflow: hidden;
@@ -1519,15 +1529,15 @@ body.list-dragging * {
   top: 6px;
   bottom: 6px;
 }
-/* The row is 30 px high inside its padding: a smaller mascot in a narrower column, the number higher in the corner. */
+/* The row is 30 px high inside its padding: a smaller mascot, the number higher in the corner. */
 .tree.compact .win-icon {
-  width: 36px;
+  width: 1.6em;
 }
 .tree.compact .win-icon .mascot {
-  height: 1.7em;
+  height: 1.6em;
 }
 .tree.compact .win-num {
-  top: 2px;
+  --num-inset: 5px;
 }
 .tree.compact .card-body {
   flex-direction: row;
@@ -6370,17 +6380,21 @@ button.pads-origin:hover {
 }
 
 /*
- * An agent's mascot, where the state's emoji was (Mascot.tsx): its height follows the text it sits in, its
- * width follows the drawing's 17 × 14 grid. Its four frames are shown in turn, one second all round, by this
- * rule alone; with reduced motion, only the first, still.
+ * An agent's mascot, where the state's emoji was (Mascot.tsx): a square box whose side follows the text it sits
+ * in, the drawing centred in it. Its four frames are shown in turn, one second all round, by this rule alone;
+ * with reduced motion, only the first, still. Its mark takes the state's colour (--state-color, set by its own
+ * .mascot-<state> class as by .state-<state>), the body the agent's.
  */
 .mascot {
   display: inline-block;
   flex: none;
-  height: 1.5em;
-  aspect-ratio: 17 / 14;
+  height: 1.7em;
+  aspect-ratio: 1;
   vertical-align: -0.4em;
   overflow: visible;
+}
+.mascot-mark {
+  fill: var(--state-color, currentColor);
 }
 .mascot-frame {
   visibility: hidden;
@@ -6404,16 +6418,16 @@ button.pads-origin:hover {
   }
 }
 .card-icon .mascot {
-  height: 1.55em;
+  height: 1.9em;
   vertical-align: top;
 }
 .win-icon .mascot {
-  height: 2.2em;
+  height: 2em;
   vertical-align: middle;
 }
 .rail-item .mascot {
-  height: 1.35em;
+  height: 1.5em;
 }
 .menu-icon .mascot {
-  height: 1.3em;
+  height: 1.6em;
 }

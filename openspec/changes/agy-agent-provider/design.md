@@ -162,6 +162,8 @@ Each provider gets a `shortName` beside its `name` («Claude», «Antigravity»)
 
 **Consequences.** The row's height does not grow; the mascot grows only within it. The number no longer lines up in a column, which the owner accepts in exchange for the mascot's room.
 
+**Revision after the owner's review.** The owner found the mascot too wide and too large, the hammer ugly, and the badge on the very edge, with square corners against the item's rounded ones and over the current window's bar. So: the mascot's SVG box is square everywhere it is drawn (`viewBox` and `aspect-ratio: 1`, the drawing centred in it), and in the tree it is smaller than the 2.2em of the first try; the hammer is redrawn as a clearer pixel hammer (a head wider than its handle, swinging on the slant); the badge sits inset from the item's corner, its radius the corner's minus the inset so the two curves are concentric, and starts right of the current window's bar. The marks are drawn in `--state-color` (the colours `.state-*` already give each state) instead of `currentColor`: the shape still tells the states apart without colour, the colour adds a reading at a glance, and the body keeps the agent's colours. The Stream Deck key is not touched.
+
 ## Risks / Trade-offs
 
 - `agy` is young and its hook and status line fields may change: the adapter is the only place that reads them, and its tests replay captured JSON. A field that disappears leaves `agy` without a state, never blocked (the hooks fail open).

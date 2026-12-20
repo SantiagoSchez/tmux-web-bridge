@@ -44,7 +44,7 @@ A window SHALL show the mascot of the agent of its most urgent pane, in that pan
 
 ### Requirement: Each state's pose is told apart without colour
 
-Each agent's mascot SHALL have a pose for each of the five states, and the five poses of one agent SHALL differ in their shape, not only in their colours: asking with a question mark, calling with an exclamation mark, done with a check mark, at work with a hammer, and asleep with a «z».
+Each agent's mascot SHALL have a pose for each of the five states, and the five poses of one agent SHALL differ in their shape, not only in their colours: asking with a question mark, calling with an exclamation mark, done with a check mark, at work with a hammer, and asleep with a «z». The panel SHALL draw the mark in the state's colour (question mauve, attention peach, done green, busy yellow, idle blue), the colours it gives each state elsewhere, while the body keeps its agent's colours.
 
 #### Scenario: A question and an attention side by side
 
@@ -58,15 +58,21 @@ Each agent's mascot SHALL have a pose for each of the five states, and the five 
 - **WHEN** the panel shows both
 - **THEN** each mascot carries a hammer that swings as it works, as an idle one carries a «z» and a done one a check mark
 
+#### Scenario: The mark takes the state's colour
+
+- **GIVEN** a Claude Code pane in state done and another in state busy
+- **WHEN** the panel shows both
+- **THEN** the done mascot's check mark is green and the busy mascot's hammer is yellow, and both bodies stay Clawd's orange
+
 ### Requirement: The side tree's window rows put the number in a corner
 
-In the side tree, a window's row and a one-window space's row SHALL show their number in a small square at the item's top-left corner, out of the row's line, and SHALL give its room to the mascot, drawn larger than the text around it, without making the row taller.
+In the side tree, a window's row and a one-window space's row SHALL show their number in a small square inside the item's top-left corner, rounded like that corner and clear of its edge and of the current window's bar, out of the row's line, and SHALL give its room to the mascot, drawn in a square box, without making the row taller.
 
 #### Scenario: A window row of a busy Claude Code
 
 - **GIVEN** space «shop» with windows 1 and 2, and window 2 runs Claude Code in state busy
 - **WHEN** the owner looks at the side tree
-- **THEN** window 2's row shows «2» in a small square at its top-left corner, and Claude Code's mascot, larger than before, where the number was
+- **THEN** window 2's row shows «2» in a small square inside its top-left corner, and Claude Code's mascot, in a square box, where the number was
 
 #### Scenario: A one-window space
 
@@ -79,6 +85,12 @@ In the side tree, a window's row and a one-window space's row SHALL show their n
 - **GIVEN** window 12 of a space runs Claude Code in state attention
 - **WHEN** the owner looks at the side tree, normal or compact
 - **THEN** the square with «12» covers no part of the mascot or its «!»
+
+#### Scenario: The current window
+
+- **GIVEN** the owner has window 1 open, so its row carries the current window's bar on its left edge
+- **WHEN** the owner looks at the side tree
+- **THEN** the square with «1» sits clear of the bar and of the row's rounded edge
 
 #### Scenario: A throwaway window
 

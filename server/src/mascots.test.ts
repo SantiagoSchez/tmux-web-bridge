@@ -54,6 +54,49 @@ test('a busy mascot swings a hammer of a handle and a head, which moves in each 
   }
 });
 
+/** The grid cells of some rectangles. */
+const cellsOf = (rects: readonly { x: number; y: number; w: number; h: number }[]): Set<string> => new Set(rects.flatMap(({ x, y, w, h }) => Array.from({ length: w * h }, (_, i) => `${x + (i % w)},${y + Math.floor(i / w)}`)));
+
+/** Whether every cell touches another by a side or a corner, so that the mark is one piece. */
+function oneRegion(cells: Set<string>): boolean {
+  const [first] = cells;
+  if (first === undefined) return false;
+  const seen = new Set([first]);
+  const queue = [first];
+  while (queue.length > 0) {
+    const [x, y] = queue.pop()!.split(',').map(Number) as [number, number];
+    for (let dx = -1; dx <= 1; dx++)
+      for (let dy = -1; dy <= 1; dy++) {
+        const next = `${x! + dx},${y! + dy}`;
+        if (cells.has(next) && !seen.has(next)) {
+          seen.add(next);
+          queue.push(next);
+        }
+      }
+  }
+  return seen.size === cells.size;
+}
+
+test('the hammer is one piece whose head is clearly heavier and wider than its handle, and it swings on the slant across its frames', () => {
+  for (const agent of agents) {
+    const frames = mascotPose(agent, 'busy').frames;
+    let slanted = 0;
+    for (const [i, f] of frames.entries()) {
+      const where = `${agent} frame ${i}`;
+      assert.ok(oneRegion(markCells(f)), `${where}: the hammer is in pieces`);
+      const [head, ...handle] = [...f.mark].sort((a, b) => b.w * b.h - a.w * a.h);
+      assert.ok(Math.min(head!.w, head!.h) >= 2 && head!.w * head!.h >= 6, `${where}: the head is not a block of at least 2 by 3`);
+      assert.ok(handle.length > 0 && handle.every((r) => Math.min(r.w, r.h) === 1), `${where}: the handle is not one pixel thick`);
+      assert.ok(cellsOf(handle).size <= head!.w * head!.h, `${where}: the handle outweighs the head`);
+      // A handle on the slant spans more than one column and more than one row.
+      const xs = handle.flatMap((r) => [r.x, r.x + r.w]);
+      const ys = handle.flatMap((r) => [r.y, r.y + r.h]);
+      if (Math.max(...xs) - Math.min(...xs) > 1 && Math.max(...ys) - Math.min(...ys) > 1) slanted++;
+    }
+    assert.ok(slanted >= 2, `${agent}: only ${slanted} of the four frames swing on the slant`);
+  }
+});
+
 test('every rectangle is inside the 16-column grid and the rows the key has room for', () => {
   assert.equal(MASCOT_COLUMNS, 16);
   for (const agent of agents)
