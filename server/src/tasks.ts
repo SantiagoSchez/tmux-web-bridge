@@ -4,7 +4,7 @@ import { branchNameProblem, worktreeNameProblem } from '../../shared/worktree.js
 import { folderPath, folderWindow, listProjects, openSpace, type MachineFolders } from './actions.js';
 import type { HostMonitor } from './host.js';
 import { kitAtLeast } from './kit.js';
-import { branchesScript, parseBranches, parsePrepare, prepareScript, type Prepared } from './worktree-base.js';
+import { branchesScript, hookLine, parseBranches, parsePrepare, prepareScript, worktreeHook, type Prepared } from './worktree-base.js';
 
 // Tasks: a new window running claude with a prompt, in an open space or in the space of
 // an added folder, optionally in a new git worktree. Launched by the board of «Tareas»
@@ -90,16 +90,19 @@ export interface TaskCommandOptions {
   worktree?: string;
   /** A folder the hub prepared, where the agent starts. */
   cd?: string;
+  /** What runs a worktree hook and enters the folder it printed (`hookLine`), typed before the agent. */
+  hookLine?: string;
 }
 
 /**
  * What is typed to launch a task: the agent asked for, else the machine's, else Claude Code, launched
  * with the permission mode chosen, the worktree it makes, the prompt and the folder the hub prepared.
- * The machine's command is typed when it starts that agent, else the agent's own command.
+ * The machine's command is typed when it starts that agent, else the agent's own command. With
+ * `hookLine`, the line that runs the worktree hook comes first.
  */
 export function taskCommand(o: TaskCommandOptions): string {
   const { provider, command } = launchAgent(o.command, o.agent);
-  return provider.launch({ command, skipPermissions: o.skipPermissions, prompt: o.prompt, worktree: o.worktree, cd: o.cd });
+  return (o.hookLine ?? '') + provider.launch({ command, skipPermissions: o.skipPermissions, prompt: o.prompt, worktree: o.worktree, cd: o.cd });
 }
 
 /** The agent a machine starts when a launch names none: the one its «Comando al abrir» starts, else Claude Code. */
@@ -224,9 +227,15 @@ export async function launchTask(
   const run = (args: string[]) => host.exec.run(args);
 
   let prepared: Prepared | undefined;
+  let hook: string | undefined;
   if (worktree) {
-    const out = await host.exec.shell(prepareScript(await targetFolder(host, machine, target), worktree, base, host.exec.tmuxCommand), PREPARE_TIMEOUT);
+    const folder = await targetFolder(host, machine, target);
+    // An agent that cannot make its worktree starts in the one the hub made; with a hook to make it, the window runs the hook (design D4).
+    const own = launchAgent(machine.command, req.agent).provider.worktrees;
+    const out = await host.exec.shell(prepareScript(folder, worktree, base, host.exec.tmuxCommand, !own), PREPARE_TIMEOUT);
     prepared = parsePrepare(out, worktree, base);
+    const left = prepared.kind === 'native' || prepared.kind === 'hook' || (prepared.kind === 'reused' && !prepared.path);
+    if (!own && left) hook = hookLine(worktreeHook(out), folder, worktree);
   }
   const cd = prepared?.kind === 'created' || prepared?.kind === 'reused' ? prepared.path : undefined;
 
@@ -270,7 +279,7 @@ export async function launchTask(
   // The item was read while the worktree was prepared: waiting for it only now keeps the launch as long as the slower of the two.
   const item = opts.item ? await opts.item : null;
   // Typed into the window's shell, as «Nuevo espacio» does: quitting claude leaves you there.
-  await run(['send-keys', '-t', pane, '-l', taskCommand({ command: machine.command, agent: req.agent, skipPermissions: req.skipPermissions === true, prompt: withInstructions(prompt, item ?? undefined, host.snapshot.kit), worktree: worktree || undefined, cd })]);
+  await run(['send-keys', '-t', pane, '-l', taskCommand({ command: machine.command, agent: req.agent, skipPermissions: req.skipPermissions === true, prompt: withInstructions(prompt, item ?? undefined, host.snapshot.kit), worktree: worktree || undefined, cd, hookLine: hook })]);
   await run(['send-keys', '-t', pane, 'Enter']);
   const [window, windowName] = (await host.exec.runFormat(['display-message', '-p', '-t', pane, '#{window_id}\t#{window_name}'])).trim().split('\t');
   const result: ExtLaunchResult = { host: host.id, hostName: host.name, session, space, window: window ?? '', windowName: windowName ?? name, pane, createdSpace };
