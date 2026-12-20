@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
+import { fileURLToPath } from 'node:url';
+import { build } from 'esbuild';
 import { transform } from 'lightningcss';
 import { MASCOT_FRAMES, MASCOT_GRID, MASCOT_STATES, MASCOTS, bubbleOffsetAt, mascotLabel, mascotPose, particleAt, particlePath, type MascotFrame, type MascotPose, type MascotState, type MotionKey, type Particle, type ParticleKind } from '../../shared/mascots.js';
 
@@ -447,4 +449,38 @@ test('the particles still repeat forever, and linearly, in the stylesheet the pr
   }
   assert.equal(count, 'infinite', 'a particle repeats for as long as the pane stays in its state');
   assert.equal(timing, 'linear', 'a particle moves at a constant pace');
+});
+
+/**
+ * The panel's mascot component, bundled from its own source: every motion of a mascot is a CSS animation on one
+ * shared clock, and Preact keeps an SVG it re-renders, so the animations whose class did not change run on while the
+ * ones that did start anew. What the component returns is what Preact diffs, and a root with another key is mounted
+ * anew; nothing here draws, since the server has no DOM. The browser check of the same fix is in the change's tasks.
+ */
+async function mascotComponent(): Promise<(props: { agent?: string | null; state: MascotState }) => { type: unknown; key?: unknown }> {
+  const { outputFiles } = await build({
+    entryPoints: [fileURLToPath(new URL('../../web/src/components/Mascot.tsx', import.meta.url))],
+    bundle: true, write: false, format: 'esm', platform: 'node', jsx: 'automatic', jsxImportSource: 'preact', logLevel: 'silent',
+  });
+  // The device preferences it reads ask the browser's media queries when they load: a node has none, so none matches.
+  const media = { matches: false, addEventListener: () => {} };
+  Object.assign(globalThis, { matchMedia: () => media });
+  try {
+    const mod = await import(`data:text/javascript;base64,${Buffer.from(outputFiles[0]!.text).toString('base64')}`);
+    return mod.Mascot;
+  } finally {
+    delete (globalThis as { matchMedia?: unknown }).matchMedia;
+  }
+}
+
+test('a mascot whose agent or state changes is mounted anew, so its frames, particles, bubble and ring start on one clock', async () => {
+  const Mascot = await mascotComponent();
+  const keyOf = (agent: string | null | undefined, state: MascotState) => Mascot({ agent, state }).key;
+  for (const agent of agents) {
+    const keys = MASCOT_STATES.map((s) => keyOf(agent, s));
+    assert.equal(new Set(keys).size, MASCOT_STATES.length, `${agent}: every state is a root of its own`);
+    assert.ok(keys.every((k) => k !== undefined && k !== null), `${agent}: every state has a key`);
+  }
+  assert.notEqual(keyOf('claude', 'busy'), keyOf('agy', 'busy'), 'another agent in the same state');
+  assert.equal(keyOf('claude', 'busy'), keyOf('claude', 'busy'), 'a render with nothing changed keeps the root, and its animations run on');
 });

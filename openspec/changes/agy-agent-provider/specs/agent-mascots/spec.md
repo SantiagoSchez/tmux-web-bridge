@@ -144,6 +144,12 @@ The mascot SHALL loop through its pose while it is on screen, with no request to
 - **WHEN** the owner watches it for a few seconds
 - **THEN** at most two «z» are seen at once, mostly one, and none touches Clawd's head
 
+#### Scenario: The sparks fly at the blow after a live change
+
+- **GIVEN** a Claude Code pane in state idle listed in the side tree
+- **WHEN** it starts working while the owner watches, with no reload
+- **THEN** its sparks fly only as the hammer strikes the anvil, never while the hammer is in the air
+
 #### Scenario: Reduced motion
 
 - **GIVEN** a browser whose system asks for reduced motion

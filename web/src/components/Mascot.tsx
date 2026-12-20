@@ -46,8 +46,12 @@ export function Mascot({ agent, state }: { agent?: string | null; state: MascotS
   const pose = mascotPose(agent, state);
   // With reduced motion: the pose's still frame, and its particles where they are at its moment.
   const stillAt = (pose.still + 0.5) / MASCOT_FRAMES;
+  // Keyed by what the pose is made of: when a pane changes state while it is on screen, Preact would keep this SVG
+  // and its frames would run on the clock of the first mount while the particles and the bubble, whose animations
+  // changed, started theirs at the change (the sparks flew with the hammer in the air). Another key mounts it anew,
+  // so every motion of a pose starts together.
   return (
-    <svg class={`mascot mascot-${state}`} viewBox={VIEW_BOX} style={`--d:${pose.tempo}ms`} role="img" aria-label={mascotLabel(agent, state)} shape-rendering="crispEdges">
+    <svg key={`${agent ?? ''}:${state}`} class={`mascot mascot-${state}`} viewBox={VIEW_BOX} style={`--d:${pose.tempo}ms`} role="img" aria-label={mascotLabel(agent, state)} shape-rendering="crispEdges">
       <g class="mascot-cam">
         {pose.ring && (
           <>
