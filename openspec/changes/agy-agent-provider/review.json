@@ -156,6 +156,22 @@
         "question": 1,
         "nitpick": 3
       }
+    },
+    {
+      "n": 10,
+      "budgetRound": null,
+      "mode": "incremental",
+      "sha": "974b3a45a63b123daab0302bdcade8bbfa61bb33",
+      "counted": false,
+      "source": "human",
+      "at": "2026-12-20T11:48:53.350Z",
+      "counts": {
+        "critical": 0,
+        "required": 1,
+        "suggestion": 0,
+        "question": 0,
+        "nitpick": 0
+      }
     }
   ],
   "findings": [
@@ -544,8 +560,8 @@
       "origin": "introduced",
       "round": 9,
       "sha": "1e73cc8d6e96fdf8f632f54905d06c7115a93d73",
-      "state": "open",
-      "fixedIn": null,
+      "state": "fixed",
+      "fixedIn": 10,
       "reopened": 0,
       "reason": null,
       "route": "fix",
@@ -588,6 +604,26 @@
       "fixedIn": null,
       "reopened": 0,
       "reason": null,
+      "route": null,
+      "followUp": null
+    },
+    {
+      "id": "R10-01",
+      "severity": "REQUIRED",
+      "path": "changelogs/unreleased/20261220T114544876-feature-117-antigravity-agy-estado-avisos-y-reanudar.json",
+      "symbol": null,
+      "line": 4,
+      "title": "The Stream Deck changelog entry says the calling key's Clawd hops under a «!», but svg.ts draws no mark on the key but the «z»",
+      "reasoning": null,
+      "origin": "introduced",
+      "category": "process",
+      "round": 10,
+      "sha": "974b3a45a63b123daab0302bdcade8bbfa61bb33",
+      "state": "open",
+      "fixedIn": null,
+      "reopened": 0,
+      "reason": null,
+      "triage": null,
       "route": null,
       "followUp": null
     }

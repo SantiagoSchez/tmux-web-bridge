@@ -1,7 +1,7 @@
 {
   "type": "changed",
   "scope": "stream-deck-plugin",
-  "description": "Cambiado el Clawd de la tecla de la Stream Deck que avisa de que Claude espera: ahora salta con los brazos pegados al cuerpo bajo un «!», con la misma postura que la mascota del panel, en lugar de saludar con la mano",
+  "description": "Cambiado el Clawd de la tecla de la Stream Deck que avisa de que Claude espera: ahora salta con los brazos pegados al cuerpo, con la misma postura que la mascota del panel, en lugar de saludar con la mano",
   "pr": "214",
   "issue": "117",
   "breaking": false
