@@ -149,11 +149,11 @@
 ## 15. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
 
-- [ ] 15.1 Run `pnpm --filter server test` and `pnpm --filter server typecheck`, and verify both pass
-- [ ] 15.2 Run `pnpm --filter web typecheck`, and verify it passes
-- [ ] 15.3 Run `pnpm --filter stream-deck-plugin test` and `pnpm --filter stream-deck-plugin typecheck`, and verify both pass
-- [ ] 15.4 Run `scripts/test-kit-update.sh && scripts/test-window-title.sh && scripts/test-spaces.sh && scripts/test-statusline.sh && scripts/test-native-host.sh && scripts/test-agent.sh`, and verify it passes
-- [ ] 15.5 Run `ka pr-check --before-review`, and fix every failure it reports
+- [x] 15.1 Run `pnpm --filter server test` and `pnpm --filter server typecheck`, and verify both pass
+- [x] 15.2 Run `pnpm --filter web typecheck`, and verify it passes
+- [x] 15.3 Run `pnpm --filter stream-deck-plugin test` and `pnpm --filter stream-deck-plugin typecheck`, and verify both pass
+- [x] 15.4 Run `scripts/test-kit-update.sh && scripts/test-window-title.sh && scripts/test-spaces.sh && scripts/test-statusline.sh && scripts/test-native-host.sh && scripts/test-agent.sh`, and verify it passes
+- [x] 15.5 Run `ka pr-check --before-review`, and fix every failure it reports
 
 ## 16. Update the documentation and the changelog
 <!-- ka-step: 5 -->
