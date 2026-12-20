@@ -38,6 +38,22 @@
         "question": 0,
         "nitpick": 1
       }
+    },
+    {
+      "n": 3,
+      "budgetRound": null,
+      "mode": "incremental",
+      "sha": "7fea9bd8fbeb373d559216f2a6935042c8c08bb7",
+      "counted": false,
+      "source": "human",
+      "at": "2026-12-20T20:45:48.360Z",
+      "counts": {
+        "critical": 0,
+        "required": 0,
+        "suggestion": 1,
+        "question": 1,
+        "nitpick": 1
+      }
     }
   ],
   "findings": [
@@ -102,22 +118,68 @@
       "followUp": null
     },
     {
+      "line": 192,
+      "category": "artifacts",
+      "reasoning": null,
+      "triage": null,
       "id": "R2-01",
       "severity": "NITPICK",
       "path": "server/src/tasks.ts",
       "symbol": "launchTask",
-      "line": 192,
       "title": "launchTask's comments still say claude where any agent starts",
-      "reasoning": null,
       "origin": "introduced",
-      "category": "artifacts",
       "round": 2,
       "sha": "2ca6ebeb16db5ac4d4a6372608c5d07ce5471ac9",
+      "state": "dropped",
+      "fixedIn": null,
+      "reopened": 0,
+      "reason": null,
+      "route": null,
+      "followUp": null
+    },
+    {
+      "line": null,
+      "category": "artifacts",
+      "reasoning": "The owner's finding was a stateless mascot drawn with the idle pose; the web standards only describe StateIcon and the five pane states, and the AgentPicker line does not name the rest pose, so the next place that shows an agent's mascot without a state can pick idle again and show it asleep.",
+      "triage": {
+        "holds": true,
+        "harm": "cost",
+        "scope": "diff",
+        "fix": "local",
+        "reason": "The web standards describe only StateIcon's five pane states, and the AgentPicker line this PR adds never names the `rest` pose. `Mascot`'s `state=\"rest\"`/`mascotRestPose` appears in no standards document, so the next place that draws a stateless mascot has nothing telling it to avoid the sleeping idle pose."
+      },
+      "id": "R3-01",
+      "severity": "SUGGESTION",
+      "path": "docs/dev-standards/web-standards.md",
+      "symbol": null,
+      "title": "No standard says a mascot with no pane state is drawn in the rest pose",
+      "origin": "introduced",
+      "round": 3,
+      "sha": "7fea9bd8fbeb373d559216f2a6935042c8c08bb7",
       "state": "open",
       "fixedIn": null,
       "reopened": 0,
       "reason": null,
+      "route": "fix",
+      "followUp": null
+    },
+    {
+      "line": 459,
+      "category": "ux",
+      "reasoning": null,
       "triage": null,
+      "id": "R3-02",
+      "severity": "QUESTION",
+      "path": "shared/mascots.ts",
+      "symbol": "CLAWD_REST",
+      "title": "The rest pose's blink keeps the eyes shut a quarter of every cycle (600 ms of 2.4 s)",
+      "origin": "introduced",
+      "round": 3,
+      "sha": "7fea9bd8fbeb373d559216f2a6935042c8c08bb7",
+      "state": "withdrawn",
+      "fixedIn": null,
+      "reopened": 0,
+      "reason": "El dueño probó la rama desplegada en el hub y el parpadeo le parece bien: las mascotas no parecen adormiladas",
       "route": null,
       "followUp": null
     }
