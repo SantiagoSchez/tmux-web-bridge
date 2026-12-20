@@ -4,6 +4,17 @@ Todos los cambios relevantes del proyecto, del más reciente al más antiguo. La
 
 No edites este fichero a mano: cada cambio registra una entrada con `ka changelog add` (la skill `/ka:changelog`), y `/ka:release` compila las entradas pendientes en una sección nueva.
 
+## 1.49.0 - 2026-12-20
+
+### Añadido
+
+- Añadido Antigravity (agy) junto a Claude Code: el panel sigue su estado, avisa con botones para responder a sus preguntas y permisos y le pide un título para la ventana. También le llegan el dictado, 📎 y los mensajes entre agentes, y cerrar, recargar o reiniciar la máquina retoma su conversación. Cada máquina con agy instalado lo configura sola al actualizar su kit a esta versión.
+- Añadida una mascota animada por agente en lugar de los iconos de estado del panel: Clawd para Claude Code y la de Antigravity para agy. Cada estado tiene su postura y su ritmo, más rápido cuanto más urgente: se rasca la cabeza bajo un «?» cuando pregunta, salta bajo un «!» cuando pide permiso, celebra un «✓» entre confeti al terminar, golpea un yunque con chispas mientras trabaja y duerme con zetas en espera. En el árbol lateral, los números de ventana y de espacio flotan en un cuadradito translúcido sobre la mascota. En Ajustes, «Mascotas de los agentes» vuelve a los emojis en ese dispositivo.
+
+### Cambiado
+
+- Cambiada la tecla «Claude esperando» de la Stream Deck, que pasa a llamarse «Agente esperando»: enseña la mascota del agente que espera con la postura animada de su estado, como en el panel, y en reposo la mascota que elijas en sus ajustes. El contador pasa a la esquina superior izquierda, y las teclas ya colocadas siguen funcionando.
+
 ## 1.48.0 - 2026-12-19
 
 ### Añadido
