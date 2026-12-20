@@ -176,12 +176,13 @@
 ## 18. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
 
-- [ ] 18.1 Run `pnpm --filter server test` and `pnpm --filter server typecheck`, and verify both pass
-- [ ] 18.2 Run `pnpm --filter web typecheck`, and verify it passes
-- [ ] 18.3 Run `pnpm --filter stream-deck-plugin test` and `pnpm --filter stream-deck-plugin typecheck`, and verify both pass
-- [ ] 18.4 Run `scripts/test-kit-update.sh && scripts/test-window-title.sh && scripts/test-spaces.sh && scripts/test-statusline.sh && scripts/test-native-host.sh && scripts/test-agent.sh`, and verify it passes
-- [ ] 18.5 Run `ka pr-check --before-review`, and fix every failure it reports
+- [x] 18.1 Run `pnpm --filter server test` and `pnpm --filter server typecheck`, and verify both pass
+- [x] 18.2 Run `pnpm --filter web typecheck`, and verify it passes
+- [x] 18.3 Run `pnpm --filter stream-deck-plugin test` and `pnpm --filter stream-deck-plugin typecheck`, and verify both pass
+- [x] 18.4 Run `scripts/test-kit-update.sh && scripts/test-window-title.sh && scripts/test-spaces.sh && scripts/test-statusline.sh && scripts/test-native-host.sh && scripts/test-agent.sh`, and verify it passes
+- [x] 18.5 Run `ka pr-check --before-review`, and fix every failure it reports
   - At 1235a21: server 1282 / 0 (one run had one intermittent failure that two reruns did not repeat), stream-deck-plugin and browser-extension 0 failures, every typecheck passes, host-kit exit 0, `ka pr-check --before-review` passed.
+  - At the fix of round 7 (CSS only): web typecheck passes, `ka pr-check --before-review` passed; the other layers as at 1235a21.
 
 ## 19. Update the documentation and the changelog
 <!-- ka-step: 5 -->
