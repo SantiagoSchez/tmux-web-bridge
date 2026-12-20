@@ -60,12 +60,22 @@ agent_resume() {
             else
                 printf '%s\t%s --continue' "$dir" "$cmd"
             fi ;;
+        agy)
+            # agy guarda sus conversaciones por id, no por carpeta: no hay carpeta que buscar.
+            cmd="${cmd:-agy}"
+            if [ -n "$sid" ] && [ "$sid" != "-" ]; then
+                printf '%s\t%s --conversation %s' "$dir" "$cmd" "$sid"
+            else
+                printf '%s\t%s -c' "$dir" "$cmd"
+            fi ;;
         *) return 1 ;;
     esac
 }
 
 # Si el proceso de un panel (pane_current_command) es un agente, cuál: Claude Code se llama
-# claude o, como lo ve tmux en algunas máquinas, por su versión (2.1.301).
+# claude o, como lo ve tmux en algunas máquinas, por su versión (2.1.301); Antigravity, agy.
 agent_of_command() {
-    if [[ "$1" =~ ^[0-9]+\.[0-9]+\.[0-9]+ || "$1" == claude ]]; then printf 'claude'; fi
+    if [[ "$1" =~ ^[0-9]+\.[0-9]+\.[0-9]+ || "$1" == claude ]]; then printf 'claude'
+    elif [ "$1" = agy ]; then printf 'agy'
+    fi
 }

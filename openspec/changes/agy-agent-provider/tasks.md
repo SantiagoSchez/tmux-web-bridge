@@ -59,11 +59,12 @@
 <!-- Group 6: design D6, D7 -->
 
 - [x] 6.1 Delegate this group to `ka-developer`: layers host-kit and server (`server/src/kit.ts`), tasks 6.2 to 6.5, `design.md` and the spec delta of `agent-providers`
-- [ ] 6.2 Write failing cases: `agent_resume agy <id> <folder>` gives `cd <folder> && agy --conversation <id>` and without an id `agy -c`; `agent_of_command agy` gives `agy`; `reload` of an `agy` pane sends `agy`'s command; the close popup of a window with one Claude Code and one `agy` says «un Claude y un Antigravity» (`test-window-title.sh`); `resurrect-save` writes `agy-panes.tsv` and `resurrect-restore` resumes it (`test-spaces.sh`); implement them; verify they pass
-- [ ] 6.3 Write failing cases in `scripts/test-kit-update.sh` on a fake `HOME`: with no `agy` and no `~/.gemini/antigravity-cli` nothing under `~/.gemini` is created; with `agy` on `PATH` the entry `tmux-web-bridge` and the `statusLine` are written with backups, the owner's other entries and settings kept, a second run changes nothing and makes no backup, a linked file stays a link; implement them in `host-kit/install.sh` with `host-kit/agy-hooks.json`; verify they pass
-- [ ] 6.4 Write failing cases in `scripts/test-kit-update.sh`, which runs `uninstallKit` on a fake `HOME`: `uninstallScript` removes the entry and a `statusLine` naming `tmux-web-bridge`, keeps the rest, and prints a `LEFT=` line for a file it cannot edit; implement them; verify they pass
-- [ ] 6.5 Update the header of `host-kit/install.sh` and the README's «Qué toca el kit» with the two `~/.gemini` files, and verify `ka docs-check` passes
-- [ ] 6.6 Commit the group with `/ka:commit` once the host-kit test command and `pnpm --filter server test` pass
+- [x] 6.2 Write failing cases: `agent_resume agy <id> <folder>` gives `cd <folder> && agy --conversation <id>` and without an id `agy -c`; `agent_of_command agy` gives `agy`; `reload` of an `agy` pane sends `agy`'s command; the close popup of a window with one Claude Code and one `agy` says «un Claude y un Antigravity» (`test-window-title.sh`); `resurrect-save` writes `agy-panes.tsv` and `resurrect-restore` resumes it (`test-spaces.sh`); implement them; verify they pass
+- [x] 6.3 Write failing cases in `scripts/test-kit-update.sh` on a fake `HOME`: with no `agy` and no `~/.gemini/antigravity-cli` nothing under `~/.gemini` is created; with `agy` on `PATH` the entry `tmux-web-bridge` and the `statusLine` are written with backups, the owner's other entries and settings kept, a second run changes nothing and makes no backup, a linked file stays a link; implement them in `host-kit/install.sh` with `host-kit/agy-hooks.json`; verify they pass
+  - Checked with the real `agy` 1.6.1 in an isolated tmux: the commands the template gives, quoted and starting with `$HOME`, run through a shell; `SessionStart` marked the pane as agy and idle and the status line drew. Both files were restored after (`settings.json` back to `{"altScreenMode":"always"}`, no `hooks.json`).
+- [x] 6.4 Write failing cases in `scripts/test-kit-update.sh`, which runs `uninstallKit` on a fake `HOME`: `uninstallScript` removes the entry and a `statusLine` naming `tmux-web-bridge`, keeps the rest, and prints a `LEFT=` line for a file it cannot edit; implement them; verify they pass
+- [x] 6.5 Update the header of `host-kit/install.sh` and the README's «Qué toca el kit» with the two `~/.gemini` files, and verify `ka docs-check` passes
+- [x] 6.6 Commit the group with `/ka:commit` once the host-kit test command and `pnpm --filter server test` pass
 
 ## 7. The hub's notices, menus and messages for agy
 <!-- Group 7: design D3 (hub), D6 (texts), D11 -->
@@ -98,8 +99,15 @@
 ## 10. Payload audit
 <!-- Group 10: base standards, principle 6 -->
 
-- [ ] 10.1 List every producer and consumer of `WindowInfo.agent`, `SessionInfo.agent`, `AgentId` `agy`, `AgentProvider.imageRefs` (in place of `images`), `GET /api/agent-images` and `AgentImagesResult` (in place of `/api/claude-image`), `AgentList`'s `agent`, and the kit's `TWB_AGENT` and `status` verb, and confirm each was updated; write the list as a note under this task
-- [ ] 10.2 Commit the group with `/ka:commit` if it changed any file
+- [x] 10.1 List every producer and consumer of `WindowInfo.agent`, `SessionInfo.agent`, `AgentId` `agy`, `AgentProvider.imageRefs` (in place of `images`), `GET /api/agent-images` and `AgentImagesResult` (in place of `/api/claude-image`), `AgentList`'s `agent`, and the kit's `TWB_AGENT` and `status` verb, and confirm each was updated; write the list as a note under this task
+  - `WindowInfo.agent` and `SessionInfo.agent`: produced by `rollUpStates` (`server/src/host.ts`); read by `windowDetails` (`shared/window-details.ts`) and in the panel by `Tree.tsx`, `WindowView.tsx`, `Grid.tsx`, `Palette.tsx` and `Tasks.tsx` through `StateIcon` and `stateLabel`. The Stream Deck plugin and the browser extension read neither: the Stream Deck keeps Clawd for every agent, a non-goal of the proposal.
+  - `AgentId` `agy`: `shared/agents.ts` registers `shared/agent-agy.ts`; `shared/mascots.ts` draws it; the kit writes it as the `@agent` mark (`write_state` with `TWB_AGENT=agy`) and the hub reads it through `agentById`.
+  - `AgentProvider.imageRefs`: implemented by `agent-claude.ts` and `agent-agy.ts`; read by `imageLinkProvider` (`web/src/refLinks.ts`) and by `imageLookup` (`server/src/agent-images.ts`). No `images` flag is left.
+  - `GET /api/agent-images` and `AgentImagesResult`: served in `server/src/index.ts`, called only by `TerminalView.tsx`. `rg "claude-image|ClaudeImage"` finds nothing in the code, the README, the docs or the other layers.
+  - `AgentList`'s `agent` (`AgentInfo.agent`): produced by `AgentMessenger.list`, served by `GET /api/agents`; read by `twb-agent.sh list`, which prints it when the hub sends it. `AgentRef.agent`, added by the fix of the message header, is written by `AgentMessenger.ref()` and read by `describe()` in `shared/agent-messages.ts`; stored messages without it read as Claude Code.
+  - `TWB_AGENT` and the `status` verb: set only by `agy-hook.sh` and `agy-statusline.sh`; read by `write_state`, `cmd_status`, `cmd_status_idle` (`tmux-window-title.sh`) and `statusline.sh`.
+- [x] 10.2 Commit the group with `/ka:commit` if it changed any file
+  - The audit changed no code; its note goes in with the next group's commit.
 
 ## 11. Run tests, typecheck and lint
 <!-- ka-step: 4 -->

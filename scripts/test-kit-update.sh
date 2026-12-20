@@ -37,6 +37,22 @@ cleanup() {
 }
 trap cleanup EXIT
 mkdir -p "$HOME" "$TMUX_TMPDIR" "$T/data"
+# El PATH sin ningún agy: la máquina de quien prueba puede tenerlo (en una carpeta con más
+# herramientas), y el kit solo toca ~/.gemini donde agy está. De esa carpeta se deja un
+# directorio de enlaces a todo lo demás.
+path_without() {  # herramienta
+    local d out="" n=0 f farm IFS=:
+    for d in $PATH; do
+        if [ -x "$d/$1" ]; then
+            n=$((n + 1)); farm="$T/pathfarm/$n"; mkdir -p "$farm"
+            for f in "$d"/*; do [ "${f##*/}" = "$1" ] || ln -sf "$f" "$farm/"; done
+            d="$farm"
+        fi
+        out="${out:+$out:}$d"
+    done
+    printf '%s' "$out"
+}
+PATH="$(path_without agy)"; export PATH
 git config --global user.name twb-test
 git config --global user.email twb-test@example.invalid
 git config --global advice.detachedHead false
@@ -214,6 +230,64 @@ expect "Reinstalar no cambia ~/.tmux.conf" "$([ "$before" = "$(cat "$HOME/.tmux.
 expect "El hook SessionStart que pide las rutas como enlaces está una sola vez" "$(jq '[.hooks.SessionStart[].hooks[].command | select(test("tmux-window-title\\.sh\" context$"))] | length' "$HOME/.claude/settings.json")" "^1\$"
 expect "…tampoco al reinstalar" "$(allow_rules)" '^\["Bash\(ls:\*\)"\]$'
 
+# ------------------------------------------------------------ agy (Antigravity CLI)
+# El kit solo toca los ficheros de agy donde agy está (en el PATH o con su carpeta
+# ~/.gemini/antigravity-cli), y deja lo que es del dueño: otras entradas de hooks.json y
+# otros ajustes de settings.json.
+GEMINI="$HOME/.gemini"
+AGY_HOOKS="$GEMINI/config/hooks.json"
+AGY_SETTINGS="$GEMINI/antigravity-cli/settings.json"
+install_kit() { TWB_NO_TMUX_RELOAD=1 "$KIT/host-kit/install.sh" "$@" >/dev/null 2>&1; }
+baks() { ls "$(dirname "$1")" | grep -c "^$(basename "$1").bak" || true; }
+expect "Sin agy en la máquina, el kit no crea nada de ~/.gemini" "[$(ls -d "$GEMINI" 2>/dev/null)]" '^\[\]$'
+mkdir -p "$T/agybin"
+printf '#!/bin/sh\nexit 0\n' > "$T/agybin/agy"
+chmod +x "$T/agybin/agy"
+mkdir -p "$GEMINI/otra"
+install_kit
+expect "…tampoco con un ~/.gemini suyo pero sin la carpeta de agy" "$(ls "$GEMINI")" '^otra$'
+rm -rf "$GEMINI"
+install_kit_agy() { env PATH="$T/agybin:$PATH" TWB_NO_TMUX_RELOAD=1 "$KIT/host-kit/install.sh" "$@" >/dev/null 2>&1; }
+install_kit_agy
+expect "Con agy en el PATH, hooks.json tiene la entrada tmux-web-bridge, con la ruta del clon" \
+    "$(jq -r '.["tmux-web-bridge"].Stop[0].command' "$AGY_HOOKS" 2>/dev/null)" '^"\$HOME/tmux-web-bridge/host-kit/agy-hook\.sh" Stop$'
+expect "…con los cinco eventos, los de herramienta con matcher" \
+    "$(jq -c '.["tmux-web-bridge"] | [keys, .PreToolUse[0].matcher, .PostToolUse[0].hooks[0].command]' "$AGY_HOOKS" 2>/dev/null)" \
+    '^\[\["PostToolUse","PreInvocation","PreToolUse","SessionStart","Stop"\],"\*","\\"\$HOME/tmux-web-bridge/host-kit/agy-hook\.sh\\" PostToolUse"\]$'
+expect "…y settings.json, la status line del clon" \
+    "$(jq -c .statusLine "$AGY_SETTINGS" 2>/dev/null)" '^\{"type":"command","command":"\\"\$HOME/tmux-web-bridge/host-kit/agy-statusline\.sh\\""\}$'
+expect "…sin copia de lo que no existía" "$(baks "$AGY_HOOKS") $(baks "$AGY_SETTINGS")" '^0 0$'
+# Lo del dueño, y una entrada del kit de otra versión (se sustituye entera).
+jq '.other = {Stop: [{type: "command", command: "/opt/otro/hook.sh"}]} | .["tmux-web-bridge"] = {Stop: []}' "$AGY_HOOKS" > "$T/h.tmp" && cat "$T/h.tmp" > "$AGY_HOOKS"
+jq '.altScreenMode = "always" | .trustedWorkspaces = ["/home/dev/shop"] | .statusLine = {type: "command", command: "/opt/otra/linea.sh"}' "$AGY_SETTINGS" > "$T/s.tmp" && cat "$T/s.tmp" > "$AGY_SETTINGS"
+install_kit_agy
+expect "Una entrada del kit de antes se sustituye entera, y la del dueño se queda" \
+    "$(jq -c '[keys, (.["tmux-web-bridge"] | keys), .other.Stop[0].command]' "$AGY_HOOKS")" \
+    '^\[\["other","tmux-web-bridge"\],\["PostToolUse","PreInvocation","PreToolUse","SessionStart","Stop"\],"/opt/otro/hook\.sh"\]$'
+expect "…los ajustes del dueño se quedan y la status line es la del kit" \
+    "$(jq -c '[.altScreenMode, .trustedWorkspaces, (.statusLine.command | test("agy-statusline"))]' "$AGY_SETTINGS")" '^\["always",\["/home/dev/shop"\],true\]$'
+expect "…con una copia de cada fichero antes de cambiarlo" "$(baks "$AGY_HOOKS") $(baks "$AGY_SETTINGS")" '^1 1$'
+expect "…con lo que había" "$(jq -c '(.["tmux-web-bridge"] | keys)' "$AGY_HOOKS".bak.*) $(jq -r .statusLine.command "$AGY_SETTINGS".bak.*)" '^\["Stop"\] /opt/otra/linea\.sh$'
+agy_before="$(cat "$AGY_HOOKS" "$AGY_SETTINGS")"
+install_kit_agy
+expect "Reinstalar no reescribe ni hooks.json ni settings.json, y no hace copias" \
+    "$([ "$agy_before" = "$(cat "$AGY_HOOKS" "$AGY_SETTINGS")" ] && echo igual) $(baks "$AGY_HOOKS") $(baks "$AGY_SETTINGS")" '^igual 1 1$'
+# Un settings.json que es un enlace (dotfiles) sigue siéndolo.
+mkdir -p "$T/dotfiles"
+mv "$AGY_SETTINGS" "$T/dotfiles/agy-settings.json"
+ln -s "$T/dotfiles/agy-settings.json" "$AGY_SETTINGS"
+jq 'del(.statusLine)' "$T/dotfiles/agy-settings.json" > "$T/s.tmp" && cat "$T/s.tmp" > "$T/dotfiles/agy-settings.json"
+install_kit
+expect "Con un settings.json enlazado, sigue siendo un enlace y el enlace lleva la status line" \
+    "$([ -L "$AGY_SETTINGS" ] && echo enlace) $(jq -r '.statusLine.command | test("agy-statusline")' "$T/dotfiles/agy-settings.json")" '^enlace true$'
+rm -f "$AGY_SETTINGS"
+mv "$T/dotfiles/agy-settings.json" "$AGY_SETTINGS"
+# Sin agy en el PATH pero con su carpeta, lo mantiene igual (el hook de git del clon corre sin su PATH).
+jq 'del(.["tmux-web-bridge"])' "$AGY_HOOKS" > "$T/h.tmp" && cat "$T/h.tmp" > "$AGY_HOOKS"
+install_kit
+expect "Con la carpeta de agy y sin agy en el PATH, también lo pone" \
+    "$(jq -c 'keys' "$AGY_HOOKS")" '^\["other","tmux-web-bridge"\]$'
+
 # ------------------------------------------------------------ extensión de twb
 expect "Sin activarla, no se descarga" "[$(ls "$EXT" 2>/dev/null)]" '^\[\]$'
 mkdir -p "$CHROME/Default" "$BRAVE/Default"
@@ -268,6 +342,9 @@ expect "…ni el clon" "[$(ls -d "$KIT" 2>/dev/null)]" '^\[\]$'
 expect "…ni el bloque de ~/.tmux.conf" "$(grep -c 'tmux-web-bridge' "$HOME/.tmux.conf" || true)" "^0\$"
 expect "…ni los hooks de Claude" "$(grep -c 'tmux-web-bridge' "$HOME/.claude/settings.json" || true)" "^0\$"
 expect "…y tus reglas de permisos se quedan como estaban" "$(jq -c '.permissions' "$HOME/.claude/settings.json")" '^\{"allow":\["Bash\(ls:\*\)"\]\}$'
+expect "…ni la entrada de agy, y la del dueño se queda" "$(jq -c . "$AGY_HOOKS")" '^\{"other":\{"Stop":\[\{"type":"command","command":"/opt/otro/hook\.sh"\}\]\}\}$'
+expect "…ni su status line, y los ajustes del dueño se quedan" "$(jq -c . "$AGY_SETTINGS")" '^\{"altScreenMode":"always","trustedWorkspaces":\["/home/dev/shop"\]\}$'
+expect "…con una copia de cada uno" "$(grep -c -E 'Quitada la (entrada|status line) del kit de .*(hooks|settings)\.json \(copia:' "$T/driver.log")" '^2$'
 expect "…ni el ayudante en los navegadores" "$(helper_in)" '^\[\]$'
 expect "…ni la configuración" "[$(ls -d "$HOME/.config/tmux-web-bridge" 2>/dev/null)]" '^\[\]$'
 expect "…ni el token de mensajes entre agentes" "[$(ls "$AGENT_TOKEN_FILE" 2>/dev/null)]" '^\[\]$'
@@ -284,6 +361,18 @@ expect "La línea suelta de un kit anterior se cambia por el bloque en su sitio"
 expect "…y cargado en su tmux" "$(tmux -L twbkit show -gqv @twb_kit_version)" "^$NEW\$"
 
 expect "…sin escribir ninguna regla de permisos" "$(allow_rules)" '^\["Bash\(ls:\*\)"\]$'
+expect "…y, donde agy tiene su carpeta, vuelve a poner su entrada y su status line" \
+    "$(jq -r '.["tmux-web-bridge"] | keys | length' "$AGY_HOOKS") $(jq -r '.statusLine.command | test("agy-statusline")' "$AGY_SETTINGS")" '^5 true$'
+
+echo "Quitar la máquina con un settings.json de agy compartido (un enlace)"
+mv "$AGY_SETTINGS" "$T/dotfiles/agy-settings.json"
+ln -s "$T/dotfiles/agy-settings.json" "$AGY_SETTINGS"
+: > "$T/driver.log"
+expect "Desinstalar" "$(run uninstall)" "^OK\$"
+expect "…deja el enlace como estaba y avisa de que lo deja" \
+    "$([ -L "$AGY_SETTINGS" ] && echo enlace) $(jq -r '.statusLine.command | test("agy-statusline")' "$T/dotfiles/agy-settings.json") $(grep -c "^LEFT $AGY_SETTINGS es compartido" "$T/driver.log")" '^enlace true 1$'
+expect "…pero sí quita la entrada de hooks.json, que no es un enlace" "$(jq -c keys "$AGY_HOOKS")" '^\["other"\]$'
+expect "…y, como esa status line aún llama al clon, el clon se queda" "[$(ls -d "$KIT" 2>/dev/null)] $(grep -c "se deja el clon, porque $AGY_SETTINGS aún lo usa" "$T/driver.log")" "^\[$KIT\] 1\$"
 
 echo
 if [ "$FAILS" = 0 ]; then echo "Todo bien."; else echo "$FAILS comprobaciones fallidas (KEEP=1 para conservar $T)."; exit 1; fi

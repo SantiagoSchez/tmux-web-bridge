@@ -1275,6 +1275,67 @@ agy_line "$(agy_status idle)"
 hook refresh </dev/null
 expect "…su estado se queda: el árbol del panel tiene un agy" "$(agent_options)|$(agy_state)" "^agy[|]$AGY_CONV[|]$AGY_CWD[|]idle\$"
 
+# Reanudar un agy: al recargar el panel, al cerrarlo y en el popup de cierre (agent_resume y
+# agent_of_command de lib.sh). Un agy falso que apunta en resumed.log su carpeta y sus
+# argumentos va delante en el PATH de la shell que lanza reload (la shell por defecto de tmux es
+# un envoltorio que lo pone: tmux no pasa a los paneles el PATH de su entorno); el agy en
+# marcha del panel es el enlace a sleep de antes.
+mkdir -p "$T/rec"
+printf '#!/bin/sh\nPATH=%q:"$PATH"; export PATH\nexec /bin/sh "$@"\n' "$T/rec" > "$T/rec/sh"
+chmod +x "$T/rec/sh"
+printf '#!/bin/sh\nprintf "%%s %%s\\n" "$PWD" "$*" >> %q\n' "$T/resumed.log" > "$T/rec/agy"
+chmod +x "$T/rec/agy"
+reload_agy() {
+    : > "$T/resumed.log"
+    tm set-option -g default-shell "$T/rec/sh"
+    env TMUX="$TMUX_VALUE" "$KIT_SCRIPT" reload "$PANE" "$@" </dev/null
+}
+saved_agy() {  # deja el estado de un agy con su conversación, como lo deja la status line
+    mkdir -p "$(dirname "$(state_file)")"
+    printf 'idle\tshop\t%s\n' "$AGY_CONV" > "$(state_file)"
+    printf 'agy\n' > "$(state_file).agent"
+}
+touch_agy_files() {
+    for f in .cwd .since .title .agysl .agytitle .agyask .lasttool; do : > "$(state_file)$f"; done
+}
+
+echo "Recargar un panel con la conversación de agy guardada"
+new_agy
+saved_agy
+touch_agy_files
+reload_agy
+expect "…la reanuda con agy --conversation, sin los modos de Claude" "$(resumed)" "^$HOME --conversation $AGY_CONV\$"
+left=""
+for f in "" .agent .cwd .since .title .agysl .agytitle .agyask .lasttool; do
+    [ -e "$(state_file)$f" ] && left="$left ${f:-state}"
+done
+expect "…y borra su estado y todos los ficheros del adaptador" "[$left]" '^\[\]$'
+
+echo "Recargar un panel con un agy que no guardó su conversación"
+new_agy
+reload_agy auto
+expect "…reanuda la más reciente de su carpeta con agy -c, sin el modo de Claude" "$(resumed)" "^$HOME -c\$"
+
+echo "Cerrar un panel con la conversación de agy guardada"
+new_agy
+saved_agy
+expect "…copia cómo reanudarla con agy --conversation" "$(close_pane)" "^cd ~ && agy --conversation $AGY_CONV\$"
+
+echo "Cerrar un panel con un agy que no guardó su conversación"
+new_agy
+expect "…lo reconoce por su proceso y copia agy -c" "$(close_pane)" '^cd ~ && agy -c$'
+
+echo "Cerrar una ventana con un Claude y un agy"
+new_agy
+tm split-window -d -t main:0 -c "$HOME" "$T/fake/claude 600"
+for _ in $(seq 50); do [ "$(tm list-panes -t main:0 -F '#{pane_current_command}' | sort | paste -sd ' ' -)" = "agy claude" ] && break; sleep 0.1; done
+popup="$(printf 'n' | env TMUX="$TMUX_VALUE" "$KIT_SCRIPT" close-popup window main:0 2>/dev/null)"
+expect "…el popup cuenta cada agente por su nombre" "$popup" 'Hay un Claude y un Antigravity abiertos:'
+expect "…y da el comando de cada uno" "$(printf '%s' "$popup" | grep -c -e 'claude --continue' -e 'agy -c' | tr -d ' ')" '^2$'
+tm kill-pane -t main:0.1
+popup="$(printf 'n' | env TMUX="$TMUX_VALUE" "$KIT_SCRIPT" close-popup window main:0 2>/dev/null)"
+expect "…con solo el agy, dice «un Antigravity abierto»" "$popup" 'Hay un Antigravity abierto:'
+
 echo "Un Claude Code corre bajo una shell, sin control de trabajos"
 new_server
 printf '{"session_id":"s1","cwd":"%s","source":"startup"}' "$CWD_A" | hook start prueba

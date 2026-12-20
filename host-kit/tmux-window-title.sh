@@ -741,8 +741,9 @@ cmd_rename() {
 
 # Relanza un panel (botón «Recargar ventana» del panel web): mata lo que corre en él y
 # arranca la shell por defecto en el mismo directorio, que vuelve a leer .zshrc. Si el
-# panel tenía un Claude, la shell nueva lo reanuda con su conversación (claude --resume,
-# como la restauración de tmux-resurrect) y, al salir de él, deja otra shell limpia.
+# panel tenía un agente (Claude Code o agy), la shell nueva lo reanuda con su conversación
+# (claude --resume, agy --conversation, como la restauración de tmux-resurrect) y, al salir
+# de él, deja otra shell limpia.
 # El modo, elegido en el diálogo: «auto» (--permission-mode auto) o «skip»
 # (--dangerously-skip-permissions); sin él, Claude arranca con su modo por defecto.
 cmd_reload() {
@@ -761,10 +762,14 @@ cmd_reload() {
 
     # Desde la carpeta en que arrancó la conversación (agent_resume). Un agente sin session_id
     # guardado: la conversación más reciente de ese directorio.
+    # El ejecutable y los modos de «auto» y «skip» son de Claude Code: los demás agentes
+    # arrancan con el suyo.
     if [ -n "${sid:-}" ] && [ "${state:-}" != "ssh" ]; then
-        line="$(agent_resume "${agent:-claude}" "$sid" "$dir" "$claude")"
+        agent="${agent:-claude}"
+        line="$(agent_resume "$agent" "$sid" "$dir" "$([ "$agent" = claude ] && printf '%s' "$claude")")"
     elif [ -n "$(agent_of_command "$cmd")" ]; then
-        line="$(agent_resume "$(agent_of_command "$cmd")" - "$dir" "$claude")"
+        agent="$(agent_of_command "$cmd")"
+        line="$(agent_resume "$agent" - "$dir" "$([ "$agent" = claude ] && printf '%s' "$claude")")"
     fi
     if [ -n "$line" ]; then
         dir="${line%%$'\t'*}"
@@ -884,13 +889,33 @@ cmd_close() {
         "$(printf '%q close-popup %q %q' "$SELF" "$kind" "$target")"
 }
 
+# Cuántos agentes de cada clase hay en la lista de claude_panes, con su nombre: «un Claude»,
+# «2 Claude y un Antigravity». Los de agentes que el kit no conoce no se cuentan.
+agents_count() {
+    local list="$1" agent name n out="" parts=() i
+    for agent in claude agy; do
+        n="$(printf '%s\n' "$list" | awk -F'\t' -v a="$agent" '$5 == a' | wc -l | tr -d ' ')"
+        [ "$n" -gt 0 ] || continue
+        case "$agent" in claude) name="Claude" ;; agy) name="Antigravity" ;; esac
+        [ "$n" = 1 ] && n="un"
+        parts+=("$n $name")
+    done
+    for i in "${!parts[@]}"; do
+        if [ "$i" = 0 ]; then out="${parts[$i]}"
+        elif [ "$i" = $((${#parts[@]} - 1)) ]; then out="$out y ${parts[$i]}"
+        else out="$out, ${parts[$i]}"
+        fi
+    done
+    printf '%s' "$out"
+}
+
 # Texto del popup (también da su tamaño).
 cmd_close_text() {
     local kind="$1" target="$2" list="$3" n pane state name sid agent win_idx pane_idx path multi=0
     n="$(printf '%s\n' "$list" | wc -l)"
     [ "$kind" = "window" ] && [ "$(tmux list-panes -t "$target" 2>/dev/null | wc -l)" -gt 1 ] && multi=1
     echo
-    if [ "$n" -gt 1 ]; then echo " Hay $n Claude abiertos:"; else echo " Hay un Claude abierto:"; fi
+    echo " Hay $(agents_count "$list") abierto$([ "$n" -gt 1 ] && printf 's'):"
     while IFS=$'\t' read -r pane state name sid agent win_idx pane_idx path; do
         echo
         case "$kind" in

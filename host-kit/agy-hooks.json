@@ -1,0 +1,23 @@
+{
+  "SessionStart": [
+    { "type": "command", "command": "\"@KIT@/agy-hook.sh\" SessionStart" }
+  ],
+  "PreInvocation": [
+    { "type": "command", "command": "\"@KIT@/agy-hook.sh\" PreInvocation" }
+  ],
+  "PreToolUse": [
+    {
+      "matcher": "*",
+      "hooks": [{ "type": "command", "command": "\"@KIT@/agy-hook.sh\" PreToolUse" }]
+    }
+  ],
+  "PostToolUse": [
+    {
+      "matcher": "*",
+      "hooks": [{ "type": "command", "command": "\"@KIT@/agy-hook.sh\" PostToolUse" }]
+    }
+  ],
+  "Stop": [
+    { "type": "command", "command": "\"@KIT@/agy-hook.sh\" Stop" }
+  ]
+}

@@ -12,9 +12,15 @@
 #                                       kit (hooks, atajos, ratón); el panel lo quita al desinstalar
 #   ~/.claude/settings.json             hooks y status line de Claude Code, que apuntan al clon
 #                                       (se fusionan, con copia)
+#   ~/.gemini/config/hooks.json         solo si agy (Antigravity CLI) está instalado: la entrada
+#                                       «tmux-web-bridge» con sus hooks, que apuntan al clon (las
+#                                       demás entradas se dejan; con copia)
+#   ~/.gemini/antigravity-cli/settings.json  solo con agy: su statusLine apunta al clon (los
+#                                       demás ajustes se dejan; con copia)
 #   ~/.config/tmux-web-bridge/notify.env  URL, id y token de esta máquina (no va al repo)
 #   hooks de git post-merge, post-rewrite y post-checkout del clon: tras cada pull o checkout
-#   vuelven a ejecutar este script (recarga el tmux.conf y fusiona los hooks de Claude si han cambiado)
+#   vuelven a ejecutar este script (recarga el tmux.conf y fusiona los hooks de Claude Code y de agy
+#   si han cambiado)
 #
 # El source-file usa ~ y -q: si ~/.tmux.conf vive en unos dotfiles compartidos entre máquinas
 # (Dropbox), vale en todas las que tengan el clon en el mismo sitio de su $HOME, y no da error
@@ -29,7 +35,7 @@
 #   --claude-dir DIR  configuración de Claude Code (por defecto $CLAUDE_CONFIG_DIR o ~/.claude);
 #                   se recuerda en ~/.config/tmux-web-bridge/claude-dir para los hooks de git
 #   --skip-tmux     no toca ~/.tmux.conf
-#   --skip-claude   no toca ~/.claude (hooks y status line)
+#   --skip-claude   no toca ~/.claude ni ~/.gemini (hooks y status line de los agentes)
 #   --browser-extension     descarga la extensión de twb de la release del kit en
 #                   ~/.local/share/tmux-web-bridge/browser-extension (para «Cargar descomprimida» en
 #                   Chrome) y la pone al día en cada actualización; se recuerda en
@@ -152,7 +158,7 @@ case "$KIT" in *[\"\$\`\\]*) die "La ruta del kit tiene caracteres que no admite
 case "$KIT" in "$HOME"/*) KIT_REF="\$HOME/${KIT#"$HOME"/}" ;; *) KIT_REF="$KIT" ;; esac
 
 # ------------------------------------------------------------ scripts
-chmod +x "$KIT/tmux-window-title.sh" "$KIT/tmux-spaces.sh" "$KIT/statusline.sh" "$KIT/twb-native-host.sh" "$KIT/twb-agent.sh"
+chmod +x "$KIT/tmux-window-title.sh" "$KIT/tmux-spaces.sh" "$KIT/statusline.sh" "$KIT/twb-native-host.sh" "$KIT/twb-agent.sh" "$KIT/agy-hook.sh" "$KIT/agy-statusline.sh"
 unlink_old "$HOME/.scripts/tmux-window-title.sh"
 unlink_old "$HOME/.scripts/tmux-spaces.sh"
 
@@ -262,6 +268,61 @@ if [ "$SKIP_CLAUDE" = 0 ]; then
         rm -f "$tmp"
         say "Hooks y status line de Claude Code en $SETTINGS (copia: $SETTINGS.bak.$STAMP)"
     fi
+fi
+
+# ------------------------------------------------------------ agy (Antigravity CLI)
+# Solo donde agy está: en el PATH o con su carpeta ~/.gemini/antigravity-cli (el PATH de un hook
+# de git o del panel puede no tenerlo). ~/.gemini es de agy y de las demás herramientas del dueño:
+# sin agy no se crea nada, y con él solo se toca la entrada «tmux-web-bridge» de
+# config/hooks.json y la statusLine de antigravity-cli/settings.json, con copia antes de cambiar
+# un fichero que ya existía y sin reescribirlo si no hay nada nuevo.
+GEMINI_DIR="$HOME/.gemini"
+AGY_HOOKS="$GEMINI_DIR/config/hooks.json"
+AGY_SETTINGS="$GEMINI_DIR/antigravity-cli/settings.json"
+AGY_ENTRY="tmux-web-bridge"
+
+# agy_put <fichero> <nuevo> <qué>: deja <nuevo> en <fichero> si su contenido (no su formato) es otro.
+agy_put() {
+    local file="$1" new="$2" what="$3" copy=""
+    if [ -f "$file" ] && [ "$(jq -S . "$new")" = "$(jq -S . "$file" 2>/dev/null)" ]; then
+        rm -f "$new"
+        same "$what de agy ya al día"
+        return 0
+    fi
+    if [ -f "$file" ]; then
+        cp "$file" "$file.bak.$STAMP"
+        copy=" (copia: $file.bak.$STAMP)"
+    fi
+    mkdir -p "$(dirname "$file")"
+    # cat y no mv: si es un enlace (dotfiles), sigue siéndolo.
+    cat "$new" > "$file"
+    rm -f "$new"
+    say "$what de agy en $file$copy"
+}
+
+# agy_edit <fichero> <qué> <opciones de jq...>: el fichero (o {} si no existe o está vacío) pasado
+# por el filtro de jq. Un fichero que no es JSON se deja: se avisa por la salida normal.
+agy_edit() {
+    local file="$1" what="$2" new src
+    shift 2
+    new="$(mktemp)"
+    src="$file"
+    [ -s "$file" ] || { src="$(mktemp)"; echo '{}' > "$src"; }
+    if jq "$@" "$src" > "$new" 2>/dev/null && [ -s "$new" ]; then
+        agy_put "$file" "$new" "$what"
+    else
+        rm -f "$new"
+        say "Aviso: $file no se pudo leer como JSON (o no es lo que agy espera): no se toca"
+    fi
+    [ "$src" = "$file" ] || rm -f "$src"
+}
+
+if [ "$SKIP_CLAUDE" = 0 ] && { command -v agy >/dev/null 2>&1 || [ -d "$GEMINI_DIR/antigravity-cli" ]; }; then
+    # La entrada se sustituye entera (los hooks de otra versión del kit se van con ella).
+    agy_edit "$AGY_HOOKS" "Hooks" --slurpfile kit "$KIT/agy-hooks.json" --arg kitref "$KIT_REF" --arg name "$AGY_ENTRY" '
+        .[$name] = ($kit[0] | walk(if type == "string" then gsub("@KIT@"; $kitref) else . end))'
+    agy_edit "$AGY_SETTINGS" "Status line" --arg statusline "\"$KIT_REF/agy-statusline.sh\"" '
+        .statusLine = { type: "command", command: $statusline }'
 fi
 
 # ------------------------------------------------------------ extensión de twb
