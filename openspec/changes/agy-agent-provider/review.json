@@ -4,7 +4,13 @@
   "budget": {
     "maxRounds": 3,
     "extensions": [],
-    "resets": []
+    "resets": [
+      {
+        "reason": "Owner's request during the human review: the side tree's window number moves into a small square at the row's top-left corner to give the mascot more room, and the busy pose carries a hammer like the other poses carry their mark",
+        "at": "2026-12-20T09:39:27.299Z",
+        "afterRound": 3
+      }
+    ]
   },
   "rounds": [
     {
@@ -198,22 +204,22 @@
       "followUp": null
     },
     {
+      "line": 129,
+      "category": "artifacts",
+      "reasoning": null,
+      "triage": null,
       "id": "R3-01",
       "severity": "NITPICK",
       "path": "openspec/changes/agy-agent-provider/specs/dictation/spec.md",
       "symbol": null,
-      "line": 129,
       "title": "Scenario still named «Not replaced outside Claude Code» though the requirement now covers any agent",
-      "reasoning": null,
       "origin": "introduced",
-      "category": "artifacts",
       "round": 3,
       "sha": "f5fd9bf877b60924b80fd7849279e91798f38e77",
       "state": "open",
       "fixedIn": null,
       "reopened": 0,
       "reason": null,
-      "triage": null,
       "route": null,
       "followUp": null
     }

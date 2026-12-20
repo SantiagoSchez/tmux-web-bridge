@@ -126,7 +126,7 @@ The capture of task 2.2 settled the matcher's details:
 
 **Context.** The Stream Deck key draws Clawd from rectangles; the panel needs the same Clawd, small, in more poses, and a second mascot.
 
-**Decision.** `shared/mascots.ts` holds, per agent and per state (question, attention, done, busy, idle), four frames, each a list of rectangles on a 16-column grid with its colours, plus the state's mark (`?`, `!`, `✓`, `z`, none for busy). Clawd's busy, attention and idle poses are the Stream Deck's working, calling and sleeping, rect for rect; `svg.ts` draws them from there, so the key's images and `svg.test.ts` do not change. Antigravity's mascot is the arch of `agy`'s launch logo in its colours (green, teal, blue, violet, orange), with two eyes in the arch: it floats up and down at work, settles with closed eyes and a «z» when idle, hops under a `!` when it calls, raises under a `?` when it asks, and bounces under a `✓` when done. The drawing is the owner's to approve in the human review.
+**Decision.** `shared/mascots.ts` holds, per agent and per state (question, attention, done, busy, idle), four frames, each a list of rectangles on a 16-column grid with its colours, plus the state's mark (`?`, `!`, `✓`, `z`, and a hammer for busy, which swings down and up over the four frames). Clawd's busy, attention and idle poses are the Stream Deck's working, calling and sleeping, rect for rect; `svg.ts` draws them from there and paints only the `z` mark, so the key's images and `svg.test.ts` do not change with the hammer. Antigravity's mascot is the arch of `agy`'s launch logo in its colours (green, teal, blue, violet, orange), with two eyes in the arch: it floats up and down at work beside its swinging hammer, settles with closed eyes and a «z» when idle, hops under a `!` when it calls, raises under a `?` when it asks, and bounces under a `✓` when done. The drawing is the owner's to approve in the human review.
 
 **Consequences.** `server/src/mascots.test.ts` checks every agent has five states of four frames, inside the grid, and that the five poses of one agent differ in shape (rectangles and mark), which the spec asks for without colour.
 
@@ -134,6 +134,14 @@ The capture of task 2.2 settled the matcher's details:
 
 **Decision.** `web/src/components/Mascot.tsx` renders one inline SVG with the four frames as groups; a CSS animation with `steps()` shows one at a time over one second, so no timer, no render and no request runs, and a hidden page stops painting it. Under `prefers-reduced-motion: reduce` only the first frame shows. The SVG has `role="img"` and an `aria-label` with the agent's and the state's names. It replaces the state emoji in every component that shows it as an element of its own: the tree's window, space and card icons, the rail, the tabs, the window header and its panes, the grid, the palette, the hover tip, «Pendientes», the task explorer and the assist list. A label built as text (`menus.ts`) keeps the emoji.
 
+
+### D13. The side tree's window rows give the number's room to the mascot
+
+**Context.** In the side tree a window row shows the window's number (`.win-index`) and a one-window space row the space's number (`.session-num`, a filled square) in a column of their own before the mascot, which therefore stays as small as the emoji it replaced. The owner asked for the number in a small square at the item's top-left corner, so the mascot can grow.
+
+**Decision.** In both rows (`WindowRow` and the one-window space row of `Tree.tsx`) the number becomes a small square badge placed absolutely in the button's top-left corner, over its padding, and leaves the flex row; the mascot's column takes that room and the mascot is drawn larger there (`.win-icon .mascot`). The badge keeps the number readable (monospace, the row's muted colour, the filled square of `.session-num`), stays out of the accessible name order only as a visual change (its text still precedes the mascot in the DOM), and the compact tree (`.tree.compact`) keeps the same layout at its smaller size. A row with no state shows the badge too. Other places (grid cards, rail, tabs) do not change.
+
+**Consequences.** The row's height does not grow; the mascot grows only within it. The number no longer lines up in a column, which the owner accepts in exchange for the mascot's room.
 ### D10. A window and a space carry the agent of their most urgent pane
 
 **Context.** The panel needs an agent for each window and space icon, and only panes have one.

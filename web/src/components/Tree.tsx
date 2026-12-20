@@ -428,7 +428,7 @@ function SoloSession({ host, session, window, drag }: { host: HostInfo; session:
         }}
       >
         <button class={`win ${current ? 'current' : ''} ${window.temp ? 'temp' : ''} ${window.state ? `state-${window.state}` : ''}`} onClick={() => openWindow(host.id, window.id)}>
-          <span class="session-num">{session.num ?? '·'}</span>
+          <span class="win-num">{session.num ?? '·'}</span>
           <span class="win-icon">
             {window.icon ? <StateIcon agent={window.agent} state={window.state} icon={window.icon} /> : <StateIcon agent={session.agent} state={spaceState(session)} icon={session.icon} />}
           </span>
@@ -523,7 +523,7 @@ function WindowRow({ host, session, window, index, last }: { host: HostInfo; ses
       }}
     >
       <button class={`win ${current ? 'current' : ''} ${window.temp ? 'temp' : ''} ${window.state ? `state-${window.state}` : ''}`} onClick={() => openWindow(host.id, window.id)}>
-        <span class="win-index">{window.index}</span>
+        <span class="win-num">{window.index}</span>
         <span class="win-icon">
           <StateIcon agent={window.agent} state={window.state} icon={window.icon} />
         </span>

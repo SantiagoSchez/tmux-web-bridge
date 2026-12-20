@@ -1313,14 +1313,31 @@ body.list-dragging * {
   border-radius: 0 3px 3px 0;
   background: var(--mauve);
 }
-.win-index {
-  font: 600 13px var(--mono);
-  color: var(--overlay0);
+/* The window's number (or the one-window space's), a small square in the button's top-left corner, out of
+   the row's line over its padding, so the mascot has the room a column of numbers took. */
+.win-num {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   min-width: 14px;
-  text-align: right;
+  height: 14px;
+  padding: 0 3px;
+  border-radius: 4px;
+  background: var(--surface0);
+  font: 600 10px/1 var(--mono);
+  color: var(--subtext1);
+  pointer-events: none;
 }
+.win.current .win-num {
+  background: var(--surface1);
+}
+/* Its left edge stands past the number's square, which would cover a mark rising at the mascot's left (Clawd's «!»). */
 .win-icon {
-  width: 22px;
+  width: 46px;
+  margin-left: 7px;
   font-size: 17px;
   text-align: center;
   flex-shrink: 0;
@@ -1496,6 +1513,16 @@ body.list-dragging * {
 .tree.compact .win.current::before {
   top: 6px;
   bottom: 6px;
+}
+/* The row is 30 px high inside its padding: a smaller mascot in a narrower column, the number higher in the corner. */
+.tree.compact .win-icon {
+  width: 36px;
+}
+.tree.compact .win-icon .mascot {
+  height: 1.7em;
+}
+.tree.compact .win-num {
+  top: 2px;
 }
 .tree.compact .card-body {
   flex-direction: row;
@@ -6376,7 +6403,7 @@ button.pads-origin:hover {
   vertical-align: top;
 }
 .win-icon .mascot {
-  height: 1.3em;
+  height: 2.2em;
   vertical-align: middle;
 }
 .rail-item .mascot {

@@ -5,7 +5,7 @@
 //
 // The grid is 16 columns wide (x from 0 to 16) and runs from row -6, above the head where a mark
 // rises, to row 8, under the feet. Row 0 is the top of Clawd's body at rest. A mark (`?`, `!`, `✓`,
-// `z`) may reach one column past the 16, as Clawd's z always did. A pose is drawn in the colours
+// `z`, a hammer) may reach one column past the 16, as Clawd's z always did. A pose is drawn in the colours
 // its rectangles carry, but its marks are drawn in the surface's own ink: they carry none.
 
 import { agentById, defaultAgent, type AgentId } from './agents.js';
@@ -16,7 +16,7 @@ export type MascotState = Exclude<PaneState, 'ssh'>;
 export const MASCOT_STATES: readonly MascotState[] = ['question', 'attention', 'done', 'busy', 'idle'];
 
 /** The glyph a state adds over its mascot, so that its poses are told apart without colour. */
-export type MascotMark = '?' | '!' | '✓' | 'z';
+export type MascotMark = '?' | '!' | '✓' | 'z' | 'hammer';
 
 export const MASCOT_FRAMES = 4;
 export const MASCOT_COLUMNS = 16;
@@ -63,6 +63,20 @@ const questionMark = (x: number, y: number): Rect[] => [rect(x, y, 3, 1), rect(x
 const exclamationMark = (x: number, y: number): Rect[] => [rect(x, y, 2, 3), rect(x, y + 4, 2, 1)];
 const checkMark = (x: number, y: number): Rect[] => [rect(x + 4, y, 1, 1), rect(x + 3, y + 1, 1, 1), rect(x, y + 2, 1, 1), rect(x + 2, y + 2, 1, 1), rect(x + 1, y + 3, 1, 1)];
 const sleepMark = (x: number, y: number): Rect[] => [rect(x, y, 4, 1), rect(x + 2, y + 1, 1, 1), rect(x + 1, y + 2, 1, 1), rect(x, y + 3, 4, 1)];
+/**
+ * A hammer in a box of 5 × 5 pixels whose top left corner is at (x, y), in one of the four frames of its swing:
+ * raised, swung to the side, struck down, and rising again on the slant.
+ */
+const hammerMark = (x: number, y: number, f: number): Rect[] =>
+  [
+    [rect(x + 1, y, 3, 2), rect(x + 2, y + 2, 1, 3)],
+    [rect(x, y + 1, 2, 3), rect(x + 2, y + 2, 3, 1)],
+    [rect(x + 1, y + 3, 3, 2), rect(x + 2, y, 1, 3)],
+    [rect(x, y + 1, 2, 2), rect(x + 2, y + 2, 1, 1), rect(x + 3, y + 3, 1, 1), rect(x + 4, y + 4, 1, 1)],
+  ][f]!;
+/** Where the hammer's box sits: right of the head, its rows -6 to -1 above the body, lower when it strikes. */
+const HAMMER_X = 12;
+const HAMMER_Y = [-6, -6, -5, -6] as const;
 
 // Clawd: an orange block body, two dark eyes, an arm on each side and four legs.
 
@@ -75,9 +89,9 @@ const clawdLegs = (y: number, h: number): Shape[] => LEGS.map((x) => clawd(x, y,
 
 const CLAWD: Mascot = {
   poses: {
-    // It bobs, and types: one arm up, then the other.
+    // It bobs, and types: one arm up, then the other, while a hammer swings over its head.
     busy: {
-      mark: null,
+      mark: 'hammer',
       eyes: 'open',
       frames: frames((f) => {
         const dy = f % 2;
@@ -85,7 +99,7 @@ const CLAWD: Mascot = {
         return {
           body: [clawd(2, dy, 12, 6), clawd(0, 2 + dy - (leftUp ? 1 : 0), 2, 2), clawd(14, 2 + dy - (leftUp ? 0 : 1), 2, 2), ...clawdLegs(6 + dy, 2 - dy)],
           eyes: [clawdEye(4, 2 + dy, 1, 2), clawdEye(11, 2 + dy, 1, 2)],
-          mark: [],
+          mark: hammerMark(HAMMER_X, HAMMER_Y[f]!, f),
         };
       }),
     },
@@ -200,14 +214,14 @@ const archEye = (column: number, row: number, dy: number, w: number, h: number):
 
 const ANTIGRAVITY: Mascot = {
   poses: {
-    // It floats up and down, looking around.
+    // It floats up and down, looking around, beside its swinging hammer.
     busy: {
-      mark: null,
+      mark: 'hammer',
       eyes: 'open',
       frames: frames((f) => {
         const dy = [0, -1, -2, -1][f]!;
         const look = [0, -1, 0, 1][f]!;
-        return { body: arch(dy), eyes: [archEye(4 + look, 2, dy, 1, 2), archEye(7 + look, 2, dy, 1, 2)], mark: [] };
+        return { body: arch(dy), eyes: [archEye(4 + look, 2, dy, 1, 2), archEye(7 + look, 2, dy, 1, 2)], mark: hammerMark(HAMMER_X, HAMMER_Y[f]!, f) };
       }),
     },
     // It hops, eyes wide, under a «!».

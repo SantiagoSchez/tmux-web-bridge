@@ -24,18 +24,34 @@ test('every mascot has a pose for each of the five states, of four frames each',
   }
 });
 
-test('the states ask with a ?, call with a !, finish with a check, sleep with a z and show no mark at work', () => {
+test('the states ask with a ?, call with a !, finish with a check, sleep with a z and work with a hammer', () => {
   const marks = Object.fromEntries(MASCOT_STATES.map((s) => [s, agents.map((a) => mascotPose(a, s).mark)]));
   assert.deepEqual(marks, {
     question: ['?', '?'],
     attention: ['!', '!'],
     done: ['✓', '✓'],
-    busy: [null, null],
+    busy: ['hammer', 'hammer'],
     idle: ['z', 'z'],
   });
   for (const agent of agents)
     for (const [state, pose] of poses(agent))
       for (const f of pose.frames) assert.equal(f.mark.length > 0, pose.mark !== null, `${agent} ${state}: a mark is drawn exactly when the state has one`);
+});
+
+/** The grid cells a mark's rectangles fill. */
+const markCells = (f: MascotFrame): Set<string> => new Set(f.mark.flatMap(({ x, y, w, h }) => Array.from({ length: w * h }, (_, i) => `${x + (i % w)},${y + Math.floor(i / w)}`)));
+
+test('a busy mascot swings a hammer of a handle and a head, which moves in each of the four frames and clears the body', () => {
+  for (const agent of agents) {
+    const busy = mascotPose(agent, 'busy');
+    assert.equal(busy.mark, 'hammer', agent);
+    assert.equal(new Set(busy.frames.map((f) => [...markCells(f)].sort().join(';'))).size, MASCOT_FRAMES, `${agent}: the hammer is the same in two frames`);
+    for (const [i, f] of busy.frames.entries()) {
+      assert.ok(f.mark.length >= 2, `${agent} frame ${i}: a handle and a head`);
+      const body = new Set(f.body.flatMap(({ x, y, w, h }) => Array.from({ length: w * h }, (_, k) => `${x + (k % w)},${y + Math.floor(k / w)}`)));
+      for (const cell of markCells(f)) assert.ok(!body.has(cell), `${agent} frame ${i}: the hammer covers the body at ${cell}`);
+    }
+  }
 });
 
 test('every rectangle is inside the 16-column grid and the rows the key has room for', () => {

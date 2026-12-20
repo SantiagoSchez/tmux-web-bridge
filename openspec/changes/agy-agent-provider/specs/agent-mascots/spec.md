@@ -44,13 +44,35 @@ A window SHALL show the mascot of the agent of its most urgent pane, in that pan
 
 ### Requirement: Each state's pose is told apart without colour
 
-Each agent's mascot SHALL have a pose for each of the five states, and the five poses of one agent SHALL differ in their shape, not only in their colours: asking with a question mark, calling with an exclamation mark, done with a check mark, at work, and asleep with a «z».
+Each agent's mascot SHALL have a pose for each of the five states, and the five poses of one agent SHALL differ in their shape, not only in their colours: asking with a question mark, calling with an exclamation mark, done with a check mark, at work with a hammer, and asleep with a «z».
 
 #### Scenario: A question and an attention side by side
 
 - **GIVEN** two `agy` panes, one in state question and one in state attention
 - **WHEN** the panel shows both with its colours removed, as a grey-scale capture
 - **THEN** the two mascots still differ: one carries a question mark and the other an exclamation mark
+
+#### Scenario: A busy mascot carries a hammer
+
+- **GIVEN** a Claude Code pane in state busy and an `agy` pane in state busy
+- **WHEN** the panel shows both
+- **THEN** each mascot carries a hammer that swings as it works, as an idle one carries a «z» and a done one a check mark
+
+### Requirement: The side tree's window rows put the number in a corner
+
+In the side tree, a window's row and a one-window space's row SHALL show their number in a small square at the item's top-left corner, out of the row's line, and SHALL give its room to the mascot, drawn larger than the text around it, without making the row taller.
+
+#### Scenario: A window row of a busy Claude Code
+
+- **GIVEN** space «shop» with windows 1 and 2, and window 2 runs Claude Code in state busy
+- **WHEN** the owner looks at the side tree
+- **THEN** window 2's row shows «2» in a small square at its top-left corner, and Claude Code's mascot, larger than before, where the number was
+
+#### Scenario: A one-window space
+
+- **GIVEN** space 3 «api» with a single window whose `agy` is idle
+- **WHEN** the owner looks at the side tree
+- **THEN** the space's row shows «3» in a small square at its top-left corner, and Antigravity's mascot asleep beside the name
 
 ### Requirement: The mascot moves on screen and stays still when motion is reduced
 
