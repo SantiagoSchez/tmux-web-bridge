@@ -64,13 +64,19 @@ With the recording mode «Tocar y volver a tocar», a tap on the 🎤 button or 
 
 ### Requirement: The dictation is sent when it ends
 
-Ajustes › Dictado SHALL have a setting «Enviar al terminar», kept by the hub and off until the owner turns it on. When it is on, the dictation ends without being discarded, something was understood and, at that moment, the pane runs Claude Code, is not in tmux's copy mode, and the kit marks it waiting (🤖) or finished (✅), the hub SHALL press Enter right after the dictation's last text (the cleaned text, or the last phrase typed). Otherwise no Enter SHALL be pressed, and each phrase SHALL stay followed by a space.
+Ajustes › Dictado SHALL have a setting «Enviar al terminar», kept by the hub and off by default. When it is on, the dictation ends without being discarded, something was understood and, at that moment, the pane runs an agent (Claude Code or Antigravity) that the kit marks waiting (🤖) or finished (✅), out of tmux's copy mode, the hub SHALL press Enter right after the dictation's last text (cleaned, or the last phrase). Otherwise no Enter SHALL be pressed; each phrase stays followed by a space.
 
 #### Scenario: Sent with Enter
 
 - **GIVEN** «Enviar al terminar» on and a pane where Claude Code is waiting (🤖) or finished (✅)
 - **WHEN** the owner dictates «revisa los tests» and the dictation ends
 - **THEN** «revisa los tests» is typed into the pane and submitted, as if the owner had pressed Enter
+
+#### Scenario: Sent to Antigravity waiting
+
+- **GIVEN** «Enviar al terminar» on and a pane where Antigravity is waiting (🤖) or finished (✅)
+- **WHEN** the owner dictates «revisa los tests» and the dictation ends
+- **THEN** «revisa los tests» is typed into Antigravity's input box and submitted
 
 #### Scenario: Not sent while Claude Code works
 
@@ -166,7 +172,7 @@ While a dictation records, the hub SHALL type each phrase into the pane as soon 
 
 ### Requirement: The cleanup replaces the typed text at the end
 
-With «Limpieza» on and at least four words dictated, when the dictation ends the hub SHALL clean the whole transcript with the cleanup model. If it succeeds and the pane, read right then, runs Claude Code, is not in tmux's copy mode, does not ask a permission (💬) or a question (🙋), the hub SHALL empty Claude Code's input box before the cursor and type the cleaned text there. It SHALL do so without interrupting Claude Code.
+With «Limpieza» on and at least four words dictated, when the dictation ends the hub SHALL clean the whole transcript with the cleanup model. If it succeeds and the pane, read right then, runs an agent (Claude Code or Antigravity), is not in tmux's copy mode, does not ask a permission (💬) or a question (🙋), the hub SHALL empty that agent's input box before the cursor, with the agent's own keys, and type the cleaned text there. It SHALL do so without interrupting the agent.
 
 #### Scenario: Cleaned on Claude Code waiting
 
@@ -180,21 +186,27 @@ With «Limpieza» on and at least four words dictated, when the dictation ends t
 - **WHEN** a dictation of five words ends and the cleanup succeeds
 - **THEN** the input box holds only the cleaned text, and Claude Code goes on working
 
+#### Scenario: Cleaned on Antigravity waiting
+
+- **GIVEN** «Limpieza» on and a pane where Antigravity is waiting (🤖) with an empty input box
+- **WHEN** the owner dictates five words and the dictation ends, and the cleanup succeeds
+- **THEN** the phrases typed while talking are replaced in Antigravity's box by the cleaned text
+
 #### Scenario: What was typed before the dictation goes too
 
 - **GIVEN** «Limpieza» on and Claude Code waiting with «hola» already typed in its input box
 - **WHEN** the owner dictates five words and the dictation ends
 - **THEN** the box holds only the cleaned text
 
-#### Scenario: Not replaced outside Claude Code
+#### Scenario: Not replaced outside a ready agent
 
 - **GIVEN** «Limpieza» on and a pane running a shell
 - **WHEN** the owner dictates five words and the dictation ends
-- **THEN** the phrases stay as they were typed, and the panel says the text was left as heard because the pane is not Claude Code ready for it
+- **THEN** the phrases stay as they were typed, and the panel says the text was left as heard because the pane is not an agent ready for it
 
 #### Scenario: Not replaced in a permission, a question or copy mode
 
-- **GIVEN** «Limpieza» on and a pane where Claude Code asks a permission (💬) or a question (🙋), or is in tmux's copy mode, when the dictation ends
+- **GIVEN** «Limpieza» on and a pane where the agent asks a permission (💬) or a question (🙋), or is in tmux's copy mode, when the dictation ends
 - **WHEN** the cleanup succeeds
 - **THEN** no key is sent to empty the box, the phrases stay as they were typed, and the panel says so
 
@@ -218,7 +230,7 @@ With «Limpieza» on and at least four words dictated, when the dictation ends t
 
 ### Requirement: An input box with an attachment is not emptied
 
-Before emptying Claude Code's input box, the hub SHALL read it from the screen. When it holds an attachment (an image or a long paste, which Claude Code shows as `[Image #n]` or `[Pasted text #n …]`), the hub SHALL leave the box and the phrases as they are and the panel SHALL say why.
+Before emptying an agent's input box, the hub SHALL read it from the screen. When it holds an attachment (an image or a long paste, which Claude Code shows as `[Image #n]` or `[Pasted text #n …]` in its box, and Antigravity as a line `📎 … media attached` right above its box), the hub SHALL leave the box and the phrases as they are and the panel SHALL say why.
 
 #### Scenario: Not replaced when the box holds an attachment
 
@@ -229,6 +241,18 @@ Before emptying Claude Code's input box, the hub SHALL read it from the screen. 
 #### Scenario: An attachment earlier in the conversation does not count
 
 - **GIVEN** «Limpieza» on and Claude Code waiting with an empty input box, and `[Image #1]` in an earlier message shown above it
+- **WHEN** the owner dictates five words, the dictation ends and the cleanup succeeds
+- **THEN** the box holds only the cleaned text
+
+#### Scenario: An Antigravity box with a pending image
+
+- **GIVEN** «Limpieza» on and `agy` waiting with `▸ 📎 1 media attached (file, 75 B, image/png)` right above its input box
+- **WHEN** the owner dictates five words, the dictation ends and the cleanup succeeds
+- **THEN** no key is sent to empty the box, the attachment and the phrases stay as they were, and the panel says why
+
+#### Scenario: An image sent earlier in an Antigravity conversation
+
+- **GIVEN** «Limpieza» on and `agy` waiting with an empty input box, and `▸ 📎 1 image(s) (75 B)` in an earlier message shown above it
 - **WHEN** the owner dictates five words, the dictation ends and the cleanup succeeds
 - **THEN** the box holds only the cleaned text
 

@@ -126,7 +126,7 @@ With «Limpieza» on and at least four words dictated, when the dictation ends t
 - **WHEN** the owner dictates five words and the dictation ends
 - **THEN** the box holds only the cleaned text
 
-#### Scenario: Not replaced outside Claude Code
+#### Scenario: Not replaced outside a ready agent
 
 - **GIVEN** «Limpieza» on and a pane running a shell
 - **WHEN** the owner dictates five words and the dictation ends

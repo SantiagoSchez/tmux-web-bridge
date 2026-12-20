@@ -375,7 +375,8 @@
   - at 54a39c6: deployed on the owner's yes after the fourth review (run 50634588233, success).
   - at 4ac02d6: deployed on the owner's yes after the fix of the fifth review (run 50642036496, success).
   - at fa50a51: deployed on the owner's yes after the fixes of the sixth and seventh reviews and of round 18 (run 50648510308, success).
-- [ ] 37.2 Ask the owner with `AskUserQuestion` who reviews the pull request, naming any before-human-review action that failed, and record the answer here; the drawing of Antigravity's mascot is shown for approval in the same question
+  - at 45e2214: deployed on the owner's yes after the fixes of the eighth review and of round 20 (run 50663678007, success; run 50661539191 stayed queued on GitHub with no job and was cancelled).
+- [x] 37.2 Ask the owner with `AskUserQuestion` who reviews the pull request, naming any before-human-review action that failed, and record the answer here; the drawing of Antigravity's mascot is shown for approval in the same question
   - Asked at f5fd9bf: the owner reviews it (trying the branch on the hub); waiting for the approval.
   - For the owner's trial: watch an `agy` pane in the panel while `agy` runs a long command (a `sleep 30` it is allowed to run): it must stay busy, and it must clear within a few seconds after `/quit`, with no other action on the pane. The kit's watcher clears the mark when `agy` leaves the pane's process tree and the hub trusts the mark, and the real check of 5.6 did not record the pane's command during a tool call.
   - The owner, reviewing on the hub, asked for a change of scope: the side tree's window number in a small square at the item's top-left corner, so the mascot can be larger, and a hammer on the busy pose like the other poses' marks. `ka review-rounds reset` started a new budget; group 13 implements it, and steps 4, 6 (review rounds), 7 and 9 run again.
@@ -387,12 +388,14 @@
   - Asked again at 54a39c6, after the fourth review's scope change (variant C): the owner reviews it on the hub; waiting for the approval.
   - Asked again at 4ac02d6, after the fix of the fifth review (the particles' loop): the owner reviews it on the hub; waiting for the approval.
   - Asked again at fa50a51, after the fixes of the sixth and seventh reviews (fewer «z», sparks at the blow) and of round 18: the owner reviews it on the hub; waiting for the approval.
+  - After the owner's approval at c494e0c, the archive was undone before it was committed: the owner saw one «z» where two belong (groups 30 and 31).
+  - Asked again at 45e2214, deployed on the hub: the owner takes it as good without a further manual review.
 
 ## 38. features-check before the archive
 <!-- ka-step: 10 -->
 
-- [ ] 38.1 Run `ka features-check --strict` as the last task before `/opsx:archive`, and verify it exits 0
-- [ ] 38.2 After `openspec archive`, rewrite the Purposes of `openspec/specs/agent-providers/spec.md` and `openspec/specs/agent-messaging/spec.md`, which still says Claude Code is the only agent, and of `openspec/specs/stream-deck-plugin/spec.md` and `openspec/specs/status-api/spec.md`, which speak of Claude panes, rename the scenario «Not replaced outside Claude Code» of `openspec/specs/dictation/spec.md` to «Not replaced outside a ready agent» (OpenSpec refuses the rename inside a MODIFIED requirement; review finding R3-01), and tick this task in the archived `tasks.md` before `ka pr-check --archived`
+- [x] 38.1 Run `ka features-check --strict` as the last task before `/opsx:archive`, and verify it exits 0
+- [x] 38.2 After `openspec archive`, rewrite the Purposes of `openspec/specs/agent-providers/spec.md` and `openspec/specs/agent-messaging/spec.md`, which still says Claude Code is the only agent, and of `openspec/specs/stream-deck-plugin/spec.md` and `openspec/specs/status-api/spec.md`, which speak of Claude panes, rename the scenario «Not replaced outside Claude Code» of `openspec/specs/dictation/spec.md` to «Not replaced outside a ready agent» (OpenSpec refuses the rename inside a MODIFIED requirement; review finding R3-01), and tick this task in the archived `tasks.md` before `ka pr-check --archived`
 
 ## Workflow follow-up
 

@@ -342,6 +342,22 @@
         "question": 0,
         "nitpick": 0
       }
+    },
+    {
+      "n": 21,
+      "budgetRound": null,
+      "mode": "incremental",
+      "sha": "45e2214a5f139dd6d465a078c5ca1b49e8700a86",
+      "counted": false,
+      "source": "human",
+      "at": "2026-12-20T16:32:34.935Z",
+      "counts": {
+        "critical": 0,
+        "required": 0,
+        "suggestion": 0,
+        "question": 0,
+        "nitpick": 0
+      }
     }
   ],
   "findings": [
@@ -1176,22 +1192,22 @@
       "followUp": null
     },
     {
+      "line": 678,
+      "category": "ux",
+      "reasoning": null,
+      "triage": null,
       "id": "R20-01",
       "severity": "REQUIRED",
       "path": "shared/mascots.ts",
       "symbol": "particlePath",
-      "line": 678,
       "title": "On the Stream Deck key the two idle «z» touch (frames 0 and 2) and merge into one eight-row glyph: svg.ts paints them unscaled at 4 × 4 and the new path keeps them only about four rows apart",
-      "reasoning": null,
       "origin": "introduced",
-      "category": "ux",
       "round": 20,
       "sha": "849f3f9480f54f7b65425b2b51edf583e6d5d59f",
-      "state": "open",
-      "fixedIn": null,
+      "state": "fixed",
+      "fixedIn": 21,
       "reopened": 0,
       "reason": null,
-      "triage": null,
       "route": null,
       "followUp": null
     }
