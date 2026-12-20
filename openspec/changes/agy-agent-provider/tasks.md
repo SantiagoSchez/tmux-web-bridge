@@ -149,8 +149,9 @@
 
 - [x] 15.1 Run `/opsx:verify` and fix what it reports through the artifacts
   - Found no missing implementation; 4 warnings and 5 suggestions, handled in group 11 (code), the `agent-messaging` delta (two MODIFIED requirements), `design.md`'s risks, a note under 9.4, a wider 18.2 and a check for the owner's trial under 17.2. Tests, typechecks and `ka pr-check --before-review` rerun after group 11: all pass.
-- [ ] 15.2 Run `/ka:adversarial-review agy-agent-provider`: it applies because the change has a spec delta. Record its round with `ka review-rounds record <file> --source pre-pr`, triage its suggestions, ask its questions, and fix its blockers through the artifacts
+- [x] 15.2 Run `/ka:adversarial-review agy-agent-provider`: it applies because the change has a spec delta. Record its round with `ka review-rounds record <file> --source pre-pr`, triage its suggestions, ask its questions, and fix its blockers through the artifacts
   - Round recorded with `--source pre-pr`: 2 REQUIRED (R1-01, R1-02), 1 QUESTION (R1-03), 2 nitpicks, no suggestions to triage. R1-03 asked: the owner chose that agy's mark behave like Claude's (the kit publishes when agy exits, the hub trusts the mark), so it was escalated; D3 rewritten, three scenarios added to the `agent-providers` delta, fixed in group 12 with R1-04 (D6) and R1-05.
+  - Re-verified after group 12 (`25506e3`): the three new scenarios have their cases (`test-window-title.sh`, `test-spaces.sh`, `host.test.ts`), D3 and D6 match the code; no finding.
 - [ ] 15.3 Open the pull request with `/ka:commit --pr`
 - [ ] 15.4 Run `/ka:review-pr` in rounds as the bounded review loop says; tick this task only once `ka review-rounds gate` passes and the suggestions routed to `follow-up` have been offered
 
