@@ -6,6 +6,7 @@ import { after, before, test } from 'node:test';
 import type { Config, HostConfig } from './config.js';
 import { TmuxExec } from './exec.js';
 import { HostMonitor } from './host.js';
+import { capture } from './fixtures/screen.js';
 import { finishDictation, pasteIntoPane } from './paste.js';
 
 /** The tmux of this machine, if it has one: without it, these tests are skipped. */
@@ -25,6 +26,8 @@ let exec: TmuxExec;
 let host: HostMonitor;
 /** A copy of cat named like a Claude Code version: the hub takes a pane running it for Claude Code. */
 let fakeClaude: string;
+/** A copy of cat named `agy`: tmux reports it as the command of its pane, and the hub takes the pane for Antigravity. */
+let fakeAgy: string;
 /** The same machine through a tmux that refuses list-panes (the hub's poll) once `pollFails` exists. */
 let flakyHost: HostMonitor;
 let pollFails: string;
@@ -44,7 +47,10 @@ before(() => {
   flakyHost = new HostMonitor({ ...machine, tmux: flaky }, { pollIntervalMs: 60_000 } as Config);
   flakyHost.stop();
   fakeClaude = join(dir, '2.1.999');
-  copyFileSync(execFileSync('/bin/sh', ['-c', 'command -v cat'], { encoding: 'utf8' }).trim(), fakeClaude);
+  const cat = execFileSync('/bin/sh', ['-c', 'command -v cat'], { encoding: 'utf8' }).trim();
+  copyFileSync(cat, fakeClaude);
+  fakeAgy = join(dir, 'agy');
+  copyFileSync(cat, fakeAgy);
 });
 
 after(async () => {
@@ -220,4 +226,48 @@ test('a dictation left as heard gets no Enter with «Enviar al terminar» off', 
   await new Promise((r) => setTimeout(r, 300));
   await finishLine(pane);
   assert.equal(await got(), 'revisa los tests X\n');
+});
+
+/**
+ * A pane the hub takes for Antigravity (the fake `agy`) that first draws one of the captured screens
+ * (fixtures/agy) and then writes every line it gets to a file, as claudePane does.
+ */
+async function agyPane(name: string, screenName: string): Promise<{ pane: string; got: () => Promise<string> }> {
+  const out = join(dir, `${name}.txt`);
+  const drawn = join(dir, `${name}.ansi`);
+  writeFileSync(drawn, capture(screenName, 'agy'));
+  const pane = (await exec.run(['new-session', '-d', '-P', '-F', '#{pane_id}', '-s', name, '-x', '160', '-y', '10', `cat '${drawn}'; exec '${fakeAgy}' > '${out}'`])).trim();
+  const got = async () => {
+    for (let i = 0; i < 40; i++) {
+      const text = existsSync(out) ? readFileSync(out, 'utf8') : '';
+      if (text) return text;
+      await new Promise((r) => setTimeout(r, 50));
+    }
+    return '';
+  };
+  return { pane, got };
+}
+
+test('a cleaned dictation to Antigravity with an empty box replaces the typed phrases and is sent with Enter', { skip: !realTmux && 'no tmux here' }, async () => {
+  const { pane, got } = await agyPane('agy-limpio', 'empty');
+  await mark(pane, '🤖');
+  const typed = await talk(pane, ...SAID);
+  assert.deepEqual(await finishDictation(host, pane, { typed, clean: CLEAN, send: true }), { replaced: true, submitted: true });
+  assert.equal(await got(), `${CLEAN}\n`);
+});
+
+test('a cleaned dictation leaves the phrases as typed when the box of Antigravity holds a pending attachment, and says so', { skip: !realTmux && 'no tmux here' }, async () => {
+  const { pane, got } = await agyPane('agy-adjunto', 'attached');
+  await mark(pane, '🤖');
+  const typed = await talk(pane, ...SAID);
+  assert.deepEqual(await finishDictation(host, pane, { typed, clean: CLEAN, send: true }), { replaced: false, submitted: true, attachment: true });
+  assert.equal(await got(), `${typed}\n`);
+});
+
+test('an image sent earlier in an Antigravity conversation does not keep a cleaned dictation from replacing the phrases', { skip: !realTmux && 'no tmux here' }, async () => {
+  const { pane, got } = await agyPane('agy-historial', 'done');
+  await mark(pane, '🤖');
+  const typed = await talk(pane, ...SAID);
+  assert.deepEqual(await finishDictation(host, pane, { typed, clean: CLEAN, send: true }), { replaced: true, submitted: true });
+  assert.equal(await got(), `${CLEAN}\n`);
 });

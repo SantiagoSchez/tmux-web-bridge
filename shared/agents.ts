@@ -1,14 +1,15 @@
 // The coding agents the panel knows, each described once by a provider: how its process shows in
 // tmux, what is typed to launch and resume it, how its screen is read and which of the panel's
 // extras it takes. Whatever depends on the agent of a pane asks its provider, found here, instead
-// of naming the agent. Claude Code is the only one so far. Plain functions: imported by web and server.
+// of naming the agent. Claude Code and Antigravity so far. Plain functions: imported by web and server.
 
+import { agy } from './agent-agy.js';
 import { claude } from './agent-claude.js';
 import type { ChoicePrompt } from './choices.js';
 import type { PaneInfo } from './types.js';
 
 /** The agents the panel knows, by the id the hub and the kit name them with. */
-export type AgentId = 'claude';
+export type AgentId = 'claude' | 'agy';
 
 /** Where an agent's input box is on a pane's screen, relative to the pane. */
 export interface InputBox {
@@ -29,6 +30,17 @@ export interface LaunchOptions {
   prompt?: string;
   /** A folder to start in (a worktree the hub prepared): typed as `cd <folder> &&` first. */
   cd?: string;
+}
+
+/** What finds the images a reference stands for: Claude Code's `[Image #N]` is image `n`, Antigravity's `📎 2 image(s) (4 KB)` is `count` images of that total `size`, as it writes it. */
+export type ImageQuery = { n: number } | { count: number; size: string };
+
+/** A range of a terminal line that stands for images the agent holds, and the query that finds them. */
+export interface ImageRef {
+  /** Indices in the line: [start, end). */
+  start: number;
+  end: number;
+  query: ImageQuery;
 }
 
 /** One agent, as the hub, the panel and the kit's tables see it. */
@@ -60,13 +72,14 @@ export interface AgentProvider {
   parseChoices(screen: string): ChoicePrompt | null;
   /** It takes files dropped or uploaded into its pane (the 📎). */
   attach: boolean;
-  /** It shows pasted images as `[Image #N]`, which the panel opens. */
-  images: boolean;
+  /** The ranges of a terminal line that stand for images it holds (the panel opens them), each with the query that finds them: none for a line that shows none. */
+  imageRefs(line: string): ImageRef[];
   /** It takes the messages of other agents through the hub. */
   messages: boolean;
 }
 
-const AGENTS: readonly AgentProvider[] = [claude];
+/** Every agent the panel knows, Claude Code first. */
+export const AGENTS: readonly AgentProvider[] = [claude, agy];
 
 /** The agent launched when a machine's command starts none. */
 export const defaultAgent: AgentProvider = claude;

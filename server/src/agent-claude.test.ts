@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { boxHoldsAttachment, boxIsEmpty, clearKeys, findInputBox } from '../../shared/agent-claude.js';
+import { boxHoldsAttachment, boxIsEmpty, claude, clearKeys, findInputBox } from '../../shared/agent-claude.js';
 import { screen } from './fixtures/screen.js';
 
 const RULE = /^─{10,}$/;
@@ -147,4 +147,22 @@ test('without a box on the screen, an attachment anywhere on it counts', () => {
   assert.equal(boxHoldsAttachment('[Image #1] eh pues revisa los tests '), true);
   assert.equal(boxHoldsAttachment(['[Pasted text #2 +5 lines]', RULE_LINE, '❯ hola'].join('\n')), true);
   assert.equal(boxHoldsAttachment('eh pues revisa los tests '), false);
+});
+
+/** What a line's image references cover, and the query that finds each. */
+const refs = (line: string) => claude.imageRefs(line).map((r) => [line.slice(r.start, r.end), r.query]);
+
+test('Claude Code writes pasted images as [Image #N]: each is a reference to image N, covering its brackets', () => {
+  assert.deepEqual(refs('mira esto [Image #1] y [Image #12]'), [
+    ['[Image #1]', { n: 1 }],
+    ['[Image #12]', { n: 12 }],
+  ]);
+});
+
+test('what only looks like an image placeholder is none', () => {
+  for (const line of ['Image #1', '[image #1]', '[Image #]', '[Image #1', 'PR #12', '[Pasted text #1 +30 lines]']) assert.deepEqual(refs(line), [], line);
+});
+
+test("a line with agy's sent-image text is no image of Claude Code", () => {
+  assert.deepEqual(refs('  ▸ 📎 2 image(s) (4 KB)  (ctrl+o to expand)'), []);
 });

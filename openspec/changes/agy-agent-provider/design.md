@@ -1,0 +1,162 @@
+# Design: agy as the second agent provider, and each agent's mascot in the panel
+
+## Context
+
+Phase 1 (PR #212) put every agent-dependent decision of the hub and the panel behind `AgentProvider` (`shared/agents.ts`), with Claude Code as its only implementation (`shared/agent-claude.ts`). The host kit already writes the agent as the state file's fourth column (`<pane>.agent`), names `@agent` on the pane, keeps `<agent>-panes.tsv` for tmux-resurrect and resumes through `agent_resume` of `host-kit/lib.sh`. All of that only ever sees `claude`.
+
+`agy` 1.6.1 was probed in an isolated tmux (findings in Issue #117's refinement). What shapes this design:
+
+- Its hooks (`~/.gemini/config/hooks.json`) carry camelCase JSON: `hookEventName`, `conversationId`, `cwd`, `transcriptPath`, `lastUserInput`, `toolCall {name, args}` on tool events, `fullyIdle` and `continuationActive` on `Stop`. `SessionStart` arrives only with the first message of a new conversation, never on a resume. No hook runs when `agy` exits or when Esc interrupts a turn.
+- Its status line (`statusLine` of `~/.gemini/antigravity-cli/settings.json`) runs at start, on resume and on every change (up to every 300 ms while it works), with a 5 s limit, and is disabled after 30 failures. It carries `conversation_id`, `cwd`, `agent_state`, `tool_confirmation_pending` and `conversation_title`.
+- `SessionStart` may answer `injectSteps` with a `systemMessage`; `PreToolUse` may answer `{"decision":"auto_approve"}`.
+- Its screen: the input box is a `>` row between two rules, its empty hint in SGR 90; a pending attachment is a line `▸ 📎 N media attached (…)` above the box; a sent message with images shows `▸ 📎 N image(s) (T)`; menus number their options and add `Write-in...`.
+
+The panel shows a pane's, window's and space's state as an emoji string the hub sends (`PaneInfo.icon`, `WindowInfo.icon`, `SessionInfo.icon`), in about a dozen components. Clawd exists only in the Stream Deck plugin (`stream-deck-plugin/src/svg.ts`), as rectangles on a grid in three moods of four frames.
+
+## Goals / Non-Goals
+
+**Goals:**
+
+- `agy` gets everything a Claude Code pane has except launching and accounts, with the kit's state machine in `tmux-window-title.sh` unchanged for Claude Code.
+- One drawing of each mascot, shared by the panel and the Stream Deck key, and an animation that costs no request and no JavaScript timer.
+
+**Non-Goals:**
+
+- The non-goals of the proposal: launching `agy` (Issue #118), its accounts and quota (Issue #119), Agent Plugins, the desktop app, any `agy` setting but `statusLine`, mascots outside the panel.
+
+## The flow, end to end
+
+```
+agy (in a tmux pane)
+ ├─ hook event ──► host-kit/agy-hook.sh <event>        (reads agy's JSON on stdin)
+ │                  ├─ translates it to the payload a verb of tmux-window-title.sh reads
+ │                  ├─ TWB_AGENT=agy tmux-window-title.sh state|start|tool|context …
+ │                  │     └─ state file + @pane_icon/@agent/@agent_session/@agent_cwd
+ │                  │        + hub_notify (background curl) ──► POST /api/notify ──► push
+ │                  └─ prints agy's answer: {} | injectSteps | {"decision":"auto_approve"}
+ └─ status line ──► host-kit/agy-statusline.sh          (fast path: nothing changed → draw)
+                    ├─ on change: TWB_AGENT=agy tmux-window-title.sh status …
+                    └─ statusline.sh draws the line from the same JSON
+
+hub (poll) ──► PaneInfo {agent, agentMark, icon, state, agentSession, path}
+           ──► rollUpStates: WindowInfo/SessionInfo {icon, state, agent}
+panel      ──► <Mascot agent state> where it showed the state emoji
+           ──► GET /api/agent-images?host&pane&… ──► the pane's provider finds the files
+```
+
+## Decisions
+
+### D1. agy's events go through an adapter into the existing verbs
+
+**Context.** `tmux-window-title.sh` holds the state machine: priorities, the lock, the notices, `.since`, the title, the approvals. A second state machine for `agy` would duplicate all of it and drift.
+
+**Decision.** `host-kit/agy-hook.sh` reads `agy`'s JSON, maps it to the Claude-shaped payload each verb already reads, and calls the verb with `TWB_AGENT=agy`, which `write_state` writes as the agent instead of `claude`. The mapping:
+
+| `agy` event | Verb | Notes |
+|---|---|---|
+| `SessionStart` | `start` (source `startup`), then `context` and `prompt` | `context` and `prompt` print one `injectSteps` with one `systemMessage`: the paths, the agents sentence when there is a token, and the title instruction when it applies |
+| `PreInvocation` | `state busy` | clears a pending pause |
+| `PreToolUse` | `tool pre` | `run_command` maps to `Bash` with `CommandLine` as `command`, so `allow_rename` and `allow_agent` judge the same string; their allow becomes `{"decision":"auto_approve"}`. `ask_question` maps to a question with `args.questions[0].question`. The tool's summary is kept in `<pane>.lasttool` for the permission notice |
+| `PostToolUse` | `tool post` | |
+| `Stop`, `fullyIdle` and not `continuationActive` | `state done` | `last_assistant_message` read from `transcriptPath`; then the title fallback (D4) |
+| any other `Stop` | none | writes `<pane>.pause` (the file `background_wakeups` writes for Claude Code) |
+
+Every exit path prints valid JSON and exits 0: a missing `jq` or tmux prints `{}`.
+
+**Consequences.** Claude Code's path does not change. A field `agy` renames breaks only the adapter, whose cases in `scripts/test-window-title.sh` feed captured JSON.
+
+### D2. The status line updates the state only when it changes, without the lock
+
+**Context.** The status line runs up to every 300 ms and `agy` disables it after 30 failures or on a 5 s timeout.
+
+**Decision.** `agy-statusline.sh` keeps the last signature it acted on (`conversation_id`, `cwd`, `agent_state`, `tool_confirmation_pending`, `conversation_title`) in `<pane>.agysl`. When it is the same, it runs `statusline.sh` with the JSON and exits, with no tmux call. When it differs, it calls a new verb, `status`, under the lock, which:
+
+- records the session and folder (`@agent_session`, `@agent_cwd`, `.cwd`), also on a resume, where no `SessionStart` comes;
+- sets attention with a notice naming `<pane>.lasttool` when `tool_confirmation_pending` turns true, and busy when it turns false;
+- sets idle, with no notice, when `agent_state` is `idle`, the pane is busy and no `.pause` is pending: the interrupted turn. The status line also turns `idle` during a pause, about 100 ms after the pausing `Stop`, so the verb waits one second in the background and reads `.pause` and the state again before it acts;
+- keeps `conversation_title` in `<pane>.agytitle` for D4.
+
+**Consequences.** A redraw with nothing new costs one file read and the line's drawing. The `.pause` file decides between a pause and an interruption: a `Stop` that is not idle writes it, the next `PreInvocation` or idle `Stop` clears it.
+
+### D3. A mark of agy is held only while agy runs
+
+**Context.** No hook runs when `agy` exits, so its state would stay on the pane. Claude Code's `SessionEnd` clears it today.
+
+**Decision.** `state_of_pane` drops an `agy` state (and its files) when the pane's process tree no longer holds `agy`, at every `refresh` and `refresh-all` (focus, pane exit, window unlink). The hub, which polls more often than those hooks fire, treats an `agy` mark as no state while `agentOf(pane)` is not Antigravity. Claude Code's marks keep today's rule (`markedAgentOf`), since Claude Code can run under a shell without job control.
+
+**Consequences.** After `agy` exits, the panel drops its state at the next poll, and tmux's bar at the next refresh.
+
+### D4. agy's own title is the fallback of the generated one
+
+**Context.** The title instruction in a `systemMessage` worked in one of two probes. The owner chose to ask and fall back to `agy`'s title.
+
+**Decision.** The idle `Stop` of the first turn checks `<pane>.title` (written by `start` for a new conversation). When it is still there, the window still carries `@name_auto` and `<pane>.agytitle` holds a title, it renames the window to it, cut at a whole word to 30 characters, and removes `<pane>.title`. `conversation_title` is always in English.
+
+**Consequences.** Every new `agy` window gets a title, in the message's language when the model obeys.
+
+### D5. The provider reads agy's screen and image lines; the image route asks the provider
+
+**Context.** `refs.ts` hard-codes `[Image #N]`, and `/api/claude-image` looks up Claude Code's own layout.
+
+**Decision.**
+
+- `AgentProvider` gains `imageRefs(line): ImageRef[]`, the ranges of a terminal line that stand for images, each with the query that finds them: Claude Code's `[Image #N]` (`{n}`), Antigravity's `📎 N image(s) (T)` (`{count, size}`). `images: boolean` goes; a provider with no images returns none. The terminal's image link provider asks the pane's marked agent.
+- `GET /api/claude-image?host&pane&n` becomes `GET /api/agent-images?host&pane&<the ref's query>`, answering `{ paths: string[] }` (`AgentImagesResult`). The hub calls the pane's agent's finder in `server/src/agent-images.ts`: Claude Code's script moves there unchanged; Antigravity's lists, from `brain/<conversation>/.system_generated/logs/transcript_full.jsonl`, each user message's uploaded files with their sizes, and a pure function picks the latest message with `count` files whose total, formatted as `agy` formats it, equals `size`. Only paths under that conversation's `.user_uploaded/` are answered. The conversation id is checked as a UUID before it reaches the script.
+- `agy`'s `findInputBox` finds the `>` row between the last two rules; `boxIsEmpty` treats SGR 90 text as blank (Claude Code's treats SGR 2); `boxHoldsAttachment` looks for `📎 … media attached` on the row above the top rule; `parseChoices` reuses `shared/choices.ts`, which already reads `>` as the cursor, and drops `Write-in...`.
+
+**Consequences.** The route's rename is a contract change between hub and panel, deployed together; nothing else calls it.
+
+The capture of task 2.2 settled the matcher's details:
+
+- `agy` writes a size below 1024 bytes as `N B`, below 1 MiB as the whole KiB truncated (`4908 B` is `4 KB`, `1600 B` is `1 KB`), and above as MiB with one decimal (`1.3 MB`). The matcher accepts the decimal truncated or rounded, since no history line with MB was seen: `agy` stores a large image recompressed, and the history counts the stored files (a 1.3 MB PNG became a 600 B JPEG).
+- Each `USER_INPUT` line of `transcript_full.jsonl` lists its files in `media[].uri`; the sizes come from the files themselves.
+- The conversation lives under `~/.gemini/antigravity-cli/brain/<id>/`, as the hooks' `transcriptPath` says. The status line's `transcript_path` names `~/.gemini/antigravity/brain/`, which does not exist: the finder never uses it.
+
+### D6. The resume command, the close texts and the resurrect file come from the agent
+
+**Decision.** `agent_resume agy <id|-> <folder>` prints `agy --conversation <id>` or `agy -c`; `agent_of_command` returns `agy` for `agy`. `cmd_reload` uses the pane's agent instead of a fixed `claude`. The kit's close popup and the panel's close and reload dialogs count panes per agent and name them with the provider's `name` («Claude», «Antigravity»). `tmux-spaces.sh` already writes `<agent>-panes.tsv` and resumes through `agent_resume`: it gets no change beyond its tests.
+
+### D7. The kit edits agy's files only when agy is installed
+
+**Context.** `~/.gemini` belongs to `agy` and the owner's other tools; a machine without `agy` must not get it.
+
+**Decision.** `install.sh` wires `agy` when `command -v agy` succeeds or `~/.gemini/antigravity-cli` exists. `hooks.json` gets the entry `tmux-web-bridge` from `host-kit/agy-hooks.json`, with `@KIT@` replaced by the kit's path, replacing an entry of that name; `settings.json` gets `statusLine`. Each is compared with `jq -S` first, backed up as `.bak.<stamp>` and written with `cat` (links stay links), as Claude Code's `settings.json`. `uninstallScript` removes the entry and a `statusLine` whose command holds `tmux-web-bridge`, and prints a `LEFT=` line for a file it cannot edit. The header of `install.sh`, the README's «Qué toca el kit» and `scripts/test-kit-update.sh` list both files.
+
+### D8. One drawing of each mascot, in shared
+
+**Context.** The Stream Deck key draws Clawd from rectangles; the panel needs the same Clawd, small, in more poses, and a second mascot.
+
+**Decision.** `shared/mascots.ts` holds, per agent and per state (question, attention, done, busy, idle), four frames, each a list of rectangles on a 16-column grid with its colours, plus the state's mark (`?`, `!`, `✓`, `z`, none for busy). Clawd's busy, attention and idle poses are the Stream Deck's working, calling and sleeping, rect for rect; `svg.ts` draws them from there, so the key's images and `svg.test.ts` do not change. Antigravity's mascot is the arch of `agy`'s launch logo in its colours (green, teal, blue, violet, orange), with two eyes in the arch: it floats up and down at work, settles with closed eyes and a «z» when idle, hops under a `!` when it calls, raises under a `?` when it asks, and bounces under a `✓` when done. The drawing is the owner's to approve in the human review.
+
+**Consequences.** `server/src/mascots.test.ts` checks every agent has five states of four frames, inside the grid, and that the five poses of one agent differ in shape (rectangles and mark), which the spec asks for without colour.
+
+### D9. The panel animates the mascot with CSS only
+
+**Decision.** `web/src/components/Mascot.tsx` renders one inline SVG with the four frames as groups; a CSS animation with `steps()` shows one at a time over one second, so no timer, no render and no request runs, and a hidden page stops painting it. Under `prefers-reduced-motion: reduce` only the first frame shows. The SVG has `role="img"` and an `aria-label` with the agent's and the state's names. It replaces the state emoji in every component that shows it as an element of its own: the tree's window, space and card icons, the rail, the tabs, the window header and its panes, the grid, the palette, the hover tip, «Pendientes», the task explorer and the assist list. A label built as text (`menus.ts`) keeps the emoji.
+
+### D10. A window and a space carry the agent of their most urgent pane
+
+**Context.** The panel needs an agent for each window and space icon, and only panes have one.
+
+**Decision.** `rollUpStates` sets `WindowInfo.agent` to the agent of the pane that gives the window its state (`agentMark`, else `agent`, else `claude` for a state with no known agent, as only Claude Code's hooks ran before the mark existed), the first in tmux's order on a tie, and `SessionInfo.agent` the same from its windows. Both are optional `AgentId`; a window with no state has none.
+
+**Consequences.** A payload change: its producers (`server/src/host.ts`) and consumers (the web components of D9) are audited in the tasks. The Stream Deck's status route (`StatusPane`) does not change.
+
+### D11. Agent messages and their list name the agent
+
+**Decision.** `AgentMessenger` already gates on `agentOf(pane)?.messages`; Antigravity's provider sets it. The error texts that say «no ejecuta Claude Code» say «no ejecuta ningún agente». `AgentList` entries gain `agent` (the provider's `name`), and `twb-agent.sh list` prints it. Delivery reads the box with the receiver's provider (already the case).
+
+### D12. AGENT_KIT stays where it is
+
+**Context.** The refinement of Issue #117 expected `AGENT_KIT` (`server/src/host.ts`) to rise with this change.
+
+**Decision.** It stays at 1.48.0. `AGENT_KIT` guards the tmux options the hub reads, and this change adds or renames none: an `agy` pane uses `@agent`, `@agent_session` and `@agent_cwd` as Claude Code's does, and the window's and space's agent come from the hub's own roll-up. A machine whose kit predates this change shows no `agy` state until it updates from the banner, as any kit feature.
+
+## Risks / Trade-offs
+
+- `agy` is young and its hook and status line fields may change: the adapter is the only place that reads them, and its tests replay captured JSON. A field that disappears leaves `agy` without a state, never blocked (the hooks fail open).
+- The title instruction may be ignored often: the fallback gives an English title.
+- The size formatting of image lines is known only for bytes: a capture with a larger image comes before the matcher.
+- The probe's captures hold the owner's paths and account: fixtures are rewritten with generic paths (`/home/dev/shop`) and no email before they are committed.
+- The mascot drawn from Antigravity's logo is a stand-in for a mascot `agy` does not have; Clawd is drawn as in the Stream Deck key today.
+- No boot wiring changes: the hub gains a route rename and a provider, not a service; the server's tests and typecheck cover it, and no boot smoke test is needed.

@@ -1668,7 +1668,8 @@ app.get('/api/claude-image', async (req, reply) => {
   const ctx = host.findPane(q.pane!);
   if (!ctx) return reply.code(404).send({ error: 'El panel ya no existe' });
   const n = Number(q.n);
-  const session = markedAgentOf(ctx.pane)?.images ? ctx.pane.agentSession : undefined;
+  // Only the agent that writes `[Image #N]` has a session that holds image N: the route answers for Claude Code until it answers for every agent.
+  const session = markedAgentOf(ctx.pane)?.imageRefs(`[Image #${n}]`).length ? ctx.pane.agentSession : undefined;
   const notFound = () => reply.code(404).send({ error: `No encuentro la imagen ${n}` });
   if (!session || !isImageRef(session, n)) return notFound();
   try {

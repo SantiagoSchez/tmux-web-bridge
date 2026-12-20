@@ -43,7 +43,7 @@ test('a press of the shortcut sends a recording already going, and does nothing 
 });
 
 /** A pane as the hub sees it: its kit state, the agent its process is (`zsh` runs none), and whether it is in copy mode. */
-const pane = (state: PaneState | null, command = 'claude', inMode = false) => ({ state, agent: command === 'claude' ? ('claude' as const) : null, inMode });
+const pane = (state: PaneState | null, command: 'claude' | 'agy' | 'zsh' = 'claude', inMode = false) => ({ state, agent: command === 'zsh' ? null : command, inMode });
 
 test('with «Enviar al terminar» on, a dictation is sent with Enter to an agent waiting or finished', () => {
   for (const state of ['idle', 'done'] as const) assert.equal(dictationSubmits(true, pane(state), 'revisa los tests'), true, state);
@@ -102,4 +102,12 @@ test('the cleaned text replaces nothing in a question, a permission, copy mode, 
   assert.equal(takesCleanText(pane('idle', 'claude', true)), false);
   assert.equal(takesCleanText(pane('idle', 'zsh')), false);
   assert.equal(takesCleanText(null), false);
+});
+
+test('an agy pane takes dictation as a Claude Code one: sent when waiting or finished, its text replaced when working too', () => {
+  for (const state of ['idle', 'done'] as const) assert.equal(dictationSubmits(true, pane(state, 'agy'), 'revisa los tests'), true, state);
+  assert.equal(dictationSubmits(true, pane('busy', 'agy'), 'revisa los tests'), false);
+  assert.equal(dictationSubmits(true, pane('attention', 'agy'), 'revisa los tests'), false);
+  for (const state of ['busy', 'idle', 'done'] as const) assert.equal(takesCleanText(pane(state, 'agy')), true, state);
+  assert.equal(takesCleanText(pane('question', 'agy')), false);
 });

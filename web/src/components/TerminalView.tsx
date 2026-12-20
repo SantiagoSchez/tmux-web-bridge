@@ -15,7 +15,7 @@ import type { ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import type { ClaudeImageResult, HostInfo, PaneInfo, SessionInfo, TrelloCardUrl, WindowInfo } from '../../../shared/types';
 import { cleanCopy } from '../../../shared/copy';
-import { agentOf } from '../../../shared/agents';
+import { agentOf, markedAgentOf, type ImageRef } from '../../../shared/agents';
 import { paneAt, terminalActions } from '../../../shared/panes';
 import { hyperlinkTarget } from '../../../shared/paths';
 import { AT_END, scrollBack } from '../../../shared/scroll-back';
@@ -76,18 +76,23 @@ const ENTER_DELAY_MS = 80;
 /** A new line without sending (Ctrl+J), what Ghostty's shift+enter sends: Claude Code breaks the line. */
 const NEWLINE = '\n';
 
-/** The path of the image Claude Code saved for `[Image #N]` in a pane, asked to the hub. */
-function imagePath(at: FileOrigin, n: number): Promise<string> {
-  return api<ClaudeImageResult>(`/api/claude-image?${new URLSearchParams({ host: at.host, pane: at.pane ?? '', n: String(n) })}`).then((r) => r.path);
+/**
+ * The path of the image an agent's reference stands for, in a pane, asked to the hub. Only Claude
+ * Code's `[Image #N]` has a lookup yet (`/api/claude-image`); the 📎 of an Antigravity message
+ * finds none until the route answers for every agent.
+ */
+function imagePath(at: FileOrigin, ref: ImageRef): Promise<string> {
+  if (!('n' in ref.query)) return Promise.reject(new Error('No encuentro la imagen'));
+  return api<ClaudeImageResult>(`/api/claude-image?${new URLSearchParams({ host: at.host, pane: at.pane ?? '', n: String(ref.query.n) })}`).then((r) => r.path);
 }
 
 /** What a hover found, for a minute: crossing the same placeholder again does not ask the machine again. */
 const hoverPaths = new Map<string, { at: number; path: Promise<string> }>();
-function hoverPath(at: FileOrigin, n: number): Promise<string> {
-  const key = `${at.host}\n${at.pane}\n${n}`;
+function hoverPath(at: FileOrigin, ref: ImageRef): Promise<string> {
+  const key = `${at.host}\n${at.pane}\n${JSON.stringify(ref.query)}`;
   const hit = hoverPaths.get(key);
   if (hit && Date.now() - hit.at < 60_000) return hit.path;
-  const path = imagePath(at, n);
+  const path = imagePath(at, ref);
   hoverPaths.set(key, { at: Date.now(), path });
   path.catch(() => hoverPaths.delete(key));
   return path;
@@ -975,20 +980,26 @@ export function TerminalView({ host, session, window, pane, above }: Props) {
         },
       }),
     );
-    // [Image #N]: the image Claude Code saved, asked to the hub, in the viewer; a preview on hover.
+    // The images an agent writes ([Image #N] of Claude Code): the image, asked to the hub, in the viewer;
+    // a preview on hover. Which lines are images is the provider's of the agent of the pane they are written in.
     let hovering = 0;
+    const agentAt = (cell: ScreenCell) => {
+      const at = origin(cell);
+      const pane = at.window ? findWindow(at.host, at.window)?.window.panes.find((p) => p.id === at.pane) : undefined;
+      return pane ? markedAgentOf(pane) : null;
+    };
     term.registerLinkProvider(
-      imageLinkProvider(term, {
-        open: (e, n, cell) => {
+      imageLinkProvider(term, agentAt, {
+        open: (e, ref, cell) => {
           hidePeek();
           hovering++;
           if (dragged(e)) return;
           const at = origin(cell);
-          imagePath(at, n)
+          imagePath(at, ref)
             .then((path) => openFile(at, path))
             .catch((err: Error) => toast(err.message, 'error'));
         },
-        hover: (e, n, cell) => {
+        hover: (e, ref, cell) => {
           // Only a real mouse rests on it (Android's compatibility mouse events land here too),
           // and only after the previews' wait, so crossing the terminal asks the machine nothing.
           if (!canHover.matches) return;
@@ -996,7 +1007,7 @@ export function TerminalView({ host, session, window, pane, above }: Props) {
           const at = origin(cell);
           setTimeout(() => {
             if (mine !== hovering) return;
-            hoverPath(at, n)
+            hoverPath(at, ref)
               .then((path) => mine === hovering && peekFile(at, path, undefined, e, 0))
               .catch(() => {});
           }, PEEK_DELAY);

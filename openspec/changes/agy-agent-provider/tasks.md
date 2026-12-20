@@ -1,0 +1,151 @@
+# Tasks
+
+## 1. Create the branch
+<!-- ka-step: 1 -->
+
+- [x] 1.1 Create `feature/117-antigravity-agy-estado-avisos-y-reanudar` from `origin/master` in its own worktree with `/ka:git-worktree create`, and verify `git branch --show-current` prints it
+
+## 2. Review the existing tests
+<!-- ka-step: 2 -->
+
+- [x] 2.1 Read the tests of every module the change touches (`agents`, `agent-claude`, `choices`, `claude-image`, `refs`, `dictation`, `paste`, `panes`, `host`, `notifications`, `agent-messenger`, `window-details`, `kit`, the Stream Deck's `svg` and `keys`, and the kit scripts `test-window-title.sh`, `test-spaces.sh`, `test-kit-update.sh`, `test-statusline.sh`, `test-agent.sh`), and write one line per module, «tests up to date» or «tests updated/added in this change», as a note under this task
+  - `agents`, `agent-claude`, `choices`, `refs`: tests updated/added in this change (Antigravity's detection, box, menus; `imageRefs` replaces `images` and the `IMAGE` expression)
+  - `claude-image`: tests updated/added in this change (moves to `agent-images.test.ts`, answering a list)
+  - `dictation`, `paste`: tests updated/added in this change (an `agy` box with a pending attachment)
+  - `panes`: tests updated/added in this change (the per-agent count of the close and reload texts); its resume tests stay as they are
+  - `host`: tests updated/added in this change (an `agy` mark without `agy` running; the window's and space's agent)
+  - `notifications`, `agent-messenger`: tests updated/added in this change (`agy`'s buttons, an `agy` receiver, the list's agent, the «ningún agente» texts)
+  - `window-details`, `kit`: tests up to date (no state or text changes; the uninstall is tested in `test-kit-update.sh`)
+  - `svg`, `keys` (Stream Deck): tests up to date; they must pass unchanged once Clawd's drawing moves to `shared/`
+  - `test-window-title.sh`, `test-spaces.sh`, `test-kit-update.sh`, `test-agent.sh`: tests updated/added in this change (the adapter, resume, close texts, `agy-panes.tsv`, `~/.gemini` install and uninstall, the list's agent)
+  - `test-statusline.sh`: tests up to date (`agy-statusline.sh` is tested from `test-window-title.sh`)
+- [x] 2.2 Capture what the fixtures need from `agy` 1.6.1 in an isolated tmux (every call with `-S <socket>` and `-f /dev/null`), into the scratchpad: the JSON of each hook event (`SessionStart`, `PreInvocation`, `PreToolUse` for `run_command` and `ask_question`, `PostToolUse`, a pausing and an idle `Stop`), the status line's JSON while working, waiting on a permission and idle, the screens of an empty box, a box with text, a pending attachment, a permission menu and a question menu, and the transcript lines and history line of one message with a 75 B image and one with an image over 1 KB; write as a note how `agy` formats sizes over 1 KB. Restore `~/.gemini/config/hooks.json` and `~/.gemini/antigravity-cli/settings.json` afterwards and verify with `jq` they are what they were
+  - Saved in the scratchpad's `agy-cap/` (`ev/`, `sl/`, `scr/`, `transcript_full.jsonl`). Sizes: below 1024 B as `N B`, then whole KiB truncated (`69 B` + `4908 B` is `2 image(s) (4 KB)`, `1600 B` is `1 KB`), then MiB with one decimal (`1.3 MB`, seen only on a pending attachment: the history shows a large image recompressed, `600 B`). Design D5 records it.
+  - Typing an option's number answers a permission or a question menu. A permission sets `tool_confirmation_pending` with `agent_state` `tool_use`; a question sets only `tool_use` and comes as `PreToolUse` of `ask_question` with `args.questions[0]`.
+  - Esc runs no hook; the status line turns `idle`. A pause runs `Stop` with `fullyIdle: false` about 100 ms before the status line turns `idle` too: design D2 waits a second before reading an interruption.
+  - The status line's `transcript_path` names a folder that does not exist; the hooks' `transcriptPath` is right. A box with a pending attachment shows no hint. `~/.gemini/config/hooks.json` did not exist before and was removed; `settings.json` is back to `{"altScreenMode":"always"}`.
+
+## 3. The Antigravity provider
+<!-- Group 3: design D5 (screen), D6 (detection) -->
+
+- [x] 3.1 Delegate this group to `ka-developer`: layer server (`shared/**`, `server/src/*.test.ts`), tasks 3.2 to 3.5, `design.md` and the spec deltas of `agent-providers` and `dictation`; the fixtures come from 2.2, rewritten with generic paths (`/home/dev/shop`) and no account
+- [x] 3.2 Write failing tests: `agents.test.ts` gives Antigravity for the process `agy` and for `@agent agy`, and none for a shell; `server/src/agent-agy.test.ts` finds the box between the last two rules, reads an SGR 90 hint as empty and typed text as not empty, sees `📎 … media attached` above the top rule as an attachment and `📎 N image(s)` in the history as none, and gives the menu's options without `Write-in...`; `dictation.test.ts` and `paste.test.ts` refuse to empty an `agy` box with a pending attachment; verify they fail
+- [x] 3.3 Create `shared/agent-agy.ts` (`id: 'agy'`, `name: 'Antigravity'`, `processName`, `launch`, `resume`, `findInputBox`, `boxIsEmpty`, `boxHoldsAttachment`, `clearKeys`, `parseChoices` over `shared/choices.ts`, `attach`, `messages`), add `'agy'` to `AgentId` and the registry; verify 3.2 passes and Claude Code's tests pass unchanged
+- [x] 3.4 Replace `images: boolean` with `imageRefs(line)` in `AgentProvider`: Claude Code's returns `[Image #N]` with `{ n }`, Antigravity's `📎 N image(s) (T)` with `{ count, size }`; move the `IMAGE` expression of `shared/refs.ts` into Claude Code's provider; tests in `agent-claude.test.ts`, `agent-agy.test.ts` and `refs.test.ts` with a Claude Code line holding the `agy` text (not a link); verify they pass
+- [ ] 3.5 Commit the group with `/ka:commit` once `pnpm --filter server test`, `pnpm --filter server typecheck` and `pnpm --filter web typecheck` pass; the commit carries the change's OpenSpec artifacts
+
+## 4. The images route
+<!-- Group 4: design D5 (route) -->
+
+- [ ] 4.1 Delegate this group to `ka-developer`: layers server and web, tasks 4.2 to 4.4, `design.md` and the spec delta of `terminal-links`
+- [ ] 4.2 Write failing tests in `server/src/agent-images.test.ts`: Claude Code's finder answers what `claude-image.test.ts` pinned, now as `{ paths: [...] }`; Antigravity's picker, from a fixture transcript, returns the one image of `1 image(s) (75 B)`, both images of a two-image message, the later of two equal messages, nothing for no match, and never a path outside `.user_uploaded/`; a conversation id that is not a UUID is refused before any script; verify they fail
+- [ ] 4.3 Rename `GET /api/claude-image` to `GET /api/agent-images` in `server/src/index.ts`, `ClaudeImageResult` to `AgentImagesResult` (`{ paths: string[] } | { error }`) in `shared/types.ts`, move `server/src/claude-image.ts` into `server/src/agent-images.ts` with Antigravity's finder, and answer for the pane's `markedAgentOf` provider with its `agentSession`; verify 4.2 passes and `rg "claude-image|ClaudeImage" server/src shared web/src` comes back empty
+- [ ] 4.4 Make `TerminalView.tsx` link the ranges of the pane's provider's `imageRefs`, open every path of the answer in the file viewer, preview the first on hover, and show the error toast when none is found; verify `pnpm --filter web typecheck` passes
+- [ ] 4.5 Commit the group with `/ka:commit` once `pnpm --filter server test`, `pnpm --filter server typecheck` and `pnpm --filter web typecheck` pass
+
+## 5. The kit's adapter for agy's events
+<!-- Group 5: design D1, D2, D3 (kit), D4 -->
+
+- [x] 5.1 Delegate this group to `ka-developer`: layer host-kit, tasks 5.2 to 5.6, `design.md` and the spec deltas of `push-notifications`, `window-title`, `agent-messaging` and `agent-providers`
+- [ ] 5.2 Write failing cases in `scripts/test-window-title.sh` that feed the fixtures of 2.2 to `host-kit/agy-hook.sh` and `host-kit/agy-statusline.sh`: `SessionStart` marks the pane `agy` with its conversation and folder and prints one `injectSteps` holding the paths, the agents sentence and the title instruction; `PreInvocation` sets busy; `PreToolUse` of the exact rename command prints `{"decision":"auto_approve"}` and of any other command `{}`; `ask_question` sets question with its text; a pausing `Stop` keeps busy and sends no notice, an idle `Stop` sets done with the last message cut to 200 characters; the status line with `tool_confirmation_pending` sets attention naming the tool's summary, `agent_state` idle after busy with no pause sets idle with no notice, and an unchanged status line makes no tmux call; a resume (status line only) records the conversation; every hook exits 0 with `{}` when `jq` is missing; verify they fail
+- [ ] 5.3 Implement `host-kit/agy-hook.sh` (the mapping table of design D1), `TWB_AGENT` in `write_state`, the `status` verb and `host-kit/agy-statusline.sh` (design D2), which then runs `statusline.sh`; verify 5.2 passes and the existing Claude Code cases pass unchanged
+- [ ] 5.4 Write failing cases for the title: the idle `Stop` of a first turn renames a window that still has `@name_auto` to `conversation_title` cut at a whole word to 30 characters; a window the agent already renamed, or renamed by hand, keeps its name; a resumed conversation asks nothing; implement them (design D4); verify they pass
+- [ ] 5.5 Write failing cases for an `agy` that exits: `refresh` of a pane whose `agy` state stands but whose process tree holds no `agy` drops the state and its files and unsets `@agent`; a Claude Code pane under a shell keeps its state; implement them in `state_of_pane` (design D3); verify they pass
+- [ ] 5.6 Check with the real `agy` in an isolated tmux: point a temporary `tmux-web-bridge` entry of `~/.gemini/config/hooks.json` and the `statusLine` at the worktree's scripts (both files saved first, never with `install.sh`), and watch the pane go busy, attention on a permission, done with its message, idle on Esc, and the window get its title; restore both files and verify with `jq`; write what was seen as a note under this task
+- [ ] 5.7 Commit the group with `/ka:commit` once the host-kit test command passes
+
+## 6. Resume, close and reload, and the kit's install
+<!-- Group 6: design D6, D7 -->
+
+- [ ] 6.1 Delegate this group to `ka-developer`: layers host-kit and server (`server/src/kit.ts`), tasks 6.2 to 6.5, `design.md` and the spec delta of `agent-providers`
+- [ ] 6.2 Write failing cases: `agent_resume agy <id> <folder>` gives `cd <folder> && agy --conversation <id>` and without an id `agy -c`; `agent_of_command agy` gives `agy`; `reload` of an `agy` pane sends `agy`'s command; the close popup of a window with one Claude Code and one `agy` says «un Claude y un Antigravity» (`test-window-title.sh`); `resurrect-save` writes `agy-panes.tsv` and `resurrect-restore` resumes it (`test-spaces.sh`); implement them; verify they pass
+- [ ] 6.3 Write failing cases in `scripts/test-kit-update.sh` on a fake `HOME`: with no `agy` and no `~/.gemini/antigravity-cli` nothing under `~/.gemini` is created; with `agy` on `PATH` the entry `tmux-web-bridge` and the `statusLine` are written with backups, the owner's other entries and settings kept, a second run changes nothing and makes no backup, a linked file stays a link; implement them in `host-kit/install.sh` with `host-kit/agy-hooks.json`; verify they pass
+- [ ] 6.4 Write failing cases in `scripts/test-kit-update.sh`, which runs `uninstallKit` on a fake `HOME`: `uninstallScript` removes the entry and a `statusLine` naming `tmux-web-bridge`, keeps the rest, and prints a `LEFT=` line for a file it cannot edit; implement them; verify they pass
+- [ ] 6.5 Update the header of `host-kit/install.sh` and the README's «Qué toca el kit» with the two `~/.gemini` files, and verify `ka docs-check` passes
+- [ ] 6.6 Commit the group with `/ka:commit` once the host-kit test command and `pnpm --filter server test` pass
+
+## 7. The hub's notices, menus and messages for agy
+<!-- Group 7: design D3 (hub), D6 (texts), D11 -->
+
+- [ ] 7.1 Delegate this group to `ka-developer`: layers server, web and host-kit (`twb-agent.sh`), tasks 7.2 to 7.5, `design.md` and the spec deltas of `push-notifications`, `agent-messaging` and `agent-providers`
+- [ ] 7.2 Write failing tests: `host.test.ts` drops the state of a pane marked `agy` whose process is a shell and keeps a Claude Code mark's; `notifications.test.ts` gives an `agy` question's buttons from its menu without `Write-in...`, and `/api/respond` types nothing for a stale fingerprint; verify they fail, then implement them
+- [ ] 7.3 Write failing tests in `agent-messenger.test.ts`: a message from Claude Code to an `agy` pane is delivered when its box is empty and its state free; a receiver with no agent gets 409 «no ejecuta ningún agente»; `list` gives each pane's agent; add `agent` to `AgentList`, print it in `twb-agent.sh list` with a case in `scripts/test-agent.sh`; verify they pass
+- [ ] 7.4 Make the panel's close and reload dialogs (`web/src/menus.ts`) count panes per agent and name them with the provider's `name`, the count built in `shared/` with a test in `server/src/panes.test.ts`; verify it passes
+- [ ] 7.5 Commit the group with `/ka:commit` once `pnpm --filter server test`, `pnpm --filter server typecheck`, `pnpm --filter web typecheck` and `scripts/test-agent.sh` pass
+
+## 8. The mascots' drawings
+<!-- Group 8: design D8 -->
+
+- [x] 8.1 Delegate this group to `ka-developer`: layers server (`shared/**`) and stream-deck-plugin, tasks 8.2 to 8.4, `design.md` and the spec delta of `agent-mascots`
+- [ ] 8.2 Write failing tests in `server/src/mascots.test.ts`: every agent has the five states with four frames each, every rectangle inside the 16-column grid, the five poses of one agent differ in rectangles or mark, and an unknown agent gives Clawd; verify they fail
+- [ ] 8.3 Create `shared/mascots.ts`: Clawd's busy, attention and idle are the rectangles of `stream-deck-plugin/src/svg.ts`'s working, calling and sleeping, moved there; Clawd's question and done are new; Antigravity's five poses are drawn from the arch of `agy`'s launch logo (`scratchpad/agy-probe/splash.ansi`, colours from its 256-colour codes); verify 8.2 passes
+- [ ] 8.4 Make `svg.ts` draw from `shared/mascots.ts`; verify `svg.test.ts` and `keys.test.ts` pass unchanged and the key's SVG for each mood is byte for byte what it was (compare the output of the previous commit)
+- [ ] 8.5 Commit the group with `/ka:commit` once `pnpm --filter server test`, `pnpm --filter stream-deck-plugin test` and `pnpm --filter stream-deck-plugin typecheck` pass
+
+## 9. The mascots in the panel
+<!-- Group 9: design D9, D10 -->
+
+- [ ] 9.1 Delegate this group to `ka-developer`: layers server and web, tasks 9.2 to 9.5, `design.md` and the spec delta of `agent-mascots`
+- [ ] 9.2 Write failing tests in `host.test.ts`: `rollUpStates` gives a window the agent of its most urgent pane, the first in tmux's order on a tie, Claude Code for a state with no known agent, none for a window with no state, and a space the agent of its most urgent window; verify they fail, then add `agent?: AgentId` to `WindowInfo` and `SessionInfo` and implement it
+- [ ] 9.3 Create `web/src/components/Mascot.tsx`: one inline SVG from `shared/mascots.ts`, the four frames shown in turn by a CSS `steps()` animation of one second, only the first under `prefers-reduced-motion: reduce`, `role="img"` with «<agent>: <state>»; the label built in `shared/` with a test in `server/src/mascots.test.ts`; verify it passes
+- [ ] 9.4 Replace the agent states' emoji with `<Mascot>` in `Tree.tsx`, `Rail.tsx`, `Palette.tsx`, `WindowTabs.tsx`, `Grid.tsx`, `WindowView.tsx`, `HoverTip.tsx`, `Tasks.tsx` and `Assist.tsx`, keeping 📡 and the text labels of `menus.ts`; verify `pnpm --filter web typecheck` passes and `rg` finds no state emoji left in those components but 📡
+- [ ] 9.5 Check the panel in a browser against a hub with a fake Claude Code pane and a fake `agy` pane in an isolated tmux: each state shows its pose and moves, a window and a space show their most urgent pane's mascot, reduced motion stops it, tmux's bar, the page title and the favicon keep their emojis; save screenshots to the scratchpad and write what was seen as a note
+- [ ] 9.6 Commit the group with `/ka:commit` once `pnpm --filter server test`, `pnpm --filter server typecheck` and `pnpm --filter web typecheck` pass
+
+## 10. Payload audit
+<!-- Group 10: base standards, principle 6 -->
+
+- [ ] 10.1 List every producer and consumer of `WindowInfo.agent`, `SessionInfo.agent`, `AgentId` `agy`, `AgentProvider.imageRefs` (in place of `images`), `GET /api/agent-images` and `AgentImagesResult` (in place of `/api/claude-image`), `AgentList`'s `agent`, and the kit's `TWB_AGENT` and `status` verb, and confirm each was updated; write the list as a note under this task
+- [ ] 10.2 Commit the group with `/ka:commit` if it changed any file
+
+## 11. Run tests, typecheck and lint
+<!-- ka-step: 4 -->
+
+- [ ] 11.1 Run `pnpm --filter server test` and `pnpm --filter server typecheck`, and verify both pass
+- [ ] 11.2 Run `pnpm --filter web typecheck`, and verify it passes
+- [ ] 11.3 Run `pnpm --filter stream-deck-plugin test` and `pnpm --filter stream-deck-plugin typecheck`, and verify both pass
+- [ ] 11.4 Run `scripts/test-kit-update.sh && scripts/test-window-title.sh && scripts/test-spaces.sh && scripts/test-statusline.sh && scripts/test-native-host.sh && scripts/test-agent.sh`, and verify it passes
+- [ ] 11.5 Run `ka pr-check --before-review`, and fix every failure it reports
+
+## 12. Update the documentation and the changelog
+<!-- ka-step: 5 -->
+
+- [ ] 12.1 Run `/ka:update-docs`: the server standards name Antigravity's provider and `imageRefs` in place of `images`; the web standards name `Mascot` as the way a component shows an agent's state; the host-kit standards document `agy-hook.sh`, `agy-statusline.sh`, `TWB_AGENT`, the `status` verb, the `~/.gemini` files and how to test against the real `agy` without `install.sh`; the stream-deck-plugin standards say Clawd's drawing lives in `shared/mascots.ts`; verify `ka docs-check` passes
+- [ ] 12.2 Add a changelog entry with `/ka:changelog` (es-ES): `agy` in the panel (states, notices with buttons, title, dictation, 📎, images, messages, close, reload, restore), the kit configures it after updating where it is installed, and each agent's mascot in the panel
+- [ ] 12.3 Commit the group with `/ka:commit`
+
+## 13. Review loop
+<!-- ka-step: 6 -->
+
+- [ ] 13.1 Run `/opsx:verify` and fix what it reports through the artifacts
+- [ ] 13.2 Run `/ka:adversarial-review agy-agent-provider`: it applies because the change has a spec delta. Record its round with `ka review-rounds record <file> --source pre-pr`, triage its suggestions, ask its questions, and fix its blockers through the artifacts
+- [ ] 13.3 Open the pull request with `/ka:commit --pr`
+- [ ] 13.4 Run `/ka:review-pr` in rounds as the bounded review loop says; tick this task only once `ka review-rounds gate` passes and the suggestions routed to `follow-up` have been offered
+
+## 14. Update the feature catalogue
+<!-- ka-step: 7 -->
+
+- [ ] 14.1 Run `/ka:update-features agy-agent-provider` for the capabilities it adds and modifies
+- [ ] 14.2 Run `ka features-check --strict`, and verify it exits 0
+- [ ] 14.3 Run the test command of each layer the change touches, and commit with `/ka:commit` once they pass
+
+## 15. Green E2E pipeline run
+<!-- ka-step: 8 -->
+
+- [ ] 15.1 The project has no E2E suite; this step does not apply
+
+## 16. Human review
+<!-- ka-step: 9 -->
+
+- [ ] 16.1 Run the before-human-review action `Deploy the branch on the hub` (`ka scope` says whether it applies)
+- [ ] 16.2 Ask the owner with `AskUserQuestion` who reviews the pull request, naming any before-human-review action that failed, and record the answer here; the drawing of Antigravity's mascot is shown for approval in the same question
+
+## 17. features-check before the archive
+<!-- ka-step: 10 -->
+
+- [ ] 17.1 Run `ka features-check --strict` as the last task before `/opsx:archive`, and verify it exits 0
+- [ ] 17.2 After `openspec archive`, rewrite the Purpose of `openspec/specs/agent-providers/spec.md`, which still says Claude Code is the only agent, and tick this task in the archived `tasks.md` before `ka pr-check --archived`
+
+## Workflow follow-up
+
+- Archive with `openspec archive agy-agent-provider -y`, run `ka pr-check --archived`, commit the archive moves, merge with `--squash`, run `/ka:harness-feedback` and the post-merge actions.
