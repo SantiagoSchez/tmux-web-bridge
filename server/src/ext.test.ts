@@ -363,6 +363,21 @@ test(
 );
 
 test(
+  'an agy launch of a card or issue types the same instructions in its -i prompt',
+  withHome(async (home) => {
+    const tmux: string[][] = [];
+    const host = fakeHost(home, tmux, [{ id: '$3', name: 'shop' }]);
+    host.snapshot.kit = TASK_DONE_KIT;
+    const item = { kind: 'github' as const, title: 'Arreglar el login en móvil' };
+    await launchTask(host, { folders: [], command: 'claude' }, { target: { session: '$3' }, prompt: 'Haz el issue', agent: 'agy' }, { item: Promise.resolve(item) });
+    const typed = keys(tmux)[0][1];
+    const prefix = 'agy --mode auto -i ';
+    assert.ok(typed.startsWith(prefix), typed);
+    assert.equal(await shellArg('/bin/bash', typed.slice(prefix.length)), `${renameInstruction(item)}\n\n${doneInstruction()}\n\nHaz el issue`);
+  }),
+);
+
+test(
   'a launch whose card or issue could not be read, or without one, types the prompt alone',
   withHome(async (home) => {
     for (const opts of [{ item: Promise.resolve(null) }, {}, undefined]) {

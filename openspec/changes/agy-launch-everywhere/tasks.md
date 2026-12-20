@@ -76,6 +76,7 @@
 - [x] 8.1 Delegate this group to `ka-developer`: layer host-kit, tasks 8.2 to 8.3, `design.md` (D7) and the spec delta of `agent-providers`
 - [x] 8.2 Write failing cases in `scripts/test-window-title.sh`: `reload <pane> auto` of an `agy` pane with conversation `abc-123` respawns it with `agy --mode auto --conversation abc-123`, `skip` with `agy --dangerously-skip-permissions --conversation abc-123`, without a conversation `agy --mode auto -c`; Claude Code's reload lines do not change
 - [x] 8.3 Pass the mode flags per agent in `cmd_reload` (`host-kit/tmux-window-title.sh`) and `agent_resume` (`host-kit/lib.sh`); verify 8.2 passes
+  - `agent_resume` already took the command to run for `agy`, so `host-kit/lib.sh` is unchanged; only `cmd_reload` passes the mode.
 - [x] 8.4 Commit the group with `/ka:commit` once the host-kit test command passes
 
 ## 9. Payload audit
@@ -87,7 +88,7 @@
   - Consumers: `runAction` (`actions.ts`) and `launchTask` (`tasks.ts`) validate it with `agentProblem` and type the agent's line through `launchAgent`; `board.ts`, `automations.ts` and `scheduled.ts` validate and store it, loading a missing one as Claude Code; the web reads `BoardTask.agent`, `Automation.agent` and `ScheduledMessage.agent` in its forms and lists; the extension reads `ExtHostTargets.agent` for its proposal and older-hub note.
   - The Stream Deck plugin sends no launch: its `agent` is the pane's, for the mascots, untouched by this change.
 - [x] 9.2 Make `BoardTask.agent` required in `shared/types.ts` (the board always stores one): add `agent` to the fixtures of `server/src/board-rules.test.ts` and `server/src/status.test.ts`, and verify the server, web and browser-extension typechecks pass
-- [ ] 9.3 Commit the group with `/ka:commit` if it changed any file
+- [x] 9.3 Commit the group with `/ka:commit` if it changed any file
 
 ## 10. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
@@ -108,7 +109,7 @@
 ## 12. Review loop
 <!-- ka-step: 6 -->
 
-- [ ] 12.1 Run `/opsx:verify` and fix what it reports through the artifacts
+- [x] 12.1 Run `/opsx:verify` and fix what it reports through the artifacts
 - [ ] 12.2 Run `/ka:adversarial-review agy-launch-everywhere`: it applies because the change has a spec delta. Record its round with `ka review-rounds record <file> --source pre-pr`, triage its suggestions, ask its questions, and fix its blockers through the artifacts
 - [ ] 12.3 Open the pull request with `/ka:commit --pr`
 - [ ] 12.4 Run `/ka:review-pr` in rounds as the bounded review loop says; tick this task only once `ka review-rounds gate` passes and the suggestions routed to `follow-up` have been offered

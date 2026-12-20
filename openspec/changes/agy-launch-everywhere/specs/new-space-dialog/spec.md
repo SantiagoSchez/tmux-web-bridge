@@ -1,8 +1,13 @@
 # Spec Delta
 
+## RENAMED Requirements
+
+- FROM: `### Requirement: The first screen's footer holds only the permissions choice`
+- TO: `### Requirement: The first screen's footer holds only the launch choices`
+
 ## MODIFIED Requirements
 
-### Requirement: The first screen's footer holds only the permissions choice
+### Requirement: The first screen's footer holds only the launch choices
 
 The footer of the first screen of «Nuevo espacio» and «Nueva ventana» SHALL hold only the agent selector and «Saltarse los permisos», and only «Saltarse los permisos» on a machine whose «Comando al abrir» starts no agent. The repo, «Nuevo worktree», «Otra carpeta» and «Nueva carpeta» steps SHALL keep a footer of their own.
 
