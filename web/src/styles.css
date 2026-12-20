@@ -6755,23 +6755,27 @@ button.pads-origin:hover {
 @keyframes mascot-zee {
   0% {
     opacity: 0;
-    transform: translate(calc((var(--x)) * 1px), calc((var(--y)) * 1px)) scale(0.75);
+    transform: translate(calc((var(--x)) * 1px), calc((var(--y)) * 1px)) scale(0.72);
   }
-  12% {
+  5% {
     opacity: 1;
-    transform: translate(calc((var(--x) + 0.5) * 1px), calc((var(--y) - 1.5) * 1px)) scale(0.8);
+    transform: translate(calc((var(--x) + 0.2) * 1px), calc((var(--y) - 0.4) * 1px)) scale(0.73);
   }
-  34% {
-    opacity: 0.9;
-    transform: translate(calc((var(--x) + 2) * 1px), calc((var(--y) - 4) * 1px)) scale(0.9);
+  44% {
+    opacity: 1;
+    transform: translate(calc((var(--x) + 1.7) * 1px), calc((var(--y) - 3.5) * 1px)) scale(0.79);
   }
-  46% {
+  78% {
+    opacity: 1;
+    transform: translate(calc((var(--x) + 3) * 1px), calc((var(--y) - 6.2) * 1px)) scale(0.84);
+  }
+  88% {
     opacity: 0;
-    transform: translate(calc((var(--x) + 3) * 1px), calc((var(--y) - 6) * 1px)) scale(1);
+    transform: translate(calc((var(--x) + 3.4) * 1px), calc((var(--y) - 7) * 1px)) scale(0.85);
   }
   100% {
     opacity: 0;
-    transform: translate(calc((var(--x)) * 1px), calc((var(--y)) * 1px)) scale(0.75);
+    transform: translate(calc((var(--x)) * 1px), calc((var(--y)) * 1px)) scale(0.72);
   }
 }
 @keyframes mascot-speed {

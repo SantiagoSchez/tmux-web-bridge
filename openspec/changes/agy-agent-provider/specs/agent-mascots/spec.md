@@ -142,7 +142,7 @@ The mascot SHALL loop through its pose while it is on screen, with no request to
 
 - **GIVEN** a Claude Code pane in state idle listed in the side tree
 - **WHEN** the owner watches it for a few seconds
-- **THEN** at most two «z» are seen at once, mostly one, and none touches Clawd's head
+- **THEN** two small «z» are seen together most of the time, one above the other, never more than two, and none touches Clawd's head
 
 #### Scenario: The sparks fly at the blow after a live change
 

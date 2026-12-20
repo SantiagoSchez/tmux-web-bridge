@@ -673,10 +673,18 @@ export function particlePath(p: Particle): MotionKey[] {
         { t: Math.min(0.97, t0 + 0.4), x: x + dx * 1.6, y: y + 4, o: 0, r: 270 },
         { t: 1, x, y, o: 0 },
       ];
-    // A «z» drifts up and away from the head to the right, growing a little, shown for under half of its cycle: the other
-    // «z» of the pose, half a cycle behind, takes over, so one is seen at a time. It is born clear of the body (see `particlesOf`).
+    // A «z» drifts up and away from the head to the right, growing a little, in view for about 84% of its cycle (it fades in
+    // just after its birth and out near the top). Its rise is steady, so the other «z» of the pose, half a cycle behind, sits
+    // four rows off it, one above the other and never touching. It is born clear of the body (see `particlesOf`).
     case 'zee':
-      return [{ t: 0, x, y, o: 0, s: 0.75 }, { t: 0.12, x: x + 0.5, y: y - 1.5, o: 1, s: 0.8 }, { t: 0.34, x: x + 2, y: y - 4, o: 0.9, s: 0.9 }, { t: 0.46, x: x + 3, y: y - 6, o: 0, s: 1 }, { t: 1, x, y, o: 0, s: 0.75 }];
+      return [
+        { t: 0, x, y, o: 0, s: 0.72 },
+        { t: 0.05, x: x + 0.2, y: y - 0.4, o: 1, s: 0.73 },
+        { t: 0.44, x: x + 1.7, y: y - 3.5, o: 1, s: 0.79 },
+        { t: 0.78, x: x + 3, y: y - 6.2, o: 1, s: 0.84 },
+        { t: 0.88, x: x + 3.4, y: y - 7, o: 0, s: 0.85 },
+        { t: 1, x, y, o: 0, s: 0.72 },
+      ];
     // Speed lines under the body while it rises.
     case 'speed':
       return [{ t: 0, x, y, o: 0 }, { t: 0.22, x, y, o: 0 }, { t: 0.26, x, y, o: 0.9 }, { t: 0.5, x, y: y + 2, o: 0 }, { t: 1, x, y, o: 0 }];
@@ -725,7 +733,7 @@ function particlesOf(state: MascotState): Particle[] {
     const sparks = ([[-2, -3], [2, -3], [3, -1], [-3, -1], [0, -4], [1, -2]] as const).map(([dx, dy], i) => particle('spark', i < 3 ? 'dot2' : 'dot', i % 2 ? '@state' : '@spark', 17, 13, { dx, dy }));
     return [...sparks, particle('flash', 'star', '@spark', 16, 12)];
   }
-  // Two small «z», a half cycle apart, born a row above the highest pixel of any idle frame (the arch's, at row 12) and rising to the upper right, away from the head.
+  // Two small «z», a half cycle apart, born a row above the highest pixel of any idle frame (the arch's, at row 12) and rising to the upper right, away from the head, together most of the time.
   if (state === 'idle') return [0, 1].map((i) => particle('zee', 'z4', '@state', 12 - i, 7, { delay: i / 2 }));
   if (state === 'done')
     return Array.from({ length: 12 }, (_, i) => {

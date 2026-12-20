@@ -283,14 +283,21 @@
   - The web standards record the server test that bundles `Mascot.tsx` with esbuild and its limit (no DOM); the longhand rule names the lightningcss `transform`; D16 and the older scenario speak of small «z» rising above Clawd; the «z» test checks at most one shown, seen failing with a moved delay (`claude at 4%: 2 z shown`). Server 1299/0, server typecheck clean.
 - [x] 29.3 Commit the group with `/ka:commit`
 
-## 30. Run tests, typecheck and lint
+## 30. Fix of the owner's eighth review
+
+- [x] 30.1 Delegate this group to `ka-developer`: layers web, server and stream-deck-plugin, the owner's finding (the sleeping mascot shows one «z» where it should show two), `design.md` (D16) and the agent-mascots spec delta, scenario «A sleeping mascot does not distract»
+- [x] 30.2 Each «z» stays in view for most of its rise, so the two show together, one above the other, most of the time, still clear of the head and inside the grid; the `zee` path, the `mascot-zee` keyframes and the tests change with it, seen failing first
+  - Each «z» is in view for about 84% of its cycle and the two together for about 68%, about four rows apart, never overlapping, still clear of the head; the `zee` path and the `mascot-zee` keyframes match. The test failed first (`a z is shown for 39% of its cycle`). Server 1299/0, stream-deck-plugin 115/0, server, web and stream-deck-plugin typecheck clean.
+- [x] 30.3 Commit the group with `/ka:commit`
+
+## 31. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
 
-- [x] 30.1 Run `pnpm --filter server test` and `pnpm --filter server typecheck`, and verify both pass
-- [x] 30.2 Run `pnpm --filter web typecheck`, and verify it passes
-- [x] 30.3 Run `pnpm --filter stream-deck-plugin test` and `pnpm --filter stream-deck-plugin typecheck`, and verify both pass
-- [x] 30.4 Run `scripts/test-kit-update.sh && scripts/test-window-title.sh && scripts/test-spaces.sh && scripts/test-statusline.sh && scripts/test-native-host.sh && scripts/test-agent.sh`, and verify it passes
-- [x] 30.5 Run `ka pr-check --before-review`, and fix every failure it reports
+- [x] 31.1 Run `pnpm --filter server test` and `pnpm --filter server typecheck`, and verify both pass
+- [x] 31.2 Run `pnpm --filter web typecheck`, and verify it passes
+- [x] 31.3 Run `pnpm --filter stream-deck-plugin test` and `pnpm --filter stream-deck-plugin typecheck`, and verify both pass
+- [x] 31.4 Run `scripts/test-kit-update.sh && scripts/test-window-title.sh && scripts/test-spaces.sh && scripts/test-statusline.sh && scripts/test-native-host.sh && scripts/test-agent.sh`, and verify it passes
+- [x] 31.5 Run `ka pr-check --before-review`, and fix every failure it reports
   - At 1235a21: server 1282 / 0 (one run had one intermittent failure that two reruns did not repeat), stream-deck-plugin and browser-extension 0 failures, every typecheck passes, host-kit exit 0, `ka pr-check --before-review` passed.
   - At the fix of round 7 (CSS only): web typecheck passes, `ka pr-check --before-review` passed; the other layers as at 1235a21.
   - At e293f83: server 1284 / 0, stream-deck-plugin and browser-extension 0 failures, every typecheck passes, host-kit exit 0, `ka pr-check --before-review` passed.
@@ -301,58 +308,58 @@
   - After the fix of round 15 (one stream-deck-plugin test removed, a design line): stream-deck-plugin 115 / 0 and its typecheck pass, the actions test seen failing with a 250 ms interval; the other layers as at ada4b11; `ka pr-check --before-review` passed.
 
 
-## 31. Update the documentation and the changelog
+## 32. Update the documentation and the changelog
 <!-- ka-step: 5 -->
 
-- [x] 31.1 Run `/ka:update-docs`: the server standards name Antigravity's provider and `imageRefs` in place of `images`; the web standards name `Mascot` as the way a component shows an agent's state; the host-kit standards document `agy-hook.sh`, `agy-statusline.sh`, `TWB_AGENT`, the `status` verb, the `~/.gemini` files and how to test against the real `agy` without `install.sh`; the stream-deck-plugin standards say Clawd's drawing lives in `shared/mascots.ts`; verify `ka docs-check` passes
-- [x] 31.2 Add a changelog entry with `/ka:changelog` (es-ES): `agy` in the panel (states, notices with buttons, title, dictation, 📎, images, messages, close, reload, restore), the kit configures it after updating where it is installed, and each agent's mascot in the panel
-- [x] 31.3 Commit the group with `/ka:commit`
+- [x] 32.1 Run `/ka:update-docs`: the server standards name Antigravity's provider and `imageRefs` in place of `images`; the web standards name `Mascot` as the way a component shows an agent's state; the host-kit standards document `agy-hook.sh`, `agy-statusline.sh`, `TWB_AGENT`, the `status` verb, the `~/.gemini` files and how to test against the real `agy` without `install.sh`; the stream-deck-plugin standards say Clawd's drawing lives in `shared/mascots.ts`; verify `ka docs-check` passes
+- [x] 32.2 Add a changelog entry with `/ka:changelog` (es-ES): `agy` in the panel (states, notices with buttons, title, dictation, 📎, images, messages, close, reload, restore), the kit configures it after updating where it is installed, and each agent's mascot in the panel
+- [x] 32.3 Commit the group with `/ka:commit`
   - After the second scope change: the stream-deck-plugin standards name «Agente esperando», `agentView` and the kept UUID (new bullet: an action's UUID never changes); the root README's status route example and the Stream Deck line; the web standards' emoji fallback; the stream-deck-plugin and web changelog entries rewritten.
   - At f8387d5 (variant C): web standards on the mascot's bubble, CSS motion and translucent number squares; stream-deck-plugin standards on the key's four frames and bubble; the web and stream-deck-plugin changelog entries describe the new poses and particles.
   - At ada4b11: the standards and the catalogue already say half the sparks and the key at its pose's tempo (written with the fix's artifacts); the changelog entries still hold.
 
 
-## 32. Review loop
+## 33. Review loop
 <!-- ka-step: 6 -->
 
-- [x] 32.1 Run `/opsx:verify` and fix what it reports through the artifacts
+- [x] 33.1 Run `/opsx:verify` and fix what it reports through the artifacts
   - Found no missing implementation; 4 warnings and 5 suggestions, handled in group 11 (code), the `agent-messaging` delta (two MODIFIED requirements), `design.md`'s risks, a note under 9.4, a wider 18.2 and a check for the owner's trial under 17.2. Tests, typechecks and `ka pr-check --before-review` rerun after group 11: all pass.
-- [x] 32.2 Run `/ka:adversarial-review agy-agent-provider`: it applies because the change has a spec delta. Record its round with `ka review-rounds record <file> --source pre-pr`, triage its suggestions, ask its questions, and fix its blockers through the artifacts
+- [x] 33.2 Run `/ka:adversarial-review agy-agent-provider`: it applies because the change has a spec delta. Record its round with `ka review-rounds record <file> --source pre-pr`, triage its suggestions, ask its questions, and fix its blockers through the artifacts
   - Round recorded with `--source pre-pr`: 2 REQUIRED (R1-01, R1-02), 1 QUESTION (R1-03), 2 nitpicks, no suggestions to triage. R1-03 asked: the owner chose that agy's mark behave like Claude's (the kit publishes when agy exits, the hub trusts the mark), so it was escalated; D3 rewritten, three scenarios added to the `agent-providers` delta, fixed in group 12 with R1-04 (D6) and R1-05.
   - Re-verified after group 12 (`25506e3`): the three new scenarios have their cases (`test-window-title.sh`, `test-spaces.sh`, `host.test.ts`), D3 and D6 match the code; no finding.
-- [x] 32.3 Open the pull request with `/ka:commit --pr`
-- [x] 32.4 Run `/ka:review-pr` in rounds as the bounded review loop says; tick this task only once `ka review-rounds gate` passes and the suggestions routed to `follow-up` have been offered
+- [x] 33.3 Open the pull request with `/ka:commit --pr`
+- [x] 33.4 Run `/ka:review-pr` in rounds as the bounded review loop says; tick this task only once `ka review-rounds gate` passes and the suggestions routed to `follow-up` have been offered
   - Owner's review (square, smaller mascot; hammer; marks in the state's colour; badge in the corner): fixed in 43c4a75, rounds 6 to 8 outside the budget (R6-01 routed to fix, R7-01), gate passed on 3c51049 with no follow-up to offer.
   - Owner's second review (the number floating over the mascot, the space's number smaller): fixed in e293f83 and 1e73cc8; round 9 raised R9-01 (QUESTION, the badge over an ssh window's 📡: the owner leaves it, withdrawn) and R9-02 (SUGGESTION routed to fix: a changelog entry for the Stream Deck's calling key), fixed in 461bf92 with the round's nitpicks and R8-01; round 10 raised R10-01 (REQUIRED, that entry named a «!» the key does not draw), fixed in b5f80eb; round 11 approved; `ka review-rounds gate` passed on b5f80eb with no follow-up to offer.
   - Round 1 (PR #214, `7e93fd8`): no blocker, R1-01 to R1-05 resolved, two nitpicks (stale comments in `tmux-window-title.sh`); `ka review-rounds gate` passed; no suggestion, so no follow-up to offer.
   - Round 2 (incremental, `f5fd9bf`): no blocker, R2-01 and R2-02 resolved, one nitpick (R3: the scenario «Not replaced outside Claude Code» keeps its name because OpenSpec refuses a renamed scenario inside a MODIFIED block; its text already says «not an agent»); gate passed.
-  - After the owner's scope change (`ka review-rounds reset`): round 1 on 92c854b raised R4-01 and R4-02 (REQUIRED, the corner badge over Clawd's «!» at two digits and under the temp outline) and two nitpicks, fixed in abb3c75; R3-01 withdrawn (OpenSpec refuses the rename inside MODIFIED; renamed in 36.2). Round 2, incremental on 2e2ac63, resolved them and left one nitpick (a comment naming sticky headers). Gate passed on 2e2ac63, 2 of 3 rounds used; no suggestions to offer.
+  - After the owner's scope change (`ka review-rounds reset`): round 1 on 92c854b raised R4-01 and R4-02 (REQUIRED, the corner badge over Clawd's «!» at two digits and under the temp outline) and two nitpicks, fixed in abb3c75; R3-01 withdrawn (OpenSpec refuses the rename inside MODIFIED; renamed in 37.2). Round 2, incremental on 2e2ac63, resolved them and left one nitpick (a comment naming sticky headers). Gate passed on 2e2ac63, 2 of 3 rounds used; no suggestions to offer.
   - After the owner's second scope change (`ka review-rounds reset`): round 12 on d08557d (source human) raised R12-01 to R12-03 (REQUIRED: a test restating literals, D8 and D13 stale, no changelog entry for `agent`) and R12-04 (SUGGESTION, routed to fix: the kept UUID unpinned), fixed in 8d78430; round 13 on 8d78430 resolved them and left one nitpick (a test title). Gate passed on 8d78430; no follow-ups to offer.
   - After the owner's fourth review (variant C, budget reset): round 14 (source human, on 42fee11) two blockers, a suggestion routed to fix and a question escalated with the owner's answer (the key at its pose's tempo); round 15 (on a8b905e) one blocker and a nitpick; round 16 (on c4a4b92) approved. `ka review-rounds gate` passed on c4a4b92; no follow-up to offer.
   - After the owner's fifth review (the particles played once in the production build): round 17 (source human, on 59743a6) approved with one nitpick on the wording of the new web-standards rule. `ka review-rounds gate` passed on 59743a6; no follow-up to offer.
 
-## 33. Update the feature catalogue
+## 34. Update the feature catalogue
 <!-- ka-step: 7 -->
 
-- [x] 33.1 Run `/ka:update-features agy-agent-provider` for the capabilities it adds and modifies
+- [x] 34.1 Run `/ka:update-features agy-agent-provider` for the capabilities it adds and modifies
   - The catalogue showed that «The dictation is sent when it ends» and «The cleanup replaces the typed text at the end» still named only Claude Code while `dictationSubmits`/`takesCleanText` take any agent (`server/src/dictation.test.ts`, agy case): both added as MODIFIED to the `dictation` delta with an Antigravity scenario, and the proposal's line updated. 30 new sections, 8 rewritten, a renamed one («De un agente a otro»), a new area «Mascotas de los agentes».
-- [x] 33.2 Run `ka features-check --strict`, and verify it exits 0
-- [x] 33.3 Run the test command of each layer the change touches, and commit with `/ka:commit` once they pass
+- [x] 34.2 Run `ka features-check --strict`, and verify it exits 0
+- [x] 34.3 Run the test command of each layer the change touches, and commit with `/ka:commit` once they pass
   - host-kit (six scripts) pass; server 1280/0; stream-deck-plugin 101/0; browser-extension 23/0; four typechecks pass. The same commit fixes round 1's two nitpicks (stale comments of `reload` and `close` in `tmux-window-title.sh`).
   - After the second scope change: the status route's and the Stream Deck's renamed sections (anchors renamed), «La mascota por defecto de la tecla» and «Apagar las mascotas en un dispositivo» added; `ka features-check --strict` 470 sections; server 1285 / 0, stream-deck-plugin 0 failures.
   - At 22356cf (variant C): «Cada postura se distingue sin color», «El número de la ventana, en una esquina», «La mascota se mueve, salvo con el movimiento reducido» and «La tecla de los agentes» rewritten; `ka features-check --strict` 470 sections in sync; server, stream-deck-plugin and browser-extension tests pass.
   - At ada4b11: «La tecla de los agentes» and «Cada postura se distingue sin color» rewritten; `ka features-check --strict` 470 sections in sync; tests as in the run step.
 
 
-## 34. Green E2E pipeline run
+## 35. Green E2E pipeline run
 <!-- ka-step: 8 -->
 
-- [x] 34.1 The project has no E2E suite; this step does not apply
+- [x] 35.1 The project has no E2E suite; this step does not apply
 
-## 35. Human review
+## 36. Human review
 <!-- ka-step: 9 -->
 
-- [x] 35.1 Run the before-human-review action `Deploy the branch on the hub` (`ka scope` says whether it applies)
+- [x] 36.1 Run the before-human-review action `Deploy the branch on the hub` (`ka scope` says whether it applies)
   - at f5fd9bf: deployed on the owner's go-ahead (deploy run 50608255859, success); the hub ran v1.48.0 before the trial.
   - at 2e2ac63 (after the scope change): the owner said yes; deployed by run 50613393064, which succeeded. The hub ran v1.48.0 before the first trial; the post-merge action restores that.
   - at 42292eb: deployed on the hub after the owner's review fixes (run 50618609915 succeeded); the owner said yes.
@@ -361,7 +368,7 @@
   - at 54a39c6: deployed on the owner's yes after the fourth review (run 50634588233, success).
   - at 4ac02d6: deployed on the owner's yes after the fix of the fifth review (run 50642036496, success).
   - at fa50a51: deployed on the owner's yes after the fixes of the sixth and seventh reviews and of round 18 (run 50648510308, success).
-- [ ] 35.2 Ask the owner with `AskUserQuestion` who reviews the pull request, naming any before-human-review action that failed, and record the answer here; the drawing of Antigravity's mascot is shown for approval in the same question
+- [ ] 36.2 Ask the owner with `AskUserQuestion` who reviews the pull request, naming any before-human-review action that failed, and record the answer here; the drawing of Antigravity's mascot is shown for approval in the same question
   - Asked at f5fd9bf: the owner reviews it (trying the branch on the hub); waiting for the approval.
   - For the owner's trial: watch an `agy` pane in the panel while `agy` runs a long command (a `sleep 30` it is allowed to run): it must stay busy, and it must clear within a few seconds after `/quit`, with no other action on the pane. The kit's watcher clears the mark when `agy` leaves the pane's process tree and the hub trusts the mark, and the real check of 5.6 did not record the pane's command during a tool call.
   - The owner, reviewing on the hub, asked for a change of scope: the side tree's window number in a small square at the item's top-left corner, so the mascot can be larger, and a hammer on the busy pose like the other poses' marks. `ka review-rounds reset` started a new budget; group 13 implements it, and steps 4, 6 (review rounds), 7 and 9 run again.
@@ -374,11 +381,11 @@
   - Asked again at 4ac02d6, after the fix of the fifth review (the particles' loop): the owner reviews it on the hub; waiting for the approval.
   - Asked again at fa50a51, after the fixes of the sixth and seventh reviews (fewer «z», sparks at the blow) and of round 18: the owner reviews it on the hub; waiting for the approval.
 
-## 36. features-check before the archive
+## 37. features-check before the archive
 <!-- ka-step: 10 -->
 
-- [ ] 36.1 Run `ka features-check --strict` as the last task before `/opsx:archive`, and verify it exits 0
-- [ ] 36.2 After `openspec archive`, rewrite the Purposes of `openspec/specs/agent-providers/spec.md` and `openspec/specs/agent-messaging/spec.md`, which still says Claude Code is the only agent, and of `openspec/specs/stream-deck-plugin/spec.md` and `openspec/specs/status-api/spec.md`, which speak of Claude panes, rename the scenario «Not replaced outside Claude Code» of `openspec/specs/dictation/spec.md` to «Not replaced outside a ready agent» (OpenSpec refuses the rename inside a MODIFIED requirement; review finding R3-01), and tick this task in the archived `tasks.md` before `ka pr-check --archived`
+- [ ] 37.1 Run `ka features-check --strict` as the last task before `/opsx:archive`, and verify it exits 0
+- [ ] 37.2 After `openspec archive`, rewrite the Purposes of `openspec/specs/agent-providers/spec.md` and `openspec/specs/agent-messaging/spec.md`, which still says Claude Code is the only agent, and of `openspec/specs/stream-deck-plugin/spec.md` and `openspec/specs/status-api/spec.md`, which speak of Claude panes, rename the scenario «Not replaced outside Claude Code» of `openspec/specs/dictation/spec.md` to «Not replaced outside a ready agent» (OpenSpec refuses the rename inside a MODIFIED requirement; review finding R3-01), and tick this task in the archived `tasks.md` before `ka pr-check --archived`
 
 ## Workflow follow-up
 

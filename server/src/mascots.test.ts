@@ -206,7 +206,7 @@ const extentOf = (p: Particle, t: number): { box: Box; o: number } => {
 };
 const STEPS = 100;
 
-test('a sleeping mascot does not distract: two small z, half a cycle apart, each shown for under half of its cycle, so never more than one at a time', () => {
+test('a sleeping mascot does not distract: two small z, half a cycle apart, each in view for most of its cycle, so the two show together one above the other', () => {
   for (const agent of agents) {
     const zs = mascotPose(agent, 'idle').particles;
     assert.equal(zs.length, 2, `${agent}: ${zs.length} z`);
@@ -215,12 +215,21 @@ test('a sleeping mascot does not distract: two small z, half a cycle apart, each
       const { box } = extentOf(z, 0.5);
       assert.ok(box.w <= 4 && box.h <= 4, `${agent}: a z of ${box.w} by ${box.h}`);
       const shown = Array.from({ length: STEPS }, (_, i) => particleAt(z, i / STEPS).o > 0.3).filter(Boolean).length;
-      assert.ok(shown > 0 && shown < STEPS / 2, `${agent}: a z is shown for ${shown}% of its cycle`);
+      assert.ok(shown >= 75 && shown <= 85, `${agent}: a z is shown for ${shown}% of its cycle`);
     }
+    let together = 0;
     for (let i = 0; i < STEPS; i++) {
       const visible = zs.filter((z) => particleAt(z, i / STEPS).o > 0.3).length;
-      assert.ok(visible <= 1, `${agent} at ${i}%: ${visible} z shown`);
+      assert.ok(visible >= 1 && visible <= 2, `${agent} at ${i}%: ${visible} z shown`);
+      if (visible === 2) together++;
+      // Two z in view never overlap, whatever their opacity: one sits above the other.
+      const [a, b] = zs.map((z) => ({ ...extentOf(z, i / STEPS), shown: particleAt(z, i / STEPS).o > 0 }));
+      if (a!.shown && b!.shown) {
+        const [p, q] = [a!.box, b!.box];
+        assert.ok(p.x + p.w <= q.x || q.x + q.w <= p.x || p.y + p.h <= q.y || q.y + q.h <= p.y, `${agent} at ${i}%: the two z overlap`);
+      }
     }
+    assert.ok(together >= STEPS / 2, `${agent}: the two z are together at ${together}% of the cycle`);
   }
 });
 
