@@ -6406,9 +6406,9 @@ button.pads-origin:hover {
  * (.mascot-particle, one keyframe per kind, from its own --x --y --dx --dy --up). The motions are the ones the
  * poses of shared/mascots.ts hold (a particle's path is `particlePath` there), written out here as CSS.
  * With reduced motion it is one still frame, the pose's, with its particles where they are at its moment, and
- * no ring and no transform. The bubble, the sparks and the z take the state's colour (--state-color, set by
- * its own .mascot-<state> class as by .state-<state>); the rest of the pixels are the drawing's own, or the
- * theme's (--px-*, below).
+ * no ring and no transform. The bubble, half of the sparks (the others take the theme's spark colour) and the z
+ * take the state's colour (--state-color, set by its own .mascot-<state> class as by .state-<state>); the rest of
+ * the pixels are the drawing's own, or the theme's (--px-*, below).
  */
 .mascot {
   --side: 1.7em;

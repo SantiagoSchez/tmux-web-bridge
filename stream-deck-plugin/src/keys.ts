@@ -1,6 +1,6 @@
 import { baseName, folderNameProblem } from '../../shared/folders.js';
 import { limitLevel } from '../../shared/limits.js';
-import { MASCOT_FRAMES, MASCOTS, type MascotState } from '../../shared/mascots.js';
+import { MASCOT_FRAMES, MASCOT_STATES, MASCOTS, mascotPose, type MascotState } from '../../shared/mascots.js';
 import { folderHref } from '../../shared/panel-links.js';
 import { HIGH } from '../../shared/machine-stats.js';
 import type { StatusFolder, StatusLimit, StatusLoad } from '../../shared/types.js';
@@ -121,30 +121,35 @@ export function waitingPanes(status: PluginStatus, s: AgentSettings): PluginPane
     .sort((a, b) => PRIO[b.state] - PRIO[a.state]);
 }
 
-/** How long each frame of a mascot's animation lasts. */
-export const FRAME_MS = 250;
+/** How long one frame of a pose lasts: a quarter of the pose's tempo, as on the panel. */
+const frameMs = (agent: string, state: MascotState): number => mascotPose(agent, state).tempo / MASCOT_FRAMES;
+
+/** The shortest a frame lasts in any pose: how often a key with a mascot is redrawn, so that none of its frames is missed. */
+export const FASTEST_FRAME_MS = Math.min(...Object.keys(MASCOTS).flatMap((agent) => MASCOT_STATES.map((state) => frameMs(agent, state))));
+
+/** The mascot of `agent` in `state`, at the frame the clock `now` (ms) is at in the pose's own tempo. */
+const mascotAt = (agent: string, state: MascotState, now: number): KeyMascot => ({ agent, state, frame: Math.floor(now / frameMs(agent, state)) % MASCOT_FRAMES });
 
 /**
  * The mascot of the agent the key's panes report, in the pose of what they do: while some wait for
  * the owner, the most urgent one's agent in its state, over that state's colour, with their count
  * and the most urgent one's window; else, with no count, the first busy pane's agent at work; else
- * the key's default mascot asleep. The frame comes from the clock, which the action advances while
- * the key is on screen.
+ * the key's default mascot asleep. The frame comes from the clock, at the pose's own tempo, which
+ * the action advances while the key is on screen.
  */
 export function agentView(view: PollView, s: AgentSettings, now: number): KeyView {
   if (view.kind !== 'ok') return noStatus(view)!;
-  const frame = Math.floor(now / FRAME_MS) % MASCOT_FRAMES;
   const panes = waitingPanes(view.status, s);
   const first = panes[0];
   if (first)
     return {
       background: COLORS[first.state as WaitingState],
-      mascot: { agent: agentOf(first.agent), state: first.state as WaitingState, frame },
+      mascot: mascotAt(agentOf(first.agent), first.state as WaitingState, now),
       badge: String(panes.length),
       lines: [line(first.windowName, 'small', COLORS.ink)],
     };
   const busy = keyPanes(view.status, s).find((p) => p.state === 'busy');
-  return { background: COLORS.rest, mascot: busy ? { agent: agentOf(busy.agent), state: 'busy', frame } : { agent: agentOf(s.mascot), state: 'idle', frame }, lines: [] };
+  return { background: COLORS.rest, mascot: busy ? mascotAt(agentOf(busy.agent), 'busy', now) : mascotAt(agentOf(s.mascot), 'idle', now), lines: [] };
 }
 
 // Tareas

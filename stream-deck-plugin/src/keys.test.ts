@@ -3,8 +3,8 @@ import { test } from 'node:test';
 import type { AgentId } from '../../shared/agents.js';
 import type { HubStatus, StatusMachine, StatusPane, StatusPaneState } from '../../shared/types.js';
 import type { PluginMachine, PluginStatus, PollView } from './poll.js';
-import { MASCOT_FRAMES } from '../../shared/mascots.js';
-import { ALL_ACCOUNTS, agentView, FRAME_MS, COLORS, keyText, limitsView, machineView, nextRotation, shortcutLink, shortcutView, ROTATE_MS, rotationTurn, START_ROTATION, tasksView, titleShown, waitingPanes, type KeyView } from './keys.js';
+import { MASCOT_FRAMES, MASCOT_STATES, MASCOTS, mascotPose, type MascotState } from '../../shared/mascots.js';
+import { ALL_ACCOUNTS, agentView, FASTEST_FRAME_MS, COLORS, keyText, limitsView, machineView, nextRotation, shortcutLink, shortcutView, ROTATE_MS, rotationTurn, START_ROTATION, tasksView, titleShown, waitingPanes, type KeyView } from './keys.js';
 
 
 let seq = 0;
@@ -82,12 +82,41 @@ test('a pane of a hub that does not name its agent is Claude Code', () => {
   assert.equal(agentView(ok({ machines: [{ id: 'dev-box', name: 'dev-box', status: 'ok', panes: [oldBusy] }] }), { mascot: 'agy' }, 0).mascot?.agent, 'claude');
 });
 
-test("the mascot's frame moves with the clock and loops", () => {
-  const view = ok({ machines: [machine('dev-box', [pane('dev-box', 'shop', 'api', 'busy')])] });
-  assert.deepEqual(
-    Array.from({ length: MASCOT_FRAMES + 1 }, (_, i) => agentView(view, {}, i * FRAME_MS).mascot?.frame),
-    [...Array.from({ length: MASCOT_FRAMES }, (_, i) => i), 0],
-  );
+/** A key that shows `state`'s pose of the agent: a pane in that state, or none at all for the sleeping one. */
+function keyIn(state: MascotState, agent: AgentId = 'claude'): PollView {
+  const panes = state === 'idle' ? [] : [pane('dev-box', 'shop', 'api', state, agent)];
+  return ok({ machines: [machine('dev-box', panes)] });
+}
+
+/** The frame the key shows at each time of `times`, its sleeping mascot being `mascot`'s. */
+const framesAt = (view: PollView, times: number[], mascot: AgentId): (number | undefined)[] => times.map((t) => agentView(view, { mascot }, t).mascot?.frame);
+
+test("the mascot's frame moves with the clock at its pose's tempo, a quarter of it per frame, and loops", () => {
+  for (const agent of Object.keys(MASCOTS) as AgentId[])
+    for (const state of MASCOT_STATES) {
+      const frame = mascotPose(agent, state).tempo / MASCOT_FRAMES;
+      // The middle of each frame's turn, over one cycle and back to the first frame.
+      const times = Array.from({ length: MASCOT_FRAMES + 1 }, (_, i) => (i + 0.5) * frame);
+      assert.deepEqual(framesAt(keyIn(state, agent), times, agent), [...Array.from({ length: MASCOT_FRAMES }, (_, i) => i), 0], `${agent} ${state}`);
+    }
+});
+
+test('a calling key passes its four frames in about half a second, a sleeping one in about four', () => {
+  /** The first millisecond at which the key shows its last frame. */
+  const lastFrameAt = (view: PollView): number => {
+    for (let t = 0; t < 10_000; t++) if (agentView(view, {}, t).mascot?.frame === MASCOT_FRAMES - 1) return t;
+    return Infinity;
+  };
+  const calling = lastFrameAt(keyIn('attention'));
+  const asleep = lastFrameAt(keyIn('idle'));
+  assert.ok(calling > 0 && calling < 500, `a calling key shows its last frame at ${calling} ms`);
+  assert.ok(asleep > 2500 && asleep < 4000, `a sleeping key shows its last frame at ${asleep} ms`);
+});
+
+test('no pose has a frame shorter than the one the keys redraw at, so no frame is missed', () => {
+  for (const agent of Object.keys(MASCOTS) as AgentId[])
+    for (const state of MASCOT_STATES) assert.ok(FASTEST_FRAME_MS <= mascotPose(agent, state).tempo / MASCOT_FRAMES, `${agent} ${state}`);
+  assert.ok(MASCOT_STATES.some((state) => mascotPose('claude', state).tempo / MASCOT_FRAMES === FASTEST_FRAME_MS), 'the quickest pose sets it');
 });
 
 test("a pane that waits shows its pose even beside busy ones, on the most urgent state's colour", () => {

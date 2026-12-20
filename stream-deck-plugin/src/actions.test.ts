@@ -11,7 +11,7 @@ import { ShortcutAction } from './actions/shortcut.js';
 import type { StatusAction } from './actions/status-action.js';
 import { TasksAction } from './actions/tasks.js';
 import { Hub } from './hub.js';
-import { ALL_ACCOUNTS, FRAME_MS, ROTATE_MS } from './keys.js';
+import { ALL_ACCOUNTS, FASTEST_FRAME_MS, ROTATE_MS } from './keys.js';
 
 // The actions with a real hub and poller against a loopback stand-in of the hub; only the
 // Stream Deck key, the browser and the operating system's opener are fakes.
@@ -266,26 +266,55 @@ test('an agent key animates its mascot while it is on screen, asks the hub nothi
   try {
     const drawn = k.images.length;
     const asked = requests;
-    // One frame at a time, each request answered before the next frame: a single tick moves the
+    // One tick at a time, each request answered before the next tick: a single tick moves the
     // mocked clock to its end before the timers run, and unanswered requests would pile into one.
     const frame = async () => {
-      mock.timers.tick(FRAME_MS);
+      mock.timers.tick(FASTEST_FRAME_MS);
       await hub.poller.idle();
     };
-    await frame();
-    assert.equal(k.images.length, drawn + 1);
+    // A busy key's frame lasts longer than a tick: a few ticks, and a new image.
+    for (let i = 0; i < 4; i++) await frame();
+    assert.ok(k.images.length > drawn, 'a new frame was drawn');
     assert.notEqual(k.images.at(-1), k.images.at(-2));
-    for (let i = 0; i < 3; i++) await frame();
-    assert.ok(k.images.length >= drawn + 3);
-    assert.ok(requests - asked <= 1, `${requests - asked} requests in a second`);
+    for (let i = 0; i < 4; i++) await frame();
+    assert.ok(requests - asked <= 2, `${requests - asked} requests in a second`);
     action.onWillDisappear(ev);
     const left = k.images.length;
-    for (let i = 0; i < 8; i++) await frame();
+    for (let i = 0; i < 40; i++) await frame();
     assert.equal(k.images.length, left);
   } finally {
     action.onWillDisappear(ev);
     mock.timers.reset();
   }
+});
+
+test('a calling key steps its four frames in about half a second, a sleeping one in about four', async () => {
+  /** The images a key on screen shows while `ms` pass, from the one it shows once the hub has answered, a tick at a time, each request answered before the next. */
+  async function imagesIn(panes: StatusPane[], ms: number): Promise<Set<string>> {
+    status = withPanes(panes);
+    mock.timers.enable({ apis: ['setInterval', 'Date'], now: 0 });
+    const { hub, action, ev, k } = await setUp((h) => new AgentAction(h));
+    try {
+      const shown = new Set([k.images.at(-1)!]);
+      const before = k.images.length;
+      for (let t = 0; t < ms; t += FASTEST_FRAME_MS) {
+        mock.timers.tick(FASTEST_FRAME_MS);
+        await hub.poller.idle();
+      }
+      for (const image of k.images.slice(before)) shown.add(image);
+      return shown;
+    } finally {
+      action.onWillDisappear(ev);
+      mock.timers.reset();
+    }
+  }
+  // Half a second: a calling key has been through its four frames, a sleeping one is still on its first.
+  const calling = await imagesIn([pane(1, 'attention')], 600);
+  const asleep = await imagesIn([], 600);
+  assert.ok(calling.size >= 4, `${calling.size} images of a calling key in 600 ms`);
+  assert.equal(asleep.size, 1, `${asleep.size} images of a sleeping key in 600 ms`);
+  // Four seconds: the sleeping one has changed frame as well.
+  assert.ok((await imagesIn([], 4_000)).size >= 2);
 });
 
 function withAccounts(): HubStatus {
@@ -400,7 +429,7 @@ test('a key whose drawing throws is reported, and the other keys still redraw', 
   assert.ok(decodeURIComponent(k.images.at(-1) ?? '').includes('>w1<'));
 });
 
-test("each action's id is a UUID of the manifest, and the agent key keeps «Agente esperando»' id", () => {
+test("each action's id is a UUID of the manifest, and the agent key keeps the id of «Agente esperando»", () => {
   const manifest = JSON.parse(readFileSync(new URL('../static/dev.twb.status.sdPlugin/manifest.json', import.meta.url), 'utf8')) as { Actions: { UUID: string }[] };
   const hub = new Hub({ openUrl: async () => {} });
   const ids = [new AgentAction(hub), new TasksAction(hub), new LimitsAction(hub), new MachineAction(hub), new ShortcutAction(hub)].map((a) => a.manifestId);

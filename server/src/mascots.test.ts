@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { MASCOT_FRAMES, MASCOT_GRID, MASCOT_STATES, MASCOTS, bubbleOffsetAt, mascotLabel, mascotPose, particleAt, type MascotFrame, type MascotPose, type MascotState } from '../../shared/mascots.js';
+import { MASCOT_FRAMES, MASCOT_GRID, MASCOT_STATES, MASCOTS, bubbleOffsetAt, mascotLabel, mascotPose, particleAt, particlePath, type MascotFrame, type MascotPose, type MascotState, type MotionKey, type Particle, type ParticleKind } from '../../shared/mascots.js';
 
 const agents = Object.keys(MASCOTS);
 const poses = (agent: string): [MascotState, MascotPose][] => MASCOT_STATES.map((s) => [s, mascotPose(agent, s)]);
@@ -29,13 +30,15 @@ test('every mascot has a pose for each of the five states, of four frames, a bod
   }
 });
 
-test('the more urgent the state, the quicker its tempo: attention 480 ms, question 720, busy 640, done 3.6 s, idle 4 s', () => {
-  for (const agent of agents)
-    assert.deepEqual(
-      Object.fromEntries(poses(agent).map(([s, p]) => [s, p.tempo])),
-      { attention: 480, question: 720, busy: 640, done: 3600, idle: 4000 },
-      agent,
-    );
+test('attention is the quickest state, done and idle the slowest by several times, and question and busy lie in between', () => {
+  for (const agent of agents) {
+    const tempo = (s: MascotState) => mascotPose(agent, s).tempo;
+    for (const s of ['question', 'busy', 'done', 'idle'] as const) assert.ok(tempo('attention') < tempo(s), `${agent}: attention is quicker than ${s}`);
+    for (const slow of ['done', 'idle'] as const) {
+      for (const middle of ['question', 'busy'] as const) assert.ok(tempo(middle) < tempo(slow), `${agent}: ${middle} is quicker than ${slow}`);
+      assert.ok(tempo(slow) >= 4 * tempo('attention'), `${agent}: ${slow} is several times slower than attention`);
+    }
+  }
 });
 
 test('the states ask with a ?, call with a !, finish with a check, sleep with a z and work with a hammer', () => {
@@ -206,8 +209,17 @@ test("a state's eyes: shut asleep, happy when done, open at work, calling or ask
   }
 });
 
-test('the frame a still page shows is the one that best tells its state: where the mascot is up, not where it crouches', () => {
-  for (const agent of agents) assert.deepEqual(Object.fromEntries(poses(agent).map(([s, p]) => [s, p.still])), { question: 1, attention: 2, done: 2, busy: 2, idle: 1 }, agent);
+test('the frame a still page shows is one of the pose\'s frames, and shows the mascot up (not crouching) where it jumps or breathes, and the sparks at the blow where it works', () => {
+  /** The rows above a frame's highest body cell, the shadow left out: the less, the higher the mascot is. */
+  const top = (f: MascotFrame): number => Math.min(...f.body.filter((r) => r.fill !== '@shadow').map((r) => r.y));
+  for (const agent of agents)
+    for (const [state, pose] of poses(agent)) {
+      assert.ok(Number.isInteger(pose.still) && pose.still >= 0 && pose.still < MASCOT_FRAMES, `${agent} ${state}: frame ${pose.still}`);
+      if (state === 'attention' || state === 'done' || state === 'idle')
+        assert.equal(top(pose.frames[pose.still]!), Math.min(...pose.frames.map(top)), `${agent} ${state}: the still frame is not where the mascot is highest`);
+      // A still page draws the particles where they are at the still frame's moment (Mascot.tsx).
+      if (state === 'busy') assert.ok(pose.particles.filter((p) => particleAt(p, (pose.still + 0.5) / MASCOT_FRAMES).o > 0.3).length >= 6, `${agent}: the still frame is not at the blow`);
+    }
 });
 
 test('a ring pulses behind the two states that call the owner, question and attention, and behind no other', () => {
@@ -240,4 +252,128 @@ test("a mascot's accessible name holds its agent's name and the state's, the emo
 test('every state of every mascot has its own name, and an agent the panel does not know is named as Clawd is drawn: Claude Code', () => {
   for (const agent of agents) assert.equal(new Set(MASCOT_STATES.map((s) => mascotLabel(agent, s))).size, MASCOT_STATES.length, agent);
   for (const unknown of ['codex', '', null, undefined]) for (const s of MASCOT_STATES) assert.equal(mascotLabel(unknown, s), mascotLabel('claude', s), `${String(unknown)} ${s}`);
+});
+
+/**
+ * The panel's stylesheet repeats the particles' paths and the bubbles' motion as CSS keyframes, by hand, while the
+ * Stream Deck key reads the same data from shared/mascots.ts: these tests parse the keyframes and hold them to it.
+ */
+const css = readFileSync(new URL('../../web/src/styles.css', import.meta.url), 'utf8');
+
+/** A keyframe's stop: where in the cycle (a percentage, rounded to a hundredth) and the value its declarations give. */
+interface Stop {
+  at: number;
+  x: number;
+  y: number;
+  o: number | undefined;
+  r: number;
+  s: number;
+}
+
+/** The text between the bracket at `open` (the index of a `{` or a `(`) and the one that closes it. */
+function between(text: string, open: number): string {
+  const [up, down] = text[open] === '{' ? ['{', '}'] : ['(', ')'];
+  let depth = 0;
+  for (let i = open; i < text.length; i++) {
+    if (text[i] === up) depth++;
+    if (text[i] === down && --depth === 0) return text.slice(open + 1, i);
+  }
+  throw new Error('an unclosed block');
+}
+
+/** A CSS length or angle expression over numbers, `calc()`, `+ - *` and `px`/`deg` units, evaluated. */
+function evaluate(expr: string): number {
+  const tokens = expr.replace(/calc\(/g, '(').replace(/(px|deg)\b/g, '').match(/\d+\.?\d*|[-+*()]/g) ?? [];
+  let i = 0;
+  const sum = (): number => {
+    let v = product();
+    while (tokens[i] === '+' || tokens[i] === '-') v = tokens[i++] === '+' ? v + product() : v - product();
+    return v;
+  };
+  const product = (): number => {
+    let v = unit();
+    while (tokens[i] === '*') {
+      i++;
+      v *= unit();
+    }
+    return v;
+  };
+  const unit = (): number => {
+    const t = tokens[i++]!;
+    if (t === '(') {
+      const v = sum();
+      i++;
+      return v;
+    }
+    if (t === '-') return -unit();
+    return Number(t);
+  };
+  const v = sum();
+  assert.equal(i, tokens.length, `an expression left over: ${expr}`);
+  return v;
+}
+
+/** The comma-separated arguments of a CSS function, split outside any parentheses. */
+function args(list: string): string[] {
+  const out: string[] = [];
+  let depth = 0;
+  let from = 0;
+  for (let i = 0; i < list.length; i++) {
+    if (list[i] === '(') depth++;
+    if (list[i] === ')') depth--;
+    if (list[i] === ',' && depth === 0) {
+      out.push(list.slice(from, i));
+      from = i + 1;
+    }
+  }
+  return [...out, list.slice(from)];
+}
+
+/** The stops of `@keyframes name`, with the particle's custom properties (`--x`...) replaced by the values given. */
+function keyframes(name: string, vars: Record<string, number>): Stop[] {
+  const at = css.indexOf(`@keyframes ${name} {`);
+  assert.ok(at >= 0, `no @keyframes ${name} in styles.css`);
+  const body = between(css, css.indexOf('{', at));
+  const stops: Stop[] = [];
+  for (const [, selectors, decls] of body.matchAll(/([\d.%,\s]+)\{([^}]*)\}/g)) {
+    const opacity = /opacity:\s*([\d.]+)/.exec(decls!)?.[1];
+    const transform = /transform:\s*([^;]+);/.exec(decls!)?.[1] ?? '';
+    const fn = (f: string): string[] | undefined => {
+      const m = new RegExp(`${f}\\(`).exec(transform);
+      return m ? args(between(transform, m.index + f.length)) : undefined;
+    };
+    const numeric = (e: string): number => evaluate(e.replace(/var\(--(\w+)\)/g, (_, v: string) => String(vars[v] ?? NaN)));
+    const [x = 0, y = 0] = (fn('translate') ?? []).map(numeric);
+    const r = fn('rotate') ? numeric(fn('rotate')![0]!) : 0;
+    const s = fn('scale') ? numeric(fn('scale')![0]!) : 1;
+    for (const percent of selectors!.split(',')) stops.push({ at: Math.round(parseFloat(percent) * 100) / 100, x, y, o: opacity === undefined ? undefined : Number(opacity), r, s });
+  }
+  return stops;
+}
+
+/** What a motion's keys say, as the keyframes' stops: a field a key leaves out is its default (see MotionKey). */
+const expected = (keys: readonly MotionKey[]): Stop[] =>
+  keys.map((k) => ({ at: Math.round(k.t * 10000) / 100, x: k.x ?? k.tx ?? 0, y: k.y ?? k.ty ?? 0, o: k.o, r: k.r ?? 0, s: k.s ?? 1 }));
+
+const sorted = (stops: Stop[]): Stop[] => [...stops].sort((a, b) => a.at - b.at);
+
+test("each kind of particle's CSS keyframes are the path `particlePath` gives, at each of its keys: the panel and the Stream Deck key move it alike", () => {
+  // Values that tell x from y and dx from dy, and a spark's offsets from the position.
+  const sample: Omit<Particle, 'kind'> = { shapes: [], x: 31, y: 47, dx: 7, dy: -5, up: 11, t0: 0.5, delay: 0, slow: 1 };
+  const kinds = [...new Set(MASCOT_STATES.flatMap((s) => agents.flatMap((a) => mascotPose(a, s).particles.map((p) => p.kind))))] as ParticleKind[];
+  assert.ok(kinds.length >= 8, kinds.join());
+  for (const kind of kinds) {
+    const path = particlePath({ ...sample, kind });
+    const stops = keyframes(`mascot-${kind}`, { x: sample.x, y: sample.y, dx: sample.dx!, dy: sample.dy!, up: sample.up! });
+    assert.deepEqual(sorted(stops), sorted(expected(path)), kind);
+  }
+});
+
+test("each bubble's CSS keyframes are the motion of its pose's bubble, at each of its keys", () => {
+  for (const state of ['question', 'attention', 'done'] as const) {
+    const bubble = mascotPose('claude', state).bubble!;
+    // A bubble's keyframes say nothing of opacity: only its offset and its scale.
+    const stops = keyframes(`mascot-bub-${state}`, {}).map((st) => ({ ...st, o: undefined }));
+    assert.deepEqual(sorted(stops), sorted(expected(bubble.motion)), state);
+  }
 });

@@ -50,7 +50,7 @@ A window SHALL show the mascot of the agent of its most urgent pane, in that pan
 
 ### Requirement: Each state's pose is told apart without colour
 
-Each agent's mascot SHALL have a pose for each of the five states with a silhouette of its own, told apart without its mark or colours: tilted, scratching its head, under a «?» (question); jumping, arms up, under a «!» (attention); arms in a V under a «✓» (done); hammering an anvil (busy); lying flat under rising «z» (idle). The «?», «!» and «✓» SHALL sit in a bubble of the state's colour; the hammer's sparks and the «z» take that colour; the body keeps its agent's.
+Each agent's mascot SHALL have a pose for each of the five states with a silhouette of its own, told apart without its mark or colours: tilted, scratching its head, under a «?» (question); jumping, arms up, under a «!» (attention); arms in a V under a «✓» (done); hammering an anvil (busy); lying flat under rising «z» (idle). The «?», «!» and «✓» SHALL sit in a bubble of the state's colour; the «z» and half the hammer's sparks take that colour; the body keeps its agent's.
 
 #### Scenario: A question and an attention side by side
 
@@ -68,7 +68,7 @@ Each agent's mascot SHALL have a pose for each of the five states with a silhoue
 
 - **GIVEN** a Claude Code pane in state done and another in state busy
 - **WHEN** the panel shows both
-- **THEN** the done mascot's check mark sits in a green bubble and the busy mascot's sparks are yellow, and both bodies stay Clawd's orange
+- **THEN** the done mascot's check mark sits in a green bubble and half the busy mascot's sparks are the busy yellow, and both bodies stay Clawd's orange
 
 #### Scenario: Every state of one agent at the smallest size
 

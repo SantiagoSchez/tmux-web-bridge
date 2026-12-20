@@ -2391,7 +2391,7 @@ La tecla «Agente esperando» enseña la mascota de un agente, dibujada y en las
 | Paneles | La tecla |
 |---|---|
 | Alguno pregunta, pide atención o ha terminado | La mascota del agente del más urgente, en la postura de su estado y sobre el color de ese estado, con su bocadillo en el color de la tinta de la tecla, cuántos esperan en un círculo arriba a la izquierda, libre del bocadillo, y el nombre de la ventana del más urgente debajo |
-| Ninguno espera y alguno trabaja | Sobre el fondo en reposo, la mascota del agente del primero que trabaja, con su martillo y las chispas en el color de «trabajando», sin número ni nombre de ventana |
+| Ninguno espera y alguno trabaja | Sobre el fondo en reposo, la mascota del agente del primero que trabaja, con su martillo y la mitad de las chispas en el color de «trabajando», sin número ni nombre de ventana |
 | Ninguno hace nada | La mascota por defecto de la tecla, dormida, con su «z» en el color de «en espera», sin número ni nombre de ventana |
 
 Con una pregunta de Claude Code en la ventana «api» y dos paneles terminados, la tecla enseña el color de la pregunta, a Clawd con su «?» en un bocadillo del color de la tinta, un 3 arriba a la izquierda y «api»; con un `agy` que pide atención en «web» y un Claude Code terminado, el color de la atención, la mascota de Antigravity con su «!», un 2 y «web». Los paneles que trabajan no cuentan como pendientes. La animación no hace consultas propias: usa la misma consulta por segundo que las demás teclas.

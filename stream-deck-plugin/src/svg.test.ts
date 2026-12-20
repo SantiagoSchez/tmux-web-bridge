@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { MASCOT_FRAMES, MASCOT_STATES, MASCOTS, type MascotState } from '../../shared/mascots.js';
+import { MASCOT_FRAMES, MASCOT_STATES, MASCOTS, mascotPose, type MascotState } from '../../shared/mascots.js';
 import type { HubStatus, StatusPane } from '../../shared/types.js';
-import { agentView, COLORS, FRAME_MS, limitsView, machineView, type KeyView } from './keys.js';
+import { agentView, COLORS, limitsView, machineView, type KeyView } from './keys.js';
 import type { PollView } from './poll.js';
 import { fit, keyImage, keySvg } from './svg.js';
 
@@ -176,7 +176,7 @@ test("the tallest view of each key, every optional line at once, keeps its lines
   };
   const ok: PollView = { kind: 'ok', status };
   const views: [string, KeyView][] = [
-    ...Array.from({ length: MASCOT_FRAMES }, (_, f): [string, KeyView] => [`agent ${f}`, agentView(ok, {}, f * FRAME_MS)]),
+    ...Array.from({ length: MASCOT_FRAMES }, (_, f): [string, KeyView] => [`agent ${f}`, agentView(ok, {}, f * (mascotPose('agy', 'question').tempo / MASCOT_FRAMES))]),
     ['machine', machineView(ok, { host: 'dev-box' })],
     ['limits', limitsView(ok, { account: 'w' })],
   ];

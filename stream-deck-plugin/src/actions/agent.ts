@@ -1,7 +1,7 @@
 import type { DidReceiveSettingsEvent, KeyDownEvent, KeyUpEvent, WillDisappearEvent } from '@elgato/streamdeck';
 import streamDeck from '@elgato/streamdeck';
 import { spaceChoices, machineChoices, type Choice } from '../choices.js';
-import { agentView, FRAME_MS, waitingPanes, type AgentSettings, type KeyView } from '../keys.js';
+import { agentView, FASTEST_FRAME_MS, waitingPanes, type AgentSettings, type KeyView } from '../keys.js';
 import type { PluginPane } from '../poll.js';
 import { nextInTurn, paneKey, type PaneKey } from '../turn.js';
 import { StatusAction, text, type Key, type Settings } from './status-action.js';
@@ -19,7 +19,7 @@ const agentSettings = (s: Settings): AgentSettings => ({ host: text(s, 'host'), 
 // already placed keep their place and settings.
 export class AgentAction extends StatusAction {
   override readonly manifestId = 'dev.twb.status.claude';
-  protected override readonly animate = FRAME_MS;
+  protected override readonly animate = FASTEST_FRAME_MS;
   /** The pending press of each key: its long-press timer, and whether it fired. */
   private readonly presses = new Map<string, { timer: NodeJS.Timeout; long: boolean }>();
   /** The pane each key opened last, where its turn goes on from. */
