@@ -27,7 +27,7 @@
 
 ## 4. The agent in the payloads and the stored launches
 
-- [ ] 4.1 Delegate this group to `ka-developer`: layer server (`shared/types.ts`, `shared/scheduled.ts`, `server/src/index.ts`, `actions.ts`, `tasks.ts`, `board.ts`, `automations.ts`, `scheduled.ts` and their tests), tasks 4.2 to 4.5, `design.md` (D3, D6) and the spec deltas of `launch-agent`, `task-board` and `scheduled-messages`
+- [x] 4.1 Delegate this group to `ka-developer`: layer server (`shared/types.ts`, `shared/scheduled.ts`, `server/src/index.ts`, `actions.ts`, `tasks.ts`, `board.ts`, `automations.ts`, `scheduled.ts` and their tests), tasks 4.2 to 4.5, `design.md` (D3, D6) and the spec deltas of `launch-agent`, `task-board` and `scheduled-messages`
 - [ ] 4.2 Write failing tests: a `launchTask` and every `ActionOp` that opens a session (`openProject`, `newWindow` with a folder, `createFolder`, `openWorktree`, `tempSpace`) with `agent: 'agy'` types `agy`'s line, without it the machine's default agent's, and with `agent: 'gemini'` fails with «Agente desconocido: gemini»; `parseFields` (`board.ts`), `sanitize` (`automations.ts`) and `parseScheduled` refuse an unknown agent and keep a known one; loading a `tasks.json`, `automations.json` and `scheduled.json` entry without `agent` gives `'claude'`; a board task, an automation run and a scheduled message saved with `agy` launch `agy` (the request `launchOnHost` receives carries it); editing a task keeps the agent sent; `hostTargets()` gives each machine's default agent
 - [ ] 4.3 Add `agent?: AgentId` to the `ActionOp`s that open a session, `ExtLaunchRequest`, `TaskRequest`, `TaskEdit`, `BoardTask`, `Automation`, `ScheduledMessage`, `ScheduledMessageInput` and `ExtHostTargets`; pass it from `runAction` and the `launchTask` op to `projectCommand` and `launchTask`; carry it in `board.ts` (`launch()`, `edit()`'s cleared fields), `automations.ts` (`run()`) and `scheduled.ts`; add the `index.ts` helper that fills a missing `agent` with the machine's default agent in `POST /api/tasks`, `PATCH /api/tasks/:id`, `POST /api/ext/tasks`, `POST /api/automations` and `POST /api/scheduled`; verify 4.2 passes
 - [ ] 4.4 Boot smoke test: start the hub on a temporary data folder and a free port (`pnpm --filter server dev` or the bundle, with an isolated `TMUX_TMPDIR`), wait for its ready log line, request `GET /api/tasks` and stop it; record the log line here
@@ -60,9 +60,9 @@
 ## 8. Reloading agy with the permission mode
 
 - [x] 8.1 Delegate this group to `ka-developer`: layer host-kit, tasks 8.2 to 8.3, `design.md` (D7) and the spec delta of `agent-providers`
-- [ ] 8.2 Write failing cases in `scripts/test-window-title.sh`: `reload <pane> auto` of an `agy` pane with conversation `abc-123` respawns it with `agy --mode auto --conversation abc-123`, `skip` with `agy --dangerously-skip-permissions --conversation abc-123`, without a conversation `agy --mode auto -c`; Claude Code's reload lines do not change
-- [ ] 8.3 Pass the mode flags per agent in `cmd_reload` (`host-kit/tmux-window-title.sh`) and `agent_resume` (`host-kit/lib.sh`); verify 8.2 passes
-- [ ] 8.4 Commit the group with `/ka:commit` once the host-kit test command passes
+- [x] 8.2 Write failing cases in `scripts/test-window-title.sh`: `reload <pane> auto` of an `agy` pane with conversation `abc-123` respawns it with `agy --mode auto --conversation abc-123`, `skip` with `agy --dangerously-skip-permissions --conversation abc-123`, without a conversation `agy --mode auto -c`; Claude Code's reload lines do not change
+- [x] 8.3 Pass the mode flags per agent in `cmd_reload` (`host-kit/tmux-window-title.sh`) and `agent_resume` (`host-kit/lib.sh`); verify 8.2 passes
+- [x] 8.4 Commit the group with `/ka:commit` once the host-kit test command passes
 
 ## 9. Payload audit
 
