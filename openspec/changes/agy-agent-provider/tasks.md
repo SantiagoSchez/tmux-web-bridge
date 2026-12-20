@@ -252,11 +252,12 @@
 ## 25. Update the feature catalogue
 <!-- ka-step: 7 -->
 
-- [ ] 25.1 Run `/ka:update-features agy-agent-provider` for the capabilities it adds and modifies
+- [x] 25.1 Run `/ka:update-features agy-agent-provider` for the capabilities it adds and modifies
   - The catalogue showed that «The dictation is sent when it ends» and «The cleanup replaces the typed text at the end» still named only Claude Code while `dictationSubmits`/`takesCleanText` take any agent (`server/src/dictation.test.ts`, agy case): both added as MODIFIED to the `dictation` delta with an Antigravity scenario, and the proposal's line updated. 30 new sections, 8 rewritten, a renamed one («De un agente a otro»), a new area «Mascotas de los agentes».
-- [ ] 25.2 Run `ka features-check --strict`, and verify it exits 0
-- [ ] 25.3 Run the test command of each layer the change touches, and commit with `/ka:commit` once they pass
+- [x] 25.2 Run `ka features-check --strict`, and verify it exits 0
+- [x] 25.3 Run the test command of each layer the change touches, and commit with `/ka:commit` once they pass
   - host-kit (six scripts) pass; server 1280/0; stream-deck-plugin 101/0; browser-extension 23/0; four typechecks pass. The same commit fixes round 1's two nitpicks (stale comments of `reload` and `close` in `tmux-window-title.sh`).
+  - After the second scope change: the status route's and the Stream Deck's renamed sections (anchors renamed), «La mascota por defecto de la tecla» and «Apagar las mascotas en un dispositivo» added; `ka features-check --strict` 470 sections; server 1285 / 0, stream-deck-plugin 0 failures.
 
 ## 26. Green E2E pipeline run
 <!-- ka-step: 8 -->

@@ -34,7 +34,7 @@ Las funcionalidades del producto tal y como las ven sus usuarios y el equipo de 
 - [Tareas desde issues de GitHub](#tareas-desde-issues-de-github): la cuenta de GitHub del panel, el prompt, los nombres y el renombrado de la ventana de la tarea de un issue, y lo que el panel hace en el issue al lanzarla y al terminarla.
 - [Diálogo de la extensión de Trello](#diálogo-de-la-extensión-de-trello): por qué lo que escribes en el diálogo de la extensión no dispara los atajos de Trello.
 - [Extensión de twb](#extensión-de-twb): la extensión de Chrome que añade tareas al tablero desde Trello y GitHub, dónde pone sus botones, qué recuerda y cómo llega a cada máquina.
-- [Ruta de estado](#ruta-de-estado): la dirección de solo lectura que dice a un programa de fuera del panel (una botonera, un widget, un atajo) qué Claude te espera en cada máquina, la carga de cada máquina y los límites de cada cuenta, con su propio token, y la sección de Ajustes que lo genera y lo revoca.
+- [Ruta de estado](#ruta-de-estado): la dirección de solo lectura que dice a un programa de fuera del panel (una botonera, un widget, un atajo) qué agente te espera en cada máquina, la carga de cada máquina y los límites de cada cuenta, con su propio token, y la sección de Ajustes que lo genera y lo revoca.
 - [Mensajes programados](#mensajes-programados): prompts que el servidor central lanza una sola vez, a la hora elegida, para gastar el límite que sobra.
 - [Cambio automático de cuenta](#cambio-automático-de-cuenta): cuándo y a qué cuenta pasa el servidor central una máquina que se acerca al límite de 5 horas o al semanal, y cómo lo avisa.
 - [Vistas de la barra](#vistas-de-la-barra): el botón «Tareas» y el menú «Más vistas» de la barra de la lista, con la vista de ventanas y «Actividad», y el ancho común de sus botones.
@@ -57,11 +57,11 @@ Las funcionalidades del producto tal y como las ven sus usuarios y el equipo de 
 - [Versión del panel](#versión-del-panel): cómo se mantiene cada dispositivo, también la app instalada en el móvil, en la versión del panel que sirve el servidor central, y cuándo se recarga solo sin hacerte perder nada.
 - [Título de las ventanas](#título-de-las-ventanas): el título que Claude Code o Antigravity ponen a su ventana con el primer mensaje de una conversación nueva, qué nombres no se tocan, cómo se hace tuyo y el interruptor que lo apaga.
 - [Ajustes](#ajustes): cómo se abren los ajustes en el móvil y en el ordenador, sus secciones por temas, qué ajuste está en cada una y qué vale para este dispositivo o para todos.
-- [Plugin de Stream Deck](#plugin-de-stream-deck): las teclas que enseñan qué Claude te espera, las tareas, los límites de una cuenta y la carga de una máquina, qué abren al pulsarlas y cómo se configuran y se publican.
+- [Plugin de Stream Deck](#plugin-de-stream-deck): las teclas que enseñan qué agente te espera, con su mascota, las tareas, los límites de una cuenta y la carga de una máquina, qué abren al pulsarlas y cómo se configuran y se publican.
 - [Abrir la app desde fuera](#abrir-la-app-desde-fuera): cómo un enlace de fuera llega a la ventana abierta de la app instalada, y qué hace su icono.
 - [Mensajes entre agentes](#mensajes-entre-agentes): cómo un agente (Claude Code o Antigravity) escribe a otro de la misma máquina o de otra, quién lo manda, cómo decides tú cada entrega o permites siempre a dos espacios, cuándo se entrega y qué pasa si no.
 - [Agentes de los paneles](#agentes-de-los-paneles): qué agente corre en cada panel (Claude Code o Antigravity) y qué cambia según cuál sea, el estado de un agente en espera, sus órdenes y sus cuentas, cómo se reanuda cada uno, y cómo pasan sus datos al actualizar el kit de una máquina o volver al anterior.
-- [Mascotas de los agentes](#mascotas-de-los-agentes): cómo dibuja el panel el estado de cada panel, ventana y espacio con la mascota de su agente, sus posturas y su animación, el número de la ventana en una esquina de la lista lateral, y dónde siguen los emojis.
+- [Mascotas de los agentes](#mascotas-de-los-agentes): cómo dibuja el panel el estado de cada panel, ventana y espacio con la mascota de su agente, sus posturas y su animación, el número de la ventana en una esquina de la lista lateral, dónde siguen los emojis y cómo apagarlas en un dispositivo.
 
 ## Terminal
 
@@ -1247,10 +1247,10 @@ Las opciones de la extensión dicen dónde abre «Abrir carpeta»: en este orden
 
 ## Ruta de estado
 
-### Las máquinas y sus Claude
-<!-- capability: status-api; requirement: the-status-route-lists-each-machine-and-its-claude-panes -->
+### Las máquinas y sus agentes
+<!-- capability: status-api; requirement: the-status-route-lists-each-machine-and-its-agent-panes -->
 
-La ruta de estado, `GET /api/status`, responde con todas las máquinas del servidor central, en el orden de la lista del panel, cada una con su nombre y si está conectada. De cada máquina conectada lista los paneles con Claude Code que preguntan (🙋), piden atención (💬), han terminado (✅) o están trabajando (🔨): la máquina, el espacio, la ventana con su nombre, el panel, el estado, desde cuándo cuando se sabe, y el enlace del panel a ese panel (`#/h/<máquina>/w/<ventana>/p/<panel>`). Los Claude en reposo y las sesiones ssh no salen.
+La ruta de estado, `GET /api/status`, responde con todas las máquinas del servidor central, en el orden de la lista del panel, cada una con su nombre y si está conectada. De cada máquina conectada lista los paneles de agente que preguntan (🙋), piden atención (💬), han terminado (✅) o están trabajando (🔨), sea Claude Code o Antigravity: la máquina, el espacio, la ventana con su nombre, el panel, el agente (`claude` o `agy`, el de la mascota que el panel dibuja para él), el estado, desde cuándo cuando se sabe, y el enlace del panel a ese panel (`#/h/<máquina>/w/<ventana>/p/<panel>`). Así, un `agy` terminado sale con el estado `done` y el agente `agy`. Los agentes en reposo y las sesiones ssh no salen.
 
 Los paneles van del más urgente al menos: primero las preguntas, luego lo que pide atención, lo terminado y lo que trabaja; a igualdad de estado, por el número del espacio, la ventana y el panel. Una máquina desconectada sale con su error y sin paneles.
 
@@ -2352,7 +2352,9 @@ Cuando se entra con contraseña, «Ajustes» termina con una fila roja «Cerrar 
 ### Cinco teclas en la categoría «twb»
 <!-- capability: stream-deck-plugin; requirement: the-plugin-s-actions-are-in-the-twb-category -->
 
-El plugin añade a la app de Stream Deck (Mac y Windows) la categoría «twb» con cinco teclas: «Claude esperando», «Tareas», «Límites de Claude», «Máquina» y «Atajo». Cada una se puede poner en tantas teclas como se quiera, y cada tecla guarda sus propios ajustes: dos teclas «Máquina» pueden seguir a dos máquinas distintas.
+El plugin añade a la app de Stream Deck (Mac y Windows) la categoría «twb» con cinco teclas: «Agente esperando», «Tareas», «Límites de Claude», «Máquina» y «Atajo». Cada una se puede poner en tantas teclas como se quiera, y cada tecla guarda sus propios ajustes: dos teclas «Máquina» pueden seguir a dos máquinas distintas.
+
+Una tecla puesta cuando la primera se llamaba «Claude esperando» sigue funcionando después de actualizar el plugin, ya como «Agente esperando» y con sus ajustes: si seguía solo el espacio «shop», sigue solo a «shop».
 
 ### El hub y el token, una vez para todas
 <!-- capability: stream-deck-plugin; requirement: the-hub-s-address-and-token-are-set-once-for-every-key -->
@@ -2381,33 +2383,38 @@ Cuando no puede leer el servidor central, cada tecla lo dice en lugar de parecer
 - «Token no válido»: el servidor central rechaza el token, por ejemplo porque se ha revocado.
 - «Sin conexión»: el servidor central lleva 5 segundos sin responder. Una sola consulta perdida no cambia las teclas.
 
-### La tecla de Claude
-<!-- capability: stream-deck-plugin; requirement: the-claude-key-shows-the-panes-that-wait-for-the-owner -->
+### La tecla de los agentes
+<!-- capability: stream-deck-plugin; requirement: the-agent-key-shows-the-panes-that-wait-for-the-owner -->
 
-La tecla «Claude esperando» enseña a Clawd, la mascota de Claude Code, animado mientras la tecla está en pantalla y según lo que hacen sus paneles:
+La tecla «Agente esperando» enseña la mascota de un agente, dibujada y en las mismas posturas que en el panel (Clawd para Claude Code, la de Antigravity para `agy`), animada mientras la tecla está en pantalla y según lo que hacen sus paneles:
 
 | Paneles | La tecla |
 |---|---|
-| Alguno pregunta, pide atención o ha terminado | Clawd te llama dando saltos sobre el color del más urgente, con cuántos esperan en un círculo arriba a la derecha y el nombre de la ventana del más urgente debajo |
-| Ninguno espera y alguno trabaja | Clawd trabaja, sin número |
-| Ninguno hace nada | Clawd duerme, sin número |
+| Alguno pregunta, pide atención o ha terminado | La mascota del agente del más urgente, en la postura de su estado y sobre el color de ese estado, con cuántos esperan en un círculo arriba a la izquierda, sin tapar las marcas de la mascota, y el nombre de la ventana del más urgente debajo |
+| Ninguno espera y alguno trabaja | La mascota del agente del primero que trabaja, con su martillo, sin número |
+| Ninguno hace nada | La mascota por defecto de la tecla, dormida con su «z», sin número |
 
-Con una pregunta en la ventana «api» y dos paneles terminados enseña el color de la pregunta, un 3 y «api». Los paneles que trabajan no cuentan como pendientes. La animación no hace consultas propias: usa la misma consulta por segundo que las demás teclas.
+Cada postura lleva su marca (?, !, la de hecho, el martillo o la «z»): en el color de la tinta de la tecla cuando va sobre el color de un estado, y en el color del estado cuando va sobre el fondo en reposo. Con una pregunta de Claude Code en la ventana «api» y dos paneles terminados, la tecla enseña el color de la pregunta, a Clawd con su «?», un 3 y «api»; con un `agy` que pide atención en «web» y un Claude Code terminado, el color de la atención, la mascota de Antigravity con su «!», un 2 y «web». Los paneles que trabajan no cuentan como pendientes. La animación no hace consultas propias: usa la misma consulta por segundo que las demás teclas.
 
-### Una tecla de Claude por máquina o por espacio
-<!-- capability: stream-deck-plugin; requirement: the-claude-key-may-follow-one-machine-or-one-space -->
+### La mascota por defecto de la tecla
+<!-- capability: stream-deck-plugin; requirement: the-agent-key-s-default-mascot-is-chosen-in-its-settings -->
 
-En sus ajustes, una tecla «Claude esperando» puede seguir solo una máquina, solo los espacios con un nombre (en todas las máquinas) o un espacio de una máquina, y entonces cuenta, abre y sigue solo esos paneles: una tecla del espacio «shop» ignora lo que espera en «blog», y su Clawd duerme aunque en «blog» haya un Claude trabajando. Si la máquina elegida ya no existe, la tecla no tiene nada pendiente.
+Los ajustes de una tecla «Agente esperando» ofrecen «Mascota por defecto»: Clawd, la de Claude Code, que es la que viene, o la de Antigravity. Es la que duerme en la tecla, con su «z» y sin número, mientras ninguno de los paneles que sigue espera ni trabaja; cuando hay paneles, la tecla enseña la mascota de su agente. Una tecla guardada antes de que existiera este ajuste duerme con Clawd.
+
+### Una tecla de agentes por máquina o por espacio
+<!-- capability: stream-deck-plugin; requirement: the-agent-key-may-follow-one-machine-or-one-space -->
+
+En sus ajustes, una tecla «Agente esperando» puede seguir solo una máquina, solo los espacios con un nombre (en todas las máquinas) o un espacio de una máquina, y entonces cuenta, abre y sigue solo esos paneles: una tecla del espacio «shop» ignora lo que espera en «blog», y enseña su mascota por defecto dormida aunque en «blog» haya un agente trabajando. Si la máquina elegida ya no existe, la tecla no tiene nada pendiente.
 
 ### Pulsación corta: el más urgente
 <!-- capability: stream-deck-plugin; requirement: a-short-press-opens-the-most-urgent-pane -->
 
-Una pulsación corta en la tecla «Claude esperando» abre el panel más urgente de los que cuenta, en la app instalada del panel si la hay (por ejemplo `https://<hub>/#/h/dev-box/w/3/p/12`). Con nada esperando no abre nada y la tecla muestra la marca de aviso del Stream Deck.
+Una pulsación corta en la tecla «Agente esperando» abre el panel más urgente de los que cuenta, en la app instalada del panel si la hay (por ejemplo `https://<hub>/#/h/dev-box/w/3/p/12`). Con nada esperando no abre nada y la tecla muestra la marca de aviso del Stream Deck.
 
 ### Pulsación larga: el siguiente en turno
 <!-- capability: stream-deck-plugin; requirement: a-long-press-opens-the-next-pane-in-turn -->
 
-Mantener pulsada la tecla «Claude esperando» medio segundo o más abre el panel siguiente al último que abrió esa tecla, en orden de urgencia, y vuelve al primero después del último: con los paneles A, B y C, una pulsación corta y tres largas abren A, B, C y otra vez A. Si el último que abrió ya no espera, la pulsación larga abre el más urgente, y una pulsación corta siempre empieza el turno desde él.
+Mantener pulsada la tecla «Agente esperando» medio segundo o más abre el panel siguiente al último que abrió esa tecla, en orden de urgencia, y vuelve al primero después del último: con los paneles A, B y C, una pulsación corta y tres largas abren A, B, C y otra vez A. Si el último que abrió ya no espera, la pulsación larga abre el más urgente, y una pulsación corta siempre empieza el turno desde él.
 
 ### La tecla de tareas
 <!-- capability: stream-deck-plugin; requirement: the-tasks-key-counts-the-board-s-open-tasks -->
@@ -2468,7 +2475,7 @@ Con el campo vacío o «Mostrar título» desactivado, la tecla vuelve a su rót
 ### Con un servidor central anterior
 <!-- capability: stream-deck-plugin; requirement: the-keys-keep-working-with-an-older-hub -->
 
-Si el servidor central es de una versión anterior al plugin y su respuesta no trae las cuentas ni la carga de las máquinas, las teclas siguen funcionando: la de límites enseña «—» en los dos usos, la de una máquina «—» en sus valores, y todas siguen al día con cada respuesta. Una tecla que falla al dibujarse no deja a las demás sin actualizar.
+Si el servidor central es de una versión anterior al plugin y su respuesta no trae las cuentas ni la carga de las máquinas, las teclas siguen funcionando: la de límites enseña «—» en los dos usos, la de una máquina «—» en sus valores, y todas siguen al día con cada respuesta. Si sus paneles no dicen qué agente los corre, cuentan como de Claude Code: un panel que pregunta sale en la tecla «Agente esperando» como Clawd preguntando. Una tecla que falla al dibujarse no deja a las demás sin actualizar.
 
 ### Los ajustes ofrecen lo que tiene el servidor central
 <!-- capability: stream-deck-plugin; requirement: a-key-s-settings-offer-what-the-hub-has -->
@@ -2772,3 +2779,18 @@ Un panel en un estado de agente cuyo agente el servidor central no puede saber, 
 <!-- capability: agent-mascots; requirement: places-that-cannot-draw-a-mascot-keep-the-emojis -->
 
 La barra de estado de tmux, las notificaciones del sistema, el título y el icono de la pestaña del navegador, y los textos que el panel escribe como etiqueta siguen con los emojis de estado: cuando un `agy` pregunta, la barra de tmux muestra 🙋 en su ventana y la notificación lleva su emoji, igual que con Claude Code.
+
+### Apagar las mascotas en un dispositivo
+<!-- capability: agent-mascots; requirement: the-mascots-can-be-turned-off-on-a-device -->
+
+En ⚙️ Ajustes › Apariencia, entre los ajustes de «En este dispositivo», el interruptor «Mascotas de los agentes», encendido por defecto, decide si ese dispositivo dibuja las mascotas. Apagado, el panel de ese dispositivo vuelve a los emojis de estado en todos los sitios donde dibujaba una mascota, con el mismo nombre accesible, y en la lista lateral el número de la ventana flota sobre la esquina superior izquierda del emoji igual que sobre la mascota, sin que la fila cambie de alto.
+
+| Estado | Emoji |
+|---|---|
+| Pregunta | 🙋 |
+| Pide atención | 💬 |
+| Terminado | ✅ |
+| Trabajando | 🔨 |
+| En espera | 🤖 |
+
+Así, con el interruptor apagado, la ventana 2 con `agy` terminado enseña ✅, que un lector de pantalla lee «Antigravity: terminado», con «2» encima. El ajuste solo vale para ese dispositivo: apagado en el móvil, el ordenador sigue con las mascotas, y las teclas del Stream Deck también.
