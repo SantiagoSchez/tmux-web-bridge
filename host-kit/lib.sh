@@ -3,6 +3,15 @@
 # estado de los paneles y los agentes que el kit conoce (solo Claude Code, de momento), con
 # cómo se reanuda la conversación de cada uno. No se ejecuta solo.
 
+# state_dir <valor de $TMUX>: la carpeta con los ficheros de estado de los paneles de un
+# servidor tmux, una por servidor para que los ids de panel (%1, %2...) de uno anterior no se
+# confundan con los de ahora. La usan tmux-window-title.sh, agy-hook.sh y agy-statusline.sh,
+# estos dos sin llamar a tmux.
+state_dir() {
+    local rest="${1#*,}"
+    printf '/tmp/tmux-window-state-%s-%s' "${UID:-$(id -u)}" "${rest%%,*}"
+}
+
 # read_state <fichero> <variables...>: las columnas de un fichero de estado
 # ("<estado>\t<nombre>\t<session_id>") y el agente del panel, que está aparte, en
 # <fichero>.agent (vacío si no está: un kit anterior, cuyos paneles son de claude), en las

@@ -4,6 +4,11 @@
 
 # Adaptive layout: packs all segments on one line if they fit,
 # otherwise wraps to multiple lines based on terminal width.
+#
+# agy (Antigravity CLI) pinta con él, a través de agy-statusline.sh, que le pone TWB_AGENT=agy:
+# su JSON trae lo mismo (modelo, carpeta, contexto) y el ancho del terminal en terminal_width.
+# Con TWB_AGENT=agy no se llama a tmux ni se dibujan los límites 5h/7d, que son de la cuenta de
+# Claude Code y agy no los tiene.
 
 input=$(cat)
 
@@ -31,14 +36,15 @@ FG_LIGHT='\033[97m'
 # ── Extract fields (minimise jq calls) ─────────────
 MODEL=$(echo "$input" | jq -r '.model.display_name // "Claude"')
 DIR=$(echo "$input" | jq -r '.workspace.current_dir // "~"')
-read -r PCT CTX_USED PCT_5H RESET_5H PCT_7D RESET_7D < <(
+read -r PCT CTX_USED PCT_5H RESET_5H PCT_7D RESET_7D AGENT_W < <(
   echo "$input" | jq -r '[
     (.context_window.used_percentage // 0 | floor),
     (.context_window.current_usage // {} | (.input_tokens // 0) + (.cache_creation_input_tokens // 0) + (.cache_read_input_tokens // 0)),
     (.rate_limits.five_hour.used_percentage // 0 | floor),
     (.rate_limits.five_hour.resets_at // 0),
     (.rate_limits.seven_day.used_percentage // 0 | floor),
-    (.rate_limits.seven_day.resets_at // 0)
+    (.rate_limits.seven_day.resets_at // 0),
+    (.terminal_width // 0)
   ] | @tsv'
 )
 # Los tokens se suman de current_usage: used_percentage se mide contra la ventana de
@@ -201,14 +207,18 @@ SEP_W=3
 # Inside tmux, the pane's real width (it changes when another client, like the
 # phone, resizes the window); stty on /dev/tty as a fallback.
 TERM_W=""
-[ -n "$TMUX_PANE" ] && TERM_W=$(tmux display -p -t "$TMUX_PANE" '#{pane_width}' 2>/dev/null)
+if [ "${TWB_AGENT:-}" = agy ]; then
+  [ "${AGENT_W:-0}" -gt 0 ] 2>/dev/null && TERM_W="$AGENT_W"
+elif [ -n "$TMUX_PANE" ]; then
+  TERM_W=$(tmux display -p -t "$TMUX_PANE" '#{pane_width}' 2>/dev/null)
+fi
 [ -z "$TERM_W" ] && TERM_W=$({ stty size </dev/tty | awk '{print $2}'; } 2>/dev/null)
 [ -z "$TERM_W" ] && TERM_W=120
 
 # Inside tmux, a status bar that already shows the 5h/7d limits says so with
 # @agent_limits_in_status=1, and they're left out here.
 LIMITS_IN_BAR=""
-[ -n "$TMUX" ] && LIMITS_IN_BAR=$(tmux show-options -gqv @agent_limits_in_status 2>/dev/null)
+[ -n "$TMUX" ] && [ "${TWB_AGENT:-}" != agy ] && LIMITS_IN_BAR=$(tmux show-options -gqv @agent_limits_in_status 2>/dev/null)
 
 # Ordered segments (empty ones skipped automatically). On a narrow pane (the phone,
 # through tmux-web-bridge) only model, context and git: the folder is the window's
@@ -219,7 +229,7 @@ SEGS+=("${BOLD}${CYAN}🧠 ${MODEL}${R}")
 [ "$TERM_W" -ge "$COMPACT_BELOW" ] && SEGS+=("${BLUE}📁 ${FOLDER}${R}")
 SEGS+=("$CTX_BAR")
 [ -n "$GIT_PART" ] && SEGS+=("$GIT_PART")
-if [ "$TERM_W" -ge "$COMPACT_BELOW" ] && [ "$LIMITS_IN_BAR" != 1 ]; then
+if [ "$TERM_W" -ge "$COMPACT_BELOW" ] && [ "$LIMITS_IN_BAR" != 1 ] && [ "${TWB_AGENT:-}" != agy ]; then
   SEGS+=("$RATE_5H")
   SEGS+=("$RATE_7D")
 fi

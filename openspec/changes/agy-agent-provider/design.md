@@ -90,7 +90,7 @@ Every exit path prints valid JSON and exits 0: a missing `jq` or tmux prints `{}
 
 **Context.** The title instruction in a `systemMessage` worked in one of two probes. The owner chose to ask and fall back to `agy`'s title.
 
-**Decision.** The idle `Stop` of the first turn checks `<pane>.title` (written by `start` for a new conversation). When it is still there, the window still carries `@name_auto` and `<pane>.agytitle` holds a title, it renames the window to it, cut at a whole word to 30 characters, and removes `<pane>.title`. `conversation_title` is always in English.
+**Decision.** When `SessionStart` asks for the title, the adapter writes `<pane>.agyask` with the window's name at that moment (`prompt` removes `<pane>.title` as it asks, so that file cannot be the mark). The idle `Stop` of the first turn renames the window to `<pane>.agytitle`, cut at a whole word to 30 characters, only when `<pane>.agyask` is there, the window still carries `@name_auto` and the name it recorded, and `<pane>.agytitle` holds a title; then it removes `<pane>.agyask`, so it acts once. `conversation_title` comes in the language `agy` picks, which is not always the message's.
 
 **Consequences.** Every new `agy` window gets a title, in the message's language when the model obeys.
 
