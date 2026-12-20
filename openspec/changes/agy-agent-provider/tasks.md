@@ -260,6 +260,7 @@
   - The owner, reviewing on the hub, asked for a change of scope: the side tree's window number in a small square at the item's top-left corner, so the mascot can be larger, and a hammer on the busy pose like the other poses' marks. `ka review-rounds reset` started a new budget; group 13 implements it, and steps 4, 6 (review rounds), 7 and 9 run again.
   - Asked again at 3d53fde: the owner reviews it on the hub; waiting for the approval.
   - Asked again at af34d53, after the fixes of the owner's review: the owner reviews it on the hub; waiting for the approval.
+  - Asked again at 0f17d6a, after the fixes of the owner's second review: the owner reviews it on the hub; waiting for the approval.
 
 ## 27. features-check before the archive
 <!-- ka-step: 10 -->
