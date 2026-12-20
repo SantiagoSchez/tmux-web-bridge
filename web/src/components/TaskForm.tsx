@@ -76,7 +76,7 @@ export function TaskForm({
     base: remembered?.base,
     skipPermissions: task?.skipPermissions ?? prefs.value.skipPermissions,
     // An edited task shows its own agent (one saved before agents were chosen launches Claude Code); a new one follows the folder.
-    agent: task ? (task.agent ?? 'claude') : undefined,
+    agent: task?.agent,
   });
   const [wtName, setWtName] = useState(task?.worktree ?? itemWorktreeName({ number: originNumber(origin), title: origin.title, labels }));
   const [busy, setBusy] = useState(false);

@@ -80,8 +80,13 @@
 
 ## 9. Payload audit
 
-- [ ] 9.1 List here every producer and consumer of `agent` on the `ActionOp`s, `ExtLaunchRequest`, `TaskRequest`, `TaskEdit`, `BoardTask`, `Automation`, `ScheduledMessage`, `ScheduledMessageInput` and `ExtHostTargets` (web senders, extension, routes, stores, `launchOnHost`, `launchTask`, `projectCommand`), and confirm each was updated
-- [ ] 9.2 Make `BoardTask.agent` required in `shared/types.ts` (the board always stores one): add `agent` to the fixtures of `server/src/board-rules.test.ts` and `server/src/status.test.ts`, and verify the server, web and browser-extension typechecks pass
+- [x] 9.1 List here every producer and consumer of `agent` on the `ActionOp`s, `ExtLaunchRequest`, `TaskRequest`, `TaskEdit`, `BoardTask`, `Automation`, `ScheduledMessage`, `ScheduledMessageInput` and `ExtHostTargets` (web senders, extension, routes, stores, `launchOnHost`, `launchTask`, `projectCommand`), and confirm each was updated
+  - Producers, web: `Dialogs.tsx` sends it on `openProject`, `newWindow`, `createFolder`, `tempSpace`, `openWorktree` and the «Nuevo worktree» `launchTask`; `menus.ts` on the quick «Temporal» `tempSpace`; `openFolder.ts` on the folder link's `openProject`; `TaskForm.tsx` on POST and PATCH `/api/tasks`; `Automations.tsx` on POST `/api/automations`; `Scheduled.tsx` on POST `/api/scheduled`. Each sends none only where the machine's command starts no agent.
+  - Producers, extension: `content.ts` puts the dialog's choice in the `TaskRequest`, `background.ts` posts it to `/api/ext/tasks`.
+  - Producers, hub: `board.ts`, `automations.ts` and `scheduled.ts` put the stored agent in the `ExtLaunchRequest` they launch; `hostTargets` puts each machine's default agent in `ExtHostTargets`; `withHostAgent` in `index.ts` fills a stored launch posted without one.
+  - Consumers: `runAction` (`actions.ts`) and `launchTask` (`tasks.ts`) validate it with `agentProblem` and type the agent's line through `launchAgent`; `board.ts`, `automations.ts` and `scheduled.ts` validate and store it, loading a missing one as Claude Code; the web reads `BoardTask.agent`, `Automation.agent` and `ScheduledMessage.agent` in its forms and lists; the extension reads `ExtHostTargets.agent` for its proposal and older-hub note.
+  - The Stream Deck plugin sends no launch: its `agent` is the pane's, for the mascots, untouched by this change.
+- [x] 9.2 Make `BoardTask.agent` required in `shared/types.ts` (the board always stores one): add `agent` to the fixtures of `server/src/board-rules.test.ts` and `server/src/status.test.ts`, and verify the server, web and browser-extension typechecks pass
 - [ ] 9.3 Commit the group with `/ka:commit` if it changed any file
 
 ## 10. Run tests, typecheck and lint

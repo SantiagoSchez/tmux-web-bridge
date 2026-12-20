@@ -32,6 +32,7 @@ function task(column: BoardTask['column'], over: Partial<BoardTask> = {}): Board
     target: { folder: '~/shop' },
     prompt: 'Haz el issue',
     skipPermissions: false,
+    agent: 'claude',
     column,
     addedAt: seq,
     warnings: [],

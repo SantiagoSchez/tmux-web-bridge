@@ -36,6 +36,7 @@ function task(host: string, over: Partial<BoardTask> = {}): BoardTask {
     target: { folder: '~/shop' },
     prompt: 'Haz la tarjeta',
     skipPermissions: false,
+    agent: 'claude',
     column: 'inbox',
     addedAt: seq,
     warnings: [],

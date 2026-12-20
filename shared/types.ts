@@ -849,11 +849,8 @@ export interface BoardTask {
   /** The branch of origin the worktree starts from. */
   base?: string;
   skipPermissions: boolean;
-  /**
-   * The agent it launches. The board always keeps one (a task saved before agents were chosen launches
-   * Claude Code); optional only so a consumer that builds a BoardTask by hand, such as a fixture, compiles.
-   */
-  agent?: AgentId;
+  /** The agent it launches. A task saved before agents were chosen loads as Claude Code. */
+  agent: AgentId;
   column: TaskColumn;
   /** When it was added: the queue launches the Inbox in this order. */
   addedAt: number;
