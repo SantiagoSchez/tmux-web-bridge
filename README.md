@@ -5,8 +5,8 @@
 <h1 align="center">tmux web bridge</h1>
 
 <p align="center">
-  <b>Tus sesiones de tmux y tus agentes de Claude Code, en el bolsillo.</b><br>
-  Un panel web autoalojado (<b>twb</b>) para seguir, responder y dirigir a Claude Code en todas tus máquinas desde el móvil o desde cualquier navegador, sin salir de tu tailnet de Tailscale ni de tu LAN.
+  <b>Tus sesiones de tmux y tus agentes (Claude Code y Antigravity), en el bolsillo.</b><br>
+  Un panel web autoalojado (<b>twb</b>) para seguir, responder y dirigir a Claude Code y a Antigravity (`agy`) en todas tus máquinas desde el móvil o desde cualquier navegador, sin salir de tu tailnet de Tailscale ni de tu LAN.
 </p>
 
 <p align="center">
@@ -50,12 +50,13 @@
 
 ### 🙋 Claude te avisa y tú contestas desde donde estés
 
-- **Pendientes primero.** Los Claude que te esperan (🙋 pregunta, 💬 permiso, ✅ terminado) salen arriba, de todas las máquinas, con desde cuándo esperan y, si terminaron, cuánto trabajaron.
+- **Pendientes primero.** Los agentes que te esperan (🙋 pregunta, 💬 permiso, ✅ terminado) salen arriba, de todas las máquinas, con desde cuándo esperan y, si terminaron, cuánto trabajaron.
+- **Claude Code y Antigravity, cada uno con su mascota**: el panel sigue igual a Claude Code que a Antigravity (`agy`), en el mismo espacio y hasta en la misma ventana: su estado, los avisos con botones para responder, el título de la ventana, el dictado, 📎, las imágenes que adjuntas, los mensajes entre agentes, cerrar, recargar y recuperar la conversación. Cada estado (pregunta, permiso, terminado, trabajando, en espera) se dibuja con la mascota animada de su agente: Clawd para Claude Code y la de Antigravity para `agy`.
 - **Actividad** (en el menú «Más vistas», la flecha de la cabecera): lo que ha pasado en los últimos 7 días en todas las máquinas, agrupado por días. Recoge qué Claude preguntó, cuál pidió permiso y cuál terminó, y tras cuánto tiempo; qué tareas se lanzaron y desde dónde (el tablero de tareas, el panel o una automatización); y qué automatizaciones se saltaron o fallaron. Tocar una fila abre su ventana, si sigue abierta.
 - **Notificaciones push** (Web Push) con el texto de la pregunta, y botones para responder desde la propia notificación.
 - **Horario de descanso** en ⚙️ **Ajustes › Notificaciones**: una franja (por ejemplo, de 22:00 a 08:00) en los días que elijas, y días enteros (los fines de semana), en los que el servidor central no envía ninguna notificación push a ningún dispositivo. Una franja que cruza la medianoche cuenta para el día en que empieza. Lo pendiente se sigue viendo en el panel y en Actividad; «Enviar prueba» llega siempre.
 - **Silenciar un rato**: la campana de la cabecera silencia las notificaciones push durante 1, 2, 3 o 5 horas, o hasta nuevo aviso, en todos los dispositivos; calla lo mismo que el horario de descanso. Mientras dura, la campana sale tachada y dice hasta cuándo; un toque las vuelve a activar.
-- **Mensajes entre agentes**: un Claude puede escribir a otro de la misma máquina o de otra con la orden `twb-agent.sh` del kit, y el que lo recibe sabe quién se lo manda (ventana, espacio y máquina) y cómo responderle. Cada mensaje espera en «Pendientes», con una notificación push, a que lo aceptes o lo rechaces (si el texto no cabe entero en la notificación, esta solo trae «Rechazar»: para aceptarlo, lo lees entero en el panel); con «Permitir siempre», los de esos dos espacios pasan sin preguntar, en los dos sentidos, hasta que revoques la regla en ⚙️ **Ajustes › Mensajes entre agentes**. Se entrega cuando el que lo recibe está esperando con su caja de entrada vacía; si lo rechazas, caduca (24 horas) o el destino se cierra, el que lo envió recibe un aviso.
+- **Mensajes entre agentes**: un agente (Claude Code o Antigravity) puede escribir a otro de la misma máquina o de otra con la orden `twb-agent.sh` del kit, y el que lo recibe sabe quién se lo manda (ventana, espacio y máquina) y cómo responderle. Cada mensaje espera en «Pendientes», con una notificación push, a que lo aceptes o lo rechaces (si el texto no cabe entero en la notificación, esta solo trae «Rechazar»: para aceptarlo, lo lees entero en el panel); con «Permitir siempre», los de esos dos espacios pasan sin preguntar, en los dos sentidos, hasta que revoques la regla en ⚙️ **Ajustes › Mensajes entre agentes**. Se entrega cuando el que lo recibe está esperando con su caja de entrada vacía; si lo rechazas, caduca (24 horas) o el destino se cierra, el que lo envió recibe un aviso.
 - **Vista de ventanas** (en el menú «Más vistas», la flecha de la cabecera): todas las ventanas abiertas en miniatura y en vivo, con sus paneles y tituladas «espacio › ventana». Un toque abre la que quieras.
 
 ### 📱 Una terminal de verdad en el móvil
@@ -333,7 +334,7 @@ La usa [`browser-extension/`](browser-extension/README.md). Todas con `Authoriza
 ```
 
 - `machines`: todas, en el orden del panel; `status` es `ok`, `connecting` o `error`. Solo una máquina conectada lista paneles. `link`, en una máquina conectada, abre la primera ventana de su primer espacio, en el orden del panel. `folders` son sus carpetas de «Nuevo espacio», conectada o no; `subfolders` marca una carpeta con subcarpetas.
-- `panes`: los paneles con Claude Code que preguntan (`question`), piden atención (`attention`), han terminado sin verse (`done`) o trabajan (`busy`), primero los más urgentes. `since`, cuando se sabe, es desde cuándo tiene ese estado. `link` se añade a la dirección del panel para abrir ese panel.
+- `panes`: los paneles con un agente (Claude Code o Antigravity) que preguntan (`question`), piden atención (`attention`), han terminado sin verse (`done`) o trabajan (`busy`), primero los más urgentes. `since`, cuando se sabe, es desde cuándo tiene ese estado. `link` se añade a la dirección del panel para abrir ese panel.
 - `counts`: cuántos paneles hay en cada estado, de todas las máquinas juntas.
 - `tasks`: las tareas del tablero «Tareas» en Inbox y en Doing.
 - `load`: la carga de una máquina conectada, como la enseña el panel bajo su nombre, en números enteros: CPU, memoria y disco principal en %, y temperatura en °C. Falta cada valor que el panel oculta (⚙️ **Ajustes › Apariencia**) o que la máquina no da, y falta entera si el panel no enseña ninguno.
@@ -362,8 +363,8 @@ La usa `host-kit/twb-agent.sh`, con `Authorization: Bearer <token de la máquina
 
 | Ruta | Qué hace |
 | --- | --- |
-| `GET /api/agents` | `?from=%<panel>`: los paneles con Claude Code de las máquinas conectadas, menos el propio (`AgentList`). |
-| `POST /api/agents/messages` | `AgentSendRequest`: `{ from, to: '<máquina>:%<panel>', text }`, hasta 8000 caracteres, sin caracteres de control salvo saltos de línea y tabuladores, y sin líneas que empiecen por `[twb]`, la marca de lo que escribe twb. Responde `{ id, status }`: `pending` si espera tu decisión, `accepted` si lo deja pasar una regla. Un destino que no existe o no está conectado, 404; uno que no ejecuta Claude Code, o 50 mensajes ya esperando tu decisión o a su destino, 409. |
+| `GET /api/agents` | `?from=%<panel>`: los paneles con un agente (Claude Code o Antigravity) de las máquinas conectadas, menos el propio, con el agente de cada uno (`AgentList`). |
+| `POST /api/agents/messages` | `AgentSendRequest`: `{ from, to: '<máquina>:%<panel>', text }`, hasta 8000 caracteres, sin caracteres de control salvo saltos de línea y tabuladores, y sin líneas que empiecen por `[twb]`, la marca de lo que escribe twb. Responde `{ id, status }`: `pending` si espera tu decisión, `accepted` si lo deja pasar una regla. Un destino que no existe o no está conectado, 404; uno que no ejecuta ningún agente, o 50 mensajes ya esperando tu decisión o a su destino, 409. |
 | `POST /api/agents/messages/:id/reply` | `AgentReplyRequest`: `{ from, text }`. Responde al remitente del mensaje `id`, solo desde el panel al que se entregó (409 si no); si el remitente ya no está, 404. |
 | `GET /api/agents/messages/:id` | En qué quedó un mensaje que envió esta máquina (`AgentStatusResult`): `pending`, `accepted`, `delivered`, `rejected`, `expired` o `failed`, con `reason`. |
 

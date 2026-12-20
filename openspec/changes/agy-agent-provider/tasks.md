@@ -112,18 +112,18 @@
 ## 11. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
 
-- [ ] 11.1 Run `pnpm --filter server test` and `pnpm --filter server typecheck`, and verify both pass
-- [ ] 11.2 Run `pnpm --filter web typecheck`, and verify it passes
-- [ ] 11.3 Run `pnpm --filter stream-deck-plugin test` and `pnpm --filter stream-deck-plugin typecheck`, and verify both pass
-- [ ] 11.4 Run `scripts/test-kit-update.sh && scripts/test-window-title.sh && scripts/test-spaces.sh && scripts/test-statusline.sh && scripts/test-native-host.sh && scripts/test-agent.sh`, and verify it passes
-- [ ] 11.5 Run `ka pr-check --before-review`, and fix every failure it reports
+- [x] 11.1 Run `pnpm --filter server test` and `pnpm --filter server typecheck`, and verify both pass
+- [x] 11.2 Run `pnpm --filter web typecheck`, and verify it passes
+- [x] 11.3 Run `pnpm --filter stream-deck-plugin test` and `pnpm --filter stream-deck-plugin typecheck`, and verify both pass
+- [x] 11.4 Run `scripts/test-kit-update.sh && scripts/test-window-title.sh && scripts/test-spaces.sh && scripts/test-statusline.sh && scripts/test-native-host.sh && scripts/test-agent.sh`, and verify it passes
+- [x] 11.5 Run `ka pr-check --before-review`, and fix every failure it reports
 
 ## 12. Update the documentation and the changelog
 <!-- ka-step: 5 -->
 
-- [ ] 12.1 Run `/ka:update-docs`: the server standards name Antigravity's provider and `imageRefs` in place of `images`; the web standards name `Mascot` as the way a component shows an agent's state; the host-kit standards document `agy-hook.sh`, `agy-statusline.sh`, `TWB_AGENT`, the `status` verb, the `~/.gemini` files and how to test against the real `agy` without `install.sh`; the stream-deck-plugin standards say Clawd's drawing lives in `shared/mascots.ts`; verify `ka docs-check` passes
-- [ ] 12.2 Add a changelog entry with `/ka:changelog` (es-ES): `agy` in the panel (states, notices with buttons, title, dictation, 📎, images, messages, close, reload, restore), the kit configures it after updating where it is installed, and each agent's mascot in the panel
-- [ ] 12.3 Commit the group with `/ka:commit`
+- [x] 12.1 Run `/ka:update-docs`: the server standards name Antigravity's provider and `imageRefs` in place of `images`; the web standards name `Mascot` as the way a component shows an agent's state; the host-kit standards document `agy-hook.sh`, `agy-statusline.sh`, `TWB_AGENT`, the `status` verb, the `~/.gemini` files and how to test against the real `agy` without `install.sh`; the stream-deck-plugin standards say Clawd's drawing lives in `shared/mascots.ts`; verify `ka docs-check` passes
+- [x] 12.2 Add a changelog entry with `/ka:changelog` (es-ES): `agy` in the panel (states, notices with buttons, title, dictation, 📎, images, messages, close, reload, restore), the kit configures it after updating where it is installed, and each agent's mascot in the panel
+- [x] 12.3 Commit the group with `/ka:commit`
 
 ## 13. Review loop
 <!-- ka-step: 6 -->
