@@ -970,10 +970,12 @@ export interface RefContext {
   trelloBoard?: string;
 }
 
-/** Where `[Image #N]` is on the pane's machine (GET /api/claude-image): the file Claude Code saved when it was pasted. */
-export interface ClaudeImageResult {
-  path: string;
-}
+/**
+ * Where the images an agent's line stands for are on the pane's machine (GET /api/agent-images):
+ * the files Claude Code saved for `[Image #N]`, or those of the Antigravity message a `📎 N image(s) (T)`
+ * line is, in the message's order; an error when none is found.
+ */
+export type AgentImagesResult = { paths: string[] } | { error: string };
 
 /** Trello in Settings › Trello: whether the hub has an account, and whose. */
 export interface TrelloInfo {

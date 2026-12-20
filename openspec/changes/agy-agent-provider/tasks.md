@@ -38,10 +38,10 @@
 <!-- Group 4: design D5 (route) -->
 
 - [x] 4.1 Delegate this group to `ka-developer`: layers server and web, tasks 4.2 to 4.4, `design.md` and the spec delta of `terminal-links`
-- [ ] 4.2 Write failing tests in `server/src/agent-images.test.ts`: Claude Code's finder answers what `claude-image.test.ts` pinned, now as `{ paths: [...] }`; Antigravity's picker, from a fixture transcript, returns the one image of `1 image(s) (75 B)`, both images of a two-image message, the later of two equal messages, nothing for no match, and never a path outside `.user_uploaded/`; a conversation id that is not a UUID is refused before any script; verify they fail
-- [ ] 4.3 Rename `GET /api/claude-image` to `GET /api/agent-images` in `server/src/index.ts`, `ClaudeImageResult` to `AgentImagesResult` (`{ paths: string[] } | { error }`) in `shared/types.ts`, move `server/src/claude-image.ts` into `server/src/agent-images.ts` with Antigravity's finder, and answer for the pane's `markedAgentOf` provider with its `agentSession`; verify 4.2 passes and `rg "claude-image|ClaudeImage" server/src shared web/src` comes back empty
-- [ ] 4.4 Make `TerminalView.tsx` link the ranges of the pane's provider's `imageRefs`, open every path of the answer in the file viewer, preview the first on hover, and show the error toast when none is found; verify `pnpm --filter web typecheck` passes
-- [ ] 4.5 Commit the group with `/ka:commit` once `pnpm --filter server test`, `pnpm --filter server typecheck` and `pnpm --filter web typecheck` pass
+- [x] 4.2 Write failing tests in `server/src/agent-images.test.ts`: Claude Code's finder answers what `claude-image.test.ts` pinned, now as `{ paths: [...] }`; Antigravity's picker, from a fixture transcript, returns the one image of `1 image(s) (75 B)`, both images of a two-image message, the later of two equal messages, nothing for no match, and never a path outside `.user_uploaded/`; a conversation id that is not a UUID is refused before any script; verify they fail
+- [x] 4.3 Rename `GET /api/claude-image` to `GET /api/agent-images` in `server/src/index.ts`, `ClaudeImageResult` to `AgentImagesResult` (`{ paths: string[] } | { error }`) in `shared/types.ts`, move `server/src/claude-image.ts` into `server/src/agent-images.ts` with Antigravity's finder, and answer for the pane's `markedAgentOf` provider with its `agentSession`; verify 4.2 passes and `rg "claude-image|ClaudeImage" server/src shared web/src` comes back empty
+- [x] 4.4 Make `TerminalView.tsx` link the ranges of the pane's provider's `imageRefs`, open every path of the answer in the file viewer, preview the first on hover, and show the error toast when none is found; verify `pnpm --filter web typecheck` passes
+- [x] 4.5 Commit the group with `/ka:commit` once `pnpm --filter server test`, `pnpm --filter server typecheck` and `pnpm --filter web typecheck` pass
 
 ## 5. The kit's adapter for agy's events
 <!-- Group 5: design D1, D2, D3 (kit), D4 -->
@@ -85,7 +85,7 @@
 ## 9. The mascots in the panel
 <!-- Group 9: design D9, D10 -->
 
-- [ ] 9.1 Delegate this group to `ka-developer`: layers server and web, tasks 9.2 to 9.5, `design.md` and the spec delta of `agent-mascots`
+- [x] 9.1 Delegate this group to `ka-developer`: layers server and web, tasks 9.2 to 9.5, `design.md` and the spec delta of `agent-mascots`
 - [ ] 9.2 Write failing tests in `host.test.ts`: `rollUpStates` gives a window the agent of its most urgent pane, the first in tmux's order on a tie, Claude Code for a state with no known agent, none for a window with no state, and a space the agent of its most urgent window; verify they fail, then add `agent?: AgentId` to `WindowInfo` and `SessionInfo` and implement it
 - [ ] 9.3 Create `web/src/components/Mascot.tsx`: one inline SVG from `shared/mascots.ts`, the four frames shown in turn by a CSS `steps()` animation of one second, only the first under `prefers-reduced-motion: reduce`, `role="img"` with «<agent>: <state>»; the label built in `shared/` with a test in `server/src/mascots.test.ts`; verify it passes
 - [ ] 9.4 Replace the agent states' emoji with `<Mascot>` in `Tree.tsx`, `Rail.tsx`, `Palette.tsx`, `WindowTabs.tsx`, `Grid.tsx`, `WindowView.tsx`, `HoverTip.tsx`, `Tasks.tsx` and `Assist.tsx`, keeping 📡 and the text labels of `menus.ts`; verify `pnpm --filter web typecheck` passes and `rg` finds no state emoji left in those components but 📡

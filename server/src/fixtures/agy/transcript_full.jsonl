@@ -1,0 +1,6 @@
+{"step_index":0,"source":"USER_EXPLICIT","type":"USER_INPUT","media":[{"mime_type":"image/png","uri":"/home/dev/.gemini/antigravity-cli/brain/6f1c2d3e-4a5b-4c6d-8e7f-0a1b2c3d4e5f/.user_uploaded/uploaded_media_0_1000.png"},{"mime_type":"image/png","uri":"/home/dev/.gemini/antigravity-cli/brain/6f1c2d3e-4a5b-4c6d-8e7f-0a1b2c3d4e5f/.user_uploaded/uploaded_media_1_1000.png"}]}
+{"step_index":1,"source":"MODEL","type":"PLANNER_RESPONSE","media":null}
+{"step_index":2,"source":"USER_EXPLICIT","type":"USER_INPUT","media":[{"mime_type":"image/png","uri":"/home/dev/.gemini/antigravity-cli/brain/6f1c2d3e-4a5b-4c6d-8e7f-0a1b2c3d4e5f/.user_uploaded/uploaded_media_2000.png"}]}
+{"step_index":4,"source":"USER_EXPLICIT","type":"USER_INPUT","media":[{"mime_type":"image/png","uri":"/home/dev/.gemini/antigravity-cli/brain/6f1c2d3e-4a5b-4c6d-8e7f-0a1b2c3d4e5f/.user_uploaded/uploaded_media_3000.png"}]}
+{"step_index":6,"source":"USER_EXPLICIT","type":"USER_INPUT","media":[{"mime_type":"image/jpeg","uri":"/home/dev/.gemini/antigravity-cli/brain/6f1c2d3e-4a5b-4c6d-8e7f-0a1b2c3d4e5f/.user_uploaded/uploaded_media_4000.jpg"}]}
+{"step_index":8,"source":"USER_EXPLICIT","type":"USER_INPUT","media":null}
