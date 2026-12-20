@@ -58,12 +58,28 @@ test('a connected machine lists its question and its pane at work, each with its
     windowName: 'api',
     pane: '%12',
     paneIndex: 12,
+    agent: 'claude',
     state: 'question',
     since: NOW - 5_000,
     link: '#/h/dev-box/w/3/p/12',
   });
   assert.equal(m.panes[1].state, 'busy');
   assert.equal(m.panes[1].link, '#/h/dev-box/w/5/p/20');
+});
+
+test('each pane names the agent whose mascot the panel draws for it: the kit mark, else the agent running in it, else Claude Code', () => {
+  const box = host('dev-box', [
+    space('shop', 1, [
+      win('@1', 'a', [pane('%1', 'done', { command: 'agy', agent: 'agy' })]),
+      win('@2', 'b', [pane('%2', 'question')]),
+      // The kit marked it Antigravity's, though a shell runs in the pane now.
+      win('@3', 'c', [pane('%3', 'attention', { command: 'zsh', agent: undefined, agentMark: 'agy' })]),
+      // A kit that predates the agent mark: a state in a pane that runs no agent is Claude Code's.
+      win('@4', 'd', [pane('%4', 'busy', { command: 'zsh', agent: undefined })]),
+    ]),
+  ]);
+  const byPane = Object.fromEntries(hubStatus([box], [], NOW).machines[0].panes.map((p) => [p.pane, p.agent]));
+  assert.deepEqual(byPane, { '%1': 'agy', '%2': 'claude', '%3': 'agy', '%4': 'claude' });
 });
 
 test('panes at rest, ssh panes and plain shells are left out', () => {

@@ -464,6 +464,12 @@ function AppearanceSettings() {
           ))}
         </div>
       </section>
+      <Toggle
+        title="Mascotas de los agentes"
+        desc="Dibuja el estado de cada agente como su mascota animada. Desactívalo para volver a los emojis (🙋 💬 ✅ 🔨 🤖) en este dispositivo."
+        on={prefs.value.mascots}
+        onChange={(on) => setPref('mascots', on)}
+      />
       {s && <ScopeLabel scope="all" />}
       {s && (
         <Toggle

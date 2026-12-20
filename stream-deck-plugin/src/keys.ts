@@ -1,11 +1,11 @@
 import { baseName, folderNameProblem } from '../../shared/folders.js';
 import { limitLevel } from '../../shared/limits.js';
-import { MASCOT_FRAMES } from '../../shared/mascots.js';
+import { MASCOT_FRAMES, MASCOTS, type MascotState } from '../../shared/mascots.js';
 import { folderHref } from '../../shared/panel-links.js';
 import { HIGH } from '../../shared/machine-stats.js';
-import type { StatusFolder, StatusLimit, StatusLoad, StatusMachine, StatusPane } from '../../shared/types.js';
+import type { StatusFolder, StatusLimit, StatusLoad } from '../../shared/types.js';
 import { PRIO } from '../../shared/window-details.js';
-import type { PluginStatus, PollView } from './poll.js';
+import type { PluginMachine, PluginPane, PluginStatus, PollView } from './poll.js';
 
 // What each key shows, from what the keys know of the hub and the key's own settings. Pure:
 // svg.ts draws a view, and the actions (src/actions/) hand it to the Stream Deck.
@@ -20,13 +20,16 @@ export const COLORS = {
   question: '#ca9ee6',
   attention: '#ef9f76',
   done: '#a6d189',
+  /** The colours of a state that does not wait: the mark of a mascot at work or asleep, over the resting background. */
+  busy: '#e5c890',
+  idle: '#8caaee',
   low: '#a6d189',
   mid: '#e5c890',
   high: '#e78284',
   down: '#e78284',
 } as const;
 
-/** The states a Claude key counts: a pane that waits for the owner. */
+/** The states an agent key counts: a pane that waits for the owner. */
 export type WaitingState = 'question' | 'attention' | 'done';
 
 export interface KeyLine {
@@ -35,13 +38,19 @@ export interface KeyLine {
   size: 'small' | 'medium' | 'large';
 }
 
-export type ClawdMood = 'working' | 'calling' | 'sleeping';
+/** The mascot a key draws: an agent's, in a state's pose and a frame of its animation. */
+export interface KeyMascot {
+  /** An agent's id (`claude` or `agy`). */
+  agent: string;
+  state: MascotState;
+  frame: number;
+}
 
 export interface KeyView {
   background: string;
-  /** Clawd, drawn above the lines in this mood and frame of its animation. */
-  clawd?: { mood: ClawdMood; frame: number };
-  /** A count in a badge at the top right corner, as an app icon's. */
+  /** An agent's mascot, drawn above the lines. */
+  mascot?: KeyMascot;
+  /** A count in a badge at the top left corner, as an app icon's. */
   badge?: string;
   lines: KeyLine[];
 }
@@ -78,56 +87,61 @@ function noStatus(view: PollView): KeyView | null {
   }
 }
 
-// Claude esperando
+// Agente esperando
 
-export interface ClaudeSettings {
+export interface AgentSettings {
   /** Only this machine's panes (its id). */
   host?: string;
   /** Only the panes of spaces with this name (on that machine, when one is set too). */
   space?: string;
+  /** The agent whose mascot sleeps on the key while none of its panes waits or works (an agent's id); Clawd's when missing. */
+  mascot?: string;
 }
 
 const WAITING: readonly string[] = ['question', 'attention', 'done'] satisfies WaitingState[];
 
-/** The panes a Claude key follows, whatever their state: those of its machine and its space. */
-function keyPanes(status: PluginStatus, s: ClaudeSettings): StatusPane[] {
+/** An agent as the key draws it: one the plugin has no mascot for, or none (a hub older than the plugin names no pane's agent), is Claude Code's. */
+const agentOf = (id: string | undefined): string => (id !== undefined && Object.hasOwn(MASCOTS, id) ? id : 'claude');
+
+/** The panes an agent key follows, whatever their state: those of its machine and its space. */
+function keyPanes(status: PluginStatus, s: AgentSettings): PluginPane[] {
   return status.machines
     .filter((m) => !s.host || m.id === s.host)
     .flatMap((m) => m.panes)
     .filter((p) => !s.space || p.space === s.space);
 }
 
-/** The panes a Claude key counts and opens, most urgent first: by state, then in the status' order (machines in the panel's order). */
-export function waitingPanes(status: PluginStatus, s: ClaudeSettings): StatusPane[] {
+/** The panes an agent key counts and opens, most urgent first: by state, then in the status' order (machines in the panel's order). */
+export function waitingPanes(status: PluginStatus, s: AgentSettings): PluginPane[] {
   return keyPanes(status, s)
     .filter((p) => WAITING.includes(p.state))
     .sort((a, b) => PRIO[b.state] - PRIO[a.state]);
 }
 
-/** How long each frame of Clawd's animation lasts, and how many frames a mood loops through. */
+/** How long each frame of a mascot's animation lasts. */
 export const FRAME_MS = 250;
-export const CLAWD_FRAMES = MASCOT_FRAMES;
 
 /**
- * Clawd, Claude Code's mascot, after what the key's panes do: calling while some wait for the
- * owner, over the most urgent state's colour, with their count and the most urgent one's window;
- * at work while one is busy; asleep otherwise. The frame comes from the clock, which the action
- * advances while the key is on screen.
+ * The mascot of the agent the key's panes report, in the pose of what they do: while some wait for
+ * the owner, the most urgent one's agent in its state, over that state's colour, with their count
+ * and the most urgent one's window; else, with no count, the first busy pane's agent at work; else
+ * the key's default mascot asleep. The frame comes from the clock, which the action advances while
+ * the key is on screen.
  */
-export function claudeView(view: PollView, s: ClaudeSettings, now: number): KeyView {
+export function agentView(view: PollView, s: AgentSettings, now: number): KeyView {
   if (view.kind !== 'ok') return noStatus(view)!;
-  const frame = Math.floor(now / FRAME_MS) % CLAWD_FRAMES;
+  const frame = Math.floor(now / FRAME_MS) % MASCOT_FRAMES;
   const panes = waitingPanes(view.status, s);
   const first = panes[0];
   if (first)
     return {
       background: COLORS[first.state as WaitingState],
-      clawd: { mood: 'calling', frame },
+      mascot: { agent: agentOf(first.agent), state: first.state as WaitingState, frame },
       badge: String(panes.length),
       lines: [line(first.windowName, 'small', COLORS.ink)],
     };
-  const busy = keyPanes(view.status, s).some((p) => p.state === 'busy');
-  return { background: COLORS.rest, clawd: { mood: busy ? 'working' : 'sleeping', frame }, lines: [] };
+  const busy = keyPanes(view.status, s).find((p) => p.state === 'busy');
+  return { background: COLORS.rest, mascot: busy ? { agent: agentOf(busy.agent), state: 'busy', frame } : { agent: agentOf(s.mascot), state: 'idle', frame }, lines: [] };
 }
 
 // Tareas
@@ -251,7 +265,7 @@ export interface ShortcutSettings {
 export const folderKey = (f: StatusFolder): string => (f.subfolders ? `${f.path}/*` : f.path);
 
 /** The key's machine and folder, as the hub gives them now, and the subfolder that applies. */
-function shortcutTarget(status: PluginStatus, s: ShortcutSettings): { machine?: StatusMachine; folder?: StatusFolder; sub?: string } {
+function shortcutTarget(status: PluginStatus, s: ShortcutSettings): { machine?: PluginMachine; folder?: StatusFolder; sub?: string } {
   const machine = status.machines.find((m) => m.id === s.host);
   const folder = machine?.folders?.find((f) => folderKey(f) === s.folder);
   return { machine, folder, sub: folder?.subfolders ? s.sub?.trim() || undefined : undefined };

@@ -155,3 +155,25 @@ tmux's status bar, the system notifications, the page's title and favicon, and t
 - **GIVEN** an `agy` pane that turns to state question
 - **WHEN** tmux redraws its status bar and the hub sends the push notification
 - **THEN** the bar shows 🙋 for the window and the notification keeps its emoji, as for Claude Code
+
+### Requirement: The mascots can be turned off on a device
+
+Settings SHALL offer, among the settings of the device, the switch «Mascotas de los agentes», on by default. Turned off on a device, the panel there SHALL draw each state as its emoji wherever it draws a mascot (🙋 question, 💬 attention, ✅ done, 🔨 busy, 🤖 idle), with the same accessible name, and the side tree's window number SHALL float over the emoji's top-left corner as it does over the mascot. Other devices and the Stream Deck's keys SHALL keep their mascots.
+
+#### Scenario: On by default
+
+- **GIVEN** a device that never changed the switch
+- **WHEN** the side tree shows a window of Claude Code at work
+- **THEN** it shows Clawd at work, with its hammer
+
+#### Scenario: Turned off
+
+- **GIVEN** the switch «Mascotas de los agentes» turned off on this device
+- **WHEN** the side tree shows window 2 of Antigravity, which has finished
+- **THEN** it shows ✅ in place of the mascot, named «Antigravity: terminado», with «2» floating over the emoji's top-left corner, and the row is as tall as with the mascot
+
+#### Scenario: Another device
+
+- **GIVEN** the switch turned off on the phone
+- **WHEN** the computer shows the same window
+- **THEN** the computer shows the mascot

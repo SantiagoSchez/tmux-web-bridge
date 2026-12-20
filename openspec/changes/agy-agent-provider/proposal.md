@@ -22,6 +22,8 @@ Once two agents share the panel, the owner has to tell their panes apart at a gl
 - **Images of `agy`**: tapping a sent-image line opens its images. The image route stops being Claude's only (`GET /api/claude-image` becomes `GET /api/agent-images`, answering a list of paths).
 - **Texts name the agent**: the close and reload dialogs, and the kit's close popup, say «Antigravity» or «Claude» as the pane's agent is.
 - **Each agent's mascot in the panel**: wherever the panel shows the state of an agent's pane, window or space as its own icon, the five agent states (question, attention, done, busy, idle) are drawn as that agent's mascot, animated: Clawd for Claude Code, and a mascot drawn from `agy`'s launch logo for Antigravity. The ssh state (📡) stays an emoji; tmux's status bar, the page's title and favicon, and the system notifications keep the emojis. Clawd's drawing moves from the Stream Deck plugin to `shared/`, so the key and the panel draw the same Clawd. At work, each mascot swings a hammer, as it carries a «z» asleep and a check mark when done. In the side tree, a window's number moves into a small square at the row's top-left corner, so the mascot can be drawn larger.
+- **Mascots can be turned off** (owner's review): Ajustes offers «Mascotas de los agentes» among the device's settings, on by default; turned off, the panel on that device draws the state emojis it drew before (🙋 💬 ✅ 🔨 🤖) wherever it draws a mascot, and the side tree's number floats over the emoji as over the mascot.
+- **The Stream Deck key «Agente esperando»** (owner's review): «Claude esperando» is renamed and shows the mascot of the agent whose pane it reports, in that pane's state pose with its mark, as the panel draws it; asleep, it shows the mascot its settings choose («Mascota por defecto», Clawd unless changed). Its keys already placed keep working. The status route names each pane's agent for it.
 - **Contract changes**: `WindowInfo` and `SessionInfo` gain `agent` (the agent of their most urgent pane), for the mascot; the image route is renamed and answers a list. Hub and panel deploy together; nothing outside the repository consumes either.
 
 ## Capabilities
@@ -38,6 +40,8 @@ Once two agents share the panel, the owner has to tell their panes apart at a gl
 - `terminal-links`: the sent-image lines of `agy` open their images; the image route answers a list.
 - `dictation`: the attachment check covers `agy`'s pending attachment line, and «Enviar al terminar» and the cleanup name any agent, Antigravity included.
 - `agent-messaging`: messages go between any two agents of the panel, `agy` learns about the command when its conversation starts, and runs it in its safe forms without a prompt.
+- `stream-deck-plugin`: «Claude esperando» becomes «Agente esperando», draws the reported pane's agent in its state's pose, and takes a default mascot in its settings.
+- `status-api`: each pane names its agent.
 
 ## Impact
 
@@ -45,11 +49,14 @@ Once two agents share the panel, the owner has to tell their panes apart at a gl
   - `host-kit`: `agy-hooks.json`, `agy-hook.sh`, `agy-statusline.sh`, `lib.sh` (`agent_resume`, `agent_of_command`), `install.sh`, `tmux-window-title.sh` (agent-aware state, texts, approvals), `tmux-spaces.sh` (nothing new: it already writes `<agent>-panes.tsv`).
   - `server`: `shared/agent-agy.ts`, `shared/agents.ts`, `shared/mascots.ts`, `shared/types.ts`, `server/src/kit.ts` (uninstall), `server/src/host.ts` (window and space agent), the image route in `server/src/index.ts` and its module, `server/src/agent-messenger.ts`.
   - `web`: a mascot component in place of the state emoji where the panel shows a state icon, the image link for `agy`'s lines, the close and reload texts.
-  - `stream-deck-plugin`: `svg.ts` draws Clawd from `shared/mascots.ts`; the keys look the same.
+  - `stream-deck-plugin`: `svg.ts` draws the mascots from `shared/mascots.ts`, with their marks; the «Agente esperando» action (renamed, same UUID `dev.twb.status.claude`), its property inspector («Mascota por defecto») and its README text.
+  - `web` also: the device setting «Mascotas de los agentes» (`prefs.ts`, `Settings.tsx`) and the emoji fallback of the mascot component.
+  - `server` also: `server/src/status.ts` adds each pane's agent.
 - **External services**: none. Only the `agy` CLI installed on the machine, whose files under `~/.gemini` the kit edits.
 - **Contract changes**:
   - HTTP: `GET /api/claude-image?host&pane&n` → `GET /api/agent-images?host&pane&…`, answering `{ paths: string[] }`.
   - Panel state payload: `WindowInfo.agent` and `SessionInfo.agent` (optional `AgentId`).
+  - Status route: `StatusPane.agent` (`AgentId`), read by the Stream Deck plugin; a plugin reading an older hub takes a pane without it as Claude Code's, and an older plugin ignores it.
   - Files outside the clone: `~/.gemini/config/hooks.json` and `~/.gemini/antigravity-cli/settings.json`.
   - Kit data: `<pane>.agent` holds `agy`; tmux-resurrect writes `agy-panes.tsv`. No migration: an older kit does not know `agy` and skips those panes.
 - No new environment variable, no data migration.

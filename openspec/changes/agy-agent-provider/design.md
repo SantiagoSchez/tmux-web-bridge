@@ -168,6 +168,22 @@ The square box adds empty rows above and below the drawing, so where a place is 
 
 **Second revision after the owner's review.** The owner found the space header's number too large, and too much free room left and below the windows' badge. So the mascot moves to the start of the row, right after the button's padding, and the badge floats over its top-left corner, above it: the drawing's top-left is mostly empty rows above the body, so the badge covers little of it, and the room the badge's column took goes to the name. Clawd's «!» moves to its right, above its right arm, as every other mark already is, so the badge never covers a mark. To fit it there Clawd no longer waves: it hops one row with both arms at its sides, swinging them so its four frames stay distinct. The Stream Deck draws this pose's body for its calling key, so that key's Clawd hops with its arms down too; it still paints no mark but the «z». The space header's `.session-num` takes the windows' badge size (14 px, 9 px monospace) inline in the header.
 
+### D14. The mascots are a device setting, with the emojis as their fallback
+
+**Context.** The owner wants to turn the mascots off and get the emojis back.
+
+**Decision.** A `mascots` field in `web/src/prefs.ts`, `true` by default, shown as a toggle among the device's settings in `Settings.tsx`, next to «Tema» and «Vista de la lista», which are per device too. The mascot component reads it: off, it renders the state's emoji (the ones the kit's `icon_for` and the panel drew before: 🙋 💬 ✅ 🔨 🤖) in the same square box, with the same accessible name, so every place that draws a mascot falls back without its own code. The side tree keeps one layout: the number floats over the emoji's top-left corner as over the mascot, as the owner chose; the emoji is centred in the box. The Stream Deck keeps its mascots: it drew Clawd before this change.
+
+**Consequences.** The number covers part of an emoji's top-left corner, as it already does with 📡; the owner accepts it.
+
+### D15. «Agente esperando» draws the reported pane's agent in its pose
+
+**Context.** The key showed Clawd only, in three moods (calling, working, sleeping) with only the «z». The owner wants it named after any agent, with the mascot of the agent it reports, the same poses as the panel's, and a default mascot of their choice.
+
+**Decision.** The status route adds `agent` to each `StatusPane`, by the rule the panel's mascot follows (`stateAgent`: the kit's mark, else the agent running in the pane, else `claude`), so the key and the panel never draw two agents for one pane. The plugin's view replaces the mood with the mascot to draw, `{ agent, state, frame }`: the most urgent waiting pane's agent and state; else the first busy pane's agent, busy; else the key's `mascot` setting (`claude` by default), idle. A pane without `agent` (an older hub) is `claude`'s. `svg.ts` draws `mascotPose(agent, state)` whole, marks included: in the key's ink over a state's colour, where the state's colour would vanish, and in the panel's colour of the state (busy yellow, idle blue, of its dark theme) over the resting background. The action keeps its UUID `dev.twb.status.claude`, so the keys already placed keep their place and settings; only its name, tooltip and the plugin's description change, and the internal names become the agent's (`AgentAction`, `agentView`, `ui/agent.html`). The property inspector adds «Mascota por defecto» (Clawd, Antigravity). The count's badge moves from the top right corner to the top left: the marks of every pose sit at the mascot's top right, where the badge hid them.
+
+**Consequences.** The key's image changes for every state: a question shows the question pose, not the calling one. The plugin depends on the hub for the agent; with an older hub every pane is Claude's, as before.
+
 ## Risks / Trade-offs
 
 - `agy` is young and its hook and status line fields may change: the adapter is the only place that reads them, and its tests replay captured JSON. A field that disappears leaves `agy` without a state, never blocked (the hooks fail open).

@@ -5,7 +5,7 @@ import { accountChoices, folderChoices, limitsAccountChoices, machineChoices, sp
 import { ALL_ACCOUNTS } from './keys.js';
 
 function pane(host: string, space: string): StatusPane {
-  return { host, hostName: host, space, spaceNum: 1, window: '@1', windowIndex: 1, windowName: 'w', pane: '%1', paneIndex: 0, state: 'busy', link: '#/' };
+  return { host, hostName: host, space, spaceNum: 1, window: '@1', windowIndex: 1, windowName: 'w', pane: '%1', paneIndex: 0, agent: 'claude', state: 'busy', link: '#/' };
 }
 const machine = (id: string, name: string, panes: StatusPane[] = []): StatusMachine => ({ id, name, status: 'ok', panes });
 const status: HubStatus = {

@@ -4,7 +4,7 @@ import type { StatusPane } from '../../shared/types.js';
 import { nextInTurn, paneKey } from './turn.js';
 
 function pane(host: string, id: string): StatusPane {
-  return { host, hostName: host, space: 's', spaceNum: 1, window: '@1', windowIndex: 1, windowName: id, pane: id, paneIndex: 0, state: 'question', link: `#/h/${host}/w/1/p/${id.slice(1)}` };
+  return { host, hostName: host, space: 's', spaceNum: 1, window: '@1', windowIndex: 1, windowName: id, pane: id, paneIndex: 0, agent: 'claude', state: 'question', link: `#/h/${host}/w/1/p/${id.slice(1)}` };
 }
 
 const A = pane('dev-box', '%1');

@@ -558,7 +558,7 @@ export interface TokenInfo {
 /** The pane states the status route reports: waiting for the owner (🙋 💬 ✅), or working (🔨). */
 export type StatusPaneState = 'question' | 'attention' | 'done' | 'busy';
 
-/** A pane running Claude Code in one of the reported states (GET /api/status). */
+/** A pane running an agent in one of the reported states (GET /api/status). */
 export interface StatusPane {
   /** The machine's id. */
   host: string;
@@ -573,6 +573,8 @@ export interface StatusPane {
   /** %12 */
   pane: string;
   paneIndex: number;
+  /** The agent whose mascot the panel draws for the pane: the kit's mark, else the agent running in it, else Claude Code (`stateAgent` of shared/mascots.ts). */
+  agent: AgentId;
   state: StatusPaneState;
   /** When the hub saw it get this state (epoch ms); missing when it had it before the hub started. */
   since?: number;

@@ -1,5 +1,6 @@
 import { MASCOT_COLUMNS, MASCOT_ROWS, mascotLabel, mascotPose, type MascotState } from '../../../shared/mascots';
 import type { PaneState } from '../../../shared/types';
+import { prefs } from '../prefs';
 
 // An agent's state drawn as its mascot (shared/mascots.ts): one inline SVG whose four frames the stylesheet
 // shows in turn (.mascot-frame), so it moves with no timer, no render and no request.
@@ -14,14 +15,26 @@ const ROWS = MASCOT_ROWS.bottom - MASCOT_ROWS.top;
 const SIDE = Math.max(COLS, ROWS);
 const VIEW_BOX = `${-(SIDE - COLS) / 2} ${MASCOT_ROWS.top - (SIDE - ROWS) / 2} ${SIDE} ${SIDE}`;
 
+/** What each state shows with the mascots turned off (Ajustes › Apariencia): the emojis the panel and the kit drew before the mascots. */
+const EMOJI: Record<MascotState, string> = { question: '🙋', attention: '💬', done: '✅', busy: '🔨', idle: '🤖' };
+
 /**
  * The mascot of `agent` (Claude Code's Clawd when it is none or unknown) in a state, as an image named
- * «<agent>: <state>». Its box is a square whose side follows the text it sits in (`height` in `em`, see
- * styles.css). The mark (`?`, `!`, `✓`, `z`, the hammer) takes the state's colour (`--state-color`, which the
+ * «<agent>: <state>», or, with the mascots off on this device (`prefs.mascots`), the state's emoji in the same
+ * square box with the same name. Its box is a square whose side follows the text it sits in (`height` in `em`,
+ * see styles.css). The mark (`?`, `!`, `✓`, `z`, the hammer) takes the state's colour (`--state-color`, which the
  * SVG's own `mascot-<state>` class sets as `.state-<state>` does, so it holds wherever the icon is drawn); the
  * body keeps the agent's colours.
  */
 export function Mascot({ agent, state }: { agent?: string | null; state: MascotState }) {
+  if (!prefs.value.mascots)
+    return (
+      <span class={`mascot mascot-emoji mascot-${state}`} role="img" aria-label={mascotLabel(agent, state)}>
+        <span class="mascot-glyph" aria-hidden="true">
+          {EMOJI[state]}
+        </span>
+      </span>
+    );
   const pose = mascotPose(agent, state);
   return (
     <svg class={`mascot mascot-${state}`} viewBox={VIEW_BOX} role="img" aria-label={mascotLabel(agent, state)} shape-rendering="crispEdges">

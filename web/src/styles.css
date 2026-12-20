@@ -6405,6 +6405,21 @@ button.pads-origin:hover {
 .mascot-mark {
   fill: var(--state-color, currentColor);
 }
+/*
+ * With the mascots off on this device (prefs.mascots), the box holds the state's emoji instead of the drawing:
+ * the same square, so every row, card and header keeps its height, the emoji centred in it at a little over half
+ * the side (the em of the side is the parent's, as font-size resolves it).
+ */
+.mascot.mascot-emoji {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+}
+.mascot-glyph {
+  font-size: calc(var(--side) * 0.55);
+  line-height: 1;
+}
 .mascot-frame {
   visibility: hidden;
 }

@@ -1,7 +1,7 @@
-import { MASCOT_FRAMES, mascotPose, type MascotState, type Rect, type Shape } from '../../shared/mascots.js';
-import { COLORS, type ClawdMood, type KeyLine, type KeyView } from './keys.js';
+import { MASCOT_FRAMES, mascotPose, type Rect, type Shape } from '../../shared/mascots.js';
+import { COLORS, type KeyLine, type KeyMascot, type KeyView } from './keys.js';
 
-// A key's view drawn as a 144×144 SVG, the size of a key at its highest resolution. Clawd is
+// A key's view drawn as a 144×144 SVG, the size of a key at its highest resolution. A mascot is
 // shapes, not emoji: the Stream Deck app draws the SVG with its own fonts.
 
 const SIZE = 144;
@@ -23,38 +23,42 @@ const FONT_FAMILY = "-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif";
 
 const escape = (s: string): string => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&apos;');
 
-/** A count in a circle of the key's ink at the top right corner, in the key's colour, as an app icon's badge. */
+/**
+ * A count in a circle of the key's ink at the top left corner, in the key's colour, as an app icon's badge. Not at
+ * the right: a mascot's mark rises there, and the badge would cover it.
+ */
 function badge(count: string, background: string): string {
-  const cx = SIZE - PAD - BADGE;
+  const cx = PAD + BADGE;
   const cy = PAD + BADGE;
   const size = count.length > 2 ? 15 : 22;
   return `<g data-badge="${escape(count)}"><circle cx="${cx}" cy="${cy}" r="${BADGE}" fill="${COLORS.ink}" stroke="${background}" stroke-width="2"/><text x="${cx}" y="${cy + Math.round(size * 0.36)}" font-size="${size}" font-weight="700" fill="${background}" text-anchor="middle" font-family="${FONT_FAMILY}">${escape(count)}</text></g>`;
 }
 
-// Clawd as pixel art, drawn from the poses of shared/mascots.ts, the ones the panel draws too: a grid
+// A mascot as pixel art, drawn from the poses of shared/mascots.ts, the ones the panel draws too: a grid
 // of PX-sized squares, columns 0 to 16 across the key's middle; row 0 is the body's top, with room
-// above it for a hop or a «z» up to row -6.
+// above it for a hop or a mark up to row -6.
 
 const PX = 7;
-/** The pose of Clawd's moods on the key: it works, calls when a pane waits, or sleeps. */
-const MOOD_STATE = { working: 'busy', calling: 'attention', sleeping: 'idle' } as const satisfies Record<ClawdMood, MascotState>;
 
-/** Clawd's SVG, and where the text under it may start. */
-function clawd(c: NonNullable<KeyView['clawd']>, withText: boolean, zColor: string): { svg: string; bottom: number } {
+/**
+ * The mascot's SVG, and where the text under it may start. Its mark is inked in the key's ink over
+ * a state's colour, where the state's own colour would vanish, and in the state's colour over the
+ * resting background.
+ */
+function mascot(m: KeyMascot, withText: boolean, markColor: string): { svg: string; bottom: number } {
   const x0 = (SIZE - 16 * PX) / 2;
   const y0 = withText ? 44 : 58;
-  const rect = (r: Rect, fill: string) => `<rect x="${x0 + r.x * PX}" y="${y0 + r.y * PX}" width="${r.w * PX}" height="${r.h * PX}" fill="${fill}"/>`;
-  const pose = mascotPose('claude', MOOD_STATE[c.mood]);
-  const frame = pose.frames[c.frame % MASCOT_FRAMES]!;
-  // A key says question, attention and done by its background colour, so only the sleeping «z» is drawn.
-  const mark = pose.mark === 'z' ? frame.mark.map((r) => rect(r, zColor)).join('') : '';
+  const rect = (r: Rect, fill?: string) => `<rect x="${x0 + r.x * PX}" y="${y0 + r.y * PX}" width="${r.w * PX}" height="${r.h * PX}"${fill ? ` fill="${fill}"` : ''}/>`;
+  const pose = mascotPose(m.agent, m.state);
+  const frame = pose.frames[m.frame % MASCOT_FRAMES]!;
   const painted = (shapes: readonly Shape[]) => shapes.map((r) => rect(r, r.fill)).join('');
-  const svg = `<g data-clawd="${c.mood}" shape-rendering="crispEdges">${painted(frame.body)}<g data-part="eyes" data-eyes="${pose.eyes}">${painted(frame.eyes)}</g>${mark}</g>`;
+  const mark = pose.mark ? `<g data-part="mark" data-mark="${escape(pose.mark)}" fill="${markColor}">${frame.mark.map((r) => rect(r)).join('')}</g>` : '';
+  const svg = `<g data-mascot="${escape(m.agent)}" data-state="${m.state}" shape-rendering="crispEdges">${painted(frame.body)}<g data-part="eyes" data-eyes="${pose.eyes}">${painted(frame.eyes)}</g>${mark}</g>`;
   return { svg, bottom: y0 + 8 * PX + 4 };
 }
 
 export function keySvg(v: KeyView): string {
-  const art = v.clawd ? clawd(v.clawd, v.lines.length > 0, v.background === COLORS.rest ? COLORS.dim : COLORS.ink) : null;
+  const art = v.mascot ? mascot(v.mascot, v.lines.length > 0, v.background === COLORS.rest ? COLORS[v.mascot.state] : COLORS.ink) : null;
   const top = art ? art.bottom : PAD;
   const gap = 6;
   const height = v.lines.reduce((h, l) => h + FONT[l.size], 0) + gap * Math.max(0, v.lines.length - 1);

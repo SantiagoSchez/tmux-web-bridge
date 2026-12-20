@@ -1,6 +1,6 @@
 # Plugin de Stream Deck de twb
 
-Plugin para la app de Stream Deck de Elgato que pone el estado de twb en las teclas: qué Claude te espera, cuántas tareas hay en el tablero, el uso de los límites de una cuenta y la carga de una máquina, con Clawd animado en la tecla de Claude, y atajos que abren el espacio de una carpeta. Una pulsación abre el panel justo donde hace falta. Lee la [ruta de estado](../README.md#ruta-de-estado) del servidor central, con su token de solo lectura, y no puede cambiar nada por sí mismo: el espacio de un atajo lo abre el panel, con tu sesión.
+Plugin para la app de Stream Deck de Elgato que pone el estado de twb en las teclas: qué agente te espera, cuántas tareas hay en el tablero, el uso de los límites de una cuenta y la carga de una máquina, con la mascota del agente animada en su tecla, y atajos que abren el espacio de una carpeta. Una pulsación abre el panel justo donde hace falta. Lee la [ruta de estado](../README.md#ruta-de-estado) del servidor central, con su token de solo lectura, y no puede cambiar nada por sí mismo: el espacio de un atajo lo abre el panel, con tu sesión.
 
 Vive en el repo de twb y se publica con sus mismas versiones. Funciona en Mac y en Windows, con la app de Stream Deck 7.1 o posterior.
 
@@ -8,10 +8,12 @@ Vive en el repo de twb y se publica con sus mismas versiones. Funciona en Mac y 
 
 Están en la categoría **twb** de la app.
 
-- **Claude esperando**: Clawd, la mascota de Claude Code, animado según lo que hacen los paneles. Si alguno pregunta, pide atención o ha terminado, Clawd te llama dando saltos sobre el color del más urgente, con cuántos esperan en un círculo arriba a la derecha y el nombre de la ventana del más urgente debajo. Si no espera ninguno, Clawd trabaja mientras algún Claude está ocupado y duerme si no hay nada.
+- **Agente esperando**: la mascota del agente de los paneles (Clawd para Claude Code, la de Antigravity para `agy`), animada y en la pose de lo que hacen, la misma que dibuja el panel. Si alguno pregunta, pide atención o ha terminado, la tecla enseña la mascota de su agente más urgente, en la pose de su estado (con un «?», un «!» o una marca de visto) sobre el color de ese estado, con cuántos esperan en un círculo arriba a la izquierda y el nombre de la ventana del más urgente debajo. Si no espera ninguno, enseña a trabajar (con su martillo) a la mascota del primer agente ocupado, y si no hay nada, la mascota por defecto dormida, con su «z».
   - Una pulsación corta abre ese panel, el más urgente.
   - Mantenerla pulsada medio segundo abre el siguiente, en orden de urgencia, y vuelve al primero después del último. Así se recorren todos sin mirar el panel.
   - En sus ajustes puede seguir solo una máquina, solo los espacios con un nombre, o un espacio de una máquina: entonces cuenta, abre y anima solo esos paneles. Sin filtro sigue los de todas.
+  - En sus ajustes, **Mascota por defecto** elige la que duerme cuando no hay nada: Clawd (Claude Code), la de siempre, o Antigravity.
+  - Si ya tenías puesta la tecla «Claude esperando», sigue en su sitio y con sus ajustes, ahora con el nombre «Agente esperando».
 - **Tareas**: cuántas tareas hay en Inbox y en Doing. Al pulsarla abre el tablero.
 - **Límites de Claude**: el uso de 5 h y el semanal de la cuenta que elijas, en verde, en ámbar desde el 60 % y en rojo desde el 80 %, como la tira del panel. «—» si el servidor central aún no sabe uno de los dos; «Sin cuenta» si la cuenta ya no está. Con una cuenta elegida, al pulsarla abre el panel. Con **Todas**, la tecla enseña cada cuenta por turno, 5 segundos cada una, y al pulsarla pasa en el momento a la siguiente.
 - **Máquina**: el nombre de una máquina y uno o dos valores entre CPU, memoria, temperatura y disco (CPU y memoria si no eliges). Un valor por encima del umbral del panel sale en rojo. Si el servidor central no llega a la máquina, la tecla se pone roja y dice «Sin conexión». «—» para un valor que el servidor central no lee porque el panel lo oculta (⚙️ **Ajustes › Máquinas**). Al pulsarla abre la primera ventana del primer espacio de esa máquina, en el orden del panel; si está desconectada, abre el panel.

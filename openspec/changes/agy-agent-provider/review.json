@@ -9,6 +9,11 @@
         "reason": "Owner's request during the human review: the side tree's window number moves into a small square at the row's top-left corner to give the mascot more room, and the busy pose carries a hammer like the other poses carry their mark",
         "at": "2026-12-20T09:39:27.299Z",
         "afterRound": 3
+      },
+      {
+        "reason": "The owner's review asks for a change of scope: a setting to turn the mascots off (emoji fallback, number floating too), and the Stream Deck's «Claude esperando» key renamed «Agente esperando», drawing the waiting agent's mascot with the panel's poses and a default mascot to choose",
+        "at": "2026-12-20T11:58:45.464Z",
+        "afterRound": 11
       }
     ]
   },
