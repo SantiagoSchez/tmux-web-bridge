@@ -637,7 +637,6 @@ const PARTICLE_SHAPES = {
   hray: (c: string): Shape[] => [{ x: 0, y: 0, w: 2, h: 1, fill: c }],
   star: (c: string): Shape[] => pixels(['.#.', '###', '.#.'], c),
   z4: (c: string): Shape[] => pixels(['####', '..#.', '.#..', '####'], c),
-  z5: (c: string): Shape[] => pixels(['#####', '...#.', '..#..', '.#...', '#####'], c),
   q: (c: string): Shape[] => pixels(['###', '..#', '.#.', '...', '.#.'], c),
   drop: (c: string): Shape[] => pixels(['.#', '##'], c),
 };
@@ -674,9 +673,10 @@ export function particlePath(p: Particle): MotionKey[] {
         { t: Math.min(0.97, t0 + 0.4), x: x + dx * 1.6, y: y + 4, o: 0, r: 270 },
         { t: 1, x, y, o: 0 },
       ];
-    // A «z» rises slowly from the head, growing, and fades.
+    // A «z» drifts up and away from the head to the right, growing a little, shown for under half of its cycle: the other
+    // «z» of the pose, half a cycle behind, takes over, so one is seen at a time. It is born clear of the body (see `particlesOf`).
     case 'zee':
-      return [{ t: 0, x, y, o: 0, s: 0.6 }, { t: 0.15, x: x + 0.5, y: y - 1.5, o: 1, s: 0.8 }, { t: 0.6, x: x - 1, y: y - 5, o: 0.9, s: 1 }, { t: 0.9, x: x - 2, y: y - 7.5, o: 0, s: 1.15 }, { t: 1, x, y, o: 0, s: 0.6 }];
+      return [{ t: 0, x, y, o: 0, s: 0.75 }, { t: 0.12, x: x + 0.5, y: y - 1.5, o: 1, s: 0.8 }, { t: 0.34, x: x + 2, y: y - 4, o: 0.9, s: 0.9 }, { t: 0.46, x: x + 3, y: y - 6, o: 0, s: 1 }, { t: 1, x, y, o: 0, s: 0.75 }];
     // Speed lines under the body while it rises.
     case 'speed':
       return [{ t: 0, x, y, o: 0 }, { t: 0.22, x, y, o: 0 }, { t: 0.26, x, y, o: 0.9 }, { t: 0.5, x, y: y + 2, o: 0 }, { t: 1, x, y, o: 0 }];
@@ -725,7 +725,8 @@ function particlesOf(state: MascotState): Particle[] {
     const sparks = ([[-2, -3], [2, -3], [3, -1], [-3, -1], [0, -4], [1, -2]] as const).map(([dx, dy], i) => particle('spark', i < 3 ? 'dot2' : 'dot', i % 2 ? '@state' : '@spark', 17, 13, { dx, dy }));
     return [...sparks, particle('flash', 'star', '@spark', 16, 12)];
   }
-  if (state === 'idle') return (['z5', 'z5', 'z4'] as const).map((s, i) => particle('zee', s, '@state', 12 - i * 0.5, 12, { delay: i / 3 }));
+  // Two small «z», a half cycle apart, born a row above the highest pixel of any idle frame (the arch's, at row 12) and rising to the upper right, away from the head.
+  if (state === 'idle') return [0, 1].map((i) => particle('zee', 'z4', '@state', 12 - i, 7, { delay: i / 2 }));
   if (state === 'done')
     return Array.from({ length: 12 }, (_, i) => {
       const dx = (i % 2 ? 1 : -1) * (1 + (i % 3));

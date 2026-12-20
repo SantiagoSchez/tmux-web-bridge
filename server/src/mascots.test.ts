@@ -189,7 +189,54 @@ test('a particle takes the position its path has at a moment, rising for the z',
   const [z] = mascotPose('claude', 'idle').particles;
   const early = particleAt(z!, 0.15);
   assert.ok(early.o > 0.3, 'the z shows early in its rise');
-  assert.ok(particleAt(z!, 0.55).y < early.y, 'the z rises');
+  const later = particleAt(z!, 0.35);
+  assert.ok(later.o > 0.3, 'the z still shows later in its rise');
+  assert.ok(later.y < early.y, 'the z rises');
+});
+
+/** A rectangle of the grid: where a particle's pixels lie at a moment, scaled from its corner, or a frame's body or eye. */
+const extentOf = (p: Particle, t: number): { box: Box; o: number } => {
+  const at = particleAt(p, t);
+  const xs = p.shapes.flatMap((r) => [r.x, r.x + r.w]);
+  const ys = p.shapes.flatMap((r) => [r.y, r.y + r.h]);
+  const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
+  return { box: { x: at.x + x0 * at.s, y: at.y + y0 * at.s, w: (x1 - x0) * at.s, h: (y1 - y0) * at.s }, o: at.o };
+};
+const STEPS = 100;
+
+test('a sleeping mascot does not distract: two small z, half a cycle apart, each shown for under half of its cycle, so mostly one and never more than two', () => {
+  for (const agent of agents) {
+    const zs = mascotPose(agent, 'idle').particles;
+    assert.equal(zs.length, 2, `${agent}: ${zs.length} z`);
+    assert.deepEqual(zs.map((z) => z.delay).sort(), [0, 0.5], `${agent}: a half cycle apart`);
+    for (const z of zs) {
+      const { box } = extentOf(z, 0.5);
+      assert.ok(box.w <= 4 && box.h <= 4, `${agent}: a z of ${box.w} by ${box.h}`);
+      const shown = Array.from({ length: STEPS }, (_, i) => particleAt(z, i / STEPS).o > 0.3).filter(Boolean).length;
+      assert.ok(shown > 0 && shown < STEPS / 2, `${agent}: a z is shown for ${shown}% of its cycle`);
+    }
+    for (let i = 0; i < STEPS; i++) {
+      const visible = zs.filter((z) => particleAt(z, i / STEPS).o > 0.3).length;
+      assert.ok(visible <= 2, `${agent} at ${i}%: ${visible} z shown`);
+    }
+  }
+});
+
+test('a sleeping mascot keeps its z clear of its head: each is at least a row above the highest pixel of any idle frame, at every moment, and inside the grid', () => {
+  // The highest pixel of any agent's idle frames: the z are the same data for every agent.
+  const highest = Math.min(...agents.flatMap((a) => mascotPose(a, 'idle').frames.flatMap((f) => [...f.body, ...f.eyes]).filter((r) => r.fill !== '@shadow').map((r) => r.y)));
+  for (const agent of agents) {
+    const pose = mascotPose(agent, 'idle');
+    for (const z of pose.particles)
+      for (let i = 0; i < STEPS; i++) {
+        const { box } = extentOf(z, i / STEPS);
+        const where = `${agent} at ${i}%: z at ${box.x},${box.y} (${box.w} by ${box.h})`;
+        assert.ok(box.y + box.h <= highest - 1, `${where} is not a row above the highest pixel (${highest})`);
+        assert.ok(box.x >= 0 && box.y >= 0 && box.x + box.w <= MASCOT_GRID && box.y + box.h <= MASCOT_GRID, `${where} leaves the grid`);
+        for (const f of pose.frames)
+          for (const r of [...f.body, ...f.eyes]) assert.ok(box.x + box.w <= r.x || r.x + r.w <= box.x || box.y + box.h <= r.y || r.y + r.h <= box.y, `${where} overlaps a pixel of the body at ${r.x},${r.y}`);
+      }
+  }
 });
 
 test("the bubble's own motion is sampled at a moment: a question bubble bobs, an attention one shakes, a done one pops after the middle of its cycle", () => {

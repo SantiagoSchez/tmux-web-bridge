@@ -138,6 +138,12 @@ The mascot SHALL loop through its pose while it is on screen, with no request to
 - **WHEN** the owner watches the tree for a minute
 - **THEN** «z»s keep rising from the sleeping Clawd's head for the whole minute, not only in the first seconds
 
+#### Scenario: A sleeping mascot does not distract
+
+- **GIVEN** a Claude Code pane in state idle listed in the side tree
+- **WHEN** the owner watches it for a few seconds
+- **THEN** at most two «z» are seen at once, mostly one, and none touches Clawd's head
+
 #### Scenario: Reduced motion
 
 - **GIVEN** a browser whose system asks for reduced motion

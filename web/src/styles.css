@@ -6755,23 +6755,23 @@ button.pads-origin:hover {
 @keyframes mascot-zee {
   0% {
     opacity: 0;
-    transform: translate(calc((var(--x)) * 1px), calc((var(--y)) * 1px)) scale(0.6);
+    transform: translate(calc((var(--x)) * 1px), calc((var(--y)) * 1px)) scale(0.75);
   }
-  15% {
+  12% {
     opacity: 1;
     transform: translate(calc((var(--x) + 0.5) * 1px), calc((var(--y) - 1.5) * 1px)) scale(0.8);
   }
-  60% {
+  34% {
     opacity: 0.9;
-    transform: translate(calc((var(--x) - 1) * 1px), calc((var(--y) - 5) * 1px)) scale(1);
+    transform: translate(calc((var(--x) + 2) * 1px), calc((var(--y) - 4) * 1px)) scale(0.9);
   }
-  90% {
+  46% {
     opacity: 0;
-    transform: translate(calc((var(--x) - 2) * 1px), calc((var(--y) - 7.5) * 1px)) scale(1.15);
+    transform: translate(calc((var(--x) + 3) * 1px), calc((var(--y) - 6) * 1px)) scale(1);
   }
   100% {
     opacity: 0;
-    transform: translate(calc((var(--x)) * 1px), calc((var(--y)) * 1px)) scale(0.6);
+    transform: translate(calc((var(--x)) * 1px), calc((var(--y)) * 1px)) scale(0.75);
   }
 }
 @keyframes mascot-speed {
