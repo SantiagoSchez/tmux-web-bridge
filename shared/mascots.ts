@@ -8,7 +8,8 @@
 // `z`) may reach one column past the 16, as Clawd's z always did. A pose is drawn in the colours
 // its rectangles carry, but its marks are drawn in the surface's own ink: they carry none.
 
-import type { PaneState } from './types.js';
+import { agentById, defaultAgent, type AgentId } from './agents.js';
+import type { PaneInfo, PaneState } from './types.js';
 
 /** The states a mascot has a pose for: every state of a pane but ssh, which keeps its emoji. */
 export type MascotState = Exclude<PaneState, 'ssh'>;
@@ -255,4 +256,26 @@ export const MASCOTS: Readonly<Record<string, Mascot>> = { claude: CLAWD, agy: A
 export function mascotPose(agent: string | null | undefined, state: MascotState): MascotPose {
   const mascot = agent != null && Object.hasOwn(MASCOTS, agent) ? MASCOTS[agent]! : CLAWD;
   return mascot.poses[state];
+}
+
+/** What each state is called in a mascot's accessible name, after its agent's: «Claude Code: trabajando». */
+const MASCOT_STATE_LABEL: Record<MascotState, string> = {
+  question: 'pregunta',
+  attention: 'pide atención',
+  done: 'terminado',
+  busy: 'trabajando',
+  idle: 'en espera',
+};
+
+/** The accessible name of an agent's mascot in a state; an agent the panel does not know is named as it is drawn, Claude Code. */
+export function mascotLabel(agent: string | null | undefined, state: MascotState): string {
+  return `${(agent != null ? agentById(agent) : null)?.name ?? defaultAgent.name}: ${MASCOT_STATE_LABEL[state]}`;
+}
+
+/**
+ * The agent whose mascot a pane's state is drawn as: the one the kit marks it with, else the one
+ * running in it, else Claude Code, since a kit that predates the mark only ran Claude Code's hooks.
+ */
+export function stateAgent(pane: Pick<PaneInfo, 'agent' | 'agentMark'>): AgentId {
+  return pane.agentMark ?? pane.agent ?? 'claude';
 }

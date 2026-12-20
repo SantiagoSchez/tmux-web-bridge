@@ -7,6 +7,7 @@ import { spaceDetails, windowDetails } from '../../../shared/window-details';
 import { hosts, hubSettings, machineStats, multiHost } from '../state';
 import { ago } from '../time';
 import { IconBranch, IconWorktree } from './icons';
+import { StateIcon } from './Mascot';
 
 // The details of a row of the list (a window, a space, a pane of the folded list) after the
 // mouse rests on it: what the row cuts with «…», whole. One at a time, mounted once in App.
@@ -155,7 +156,7 @@ export function windowTip(hostId: string, windowId: string, opts: { space?: bool
           <div class="tip-meta">
             {d.state && (
               <span>
-                {d.state.icon && <span aria-hidden="true">{d.state.icon} </span>}
+                <StateIcon agent={d.state.agent} state={d.state.state} icon={d.state.icon} />{' '}
                 {d.state.label}
                 {d.state.since ? ` · ${ago(d.state.since)}` : ''}
               </span>

@@ -1,3 +1,4 @@
+import { stateAgent } from '../../../shared/mascots';
 import { prefs, toggleSidebar } from '../prefs';
 import { shortcutLabel } from '../shortcuts';
 import { openWindow, route } from '../router';
@@ -5,6 +6,7 @@ import { multiHost, pending, STATE_LABEL, wsStatus, type PaneRef } from '../stat
 import { ago } from '../time';
 import { useHoverTip, windowTip } from './HoverTip';
 import { IconSidebar } from './icons';
+import { StateIcon } from './Mascot';
 
 const STATUS_LABEL = { open: 'Conectado', connecting: 'Conectando…', closed: 'Sin conexión' } as const;
 
@@ -41,7 +43,7 @@ function RailItem({ item: { host, session, window, pane }, current }: { item: Pa
   return (
     <li>
       <button class={`rail-item state-${pane.state} ${current ? 'current' : ''}`} aria-label={label} onClick={() => openWindow(host.id, window.id, pane.id)} {...tip}>
-        {pane.icon || '•'}
+        {pane.state ? <StateIcon agent={stateAgent(pane)} state={pane.state} icon={pane.icon} /> : '•'}
       </button>
     </li>
   );

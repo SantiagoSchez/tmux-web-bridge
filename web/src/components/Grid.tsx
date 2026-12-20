@@ -7,6 +7,7 @@ import { isDesktop } from '../prefs';
 import { openWindow, route, toggleGrid } from '../router';
 import { hosts, multiHost, STATE_LABEL } from '../state';
 import { IconBack, IconClose } from './icons';
+import { StateIcon } from './Mascot';
 
 const POLL_MS = 2000;
 
@@ -117,7 +118,11 @@ function Tile({ host, session, window, previews }: { host: HostInfo; session: Se
         onClick={() => openWindow(host.id, window.id)}
       >
         <span class="tile-head">
-          {window.icon && <span>{window.icon}</span>}
+          {window.state && (
+            <span>
+              <StateIcon agent={window.agent} state={window.state} icon={window.icon} />
+            </span>
+          )}
           <span class="tile-name">
             <span class="tile-space">{session.name}</span>
             <span class="tile-sep"> › </span>

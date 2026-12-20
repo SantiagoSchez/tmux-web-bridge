@@ -19,11 +19,12 @@ test('a Claude window in a worktree gives every detail in full, with no active m
     name: 'feat/484-revisar',
     icon: '🙋',
     state: 'question',
+    agent: 'claude',
     panes: [pane({ command: 'claude', state: 'question', since: 1_000, path: `${HOME}/Proyectos/shop/.claude/worktrees/${worktree}`, git: { worktree }, account: 'ana@example.com' })],
   });
   assert.deepEqual(windowDetails(w, { home: HOME }), {
     name: 'feat/484-revisar',
-    state: { icon: '🙋', label: 'Pregunta', since: 1_000 },
+    state: { state: 'question', agent: 'claude', icon: '🙋', label: 'Pregunta', since: 1_000 },
     panes: [{ index: 0, active: false, marked: false, command: 'claude', place: { kind: 'worktree', name: worktree }, path: `~/Proyectos/shop/.claude/worktrees/${worktree}`, account: 'ana@example.com' }],
   });
 });
@@ -73,9 +74,10 @@ test('the state takes the time of the pane that has it, and the machine shows on
   const w = windowOf({
     icon: '✅',
     state: 'done',
+    agent: 'agy',
     panes: [pane({ id: '%1', index: 0, state: 'busy', since: 5 }), pane({ id: '%2', index: 1, active: false, state: 'done', since: 9 })],
   });
-  assert.deepEqual(windowDetails(w, { home: HOME }).state, { icon: '✅', label: 'Terminado', since: 9 });
+  assert.deepEqual(windowDetails(w, { home: HOME }).state, { state: 'done', agent: 'agy', icon: '✅', label: 'Terminado', since: 9 });
   assert.equal(windowDetails(w, { home: HOME }).host, undefined);
   assert.equal(windowDetails(w, { home: HOME, hostName: 'Mac' }).host, 'Mac');
 });
@@ -91,4 +93,9 @@ test('a pane can be marked, as the rail does for the pane it shows', () => {
 test('a space gives its full name and how many windows it has', () => {
   const s: SessionInfo = { id: '$1', name: 'shop-platform', created: 0, num: 4, icon: '', attached: 0, windows: [windowOf({}), windowOf({ id: '@2' }), windowOf({ id: '@3' })] };
   assert.deepEqual(spaceDetails(s), { name: 'shop-platform', windows: 3 });
+});
+
+test("a window's state names its state and the agent whose mascot the panel draws, left out when the hub gave none", () => {
+  const w = windowOf({ icon: '📡', state: 'ssh', panes: [pane({ state: 'ssh' })] });
+  assert.deepEqual(windowDetails(w, { home: HOME }).state, { state: 'ssh', icon: '📡', label: 'SSH' });
 });

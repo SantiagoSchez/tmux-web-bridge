@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'preact/hooks';
 import { columnName, inboxOrder, TASK_LIMIT_MAX, TASK_LIMIT_MIN, DEFAULT_TASK_SETTINGS } from '../../../shared/board';
-import type { BoardTask, TaskColumn, TaskSettings } from '../../../shared/types';
+import type { BoardTask, TaskColumn, TaskSettings, WindowInfo } from '../../../shared/types';
 import { api } from '../api';
 import { isDesktop, prefs } from '../prefs';
 import { closeTasks, openWindow } from '../router';
@@ -10,6 +10,7 @@ import { hub } from '../ws';
 import { originNumber, originPlace, TaskForm } from './TaskForm';
 import { TaskExplorer } from './TaskExplorer';
 import { IconBack, IconClose, IconPlus } from './icons';
+import { StateIcon } from './Mascot';
 import { Starfield } from './Starfield';
 
 // The «Tareas» mode: the board of tasks on Trello cards and GitHub issues, with Inbox, Doing
@@ -161,7 +162,7 @@ function LimitField({ label, value, onSave }: { label: string; value: number; on
 }
 
 /** Where a task's window stands, as the list shows it, or why it cannot be shown. */
-function windowState(t: BoardTask): { text: string; icon?: string; open?: () => void } {
+function windowState(t: BoardTask): { text: string; mascot?: WindowInfo; open?: () => void } {
   const host = hosts.value.find((h) => h.id === t.host);
   if (!t.window) return { text: 'Sin ventana' };
   if (!host || host.status !== 'ok') return { text: `${host?.name ?? t.host} no está conectada` };
@@ -170,7 +171,7 @@ function windowState(t: BoardTask): { text: string; icon?: string; open?: () => 
   const pane = found.window.panes.find((p) => p.id === t.window!.pane);
   const state = pane?.state ?? found.window.state;
   const w = t.window;
-  return { text: state ? STATE_LABEL[state] : 'Abierta', icon: found.window.icon || undefined, open: () => openWindow(t.host, w.window, pane ? w.pane : null) };
+  return { text: state ? STATE_LABEL[state] : 'Abierta', mascot: found.window.state ? found.window : undefined, open: () => openWindow(t.host, w.window, pane ? w.pane : null) };
 }
 
 /** One task: what it is about, where it runs and how it is going, and what can be done with it in its column. */
@@ -191,7 +192,11 @@ function TaskCard({ t, place, edit }: { t: BoardTask; place: number; edit: () =>
       )
     ) : t.column === 'doing' ? (
       <p class="tb-status">
-        {win?.icon && <span aria-hidden="true">{win.icon} </span>}
+        {win?.mascot && (
+          <>
+            <StateIcon agent={win.mascot.agent} state={win.mascot.state} icon={win.mascot.icon} />{' '}
+          </>
+        )}
         {win?.text}
       </p>
     ) : (

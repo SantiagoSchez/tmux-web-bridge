@@ -110,6 +110,8 @@ export interface WindowInfo {
   active: boolean;
   icon: string; // @win_icon
   state: PaneState | null; // @win_state
+  /** The agent of its most urgent pane, which the panel draws as that agent's mascot in that state; missing when it has no state or shows ssh. See rollUpStates. */
+  agent?: AgentId;
   pinned: boolean; // @name_pinned, and not a generated title (@name_auto)
   /** tmux names the window on its own (its automatic-rename option is on): the command, «[tmux]» while scrolled back. */
   autoName: boolean;
@@ -128,6 +130,8 @@ export interface SessionInfo {
   created: number;
   num: number | null; // @space_num
   icon: string; // @space_icon
+  /** The agent of its most urgent window; missing when none of them has a state to draw as a mascot. */
+  agent?: AgentId;
   attached: number;
   windows: WindowInfo[];
 }

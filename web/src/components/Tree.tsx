@@ -2,8 +2,10 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import { changeLine } from '../../../shared/change-progress';
 import { homePath } from '../../../shared/folders';
 import { ALL_STATS_SHOWN, statsItems, visibleStats } from '../../../shared/machine-stats';
+import { stateAgent } from '../../../shared/mascots';
 import { oneWindowNames } from '../../../shared/space-names';
 import type { AgentDecision, AgentMessage, AgentRef, HostInfo, PaneInfo, SessionInfo, WindowInfo } from '../../../shared/types';
+import { spaceState } from '../../../shared/window-details';
 import { dragAttrs, dropClass, guardTouch, startListDrag } from '../listDrag';
 import { hostMenu, killSession, killWindow, moveHost, moveSpace, moveWindow, newSession, newWindow, sessionMenu, windowMenu } from '../menus';
 import { isTouch, prefs, setPref } from '../prefs';
@@ -14,6 +16,7 @@ import { updateInfo } from '../updates';
 import { hub } from '../ws';
 import { LoadItems, showHoverTip, spaceTip, statsTip, useHoverTip, windowTip } from './HoverTip';
 import { IconBranch, IconClose, IconMore, IconPlus, IconScheduled, IconSpaces, IconWorktree } from './icons';
+import { StateIcon } from './Mascot';
 import { openScheduled } from './Scheduled';
 
 /** Home: what needs you first, then every host → space → window. */
@@ -68,7 +71,7 @@ function Pending() {
   const cards = useRef(new Map<string, HTMLElement>());
   const [fresh, setFresh] = useState<Set<string>>(new Set());
 
-  // A pane that becomes pending (or changes, e.g. 🔨 → 🙋) scrolls into view and pulses.
+  // A pane that becomes pending (or changes, e.g. from busy to question) scrolls into view and pulses.
   useEffect(() => {
     const keys = new Set(items.map((p) => `${p.host.id}:${p.pane.id}:${p.pane.state}`));
     const before = seen.current;
@@ -117,7 +120,9 @@ function PendingCard({ item, fresh, cardRef }: { item: PaneRef; fresh: boolean; 
   return (
     <li ref={cardRef}>
       <button class={`card state-${pane.state} ${current ? 'current' : ''} ${fresh ? 'fresh' : ''}`} onClick={() => openWindow(host.id, window.id, pane.id)}>
-        <span class="card-icon">{pane.icon}</span>
+        <span class="card-icon">
+          <StateIcon agent={stateAgent(pane)} state={pane.state} icon={pane.icon} />
+        </span>
         <span class="card-body">
           <span class="card-title">{window.name}</span>
           <span class="card-meta">
@@ -343,8 +348,8 @@ function SessionBlock({ host, session, index, last }: { host: HostInfo; session:
   };
   const r = route.value;
   const holdsCurrent = r.name === 'window' && r.host === host.id && session.windows.some((w) => w.id === r.window);
-  // Folded: the windows' state icons, so a 🙋 inside is not hidden.
-  const icons = collapsed ? [...new Set(session.windows.map((w) => w.icon).filter(Boolean))] : [];
+  // Folded: the windows' state icons, so a question inside is not hidden: one of each agent's mascot in each state.
+  const icons = collapsed ? [...new Map(session.windows.filter((w) => w.state).map((w) => [`${w.agent}:${w.state}`, w])).values()] : [];
   return (
     <div {...drag} class={`session ${collapsed ? 'collapsed' : ''} ${collapsed && holdsCurrent ? 'holds-current' : ''} ${drag.class}`}>
       <div
@@ -360,11 +365,18 @@ function SessionBlock({ host, session, index, last }: { host: HostInfo; session:
             ›
           </span>
           <span class="session-num">{session.num ?? '·'}</span>
-          {session.icon && <span class="session-icon">{session.icon}</span>}
+          {session.icon && (
+            <span class="session-icon">
+              <StateIcon agent={session.agent} state={spaceState(session)} icon={session.icon} />
+            </span>
+          )}
           <span class="session-name">{session.name}</span>
           {collapsed && (
             <span class="session-summary">
-              {icons.join(' ')} {session.windows.length}
+              {icons.map((w) => (
+                <StateIcon key={`${w.agent}:${w.state}`} agent={w.agent} state={w.state} icon={w.icon} />
+              ))}{' '}
+              {session.windows.length}
             </span>
           )}
           {session.attached > 0 && <span class="attached" title="Hay un cliente de tmux conectado" />}
@@ -417,7 +429,9 @@ function SoloSession({ host, session, window, drag }: { host: HostInfo; session:
       >
         <button class={`win ${current ? 'current' : ''} ${window.temp ? 'temp' : ''} ${window.state ? `state-${window.state}` : ''}`} onClick={() => openWindow(host.id, window.id)}>
           <span class="session-num">{session.num ?? '·'}</span>
-          <span class="win-icon">{window.icon || session.icon}</span>
+          <span class="win-icon">
+            {window.icon ? <StateIcon agent={window.agent} state={window.state} icon={window.icon} /> : <StateIcon agent={session.agent} state={spaceState(session)} icon={session.icon} />}
+          </span>
           <span class="win-body">
             <span class="win-line">
               <span class={`session-name ${names.pinned ? 'pinned' : ''}`}>{names.lead}</span>
@@ -510,7 +524,9 @@ function WindowRow({ host, session, window, index, last }: { host: HostInfo; ses
     >
       <button class={`win ${current ? 'current' : ''} ${window.temp ? 'temp' : ''} ${window.state ? `state-${window.state}` : ''}`} onClick={() => openWindow(host.id, window.id)}>
         <span class="win-index">{window.index}</span>
-        <span class="win-icon">{window.icon}</span>
+        <span class="win-icon">
+          <StateIcon agent={window.agent} state={window.state} icon={window.icon} />
+        </span>
         <span class="win-body">
           <span class="win-line">
             <span class={`win-name ${window.pinned ? 'pinned' : ''}`}>{window.name}</span>

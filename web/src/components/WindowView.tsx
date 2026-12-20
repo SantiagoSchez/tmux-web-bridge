@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import type { HostInfo, SessionInfo, WindowInfo } from '../../../shared/types';
 import { taskPercent, taskProgress } from '../../../shared/change-progress';
+import { stateAgent } from '../../../shared/mascots';
 import { oneWindowNames } from '../../../shared/space-names';
 import { killPane, windowMenu } from '../menus';
 import { dictationBlur, dictationKeyDown, dictationKeyUp } from '../dictation';
@@ -11,6 +12,7 @@ import { uploadFiles } from '../upload';
 import { hub } from '../ws';
 import { PendingStrip } from './Assist';
 import { IconBack, IconMore } from './icons';
+import { StateIcon } from './Mascot';
 import { EDGE } from './Drawer';
 import { ChangesButton, openChange } from './Files';
 import { TerminalView } from './TerminalView';
@@ -136,7 +138,11 @@ export function WindowView({ host, session, window, paneId }: Props) {
         )}
         <div class="wv-title">
           <div class="wv-name">
-            {window.icon && <span class="wv-icon">{window.icon}</span>}
+            {window.state && (
+              <span class="wv-icon">
+                <StateIcon agent={window.agent} state={window.state} icon={window.icon} />
+              </span>
+            )}
             <span class={names.pinned ? 'pinned' : ''}>{names.lead}</span>
           </div>
           <div class="wv-sub">
@@ -182,7 +188,11 @@ export function WindowView({ host, session, window, paneId }: Props) {
         <div class="pane-tabs scroll-x" role="tablist" aria-label="Paneles">
           {window.panes.map((p) => (
             <button key={p.id} role="tab" aria-selected={p.id === pane?.id} class={`pane-tab ${p.id === pane?.id ? 'on' : ''}`} onClick={() => selectPane(p.id)}>
-              {p.icon && <span>{p.icon}</span>}
+              {p.state && (
+                <span>
+                  <StateIcon agent={stateAgent(p)} state={p.state} icon={p.icon} />
+                </span>
+              )}
               <span class="pane-tab-idx">{p.index}</span>
               <span class="pane-tab-cmd">{p.command}</span>
             </button>

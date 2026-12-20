@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { MASCOT_COLUMNS, MASCOT_FRAMES, MASCOT_ROWS, MASCOT_STATES, MASCOTS, mascotPose, type MascotFrame, type MascotPose, type MascotState } from '../../shared/mascots.js';
+import { MASCOT_COLUMNS, MASCOT_FRAMES, MASCOT_ROWS, MASCOT_STATES, MASCOTS, mascotLabel, mascotPose, type MascotFrame, type MascotPose, type MascotState } from '../../shared/mascots.js';
 
 const agents = Object.keys(MASCOTS);
 const poses = (agent: string): [MascotState, MascotPose][] => MASCOT_STATES.map((s) => [s, mascotPose(agent, s)]);
@@ -91,4 +91,15 @@ test("Antigravity's arch runs through several colours, none of them Clawd's", ()
   const fills = (agent: string): Set<string> => new Set(poses(agent).flatMap(([, p]) => p.frames.flatMap((f) => f.body.map((r) => r.fill))));
   assert.ok(fills('agy').size >= 5, `${fills('agy').size} colours`);
   for (const fill of fills('claude')) assert.ok(!fills('agy').has(fill), fill);
+});
+
+test("a mascot's accessible name holds its agent's name and the state's, the emoji it replaces carried only the state", () => {
+  assert.equal(mascotLabel('claude', 'busy'), 'Claude Code: trabajando');
+  assert.equal(mascotLabel('agy', 'question'), 'Antigravity: pregunta');
+  assert.equal(mascotLabel('agy', 'attention'), 'Antigravity: pide atención');
+});
+
+test('every state of every mascot has its own name, and an agent the panel does not know is named as Clawd is drawn: Claude Code', () => {
+  for (const agent of agents) assert.equal(new Set(MASCOT_STATES.map((s) => mascotLabel(agent, s))).size, MASCOT_STATES.length, agent);
+  for (const unknown of ['codex', '', null, undefined]) for (const s of MASCOT_STATES) assert.equal(mascotLabel(unknown, s), mascotLabel('claude', s), `${String(unknown)} ${s}`);
 });

@@ -6336,3 +6336,52 @@ button.pads-origin:hover {
   border-color: var(--mauve);
   background: var(--surface0);
 }
+
+/*
+ * An agent's mascot, where the state's emoji was (Mascot.tsx): its height follows the text it sits in, its
+ * width follows the drawing's 17 × 14 grid. Its four frames are shown in turn, one second all round, by this
+ * rule alone; with reduced motion, only the first, still.
+ */
+.mascot {
+  display: inline-block;
+  flex: none;
+  height: 1.5em;
+  aspect-ratio: 17 / 14;
+  vertical-align: -0.4em;
+  overflow: visible;
+}
+.mascot-frame {
+  visibility: hidden;
+}
+.mascot-frame:first-child {
+  visibility: visible;
+}
+@keyframes mascot-frame {
+  0% {
+    visibility: visible;
+  }
+  25%,
+  100% {
+    visibility: hidden;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .mascot-frame {
+    animation: mascot-frame 1s steps(1, end) infinite;
+    animation-delay: calc(var(--i) * 0.25s - 1s);
+  }
+}
+.card-icon .mascot {
+  height: 1.55em;
+  vertical-align: top;
+}
+.win-icon .mascot {
+  height: 1.3em;
+  vertical-align: middle;
+}
+.rail-item .mascot {
+  height: 1.35em;
+}
+.menu-icon .mascot {
+  height: 1.3em;
+}
