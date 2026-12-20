@@ -1,7 +1,7 @@
 {
   "type": "changed",
   "scope": "web",
-  "description": "Cambiados los iconos de estado del panel (pregunta, permiso, terminado, trabajando y en espera) por la mascota animada de cada agente: Clawd para Claude Code y la de Antigravity para agy, con un martillo mientras trabaja y una «z» en espera, y la marca de cada estado en su color; en el árbol lateral, la fila empieza por la mascota y el número de la ventana flota en un cuadradito sobre su esquina superior izquierda, y el número del espacio se hace igual de pequeño. La barra de tmux, el título de la página y las notificaciones siguen con sus emojis",
+  "description": "Cambiados los iconos de estado del panel (pregunta, permiso, terminado, trabajando y en espera) por la mascota animada de cada agente: Clawd para Claude Code y la de Antigravity para agy, con un martillo mientras trabaja y una «z» en espera, y la marca de cada estado en su color; en el árbol lateral, la fila empieza por la mascota y el número de la ventana flota en un cuadradito sobre su esquina superior izquierda, y el número del espacio se hace igual de pequeño. La barra de tmux, el título de la página y las notificaciones siguen con sus emojis. En Ajustes, «Mascotas de los agentes» las apaga en ese dispositivo y vuelve a los emojis",
   "issue": "117",
   "breaking": false,
   "pr": "214"
