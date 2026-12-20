@@ -239,24 +239,26 @@
 ## 24. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
 
-- [ ] 24.1 Run `pnpm --filter server test` and `pnpm --filter server typecheck`, and verify both pass
-- [ ] 24.2 Run `pnpm --filter web typecheck`, and verify it passes
-- [ ] 24.3 Run `pnpm --filter stream-deck-plugin test` and `pnpm --filter stream-deck-plugin typecheck`, and verify both pass
-- [ ] 24.4 Run `scripts/test-kit-update.sh && scripts/test-window-title.sh && scripts/test-spaces.sh && scripts/test-statusline.sh && scripts/test-native-host.sh && scripts/test-agent.sh`, and verify it passes
-- [ ] 24.5 Run `ka pr-check --before-review`, and fix every failure it reports
+- [x] 24.1 Run `pnpm --filter server test` and `pnpm --filter server typecheck`, and verify both pass
+- [x] 24.2 Run `pnpm --filter web typecheck`, and verify it passes
+- [x] 24.3 Run `pnpm --filter stream-deck-plugin test` and `pnpm --filter stream-deck-plugin typecheck`, and verify both pass
+- [x] 24.4 Run `scripts/test-kit-update.sh && scripts/test-window-title.sh && scripts/test-spaces.sh && scripts/test-statusline.sh && scripts/test-native-host.sh && scripts/test-agent.sh`, and verify it passes
+- [x] 24.5 Run `ka pr-check --before-review`, and fix every failure it reports
   - At 1235a21: server 1282 / 0 (one run had one intermittent failure that two reruns did not repeat), stream-deck-plugin and browser-extension 0 failures, every typecheck passes, host-kit exit 0, `ka pr-check --before-review` passed.
   - At the fix of round 7 (CSS only): web typecheck passes, `ka pr-check --before-review` passed; the other layers as at 1235a21.
   - At e293f83: server 1284 / 0, stream-deck-plugin and browser-extension 0 failures, every typecheck passes, host-kit exit 0, `ka pr-check --before-review` passed.
   - After the fix of round 9 (comments, a test title, a changelog entry): server 1284 / 0, stream-deck-plugin 0 failures, server, web and stream-deck-plugin typechecks pass, `ka pr-check --before-review` passed; browser-extension and host-kit as at e293f83.
   - At b452867 (the owner's second scope change): server 1285 / 0, stream-deck-plugin 109 / 0, browser-extension 0 failures, every typecheck passes, host-kit exit 0; `ka pr-check --before-review` fails only on the two catalogue sections step 25 writes.
+  - At f8387d5 (variant C): server 1293 / 0, stream-deck-plugin 113 / 0, browser-extension 0 failures, every typecheck passes, host-kit exit 0, `ka pr-check --before-review` passed.
 
 ## 25. Update the documentation and the changelog
 <!-- ka-step: 5 -->
 
-- [ ] 25.1 Run `/ka:update-docs`: the server standards name Antigravity's provider and `imageRefs` in place of `images`; the web standards name `Mascot` as the way a component shows an agent's state; the host-kit standards document `agy-hook.sh`, `agy-statusline.sh`, `TWB_AGENT`, the `status` verb, the `~/.gemini` files and how to test against the real `agy` without `install.sh`; the stream-deck-plugin standards say Clawd's drawing lives in `shared/mascots.ts`; verify `ka docs-check` passes
-- [ ] 25.2 Add a changelog entry with `/ka:changelog` (es-ES): `agy` in the panel (states, notices with buttons, title, dictation, 📎, images, messages, close, reload, restore), the kit configures it after updating where it is installed, and each agent's mascot in the panel
-- [ ] 25.3 Commit the group with `/ka:commit`
+- [x] 25.1 Run `/ka:update-docs`: the server standards name Antigravity's provider and `imageRefs` in place of `images`; the web standards name `Mascot` as the way a component shows an agent's state; the host-kit standards document `agy-hook.sh`, `agy-statusline.sh`, `TWB_AGENT`, the `status` verb, the `~/.gemini` files and how to test against the real `agy` without `install.sh`; the stream-deck-plugin standards say Clawd's drawing lives in `shared/mascots.ts`; verify `ka docs-check` passes
+- [x] 25.2 Add a changelog entry with `/ka:changelog` (es-ES): `agy` in the panel (states, notices with buttons, title, dictation, 📎, images, messages, close, reload, restore), the kit configures it after updating where it is installed, and each agent's mascot in the panel
+- [x] 25.3 Commit the group with `/ka:commit`
   - After the second scope change: the stream-deck-plugin standards name «Agente esperando», `agentView` and the kept UUID (new bullet: an action's UUID never changes); the root README's status route example and the Stream Deck line; the web standards' emoji fallback; the stream-deck-plugin and web changelog entries rewritten.
+  - At f8387d5 (variant C): web standards on the mascot's bubble, CSS motion and translucent number squares; stream-deck-plugin standards on the key's four frames and bubble; the web and stream-deck-plugin changelog entries describe the new poses and particles.
 
 ## 26. Review loop
 <!-- ka-step: 6 -->
