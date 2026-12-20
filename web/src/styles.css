@@ -6885,7 +6885,9 @@ button.pads-origin:hover {
   .mascot-particle {
     transform-origin: 0 0;
     opacity: 0;
-    animation: linear infinite;
+    /* Longhands, with the name set per kind below: the build's minifier turns a nameless `animation:` shorthand into `none`. */
+    animation-timing-function: linear;
+    animation-iteration-count: infinite;
     animation-duration: calc(var(--d) * var(--slow));
     animation-delay: calc(var(--d) * var(--slow) * (var(--shift) - var(--delay)));
   }

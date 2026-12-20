@@ -132,6 +132,12 @@ The mascot SHALL loop through its pose while it is on screen, with no request to
 - **WHEN** the owner watches the tree for a few seconds
 - **THEN** the calling Clawd jumps several times while the sleeping one only breathes
 
+#### Scenario: The particles keep coming
+
+- **GIVEN** the panel as the hub serves it, with a Claude Code pane in state idle
+- **WHEN** the owner watches the tree for a minute
+- **THEN** «z»s keep rising from the sleeping Clawd's head for the whole minute, not only in the first seconds
+
 #### Scenario: Reduced motion
 
 - **GIVEN** a browser whose system asks for reduced motion

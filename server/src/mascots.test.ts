@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
+import { transform } from 'lightningcss';
 import { MASCOT_FRAMES, MASCOT_GRID, MASCOT_STATES, MASCOTS, bubbleOffsetAt, mascotLabel, mascotPose, particleAt, particlePath, type MascotFrame, type MascotPose, type MascotState, type MotionKey, type Particle, type ParticleKind } from '../../shared/mascots.js';
 
 const agents = Object.keys(MASCOTS);
@@ -376,4 +377,27 @@ test("each bubble's CSS keyframes are the motion of its pose's bubble, at each o
     const stops = keyframes(`mascot-bub-${state}`, {}).map((st) => ({ ...st, o: undefined }));
     assert.deepEqual(sorted(stops), sorted(expected(bubble.motion)), state);
   }
+});
+
+test('the particles still repeat forever, and linearly, in the stylesheet the production build serves', () => {
+  // Vite minifies the stylesheet with lightningcss: a nameless `animation:` shorthand that sets only the timing and
+  // the count comes out as `animation:none`, and every particle plays once and vanishes.
+  const { code } = transform({ filename: 'styles.css', code: Buffer.from(css), minify: true });
+  const declarations = [...code.toString().matchAll(/[{}]\.mascot-particle\{([^}]*)\}/g)].flatMap(([, body]) => body!.split(';'));
+  assert.ok(declarations.length > 0, 'the particle rule survives minifying');
+
+  // What the cascade leaves: a shorthand resets the longhands, a longhand sets its own.
+  let count = '1';
+  let timing = 'ease';
+  for (const d of declarations) {
+    const [name, value = ''] = [d.slice(0, d.indexOf(':')), d.slice(d.indexOf(':') + 1)];
+    if (name === 'animation') {
+      count = /\binfinite\b/.test(value) ? 'infinite' : '1';
+      timing = /\blinear\b/.test(value) ? 'linear' : 'ease';
+    }
+    if (name === 'animation-iteration-count') count = value;
+    if (name === 'animation-timing-function') timing = value;
+  }
+  assert.equal(count, 'infinite', 'a particle repeats for as long as the pane stays in its state');
+  assert.equal(timing, 'linear', 'a particle moves at a constant pace');
 });
