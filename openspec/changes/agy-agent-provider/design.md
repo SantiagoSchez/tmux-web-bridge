@@ -78,13 +78,13 @@ Every exit path prints valid JSON and exits 0: a missing `jq` or tmux prints `{}
 
 **Consequences.** A redraw with nothing new costs one file read and the line's drawing. The `.pause` file decides between a pause and an interruption: a `Stop` that is not idle writes it, the next `PreInvocation` or idle `Stop` clears it.
 
-### D3. A mark of agy is held only while agy runs
+### D3. The kit clears agy's mark when agy exits
 
-**Context.** No hook runs when `agy` exits, so its state would stay on the pane. Claude Code's `SessionEnd` clears it today.
+**Context.** No hook runs when `agy` exits, so its mark and state would stay on the pane. Claude Code's `SessionEnd` clears them, which is why the hub can trust Claude Code's mark even when tmux reports the launching shell (a shell without job control). The hub only reads tmux's options, so it cannot tell by itself whether `agy` still runs; and the kit's own `refresh` fires only on tmux events (focus, pane exit), which may not come for hours after `agy` exits.
 
-**Decision.** `state_of_pane` drops an `agy` state (and its files) when the pane's process tree no longer holds `agy`, at every `refresh` and `refresh-all` (focus, pane exit, window unlink). The hub, which polls more often than those hooks fire, treats an `agy` mark as no state while `agentOf(pane)` is not Antigravity. Claude Code's marks keep today's rule (`markedAgentOf`), since Claude Code can run under a shell without job control.
+**Decision.** The kit watches `agy` itself. When `agy` marks a pane (its `SessionStart`, or its status line when no watcher holds the pane), the adapter starts one detached watcher for that pane, its pid in `<pane>.agywatch`: it checks every 2 seconds whether the pane's process tree still holds `agy` (`tree_runs`), and when it no longer does it takes the pane's lock, forgets the pane (`forget_pane`: the state, the adapter's files and the `@agent` options) and refreshes the window's icon. A second start for the same pane finds the live watcher and leaves. `cmd_reload`, the close popup's pane list and tmux-resurrect's save also skip an `agy` state whose pane no longer runs `agy` (one helper in `lib.sh`), so nothing acts on a mark the watcher has not cleared yet. The hub trusts an `agy` mark as it trusts Claude Code's (`markedAgentOf`): no rule of its own for `agy`.
 
-**Consequences.** After `agy` exits, the panel drops its state at the next poll, and tmux's bar at the next refresh.
+**Consequences.** After `agy` exits, the mark, the state, the conversation and the folder are gone within about 2 seconds, and the hub reads the pane as the shell it is. An `agy` started under a shell without job control keeps its state and its notices' buttons in the panel, as Claude Code does. Each `agy` pane costs one sleeping shell loop. A watcher that dies (killed by hand) is started again at the next status line.
 
 ### D4. agy's own title is the fallback of the generated one
 
@@ -114,7 +114,7 @@ The capture of task 2.2 settled the matcher's details:
 
 ### D6. The resume command, the close texts and the resurrect file come from the agent
 
-**Decision.** `agent_resume agy <id|-> <folder>` prints `agy --conversation <id>` or `agy -c`; `agent_of_command` returns `agy` for `agy`. `cmd_reload` uses the pane's agent instead of a fixed `claude`. The kit's close popup and the panel's close and reload dialogs count panes per agent and name them with the provider's `name` («Claude», «Antigravity»). `tmux-spaces.sh` already writes `<agent>-panes.tsv` and resumes through `agent_resume`: it gets no change beyond its tests.
+**Decision.** `agent_resume agy <id|-> <folder>` prints `agy --conversation <id>` or `agy -c`; `agent_of_command` returns `agy` for `agy`. `cmd_reload` uses the pane's agent instead of a fixed `claude`. The kit's close popup and the panel's close and reload dialogs count panes per agent and name them with the provider's `shortName` («Claude», «Antigravity», D11). `tmux-spaces.sh` already writes `<agent>-panes.tsv` and resumes through `agent_resume`: it gets no change beyond its tests.
 
 ### D7. The kit edits agy's files only when agy is installed
 

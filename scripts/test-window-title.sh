@@ -43,9 +43,20 @@ tmd() { env -u TMUX -u TMUX_PANE tmux "$@"; }
 SOCKET=twbwt
 tm() { tmux -L "$SOCKET" -f /dev/null "$@"; }
 PIDS=()
+# Los vigilantes de agy (<panel>.agywatch) que dejó el servidor de tmux de la prueba: ninguno
+# debe sobrevivirla.
+kill_watchers() {
+    local f pid
+    for f in /tmp/tmux-window-state-"$(id -u)"-"${SERVER_PID:-none}"/*.agywatch; do
+        [ -f "$f" ] || continue
+        IFS= read -r pid < "$f" || true
+        [ -n "$pid" ] && kill "$pid" 2>/dev/null || true
+    done
+}
 # Después del aislamiento, y solo con él: un kill-server sin él cerraría el tmux de verdad.
 cleanup() {
     if [ "${TMUX_TMPDIR:-}" = "$T/tmux" ]; then
+        kill_watchers
         tm kill-server 2>/dev/null || true
         tmd kill-server 2>/dev/null || true
     fi
@@ -135,6 +146,7 @@ expect() {  # descripción salida patrón
 # ------------------------------------------------------------ escenario
 # Un tmux nuevo por caso: la sesión main con dos ventanas; el panel que avisa es el de la 0.
 new_server() {
+    kill_watchers
     tm kill-server 2>/dev/null || true
     rm -rf /tmp/tmux-window-state-"$(id -u)"-"${SERVER_PID:-none}"
     tm new-session -d -s main -x 80 -y 24 -c "$HOME"
@@ -793,10 +805,12 @@ expect "…copia cómo reanudarlo con claude --continue" "$(close_pane)" '^cd ~ 
 # los verbos de tmux-window-title.sh y host-kit/agy-statusline.sh (su status line) avisa de lo
 # que los hooks no ven (un permiso por confirmar, Esc, una conversación reanudada). Los JSON
 # tienen la forma de los que capturó agy 1.6.1, con carpetas genéricas. El panel tiene que
-# tener un agy corriendo (un enlace a sleep llamado agy): refresh descarta el estado de un agy
-# que ya no corre, y agy no avisa al salir.
+# tener un agy corriendo (un enlace a sleep llamado agy): agy no avisa al salir, así que el kit
+# no cree el estado de un agy que ya no corre en el panel.
 KIT_AGY_HOOK="$REPO/host-kit/agy-hook.sh"
 KIT_AGY_SL="$REPO/host-kit/agy-statusline.sh"
+# El vigilante de agy mira cada 2 s si agy sigue en el panel; la prueba, cada 0,3 s.
+export TWB_AGY_WATCH_INTERVAL=0.3
 AGY_CONV=f22e01a2-453e-4e3a-b1db-c161a7f41730
 AGY_CWD=/home/dev/shop
 AGY_TRANSCRIPT="$T/agy/transcript_full.jsonl"
@@ -869,6 +883,14 @@ wait_notice() {  # nº de avisos de antes: espera a uno nuevo
 last_notice() { tail -n 1 "$T/hub.log" | jq -r '"\(.state)|\(.message)"' 2>/dev/null || echo 'sin aviso'; }
 injected() { printf '%s' "$HOOK_OUT" | jq -r '.injectSteps[0].systemMessage.systemMessage // empty' 2>/dev/null | tr '\n' ' '; }
 agy_file() { printf '%s' "$(state_file).$1"; }
+alive() { [ -n "${1:-}" ] && [ "$1" != 0 ] && kill -0 "$1" 2>/dev/null && echo vivo || echo muerto; }
+watch_pid() { cat "$(agy_file agywatch)" 2>/dev/null || true; }
+wait_until() {  # hasta 8 s a que la orden $@ salga con 0
+    for _ in $(seq 80); do "$@" && return 0; sleep 0.1; done
+    return 1
+}
+dead() { [ "$(alive "$1")" = muerto ]; }
+not_agy() { [ "$(tm display-message -p -t "$PANE" '#{pane_current_command}')" != agy ]; }
 
 echo "agy empieza una conversación nueva (SessionStart) en una máquina sin token de mensajes"
 new_agy
@@ -1101,7 +1123,8 @@ expect "…el panel sigue en 🔨" "$(agy_state)" '^busy$'
 # Una status line que no cambia (agy la repinta hasta cada 300 ms) solo dibuja: ni un
 # verbo del kit ni una llamada a tmux. Un tmux falso delante en el PATH apunta cada llamada.
 mkdir -p "$T/spy"
-printf '#!/bin/sh\nprintf "%%s\\n" "$*" >> %q\nexec %q "$@"\n' "$T/spy.log" "$(command -v tmux)" > "$T/spy/tmux"
+# Las del vigilante de agy (un proceso suyo, que mira cada pocas décimas) no son de la status line.
+printf '#!/bin/sh\ncase "$(ps -o args= -p "$PPID" 2>/dev/null)" in *agy-watch-loop*) ;; *) printf "%%s\\n" "$*" >> %q ;; esac\nexec %q "$@"\n' "$T/spy.log" "$(command -v tmux)" > "$T/spy/tmux"
 chmod +x "$T/spy/tmux"
 agy_line_spied() {  # JSON de la status line: deja en SPY_CALLS las llamadas a tmux
     : > "$T/spy.log"
@@ -1253,12 +1276,15 @@ echo "La sesión de agy se cierra (clear)"
 new_agy
 first_turn "Fix mobile login session"
 pre_agy run_command "$(agy_cmd_args "npm test" "Run the unit tests")"
+wpid="$(watch_pid)"
 hook clear </dev/null
 left=""
-for f in "" .agent .cwd .title .pause .since .agysl .agytitle .agyask .lasttool; do
+for f in "" .agent .cwd .title .pause .since .agysl .agytitle .agyask .lasttool .agywatch; do
     [ -e "$(state_file)$f" ] && left="$left ${f:-state}"
 done
 expect "…borra el estado y todos los ficheros del adaptador" "[$left]" '^\[\]$'
+wait_until dead "${wpid:-0}" || true
+expect "…y el vigilante, sin su fichero, termina" "$(alive "${wpid:-0}")" '^muerto$'
 
 # agy no avisa al salir: ningún hook corre. Lo que queda es el estado de un agy que ya no
 # está, y refresh lo quita cuando el árbol de procesos del panel no tiene ningún agy. El
@@ -1269,6 +1295,7 @@ first_turn "Fix mobile login session"
 expect "…con agy corriendo, el panel está marcado" "$(agent_options)|$(agy_state)" "^agy[|]$AGY_CONV[|]$AGY_CWD[|]busy\$"
 hook refresh </dev/null
 expect "…un refresh con agy corriendo no toca nada" "$(agent_options)|$(agy_state)|$(agy_icon)" "^agy[|]$AGY_CONV[|]$AGY_CWD[|]busy[|]🔨\$"
+kill_watchers  # aquí lo que se prueba es refresh, no el vigilante
 tm respawn-pane -k -t "$PANE" -c "$HOME" sh
 for _ in $(seq 50); do [ "$(tm display-message -p -t "$PANE" '#{pane_current_command}')" != agy ] && break; sleep 0.1; done
 hook refresh </dev/null
@@ -1283,6 +1310,7 @@ expect "…y el icono de la ventana" "$(win_option @win_state)|" '^[|]$'
 echo "agy sale y el panel vuelve a la shell: refresh-all"
 new_agy
 agy_line "$(agy_status idle)"
+kill_watchers  # aquí lo que se prueba es refresh-all, no el vigilante
 tm respawn-pane -k -t "$PANE" -c "$HOME" sh
 for _ in $(seq 50); do [ "$(tm display-message -p -t "$PANE" '#{pane_current_command}')" != agy ] && break; sleep 0.1; done
 hook refresh-all </dev/null
@@ -1295,6 +1323,99 @@ sleep 0.5
 agy_line "$(agy_status idle)"
 hook refresh </dev/null
 expect "…su estado se queda: el árbol del panel tiene un agy" "$(agent_options)|$(agy_state)" "^agy[|]$AGY_CONV[|]$AGY_CWD[|]idle\$"
+
+# El vigilante de agy (D3): agy no avisa al salir, y el kit solo se entera con un evento de tmux
+# (el foco, el cierre del panel), que puede tardar horas. Lo arranca SessionStart, o la status
+# line si ningún vigilante tiene el panel (<panel>.agywatch guarda su pid); cada
+# TWB_AGY_WATCH_INTERVAL segundos mira si el árbol de procesos del panel tiene un agy y, cuando
+# no, borra la marca, el estado y los ficheros del adaptador y refresca el icono de la ventana.
+agy_unmarked() { [ ! -e "$(state_file)" ] && [ -z "$(pane_option @agent)" ]; }
+adapter_files_left() {
+    local f left=""
+    for f in "" .agent .cwd .since .pause .title .agysl .agytitle .agyask .lasttool .agywatch; do
+        [ -e "$(state_file)$f" ] && left="$left ${f:-state}"
+    done
+    printf '[%s]' "$left"
+}
+back_to_shell() {  # agy sale y el panel pasa a una shell, sin ningún hook
+    tm respawn-pane -k -t "$PANE" -c "$HOME" "${1:-sh}"
+}
+
+echo "agy sale y no llega ningún otro evento de tmux (el vigilante)"
+new_agy
+first_turn "Fix mobile login session"
+pid1="$(watch_pid)"
+expect "…con agy corriendo, un vigilante tiene el panel" "$(alive "${pid1:-0}")" '^vivo$'
+sleep 1
+expect "…y no toca la marca mientras agy corre" "$(agent_options)|$(agy_state)|$(agy_icon)" "^agy[|]$AGY_CONV[|]$AGY_CWD[|]busy[|]🔨\$"
+back_to_shell
+wait_until agy_unmarked || true
+expect "…sin hook ni refresh, el panel se queda sin @agent, sesión, carpeta, estado e icono" \
+    "$(agent_options)|$(agy_state)|$(agy_icon)" '^[|][|][|]sin estado[|]$'
+expect "…el icono de la ventana también" "$(win_option @win_state)|$(win_option @win_icon)" '^[|]$'
+expect "…y no queda ningún fichero del adaptador, ni el del vigilante" "$(adapter_files_left)" '^\[\]$'
+wait_until dead "${pid1:-0}" || true
+expect "…y el vigilante terminó" "$(alive "${pid1:-0}")" '^muerto$'
+
+echo "agy corre bajo una shell que sigue viva cuando agy sale (sin control de trabajos)"
+new_agy
+back_to_shell "sh -c '$T/fake/agy 3; sleep 600'"
+for _ in $(seq 50); do [ "$(tm display-message -p -t "$PANE" '#{pane_current_command}')" != sh ] || [ "$(pgrep -P "$(tm display-message -p -t "$PANE" '#{pane_pid}')" -x agy 2>/dev/null | wc -l)" -gt 0 ] && break; sleep 0.1; done
+first_turn "Fix mobile login session"
+expect "…mientras agy corre, la marca se queda aunque tmux diga otro proceso" "$(agent_options)|$(agy_state)" "^agy[|]$AGY_CONV[|]$AGY_CWD[|]busy\$"
+wait_until agy_unmarked || true
+expect "…cuando agy sale y la shell sigue, la marca y el estado se van" "$(agent_options)|$(agy_state)" '^[|][|][|]sin estado$'
+expect "…con la shell todavía viva en el panel" "$(pgrep -P "$(tm display-message -p -t "$PANE" '#{pane_pid}')" -x sleep | wc -l | tr -d ' ')" '^1$'
+kill_watchers
+
+echo "agy empieza otra vez en un panel que ya tiene su vigilante"
+new_agy
+first_turn "Fix mobile login session"
+pid1="$(watch_pid)"
+agy_hook SessionStart "$(agy_event SessionStart)"
+agy_line "$(agy_status working "false" "Another title")"
+expect "…SessionStart y un cambio de la status line no lo sustituyen" "$(watch_pid)|$(alive "${pid1:-0}")" "^$pid1[|]vivo\$"
+expect "…y es el único vigilante de ese panel" "$(ps -eo args= | grep -c "agy-watch-loop $PANE\$" || true)" '^1$'
+
+echo "El vigilante de un panel murió (lo mataron a mano)"
+kill "$pid1" 2>/dev/null || true
+wait_until dead "$pid1" || true
+agy_line "$(agy_status working "false" "Another title")"
+pid2="$(watch_pid)"
+expect "…la status line, aunque no cambie nada, arranca otro" "$([ "${pid2:-$pid1}" != "$pid1" ] && echo distinto || echo igual)|$(alive "${pid2:-0}")" '^distinto[|]vivo$'
+
+echo "Los hooks y la status line de agy vuelven aunque el vigilante siga corriendo"
+# Un vigilante que heredase la salida de un hook mantendría abierta la tubería de quien la lee
+# (agy lee la de sus hooks y la de su status line): la prueba la lee con cat.
+returns() {  # ruta del script y sus argumentos; la entrada, por stdin: ¿vuelve en menos de 5 s?
+    local input hp i
+    input="$(cat)"
+    ( printf '%s' "$input" | env TMUX="$TMUX_VALUE" TMUX_PANE="$PANE" "$@" 2>/dev/null | cat > "$T/returns.out" ) &
+    hp=$!
+    for i in $(seq 50); do kill -0 "$hp" 2>/dev/null || break; sleep 0.1; done
+    if kill -0 "$hp" 2>/dev/null; then kill "$hp" 2>/dev/null || true; echo 'sigue esperando'; else echo 'vuelve'; fi
+}
+new_agy
+expect "…SessionStart, que arranca el vigilante, vuelve" "$(agy_event SessionStart | returns "$KIT_AGY_HOOK" SessionStart)" '^vuelve$'
+expect "…con su respuesta" "$(cat "$T/returns.out")" 'injectSteps'
+kill_watchers
+rm -f "$(agy_file agywatch)"
+expect "…el verbo agy-watch, con su salida en una tubería, también (no depende de las redirecciones de quien lo llama)" \
+    "$(printf '' | returns "$KIT_SCRIPT" agy-watch)" '^vuelve$'
+kill_watchers
+rm -f "$(agy_file agywatch)"
+expect "…la status line, que lo arranca si no hay otro, también" "$(agy_status working | returns "$KIT_AGY_SL")" '^vuelve$'
+expect "…y el vigilante quedó vivo" "$(alive "$(watch_pid || echo 0)")" '^vivo$'
+
+echo "Una status line llega después de que agy saliera"
+new_agy
+first_turn "Fix mobile login session"
+back_to_shell
+wait_until agy_unmarked || true
+agy_line "$(agy_status working "false" "Late title")"
+expect "…no vuelve a marcar el panel" "$(agent_options)|$(agy_state)" '^[|][|][|]sin estado$'
+wait_until dead "$(watch_pid || echo 0)" || true
+expect "…ni deja un vigilante" "$(adapter_files_left)" '^\[\]$'
 
 # Reanudar un agy: al recargar el panel, al cerrarlo y en el popup de cierre (agent_resume y
 # agent_of_command de lib.sh). Un agy falso que apunta en resumed.log su carpeta y sus
@@ -1317,7 +1438,7 @@ saved_agy() {  # deja el estado de un agy con su conversación, como lo deja la 
     printf 'agy\n' > "$(state_file).agent"
 }
 touch_agy_files() {
-    for f in .cwd .since .title .agysl .agytitle .agyask .lasttool; do : > "$(state_file)$f"; done
+    for f in .cwd .since .title .agysl .agytitle .agyask .lasttool .agywatch; do : > "$(state_file)$f"; done
 }
 
 echo "Recargar un panel con la conversación de agy guardada"
@@ -1327,7 +1448,7 @@ touch_agy_files
 reload_agy
 expect "…la reanuda con agy --conversation, sin los modos de Claude" "$(resumed)" "^$HOME --conversation $AGY_CONV\$"
 left=""
-for f in "" .agent .cwd .since .title .agysl .agytitle .agyask .lasttool; do
+for f in "" .agent .cwd .since .title .agysl .agytitle .agyask .lasttool .agywatch; do
     [ -e "$(state_file)$f" ] && left="$left ${f:-state}"
 done
 expect "…y borra su estado y todos los ficheros del adaptador" "[$left]" '^\[\]$'
@@ -1357,6 +1478,32 @@ tm kill-pane -t main:0.1
 popup="$(printf 'n' | env TMUX="$TMUX_VALUE" "$KIT_SCRIPT" close-popup window main:0 2>/dev/null)"
 expect "…con solo el agy, dice «un Antigravity abierto»" "$popup" 'Hay un Antigravity abierto:'
 
+echo "Recargar un panel cuyo agy ya salió, antes de que el kit limpiara la marca"
+new_agy
+saved_agy
+touch_agy_files
+back_to_shell
+wait_until not_agy || true
+expect "…el estado de agy sigue ahí (ningún vigilante lo limpió)" "$(agy_state)" '^idle$'
+reload_agy
+expect "…no abre ningún agy" "[$(resumed)]" '^\[\]$'
+expect "…y borra la marca y sus ficheros" "$(agent_options)|$(adapter_files_left)" '^[|][|][|]\[\]$'
+
+echo "Cerrar con un panel cuyo agy ya salió y un Claude vivo"
+new_agy
+saved_agy
+tm split-window -d -t main:0 -c "$HOME" "$T/fake/claude 600"
+back_to_shell
+for _ in $(seq 50); do [ "$(tm list-panes -t main:0 -F '#{pane_current_command}' | sort | paste -sd ' ' -)" = "claude sh" ] && break; sleep 0.1; done
+popup="$(printf 'n' | env TMUX="$TMUX_VALUE" "$KIT_SCRIPT" close-popup window main:0 2>/dev/null)"
+expect "…el popup cuenta solo al Claude" "$popup" 'Hay un Claude abierto:'
+expect "…y no nombra a Antigravity ni da un agy --conversation" "$(printf '%s' "$popup" | grep -c -e Antigravity -e 'agy --conversation' | tr -d ' ')" '^0$'
+new_agy
+saved_agy
+back_to_shell
+wait_until not_agy || true
+expect "…cerrar el panel solo no copia ningún comando" "[$(close_pane)]" '^\[\]$'
+
 echo "Un Claude Code corre bajo una shell, sin control de trabajos"
 new_server
 printf '{"session_id":"s1","cwd":"%s","source":"startup"}' "$CWD_A" | hook start prueba
@@ -1368,6 +1515,15 @@ expect "…ni refresh-all" "$(agent_options)|$(agy_icon)" "^claude[|]s1[|]$CWD_A
 echo "El tmux del socket por defecto"
 expect "…sigue con su sesión y sin iconos del kit" \
     "$(tmd list-sessions -F '#{session_name}' 2>/dev/null)|$(tmd show-options -p -t centinela -qv @pane_icon 2>/dev/null)" '^centinela[|]$'
+
+echo "El servidor de tmux se cierra con un vigilante en marcha"
+new_agy
+first_turn "Fix mobile login session"
+pid1="$(watch_pid)"
+expect "…el vigilante corre" "$(alive "${pid1:-0}")" '^vivo$'
+tm kill-server
+wait_until dead "${pid1:-0}" || true
+expect "…y termina solo, sin tmux al que mirar" "$(alive "${pid1:-0}")" '^muerto$'
 
 echo
 if [ "$FAILS" = 0 ]; then echo "Todo bien."; else echo "$FAILS comprobaciones fallidas (KEEP=1 para conservar $T)."; exit 1; fi

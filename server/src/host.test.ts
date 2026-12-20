@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { markedAgentOf } from '../../shared/agents.js';
 import type { PaneInfo, PaneState, SessionInfo, WindowInfo } from '../../shared/types.js';
 import { AGENT_KIT, FIELDS, globalOptionWrites, parse, rollUpStates } from './host.js';
 
@@ -169,23 +170,37 @@ test("a pane's agent is the one its process is, and the kit's mark is kept apart
   );
 });
 
-test("an agy mark holds a state only while agy runs in the pane: a shell that kept it shows none, a Claude Code mark keeps its state", () => {
+test("an agy mark is trusted as Claude Code's is: a pane whose command is a shell keeps its state, conversation, folder and the agent's buttons", () => {
   const { sessions } = parse(
     [
-      row({ window_id: '@1', pane_id: '%1', pane_current_command: 'agy', '@pane_icon': '🔨', '@agent': 'agy' }),
-      row({ window_id: '@2', window_index: '1', pane_id: '%2', pane_current_command: 'zsh', '@pane_icon': '🔨', '@win_icon': '🔨', '@agent': 'agy' }),
+      row({ window_id: '@1', pane_id: '%1', pane_current_command: 'agy', '@pane_icon': '🔨', '@agent': 'agy', '@agent_session': 'abc-123', '@agent_cwd': '/home/dev/shop' }),
+      // sh -c 'agy; true': tmux reports sh, and the kit's mark is what says agy runs.
+      row({ window_id: '@2', window_index: '1', pane_id: '%2', pane_current_command: 'sh', pane_current_path: '/home/dev', '@pane_icon': '🙋', '@agent': 'agy', '@agent_session': 'abc-123', '@agent_cwd': '/home/dev/shop' }),
       row({ window_id: '@3', window_index: '2', pane_id: '%3', pane_current_command: 'zsh', '@pane_icon': '🔨', '@agent': 'claude' }),
+      // The kit clears the mark and the state when agy exits: a shell with neither shows none.
+      row({ window_id: '@4', window_index: '3', pane_id: '%4', pane_current_command: 'zsh', pane_current_path: '/home/dev/other' }),
     ].join('\n'),
   );
+  const panes = sessions[0].windows.map((w) => w.panes[0]);
   assert.deepEqual(
-    sessions[0].windows.map((w) => [w.panes[0].id, w.panes[0].state, w.panes[0].icon, w.state, w.panes[0].agentMark]),
+    panes.map((p) => [p.id, p.state, p.agentMark, p.agentSession, p.path, markedAgentOf(p)?.id ?? null]),
     [
-      ['%1', 'busy', '🔨', 'busy', 'agy'],
-      ['%2', null, '', null, 'agy'],
-      ['%3', 'busy', '🔨', 'busy', 'claude'],
+      ['%1', 'busy', 'agy', 'abc-123', '/home/dev/shop', 'agy'],
+      ['%2', 'question', 'agy', 'abc-123', '/home/dev/shop', 'agy'],
+      ['%3', 'busy', 'claude', undefined, '', 'claude'],
+      ['%4', null, undefined, undefined, '/home/dev/other', null],
     ],
   );
-  assert.equal(sessions[0].icon, '🔨');
+  assert.deepEqual(
+    sessions[0].windows.map((w) => [w.state, w.agent]),
+    [
+      ['busy', 'agy'],
+      ['question', 'agy'],
+      ['busy', 'claude'],
+      [null, undefined],
+    ],
+  );
+  assert.equal(sessions[0].icon, '🙋');
 });
 
 test("🤖 is an agent waiting, idle, also under the window state a previous kit names claude", () => {

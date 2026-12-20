@@ -18,13 +18,32 @@ The hub SHALL give a pane whose command tmux reports as `agy` the agent Antigrav
 
 ### Requirement: The kit records agy's conversation and folder
 
-The kit SHALL mark a pane where `agy` runs with the agent `agy`, its conversation id and its folder as soon as `agy` draws its status line, also when the conversation is resumed, and clear them when `agy` exits.
+The kit SHALL mark a pane where `agy` runs with the agent `agy`, its conversation id and its folder as soon as `agy` draws its status line, also when the conversation is resumed, and clear them, with the pane's state, within a few seconds of `agy` exiting, whatever process tmux reports in the pane. While the mark is on the pane, the hub SHALL take it as Antigravity's, also when tmux reports the shell that launched `agy`.
 
 #### Scenario: A resumed conversation
 
 - **GIVEN** pane `%4` of `dev-box` where the owner runs `agy --conversation abc-123` in `/home/dev/shop`
 - **WHEN** `agy` draws its status line
 - **THEN** the hub reads pane `%4` as Antigravity's, with session `abc-123` and folder `/home/dev/shop`
+
+#### Scenario: agy exits
+
+- **GIVEN** pane `%4` of `dev-box` is marked as Antigravity's, with session `abc-123`, folder `/home/dev/shop` and a done state
+- **WHEN** `agy` exits and the pane runs the owner's shell in `/home/dev/other`
+- **THEN** within a few seconds the pane has no mark, no state, no session and no folder of `agy`, without any other event in tmux
+- **AND** the hub reads pane `%4` as a shell in `/home/dev/other`
+
+#### Scenario: agy under a shell without job control
+
+- **GIVEN** the owner runs `sh -c 'agy; true'` in pane `%4`, so tmux reports `sh` as the pane's command
+- **WHEN** `agy` asks a question in that pane
+- **THEN** the hub reads pane `%4` as Antigravity's, with the question's state, and its notice offers the options as buttons
+
+#### Scenario: Reloading after agy exited
+
+- **GIVEN** `agy` ran in pane `%4` with conversation `abc-123` and has exited, and the kit has not cleared the mark yet
+- **WHEN** the owner reloads the window, closes it with the kit's shortcut, or tmux-resurrect saves
+- **THEN** the kit does not resume `abc-123` in `%4`, the close popup does not count it as an open Antigravity, and the save keeps no `agy` line for `%4`
 
 ### Requirement: agy is resumed with its conversation
 

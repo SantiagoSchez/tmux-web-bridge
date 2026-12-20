@@ -22,7 +22,10 @@
 #
 # Un hook de agy nunca lo bloquea: siempre imprime un JSON válido ({} si no hay nada que decir)
 # y sale con 0, también sin jq, sin tmux, fuera de tmux o con una entrada rota. El aviso al
-# servidor central va en segundo plano y no retiene la salida.
+# servidor central va en segundo plano y no retiene la salida; el vigilante que SessionStart
+# arranca (agy-watch de tmux-window-title.sh) tampoco: va sin entrada ni salida.
+
+set -u
 
 KIT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 WINDOW_TITLE="$KIT/tmux-window-title.sh"
@@ -115,6 +118,8 @@ case "$EVENT" in
     SessionStart)
         start="$(jq -c '{session_id: (.conversationId // ""), cwd: (.cwd // ""), source: "startup", prompt: (.lastUserInput // "")}' <<< "$PAYLOAD")"
         verb "$start" start "$NAME" >/dev/null
+        # agy no avisa al salir: el vigilante del panel (D3) borra la marca cuando ya no corre.
+        agy_watch_alive "$STATE_DIR" "$TMUX_PANE" || verb "" agy-watch >/dev/null </dev/null
         context="$(verb "$start" context | context_of)"
         instruction="$(verb "$start" prompt "$NAME" | context_of)"
         # La instrucción de titular la ventana se pidió: su nombre de ahora, para saber luego

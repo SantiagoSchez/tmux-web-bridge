@@ -8,7 +8,13 @@
 # tmux; si cambió (o el panel no tiene estado: se recargó), llama al verbo status de
 # tmux-window-title.sh, que decide el estado con el candado del panel.
 #
+# Si ningún vigilante tiene el panel (o murió), arranca uno (verbo agy-watch): agy no avisa al
+# salir, y el vigilante borra la marca del panel en cuanto agy ya no corre. Con uno vivo, esa
+# comprobación es leer un fichero y un kill -0, sin procesos nuevos ni tmux.
+#
 # Nunca falla: sale con 0 también sin jq o fuera de tmux (entonces, sin pintar nada).
+
+set -u
 
 KIT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 INPUT="$(cat)"
@@ -25,6 +31,7 @@ if [ -n "${TMUX:-}" ] && [ -n "${TMUX_PANE:-}" ] && . "$KIT/lib.sh" 2>/dev/null;
         mkdir -p "$STATE_DIR" && printf '%s\n' "$SIGNATURE" > "$STATE_DIR/$TMUX_PANE.agysl"
         printf '%s' "$INPUT" | TWB_AGENT=agy "$KIT/tmux-window-title.sh" status >/dev/null 2>&1
     fi
+    agy_watch_alive "$STATE_DIR" "$TMUX_PANE" || TWB_AGENT=agy "$KIT/tmux-window-title.sh" agy-watch >/dev/null 2>&1 </dev/null
 fi
 
 printf '%s' "$INPUT" | TWB_AGENT=agy "$KIT/statusline.sh"

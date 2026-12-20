@@ -1,7 +1,7 @@
 # shellcheck shell=bash
 # Lo que comparten tmux-window-title.sh y tmux-spaces.sh, que lo cargan: los ficheros de
-# estado de los paneles y los agentes que el kit conoce (solo Claude Code, de momento), con
-# cómo se reanuda la conversación de cada uno. No se ejecuta solo.
+# estado de los paneles y los agentes que el kit conoce (Claude Code y agy), con cómo se
+# reanuda la conversación de cada uno y si sigue corriendo. No se ejecuta solo.
 
 # state_dir <valor de $TMUX>: la carpeta con los ficheros de estado de los paneles de un
 # servidor tmux, una por servidor para que los ids de panel (%1, %2...) de uno anterior no se
@@ -27,6 +27,39 @@ read_state() {
     [ -f "$_rs_file.agent" ] && IFS= read -r _rs_agent < "$_rs_file.agent"
     IFS=$'\037' read -r -a _rs_cols <<< "${_rs_line//$'\t'/$'\037'}"
     IFS=$'\037' read -r "$@" <<< "${_rs_cols[0]:-}"$'\037'"${_rs_cols[1]:-}"$'\037'"${_rs_cols[2]:-}"$'\037'"$_rs_agent"
+}
+
+# ¿Corre en el árbol de procesos de $1 (el pid de un panel) un programa llamado $2? Se mira su
+# nombre en las dos primeras palabras de su línea de órdenes, porque un agente escrito en node
+# aparece como «node /ruta/agy».
+tree_runs() {
+    local pid="$1" name="$2" w1="" w2="" child
+    read -r w1 w2 _ <<< "$(ps -o args= -p "$pid" 2>/dev/null)"
+    [ "${w1##*/}" = "$name" ] || [ "${w2##*/}" = "$name" ] && return 0
+    for child in $(pgrep -P "$pid" 2>/dev/null); do
+        tree_runs "$child" "$name" && return 0
+    done
+    return 1
+}
+
+# agent_gone <agente> <pid del panel>: el agente con el que el kit marca un panel ya no corre en
+# él. Solo se sabe de agy: no avisa al salir (ningún hook corre), así que su marca puede
+# sobrevivirle, y quien vaya a obrar según lo que el kit guarda de un panel (reanudar, contar,
+# guardar para tmux-resurrect, pintar) lo comprueba aquí antes. El árbol de procesos y no el
+# proceso que dice tmux: agy puede correr bajo una shell sin control de trabajos. El de Claude
+# Code no: su SessionEnd borra la marca, y sin ese árbol (la shell que lo lanzó) no se distingue
+# de uno que corre.
+agent_gone() {
+    [ "$1" = agy ] && ! tree_runs "$2" agy
+}
+
+# agy_watch_alive <carpeta de estado> <panel>: ¿tiene el panel un vigilante de agy vivo? Su pid
+# está en <panel>.agywatch (lo escribe agy-watch de tmux-window-title.sh). Sin tmux ni procesos
+# nuevos: lo usan los hooks y la status line de agy, que corren a cada cambio.
+agy_watch_alive() {
+    local pid=""
+    [ -f "$1/$2.agywatch" ] && IFS= read -r pid < "$1/$2.agywatch"
+    [ -n "$pid" ] && kill -0 "$pid" 2>/dev/null
 }
 
 # Carpeta en la que arrancó una conversación de Claude, la única desde la que `--resume` la

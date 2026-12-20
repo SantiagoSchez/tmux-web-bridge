@@ -35,6 +35,8 @@
 #   tmux-window-title.sh status                la status line de agy (JSON por stdin, la llama agy-statusline.sh
 #                                              cuando cambia algo): conversación, carpeta, permiso por
 #                                              confirmar, Esc; con TWB_AGENT=agy
+#   tmux-window-title.sh agy-watch             arranca el vigilante que borra el estado del panel cuando
+#                                              agy sale (agy no avisa); lo llaman agy-hook.sh y agy-statusline.sh
 #   tmux-window-title.sh task-done             la tarea del tablero «Tareas» de este panel está
 #                                              hecha: el servidor central la pasa a Done
 #   tmux-window-title.sh migrate               al cargar el kit: pasa los paneles de un kit anterior
@@ -62,9 +64,11 @@
 #
 # agy (Antigravity CLI) usa estos mismos verbos con TWB_AGENT=agy, que write_state escribe como
 # el agente del panel: host-kit/agy-hook.sh traduce sus hooks y host-kit/agy-statusline.sh su
-# status line (verbo status). agy no avisa al salir: refresh descarta el estado de un agy que ya
-# no corre en el panel (state_of_pane), y los ficheros <panel>.agysl, .agytitle, .agyask y
-# .lasttool son del adaptador.
+# status line (verbo status). agy no avisa al salir: un vigilante por panel (agy-watch, su pid en
+# <panel>.agywatch) borra el estado y la marca en cuanto agy sale, refresh descarta el de un agy
+# que ya no corre (state_of_pane) y reanudar, cerrar y guardar para tmux-resurrect tampoco lo
+# creen (agent_gone, de lib.sh). Los ficheros <panel>.agysl, .agytitle, .agyask, .lasttool y
+# .agywatch son del adaptador.
 #
 # Estados: question | attention | done | busy | idle | ssh (idle: un agente esperándote sin
 # nada que contestar; los kits anteriores lo llamaban claude, ver migrate)
@@ -148,32 +152,20 @@ ssh_host_for_pid() {
     ssh_dest_from_cmdline "$cmd"
 }
 
-# ¿Corre en el árbol de procesos de $1 (el pid de un panel) un programa llamado $2? Se mira su
-# nombre en las dos primeras palabras de su línea de órdenes, porque un agente escrito en node
-# aparece como «node /ruta/agy».
-tree_runs() {
-    local pid="$1" name="$2" w1="" w2="" child
-    read -r w1 w2 _ <<< "$(ps -o args= -p "$pid" 2>/dev/null)"
-    [ "${w1##*/}" = "$name" ] || [ "${w2##*/}" = "$name" ] && return 0
-    for child in $(pgrep -P "$pid" 2>/dev/null); do
-        tree_runs "$child" "$name" && return 0
-    done
-    return 1
-}
-
 # Borra el estado de un panel y todo lo que el kit guarda de él.
 forget_pane() {
-    rm -f "$STATE_DIR/$1"{,.since,.pause,.cwd,.title,.agent,.agysl,.agytitle,.agyask,.lasttool}
+    rm -f "$STATE_DIR/$1"{,.since,.pause,.cwd,.title,.agent,.agysl,.agytitle,.agyask,.lasttool,.agywatch}
 }
 
 # Estado de un panel: "<estado>\t<nombre>" desde su fichero, o detección de ssh. agy no avisa
-# al salir (ningún hook corre): el estado de un agy que ya no corre en el panel se descarta
-# aquí, en cada refresh. El de Claude Code no: puede correr bajo una shell sin control de
-# trabajos, y su SessionEnd lo borra.
+# al salir (ningún hook corre): el vigilante (cmd_agy_watch_loop) borra su estado en cuanto sale,
+# y aquí, en cada refresh, se descarta el de un agy que ya no corre en el panel (agent_gone).
+# El de Claude Code no: puede correr bajo una shell sin control de trabajos, y su SessionEnd lo
+# borra.
 state_of_pane() {
     local pane="$1" pane_pid="$2" state name agent host
     if read_state "$STATE_DIR/$pane" state name _ agent; then
-        if [ "${agent:-}" = agy ] && ! tree_runs "$pane_pid" agy; then
+        if agent_gone "${agent:-}" "$pane_pid"; then
             forget_pane "$pane"
         else
             [ -n "${state:-}" ] && printf '%s\t%s' "$state" "${name:-}"
@@ -708,6 +700,62 @@ cmd_status_idle() {
     cmd_state idle "$name"
 }
 
+# El vigilante de agy: agy no avisa al salir, y el kit solo se entera con un evento de tmux (el
+# foco, el cierre del panel), que puede tardar horas. Lo arrancan el SessionStart de agy y su
+# status line cuando ningún vigilante tiene el panel (agy-hook.sh, agy-statusline.sh).
+#   agy-watch        arranca el vigilante del panel actual, separado de quien lo llama (sin
+#                    entrada ni salida, en una sesión propia donde hay setsid) para no retener ni
+#                    bloquear el hook que lo arranca. Con el candado, dos arranques a la vez dejan
+#                    uno solo. El pid queda en <panel>.agywatch.
+#   agy-watch-loop   el vigilante: cada TWB_AGY_WATCH_INTERVAL segundos (2) mira si el árbol de
+#                    procesos del panel tiene un agy (tree_runs). Cuando no, con el candado del
+#                    panel (y mirando otra vez, por si agy volvió a arrancar), borra todo lo que
+#                    el kit guarda de él (forget_pane) y refresca la ventana, que quita @agent,
+#                    @agent_session, @agent_cwd, el icono del panel, el de la ventana y el del
+#                    espacio, como el SessionEnd de Claude Code. Termina también cuando el panel
+#                    o el servidor de tmux ya no están, o cuando <panel>.agywatch ya no tiene su
+#                    pid (forget_pane lo borra: el panel se recargó o su estado se descartó).
+cmd_agy_watch() {
+    local pane="${TMUX_PANE:-}"
+    [ -n "$pane" ] || return 0
+    agy_watch_alive "$STATE_DIR" "$pane" && return 0
+    mkdir -p "$STATE_DIR"
+    (
+        exec </dev/null >/dev/null 2>&1
+        if command -v setsid >/dev/null 2>&1; then exec setsid "$SELF" agy-watch-loop "$pane"; fi
+        exec "$SELF" agy-watch-loop "$pane"
+    ) &
+    printf '%s\n' "$!" > "$STATE_DIR/$pane.agywatch"
+}
+
+cmd_agy_watch_loop() {
+    local pane="${1:-}" file mine="" server info="" server_pid="" pane_pid=""
+    [ -n "$pane" ] || return 0
+    file="$STATE_DIR/$pane.agywatch"
+    server="${TMUX#*,}"
+    server="${server%%,*}"
+    while :; do
+        sleep "${TWB_AGY_WATCH_INTERVAL:-2}"
+        mine=""
+        [ -f "$file" ] && IFS= read -r mine < "$file"
+        [ "$mine" = "$$" ] || exit 0
+        # Sin el servidor de tmux o sin el panel (o con otro servidor en el mismo socket), no
+        # hay nada que limpiar.
+        info="$(tmux display-message -p -t "$pane" '#{pid} #{pane_pid}' 2>/dev/null)" || info=""
+        read -r server_pid pane_pid <<< "$info"
+        if [ "$server_pid" != "$server" ] || [ -z "$pane_pid" ]; then rm -f "$file"; exit 0; fi
+        tree_runs "$pane_pid" agy && continue
+        if (
+            lock
+            # Con el candado, una vez más: agy pudo volver a arrancar mientras esperaba.
+            tree_runs "$pane_pid" agy && exit 1
+            forget_pane "$pane"
+            cmd_refresh "$(tmux display-message -p -t "$pane" '#{window_id}' 2>/dev/null)"
+            exit 0
+        ); then exit 0; fi
+    done
+}
+
 cmd_focus() {
     local pane="${1:-}" state name sid agent
     [ -n "$pane" ] || return 0
@@ -747,9 +795,10 @@ cmd_rename() {
 # El modo, elegido en el diálogo: «auto» (--permission-mode auto) o «skip»
 # (--dangerously-skip-permissions); sin él, Claude arranca con su modo por defecto.
 cmd_reload() {
-    local pane="${1:-}" mode="${2:-}" state="" name="" sid="" agent="" cmd dir shell claude resume="" line=""
+    local pane="${1:-}" mode="${2:-}" state="" name="" sid="" agent="" cmd dir shell claude resume="" line="" pane_pid
     [ -n "$pane" ] || return 0
     cmd="$(tmux display-message -p -t "$pane" '#{pane_current_command}' 2>/dev/null)" || return 0
+    pane_pid="$(tmux display-message -p -t "$pane" '#{pane_pid}' 2>/dev/null)"
     dir="$(tmux display-message -p -t "$pane" '#{pane_current_path}' 2>/dev/null)"
     shell="$(tmux show-options -gqv default-shell 2>/dev/null)"
     [ -n "$shell" ] || shell="${SHELL:-/bin/sh}"
@@ -759,6 +808,8 @@ cmd_reload() {
         skip) claude="$claude --dangerously-skip-permissions" ;;
     esac
     read_state "$STATE_DIR/$pane" state name sid agent
+    # La conversación de un agy que ya salió (el vigilante aún no limpió su marca) no se reanuda.
+    agent_gone "${agent:-}" "$pane_pid" && state="" sid="" agent=""
 
     # Desde la carpeta en que arrancó la conversación (agent_resume). Un agente sin session_id
     # guardado: la conversación más reciente de ese directorio.
@@ -805,16 +856,18 @@ shell_path() {
 # "<pane_id>\t<estado>\t<nombre>\t<session_id>\t<agente>\t<ventana>\t<panel>\t<ruta>".
 # Un Claude que no guardó su session_id va con el id "-" (se reanuda con --continue).
 claude_panes() {
-    local kind="$1" target="$2" pane cmd win_idx pane_idx path state name sid agent scope=()
+    local kind="$1" target="$2" pane cmd pane_pid win_idx pane_idx path state name sid agent scope=()
     case "$kind" in
         pane)    scope=(-t "$target" -f "#{==:#{pane_id},$target}") ;;
         window)  scope=(-t "$target") ;;
         session) scope=(-s -t "$target") ;;
         *)       return 0 ;;
     esac
-    while IFS=$'\t' read -r pane cmd win_idx pane_idx path; do
+    while IFS=$'\t' read -r pane cmd pane_pid win_idx pane_idx path; do
         state="" name="" sid="" agent=""
         read_state "$STATE_DIR/$pane" state name sid agent
+        # Un agy que ya salió (el vigilante aún no limpió su marca) no cuenta como abierto.
+        agent_gone "${agent:-}" "$pane_pid" && state="" sid="" agent=""
         if [ -n "$state" ] && [ "$state" != "ssh" ]; then
             agent="${agent:-claude}"
         elif [ -n "$(agent_of_command "$cmd")" ]; then
@@ -824,7 +877,7 @@ claude_panes() {
         fi
         # "-" por id vacío: dos tabuladores seguidos se leen como uno.
         printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$pane" "$state" "${name:-$(basename "$path")}" "${sid:--}" "$agent" "$win_idx" "$pane_idx" "$path"
-    done < <(tmux list-panes "${scope[@]}" -F '#{pane_id}	#{pane_current_command}	#{window_index}	#{pane_index}	#{pane_current_path}' 2>/dev/null)
+    done < <(tmux list-panes "${scope[@]}" -F '#{pane_id}	#{pane_current_command}	#{pane_pid}	#{window_index}	#{pane_index}	#{pane_current_path}' 2>/dev/null)
 }
 
 # Cómo reanudar la conversación de un panel, para pegarlo en una shell: resume_cmd <session_id|-> <ruta> <agente>.
@@ -1083,7 +1136,7 @@ if [ "$action" = "tool" ] && [ -n "${TMUX_PANE:-}" ] && [ -f "$STATE_DIR/$TMUX_P
     [ "${fast_state:-}" = "busy" ] && [ "$fast_cwd" = "$fast_old" ] && exit 0
 fi
 case "$action" in
-    refresh|refresh-all|state|start|tool|prompt|status|status-idle|focus|clear|migrate) lock ;;
+    refresh|refresh-all|state|start|tool|prompt|status|status-idle|agy-watch|focus|clear|migrate) lock ;;
 esac
 
 case "$action" in
@@ -1095,6 +1148,8 @@ case "$action" in
     prompt)      cmd_prompt "${1:-}" ;;
     status)      cmd_status ;;
     status-idle) cmd_status_idle ;;
+    agy-watch)   cmd_agy_watch ;;
+    agy-watch-loop) cmd_agy_watch_loop "${1:-}" ;;
     context)     cmd_context ;;
     focus)       cmd_focus "${1:-}" ;;
     clear)       cmd_clear ;;
@@ -1105,5 +1160,5 @@ case "$action" in
     wrap-kill-keys) cmd_wrap_kill_keys ;;
     task-done)   cmd_task_done ;;
     migrate)     cmd_migrate ;;
-    *)           echo "uso: $(basename "$0") {refresh [window-id]|refresh-all|state <estado> [nombre]|start [nombre]|tool <pre|post> [nombre]|prompt [nombre]|context|status|focus <pane-id>|clear|rename <window-id> [nombre]|reload <pane-id>|close <pane|window|session> <id> [cliente]|wrap-kill-keys|task-done|migrate}" >&2; exit 2 ;;
+    *)           echo "uso: $(basename "$0") {refresh [window-id]|refresh-all|state <estado> [nombre]|start [nombre]|tool <pre|post> [nombre]|prompt [nombre]|context|status|agy-watch|focus <pane-id>|clear|rename <window-id> [nombre]|reload <pane-id>|close <pane|window|session> <id> [cliente]|wrap-kill-keys|task-done|migrate}" >&2; exit 2 ;;
 esac
