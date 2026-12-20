@@ -5,7 +5,7 @@ import { appearance } from '../theme';
 import { killSession, killWindow } from '../menus';
 import { isDesktop } from '../prefs';
 import { openWindow, route, toggleGrid } from '../router';
-import { hosts, multiHost, STATE_LABEL } from '../state';
+import { hosts, multiHost, stateLabel } from '../state';
 import { IconBack, IconClose } from './icons';
 import { StateIcon } from './Mascot';
 
@@ -114,7 +114,7 @@ function Tile({ host, session, window, previews }: { host: HostInfo; session: Se
     <li class="tile-item" style={size ? { '--ratio': size.cols / (size.rows * 2) } : undefined}>
       <button
         class={`tile ${window.state ? `state-${window.state}` : ''} ${current ? 'current' : ''} ${window.temp ? 'temp' : ''}`}
-        title={[label, window.state && STATE_LABEL[window.state], window.temp && 'temporal'].filter(Boolean).join(' · ')}
+        title={[label, window.state && stateLabel(window.state, window.agent), window.temp && 'temporal'].filter(Boolean).join(' · ')}
         onClick={() => openWindow(host.id, window.id)}
       >
         <span class="tile-head">

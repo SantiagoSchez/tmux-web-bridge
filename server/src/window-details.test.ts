@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { PaneInfo, SessionInfo, WindowInfo } from '../../shared/types.js';
-import { spaceDetails, windowDetails } from '../../shared/window-details.js';
+import { spaceDetails, stateLabel, windowDetails } from '../../shared/window-details.js';
 
 const HOME = '/home/ana';
 
@@ -98,4 +98,19 @@ test('a space gives its full name and how many windows it has', () => {
 test("a window's state names its state and the agent whose mascot the panel draws, left out when the hub gave none", () => {
   const w = windowOf({ icon: '📡', state: 'ssh', panes: [pane({ state: 'ssh' })] });
   assert.deepEqual(windowDetails(w, { home: HOME }).state, { state: 'ssh', icon: '📡', label: 'SSH' });
+});
+
+test("the idle state is named after the agent that waits: Claude, Antigravity, or Claude when no agent is known", () => {
+  assert.deepEqual(
+    [stateLabel('idle', 'claude'), stateLabel('idle', 'agy'), stateLabel('idle'), stateLabel('idle', null), stateLabel('idle', 'codex' as never)],
+    ['Claude', 'Antigravity', 'Claude', 'Claude', 'Claude'],
+  );
+  assert.deepEqual([stateLabel('busy', 'agy'), stateLabel('question', 'agy'), stateLabel('ssh', 'agy')], ['Trabajando', 'Pregunta', 'SSH']);
+});
+
+test("an Antigravity window at rest does not read Claude beside its mascot", () => {
+  const w = windowOf({ icon: '🤖', state: 'idle', agent: 'agy', panes: [pane({ state: 'idle' })] });
+  assert.equal(windowDetails(w, { home: HOME }).state?.label, 'Antigravity');
+  const claudeWindow = windowOf({ icon: '🤖', state: 'idle', agent: 'claude', panes: [pane({ state: 'idle' })] });
+  assert.equal(windowDetails(claudeWindow, { home: HOME }).state?.label, 'Claude');
 });

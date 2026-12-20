@@ -1,6 +1,6 @@
-// The agents' messages, from the kit's twb-agent.sh to the receiving Claude Code: takes a message
-// from a machine (named by its agent token, never by the request), checks both ends are Claude Code
-// panes, lets it through by a rule between their spaces or asks the owner (the panel and a push),
+// The agents' messages, from the kit's twb-agent.sh to the receiving agent: takes a message
+// from a machine (named by its agent token, never by the request), checks both ends are panes of an
+// agent that takes messages (Claude Code or Antigravity), lets it through by a rule between their spaces or asks the owner (the panel and a push),
 // and delivers it once the receiver is free: waiting or finished, not in copy mode and with its
 // input box empty, read right before the paste. A message that ends without delivery sends its
 // sender a notice from twb the same way. The rules of the states live in shared/agent-messages.ts.
@@ -41,7 +41,7 @@ import { pasteIntoPane } from './paste.js';
 const CHECK_MS = 2000;
 /** After a paste into a pane, the next one waits this long: the kit marks the turn a moment later. */
 const COOLDOWN_MS = 5000;
-/** The pane states of a Claude Code that takes a new prompt: waiting or finished. */
+/** The pane states of an agent that takes a new prompt: waiting or finished. */
 const FREE: ReadonlySet<PaneState> = new Set(['idle', 'done']);
 
 /** A refusal of a kit's request, with the HTTP status the route answers. */
@@ -107,7 +107,7 @@ export class AgentMessenger {
     while (this.running) await this.running.catch(() => {});
   }
 
-  /** The agents a pane of `host` can message: the Claude Code panes of the connected machines, but its own. */
+  /** The agents a pane of `host` can message: the agent panes of the connected machines, but its own. */
   list(host: string, from: string | null): AgentList {
     const agents: AgentList['agents'] = [];
     for (const h of this.deps.hosts.values()) {
@@ -116,8 +116,9 @@ export class AgentMessenger {
       for (const session of snap.sessions)
         for (const window of session.windows)
           for (const pane of window.panes) {
-            if (!agentOf(pane)?.messages || (h.id === host && pane.id === from)) continue;
-            agents.push({ address: agentAddress(h.id, pane.id), host: h.id, hostName: h.name, space: session.name, windowName: window.name, pane: pane.id, state: pane.state });
+            const agent = agentOf(pane);
+            if (!agent?.messages || (h.id === host && pane.id === from)) continue;
+            agents.push({ address: agentAddress(h.id, pane.id), host: h.id, hostName: h.name, space: session.name, windowName: window.name, pane: pane.id, agent: agent.name, state: pane.state });
           }
     }
     return { agents };
@@ -198,7 +199,7 @@ export class AgentMessenger {
     if (!h || h.snapshot.status !== 'ok') throw new AgentError('El hub no ve ahora esta máquina: prueba en un momento', 409);
     const ctx = h.findPane(from);
     if (!ctx) throw new AgentError(`No existe el panel ${from} en esta máquina`, 400);
-    if (!agentOf(ctx.pane)?.messages) throw new AgentError(`El panel ${from} no ejecuta Claude Code`, 400);
+    if (!agentOf(ctx.pane)?.messages) throw new AgentError(`El panel ${from} no ejecuta ningún agente`, 400);
     return this.ref(h, from);
   }
 
@@ -208,7 +209,7 @@ export class AgentMessenger {
     if (h.snapshot.status !== 'ok') throw new AgentError(`La máquina ${host} no está conectada`, 404);
     const ctx = h.findPane(pane);
     if (!ctx) throw new AgentError(`No existe el panel ${agentAddress(host, pane)}`, 404);
-    if (!agentOf(ctx.pane)?.messages) throw new AgentError(`${agentAddress(host, pane)} no ejecuta Claude Code`, 409);
+    if (!agentOf(ctx.pane)?.messages) throw new AgentError(`${agentAddress(host, pane)} no ejecuta ningún agente`, 409);
     return this.ref(h, pane);
   }
 
@@ -221,7 +222,7 @@ export class AgentMessenger {
 
   private ref(h: HostMonitor, pane: string): AgentRef {
     const ctx = h.findPane(pane)!;
-    return { host: h.id, hostName: h.name, space: ctx.session.name, window: ctx.window.id, windowName: ctx.window.name, pane, serverPid: h.snapshot.serverPid ?? null };
+    return { host: h.id, hostName: h.name, space: ctx.session.name, window: ctx.window.id, windowName: ctx.window.name, pane, agent: agentOf(ctx.pane)!.id, serverPid: h.snapshot.serverPid ?? null };
   }
 
   private take(from: AgentRef, to: AgentRef, text: string, replyTo?: number): AgentSendResult {
@@ -292,7 +293,7 @@ export class AgentMessenger {
     return now - (this.lastPaste.get(key) ?? -Infinity) < this.cooldownMs;
   }
 
-  /** Whether a pane can take a paste now: read again, the same tmux server, Claude Code free, its box empty. */
+  /** Whether a pane can take a paste now: read again, the same tmux server, its agent free, its box empty. */
   private async reach(ref: AgentRef): Promise<Reach> {
     const host = this.deps.hosts.get(ref.host);
     if (!host) return 'gone';
@@ -312,7 +313,7 @@ export class AgentMessenger {
   private async deliver(m: AgentMessage): Promise<void> {
     const reach = await this.reach(m.to);
     if (reach === 'wait') return;
-    if (reach === 'gone') return this.fail(m, 'El destino se cerró o dejó de ejecutar Claude Code');
+    if (reach === 'gone') return this.fail(m, 'El destino se cerró o ya no ejecuta ningún agente');
     const { host } = reach;
     const command = this.deps.tokens.has(host.id) ? await kitCommand(host) : null;
     // Saved before the paste: a hub that stops in the middle never pastes it twice.

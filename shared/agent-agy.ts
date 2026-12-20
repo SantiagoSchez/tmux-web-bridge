@@ -123,6 +123,7 @@ function launch(o: LaunchOptions): string {
 export const agy: AgentProvider = {
   id: 'agy',
   name: 'Antigravity',
+  shortName: 'Antigravity',
   runs: (command) => command === 'agy',
   processName: 'agy',
   starts: () => false,

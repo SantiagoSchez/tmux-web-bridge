@@ -58,7 +58,7 @@
 ## 6. Resume, close and reload, and the kit's install
 <!-- Group 6: design D6, D7 -->
 
-- [ ] 6.1 Delegate this group to `ka-developer`: layers host-kit and server (`server/src/kit.ts`), tasks 6.2 to 6.5, `design.md` and the spec delta of `agent-providers`
+- [x] 6.1 Delegate this group to `ka-developer`: layers host-kit and server (`server/src/kit.ts`), tasks 6.2 to 6.5, `design.md` and the spec delta of `agent-providers`
 - [ ] 6.2 Write failing cases: `agent_resume agy <id> <folder>` gives `cd <folder> && agy --conversation <id>` and without an id `agy -c`; `agent_of_command agy` gives `agy`; `reload` of an `agy` pane sends `agy`'s command; the close popup of a window with one Claude Code and one `agy` says «un Claude y un Antigravity» (`test-window-title.sh`); `resurrect-save` writes `agy-panes.tsv` and `resurrect-restore` resumes it (`test-spaces.sh`); implement them; verify they pass
 - [ ] 6.3 Write failing cases in `scripts/test-kit-update.sh` on a fake `HOME`: with no `agy` and no `~/.gemini/antigravity-cli` nothing under `~/.gemini` is created; with `agy` on `PATH` the entry `tmux-web-bridge` and the `statusLine` are written with backups, the owner's other entries and settings kept, a second run changes nothing and makes no backup, a linked file stays a link; implement them in `host-kit/install.sh` with `host-kit/agy-hooks.json`; verify they pass
 - [ ] 6.4 Write failing cases in `scripts/test-kit-update.sh`, which runs `uninstallKit` on a fake `HOME`: `uninstallScript` removes the entry and a `statusLine` naming `tmux-web-bridge`, keeps the rest, and prints a `LEFT=` line for a file it cannot edit; implement them; verify they pass
@@ -69,11 +69,11 @@
 <!-- Group 7: design D3 (hub), D6 (texts), D11 -->
 
 - [x] 7.1 Delegate this group to `ka-developer`: layers server, web and host-kit (`twb-agent.sh`), tasks 7.2 to 7.5, `design.md` and the spec deltas of `push-notifications`, `agent-messaging` and `agent-providers`
-- [ ] 7.2 Write failing tests: `host.test.ts` drops the state of a pane marked `agy` whose process is a shell and keeps a Claude Code mark's; `notifications.test.ts` gives an `agy` question's buttons from its menu without `Write-in...`, and `/api/respond` types nothing for a stale fingerprint; verify they fail, then implement them
-- [ ] 7.3 Write failing tests in `agent-messenger.test.ts`: a message from Claude Code to an `agy` pane is delivered when its box is empty and its state free; a receiver with no agent gets 409 «no ejecuta ningún agente»; `list` gives each pane's agent; add `agent` to `AgentList`, print it in `twb-agent.sh list` with a case in `scripts/test-agent.sh`; verify they pass
-- [ ] 7.4 Make the panel's close and reload dialogs (`web/src/menus.ts`) count panes per agent and name them with the provider's `name`, the count built in `shared/` with a test in `server/src/panes.test.ts`; verify it passes
+- [x] 7.2 Write failing tests: `host.test.ts` drops the state of a pane marked `agy` whose process is a shell and keeps a Claude Code mark's; `notifications.test.ts` gives an `agy` question's buttons from its menu without `Write-in...`, and `/api/respond` types nothing for a stale fingerprint; verify they fail, then implement them
+- [x] 7.3 Write failing tests in `agent-messenger.test.ts`: a message from Claude Code to an `agy` pane is delivered when its box is empty and its state free; a receiver with no agent gets 409 «no ejecuta ningún agente»; `list` gives each pane's agent; add `agent` to `AgentList`, print it in `twb-agent.sh list` with a case in `scripts/test-agent.sh`; verify they pass
+- [x] 7.4 Make the panel's close and reload dialogs (`web/src/menus.ts`) count panes per agent and name them with the provider's `name`, the count built in `shared/` with a test in `server/src/panes.test.ts`; verify it passes
   - The idle state's label (`STATE_LABEL.idle` in `shared/`, «Claude» since the agent provider layer) names the pane's agent with its provider's `name` wherever an agent is known, so an Antigravity window does not read «Claude» beside its mascot.
-- [ ] 7.5 Commit the group with `/ka:commit` once `pnpm --filter server test`, `pnpm --filter server typecheck`, `pnpm --filter web typecheck` and `scripts/test-agent.sh` pass
+- [x] 7.5 Commit the group with `/ka:commit` once `pnpm --filter server test`, `pnpm --filter server typecheck`, `pnpm --filter web typecheck` and `scripts/test-agent.sh` pass
 
 ## 8. The mascots' drawings
 <!-- Group 8: design D8 -->

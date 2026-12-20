@@ -163,6 +163,7 @@ function launch(o: LaunchOptions): string {
 export const claude: AgentProvider = {
   id: 'claude',
   name: 'Claude Code',
+  shortName: 'Claude',
   runs: (command) => command === 'claude' || VERSION_TITLE.test(command),
   processName: 'claude',
   starts: (command) => CLAUDE_COMMAND.test(command),

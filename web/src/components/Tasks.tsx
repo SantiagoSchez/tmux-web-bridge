@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'preact/hooks';
 import { columnName, inboxOrder, TASK_LIMIT_MAX, TASK_LIMIT_MIN, DEFAULT_TASK_SETTINGS } from '../../../shared/board';
 import type { BoardTask, TaskColumn, TaskSettings, WindowInfo } from '../../../shared/types';
+import { stateAgent } from '../../../shared/mascots';
 import { api } from '../api';
 import { isDesktop, prefs } from '../prefs';
 import { closeTasks, openWindow } from '../router';
-import { findWindow, hosts, hubSettings, STATE_LABEL, taskLayer, tasks, toast, wsStatus } from '../state';
+import { findWindow, hosts, hubSettings, stateLabel, taskLayer, tasks, toast, wsStatus } from '../state';
 import { ago } from '../time';
 import { hub } from '../ws';
 import { originNumber, originPlace, TaskForm } from './TaskForm';
@@ -171,7 +172,7 @@ function windowState(t: BoardTask): { text: string; mascot?: WindowInfo; open?: 
   const pane = found.window.panes.find((p) => p.id === t.window!.pane);
   const state = pane?.state ?? found.window.state;
   const w = t.window;
-  return { text: state ? STATE_LABEL[state] : 'Abierta', mascot: found.window.state ? found.window : undefined, open: () => openWindow(t.host, w.window, pane ? w.pane : null) };
+  return { text: state ? stateLabel(state, pane?.state ? stateAgent(pane) : found.window.agent) : 'Abierta', mascot: found.window.state ? found.window : undefined, open: () => openWindow(t.host, w.window, pane ? w.pane : null) };
 }
 
 /** One task: what it is about, where it runs and how it is going, and what can be done with it in its column. */

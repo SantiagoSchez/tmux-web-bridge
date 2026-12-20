@@ -2,7 +2,7 @@ import { stateAgent } from '../../../shared/mascots';
 import { prefs, toggleSidebar } from '../prefs';
 import { shortcutLabel } from '../shortcuts';
 import { openWindow, route } from '../router';
-import { multiHost, pending, STATE_LABEL, wsStatus, type PaneRef } from '../state';
+import { multiHost, pending, stateLabel, wsStatus, type PaneRef } from '../state';
 import { ago } from '../time';
 import { useHoverTip, windowTip } from './HoverTip';
 import { IconSidebar } from './icons';
@@ -39,7 +39,7 @@ export function Rail() {
 function RailItem({ item: { host, session, window, pane }, current }: { item: PaneRef; current: boolean }) {
   const tip = useHoverTip(`rail:${host.id}:${pane.id}`, windowTip(host.id, window.id, { mark: pane.id }));
   const where = [session.name, window.panes.length > 1 ? `panel ${pane.index}` : '', multiHost.value ? host.name : ''].filter(Boolean).join(' · ');
-  const label = `${window.name}: ${STATE_LABEL[pane.state!]}${pane.since ? ` ${ago(pane.since)}` : ''} (${where})`;
+  const label = `${window.name}: ${stateLabel(pane.state!, stateAgent(pane))}${pane.since ? ` ${ago(pane.since)}` : ''} (${where})`;
   return (
     <li>
       <button class={`rail-item state-${pane.state} ${current ? 'current' : ''}`} aria-label={label} onClick={() => openWindow(host.id, window.id, pane.id)} {...tip}>

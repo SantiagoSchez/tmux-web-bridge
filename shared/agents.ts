@@ -48,6 +48,8 @@ export interface AgentProvider {
   id: AgentId;
   /** Its name for people («Claude Code»). */
   name: string;
+  /** Its name in running text and labels, as a person says it («Claude»): the close and reload dialogs and the idle state's label. */
+  shortName: string;
   /** Whether a pane runs it, from the command tmux reports there (its process name or the title it sets). */
   runs(command: string): boolean;
   /** The command the panel shows for a pane that runs it, whatever title its process set. */

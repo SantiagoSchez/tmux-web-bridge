@@ -2,7 +2,7 @@
 // the whole window from its top left corner (the panel's tmux client has no status line),
 // so a link in a split window belongs to the pane under it, not to the selected one.
 
-import { agentOf, markedAgentOf } from './agents.js';
+import { agentOf, AGENTS, markedAgentOf, type AgentProvider } from './agents.js';
 import type { PaneInfo, WindowInfo } from './types.js';
 
 /**
@@ -59,4 +59,18 @@ export function terminalActions(o: {
 /** How to resume the agent of a pane once it is closed (its session when the kit gave one, else the folder's last), or null without one. */
 export function resumeCommand(pane: Pick<PaneInfo, 'path' | 'agentSession' | 'agent' | 'agentMark' | 'state'>): string | null {
   return markedAgentOf(pane)?.resume({ path: pane.path, session: pane.agentSession }) ?? null;
+}
+
+/** How many of each agent some panes hold, in the order the panel knows the agents; a pane with none (`null`) counts for nothing. */
+export function countAgents(agents: readonly (AgentProvider | null)[]): { agent: AgentProvider; count: number }[] {
+  return AGENTS.flatMap((agent) => {
+    const count = agents.filter((a) => a?.id === agent.id).length;
+    return count ? [{ agent, count }] : [];
+  });
+}
+
+/** The counts as a person says them: «un Claude», «2 Claude», «un Claude y un Antigravity»; empty for none. */
+export function agentsPhrase(counts: readonly { agent: AgentProvider; count: number }[]): string {
+  const parts = counts.map(({ agent, count }) => `${count === 1 ? 'un' : count} ${agent.shortName}`);
+  return parts.length > 1 ? `${parts.slice(0, -1).join(', ')} y ${parts[parts.length - 1]}` : (parts[0] ?? '');
 }

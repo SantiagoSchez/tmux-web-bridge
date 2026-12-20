@@ -45,7 +45,7 @@ import { newFileName } from '../../shared/files-edit.js';
 import { Heartbeat } from './heartbeat.js';
 import { HostMonitor } from './host.js';
 import { checkLimits, type LimitsCheck, SentLimits } from './limits-check.js';
-import { Notifier } from './notifications.js';
+import { Notifier, respondToChoice } from './notifications.js';
 import { HostOrder } from './order.js';
 import { pasteIntoPane } from './paste.js';
 import { pagePath, pageTarget, PageTokens, statPageFile } from './pages.js';
@@ -1867,14 +1867,9 @@ app.post('/api/respond', async (req, reply) => {
   if (!host || !/^%\d+$/.test(body.pane ?? '') || !/^\d{1,2}$/.test(body.key ?? '') || !body.fingerprint) {
     return reply.code(400).send({ ok: false, error: 'petición inválida' });
   }
-  // The menu as the pane's agent draws it: a pane no agent ran in has none.
-  const ctx = host.findPane(body.pane!);
-  const agent = ctx ? markedAgentOf(ctx.pane) : null;
-  const prompt = agent && agent.parseChoices(await host.exec.run(['capture-pane', '-p', '-J', '-t', body.pane!]).catch(() => ''));
-  if (!prompt || prompt.fingerprint !== body.fingerprint || !prompt.choices.some((c) => c.key === body.key)) {
+  if (!(await respondToChoice(host, body.pane!, body.key!, body.fingerprint))) {
     return reply.code(409).send({ ok: false, error: 'la pregunta ya no está' });
   }
-  await host.exec.run(['send-keys', '-t', body.pane!, body.key!]);
   console.log(`[respond] ${host.id} ${body.pane}: opción ${body.key}`);
   return { ok: true };
 });

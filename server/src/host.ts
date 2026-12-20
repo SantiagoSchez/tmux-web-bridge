@@ -1,5 +1,5 @@
 import { EventEmitter } from 'node:events';
-import { agentById, agentByProcess } from '../../shared/agents.js';
+import { agentById, agentByProcess, type AgentId } from '../../shared/agents.js';
 import { bySpaceOrder } from '../../shared/list-order.js';
 import { stateAgent } from '../../shared/mascots.js';
 import type { HostInfo, PaneInfo, PaneState, RateLimits, SessionInfo, WindowInfo } from '../../shared/types.js';
@@ -63,6 +63,13 @@ const STATES = new Set<string>(Object.values(ICON_STATES));
 function commandName(cmd: string): string {
   return agentByProcess(cmd)?.processName ?? cmd;
 }
+
+/**
+ * The agents whose state the hub holds only while the agent's own process runs in the pane. No hook of
+ * Antigravity runs when it exits, so its mark outlives it; Claude Code clears its own on exit, and can run
+ * under a shell without job control, which tmux reports as that shell, so its mark keeps its state.
+ */
+const NEEDS_PROCESS: ReadonlySet<AgentId> = new Set(['agy']);
 
 function stateOf(icon: string, explicit = ''): PaneState | null {
   if (STATES.has(explicit)) return explicit as PaneState;
@@ -240,19 +247,23 @@ export function parse(output: string): Parsed {
       windows.set(wkey, win);
       session.windows.push(win);
     }
+    const agent = agentByProcess(r.pane_current_command)?.id ?? null;
+    const agentMark = agentOptions ? agentById(r['@agent'])?.id : undefined;
+    // The mark of an agent that left no trace on exit, with another process in the pane: no state.
+    const stale = agentMark !== undefined && NEEDS_PROCESS.has(agentMark) && agent !== agentMark;
     win.panes.push({
       id: r.pane_id,
       index: Number(r.pane_index),
       active: r.pane_active === '1',
       command: commandName(r.pane_current_command),
-      agent: agentByProcess(r.pane_current_command)?.id ?? null,
-      agentMark: agentOptions ? agentById(r['@agent'])?.id : undefined,
+      agent,
+      agentMark,
       // Claude Code's own folder when the kit publishes it: tmux reports the foreground process
       // group's, which is the launching shell's when that shell has no job control.
       path: (agentOptions && r['@agent_cwd']) || r.pane_current_path,
       title: r.pane_title,
-      icon: r['@pane_icon'],
-      state: stateOf(r['@pane_icon']),
+      icon: stale ? '' : r['@pane_icon'],
+      state: stale ? null : stateOf(r['@pane_icon']),
       width: Number(r.pane_width),
       height: Number(r.pane_height),
       left: Number(r.pane_left),

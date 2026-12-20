@@ -1,12 +1,12 @@
 // What the panel tells about a window or a space when the mouse rests on it: every detail
 // the list cuts with «…», whole. Plain data, so the panel only lays it out.
 
-import type { AgentId } from './agents.js';
+import { agentById, type AgentId } from './agents.js';
 import { changeFacts } from './change-progress.js';
 import { homePath } from './folders.js';
 import type { PaneState, SessionInfo, WindowInfo } from './types.js';
 
-/** The name of each agent/tmux state, as the panel writes it (Claude Code is the only agent so far). */
+/** The name of each agent/tmux state, as the panel writes it, with Claude's name for the idle one: see `stateLabel` for a state whose agent is known. */
 export const STATE_LABEL: Record<PaneState, string> = {
   question: 'Pregunta',
   attention: 'Necesita atención',
@@ -15,6 +15,14 @@ export const STATE_LABEL: Record<PaneState, string> = {
   idle: 'Claude',
   ssh: 'SSH',
 };
+
+/**
+ * The name of a state as the panel writes it for an agent: the idle state is the agent's own name, since
+ * it only says who waits; an agent the panel does not know, or none, reads as Claude does.
+ */
+export function stateLabel(state: PaneState, agent?: string | null): string {
+  return state === 'idle' && agent ? (agentById(agent)?.shortName ?? STATE_LABEL.idle) : STATE_LABEL[state];
+}
 
 /** How urgent each state is, higher first (🙋 > 💬 > ✅ > 🔨): the order of the pending list, the palette and the status route. */
 export const PRIO: Record<PaneState, number> = { question: 60, attention: 50, done: 40, busy: 30, idle: 20, ssh: 10 };
@@ -67,7 +75,7 @@ export function windowDetails(window: WindowInfo, opts: { home: string; hostName
   if (opts.hostName) out.host = opts.hostName;
   if (window.state) {
     const since = window.panes.find((p) => p.state === window.state)?.since;
-    out.state = { state: window.state, ...(window.agent ? { agent: window.agent } : {}), icon: window.icon, label: STATE_LABEL[window.state], ...(since ? { since } : {}) };
+    out.state = { state: window.state, ...(window.agent ? { agent: window.agent } : {}), icon: window.icon, label: stateLabel(window.state, window.agent), ...(since ? { since } : {}) };
   }
   for (const p of window.panes) {
     const d: PaneDetails = { index: p.index, active: several && p.active, marked: p.id === opts.mark, command: p.command };

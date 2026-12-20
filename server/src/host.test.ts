@@ -169,6 +169,25 @@ test("a pane's agent is the one its process is, and the kit's mark is kept apart
   );
 });
 
+test("an agy mark holds a state only while agy runs in the pane: a shell that kept it shows none, a Claude Code mark keeps its state", () => {
+  const { sessions } = parse(
+    [
+      row({ window_id: '@1', pane_id: '%1', pane_current_command: 'agy', '@pane_icon': '🔨', '@agent': 'agy' }),
+      row({ window_id: '@2', window_index: '1', pane_id: '%2', pane_current_command: 'zsh', '@pane_icon': '🔨', '@win_icon': '🔨', '@agent': 'agy' }),
+      row({ window_id: '@3', window_index: '2', pane_id: '%3', pane_current_command: 'zsh', '@pane_icon': '🔨', '@agent': 'claude' }),
+    ].join('\n'),
+  );
+  assert.deepEqual(
+    sessions[0].windows.map((w) => [w.panes[0].id, w.panes[0].state, w.panes[0].icon, w.state, w.panes[0].agentMark]),
+    [
+      ['%1', 'busy', '🔨', 'busy', 'agy'],
+      ['%2', null, '', null, 'agy'],
+      ['%3', 'busy', '🔨', 'busy', 'claude'],
+    ],
+  );
+  assert.equal(sessions[0].icon, '🔨');
+});
+
 test("🤖 is an agent waiting, idle, also under the window state a previous kit names claude", () => {
   const { sessions } = parse(row({ pane_id: '%1', pane_current_command: '2.1.301', '@pane_icon': '🤖', '@win_icon': '🤖', '@win_state': 'claude' }));
   rollUpStates(sessions);

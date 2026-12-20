@@ -1630,7 +1630,7 @@ export interface ActivityAccount {
 // ---------------------------------------------------------------- agents' messages
 
 /**
- * One end of an agent's message: a pane that runs Claude Code, with the names the hub saw when it
+ * One end of an agent's message: a pane that runs an agent, with the names the hub saw when it
  * took the message, so the panel can show it after the pane closed.
  */
 export interface AgentRef {
@@ -1641,6 +1641,8 @@ export interface AgentRef {
   window: string;
   windowName: string;
   pane: string;
+  /** The agent that ran in the pane then; missing in a message stored before Antigravity, which was between Claude Code panes. */
+  agent?: AgentId;
   /** The pid of the machine's tmux server then: a pane id names a pane only on the server that gave it. */
   serverPid: number | null;
 }
@@ -1713,10 +1715,12 @@ export interface AgentInfo {
   space: string;
   windowName: string;
   pane: string;
+  /** The agent that runs in the pane, by its name for people: «Claude Code», «Antigravity». */
+  agent: string;
   state: PaneState | null;
 }
 
-/** Answer of `GET /api/agents`: the Claude Code panes of the connected machines but the caller's own. */
+/** Answer of `GET /api/agents`: the agent panes (Claude Code, Antigravity) of the connected machines but the caller's own. */
 export interface AgentList {
   agents: AgentInfo[];
 }

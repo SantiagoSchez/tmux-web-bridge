@@ -7,7 +7,7 @@ import { killPane, windowMenu } from '../menus';
 import { dictationBlur, dictationKeyDown, dictationKeyUp } from '../dictation';
 import { isDesktop, prefs, setPref } from '../prefs';
 import { goHome, openWindow } from '../router';
-import { hubSettings, isSolo, multiHost, paneOf, STATE_LABEL, type MenuItem } from '../state';
+import { hubSettings, isSolo, multiHost, paneOf, stateLabel, type MenuItem } from '../state';
 import { uploadFiles } from '../upload';
 import { hub } from '../ws';
 import { PendingStrip } from './Assist';
@@ -154,7 +154,7 @@ export function WindowView({ host, session, window, paneId }: Props) {
                 .filter(Boolean)
                 .join(' · ')}
             </span>
-            {window.state && <span class={`state-chip state-${window.state}`}>{STATE_LABEL[window.state]}</span>}
+            {window.state && <span class={`state-chip state-${window.state}`}>{stateLabel(window.state, window.agent)}</span>}
           </div>
         </div>
         {/* Each active OpenSpec change with tasks of the pane's repository: its progress, opening its graph.

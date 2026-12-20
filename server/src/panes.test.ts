@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { paneAt, resumeCommand, terminalActions, windowFits, windowSize } from '../../shared/panes.js';
+import { agentById } from '../../shared/agents.js';
+import { agentsPhrase, countAgents, paneAt, resumeCommand, terminalActions, windowFits, windowSize } from '../../shared/panes.js';
 import type { PaneInfo, WindowInfo } from '../../shared/types.js';
 
 /** A window of panes at [left, top, width, height]; the first one is the active one. */
@@ -95,4 +96,33 @@ test('a pane the kit marks with an agent is resumed as that agent, and a pane wi
   assert.equal(resumeCommand({ agent: null, agentMark: 'claude', state: 'idle', path: '/home/dev/shop', agentSession: 'abc-123' }), 'cd /home/dev/shop && claude --resume abc-123');
   assert.equal(resumeCommand({ agent: null, state: 'idle', path: '/home/dev/shop' }), null);
   assert.equal(resumeCommand({ agent: null, state: null, path: '/home/dev/shop' }), null);
+});
+
+const claude = agentById('claude');
+const agy = agentById('agy');
+
+test('the agents of some panes are counted per kind, in the order the panel knows them, whatever the panes order', () => {
+  assert.deepEqual(countAgents([agy, null, claude, agy, claude, claude]), [
+    { agent: claude, count: 3 },
+    { agent: agy, count: 2 },
+  ]);
+  assert.deepEqual(countAgents([agy]), [{ agent: agy, count: 1 }]);
+  assert.deepEqual(countAgents([null, null]), []);
+  assert.deepEqual(countAgents([]), []);
+});
+
+test('the dialogs name the agents with a Claude and an Antigravity, as a person says them', () => {
+  const phrase = (...ids: (typeof claude)[]) => agentsPhrase(countAgents(ids));
+  assert.equal(phrase(claude), 'un Claude');
+  assert.equal(phrase(agy), 'un Antigravity');
+  assert.equal(phrase(claude, claude), '2 Claude');
+  assert.equal(phrase(agy, claude), 'un Claude y un Antigravity');
+  assert.equal(phrase(agy, claude, agy, agy), 'un Claude y 3 Antigravity');
+  assert.equal(phrase(), '');
+});
+
+test('an Antigravity pane is resumed with its conversation, the same way the panel counts it in the close dialog', () => {
+  const pane = { agent: 'agy' as const, agentMark: 'agy' as const, state: 'idle' as const, path: '/home/dev/shop', agentSession: 'abc-123' };
+  assert.equal(resumeCommand(pane), 'cd /home/dev/shop && agy --conversation abc-123');
+  assert.deepEqual(countAgents([agentById(pane.agentMark)]), [{ agent: agy, count: 1 }]);
 });

@@ -10,7 +10,7 @@ import { dragAttrs, dropClass, guardTouch, startListDrag } from '../listDrag';
 import { hostMenu, killSession, killWindow, moveHost, moveSpace, moveWindow, newSession, newWindow, sessionMenu, windowMenu } from '../menus';
 import { isTouch, prefs, setPref } from '../prefs';
 import { openWindow, route } from '../router';
-import { activity, agentMessages, hosts, hubSettings, isSolo, machineStats, multiHost, pending, STATE_LABEL, toast, wsStatus, type PaneRef } from '../state';
+import { activity, agentMessages, hosts, hubSettings, isSolo, machineStats, multiHost, pending, stateLabel, toast, wsStatus, type PaneRef } from '../state';
 import { ago, duration } from '../time';
 import { updateInfo } from '../updates';
 import { hub } from '../ws';
@@ -126,7 +126,7 @@ function PendingCard({ item, fresh, cardRef }: { item: PaneRef; fresh: boolean; 
         <span class="card-body">
           <span class="card-title">{window.name}</span>
           <span class="card-meta">
-            {STATE_LABEL[pane.state!]}
+            {stateLabel(pane.state!, stateAgent(pane))}
             {pane.since ? ` ${ago(pane.since)}` : ''}
             {worked ? ` · trabajó ${duration(worked)}` : ''} · {session.name}
             {window.panes.length > 1 ? ` · panel ${pane.index}` : ''}

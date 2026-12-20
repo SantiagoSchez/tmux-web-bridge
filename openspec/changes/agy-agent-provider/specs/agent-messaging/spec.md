@@ -55,6 +55,12 @@ The hub SHALL take a message only when its sending pane exists on the token's ma
 - **WHEN** the Claude Code of `%3` sends a message to `mac:%2`
 - **THEN** the hub takes it and it waits for the owner's decision, as between two Claude Code panes
 
+#### Scenario: The receiver reads which agent wrote
+
+- **GIVEN** pane `%2` of `mac` runs `agy` and pane `%3` of `dev-box` runs Claude Code
+- **WHEN** the `agy` of `%2` sends a message to `dev-box:%3` and it is delivered
+- **THEN** the text pasted into `%3` names its sender as the Antigravity agent of its window, space and machine, with its address, and a message that cannot be delivered says the receiving pane stopped running an agent
+
 ### Requirement: An accepted message reaches the receiver when it is free
 
 The hub SHALL deliver an accepted message only when the receiving pane, read right before, runs an agent waiting or finished, is not in tmux's copy mode and its agent's input box is empty. Otherwise it SHALL wait and try again. It SHALL paste the message into the input box and submit it. If the receiving pane closes, or no longer runs an agent, before, the message SHALL end as undeliverable and the hub SHALL type nothing into it, whatever the kit's marks of the pane say.

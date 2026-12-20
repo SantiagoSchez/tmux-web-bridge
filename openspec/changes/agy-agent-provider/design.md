@@ -145,6 +145,8 @@ The capture of task 2.2 settled the matcher's details:
 ### D11. Agent messages and their list name the agent
 
 **Decision.** `AgentMessenger` already gates on `agentOf(pane)?.messages`; Antigravity's provider sets it. The error texts that say «no ejecuta Claude Code» say «no ejecuta ningún agente». `AgentList` entries gain `agent` (the provider's `name`), and `twb-agent.sh list` prints it. Delivery reads the box with the receiver's provider (already the case).
+Each provider gets a `shortName` beside its `name` («Claude», «Antigravity»): the close and reload dialogs and the idle state's label use it, so Claude Code's wording stays as it was; the messages and the mascots' labels use `name`.
+
 
 ### D12. AGENT_KIT stays where it is
 
