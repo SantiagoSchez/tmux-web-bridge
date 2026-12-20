@@ -61,7 +61,7 @@ Las funcionalidades del producto tal y como las ven sus usuarios y el equipo de 
 - [Abrir la app desde fuera](#abrir-la-app-desde-fuera): cómo un enlace de fuera llega a la ventana abierta de la app instalada, y qué hace su icono.
 - [Mensajes entre agentes](#mensajes-entre-agentes): cómo un agente (Claude Code o Antigravity) escribe a otro de la misma máquina o de otra, quién lo manda, cómo decides tú cada entrega o permites siempre a dos espacios, cuándo se entrega y qué pasa si no.
 - [Agentes de los paneles](#agentes-de-los-paneles): qué agente corre en cada panel (Claude Code o Antigravity) y qué cambia según cuál sea, el estado de un agente en espera, sus órdenes y sus cuentas, cómo se reanuda cada uno, y cómo pasan sus datos al actualizar el kit de una máquina o volver al anterior.
-- [Mascotas de los agentes](#mascotas-de-los-agentes): cómo dibuja el panel el estado de cada panel, ventana y espacio con la mascota de su agente, sus posturas y su animación, y dónde siguen los emojis.
+- [Mascotas de los agentes](#mascotas-de-los-agentes): cómo dibuja el panel el estado de cada panel, ventana y espacio con la mascota de su agente, sus posturas y su animación, el número de la ventana en una esquina de la lista lateral, y dónde siguen los emojis.
 
 ## Terminal
 
@@ -2743,8 +2743,13 @@ Cada mascota tiene una postura para cada uno de los cinco estados, y las cinco s
 | Pregunta | Con un signo de interrogación |
 | Pide atención | Llama, con un signo de exclamación |
 | Terminado | Con una marca de hecho |
-| Trabajando | Trabajando |
+| Trabajando | Con un martillo que golpea mientras trabaja |
 | En espera | Dormida, con una «z» |
+
+### El número de la ventana, en una esquina
+<!-- capability: agent-mascots; requirement: the-side-tree-s-window-rows-put-the-number-in-a-corner -->
+
+En la lista lateral, la fila de una ventana y la de un espacio de una sola ventana llevan su número en un cuadradito en la esquina superior izquierda, fuera de la línea de la fila, y dejan su sitio a la mascota, que se dibuja más grande que el texto de alrededor sin que la fila crezca en altura. Así, en un espacio con las ventanas 1 y 2, la fila de la 2, con Claude Code trabajando, enseña «2» en su esquina y a Clawd, más grande que antes, donde estaba el número; y un espacio 3 «api» de una sola ventana con `agy` en espera enseña «3» en su esquina y la mascota de Antigravity dormida junto al nombre.
 
 ### La mascota se mueve, salvo con el movimiento reducido
 <!-- capability: agent-mascots; requirement: the-mascot-moves-on-screen-and-stays-still-when-motion-is-reduced -->
