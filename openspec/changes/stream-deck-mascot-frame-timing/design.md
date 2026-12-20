@@ -27,7 +27,7 @@ The layer is the Stream Deck plugin alone. No wiring or bootstrap changes: the a
 
 **Alternatives.** One timer per key: as exact, but more timers to keep and clear with no gain, since one action's keys share the clock. A faster fixed interval (say 40 ms): frames would err by up to 40 ms and the plugin would rebuild every key's image 25 times a second.
 
-**Consequences.** Keys showing the same pose stay in step, as they are drawn from the same clock at the same moments. `FASTEST_FRAME_MS` and the `animate` interval go away; `animate` becomes whether the action animates.
+**Consequences.** Keys showing the same pose stay in step, as they are drawn from the same clock at the same moments. `FASTEST_FRAME_MS` and `animate` go away: an action animates when one of its keys' views has a `nextFrameAt`, so no action declares it.
 
 ### D2. The timer is driven by the views, tested with mocked timers
 
