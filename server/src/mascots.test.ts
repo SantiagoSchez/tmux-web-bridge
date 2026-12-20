@@ -206,7 +206,7 @@ const extentOf = (p: Particle, t: number): { box: Box; o: number } => {
 };
 const STEPS = 100;
 
-test('a sleeping mascot does not distract: two small z, half a cycle apart, each shown for under half of its cycle, so mostly one and never more than two', () => {
+test('a sleeping mascot does not distract: two small z, half a cycle apart, each shown for under half of its cycle, so never more than one at a time', () => {
   for (const agent of agents) {
     const zs = mascotPose(agent, 'idle').particles;
     assert.equal(zs.length, 2, `${agent}: ${zs.length} z`);
@@ -219,7 +219,7 @@ test('a sleeping mascot does not distract: two small z, half a cycle apart, each
     }
     for (let i = 0; i < STEPS; i++) {
       const visible = zs.filter((z) => particleAt(z, i / STEPS).o > 0.3).length;
-      assert.ok(visible <= 2, `${agent} at ${i}%: ${visible} z shown`);
+      assert.ok(visible <= 1, `${agent} at ${i}%: ${visible} z shown`);
     }
   }
 });

@@ -136,7 +136,7 @@ The mascot SHALL loop through its pose while it is on screen, with no request to
 
 - **GIVEN** the panel as the hub serves it, with a Claude Code pane in state idle
 - **WHEN** the owner watches the tree for a minute
-- **THEN** «z»s keep rising from the sleeping Clawd's head for the whole minute, not only in the first seconds
+- **THEN** «z»s keep rising above the sleeping Clawd for the whole minute, not only in the first seconds
 
 #### Scenario: A sleeping mascot does not distract
 
