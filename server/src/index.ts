@@ -31,7 +31,7 @@ import { AgentError, AgentMessenger } from './agent-messenger.js';
 import { AgentMessageStore, AgentRuleStore } from './agent-store.js';
 import { hubStatus } from './status.js';
 import { GitHubService, GitHubSetupError } from './github.js';
-import { hostTargets, launchTask, listBranches, type TaskItem } from './tasks.js';
+import { hostTargets, launchTask, listBranches, type TaskItem, withMachineAgent } from './tasks.js';
 import { BoardError, TaskBoard } from './board.js';
 import { machineAccountPast } from '../../shared/rotation.js';
 import { isCardRef, TrelloNotFoundError, TrelloService, TrelloSetupError } from './trello.js';
@@ -490,6 +490,16 @@ function machineFolders(host: HostMonitor): MachineFolders {
 }
 
 /**
+ * A body that stores a launch (a task, an automation, a scheduled message), with its machine's
+ * agent in it when it names none (see withMachineAgent): the stores keep an explicit agent, and
+ * one saved without goes to Claude Code only when it is read from a file written before agents.
+ */
+function withHostAgent(body: unknown): unknown {
+  const host = body && typeof body === 'object' ? (body as { host?: unknown }).host : undefined;
+  return typeof host === 'string' ? withMachineAgent(body, settings.value.commands[host] ?? DEFAULT_COMMAND) : body;
+}
+
+/**
  * Gives a machine a new agent token, after its kit was installed or updated: written there first,
  * then kept, so the machine never lacks the token the hub expects. A failure leaves the old one and
  * the kit as it is: the machine can still be messaged, its agents only cannot send.
@@ -907,7 +917,7 @@ function boardError(reply: FastifyReply, err: unknown) {
 /** A task from the extension, on the card or issue it is on: queued or launched at once, as from the panel. */
 app.post('/api/ext/tasks', async (req, reply) => {
   try {
-    return await board.add(req.body ?? {});
+    return await board.add(withHostAgent(req.body ?? {}));
   } catch (err) {
     return boardError(reply, err);
   }
@@ -1043,13 +1053,16 @@ app.get('/api/tasks', async () => board.list);
 /** A new task from the explorer: last in the Inbox, or launched at once. */
 app.post('/api/tasks', async (req, reply) => {
   try {
-    return await board.add(req.body ?? {});
+    return await board.add(withHostAgent(req.body ?? {}));
   } catch (err) {
     return boardError(reply, err);
   }
 });
 
-/** A new machine, folder, prompt or worktree for an Inbox task. */
+/**
+ * A new machine, folder, prompt or worktree for an Inbox task. A body without an agent keeps the
+ * task's own (it always has one): the machine's agent is not filled in, it would replace it.
+ */
 app.patch('/api/tasks/:id', async (req, reply) => {
   try {
     return board.edit((req.params as { id: string }).id, req.body ?? {});
@@ -1090,7 +1103,7 @@ app.get('/api/automations', async () => automations.info);
 /** A new automation (no id) or a change to one. */
 app.post('/api/automations', async (req, reply) => {
   try {
-    return automations.upsert(req.body);
+    return automations.upsert(withHostAgent(req.body));
   } catch (err) {
     return reply.code(400).send({ error: (err as Error).message });
   }
@@ -1118,7 +1131,7 @@ app.get('/api/scheduled', async () => scheduled.list);
 /** A new scheduled message (no id) or a change to a pending one. */
 app.post('/api/scheduled', async (req, reply) => {
   try {
-    return scheduled.upsert(req.body);
+    return scheduled.upsert(withHostAgent(req.body));
   } catch (err) {
     return reply.code(err instanceof ScheduledError ? err.status : 400).send({ error: (err as Error).message });
   }

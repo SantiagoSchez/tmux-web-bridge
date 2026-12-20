@@ -2,6 +2,7 @@ import { randomBytes } from 'node:crypto';
 import { EventEmitter } from 'node:events';
 import { existsSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { agentById } from '../../shared/agents.js';
 import { parseScheduled } from '../../shared/scheduled.js';
 import type { ExtLaunchRequest, ExtLaunchResult, ScheduledMessage } from '../../shared/types.js';
 import { runWorktreeName } from '../../shared/worktree.js';
@@ -58,6 +59,8 @@ export class ScheduledMessages extends EventEmitter {
       try {
         const data = JSON.parse(readFileSync(this.file, 'utf8')) as { list?: ScheduledMessage[] };
         this.messages = Array.isArray(data.list) ? data.list.filter((m) => m && typeof m.id === 'string' && typeof m.at === 'number') : [];
+        // A message saved before agents were chosen (or with one this hub does not know) launched Claude Code, and still does.
+        for (const m of this.messages) if (!agentById(String(m.agent))) m.agent = 'claude';
       } catch {
         console.warn('[programados] scheduled.json ilegible: sin mensajes programados');
       }
@@ -123,7 +126,7 @@ export class ScheduledMessages extends EventEmitter {
     const bad = this.deps.check(input.host, input.target);
     if (bad) throw new ScheduledError(bad, 400);
     const { id: _ignored, ...fields } = input;
-    const m: ScheduledMessage = { ...fields, id: id ?? randomBytes(6).toString('hex'), status: 'pending' };
+    const m: ScheduledMessage = { ...fields, agent: fields.agent ?? 'claude', id: id ?? randomBytes(6).toString('hex'), status: 'pending' };
     this.messages = current ? this.messages.map((x) => (x.id === id ? m : x)) : [...this.messages, m];
     this.save();
     return { ...m };
@@ -169,6 +172,7 @@ export class ScheduledMessages extends EventEmitter {
     if (worktree) req.worktree = worktree;
     if (worktree && m.base) req.base = m.base;
     req.skipPermissions = m.skipPermissions;
+    req.agent = m.agent;
     try {
       const r = await this.deps.launch({ ...m }, req);
       Object.assign(m, { status: 'launched', ranAt: this.now.getTime(), session: r.session, window: r.window, pane: r.pane });

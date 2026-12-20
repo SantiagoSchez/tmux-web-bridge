@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { test } from 'node:test';
 import type { HostInfo, SavedFolder, TrelloCard } from '../../shared/types.js';
 import { itemWorktreeName, runWorktreeName, WORKTREE_MAX, worktreeNameProblem, worktreeWindowName } from '../../shared/worktree.js';
-import { doneInstruction, hostTargets, launchTask, renameInstruction, targetFolder, TASK_DONE_KIT, taskCommand, taskWindowName, withInstructions } from './tasks.js';
+import { doneInstruction, hostTargets, launchTask, renameInstruction, targetFolder, TASK_DONE_KIT, taskCommand, taskWindowName, withInstructions, withMachineAgent } from './tasks.js';
 import { kitAtLeast } from './kit.js';
 import { shellWord } from '../../shared/shell.js';
 import type { HostMonitor } from './host.js';
@@ -398,6 +398,52 @@ test(
     assert.equal(down.status, 'error');
   }),
 );
+
+test(
+  'targets: each machine gives the agent its «Comando al abrir» starts, Claude Code when it starts none',
+  withHome(async (home) => {
+    const agentOf = async (command: string, status: HostInfo['status'] = 'ok') => (await hostTargets(fakeHost(home, [], [], status), { folders: [], command })).agent;
+    assert.equal(await agentOf('claude --model opus'), 'claude');
+    assert.equal(await agentOf('/usr/local/bin/agy --model fast'), 'agy');
+    assert.equal(await agentOf('nvim'), 'claude');
+    assert.equal(await agentOf(''), 'claude');
+    // A machine that is down still says it: the extension proposes it before the machine answers.
+    assert.equal(await agentOf('agy', 'error'), 'agy');
+  }),
+);
+
+test(
+  'a launch starts the agent asked for, else the machine\'s; an unknown one opens nothing',
+  withHome(async (home) => {
+    const typedFor = async (command: string, agent?: 'claude' | 'agy') => {
+      const tmux: string[][] = [];
+      await launchTask(fakeHost(home, tmux, [{ id: '$3', name: 'otro' }]), { folders: [], command }, { target: { session: '$3' }, prompt: 'hola', agent });
+      return keys(tmux)[0][1];
+    };
+    assert.equal(await typedFor('claude', 'agy'), "agy --mode auto -i 'hola'");
+    assert.equal(await typedFor('claude --model opus'), "claude --model opus --permission-mode auto 'hola'");
+    assert.equal(await typedFor('agy'), "agy --mode auto -i 'hola'");
+    assert.equal(await typedFor('agy', 'claude'), "claude --permission-mode auto 'hola'");
+    assert.equal(await typedFor('nvim'), "claude --permission-mode auto 'hola'");
+
+    const tmux: string[][] = [];
+    const host = fakeHost(home, tmux, [{ id: '$3', name: 'otro' }]);
+    await assert.rejects(launchTask(host, { folders: [], command: 'claude' }, { target: { session: '$3' }, prompt: 'hola', agent: 'gemini' as never }), /^Error: Agente desconocido: gemini$/);
+    assert.deepEqual(tmux, []);
+  }),
+);
+
+test('a body that stores a launch and names no agent gets the machine\'s; one that names an agent, or is not an object, is left as it is', () => {
+  const body = { name: 'x', host: 'mac' };
+  assert.deepEqual(withMachineAgent(body, 'agy --model fast'), { ...body, agent: 'agy' });
+  assert.deepEqual(withMachineAgent(body, 'claude --model opus'), { ...body, agent: 'claude' });
+  assert.deepEqual(withMachineAgent(body, 'nvim'), { ...body, agent: 'claude' });
+  assert.deepEqual(body, { name: 'x', host: 'mac' });
+  // A typo is the store's to refuse, not the machine's agent to hide.
+  assert.deepEqual(withMachineAgent({ ...body, agent: 'gemini' }, 'agy'), { ...body, agent: 'gemini' });
+  assert.deepEqual(withMachineAgent({ ...body, agent: 'claude' }, 'agy'), { ...body, agent: 'claude' });
+  for (const other of [null, undefined, 'texto', 7, [1]]) assert.equal(withMachineAgent(other, 'agy'), other);
+});
 
 // ---------------------------------------------------------------- the base branch of a worktree
 

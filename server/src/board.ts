@@ -2,6 +2,7 @@ import { randomBytes } from 'node:crypto';
 import { EventEmitter } from 'node:events';
 import { existsSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { type AgentId, agentById, agentProblem } from '../../shared/agents.js';
 import { duplicateError, expiredDone, inboxOrder, moveProblem, openTaskOf, planQueue, taskError, windowChanges, type MachineWindows, type QueueMachine } from '../../shared/board.js';
 import { parseIssueRef } from '../../shared/github.js';
 import type { BoardTask, ExtLaunchRequest, ExtLaunchResult, GitHubAfterLaunch, HostInfo, TaskAddResult, TaskEdit, TaskOrigin, TaskRequest, TaskSettings, TrelloAfterLaunch, WorkItemKind } from '../../shared/types.js';
@@ -110,7 +111,10 @@ function parseFields(o: Record<string, unknown>): TaskEdit | string {
     if (problem) return problem;
   }
   if (!prompt && !worktree) return 'Falta el prompt';
+  const unknown = agentProblem(o.agent);
+  if (unknown) return unknown;
   const out: TaskEdit = { host, target: sub ? { folder, sub } : { folder }, prompt, skipPermissions: o.skipPermissions === true };
+  if (o.agent !== undefined) out.agent = o.agent as AgentId;
   if (worktree) out.worktree = worktree;
   if (base) out.base = base;
   return out;
@@ -156,6 +160,8 @@ export class TaskBoard extends EventEmitter {
         const data = JSON.parse(readFileSync(this.file, 'utf8')) as { tasks?: unknown };
         if (!Array.isArray(data.tasks)) throw new Error('sin lista');
         this.tasks = data.tasks.filter((t): t is BoardTask => !!t && typeof t === 'object' && typeof (t as BoardTask).id === 'string' && typeof (t as BoardTask).column === 'string');
+        // A task saved before agents were chosen (or with one this hub does not know) launched Claude Code, and still does.
+        for (const t of this.tasks) if (!agentById(String(t.agent))) t.agent = 'claude';
       } catch {
         const aside = `${this.file}.corrupt-${this.now}`;
         renameSync(this.file, aside);
@@ -243,7 +249,7 @@ export class TaskBoard extends EventEmitter {
       this.admit(req); // the board may have changed during the read
     }
     const { run, ...fields } = req;
-    const task: BoardTask = { ...fields, skipPermissions: fields.skipPermissions === true, id: randomBytes(6).toString('hex'), column: 'inbox', addedAt: this.now, warnings: [] };
+    const task: BoardTask = { ...fields, skipPermissions: fields.skipPermissions === true, agent: fields.agent ?? 'claude', id: randomBytes(6).toString('hex'), column: 'inbox', addedAt: this.now, warnings: [] };
     this.tasks.push(task);
     this.save();
     console.log(`[tareas] ${task.origin.title}: añadida ${run === 'now' ? 'para ejecutar ya' : 'a la cola'} en ${task.host}`);
@@ -423,6 +429,7 @@ export class TaskBoard extends EventEmitter {
       if (t.worktree) req.worktree = t.worktree;
       if (t.base) req.base = t.base;
       req.skipPermissions = t.skipPermissions;
+      req.agent = t.agent;
       const r = await this.deps.launch(t.host, req, item);
       delete t.launching;
       delete t.windowSeen;

@@ -72,6 +72,21 @@ test(
 );
 
 test(
+  'a temp space or window types the agent asked for; without one, the machine\'s command decides',
+  withTmp(async (tmp) => {
+    const typed = async (command: string, op: Parameters<typeof runAction>[1]) => {
+      const tmux: string[][] = [];
+      await runAction(fakeHost(tmp, tmux), op, null, { folders: [], command });
+      return tmux.filter((a) => a[0] === 'send-keys').map((a) => a[3]);
+    };
+    assert.deepEqual(await typed('claude', { op: 'tempSpace', agent: 'agy' }), ['agy --mode auto']);
+    assert.deepEqual(await typed('claude', { op: 'tempSpace', session: '$3', agent: 'agy', skipPermissions: true }), ['agy --dangerously-skip-permissions']);
+    assert.deepEqual(await typed('agy', { op: 'tempSpace' }), ['agy --mode auto']);
+    assert.deepEqual(await typed('claude', { op: 'tempSpace' }), ['claude --permission-mode auto']);
+  }),
+);
+
+test(
   'a temp window in a space: named tmp-xxxx and pinned',
   withTmp(async (tmp) => {
     const tmux: string[][] = [];

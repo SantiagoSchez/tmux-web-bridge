@@ -93,6 +93,16 @@ export function agentById(id: string): AgentProvider | null {
   return AGENTS.find((a) => a.id === id) ?? null;
 }
 
+/**
+ * Why a value sent as the agent of a launch is not one, or null when it is an agent the panel knows
+ * (or is missing: the launch then starts the machine's). `launchAgent` falls back to the machine's
+ * agent for an id it does not know, so whoever takes a launch from outside asks this first.
+ */
+export function agentProblem(agent: unknown): string | null {
+  if (agent === undefined || (typeof agent === 'string' && agentById(agent))) return null;
+  return `Agente desconocido: ${typeof agent === 'string' ? agent : JSON.stringify(agent) ?? String(agent)}`;
+}
+
 /** The agent running in a pane, from the command tmux reports there, or null. */
 export function agentByProcess(command: string): AgentProvider | null {
   return AGENTS.find((a) => a.runs(command)) ?? null;

@@ -2,6 +2,7 @@ import { randomBytes } from 'node:crypto';
 import { EventEmitter } from 'node:events';
 import { existsSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { agentById, agentProblem } from '../../shared/agents.js';
 import { nextRun, scheduleProblem, type Schedule } from '../../shared/schedule.js';
 import type { Automation, AutomationInfo, AutomationRun, ExtLaunchRequest, ExtLaunchResult, PaneState } from '../../shared/types.js';
 import { branchNameProblem, runWorktreeName, worktreeNameProblem } from '../../shared/worktree.js';
@@ -150,6 +151,7 @@ export class Automations extends EventEmitter {
       if (worktree) req.worktree = worktree;
       if (a.base) req.base = a.base;
       req.skipPermissions = a.skipPermissions;
+      req.agent = a.agent;
       const r = await this.deps.launch(a, req);
       return this.record(a, { at: Date.now(), status: 'launched', manual, session: r.session, window: r.window, pane: r.pane, worktree });
     } catch (err) {
@@ -187,6 +189,10 @@ function sanitize(raw: unknown, id: string, strict = false): Automation | null {
   if (prompt.length > MAX_PROMPT) return fail('El prompt es demasiado largo');
   const problem = scheduleProblem(x.schedule);
   if (problem) return fail(problem);
+  // Saved without an agent (before they were chosen), or with one this hub does not know: Claude Code, as it launched.
+  const unknownAgent = agentProblem(x.agent);
+  if (unknownAgent && strict) return fail(unknownAgent);
+  const agent = (x.agent && agentById(x.agent)?.id) || 'claude';
   // The base of each run's worktree: only with worktrees; empty, each run launches without one.
   const branch = x.worktree === true && typeof x.base === 'string' ? x.base.trim() : '';
   if (x.worktree === true) {
@@ -208,6 +214,7 @@ function sanitize(raw: unknown, id: string, strict = false): Automation | null {
     worktree: x.worktree === true,
     ...(branch ? { base: branch } : {}),
     skipPermissions: x.skipPermissions === true,
+    agent,
     schedule,
   };
 }

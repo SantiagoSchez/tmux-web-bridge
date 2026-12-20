@@ -1,4 +1,4 @@
-import { type AgentId, launchAgent, machineAgent } from '../../shared/agents.js';
+import { agentProblem, type AgentId, launchAgent, machineAgent } from '../../shared/agents.js';
 import { baseName, childPath, DEFAULT_COMMAND, folderNameProblem, folderPathOk, MAX_FOLDERS, sameFolder } from '../../shared/folders.js';
 import { bySpaceOrder, reindexed } from '../../shared/list-order.js';
 import type { ActionOp, AddedFolderTarget, ProjectList, SavedFolder, WorktreeList } from '../../shared/types.js';
@@ -113,7 +113,7 @@ async function openProject(
   if (!space.pane) return openFolderWindow(host, machine, { ...action, session: space.session });
   // The space starts in a shell (with its .zshrc) and the command is typed into it,
   // as `c` does: quitting claude leaves you in the project's folder.
-  if (machine.command) await host.exec.run(['send-keys', '-t', space.pane, projectCommand(machine.command, action.skipPermissions === true), 'Enter']);
+  if (machine.command) await host.exec.run(['send-keys', '-t', space.pane, projectCommand(machine.command, action.skipPermissions === true, action.agent), 'Enter']);
   return { session: space.session };
 }
 
@@ -282,7 +282,7 @@ async function openWorktree(
   }
   // The worktree's name is the hub's choice: a generated title, which the first prompt replaces.
   await host.exec.run(['set-option', '-w', '-t', pane, '@name_auto', '1']);
-  if (machine.command) await host.exec.run(['send-keys', '-t', pane, projectCommand(machine.command, action.skipPermissions === true), 'Enter']);
+  if (machine.command) await host.exec.run(['send-keys', '-t', pane, projectCommand(machine.command, action.skipPermissions === true, action.agent), 'Enter']);
   const window = (await host.exec.runFormat(['display-message', '-p', '-t', pane, '#{window_id}'])).trim();
   return { session, window, pane };
 }
@@ -291,10 +291,10 @@ async function openWorktree(
 async function openFolderWindow(
   host: HostMonitor,
   machine: MachineFolders,
-  action: { session: string; folder: string; sub?: string; create?: boolean; skipPermissions?: boolean },
+  action: { session: string; folder: string; sub?: string; create?: boolean; skipPermissions?: boolean; agent?: AgentId },
 ): Promise<{ window: string; pane: string }> {
   const win = await folderWindow(host, machine, action);
-  if (machine.command) await host.exec.run(['send-keys', '-t', win.pane, projectCommand(machine.command, action.skipPermissions === true), 'Enter']);
+  if (machine.command) await host.exec.run(['send-keys', '-t', win.pane, projectCommand(machine.command, action.skipPermissions === true, action.agent), 'Enter']);
   return win;
 }
 
@@ -315,8 +315,8 @@ async function createFolder(
   // Opened as a space of its own, or, from «Nueva ventana», in a new window of that space.
   const open = (m: MachineFolders, target: { folder: string; sub?: string; create?: boolean }) =>
     action.session === undefined
-      ? openProject(host, m, { op: 'openProject', skipPermissions: action.skipPermissions, ...target })
-      : openFolderWindow(host, m, { session: action.session, skipPermissions: action.skipPermissions, ...target });
+      ? openProject(host, m, { op: 'openProject', skipPermissions: action.skipPermissions, agent: action.agent, ...target })
+      : openFolderWindow(host, m, { session: action.session, skipPermissions: action.skipPermissions, agent: action.agent, ...target });
   if (machine.folders.some((f) => sameFolder(f, parent, true))) return open(machine, { folder: parent, sub: name, create: true });
 
   const path = childPath(parent, name);
@@ -386,7 +386,7 @@ async function tempSpace(
     // In a space, named tmp-xxxx and pinned, and marked as a generated title: the first prompt titles it.
     ...(session ? [';', 'set-option', '-w', '-t', window, '@name_pinned', '1', ';', 'set-option', '-w', '-t', window, '@name_auto', '1'] : []),
   ]);
-  if (machine.command) await host.exec.run(['send-keys', '-t', pane, projectCommand(machine.command, action.skipPermissions === true), 'Enter']);
+  if (machine.command) await host.exec.run(['send-keys', '-t', pane, projectCommand(machine.command, action.skipPermissions === true, action.agent), 'Enter']);
   return session ? { window, pane } : { session: sid };
 }
 
@@ -524,6 +524,11 @@ export async function runAction(
   machine: MachineFolders = { folders: [], command: DEFAULT_COMMAND },
 ): Promise<unknown> {
   const run = (args: string[]) => host.exec.run(args);
+  // An agent the hub does not know is refused before anything opens: launchAgent would fall back to the machine's.
+  if ('agent' in action) {
+    const problem = agentProblem(action.agent);
+    if (problem) throw new Error(problem);
+  }
   switch (action.op) {
     case 'newSession': {
       const name = action.name ? sessionName(action.name) : '';

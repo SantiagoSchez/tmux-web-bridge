@@ -377,9 +377,75 @@ test(
     assert.deepEqual(tmux[0], ['new-window', '-P', '-F', '#{pane_id}', '-t', '$3:', '-c', path, '-n', 'feat-login']);
     assert.deepEqual(tmux.at(-1), ['send-keys', '-t', '$1 %1', 'claude --dangerously-skip-permissions', 'Enter']);
     assert.ok(autoMark());
+    // The agent asked for is the one typed in the worktree.
+    tmux.length = 0;
+    await runAction(host, { op: 'openWorktree', folder: '~/Proyectos', sub: 'app', path, session: '$3', agent: 'agy' }, null, machine);
+    assert.deepEqual(tmux.at(-1), ['send-keys', '-t', '$1 %1', 'agy --mode auto', 'Enter']);
     // Only the repo's worktrees.
     await assert.rejects(runAction(host, { op: 'openWorktree', folder: '~/Proyectos', sub: 'app', path: '/etc' }, null, machine), /ya no está/);
     await assert.rejects(runAction(host, { op: 'openWorktree', folder: '/etc', path }, null, machine), /no está entre las de Prueba/);
+  }),
+);
+
+// ---------------------------------------------------------------- the agent of a launch
+
+/** What was typed into the window, from the tmux commands noted. */
+const typed = (tmux: string[][]) => tmux.filter((a) => a[0] === 'send-keys').map((a) => a[3]);
+
+test(
+  'openProject: the agent asked for is the one typed; without one, the machine\'s command decides',
+  withHome(async (home) => {
+    mkdirSync(join(home, 'work/shop'), { recursive: true });
+    const folders = [{ name: 'shop', path: '~/work/shop' }];
+    const open = async (command: string, extra: { agent?: 'claude' | 'agy'; skipPermissions?: boolean }, spaces: string[] = []) => {
+      const tmux: string[][] = [];
+      await runAction(fakeHost(home, tmux, spaces), { op: 'openProject', folder: '~/work/shop', ...extra }, null, { folders, command });
+      return typed(tmux);
+    };
+    // A new space, and a window of an open one: both type the agent's line.
+    assert.deepEqual(await open('claude', { agent: 'agy' }), ['agy --mode auto']);
+    assert.deepEqual(await open('claude --model opus', { agent: 'agy', skipPermissions: true }), ['agy --dangerously-skip-permissions']);
+    assert.deepEqual(await open('claude', { agent: 'agy' }, ['$3\tshop']), ['agy --mode auto']);
+    // Without an agent: the machine's own, as before.
+    assert.deepEqual(await open('claude', {}), ['claude --permission-mode auto']);
+    assert.deepEqual(await open('agy', {}), ['agy --mode auto']);
+    assert.deepEqual(await open('claude --model opus', { agent: 'claude' }), ['claude --model opus --permission-mode auto']);
+    assert.deepEqual(await open('agy', { agent: 'claude', skipPermissions: true }), ['claude --dangerously-skip-permissions']);
+  }),
+);
+
+test(
+  'newWindow with a folder and createFolder: the agent asked for is typed, in a space of its own and in a window of an open one',
+  withHome(async (home) => {
+    mkdirSync(join(home, 'Proyectos/twb'), { recursive: true });
+    const machine = { folders: [{ name: 'p', path: '~/Proyectos', subfolders: true }], command: 'claude', save: () => {} };
+    const run = async (op: Parameters<typeof runAction>[1]) => {
+      const tmux: string[][] = [];
+      await runAction(fakeHost(home, tmux), op, null, machine);
+      return typed(tmux);
+    };
+    assert.deepEqual(await run({ op: 'newWindow', session: '$3', folder: '~/Proyectos', sub: 'twb', agent: 'agy' }), ['agy --mode auto']);
+    assert.deepEqual(await run({ op: 'createFolder', parent: '~/Proyectos', name: 'uno', agent: 'agy', skipPermissions: true }), ['agy --dangerously-skip-permissions']);
+    assert.deepEqual(await run({ op: 'createFolder', parent: '~/Proyectos', name: 'dos', session: '$3', agent: 'agy' }), ['agy --mode auto']);
+    assert.deepEqual(await run({ op: 'createFolder', parent: '~/Proyectos', name: 'tres' }), ['claude --permission-mode auto']);
+  }),
+);
+
+test(
+  'an agent the hub does not know is refused by every action that opens a session, before anything is touched',
+  withHome(async (home) => {
+    const machine = { folders: [{ name: 'p', path: '~/Proyectos', subfolders: true }], command: 'claude', save: () => assert.fail('nothing is saved') };
+    // A host that fails the test when tmux or a script runs: the refusal comes first.
+    const host = { name: 'Prueba', hostConfig: {}, exec: { shell: async () => assert.fail('no script runs'), runFormat: async () => assert.fail('no tmux read'), run: async () => assert.fail('no tmux command') } } as unknown as HostMonitor;
+    const agent = 'gemini' as never;
+    const ops: Parameters<typeof runAction>[1][] = [
+      { op: 'openProject', folder: '~/Proyectos', sub: 'twb', agent },
+      { op: 'newWindow', session: '$3', folder: '~/Proyectos', sub: 'twb', agent },
+      { op: 'createFolder', parent: '~/Proyectos', name: 'nuevo', agent },
+      { op: 'openWorktree', folder: '~/Proyectos', sub: 'app', path: join(home, 'wt'), agent },
+      { op: 'tempSpace', agent },
+    ];
+    for (const op of ops) await assert.rejects(runAction(host, op, null, machine), /^Error: Agente desconocido: gemini$/, op.op);
   }),
 );
 

@@ -1,4 +1,4 @@
-import { type AgentId, launchAgent } from '../../shared/agents.js';
+import { type AgentId, agentProblem, defaultAgent, launchAgent, machineAgent } from '../../shared/agents.js';
 import type { BranchList, ExtHostTargets, ExtLaunchRequest, ExtLaunchResult, WorkItemKind } from '../../shared/types.js';
 import { branchNameProblem, worktreeNameProblem } from '../../shared/worktree.js';
 import { folderPath, folderWindow, listProjects, openSpace, type MachineFolders } from './actions.js';
@@ -102,6 +102,23 @@ export function taskCommand(o: TaskCommandOptions): string {
   return provider.launch({ command, skipPermissions: o.skipPermissions, prompt: o.prompt, worktree: o.worktree, cd: o.cd });
 }
 
+/** The agent a machine starts when a launch names none: the one its «Comando al abrir» starts, else Claude Code. */
+export function machineAgentId(command: string): AgentId {
+  return (machineAgent(command) ?? defaultAgent).id;
+}
+
+/**
+ * A body that stores a launch (a task, an automation, a scheduled message), with the machine's
+ * agent in it when it names none: a request that chose nothing (an extension not updated yet) is
+ * launched by the machine's agent. Any other body, and one that names an agent (valid or not: the
+ * store refuses what it does not know), goes on as it is.
+ */
+export function withMachineAgent(body: unknown, command: string): unknown {
+  if (!body || typeof body !== 'object' || Array.isArray(body)) return body;
+  if ((body as { agent?: unknown }).agent !== undefined) return body;
+  return { ...body, agent: machineAgentId(command) };
+}
+
 /** Where tasks can go on a machine: its open spaces, and its folders if it answers in time. */
 export async function hostTargets(host: HostMonitor, machine: MachineFolders, timeoutMs = 8000): Promise<ExtHostTargets> {
   const info = host.snapshot;
@@ -111,6 +128,7 @@ export async function hostTargets(host: HostMonitor, machine: MachineFolders, ti
     status: info.status,
     error: info.error,
     spaces: info.sessions.map((s) => ({ id: s.id, name: s.name, windows: s.windows.length })),
+    agent: machineAgentId(machine.command),
   };
   if (info.status !== 'ok') return out;
   if (!machine.folders.length) {
@@ -185,6 +203,8 @@ export async function launchTask(
   req: Omit<ExtLaunchRequest, 'host'>,
   opts: { item?: Promise<TaskItem | null> } = {},
 ): Promise<ExtLaunchResult> {
+  const unknownAgent = agentProblem(req.agent);
+  if (unknownAgent) throw new Error(unknownAgent);
   const prompt = typeof req.prompt === 'string' ? req.prompt.trim() : '';
   const worktree = typeof req.worktree === 'string' ? req.worktree.trim() : '';
   const base = worktree && typeof req.base === 'string' ? req.base.trim() : '';
@@ -250,7 +270,7 @@ export async function launchTask(
   // The item was read while the worktree was prepared: waiting for it only now keeps the launch as long as the slower of the two.
   const item = opts.item ? await opts.item : null;
   // Typed into the window's shell, as «Nuevo espacio» does: quitting claude leaves you there.
-  await run(['send-keys', '-t', pane, '-l', taskCommand({ command: machine.command, skipPermissions: req.skipPermissions === true, prompt: withInstructions(prompt, item ?? undefined, host.snapshot.kit), worktree: worktree || undefined, cd })]);
+  await run(['send-keys', '-t', pane, '-l', taskCommand({ command: machine.command, agent: req.agent, skipPermissions: req.skipPermissions === true, prompt: withInstructions(prompt, item ?? undefined, host.snapshot.kit), worktree: worktree || undefined, cd })]);
   await run(['send-keys', '-t', pane, 'Enter']);
   const [window, windowName] = (await host.exec.runFormat(['display-message', '-p', '-t', pane, '#{window_id}\t#{window_name}'])).trim().split('\t');
   const result: ExtLaunchResult = { host: host.id, hostName: host.name, session, space, window: window ?? '', windowName: windowName ?? name, pane, createdSpace };
