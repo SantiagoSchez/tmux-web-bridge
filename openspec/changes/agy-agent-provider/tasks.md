@@ -226,6 +226,7 @@
 - [x] 23.1 Run the before-human-review action `Deploy the branch on the hub` (`ka scope` says whether it applies)
   - at f5fd9bf: deployed on the owner's go-ahead (deploy run 50608255859, success); the hub ran v1.48.0 before the trial.
   - at 2e2ac63 (after the scope change): the owner said yes; deployed by run 50613393064, which succeeded. The hub ran v1.48.0 before the first trial; the post-merge action restores that.
+  - at 42292eb: deployed on the hub after the owner's review fixes (run 50618609915 succeeded); the owner said yes.
 - [ ] 23.2 Ask the owner with `AskUserQuestion` who reviews the pull request, naming any before-human-review action that failed, and record the answer here; the drawing of Antigravity's mascot is shown for approval in the same question
   - Asked at f5fd9bf: the owner reviews it (trying the branch on the hub); waiting for the approval.
   - For the owner's trial: watch an `agy` pane in the panel while `agy` runs a long command (a `sleep 30` it is allowed to run): it must stay busy, and it must clear within a few seconds after `/quit`, with no other action on the pane. The kit's watcher clears the mark when `agy` leaves the pane's process tree and the hub trusts the mark, and the real check of 5.6 did not record the pane's command during a tool call.
