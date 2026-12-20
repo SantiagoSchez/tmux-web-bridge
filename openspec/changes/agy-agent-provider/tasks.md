@@ -329,6 +329,7 @@
   - at 42292eb: deployed on the hub after the owner's review fixes (run 50618609915 succeeded); the owner said yes.
   - at 89e5967: deployed on the hub after the fixes of the owner's second review (run 50621600367 succeeded); the owner said yes.
   - at 92131a2: deployed after the owner's third review (yes asked again), run 50624817669 succeeded.
+  - at 54a39c6: deployed on the owner's yes after the fourth review (run 50634588233, success).
 - [ ] 31.2 Ask the owner with `AskUserQuestion` who reviews the pull request, naming any before-human-review action that failed, and record the answer here; the drawing of Antigravity's mascot is shown for approval in the same question
   - Asked at f5fd9bf: the owner reviews it (trying the branch on the hub); waiting for the approval.
   - For the owner's trial: watch an `agy` pane in the panel while `agy` runs a long command (a `sleep 30` it is allowed to run): it must stay busy, and it must clear within a few seconds after `/quit`, with no other action on the pane. The kit's watcher clears the mark when `agy` leaves the pane's process tree and the hub trusts the mark, and the real check of 5.6 did not record the pane's command during a tool call.
@@ -338,6 +339,7 @@
   - Asked again at 0f17d6a, after the fixes of the owner's second review: the owner reviews it on the hub; waiting for the approval.
   - The owner's third review asked for a change of scope: the mascots can be turned off on a device, and the Stream Deck's key becomes «Agente esperando» with the waiting agent's mascot and a default mascot (group 21).
   - Asked again at 92131a2, after the third review's scope change: the owner reviews it on the hub; waiting for the approval.
+  - Asked again at 54a39c6, after the fourth review's scope change (variant C): the owner reviews it on the hub; waiting for the approval.
 
 ## 32. features-check before the archive
 <!-- ka-step: 10 -->
