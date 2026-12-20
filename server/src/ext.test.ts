@@ -47,20 +47,32 @@ test('the prompt reaches claude as one argument, as is', async () => {
 });
 
 test('a task runs the machine command when it is claude, and plain claude otherwise', () => {
-  assert.equal(taskCommand('claude', false, 'hola'), "claude --permission-mode auto 'hola'");
-  assert.equal(taskCommand('claude --model opus', true, 'hola'), "claude --model opus --dangerously-skip-permissions 'hola'");
-  assert.equal(taskCommand('', false, 'hola'), "claude --permission-mode auto 'hola'");
-  assert.equal(taskCommand('nvim', false, 'hola'), "claude --permission-mode auto 'hola'");
+  assert.equal(taskCommand({ command: 'claude', skipPermissions: false, prompt: 'hola' }), "claude --permission-mode auto 'hola'");
+  assert.equal(taskCommand({ command: 'claude --model opus', skipPermissions: true, prompt: 'hola' }), "claude --model opus --dangerously-skip-permissions 'hola'");
+  assert.equal(taskCommand({ command: '', skipPermissions: false, prompt: 'hola' }), "claude --permission-mode auto 'hola'");
+  assert.equal(taskCommand({ command: 'nvim', skipPermissions: false, prompt: 'hola' }), "claude --permission-mode auto 'hola'");
+});
+
+test('a task starts the agent asked for, with its own command unless the machine command starts it', () => {
+  assert.equal(taskCommand({ command: 'claude --model opus', agent: 'agy', skipPermissions: false, prompt: 'hola' }), "agy --mode auto -i 'hola'");
+  assert.equal(taskCommand({ command: 'agy', agent: 'claude', skipPermissions: false, prompt: 'hola' }), "claude --permission-mode auto 'hola'");
+  assert.equal(taskCommand({ command: 'agy --model fast', skipPermissions: true, prompt: 'hola' }), "agy --model fast --dangerously-skip-permissions -i 'hola'");
+  assert.equal(taskCommand({ command: 'nvim', agent: 'agy', skipPermissions: false, prompt: '' }), 'agy --mode auto');
+});
+
+test('a task of agy in a worktree never types --worktree: the hub prepares it', () => {
+  assert.equal(taskCommand({ command: 'agy', skipPermissions: false, prompt: 'hola', worktree: '142-login' }), "agy --mode auto -i 'hola'");
+  assert.equal(taskCommand({ command: 'agy', skipPermissions: false, prompt: 'hola', worktree: '142-login', cd: '/r/w' }), "cd '/r/w' && agy --mode auto -i 'hola'");
 });
 
 test('a task in a worktree starts claude with --worktree, with or without a prompt', () => {
-  assert.equal(taskCommand('claude', false, 'hola', '142-login'), "claude --permission-mode auto --worktree '142-login' 'hola'");
-  assert.equal(taskCommand('claude', true, '', 'feat/x'), "claude --dangerously-skip-permissions --worktree 'feat/x'");
+  assert.equal(taskCommand({ command: 'claude', skipPermissions: false, prompt: 'hola', worktree: '142-login' }), "claude --permission-mode auto --worktree '142-login' 'hola'");
+  assert.equal(taskCommand({ command: 'claude', skipPermissions: true, prompt: '', worktree: 'feat/x' }), "claude --dangerously-skip-permissions --worktree 'feat/x'");
 });
 
 test('a task in a worktree the hub made goes into it first, without --worktree', () => {
-  assert.equal(taskCommand('claude', false, 'hola', undefined, "/r/it's/.claude/worktrees/feat-x"), "cd '/r/it'\\''s/.claude/worktrees/feat-x' && claude --permission-mode auto 'hola'");
-  assert.equal(taskCommand('claude', true, '', undefined, '/r/w'), "cd '/r/w' && claude --dangerously-skip-permissions");
+  assert.equal(taskCommand({ command: 'claude', skipPermissions: false, prompt: 'hola', cd: "/r/it's/.claude/worktrees/feat-x" }), "cd '/r/it'\\''s/.claude/worktrees/feat-x' && claude --permission-mode auto 'hola'");
+  assert.equal(taskCommand({ command: 'claude', skipPermissions: true, prompt: '', cd: '/r/w' }), "cd '/r/w' && claude --dangerously-skip-permissions");
 });
 
 test('a work item worktree: bugfix/ with a bug, fix or issue label, feature/ otherwise, then its number and title', () => {

@@ -1,4 +1,4 @@
-import { agentByCommand, defaultAgent } from '../../shared/agents.js';
+import { type AgentId, launchAgent } from '../../shared/agents.js';
 import type { BranchList, ExtHostTargets, ExtLaunchRequest, ExtLaunchResult, WorkItemKind } from '../../shared/types.js';
 import { branchNameProblem, worktreeNameProblem } from '../../shared/worktree.js';
 import { folderPath, folderWindow, listProjects, openSpace, type MachineFolders } from './actions.js';
@@ -78,15 +78,28 @@ export function withInstructions(prompt: string, item: TaskItem | undefined, kit
   return [renameInstruction(item), kitAtLeast(kit, TASK_DONE_KIT) ? doneInstruction() : '', prompt].filter(Boolean).join('\n\n');
 }
 
+/** What `taskCommand` needs to type a task's launch. */
+export interface TaskCommandOptions {
+  /** The machine's command (its «Comando al abrir»). */
+  command: string;
+  /** The agent to start: the machine's when missing. */
+  agent?: AgentId;
+  skipPermissions: boolean;
+  prompt: string;
+  /** A worktree the agent makes for itself, by name. */
+  worktree?: string;
+  /** A folder the hub prepared, where the agent starts. */
+  cd?: string;
+}
+
 /**
- * What is typed to launch a task: the machine's command when it starts an agent (any other,
- * or none, gives way to the default agent's own command), as that agent launches with the
- * permission mode chosen, the worktree it makes, the prompt and the folder the hub prepared.
+ * What is typed to launch a task: the agent asked for, else the machine's, else Claude Code, launched
+ * with the permission mode chosen, the worktree it makes, the prompt and the folder the hub prepared.
+ * The machine's command is typed when it starts that agent, else the agent's own command.
  */
-export function taskCommand(command: string, skipPermissions: boolean, prompt: string, worktree?: string, cd?: string): string {
-  const started = agentByCommand(command);
-  const agent = started ?? defaultAgent;
-  return agent.launch({ command: started ? command : agent.defaultCommand, skipPermissions, prompt, worktree, cd });
+export function taskCommand(o: TaskCommandOptions): string {
+  const { provider, command } = launchAgent(o.command, o.agent);
+  return provider.launch({ command, skipPermissions: o.skipPermissions, prompt: o.prompt, worktree: o.worktree, cd: o.cd });
 }
 
 /** Where tasks can go on a machine: its open spaces, and its folders if it answers in time. */
@@ -237,7 +250,7 @@ export async function launchTask(
   // The item was read while the worktree was prepared: waiting for it only now keeps the launch as long as the slower of the two.
   const item = opts.item ? await opts.item : null;
   // Typed into the window's shell, as «Nuevo espacio» does: quitting claude leaves you there.
-  await run(['send-keys', '-t', pane, '-l', taskCommand(machine.command, req.skipPermissions === true, withInstructions(prompt, item ?? undefined, host.snapshot.kit), worktree || undefined, cd)]);
+  await run(['send-keys', '-t', pane, '-l', taskCommand({ command: machine.command, skipPermissions: req.skipPermissions === true, prompt: withInstructions(prompt, item ?? undefined, host.snapshot.kit), worktree: worktree || undefined, cd })]);
   await run(['send-keys', '-t', pane, 'Enter']);
   const [window, windowName] = (await host.exec.runFormat(['display-message', '-p', '-t', pane, '#{window_id}\t#{window_name}'])).trim().split('\t');
   const result: ExtLaunchResult = { host: host.id, hostName: host.name, session, space, window: window ?? '', windowName: windowName ?? name, pane, createdSpace };

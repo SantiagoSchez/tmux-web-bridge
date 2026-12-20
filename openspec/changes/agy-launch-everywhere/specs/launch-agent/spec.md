@@ -1,0 +1,153 @@
+# Spec Delta
+
+## Purpose
+
+Which coding agent each launch starts: the agent selector of the panel's and the extension's launch dialogs, the agent it proposes, the machine's default agent taken from its «Comando al abrir», and the agent kept by stored tasks, automations and scheduled messages.
+
+## ADDED Requirements
+
+### Requirement: Each launch dialog offers the agent to start
+
+The launch dialogs SHALL offer the agent to start, Claude Code or Antigravity, beside the permissions choice: «Nuevo espacio», «Nueva ventana», the repo step, «Nuevo worktree», «Otra carpeta», «Nueva carpeta», the task form, the automation form, the scheduled message form and the extension's dialog. The launch SHALL start the agent chosen.
+
+#### Scenario: A space with Antigravity
+
+- **GIVEN** «Nuevo espacio» open on `dev-box`, whose «Comando al abrir» is `claude`
+- **WHEN** the owner chooses Antigravity and opens folder «shop» without skipping permissions
+- **THEN** the hub types `agy --mode auto` into the new space
+
+#### Scenario: A space with Antigravity skipping permissions
+
+- **GIVEN** «Nuevo espacio» open on `dev-box`
+- **WHEN** the owner chooses Antigravity, ticks «Saltarse los permisos» and opens folder «shop»
+- **THEN** the hub types `agy --dangerously-skip-permissions` into the new space
+
+#### Scenario: A task with Antigravity
+
+- **GIVEN** the task form for folder «api» of `dev-box`
+- **WHEN** the owner chooses Antigravity and launches the prompt «arregla el login» without a worktree
+- **THEN** the hub types `agy --mode auto -i` followed by the prompt as one quoted word in a new window of the space of «api»
+
+### Requirement: Each agent of the selector shows its mascot
+
+Each option of the agent selector SHALL show its agent's mascot, the same the panel draws for that agent, beside its name. With «Mascotas de los agentes» off on the device, the options SHALL show only the names. The extension's dialog SHALL show only the names.
+
+#### Scenario: Mascots on
+
+- **GIVEN** «Mascotas de los agentes» on
+- **WHEN** the owner opens «Nuevo espacio»
+- **THEN** the selector shows Clawd beside «Claude Code» and Antigravity's mascot beside «Antigravity»
+
+#### Scenario: Mascots off
+
+- **GIVEN** «Mascotas de los agentes» off on this device
+- **WHEN** the owner opens «Nuevo espacio»
+- **THEN** the selector shows «Claude Code» and «Antigravity» without mascots
+
+### Requirement: The selector proposes the folder's last agent, else the machine's
+
+The selector SHALL propose the agent last launched from this device in the dialog's folder on that machine; for a dialog whose folder is not chosen yet, the agent last launched from this device on that machine; with neither, the machine's default agent. Choosing a folder in a form SHALL move the selector to that folder's agent until the owner picks one by hand. The memory SHALL belong to the device (the extension keeps its own).
+
+#### Scenario: The folder's last agent
+
+- **GIVEN** the owner launched Antigravity in `~/src/api` of `dev-box` from this phone
+- **WHEN** the owner opens the repo step of «Nuevo espacio» on `~/src/api` from this phone
+- **THEN** the selector proposes Antigravity
+
+#### Scenario: Another device
+
+- **GIVEN** the owner launched Antigravity in `~/src/api` of `dev-box` from this phone, and never launched there from the computer
+- **WHEN** the owner opens the repo step on `~/src/api` from the computer
+- **THEN** the selector proposes the machine's default agent
+
+#### Scenario: A folder chosen in the task form
+
+- **GIVEN** the task form with Claude Code proposed, and the owner launched Antigravity in folder «api» from this device before
+- **WHEN** the owner picks folder «api» in the form, without having touched the selector
+- **THEN** the selector moves to Antigravity
+
+### Requirement: A machine's default agent comes from its «Comando al abrir»
+
+A machine's default agent SHALL be the agent its «Comando al abrir» starts (`claude` or `agy`, by name or by path, with or without options), and Claude Code when the command starts none. A launch without an agent SHALL start the machine's default agent. A launch whose agent is the one the machine's command starts SHALL type that command with its options; a launch of another agent SHALL type that agent's default command.
+
+#### Scenario: A machine whose command is agy
+
+- **GIVEN** `dev-box`, whose «Comando al abrir» is `agy`
+- **WHEN** a task is launched there without choosing an agent, such as from an extension not yet updated
+- **THEN** it starts `agy` with its permission mode and prompt, not `claude`
+
+#### Scenario: The machine's own command keeps its options
+
+- **GIVEN** `dev-box`, whose «Comando al abrir» is `claude --model opus`
+- **WHEN** anything is launched there with Claude Code
+- **THEN** the hub types exactly what it typed before this change
+
+#### Scenario: Another agent than the machine's
+
+- **GIVEN** `dev-box`, whose «Comando al abrir» is `claude --model opus`
+- **WHEN** a task is launched there with Antigravity
+- **THEN** the hub types `agy --mode auto -i` and the prompt, without `--model opus`
+
+#### Scenario: A command that starts no agent
+
+- **GIVEN** `dev-box`, whose «Comando al abrir» is `nvim`
+- **WHEN** a task is launched there without choosing an agent
+- **THEN** it starts Claude Code
+
+### Requirement: A session dialog on a machine without an agent command shows no selector
+
+«Nuevo espacio», «Nueva ventana», the repo step, «Otra carpeta», «Nueva carpeta» and «Temporal» on a machine whose «Comando al abrir» starts no agent (another program, or empty for only the shell) SHALL show no agent selector and SHALL type that command as before this change. «Nuevo worktree» and the task, automation and scheduled message forms SHALL always offer the selector.
+
+#### Scenario: A machine that opens nvim
+
+- **GIVEN** `dev-box`, whose «Comando al abrir» is `nvim`
+- **WHEN** the owner opens «Nuevo espacio» and opens folder «shop»
+- **THEN** the dialog shows no agent selector and the hub types `nvim`
+
+### Requirement: An unknown agent is refused
+
+A launch, a task, an automation or a scheduled message that names an agent the hub does not know SHALL be refused with a message that says so, and nothing SHALL be launched or saved.
+
+#### Scenario: A typo in the agent
+
+- **GIVEN** a request to add a task with agent `gemini`
+- **WHEN** the hub receives it
+- **THEN** it answers 400 with a message that the agent is not known, and the board is unchanged
+
+### Requirement: Stored launches keep their agent
+
+A task of the «Tareas» board, an automation and a scheduled message SHALL keep the agent they were saved with and launch it every time. One saved without an agent, before this change, SHALL launch Claude Code. The automation and scheduled message lists SHALL show each entry's agent.
+
+#### Scenario: An automation with Antigravity
+
+- **GIVEN** an automation saved with Antigravity
+- **WHEN** its time arrives, or the owner runs it by hand
+- **THEN** it launches `agy`
+
+#### Scenario: An automation saved before this change
+
+- **GIVEN** an automation saved before this change, on a machine whose «Comando al abrir» is now `agy`
+- **WHEN** it runs
+- **THEN** it launches Claude Code, as it did before
+
+#### Scenario: Editing keeps the agent
+
+- **GIVEN** a scheduled message saved with Antigravity
+- **WHEN** the owner opens it to edit
+- **THEN** the form shows Antigravity chosen
+
+### Requirement: The launch texts do not assume Claude
+
+The texts of the launch dialogs and settings that speak of the launched agent SHALL say «el agente» or name the agent chosen, not «Claude»: the title of the repo step, the permissions tooltip, «Temporal» and the empty window or space, «Recargar ventana», and the help of Ajustes › Carpetas, Automatizaciones, Trello, GitHub and Extensión. Texts about what only Claude Code has (its accounts, its limits, its settings) SHALL keep naming it.
+
+#### Scenario: The repo step
+
+- **GIVEN** «Nuevo espacio» on a machine with folder «shop», a git repository
+- **WHEN** the owner chooses «shop»
+- **THEN** the step asks where the agent starts, not where Claude starts
+
+#### Scenario: The reload entry
+
+- **GIVEN** a window open in the panel
+- **WHEN** the owner opens its menu
+- **THEN** the reload entry speaks of the shell's configuration and the agent, not of Claude

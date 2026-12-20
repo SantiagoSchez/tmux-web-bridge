@@ -111,12 +111,22 @@ function imageRefs(line: string): ImageRef[] {
   return [...line.matchAll(SENT)].map((m) => ({ start: m.index, end: m.index + m[0].length, query: { count: Number(m[1]), size: m[2] } }));
 }
 
+/** A typed command that starts agy: its program is `agy`, by name or by path. */
+const AGY_COMMAND = /^(\S*\/)?agy(\s|$)/;
+
 /**
- * The line typed into a shell to start it. Launching agy from the panel, a task or an automation
- * is not offered yet (`starts` never says so), so it only types the command in its folder.
+ * The line typed into a shell to start it: the permission mode chosen in the panel (`--mode auto`, or
+ * skipping the permissions) and the prompt, if any, as `-i`'s argument. It has no `--worktree`: the
+ * hub prepares a worktree and `cd` starts it there.
  */
 function launch(o: LaunchOptions): string {
-  return [o.cd ? `cd ${shellWord(o.cd)} &&` : '', o.command].filter(Boolean).join(' ');
+  return [
+    o.cd ? `cd ${shellWord(o.cd)} &&` : '',
+    `${o.command} ${o.skipPermissions ? '--dangerously-skip-permissions' : '--mode auto'}`,
+    o.prompt ? `-i ${shellWord(o.prompt)}` : '',
+  ]
+    .filter(Boolean)
+    .join(' ');
 }
 
 /** Antigravity as the panel's agents describe it. */
@@ -126,7 +136,7 @@ export const agy: AgentProvider = {
   shortName: 'Antigravity',
   runs: (command) => command === 'agy',
   processName: 'agy',
-  starts: () => false,
+  starts: (command) => AGY_COMMAND.test(command),
   defaultCommand: 'agy',
   launch,
   resume: ({ path, session }) => `cd ${shellPath(path)} && agy ${session ? `--conversation ${session}` : '-c'}`,
@@ -139,4 +149,5 @@ export const agy: AgentProvider = {
   attach: true,
   imageRefs,
   messages: true,
+  worktrees: false,
 };

@@ -1,4 +1,4 @@
-import { agentByCommand } from '../../shared/agents.js';
+import { type AgentId, launchAgent, machineAgent } from '../../shared/agents.js';
 import { baseName, childPath, DEFAULT_COMMAND, folderNameProblem, folderPathOk, MAX_FOLDERS, sameFolder } from '../../shared/folders.js';
 import { bySpaceOrder, reindexed } from '../../shared/list-order.js';
 import type { ActionOp, AddedFolderTarget, ProjectList, SavedFolder, WorktreeList } from '../../shared/types.js';
@@ -75,10 +75,13 @@ export async function listProjects(host: HostMonitor, saved: SavedFolder[]): Pro
 
 /**
  * The command of a space opened from a folder, with the permission mode chosen in the panel, as the
- * agent it starts launches (shared/agents.ts). A command that starts no agent is typed as is.
+ * agent launches (shared/agents.ts): the one asked for, else the one the command starts. A command
+ * that starts no agent, with none asked for, is typed as is.
  */
-export function projectCommand(command: string, skipPermissions: boolean): string {
-  return agentByCommand(command)?.launch({ command, skipPermissions }) ?? command;
+export function projectCommand(command: string, skipPermissions: boolean, agent?: AgentId): string {
+  if (!agent && !machineAgent(command)) return command;
+  const launch = launchAgent(command, agent);
+  return launch.provider.launch({ command: launch.command, skipPermissions });
 }
 
 /** The folders a host offers in «Nuevo espacio» and what is typed into a space opened there. */

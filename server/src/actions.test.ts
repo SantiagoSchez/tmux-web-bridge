@@ -49,6 +49,19 @@ test('a claude projects command gets the permission mode chosen', () => {
 test('any other projects command is typed as is', () => {
   assert.equal(projectCommand('nvim .', true), 'nvim .');
   assert.equal(projectCommand('claudette', false), 'claudette');
+  assert.equal(projectCommand('agyfetch', false), 'agyfetch');
+});
+
+test('an agy projects command gets the permission mode chosen', () => {
+  assert.equal(projectCommand('agy', false), 'agy --mode auto');
+  assert.equal(projectCommand('/usr/local/bin/agy --model fast', false), '/usr/local/bin/agy --model fast --mode auto');
+});
+
+test('a projects command launches the agent asked for, even on a machine that opens another program', () => {
+  assert.equal(projectCommand('nvim .', true, 'agy'), 'agy --dangerously-skip-permissions');
+  assert.equal(projectCommand('claude --model opus', false, 'agy'), 'agy --mode auto');
+  assert.equal(projectCommand('agy --model fast', true, 'claude'), 'claude --dangerously-skip-permissions');
+  assert.equal(projectCommand('claude --model opus', true, 'claude'), 'claude --model opus --dangerously-skip-permissions');
 });
 
 test(
