@@ -92,18 +92,18 @@
 ## 10. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
 
-- [ ] 10.1 Run `pnpm --filter server test` and `pnpm --filter server typecheck`, and verify both pass
-- [ ] 10.2 Run `pnpm --filter web typecheck`, and verify it passes
-- [ ] 10.3 Run `pnpm --filter browser-extension test` and `pnpm --filter browser-extension typecheck`, and verify both pass
-- [ ] 10.4 Run `scripts/test-kit-update.sh && scripts/test-window-title.sh && scripts/test-spaces.sh && scripts/test-statusline.sh && scripts/test-native-host.sh && scripts/test-agent.sh`, and verify it passes
-- [ ] 10.5 Run `ka pr-check --before-review`, and fix every failure it reports
+- [x] 10.1 Run `pnpm --filter server test` and `pnpm --filter server typecheck`, and verify both pass
+- [x] 10.2 Run `pnpm --filter web typecheck`, and verify it passes
+- [x] 10.3 Run `pnpm --filter browser-extension test` and `pnpm --filter browser-extension typecheck`, and verify both pass
+- [x] 10.4 Run `scripts/test-kit-update.sh && scripts/test-window-title.sh && scripts/test-spaces.sh && scripts/test-statusline.sh && scripts/test-native-host.sh && scripts/test-agent.sh`, and verify it passes
+- [x] 10.5 Run `ka pr-check --before-review`, and fix every failure it reports
 
 ## 11. Update the documentation and the changelog
 <!-- ka-step: 5 -->
 
-- [ ] 11.1 Run `/ka:update-docs`: the server standards say a launch's agent is resolved by `launchAgent` and that a stored launch keeps its agent (a missing one is Claude Code's); the web standards name `AgentPicker` and the `launchAgents` memory as the pattern for a launch dialog; the browser-extension standards say the extension learns what the hub launches from `ExtHostTargets.agent`; verify `ka docs-check` passes
-- [ ] 11.2 Add a changelog entry with `/ka:changelog` (es-ES): Antigravity can be launched from every launch dialog, the task board, the extension, the automations and the scheduled messages, with its prompt, its permission mode and its worktree, and each machine's «Comando al abrir» decides its default agent
-- [ ] 11.3 Commit the group with `/ka:commit`
+- [x] 11.1 Run `/ka:update-docs`: the server standards say a launch's agent is resolved by `launchAgent` and that a stored launch keeps its agent (a missing one is Claude Code's); the web standards name `AgentPicker` and the `launchAgents` memory as the pattern for a launch dialog; the browser-extension standards say the extension learns what the hub launches from `ExtHostTargets.agent`; verify `ka docs-check` passes
+- [x] 11.2 Add a changelog entry with `/ka:changelog` (es-ES): Antigravity can be launched from every launch dialog, the task board, the extension, the automations and the scheduled messages, with its prompt, its permission mode and its worktree, and each machine's «Comando al abrir» decides its default agent
+- [x] 11.3 Commit the group with `/ka:commit`
 
 ## 12. Review loop
 <!-- ka-step: 6 -->
