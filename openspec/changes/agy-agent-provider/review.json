@@ -92,6 +92,22 @@
         "question": 0,
         "nitpick": 1
       }
+    },
+    {
+      "n": 6,
+      "budgetRound": null,
+      "mode": "incremental",
+      "sha": "ae268d394369dc38f1c6803f4696feda287f0e7e",
+      "counted": false,
+      "source": "human",
+      "at": "2026-12-20T10:49:24.735Z",
+      "counts": {
+        "critical": 0,
+        "required": 0,
+        "suggestion": 1,
+        "question": 0,
+        "nitpick": 2
+      }
     }
   ],
   "findings": [
@@ -336,22 +352,68 @@
       "followUp": null
     },
     {
+      "line": 1329,
+      "category": "artifacts",
+      "reasoning": null,
+      "triage": null,
       "id": "R5-01",
       "severity": "NITPICK",
       "path": "web/src/styles.css",
       "symbol": ".win-num",
-      "line": 1321,
       "title": "The comment says isolation keeps the badge under the sticky headers, but the side tree has none",
-      "reasoning": null,
       "origin": "introduced",
-      "category": "artifacts",
       "round": 5,
       "sha": "2e2ac63ecfd027d39f3f24829c102286d8ccdd7e",
+      "state": "dropped",
+      "fixedIn": null,
+      "reopened": 0,
+      "reason": null,
+      "route": null,
+      "followUp": null
+    },
+    {
+      "line": 6421,
+      "category": "ux",
+      "reasoning": "The square viewBox adds 1.5 empty rows above and below the drawing, and with vertical-align: top that box sets the card-icon's line height, so every pending card in the compact list grows about 6 px past its 40 px min-height (measured with both stylesheets), losing the density the compact view is for.",
+      "triage": {
+        "holds": true,
+        "harm": "cost",
+        "scope": "diff",
+        "fix": "local",
+        "reason": "The viewBox is now a 17-by-17 square around a drawing 14 rows tall, and `.card-icon .mascot` is 1.9em high, which comes to 32.3px at the compact 17px font. With 6px of padding top and bottom and the borders, each compact pending card is about 46px, over its 40px min-height; nothing breaks, but every pending card in the compact list keeps losing the density the view exists for, and a smaller height or a negative margin on that rule in styles.css would fix it."
+      },
+      "id": "R6-01",
+      "severity": "SUGGESTION",
+      "path": "web/src/styles.css",
+      "symbol": ".card-icon .mascot",
+      "title": "The square mascot box makes the pending cards taller (compact 40.3 to 46.3 px, normal 65.2 to 67.8 px) though the drawing keeps its size",
+      "origin": "introduced",
+      "round": 6,
+      "sha": "ae268d394369dc38f1c6803f4696feda287f0e7e",
       "state": "open",
       "fixedIn": null,
       "reopened": 0,
       "reason": null,
+      "route": "fix",
+      "followUp": null
+    },
+    {
+      "line": 1351,
+      "category": "artifacts",
+      "reasoning": null,
       "triage": null,
+      "id": "R6-02",
+      "severity": "NITPICK",
+      "path": "web/src/styles.css",
+      "symbol": ".win-icon",
+      "title": "The comments of .win-num and .win-icon keep the badge's old positions (17/22 px, 7 + 22px); with the 7 px inset it ends near 22/27 px and the mascot starts at 30 px",
+      "origin": "introduced",
+      "round": 6,
+      "sha": "ae268d394369dc38f1c6803f4696feda287f0e7e",
+      "state": "dropped",
+      "fixedIn": null,
+      "reopened": 0,
+      "reason": null,
       "route": null,
       "followUp": null
     }

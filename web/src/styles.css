@@ -1321,12 +1321,13 @@ body.list-dragging * {
 }
 /* The window's number (or the one-window space's), a small square inside the button's top-left corner, out of
    the row's line over its padding, so the mascot has the room a column of numbers took. It is inset from the
-   corner (--num-inset) and rounded to the corner's own curve less that inset (the item's corner, --radius,
-   inside its 1px border), so the two curves are concentric, and it stands right of the current window's bar
-   (3px at the edge). The square grows with its digits: at 9px, two stop at 17px and three at 22px, where the
-   mascot's column (and so the «!» rising at its left edge) starts. It is drawn above the row's other layers, a
-   throwaway window's dashed outline among them; `isolation` on .win keeps that z-index inside the button,
-   under the sticky headers. */
+   corner (--num-inset: 7px, 5px in the compact tree) and rounded to the corner's own curve less that inset (the
+   item's corner, --radius, inside its 1px border), so the two curves are concentric, and it stands right of the
+   current window's bar (3px at the edge). The square grows with its digits: at 9px it is 14px wide with one
+   digit, 15 with two and 20 with three, so it ends 21 to 22px from the button's edge (27px with three digits),
+   short of the mascot's column, which starts at 30px, so the «!» rising at its left edge stays clear. It is
+   drawn above the row's other layers, a throwaway window's dashed outline among them; `isolation` on .win makes
+   the button a stacking context, so the badge's z-index stays inside it and never rises over what lies outside. */
 .win-num {
   --num-inset: 7px;
   position: absolute;
@@ -1348,7 +1349,7 @@ body.list-dragging * {
 .win.current .win-num {
   background: var(--surface1);
 }
-/* The mascot's square starts at 30px from the row's edge, past a three-digit number's square (7 + 22px), which would cover the «!» at the mascot's left. */
+/* The mascot's square starts at 30px from the button's edge (12px of padding and 18px of margin), past the square of a three-digit number (7 + 20px), which would cover the «!» at the mascot's left. */
 .win-icon {
   width: 2em;
   margin-left: 18px;
@@ -1534,7 +1535,8 @@ body.list-dragging * {
   width: 1.6em;
 }
 .tree.compact .win-icon .mascot {
-  height: 1.6em;
+  --side: 1.6em;
+  --line: 1.6em;
 }
 .tree.compact .win-num {
   --num-inset: 5px;
@@ -6381,15 +6383,23 @@ button.pads-origin:hover {
 
 /*
  * An agent's mascot, where the state's emoji was (Mascot.tsx): a square box whose side follows the text it sits
- * in, the drawing centred in it. Its four frames are shown in turn, one second all round, by this rule alone;
- * with reduced motion, only the first, still. Its mark takes the state's colour (--state-color, set by its own
- * .mascot-<state> class as by .state-<state>), the body the agent's.
+ * in (--side), the drawing centred in it. The 14-row drawing leaves 1.5 of the box's 17 rows empty above and
+ * below it, so a line, a card or a header that sizes to its icon would grow with the box: the box counts for
+ * --line in the layout (1.5em, the height of the box the mascot had before), a negative block margin taking
+ * the rest of the side away equally above and below, so the drawing stays centred on the old box. Where a
+ * place sets its own --side, it sets the --line its old box had, or the same as the side to leave it alone.
+ * Its four frames are shown in turn, one second all round, by this rule alone; with reduced motion, only the
+ * first, still. Its mark takes the state's colour (--state-color, set by its own .mascot-<state> class as by
+ * .state-<state>), the body the agent's.
  */
 .mascot {
+  --side: 1.7em;
+  --line: 1.5em;
   display: inline-block;
   flex: none;
-  height: 1.7em;
+  height: var(--side);
   aspect-ratio: 1;
+  margin-block: calc((var(--line) - var(--side)) / 2);
   vertical-align: -0.4em;
   overflow: visible;
 }
@@ -6417,17 +6427,23 @@ button.pads-origin:hover {
     animation-delay: calc(var(--i) * 0.25s - 1s);
   }
 }
+/* The card's height follows this icon (a compact card's 40px minimum), as it did with the 1.55em box. */
 .card-icon .mascot {
-  height: 1.9em;
+  --side: 1.9em;
+  --line: 1.55em;
   vertical-align: top;
 }
 .win-icon .mascot {
-  height: 2em;
+  --side: 2em;
+  --line: 2em;
   vertical-align: middle;
 }
 .rail-item .mascot {
-  height: 1.5em;
+  --side: 1.5em;
 }
 .menu-icon .mascot {
-  height: 1.6em;
+  --side: 1.6em;
+  --line: 1.3em;
+  /* .menu-icon svg sets a margin of its own, which would leave the box's height in the line. */
+  margin-block: calc((var(--line) - var(--side)) / 2);
 }

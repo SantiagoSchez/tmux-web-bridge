@@ -6,7 +6,7 @@ How the panel tells the agents of its panes apart at a glance: the state of an a
 
 ### Requirement: The panel draws an agent's state as its mascot
 
-Wherever the panel shows the state icon of a pane, a window or a space as an element of its own, it SHALL draw the states question, attention, done, busy and idle as the mascot of the pane's agent in that state's pose: Clawd for Claude Code, and for Antigravity a mascot drawn from the arch logo `agy` shows when it starts. The ssh state SHALL keep its emoji 📡, and a pane in no state SHALL show no icon, as before.
+Wherever the panel shows the state icon of a pane, a window or a space as an element of its own, it SHALL draw the states question, attention, done, busy and idle as the mascot of the pane's agent in that state's pose: Clawd for Claude Code, and for Antigravity a mascot drawn from the arch logo `agy` shows when it starts. The ssh state SHALL keep its emoji 📡, and a pane in no state SHALL show no icon. The mascot SHALL take no more height than the emoji it replaced.
 
 #### Scenario: A Claude Code pane at work
 
@@ -25,6 +25,12 @@ Wherever the panel shows the state icon of a pane, a window or a space as an ele
 - **GIVEN** pane `%5` of `dev-box` runs an ssh session the kit marks as ssh
 - **WHEN** the panel lists its window
 - **THEN** the window's icon is 📡, as before
+
+#### Scenario: A compact pending card
+
+- **GIVEN** the owner uses the compact view and pane `%4` of `dev-box`, running `agy`, is in state done
+- **WHEN** «Pendientes» lists its card
+- **THEN** the card keeps the height it had with the ✅ emoji
 
 ### Requirement: A window and a space show the mascot of their most urgent pane
 
