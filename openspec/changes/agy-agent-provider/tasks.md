@@ -32,12 +32,12 @@
 - [x] 3.2 Write failing tests: `agents.test.ts` gives Antigravity for the process `agy` and for `@agent agy`, and none for a shell; `server/src/agent-agy.test.ts` finds the box between the last two rules, reads an SGR 90 hint as empty and typed text as not empty, sees `📎 … media attached` above the top rule as an attachment and `📎 N image(s)` in the history as none, and gives the menu's options without `Write-in...`; `dictation.test.ts` and `paste.test.ts` refuse to empty an `agy` box with a pending attachment; verify they fail
 - [x] 3.3 Create `shared/agent-agy.ts` (`id: 'agy'`, `name: 'Antigravity'`, `processName`, `launch`, `resume`, `findInputBox`, `boxIsEmpty`, `boxHoldsAttachment`, `clearKeys`, `parseChoices` over `shared/choices.ts`, `attach`, `messages`), add `'agy'` to `AgentId` and the registry; verify 3.2 passes and Claude Code's tests pass unchanged
 - [x] 3.4 Replace `images: boolean` with `imageRefs(line)` in `AgentProvider`: Claude Code's returns `[Image #N]` with `{ n }`, Antigravity's `📎 N image(s) (T)` with `{ count, size }`; move the `IMAGE` expression of `shared/refs.ts` into Claude Code's provider; tests in `agent-claude.test.ts`, `agent-agy.test.ts` and `refs.test.ts` with a Claude Code line holding the `agy` text (not a link); verify they pass
-- [ ] 3.5 Commit the group with `/ka:commit` once `pnpm --filter server test`, `pnpm --filter server typecheck` and `pnpm --filter web typecheck` pass; the commit carries the change's OpenSpec artifacts
+- [x] 3.5 Commit the group with `/ka:commit` once `pnpm --filter server test`, `pnpm --filter server typecheck` and `pnpm --filter web typecheck` pass; the commit carries the change's OpenSpec artifacts
 
 ## 4. The images route
 <!-- Group 4: design D5 (route) -->
 
-- [ ] 4.1 Delegate this group to `ka-developer`: layers server and web, tasks 4.2 to 4.4, `design.md` and the spec delta of `terminal-links`
+- [x] 4.1 Delegate this group to `ka-developer`: layers server and web, tasks 4.2 to 4.4, `design.md` and the spec delta of `terminal-links`
 - [ ] 4.2 Write failing tests in `server/src/agent-images.test.ts`: Claude Code's finder answers what `claude-image.test.ts` pinned, now as `{ paths: [...] }`; Antigravity's picker, from a fixture transcript, returns the one image of `1 image(s) (75 B)`, both images of a two-image message, the later of two equal messages, nothing for no match, and never a path outside `.user_uploaded/`; a conversation id that is not a UUID is refused before any script; verify they fail
 - [ ] 4.3 Rename `GET /api/claude-image` to `GET /api/agent-images` in `server/src/index.ts`, `ClaudeImageResult` to `AgentImagesResult` (`{ paths: string[] } | { error }`) in `shared/types.ts`, move `server/src/claude-image.ts` into `server/src/agent-images.ts` with Antigravity's finder, and answer for the pane's `markedAgentOf` provider with its `agentSession`; verify 4.2 passes and `rg "claude-image|ClaudeImage" server/src shared web/src` comes back empty
 - [ ] 4.4 Make `TerminalView.tsx` link the ranges of the pane's provider's `imageRefs`, open every path of the answer in the file viewer, preview the first on hover, and show the error toast when none is found; verify `pnpm --filter web typecheck` passes
@@ -77,10 +77,10 @@
 <!-- Group 8: design D8 -->
 
 - [x] 8.1 Delegate this group to `ka-developer`: layers server (`shared/**`) and stream-deck-plugin, tasks 8.2 to 8.4, `design.md` and the spec delta of `agent-mascots`
-- [ ] 8.2 Write failing tests in `server/src/mascots.test.ts`: every agent has the five states with four frames each, every rectangle inside the 16-column grid, the five poses of one agent differ in rectangles or mark, and an unknown agent gives Clawd; verify they fail
-- [ ] 8.3 Create `shared/mascots.ts`: Clawd's busy, attention and idle are the rectangles of `stream-deck-plugin/src/svg.ts`'s working, calling and sleeping, moved there; Clawd's question and done are new; Antigravity's five poses are drawn from the arch of `agy`'s launch logo (`scratchpad/agy-probe/splash.ansi`, colours from its 256-colour codes); verify 8.2 passes
-- [ ] 8.4 Make `svg.ts` draw from `shared/mascots.ts`; verify `svg.test.ts` and `keys.test.ts` pass unchanged and the key's SVG for each mood is byte for byte what it was (compare the output of the previous commit)
-- [ ] 8.5 Commit the group with `/ka:commit` once `pnpm --filter server test`, `pnpm --filter stream-deck-plugin test` and `pnpm --filter stream-deck-plugin typecheck` pass
+- [x] 8.2 Write failing tests in `server/src/mascots.test.ts`: every agent has the five states with four frames each, every rectangle inside the 16-column grid, the five poses of one agent differ in rectangles or mark, and an unknown agent gives Clawd; verify they fail
+- [x] 8.3 Create `shared/mascots.ts`: Clawd's busy, attention and idle are the rectangles of `stream-deck-plugin/src/svg.ts`'s working, calling and sleeping, moved there; Clawd's question and done are new; Antigravity's five poses are drawn from the arch of `agy`'s launch logo (`scratchpad/agy-probe/splash.ansi`, colours from its 256-colour codes); verify 8.2 passes
+- [x] 8.4 Make `svg.ts` draw from `shared/mascots.ts`; verify `svg.test.ts` and `keys.test.ts` pass unchanged and the key's SVG for each mood is byte for byte what it was (compare the output of the previous commit)
+- [x] 8.5 Commit the group with `/ka:commit` once `pnpm --filter server test`, `pnpm --filter stream-deck-plugin test` and `pnpm --filter stream-deck-plugin typecheck` pass
 
 ## 9. The mascots in the panel
 <!-- Group 9: design D9, D10 -->

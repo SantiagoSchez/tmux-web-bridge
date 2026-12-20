@@ -1,5 +1,6 @@
 import { baseName, folderNameProblem } from '../../shared/folders.js';
 import { limitLevel } from '../../shared/limits.js';
+import { MASCOT_FRAMES } from '../../shared/mascots.js';
 import { folderHref } from '../../shared/panel-links.js';
 import { HIGH } from '../../shared/machine-stats.js';
 import type { StatusFolder, StatusLimit, StatusLoad, StatusMachine, StatusPane } from '../../shared/types.js';
@@ -105,7 +106,7 @@ export function waitingPanes(status: PluginStatus, s: ClaudeSettings): StatusPan
 
 /** How long each frame of Clawd's animation lasts, and how many frames a mood loops through. */
 export const FRAME_MS = 250;
-export const CLAWD_FRAMES = 4;
+export const CLAWD_FRAMES = MASCOT_FRAMES;
 
 /**
  * Clawd, Claude Code's mascot, after what the key's panes do: calling while some wait for the

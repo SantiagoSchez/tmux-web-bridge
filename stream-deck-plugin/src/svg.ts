@@ -1,3 +1,4 @@
+import { MASCOT_FRAMES, mascotPose, type MascotState, type Rect, type Shape } from '../../shared/mascots.js';
 import { COLORS, type ClawdMood, type KeyLine, type KeyView } from './keys.js';
 
 // A key's view drawn as a 144×144 SVG, the size of a key at its highest resolution. Clawd is
@@ -30,71 +31,25 @@ function badge(count: string, background: string): string {
   return `<g data-badge="${escape(count)}"><circle cx="${cx}" cy="${cy}" r="${BADGE}" fill="${COLORS.ink}" stroke="${background}" stroke-width="2"/><text x="${cx}" y="${cy + Math.round(size * 0.36)}" font-size="${size}" font-weight="700" fill="${background}" text-anchor="middle" font-family="${FONT_FAMILY}">${escape(count)}</text></g>`;
 }
 
-// Clawd as pixel art: an orange block body, two dark eyes, an arm on each side and four legs, on a
-// grid of PX-sized squares. Columns 0 to 16 across the key's middle; row 0 is the body's top,
-// with room above it for a hop or a «z» up to row -6.
+// Clawd as pixel art, drawn from the poses of shared/mascots.ts, the ones the panel draws too: a grid
+// of PX-sized squares, columns 0 to 16 across the key's middle; row 0 is the body's top, with room
+// above it for a hop or a «z» up to row -6.
 
 const PX = 7;
-const CLAWD_BODY = '#d97757';
-const CLAWD_EYES = COLORS.ink;
-/** Grid rectangles: column, row, width, height. */
-type Rect = readonly [number, number, number, number];
-
-interface ClawdPose {
-  body: Rect[];
-  eyes: Rect[];
-  closed: boolean;
-  /** The sleeping «z», in the key's text colour. */
-  z: Rect[];
-}
-
-const LEGS = [3, 5, 10, 12];
-
-function pose(mood: ClawdMood, frame: number): ClawdPose {
-  switch (mood) {
-    case 'working': {
-      // It bobs, and types: one arm up, then the other.
-      const dy = frame % 2;
-      const leftUp = frame === 0 || frame === 3;
-      return {
-        body: [[2, dy, 12, 6], [0, 2 + dy - (leftUp ? 1 : 0), 2, 2], [14, 2 + dy - (leftUp ? 0 : 1), 2, 2], ...LEGS.map((x): Rect => [x, 6 + dy, 1, 2 - dy])],
-        eyes: [[4, 2 + dy, 1, 2], [11, 2 + dy, 1, 2]],
-        closed: false,
-        z: [],
-      };
-    }
-    case 'calling': {
-      // It hops, waving one arm high.
-      const dy = [0, -2, -3, -1][frame] ?? 0;
-      const wave: Rect = frame % 2 === 0 ? [14, dy - 1, 2, 3] : [15, dy - 2, 1, 3];
-      return {
-        body: [[2, dy, 12, 6], [0, 2 + dy, 2, 2], wave, ...LEGS.map((x): Rect => [x, 6 + dy, 1, 2])],
-        eyes: [[4, 1 + dy, 1, 3], [11, 1 + dy, 1, 3]],
-        closed: false,
-        z: [],
-      };
-    }
-    case 'sleeping': {
-      // It breathes with its eyes shut, and a «z» rises.
-      const dy = frame < 2 ? 0 : 1;
-      const zy = [-4, -5, -5, -6][frame] ?? -4;
-      return {
-        body: [[2, dy, 12, 6 - dy], [0, 3, 2, 2], [14, 3, 2, 2], ...LEGS.map((x): Rect => [x, 6, 1, 2])],
-        eyes: [[3, 3, 2, 1], [11, 3, 2, 1]],
-        closed: true,
-        z: [[13, zy, 4, 1], [15, zy + 1, 1, 1], [14, zy + 2, 1, 1], [13, zy + 3, 4, 1]],
-      };
-    }
-  }
-}
+/** The pose of Clawd's moods on the key: it works, calls when a pane waits, or sleeps. */
+const MOOD_STATE = { working: 'busy', calling: 'attention', sleeping: 'idle' } as const satisfies Record<ClawdMood, MascotState>;
 
 /** Clawd's SVG, and where the text under it may start. */
 function clawd(c: NonNullable<KeyView['clawd']>, withText: boolean, zColor: string): { svg: string; bottom: number } {
   const x0 = (SIZE - 16 * PX) / 2;
   const y0 = withText ? 44 : 58;
-  const rects = (rs: Rect[], fill: string) => rs.map(([x, y, w, h]) => `<rect x="${x0 + x * PX}" y="${y0 + y * PX}" width="${w * PX}" height="${h * PX}" fill="${fill}"/>`).join('');
-  const p = pose(c.mood, c.frame);
-  const svg = `<g data-clawd="${c.mood}" shape-rendering="crispEdges">${rects(p.body, CLAWD_BODY)}<g data-part="eyes" data-eyes="${p.closed ? 'closed' : 'open'}">${rects(p.eyes, CLAWD_EYES)}</g>${rects(p.z, zColor)}</g>`;
+  const rect = (r: Rect, fill: string) => `<rect x="${x0 + r.x * PX}" y="${y0 + r.y * PX}" width="${r.w * PX}" height="${r.h * PX}" fill="${fill}"/>`;
+  const pose = mascotPose('claude', MOOD_STATE[c.mood]);
+  const frame = pose.frames[c.frame % MASCOT_FRAMES]!;
+  // A key says question, attention and done by its background colour, so only the sleeping «z» is drawn.
+  const mark = pose.mark === 'z' ? frame.mark.map((r) => rect(r, zColor)).join('') : '';
+  const painted = (shapes: readonly Shape[]) => shapes.map((r) => rect(r, r.fill)).join('');
+  const svg = `<g data-clawd="${c.mood}" shape-rendering="crispEdges">${painted(frame.body)}<g data-part="eyes" data-eyes="${pose.eyes}">${painted(frame.eyes)}</g>${mark}</g>`;
   return { svg, bottom: y0 + 8 * PX + 4 };
 }
 
