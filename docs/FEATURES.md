@@ -2386,7 +2386,7 @@ Cuando no puede leer el servidor central, cada tecla lo dice en lugar de parecer
 ### La tecla de los agentes
 <!-- capability: stream-deck-plugin; requirement: the-agent-key-shows-the-panes-that-wait-for-the-owner -->
 
-La tecla «Agente esperando» enseña la mascota de un agente, dibujada y en las mismas posturas que en el panel (Clawd para Claude Code, la de Antigravity para `agy`), animada mientras la tecla está en pantalla y según lo que hacen sus paneles:
+La tecla «Agente esperando» enseña la mascota de un agente, dibujada y en las mismas posturas que en el panel (Clawd para Claude Code, la de Antigravity para `agy`), animada mientras la tecla está en pantalla, al mismo ritmo que su postura en el panel, y según lo que hacen sus paneles:
 
 | Paneles | La tecla |
 |---|---|
@@ -2394,7 +2394,7 @@ La tecla «Agente esperando» enseña la mascota de un agente, dibujada y en las
 | Ninguno espera y alguno trabaja | Sobre el fondo en reposo, la mascota del agente del primero que trabaja, con su martillo y la mitad de las chispas en el color de «trabajando», sin número ni nombre de ventana |
 | Ninguno hace nada | La mascota por defecto de la tecla, dormida, con su «z» en el color de «en espera», sin número ni nombre de ventana |
 
-Con una pregunta de Claude Code en la ventana «api» y dos paneles terminados, la tecla enseña el color de la pregunta, a Clawd con su «?» en un bocadillo del color de la tinta, un 3 arriba a la izquierda y «api»; con un `agy` que pide atención en «web» y un Claude Code terminado, el color de la atención, la mascota de Antigravity con su «!», un 2 y «web». Los paneles que trabajan no cuentan como pendientes. La animación no hace consultas propias: usa la misma consulta por segundo que las demás teclas.
+Con una pregunta de Claude Code en la ventana «api» y dos paneles terminados, la tecla enseña el color de la pregunta, a Clawd con su «?» en un bocadillo del color de la tinta, un 3 arriba a la izquierda y «api»; con un `agy` que pide atención en «web» y un Claude Code terminado, el color de la atención, la mascota de Antigravity con su «!», un 2 y «web». Los paneles que trabajan no cuentan como pendientes. Como en el panel, una tecla que llama se mueve más deprisa que una que duerme: la de un panel que pide atención recorre sus cuatro fotogramas en cerca de medio segundo, y la de una mascota dormida, en unos cuatro segundos. La animación no hace consultas propias: usa la misma consulta por segundo que las demás teclas.
 
 ### La mascota por defecto de la tecla
 <!-- capability: stream-deck-plugin; requirement: the-agent-key-s-default-mascot-is-chosen-in-its-settings -->
@@ -2743,17 +2743,17 @@ Una ventana muestra la mascota del agente de su panel más urgente, en el estado
 ### Cada postura se distingue sin color
 <!-- capability: agent-mascots; requirement: each-state-s-pose-is-told-apart-without-colour -->
 
-Cada mascota tiene una postura para cada uno de los cinco estados, con una silueta propia que se reconoce sin su marca y sin sus colores: las cinco se distinguen también en una captura en gris, incluso al tamaño más pequeño, el de la lista lateral compacta. Los signos de los estados que esperan al usuario («?», «!» y «✓») van en un bocadillo del color que el panel da a ese estado en el resto de la interfaz; las chispas del martillo y las «z» toman también ese color, y el cuerpo conserva los colores de su agente.
+Cada mascota tiene una postura para cada uno de los cinco estados, con una silueta propia que se reconoce sin su marca y sin sus colores: las cinco se distinguen también en una captura en gris, incluso al tamaño más pequeño, el de la lista lateral compacta. Los signos de los estados que esperan al usuario («?», «!» y «✓») van en un bocadillo del color que el panel da a ese estado en el resto de la interfaz; las «z» y la mitad de las chispas del martillo toman también ese color, y el cuerpo conserva los colores de su agente.
 
 | Estado | Postura | Color |
 |---|---|---|
 | Pregunta | Ladeada, rascándose la cabeza, bajo un bocadillo con «?» | Malva |
 | Pide atención | Saltando con los brazos en alto, bajo un bocadillo con «!» | Melocotón |
 | Terminado | Con los brazos en V, bajo un bocadillo con «✓» | Verde |
-| Trabajando | Golpeando un yunque con un martillo, que saca chispas a cada golpe | Amarillo |
+| Trabajando | Golpeando un yunque con un martillo, que saca chispas a cada golpe | Amarillo, en la mitad de las chispas |
 | En espera | Tumbada, con unas «z» que suben | Azul |
 
-Así, en gris, un `agy` que pregunta y otro que pide atención se siguen distinguiendo: uno se ladea rascándose la cabeza y el otro salta con los brazos en alto. Un Clawd terminado lleva su «✓» en un bocadillo verde y uno trabajando saca chispas amarillas, y los dos siguen siendo naranjas.
+Así, en gris, un `agy` que pregunta y otro que pide atención se siguen distinguiendo: uno se ladea rascándose la cabeza y el otro salta con los brazos en alto. Un Clawd terminado lleva su «✓» en un bocadillo verde y la mitad de las chispas de uno trabajando son amarillas, y los dos siguen siendo naranjas.
 
 ### El número de la ventana, en una esquina
 <!-- capability: agent-mascots; requirement: the-side-tree-s-window-rows-put-the-number-in-a-corner -->

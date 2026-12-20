@@ -252,26 +252,30 @@
 ## 25. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
 
-- [ ] 25.1 Run `pnpm --filter server test` and `pnpm --filter server typecheck`, and verify both pass
-- [ ] 25.2 Run `pnpm --filter web typecheck`, and verify it passes
-- [ ] 25.3 Run `pnpm --filter stream-deck-plugin test` and `pnpm --filter stream-deck-plugin typecheck`, and verify both pass
-- [ ] 25.4 Run `scripts/test-kit-update.sh && scripts/test-window-title.sh && scripts/test-spaces.sh && scripts/test-statusline.sh && scripts/test-native-host.sh && scripts/test-agent.sh`, and verify it passes
-- [ ] 25.5 Run `ka pr-check --before-review`, and fix every failure it reports
+- [x] 25.1 Run `pnpm --filter server test` and `pnpm --filter server typecheck`, and verify both pass
+- [x] 25.2 Run `pnpm --filter web typecheck`, and verify it passes
+- [x] 25.3 Run `pnpm --filter stream-deck-plugin test` and `pnpm --filter stream-deck-plugin typecheck`, and verify both pass
+- [x] 25.4 Run `scripts/test-kit-update.sh && scripts/test-window-title.sh && scripts/test-spaces.sh && scripts/test-statusline.sh && scripts/test-native-host.sh && scripts/test-agent.sh`, and verify it passes
+- [x] 25.5 Run `ka pr-check --before-review`, and fix every failure it reports
   - At 1235a21: server 1282 / 0 (one run had one intermittent failure that two reruns did not repeat), stream-deck-plugin and browser-extension 0 failures, every typecheck passes, host-kit exit 0, `ka pr-check --before-review` passed.
   - At the fix of round 7 (CSS only): web typecheck passes, `ka pr-check --before-review` passed; the other layers as at 1235a21.
   - At e293f83: server 1284 / 0, stream-deck-plugin and browser-extension 0 failures, every typecheck passes, host-kit exit 0, `ka pr-check --before-review` passed.
   - After the fix of round 9 (comments, a test title, a changelog entry): server 1284 / 0, stream-deck-plugin 0 failures, server, web and stream-deck-plugin typechecks pass, `ka pr-check --before-review` passed; browser-extension and host-kit as at e293f83.
   - At b452867 (the owner's second scope change): server 1285 / 0, stream-deck-plugin 109 / 0, browser-extension 0 failures, every typecheck passes, host-kit exit 0; `ka pr-check --before-review` fails only on the two catalogue sections step 25 writes.
   - At f8387d5 (variant C): server 1293 / 0, stream-deck-plugin 113 / 0, browser-extension 0 failures, every typecheck passes, host-kit exit 0, `ka pr-check --before-review` passed.
+  - At ada4b11 (fix of round 14): server 1295 / 0, stream-deck-plugin 116 / 0, browser-extension 0 failures, every typecheck passes, host-kit exit 0, `ka pr-check --before-review` passed after shortening the agent key's requirement to 500 characters.
+
 
 ## 26. Update the documentation and the changelog
 <!-- ka-step: 5 -->
 
-- [ ] 26.1 Run `/ka:update-docs`: the server standards name Antigravity's provider and `imageRefs` in place of `images`; the web standards name `Mascot` as the way a component shows an agent's state; the host-kit standards document `agy-hook.sh`, `agy-statusline.sh`, `TWB_AGENT`, the `status` verb, the `~/.gemini` files and how to test against the real `agy` without `install.sh`; the stream-deck-plugin standards say Clawd's drawing lives in `shared/mascots.ts`; verify `ka docs-check` passes
-- [ ] 26.2 Add a changelog entry with `/ka:changelog` (es-ES): `agy` in the panel (states, notices with buttons, title, dictation, 📎, images, messages, close, reload, restore), the kit configures it after updating where it is installed, and each agent's mascot in the panel
-- [ ] 26.3 Commit the group with `/ka:commit`
+- [x] 26.1 Run `/ka:update-docs`: the server standards name Antigravity's provider and `imageRefs` in place of `images`; the web standards name `Mascot` as the way a component shows an agent's state; the host-kit standards document `agy-hook.sh`, `agy-statusline.sh`, `TWB_AGENT`, the `status` verb, the `~/.gemini` files and how to test against the real `agy` without `install.sh`; the stream-deck-plugin standards say Clawd's drawing lives in `shared/mascots.ts`; verify `ka docs-check` passes
+- [x] 26.2 Add a changelog entry with `/ka:changelog` (es-ES): `agy` in the panel (states, notices with buttons, title, dictation, 📎, images, messages, close, reload, restore), the kit configures it after updating where it is installed, and each agent's mascot in the panel
+- [x] 26.3 Commit the group with `/ka:commit`
   - After the second scope change: the stream-deck-plugin standards name «Agente esperando», `agentView` and the kept UUID (new bullet: an action's UUID never changes); the root README's status route example and the Stream Deck line; the web standards' emoji fallback; the stream-deck-plugin and web changelog entries rewritten.
   - At f8387d5 (variant C): web standards on the mascot's bubble, CSS motion and translucent number squares; stream-deck-plugin standards on the key's four frames and bubble; the web and stream-deck-plugin changelog entries describe the new poses and particles.
+  - At ada4b11: the standards and the catalogue already say half the sparks and the key at its pose's tempo (written with the fix's artifacts); the changelog entries still hold.
+
 
 ## 27. Review loop
 <!-- ka-step: 6 -->
@@ -293,13 +297,15 @@
 ## 28. Update the feature catalogue
 <!-- ka-step: 7 -->
 
-- [ ] 28.1 Run `/ka:update-features agy-agent-provider` for the capabilities it adds and modifies
+- [x] 28.1 Run `/ka:update-features agy-agent-provider` for the capabilities it adds and modifies
   - The catalogue showed that «The dictation is sent when it ends» and «The cleanup replaces the typed text at the end» still named only Claude Code while `dictationSubmits`/`takesCleanText` take any agent (`server/src/dictation.test.ts`, agy case): both added as MODIFIED to the `dictation` delta with an Antigravity scenario, and the proposal's line updated. 30 new sections, 8 rewritten, a renamed one («De un agente a otro»), a new area «Mascotas de los agentes».
-- [ ] 28.2 Run `ka features-check --strict`, and verify it exits 0
-- [ ] 28.3 Run the test command of each layer the change touches, and commit with `/ka:commit` once they pass
+- [x] 28.2 Run `ka features-check --strict`, and verify it exits 0
+- [x] 28.3 Run the test command of each layer the change touches, and commit with `/ka:commit` once they pass
   - host-kit (six scripts) pass; server 1280/0; stream-deck-plugin 101/0; browser-extension 23/0; four typechecks pass. The same commit fixes round 1's two nitpicks (stale comments of `reload` and `close` in `tmux-window-title.sh`).
   - After the second scope change: the status route's and the Stream Deck's renamed sections (anchors renamed), «La mascota por defecto de la tecla» and «Apagar las mascotas en un dispositivo» added; `ka features-check --strict` 470 sections; server 1285 / 0, stream-deck-plugin 0 failures.
   - At 22356cf (variant C): «Cada postura se distingue sin color», «El número de la ventana, en una esquina», «La mascota se mueve, salvo con el movimiento reducido» and «La tecla de los agentes» rewritten; `ka features-check --strict` 470 sections in sync; server, stream-deck-plugin and browser-extension tests pass.
+  - At ada4b11: «La tecla de los agentes» and «Cada postura se distingue sin color» rewritten; `ka features-check --strict` 470 sections in sync; tests as in the run step.
+
 
 ## 29. Green E2E pipeline run
 <!-- ka-step: 8 -->

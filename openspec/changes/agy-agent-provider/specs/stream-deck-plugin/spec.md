@@ -49,7 +49,7 @@ The plugin SHALL offer five key actions under the category «twb» of the Stream
 
 ### Requirement: The agent key shows the panes that wait for the owner
 
-An «Agente esperando» key SHALL show an agent's mascot as the panel draws it, animated while on screen at its pose's tempo, with no request beyond the plugin's one a second. While panes wait (question, attention or done), it SHALL show the most urgent pane's agent in that pane's state pose, over that state's colour, with their count in a badge at its top left and that pane's window name. Otherwise it SHALL show the first busy pane's agent at work, or its default mascot asleep, with no count and no window name.
+An «Agente esperando» key SHALL show an agent's mascot as the panel draws it, at its pose's tempo while on screen, with no request beyond the poll. While panes wait (question, attention or done), it SHALL show the most urgent pane's agent in that pane's state pose, over that state's colour, with their count in a badge at its top left and that pane's window name. Otherwise it SHALL show the first busy pane's agent at work, or its default mascot asleep, with no count and no window name.
 
 #### Scenario: A question and two finished panes
 
