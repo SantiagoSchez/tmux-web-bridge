@@ -2736,20 +2736,20 @@ Una ventana muestra la mascota del agente de su panel más urgente, en el estado
 ### Cada postura se distingue sin color
 <!-- capability: agent-mascots; requirement: each-state-s-pose-is-told-apart-without-colour -->
 
-Cada mascota tiene una postura para cada uno de los cinco estados, y las cinco se distinguen por su forma, no solo por sus colores, así que se reconocen también en una captura en gris:
+Cada mascota tiene una postura para cada uno de los cinco estados, y las cinco se distinguen por su forma, no solo por sus colores, así que se reconocen también en una captura en gris. La marca de cada postura se pinta con el color que el panel da a ese estado en el resto de la interfaz, mientras el cuerpo conserva los colores de su agente: un Clawd terminado lleva la marca de hecho en verde y uno trabajando, el martillo en amarillo, y los dos siguen siendo naranjas.
 
-| Estado | Postura |
-|---|---|
-| Pregunta | Con un signo de interrogación |
-| Pide atención | Llama, con un signo de exclamación |
-| Terminado | Con una marca de hecho |
-| Trabajando | Con un martillo que golpea mientras trabaja |
-| En espera | Dormida, con una «z» |
+| Estado | Postura | Color de la marca |
+|---|---|---|
+| Pregunta | Con un signo de interrogación | Malva |
+| Pide atención | Llama, con un signo de exclamación | Melocotón |
+| Terminado | Con una marca de hecho | Verde |
+| Trabajando | Con un martillo que golpea mientras trabaja | Amarillo |
+| En espera | Dormida, con una «z» | Azul |
 
 ### El número de la ventana, en una esquina
 <!-- capability: agent-mascots; requirement: the-side-tree-s-window-rows-put-the-number-in-a-corner -->
 
-En la lista lateral, la fila de una ventana y la de un espacio de una sola ventana llevan su número en un cuadradito en la esquina superior izquierda, fuera de la línea de la fila, y dejan su sitio a la mascota, que se dibuja más grande que el texto de alrededor sin que la fila crezca en altura. Así, en un espacio con las ventanas 1 y 2, la fila de la 2, con Claude Code trabajando, enseña «2» en su esquina y a Clawd, más grande que antes, donde estaba el número; y un espacio 3 «api» de una sola ventana con `agy` en espera enseña «3» en su esquina y la mascota de Antigravity dormida junto al nombre.
+En la lista lateral, la fila de una ventana y la de un espacio de una sola ventana llevan su número en un cuadradito dentro de la esquina superior izquierda del elemento, redondeado como esa esquina y separado de su borde y de la barra que marca la ventana actual, fuera de la línea de la fila. Su sitio pasa a la mascota, que se dibuja en una caja cuadrada sin que la fila crezca en altura. Así, en un espacio con las ventanas 1 y 2, la fila de la 2, con Claude Code trabajando, enseña «2» en su esquina y a Clawd donde estaba el número; y un espacio 3 «api» de una sola ventana con `agy` en espera enseña «3» en su esquina y la mascota de Antigravity dormida junto al nombre. Con la ventana 1 abierta, su cuadradito queda libre de la barra de la ventana actual y del borde redondeado de la fila; un número de dos cifras, como el 12, no tapa la mascota ni su «!», tanto en la vista normal como en la compacta; y en una ventana desechable el cuadradito queda por encima del contorno discontinuo, que no cruza ninguna de sus cifras.
 
 ### La mascota se mueve, salvo con el movimiento reducido
 <!-- capability: agent-mascots; requirement: the-mascot-moves-on-screen-and-stays-still-when-motion-is-reduced -->

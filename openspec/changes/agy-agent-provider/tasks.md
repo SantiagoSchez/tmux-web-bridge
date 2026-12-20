@@ -160,11 +160,11 @@
 ## 16. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
 
-- [ ] 16.1 Run `pnpm --filter server test` and `pnpm --filter server typecheck`, and verify both pass
-- [ ] 16.2 Run `pnpm --filter web typecheck`, and verify it passes
-- [ ] 16.3 Run `pnpm --filter stream-deck-plugin test` and `pnpm --filter stream-deck-plugin typecheck`, and verify both pass
-- [ ] 16.4 Run `scripts/test-kit-update.sh && scripts/test-window-title.sh && scripts/test-spaces.sh && scripts/test-statusline.sh && scripts/test-native-host.sh && scripts/test-agent.sh`, and verify it passes
-- [ ] 16.5 Run `ka pr-check --before-review`, and fix every failure it reports
+- [x] 16.1 Run `pnpm --filter server test` and `pnpm --filter server typecheck`, and verify both pass
+- [x] 16.2 Run `pnpm --filter web typecheck`, and verify it passes
+- [x] 16.3 Run `pnpm --filter stream-deck-plugin test` and `pnpm --filter stream-deck-plugin typecheck`, and verify both pass
+- [x] 16.4 Run `scripts/test-kit-update.sh && scripts/test-window-title.sh && scripts/test-spaces.sh && scripts/test-statusline.sh && scripts/test-native-host.sh && scripts/test-agent.sh`, and verify it passes
+- [x] 16.5 Run `ka pr-check --before-review`, and fix every failure it reports
 
 ## 17. Update the documentation and the changelog
 <!-- ka-step: 5 -->
@@ -190,10 +190,10 @@
 ## 19. Update the feature catalogue
 <!-- ka-step: 7 -->
 
-- [ ] 19.1 Run `/ka:update-features agy-agent-provider` for the capabilities it adds and modifies
+- [x] 19.1 Run `/ka:update-features agy-agent-provider` for the capabilities it adds and modifies
   - The catalogue showed that «The dictation is sent when it ends» and «The cleanup replaces the typed text at the end» still named only Claude Code while `dictationSubmits`/`takesCleanText` take any agent (`server/src/dictation.test.ts`, agy case): both added as MODIFIED to the `dictation` delta with an Antigravity scenario, and the proposal's line updated. 30 new sections, 8 rewritten, a renamed one («De un agente a otro»), a new area «Mascotas de los agentes».
-- [ ] 19.2 Run `ka features-check --strict`, and verify it exits 0
-- [ ] 19.3 Run the test command of each layer the change touches, and commit with `/ka:commit` once they pass
+- [x] 19.2 Run `ka features-check --strict`, and verify it exits 0
+- [x] 19.3 Run the test command of each layer the change touches, and commit with `/ka:commit` once they pass
   - host-kit (six scripts) pass; server 1280/0; stream-deck-plugin 101/0; browser-extension 23/0; four typechecks pass. The same commit fixes round 1's two nitpicks (stale comments of `reload` and `close` in `tmux-window-title.sh`).
 
 ## 20. Green E2E pipeline run
