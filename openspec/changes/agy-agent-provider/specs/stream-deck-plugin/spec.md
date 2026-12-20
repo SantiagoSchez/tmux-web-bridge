@@ -67,7 +67,7 @@ An «Agente esperando» key SHALL show an agent's mascot as the panel draws it, 
 
 - **GIVEN** the status lists two panes in state busy, the first of Antigravity, and none waiting
 - **WHEN** an «Agente esperando» key shows it
-- **THEN** the key shows, over the resting background, Antigravity's mascot at work with its hammer in the busy state's colour, no count and no window name, and its image changes over time
+- **THEN** the key shows, over the resting background, Antigravity's mascot at work with its hammer, its sparks in the busy state's colour, no count and no window name, and its image changes over time
 
 #### Scenario: Nothing runs
 
