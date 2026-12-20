@@ -141,9 +141,9 @@
 ## 16. Update the feature catalogue
 <!-- ka-step: 7 -->
 
-- [ ] 16.1 Run `/ka:update-features agy-launch-everywhere` for the capabilities it adds and modifies
-- [ ] 16.2 Run `ka features-check --strict`, and verify it exits 0
-- [ ] 16.3 Run the test command of each layer the change touches, and commit with `/ka:commit` once they pass
+- [x] 16.1 Run `/ka:update-features agy-launch-everywhere` for the capabilities it adds and modifies
+- [x] 16.2 Run `ka features-check --strict`, and verify it exits 0
+- [x] 16.3 Run the test command of each layer the change touches, and commit with `/ka:commit` once they pass
 
 ## 17. Green E2E pipeline run
 <!-- ka-step: 8 -->
@@ -156,13 +156,15 @@
 - [x] 18.1 Run the before-human-review action `Deploy the branch on the hub` (`ka scope` says whether it applies)
   - at 5daefb8: deployed on the hub (deploy run 50676033241, success); before the trial the hub ran v1.49.0
   - at 7fea9bd: deployed again on the hub after the fix of the owner's finding (deploy run 50677888729, success)
+  - at aaacfce: not deployed again: the commits since 7fea9bd change only a standards line, code comments and the catalogue, so the hub already runs the same behaviour
 - [x] 18.2 Ask the owner with `AskUserQuestion` who reviews the pull request, naming any before-human-review action that failed, and record the answer here
   - The owner reviews it: they try the branch on the hub and report back.
+  - The owner asked for the selector's mascots to stand awake instead of asleep (fixed in group 11), then tried the branch again and approved it: «todo bien ahora».
 
 ## 19. features-check before the archive
 <!-- ka-step: 10 -->
 
-- [ ] 19.1 Run `ka features-check --strict` as the last task before `/opsx:archive`, and verify it exits 0
+- [x] 19.1 Run `ka features-check --strict` as the last task before `/opsx:archive`, and verify it exits 0
 
 ## Workflow follow-up
 

@@ -2862,7 +2862,7 @@ Los diálogos que lanzan un agente ofrecen, junto a la opción de saltarse los p
 ### La mascota de cada agente en el selector
 <!-- capability: launch-agent; requirement: each-agent-of-the-selector-shows-its-mascot -->
 
-Cada opción del selector lleva junto a su nombre la mascota que el panel dibuja para ese agente: Clawd junto a «Claude Code» y la mascota de Antigravity junto a «Antigravity». Con «Mascotas de los agentes» apagado en el dispositivo, el selector enseña solo los nombres. El diálogo de la extensión enseña siempre solo los nombres.
+Cada opción del selector lleva junto a su nombre la mascota que el panel dibuja para ese agente: Clawd junto a «Claude Code» y la mascota de Antigravity junto a «Antigravity». Las dos están despiertas, con los ojos abiertos y un movimiento tranquilo propio: no duermen, no les sube ninguna «z» ni llevan bocadillo, ni ponen la pose de ningún estado. Con «Mascotas de los agentes» apagado en el dispositivo, el selector enseña solo los nombres. El diálogo de la extensión enseña siempre solo los nombres.
 
 ### Qué agente propone
 <!-- capability: launch-agent; requirement: the-selector-proposes-the-folder-s-last-agent-else-the-machine-s -->
