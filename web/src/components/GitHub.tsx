@@ -92,7 +92,7 @@ export function GitHubSettings() {
       <section class="setting">
         <h3>Prompt de las tareas</h3>
         <p class="dim small">
-          Lo que se le pide a Claude con un issue, desde la extensión: <code>{'{url}'}</code>, <code>{'{title}'}</code>, <code>{'{number}'}</code> y{' '}
+          Lo que se le pide al agente con un issue, desde la extensión: <code>{'{url}'}</code>, <code>{'{title}'}</code>, <code>{'{number}'}</code> y{' '}
           <code>{'{repo}'}</code> del issue. Se puede retocar antes de lanzar.
         </p>
         <textarea class="text-input mono" rows={3} value={template} spellcheck={false} onInput={(e) => setTemplate(e.currentTarget.value)} />

@@ -1,12 +1,12 @@
-import { agentByCommand, defaultAgent } from '../../shared/agents.js';
+import { type AgentId, agentProblem, defaultAgent, launchAgent, machineAgent } from '../../shared/agents.js';
 import type { BranchList, ExtHostTargets, ExtLaunchRequest, ExtLaunchResult, WorkItemKind } from '../../shared/types.js';
 import { branchNameProblem, worktreeNameProblem } from '../../shared/worktree.js';
 import { folderPath, folderWindow, listProjects, openSpace, type MachineFolders } from './actions.js';
 import type { HostMonitor } from './host.js';
 import { kitAtLeast } from './kit.js';
-import { branchesScript, parseBranches, parsePrepare, prepareScript, type Prepared } from './worktree-base.js';
+import { branchesScript, hookLine, parseBranches, parsePrepare, prepareScript, worktreeHook, type Prepared } from './worktree-base.js';
 
-// Tasks: a new window running claude with a prompt, in an open space or in the space of
+// Tasks: a new window running an agent (Claude Code or Antigravity) with a prompt, in an open space or in the space of
 // an added folder, optionally in a new git worktree. Launched by the board of «Tareas»
 // (board.ts), «Nuevo worktree» of «Nuevo espacio», the automations and the scheduled messages.
 
@@ -38,8 +38,8 @@ export function taskWindowName(name: unknown): string {
 /**
  * What a task on a work item (a Trello card, a GitHub issue) asks the agent before anything
  * else: to rename the tmux window it runs in with a summary of the item's title. `$TMUX_PANE`
- * stays literal in the typed text and is expanded by Claude's own shell, so it names the pane
- * Claude runs in, whichever window the owner is looking at. The window was pinned at launch,
+ * stays literal in the typed text and is expanded by the agent's own shell, so it names the pane
+ * the agent runs in, whichever window the owner is looking at. The window was pinned at launch,
  * so the kit keeps the new name.
  */
 export function renameInstruction(item: TaskItem): string {
@@ -59,7 +59,7 @@ export const TASK_DONE_KIT = '1.40.0';
 /**
  * What a task on a work item asks the agent after renaming its window: to tell the «Tareas»
  * board, once the task is completely done, with the kit's command. The command reads the kit's
- * folder from tmux (@twb_kit_dir) in Claude's own shell, and names its pane by $TMUX_PANE.
+ * folder from tmux (@twb_kit_dir) in the agent's own shell, and names its pane by $TMUX_PANE.
  */
 export function doneInstruction(): string {
   return (
@@ -78,15 +78,48 @@ export function withInstructions(prompt: string, item: TaskItem | undefined, kit
   return [renameInstruction(item), kitAtLeast(kit, TASK_DONE_KIT) ? doneInstruction() : '', prompt].filter(Boolean).join('\n\n');
 }
 
+/** What `taskCommand` needs to type a task's launch. */
+export interface TaskCommandOptions {
+  /** The machine's command (its «Comando al abrir»). */
+  command: string;
+  /** The agent to start: the machine's when missing. */
+  agent?: AgentId;
+  skipPermissions: boolean;
+  prompt: string;
+  /** A worktree the agent makes for itself, by name. */
+  worktree?: string;
+  /** A folder the hub prepared, where the agent starts. */
+  cd?: string;
+  /** What runs a worktree hook and enters the folder it printed (`hookLine`), typed before the agent. */
+  hookLine?: string;
+}
+
 /**
- * What is typed to launch a task: the machine's command when it starts an agent (any other,
- * or none, gives way to the default agent's own command), as that agent launches with the
- * permission mode chosen, the worktree it makes, the prompt and the folder the hub prepared.
+ * What is typed to launch a task: the agent asked for, else the machine's, else Claude Code, launched
+ * with the permission mode chosen, the worktree it makes, the prompt and the folder the hub prepared.
+ * The machine's command is typed when it starts that agent, else the agent's own command. With
+ * `hookLine`, the line that runs the worktree hook comes first.
  */
-export function taskCommand(command: string, skipPermissions: boolean, prompt: string, worktree?: string, cd?: string): string {
-  const started = agentByCommand(command);
-  const agent = started ?? defaultAgent;
-  return agent.launch({ command: started ? command : agent.defaultCommand, skipPermissions, prompt, worktree, cd });
+export function taskCommand(o: TaskCommandOptions): string {
+  const { provider, command } = launchAgent(o.command, o.agent);
+  return (o.hookLine ?? '') + provider.launch({ command, skipPermissions: o.skipPermissions, prompt: o.prompt, worktree: o.worktree, cd: o.cd });
+}
+
+/** The agent a machine starts when a launch names none: the one its «Comando al abrir» starts, else Claude Code. */
+export function machineAgentId(command: string): AgentId {
+  return (machineAgent(command) ?? defaultAgent).id;
+}
+
+/**
+ * A body that stores a launch (a task, an automation, a scheduled message), with the machine's
+ * agent in it when it names none: a request that chose nothing (an extension not updated yet) is
+ * launched by the machine's agent. Any other body, and one that names an agent (valid or not: the
+ * store refuses what it does not know), goes on as it is.
+ */
+export function withMachineAgent(body: unknown, command: string): unknown {
+  if (!body || typeof body !== 'object' || Array.isArray(body)) return body;
+  if ((body as { agent?: unknown }).agent !== undefined) return body;
+  return { ...body, agent: machineAgentId(command) };
 }
 
 /** Where tasks can go on a machine: its open spaces, and its folders if it answers in time. */
@@ -98,6 +131,7 @@ export async function hostTargets(host: HostMonitor, machine: MachineFolders, ti
     status: info.status,
     error: info.error,
     spaces: info.sessions.map((s) => ({ id: s.id, name: s.name, windows: s.windows.length })),
+    agent: machineAgentId(machine.command),
   };
   if (info.status !== 'ok') return out;
   if (!machine.folders.length) {
@@ -155,13 +189,15 @@ export async function targetFolder(host: HostMonitor, machine: MachineFolders, t
 }
 
 /**
- * Launches a task: a new window running claude with the prompt, in an open space or in
+ * Launches a task: a new window running the agent (Claude Code or Antigravity) with the prompt, in an open space or in
  * the space of an added folder. A folder without a space gets one, and the task goes in
  * its first window; with one open, in a new window there, in the folder. An open space
- * with a folder gets a new window in that folder. With `worktree`,
- * claude starts in a new git worktree of that name, and the prompt may be left out: the
- * worktree is prepared on the machine first, from origin/<base> when `base` is given (see
- * worktree-base.ts), and nothing opens if that fails. With `opts.item`, a task on a work item
+ * with a folder gets a new window in that folder. With `worktree`, the agent starts in a
+ * new git worktree of that name, and the prompt may be left out. Claude Code makes its own
+ * with `--worktree`; the hub prepares Antigravity's, directly or through the repository's
+ * WorktreeCreate hook typed in the window. When the hub prepares it, it does so on the
+ * machine first, from origin/<base> when `base` is given (see worktree-base.ts), and
+ * nothing opens if that fails. With `opts.item`, a task on a work item
  * (a Trello card, a GitHub issue), the agent is first asked to rename its window after it (see
  * renameInstruction); without one, a named window is marked as a generated title (@name_auto),
  * which the kit replaces with a summary of the first prompt.
@@ -172,6 +208,8 @@ export async function launchTask(
   req: Omit<ExtLaunchRequest, 'host'>,
   opts: { item?: Promise<TaskItem | null> } = {},
 ): Promise<ExtLaunchResult> {
+  const unknownAgent = agentProblem(req.agent);
+  if (unknownAgent) throw new Error(unknownAgent);
   const prompt = typeof req.prompt === 'string' ? req.prompt.trim() : '';
   const worktree = typeof req.worktree === 'string' ? req.worktree.trim() : '';
   const base = worktree && typeof req.base === 'string' ? req.base.trim() : '';
@@ -191,9 +229,15 @@ export async function launchTask(
   const run = (args: string[]) => host.exec.run(args);
 
   let prepared: Prepared | undefined;
+  let hook: string | undefined;
   if (worktree) {
-    const out = await host.exec.shell(prepareScript(await targetFolder(host, machine, target), worktree, base, host.exec.tmuxCommand), PREPARE_TIMEOUT);
+    const folder = await targetFolder(host, machine, target);
+    // An agent that cannot make its worktree starts in the one the hub made; with a hook to make it, the window runs the hook (design D4).
+    const own = launchAgent(machine.command, req.agent).provider.worktrees;
+    const out = await host.exec.shell(prepareScript(folder, worktree, base, host.exec.tmuxCommand, !own), PREPARE_TIMEOUT);
     prepared = parsePrepare(out, worktree, base);
+    const left = prepared.kind === 'native' || prepared.kind === 'hook' || (prepared.kind === 'reused' && !prepared.path);
+    if (!own && left) hook = hookLine(worktreeHook(out), folder, worktree);
   }
   const cd = prepared?.kind === 'created' || prepared?.kind === 'reused' ? prepared.path : undefined;
 
@@ -232,12 +276,12 @@ export async function launchTask(
     if (name) await run(['set-option', '-w', '-t', pane, '@name_pinned', '1']);
   }
   // A name the hub chose (an automation's, a scheduled message's, a worktree's), not a card's or
-  // an issue's: marked as a generated title before Claude starts, so its first prompt titles it.
+  // an issue's: marked as a generated title before the agent starts, so its first prompt titles it.
   if (name && !opts.item) await run(['set-option', '-w', '-t', pane, '@name_auto', '1']);
   // The item was read while the worktree was prepared: waiting for it only now keeps the launch as long as the slower of the two.
   const item = opts.item ? await opts.item : null;
-  // Typed into the window's shell, as «Nuevo espacio» does: quitting claude leaves you there.
-  await run(['send-keys', '-t', pane, '-l', taskCommand(machine.command, req.skipPermissions === true, withInstructions(prompt, item ?? undefined, host.snapshot.kit), worktree || undefined, cd)]);
+  // Typed into the window's shell, as «Nuevo espacio» does: quitting the agent leaves you there.
+  await run(['send-keys', '-t', pane, '-l', taskCommand({ command: machine.command, agent: req.agent, skipPermissions: req.skipPermissions === true, prompt: withInstructions(prompt, item ?? undefined, host.snapshot.kit), worktree: worktree || undefined, cd, hookLine: hook })]);
   await run(['send-keys', '-t', pane, 'Enter']);
   const [window, windowName] = (await host.exec.runFormat(['display-message', '-p', '-t', pane, '#{window_id}\t#{window_name}'])).trim().split('\t');
   const result: ExtLaunchResult = { host: host.id, hostName: host.name, session, space, window: window ?? '', windowName: windowName ?? name, pane, createdSpace };

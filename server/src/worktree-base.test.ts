@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { execFile, execFileSync } from 'node:child_process';
-import { chmodSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { chmodSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, renameSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
 import { createServer, type Server } from 'node:net';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
@@ -8,7 +8,7 @@ import { test } from 'node:test';
 import type { BranchList } from '../../shared/types.js';
 import { branchNameProblem, pickBase, worktreeNameProblem } from '../../shared/worktree.js';
 import { shQuote } from './exec.js';
-import { branchesScript, parseBranches, parsePrepare, prelude, prepareScript, type Prepared } from './worktree-base.js';
+import { branchesScript, hookLine, parseBranches, parsePrepare, prelude, prepareScript, worktreeHook, type Prepared } from './worktree-base.js';
 
 // ---------------------------------------------------------------- fixtures
 
@@ -529,3 +529,122 @@ test('a command that takes too long is killed, with the child that hangs on the 
     rmSync(home, { recursive: true, force: true });
   }
 });
+
+// ---------------------------------------------------------------- the hook, for an agent that cannot run it itself
+
+/** What prepareScript prints when it is asked for the hook definitions, as it is. */
+const prepareOut = (home: string, path: string, worktree: string, base: string, extra: Record<string, string> = {}, tmux = NO_TMUX) =>
+  sh(prepareScript(path, worktree, base, tmux, true), home, extra);
+
+const b64 = (text: string) => Buffer.from(text).toString('base64');
+const HOOK_COMMAND = (command: string) => JSON.stringify({ hooks: { WorktreeCreate: [{ hooks: [{ type: 'command', command }] }] } });
+
+test('the hook definitions are printed only when asked for, and Claude Code\'s script says what it said before', () =>
+  withHome(async (home) => {
+    const { repo } = fixture(home);
+    write(join(home, '.claude/settings.json'), HOOK_SETTINGS);
+    assert.doesNotMatch(await sh(prepareScript(repo, 'feature/14-login', 'release/2.0', NO_TMUX), home), /^[KP]\t/m);
+    assert.match(await prepareOut(home, repo, 'feature/15-otra', 'release/2.0'), /^K\t/m);
+  }));
+
+test('each settings file that declares WorktreeCreate is printed with its path, in the order of the search', () =>
+  withHome(async (home) => {
+    const { repo } = fixture(home);
+    write(join(repo, '.claude/settings.local.json'), HOOK_COMMAND('local'));
+    write(join(repo, '.claude/settings.json'), HOOK_COMMAND('project'));
+    write(join(home, '.claude/settings.json'), HOOK_COMMAND('user'));
+    write(join(repo, '.claude/ka.json'), CONFIG);
+    const out = await prepareOut(home, repo, 'feature/14-login', 'release/2.0');
+    const files = out.split('\n').filter((l) => l.startsWith('K\t')).map((l) => l.split('\t'));
+    assert.deepEqual(files, [
+      ['K', join(home, '.claude/settings.json'), b64(HOOK_COMMAND('user'))],
+      ['K', join(repo, '.claude/settings.json'), b64(HOOK_COMMAND('project'))],
+      ['K', join(repo, '.claude/settings.local.json'), b64(HOOK_COMMAND('local'))],
+    ]);
+    assert.deepEqual(worktreeHook(out), { command: 'user', file: join(home, '.claude/settings.json') });
+  }));
+
+test("a settings file that does not mention WorktreeCreate is not printed; the machine's tmux folder is the one read", () =>
+  withHome(async (home) => {
+    const { repo } = fixture(home);
+    write(join(home, '.claude/settings.json'), HOOK_COMMAND('of ~/.claude'));
+    write(join(home, '.claude-twb/settings.json'), HOOK_COMMAND('of the tmux folder'));
+    write(join(repo, '.claude/settings.json'), '{ "permissions": {} }');
+    const out = await prepareOut(home, repo, 'w', '', {}, tmuxWithConfigDir(home, join(home, '.claude-twb')));
+    assert.deepEqual(out.split('\n').filter((l) => /^[KP]\t/.test(l)).map((l) => l.split('\t')[1]), [join(home, '.claude-twb/settings.json')]);
+  }));
+
+/** An enabled plugin `koalarnes@koalarnes` with the hook in its version folders, as Claude Code caches them. */
+function enabledPlugin(home: string, repo: string, versions: string[], command = 'node "${CLAUDE_PLUGIN_ROOT}/hook.mjs"'): string[] {
+  write(join(repo, '.claude/settings.json'), JSON.stringify({ enabledPlugins: { 'koalarnes@koalarnes': true } }));
+  return versions.map((v) => {
+    const root = join(home, '.claude/plugins/cache/koalarnes/koalarnes', v);
+    write(join(root, 'hooks/hooks.json'), HOOK_COMMAND(command));
+    return root;
+  });
+}
+
+test("an enabled plugin's hook file is printed with the plugin root from installed_plugins.json, else the newest version folder", () =>
+  withHome(async (home) => {
+    const { repo } = fixture(home);
+    const [old, current] = enabledPlugin(home, repo, ['0.8.1', '0.10.0']);
+    utimesSync(join(old, 'hooks/hooks.json'), new Date(2020, 0, 1), new Date(2020, 0, 1));
+    const rows = (out: string) => out.split('\n').filter((l) => l.startsWith('P\t')).map((l) => l.split('\t'));
+    const text = b64(HOOK_COMMAND('node "${CLAUDE_PLUGIN_ROOT}/hook.mjs"'));
+    // Not listed: the version folder written last.
+    assert.deepEqual(rows(await prepareOut(home, repo, 'feature/14-login', 'release/2.0')), [['P', current, join(current, 'hooks/hooks.json'), text]]);
+    // Listed: the folder it names, whichever is newer; a project entry of another repository does not count.
+    const listed = (...entries: object[]) =>
+      write(join(home, '.claude/plugins/installed_plugins.json'), JSON.stringify({ version: 2, plugins: { 'koalarnes@koalarnes': entries, 'other@koalarnes': [{ scope: 'user', installPath: '/x' }] } }, null, 2));
+    listed({ scope: 'project', projectPath: '/elsewhere', installPath: current }, { scope: 'user', installPath: old, entryDeclarations: { strict: true } });
+    assert.deepEqual(rows(await prepareOut(home, repo, 'feature/15-otra', 'release/2.0')), [['P', old, join(old, 'hooks/hooks.json'), text]]);
+    // This repository's own project entry wins over the user's.
+    listed({ scope: 'user', installPath: old }, { scope: 'project', projectPath: repo, installPath: current });
+    assert.deepEqual(rows(await prepareOut(home, repo, 'feature/16-mas', 'release/2.0')), [['P', current, join(current, 'hooks/hooks.json'), text]]);
+    assert.deepEqual(worktreeHook(await prepareOut(home, repo, 'feature/17-aun', 'release/2.0')), { command: 'node "${CLAUDE_PLUGIN_ROOT}/hook.mjs"', root: current, file: join(current, 'hooks/hooks.json') });
+  }));
+
+test('a plugin that is not enabled, or one without the hook, is not printed', () =>
+  withHome(async (home) => {
+    const { repo } = fixture(home);
+    write(join(home, '.claude/settings.json'), JSON.stringify({ enabledPlugins: { 'koalarnes@koalarnes': false, 'plain@koalarnes': true } }));
+    write(join(home, '.claude/plugins/cache/koalarnes/koalarnes/0.8.1/hooks/hooks.json'), HOOK_SETTINGS);
+    write(join(home, '.claude/plugins/cache/koalarnes/plain/1.0.0/hooks/hooks.json'), '{ "hooks": { "Stop": [] } }');
+    assert.doesNotMatch(await prepareOut(home, repo, 'feature/14-login', 'release/2.0'), /^[KP]\t/m);
+  }));
+
+test('the hook of a settings file is the first command of WorktreeCreate; a file that cannot be read, or has none, is said', () => {
+  const row = (file: string, text: string) => `K\t${file}\t${b64(text)}`;
+  const two = JSON.stringify({ hooks: { Stop: [], WorktreeCreate: [{ hooks: [{ type: 'http', url: 'x' }, { type: 'command', command: 'first' }, { type: 'command', command: 'second' }] }] } });
+  assert.deepEqual(worktreeHook(row('/a/settings.json', two)), { command: 'first', file: '/a/settings.json' });
+  assert.deepEqual(worktreeHook(`S\tx\n${row('/a', '{ "hooks": {} }')}\n${row('/b', HOOK_COMMAND('b'))}\nH`), { command: 'b', file: '/b' });
+  assert.throws(() => worktreeHook(row('/a/settings.json', '{ "hooks": { "WorktreeCreate": [ ')), /^Error: No se ha podido leer el hook WorktreeCreate de \/a\/settings\.json$/);
+  // An unreadable file does not hide a later one that Claude Code would read.
+  assert.deepEqual(worktreeHook(`${row('/a', '{')}\n${row('/b', HOOK_COMMAND('b'))}`), { command: 'b', file: '/b' });
+  assert.throws(() => worktreeHook(row('/a/settings.json', '{ "hooks": { "WorktreeCreate": [] } }')), /El hook WorktreeCreate de \/a\/settings\.json no tiene ningún comando/);
+  assert.throws(() => worktreeHook('H\n'), /No se ha encontrado el hook WorktreeCreate/);
+});
+
+test("the hook's line runs it in the repository with its worktree and folder on its input, enters what it prints and starts the agent; a failing hook starts nothing", () =>
+  withHome(async (home) => {
+    // A folder and a worktree name with a quote and a space: each reaches the hook as it is.
+    const folder = join(home, "it's a repo");
+    mkdirSync(folder);
+    const worktree = "w'x y";
+    const hook = { command: 'cat > "$CLAUDE_PROJECT_DIR/in.json"; printf "%s\\n" "$CLAUDE_PROJECT_DIR/wt $CLAUDE_PLUGIN_ROOT"; mkdir -p "$CLAUDE_PROJECT_DIR/wt $CLAUDE_PLUGIN_ROOT"', root: join(home, "pl ug'in"), file: 'f' };
+    write(join(home, 'bin/agy'), '#!/bin/sh\npwd; for a in "$@"; do printf "[%s]" "$a"; done; echo\n');
+    chmodSync(join(home, 'bin/agy'), 0o755);
+    const line = hookLine(hook, folder, worktree) + `agy --mode auto -i ${shQuote("di 'hola'")}`;
+    const ran = await sh(line, home, { PATH: `${join(home, 'bin')}:${process.env.PATH}` });
+    const made = join(folder, `wt ${hook.root}`);
+    assert.deepEqual(ran.trim().split('\n'), [realpathSync(made), "[--mode][auto][-i][di 'hola']"]);
+    assert.deepEqual(JSON.parse(readFileSync(join(folder, 'in.json'), 'utf8')), { hook_event_name: 'WorktreeCreate', name: worktree, cwd: folder });
+    // Without a plugin there is no CLAUDE_PLUGIN_ROOT; a hook that fails, or prints nothing, leaves agy unstarted.
+    assert.doesNotMatch(hookLine({ command: 'true', file: 'f' }, folder, 'w'), /CLAUDE_PLUGIN_ROOT/);
+    for (const command of ['echo "no va" >&2; exit 1', 'true']) {
+      const failed = hookLine({ command, file: 'f' }, folder, 'w') + 'agy --mode auto';
+      const out = await sh(`(${failed}) 2>&1 || true`, home, { PATH: `${join(home, 'bin')}:${process.env.PATH}` });
+      assert.equal(out.includes('[--mode]'), false, command);
+      assert.equal(out.includes('no va'), command !== 'true');
+    }
+  }));

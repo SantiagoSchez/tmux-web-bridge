@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { test } from 'node:test';
 import type { HostInfo, SavedFolder, TrelloCard } from '../../shared/types.js';
 import { itemWorktreeName, runWorktreeName, WORKTREE_MAX, worktreeNameProblem, worktreeWindowName } from '../../shared/worktree.js';
-import { doneInstruction, hostTargets, launchTask, renameInstruction, targetFolder, TASK_DONE_KIT, taskCommand, taskWindowName, withInstructions } from './tasks.js';
+import { doneInstruction, hostTargets, launchTask, renameInstruction, targetFolder, TASK_DONE_KIT, taskCommand, taskWindowName, withInstructions, withMachineAgent } from './tasks.js';
 import { kitAtLeast } from './kit.js';
 import { shellWord } from '../../shared/shell.js';
 import type { HostMonitor } from './host.js';
@@ -47,20 +47,37 @@ test('the prompt reaches claude as one argument, as is', async () => {
 });
 
 test('a task runs the machine command when it is claude, and plain claude otherwise', () => {
-  assert.equal(taskCommand('claude', false, 'hola'), "claude --permission-mode auto 'hola'");
-  assert.equal(taskCommand('claude --model opus', true, 'hola'), "claude --model opus --dangerously-skip-permissions 'hola'");
-  assert.equal(taskCommand('', false, 'hola'), "claude --permission-mode auto 'hola'");
-  assert.equal(taskCommand('nvim', false, 'hola'), "claude --permission-mode auto 'hola'");
+  assert.equal(taskCommand({ command: 'claude', skipPermissions: false, prompt: 'hola' }), "claude --permission-mode auto 'hola'");
+  assert.equal(taskCommand({ command: 'claude --model opus', skipPermissions: true, prompt: 'hola' }), "claude --model opus --dangerously-skip-permissions 'hola'");
+  assert.equal(taskCommand({ command: '', skipPermissions: false, prompt: 'hola' }), "claude --permission-mode auto 'hola'");
+  assert.equal(taskCommand({ command: 'nvim', skipPermissions: false, prompt: 'hola' }), "claude --permission-mode auto 'hola'");
+});
+
+test('a task starts the agent asked for, with its own command unless the machine command starts it', () => {
+  assert.equal(taskCommand({ command: 'claude --model opus', agent: 'agy', skipPermissions: false, prompt: 'hola' }), "agy --mode auto -i 'hola'");
+  assert.equal(taskCommand({ command: 'agy', agent: 'claude', skipPermissions: false, prompt: 'hola' }), "claude --permission-mode auto 'hola'");
+  assert.equal(taskCommand({ command: 'agy --model fast', skipPermissions: true, prompt: 'hola' }), "agy --model fast --dangerously-skip-permissions -i 'hola'");
+  assert.equal(taskCommand({ command: 'nvim', agent: 'agy', skipPermissions: false, prompt: '' }), 'agy --mode auto');
+});
+
+test('a task of agy in a worktree never types --worktree: the hub prepares it', () => {
+  assert.equal(taskCommand({ command: 'agy', skipPermissions: false, prompt: 'hola', worktree: '142-login' }), "agy --mode auto -i 'hola'");
+  assert.equal(taskCommand({ command: 'agy', skipPermissions: false, prompt: 'hola', worktree: '142-login', cd: '/r/w' }), "cd '/r/w' && agy --mode auto -i 'hola'");
+});
+
+test("a task of agy types the line that runs the worktree's hook before agy", () => {
+  assert.equal(taskCommand({ command: 'agy', skipPermissions: false, prompt: 'hola', worktree: 'w', hookLine: 'HOOK && ' }), "HOOK && agy --mode auto -i 'hola'");
+  assert.equal(taskCommand({ command: 'agy', skipPermissions: false, prompt: 'hola', worktree: 'w' }), "agy --mode auto -i 'hola'");
 });
 
 test('a task in a worktree starts claude with --worktree, with or without a prompt', () => {
-  assert.equal(taskCommand('claude', false, 'hola', '142-login'), "claude --permission-mode auto --worktree '142-login' 'hola'");
-  assert.equal(taskCommand('claude', true, '', 'feat/x'), "claude --dangerously-skip-permissions --worktree 'feat/x'");
+  assert.equal(taskCommand({ command: 'claude', skipPermissions: false, prompt: 'hola', worktree: '142-login' }), "claude --permission-mode auto --worktree '142-login' 'hola'");
+  assert.equal(taskCommand({ command: 'claude', skipPermissions: true, prompt: '', worktree: 'feat/x' }), "claude --dangerously-skip-permissions --worktree 'feat/x'");
 });
 
 test('a task in a worktree the hub made goes into it first, without --worktree', () => {
-  assert.equal(taskCommand('claude', false, 'hola', undefined, "/r/it's/.claude/worktrees/feat-x"), "cd '/r/it'\\''s/.claude/worktrees/feat-x' && claude --permission-mode auto 'hola'");
-  assert.equal(taskCommand('claude', true, '', undefined, '/r/w'), "cd '/r/w' && claude --dangerously-skip-permissions");
+  assert.equal(taskCommand({ command: 'claude', skipPermissions: false, prompt: 'hola', cd: "/r/it's/.claude/worktrees/feat-x" }), "cd '/r/it'\\''s/.claude/worktrees/feat-x' && claude --permission-mode auto 'hola'");
+  assert.equal(taskCommand({ command: 'claude', skipPermissions: true, prompt: '', cd: '/r/w' }), "cd '/r/w' && claude --dangerously-skip-permissions");
 });
 
 test('a work item worktree: bugfix/ with a bug, fix or issue label, feature/ otherwise, then its number and title', () => {
@@ -346,6 +363,21 @@ test(
 );
 
 test(
+  'an agy launch of a card or issue types the same instructions in its -i prompt',
+  withHome(async (home) => {
+    const tmux: string[][] = [];
+    const host = fakeHost(home, tmux, [{ id: '$3', name: 'shop' }]);
+    host.snapshot.kit = TASK_DONE_KIT;
+    const item = { kind: 'github' as const, title: 'Arreglar el login en móvil' };
+    await launchTask(host, { folders: [], command: 'claude' }, { target: { session: '$3' }, prompt: 'Haz el issue', agent: 'agy' }, { item: Promise.resolve(item) });
+    const typed = keys(tmux)[0][1];
+    const prefix = 'agy --mode auto -i ';
+    assert.ok(typed.startsWith(prefix), typed);
+    assert.equal(await shellArg('/bin/bash', typed.slice(prefix.length)), `${renameInstruction(item)}\n\n${doneInstruction()}\n\nHaz el issue`);
+  }),
+);
+
+test(
   'a launch whose card or issue could not be read, or without one, types the prompt alone',
   withHome(async (home) => {
     for (const opts of [{ item: Promise.resolve(null) }, {}, undefined]) {
@@ -386,6 +418,52 @@ test(
     assert.equal(down.status, 'error');
   }),
 );
+
+test(
+  'targets: each machine gives the agent its «Comando al abrir» starts, Claude Code when it starts none',
+  withHome(async (home) => {
+    const agentOf = async (command: string, status: HostInfo['status'] = 'ok') => (await hostTargets(fakeHost(home, [], [], status), { folders: [], command })).agent;
+    assert.equal(await agentOf('claude --model opus'), 'claude');
+    assert.equal(await agentOf('/usr/local/bin/agy --model fast'), 'agy');
+    assert.equal(await agentOf('nvim'), 'claude');
+    assert.equal(await agentOf(''), 'claude');
+    // A machine that is down still says it: the extension proposes it before the machine answers.
+    assert.equal(await agentOf('agy', 'error'), 'agy');
+  }),
+);
+
+test(
+  'a launch starts the agent asked for, else the machine\'s; an unknown one opens nothing',
+  withHome(async (home) => {
+    const typedFor = async (command: string, agent?: 'claude' | 'agy') => {
+      const tmux: string[][] = [];
+      await launchTask(fakeHost(home, tmux, [{ id: '$3', name: 'otro' }]), { folders: [], command }, { target: { session: '$3' }, prompt: 'hola', agent });
+      return keys(tmux)[0][1];
+    };
+    assert.equal(await typedFor('claude', 'agy'), "agy --mode auto -i 'hola'");
+    assert.equal(await typedFor('claude --model opus'), "claude --model opus --permission-mode auto 'hola'");
+    assert.equal(await typedFor('agy'), "agy --mode auto -i 'hola'");
+    assert.equal(await typedFor('agy', 'claude'), "claude --permission-mode auto 'hola'");
+    assert.equal(await typedFor('nvim'), "claude --permission-mode auto 'hola'");
+
+    const tmux: string[][] = [];
+    const host = fakeHost(home, tmux, [{ id: '$3', name: 'otro' }]);
+    await assert.rejects(launchTask(host, { folders: [], command: 'claude' }, { target: { session: '$3' }, prompt: 'hola', agent: 'gemini' as never }), /^Error: Agente desconocido: gemini$/);
+    assert.deepEqual(tmux, []);
+  }),
+);
+
+test('a body that stores a launch and names no agent gets the machine\'s; one that names an agent, or is not an object, is left as it is', () => {
+  const body = { name: 'x', host: 'mac' };
+  assert.deepEqual(withMachineAgent(body, 'agy --model fast'), { ...body, agent: 'agy' });
+  assert.deepEqual(withMachineAgent(body, 'claude --model opus'), { ...body, agent: 'claude' });
+  assert.deepEqual(withMachineAgent(body, 'nvim'), { ...body, agent: 'claude' });
+  assert.deepEqual(body, { name: 'x', host: 'mac' });
+  // A typo is the store's to refuse, not the machine's agent to hide.
+  assert.deepEqual(withMachineAgent({ ...body, agent: 'gemini' }, 'agy'), { ...body, agent: 'gemini' });
+  assert.deepEqual(withMachineAgent({ ...body, agent: 'claude' }, 'agy'), { ...body, agent: 'claude' });
+  for (const other of [null, undefined, 'texto', 7, [1]]) assert.equal(withMachineAgent(other, 'agy'), other);
+});
 
 // ---------------------------------------------------------------- the base branch of a worktree
 
@@ -540,5 +618,118 @@ test(
     assert.equal(atBase.notice, undefined);
     const noBase = await launchTask(host, machine, { target: { folder: '~/repo' }, prompt: '', worktree: 'feature/login' });
     assert.equal(noBase.notice, undefined);
+  }),
+);
+
+// ---------------------------------------------------------------- Antigravity's worktree
+
+/** A WorktreeCreate hook with a command, in the user's Claude settings. */
+function withHookCommand(home: string, command: string) {
+  mkdirSync(join(home, '.claude'), { recursive: true });
+  writeFileSync(join(home, '.claude/settings.json'), JSON.stringify({ hooks: { WorktreeCreate: [{ hooks: [{ type: 'command', command }] }] } }));
+}
+
+/** What is typed to start Antigravity after the hook of `command` ran in `folder` for `worktree`. */
+const hookTyped = (command: string, folder: string, worktree: string, tail: string, root?: string) => {
+  const input = JSON.stringify({ hook_event_name: 'WorktreeCreate', name: worktree, cwd: folder });
+  const env = `CLAUDE_PROJECT_DIR='${folder}'${root ? ` CLAUDE_PLUGIN_ROOT='${root}'` : ''}`;
+  return `cd '${folder}' && d=$(printf '%s\\n' '${input}' | ${env} sh -c '${command}') && [ -n "$d" ] && cd "$d" && ${tail}`;
+};
+
+test(
+  'agy in a worktree of a repository without a hook starts in the worktree the hub made, from the base',
+  withHome(async (home) => {
+    const { git, repo, machine } = cloneAt(home);
+    const tmux: string[][] = [];
+    await launchTask(fakeHost(home, tmux), machine, { target: { folder: '~/repo' }, prompt: 'arregla el login', worktree: 'fix-login', base: 'release/2.0', agent: 'agy' });
+    const path = join(repo, '.claude/worktrees/fix-login');
+    assert.equal(git(path, 'branch', '--show-current'), 'fix-login');
+    assert.equal(git(path, 'rev-parse', 'HEAD'), git(repo, 'rev-parse', 'origin/release/2.0'));
+    assert.deepEqual(keys(tmux)[0], ['-l', `cd '${path}' && agy --mode auto -i 'arregla el login'`]);
+  }),
+);
+
+test(
+  'agy in a worktree whose branch exists starts in the worktree of that branch, as claude would',
+  withHome(async (home) => {
+    const { repo, machine } = cloneAt(home);
+    const tmux: string[][] = [];
+    const res = await launchTask(fakeHost(home, tmux), machine, { target: { folder: '~/repo' }, prompt: 'hola', worktree: 'feature/login', base: 'release/2.0', agent: 'agy' });
+    assert.deepEqual(keys(tmux)[0], ['-l', `cd '${join(repo, '.claude/worktrees/feature-login')}' && agy --mode auto -i 'hola'`]);
+    assert.match(res.notice ?? '', /La rama feature\/login ya existía/);
+  }),
+);
+
+test(
+  'agy with a worktree hook: its window runs the hook and starts agy where it printed; the branch of the base is made first',
+  withHome(async (home) => {
+    const { git, repo, machine } = cloneAt(home);
+    withHookCommand(home, "echo $CLAUDE_PROJECT_DIR/wt; echo it's");
+    const tmux: string[][] = [];
+    await launchTask(fakeHost(home, tmux), machine, { target: { folder: '~/repo' }, prompt: 'hola', worktree: 'feature/14-login', base: 'release/2.0', agent: 'agy' });
+    assert.equal(git(repo, 'rev-parse', 'feature/14-login'), git(repo, 'rev-parse', 'origin/release/2.0'));
+    assert.deepEqual(keys(tmux)[0], ['-l', hookTyped("echo $CLAUDE_PROJECT_DIR/wt; echo it'\\''s", repo, 'feature/14-login', "agy --mode auto -i 'hola'")]);
+    assert.ok(!keys(tmux)[0][1].includes('--worktree'));
+  }),
+);
+
+test(
+  'agy with a hook and no base, or with the branch already there, runs the hook too, and a prompt may be left out',
+  withHome(async (home) => {
+    const { repo, machine } = cloneAt(home);
+    withHookCommand(home, 'make-it');
+    const tmux: string[][] = [];
+    const host = fakeHost(home, tmux);
+    await launchTask(host, machine, { target: { folder: '~/repo' }, prompt: '', worktree: 'feature/15-otra', agent: 'agy' });
+    await launchTask(host, machine, { target: { folder: '~/repo' }, prompt: '', worktree: 'feature/login', base: 'release/2.0', agent: 'agy', skipPermissions: true });
+    assert.deepEqual(keys(tmux)[0], ['-l', hookTyped('make-it', repo, 'feature/15-otra', 'agy --mode auto')]);
+    assert.deepEqual(keys(tmux)[2], ['-l', hookTyped('make-it', repo, 'feature/login', 'agy --dangerously-skip-permissions')]);
+  }),
+);
+
+test(
+  "agy with the hook of an enabled plugin: the plugin's folder is its CLAUDE_PLUGIN_ROOT",
+  withHome(async (home) => {
+    const { repo, machine } = cloneAt(home);
+    mkdirSync(join(home, '.claude'), { recursive: true });
+    writeFileSync(join(home, '.claude/settings.json'), JSON.stringify({ enabledPlugins: { 'ka@koalarnes': true } }));
+    const root = join(home, '.claude/plugins/cache/koalarnes/ka/1.9.0');
+    mkdirSync(join(root, 'hooks'), { recursive: true });
+    writeFileSync(join(root, 'hooks/hooks.json'), JSON.stringify({ hooks: { WorktreeCreate: [{ hooks: [{ type: 'command', command: 'node "${CLAUDE_PLUGIN_ROOT}/cli.mjs"' }] }] } }));
+    const tmux: string[][] = [];
+    await launchTask(fakeHost(home, tmux), machine, { target: { folder: '~/repo' }, prompt: 'hola', worktree: 'w', base: 'master', agent: 'agy' });
+    assert.deepEqual(keys(tmux)[0], ['-l', hookTyped('node "${CLAUDE_PLUGIN_ROOT}/cli.mjs"', repo, 'w', "agy --mode auto -i 'hola'", root)]);
+  }),
+);
+
+test(
+  'claude with the same hook keeps typing --worktree and runs no hook itself',
+  withHome(async (home) => {
+    const { machine } = cloneAt(home);
+    withHookCommand(home, 'make-it');
+    const tmux: string[][] = [];
+    const out: string[] = [];
+    const host = fakeHost(home, tmux);
+    const shell = host.exec.shell.bind(host.exec);
+    host.exec.shell = async (script: string, timeout?: number) => (out.push(script), shell(script, timeout));
+    await launchTask(host, machine, { target: { folder: '~/repo' }, prompt: 'hola', worktree: 'feature/14-login', base: 'release/2.0', agent: 'claude' });
+    assert.deepEqual(keys(tmux)[0], ['-l', "claude --permission-mode auto --worktree 'feature/14-login' 'hola'"]);
+    // Claude's script is the one asked before: no hook definitions to print.
+    assert.ok(out.every((s) => !s.includes("printf 'K")));
+  }),
+);
+
+test(
+  'a hook agy cannot read opens nothing, and says which file',
+  withHome(async (home) => {
+    const { machine } = cloneAt(home);
+    mkdirSync(join(home, '.claude'), { recursive: true });
+    writeFileSync(join(home, '.claude/settings.json'), '{ "hooks": { "WorktreeCreate": [ ');
+    const tmux: string[][] = [];
+    await assert.rejects(
+      launchTask(fakeHost(home, tmux), machine, { target: { folder: '~/repo' }, prompt: 'hola', worktree: 'w', agent: 'agy' }),
+      new RegExp(`No se ha podido leer el hook WorktreeCreate de ${join(home, '.claude/settings.json').replace(/[.]/g, '\\.')}`),
+    );
+    assert.ok(!tmux.some((a) => ['new-session', 'new-window', 'send-keys'].includes(a[0])));
   }),
 );

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { agentById, agentByCommand, agentByProcess, agentOf, markedAgentOf } from '../../shared/agents.js';
+import { agentById, agentByProcess, agentOf, launchAgent, machineAgent, markedAgentOf } from '../../shared/agents.js';
 import type { PaneInfo } from '../../shared/types.js';
 
 test('Claude Code runs where tmux reports claude or the version Claude Code sets as its process title', () => {
@@ -10,13 +10,57 @@ test('Claude Code runs where tmux reports claude or the version Claude Code sets
   assert.equal(agentByProcess('claudette'), null);
 });
 
-test('a typed command starts Claude Code when its program is claude, by name or by path', () => {
-  assert.equal(agentByCommand('claude')?.id, 'claude');
-  assert.equal(agentByCommand('/usr/local/bin/claude --model x')?.id, 'claude');
-  assert.equal(agentByCommand('~/.local/bin/claude')?.id, 'claude');
-  assert.equal(agentByCommand('nvim'), null);
-  assert.equal(agentByCommand('claudette'), null);
-  assert.equal(agentByCommand(''), null);
+test('a machine command starts Claude Code when its program is claude, by name or by path', () => {
+  assert.equal(machineAgent('claude')?.id, 'claude');
+  assert.equal(machineAgent('/usr/local/bin/claude --model x')?.id, 'claude');
+  assert.equal(machineAgent('~/.local/bin/claude')?.id, 'claude');
+  assert.equal(machineAgent('nvim'), null);
+  assert.equal(machineAgent('claudette'), null);
+  assert.equal(machineAgent(''), null);
+});
+
+test('a machine command starts Antigravity when its program is agy, by name or by path', () => {
+  assert.equal(machineAgent('agy')?.id, 'agy');
+  assert.equal(machineAgent('/usr/local/bin/agy --model fast')?.id, 'agy');
+  assert.equal(machineAgent('agyfetch'), null);
+});
+
+test('a launch without an agent starts the one the machine command starts, with its options', () => {
+  assert.deepEqual(
+    (({ provider, command }) => [provider.id, command])(launchAgent('claude --model opus')),
+    ['claude', 'claude --model opus'],
+  );
+  assert.deepEqual(
+    (({ provider, command }) => [provider.id, command])(launchAgent('/usr/local/bin/agy --model fast')),
+    ['agy', '/usr/local/bin/agy --model fast'],
+  );
+});
+
+test('a launch of the agent the machine command starts keeps that command', () => {
+  const { provider, command } = launchAgent('claude --model opus', 'claude');
+  assert.equal(provider.id, 'claude');
+  assert.equal(command, 'claude --model opus');
+});
+
+test("a launch of another agent than the machine's types that agent's own command, without the machine's options", () => {
+  const { provider, command } = launchAgent('claude --model opus', 'agy');
+  assert.equal(provider.id, 'agy');
+  assert.equal(command, 'agy');
+  assert.equal(launchAgent('agy --model fast', 'claude').command, 'claude');
+});
+
+test('a machine command that starts no agent launches Claude Code with its own command', () => {
+  for (const command of ['nvim', '']) {
+    const { provider, command: typed } = launchAgent(command);
+    assert.equal(provider.id, 'claude', command);
+    assert.equal(typed, 'claude', command);
+  }
+  assert.equal(launchAgent('nvim', 'agy').command, 'agy');
+});
+
+test('only Claude Code makes a worktree for itself', () => {
+  assert.equal(agentById('claude')!.worktrees, true);
+  assert.equal(agentById('agy')!.worktrees, false);
 });
 
 test('an agent id the hub does not know gives no agent', () => {
@@ -67,15 +111,4 @@ test('agy is resumed in its folder with its conversation, or with the last one w
   assert.equal(agy.resume({ path: '/home/dev/shop', session: 'abc-123' }), 'cd /home/dev/shop && agy --conversation abc-123');
   assert.equal(agy.resume({ path: '/home/dev/shop' }), 'cd /home/dev/shop && agy -c');
   assert.equal(agy.resume({ path: '/home/dev/my shop' }), "cd '/home/dev/my shop' && agy -c");
-});
-
-test('a typed command starts Claude Code only: launching agy from the panel waits for its own change', () => {
-  assert.equal(agentByCommand('agy'), null);
-  assert.equal(agentByCommand('claude')?.id, 'claude');
-});
-
-test('typing agy into a shell is the command as it is, in the folder the hub prepared when there is one', () => {
-  const agy = agentById('agy')!;
-  assert.equal(agy.launch({ command: 'agy', skipPermissions: false }), 'agy');
-  assert.equal(agy.launch({ command: 'agy', skipPermissions: true, cd: '/home/dev/shop' }), "cd '/home/dev/shop' && agy");
 });

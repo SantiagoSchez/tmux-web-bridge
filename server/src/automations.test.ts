@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { mkdtempSync, rmSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
@@ -163,15 +163,56 @@ test(
     const { id } = auto.upsert({ ...base, base: 'release/2.0' });
     await auto.runNow(id);
     const worktree = 'deps-nocturnas-20261112-1000';
-    assert.deepEqual(launched[0], { target: base.target, prompt: base.prompt, name: worktree, worktree, base: 'release/2.0', skipPermissions: false });
+    assert.deepEqual(launched[0], { target: base.target, prompt: base.prompt, name: worktree, worktree, base: 'release/2.0', skipPermissions: false, agent: 'claude' });
     assert.equal(setup(dir, clock, new Map()).auto.info[0].base, 'release/2.0');
     panes.set('%1', null);
     auto.upsert({ ...base, id, worktree: false, skipPermissions: true });
     await auto.runNow(id);
-    assert.deepEqual(launched[1], { target: base.target, prompt: base.prompt, name: base.name, skipPermissions: true });
+    assert.deepEqual(launched[1], { target: base.target, prompt: base.prompt, name: base.name, skipPermissions: true, agent: 'claude' });
     assert.throws(() => auto.upsert({ ...base, id, base: 'no vale' }), /no es un nombre de rama válido/);
     assert.equal(auto.upsert({ ...base, id, base: ' ' }).base, undefined);
     assert.equal(auto.upsert({ ...base, id, base: 'release/2.0', worktree: false }).base, undefined);
     assert.equal(auto.upsert({ ...base, id }).base, undefined);
+  }),
+);
+
+test(
+  'an automation keeps its agent and launches it at its time and by hand; an unknown agent is refused',
+  withDir(async (dir) => {
+    const clock = { now: at('2026-11-12T17:00:00') };
+    const panes = new Map<string, PaneState | null>();
+    const { auto, launched } = setup(dir, clock, panes);
+    const { id, agent } = auto.upsert({ ...base, agent: 'agy' });
+    assert.equal(agent, 'agy');
+    assert.equal(setup(dir, clock, new Map()).auto.info[0].agent, 'agy');
+    clock.now = at('2026-11-12T18:00:10');
+    await auto.tick();
+    panes.set('%1', null);
+    await auto.runNow(id);
+    assert.deepEqual(launched.map((r) => r.agent), ['agy', 'agy']);
+    // A change that names another agent is kept; a typo is refused and the automation stays as it was.
+    assert.equal(auto.upsert({ ...base, id, agent: 'claude' }).agent, 'claude');
+    assert.throws(() => auto.upsert({ ...base, id, agent: 'gemini' }), /^Error: Agente desconocido: gemini$/);
+    assert.throws(() => auto.upsert({ ...base, agent: 'gemini' }), /^Error: Agente desconocido: gemini$/);
+    assert.equal(auto.info.length, 1);
+    assert.equal(auto.info[0].agent, 'claude');
+  }),
+);
+
+test(
+  'an automation saved without an agent, or with one the hub does not know, launches Claude Code',
+  withDir(async (dir) => {
+    const first = setup(dir, { now: at('2026-11-12T17:00:00') }, new Map());
+    first.auto.upsert(base);
+    first.auto.upsert({ ...base, name: 'Otra', agent: 'agy' });
+    const saved = JSON.parse(readFileSync(join(dir, 'automations.json'), 'utf8')) as { list: Record<string, unknown>[] };
+    delete saved.list[0].agent;
+    saved.list[1].agent = 'gemini';
+    writeFileSync(join(dir, 'automations.json'), JSON.stringify(saved));
+    const clock = { now: at('2026-11-12T17:00:00') };
+    const { auto, launched } = setup(dir, clock, new Map());
+    assert.deepEqual(auto.info.map((a) => a.agent), ['claude', 'claude']);
+    for (const a of auto.info) await auto.runNow(a.id);
+    assert.deepEqual(launched.map((r) => r.agent), ['claude', 'claude']);
   }),
 );

@@ -1,3 +1,4 @@
+import { agentProblem } from './agents.js';
 import type { ScheduledMessageInput } from './types.js';
 import { branchNameProblem, runWorktreeName, worktreeNameProblem } from './worktree.js';
 
@@ -26,6 +27,8 @@ export function parseScheduled(raw: unknown, now: Date): ScheduledMessageInput |
   if (prompt.length > MAX_SCHEDULED_PROMPT) return 'El prompt es demasiado largo';
   if (typeof x.at !== 'number' || !Number.isFinite(x.at)) return 'Falta la fecha y la hora';
   if (x.at <= now.getTime()) return 'Esa hora ya ha pasado';
+  const unknownAgent = agentProblem(x.agent);
+  if (unknownAgent) return unknownAgent;
   const worktree = x.worktree === true;
   const base = worktree && typeof x.base === 'string' ? x.base.trim() : '';
   if (worktree) {
@@ -44,6 +47,7 @@ export function parseScheduled(raw: unknown, now: Date): ScheduledMessageInput |
     at: x.at,
   };
   if (base) out.base = base;
+  if (x.agent !== undefined) out.agent = x.agent;
   if (typeof x.id === 'string' && x.id) out.id = x.id;
   return out;
 }

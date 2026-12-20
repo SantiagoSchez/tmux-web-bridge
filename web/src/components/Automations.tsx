@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import { describeSchedule, EVERY_HOURS, nextRun, scheduleProblem, type Schedule } from '../../../shared/schedule';
+import { agentById } from '../../../shared/agents';
 import type { Automation, AutomationInfo, AutomationRun } from '../../../shared/types';
 import { runWorktreeName } from '../../../shared/worktree';
 import { api } from '../api';
@@ -75,7 +76,7 @@ export function AutomationSettings() {
       <section class="setting">
         <p class="dim small">
           Prompts que el servidor central lanza solo, a su hora (la de Madrid): «sube las dependencias cada noche», «repasa los tests inestables los lunes». Cada
-          ejecución abre una ventana nueva en el espacio de la carpeta, si quieres en un worktree nuevo, y te avisa como cualquier otro Claude. Si la anterior sigue
+          ejecución abre una ventana nueva en el espacio de la carpeta, si quieres en un worktree nuevo, y te avisa como cualquier otro agente. Si la anterior sigue
           trabajando o esperándote, esa vez se salta.
         </p>
         <div class="row-btns">
@@ -98,7 +99,7 @@ export function AutomationSettings() {
                   <h3>{a.name}</h3>
                   <p class="dim small">
                     {describeSchedule(a.schedule)} · {hostName} › {a.target.sub ?? a.target.folder}
-                    {a.worktree ? ` · worktree${a.base ? ` desde ${a.base}` : ''}` : ''}
+                    {a.worktree ? ` · worktree${a.base ? ` desde ${a.base}` : ''}` : ''} · {agentById(a.agent)?.name ?? a.agent}
                   </p>
                   <p class="small">{a.enabled ? (a.nextRun ? `Próxima: ${when(a.nextRun)}` : 'No volverá a ejecutarse') : 'Pausada'}</p>
                   {last && (

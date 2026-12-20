@@ -25,7 +25,7 @@ export interface LaunchOptions {
   command: string;
   /** Skip the agent's permission prompts instead of its automatic mode. */
   skipPermissions: boolean;
-  /** A git worktree the agent makes for itself, by name. */
+  /** A git worktree the agent makes for itself, by name: ignored by an agent that does not (`worktrees`). */
   worktree?: string;
   prompt?: string;
   /** A folder to start in (a worktree the hub prepared): typed as `cd <folder> &&` first. */
@@ -78,6 +78,8 @@ export interface AgentProvider {
   imageRefs(line: string): ImageRef[];
   /** It takes the messages of other agents through the hub. */
   messages: boolean;
+  /** It makes a worktree itself (`--worktree`): when false, the hub prepares the worktree and the agent starts in it. */
+  worktrees: boolean;
 }
 
 /** Every agent the panel knows, Claude Code first. */
@@ -91,14 +93,35 @@ export function agentById(id: string): AgentProvider | null {
   return AGENTS.find((a) => a.id === id) ?? null;
 }
 
+/**
+ * Why a value sent as the agent of a launch is not one, or null when it is an agent the panel knows
+ * (or is missing: the launch then starts the machine's). `launchAgent` falls back to the machine's
+ * agent for an id it does not know, so whoever takes a launch from outside asks this first.
+ */
+export function agentProblem(agent: unknown): string | null {
+  if (agent === undefined || (typeof agent === 'string' && agentById(agent))) return null;
+  return `Agente desconocido: ${typeof agent === 'string' ? agent : JSON.stringify(agent) ?? String(agent)}`;
+}
+
 /** The agent running in a pane, from the command tmux reports there, or null. */
 export function agentByProcess(command: string): AgentProvider | null {
   return AGENTS.find((a) => a.runs(command)) ?? null;
 }
 
-/** The agent a typed command starts, or null for any other command. */
-export function agentByCommand(command: string): AgentProvider | null {
+/** The agent a machine's command (its «Comando al abrir») starts, or null for any other command or none. */
+export function machineAgent(command: string): AgentProvider | null {
   return AGENTS.find((a) => a.starts(command)) ?? null;
+}
+
+/**
+ * The agent a launch starts and the command typed for it: the agent asked for, else the machine's
+ * (`machineAgent`), else Claude Code. The machine's command, with its options, when that agent is the
+ * one it starts; else the agent's own default command.
+ */
+export function launchAgent(command: string, agent?: AgentId): { provider: AgentProvider; command: string } {
+  const started = machineAgent(command);
+  const provider = (agent && agentById(agent)) || started || defaultAgent;
+  return { provider, command: provider === started ? command : provider.defaultCommand };
 }
 
 /**

@@ -111,8 +111,16 @@ export interface MascotPose {
   particles: Particle[];
 }
 
+/**
+ * A mascot standing awake, for where no pane is in a state (the agent selector): not one of the pane's states, so the
+ * Stream Deck and the panel's states never draw it, and with no mark, since it says nothing. Eyes open, no bubble, no
+ * particles, no ring, and a calm cycle of its own.
+ */
+export type MascotRestPose = Omit<MascotPose, 'mark'>;
+
 export interface Mascot {
   poses: Record<MascotState, MascotPose>;
+  rest: MascotRestPose;
 }
 
 // A grid of cells, each a colour or nothing, and what draws on it. Everything is nearest-neighbour, so a
@@ -304,7 +312,7 @@ function limb(m: Grid, x0: number, y0: number, x1: number, y1: number, c: string
 // Clawd: an orange block body, two dark eyes, an arm on each side and four legs.
 
 const body = (m: Grid, x: number, y: number, w: number, h: number): void => fill(m, x, y, w, h, ORANGE);
-type ClawdEyes = 'open' | 'wide' | 'squint' | 'happy';
+type ClawdEyes = 'open' | 'wide' | 'squint' | 'shut' | 'happy';
 function clawdEyes(m: Grid, x: number, y: number, w: number, kind: ClawdEyes, look: readonly [number, number] = [0, 0]): void {
   const lx = x + 2 + look[0];
   const rx = x + w - 3 + look[0];
@@ -315,6 +323,9 @@ function clawdEyes(m: Grid, x: number, y: number, w: number, kind: ClawdEyes, lo
   } else if (kind === 'wide') {
     fill(m, lx, y + 1, 1, 3, EYE);
     fill(m, rx, y + 1, 1, 3, EYE);
+  } else if (kind === 'shut') {
+    fill(m, lx - 1, y + 2, 2, 1, EYE);
+    fill(m, rx, y + 2, 2, 1, EYE);
   } else if (kind === 'squint') {
     fill(m, lx - 1, y + 2, 2, 1, EYE);
     fill(m, rx, y + 2, 2, 1, EYE);
@@ -433,6 +444,20 @@ const CLAWD: Record<MascotState, PoseDrawing> = {
     clawdEyes(m, 4, top, 12, 'happy');
     return m;
   },
+};
+
+/** Clawd standing as it does when it is done, its arms at its sides: it breathes (a row taller, then back), glances to one side and blinks once. */
+const CLAWD_REST: PoseDrawing = (f) => {
+  const m = grid();
+  const up = f === 1 || f === 2 ? 1 : 0;
+  const top = 10 - up;
+  shadow(m, 4, 12);
+  body(m, 4, top, 12, 6 + up);
+  clawdLegs(m, 4, 12, 16);
+  fill(m, 2, top + 2, 2, 2, ORANGE);
+  fill(m, 16, top + 2, 2, 2, ORANGE);
+  clawdEyes(m, 4, top, 12, f === 3 ? 'shut' : 'open', [f === 2 ? 1 : 0, 0]);
+  return m;
 };
 
 // Antigravity: the arch of the logo `agy` shows when it starts, a pixel «A» drawn with half blocks in
@@ -597,6 +622,21 @@ const ANTIGRAVITY: Record<MascotState, PoseDrawing> = {
     archEyes(m, o, 'happy');
     return m;
   },
+};
+
+/** The arch upright with its little arms hanging at its sides: it breathes (a little taller and narrower, then back), glances to one side and blinks once. */
+const ARCH_REST: PoseDrawing = (f) => {
+  const m = grid();
+  const inhale = f === 1 || f === 2;
+  const o = archAt({ sy: inhale ? 1.08 : 1, sx: inhale ? 0.97 : 1 });
+  shadow(m, 4, 12);
+  stamp(m, ARCH_MAP, o);
+  const [lx, ly] = transformPoint(o, 1.5, 4.5);
+  const [rx, ry] = transformPoint(o, 10.5, 4.5);
+  archArm(m, o, 1.5, 4.5, lx - 1, ly + 3);
+  archArm(m, o, 10.5, 4.5, rx + 1, ry + 3);
+  archEyes(m, o, f === 3 ? 'closed' : 'open', f === 2 ? 1 : 0);
+  return m;
 };
 
 // The bubble: a box of 9 by 9 with its corners cut, a tail toward the head, and the glyph in ink.
@@ -770,7 +810,10 @@ const POSE: Record<MascotState, Omit<MascotPose, 'frames' | 'bubble' | 'particle
   idle: { mark: 'z', eyes: 'closed', tempo: 4000, still: 1, ring: false },
 };
 
-function mascotOf(drawings: Record<MascotState, PoseDrawing>): Mascot {
+/** What the rest pose is, apart from its drawing: slow, as a figure that waits and has nothing to say. */
+const REST: Omit<MascotRestPose, 'frames' | 'bubble' | 'particles'> = { eyes: 'open', tempo: 2400, still: 0, ring: false };
+
+function mascotOf(drawings: Record<MascotState, PoseDrawing>, rest: PoseDrawing): Mascot {
   const poses = {} as Record<MascotState, MascotPose>;
   for (const state of MASCOT_STATES) {
     const info = POSE[state];
@@ -781,11 +824,11 @@ function mascotOf(drawings: Record<MascotState, PoseDrawing>): Mascot {
       particles: particlesOf(state),
     };
   }
-  return { poses };
+  return { poses, rest: { ...REST, frames: framesOf(rest), bubble: null, particles: [] } };
 }
 
-const CLAWD_MASCOT = mascotOf(CLAWD);
-const ANTIGRAVITY_MASCOT = mascotOf(ANTIGRAVITY);
+const CLAWD_MASCOT = mascotOf(CLAWD, CLAWD_REST);
+const ANTIGRAVITY_MASCOT = mascotOf(ANTIGRAVITY, ARCH_REST);
 
 /** The mascots by agent id; an id the panel does not know shows Clawd. */
 export const MASCOTS: Readonly<Record<string, Mascot>> = { claude: CLAWD_MASCOT, agy: ANTIGRAVITY_MASCOT };
@@ -794,6 +837,11 @@ export const MASCOTS: Readonly<Record<string, Mascot>> = { claude: CLAWD_MASCOT,
 export function mascotPose(agent: string | null | undefined, state: MascotState): MascotPose {
   const mascot = agent != null && Object.hasOwn(MASCOTS, agent) ? MASCOTS[agent]! : CLAWD_MASCOT;
   return mascot.poses[state];
+}
+
+/** The pose of an agent's mascot standing awake, with no state; an agent that is not known, or none, gives Clawd's. */
+export function mascotRestPose(agent: string | null | undefined): MascotRestPose {
+  return (agent != null && Object.hasOwn(MASCOTS, agent) ? MASCOTS[agent]! : CLAWD_MASCOT).rest;
 }
 
 /** What each state is called in a mascot's accessible name, after its agent's: «Claude Code: trabajando». */
@@ -807,7 +855,14 @@ const MASCOT_STATE_LABEL: Record<MascotState, string> = {
 
 /** The accessible name of an agent's mascot in a state; an agent the panel does not know is named as it is drawn, Claude Code. */
 export function mascotLabel(agent: string | null | undefined, state: MascotState): string {
-  return `${(agent != null ? agentById(agent) : null)?.name ?? defaultAgent.name}: ${MASCOT_STATE_LABEL[state]}`;
+  return `${mascotAgentName(agent)}: ${MASCOT_STATE_LABEL[state]}`;
+}
+
+/** The accessible name of an agent's mascot at rest, which has no state to say: the agent's name alone. */
+export const mascotRestLabel = mascotAgentName;
+
+function mascotAgentName(agent: string | null | undefined): string {
+  return (agent != null ? agentById(agent) : null)?.name ?? defaultAgent.name;
 }
 
 /**

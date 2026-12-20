@@ -1,5 +1,6 @@
 import { signal, effect } from '@preact/signals';
 import { COLUMN_DEFAULT } from '../../shared/column-width';
+import type { LaunchAgents } from '../../shared/launch-agents';
 import type { PanelShortcutId } from '../../shared/shortcuts';
 import type { ExplorerPlace } from './state';
 
@@ -26,6 +27,8 @@ export interface Prefs {
   taskWorktree: boolean;
   /** The last base branch of «Nuevo worktree» per folder, keyed «host\tfolder\tsub». */
   worktreeBases: Record<string, string>;
+  /** The agent last launched from this device, keyed «host\tfolder\tsub» per folder and «host» per machine: what the launch dialogs propose (`proposedAgent`). */
+  launchAgents: LaunchAgents;
   /** On a wide screen, the list folded into a narrow strip. */
   sidebarCollapsed: boolean;
   /** On a wide screen, the scratchpads folded into a narrow strip on the right. */
@@ -50,7 +53,7 @@ export interface Prefs {
 }
 
 const DEFAULTS: Prefs = { termFontSize: 13, collapsedHosts: [], collapsedSessions: [], silenceWhilePresent: false, theme: 'dark', skipPermissions: false, listView: 'detailed', mascots: true,
-  taskPlace: null, taskLaunch: {}, taskWorktree: false, worktreeBases: {}, sidebarCollapsed: false, scratchpadsCollapsed: false, listWidth: COLUMN_DEFAULT.list, padsWidth: COLUMN_DEFAULT.pads, scheduledFolded: false, scratchpad: 0, shortcuts: {},
+  taskPlace: null, taskLaunch: {}, taskWorktree: false, worktreeBases: {}, launchAgents: {}, sidebarCollapsed: false, scratchpadsCollapsed: false, listWidth: COLUMN_DEFAULT.list, padsWidth: COLUMN_DEFAULT.pads, scheduledFolded: false, scratchpad: 0, shortcuts: {},
   padsTab: 'notes', treeHidden: false, changesTree: false, wrapLines: false };
 const KEY = 'tmux-web-bridge:prefs';
 

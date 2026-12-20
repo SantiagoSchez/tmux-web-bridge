@@ -1,4 +1,5 @@
 // The extension's API in twb (/api/ext/*) is typed in shared/types.ts.
+import type { AgentId } from '../../shared/agents';
 import type { ExtLaunchTarget, ExtTargets, LocalRevealRequest, TaskOrigin, TaskRequest } from '../../shared/types';
 
 export type { BoardTask, BranchList, ExtHostTargets, ExtLaunchTarget, ExtTargets, ExtToPanel, GitHubIssue, LocalHelperRequest, LocalRevealRequest, LocalRevealResult, PanelToExt, TaskAddResult, TaskOrigin, TaskRequest, TrelloCard as CardInfo } from '../../shared/types';
@@ -30,6 +31,8 @@ export interface Memory {
   places: Record<string, PlaceMemory>;
   skipPermissions: boolean;
   worktree: boolean;
+  /** The agent of the last task added for each machine and folder, keyed `host\tfolderKey`. */
+  agents: Record<string, AgentId>;
 }
 
 /** What the button of a page adds a task on. */
@@ -54,6 +57,7 @@ export interface LaunchContext {
   remembered?: PlaceMemory;
   skipPermissions: boolean;
   worktree: boolean;
+  agents: Record<string, AgentId>;
 }
 
 /** From the content scripts (and the options page) to the service worker. */

@@ -666,6 +666,12 @@ export interface ExtHostTargets {
   /** Its folders of «Nuevo espacio», as listProjects reads them; missing when they could not be read. */
   folders?: ProjectList['folders'];
   foldersError?: string;
+  /**
+   * The agent the machine starts when a launch names none, from its «Comando al abrir» (`machineAgent` of
+   * shared/agents.ts, Claude Code when the command starts none). Missing from a hub that does not launch
+   * Antigravity: the extension offers only Claude Code then.
+   */
+  agent?: AgentId;
 }
 
 export interface ExtTargets {
@@ -690,11 +696,17 @@ export interface ExtLaunchRequest {
   /** The window's name (pinned); the worktree's, or the kit's automatic title, when missing. */
   name?: string;
   skipPermissions?: boolean;
-  /** Start claude in a new git worktree of this name (`claude --worktree`); the prompt may be left out then. */
+  /** The agent to start; missing: the machine's (`launchAgent` of shared/agents.ts). */
+  agent?: AgentId;
+  /**
+   * Start the agent in a new git worktree of this name; the prompt may be left out then. Claude Code
+   * makes it with `--worktree`; the hub prepares Antigravity's, directly or through the repository's
+   * WorktreeCreate hook typed in the window.
+   */
   worktree?: string;
   /**
    * The branch of `origin` the new worktree starts from (with `worktree`). Missing: the
-   * machine's WorktreeCreate hook decides, as for `claude --worktree`; without a hook, the
+   * machine's WorktreeCreate hook decides, as for Claude Code's `--worktree`; without a hook, the
    * project's base.
    */
   base?: string;
@@ -841,6 +853,8 @@ export interface BoardTask {
   /** The branch of origin the worktree starts from. */
   base?: string;
   skipPermissions: boolean;
+  /** The agent it launches. A task saved before agents were chosen loads as Claude Code. */
+  agent: AgentId;
   column: TaskColumn;
   /** When it was added: the queue launches the Inbox in this order. */
   addedAt: number;
@@ -871,6 +885,8 @@ export interface TaskRequest {
   worktree?: string;
   base?: string;
   skipPermissions?: boolean;
+  /** The agent to launch; missing: the machine's. */
+  agent?: AgentId;
   run: 'queue' | 'now';
 }
 
@@ -1253,7 +1269,7 @@ export type ActionOp =
    * subfolders, created first with `create`. An open space of that name gets a new window
    * there instead: answered `{ session }` for a new space, `{ window, pane }` for that window.
    */
-  | { op: 'openProject'; folder: string; sub?: string; create?: boolean; skipPermissions?: boolean }
+  | { op: 'openProject'; folder: string; sub?: string; create?: boolean; skipPermissions?: boolean; agent?: AgentId }
   /**
    * Makes the folder `name` inside `parent` and opens a space there: one more inside a
    * folder with subfolders, or, anywhere else, a new one added to the host's folders.
@@ -1261,7 +1277,7 @@ export type ActionOp =
    * and no space opens: it offers the folders made inside it. With `session` (from «Nueva
    * ventana»), it opens in a new window of that space instead.
    */
-  | { op: 'createFolder'; parent: string; name: string; subfolders?: boolean; skipPermissions?: boolean; session?: string }
+  | { op: 'createFolder'; parent: string; name: string; subfolders?: boolean; skipPermissions?: boolean; session?: string; agent?: AgentId }
   /**
    * «Abrir esta» of «Otra carpeta»: a folder already on the disk becomes one of the host's
    * folders, named like it, unless it already is one or sits inside a folder with
@@ -1283,7 +1299,7 @@ export type ActionOp =
    * after it, in it, running the host's command, in the folder's space (opened first if it
    * is not) or, with `session`, in that space. Answers { session, window, pane }.
    */
-  | { op: 'openWorktree'; folder: string; sub?: string; path: string; session?: string; skipPermissions?: boolean }
+  | { op: 'openWorktree'; folder: string; sub?: string; path: string; session?: string; skipPermissions?: boolean; agent?: AgentId }
   | { op: 'renameSession'; session: string; name: string }
   | { op: 'killSession'; session: string }
   /**
@@ -1300,13 +1316,13 @@ export type ActionOp =
    * A new window in the space. With `folder` (an added one, or `sub` inside it, made first
    * with `create`), in that folder and running the host's command, as openProject does.
    */
-  | { op: 'newWindow'; session: string; name?: string; folder?: string; sub?: string; create?: boolean; skipPermissions?: boolean }
+  | { op: 'newWindow'; session: string; name?: string; folder?: string; sub?: string; create?: boolean; skipPermissions?: boolean; agent?: AgentId }
   /**
    * A space in a new folder of the machine's temp dir, running its command, or, with
    * `session`, a new window of that space there. The hub removes the folder once nothing
    * uses it. Answers { session } or { window, pane }.
    */
-  | { op: 'tempSpace'; session?: string; skipPermissions?: boolean }
+  | { op: 'tempSpace'; session?: string; skipPermissions?: boolean; agent?: AgentId }
   | { op: 'renameWindow'; window: string; name: string }
   | { op: 'killWindow'; window: string }
   | { op: 'splitPane'; pane: string; direction: 'h' | 'v' }
@@ -1479,6 +1495,8 @@ export interface Automation {
   /** The branch of `origin` each run's worktree starts from; missing: each run launches without one (ExtLaunchRequest.base). */
   base?: string;
   skipPermissions: boolean;
+  /** The agent each run launches: an automation saved before agents were chosen launches Claude Code. */
+  agent: AgentId;
   schedule: Schedule;
 }
 
@@ -1510,6 +1528,8 @@ export interface ScheduledMessage {
   /** The branch of `origin` the worktree starts from (ExtLaunchRequest.base). */
   base?: string;
   skipPermissions: boolean;
+  /** The agent it launches: a message saved before agents were chosen launches Claude Code. */
+  agent: AgentId;
   /** When it launches, epoch milliseconds. */
   at: number;
   /** pending; launching: the hub started launching it; launched; error: it could not launch. */
@@ -1528,7 +1548,7 @@ export interface ScheduledMessage {
 }
 
 /** POST /api/scheduled: a new one (no id), or a change to a pending one. */
-export type ScheduledMessageInput = Pick<ScheduledMessage, 'name' | 'host' | 'target' | 'prompt' | 'worktree' | 'base' | 'skipPermissions' | 'at'> & { id?: string };
+export type ScheduledMessageInput = Pick<ScheduledMessage, 'name' | 'host' | 'target' | 'prompt' | 'worktree' | 'base' | 'skipPermissions' | 'at'> & { id?: string; agent?: AgentId };
 
 /** GET /api/automations: each one, with its next run and its last ones (newest first). */
 export interface AutomationInfo extends Automation {

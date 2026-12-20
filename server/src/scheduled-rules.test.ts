@@ -54,6 +54,14 @@ test('the kept message has its name cleaned and loses the keys it does not know'
   assert.deepEqual(kept, { ...valid, name: 'Repasar tests', prompt: 'Repasa' });
 });
 
+test('a known agent is kept and an unknown one is refused; none stays none for the store to settle', () => {
+  assert.deepEqual(parseScheduled({ ...valid, agent: 'agy' }, now), { ...valid, agent: 'agy' });
+  assert.deepEqual(parseScheduled({ ...valid, agent: 'claude' }, now), { ...valid, agent: 'claude' });
+  assert.equal(parseScheduled({ ...valid, agent: 'gemini' }, now), 'Agente desconocido: gemini');
+  assert.equal(scheduledProblem({ ...valid, agent: 'gemini' }, now), 'Agente desconocido: gemini');
+  assert.deepEqual(parseScheduled(valid, now), valid);
+});
+
 // ---------------------------------------------------------------- suggested times
 
 test('suggests 1 day, 12 h and 3 h before the weekly reset, then the 5-hour reset', () => {

@@ -1446,17 +1446,32 @@ new_agy
 saved_agy
 touch_agy_files
 reload_agy
-expect "…la reanuda con agy --conversation, sin los modos de Claude" "$(resumed)" "^$HOME --conversation $AGY_CONV\$"
+expect "…sin modo elegido, la reanuda con agy --conversation y su modo por defecto" "$(resumed)" "^$HOME --conversation $AGY_CONV\$"
 left=""
 for f in "" .agent .cwd .since .title .agysl .agytitle .agyask .lasttool .agywatch; do
     [ -e "$(state_file)$f" ] && left="$left ${f:-state}"
 done
 expect "…y borra su estado y todos los ficheros del adaptador" "[$left]" '^\[\]$'
 
+echo "Recargar un panel con la conversación de agy guardada y el modo auto"
+new_agy
+saved_agy
+reload_agy auto
+expect "…la reanuda con agy --mode auto --conversation" "$(resumed)" "^$HOME --mode auto --conversation $AGY_CONV\$"
+
+echo "Recargar un panel con la conversación de agy guardada saltándose los permisos"
+new_agy
+saved_agy
+reload_agy skip
+expect "…la reanuda con agy --dangerously-skip-permissions --conversation" "$(resumed)" "^$HOME --dangerously-skip-permissions --conversation $AGY_CONV\$"
+
 echo "Recargar un panel con un agy que no guardó su conversación"
 new_agy
 reload_agy auto
-expect "…reanuda la más reciente de su carpeta con agy -c, sin el modo de Claude" "$(resumed)" "^$HOME -c\$"
+expect "…reanuda la más reciente de su carpeta con agy --mode auto -c" "$(resumed)" "^$HOME --mode auto -c\$"
+new_agy
+reload_agy skip
+expect "…y con el modo de saltarse los permisos, agy --dangerously-skip-permissions -c" "$(resumed)" "^$HOME --dangerously-skip-permissions -c\$"
 
 echo "Cerrar un panel con la conversación de agy guardada"
 new_agy

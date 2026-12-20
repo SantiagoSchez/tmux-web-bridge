@@ -178,4 +178,5 @@ export const claude: AgentProvider = {
   attach: true,
   imageRefs,
   messages: true,
+  worktrees: true,
 };

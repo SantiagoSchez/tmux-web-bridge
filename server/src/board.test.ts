@@ -164,6 +164,83 @@ test('an edit takes the same fields but no origin and no action', () => {
   });
 });
 
+// ---------------------------------------------------------------- the agent of a task
+
+test('a task request keeps a known agent and refuses an unknown one; an edit does the same', () => {
+  assert.deepEqual(parseTaskRequest({ ...request(CARD), agent: 'agy' }), { ...request(CARD), skipPermissions: false, agent: 'agy' });
+  assert.deepEqual(parseTaskRequest({ ...request(CARD), agent: 'claude' }), { ...request(CARD), skipPermissions: false, agent: 'claude' });
+  assert.equal(parseTaskRequest({ ...request(CARD), agent: 'gemini' }), 'Agente desconocido: gemini');
+  assert.equal(parseTaskRequest({ ...request(CARD), agent: 7 }), 'Agente desconocido: 7');
+  const edit = { host: 'mac', target: { folder: '~/web' }, prompt: 'x' };
+  assert.deepEqual(parseTaskEdit({ ...edit, agent: 'agy' }), { ...edit, skipPermissions: false, agent: 'agy' });
+  assert.equal(parseTaskEdit({ ...edit, agent: 'gemini' }), 'Agente desconocido: gemini');
+});
+
+test(
+  'a task keeps the agent it was added with and launches it, run now or from the queue; one added without goes to Claude Code',
+  withDir(async (dir) => {
+    const r = rig(dir);
+    r.settings.maxPerMachine = 5;
+    const now = await r.board.add({ ...request(issue(1), 'now'), agent: 'agy' });
+    assert.equal(now.task.agent, 'agy');
+    assert.equal(r.launched[0].req.agent, 'agy');
+    const queued = await r.board.add({ ...request(issue(2)), agent: 'agy' });
+    assert.equal(queued.task.agent, 'agy');
+    const bare = await r.board.add(request(issue(3)));
+    assert.equal(bare.task.agent, 'claude');
+    await r.board.check();
+    assert.deepEqual(r.launched.map((l) => l.req.agent), ['agy', 'agy', 'claude']);
+    // Read back by a new board.
+    assert.deepEqual(rig(dir).board.list.map((t) => t.agent), ['agy', 'agy', 'claude']);
+  }),
+);
+
+test(
+  'a refused agent adds no task',
+  withDir(async (dir) => {
+    const r = rig(dir);
+    await assert.rejects(r.board.add({ ...request(CARD), agent: 'gemini' }), (e: BoardError) => e.status === 400 && e.message === 'Agente desconocido: gemini');
+    assert.equal(r.board.list.length, 0);
+  }),
+);
+
+test(
+  'tasks saved before agents were chosen, or with an agent the hub does not know, launch Claude Code',
+  withDir(async (dir) => {
+    const first = rig(dir);
+    await first.board.add(request(issue(1)));
+    await first.board.add({ ...request(issue(2)), agent: 'agy' });
+    await first.board.add(request(issue(3)));
+    const saved = JSON.parse(readFileSync(join(dir, 'tasks.json'), 'utf8')) as { tasks: Record<string, unknown>[] };
+    delete saved.tasks[0].agent;
+    saved.tasks[2].agent = 'gemini';
+    writeFileSync(join(dir, 'tasks.json'), JSON.stringify(saved));
+    const r = rig(dir);
+    r.settings.maxPerMachine = 5;
+    assert.deepEqual(r.board.list.map((t) => t.agent), ['claude', 'agy', 'claude']);
+    await r.board.check();
+    assert.deepEqual(r.launched.map((l) => l.req.agent), ['claude', 'agy', 'claude']);
+  }),
+);
+
+test(
+  'editing an Inbox task keeps the agent sent, or the one it had when none is sent; an unknown one changes nothing',
+  withDir(async (dir) => {
+    const r = rig(dir);
+    r.settings.paused = true;
+    const { task } = await r.board.add({ ...request(ISSUE), agent: 'agy' });
+    const edit = { host: 'mac', target: { folder: '~/shop' }, prompt: 'Otra vez' };
+    assert.equal(r.board.edit(task.id, edit).agent, 'agy');
+    assert.equal(r.board.edit(task.id, { ...edit, agent: 'claude' }).agent, 'claude');
+    assert.equal(r.board.edit(task.id, { ...edit, agent: 'agy' }).agent, 'agy');
+    assert.throws(() => r.board.edit(task.id, { ...edit, agent: 'gemini' }), (e: BoardError) => e.status === 400 && e.message === 'Agente desconocido: gemini');
+    assert.equal(find(r, task.id).agent, 'agy');
+    r.settings.paused = false;
+    await r.board.check();
+    assert.equal(r.launched[0].req.agent, 'agy');
+  }),
+);
+
 // ---------------------------------------------------------------- the store
 
 test(
@@ -243,7 +320,7 @@ test(
     const { task } = await r.board.add({ ...request(CARD, 'now'), worktree: 'feature/481-reintentar', base: 'develop', skipPermissions: true });
     assert.deepEqual(r.launched[0], {
       host: 'linux-box',
-      req: { target: { folder: '~/shop' }, prompt: `Haz ${CARD.url}`, name: 'feat/481-reintentar', worktree: 'feature/481-reintentar', base: 'develop', skipPermissions: true },
+      req: { target: { folder: '~/shop' }, prompt: `Haz ${CARD.url}`, name: 'feat/481-reintentar', worktree: 'feature/481-reintentar', base: 'develop', skipPermissions: true, agent: 'claude' },
       item: { kind: 'trello', title: 'Permitir reintentar las subidas' },
     });
     assert.ok(r.calls.includes('trello doing 6af591872c4200f242148384 feat/481-reintentar'));

@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import type { ExtLaunchRequest, ExtLaunchResult, ScheduledMessage, ScheduledMessageInput } from '../../shared/types.js';
-import { ScheduledMessages, type ScheduledDeps } from './scheduled.js';
+import { ScheduledError, ScheduledMessages, type ScheduledDeps } from './scheduled.js';
 
 const at = (s: string) => new Date(s);
 const ms = (s: string) => at(s).getTime();
@@ -71,7 +71,7 @@ test(
     clock.now = at('2026-11-20T10:00:15');
     await store.tick();
     await store.tick();
-    assert.deepEqual(launched, [{ target: base.target, prompt: base.prompt, name: 'Repasar tests', skipPermissions: true }]);
+    assert.deepEqual(launched, [{ target: base.target, prompt: base.prompt, name: 'Repasar tests', skipPermissions: true, agent: 'claude' }]);
     const m = store.list.find((x) => x.id === id)!;
     assert.equal(m.status, 'launched');
     assert.equal(m.ranAt, clock.now.getTime());
@@ -90,7 +90,7 @@ test(
     clock.now = at('2026-11-20T18:30:40');
     await store.tick();
     const worktree = 'limpieza-20261120-1830';
-    assert.deepEqual(launched, [{ target: base.target, prompt: base.prompt, name: worktree, worktree, base: 'master', skipPermissions: false }]);
+    assert.deepEqual(launched, [{ target: base.target, prompt: base.prompt, name: worktree, worktree, base: 'master', skipPermissions: false, agent: 'claude' }]);
     assert.equal(store.list[0].worktreeName, worktree);
   }),
 );
@@ -296,5 +296,46 @@ test(
     assert.equal(again.length, 1);
     assert.equal(again[0].name, 'Otro');
     assert.equal(again[0].status, 'pending');
+  }),
+);
+
+// ---------------------------------------------------------------- the agent of a message
+
+test(
+  'a message launches the agent it was saved with; one saved without goes to Claude Code; an unknown one is refused',
+  withDir(async (dir) => {
+    const clock = { now: at('2026-11-20T09:00:00') };
+    const { store, launched } = setup(dir, clock);
+    const withAgy = store.upsert({ ...base, name: 'Con agy', agent: 'agy' });
+    const bare = store.upsert({ ...base, name: 'Sin agente' });
+    assert.deepEqual([withAgy.agent, bare.agent], ['agy', 'claude']);
+    assert.equal(setup(dir, clock).store.list.find((m) => m.id === withAgy.id)?.agent, 'agy');
+    assert.throws(() => store.upsert({ ...base, agent: 'gemini' }), (e: unknown) => e instanceof ScheduledError && e.status === 400 && e.message === 'Agente desconocido: gemini');
+    assert.equal(store.list.length, 2);
+    // Changing a pending message to another agent keeps the new one.
+    assert.equal(store.upsert({ ...base, id: withAgy.id, name: 'Con agy', agent: 'claude' }).agent, 'claude');
+    store.upsert({ ...base, id: withAgy.id, name: 'Con agy', agent: 'agy' });
+    clock.now = at('2026-11-20T10:00:15');
+    await store.tick();
+    assert.deepEqual(launched.map((r) => [r.name, r.agent]), [['Con agy', 'agy'], ['Sin agente', 'claude']]);
+  }),
+);
+
+test(
+  'a message saved without an agent, or with one the hub does not know, launches Claude Code',
+  withDir(async (dir) => {
+    const clock = { now: at('2026-11-20T09:00:00') };
+    const first = setup(dir, clock);
+    first.store.upsert({ ...base, name: 'Vieja' });
+    first.store.upsert({ ...base, name: 'Rara', agent: 'agy' });
+    const saved = JSON.parse(readFileSync(join(dir, 'scheduled.json'), 'utf8')) as { list: Record<string, unknown>[] };
+    delete saved.list[0].agent;
+    saved.list[1].agent = 'gemini';
+    writeFileSync(join(dir, 'scheduled.json'), JSON.stringify(saved));
+    const { store, launched } = setup(dir, clock);
+    assert.deepEqual(store.list.map((m) => m.agent), ['claude', 'claude']);
+    clock.now = at('2026-11-20T10:00:15');
+    await store.tick();
+    assert.deepEqual(launched.map((r) => r.agent), ['claude', 'claude']);
   }),
 );

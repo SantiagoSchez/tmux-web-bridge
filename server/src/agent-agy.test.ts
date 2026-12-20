@@ -135,3 +135,27 @@ test('agy takes files and the agents messages, and empties its box with the keys
   assert.equal(agy.messages, true);
   assert.deepEqual(agy.clearKeys('hola', 80), claude.clearKeys('hola', 80));
 });
+
+test('a typed command starts agy when its program is agy, by name or by path', () => {
+  assert.equal(agy.starts('agy'), true);
+  assert.equal(agy.starts('/usr/local/bin/agy --model fast'), true);
+  assert.equal(agy.starts('agyfetch'), false);
+  assert.equal(agy.starts('claude'), false);
+  assert.equal(agy.starts(''), false);
+});
+
+test('agy is launched with the permission mode chosen', () => {
+  assert.equal(agy.launch({ command: 'agy', skipPermissions: false }), 'agy --mode auto');
+  assert.equal(agy.launch({ command: 'agy', skipPermissions: true }), 'agy --dangerously-skip-permissions');
+  assert.equal(agy.launch({ command: '/usr/local/bin/agy --model fast', skipPermissions: false }), '/usr/local/bin/agy --model fast --mode auto');
+});
+
+test('the prompt of agy is one quoted word after -i, so the shell expands nothing in it', () => {
+  assert.equal(agy.launch({ command: 'agy', skipPermissions: false, prompt: 'hola' }), "agy --mode auto -i 'hola'");
+  assert.equal(agy.launch({ command: 'agy', skipPermissions: false, prompt: 'cd $HOME; echo `id`' }), "agy --mode auto -i 'cd $HOME; echo `id`'");
+});
+
+test('agy starts in the folder the hub prepared, and never makes a worktree with --worktree', () => {
+  assert.equal(agy.launch({ command: 'agy', skipPermissions: true, cd: '/home/dev/my shop' }), "cd '/home/dev/my shop' && agy --dangerously-skip-permissions");
+  assert.equal(agy.launch({ command: 'agy', skipPermissions: false, worktree: '142-login', prompt: 'hola' }), "agy --mode auto -i 'hola'");
+});

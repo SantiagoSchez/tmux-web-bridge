@@ -85,20 +85,54 @@ const PROJECT_BASE =
   `[ -z "$pb" ] && pb=$dh; `;
 
 /**
+ * `printf` of the lines that give the hub a hook definition (design D4), for an agent that cannot run
+ * the hook itself: `K`, a settings file that declares WorktreeCreate, and `P`, an enabled plugin's hook
+ * file with the plugin's root. Each has the file's path, and its text in base64 (one line, as much as
+ * a harness configuration may hold, the same on a Mac and on Linux). Needs `cfg`, `top` and `main`.
+ */
+function hookFile(tag: string, root: string): string {
+  const file = root ? '"$f"' : '"$s"';
+  return `printf '${tag}\\t${root ? '%s\\t' : ''}%s\\t%s\\n' ${root ? `"${root}" ` : ''}${file} "$(head -c ${MAX_CONFIG} ${file} | base64 | tr -d '\\n')"`;
+}
+
+/**
+ * Prints the hook files of the plugin `$pm` (`plugin@marketplace`): the root Claude Code runs it from is
+ * the installPath of the entry of `installed_plugins.json` for this repository's checkout (or the main
+ * one), else the user's, else the first; when that folder has no hook file, the plugin's newest folder in
+ * the cache. The file is read as text, as `installed_plugins.json` is not parsed on the machine.
+ */
+const PLUGIN_HOOKS =
+  `ent=$(oneline < "$cfg/plugins/installed_plugins.json" 2>/dev/null | sed -n "s/.*\\"$pm\\"[[:space:]]*:[[:space:]]*\\[\\([^]]*\\)\\].*/\\1/p" | tr '{' '\\n' | grep '"installPath"'); ` +
+  `pick() { printf '%s\\n' "$ent" | grep "$1" | head -1 | sed -n 's/.*"installPath"[[:space:]]*:[[:space:]]*"\\([^"]*\\)".*/\\1/p'; }; ` +
+  `proot=$(pick "\\"projectPath\\"[[:space:]]*:[[:space:]]*\\"$top\\""); ` +
+  `[ -z "$proot" ] && proot=$(pick "\\"projectPath\\"[[:space:]]*:[[:space:]]*\\"$main\\""); ` +
+  `[ -z "$proot" ] && proot=$(pick '"scope"[[:space:]]*:[[:space:]]*"user"'); [ -z "$proot" ] && proot=$(pick .); ` +
+  `newest=$(ls -dt "$cfg/plugins/cache/\${pm#*@}/\${pm%@*}"/*/ 2>/dev/null | head -1); ` +
+  `for rr in "$proot" "\${newest%/}"; do [ -n "$rr" ] || continue; found=''; ` +
+  `for f in "$rr/hooks/hooks.json" "$rr/.claude-plugin/plugin.json"; do ` +
+  `[ -f "$f" ] && grep -q '"WorktreeCreate"' "$f" && { ${hookFile('P', '$rr')}; found=1; }; done; [ -n "$found" ] && break; done; `;
+
+/**
  * Sets `hook` when Claude Code has a WorktreeCreate hook for this repository: in the user's
  * settings, the project's (shared, or local in the checkout or the main one), or a plugin one
  * of them enables. A text match too; a hook declared anywhere else is missed (design D2).
  * The user's settings and plugins are those of the panes' Claude Code: the folder of the tmux
  * server's global CLAUDE_CONFIG_DIR, which the SSH session lacks, or ~/.claude. Needs `t`.
+ * With `defs`, it also prints each definition it found, in that order (see `PLUGIN_HOOKS`).
  */
-const HOOK =
-  `cfg=$(t show-environment -g CLAUDE_CONFIG_DIR); ` +
-  `case "$cfg" in CLAUDE_CONFIG_DIR=?*) cfg=\${cfg#CLAUDE_CONFIG_DIR=} ;; *) cfg=$HOME/.claude ;; esac; hook=''; ` +
-  `for s in "$cfg/settings.json" "$top/.claude/settings.json" "$top/.claude/settings.local.json" "$main/.claude/settings.local.json"; do ` +
-  `[ -f "$s" ] || continue; grep -q '"WorktreeCreate"' "$s" && hook=1; ` +
-  `for pm in $(oneline < "$s" | grep -o '"[A-Za-z0-9._-]*@[A-Za-z0-9._-]*"[[:space:]]*:[[:space:]]*true' | sed 's/^"\\([^"]*\\)".*/\\1/'); do ` +
-  `for h in "$cfg/plugins/cache/\${pm#*@}/\${pm%@*}"/*/hooks/hooks.json "$cfg/plugins/cache/\${pm#*@}/\${pm%@*}"/*/.claude-plugin/plugin.json; do ` +
-  `[ -f "$h" ] && grep -q '"WorktreeCreate"' "$h" && hook=1; done; done; done; `;
+function hookScript(defs: boolean): string {
+  return (
+    `cfg=$(t show-environment -g CLAUDE_CONFIG_DIR); ` +
+    `case "$cfg" in CLAUDE_CONFIG_DIR=?*) cfg=\${cfg#CLAUDE_CONFIG_DIR=} ;; *) cfg=$HOME/.claude ;; esac; hook=''; seen=''; ` +
+    `for s in "$cfg/settings.json" "$top/.claude/settings.json" "$top/.claude/settings.local.json" "$main/.claude/settings.local.json"; do ` +
+    `[ -f "$s" ] || continue; case "$seen" in *"|$s|"*) continue ;; esac; seen="$seen|$s|"; grep -q '"WorktreeCreate"' "$s" && { hook=1; ${defs ? hookFile('K', '') : ':'}; }; ` +
+    `for pm in $(oneline < "$s" | grep -o '"[A-Za-z0-9._-]*@[A-Za-z0-9._-]*"[[:space:]]*:[[:space:]]*true' | sed 's/^"\\([^"]*\\)".*/\\1/'); do ` +
+    `for h in "$cfg/plugins/cache/\${pm#*@}/\${pm%@*}"/*/hooks/hooks.json "$cfg/plugins/cache/\${pm#*@}/\${pm%@*}"/*/.claude-plugin/plugin.json; do ` +
+    `[ -f "$h" ] && grep -q '"WorktreeCreate"' "$h" && hook=1; done; ` +
+    (defs ? PLUGIN_HOOKS : '') +
+    `done; done; `
+  );
+}
 
 /**
  * The branches of origin of the folder's repository, after a fetch: R (a repository), F and
@@ -144,9 +178,11 @@ export function parseBranches(out: string): BranchList {
  * exists, locally, in origin or on the remote (with the path to start in when there is no hook,
  * and 1 when it is at origin/<base>);
  * N, nothing to do; H, the branch was made for the hook; W and the worktree made.
- * `tmux` reaches the machine's tmux server, for its SSH agent.
+ * `tmux` reaches the machine's tmux server, for its SSH agent. With `hooks`, it prints first the
+ * definitions of the WorktreeCreate hooks it found, K and P lines (see `worktreeHook`), for an agent
+ * that runs the hook itself.
  */
-export function prepareScript(path: string, worktree: string, base: string, tmux: string): string {
+export function prepareScript(path: string, worktree: string, base: string, tmux: string, hooks = false): string {
   return (
     `w=${shQuote(worktree)}; b=${shQuote(base)}; ` +
     prelude(path, `printf 'E\\trepo\\n'; exit 0`, tmux) +
@@ -161,7 +197,7 @@ export function prepareScript(path: string, worktree: string, base: string, tmux
     `include() { [ -f "$main/.worktreeinclude" ] || return 0; ` +
     `( cd "$main" && git ls-files --others --ignored --exclude-from=.worktreeinclude | git check-ignore --stdin ) 2>/dev/null | ` +
     `while IFS= read -r f; do mkdir -p "$dir/$(dirname "$f")" && cp -p "$main/$f" "$dir/$f"; done; }; ` +
-    HOOK +
+    hookScript(hooks) +
     PROJECT_BASE +
     `[ -z "$b" ] && [ -z "$hook" ] && b=$pb; stale=''; ` +
     `if [ -n "$b" ]; then ` +
@@ -240,4 +276,58 @@ export function parsePrepare(out: string, worktree: string, base: string): Prepa
       throw new Error(`No se ha podido preparar el worktree: ${rest.slice(1).join('\t').trim() || 'git ha fallado'}`);
   }
   throw new Error('No se ha podido preparar el worktree');
+}
+
+/** A WorktreeCreate hook the hub runs for an agent that makes no worktree itself (design D4). */
+export interface WorktreeHook {
+  /** The shell command of the hook. */
+  command: string;
+  /** The plugin's folder, for a hook a plugin declares: Claude Code's CLAUDE_PLUGIN_ROOT. */
+  root?: string;
+  /** The file that declares it. */
+  file: string;
+}
+
+/**
+ * The hook to run, from what `prepareScript` printed with `hooks` on: the first `command` hook of
+ * WorktreeCreate, in the order of the search (the user's settings and their plugins, then the
+ * project's). A file whose JSON cannot be read is skipped, as Claude Code does not load it, and said
+ * when no other file gives a hook. The errors are thrown, in Spanish, for the panel.
+ */
+export function worktreeHook(out: string): WorktreeHook {
+  let unreadable: string | undefined;
+  let empty: string | undefined;
+  for (const line of out.split('\n')) {
+    const cols = line.split('\t');
+    if (cols[0] !== 'K' && cols[0] !== 'P') continue;
+    const [root, file, text] = cols[0] === 'P' ? [cols[1], cols[2], cols[3]] : [undefined, cols[1], cols[2]];
+    let parsed: unknown;
+    try {
+      parsed = JSON.parse(Buffer.from(text ?? '', 'base64').toString('utf8'));
+    } catch {
+      unreadable ??= file;
+      continue;
+    }
+    const entries = (parsed as { hooks?: { WorktreeCreate?: unknown } } | null)?.hooks?.WorktreeCreate;
+    const hooks = Array.isArray(entries) ? entries.flatMap((e: { hooks?: unknown }) => (Array.isArray(e?.hooks) ? e.hooks : [])) : [];
+    const found = hooks.find((h: { type?: unknown; command?: unknown }) => h?.type === 'command' && typeof h.command === 'string' && h.command.trim());
+    if (found) return root ? { command: found.command, root, file } : { command: found.command, file };
+    empty ??= file;
+  }
+  if (unreadable) throw new Error(`No se ha podido leer el hook WorktreeCreate de ${unreadable}`);
+  if (empty) throw new Error(`El hook WorktreeCreate de ${empty} no tiene ningún comando que se pueda ejecutar`);
+  throw new Error('No se ha encontrado el hook WorktreeCreate');
+}
+
+/**
+ * What is typed before an agent that makes no worktree itself starts, to run the hook as Claude Code
+ * does: in the repository's `folder`, the hook gets on its input the worktree's name and the folder
+ * (`CLAUDE_PROJECT_DIR` too, and `CLAUDE_PLUGIN_ROOT` for a plugin's), and prints the folder of the
+ * worktree it made; the line goes into it, so the agent starts there. A hook that fails, or prints
+ * nothing, stops the line: its error stays on the window.
+ */
+export function hookLine(hook: WorktreeHook, folder: string, worktree: string): string {
+  const input = JSON.stringify({ hook_event_name: 'WorktreeCreate', name: worktree, cwd: folder });
+  const env = `CLAUDE_PROJECT_DIR=${shQuote(folder)}${hook.root ? ` CLAUDE_PLUGIN_ROOT=${shQuote(hook.root)}` : ''}`;
+  return `cd ${shQuote(folder)} && d=$(printf '%s\\n' ${shQuote(input)} | ${env} sh -c ${shQuote(hook.command)}) && [ -n "$d" ] && cd "$d" && `;
 }

@@ -6,7 +6,6 @@ The browser extension of twb: where it offers to add a Claude task to the board 
 
 ## Requirements
 
-
 ### Requirement: The extension is named after twb, not after Trello
 
 The extension SHALL be listed in Chrome as «twb», with a description that says it sends Trello cards and GitHub issues to twb as Claude tasks. Its options page, its toolbar title and its messages SHALL call it «la extensión de twb». Its token and the machines that receive it SHALL be set in a «Ajustes › Extensión» section of the panel, apart from «Ajustes › Trello», which keeps the Trello account and its prompt template.
@@ -105,7 +104,7 @@ A machine whose kit had the earlier Trello extension turned on SHALL have the re
 
 ### Requirement: The dialog adds a task to the board
 
-The extension's dialog, on a Trello card or a GitHub issue, SHALL add a task to the «Tareas» board instead of launching one. Its form SHALL hold the machine, the folder, the prompt, the new worktree with its name and base branch, and «Saltar permisos», and SHALL offer «A la cola», which adds the task last in the Inbox, and «Ejecutar ya», which launches it at once. It SHALL say where the task went (its place in the Inbox, or its machine and window) and the warnings of its card or issue.
+The extension's dialog, on a Trello card or a GitHub issue, SHALL add a task to the «Tareas» board instead of launching one. Its form SHALL hold the machine, the folder, the agent, the prompt, the new worktree with its name and base, and «Saltar permisos», and SHALL offer «A la cola», which adds the task last in the Inbox, and «Ejecutar ya», which launches it at once. It SHALL say where the task went (its place in the Inbox, or its machine and window) and the warnings of its card or issue.
 
 #### Scenario: To the queue from Trello
 
@@ -118,6 +117,12 @@ The extension's dialog, on a Trello card or a GitHub issue, SHALL add a task to 
 - **GIVEN** the dialog open on the issue 42 of «acme/shop», for «linux-box», folder «shop»
 - **WHEN** the owner presses «Ejecutar ya»
 - **THEN** the task launches on «linux-box», the dialog says in which window and that the issue was assigned, and the board shows the task in Doing
+
+#### Scenario: Run now with Antigravity
+
+- **GIVEN** the dialog open on the issue 42 of «acme/shop», for «linux-box», folder «shop», with Antigravity chosen
+- **WHEN** the owner presses «Ejecutar ya»
+- **THEN** the task's window starts `agy`, and its prompt still asks to rename the window after the issue and to mark the task done
 
 ### Requirement: The dialog reports what the hub refuses
 
@@ -188,3 +193,35 @@ The extension's options page SHALL say whether «Abrir carpeta» can open folder
 - **GIVEN** the extension loaded on a computer whose kit has not installed its helper
 - **WHEN** the owner opens the extension's options
 - **THEN** they say that folders open on the file's machine, and that turning the extension on for this machine in «Ajustes › Extensión», with an up-to-date kit, opens them here
+
+### Requirement: The dialog remembers the agent per folder
+
+The extension's dialog SHALL remember the agent of the last task it added for each machine and folder, and propose it when that folder is chosen again; with none remembered, the machine's default agent. An agent the owner picks by hand SHALL stay chosen when the machine or the folder changes.
+
+#### Scenario: The folder's last agent
+
+- **GIVEN** a task added from the extension with Antigravity for «linux-box», folder «shop»
+- **WHEN** the owner opens the dialog on another card and chooses «linux-box», folder «shop»
+- **THEN** the dialog proposes Antigravity
+
+#### Scenario: A hand-picked agent stays
+
+- **GIVEN** the dialog open with Claude Code proposed and the owner picking Antigravity
+- **WHEN** the owner chooses another folder, or another machine, with nothing remembered and a `claude` command
+- **THEN** the dialog keeps Antigravity
+
+#### Scenario: A machine whose command is agy
+
+- **GIVEN** «linux-box», whose «Comando al abrir» is `agy`, and no task added from the extension for folder «api»
+- **WHEN** the owner chooses «linux-box», folder «api»
+- **THEN** the dialog proposes Antigravity
+
+### Requirement: The dialog says when the hub cannot launch Antigravity
+
+When the hub does not say which agent each machine launches, as a hub older than this change does, the dialog SHALL keep Antigravity out of its choices and say that the hub must be updated to launch it, instead of adding a task that would start Claude Code.
+
+#### Scenario: An older hub
+
+- **GIVEN** the extension of this change and a hub older than it
+- **WHEN** the owner opens the dialog on a card
+- **THEN** the agent choice offers only Claude Code and says that the hub must be updated to launch Antigravity

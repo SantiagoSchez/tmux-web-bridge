@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'preact/hooks';
 import { columnName, inboxOrder, TASK_LIMIT_MAX, TASK_LIMIT_MIN, DEFAULT_TASK_SETTINGS } from '../../../shared/board';
 import type { BoardTask, TaskColumn, TaskSettings, WindowInfo } from '../../../shared/types';
+import { agentById } from '../../../shared/agents';
 import { stateAgent } from '../../../shared/mascots';
 import { api } from '../api';
 import { isDesktop, prefs } from '../prefs';
@@ -211,7 +212,7 @@ function TaskCard({ t, place, edit }: { t: BoardTask; place: number; edit: () =>
           <span class="trello-num">#{originNumber(t.origin)}</span> {t.origin.title}
         </div>
         <div class="tb-task-where dim small">
-          {[originPlace(t.origin), hostName, folder, t.worktree && `worktree ${t.worktree}`].filter(Boolean).join(' · ')}
+          {[originPlace(t.origin), hostName, folder, t.worktree && `worktree ${t.worktree}`, agentById(t.agent)?.name].filter(Boolean).join(' · ')}
         </div>
         {status}
         {t.warnings.length > 0 && (

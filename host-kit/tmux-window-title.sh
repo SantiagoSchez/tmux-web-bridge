@@ -792,10 +792,11 @@ cmd_rename() {
 # panel tenía un agente (Claude Code o agy), la shell nueva lo reanuda con su conversación
 # (claude --resume, agy --conversation, como la restauración de tmux-resurrect) y, al salir
 # de él, deja otra shell limpia.
-# El modo, elegido en el diálogo: «auto» (--permission-mode auto) o «skip»
-# (--dangerously-skip-permissions); sin él, Claude arranca con su modo por defecto.
+# El modo, elegido en el diálogo: «auto» o «skip» (--dangerously-skip-permissions); sin él, el
+# agente arranca con su modo por defecto. «auto» es --permission-mode auto en Claude Code y
+# --mode auto en agy; las opciones van delante de --resume/--conversation/-c.
 cmd_reload() {
-    local pane="${1:-}" mode="${2:-}" state="" name="" sid="" agent="" cmd dir shell claude resume="" line="" pane_pid
+    local pane="${1:-}" mode="${2:-}" state="" name="" sid="" agent="" cmd dir shell claude agy exe resume="" line="" pane_pid
     [ -n "$pane" ] || return 0
     cmd="$(tmux display-message -p -t "$pane" '#{pane_current_command}' 2>/dev/null)" || return 0
     pane_pid="$(tmux display-message -p -t "$pane" '#{pane_pid}' 2>/dev/null)"
@@ -803,9 +804,10 @@ cmd_reload() {
     shell="$(tmux show-options -gqv default-shell 2>/dev/null)"
     [ -n "$shell" ] || shell="${SHELL:-/bin/sh}"
     claude="${TMUX_WEB_CLAUDE_CMD:-claude}"
+    agy=agy
     case "$mode" in
-        auto) claude="$claude --permission-mode auto" ;;
-        skip) claude="$claude --dangerously-skip-permissions" ;;
+        auto) claude="$claude --permission-mode auto"; agy="agy --mode auto" ;;
+        skip) claude="$claude --dangerously-skip-permissions"; agy="agy --dangerously-skip-permissions" ;;
     esac
     read_state "$STATE_DIR/$pane" state name sid agent
     # La conversación de un agy que ya salió (el vigilante aún no limpió su marca) no se reanuda.
@@ -813,14 +815,14 @@ cmd_reload() {
 
     # Desde la carpeta en que arrancó la conversación (agent_resume). Un agente sin session_id
     # guardado: la conversación más reciente de ese directorio.
-    # El ejecutable y los modos de «auto» y «skip» son de Claude Code: los demás agentes
-    # arrancan con el suyo.
     if [ -n "${sid:-}" ] && [ "${state:-}" != "ssh" ]; then
         agent="${agent:-claude}"
-        line="$(agent_resume "$agent" "$sid" "$dir" "$([ "$agent" = claude ] && printf '%s' "$claude")")"
+        exe="$claude"; [ "$agent" = agy ] && exe="$agy"
+        line="$(agent_resume "$agent" "$sid" "$dir" "$exe")"
     elif [ -n "$(agent_of_command "$cmd")" ]; then
         agent="$(agent_of_command "$cmd")"
-        line="$(agent_resume "$agent" - "$dir" "$([ "$agent" = claude ] && printf '%s' "$claude")")"
+        exe="$claude"; [ "$agent" = agy ] && exe="$agy"
+        line="$(agent_resume "$agent" - "$dir" "$exe")"
     fi
     if [ -n "$line" ]; then
         dir="${line%%$'\t'*}"

@@ -5,6 +5,7 @@ import { stateAgent } from '../../shared/mascots';
 import { agentsPhrase, countAgents, resumeCommand } from '../../shared/panes';
 import { oneWindowNames } from '../../shared/space-names';
 import type { ActionOp, HostInfo, PaneInfo, SessionInfo, WindowInfo } from '../../shared/types';
+import { agentProposal, choosesAgent, rememberAction } from './launchAgent';
 import { prefs, setPref } from './prefs';
 import { goHome, openWindow, route } from './router';
 import { applyHostOrder, dialog, hosts, hubSettings, isSolo, multiHost, toast, wsStatus, type ClaudeResume, type MenuItem } from './state';
@@ -78,9 +79,12 @@ export function newSession(host: HostInfo, plain = false): void {
     },
     extra: {
       label: 'Temporal',
-      title: 'En una carpeta temporal, con Claude: se borra al cerrar el espacio',
+      title: 'En una carpeta temporal, con el agente: se borra al cerrar el espacio',
       run: async () => {
-        const res = await hub.action<{ session: string }>(host.id, { op: 'tempSpace', skipPermissions: prefs.value.skipPermissions });
+        // No dialog to choose in: the agent this device launched last on the machine.
+        const op: ActionOp = { op: 'tempSpace', skipPermissions: prefs.value.skipPermissions, agent: choosesAgent(host.id) ? agentProposal(host.id) : undefined };
+        const res = await hub.action<{ session: string }>(host.id, op);
+        rememberAction(host.id, op);
         if (res?.session) openSessionWhenReady(host.id, res.session);
       },
     },
@@ -111,9 +115,11 @@ export function newWindow(host: HostInfo, session: SessionInfo, open = true, pla
     },
     extra: {
       label: 'Temporal',
-      title: 'En una carpeta temporal, con Claude: se borra al cerrar la ventana',
+      title: 'En una carpeta temporal, con el agente: se borra al cerrar la ventana',
       run: async () => {
-        const res = await hub.action<{ window: string; pane: string }>(host.id, { op: 'tempSpace', session: session.id, skipPermissions: prefs.value.skipPermissions });
+        const op: ActionOp = { op: 'tempSpace', session: session.id, skipPermissions: prefs.value.skipPermissions, agent: choosesAgent(host.id) ? agentProposal(host.id) : undefined };
+        const res = await hub.action<{ window: string; pane: string }>(host.id, op);
+        rememberAction(host.id, op);
         if (open && res?.window) openNewWindow(host.id, res);
       },
     },
@@ -248,8 +254,8 @@ export function reloadWindow(host: HostInfo, window: WindowInfo): void {
     message,
     confirm: 'Recargar',
     danger: busy.length > 0,
-    // Only Claude Code launches with a permission mode.
-    permissions: agents.some((p) => markedAgentOf(p)?.id === 'claude'),
+    // Every agent the kit reloads takes a permission mode.
+    permissions: agents.length > 0,
     onSubmit: () => void hub.action(host.id, { op: 'reloadWindow', window: window.id, skipPermissions: prefs.value.skipPermissions }),
   };
 }
@@ -280,7 +286,7 @@ export function windowMenu(
     ...proposals,
     // Also where a finished worktree, whose changes are archived on its branch and have no header button, opens them.
     ...(target?.git ? [{ label: 'Cambios de OpenSpec', icon: '☑', run: () => openChange({ host: host.id, window: window.id, pane: target.id }, target.changes?.[0]?.name ?? '') }] : []),
-    { label: 'Recargar ventana (.zshrc y Claude)', icon: '↻', run: () => reloadWindow(host, window) },
+    { label: 'Recargar ventana (.zshrc y el agente)', icon: '↻', run: () => reloadWindow(host, window) },
     ...(solo ? [{ label: 'Renombrar espacio', icon: '✎', run: () => renameSession(host, session) }] : []),
     { label: 'Renombrar ventana', icon: '✎', run: () => renameWindow(host, window) },
     { label: 'Nueva ventana en este espacio', icon: '＋', run: () => newWindow(host, session) },
