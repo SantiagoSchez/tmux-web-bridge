@@ -6759,15 +6759,19 @@ button.pads-origin:hover {
   }
   5% {
     opacity: 1;
-    transform: translate(calc((var(--x) + 0.2) * 1px), calc((var(--y) - 0.4) * 1px)) scale(0.73);
+    transform: translate(calc((var(--x) + 0.2) * 1px), calc((var(--y) - 0.1) * 1px)) scale(0.73);
   }
-  44% {
+  12.5% {
     opacity: 1;
-    transform: translate(calc((var(--x) + 1.7) * 1px), calc((var(--y) - 3.5) * 1px)) scale(0.79);
+    transform: translate(calc((var(--x) + 0.5) * 1px), calc((var(--y) - 0.3) * 1px)) scale(0.74);
+  }
+  62.5% {
+    opacity: 1;
+    transform: translate(calc((var(--x) + 2.4) * 1px), calc((var(--y) - 5.3) * 1px)) scale(0.82);
   }
   78% {
     opacity: 1;
-    transform: translate(calc((var(--x) + 3) * 1px), calc((var(--y) - 6.2) * 1px)) scale(0.84);
+    transform: translate(calc((var(--x) + 3) * 1px), calc((var(--y) - 6.3) * 1px)) scale(0.84);
   }
   88% {
     opacity: 0;

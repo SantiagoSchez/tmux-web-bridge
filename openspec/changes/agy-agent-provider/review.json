@@ -326,6 +326,22 @@
         "question": 0,
         "nitpick": 1
       }
+    },
+    {
+      "n": 20,
+      "budgetRound": null,
+      "mode": "incremental",
+      "sha": "849f3f9480f54f7b65425b2b51edf583e6d5d59f",
+      "counted": false,
+      "source": "human",
+      "at": "2026-12-20T16:25:50.838Z",
+      "counts": {
+        "critical": 0,
+        "required": 1,
+        "suggestion": 0,
+        "question": 0,
+        "nitpick": 0
+      }
     }
   ],
   "findings": [
@@ -1140,17 +1156,37 @@
       "followUp": null
     },
     {
+      "line": 145,
+      "category": "artifacts",
+      "reasoning": null,
+      "triage": null,
       "id": "R19-01",
       "severity": "NITPICK",
       "path": "openspec/changes/agy-agent-provider/specs/agent-mascots/spec.md",
       "symbol": "A sleeping mascot does not distract",
-      "line": 145,
       "title": "The scenario (and D16) still allow two «z» at once, mostly one; the test now pins never more than one and the code never shows two",
-      "reasoning": null,
       "origin": "introduced",
-      "category": "artifacts",
       "round": 19,
       "sha": "fa50a5142f02e66e5f896d904c317d204507df1a",
+      "state": "fixed",
+      "fixedIn": 20,
+      "reopened": 0,
+      "reason": null,
+      "route": null,
+      "followUp": null
+    },
+    {
+      "id": "R20-01",
+      "severity": "REQUIRED",
+      "path": "shared/mascots.ts",
+      "symbol": "particlePath",
+      "line": 678,
+      "title": "On the Stream Deck key the two idle «z» touch (frames 0 and 2) and merge into one eight-row glyph: svg.ts paints them unscaled at 4 × 4 and the new path keeps them only about four rows apart",
+      "reasoning": null,
+      "origin": "introduced",
+      "category": "ux",
+      "round": 20,
+      "sha": "849f3f9480f54f7b65425b2b51edf583e6d5d59f",
       "state": "open",
       "fixedIn": null,
       "reopened": 0,

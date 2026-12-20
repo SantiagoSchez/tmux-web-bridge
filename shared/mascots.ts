@@ -674,14 +674,17 @@ export function particlePath(p: Particle): MotionKey[] {
         { t: 1, x, y, o: 0 },
       ];
     // A «z» drifts up and away from the head to the right, growing a little, in view for about 84% of its cycle (it fades in
-    // just after its birth and out near the top). Its rise is steady, so the other «z» of the pose, half a cycle behind, sits
-    // four rows off it, one above the other and never touching. It is born clear of the body (see `particlesOf`).
+    // just after its birth and out near the top). It lingers a moment at its birth, rises fastest through the middle of its
+    // cycle and slows near the top, so the other «z» of the pose, half a cycle behind, sits five rows off it at the Stream
+    // Deck key's frames (which sample the quarters of a cycle and paint a «z» whole, four rows tall, on whole pixels): a
+    // clear row lies between the two, corners included. It is born clear of the body (see `particlesOf`).
     case 'zee':
       return [
         { t: 0, x, y, o: 0, s: 0.72 },
-        { t: 0.05, x: x + 0.2, y: y - 0.4, o: 1, s: 0.73 },
-        { t: 0.44, x: x + 1.7, y: y - 3.5, o: 1, s: 0.79 },
-        { t: 0.78, x: x + 3, y: y - 6.2, o: 1, s: 0.84 },
+        { t: 0.05, x: x + 0.2, y: y - 0.1, o: 1, s: 0.73 },
+        { t: 0.125, x: x + 0.5, y: y - 0.3, o: 1, s: 0.74 },
+        { t: 0.625, x: x + 2.4, y: y - 5.3, o: 1, s: 0.82 },
+        { t: 0.78, x: x + 3, y: y - 6.3, o: 1, s: 0.84 },
         { t: 0.88, x: x + 3.4, y: y - 7, o: 0, s: 0.85 },
         { t: 1, x, y, o: 0, s: 0.72 },
       ];

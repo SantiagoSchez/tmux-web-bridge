@@ -144,6 +144,12 @@ The mascot SHALL loop through its pose while it is on screen, with no request to
 - **WHEN** the owner watches it for a few seconds
 - **THEN** two small «z» are seen together most of the time, one above the other, never more than two, and none touches Clawd's head
 
+#### Scenario: Two «z» on the Stream Deck key
+
+- **GIVEN** the «Agente esperando» key showing an idle agent's mascot
+- **WHEN** it steps through its four frames
+- **THEN** whenever it shows two «z», a clear pixel separates them, also at a corner, so they never read as one
+
 #### Scenario: The sparks fly at the blow after a live change
 
 - **GIVEN** a Claude Code pane in state idle listed in the side tree

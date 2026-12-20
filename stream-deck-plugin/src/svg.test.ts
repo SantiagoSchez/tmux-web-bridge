@@ -129,6 +129,27 @@ test("over the resting background, a mascot at work or asleep has no bubble and 
   assert.equal(COLORS.drop, panel('--px-drop'));
 });
 
+test('on the key, whenever an idle mascot shows two z, a clear pixel separates them, corners included, in every frame', () => {
+  const PX = 5;
+  for (const agent of AGENTS) {
+    // A z is the rectangles of one particle, in the order the key paints them.
+    const perZ = mascotPose(agent, 'idle').particles[0]!.shapes.length;
+    for (let f = 0; f < MASCOT_FRAMES; f++) {
+      const group = /<g data-part="particles">(.*?)<\/g>/.exec(mascot(agent, 'idle', f))?.[1] ?? '';
+      const rects = [...group.matchAll(/<rect x="(-?\d+)" y="(-?\d+)" width="(\d+)" height="(\d+)"/g)].map((m) => m.slice(1).map(Number) as [number, number, number, number]);
+      assert.equal(rects.length % perZ, 0, `${agent} frame ${f}: the rectangles of whole z`);
+      // The painted pixels of each z, on the key's pixel grid.
+      const zs: Array<Array<[number, number]>> = [];
+      for (let i = 0; i < rects.length; i += perZ)
+        zs.push(rects.slice(i, i + perZ).flatMap(([x, y, w, h]) => Array.from({ length: (w / PX) * (h / PX) }, (_, k): [number, number] => [x / PX + (k % (w / PX)), y / PX + Math.floor(k / (w / PX))])));
+      assert.ok(zs.length >= 1 && zs.length <= 2, `${agent} frame ${f}: ${zs.length} z`);
+      if (zs.length === 2)
+        for (const [ax, ay] of zs[0]!)
+          for (const [bx, by] of zs[1]!) assert.ok(Math.max(Math.abs(ax - bx), Math.abs(ay - by)) >= 2, `${agent} frame ${f}: the z touch at ${ax},${ay} and ${bx},${by}`);
+    }
+  }
+});
+
 test("a mascot over a state's colour paints its other tokens in the key's ink, and over the resting background its limbs in the key's text colour", () => {
   assert.ok(mascot('agy', 'attention', 0).includes(`fill="${COLORS.ink}"`));
   // The arch's little arms are limbs: ink over a colour, the text colour over the rest.
