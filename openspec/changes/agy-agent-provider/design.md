@@ -157,8 +157,8 @@ Each provider gets a `shortName` beside its `name` («Claude», «Antigravity»)
 ## Risks / Trade-offs
 
 - `agy` is young and its hook and status line fields may change: the adapter is the only place that reads them, and its tests replay captured JSON. A field that disappears leaves `agy` without a state, never blocked (the hooks fail open).
-- The title instruction may be ignored often: the fallback gives an English title.
-- The size formatting of image lines is known only for bytes: a capture with a larger image comes before the matcher.
+- The title instruction may be ignored often: the fallback gives `agy`'s own `conversation_title`, in the language `agy` picks.
+- The size formatting of image lines was seen for bytes and KiB (D5); MiB is inferred: a line the matcher misses opens nothing, never the wrong image.
 - The probe's captures hold the owner's paths and account: fixtures are rewritten with generic paths (`/home/dev/shop`) and no email before they are committed.
 - The mascot drawn from Antigravity's logo is a stand-in for a mascot `agy` does not have; Clawd is drawn as in the Stream Deck key today.
 - No boot wiring changes: the hub gains a route rename and a provider, not a service; the server's tests and typecheck cover it, and no boot smoke test is needed.

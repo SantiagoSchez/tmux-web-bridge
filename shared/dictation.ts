@@ -41,10 +41,10 @@ const SUBMIT_STATES: ReadonlySet<PaneState> = new Set(['idle', 'done']);
 
 /**
  * Whether a dictation is typed with Enter («Enviar al terminar»): only with the setting on, something
- * understood, and a pane running Claude Code that the kit marks waiting or finished. Not while it
- * works: a permission shows a few seconds before the kit marks it, and Enter would accept it. Not to
+ * understood, and a pane running an agent (Claude Code or Antigravity) that the kit marks waiting or
+ * finished. Not while it works: a permission shows a few seconds before the kit marks it, and Enter would accept it. Not to
  * a permission or a question (Enter accepts the selected option), a terminal (Enter runs a command)
- * or a pane the kit does not mark, nor to a shell left with the mark of a Claude Code that died, nor
+ * or a pane the kit does not mark, nor to a shell left with the mark of an agent that died, nor
  * to a pane in tmux's copy mode, which would take the Enter as its own key.
  */
 export function dictationSubmits(send: boolean, pane: Pick<PaneInfo, 'state' | 'agent' | 'inMode'> | null, text: string): boolean {
@@ -57,7 +57,7 @@ const CLEAN_STATES: ReadonlySet<PaneState> = new Set(['busy', 'idle', 'done']);
 
 /**
  * Whether the hub may replace what a dictation typed with its cleaned text: only on a pane, polled
- * right before, that runs Claude Code with its input box free (working, waiting or finished) and is
+ * right before, that runs an agent with its input box free (working, waiting or finished) and is
  * not in tmux's copy mode. The keys that empty the box (clearKeys) would answer a permission or a
  * question, join a shell's or an editor's lines, or move copy mode's cursor.
  */

@@ -564,7 +564,7 @@ function NotificationSettings() {
       <ScopeLabel scope="device" />
       <Toggle
         title="Notificaciones"
-        desc="Avisos de 🙋 preguntas, 💬 permisos y ✅ tareas terminadas de Claude en este dispositivo, salvo que ya lo estés mirando."
+        desc="Avisos de 🙋 preguntas, 💬 permisos y ✅ tareas terminadas de tus agentes en este dispositivo, salvo que ya lo estés mirando."
         on={push === 'on'}
         disabled={push !== 'on' && push !== 'off'}
         onChange={(on) => void (on ? enable() : disable())}
@@ -624,7 +624,7 @@ function ClaudeCodeSettings() {
       {s && (
         <Toggle
           title="Título de las ventanas a partir del primer prompt"
-          desc="Con el primer mensaje de cada sesión nueva de Claude Code (al empezar o tras /clear), Claude pone a su ventana un título corto con lo que le pides. También las que abre el panel con nombre propio (una automatización, un mensaje programado, un worktree o una carpeta temporal). Nunca cambia un nombre que hayas puesto tú a la ventana ni el de una tarea de Trello o GitHub. Una máquina con un kit anterior no lo hace hasta que lo actualices."
+          desc="Con el primer mensaje de cada sesión nueva de Claude Code o de Antigravity (al empezar o tras /clear), el agente pone a su ventana un título corto con lo que le pides. También las que abre el panel con nombre propio (una automatización, un mensaje programado, un worktree o una carpeta temporal). Nunca cambia un nombre que hayas puesto tú a la ventana ni el de una tarea de Trello o GitHub. Una máquina con un kit anterior no lo hace hasta que lo actualices."
           on={s.windowTitles}
           onChange={(on) => hub.send({ t: 'settings', settings: { windowTitles: on } })}
         />
@@ -729,7 +729,7 @@ function DictationSettings() {
           </section>
           <Toggle
             title="Enviar al terminar"
-            desc="Al terminar de dictar, pulsa Enter después del último texto, así se envía sin tocar nada más. Solo con Claude Code esperando, según el icono del panel (🤖 o ✅): mientras trabaja, si te pide un permiso o te hace una pregunta, o en una terminal, el texto se escribe sin Enter. Si no se entiende nada, no se envía nada."
+            desc="Al terminar de dictar, pulsa Enter después del último texto, así se envía sin tocar nada más. Solo con un agente (Claude Code o Antigravity) esperando, según el icono del panel (🤖 o ✅): mientras trabaja, si te pide un permiso o te hace una pregunta, o en una terminal, el texto se escribe sin Enter. Si no se entiende nada, no se envía nada."
             on={s.dictationSend}
             onChange={(on) => set({ dictationSend: on })}
           />
@@ -752,7 +752,7 @@ function DictationSettings() {
             <h3>Limpieza</h3>
             <p class="dim small">
               Al terminar de dictar, un modelo local limpia todo lo dictado: quita las muletillas, se queda con la última versión cuando te corriges («la dos, no, la
-              tres») y arregla los términos técnicos, con el glosario y lo que hay en la pantalla del panel. Con Claude Code, vacía su caja de texto (también lo que
+              tres») y arregla los términos técnicos, con el glosario y lo que hay en la pantalla del panel. Con un agente (Claude Code o Antigravity), vacía su caja de texto (también lo que
               hubieras escrito antes) y escribe ahí el texto limpio, salvo que la caja tenga un adjunto (una imagen o un texto pegado largo); en una
               terminal u otro programa, lo dictado se queda tal y como se oyó.
             </p>

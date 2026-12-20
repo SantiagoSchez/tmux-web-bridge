@@ -530,7 +530,7 @@ CONTEXT_PATHS='In your replies in this terminal, whenever you name a file or a f
 # aprende cómo. Lo demás está en esa ayuda, no en cada sesión.
 AGENT_CMD="${SELF%/*}/twb-agent.sh"
 AGENT_TOKEN="${XDG_CONFIG_HOME:-$HOME/.config}/tmux-web-bridge/agent-token"
-CONTEXT_AGENTS="Through twb you can message the other Claude Code agents on the owner's machines and receive their messages, which start with a [twb] header naming the sender. Run \`\"$AGENT_CMD\" help\` to learn how, before you send one."
+CONTEXT_AGENTS="Through twb you can message the owner's other agents (Claude Code or Antigravity) on their machines and receive their messages, which start with a [twb] header naming the sender. Run \`\"$AGENT_CMD\" help\` to learn how, before you send one."
 cmd_context() {
     [ -n "${TMUX_PANE:-}" ] || return 0
     if [ -r "$AGENT_TOKEN" ] && command -v jq >/dev/null 2>&1; then

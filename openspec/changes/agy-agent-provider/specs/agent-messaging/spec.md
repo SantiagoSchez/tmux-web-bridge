@@ -102,6 +102,44 @@ The hub SHALL deliver an accepted message only when the receiving pane, read rig
 - **THEN** the hub types nothing into `%2`
 - **AND** the message ends as undeliverable
 
+### Requirement: The sender learns what became of its message
+
+`twb-agent.sh status <id>` SHALL print the state of a message the machine sent: waiting, accepted, delivered, rejected, expired or undeliverable. When a message is rejected, expires or ends as undeliverable, the hub SHALL deliver to the sending pane, while it still runs an agent (Claude Code or Antigravity), a notice from twb that says which message and why, without asking the owner, as a free receiver is defined above.
+
+#### Scenario: A rejected message
+
+- **GIVEN** the agent in `dev-box:%3` sent message 42 to `mac:%2`
+- **WHEN** the owner rejects it
+- **THEN** `dev-box:%3` receives a notice from twb that message 42 to `mac:%2` was rejected
+- **AND** `twb-agent.sh status 42` on `dev-box` prints that it was rejected
+
+#### Scenario: Status from another machine
+
+- **WHEN** an agent on `mac` asks the status of message 42, which `dev-box` sent
+- **THEN** the hub answers 404
+
+#### Scenario: An Antigravity sender
+
+- **GIVEN** the `agy` in `mac:%2` sent message 43 to `dev-box:%3`, and `%3` closed before it was delivered
+- **WHEN** the message ends as undeliverable
+- **THEN** `mac:%2` receives a notice from twb that message 43 could not be delivered because the receiving pane closed or stopped running an agent
+
+### Requirement: Claude Code learns about the command when its session starts
+
+On a machine that holds an agent token, the kit's SessionStart hook SHALL add one sentence to Claude Code's context saying that it can message the other agents (Claude Code or Antigravity) of the owner's panes and machines, and naming the full path of the `twb-agent.sh help` command. On a machine without an agent token it SHALL add nothing about it. `twb-agent.sh help` SHALL print how to list agents, send, reply and ask a message's status.
+
+#### Scenario: A machine with a token
+
+- **GIVEN** the machine holds an agent token
+- **WHEN** a Claude Code session starts in one of its panes
+- **THEN** its context holds the sentence with the path of `twb-agent.sh help`, naming Claude Code and Antigravity as the agents it can message
+
+#### Scenario: A machine without a token
+
+- **GIVEN** the machine holds no agent token
+- **WHEN** a Claude Code session starts in one of its panes
+- **THEN** its context holds nothing about messaging agents
+
 ## ADDED Requirements
 
 ### Requirement: Antigravity learns about the command when its conversation starts

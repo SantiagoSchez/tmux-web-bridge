@@ -92,6 +92,7 @@
 - [x] 9.2 Write failing tests in `host.test.ts`: `rollUpStates` gives a window the agent of its most urgent pane, the first in tmux's order on a tie, Claude Code for a state with no known agent, none for a window with no state, and a space the agent of its most urgent window; verify they fail, then add `agent?: AgentId` to `WindowInfo` and `SessionInfo` and implement it
 - [x] 9.3 Create `web/src/components/Mascot.tsx`: one inline SVG from `shared/mascots.ts`, the four frames shown in turn by a CSS `steps()` animation of one second, only the first under `prefers-reduced-motion: reduce`, `role="img"` with «<agent>: <state>»; the label built in `shared/` with a test in `server/src/mascots.test.ts`; verify it passes
 - [x] 9.4 Replace the agent states' emoji with `<Mascot>` in `Tree.tsx`, `Rail.tsx`, `Palette.tsx`, `WindowTabs.tsx`, `Grid.tsx`, `WindowView.tsx`, `HoverTip.tsx`, `Tasks.tsx` and `Assist.tsx`, keeping 📡 and the text labels of `menus.ts`; verify `pnpm --filter web typecheck` passes and `rg` finds no state emoji left in those components but 📡
+  - `WindowTabs.tsx` needed no change: its tab icons are file icons, not states; the pane tabs are drawn by `WindowView.tsx` and a collapsed space's summary by `Tree.tsx`.
 - [x] 9.5 Check the panel in a browser against a hub with a fake Claude Code pane and a fake `agy` pane in an isolated tmux: each state shows its pose and moves, a window and a space show their most urgent pane's mascot, reduced motion stops it, tmux's bar, the page title and the favicon keep their emojis; save screenshots to the scratchpad and write what was seen as a note
   - Seen on a hub against an isolated tmux with ten one-pane windows (each agent in each state, marked with `@agent`) and one window holding a Claude Code pane done and an `agy` pane asking for attention; screenshots `s1.png` to `s3.png` in the scratchpad's `panel/`. The pending list, the window rows, the space heads, the window header and the pane tabs draw each agent's pose with its mark; the two-agent window and its space show Antigravity's attention mascot; all 21 mascots run their animation, none under `prefers-reduced-motion: reduce`; the labels read «Antigravity: pide atención» and so on. The page title and the favicon are unchanged code. Left for the owner's eye: sizes on a phone.
 - [x] 9.6 Commit the group with `/ka:commit` once `pnpm --filter server test`, `pnpm --filter server typecheck` and `pnpm --filter web typecheck` pass
@@ -109,53 +110,64 @@
 - [x] 10.2 Commit the group with `/ka:commit` if it changed any file
   - The audit changed no code; its note goes in with the next group's commit.
 
-## 11. Run tests, typecheck and lint
+## 11. Fix of the verification
+
+- [x] 11.1 Delegate this group to `ka-developer`: layers web, host-kit, tasks 11.2 to 11.5 (verification findings W1, W2, W4, S2, S5), `design.md` and the spec deltas
+- [x] 11.2 The dictation's notices name the pane's agent, never «Claude Code» for an `agy` pane (`web/src/dictation.ts`); the other panel texts that say only Claude Code where `agy` applies too become agent-neutral (`AgentRules.tsx`, the window-titles and dictation settings in `Settings.tsx`, the comments of `shared/dictation.ts`)
+- [x] 11.3 Write the failing case in `scripts/test-window-title.sh`, then make the SessionStart sentence about messaging (`CONTEXT_AGENTS`) name Claude Code and Antigravity, for both agents, as the modified requirement «Claude Code learns about the command when its session starts» says
+- [x] 11.4 Write a case in `scripts/test-window-title.sh` where the fake hub answers after a delay and an `agy` hook that notifies returns well before it («agy's hooks never block it»), see it fail against a hook that waits, and keep it passing
+- [x] 11.5 Fix the comment of `host-kit/agy-hook.sh` that names `agy_tool_payload` for `tool_payload`
+- [x] 11.6 Commit the group with `/ka:commit` once the web typecheck and the host-kit tests pass
+
+## 12. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
 
-- [x] 11.1 Run `pnpm --filter server test` and `pnpm --filter server typecheck`, and verify both pass
-- [x] 11.2 Run `pnpm --filter web typecheck`, and verify it passes
-- [x] 11.3 Run `pnpm --filter stream-deck-plugin test` and `pnpm --filter stream-deck-plugin typecheck`, and verify both pass
-- [x] 11.4 Run `scripts/test-kit-update.sh && scripts/test-window-title.sh && scripts/test-spaces.sh && scripts/test-statusline.sh && scripts/test-native-host.sh && scripts/test-agent.sh`, and verify it passes
-- [x] 11.5 Run `ka pr-check --before-review`, and fix every failure it reports
+- [x] 12.1 Run `pnpm --filter server test` and `pnpm --filter server typecheck`, and verify both pass
+- [x] 12.2 Run `pnpm --filter web typecheck`, and verify it passes
+- [x] 12.3 Run `pnpm --filter stream-deck-plugin test` and `pnpm --filter stream-deck-plugin typecheck`, and verify both pass
+- [x] 12.4 Run `scripts/test-kit-update.sh && scripts/test-window-title.sh && scripts/test-spaces.sh && scripts/test-statusline.sh && scripts/test-native-host.sh && scripts/test-agent.sh`, and verify it passes
+- [x] 12.5 Run `ka pr-check --before-review`, and fix every failure it reports
 
-## 12. Update the documentation and the changelog
+## 13. Update the documentation and the changelog
 <!-- ka-step: 5 -->
 
-- [x] 12.1 Run `/ka:update-docs`: the server standards name Antigravity's provider and `imageRefs` in place of `images`; the web standards name `Mascot` as the way a component shows an agent's state; the host-kit standards document `agy-hook.sh`, `agy-statusline.sh`, `TWB_AGENT`, the `status` verb, the `~/.gemini` files and how to test against the real `agy` without `install.sh`; the stream-deck-plugin standards say Clawd's drawing lives in `shared/mascots.ts`; verify `ka docs-check` passes
-- [x] 12.2 Add a changelog entry with `/ka:changelog` (es-ES): `agy` in the panel (states, notices with buttons, title, dictation, 📎, images, messages, close, reload, restore), the kit configures it after updating where it is installed, and each agent's mascot in the panel
-- [x] 12.3 Commit the group with `/ka:commit`
+- [x] 13.1 Run `/ka:update-docs`: the server standards name Antigravity's provider and `imageRefs` in place of `images`; the web standards name `Mascot` as the way a component shows an agent's state; the host-kit standards document `agy-hook.sh`, `agy-statusline.sh`, `TWB_AGENT`, the `status` verb, the `~/.gemini` files and how to test against the real `agy` without `install.sh`; the stream-deck-plugin standards say Clawd's drawing lives in `shared/mascots.ts`; verify `ka docs-check` passes
+- [x] 13.2 Add a changelog entry with `/ka:changelog` (es-ES): `agy` in the panel (states, notices with buttons, title, dictation, 📎, images, messages, close, reload, restore), the kit configures it after updating where it is installed, and each agent's mascot in the panel
+- [x] 13.3 Commit the group with `/ka:commit`
 
-## 13. Review loop
+## 14. Review loop
 <!-- ka-step: 6 -->
 
-- [ ] 13.1 Run `/opsx:verify` and fix what it reports through the artifacts
-- [ ] 13.2 Run `/ka:adversarial-review agy-agent-provider`: it applies because the change has a spec delta. Record its round with `ka review-rounds record <file> --source pre-pr`, triage its suggestions, ask its questions, and fix its blockers through the artifacts
-- [ ] 13.3 Open the pull request with `/ka:commit --pr`
-- [ ] 13.4 Run `/ka:review-pr` in rounds as the bounded review loop says; tick this task only once `ka review-rounds gate` passes and the suggestions routed to `follow-up` have been offered
+- [x] 14.1 Run `/opsx:verify` and fix what it reports through the artifacts
+  - Found no missing implementation; 4 warnings and 5 suggestions, handled in group 11 (code), the `agent-messaging` delta (two MODIFIED requirements), `design.md`'s risks, a note under 9.4, a wider 18.2 and a check for the owner's trial under 17.2. Tests, typechecks and `ka pr-check --before-review` rerun after group 11: all pass.
+- [ ] 14.2 Run `/ka:adversarial-review agy-agent-provider`: it applies because the change has a spec delta. Record its round with `ka review-rounds record <file> --source pre-pr`, triage its suggestions, ask its questions, and fix its blockers through the artifacts
+- [ ] 14.3 Open the pull request with `/ka:commit --pr`
+- [ ] 14.4 Run `/ka:review-pr` in rounds as the bounded review loop says; tick this task only once `ka review-rounds gate` passes and the suggestions routed to `follow-up` have been offered
 
-## 14. Update the feature catalogue
+## 15. Update the feature catalogue
 <!-- ka-step: 7 -->
 
-- [ ] 14.1 Run `/ka:update-features agy-agent-provider` for the capabilities it adds and modifies
-- [ ] 14.2 Run `ka features-check --strict`, and verify it exits 0
-- [ ] 14.3 Run the test command of each layer the change touches, and commit with `/ka:commit` once they pass
+- [ ] 15.1 Run `/ka:update-features agy-agent-provider` for the capabilities it adds and modifies
+- [ ] 15.2 Run `ka features-check --strict`, and verify it exits 0
+- [ ] 15.3 Run the test command of each layer the change touches, and commit with `/ka:commit` once they pass
 
-## 15. Green E2E pipeline run
+## 16. Green E2E pipeline run
 <!-- ka-step: 8 -->
 
-- [ ] 15.1 The project has no E2E suite; this step does not apply
+- [ ] 16.1 The project has no E2E suite; this step does not apply
 
-## 16. Human review
+## 17. Human review
 <!-- ka-step: 9 -->
 
-- [ ] 16.1 Run the before-human-review action `Deploy the branch on the hub` (`ka scope` says whether it applies)
-- [ ] 16.2 Ask the owner with `AskUserQuestion` who reviews the pull request, naming any before-human-review action that failed, and record the answer here; the drawing of Antigravity's mascot is shown for approval in the same question
+- [ ] 17.1 Run the before-human-review action `Deploy the branch on the hub` (`ka scope` says whether it applies)
+- [ ] 17.2 Ask the owner with `AskUserQuestion` who reviews the pull request, naming any before-human-review action that failed, and record the answer here; the drawing of Antigravity's mascot is shown for approval in the same question
+  - For the owner's trial: watch an `agy` pane in the panel while `agy` runs a long command (a `sleep 30` it is allowed to run): it must stay busy. The hub keeps an `agy` state only while tmux reports `agy` in the pane (`NEEDS_PROCESS`), and the real check of 5.6 did not record the pane's command during a tool call.
 
-## 17. features-check before the archive
+## 18. features-check before the archive
 <!-- ka-step: 10 -->
 
-- [ ] 17.1 Run `ka features-check --strict` as the last task before `/opsx:archive`, and verify it exits 0
-- [ ] 17.2 After `openspec archive`, rewrite the Purpose of `openspec/specs/agent-providers/spec.md`, which still says Claude Code is the only agent, and tick this task in the archived `tasks.md` before `ka pr-check --archived`
+- [ ] 18.1 Run `ka features-check --strict` as the last task before `/opsx:archive`, and verify it exits 0
+- [ ] 18.2 After `openspec archive`, rewrite the Purposes of `openspec/specs/agent-providers/spec.md` and `openspec/specs/agent-messaging/spec.md`, which still says Claude Code is the only agent, and tick this task in the archived `tasks.md` before `ka pr-check --archived`
 
 ## Workflow follow-up
 

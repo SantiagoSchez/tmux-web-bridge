@@ -64,10 +64,11 @@ tmd -f /dev/null new-session -d -s centinela
 
 # ------------------------------------------------------------ hub falso
 # Guarda cada cuerpo en hub.log y su cabecera Authorization en hub.auth. A un task-done
-# responde lo que diga task-done.answer ({"done":true} si no existe).
+# responde lo que diga task-done.answer ({"done":true} si no existe). Si existe hub.delay,
+# tarda esos milisegundos en responder.
 node -e '
 const http = require("http"), fs = require("fs");
-const [log, portFile, answerFile] = process.argv.slice(1);
+const [log, portFile, answerFile, delayFile] = process.argv.slice(1);
 const server = http.createServer((req, res) => {
   let body = "";
   req.on("data", (c) => (body += c));
@@ -75,12 +76,15 @@ const server = http.createServer((req, res) => {
     fs.appendFileSync(log, body.replace(/\n/g, " ") + "\n");
     fs.appendFileSync(log.replace(/\.log$/, ".auth"), (req.headers.authorization || "") + "\n");
     res.setHeader("Content-Type", "application/json");
-    if (body.includes("\"task-done\"")) res.end(fs.existsSync(answerFile) ? fs.readFileSync(answerFile) : "{\"done\":true}");
-    else res.end("{\"pushed\":false}");
+    const answer = body.includes("\"task-done\"")
+      ? (fs.existsSync(answerFile) ? fs.readFileSync(answerFile) : "{\"done\":true}")
+      : "{\"pushed\":false}";
+    // Con hub.delay (milisegundos) responde tarde, después de guardar lo recibido.
+    setTimeout(() => res.end(answer), fs.existsSync(delayFile) ? Number(fs.readFileSync(delayFile)) : 0);
   });
 });
 server.listen(0, "127.0.0.1", () => fs.writeFileSync(portFile, String(server.address().port)));
-' "$T/hub.log" "$T/hub.port" "$T/task-done.answer" >/dev/null 2>&1 &
+' "$T/hub.log" "$T/hub.port" "$T/task-done.answer" "$T/hub.delay" >/dev/null 2>&1 &
 PIDS+=("$!")
 for _ in $(seq 50); do [ -s "$T/hub.port" ] && break; sleep 0.1; done
 [ -s "$T/hub.port" ] || { echo "El hub falso no arrancó" >&2; exit 1; }
@@ -350,6 +354,8 @@ printf 'TOKEN-AGENTE\n' > "$XDG_CONFIG_HOME/tmux-web-bridge/agent-token"
 expect "…con él, dice que puede escribir a otros agentes y cómo aprenderlo, con la ruta entera" \
     "$(agent_context)" "message.*agents.*\"$AGENT_CMD\" help"
 expect "…sin perder lo de las rutas" "$(agent_context)" 'Markdown link'
+expect "…y nombra a los dos agentes con los que puede hablar: Claude Code y Antigravity" \
+    "$(agent_context)" 'agents \(Claude Code or Antigravity\)'
 rm "$XDG_CONFIG_HOME/tmux-web-bridge/agent-token"
 
 # El agente de una tarea del tablero «Tareas» la marca como hecha (task-done): el kit se lo
@@ -892,6 +898,7 @@ rm "$XDG_CONFIG_HOME/tmux-web-bridge/agent-token"
 expect "…le dice que puede escribir a otros agentes y cómo aprenderlo, con la ruta entera" "$(injected)" "message.*agents.*\"$AGENT_CMD\" help"
 expect "…sin perder lo de las rutas ni el título" "$(injected)" 'Markdown link.*tmux rename-window'
 expect "…en un solo mensaje" "$(printf '%s' "$HOOK_OUT" | jq '.injectSteps | length' 2>/dev/null)" '^1$'
+expect "…y nombra a los dos agentes con los que puede hablar: Claude Code y Antigravity" "$(injected)" 'agents \(Claude Code or Antigravity\)'
 
 echo "agy empieza una conversación en una ventana que el dueño nombró"
 new_agy
@@ -991,6 +998,20 @@ wait_notice "$avisos_antes"
 expect "…el panel pasa a ✅" "$(agy_state)|$(agy_icon)" '^done[|]✅$'
 expect "…el hub recibe un aviso con el último mensaje" "$(last_notice)" '^done[|]Tests en verde[.]$'
 expect "…y la pausa desaparece" "$([ -e "$(pause_file)" ] && echo 'sigue' || echo 'no está')" '^no está$'
+
+echo "agy cierra el turno y el hub tarda en responder al aviso (los hooks de agy nunca lo bloquean)"
+agy_transcript "Listo, sin esperar."
+avisos_antes="$(hub_lines)"
+echo 3000 > "$T/hub.delay"
+HOOK_STARTED="$(node -e 'console.log(Date.now())')"
+agy_hook Stop "$(agy_stop true)"
+HOOK_MS=$(( $(node -e 'console.log(Date.now())') - HOOK_STARTED ))
+rm -f "$T/hub.delay"
+expect "…el hook vuelve antes de que el hub conteste (menos de 1,5 s, con 3 s de espera)" \
+    "$([ "$HOOK_MS" -lt 1500 ] && echo 'vuelve a tiempo' || echo "tardó $HOOK_MS ms")" '^vuelve a tiempo$'
+expect "…y termina bien" "$HOOK_CODE" '^0$'
+wait_notice "$avisos_antes"
+expect "…el aviso llega al hub" "$(last_notice)" '^done[|]Listo, sin esperar[.]$'
 
 echo "agy cierra el turno con un mensaje largo"
 agy_hook PreInvocation "$(agy_event PreInvocation)"

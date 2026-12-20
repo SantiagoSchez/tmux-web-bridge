@@ -96,7 +96,7 @@ title_fallback() {
     tmux rename-window -t "$win" "$title" 2>/dev/null
 }
 
-# agy_tool_payload: la herramienta de un PreToolUse o PostToolUse como la de Claude Code, en la
+# tool_payload: la herramienta de un PreToolUse o PostToolUse como la de Claude Code, en la
 # primera línea, y en la segunda lo que dirá el aviso de un permiso por confirmar.
 tool_payload() {
     jq -rc '(.toolCall.name // "") as $n | (.toolCall.args // {}) as $a
