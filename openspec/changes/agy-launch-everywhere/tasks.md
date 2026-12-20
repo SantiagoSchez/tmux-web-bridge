@@ -101,11 +101,11 @@
 ## 11. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
 
-- [ ] 11.1 Run `pnpm --filter server test` and `pnpm --filter server typecheck`, and verify both pass
-- [ ] 11.2 Run `pnpm --filter web typecheck`, and verify it passes
-- [ ] 11.3 Run `pnpm --filter browser-extension test` and `pnpm --filter browser-extension typecheck`, and verify both pass
-- [ ] 11.4 Run `scripts/test-kit-update.sh && scripts/test-window-title.sh && scripts/test-spaces.sh && scripts/test-statusline.sh && scripts/test-native-host.sh && scripts/test-agent.sh`, and verify it passes
-- [ ] 11.5 Run `ka pr-check --before-review`, and fix every failure it reports
+- [x] 11.1 Run `pnpm --filter server test` and `pnpm --filter server typecheck`, and verify both pass
+- [x] 11.2 Run `pnpm --filter web typecheck`, and verify it passes
+- [x] 11.3 Run `pnpm --filter browser-extension test` and `pnpm --filter browser-extension typecheck`, and verify both pass
+- [x] 11.4 Run `scripts/test-kit-update.sh && scripts/test-window-title.sh && scripts/test-spaces.sh && scripts/test-statusline.sh && scripts/test-native-host.sh && scripts/test-agent.sh`, and verify it passes
+- [x] 11.5 Run `ka pr-check --before-review`, and fix every failure it reports
 
 ## 12. Update the documentation and the changelog
 <!-- ka-step: 5 -->
@@ -118,8 +118,8 @@
 <!-- ka-step: 6 -->
 
 - [x] 13.1 Run `/opsx:verify` and fix what it reports through the artifacts
-- [ ] 13.2 Run `/ka:adversarial-review agy-launch-everywhere`: it applies because the change has a spec delta. Record its round with `ka review-rounds record <file> --source pre-pr`, triage its suggestions, ask its questions, and fix its blockers through the artifacts
-- [ ] 13.3 Open the pull request with `/ka:commit --pr`
+- [x] 13.2 Run `/ka:adversarial-review agy-launch-everywhere`: it applies because the change has a spec delta. Record its round with `ka review-rounds record <file> --source pre-pr`, triage its suggestions, ask its questions, and fix its blockers through the artifacts
+- [x] 13.3 Open the pull request with `/ka:commit --pr`
 - [ ] 13.4 Run `/ka:review-pr` in rounds as the bounded review loop says; tick this task only once `ka review-rounds gate` passes and the suggestions routed to `follow-up` have been offered
 
 ## 14. Update the feature catalogue
