@@ -164,16 +164,17 @@
   - `.mascot` counts for `--line` in the layout (`margin-block: calc((var(--line) - var(--side)) / 2)`), so the square box adds no height. Measured against 2e2ac63 in an isolated hub: «Pendientes» card 65.19 px and compact 40.36 px (40.34 before; 67.80 and 46.30 at 43c4a75); window header, grid tile, hover tip, tabs, chips, rail and palette within 0.03 px of 2e2ac63.
 - [x] 16.3 Fix the comments of `.win-num` and `.win-icon` in `web/src/styles.css`: the badge's real positions, and no sticky headers (R5-01)
   - Comments of `.win-num` and `.win-icon` give the measured positions (badge 7 px in, ends near 22 px, 27 px with three digits; mascot from 30 px) and say `isolation` keeps the badge's z-index inside the button.
-- [ ] 16.4 Commit the group with `/ka:commit` once the web typecheck passes
+- [x] 16.4 Commit the group with `/ka:commit` once the web typecheck passes
 
 ## 17. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
 
-- [ ] 17.1 Run `pnpm --filter server test` and `pnpm --filter server typecheck`, and verify both pass
-- [ ] 17.2 Run `pnpm --filter web typecheck`, and verify it passes
-- [ ] 17.3 Run `pnpm --filter stream-deck-plugin test` and `pnpm --filter stream-deck-plugin typecheck`, and verify both pass
-- [ ] 17.4 Run `scripts/test-kit-update.sh && scripts/test-window-title.sh && scripts/test-spaces.sh && scripts/test-statusline.sh && scripts/test-native-host.sh && scripts/test-agent.sh`, and verify it passes
-- [ ] 17.5 Run `ka pr-check --before-review`, and fix every failure it reports
+- [x] 17.1 Run `pnpm --filter server test` and `pnpm --filter server typecheck`, and verify both pass
+- [x] 17.2 Run `pnpm --filter web typecheck`, and verify it passes
+- [x] 17.3 Run `pnpm --filter stream-deck-plugin test` and `pnpm --filter stream-deck-plugin typecheck`, and verify both pass
+- [x] 17.4 Run `scripts/test-kit-update.sh && scripts/test-window-title.sh && scripts/test-spaces.sh && scripts/test-statusline.sh && scripts/test-native-host.sh && scripts/test-agent.sh`, and verify it passes
+- [x] 17.5 Run `ka pr-check --before-review`, and fix every failure it reports
+  - At 1235a21: server 1282 / 0 (one run had one intermittent failure that two reruns did not repeat), stream-deck-plugin and browser-extension 0 failures, every typecheck passes, host-kit exit 0, `ka pr-check --before-review` passed.
 
 ## 18. Update the documentation and the changelog
 <!-- ka-step: 5 -->
