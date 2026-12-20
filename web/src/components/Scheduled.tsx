@@ -1,4 +1,5 @@
 import { useState } from 'preact/hooks';
+import { agentById } from '../../../shared/agents';
 import { limitSuggestions, scheduledProblem } from '../../../shared/scheduled';
 import type { ScheduledMessage } from '../../../shared/types';
 import { runWorktreeName } from '../../../shared/worktree';
@@ -149,7 +150,7 @@ function ScheduledRow({ m }: { m: ScheduledMessage }) {
         <span class="sched-status small">{status}</span>
         <span class="dim small sched-where">
           {hostName} › {folderLabel(m)}
-          {m.worktree ? ` · worktree${m.base ? ` desde ${m.base}` : ''}` : ''}
+          {m.worktree ? ` · worktree${m.base ? ` desde ${m.base}` : ''}` : ''} · {agentById(m.agent)?.name ?? m.agent}
         </span>
       </div>
       <div class="sched-actions">

@@ -2629,9 +2629,55 @@ body.list-dragging * {
   overflow-y: auto;
   margin-top: 8px;
 }
-/* Left of a dialog's buttons: how the Claude it starts runs. */
+/* Left of a dialog's buttons: which agent it starts and how it runs. */
+.launch-choices {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  margin-right: auto;
+}
+/* The agent selector: one button per agent, side by side like .seg, small enough to share a row with the permissions. */
+.agent-picker {
+  display: inline-flex;
+  gap: 4px;
+  padding: 3px;
+  border-radius: 12px;
+  background: var(--crust);
+}
+.agent-picker button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 38px;
+  padding: 0 10px;
+  border-radius: 9px;
+  color: var(--subtext0);
+  font-weight: 600;
+  font-size: 14px;
+  white-space: nowrap;
+}
+.agent-picker button.on {
+  background: var(--surface0);
+  color: var(--text);
+}
+.agent-picker .agent-mascot {
+  display: inline-flex;
+  --side: 1.6em;
+  --line: 1.6em;
+}
+/* In a form, on a row of its own with its label. */
+.agent-field {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+}
 .skip-permissions {
   margin-right: auto;
+}
+.launch-choices .skip-permissions {
+  margin-right: 0;
 }
 .project-text {
   display: flex;

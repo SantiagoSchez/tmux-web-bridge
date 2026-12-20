@@ -106,7 +106,7 @@ export function TrelloAccountSettings() {
       <section class="setting">
         <h3>Prompt de las tareas</h3>
         <p class="dim small">
-          Lo que se le pide a Claude con una tarjeta, desde el tablero o desde la extensión: <code>{'{url}'}</code>, <code>{'{name}'}</code>,{' '}
+          Lo que se le pide al agente con una tarjeta, desde el tablero o desde la extensión: <code>{'{url}'}</code>, <code>{'{name}'}</code>,{' '}
           <code>{'{shortLink}'}</code> y <code>{'{board}'}</code> de la tarjeta. Se puede retocar antes de lanzar.
         </p>
         <textarea class="text-input mono" rows={3} value={template} spellcheck={false} onInput={(e) => setTemplate(e.currentTarget.value)} />

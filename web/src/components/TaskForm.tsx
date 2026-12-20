@@ -5,6 +5,7 @@ import { DEFAULT_TEMPLATE, renderTemplate } from '../../../shared/trello';
 import type { BoardTask, TaskAddResult, TaskEdit, TaskOrigin, TaskRequest } from '../../../shared/types';
 import { itemWorktreeName, worktreeNameProblem } from '../../../shared/worktree';
 import { api } from '../api';
+import { rememberLaunch } from '../launchAgent';
 import { prefs, setPref } from '../prefs';
 import { hubSettings, toast } from '../state';
 import { LaunchOptionFields, LaunchTargetFields, useLaunchFields } from './LaunchFields';
@@ -74,6 +75,8 @@ export function TaskForm({
     worktree: task ? !!task.worktree : prefs.value.taskWorktree,
     base: remembered?.base,
     skipPermissions: task?.skipPermissions ?? prefs.value.skipPermissions,
+    // An edited task shows its own agent (one saved before agents were chosen launches Claude Code); a new one follows the folder.
+    agent: task ? (task.agent ?? 'claude') : undefined,
   });
   const [wtName, setWtName] = useState(task?.worktree ?? itemWorktreeName({ number: originNumber(origin), title: origin.title, labels }));
   const [busy, setBusy] = useState(false);
@@ -91,6 +94,7 @@ export function TaskForm({
       prompt: f.prompt.trim(),
       ...(worktree ? { worktree, ...(base ? { base } : {}) } : {}),
       skipPermissions: f.skip,
+      agent: f.agent,
     };
   };
 
@@ -98,6 +102,7 @@ export function TaskForm({
     if (task) return;
     setPref('taskLaunch', { ...prefs.value.taskLaunch, [key]: { host: f.hostId, target: f.finalTarget!, base: f.worktree && base ? base : remembered?.base } });
     setPref('taskWorktree', f.worktree);
+    rememberLaunch(f.hostId, f.finalTarget!, f.agent);
   };
 
   const add = async (run: TaskRequest['run']) => {

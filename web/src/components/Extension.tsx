@@ -17,7 +17,7 @@ export function ExtTokenSettings() {
       title="Extensión de twb"
       description={
         <>
-          La extensión de Chrome añade a cada tarjeta de Trello y a cada issue de GitHub un botón que lanza un Claude con la tarjeta o el issue en la máquina y el espacio que elijas. Con las
+          La extensión de Chrome añade a cada tarjeta de Trello y a cada issue de GitHub un botón que lanza un agente con la tarjeta o el issue en la máquina y el espacio que elijas. Con las
           cuentas de <strong>Ajustes › Trello</strong> y <strong>Ajustes › GitHub</strong>, el panel mueve la tarjeta a Doing, o se asigna el issue, y lo comenta. Se conecta a
           este panel con su propio token: pégalo en las opciones de la extensión junto con la dirección del panel.
         </>

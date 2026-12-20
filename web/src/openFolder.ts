@@ -1,9 +1,11 @@
 import { effect } from '@preact/signals';
 import { parseFolderHref, type FolderLink } from '../../shared/panel-links';
+import type { ActionOp } from '../../shared/types';
+import { agentProposal, choosesAgent, rememberAction } from './launchAgent';
 import { openSessionWhenReady } from './menus';
 import { prefs } from './prefs';
 import { navigate, route } from './router';
-import { hosts, toast, wsStatus } from './state';
+import { hosts, hubSettings, toast, wsStatus } from './state';
 import { hub } from './ws';
 
 // A folder link (#/h/<host>/open?folder=…, shared/panel-links.ts), as a Stream Deck «Atajo» key
@@ -15,7 +17,8 @@ import { hub } from './ws';
 const WAIT_MS = 20_000;
 const POLL_MS = 250;
 
-const ready = (host: string): boolean => wsStatus.value === 'open' && hosts.value.some((h) => h.id === host && h.status === 'ok');
+// The settings too: the machine's command says whether the launch names an agent.
+const ready = (host: string): boolean => wsStatus.value === 'open' && hubSettings.value !== null && hosts.value.some((h) => h.id === host && h.status === 'ok');
 
 async function openFolder(link: FolderLink): Promise<void> {
   const started = Date.now();
@@ -28,7 +31,11 @@ async function openFolder(link: FolderLink): Promise<void> {
     await new Promise((r) => setTimeout(r, POLL_MS));
   }
   try {
-    const res = await hub.action<{ session: string }>(link.host, { op: 'openProject', folder: link.folder, sub: link.sub, skipPermissions: prefs.value.skipPermissions });
+    // No dialog to choose in: the agent this device launched last in the folder (else on the machine).
+    const agent = choosesAgent(link.host) ? agentProposal(link.host, { folder: link.folder, sub: link.sub }) : undefined;
+    const op: ActionOp = { op: 'openProject', folder: link.folder, sub: link.sub, skipPermissions: prefs.value.skipPermissions, agent };
+    const res = await hub.action<{ session: string }>(link.host, op);
+    rememberAction(link.host, op);
     openSessionWhenReady(link.host, res.session);
   } catch {
     // the error is already a toast

@@ -1,14 +1,17 @@
 import type { ComponentChildren } from 'preact';
 import { useEffect, useMemo, useState } from 'preact/hooks';
+import type { AgentId } from '../../../shared/agents';
 import type { ExtHostTargets, ExtTargets } from '../../../shared/types';
 import { api } from '../api';
+import { agentProposal } from '../launchAgent';
 import { toast } from '../state';
+import { AgentPicker } from './AgentPicker';
 import { BaseBranchSelect } from './BaseBranch';
 import { Select, type SelectOption } from './Select';
 
 // The fields of a task the hub launches on its own later (an automation, a scheduled
 // message, a task of the «Tareas» board): its name, machine, folder and prompt, and its
-// options (new worktree, its base branch, skipping permissions). Each form puts its own
+// options (the agent, new worktree, its base branch, skipping permissions). Each form puts its own
 // «when» between the two groups.
 
 /** Where the task opens: an added folder, or `sub`, one inside a folder with subfolders. */
@@ -25,6 +28,8 @@ export interface LaunchInit {
   worktree?: boolean;
   base?: string;
   skipPermissions?: boolean;
+  /** The agent a saved task launches, shown when editing it; missing in a new one, which follows the folder. */
+  agent?: AgentId;
   /** false: a folder the machine no longer offers is not kept (a remembered choice, not a saved task). */
   keepTarget?: boolean;
   /** Only connected machines can be chosen, and a remembered one is offered only while connected. */
@@ -40,6 +45,7 @@ export interface LaunchValue {
   worktree: boolean;
   base?: string;
   skipPermissions: boolean;
+  agent: AgentId;
 }
 
 /** A folder of a machine where a task can open: an added one, or one inside an added folder with subfolders. */
@@ -72,6 +78,8 @@ export function useLaunchFields(init: LaunchInit) {
   /** '' is the project's base; undefined, the list is not read (the saved one is kept). */
   const [base, setBase] = useState<string | undefined>(undefined);
   const [skip, setSkip] = useState(init.skipPermissions ?? false);
+  /** The agent picked by hand, or the one a saved task has; undefined: the selector follows the folder. */
+  const [picked, setPicked] = useState<AgentId | undefined>(init.agent);
   const [targets, setTargets] = useState<ExtHostTargets[] | null>(null);
 
   useEffect(() => {
@@ -95,12 +103,14 @@ export function useLaunchFields(init: LaunchInit) {
   // A task kept with a folder this machine no longer offers still saves with it.
   const keptTarget = init.keepTarget !== false && !chosen && init.target && target === targetKey(init.target) && hostId === init.host ? init.target : undefined;
   const finalTarget = chosen?.target ?? keptTarget;
+  // Until the owner touches the selector, it shows the agent last launched in the folder, else on the machine, else the machine's.
+  const agent = picked ?? agentProposal(hostId, finalTarget);
   const value: LaunchValue | null =
     (init.named === false || name.trim()) && hostId && finalTarget && prompt.trim()
-      ? { name: name.trim(), host: hostId, target: finalTarget, prompt: prompt.trim(), worktree, base: worktree ? (base === undefined ? init.base : base || undefined) : undefined, skipPermissions: skip }
+      ? { name: name.trim(), host: hostId, target: finalTarget, prompt: prompt.trim(), worktree, base: worktree ? (base === undefined ? init.base : base || undefined) : undefined, skipPermissions: skip, agent }
       : null;
 
-  return { init, name, setName, hostId, setHostId, target, setTarget, prompt, setPrompt, worktree, setWorktree, base, setBase, skip, setSkip, targets, host, choices, keptTarget, finalTarget, value };
+  return { init, name, setName, hostId, setHostId, target, setTarget, prompt, setPrompt, worktree, setWorktree, base, setBase, skip, setSkip, agent, setAgent: setPicked, targets, host, choices, keptTarget, finalTarget, value };
 }
 
 export type LaunchFields = ReturnType<typeof useLaunchFields>;
@@ -151,7 +161,7 @@ export function LaunchTargetFields({ f, namePlaceholder }: { f: LaunchFields; na
 }
 
 /**
- * New worktree (with its base branch) and skipping permissions; `worktreeLabel` says what the
+ * New worktree (with its base branch), the agent and skipping permissions; `worktreeLabel` says what the
  * worktree box does, and `worktreeName`, shown while it is checked, lets the form name it.
  */
 export function LaunchOptionFields({ f, worktreeLabel, worktreeName }: { f: LaunchFields; worktreeLabel: ComponentChildren; worktreeName?: ComponentChildren }) {
@@ -163,10 +173,13 @@ export function LaunchOptionFields({ f, worktreeLabel, worktreeName }: { f: Laun
       </label>
       {f.worktree && worktreeName}
       {f.worktree && <BaseBranchSelect hostId={f.hostId} target={f.finalTarget} remembered={f.init.base} value={f.base} onChange={f.setBase} projectOption />}
-      <label class="kb-check">
-        <input type="checkbox" checked={f.skip} onChange={(e) => f.setSkip(e.currentTarget.checked)} />
-        Saltarse los permisos
-      </label>
+      <div class="launch-choices">
+        <AgentPicker value={f.agent} onChange={f.setAgent} />
+        <label class="kb-check">
+          <input type="checkbox" checked={f.skip} onChange={(e) => f.setSkip(e.currentTarget.checked)} />
+          Saltarse los permisos
+        </label>
+      </div>
     </>
   );
 }

@@ -1,11 +1,15 @@
 import type { ComponentChildren } from 'preact';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
+import type { AgentId } from '../../../shared/agents';
 import { folderNameProblem, homePath, sameFolder } from '../../../shared/folders';
+import type { LaunchPlace } from '../../../shared/launch-agents';
 import type { ActionOp, AddedFolderTarget, ExtLaunchResult, ProjectList, WorktreeList } from '../../../shared/types';
 import { worktreeNameProblem } from '../../../shared/worktree';
+import { agentProposal, choosesAgent, rememberAction, rememberLaunch } from '../launchAgent';
 import { newSession, newWindow, openNewWindow, openSessionWhenReady, openWindowWhenReady } from '../menus';
 import { isDesktop, prefs, setPref } from '../prefs';
 import { accountsInfo, dialog, dialogStep, dismissToast, hosts, hubSettings, openFolderSettings, toast, toasts, type Dialog } from '../state';
+import { AgentPicker } from './AgentPicker';
 import { BaseBranchSelect } from './BaseBranch';
 import { nameProblem, removeFolder, SubfoldersCheck } from './Folders';
 import { Explorer, useExplorer } from './Explorer';
@@ -151,13 +155,26 @@ function copyResume(commands: string[], closing: boolean): void {
   );
 }
 
-/** How the Claude a dialog starts runs: auto mode, or skipping the permissions. Remembered. */
+/** How the agent a dialog starts runs: auto mode, or skipping the permissions. Remembered. */
 export function SkipPermissions() {
   return (
-    <label class="kb-check skip-permissions" title="Sin marcar, Claude arranca en auto mode">
+    <label class="kb-check skip-permissions" title="Sin marcar, el agente arranca en auto mode">
       <input type="checkbox" checked={prefs.value.skipPermissions} onChange={(e) => setPref('skipPermissions', e.currentTarget.checked)} />
       Saltarse los permisos
     </label>
+  );
+}
+
+/**
+ * The agent a dialog starts (`agent`, with `onAgent` to change it) and how it runs, at the left of its buttons.
+ * `agent` is missing where the machine's command starts no agent and the dialog offers none.
+ */
+function LaunchChoices({ agent, onAgent }: { agent?: AgentId; onAgent: (a: AgentId) => void }) {
+  return (
+    <div class="launch-choices">
+      {agent && <AgentPicker value={agent} onChange={onAgent} />}
+      <SkipPermissions />
+    </div>
   );
 }
 
@@ -352,10 +369,17 @@ function ProjectDialog({ d, close }: { d: Extract<Dialog, { kind: 'project' }>; 
   const exact = usable.filter((i) => i.name === q);
 
   const win = d.session;
+  // The agent the selector shows: the one picked by hand, else the proposal for the folder (the machine's while none is chosen).
+  const [picked, setPicked] = useState<AgentId | null>(null);
+  const offered = choosesAgent(d.host.id);
+  const agentFor = (place?: LaunchPlace): AgentId => picked ?? agentProposal(d.host.id, place);
+  /** What a launch sends: the selector's agent; none where the machine's command starts no agent, and the hub types that command as it is. */
+  const sent = (place?: LaunchPlace): AgentId | undefined => (offered ? agentFor(place) : undefined);
   const run = async (op: ActionOp) => {
     setBusy(true);
     try {
       const res = await hub.action<{ session: string } | { window: string; pane: string }>(d.host.id, op);
+      rememberAction(d.host.id, op);
       close();
       if ('window' in res) openNewWindow(d.host.id, res);
       else openSessionWhenReady(d.host.id, res.session);
@@ -364,11 +388,11 @@ function ProjectDialog({ d, close }: { d: Extract<Dialog, { kind: 'project' }>; 
     }
   };
   /** In the folder itself. */
-  const openHere = (i: FolderItem) =>
+  const openHere = (i: FolderItem, agent: AgentId | undefined) =>
     win
-      ? run({ op: 'newWindow', session: win.id, folder: i.folder, sub: i.sub, skipPermissions: prefs.value.skipPermissions })
-      : run({ op: 'openProject', folder: i.folder, sub: i.sub, skipPermissions: prefs.value.skipPermissions });
-  /** A repo asks first where claude starts: in it, in one of its worktrees or in a new one. */
+      ? run({ op: 'newWindow', session: win.id, folder: i.folder, sub: i.sub, skipPermissions: prefs.value.skipPermissions, agent })
+      : run({ op: 'openProject', folder: i.folder, sub: i.sub, skipPermissions: prefs.value.skipPermissions, agent });
+  /** A repo asks first where the agent starts: in it, in one of its worktrees or in a new one. */
   const open = async (i: FolderItem) => {
     setBusy(true);
     let repo: WorktreeList;
@@ -378,7 +402,7 @@ function ProjectDialog({ d, close }: { d: Extract<Dialog, { kind: 'project' }>; 
       setBusy(false); // the error is already a toast
       return;
     }
-    if (!repo.repo) return openHere(i);
+    if (!repo.repo) return openHere(i, sent());
     setBusy(false);
     setStep({ kind: 'repo', item: i, repo });
   };
@@ -422,7 +446,7 @@ function ProjectDialog({ d, close }: { d: Extract<Dialog, { kind: 'project' }>; 
   };
 
   const make = (parent: string, name: string, subfolders: boolean) =>
-    subfolders ? addGroup(parent, name) : run({ op: 'createFolder', parent, name, skipPermissions: prefs.value.skipPermissions, session: win?.id });
+    subfolders ? addGroup(parent, name) : run({ op: 'createFolder', parent, name, skipPermissions: prefs.value.skipPermissions, session: win?.id, agent: sent() });
   const back = () => setStep({ kind: 'list' });
   /** Out of the machine's list for every device; here at once, since the hub sends no reply to wait for. */
   const remove = (f: AddedFolder) => {
@@ -431,6 +455,7 @@ function ProjectDialog({ d, close }: { d: Extract<Dialog, { kind: 'project' }>; 
     back();
   };
   const openWorktree = async (i: FolderItem, path: string) => {
+    const agent = sent(i);
     setBusy(true);
     try {
       const res = await hub.action<{ session: string; window: string }>(d.host.id, {
@@ -440,7 +465,9 @@ function ProjectDialog({ d, close }: { d: Extract<Dialog, { kind: 'project' }>; 
         path,
         session: win?.id,
         skipPermissions: prefs.value.skipPermissions,
+        agent,
       });
+      if (agent) rememberLaunch(d.host.id, { folder: i.folder, sub: i.sub }, agent);
       close();
       openWindowWhenReady(d.host.id, res.session, res.window);
     } catch {
@@ -458,7 +485,9 @@ function ProjectDialog({ d, close }: { d: Extract<Dialog, { kind: 'project' }>; 
         busy={busy}
         close={close}
         back={back}
-        here={() => void openHere(item)}
+        agent={offered ? agentFor(item) : undefined}
+        onAgent={setPicked}
+        here={() => void openHere(item, sent(item))}
         worktree={(path) => void openWorktree(item, path)}
         fresh={() => setStep({ kind: 'worktree', item, repo })}
       />
@@ -466,7 +495,7 @@ function ProjectDialog({ d, close }: { d: Extract<Dialog, { kind: 'project' }>; 
   }
   if (step.kind === 'worktree') {
     const { item, repo } = step;
-    return <WorktreeStep d={d} item={item} close={close} back={() => setStep({ kind: 'repo', item, repo })} />;
+    return <WorktreeStep d={d} item={item} agent={agentFor(item)} onAgent={setPicked} close={close} back={() => setStep({ kind: 'repo', item, repo })} />;
   }
   if (step.kind === 'folder') return <FolderStep d={d} folder={step.folder} path={abs(step.folder.path)} back={back} remove={remove} />;
   if (step.kind === 'where') {
@@ -477,6 +506,8 @@ function ProjectDialog({ d, close }: { d: Extract<Dialog, { kind: 'project' }>; 
         busy={busy}
         close={close}
         back={back}
+        agent={offered ? agentFor() : undefined}
+        onAgent={setPicked}
         open={(path, subfolders) => void addExisting(path, subfolders)}
         create={(parent) => setStep({ kind: 'name', parent, from: 'where' })}
       />
@@ -488,7 +519,7 @@ function ProjectDialog({ d, close }: { d: Extract<Dialog, { kind: 'project' }>; 
     const toWhere = step.from === 'where' ? () => setStep({ kind: 'where', at: parent }) : back;
     return (
       <Sheet title="Nueva carpeta" subtitle={`en ${abs(parent)} · ${d.host.name}`} onClose={close}>
-        <NewFolderForm hostId={d.host.id} space={win?.name} parent={parent} value={q} busy={busy} focus back={toWhere} create={(name, sub) => make(parent, name, sub)} />
+        <NewFolderForm hostId={d.host.id} space={win?.name} parent={parent} value={q} busy={busy} focus agent={offered ? agentFor() : undefined} onAgent={setPicked} back={toWhere} create={(name, sub) => make(parent, name, sub)} />
       </Sheet>
     );
   }
@@ -554,7 +585,7 @@ function ProjectDialog({ d, close }: { d: Extract<Dialog, { kind: 'project' }>; 
           disabled={busy}
           aria-label="Carpeta temporal"
           title={`Para usar y tirar: se borra al cerrar ${win ? 'la ventana' : 'el espacio'}`}
-          onClick={() => void run({ op: 'tempSpace', session: win?.id, skipPermissions: prefs.value.skipPermissions })}
+          onClick={() => void run({ op: 'tempSpace', session: win?.id, skipPermissions: prefs.value.skipPermissions, agent: sent() })}
         >
           <span aria-hidden="true">⌛</span> Temporal
         </button>
@@ -562,7 +593,7 @@ function ProjectDialog({ d, close }: { d: Extract<Dialog, { kind: 'project' }>; 
           class="btn"
           disabled={busy}
           aria-label={win ? 'Ventana vacía' : 'Espacio vacío'}
-          title={win ? 'Una ventana sin carpeta ni Claude' : 'Un espacio sin carpeta ni Claude'}
+          title={win ? 'Una ventana sin carpeta ni agente' : 'Un espacio sin carpeta ni agente'}
           onClick={() => {
             close();
             if (win) newWindow(d.host, win, true, true);
@@ -609,7 +640,7 @@ function ProjectDialog({ d, close }: { d: Extract<Dialog, { kind: 'project' }>; 
         {list && !q && !rows.length && <li class="dim pad">Esta máquina no tiene carpetas.</li>}
       </ul>
       <div class="sheet-actions">
-        <SkipPermissions />
+        <LaunchChoices agent={offered ? agentFor() : undefined} onAgent={setPicked} />
       </div>
     </Sheet>
   );
@@ -664,7 +695,7 @@ function FolderStep(props: {
 }
 
 /**
- * A folder that is a git repo, picked in «Nuevo espacio» or «Nueva ventana»: claude starts
+ * A folder that is a git repo, picked in «Nuevo espacio» or «Nueva ventana»: the agent starts
  * in the folder, in a new worktree, or in one of the repo's worktrees (in its folder, in a
  * window named after it).
  */
@@ -674,6 +705,9 @@ function RepoStep(props: {
   repo: Repo;
   home: string;
   busy: boolean;
+  /** The agent the selector shows; missing where the machine's command starts none. */
+  agent?: AgentId;
+  onAgent: (a: AgentId) => void;
   close: () => void;
   back: () => void;
   here: () => void;
@@ -693,7 +727,7 @@ function RepoStep(props: {
     </li>
   );
   return (
-    <Sheet title="¿Dónde arranca Claude?" subtitle={`${item.name}${d.session ? ` · en ${d.session.name}` : ''} · ${d.host.name}`} onClose={props.close}>
+    <Sheet title="¿Dónde arranca el agente?" subtitle={`${item.name}${d.session ? ` · en ${d.session.name}` : ''} · ${d.host.name}`} onClose={props.close}>
       <ul class="menu project-list">
         {row('\there', <IconBranch />, 'Sin worktree', `En la carpeta del proyecto${repo.branch ? ` · ${repo.branch}` : ''}`, props.here)}
         {row('\tnew', '＋', 'Nuevo worktree…', 'Con una rama nueva, desde la de origin que elijas', props.fresh)}
@@ -702,7 +736,7 @@ function RepoStep(props: {
         )}
       </ul>
       <div class="sheet-actions">
-        <SkipPermissions />
+        <LaunchChoices agent={props.agent} onAgent={props.onAgent} />
         <button class="btn" disabled={busy} onClick={props.back}>
           Atrás
         </button>
@@ -714,11 +748,12 @@ function RepoStep(props: {
 /**
  * «Nuevo worktree» of a repo picked in «Nuevo espacio»: the worktree's name, the branch of
  * origin it starts from (the last one used for the folder on this device, else the project's
- * base) and, if wanted, a prompt. Claude starts there in a new window named after it, in the
- * folder's space (opened first if it is not), or, from «Nueva ventana», in that space.
+ * base) and, if wanted, a prompt. The agent starts there in a new window named after it, in the
+ * folder's space (opened first if it is not), or, from «Nueva ventana», in that space. It always
+ * offers the agent: it launches with a prompt, which a machine's own command never takes.
  */
-function WorktreeStep(props: { d: Extract<Dialog, { kind: 'project' }>; item: FolderItem; close: () => void; back: () => void }) {
-  const { d, item, close, back } = props;
+function WorktreeStep(props: { d: Extract<Dialog, { kind: 'project' }>; item: FolderItem; agent: AgentId; onAgent: (a: AgentId) => void; close: () => void; back: () => void }) {
+  const { d, item, agent, close, back } = props;
   const [name, setName] = useState('');
   const [prompt, setPrompt] = useState('');
   const [base, setBase] = useState<string | undefined>(undefined);
@@ -739,7 +774,9 @@ function WorktreeStep(props: { d: Extract<Dialog, { kind: 'project' }>; item: Fo
         base: base || undefined,
         prompt: prompt.trim(),
         skipPermissions: prefs.value.skipPermissions,
+        agent,
       });
+      rememberLaunch(d.host.id, target, agent);
       if (base) setPref('worktreeBases', { ...prefs.value.worktreeBases, [baseKey]: base });
       close();
       if (res.notice) toast(res.notice);
@@ -777,7 +814,7 @@ function WorktreeStep(props: { d: Extract<Dialog, { kind: 'project' }>; item: Fo
           <textarea class="text-input" rows={3} value={prompt} onInput={(e) => setPrompt(e.currentTarget.value)} />
         </label>
         <div class="sheet-actions">
-          <SkipPermissions />
+          <LaunchChoices agent={agent} onAgent={props.onAgent} />
           <button type="button" class="btn" onClick={back}>
             Atrás
           </button>
@@ -800,6 +837,9 @@ function OtherFolderStep(props: {
   d: Extract<Dialog, { kind: 'project' }>;
   at?: string;
   busy: boolean;
+  /** The agent the selector shows; missing where the machine's command starts none. */
+  agent?: AgentId;
+  onAgent: (a: AgentId) => void;
   close: () => void;
   back: () => void;
   open: (path: string, subfolders: boolean) => void;
@@ -830,7 +870,7 @@ function OtherFolderStep(props: {
             : `«Abrir esta» abre ${space} en la carpeta que ves y, si no está ya, la añade a las carpetas de esta máquina. «Nueva aquí…» crea una dentro.`}
         </p>
         <div class="sheet-actions">
-          {!group && <SkipPermissions />}
+          {!group && <LaunchChoices agent={props.agent} onAgent={props.onAgent} />}
           <button type="button" class="btn" onClick={props.back}>
             Atrás
           </button>
@@ -866,6 +906,9 @@ function NewFolderForm(props: {
   busy: boolean;
   /** Straight to the name (no folders to browse above): the keyboard is wanted. */
   focus?: boolean;
+  /** The agent the selector shows; missing where the machine's command starts none. */
+  agent?: AgentId;
+  onAgent: (a: AgentId) => void;
   back: () => void;
   create: (name: string, subfolders: boolean) => void;
 }) {
@@ -909,7 +952,7 @@ function NewFolderForm(props: {
           : `${props.space ? `Se abre una ventana de ${props.space} en ella` : 'Se abre un espacio en ella'}${inGroup ? '.' : ' y queda entre las carpetas de esta máquina.'}`}
       </p>
       <div class="sheet-actions">
-        {!group && <SkipPermissions />}
+        {!group && <LaunchChoices agent={props.agent} onAgent={props.onAgent} />}
         <button type="button" class="btn" onClick={props.back}>
           Atrás
         </button>
