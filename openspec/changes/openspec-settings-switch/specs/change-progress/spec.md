@@ -18,6 +18,12 @@ While the hub's OpenSpec setting («Ajustes › OpenSpec») is off, the hub SHAL
 - **WHEN** the hub reads the worktree and branch of that pane's folder
 - **THEN** the script it runs on the machine reads nothing under `openspec/` and the pane carries no change
 
+#### Scenario: Turning OpenSpec off while a machine does not answer
+
+- **GIVEN** window «feat/74-estado» of «Local · shop» showing «☑ 7/23 (30 %)», and its machine not answering for 10 seconds, so the list still shows its windows
+- **WHEN** the owner turns «Mostrar OpenSpec» off
+- **THEN** the window's line and header button go at once, and the window stays in the list
+
 #### Scenario: Turning OpenSpec on again
 
 - **GIVEN** «Mostrar OpenSpec» off and a pane whose folder has the change «show-progress» at 7 of 23 tasks

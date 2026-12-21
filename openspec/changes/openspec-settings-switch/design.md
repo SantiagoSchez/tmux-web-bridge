@@ -31,13 +31,15 @@ See proposal.md for why. What the code does today:
 
 **Consequences.** The surfaces that read `PaneInfo.changes` (lines, header buttons, window details, proposal entries) need no change: they already show nothing for a pane without changes. Only the two surfaces that do not read it get their own check (D2, D3). The machines save the `CHANGES_SCRIPT` work.
 
+**Offline machine.** While a machine does not answer, `HostMonitor` keeps publishing the sessions it last read (for `OFFLINE_GRACE_MS`), and the scanner's callback used to do nothing unless the machine was `ok`. Turning the setting off therefore takes the changes out of those held sessions too and sends the tree again, so a machine that is not answering does not keep its lines until it answers (round 2 of the review, R2-01).
+
 ### D2. The menu entry «Cambios de OpenSpec» checks the setting
 
 `windowMenu` adds «Cambios de OpenSpec» only when `hubSettings.value?.openspec` is true and the pane has `git`. The entry cannot rely on `changes`, since it exists to reach the archived changes of a worktree that has no active one.
 
 ### D3. Turning the setting off closes the «Cambios» tabs in each panel
 
-**Decision.** A pure `withoutTabs(w, drop)` in `shared/window-tabs.ts` returns a window's tabs without those `drop` selects and the tab to show, with `closeTab`'s rule: a closed tab that was shown gives way to the nearest one to its left that stays, or the terminal. `windowTabs.ts` exposes `closeChangeTabs()`, which applies it to every window with a `change` tab, and `ws.ts` calls it when a `settings` message arrives with `openspec: false`. It is tested from `server/src/window-tabs.test.ts`, as the other functions of that module are.
+**Decision.** A pure `withoutTabs(tabs, shown, drop)` in `shared/window-tabs.ts` returns a window's tabs without those `drop` selects and the tab to show, with `closeTab`'s rule: a closed tab that was shown gives way to the nearest one to its left that stays, or the terminal. `closeTab` uses it too, so closing by hand and closing on the switch share one rule. `windowTabs.ts` exposes `closeChangeTabs()`, which applies it to every window with a `change` tab, and `ws.ts` calls it when a `settings` message arrives with `openspec: false`. It is tested from `server/src/window-tabs.test.ts`, as the other functions of that module are.
 
 **Alternative.** Leaving the tab open with a notice that OpenSpec is off. Refused: the spec asks for nothing of OpenSpec to show, and the tab would hold a notice nobody reads.
 

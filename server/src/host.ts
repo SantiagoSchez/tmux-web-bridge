@@ -343,7 +343,14 @@ export class HostMonitor extends EventEmitter {
     this.exec = new TmuxExec(hostConfig, config);
     // Read after the tree went out: it goes again with the worktrees and branches in.
     this.git = new GitScanner(this.exec, () => {
-      if (this.info.status !== 'ok') return;
+      if (this.info.status !== 'ok') {
+        // Not answering: the sessions still held keep what was read, unless the setting went off.
+        // Nothing is asked of the machine (apply would read its folders): the held panes are only emptied.
+        if (this.git.changesOn) return;
+        for (const s of this.info.sessions) for (const w of s.windows) for (const p of w.panes) delete p.changes;
+        this.update({ ...this.info });
+        return;
+      }
       this.git.apply(this.info.sessions);
       this.update({ ...this.info, home: this.git.home });
     });
