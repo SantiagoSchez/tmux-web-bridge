@@ -32,7 +32,7 @@ import { AgentMessageStore, AgentRuleStore } from './agent-store.js';
 import { SpaceRenames, spacePaletteChoice } from './mascot-palette-renames.js';
 import { hubStatus } from './status.js';
 import { GitHubService, GitHubSetupError } from './github.js';
-import { hostTargets, launchTask, listBranches, type TaskItem, withMachineAgent } from './tasks.js';
+import { extTargets, launchTask, listBranches, type TaskItem, withMachineAgent } from './tasks.js';
 import { BoardError, TaskBoard } from './board.js';
 import { machineAccountPast } from '../../shared/rotation.js';
 import { isCardRef, TrelloNotFoundError, TrelloService, TrelloSetupError } from './trello.js';
@@ -933,10 +933,8 @@ app.options(STATUS_ROUTE, async (_req, reply) =>
     .send(),
 );
 
-/** Where the extension can launch a task: every machine's open spaces and folders. */
-app.get('/api/ext/targets', async () => ({
-  hosts: await Promise.all(hostOrder.list.map((id) => hosts.get(id)!).map((h) => hostTargets(h, machineFolders(h)))),
-}));
+/** Where the extension can launch a task: every machine's open spaces and folders, and `tempTasks` when a task can go in a temporary folder. */
+app.get('/api/ext/targets', async () => extTargets(hostOrder.list.map((id) => hosts.get(id)!), machineFolders));
 
 /** The branches of origin of a launch target's repository (?host&session&folder&sub), for a new worktree's base. */
 app.get('/api/ext/branches', async (req, reply) => {
@@ -1775,9 +1773,7 @@ app.get('/api/git/diff', async (req, reply) => {
 });
 
 /** Where a task can go, for the panel (as /api/ext/targets for the extension). */
-app.get('/api/targets', async () => ({
-  hosts: await Promise.all(hostOrder.list.map((id) => hosts.get(id)!).map((h) => hostTargets(h, machineFolders(h)))),
-}));
+app.get('/api/targets', async () => extTargets(hostOrder.list.map((id) => hosts.get(id)!), machineFolders));
 
 // ---------------------------------------------------------------- password login
 

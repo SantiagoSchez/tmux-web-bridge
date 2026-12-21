@@ -212,6 +212,71 @@ test('an edit takes the same fields but no origin and no action', () => {
   });
 });
 
+// ---------------------------------------------------------------- a task in a temporary folder
+
+test('a task request takes the temporary folder as its target, in place of a folder, and no worktree', () => {
+  const temp = { ...request(MAIL), target: { temp: true } };
+  assert.deepEqual(parseTaskRequest(temp), { ...temp, skipPermissions: false });
+  assert.deepEqual(parseTaskEdit({ host: 'mac', target: { temp: true }, prompt: 'x' }), { host: 'mac', target: { temp: true }, prompt: 'x', skipPermissions: false });
+  const bad: [unknown, RegExp][] = [
+    [{ ...temp, worktree: 'feature/12-informe' }, /^Una tarea en una carpeta temporal no va en un worktree$/],
+    [{ ...temp, prompt: '', worktree: 'feature/12-informe' }, /^Una tarea en una carpeta temporal no va en un worktree$/],
+    [{ ...temp, base: 'develop' }, /^Una tarea en una carpeta temporal no va en un worktree$/],
+    [{ ...temp, target: { temp: 'true' } }, /carpeta temporal/],
+    [{ ...temp, target: { temp: 1 } }, /carpeta temporal/],
+    [{ ...temp, target: { temp: false } }, /carpeta temporal/],
+    [{ ...temp, target: { temp: null } }, /carpeta temporal/],
+    [{ ...temp, target: { temp: true, folder: '~/shop' } }, /o en la carpeta temporal/],
+    [{ ...temp, target: { temp: true, folder: '' } }, /o en la carpeta temporal/],
+    [{ ...temp, target: { temp: true, sub: 'api' } }, /o en la carpeta temporal/],
+  ];
+  for (const [raw, error] of bad) assert.match(String(parseTaskRequest(raw)), error, JSON.stringify(raw));
+  assert.match(String(parseTaskEdit({ host: 'mac', target: { temp: true }, prompt: 'x', worktree: 'feature/12-informe' })), /no va en un worktree/);
+  // The panel's folder form is as it was.
+  assert.match(String(parseTaskRequest({ ...request(MAIL), target: { sub: 'api' } })), /Falta la carpeta/);
+});
+
+test(
+  'a task in the temporary folder is kept as such and launches with it as its target; one with a worktree adds nothing',
+  withDir(async (dir) => {
+    const r = rig(dir);
+    r.machines.push({ id: 'bare', name: 'bare', connected: true, folders: [] });
+    r.snapshots.bare = { ...host([]), id: 'bare', name: 'bare' };
+    const temp = { ...request(MAIL), target: { temp: true } };
+    await assert.rejects(r.board.add({ ...temp, worktree: 'feature/12-informe' }), (e: BoardError) => e.status === 400 && e.message === 'Una tarea en una carpeta temporal no va en un worktree');
+    await assert.rejects(r.board.add({ ...temp, base: 'develop' }), (e: BoardError) => e.status === 400);
+    assert.equal(r.board.list.length, 0);
+    assert.equal(existsSync(join(dir, 'tasks.json')), false);
+    const { task, place } = await r.board.add({ ...temp, host: 'bare' });
+    assert.equal(place, 1);
+    assert.deepEqual(task.target, { temp: true });
+    assert.deepEqual(rig(dir).board.list[0].target, { temp: true });
+    await r.board.check();
+    assert.deepEqual(r.launched.map((l) => [l.host, l.req.target, l.req.worktree]), [['bare', { temp: true }, undefined]]);
+    assert.equal(find(r, task.id).column, 'doing');
+  }),
+);
+
+test(
+  'editing an Inbox task moves it from a folder to the temporary folder and back, and into it drops its worktree',
+  withDir(async (dir) => {
+    const r = rig(dir);
+    r.settings.paused = true;
+    const { task } = await r.board.add({ ...request(ISSUE), worktree: 'bugfix/42-login', base: 'develop' });
+    const edit = { host: 'linux-box', prompt: 'Otra vez' };
+    const toTemp = r.board.edit(task.id, { ...edit, target: { temp: true } });
+    assert.deepEqual(toTemp.target, { temp: true });
+    assert.equal(toTemp.worktree, undefined);
+    assert.equal(toTemp.base, undefined);
+    assert.deepEqual(find(r, task.id).target, { temp: true });
+    assert.throws(() => r.board.edit(task.id, { ...edit, target: { temp: true }, worktree: 'x/1-y' }), (e: BoardError) => e.status === 400 && e.message === 'Una tarea en una carpeta temporal no va en un worktree');
+    assert.deepEqual(find(r, task.id).target, { temp: true });
+    const back = r.board.edit(task.id, { ...edit, target: { folder: '~/shop', sub: 'api' } });
+    assert.deepEqual(back.target, { folder: '~/shop', sub: 'api' });
+    assert.deepEqual(rig(dir).board.list[0].target, { folder: '~/shop', sub: 'api' });
+  }),
+);
+
 // ---------------------------------------------------------------- the agent of a task
 
 test('a task request keeps a known agent and refuses an unknown one; an edit does the same', () => {

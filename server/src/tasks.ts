@@ -1,9 +1,12 @@
 import { type AgentId, agentProblem, defaultAgent, launchAgent, machineAgent } from '../../shared/agents.js';
-import type { BranchList, ExtHostTargets, ExtLaunchRequest, ExtLaunchResult, WorkItemKind } from '../../shared/types.js';
+import { isTempTarget } from '../../shared/board.js';
+import type { BranchList, ExtHostTargets, ExtTargets, ExtLaunchRequest, ExtLaunchResult, WorkItemKind } from '../../shared/types.js';
 import { branchNameProblem, worktreeNameProblem } from '../../shared/worktree.js';
 import { folderPath, folderWindow, listProjects, openSpace, type MachineFolders } from './actions.js';
+import { trustTempFolder } from './claude-trust.js';
 import type { HostMonitor } from './host.js';
 import { kitAtLeast } from './kit.js';
+import { openTempSpace } from './temp.js';
 import { branchesScript, hookLine, parseBranches, parsePrepare, prepareScript, worktreeHook, type Prepared } from './worktree-base.js';
 
 // Tasks: a new window running an agent (Claude Code or Antigravity) with a prompt, in an open space or in the space of
@@ -156,6 +159,11 @@ export async function hostTargets(host: HostMonitor, machine: MachineFolders, ti
   return out;
 }
 
+/** What GET /api/ext/targets and GET /api/targets answer: where a task can go on every machine. */
+export async function extTargets(hosts: HostMonitor[], machineOf: (host: HostMonitor) => MachineFolders): Promise<ExtTargets> {
+  return { hosts: await Promise.all(hosts.map((h) => hostTargets(h, machineOf(h)))), tempTasks: true };
+}
+
 const SESSION_ID = /^\$\d+$/;
 
 /** tmux expands formats (#{…}) in window names and start folders: a '#' of the text is written '##'. */
@@ -195,7 +203,9 @@ export async function targetFolder(host: HostMonitor, machine: MachineFolders, t
  * Launches a task: a new window running the agent (Claude Code or Antigravity) with the prompt, in an open space or in
  * the space of an added folder. A folder without a space gets one, and the task goes in
  * its first window; with one open, in a new window there, in the folder. An open space
- * with a folder gets a new window in that folder. With `worktree`, the agent starts in a
+ * with a folder gets a new window in that folder. With `{ temp: true }`, a new temporary folder with a
+ * new space tmp-xxxx in it (`openTempSpace`), the folder trusted by the agent (see claude-trust.ts and
+ * the `trust` of its launch line); never in a worktree. With `worktree`, the agent starts in a
  * new git worktree of that name, and the prompt may be left out. Claude Code makes its own
  * with `--worktree`; the hub prepares Antigravity's, directly or through the repository's
  * WorktreeCreate hook typed in the window. When the hub prepares it, it does so on the
@@ -215,6 +225,8 @@ export async function launchTask(
   if (unknownAgent) throw new Error(unknownAgent);
   const prompt = typeof req.prompt === 'string' ? req.prompt.trim() : '';
   const worktree = typeof req.worktree === 'string' ? req.worktree.trim() : '';
+  const temp = isTempTarget(req.target);
+  if (temp && worktree) throw new Error('Una tarea en una carpeta temporal no va en un worktree');
   const base = worktree && typeof req.base === 'string' ? req.base.trim() : '';
   if (worktree) {
     const problem = worktreeNameProblem(worktree);
@@ -249,7 +261,22 @@ export async function launchTask(
   let pane: string | undefined;
   let dir = '#{pane_current_path}';
   let createdSpace = false;
-  if (typeof target.session === 'string') {
+  // The temporary folder the agent starts in and trusts for its session (Antigravity; Claude Code is trusted in its account file).
+  let trust: string | undefined;
+  if (temp) {
+    const opened = await openTempSpace(host);
+    session = opened.session;
+    space = opened.name;
+    pane = opened.pane;
+    createdSpace = true;
+    trust = opened.dir;
+    await trustTempFolder(host, opened.parent, launchAgent(machine.command, req.agent).provider.id);
+    // The window takes the task's title and keeps it, as one opened in a folder does.
+    if (name) {
+      await run(['rename-window', '-t', pane, tmuxLiteral(name)]);
+      await run(['set-option', '-w', '-t', pane, '@name_pinned', '1']);
+    }
+  } else if (typeof target.session === 'string') {
     if (!SESSION_ID.test(target.session)) throw new Error(`Espacio inválido: ${target.session}`);
     const found = host.snapshot.sessions.find((s) => s.id === target.session);
     if (!found) throw new Error(`Ese espacio ya no está abierto en ${host.name}`);
@@ -284,7 +311,7 @@ export async function launchTask(
   // The item was read while the worktree was prepared: waiting for it only now keeps the launch as long as the slower of the two.
   const item = opts.item ? await opts.item : null;
   // Typed into the window's shell, as «Nuevo espacio» does: quitting the agent leaves you there.
-  await run(['send-keys', '-t', pane, '-l', taskCommand({ command: machine.command, agent: req.agent, skipPermissions: req.skipPermissions === true, prompt: withInstructions(prompt, item ?? undefined, host.snapshot.kit), worktree: worktree || undefined, cd, hookLine: hook })]);
+  await run(['send-keys', '-t', pane, '-l', taskCommand({ command: machine.command, agent: req.agent, skipPermissions: req.skipPermissions === true, prompt: withInstructions(prompt, item ?? undefined, host.snapshot.kit), worktree: worktree || undefined, cd, hookLine: hook, trust })]);
   await run(['send-keys', '-t', pane, 'Enter']);
   const [window, windowName] = (await host.exec.runFormat(['display-message', '-p', '-t', pane, '#{window_id}\t#{window_name}'])).trim().split('\t');
   const result: ExtLaunchResult = { host: host.id, hostName: host.name, session, space, window: window ?? '', windowName: windowName ?? name, pane, createdSpace };

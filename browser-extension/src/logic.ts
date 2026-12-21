@@ -10,7 +10,7 @@ import type { CardInfo, ExtHostTargets, GitHubIssue, LaunchItem, PlaceMemory } f
 // Doing list in trello.ts, GitHub's in github.ts, the worktree names in worktree.ts, and the
 // messages of «Abrir carpeta» on this computer in local-folder.ts.
 // This extension bundles them.
-export { addedNotices, type AddedNotice } from '../../shared/board';
+export { addedNotices, isTempTarget, type AddedNotice } from '../../shared/board';
 export { commentText, folderGroups, folderKey, folderTarget, spaceName, type Destination, type DestinationGroup } from '../../shared/launch';
 export { DEFAULT_TEMPLATE, findDoingList, renderTemplate } from '../../shared/trello';
 export { DEFAULT_GITHUB_TEMPLATE, issueFromPath, parseIssueRef, renderIssueTemplate } from '../../shared/github';

@@ -1,5 +1,5 @@
 import { useState } from 'preact/hooks';
-import { addedNotices } from '../../../shared/board';
+import { addedNotices, isTempTarget } from '../../../shared/board';
 import { DEFAULT_GITHUB_TEMPLATE, renderIssueTemplate } from '../../../shared/github';
 import { DEFAULT_TEMPLATE, renderTemplate } from '../../../shared/trello';
 import type { BoardTask, TaskAddResult, TaskEdit, TaskOrigin, TaskRequest } from '../../../shared/types';
@@ -105,7 +105,8 @@ export function TaskForm({
 }) {
   const key = originKey(origin);
   const number = originNumber(origin);
-  const remembered = task ? { host: task.host, target: task.target, base: task.base } : prefs.value.taskLaunch[key];
+  // The form offers no temporary folder yet (its own group of the change): a temporary task opens it with no folder chosen.
+  const remembered = task ? { host: task.host, target: isTempTarget(task.target) ? undefined : task.target, base: task.base } : prefs.value.taskLaunch[key];
   const f = useLaunchFields({
     named: false,
     // A new task only on a connected machine; an edited one keeps its own, which the queue waits for.
