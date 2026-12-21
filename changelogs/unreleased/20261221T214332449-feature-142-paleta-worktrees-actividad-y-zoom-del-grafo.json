@@ -1,7 +1,0 @@
-{
-  "type": "changed",
-  "scope": "server",
-  "description": "Los mensajes entre agentes que aceptas se entregan al momento, aunque el agente que los recibe esté trabajando (no se interrumpe) y aunque su caja de entrada tenga algo escrito, que se borra. Solo esperan si ese agente está pidiendo un permiso o haciendo una pregunta, o si su panel está en el modo de copia de tmux",
-  "pr": "228",
-  "breaking": false
-}

@@ -1,8 +1,0 @@
-{
-  "type": "changed",
-  "scope": "web",
-  "description": "Agrupados en una sola fila los eventos iguales y seguidos de «Actividad», con cuántos son y entre qué horas, y un botón para desplegarlos",
-  "issue": "144",
-  "breaking": false,
-  "pr": "228"
-}

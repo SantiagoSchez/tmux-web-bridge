@@ -1,7 +1,0 @@
-{
-  "type": "fixed",
-  "scope": "web",
-  "description": "Corregidos los botones de zoom del diagrama de tareas de un cambio de OpenSpec, que tapaban sus nodos: ahora van en una barra propia, fuera del diagrama",
-  "breaking": false,
-  "pr": "228"
-}

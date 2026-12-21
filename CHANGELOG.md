@@ -4,6 +4,24 @@ Todos los cambios relevantes del proyecto, del más reciente al más antiguo. La
 
 No edites este fichero a mano: cada cambio registra una entrada con `ka changelog add` (la skill `/ka:changelog`), y `/ka:release` compila las entradas pendientes en una sección nueva.
 
+## 1.53.0 - 2026-12-21
+
+### Añadido
+
+- Añadida la opción de borrar el worktree al cerrar la ventana que trabaja en él. El diálogo dice qué se perdería (ficheros con cambios, commits que no están en origin) o por qué no se puede borrar, y el resultado queda en «Actividad», con una notificación si falla.
+- Añadidas al buscador de ⌘K (Ctrl+Shift+K en Windows y Linux) las pestañas «Acciones», «Ficheros» y «Ramas», además de «Ventanas»: ejecuta cualquier acción del panel o una automatización, abre un fichero del proyecto de la ventana abierta por su nombre y compara los cambios con la rama que elijas.
+
+### Cambiado
+
+- Los mensajes entre agentes que aceptas se entregan al momento, aunque el agente que los recibe esté trabajando, sin interrumpirlo. Si su caja de entrada tiene algo escrito, se borra. Solo esperan si ese agente está pidiendo un permiso o haciendo una pregunta, o si su panel está en el modo de copia de tmux.
+- Los eventos iguales y seguidos de «Actividad» salen en una sola fila, con cuántos son y entre qué horas, y un botón para desplegarlos.
+
+### Corregido
+
+- Corregido el gasto continuo de procesador del servidor central con el dictado activado, aunque nadie usara el panel. Si el modelo de voz se cierra, el panel dice que el dictado no está listo y se vuelve a cargar solo, sin afectar a lo demás.
+- Corregido el estado del dictado al apagarlo y encenderlo mientras se descarga el modelo de voz: ahora muestra la descarga y su avance, en lugar de decir que está desactivado.
+- Corregidos los botones de zoom del diagrama de tareas de un cambio de OpenSpec, que tapaban sus nodos: ahora van en una barra propia, fuera del diagrama.
+
 ## 1.52.0 - 2026-12-21
 
 ### Añadido
