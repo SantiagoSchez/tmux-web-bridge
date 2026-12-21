@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "pr": null,
+  "pr": 224,
   "budget": {
     "maxRounds": 3,
     "extensions": [],
@@ -22,6 +22,22 @@
         "question": 0,
         "nitpick": 0
       }
+    },
+    {
+      "n": 2,
+      "budgetRound": 1,
+      "mode": "full",
+      "sha": "38b1fa1c562f1b7dbce4ad9527c596c4d2f212a8",
+      "counted": true,
+      "source": "review-pr",
+      "at": "2026-12-21T13:57:30.032Z",
+      "counts": {
+        "critical": 0,
+        "required": 0,
+        "suggestion": 0,
+        "question": 0,
+        "nitpick": 0
+      }
     }
   ],
   "findings": [
@@ -38,8 +54,8 @@
       "origin": "introduced",
       "round": 1,
       "sha": "ccb790a7fb88c50eda2903bad96c0008c709a55e",
-      "state": "open",
-      "fixedIn": null,
+      "state": "fixed",
+      "fixedIn": 2,
       "reopened": 0,
       "reason": null,
       "route": null,
@@ -64,8 +80,8 @@
       "origin": "introduced",
       "round": 1,
       "sha": "ccb790a7fb88c50eda2903bad96c0008c709a55e",
-      "state": "open",
-      "fixedIn": null,
+      "state": "fixed",
+      "fixedIn": 2,
       "reopened": 0,
       "reason": null,
       "route": "fix",
@@ -90,8 +106,8 @@
       "origin": "introduced",
       "round": 1,
       "sha": "ccb790a7fb88c50eda2903bad96c0008c709a55e",
-      "state": "open",
-      "fixedIn": null,
+      "state": "fixed",
+      "fixedIn": 2,
       "reopened": 0,
       "reason": null,
       "route": "fix",

@@ -28,14 +28,16 @@ Las funcionalidades del producto tal y como las ven sus usuarios y el equipo de 
 - [Cuentas de Gemini](#cuentas-de-gemini): las cuentas de Google de Antigravity, cómo se añaden con el login de `agy`, cómo se cambia una máquina dejándote a ti el reinicio de sus `agy`, cómo se leen sus límites, el aviso al pasar un umbral y cómo se quita una.
 - [Pegar en el terminal](#pegar-en-el-terminal): qué hace la tecla de pegar del ordenador con un texto o una imagen.
 - [Detalles al pasar el ratón](#detalles-al-pasar-el-ratón): los datos completos de una ventana o un espacio que la lista corta con «…».
-- [Tablero de tareas](#tablero-de-tareas): el modo «Tareas», un tablero con Inbox, Doing y Done para las tarjetas de Trello y los issues de GitHub que se le encargan a Claude, con su fondo de estrellas.
+- [Tablero de tareas](#tablero-de-tareas): el modo «Tareas», un tablero con Inbox, Doing y Done para las tarjetas de Trello, los issues de GitHub y los correos que se le encargan a Claude, con su fondo de estrellas.
 - [Cola de tareas](#cola-de-tareas): cómo lanza el servidor central el Inbox por su cuenta, con qué límites, y cuándo pasa una tarea a Done.
 - [Explorador de tareas](#explorador-de-tareas): los tableros y repositorios de las cuentas del panel, sus tarjetas e issues (también enteros, con comentarios, adjuntos y checklists), lo que guarda cada dispositivo y cómo se vuelve a leer, y el formulario que convierte uno en una tarea.
 - [Tareas desde tarjetas de Trello](#tareas-desde-tarjetas-de-trello): el nombre que el agente da a la ventana de la tarea de una tarjeta, y cómo sigue la tarjeta a su tarea hasta Done.
 - [Tareas desde issues de GitHub](#tareas-desde-issues-de-github): la cuenta de GitHub del panel, el prompt, los nombres y el renombrado de la ventana de la tarea de un issue, y lo que el panel hace en el issue al lanzarla y al terminarla.
+- [Tareas desde correos](#tareas-desde-correos): las tareas que un cliente de correo añade al tablero con un token de acceso, qué correos acepta el servidor central, una sola tarea abierta por correo y cuenta, y cómo se lanzan y se cierran sin leer ni tocar el correo.
 - [Diálogo de la extensión de Trello](#diálogo-de-la-extensión-de-trello): por qué lo que escribes en el diálogo de la extensión no dispara los atajos de Trello.
 - [Extensión de twb](#extensión-de-twb): la extensión de Chrome que añade tareas al tablero desde Trello y GitHub, dónde pone sus botones, qué recuerda y cómo llega a cada máquina.
-- [Ruta de estado](#ruta-de-estado): la dirección de solo lectura que dice a un programa de fuera del panel (una botonera, un widget, un atajo) qué agente te espera en cada máquina, la carga de cada máquina y los límites de cada cuenta, con su propio token, y la sección de Ajustes que lo genera y lo revoca.
+- [Tokens de acceso](#tokens-de-acceso): los tokens con nombre con los que la extensión, un cliente de correo o un widget hablan con el servidor central, de solo lectura o de lectura y escritura, qué abre cada uno, cuándo se usó, cómo se revoca y qué pasa con los tokens de versiones anteriores.
+- [Ruta de estado](#ruta-de-estado): la dirección de solo lectura que dice a un programa de fuera del panel (una botonera, un widget, un atajo) qué agente te espera en cada máquina, la carga de cada máquina y los límites de cada cuenta, y el token de acceso que la abre.
 - [Mensajes programados](#mensajes-programados): prompts que el servidor central lanza una sola vez, a la hora elegida, para gastar el límite que sobra.
 - [Cambio automático de cuenta](#cambio-automático-de-cuenta): cuándo y a qué cuenta pasa el servidor central una máquina que se acerca al límite de 5 horas o al semanal, y cómo lo avisa.
 - [Vistas de la barra](#vistas-de-la-barra): el botón «Tareas» y el menú «Más vistas» de la barra de la lista, con la vista de ventanas y «Actividad», y el ancho común de sus botones.
@@ -1080,7 +1082,9 @@ El recuadro sale solo con ratón o trackpad: en el móvil, tocar y mantener una 
 ### El modo «Tareas»
 <!-- capability: task-board; requirement: the-tareas-mode-is-a-board-with-inbox-doing-and-done -->
 
-El botón «Tareas» de la barra de la lista, o su atajo, abre a pantalla completa un tablero con tres columnas: Inbox, Doing y Done. Cada tarea enseña el título de su tarjeta de Trello o de su issue de GitHub, de dónde viene (el tablero o el repositorio) y la máquina en la que corre. Todos los dispositivos ven las mismas tareas y se ponen al día solos cuando cambian, sin recargar. Un botón devuelve el panel a la lista.
+El botón «Tareas» de la barra de la lista, o su atajo, abre a pantalla completa un tablero con tres columnas: Inbox, Doing y Done. Cada tarea enseña su título, de dónde viene (el tablero de Trello, el repositorio de GitHub o la cuenta del correo) y la máquina en la que corre. Todos los dispositivos ven las mismas tareas y se ponen al día solos cuando cambian, sin recargar. Un botón devuelve el panel a la lista.
+
+La tarea de un correo enseña su asunto, sin número, «Correo · » con la cuenta del correo y la máquina, y su botón «Correo» abre el correo en una pestaña nueva.
 
 ### En el móvil, una columna cada vez
 <!-- capability: task-board; requirement: on-a-phone-the-columns-are-tabs -->
@@ -1105,9 +1109,11 @@ Un clic o un toque fuera de la ventana de arriba, Escape o arrastrarla hacia aba
 ### Qué guarda una tarea
 <!-- capability: task-board; requirement: a-task-holds-its-origin-target-and-launch-options -->
 
-Una tarea guarda de dónde viene (la tarjeta o el issue, con su título y su dirección), la máquina, la carpeta (una de las carpetas de «Nuevo espacio» de esa máquina, cuyo espacio se abre, o se reutiliza si ya está abierto, al lanzarla), el prompt, si corre en un worktree nuevo con su nombre y su rama base, si se salta los permisos y el agente que lanza, Claude Code o Antigravity. El prompt, el nombre del worktree y la rama base siguen las mismas reglas que al lanzar sobre esa tarjeta o ese issue. La tarea recuerda cuándo se añadió y, una vez lanzada, su ventana.
+Una tarea guarda de dónde viene (una tarjeta de Trello, un issue de GitHub o un correo), la máquina, la carpeta (una de las carpetas de «Nuevo espacio» de esa máquina, cuyo espacio se abre, o se reutiliza si ya está abierto, al lanzarla), el prompt, si corre en un worktree nuevo con su nombre y su rama base, si se salta los permisos y el agente que lanza, Claude Code o Antigravity. El prompt, el nombre del worktree y la rama base siguen las mismas reglas que al lanzar sobre esa tarjeta, ese issue o ese correo. La tarea recuerda cuándo se añadió y, una vez lanzada, su ventana.
 
 Una tarea con Antigravity lo muestra como su agente y, cuando la cola la lanza, su ventana arranca `agy` con el prompt, que sigue pidiendo primero que renombre la ventana con el nombre de la tarjeta y, al final, que marque la tarea como hecha.
+
+Al abrir con «Editar» la tarea de un correo que sigue en el Inbox, el formulario enseña el asunto del correo, sin número, «Correo · » con su cuenta, el prompt que mandó el cliente de correo y «Abrir el correo», que abre la dirección del correo.
 
 ### A la cola o ejecutar ya
 <!-- capability: task-board; requirement: a-task-is-added-to-run-now-or-to-the-queue -->
@@ -1311,6 +1317,43 @@ El panel no lee ni añade una tarea sobre una pull request, aunque llegue con el
 
 Cuando la tarea de un issue llega a Done, el panel cierra el issue, salvo que ya esté cerrado, por ejemplo porque lo cerró la pull request que lo arreglaba. Si GitHub no deja cerrarlo, la tarea enseña un aviso y no cambia nada más. Devolver la tarea de Done a Doing no reabre el issue.
 
+## Tareas desde correos
+
+### Una tarea sobre un correo
+<!-- capability: mail-task-launch; requirement: the-hub-accepts-a-task-on-an-email -->
+
+Un cliente de correo puede añadir al tablero «Tareas» una tarea sobre un correo, con un token de lectura y escritura de ⚙️ Ajustes › Tokens de acceso. La tarea guarda la cuenta del correo, en minúsculas, su identificador de mensaje (el `Message-ID`, sin los `<` y `>` que lo rodean), su asunto y la dirección en la que se abre en el cliente de correo. La máquina, la carpeta, el prompt, el worktree nuevo con su rama base, el agente, «Saltar permisos», y «A la cola» o «Ejecutar ya» funcionan igual que con una tarjeta o un issue.
+
+### Un correo que no se reconoce
+<!-- capability: mail-task-launch; requirement: the-hub-refuses-an-email-it-cannot-recognise -->
+
+El servidor central rechaza con «No se reconoce el correo» un correo cuya cuenta no es una dirección de correo (`nombre@dominio`, sin espacios, de 254 caracteres como mucho), cuyo identificador de mensaje falta, lleva caracteres de control o pasa de 998 caracteres, o cuya dirección no es un enlace completo `http:` o `https:` de 2048 caracteres como mucho: un `javascript:`, por ejemplo, no se acepta. A un correo sin asunto le responde «Falta el asunto del correo». En ninguno de los casos llega una tarea al tablero.
+
+### Una tarea abierta por correo y cuenta
+<!-- capability: mail-task-launch; requirement: an-email-has-one-open-task-per-account -->
+
+Un correo se reconoce por su cuenta y su identificador de mensaje. Si ya tiene una tarea en Inbox o en Doing, otra sobre él se rechaza con «El correo ya tiene una tarea en Inbox» (o «en Doing»). El mismo identificador en otra cuenta es otro correo y se acepta, igual que un correo cuya tarea ya está en Done.
+
+### Sin cuentas del panel
+<!-- capability: mail-task-launch; requirement: an-email-s-task-needs-no-account-of-the-hub -->
+
+La tarea de un correo se acepta y se lanza aunque el panel no tenga cuenta de Trello ni de GitHub, porque lanzarla no lee nada: el servidor central nunca lee el correo.
+
+### El agente renombra su ventana con el asunto
+<!-- capability: mail-task-launch; requirement: an-email-s-task-renames-its-window-after-the-subject -->
+
+Igual que con una tarjeta o un issue, al lanzar la tarea de un correo lo que se escribe en la ventana nueva empieza con una instrucción para el agente: cambiar el nombre de su ventana por un resumen del título de «este correo», que cita su asunto, de 30 caracteres como máximo y sin mencionar ningún número. Detrás va la instrucción de marcar la tarea como hecha, si el kit de la máquina tiene ese comando, y luego el prompt de la tarea, sin cambios.
+
+### Una tarea hecha no sale del panel
+<!-- capability: mail-task-launch; requirement: a-done-email-task-changes-nothing-outside-the-hub -->
+
+Cuando la tarea de un correo llega a Done, por ejemplo porque se cierra su ventana, el servidor central no avisa a ningún servicio, ni a Trello ni a GitHub, y la tarea no enseña ningún aviso.
+
+### El worktree con el nombre del asunto
+<!-- capability: mail-task-launch; requirement: an-email-s-worktree-is-named-after-its-subject -->
+
+Al activar el worktree nuevo en el formulario de la tarea de un correo, el nombre que propone es `feature/` seguido del asunto en minúsculas, sin acentos y con guiones, sin ningún número: para «Factura de diciembre», `feature/factura-de-diciembre`.
+
 ## Diálogo de la extensión de Trello
 
 ### El diálogo abierto se queda con el teclado
@@ -1325,7 +1368,7 @@ Escape cierra el diálogo y devuelve el foco a donde estaba, sin que Trello lo n
 ### El nombre de la extensión
 <!-- capability: browser-extension; requirement: the-extension-is-named-after-twb-not-after-trello -->
 
-La extensión de Chrome se llama «twb» y su descripción dice que manda tarjetas de Trello e issues de GitHub a twb como tareas de Claude. Sus opciones y sus mensajes la llaman «la extensión de twb». Su token y las máquinas que la reciben se configuran en ⚙️ Ajustes › Extensión, aparte de ⚙️ Ajustes › Trello, que se queda con la cuenta de Trello y su plantilla.
+La extensión de Chrome se llama «twb» y su descripción dice que manda tarjetas de Trello e issues de GitHub a twb como tareas de Claude. Sus opciones, el título de su botón y sus mensajes la llaman «la extensión de twb». Su token es uno de ⚙️ Ajustes › Tokens de acceso, y las máquinas que la reciben se eligen en ⚙️ Ajustes › Extensión, que ya no lleva token, aparte de ⚙️ Ajustes › Trello, que se queda con la cuenta de Trello y su plantilla. Si el panel no acepta su token, sus opciones lo dicen y mandan a crear otro en ⚙️ Ajustes › Tokens de acceso.
 
 ### Un botón en cada issue de GitHub
 <!-- capability: browser-extension; requirement: a-github-issue-offers-to-launch-a-task -->
@@ -1364,6 +1407,13 @@ Si el panel es de una versión anterior y no dice qué agente lanza cada máquin
 
 Si la tarjeta o el issue ya tienen una tarea en Inbox o en Doing, el diálogo enseña el mensaje del panel, que dice en qué columna está, y no se añade nada. Si el panel es de una versión anterior al tablero de tareas pero acepta el token de la extensión, el diálogo dice que hay que actualizar el panel, en lugar de mandarte a las opciones a por otro token.
 
+Si el token de la extensión es de solo lectura, el diálogo lo dice y te manda a crear uno de lectura y escritura en ⚙️ Ajustes › Tokens de acceso, sin confundirlo con un panel antiguo, y no se añade nada.
+
+### Las opciones avisan de un token que no añade tareas
+<!-- capability: browser-extension; requirement: the-options-page-says-when-the-token-cannot-add-tasks -->
+
+Cuando el panel acepta el token de la extensión, sus opciones dicen también si con él se pueden añadir tareas. Con un token de lectura y escritura dicen solo que twb está conectado, sin ningún aviso. Con uno de solo lectura dicen que twb está conectado pero que el token es de solo lectura, así que la extensión no puede añadir tareas, y que hay que cambiarlo por uno de lectura y escritura de ⚙️ Ajustes › Tokens de acceso.
+
 ### El kit instala la extensión
 <!-- capability: browser-extension; requirement: the-kit-delivers-the-extension -->
 
@@ -1388,6 +1438,55 @@ La extensión le dice al panel, en el navegador donde está cargada, si su ayuda
 <!-- capability: browser-extension; requirement: the-options-page-says-whether-the-helper-answers -->
 
 Las opciones de la extensión dicen dónde abre «Abrir carpeta»: en este ordenador, cuando el ayudante contesta, o en la máquina del fichero, cuando no. En ese caso explican que, para abrirlas aquí, hay que activar la extensión para esta máquina en ⚙️ Ajustes › Extensión, con el kit al día.
+
+## Tokens de acceso
+
+### Tokens con nombre y permiso
+<!-- capability: access-tokens; requirement: the-owner-makes-named-tokens-with-a-permission -->
+
+En ⚙️ Ajustes › Tokens de acceso se crean los tokens con los que los programas de fuera del panel (la extensión de twb, un cliente de correo, un widget de estado) hablan con el servidor central. Cada uno lleva un nombre y un permiso, «Solo lectura» o «Lectura y escritura», y se enseña una sola vez al crearlo: «Copia el token ahora: no se volverá a mostrar.». La lista enseña de cada token su nombre, su permiso y cuándo se creó.
+
+El nombre no puede quedar vacío, pasar de 60 caracteres ni repetir el de otro token, aunque cambien las mayúsculas: con un token «Widget», otro «widget» se rechaza. Caben 20 tokens; el servidor central no crea uno más.
+
+### Lo que necesita su programa
+<!-- capability: access-tokens; requirement: a-new-token-comes-with-what-its-client-needs -->
+
+Al crear un token, la sección enseña a su lado, cada cosa con su botón de copiar, la dirección del panel, la de la ruta de estado y una petición de ejemplo con `curl` a la ruta de estado que ya lleva el token nuevo en la cabecera `Authorization: Bearer`, lista para probar.
+
+### Lo que abre un token de solo lectura
+<!-- capability: access-tokens; requirement: a-read-only-token-opens-the-status-route-and-the-extension-s-reads -->
+
+Un token de solo lectura abre la ruta de estado y todo lo que la extensión de twb solo lee, como las máquinas y sus carpetas. No deja añadir tareas ni cambiar nada, ni en el servidor central ni en una máquina: esas peticiones se rechazan con «Este token es de solo lectura». Tampoco deja listar las ramas de una carpeta, porque para leerlas el panel trae antes las del remoto en la máquina; eso pide un token de lectura y escritura.
+
+### Lo que abre un token de lectura y escritura
+<!-- capability: access-tokens; requirement: a-read-write-token-opens-the-extension-s-writes-too -->
+
+Un token de lectura y escritura abre lo mismo que uno de solo lectura y, además, todo lo que la extensión cambia: con él se añaden tareas al tablero.
+
+### Un token no abre el panel
+<!-- capability: access-tokens; requirement: an-access-token-opens-nothing-of-the-panel -->
+
+Un token de acceso solo sirve para la ruta de estado y para lo que usa la extensión. Con él no se entra al resto del panel (la lista de tokens, las vistas previas…): esas peticiones se rechazan igual que si no llevaran credenciales. Y al revés, la ruta de estado y lo de la extensión piden siempre un token activo, sea cual sea la forma de entrar al panel: la sesión del panel no basta, y sin token el servidor central responde «Token inválido o revocado».
+
+### Revocar un token
+<!-- capability: access-tokens; requirement: each-token-is-revoked-on-its-own -->
+
+Cada token de la lista tiene «Revocar», que pide confirmación y le cierra todo al momento, sin tocar los demás: si revocas «Cliente de correo», su token deja de valer y «Extensión de Chrome» sigue funcionando.
+
+### Cuándo se usó por última vez
+<!-- capability: access-tokens; requirement: each-token-shows-when-it-was-last-used -->
+
+La lista dice de cada token el último día que se usó, o «Sin usar». Cuenta cualquier petición que el token abra. Para que un programa que pregunta cada segundo no escriba en disco cada segundo, el servidor central apunta el uso de cada token como mucho una vez por hora.
+
+### El servidor central guarda solo su huella
+<!-- capability: access-tokens; requirement: the-hub-keeps-only-each-token-s-hash -->
+
+El servidor central no guarda los tokens, sino su huella (SHA-256), con su nombre, su permiso, cuándo se crearon y cuándo se usaron por última vez, en un solo fichero de su carpeta de datos que solo puede leer su usuario. Los tokens siguen valiendo tras reiniciar el servidor central, y sus registros nombran cada token por su nombre, nunca con el token ni con su huella. Si el fichero de tokens no se puede leer, el servidor central lo aparta con otro nombre, sin sobrescribirlo, y la lista empieza vacía.
+
+### Los tokens de versiones anteriores
+<!-- capability: access-tokens; requirement: the-single-tokens-of-earlier-releases-move-into-the-list -->
+
+Al arrancar, el servidor central pasa a la lista los tokens sueltos de versiones anteriores: el de la extensión, como «Extensión de Chrome», de lectura y escritura, y el de la ruta de estado, como «Ruta de estado», de solo lectura. Cada uno conserva su token y la fecha en que se creó, así que la extensión y quien leía la ruta de estado siguen funcionando sin cambiar nada, y los ficheros antiguos desaparecen. Un token ya pasado no se añade otra vez, y si solo había uno de los dos, solo ese llega a la lista.
 
 ## Ruta de estado
 
@@ -1418,30 +1517,15 @@ La respuesta suma, de todas las máquinas juntas, cuántos paneles hay en cada e
 
 La respuesta dice también cuántas tareas del tablero «Tareas» hay en Inbox y cuántas en Doing, tal como las enseña el tablero: una tarea del Inbox con un error cuenta en el Inbox.
 
-### Solo su token la abre
-<!-- capability: status-api; requirement: only-the-status-token-opens-the-status-route -->
+### Solo un token de acceso la abre
+<!-- capability: status-api; requirement: only-an-access-token-opens-the-status-route -->
 
-La ruta solo se abre con el token de estado en la cabecera `Authorization: Bearer <token>`, sea cual sea la forma de entrar al panel. Ni la sesión del panel, ni la identidad de Tailscale, ni el token de la extensión, ni un token revocado o sustituido por otro la abren: el servidor central responde 401 con el motivo.
-
-### El token no abre nada más
-<!-- capability: status-api; requirement: the-status-token-opens-nothing-else -->
-
-El token de estado es de solo lectura: no sirve para ninguna otra parte del panel. Con él no se lanzan tareas ni se lee nada más (los ajustes, las vistas previas…); esas peticiones se rechazan igual que si no llevaran credenciales. Si alguien se lo lleva, solo puede ver qué Claude te esperan.
+La ruta solo se abre con un token activo de ⚙️ Ajustes › Tokens de acceso en la cabecera `Authorization: Bearer <token>`, sea cual sea la forma de entrar al panel. Vale cualquiera, de solo lectura o de lectura y escritura, como el de la extensión. Ni la sesión del panel, ni la identidad de Tailscale, ni un token revocado la abren: el servidor central responde 401 con el motivo.
 
 ### Desde cualquier origen
 <!-- capability: status-api; requirement: the-status-route-answers-any-origin -->
 
 La ruta se puede leer desde una página de cualquier dirección (un widget servido en local, por ejemplo) y desde un script sin navegador. Sus respuestas, también los rechazos, permiten la lectura desde cualquier origen y no se guardan en caché, y la consulta previa del navegador se responde sin token.
-
-### El servidor central guarda solo su huella
-<!-- capability: status-api; requirement: the-hub-keeps-only-the-status-token-s-hash -->
-
-El servidor central no guarda el token, sino su huella (SHA-256) y cuándo se creó, en un fichero de su carpeta de datos que solo puede leer su usuario, aparte del token de la extensión. El token sigue valiendo tras reiniciar el servidor central y nunca aparece en sus registros.
-
-### Generar y revocar el token
-<!-- capability: status-api; requirement: settings-ruta-de-estado-makes-and-revokes-the-status-token -->
-
-En ⚙️ Ajustes › Ruta de estado se ve si hay un token de estado activo y desde cuándo. «Generar token» crea uno y lo enseña una sola vez, con la dirección de la ruta y una petición de ejemplo lista para probar, cada una con su botón de copiar: «Copia el token ahora: no se volverá a mostrar.». Con un token activo, «Generar otro» pide confirmación y deja inválido el anterior, y «Revocar» pide confirmación y cierra la ruta al momento.
 
 ### La carga de cada máquina
 <!-- capability: status-api; requirement: the-status-route-gives-each-connected-machine-s-load -->
@@ -2434,10 +2518,10 @@ Las secciones van en cuatro bloques, en este orden:
 
 1. «Apariencia», «Notificaciones», «Atajos», «Teclas».
 2. «Máquinas», «Carpetas», «Claude Code», «Antigravity», «Dictado», «Automatizaciones», «Mensajes entre agentes».
-3. «Conectores», el único bloque con título: «Trello», «GitHub», «Extensión», «Ruta de estado».
+3. «Conectores», el único bloque con título: «Trello», «GitHub», «Extensión», «Tokens de acceso».
 4. «Acerca de twb», «Cuenta». «Cuenta» sale solo cuando se entra con contraseña; a un panel abierto desde la red privada, sin contraseña, el último bloque le muestra solo «Acerca de twb».
 
-«Antigravity» va justo después de «Claude Code», y «Mensajes entre agentes», justo después de «Automatizaciones».
+«Antigravity» va justo después de «Claude Code», y «Mensajes entre agentes», justo después de «Automatizaciones». «Tokens de acceso» cierra el bloque «Conectores», y ya no hay ninguna sección «Ruta de estado».
 
 ### Cada ajuste en la sección de su tema
 <!-- capability: settings-screen; requirement: each-section-s-settings-are-in-that-section -->
@@ -2534,7 +2618,7 @@ Las teclas puestas con un nombre anterior siguen funcionando después de actuali
 ### El hub y el token, una vez para todas
 <!-- capability: stream-deck-plugin; requirement: the-hub-s-address-and-token-are-set-once-for-every-key -->
 
-La dirección del servidor central y el token de solo lectura de ⚙️ Ajustes › Ruta de estado se ponen una vez, desde los ajustes de cualquier tecla del plugin, y valen para todas. El campo del token oculta lo que lleva. Puestos en una tecla «Tareas», una tecla «Máquina» ya enseña lo que responde el servidor central y sus ajustes muestran la misma dirección.
+La dirección del servidor central y un token de ⚙️ Ajustes › Tokens de acceso (basta uno de solo lectura) se ponen una vez, desde los ajustes de cualquier tecla del plugin, y valen para todas. El campo del token oculta lo que lleva, y la nota de debajo dice que el token se crea en el panel, en ⚙️ Ajustes › Tokens de acceso, y que basta uno de solo lectura. Puestos en una tecla «Tareas», una tecla «Máquina» ya enseña lo que responde el servidor central y sus ajustes muestran la misma dirección.
 
 ### El hub y el token sobreviven a una reinstalación
 <!-- capability: stream-deck-plugin; requirement: the-hub-s-settings-survive-a-reinstall-of-the-plugin -->
@@ -2555,7 +2639,7 @@ El plugin pregunta a la ruta de estado como mucho una vez por segundo, tenga las
 Cuando no puede leer el servidor central, cada tecla lo dice en lugar de parecer en reposo, y vuelve al estado con la siguiente respuesta buena:
 
 - «Configura el hub»: falta la dirección o el token, como en un plugin recién instalado.
-- «Token no válido»: el servidor central rechaza el token, por ejemplo porque se ha revocado.
+- «Token no válido»: el servidor central rechaza el token, por ejemplo porque se ha revocado en ⚙️ Ajustes › Tokens de acceso.
 - «Sin conexión»: el servidor central lleva 5 segundos sin responder. Una sola consulta perdida no cambia las teclas.
 
 ### La tecla de los agentes

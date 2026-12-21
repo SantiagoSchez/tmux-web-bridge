@@ -126,19 +126,23 @@
   - Round recorded (`pre-pr`) at ccb790a: R1-01 REQUIRED (a read-only token ran `git fetch` through `GET /api/ext/branches`), R1-02 and R1-03 SUGGESTION routed to `fix` by the triage, no QUESTION. All three fixed in group 9 (271b95f); the first round on the pull request verifies the fix. Re-verified: `openspec validate --strict` and `ka pr-check --before-review` pass
 - [x] 12.3 Open the pull request with `/ka:commit --pr`
   - PR #224
-- [ ] 12.4 Run `/ka:review-pr` in rounds as the bounded review loop says; tick this task only once `ka review-rounds gate` passes and the suggestions routed to `follow-up` have been offered
+- [x] 12.4 Run `/ka:review-pr` in rounds as the bounded review loop says; tick this task only once `ka review-rounds gate` passes and the suggestions routed to `follow-up` have been offered
+  - Round 1 of 3 on PR #224 at 38b1fa1: no finding, R1-01 to R1-03 resolved; `ka review-rounds gate` passed; no follow-up to offer
 
 ## 13. Update the feature catalogue
 <!-- ka-step: 7 -->
 
-- [ ] 13.1 Run `/ka:update-features access-tokens-and-mail-tasks` for `access-tokens`, `mail-task-launch`, `status-api`, `task-board`, `browser-extension`, `settings-screen` and `stream-deck-plugin`
-- [ ] 13.2 Run `ka features-check --strict`, and verify it exits 0
-- [ ] 13.3 Run the test command of each layer the change touches, and commit with `/ka:commit` once they pass
+- [x] 13.1 Run `/ka:update-features access-tokens-and-mail-tasks` for `access-tokens`, `mail-task-launch`, `status-api`, `task-board`, `browser-extension`, `settings-screen` and `stream-deck-plugin`
+  - New areas «Tareas desde correos» and «Tokens de acceso»; «Ruta de estado» keeps «Solo un token de acceso la abre» and loses its three token sections; extension, settings, Stream Deck and task board sections rewritten
+- [x] 13.2 Run `ka features-check --strict`, and verify it exits 0
+  - Exit 0, 521 sections verified
+- [x] 13.3 Run the test command of each layer the change touches, and commit with `/ka:commit` once they pass
+  - server 1614, browser-extension 36, stream-deck-plugin 125 tests pass; web typecheck clean
 
 ## 14. Green E2E pipeline run
 <!-- ka-step: 8 -->
 
-- [ ] 14.1 The project has no E2E suite; this step does not apply
+- [x] 14.1 The project has no E2E suite; this step does not apply
 
 ## 15. Human review
 <!-- ka-step: 9 -->
