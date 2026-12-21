@@ -134,6 +134,8 @@ export class Dictation extends EventEmitter {
   private readonly speech: SpeechProcess;
   /** The download in progress: switching off while it runs starts no voice process. */
   private downloading: Promise<void> | null = null;
+  /** How much of it the panels were last told, from 0 to 1. */
+  private progress = 0;
   /** When the voice process in course started to load the model. */
   private loadStarted = 0;
   private wanted = false;
@@ -240,8 +242,10 @@ export class Dictation extends EventEmitter {
       this.llmTimer = setInterval(() => void this.checkLlm(), 60_000);
       this.llmTimer.unref();
     }
-    // Already loaded, loading or waiting to start again, or the files on their way: nothing to do.
-    if (this.speech.active || this.downloading) return;
+    // The files on their way: after a switch off, dictation shows that download again.
+    if (this.downloading) return this.set({ state: 'downloading', progress: this.progress });
+    // Already loaded, loading or waiting to start again: nothing to do.
+    if (this.speech.active) return;
     const missing = [PARAKEET, SILERO].filter((m) => !m.files.every(([f]) => existsSync(this.path(m, f))));
     if (!missing.length) return this.speech.start();
     this.downloading = this.download(missing)
@@ -285,7 +289,7 @@ export class Dictation extends EventEmitter {
   private async download(models: Model[]): Promise<void> {
     const total = models.reduce((n, m) => n + m.files.reduce((k, [, size]) => k + size, 0), 0);
     let done = 0;
-    let shown = 0;
+    this.progress = 0;
     this.set({ state: 'downloading', progress: 0 });
     for (const model of models) {
       const dir = join(this.models, model.name);
@@ -301,9 +305,9 @@ export class Dictation extends EventEmitter {
           transform: (chunk: Buffer, _enc, cb) => {
             done += chunk.length;
             // A message every 2 %: enough for a progress line, without flooding the sockets.
-            if (done / total - shown >= 0.02) {
-              shown = done / total;
-              this.set({ progress: Math.min(1, shown) });
+            if (done / total - this.progress >= 0.02) {
+              this.progress = Math.min(1, done / total);
+              this.set({ progress: this.progress });
             }
             cb(null, chunk);
           },

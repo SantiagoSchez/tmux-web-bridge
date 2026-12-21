@@ -28,5 +28,5 @@ export function kill(pid: number): void {
 /** The pid of every fake voice process that was loaded with its tokens file in `dir`. */
 export function pids(dir: string): number[] {
   const log = join(dir, 'speech-fake.log');
-  return existsSync(log) ? readFileSync(log, 'utf8').trim().split('\n').map(Number) : [];
+  return existsSync(log) ? readFileSync(log, 'utf8').split('\n').filter(Boolean).map(Number) : [];
 }

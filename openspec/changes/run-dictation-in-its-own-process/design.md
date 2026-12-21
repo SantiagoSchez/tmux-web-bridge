@@ -63,6 +63,8 @@ A `failed` message is different: the child answered that the model cannot be loa
 
 The child always has an `error` listener, and nothing is sent once its channel is closed: without them, a write after its death ends the hub.
 
+The systemd unit sets `OOMPolicy=continue`. By default systemd stops the whole service when the kernel kills any of its processes for lack of memory, so the hub would go down with the voice process, the one most likely to be chosen. A container has no such policy: the kernel kills one process.
+
 **Alternatives.** Showing `loading` while waiting would hide a process that never comes back. Forking again when someone dictates would make the first dictation after a crash fail for sure.
 
 ### D4. The child kills itself when it loses the hub, and the hub kills it when it stops
@@ -88,6 +90,12 @@ The child always has an `error` listener, and nothing is sent once its channel i
 5. On `stop`, the hub sends `stop`, waits for `ended` and for the last phrase to be typed, and goes on with the cleanup and Enter as today. On `cancel` or a closed socket, it sends `close`.
 
 This changes wiring and bootstrap: the tasks include a boot smoke test of the development server and of the bundle.
+
+### D7. Turned on again during the download, dictation shows the download
+
+**Context.** Turning dictation off does not stop a download in course, and turning it on again waits for the same one. The state stayed `off` until the download ended, with the switch on.
+
+**Decision.** `Dictation` keeps the progress of the download in course, and turning dictation on during it sets the state back to `downloading` with that progress.
 
 ## Risks / Trade-offs
 

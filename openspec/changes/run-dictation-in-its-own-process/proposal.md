@@ -36,4 +36,4 @@ None.
 - Layer `server`: `dictation.ts`, `live-dictation.ts`, `index.ts` (wiring and shutdown), three new modules (`speech-process.ts`, `speech-sessions.ts`, `speech-worker.ts`), the `build` script of `server/package.json`.
 - `.dependency-cruiser.cjs`: the new boundary.
 - Documentation: `README.md`, `config.example.yaml`, the server standards.
-- No external service is touched. `deploy/`, the `Dockerfile` and the systemd unit keep starting `server/dist/index.js`.
+- No external service is touched. `deploy/docker/`, the `Dockerfile` and the systemd unit keep starting `server/dist/index.js`. The unit gets `OOMPolicy=continue`, which an installed hub takes the next time it runs `deploy/install-hub.sh`.

@@ -163,16 +163,18 @@ function hubDictation(t: TestContext, o: SpeechProcessOptions & { mode?: string;
   };
 }
 
-/** The model host, faked at `fetch`: each file is answered with `status` once `release` is called. */
+/** The model host, faked at `fetch`: each file is answered with `status`, and its body in `bodies` if it has one, once `release` is called. */
 function modelHost(t: TestContext, status = 200) {
   let release = () => {};
   const released = new Promise<void>((resolve) => (release = resolve));
   const asked: string[] = [];
-  const host = { asked, release, status };
+  const bodies: Record<string, ReadableStream<Uint8Array>> = {};
+  const host = { asked, release, status, bodies };
   t.mock.method(globalThis, 'fetch', async (url: string) => {
-    asked.push(url.split('/').at(-1)!);
+    const file = url.split('/').at(-1)!;
+    asked.push(file);
     await released;
-    return new Response('x', { status: host.status });
+    return new Response(bodies[file] ?? 'x', { status: host.status });
   });
   return host;
 }
@@ -329,16 +331,32 @@ for (const [how, end] of [
   });
 }
 
-test('turned off and on again while the models download, it ends ready', async (t) => {
+test('turned off and on again in the middle of the download, it shows at once how much has arrived and goes on with that download', async (t) => {
   const host = modelHost(t);
+  let encoder!: ReadableStreamDefaultController<Uint8Array>;
+  host.bodies['encoder.int8.onnx'] = new ReadableStream({ start: (c) => void (encoder = c) });
+  // More than 2 % of the size of the models, so each block is worth a message.
+  const arrive = () => encoder.enqueue(new Uint8Array(16_000_000));
   const h = hubDictation(t, { downloaded: false });
-  h.dictation.setEnabled(true);
-  h.dictation.setEnabled(false);
+  const progress = () => h.dictation.info.progress ?? 0;
   h.dictation.setEnabled(true);
   host.release();
+  arrive();
+  await until(() => progress() > 0, 'some progress');
+  const shown = progress();
+  h.dictation.setEnabled(false);
+  assert.equal(h.dictation.info.state, 'off');
+  assert.equal(h.dictation.info.progress, undefined);
+  h.dictation.setEnabled(true);
+  assert.equal(h.dictation.info.state, 'downloading');
+  assert.equal(h.dictation.info.progress, shown);
+  arrive();
+  await until(() => progress() > shown, 'more progress');
+  encoder.close();
   await h.reach('ready');
+  assert.deepEqual(h.states(), ['downloading', 'off', 'downloading', 'loading', 'ready']);
   assert.equal(h.loaded().length, 1);
-  assert.equal(host.asked.length, MODEL_FILES.length);
+  assert.deepEqual(host.asked, MODEL_FILES.map((f) => f.split('/')[1]));
 });
 
 test('a download that fails leaves dictation in error, and the next settings change tries again', async (t) => {

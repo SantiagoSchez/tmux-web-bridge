@@ -45,49 +45,58 @@
   - Before: 950 MB resident, 0.73 s of CPU in 10 s (0.31 of the hub, 0.42 of the commands it starts).
   - After: 81 MB, 0.12 s (0.03 and 0.09). With dictation off on `master`: 80 MB, 0.12 s.
 
-## 6. Run tests, typecheck and lint
+## 6. Fix of the review before the pull request
+
+- [x] 6.1 Delegate this group to `ka-developer`: layer `server`, findings R1-01, R1-02 and R1-04, `design.md` (D3, D7) and the spec delta
+- [x] 6.2 R1-01: add `OOMPolicy=continue` to `deploy/tmux-web-bridge.service` with a comment saying why, and verify in a throwaway user unit with a memory limit that a parent outlives a child killed for lack of memory
+- [x] 6.3 R1-02: `pids()` of `server/src/fixtures/speech-test.ts` ignores empty lines; verify an empty log gives no pid
+- [x] 6.4 R1-04: test first in `server/src/dictation.test.ts` that dictation turned off and on during the download is `downloading` again at once with its progress, then fix `Dictation` (D7) and verify the test passes
+- [x] 6.5 Add to the server standards, with `/ka:update-docs`, what a supervised child process needs from the systemd unit
+- [x] 6.6 Commit the group with `/ka:commit` once `pnpm --filter server test` and `pnpm --filter server typecheck` pass
+
+## 7. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
 
-- [x] 6.1 Run `pnpm --filter server test` and `pnpm --filter server typecheck` and verify both pass
-- [x] 6.2 Run `ka pr-check --before-review` and fix every failure
+- [x] 7.1 Run `pnpm --filter server test` and `pnpm --filter server typecheck` and verify both pass
+- [x] 7.2 Run `ka pr-check --before-review` and fix every failure
 
-## 7. Update the documentation and the changelog
+## 8. Update the documentation and the changelog
 <!-- ka-step: 5 -->
 
-- [x] 7.1 Run `/ka:update-docs`: the voice process in the server standards (its modules, the build's second entry point), and the lines of `README.md` and `config.example.yaml` that say the model runs inside the hub itself; list the sections changed
+- [x] 8.1 Run `/ka:update-docs`: the voice process in the server standards (its modules, the build's second entry point), and the lines of `README.md` and `config.example.yaml` that say the model runs inside the hub itself; list the sections changed
   - Server standards (dependencies, and the convention on the size of the hub's process), `README.md` (Extra: dictado), `config.example.yaml` (dictation).
-- [x] 7.2 Add the changelog entry with `/ka:changelog` (fixed, server, es-ES, issue 227)
-- [x] 7.3 Commit with `/ka:commit` once `pnpm --filter server test` passes
+- [x] 8.2 Add the changelog entry with `/ka:changelog` (fixed, server, es-ES, issue 227)
+- [x] 8.3 Commit with `/ka:commit` once `pnpm --filter server test` passes
 
-## 8. Review loop
+## 9. Review loop
 <!-- ka-step: 6 -->
 
-- [x] 8.1 Run `/opsx:verify` and fix what it reports through the artifacts
-- [ ] 8.2 Run `/ka:adversarial-review run-dictation-in-its-own-process`: it applies because the change has a spec delta. Record its round with `ka review-rounds record <file> --source pre-pr` and handle its findings as the rule says
-- [ ] 8.3 Open the pull request with `/ka:commit --pr`
-- [ ] 8.4 Run `/ka:review-pr` in rounds as the bounded review loop says; tick only once `ka review-rounds gate` passes and the follow-ups have been offered
+- [x] 9.1 Run `/opsx:verify` and fix what it reports through the artifacts
+- [x] 9.2 Run `/ka:adversarial-review run-dictation-in-its-own-process`: it applies because the change has a spec delta. Record its round with `ka review-rounds record <file> --source pre-pr` and handle its findings as the rule says
+- [ ] 9.3 Open the pull request with `/ka:commit --pr`
+- [ ] 9.4 Run `/ka:review-pr` in rounds as the bounded review loop says; tick only once `ka review-rounds gate` passes and the follow-ups have been offered
 
-## 9. Update the feature catalogue
+## 10. Update the feature catalogue
 <!-- ka-step: 7 -->
 
-- [ ] 9.1 Run `/ka:update-features run-dictation-in-its-own-process` and verify `ka features-check --strict` exits 0
-- [ ] 9.2 Run `pnpm --filter server test` and commit with `/ka:commit` once it passes
+- [ ] 10.1 Run `/ka:update-features run-dictation-in-its-own-process` and verify `ka features-check --strict` exits 0
+- [ ] 10.2 Run `pnpm --filter server test` and commit with `/ka:commit` once it passes
 
-## 10. Green E2E pipeline run
+## 11. Green E2E pipeline run
 <!-- ka-step: 8 -->
 
-- [ ] 10.1 The project has no E2E suite; this step does not apply
+- [ ] 11.1 The project has no E2E suite; this step does not apply
 
-## 11. Human review
+## 12. Human review
 <!-- ka-step: 9 -->
 
-- [ ] 11.1 Run the before-human-review action `Deploy the branch on the hub` (`ka scope` says whether it applies)
-- [ ] 11.2 Ask the owner who reviews the pull request and record the answer
+- [ ] 12.1 Run the before-human-review action `Deploy the branch on the hub` (`ka scope` says whether it applies)
+- [ ] 12.2 Ask the owner who reviews the pull request and record the answer
 
-## 12. features-check before the archive
+## 13. features-check before the archive
 <!-- ka-step: 10 -->
 
-- [ ] 12.1 Run `ka features-check --strict` as the last task before `openspec archive` and verify it exits 0
+- [ ] 13.1 Run `ka features-check --strict` as the last task before `openspec archive` and verify it exits 0
 
 ## Workflow follow-up
 

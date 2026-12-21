@@ -40,6 +40,12 @@ When the voice process ends unexpectedly, the hub SHALL keep serving everything 
 - **WHEN** the voice process is killed
 - **THEN** the dictation ends with an error, the typed phrase stays with no cleanup and no Enter, and the panels, terminals and polls go on
 
+#### Scenario: The system runs out of memory
+
+- **GIVEN** a hub installed as a systemd service or in Docker, with dictation ready
+- **WHEN** the system kills the voice process for lack of memory
+- **THEN** the hub keeps running, its panels and terminals still open, and loads the model again
+
 #### Scenario: Ready again without the owner doing anything
 
 - **GIVEN** a voice process that was ready and has just been killed
@@ -63,3 +69,13 @@ When the voice process ends unexpectedly, the hub SHALL keep serving everything 
 - **GIVEN** a voice process that ended, the hub waiting to start it again
 - **WHEN** the owner turns dictation off
 - **THEN** it is not started again
+
+### Requirement: Turned on during a download, dictation shows it
+
+While the voice models download, dictation turned off and on again SHALL say that they are downloading, with the progress of that download, and SHALL not start another one.
+
+#### Scenario: Turned off and on during the download
+
+- **GIVEN** dictation turned on for the first time, its voice models half downloaded
+- **WHEN** the owner turns it off and on again
+- **THEN** the panel says that the voice model is downloading and how much of it has arrived, and dictation gets ready when that download ends
