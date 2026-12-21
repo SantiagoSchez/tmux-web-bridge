@@ -999,6 +999,7 @@ Cada 10 minutos, y justo después de añadir una cuenta o de volver a iniciar se
 
 - Una cuenta marcada se sigue leyendo: en cuanto una lectura funciona, deja de estar marcada y su fila enseña esa lectura.
 - También deja de estarlo si el `agy` de una máquina que tiene ese mismo login lo renueva: el servidor central se queda con la copia renovada de la máquina.
+- Y si se vuelve a iniciar sesión con esa cuenta en una máquina (`agy login`): el servidor central se queda con el login nuevo, deja de marcarla y lee sus límites en ese momento.
 
 ### Sin cambios automáticos
 <!-- capability: gemini-accounts; requirement: the-hub-never-switches-a-gemini-account-on-its-own -->

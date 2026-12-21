@@ -238,6 +238,12 @@ agy gives the same answer when Google refuses the login and when renewing it tim
 - **WHEN** `dev-box`'s agy renews it and the hub reads `dev-box`'s login
 - **THEN** «personal» is no longer marked, and the hub keeps `dev-box`'s renewed copy
 
+#### Scenario: A machine signed in again
+
+- **GIVEN** «personal» is marked as needing a new login
+- **WHEN** the owner runs `agy login` with «personal» on `dev-box`, and the hub reads `dev-box`'s new login, which expires later than the hub's copy
+- **THEN** «personal» is no longer marked, and the hub keeps `dev-box`'s new login and reads «personal»'s quota with it at once
+
 #### Scenario: A marked account after a hub restart
 
 - **GIVEN** «trabajo» is marked as needing a new login, and the hub restarts

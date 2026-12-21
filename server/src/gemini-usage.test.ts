@@ -234,10 +234,14 @@ test('a machine signing in again to an account that needed a login brings the ac
   dev.agy.setMode('ok');
   const read = new Promise<string>((resolve) => reader.once('reading', resolve));
   // A login signed in now expires later than the dead one the hub holds.
-  putLogin(dev.home, tokenDoc('ana@example.com', 'again', '2026-12-21T05:00:00Z'));
+  const signedAgain = tokenDoc('ana@example.com', 'again', '2026-12-21T05:00:00Z');
+  putLogin(dev.home, signedAgain);
   await accounts.inspect('dev-box', true);
   assert.equal(await read, ANA);
-  assert.deepEqual([store.get(ANA)!.needsLogin, store.get(ANA)!.buckets], [false, FIXTURE]);
+  const account = store.get(ANA)!;
+  assert.deepEqual([account.needsLogin, account.usageError, account.buckets], [false, undefined, FIXTURE]);
+  assert.equal(account.token, signedAgain, 'the hub keeps the machine\'s new login');
+  assert.equal(dev.agy.note('usage-token'), signedAgain, 'and the quota was read with it, not with the dead one');
 }));
 
 test('a machine\'s renewed copy of the login of a marked account clears the mark, is kept, and the quota is read at once', withDir(async (dir) => {
