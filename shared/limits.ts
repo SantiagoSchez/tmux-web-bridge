@@ -134,19 +134,23 @@ export function currentGeminiAccount(list: GeminiReading[], pane: { host: string
   return byEmail.length === 1 ? byEmail[0].acc.id : undefined;
 }
 
-/** A Gemini account's quota bucket as the usage strip names it: `name` in full, `short` where the strip is narrow. */
+/**
+ * A Gemini account's quota bucket as the usage strip names it: `label` where it fits (like Claude Code's «5h»
+ * and «7d»), `short` where the strip is narrow, and `name` whole, for its tooltip and its meter's accessible name.
+ */
 export interface GeminiMeterName {
   key: keyof GeminiBuckets;
-  name: string;
+  label: string;
   short: string;
+  name: string;
 }
 
 /** The four buckets of a Gemini row, in the order the strip shows them. */
 export const GEMINI_METER_NAMES: readonly GeminiMeterName[] = [
-  { key: 'g5', name: 'Gemini 5 h', short: 'G 5h' },
-  { key: 'gw', name: 'Gemini semana', short: 'G 7d' },
-  { key: 't5', name: 'Claude y GPT 5 h', short: 'C 5h' },
-  { key: 'tw', name: 'Claude y GPT semana', short: 'C 7d' },
+  { key: 'g5', label: '5h', short: '5h', name: 'Gemini 5h' },
+  { key: 'gw', label: '7d', short: '7d', name: 'Gemini 7d' },
+  { key: 't5', label: 'Claude y GPT 5h', short: 'C 5h', name: 'Claude y GPT 5h' },
+  { key: 'tw', label: 'Claude y GPT 7d', short: 'C 7d', name: 'Claude y GPT 7d' },
 ];
 
 /** One meter of a Gemini row: `use` is as shown (see shownBucketUse), undefined when the bucket was never read; `reset` is 0 when unknown. */

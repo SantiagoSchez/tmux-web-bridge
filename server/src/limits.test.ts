@@ -170,15 +170,15 @@ test('an account the hub never read has no buckets and a read time of 0', () => 
 
 // ---------------------------------------------------------------- a Gemini row's meters
 
-test("a Gemini row has four meters in the strip's order, each with its name, its use and its reset", () => {
+test("a Gemini row has four meters in the strip's order, each with its names, its use and its reset", () => {
   const meters = geminiMeters(buckets(91, 40, 0, 0), NOW);
   assert.deepEqual(
-    meters.map((m) => [m.key, m.name, m.use, m.level]),
+    meters.map((m) => [m.key, m.label, m.short, m.name, m.use, m.level]),
     [
-      ['g5', 'Gemini 5 h', 91, 'high'],
-      ['gw', 'Gemini semana', 40, 'low'],
-      ['t5', 'Claude y GPT 5 h', 0, 'low'],
-      ['tw', 'Claude y GPT semana', 0, 'low'],
+      ['g5', '5h', '5h', 'Gemini 5h', 91, 'high'],
+      ['gw', '7d', '7d', 'Gemini 7d', 40, 'low'],
+      ['t5', 'Claude y GPT 5h', 'C 5h', 'Claude y GPT 5h', 0, 'low'],
+      ['tw', 'Claude y GPT 7d', 'C 7d', 'Claude y GPT 7d', 0, 'low'],
     ],
   );
   assert.equal(meters[0].reset, LATER);

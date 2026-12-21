@@ -18,13 +18,13 @@ Every account row of the usage strip SHALL start with its agent's mascot, Claude
 
 ### Requirement: A Gemini account's row shows its four buckets
 
-A Gemini account's row SHALL show, after its alias and its plan when known, the use of its four quota buckets, «Gemini 5 h», «Gemini semana», «Claude y GPT 5 h» and «Claude y GPT semana», each as the whole percentage used and coloured as Claude Code's are, its tooltip giving its whole name and reset time. Where they do not fit, it SHALL say «G 5h», «G 7d», «C 5h» and «C 7d». A bucket with no reading SHALL show «—»; one past its reset, 0 %.
+A Gemini account's row SHALL show, after its alias and its plan when known, the use of its four quota buckets, «5h», «7d», «Claude y GPT 5h» and «Claude y GPT 7d», each as the whole percentage used and coloured as Claude Code's are, its tooltip giving its whole name («Gemini 5h», «Gemini 7d», …) and reset time. Where they do not fit, it SHALL say «5h», «7d», «C 5h» and «C 7d». A bucket with no reading SHALL show «—»; one past its reset, 0 %.
 
 #### Scenario: A reading of every bucket
 
 - **GIVEN** the hub's reading of «personal» left 9 % of its Gemini 5-hour bucket and 60 % of its weekly one, and all of its Claude and GPT buckets
 - **WHEN** the owner looks at «personal»'s row
-- **THEN** it shows «Gemini 5 h» 91 % in red, «Gemini semana» 40 % in green, and «Claude y GPT» 0 % for both
+- **THEN** it shows «5h» 91 % in red, «7d» 40 % in green, and «Claude y GPT 5h» and «Claude y GPT 7d» at 0 %
 
 #### Scenario: An account never read
 
@@ -36,7 +36,7 @@ A Gemini account's row SHALL show, after its alias and its plan when known, the 
 
 - **GIVEN** the strip on a 1280-pixel-wide screen and a reading of «personal»
 - **WHEN** the owner looks at «personal»'s row
-- **THEN** its buckets are named «G 5h», «G 7d», «C 5h» and «C 7d», none of them over another, and hovering one shows its whole name and when it starts over
+- **THEN** its buckets are named «5h», «7d», «C 5h» and «C 7d», none of them over another, and hovering one shows its whole name and when it starts over
 
 ### Requirement: A Gemini bucket shows when it runs out
 
@@ -46,13 +46,13 @@ Each bucket of a Gemini account's row SHALL warn, as Claude Code's 5-hour and we
 
 - **GIVEN** «personal»'s Gemini 5-hour use went from 60 % to 75 % in the last 30 minutes, and the bucket starts over in 2 hours
 - **WHEN** the owner looks at «personal»'s row
-- **THEN** «Gemini 5 h» shows the warning, saying it runs out in about an hour
+- **THEN** «5h» shows the warning, saying it runs out in about an hour
 
 #### Scenario: A bucket with time to spare
 
 - **GIVEN** «personal»'s Gemini weekly use rose 2 points in the last 6 hours and the bucket starts over in a day
 - **WHEN** the owner looks at «personal»'s row
-- **THEN** «Gemini semana» shows no warning
+- **THEN** «7d» shows no warning
 
 ### Requirement: agy's statusline readings count like Claude Code's
 

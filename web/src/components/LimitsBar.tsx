@@ -348,12 +348,12 @@ function AccountRow({ row, samples, now, dim, here }: { row: Row; samples: Usage
   );
 }
 
-/** A Gemini bucket's name: whole on a big screen, its short form on a phone (the stylesheet picks). */
-function bucketLabel({ name, short }: { name: string; short: string }) {
+/** A Gemini bucket's visible name: its label on a big screen, its short form where it does not fit (the stylesheet picks). */
+function bucketLabel({ label, short }: { label: string; short: string }) {
   return (
     <>
       <span class="limit-label-short">{short}</span>
-      <span class="limit-label-long">{name}</span>
+      <span class="limit-label-long">{label}</span>
     </>
   );
 }
@@ -364,9 +364,9 @@ function geminiRows(): GeminiReading[] {
 }
 
 /**
- * One Gemini account's row: its name (a tap opens its menu), its four buckets («Gemini 5 h», «Gemini
- * semana», «Claude y GPT 5 h», «Claude y GPT semana»), where it is in use and, with an agy window open on
- * a machine that uses another account, «Usar aquí».
+ * One Gemini account's row: its name (a tap opens its menu), its four buckets («5h», «7d», «Claude y GPT 5h»,
+ * «Claude y GPT 7d»; «Gemini 5h» and the like in the tooltip), where it is in use and, with an agy window
+ * open on a machine that uses another account, «Usar aquí».
  */
 function GeminiAccountRow({ reading, samples, now, dim, here }: { reading: GeminiReading; samples: UsageSample[]; now: number; dim?: boolean; here?: string }) {
   const { acc } = reading;

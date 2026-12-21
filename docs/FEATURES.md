@@ -484,21 +484,21 @@ Cada fila de cuenta de la franja de límites empieza con la mascota de su agente
 ### Los cuatro límites de una cuenta de Gemini
 <!-- capability: usage-limits; requirement: a-gemini-account-s-row-shows-its-four-buckets -->
 
-La fila de una cuenta de Gemini lleva su alias, su plan si se conoce y el uso de sus cuatro límites: «Gemini 5 h», «Gemini semana», «Claude y GPT 5 h» y «Claude y GPT semana». Cada uno sale como el porcentaje entero gastado, con los mismos colores que los límites de Claude Code, y su tooltip da su nombre completo y cuándo se reinicia. Si a «personal» le queda el 9 % de Gemini 5 h y el 60 % de la semana, y todo lo de Claude y GPT, la fila enseña «Gemini 5 h» al 91 % en rojo, «Gemini semana» al 40 % en verde y los dos de Claude y GPT al 0 %.
+La fila de una cuenta de Gemini lleva su alias, su plan si se conoce y el uso de sus cuatro límites: «5h» y «7d», los de Gemini, y «Claude y GPT 5h» y «Claude y GPT 7d». Cada uno sale como el porcentaje entero gastado, con los mismos colores que los límites de Claude Code, y su tooltip da su nombre completo («Gemini 5h», «Gemini 7d», «Claude y GPT 5h», «Claude y GPT 7d») y cuándo se reinicia. Si a «personal» le queda el 9 % del límite de 5 horas de Gemini y el 60 % del semanal, y todo lo de Claude y GPT, la fila enseña «5h» al 91 % en rojo, «7d» al 40 % en verde y «Claude y GPT 5h» y «Claude y GPT 7d» al 0 %.
 
 - Un límite sin ninguna lectura sale como «—»: una cuenta recién añadida enseña «—» en los cuatro hasta que se lee.
 - Un límite cuya hora de reinicio ya ha pasado sale al 0 %.
-- Donde no caben los nombres completos, como en una pantalla de 1280 píxeles de ancho, los límites se llaman «G 5h», «G 7d», «C 5h» y «C 7d», sin montarse unos sobre otros, y al pasar el ratón por uno se ve su nombre completo y cuándo se reinicia.
+- Donde no caben los nombres completos, como en una pantalla de 1280 píxeles de ancho, los límites se llaman «5h», «7d», «C 5h» y «C 7d», sin montarse unos sobre otros, y al pasar el ratón por uno se ve su nombre completo y cuándo se reinicia.
 
 ### Cuándo se agota un límite de Gemini
 <!-- capability: usage-limits; requirement: a-gemini-bucket-shows-when-it-runs-out -->
 
-Cada límite de una cuenta de Gemini avisa, como los de 5 horas y semanal de Claude Code, cuando al ritmo de los últimos tiempos se va a agotar antes de reiniciarse, y dice a qué hora. El ritmo de un límite de 5 horas sale de las lecturas de la última media hora, y el de uno semanal, de las de las últimas 6 horas. Si «Gemini 5 h» ha pasado del 60 % al 75 % en media hora y se reinicia dentro de 2 horas, avisa de que se agota en una hora más o menos; si «Gemini semana» solo ha subido 2 puntos en 6 horas y se reinicia en un día, no avisa.
+Cada límite de una cuenta de Gemini avisa, como los de 5 horas y semanal de Claude Code, cuando al ritmo de los últimos tiempos se va a agotar antes de reiniciarse, y dice a qué hora. El ritmo de un límite de 5 horas sale de las lecturas de la última media hora, y el de uno semanal, de las de las últimas 6 horas. Si «5h» ha pasado del 60 % al 75 % en media hora y se reinicia dentro de 2 horas, avisa de que se agota en una hora más o menos; si «7d» solo ha subido 2 puntos en 6 horas y se reinicia en un día, no avisa.
 
 ### Lecturas de la status line de Antigravity
 <!-- capability: usage-limits; requirement: agy-s-statusline-readings-count-like-claude-code-s -->
 
-La fila de una cuenta de Gemini y su previsión usan la lectura más reciente entre la que hace el servidor central de la cuenta y las que publica la status line de `agy` en las máquinas con el email de esa cuenta. Si el servidor central leyó «Gemini 5 h» al 40 % hace ocho minutos y un `agy` publica ahora un 47 %, la fila enseña el 47 %. Igual que con Claude Code, no cuentan las lecturas publicadas con el email de una cuenta quitada, ni las de una máquina que el servidor central lleva más de un minuto sin alcanzar: si la única lectura más reciente era de una máquina apagada, la fila vuelve a la del servidor central.
+La fila de una cuenta de Gemini y su previsión usan la lectura más reciente entre la que hace el servidor central de la cuenta y las que publica la status line de `agy` en las máquinas con el email de esa cuenta. Si el servidor central leyó el límite de 5 horas de Gemini al 40 % hace ocho minutos y un `agy` publica ahora un 47 %, la fila enseña el 47 %. Igual que con Claude Code, no cuentan las lecturas publicadas con el email de una cuenta quitada, ni las de una máquina que el servidor central lleva más de un minuto sin alcanzar: si la única lectura más reciente era de una máquina apagada, la fila vuelve a la del servidor central.
 
 ## Scratchpads
 
