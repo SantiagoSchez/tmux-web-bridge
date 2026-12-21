@@ -3,5 +3,6 @@
   "scope": "web",
   "description": "Añadida la opción de borrar el worktree al cerrar la ventana que trabaja en él: el diálogo dice qué se perdería (ficheros con cambios, commits que no están en origin) o por qué no se puede borrar, la ventana se cierra al momento y el resultado queda en «Actividad», con una notificación si falla",
   "issue": "143",
-  "breaking": false
+  "breaking": false,
+  "pr": "228"
 }
