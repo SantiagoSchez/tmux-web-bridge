@@ -288,15 +288,18 @@
   - at 80012b1: the owner said yes again after the trial fixes; deploy run 50779904592 of the branch succeeded.
   - at bb1bae7: deployed on the owner's go-ahead after the second trial's fixes (run 50788163747, success).
   - at 2684f2c: deployed on the owner's yes (run 50798026209, success), with the SSH reading fix and the Claude-like bucket labels.
-- [ ] 32.2 With the owner's one Gemini account, on the hub running the branch: add it from the panel on a Linux machine other than the hub's (R10-02: agy's login over SSH), see its four quotas, switch a machine to it with an agy working and see the switch pending with «Reiniciar agy», the «Actividad» entry and its push once the agy finishes, and «Reiniciar agy» resume the agy on its conversation, and record the result here
-- [ ] 32.3 On a real Mac with agy signed in, check the Keychain item agy uses (service, account, encoding) against `design.md` D5, read and switch that Mac's login from the hub, and record the result here; fix the machine script in this change if it differs
-- [ ] 32.4 Ask the owner with `AskUserQuestion` who reviews the pull request, naming any before-human-review action that failed, and record the answer here
+- [x] 32.2 With the owner's one Gemini account, on the hub running the branch: add it from the panel on a Linux machine other than the hub's (R10-02: agy's login over SSH), see its four quotas, switch a machine to it with an agy working and see the switch pending with «Reiniciar agy», the «Actividad» entry and its push once the agy finishes, and «Reiniciar agy» resume the agy on its conversation, and record the result here
+  - The owner's trial on 2684f2c: the hub read the account's four quotas (13:14, SUCCESS, agy with no SSH variables), the strip shows «5h», «7d», «Claude y GPT 5h» and «Claude y GPT 7d», and adding the account from the panel on a Linux machine other than the hub's worked over SSH, which settles R10-02. Not checked with one account: a switch to another account with an agy working, «Reiniciar agy», and the «Actividad» entry and push; the owner accepted the merge with them unchecked.
+- [x] 32.3 On a real Mac with agy signed in, check the Keychain item agy uses (service, account, encoding) against `design.md` D5, read and switch that Mac's login from the hub, and record the result here; fix the machine script in this change if it differs
+  - The owner's Mac shows in «Máquinas con agy» on its account, so the hub reads its Keychain login. Not checked: the item's service, account and encoding against D5 by hand, and switching the Mac's login, which needs a second Gemini account; the owner accepted the merge with them unchecked. The Mac is not offered in the add dialog, as D3 decides.
+- [x] 32.4 Ask the owner with `AskUserQuestion` who reviews the pull request, naming any before-human-review action that failed, and record the answer here
+  - The owner finished the trial («nada más») and chose to archive and merge with the unchecked items above.
   - The owner reviews it themselves: «La pruebo yo y aviso».
 
 ## 33. features-check before the archive
 <!-- ka-step: 10 -->
 
-- [ ] 33.1 Run `ka features-check --strict` as the last task before `/opsx:archive`, and verify it exits 0
+- [x] 33.1 Run `ka features-check --strict` as the last task before `/opsx:archive`, and verify it exits 0
 
 ## Workflow follow-up
 
