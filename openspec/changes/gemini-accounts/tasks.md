@@ -175,11 +175,12 @@
 ## 20. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
 
-- [ ] 20.1 Run `pnpm --filter server test` and `pnpm --filter server typecheck`, and verify both pass
-- [ ] 20.2 Run `pnpm --filter web typecheck`, and verify it passes
-- [ ] 20.3 Run `pnpm --filter stream-deck-plugin test` and `pnpm --filter stream-deck-plugin typecheck`, and verify both pass
-- [ ] 20.4 Run `scripts/test-kit-update.sh && scripts/test-window-title.sh && scripts/test-spaces.sh && scripts/test-statusline.sh && scripts/test-native-host.sh && scripts/test-agent.sh`, and verify it passes
-- [ ] 20.5 Run `ka pr-check --before-review`, and fix every failure it reports
+- [x] 20.1 Run `pnpm --filter server test` and `pnpm --filter server typecheck`, and verify both pass
+- [x] 20.2 Run `pnpm --filter web typecheck`, and verify it passes
+- [x] 20.3 Run `pnpm --filter stream-deck-plugin test` and `pnpm --filter stream-deck-plugin typecheck`, and verify both pass
+- [x] 20.4 Run `scripts/test-kit-update.sh && scripts/test-window-title.sh && scripts/test-spaces.sh && scripts/test-statusline.sh && scripts/test-native-host.sh && scripts/test-agent.sh`, and verify it passes
+- [x] 20.5 Run `ka pr-check --before-review`, and fix every failure it reports
+  - At 64ffa6f plus the catalogue: server 1574 pass, server, web and stream-deck typechecks clean, stream-deck 125 pass, the six host-kit scripts pass. `pr-check` first failed only on `features-check` (the catalogue still named the removed requirement of the strip grouped by agent); the catalogue step was run here, before the review, and `pr-check` then passed. One full server run after it had one failure that the output did not keep; three more full runs and six parallel runs of the Gemini test files passed.
   - server 1543 pass, 0 fail, typecheck clean; web typecheck clean; stream-deck-plugin 125 pass, typecheck clean; the six host-kit scripts pass. `ka pr-check --before-review` first failed on two requirements over 500 characters (status-api «The status route gives each account's limits», stream-deck-plugin «The limits key can show every account in turn»); both were cut without changing what they require, and it now passes with one warning: the catalogue sections step 7 writes.
   - Re-run after group 13: server 1551 pass twice, typecheck clean; web typecheck clean; stream-deck-plugin 125 pass, typecheck clean; the six host-kit scripts pass; `ka pr-check --before-review` passes with the catalogue warning.
   - Re-run after group 14: server 1568 pass, typecheck clean; web typecheck clean; stream-deck-plugin 125 pass, typecheck clean; the six host-kit scripts pass; `ka pr-check --before-review` passes with the catalogue warning.
@@ -211,9 +212,9 @@
 ## 23. Update the feature catalogue
 <!-- ka-step: 7 -->
 
-- [ ] 23.1 Run `/ka:update-features gemini-accounts` for the capabilities it adds and modifies
-- [ ] 23.2 Run `ka features-check --strict`, and verify it exits 0
-- [ ] 23.3 Run the test command of each layer the change touches, and commit with `/ka:commit` once they pass
+- [x] 23.1 Run `/ka:update-features gemini-accounts` for the capabilities it adds and modifies
+- [x] 23.2 Run `ka features-check --strict`, and verify it exits 0
+- [x] 23.3 Run the test command of each layer the change touches, and commit with `/ka:commit` once they pass
   - `docs/FEATURES.md`: a new area «Cuentas de Gemini» (12 sections) after «Cuentas de Claude», 6 new sections elsewhere (usage limits, automatic switch, agents) and 7 rewritten from the modified requirements, with the Stream Deck key's new name. `ka features-check --strict` exits 0. Server 1568 pass, web typecheck clean, stream-deck-plugin 125 pass, the six host-kit scripts pass.
 
 ## 24. Green E2E pipeline run
