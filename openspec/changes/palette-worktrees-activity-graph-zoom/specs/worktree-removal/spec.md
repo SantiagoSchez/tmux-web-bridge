@@ -202,6 +202,12 @@ On a machine whose Claude Code has `WorktreeRemove` hooks of type `command` for 
 - **WHEN** the hub deletes the worktree
 - **THEN** the hook is stopped after 5 seconds, and the failure says «tiempo agotado»
 
+#### Scenario: The first of two hooks takes too long
+
+- **GIVEN** a hook with a time limit of 5 seconds that never ends, followed by one with a limit of 600 seconds that ends at once, neither of which deletes the folder
+- **WHEN** the hub deletes the worktree
+- **THEN** both run, and the failure says «tiempo agotado (5 s)»
+
 ### Requirement: The owner learns the result
 
 Each deletion SHALL leave an entry in «Actividad» with the worktree, its branch and whether it was deleted, or why not. A failure SHALL also send a push notification, under the owner's mute and quiet hours; a success SHALL send none.

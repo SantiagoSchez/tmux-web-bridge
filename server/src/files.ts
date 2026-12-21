@@ -158,11 +158,17 @@ export async function listProjectFiles(host: HostMonitor, cwd: string, limits: {
     // The first line says whether the folder opens, told apart as listHostDir does.
     `d=${shPath(cwd)}; [ -d "$d" ] || { echo NONE; exit 0; }; cd "$d" 2>/dev/null || { echo DENIED; exit 0; }; echo OK; ` +
     `top=$(git rev-parse --show-toplevel 2>/dev/null); [ -z "$top" ] || cd "$top" || exit 1; ` +
-    `{ printf '%s\\0' "$(pwd)"; if [ -n "$top" ]; then git ls-files -z --cached --others --exclude-standard || printf '\\0'; ` +
+    // The index still names what was deleted or renamed without `git add`: those names go first,
+    // closed by a line that is only «/», which no name is.
+    `{ bad=''; [ -z "$top" ] || git ls-files -z --deleted || bad=1; ` +
+    `printf '\\0/\\0%s\\0' "$(pwd)"; [ -z "$bad" ] || printf '\\0'; ` +
+    `if [ -n "$top" ]; then git ls-files -z --cached --others --exclude-standard || printf '\\0'; ` +
     `else find . -mindepth 1 \\( -name '.*' -o -name node_modules \\) -prune -o -type f -print0; fi; } | ` +
     // One name a line to cut them here (stock macOS has no head -z): a name's own line breaks travel
-    // as \001, a byte no name has in practice. The folder, the names and one more, which tells.
-    `LC_ALL=C tr '\\n\\0' '\\001\\n' | head -n ${max + 2}`;
+    // as \001, a byte no name has in practice. awk takes the deleted ones out before the cut, so they
+    // use none of it. The folder, the names and one more, which tells.
+    `LC_ALL=C tr '\\n\\0' '\\001\\n' | ` +
+    `LC_ALL=C awk '!on { if ($0 == "/") on = 1; else if ($0 != "") gone[$0] = 1; next } !($0 in gone)' | head -n ${max + 2}`;
   const { code, out, err, over, timedOut } = await runBytes(host, script, bytes, limits.ms ?? 15_000);
   const failed = (why: string) => new FileError(`No se pudieron listar los ficheros en ${host.name}: ${why}`, 502);
   if (timedOut) throw failed('la máquina no ha contestado a tiempo');
@@ -176,7 +182,7 @@ export async function listProjectFiles(host: HostMonitor, cwd: string, limits: {
     .map((l) => l.replace(/\x01/g, '\n'));
   if (status === 'NONE') throw new FileError(`No existe la carpeta ${cwd} en ${host.name}`, 404);
   if (status === 'DENIED') throw new FileError(`No tienes permiso para abrir la carpeta ${cwd} en ${host.name}`, 403);
-  // An empty name, which no file has: git ls-files failed (its exit code is lost in the pipe).
+  // An empty name, which no file has: a git ls-files failed (its exit code is lost in the pipe).
   if (names.includes('')) throw failed(err.split('\n').slice(-3).join(' ') || 'git ha fallado');
   // A file in conflict is listed once per version. find names its paths from «.»; git never does.
   // What ends in / is a repository of its own inside this one, which git names as a folder.

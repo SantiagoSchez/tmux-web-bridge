@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { fileTarget, findPaths, findPathsInRows, hyperlinkTarget } from '../../shared/paths.js';
 import { execFile, execFileSync, spawn } from 'node:child_process';
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, utimesSync, writeFileSync } from 'node:fs';
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, renameSync, rmSync, symlinkSync, utimesSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { GitChanges } from '../../shared/types.js';
@@ -907,6 +907,73 @@ test('a file in conflict is listed once', () =>
 
     assert.deepEqual((await listProjectFiles(host, repo)).files, ['a.txt']);
   }));
+
+test('a tracked file deleted or renamed without git is not listed, whatever its name', () =>
+  withProject(async ({ home, host, git, write }) => {
+    const repo = join(home, 'repo');
+    const gone = ['viejo.md', 'docs/Guía de uso.md', 'dos\nlíneas.txt', ' con hueco', `con "comillas" y 'simples'.md`, 'barra\\n.md', 'antes.md'];
+    // What the two halves of the name with a line break are called, which stay.
+    const kept = ['dos', 'líneas.txt', 'queda.md'];
+    write(...[...gone, ...kept].map((n) => `repo/${n}`));
+    git(repo, 'init', '-q');
+    git(repo, 'add', '.');
+    git(repo, 'commit', '-qm', 'one');
+    renameSync(join(repo, 'antes.md'), join(repo, 'despues.md'));
+    for (const name of gone.slice(0, -1)) rmSync(join(repo, name));
+
+    assert.deepEqual(sorted((await listProjectFiles(host, repo)).files), sorted([...kept, 'despues.md']));
+  }));
+
+test('the deleted files use none of the limit, nor say the listing was cut', () =>
+  withProject(async ({ home, host, git, write }) => {
+    const repo = join(home, 'repo');
+    const gone = ['a1', 'a2', 'a3', 'a4', 'a5'];
+    write(...[...gone, 'b', 'c'].map((n) => `repo/${n}`));
+    git(repo, 'init', '-q');
+    git(repo, 'add', '.');
+    git(repo, 'commit', '-qm', 'one');
+    for (const name of gone) rmSync(join(repo, name));
+
+    const list = await listProjectFiles(host, repo, { files: 2 });
+    assert.deepEqual(sorted(list.files), ['b', 'c']);
+    assert.equal(list.truncated, false);
+  }));
+
+test('a file in conflict that is no longer on disk is not listed', () =>
+  withProject(async ({ home, host, git, write }) => {
+    const repo = join(home, 'repo');
+    write('repo/a.txt', 'repo/b.txt');
+    git(repo, 'init', '-q');
+    git(repo, 'add', '.');
+    git(repo, 'commit', '-qm', 'one');
+    git(repo, 'checkout', '-qb', 'other');
+    writeFileSync(join(repo, 'a.txt'), 'theirs\n');
+    git(repo, 'commit', '-qam', 'theirs');
+    git(repo, 'checkout', '-q', 'master');
+    writeFileSync(join(repo, 'a.txt'), 'ours\n');
+    git(repo, 'commit', '-qam', 'ours');
+    assert.throws(() => git(repo, 'merge', 'other'));
+    rmSync(join(repo, 'a.txt'));
+
+    assert.deepEqual((await listProjectFiles(host, repo)).files, ['b.txt']);
+  }));
+
+for (const option of ['--cached', '--deleted']) {
+  test(`when only the git command with ${option} fails, the listing is refused with what git said`, () =>
+    withProject(async ({ home, git, write }) => {
+      const repo = join(home, 'repo');
+      write('repo/a.txt');
+      git(repo, 'init', '-q');
+      // A git that refuses that one command and is the machine's for every other.
+      const real = execFileSync('/bin/sh', ['-c', 'command -v git']).toString().trim();
+      mkdirSync(join(home, 'bin'));
+      writeFileSync(join(home, 'bin/git'), `#!/bin/sh\ncase " $* " in *" ${option} "*) echo "fatal: sin ${option}" >&2; exit 128 ;; esac\nexec ${real} "$@"\n`, { mode: 0o755 });
+      const env = { PATH: `${join(home, 'bin')}:${process.env.PATH}`, HOME: home, GIT_CONFIG_NOSYSTEM: '1' };
+      const host = { name: 'Prueba', exec: { spawnShell: (script: string) => spawn('/bin/sh', ['-c', script], { env, stdio: ['pipe', 'pipe', 'pipe'] }) } } as unknown as HostMonitor;
+
+      await assert.rejects(listProjectFiles(host, repo), (e: FileError) => e.status === 502 && e.message.startsWith('No se pudieron listar los ficheros en Prueba: ') && e.message.includes(`fatal: sin ${option}`));
+    }));
+}
 
 test('a folder that is gone, or that its user cannot open, is refused as the explorer refuses it', () =>
   withProject(async ({ home, host }) => {

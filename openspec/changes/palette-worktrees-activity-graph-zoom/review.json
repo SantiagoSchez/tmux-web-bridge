@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "pr": null,
+  "pr": 228,
   "budget": {
     "maxRounds": 3,
     "extensions": [],
@@ -22,6 +22,22 @@
         "question": 0,
         "nitpick": 2
       }
+    },
+    {
+      "n": 2,
+      "budgetRound": 1,
+      "mode": "full",
+      "sha": "605c02e4730840f16d920098556aae7ceccebf1e",
+      "counted": true,
+      "source": "review-pr",
+      "at": "2026-12-21T21:11:34.532Z",
+      "counts": {
+        "critical": 0,
+        "required": 2,
+        "suggestion": 0,
+        "question": 0,
+        "nitpick": 0
+      }
     }
   ],
   "findings": [
@@ -38,8 +54,8 @@
       "origin": "introduced",
       "round": 1,
       "sha": "6b6aa902f5f66b077879ae5ed6556ac479084270",
-      "state": "open",
-      "fixedIn": null,
+      "state": "fixed",
+      "fixedIn": 2,
       "reopened": 0,
       "reason": null,
       "route": null,
@@ -64,8 +80,8 @@
       "origin": "introduced",
       "round": 1,
       "sha": "6b6aa902f5f66b077879ae5ed6556ac479084270",
-      "state": "open",
-      "fixedIn": null,
+      "state": "fixed",
+      "fixedIn": 2,
       "reopened": 0,
       "reason": null,
       "route": "fix",
@@ -108,6 +124,46 @@
       "fixedIn": null,
       "reopened": 0,
       "reason": null,
+      "route": null,
+      "followUp": null
+    },
+    {
+      "id": "R2-01",
+      "severity": "REQUIRED",
+      "path": "server/src/worktree-remove.ts",
+      "symbol": "runHooks",
+      "line": 216,
+      "title": "Con varios hooks, el fallo por tiempo dice el límite del último hook ejecutado y no el del que se agotó",
+      "reasoning": null,
+      "origin": "introduced",
+      "category": "correctness",
+      "round": 2,
+      "sha": "605c02e4730840f16d920098556aae7ceccebf1e",
+      "state": "open",
+      "fixedIn": null,
+      "reopened": 0,
+      "reason": null,
+      "triage": null,
+      "route": null,
+      "followUp": null
+    },
+    {
+      "id": "R2-02",
+      "severity": "REQUIRED",
+      "path": "server/src/files.ts",
+      "symbol": "listProjectFiles",
+      "line": 161,
+      "title": "«Ficheros» ofrece ficheros borrados o renombrados sin git add, que ya no existen y no se pueden abrir",
+      "reasoning": null,
+      "origin": "introduced",
+      "category": "correctness",
+      "round": 2,
+      "sha": "605c02e4730840f16d920098556aae7ceccebf1e",
+      "state": "open",
+      "fixedIn": null,
+      "reopened": 0,
+      "reason": null,
+      "triage": null,
       "route": null,
       "followUp": null
     }

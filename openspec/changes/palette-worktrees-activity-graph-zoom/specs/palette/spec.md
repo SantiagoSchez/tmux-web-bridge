@@ -100,7 +100,7 @@ The «⋯» menu of an open window SHALL have an entry «Buscar» that opens the
 
 ### Requirement: «Ficheros» finds a file of the open window
 
-«Ficheros» SHALL list by their path the files of the repository of the open window's pane, without the ones git ignores, or, outside a repository, the files of its folder without hidden entries nor `node_modules`. It SHALL show at most 50 results, a match in a file's name before one in its folders. Choosing a file SHALL open it in the viewer.
+«Ficheros» SHALL list by their path the files of the repository of the open window's pane, without the ones git ignores nor the ones deleted from its folder, or, outside a repository, the files of its folder without hidden entries nor `node_modules`. It SHALL show at most 50 results, a match in a file's name before one in its folders. Choosing a file SHALL open it in the viewer.
 
 #### Scenario: A file of the repository
 
@@ -113,6 +113,12 @@ The «⋯» menu of an open window SHALL have an entry «Buscar» that opens the
 - **GIVEN** a repository that ignores `dist/` and has a new file `notas.md` with no commit
 - **WHEN** the owner opens «Ficheros»
 - **THEN** `notas.md` can be found and the files of `dist/` cannot
+
+#### Scenario: A file deleted or renamed without git
+
+- **GIVEN** a repository whose tracked files `viejo.md` and `antes.md` were deleted and renamed to `despues.md`, with no `git add`
+- **WHEN** the owner opens «Ficheros»
+- **THEN** `despues.md` can be found, and `viejo.md` and `antes.md` cannot
 
 #### Scenario: A name with spaces and accents
 

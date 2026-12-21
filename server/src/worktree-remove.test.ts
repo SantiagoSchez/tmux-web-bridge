@@ -566,6 +566,16 @@ test('a hook past its limit is stopped with what it started, even one that ignor
     }
   }));
 
+test('the limit told is that of the hook that did not end, not that of one run after it', () =>
+  withHome(async (home) => {
+    const { repo } = fixture(home);
+    const wt = worktree(home, repo);
+    const log = join(home, 'log');
+    const hooks = [hook(`echo one >> ${shQuote(log)}; sleep 30`, { timeout: 1 }), hook(`echo two >> ${shQuote(log)}`, { timeout: 600 })];
+    assert.deepEqual(await remove(home, target(wt, repo, { hooks })), { removed: false, reason: 'El hook no ha acabado: tiempo agotado (1 s)' });
+    assert.equal(readFileSync(log, 'utf8'), 'one\ntwo\n');
+  }));
+
 test('every hook runs, one that fails before the one that deletes included', () =>
   withHome(async (home) => {
     const { repo } = fixture(home);

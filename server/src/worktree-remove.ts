@@ -192,12 +192,13 @@ export type RemovalResult = { removed: true; branchKept?: boolean } | { removed:
 /**
  * `hooked <seconds> <command…>`: `bounded` for a hook. The command keeps its input (`$tmp.in`), its
  * errors go to `$tmp`, and `$tmp.to` tells a timeout from an exit code. Past the limit, it and its
- * direct children are stopped, and killed when they ignore that.
+ * direct children are stopped, and killed when they ignore that. The limit is `lim`: the shell has
+ * no locals, and runHooks keeps in `s` that of the hook that failed.
  */
 const HOOKED =
-  `hooked() { s=$1; shift; rm -f "$tmp.to"; "$@" >/dev/null 2>"$tmp" <"$tmp.in" & p=$!; ` +
+  `hooked() { lim=$1; shift; rm -f "$tmp.to"; "$@" >/dev/null 2>"$tmp" <"$tmp.in" & p=$!; ` +
   // The watchdog takes its own `sleep` with it when the command ends first.
-  `( trap 'kill "$z" 2>/dev/null; exit' TERM; sleep "$s" & z=$!; wait "$z"; : > "$tmp.to"; ` +
+  `( trap 'kill "$z" 2>/dev/null; exit' TERM; sleep "$lim" & z=$!; wait "$z"; : > "$tmp.to"; ` +
   `c=$(pgrep -P "$p" 2>/dev/null); kill $p $c 2>/dev/null; sleep ${HOOK_KILL_SECONDS}; kill -9 $p $c 2>/dev/null ) >/dev/null 2>&1 </dev/null & k=$!; ` +
   `wait "$p"; r=$?; if [ -f "$tmp.to" ]; then wait "$k"; else kill "$k" 2>/dev/null; fi; return $r; }; `;
 
