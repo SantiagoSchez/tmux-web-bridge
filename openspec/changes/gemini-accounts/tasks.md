@@ -132,13 +132,14 @@
 ## 15. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
 
-- [ ] 15.1 Run `pnpm --filter server test` and `pnpm --filter server typecheck`, and verify both pass
-- [ ] 15.2 Run `pnpm --filter web typecheck`, and verify it passes
-- [ ] 15.3 Run `pnpm --filter stream-deck-plugin test` and `pnpm --filter stream-deck-plugin typecheck`, and verify both pass
-- [ ] 15.4 Run `scripts/test-kit-update.sh && scripts/test-window-title.sh && scripts/test-spaces.sh && scripts/test-statusline.sh && scripts/test-native-host.sh && scripts/test-agent.sh`, and verify it passes
-- [ ] 15.5 Run `ka pr-check --before-review`, and fix every failure it reports
+- [x] 15.1 Run `pnpm --filter server test` and `pnpm --filter server typecheck`, and verify both pass
+- [x] 15.2 Run `pnpm --filter web typecheck`, and verify it passes
+- [x] 15.3 Run `pnpm --filter stream-deck-plugin test` and `pnpm --filter stream-deck-plugin typecheck`, and verify both pass
+- [x] 15.4 Run `scripts/test-kit-update.sh && scripts/test-window-title.sh && scripts/test-spaces.sh && scripts/test-statusline.sh && scripts/test-native-host.sh && scripts/test-agent.sh`, and verify it passes
+- [x] 15.5 Run `ka pr-check --before-review`, and fix every failure it reports
   - server 1543 pass, 0 fail, typecheck clean; web typecheck clean; stream-deck-plugin 125 pass, typecheck clean; the six host-kit scripts pass. `ka pr-check --before-review` first failed on two requirements over 500 characters (status-api «The status route gives each account's limits», stream-deck-plugin «The limits key can show every account in turn»); both were cut without changing what they require, and it now passes with one warning: the catalogue sections step 7 writes.
   - Re-run after group 13: server 1551 pass twice, typecheck clean; web typecheck clean; stream-deck-plugin 125 pass, typecheck clean; the six host-kit scripts pass; `ka pr-check --before-review` passes with the catalogue warning.
+  - Re-run after group 14: server 1568 pass, typecheck clean; web typecheck clean; stream-deck-plugin 125 pass, typecheck clean; the six host-kit scripts pass; `ka pr-check --before-review` passes with the catalogue warning.
 
 ## 16. Update the documentation and the changelog
 <!-- ka-step: 5 -->
@@ -154,7 +155,8 @@
 
 - [x] 17.1 Run `/opsx:verify` and fix what it reports through the artifacts
   - No critical issue; 23 requirements implemented. Fixed through the artifacts in group 13: W1 (the plan never known), W2 and W3 (machines with no login or on a removed account shown nowhere: new requirement «The panel lists each machine's Gemini account»), W4 (the pending switch names the panes' windows: spec aligned), S1 (`geminiReadings` one-way merge), S2 (no read after a machine signs in again). Not taken: S3 (a revoked login is recognised by agy's English text; needs a really revoked token), S4 (the status route's Gemini id is an unsalted digest of the email; the status token is the owner's), S5 (a reading swinging around the threshold may warn twice in one window).
-- [ ] 17.2 Run `/ka:adversarial-review gemini-accounts`: it applies because the change has a spec delta. Record its round with `ka review-rounds record <file> --source pre-pr`, triage its suggestions, ask its questions, and fix its blockers through the artifacts
+- [x] 17.2 Run `/ka:adversarial-review gemini-accounts`: it applies because the change has a spec delta. Record its round with `ka review-rounds record <file> --source pre-pr`, triage its suggestions, ask its questions, and fix its blockers through the artifacts
+  - Round recorded as `pre-pr` at 3c6e12a (its `origin` values rewritten to `introduced`, which `record` accepts; recorded as a correction of the harness). R1-01 REQUIRED (a pending switch undone by the old agy's renewed login) and R1-02 SUGGESTION (triaged `fix`: the token's email compared with its capitals) fixed in group 14. R1-03 QUESTION (a restart cuts a prompt being typed): the owner answered that the hub must only warn, never restart on its own, with a «Reiniciar agy» button and an «Actividad» entry; escalated and fixed in group 14 through the spec delta and D6.
 - [ ] 17.3 Open the pull request with `/ka:commit --pr`
 - [ ] 17.4 Run `/ka:review-pr` in rounds as the bounded review loop says; tick this task only once `ka review-rounds gate` passes and the suggestions routed to `follow-up` have been offered
 
