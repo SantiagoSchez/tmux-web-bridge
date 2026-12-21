@@ -1,4 +1,6 @@
-import type { ClaudeAccount, HostInfo, RateLimits, StatusAccount, StatusLimit, UsageWindow } from './types.js';
+import { type AgentId, AGENTS } from './agents.js';
+import type { GeminiQuotaReading } from './gemini.js';
+import type { ClaudeAccount, GeminiAccount, GeminiBuckets, HostInfo, RateLimits, StatusAccount, StatusLimit, UsageSample, UsageWindow } from './types.js';
 
 // The Claude accounts' 5-hour and weekly use as the panel's usage strip shows it
 // (web/src/components/LimitsBar.tsx), and as the status route gives it (server/src/status.ts):
@@ -79,4 +81,117 @@ export function accountLimits(accounts: ClaudeAccount[], hosts: HostInfo[], now:
         ...(sevenDay && { sevenDay }),
       };
     });
+}
+
+/** A Gemini account with the freshest of its readings, bucket by bucket. */
+export interface GeminiReading {
+  acc: GeminiAccount;
+  buckets: GeminiBuckets;
+  /** When they were read (epoch seconds), 0 if never. */
+  readAt: number;
+}
+
+/** The freshest statusline reading of each Gemini account among the machines, by email. */
+function statuslineQuota(hosts: HostInfo[]): Map<string, GeminiQuotaReading> {
+  const by = new Map<string, GeminiQuotaReading>();
+  for (const h of hosts)
+    for (const q of h.quota ?? []) {
+      const prev = by.get(q.email.toLowerCase());
+      if (!prev || q.updatedAt > prev.updatedAt) by.set(q.email.toLowerCase(), q);
+    }
+  return by;
+}
+
+/**
+ * Each Gemini account with the freshest of its two readings: the hub's own (every 10 minutes, with all
+ * four buckets) and a statusline's of agy under its email (live, while an agy of it works). A bucket the
+ * fresher one lacks stays the other's. A reading under the email of no account the hub keeps (a removed
+ * one) is nobody's. `hosts` must already hold only the readings the hub accepts: a machine it has not
+ * reached for more than a minute keeps none (HostMonitor).
+ */
+export function geminiReadings(accounts: GeminiAccount[], hosts: HostInfo[]): GeminiReading[] {
+  const live = statuslineQuota(hosts);
+  return accounts.map((acc) => {
+    const own = acc.buckets ?? {};
+    const readAt = acc.readAt ?? 0;
+    const sl = live.get(acc.email.toLowerCase());
+    return sl && sl.updatedAt > readAt ? { acc, buckets: { ...own, ...sl.buckets }, readAt: sl.updatedAt } : { acc, buckets: own, readAt };
+  });
+}
+
+/** An agent's accounts, with the agent's name when the hub keeps accounts of more than one agent. */
+export interface AgentGroup<T> {
+  agent: AgentId;
+  /** The agent's name for people; null when only one agent has accounts, so the strip shows no group names. */
+  name: string | null;
+  items: T[];
+}
+
+/** The accounts grouped by agent, Claude Code first and the others in the panel's order, each group keeping its items' order; empty groups are left out. */
+export function groupByAgent<T extends { agent: AgentId }>(items: T[]): AgentGroup<T>[] {
+  const groups = AGENTS.map((a) => ({ agent: a.id, name: a.name as string | null, items: items.filter((i) => i.agent === a.id) })).filter((g) => g.items.length > 0);
+  if (groups.length === 1) groups[0].name = null;
+  return groups;
+}
+
+// ---------------------------------------------------------------- the forecast
+
+/** A limit's window: the 5-hour one or the weekly one. */
+export type Pace = 'five' | 'seven';
+
+/** How far back the pace is measured, and the shortest stretch that says anything: 30 minutes for a 5-hour limit, 6 hours for a weekly one. */
+export const PACE: Record<Pace, { lookback: number; minSpan: number }> = {
+  five: { lookback: 30 * 60, minSpan: 10 * 60 },
+  seven: { lookback: 6 * 3600, minSpan: 3600 },
+};
+
+/** One reading of one limit: its use, and the reset that names its window. */
+interface Point {
+  t: number;
+  pct: number;
+  reset: number;
+}
+
+/** How far apart two readings' resets of one window can be, in seconds. */
+const SAME_WINDOW = 120;
+
+function forecast(points: Point[], w: Pace, pct: number, resetsAt: number, now: number): number | null {
+  if (pct >= 100 || resetsAt <= now) return null;
+  const same = points.filter((p) => Math.abs(p.reset - resetsAt) < SAME_WINDOW);
+  if (!same.length) return null;
+  const { lookback, minSpan } = PACE[w];
+  const from = now - lookback;
+  const before = same.filter((p) => p.t <= from).pop();
+  const t0 = before ? from : same[0].t;
+  const p0 = before ? before.pct : same[0].pct;
+  if (now - t0 < minSpan || pct <= p0) return null;
+  const at = now + ((100 - pct) * (now - t0)) / (pct - p0);
+  return at < resetsAt ? at : null;
+}
+
+/**
+ * When a Claude limit would hit 100 % at the pace of the last stretch (`PACE`), or null if it lasts
+ * until its reset. The pace is measured up to now, not to the last reading: time without the agent
+ * working slows it down. `samples` are the account's, oldest first; `pct` and `resetsAt` its use now.
+ */
+export function runsOutAt(samples: UsageSample[], w: Pace, pct: number, resetsAt: number, now: number): number | null {
+  return forecast(
+    samples.map((s) => ({ t: s.t, pct: w === 'five' ? s.five : s.seven, reset: w === 'five' ? s.fiveReset : s.sevenReset })),
+    w,
+    pct,
+    resetsAt,
+    now,
+  );
+}
+
+/** The window each Gemini bucket belongs to: its 5-hour ones and its weekly ones. */
+export const GEMINI_PACE: Record<keyof GeminiBuckets, Pace> = { g5: 'five', gw: 'seven', t5: 'five', tw: 'seven' };
+
+/** As runsOutAt, for one of a Gemini account's four buckets: only the samples that carry it count. */
+export function geminiBucketRunsOutAt(samples: UsageSample[], key: keyof GeminiBuckets, pct: number, resetsAt: number, now: number): number | null {
+  const points = samples.flatMap((s) => {
+    const b = s.buckets?.[key];
+    return b ? [{ t: s.t, pct: b.used, reset: b.reset }] : [];
+  });
+  return forecast(points, GEMINI_PACE[key], pct, resetsAt, now);
 }

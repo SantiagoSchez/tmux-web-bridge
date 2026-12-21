@@ -143,6 +143,7 @@ const SECTION_ICONS: Record<SettingsTab, () => JSX.Element> = {
   machines: IconMachine,
   folders: IconFolder,
   claude: IconCode,
+  agy: IconCode,
   dictation: IconMic,
   automations: IconScheduled,
   agents: IconMessage,

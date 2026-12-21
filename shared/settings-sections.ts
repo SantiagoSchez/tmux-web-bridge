@@ -11,6 +11,7 @@ export type SettingsSectionId =
   | 'machines'
   | 'folders'
   | 'claude'
+  | 'agy'
   | 'dictation'
   | 'automations'
   | 'agents'
@@ -49,6 +50,7 @@ export const SETTINGS_BLOCKS: SettingsBlock[] = [
       { id: 'machines', label: 'Máquinas' },
       { id: 'folders', label: 'Carpetas' },
       { id: 'claude', label: 'Claude Code' },
+      { id: 'agy', label: 'Antigravity' },
       { id: 'dictation', label: 'Dictado' },
       { id: 'automations', label: 'Automatizaciones' },
       { id: 'agents', label: 'Mensajes entre agentes' },

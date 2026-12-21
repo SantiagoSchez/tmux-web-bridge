@@ -692,7 +692,7 @@ export interface StatusLimit {
  * A Gemini account's are those of its Gemini buckets.
  */
 export interface StatusAccount {
-  /** accountUuid:organizationUuid, as ClaudeAccount.id; `agy:<email>`, as GeminiAccount.id, for a Gemini account. */
+  /** accountUuid:organizationUuid, as ClaudeAccount.id; for a Gemini account `agy:` and a digest of its email, never `GeminiAccount.id`, which carries the address. */
   id: string;
   /** The agent whose account it is. */
   agent: AgentId;
