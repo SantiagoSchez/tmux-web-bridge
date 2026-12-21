@@ -55,7 +55,7 @@
 - [x] 6.1 Delegate this group to `ka-developer`: layer `server`, finding R2-01 of round 2 and the nitpick of D3, tasks 6.2 and 6.3, `design.md` (D1, D3) and the delta of `change-progress`
 - [x] 6.2 Test first in `server/src/host-offline.test.ts`: a machine that stopped answering, its sessions still held with a pane carrying changes, loses those changes and emits its tree again as soon as `openspec` turns off (scenario «Turning OpenSpec off while a machine does not answer»); see it fail
 - [x] 6.3 Make the scanner's callback in `HostMonitor` take the changes out of the held sessions when the machine is not `ok`, without asking the machine anything; verify 6.2 passes
-- [ ] 6.4 Commit the group with `/ka:commit` once `pnpm --filter server test` and `pnpm --filter server typecheck` pass
+- [x] 6.4 Commit the group with `/ka:commit` once `pnpm --filter server test` and `pnpm --filter server typecheck` pass
 
 ## 7. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
@@ -82,13 +82,14 @@
 - [x] 9.2 Run `/ka:adversarial-review openspec-settings-switch`: it applies because the change has a spec delta. Record its round with `ka review-rounds record <file> --source pre-pr`, triage its suggestions, ask its questions, and fix its blockers in the group «Fix of the review before the pull request»
   - Round recorded (`--source pre-pr`): R1-01 and R1-02 REQUIRED (deltas leaving the old requirements unconditional) and R1-03 NITPICK (the switch's text), no suggestion nor question; all three fixed in group 5 (`552f78e`).
 - [x] 9.3 Open the pull request with `/ka:commit --pr`
-- [ ] 9.4 Run `/ka:review-pr` in rounds as the bounded review loop says, and tick this task once `ka review-rounds gate` passes and the suggestions routed to `follow-up` have been offered
+- [x] 9.4 Run `/ka:review-pr` in rounds as the bounded review loop says, and tick this task once `ka review-rounds gate` passes and the suggestions routed to `follow-up` have been offered
+  - Round 1 (`a5246b2`): R2-01 SUGGESTION routed to `fix` (an offline machine kept its changes), fixed in group 6 (`87149b9`); one NITPICK fixed with it. Round 2 (`87149b9`, incremental): no finding. `ka review-rounds gate` passed on `87149b9`; no follow-up to offer.
 
 ## 10. Update the feature catalogue
 <!-- ka-step: 7 -->
 
-- [ ] 10.1 Run `/ka:update-features openspec-settings-switch`
-- [ ] 10.2 Run `ka features-check --strict` and verify it exits 0
+- [x] 10.1 Run `/ka:update-features openspec-settings-switch`
+- [x] 10.2 Run `ka features-check --strict` and verify it exits 0
 - [ ] 10.3 Run `pnpm --filter server test` and commit with `/ka:commit` once it passes
 
 ## 11. Green E2E pipeline run
