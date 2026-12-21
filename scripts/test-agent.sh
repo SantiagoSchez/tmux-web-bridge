@@ -63,6 +63,7 @@ const answers = {
   "POST /api/agents/messages": [200, { id: 12, status: "pending" }],
   "POST /api/agents/messages/12/reply": [200, { id: 13, status: "accepted" }],
   "GET /api/agents/messages/12": [200, { id: 12, status: "rejected" }],
+  "GET /api/agents/messages/13": [200, { id: 13, status: "accepted" }],
   "GET /api/agents/messages/7": [200, { id: 7, status: "failed", reason: "El destino se cerró o ya no ejecuta ningún agente" }],
 };
 http.createServer((req, res) => {
@@ -111,6 +112,8 @@ run() {
 }
 
 # ------------------------------------------------------------ casos
+# Lo que el agente lee de cuándo llega un mensaje aceptado.
+AT_ONCE='delivered at once, even while the receiver works.*waits only while the receiver asks its owner something'
 echo "list"
 run '' list
 same "…termina bien" "$CODE" 0
@@ -135,6 +138,7 @@ echo "reply"
 run $'Hecho.\n' reply 12
 same "…termina bien" "$CODE" 0
 expect "…dice el id de la respuesta y que la deja pasar una regla" "$OUT" '13.*rule'
+expect "…y que se entrega ya, aunque el otro trabaje, salvo que esté preguntando" "$OUT" "$AT_ONCE"
 N="$(last)"
 expect "…a la ruta de respuesta del mensaje" "$(cat "$T/req/$N.line")" '^POST /api/agents/messages/12/reply Bearer TOKEN-AGENTE$'
 same "…con el texto y el panel" "$(jq -j '"\(.from)|\(.text)"' "$T/req/$N.body"; printf '|')" $'%5|Hecho.\n|'
@@ -143,6 +147,8 @@ echo "status"
 run '' status 12
 same "…termina bien" "$CODE" 0
 expect "…dice el estado" "$OUT" '12.*rejected'
+run '' status 13
+expect "…de una aceptada y sin entregar, qué la retiene" "$OUT" "13.*accepted.*$AT_ONCE"
 run '' status 7
 expect "…y el motivo, si lo hay" "$OUT" '7.*El destino se cerró'
 
@@ -183,6 +189,7 @@ expect "…explica send con un here-document entre comillas" "$OUT" "send <machi
 expect "…y reply, list y status" "$(grep -cE 'reply <id>|list|status <id>' <<< "$OUT")" '^[3-9]'
 expect "…con la ruta entera de la orden" "$OUT" "\"$AGENT\" list"
 expect "…y qué texto rechaza el servidor central" "$OUT" 'no line may start with \[twb\]'
+expect "…y cuándo llega un mensaje aceptado" "$(tr '\n' ' ' <<< "$OUT")" "$AT_ONCE"
 CODE=0; "$AGENT" help >/dev/null 2>&1 || CODE=$?
 same "…también fuera de tmux" "$CODE" 0
 
