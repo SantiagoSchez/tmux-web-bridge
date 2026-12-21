@@ -46,6 +46,8 @@ export function fakeExec(home: string, bin?: string, tmux = 'false'): TmuxExec {
     shell: (script: string, _timeout?: number, input?: Buffer) =>
       new Promise<string>((resolve, reject) => {
         const child = execFile('/bin/sh', ['-c', script], { env, encoding: 'utf8' }, (err, out, stderr) => (err ? reject(new Error(stderr || err.message)) : resolve(out)));
+        // A script that exits before reading its input breaks the pipe: ignored, as exec.ts does.
+        child.stdin?.on('error', () => {});
         child.stdin?.end(input ?? '');
       }),
   } as unknown as TmuxExec;

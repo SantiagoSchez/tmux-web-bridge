@@ -170,13 +170,6 @@ export function parseAgentQuota(option: string): GeminiQuotaReading[] {
   return [...byEmail.values()];
 }
 
-/** The value of `@agent_quota` for `readings`: what `parseAgentQuota` reads back. The kit writes it in bash; this is its twin for tests. */
-export function formatAgentQuota(readings: GeminiQuotaReading[]): string {
-  return readings
-    .map((r) => [r.email, r.updatedAt, ...ORDER.flatMap((key) => (r.buckets[key] ? [r.buckets[key].used, r.buckets[key].reset] : ['-', 0])), r.plan ?? '-'].join(' '))
-    .join(';');
-}
-
 /**
  * A bucket's use as shown: 0 once its reset time has passed since it was read (a reset of 0 is
  * unknown and keeps the use), undefined without a reading. `now` in epoch seconds.

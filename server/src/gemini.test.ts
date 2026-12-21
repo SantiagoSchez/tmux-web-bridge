@@ -3,14 +3,12 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import {
-  formatAgentQuota,
   parseAgentQuota,
   parseGeminiQuota,
   geminiEmail,
   parseGeminiToken,
   parseGeminiUsage,
   shownBucketUse,
-  type GeminiQuotaReading,
 } from '../../shared/gemini.js';
 
 // Real answers of agy 1.6.1, with the email and the tokens replaced by fake ones.
@@ -202,19 +200,19 @@ test('when an email appears twice in @agent_quota, its freshest reading is the o
   assert.equal(r[0].buckets.g5?.used, 20);
 });
 
-test('a bucket with no reading travels as - and comes back absent', () => {
-  const reading: GeminiQuotaReading = { email: ANA, updatedAt: 1797814000, buckets: { g5: { used: 7, reset: 1797814394 }, tw: { used: 3, reset: 0 } } };
-  assert.equal(formatAgentQuota([reading]), `${ANA} 1797814000 7 1797814394 - 0 - 0 3 0 -`);
-  assert.deepEqual(parseAgentQuota(formatAgentQuota([reading])), [reading]);
+test('a bucket the kit wrote as «-» comes back absent, the others keep use and reset', () => {
+  // The kit writes a bucket agy did not report as «- 0», and no plan as the ten fields.
+  assert.deepEqual(parseAgentQuota(`${ANA} 1797814000 7 1797814394 - 0 - 0 3 0`), [
+    { email: ANA, updatedAt: 1797814000, buckets: { g5: { used: 7, reset: 1797814394 }, tw: { used: 3, reset: 0 } } },
+  ]);
 });
 
-test('the formatted option reads back as the readings it was made from', () => {
-  const readings: GeminiQuotaReading[] = [
+test('@agent_quota as the kit writes it, with and without the plan, reads as the readings it holds', () => {
+  const option = `${ANA} 1797814000 2 1797814394 2 1798328321 0 0 0 0 Google AI Pro;${BEA} 1797813000 90 1797820000 40 1798300000 5 1797819000 6 1798301000 -`;
+  assert.deepEqual(parseAgentQuota(option), [
     { email: ANA, updatedAt: 1797814000, plan: 'Google AI Pro', buckets: { g5: { used: 2, reset: 1797814394 }, gw: { used: 2, reset: 1798328321 }, t5: { used: 0, reset: 0 }, tw: { used: 0, reset: 0 } } },
     { email: BEA, updatedAt: 1797813000, buckets: { g5: { used: 90, reset: 1797820000 }, gw: { used: 40, reset: 1798300000 }, t5: { used: 5, reset: 1797819000 }, tw: { used: 6, reset: 1798301000 } } },
-  ];
-  assert.equal(formatAgentQuota(readings), `${ANA} 1797814000 2 1797814394 2 1798328321 0 0 0 0 Google AI Pro;${BEA} 1797813000 90 1797820000 40 1798300000 5 1797819000 6 1798301000 -`);
-  assert.deepEqual(parseAgentQuota(formatAgentQuota(readings)), readings);
+  ]);
 });
 
 test('a bucket shows 0 % once its reset time has passed, and its use before', () => {
