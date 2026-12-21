@@ -7040,3 +7040,56 @@ button.pads-origin:hover {
   /* .menu-icon svg sets a margin of its own, which would leave the box's height in the line. */
   margin-block: calc((var(--line) - var(--side)) / 2);
 }
+/* «Colores de las mascotas»: the 20 palettes of a space's mascots, two columns on the phone, four on a wide sheet. */
+.palette-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+@media (min-width: 600px) {
+  .palette-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+.palette-opt {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  min-height: var(--tap);
+  padding: 10px 6px 8px;
+  border-radius: 12px;
+  background: var(--crust);
+  border: 2px solid transparent;
+  color: var(--subtext0);
+}
+.palette-opt.on {
+  border-color: var(--blue);
+  background: var(--surface0);
+  color: var(--text);
+}
+.palette-mascots {
+  display: inline-flex;
+  gap: 8px;
+}
+.palette-mascots .mascot {
+  --side: 2.6em;
+  --line: 2.6em;
+}
+.palette-label {
+  display: flex;
+  align-items: baseline;
+  gap: 5px;
+  font-size: 13px;
+  font-weight: 600;
+  min-width: 0;
+}
+.palette-num {
+  font-variant-numeric: tabular-nums;
+  color: var(--subtext1);
+}
+.palette-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

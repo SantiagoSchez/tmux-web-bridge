@@ -10,7 +10,7 @@ import { dragAttrs, dropClass, guardTouch, startListDrag } from '../listDrag';
 import { hostMenu, killSession, killWindow, moveHost, moveSpace, moveWindow, newSession, newWindow, sessionMenu, windowMenu } from '../menus';
 import { isTouch, prefs, setPref } from '../prefs';
 import { openWindow, route } from '../router';
-import { activity, agentMessages, hosts, hubSettings, isSolo, machineStats, multiHost, pending, stateLabel, toast, wsStatus, type PaneRef } from '../state';
+import { activity, agentMessages, hosts, hubSettings, isSolo, machineStats, multiHost, pending, spacePaletteOf, stateLabel, toast, wsStatus, type PaneRef } from '../state';
 import { ago, duration } from '../time';
 import { updateInfo } from '../updates';
 import { hub } from '../ws';
@@ -121,7 +121,7 @@ function PendingCard({ item, fresh, cardRef }: { item: PaneRef; fresh: boolean; 
     <li ref={cardRef}>
       <button class={`card state-${pane.state} ${current ? 'current' : ''} ${fresh ? 'fresh' : ''}`} onClick={() => openWindow(host.id, window.id, pane.id)}>
         <span class="card-icon">
-          <StateIcon agent={stateAgent(pane)} state={pane.state} icon={pane.icon} />
+          <StateIcon agent={stateAgent(pane)} state={pane.state} icon={pane.icon} palette={spacePaletteOf(host.id, session.name)} />
         </span>
         <span class="card-body">
           <span class="card-title">{window.name}</span>
@@ -367,14 +367,14 @@ function SessionBlock({ host, session, index, last }: { host: HostInfo; session:
           <span class="session-num">{session.num ?? '·'}</span>
           {session.icon && (
             <span class="session-icon">
-              <StateIcon agent={session.agent} state={spaceState(session)} icon={session.icon} />
+              <StateIcon agent={session.agent} state={spaceState(session)} icon={session.icon} palette={spacePaletteOf(host.id, session.name)} />
             </span>
           )}
           <span class="session-name">{session.name}</span>
           {collapsed && (
             <span class="session-summary">
               {icons.map((w) => (
-                <StateIcon key={`${w.agent}:${w.state}`} agent={w.agent} state={w.state} icon={w.icon} />
+                <StateIcon key={`${w.agent}:${w.state}`} agent={w.agent} state={w.state} icon={w.icon} palette={spacePaletteOf(host.id, session.name)} />
               ))}{' '}
               {session.windows.length}
             </span>
@@ -430,7 +430,11 @@ function SoloSession({ host, session, window, drag }: { host: HostInfo; session:
         <button class={`win ${current ? 'current' : ''} ${window.temp ? 'temp' : ''} ${window.state ? `state-${window.state}` : ''}`} onClick={() => openWindow(host.id, window.id)}>
           <span class="win-num">{session.num ?? '·'}</span>
           <span class="win-icon">
-            {window.icon ? <StateIcon agent={window.agent} state={window.state} icon={window.icon} /> : <StateIcon agent={session.agent} state={spaceState(session)} icon={session.icon} />}
+            {window.icon ? (
+              <StateIcon agent={window.agent} state={window.state} icon={window.icon} palette={spacePaletteOf(host.id, session.name)} />
+            ) : (
+              <StateIcon agent={session.agent} state={spaceState(session)} icon={session.icon} palette={spacePaletteOf(host.id, session.name)} />
+            )}
           </span>
           <span class="win-body">
             <span class="win-line">
@@ -525,7 +529,7 @@ function WindowRow({ host, session, window, index, last }: { host: HostInfo; ses
       <button class={`win ${current ? 'current' : ''} ${window.temp ? 'temp' : ''} ${window.state ? `state-${window.state}` : ''}`} onClick={() => openWindow(host.id, window.id)}>
         <span class="win-num">{window.index}</span>
         <span class="win-icon">
-          <StateIcon agent={window.agent} state={window.state} icon={window.icon} />
+          <StateIcon agent={window.agent} state={window.state} icon={window.icon} palette={spacePaletteOf(host.id, session.name)} />
         </span>
         <span class="win-body">
           <span class="win-line">

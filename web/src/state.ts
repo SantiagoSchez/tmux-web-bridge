@@ -1,5 +1,6 @@
 import { computed, signal } from '@preact/signals';
 import type { ComponentChildren } from 'preact';
+import { spacePalette } from '../../shared/mascot-palettes';
 import { PRIO } from '../../shared/window-details';
 import type { SettingsSectionId } from '../../shared/settings-sections';
 import type { AccountsInfo, ActivityEvent, AgentMessage, AgentRule, BoardTask, ConnectionInfo, DictationInfo, GitHubRepo, HostInfo, HubSettings, MachinesInfo, MachineStats, PaneInfo, PaneState, ScheduledMessage, Scratchpads, SessionInfo, TaskOrigin, TrelloBoard, UsageSample, WindowInfo } from '../../shared/types';
@@ -23,6 +24,11 @@ export const machineStats = signal<Record<string, MachineStats>>({});
 export const dictationInfo = signal<DictationInfo | null>(null);
 /** The Claude accounts the hub keeps logins of, and which one each machine uses. */
 export const accountsInfo = signal<AccountsInfo | null>(null);
+
+/** The palette (1 to 20) the mascots of a space are drawn in: the one the owner chose for it on that machine, else 1. */
+export function spacePaletteOf(hostId: string, sessionName: string): number {
+  return spacePalette(hubSettings.value?.mascotPalettes, hostId, sessionName);
+}
 
 /** A space with a single window shown as one row that is both (a hub setting, on by default). */
 export function isSolo(session: SessionInfo): boolean {
@@ -124,7 +130,9 @@ export type Dialog =
   /** A note written and placed from the keyboard (the quick note shortcut). */
   | { kind: 'quickNote' }
   /** «Programar mensaje» on a machine, or, with `message`, a change to that pending one. */
-  | { kind: 'scheduled'; host: string; message?: ScheduledMessage };
+  | { kind: 'scheduled'; host: string; message?: ScheduledMessage }
+  /** «Colores de las mascotas» of a space: its machine's id and the space's name (what the hub keeps the choice under). */
+  | { kind: 'mascotPalette'; host: string; session: string };
 
 /** A Claude about to be closed, and the command that resumes its conversation later. */
 export interface ClaudeResume {

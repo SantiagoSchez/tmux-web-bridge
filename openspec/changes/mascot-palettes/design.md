@@ -103,6 +103,8 @@ Shapes are not merged again after recolouring: two neighbouring rectangles that 
 
 **Decision.** `sessionMenu` and the one-window branch of `windowMenu` gain «Colores de las mascotas» (icon 🎨), which sets `dialog.value = { kind: 'mascotPalette', host, session }`. `Dialogs.tsx` renders it as a titled dialog with a grid of 20 buttons, each with the number, the name and the two mascots drawn standing (`mascotRestPose`) in that palette, `aria-label` «Paleta <n>: <name>» and `aria-pressed` on the current one. A tap sends `{ t: 'spacePalette' }` with `hub.send` when the socket is open (a toast otherwise, as the bell does) and closes the dialog.
 
+With «Mascotas de los agentes» off, the options show only their number and name, as the agent selector does.
+
 ### D8. The Stream Deck key passes the pane's palette
 
 **Decision.** `KeyMascot` gains `palette: number`. `agentView` sets it from the pane it shows (`pane.palette ?? 1`, for a hub without the field) and to 1 for the default mascot asleep. `svg.ts` passes it to `mascotPose`.

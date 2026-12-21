@@ -1,15 +1,17 @@
 import type { ComponentChildren } from 'preact';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
-import type { AgentId } from '../../../shared/agents';
+import { AGENTS, type AgentId } from '../../../shared/agents';
 import { folderNameProblem, homePath, sameFolder } from '../../../shared/folders';
 import type { LaunchPlace } from '../../../shared/launch-agents';
+import { MASCOT_PALETTES, paletteName } from '../../../shared/mascot-palettes';
 import type { ActionOp, AddedFolderTarget, ExtLaunchResult, ProjectList, WorktreeList } from '../../../shared/types';
 import { worktreeNameProblem } from '../../../shared/worktree';
 import { agentProposal, choosesAgent, rememberAction, rememberLaunch } from '../launchAgent';
 import { newSession, newWindow, openNewWindow, openSessionWhenReady, openWindowWhenReady } from '../menus';
 import { isDesktop, prefs, setPref } from '../prefs';
-import { accountsInfo, dialog, dialogStep, dismissToast, hosts, hubSettings, openFolderSettings, toast, toasts, type Dialog } from '../state';
+import { accountsInfo, dialog, dialogStep, dismissToast, hosts, hubSettings, multiHost, openFolderSettings, spacePaletteOf, toast, toasts, type Dialog, wsStatus } from '../state';
 import { AgentPicker } from './AgentPicker';
+import { Mascot } from './Mascot';
 import { BaseBranchSelect } from './BaseBranch';
 import { nameProblem, removeFolder, SubfoldersCheck } from './Folders';
 import { Explorer, useExplorer } from './Explorer';
@@ -52,7 +54,47 @@ export function Dialogs() {
   if (d.kind === 'claudeLogin') return <ClaudeLoginDialog d={d} close={close} />;
   if (d.kind === 'quickNote') return <QuickNoteDialog close={close} />;
   if (d.kind === 'scheduled') return <ScheduledDialog d={d} close={close} />;
+  if (d.kind === 'mascotPalette') return <MascotPaletteDialog d={d} close={close} />;
   return <PromptDialog d={d} close={close} />;
+}
+
+/**
+ * «Colores de las mascotas»: the 20 palettes of a space's mascots, each with its number, its name and both agents'
+ * mascots standing in it (with «Mascotas de los agentes» off on this device, the number and the name alone). The
+ * current one is pressed; a tap sends the choice to the hub, which keeps it for every device, and closes the dialog.
+ */
+function MascotPaletteDialog({ d, close }: { d: Extract<Dialog, { kind: 'mascotPalette' }>; close: () => void }) {
+  const current = spacePaletteOf(d.host, d.session);
+  const hostName = hosts.value.find((h) => h.id === d.host)?.name;
+  const choose = (palette: number) => {
+    if (wsStatus.value !== 'open') return toast('Sin conexión con el servidor central: no se ha cambiado la paleta', 'error');
+    hub.send({ t: 'spacePalette', host: d.host, session: d.session, palette });
+    close();
+  };
+  return (
+    <Sheet title="Colores de las mascotas" subtitle={[d.session, (multiHost.value ? hostName : '')].filter(Boolean).join(' · ')} class="palette-sheet" onClose={close}>
+      <div class="palette-grid" role="group" aria-label="Paletas">
+        {MASCOT_PALETTES.map((_, i) => {
+          const n = i + 1;
+          return (
+            <button key={n} type="button" class={`palette-opt ${n === current ? 'on' : ''}`} aria-pressed={n === current} aria-label={`Paleta ${n}: ${paletteName(n)}`} onClick={() => choose(n)}>
+              {prefs.value.mascots && (
+                <span class="palette-mascots" aria-hidden="true">
+                  {AGENTS.map((a) => (
+                    <Mascot key={a.id} agent={a.id} state="rest" palette={n} />
+                  ))}
+                </span>
+              )}
+              <span class="palette-label" aria-hidden="true">
+                <span class="palette-num">{n}</span>
+                <span class="palette-name">{paletteName(n)}</span>
+              </span>
+            </button>
+          );
+        })}
+      </div>
+    </Sheet>
+  );
 }
 
 /**

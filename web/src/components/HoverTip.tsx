@@ -4,7 +4,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { ALL_STATS_SHOWN, diskHigh, diskText, formatGB, formatPct, memUsedText, statsItems, visibleStats, type StatsItem } from '../../../shared/machine-stats';
 import { tipPosition } from '../../../shared/tip-position';
 import { spaceDetails, windowDetails } from '../../../shared/window-details';
-import { hosts, hubSettings, machineStats, multiHost } from '../state';
+import { hosts, hubSettings, machineStats, multiHost, spacePaletteOf } from '../state';
 import { ago } from '../time';
 import { IconBranch, IconWorktree } from './icons';
 import { StateIcon } from './Mascot';
@@ -156,7 +156,7 @@ export function windowTip(hostId: string, windowId: string, opts: { space?: bool
           <div class="tip-meta">
             {d.state && (
               <span>
-                <StateIcon agent={d.state.agent} state={d.state.state} icon={d.state.icon} />{' '}
+                <StateIcon agent={d.state.agent} state={d.state.state} icon={d.state.icon} palette={spacePaletteOf(host.id, session.name)} />{' '}
                 {d.state.label}
                 {d.state.since ? ` · ${ago(d.state.since)}` : ''}
               </span>
