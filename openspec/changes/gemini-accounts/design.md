@@ -151,7 +151,7 @@ agy 1.6.1 answers `/usage` with `status: ERROR` and «authentication failed or t
 - An answer that looks like a refused login counts toward a streak kept per account in memory; until the third in a row it only sets the account's `usageError` («agy no pudo renovar la sesión (1 de 3)»). The third marks the account as needing a new login. Any other answer, a reading or an error, ends the streak.
 - An account that needs a new login is still read every 10 minutes; a reading clears the mark and the error.
 - `GeminiStore.observe` clears the mark when a machine's login of the account has the same refresh token and a later expiry than the hub's copy: the machine renewed it, so the login works. The hub takes that copy, as it already does.
-- A hub restart forgets the streak: the next reading starts it again, which costs at most two more reads before a real refusal is marked.
+- A hub restart forgets the streak, but not the mark, which is saved with the account. An account already marked counts as a full streak: a refusal keeps it marked with agy's answer, with no «(1 de 3)» beside «Necesita iniciar sesión». An unmarked account starts its streak again, which costs at most two more reads before a real refusal is marked.
 
 ## Risks / Trade-offs
 

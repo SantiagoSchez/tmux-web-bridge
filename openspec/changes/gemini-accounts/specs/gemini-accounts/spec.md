@@ -222,6 +222,12 @@ agy gives the same answer when Google refuses the login and when renewing it tim
 - **WHEN** `dev-box`'s agy renews it and the hub reads `dev-box`'s login
 - **THEN** «personal» is no longer marked, and the hub keeps `dev-box`'s renewed copy
 
+#### Scenario: A marked account after a hub restart
+
+- **GIVEN** «trabajo» is marked as needing a new login, and the hub restarts
+- **WHEN** agy refuses «trabajo»'s login again
+- **THEN** «trabajo» stays marked with agy's answer, and shows no count of refusals
+
 ### Requirement: The hub never switches a Gemini account on its own
 
 The hub SHALL switch a machine's Gemini account only when the owner asks for it, from the panel.

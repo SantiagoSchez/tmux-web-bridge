@@ -68,7 +68,8 @@ export class GeminiUsage extends EventEmitter {
   /**
    * How many answers in a row of each account looked like a refused login. agy says «authentication failed or
    * timed out» both when Google refuses the refresh token and when renewing an expired access token does not
-   * finish in time, so one answer proves nothing. In memory: a restart starts the count again.
+   * finish in time, so one answer proves nothing. In memory: a restart starts the count again, except for an
+   * account already marked, which counts as a full streak.
    */
   private readonly refusals = new Map<string, number>();
   private running: Promise<void> | null = null;
@@ -181,7 +182,8 @@ export class GeminiUsage extends EventEmitter {
       this.emit('reading', id);
     } else if (result.kind === 'auth') {
       // A streak that reached the mark outlives it when something else cleared the mark (a new login, a machine's renewed copy): count again.
-      const counted = this.refusals.get(id) ?? 0;
+      // With no streak in memory (the hub restarted), an account already marked counts as a full one: the mark is saved, the streak is not.
+      const counted = this.refusals.get(id) ?? (acc.needsLogin ? REFUSALS_TO_MARK : 0);
       const refusals = (counted >= REFUSALS_TO_MARK && !acc.needsLogin ? 0 : counted) + 1;
       this.refusals.set(id, refusals);
       if (refusals < REFUSALS_TO_MARK) {

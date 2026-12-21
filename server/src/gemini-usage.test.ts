@@ -209,6 +209,21 @@ test('a marked account that agy still refuses stays marked with agy\'s message',
   assert.match(store.get(ANA)!.usageError ?? '', /authentication failed/);
 }));
 
+test('a hub restarted with an account marked as needing a new login keeps it marked with agy\'s message, with no count of refusals', withDir(async (dir) => {
+  const { dev, store, reader, accounts, history, clock } = await setup(dir);
+  dev.agy.setMode('auth');
+  for (let i = 0; i < 3; i++) await readAgain(reader, clock);
+  const answer = store.get(ANA)!.usageError;
+  assert.equal(store.get(ANA)!.needsLogin, true);
+
+  const restarted = new GeminiUsage(accounts, history, () => clock.now);
+  await readAgain(restarted, clock);
+  assert.equal(store.get(ANA)!.needsLogin, true);
+  assert.equal(store.get(ANA)!.usageError, answer);
+  assert.doesNotMatch(store.get(ANA)!.usageError ?? '', /de 3/);
+  assert.doesNotMatch(shown(accounts.info())?.usageError ?? '', /de 3/);
+}));
+
 test('a machine signing in again to an account that needed a login brings the account back and reads its quota at once', withDir(async (dir) => {
   const { dev, store, reader, accounts, clock } = await setup(dir);
   dev.agy.setMode('auth');

@@ -76,6 +76,22 @@
         "question": 0,
         "nitpick": 1
       }
+    },
+    {
+      "n": 5,
+      "budgetRound": 1,
+      "mode": "full",
+      "sha": "564fd4a0ef1392dab4eaa8b499d21046ba12cedc",
+      "counted": true,
+      "source": "review-pr",
+      "at": "2026-12-21T10:15:38.111Z",
+      "counts": {
+        "critical": 0,
+        "required": 0,
+        "suggestion": 1,
+        "question": 0,
+        "nitpick": 1
+      }
     }
   ],
   "findings": [
@@ -224,7 +240,53 @@
       "origin": "introduced",
       "round": 3,
       "sha": "e3d27bf1908087c47534a9fff8869da0c2b82995",
+      "state": "fixed",
+      "fixedIn": 5,
+      "reopened": 0,
+      "reason": null,
+      "route": null,
+      "followUp": null
+    },
+    {
+      "line": 185,
+      "category": "ux",
+      "reasoning": "The refusal streak is in memory while needsLogin is persisted, so after a restart the first refusals of an already marked account replace agy's message with «(1 de 3)» and «(2 de 3)» while the account stays marked: the card and the strip contradict themselves for about 20 minutes after every restart (reproduced with a second GeminiUsage over the same store).",
+      "triage": {
+        "holds": true,
+        "harm": "defect",
+        "scope": "diff",
+        "fix": "local",
+        "reason": "`refusals` lives only in memory while `needsLogin` is saved to disk, so after a restart a marked account's first auth answer gets counted=0, and `fail()` overwrites `usageError` with «agy no pudo renovar la sesión (1 de 3)» while `needsLogin` stays true; the Ajustes card then shows «Necesita iniciar sesión» next to the «(1 de 3)» warning, and the fix fits in `take()` by treating an already-marked account's streak as reached."
+      },
+      "id": "R5-01",
+      "severity": "SUGGESTION",
+      "path": "server/src/gemini-usage.ts",
+      "symbol": "GeminiUsage.take",
+      "title": "After a hub restart a marked Gemini account shows «Necesita iniciar sesión» together with «agy no pudo renovar la sesión (1 de 3)»",
+      "origin": "introduced",
+      "round": 5,
+      "sha": "564fd4a0ef1392dab4eaa8b499d21046ba12cedc",
       "state": "open",
+      "fixedIn": null,
+      "reopened": 0,
+      "reason": null,
+      "route": "fix",
+      "followUp": null
+    },
+    {
+      "line": 236,
+      "category": "artifacts",
+      "reasoning": null,
+      "triage": null,
+      "id": "R5-02",
+      "severity": "NITPICK",
+      "path": "web/src/components/LimitsBar.tsx",
+      "symbol": "openClaudeHost",
+      "title": "openClaudeHost's comment says it matches the strip's rows, but the strip gives Claude rows the open pane's machine whatever its agent",
+      "origin": "introduced",
+      "round": 5,
+      "sha": "564fd4a0ef1392dab4eaa8b499d21046ba12cedc",
+      "state": "dropped",
       "fixedIn": null,
       "reopened": 0,
       "reason": null,
