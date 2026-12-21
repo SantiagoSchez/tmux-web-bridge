@@ -1,4 +1,5 @@
-import type { SessionInfo } from '../../shared/types.js';
+import { isPalette } from '../../shared/mascot-palettes.js';
+import type { HostInfo, SessionInfo } from '../../shared/types.js';
 
 // A space's mascot palette is kept by machine and space name (settings.ts), so a rename the hub
 // sees must carry the entry over: the owner renames a space from the panel or with tmux's own key,
@@ -17,4 +18,46 @@ export function renamedSpaces(before: readonly SessionInfo[], after: readonly Se
     if (from !== undefined && from !== s.name) renamed.push({ from, to: s.name });
   }
   return renamed;
+}
+
+/**
+ * What the hub remembers to find the renames of every machine: its last connected snapshot,
+ * kept across a disconnection, so a space renamed while the machine was out of reach is found
+ * when it comes back.
+ */
+export class SpaceRenames {
+  private readonly last = new Map<string, readonly SessionInfo[]>();
+
+  /**
+   * The renames a machine's new snapshot shows since its last connected one. A snapshot that is
+   * not connected gives none and does not replace the last connected one; the first one a
+   * machine gives has nothing to compare with.
+   */
+  see(info: HostInfo): { from: string; to: string }[] {
+    if (info.status !== 'ok') return [];
+    const before = this.last.get(info.id);
+    this.last.set(info.id, info.sessions);
+    return before ? renamedSpaces(before, info.sessions) : [];
+  }
+
+  /** A machine left the hub: its last snapshot goes, so one added again with the same id starts with none. */
+  forget(id: string): void {
+    this.last.delete(id);
+  }
+}
+
+/**
+ * The choice a `spacePalette` message of the panel makes: the machine, the space's name and the
+ * palette, or null when the machine is not one of the hub's, the name is not a string of 1 to 256
+ * characters or the palette is not a number from 1 to 20.
+ */
+export function spacePaletteChoice(
+  msg: { host?: unknown; session?: unknown; palette?: unknown },
+  knownHost: (id: string) => boolean,
+): { host: string; session: string; palette: number } | null {
+  const { host, session, palette } = msg;
+  if (typeof host !== 'string' || !knownHost(host)) return null;
+  if (typeof session !== 'string' || session === '' || session.length > 256) return null;
+  if (!isPalette(palette)) return null;
+  return { host, session, palette };
 }

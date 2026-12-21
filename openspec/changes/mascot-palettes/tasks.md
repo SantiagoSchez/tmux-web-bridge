@@ -63,53 +63,60 @@
 - [x] 8.3 Replace `renameSpacePalette` with `renameSpacePalettes`, building the machine's map from its entries before the snapshot, and call it once per snapshot from the host `change` listener of `index.ts`; verify 8.2 passes
 - [x] 8.4 Commit the group with `/ka:commit` once `pnpm --filter server test` and `pnpm --filter server typecheck` pass
 
-## 9. Run tests, typecheck and lint
+## 9. Fix of round 2
+
+- [x] 9.1 Delegate this group to `ka-developer`: layer server (`server/src/mascot-palette-renames.ts`, `server/src/settings.ts`, `server/src/index.ts` and their tests), findings R1-02 and the round's NITPICK on `__proto__`, tasks 9.2 to 9.3, `design.md` (D3, D4) and the spec delta of `agent-mascots` (scenarios «Renamed while the machine was disconnected», «Two renames seen at once» and «An invalid choice»)
+- [x] 9.2 Write failing tests: `SpaceRenames.see` gives no pair for a machine's first snapshot or one that is not connected, the renames between two connected snapshots, and a rename made while the machine was disconnected once it reconnects, per machine; `spacePaletteChoice` gives the choice for a known machine, a name of 1 to 256 characters and a palette of 1 to 20, and null for an unknown machine, an empty or longer name, a non-string name, palette 0, 21, 2.5 or `"7"`; a `settings.json` with a space named `__proto__` keeps its palette after loading, and a rename to `__proto__` keeps it
+- [x] 9.3 Implement `SpaceRenames` and `spacePaletteChoice` in `mascot-palette-renames.ts`, make the host `change` listener and the `spacePalette` case of `index.ts` only call them, and write the palette maps of `settings.ts` as own properties; verify 9.2 passes
+- [ ] 9.4 Commit the group with `/ka:commit` once `pnpm --filter server test` and `pnpm --filter server typecheck` pass
+
+## 10. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
 
-- [x] 9.1 Run `pnpm --filter server test` and `pnpm --filter server typecheck`, and verify both pass
-- [x] 9.2 Run `pnpm --filter web typecheck`, and verify it passes
-- [x] 9.3 Run `pnpm --filter stream-deck-plugin test` and `pnpm --filter stream-deck-plugin typecheck`, and verify both pass
-- [x] 9.4 Run `ka pr-check --before-review`, and fix every failure it reports
+- [x] 10.1 Run `pnpm --filter server test` and `pnpm --filter server typecheck`, and verify both pass
+- [x] 10.2 Run `pnpm --filter web typecheck`, and verify it passes
+- [x] 10.3 Run `pnpm --filter stream-deck-plugin test` and `pnpm --filter stream-deck-plugin typecheck`, and verify both pass
+- [x] 10.4 Run `ka pr-check --before-review`, and fix every failure it reports
 
-## 10. Update the documentation and the changelog
+## 11. Update the documentation and the changelog
 <!-- ka-step: 5 -->
 
-- [x] 10.1 Run `/ka:update-docs`: the web standards say a mascot drawn for a pane, window or space passes its space's palette (`spacePaletteOf`) and one drawn for no space uses palette 1; the server standards name `shared/mascot-palettes.ts` as the palettes' home and `setSpacePalette` as a setting outside `update()`; the stream-deck-plugin standards say the key draws the pane's palette; the README's «Ruta de estado» documents `palette`; verify `ka docs-check` passes
-- [x] 10.2 Add a changelog entry with `/ka:changelog` (es-ES): each space can choose one of 20 colour palettes for its mascots from its menu, kept by the hub across restarts and renames, also on the Stream Deck key
-- [x] 10.3 Commit the group with `/ka:commit`
+- [x] 11.1 Run `/ka:update-docs`: the web standards say a mascot drawn for a pane, window or space passes its space's palette (`spacePaletteOf`) and one drawn for no space uses palette 1; the server standards name `shared/mascot-palettes.ts` as the palettes' home and `setSpacePalette` as a setting outside `update()`; the stream-deck-plugin standards say the key draws the pane's palette; the README's «Ruta de estado» documents `palette`; verify `ka docs-check` passes
+- [x] 11.2 Add a changelog entry with `/ka:changelog` (es-ES): each space can choose one of 20 colour palettes for its mascots from its menu, kept by the hub across restarts and renames, also on the Stream Deck key
+- [x] 11.3 Commit the group with `/ka:commit`
 
-## 11. Review loop
+## 12. Review loop
 <!-- ka-step: 6 -->
 
-- [x] 11.1 Run `/opsx:verify` and fix what it reports through the artifacts
+- [x] 12.1 Run `/opsx:verify` and fix what it reports through the artifacts
   - 29/40 tasks done (the 11 open ones are steps 6 to 10, after this one); the 6 requirements are implemented and their 25 scenarios covered: the server and plugin ones by tests (`mascots.test.ts`, `mascot-palettes.test.ts`, `mascot-palette-renames.test.ts`, `settings.test.ts`, `status.test.ts`, `keys.test.ts`, `svg.test.ts`), the panel ones by the browser check of 5.4 (`web` has no runner); D1 to D8 followed, D4 and D7 updated to what was built. Nothing to fix.
-- [x] 11.2 Run `/ka:adversarial-review mascot-palettes`: it applies because the change has a spec delta. Record its round with `ka review-rounds record <file> --source pre-pr`, triage its suggestions, ask its questions, and fix its blockers through the artifacts
+- [x] 12.2 Run `/ka:adversarial-review mascot-palettes`: it applies because the change has a spec delta. Record its round with `ka review-rounds record <file> --source pre-pr`, triage its suggestions, ask its questions, and fix its blockers through the artifacts
   - Round recorded as pre-pr (1 REQUIRED, 1 SUGGESTION). R1-01 (chained or swapped renames in one snapshot lose a palette) fixed in group 8 with the scenario «Two renames seen at once», re-verified with `/opsx:verify` (the scenario is covered by `settings.test.ts`, the listener calls `renameSpacePalettes` once per snapshot) and committed in b6ba495. R1-02 (tests for the logic in `index.ts`) routed to follow-up by the triage. No QUESTION.
-- [ ] 11.3 Open the pull request with `/ka:commit --pr`
-- [ ] 11.4 Run `/ka:review-pr` in rounds as the bounded review loop says; tick this task only once `ka review-rounds gate` passes and the suggestions routed to `follow-up` have been offered
+- [x] 12.3 Open the pull request with `/ka:commit --pr`
+- [ ] 12.4 Run `/ka:review-pr` in rounds as the bounded review loop says; tick this task only once `ka review-rounds gate` passes and the suggestions routed to `follow-up` have been offered
 
-## 12. Update the feature catalogue
+## 13. Update the feature catalogue
 <!-- ka-step: 7 -->
 
-- [ ] 12.1 Run `/ka:update-features mascot-palettes` for the capabilities it modifies
-- [ ] 12.2 Run `ka features-check --strict`, and verify it exits 0
-- [ ] 12.3 Run the test command of each layer the change touches, and commit with `/ka:commit` once they pass
+- [ ] 13.1 Run `/ka:update-features mascot-palettes` for the capabilities it modifies
+- [ ] 13.2 Run `ka features-check --strict`, and verify it exits 0
+- [ ] 13.3 Run the test command of each layer the change touches, and commit with `/ka:commit` once they pass
 
-## 13. Green E2E pipeline run
+## 14. Green E2E pipeline run
 <!-- ka-step: 8 -->
 
-- [ ] 13.1 The project has no E2E suite; this step does not apply
+- [ ] 14.1 The project has no E2E suite; this step does not apply
 
-## 14. Human review
+## 15. Human review
 <!-- ka-step: 9 -->
 
-- [ ] 14.1 Run the before-human-review action `Deploy the branch on the hub` (`ka scope` says whether it applies)
-- [ ] 14.2 Ask the owner with `AskUserQuestion` who reviews the pull request, naming any before-human-review action that failed, and record the answer here
+- [ ] 15.1 Run the before-human-review action `Deploy the branch on the hub` (`ka scope` says whether it applies)
+- [ ] 15.2 Ask the owner with `AskUserQuestion` who reviews the pull request, naming any before-human-review action that failed, and record the answer here
 
-## 15. features-check before the archive
+## 16. features-check before the archive
 <!-- ka-step: 10 -->
 
-- [ ] 15.1 Run `ka features-check --strict` as the last task before `/opsx:archive`, and verify it exits 0
+- [ ] 16.1 Run `ka features-check --strict` as the last task before `/opsx:archive`, and verify it exits 0
 
 ## Workflow follow-up
 

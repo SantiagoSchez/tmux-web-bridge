@@ -11,9 +11,8 @@ import { markedAgentOf } from '../../shared/agents.js';
 import { UPLOAD_DIR, uploadName } from '../../shared/upload.js';
 import { DEFAULT_COMMAND } from '../../shared/folders.js';
 import { quietReason } from '../../shared/mute.js';
-import { isPalette } from '../../shared/mascot-palettes.js';
 import { branchNameProblem } from '../../shared/worktree.js';
-import type { AccountsInfo, ActivityAccount, ActivityEvent, AgentDecideRequest, AgentDecision, AgentReplyRequest, AgentSendRequest, BoardTask, ChangesResult, HostInfo, AgentImagesResult, DirListing, FilesError, GitDiffMode, HubSettings, ClientMessage, DictateServerMessage, Automation, AutomationRun, ExtLaunchRequest, ExtLaunchResult, FileCreated, FileNew, FilePage, FileSave, FileSaved, FileTrashed, GitHubIssueContext, FileRef, FileReveal, HubStatus, KitReport, MachinesInfo, MachineStats, NotifyRequest, RefContext, RespondRequest, SavedFolder, SavedHost, ScratchpadAddRequest, ScratchpadEditRequest, ScratchpadPasteRequest, Scratchpads, ScheduledMessage, ServerMessage, SessionInfo, TrelloCardContext, TrelloCardUrl } from '../../shared/types.js';
+import type { AccountsInfo, ActivityAccount, ActivityEvent, AgentDecideRequest, AgentDecision, AgentReplyRequest, AgentSendRequest, BoardTask, ChangesResult, HostInfo, AgentImagesResult, DirListing, FilesError, GitDiffMode, HubSettings, ClientMessage, DictateServerMessage, Automation, AutomationRun, ExtLaunchRequest, ExtLaunchResult, FileCreated, FileNew, FilePage, FileSave, FileSaved, FileTrashed, GitHubIssueContext, FileRef, FileReveal, HubStatus, KitReport, MachinesInfo, MachineStats, NotifyRequest, RefContext, RespondRequest, SavedFolder, SavedHost, ScratchpadAddRequest, ScratchpadEditRequest, ScratchpadPasteRequest, Scratchpads, ScheduledMessage, ServerMessage, TrelloCardContext, TrelloCardUrl } from '../../shared/types.js';
 import { AccountStore, NeedsLoginError } from './account-store.js';
 import { AccountManager } from './accounts.js';
 import { READ_ONLY_OPS, runAction, runTitleScript, type MachineFolders } from './actions.js';
@@ -30,7 +29,7 @@ import { BearerTokenStore } from './bearer-token.js';
 import { AgentTokenStore } from './agent-tokens.js';
 import { AgentError, AgentMessenger } from './agent-messenger.js';
 import { AgentMessageStore, AgentRuleStore } from './agent-store.js';
-import { renamedSpaces } from './mascot-palette-renames.js';
+import { SpaceRenames, spacePaletteChoice } from './mascot-palette-renames.js';
 import { hubStatus } from './status.js';
 import { GitHubService, GitHubSetupError } from './github.js';
 import { hostTargets, launchTask, listBranches, type TaskItem, withMachineAgent } from './tasks.js';
@@ -109,6 +108,8 @@ const accounts = new AccountManager(new AccountStore(config.dataDir, claudeAccou
 });
 const conns = new ConnectionRegistry();
 const settings = new SettingsStore(config.dataDir);
+/** Each machine's last connected spaces: a space seen under another name in a later snapshot was renamed, and its palette follows. */
+const spaceRenames = new SpaceRenames();
 const push = new PushService(config, () => quietReason(settings.value.mute, settings.value.quietHours, new Date()));
 const notifier = new Notifier(config, hosts, push, conns);
 const previews = new PreviewCache(hosts);
@@ -373,14 +374,9 @@ function attachHost(saved: SavedHost): HostMonitor {
   reader.configure(statsConfig(settings.value));
   statsReaders.set(host.id, reader);
   let wasOk = false;
-  // The spaces of the machine's last connected snapshot: a space seen under another name in the next one was renamed.
-  let lastSpaces: SessionInfo[] | null = null;
   host.on('change', (info: HostInfo) => {
-    if (info.status === 'ok') {
-      const renamed = lastSpaces ? renamedSpaces(lastSpaces, info.sessions) : [];
-      if (renamed.length) settings.renameSpacePalettes(info.id, renamed);
-      lastSpaces = info.sessions;
-    }
+    const renamed = spaceRenames.see(info);
+    if (renamed.length) settings.renameSpacePalettes(info.id, renamed);
     const check = checkNow();
     broadcastHost(info, check);
     if (sent.accountsChanged(check)) broadcastAccounts(check);
@@ -707,11 +703,12 @@ app.get('/ws', { websocket: true }, (ws, req) => {
         case 'unmute':
           settings.unmute();
           break;
-        case 'spacePalette':
+        case 'spacePalette': {
           // The space is named, not numbered: tmux ids start over with the machine, its names come back with continuum.
-          if (typeof msg.host === 'string' && hosts.has(msg.host) && typeof msg.session === 'string' && msg.session !== '' && msg.session.length <= 256 && isPalette(msg.palette))
-            settings.setSpacePalette(msg.host, msg.session, msg.palette);
+          const choice = spacePaletteChoice(msg, (id) => hosts.has(id));
+          if (choice) settings.setSpacePalette(choice.host, choice.session, choice.palette);
           break;
+        }
         case 'agentDecide':
           if (isDecision(msg.decision)) messenger.decide(msg.id, msg.decision);
           break;
@@ -1356,6 +1353,7 @@ app.post('/api/machines/:id/delete', async (req, reply) => {
   machines.remove(id);
   agentTokens.revoke(id);
   settings.forgetHost(id);
+  spaceRenames.forget(id);
   for (const a of automations.info.filter((x) => x.host === id && x.enabled)) automations.upsert({ ...a, enabled: false });
   machinesChanged();
   console.log(`[máquinas] quitada ${id}${force ? ' (solo del panel)' : ''}`);

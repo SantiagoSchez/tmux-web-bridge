@@ -125,14 +125,14 @@ function sanitizeBrowserExtension(value: unknown): HubSettings['browserExtension
 /** The space palettes as kept: machine id → space name → palette 2 to 20; what is no palette, an empty name or palette 1 is dropped, and so is a machine left with none. */
 function sanitizeMascotPalettes(value: unknown): HubSettings['mascotPalettes'] {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return {};
-  const out: HubSettings['mascotPalettes'] = {};
+  const out: [string, Record<string, number>][] = [];
   for (const [host, spaces] of Object.entries(value)) {
     if (!spaces || typeof spaces !== 'object' || Array.isArray(spaces)) continue;
-    const kept: Record<string, number> = {};
-    for (const [name, n] of Object.entries(spaces)) if (name !== '' && isPalette(n) && n !== 1) kept[name] = n;
-    if (Object.keys(kept).length) out[host] = kept;
+    // fromEntries defines own properties: assigning `kept['__proto__']` would set a prototype, not an entry.
+    const kept: Record<string, number> = Object.fromEntries(Object.entries(spaces).flatMap(([name, n]): [string, number][] => (name !== '' && isPalette(n) && n !== 1 ? [[name, n]] : [])));
+    if (Object.keys(kept).length) out.push([host, kept]);
   }
-  return out;
+  return Object.fromEntries(out);
 }
 
 /**
@@ -297,8 +297,10 @@ export class SettingsStore extends EventEmitter {
     const before = Object.hasOwn(this.state.mascotPalettes, hostId) ? this.state.mascotPalettes[hostId]! : {};
     const moved = pairs.filter(({ from, to }) => from !== to);
     const touched = new Set(moved.flatMap(({ from, to }) => [from, to]));
-    const after: Record<string, number> = Object.fromEntries(Object.entries(before).filter(([name]) => !touched.has(name)));
-    for (const { from, to } of moved) if (Object.hasOwn(before, from)) after[to] = before[from]!;
+    // Entries, not assignments: `after['__proto__'] = n` would set a prototype, not an entry.
+    const entries = Object.entries(before).filter(([name]) => !touched.has(name));
+    for (const { from, to } of moved) if (Object.hasOwn(before, from)) entries.push([to, before[from]!]);
+    const after: Record<string, number> = Object.fromEntries(entries);
     const same = Object.keys(after).length === Object.keys(before).length && Object.entries(after).every(([name, palette]) => before[name] === palette);
     if (same) return;
     const { [hostId]: _old, ...others } = this.state.mascotPalettes;

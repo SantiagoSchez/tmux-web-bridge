@@ -555,6 +555,45 @@ test('loading keeps only the space palettes that are valid', () =>
     assert.deepEqual(new SettingsStore(dir).value.mascotPalettes, { 'dev-box': { web: 7 } });
   }));
 
+test('a space named __proto__ keeps its palette when the settings are loaded', () =>
+  withDir((dir) => {
+    writeFileSync(join(dir, 'settings.json'), '{"mascotPalettes":{"dev-box":{"__proto__":7,"web":3}}}');
+    const palettes = new SettingsStore(dir).value.mascotPalettes['dev-box']!;
+    assert.equal(Object.hasOwn(palettes, '__proto__'), true);
+    assert.equal(palettes['__proto__'], 7);
+    assert.equal(palettes.web, 3);
+  }));
+
+test('a space named __proto__ keeps its palette when it is chosen and when the settings are reloaded', () =>
+  withDir((dir) => {
+    const store = new SettingsStore(dir);
+    store.setSpacePalette('dev-box', '__proto__', 9);
+    store.setSpacePalette('dev-box', 'web', 4);
+    for (const s of [store, new SettingsStore(dir)]) {
+      const palettes = s.value.mascotPalettes['dev-box']!;
+      assert.equal(Object.hasOwn(palettes, '__proto__'), true);
+      assert.equal(palettes['__proto__'], 9);
+      assert.equal(palettes.web, 4);
+    }
+    store.setSpacePalette('dev-box', '__proto__', 1);
+    assert.deepEqual(Object.keys(store.value.mascotPalettes['dev-box']!), ['web']);
+  }));
+
+test('a space renamed to __proto__ takes its palette there, and one renamed from it brings it back', () =>
+  withDir((dir) => {
+    const store = new SettingsStore(dir);
+    store.setSpacePalette('dev-box', 'web', 7);
+    store.renameSpacePalettes('dev-box', [{ from: 'web', to: '__proto__' }]);
+    let palettes = store.value.mascotPalettes['dev-box']!;
+    assert.deepEqual(Object.keys(palettes), ['__proto__']);
+    assert.equal(palettes['__proto__'], 7);
+    assert.equal(new SettingsStore(dir).value.mascotPalettes['dev-box']!['__proto__'], 7);
+    store.renameSpacePalettes('dev-box', [{ from: '__proto__', to: 'blog' }]);
+    palettes = store.value.mascotPalettes['dev-box']!;
+    assert.deepEqual(Object.keys(palettes), ['blog']);
+    assert.equal(palettes.blog, 7);
+  }));
+
 /** A store with palettes already chosen for one machine, and a counter of its `change` events. */
 function storeWithPalettes(dir: string, palettes: Record<string, number>) {
   const store = new SettingsStore(dir);

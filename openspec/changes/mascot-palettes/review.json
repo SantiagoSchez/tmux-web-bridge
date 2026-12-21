@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "pr": null,
+  "pr": 220,
   "budget": {
     "maxRounds": 3,
     "extensions": [],
@@ -22,6 +22,22 @@
         "question": 0,
         "nitpick": 0
       }
+    },
+    {
+      "n": 2,
+      "budgetRound": 1,
+      "mode": "full",
+      "sha": "e564add4aa5b82d8728010756be19be93ced725d",
+      "counted": true,
+      "source": "review-pr",
+      "at": "2026-12-21T12:30:39.748Z",
+      "counts": {
+        "critical": 0,
+        "required": 0,
+        "suggestion": 1,
+        "question": 0,
+        "nitpick": 1
+      }
     }
   ],
   "findings": [
@@ -38,15 +54,15 @@
       "origin": "introduced",
       "round": 1,
       "sha": "a7214955186c2ef27f6e55ff1e6aab99a63377dd",
-      "state": "open",
-      "fixedIn": null,
+      "state": "fixed",
+      "fixedIn": 2,
       "reopened": 0,
       "reason": null,
       "route": null,
       "followUp": null
     },
     {
-      "line": 377,
+      "line": 380,
       "category": "tests",
       "reasoning": "The server standards say feature logic lives in the modules, not in index.ts. Moving the last-snapshot tracking (and the atomic application of the renames) and the message check into mascot-palette-renames.ts or SettingsStore would let a node:test cover the disconnected case, the invalid inputs and the chained-rename fix above.",
       "triage": {
@@ -60,15 +76,35 @@
       "severity": "SUGGESTION",
       "path": "server/src/index.ts",
       "symbol": "attachHost",
-      "title": "The rename tracking across snapshots and the spacePalette validation live in index.ts, which has no tests: the scenarios 'Renamed while the machine was disconnected' and 'An invalid choice' are proven only by a manual smoke test",
+      "title": "The rename tracking and the spacePalette validation in index.ts have no automated test",
       "origin": "introduced",
       "round": 1,
       "sha": "a7214955186c2ef27f6e55ff1e6aab99a63377dd",
       "state": "open",
       "fixedIn": null,
       "reopened": 0,
+      "reason": "El dueño pide arreglarlo en esta PR: sacar el seguimiento de renombrados y la validación de spacePalette de index.ts a un módulo con tests",
+      "route": "fix",
+      "followUp": null
+    },
+    {
+      "line": 132,
+      "category": "data",
+      "reasoning": null,
+      "triage": null,
+      "id": "R2-01",
+      "severity": "NITPICK",
+      "path": "server/src/settings.ts",
+      "symbol": "sanitizeMascotPalettes",
+      "title": "A space named __proto__ loses its palette on reload (and on a rename to it)",
+      "origin": "introduced",
+      "round": 2,
+      "sha": "e564add4aa5b82d8728010756be19be93ced725d",
+      "state": "open",
+      "fixedIn": null,
+      "reopened": 0,
       "reason": null,
-      "route": "follow-up",
+      "route": null,
       "followUp": null
     }
   ],
