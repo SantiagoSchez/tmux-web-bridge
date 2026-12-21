@@ -82,16 +82,16 @@
 ## 10. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
 
-- [ ] 10.1 Run `pnpm --filter server test` and `pnpm --filter server typecheck`, and verify they pass
-- [ ] 10.2 Run `pnpm --filter web typecheck` and `pnpm boundaries`, and verify they pass
-- [ ] 10.3 Run `ka pr-check --before-review` and fix every failure it reports
+- [x] 10.1 Run `pnpm --filter server test` and `pnpm --filter server typecheck`, and verify they pass
+- [x] 10.2 Run `pnpm --filter web typecheck` and `pnpm boundaries`, and verify they pass
+- [x] 10.3 Run `ka pr-check --before-review` and fix every failure it reports
 
 ## 11. Update the documentation and the changelog
 <!-- ka-step: 5 -->
 
-- [ ] 11.1 Run `/ka:update-docs` for the new route, the new operation and the `worktrees` of the closing ones, `worktree-removals.json` and the hook search by event (server standards), the actions' list as the place for a new panel action and `activity-groups.ts` and `search.ts` among the pure modules (web standards), and the API table and the shortcuts' line of `README.md`; list the sections it changed
-- [ ] 11.2 Add the changelog entry with `/ka:changelog` (an API contract and flows visible to the end user)
-- [ ] 11.3 Commit the group with `/ka:commit` once `pnpm --filter server test` passes
+- [x] 11.1 Run `/ka:update-docs` for the new route, the new operation and the `worktrees` of the closing ones, `worktree-removals.json` and the hook search by event (server standards), the actions' list as the place for a new panel action and `activity-groups.ts` and `search.ts` among the pure modules (web standards), and the API table and the shortcuts' line of `README.md`; list the sections it changed
+- [x] 11.2 Add the changelog entry with `/ka:changelog` (an API contract and flows visible to the end user)
+- [x] 11.3 Commit the group with `/ka:commit` once `pnpm --filter server test` passes
 
 ## 12. Review loop
 <!-- ka-step: 6 -->

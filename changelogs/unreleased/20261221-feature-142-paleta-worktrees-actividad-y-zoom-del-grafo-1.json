@@ -1,0 +1,7 @@
+{
+  "type": "added",
+  "scope": "web",
+  "description": "Añadidas al buscador de ⌘K (Ctrl+Shift+K en Windows y Linux) las pestañas «Acciones», «Ficheros» y «Ramas», además de «Ventanas»: ejecuta cualquier acción del panel o una automatización, abre un fichero del proyecto de la ventana abierta por su nombre y compara los cambios con la rama que elijas",
+  "issue": "142",
+  "breaking": false
+}
