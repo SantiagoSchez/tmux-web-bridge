@@ -324,6 +324,15 @@ export class HostMonitor extends EventEmitter {
   /** Whether the kit asks Claude to title its window (the hub's setting), carried as @twb_window_titles_off like the limits. */
   windowTitles = true;
 
+  /** Whether the hub reads the OpenSpec changes of the panes' repositories (the hub's setting); handed to the git scanner. */
+  get openspec(): boolean {
+    return this.git.changesOn;
+  }
+
+  set openspec(on: boolean) {
+    this.git.changesOn = on;
+  }
+
   constructor(
     readonly hostConfig: HostConfig,
     private readonly config: Config,

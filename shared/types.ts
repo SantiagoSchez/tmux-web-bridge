@@ -500,6 +500,13 @@ export interface HubSettings {
    * @twb_window_titles_off=1 in every machine's tmux.
    */
   windowTitles: boolean;
+  /**
+   * Everything of OpenSpec in the panel: the active changes of each pane's repository (the lines
+   * of the list, the header buttons, the window details and the proposals of the window menu),
+   * «Cambios de OpenSpec» and the «Cambios» tab. Off: the hub reads no `openspec/` folder on any
+   * machine and `GET /api/openspec/changes` answers 409.
+   */
+  openspec: boolean;
   /** Which values of the machines' load show under their names (see machine-stats); with none, the hub reads no machine's load. */
   machineStatsShow: MachineStatsShow;
   /** Seconds between two readings of a machine's load, one of MACHINE_STATS_INTERVALS. */

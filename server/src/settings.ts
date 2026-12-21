@@ -26,6 +26,7 @@ export const DEFAULT_GLOSSARY = [
 const DEFAULTS: HubSettings = {
   limitsInStatusLine: true,
   windowTitles: true,
+  openspec: true,
   machineStatsShow: ALL_STATS_SHOWN,
   machineStatsInterval: 5,
   soloSpaces: true,
@@ -145,6 +146,7 @@ export class SettingsStore extends EventEmitter {
       this.state = {
         ...DEFAULTS,
         ...saved,
+        openspec: typeof saved.openspec === 'boolean' ? saved.openspec : DEFAULTS.openspec,
         keybar: sanitizeKeybar(saved.keybar) ?? DEFAULTS.keybar,
         keybarScale: sanitizeKeybarScale(saved.keybarScale) ?? DEFAULTS.keybarScale,
         folders: mergeFolders({}, saved.folders),
@@ -188,6 +190,7 @@ export class SettingsStore extends EventEmitter {
     const next = { ...this.state };
     if (typeof patch.limitsInStatusLine === 'boolean') next.limitsInStatusLine = patch.limitsInStatusLine;
     if (typeof patch.windowTitles === 'boolean') next.windowTitles = patch.windowTitles;
+    if (typeof patch.openspec === 'boolean') next.openspec = patch.openspec;
     if (patch.machineStatsShow !== undefined) next.machineStatsShow = sanitizeStatsShow(patch.machineStatsShow, next.machineStatsShow);
     if (isStatsInterval(patch.machineStatsInterval)) next.machineStatsInterval = patch.machineStatsInterval;
     if (typeof patch.soloSpaces === 'boolean') next.soloSpaces = patch.soloSpaces;

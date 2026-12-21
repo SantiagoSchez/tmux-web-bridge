@@ -9,10 +9,12 @@ const MAX_PATHS = 100;
 /**
  * One shell script for every folder: $HOME, then each one's top folder, git dir and branch
  * (or N: not in a repo); then, once per top folder, its active OpenSpec changes when it runs
- * the ka harness (change-progress.ts).
+ * the ka harness (change-progress.ts). With `changes: false` the script leaves that part out and
+ * reads nothing under `openspec/`.
  */
-export function gitScript(paths: string[]): string {
+export function gitScript(paths: string[], { changes = true }: { changes?: boolean } = {}): string {
   const each = paths.map(quote).join(' ');
+  const tail = changes ? `printf '%s' "$tops" | sort -u | while IFS= read -r top; do ${CHANGES_SCRIPT}done; ` : '';
   return (
     `printf 'H\\t%s\\n' "$HOME"; tops=; for p in ${each}; do ` +
     `top=$(git -C "$p" rev-parse --show-toplevel 2>/dev/null) || { printf 'N\\t%s\\n' "$p"; continue; }; ` +
@@ -20,7 +22,7 @@ export function gitScript(paths: string[]): string {
     `b=$(git -C "$p" symbolic-ref --short -q HEAD 2>/dev/null); ` +
     `printf 'G\\t%s\\t%s\\t%s\\t%s\\n' "$p" "$top" "$gd" "$b"; ` +
     `tops="$tops$top\n"; done; ` +
-    `printf '%s' "$tops" | sort -u | while IFS= read -r top; do ${CHANGES_SCRIPT}done; true`
+    `${tail}true`
   );
 }
 
@@ -69,12 +71,33 @@ export class GitScanner {
   private states = new Map<string, PaneInfo['state']>();
   /** A pane changed state and no reading has started since. */
   private due = false;
+  private showChanges = true;
 
   constructor(
     private readonly exec: Pick<TmuxExec, 'shell'>,
     /** Something read is new: the tree has to go out again. */
     private readonly onChange: () => void,
   ) {}
+
+  /** Whether the OpenSpec changes are read (the hub's OpenSpec setting). */
+  get changesOn(): boolean {
+    return this.showChanges;
+  }
+
+  /**
+   * Off: the changes held are dropped and the tree goes out without them at once, and no reading
+   * asks the machine for them (nor keeps those of one already running). On: the next apply reads.
+   */
+  set changesOn(on: boolean) {
+    if (on === this.showChanges) return;
+    this.showChanges = on;
+    if (on) {
+      this.due = true;
+      return;
+    }
+    this.changes = new Map();
+    this.onChange();
+  }
 
   /** Puts what is known into the panes, and reads the folders again when it is time. */
   apply(sessions: SessionInfo[]): void {
@@ -106,7 +129,10 @@ export class GitScanner {
     this.scanning = true;
     this.due = false;
     try {
-      const { home, git, changes } = parseGit(await this.exec.shell(gitScript(paths)));
+      const read = parseGit(await this.exec.shell(gitScript(paths, { changes: this.showChanges })));
+      const { home, git } = read;
+      // Read at the end: the setting may have gone off while the machine was answering.
+      const changes = this.showChanges ? read.changes : new Map<string, ChangeProgress[]>();
       const before = JSON.stringify([this.home, [...this.known], [...this.changes]]);
       this.home = home;
       this.known = git;
