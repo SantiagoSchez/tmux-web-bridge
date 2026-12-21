@@ -130,10 +130,10 @@
 ## 14. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
 
-- [ ] 14.1 Run `pnpm --filter server test` and `pnpm --filter server typecheck`, and verify they pass
-- [ ] 14.2 Run `pnpm --filter web typecheck` and `pnpm boundaries`, and verify they pass
-- [ ] 14.3 Run the tests of the host kit (`scripts/test-kit-update.sh && scripts/test-window-title.sh && scripts/test-spaces.sh && scripts/test-statusline.sh && scripts/test-native-host.sh && scripts/test-agent.sh`), and verify they pass
-- [ ] 14.4 Run `ka pr-check --before-review` and fix every failure it reports
+- [x] 14.1 Run `pnpm --filter server test` and `pnpm --filter server typecheck`, and verify they pass
+- [x] 14.2 Run `pnpm --filter web typecheck` and `pnpm boundaries`, and verify they pass
+- [x] 14.3 Run the tests of the host kit (`scripts/test-kit-update.sh && scripts/test-window-title.sh && scripts/test-spaces.sh && scripts/test-statusline.sh && scripts/test-native-host.sh && scripts/test-agent.sh`), and verify they pass
+- [x] 14.4 Run `ka pr-check --before-review` and fix every failure it reports
 
 ## 15. Update the documentation and the changelog
 <!-- ka-step: 5 -->
@@ -141,9 +141,9 @@
 - [x] 15.1 Run `/ka:update-docs` for the new route, the new operation and the `worktrees` of the closing ones, `worktree-removals.json` and the hook search by event (server standards), the actions' list as the place for a new panel action and `activity-groups.ts` and `search.ts` among the pure modules (web standards), and the lines of `README.md` on the shortcuts, «Actividad» and closing a window; list the sections it changed
 - [x] 15.2 Add the changelog entry with `/ka:changelog` (an API contract and flows visible to the end user)
 - [x] 15.3 Commit the group with `/ka:commit` once `pnpm --filter server test` passes
-- [ ] 15.4 Run `/ka:update-docs` for the delivery of the agents' messages (server standards: the messenger, `readBox` and `inputBoxFree`; the paragraph «Mensajes entre agentes» of `README.md`), and list the sections it changed
-- [ ] 15.5 Add its changelog entry with `/ka:changelog`
-- [ ] 15.6 Commit the group with `/ka:commit` once `pnpm --filter server test` passes
+- [x] 15.4 Run `/ka:update-docs` for the delivery of the agents' messages (server standards: the messenger, `readBox` and `inputBoxFree`; the paragraph «Mensajes entre agentes» of `README.md`), and list the sections it changed
+- [x] 15.5 Add its changelog entry with `/ka:changelog`
+- [x] 15.6 Commit the group with `/ka:commit` once `pnpm --filter server test` passes
 
 ## 16. Review loop
 <!-- ka-step: 6 -->
