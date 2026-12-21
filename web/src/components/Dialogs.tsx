@@ -1,11 +1,12 @@
 import type { ComponentChildren } from 'preact';
-import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { useEffect, useId, useMemo, useRef, useState } from 'preact/hooks';
 import { AGENTS, type AgentId } from '../../../shared/agents';
 import { folderNameProblem, homePath, sameFolder } from '../../../shared/folders';
 import type { LaunchPlace } from '../../../shared/launch-agents';
 import { MASCOT_PALETTES, paletteName } from '../../../shared/mascot-palettes';
-import type { ActionOp, AddedFolderTarget, ExtLaunchResult, ProjectList, WorktreeList } from '../../../shared/types';
+import type { ActionOp, AddedFolderTarget, ExtLaunchResult, ProjectList, WindowWorktree, WorktreeList, WorktreeRemoval } from '../../../shared/types';
 import { worktreeNameProblem } from '../../../shared/worktree';
+import { blockedReason, worktreeRemoval, worktreeWarnings } from '../../../shared/worktree-removal';
 import { agentProposal, choosesAgent, rememberAction, rememberLaunch } from '../launchAgent';
 import { newSession, newWindow, openNewWindow, openSessionWhenReady, openWindowWhenReady } from '../menus';
 import { isDesktop, prefs, setPref } from '../prefs';
@@ -50,7 +51,8 @@ export function Dialogs() {
       </Sheet>
     );
   }
-  if (d.kind === 'confirm') return <ConfirmDialog d={d} close={close} />;
+  // Keyed by the window it closes: what was ticked for one never reaches another's dialog.
+  if (d.kind === 'confirm') return <ConfirmDialog key={d.worktreesOf && `${d.worktreesOf.host} ${d.worktreesOf.window}`} d={d} close={close} />;
   if (d.kind === 'project') return <ProjectDialog d={d} close={close} />;
   if (d.kind === 'claudeLogin') return <ClaudeLoginDialog d={d} close={close} />;
   if (d.kind === 'geminiLogin') return <GeminiLoginDialog d={d} close={close} />;
@@ -222,7 +224,70 @@ function LaunchChoices({ agent, onAgent }: { agent?: AgentId; onAgent: (a: Agent
   );
 }
 
+/**
+ * The worktrees of a window about to close, each with a checkbox to delete it and what that would
+ * lose, or why it cannot be. The box is in the dialog from the start, empty, so a screen reader
+ * announces what arrives; a machine that cannot read them leaves it so, and the window closes as
+ * any other.
+ */
+function ClosingWorktrees({ of, ticked, onTick }: { of: { host: string; window: string }; ticked: ReadonlyMap<string, WorktreeRemoval>; onTick: (w: WindowWorktree, on: boolean) => void }) {
+  const [list, setList] = useState<WindowWorktree[]>([]);
+  const id = useId();
+  useEffect(() => {
+    hub.action<WindowWorktree[]>(of.host, { op: 'windowWorktrees', window: of.window }, { quiet: true }).then(setList, () => {});
+  }, []);
+  return (
+    <div class="wt-removals" aria-live="polite">
+      {list.map((w, i) => {
+        const branch = <span class="wt-branch">{w.branch ? `Rama ${w.branch}` : 'Sin rama'}</span>;
+        if (w.blocked) {
+          return (
+            <div key={w.path} class="wt-removal wt-blocked">
+              <span class="wt-text">
+                <span>
+                  Worktree <strong>{w.name}</strong>
+                </span>
+                {branch}
+                <span>{blockedReason(w.blocked)}</span>
+              </span>
+            </div>
+          );
+        }
+        const warnings = worktreeWarnings(w);
+        return (
+          <div key={w.path} class="wt-removal">
+            <label class="kb-check wt-check">
+              <input type="checkbox" checked={ticked.has(w.path)} aria-describedby={warnings.length ? `${id}-${i}` : undefined} onChange={(e) => onTick(w, e.currentTarget.checked)} />
+              <span class="wt-text">
+                <span>
+                  Borrar también el worktree <strong>{w.name}</strong>
+                </span>
+                {branch}
+              </span>
+            </label>
+            {warnings.length > 0 && (
+              <ul class="wt-warnings" id={`${id}-${i}`}>
+                {warnings.map((text) => (
+                  <li key={text}>{text}</li>
+                ))}
+              </ul>
+            )}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
 function ConfirmDialog({ d, close }: { d: Extract<Dialog, { kind: 'confirm' }>; close: () => void }) {
+  const [ticked, setTicked] = useState<ReadonlyMap<string, WorktreeRemoval>>(new Map());
+  // What the hub may lose is fixed by what the dialog showed when the box was ticked.
+  const tick = (w: WindowWorktree, on: boolean) => {
+    const next = new Map(ticked);
+    if (on) next.set(w.path, worktreeRemoval(w));
+    else next.delete(w.path);
+    setTicked(next);
+  };
   return (
     <Sheet title={d.title} onClose={close}>
       <p class="sheet-text">{d.message}</p>
@@ -249,6 +314,7 @@ function ConfirmDialog({ d, close }: { d: Extract<Dialog, { kind: 'confirm' }>; 
           ))}
         </ul>
       )}
+      {d.worktreesOf && <ClosingWorktrees of={d.worktreesOf} ticked={ticked} onTick={tick} />}
       <div class="sheet-actions">
         {d.permissions && <SkipPermissions />}
         <button class="btn" onClick={close}>
@@ -259,7 +325,7 @@ function ConfirmDialog({ d, close }: { d: Extract<Dialog, { kind: 'confirm' }>; 
           onClick={() => {
             close();
             if (d.resume?.length) copyResume(d.resume.map((r) => r.command), true);
-            d.onSubmit();
+            d.onSubmit(ticked.size ? [...ticked.values()] : undefined);
           }}
         >
           {d.confirm}

@@ -70,6 +70,16 @@ export interface WindowWorktree {
   blocked?: { why: 'locked' | 'hook' } | { why: 'used'; by: string };
 }
 
+/** A worktree the owner ticked in the closing dialog, to delete once its window closes. */
+export interface WorktreeRemoval {
+  /** `WindowWorktree.path`: only one the closing window works in is deleted. */
+  path: string;
+  /** The dialog warned of files with changes or untracked: they are deleted too. */
+  force: boolean;
+  /** The dialog warned of commits no branch holds, which are lost with the worktree. */
+  commits: boolean;
+}
+
 /** An active OpenSpec change of a pane's repository (a folder of openspec/changes/ other than archive/). */
 export interface ChangeProgress {
   name: string;
@@ -1456,7 +1466,8 @@ export type ActionOp =
    */
   | { op: 'openWorktree'; folder: string; sub?: string; path: string; session?: string; skipPermissions?: boolean; agent?: AgentId }
   | { op: 'renameSession'; session: string; name: string }
-  | { op: 'killSession'; session: string }
+  /** `worktrees` only for a space with one window, as in killWindow. */
+  | { op: 'killSession'; session: string; worktrees?: WorktreeRemoval[] }
   /**
    * The machine's spaces in this order (every space's session id, first to last): their
    * @space_num becomes 1…n. Refused when the ids are not exactly the machine's spaces.
@@ -1479,7 +1490,10 @@ export type ActionOp =
    */
   | { op: 'tempSpace'; session?: string; skipPermissions?: boolean; agent?: AgentId }
   | { op: 'renameWindow'; window: string; name: string }
-  | { op: 'killWindow'; window: string }
+  /** Worktrees of the window's panes, for its closing dialog: WindowWorktree[]. */
+  | { op: 'windowWorktrees'; window: string }
+  /** `worktrees`: deleted by the hub once the window is closed; the answer does not wait for it. */
+  | { op: 'killWindow'; window: string; worktrees?: WorktreeRemoval[] }
   | { op: 'splitPane'; pane: string; direction: 'h' | 'v' }
   | { op: 'killPane'; pane: string }
   | { op: 'selectPane'; pane: string }
@@ -1785,13 +1799,15 @@ export interface FileList {
  * finished (and how long it worked), a task was launched (from where), an automation
  * was skipped or failed, a scheduled message failed, the hub switched a machine's
  * Claude account on its own (or could not), or warned that a machine's Gemini account
- * is near its limits.
+ * is near its limits, or the worktree of a closed window was deleted or could not be.
  */
 export interface ActivityEvent {
   id: number;
   /** Epoch milliseconds. */
   at: number;
-  kind: 'question' | 'attention' | 'done' | 'launch' | 'skipped' | 'error' | 'account' | 'message';
+  kind: 'question' | 'attention' | 'done' | 'launch' | 'skipped' | 'error' | 'account' | 'message' | 'worktree';
+  /** worktree: the deletion of a closed window's worktree (window and pane are gone, so only the names come). */
+  worktree?: ActivityWorktree;
   /** message: an agent's message that reached its end (host, window and pane are its receiver's). */
   message?: ActivityMessage;
   /** account: what the automatic account switch did on the machine, or the Gemini account's warning. */
@@ -1807,8 +1823,19 @@ export interface ActivityEvent {
   worked?: number;
   /** launch: where the task came from. */
   source?: 'trello' | 'extension' | 'automation' | 'scheduled' | 'panel' | 'board';
-  /** launch: the worktree (or, from an automation or a scheduled message, its name); skipped and error: why (windowName is the automation's or the scheduled message's name). */
+  /** launch: the worktree (or, from an automation or a scheduled message, its name); skipped and error: why (windowName is the automation's or the scheduled message's name); worktree: why it was not deleted. */
   text?: string;
+}
+
+/** A worktree the hub was asked to delete when its window closed. */
+export interface ActivityWorktree {
+  path: string;
+  name: string;
+  /** Missing on a detached commit. */
+  branch?: string;
+  removed: boolean;
+  /** git deleted the worktree and left its branch, which has commits origin does not. Missing when a hook deleted it. */
+  branchKept?: boolean;
 }
 
 /**

@@ -3,7 +3,7 @@ import type { ComponentChildren } from 'preact';
 import { spacePalette } from '../../shared/mascot-palettes';
 import { PRIO } from '../../shared/window-details';
 import type { SettingsSectionId } from '../../shared/settings-sections';
-import type { AccountsInfo, ActivityEvent, AgentMessage, AgentRule, BoardTask, ConnectionInfo, DictationInfo, GeminiAccountsInfo, GitHubRepo, HostInfo, HubSettings, MachinesInfo, MachineStats, PaneInfo, PaneState, ScheduledMessage, Scratchpads, SessionInfo, TaskOrigin, TrelloBoard, UsageSample, WindowInfo } from '../../shared/types';
+import type { AccountsInfo, ActivityEvent, AgentMessage, AgentRule, BoardTask, ConnectionInfo, DictationInfo, GeminiAccountsInfo, GitHubRepo, HostInfo, HubSettings, MachinesInfo, MachineStats, PaneInfo, PaneState, ScheduledMessage, Scratchpads, SessionInfo, TaskOrigin, TrelloBoard, UsageSample, WindowInfo, WorktreeRemoval } from '../../shared/types';
 
 export type WsStatus = 'connecting' | 'open' | 'closed';
 
@@ -118,8 +118,10 @@ export type Dialog =
   /**
    * permissions: shows the «Saltarse los permisos» box (prefs.skipPermissions) for the Claude it starts.
    * points: a list shown under the message (what removing an account does to each machine).
+   * worktreesOf: a window about to close, whose worktrees the dialog offers to delete; onSubmit
+   * gets the ticked ones, if any.
    */
-  | { kind: 'confirm'; title: string; message: string; points?: string[]; confirm: string; cancel?: string; danger?: boolean; resume?: ClaudeResume[]; permissions?: boolean; onSubmit: () => void }
+  | { kind: 'confirm'; title: string; message: string; points?: string[]; confirm: string; cancel?: string; danger?: boolean; resume?: ClaudeResume[]; permissions?: boolean; worktreesOf?: { host: string; window: string }; onSubmit: (worktrees?: WorktreeRemoval[]) => void }
   /** top: shown above the items, and the menu stays open while it is used (the font size). */
   | { kind: 'menu'; title: string; subtitle?: string; top?: ComponentChildren; items: MenuItem[] }
   /** «Nuevo espacio» from a folder, or, with `session`, «Nueva ventana» of that space in a folder. */

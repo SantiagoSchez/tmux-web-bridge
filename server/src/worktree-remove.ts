@@ -1,11 +1,17 @@
 // The linked git worktrees a window works in, read on its machine when the panel asks to close
 // it, and their deletion afterwards (see the change palette-worktrees-activity-graph-zoom,
-// D7 and D10). Both are one shell script that prints tagged lines.
+// D7, D9, D10 and D11). Reading and deleting are each one shell script that prints tagged lines.
 
-import { randomUUID } from 'node:crypto';
-import { posix } from 'node:path';
-import type { WindowWorktree } from '../../shared/types.js';
+import { createHash, randomUUID } from 'node:crypto';
+import { EventEmitter } from 'node:events';
+import { existsSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
+import { join, posix } from 'node:path';
+import { ACTIVITY_HREF } from '../../shared/panel-links.js';
+import type { ActionOp, ActivityWorktree, SessionInfo, WindowInfo, WindowWorktree, WorktreeRemoval } from '../../shared/types.js';
+import type { ActivityLog } from './activity.js';
 import { shPath, shQuote, tmuxFunction, type TmuxExec } from './exec.js';
+import type { HostMonitor } from './host.js';
+import type { PushService } from './push.js';
 import { type CommandHook, helpers, hookScript, ONELINE, readHooks } from './worktree-base.js';
 
 /** The machine as these scripts need it: its TmuxExec. */
@@ -29,8 +35,16 @@ const CLAUDE_LOCK = /^claude session .* \(pid \d+ start [^)]*\)$/;
  * have, whether it is locked and why; then the K and P lines of the WorktreeRemove hooks of that
  * repository (`hookScript`). A folder outside git, or in a main folder, prints nothing. It fails
  * when git cannot give a worktree's state: nothing to lose is not to be shown for it.
+ *
+ * With a worktree found, an R line per folder of `others` that can be entered: its position and
+ * its real path, since git gives real paths and a pane may have got there through a symlink.
  */
-export function readWorktreesScript(folders: string[], tmux: string): string {
+export function readWorktreesScript(folders: string[], tmux: string, others: string[] = []): string {
+  // In the same reading: a builtin per folder, with no other command on the machine.
+  const resolve = others.length
+    ? `if [ -n "$wts" ]; then i=0; for p in ${others.map(shPath).join(' ')}; do ` +
+      `r=$(cd "$p" 2>/dev/null && pwd -P) && printf 'R\\t%s\\t%s\\n' "$i" "$(printf %s "$r" | oneline)"; i=$((i + 1)); done; fi; `
+    : '';
   return (
     CLEAN_GIT +
     ONELINE +
@@ -54,7 +68,9 @@ export function readWorktreesScript(folders: string[], tmux: string): string {
     `printf 'W\\t%s\\t%s\\t%s\\t%s\\t%s\\t%s\\t%s\\t%s\\n' "$wt" "$main" "$br" "$((all - untracked))" "$untracked" "$ahead" "$lk" "$why"; ` +
     `top=$main; ` +
     hookScript('WorktreeRemove', true) +
-    `done; true`
+    `done; ` +
+    resolve +
+    `true`
   );
 }
 
@@ -67,11 +83,22 @@ export interface LinkedWorktree {
   hooks: CommandHook[];
 }
 
-/** What readWorktreesScript printed. */
-export function parseWorktrees(out: string): LinkedWorktree[] {
+/** A folder a pane of another window of the machine is in, and that window as «space › window». */
+export interface OtherFolder {
+  folder: string;
+  window: string;
+}
+
+/** Whether `folder` is `worktree` or is inside it: `login-2` is not inside `login`. */
+const inside = (folder: string | undefined, worktree: string) => folder === worktree || !!folder?.startsWith(`${worktree}/`);
+
+/** What readWorktreesScript printed, with the `others` whose real paths it was given. */
+export function parseWorktrees(out: string, others: OtherFolder[] = []): LinkedWorktree[] {
   const blocks: { cols: string[]; hooks: string[] }[] = [];
+  const real = new Map<number, string>();
   for (const line of out.split('\n')) {
     if (line.startsWith('W\t')) blocks.push({ cols: line.split('\t').slice(1), hooks: [] });
+    else if (line.startsWith('R\t')) real.set(Number(line.split('\t')[1]), line.split('\t')[2]!);
     else blocks.at(-1)?.hooks.push(line);
   }
   return blocks.map((b) => {
@@ -86,17 +113,52 @@ export function parseWorktrees(out: string): LinkedWorktree[] {
       ahead: Number(ahead),
       hook: hooks.length > 0,
     };
-    if (locked === '1' && !CLAUDE_LOCK.test(why.join(' ').trim())) worktree.blocked = { why: 'locked' };
+    const user = others.find((other, i) => inside(other.folder, path) || inside(real.get(i), path));
+    if (user) worktree.blocked = { why: 'used', by: user.window };
+    else if (locked === '1' && !CLAUDE_LOCK.test(why.join(' ').trim())) worktree.blocked = { why: 'locked' };
     // A hook the hub cannot run, or cannot read, may be what saves the work: git does not stand in for it.
     else if (!hooks.length && (declared || unreadable)) worktree.blocked = { why: 'hook' };
     return { worktree, main, hooks };
   });
 }
 
-/** The linked worktrees the folders of a window's panes work in. */
-export async function readWorktrees(exec: Machine, folders: string[]): Promise<LinkedWorktree[]> {
+/**
+ * The linked worktrees the folders of a window's panes work in; one that a folder of `others` is
+ * in, or is inside of, is blocked as used.
+ */
+export async function readWorktrees(exec: Machine, folders: string[], others: OtherFolder[] = []): Promise<LinkedWorktree[]> {
   if (!folders.length) return [];
-  return parseWorktrees(await exec.shell(readWorktreesScript(folders, exec.tmuxCommand), READ_MS));
+  const script = readWorktreesScript(folders, exec.tmuxCommand, others.map((o) => o.folder));
+  return parseWorktrees(await exec.shell(script, READ_MS), others);
+}
+
+/** Where the panes of a window are, as folders another close must not delete. */
+const foldersOf = (space: SessionInfo, window: WindowInfo): OtherFolder[] =>
+  window.panes.filter((p) => p.path).map((p) => ({ folder: p.path, window: `${space.name} › ${window.name}` }));
+
+/** A window of the snapshot and, apart, where the panes of the machine's other windows are. */
+function splitWindows(sessions: SessionInfo[], id: string): { window?: WindowInfo; others: OtherFolder[] } {
+  let found: WindowInfo | undefined;
+  const others: OtherFolder[] = [];
+  for (const session of sessions) {
+    for (const window of session.windows) {
+      // A window linked into several spaces is one window.
+      if (window.id === id) found = window;
+      else others.push(...foldersOf(session, window));
+    }
+  }
+  return { window: found, others };
+}
+
+/** The linked worktrees of an open window, with those another window uses blocked. */
+function readWindow(host: Pick<HostMonitor, 'exec' | 'snapshot'>, id: string): Promise<LinkedWorktree[]> {
+  const { window, others } = splitWindows(host.snapshot.sessions, id);
+  return readWorktrees(host.exec, window?.panes.map((p) => p.path).filter(Boolean) ?? [], others);
+}
+
+/** What the panel offers to delete along with a window (`windowWorktrees`). */
+export async function windowWorktrees(host: Pick<HostMonitor, 'exec' | 'snapshot'>, window: string): Promise<WindowWorktree[]> {
+  return (await readWindow(host, window)).map((w) => w.worktree);
 }
 
 /** Seconds the lock of a Claude Code session is waited on: its process is closing with the window. */
@@ -119,6 +181,8 @@ export interface RemovalTarget {
   main: string;
   /** The dialog warned of changes: delete them too. */
   force: boolean;
+  /** The dialog warned that commits no branch holds would be lost: lose them. */
+  commits: boolean;
   /** The machine's WorktreeRemove hooks; none: git deletes it. */
   hooks: CommandHook[];
   /** The agent session of the window's pane, which the hooks get as `session_id`. */
@@ -177,8 +241,22 @@ const GIT_REMOVE =
   `printf 'O\\t%s\\n' "$kept"`;
 
 /**
- * The deletion (D10), in order: the changes, without `force`; the lock, waiting for the Claude Code
- * session that holds it to end, then the changes again, since it may have written while closing;
+ * `loose`: ends the script when `$w` has no branch and its HEAD holds commits no branch and no ref
+ * of origin does, unless `$commits` says they may be lost. With the folder gone, git still knows
+ * that HEAD, and forgetting the worktree would forget them.
+ */
+const LOOSE =
+  `loose() { [ -z "$commits" ] || return 0; ` +
+  `if [ -e "$w" ]; then git -C "$w" symbolic-ref -q HEAD >/dev/null && return 0; h=$(git -C "$w" rev-parse -q --verify HEAD) || fail git ''; ` +
+  `else h=$(git worktree list --porcelain | W="worktree $w" awk '$0 == ENVIRON["W"] { on = 1; next } /^$/ { on = 0 } on && /^HEAD / { h = $2 } on && $0 == "detached" { d = 1 } END { if (d) print h }'); ` +
+  `[ -n "$h" ] || return 0; fi; ` +
+  `n=$(git rev-list --count "$h" --not --remotes=origin --branches 2>"$tmp") || fail git "$(oneline < "$tmp")"; ` +
+  `[ "$n" = 0 ] || { printf 'E\\tcommits\\t%s\\n' "$n"; exit 0; }; }; `;
+
+/**
+ * The deletion (D10), in order: the changes, without `force`, and the commits no branch holds,
+ * without `commits`; the lock, waiting for the Claude Code session that holds it to end, then both
+ * again, since it may have written while closing;
  * then the machine's hooks or, without any, `git worktree remove` and, when origin has every commit
  * of the branch, `git branch -D`. It prints one line: O and whether git's deletion kept the branch
  * (1, 0, or empty), E and why, or H for hooks that left the folder: the exit code or `timeout` of the
@@ -190,7 +268,7 @@ export function removeWorktreeScript(target: RemovalTarget, tmux: string, lockWa
   return (
     CLEAN_GIT +
     ONELINE +
-    `w=${shQuote(target.path)}; main=${shQuote(target.main)}; force=${target.force ? 1 : "''"}; ` +
+    `w=${shQuote(target.path)}; main=${shQuote(target.main)}; force=${target.force ? 1 : "''"}; commits=${target.commits ? 1 : "''"}; ` +
     `fail() { printf 'E\\t%s\\t%s\\n' "$1" "$2"; exit 0; }; ` +
     `cd "$main" 2>/dev/null && common=$(git rev-parse --git-common-dir 2>/dev/null) && common=$(cd "$common" && pwd -P) || fail main ''; ` +
     // A hook may fetch: it gets what the hub's fetches get, the SSH agent with keys included.
@@ -212,7 +290,8 @@ export function removeWorktreeScript(target: RemovalTarget, tmux: string, lockWa
     `st=$(git -C "$w" --no-optional-locks status --porcelain --untracked-files=all --ignore-submodules=none 2>"$tmp") || fail git "$(oneline < "$tmp")"; ` +
     `[ -z "$st" ] && return 0; all=$(printf %s "$st" | grep -c .); untracked=$(printf %s "$st" | grep -c '^??'); ` +
     `printf 'E\\tchanges\\t%s\\t%s\\n' "$((all - untracked))" "$untracked"; exit 0; }; ` +
-    `clean; ` +
+    LOOSE +
+    `clean; loose; ` +
     `if [ -n "$gd" ] && [ -f "$gd/locked" ]; then ` +
     `why=$(oneline < "$gd/locked"); ` +
     `pid=$(printf %s "$why" | sed -n 's/^claude session .* (pid \\([0-9][0-9]*\\) start [^)]*) *$/\\1/p'); ` +
@@ -223,7 +302,7 @@ export function removeWorktreeScript(target: RemovalTarget, tmux: string, lockWa
     `[ "$(sed 's/.*) //' "/proc/$pid/stat" 2>/dev/null | cut -d' ' -f20)" = "$start" ]; }; ` +
     `n=${Math.ceil(lockWaitSeconds * 10)}; waited=''; ` +
     `while alive; do [ "$n" -gt 0 ] || fail alive ''; n=$((n - 1)); waited=1; sleep 0.1; done; ` +
-    `[ -z "$waited" ] || clean; ` +
+    `[ -z "$waited" ] || { clean; loose; }; ` +
     `git worktree unlock "$w" 2>"$tmp" || fail git "$(oneline < "$tmp")"; ` +
     `fi; ` +
     (hooked ? runHooks(target.hooks) : GIT_REMOVE)
@@ -235,6 +314,12 @@ const hookInput = (target: RemovalTarget) =>
   JSON.stringify({ session_id: target.session ?? randomUUID(), cwd: target.main, hook_event_name: 'WorktreeRemove', worktree_path: target.path });
 
 const cut = (text: string) => [...text.trim()].slice(0, REASON_CHARS).join('');
+
+/** Why a script did not run to its end; past its limit, Node's message is the whole command. */
+function scriptFailure(err: unknown): string {
+  const { code, message } = err as Error & { code?: unknown };
+  return code === 'timeout' ? 'Tiempo agotado' : cut(message);
+}
 
 /** Why the hooks left the folder. */
 function hookReason([code = '', seconds = '', ...error]: string[]): string {
@@ -253,6 +338,8 @@ export function parseRemoval(out: string): RemovalResult {
   switch (tag === 'E' ? kind : '') {
     case 'changes':
       return failed(`Tiene cambios sin guardar (${rest[0]} con cambios, ${rest[1]} sin seguimiento)`);
+    case 'commits':
+      return failed(rest[0] === '1' ? 'Tiene 1 commit que no está en ninguna rama' : `Tiene ${rest[0]} commits que no están en ninguna rama`);
     case 'alive':
       return failed('Lo usa otra sesión de Claude Code');
     case 'locked':
@@ -278,7 +365,216 @@ export async function removeWorktree(exec: Machine, target: RemovalTarget, optio
     const input = target.hooks.length ? Buffer.from(`${hookInput(target)}\n`) : undefined;
     return parseRemoval(await exec.shell(script, timeoutMs, input));
   } catch (err) {
-    const { code, message } = err as Error & { code?: unknown };
-    return { removed: false, reason: code === 'timeout' ? 'Tiempo agotado' : cut(message) };
+    return { removed: false, reason: scriptFailure(err) };
   }
+}
+
+/** What a restart of the hub leaves of a deletion it cut. */
+const CUT_BY_RESTART = 'El hub se reinició mientras borraba el worktree';
+/** The worktrees of one close that are looked at: far above the panes a window holds. */
+const MAX_ASKED = 32;
+const MAX_PATH = 4096;
+
+/** A deletion that ended, or one that was not to be: for «Actividad» and its notification. */
+export interface RemovalDone {
+  host: string;
+  hostName: string;
+  space: string;
+  windowName: string;
+  worktree: ActivityWorktree;
+  /** Why it was not deleted. */
+  reason?: string;
+}
+
+/** A deletion under way, as kept in dataDir/worktree-removals.json in case the hub stops. */
+type Note = Omit<RemovalDone, 'worktree' | 'reason'> & Pick<ActivityWorktree, 'path' | 'name' | 'branch'>;
+
+const isNote = (note: unknown): note is Note =>
+  ['host', 'hostName', 'space', 'windowName', 'path', 'name'].every((key) => typeof (note as Record<string, unknown> | null)?.[key] === 'string');
+
+type Closing = Extract<ActionOp, { op: 'killWindow' | 'killSession' }>;
+type ClosingHost = Pick<HostMonitor, 'id' | 'name' | 'exec' | 'snapshot' | 'refresh'>;
+
+/**
+ * The worktrees a client asks to delete: it is not trusted with anything but naming them, and its
+ * paths are only compared with those read. Anything but a `true` keeps what would be lost, and so
+ * does one of two entries for a path that disagree.
+ */
+function askedRemovals(worktrees: unknown): WorktreeRemoval[] {
+  if (!Array.isArray(worktrees)) return [];
+  const asked = new Map<string, WorktreeRemoval>();
+  for (const entry of worktrees as (Partial<Record<keyof WorktreeRemoval, unknown>> | null)[]) {
+    const path = entry?.path;
+    if (typeof path !== 'string' || !path.startsWith('/') || path.length > MAX_PATH) continue;
+    const before = asked.get(path);
+    if (!before && asked.size === MAX_ASKED) continue;
+    asked.set(path, { path, force: entry!.force === true && (before?.force ?? true), commits: entry!.commits === true && (before?.commits ?? true) });
+  }
+  return [...asked.values()];
+}
+
+/** The window a close takes, its space, and where the panes of the windows that stay are. */
+function closingWindow(sessions: SessionInfo[], op: Closing) {
+  const space = sessions.find((s) => (op.op === 'killSession' ? s.id === op.session : s.windows.some((w) => w.id === op.window)));
+  // A space takes its worktrees with it only when it is one window.
+  const several = op.op === 'killSession' && !!space && space.windows.length > 1;
+  const id = op.op === 'killWindow' ? op.window : several ? undefined : space?.windows[0]?.id;
+  const { window, others } = splitWindows(sessions, id ?? '');
+  // `kill-session` leaves open a window another space shows too.
+  if (op.op === 'killSession' && window) {
+    for (const other of sessions) if (other !== space && other.windows.some((w) => w.id === window.id)) others.push(...foldersOf(other, window));
+  }
+  return { space, window, others, several };
+}
+
+/** Why a worktree that was read is not to be deleted. */
+function whyBlocked(blocked: NonNullable<WindowWorktree['blocked']>): string {
+  if (blocked.why === 'used') return `Lo usa «${blocked.by}»`;
+  if (blocked.why === 'locked') return 'El worktree está bloqueado';
+  return 'El hook WorktreeRemove de la máquina no se puede leer o ejecutar desde aquí';
+}
+
+/**
+ * Closing windows along with their worktrees (D9): the worktrees are read again, the window is
+ * closed, and the deletions run after the close has answered, one after another.
+ *
+ * Events: 'done' (RemovalDone), once for each worktree asked for.
+ */
+export class WorktreeRemovals extends EventEmitter {
+  private readonly file: string;
+  private notes: Note[];
+  private stopped = false;
+
+  constructor(dataDir: string) {
+    super();
+    this.file = join(dataDir, 'worktree-removals.json');
+    this.notes = this.load();
+  }
+
+  /**
+   * Reports, once, the deletions the last run of the hub left under way. None is run again: a hook
+   * run twice may harm what it saved. To be called before any close, with its listeners in place.
+   */
+  start(): void {
+    for (const note of this.notes) this.report(note, { removed: false, reason: CUT_BY_RESTART });
+    this.notes = [];
+    this.save();
+  }
+
+  /** The hub is stopping: what ends from now on is left noted for the next run, and nothing starts. */
+  stop(): void {
+    this.stopped = true;
+  }
+
+  /**
+   * Closes a window, or a space, with `run`, and deletes the worktrees of `op` that are its own to
+   * delete. It answers what `run` does and rejects as it does, with nothing deleted then.
+   */
+  async close(host: ClosingHost, op: Closing, run: () => Promise<unknown>): Promise<unknown> {
+    const asked = askedRemovals(op.worktrees);
+    if (!asked.length) return run();
+    // Which windows use a worktree is read from the snapshot: as it is now.
+    await host.refresh().catch(() => {});
+    const closing = closingWindow(host.snapshot.sessions, op);
+    const panes = closing.window?.panes ?? [];
+    let found: LinkedWorktree[] = [];
+    let unreadable: string | undefined;
+    try {
+      found = await readWorktrees(host.exec, panes.map((p) => p.path).filter(Boolean), closing.others);
+    } catch (err) {
+      // The window closes all the same.
+      unreadable = `No se ha podido leer el worktree: ${scriptFailure(err)}`;
+    }
+    const result = await run();
+
+    const space = closing.space?.name ?? '';
+    const jobs: { note: Note; target: RemovalTarget }[] = [];
+    const refused: { note: Note; reason: string }[] = [];
+    for (const { path, force, commits } of asked) {
+      const read = found.find((w) => w.worktree.path === path);
+      const branch = read?.worktree.branch;
+      const note: Note = { host: host.id, hostName: host.name, space, windowName: closing.window?.name ?? space, path, name: posix.basename(path), ...(branch ? { branch } : {}) };
+      if (closing.several) refused.push({ note, reason: 'El espacio tiene varias ventanas' });
+      else if (unreadable) refused.push({ note, reason: unreadable });
+      else if (!read) refused.push({ note, reason: 'Esa ventana no trabaja en ese worktree' });
+      // Never to removeWorktree: blocked by its hook it comes with none, and git would delete it.
+      else if (read.worktree.blocked) refused.push({ note, reason: whyBlocked(read.worktree.blocked) });
+      else {
+        const session = panes.find((p) => p.agentSession && inside(p.path, path))?.agentSession;
+        jobs.push({ note, target: { path, main: read.main, hooks: read.hooks, force, commits, ...(session ? { session } : {}) } });
+      }
+    }
+    // Noted before the answer: from here a stop of the hub is reported.
+    this.notes.push(...jobs.map((job) => job.note));
+    this.save();
+    for (const { note, reason } of refused) this.report(note, { removed: false, reason });
+    void this.delete(host.exec, jobs);
+    return result;
+  }
+
+  /** One after another, each taking its note off when it ends. */
+  private async delete(exec: Machine, jobs: { note: Note; target: RemovalTarget }[]): Promise<void> {
+    for (const { note, target } of jobs) {
+      if (this.stopped) return;
+      const result = await removeWorktree(exec, target);
+      // Stopping the hub ends the script too: its result says nothing, and the note tells the next run.
+      if (this.stopped) return;
+      this.report(note, result);
+      this.notes = this.notes.filter((n) => n !== note);
+      this.save();
+    }
+  }
+
+  private report({ path, name, branch, host, hostName, space, windowName }: Note, result: RemovalResult): void {
+    const worktree: ActivityWorktree = {
+      path,
+      name,
+      ...(branch ? { branch } : {}),
+      removed: result.removed,
+      ...(result.removed && result.branchKept !== undefined ? { branchKept: result.branchKept } : {}),
+    };
+    const done: RemovalDone = { host, hostName, space, windowName, worktree, ...(result.removed ? {} : { reason: result.reason }) };
+    try {
+      this.emit('done', done);
+    } catch (err) {
+      console.warn(`[worktrees] no se pudo avisar del borrado de ${path}: ${(err as Error).message}`);
+    }
+  }
+
+  private load(): Note[] {
+    if (!existsSync(this.file)) return [];
+    try {
+      const data: unknown = JSON.parse(readFileSync(this.file, 'utf8'));
+      if (Array.isArray(data)) return data.filter(isNote);
+    } catch {
+      // Told below.
+    }
+    console.warn('[worktrees] worktree-removals.json ilegible: sin borrados pendientes');
+    return [];
+  }
+
+  private save(): void {
+    try {
+      const tmp = `${this.file}.tmp`;
+      writeFileSync(tmp, JSON.stringify(this.notes), { mode: 0o600 });
+      renameSync(tmp, this.file);
+    } catch (err) {
+      console.warn(`[worktrees] no se pudo guardar worktree-removals.json: ${(err as Error).message}`);
+    }
+  }
+}
+
+/** A deletion into «Actividad» and, only when it failed, a push: a success is what was asked for. */
+export function reportRemoval(deps: { activity: Pick<ActivityLog, 'add' | 'save'>; push: Pick<PushService, 'send'> }, done: RemovalDone): void {
+  const { host, hostName, space, windowName, worktree, reason } = done;
+  deps.activity.add({ kind: 'worktree', host, hostName, space, windowName, worktree, text: reason });
+  // On disk at once: the note of the deletion is dropped right after.
+  deps.activity.save();
+  if (!reason) return;
+  // The push service keeps one pending message per tag, of which it reads 32 letters and digits:
+  // too few for a path, which the worktrees of one repository share the start of.
+  const tag = `worktree:${createHash('sha1').update(`${host}:${worktree.path}`).digest('hex').slice(0, 16)}`;
+  deps.push
+    .send({ title: `⚠️ ${hostName}: borrado fallido del worktree ${worktree.name}`, body: reason, tag, url: `/${ACTIVITY_HREF}` })
+    .catch((err: unknown) => console.warn(`[worktrees] no se pudo enviar el aviso de ${worktree.path}: ${(err as Error).message}`));
 }

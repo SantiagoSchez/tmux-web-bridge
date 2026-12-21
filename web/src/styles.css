@@ -2565,6 +2565,46 @@ body.list-dragging * {
   padding-left: 20px;
   color: var(--text);
 }
+/* The worktrees of a window about to close: each with its checkbox and what deleting it loses. */
+.wt-removals:not(:empty) {
+  display: grid;
+  gap: 10px;
+  margin: 16px 4px 0;
+}
+/* The label is the whole row, its box in line with the first line. */
+.wt-removal .wt-check {
+  display: flex;
+  align-items: flex-start;
+  min-height: var(--tap);
+  padding-top: 4px;
+}
+.wt-check input {
+  flex: none;
+  margin: 1px 0 0;
+}
+.wt-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.wt-branch {
+  color: var(--subtext0);
+  font-size: 12px;
+}
+/* In line with the label's words, past the box and its gap. */
+.wt-warnings {
+  margin: 4px 0 0;
+  padding: 0 0 0 26px;
+  list-style: none;
+  font-size: 13px;
+  color: var(--peach);
+}
+.wt-blocked {
+  font-size: 14px;
+  color: var(--subtext1);
+}
 /* A Claude login from the panel: open Claude's page, paste its code. */
 .claude-login-steps {
   display: grid;
@@ -2718,6 +2758,34 @@ body.list-dragging * {
   overflow-y: auto;
   margin-top: 8px;
 }
+/* The search: one height whatever it lists, so its tabs do not move under the finger, and the
+   results scroll in what is left. */
+.sheet.palette {
+  display: flex;
+  flex-direction: column;
+  height: min(88dvh, 560px);
+}
+.sheet.palette > * {
+  flex-shrink: 0;
+}
+.sheet.palette > .project-list {
+  flex: 1;
+  min-height: 0;
+  max-height: none;
+}
+.palette-tabs {
+  margin-top: 8px;
+}
+.palette-note {
+  margin: 8px 0 0;
+}
+/* The keyboard shortcut of an action, at the end of its row. */
+.palette-key {
+  flex: none;
+  margin-left: auto;
+  font: 12px var(--mono);
+  color: var(--overlay1);
+}
 /* Left of a dialog's buttons: which agent it starts and how it runs. */
 .launch-choices {
   display: flex;
@@ -2758,34 +2826,6 @@ body.list-dragging * {
 /* In a form, on a row of its own with its label. */
 .agent-field {
   display: flex;
-/* The search: one height whatever it lists, so its tabs do not move under the finger, and the
-   results scroll in what is left. */
-.sheet.palette {
-  display: flex;
-  flex-direction: column;
-  height: min(88dvh, 560px);
-}
-.sheet.palette > * {
-  flex-shrink: 0;
-}
-.sheet.palette > .project-list {
-  flex: 1;
-  min-height: 0;
-  max-height: none;
-}
-.palette-tabs {
-  margin-top: 8px;
-}
-.palette-note {
-  margin: 8px 0 0;
-}
-/* The keyboard shortcut of an action, at the end of its row. */
-.palette-key {
-  flex: none;
-  margin-left: auto;
-  font: 12px var(--mono);
-  color: var(--overlay1);
-}
   flex-direction: column;
   align-items: flex-start;
   gap: 4px;
@@ -4827,6 +4867,24 @@ textarea.text-input {
     letter-spacing: -0.04em;
   }
 }
+/* Below a 270px column (a computer's only) the six buttons no longer fit at 28px beside the
+   button that folds the list and a pending count: 24px, the smallest target WCAG 2.2 allows,
+   and 8px at the bar's sides. The query measures inside the bar's padding (16px and 12px),
+   and cannot change it: the margins of its children do. */
+@container (max-width: 241px) {
+  .topbar > * {
+    --topbar-btn: 24px;
+  }
+  .topbar .brand {
+    margin-left: -8px;
+  }
+  .topbar .sidebar-btn {
+    margin-left: 0;
+  }
+  .topbar .topbar-actions {
+    margin-right: -4px;
+  }
+}
 /* What does not fit is cut from the name, never the count. */
 .brand .pill {
   flex-shrink: 0;
@@ -4867,24 +4925,6 @@ textarea.text-input {
 .file-image {
   display: flex;
   justify-content: center;
-/* Below a 270px column (a computer's only) the six buttons no longer fit at 28px beside the
-   button that folds the list and a pending count: 24px, the smallest target WCAG 2.2 allows,
-   and 8px at the bar's sides. The query measures inside the bar's padding (16px and 12px),
-   and cannot change it: the margins of its children do. */
-@container (max-width: 241px) {
-  .topbar > * {
-    --topbar-btn: 24px;
-  }
-  .topbar .brand {
-    margin-left: -8px;
-  }
-  .topbar .sidebar-btn {
-    margin-left: 0;
-  }
-  .topbar .topbar-actions {
-    margin-right: -4px;
-  }
-}
   background: repeating-conic-gradient(var(--surface0) 0% 25%, transparent 0% 50%) 50% / 16px 16px;
   border-radius: 10px;
 }

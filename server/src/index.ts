@@ -69,6 +69,7 @@ import { openTerminal } from './terminal.js';
 import { TwoFactor } from './twofactor.js';
 import { UpdateChecker } from './updates.js';
 import { UsageHistory } from './usage.js';
+import { type RemovalDone, reportRemoval, WorktreeRemovals } from './worktree-remove.js';
 import { webCacheControl } from './web-cache.js';
 
 if (process.argv[2] === 'hash-password') {
@@ -494,6 +495,10 @@ settings.on('change', (value) => {
   void board.check();
 });
 
+// Windows closed along with their worktrees: each deletion goes to «Actividad», a failed one to a push too.
+const removals = new WorktreeRemovals(config.dataDir);
+removals.on('done', (done: RemovalDone) => reportRemoval({ activity, push }, done));
+
 /** What the automatic account switch did on a machine: into «Actividad» and a push. */
 function reportRotation(hostId: string, event: ActivityAccountLimit): void {
   const hostName = hosts.get(hostId)?.name ?? hostId;
@@ -776,7 +781,9 @@ app.get('/ws', { websocket: true }, (ws, req) => {
                 ? logLaunch(await launchTask(host, machineFolders(host), { ...op, prompt: op.prompt ?? '' }), 'panel', op.worktree)
                 : op.op === 'listBranches'
                   ? await listBranches(host, machineFolders(host), op.target)
-                  : await runAction(host, op, updates.info.latest?.version ?? null, machineFolders(host));
+                  : (op.op === 'killWindow' || op.op === 'killSession') && op.worktrees !== undefined
+                    ? await removals.close(host, op, () => runAction(host, op))
+                    : await runAction(host, op, updates.info.latest?.version ?? null, machineFolders(host));
           } catch (err) {
             // The panel may be showing what it expected (a reorder applied at once): the real tree replaces it now.
             if (!READ_ONLY_OPS.has(op.op)) await host.refresh().catch(() => {});
@@ -2049,6 +2056,8 @@ accounts.start();
 geminiAccounts.start();
 geminiUsage.start();
 messenger.start();
+// The deletions the last run left under way, told now that «Actividad» and the push are there.
+removals.start();
 await app.listen({ host: config.listen.host, port: config.listen.port });
 if (notifyApp && config.notifyListen) {
   await notifyApp.listen(config.notifyListen);
@@ -2087,6 +2096,8 @@ const shutdown = () => {
   accounts.stop();
   geminiAccounts.stop();
   geminiUsage.stop();
+  // Before the children of a deletion die with the hub.
+  removals.stop();
   activity.save();
   void Promise.all([app.close(), notifyApp?.close()]).then(() => process.exit(0));
   setTimeout(() => process.exit(0), 3000).unref();

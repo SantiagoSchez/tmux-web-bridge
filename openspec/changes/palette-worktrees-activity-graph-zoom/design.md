@@ -124,7 +124,7 @@ The panel keeps the list while the search is open. `api()` gains an optional `Ab
 
 A path that is not among the worktrees read in step 1, or that is blocked there, is not deleted: it ends as a failure with its reason. The client's path is only ever compared, never run. If the reading fails, the window closes and each deletion ends as a failure.
 
-The class is an `EventEmitter`. `index.ts` listens to its `done` event to add the activity event and, on a failure, call `push.send()` with the tag `worktree:<host>:<path>`. `start()`, called once the listeners and the push service exist, reports the notes left by the last run and removes them.
+The class is an `EventEmitter`. `index.ts` listens to its `done` event to add the activity event and, on a failure, call `push.send()` with the tag `worktree:` and a hash of the machine and the path: the push service reads 32 letters and digits of a tag, which the worktrees of one repository would share. `stop()`, called when the hub shuts down, keeps the notes of the deletions it cuts. `start()`, called once the listeners and the push service exist, reports the notes left by the last run and removes them.
 
 **Consequences.** Bootstrap wiring changes: the change needs a boot smoke test. A deletion cut by a restart may have finished on the machine; the entry says the hub restarted, not that the folder is there.
 

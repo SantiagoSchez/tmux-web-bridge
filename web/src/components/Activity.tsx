@@ -2,6 +2,7 @@ import { useState } from 'preact/hooks';
 import type { ComponentChildren } from 'preact';
 import { type ActivityGroup, groupActivity } from '../../../shared/activity-groups';
 import type { ActivityAccount, ActivityEvent, ActivityMessage, UsageLimit } from '../../../shared/types';
+import { worktreeActivityText } from '../../../shared/worktree-removal';
 import { restartGeminiAgy, useGeminiAccount } from '../geminiAccounts';
 import { openWindow } from '../router';
 import { activity, findWindow, geminiInfo, hosts, multiHost, sheet } from '../state';
@@ -13,7 +14,7 @@ import { Sheet } from './Sheet';
 // whose window is still open opens it, and equal events that follow each other share
 // one, which also expands.
 
-const ICON: Record<ActivityEvent['kind'], string> = { question: '🙋', attention: '💬', done: '✅', launch: '▶', skipped: '⏭', error: '⚠', account: '🔄', message: '📨' };
+const ICON: Record<ActivityEvent['kind'], string> = { question: '🙋', attention: '💬', done: '✅', launch: '▶', skipped: '⏭', error: '⚠', account: '🔄', message: '📨', worktree: '🗑' };
 const LIMIT: Record<UsageLimit, string> = { fiveHour: 'límite de 5 h', sevenDay: 'límite semanal' };
 const GEMINI_LIMIT: Record<UsageLimit, string> = { fiveHour: 'límite de Gemini de 5 h', sevenDay: 'límite semanal de Gemini' };
 const SOURCE: Record<NonNullable<ActivityEvent['source']>, string> = { trello: 'desde Trello', extension: 'desde la extensión de twb', automation: 'por una automatización', scheduled: 'por un mensaje programado', panel: 'desde el panel', board: 'desde el tablero de tareas' };
@@ -45,6 +46,8 @@ function what(e: ActivityEvent): string {
       return e.account ? accountText(e.account) : 'Cambio automático de cuenta';
     case 'message':
       return e.message ? messageText(e.message) : 'Mensaje de otro agente';
+    case 'worktree':
+      return e.worktree ? worktreeActivityText(e.worktree, e.text) : 'Borrado de un worktree';
   }
 }
 
@@ -72,8 +75,12 @@ function accountText(a: ActivityAccount): string {
   return `Ninguna cuenta con margen: sigue con ${a.from} (${why})`;
 }
 
-/** The row's class: an automatic switch that failed reads like an error, one with no target like a skip. */
+/** A worktree that could not be deleted. */
+const notRemoved = (e: ActivityEvent) => e.kind === 'worktree' && !e.worktree?.removed;
+
+/** The row's class: an automatic switch or a worktree's deletion that failed reads like an error, a switch with no target like a skip. */
 function rowClass(e: ActivityEvent): string {
+  if (notRemoved(e)) return 'act-error';
   if (e.kind !== 'account') return `act-${e.kind}`;
   if (e.account?.agent === 'agy') return 'act-skipped';
   return e.account?.error ? 'act-error' : e.account?.to ? 'act-account' : 'act-skipped';
@@ -127,7 +134,7 @@ const titleOf = (e: ActivityEvent) => (e.kind === 'account' ? e.hostName : (e.wi
 function RowBody({ event: e, words, count, time, timeTitle }: { event: ActivityEvent; words: string; count?: number; time: string; timeTitle: string }) {
   return (
     <>
-      <span class="activity-icon">{e.account?.restart ? ICON.account : e.account?.agent === 'agy' ? '⚠' : ICON[e.kind]}</span>
+      <span class="activity-icon">{e.account?.restart ? ICON.account : e.account?.agent === 'agy' || notRemoved(e) ? ICON.error : ICON[e.kind]}</span>
       <span class="project-text">
         <span class="project-name">
           {titleOf(e)}
@@ -218,7 +225,7 @@ function ActivityList({ close }: { close: () => void }) {
   // The expanded groups, by their oldest event's id: a newer equal event leaves it as it is.
   const [expanded, setExpanded] = useState<ReadonlySet<number>>(new Set());
   const now = clock.value;
-  const list = activity.value.filter((e) => filter === 'all' || (filter === 'tasks' ? ['launch', 'skipped', 'error'].includes(e.kind) : ['question', 'attention', 'done', 'message'].includes(e.kind)));
+  const list = activity.value.filter((e) => filter === 'all' || (filter === 'tasks' ? ['launch', 'skipped', 'error', 'worktree'].includes(e.kind) : ['question', 'attention', 'done', 'message'].includes(e.kind)));
   const days: { label: string; events: ActivityEvent[] }[] = [];
   for (const e of list.slice(0, 300)) {
     const label = dayLabel(e.at, now);
@@ -251,8 +258,8 @@ function ActivityList({ close }: { close: () => void }) {
               const body = <RowBody event={e} words={what(e)} time={now - e.at < 6 * 3600_000 ? ago(e.at, now) : timeOfDay(e.at)} timeTitle={fullDate(e.at)} />;
               return (
                 <li key={oldest}>
-                  {/* A Gemini warning and a restart entry hold a button of their own, which cannot sit inside the row's button. */}
-                  {e.account?.suggest || e.account?.restart ? (
+                  {/* A Gemini warning and a restart entry hold a button of their own, which cannot sit inside the row's button; a worktree's deletion has no window left to open. */}
+                  {e.account?.suggest || e.account?.restart || e.kind === 'worktree' ? (
                     <div class={`menu-item activity-row ${rowClass(e)}`}>{body}</div>
                   ) : (
                     <WindowButton event={e} class={rowClass(e)} close={close}>

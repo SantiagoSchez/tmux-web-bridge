@@ -7,6 +7,7 @@ import { shPath, TmuxError } from './exec.js';
 import { WEB_SESSION_PREFIX, type HostMonitor } from './host.js';
 import { setBrowserExtension, updateKit } from './kit.js';
 import { openTempSpace } from './temp.js';
+import { windowWorktrees } from './worktree-remove.js';
 
 const SESSION_ID = /^\$\d+$/;
 const WINDOW_ID = /^@\d+$/;
@@ -502,7 +503,7 @@ async function orderWindows(host: HostMonitor, session: string, windows: unknown
 }
 
 /** Actions that only read: the tree needs no refresh after them. */
-export const READ_ONLY_OPS: ReadonlySet<ActionOp['op']> = new Set(['listProjects', 'listWorktrees', 'listBranches', 'browserExtension']);
+export const READ_ONLY_OPS: ReadonlySet<ActionOp['op']> = new Set(['listProjects', 'listWorktrees', 'listBranches', 'browserExtension', 'windowWorktrees']);
 
 /**
  * Runs one tree action on a host. Returns data for the client, if any. `latestRelease`
@@ -576,6 +577,8 @@ export async function runAction(
       await runTitleScript(host, 'refresh', win).catch(() => {});
       return;
     }
+    case 'windowWorktrees':
+      return windowWorktrees(host, check(action.window, WINDOW_ID, 'ventana'));
     case 'killWindow':
       await run(['kill-window', '-t', check(action.window, WINDOW_ID, 'ventana')]);
       return;
