@@ -302,13 +302,28 @@ test('a login with another refresh token that expires at the same moment changes
   assert.deepEqual([store.get(ANA)!.token, store.get(ANA)!.usageError], [mine, 'lento']);
 }));
 
-test('an account marked as needing a login takes a login with another refresh token even when it expires earlier', withDir((dir) => {
+test('an account marked as needing a login keeps its login and its mark when another machine\'s login with another refresh token expires earlier', withDir((dir) => {
   const store = new GeminiStore(dir);
-  store.observe('dev-box', login('ana@example.com', 'a', '2026-12-21T09:00:00Z'));
+  const mine = tokenDoc('ana@example.com', 'a', '2026-12-21T09:00:00Z');
+  store.observe('dev-box', { email: 'ana@example.com', document: mine });
   store.markNeedsLogin(ANA, 'revocado');
   const older = tokenDoc('ana@example.com', 'b', '2026-11-30T09:00:00Z');
-  assert.equal(store.observe('mac', { email: 'ana@example.com', document: older }), true);
-  assert.deepEqual([store.get(ANA)!.token, store.get(ANA)!.needsLogin, store.get(ANA)!.usageError], [older, false, undefined]);
+  store.observe('mac', { email: 'ana@example.com', document: older }); // the mac is new on it
+  assert.equal(store.observe('mac', { email: 'ana@example.com', document: older }), false);
+  assert.deepEqual([store.get(ANA)!.token, store.get(ANA)!.needsLogin, store.get(ANA)!.usageError], [mine, true, 'revocado']);
+}));
+
+test('two logins agy can renew neither: the account stays marked and keeps the later login, looked at again and again', withDir((dir) => {
+  const store = new GeminiStore(dir);
+  const later = tokenDoc('ana@example.com', 'b', '2026-12-21T09:00:00Z');
+  const older = tokenDoc('ana@example.com', 'a', '2026-11-30T09:00:00Z');
+  store.observe('dev-box', { email: 'ana@example.com', document: later });
+  store.markNeedsLogin(ANA, 'revocado');
+  for (let round = 0; round < 4; round++) {
+    store.observe('mac', { email: 'ana@example.com', document: older });
+    store.observe('dev-box', { email: 'ana@example.com', document: later });
+    assert.deepEqual([store.get(ANA)!.token, store.get(ANA)!.needsLogin, store.get(ANA)!.usageError], [later, true, 'revocado']);
+  }
 }));
 
 // ---------------------------------------------------------------- the rest of an account

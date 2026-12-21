@@ -233,7 +233,8 @@ test('a machine signing in again to an account that needed a login brings the ac
   clock.now += 60_000;
   dev.agy.setMode('ok');
   const read = new Promise<string>((resolve) => reader.once('reading', resolve));
-  putLogin(dev.home, tokenDoc('ana@example.com', 'again'));
+  // A login signed in now expires later than the dead one the hub holds.
+  putLogin(dev.home, tokenDoc('ana@example.com', 'again', '2026-12-21T05:00:00Z'));
   await accounts.inspect('dev-box', true);
   assert.equal(await read, ANA);
   assert.deepEqual([store.get(ANA)!.needsLogin, store.get(ANA)!.buckets], [false, FIXTURE]);

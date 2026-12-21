@@ -108,6 +108,22 @@
         "question": 0,
         "nitpick": 1
       }
+    },
+    {
+      "n": 7,
+      "budgetRound": null,
+      "mode": "incremental",
+      "sha": "d9019e3aedab7d25383d529b9e49dccf62632b5b",
+      "counted": false,
+      "source": "human",
+      "at": "2026-12-21T11:01:21.646Z",
+      "counts": {
+        "critical": 0,
+        "required": 1,
+        "suggestion": 0,
+        "question": 0,
+        "nitpick": 0
+      }
     }
   ],
   "findings": [
@@ -310,17 +326,37 @@
       "followUp": null
     },
     {
+      "line": 143,
+      "category": "process",
+      "reasoning": null,
+      "triage": null,
       "id": "R6-01",
       "severity": "NITPICK",
       "path": "openspec/changes/gemini-accounts/tasks.md",
       "symbol": null,
-      "line": 143,
       "title": "The Keychain check is pointed at task 23.3 (opening the PR) instead of 26.3",
-      "reasoning": null,
       "origin": "introduced",
-      "category": "process",
       "round": 6,
       "sha": "f1b874694c503ff2d85e86825fc00e90dbd6009d",
+      "state": "open",
+      "fixedIn": null,
+      "reopened": 0,
+      "reason": null,
+      "route": null,
+      "followUp": null
+    },
+    {
+      "id": "R7-01",
+      "severity": "REQUIRED",
+      "path": "server/src/gemini-store.ts",
+      "symbol": "GeminiStore.observe",
+      "line": 191,
+      "title": "Con dos logins muertos en dos máquinas, la marca «Necesita iniciar sesión» no se mantiene: el login de otra máquina la quita y el login rechazado vuelve a entrar porque caduca más tarde",
+      "reasoning": null,
+      "origin": "introduced",
+      "category": "correctness",
+      "round": 7,
+      "sha": "d9019e3aedab7d25383d529b9e49dccf62632b5b",
       "state": "open",
       "fixedIn": null,
       "reopened": 0,

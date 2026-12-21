@@ -78,13 +78,19 @@ The hub SHALL read the login of each connected machine's agy, from the Keychain 
 
 ### Requirement: A machine's older login of an account does not replace the hub's
 
-A machine's login of a Gemini account the hub keeps, with another refresh token than the hub's, SHALL replace the hub's login only when it expires later than the hub's copy or when the account needs a new login.
+A machine's login of a Gemini account the hub keeps, with another refresh token than the hub's, SHALL replace the hub's login only when it expires later than the hub's copy, whether or not the account is marked as needing a new login.
 
 #### Scenario: Two logins of one account on two machines
 
 - **GIVEN** the hub keeps «personal» with the login `dev-box` renewed today, and `mac`'s agy keeps an older login of «personal», with another refresh token, that it last renewed weeks ago
 - **WHEN** the hub looks at `dev-box` and `mac`, in either order and again and again
 - **THEN** the hub keeps `dev-box`'s login, reads «personal»'s quota with it, and shows both machines on «personal»
+
+#### Scenario: Two logins agy can renew neither
+
+- **GIVEN** «personal» is marked as needing a new login, the hub keeps `dev-box`'s login, and `mac`'s agy keeps an older login of «personal», with another refresh token
+- **WHEN** the hub looks at `dev-box` and `mac` again and again
+- **THEN** «personal» stays marked, and the hub keeps `dev-box`'s login
 
 ### Requirement: The panel lists each machine's Gemini account
 
@@ -206,7 +212,7 @@ Every 10 minutes, and right after an account is added or signed in again, the hu
 
 ### Requirement: Only a repeated refusal marks a Gemini account as needing a new login
 
-agy gives the same answer when Google refuses the login and when renewing it times out. One such answer SHALL only show as the reason the quota could not be read, and the third in a row SHALL mark the account as needing a new login. A marked account SHALL still be read, and a reading, or a machine's renewed copy of the same login, SHALL clear the mark.
+agy gives the same answer when Google refuses the login and when renewing it times out. One such answer SHALL only show as the reason the quota could not be read, and the third in a row SHALL mark the account as needing a new login. A marked account SHALL still be read, and a reading, a machine's renewed copy of the same login, or a machine's login of the account that expires later than the hub's, SHALL clear the mark.
 
 #### Scenario: A revoked login
 
