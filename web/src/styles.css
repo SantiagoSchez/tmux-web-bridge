@@ -5371,11 +5371,11 @@ textarea.text-input {
 
 /* The graph: a scroll box holding a layer scaled to the zoom; the wheel zooms it and a mouse drag pans it (D9). */
 .cg-canvas {
-  position: relative;
   flex: 0 1 auto;
   min-height: 0;
   display: flex;
   flex-direction: column;
+  gap: 4px;
 }
 .cg-scroll {
   flex: 0 1 auto;
@@ -5388,6 +5388,12 @@ textarea.text-input {
   border-radius: var(--radius);
   background: var(--mantle);
   cursor: grab;
+}
+/* Room at the graph's end, for a node there to get above the details panel over the tab (revealNode sets it). */
+.cg-scroll::after {
+  content: '';
+  display: block;
+  height: var(--cg-under, 0px);
 }
 .cg-scroll.panning {
   cursor: grabbing;
@@ -5634,19 +5640,20 @@ textarea.text-input {
   box-shadow: inset 0 0 0 1px var(--cg-tone, var(--surface2));
   color: var(--text);
 }
+/* A row of its own above the graph, so it covers no node of it; a column too narrow for it wraps it. */
 .cg-zoom {
-  position: absolute;
-  right: 8px;
-  bottom: 8px;
-  z-index: 3;
+  flex: none;
+  align-self: flex-end;
   display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
   align-items: center;
   gap: 2px;
   padding: 2px 4px;
   background: var(--base);
   border: 1px solid var(--surface1);
-  border-radius: 99px;
-  box-shadow: 0 2px 8px var(--shadow);
+  /* A pill on one line, still a box when it wraps. */
+  border-radius: 22px;
 }
 .cg-zoom .icon-btn {
   width: 34px;

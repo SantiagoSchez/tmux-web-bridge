@@ -1,0 +1,130 @@
+# Tasks
+
+## 1. Create the branch
+<!-- ka-step: 1 -->
+
+- [x] 1.1 Create `feature/142-paleta-worktrees-actividad-y-zoom-del-grafo` from `master` in its own worktree with `/ka:git-worktree create`, and verify `git branch --show-current` prints it
+
+## 2. Review the existing tests
+<!-- ka-step: 2 -->
+
+- [x] 2.1 Read `server/src/worktree-base.test.ts`, `server/src/actions.test.ts`, `server/src/files.test.ts`, `server/src/activity.test.ts`, `server/src/scheduled.test.ts`, `server/src/shortcut.test.ts`, `server/src/settings-sections.test.ts` and `server/src/git.test.ts`, and write one line per module saying «tests up to date» or «tests updated/added in this change»
+
+  - `server/src/worktree-base.test.ts`: tests updated/added in this change (the hook search by event; its `WorktreeCreate` tests stay as they are; group 6).
+  - `server/src/actions.test.ts`: tests up to date (none covers `killWindow` nor `killSession`; closing with worktrees is tested in the new `worktree-remove.test.ts`; group 7).
+  - `server/src/files.test.ts`: tests updated/added in this change (the list of files; group 5).
+  - `server/src/activity.test.ts`: tests up to date (the log stores any kind as it comes).
+  - `server/src/scheduled.test.ts`: tests up to date (the model for a deletion cut by a restart).
+  - `server/src/shortcut.test.ts`: tests up to date (none names the search shortcut by its label).
+  - `server/src/settings-sections.test.ts`: tests up to date.
+  - `server/src/git.test.ts`: tests up to date.
+
+## 3. Web: the zoom buttons above the graph
+
+- [x] 3.1 Delegate this group to `ka-developer`: layer `web`, tasks 3.2 and 3.3, `design.md` (D1) and the delta of `change-graph`
+- [x] 3.2 Move `.cg-zoom` to a row of its own above `.cg-scroll` in `web/src/components/ChangeGraph.tsx` and `web/src/styles.css`, with no absolute position; verify with `pnpm --filter web typecheck`
+- [x] 3.3 Check it in a browser against an isolated hub, at 360 px with touch and at 1280 px, with a graph taller and wider than its box: at the bottom right end the last nodes show whole and can be tapped at 25 %, 100 % and 200 %; the box ends at the bottom of the tab and keeps its height at any zoom; the buttons stay in view with a node's details open on the phone; keep a screenshot of each width
+- [x] 3.4 Commit the group with `/ka:commit` once `pnpm --filter web typecheck` passes; the commit carries the change's OpenSpec artifacts
+
+## 4. «Actividad»: group the repeated events
+
+- [ ] 4.1 Delegate this group to `ka-developer`: layers `server` (`shared/` and its test) and `web`, tasks 4.2 to 4.4, `design.md` (D12) and the delta of `activity`
+- [ ] 4.2 Test first in a new `server/src/activity-groups.test.ts`: four permission requests of one pane give one group with its count and range; two panes, or the same pane id on two machines, give two; another event in the middle splits; finished turns with different times join and report that their texts differ; two automations with different names, or one name with two sources, stay apart; launches, account events, messages, worktree events and an event with no pane never join; the oldest event's id does not change when a newer one joins; see them fail, then implement `groupActivity` in `shared/activity-groups.ts`, and verify they pass
+- [ ] 4.3 Show the groups in `web/src/components/Activity.tsx` and `web/src/styles.css`: the row with `×N` and its range, its separate button with `aria-expanded`, and the events inside; verify with `pnpm --filter web typecheck`
+- [ ] 4.4 Check it against an isolated hub with a prepared `activity.json`, at 360 px and at 1280 px: every scenario of the delta, the new event that arrives with the group expanded included
+- [ ] 4.5 Commit the group with `/ka:commit` once `pnpm --filter server test`, `pnpm --filter server typecheck`, `pnpm --filter web typecheck` and `pnpm boundaries` pass
+
+## 5. Server: the list of files of a window
+
+- [x] 5.1 Delegate this group to `ka-developer`: layer `server` (with `shared/`), tasks 5.2 to 5.4, `design.md` (D2, D5) and the delta of `palette`
+- [ ] 5.2 Test first in `server/src/files.test.ts`, with `/bin/sh` and real git in a throwaway `HOME`: from a subfolder of a repository, the tracked and the new files with their path from its top, without the ignored ones; names with spaces, accents and a line break come back whole; outside a repository, no hidden entries nor `node_modules`; one file over the limit (passed as a parameter) sets `truncated`; a file in conflict is listed once; a folder that is gone gives the error of `/api/dir`; see them fail, then add `FileList` to `shared/types.ts` and implement `listProjectFiles` in `server/src/files.ts`, and verify they pass
+- [ ] 5.3 Test first in a new `server/src/search.test.ts`: `rankFiles` puts a name that starts with the text before one that contains it, and that one before a path that contains it, ignores accents and case, needs every word, gives at most `max`, and gives the first entries for an empty text; `rankActions` finds «Ajustes › Atajos» with «atajos» and «ajustes ata»; see them fail, then implement them in `shared/search.ts`, and verify they pass
+- [ ] 5.4 Add `GET /api/files/list` to `server/src/index.ts` with `paneFolders()`, answering 400 for an unknown machine or a window with no known folder; boot smoke test: start the hub with a throwaway `dataDir` and its own `TMUX_TMPDIR`, wait for its ready line, and check with `curl` a list, both 400 answers and the 401 without a session
+- [ ] 5.5 Commit the group with `/ka:commit` once `pnpm --filter server test`, `pnpm --filter server typecheck` and `pnpm boundaries` pass
+
+## 6. Server: read and delete a worktree
+
+- [x] 6.1 Delegate this group to `ka-developer`: layer `server` (with `shared/`), tasks 6.2 to 6.5, `design.md` (D7, D8, D10) and the delta of `worktree-removal`
+- [ ] 6.2 Test first in `server/src/worktree-base.test.ts`: the hook search with `WorktreeRemove` finds it in the user's settings, the project's and an enabled plugin's, and does not take a `WorktreeCreate` one; `commandHooks` gives every `command` with its `timeout`, root and file, once each; see them fail, then give `hookScript`, `hookFile` and `PLUGIN_HOOKS` the event's name (D8), and verify they pass with every existing test of the module unchanged
+- [ ] 6.3 Test first in a new `server/src/worktree-remove.test.ts`, with `/bin/sh` and real git in a throwaway `HOME`: the read script and its parser on a clean worktree, one with changed and untracked files, one with commits outside `origin`, one with no branch, one locked by hand, one with the lock Claude Code leaves, one with only a hook of another type, the main folder and a folder outside a repository; see them fail, then implement the reading (D7), and verify they pass
+- [ ] 6.4 Test first in the same file: the delete script without a hook removes the folder and the branch that is whole in `origin`, keeps the branch with commits outside it and in a repository without `origin`, refuses changes without `force` and deletes them with it, unlocks a lock whose process ended, keeps the worktree while that process is alive (a real child process and a short wait as a parameter), and does not unlock a lock put by hand; see them fail, then implement it (D10), and verify they pass
+- [ ] 6.5 Test first in the same file, with fake hooks: the hook gets its JSON, its working folder, `CLAUDE_PROJECT_DIR` and `CLAUDE_PLUGIN_ROOT`, and the `PATH` of a fake tmux; a gone folder counts as deleted with exit code 1; a folder left gives the code and the start of the error output; a hook past its limit gives «tiempo agotado»; two hooks both run; git does not delete and the branch is untouched; without `force`, a new file stops it before any hook; see them fail, then implement it, and verify they pass
+- [ ] 6.6 Check the lock of an interactive session: in an isolated tmux (`env -u TMUX -u TMUX_PANE tmux -S <socket> -f /dev/null`) and a throwaway repository, start `claude --worktree`, read the lock's reason, close the window, and verify the delete script waits for the process, unlocks and deletes; correct D10 if the reason differs; kill the socket's server and remove the repository
+- [ ] 6.7 Commit the group with `/ka:commit` once `pnpm --filter server test`, `pnpm --filter server typecheck` and `pnpm boundaries` pass
+
+## 7. Server: close the window and report the deletion
+
+- [ ] 7.1 Delegate this group to `ka-developer`: layer `server` (with `shared/`), tasks 7.2 to 7.5, `design.md` (D7, D9, D11) and the delta of `worktree-removal`
+- [ ] 7.2 Test first in `server/src/worktree-remove.test.ts`, with the fake host of `actions.test.ts` and a throwaway `dataDir`: `close()` closes the window before it deletes and answers before the deletion ends; a path no pane of the window works in, one another window uses (`login-2` is not `login`) and a failed reading close the window and end as a failure; a refusal of tmux deletes nothing; `killSession` on a space with two windows deletes nothing; two worktrees are deleted one after another; a note left in `worktree-removals.json` ends as a failure on `start()`, once, and its script is not run; an unreadable file starts empty; see them fail, then implement `WorktreeRemovals` (D9), and verify they pass
+- [ ] 7.3 Add `windowWorktrees`, the `worktrees` of `killWindow` and `killSession`, `WindowWorktree` and the kind `worktree` to `shared/types.ts`, and `windowWorktrees` to `READ_ONLY_OPS`; wire the class in `server/src/index.ts` with its activity event and, only on a failure, its notification; verify with `pnpm --filter server typecheck`
+- [ ] 7.4 Payload audit: list every sender and reader of `killWindow` and `killSession` (`web/src/menus.ts`, `server/src/actions.ts`, `server/src/index.ts`) and of `ActivityEvent` (`server/src/activity.ts`, `server/src/index.ts`, `web/src/components/Activity.tsx`, `web/src/state.ts`, and the routes the extension and the Stream Deck plugin read), and confirm each is handled here or in group 8
+- [ ] 7.5 Boot smoke test: start the hub with a throwaway `dataDir` that holds a note in `worktree-removals.json`, wait for its ready line, and verify that `activity.json` gets one failure and the note is gone; stop it and start it again, and verify there is no second one
+- [ ] 7.6 Commit the group with `/ka:commit` once `pnpm --filter server test`, `pnpm --filter server typecheck` and `pnpm boundaries` pass
+
+## 8. Web: the closing dialog and the entry in «Actividad»
+
+- [ ] 8.1 Delegate this group to `ka-developer`: layer `web`, tasks 8.2 to 8.4, `design.md` (D11, D13) and the delta of `worktree-removal`
+- [ ] 8.2 Add the worktree section to `ConfirmDialog` (`web/src/components/Dialogs.tsx`, `web/src/state.ts`) and use it from `killWindow` and, for a space with one window, `killSession` (`web/src/menus.ts`): the checkboxes, their warnings, the reasons in place of a checkbox, and a confirm button that works before the answer; verify with `pnpm --filter web typecheck`
+- [ ] 8.3 Show the kind `worktree` in `web/src/components/Activity.tsx`, under «Todo» and «Tareas»; verify with `pnpm --filter web typecheck`
+- [ ] 8.4 Check it against an isolated hub and real worktrees of a throwaway repository, at 360 px and at 1280 px: a clean one, one with changes, one used by another window, the main folder, a machine with a fake hook that fails (the notification included), and a close confirmed before the answer comes
+- [ ] 8.5 Commit the group with `/ka:commit` once `pnpm --filter web typecheck` and `pnpm --filter server test` pass
+
+## 9. Web: the search with tabs
+
+- [ ] 9.1 Delegate this group to `ka-developer`: layer `web` (with `shared/shortcuts.ts`), tasks 9.2 to 9.6, `design.md` (D2, D3, D4, D5, D6, D14) and the deltas of `palette`, `worktree-base` and `top-bar-views`
+- [ ] 9.2 Carry a branch to «Ficheros cambiados»: `base` and `at` in the screen of `web/src/windowTabs.ts`, `openChanges(origin, mode, base)` and `ChangesView` in `web/src/components/Files.tsx`; verify with `pnpm --filter web typecheck`
+- [ ] 9.3 List the actions in `web/src/actions.ts`, with the code that runs an automation taken out of `web/src/components/Automations.tsx` and shared; verify with `pnpm --filter web typecheck`
+- [ ] 9.4 Give `web/src/components/Palette.tsx` its four tabs, its title «Buscar» and its messages, with the optional `AbortSignal` of `web/src/api.ts`; rename the shortcut to «Buscar» in `shared/shortcuts.ts`; verify with `pnpm --filter web typecheck` and `pnpm --filter server test`
+- [ ] 9.5 Add the magnifier to `web/src/components/Header.tsx`, the entry «Buscar» to the window's «⋯» menu (`web/src/menus.ts`), and the bar's step for six buttons to `web/src/styles.css`; verify with `pnpm --filter web typecheck`
+- [ ] 9.6 Check it against an isolated hub, at 360 px with touch and at 1280 px: every scenario of the three deltas; in the network log, no request on opening and one per tab entered; the bar at 360 px and in a 240 px column with a pending count, every button whole and of one width
+- [ ] 9.7 Commit the group with `/ka:commit` once `pnpm --filter server test`, `pnpm --filter server typecheck`, `pnpm --filter web typecheck` and `pnpm boundaries` pass
+
+## 10. Run tests, typecheck and lint
+<!-- ka-step: 4 -->
+
+- [ ] 10.1 Run `pnpm --filter server test` and `pnpm --filter server typecheck`, and verify they pass
+- [ ] 10.2 Run `pnpm --filter web typecheck` and `pnpm boundaries`, and verify they pass
+- [ ] 10.3 Run `ka pr-check --before-review` and fix every failure it reports
+
+## 11. Update the documentation and the changelog
+<!-- ka-step: 5 -->
+
+- [ ] 11.1 Run `/ka:update-docs` for the new route, the new operation and the `worktrees` of the closing ones, `worktree-removals.json` and the hook search by event (server standards), the actions' list as the place for a new panel action (web standards), and the API table and the shortcuts' line of `README.md`; list the sections it changed
+- [ ] 11.2 Add the changelog entry with `/ka:changelog` (an API contract and flows visible to the end user)
+- [ ] 11.3 Commit the group with `/ka:commit` once `pnpm --filter server test` passes
+
+## 12. Review loop
+<!-- ka-step: 6 -->
+
+- [ ] 12.1 Run `/opsx:verify` and fix what it reports through the artifacts
+- [ ] 12.2 Run `/ka:adversarial-review palette-worktrees-activity-graph-zoom`: it applies because the change has a spec delta. Record its round with `ka review-rounds record <file> --source pre-pr`, triage its suggestions, ask its questions, and fix its blockers in the group «Fix of the review before the pull request»
+- [ ] 12.3 Open the pull request with `/ka:commit --pr`
+- [ ] 12.4 Run `/ka:review-pr` in rounds as the bounded review loop says, and tick this task once `ka review-rounds gate` passes and the suggestions routed to `follow-up` have been offered
+
+## 13. Update the feature catalogue
+<!-- ka-step: 7 -->
+
+- [ ] 13.1 Run `/ka:update-features palette-worktrees-activity-graph-zoom`, the row «Buscar una ventana» of the shortcuts' table included
+- [ ] 13.2 Run `ka features-check --strict` and verify it exits 0
+- [ ] 13.3 Run `pnpm --filter server test`, and commit with `/ka:commit` once it passes
+
+## 14. Green E2E pipeline run
+<!-- ka-step: 8 -->
+
+- [ ] 14.1 The project has no E2E suite; this step does not apply
+
+## 15. Human review
+<!-- ka-step: 9 -->
+
+- [ ] 15.1 Run the before-human-review action `Deploy the branch on the hub` (`ka scope` says whether it applies)
+- [ ] 15.2 Ask the owner who reviews the pull request, and record the answer here
+
+## 16. features-check before the archive
+<!-- ka-step: 10 -->
+
+- [ ] 16.1 Run `ka features-check --strict` and verify it exits 0, as the last task before `openspec archive`
+
+## Workflow follow-up
+
+- After the approval: `openspec archive palette-worktrees-activity-graph-zoom -y`, `ka pr-check --archived`, commit the archive moves, merge with `gh pr merge --squash`, the harness feedback and the post-merge actions.
+- The pull request closes the issues #142, #143 and #144; comment on each with its link.

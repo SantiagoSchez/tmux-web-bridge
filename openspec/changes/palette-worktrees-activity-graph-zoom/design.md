@@ -1,0 +1,170 @@
+# Design
+
+## Context
+
+See proposal.md for why. The code each part builds on:
+
+- **Change graph.** `GraphCanvas` (`web/src/components/ChangeGraph.tsx`) renders `.cg-canvas`, a column with the scroller `.cg-scroll`, whose inline height is the graph's at 100 % plus 18 px, and the toolbar `.cg-zoom`, positioned absolutely 8 px from the bottom right. The toolbar floats over the scroller, so it covers whatever node is there. `.cg-row` is a column at most as tall as the tab (`max-height: 100cqh`), and `.cg-scroll` shrinks inside it. The details of a node (`.cg-details`) lie over the tab's lower half on a phone.
+- **Search.** `web/src/components/Palette.tsx` holds the whole search: `entries()`, `search()` and the sheet. It opens through the signal `paletteOpen`, which `shortcuts.ts` toggles and `backButton.ts` closes.
+- **Panel actions.** They live in `web/src/menus.ts`, `shortcuts.ts`, `Header.tsx`, `Files.tsx` and `Automations.tsx`. The settings sections come from `settingsBlocks(passwordLogin)` in `shared/settings-sections.ts`; Issue #142 calls that list `SECTIONS`, a name that no longer exists. The action the issue calls «Trello» is today the «Tareas» board.
+- **Files of a window.** `paneFolders()` and `resolvePath()` (`server/src/files.ts`) find the pane's folder. `GET /api/git/changes?mode=head` already answers `branch`, `defaultBase` and `branches`, with no fetch.
+- **Worktrees.** `server/src/worktree-base.ts` finds Claude Code's `WorktreeCreate` hooks with a shell script (`hookScript`, `PLUGIN_HOOKS`) and parses them (`worktreeHook`); the event's name is written into both. `parseGit` (`server/src/git.ts`) tells a linked worktree by its git dir, `…/worktrees/<id>`.
+- **Closing.** `killWindow` and `killSession` of `web/src/menus.ts` open the `confirm` dialog and send the action. Only `web/src/menus.ts` sends the operations `killWindow` and `killSession`, and only `runAction` (`server/src/actions.ts`) carries them out.
+- **Actividad.** `ActivityLog` keeps the events in `activity.json` and sends them as `activity` and `activityAdd`. `Activity.tsx` filters them, shows at most 300 and splits them by day.
+- **Interrupted work.** `ScheduledMessages` saves its state before a launch and reports as failed, on start, what the last run left halfway.
+
+What Claude Code 2.1.354 does with a worktree's lock, checked in a throwaway repository with non-interactive runs:
+
+- A worktree made by a `WorktreeCreate` hook is not locked.
+- One Claude Code makes itself, in `.claude/worktrees/<name>`, is locked with the reason `claude session <name> (pid <pid> start <ticks>)`. The lock stays after the session ends. On Linux, `<ticks>` is the process's start time, field 22 of `/proc/<pid>/stat`.
+- An interactive session was not checked; task 6.6 does it.
+
+### The flow of a deletion
+
+```
+panel: «Cerrar ventana»
+  │ ws action windowWorktrees { window }
+  ▼
+hub ── ssh: read script ──► machine: git state, lock, WorktreeRemove hooks
+  │ adds the other windows that use each worktree (snapshot)
+  ▼
+panel: confirm dialog with one checkbox per worktree
+  │ ws action killWindow { window, worktrees: [{ path, force }] }
+  ▼
+hub: reads the worktrees again ─► kill-window ─► notes the deletion in worktree-removals.json
+  │                                                └─► answers the panel
+  ▼ (background)
+hub ── ssh: delete script ──► machine: changes? lock? ─► hook, or git worktree remove + git branch -D
+  │ removes the note
+  ├─► ActivityLog.add({ kind: 'worktree', … }) ─► activityAdd ─► panels
+  └─► failure only: PushService.send()
+```
+
+## Goals / Non-Goals
+
+**Goals:**
+
+- The search stays as fast as today for windows: no request, no extra tap.
+- A worktree is deleted only when the owner ticked it, and never with a loss the dialog did not mention.
+- The rules that decide something (ranking, grouping, what a hook definition gives) are pure functions with tests.
+
+**Non-Goals:**
+
+- A registry where other modules add their actions to the search: one list in one file is enough for some twenty entries.
+- Resuming a deletion after a restart.
+
+## Decisions
+
+### D1. The zoom buttons sit in a row above the graph
+
+`.cg-zoom` leaves its absolute position and becomes the first child of `.cg-canvas`, `flex: none`, aligned right. `.cg-scroll` keeps `flex: 0 1 auto`, so on a tall graph it gives up the height of the buttons' row and the whole still fits the tab. The box keeps one height at any zoom, because neither the row nor the scroller's height depends on the zoom.
+
+The row goes above the graph and not below: on a phone the details of a node cover the tab's lower half, and buttons below the graph would be covered. Padding inside the scroller was discarded: it lets the last nodes scroll clear of the buttons, but the buttons still cover whatever is under them.
+
+With the details open over the tab, `revealNode` scrolled the list for what the graph could not, and took the buttons' row out of view. The list now goes no further than the row reaching its top, and the graph scrolls the rest into room added at its end (`--cg-under`), which goes when the details close.
+
+### D2. The search's rules live in `shared/search.ts`
+
+`shared/search.ts` holds two pure functions, tested from `server/src/search.test.ts`: `rankActions(list, query)` and `rankFiles(files, query, max)`. Both use `fold`. Every word typed has to be in the entry, in any order. For files, a name that starts with the text goes first, then a name that contains it, then a path that contains it; ties go to the shorter path, then to alphabetical order. An empty text gives the first entries as they are. The folded paths are computed once per list, not per key typed.
+
+The rule for windows (`search()` in `Palette.tsx`) does not change.
+
+### D3. The tabs are part of the sheet and keep the focus in the field
+
+The tab lives in the component's state: it starts at «Ventanas» each time the search opens. The row under the field is a `role="tablist"` whose buttons are not in the Tab order (`tabIndex={-1}`), since Tab in the field moves between tabs. Escape and the sheet's close button leave the field, so the focus is not trapped. On a touch screen the buttons do not take the focus from the field, so the keyboard stays as it was.
+
+«Ficheros» and «Ramas» use the pane `paneOf(window, routePane)` gives when the search opens.
+
+### D4. The actions are one list in `web/src/actions.ts`
+
+`panelActions(context)` returns `{ id, label, hint?, icon, shortcut?, run }[]` and calls the functions that already exist (`newSession`, `newWindow`, `openChanges`, `toggleSidebar`, `openTasks`, `openSettings`…). No behaviour is copied. The code that runs an automation and shows its result leaves `Automations.tsx` for a function that the settings and the search share. The automations are read when «Acciones» is first entered; when that fails, the list goes without them.
+
+**Consequences.** A new panel action gets its entry in that file. The web standards say so.
+
+### D5. `GET /api/files/list` lists names, bounded on the machine
+
+`listProjectFiles(host, cwd)` in `server/src/files.ts` runs one script. In a repository it goes to its top folder and runs `git ls-files -z --cached --others --exclude-standard`; elsewhere, `find` with hidden entries and `node_modules` pruned, `-type f -print0`. The stream then goes through `tr '\n\0' '\001\n' | head -n 20001`: it swaps line breaks inside a name for a byte no name has in practice, and cuts on the machine with tools a stock macOS has (`head -z` is missing there). The hub undoes the swap, drops duplicates (a file in conflict is listed more than once) and sets `truncated` when there is one more than 20 000.
+
+The script runs through `runBytes`, with 16 MiB at most and 15 seconds, as `gitStat`: `exec.shell` stops at 4 MiB, which 20 000 long paths can pass. A listing cut by the size is `truncated` too, without its last, partial name. The answer is `{ root, files, truncated }`, with the paths relative to `root`. A nested repository, which git names as a folder, is left out. When `git ls-files` fails the script prints an empty name, which no file has, and the request fails with git's message instead of giving an empty list.
+
+The panel keeps the list while the search is open. `api()` gains an optional `AbortSignal` to drop the request when the search closes.
+
+### D6. An open changes tab moves to the branch chosen in the search
+
+`openChanges(origin, mode, base)` passes `base` in the tab's screen, `{ kind: 'changes', mode, base, at }`. A window has one changes tab. `openTab` keeps its screen when it is opened with no branch, as today, and replaces it with a new `at` when a branch comes. `ChangesView` starts from the screen's mode and branch, and takes them again when `at` changes. A branch the owner picks inside the tab does not touch the screen.
+
+### D7. The worktrees are read by one script and offered by the hub
+
+`{ op: 'windowWorktrees', window }` answers `WindowWorktree[]`, one per linked worktree among the folders of the window's panes:
+
+```
+{ path, name, branch?, dirty, untracked, ahead, hook: boolean, blocked?: { why: 'locked' | 'hook' } | { why: 'used', by: string } }
+```
+
+`ahead` counts the commits of `HEAD` in no `refs/remotes/origin/*`; with no branch, in no local branch either. `used` comes from the hub's snapshot: another window of the machine with a pane whose folder is the worktree or is inside it, with a `/` after the path so `login` does not match `login-2`. The script takes 10 seconds at most. The operation is in `READ_ONLY_OPS`.
+
+`server/src/worktree-remove.ts` (new) holds the scripts, their parsers and the class of D9.
+
+### D8. `hookScript` takes the event's name
+
+**Context.** The search for `WorktreeCreate` hooks covers the user's settings, the project's and the enabled plugins. `WorktreeRemove` hooks are declared in the same places.
+
+**Decision.** `hookScript`, `hookFile` and `PLUGIN_HOOKS` take the event's name in place of the literal. A new `commandHooks(out, event)` returns every `command` hook with its `timeout`, its plugin's root and its file, without repeats (a plugin enabled in two settings files is printed twice); `worktreeHook` becomes its first element with the errors it throws today. When definitions exist and none is a `command`, the worktree is `blocked: 'hook'`.
+
+**Consequences.** One search serves both events, with its known limit: a hook declared somewhere else is not seen, and git deletes the worktree. The scripts for `WorktreeCreate` print what they print today, which the existing tests check.
+
+### D9. `WorktreeRemovals` closes, notes, deletes and reports
+
+`killWindow` and `killSession` accept `worktrees?: { path: string; force: boolean }[]`. When it is there, `index.ts` hands the action to `WorktreeRemovals.close()` in place of `runAction`, as it does with `launchTask`. In order:
+
+1. It reads the worktrees again. For `killSession`, the space must have one window.
+2. It runs the close itself through `runAction`. If tmux refuses, the panel gets the error and nothing is deleted.
+3. It notes each deletion in `worktree-removals.json` (atomic write, mode 0600) and answers.
+4. It deletes them one after another, since they may share a repository, and takes each note off when it ends.
+
+A path that is not among the worktrees read in step 1, or that is blocked there, is not deleted: it ends as a failure with its reason. The client's path is only ever compared, never run. If the reading fails, the window closes and each deletion ends as a failure.
+
+The class is an `EventEmitter`. `index.ts` listens to its `done` event to add the activity event and, on a failure, call `push.send()` with the tag `worktree:<host>:<path>`. `start()`, called once the listeners and the push service exist, reports the notes left by the last run and removes them.
+
+**Consequences.** Bootstrap wiring changes: the change needs a boot smoke test. A deletion cut by a restart may have finished on the machine; the entry says the hub restarted, not that the folder is there.
+
+### D10. The delete script checks first, then uses the hook or git
+
+The script gets the worktree, its main folder, `force` and the hooks, and prints tagged lines. In order:
+
+1. **Changes.** Without `force`, any uncommitted or untracked file ends it with that reason. The window is already closed, so this is the last word. It applies with a hook too: the hook may delete the files.
+2. **Lock.** When the reason is `claude session … (pid N start T)`, it waits up to 10 seconds for that process to end. The process counts as alive while `kill -0 N` works and, where `/proc` exists, its start time is `T`, so a reused pid does not block. Then it runs `git worktree unlock`. If it is alive, it ends with «lo usa otra sesión de Claude Code». Any other lock ends it.
+3. **With hooks.** It runs each one in order from the main folder with `sh -c`, with `CLAUDE_PROJECT_DIR`, and `CLAUDE_PLUGIN_ROOT` for a plugin's. Each gets on its input `{ session_id, cwd, hook_event_name: "WorktreeRemove", worktree_path }`, which reaches the script by stdin and not in its text. `session_id` is the pane's agent session, else a new UUID. Each hook has its own limit (600 seconds by default) through a variant of `bounded` that keeps its input and tells a timeout from an exit code. At the end it looks at whether the folder is there.
+4. **Without hooks.** `git worktree remove`, with `--force` when asked, from the main folder. Then `git branch -D` when no commit of the branch is missing from `origin`; a repository without `origin` keeps every branch.
+
+The hub gives the process the sum of the hooks' limits plus 60 seconds. The reason of a failure is the exit code or «tiempo agotado», and the first 300 characters of the error output.
+
+**The hook's `PATH`.** A hook runs programs of the owner (`node`, a version manager's shims) that a non-interactive SSH session does not find. The script puts first the `PATH` of the tmux server's global environment (`show-environment -g PATH`), the one the owner's windows start with, then its own. It also takes the SSH agent with keys, through `prelude`, since a hook may fetch.
+
+### D11. `ActivityEvent` gains the kind `worktree`
+
+`ActivityEvent.worktree` is `{ path, name, branch?, removed, branchKept? }` and `text` holds the reason of a failure, as in an error. It follows the pattern of `account` and `message`: one kind with one field. The event carries the machine, the space's name and the window's name, without the window's id, which no longer exists. The filter «Tareas» includes it. Its row has no window to open, so it is not a button.
+
+### D12. The grouping is a pure function over the events on screen
+
+`groupActivity(events)` in `shared/activity-groups.ts` receives the filtered events of one day, newest first, and returns `{ events, count, from, to, sameText }[]`. The key of an event is its kind with `host` and `pane` for `question`, `attention` and `done`, and its kind with `host`, `source` and `windowName` for `skipped` and `error`. The other kinds have no key and are never grouped; nor is an event without its pane or its name. Kinds with buttons of their own (`account`) are among those.
+
+`Activity.tsx` calls it after the filter and the day split, so the hub stores and sends what it does today. The expanded groups are a set of the oldest event's ids, which do not change when a new event joins. The 300 events on screen are the ones before grouping.
+
+### D13. The confirm dialog takes a worktree section
+
+`confirm` gains `worktreesOf?: { host, window }`. With it, `ConfirmDialog` asks for the worktrees when it opens, shows the section when the answer comes and passes the ticked ones to `onSubmit(worktrees)`. The confirm button works from the start, so a slow machine does not delay a close. The checkbox is named after its worktree, its warnings are tied to it with `aria-describedby`, and the section is announced politely when it arrives, because it shows up after the dialog. `killSession` sets it only for a space with one window.
+
+### D14. The narrowest bar gets a step for six buttons
+
+The bar's buttons are 32 px wide up to 380 px and 28 px up to 300 px. In the list's narrowest column (240 px), six buttons of 28 px leave 36 px for the fold button and the pending count, which need some 50. Below 270 px the buttons become 24 px and the bar's side padding 8 px, which leaves more room than five buttons leave today. That width only exists in a computer's column; a phone never gets there. 24 px is the minimum target size of WCAG 2.2.
+
+## Risks / Trade-offs
+
+- **A worktree deleted by mistake** → the checkbox is unticked, the hub reads the state twice, git's own refusals stay in force and commits outside `origin` keep their branch.
+- **A detached worktree with commits in no branch loses them** → the dialog says so before the owner ticks.
+- **Ignored files are deleted without a warning** (a local `.env`) → out of scope, as Issue #143 decided; the hook or `git worktree remove` treats them as always.
+- **A hook killed by its limit may leave children** → the script kills the hook and its direct children, as `bounded` does; the failure says «tiempo agotado».
+- **Another window may enter the worktree between the second reading and the deletion** → accepted: it takes a window opened in that second, and git still refuses when there are changes.
+- **The lock's reason is text of Claude Code** → if its form changes, the lock counts as any other lock: the dialog says the worktree is locked and nothing is deleted.
+- **A panel loaded before the update does not know the kind `worktree`** → its row shows with no icon nor text until that panel reloads; nothing else in it breaks.
