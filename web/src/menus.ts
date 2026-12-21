@@ -289,8 +289,8 @@ export function windowMenu(
   const items: MenuItem[] = [
     ...(inView ? [] : [{ label: 'Ficheros cambiados', icon: '±', run: () => openChanges({ host: host.id, window: window.id, pane: target?.id }) }]),
     ...proposals,
-    // Also where a finished worktree, whose changes are archived on its branch and have no header button, opens them.
-    ...(target?.git ? [{ label: 'Cambios de OpenSpec', icon: '☑', run: () => openChange({ host: host.id, window: window.id, pane: target.id }, target.changes?.[0]?.name ?? '') }] : []),
+    // Also where a finished worktree, whose changes are archived on its branch and have no header button, opens them; only while OpenSpec is on.
+    ...(hubSettings.value?.openspec && target?.git ? [{ label: 'Cambios de OpenSpec', icon: '☑', run: () => openChange({ host: host.id, window: window.id, pane: target.id }, target.changes?.[0]?.name ?? '') }] : []),
     { label: 'Recargar ventana (.zshrc y el agente)', icon: '↻', run: () => reloadWindow(host, window) },
     ...(solo
       ? [

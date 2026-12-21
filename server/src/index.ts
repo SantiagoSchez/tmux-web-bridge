@@ -387,6 +387,7 @@ function attachHost(saved: SavedHost): HostMonitor {
   const host = new HostMonitor(hostConfig(saved), config);
   host.limitsInStatusLine = settings.value.limitsInStatusLine;
   host.windowTitles = settings.value.windowTitles;
+  host.openspec = settings.value.openspec;
   new TempFolders(host);
   const reader = new MachineStatsReader(host, (stats) => broadcastStats(host.id, stats));
   reader.configure(statsConfig(settings.value));
@@ -477,6 +478,7 @@ settings.on('change', (value) => {
   for (const host of hosts.values()) {
     host.limitsInStatusLine = value.limitsInStatusLine;
     host.windowTitles = value.windowTitles;
+    host.openspec = value.openspec;
     void host.refresh();
   }
   // Every value hidden: each reader says its machine's load is gone; a value shown again reads at once; a new interval reschedules.
@@ -1694,9 +1696,11 @@ app.get('/api/git/stat', async (req, reply) => {
 /**
  * The changes of the pane's worktree for the tab «Cambios» (the capability change-graph): its
  * active OpenSpec changes and those archived on its branch, each with its graph, read when the
- * tab asks, apart from the git scanner's pass.
+ * tab asks, apart from the git scanner's pass. While «Ajustes › OpenSpec» is off it answers 409 and
+ * reads nothing.
  */
 app.get('/api/openspec/changes', async (req, reply) => {
+  if (!settings.value.openspec) return reply.code(409).send({ error: 'OpenSpec está desactivado en Ajustes' });
   const q = req.query as { host?: unknown; window?: unknown; pane?: unknown };
   const host = typeof q.host === 'string' ? hosts.get(q.host) : undefined;
   if (!host) return reply.code(400).send({ error: 'Máquina desconocida' });

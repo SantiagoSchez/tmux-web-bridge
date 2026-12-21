@@ -39,7 +39,7 @@ Las funcionalidades del producto tal y como las ven sus usuarios y el equipo de 
 - [Mensajes programados](#mensajes-programados): prompts que el servidor central lanza una sola vez, a la hora elegida, para gastar el límite que sobra.
 - [Cambio automático de cuenta](#cambio-automático-de-cuenta): cuándo y a qué cuenta pasa el servidor central una máquina que se acerca al límite de 5 horas o al semanal, y cómo lo avisa.
 - [Vistas de la barra](#vistas-de-la-barra): el botón «Tareas» y el menú «Más vistas» de la barra de la lista, con la vista de ventanas y «Actividad», y el ancho común de sus botones.
-- [Cambios de OpenSpec](#cambios-de-openspec): cómo va cada cambio activo del repositorio de una ventana (tareas hechas, PR, ronda de revisión y bloqueantes) y cómo abrir su grafo y su propuesta.
+- [Cambios de OpenSpec](#cambios-de-openspec): cómo va cada cambio activo del repositorio de una ventana (tareas hechas, PR, ronda de revisión y bloqueantes), cómo abrir su grafo y su propuesta, y el interruptor de Ajustes que lo apaga.
 - [Grafo de un cambio](#grafo-de-un-cambio): los cambios de OpenSpec del worktree de una ventana, activos y archivados, en su pestaña «Cambios», cada uno con su plan, sus grupos de tareas, sus rondas de revisión, las marcas del presupuesto y sus hallazgos, los detalles de cada uno, el zoom, la rueda, el pellizco y el arrastre.
 - [Botón de dictado](#botón-de-dictado): qué muestra el botón 🎤 mientras grabas un dictado y mientras se transcribe.
 - [Dictado](#dictado): cómo empiezan y acaban los dictados con el botón 🎤 y con su atajo, y cuándo se envía el texto con Enter.
@@ -1603,7 +1603,14 @@ En el ordenador, mientras la vista de ventanas está abierta junto a la lista, l
 ### Qué cambios se muestran
 <!-- capability: change-progress; requirement: the-active-changes-of-a-harness-repository-are-found -->
 
-En un repositorio que usa el harness ka (tiene `.claude/ka.json`), el panel conoce los cambios de OpenSpec activos de la carpeta de cada panel: cada carpeta de `openspec/changes/` salvo `archive/`, en orden alfabético y hasta 20. Un worktree con varios cambios los muestra todos. Una carpeta con un tabulador o un salto de línea en el nombre se deja fuera. Un repositorio sin la configuración del harness no muestra ningún cambio, aunque tenga carpeta `openspec/`; tampoco uno que solo tenga `.claude/koalarnes.json`, su nombre antiguo.
+Mientras OpenSpec está activado en «Ajustes › OpenSpec», el panel conoce, en un repositorio que usa el harness ka (tiene `.claude/ka.json`), los cambios de OpenSpec activos de la carpeta de cada panel: cada carpeta de `openspec/changes/` salvo `archive/`, en orden alfabético y hasta 20. Un worktree con varios cambios los muestra todos. Una carpeta con un tabulador o un salto de línea en el nombre se deja fuera. Un repositorio sin la configuración del harness no muestra ningún cambio, aunque tenga carpeta `openspec/`; tampoco uno que solo tenga `.claude/koalarnes.json`, su nombre antiguo.
+
+### Solo con OpenSpec activado
+<!-- capability: change-progress; requirement: the-changes-are-known-only-while-openspec-is-on -->
+
+Con «Mostrar OpenSpec» apagado en «Ajustes › OpenSpec», el servidor central no lee el `openspec/changes/` de ningún repositorio y el panel no conoce ningún cambio activo: no hay líneas «☑» en la lista ni en «Pendientes», ni botones de cambio en la cabecera de la ventana, ni cambios en los detalles de una ventana, ni entradas «Propuesta de <cambio>» en su menú. Mientras está apagado, lo que se ejecuta en la máquina para saber el worktree y la rama de cada carpeta no lee nada de `openspec/`.
+
+Al apagarlo, todo eso se va a la vez en todos los dispositivos, y la fila de cada ventana sigue mostrando su worktree. También se va en las ventanas de una máquina que en ese momento no responde, que siguen en la lista. Al volver a encenderlo, el panel lee otra vez las carpetas de los paneles en el momento, y una ventana vuelve a mostrar «☑ 7/23 (30 %)» sin esperar a la siguiente lectura de cada 15 segundos.
 
 ### Las tareas hechas sobre el total
 <!-- capability: change-progress; requirement: a-change-s-task-progress-comes-from-its-tasks-file -->
@@ -1624,7 +1631,7 @@ Solo se lee la versión 1 del registro. Uno de otra versión, que no se puede le
 ### Cuándo se actualiza
 <!-- capability: change-progress; requirement: the-changes-are-read-apart-from-the-poll-and-after-each-state-change -->
 
-El panel lee los cambios junto con el worktree y la rama de cada carpeta, cada 15 segundos como mucho y, además, en cuanto un panel de la máquina cambia de estado. Así, cuando Claude marca una tarea y termina su turno, la ventana pasa de «☑ 6/23 (26 %)» a «☑ 7/23 (30 %)» en un segundo, sin esperar a la siguiente lectura. Leer los cambios no ejecuta en la máquina más órdenes de git que las que ya averiguan el repositorio de cada carpeta.
+Mientras OpenSpec está activado, el panel lee los cambios junto con el worktree y la rama de cada carpeta, cada 15 segundos como mucho y, además, en cuanto un panel de la máquina cambia de estado. Así, cuando Claude marca una tarea y termina su turno, la ventana pasa de «☑ 6/23 (26 %)» a «☑ 7/23 (30 %)» en un segundo, sin esperar a la siguiente lectura. Leer los cambios no ejecuta en la máquina más órdenes de git que las que ya averiguan el repositorio de cada carpeta.
 
 ### Una línea por cambio en la lista
 <!-- capability: change-progress; requirement: the-list-row-shows-one-line-per-active-change -->
@@ -1661,7 +1668,12 @@ El menú ··· de una ventana tiene una entrada «Propuesta de <cambio>» por c
 ### Los cambios de una ventana, en una pestaña
 <!-- capability: change-graph; requirement: a-window-s-changes-open-in-one-tab -->
 
-Cada ventana tiene como mucho una pestaña «Cambios», con los cambios de OpenSpec del worktree del panel desde el que se abrió. Abrir el grafo de un cambio, con su botón «☑» de la cabecera, enseña esa pestaña (o la añade detrás de las de la ventana) con la fila de ese cambio desplegada y a la vista. Abrir después el grafo de otro cambio de la misma carpeta, como «fix-login», no añade otra pestaña: vuelve a «Cambios» y despliega también su fila. Abierta desde un panel de la misma ventana que trabaja en otro worktree, la pestaña pasa a enseñar los cambios de ese worktree, sin nada del anterior. El menú ··· de la ventana tiene «Cambios de OpenSpec» cuando su panel está en un repositorio de git; así se llega a los cambios de un worktree terminado, cuya cabecera ya no tiene ningún botón «☑».
+Cada ventana tiene como mucho una pestaña «Cambios», con los cambios de OpenSpec del worktree del panel desde el que se abrió. Abrir el grafo de un cambio, con su botón «☑» de la cabecera, enseña esa pestaña (o la añade detrás de las de la ventana) con la fila de ese cambio desplegada y a la vista. Abrir después el grafo de otro cambio de la misma carpeta, como «fix-login», no añade otra pestaña: vuelve a «Cambios» y despliega también su fila. Abierta desde un panel de la misma ventana que trabaja en otro worktree, la pestaña pasa a enseñar los cambios de ese worktree, sin nada del anterior. Con OpenSpec activado en Ajustes, el menú ··· de la ventana tiene «Cambios de OpenSpec» cuando su panel está en un repositorio de git; así se llega a los cambios de un worktree terminado, cuya cabecera ya no tiene ningún botón «☑».
+
+### La pestaña, solo con OpenSpec activado
+<!-- capability: change-graph; requirement: the-changes-tab-exists-only-while-openspec-is-on -->
+
+Con «Mostrar OpenSpec» apagado en «Ajustes › OpenSpec», el menú ··· de una ventana no ofrece «Cambios de OpenSpec», aunque su panel esté en un repositorio de git, y cada pestaña «Cambios» abierta se cierra igual que si se cerrara a mano: la ventana vuelve a mostrar su terminal, también cuando el interruptor se apaga desde otro dispositivo. Si aun así se le piden al servidor central los cambios del worktree de un panel para la pestaña, contesta que «OpenSpec está desactivado en Ajustes» y no ejecuta nada en la máquina.
 
 ### Los cambios activos y los archivados
 <!-- capability: change-graph; requirement: the-tab-lists-the-worktree-s-active-and-archived-changes -->
@@ -2438,11 +2450,11 @@ En el móvil, ⚙️ abre «Ajustes» a pantalla completa, sin asa ni gesto de a
 Las secciones van en cuatro bloques, en este orden:
 
 1. «Apariencia», «Notificaciones», «Atajos», «Teclas».
-2. «Máquinas», «Carpetas», «Claude Code», «Antigravity», «Dictado», «Automatizaciones», «Mensajes entre agentes».
+2. «Máquinas», «Carpetas», «Claude Code», «Antigravity», «OpenSpec», «Dictado», «Automatizaciones», «Mensajes entre agentes».
 3. «Conectores», el único bloque con título: «Trello», «GitHub», «Extensión», «Ruta de estado».
 4. «Acerca de twb», «Cuenta». «Cuenta» sale solo cuando se entra con contraseña; a un panel abierto desde la red privada, sin contraseña, el último bloque le muestra solo «Acerca de twb».
 
-«Antigravity» va justo después de «Claude Code», y «Mensajes entre agentes», justo después de «Automatizaciones».
+«Antigravity» va justo después de «Claude Code»; «OpenSpec», entre «Antigravity» y «Dictado», y «Mensajes entre agentes», justo después de «Automatizaciones».
 
 ### Cada ajuste en la sección de su tema
 <!-- capability: settings-screen; requirement: each-section-s-settings-are-in-that-section -->
@@ -2475,10 +2487,15 @@ Cada cuenta de «Cuentas de Claude» y de «Cuentas de Gemini» enseña lo mismo
 
 Lo propio de cada agente sigue en su cuenta: una de Claude enseña sus sesiones libres (`·2`) y «Añadir una sesión de esta cuenta», y una de Gemini, el cambio pendiente de una máquina con «Reiniciar agy».
 
+### La sección OpenSpec
+<!-- capability: settings-screen; requirement: the-openspec-section-turns-openspec-on-and-off -->
+
+«OpenSpec» tiene un solo interruptor, «Mostrar OpenSpec», bajo «En todos los dispositivos». Está encendido hasta que lo apagas, también en un servidor central que se actualiza desde una versión sin este ajuste. Su explicación dice qué muestra (las líneas y los botones «☑» de cada cambio, su propuesta y la pestaña «Cambios» con su grafo) y que las líneas y los botones solo salen en los repositorios con `.claude/ka.json`. El cambio llega a todos los dispositivos: apagado en el ordenador, el móvil lo muestra apagado en «Ajustes › OpenSpec» y su fila dice «Desactivado». Lo que se deja de ver está en [Cambios de OpenSpec](#solo-con-openspec-activado) y en [Grafo de un cambio](#la-pestaña-solo-con-openspec-activado).
+
 ### Este dispositivo y todos los dispositivos
 <!-- capability: settings-screen; requirement: a-page-splits-this-device-s-settings-from-every-device-s -->
 
-Una sección que mezcla ajustes de este dispositivo y de todos los separa con dos rótulos: primero «En este dispositivo» y después «En todos los dispositivos». En «Apariencia», el tema y la vista de la lista van bajo el primero, y los espacios de una ventana y la carga de las máquinas bajo el segundo. Las secciones de interruptores y elecciones que valen para todos («Teclas», «Claude Code», «Dictado», «Acerca de twb») lo dicen una vez arriba, con «En todos los dispositivos». Las que listan lo que guarda el servidor central (las máquinas, las carpetas, las automatizaciones, los conectores, la cuenta) no llevan rótulo.
+Una sección que mezcla ajustes de este dispositivo y de todos los separa con dos rótulos: primero «En este dispositivo» y después «En todos los dispositivos». En «Apariencia», el tema y la vista de la lista van bajo el primero, y los espacios de una ventana y la carga de las máquinas bajo el segundo. Las secciones de interruptores y elecciones que valen para todos («Teclas», «Claude Code», «OpenSpec», «Dictado», «Acerca de twb») lo dicen una vez arriba, con «En todos los dispositivos». Las que listan lo que guarda el servidor central (las máquinas, las carpetas, las automatizaciones, los conectores, la cuenta) no llevan rótulo.
 
 ### Cada ajuste, una tarjeta
 <!-- capability: settings-screen; requirement: each-setting-is-a-card -->
@@ -2494,6 +2511,7 @@ Cada fila de la lista lleva el icono y el nombre de su sección. Algunas resumen
 |---|---|
 | Apariencia | El tema de este dispositivo: «Oscuro», «Claro» o «Sistema» |
 | Máquinas | Cuántas máquinas tiene el servidor central, por ejemplo «3» |
+| OpenSpec | «Activado» o «Desactivado» |
 | Dictado | «Activado» o «Desactivado» |
 | Acerca de twb | La versión del servidor central, por ejemplo «1.42.2», o «Nueva: 1.43.0» si «Buscar actualizaciones» está encendido y ha encontrado una release más nueva |
 

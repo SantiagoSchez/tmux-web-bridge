@@ -2,6 +2,7 @@ import type { AccountOp, ActionOp, ClientMessage, GeminiOp, ServerMessage, ViewI
 import { recheck, signedOut } from './auth';
 import { accountsInfo, activity, agentMessages, agentRules, applyHostOrder, clientId, connections, dictationInfo, geminiInfo, hosts, hubSettings, machinesInfo, machineStats, scheduled, scratchpads, tasks, toast, usageSamples, vapidKey, wsStatus } from './state';
 import { updateInfo } from './updates';
+import { closeChangeTabs } from './windowTabs';
 
 type Pending = { resolve: (v: unknown) => void; reject: (e: Error) => void };
 
@@ -163,6 +164,8 @@ class HubSocket {
         break;
       case 'settings':
         hubSettings.value = msg.settings;
+        // The tab «Cambios» needs OpenSpec: with it off, every one closes, on whichever device it was open.
+        if (!msg.settings.openspec) closeChangeTabs();
         break;
       case 'machines':
         machinesInfo.value = msg.info;

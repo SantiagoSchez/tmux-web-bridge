@@ -416,6 +416,13 @@ export const IconMic = () => (
     <path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21" />
   </Svg>
 );
+/** A square with a tick, as «☑»: Ajustes › OpenSpec. */
+export const IconSquareCheck = () => (
+  <Svg>
+    <rect x="4" y="4" width="16" height="16" rx="3" />
+    <path d="m8.5 12.5 2.5 2.5 4.5-5" />
+  </Svg>
+);
 /** A puzzle piece: Ajustes › Extensión. */
 export const IconPuzzle = () => (
   <Svg>

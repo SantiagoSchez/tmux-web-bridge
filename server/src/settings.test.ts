@@ -537,6 +537,20 @@ test('the windows get a title from the first prompt unless turned off, and only 
     assert.equal(new SettingsStore(dir).value.windowTitles, false);
   }));
 
+test('OpenSpec shows unless turned off, also in a file that never had the field, and only a boolean changes it', () =>
+  withDir((dir) => {
+    writeFileSync(join(dir, 'settings.json'), JSON.stringify({ windowTitles: false }));
+    const store = new SettingsStore(dir);
+    assert.equal(store.value.openspec, true);
+    store.update({ openspec: false });
+    store.update({ openspec: 'no' as unknown as boolean });
+    assert.equal(store.value.openspec, false);
+    assert.equal(new SettingsStore(dir).value.openspec, false);
+    store.update({ openspec: true });
+    store.update({ openspec: 0 as unknown as boolean });
+    assert.equal(new SettingsStore(dir).value.openspec, true);
+  }));
+
 test('setSpacePalette stores palettes 2 to 20 by machine and space name, saves them and tells the listeners', () =>
   withDir((dir) => {
     const store = new SettingsStore(dir);

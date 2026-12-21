@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, rmSync, unlinkSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, realpathSync, rmSync, unlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { after, afterEach, before, mock, test } from 'node:test';
+import type { HostInfo } from '../../shared/types.js';
 import type { Config, HostConfig } from './config.js';
 import { TmuxExec } from './exec.js';
 import { HostMonitor } from './host.js';
@@ -22,7 +23,7 @@ function findTmux(): string | null {
 
 const realTmux = findTmux();
 // In /tmp and not in $TMPDIR: a tmux socket path holds about 100 characters.
-const dir = realTmux ? mkdtempSync('/tmp/twb-offline-') : '';
+const dir = realTmux ? realpathSync(mkdtempSync('/tmp/twb-offline-')) : '';
 const down = join(dir, 'down');
 let machine: HostConfig;
 let exec: TmuxExec;
@@ -151,4 +152,45 @@ test('the snapshot names the tmux server that answered by its pid', { skip: !rea
   const pid = Number((await exec.runFormat(['display-message', '-p', '#{pid}'])).trim());
   assert.ok(pid > 0);
   assert.equal(host.snapshot.serverPid, pid);
+});
+
+test('turning OpenSpec off takes the changes out of the sessions a machine that does not answer still holds', { skip: !realTmux && 'no tmux here' }, async () => {
+  // A repository that runs the harness and has an active change, with a session whose pane sits in it.
+  const repo = join(dir, 'shop');
+  mkdirSync(join(repo, '.claude'), { recursive: true });
+  writeFileSync(join(repo, '.claude', 'ka.json'), '{}');
+  mkdirSync(join(repo, 'openspec', 'changes', 'show-progress'), { recursive: true });
+  writeFileSync(join(repo, 'openspec', 'changes', 'show-progress', 'proposal.md'), '# P');
+  execFileSync('git', ['-C', repo, 'init', '-q', '-b', 'main'], { env: { PATH: process.env.PATH, HOME: dir }, stdio: 'pipe' });
+  await exec.run(['new-session', '-d', '-s', 'shop', '-c', repo, '-x', '80', '-y', '24']);
+  try {
+    const host = monitor();
+    const panes = () => host.snapshot.sessions.filter((s) => s.name === 'shop').flatMap((s) => s.windows).flatMap((w) => w.panes);
+    await host.refresh();
+    for (let i = 0; i < 50 && !panes()[0]?.changes; i++) {
+      await new Promise((r) => setTimeout(r, 100));
+      await host.refresh();
+    }
+    assert.deepEqual(panes()[0]?.changes?.map((c) => c.name), ['show-progress']);
+
+    writeFileSync(down, '');
+    await host.refresh();
+    assert.equal(host.snapshot.status, 'error');
+    assert.deepEqual(panes()[0]?.changes?.map((c) => c.name), ['show-progress'], 'a short outage keeps what was read');
+
+    const sent: HostInfo[] = [];
+    host.on('change', (info: HostInfo) => sent.push(info));
+    host.openspec = false;
+
+    // Still not answering, still holding its sessions, and the tree went out again without the changes.
+    assert.equal(host.snapshot.status, 'error');
+    assert.equal(panes().length, 1);
+    assert.equal(panes()[0].changes, undefined);
+    assert.equal(sent.length, 1);
+    assert.equal(sent[0].status, 'error');
+    assert.equal(sent[0].sessions.filter((s) => s.name === 'shop').flatMap((s) => s.windows).flatMap((w) => w.panes)[0]?.changes, undefined);
+  } finally {
+    rmSync(down, { force: true });
+    await exec.run(['kill-session', '-t', 'shop']).catch(() => {});
+  }
 });

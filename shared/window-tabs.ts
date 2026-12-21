@@ -63,3 +63,16 @@ export function linkFrom(tabs: readonly LinkedTab[], id: string, from: TabFrom |
 export function dropFrom<T extends LinkedTab>(tabs: readonly T[]): T[] {
   return tabs.map(({ from: _from, ...t }) => t as T);
 }
+
+/**
+ * A window's tabs without those `drop` selects, and the tab to show: `shown` while it stays; when
+ * it is dropped, the nearest remaining tab to its left (in the original order), else the window's
+ * own tab, `null`. Closing one tab by hand follows the same rule.
+ */
+export function withoutTabs<T extends LinkedTab>(tabs: readonly T[], shown: string | null, drop: (tab: T) => boolean): { tabs: T[]; shown: string | null } {
+  const kept = tabs.filter((t) => !drop(t));
+  const at = shown === null ? -1 : tabs.findIndex((t) => t.id === shown);
+  if (at < 0 || !drop(tabs[at])) return { tabs: kept, shown };
+  for (let i = at - 1; i >= 0; i--) if (!drop(tabs[i])) return { tabs: kept, shown: tabs[i].id };
+  return { tabs: kept, shown: null };
+}
