@@ -1,4 +1,4 @@
-import { type AgentId, AGENTS } from './agents.js';
+import type { AgentId } from './agents.js';
 import { type GeminiQuotaReading, geminiEmail, shownBucketUse } from './gemini.js';
 import type { ClaudeAccount, GeminiAccount, GeminiBuckets, HostInfo, RateLimits, StatusAccount, StatusLimit, UsageSample, UsageWindow } from './types.js';
 
@@ -162,21 +162,6 @@ export function geminiMeters(buckets: GeminiBuckets, now: number): GeminiMeter[]
     const use = shownBucketUse(buckets[n.key], now);
     return { ...n, use, level: limitLevel(use ?? 0), reset: buckets[n.key]?.reset ?? 0 };
   });
-}
-
-/** An agent's accounts, with the agent's name when the hub keeps accounts of more than one agent. */
-export interface AgentGroup<T> {
-  agent: AgentId;
-  /** The agent's name for people; null when only one agent has accounts, so the strip shows no group names. */
-  name: string | null;
-  items: T[];
-}
-
-/** The accounts grouped by agent, Claude Code first and the others in the panel's order, each group keeping its items' order; empty groups are left out. */
-export function groupByAgent<T extends { agent: AgentId }>(items: T[]): AgentGroup<T>[] {
-  const groups = AGENTS.map((a) => ({ agent: a.id, name: a.name as string | null, items: items.filter((i) => i.agent === a.id) })).filter((g) => g.items.length > 0);
-  if (groups.length === 1) groups[0].name = null;
-  return groups;
 }
 
 // ---------------------------------------------------------------- the forecast

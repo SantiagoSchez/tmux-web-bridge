@@ -155,13 +155,16 @@
 
 ## 18. Fix of the owner's trial: settings and limits strip
 
-- [ ] 18.1 Delegate this group to `ka-developer`: layer web, tasks 18.2 to 18.6, `design.md` (D12, D13) and the spec deltas
-- [ ] 18.2 One accounts card component for both agents, fed by an adapter per agent: Ajustes › Claude Code gains «Cuentas de Claude» (alias, plan, email when the alias differs, spare logins, «Necesita iniciar sesión», the usage error, «En uso en» or «Sin usar en ninguna máquina», and «Usar aquí», «Usar en una máquina…», «Renombrar», «Añadir una sesión de esta cuenta» or «Iniciar sesión otra vez», «Quitar del hub», then «Añadir una cuenta de Claude»), with the operations the strip's account menu already sends; «Cuentas de Gemini» uses the same component, with its pending switch and «Reiniciar agy»
-- [ ] 18.3 «Máquinas con Claude Code» lists every machine with the account `AccountsInfo.hosts` gives, or «Sin sesión», and its automatic-switch switch, moved out of «Cambio automático de cuenta»; «Máquinas con agy» keeps its list in the same card component
-- [ ] 18.4 The order of both sections is accounts, machines, thresholds, then what only that agent has; both thresholds cards say «Límite de 5 h» and «Límite semanal»; the Gemini account menu says «Usar en una máquina…» and «Renombrar»
-- [ ] 18.5 The limits strip shows no agent heading: each account row starts with its agent's mascot (`Mascot`, still, at the strip's text size), Claude Code's accounts first
-- [ ] 18.6 Check both sections and the strip in a browser against a hub with demo data, on a computer and a phone width
-- [ ] 18.7 Commit the group with `/ka:commit`
+- [x] 18.1 Delegate this group to `ka-developer`: layer web, tasks 18.2 to 18.8, `design.md` (D12, D13) and the spec deltas
+- [x] 18.2 One accounts card component for both agents, fed by an adapter per agent: Ajustes › Claude Code gains «Cuentas de Claude» (alias, plan, email when the alias differs, spare logins, «Necesita iniciar sesión», the usage error, «En uso en» or «Sin usar en ninguna máquina», and «Usar aquí», «Usar en una máquina…», «Renombrar», «Añadir una sesión de esta cuenta» or «Iniciar sesión otra vez», «Quitar del hub», then «Añadir una cuenta de Claude»), with the operations the strip's account menu already sends; «Cuentas de Gemini» uses the same component, with its pending switch and «Reiniciar agy»
+- [x] 18.3 «Máquinas con Claude Code» lists every machine with the account `AccountsInfo.hosts` gives, or «Sin sesión», and its automatic-switch switch, moved out of «Cambio automático de cuenta»; «Máquinas con agy» keeps its list in the same card component
+- [x] 18.4 The order of both sections is accounts, machines, thresholds, then what only that agent has; both thresholds cards say «Límite de 5 h» and «Límite semanal»; the Gemini account menu says «Usar en una máquina…» and «Renombrar»
+- [x] 18.5 The limits strip shows no agent heading: each account row starts with its agent's mascot (`Mascot`, still, at the strip's text size), Claude Code's accounts first
+- [x] 18.6 Lay out the four buckets of a Gemini row of the strip without overlapping labels, meters and reset times at 1280, 1440 and 1920 px and at 390×844 (seen overlapping at 1280 px in the check of this group)
+- [x] 18.7 Remove `groupByAgent` and `AgentGroup` from `shared/limits.ts` and their tests in `server/src/limits.test.ts`, which nothing uses once the strip marks each account with its mascot (delegated to `ka-developer` for the server layer)
+- [x] 18.8 Check both sections and the strip in a browser against a hub with demo data, on a computer and a phone width
+  - Checked with `agent-browser` against an isolated hub with demo data and a fake `agy`, at 1280×800, 1440, 1920 and 390×844: both sections with the same cards, a machine's automatic-switch switch saved, the strip with each account's mascot and no Gemini bucket over another. Below 1800 px a Gemini row says «G 5h», «G 7d», «C 5h», «C 7d» and ↺ for «reiniciado», with the whole name in the tooltip; the spec delta of `usage-limits` says so. ↺ and ⏳ show as a missing glyph on the test machine, which has no font with them. Web, server and Stream Deck typechecks pass; server 1574 pass (the two grouping tests went with `groupByAgent`).
+- [x] 18.9 Commit the group with `/ka:commit`
 
 ## 19. Documentation of the owner's trial fixes
 

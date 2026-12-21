@@ -63,7 +63,7 @@ export function restartGeminiAgy(hostId: string): void {
 }
 
 /** Whether a machine can be switched now: connected. */
-function canSwitch(hostId: string): boolean {
+export function canSwitch(hostId: string): boolean {
   return hosts.value.find((h) => h.id === hostId)?.status === 'ok';
 }
 
@@ -89,7 +89,7 @@ export function addGeminiAccount(account?: string): void {
 export function renameGeminiAccount(acc: GeminiAccount): void {
   dialog.value = {
     kind: 'prompt',
-    title: 'Cambiar el nombre de la cuenta',
+    title: 'Renombrar la cuenta',
     label: acc.email,
     value: acc.alias,
     confirm: 'Guardar',
@@ -139,12 +139,12 @@ export function geminiAccountMenu(acc: GeminiAccount, here?: string): void {
   const items: MenuItem[] = [];
   if (here !== undefined && !acc.activeOn.includes(here) && !acc.needsLogin)
     items.push({ label: `Usar aquí (${hostName(here)})`, icon: '●', disabled: !canSwitch(here), run: () => void useGeminiAccount(here, acc) });
-  if (!acc.needsLogin && hosts.value.some((h) => !acc.activeOn.includes(h.id) && h.id !== here)) items.push({ label: 'Usar en otra máquina…', icon: '○', run: () => pickGeminiHost(acc, here) });
+  if (!acc.needsLogin && hosts.value.some((h) => !acc.activeOn.includes(h.id) && h.id !== here)) items.push({ label: 'Usar en una máquina…', icon: '○', run: () => pickGeminiHost(acc, here) });
   const pending = pendingTexts(acc);
   for (const p of pending) items.push({ label: `Reiniciar agy en ${hostName(p.host)}`, icon: '⟳', disabled: !canSwitch(p.host), run: () => restartGeminiAgy(p.host) });
   items.push(
     { label: 'Iniciar sesión otra vez', icon: '↻', run: () => addGeminiAccount(acc.id) },
-    { label: 'Cambiar nombre', icon: '✎', run: () => renameGeminiAccount(acc) },
+    { label: 'Renombrar', icon: '✎', run: () => renameGeminiAccount(acc) },
     { label: 'Quitar del hub', icon: '✕', danger: true, run: () => removeGeminiAccount(acc) },
   );
   const top = (

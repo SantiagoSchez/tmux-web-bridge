@@ -43,7 +43,7 @@ export function addAccount(): void {
   dialog.value = { kind: 'claudeLogin' };
 }
 
-function rename(acc: ClaudeAccount): void {
+export function renameAccount(acc: ClaudeAccount): void {
   dialog.value = {
     kind: 'prompt',
     title: 'Renombrar la cuenta',
@@ -82,7 +82,7 @@ function outcomeText(o: AccountRemovalOutcome): string {
  * Asks the hub what removing the account would do to each machine on it, and confirms
  * with that list. The hub plans again when it removes, and the toast says what it did.
  */
-async function remove(acc: ClaudeAccount): Promise<void> {
+export async function removeAccount(acc: ClaudeAccount): Promise<void> {
   let plan: AccountRemovalStep[];
   try {
     plan = await hub.account<AccountRemovalStep[]>({ op: 'removePlan', account: acc.id });
@@ -119,7 +119,7 @@ function canSwitch(hostId: string): boolean {
  * The machines that do not use the account yet, to pick one: a list only this step
  * needs. The open window's machine comes first.
  */
-function pickHost(acc: ClaudeAccount, here?: string): void {
+export function pickHost(acc: ClaudeAccount, here?: string): void {
   const free = hosts.value.filter((h) => !acc.activeOn.includes(h.id));
   dialog.value = {
     kind: 'menu',
@@ -131,6 +131,16 @@ function pickHost(acc: ClaudeAccount, here?: string): void {
       run: () => void useAccount(h.id, acc),
     })),
   };
+}
+
+/** Opens the Claude login for one more login of the account, or a new one when every login of it stopped working. */
+export function loginAccount(acc: ClaudeAccount): void {
+  dialog.value = { kind: 'claudeLogin', account: acc.id };
+}
+
+/** Whether removing the account has to wait: a machine on it is being switched, and removing it moves those machines first. */
+export function removalBlocked(acc: ClaudeAccount): boolean {
+  return acc.activeOn.some((h) => (accountsInfo.value?.switching ?? []).includes(h));
 }
 
 /** The spare logins the hub keeps of an account, in words; undefined when it keeps none. */
@@ -148,12 +158,12 @@ export function spareLabel(n: number): string | undefined {
 export function accountMenu(acc: ClaudeAccount, here?: string): void {
   const items: MenuItem[] = [];
   if (hosts.value.some((h) => !acc.activeOn.includes(h.id))) items.push({ label: 'Usar en una máquina…', icon: '○', run: () => pickHost(acc, here) });
-  const login = () => (dialog.value = { kind: 'claudeLogin', account: acc.id });
+  const login = () => loginAccount(acc);
   items.push(
     acc.needsLogin ? { label: 'Iniciar sesión otra vez', icon: '↻', run: login } : { label: 'Añadir una sesión de esta cuenta', icon: '＋', run: login },
-    { label: 'Renombrar', icon: '✎', run: () => rename(acc) },
+    { label: 'Renombrar', icon: '✎', run: () => renameAccount(acc) },
     // Removing it moves the machines on it first: not while one of them is already being switched.
-    { label: 'Quitar del hub', icon: '✕', danger: true, disabled: acc.activeOn.some((h) => (accountsInfo.value?.switching ?? []).includes(h)), run: () => void remove(acc) },
+    { label: 'Quitar del hub', icon: '✕', danger: true, disabled: removalBlocked(acc), run: () => void removeAccount(acc) },
   );
   const words = spareLabel(acc.spare);
   const spare = words ? ` · ${words}` : '';

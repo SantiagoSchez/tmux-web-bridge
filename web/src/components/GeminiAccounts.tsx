@@ -1,21 +1,18 @@
 import { useEffect, useState } from 'preact/hooks';
 import { sanitizeGeminiWarning } from '../../../shared/gemini';
 import type { GeminiAccount, GeminiAccountsInfo, GeminiWarningSettings } from '../../../shared/types';
-import { addGeminiAccount, pendingTexts, pickGeminiHost, removeGeminiAccount, renameGeminiAccount, restartGeminiAgy, useGeminiAccount } from '../geminiAccounts';
+import { addGeminiAccount, canSwitch, pendingTexts, pickGeminiHost, removeGeminiAccount, renameGeminiAccount, restartGeminiAgy, useGeminiAccount } from '../geminiAccounts';
 import { geminiInfo, hosts, hubSettings, toast, type Dialog } from '../state';
 import { hub } from '../ws';
 import { Threshold } from './AccountRotation';
+import { AccountsCard, MachinesCard, type AccountEntry } from './AgentAccounts';
 import { openAgyHost } from './LimitsBar';
 import { Select } from './Select';
 import { Sheet } from './Sheet';
 
-// Ajustes › Antigravity: the Gemini accounts the hub keeps (their machines, their pending switches, their
-// menu), the warning thresholds, and the dialog that adds an account through agy's own login. The hub
-// decides (server/src/gemini-accounts.ts, server/src/gemini-watch.ts).
-
-function hostName(id: string): string {
-  return hosts.value.find((h) => h.id === id)?.name ?? id;
-}
+// Ajustes › Antigravity: the Gemini accounts the hub keeps and the machines with agy (drawn by the cards both
+// agents share, AgentAccounts.tsx, fed from here), the warning thresholds, and the dialog that adds an account
+// through agy's own login. The hub decides (server/src/gemini-accounts.ts, server/src/gemini-watch.ts).
 
 /**
  * agy's login run from the panel, on a connected Linux machine with agy: Google's page opens in another
@@ -168,102 +165,46 @@ function machineAccountText(m: GeminiAccountsInfo['machines'][number], accounts:
   return m.email ? `${m.email} · no está en el hub` : 'Sin sesión';
 }
 
-/** The Gemini accounts: each with its plan, the machines on it, a switch still pending, and its actions. */
+/** What a Gemini account shows and does in the card; `here` is the machine of the open agy window, if any. */
+function entryOf(acc: GeminiAccount, here: string | undefined): AccountEntry {
+  return {
+    id: acc.id,
+    alias: acc.alias,
+    email: acc.email,
+    plan: acc.plan,
+    needsLogin: acc.needsLogin,
+    usageError: acc.usageError,
+    activeOn: acc.activeOn,
+    pending: pendingTexts(acc).map((p) => ({ ...p, restart: { label: 'Reiniciar agy', disabled: !canSwitch(p.host), run: () => restartGeminiAgy(p.host) } })),
+    useHere: here !== undefined && !acc.activeOn.includes(here) && !acc.needsLogin ? { disabled: !canSwitch(here), run: () => void useGeminiAccount(here, acc) } : undefined,
+    pickHost: !acc.needsLogin && hosts.value.some((h) => !acc.activeOn.includes(h.id)) ? () => pickGeminiHost(acc, here) : undefined,
+    login: { label: 'Iniciar sesión otra vez', run: () => addGeminiAccount(acc.id) },
+    rename: () => renameGeminiAccount(acc),
+    remove: { run: () => removeGeminiAccount(acc) },
+  };
+}
+
+/** «Cuentas de Gemini»: each account with its plan, the machines on it, a switch still pending, and its actions. */
 export function GeminiAccountsSettings() {
   const info = geminiInfo.value;
-  const accounts = info?.accounts ?? [];
-  const machines = info?.machines ?? [];
   const here = openAgyHost();
   return (
-    <section class="setting">
-      <h3>Cuentas de Gemini</h3>
-      <p class="dim small">
-        Las cuentas de Google con las que usas Antigravity. El hub guarda el inicio de sesión de cada una y lo escribe en una máquina cuando se lo pides. El agy que ya está corriendo en ella no lo
-        recoge hasta reiniciarse: lo reinicias tú con «Reiniciar agy», cuando te venga bien, y cada ventana vuelve a su conversación. El hub nunca reinicia un agy ni cambia de cuenta por sí solo. Lo que
-        ya está iniciado en una máquina se añade solo.
-      </p>
-      {!info && <p class="dim small">Esperando al hub…</p>}
-      {info && !accounts.length && <p class="dim small">El hub no guarda ninguna cuenta todavía.</p>}
-      {accounts.length > 0 && (
-        <ul class="machine-list gemini-accounts">
-          {accounts.map((acc) => {
-            const pending = pendingTexts(acc);
-            const free = hosts.value.some((h) => !acc.activeOn.includes(h.id));
-            return (
-              <li key={acc.id} class="gemini-account">
-                <span class="project-text">
-                  <span class="project-name">
-                    {acc.alias}
-                    {acc.plan && <span class="pill pill-dim gemini-plan">{acc.plan}</span>}
-                    {acc.needsLogin && <span class="pill pill-alert gemini-plan">Necesita iniciar sesión</span>}
-                  </span>
-                  {acc.alias !== acc.email && <span class="project-hint">{acc.email}</span>}
-                  <span class="account-hosts gemini-hosts">
-                    <span class="account-hosts-label">{acc.activeOn.length ? 'En uso en' : 'Sin usar en ninguna máquina'}</span>
-                    {acc.activeOn.map((id) => (
-                      <span key={id} class="pill">
-                        {hostName(id)}
-                      </span>
-                    ))}
-                  </span>
-                  {pending.map((p) => (
-                    <span key={p.host} class="project-hint gemini-pending">
-                      ⏳ {p.text}
-                      <button class="btn btn-small" disabled={hosts.value.find((h) => h.id === p.host)?.status !== 'ok'} onClick={() => restartGeminiAgy(p.host)}>
-                        Reiniciar agy
-                      </button>
-                    </span>
-                  ))}
-                  {acc.usageError && <span class="project-hint gemini-error">⚠ No se pudo leer su cuota: {acc.usageError}</span>}
-                  <span class="row-btns gemini-actions">
-                    {here !== undefined && !acc.activeOn.includes(here) && !acc.needsLogin && (
-                      <button class="btn btn-small" disabled={hosts.value.find((h) => h.id === here)?.status !== 'ok'} onClick={() => void useGeminiAccount(here, acc)}>
-                        Usar aquí
-                      </button>
-                    )}
-                    {free && !acc.needsLogin && (
-                      <button class="btn btn-small" onClick={() => pickGeminiHost(acc, here)}>
-                        Usar en…
-                      </button>
-                    )}
-                    <button class="btn btn-small" onClick={() => renameGeminiAccount(acc)}>
-                      Cambiar nombre
-                    </button>
-                    <button class="btn btn-small" onClick={() => addGeminiAccount(acc.id)}>
-                      Iniciar sesión otra vez
-                    </button>
-                    <button class="btn btn-small btn-danger-quiet" onClick={() => removeGeminiAccount(acc)}>
-                      Quitar del hub
-                    </button>
-                  </span>
-                </span>
-              </li>
-            );
-          })}
-        </ul>
-      )}
-      <div class="row-btns">
-        <button class="btn" onClick={() => addGeminiAccount()}>
-          Añadir una cuenta de Gemini
-        </button>
-      </div>
-      {machines.length > 0 && (
-        <>
-          <h3>Máquinas con agy</h3>
-          <ul class="machine-list gemini-machines">
-            {machines.map((m) => (
-              <li key={m.id} class="gemini-machine">
-                <span class="project-text">
-                  <span class="project-name">{m.name}</span>
-                  <span class="project-hint">{machineAccountText(m, accounts)}</span>
-                </span>
-              </li>
-            ))}
-          </ul>
-        </>
-      )}
-    </section>
+    <AccountsCard
+      title="Cuentas de Gemini"
+      intro="Las cuentas de Google con las que usas Antigravity. El hub guarda el inicio de sesión de cada una y lo escribe en una máquina cuando se lo pides. El agy que ya está corriendo en ella no lo recoge hasta reiniciarse: lo reinicias tú con «Reiniciar agy», cuando te venga bien, y cada ventana vuelve a su conversación. El hub nunca reinicia un agy ni cambia de cuenta por sí solo. Lo que ya está iniciado en una máquina se añade solo."
+      entries={info?.accounts.map((acc) => entryOf(acc, here))}
+      empty="El hub no guarda ninguna cuenta todavía."
+      addLabel="Añadir una cuenta de Gemini"
+      onAdd={() => addGeminiAccount()}
+    />
   );
+}
+
+/** «Máquinas con agy»: every machine the hub found agy on, with the account its agy is signed in with. */
+export function GeminiMachinesSettings() {
+  const info = geminiInfo.value;
+  const accounts = info?.accounts ?? [];
+  return <MachinesCard title="Máquinas con agy" machines={(info?.machines ?? []).map((m) => ({ id: m.id, name: m.name, account: machineAccountText(m, accounts) }))} />;
 }
 
 /** Saves a change of the warning thresholds, shown here at once, before the hub sends it back to every device. */
@@ -284,12 +225,12 @@ export function GeminiWarningSettingsCard() {
     <section class="setting">
       <h3>Aviso de límites</h3>
       <p class="dim small">
-        Cuando la cuenta de Gemini de una máquina llega a uno de estos usos, el hub avisa una vez por ventana en «Actividad» y con una notificación, y ofrece pasar la máquina a la cuenta con más
+        Cuando la cuenta de Gemini de una máquina llega a uno de estos usos de su límite de Gemini de 5 h o semanal, el hub avisa una vez por ventana en «Actividad» y con una notificación, y ofrece pasar la máquina a la cuenta con más
         margen con un solo toque. Solo avisa: no cambia nada por sí solo. Los límites de Claude y GPT no avisan.
       </p>
       <div class="rotation-thresholds">
-        <Threshold saved={s.fiveHour} label="Gemini 5 h" onSave={(fiveHour) => saveWarning({ fiveHour })} />
-        <Threshold saved={s.sevenDay} label="Gemini semana" onSave={(sevenDay) => saveWarning({ sevenDay })} />
+        <Threshold saved={s.fiveHour} label="Límite de 5 h" onSave={(fiveHour) => saveWarning({ fiveHour })} />
+        <Threshold saved={s.sevenDay} label="Límite semanal" onSave={(sevenDay) => saveWarning({ sevenDay })} />
       </div>
     </section>
   );

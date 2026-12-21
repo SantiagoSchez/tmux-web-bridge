@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { GeminiQuotaReading } from '../../shared/gemini.js';
 import type { ClaudeAccount, GeminiAccount, GeminiBuckets, HostInfo, RateLimits, UsageSample } from '../../shared/types.js';
-import { accountLimits, currentGeminiAccount, geminiBucketRunsOutAt, geminiMeters, geminiReadings, groupByAgent, limitLevel, runsOutAt, shownUse } from '../../shared/limits.js';
+import { accountLimits, currentGeminiAccount, geminiBucketRunsOutAt, geminiMeters, geminiReadings, limitLevel, runsOutAt, shownUse } from '../../shared/limits.js';
 
 const NOW = 1_700_000_000; // epoch seconds
 const LATER = NOW + 3600;
@@ -195,28 +195,6 @@ test('a Gemini bucket with no reading has no use, and one whose reset passed rea
     geminiMeters({}, NOW).map((m) => m.use),
     [undefined, undefined, undefined, undefined],
   );
-});
-
-// ---------------------------------------------------------------- grouping by agent
-
-test('the accounts group by agent, Claude Code first, and show the names only when two agents have accounts', () => {
-  const rows = [
-    { agent: 'agy' as const, alias: 'personal' },
-    { agent: 'claude' as const, alias: 'work' },
-    { agent: 'claude' as const, alias: 'home' },
-  ];
-  assert.deepEqual(groupByAgent(rows), [
-    { agent: 'claude', name: 'Claude Code', items: [rows[1], rows[2]] },
-    { agent: 'agy', name: 'Antigravity', items: [rows[0]] },
-  ]);
-});
-
-test('with accounts of one agent only the group has no name, whichever agent it is', () => {
-  const claude = [{ agent: 'claude' as const, alias: 'work' }];
-  const agy = [{ agent: 'agy' as const, alias: 'personal' }];
-  assert.deepEqual(groupByAgent(claude), [{ agent: 'claude', name: null, items: claude }]);
-  assert.deepEqual(groupByAgent(agy), [{ agent: 'agy', name: null, items: agy }]);
-  assert.deepEqual(groupByAgent([]), []);
 });
 
 // ---------------------------------------------------------------- the forecast

@@ -18,7 +18,7 @@ Every account row of the usage strip SHALL start with its agent's mascot, Claude
 
 ### Requirement: A Gemini account's row shows its four buckets
 
-A Gemini account's row SHALL show, after its alias and its plan when known, the use of its four quota buckets, «Gemini 5 h», «Gemini semana», «Claude y GPT 5 h» and «Claude y GPT semana», each as the whole percentage used, coloured as Claude Code's limits are, with the time it starts over in its tooltip. A bucket with no reading SHALL show «—», and a bucket whose time to start over has passed SHALL show 0 %.
+A Gemini account's row SHALL show, after its alias and its plan when known, the use of its four quota buckets, «Gemini 5 h», «Gemini semana», «Claude y GPT 5 h» and «Claude y GPT semana», each as the whole percentage used and coloured as Claude Code's are, its tooltip giving its whole name and reset time. Where they do not fit, it SHALL say «G 5h», «G 7d», «C 5h» and «C 7d». A bucket with no reading SHALL show «—»; one past its reset, 0 %.
 
 #### Scenario: A reading of every bucket
 
@@ -31,6 +31,12 @@ A Gemini account's row SHALL show, after its alias and its plan when known, the 
 - **GIVEN** the hub has not read «trabajo» yet
 - **WHEN** the owner looks at its row
 - **THEN** each of its four buckets shows «—»
+
+#### Scenario: A screen too narrow for the whole names
+
+- **GIVEN** the strip on a 1280-pixel-wide screen and a reading of «personal»
+- **WHEN** the owner looks at «personal»'s row
+- **THEN** its buckets are named «G 5h», «G 7d», «C 5h» and «C 7d», none of them over another, and hovering one shows its whole name and when it starts over
 
 ### Requirement: A Gemini bucket shows when it runs out
 
