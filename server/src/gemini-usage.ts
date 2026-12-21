@@ -28,6 +28,8 @@ const RUN_SECONDS = 60;
  * <base64 of what agy printed>` and `TOKEN <base64 of the token file>` (what agy left in it); or `ERR <word>`.
  * The home is a `mktemp -d` that the trap removes whatever happens, and the machine's own agy login is
  * out of reach: no keyring (`DBUS_SESSION_BUS_ADDRESS` empty), `HOME` the temporary folder, `--no-server`.
+ * The SSH variables are unset: over SSH, agy 1.6.1 keeps its login in a store other than the token file the
+ * script writes, finds none and waits for an interactive sign-in until `timeout` kills it.
  */
 const SCRIPT = `${AGY_PATH_SETUP}
 umask 077
@@ -40,6 +42,7 @@ mkdir -p "$G/antigravity-cli" && printf %s "$enc" | base64 -d > "$TOK" 2>/dev/nu
 : > "$G/antigravity-unified-session"
 command -v agy >/dev/null 2>&1 || { echo "ERR agy"; exit 0; }
 cd "$T" || exit 0
+unset SSH_CONNECTION SSH_CLIENT SSH_TTY
 HOME="$T" DBUS_SESSION_BUS_ADDRESS= timeout ${RUN_SECONDS} agy --no-server -p /usage --output-format json --print-timeout 20s > "$T/usage.json" 2>/dev/null </dev/null
 echo "RC $?"
 printf 'USAGE '; base64 < "$T/usage.json" | tr -d '\\n'; echo

@@ -60,6 +60,13 @@ test('reading runs /usage with --no-server in a temporary home holding the login
   assert.equal(JSON.parse(readFileSync(tokenFile(dev.home), 'utf8')).id_token_email, 'personal@example.com', 'the machine\'s own login is untouched');
 }));
 
+test('reading runs agy as a local session although the machine\'s shell is an SSH one, so agy reads the token file of the temporary home', withDir(async (dir) => {
+  const { dev, reader } = await setup(dir);
+  await reader.read(ANA);
+  assert.equal(dev.agy.note('usage-ssh'), '[][][]\n', 'SSH_CONNECTION, SSH_CLIENT and SSH_TTY are unset for agy');
+  assert.match(dev.agy.note('usage-args')!, /--no-server/, 'and agy did run');
+}));
+
 test('the reading goes to the usage history under agy:<email>, never as a Claude account of the same email', withDir(async (dir) => {
   const { history, reader, clock } = await setup(dir);
   history.add({ account: 'ana@example.com', updatedAt: sec(clock), fiveHour: { pct: 77, resetsAt: 1 }, sevenDay: { pct: 5, resetsAt: 2 } });

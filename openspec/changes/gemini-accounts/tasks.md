@@ -81,7 +81,7 @@
 - [x] 10.1 Delegate this group to `ka-developer`: layer web (`web/src/components/LimitsBar.tsx`, `web/src/accounts.tsx`, `web/src/components/Dialogs.tsx`, `web/src/components/Settings.tsx`, a new `web/src/components/GeminiAccounts.tsx`, `web/src/components/Activity.tsx`), tasks 10.2 and 10.3, `design.md` (D4, D9, D10) and the spec deltas of `gemini-accounts`, `usage-limits` and `settings-screen`
 - [x] 10.2 Implement the strip grouped by agent with the Gemini rows («Gemini 5 h», «Gemini semana», «Claude y GPT 5 h», «Claude y GPT semana», each with its colour, reset tooltip and forecast warning, «—» when unread); Ajustes › Antigravity with the Gemini accounts (alias, plan, machines on it, pending switch with the panes it waits for, «Usar aquí», «Cambiar nombre», «Iniciar sesión otra vez», «Quitar del hub») and «Aviso de límites» with the two thresholds; the «Añadir una cuenta de Gemini» dialog (machine picker of runners, the link, the code field, agy's error, the message when no Linux machine has agy); and «Cambiar a <alias>» on a Gemini warning in «Actividad»; the logic that is not markup goes in `shared/` and is tested in group 8's tests
 - [x] 10.3 Check the panel against the hub of 9.4 with a fake agy: run it with `agent-browser` at a phone width and a computer width, add an account through the dialog, switch a machine, see the strip's Gemini rows and the warning's button, and record what was checked here
-  - Checked with `agent-browser` against a hub with an isolated `HOME` and `TMUX_TMPDIR`, one local machine and a fake `agy`. At 390×844: Ajustes › Antigravity with no accounts; the dialog; a wrong code shows agy's error and a new link; the right code adds «ana»; «Usar en…» switches the machine (its login file became ana's); a second account «bea»; the strip's Gemini rows; the account menu from the strip; a Gemini warning in «Actividad». At 1440×900: the strip's four Gemini rows per account on one line; `#/activity` opens «Actividad»; a warning at 95 % of 5 h with threshold 90 shows «Cambiar a bea», and tapping it moves the machine to «bea» and hides the button. Not seen in the browser: «Usar aquí» from an agy window, the group names with Claude Code and Gemini accounts together, the message with no Linux machine with agy, and a pending switch's panes (left for the owner's check in 29.2).
+  - Checked with `agent-browser` against a hub with an isolated `HOME` and `TMUX_TMPDIR`, one local machine and a fake `agy`. At 390×844: Ajustes › Antigravity with no accounts; the dialog; a wrong code shows agy's error and a new link; the right code adds «ana»; «Usar en…» switches the machine (its login file became ana's); a second account «bea»; the strip's Gemini rows; the account menu from the strip; a Gemini warning in «Actividad». At 1440×900: the strip's four Gemini rows per account on one line; `#/activity` opens «Actividad»; a warning at 95 % of 5 h with threshold 90 shows «Cambiar a bea», and tapping it moves the machine to «bea» and hides the button. Not seen in the browser: «Usar aquí» from an agy window, the group names with Claude Code and Gemini accounts together, the message with no Linux machine with agy, and a pending switch's panes (left for the owner's check in 30.2).
 - [x] 10.4 Commit the group with `/ka:commit` once `pnpm --filter web typecheck`, `pnpm --filter server test` and `pnpm --filter server typecheck` pass
 
 ## 11. The Stream Deck limits key
@@ -124,7 +124,7 @@
 - [x] 14.5 The email of agy's token is compared in lower case (`parseGeminiToken`, and the strip's match of a pane's account), with its test (R1-02)
 - [x] 14.6 Audit every producer and consumer of `ActivityAccount` and of the `gemini` operations after the change, and record the list here
   - `ActivityAccount` (and `ActivityAccountLimit`, the variant with a limit): produced by `rotation.ts` through `reportRotation` in `index.ts`, `GeminiLimitWatch.report` and the `restartable` event of `GeminiAccounts` (turned into an entry and a push by `reportGeminiRestart`); read by `rotationNotice`, `geminiWarningNotice`, `geminiRestartNotice`, `activity.ts` (stores it as it is) and `web/src/components/Activity.tsx` (its text, icon, «Cambiar a…» and «Reiniciar agy»). The `gemini` operations: `GeminiOp` in `shared/types.ts`, handled by `gemini-panel.ts` (`restart` added) through `index.ts`; sent by `web/src/ws.ts`, `GeminiAccounts.tsx`, `geminiAccounts.tsx` (`restart` added) and `Activity.tsx`. `GeminiAccount.pending` keeps its shape, so the Stream Deck, the extension and the kit need no change. All updated.
-  - Server 1568 pass twice (the agent made the flaky rename test of `gemini-accounts.test.ts` sequential: two inspections in parallel ordered the accounts by which finished first); server, web and stream-deck-plugin typechecks clean. Only `restartAgy` («Reiniciar agy») calls the restart. The new button and the confirmation were not seen in a browser: they go to the owner's check in 29.2.
+  - Server 1568 pass twice (the agent made the flaky rename test of `gemini-accounts.test.ts` sequential: two inspections in parallel ordered the accounts by which finished first); server, web and stream-deck-plugin typechecks clean. Only `restartAgy` («Reiniciar agy») calls the restart. The new button and the confirmation were not seen in a browser: they go to the owner's check in 30.2.
 - [x] 14.7 Update the changelog entry with `/ka:changelog` and the server standards with `/ka:update-docs`: the switch leaves the restart of agy to the owner
   - `server-standards.md`: the `GeminiAccounts.switch` line says the switch stays pending until «Reiniciar agy» (`restartAgy`) or no agy pane is left, that `checkPending` writes the login again, and that the hub never restarts an agy on its own; `ka docs-check` passes. The web changelog entry says the switch writes the account at once and «Reiniciar agy» resumes agy when the owner chooses, with «Actividad» telling when no agy works.
 - [x] 14.8 Commit the group with `/ka:commit`
@@ -140,7 +140,7 @@
 
 - [x] 16.1 Delegate this group to `ka-developer`: the README (user documentation, no layer's code), task 16.2, `design.md` and the spec deltas; the finding R2-02 of the first round on PR #218, which the owner asked to fix in this pull request
 - [x] 16.2 Add to `README.md` a section on the Gemini accounts beside «Cuentas de Claude», in es-ES and in its tone: adding an account from Ajustes › Antigravity (the pasted code), each machine's account and its limits, a switch that writes the login at once and stays pending until «Reiniciar agy» (or until no agy is left on the machine), the «Actividad» entry and its push, the warning that never switches by itself, and what the hub writes on each machine (agy's login file, or the Keychain item on a Mac); with the short line of «Límites y cuentas» updated to name Gemini
-  - `ka-developer` declined the group: the README belongs to no layer, so the step's delegation does not apply and the session wrote it (recorded with `ka signals add correction`). «## Cuentas de Gemini» follows «Cuentas de Claude», with its link in the index at the top, and «Límites y cuentas» names Gemini with a line of its own. Each claim was checked against the spec delta and the panel's strings (`web/src/components/GeminiAccounts.tsx`, `web/src/geminiAccounts.tsx`); the Keychain item is named only as «el ítem del Llavero que usa agy», since its name is still to be checked on a Mac (29.3).
+  - `ka-developer` declined the group: the README belongs to no layer, so the step's delegation does not apply and the session wrote it (recorded with `ka signals add correction`). «## Cuentas de Gemini» follows «Cuentas de Claude», with its link in the index at the top, and «Límites y cuentas» names Gemini with a line of its own. Each claim was checked against the spec delta and the panel's strings (`web/src/components/GeminiAccounts.tsx`, `web/src/geminiAccounts.tsx`); the Keychain item is named only as «el ítem del Llavero que usa agy», since its name is still to be checked on a Mac (30.3).
 - [x] 16.3 Commit the group with `/ka:commit`
 
 ## 17. Fix of the owner's trial: Gemini quota readings
@@ -200,77 +200,84 @@
   - The store test covered the mark cleared and the new login kept; the usage test now also checks that `usageError` is cleared, that the hub keeps `dev-box`'s new login, and that agy read the quota with it (the fake agy's `usage-token` note, seen failing against the old document). No production code changed: it already did all of it. `docs/FEATURES.md` names the sign-in again under «Volver a iniciar sesión, solo tras tres rechazos»; the nitpick of round 8 (14.6 pointing at the wrong task) is fixed. Server 1580 pass, typecheck clean.
 - [x] 23.3 Commit the group with `/ka:commit`
 
-## 24. Run tests, typecheck and lint
+## 24. Fix of the owner's third trial: quota readings over SSH
+
+- [x] 24.1 Delegate this group to `ka-developer`: layer server, task 24.2, `design.md` (D15) and the spec delta
+- [x] 24.2 `server/src/gemini-usage.ts`: the reading script runs agy without `SSH_CONNECTION`, `SSH_CLIENT` and `SSH_TTY`, so agy reads the login from the token file the hub writes in the temporary home instead of the store it picks for an SSH session; a test of `server/src/gemini-usage.test.ts` sees the fake agy run with none of them although the machine's shell has them, seen failing first
+  - Found with the agy log of a hub reading on a real machine: «Using file-based token storage because SSH session detected», then «silent auth failed» and an interactive sign-in until the timeout; reproduced by hand with the SSH variables set (fails with any login) and fixed with them unset (reads in 2 s). The script unsets them right before agy; the fake machines' shells now carry them (`server/src/fixtures/gemini-machine.ts`) and the fake agy notes them (`usage-ssh`). The new test failed with `'[192.0.2.1 50000 192.0.2.2 22][192.0.2.1 50000 22][/dev/pts/9]'` before the change. The script taken from the source ran on a real machine with the three variables set and read the quota (`SUCCESS`, 3 s). Server 1581 pass, typecheck clean.
+- [x] 24.3 Commit the group with `/ka:commit`
+
+## 25. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
 
-- [x] 24.1 Run `pnpm --filter server test` and `pnpm --filter server typecheck`, and verify both pass
-- [x] 24.2 Run `pnpm --filter web typecheck`, and verify it passes
-- [x] 24.3 Run `pnpm --filter stream-deck-plugin test` and `pnpm --filter stream-deck-plugin typecheck`, and verify both pass
-- [x] 24.4 Run `scripts/test-kit-update.sh && scripts/test-window-title.sh && scripts/test-spaces.sh && scripts/test-statusline.sh && scripts/test-native-host.sh && scripts/test-agent.sh`, and verify it passes
-- [x] 24.5 Run `ka pr-check --before-review`, and fix every failure it reports
+- [x] 25.1 Run `pnpm --filter server test` and `pnpm --filter server typecheck`, and verify both pass
+- [x] 25.2 Run `pnpm --filter web typecheck`, and verify it passes
+- [x] 25.3 Run `pnpm --filter stream-deck-plugin test` and `pnpm --filter stream-deck-plugin typecheck`, and verify both pass
+- [x] 25.4 Run `scripts/test-kit-update.sh && scripts/test-window-title.sh && scripts/test-spaces.sh && scripts/test-statusline.sh && scripts/test-native-host.sh && scripts/test-agent.sh`, and verify it passes
+- [x] 25.5 Run `ka pr-check --before-review`, and fix every failure it reports
   - At 64ffa6f plus the catalogue: server 1574 pass, server, web and stream-deck typechecks clean, stream-deck 125 pass, the six host-kit scripts pass. `pr-check` first failed only on `features-check` (the catalogue still named the removed requirement of the strip grouped by agent); the catalogue step was run here, before the review, and `pr-check` then passed. One full server run after it had one failure that the output did not keep; three more full runs and six parallel runs of the Gemini test files passed.
   - server 1543 pass, 0 fail, typecheck clean; web typecheck clean; stream-deck-plugin 125 pass, typecheck clean; the six host-kit scripts pass. `ka pr-check --before-review` first failed on two requirements over 500 characters (status-api «The status route gives each account's limits», stream-deck-plugin «The limits key can show every account in turn»); both were cut without changing what they require, and it now passes with one warning: the catalogue sections step 7 writes.
   - Re-run after group 13: server 1551 pass twice, typecheck clean; web typecheck clean; stream-deck-plugin 125 pass, typecheck clean; the six host-kit scripts pass; `ka pr-check --before-review` passes with the catalogue warning.
   - Re-run after group 14: server 1568 pass, typecheck clean; web typecheck clean; stream-deck-plugin 125 pass, typecheck clean; the six host-kit scripts pass; `ka pr-check --before-review` passes with the catalogue warning.
   - Re-run after group 15: server 1568 pass twice, typecheck clean; web typecheck clean; stream-deck-plugin 125 pass, typecheck clean; the six host-kit scripts pass; `ka pr-check --before-review` passes with the catalogue warning.
 
-## 25. Update the documentation and the changelog
+## 26. Update the documentation and the changelog
 <!-- ka-step: 5 -->
 
-- [x] 25.1 Run `/ka:update-docs`: the server standards say Gemini accounts live in `GeminiAccounts` apart from Claude's `AccountManager`, that every call to Google goes through a machine's `agy` (login and `/usage` on a Linux runner in a temporary home, never a client secret in the repository), and that Gemini readings are keyed `agy:<email>`; the host-kit standards describe `@agent_quota`; verify `ka docs-check` passes
+- [x] 26.1 Run `/ka:update-docs`: the server standards say Gemini accounts live in `GeminiAccounts` apart from Claude's `AccountManager`, that every call to Google goes through a machine's `agy` (login and `/usage` on a Linux runner in a temporary home, never a client secret in the repository), and that Gemini readings are keyed `agy:<email>`; the host-kit standards describe `@agent_quota`; verify `ka docs-check` passes
   - Server standards: the Gemini accounts apart from `AccountManager`, every call to Google through a machine's agy, `agy:<email>`, the `gemini` WebSocket operations with `req`, and the status route's digest id. Host-kit standards: agy's `@agent_account` and `@agent_quota`, the agy status line's tmux calls and its `.agyq` file. README «Ruta de estado»: `agent` on each account and the Gemini accounts. `ka docs-check`: no dead reference.
-- [x] 25.2 Add a changelog entry with `/ka:changelog` (es-ES): Gemini accounts for Antigravity from Ajustes › Antigravity, with each machine's account, the switch that waits for agy to finish, the four quotas in the usage strip with their forecast, the threshold warning with a one-tap switch, and the Stream Deck limits key renamed and showing them
+- [x] 26.2 Add a changelog entry with `/ka:changelog` (es-ES): Gemini accounts for Antigravity from Ajustes › Antigravity, with each machine's account, the switch that waits for agy to finish, the four quotas in the usage strip with their forecast, the threshold warning with a one-tap switch, and the Stream Deck limits key renamed and showing them
   - Three entries (es-ES, Issue #119): web `added` (the Gemini accounts, the strip and the warning), stream-deck-plugin `changed` (the key renamed «Límites de las cuentas»), server `added` (the status route's Gemini accounts and `agent`).
-- [x] 25.3 Commit the group with `/ka:commit`
+- [x] 26.3 Commit the group with `/ka:commit`
 
-## 26. Review loop
+## 27. Review loop
 <!-- ka-step: 6 -->
 
-- [x] 26.1 Run `/opsx:verify` and fix what it reports through the artifacts
+- [x] 27.1 Run `/opsx:verify` and fix what it reports through the artifacts
   - At 0694587, after the owner's trial fixes: no CRITICAL. The new and changed requirements (each strip account's mascot and the short bucket names, the shared settings cards and their labels, the Claude add button at the end of «Cuentas de Claude», a login marked only after three refusals) are in the code; the server ones have tests, the web ones were checked in a browser since `web` has no test runner. Six tasks left, all after this one. Re-verified after the fix of round 5 (ef4c077): the scenario «A marked account after a hub restart» has its code in `GeminiUsage.take` and its test in `server/src/gemini-usage.test.ts`.
   - No critical issue; 23 requirements implemented. Fixed through the artifacts in group 13: W1 (the plan never known), W2 and W3 (machines with no login or on a removed account shown nowhere: new requirement «The panel lists each machine's Gemini account»), W4 (the pending switch names the panes' windows: spec aligned), S1 (`geminiReadings` one-way merge), S2 (no read after a machine signs in again). Not taken: S3 (a revoked login is recognised by agy's English text; needs a really revoked token), S4 (the status route's Gemini id is an unsalted digest of the email; the status token is the owner's), S5 (a reading swinging around the threshold may warn twice in one window).
-  - Re-verified after the fixes of the adversarial review and of round 2: the three requirements of group 14 have their code and a test per scenario in `server/src/gemini-accounts.test.ts`, the push only follows a wait (`gemini-watch.ts`), the panel's confirmation is in `web/src/geminiAccounts.tsx`; no critical issue or warning. The «Reiniciar agy» button and its confirmation were not seen in a browser (the owner's check in 29.2).
+  - Re-verified after the fixes of the adversarial review and of round 2: the three requirements of group 14 have their code and a test per scenario in `server/src/gemini-accounts.test.ts`, the push only follows a wait (`gemini-watch.ts`), the panel's confirmation is in `web/src/geminiAccounts.tsx`; no critical issue or warning. The «Reiniciar agy» button and its confirmation were not seen in a browser (the owner's check in 30.2).
   - Re-verified after the fix of round 3: it changes only `README.md`, whose Gemini section matches the spec delta and the panel's strings; no critical issue or warning.
   - Re-verified after the fix of the owner's second trial (group 21): the new requirement «A machine's older login of an account does not replace the hub's», split from «The hub knows each machine's Gemini account» so the strict validation passes, is implemented in `GeminiStore.observe` (`server/src/gemini-store.ts`) and its scenario has a test in both orders in `server/src/gemini-store.test.ts`; D14 says why. 102 of 106 tasks done, the four left are the human review and the features-check before the archive. `docs/FEATURES.md` got its section through `/ka:update-features`; `ka pr-check --before-review` passes.
-- [x] 26.2 Run `/ka:adversarial-review gemini-accounts`: it applies because the change has a spec delta. Record its round with `ka review-rounds record <file> --source pre-pr`, triage its suggestions, ask its questions, and fix its blockers through the artifacts
+- [x] 27.2 Run `/ka:adversarial-review gemini-accounts`: it applies because the change has a spec delta. Record its round with `ka review-rounds record <file> --source pre-pr`, triage its suggestions, ask its questions, and fix its blockers through the artifacts
   - Round recorded as `pre-pr` at 3c6e12a (its `origin` values rewritten to `introduced`, which `record` accepts; recorded as a correction of the harness). R1-01 REQUIRED (a pending switch undone by the old agy's renewed login) and R1-02 SUGGESTION (triaged `fix`: the token's email compared with its capitals) fixed in group 14. R1-03 QUESTION (a restart cuts a prompt being typed): the owner answered that the hub must only warn, never restart on its own, with a «Reiniciar agy» button and an «Actividad» entry; escalated and fixed in group 14 through the spec delta and D6.
-- [x] 26.3 Open the pull request with `/ka:commit --pr`
+- [x] 27.3 Open the pull request with `/ka:commit --pr`
   - PR #218 opened; the three changelog entries reference it.
-- [x] 26.4 Run `/ka:review-pr` in rounds as the bounded review loop says; tick this task only once `ka review-rounds gate` passes and the suggestions routed to `follow-up` have been offered
+- [x] 27.4 Run `/ka:review-pr` in rounds as the bounded review loop says; tick this task only once `ka review-rounds gate` passes and the suggestions routed to `follow-up` have been offered
   - Three rounds on PR #218: the first raised R2-01 (fixed in group 15) and R2-02 (the README section, which the owner asked to fix here: group 16); the second and the third approved. `ka review-rounds gate` passes on ee6e8b0, with no follow-up to offer. The nitpick R3-01 (a test comment) starts no fix round.
   - After the owner's trial widened the scope, `ka review-rounds reset` started a new budget. Its round 1, on 564fd4a, approved with R5-01 (a marked account showed «(1 de 3)» after a hub restart), which the triage routed to `fix`: group 20 fixed it in ef4c077. Its round 2, on f1b8746, resolved it and approved with one nitpick (this file's pointer to the Keychain check, fixed). `ka review-rounds gate` passes on f1b8746, with no follow-up to offer.
   - The owner's second trial (two logins of one account) was fixed in groups 21 to 23 and reviewed in three rounds outside the budget (`--source human`): R7-01 (two dead logins taking turns at clearing the mark) fixed in f6c0fa0, R8-01 (no scenario for a machine signing in again) fixed in f9e8746; `ka review-rounds gate` passed on f9e8746.
 
-## 27. Update the feature catalogue
+## 28. Update the feature catalogue
 <!-- ka-step: 7 -->
 
-- [x] 27.1 Run `/ka:update-features gemini-accounts` for the capabilities it adds and modifies
-- [x] 27.2 Run `ka features-check --strict`, and verify it exits 0
-- [x] 27.3 Run the test command of each layer the change touches, and commit with `/ka:commit` once they pass
+- [x] 28.1 Run `/ka:update-features gemini-accounts` for the capabilities it adds and modifies
+- [x] 28.2 Run `ka features-check --strict`, and verify it exits 0
+- [x] 28.3 Run the test command of each layer the change touches, and commit with `/ka:commit` once they pass
   - `docs/FEATURES.md`: a new area «Cuentas de Gemini» (12 sections) after «Cuentas de Claude», 6 new sections elsewhere (usage limits, automatic switch, agents) and 7 rewritten from the modified requirements, with the Stream Deck key's new name. `ka features-check --strict` exits 0. Server 1568 pass, web typecheck clean, stream-deck-plugin 125 pass, the six host-kit scripts pass.
 
-## 28. Green E2E pipeline run
+## 29. Green E2E pipeline run
 <!-- ka-step: 8 -->
 
-- [x] 28.1 The project has no E2E suite; this step does not apply
+- [x] 29.1 The project has no E2E suite; this step does not apply
   - Recorded: the project has no E2E suite.
 
-## 29. Human review
+## 30. Human review
 <!-- ka-step: 9 -->
 
-- [x] 29.1 Run the before-human-review action `Deploy the branch on the hub` (`ka scope` says whether it applies)
+- [x] 30.1 Run the before-human-review action `Deploy the branch on the hub` (`ka scope` says whether it applies)
   - at f4ee2c7: the owner said yes; deploy run 50769001112 of the branch succeeded (the hub ran v1.50.0 before).
   - at 80012b1: the owner said yes again after the trial fixes; deploy run 50779904592 of the branch succeeded.
   - at bb1bae7: deployed on the owner's go-ahead after the second trial's fixes (run 50788163747, success).
-- [ ] 29.2 With the owner's one Gemini account, on the hub running the branch: add it from the panel on a Linux machine, see its four quotas, switch a machine to it with an agy working and see the switch pending with «Reiniciar agy», the «Actividad» entry and its push once the agy finishes, and «Reiniciar agy» resume the agy on its conversation, and record the result here
-- [ ] 29.3 On a real Mac with agy signed in, check the Keychain item agy uses (service, account, encoding) against `design.md` D5, read and switch that Mac's login from the hub, and record the result here; fix the machine script in this change if it differs
-- [ ] 29.4 Ask the owner with `AskUserQuestion` who reviews the pull request, naming any before-human-review action that failed, and record the answer here
+- [ ] 30.2 With the owner's one Gemini account, on the hub running the branch: add it from the panel on a Linux machine, see its four quotas, switch a machine to it with an agy working and see the switch pending with «Reiniciar agy», the «Actividad» entry and its push once the agy finishes, and «Reiniciar agy» resume the agy on its conversation, and record the result here
+- [ ] 30.3 On a real Mac with agy signed in, check the Keychain item agy uses (service, account, encoding) against `design.md` D5, read and switch that Mac's login from the hub, and record the result here; fix the machine script in this change if it differs
+- [ ] 30.4 Ask the owner with `AskUserQuestion` who reviews the pull request, naming any before-human-review action that failed, and record the answer here
   - The owner reviews it themselves: «La pruebo yo y aviso».
 
-## 30. features-check before the archive
+## 31. features-check before the archive
 <!-- ka-step: 10 -->
 
-- [ ] 30.1 Run `ka features-check --strict` as the last task before `/opsx:archive`, and verify it exits 0
+- [ ] 31.1 Run `ka features-check --strict` as the last task before `/opsx:archive`, and verify it exits 0
 
 ## Workflow follow-up
 

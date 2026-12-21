@@ -37,7 +37,7 @@ export type UsageMode = 'ok' | 'auth' | 'garbage' | 'rewrite';
  * - `-p /usage` needs `--no-server` (without it, it hangs as the real one does: here it exits 2), prints the
  *   agy-usage.json fixture, an authentication error or garbage as `state/usage-mode` says, and `rewrite` also
  *   renews the access token in $HOME's token file as agy does. It leaves in `state` what it found: usage-args,
- *   usage-home, usage-dbus, usage-pwd, usage-token (the token file), usage-marker (its mode).
+ *   usage-home, usage-dbus, usage-ssh (SSH_CONNECTION, SSH_CLIENT and SSH_TTY, each in brackets), usage-pwd, usage-token (the token file), usage-marker (its mode).
  */
 export function fakeAgy(bin: string, state: string): { setMode(mode: UsageMode): void; setLoginToken(document: string): void; note(name: string): string | null; runs(): number } {
   mkdirSync(state, { recursive: true });
@@ -63,7 +63,7 @@ login)
   exit 1;;
 esac
 case " $* " in *" --no-server "*) ;; *) echo "agy: would hang without --no-server" >&2; exit 2;; esac
-echo "$*" > "$S/usage-args"; echo "$HOME" > "$S/usage-home"; echo "[$DBUS_SESSION_BUS_ADDRESS]" > "$S/usage-dbus"; pwd > "$S/usage-pwd"
+echo "$*" > "$S/usage-args"; echo "$HOME" > "$S/usage-home"; echo "[$DBUS_SESSION_BUS_ADDRESS]" > "$S/usage-dbus"; echo "[$SSH_CONNECTION][$SSH_CLIENT][$SSH_TTY]" > "$S/usage-ssh"; pwd > "$S/usage-pwd"
 cp "${tok}" "$S/usage-token" 2>/dev/null; stat -c %a "$HOME/.gemini/antigravity-unified-session" > "$S/usage-marker" 2>/dev/null
 case "$(cat "$S/usage-mode" 2>/dev/null)" in
   auth) echo '{"conversation_id":"","status":"ERROR","response":"","error":"authentication failed or timed out","finished_reason":"error"}'; exit 1;;

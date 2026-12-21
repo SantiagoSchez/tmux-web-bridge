@@ -30,11 +30,11 @@ export function putLogin(home: string, document: string): void {
 /**
  * A machine whose scripts run for real with /bin/sh and `home` as HOME. `bin` goes first on a bare PATH (so the real agy of this machine is never found);
  * `tmux` is the machine's tmux command (a stub, or `false`: no server). TMPDIR is `home`/tmp, so the
- * test can see that a script left nothing behind.
+ * test can see that a script left nothing behind. The shell has the SSH variables, as a hub reaches every machine over SSH.
  */
 export function fakeExec(home: string, bin?: string, tmux = 'false'): TmuxExec {
   mkdirSync(join(home, 'tmp'), { recursive: true });
-  const env = { ...process.env, HOME: home, USER: 'tester', DBUS_SESSION_BUS_ADDRESS: 'unix:path=/nonexistent/bus', TMPDIR: join(home, 'tmp'), PATH: `${bin ? `${bin}:` : ''}/usr/bin:/bin` };
+  const env = { ...process.env, HOME: home, USER: 'tester', SSH_CONNECTION: '192.0.2.1 50000 192.0.2.2 22', SSH_CLIENT: '192.0.2.1 50000 22', SSH_TTY: '/dev/pts/9', DBUS_SESSION_BUS_ADDRESS: 'unix:path=/nonexistent/bus', TMPDIR: join(home, 'tmp'), PATH: `${bin ? `${bin}:` : ''}/usr/bin:/bin` };
   return {
     tmuxCommand: tmux,
     // A script that talks with the hub while it runs (agy's login), as TmuxExec.spawnShell starts it.
