@@ -838,8 +838,7 @@ app.get('/ws/dictate', { websocket: true }, (ws, req) => {
   openDictation(ws, {
     host,
     pane: q.pane!,
-    segmenter: dictation.createSegmenter(),
-    transcribe: (samples) => dictation.transcribe(samples),
+    openSpeech: (handlers) => dictation.openSpeech(handlers),
     dictation,
     settings: settings.value,
   });
@@ -2069,6 +2068,8 @@ if (process.env.WATCHDOG_TCP) {
 }
 
 const shutdown = () => {
+  // First: the voice process ends now, however long closing the rest takes.
+  dictation.close();
   for (const host of hosts.values()) host.stop();
   accounts.stop();
   geminiAccounts.stop();

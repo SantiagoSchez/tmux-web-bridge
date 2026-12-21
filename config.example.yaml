@@ -58,8 +58,8 @@ fallbackDelayMs: 4000    # espera al script del host antes de avisar solo por el
 # crea deploy/install-hub.sh) o ~/.ssh/id_ed25519 (en Docker, la de ./ssh).
 
 # Dictado (se activa en la app: Ajustes → Dictado). El modelo de voz, Parakeet v3, corre en
-# el propio servidor central y se descarga en dataDir/models la primera vez (unos 670 MB;
-# ocupa ~1 GB de RAM). La limpieza del texto la hace un modelo aparte detrás de llama-server.
+# el propio servidor central, en un proceso aparte, y se descarga en dataDir/models la primera
+# vez (unos 670 MB; ocupa ~1 GB de RAM). La limpieza del texto la hace un modelo aparte detrás de llama-server.
 # dictation:
 #   llmUrl: http://127.0.0.1:8080   # llama-server; en Docker viene de TWB_DICTATION_LLM_URL
 #   threads: 4                      # hilos de Parakeet
