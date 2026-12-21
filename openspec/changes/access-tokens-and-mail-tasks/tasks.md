@@ -124,7 +124,8 @@
   - No critical issue and no warning: 40/51 tasks (the 11 open are steps 6 to 10), 26 ADDED or MODIFIED requirements found in the code with tests for their scenarios, 4 REMOVED status-api requirements gone (no `status-token` store or route left; only the migration names the old file). The HTTP-level scenarios of `access-tokens` (401 on the panel's API, 404 on an unknown `/api/ext/` path) rest on the unit tests of `bearerScope` and `accessVerdict` plus the boot smoke test of 8.1, not on an automated route test
 - [x] 12.2 Run `/ka:adversarial-review access-tokens-and-mail-tasks`: it applies because the change has a spec delta; record its round with `ka review-rounds record <file> --source pre-pr`, triage its suggestions and ask its QUESTION findings as the bounded review loop says, and fix its blockers in a group «Fix of the review before the pull request»
   - Round recorded (`pre-pr`) at ccb790a: R1-01 REQUIRED (a read-only token ran `git fetch` through `GET /api/ext/branches`), R1-02 and R1-03 SUGGESTION routed to `fix` by the triage, no QUESTION. All three fixed in group 9 (271b95f); the first round on the pull request verifies the fix. Re-verified: `openspec validate --strict` and `ka pr-check --before-review` pass
-- [ ] 12.3 Open the pull request with `/ka:commit --pr`
+- [x] 12.3 Open the pull request with `/ka:commit --pr`
+  - PR #224
 - [ ] 12.4 Run `/ka:review-pr` in rounds as the bounded review loop says; tick this task only once `ka review-rounds gate` passes and the suggestions routed to `follow-up` have been offered
 
 ## 13. Update the feature catalogue
