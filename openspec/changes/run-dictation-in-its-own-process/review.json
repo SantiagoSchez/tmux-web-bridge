@@ -1,0 +1,28 @@
+{
+  "version": 1,
+  "pr": null,
+  "budget": {
+    "maxRounds": 3,
+    "extensions": [],
+    "resets": []
+  },
+  "rounds": [],
+  "findings": [],
+  "escapes": [
+    {
+      "id": "E01",
+      "source": "manual",
+      "finding": null,
+      "path": "server/src/dictation.ts",
+      "line": 272,
+      "commitLine": 228,
+      "commit": "ab71274d28660e583f15f2615108be8ca97c0db2",
+      "pr": null,
+      "reason": "the voice model is loaded in the hub's own process, so every command the poll starts forks 1 GB of page tables and the idle hub uses a quarter of a core",
+      "round": null,
+      "category": null,
+      "at": "2026-12-21T20:29:53.381Z"
+    }
+  ],
+  "outcome": null
+}
