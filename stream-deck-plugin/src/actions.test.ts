@@ -407,7 +407,7 @@ test('an agent key asks the hub nothing more than the poll, and once the last ke
 });
 
 function withAccounts(): HubStatus {
-  return { ...withPanes([]), accounts: [{ id: 'w', alias: 'work' }, { id: 'p', alias: 'personal' }] };
+  return { ...withPanes([]), accounts: [{ id: 'w', alias: 'work', agent: 'claude' }, { id: 'p', alias: 'personal', agent: 'claude' }] };
 }
 
 test('a press on a «Todas» key shows the next account at once, opens nothing, and the turn goes on 5 seconds later', async () => {

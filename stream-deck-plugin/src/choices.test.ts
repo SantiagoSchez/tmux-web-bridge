@@ -14,8 +14,8 @@ const status: HubStatus = {
   counts: { question: 0, attention: 0, done: 0, busy: 0 },
   tasks: { inbox: 0, doing: 0 },
   accounts: [
-    { id: 'p', alias: 'personal' },
-    { id: 'w', alias: 'work' },
+    { id: 'p', alias: 'personal', agent: 'claude' },
+    { id: 'w', alias: 'work', agent: 'claude' },
   ],
 };
 

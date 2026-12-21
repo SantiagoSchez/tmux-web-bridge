@@ -202,7 +202,7 @@ test('the accounts carry their limits as the usage strip shows them, and no emai
   };
   const live: RateLimits = { fiveHour: { pct: 52, resetsAt: nowSec + 3000 }, sevenDay: { pct: 30, resetsAt: nowSec + 90000 }, updatedAt: nowSec - 60, account: 'ana@example.com' };
   const status = hubStatus([host('dev-box', [], { limits: [live] })], [], NOW, new Map(), [work]);
-  assert.deepEqual(status.accounts, [{ id: 'w:org', alias: 'work', plan: 'Max 5x', fiveHour: { pct: 52, resetsAt: nowSec + 3000 }, sevenDay: { pct: 30, resetsAt: nowSec + 90000 } }]);
+  assert.deepEqual(status.accounts, [{ id: 'w:org', agent: 'claude', alias: 'work', plan: 'Max 5x', fiveHour: { pct: 52, resetsAt: nowSec + 3000 }, sevenDay: { pct: 30, resetsAt: nowSec + 90000 } }]);
   assert.ok(!JSON.stringify(status).includes('ana@example.com'));
 });
 

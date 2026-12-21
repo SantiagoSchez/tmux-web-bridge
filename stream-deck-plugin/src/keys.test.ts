@@ -197,8 +197,8 @@ test('the tasks key shows Inbox and Doing', () => {
 
 const limitsStatus = ok({
   accounts: [
-    { id: 'w', alias: 'work', fiveHour: { pct: 83, resetsAt: 1 }, sevenDay: { pct: 41, resetsAt: 2 } },
-    { id: 'p', alias: 'personal', sevenDay: { pct: 65, resetsAt: 2 } },
+    { id: 'w', alias: 'work', agent: 'claude', fiveHour: { pct: 83, resetsAt: 1 }, sevenDay: { pct: 41, resetsAt: 2 } },
+    { id: 'p', alias: 'personal', agent: 'claude', sevenDay: { pct: 65, resetsAt: 2 } },
   ],
 });
 
@@ -244,9 +244,9 @@ test('a press moves the turn to the next account at once, which then stays its f
 });
 
 test('«Todas» takes in an account the hub adds while it rotates', () => {
-  const one = ok({ accounts: [{ id: 'w', alias: 'work' }] });
+  const one = ok({ accounts: [{ id: 'w', alias: 'work', agent: 'claude' }] });
   assert.equal(keyText(limitsView(one, { account: ALL_ACCOUNTS }, false, 1)), 'work 5 h — Sem —');
-  const two = ok({ accounts: [{ id: 'w', alias: 'work' }, { id: 'p', alias: 'personal' }] });
+  const two = ok({ accounts: [{ id: 'w', alias: 'work', agent: 'claude' }, { id: 'p', alias: 'personal', agent: 'claude' }] });
   assert.equal(keyText(limitsView(two, { account: ALL_ACCOUNTS }, false, 1)), 'personal 5 h — Sem —');
 });
 

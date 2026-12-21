@@ -1,0 +1,65 @@
+## ADDED Requirements
+
+### Requirement: The strip groups the accounts by agent
+
+When the hub keeps accounts of more than one agent, the usage strip SHALL show each agent's accounts together under the agent's name, «Claude Code» first and «Antigravity» after. With accounts of only one agent, it SHALL show no agent's name.
+
+#### Scenario: Both agents have accounts
+
+- **GIVEN** the hub keeps the Claude Code accounts «work» and «home» and the Gemini account «personal»
+- **WHEN** the owner looks at the usage strip
+- **THEN** it shows «Claude Code» with «home» and «work», then «Antigravity» with «personal»
+
+#### Scenario: Only Claude Code accounts
+
+- **GIVEN** the hub keeps only Claude Code accounts
+- **WHEN** the owner looks at the usage strip
+- **THEN** it shows the accounts as before, with no agent's name
+
+### Requirement: A Gemini account's row shows its four buckets
+
+A Gemini account's row SHALL show, after its alias and its plan when known, the use of its four quota buckets, «Gemini 5 h», «Gemini semana», «Claude y GPT 5 h» and «Claude y GPT semana», each as the whole percentage used, coloured as Claude Code's limits are, with the time it starts over in its tooltip. A bucket with no reading SHALL show «—», and a bucket whose time to start over has passed SHALL show 0 %.
+
+#### Scenario: A reading of every bucket
+
+- **GIVEN** the hub's reading of «personal» left 9 % of its Gemini 5-hour bucket and 60 % of its weekly one, and all of its Claude and GPT buckets
+- **WHEN** the owner looks at «personal»'s row
+- **THEN** it shows «Gemini 5 h» 91 % in red, «Gemini semana» 40 % in green, and «Claude y GPT» 0 % for both
+
+#### Scenario: An account never read
+
+- **GIVEN** the hub has not read «trabajo» yet
+- **WHEN** the owner looks at its row
+- **THEN** each of its four buckets shows «—»
+
+### Requirement: A Gemini bucket shows when it runs out
+
+Each bucket of a Gemini account's row SHALL warn, as Claude Code's 5-hour and weekly limits do, when at its recent pace it runs out before it starts over, with the time it would run out. The pace SHALL come from the account's readings of the last 30 minutes for a 5-hour bucket and of the last 6 hours for a weekly one.
+
+#### Scenario: A bucket that runs out before it starts over
+
+- **GIVEN** «personal»'s Gemini 5-hour use went from 60 % to 75 % in the last 30 minutes, and the bucket starts over in 2 hours
+- **WHEN** the owner looks at «personal»'s row
+- **THEN** «Gemini 5 h» shows the warning, saying it runs out in about an hour
+
+#### Scenario: A bucket with time to spare
+
+- **GIVEN** «personal»'s Gemini weekly use rose 2 points in the last 6 hours and the bucket starts over in a day
+- **WHEN** the owner looks at «personal»'s row
+- **THEN** «Gemini semana» shows no warning
+
+### Requirement: agy's statusline readings count like Claude Code's
+
+A Gemini account's row and its forecast SHALL use the freshest of the hub's reading of the account and the readings agy's statuslines publish under the account's email. A statusline reading under the email of a removed account, or of a machine the hub has not reached for more than a minute, SHALL NOT count, as with Claude Code's statusline readings.
+
+#### Scenario: A fresher statusline reading
+
+- **GIVEN** the hub read «personal»'s Gemini 5-hour use at 40 % eight minutes ago
+- **WHEN** an agy on `dev-box` publishes 47 % under «personal»'s email
+- **THEN** «personal»'s row shows 47 %
+
+#### Scenario: A machine switched off
+
+- **GIVEN** only `dev-box` published a reading under «personal»'s email, fresher than the hub's
+- **WHEN** the hub has not reached `dev-box` for more than a minute
+- **THEN** «personal»'s row shows the hub's reading

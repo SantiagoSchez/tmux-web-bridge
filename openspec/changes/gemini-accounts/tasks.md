@@ -1,0 +1,147 @@
+# Tasks
+
+## 1. Create the branch
+<!-- ka-step: 1 -->
+
+- [x] 1.1 Create `feature/119-cuentas-de-gemini-anadir-cambiar-limites-y-rotacion` from `origin/master` in its own worktree with `/ka:git-worktree create`, and verify `git branch --show-current` prints it
+
+## 2. Review the existing tests
+<!-- ka-step: 2 -->
+
+- [x] 2.1 Read the tests of every module the change touches (`server/src/accounts.test.ts`, `rotation.test.ts`, `limits-check.test.ts`, `limits.test.ts`, `status.test.ts`, `host.test.ts`, `host-offline.test.ts`, `activity.test.ts`, `push.test.ts`, `settings.test.ts`, `settings-sections.test.ts`, `agent-agy.test.ts`, `stream-deck-plugin/src/choices.test.ts` and `keys.test.ts`, `scripts/test-statusline.sh` and the agy status line cases of `scripts/test-window-title.sh`), confirm they describe the intended behaviour, and write one line per module here: «tests up to date» or «tests updated/added in this change»
+  - `server/src/accounts.test.ts`: tests up to date (Claude Code's `AccountManager` does not change).
+  - `server/src/rotation.test.ts`: tests up to date; the case «never picks a Gemini account» is added in group 8.
+  - `server/src/limits-check.test.ts`: tests up to date (Claude Code's limits check does not change).
+  - `server/src/limits.test.ts`: tests up to date; the Gemini readings and the grouping by agent are added in group 8.
+  - `server/src/status.test.ts`: tests updated in this change (group 8): «the accounts carry their limits as the usage strip shows them, and no email» expects an account without `agent`, which the modified requirement «The status route gives each account's limits» adds.
+  - `server/src/host.test.ts`, `server/src/host-offline.test.ts`: tests up to date; the `@agent_quota` cases are added in group 7.
+  - `server/src/activity.test.ts`, `server/src/push.test.ts`: tests up to date; the Gemini warning is added in group 8.
+  - `server/src/settings.test.ts`: tests up to date; `geminiWarning` is added in group 8.
+  - `server/src/settings-sections.test.ts`: tests updated in this change (group 8): the second block's ids lack `agy` after `claude`.
+  - `server/src/agent-agy.test.ts`: tests up to date (input box, choices, images and launch do not change).
+  - `stream-deck-plugin/src/choices.test.ts`: tests up to date (no account carries `agent`, so no mark); the «(Gemini)» cases are added in group 11.
+  - `stream-deck-plugin/src/keys.test.ts`: tests up to date; its «Límites de Claude» section comment is renamed in group 11.
+  - `scripts/test-statusline.sh`: tests up to date (Claude Code's status line does not change).
+  - `scripts/test-window-title.sh` (agy status line): tests up to date (its fixture has no `email` or `quota`); the account and quota cases are added in group 7.
+
+## 3. Gemini types and parsers
+
+- [x] 3.1 Delegate this group to `ka-developer`: layer server (`shared/types.ts`, a new `shared/gemini.ts` and its test `server/src/gemini.test.ts`), tasks 3.2 and 3.3, `design.md` (D2, D7, D8, D10) and the spec deltas of `gemini-accounts`, `usage-limits` and `agent-providers`
+- [x] 3.2 Write failing tests with fixtures copied from agy 1.6.1 (emails and tokens replaced by fake ones): parsing the `/usage` JSON gives the four buckets as whole used percentages with their reset times in epoch seconds, and a missing group, a non-`SUCCESS` status or an authentication error each give their own result; parsing agy's token document gives its email and keeps the document unchanged, and a document without `id_token_email` or `refresh_token` is refused; `@agent_quota` entries parse into one reading per email, skipping a malformed entry; a bucket whose reset time has passed shows 0 %
+- [x] 3.3 Add `GeminiAccount`, `GeminiBuckets`, `GeminiAccountsInfo`, the `gemini` WebSocket operations and the `geminiAccounts` message, `UsageSample.buckets`, `ActivityAccount.agent` and `suggest`, `StatusAccount.agent` and `Settings.geminiWarning` to `shared/types.ts`, and the parsers to `shared/gemini.ts`; verify 3.2 passes
+- [x] 3.4 Commit the group with `/ka:commit` once `pnpm --filter server test`, `pnpm --filter server typecheck` and `pnpm --filter web typecheck` pass; the commit carries the change's OpenSpec artifacts
+
+## 4. The Gemini store and each machine's login
+
+- [ ] 4.1 Delegate this group to `ka-developer`: layer server (new `server/src/gemini-store.ts`, `server/src/gemini-host.ts`, `server/src/gemini-accounts.ts` and their tests), tasks 4.2 to 4.4, `design.md` (D1, D2, D5) and the spec delta of `gemini-accounts` (requirements «The hub keeps one login per Gemini account», «The hub knows each machine's Gemini account», «A Gemini account can be removed»)
+- [ ] 4.2 Write failing tests: the store keeps accounts by email in `gemini-accounts.json` and leaves `accounts.json` untouched; inspecting a machine whose login is of an unknown email adopts it, of a removed email does not, and of no login shows the machine with no account; removing an account forgets its login, keeps its email in `removedEmails` until a login of that email is added again; a new login of a kept account replaces its login and clears `needsLogin`; the machine script, run with `sh` on a fake home, reads and writes the token file and the marker with mode 600, and on a fake Mac (a stub `security` on `PATH`) reads and writes the Keychain item `gemini`/`antigravity`, decoding `go-keyring-base64:` values, and falls back to the file when `security` fails
+- [ ] 4.3 Implement the store, the machine script with its `inspect` and `write` verbs (SSH first, then `tmux run-shell` on a Mac, as `host-creds.ts` does) and the `GeminiAccounts` service's inspection on connect and every 5 minutes, adoption, rename and removal; verify 4.2 passes
+- [ ] 4.4 Commit the group with `/ka:commit` once `pnpm --filter server test` and `pnpm --filter server typecheck` pass
+
+## 5. Adding an account and reading its quota
+
+- [ ] 5.1 Delegate this group to `ka-developer`: layer server (new `server/src/gemini-usage.ts`, `server/src/gemini-accounts.ts`, `server/src/usage.ts` and their tests), tasks 5.2 and 5.3, `design.md` (D3, D4, D7) and the spec delta of `gemini-accounts` (requirements «A Gemini account is added through agy's own login», «The hub reads each Gemini account's quota»)
+- [ ] 5.2 Write failing tests with a fake `agy` on `PATH` (a script that prints a sign-in link, reads a code and writes a token file in `$HOME`, and answers `-p /usage` with the fixture of 3.2): the runner is the hub's own machine first, then the connected Linux machines with agy in the panel's order, never a Mac; a login gives the link, refuses a wrong code and accepts another, keeps the account on a right one and leaves no temporary home; an abandoned login is ended after 15 minutes (fake clock) and its home removed; `/usage` runs with `--no-server` in a temporary home holding the token file and the marker, stores the four buckets, keeps the document agy wrote back, removes the home, marks `needsLogin` on an authentication error and keeps the last reading with its time when no runner is connected; Gemini samples go to `UsageHistory` under `agy:<email>` and never match a Claude account of the same email
+- [ ] 5.3 Implement the login with `spawnShell` and the `/usage` reader every 10 minutes and right after a login, under `timeout` and a removal trap; verify 5.2 passes
+- [ ] 5.4 Commit the group with `/ka:commit` once `pnpm --filter server test` and `pnpm --filter server typecheck` pass
+
+## 6. Switching a machine's Gemini account
+
+- [ ] 6.1 Delegate this group to `ka-developer`: layer server (`server/src/gemini-accounts.ts`, `server/src/gemini-host.ts` and their tests), tasks 6.2 and 6.3, `design.md` (D6) and the spec delta of `gemini-accounts` (requirements «A switch waits for the machine's agy to stop working», «The restart resumes each agy on its conversation», «The hub never switches a Gemini account on its own»)
+- [ ] 6.2 Write failing tests: a switch writes the login at once and, with every agy pane idle, runs `agy server stop` and the kit's `reload <pane> auto` for each agy pane and for no Claude Code pane; with an agy pane `busy`, `question` or `attention`, it saves the pending switch naming that pane, restarts nothing, and restarts once a later poll finds the panes idle; a second switch while one is pending writes the new login and retargets the pending switch; a pending switch survives a disconnection and a restart of the hub (it is in `gemini-accounts.json`); a machine with no agy pane completes at once; nothing switches a Gemini account without an owner's operation, whatever its use
+- [ ] 6.3 Implement the switch and the pending-switch check in the poll; verify 6.2 passes
+- [ ] 6.4 Commit the group with `/ka:commit` once `pnpm --filter server test` and `pnpm --filter server typecheck` pass
+
+## 7. The kit publishes agy's account and quota
+
+- [ ] 7.1 Delegate this group to `ka-developer`: layers host-kit (`host-kit/agy-statusline.sh`, the agy status line cases of `scripts/test-window-title.sh`) and server (`server/src/host.ts`, `server/src/kit.ts` and their tests), tasks 7.2 and 7.3, `design.md` (D8) and the spec delta of `agent-providers`
+- [ ] 7.2 Write failing tests: fed the statusline fixture of 3.2 in an isolated tmux (`-S <socket>`, `-f /dev/null`), `agy-statusline.sh` sets the pane's `@agent_account` to the email and `@agent_quota` to one entry of that email with the four uses and resets, keeps another email's entry younger than a week and drops an older one, and leaves `@agent_rate_limits` untouched; the hub parses `@agent_quota` only from a kit of this change's version, and an older kit gives no Gemini reading
+- [ ] 7.3 Implement the kit side and the hub's reading with its version gate, raising the kit version as `server/src/kit.ts` requires; verify 7.2 passes
+- [ ] 7.4 Commit the group with `/ka:commit` once the host-kit command of the «Run tests, typecheck and lint» step, `pnpm --filter server test` and `pnpm --filter server typecheck` pass
+
+## 8. Readings, the warning, the settings and the status route
+
+- [ ] 8.1 Delegate this group to `ka-developer`: layer server (`shared/limits.ts`, `shared/rotation.ts`, `shared/settings-sections.ts`, `server/src/status.ts`, `server/src/settings.ts`, new `server/src/gemini-watch.ts`, `server/src/activity.ts`, `server/src/push.ts` and their tests), tasks 8.2 and 8.3, `design.md` (D7, D9, D10) and the spec deltas of `gemini-accounts` (requirements «The hub warns when a machine's Gemini account passes a threshold», «The warning switches the machine with one tap»), `usage-limits`, `account-auto-switch`, `status-api` and `settings-screen`
+- [ ] 8.2 Write failing tests: a Gemini account's shown use is the freshest of the hub's reading and the statusline readings under its email, ignoring a removed account's email and a machine not reached for more than a minute; the accounts group by agent, Claude Code first, with no group names when only one agent has accounts; the forecast of a Gemini bucket uses 30 minutes of readings for a 5-hour bucket and 6 hours for a weekly one; the warning fires once per machine, bucket and reset time at the thresholds of `geminiWarning` (90 and 95 by default, sanitised like `accountRotation`), names the Gemini account with most margin or none, never fires for the Claude and GPT buckets, and goes to «Actividad» and to push with a link to «Actividad»; the automatic switch never picks a Gemini account; `GET /api/status` lists Claude's accounts then Gemini's, each with its agent, a Gemini one with its Gemini uses and no email; the sections list «Antigravity» right after «Claude Code»
+- [ ] 8.3 Implement them; verify 8.2 passes
+- [ ] 8.4 Commit the group with `/ka:commit` once `pnpm --filter server test`, `pnpm --filter server typecheck` and `pnpm --filter web typecheck` pass
+
+## 9. Wiring in the hub
+
+- [ ] 9.1 Delegate this group to `ka-developer`: layer server (`server/src/index.ts` and the WebSocket handler), tasks 9.2 to 9.4, `design.md` (D10, D11)
+- [ ] 9.2 Write failing tests for the WebSocket `gemini` operations (`loginStart`, `loginFinish`, `loginCancel`, `switch`, `rename`, `remove`): each reaches `GeminiAccounts`, an unknown account or machine answers an error, and every client gets `geminiAccounts` on connect and on each change
+- [ ] 9.3 Build `GeminiAccounts`, its watch and its runner in `server/src/index.ts`, and pass them to the WebSocket handler, the status route and the poll loop; verify 9.2 passes
+- [ ] 9.4 Boot smoke test: start the hub on a temporary data folder and a free port with an isolated `TMUX_TMPDIR`, wait for its ready log line, request `GET /api/status` with a status token, check it answers 200 with `accounts` and that `gemini-accounts.json` was not created before an account exists, and stop it, killing its process group; record the log line here
+- [ ] 9.5 Commit the group with `/ka:commit` once `pnpm --filter server test` and `pnpm --filter server typecheck` pass
+
+## 10. The panel
+
+- [ ] 10.1 Delegate this group to `ka-developer`: layer web (`web/src/components/LimitsBar.tsx`, `web/src/accounts.tsx`, `web/src/components/Dialogs.tsx`, `web/src/components/Settings.tsx`, a new `web/src/components/GeminiAccounts.tsx`, `web/src/components/Activity.tsx`), tasks 10.2 and 10.3, `design.md` (D4, D9, D10) and the spec deltas of `gemini-accounts`, `usage-limits` and `settings-screen`
+- [ ] 10.2 Implement the strip grouped by agent with the Gemini rows («Gemini 5 h», «Gemini semana», «Claude y GPT 5 h», «Claude y GPT semana», each with its colour, reset tooltip and forecast warning, «—» when unread); Ajustes › Antigravity with the Gemini accounts (alias, plan, machines on it, pending switch with the panes it waits for, «Usar aquí», «Cambiar nombre», «Iniciar sesión otra vez», «Quitar del hub») and «Aviso de límites» with the two thresholds; the «Añadir una cuenta de Gemini» dialog (machine picker of runners, the link, the code field, agy's error, the message when no Linux machine has agy); and «Cambiar a <alias>» on a Gemini warning in «Actividad»; the logic that is not markup goes in `shared/` and is tested in group 8's tests
+- [ ] 10.3 Check the panel against the hub of 9.4 with a fake agy: run it with `agent-browser` at a phone width and a computer width, add an account through the dialog, switch a machine, see the strip's Gemini rows and the warning's button, and record what was checked here
+- [ ] 10.4 Commit the group with `/ka:commit` once `pnpm --filter web typecheck`, `pnpm --filter server test` and `pnpm --filter server typecheck` pass
+
+## 11. The Stream Deck limits key
+
+- [ ] 11.1 Delegate this group to `ka-developer`: layer stream-deck-plugin (`stream-deck-plugin/src/choices.ts`, `keys.ts`, `actions/limits.ts`, `static/dev.twb.status.sdPlugin/manifest.json`, `ui/limits.html`, `README.md` and their tests), tasks 11.2 and 11.3, `design.md` (D10) and the spec delta of `stream-deck-plugin`
+- [ ] 11.2 Write failing tests: the account list marks a Gemini account «personal (Gemini)», an account without `agent` has no mark, a Gemini account's key shows its Gemini uses, and the key's action keeps its UUID
+- [ ] 11.3 Rename the action to «Límites de las cuentas» in the manifest, the property inspector, the keys' texts and the README, and add the mark; verify 11.2 passes
+- [ ] 11.4 Commit the group with `/ka:commit` once `pnpm --filter stream-deck-plugin test` and `pnpm --filter stream-deck-plugin typecheck` pass
+
+## 12. Payload audit
+
+- [ ] 12.1 List here every producer and consumer of the `gemini` WebSocket operations, the `geminiAccounts` message, `UsageSample.buckets`, `ActivityAccount.agent` and `suggest`, `StatusAccount.agent`, `Settings.geminiWarning` and the `@agent_quota` option (web senders and readers, the hub's handler, store, watch, status route and poll, the kit, the Stream Deck plugin), and confirm each was updated
+- [ ] 12.2 Commit the group with `/ka:commit` if it changed any file
+
+## 13. Run tests, typecheck and lint
+<!-- ka-step: 4 -->
+
+- [ ] 13.1 Run `pnpm --filter server test` and `pnpm --filter server typecheck`, and verify both pass
+- [ ] 13.2 Run `pnpm --filter web typecheck`, and verify it passes
+- [ ] 13.3 Run `pnpm --filter stream-deck-plugin test` and `pnpm --filter stream-deck-plugin typecheck`, and verify both pass
+- [ ] 13.4 Run `scripts/test-kit-update.sh && scripts/test-window-title.sh && scripts/test-spaces.sh && scripts/test-statusline.sh && scripts/test-native-host.sh && scripts/test-agent.sh`, and verify it passes
+- [ ] 13.5 Run `ka pr-check --before-review`, and fix every failure it reports
+
+## 14. Update the documentation and the changelog
+<!-- ka-step: 5 -->
+
+- [ ] 14.1 Run `/ka:update-docs`: the server standards say Gemini accounts live in `GeminiAccounts` apart from Claude's `AccountManager`, that every call to Google goes through a machine's `agy` (login and `/usage` on a Linux runner in a temporary home, never a client secret in the repository), and that Gemini readings are keyed `agy:<email>`; the host-kit standards describe `@agent_quota`; verify `ka docs-check` passes
+- [ ] 14.2 Add a changelog entry with `/ka:changelog` (es-ES): Gemini accounts for Antigravity from Ajustes › Antigravity, with each machine's account, the switch that waits for agy to finish, the four quotas in the usage strip with their forecast, the threshold warning with a one-tap switch, and the Stream Deck limits key renamed and showing them
+- [ ] 14.3 Commit the group with `/ka:commit`
+
+## 15. Review loop
+<!-- ka-step: 6 -->
+
+- [ ] 15.1 Run `/opsx:verify` and fix what it reports through the artifacts
+- [ ] 15.2 Run `/ka:adversarial-review gemini-accounts`: it applies because the change has a spec delta. Record its round with `ka review-rounds record <file> --source pre-pr`, triage its suggestions, ask its questions, and fix its blockers through the artifacts
+- [ ] 15.3 Open the pull request with `/ka:commit --pr`
+- [ ] 15.4 Run `/ka:review-pr` in rounds as the bounded review loop says; tick this task only once `ka review-rounds gate` passes and the suggestions routed to `follow-up` have been offered
+
+## 16. Update the feature catalogue
+<!-- ka-step: 7 -->
+
+- [ ] 16.1 Run `/ka:update-features gemini-accounts` for the capabilities it adds and modifies
+- [ ] 16.2 Run `ka features-check --strict`, and verify it exits 0
+- [ ] 16.3 Run the test command of each layer the change touches, and commit with `/ka:commit` once they pass
+
+## 17. Green E2E pipeline run
+<!-- ka-step: 8 -->
+
+- [ ] 17.1 The project has no E2E suite; this step does not apply
+
+## 18. Human review
+<!-- ka-step: 9 -->
+
+- [ ] 18.1 Run the before-human-review action `Deploy the branch on the hub` (`ka scope` says whether it applies)
+- [ ] 18.2 With the owner's one Gemini account, on the hub running the branch: add it from the panel on a Linux machine, see its four quotas, switch a machine to it with an agy working and see the switch wait and the agy resume, and record the result here
+- [ ] 18.3 On a real Mac with agy signed in, check the Keychain item agy uses (service, account, encoding) against `design.md` D5, read and switch that Mac's login from the hub, and record the result here; fix the machine script in this change if it differs
+- [ ] 18.4 Ask the owner with `AskUserQuestion` who reviews the pull request, naming any before-human-review action that failed, and record the answer here
+
+## 19. features-check before the archive
+<!-- ka-step: 10 -->
+
+- [ ] 19.1 Run `ka features-check --strict` as the last task before `/opsx:archive`, and verify it exits 0
+
+## Workflow follow-up
+
+- Archive with `openspec archive gemini-accounts -y`, run `ka pr-check --archived`, commit the archive moves, merge with `--squash`, run `/ka:harness-feedback` and the post-merge actions.

@@ -72,6 +72,7 @@ export function accountLimits(accounts: ClaudeAccount[], hosts: HostInfo[], now:
       const sevenDay = limit(seven, now);
       return {
         id: acc.id,
+        agent: 'claude',
         alias: acc.alias,
         ...(acc.plan !== undefined && { plan: acc.plan }),
         ...(fiveHour && { fiveHour }),

@@ -23,6 +23,7 @@ test("a statusline reading fresher than the hub's gives the account's use, with 
   const [w] = accountLimits([work], [machine('dev-box', [reading('ana@example.com', 52, 12, NOW - 60, LATER + 60)])], NOW);
   assert.deepEqual(w, {
     id: 'work-uuid:org',
+    agent: 'claude',
     alias: 'work',
     plan: 'Max 5x',
     fiveHour: { pct: 52, resetsAt: LATER + 60 },
