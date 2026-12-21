@@ -90,6 +90,7 @@ test('a work item worktree: bugfix/ with a bug, fix or issue label, feature/ oth
     assert.equal(itemWorktreeName(item('Login', 'Frontend', label)), 'bugfix/142-login', label);
   }
   assert.equal(itemWorktreeName({ title: '¡Hola!' }), 'feature/hola');
+  assert.equal(itemWorktreeName({ title: 'Factura de diciembre' }), 'feature/factura-de-diciembre');
   assert.equal(itemWorktreeName({ title: '¡!' }), 'feature/tarea');
   assert.equal(itemWorktreeName({ number: 9, title: '¡!' }), 'feature/9');
   const long = itemWorktreeName({ number: 7, title: 'una tarjeta con un título larguísimo que no cabe entero en el nombre de un worktree', labels: [{ name: 'bug' }] });
@@ -270,6 +271,15 @@ test('an issue task first asks the agent to rename its window after the issue (p
   );
 });
 
+test('an email task first asks the agent to rename its window after the subject, naming no number (pins the instruction)', () => {
+  assert.equal(
+    renameInstruction({ kind: 'mail', title: 'Factura de diciembre' }),
+    'Antes de nada, cambia el nombre de la ventana de tmux en la que estás por un resumen del título de este correo: ' +
+      '«Factura de diciembre». De 30 caracteres como máximo. ' +
+      `Ejecuta: tmux rename-window -t "$TMUX_PANE" '<resumen>'`,
+  );
+});
+
 test('a title reaches the instruction on one line, cut when it is very long', () => {
   const title = renameInstruction({ kind: 'github', title: 'dos\nlíneas\tjuntas' });
   assert.ok(title.includes('«dos líneas juntas»'));
@@ -293,6 +303,13 @@ test('the instructions go before the prompt: renaming first, then marking the ta
   const prompt = 'Haz la tarjeta https://trello.com/c/aB3dE6fG';
   assert.equal(withInstructions(prompt, item, TASK_DONE_KIT), `${rename}\n\n${doneInstruction()}\n\n${prompt}`);
   assert.equal(withInstructions('', item, '2.0.0'), `${rename}\n\n${doneInstruction()}`);
+});
+
+test('an email task gets the same instructions: renaming, then marking done when the kit has the command, then the prompt unchanged', () => {
+  const item = { kind: 'mail' as const, title: 'Factura de diciembre' };
+  const prompt = 'Revisa el correo https://mail.example.com/m/abc';
+  assert.equal(withInstructions(prompt, item, TASK_DONE_KIT), `${renameInstruction(item)}\n\n${doneInstruction()}\n\n${prompt}`);
+  assert.equal(withInstructions(prompt, item, '1.39.3'), `${renameInstruction(item)}\n\n${prompt}`);
 });
 
 test('a kit older than the command, or one whose version is unknown, gets no instruction to run it', () => {
@@ -345,6 +362,23 @@ test(
     const text = await shellArg('/bin/bash', typed.slice(prefix.length));
     assert.equal(text, `${renameInstruction(item)}\n\n${prompt}`);
     assert.ok(text.includes('este issue de GitHub: «Arreglar el login en móvil»'));
+  }),
+);
+
+test(
+  'a launch with an email types the instruction for the subject, the one to mark it done and then the prompt',
+  withHome(async (home) => {
+    const tmux: string[][] = [];
+    const host = fakeHost(home, tmux, [{ id: '$3', name: 'shop' }]);
+    host.snapshot.kit = TASK_DONE_KIT;
+    const prompt = 'Revisa el correo https://mail.example.com/m/abc';
+    const item = { kind: 'mail' as const, title: 'Factura de diciembre' };
+    await launchTask(host, { folders: [], command: 'claude' }, { target: { session: '$3' }, prompt }, { item: Promise.resolve(item) });
+    const typed = keys(tmux)[0][1];
+    const text = await shellArg('/bin/bash', typed.slice('claude --permission-mode auto '.length));
+    assert.equal(text, `${renameInstruction(item)}\n\n${doneInstruction()}\n\n${prompt}`);
+    assert.ok(text.includes('este correo: «Factura de diciembre»'));
+    assert.ok(!text.includes('Sin '));
   }),
 );
 

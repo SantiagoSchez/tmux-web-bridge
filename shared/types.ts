@@ -827,7 +827,7 @@ export interface ExtLaunchResult {
 }
 
 /** Where a work item a task is launched on comes from. */
-export type WorkItemKind = 'trello' | 'github';
+export type WorkItemKind = 'trello' | 'github' | 'mail';
 
 /** A GitHub issue as a launch needs it (never a pull request). */
 export interface GitHubIssue {
@@ -899,7 +899,7 @@ export interface GitHubAfterLaunch {
   warnings: string[];
 }
 
-/** Where a task of the «Tareas» board comes from: a Trello card or a GitHub issue. */
+/** Where a task of the «Tareas» board comes from: a Trello card, a GitHub issue or an email a mail client sent. */
 export type TaskOrigin =
   | {
       kind: 'trello';
@@ -920,6 +920,17 @@ export type TaskOrigin =
       number: number;
       title: string;
       /** https://github.com/<owner>/<name>/issues/<number> */
+      url: string;
+    }
+  | {
+      kind: 'mail';
+      /** The email's account address, in lower case. */
+      account: string;
+      /** Its `Message-ID`, without the angle brackets. */
+      messageId: string;
+      /** Its subject. */
+      title: string;
+      /** Its address in the mail client: an absolute http: or https: URL. */
       url: string;
     };
 

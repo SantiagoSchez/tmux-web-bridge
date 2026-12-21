@@ -627,8 +627,20 @@ const board = new TaskBoard(config.dataDir, {
   snapshot: (id) => hosts.get(id)?.snapshot,
   launch: (hostId, req, item) => launchOnHost(hostId, req, item),
   ready: (kind) => {
-    if (kind === 'trello' && !trello.configured) throw new TrelloSetupError('El panel no tiene cuenta de Trello: añade la API key y el token en Ajustes › Trello.');
-    if (kind === 'github' && !github.configured) throw new GitHubSetupError('El panel no tiene cuenta de GitHub: añade un token en Ajustes › GitHub.');
+    switch (kind) {
+      case 'trello':
+        if (!trello.configured) throw new TrelloSetupError('El panel no tiene cuenta de Trello: añade la API key y el token en Ajustes › Trello.');
+        break;
+      case 'github':
+        if (!github.configured) throw new GitHubSetupError('El panel no tiene cuenta de GitHub: añade un token en Ajustes › GitHub.');
+        break;
+      case 'mail': // the hub never reads an email: no account needed
+        break;
+      default: {
+        const unhandled: never = kind;
+        return unhandled;
+      }
+    }
   },
   trello: {
     readCard: (id) => trello.readCard(id),

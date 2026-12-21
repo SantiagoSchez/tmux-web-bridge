@@ -25,6 +25,7 @@ const card = (n: number): TaskOrigin => ({
   url: `https://trello.com/c/sl${n}`,
 });
 const issue = (n: number): TaskOrigin => ({ kind: 'github', repo: 'acme/shop', number: n, title: `Issue ${n}`, url: `https://github.com/acme/shop/issues/${n}` });
+const mail = (messageId: string, account = 'yo@example.com'): TaskOrigin => ({ kind: 'mail', account, messageId, title: 'Factura de diciembre', url: `https://mail.example.com/m/${messageId}` });
 
 let seq = 0;
 function task(host: string, over: Partial<BoardTask> = {}): BoardTask {
@@ -136,6 +137,24 @@ test('a card or an issue with a task in Inbox or Doing is taken, one in Done is 
 test('a card is known by its id and an issue by its repository and number', () => {
   assert.equal(taskKey(card(3)), 'trello:card3');
   assert.equal(taskKey(issue(42)), 'github:acme/shop#42');
+});
+
+test('an email is known by its account and its Message-ID', () => {
+  assert.equal(taskKey(mail('abc@x')), 'mail:yo@example.com#abc@x');
+  assert.notEqual(taskKey(mail('abc@x')), taskKey(mail('abc@x', 'otra@example.com')));
+});
+
+test('an email with a task in Inbox or Doing is taken, in another account or in Done it is not, and the refusal says «El correo»', () => {
+  const queued = task('mac', { origin: mail('abc@x') });
+  const running = task('mac', { origin: mail('def@x'), column: 'doing' });
+  const done = task('mac', { origin: mail('ghi@x'), column: 'done' });
+  const tasks = [queued, running, done];
+  assert.equal(openTaskOf(tasks, mail('abc@x'))?.id, queued.id);
+  assert.equal(openTaskOf(tasks, mail('def@x'))?.id, running.id);
+  assert.equal(openTaskOf(tasks, mail('abc@x', 'otra@example.com')), undefined);
+  assert.equal(openTaskOf(tasks, mail('ghi@x')), undefined);
+  assert.equal(duplicateError(queued), 'El correo ya tiene una tarea en Inbox');
+  assert.equal(duplicateError(running), 'El correo ya tiene una tarea en Doing');
 });
 
 test('a task moves from Doing to Done and back, never to the Inbox, and an Inbox task only by launching', () => {

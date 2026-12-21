@@ -21,6 +21,8 @@ const CARD: TaskOrigin = {
 };
 const ISSUE: TaskOrigin = { kind: 'github', repo: 'acme/shop', number: 42, title: 'Arreglar el login en móvil', url: 'https://github.com/acme/shop/issues/42' };
 const issue = (n: number): TaskOrigin => ({ ...ISSUE, number: n, url: `https://github.com/acme/shop/issues/${n}` });
+const MAIL: TaskOrigin = { kind: 'mail', account: 'yo@example.com', messageId: 'abc@mail.example.com', title: 'Factura de diciembre', url: 'https://mail.example.com/m/abc' };
+const mail = (id: string, account = 'yo@example.com'): TaskOrigin => ({ kind: 'mail', account, messageId: id, title: 'Factura de diciembre', url: `https://mail.example.com/m/${id}` });
 
 const request = (origin: TaskOrigin, run: 'queue' | 'now' = 'queue', host = 'linux-box') => ({
   origin,
@@ -50,7 +52,7 @@ interface Rig {
  * A board over `dir` with a fake launcher (a window per launch, on the tmux server of pid 100)
  * and fake Trello and GitHub services, the third-party boundaries: each notes its calls.
  */
-function rig(dir: string, over: { trelloReady?: boolean; pullRequest?: number; assigned?: boolean } = {}): Rig {
+function rig(dir: string, over: { trelloReady?: boolean; githubReady?: boolean; pullRequest?: number; assigned?: boolean } = {}): Rig {
   const launched: Rig['launched'] = [];
   const calls: string[] = [];
   const settings: TaskSettings = { maxRunning: 3, maxPerMachine: 2, paused: false };
@@ -75,8 +77,10 @@ function rig(dir: string, over: { trelloReady?: boolean; pullRequest?: number; a
       n++;
       return { host, hostName: host, session: '$1', space: 'shop', window: `@${n}`, windowName: req.name ?? '', pane: pane.next ?? `%${n}`, createdSpace: false } satisfies ExtLaunchResult;
     },
+    // As the hub's own rule: only a Trello card and a GitHub issue need the panel's account.
     ready: (kind) => {
       if (kind === 'trello' && over.trelloReady === false) throw new BoardError('El panel no tiene cuenta de Trello', 409);
+      if (kind === 'github' && over.githubReady === false) throw new BoardError('El panel no tiene cuenta de GitHub', 409);
     },
     trello: {
       readCard: async (id) => {
@@ -153,6 +157,50 @@ test('a task request takes a card or an issue of its own site, a machine, a fold
   for (const [raw, error] of bad) assert.match(String(parseTaskRequest(raw)), error, JSON.stringify(raw));
   const worktreeOnly = parseTaskRequest({ ...request(ISSUE), prompt: '', worktree: 'bugfix/42-login', base: 'develop', skipPermissions: true });
   assert.deepEqual(worktreeOnly, { ...request(ISSUE), prompt: '', worktree: 'bugfix/42-login', base: 'develop', skipPermissions: true });
+});
+
+test('an email origin is kept with its account in lower case and its Message-ID without the angle brackets', () => {
+  const sent = { ...MAIL, account: ' Yo@Example.COM ', messageId: ' <abc@mail.example.com> ', title: '  Factura de diciembre ' };
+  assert.deepEqual(parseTaskRequest({ ...request(MAIL), origin: sent }), { ...request(MAIL), skipPermissions: false });
+  assert.deepEqual(parseTaskRequest({ ...request(MAIL), origin: { ...MAIL, messageId: 'sin@corchetes' } }), { ...request(MAIL), origin: { ...MAIL, messageId: 'sin@corchetes' }, skipPermissions: false });
+});
+
+test('an email the hub cannot recognise is refused: its account, its Message-ID or its address', () => {
+  const long = (n: number, tail = '') => `${'a'.repeat(n - tail.length)}${tail}`;
+  const bad: Record<string, unknown>[] = [
+    { account: 'yo' },
+    { account: 'yo@' },
+    { account: '@example.com' },
+    { account: 'yo @example.com' },
+    { account: long(254, '@example.com') + 'x' },
+    { account: 7 },
+    { messageId: '' },
+    { messageId: '<>' },
+    { messageId: 'a\u0000b@x' },
+    { messageId: 'a\nb@x' },
+    { messageId: long(999) },
+    { messageId: 7 },
+    { url: 'javascript:alert(1)' },
+    { url: 'data:text/html,<script>1</script>' },
+    { url: 'mail.example.com/m/abc' },
+    { url: 'ftp://mail.example.com/m/abc' },
+    { url: 'https://mail.example.com/m/a\tbc' },
+    { url: `https://mail.example.com/${long(2048)}` },
+    { url: '' },
+  ];
+  for (const patch of bad) assert.equal(parseTaskRequest({ ...request(MAIL), origin: { ...MAIL, ...patch } }), 'No se reconoce el correo', JSON.stringify(patch).slice(0, 80));
+});
+
+test('an email with the longest account, Message-ID and address the hub takes is accepted', () => {
+  const account = `${'a'.repeat(254 - '@example.com'.length)}@example.com`;
+  const messageId = 'm'.repeat(998);
+  const url = `http://mail.example.com/${'u'.repeat(2048 - 'http://mail.example.com/'.length)}`;
+  const origin = { ...MAIL, account, messageId, url };
+  assert.deepEqual(parseTaskRequest({ ...request(MAIL), origin }), { ...request(MAIL), origin, skipPermissions: false });
+});
+
+test('an email without a subject is refused', () => {
+  for (const title of ['', '   ', undefined]) assert.equal(parseTaskRequest({ ...request(MAIL), origin: { ...MAIL, title } }), 'Falta el asunto del correo');
 });
 
 test('an edit takes the same fields but no origin and no action', () => {
@@ -362,6 +410,88 @@ test(
 );
 
 test(
+  'an email already in Inbox or Doing is refused with its column; the same Message-ID of another account, or an email in Done, is accepted',
+  withDir(async (dir) => {
+    const r = rig(dir);
+    await r.board.add(request(mail('abc@x')));
+    await r.board.add(request(mail('def@x'), 'now'));
+    await assert.rejects(r.board.add(request(mail('abc@x'))), (e: BoardError) => e.status === 409 && e.message === 'El correo ya tiene una tarea en Inbox');
+    await assert.rejects(r.board.add(request(mail('def@x'), 'now')), (e: BoardError) => e.status === 409 && e.message === 'El correo ya tiene una tarea en Doing');
+    // Written as the client sends it, the same email is the same email.
+    await assert.rejects(r.board.add(request(mail('<abc@x>', 'YO@example.com'))), (e: BoardError) => e.status === 409);
+    assert.equal(r.board.list.length, 2);
+    await r.board.add(request(mail('abc@x', 'otra@example.com')));
+    const doing = r.board.list.find((t) => t.origin.kind === 'mail' && t.origin.messageId === 'def@x')!;
+    await r.board.move(doing.id, 'done');
+    await r.board.add(request(mail('def@x')));
+    assert.equal(r.board.list.length, 4);
+  }),
+);
+
+test(
+  'an email is queued, and launched later, on a hub with no Trello and no GitHub account, reading nothing',
+  withDir(async (dir) => {
+    const r = rig(dir, { trelloReady: false, githubReady: false });
+    const queued = await r.board.add(request(MAIL));
+    assert.equal(queued.place, 1);
+    assert.equal(queued.task.origin.kind === 'mail' && queued.task.origin.account, 'yo@example.com');
+    await r.board.check();
+    assert.equal(find(r, queued.task.id).column, 'doing');
+    const now = await r.board.add(request(mail('def@x'), 'now'));
+    assert.equal(now.task.column, 'doing');
+    assert.deepEqual(r.calls, []);
+    // The same hub still refuses a card and an issue it has no account for.
+    await assert.rejects(r.board.add(request(CARD)), (e: BoardError) => e.status === 409);
+    await assert.rejects(r.board.add(request(ISSUE)), (e: BoardError) => e.status === 409);
+  }),
+);
+
+test(
+  "an email's launch builds its item from the subject, honours «Saltarse los permisos», and nothing follows in a card or an issue",
+  withDir(async (dir) => {
+    const r = rig(dir);
+    const { task, followed } = await r.board.add({ ...request(MAIL, 'now'), skipPermissions: true });
+    assert.deepEqual(r.launched[0], {
+      host: 'linux-box',
+      req: { target: { folder: '~/shop' }, prompt: `Haz ${MAIL.url}`, name: 'Factura de diciembre', skipPermissions: true, agent: 'claude' },
+      item: { kind: 'mail', title: 'Factura de diciembre' },
+    });
+    assert.equal(task.column, 'doing');
+    assert.equal(followed, undefined);
+    assert.deepEqual(task.warnings, []);
+    assert.deepEqual(r.calls, []);
+  }),
+);
+
+test(
+  "an email task's worktree names its window, and a failed launch goes back to the Inbox with its error",
+  withDir(async (dir) => {
+    const r = rig(dir);
+    await r.board.add({ ...request(MAIL, 'now'), worktree: 'feature/factura-de-diciembre' });
+    assert.equal(r.launched[0].req.name, 'feat/factura-de-diciembre');
+    r.fail.message = 'linux-box no está conectada';
+    const failed = await r.board.add(request(mail('def@x'), 'now'));
+    assert.equal(failed.task.column, 'inbox');
+    assert.equal(failed.task.error, 'linux-box no está conectada');
+  }),
+);
+
+test(
+  'an email task is read back by a new board, and editing it keeps the prompt',
+  withDir(async (dir) => {
+    const r = rig(dir);
+    r.settings.paused = true;
+    const { task } = await r.board.add({ ...request(MAIL), prompt: 'Revisa el correo https://mail.example.com/m/abc' });
+    assert.deepEqual(rig(dir).board.list, [task]);
+    assert.equal(JSON.parse(readFileSync(join(dir, 'tasks.json'), 'utf8')).tasks[0].origin.messageId, 'abc@mail.example.com');
+    const edited = r.board.edit(task.id, { host: 'mac', target: { folder: '~/shop' }, prompt: 'Revisa el correo https://mail.example.com/m/abc' });
+    assert.equal(edited.prompt, 'Revisa el correo https://mail.example.com/m/abc');
+    assert.deepEqual(edited.origin, task.origin);
+    assert.equal(edited.host, 'mac');
+  }),
+);
+
+test(
   'a task on a machine or a folder the panel no longer has is refused, and one without the account its origin needs too',
   withDir(async (dir) => {
     const r = rig(dir, { trelloReady: false });
@@ -501,6 +631,23 @@ test(
     assert.equal(back.doneAt, undefined);
     assert.equal(r.calls.filter((c) => c.startsWith('trello done')).length, 1);
     await assert.rejects(r.board.move(task.id, 'doing'), (e: BoardError) => e.status === 400);
+  }),
+);
+
+test(
+  'an email task reaching Done, by hand or by its window closing, tells no service and keeps no warning',
+  withDir(async (dir) => {
+    const r = rig(dir);
+    const byHand = (await r.board.add(request(MAIL, 'now'))).task;
+    const done = await r.board.move(byHand.id, 'done');
+    assert.equal(done.column, 'done');
+    assert.deepEqual(done.warnings, []);
+    const byWindow = (await r.board.add(request(mail('def@x'), 'now'))).task;
+    await r.board.machineChanged('linux-box', host(['@2']));
+    await r.board.machineChanged('linux-box', host([]));
+    assert.equal(find(r, byWindow.id).column, 'done');
+    assert.deepEqual(find(r, byWindow.id).warnings, []);
+    assert.deepEqual(r.calls, []);
   }),
 );
 
