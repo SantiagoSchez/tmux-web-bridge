@@ -518,6 +518,21 @@ test('a key whose drawing throws is reported, and the other keys still redraw', 
   assert.ok(decodeURIComponent(k.images.at(-1) ?? '').includes('>w1<'));
 });
 
+test('a key placed as «Límites de Claude» keeps its UUID and settings, and the action is now named «Límites de las cuentas»', async () => {
+  const manifest = JSON.parse(readFileSync(new URL('../static/dev.twb.status.sdPlugin/manifest.json', import.meta.url), 'utf8')) as { Actions: { UUID: string; Name: string }[] };
+  assert.equal(manifest.Actions.find((a) => a.UUID === 'dev.twb.status.limits')?.Name, 'Límites de las cuentas');
+  assert.equal(new LimitsAction(new Hub({ openUrl: async () => {} })).manifestId, 'dev.twb.status.limits');
+  // The settings of a key placed before the rename (an account chosen) still decide what it shows.
+  status = { ...withPanes([]), accounts: [{ id: 'agy:0123456789abcdef', alias: 'personal', agent: 'agy', fiveHour: { pct: 91, resetsAt: 1 }, sevenDay: { pct: 40, resetsAt: 2 } }] };
+  const { action, ev, k } = await setUp((h) => new LimitsAction(h), { settings: { account: 'agy:0123456789abcdef' } });
+  try {
+    const drawn = drawnText(k);
+    assert.ok(drawn.includes('>personal<') && drawn.includes('5 h 91 %') && drawn.includes('Sem 40 %'));
+  } finally {
+    action.onWillDisappear(ev);
+  }
+});
+
 test("each action's id is a UUID of the manifest, and the agent key keeps the id of «Agente esperando»", () => {
   const manifest = JSON.parse(readFileSync(new URL('../static/dev.twb.status.sdPlugin/manifest.json', import.meta.url), 'utf8')) as { Actions: { UUID: string }[] };
   const hub = new Hub({ openUrl: async () => {} });

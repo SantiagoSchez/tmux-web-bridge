@@ -193,7 +193,7 @@ test('the tasks key shows Inbox and Doing', () => {
   assert.equal(keyText(tasksView(ok({ tasks: { inbox: 3, doing: 2 } }))), 'Tareas Inbox 3 Doing 2');
 });
 
-// Límites de Claude
+// Límites de las cuentas
 
 const limitsStatus = ok({
   accounts: [
@@ -241,6 +241,27 @@ test('a press moves the turn to the next account at once, which then stays its f
   assert.equal(rotationTurn(pressed, 3_000 + ROTATE_MS), 2);
   // After the clock moved the turn on, a press goes one past where the key is.
   assert.equal(rotationTurn(nextRotation(START_ROTATION, ROTATE_MS + 10), ROTATE_MS + 10), 2);
+});
+
+test("a Gemini account's key shows its Gemini uses, alone and among the accounts in turn", () => {
+  const mixed = ok({
+    accounts: [
+      { id: 'w', alias: 'work', agent: 'claude', fiveHour: { pct: 10, resetsAt: 1 }, sevenDay: { pct: 20, resetsAt: 2 } },
+      { id: 'agy:0123456789abcdef', alias: 'personal', agent: 'agy', fiveHour: { pct: 91, resetsAt: 1 }, sevenDay: { pct: 40, resetsAt: 2 } },
+    ],
+  });
+  const v = limitsView(mixed, { account: 'agy:0123456789abcdef' });
+  assert.equal(keyText(v), 'personal 5 h 91 % Sem 40 %');
+  assert.equal(lineColor(v, '5 h'), COLORS.high);
+  assert.equal(lineColor(v, 'Sem'), COLORS.low);
+  assert.equal(keyText(limitsView(mixed, { account: ALL_ACCOUNTS }, false, 1)), 'personal 5 h 91 % Sem 40 %');
+  const noBuckets = ok({ accounts: [{ id: 'agy:0123456789abcdef', alias: 'personal', agent: 'agy' }] });
+  assert.equal(keyText(limitsView(noBuckets, { account: 'agy:0123456789abcdef' })), 'personal 5 h — Sem —');
+});
+
+test("an older hub's accounts, which name no agent, show their uses as before", () => {
+  const older: PluginStatus = { ...ok().status, accounts: [{ id: 'w', alias: 'work', fiveHour: { pct: 83, resetsAt: 1 }, sevenDay: { pct: 41, resetsAt: 2 } }] };
+  assert.equal(keyText(limitsView({ kind: 'ok', status: older }, { account: 'w' })), 'work 5 h 83 % Sem 41 %');
 });
 
 test('«Todas» takes in an account the hub adds while it rotates', () => {

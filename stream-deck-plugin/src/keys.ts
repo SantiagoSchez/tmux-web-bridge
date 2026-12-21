@@ -165,7 +165,7 @@ export function tasksView(view: PollView, titled = false): KeyView {
   return rest(...label(titled, 'Tareas'), line(`Inbox ${inbox}`), line(`Doing ${doing}`, 'medium', doing > 0 ? COLORS.mid : COLORS.text));
 }
 
-// Límites de Claude
+// Límites de las cuentas
 
 export interface LimitsSettings {
   /** The account's id, or ALL_ACCOUNTS. */

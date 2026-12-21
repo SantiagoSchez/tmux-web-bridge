@@ -84,10 +84,10 @@
 
 ## 11. The Stream Deck limits key
 
-- [ ] 11.1 Delegate this group to `ka-developer`: layer stream-deck-plugin (`stream-deck-plugin/src/choices.ts`, `keys.ts`, `actions/limits.ts`, `static/dev.twb.status.sdPlugin/manifest.json`, `ui/limits.html`, `README.md` and their tests), tasks 11.2 and 11.3, `design.md` (D10) and the spec delta of `stream-deck-plugin`
-- [ ] 11.2 Write failing tests: the account list marks a Gemini account «personal (Gemini)», an account without `agent` has no mark, a Gemini account's key shows its Gemini uses, and the key's action keeps its UUID
-- [ ] 11.3 Rename the action to «Límites de las cuentas» in the manifest, the property inspector, the keys' texts and the README, and add the mark; verify 11.2 passes
-- [ ] 11.4 Commit the group with `/ka:commit` once `pnpm --filter stream-deck-plugin test` and `pnpm --filter stream-deck-plugin typecheck` pass
+- [x] 11.1 Delegate this group to `ka-developer`: layer stream-deck-plugin (`stream-deck-plugin/src/choices.ts`, `keys.ts`, `actions/limits.ts`, `static/dev.twb.status.sdPlugin/manifest.json`, `ui/limits.html`, `README.md` and their tests), tasks 11.2 and 11.3, `design.md` (D10) and the spec delta of `stream-deck-plugin`
+- [x] 11.2 Write failing tests: the account list marks a Gemini account «personal (Gemini)», an account without `agent` has no mark, a Gemini account's key shows its Gemini uses, and the key's action keeps its UUID
+- [x] 11.3 Rename the action to «Límites de las cuentas» in the manifest, the property inspector, the keys' texts and the README, and add the mark; verify 11.2 passes
+- [x] 11.4 Commit the group with `/ka:commit` once `pnpm --filter stream-deck-plugin test` and `pnpm --filter stream-deck-plugin typecheck` pass
 
 ## 12. Payload audit
 
