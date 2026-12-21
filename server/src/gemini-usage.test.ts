@@ -1,0 +1,233 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { test } from 'node:test';
+import type { GeminiAccountsInfo } from '../../shared/types.js';
+import { machine, hub, tokenDoc, withDir } from './fixtures/gemini-hub.js';
+import { tokenFile } from './fixtures/gemini-machine.js';
+import { GeminiUsage } from './gemini-usage.js';
+import { UsageHistory } from './usage.js';
+
+// Reading a Gemini account's quota: agy's `/usage` runs on a machine of the hub, in a temporary home
+// holding the account's login, through a fake agy on that machine's PATH (see fixtures/gemini-hub.ts).
+
+const ANA = 'agy:ana@example.com';
+const shown = (info: GeminiAccountsInfo) => info.accounts.find((a) => a.id === ANA);
+const sec = (clock: { now: number }) => Math.floor(clock.now / 1000);
+
+/** The quota of the agy-usage.json fixture, as the hub keeps it. */
+const FIXTURE = {
+  g5: { used: 0, reset: Date.parse('2026-12-21T05:53:14Z') / 1000 },
+  gw: { used: 1, reset: Date.parse('2026-12-26T23:38:41Z') / 1000 },
+  t5: { used: 0, reset: 0 },
+  tw: { used: 0, reset: 0 },
+};
+
+/**
+ * A hub keeping the account «ana», over `machines` (by default one Linux machine, `dev-box`; with `ownLogin` its
+ * agy is signed in with another account, which the hub then keeps too); `dev` is the first machine.
+ */
+async function setup(dir: string, opts: { machines?: ReturnType<typeof machine>[]; ownLogin?: boolean } = {}) {
+  const machines = opts.machines ?? [machine(dir, 'dev-box', opts.ownLogin ? { login: tokenDoc('personal@example.com', 'p') } : {})];
+  const dev = machines[0];
+  const h = await hub(dir, ...machines);
+  h.store.addLogin(tokenDoc('ana@example.com'), 'ana');
+  const history = new UsageHistory(dir);
+  const reader = new GeminiUsage(h.accounts, history, () => h.clock.now);
+  return { ...h, dev, history, reader };
+}
+
+test('reading runs /usage with --no-server in a temporary home holding the login and the marker, stores the four buckets and removes the home', withDir(async (dir) => {
+  const { dev, store, reader, accounts, changes, clock } = await setup(dir, { ownLogin: true });
+  await reader.read(ANA);
+  const account = store.get(ANA)!;
+  assert.deepEqual(account.buckets, FIXTURE);
+  assert.equal(account.readAt, sec(clock));
+  assert.equal(account.usageError, undefined);
+  assert.equal(account.needsLogin, false);
+  assert.deepEqual(shown(accounts.info())?.buckets, FIXTURE);
+  assert.equal(shown(changes.at(-1)!)?.readAt, sec(clock));
+
+  const args = dev.agy.note('usage-args')!.trim();
+  assert.match(args, /--no-server/);
+  assert.match(args, /-p \/usage --output-format json --print-timeout 20s/);
+  const home = dev.agy.note('usage-home')!.trim();
+  assert.notEqual(home, dev.home, 'agy ran in a home of its own, not the machine\'s');
+  assert.equal(dev.agy.note('usage-pwd')!.trim(), home);
+  assert.equal(dev.agy.note('usage-dbus'), '[]\n', 'no keyring to reach');
+  assert.equal(dev.agy.note('usage-token'), tokenDoc('ana@example.com'), 'the account\'s own login, not the machine\'s');
+  assert.equal(dev.agy.note('usage-marker')!.trim(), '600');
+  assert.deepEqual(dev.leftovers(), []);
+  assert.equal(JSON.parse(readFileSync(tokenFile(dev.home), 'utf8')).id_token_email, 'personal@example.com', 'the machine\'s own login is untouched');
+}));
+
+test('the reading goes to the usage history under agy:<email>, never as a Claude account of the same email', withDir(async (dir) => {
+  const { history, reader, clock } = await setup(dir);
+  history.add({ account: 'ana@example.com', updatedAt: sec(clock), fiveHour: { pct: 77, resetsAt: 1 }, sevenDay: { pct: 5, resetsAt: 2 } });
+  await reader.read(ANA);
+  assert.deepEqual(
+    history.list.map((s) => [s.account, s.five, s.seven]),
+    [['ana@example.com', 77, 5], [ANA, 0, 1]],
+  );
+  assert.deepEqual(history.list.find((s) => s.account === ANA)?.buckets, FIXTURE);
+}));
+
+test('the login agy wrote back (its access token renewed) is kept, and the next run starts with it', withDir(async (dir) => {
+  const { dev, store, reader } = await setup(dir, { ownLogin: true });
+  dev.agy.setMode('rewrite');
+  await reader.read(ANA);
+  assert.match(store.get(ANA)!.token, /renewed-access/);
+  assert.equal(JSON.parse(store.get(ANA)!.token).id_token_email, 'ana@example.com');
+  await reader.read(ANA);
+  assert.match(dev.agy.note('usage-token')!, /renewed-access/);
+  assert.equal(JSON.parse(readFileSync(tokenFile(dev.home), 'utf8')).token.access_token, 'ya29.fake-access-p', 'not the machine\'s login');
+}));
+
+test('a login renewed by agy never replaces one the owner added while the run lasted', withDir(async (dir) => {
+  const { dev, store, reader } = await setup(dir);
+  dev.agy.setMode('rewrite');
+  const shell = dev.monitor.exec.shell.bind(dev.monitor.exec);
+  dev.monitor.exec.shell = async (...args: Parameters<typeof shell>) => {
+    const out = await shell(...args);
+    store.addLogin(tokenDoc('ana@example.com', 'again'));
+    return out;
+  };
+  await reader.read(ANA);
+  assert.equal(store.get(ANA)!.token, tokenDoc('ana@example.com', 'again'));
+}));
+
+test('a login agy refuses marks the account as needing a new login and keeps its last reading', withDir(async (dir) => {
+  const { dev, store, reader, accounts, clock } = await setup(dir);
+  await reader.read(ANA);
+  const readAt = store.get(ANA)!.readAt;
+  clock.now += 11 * 60_000;
+  dev.agy.setMode('auth');
+  await reader.read(ANA);
+  const account = store.get(ANA)!;
+  assert.equal(account.needsLogin, true);
+  assert.match(account.usageError ?? '', /authentication failed/);
+  assert.deepEqual(account.buckets, FIXTURE);
+  assert.equal(account.readAt, readAt);
+  assert.equal(shown(accounts.info())?.needsLogin, true);
+  assert.deepEqual(dev.leftovers(), []);
+}));
+
+test('an account that needs a new login is not read again until it has one', withDir(async (dir) => {
+  const { dev, store, reader, clock } = await setup(dir);
+  dev.agy.setMode('auth');
+  await reader.read(ANA);
+  const runs = () => dev.agy.note('usage-args');
+  const before = runs();
+  clock.now += 11 * 60_000;
+  dev.agy.setMode('ok');
+  await reader.readDue();
+  assert.equal(store.get(ANA)!.needsLogin, true);
+  assert.equal(runs(), before);
+  // Signing in again reads it at once.
+  store.addLogin(tokenDoc('ana@example.com', 'again'));
+  await reader.readDue();
+  assert.equal(store.get(ANA)!.needsLogin, false);
+}));
+
+test('an answer that is not agy\'s keeps the last reading and says what happened, without marking the login', withDir(async (dir) => {
+  const { dev, store, reader } = await setup(dir);
+  await reader.read(ANA);
+  dev.agy.setMode('garbage');
+  await reader.read(ANA);
+  const account = store.get(ANA)!;
+  assert.equal(account.needsLogin, false);
+  assert.match(account.usageError ?? '', /JSON/);
+  assert.deepEqual(account.buckets, FIXTURE);
+  assert.deepEqual(dev.leftovers(), []);
+}));
+
+test('with no connected Linux machine with agy, each account keeps its last reading with its time and says why', withDir(async (dir) => {
+  const { dev, store, reader, accounts, clock, changes } = await setup(dir);
+  await reader.read(ANA);
+  const readAt = store.get(ANA)!.readAt;
+  dev.setStatus('error');
+  clock.now += 11 * 60_000;
+  await reader.read(ANA);
+  const account = store.get(ANA)!;
+  assert.deepEqual(account.buckets, FIXTURE);
+  assert.equal(account.readAt, readAt);
+  assert.match(account.usageError ?? '', /máquina Linux conectada con agy/);
+  assert.equal(account.needsLogin, false);
+  assert.equal(shown(accounts.info())?.usageError, account.usageError);
+  // Saying it again, with nothing new, tells the panel nothing.
+  const sent = changes.length;
+  await reader.read(ANA);
+  assert.equal(changes.length, sent);
+}));
+
+test('a runner that fails is skipped for the next one, the hub\'s own machine first', withDir(async (dir) => {
+  const own = machine(dir, 'own', { local: true });
+  const dev = machine(dir, 'dev-box');
+  const { store, reader } = await setup(dir, { machines: [dev, own] });
+  own.monitor.exec.shell = async () => {
+    throw new Error('ssh: connect to host own port 22: Connection refused');
+  };
+  await reader.read(ANA);
+  assert.deepEqual(store.get(ANA)!.buckets, FIXTURE);
+  assert.equal(own.agy.note('usage-args'), null);
+  assert.match(dev.agy.note('usage-args')!, /--no-server/);
+}));
+
+test('the hub\'s own machine reads first when it can', withDir(async (dir) => {
+  const own = machine(dir, 'own', { local: true });
+  const dev = machine(dir, 'dev-box');
+  const { reader } = await setup(dir, { machines: [dev, own] });
+  await reader.read(ANA);
+  assert.match(own.agy.note('usage-args')!, /--no-server/);
+  assert.equal(dev.agy.note('usage-args'), null);
+}));
+
+test('an account is read every 10 minutes, one at a time, and the readings are announced', withDir(async (dir) => {
+  const { dev, store, reader, clock } = await setup(dir);
+  store.addLogin(tokenDoc('bea@example.com'), 'bea');
+  const readings: string[] = [];
+  reader.on('reading', (id: string) => readings.push(id));
+  await reader.readDue();
+  assert.deepEqual(readings, [ANA, 'agy:bea@example.com']);
+  const first = store.get(ANA)!.readAt;
+  clock.now += 9 * 60_000;
+  await reader.readDue();
+  assert.equal(store.get(ANA)!.readAt, first, 'not due yet');
+  clock.now += 2 * 60_000;
+  await reader.readDue();
+  assert.equal(store.get(ANA)!.readAt, sec(clock));
+  assert.deepEqual(readings, [ANA, 'agy:bea@example.com', ANA, 'agy:bea@example.com']);
+  assert.deepEqual(dev.leftovers(), []);
+}));
+
+test('right after a login the new account\'s quota is read', withDir(async (dir) => {
+  const dev = machine(dir, 'dev-box');
+  dev.agy.setLoginToken(tokenDoc('ana@example.com'));
+  const { store, accounts, reader, history } = await setup(dir, { machines: [dev] });
+  store.remove(ANA);
+  const read = new Promise<string>((resolve) => reader.once('reading', resolve));
+  await accounts.loginStart('dev-box');
+  await accounts.loginFinish('good-code');
+  assert.equal(await read, ANA);
+  assert.deepEqual(store.get(ANA)!.buckets, FIXTURE);
+  assert.deepEqual(history.list.map((s) => s.account), [ANA]);
+}));
+
+test('a reading of an account removed meanwhile is dropped', withDir(async (dir) => {
+  const { dev, store, reader, history } = await setup(dir);
+  const shell = dev.monitor.exec.shell.bind(dev.monitor.exec);
+  dev.monitor.exec.shell = async (...args: Parameters<typeof shell>) => {
+    const out = await shell(...args);
+    store.remove(ANA);
+    return out;
+  };
+  await reader.read(ANA);
+  assert.deepEqual(store.accounts, []);
+  assert.deepEqual(history.list, []);
+}));
+
+test('the quota is not asked of an account the hub does not keep', withDir(async (dir) => {
+  const { reader, dev } = await setup(dir);
+  await assert.rejects(reader.read('agy:nobody@example.com'), /desconocida/);
+  assert.equal(dev.agy.note('usage-args'), null);
+}));
+

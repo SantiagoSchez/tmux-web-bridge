@@ -2,7 +2,7 @@
 // runs with /bin/sh in a fake HOME, so nothing of this machine's own agy login is at stake. A fake
 // Mac is a `uname` that says Darwin and a `security` that keeps one password in ~/kc.
 
-import { execFile } from 'node:child_process';
+import { execFile, spawn } from 'node:child_process';
 import { chmodSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { TmuxExec } from '../exec.js';
@@ -34,9 +34,15 @@ export function putLogin(home: string, document: string): void {
  */
 export function fakeExec(home: string, bin?: string, tmux = 'false'): TmuxExec {
   mkdirSync(join(home, 'tmp'), { recursive: true });
-  const env = { ...process.env, HOME: home, USER: 'tester', TMPDIR: join(home, 'tmp'), PATH: `${bin ? `${bin}:` : ''}/usr/bin:/bin` };
+  const env = { ...process.env, HOME: home, USER: 'tester', DBUS_SESSION_BUS_ADDRESS: 'unix:path=/nonexistent/bus', TMPDIR: join(home, 'tmp'), PATH: `${bin ? `${bin}:` : ''}/usr/bin:/bin` };
   return {
     tmuxCommand: tmux,
+    // A script that talks with the hub while it runs (agy's login), as TmuxExec.spawnShell starts it.
+    spawnShell: (script: string) => {
+      const child = spawn('/bin/sh', ['-c', script], { env, stdio: ['pipe', 'pipe', 'pipe'] });
+      child.stdin?.on('error', () => {});
+      return child;
+    },
     shell: (script: string, _timeout?: number, input?: Buffer) =>
       new Promise<string>((resolve, reject) => {
         const child = execFile('/bin/sh', ['-c', script], { env, encoding: 'utf8' }, (err, out, stderr) => (err ? reject(new Error(stderr || err.message)) : resolve(out)));

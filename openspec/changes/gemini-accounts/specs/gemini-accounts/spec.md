@@ -40,7 +40,7 @@ The hub SHALL keep each Gemini account, known by its Google email, with an alias
 
 - **GIVEN** the owner opened the dialog and got the sign-in link
 - **WHEN** the owner pastes a code agy refuses
-- **THEN** the dialog shows agy's error, the hub keeps nothing, and the owner can paste another code while the login is still open
+- **THEN** the dialog shows agy's error and a new sign-in link on the same machine, the hub keeps nothing, and the owner can sign in again with the new link and paste its code
 
 #### Scenario: An abandoned dialog
 

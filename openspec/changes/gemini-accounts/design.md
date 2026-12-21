@@ -89,7 +89,7 @@ The hub keeps the JSON of agy's token file as agy wrote it and writes it back un
 
 ### D4. The login runs as one long-lived script per dialog
 
-`loginStart` starts the script with `spawnShell`; the hub reads stdout until the sign-in link and keeps the process. `loginFinish` writes the code to its stdin. On agy's refusal the script prompts again (agy keeps reading), so the owner can paste another code. When agy exits 0, the script prints the token file between markers and exits. The hub kills the process after 15 minutes, when the owner cancels, or when another login starts; the trap removes the home. One login at a time per hub.
+`loginStart` starts the script with `spawnShell`; the hub reads stdout until the sign-in link and keeps the process. `loginFinish` writes the code to its stdin. agy 1.6.1 exits on a refused code, and a code only works with its own run's link, so on a refusal the hub ends that script and starts a new one on the same machine: the dialog shows agy's error and the new link. When agy exits 0, the script prints the token file between markers and exits. The hub kills the process after 15 minutes, when the owner cancels, or when another login starts; the trap removes the home. One login at a time per hub.
 
 ### D5. A machine's Gemini login is read and written by one script, like Claude's
 

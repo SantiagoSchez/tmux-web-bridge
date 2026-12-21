@@ -44,7 +44,7 @@ function machine(dir: string, id: string, login?: string): FakeMachine {
     return shell(...args);
   };
   const events = new EventEmitter();
-  const monitor = Object.assign(events, { id, name: id, exec, snapshot: { id, name: id, status: 'ok' as HostStatus, sessions: [] } }) as unknown as HostMonitor;
+  const monitor = Object.assign(events, { id, name: id, exec, hostConfig: { local: false }, snapshot: { id, name: id, status: 'ok' as HostStatus, sessions: [] } }) as unknown as HostMonitor;
   return {
     id,
     home,
@@ -163,7 +163,7 @@ test('forgetting a machine leaves its account and tells the panel', withDir(asyn
   assert.equal(changes.length, before + 1);
 }));
 
-test('the machines say whether agy is installed there, for the runners of the next groups', withDir(async (dir) => {
+test('the machines say whether agy is installed there, and the runners are those that have it', withDir(async (dir) => {
   const dev = machine(dir, 'dev-box', tokenDoc('ana@example.com'));
   const none = machine(dir, 'old-box');
   stub(join(dev.home, '.local', 'bin'), 'agy', 'exit 0');
@@ -173,7 +173,7 @@ test('the machines say whether agy is installed there, for the runners of the ne
     { id: 'dev-box', os: 'Linux', agy: join(dev.home, '.local', 'bin', 'agy') },
     { id: 'old-box', os: 'Linux', agy: null },
   ]);
-  assert.deepEqual(accounts.info().runners, []);
+  assert.deepEqual(accounts.info().runners, [{ id: 'dev-box', name: 'dev-box' }]);
 }));
 
 test('a machine that cannot be read keeps what the hub knew of it, and the hub says so in Spanish without the login', withDir(async (dir) => {

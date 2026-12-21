@@ -1,24 +1,97 @@
+import type { ChildProcess } from 'node:child_process';
 import { EventEmitter } from 'node:events';
+import { parseGeminiToken } from '../../shared/gemini.js';
 import type { GeminiAccount, GeminiAccountsInfo } from '../../shared/types.js';
-import { inspectGeminiHost } from './gemini-host.js';
+import { AGY_PATH_SETUP, inspectGeminiHost } from './gemini-host.js';
 import { GeminiStore } from './gemini-store.js';
 import type { HostMonitor } from './host.js';
 
 // Antigravity's Google accounts of every machine: which account each machine's agy is signed in
 // with, and the owner's actions on them (add, rename, remove). The hub never talks to Google: a
-// machine's login is read and written through its own script (gemini-host.ts), and the quota and the
-// sign-in go through the machine's agy (the next groups of the change). See GeminiStore for the logins.
+// machine's login is read and written through its own script (gemini-host.ts), and the quota (see
+// gemini-usage.ts) and the sign-in go through the machine's agy. See GeminiStore for the logins.
 //
-// Seams for those groups: `addLogin` (a login agy gave), `store` (readings, tokens, pending switches),
-// `machines()` (which machines have agy, to pick the runners), `setWaiting` (the panes a pending switch
-// waits for) and `inspect` (a machine whose panes report another account than the one it is shown on).
+// Adding an account runs `agy login --no-browser` on a runner, a connected Linux machine with agy (never a
+// Mac: its agy keeps the login in the Keychain, which does not follow HOME, so a temporary home would not
+// keep the machine's own login out of it), in a temporary home that its script removes. One long-lived
+// script per attempt (TmuxExec.spawnShell): it prints the link, takes the code on stdin and prints the token
+// file it gave. Real agy exits on a refused code, and a new run gives another link, so a refusal ends the
+// attempt and the hub starts another on the same machine, with the new link.
 //
-// Events: 'change' (GeminiAccountsInfo), when what the panel shows changed.
+// Seams for the next groups: `store` (readings, tokens, pending switches), `machines()` and `runners()`
+// (which machines have agy), `setWaiting` (the panes a pending switch waits for), `changed()` (tell the
+// panel after a change made through the store) and `inspect` (a machine whose panes report another account
+// than the one it is shown on).
+//
+// Events: 'change' (GeminiAccountsInfo), when what the panel shows changed; 'added' (the account's id), when
+// a login of the dialog was kept, which the quota reader answers with a reading at once.
 
 /** How often each connected machine's login is looked at (a `agy login` by hand there, a renewed token). */
 const INSPECT_EVERY = 5 * 60_000;
 /** The least time between two looks at one machine, unless the caller forces one. */
 const INSPECT_MIN = 60_000;
+
+/** An abandoned login ends after this long. */
+const LOGIN_MAX = 15 * 60_000;
+/** After a login's script was asked to end, how long it has before it is killed. */
+const KILL_GRACE = 5000;
+/** agy's own limit on the login, a little over the hub's, so no agy outlives a hub that died. */
+const LOGIN_BACKSTOP_SECONDS = 16 * 60;
+
+/**
+ * The script of one attempt of agy's login, run on a runner. stdout: `URL <link>` once agy printed it, then
+ * `TOKEN <base64 of the token file>` and `DONE` when the code was good; `REFUSED <message>` when agy gave
+ * the link but refused the code; `ERR <message>` when it failed before. agy runs in a temporary home with no
+ * keyring, so the machine's own login is never touched; the trap removes the home whatever happens, and when
+ * the hub closes stdin agy gives up and the script ends.
+ */
+const LOGIN_SCRIPT = `${AGY_PATH_SETUP}
+umask 077
+T=$(mktemp -d) || { echo "ERR no se pudo crear una carpeta temporal en la máquina"; exit 0; }
+trap 'rm -rf "$T"' EXIT
+trap 'exit 1' HUP INT TERM
+cd "$T" || exit 0
+command -v agy >/dev/null 2>&1 || { echo "ERR agy no está instalado en la máquina"; exit 0; }
+{ HOME="$T" DBUS_SESSION_BUS_ADDRESS= timeout ${LOGIN_BACKSTOP_SECONDS} agy login --no-browser 2>"$T/err"; echo $? > "$T/rc"; } | while IFS= read -r line; do
+  case "$line" in
+    *https://*) u="https://\${line#*https://}"; u=$(printf %s "$u" | tr -d ' \\r'); : > "$T/url"; echo "URL $u";;
+  esac
+done
+rc=$(cat "$T/rc" 2>/dev/null); [ -n "$rc" ] || rc=1
+F="$T/.gemini/antigravity-cli/antigravity-oauth-token-unified"
+if [ "$rc" = 0 ] && [ -s "$F" ]; then
+  printf 'TOKEN '; base64 < "$F" | tr -d '\\n'; echo
+  echo DONE
+else
+  msg=$(grep -v '^[[:space:]]*$' "$T/err" 2>/dev/null | tail -n 1 | tr -d '\\r' | cut -c1-300)
+  [ -n "$msg" ] || msg="agy terminó sin dar el login (código $rc)"
+  if [ -e "$T/url" ]; then echo "REFUSED $msg"; else echo "ERR $msg"; fi
+fi
+`;
+
+/** The timers a login uses, injectable so a test does not wait 15 minutes. */
+export interface LoginTimers {
+  setTimeout(fn: () => unknown, ms: number): NodeJS.Timeout;
+  clearTimeout(timer: NodeJS.Timeout): void;
+}
+
+/** The login the dialog has open, and the script that runs it. */
+interface OpenLogin {
+  host: string;
+  child: ChildProcess | null;
+  url?: string;
+  error?: string;
+  timer: NodeJS.Timeout;
+  /** Ended on purpose (cancelled, abandoned, replaced): what its script says after that is nobody's news. */
+  ended: boolean;
+  /** The code last sent to agy, which an error text never repeats. */
+  code?: string;
+  /** Answers the pending `loginFinish` once agy accepted the code, or refused it. */
+  settle?: (account: { id: string; alias: string; email: string } | null) => void;
+}
+
+/** What the login script said when it ended. */
+type Verdict = { kind: 'done' } | { kind: 'refused' | 'failed'; message: string };
 
 /** What the hub knows of a machine's agy besides its login. */
 export interface GeminiMachine {
@@ -36,16 +109,18 @@ export class GeminiAccounts extends EventEmitter {
   /** The agy panes (ids) each machine's pending switch waits for. */
   private readonly waiting = new Map<string, string[]>();
   private timer: NodeJS.Timeout | null = null;
+  private login: OpenLogin | null = null;
 
   constructor(
     readonly store: GeminiStore,
     private readonly hosts: Map<string, HostMonitor>,
     private readonly now: () => number = Date.now,
+    private readonly timers: LoginTimers = { setTimeout, clearTimeout },
   ) {
     super();
   }
 
-  /** What the panel shows: the accounts (never with their logins), and who can run agy for the hub (filled by the next groups). */
+  /** What the panel shows: the accounts (never with their logins), who can add one and read the quota, and the open login. */
   info(): GeminiAccountsInfo {
     const panel = [...this.hosts.keys()];
     const accounts: GeminiAccount[] = this.store.accounts.map((a) => ({
@@ -60,7 +135,21 @@ export class GeminiAccounts extends EventEmitter {
       pending: panel.filter((h) => this.store.pending(h)?.email === a.email).map((host) => ({ host, waiting: this.waiting.get(host) ?? [] })),
       needsLogin: a.needsLogin,
     }));
-    return { accounts, runners: [] };
+    const info: GeminiAccountsInfo = { accounts, runners: this.runners().map((h) => ({ id: h.id, name: h.name })) };
+    if (this.login) info.login = { host: this.login.host, ...(this.login.url ? { url: this.login.url } : {}), ...(this.login.error ? { error: this.login.error } : {}) };
+    return info;
+  }
+
+  /**
+   * The machines that can run agy's login and `/usage` for the hub: connected Linux machines whose agy was
+   * found, the hub's own machine first and the others in the panel's order. Never a Mac (see the top).
+   */
+  runners(): HostMonitor[] {
+    const ok = [...this.hosts.values()].filter((h) => {
+      const m = this.machineState.get(h.id);
+      return h.snapshot.status === 'ok' && m?.os === 'Linux' && m.agy;
+    });
+    return [...ok.filter((h) => h.hostConfig.local), ...ok.filter((h) => !h.hostConfig.local)];
   }
 
   /** The machines the hub has looked at, in the panel's order. */
@@ -81,7 +170,8 @@ export class GeminiAccounts extends EventEmitter {
     return this.store.removedEmails();
   }
 
-  private changed(): void {
+  /** Tells the panel what changed: for what is done through the store (a reading, a switch). */
+  changed(): void {
     this.emit('change', this.info());
   }
 
@@ -95,8 +185,11 @@ export class GeminiAccounts extends EventEmitter {
     host.on('change', () => {
       const status = host.snapshot.status;
       const cameUp = status === 'ok' && was !== 'ok';
+      const moved = status !== was;
       was = status;
       if (cameUp) void this.inspect(host.id, true);
+      // The runners are the connected machines: the dialog follows them.
+      else if (moved) this.changed();
     });
   }
 
@@ -163,6 +256,147 @@ export class GeminiAccounts extends EventEmitter {
     this.changed();
     console.log(`[gemini] login nuevo de ${acc.alias}`);
     return { id: acc.id, alias: acc.alias, email: acc.email };
+  }
+
+  /**
+   * Starts agy's login on runner `hostId`, ending the one that is open (only one at a time). Resolves once agy
+   * gave its link (in `info().login.url`) or failed (`info().login.error`); it throws for a machine that is
+   * not a runner. The login ends by itself after 15 minutes.
+   */
+  async loginStart(hostId: string): Promise<void> {
+    const host = this.runners().find((h) => h.id === hostId);
+    if (!host) throw new Error('Para añadir una cuenta hace falta una máquina Linux conectada con agy');
+    void this.closeLogin();
+    const login: OpenLogin = { host: hostId, child: null, ended: false, timer: undefined as unknown as NodeJS.Timeout };
+    login.timer = this.timers.setTimeout(() => this.closeLogin(login), LOGIN_MAX);
+    this.login = login;
+    this.changed();
+    await this.attempt(login, host);
+  }
+
+  /**
+   * Gives agy the code the sign-in page showed. Resolves with the account when agy accepted it (kept, and its
+   * quota read at once); with null when agy refused it, `info().login` then holding agy's error and the link
+   * of a new attempt, since agy gives up on a refused code. Throws when no login is open or ready for a code.
+   */
+  loginFinish(code: string): Promise<{ id: string; alias: string; email: string } | null> {
+    const login = this.login;
+    if (!login) return Promise.reject(new Error('No hay ningún inicio de sesión de agy abierto: empieza otro'));
+    const text = code.trim();
+    if (!text) return Promise.reject(new Error('Pega el código que muestra la página de Google'));
+    if (/[\r\n]/.test(text) || text.length > 4096) return Promise.reject(new Error('Ese código no es válido: pega solo el código'));
+    if (login.settle) return Promise.reject(new Error('Ya se está comprobando un código'));
+    if (!login.child?.stdin?.writable || !login.url) return Promise.reject(new Error('El inicio de sesión no está esperando un código: ciérralo y empieza otro'));
+    return new Promise((resolve) => {
+      login.settle = resolve;
+      login.code = text;
+      login.child!.stdin!.write(`${text}\n`);
+    });
+  }
+
+  /** Closes the open login, if any: agy's script ends and removes its temporary home before this resolves. */
+  loginCancel(): Promise<void> {
+    return this.closeLogin();
+  }
+
+  private closeLogin(only?: OpenLogin): Promise<void> {
+    const login = this.login;
+    if (!login || (only && only !== login)) return Promise.resolve();
+    this.login = null;
+    login.ended = true;
+    this.timers.clearTimeout(login.timer);
+    login.settle?.(null);
+    login.settle = undefined;
+    this.changed();
+    const child = login.child;
+    if (!child) return Promise.resolve();
+    return new Promise((resolve) => {
+      // Closing stdin makes agy give up and the script end, which removes the home; the kill is for a script that does not.
+      const kill = setTimeout(() => child.kill('SIGKILL'), KILL_GRACE);
+      child.once('close', () => {
+        clearTimeout(kill);
+        resolve();
+      });
+      child.stdin?.end();
+    });
+  }
+
+  /** One run of the login script on `host`; resolves once it printed agy's link, or ended. */
+  private attempt(login: OpenLogin, host: HostMonitor): Promise<void> {
+    return new Promise((resolveStep) => {
+      let child: ChildProcess;
+      try {
+        child = host.exec.spawnShell(LOGIN_SCRIPT);
+      } catch (err) {
+        login.url = undefined;
+        login.error = `No se pudo iniciar el login de agy: ${(err as Error).message}`;
+        this.changed();
+        return resolveStep();
+      }
+      login.child = child;
+      login.url = undefined;
+      let buffer = '';
+      let token: string | undefined;
+      let verdict: Verdict | undefined;
+      let finished = false;
+      const onLine = (line: string) => {
+        if (line.startsWith('URL ')) {
+          login.url = line.slice(4).trim();
+          this.changed();
+          resolveStep();
+        } else if (line.startsWith('TOKEN ')) token = line.slice(6).trim();
+        else if (line === 'DONE') verdict = { kind: 'done' };
+        else if (line.startsWith('REFUSED ')) verdict = { kind: 'refused', message: line.slice(8) };
+        else if (line.startsWith('ERR ')) verdict = { kind: 'failed', message: line.slice(4) };
+      };
+      child.stdout!.setEncoding('utf8');
+      child.stdout!.on('data', (chunk: string) => {
+        buffer += chunk;
+        for (let i = buffer.indexOf('\n'); i >= 0; i = buffer.indexOf('\n')) {
+          onLine(buffer.slice(0, i).replace(/\r$/, ''));
+          buffer = buffer.slice(i + 1);
+        }
+      });
+      child.stderr?.resume();
+      const finish = () => {
+        if (finished) return;
+        finished = true;
+        if (login.child === child) login.child = null;
+        void this.attemptEnded(login, host, verdict, token).then(resolveStep);
+      };
+      child.on('error', (err) => {
+        verdict ??= { kind: 'failed', message: `No se pudo iniciar el login de agy: ${err.message}` };
+        finish();
+      });
+      child.on('close', finish);
+    });
+  }
+
+  private async attemptEnded(login: OpenLogin, host: HostMonitor, verdict: Verdict | undefined, token: string | undefined): Promise<void> {
+    if (login.ended || this.login !== login) return;
+    let failure = verdict && verdict.kind !== 'done' ? verdict : undefined;
+    if (verdict?.kind === 'done') {
+      const document = Buffer.from(token ?? '', 'base64').toString('utf8');
+      if (parseGeminiToken(document).ok) {
+        this.login = null;
+        this.timers.clearTimeout(login.timer);
+        const account = this.addLogin(document);
+        login.settle?.(account);
+        login.settle = undefined;
+        this.emit('added', account.id);
+        return;
+      }
+      failure = { kind: 'failed', message: 'agy no ha dejado un login válido' };
+    }
+    const message = failure?.message ?? 'agy terminó sin dar el login';
+    // agy's error never carries the code, but never trust that: the code is not shown nor logged.
+    login.error = login.code ? message.split(login.code).join('…') : message;
+    login.url = undefined;
+    this.changed();
+    // agy gave up on a refused code, and a code goes with the link of its own run: a new run, a new link.
+    if (failure?.kind === 'refused') await this.attempt(login, host);
+    login.settle?.(null);
+    login.settle = undefined;
   }
 
   rename(id: string, alias: string): void {
