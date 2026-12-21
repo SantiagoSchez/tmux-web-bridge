@@ -1,8 +1,0 @@
-{
-  "type": "changed",
-  "scope": "web",
-  "description": "Añadida la sección «Ajustes › Tokens de acceso», que sustituye a «Ruta de estado»: crea un token por programa con su nombre y su permiso, lo enseña una sola vez con la dirección del panel, la de la ruta de estado y un ejemplo con curl, dice cuándo se usó por última vez y lo revoca por separado. «Ajustes › Extensión» se queda solo con las máquinas donde se instala, y las tareas de correo salen en el tablero con su asunto y un botón que abre el correo",
-  "issue": "222",
-  "breaking": false,
-  "pr": "224"
-}

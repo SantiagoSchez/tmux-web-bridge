@@ -1,8 +1,0 @@
-{
-  "type": "added",
-  "scope": "web",
-  "description": "Añadida la sección Ajustes › OpenSpec, con un interruptor que enciende o apaga en todos los dispositivos todo lo de OpenSpec: las líneas «☑» de cada cambio en la lista y en Pendientes, los botones de la cabecera de la ventana, «Propuesta de…» y «Cambios de OpenSpec» del menú ··· y la pestaña «Cambios». Apagado, las pestañas «Cambios» abiertas se cierran y el servidor central deja de leer los cambios en las máquinas; viene encendido",
-  "issue": "221",
-  "breaking": false,
-  "pr": "223"
-}

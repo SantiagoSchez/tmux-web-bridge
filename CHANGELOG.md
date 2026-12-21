@@ -4,6 +4,20 @@ Todos los cambios relevantes del proyecto, del más reciente al más antiguo. La
 
 No edites este fichero a mano: cada cambio registra una entrada con `ka changelog add` (la skill `/ka:changelog`), y `/ka:release` compila las entradas pendientes en una sección nueva.
 
+## 1.51.0 - 2026-12-21
+
+### Añadido
+
+- Añadidas las cuentas de Gemini de Antigravity en Ajustes › Antigravity: se añade una con el propio inicio de sesión de agy en una máquina, se ve con qué cuenta trabaja el agy de cada máquina y se cambia con «Usar en una máquina…»; el agy que ya corre la sigue usando hasta que pulsas «Reiniciar agy», que lo retoma en su conversación. La franja de límites enseña las cuatro cuotas de cada cuenta de Gemini con su previsión, y al pasar el umbral que elijas en «Aviso de límites», «Actividad» y una notificación ofrecen «Cambiar a» la cuenta con más margen. La ruta de estado da también estas cuentas, detrás de las de Claude.
+- Añadidas 20 paletas de colores para las mascotas de los agentes: «Colores de las mascotas», en el menú de cada espacio, elige la de todas sus mascotas, también en la tecla «Agente esperando» de la Stream Deck. La paleta se conserva aunque la máquina se reinicie o el espacio cambie de nombre.
+- Añadida la sección Ajustes › OpenSpec, con un interruptor que enciende o apaga en todos los dispositivos todo lo de OpenSpec: las líneas «☑» de cada cambio, los botones de la cabecera de la ventana, sus entradas del menú ··· y la pestaña «Cambios». Viene encendido.
+- Añadidas las tareas que vienen de un correo: un cliente de correo con un token de lectura y escritura puede añadir al tablero «Tareas» una tarea sobre un correo, que se lanza como las de Trello o GitHub y sale con su asunto y un botón que abre el correo. twb no lee el correo.
+
+### Cambiado
+
+- Cambiados los tokens de la extensión y de la ruta de estado por tokens de acceso con nombre, de solo lectura o de lectura y escritura, en la nueva sección «Ajustes › Tokens de acceso», que sustituye a «Ruta de estado». Puedes tener varios, cada uno dice cuándo se usó por última vez y se revoca por separado. Los tokens que ya tenías pasan a la lista como «Extensión de Chrome» y «Ruta de estado» sin tocar la extensión ni la Stream Deck, a la que le basta uno de solo lectura. «Ajustes › Extensión» se queda solo con las máquinas donde se instala. Si vuelves a una versión anterior, tendrás que generar los tokens otra vez.
+- Cambiada la tecla «Límites de Claude» de la Stream Deck, que pasa a llamarse «Límites de las cuentas» y ofrece también las cuentas de Gemini. Las teclas ya colocadas siguen funcionando con sus ajustes.
+
 ## 1.50.0 - 2026-12-20
 
 ### Añadido
