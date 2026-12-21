@@ -65,22 +65,26 @@
 
 ## 8. Check the trust with the real agents
 
-- [ ] 8.1 In an isolated tmux (`env -u TMUX -u TMUX_PANE tmux -S <socket> -f /dev/null`), with a scratch copy of Claude Code's account file through `CLAUDE_CONFIG_DIR`, run the hub's trust script and start `claude` in a new `twb-tmp/xxxx`: it shows no trust prompt; then start `agy` with the line the hub builds for a temporary folder: it shows no trust prompt and `~/.gemini/antigravity-cli/settings.json` is unchanged (compared with a copy taken before); kill the socket's server and remove the scratch folders
+- [x] 8.1 In an isolated tmux (`env -u TMUX -u TMUX_PANE tmux -S <socket> -f /dev/null`), with a scratch copy of Claude Code's account file through `CLAUDE_CONFIG_DIR`, run the hub's trust script and start `claude` in a new `twb-tmp/xxxx`: it shows no trust prompt; then start `agy` with the line the hub builds for a temporary folder: it shows no trust prompt and `~/.gemini/antigravity-cli/settings.json` is unchanged (compared with a copy taken before); kill the socket's server and remove the scratch folders
+
+  - Claude Code 2.1.353 started in `twb-tmp/c1aa` after the hub's `trustTempFolder` wrote the `twb-tmp` entry: no trust prompt; the scratch account file kept every other key unchanged. Antigravity 1.6.1 with the hub's line (`agy --mode auto --settings '{"trustedWorkspaces":["…/twb-tmp/a9yy"]}'`): no trust prompt, its settings file unchanged.
 
 ## 9. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
 
-- [ ] 9.1 Run `pnpm --filter server test` and `pnpm --filter server typecheck`, and verify they pass
-- [ ] 9.2 Run `pnpm --filter web typecheck`, and verify it passes
-- [ ] 9.3 Run `pnpm --filter browser-extension test` and `pnpm --filter browser-extension typecheck`, and verify they pass
-- [ ] 9.4 Run `ka pr-check --before-review` and fix every failure it reports
+- [x] 9.1 Run `pnpm --filter server test` and `pnpm --filter server typecheck`, and verify they pass
+- [x] 9.2 Run `pnpm --filter web typecheck`, and verify it passes
+- [x] 9.3 Run `pnpm --filter browser-extension test` and `pnpm --filter browser-extension typecheck`, and verify they pass
+- [x] 9.4 Run `ka pr-check --before-review` and fix every failure it reports
 
 ## 10. Update the documentation and the changelog
 <!-- ka-step: 5 -->
 
-- [ ] 10.1 Run `/ka:update-docs` for the new task target, `tempTasks` of the targets routes, the new place of temporary folders and the write into Claude Code's account file (server standards), and the API table of `README.md`; list the sections it changed
-- [ ] 10.2 Add the changelog entry with `/ka:changelog` (an API contract and a flow visible to the end user)
-- [ ] 10.3 Commit the group with `/ka:commit` once `pnpm --filter server test` and `pnpm --filter browser-extension test` pass
+- [x] 10.1 Run `/ka:update-docs` for the new task target, `tempTasks` of the targets routes, the new place of temporary folders and the write into Claude Code's account file (server standards), and the API table of `README.md`; list the sections it changed
+
+  - `docs/dev-standards/server-standards.md`: two bullets after the one on Claude Code's folder, on the trust write (`ClaudeTrust`, agy's `--settings`) and on `makeTempDir`/`openTempSpace`. `docs/dev-standards/web-standards.md`: the `LaunchFields` bullet gains `temp` and `finalTarget`. `docs/dev-standards/browser-extension-standards.md`: the targets bullet gains `tempTasks`. `README.md`: its API table was already updated in group 5.
+- [x] 10.2 Add the changelog entry with `/ka:changelog` (an API contract and a flow visible to the end user)
+- [x] 10.3 Commit the group with `/ka:commit` once `pnpm --filter server test` and `pnpm --filter browser-extension test` pass
 
 ## 11. Review loop
 <!-- ka-step: 6 -->

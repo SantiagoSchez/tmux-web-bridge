@@ -4,7 +4,7 @@
 
 ### Requirement: A task holds its origin, target and launch options
 
-A task SHALL hold its origin (a Trello card, a GitHub issue or an email), its machine, its target (one of the machine's folders of «Nuevo espacio», whose space is opened or reused at launch, or the machine's temporary folder), its prompt, whether it runs in a new worktree with its name and base branch, whether it skips permissions, and its agent. The prompt, the worktree name and the base SHALL follow the rules of a launch on that card, issue or email. A task SHALL keep when it was added and, once launched, its window.
+A task SHALL hold its origin (a Trello card, a GitHub issue or an email), its machine, its target (a folder of «Nuevo espacio», whose space is opened or reused at launch, or a temporary folder), its prompt, whether it runs in a new worktree with its name and base branch, whether it skips permissions, and its agent. The prompt, the worktree name and the base SHALL follow the rules of a launch on that card, issue or email. A task SHALL keep when it was added and, once launched, its window.
 
 #### Scenario: A task from an issue
 

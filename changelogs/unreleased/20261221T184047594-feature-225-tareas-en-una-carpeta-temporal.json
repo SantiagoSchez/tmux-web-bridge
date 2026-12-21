@@ -1,0 +1,7 @@
+{
+  "type": "added",
+  "scope": "web",
+  "description": "Añadidas las tareas en una carpeta temporal: en el tablero «Tareas» y en el diálogo de la extensión, «Carpeta temporal» aparece la primera entre las carpetas de cualquier máquina conectada. Al lanzarse, la tarea abre un espacio nuevo en una carpeta para usar y tirar, que se borra al cerrar su ventana, sin worktree. La extensión la ofrece solo con un servidor central de esta versión o posterior",
+  "issue": "225",
+  "breaking": false
+}
