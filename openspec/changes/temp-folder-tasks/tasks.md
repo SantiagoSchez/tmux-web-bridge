@@ -79,10 +79,10 @@
 ## 10. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
 
-- [ ] 10.1 Run `pnpm --filter server test` and `pnpm --filter server typecheck`, and verify they pass
-- [ ] 10.2 Run `pnpm --filter web typecheck`, and verify it passes
-- [ ] 10.3 Run `pnpm --filter browser-extension test` and `pnpm --filter browser-extension typecheck`, and verify they pass
-- [ ] 10.4 Run `ka pr-check --before-review` and fix every failure it reports
+- [x] 10.1 Run `pnpm --filter server test` and `pnpm --filter server typecheck`, and verify they pass
+- [x] 10.2 Run `pnpm --filter web typecheck`, and verify it passes
+- [x] 10.3 Run `pnpm --filter browser-extension test` and `pnpm --filter browser-extension typecheck`, and verify they pass
+- [x] 10.4 Run `ka pr-check --before-review` and fix every failure it reports
 
 ## 11. Update the documentation and the changelog
 <!-- ka-step: 5 -->
@@ -97,7 +97,7 @@
 <!-- ka-step: 6 -->
 
 - [x] 12.1 Run `/opsx:verify` and fix what it reports through the artifacts
-- [ ] 12.2 Run `/ka:adversarial-review temp-folder-tasks`: it applies because the change has a spec delta. Record its round with `ka review-rounds record <file> --source pre-pr`, triage its suggestions, ask its questions, and fix its blockers in the group «Fix of the review before the pull request»
+- [x] 12.2 Run `/ka:adversarial-review temp-folder-tasks`: it applies because the change has a spec delta. Record its round with `ka review-rounds record <file> --source pre-pr`, triage its suggestions, ask its questions, and fix its blockers in the group «Fix of the review before the pull request»
 - [ ] 12.3 Open the pull request with `/ka:commit --pr`
 - [ ] 12.4 Run `/ka:review-pr` in rounds as the bounded review loop says, and tick this task once `ka review-rounds gate` passes and the suggestions routed to `follow-up` have been offered
 
