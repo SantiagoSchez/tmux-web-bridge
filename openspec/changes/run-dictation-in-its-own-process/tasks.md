@@ -48,15 +48,16 @@
 ## 6. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
 
-- [ ] 6.1 Run `pnpm --filter server test` and `pnpm --filter server typecheck` and verify both pass
-- [ ] 6.2 Run `ka pr-check --before-review` and fix every failure
+- [x] 6.1 Run `pnpm --filter server test` and `pnpm --filter server typecheck` and verify both pass
+- [x] 6.2 Run `ka pr-check --before-review` and fix every failure
 
 ## 7. Update the documentation and the changelog
 <!-- ka-step: 5 -->
 
-- [ ] 7.1 Run `/ka:update-docs`: the voice process in the server standards (its modules, the build's second entry point), and the lines of `README.md` and `config.example.yaml` that say the model runs inside the hub itself; list the sections changed
-- [ ] 7.2 Add the changelog entry with `/ka:changelog` (fixed, server, es-ES, issue 227)
-- [ ] 7.3 Commit with `/ka:commit` once `pnpm --filter server test` passes
+- [x] 7.1 Run `/ka:update-docs`: the voice process in the server standards (its modules, the build's second entry point), and the lines of `README.md` and `config.example.yaml` that say the model runs inside the hub itself; list the sections changed
+  - Server standards (dependencies, and the convention on the size of the hub's process), `README.md` (Extra: dictado), `config.example.yaml` (dictation).
+- [x] 7.2 Add the changelog entry with `/ka:changelog` (fixed, server, es-ES, issue 227)
+- [x] 7.3 Commit with `/ka:commit` once `pnpm --filter server test` passes
 
 ## 8. Review loop
 <!-- ka-step: 6 -->
