@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import type { HubStatus, StatusMachine, StatusPane } from '../../shared/types.js';
 import { accountChoices, folderChoices, limitsAccountChoices, machineChoices, spaceChoices } from './choices.js';
 import { ALL_ACCOUNTS } from './keys.js';
+import type { PluginStatus } from './poll.js';
 
 function pane(host: string, space: string): StatusPane {
   return { host, hostName: host, space, spaceNum: 1, window: '@1', windowIndex: 1, windowName: 'w', pane: '%1', paneIndex: 0, agent: 'claude', palette: 1, state: 'busy', link: '#/' };
@@ -14,8 +15,8 @@ const status: HubStatus = {
   counts: { question: 0, attention: 0, done: 0, busy: 0 },
   tasks: { inbox: 0, doing: 0 },
   accounts: [
-    { id: 'p', alias: 'personal' },
-    { id: 'w', alias: 'work' },
+    { id: 'p', alias: 'personal', agent: 'claude' },
+    { id: 'w', alias: 'work', agent: 'claude' },
   ],
 };
 
@@ -62,6 +63,20 @@ test('the limits key offers «Todas» first, then the accounts, and «Todas» sa
     { label: 'work', value: 'w' },
   ]);
   assert.deepEqual(limitsAccountChoices(status, 'gone').at(-1), { label: 'gone (no está)', value: 'gone' });
+});
+
+test('the limits key marks a Gemini account «(Gemini)», and an account that names no agent has no mark', () => {
+  const mixed: HubStatus = { ...status, accounts: [{ id: 'w', alias: 'work', agent: 'claude' }, { id: 'agy:0123456789abcdef', alias: 'personal', agent: 'agy' }] };
+  assert.deepEqual(
+    limitsAccountChoices(mixed, undefined).map((c) => c.label),
+    ['Todas', 'work', 'personal (Gemini)'],
+  );
+  assert.deepEqual(limitsAccountChoices(mixed, 'agy:gone').at(-1), { label: 'agy:gone (no está)', value: 'agy:gone' });
+  const older: PluginStatus = { ...status, accounts: [{ id: 'w', alias: 'work' }] };
+  assert.deepEqual(limitsAccountChoices(older, undefined), [
+    { label: 'Todas', value: ALL_ACCOUNTS },
+    { label: 'work', value: 'w' },
+  ]);
 });
 
 test("the folder list offers the chosen machine's folders, marking those with subfolders, and keeps a saved one that is gone", () => {

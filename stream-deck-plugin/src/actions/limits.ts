@@ -3,7 +3,7 @@ import { limitsAccountChoices, type Choice } from '../choices.js';
 import { ALL_ACCOUNTS, limitsView, nextRotation, rotationTurn, START_ROTATION, type KeyView, type Rotation } from '../keys.js';
 import { StatusAction, text, type Key, type Settings } from './status-action.js';
 
-// «Límites de Claude»: one account's 5 h and weekly use, or every account in turn («Todas»). A
+// «Límites de las cuentas»: one account's 5 h and weekly use, or every account in turn («Todas»). A
 // press opens the panel, or moves a «Todas» key to the next account.
 export class LimitsAction extends StatusAction {
   override readonly manifestId = 'dev.twb.status.limits';

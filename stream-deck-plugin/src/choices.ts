@@ -1,5 +1,5 @@
 import { ALL_ACCOUNTS, folderKey } from './keys.js';
-import type { PluginStatus } from './poll.js';
+import type { PluginAccount, PluginStatus } from './poll.js';
 
 // What the property inspector's pickers offer, from the hub's latest answer. Pure: the actions
 // answer the pickers' datasource requests with these lists.
@@ -27,14 +27,18 @@ export function spaceChoices(status: PluginStatus | undefined, host: string | un
   return withSaved(items, saved, status !== undefined);
 }
 
-export function accountChoices(status: PluginStatus | undefined, saved: string | undefined): Choice[] {
-  const items = (status?.accounts ?? []).map((a) => ({ label: a.alias, value: a.id }));
+export function accountChoices(status: PluginStatus | undefined, saved: string | undefined, label: (a: PluginAccount) => string = (a) => a.alias): Choice[] {
+  const items = (status?.accounts ?? []).map((a) => ({ label: label(a), value: a.id }));
   return withSaved(items, saved, status !== undefined);
 }
 
-/** The limits key's accounts: «Todas» first, which is never a gone account. */
+/**
+ * The limits key's accounts: «Todas» first, which is never a gone account, and each Gemini
+ * account's alias marked. An account that names no agent (an older hub) is Claude Code's.
+ */
 export function limitsAccountChoices(status: PluginStatus | undefined, saved: string | undefined): Choice[] {
-  return [{ label: 'Todas', value: ALL_ACCOUNTS }, ...accountChoices(status, saved === ALL_ACCOUNTS ? undefined : saved)];
+  const named = (a: PluginAccount) => (a.agent === 'agy' ? `${a.alias} (Gemini)` : a.alias);
+  return [{ label: 'Todas', value: ALL_ACCOUNTS }, ...accountChoices(status, saved === ALL_ACCOUNTS ? undefined : saved, named)];
 }
 
 /** The folders of «Nuevo espacio» of the chosen machine, a folder with subfolders marked so. */

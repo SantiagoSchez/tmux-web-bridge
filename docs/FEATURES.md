@@ -17,7 +17,7 @@ Las funcionalidades del producto tal y como las ven sus usuarios y el equipo de 
 - [Visor de ficheros](#visor-de-ficheros): lo que enseña la pestaña de un fichero (el texto resaltado, un HTML como página, vídeos y sonidos) y «Ficheros cambiados» como lista o como árbol.
 - [Explorador de archivos](#explorador-de-archivos): recorrer las carpetas y los ficheros de una máquina con su vista previa, desde un enlace o los selectores de carpeta.
 - [Edición de ficheros](#edición-de-ficheros): editar un fichero de texto en su pestaña, crear ficheros nuevos y mandarlos a la papelera de su máquina.
-- [Límites de uso](#límites-de-uso): de dónde salen los límites de cada cuenta en la franja del panel.
+- [Límites de uso](#límites-de-uso): de dónde salen los límites de cada cuenta en la franja del panel, agrupadas por agente, y los cuatro límites de una cuenta de Gemini con su previsión.
 - [Scratchpads](#scratchpads): las notas para decirle después a Claude y cómo se pegan en un panel.
 - [Archivos del proyecto](#archivos-del-proyecto): las pestañas «Notas» y «Archivos» de la columna derecha y el árbol de las carpetas y los ficheros del proyecto de la ventana abierta.
 - [Atajos](#atajos): los atajos de teclado del panel y la sección de Ajustes que los cambia.
@@ -25,6 +25,7 @@ Las funcionalidades del producto tal y como las ven sus usuarios y el equipo de 
 - [Foco del terminal](#foco-del-terminal): cuándo el terminal recibe el teclado sin que tengas que hacer clic en él.
 - [Toques en el terminal](#toques-en-el-terminal): qué hace un toque en el terminal desde el móvil: clic en el panel, enlaces, mover el cursor y toques seguidos.
 - [Cuentas de Claude](#cuentas-de-claude): dónde escribe el cambio de cuenta en cada máquina, cómo se guarda cada login en su cuenta, y cómo se ven y se añaden las sesiones libres y las cuentas nuevas.
+- [Cuentas de Gemini](#cuentas-de-gemini): las cuentas de Google de Antigravity, cómo se añaden con el login de `agy`, cómo se cambia una máquina dejándote a ti el reinicio de sus `agy`, cómo se leen sus límites, el aviso al pasar un umbral y cómo se quita una.
 - [Pegar en el terminal](#pegar-en-el-terminal): qué hace la tecla de pegar del ordenador con un texto o una imagen.
 - [Detalles al pasar el ratón](#detalles-al-pasar-el-ratón): los datos completos de una ventana o un espacio que la lista corta con «…».
 - [Tablero de tareas](#tablero-de-tareas): el modo «Tareas», un tablero con Inbox, Doing y Done para las tarjetas de Trello y los issues de GitHub que se le encargan a Claude, con su fondo de estrellas.
@@ -475,6 +476,30 @@ Al quitar una cuenta del servidor central, su fila sale de la barra de límites,
 
 Si el servidor central lleva más de un minuto sin poder alcanzar una máquina, porque está apagada o sin red, deja de usar las lecturas que publicó su status line: no llegan a la barra de límites, ni a la previsión, ni al cambio automático de cuenta. Es el mismo minuto tras el que deja de mostrar sus sesiones. Un corte más corto no cambia nada, y en cuanto vuelve a alcanzarla sus lecturas cuentan de nuevo. Si otra máquina publica lecturas de la misma cuenta, la fila sigue con las suyas. Una máquina que responde pero no tiene tmux arrancado no está desconectada: simplemente no tiene lecturas.
 
+### La mascota del agente de cada cuenta
+<!-- capability: usage-limits; requirement: each-account-of-the-strip-shows-its-agent -->
+
+Cada fila de cuenta de la franja de límites empieza con la mascota de su agente, la de Claude Code o la de Antigravity, sean cuales sean los agentes de los que el servidor central guarda cuentas. La franja no lleva un título por agente: enseña primero las cuentas de Claude Code y después las de Gemini. Con «work» y «home» de Claude Code y «personal» de Gemini, se ven «home» y «work», cada una tras la mascota de Claude Code, y luego «personal» tras la de Antigravity. Con solo cuentas de Claude Code, cada una lleva igualmente su mascota.
+
+### Los cuatro límites de una cuenta de Gemini
+<!-- capability: usage-limits; requirement: a-gemini-account-s-row-shows-its-four-buckets -->
+
+La fila de una cuenta de Gemini lleva su alias, su plan si se conoce y el uso de sus cuatro límites: «5h» y «7d», los de Gemini, y «Claude y GPT 5h» y «Claude y GPT 7d». Cada uno sale como el porcentaje entero gastado, con los mismos colores que los límites de Claude Code, y su tooltip da su nombre completo («Gemini 5h», «Gemini 7d», «Claude y GPT 5h», «Claude y GPT 7d») y cuándo se reinicia. Si a «personal» le queda el 9 % del límite de 5 horas de Gemini y el 60 % del semanal, y todo lo de Claude y GPT, la fila enseña «5h» al 91 % en rojo, «7d» al 40 % en verde y «Claude y GPT 5h» y «Claude y GPT 7d» al 0 %.
+
+- Un límite sin ninguna lectura sale como «—»: una cuenta recién añadida enseña «—» en los cuatro hasta que se lee.
+- Un límite cuya hora de reinicio ya ha pasado sale al 0 %.
+- Donde no caben los nombres completos, como en una pantalla de 1280 píxeles de ancho, los límites se llaman «5h», «7d», «C 5h» y «C 7d», sin montarse unos sobre otros, y al pasar el ratón por uno se ve su nombre completo y cuándo se reinicia.
+
+### Cuándo se agota un límite de Gemini
+<!-- capability: usage-limits; requirement: a-gemini-bucket-shows-when-it-runs-out -->
+
+Cada límite de una cuenta de Gemini avisa, como los de 5 horas y semanal de Claude Code, cuando al ritmo de los últimos tiempos se va a agotar antes de reiniciarse, y dice a qué hora. El ritmo de un límite de 5 horas sale de las lecturas de la última media hora, y el de uno semanal, de las de las últimas 6 horas. Si «5h» ha pasado del 60 % al 75 % en media hora y se reinicia dentro de 2 horas, avisa de que se agota en una hora más o menos; si «7d» solo ha subido 2 puntos en 6 horas y se reinicia en un día, no avisa.
+
+### Lecturas de la status line de Antigravity
+<!-- capability: usage-limits; requirement: agy-s-statusline-readings-count-like-claude-code-s -->
+
+La fila de una cuenta de Gemini y su previsión usan la lectura más reciente entre la que hace el servidor central de la cuenta y las que publica la status line de `agy` en las máquinas con el email de esa cuenta. Si el servidor central leyó el límite de 5 horas de Gemini al 40 % hace ocho minutos y un `agy` publica ahora un 47 %, la fila enseña el 47 %. Igual que con Claude Code, no cuentan las lecturas publicadas con el email de una cuenta quitada, ni las de una máquina que el servidor central lleva más de un minuto sin alcanzar: si la única lectura más reciente era de una máquina apagada, la fila vuelve a la del servidor central.
+
 ## Scratchpads
 
 ### Cinco scratchpads compartidos
@@ -859,7 +884,7 @@ El menú de una cuenta tiene «Añadir una sesión de esta cuenta», que abre el
 ### Añadir una cuenta nueva
 <!-- capability: claude-accounts; requirement: a-new-account-is-added-from-ajustes-claude-code -->
 
-Una cuenta de Claude nueva se añade en ⚙️ Ajustes › Claude Code, con el botón «Añadir una cuenta de Claude» de la sección «Cambio automático de cuenta», que abre el login de Claude sin pedir ninguna cuenta concreta. Si la cuenta es nueva, el panel avisa de que se ha añadido y aparece en la franja con su sesión libre (`·1`). Si ya la tenía, el panel dice que ha guardado otra sesión suya y la suma a su fila. Ninguna máquina cambia de cuenta. Tocar en la franja una cuenta que solo conoce la status line de una máquina abre ese mismo login.
+Una cuenta de Claude nueva se añade en ⚙️ Ajustes › Claude Code, con el botón «Añadir una cuenta de Claude» con el que termina la tarjeta «Cuentas de Claude», que abre el login de Claude sin pedir ninguna cuenta concreta. Si la cuenta es nueva, el panel avisa de que se ha añadido y aparece en la franja con su sesión libre (`·1`). Si ya la tenía, el panel dice que ha guardado otra sesión suya y la suma a su fila. Ninguna máquina cambia de cuenta. Tocar en la franja una cuenta que solo conoce la status line de una máquina abre ese mismo login.
 
 ### Quitar una cuenta que se está usando
 <!-- capability: claude-accounts; requirement: an-account-in-use-can-be-removed -->
@@ -906,6 +931,98 @@ El diálogo que confirma «Quitar del hub» enumera las máquinas que usan la cu
 <!-- capability: claude-accounts; requirement: the-panel-reports-what-the-removal-did -->
 
 Al terminar, el panel avisa de que la cuenta se ha quitado y dice qué ha pasado en cada máquina que la usaba: la cuenta a la que ha pasado, que se le ha cerrado la sesión, que lo hará cuando se conecte o que no se ha podido, con el motivo, y que se volverá a intentar. Una máquina que entretanto se cambió a mano desde su menú aparece con la cuenta que tiene ahora, sin ningún error.
+
+## Cuentas de Gemini
+
+### Un login por cuenta de Gemini
+<!-- capability: gemini-accounts; requirement: the-hub-keeps-one-login-per-gemini-account -->
+
+El servidor central guarda las cuentas de Google con las que trabaja Antigravity (`agy`), cada una por su email, con un alias, su plan cuando se conoce y un solo login, en un fichero propio, aparte de las cuentas de Claude Code, que se quedan como estaban. Ese login sirve para todas las máquinas que se pasan a la cuenta: si `dev-box` y `mac` se cambian a «personal», las dos reciben el mismo login. Por eso, a diferencia de las de Claude, la fila de una cuenta de Gemini nunca muestra sesiones libres.
+
+### Añadir una cuenta de Gemini
+<!-- capability: gemini-accounts; requirement: a-gemini-account-is-added-through-agy-s-own-login -->
+
+«Añadir una cuenta de Gemini», en ⚙️ Ajustes › Antigravity, abre un diálogo en el que se elige una máquina Linux conectada que tenga `agy`. El servidor central lanza allí el login del propio `agy`, en una carpeta de usuario temporal que no toca el login que ya tiene la máquina, enseña el enlace para entrar con Google y le pasa a `agy` el código que pegues. Al terminar guarda el login en su cuenta y borra la carpeta temporal: la máquina sigue en la cuenta que tenía y no queda nada del login en ella.
+
+- El diálogo no ofrece un Mac ni una máquina sin `agy`, y dice que para añadir una cuenta hace falta una máquina Linux conectada con `agy`.
+- Si `agy` rechaza el código, el diálogo enseña su error y un enlace nuevo en la misma máquina, sin guardar nada, para volver a entrar y pegar el código nuevo.
+- Si se cierra el diálogo después de recibir el enlace, a los 15 minutos el servidor central termina el login de `agy` en esa máquina y borra su carpeta temporal.
+- Entrar con una cuenta que ya guarda conserva su alias y le da el login nuevo; si la cuenta necesitaba volver a iniciar sesión, deja de necesitarlo.
+
+### La cuenta de Gemini de cada máquina
+<!-- capability: gemini-accounts; requirement: the-hub-knows-each-machine-s-gemini-account -->
+
+El servidor central lee el login del `agy` de cada máquina conectada y la muestra en la cuenta de Gemini de ese email. En un Mac lo busca en el elemento del Llavero que usa `agy` y, si el Llavero no contesta, en su fichero de credenciales; en las demás máquinas, en ese fichero. Si alguien entra a mano con `agy login` y una cuenta que el servidor central no guarda, la toma como cuenta nueva y muestra allí la máquina, salvo que fuera una cuenta que se quitó del panel. Una máquina con `agy` instalado y sin sesión sale como «Sin sesión».
+
+### Dos logins de una misma cuenta
+<!-- capability: gemini-accounts; requirement: a-machine-s-older-login-of-an-account-does-not-replace-the-hub-s -->
+
+Una cuenta de Gemini puede estar en dos máquinas con dos logins distintos, por ejemplo si se entró por separado en cada una. El login de una máquina solo sustituye al que guarda el servidor central si caduca más tarde que el suyo, aunque la cuenta necesite volver a iniciar sesión: así, si ninguno de los dos funciona, la cuenta sigue avisando de que hay que iniciar sesión otra vez. Si el servidor central guarda «personal» con el login de `dev-box`, renovado hoy, y el `agy` de `mac` tiene otro login de «personal» que renovó por última vez hace semanas, el servidor central se queda con el de `dev-box` por muchas veces que mire las dos máquinas y en el orden que sea, lee con él los límites de la cuenta y muestra las dos máquinas en «personal».
+
+### Las máquinas en Ajustes › Antigravity
+<!-- capability: gemini-accounts; requirement: the-panel-lists-each-machine-s-gemini-account -->
+
+⚙️ Ajustes › Antigravity enumera cada máquina en la que el servidor central ha encontrado `agy`, con el alias de la cuenta con la que ha entrado su `agy`, «Sin sesión» si no ha entrado con ninguna, o el email de la cuenta si es una que el servidor central no guarda, por ejemplo porque se quitó mientras la máquina la usaba. Con `dev-box` en «personal» y `mini` sin sesión, enseña `dev-box` en «personal» y `mini` como «Sin sesión».
+
+### Cambiar de cuenta sin reiniciar agy
+<!-- capability: gemini-accounts; requirement: a-switch-writes-the-login-and-leaves-the-restart-to-the-owner -->
+
+Al pasar una máquina a otra cuenta de Gemini, por ejemplo con «Usar aquí» en el menú de la cuenta, el servidor central escribe en el momento el login de esa cuenta en la máquina, pero nunca reinicia por su cuenta ningún `agy`: el cambio queda pendiente hasta que tú decidas. Ajustes › Antigravity lo muestra como pendiente, con el botón «Reiniciar agy» y las ventanas de `agy` que están trabajando, que tampoco se reinician cuando terminan su turno.
+
+- Si el `agy` que sigue con la cuenta anterior renueva su login y lo escribe en la máquina, el servidor central vuelve a escribir el de la cuenta nueva, y el cambio sigue pendiente.
+- Un segundo cambio mientras hay uno pendiente escribe el login de la nueva elección, y el pendiente pasa a esa cuenta.
+- En una máquina sin ningún panel de `agy`, el cambio se completa en el acto, sin nada pendiente; y si cierras a mano el último `agy` de la máquina, deja de estar pendiente, con el login de la cuenta nueva.
+- Un cambio pendiente sigue así aunque la máquina se desconecte y vuelva, sin reiniciar ningún `agy`.
+
+### «Actividad» avisa de cuándo reiniciar
+<!-- capability: gemini-accounts; requirement: actividad-says-when-a-machine-s-agy-can-be-restarted -->
+
+En cuanto ningún `agy` de una máquina con un cambio pendiente está trabajando ni esperando una respuesta, «Actividad» dice, una sola vez por cambio, que ya se puede reiniciar el `agy` de esa máquina con la cuenta nueva, con el botón «Reiniciar agy». Si al cambiar todos estaban parados, lo dice en el momento y sin notificación push. Si el cambio tuvo que esperar a que un `agy` terminara su turno, además llega una notificación push que abre el panel en «Actividad». Aunque ese `agy` vuelva a trabajar y termine otra vez antes de reiniciarlo, no se añade una segunda entrada. El servidor central no reinicia nada por sí mismo.
+
+### «Reiniciar agy» retoma cada conversación
+<!-- capability: gemini-accounts; requirement: reiniciar-agy-resumes-each-agy-on-its-conversation -->
+
+Al tocar «Reiniciar agy» en un cambio pendiente, el servidor central vuelve a escribir el login de la cuenta nueva, para el servidor de `agy` que comparten los paneles de la máquina y vuelve a lanzar cada panel de `agy` con su conversación, en su carpeta y en modo automático, como cuando el panel recarga una ventana: el que estaba en la conversación `c-1` vuelve con `agy --mode auto --conversation c-1`. Los paneles de otros agentes, como Claude Code, siguen como estaban, y el cambio deja de estar pendiente.
+
+- Si algún `agy` está trabajando, el panel pregunta antes, nombrando sus ventanas, y no reinicia nada hasta que confirmas.
+- Si se toca el botón de una entrada de «Actividad» cuyo cambio ya se reinició, no se reinicia nada y el panel dice que la máquina no tiene ningún cambio pendiente.
+
+### Los límites de cada cuenta de Gemini
+<!-- capability: gemini-accounts; requirement: the-hub-reads-each-gemini-account-s-quota -->
+
+Cada 10 minutos, y justo después de añadir una cuenta o de volver a iniciar sesión en ella, el servidor central lee los cuatro límites de cada cuenta de Gemini: Gemini 5 horas, Gemini semanal, Claude y GPT 5 horas, y Claude y GPT semanal. Los lee con la propia orden de uso de `agy`, con el login de esa cuenta en una carpeta temporal de una máquina Linux conectada con `agy`, que borra después. Así se leen también las cuentas que no usa ninguna máquina. Si ninguna máquina Linux conectada tiene `agy`, cada cuenta conserva su última lectura con la hora a la que se hizo.
+
+### Volver a iniciar sesión, solo tras tres rechazos
+<!-- capability: gemini-accounts; requirement: only-a-repeated-refusal-marks-a-gemini-account-as-needing-a-new-login -->
+
+`agy` contesta lo mismo cuando Google rechaza el login de una cuenta que cuando se agota el tiempo para renovarlo. Por eso, una respuesta así solo aparece como el motivo por el que no se han podido leer los límites, y la cuenta no queda marcada como pendiente de volver a iniciar sesión, con «Iniciar sesión otra vez» en su menú, hasta la tercera seguida. Si se retiró el acceso de Antigravity en la cuenta de Google de «trabajo», las dos primeras lecturas dicen que `agy` no pudo renovar su login y la tercera la marca. Una renovación que se agota una vez y funciona en la lectura siguiente no marca nunca la cuenta.
+
+- Una cuenta marcada se sigue leyendo: en cuanto una lectura funciona, deja de estar marcada y su fila enseña esa lectura.
+- También deja de estarlo si el `agy` de una máquina que tiene ese mismo login lo renueva: el servidor central se queda con la copia renovada de la máquina.
+- Y si se vuelve a iniciar sesión con esa cuenta en una máquina (`agy login`): el servidor central se queda con el login nuevo, deja de marcarla y lee sus límites en ese momento.
+
+### Sin cambios automáticos
+<!-- capability: gemini-accounts; requirement: the-hub-never-switches-a-gemini-account-on-its-own -->
+
+El servidor central solo cambia la cuenta de Gemini de una máquina cuando se le pide desde el panel. Aunque la cuenta de una máquina llegue al 100 % de su límite de Gemini de 5 horas y otra cuenta esté al 10 %, la máquina se queda donde está.
+
+### Aviso al pasar un umbral
+<!-- capability: gemini-accounts; requirement: the-hub-warns-when-a-machine-s-gemini-account-passes-a-threshold -->
+
+«Aviso de límites», en Ajustes › Antigravity, tiene un umbral para el límite de Gemini de 5 horas y otro para el semanal, el 90 % y el 95 % por defecto, cada uno un número entero del 1 al 100. Cuando la cuenta de Gemini de una máquina llega a uno de ellos, el servidor central avisa en «Actividad» y con una notificación push, diciendo la máquina, su cuenta, el límite, su uso y, si la hay, la cuenta de Gemini con más margen: por ejemplo, que «personal» en `dev-box` ha pasado el 91 % de su límite de Gemini de 5 horas y que «trabajo» tiene margen. Si ninguna otra cuenta está por debajo de los dos umbrales, el aviso no propone ninguna.
+
+- Avisa una vez por máquina y ventana del límite: aunque el uso siga subiendo, no vuelve a avisar hasta que ese límite se reinicia.
+- Los límites de Claude y GPT nunca avisan, ni al 99 %.
+
+### Cambiar desde el aviso
+<!-- capability: gemini-accounts; requirement: the-warning-switches-the-machine-with-one-tap -->
+
+Un aviso de umbral que propone una cuenta con margen lleva en «Actividad» el botón «Cambiar a <alias>», por ejemplo «Cambiar a trabajo», que pasa la máquina a esa cuenta igual que «Usar aquí»: el reinicio de su `agy` se queda en tus manos, como en cualquier cambio. La notificación push de ese aviso abre el panel en «Actividad».
+
+### Quitar una cuenta de Gemini
+<!-- capability: gemini-accounts; requirement: a-gemini-account-can-be-removed -->
+
+«Quitar del hub» olvida en el momento una cuenta de Gemini y su login, y su fila sale de la franja de límites. Las máquinas que la usaban siguen con su `agy` dentro de la cuenta, y Ajustes › Antigravity las enseña con el email de la cuenta, como una que el servidor central no guarda. El servidor central no vuelve a tomar esa cuenta del login de una máquina hasta que se añade otra vez desde el diálogo; entonces la guarda de nuevo y muestra en ella las máquinas que la usan.
 
 ## Pegar en el terminal
 
@@ -1336,7 +1453,7 @@ Un valor que el panel oculta (en ⚙️ Ajustes › Máquinas) o que la máquina
 ### Los límites de cada cuenta
 <!-- capability: status-api; requirement: the-status-route-gives-each-account-s-limits -->
 
-La respuesta lista las cuentas de Claude del servidor central, en el orden de la franja de límites del panel, cada una con su alias y su plan y, si se saben, el uso de 5 h y el semanal en porcentajes enteros con la hora a la que se reinicia cada uno. El uso es el mismo que enseña la franja: la lectura más reciente entre la del servidor central y las de las barras de estado de las máquinas, sin las que se publicaron con la cuenta equivocada, y a 0 % si su ventana ya se ha reiniciado. El email de las cuentas no sale.
+La respuesta lista todas las cuentas del servidor central, primero las de Claude Code y después las de Gemini, cada una con su identificador, su agente (`claude` o `agy`), su alias y su plan y, si se saben, el uso de 5 h y el semanal en porcentajes enteros con la hora a la que se reinicia cada uno. En una cuenta de Gemini, esos dos usos son los de sus límites de Gemini: con Gemini 5 h al 91 %, Gemini semanal al 40 % y Claude y GPT 5 h al 70 %, la cuenta sale con 91 % y 40 %. El uso es el mismo que enseña la franja: la lectura más reciente entre la del servidor central y las de las barras de estado de las máquinas, sin las que se publicaron con la cuenta equivocada, y a 0 % si su ventana ya se ha reiniciado. El email de las cuentas no sale.
 
 ### La paleta de cada panel
 <!-- capability: status-api; requirement: the-status-route-gives-each-pane-s-palette -->
@@ -1405,12 +1522,12 @@ Un mensaje lanzado o fallido se queda en la lista con su resultado durante 7 dí
 ### Un interruptor por máquina
 <!-- capability: account-auto-switch; requirement: the-owner-turns-the-automatic-switch-on-per-machine -->
 
-En Ajustes › Claude Code, «Cambio automático de cuenta» tiene un interruptor por máquina. Todos empiezan apagados, y el servidor central nunca cambia por su cuenta la cuenta de Claude de una máquina con el interruptor apagado. El interruptor se guarda en el servidor central, así que se ve igual desde el móvil y desde el ordenador. Si se quita una máquina del panel, pierde su interruptor: una máquina nueva con el mismo nombre empieza apagada.
+En Ajustes › Claude Code, cada máquina de «Máquinas con Claude Code» tiene su interruptor del cambio automático de cuenta. Todos empiezan apagados, y el servidor central nunca cambia por su cuenta la cuenta de Claude de una máquina con el interruptor apagado. El interruptor se guarda en el servidor central, así que se ve igual desde el móvil y desde el ordenador. Si se quita una máquina del panel, pierde su interruptor: una máquina nueva con el mismo nombre empieza apagada.
 
 ### Dos umbrales para todas las máquinas
 <!-- capability: account-auto-switch; requirement: two-thresholds-the-same-for-every-machine -->
 
-«Cambio automático de cuenta» tiene también dos umbrales, comunes a todas las máquinas y dispositivos: uno para el límite de 5 horas y otro para el semanal, el 90 % y el 95 % por defecto. Cada uno es un porcentaje entero del 1 al 100. Un valor fuera de ese rango o con decimales no se guarda: el panel avisa con «Tiene que ser un número entero del 1 al 100.» y deja el anterior. Los umbrales siguen igual después de reiniciar el servidor central.
+«Cambio automático de cuenta» tiene dos umbrales, comunes a todas las máquinas y dispositivos: uno para el límite de 5 horas y otro para el semanal, el 90 % y el 95 % por defecto. Cada uno es un porcentaje entero del 1 al 100. Un valor fuera de ese rango o con decimales no se guarda: el panel avisa con «Tiene que ser un número entero del 1 al 100.» y deja el anterior. Los umbrales siguen igual después de reiniciar el servidor central.
 
 ### El cambio a una cuenta con margen
 <!-- capability: account-auto-switch; requirement: a-machine-over-a-threshold-switches-to-an-account-with-margin -->
@@ -1461,6 +1578,11 @@ Si un cambio automático no se puede hacer (la máquina no está conectada, la s
 <!-- capability: account-auto-switch; requirement: a-failed-switch-is-tried-again-after-5-minutes -->
 
 Un cambio que ha fallado no se vuelve a intentar hasta 5 minutos después, por mucho que cambien entretanto el uso, las cuentas o las máquinas, y el nuevo intento no repite el aviso si falla por el mismo motivo. La excepción es que cambie la cuenta de la propia máquina, por ejemplo si se pasa a mano a otra y se devuelve: entonces se intenta en el acto.
+
+### Solo entre cuentas de Claude Code
+<!-- capability: account-auto-switch; requirement: the-automatic-switch-moves-only-among-claude-code-accounts -->
+
+El cambio automático solo pasa el Claude Code de una máquina de una cuenta de Claude Code a otra: nunca elige, cuenta ni cambia una cuenta de Gemini. Si la única cuenta con margen es de Gemini, el Claude Code de la máquina se queda en la suya y el servidor central avisa una vez de que no tiene adónde ir. Y aunque el `agy` de una máquina con el interruptor encendido pase el umbral de su cuenta de Gemini, el cambio automático no le hace nada: las cuentas de Gemini solo cambian a mano. Los umbrales y los interruptores de Ajustes › Claude Code son solo para Claude Code; los de Gemini están en Ajustes › Antigravity.
 
 ## Vistas de la barra
 
@@ -2316,19 +2438,42 @@ En el móvil, ⚙️ abre «Ajustes» a pantalla completa, sin asa ni gesto de a
 Las secciones van en cuatro bloques, en este orden:
 
 1. «Apariencia», «Notificaciones», «Atajos», «Teclas».
-2. «Máquinas», «Carpetas», «Claude Code», «Dictado», «Automatizaciones», «Mensajes entre agentes».
+2. «Máquinas», «Carpetas», «Claude Code», «Antigravity», «Dictado», «Automatizaciones», «Mensajes entre agentes».
 3. «Conectores», el único bloque con título: «Trello», «GitHub», «Extensión», «Ruta de estado».
 4. «Acerca de twb», «Cuenta». «Cuenta» sale solo cuando se entra con contraseña; a un panel abierto desde la red privada, sin contraseña, el último bloque le muestra solo «Acerca de twb».
+
+«Antigravity» va justo después de «Claude Code», y «Mensajes entre agentes», justo después de «Automatizaciones».
 
 ### Cada ajuste en la sección de su tema
 <!-- capability: settings-screen; requirement: each-section-s-settings-are-in-that-section -->
 
 «Máquinas» tiene solo las máquinas y «Conexión con las máquinas». El resto de ajustes que había allí está en la sección de su tema:
 
-- «Claude Code»: «Cambio automático de cuenta» (con «Añadir una cuenta de Claude»), «Límites en la status line» y «Título de las ventanas a partir del primer prompt».
+- «Claude Code»: «Cuentas de Claude», «Máquinas con Claude Code», «Cambio automático de cuenta», «Límites en la status line» y «Título de las ventanas a partir del primer prompt».
+- «Antigravity»: «Cuentas de Gemini», con «Añadir una cuenta de Gemini», «Máquinas con agy» y «Aviso de límites», con los umbrales del límite de 5 horas y del semanal de Gemini.
 - «Apariencia»: el tema, la vista de la lista, los espacios de una ventana en una fila y la carga de las máquinas.
 - «Notificaciones»: las notificaciones de este dispositivo, con «Enviar prueba» y «Silenciar mientras lo uso», y el horario de descanso.
 - «Acerca de twb»: la versión del servidor central, con el enlace a sus notas cuando la release las tiene, y el interruptor «Buscar actualizaciones».
+
+### Claude Code y Antigravity, con las mismas tarjetas
+<!-- capability: settings-screen; requirement: the-agent-sections-share-one-structure -->
+
+Las secciones «Claude Code» y «Antigravity» enseñan las mismas tarjetas en el mismo orden:
+
+| Tarjeta | Claude Code | Antigravity |
+|---|---|---|
+| Las cuentas del agente | «Cuentas de Claude» | «Cuentas de Gemini» |
+| Sus máquinas, cada una con su cuenta o «Sin sesión» | «Máquinas con Claude Code» | «Máquinas con agy» |
+| Los umbrales de sus límites, «Límite de 5 h» y «Límite semanal» | «Cambio automático de cuenta» | «Aviso de límites» |
+
+Al final va lo que solo tiene ese agente. El interruptor del cambio automático de cada máquina está en su fila de «Máquinas con Claude Code», junto a su cuenta, y «Cambio automático de cuenta» tiene solo sus dos umbrales.
+
+### Las cuentas, iguales en los dos agentes
+<!-- capability: settings-screen; requirement: both-agents-accounts-show-the-same-details-and-actions -->
+
+Cada cuenta de «Cuentas de Claude» y de «Cuentas de Gemini» enseña lo mismo: su alias, su plan, su email cuando no coincide con el alias, «Necesita iniciar sesión» si hace falta, por qué no se ha podido leer su uso, y «En uso en» con sus máquinas o «Sin usar en ninguna máquina». También ofrece las mismas acciones: «Usar aquí», «Usar en una máquina…», «Renombrar», su botón de iniciar sesión y «Quitar del hub». Cada tarjeta termina con el botón de añadir de su agente, «Añadir una cuenta de Claude» o «Añadir una cuenta de Gemini».
+
+Lo propio de cada agente sigue en su cuenta: una de Claude enseña sus sesiones libres (`·2`) y «Añadir una sesión de esta cuenta», y una de Gemini, el cambio pendiente de una máquina con «Reiniciar agy».
 
 ### Este dispositivo y todos los dispositivos
 <!-- capability: settings-screen; requirement: a-page-splits-this-device-s-settings-from-every-device-s -->
@@ -2384,9 +2529,12 @@ Cuando se entra con contraseña, «Ajustes» termina con una fila roja «Cerrar 
 ### Cinco teclas en la categoría «twb»
 <!-- capability: stream-deck-plugin; requirement: the-plugin-s-actions-are-in-the-twb-category -->
 
-El plugin añade a la app de Stream Deck (Mac y Windows) la categoría «twb» con cinco teclas: «Agente esperando», «Tareas», «Límites de Claude», «Máquina» y «Atajo». Cada una se puede poner en tantas teclas como se quiera, y cada tecla guarda sus propios ajustes: dos teclas «Máquina» pueden seguir a dos máquinas distintas.
+El plugin añade a la app de Stream Deck (Mac y Windows) la categoría «twb» con cinco teclas: «Agente esperando», «Tareas», «Límites de las cuentas», «Máquina» y «Atajo». Cada una se puede poner en tantas teclas como se quiera, y cada tecla guarda sus propios ajustes: dos teclas «Máquina» pueden seguir a dos máquinas distintas.
 
-Una tecla puesta cuando la primera se llamaba «Claude esperando» sigue funcionando después de actualizar el plugin, ya como «Agente esperando» y con sus ajustes: si seguía solo el espacio «shop», sigue solo a «shop».
+Las teclas puestas con un nombre anterior siguen funcionando después de actualizar el plugin, con sus ajustes:
+
+- Una que se puso cuando la primera se llamaba «Claude esperando» pasa a ser «Agente esperando»: si seguía solo el espacio «shop», sigue solo a «shop».
+- Una que se puso cuando la de límites se llamaba «Límites de Claude» pasa a ser «Límites de las cuentas»: si enseñaba «work», sigue enseñando «work».
 
 ### El hub y el token, una vez para todas
 <!-- capability: stream-deck-plugin; requirement: the-hub-s-address-and-token-are-set-once-for-every-key -->
@@ -2466,12 +2614,12 @@ La tecla «Tareas» enseña cuántas tareas hay en Inbox y cuántas en Doing en 
 ### La tecla de límites
 <!-- capability: stream-deck-plugin; requirement: the-limits-key-shows-one-account-s-use -->
 
-La tecla «Límites de Claude» enseña el alias de la cuenta elegida en sus ajustes (salvo que la tapa el título propio de la tecla) y su uso de 5 h y semanal, cada uno en verde por debajo del 60 %, en ámbar desde el 60 % y en rojo desde el 80 %, como la franja de límites del panel: con 83 % y 41 %, «5 h 83 %» sale en rojo y la semana en verde. Un uso que el servidor central no sabe sale como «—», y una cuenta que ya no está, como «Sin cuenta». Al pulsarla se abre el panel.
+La tecla «Límites de las cuentas» enseña el alias de la cuenta elegida en sus ajustes (salvo que la tapa el título propio de la tecla) y su uso de 5 h y semanal, cada uno en verde por debajo del 60 %, en ámbar desde el 60 % y en rojo desde el 80 %, como la franja de límites del panel: con 83 % y 41 %, «5 h 83 %» sale en rojo y la semana en verde. Vale para una cuenta de Claude Code o de Gemini; en una de Gemini, los dos usos son los de sus límites de Gemini, así que «personal» con Gemini 5 h al 91 % y Gemini semanal al 40 % sale con «5 h 91 %» en rojo y la semana en verde. Un uso que el servidor central no sabe sale como «—», y una cuenta que ya no está, como «Sin cuenta». Al pulsarla se abre el panel.
 
 ### Todas las cuentas por turno
 <!-- capability: stream-deck-plugin; requirement: the-limits-key-can-show-every-account-in-turn -->
 
-La lista de cuentas de la tecla «Límites de Claude» empieza por «Todas». Con ella, la tecla enseña las cuentas del servidor central una a una, en su orden, cada una con su alias y sus dos usos, y pasa a la siguiente cada 5 segundos; después de la última vuelve a la primera. Con «work» y «personal», en 12 segundos enseña «work», «personal» y otra vez «work». Al pulsarla pasa en el momento a la siguiente cuenta, que se queda sus 5 segundos, sin abrir el panel. Una cuenta que se añade entra en el turno; sin ninguna cuenta, la tecla dice «Sin cuentas» y una pulsación muestra la marca de aviso. Aquí el título propio de la tecla no quita el alias, que es lo que distingue una cuenta de otra.
+La lista de cuentas de la tecla «Límites de las cuentas» empieza por «Todas», y marca las cuentas de Gemini con «(Gemini)» detrás del alias: con «work», de Claude Code, y «personal», de Gemini, ofrece «Todas», «work» y «personal (Gemini)». Con «Todas», la tecla enseña las cuentas del servidor central una a una, en su orden, cada una con su alias y sus dos usos, y pasa a la siguiente cada 5 segundos; después de la última vuelve a la primera. Con «work» y «personal», en 12 segundos enseña «work», «personal» y otra vez «work». Al pulsarla pasa en el momento a la siguiente cuenta, que se queda sus 5 segundos, sin abrir el panel. Una cuenta que se añade entra en el turno; sin ninguna cuenta, la tecla dice «Sin cuentas» y una pulsación muestra la marca de aviso. Aquí el título propio de la tecla no quita el alias, que es lo que distingue una cuenta de otra.
 
 ### La tecla de una máquina
 <!-- capability: stream-deck-plugin; requirement: the-machine-key-shows-one-machine-s-state-and-load -->
@@ -2509,7 +2657,7 @@ El título que se escribe en el campo «Título» de la app de Stream Deck lo di
 
 - «Máquina» quita el nombre de la máquina, también desconectada, en rojo con «Sin conexión».
 - «Tareas» quita «Tareas» y deja «Inbox 3» y «Doing 2».
-- «Límites de Claude» con una cuenta elegida quita su alias; con «Todas» lo conserva.
+- «Límites de las cuentas» con una cuenta elegida quita su alias; con «Todas» lo conserva.
 - «Atajo» quita el nombre de la carpeta y deja el de la máquina.
 
 Con el campo vacío o «Mostrar título» desactivado, la tecla vuelve a su rótulo. Al cambiar de página y volver, la tecla sigue sin rótulo.
@@ -2517,7 +2665,7 @@ Con el campo vacío o «Mostrar título» desactivado, la tecla vuelve a su rót
 ### Con un servidor central anterior
 <!-- capability: stream-deck-plugin; requirement: the-keys-keep-working-with-an-older-hub -->
 
-Si el servidor central es de una versión anterior al plugin y su respuesta no trae las cuentas ni la carga de las máquinas, las teclas siguen funcionando: la de límites enseña «—» en los dos usos, la de una máquina «—» en sus valores, y todas siguen al día con cada respuesta. Si sus paneles no dicen qué agente los corre, cuentan como de Claude Code: un panel que pregunta sale en la tecla «Agente esperando» como Clawd preguntando. Una tecla que falla al dibujarse no deja a las demás sin actualizar.
+Si el servidor central es de una versión anterior al plugin y su respuesta no trae las cuentas ni la carga de las máquinas, las teclas siguen funcionando: la de límites enseña «—» en los dos usos, la de una máquina «—» en sus valores, y todas siguen al día con cada respuesta. Si sus paneles no dicen qué agente los corre, cuentan como de Claude Code: un panel que pregunta sale en la tecla «Agente esperando» como Clawd preguntando. Lo mismo con sus cuentas: si no dicen de qué agente son, cuentan como de Claude Code, y la lista de cuentas de la tecla «Límites de las cuentas» las ofrece sin la marca «(Gemini)». Una tecla que falla al dibujarse no deja a las demás sin actualizar.
 
 ### Los ajustes ofrecen lo que tiene el servidor central
 <!-- capability: stream-deck-plugin; requirement: a-key-s-settings-offer-what-the-hub-has -->
@@ -2705,6 +2853,11 @@ Cada cuenta que guarda el servidor central es de un agente, junto a las demás c
 <!-- capability: agent-providers; requirement: the-kit-publishes-an-agent-s-pane-data-under-agent-names -->
 
 El kit publica en tmux, con nombres de agente y no de Claude, la conversación, la carpeta y la cuenta del agente de cada panel y los límites de uso de su status line (`@agent_session`, `@agent_cwd`, `@agent_account`, `@agent_rate_limits`), y lee de `@agent_limits_in_status` si el servidor central quiere los límites fuera de la status line. El servidor central lee solo esos nombres. Si tu status line es tuya (instalaste con `--skip-claude`) y copiaste el bloque de límites del kit, hay que copiarlo otra vez.
+
+### La cuenta y los límites de Antigravity en tmux
+<!-- capability: agent-providers; requirement: the-kit-publishes-agy-s-account-and-quota -->
+
+Cada vez que pinta su status line, el `agy` de un panel dice al kit con qué cuenta de Google trabaja y cuánto le queda de sus cuatro límites. El kit publica el email en el panel (`@agent_account`) y, en una opción de toda la máquina (`@agent_quota`), una entrada por email con sus cuatro límites, la hora a la que se reinicia cada uno, el plan que dice `agy` y la hora de la lectura. Si en la misma máquina trabajan `agy` con dos cuentas, quedan las entradas de las dos; la de un email que no vuelve a leerse se guarda una semana. El servidor central solo lee esas entradas de las máquinas con un kit que ya trae las cuentas de Gemini: de una máquina con un kit anterior no lee nada, y las filas de Gemini siguen con las lecturas del propio servidor central.
 
 ### Actualizar el kit con los agentes en marcha
 <!-- capability: agent-providers; requirement: updating-the-kit-keeps-the-agents-that-are-running -->

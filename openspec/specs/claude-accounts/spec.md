@@ -194,7 +194,7 @@ An account's menu SHALL offer «Añadir una sesión de esta cuenta», which open
 
 ### Requirement: A new account is added from Ajustes › Claude Code
 
-The «Cambio automático de cuenta» section of Ajustes › Claude Code SHALL have a button «Añadir una cuenta de Claude» that opens the Claude login dialog for no particular account. A login of an account the hub does not know SHALL add that account, with a row of its own in the limits strip; a login of a known account SHALL be kept as one more spare login of it.
+The «Cuentas de Claude» section of Ajustes › Claude Code SHALL end with a button «Añadir una cuenta de Claude» that opens the Claude login dialog for no particular account. A login of an account the hub does not know SHALL add that account, with a row of its own in the limits strip; a login of a known account SHALL be kept as one more spare login of it.
 
 #### Scenario: Adding a new account
 

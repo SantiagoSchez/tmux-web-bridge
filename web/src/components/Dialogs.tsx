@@ -13,6 +13,7 @@ import { accountsInfo, dialog, dialogStep, dismissToast, hosts, hubSettings, mul
 import { AgentPicker } from './AgentPicker';
 import { Mascot } from './Mascot';
 import { BaseBranchSelect } from './BaseBranch';
+import { GeminiLoginDialog } from './GeminiAccounts';
 import { nameProblem, removeFolder, SubfoldersCheck } from './Folders';
 import { Explorer, useExplorer } from './Explorer';
 import { IconBranch, IconClose, IconGear, IconMore, IconTrash, IconWorktree } from './icons';
@@ -52,6 +53,7 @@ export function Dialogs() {
   if (d.kind === 'confirm') return <ConfirmDialog d={d} close={close} />;
   if (d.kind === 'project') return <ProjectDialog d={d} close={close} />;
   if (d.kind === 'claudeLogin') return <ClaudeLoginDialog d={d} close={close} />;
+  if (d.kind === 'geminiLogin') return <GeminiLoginDialog d={d} close={close} />;
   if (d.kind === 'quickNote') return <QuickNoteDialog close={close} />;
   if (d.kind === 'scheduled') return <ScheduledDialog d={d} close={close} />;
   if (d.kind === 'mascotPalette') return <MascotPaletteDialog d={d} close={close} />;

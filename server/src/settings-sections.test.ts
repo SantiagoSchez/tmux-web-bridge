@@ -16,8 +16,14 @@ test('with a password login the account section is the last one', () => {
 });
 
 test('the agent messages section follows the automations, in the second block', () => {
-  assert.deepEqual(ids(false)[1], ['machines', 'folders', 'claude', 'dictation', 'automations', 'agents']);
+  assert.deepEqual(ids(false)[1], ['machines', 'folders', 'claude', 'agy', 'dictation', 'automations', 'agents']);
   assert.equal(settingsBlocks(false)[1].sections.at(-1)?.label, 'Mensajes entre agentes');
+});
+
+test('«Antigravity» is the section right after «Claude Code»', () => {
+  const second = settingsBlocks(false)[1].sections;
+  const claude = second.findIndex((s) => s.id === 'claude');
+  assert.deepEqual(second[claude + 1], { id: 'agy', label: 'Antigravity' });
 });
 
 const facts: SectionFacts = { theme: 'dark', machines: 3, dictation: true, version: '1.42.2', latest: null, agentRules: 2 };

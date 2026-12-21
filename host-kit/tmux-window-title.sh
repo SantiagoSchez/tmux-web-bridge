@@ -67,7 +67,7 @@
 # status line (verbo status). agy no avisa al salir: un vigilante por panel (agy-watch, su pid en
 # <panel>.agywatch) borra el estado y la marca en cuanto agy sale, refresh descarta el de un agy
 # que ya no corre (state_of_pane) y reanudar, cerrar y guardar para tmux-resurrect tampoco lo
-# creen (agent_gone, de lib.sh). Los ficheros <panel>.agysl, .agytitle, .agyask, .lasttool y
+# creen (agent_gone, de lib.sh). Los ficheros <panel>.agysl, .agyq, .agytitle, .agyask, .lasttool y
 # .agywatch son del adaptador.
 #
 # Estados: question | attention | done | busy | idle | ssh (idle: un agente esperándote sin
@@ -154,7 +154,7 @@ ssh_host_for_pid() {
 
 # Borra el estado de un panel y todo lo que el kit guarda de él.
 forget_pane() {
-    rm -f "$STATE_DIR/$1"{,.since,.pause,.cwd,.title,.agent,.agysl,.agytitle,.agyask,.lasttool,.agywatch}
+    rm -f "$STATE_DIR/$1"{,.since,.pause,.cwd,.title,.agent,.agysl,.agyq,.agytitle,.agyask,.lasttool,.agywatch}
 }
 
 # Estado de un panel: "<estado>\t<nombre>" desde su fichero, o detección de ssh. agy no avisa

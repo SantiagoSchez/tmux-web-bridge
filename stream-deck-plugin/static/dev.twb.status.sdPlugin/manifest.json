@@ -37,8 +37,8 @@
     },
     {
       "UUID": "dev.twb.status.limits",
-      "Name": "Límites de Claude",
-      "Tooltip": "El uso de las 5 h y el semanal de una cuenta de Claude, o de todas por turno. Con «Todas», pulsa para pasar a la siguiente.",
+      "Name": "Límites de las cuentas",
+      "Tooltip": "El uso de las 5 h y el semanal de una cuenta de Claude Code o de Gemini, o de todas por turno. Con «Todas», pulsa para pasar a la siguiente.",
       "Icon": "imgs/action-limits",
       "PropertyInspectorPath": "ui/limits.html",
       "Controllers": ["Keypad"],

@@ -380,6 +380,38 @@ test('a broken automatic switch in the file keeps only its valid fields', () =>
     assert.deepEqual(new SettingsStore(dir).value.accountRotation, { fiveHour: 90, sevenDay: 70, hosts: [] });
   }));
 
+test('the Gemini warning starts at 90 % of the 5-hour bucket and 95 % of the weekly one, and a change survives a restart', () =>
+  withDir((dir) => {
+    const store = new SettingsStore(dir);
+    assert.deepEqual(store.value.geminiWarning, { fiveHour: 90, sevenDay: 95 });
+    store.update({ geminiWarning: { fiveHour: 80, sevenDay: 70 } });
+    assert.deepEqual(new SettingsStore(dir).value.geminiWarning, { fiveHour: 80, sevenDay: 70 });
+  }));
+
+test('a Gemini warning threshold that is not a whole percentage from 1 to 100 keeps the previous one', () =>
+  withDir((dir) => {
+    const store = new SettingsStore(dir);
+    store.update({ geminiWarning: { fiveHour: 80, sevenDay: 70 } });
+    store.update({ geminiWarning: { fiveHour: 150, sevenDay: 0 } });
+    assert.deepEqual(store.value.geminiWarning, { fiveHour: 80, sevenDay: 70 });
+    store.update({ geminiWarning: { fiveHour: 85.5, sevenDay: 60 } });
+    assert.deepEqual(store.value.geminiWarning, { fiveHour: 80, sevenDay: 60 });
+    store.update({ geminiWarning: 'high' as never });
+    assert.deepEqual(store.value.geminiWarning, { fiveHour: 80, sevenDay: 60 });
+  }));
+
+test('a broken Gemini warning in the file keeps only its valid fields', () =>
+  withDir((dir) => {
+    writeFileSync(join(dir, 'settings.json'), JSON.stringify({ geminiWarning: { fiveHour: 'x', sevenDay: 70 } }));
+    assert.deepEqual(new SettingsStore(dir).value.geminiWarning, { fiveHour: 90, sevenDay: 70 });
+  }));
+
+test('settings saved before the Gemini warning start with its defaults', () =>
+  withDir((dir) => {
+    writeFileSync(join(dir, 'settings.json'), JSON.stringify({ soloSpaces: false }));
+    assert.deepEqual(new SettingsStore(dir).value.geminiWarning, { fiveHour: 90, sevenDay: 95 });
+  }));
+
 test('a machine that leaves the hub loses its automatic switch', () =>
   withDir((dir) => {
     const store = new SettingsStore(dir);

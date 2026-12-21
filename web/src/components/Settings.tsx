@@ -17,8 +17,10 @@ import { latestRelease, updateInfo } from '../updates';
 import { hub } from '../ws';
 import { ScopeLabel } from './ScopeLabel';
 import { Sheet } from './Sheet';
-import { IconBack, IconBell, IconBoard, IconClose, IconCode, IconFolder, IconGit, IconInfo, IconKeyboard, IconKeyRow, IconLogout, IconMachine, IconMessage, IconMic, IconPalette, IconPerson, IconPuzzle, IconScheduled, IconSignal } from './icons';
+import { IconBack, IconBell, IconBoard, IconClose, IconCode, IconFolder, IconGit, IconInfo, IconKeyboard, IconKeyRow, IconLogout, IconMachine, IconMessage, IconMic, IconPalette, IconPerson, IconPuzzle, IconScheduled, IconSignal, IconSpark } from './icons';
 import { AccountRotationSettings } from './AccountRotation';
+import { ClaudeAccountsSettings, ClaudeMachinesSettings } from './ClaudeAccounts';
+import { GeminiAccountsSettings, GeminiMachinesSettings, GeminiWarningSettingsCard } from './GeminiAccounts';
 import { ExtensionMachines, ExtTokenSettings } from './Extension';
 import { StatusTokenSettings } from './StatusToken';
 import { GitHubSettings } from './GitHub';
@@ -143,6 +145,7 @@ const SECTION_ICONS: Record<SettingsTab, () => JSX.Element> = {
   machines: IconMachine,
   folders: IconFolder,
   claude: IconCode,
+  agy: IconSpark,
   dictation: IconMic,
   automations: IconScheduled,
   agents: IconMessage,
@@ -392,6 +395,8 @@ function SettingsSection({ id }: { id: SettingsTab }) {
       return <FolderSettings />;
     case 'claude':
       return <ClaudeCodeSettings />;
+    case 'agy':
+      return <AntigravitySettings />;
     case 'dictation':
       return <DictationSettings />;
     case 'automations':
@@ -612,12 +617,14 @@ function MachineSettings() {
   );
 }
 
-/** What the hub does with Claude Code on every machine: the account switch, the status line's limits and the window titles. */
+/** What the hub does with Claude Code on every machine: its accounts, its machines, the account switch, the status line's limits and the window titles. */
 function ClaudeCodeSettings() {
   const s = hubSettings.value;
   return (
     <>
       <ScopeLabel scope="all" />
+      <ClaudeAccountsSettings />
+      <ClaudeMachinesSettings />
       <AccountRotationSettings />
       {s && (
         <Toggle
@@ -635,6 +642,18 @@ function ClaudeCodeSettings() {
           onChange={(on) => hub.send({ t: 'settings', settings: { windowTitles: on } })}
         />
       )}
+    </>
+  );
+}
+
+/** Antigravity: the Gemini accounts the hub keeps, its machines, and when it warns about their limits. */
+function AntigravitySettings() {
+  return (
+    <>
+      <ScopeLabel scope="all" />
+      <GeminiAccountsSettings />
+      <GeminiMachinesSettings />
+      <GeminiWarningSettingsCard />
     </>
   );
 }

@@ -8,6 +8,7 @@ import { ALL_STATS_SHOWN, MACHINE_STATS_INTERVALS, NO_STATS_SHOWN, sanitizeStats
 import { DEFAULT_KEYBAR, KEYBAR_SCALE_DEFAULT, sanitizeKeybar, sanitizeKeybarScale } from '../../shared/keybar.js';
 import { isMuteHours, muteUntil, sanitizeMute } from '../../shared/mute.js';
 import { DEFAULT_QUIET_HOURS, sanitizeQuietHours } from '../../shared/quiet-hours.js';
+import { DEFAULT_GEMINI_WARNING, sanitizeGeminiWarning } from '../../shared/gemini.js';
 import { DEFAULT_ACCOUNT_ROTATION, sanitizeAccountRotation } from '../../shared/rotation.js';
 import { DEFAULT_GITHUB_TEMPLATE } from '../../shared/github.js';
 import { DEFAULT_TASK_SETTINGS, sanitizeTaskSettings } from '../../shared/board.js';
@@ -47,6 +48,7 @@ const DEFAULTS: HubSettings = {
   githubPromptTemplate: DEFAULT_GITHUB_TEMPLATE,
   quietHours: DEFAULT_QUIET_HOURS,
   accountRotation: DEFAULT_ACCOUNT_ROTATION,
+  geminiWarning: DEFAULT_GEMINI_WARNING,
   tasks: DEFAULT_TASK_SETTINGS,
   explorerHidden: [],
   mute: null,
@@ -167,6 +169,7 @@ export class SettingsStore extends EventEmitter {
         hubUrls: sanitizeUrls(saved.hubUrls) ?? DEFAULTS.hubUrls,
         quietHours: sanitizeQuietHours(saved.quietHours) ?? DEFAULTS.quietHours,
         accountRotation: sanitizeAccountRotation(saved.accountRotation, DEFAULTS.accountRotation),
+        geminiWarning: sanitizeGeminiWarning(saved.geminiWarning, DEFAULTS.geminiWarning),
         tasks: sanitizeTaskSettings(saved.tasks, DEFAULTS.tasks),
         explorerHidden: sanitizeExplorerHidden(saved.explorerHidden, DEFAULTS.explorerHidden),
         mute: sanitizeMute(saved.mute),
@@ -229,6 +232,7 @@ export class SettingsStore extends EventEmitter {
     const quietHours = sanitizeQuietHours(patch.quietHours);
     if (quietHours) next.quietHours = quietHours;
     if (patch.accountRotation !== undefined) next.accountRotation = sanitizeAccountRotation(patch.accountRotation, next.accountRotation);
+    if (patch.geminiWarning !== undefined) next.geminiWarning = sanitizeGeminiWarning(patch.geminiWarning, next.geminiWarning);
     if (patch.tasks !== undefined) next.tasks = sanitizeTaskSettings(patch.tasks, next.tasks);
     next.explorerHidden = sanitizeExplorerHidden(patch.explorerHidden, next.explorerHidden);
     this.state = next;

@@ -203,7 +203,7 @@ test("the tallest view of each key, every optional line at once, keeps its lines
     machines: [{ id: 'dev-box', name: 'dev-box', status: 'ok', panes: [p], load: { cpu: 37, mem: 75 } }],
     counts: { question: 1, attention: 0, done: 0, busy: 0 },
     tasks: { inbox: 0, doing: 0 },
-    accounts: [{ id: 'w', alias: 'work', fiveHour: { pct: 83, resetsAt: 1 }, sevenDay: { pct: 41, resetsAt: 2 } }],
+    accounts: [{ id: 'w', alias: 'work', agent: 'claude', fiveHour: { pct: 83, resetsAt: 1 }, sevenDay: { pct: 41, resetsAt: 2 } }],
   };
   const ok: PollView = { kind: 'ok', status };
   const views: [string, KeyView][] = [

@@ -1,5 +1,6 @@
 import { EventEmitter } from 'node:events';
 import { agentById, agentByProcess } from '../../shared/agents.js';
+import { type GeminiQuotaReading, parseAgentQuota } from '../../shared/gemini.js';
 import { bySpaceOrder } from '../../shared/list-order.js';
 import { stateAgent } from '../../shared/mascots.js';
 import type { HostInfo, PaneInfo, PaneState, RateLimits, SessionInfo, WindowInfo } from '../../shared/types.js';
@@ -40,10 +41,11 @@ export const FIELDS = [
   // What the kit publishes of the pane's agent: which one it marks the pane with (see
   // PaneInfo.agentMark), its account, its conversation and the folder it works in.
   '@agent', '@agent_account', '@agent_session', '@agent_cwd',
-  // Global options, the same on every row: the agent's usage limits from the statusline,
+  // Global options, the same on every row: the agent's usage limits from the statusline (Claude Code's
+  // @agent_rate_limits, agy's Gemini quota @agent_quota),
   // the version of the host-kit (its tmux.conf sets it), and the hub's settings the kit
   // reads: whether the statusline leaves the limits out, and whether the windows get no title.
-  '@agent_rate_limits', '@twb_kit_version', '@agent_limits_in_status', '@twb_window_titles_off',
+  '@agent_rate_limits', '@agent_quota', '@twb_kit_version', '@agent_limits_in_status', '@twb_window_titles_off',
   // The tmux server's pid: a window id names that window only on the server that gave it.
   'pid',
 ] as const;
@@ -165,6 +167,7 @@ interface Parsed extends HeldOptions {
   sessions: SessionInfo[];
   webSessions: WebSessionRow[];
   limits: RateLimits[];
+  quota: GeminiQuotaReading[];
   kit?: string;
   serverPid?: number;
 }
@@ -176,9 +179,16 @@ interface Parsed extends HeldOptions {
  */
 export const AGENT_KIT = '1.48.0';
 
+/**
+ * The first kit whose agy statusline publishes the Gemini quota (`@agent_quota`) and the pane's agy account. An older
+ * kit does not clear the option, so on a machine whose kit went back to one, what a newer kit left there is stale.
+ */
+export const QUOTA_KIT = '1.51.0';
+
 /** Reads the poll's list-panes output (one line per pane, the fields of FIELDS) into the host's tree. */
 export function parse(output: string): Parsed {
   let limits: RateLimits[] | null = null;
+  let quota: GeminiQuotaReading[] | null = null;
   let kit: string | undefined;
   let limitsInStatus: string | null = null;
   let windowTitlesOff: string | null = null;
@@ -194,6 +204,7 @@ export function parse(output: string): Parsed {
     // A kit that says its version and is older than AGENT_KIT leaves the agent's options unread.
     const agentOptions = !r['@twb_kit_version'] || kitAtLeast(r['@twb_kit_version'], AGENT_KIT);
     if (agentOptions) limits ??= parseLimits(r['@agent_rate_limits']);
+    if (!r['@twb_kit_version'] || kitAtLeast(r['@twb_kit_version'], QUOTA_KIT)) quota ??= parseAgentQuota(r['@agent_quota']);
     kit ||= r['@twb_kit_version'] || undefined;
     limitsInStatus ??= r['@agent_limits_in_status'];
     windowTitlesOff ??= r['@twb_window_titles_off'];
@@ -272,7 +283,7 @@ export function parse(output: string): Parsed {
     for (const w of s.windows) w.panes.sort((a, b) => a.index - b.index);
   }
   rollUpStates(list);
-  return { sessions: list, webSessions: [...webSessions.values()], limits: limits ?? [], kit, limitsInStatus, windowTitlesOff, serverPid };
+  return { sessions: list, webSessions: [...webSessions.values()], limits: limits ?? [], quota: quota ?? [], kit, limitsInStatus, windowTitlesOff, serverPid };
 }
 
 /**
@@ -405,12 +416,13 @@ export class HostMonitor extends EventEmitter {
     let sessions: SessionInfo[] = [];
     let webSessions: WebSessionRow[] = [];
     let limits: RateLimits[] = [];
+    let quota: GeminiQuotaReading[] = [];
     let kit: string | undefined;
     let serverPid: number | undefined;
     try {
       const out = await this.exec.runFormat(['list-panes', '-a', '-F', FORMAT]);
       const parsed = parse(out);
-      ({ sessions, webSessions, limits, kit, serverPid } = parsed);
+      ({ sessions, webSessions, limits, quota, kit, serverPid } = parsed);
       const writes = globalOptionWrites({ limitsInStatusLine: this.limitsInStatusLine, windowTitles: this.windowTitles }, parsed);
       if (writes.length) await this.exec.run(writes.flatMap((w, i) => (i ? [';', ...w] : w))).catch(() => {});
       if (!this.prefixLoaded) {
@@ -430,6 +442,7 @@ export class HostMonitor extends EventEmitter {
           error: (err as Error).message,
           sessions: stale ? [] : this.info.sessions,
           limits: stale ? [] : this.info.limits,
+          quota: stale ? [] : this.info.quota,
         });
         return;
       }
@@ -441,7 +454,7 @@ export class HostMonitor extends EventEmitter {
     const prev = this.info;
     this.git.apply(sessions);
     this.stamp(sessions, prev.status === 'ok');
-    this.update({ id: this.id, name: this.name, status: 'ok', sessions, prefix: this.info.prefix, limits, kit, home: this.git.home, serverPid });
+    this.update({ id: this.id, name: this.name, status: 'ok', sessions, prefix: this.info.prefix, limits, quota, kit, home: this.git.home, serverPid });
     this.detectTransitions(prev, this.info);
     void this.reapWebSessions(webSessions);
   }

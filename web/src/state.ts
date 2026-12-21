@@ -3,7 +3,7 @@ import type { ComponentChildren } from 'preact';
 import { spacePalette } from '../../shared/mascot-palettes';
 import { PRIO } from '../../shared/window-details';
 import type { SettingsSectionId } from '../../shared/settings-sections';
-import type { AccountsInfo, ActivityEvent, AgentMessage, AgentRule, BoardTask, ConnectionInfo, DictationInfo, GitHubRepo, HostInfo, HubSettings, MachinesInfo, MachineStats, PaneInfo, PaneState, ScheduledMessage, Scratchpads, SessionInfo, TaskOrigin, TrelloBoard, UsageSample, WindowInfo } from '../../shared/types';
+import type { AccountsInfo, ActivityEvent, AgentMessage, AgentRule, BoardTask, ConnectionInfo, DictationInfo, GeminiAccountsInfo, GitHubRepo, HostInfo, HubSettings, MachinesInfo, MachineStats, PaneInfo, PaneState, ScheduledMessage, Scratchpads, SessionInfo, TaskOrigin, TrelloBoard, UsageSample, WindowInfo } from '../../shared/types';
 
 export type WsStatus = 'connecting' | 'open' | 'closed';
 
@@ -24,6 +24,8 @@ export const machineStats = signal<Record<string, MachineStats>>({});
 export const dictationInfo = signal<DictationInfo | null>(null);
 /** The Claude accounts the hub keeps logins of, and which one each machine uses. */
 export const accountsInfo = signal<AccountsInfo | null>(null);
+/** The Gemini accounts of Antigravity the hub keeps, the machines that can add one, and the login the dialog has open. */
+export const geminiInfo = signal<GeminiAccountsInfo | null>(null);
 
 /** The palette (1 to 20) the mascots of a space are drawn in: the one the owner chose for it on that machine, else 1. */
 export function spacePaletteOf(hostId: string, sessionName: string): number {
@@ -127,6 +129,8 @@ export type Dialog =
    * account: the account it is meant for (re-login), if any.
    */
   | { kind: 'claudeLogin'; host?: string; account?: string }
+  /** The login of a Gemini account (agy's), run on one of the hub's machines; account: the one it is meant for (a new login of it), if any. */
+  | { kind: 'geminiLogin'; account?: string }
   /** A note written and placed from the keyboard (the quick note shortcut). */
   | { kind: 'quickNote' }
   /** «Programar mensaje» on a machine, or, with `message`, a change to that pending one. */

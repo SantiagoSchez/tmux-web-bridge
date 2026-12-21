@@ -43,6 +43,7 @@ before(async () => {
   await exec.run(['new-session', '-d', '-s', 'trabajo', '-x', '80', '-y', '24']);
   const now = Math.floor(Date.now() / 1000);
   await exec.run(['set-option', '-g', '@agent_rate_limits', `40 ${now + 3600} 20 ${now + 86_400} ${now} s1@example.com`]);
+  await exec.run(['set-option', '-g', '@agent_quota', `g1@example.com ${now} 40 ${now + 3600} 10 ${now + 86_400} 0 0 0 0`]);
 });
 
 afterEach(() => {
@@ -92,6 +93,30 @@ test('a machine unreachable for more than a minute publishes no statusline readi
 
   assert.equal(host.snapshot.status, 'error');
   assert.deepEqual(accounts(host), []);
+});
+
+const quotaOf = (host: HostMonitor) => (host.snapshot.quota ?? []).map((q) => q.email);
+
+test("agy's Gemini quota readings follow the same grace: kept through a short outage, gone after more than a minute, back with the machine", { skip: !realTmux && 'no tmux here' }, async () => {
+  const host = monitor();
+  await host.refresh();
+  assert.deepEqual(quotaOf(host), ['g1@example.com']);
+
+  mock.timers.enable({ apis: ['Date'], now: Date.now() });
+  writeFileSync(down, '');
+  await host.refresh();
+  mock.timers.tick(30_000);
+  await host.refresh();
+  assert.deepEqual(quotaOf(host), ['g1@example.com']);
+
+  mock.timers.tick(31_000);
+  await host.refresh();
+  assert.equal(host.snapshot.status, 'error');
+  assert.deepEqual(quotaOf(host), []);
+
+  unlinkSync(down);
+  await host.refresh();
+  assert.deepEqual(quotaOf(host), ['g1@example.com']);
 });
 
 test('the readings count again from the first poll that reaches the machine', { skip: !realTmux && 'no tmux here' }, async () => {

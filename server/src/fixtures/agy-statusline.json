@@ -1,0 +1,57 @@
+{
+  "cwd": "/home/dev/shop",
+  "session_id": "53f06f08-8132-4a18-9400-2514103b8151",
+  "conversation_id": "53f06f08-8132-4a18-9400-2514103b8151",
+  "conversation_title": "Responding With OK Only",
+  "model": {
+    "id": "Gemini Neon (High)",
+    "display_name": "Gemini Neon (High)",
+    "effort": "high"
+  },
+  "workspace": {
+    "current_dir": "/home/dev/shop",
+    "project_dir": "/home/dev/shop"
+  },
+  "version": "1.6.1",
+  "context_window": {
+    "total_input_tokens": 17968,
+    "total_output_tokens": 246,
+    "context_window_size": 1048576,
+    "used_percentage": 3.509375,
+    "remaining_percentage": 96.490625,
+    "current_usage": {
+      "input_tokens": 2829,
+      "output_tokens": 8,
+      "cache_creation_input_tokens": 0,
+      "cache_read_input_tokens": 10094
+    }
+  },
+  "exceeds_200k_tokens": false,
+  "product": "antigravity",
+  "quota": {
+    "3p-5h": {
+      "remaining_fraction": 1
+    },
+    "3p-weekly": {
+      "remaining_fraction": 1
+    },
+    "gemini-5h": {
+      "remaining_fraction": 0.9830941,
+      "reset_time": "2026-12-21T00:53:14Z",
+      "reset_in_seconds": 6520
+    },
+    "gemini-weekly": {
+      "remaining_fraction": 0.9813567,
+      "reset_time": "2026-12-26T23:38:41Z",
+      "reset_in_seconds": 520447
+    }
+  },
+  "agent_state": "idle",
+  "cycle_mode": "auto",
+  "sandbox": {
+    "enabled": false
+  },
+  "plan_tier": "Google AI Pro",
+  "email": "ana@example.com",
+  "terminal_width": 160
+}
