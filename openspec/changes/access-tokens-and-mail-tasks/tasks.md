@@ -102,12 +102,13 @@
   - Updated server-standards (dataDir list, authentication rule, «A new client outside the panel»), browser-extension and stream-deck-plugin standards (hub side), README (task board, extension, status route, access tokens, security, extension API, new «Tareas desde un correo»); `ka docs-check`: no dead reference
 - [x] 10.2 Add changelog entries with `/ka:changelog` (es-ES, Issue #222): server `changed` (access tokens replace the extension's and the status route's tokens, migrated on the first start; a downgrade leaves no token and cannot read email tasks), server `added` (tasks from an email), web `changed` («Ajustes › Tokens de acceso»), browser-extension and stream-deck-plugin `changed` (where the token is made, the read-only warning)
   - Five entries under `changelogs/unreleased/` (server changed and added, web, browser-extension and stream-deck-plugin changed)
-- [ ] 10.3 Commit the group with `/ka:commit`
+- [x] 10.3 Commit the group with `/ka:commit`
 
 ## 11. Review loop
 <!-- ka-step: 6 -->
 
-- [ ] 11.1 Run `/opsx:verify` and fix what it reports through the artifacts
+- [x] 11.1 Run `/opsx:verify` and fix what it reports through the artifacts
+  - No critical issue and no warning: 40/51 tasks (the 11 open are steps 6 to 10), 26 ADDED or MODIFIED requirements found in the code with tests for their scenarios, 4 REMOVED status-api requirements gone (no `status-token` store or route left; only the migration names the old file). The HTTP-level scenarios of `access-tokens` (401 on the panel's API, 404 on an unknown `/api/ext/` path) rest on the unit tests of `bearerScope` and `accessVerdict` plus the boot smoke test of 8.1, not on an automated route test
 - [ ] 11.2 Run `/ka:adversarial-review access-tokens-and-mail-tasks`: it applies because the change has a spec delta; record its round with `ka review-rounds record <file> --source pre-pr`, triage its suggestions and ask its QUESTION findings as the bounded review loop says, and fix its blockers in a group «Fix of the review before the pull request»
 - [ ] 11.3 Open the pull request with `/ka:commit --pr`
 - [ ] 11.4 Run `/ka:review-pr` in rounds as the bounded review loop says; tick this task only once `ka review-rounds gate` passes and the suggestions routed to `follow-up` have been offered
