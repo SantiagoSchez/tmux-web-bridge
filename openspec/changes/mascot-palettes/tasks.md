@@ -101,7 +101,7 @@
 
 - [x] 13.1 Run `/ka:update-features mascot-palettes` for the capabilities it modifies
 - [x] 13.2 Run `ka features-check --strict`, and verify it exits 0
-- [ ] 13.3 Run the test command of each layer the change touches, and commit with `/ka:commit` once they pass
+- [x] 13.3 Run the test command of each layer the change touches, and commit with `/ka:commit` once they pass
 
 ## 14. Green E2E pipeline run
 <!-- ka-step: 8 -->
