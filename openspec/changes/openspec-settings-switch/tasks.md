@@ -39,20 +39,23 @@
 - [x] 4.6 Add `IconSquareCheck` to `web/src/components/icons.tsx`, its entry in `SECTION_ICONS`, the `openspec` fact in the section facts, and `OpenSpecSettings` in `web/src/components/Settings.tsx`: `ScopeLabel` `all` and one `Toggle` «Mostrar OpenSpec» whose explanation names what it shows (the «☑» lines of the list and «Pendientes», the header buttons, the proposals and «Cambios de OpenSpec» of the window menu, the «Cambios» tab) and that it applies only to repositories with `.claude/ka.json`; verify with `pnpm --filter web typecheck` and by turning it off and on in the dev panel, watching a ka repository's window lose and regain its lines, button, menu entries and open «Cambios» tab
   - Checked in an isolated dev panel (own hub, tmux socket and Vite) on a window of this worktree: on, the list line «☑ 11/35», the graph button, «Propuesta de openspec-settings-switch» and «Cambios de OpenSpec» show and the «Cambios» tab opens; off, all of them go, the open «Cambios» tab closes and the terminal shows, and the endpoint answers 409; on again, they come back at once.
   - `closeTab` now uses `withoutTabs` too, so closing by hand and closing on the switch share one rule.
-- [ ] 4.7 Commit the group with `/ka:commit` once `pnpm --filter server test`, `pnpm --filter server typecheck` and `pnpm --filter web typecheck` pass
+- [x] 4.7 Commit the group with `/ka:commit` once `pnpm --filter server test`, `pnpm --filter server typecheck` and `pnpm --filter web typecheck` pass
 
 ## 5. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
 
-- [ ] 5.1 Run `pnpm --filter server test` and `pnpm --filter server typecheck`, and verify they pass
-- [ ] 5.2 Run `pnpm --filter web typecheck`, and verify it passes
-- [ ] 5.3 Run `ka pr-check --before-review` and fix every failure it reports
+- [x] 5.1 Run `pnpm --filter server test` and `pnpm --filter server typecheck`, and verify they pass
+- [x] 5.2 Run `pnpm --filter web typecheck`, and verify it passes
+- [x] 5.3 Run `ka pr-check --before-review` and fix every failure it reports
 
 ## 6. Update the documentation and the changelog
 <!-- ka-step: 5 -->
 
-- [ ] 6.1 Run `/ka:update-docs` for the new hub setting, the 409 of `GET /api/openspec/changes` and the new settings section, and list the sections it changed
-- [ ] 6.2 Add the changelog entry with `/ka:changelog` (a flow visible to the end user)
+- [x] 6.1 Run `/ka:update-docs` for the new hub setting, the 409 of `GET /api/openspec/changes` and the new settings section, and list the sections it changed
+  - `docs/dev-standards/server-standards.md`: the `GitScanner` bullet says how a hub setting turns a reading off (`openspec`, `GitScanner.changesOn`, the route's 409).
+  - `docs/dev-standards/web-standards.md`: the window tabs bullet says tabs close through `withoutTabs`, by hand or with `closeChangeTabs`.
+  - `README.md`: «Cómo va cada cambio de OpenSpec» names «Ajustes › OpenSpec».
+- [x] 6.2 Add the changelog entry with `/ka:changelog` (a flow visible to the end user)
 - [ ] 6.3 Commit the group with `/ka:commit` once `pnpm --filter server test` passes
 
 ## 7. Review loop
