@@ -3,11 +3,14 @@ import { execFileSync } from 'node:child_process';
 import { copyFileSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { after, before, test } from 'node:test';
+import { agy } from '../../shared/agent-agy.js';
+import { claude } from '../../shared/agent-claude.js';
+import type { AgentProvider } from '../../shared/agents.js';
 import type { Config, HostConfig } from './config.js';
-import { TmuxExec } from './exec.js';
+import { shq, TmuxExec } from './exec.js';
 import { HostMonitor } from './host.js';
 import { capture } from './fixtures/screen.js';
-import { finishDictation, pasteIntoPane } from './paste.js';
+import { finishDictation, pasteIntoBox, pasteIntoPane } from './paste.js';
 
 /** The tmux of this machine, if it has one: without it, these tests are skipped. */
 function findTmux(): string | null {
@@ -270,4 +273,136 @@ test('an image sent earlier in an Antigravity conversation does not keep a clean
   const typed = await talk(pane, ...SAID);
   assert.deepEqual(await finishDictation(host, pane, { typed, clean: CLEAN, send: true }), { replaced: true, submitted: true });
   assert.equal(await got(), `${CLEAN}\n`);
+});
+
+// ---------------------------------------------------------------- over a box that holds something
+
+/** What a fake input box (fixtures/fake-box.mjs) was told to submit, and each Escape it got. */
+interface Submitted {
+  text?: string;
+  shell?: boolean;
+  attachment?: boolean;
+  escape?: boolean;
+  answered?: boolean;
+}
+
+/** A pane running a fake input box, once it has drawn itself. */
+async function boxPane(name: string, agent: AgentProvider, box: Record<string, unknown> = {}) {
+  const out = join(dir, `${name}.jsonl`);
+  const options = JSON.stringify({ agent: agent.id, out, ...box });
+  const script = join(import.meta.dirname, 'fixtures', 'fake-box.mjs');
+  const pane = (await exec.run(['new-session', '-d', '-P', '-F', '#{pane_id}', '-s', name, '-x', '80', '-y', String(box.rows ?? 20), `exec ${shq(process.execPath)} ${shq(script)} ${shq(options)}`])).trim();
+  const capture = () => exec.run(['capture-pane', '-p', '-e', '-J', '-t', pane]);
+  const read = async () => agent.readBox(await capture());
+  const drawn = async () => (await capture()).includes('for shortcuts');
+  for (let i = 0; i < 100 && !(await drawn()); i++) await new Promise((r) => setTimeout(r, 50));
+  assert.ok(await drawn(), 'the fake box is drawn');
+  /** What reached the app, after giving it time to get the last keys. */
+  const got = async (): Promise<Submitted[]> => {
+    await new Promise((r) => setTimeout(r, 300));
+    return existsSync(out) ? readFileSync(out, 'utf8').trim().split('\n').map((l) => JSON.parse(l) as Submitted) : [];
+  };
+  return { pane, read, got };
+}
+
+const MESSAGE = '[twb] Message 1.\n\nrevisa los tests\ny el lint';
+const ALONE = { text: MESSAGE, shell: false, attachment: false };
+
+/** Delivers MESSAGE, or `text`, over the box of `pane`, as the messenger does, saying whether the paste started. */
+async function deliver(pane: string, agent: AgentProvider, o: { empty?: boolean; waits?: boolean; text?: string } = {}) {
+  let pasting = false;
+  const sent = await pasteIntoBox(exec, pane, agent, o.text ?? MESSAGE, { empty: o.empty ?? true, waits: o.waits ?? false, pasting: () => (pasting = true) });
+  return { sent, pasting };
+}
+
+const skip = !realTmux && 'no tmux here';
+const OWNERS = 'línea uno\nlínea dos\nlínea tres';
+
+test('a draft of several lines is emptied, what follows the cursor included, and the message is submitted alone', { skip }, async () => {
+  const { pane, got } = await boxPane('caja-borrador', claude, { draft: OWNERS, cursor: 14 });
+  assert.deepEqual(await deliver(pane, claude), { sent: true, pasting: true });
+  assert.deepEqual(await got(), [ALONE]);
+});
+
+test('a draft longer than one run of keys, with the cursor in its middle, is emptied whole before the paste', { skip }, async () => {
+  const draft = Array.from({ length: 140 }, (_, i) => `línea ${i}`).join('\n');
+  const { pane, got } = await boxPane('caja-larga', claude, { draft, cursor: draft.indexOf('línea 70') + 3 });
+  assert.deepEqual(await deliver(pane, claude), { sent: true, pasting: true });
+  assert.deepEqual(await got(), [ALONE]);
+});
+
+test('a box in shell mode, with a command or with nothing after the !, is taken out of it: the message never runs as a command', { skip }, async () => {
+  for (const [name, draft] of [['caja-shell', 'rm -rf build'], ['caja-shell-vacia', '']] as const) {
+    const { pane, got } = await boxPane(name, claude, { draft, shell: true });
+    assert.deepEqual(await deliver(pane, claude), { sent: true, pasting: true }, name);
+    assert.deepEqual(await got(), [ALONE], name);
+  }
+});
+
+test('a screen slow to show what was typed is read again until it does', { skip }, async () => {
+  const { pane, got } = await boxPane('caja-lenta', claude, { draft: OWNERS, drawMs: 700 });
+  assert.deepEqual(await deliver(pane, claude), { sent: true, pasting: true });
+  assert.deepEqual(await got(), [ALONE]);
+});
+
+test('a box that still holds text after the keys gets nothing pasted', { skip }, async () => {
+  const { pane, read, got } = await boxPane('caja-atascada', claude, { draft: OWNERS, stuck: true });
+  assert.deepEqual(await deliver(pane, claude), { sent: false, pasting: false });
+  assert.deepEqual(await got(), []);
+  assert.equal(await read(), 'text');
+});
+
+test('a permission that takes the place of the box during the paste gets no Enter', { skip }, async () => {
+  const { pane, got } = await boxPane('caja-permiso', claude, { permission: true });
+  assert.deepEqual(await deliver(pane, claude), { sent: false, pasting: true });
+  assert.deepEqual(await got(), []);
+});
+
+test('a pane with no input box gets no key at all', { skip }, async () => {
+  const pane = await catPane('caja-sin-caja');
+  assert.deepEqual(await deliver(pane, claude), { sent: false, pasting: false });
+  assert.equal((await exec.run(['capture-pane', '-p', '-t', pane])).trim(), '');
+});
+
+test('a waiting Antigravity gets its pending file taken out with Escape, and the message alone', { skip }, async () => {
+  const { pane, got } = await boxPane('caja-agy-adjunto', agy, { draft: 'mira esto', attachment: true });
+  assert.deepEqual(await deliver(pane, agy, { waits: true }), { sent: true, pasting: true });
+  assert.deepEqual(await got(), [{ escape: true }, ALONE]);
+});
+
+test('a working Antigravity gets no Escape: the pending file goes with the message', { skip }, async () => {
+  const { pane, got } = await boxPane('caja-agy-trabajando', agy, { draft: 'mira esto', attachment: true });
+  assert.deepEqual(await deliver(pane, agy, { waits: false }), { sent: true, pasting: true });
+  assert.deepEqual(await got(), [{ ...ALONE, attachment: true }]);
+});
+
+test('with only an empty box wanted, one that holds text or a file gets no key, and an empty one gets the paste', { skip }, async () => {
+  for (const [name, agent, box] of [['caja-aviso-texto', claude, { draft: OWNERS }], ['caja-aviso-shell', claude, { shell: true }], ['caja-aviso-adjunto', agy, { attachment: true }]] as const) {
+    const { pane, got } = await boxPane(name, agent, box);
+    assert.deepEqual(await deliver(pane, agent, { empty: false, waits: true }), { sent: false, pasting: false }, name);
+    assert.deepEqual(await got(), [], name);
+  }
+  const { pane, got } = await boxPane('caja-aviso-vacia', claude);
+  assert.deepEqual(await deliver(pane, claude, { empty: false }), { sent: true, pasting: true });
+  assert.deepEqual(await got(), [ALONE]);
+});
+
+/** A message of more rows than a low pane shows, and the two ways Claude Code draws it there. */
+const TALL = Array.from({ length: 30 }, (_, i) => `fila ${i} del mensaje`).join('\n');
+const LOW = [['normal', true], ['pantalla-completa', false]] as const;
+
+test('a message taller than the pane is pasted once and submitted once', { skip }, async () => {
+  for (const [mode, scrolls] of LOW) {
+    const { pane, got } = await boxPane(`caja-baja-${mode}`, claude, { rows: 8, scrolls });
+    assert.deepEqual(await deliver(pane, claude, { text: TALL }), { sent: true, pasting: true }, mode);
+    assert.deepEqual(await got(), [{ ...ALONE, text: TALL }], mode);
+  }
+});
+
+test('a draft taller than the pane is emptied, and the message is submitted alone', { skip }, async () => {
+  for (const [mode, scrolls] of LOW) {
+    const { pane, got } = await boxPane(`caja-baja-borrador-${mode}`, claude, { rows: 8, scrolls, draft: TALL, cursor: TALL.indexOf('fila 15') });
+    assert.deepEqual(await deliver(pane, claude), { sent: true, pasting: true }, mode);
+    assert.deepEqual(await got(), [ALONE], mode);
+  }
 });

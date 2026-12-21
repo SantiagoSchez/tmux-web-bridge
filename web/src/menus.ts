@@ -1,4 +1,4 @@
-import type { ComponentChildren } from 'preact';
+import { h, type ComponentChildren } from 'preact';
 import { moveItem, reindexed } from '../../shared/list-order';
 import { agentById, markedAgentOf } from '../../shared/agents';
 import { stateAgent } from '../../shared/mascots';
@@ -8,10 +8,11 @@ import type { ActionOp, HostInfo, PaneInfo, SessionInfo, WindowInfo } from '../.
 import { agentProposal, choosesAgent, rememberAction } from './launchAgent';
 import { prefs, setPref } from './prefs';
 import { goHome, openWindow, route } from './router';
-import { applyHostOrder, dialog, hosts, hubSettings, isSolo, multiHost, toast, wsStatus, type ClaudeResume, type MenuItem } from './state';
+import { applyHostOrder, dialog, hosts, hubSettings, isSolo, multiHost, paletteOpen, toast, wsStatus, type ClaudeResume, type MenuItem } from './state';
 import { kitBehind, kitUpdating, latestRelease } from './updates';
 import { hub } from './ws';
 import { openChange, openChanges, openFile } from './components/Files';
+import { IconSearch } from './components/icons';
 
 // Tree actions shared by the list and the window view. Anything that destroys
 // something asks first.
@@ -198,8 +199,10 @@ export function killSession(host: HostInfo, session: SessionInfo, leave = false)
     confirm: 'Cerrar espacio',
     danger: true,
     resume,
-    onSubmit: async () => {
-      await hub.action(host.id, { op: 'killSession', session: session.id });
+    // Only a space of one window offers its worktrees: closing more would ask about many at once.
+    worktreesOf: session.windows.length === 1 ? { host: host.id, window: session.windows[0].id } : undefined,
+    onSubmit: async (worktrees) => {
+      await hub.action(host.id, { op: 'killSession', session: session.id, worktrees });
       if (leave) goHome();
     },
   };
@@ -216,8 +219,9 @@ export function killWindow(host: HostInfo, window: WindowInfo, leave = false): v
     confirm: 'Cerrar ventana',
     danger: true,
     resume,
-    onSubmit: async () => {
-      await hub.action(host.id, { op: 'killWindow', window: window.id });
+    worktreesOf: { host: host.id, window: window.id },
+    onSubmit: async (worktrees) => {
+      await hub.action(host.id, { op: 'killWindow', window: window.id, worktrees });
       if (leave) goHome();
     },
   };
@@ -287,6 +291,8 @@ export function windowMenu(
         .map((c) => ({ label: `Propuesta de ${c.name}`, icon: '☑', run: () => openFile({ host: host.id, window: window.id, pane: target.id }, `${c.path}/proposal.md`) }))
     : [];
   const items: MenuItem[] = [
+    // In the window itself, where a phone has no keyboard shortcut nor the list's top bar.
+    ...(inView ? [{ label: 'Buscar', icon: h(IconSearch, null), run: () => (paletteOpen.value = true) }] : []),
     ...(inView ? [] : [{ label: 'Ficheros cambiados', icon: '±', run: () => openChanges({ host: host.id, window: window.id, pane: target?.id }) }]),
     ...proposals,
     // Also where a finished worktree, whose changes are archived on its branch and have no header button, opens them; only while OpenSpec is on.

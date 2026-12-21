@@ -19,8 +19,12 @@ export type FileScreen =
   | { kind: 'file'; path: string; line?: number; abs?: string; at?: number; edit?: boolean }
   /** The explorer, starting at `path` (relative ones from the origin's panes); `at` bumped when a folder link moves it. */
   | { kind: 'dir'; path: string; at?: number }
-  /** `mode`: the comparison it starts with (until then the hub picks one); what it shows then lives in the tab. */
-  | { kind: 'changes'; mode?: GitDiffMode }
+  /**
+   * `mode`: the comparison it starts with (until then the hub picks one); what it shows then lives in the tab.
+   * `base`: the branch «Ramas» of the search chose («Toda la rama»; '': the one the current branch started
+   * from); `at` bumped each time one comes, for the open tab to take it.
+   */
+  | { kind: 'changes'; mode?: GitDiffMode; base?: string; at?: number }
   | { kind: 'diff'; changes: GitChanges; file: GitChange }
   /** The tab «Cambios», one per window: `name` the change to expand and show, again each time `at` changes. */
   | { kind: 'change'; name: string; at?: number };
@@ -86,7 +90,8 @@ function update(key: string, change: (w: TabsOfWindow) => TabsOfWindow): void {
 
 /**
  * Shows what is opened in its window: in the tab that already holds it (a file scrolled to
- * its new line, the explorer moved to its new folder), or in a new one after the others.
+ * its new line, the explorer moved to its new folder, «Ficheros cambiados» moved to the branch
+ * it comes with), or in a new one after the others.
  * `opener`: where it is opened from, for the back button; by default the tab the window shows
  * (null: the terminal). Nothing without a window (the folder pickers have none).
  */
@@ -100,14 +105,17 @@ export function openTab(origin: FileOrigin, screen: FileScreen, opener?: TabFrom
       return { tabs: [...w.tabs, tab], shown: tab.id };
     }
     const s = had.screen;
+    // A branch chosen in the search: it is one of the repository of the pane the search was opened on.
+    const branch = screen.kind === 'changes' && screen.base !== undefined;
     const moved: FileScreen =
       s.kind === 'file' && screen.kind === 'file'
         ? { ...s, line: screen.line, at: ++seq, edit: s.edit || screen.edit }
-        : (s.kind === 'dir' && screen.kind === 'dir') || (s.kind === 'change' && screen.kind === 'change')
+        : (s.kind === 'dir' && screen.kind === 'dir') || (s.kind === 'change' && screen.kind === 'change') || branch
           ? { ...screen, at: ++seq }
           : s;
-    // The explorer moved by a link from another pane starts at that pane's folder; «Cambios» lists that pane's worktree.
-    const tab: Tab = { ...had, origin: s.kind === 'dir' || s.kind === 'change' ? origin : had.origin, screen: moved, from: linkFrom(w.tabs, had.id, from) };
+    // The explorer moved by a link from another pane starts at that pane's folder; «Cambios» lists that pane's worktree,
+    // and «Ficheros cambiados» that pane's repository when a branch of it comes.
+    const tab: Tab = { ...had, origin: s.kind === 'dir' || s.kind === 'change' || branch ? origin : had.origin, screen: moved, from: linkFrom(w.tabs, had.id, from) };
     return { tabs: w.tabs.map((t) => (t === had ? tab : t)), shown: had.id };
   });
 }

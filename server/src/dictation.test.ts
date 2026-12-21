@@ -3,7 +3,8 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { test, type TestContext } from 'node:test';
-import { Downsampler, dictationKeyStep, dictationSubmits, takesCleanText } from '../../shared/dictation.js';
+import { inputBoxFree } from '../../shared/agents.js';
+import { Downsampler, dictationKeyStep, dictationSubmits } from '../../shared/dictation.js';
 import type { DictationInfo, PaneState } from '../../shared/types.js';
 import { Dictation, modelLabel, screenWords } from './dictation.js';
 import { alive, FAKE, kill, pids, sleep, until } from './fixtures/speech-test.js';
@@ -99,22 +100,22 @@ test('a sample beyond full scale is clamped to 16 bits instead of wrapping aroun
 });
 
 test('the cleaned text replaces the typed one on Claude Code working, waiting or finished', () => {
-  for (const state of ['busy', 'idle', 'done'] as const) assert.equal(takesCleanText(pane(state)), true, state);
+  for (const state of ['busy', 'idle', 'done'] as const) assert.equal(inputBoxFree(pane(state)), true, state);
 });
 
 test('the cleaned text replaces nothing in a question, a permission, copy mode, a shell, or a pane not known now', () => {
-  for (const state of ['question', 'attention', 'ssh', null] as const) assert.equal(takesCleanText(pane(state)), false, String(state));
-  assert.equal(takesCleanText(pane('idle', 'claude', true)), false);
-  assert.equal(takesCleanText(pane('idle', 'zsh')), false);
-  assert.equal(takesCleanText(null), false);
+  for (const state of ['question', 'attention', 'ssh', null] as const) assert.equal(inputBoxFree(pane(state)), false, String(state));
+  assert.equal(inputBoxFree(pane('idle', 'claude', true)), false);
+  assert.equal(inputBoxFree(pane('idle', 'zsh')), false);
+  assert.equal(inputBoxFree(null), false);
 });
 
 test('an agy pane takes dictation as a Claude Code one: sent when waiting or finished, its text replaced when working too', () => {
   for (const state of ['idle', 'done'] as const) assert.equal(dictationSubmits(true, pane(state, 'agy'), 'revisa los tests'), true, state);
   assert.equal(dictationSubmits(true, pane('busy', 'agy'), 'revisa los tests'), false);
   assert.equal(dictationSubmits(true, pane('attention', 'agy'), 'revisa los tests'), false);
-  for (const state of ['busy', 'idle', 'done'] as const) assert.equal(takesCleanText(pane(state, 'agy')), true, state);
-  assert.equal(takesCleanText(pane('question', 'agy')), false);
+  for (const state of ['busy', 'idle', 'done'] as const) assert.equal(inputBoxFree(pane(state, 'agy')), true, state);
+  assert.equal(inputBoxFree(pane('question', 'agy')), false);
 });
 
 const PARAKEET = 'parakeet-tdt-0.6b-v3-int8';

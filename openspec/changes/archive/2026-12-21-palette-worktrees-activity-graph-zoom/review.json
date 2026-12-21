@@ -1,0 +1,263 @@
+{
+  "version": 1,
+  "pr": 228,
+  "budget": {
+    "maxRounds": 3,
+    "extensions": [],
+    "resets": [
+      {
+        "reason": "Change of scope asked by the owner: agents' messages are delivered without waiting for the receiver to stop working, and over a draft in its input box, which is emptied",
+        "at": "2026-12-21T21:27:58.092Z",
+        "afterRound": 3
+      }
+    ]
+  },
+  "rounds": [
+    {
+      "n": 1,
+      "budgetRound": null,
+      "mode": "full",
+      "sha": "6b6aa902f5f66b077879ae5ed6556ac479084270",
+      "counted": false,
+      "source": "pre-pr",
+      "at": "2026-12-21T20:53:01.254Z",
+      "counts": {
+        "critical": 0,
+        "required": 1,
+        "suggestion": 1,
+        "question": 0,
+        "nitpick": 2
+      }
+    },
+    {
+      "n": 2,
+      "budgetRound": 1,
+      "mode": "full",
+      "sha": "605c02e4730840f16d920098556aae7ceccebf1e",
+      "counted": true,
+      "source": "review-pr",
+      "at": "2026-12-21T21:11:34.532Z",
+      "counts": {
+        "critical": 0,
+        "required": 2,
+        "suggestion": 0,
+        "question": 0,
+        "nitpick": 0
+      }
+    },
+    {
+      "n": 3,
+      "budgetRound": 2,
+      "mode": "incremental",
+      "sha": "8fb26b0f1472403127e91ebe88b63d542b61f4d3",
+      "counted": true,
+      "source": "review-pr",
+      "at": "2026-12-21T21:21:07.875Z",
+      "counts": {
+        "critical": 0,
+        "required": 0,
+        "suggestion": 0,
+        "question": 0,
+        "nitpick": 0
+      }
+    },
+    {
+      "n": 4,
+      "budgetRound": 1,
+      "mode": "full",
+      "sha": "d9522378fc3028888ceae8d6e22b59171fde585c",
+      "counted": true,
+      "source": "review-pr",
+      "at": "2026-12-21T21:55:32.615Z",
+      "counts": {
+        "critical": 0,
+        "required": 1,
+        "suggestion": 0,
+        "question": 0,
+        "nitpick": 0
+      }
+    },
+    {
+      "n": 5,
+      "budgetRound": 2,
+      "mode": "incremental",
+      "sha": "beadacc1003caa4122cace5fd542d5e7b1fc599c",
+      "counted": true,
+      "source": "review-pr",
+      "at": "2026-12-21T22:18:55.828Z",
+      "counts": {
+        "critical": 0,
+        "required": 0,
+        "suggestion": 0,
+        "question": 0,
+        "nitpick": 0
+      }
+    },
+    {
+      "n": 6,
+      "budgetRound": null,
+      "mode": "incremental",
+      "sha": "f2702c9881dff3538a9bf51ac8d6f4a3e2087b18",
+      "counted": false,
+      "source": "conflict",
+      "at": "2026-12-21T22:44:28.320Z",
+      "counts": {
+        "critical": 0,
+        "required": 0,
+        "suggestion": 0,
+        "question": 0,
+        "nitpick": 0
+      }
+    }
+  ],
+  "findings": [
+    {
+      "line": 289,
+      "category": "data",
+      "reasoning": null,
+      "triage": null,
+      "id": "R1-01",
+      "severity": "REQUIRED",
+      "path": "server/src/worktree-remove.ts",
+      "symbol": "removeWorktreeScript",
+      "title": "Si el diálogo avisó de un cambio o de un commit suelto, el borrado se lleva también los que aparecen después sin avisar",
+      "origin": "introduced",
+      "round": 1,
+      "sha": "6b6aa902f5f66b077879ae5ed6556ac479084270",
+      "state": "fixed",
+      "fixedIn": 2,
+      "reopened": 0,
+      "reason": null,
+      "route": null,
+      "followUp": null
+    },
+    {
+      "line": 511,
+      "category": "reliability",
+      "reasoning": "D9 los pone en fila porque pueden compartir repositorio, pero la fila es de cada cierre. Un hook WorktreeRemove que no admite dos ejecuciones a la vez (guarda cambios, cambia ramas) puede fallar o pisarse cuando el usuario cierra dos ventanas seguidas.",
+      "triage": {
+        "holds": true,
+        "harm": "defect",
+        "scope": "diff",
+        "fix": "local",
+        "reason": "`close()` starts `void this.delete(host.exec, jobs)` with only that close's jobs and answers without waiting, so a second window closed while the first hook or git deletion still runs starts another in the same repository, where the two can fail on git's locks or on state the hook shares; D9 deletes one after another because worktrees may share a repository."
+      },
+      "id": "R1-02",
+      "severity": "SUGGESTION",
+      "path": "server/src/worktree-remove.ts",
+      "symbol": "WorktreeRemovals.close",
+      "title": "Los borrados de dos ventanas cerradas seguidas corren a la vez en el mismo repositorio, contra D9",
+      "origin": "introduced",
+      "round": 1,
+      "sha": "6b6aa902f5f66b077879ae5ed6556ac479084270",
+      "state": "fixed",
+      "fixedIn": 2,
+      "reopened": 0,
+      "reason": null,
+      "route": "fix",
+      "followUp": null
+    },
+    {
+      "line": 92,
+      "category": "artifacts",
+      "reasoning": null,
+      "triage": null,
+      "id": "R1-03",
+      "severity": "NITPICK",
+      "path": "openspec/changes/palette-worktrees-activity-graph-zoom/tasks.md",
+      "symbol": null,
+      "title": "La tarea 11.1 y el Impact de la propuesta dan por actualizada la tabla de la API del README, que no ha cambiado",
+      "origin": "introduced",
+      "round": 1,
+      "sha": "6b6aa902f5f66b077879ae5ed6556ac479084270",
+      "state": "dropped",
+      "fixedIn": null,
+      "reopened": 0,
+      "reason": null,
+      "route": null,
+      "followUp": null
+    },
+    {
+      "line": 55,
+      "category": "tests",
+      "reasoning": null,
+      "triage": null,
+      "id": "R1-04",
+      "severity": "NITPICK",
+      "path": "server/src/activity-groups.test.ts",
+      "symbol": null,
+      "title": "El comentario dice que el hub aún no registra el tipo «worktree», que este mismo cambio añade, y el cast sobra",
+      "origin": "introduced",
+      "round": 1,
+      "sha": "6b6aa902f5f66b077879ae5ed6556ac479084270",
+      "state": "dropped",
+      "fixedIn": null,
+      "reopened": 0,
+      "reason": null,
+      "route": null,
+      "followUp": null
+    },
+    {
+      "line": 216,
+      "category": "correctness",
+      "reasoning": null,
+      "triage": null,
+      "id": "R2-01",
+      "severity": "REQUIRED",
+      "path": "server/src/worktree-remove.ts",
+      "symbol": "runHooks",
+      "title": "Con varios hooks, el fallo por tiempo dice el límite del último hook ejecutado y no el del que se agotó",
+      "origin": "introduced",
+      "round": 2,
+      "sha": "605c02e4730840f16d920098556aae7ceccebf1e",
+      "state": "fixed",
+      "fixedIn": 3,
+      "reopened": 0,
+      "reason": null,
+      "route": null,
+      "followUp": null
+    },
+    {
+      "line": 161,
+      "category": "correctness",
+      "reasoning": null,
+      "triage": null,
+      "id": "R2-02",
+      "severity": "REQUIRED",
+      "path": "server/src/files.ts",
+      "symbol": "listProjectFiles",
+      "title": "«Ficheros» ofrece ficheros borrados o renombrados sin git add, que ya no existen y no se pueden abrir",
+      "origin": "introduced",
+      "round": 2,
+      "sha": "605c02e4730840f16d920098556aae7ceccebf1e",
+      "state": "fixed",
+      "fixedIn": 3,
+      "reopened": 0,
+      "reason": null,
+      "route": null,
+      "followUp": null
+    },
+    {
+      "line": 88,
+      "category": "reliability",
+      "reasoning": null,
+      "triage": null,
+      "id": "R4-01",
+      "severity": "REQUIRED",
+      "path": "server/src/paste.ts",
+      "symbol": "pasteIntoBox",
+      "title": "A message taller than the pane is pasted into Claude Code but never submitted, because readBox gives null when the top of the box is off the screen",
+      "origin": "introduced",
+      "round": 4,
+      "sha": "d9522378fc3028888ceae8d6e22b59171fde585c",
+      "state": "fixed",
+      "fixedIn": 5,
+      "reopened": 0,
+      "reason": null,
+      "route": null,
+      "followUp": null
+    }
+  ],
+  "escapes": [],
+  "outcome": null
+}

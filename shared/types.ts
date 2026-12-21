@@ -47,6 +47,43 @@ export interface PaneInfo {
 /** A linked worktree (its folder's name) or, in the repo's own folder, the branch checked out. */
 export type PaneGit = { worktree: string; branch?: undefined } | { branch: string; worktree?: undefined };
 
+/** A linked git worktree the panes of a window work in, which its closing dialog offers to delete. */
+export interface WindowWorktree {
+  /** Its folder on the machine, absolute. */
+  path: string;
+  /** The folder's name. */
+  name: string;
+  /** The branch checked out; missing on a detached commit. */
+  branch?: string;
+  /** Files with uncommitted changes. */
+  dirty: number;
+  /** Files git does not track and does not ignore. */
+  untracked: number;
+  /** Commits of HEAD in no branch of origin the machine knows; without a branch, in no local branch either. */
+  ahead: number;
+  /** The machine's Claude Code has WorktreeRemove hooks, which delete it instead of git. */
+  hook: boolean;
+  /**
+   * Why it is not offered: locked by something other than a Claude Code session, only hooks the hub
+   * cannot run, or another window (`by`, «space › window») working in it.
+   */
+  blocked?: { why: 'locked' | 'hook' } | { why: 'used'; by: string };
+}
+
+/** A worktree the owner ticked in the closing dialog, to delete once its window closes. */
+export interface WorktreeRemoval {
+  /** `WindowWorktree.path`: only one the closing window works in is deleted. */
+  path: string;
+  /**
+   * `WindowWorktree.dirty` and `untracked` as the dialog showed them when the box was ticked: the
+   * most files of each kind the deletion may lose.
+   */
+  dirty: number;
+  untracked: number;
+  /** The commits no branch holds the dialog warned of, the most that may be lost; 0 with a branch. */
+  commits: number;
+}
+
 /** An active OpenSpec change of a pane's repository (a folder of openspec/changes/ other than archive/). */
 export interface ChangeProgress {
   name: string;
@@ -635,7 +672,7 @@ export interface DictationInfo {
 /**
  * Why a dictation's phrases stayed as heard instead of being replaced by the cleaned text: the cleanup
  * took too long, failed, has no model, or the pane did not take the replacement (not Claude Code with
- * its input box free, see takesCleanText).
+ * its input box free, see inputBoxFree).
  */
 export type DictateFallback = 'timeout' | 'error' | 'unavailable' | 'pane' | 'attachment';
 
@@ -1433,7 +1470,8 @@ export type ActionOp =
    */
   | { op: 'openWorktree'; folder: string; sub?: string; path: string; session?: string; skipPermissions?: boolean; agent?: AgentId }
   | { op: 'renameSession'; session: string; name: string }
-  | { op: 'killSession'; session: string }
+  /** `worktrees` only for a space with one window, as in killWindow. */
+  | { op: 'killSession'; session: string; worktrees?: WorktreeRemoval[] }
   /**
    * The machine's spaces in this order (every space's session id, first to last): their
    * @space_num becomes 1…n. Refused when the ids are not exactly the machine's spaces.
@@ -1456,7 +1494,10 @@ export type ActionOp =
    */
   | { op: 'tempSpace'; session?: string; skipPermissions?: boolean; agent?: AgentId }
   | { op: 'renameWindow'; window: string; name: string }
-  | { op: 'killWindow'; window: string }
+  /** Worktrees of the window's panes, for its closing dialog: WindowWorktree[]. */
+  | { op: 'windowWorktrees'; window: string }
+  /** `worktrees`: deleted by the hub once the window is closed; the answer does not wait for it. */
+  | { op: 'killWindow'; window: string; worktrees?: WorktreeRemoval[] }
   | { op: 'splitPane'; pane: string; direction: 'h' | 'v' }
   | { op: 'killPane'; pane: string }
   | { op: 'selectPane'; pane: string }
@@ -1744,17 +1785,33 @@ export interface GitChanges {
 }
 
 /**
+ * GET /api/files/list (`host`, `window`, `pane`): every file under the folder of a window's
+ * pane, for the search's «Ficheros». In a repository, its tracked and new files, never an
+ * ignored one; elsewhere, the folder's files without hidden entries nor node_modules.
+ */
+export interface FileList {
+  /** Where the paths hang from, absolute: the repository's top folder, else the pane's folder. */
+  root: string;
+  /** Paths from `root`, in no particular order, at most 20 000. */
+  files: string[];
+  /** Some files are left out: there are more than the hub lists. */
+  truncated: boolean;
+}
+
+/**
  * What happened, for the panel's «Actividad»: a Claude asked, wanted permission or
  * finished (and how long it worked), a task was launched (from where), an automation
  * was skipped or failed, a scheduled message failed, the hub switched a machine's
  * Claude account on its own (or could not), or warned that a machine's Gemini account
- * is near its limits.
+ * is near its limits, or the worktree of a closed window was deleted or could not be.
  */
 export interface ActivityEvent {
   id: number;
   /** Epoch milliseconds. */
   at: number;
-  kind: 'question' | 'attention' | 'done' | 'launch' | 'skipped' | 'error' | 'account' | 'message';
+  kind: 'question' | 'attention' | 'done' | 'launch' | 'skipped' | 'error' | 'account' | 'message' | 'worktree';
+  /** worktree: the deletion of a closed window's worktree (window and pane are gone, so only the names come). */
+  worktree?: ActivityWorktree;
   /** message: an agent's message that reached its end (host, window and pane are its receiver's). */
   message?: ActivityMessage;
   /** account: what the automatic account switch did on the machine, or the Gemini account's warning. */
@@ -1770,8 +1827,19 @@ export interface ActivityEvent {
   worked?: number;
   /** launch: where the task came from. */
   source?: 'trello' | 'extension' | 'automation' | 'scheduled' | 'panel' | 'board';
-  /** launch: the worktree (or, from an automation or a scheduled message, its name); skipped and error: why (windowName is the automation's or the scheduled message's name). */
+  /** launch: the worktree (or, from an automation or a scheduled message, its name); skipped and error: why (windowName is the automation's or the scheduled message's name); worktree: why it was not deleted. */
   text?: string;
+}
+
+/** A worktree the hub was asked to delete when its window closed. */
+export interface ActivityWorktree {
+  path: string;
+  name: string;
+  /** Missing on a detached commit. */
+  branch?: string;
+  removed: boolean;
+  /** git deleted the worktree and left its branch, which has commits origin does not. Missing when a hook deleted it. */
+  branchKept?: boolean;
 }
 
 /**
@@ -1825,9 +1893,9 @@ export interface AgentRef {
 }
 
 /**
- * Where an agent's message is: waiting for the owner (pending), accepted and waiting for its
- * receiver to be free, being pasted (delivering), or ended: delivered, rejected, expired or
- * undeliverable (failed).
+ * Where an agent's message is: waiting for the owner (pending), accepted and not yet delivered
+ * (its receiver asks its owner something or shows no input box), being pasted (delivering), or
+ * ended: delivered, rejected, expired or undeliverable (failed).
  */
 export type AgentMessageStatus = 'pending' | 'accepted' | 'delivering' | 'delivered' | 'rejected' | 'expired' | 'failed';
 

@@ -9,6 +9,9 @@ import type { BranchList } from '../../shared/types.js';
 import { shPath, shQuote, tmuxFunction } from './exec.js';
 import { CONFIG_FILE, MAX_CONFIG } from './harness-config.js';
 
+/** The events whose hooks the hub looks for and runs as Claude Code does. */
+export type HookEvent = 'WorktreeCreate' | 'WorktreeRemove';
+
 /** Seconds a fetch may take before the scripts go on with what the machine knows. */
 const FETCH_SECONDS = 12;
 /** Seconds `git ls-remote` may take to tell a missing branch from a remote that does not answer. */
@@ -45,20 +48,21 @@ function sshAgent(tmux: string): string {
   );
 }
 
+/** `oneline`, which fits its input in one tagged line. */
+export const ONELINE = `oneline() { tr '\\n\\r\\t' '   '; }; `;
+
 /**
- * Enters the folder's repository (`top` is its top level) or runs `outside`. Then the
- * helpers both scripts use: no credential prompts, an SSH agent with keys (see `sshAgent`),
- * `oneline` to fit text in one tagged line, `has` for a branch of origin, and
- * `bounded <seconds> <command…>`, which runs a command with its errors in `$tmp` and kills it
- * when it takes longer (`timeout` is not on a stock macOS), with its direct children: the ssh
- * or git-remote-https that hangs on the network. Errors go to a file, not a pipe, so a
- * process left behind cannot hold the script open.
+ * The helpers of the scripts that reach the network or run other programs: no credential prompts,
+ * an SSH agent with keys (see `sshAgent`), `oneline` to fit text in one tagged line, `has` for a
+ * branch of origin, and `bounded <seconds> <command…>`, which runs a command with its errors in
+ * `$tmp` and kills it when it takes longer (`timeout` is not on a stock macOS), with its direct
+ * children: the ssh or git-remote-https that hangs on the network. Errors go to a file, not a pipe,
+ * so a process left behind cannot hold the script open.
  */
-export function prelude(path: string, outside: string, tmux: string): string {
+export function helpers(tmux: string): string {
   return (
-    `cd ${shPath(path)} 2>/dev/null && top=$(git rev-parse --show-toplevel 2>/dev/null) || { ${outside}; }; ` +
     `export GIT_TERMINAL_PROMPT=0; ` +
-    `oneline() { tr '\\n\\r\\t' '   '; }; ` +
+    ONELINE +
     `has() { git show-ref --verify --quiet "refs/remotes/origin/$1"; }; ` +
     `tmp=$(mktemp 2>/dev/null || echo "/tmp/twb-git-$$"); trap 'rm -f "$tmp"' EXIT; ` +
     `bounded() { s=$1; shift; "$@" >/dev/null 2>"$tmp" </dev/null & p=$!; ` +
@@ -66,6 +70,11 @@ export function prelude(path: string, outside: string, tmux: string): string {
     `wait "$p"; r=$?; kill "$k" 2>/dev/null; return $r; }; ` +
     sshAgent(tmux)
   );
+}
+
+/** Enters the folder's repository (`top` is its top level) or runs `outside`, then the `helpers`. */
+export function prelude(path: string, outside: string, tmux: string): string {
+  return `cd ${shPath(path)} 2>/dev/null && top=$(git rev-parse --show-toplevel 2>/dev/null) || { ${outside}; }; ` + helpers(tmux);
 }
 
 /**
@@ -85,8 +94,8 @@ const PROJECT_BASE =
   `[ -z "$pb" ] && pb=$dh; `;
 
 /**
- * `printf` of the lines that give the hub a hook definition (design D4), for an agent that cannot run
- * the hook itself: `K`, a settings file that declares WorktreeCreate, and `P`, an enabled plugin's hook
+ * `printf` of the lines that give the hub a hook definition (design D4), for a hook the hub runs
+ * itself: `K`, a settings file that declares the event, and `P`, an enabled plugin's hook
  * file with the plugin's root. Each has the file's path, and its text in base64 (one line, as much as
  * a harness configuration may hold, the same on a Mac and on Linux). Needs `cfg`, `top` and `main`.
  */
@@ -101,7 +110,7 @@ function hookFile(tag: string, root: string): string {
  * one), else the user's, else the first; when that folder has no hook file, the plugin's newest folder in
  * the cache. The file is read as text, as `installed_plugins.json` is not parsed on the machine.
  */
-const PLUGIN_HOOKS =
+const pluginHooks = (event: HookEvent) =>
   `ent=$(oneline < "$cfg/plugins/installed_plugins.json" 2>/dev/null | sed -n "s/.*\\"$pm\\"[[:space:]]*:[[:space:]]*\\[\\([^]]*\\)\\].*/\\1/p" | tr '{' '\\n' | grep '"installPath"'); ` +
   `pick() { printf '%s\\n' "$ent" | grep "$1" | head -1 | sed -n 's/.*"installPath"[[:space:]]*:[[:space:]]*"\\([^"]*\\)".*/\\1/p'; }; ` +
   `proot=$(pick "\\"projectPath\\"[[:space:]]*:[[:space:]]*\\"$top\\""); ` +
@@ -110,26 +119,27 @@ const PLUGIN_HOOKS =
   `newest=$(ls -dt "$cfg/plugins/cache/\${pm#*@}/\${pm%@*}"/*/ 2>/dev/null | head -1); ` +
   `for rr in "$proot" "\${newest%/}"; do [ -n "$rr" ] || continue; found=''; ` +
   `for f in "$rr/hooks/hooks.json" "$rr/.claude-plugin/plugin.json"; do ` +
-  `[ -f "$f" ] && grep -q '"WorktreeCreate"' "$f" && { ${hookFile('P', '$rr')}; found=1; }; done; [ -n "$found" ] && break; done; `;
+  `[ -f "$f" ] && grep -q '"${event}"' "$f" && { ${hookFile('P', '$rr')}; found=1; }; done; [ -n "$found" ] && break; done; `;
 
 /**
- * Sets `hook` when Claude Code has a WorktreeCreate hook for this repository: in the user's
+ * Sets `hook` when Claude Code has a hook of `event` for this repository: in the user's
  * settings, the project's (shared, or local in the checkout or the main one), or a plugin one
  * of them enables. A text match too; a hook declared anywhere else is missed (design D2).
  * The user's settings and plugins are those of the panes' Claude Code: the folder of the tmux
- * server's global CLAUDE_CONFIG_DIR, which the SSH session lacks, or ~/.claude. Needs `t`.
- * With `defs`, it also prints each definition it found, in that order (see `PLUGIN_HOOKS`).
+ * server's global CLAUDE_CONFIG_DIR, which the SSH session lacks, or ~/.claude. Needs `t`,
+ * `oneline`, `top` (the repository's folder) and `main` (its main checkout).
+ * With `defs`, it also prints each definition it found, in that order (see `pluginHooks`).
  */
-function hookScript(defs: boolean): string {
+export function hookScript(event: HookEvent, defs: boolean): string {
   return (
     `cfg=$(t show-environment -g CLAUDE_CONFIG_DIR); ` +
     `case "$cfg" in CLAUDE_CONFIG_DIR=?*) cfg=\${cfg#CLAUDE_CONFIG_DIR=} ;; *) cfg=$HOME/.claude ;; esac; hook=''; seen=''; ` +
     `for s in "$cfg/settings.json" "$top/.claude/settings.json" "$top/.claude/settings.local.json" "$main/.claude/settings.local.json"; do ` +
-    `[ -f "$s" ] || continue; case "$seen" in *"|$s|"*) continue ;; esac; seen="$seen|$s|"; grep -q '"WorktreeCreate"' "$s" && { hook=1; ${defs ? hookFile('K', '') : ':'}; }; ` +
+    `[ -f "$s" ] || continue; case "$seen" in *"|$s|"*) continue ;; esac; seen="$seen|$s|"; grep -q '"${event}"' "$s" && { hook=1; ${defs ? hookFile('K', '') : ':'}; }; ` +
     `for pm in $(oneline < "$s" | grep -o '"[A-Za-z0-9._-]*@[A-Za-z0-9._-]*"[[:space:]]*:[[:space:]]*true' | sed 's/^"\\([^"]*\\)".*/\\1/'); do ` +
     `for h in "$cfg/plugins/cache/\${pm#*@}/\${pm%@*}"/*/hooks/hooks.json "$cfg/plugins/cache/\${pm#*@}/\${pm%@*}"/*/.claude-plugin/plugin.json; do ` +
-    `[ -f "$h" ] && grep -q '"WorktreeCreate"' "$h" && hook=1; done; ` +
-    (defs ? PLUGIN_HOOKS : '') +
+    `[ -f "$h" ] && grep -q '"${event}"' "$h" && hook=1; done; ` +
+    (defs ? pluginHooks(event) : '') +
     `done; done; `
   );
 }
@@ -197,7 +207,7 @@ export function prepareScript(path: string, worktree: string, base: string, tmux
     `include() { [ -f "$main/.worktreeinclude" ] || return 0; ` +
     `( cd "$main" && git ls-files --others --ignored --exclude-from=.worktreeinclude | git check-ignore --stdin ) 2>/dev/null | ` +
     `while IFS= read -r f; do mkdir -p "$dir/$(dirname "$f")" && cp -p "$main/$f" "$dir/$f"; done; }; ` +
-    hookScript(hooks) +
+    hookScript('WorktreeCreate', hooks) +
     PROJECT_BASE +
     `[ -z "$b" ] && [ -z "$hook" ] && b=$pb; stale=''; ` +
     `if [ -n "$b" ]; then ` +
@@ -288,15 +298,28 @@ export interface WorktreeHook {
   file: string;
 }
 
+/** A `command` hook of one event, as `commandHooks` reads it. */
+export interface CommandHook extends WorktreeHook {
+  /** Seconds it may run: its `timeout`, else Claude Code's default. */
+  timeout: number;
+}
+
+/** Claude Code's time limit of a hook that sets none, and the longest one the hub waits for. */
+const HOOK_SECONDS = 600;
+const MAX_HOOK_SECONDS = 86_400;
+
 /**
- * The hook to run, from what `prepareScript` printed with `hooks` on: the first `command` hook of
- * WorktreeCreate, in the order of the search (the user's settings and their plugins, then the
- * project's). A file whose JSON cannot be read is skipped, as Claude Code does not load it, and said
- * when no other file gives a hook. The errors are thrown, in Spanish, for the panel.
+ * The hooks of `event` in the K and P lines `hookScript` printed, in the order of the search: every
+ * `command` one, the same command of the same plugin (or of the settings) once. Also the first file
+ * whose JSON cannot be read (`unreadable`), the first one with no command to run (`empty`), and
+ * whether any file declares a hook of the event at all, of whatever type (`declared`).
  */
-export function worktreeHook(out: string): WorktreeHook {
+export function readHooks(out: string, event: HookEvent): { hooks: CommandHook[]; unreadable?: string; empty?: string; declared: boolean } {
+  const hooks: CommandHook[] = [];
+  const seen = new Set<string>();
   let unreadable: string | undefined;
   let empty: string | undefined;
+  let declared = false;
   for (const line of out.split('\n')) {
     const cols = line.split('\t');
     if (cols[0] !== 'K' && cols[0] !== 'P') continue;
@@ -308,11 +331,39 @@ export function worktreeHook(out: string): WorktreeHook {
       unreadable ??= file;
       continue;
     }
-    const entries = (parsed as { hooks?: { WorktreeCreate?: unknown } } | null)?.hooks?.WorktreeCreate;
-    const hooks = Array.isArray(entries) ? entries.flatMap((e: { hooks?: unknown }) => (Array.isArray(e?.hooks) ? e.hooks : [])) : [];
-    const found = hooks.find((h: { type?: unknown; command?: unknown }) => h?.type === 'command' && typeof h.command === 'string' && h.command.trim());
-    if (found) return root ? { command: found.command, root, file } : { command: found.command, file };
-    empty ??= file;
+    const entries = (parsed as { hooks?: Record<string, unknown> } | null)?.hooks?.[event];
+    const all = Array.isArray(entries) ? entries.flatMap((e: { hooks?: unknown }) => (Array.isArray(e?.hooks) ? e.hooks : [])) : [];
+    if (all.length) declared = true;
+    let found = false;
+    for (const h of all as { type?: unknown; command?: unknown; timeout?: unknown }[]) {
+      if (h?.type !== 'command' || typeof h.command !== 'string' || !h.command.trim()) continue;
+      found = true;
+      const key = JSON.stringify([root ?? '', h.command]);
+      if (seen.has(key)) continue;
+      seen.add(key);
+      const timeout = typeof h.timeout === 'number' && h.timeout > 0 ? Math.min(h.timeout, MAX_HOOK_SECONDS) : HOOK_SECONDS;
+      hooks.push({ command: h.command, timeout, file: file!, ...(root ? { root } : {}) });
+    }
+    if (!found) empty ??= file;
+  }
+  return { hooks, unreadable, empty, declared };
+}
+
+/** Every `command` hook of `event` that `hookScript` found (see `readHooks`). */
+export const commandHooks = (out: string, event: HookEvent): CommandHook[] => readHooks(out, event).hooks;
+
+/**
+ * The hook to run, from what `prepareScript` printed with `hooks` on: the first `command` hook of
+ * WorktreeCreate, in the order of the search (the user's settings and their plugins, then the
+ * project's). A file whose JSON cannot be read is skipped, as Claude Code does not load it, and said
+ * when no other file gives a hook. The errors are thrown, in Spanish, for the panel.
+ */
+export function worktreeHook(out: string): WorktreeHook {
+  const { hooks, unreadable, empty } = readHooks(out, 'WorktreeCreate');
+  const found = hooks[0];
+  if (found) {
+    const { command, root, file } = found;
+    return root ? { command, root, file } : { command, file };
   }
   if (unreadable) throw new Error(`No se ha podido leer el hook WorktreeCreate de ${unreadable}`);
   if (empty) throw new Error(`El hook WorktreeCreate de ${empty} no tiene ningún comando que se pueda ejecutar`);

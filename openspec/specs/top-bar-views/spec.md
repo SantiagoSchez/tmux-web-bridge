@@ -2,21 +2,19 @@
 
 ## Purpose
 
-
 Defines how the panel's top bar of the list gives access to the views that do not fit in it, the windows view and «Actividad», and how it shows that the windows view is open.
 
 ## Requirements
 
-
 ### Requirement: The views are in the «Más vistas» menu
 
-The top bar of the list SHALL show, among its buttons, the «Más vistas» chevron, with no separate button for the windows view, on a phone and on a computer alike. Tapping it SHALL open the «Más vistas» menu, which lists «Vista de ventanas» first and «Actividad» second. Choosing «Vista de ventanas» SHALL open the windows view; choosing «Actividad» SHALL open «Actividad». The «Tareas» board SHALL have its own button in the bar, right before the bell, and SHALL not be in the menu. The bell, the connections and the settings SHALL keep their own buttons in the bar; the bar SHALL have no Trello button. The bar's five buttons (the chevron, «Tareas», the bell, the connections with its count, and the settings) SHALL all have the same width, at every width of the bar.
+The list's top bar SHALL show the «Más vistas» chevron, with no button for the windows view, on a phone and on a computer. Its menu SHALL list «Vista de ventanas» first and «Actividad» second, and choosing one SHALL open it. The search, «Tareas» (right before the bell), the bell, the connections and the settings SHALL have their own buttons; there SHALL be no Trello button. The bar's six buttons SHALL have the same width, at every width of the bar.
 
 #### Scenario: The bar
 
 - **GIVEN** the panel shows the list, with a Trello account set up
 - **WHEN** the owner looks at the top bar
-- **THEN** it shows the «Más vistas» chevron, the «Tareas» button, the bell, the connections and the settings, in that order, and no windows view button and no Trello button
+- **THEN** it shows the magnifier «Buscar», the «Más vistas» chevron, the «Tareas» button, the bell, the connections and the settings, in that order, and no windows view button and no Trello button
 
 #### Scenario: Opening the windows view
 
@@ -40,7 +38,7 @@ The top bar of the list SHALL show, among its buttons, the «Más vistas» chevr
 
 - **GIVEN** the panel on a phone 360 px wide, with something pending
 - **WHEN** the owner looks at the top bar
-- **THEN** every button of the bar shows whole, the «Tareas» button included
+- **THEN** every button of the bar shows whole, the magnifier and the «Tareas» button included
 
 #### Scenario: The list at its narrowest on a computer
 
@@ -52,7 +50,7 @@ The top bar of the list SHALL show, among its buttons, the «Más vistas» chevr
 
 - **GIVEN** the panel shows the list, on a phone or in the list's column on a computer, with 2 connections
 - **WHEN** the owner looks at the top bar
-- **THEN** the chevron, «Tareas», the bell, the connections and the settings are the same width, and the connections button shows its count inside that width
+- **THEN** the magnifier, the chevron, «Tareas», the bell, the connections and the settings are the same width, and the connections button shows its count inside that width
 
 ### Requirement: The open windows view shows in the bar and in the menu
 
@@ -75,3 +73,13 @@ While the windows view is open beside the list, the «Más vistas» chevron SHAL
 - **GIVEN** the panel on a phone
 - **WHEN** the owner opens the windows view from the menu
 - **THEN** the windows view takes the whole screen, over the top bar, and its own «Volver a la lista» button takes the owner back to the list
+
+### Requirement: The magnifier opens the search
+
+The list's top bar SHALL show a magnifier named «Buscar», first among its buttons, that opens the search on its tab «Ventanas», as the search's shortcut does. On a device with a mouse, its tip SHALL show the shortcut.
+
+#### Scenario: Opening the search on a phone
+
+- **GIVEN** the panel on a phone shows the list
+- **WHEN** the owner taps the magnifier
+- **THEN** the search opens on «Ventanas»

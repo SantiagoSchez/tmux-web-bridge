@@ -1,0 +1,101 @@
+import { h, type ComponentChildren } from 'preact';
+import { settingsBlocks } from '../../shared/settings-sections';
+import type { PanelShortcutId } from '../../shared/shortcuts';
+import type { AutomationInfo, AutomationRun, HostInfo, SessionInfo, WindowInfo } from '../../shared/types';
+import { api } from './api';
+import { auth } from './auth';
+import { openChanges, openExplorer } from './components/Files';
+import { IconActivity, IconBoard, IconFileDiff, IconFolder, IconGear, IconGrid, IconNotes, IconPlus, IconScheduled, IconSidebar, IconSidebarRight } from './components/icons';
+import { newSession, newWindow } from './menus';
+import { isDesktop, toggleScratchpads, toggleSidebar } from './prefs';
+import { openTasks, route, toggleGrid } from './router';
+import { dialog, hosts, multiHost, settingsTab, sheet, toast } from './state';
+
+// What the panel can do, as the search's «Acciones» lists it: a new action of the panel gets its
+// entry here, calling the function that already does it.
+
+export interface PanelAction {
+  id: string;
+  label: string;
+  /** Shown small under the label, and searched with it (the machine of «Nuevo espacio»). */
+  hint?: string;
+  icon: ComponentChildren;
+  /** The configurable shortcut that does the same, shown beside it. */
+  shortcut?: PanelShortcutId;
+  run: () => void;
+}
+
+export interface ActionContext {
+  /** The open window and the pane it works on; null with none open. */
+  open: { host: HostInfo; session: SessionInfo; window: WindowInfo; pane?: string } | null;
+  automations: readonly AutomationInfo[];
+}
+
+export const RUN_LABEL: Record<AutomationRun['status'], string> = { launched: '▶ Lanzada', skipped: '⏭ Saltada', error: '⚠ Falló' };
+
+/** Runs an automation now and says how it went: «Ejecutar ahora» of the settings and «Acciones» of the search. False when the hub could not be asked. */
+export async function runAutomation(a: Pick<AutomationInfo, 'id' | 'name'>): Promise<boolean> {
+  try {
+    const r = await api<AutomationRun>(`/api/automations/${a.id}/run`, {});
+    toast(r.status === 'launched' ? `«${a.name}» lanzada` : `«${a.name}»: ${r.message ?? RUN_LABEL[r.status]}`, r.status === 'error' ? 'error' : 'info');
+    return true;
+  } catch (err) {
+    toast((err as Error).message, 'error');
+    return false;
+  }
+}
+
+const hostName = (id: string) => hosts.value.find((x) => x.id === id)?.name ?? id;
+
+function confirmRun(a: AutomationInfo): void {
+  dialog.value = {
+    kind: 'confirm',
+    title: `¿Ejecutar «${a.name}»?`,
+    message: `Se lanza ahora en ${hostName(a.host)} › ${a.target.sub ?? a.target.folder}.`,
+    confirm: 'Ejecutar',
+    onSubmit: () => void runAutomation(a),
+  };
+}
+
+/** The actions of the panel as it is now: those of the open window only with one open, the folds only on a computer. */
+export function panelActions({ open, automations }: ActionContext): PanelAction[] {
+  const actions: PanelAction[] = hosts.value
+    .filter((host) => host.status === 'ok')
+    .map((host) => ({ id: `newSession:${host.id}`, label: 'Nuevo espacio', hint: multiHost.value ? host.name : undefined, icon: h(IconPlus, null), run: () => newSession(host) }));
+  if (open) {
+    const { host, session, window, pane } = open;
+    const origin = { host: host.id, window: window.id, pane };
+    actions.push(
+      { id: 'newWindow', label: 'Nueva ventana en este espacio', hint: session.name, icon: h(IconPlus, null), run: () => newWindow(host, session) },
+      { id: 'changes', label: 'Ficheros cambiados', icon: h(IconFileDiff, null), run: () => openChanges(origin) },
+      { id: 'explorer', label: 'Explorar la carpeta de la ventana', icon: h(IconFolder, null), run: () => openExplorer(origin, '.') },
+    );
+  }
+  actions.push(
+    { id: 'quickNote', label: 'Nota rápida', icon: h(IconNotes, null), shortcut: 'quickNote', run: () => (dialog.value = { kind: 'quickNote' }) },
+    // Opens it: chosen while it is already open, it stays.
+    { id: 'grid', label: 'Vista de ventanas', icon: h(IconGrid, null), run: () => route.value.name !== 'grid' && toggleGrid() },
+    { id: 'activity', label: 'Actividad', icon: h(IconActivity, null), run: () => (sheet.value = 'activity') },
+    { id: 'tasks', label: 'Tareas', icon: h(IconBoard, null), shortcut: 'tasks', run: openTasks },
+  );
+  if (isDesktop.value)
+    actions.push(
+      { id: 'foldList', label: 'Plegar la lista', icon: h(IconSidebar, null), shortcut: 'foldList', run: toggleSidebar },
+      { id: 'foldPads', label: 'Plegar los scratchpads', icon: h(IconSidebarRight, null), shortcut: 'foldPads', run: toggleScratchpads },
+    );
+  for (const block of settingsBlocks(auth.value?.method === 'password'))
+    for (const s of block.sections)
+      actions.push({
+        id: `settings:${s.id}`,
+        label: `Ajustes › ${s.label}`,
+        icon: h(IconGear, null),
+        run: () => {
+          settingsTab.value = s.id;
+          sheet.value = 'settings';
+        },
+      });
+  // Last: they come after the rest, once the hub answers, and must not move what is already listed.
+  for (const a of automations)
+    actions.push({ id: `automation:${a.id}`, label: `Ejecutar «${a.name}»`, hint: `${hostName(a.host)} › ${a.target.sub ?? a.target.folder}`, icon: h(IconScheduled, null), run: () => confirmRun(a) });
+  return actions;
+}

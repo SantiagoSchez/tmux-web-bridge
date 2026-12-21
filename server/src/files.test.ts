@@ -2,11 +2,11 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { fileTarget, findPaths, findPathsInRows, hyperlinkTarget } from '../../shared/paths.js';
 import { execFile, execFileSync, spawn } from 'node:child_process';
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, utimesSync, writeFileSync } from 'node:fs';
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, renameSync, rmSync, symlinkSync, utimesSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { GitChanges } from '../../shared/types.js';
-import { FileError, findInReposScript, gitChanges, gitStat, listHostDir, parseRange, resolvePath, revealHostFile, statHostFile, streamHostFile } from './files.js';
+import { FileError, findInReposScript, gitChanges, gitStat, listHostDir, listProjectFiles, parseRange, resolvePath, revealHostFile, statHostFile, streamHostFile } from './files.js';
 import type { HostMonitor } from './host.js';
 
 const paths = (line: string) => findPaths(line).map((h) => (h.line ? `${h.path}:${h.line}` : h.path));
@@ -814,4 +814,222 @@ test('a file name with a line of the script\'s labels in it is only a file', () 
     writeFileSync(join(wt('hub'), name), 'x\n');
     assert.deepEqual(changed(await gitChanges(host, wt('hub'), 'branch')), [name, 'hub.txt']);
     assert.deepEqual(changed(await gitChanges(host, wt('hub'), 'head')), [name]);
+  }));
+
+// ---------------------------------------------------------------- every file of a folder, for the search
+
+/** A host whose scripts run here under /bin/sh, in a throwaway home with no git configuration but its own. */
+async function withProject(run: (h: { home: string; host: HostMonitor; git: (cwd: string, ...args: string[]) => string; write: (...files: string[]) => void }) => Promise<void>) {
+  const home = realpathSync(mkdtempSync(join(tmpdir(), 'twb-list-')));
+  const env = { PATH: process.env.PATH, HOME: home, GIT_CONFIG_NOSYSTEM: '1' };
+  const git = (cwd: string, ...args: string[]) => execFileSync('git', ['-C', cwd, ...args], { env, stdio: 'pipe' }).toString().trim();
+  const write = (...files: string[]) => {
+    for (const f of files) {
+      mkdirSync(join(home, f, '..'), { recursive: true });
+      writeFileSync(join(home, f), `${f}\n`);
+    }
+  };
+  const host = { name: 'Prueba', exec: { spawnShell: (script: string) => spawn('/bin/sh', ['-c', script], { env, stdio: ['pipe', 'pipe', 'pipe'] }) } } as unknown as HostMonitor;
+  try {
+    writeFileSync(join(home, '.gitconfig'), '[user]\n\tname = t\n\temail = t@example.org\n[init]\n\tdefaultBranch = master\n');
+    await run({ home, host, git, write });
+  } finally {
+    rmSync(home, { recursive: true, force: true });
+  }
+}
+
+const sorted = (files: string[]) => [...files].sort();
+
+test('a repository lists, from a subfolder, its tracked and new files with their path from its top, without the ignored ones', () =>
+  withProject(async ({ home, host, git, write }) => {
+    const repo = join(home, 'repo');
+    write('repo/web/src/Palette.tsx', 'repo/README.md', 'repo/dist/index.js');
+    writeFileSync(join(repo, '.gitignore'), 'dist/\n');
+    git(repo, 'init', '-q');
+    git(repo, 'add', '.');
+    git(repo, 'commit', '-qm', 'one');
+    write('repo/notas.md', 'repo/web/nuevo.ts');
+
+    const list = await listProjectFiles(host, join(repo, 'web', 'src'));
+    assert.equal(list.root, repo);
+    assert.deepEqual(sorted(list.files), ['.gitignore', 'README.md', 'notas.md', 'web/nuevo.ts', 'web/src/Palette.tsx']);
+    assert.equal(list.truncated, false);
+  }));
+
+test('outside a repository it lists the files of the folder, without hidden entries nor node_modules', () =>
+  withProject(async ({ home, host, write }) => {
+    write('suelta/informe.txt', 'suelta/a/b/hondo.md', 'suelta/.oculto', 'suelta/.cache/x', 'suelta/node_modules/x/index.js', 'suelta/a/node_modules/y.js');
+
+    const list = await listProjectFiles(host, join(home, 'suelta'));
+    assert.equal(list.root, join(home, 'suelta'));
+    assert.deepEqual(sorted(list.files), ['a/b/hondo.md', 'informe.txt']);
+  }));
+
+test('past the limit the listing is cut and says so', () =>
+  withProject(async ({ home, host, write }) => {
+    write('muchos/a', 'muchos/b', 'muchos/c');
+    const dir = join(home, 'muchos');
+
+    const cut = await listProjectFiles(host, dir, { files: 2 });
+    assert.equal(cut.files.length, 2);
+    assert.equal(cut.truncated, true);
+    assert.equal(cut.root, dir);
+
+    const whole = await listProjectFiles(host, dir, { files: 3 });
+    assert.deepEqual(sorted(whole.files), ['a', 'b', 'c']);
+    assert.equal(whole.truncated, false);
+  }));
+
+test('names with spaces, accents and a line break come back whole', () =>
+  withProject(async ({ home, host, git, write }) => {
+    const names = ['docs/Guía de uso.md', 'dos\nlíneas.txt', ' con hueco al principio'];
+    write(...names.map((n) => `repo/${n}`), ...names.map((n) => `suelta/${n}`));
+    git(join(home, 'repo'), 'init', '-q');
+
+    assert.deepEqual(sorted((await listProjectFiles(host, join(home, 'repo'))).files), sorted(names));
+    assert.deepEqual(sorted((await listProjectFiles(host, join(home, 'suelta'))).files), sorted(names));
+  }));
+
+test('a file in conflict is listed once', () =>
+  withProject(async ({ home, host, git, write }) => {
+    const repo = join(home, 'repo');
+    write('repo/a.txt');
+    git(repo, 'init', '-q');
+    git(repo, 'add', '.');
+    git(repo, 'commit', '-qm', 'one');
+    git(repo, 'checkout', '-qb', 'other');
+    writeFileSync(join(repo, 'a.txt'), 'theirs\n');
+    git(repo, 'commit', '-qam', 'theirs');
+    git(repo, 'checkout', '-q', 'master');
+    writeFileSync(join(repo, 'a.txt'), 'ours\n');
+    git(repo, 'commit', '-qam', 'ours');
+    assert.throws(() => git(repo, 'merge', 'other'));
+
+    assert.deepEqual((await listProjectFiles(host, repo)).files, ['a.txt']);
+  }));
+
+test('a tracked file deleted or renamed without git is not listed, whatever its name', () =>
+  withProject(async ({ home, host, git, write }) => {
+    const repo = join(home, 'repo');
+    const gone = ['viejo.md', 'docs/Guía de uso.md', 'dos\nlíneas.txt', ' con hueco', `con "comillas" y 'simples'.md`, 'barra\\n.md', 'antes.md'];
+    // What the two halves of the name with a line break are called, which stay.
+    const kept = ['dos', 'líneas.txt', 'queda.md'];
+    write(...[...gone, ...kept].map((n) => `repo/${n}`));
+    git(repo, 'init', '-q');
+    git(repo, 'add', '.');
+    git(repo, 'commit', '-qm', 'one');
+    renameSync(join(repo, 'antes.md'), join(repo, 'despues.md'));
+    for (const name of gone.slice(0, -1)) rmSync(join(repo, name));
+
+    assert.deepEqual(sorted((await listProjectFiles(host, repo)).files), sorted([...kept, 'despues.md']));
+  }));
+
+test('the deleted files use none of the limit, nor say the listing was cut', () =>
+  withProject(async ({ home, host, git, write }) => {
+    const repo = join(home, 'repo');
+    const gone = ['a1', 'a2', 'a3', 'a4', 'a5'];
+    write(...[...gone, 'b', 'c'].map((n) => `repo/${n}`));
+    git(repo, 'init', '-q');
+    git(repo, 'add', '.');
+    git(repo, 'commit', '-qm', 'one');
+    for (const name of gone) rmSync(join(repo, name));
+
+    const list = await listProjectFiles(host, repo, { files: 2 });
+    assert.deepEqual(sorted(list.files), ['b', 'c']);
+    assert.equal(list.truncated, false);
+  }));
+
+test('a file in conflict that is no longer on disk is not listed', () =>
+  withProject(async ({ home, host, git, write }) => {
+    const repo = join(home, 'repo');
+    write('repo/a.txt', 'repo/b.txt');
+    git(repo, 'init', '-q');
+    git(repo, 'add', '.');
+    git(repo, 'commit', '-qm', 'one');
+    git(repo, 'checkout', '-qb', 'other');
+    writeFileSync(join(repo, 'a.txt'), 'theirs\n');
+    git(repo, 'commit', '-qam', 'theirs');
+    git(repo, 'checkout', '-q', 'master');
+    writeFileSync(join(repo, 'a.txt'), 'ours\n');
+    git(repo, 'commit', '-qam', 'ours');
+    assert.throws(() => git(repo, 'merge', 'other'));
+    rmSync(join(repo, 'a.txt'));
+
+    assert.deepEqual((await listProjectFiles(host, repo)).files, ['b.txt']);
+  }));
+
+for (const option of ['--cached', '--deleted']) {
+  test(`when only the git command with ${option} fails, the listing is refused with what git said`, () =>
+    withProject(async ({ home, git, write }) => {
+      const repo = join(home, 'repo');
+      write('repo/a.txt');
+      git(repo, 'init', '-q');
+      // A git that refuses that one command and is the machine's for every other.
+      const real = execFileSync('/bin/sh', ['-c', 'command -v git']).toString().trim();
+      mkdirSync(join(home, 'bin'));
+      writeFileSync(join(home, 'bin/git'), `#!/bin/sh\ncase " $* " in *" ${option} "*) echo "fatal: sin ${option}" >&2; exit 128 ;; esac\nexec ${real} "$@"\n`, { mode: 0o755 });
+      const env = { PATH: `${join(home, 'bin')}:${process.env.PATH}`, HOME: home, GIT_CONFIG_NOSYSTEM: '1' };
+      const host = { name: 'Prueba', exec: { spawnShell: (script: string) => spawn('/bin/sh', ['-c', script], { env, stdio: ['pipe', 'pipe', 'pipe'] }) } } as unknown as HostMonitor;
+
+      await assert.rejects(listProjectFiles(host, repo), (e: FileError) => e.status === 502 && e.message.startsWith('No se pudieron listar los ficheros en Prueba: ') && e.message.includes(`fatal: sin ${option}`));
+    }));
+}
+
+test('a folder that is gone, or that its user cannot open, is refused as the explorer refuses it', () =>
+  withProject(async ({ home, host }) => {
+    const gone = join(home, 'ya-no-esta');
+    await assert.rejects(listProjectFiles(host, gone), (e: FileError) => e.status === 404 && e.message === `No existe la carpeta ${gone} en Prueba`);
+    // Root opens everything: there is no denied folder to try.
+    if (process.getuid?.() === 0) return;
+    const closed = join(home, 'cerrada');
+    mkdirSync(closed, { mode: 0o000 });
+    try {
+      await assert.rejects(listProjectFiles(host, closed), (e: FileError) => e.status === 403 && e.message === `No tienes permiso para abrir la carpeta ${closed} en Prueba`);
+    } finally {
+      chmodSync(closed, 0o700);
+    }
+  }));
+
+test('a repository git cannot list says why, instead of listing nothing', () =>
+  withProject(async ({ home, host, git, write }) => {
+    write('repo/a.txt');
+    git(join(home, 'repo'), 'init', '-q');
+    writeFileSync(join(home, 'repo/.git/index'), 'not an index\n'.repeat(10));
+
+    await assert.rejects(listProjectFiles(host, join(home, 'repo')), (e: FileError) => e.status === 502 && /No se pudieron listar los ficheros en Prueba: .*index/.test(e.message));
+  }));
+
+test('a listing cut by its size drops the last, partial name and says so', () =>
+  withProject(async ({ home, host, write }) => {
+    // A little past the limit, and so far past it that the script is stopped halfway.
+    for (const [folder, count] of [['pocos', 10], ['muchos', 400]] as const) {
+      const names = Array.from({ length: count }, (_, i) => `${'n'.repeat(200)}-${String(i).padStart(3, '0')}`);
+      write(...names.map((n) => `${folder}/${n}`));
+
+      const list = await listProjectFiles(host, join(home, folder), { bytes: 700 });
+      assert.equal(list.truncated, true, folder);
+      assert.ok(list.files.length > 0 && list.files.length < 4, `${list.files.length} files`);
+      for (const f of list.files) assert.ok(names.includes(f), `a whole name, not «${f}»`);
+    }
+  }));
+
+test('a machine that does not answer in time, or a connection that fails, says why', async () => {
+  const answering = (command: string, args: string[]) => ({ name: 'Prueba', exec: { spawnShell: () => spawn(command, args) } }) as unknown as HostMonitor;
+  const slow = answering('sleep', ['5']);
+  await assert.rejects(listProjectFiles(slow, '/x', { ms: 100 }), (e: FileError) => e.status === 502 && e.message === 'No se pudieron listar los ficheros en Prueba: la máquina no ha contestado a tiempo');
+  const refused = answering('/bin/sh', ['-c', 'echo "ssh: connect to host box port 22: Connection refused" >&2; exit 255']);
+  await assert.rejects(listProjectFiles(refused, '/x'), (e: FileError) => e.status === 502 && /No se pudieron listar los ficheros en Prueba: ssh: connect .* refused/.test(e.message));
+  // Cut off halfway through: what came is not the whole list.
+  const dropped = answering('/bin/sh', ['-c', 'printf "OK\\n/x\\nuno\\n"; echo "Connection closed" >&2; exit 255']);
+  await assert.rejects(listProjectFiles(dropped, '/x'), /No se pudieron listar los ficheros en Prueba: Connection closed/);
+});
+
+test('a repository inside the repository, as a worktree of its own, is not listed as a file', () =>
+  withProject(async ({ home, host, git, write }) => {
+    const repo = join(home, 'repo');
+    write('repo/a.txt', 'repo/.claude/worktrees/w/b.txt');
+    git(repo, 'init', '-q');
+    git(join(repo, '.claude/worktrees/w'), 'init', '-q');
+
+    assert.deepEqual((await listProjectFiles(host, repo)).files, ['a.txt']);
   }));

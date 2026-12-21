@@ -1,9 +1,10 @@
 // The agents' messages, from the kit's twb-agent.sh to the receiving agent: takes a message
 // from a machine (named by its agent token, never by the request), checks both ends are panes of an
 // agent that takes messages (Claude Code or Antigravity), lets it through by a rule between their spaces or asks the owner (the panel and a push),
-// and delivers it once the receiver is free: waiting or finished, not in copy mode and with its
-// input box empty, read right before the paste. A message that ends without delivery sends its
-// sender a notice from twb the same way. The rules of the states live in shared/agent-messages.ts.
+// and delivers it at once, even to a working agent and over whatever its input box holds, which is
+// lost; only a pane that asks its owner something, in copy mode or with no input box holds it. A
+// message that ends without delivery sends its sender a notice from twb, which never empties a box.
+// The rules of the states live in shared/agent-messages.ts.
 
 import {
   agentAddress,
@@ -19,7 +20,7 @@ import {
   AGENT_WAITING_MAX,
   AGENT_WAIT_MS,
 } from '../../shared/agent-messages.js';
-import { agentOf } from '../../shared/agents.js';
+import { agentOf, inputBoxFree, type AgentProvider } from '../../shared/agents.js';
 import type {
   ActivityEvent,
   AgentDecision,
@@ -30,19 +31,19 @@ import type {
   AgentSendRequest,
   AgentSendResult,
   AgentStatusResult,
-  PaneState,
   PushPayload,
 } from '../../shared/types.js';
 import type { AgentMessageStore, AgentRuleStore } from './agent-store.js';
 import type { HostMonitor } from './host.js';
-import { pasteIntoPane } from './paste.js';
+import { pasteIntoBox } from './paste.js';
 
 /** How often the messenger looks at what waits: expiries, deliveries and notices. */
 const CHECK_MS = 2000;
-/** After a paste into a pane, the next one waits this long: the kit marks the turn a moment later. */
-const COOLDOWN_MS = 5000;
-/** The pane states of an agent that takes a new prompt: waiting or finished. */
-const FREE: ReadonlySet<PaneState> = new Set(['idle', 'done']);
+/**
+ * After a paste into a pane, the next one waits this long, one check: an agent that has not taken
+ * the Enter yet still shows the message, and the next delivery would empty it.
+ */
+const COOLDOWN_MS = 2000;
 
 /** A refusal of a kit's request, with the HTTP status the route answers. */
 export class AgentError extends Error {
@@ -68,8 +69,11 @@ export interface MessengerDeps {
   cooldownMs?: number;
 }
 
-/** Where a delivery stands with its target: reachable and free, not yet, or never. */
-type Reach = { host: HostMonitor } | 'wait' | 'gone';
+/**
+ * Where a delivery stands with its target: a pane to type into, not yet, or never. `waits` says its
+ * agent waits or has finished, not working.
+ */
+type Reach = { host: HostMonitor; agent: AgentProvider; waits: boolean } | 'wait' | 'gone';
 
 const names = (r: AgentRef) => ({ hostName: r.hostName, space: r.space, windowName: r.windowName });
 
@@ -226,7 +230,7 @@ export class AgentMessenger {
   }
 
   private take(from: AgentRef, to: AgentRef, text: string, replyTo?: number): AgentSendResult {
-    if (tooManyWaiting(this.deps.messages.list)) throw new AgentError(`Ya hay ${AGENT_WAITING_MAX} mensajes sin entregar, esperando a que el dueño decida o a que su destino quede libre`, 409);
+    if (tooManyWaiting(this.deps.messages.list)) throw new AgentError(`Ya hay ${AGENT_WAITING_MAX} mensajes sin entregar, esperando a que el dueño decida o a que su destino pueda recibirlos`, 409);
     const now = this.now();
     const fromSpace = { host: from.host, space: from.space };
     const toSpace = { host: to.host, space: to.space };
@@ -272,7 +276,7 @@ export class AgentMessenger {
       this.deps.messages.update(expired);
       this.ended(expired);
     }
-    // One paste per pane per pass, the oldest first: the next one finds Claude Code at work.
+    // One paste per pane per pass, the oldest first: the next one waits for the agent to take the Enter.
     const touched = new Set<string>();
     const byId = (a: AgentMessage, b: AgentMessage) => a.id - b.id;
     for (const m of this.deps.messages.list.filter((x) => x.status === 'accepted').sort(byId)) {
@@ -293,7 +297,7 @@ export class AgentMessenger {
     return now - (this.lastPaste.get(key) ?? -Infinity) < this.cooldownMs;
   }
 
-  /** Whether a pane can take a paste now: read again, the same tmux server, its agent free, its box empty. */
+  /** Whether a pane may be typed into now: read again, the same tmux server, its agent asking nothing. */
   private async reach(ref: AgentRef): Promise<Reach> {
     const host = this.deps.hosts.get(ref.host);
     if (!host) return 'gone';
@@ -305,24 +309,33 @@ export class AgentMessenger {
     const ctx = host.findPane(ref.pane);
     const agent = ctx ? agentOf(ctx.pane) : null;
     if (!ctx || !agent?.messages) return 'gone';
-    if (!ctx.pane.state || !FREE.has(ctx.pane.state) || ctx.pane.inMode) return 'wait';
-    const screen = await host.exec.run(['capture-pane', '-p', '-e', '-J', '-t', ref.pane]).catch(() => null);
-    return screen !== null && agent.boxIsEmpty(screen) ? { host } : 'wait';
+    if (!inputBoxFree(ctx.pane)) return 'wait';
+    return { host, agent, waits: ctx.pane.state !== 'busy' };
   }
 
   private async deliver(m: AgentMessage): Promise<void> {
     const reach = await this.reach(m.to);
     if (reach === 'wait') return;
     if (reach === 'gone') return this.fail(m, 'El destino se cerró o ya no ejecuta ningún agente');
-    const { host } = reach;
+    const { host, agent, waits } = reach;
     const command = this.deps.tokens.has(host.id) ? await kitCommand(host) : null;
-    // Saved before the paste: a hub that stops in the middle never pastes it twice.
     const delivering: AgentMessage = { ...m, status: 'delivering' };
-    this.deps.messages.update(delivering);
+    let current = m;
+    let sent: boolean;
     try {
-      await pasteIntoPane(host.exec, m.to.pane, pasteSafe(deliveredText(delivering, command)), { submit: true });
+      sent = await pasteIntoBox(host.exec, m.to.pane, agent, pasteSafe(deliveredText(m, command)), {
+        empty: true,
+        waits,
+        // Saved right before the paste: a hub that stops in the middle never pastes it twice.
+        pasting: () => this.deps.messages.update((current = delivering)),
+      });
     } catch (err) {
-      return this.fail(delivering, `No se pudo escribir en el destino: ${(err as Error).message}`);
+      return this.fail(current, `No se pudo escribir en el destino: ${(err as Error).message}`);
+    }
+    if (!sent) {
+      // No Enter went: the message still waits.
+      if (current !== m) this.deps.messages.update(m);
+      return;
     }
     this.lastPaste.set(`${m.to.host}:${m.to.pane}`, this.now());
     const done: AgentMessage = { ...delivering, status: 'delivered', endedAt: this.now() };
@@ -340,14 +353,30 @@ export class AgentMessenger {
 
   /** The notice to the sender of a message that ended without delivery; dropped once the sender is gone or after a day. */
   private async notify(m: AgentMessage): Promise<void> {
+    const drop = () => this.deps.messages.update({ ...m, notice: 'dropped' });
+    const late = this.now() - (m.endedAt ?? m.at) >= AGENT_WAIT_MS;
     const reach = await this.reach(m.from);
-    if (reach === 'wait' && this.now() - (m.endedAt ?? m.at) < AGENT_WAIT_MS) return;
-    if (reach === 'wait' || reach === 'gone') return this.deps.messages.update({ ...m, notice: 'dropped' });
-    this.deps.messages.update({ ...m, notice: 'delivering' });
+    if (reach === 'gone' || (reach === 'wait' && late)) return drop();
+    if (reach === 'wait') return;
+    const { host, agent, waits } = reach;
+    let pasting = false;
+    let sent: boolean;
     try {
-      await pasteIntoPane(reach.host.exec, m.from.pane, pasteSafe(noticeText(m)), { submit: true });
+      sent = await pasteIntoBox(host.exec, m.from.pane, agent, pasteSafe(noticeText(m)), {
+        empty: false,
+        waits,
+        pasting: () => {
+          pasting = true;
+          this.deps.messages.update({ ...m, notice: 'delivering' });
+        },
+      });
     } catch {
-      return this.deps.messages.update({ ...m, notice: 'dropped' });
+      return drop();
+    }
+    if (!sent) {
+      if (late) return drop();
+      if (pasting) this.deps.messages.update(m);
+      return;
     }
     this.lastPaste.set(`${m.from.host}:${m.from.pane}`, this.now());
     this.deps.messages.update({ ...m, notice: 'delivered' });

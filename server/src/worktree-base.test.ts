@@ -8,7 +8,7 @@ import { test } from 'node:test';
 import type { BranchList } from '../../shared/types.js';
 import { branchNameProblem, pickBase, worktreeNameProblem } from '../../shared/worktree.js';
 import { shQuote } from './exec.js';
-import { branchesScript, hookLine, parseBranches, parsePrepare, prelude, prepareScript, worktreeHook, type Prepared } from './worktree-base.js';
+import { branchesScript, commandHooks, hookLine, hookScript, parseBranches, parsePrepare, prelude, prepareScript, worktreeHook, type Prepared } from './worktree-base.js';
 
 // ---------------------------------------------------------------- fixtures
 
@@ -623,6 +623,54 @@ test('the hook of a settings file is the first command of WorktreeCreate; a file
   assert.deepEqual(worktreeHook(`${row('/a', '{')}\n${row('/b', HOOK_COMMAND('b'))}`), { command: 'b', file: '/b' });
   assert.throws(() => worktreeHook(row('/a/settings.json', '{ "hooks": { "WorktreeCreate": [] } }')), /El hook WorktreeCreate de \/a\/settings\.json no tiene ningún comando/);
   assert.throws(() => worktreeHook('H\n'), /No se ha encontrado el hook WorktreeCreate/);
+});
+
+// ---------------------------------------------------------------- the same search for WorktreeRemove
+
+const REMOVE = (...hooks: object[]) => JSON.stringify({ hooks: { WorktreeRemove: [{ hooks }] } });
+
+/** An enabled plugin `<name>@market` with one hook file, as Claude Code caches it; returns its root. */
+function cachedPlugin(home: string, name: string, hooks: string): string {
+  const root = join(home, '.claude/plugins/cache/market', name, '1.0.0');
+  write(join(root, 'hooks/hooks.json'), hooks);
+  return root;
+}
+
+test("the search for WorktreeRemove finds it in the user's settings, the project's and an enabled plugin's, and takes no WorktreeCreate", () =>
+  withHome(async (home) => {
+    const { repo } = fixture(home);
+    write(join(home, '.claude/settings.json'), REMOVE({ type: 'command', command: 'user' }));
+    write(join(repo, '.claude/settings.json'), JSON.stringify({ ...JSON.parse(REMOVE({ type: 'command', command: 'project', timeout: 30 })), enabledPlugins: { 'clean@market': true, 'maker@market': true } }));
+    write(join(repo, '.claude/settings.local.json'), HOOK_COMMAND('only creates'));
+    const clean = cachedPlugin(home, 'clean', REMOVE({ type: 'command', command: 'plugin' }));
+    cachedPlugin(home, 'maker', HOOK_COMMAND('only creates too'));
+    // The search as the scripts run it: in the repository, with the main checkout known.
+    const out = await sh(`${prelude(repo, 'exit 9', NO_TMUX)}main=$top; ${hookScript('WorktreeRemove', true)}`, home);
+    assert.deepEqual(commandHooks(out, 'WorktreeRemove'), [
+      { command: 'user', timeout: 600, file: join(home, '.claude/settings.json') },
+      { command: 'project', timeout: 30, file: join(repo, '.claude/settings.json') },
+      { command: 'plugin', timeout: 600, root: clean, file: join(clean, 'hooks/hooks.json') },
+    ]);
+    assert.equal(out.split('\n').filter((l) => /^[KP]\t/.test(l)).length, 3);
+  }));
+
+test('every command hook of the event is given with its time limit, its plugin and its file, each once', () => {
+  const k = (file: string, text: string) => `K\t${file}\t${b64(text)}`;
+  const p = (root: string, file: string, text: string) => `P\t${root}\t${file}\t${b64(text)}`;
+  const two = JSON.stringify({
+    hooks: {
+      WorktreeCreate: [{ hooks: [{ type: 'command', command: 'creates' }] }],
+      WorktreeRemove: [{ hooks: [{ type: 'http', url: 'x' }, { type: 'command', command: 'first', timeout: 5 }, { type: 'command', command: '   ' }] }, { hooks: [{ type: 'command', command: 'second', timeout: 'soon' }] }],
+    },
+  });
+  const plugin = REMOVE({ type: 'command', command: 'first' });
+  // A plugin two settings files enable is printed twice, and so is a command two files declare.
+  const out = [k('/a', two), p('/root', '/root/hooks.json', plugin), p('/root', '/root/hooks.json', plugin), k('/b', REMOVE({ type: 'command', command: 'second' })), k('/broken', '{'), 'H'].join('\n');
+  assert.deepEqual(commandHooks(out, 'WorktreeRemove'), [
+    { command: 'first', timeout: 5, file: '/a' },
+    { command: 'second', timeout: 600, file: '/a' },
+    { command: 'first', timeout: 600, root: '/root', file: '/root/hooks.json' },
+  ]);
 });
 
 test("the hook's line runs it in the repository with its worktree and folder on its input, enters what it prints and starts the agent; a failing hook starts nothing", () =>

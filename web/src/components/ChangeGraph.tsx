@@ -455,7 +455,9 @@ function GraphCanvas(props: { graph: ChangeGraph; label: string; zoom: number; o
   // The tapped node stays in view once the details panel opens beside the graph or over the tab's lower part.
   useLayoutEffect(() => {
     const el = scroller.current;
-    const node = picked ? el?.querySelector<HTMLElement>(`[data-node="${CSS.escape(picked)}"]`) : null;
+    // The room revealNode added at the graph's end goes with the details.
+    if (!picked) return void el?.style.removeProperty('--cg-under');
+    const node = el?.querySelector<HTMLElement>(`[data-node="${CSS.escape(picked)}"]`);
     if (el && node) revealNode(el, node);
   }, [picked]);
 
@@ -466,6 +468,23 @@ function GraphCanvas(props: { graph: ChangeGraph; label: string; zoom: number; o
 
   return (
     <div class="cg-canvas">
+      <div class="cg-zoom" role="toolbar" aria-label="Zoom del grafo">
+        <button type="button" class="icon-btn" aria-label="Alejar" onClick={() => zoomAt(zoom - 0.1)} disabled={zoom <= MIN_ZOOM}>
+          −
+        </button>
+        <span class="cg-zoom-pct" aria-live="polite">
+          {Math.round(zoom * 100)} %
+        </span>
+        <button type="button" class="icon-btn" aria-label="Acercar" onClick={() => zoomAt(zoom + 0.1)} disabled={zoom >= MAX_ZOOM}>
+          +
+        </button>
+        <button type="button" class="cg-fit" onClick={() => zoomAt(1)} disabled={zoom === 1}>
+          100 %
+        </button>
+        <button type="button" class="cg-fit" onClick={fit}>
+          Ajustar
+        </button>
+      </div>
       <div ref={scroller} class="cg-scroll" role="group" aria-label={props.label} style={{ height: `${Math.ceil(boxHeight) + 18}px` }}>
         <div class="cg-stage" style={{ width: `${Math.ceil(width * zoom)}px`, height: `${Math.ceil(height * zoom)}px` }}>
           <div ref={layer} class="cg-layer" style={{ width: `${width}px`, height: `${height}px`, transform: `scale(${zoom})`, '--cg-inv': `${1 / zoom}` }}>
@@ -518,23 +537,6 @@ function GraphCanvas(props: { graph: ChangeGraph; label: string; zoom: number; o
             })}
           </div>
         </div>
-      </div>
-      <div class="cg-zoom" role="toolbar" aria-label="Zoom del grafo">
-        <button type="button" class="icon-btn" aria-label="Alejar" onClick={() => zoomAt(zoom - 0.1)} disabled={zoom <= MIN_ZOOM}>
-          −
-        </button>
-        <span class="cg-zoom-pct" aria-live="polite">
-          {Math.round(zoom * 100)} %
-        </span>
-        <button type="button" class="icon-btn" aria-label="Acercar" onClick={() => zoomAt(zoom + 0.1)} disabled={zoom >= MAX_ZOOM}>
-          +
-        </button>
-        <button type="button" class="cg-fit" onClick={() => zoomAt(1)} disabled={zoom === 1}>
-          100 %
-        </button>
-        <button type="button" class="cg-fit" onClick={fit}>
-          Ajustar
-        </button>
       </div>
     </div>
   );
@@ -636,6 +638,8 @@ const REVEAL_PAD = 12;
 /**
  * Scrolls `node` into the part of its graph that shows: the scroll container's box, less the details panel when it
  * lies over the tab (a phone), within the list of rows. The graph scrolls first and the list for what it cannot.
+ * Under the panel, the list goes no further than the zoom buttons reaching its top: the graph scrolls the rest,
+ * into room added at its end.
  */
 function revealNode(el: HTMLElement, node: HTMLElement) {
   const box = el.getBoundingClientRect();
@@ -654,7 +658,15 @@ function revealNode(el: HTMLElement, node: HTMLElement) {
   const before = el.scrollTop;
   el.scrollTop += shift;
   const rest = shift - (el.scrollTop - before);
-  if (list && Math.abs(rest) >= 1) list.scrollTop += rest;
+  if (!list || !room || Math.abs(rest) < 1) return;
+  const above = el.closest('.cg-canvas')!.getBoundingClientRect().top - room.top;
+  const under = cover === Infinity ? 0 : Math.max(0, rest - Math.max(0, above));
+  if (under) {
+    // A graph shorter than its box scrolls only once the room also fills the box.
+    el.style.setProperty('--cg-under', `${el.scrollTop + under + el.clientHeight - (el.firstElementChild as HTMLElement).offsetHeight}px`);
+    el.scrollTop += under;
+  }
+  list.scrollTop += rest - under;
 }
 
 /** The details of the node picked, beside the graphs or over their lower half. */

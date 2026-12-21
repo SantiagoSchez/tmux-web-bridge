@@ -52,20 +52,6 @@ export function dictationSubmits(send: boolean, pane: Pick<PaneInfo, 'state' | '
   return agentOf(pane) !== null && SUBMIT_STATES.has(pane.state);
 }
 
-/** The pane states (from the kit) of an agent with its input box free: working, waiting, or finished. */
-const CLEAN_STATES: ReadonlySet<PaneState> = new Set(['busy', 'idle', 'done']);
-
-/**
- * Whether the hub may replace what a dictation typed with its cleaned text: only on a pane, polled
- * right before, that runs an agent with its input box free (working, waiting or finished) and is
- * not in tmux's copy mode. The keys that empty the box (clearKeys) would answer a permission or a
- * question, join a shell's or an editor's lines, or move copy mode's cursor.
- */
-export function takesCleanText(pane: Pick<PaneInfo, 'state' | 'agent' | 'inMode'> | null): boolean {
-  if (!pane?.state || pane.inMode) return false;
-  return agentOf(pane) !== null && CLEAN_STATES.has(pane.state);
-}
-
 /** The dictation shortcut until the owner changes it (Ajustes › Atajos), in the form of `serializeShortcut` (shared/shortcuts.ts). */
 export const DEFAULT_DICTATION_SHORTCUT = 'ctrl+shift+Space';
 

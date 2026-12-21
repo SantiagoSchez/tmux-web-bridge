@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { agy, boxHoldsAttachment, boxIsEmpty, findInputBox } from '../../shared/agent-agy.js';
+import { agy, boxHoldsAttachment, findInputBox, readBox } from '../../shared/agent-agy.js';
 import { claude } from '../../shared/agent-claude.js';
 import { capture, plainScreen } from './fixtures/screen.js';
 
@@ -41,28 +41,43 @@ test("a row of the narrow pane's past prompt between two rules of its own width 
 });
 
 test('a box holding only the grey mode hint is empty', () => {
-  assert.equal(boxIsEmpty(capture('empty', 'agy')), true);
+  assert.equal(readBox(capture('empty', 'agy')), 'empty');
+  assert.equal(readBox(capture('done', 'agy')), 'empty');
 });
 
-test('a box with typed text is not empty', () => {
-  assert.equal(boxIsEmpty(capture('typed', 'agy')), false);
-  assert.equal(boxIsEmpty(capture('two-attached', 'agy')), false);
+test('a working agy with a queued message has an empty box', () => {
+  assert.equal(readBox(capture('queued', 'agy')), 'empty');
 });
 
-test('text typed over the hint, in the default colour, makes the box not empty', () => {
+test('a box with typed text holds text, with a pending attachment above it too', () => {
+  assert.equal(readBox(capture('typed', 'agy')), 'text');
+  assert.equal(readBox(capture('two-attached', 'agy')), 'text');
+});
+
+test('text typed over the hint, in the default colour, is text of the box', () => {
   const rule = `\x1b[90m${'─'.repeat(60)}\x1b[39m`;
-  assert.equal(boxIsEmpty([rule, '\x1b[94m>\x1b[39m \x1b[90mAuto mode\x1b[39mhello', rule].join('\n')), false);
-  assert.equal(boxIsEmpty([rule, '\x1b[94m>\x1b[39m \x1b[90mAuto mode\x1b[39m', rule].join('\n')), true);
+  assert.equal(readBox([rule, '\x1b[94m>\x1b[39m \x1b[90mAuto mode\x1b[39mhello', rule].join('\n')), 'text');
+  assert.equal(readBox([rule, '\x1b[94m>\x1b[39m \x1b[90mAuto mode\x1b[39m', rule].join('\n')), 'empty');
 });
 
-test('a box with nothing typed but a pending attachment is not empty: a message would be sent with it', () => {
-  assert.equal(boxIsEmpty(capture('attached', 'agy')), false);
+test('a box with nothing typed but a pending attachment holds an attachment: a message would be sent with it', () => {
+  assert.equal(readBox(capture('attached', 'agy')), 'attachment');
 });
 
-test('no box on the screen (a shell, a permission, a question) is never empty', () => {
-  assert.equal(boxIsEmpty('$ ls\na  b\n$ '), false);
-  assert.equal(boxIsEmpty(capture('permission', 'agy')), false);
-  assert.equal(boxIsEmpty(capture('question', 'agy')), false);
+test('a box in shell mode (!) is in shell mode, a command or a pending attachment or neither', () => {
+  assert.equal(readBox(capture('shell-mode', 'agy')), 'shell');
+  const rule = '─'.repeat(60);
+  assert.equal(readBox([rule, '\x1b[94m!\x1b[39m ', rule].join('\n')), 'shell');
+});
+
+test('the shell mode is no box for the taps of the terminal, as before', () => {
+  assert.equal(findInputBox(plainScreen('shell-mode', 'agy')), null);
+});
+
+test('no box on the screen (a shell, a permission, a question) is read as none', () => {
+  assert.equal(readBox('$ ls\na  b\n$ '), null);
+  assert.equal(readBox(capture('permission', 'agy')), null);
+  assert.equal(readBox(capture('question', 'agy')), null);
 });
 
 test('a line "media attached" right above the top rule is an attachment the box holds, read with or without colours', () => {
@@ -134,6 +149,7 @@ test('agy takes files and the agents messages, and empties its box with the keys
   assert.equal(agy.attach, true);
   assert.equal(agy.messages, true);
   assert.deepEqual(agy.clearKeys('hola', 80), claude.clearKeys('hola', 80));
+  assert.deepEqual(agy.emptyBoxKeys, claude.emptyBoxKeys);
 });
 
 test('a typed command starts agy when its program is agy, by name or by path', () => {

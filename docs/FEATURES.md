@@ -13,6 +13,7 @@ Las funcionalidades del producto tal y como las ven sus usuarios y el equipo de 
 
 - [Terminal](#terminal): enlaces en lo que escriben los agentes y Claude Code, también a ficheros, carpetas y las imágenes enviadas en Antigravity.
 - [Worktrees](#worktrees): la rama de la que parte cada worktree nuevo y con qué rama se comparan sus cambios.
+- [Borrado de worktrees](#borrado-de-worktrees): la opción de borrar el worktree de una ventana al cerrarla, qué avisa el diálogo que se perdería, cómo lo borra el servidor central y cómo te enteras del resultado.
 - [Pestañas de la ventana](#pestañas-de-la-ventana): los ficheros, los diffs, «Ficheros cambiados» y el explorador abiertos como pestañas de cada ventana, junto a su terminal.
 - [Visor de ficheros](#visor-de-ficheros): lo que enseña la pestaña de un fichero (el texto resaltado, un HTML como página, vídeos y sonidos) y «Ficheros cambiados» como lista o como árbol.
 - [Explorador de archivos](#explorador-de-archivos): recorrer las carpetas y los ficheros de una máquina con su vista previa, desde un enlace o los selectores de carpeta.
@@ -21,7 +22,9 @@ Las funcionalidades del producto tal y como las ven sus usuarios y el equipo de 
 - [Scratchpads](#scratchpads): las notas para decirle después a Claude y cómo se pegan en un panel.
 - [Archivos del proyecto](#archivos-del-proyecto): las pestañas «Notas» y «Archivos» de la columna derecha y el árbol de las carpetas y los ficheros del proyecto de la ventana abierta.
 - [Atajos](#atajos): los atajos de teclado del panel y la sección de Ajustes que los cambia.
+- [Búsqueda](#búsqueda): las pestañas «Ventanas», «Acciones», «Ficheros» y «Ramas» de la búsqueda del panel, cómo se abre con el teclado y sin él, y qué hace elegir cada resultado.
 - [Notificaciones](#notificaciones): cuándo te avisa el panel de una pregunta o de un turno terminado, de Claude Code o de Antigravity, y cuándo se calla porque ya lo estás viendo o porque lo has silenciado.
+- [Actividad](#actividad): cómo junta «Actividad» en una sola fila los eventos iguales y seguidos, qué enseña esa fila y cómo se despliega.
 - [Foco del terminal](#foco-del-terminal): cuándo el terminal recibe el teclado sin que tengas que hacer clic en él.
 - [Toques en el terminal](#toques-en-el-terminal): qué hace un toque en el terminal desde el móvil: clic en el panel, enlaces, mover el cursor y toques seguidos.
 - [Cuentas de Claude](#cuentas-de-claude): dónde escribe el cambio de cuenta en cada máquina, cómo se guarda cada login en su cuenta, y cómo se ven y se añaden las sesiones libres y las cuentas nuevas.
@@ -40,7 +43,7 @@ Las funcionalidades del producto tal y como las ven sus usuarios y el equipo de 
 - [Ruta de estado](#ruta-de-estado): la dirección de solo lectura que dice a un programa de fuera del panel (una botonera, un widget, un atajo) qué agente te espera en cada máquina, la carga de cada máquina y los límites de cada cuenta, y el token de acceso que la abre.
 - [Mensajes programados](#mensajes-programados): prompts que el servidor central lanza una sola vez, a la hora elegida, para gastar el límite que sobra.
 - [Cambio automático de cuenta](#cambio-automático-de-cuenta): cuándo y a qué cuenta pasa el servidor central una máquina que se acerca al límite de 5 horas o al semanal, y cómo lo avisa.
-- [Vistas de la barra](#vistas-de-la-barra): el botón «Tareas» y el menú «Más vistas» de la barra de la lista, con la vista de ventanas y «Actividad», y el ancho común de sus botones.
+- [Vistas de la barra](#vistas-de-la-barra): la lupa de la búsqueda, el botón «Tareas» y el menú «Más vistas» de la barra de la lista, con la vista de ventanas y «Actividad», y el ancho común de sus botones.
 - [Cambios de OpenSpec](#cambios-de-openspec): cómo va cada cambio activo del repositorio de una ventana (tareas hechas, PR, ronda de revisión y bloqueantes), cómo abrir su grafo y su propuesta, y el interruptor de Ajustes que lo apaga.
 - [Grafo de un cambio](#grafo-de-un-cambio): los cambios de OpenSpec del worktree de una ventana, activos y archivados, en su pestaña «Cambios», cada uno con su plan, sus grupos de tareas, sus rondas de revisión, las marcas del presupuesto y sus hallazgos, los detalles de cada uno, el zoom, la rueda, el pellizco y el arrastre.
 - [Botón de dictado](#botón-de-dictado): qué muestra el botón 🎤 mientras grabas un dictado y mientras se transcribe.
@@ -177,12 +180,71 @@ El botón **+12 −3** de la cabecera de la ventana cuenta las líneas y los fic
 ### Comparar con otra rama
 <!-- capability: worktree-base; requirement: the-changes-modal-compares-with-the-branch-the-user-picks -->
 
-En «Toda la rama», un desplegable debajo de las pestañas lista la rama de la que salió, seleccionada al abrir, y las demás ramas de `origin` que conoce la máquina. Al elegir otra, la lista enseña los ficheros cambiados desde que la rama se separó de esa rama de `origin`, y el diff de cada fichero compara con el mismo punto. Si la rama elegida ya no está en `origin` (por ejemplo, porque se borró al actualizar las ramas), o no tiene ningún commit en común con la de la ventana (como una rama huérfana `gh-pages`), el modal lo dice y deja elegir otra.
+En «Toda la rama», un desplegable debajo de las pestañas lista la rama de la que salió, seleccionada al abrir, y las demás ramas de `origin` que conoce la máquina. Al elegir otra, la lista enseña los ficheros cambiados desde que la rama se separó de esa rama de `origin`, y el diff de cada fichero compara con el mismo punto. También se llega desde la pestaña «Ramas» de la [búsqueda](#búsqueda): al elegir allí `master`, «Ficheros cambiados» se abre en «Toda la rama» con `master` ya seleccionada y el subtítulo «desde origin/master». Si la rama elegida ya no está en `origin` (por ejemplo, porque se borró al actualizar las ramas), o no tiene ningún commit en común con la de la ventana (como una rama huérfana `gh-pages`), el modal lo dice y deja elegir otra.
 
 ### La rama elegida dura lo que el modal
 <!-- capability: worktree-base; requirement: the-picked-branch-lasts-while-the-modal-is-open -->
 
-La rama elegida se mantiene mientras la pestaña de «Ficheros cambiados» siga abierta, también al pasar al diff de un fichero y volver. Al cerrar la pestaña y abrir «Ficheros cambiados» otra vez, vuelve a comparar con la rama de la que salió.
+La rama elegida se mantiene mientras la pestaña de «Ficheros cambiados» siga abierta, también al pasar al diff de un fichero y volver, hasta que elijas otra en el desplegable o en la pestaña «Ramas» de la búsqueda. Si «Ficheros cambiados» ya estaba abierto, elegir una rama en la búsqueda lleva a esa misma pestaña, en «Toda la rama», sin abrir una segunda. Al cerrar la pestaña y abrir «Ficheros cambiados» otra vez desde la ventana, vuelve a comparar con la rama de la que salió.
+
+## Borrado de worktrees
+
+### Borrar el worktree al cerrar su ventana
+<!-- capability: worktree-removal; requirement: closing-a-window-offers-to-delete-its-worktree -->
+
+Al cerrar una ventana, o un espacio de una sola ventana, el diálogo ofrece una casilla «Borrar también el worktree» por cada worktree en el que trabaja algún panel de esa ventana, con el nombre del worktree y el de su rama. Sale sin marcar: si no la marcas, la ventana se cierra y el worktree se queda. No hay casilla para la carpeta principal de un repositorio, para una carpeta fuera de git ni al cerrar un espacio con varias ventanas. Mientras el panel lee los worktrees, o si no los puede leer, la ventana se cierra como siempre.
+
+### Qué se perdería
+<!-- capability: worktree-removal; requirement: the-dialog-says-what-would-be-lost -->
+
+Con cada casilla, el diálogo dice cuántos ficheros tienen cambios sin confirmar, cuántos están sin seguimiento y cuántos commits no están en ninguna rama de `origin` que conozca la máquina, sin actualizarlas desde el remoto. Un worktree limpio y con su rama entera en `origin` no lleva ningún aviso.
+
+| Qué hay en el worktree | Sin hook en la máquina | Con un hook que borra los worktrees |
+|---|---|---|
+| Ficheros con cambios o sin seguimiento | Se pierden | El hook decide qué pasa con ellos |
+| Commits que no están en `origin`, con rama | Se conservan en su rama | El hook decide qué pasa con ellos |
+| Commits que no están en ninguna rama | Se pierden | El hook decide qué pasa con ellos |
+
+### Por qué no se puede borrar
+<!-- capability: worktree-removal; requirement: a-worktree-that-cannot-be-deleted-says-why -->
+
+En lugar de la casilla, el diálogo da el motivo cuando:
+
+- otra ventana trabaja en el mismo worktree, y la nombra: «web › tests»;
+- el worktree está bloqueado, por ejemplo a mano con `git worktree lock`;
+- la máquina tiene un hook `WorktreeRemove` que el servidor central no puede leer o ejecutar.
+
+El bloqueo que deja Claude Code en los worktrees que crea no cuenta: esos sí ofrecen la casilla.
+
+### La ventana se cierra ya y el borrado va detrás
+<!-- capability: worktree-removal; requirement: the-window-closes-at-once-and-the-hub-deletes-afterwards -->
+
+Con la casilla marcada, la ventana se cierra al momento y el servidor central borra el worktree después, aunque cierres el panel. La ventana se cierra pase lo que pase con el worktree. Antes de borrar vuelve a comprobarlo: solo borra un worktree en el que trabajaba la ventana cerrada y que no usa ninguna otra. Los borrados de un mismo repositorio van uno detrás de otro, también si cierras dos ventanas seguidas; si, mientras uno espera su turno, abres otra ventana en ese worktree, el worktree se queda y el aviso del fallo dice qué ventana lo usa.
+
+### Solo se pierde lo que decía el diálogo
+<!-- capability: worktree-removal; requirement: only-what-the-dialog-showed-is-lost -->
+
+Si, desde que marcaste la casilla, el worktree tiene más ficheros con cambios, más ficheros sin seguimiento o más commits que no están en ninguna rama de los que decía el diálogo, no se borra. Pasa, por ejemplo, cuando el Claude de esa ventana escribe un fichero justo antes de que confirmes. La ventana se cierra igual, y el aviso del fallo dice cuántos hay de cada cosa. Vale también en una máquina con hook, que en ese caso no se ejecuta.
+
+### Sin hook, lo borra git
+<!-- capability: worktree-removal; requirement: without-a-hook-git-deletes-the-worktree -->
+
+En una máquina sin hook `WorktreeRemove`, el servidor central borra la carpeta del worktree con git, y solo pierde cambios si el diálogo te avisó de ellos. La rama local se borra únicamente cuando todos sus commits están en `origin`; si no, se conserva y «Actividad» lo dice. Si Claude Code dejó el worktree bloqueado, espera unos segundos a que termine esa sesión y lo desbloquea; si la sesión sigue viva, porque corre fuera de la ventana cerrada, el worktree se queda y el aviso del fallo dice que una sesión de Claude Code aún lo usa.
+
+### Con hook, lo borra el hook de la máquina
+<!-- capability: worktree-removal; requirement: with-a-hook-the-machine-s-hook-deletes-the-worktree -->
+
+Si el Claude Code de la máquina tiene hooks `WorktreeRemove` de tipo orden para ese repositorio, el servidor central los ejecuta como lo haría Claude Code, desde la carpeta principal del repositorio y cada uno con su límite de tiempo (10 minutos si no indica otro), y no borra nada con git ni toca la rama. Así, un hook que guarda los cambios antes de borrar sigue haciéndolo. El worktree cuenta como borrado cuando su carpeta ya no está, acabe como acabe el hook. Si la carpeta sigue ahí, el aviso del fallo dice con qué código terminó el hook y qué error escribió, o «tiempo agotado» si hubo que pararlo.
+
+### El resultado, en «Actividad»
+<!-- capability: worktree-removal; requirement: the-owner-learns-the-result -->
+
+Cada borrado deja una entrada en «Actividad», en «Todo» y en «Tareas», con el worktree, su rama y si se borró o por qué no, por ejemplo con el principio del mensaje de git. Si falla, llega además una notificación push, que respeta el silencio y el horario de descanso; si sale bien, no llega ninguna.
+
+### Un borrado a medias por un reinicio
+<!-- capability: worktree-removal; requirement: a-deletion-cut-by-a-restart-is-reported -->
+
+Si el servidor central se reinicia mientras borra un worktree, al volver lo cuenta como un fallo, en «Actividad» y con una notificación: «El hub se reinició mientras borraba el worktree». No lo intenta otra vez ni vuelve a ejecutar el hook.
 
 ## Pestañas de la ventana
 
@@ -656,7 +718,7 @@ El panel atiende estos atajos antes de que la tecla llegue al terminal, así que
 
 | Atajo | Mac | Windows y Linux |
 |---|---|---|
-| Buscar una ventana | ⌘K | Ctrl+Shift+K |
+| Buscar ventanas, acciones, ficheros y ramas | ⌘K | Ctrl+Shift+K |
 | Plegar la lista | ⌘B | Ctrl+Shift+B |
 | Plegar los scratchpads | ⌘. | Ctrl+Shift+. |
 | Nota rápida | ⌃⌥N | Ctrl+Alt+N |
@@ -703,6 +765,56 @@ La sección rechaza una combinación, dice por qué y deja la anterior cuando:
 - otro atajo del panel ya la usa en ese dispositivo, incluido el del dictado.
 
 «Restablecer» se rechaza igual cuando otro atajo ya usa la combinación por defecto: el aviso dice cuál y desaparece cuando ese atajo cambia.
+
+## Búsqueda
+
+### Las pestañas de la búsqueda
+<!-- capability: palette; requirement: the-search-has-tabs-and-opens-on-the-windows -->
+
+La búsqueda del panel, «Buscar», tiene cuatro pestañas: «Ventanas», «Acciones», «Ficheros» y «Ramas». Se abre siempre en «Ventanas», que encuentra las ventanas abiertas como hasta ahora, con las que te esperan primero, y sale al momento, sin pedir nada al servidor central. «Ficheros» y «Ramas» tratan de la ventana abierta, así que solo están cuando hay una.
+
+### Cambiar de pestaña
+<!-- capability: palette; requirement: the-tabs-change-with-the-keyboard-and-by-touch -->
+
+Tab pasa a la pestaña siguiente y Mayús+Tab a la anterior, dando la vuelta al llegar al final, sin salir del campo de texto. Lo que ya has escrito se conserva y filtra la pestaña nueva: con «aju» escrito en «Ventanas», Tab enseña las acciones que coinciden con «aju». En todas las pestañas, las flechas recorren los resultados y Enter elige uno. En el móvil se cambia tocando la pestaña, y las cuatro se ven enteras en una pantalla de 360 px.
+
+### Buscar sin teclado
+<!-- capability: palette; requirement: the-search-opens-without-a-keyboard -->
+
+Además de con su [atajo](#atajos), la búsqueda se abre con la lupa de la barra de la lista y con «Buscar», en el menú «⋯» de una ventana abierta. En Android, el botón atrás cierra la búsqueda y nada más: la ventana que había debajo sigue abierta.
+
+### Las acciones del panel
+<!-- capability: palette; requirement: acciones-lists-the-panel-s-actions -->
+
+«Acciones» lista lo que se puede hacer en el panel, y al elegir una acción se hace:
+
+| Cuándo | Acciones |
+|---|---|
+| Siempre | «Nuevo espacio» (una por máquina, con su nombre, cuando hay varias), «Nota rápida», «Vista de ventanas», «Actividad», «Tareas» y «Ajustes › …», una por cada sección de los ajustes |
+| En el ordenador | «Plegar la lista» y «Plegar los scratchpads» |
+| Con una ventana abierta | «Nueva ventana en este espacio», «Ficheros cambiados» y «Explorar la carpeta de la ventana» |
+
+Una acción que tiene atajo lo enseña a su lado, con la combinación que hayas puesto en ese dispositivo. Por ejemplo, escribir «atajos» y elegir «Ajustes › Atajos» abre los ajustes en esa sección.
+
+### Ejecutar una automatización
+<!-- capability: palette; requirement: acciones-runs-an-automation -->
+
+«Acciones» tiene también una entrada por automatización, como «Ejecutar «Repaso diario»». Al elegirla pide confirmación, la lanza y dice el resultado, igual que «Ejecutar ahora» en los ajustes. Si las automatizaciones no se pueden leer, las demás acciones salen y funcionan.
+
+### Encontrar un fichero
+<!-- capability: palette; requirement: ficheros-finds-a-file-of-the-open-window -->
+
+«Ficheros» busca por su ruta entre los ficheros del repositorio de la ventana abierta, aunque su panel esté en una subcarpeta, y al elegir uno lo abre en el visor. Encuentra también los ficheros nuevos sin commit, pero no los que git ignora ni los que ya se han borrado de la carpeta. Fuera de un repositorio busca en la carpeta de la ventana, sin los ficheros ocultos ni `node_modules`. Enseña como mucho 50 resultados, antes los que coinciden en el nombre del fichero que los que coinciden en sus carpetas, y no hace falta escribir las tildes: «guia de» encuentra `docs/Guía de uso.md`.
+
+### Límites de la lista de ficheros
+<!-- capability: palette; requirement: the-file-list-is-bounded-and-says-so -->
+
+El servidor central lista como mucho 20 000 ficheros, y la búsqueda avisa cuando se han quedado algunos fuera. Los ficheros y las ramas se leen una sola vez cada vez que abres la búsqueda, al entrar por primera vez en su pestaña: al volver a ella salen al momento. Si la máquina no responde a tiempo, la pestaña dice por qué y las demás siguen funcionando.
+
+### Comparar los cambios con una rama
+<!-- capability: palette; requirement: ramas-compares-the-changes-with-a-branch -->
+
+«Ramas» lista la rama de la que salió la de la ventana y las ramas de `origin` que ya conoce la máquina, sin actualizarlas desde el remoto. Al elegir una, «Ficheros cambiados» se abre en «Toda la rama» comparado con ella; con `master`, el subtítulo dice «desde origin/master». Si la carpeta de la ventana no está en un repositorio, la pestaña lo dice y no lista nada.
 
 ## Notificaciones
 
@@ -805,6 +917,35 @@ Mientras dura el silencio, la campana aparece tachada y dice hasta cuándo: «Si
 <!-- capability: push-notifications; requirement: the-mute-covers-every-push-except-the-test -->
 
 El silencio calla lo mismo que el horario de descanso: las 🙋 preguntas, los 💬 permisos y los ✅ turnos terminados de Claude Code, los avisos de que una automatización o un mensaje programado no se han podido lanzar, y los 📨 mensajes entre agentes que esperan tu decisión, que siguen en «Pendientes». Los iconos de las ventanas, los pendientes y la Actividad siguen igual, así que el error de una automatización se ve en la Actividad aunque no llegue al móvil. La notificación de prueba de «Enviar prueba» llega siempre.
+
+## Actividad
+
+### Los eventos iguales y seguidos, en una fila
+<!-- capability: activity; requirement: equal-events-in-a-row-show-as-one-row -->
+
+«Actividad» junta en una sola fila los eventos iguales que van seguidos en la lista que estás viendo. Si un Claude pide permiso cuatro veces en la misma ventana sin que pase nada entre medias, sale una fila 💬 con `×4` y «10:02–10:20».
+
+| Eventos | Cuándo son iguales |
+|---|---|
+| Preguntas, permisos y turnos terminados | Son del mismo tipo y del mismo panel de la misma máquina |
+| Ejecuciones saltadas y errores | Son del mismo tipo, de la misma máquina y del mismo origen, con el mismo nombre |
+
+Cualquier otro evento entre dos iguales los separa, y también el cambio de día. Como cuenta lo que se ve con el filtro elegido, dos saltos de una automatización con un turno terminado entre ellos salen separados en «Todo» y juntos, con `×2`, en «Tareas».
+
+### Lo que nunca se agrupa
+<!-- capability: activity; requirement: some-events-are-never-grouped -->
+
+Los lanzamientos, los avisos de las cuentas, los mensajes entre agentes y los borrados de worktrees tienen siempre su propia fila, aunque vayan seguidos: dos tareas lanzadas una detrás de otra en el mismo espacio son dos filas, y cada una abre su ventana.
+
+### Qué enseña una fila agrupada
+<!-- capability: activity; requirement: a-group-shows-its-newest-event-its-count-and-its-time-range -->
+
+La fila lleva el icono y el título del evento más reciente, cuántos son (`×2`) y las horas del primero y del último, con las fechas completas al pasar el ratón. Si todos los eventos dicen lo mismo, enseña ese texto; si no, el genérico: «Terminó tras 3 min» y «Terminó tras 12 min» quedan en «Terminó». Un evento suelto se ve como siempre, sin número.
+
+### Abrir y desplegar una fila agrupada
+<!-- capability: activity; requirement: a-group-opens-its-window-and-expands-apart -->
+
+Tocar la fila abre la ventana del evento más reciente. Un botón aparte la despliega o la pliega: enseña cada evento con su hora y su texto, y cada uno abre su propia ventana. Si llega otro evento igual mientras está desplegada, sigue desplegada, con un evento más.
 
 ## Foco del terminal
 
@@ -1704,9 +1845,14 @@ El cambio automático solo pasa el Claude Code de una máquina de una cuenta de 
 ### Las vistas, en el menú «Más vistas»
 <!-- capability: top-bar-views; requirement: the-views-are-in-the-mas-vistas-menu -->
 
-La barra de la lista lleva, en este orden, la flecha «Más vistas», el botón «Tareas», la campana, las conexiones y los ajustes, igual en el móvil y en el ordenador; no hay botón de la vista de ventanas ni de Trello. La flecha abre un menú con «Vista de ventanas» y «Actividad», en ese orden, y cada entrada abre su vista. El tablero de tareas no está en el menú: se abre con su botón, justo antes de la campana.
+La barra de la lista lleva, en este orden, la lupa «Buscar», la flecha «Más vistas», el botón «Tareas», la campana, las conexiones y los ajustes, igual en el móvil y en el ordenador; no hay botón de la vista de ventanas ni de Trello. La flecha abre un menú con «Vista de ventanas» y «Actividad», en ese orden, y cada entrada abre su vista. El tablero de tareas no está en el menú: se abre con su botón, justo antes de la campana.
 
-Los cinco botones tienen el mismo ancho a cualquier ancho de la barra, y el de las conexiones enseña su número dentro de ese ancho. En un móvil de 360 px se ven todos enteros, también con algo pendiente. En el ordenador, con la columna de la lista en su mínimo y algo pendiente, el número de pendientes ocupa el sitio del nombre de la aplicación en vez de tapar los botones.
+Los seis botones tienen el mismo ancho a cualquier ancho de la barra, y el de las conexiones enseña su número dentro de ese ancho. En un móvil de 360 px se ven todos enteros, también con algo pendiente. En el ordenador, con la columna de la lista en su mínimo y algo pendiente, el número de pendientes ocupa el sitio del nombre de la aplicación en vez de tapar los botones.
+
+### La lupa abre la búsqueda
+<!-- capability: top-bar-views; requirement: the-magnifier-opens-the-search -->
+
+La lupa «Buscar», el primer botón de la barra de la lista, abre la [búsqueda](#búsqueda) en su pestaña «Ventanas», igual que su atajo de teclado. Así se busca también desde el móvil. Con ratón, al dejarlo encima, la lupa dice cuál es el atajo.
 
 ### Se ve cuándo está abierta la vista de ventanas
 <!-- capability: top-bar-views; requirement: the-open-windows-view-shows-in-the-bar-and-in-the-menu -->
@@ -1872,12 +2018,12 @@ Cada nodo se alcanza con el tabulador y se pulsa con Enter o con la barra espaci
 ### Desplazar, acercar y ajustar
 <!-- capability: change-graph; requirement: the-graph-scrolls-and-zooms-with-buttons -->
 
-Cada grafo se desplaza en las dos direcciones cuando no cabe, y el nombre de cada calle se ve entero, sin «…», a la izquierda de su calle mientras se desplaza de lado, también al 25 %. Sus botones lo alejan, lo acercan, lo devuelven al 100 % y, con «Ajustar», lo encajan al ancho de la pestaña, entre el 25 % y el 200 %, con el zoom a la vista en porcentaje. Un grafo que no cabe ni al 25 %, como uno de doce grupos en un móvil, se queda al 25 % enseñando su principio y el resto se alcanza desplazándolo. El zoom dura mientras la pestaña siga abierta.
+Cada grafo se desplaza en las dos direcciones cuando no cabe, y el nombre de cada calle se ve entero, sin «…», a la izquierda de su calle mientras se desplaza de lado, también al 25 %. Sus botones lo alejan, lo acercan, lo devuelven al 100 % y, con «Ajustar», lo encajan al ancho de la pestaña, entre el 25 % y el 200 %, con el zoom a la vista en porcentaje. Van en una fila propia encima del grafo, así que no tapan ningún nodo: los últimos se ven enteros y se pueden tocar, y los botones siguen a la vista en el móvil con los detalles de un nodo abiertos. Un grafo que no cabe ni al 25 %, como uno de doce grupos en un móvil, se queda al 25 % enseñando su principio y el resto se alcanza desplazándolo. El zoom dura mientras la pestaña siga abierta.
 
 ### El zoom, dentro de un recuadro fijo
 <!-- capability: change-graph; requirement: the-zoom-works-inside-a-box-of-fixed-size -->
 
-El recuadro de un grafo desplegado mide lo que el grafo al 100 %, como mucho el alto de la pestaña bajo la cabecera de su fila, y no cambia de tamaño con el zoom. Un grafo alto llena así la pestaña, con los botones de zoom abajo, y uno bajo ocupa lo suyo. Acercar o alejar escala los nodos, las flechas y las calles dentro del recuadro, como en un mapa: al pulsar «Ajustar» las calles encogen y queda sitio libre debajo, y al 200 % se recorren desplazándolas. Los nombres de las calles conservan siempre su tamaño, a la izquierda de cada una.
+El recuadro de un grafo desplegado mide lo que el grafo al 100 %, como mucho el alto que queda en la pestaña bajo la cabecera de su fila y los botones de zoom, y no cambia de tamaño con el zoom. Un grafo alto llega así hasta el final de la pestaña, con los botones de zoom a la vista encima, y uno bajo ocupa lo suyo. Acercar o alejar escala los nodos, las flechas y las calles dentro del recuadro, como en un mapa: al pulsar «Ajustar» las calles encogen y queda sitio libre debajo, y al 200 % se recorren desplazándolas. Los nombres de las calles conservan siempre su tamaño, a la izquierda de cada una.
 
 ### El fondo de cada nodo dice su estado
 <!-- capability: change-graph; requirement: a-node-s-background-tells-its-state -->
@@ -2918,7 +3064,7 @@ Un mensaje sale de un panel con un agente (Claude Code o Antigravity) de la máq
 ### Límites de un mensaje
 <!-- capability: agent-messaging; requirement: messages-are-bounded -->
 
-Un mensaje lleva como mucho 8000 caracteres, con saltos de línea y tabuladores pero sin otros caracteres de control; si no, el servidor central lo rechaza (400). Tampoco acepta un mensaje nuevo mientras haya 50 sin entregar, ya esperen tu decisión o a que su destino quede libre (409): un agente que entra en bucle no llena nada.
+Un mensaje lleva como mucho 8000 caracteres, con saltos de línea y tabuladores pero sin otros caracteres de control; si no, el servidor central lo rechaza (400). Tampoco acepta un mensaje nuevo mientras haya 50 sin entregar, ya esperen tu decisión o a poder entregarse (409): un agente que entra en bucle no llena nada.
 
 ### El mensaje espera a que decidas
 <!-- capability: agent-messaging; requirement: a-message-waits-for-the-owner-s-decision -->
@@ -2940,10 +3086,18 @@ La tarjeta de un mensaje ofrece también «Permitir siempre»: lo acepta y guard
 
 En ⚙️ Ajustes › Mensajes entre agentes salen todas las reglas, cada una con sus dos espacios, sus máquinas y desde cuándo existe, y «Revocar», que pide confirmación. Al revocarla desaparece de la lista en todos los dispositivos y los mensajes entre esos espacios vuelven a esperar tu decisión. Sin reglas, la sección lo dice.
 
-### La entrega espera a que el destino esté libre
-<!-- capability: agent-messaging; requirement: an-accepted-message-reaches-the-receiver-when-it-is-free -->
+### Un mensaje aceptado se entrega al momento
+<!-- capability: agent-messaging; requirement: an-accepted-message-reaches-the-receiver-at-once -->
 
-Un mensaje aceptado se entrega solo cuando el panel de destino, leído justo antes, ejecuta un agente esperando o con el turno terminado, no está en el modo de copia de tmux y la caja de entrada de su agente está vacía. Mientras trabaja, pregunta algo o tiene a medias un texto que estás escribiendo, el servidor central espera y lo vuelve a intentar. Entonces pega el mensaje entero en la caja, también uno de varias líneas en Antigravity, y lo envía. Si el panel se cierra, o ya no ejecuta ningún agente porque salió, el mensaje queda como no entregable y no se escribe nada en él, aunque su última caja de entrada siga en pantalla y diga lo que diga la marca del kit.
+En cuanto se acepta un mensaje, el servidor central lo pega en la caja de entrada del agente de destino, Claude Code o Antigravity, y lo envía, aunque ese agente esté trabajando: no lo interrumpe, y el agente sigue con su turno. El mensaje llega entero y una sola vez, también si tiene varias líneas o no cabe en un panel muy bajo.
+
+#### Lo que hubiera en la caja se pierde
+
+Antes de pegar, el servidor central vacía la caja: un texto que tuvieras a medias se borra, y si la caja estaba en el modo de shell (`!`), sale de él para que el mensaje nunca se ejecute como una orden. Un fichero adjunto sin enviar en un `agy` que espera también se quita; si ese `agy` está trabajando, el fichero sale con el mensaje. Si la caja no se deja vaciar, no pega nada y lo intenta más tarde.
+
+#### Cuándo espera
+
+Solo espera, y lo vuelve a intentar, mientras el panel está en el modo de copia de tmux o no enseña su caja de entrada, como cuando el agente pide un permiso o hace una pregunta: no escribe nada hasta que respondas. Si el permiso aparece justo al pegar el mensaje, tampoco pulsa Enter, así que el permiso queda sin contestar y el mensaje se entrega una vez, después de tu respuesta. Si antes de la entrega el panel se cierra, o ya no ejecuta ningún agente porque salió, el mensaje queda como no entregable y no se escribe nada en él, aunque su última caja de entrada siga en pantalla.
 
 ### El mensaje dice quién lo manda
 <!-- capability: agent-messaging; requirement: a-delivered-message-names-its-sender -->
@@ -2958,12 +3112,12 @@ El Claude Code que recibió un mensaje responde con `twb-agent.sh reply <número
 ### Saber en qué quedó
 <!-- capability: agent-messaging; requirement: the-sender-learns-what-became-of-its-message -->
 
-`twb-agent.sh status <número>` dice en qué está un mensaje que envió esa máquina: esperando, aceptado, entregado, rechazado, caducado o no entregable. El de otra máquina no lo ve. Cuando un mensaje se rechaza, caduca o no se puede entregar, el agente que lo envió, Claude Code o Antigravity, recibe un aviso de twb con el mensaje y el motivo (por ejemplo, que el panel de destino se cerró o dejó de ejecutar un agente), cuando esté libre y mientras siga ejecutando su agente, sin pasar por ti.
+`twb-agent.sh status <número>` dice en qué está un mensaje que envió esa máquina: esperando, aceptado, entregado, rechazado, caducado o no entregable. El de otra máquina no lo ve. Cuando un mensaje se rechaza, caduca o no se puede entregar, el agente que lo envió, Claude Code o Antigravity, recibe un aviso de twb con el mensaje y el motivo (por ejemplo, que el panel de destino se cerró o dejó de ejecutar un agente), sin pasar por ti y mientras siga ejecutando su agente. El aviso le llega aunque esté trabajando, pero, a diferencia de un mensaje, nunca borra lo que haya en su caja de entrada: espera a que esté vacía.
 
 ### Caducidad
 <!-- capability: agent-messaging; requirement: a-message-nobody-decides-on-expires -->
 
-Un mensaje que lleva 24 horas esperando tu decisión, o 24 horas aceptado sin que su destino quede libre, caduca: no se entrega y sale de «Pendientes», y quien lo envió recibe el aviso. El servidor central guarda cada mensaje y en qué quedó durante 7 días, como mucho los 500 últimos que terminaron, también tras reiniciarse, y sigue esperando para entregar los que ya estaban aceptados.
+Un mensaje que lleva 24 horas esperando tu decisión, o 24 horas aceptado sin poder entregarse, por ejemplo porque su destino sigue con una pregunta sin responder, caduca: no se entrega y sale de «Pendientes», y quien lo envió recibe el aviso. El servidor central guarda cada mensaje y en qué quedó durante 7 días, como mucho los 500 últimos que terminaron, también tras reiniciarse, y sigue esperando para entregar los que ya estaban aceptados.
 
 ### Claude Code sabe que puede escribir
 <!-- capability: agent-messaging; requirement: claude-code-learns-about-the-command-when-its-session-starts -->

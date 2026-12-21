@@ -8,9 +8,9 @@ import type { AgentDecision, AgentMessage, AgentMessageStatus, AgentRef, AgentRu
 
 /** The longest text a message may carry, in characters. */
 export const AGENT_TEXT_MAX = 8000;
-/** How many messages may wait at once, for the owner's decision or for their receiver. */
+/** How many messages may be undecided or undelivered at once. */
 export const AGENT_WAITING_MAX = 50;
-/** How long a message waits for the owner, or once accepted for its receiver to be free. */
+/** How long a message waits for the owner, or once accepted to be delivered. */
 export const AGENT_WAIT_MS = 24 * 3_600_000;
 /** How long an ended message stays in the list and the history. */
 export const AGENT_KEEP_MS = 7 * 24 * 3_600_000;
@@ -55,7 +55,7 @@ export function pasteSafe(text: string): string {
   return text.replace(CONTROL_ALL, '');
 }
 
-/** Whether a new message must be refused because too many wait, for the owner or for their receiver. */
+/** Whether a new message must be refused because too many are undecided or undelivered. */
 export function tooManyWaiting(list: readonly AgentMessage[]): boolean {
   return list.filter((m) => !isEnded(m.status)).length >= AGENT_WAITING_MAX;
 }
@@ -63,7 +63,7 @@ export function tooManyWaiting(list: readonly AgentMessage[]): boolean {
 const NEXT: Record<AgentMessageStatus, readonly AgentMessageStatus[]> = {
   pending: ['accepted', 'rejected', 'expired'],
   accepted: ['delivering', 'expired', 'failed'],
-  delivering: ['delivered', 'failed'],
+  delivering: ['delivered', 'accepted', 'failed'],
   delivered: [],
   rejected: [],
   expired: [],
@@ -92,11 +92,11 @@ export function decideMessage(m: AgentMessage, decision: AgentDecision, now: num
 
 /**
  * The message expired, or null while it may still go on: 24 hours waiting for the owner, or 24
- * hours since its acceptance without its receiver free. A message being pasted never expires.
+ * hours since its acceptance without being delivered. A message being pasted never expires.
  */
 export function expireMessage(m: AgentMessage, now: number): AgentMessage | null {
   if (m.status === 'pending' && now - m.at >= AGENT_WAIT_MS) return { ...m, status: 'expired', endedAt: now, notice: 'pending', reason: 'Nadie lo aceptó en 24 horas' };
-  if (m.status === 'accepted' && now - (m.decidedAt ?? m.at) >= AGENT_WAIT_MS) return { ...m, status: 'expired', endedAt: now, notice: 'pending', reason: 'El destino no quedó libre en 24 horas' };
+  if (m.status === 'accepted' && now - (m.decidedAt ?? m.at) >= AGENT_WAIT_MS) return { ...m, status: 'expired', endedAt: now, notice: 'pending', reason: 'No se pudo entregar en 24 horas' };
   return null;
 }
 
@@ -150,7 +150,7 @@ export function noticeText(m: AgentMessage): string {
       ? 'was rejected by the owner'
       : m.status === 'expired'
         ? m.decidedAt !== undefined
-          ? 'expired: the receiver was not free within 24 hours of its acceptance'
+          ? 'expired: it could not be delivered within 24 hours of its acceptance'
           : 'expired: the owner did not decide on it within 24 hours'
         : 'could not be delivered: the receiving pane closed or stopped running an agent';
   return `[twb] Your message ${m.id} to ${describe(m.to)} ${why}.`;

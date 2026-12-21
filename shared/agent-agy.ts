@@ -4,7 +4,7 @@
 // registry of shared/agents.ts.
 
 import { claude } from './agent-claude.js';
-import type { AgentProvider, ImageRef, InputBox, LaunchOptions } from './agents.js';
+import type { AgentProvider, BoxContent, ImageRef, InputBox, LaunchOptions } from './agents.js';
 import { parseChoices } from './choices.js';
 import { shellPath, shellWord } from './shell.js';
 
@@ -12,6 +12,8 @@ import { shellPath, shellWord } from './shell.js';
 const RULE = /^─{10,}$/;
 /** The first row of the box: agy's `>`, alone or followed by what was typed. */
 const PROMPT = /^>(?:\s|$)/;
+/** The same row for `readBox`, which also takes the `!` of the shell mode in place of the `>`. */
+const PROMPT_OR_SHELL = /^[>!](?:\s|$)/;
 /** An option of a menu (`> 1. Yes`, `  2. No`): what agy draws under a rule when it asks, never under the box. */
 const MENU_OPTION = /^(?:> | {2})\d{1,2}\. /;
 
@@ -22,12 +24,17 @@ const MENU_OPTION = /^(?:> | {2})\d{1,2}\. /;
  * rule of its own, followed by numbered options) is no box, whatever width the pane has.
  */
 export function findInputBox(rows: string[]): InputBox | null {
+  return boxBetweenRules(rows, PROMPT);
+}
+
+/** The box between the last two rules of the rows, when its first row starts as `prompt` says. */
+function boxBetweenRules(rows: string[], prompt: RegExp): InputBox | null {
   const rules = rows.flatMap((row, i) => (RULE.test(row.trimEnd()) ? [i] : []));
   if (rules.length < 2) return null;
   const top = rules[rules.length - 2];
   const end = rules[rules.length - 1];
   if (end - top < 2 || rows[top].trimEnd().length !== rows[end].trimEnd().length) return null;
-  if (!PROMPT.test(rows[top + 1].trimEnd())) return null;
+  if (!prompt.test(rows[top + 1].trimEnd())) return null;
   if (rows.slice(end + 1).some((row) => MENU_OPTION.test(row))) return null;
   return { top: top + 1, height: end - top - 1 };
 }
@@ -89,18 +96,22 @@ export function boxHoldsAttachment(screen: string): boolean {
 }
 
 /**
- * Whether agy's input box on a screen read with `capture-pane -p -e -J` holds nothing: no typed
- * text and no pending attachment, only its grey mode hint at most. No box found (a shell, a
- * permission, a question) is not empty: the hub types nothing it cannot see room for.
+ * What agy's input box holds, on a screen read with `capture-pane -p -e -J`: its grey mode hint
+ * counts as nothing, and a pending attachment, a line above the box that emptying it leaves there,
+ * counts only when nothing is typed. No box found (a shell, a permission, a question) is null: the
+ * hub types nothing it cannot see room for.
  */
-export function boxIsEmpty(screen: string): boolean {
+export function readBox(screen: string): BoxContent | null {
   const rows = plainRows(screen, false);
-  const box = findInputBox(rows);
-  if (!box || rowsHoldAttachment(rows)) return false;
+  const box = boxBetweenRules(rows, PROMPT_OR_SHELL);
+  if (!box) return null;
+  if (rows[box.top].startsWith('!')) return 'shell';
   // The rules are grey too, so the box is found before the grey is blanked, on the same rows.
-  return plainRows(screen, true)
+  const typed = plainRows(screen, true)
     .slice(box.top, box.top + box.height)
-    .every((row, i) => (i === 0 ? row.replace(/^>/, '') : row).trim() === '');
+    .some((row, i) => (i === 0 ? row.replace(/^>/, '') : row).trim() !== '');
+  if (typed) return 'text';
+  return PENDING.test(rows[box.top - 2] ?? '') ? 'attachment' : 'empty';
 }
 
 /** The size agy writes after the images of a sent message: bytes, whole KB, or MB with a decimal. */
@@ -143,7 +154,8 @@ export const agy: AgentProvider = {
   launch,
   resume: ({ path, session }) => `cd ${shellPath(path)} && agy ${session ? `--conversation ${session}` : '-c'}`,
   findInputBox,
-  boxIsEmpty,
+  readBox,
+  emptyBoxKeys: claude.emptyBoxKeys,
   boxHoldsAttachment,
   clearKeys: claude.clearKeys,
   // A number answers a menu's option, but not its «Write-in...» row.

@@ -9,6 +9,7 @@ import { revealEntry } from '../reveal';
 import { dialog, drawerOpen, hosts, scratchpadsOpen, toast } from '../state';
 import { openWindow, route } from '../router';
 import { fold } from '../../../shared/text';
+import { branchChoices } from '../../../shared/search';
 import { changesTree, type ChangesNode } from '../../../shared/file-tree';
 import { prefs, setPref } from '../prefs';
 import { Select } from './Select';
@@ -57,9 +58,13 @@ export function openChange(origin: FileOrigin, name: string): void {
   openInTab(origin, { kind: 'change', name });
 }
 
-/** «Ficheros cambiados», which a window has one of; `mode`: the comparison it starts with, else the hub picks one. */
-export function openChanges(origin: FileOrigin, mode?: GitDiffMode): void {
-  openInTab(origin, { kind: 'changes', mode });
+/**
+ * «Ficheros cambiados», which a window has one of; `mode`: the comparison it starts with, else the hub
+ * picks one. `base`: the branch to compare with in «Toda la rama» ('': the one the current branch
+ * started from), which also moves the tab already open there.
+ */
+export function openChanges(origin: FileOrigin, mode?: GitDiffMode, base?: string): void {
+  openInTab(origin, { kind: 'changes', mode, base });
 }
 
 /**
@@ -482,12 +487,18 @@ function RevealButton({ origin, path, abs }: { origin: FileOrigin; path: string;
 const STATUS: Record<GitChange['status'], string> = { M: 'Modificado', A: 'Nuevo', D: 'Borrado', R: 'Renombrado', '?': 'Sin seguimiento', U: 'En conflicto' };
 
 /** «Ficheros cambiados», a tab of the window: what it shows stays while the tab is open, a diff opened from it or not. */
-export function ChangesView({ tab, mode: start }: { tabKey: string; tab: Tab; mode?: GitDiffMode }) {
+export function ChangesView({ tab }: { tabKey: string; tab: Tab }) {
   const origin = tab.origin;
+  const screen = tab.screen.kind === 'changes' ? tab.screen : undefined;
   /** The comparison chosen; until then the hub picks one, and the answer says which. */
-  const [asked, setAsked] = useState<GitDiffMode | undefined>(start);
+  const [asked, setAsked] = useState<GitDiffMode | undefined>(screen?.mode);
   /** The branch of origin «Toda la rama» compares with ('': the one the branch started from). */
-  const [picked, setPicked] = useState('');
+  const [picked, setPicked] = useState(screen?.base ?? '');
+  // A branch chosen in the search for the tab already open: taken again, over what was picked here.
+  useEffect(() => {
+    setAsked(screen?.mode);
+    setPicked(screen?.base ?? '');
+  }, [screen?.at]);
   /**
    * What the branch choice offers, from the last answer: when a picked branch is gone or has
    * no history in common, the choice stays to pick another one.
@@ -528,11 +539,11 @@ export function ChangesView({ tab, mode: start }: { tabKey: string; tab: Tab; mo
   useEffect(() => {
     load();
     return () => inFlight.current?.abort();
-  }, [asked, picked]);
+  }, [asked, picked, origin.pane]);
 
-  // The branches to pick besides the one it started from; a picked one that is gone stays, selected.
-  const others = (choice?.branches ?? []).filter((b) => `origin/${b}` !== choice?.defaultBase);
-  if (picked && !others.includes(picked)) others.push(picked);
+  // The branches to pick, the one it started from first; a picked one that is gone stays, selected.
+  const branches = branchChoices(choice?.defaultBase, choice?.branches ?? []);
+  if (picked && !branches.some((b) => b.value === picked)) branches.push({ value: picked, label: `origin/${picked}` });
   /** What the list should compare with now: a list of another one is not shown as this one's. */
   const want = picked ? `origin/${picked}` : choice?.defaultBase;
   const stale = !!changes && (changes.mode !== mode || (mode === 'branch' && changes.base?.ref !== want));
@@ -576,12 +587,12 @@ export function ChangesView({ tab, mode: start }: { tabKey: string; tab: Tab; mo
   );
   return (
     <TabPage title="Ficheros cambiados" subtitle={subtitle} actions={actions}>
-      {mode === 'branch' && choice?.defaultBase && others.length > 0 && (
+      {mode === 'branch' && choice?.defaultBase && branches.length > 1 && (
         <Select
           class="text-input changes-base"
           aria-label="Comparar con la rama"
           value={picked}
-          options={[{ value: '', label: choice.defaultBase }, ...others.map((b) => ({ value: b, label: `origin/${b}` }))]}
+          options={branches}
           onChange={(v) => {
             // The tab too: «auto» is the whole branch here, and has to stay so when the list comes back.
             setAsked('branch');

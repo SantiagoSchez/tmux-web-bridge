@@ -1,15 +1,20 @@
 import { useState } from 'preact/hooks';
+import type { ComponentChildren } from 'preact';
+import { type ActivityGroup, groupActivity } from '../../../shared/activity-groups';
 import type { ActivityAccount, ActivityEvent, ActivityMessage, UsageLimit } from '../../../shared/types';
+import { worktreeActivityText } from '../../../shared/worktree-removal';
 import { restartGeminiAgy, useGeminiAccount } from '../geminiAccounts';
 import { openWindow } from '../router';
 import { activity, findWindow, geminiInfo, hosts, multiHost, sheet } from '../state';
 import { ago, clock, duration } from '../time';
+import { IconChevronDown } from './icons';
 import { Sheet } from './Sheet';
 
 // «Actividad»: what happened on every machine in the last days, newest first. A row
-// whose window is still open opens it.
+// whose window is still open opens it, and equal events that follow each other share
+// one, which also expands.
 
-const ICON: Record<ActivityEvent['kind'], string> = { question: '🙋', attention: '💬', done: '✅', launch: '▶', skipped: '⏭', error: '⚠', account: '🔄', message: '📨' };
+const ICON: Record<ActivityEvent['kind'], string> = { question: '🙋', attention: '💬', done: '✅', launch: '▶', skipped: '⏭', error: '⚠', account: '🔄', message: '📨', worktree: '🗑' };
 const LIMIT: Record<UsageLimit, string> = { fiveHour: 'límite de 5 h', sevenDay: 'límite semanal' };
 const GEMINI_LIMIT: Record<UsageLimit, string> = { fiveHour: 'límite de Gemini de 5 h', sevenDay: 'límite semanal de Gemini' };
 const SOURCE: Record<NonNullable<ActivityEvent['source']>, string> = { trello: 'desde Trello', extension: 'desde la extensión de twb', automation: 'por una automatización', scheduled: 'por un mensaje programado', panel: 'desde el panel', board: 'desde el tablero de tareas' };
@@ -41,6 +46,8 @@ function what(e: ActivityEvent): string {
       return e.account ? accountText(e.account) : 'Cambio automático de cuenta';
     case 'message':
       return e.message ? messageText(e.message) : 'Mensaje de otro agente';
+    case 'worktree':
+      return e.worktree ? worktreeActivityText(e.worktree, e.text) : 'Borrado de un worktree';
   }
 }
 
@@ -68,8 +75,12 @@ function accountText(a: ActivityAccount): string {
   return `Ninguna cuenta con margen: sigue con ${a.from} (${why})`;
 }
 
-/** The row's class: an automatic switch that failed reads like an error, one with no target like a skip. */
+/** A worktree that could not be deleted. */
+const notRemoved = (e: ActivityEvent) => e.kind === 'worktree' && !e.worktree?.removed;
+
+/** The row's class: an automatic switch or a worktree's deletion that failed reads like an error, a switch with no target like a skip. */
 function rowClass(e: ActivityEvent): string {
+  if (notRemoved(e)) return 'act-error';
   if (e.kind !== 'account') return `act-${e.kind}`;
   if (e.account?.agent === 'agy') return 'act-skipped';
   return e.account?.error ? 'act-error' : e.account?.to ? 'act-account' : 'act-skipped';
@@ -115,6 +126,95 @@ function RestartButton({ event }: { event: ActivityEvent }) {
   );
 }
 
+const timeOfDay = (t: number) => new Date(t).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
+const fullDate = (t: number) => new Date(t).toLocaleString('es-ES');
+const titleOf = (e: ActivityEvent) => (e.kind === 'account' ? e.hostName : (e.windowName ?? e.text ?? ''));
+
+/** The inside of a row, of one event or of a group's newest one with its count and the time it covers. */
+function RowBody({ event: e, words, count, time, timeTitle }: { event: ActivityEvent; words: string; count?: number; time: string; timeTitle: string }) {
+  return (
+    <>
+      <span class="activity-icon">{e.account?.restart ? ICON.account : e.account?.agent === 'agy' || notRemoved(e) ? ICON.error : ICON[e.kind]}</span>
+      <span class="project-text">
+        <span class="project-name">
+          {titleOf(e)}
+          {e.space && <span class="dim"> [{e.space}]</span>}
+          {count !== undefined && (
+            <>
+              <span class="activity-count" aria-hidden="true">
+                ×{count}
+              </span>
+              <span class="visually-hidden">, {count} veces</span>
+            </>
+          )}
+        </span>
+        <span class="project-hint">
+          {words}
+          {multiHost.value && e.kind !== 'account' ? ` · ${e.hostName}` : ''}
+        </span>
+        {e.account?.suggest && <SwitchButton event={e} />}
+        {e.account?.restart && <RestartButton event={e} />}
+      </span>
+      <span class="activity-time" title={timeTitle}>
+        {time}
+      </span>
+    </>
+  );
+}
+
+/** A row's button: it opens the event's window while that one is still open. */
+function WindowButton({ event: e, class: extra, close, children }: { event: ActivityEvent; class: string; close: () => void; children: ComponentChildren }) {
+  const target = e.window ? findWindow(e.host, e.window) : null;
+  return (
+    <button
+      type="button"
+      class={`menu-item activity-row ${extra}`}
+      disabled={!target}
+      title={target ? 'Abrir la ventana' : e.kind === 'account' ? 'Cambio automático de cuenta' : 'Esa ventana ya no está abierta'}
+      onClick={() => {
+        if (!target || !e.window) return;
+        close();
+        openWindow(e.host, e.window, e.pane);
+      }}
+    >
+      {children}
+    </button>
+  );
+}
+
+/** Equal events in one row, which opens the newest one's window; a button apart shows each of them. */
+function GroupRow({ group, expanded, toggle, close }: { group: ActivityGroup; expanded: boolean; toggle: () => void; close: () => void }) {
+  const newest = group.events[0];
+  const words = what(group.sameText ? newest : { ...newest, worked: undefined, text: undefined });
+  const label = `Los ${group.count} eventos de «${titleOf(newest)}»`;
+  return (
+    <li>
+      <div class="activity-group">
+        <WindowButton event={newest} class={rowClass(newest)} close={close}>
+          <RowBody event={newest} words={words} count={group.count} time={`${timeOfDay(group.from)}–${timeOfDay(group.to)}`} timeTitle={`${fullDate(group.from)} – ${fullDate(group.to)}`} />
+        </WindowButton>
+        <button type="button" class="icon-btn activity-more" aria-expanded={expanded} aria-label={label} title={label} onClick={toggle}>
+          <IconChevronDown />
+        </button>
+      </div>
+      {expanded && (
+        <ul class="menu">
+          {group.events.map((e) => (
+            <li key={e.id}>
+              <WindowButton event={e} class={`activity-event ${rowClass(e)}`} close={close}>
+                <span class="activity-time" title={fullDate(e.at)}>
+                  {timeOfDay(e.at)}
+                </span>
+                <span class="project-hint">{what(e)}</span>
+              </WindowButton>
+            </li>
+          ))}
+        </ul>
+      )}
+    </li>
+  );
+}
+
 export function ActivitySheet() {
   if (sheet.value !== 'activity') return null;
   return <ActivityList close={() => (sheet.value = null)} />;
@@ -122,14 +222,21 @@ export function ActivitySheet() {
 
 function ActivityList({ close }: { close: () => void }) {
   const [filter, setFilter] = useState<Filter>('all');
+  // The expanded groups, by their oldest event's id: a newer equal event leaves it as it is.
+  const [expanded, setExpanded] = useState<ReadonlySet<number>>(new Set());
   const now = clock.value;
-  const list = activity.value.filter((e) => filter === 'all' || (filter === 'tasks' ? ['launch', 'skipped', 'error'].includes(e.kind) : ['question', 'attention', 'done', 'message'].includes(e.kind)));
-  const groups: { label: string; events: ActivityEvent[] }[] = [];
+  const list = activity.value.filter((e) => filter === 'all' || (filter === 'tasks' ? ['launch', 'skipped', 'error', 'worktree'].includes(e.kind) : ['question', 'attention', 'done', 'message'].includes(e.kind)));
+  const days: { label: string; events: ActivityEvent[] }[] = [];
   for (const e of list.slice(0, 300)) {
     const label = dayLabel(e.at, now);
-    if (groups[groups.length - 1]?.label !== label) groups.push({ label, events: [] });
-    groups[groups.length - 1].events.push(e);
+    if (days[days.length - 1]?.label !== label) days.push({ label, events: [] });
+    days[days.length - 1].events.push(e);
   }
+  const toggle = (id: number) => {
+    const next = new Set(expanded);
+    if (!next.delete(id)) next.add(id);
+    setExpanded(next);
+  };
   return (
     <Sheet title="Actividad" subtitle="Los últimos 7 días" class="activity-sheet" onClose={close}>
       <div class="seg activity-filter" role="radiogroup" aria-label="Qué enseñar">
@@ -139,55 +246,26 @@ function ActivityList({ close }: { close: () => void }) {
           </button>
         ))}
       </div>
-      {!groups.length && <p class="dim pad">Nada todavía.</p>}
-      {groups.map((g) => (
-        <section key={g.label} class="activity-day">
-          <h3 class="section-title">{g.label}</h3>
+      {!days.length && <p class="dim pad">Nada todavía.</p>}
+      {days.map((day) => (
+        <section key={day.label} class="activity-day">
+          <h3 class="section-title">{day.label}</h3>
           <ul class="menu">
-            {g.events.map((e) => {
-              const target = e.window ? findWindow(e.host, e.window) : null;
-              const title = e.kind === 'account' ? e.hostName : (e.windowName ?? e.text ?? '');
-              const content = (
-                <>
-                  <span class="activity-icon">{e.account?.restart ? ICON.account : e.account?.agent === 'agy' ? '⚠' : ICON[e.kind]}</span>
-                  <span class="project-text">
-                    <span class="project-name">
-                      {title}
-                      {e.space && <span class="dim"> [{e.space}]</span>}
-                    </span>
-                    <span class="project-hint">
-                      {what(e)}
-                      {multiHost.value && e.kind !== 'account' ? ` · ${e.hostName}` : ''}
-                    </span>
-                    {e.account?.suggest && <SwitchButton event={e} />}
-                    {e.account?.restart && <RestartButton event={e} />}
-                  </span>
-                  <span class="activity-time" title={new Date(e.at).toLocaleString('es-ES')}>
-                    {now - e.at < 6 * 3600_000 ? ago(e.at, now) : new Date(e.at).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })}
-                  </span>
-                </>
-              );
-              // A Gemini warning and a restart entry hold a button of their own, which cannot sit inside the row's button.
-              if (e.account?.suggest || e.account?.restart)
-                return (
-                  <li key={e.id}>
-                    <div class={`menu-item activity-row ${rowClass(e)}`}>{content}</div>
-                  </li>
-                );
+            {groupActivity(day.events, what).map((group) => {
+              const e = group.events[0];
+              const oldest = group.events[group.count - 1].id;
+              if (group.count > 1) return <GroupRow key={oldest} group={group} expanded={expanded.has(oldest)} toggle={() => toggle(oldest)} close={close} />;
+              const body = <RowBody event={e} words={what(e)} time={now - e.at < 6 * 3600_000 ? ago(e.at, now) : timeOfDay(e.at)} timeTitle={fullDate(e.at)} />;
               return (
-                <li key={e.id}>
-                  <button
-                    class={`menu-item activity-row ${rowClass(e)}`}
-                    disabled={!target}
-                    title={target ? 'Abrir la ventana' : e.kind === 'account' ? 'Cambio automático de cuenta' : 'Esa ventana ya no está abierta'}
-                    onClick={() => {
-                      if (!target || !e.window) return;
-                      close();
-                      openWindow(e.host, e.window, e.pane);
-                    }}
-                  >
-                    {content}
-                  </button>
+                <li key={oldest}>
+                  {/* A Gemini warning and a restart entry hold a button of their own, which cannot sit inside the row's button; a worktree's deletion has no window left to open. */}
+                  {e.account?.suggest || e.account?.restart || e.kind === 'worktree' ? (
+                    <div class={`menu-item activity-row ${rowClass(e)}`}>{body}</div>
+                  ) : (
+                    <WindowButton event={e} class={rowClass(e)} close={close}>
+                      {body}
+                    </WindowButton>
+                  )}
                 </li>
               );
             })}

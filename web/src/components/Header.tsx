@@ -1,19 +1,19 @@
 import { useEffect } from 'preact/hooks';
 import { describeMute, isMutedAt, MUTE_HOURS, type MuteHours } from '../../../shared/mute';
 import { openTasks, route, toggleGrid } from '../router';
-import { connections, dialog, hubSettings, openSettings, pending, sheet, toast, wsStatus } from '../state';
+import { connections, dialog, hubSettings, openSettings, paletteOpen, pending, sheet, toast, wsStatus } from '../state';
 import { isDesktop, toggleSidebar } from '../prefs';
 import { shortcutLabel } from '../shortcuts';
 import { clock } from '../time';
 import { hub } from '../ws';
-import { IconActivity, IconBell, IconBellOff, IconBoard, IconChevronDown, IconGear, IconGrid, IconSidebar, IconUsers } from './icons';
+import { IconActivity, IconBell, IconBellOff, IconBoard, IconChevronDown, IconGear, IconGrid, IconSearch, IconSidebar, IconUsers } from './icons';
 
 const STATUS_LABEL = { open: 'Conectado', connecting: 'Conectando…', closed: 'Sin conexión' } as const;
 
 /**
- * Top bar of the list: app name, hub link status, the menu of the views (highlighted while
- * the windows view is open), the «Tareas» board, the mute bell, live connections counter,
- * settings. The five buttons share one width (`--topbar-btn`).
+ * Top bar of the list: app name, hub link status, the search, the menu of the views
+ * (highlighted while the windows view is open), the «Tareas» board, the mute bell, live
+ * connections counter, settings. The six buttons share one width (`--topbar-btn`).
  */
 export function Header() {
   const count = connections.value.length;
@@ -37,6 +37,9 @@ export function Header() {
         )}
       </div>
       <div class="topbar-actions">
+        <button class="icon-btn" aria-label="Buscar" title={`Buscar (${shortcutLabel('search')})`} onClick={() => (paletteOpen.value = true)}>
+          <IconSearch />
+        </button>
         <button
           class={`icon-btn chevron-btn ${route.value.name === 'grid' ? 'on' : ''}`}
           aria-label="Más vistas"

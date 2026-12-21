@@ -12,7 +12,7 @@ import { UPLOAD_DIR, uploadName } from '../../shared/upload.js';
 import { DEFAULT_COMMAND } from '../../shared/folders.js';
 import { quietReason } from '../../shared/mute.js';
 import { branchNameProblem } from '../../shared/worktree.js';
-import type { AccessLevel, AccessToken, AccountsInfo, ActivityAccountLimit, ActivityEvent, AgentDecideRequest, AgentDecision, AgentReplyRequest, AgentSendRequest, BoardTask, ChangesResult, HostInfo, AgentImagesResult, DirListing, FilesError, GitDiffMode, HubSettings, ClientMessage, DictateServerMessage, Automation, AutomationRun, ExtLaunchRequest, ExtLaunchResult, FileCreated, FileNew, FilePage, FileSave, FileSaved, FileTrashed, GitHubIssueContext, FileRef, FileReveal, HubStatus, KitReport, MachinesInfo, MachineStats, NotifyRequest, RefContext, RespondRequest, SavedFolder, SavedHost, ScratchpadAddRequest, ScratchpadEditRequest, ScratchpadPasteRequest, Scratchpads, ScheduledMessage, ServerMessage, TrelloCardContext, TrelloCardUrl } from '../../shared/types.js';
+import type { AccessLevel, AccessToken, AccountsInfo, ActivityAccountLimit, ActivityEvent, AgentDecideRequest, AgentDecision, AgentReplyRequest, AgentSendRequest, BoardTask, ChangesResult, HostInfo, AgentImagesResult, DirListing, FileList, FilesError, GitDiffMode, HubSettings, ClientMessage, DictateServerMessage, Automation, AutomationRun, ExtLaunchRequest, ExtLaunchResult, FileCreated, FileNew, FilePage, FileSave, FileSaved, FileTrashed, GitHubIssueContext, FileRef, FileReveal, HubStatus, KitReport, MachinesInfo, MachineStats, NotifyRequest, RefContext, RespondRequest, SavedFolder, SavedHost, ScratchpadAddRequest, ScratchpadEditRequest, ScratchpadPasteRequest, Scratchpads, ScheduledMessage, ServerMessage, TrelloCardContext, TrelloCardUrl } from '../../shared/types.js';
 import { AccessTokenStore } from './access-tokens.js';
 import { AccountStore, NeedsLoginError } from './account-store.js';
 import { AccountManager } from './accounts.js';
@@ -41,7 +41,7 @@ import { Automations } from './automations.js';
 import { ScheduledError, ScheduledMessages } from './scheduled.js';
 import { ActivityLog } from './activity.js';
 import { changesScript, parseChangesView } from './change-graph.js';
-import { createHostFile, FileError, findInReposScript, gitChanges, gitDiff, gitStat, hashHostFile, listHostDir, paneFolders, parseRange, resolvePath, revealHostFile, saveHostFile, statHostFile, streamHostFile, trashHostFile } from './files.js';
+import { createHostFile, FileError, findInReposScript, gitChanges, gitDiff, gitStat, hashHostFile, listHostDir, listProjectFiles, paneFolders, parseRange, resolvePath, revealHostFile, saveHostFile, statHostFile, streamHostFile, trashHostFile } from './files.js';
 import { newFileName } from '../../shared/files-edit.js';
 import { Heartbeat } from './heartbeat.js';
 import { GeminiAccounts, type RestartableSwitch } from './gemini-accounts.js';
@@ -69,6 +69,7 @@ import { openTerminal } from './terminal.js';
 import { TwoFactor } from './twofactor.js';
 import { UpdateChecker } from './updates.js';
 import { UsageHistory } from './usage.js';
+import { type RemovalDone, reportRemoval, WorktreeRemovals } from './worktree-remove.js';
 import { webCacheControl } from './web-cache.js';
 
 if (process.argv[2] === 'hash-password') {
@@ -131,7 +132,7 @@ const agentTokens = new AgentTokenStore(config.dataDir);
 /** The tokens of the HTML pages rendered from the panel (pages.ts), each alive only with its password session. */
 const pages = new PageTokens({ sessionAlive: (id) => sessions.alive(id) });
 const activity = new ActivityLog(config.dataDir);
-/** The agents' messages (agent-messenger.ts): taken from twb-agent.sh, decided in the panel, pasted once the receiver is free. */
+/** The agents' messages (agent-messenger.ts): taken from twb-agent.sh, decided in the panel, pasted at once unless the receiver asks its owner something. */
 const agentMessages = new AgentMessageStore(config.dataDir);
 /** The messages the panel shows: only those waiting for the owner's decision, not the whole history. */
 const awaitingOwner = () => agentMessages.list.filter((m) => m.status === 'pending');
@@ -494,6 +495,10 @@ settings.on('change', (value) => {
   void board.check();
 });
 
+// Windows closed along with their worktrees: each deletion goes to «Actividad», a failed one to a push too.
+const removals = new WorktreeRemovals(config.dataDir);
+removals.on('done', (done: RemovalDone) => reportRemoval({ activity, push }, done));
+
 /** What the automatic account switch did on a machine: into «Actividad» and a push. */
 function reportRotation(hostId: string, event: ActivityAccountLimit): void {
   const hostName = hosts.get(hostId)?.name ?? hostId;
@@ -776,7 +781,9 @@ app.get('/ws', { websocket: true }, (ws, req) => {
                 ? logLaunch(await launchTask(host, machineFolders(host), { ...op, prompt: op.prompt ?? '' }), 'panel', op.worktree)
                 : op.op === 'listBranches'
                   ? await listBranches(host, machineFolders(host), op.target)
-                  : await runAction(host, op, updates.info.latest?.version ?? null, machineFolders(host));
+                  : (op.op === 'killWindow' || op.op === 'killSession') && op.worktrees !== undefined
+                    ? await removals.close(host, op, () => runAction(host, op))
+                    : await runAction(host, op, updates.info.latest?.version ?? null, machineFolders(host));
           } catch (err) {
             // The panel may be showing what it expected (a reorder applied at once): the real tree replaces it now.
             if (!READ_ONLY_OPS.has(op.op)) await host.refresh().catch(() => {});
@@ -1667,6 +1674,20 @@ app.get('/api/dir', async (req, reply) => {
   }
 });
 
+/** Every file of the repository, else of the folder, of a window's pane, for the search's «Ficheros» (listProjectFiles). */
+app.get('/api/files/list', async (req, reply) => {
+  const q = req.query as { host?: unknown; window?: unknown; pane?: unknown };
+  const host = typeof q.host === 'string' ? hosts.get(q.host) : undefined;
+  if (!host) return reply.code(400).send({ error: 'Máquina desconocida' });
+  const cwd = paneFolders(host, typeof q.window === 'string' ? q.window : undefined, typeof q.pane === 'string' ? q.pane : undefined)[0];
+  if (!cwd) return reply.code(400).send({ error: 'No se sabe en qué carpeta está esa ventana' });
+  try {
+    return (await listProjectFiles(host, cwd)) satisfies FileList;
+  } catch (err) {
+    return fileError(reply, err);
+  }
+});
+
 app.get('/api/git/changes', async (req, reply) => {
   const q = req.query as { host?: string; window?: string; pane?: string; mode?: string; base?: string };
   const host = q.host ? hosts.get(q.host) : undefined;
@@ -2034,6 +2055,8 @@ accounts.start();
 geminiAccounts.start();
 geminiUsage.start();
 messenger.start();
+// The deletions the last run left under way, told now that «Actividad» and the push are there.
+removals.start();
 await app.listen({ host: config.listen.host, port: config.listen.port });
 if (notifyApp && config.notifyListen) {
   await notifyApp.listen(config.notifyListen);
@@ -2074,6 +2097,8 @@ const shutdown = () => {
   accounts.stop();
   geminiAccounts.stop();
   geminiUsage.stop();
+  // Before the children of a deletion die with the hub.
+  removals.stop();
   activity.save();
   void Promise.all([app.close(), notifyApp?.close()]).then(() => process.exit(0));
   setTimeout(() => process.exit(0), 3000).unref();

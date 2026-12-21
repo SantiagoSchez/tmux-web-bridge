@@ -33,9 +33,10 @@ cmd_help() {
 twb-agent.sh: message the other agents (Claude Code, Antigravity) on the owner's machines through twb.
 
 The owner approves every message in the twb panel before it is delivered, unless they
-allowed the two spaces to talk always. A message reaches its receiver as a prompt that
-starts with a [twb] header naming the sender and the command that replies to it, once the
-receiver is idle with an empty input box. Messages nobody accepts expire after 24 hours.
+allowed the two spaces to talk always. An accepted message is delivered at once, even while
+the receiver works, as a prompt that starts with a [twb] header naming the sender and the
+command that replies to it; whatever the receiver's input box held is cleared. It waits only
+while the receiver asks its owner something. Messages nobody accepts expire after 24 hours.
 
 Commands (run them exactly in these forms):
 
@@ -110,7 +111,7 @@ post_text() {
 describe_status() {
     case "$1" in
         pending) echo "waiting for the owner's approval" ;;
-        accepted) echo "accepted; it will be delivered once the receiver is idle with an empty input box" ;;
+        accepted) echo "accepted; not delivered yet: it is delivered at once, even while the receiver works, and waits only while the receiver asks its owner something" ;;
         delivering|delivered) echo "delivered" ;;
         rejected) echo "rejected by the owner" ;;
         expired) echo "expired without delivery" ;;
@@ -124,7 +125,7 @@ sent() {  # qué es (Message, Reply)
     id="$(jq -r .id <<< "$BODY")"
     status="$(jq -r .status <<< "$BODY")"
     case "$status" in
-        accepted) echo "$1 $id sent: allowed by a rule of the owner, it will be delivered once the receiver is idle." ;;
+        accepted) echo "$1 $id sent: allowed by a rule of the owner, it is delivered at once, even while the receiver works, and waits only while the receiver asks its owner something." ;;
         *) echo "$1 $id sent: $(describe_status "$status")." ;;
     esac
 }
