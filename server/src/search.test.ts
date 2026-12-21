@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { rankActions, rankFiles } from '../../shared/search.js';
+import { branchChoices, rankActions, rankFiles } from '../../shared/search.js';
 
 test('a file whose name starts with the text goes before one whose name contains it, and that one before a match in its folders', () => {
   const files = ['web/palette/index.ts', 'web/src/OldPalette.tsx', 'web/src/components/Palette.tsx', 'README.md'];
@@ -59,4 +59,19 @@ test('an action is found by its hint too, and those that match keep the order of
   assert.deepEqual(found('nuevo espacio'), ['Nuevo espacio · linux-box', 'Nuevo espacio · mac-mini']);
   assert.deepEqual(found('espacio mac'), ['Nuevo espacio · mac-mini']);
   assert.deepEqual(rankActions(ACTIONS, ' '), ACTIONS);
+});
+
+test('the branches to compare with start with the one the current started from, and origin\'s follow without repeating it', () => {
+  assert.deepEqual(branchChoices('origin/release/2.0', ['feature/login', 'master', 'release/2.0']), [
+    { value: '', label: 'origin/release/2.0' },
+    { value: 'feature/login', label: 'origin/feature/login' },
+    { value: 'master', label: 'origin/master' },
+  ]);
+  // Started from a local branch origin does not have: it stays first, and none of origin's is dropped.
+  assert.deepEqual(branchChoices('prueba', ['master']), [
+    { value: '', label: 'prueba' },
+    { value: 'master', label: 'origin/master' },
+  ]);
+  assert.deepEqual(branchChoices(undefined, ['dev']), [{ value: 'dev', label: 'origin/dev' }]);
+  assert.deepEqual(branchChoices(undefined, []), []);
 });

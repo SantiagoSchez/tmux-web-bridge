@@ -10,6 +10,13 @@ function Svg({ children, size = 20 }: { children: JSX.Element | JSX.Element[]; s
   );
 }
 
+/** The search: the magnifier of the list's top bar and of the window's «⋯». */
+export const IconSearch = () => (
+  <Svg>
+    <circle cx="11" cy="11" r="7" />
+    <path d="M16.2 16.2 21 21" />
+  </Svg>
+);
 export const IconUsers = () => (
   <Svg>
     <circle cx="9" cy="8" r="3.5" />

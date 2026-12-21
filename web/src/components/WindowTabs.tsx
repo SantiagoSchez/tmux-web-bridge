@@ -162,7 +162,7 @@ export function TabPanels() {
 
 function TabContent({ tabKey: key, tab }: { tabKey: string; tab: Tab }) {
   const s = tab.screen;
-  if (s.kind === 'changes') return <ChangesView tabKey={key} tab={tab} mode={s.mode} />;
+  if (s.kind === 'changes') return <ChangesView tabKey={key} tab={tab} />;
   if (s.kind === 'diff') return <DiffView origin={tab.origin} changes={s.changes} file={s.file} />;
   if (s.kind === 'dir') return <ExplorerView tabKey={key} tab={tab} screen={s} />;
   if (s.kind === 'change') return <OpenSpecChanges tabKey={key} tab={tab} focus={s.name} at={s.at} />;

@@ -54,8 +54,8 @@
 
 ## 7. Server: close the window and report the deletion
 
-- [ ] 7.1 Delegate this group to `ka-developer`: layer `server` (with `shared/`), tasks 7.2 to 7.5, `design.md` (D7, D9, D11) and the delta of `worktree-removal`
-- [ ] 7.2 Test first in `server/src/worktree-remove.test.ts`, with the fake host of `actions.test.ts` and a throwaway `dataDir`: `close()` closes the window before it deletes and answers before the deletion ends; a path no pane of the window works in, one another window uses (`login-2` is not `login`) and a failed reading close the window and end as a failure; a refusal of tmux deletes nothing; `killSession` on a space with two windows deletes nothing; two worktrees are deleted one after another; a note left in `worktree-removals.json` ends as a failure on `start()`, once, and its script is not run; an unreadable file starts empty; see them fail, then implement `WorktreeRemovals` (D9), and verify they pass
+- [x] 7.1 Delegate this group to `ka-developer`: layer `server` (with `shared/`), tasks 7.2 to 7.5, `design.md` (D7, D9, D11) and the delta of `worktree-removal`
+- [ ] 7.2 Test first in `server/src/worktree-remove.test.ts`, with the fake host of `actions.test.ts` and a throwaway `dataDir`: `close()` closes the window before it deletes and answers before the deletion ends; a path no pane of the window works in, one another window uses (`login-2` is not `login`) and a failed reading close the window and end as a failure; a refusal of tmux deletes nothing; `killSession` on a space with two windows deletes nothing; two worktrees are deleted one after another; a note left in `worktree-removals.json` ends as a failure on `start()`, once, and its script is not run; an unreadable file starts empty; without `commits`, a commit made on a worktree with no branch after the reading stops the deletion, before and after the wait for the lock, and with it the deletion goes on (D10); see them fail, then implement `WorktreeRemovals` (D9) and that check, and verify they pass
 - [ ] 7.3 Add `windowWorktrees`, the `worktrees` of `killWindow` and `killSession`, `WindowWorktree` and the kind `worktree` to `shared/types.ts`, and `windowWorktrees` to `READ_ONLY_OPS`; wire the class in `server/src/index.ts` with its activity event and, only on a failure, its notification; verify with `pnpm --filter server typecheck`
 - [ ] 7.4 Payload audit: list every sender and reader of `killWindow` and `killSession` (`web/src/menus.ts`, `server/src/actions.ts`, `server/src/index.ts`) and of `ActivityEvent` (`server/src/activity.ts`, `server/src/index.ts`, `web/src/components/Activity.tsx`, `web/src/state.ts`, and the routes the extension and the Stream Deck plugin read), and confirm each is handled here or in group 8
 - [ ] 7.5 Boot smoke test: start the hub with a throwaway `dataDir` that holds a note in `worktree-removals.json`, wait for its ready line, and verify that `activity.json` gets one failure and the note is gone; stop it and start it again, and verify there is no second one
@@ -63,21 +63,21 @@
 
 ## 8. Web: the closing dialog and the entry in «Actividad»
 
-- [ ] 8.1 Delegate this group to `ka-developer`: layer `web`, tasks 8.2 to 8.4, `design.md` (D11, D13) and the delta of `worktree-removal`
-- [ ] 8.2 Add the worktree section to `ConfirmDialog` (`web/src/components/Dialogs.tsx`, `web/src/state.ts`) and use it from `killWindow` and, for a space with one window, `killSession` (`web/src/menus.ts`): the checkboxes, their warnings, the reasons in place of a checkbox, and a confirm button that works before the answer; verify with `pnpm --filter web typecheck`
-- [ ] 8.3 Show the kind `worktree` in `web/src/components/Activity.tsx`, under «Todo» and «Tareas»; verify with `pnpm --filter web typecheck`
+- [x] 8.1 Delegate this group to `ka-developer`: layer `web`, tasks 8.2 to 8.4, `design.md` (D11, D13) and the delta of `worktree-removal`
+- [x] 8.2 Add the worktree section to `ConfirmDialog` (`web/src/components/Dialogs.tsx`, `web/src/state.ts`) and use it from `killWindow` and, for a space with one window, `killSession` (`web/src/menus.ts`): the checkboxes, their warnings, the reasons in place of a checkbox, and a confirm button that works before the answer; verify with `pnpm --filter web typecheck`
+- [x] 8.3 Show the kind `worktree` in `web/src/components/Activity.tsx`, under «Todo» and «Tareas»; verify with `pnpm --filter web typecheck`
 - [ ] 8.4 Check it against an isolated hub and real worktrees of a throwaway repository, at 360 px and at 1280 px: a clean one, one with changes, one used by another window, the main folder, a machine with a fake hook that fails (the notification included), and a close confirmed before the answer comes
 - [ ] 8.5 Commit the group with `/ka:commit` once `pnpm --filter web typecheck` and `pnpm --filter server test` pass
 
 ## 9. Web: the search with tabs
 
-- [ ] 9.1 Delegate this group to `ka-developer`: layer `web` (with `shared/shortcuts.ts`), tasks 9.2 to 9.6, `design.md` (D2, D3, D4, D5, D6, D14) and the deltas of `palette`, `worktree-base` and `top-bar-views`
-- [ ] 9.2 Carry a branch to «Ficheros cambiados»: `base` and `at` in the screen of `web/src/windowTabs.ts`, `openChanges(origin, mode, base)` and `ChangesView` in `web/src/components/Files.tsx`; verify with `pnpm --filter web typecheck`
-- [ ] 9.3 List the actions in `web/src/actions.ts`, with the code that runs an automation taken out of `web/src/components/Automations.tsx` and shared; verify with `pnpm --filter web typecheck`
-- [ ] 9.4 Give `web/src/components/Palette.tsx` its four tabs, its title «Buscar» and its messages, with the optional `AbortSignal` of `web/src/api.ts`; rename the shortcut to «Buscar» in `shared/shortcuts.ts`; verify with `pnpm --filter web typecheck` and `pnpm --filter server test`
-- [ ] 9.5 Add the magnifier to `web/src/components/Header.tsx`, the entry «Buscar» to the window's «⋯» menu (`web/src/menus.ts`), and the bar's step for six buttons to `web/src/styles.css`; verify with `pnpm --filter web typecheck`
-- [ ] 9.6 Check it against an isolated hub, at 360 px with touch and at 1280 px: every scenario of the three deltas; in the network log, no request on opening and one per tab entered; the bar at 360 px and in a 240 px column with a pending count, every button whole and of one width
-- [ ] 9.7 Commit the group with `/ka:commit` once `pnpm --filter server test`, `pnpm --filter server typecheck`, `pnpm --filter web typecheck` and `pnpm boundaries` pass
+- [x] 9.1 Delegate this group to `ka-developer`: layer `web` (with `shared/shortcuts.ts`), tasks 9.2 to 9.6, `design.md` (D2, D3, D4, D5, D6, D14) and the deltas of `palette`, `worktree-base` and `top-bar-views`
+- [x] 9.2 Carry a branch to «Ficheros cambiados»: `base` and `at` in the screen of `web/src/windowTabs.ts`, `openChanges(origin, mode, base)` and `ChangesView` in `web/src/components/Files.tsx`; verify with `pnpm --filter web typecheck`
+- [x] 9.3 List the actions in `web/src/actions.ts`, with the code that runs an automation taken out of `web/src/components/Automations.tsx` and shared; verify with `pnpm --filter web typecheck`
+- [x] 9.4 Give `web/src/components/Palette.tsx` its four tabs, its title «Buscar» and its messages, with the optional `AbortSignal` of `web/src/api.ts`; rename the shortcut to «Buscar» in `shared/shortcuts.ts`; verify with `pnpm --filter web typecheck` and `pnpm --filter server test`
+- [x] 9.5 Add the magnifier to `web/src/components/Header.tsx`, the entry «Buscar» to the window's «⋯» menu (`web/src/menus.ts`), and the bar's step for six buttons to `web/src/styles.css`; verify with `pnpm --filter web typecheck`
+- [x] 9.6 Check it against an isolated hub, at 360 px with touch and at 1280 px: every scenario of the three deltas; in the network log, no request on opening and one per tab entered; the bar at 360 px and in a 240 px column with a pending count, every button whole and of one width
+- [x] 9.7 Commit the group with `/ka:commit` once `pnpm --filter server test`, `pnpm --filter server typecheck`, `pnpm --filter web typecheck` and `pnpm boundaries` pass
 
 ## 10. Run tests, typecheck and lint
 <!-- ka-step: 4 -->

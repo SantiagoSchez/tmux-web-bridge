@@ -1,4 +1,4 @@
-import type { ComponentChildren } from 'preact';
+import { h, type ComponentChildren } from 'preact';
 import { moveItem, reindexed } from '../../shared/list-order';
 import { agentById, markedAgentOf } from '../../shared/agents';
 import { stateAgent } from '../../shared/mascots';
@@ -8,10 +8,11 @@ import type { ActionOp, HostInfo, PaneInfo, SessionInfo, WindowInfo } from '../.
 import { agentProposal, choosesAgent, rememberAction } from './launchAgent';
 import { prefs, setPref } from './prefs';
 import { goHome, openWindow, route } from './router';
-import { applyHostOrder, dialog, hosts, hubSettings, isSolo, multiHost, toast, wsStatus, type ClaudeResume, type MenuItem } from './state';
+import { applyHostOrder, dialog, hosts, hubSettings, isSolo, multiHost, paletteOpen, toast, wsStatus, type ClaudeResume, type MenuItem } from './state';
 import { kitBehind, kitUpdating, latestRelease } from './updates';
 import { hub } from './ws';
 import { openChange, openChanges, openFile } from './components/Files';
+import { IconSearch } from './components/icons';
 
 // Tree actions shared by the list and the window view. Anything that destroys
 // something asks first.
@@ -290,6 +291,8 @@ export function windowMenu(
     ...(inView ? [] : [{ label: 'Ficheros cambiados', icon: '±', run: () => openChanges({ host: host.id, window: window.id, pane: target?.id }) }]),
     ...proposals,
     // Also where a finished worktree, whose changes are archived on its branch and have no header button, opens them; only while OpenSpec is on.
+    // In the window itself, where a phone has no keyboard shortcut nor the list's top bar.
+    ...(inView ? [{ label: 'Buscar', icon: h(IconSearch, null), run: () => (paletteOpen.value = true) }] : []),
     ...(hubSettings.value?.openspec && target?.git ? [{ label: 'Cambios de OpenSpec', icon: '☑', run: () => openChange({ host: host.id, window: window.id, pane: target.id }, target.changes?.[0]?.name ?? '') }] : []),
     { label: 'Recargar ventana (.zshrc y el agente)', icon: '↻', run: () => reloadWindow(host, window) },
     ...(solo

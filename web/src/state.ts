@@ -232,5 +232,5 @@ export const scratchpadsOpen = signal(false);
  * the terminal shown, because a window was opened (`openWindow`), unless a sheet is open.
  */
 export const terminalFocus = signal<{ pane: string | null; at: number } | null>(null);
-/** The search (⌘K / Ctrl+Shift+K, changed in Ajustes › Atajos), to jump to any window. */
+/** The search (⌘K / Ctrl+Shift+K, changed in Ajustes › Atajos): windows, actions, files and branches. */
 export const paletteOpen = signal(false);

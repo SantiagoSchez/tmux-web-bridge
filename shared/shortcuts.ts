@@ -60,7 +60,7 @@ export type PanelShortcutId = (typeof PANEL_SHORTCUT_IDS)[number];
 
 /** Each configurable panel shortcut: its name in the settings and its defaults on a Mac and elsewhere. */
 export const PANEL_SHORTCUTS: Readonly<Record<PanelShortcutId, { label: string; mac: string; other: string }>> = {
-  search: { label: 'Buscar una ventana', mac: 'meta+KeyK', other: 'ctrl+shift+KeyK' },
+  search: { label: 'Buscar', mac: 'meta+KeyK', other: 'ctrl+shift+KeyK' },
   foldList: { label: 'Plegar la lista', mac: 'meta+KeyB', other: 'ctrl+shift+KeyB' },
   foldPads: { label: 'Plegar los scratchpads', mac: 'meta+Period', other: 'ctrl+shift+Period' },
   quickNote: { label: 'Nota rápida', mac: 'ctrl+alt+KeyN', other: 'ctrl+alt+KeyN' },

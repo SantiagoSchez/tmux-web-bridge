@@ -56,3 +56,13 @@ export function rankActions<T extends { label: string; hint?: string }>(list: re
     return words.every((w) => all.includes(w));
   });
 }
+
+/**
+ * The branches «Toda la rama» can be compared with, in the order they are offered: the one the
+ * current branch started from (`defaultBase`, a branch of origin or a local one), whose value
+ * is '' since the hub takes it when none is asked, then the other branches of origin.
+ */
+export function branchChoices(defaultBase: string | undefined, branches: readonly string[]): { value: string; label: string }[] {
+  const others = branches.filter((b) => `origin/${b}` !== defaultBase).map((b) => ({ value: b, label: `origin/${b}` }));
+  return defaultBase ? [{ value: '', label: defaultBase }, ...others] : others;
+}

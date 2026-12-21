@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import { describeSchedule, EVERY_HOURS, nextRun, scheduleProblem, type Schedule } from '../../../shared/schedule';
 import { agentById } from '../../../shared/agents';
-import type { Automation, AutomationInfo, AutomationRun } from '../../../shared/types';
+import type { Automation, AutomationInfo } from '../../../shared/types';
 import { runWorktreeName } from '../../../shared/worktree';
+import { RUN_LABEL, runAutomation } from '../actions';
 import { api } from '../api';
 import { openWindow } from '../router';
 import { DayPicker } from './DayPicker';
@@ -15,8 +16,6 @@ import { dialog, findWindow, hosts, sheet, toast } from '../state';
 
 const when = (t: number) =>
   new Date(t).toLocaleString('es-ES', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
-
-const RUN_LABEL: Record<AutomationRun['status'], string> = { launched: '▶ Lanzada', skipped: '⏭ Saltada', error: '⚠ Falló' };
 
 export function AutomationSettings() {
   const [list, setList] = useState<AutomationInfo[] | null>(null);
@@ -40,15 +39,8 @@ export function AutomationSettings() {
   };
   const runNow = async (a: AutomationInfo) => {
     setBusy(a.id);
-    try {
-      const r = await api<AutomationRun>(`/api/automations/${a.id}/run`, {});
-      toast(r.status === 'launched' ? `«${a.name}» lanzada` : `«${a.name}»: ${r.message ?? RUN_LABEL[r.status]}`, r.status === 'error' ? 'error' : 'info');
-      await load();
-    } catch (err) {
-      toast((err as Error).message, 'error');
-    } finally {
-      setBusy(null);
-    }
+    if (await runAutomation(a)) await load();
+    setBusy(null);
   };
   const remove = (a: AutomationInfo) => {
     dialog.value = {

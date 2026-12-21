@@ -17,7 +17,7 @@ What Claude Code 2.1.354 does with a worktree's lock, checked in a throwaway rep
 
 - A worktree made by a `WorktreeCreate` hook is not locked.
 - One Claude Code makes itself, in `.claude/worktrees/<name>`, is locked with the reason `claude session <name> (pid <pid> start <ticks>)`. The lock stays after the session ends. On Linux, `<ticks>` is the process's start time, field 22 of `/proc/<pid>/stat`.
- An interactive session leaves the same lock (task 6.6): closing its window ends the process in well under a second, and the script then unlocks and deletes.
+- An interactive session leaves the same lock (task 6.6): closing its window ends the process in well under a second, and the script then unlocks and deletes.
 
 ### The flow of a deletion
 
@@ -71,7 +71,7 @@ The rule for windows (`search()` in `Palette.tsx`) does not change.
 
 ### D3. The tabs are part of the sheet and keep the focus in the field
 
-The tab lives in the component's state: it starts at «Ventanas» each time the search opens. The row under the field is a `role="tablist"` whose buttons are not in the Tab order (`tabIndex={-1}`), since Tab in the field moves between tabs. Escape and the sheet's close button leave the field, so the focus is not trapped. On a touch screen the buttons do not take the focus from the field, so the keyboard stays as it was.
+The tab lives in the component's state: it starts at «Ventanas» each time the search opens. The row under the field is a `role="tablist"` whose buttons are not in the Tab order (`tabIndex={-1}`), since Tab in the field moves between tabs. Escape closes the search, so the focus is not trapped. The sheet has one height whatever it lists, so the tabs do not move under the finger. On a touch screen the buttons do not take the focus from the field, so the keyboard stays as it was.
 
 «Ficheros» and «Ramas» use the pane `paneOf(window, routePane)` gives when the search opens.
 
@@ -91,7 +91,7 @@ The panel keeps the list while the search is open. `api()` gains an optional `Ab
 
 ### D6. An open changes tab moves to the branch chosen in the search
 
-`openChanges(origin, mode, base)` passes `base` in the tab's screen, `{ kind: 'changes', mode, base, at }`. A window has one changes tab. `openTab` keeps its screen when it is opened with no branch, as today, and replaces it with a new `at` when a branch comes. `ChangesView` starts from the screen's mode and branch, and takes them again when `at` changes. A branch the owner picks inside the tab does not touch the screen.
+`openChanges(origin, mode, base)` passes `base` in the tab's screen, `{ kind: 'changes', mode, base, at }`. A window has one changes tab. `openTab` keeps its screen when it is opened with no branch, as today, and replaces it with a new `at` when a branch comes; the tab's origin then becomes the pane the search was opened on, whose repository the branch is from. `ChangesView` starts from the screen's mode and branch, and takes them again when `at` changes. A branch the owner picks inside the tab does not touch the screen.
 
 ### D7. The worktrees are read by one script and offered by the hub
 
@@ -115,7 +115,7 @@ The panel keeps the list while the search is open. `api()` gains an optional `Ab
 
 ### D9. `WorktreeRemovals` closes, notes, deletes and reports
 
-`killWindow` and `killSession` accept `worktrees?: { path: string; force: boolean }[]`. When it is there, `index.ts` hands the action to `WorktreeRemovals.close()` in place of `runAction`, as it does with `launchTask`. In order:
+`killWindow` and `killSession` accept `worktrees?: { path: string; force: boolean; commits: boolean }[]` (`WorktreeRemoval`): `force`, the dialog warned of changes; `commits`, it warned that commits would be lost. When it is there, `index.ts` hands the action to `WorktreeRemovals.close()` in place of `runAction`, as it does with `launchTask`. In order:
 
 1. It reads the worktrees again. For `killSession`, the space must have one window.
 2. It runs the close itself through `runAction`. If tmux refuses, the panel gets the error and nothing is deleted.
@@ -132,7 +132,7 @@ The class is an `EventEmitter`. `index.ts` listens to its `done` event to add th
 
 The script gets the worktree, its main folder, `force` and the hooks, and prints tagged lines. In order:
 
-1. **Changes.** Without `force`, any uncommitted or untracked file ends it with that reason. The window is already closed, so this is the last word. It applies with a hook too: the hook may delete the files.
+1. **Changes.** Without `force`, any uncommitted or untracked file ends it with that reason. The window is already closed, so this is the last word. It applies with a hook too: the hook may delete the files. In the same way, without `commits`, a worktree with no branch whose `HEAD` has commits in no branch ends it: the window's agent may have committed after the dialog showed, and nothing else holds those commits. Both checks run again after the wait of step 2, since the session that closes may write.
 2. **Lock.** When the reason is `claude session … (pid N start T)`, it waits up to 10 seconds for that process to end. The process counts as alive while `kill -0 N` works and, where `/proc` exists, its start time is `T`, so a reused pid does not block. Then it runs `git worktree unlock`. If it is alive, it ends with «lo usa otra sesión de Claude Code». Any other lock ends it.
 3. **With hooks.** It runs each one in order from the main folder with `sh -c`, with `CLAUDE_PROJECT_DIR`, and `CLAUDE_PLUGIN_ROOT` for a plugin's. Each gets on its input `{ session_id, cwd, hook_event_name: "WorktreeRemove", worktree_path }`, which reaches the script by stdin and not in its text. `session_id` is the pane's agent session, else a new UUID. Each hook has its own limit (600 seconds by default) through a variant of `bounded` that keeps its input and tells a timeout from an exit code. At the end it looks at whether the folder is there.
 4. **Without hooks.** `git worktree remove`, with `--force` when asked, from the main folder. Then `git branch -D` when no commit of the branch is missing from `origin`; a repository without `origin` keeps every branch.
@@ -157,7 +157,7 @@ The hub gives the process the sum of the hooks' limits plus 60 seconds. The reas
 
 ### D14. The narrowest bar gets a step for six buttons
 
-The bar's buttons are 32 px wide up to 380 px and 28 px up to 300 px. In the list's narrowest column (240 px), six buttons of 28 px leave 36 px for the fold button and the pending count, which need some 50. Below 270 px the buttons become 24 px and the bar's side padding 8 px, which leaves more room than five buttons leave today. That width only exists in a computer's column; a phone never gets there. 24 px is the minimum target size of WCAG 2.2.
+The bar's buttons are 32 px wide up to 380 px and 28 px up to 300 px. In the list's narrowest column (240 px), six buttons of 28 px leave 36 px for the fold button and the pending count, which need some 50. Below 270 px the buttons become 24 px and the bar's sides 8 px, which leaves more room than five buttons leave today. That width only exists in a computer's column; a phone never gets there. 24 px is the minimum target size of WCAG 2.2. The container query measures inside the bar's padding (28 px in all), so it reads `max-width: 241px`, and since it cannot change that padding, the margins of the bar's children do.
 
 ## Risks / Trade-offs
 

@@ -42,13 +42,19 @@ The dialog that closes a window, or a space with one window, SHALL offer one unt
 
 ### Requirement: The dialog says what would be lost
 
-For each worktree it offers to delete, the dialog SHALL say how many files have uncommitted changes, how many are untracked, and how many commits are in no branch of `origin` the machine knows, with no fetch. It SHALL say that git keeps the branch of those commits, that they would be lost when the worktree has no branch, or, on a machine with a hook, that the hook decides what happens to them.
+For each worktree it offers to delete, the dialog SHALL say how many files have uncommitted changes, how many are untracked, and how many commits are in no branch of `origin` the machine knows, with no fetch. It SHALL say that git deletes those files, keeps the branch of those commits, and loses them when the worktree has no branch; on a machine with a hook, it SHALL say that the hook decides what happens to them.
 
 #### Scenario: Uncommitted work
 
-- **GIVEN** a worktree with two changed files and one untracked file
+- **GIVEN** a worktree with two changed files and one untracked file, on a machine without a hook
 - **WHEN** the dialog shows
 - **THEN** it says that two files with changes and one untracked file would be lost
+
+#### Scenario: Uncommitted work with a hook
+
+- **GIVEN** the same worktree on a machine whose hook the hub can run
+- **WHEN** the dialog shows
+- **THEN** it says how many files there are of each kind and that the hook decides what happens to them
 
 #### Scenario: Commits not in origin
 
@@ -58,7 +64,7 @@ For each worktree it offers to delete, the dialog SHALL say how many files have 
 
 #### Scenario: No branch
 
-- **GIVEN** a worktree on a detached commit that no branch holds
+- **GIVEN** a worktree on a detached commit that no branch holds, on a machine without a hook
 - **WHEN** the dialog shows
 - **THEN** it says that the commit would be lost
 
@@ -70,7 +76,7 @@ For each worktree it offers to delete, the dialog SHALL say how many files have 
 
 ### Requirement: A worktree that cannot be deleted says why
 
-The dialog SHALL show the reason in place of the checkbox when another window works in the same worktree, naming it as «space › window», when the worktree is locked by something other than a Claude Code session, and when its machine has only `WorktreeRemove` hooks the hub cannot run.
+The dialog SHALL show the reason in place of the checkbox when another window works in the same worktree, naming it as «space › window», when the worktree is locked by something other than a Claude Code session, and when its machine has `WorktreeRemove` hooks the hub cannot read or run.
 
 #### Scenario: Another window uses it
 
@@ -92,7 +98,7 @@ The dialog SHALL show the reason in place of the checkbox when another window wo
 
 ### Requirement: The window closes at once and the hub deletes afterwards
 
-With a checkbox ticked, the hub SHALL check the worktree again, close the window, answer the panel, and then delete the worktree in the background, also with no panel open. It SHALL delete only a worktree the closing window works in and no other window uses. When it has uncommitted or untracked files the dialog did not warn of, the hub SHALL keep the worktree and report it as a failure. The window SHALL close whatever becomes of the worktree.
+With a checkbox ticked, the hub SHALL check the worktree again, close the window, answer the panel, and then delete the worktree in the background, also with no panel open. It SHALL delete only a worktree the closing window works in and no other window uses. When it has uncommitted or untracked files, or commits no branch holds, that the dialog did not warn of, the hub SHALL keep the worktree and report it as a failure. The window SHALL close whatever becomes of the worktree.
 
 #### Scenario: A clean worktree
 
@@ -105,6 +111,12 @@ With a checkbox ticked, the hub SHALL check the worktree again, close the window
 - **GIVEN** the dialog said nothing would be lost, and the window's Claude then wrote a file in the worktree
 - **WHEN** the owner confirms with the checkbox ticked
 - **THEN** the window closes, the worktree stays with that file, and the failure says that it has changes
+
+#### Scenario: A commit the dialog did not show
+
+- **GIVEN** a worktree with no branch and nothing to lose, whose Claude commits after the dialog showed
+- **WHEN** the owner confirms with the checkbox ticked
+- **THEN** the window closes, the worktree stays with that commit, and the failure says that it has commits no branch holds
 
 #### Scenario: A folder that is not the window's
 
