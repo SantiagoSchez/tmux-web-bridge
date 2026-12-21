@@ -1,9 +1,14 @@
 import assert from 'node:assert/strict';
-import { test } from 'node:test';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
+import { test, type TestContext } from 'node:test';
 import { inputBoxFree } from '../../shared/agents.js';
 import { Downsampler, dictationKeyStep, dictationSubmits } from '../../shared/dictation.js';
-import type { PaneState } from '../../shared/types.js';
-import { modelLabel, screenWords } from './dictation.js';
+import type { DictationInfo, PaneState } from '../../shared/types.js';
+import { Dictation, modelLabel, screenWords } from './dictation.js';
+import { alive, FAKE, kill, pids, sleep, until } from './fixtures/speech-test.js';
+import type { SpeechProcessOptions } from './speech-process.js';
 
 test('screenWords keeps names, files and commands, newest line first, once each', () => {
   const screen = ['$ pnpm test', '● Read(web/src/components/TerminalView.tsx)', '  ⎿  keepFocus usa keyboardShown() y pnpm', '╰──────╯'].join('\n');
@@ -111,4 +116,259 @@ test('an agy pane takes dictation as a Claude Code one: sent when waiting or fin
   assert.equal(dictationSubmits(true, pane('attention', 'agy'), 'revisa los tests'), false);
   for (const state of ['busy', 'idle', 'done'] as const) assert.equal(inputBoxFree(pane(state, 'agy')), true, state);
   assert.equal(inputBoxFree(pane('question', 'agy')), false);
+});
+
+const PARAKEET = 'parakeet-tdt-0.6b-v3-int8';
+const MODEL_FILES = [
+  ...['encoder.int8.onnx', 'decoder.int8.onnx', 'joiner.int8.onnx', 'tokens.txt'].map((f) => `${PARAKEET}/${f}`),
+  'silero-vad/silero_vad.onnx',
+];
+
+/**
+ * A hub's dictation over the fake voice process, with its models on disk unless `downloaded` is false:
+ * what the panels were told, and what was logged.
+ */
+function hubDictation(t: TestContext, o: SpeechProcessOptions & { mode?: string; downloaded?: boolean } = {}) {
+  const dir = mkdtempSync(join(tmpdir(), 'twb-dictation-'));
+  // The fake voice process keeps its log and reads its mode beside the tokens file.
+  const beside = join(dir, 'models', PARAKEET);
+  // Also without models, so a voice process started by mistake leaves its trace.
+  mkdirSync(beside, { recursive: true });
+  if (o.downloaded !== false) {
+    for (const file of MODEL_FILES) {
+      mkdirSync(dirname(join(dir, 'models', file)), { recursive: true });
+      writeFileSync(join(dir, 'models', file), '');
+    }
+  }
+  const mode = (m: string) => writeFileSync(join(beside, 'speech-fake.mode'), m);
+  if (o.mode) mode(o.mode);
+  const logged: string[] = [];
+  for (const level of ['log', 'warn'] as const) t.mock.method(console, level, (line: string) => logged.push(line));
+  const dictation = new Dictation({ llmUrl: null, threads: 1 }, dir, { worker: FAKE, ...o });
+  const told: DictationInfo[] = [];
+  dictation.on('change', (info: DictationInfo) => told.push(info));
+  t.after(() => {
+    dictation.close();
+    for (const pid of pids(beside)) kill(pid);
+    rmSync(dir, { recursive: true, force: true });
+  });
+  return {
+    dir,
+    dictation,
+    told,
+    logged,
+    mode,
+    states: () => told.map((i) => i.state).filter((state, n, all) => state !== all[n - 1]),
+    loaded: () => pids(beside),
+    reach: (state: DictationInfo['state']) => until(() => dictation.info.state === state, state),
+  };
+}
+
+/** The model host, faked at `fetch`: each file is answered with `status`, and its body in `bodies` if it has one, once `release` is called. */
+function modelHost(t: TestContext, status = 200) {
+  let release = () => {};
+  const released = new Promise<void>((resolve) => (release = resolve));
+  const asked: string[] = [];
+  const bodies: Record<string, ReadableStream<Uint8Array>> = {};
+  const host = { asked, release, status, bodies };
+  t.mock.method(globalThis, 'fetch', async (url: string) => {
+    const file = url.split('/').at(-1)!;
+    asked.push(file);
+    await released;
+    return new Response(bodies[file] ?? 'x', { status: host.status });
+  });
+  return host;
+}
+
+test('with its models on disk, dictation turned on goes from loading to ready, takes dictations and logs how long it took', async (t) => {
+  const h = hubDictation(t);
+  h.dictation.setEnabled(true);
+  assert.equal(h.dictation.info.state, 'loading');
+  assert.throws(() => h.dictation.openSpeech({ phrase: () => {}, error: () => {} }), { message: 'El dictado no está listo' });
+  await h.reach('ready');
+  assert.deepEqual(h.states(), ['loading', 'ready']);
+  assert.equal(h.logged.length, 1);
+  assert.match(h.logged[0], /^\[dictado\] parakeet-tdt-0\.6b-v3-int8 cargado en \d+ ms$/);
+  const heard: string[] = [];
+  const speech = h.dictation.openSpeech({ phrase: (text) => heard.push(text), error: () => {} });
+  speech.audio(Int16Array.of(7));
+  await speech.stop();
+  assert.deepEqual(heard, ['oído 7', 'lo último']);
+});
+
+test('a settings change while the voice process runs starts nothing and downloads nothing', async (t) => {
+  const host = modelHost(t);
+  const h = hubDictation(t);
+  h.dictation.setEnabled(true);
+  await h.reach('ready');
+  rmSync(join(h.dir, 'models', 'silero-vad'), { recursive: true });
+  h.dictation.setEnabled(true);
+  await sleep(100);
+  assert.equal(h.dictation.info.state, 'ready');
+  assert.equal(h.loaded().length, 1);
+  assert.deepEqual(host.asked, []);
+});
+
+test('turned off while the model loads, the voice process ends and dictation stays off', async (t) => {
+  const h = hubDictation(t, { mode: 'silent', firstWaitMs: 20 });
+  h.dictation.setEnabled(true);
+  await until(() => h.loaded().length === 1, 'the load');
+  h.dictation.setEnabled(false);
+  await until(() => !alive(h.loaded()[0]), 'the voice process to end');
+  await sleep(100);
+  assert.deepEqual(h.states(), ['loading', 'off']);
+  assert.equal(h.loaded().length, 1);
+});
+
+test('turned off while it waits to start the voice process again, it starts none and stays off', async (t) => {
+  const h = hubDictation(t, { mode: 'die', firstWaitMs: 100 });
+  h.dictation.setEnabled(true);
+  await h.reach('error');
+  assert.equal(h.dictation.info.error, 'su proceso se ha cerrado (SIGKILL); se vuelve a cargar en 0,1 s');
+  h.dictation.setEnabled(false);
+  await sleep(300);
+  assert.equal(h.loaded().length, 1);
+  assert.deepEqual(h.states(), ['loading', 'error', 'off']);
+});
+
+test('a voice process that is killed is said and logged with why, and dictation gets ready again on its own', async (t) => {
+  const h = hubDictation(t, { firstWaitMs: 40 });
+  h.dictation.setEnabled(true);
+  await h.reach('ready');
+  process.kill(h.loaded()[0], 'SIGKILL');
+  await h.reach('error');
+  await h.reach('ready');
+  assert.deepEqual(h.states(), ['loading', 'ready', 'error', 'loading', 'ready']);
+  assert.equal(h.told.find((i) => i.state === 'error')?.error, 'su proceso se ha cerrado (SIGKILL); se vuelve a cargar en 0,04 s');
+  assert.equal(h.dictation.info.error, undefined);
+  assert.ok(h.logged.includes('[dictado] el modelo de voz falló: su proceso se ha cerrado (SIGKILL); se vuelve a cargar en 0,04 s'));
+  assert.equal(h.loaded().length, 2);
+});
+
+test('a model that cannot be loaded leaves dictation in error until a settings change tries again', async (t) => {
+  const h = hubDictation(t, { mode: 'failed', firstWaitMs: 20 });
+  h.dictation.setEnabled(true);
+  await h.reach('error');
+  await sleep(150);
+  assert.equal(h.dictation.info.error, 'el modelo está dañado');
+  assert.equal(h.loaded().length, 1);
+  assert.deepEqual(h.logged, ['[dictado] el modelo de voz falló: el modelo está dañado']);
+  h.mode('');
+  h.dictation.setEnabled(true);
+  await h.reach('ready');
+  assert.equal(h.loaded().length, 2);
+});
+
+test('turned off and on again, the model is loaded in a new voice process', async (t) => {
+  const h = hubDictation(t);
+  h.dictation.setEnabled(true);
+  await h.reach('ready');
+  h.dictation.setEnabled(false);
+  assert.equal(h.dictation.info.state, 'off');
+  await until(() => !alive(h.loaded()[0]), 'the voice process to end');
+  h.dictation.setEnabled(true);
+  await h.reach('ready');
+  assert.equal(h.loaded().length, 2);
+});
+
+test('a voice process lost as dictation is turned off does not leave it in error', async (t) => {
+  const h = hubDictation(t, { firstWaitMs: 20 });
+  h.dictation.setEnabled(true);
+  await h.reach('ready');
+  // Turned off while the hub is still telling the dictations of the loss.
+  h.dictation.openSpeech({ phrase: () => {}, error: () => h.dictation.setEnabled(false) });
+  process.kill(h.loaded()[0], 'SIGKILL');
+  await h.reach('off');
+  await sleep(100);
+  assert.deepEqual(h.states(), ['loading', 'ready', 'off']);
+  assert.equal(h.loaded().length, 1);
+});
+
+test('close ends the voice process and tells nobody', async (t) => {
+  const h = hubDictation(t);
+  h.dictation.setEnabled(true);
+  await h.reach('ready');
+  const told = h.told.length;
+  h.dictation.close();
+  await until(() => !alive(h.loaded()[0]), 'the voice process to end');
+  await sleep(50);
+  assert.equal(h.told.length, told);
+});
+
+test('close while it waits to start the voice process again starts none', async (t) => {
+  const h = hubDictation(t, { mode: 'die', firstWaitMs: 100 });
+  h.dictation.setEnabled(true);
+  await h.reach('error');
+  h.dictation.close();
+  await sleep(300);
+  assert.equal(h.loaded().length, 1);
+});
+
+test('the first time, the models are downloaded and then loaded', async (t) => {
+  const host = modelHost(t);
+  const h = hubDictation(t, { downloaded: false });
+  h.dictation.setEnabled(true);
+  assert.equal(h.dictation.info.state, 'downloading');
+  host.release();
+  await h.reach('ready');
+  assert.deepEqual(h.states(), ['downloading', 'loading', 'ready']);
+  assert.deepEqual(host.asked, MODEL_FILES.map((f) => f.split('/')[1]));
+});
+
+for (const [how, end] of [
+  ['turned off', (d: Dictation) => d.setEnabled(false)],
+  ['closed', (d: Dictation) => d.close()],
+] as const) {
+  test(`${how} while the models download, it starts no voice process`, async (t) => {
+    const host = modelHost(t);
+    const h = hubDictation(t, { downloaded: false });
+    h.dictation.setEnabled(true);
+    end(h.dictation);
+    host.release();
+    await sleep(300);
+    assert.equal(h.loaded().length, 0);
+    assert.equal(h.dictation.info.state, how === 'closed' ? 'downloading' : 'off');
+    assert.equal(host.asked.length, 1);
+  });
+}
+
+test('turned off and on again in the middle of the download, it shows at once how much has arrived and goes on with that download', async (t) => {
+  const host = modelHost(t);
+  let encoder!: ReadableStreamDefaultController<Uint8Array>;
+  host.bodies['encoder.int8.onnx'] = new ReadableStream({ start: (c) => void (encoder = c) });
+  // More than 2 % of the size of the models, so each block is worth a message.
+  const arrive = () => encoder.enqueue(new Uint8Array(16_000_000));
+  const h = hubDictation(t, { downloaded: false });
+  const progress = () => h.dictation.info.progress ?? 0;
+  h.dictation.setEnabled(true);
+  host.release();
+  arrive();
+  await until(() => progress() > 0, 'some progress');
+  const shown = progress();
+  h.dictation.setEnabled(false);
+  assert.equal(h.dictation.info.state, 'off');
+  assert.equal(h.dictation.info.progress, undefined);
+  h.dictation.setEnabled(true);
+  assert.equal(h.dictation.info.state, 'downloading');
+  assert.equal(h.dictation.info.progress, shown);
+  arrive();
+  await until(() => progress() > shown, 'more progress');
+  encoder.close();
+  await h.reach('ready');
+  assert.deepEqual(h.states(), ['downloading', 'off', 'downloading', 'loading', 'ready']);
+  assert.equal(h.loaded().length, 1);
+  assert.deepEqual(host.asked, MODEL_FILES.map((f) => f.split('/')[1]));
+});
+
+test('a download that fails leaves dictation in error, and the next settings change tries again', async (t) => {
+  const host = modelHost(t, 404);
+  const h = hubDictation(t, { downloaded: false });
+  h.dictation.setEnabled(true);
+  host.release();
+  await h.reach('error');
+  assert.equal(h.dictation.info.error, 'descarga de encoder.int8.onnx: HTTP 404');
+  assert.equal(h.loaded().length, 0);
+  host.status = 200;
+  h.dictation.setEnabled(true);
+  await h.reach('ready');
 });

@@ -19,10 +19,25 @@ module.exports = {
       from: { path: '^shared/' },
       to: { path: `^(${LAYERS.join('|')})/` },
     },
+    {
+      name: 'voice-library-outside-the-voice-process',
+      comment: 'Only server/src/speech-worker.ts loads sherpa-onnx: in the hub, its memory makes every command the hub starts slow.',
+      severity: 'error',
+      from: { pathNot: '^server/src/speech-worker\\.ts$' },
+      to: { path: '(^|/)sherpa-onnx-node(/|$)' },
+    },
+    {
+      name: 'voice-process-imported',
+      comment: 'server/src/speech-worker.ts is a process of its own, forked by speech-process.ts: importing it loads the voice library in the importer.',
+      severity: 'error',
+      from: {},
+      to: { path: '^server/src/speech-worker\\.ts$' },
+    },
   ],
   options: {
     doNotFollow: { path: 'node_modules' },
-    exclude: { path: '(^|/)(node_modules|dist)/' },
+    // Packages stay in the graph, so a rule can name one; doNotFollow keeps the tool from reading inside.
+    exclude: { path: '(^|/)dist/' },
     parser: 'swc',
     tsPreCompilationDeps: true,
     enhancedResolveOptions: {

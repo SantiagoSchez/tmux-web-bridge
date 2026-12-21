@@ -2120,6 +2120,25 @@ Si el dictado no entiende nada, no se escribe ni se envía nada, y el panel lo d
 
 Ajustes › Dictado ofrece el «Modo de grabación», con «Mantener pulsado» y «Tocar y volver a tocar», y ese modo vale a la vez para el botón 🎤 y para el atajo de teclado. Al cambiarlo, las descripciones del botón y del atajo cambian con él, para que leas cómo funcionan los dos en el modo elegido.
 
+### Tenerlo activado no frena lo demás
+<!-- capability: dictation; requirement: the-voice-model-does-not-weigh-on-the-rest-of-the-hub -->
+
+El modelo de voz ocupa cerca de 1 GB de memoria, así que el servidor central lo tiene en un proceso aparte, junto con el detector de pausas. El proceso que consulta las máquinas y sirve el panel gasta más o menos la misma memoria y la misma CPU con el dictado activado que sin él.
+
+Al desactivar el dictado en Ajustes › Dictado, el proceso de voz se cierra y su memoria queda libre, aunque el modelo aún se estuviera cargando. También se cierra siempre con el servidor central, tanto si lo paras como si el sistema lo mata.
+
+### Si el modelo de voz se cierra, vuelve solo
+<!-- capability: dictation; requirement: dictation-comes-back-when-its-voice-process-ends -->
+
+Si el proceso de voz se cierra por sorpresa, por ejemplo porque el sistema lo mata al quedarse sin memoria, el servidor central sigue en marcha, instalado como servicio de systemd o con Docker, con los paneles y los terminales abiertos. Un dictado a medias termina con un aviso de error: las frases ya escritas se quedan, sin limpieza y sin Enter.
+
+El modelo se vuelve a cargar solo, y en unos segundos puedes dictar otra vez. Si se cierra una y otra vez, cada espera es más larga que la anterior, hasta un minuto. Mientras tanto, el 🎤 y el atajo no graban nada, y el panel dice que el proceso de voz se ha cerrado y cuándo se vuelve a cargar, o que el modelo se está cargando. Si desactivas el dictado durante la espera, no vuelve a arrancar.
+
+### Activarlo durante la descarga
+<!-- capability: dictation; requirement: turned-on-during-a-download-dictation-shows-it -->
+
+La primera vez que activas el dictado, el servidor central descarga los modelos de voz. Si lo desactivas y lo vuelves a activar a mitad de la descarga, el panel dice que el modelo de voz se está descargando y cuánto ha llegado ya, sin empezar otra descarga. El dictado queda listo cuando termina esa misma.
+
 ## Orden de la lista
 
 ### Mover un espacio arrastrándolo

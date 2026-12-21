@@ -13,6 +13,9 @@ Environment=NODE_ENV=production
 ExecStart=@NODE@ @APP_DIR@/server/dist/index.js
 Restart=always
 RestartSec=3
+# Sin memoria, el núcleo suele matar al proceso de voz del dictado: que systemd no pare por eso
+# todo el servicio. El hub sigue en pie y lo vuelve a arrancar.
+OOMPolicy=continue
 
 [Install]
 WantedBy=default.target
