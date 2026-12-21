@@ -90,23 +90,25 @@
 
 - [x] 10.1 Run `/ka:update-features openspec-settings-switch`
 - [x] 10.2 Run `ka features-check --strict` and verify it exits 0
-- [ ] 10.3 Run `pnpm --filter server test` and commit with `/ka:commit` once it passes
+- [x] 10.3 Run `pnpm --filter server test` and commit with `/ka:commit` once it passes
 
 ## 11. Green E2E pipeline run
 <!-- ka-step: 8 -->
 
-- [ ] 11.1 The project has no E2E suite; this step does not apply
+- [x] 11.1 The project has no E2E suite; this step does not apply
 
 ## 12. Human review
 <!-- ka-step: 9 -->
 
-- [ ] 12.1 Run the before-human-review action `Deploy the branch on the hub` (`ka scope` says whether it applies)
-- [ ] 12.2 Ask the owner who reviews the pull request, and record the answer here
+- [x] 12.1 Run the before-human-review action `Deploy the branch on the hub` (`ka scope` says whether it applies)
+  - at c17fee4: deployed on the hub at the owner's yes (deploy run 50817789087, success); before the trial the hub ran v1.50.0.
+- [x] 12.2 Ask the owner who reviews the pull request, and record the answer here
+  - The owner takes it as good without a manual review (asked on 2026-12-21, with the branch deployed on the hub).
 
 ## 13. features-check before the archive
 <!-- ka-step: 10 -->
 
-- [ ] 13.1 Run `ka features-check --strict` and verify it exits 0, as the last task before `openspec archive`
+- [x] 13.1 Run `ka features-check --strict` and verify it exits 0, as the last task before `openspec archive`
 
 ## Workflow follow-up
 

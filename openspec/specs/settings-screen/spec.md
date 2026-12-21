@@ -29,7 +29,7 @@ On a phone, «Ajustes» SHALL take the whole screen, with no grip and no drag do
 
 ### Requirement: The sections come in blocks by topic
 
-«Ajustes» SHALL list its sections in four blocks, in this order: «Apariencia», «Notificaciones», «Atajos», «Teclas»; «Máquinas», «Carpetas», «Claude Code», «Antigravity», «Dictado», «Automatizaciones», «Mensajes entre agentes»; a block titled «Conectores» with «Trello», «GitHub», «Extensión», «Ruta de estado»; «Acerca de twb» and «Cuenta». «Cuenta» SHALL show only with a password login.
+«Ajustes» SHALL list its sections in four blocks, in this order: «Apariencia», «Notificaciones», «Atajos», «Teclas»; «Máquinas», «Carpetas», «Claude Code», «Antigravity», «OpenSpec», «Dictado», «Automatizaciones», «Mensajes entre agentes»; a block titled «Conectores» with «Trello», «GitHub», «Extensión», «Ruta de estado»; «Acerca de twb» and «Cuenta». «Cuenta» SHALL show only with a password login.
 
 #### Scenario: A password login
 
@@ -52,6 +52,11 @@ On a phone, «Ajustes» SHALL take the whole screen, with no grip and no drag do
 
 - **WHEN** the owner opens «Ajustes»
 - **THEN** «Antigravity» shows in the second block, right after «Claude Code»
+
+#### Scenario: The OpenSpec section
+
+- **WHEN** the owner opens «Ajustes»
+- **THEN** «OpenSpec» shows in the second block, right after «Antigravity» and before «Dictado»
 
 ### Requirement: Each section's settings are in that section
 
@@ -83,7 +88,7 @@ On a phone, «Ajustes» SHALL take the whole screen, with no grip and no drag do
 
 ### Requirement: A page splits this device's settings from every device's
 
-A section that mixes settings of this device and of every device SHALL show them under «En este dispositivo» first and «En todos los dispositivos» after. A section of switches and choices that all apply to every device («Teclas», «Claude Code», «Dictado», «Acerca de twb») SHALL show «En todos los dispositivos» once at its top. A section of what the hub keeps (machines, folders, automations, connectors, the login) SHALL show no label.
+A section that mixes settings of this device and of every device SHALL show them under «En este dispositivo» first and «En todos los dispositivos» after. A section of switches and choices that all apply to every device («Teclas», «Claude Code», «OpenSpec», «Dictado», «Acerca de twb») SHALL show «En todos los dispositivos» once at its top. A section of what the hub keeps (machines, folders, automations, connectors, the login) SHALL show no label.
 
 #### Scenario: The appearance section
 
@@ -115,13 +120,13 @@ Inside a section, on a phone and on a computer, each setting SHALL show as a rou
 
 ### Requirement: Each row shows its icon and a short value
 
-Each section's row SHALL show an icon and the section's name. «Apariencia» SHALL show the theme at its right («Oscuro», «Claro» or «Sistema»), «Máquinas» how many machines the hub has, «Dictado» «Activado» or «Desactivado», and «Acerca de twb» the hub's version, or «Nueva: <version>» while the update check is on and has found a newer release. The other rows SHALL show no value.
+Each section's row SHALL show an icon and the section's name. «Apariencia» SHALL show the theme at its right («Oscuro», «Claro» or «Sistema»), «Máquinas» how many machines the hub has, «OpenSpec» and «Dictado» «Activado» or «Desactivado», and «Acerca de twb» the hub's version, or «Nueva: <version>» while the update check is on and has found a newer release. The other rows SHALL show no value.
 
 #### Scenario: The values of the rows
 
-- **GIVEN** the light theme on this device, a hub with 3 machines, dictation off and the hub on version 1.42.2 with no newer release
+- **GIVEN** the light theme on this device, a hub with 3 machines, OpenSpec on, dictation off and the hub on version 1.42.2 with no newer release
 - **WHEN** the owner opens «Ajustes»
-- **THEN** «Apariencia» shows «Claro», «Máquinas» «3», «Dictado» «Desactivado» and «Acerca de twb» «1.42.2»
+- **THEN** «Apariencia» shows «Claro», «Máquinas» «3», «OpenSpec» «Activado», «Dictado» «Desactivado» and «Acerca de twb» «1.42.2»
 
 #### Scenario: A newer release
 
@@ -240,3 +245,19 @@ Each account of «Cuentas de Claude» and «Cuentas de Gemini» SHALL show its a
 - **GIVEN** the hub keeps two spare logins of «work» and a pending switch of `dev-box` to «personal»
 - **WHEN** the owner opens both sections
 - **THEN** «work» shows `·2` and «Añadir una sesión de esta cuenta», and «personal» shows the pending switch with «Reiniciar agy»
+
+### Requirement: The OpenSpec section turns OpenSpec on and off
+
+«OpenSpec» SHALL hold one switch, «Mostrar OpenSpec», under «En todos los dispositivos», on until the owner turns it off. Its explanation SHALL say what it shows and that the lines and buttons show only in repositories with `.claude/ka.json`. A change of the switch SHALL reach every device of the hub.
+
+#### Scenario: A hub that never changed it
+
+- **GIVEN** a hub updated from a version without the OpenSpec setting
+- **WHEN** the owner opens «Ajustes › OpenSpec»
+- **THEN** «Mostrar OpenSpec» is on
+
+#### Scenario: Turned off on one device
+
+- **GIVEN** the panel open on a computer and on a phone, with «Mostrar OpenSpec» on
+- **WHEN** the owner turns it off on the computer
+- **THEN** the phone's «Ajustes › OpenSpec» shows it off, and its row «Desactivado»
