@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import { createInterface } from 'node:readline';
 import { Writable } from 'node:stream';
 import type { FastifyReply, FastifyRequest } from 'fastify';
+import type { AccessLevel, AccessToken } from '../../shared/types.js';
 
 // Password login for when the panel is published by a reverse proxy instead of
 // `tailscale serve`, so there is no Tailscale identity to trust.
@@ -143,24 +144,41 @@ export class SessionStore {
   }
 }
 
-/** The read-only status route, opened only by the status token (Settings › Ruta de estado). */
+/** The status route, opened only by an access token (Settings › Tokens de acceso). */
 export const STATUS_ROUTE = '/api/status';
 /** The routes of the agents' kit (twb-agent.sh): only a machine's agent token opens them. The owner's decisions live elsewhere (/api/agent-messages/…). */
 export const AGENTS_ROUTE = '/api/agents';
 
 /**
  * Which bearer token alone opens a request, decided on its matched route (`matched`), or on
- * its raw URL when no route matched: `'status'` for `/api/status` and nothing else, `'ext'`
- * for `/api/ext/*` (the browser extension), `'agent'` for `/api/agents` and `/api/agents/*` (a
- * machine's twb-agent.sh). Null for every other route, which then needs the
- * session or the identity: a bearer token there opens nothing.
+ * its raw URL when no route matched: `'access'` for `/api/status` and `/api/ext/*` (an access
+ * token of Settings › Tokens de acceso: the status route, the browser extension, a mail client),
+ * `'agent'` for `/api/agents` and `/api/agents/*` (a machine's twb-agent.sh). Null for every
+ * other route, which then needs the session or the identity: a bearer token there opens nothing.
  */
-export function bearerScope(matched: string | undefined, rawUrl: string): 'status' | 'ext' | 'agent' | null {
+export function bearerScope(matched: string | undefined, rawUrl: string): 'access' | 'agent' | null {
   const route = matched ?? rawUrl.split('?')[0];
-  if (route === STATUS_ROUTE) return 'status';
+  if (route === STATUS_ROUTE) return 'access';
   if (route === AGENTS_ROUTE || route.startsWith(`${AGENTS_ROUTE}/`)) return 'agent';
-  if ((matched ?? (rawUrl.startsWith('/api/ext/') ? rawUrl : '')).startsWith('/api/ext/')) return 'ext';
+  if ((matched ?? (rawUrl.startsWith('/api/ext/') ? rawUrl : '')).startsWith('/api/ext/')) return 'access';
   return null;
+}
+
+/** The permission a request needs from an access token: a read for GET and HEAD, a write for any other method. */
+export function accessNeeded(method: string): AccessLevel {
+  const m = method.toUpperCase();
+  return m === 'GET' || m === 'HEAD' ? 'read' : 'write';
+}
+
+/** What the hub answers a request of an `'access'` scope (bearerScope), from the token it carries (`AccessTokenStore.check`) and its method. */
+export type AccessVerdict = { ok: true } | { ok: false; status: 401 | 403; body: { error: string; code?: 'read-only' } };
+
+export function accessVerdict(entry: AccessToken | null, method: string): AccessVerdict {
+  if (!entry) return { ok: false, status: 401, body: { error: 'Token inválido o revocado' } };
+  if (entry.access === 'read' && accessNeeded(method) === 'write') {
+    return { ok: false, status: 403, body: { error: 'Este token es de solo lectura', code: 'read-only' } };
+  }
+  return { ok: true };
 }
 
 /**

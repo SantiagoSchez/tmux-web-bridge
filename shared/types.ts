@@ -641,7 +641,7 @@ export type DictateServerMessage =
   | { t: 'done'; text: string; fallback?: DictateFallback }
   | { t: 'error'; error: string };
 
-/** A bearer token of Settings (the extension's, Settings › Extensión, or the status token, Settings › Ruta de estado): whether there is one, and since when. */
+/** A bearer token of Settings (the extension's, Settings › Extensión, or the status token, Settings › Ruta de estado): whether there is one, and since when. Still read by the panel until it moves to Settings › Tokens de acceso (AccessToken). */
 export interface TokenInfo {
   active: boolean;
   /** Epoch milliseconds. */
@@ -737,7 +737,7 @@ export interface StatusFolder {
 }
 
 /**
- * GET /api/status, the read-only status route (Settings › Ruta de estado). Programs outside this
+ * GET /api/status, the read-only status route (opened by an access token of Settings › Tokens de acceso). Programs outside this
  * repository read it (a button box's script, a desktop widget): a change to these fields
  * breaks them, and needs the owner's go-ahead.
  */

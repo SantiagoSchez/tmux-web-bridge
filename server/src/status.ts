@@ -7,7 +7,7 @@ import { diskUse, memUse } from '../../shared/machine-stats.js';
 import type { BoardTask, ClaudeAccount, GeminiAccount, GeminiBucket, HostInfo, HubStatus, MachineStats, PaneState, SavedFolder, StatusAccount, StatusFolder, StatusLimit, StatusLoad, StatusMachine, StatusPane, StatusPaneState } from '../../shared/types.js';
 import { PRIO } from '../../shared/window-details.js';
 
-// The read-only status route (GET /api/status, Settings › Ruta de estado): which agents' panes wait
+// The read-only status route (GET /api/status, opened by an access token of Settings › Tokens de acceso): which agents' panes wait
 // for the owner or work on every machine, how loaded each machine is, how much of each
 // account's limits is used, and how many tasks the «Tareas» board holds open, for a program outside
 // the panel. Built from what the hub holds in memory: no machine is asked.
