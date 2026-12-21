@@ -500,6 +500,13 @@ export interface HubSettings {
    * @twb_window_titles_off=1 in every machine's tmux.
    */
   windowTitles: boolean;
+  /**
+   * Everything of OpenSpec in the panel: the active changes of each pane's repository (the lines
+   * of the list, the header buttons, the window details and the proposals of the window menu),
+   * «Cambios de OpenSpec» and the «Cambios» tab. Off: the hub reads no `openspec/` folder on any
+   * machine and `GET /api/openspec/changes` answers 409.
+   */
+  openspec: boolean;
   /** Which values of the machines' load show under their names (see machine-stats); with none, the hub reads no machine's load. */
   machineStatsShow: MachineStatsShow;
   /** Seconds between two readings of a machine's load, one of MACHINE_STATS_INTERVALS. */
@@ -571,6 +578,13 @@ export interface HubSettings {
    * (ClientMessage `mute` and `unmute`): a settings patch cannot.
    */
   mute: NotificationMute | null;
+  /**
+   * The palette of each space's mascots: machine id, then the space's name, then the palette's
+   * number (2 to 20; a space with palette 1, the original colours, has no entry). Only the hub
+   * sets it (ClientMessage `spacePalette`): a settings patch cannot, since two devices choosing
+   * at once would undo each other. See shared/mascot-palettes.ts.
+   */
+  mascotPalettes: Record<string, Record<string, number>>;
 }
 
 /** A Claude account's general usage limit: the 5-hour one or the weekly one. */
@@ -661,6 +675,8 @@ export interface StatusPane {
   paneIndex: number;
   /** The agent whose mascot the panel draws for the pane: the kit's mark, else the agent running in it, else Claude Code (`stateAgent` of shared/mascots.ts). */
   agent: AgentId;
+  /** The palette of the space's mascots, 1 to 20 (1: the original colours, also for a space that chose none): what the panel draws the pane's mascot with. */
+  palette: number;
   state: StatusPaneState;
   /** When the hub saw it get this state (epoch ms); missing when it had it before the hub started. */
   since?: number;
@@ -1458,6 +1474,8 @@ export type ClientMessage =
   | { t: 'mute'; hours: MuteHours | null }
   /** The bell again: pushes go out from now on. */
   | { t: 'unmute' }
+  /** The palette (1 to 20) of the mascots of a space, named by its machine and its name; the hub keeps it for every device. */
+  | { t: 'spacePalette'; host: string; session: string; palette: number }
   /** The owner's decision on an agent's message waiting in «Pendientes». */
   | { t: 'agentDecide'; id: number; decision: AgentDecision }
   /** «Revocar» on a rule of «Ajustes › Mensajes entre agentes». */

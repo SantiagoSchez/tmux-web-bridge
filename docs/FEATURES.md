@@ -41,7 +41,7 @@ Las funcionalidades del producto tal y como las ven sus usuarios y el equipo de 
 - [Mensajes programados](#mensajes-programados): prompts que el servidor central lanza una sola vez, a la hora elegida, para gastar el límite que sobra.
 - [Cambio automático de cuenta](#cambio-automático-de-cuenta): cuándo y a qué cuenta pasa el servidor central una máquina que se acerca al límite de 5 horas o al semanal, y cómo lo avisa.
 - [Vistas de la barra](#vistas-de-la-barra): el botón «Tareas» y el menú «Más vistas» de la barra de la lista, con la vista de ventanas y «Actividad», y el ancho común de sus botones.
-- [Cambios de OpenSpec](#cambios-de-openspec): cómo va cada cambio activo del repositorio de una ventana (tareas hechas, PR, ronda de revisión y bloqueantes) y cómo abrir su grafo y su propuesta.
+- [Cambios de OpenSpec](#cambios-de-openspec): cómo va cada cambio activo del repositorio de una ventana (tareas hechas, PR, ronda de revisión y bloqueantes), cómo abrir su grafo y su propuesta, y el interruptor de Ajustes que lo apaga.
 - [Grafo de un cambio](#grafo-de-un-cambio): los cambios de OpenSpec del worktree de una ventana, activos y archivados, en su pestaña «Cambios», cada uno con su plan, sus grupos de tareas, sus rondas de revisión, las marcas del presupuesto y sus hallazgos, los detalles de cada uno, el zoom, la rueda, el pellizco y el arrastre.
 - [Botón de dictado](#botón-de-dictado): qué muestra el botón 🎤 mientras grabas un dictado y mientras se transcribe.
 - [Dictado](#dictado): cómo empiezan y acaban los dictados con el botón 🎤 y con su atajo, y cuándo se envía el texto con Enter.
@@ -64,7 +64,7 @@ Las funcionalidades del producto tal y como las ven sus usuarios y el equipo de 
 - [Abrir la app desde fuera](#abrir-la-app-desde-fuera): cómo un enlace de fuera llega a la ventana abierta de la app instalada, y qué hace su icono.
 - [Mensajes entre agentes](#mensajes-entre-agentes): cómo un agente (Claude Code o Antigravity) escribe a otro de la misma máquina o de otra, quién lo manda, cómo decides tú cada entrega o permites siempre a dos espacios, cuándo se entrega y qué pasa si no.
 - [Agentes de los paneles](#agentes-de-los-paneles): qué agente corre en cada panel (Claude Code o Antigravity) y qué cambia según cuál sea, el estado de un agente en espera, sus órdenes y sus cuentas, cómo se reanuda cada uno, y cómo pasan sus datos al actualizar el kit de una máquina o volver al anterior.
-- [Mascotas de los agentes](#mascotas-de-los-agentes): cómo dibuja el panel el estado de cada panel, ventana y espacio con la mascota de su agente, sus posturas y su animación, el número de la ventana en una esquina de la lista lateral, dónde siguen los emojis y cómo apagarlas en un dispositivo.
+- [Mascotas de los agentes](#mascotas-de-los-agentes): cómo dibuja el panel el estado de cada panel, ventana y espacio con la mascota de su agente, sus posturas y su animación, el número de la ventana en una esquina de la lista lateral, dónde siguen los emojis, cómo apagarlas en un dispositivo y la paleta de colores de las mascotas de cada espacio.
 - [Agente de cada lanzamiento](#agente-de-cada-lanzamiento): dónde se elige si un lanzamiento arranca Claude Code o Antigravity, qué agente propone el panel según la carpeta y la máquina, y qué agente conservan las tareas, las automatizaciones y los mensajes programados.
 
 ## Terminal
@@ -1539,6 +1539,11 @@ Un valor que el panel oculta (en ⚙️ Ajustes › Máquinas) o que la máquina
 
 La respuesta lista todas las cuentas del servidor central, primero las de Claude Code y después las de Gemini, cada una con su identificador, su agente (`claude` o `agy`), su alias y su plan y, si se saben, el uso de 5 h y el semanal en porcentajes enteros con la hora a la que se reinicia cada uno. En una cuenta de Gemini, esos dos usos son los de sus límites de Gemini: con Gemini 5 h al 91 %, Gemini semanal al 40 % y Claude y GPT 5 h al 70 %, la cuenta sale con 91 % y 40 %. El uso es el mismo que enseña la franja: la lectura más reciente entre la del servidor central y las de las barras de estado de las máquinas, sin las que se publicaron con la cuenta equivocada, y a 0 % si su ventana ya se ha reiniciado. El email de las cuentas no sale.
 
+### La paleta de cada panel
+<!-- capability: status-api; requirement: the-status-route-gives-each-pane-s-palette -->
+
+Cada panel de la ruta de estado trae el número de la paleta de colores de las mascotas de su espacio, del 1 al 20, o la 1 si el espacio nunca ha elegido una, para que un programa de fuera dibuje su mascota igual que el panel. Así, un panel que pregunta en el espacio «shop», con la paleta 7, sale con la paleta 7, y uno que trabaja en «blog», que nunca ha elegido paleta, con la 1.
+
 ## Mensajes programados
 
 ### El botón del reloj de cada máquina
@@ -1682,7 +1687,14 @@ En el ordenador, mientras la vista de ventanas está abierta junto a la lista, l
 ### Qué cambios se muestran
 <!-- capability: change-progress; requirement: the-active-changes-of-a-harness-repository-are-found -->
 
-En un repositorio que usa el harness ka (tiene `.claude/ka.json`), el panel conoce los cambios de OpenSpec activos de la carpeta de cada panel: cada carpeta de `openspec/changes/` salvo `archive/`, en orden alfabético y hasta 20. Un worktree con varios cambios los muestra todos. Una carpeta con un tabulador o un salto de línea en el nombre se deja fuera. Un repositorio sin la configuración del harness no muestra ningún cambio, aunque tenga carpeta `openspec/`; tampoco uno que solo tenga `.claude/koalarnes.json`, su nombre antiguo.
+Mientras OpenSpec está activado en «Ajustes › OpenSpec», el panel conoce, en un repositorio que usa el harness ka (tiene `.claude/ka.json`), los cambios de OpenSpec activos de la carpeta de cada panel: cada carpeta de `openspec/changes/` salvo `archive/`, en orden alfabético y hasta 20. Un worktree con varios cambios los muestra todos. Una carpeta con un tabulador o un salto de línea en el nombre se deja fuera. Un repositorio sin la configuración del harness no muestra ningún cambio, aunque tenga carpeta `openspec/`; tampoco uno que solo tenga `.claude/koalarnes.json`, su nombre antiguo.
+
+### Solo con OpenSpec activado
+<!-- capability: change-progress; requirement: the-changes-are-known-only-while-openspec-is-on -->
+
+Con «Mostrar OpenSpec» apagado en «Ajustes › OpenSpec», el servidor central no lee el `openspec/changes/` de ningún repositorio y el panel no conoce ningún cambio activo: no hay líneas «☑» en la lista ni en «Pendientes», ni botones de cambio en la cabecera de la ventana, ni cambios en los detalles de una ventana, ni entradas «Propuesta de <cambio>» en su menú. Mientras está apagado, lo que se ejecuta en la máquina para saber el worktree y la rama de cada carpeta no lee nada de `openspec/`.
+
+Al apagarlo, todo eso se va a la vez en todos los dispositivos, y la fila de cada ventana sigue mostrando su worktree. También se va en las ventanas de una máquina que en ese momento no responde, que siguen en la lista. Al volver a encenderlo, el panel lee otra vez las carpetas de los paneles en el momento, y una ventana vuelve a mostrar «☑ 7/23 (30 %)» sin esperar a la siguiente lectura de cada 15 segundos.
 
 ### Las tareas hechas sobre el total
 <!-- capability: change-progress; requirement: a-change-s-task-progress-comes-from-its-tasks-file -->
@@ -1703,7 +1715,7 @@ Solo se lee la versión 1 del registro. Uno de otra versión, que no se puede le
 ### Cuándo se actualiza
 <!-- capability: change-progress; requirement: the-changes-are-read-apart-from-the-poll-and-after-each-state-change -->
 
-El panel lee los cambios junto con el worktree y la rama de cada carpeta, cada 15 segundos como mucho y, además, en cuanto un panel de la máquina cambia de estado. Así, cuando Claude marca una tarea y termina su turno, la ventana pasa de «☑ 6/23 (26 %)» a «☑ 7/23 (30 %)» en un segundo, sin esperar a la siguiente lectura. Leer los cambios no ejecuta en la máquina más órdenes de git que las que ya averiguan el repositorio de cada carpeta.
+Mientras OpenSpec está activado, el panel lee los cambios junto con el worktree y la rama de cada carpeta, cada 15 segundos como mucho y, además, en cuanto un panel de la máquina cambia de estado. Así, cuando Claude marca una tarea y termina su turno, la ventana pasa de «☑ 6/23 (26 %)» a «☑ 7/23 (30 %)» en un segundo, sin esperar a la siguiente lectura. Leer los cambios no ejecuta en la máquina más órdenes de git que las que ya averiguan el repositorio de cada carpeta.
 
 ### Una línea por cambio en la lista
 <!-- capability: change-progress; requirement: the-list-row-shows-one-line-per-active-change -->
@@ -1740,7 +1752,12 @@ El menú ··· de una ventana tiene una entrada «Propuesta de <cambio>» por c
 ### Los cambios de una ventana, en una pestaña
 <!-- capability: change-graph; requirement: a-window-s-changes-open-in-one-tab -->
 
-Cada ventana tiene como mucho una pestaña «Cambios», con los cambios de OpenSpec del worktree del panel desde el que se abrió. Abrir el grafo de un cambio, con su botón «☑» de la cabecera, enseña esa pestaña (o la añade detrás de las de la ventana) con la fila de ese cambio desplegada y a la vista. Abrir después el grafo de otro cambio de la misma carpeta, como «fix-login», no añade otra pestaña: vuelve a «Cambios» y despliega también su fila. Abierta desde un panel de la misma ventana que trabaja en otro worktree, la pestaña pasa a enseñar los cambios de ese worktree, sin nada del anterior. El menú ··· de la ventana tiene «Cambios de OpenSpec» cuando su panel está en un repositorio de git; así se llega a los cambios de un worktree terminado, cuya cabecera ya no tiene ningún botón «☑».
+Cada ventana tiene como mucho una pestaña «Cambios», con los cambios de OpenSpec del worktree del panel desde el que se abrió. Abrir el grafo de un cambio, con su botón «☑» de la cabecera, enseña esa pestaña (o la añade detrás de las de la ventana) con la fila de ese cambio desplegada y a la vista. Abrir después el grafo de otro cambio de la misma carpeta, como «fix-login», no añade otra pestaña: vuelve a «Cambios» y despliega también su fila. Abierta desde un panel de la misma ventana que trabaja en otro worktree, la pestaña pasa a enseñar los cambios de ese worktree, sin nada del anterior. Con OpenSpec activado en Ajustes, el menú ··· de la ventana tiene «Cambios de OpenSpec» cuando su panel está en un repositorio de git; así se llega a los cambios de un worktree terminado, cuya cabecera ya no tiene ningún botón «☑».
+
+### La pestaña, solo con OpenSpec activado
+<!-- capability: change-graph; requirement: the-changes-tab-exists-only-while-openspec-is-on -->
+
+Con «Mostrar OpenSpec» apagado en «Ajustes › OpenSpec», el menú ··· de una ventana no ofrece «Cambios de OpenSpec», aunque su panel esté en un repositorio de git, y cada pestaña «Cambios» abierta se cierra igual que si se cerrara a mano: la ventana vuelve a mostrar su terminal, también cuando el interruptor se apaga desde otro dispositivo. Si aun así se le piden al servidor central los cambios del worktree de un panel para la pestaña, contesta que «OpenSpec está desactivado en Ajustes» y no ejecuta nada en la máquina.
 
 ### Los cambios activos y los archivados
 <!-- capability: change-graph; requirement: the-tab-lists-the-worktree-s-active-and-archived-changes -->
@@ -2517,11 +2534,11 @@ En el móvil, ⚙️ abre «Ajustes» a pantalla completa, sin asa ni gesto de a
 Las secciones van en cuatro bloques, en este orden:
 
 1. «Apariencia», «Notificaciones», «Atajos», «Teclas».
-2. «Máquinas», «Carpetas», «Claude Code», «Antigravity», «Dictado», «Automatizaciones», «Mensajes entre agentes».
+2. «Máquinas», «Carpetas», «Claude Code», «Antigravity», «OpenSpec», «Dictado», «Automatizaciones», «Mensajes entre agentes».
 3. «Conectores», el único bloque con título: «Trello», «GitHub», «Extensión», «Tokens de acceso».
 4. «Acerca de twb», «Cuenta». «Cuenta» sale solo cuando se entra con contraseña; a un panel abierto desde la red privada, sin contraseña, el último bloque le muestra solo «Acerca de twb».
 
-«Antigravity» va justo después de «Claude Code», y «Mensajes entre agentes», justo después de «Automatizaciones». «Tokens de acceso» cierra el bloque «Conectores», y ya no hay ninguna sección «Ruta de estado».
+«Antigravity» va justo después de «Claude Code»; «OpenSpec», entre «Antigravity» y «Dictado», y «Mensajes entre agentes», justo después de «Automatizaciones». «Tokens de acceso» cierra el bloque «Conectores», y ya no hay ninguna sección «Ruta de estado».
 
 ### Cada ajuste en la sección de su tema
 <!-- capability: settings-screen; requirement: each-section-s-settings-are-in-that-section -->
@@ -2554,10 +2571,15 @@ Cada cuenta de «Cuentas de Claude» y de «Cuentas de Gemini» enseña lo mismo
 
 Lo propio de cada agente sigue en su cuenta: una de Claude enseña sus sesiones libres (`·2`) y «Añadir una sesión de esta cuenta», y una de Gemini, el cambio pendiente de una máquina con «Reiniciar agy».
 
+### La sección OpenSpec
+<!-- capability: settings-screen; requirement: the-openspec-section-turns-openspec-on-and-off -->
+
+«OpenSpec» tiene un solo interruptor, «Mostrar OpenSpec», bajo «En todos los dispositivos». Está encendido hasta que lo apagas, también en un servidor central que se actualiza desde una versión sin este ajuste. Su explicación dice qué muestra (las líneas y los botones «☑» de cada cambio, su propuesta y la pestaña «Cambios» con su grafo) y que las líneas y los botones solo salen en los repositorios con `.claude/ka.json`. El cambio llega a todos los dispositivos: apagado en el ordenador, el móvil lo muestra apagado en «Ajustes › OpenSpec» y su fila dice «Desactivado». Lo que se deja de ver está en [Cambios de OpenSpec](#solo-con-openspec-activado) y en [Grafo de un cambio](#la-pestaña-solo-con-openspec-activado).
+
 ### Este dispositivo y todos los dispositivos
 <!-- capability: settings-screen; requirement: a-page-splits-this-device-s-settings-from-every-device-s -->
 
-Una sección que mezcla ajustes de este dispositivo y de todos los separa con dos rótulos: primero «En este dispositivo» y después «En todos los dispositivos». En «Apariencia», el tema y la vista de la lista van bajo el primero, y los espacios de una ventana y la carga de las máquinas bajo el segundo. Las secciones de interruptores y elecciones que valen para todos («Teclas», «Claude Code», «Dictado», «Acerca de twb») lo dicen una vez arriba, con «En todos los dispositivos». Las que listan lo que guarda el servidor central (las máquinas, las carpetas, las automatizaciones, los conectores, la cuenta) no llevan rótulo.
+Una sección que mezcla ajustes de este dispositivo y de todos los separa con dos rótulos: primero «En este dispositivo» y después «En todos los dispositivos». En «Apariencia», el tema y la vista de la lista van bajo el primero, y los espacios de una ventana y la carga de las máquinas bajo el segundo. Las secciones de interruptores y elecciones que valen para todos («Teclas», «Claude Code», «OpenSpec», «Dictado», «Acerca de twb») lo dicen una vez arriba, con «En todos los dispositivos». Las que listan lo que guarda el servidor central (las máquinas, las carpetas, las automatizaciones, los conectores, la cuenta) no llevan rótulo.
 
 ### Cada ajuste, una tarjeta
 <!-- capability: settings-screen; requirement: each-setting-is-a-card -->
@@ -2573,6 +2595,7 @@ Cada fila de la lista lleva el icono y el nombre de su sección. Algunas resumen
 |---|---|
 | Apariencia | El tema de este dispositivo: «Oscuro», «Claro» o «Sistema» |
 | Máquinas | Cuántas máquinas tiene el servidor central, por ejemplo «3» |
+| OpenSpec | «Activado» o «Desactivado» |
 | Dictado | «Activado» o «Desactivado» |
 | Acerca de twb | La versión del servidor central, por ejemplo «1.42.2», o «Nueva: 1.43.0» si «Buscar actualizaciones» está encendido y ha encontrado una release más nueva |
 
@@ -2664,6 +2687,11 @@ La mascota de la tecla «Agente esperando» se mueve con la misma soltura que en
 <!-- capability: stream-deck-plugin; requirement: the-agent-key-s-default-mascot-is-chosen-in-its-settings -->
 
 Los ajustes de una tecla «Agente esperando» ofrecen «Mascota por defecto»: Clawd, la de Claude Code, que es la que viene, o la de Antigravity. Es la que duerme en la tecla, con su «z» y sin número, mientras ninguno de los paneles que sigue espera ni trabaja; cuando hay paneles, la tecla enseña la mascota de su agente. Una tecla guardada antes de que existiera este ajuste duerme con Clawd.
+
+### La mascota de la tecla, con la paleta de su espacio
+<!-- capability: stream-deck-plugin; requirement: the-agent-key-draws-a-pane-s-mascot-in-its-space-s-palette -->
+
+La tecla «Agente esperando» dibuja la mascota del panel que enseña, tanto si espera como si trabaja, con la paleta de colores que el servidor central da para ese panel, la de su espacio, igual que en el panel. Así, un Claude Code que pregunta en un espacio con la paleta 12 sale como Clawd preguntando en «Atardecer», sobre el color de la pregunta, y un `agy` que trabaja en uno con la 3, como la mascota de Antigravity trabajando en «Océano». La mascota por defecto dormida va siempre con la paleta 1, y con un servidor central anterior, cuyos paneles no traen paleta, cada mascota sale también con la 1.
 
 ### Una tecla de agentes por máquina o por espacio
 <!-- capability: stream-deck-plugin; requirement: the-agent-key-may-follow-one-machine-or-one-space -->
@@ -3082,6 +3110,45 @@ En ⚙️ Ajustes › Apariencia, entre los ajustes de «En este dispositivo», 
 | En espera | 🤖 |
 
 Así, con el interruptor apagado, la ventana 2 con `agy` terminado enseña ✅, que un lector de pantalla lee «Antigravity: terminado», con «2» encima. El ajuste solo vale para ese dispositivo: apagado en el móvil, el ordenador sigue con las mascotas, y las teclas del Stream Deck también.
+
+### Veinte paletas de colores
+<!-- capability: agent-mascots; requirement: the-mascots-come-in-20-numbered-palettes -->
+
+Las mascotas se pueden dibujar en 20 paletas fijas, numeradas del 1 al 20 y cada una con su nombre. La 1, «Original», son los colores de siempre. Cada paleta cambia el cuerpo y los ojos de Clawd, y el degradado del arco de Antigravity, que va del pie izquierdo al derecho pasando por arriba, junto con sus ojos. Las herramientas, los bocadillos, las sombras, las chispas y las «z», y los colores de los estados, son los mismos en todas.
+
+| N.º | Paleta | N.º | Paleta |
+|---|---|---|---|
+| 1 | Original | 11 | Nieve |
+| 2 | Fuego | 12 | Atardecer |
+| 3 | Océano | 13 | Aurora |
+| 4 | Bosque | 14 | Cobre |
+| 5 | Lavanda | 15 | Oro |
+| 6 | Chicle | 16 | Cereza |
+| 7 | Limón | 17 | Neón |
+| 8 | Menta | 18 | Pastel |
+| 9 | Medianoche | 19 | Desierto |
+| 10 | Carbón | 20 | Hielo |
+
+Así, con «Fuego», un Clawd trabajando tiene el cuerpo rojo y su martillo y su yunque siguen igual; con «Océano», el arco de Antigravity va del cian claro en el pie izquierdo al azul profundo en el derecho. Los ojos se distinguen del cuerpo en todas las paletas y en todas las posturas: en las de cuerpo oscuro, como «Medianoche», «Carbón» y «Cereza», los ojos son claros.
+
+### Cada espacio con su paleta
+<!-- capability: agent-mascots; requirement: a-space-s-mascots-use-its-palette -->
+
+Todas las mascotas que el panel dibuja para un panel, una ventana o un espacio usan la paleta del espacio al que pertenecen, en todos los sitios: la lista lateral, las pestañas, la vista de la ventana, «Pendientes», la cuadrícula, la paleta de ⌘K, el tablero de tareas y los detalles al pasar el ratón. Un espacio que nunca ha elegido paleta usa la 1, y el selector de agente de «Nuevo espacio», que no pertenece a ningún espacio, también, aunque se abra desde un espacio con otra paleta.
+
+Así, si el espacio «web» tiene la paleta 7 y el espacio «blog» nunca ha elegido una, las mascotas de «web» salen en «Limón» en todas partes y las de «blog», con los colores originales. Al cambiar la paleta de un espacio cambian a la vez sus mascotas de Clawd y de Antigravity. Con el interruptor «Mascotas de los agentes» apagado, el dispositivo sigue enseñando los emojis de estado, como si no hubiera paletas.
+
+### Elegir la paleta de un espacio
+<!-- capability: agent-mascots; requirement: the-space-menu-chooses-its-mascots-palette -->
+
+El menú de un espacio, y el de la ventana de un espacio de una sola ventana, junto a «Renombrar espacio», ofrecen «Colores de las mascotas». Abre un diálogo con las 20 paletas, cada una con su número, su nombre y las dos mascotas dibujadas en ella, con la actual marcada. Al elegir una, el diálogo se cierra y las mascotas del espacio cambian de color, y cualquier otro dispositivo que lo esté enseñando lo ve al momento, sin recargar. Un lector de pantalla lee cada opción como «Paleta 7: Limón» y dice cuál es la elegida.
+
+### La paleta sigue al espacio
+<!-- capability: agent-mascots; requirement: the-hub-keeps-each-space-s-palette-by-machine-and-name -->
+
+El servidor central guarda la paleta de cada espacio en sus ajustes, por máquina y nombre del espacio, de modo que un espacio que vuelve con el mismo nombre después de reiniciar la máquina recupera su paleta. Un espacio que se renombra mientras el servidor central está en marcha, desde el panel o con la tecla de tmux, se lleva su paleta, también si la máquina estaba desconectada en ese momento y el servidor central ve el nombre nuevo al reconectar.
+
+Aunque el servidor central vea varios cambios de nombre a la vez, cada espacio conserva la suya: si «blog» pasa a llamarse «notas» y «web» pasa a «blog», o si «web» y «blog» se intercambian el nombre, cada paleta sigue con su espacio, sea cual sea el orden en que tmux los liste. Volver a la paleta 1 devuelve los colores originales y borra lo guardado para ese espacio. Una petición con una paleta fuera del 1 al 20, una máquina que el servidor central no conoce o un espacio sin nombre no cambia nada.
 
 ## Agente de cada lanzamiento
 

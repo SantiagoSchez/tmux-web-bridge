@@ -60,6 +60,7 @@ test('a connected machine lists its question and its pane at work, each with its
     pane: '%12',
     paneIndex: 12,
     agent: 'claude',
+    palette: 1,
     state: 'question',
     since: NOW - 5_000,
     link: '#/h/dev-box/w/3/p/12',
@@ -208,6 +209,20 @@ test('the accounts carry their limits as the usage strip shows them, and no emai
 
 test('without accounts the list is empty', () => {
   assert.deepEqual(hubStatus([], [], NOW).accounts, []);
+});
+
+test('each pane carries the palette of its space, by machine and name, and 1 when the space chose none', () => {
+  const devBox = host('dev-box', [space('shop', 1, [win('@1', 'a', [pane('%12', 'question')])]), space('blog', 2, [win('@2', 'b', [pane('%20', 'busy')])])]);
+  const mac = host('mac', [space('shop', 1, [win('@1', 'a', [pane('%1', 'done')])])]);
+  const palettes = { 'dev-box': { shop: 7 }, mac: { blog: 3 } };
+  const status = hubStatus([devBox, mac], [], NOW, new Map(), [], {}, [], palettes);
+  assert.deepEqual(status.machines[0].panes.map((p) => [p.pane, p.palette]), [['%12', 7], ['%20', 1]]);
+  assert.equal(status.machines[1].panes[0].palette, 1);
+});
+
+test('without palettes every pane has palette 1', () => {
+  const box = host('dev-box', [space('shop', 1, [win('@1', 'a', [pane('%1', 'question')])])]);
+  assert.equal(hubStatus([box], [], NOW).machines[0].panes[0].palette, 1);
 });
 
 // ---------------------------------------------------------------- Gemini accounts

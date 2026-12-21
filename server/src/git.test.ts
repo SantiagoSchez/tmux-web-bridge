@@ -111,6 +111,31 @@ test('a repository with a harness configuration gives its active changes, read o
   }
 });
 
+test('a script asked for no changes reads nothing under openspec/, while the default still finds them', async () => {
+  const home = realpathSync(mkdtempSync(join(tmpdir(), 'twb-git-')));
+  try {
+    const env = { PATH: process.env.PATH, HOME: home };
+    const shop = join(home, 'shop');
+    mkdirSync(join(shop, '.claude'), { recursive: true });
+    mkdirSync(join(shop, 'openspec/changes/show-progress'), { recursive: true });
+    execFileSync('git', ['-C', shop, 'init', '-q', '-b', 'main'], { env, stdio: 'pipe' });
+    writeFileSync(join(shop, '.claude/ka.json'), '{}');
+    writeFileSync(join(shop, 'openspec/changes/show-progress/proposal.md'), '# P');
+
+    const on = await sh(gitScript([shop]), home);
+    assert.deepEqual(parseGit(on).changes.get(shop)?.map((c) => c.name), ['show-progress']);
+
+    const off = await sh(gitScript([shop], { changes: false }), home);
+    assert.ok(!off.split('\n').some((l) => l.startsWith('S\t')), 'no change line is printed');
+    const found = parseGit(off);
+    assert.equal(found.changes.get(shop), undefined);
+    assert.deepEqual(found.git.get(shop), { branch: 'main' }, 'the branch is still read');
+    assert.ok(!gitScript([shop], { changes: false }).includes('openspec'), 'the script does not even name the folder');
+  } finally {
+    rmSync(home, { recursive: true, force: true });
+  }
+});
+
 test('a change name that would break the lines is skipped, and the caps on changes and registries hold', async () => {
   const home = realpathSync(mkdtempSync(join(tmpdir(), 'twb-git-')));
   try {
@@ -145,38 +170,39 @@ test('a change name that would break the lines is skipped, and the caps on chang
   }
 });
 
+const pane = (id: string, state: PaneState | null): PaneInfo => ({
+  id,
+  index: 0,
+  active: true,
+  command: 'claude',
+  agent: 'claude',
+  path: '/srv/a',
+  title: '',
+  icon: '',
+  state,
+  width: 80,
+  height: 24,
+  left: 0,
+  top: 0,
+  dead: false,
+  inMode: false,
+});
+const tree = (...panes: PaneInfo[]): SessionInfo[] => [
+  {
+    id: '$1',
+    name: 'demo',
+    created: 0,
+    num: 1,
+    icon: '',
+    attached: 0,
+    windows: [{ id: '@1', index: 1, name: 'w', active: true, icon: '', state: null, pinned: false, autoName: false, bell: false, activity: false, zoomed: false, panes }],
+  },
+];
+const settle = () => new Promise((resolve) => setImmediate(resolve));
+
 test('a pane changing state reads the folders again before the 15 s, also when seen during a reading', async () => {
   const pending: ((out: string) => void)[] = [];
   const scanner = new GitScanner({ shell: () => new Promise<string>((resolve) => pending.push(resolve)) }, () => {});
-  const pane = (id: string, state: PaneState | null): PaneInfo => ({
-    id,
-    index: 0,
-    active: true,
-    command: 'claude',
-    agent: 'claude',
-    path: '/srv/a',
-    title: '',
-    icon: '',
-    state,
-    width: 80,
-    height: 24,
-    left: 0,
-    top: 0,
-    dead: false,
-    inMode: false,
-  });
-  const tree = (...panes: PaneInfo[]): SessionInfo[] => [
-    {
-      id: '$1',
-      name: 'demo',
-      created: 0,
-      num: 1,
-      icon: '',
-      attached: 0,
-      windows: [{ id: '@1', index: 1, name: 'w', active: true, icon: '', state: null, pinned: false, autoName: false, bell: false, activity: false, zoomed: false, panes }],
-    },
-  ];
-  const settle = () => new Promise((resolve) => setImmediate(resolve));
   const finish = async () => {
     const resolve = pending.shift();
     assert.ok(resolve, 'a reading is running');
@@ -203,4 +229,97 @@ test('a pane changing state reads the folders again before the 15 s, also when s
   await finish();
   scanner.apply(tree(pane('%1', 'busy'), pane('%2', 'idle')));
   assert.equal(pending.length, 0);
+});
+
+const SHOP_CHANGES = 'H\t/home/u\nG\t/srv/a\t/srv/a\t/srv/a/.git\tmain\nS\t/srv/a\tshow-progress\t7\t16\ttp\n';
+
+/** A scanner whose readings wait for the test to finish them, and the scripts they ran. */
+function heldScanner() {
+  const pending: ((out: string) => void)[] = [];
+  const scripts: string[] = [];
+  let changed = 0;
+  const scanner = new GitScanner(
+    {
+      shell: (script: string) => {
+        scripts.push(script);
+        return new Promise<string>((resolve) => pending.push(resolve));
+      },
+    },
+    () => changed++,
+  );
+  const finish = async (out: string) => {
+    const resolve = pending.shift();
+    assert.ok(resolve, 'a reading is running');
+    resolve(out);
+    await settle();
+  };
+  return { scanner, pending, scripts, finish, changes: () => changed };
+}
+
+test('turning the changes off drops them from the panes at once and reads none; turning them on reads again without waiting', async () => {
+  const { scanner, pending, scripts, finish, changes } = heldScanner();
+  let state: PaneState = 'busy';
+  const panes = () => tree(pane('%1', state));
+
+  scanner.apply(panes());
+  await finish(SHOP_CHANGES);
+  assert.equal(changes(), 1);
+  let shown = panes();
+  scanner.apply(shown);
+  assert.equal(shown[0].windows[0].panes[0].changes?.[0].name, 'show-progress');
+
+  scanner.changesOn = false;
+  assert.equal(changes(), 2, 'the tree goes out at once, without the changes');
+  shown = panes();
+  scanner.apply(shown);
+  assert.equal(shown[0].windows[0].panes[0].changes, undefined);
+  assert.equal(shown[0].windows[0].panes[0].git?.branch, 'main', 'the branch stays');
+  assert.equal(pending.length, 0);
+
+  scanner.changesOn = false;
+  assert.equal(changes(), 2, 'off again says nothing');
+
+  // A state change reads again, and the script leaves the changes out.
+  state = 'done';
+  scanner.apply(panes());
+  assert.equal(pending.length, 1);
+  assert.ok(scripts[1].includes("printf 'G"), 'it still reads the branch');
+  assert.ok(!scripts[1].includes('openspec'), 'it reads nothing of OpenSpec');
+  // Even a machine that answers with changes anyway leaves none on the panes.
+  await finish(SHOP_CHANGES);
+  shown = panes();
+  scanner.apply(shown);
+  assert.equal(shown[0].windows[0].panes[0].changes, undefined);
+
+  // On again: the next apply reads at once, with the changes in the script, well before RESCAN_MS.
+  scanner.changesOn = true;
+  assert.equal(pending.length, 0, 'it reads at the next apply');
+  scanner.apply(panes());
+  assert.equal(pending.length, 1);
+  assert.ok(scripts[2].includes('openspec'));
+  await finish(SHOP_CHANGES);
+  shown = panes();
+  scanner.apply(shown);
+  assert.equal(shown[0].windows[0].panes[0].changes?.[0].name, 'show-progress');
+});
+
+test('a reading in flight when the changes were turned off does not bring them back', async () => {
+  const { scanner, finish, changes } = heldScanner();
+  scanner.apply(tree(pane('%1', 'busy')));
+  scanner.changesOn = false;
+  await finish(SHOP_CHANGES);
+  const shown = tree(pane('%1', 'busy'));
+  scanner.apply(shown);
+  assert.equal(shown[0].windows[0].panes[0].changes, undefined);
+  assert.equal(shown[0].windows[0].panes[0].git?.branch, 'main', 'what else it read is kept');
+  assert.equal(changes(), 2, 'the tree went out when it was turned off, and again with the branches the reading found');
+
+  // The reverse: turned on during a reading that ran without them, it reads again when that ends.
+  const held = heldScanner();
+  held.scanner.changesOn = false;
+  held.scanner.apply(tree(pane('%1', 'busy')));
+  held.scanner.changesOn = true;
+  await held.finish('H\t/home/u\nG\t/srv/a\t/srv/a\t/srv/a/.git\tmain\n');
+  held.scanner.apply(tree(pane('%1', 'busy')));
+  assert.equal(held.pending.length, 1, 'the reading that ran without them is not enough');
 });

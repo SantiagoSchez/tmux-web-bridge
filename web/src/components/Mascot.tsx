@@ -38,9 +38,10 @@ const labelOf = (agent: string | null | undefined, state: MascotPoseName): strin
  * square box with the same name. Its box is a square whose side follows the text it sits in (`height` in `em`,
  * see styles.css). The bubble and the particles that take the state's colour use `--state-color`, which the
  * SVG's own `mascot-<state>` class sets as `.state-<state>` does, so it holds wherever the icon is drawn; the
- * body keeps the agent's colours. The state `rest` is no pane's state: the mascot stands awake, named by its agent alone.
+ * body keeps the agent's colours, in the `palette` of the space it belongs to (1, the original ones, where it
+ * belongs to none). The state `rest` is no pane's state: the mascot stands awake, named by its agent alone.
  */
-export function Mascot({ agent, state }: { agent?: string | null; state: MascotPoseName }) {
+export function Mascot({ agent, state, palette = 1 }: { agent?: string | null; state: MascotPoseName; palette?: number }) {
   if (!prefs.value.mascots)
     return (
       <span class={`mascot mascot-emoji mascot-${state}`} role="img" aria-label={labelOf(agent, state)}>
@@ -49,13 +50,14 @@ export function Mascot({ agent, state }: { agent?: string | null; state: MascotP
         </span>
       </span>
     );
-  const pose = state === 'rest' ? mascotRestPose(agent) : mascotPose(agent, state);
+  const pose = state === 'rest' ? mascotRestPose(agent, palette) : mascotPose(agent, state, palette);
   // With reduced motion: the pose's still frame, and its particles where they are at its moment.
   const stillAt = (pose.still + 0.5) / MASCOT_FRAMES;
   // Keyed by what the pose is made of: when a pane changes state while it is on screen, Preact would keep this SVG
   // and its frames would run on the clock of the first mount while the particles and the bubble, whose animations
   // changed, started theirs at the change (the sparks flew with the hammer in the air). Another key mounts it anew,
-  // so every motion of a pose starts together.
+  // so every motion of a pose starts together. The palette is not in the key: it only changes fills, which never
+  // puts the frames out of step with the particles.
   return (
     <svg key={`${agent ?? ''}:${state}`} class={`mascot mascot-${state}`} viewBox={VIEW_BOX} style={`--d:${pose.tempo}ms`} role="img" aria-label={labelOf(agent, state)} shape-rendering="crispEdges">
       <g class="mascot-cam">
@@ -102,7 +104,7 @@ export function Mascot({ agent, state }: { agent?: string | null; state: MascotP
  * What the panel shows for a pane's, window's or space's state, where the hub's emoji used to be: the agent's
  * mascot for the five agent states, the hub's own `icon` (📡) for ssh, and nothing for no state.
  */
-export function StateIcon({ agent, state, icon }: { agent?: string | null; state: PaneState | null | undefined; icon: string }) {
+export function StateIcon({ agent, state, icon, palette }: { agent?: string | null; state: PaneState | null | undefined; icon: string; palette?: number }) {
   if (!state) return null;
-  return state === 'ssh' ? <>{icon}</> : <Mascot agent={agent} state={state} />;
+  return state === 'ssh' ? <>{icon}</> : <Mascot agent={agent} state={state} palette={palette} />;
 }

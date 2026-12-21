@@ -12,6 +12,7 @@ export type SettingsSectionId =
   | 'folders'
   | 'claude'
   | 'agy'
+  | 'openspec'
   | 'dictation'
   | 'automations'
   | 'agents'
@@ -51,6 +52,7 @@ export const SETTINGS_BLOCKS: SettingsBlock[] = [
       { id: 'folders', label: 'Carpetas' },
       { id: 'claude', label: 'Claude Code' },
       { id: 'agy', label: 'Antigravity' },
+      { id: 'openspec', label: 'OpenSpec' },
       { id: 'dictation', label: 'Dictado' },
       { id: 'automations', label: 'Automatizaciones' },
       { id: 'agents', label: 'Mensajes entre agentes' },
@@ -87,6 +89,8 @@ export interface SectionFacts {
   machines: number | null;
   /** Whether dictation is on for the hub. */
   dictation: boolean | null;
+  /** Whether OpenSpec is on for the hub. */
+  openspec: boolean | null;
   /** The running hub's version. */
   version: string | null;
   /** The last release found by the update check, if it is on. */
@@ -106,6 +110,8 @@ export function sectionValue(id: SettingsSectionId, facts: SectionFacts): string
       return facts.machines === null ? null : String(facts.machines);
     case 'agents':
       return facts.agentRules === null ? null : facts.agentRules === 0 ? 'Ninguna' : String(facts.agentRules);
+    case 'openspec':
+      return facts.openspec === null ? null : facts.openspec ? 'Activado' : 'Desactivado';
     case 'dictation':
       return facts.dictation === null ? null : facts.dictation ? 'Activado' : 'Desactivado';
     case 'about':

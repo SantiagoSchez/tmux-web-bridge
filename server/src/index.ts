@@ -29,6 +29,7 @@ import { openDictation } from './live-dictation.js';
 import { AgentTokenStore } from './agent-tokens.js';
 import { AgentError, AgentMessenger } from './agent-messenger.js';
 import { AgentMessageStore, AgentRuleStore } from './agent-store.js';
+import { SpaceRenames, spacePaletteChoice } from './mascot-palette-renames.js';
 import { hubStatus } from './status.js';
 import { GitHubService, GitHubSetupError } from './github.js';
 import { hostTargets, launchTask, listBranches, type TaskItem, withMachineAgent } from './tasks.js';
@@ -117,6 +118,8 @@ const geminiUsage = new GeminiUsage(geminiAccounts, usage);
 const agyAccountWatch = new AgyAccountWatch();
 const conns = new ConnectionRegistry();
 const settings = new SettingsStore(config.dataDir);
+/** Each machine's last connected spaces: a space seen under another name in a later snapshot was renamed, and its palette follows. */
+const spaceRenames = new SpaceRenames();
 const push = new PushService(config, () => quietReason(settings.value.mute, settings.value.quietHours, new Date()));
 const notifier = new Notifier(config, hosts, push, conns);
 const previews = new PreviewCache(hosts);
@@ -386,12 +389,15 @@ function attachHost(saved: SavedHost): HostMonitor {
   const host = new HostMonitor(hostConfig(saved), config);
   host.limitsInStatusLine = settings.value.limitsInStatusLine;
   host.windowTitles = settings.value.windowTitles;
+  host.openspec = settings.value.openspec;
   new TempFolders(host);
   const reader = new MachineStatsReader(host, (stats) => broadcastStats(host.id, stats));
   reader.configure(statsConfig(settings.value));
   statsReaders.set(host.id, reader);
   let wasOk = false;
   host.on('change', (info: HostInfo) => {
+    const renamed = spaceRenames.see(info);
+    if (renamed.length) settings.renameSpacePalettes(info.id, renamed);
     const check = checkNow();
     broadcastHost(info, check);
     if (sent.accountsChanged(check)) broadcastAccounts(check);
@@ -474,6 +480,7 @@ settings.on('change', (value) => {
   for (const host of hosts.values()) {
     host.limitsInStatusLine = value.limitsInStatusLine;
     host.windowTitles = value.windowTitles;
+    host.openspec = value.openspec;
     void host.refresh();
   }
   // Every value hidden: each reader says its machine's load is gone; a value shown again reads at once; a new interval reschedules.
@@ -747,6 +754,12 @@ app.get('/ws', { websocket: true }, (ws, req) => {
         case 'unmute':
           settings.unmute();
           break;
+        case 'spacePalette': {
+          // The space is named, not numbered: tmux ids start over with the machine, its names come back with continuum.
+          const choice = spacePaletteChoice(msg, (id) => hosts.has(id));
+          if (choice) settings.setSpacePalette(choice.host, choice.session, choice.palette);
+          break;
+        }
         case 'agentDecide':
           if (isDecision(msg.decision)) messenger.decide(msg.id, msg.decision);
           break;
@@ -908,7 +921,7 @@ function statusHeaders(reply: FastifyReply): FastifyReply {
 app.get(STATUS_ROUTE, async (_req, reply) => {
   statusHeaders(reply);
   const check = checkNow();
-  return hubStatus(treeView(check), board.list, Date.now(), lastStats, accountsView(check).list, settings.value.folders, geminiAccounts.info().accounts) satisfies HubStatus;
+  return hubStatus(treeView(check), board.list, Date.now(), lastStats, accountsView(check).list, settings.value.folders, geminiAccounts.info().accounts, settings.value.mascotPalettes) satisfies HubStatus;
 });
 /** The CORS preflight of a page that sends the token from another origin. */
 app.options(STATUS_ROUTE, async (_req, reply) =>
@@ -1389,6 +1402,7 @@ app.post('/api/machines/:id/delete', async (req, reply) => {
   machines.remove(id);
   agentTokens.revoke(id);
   settings.forgetHost(id);
+  spaceRenames.forget(id);
   for (const a of automations.info.filter((x) => x.host === id && x.enabled)) automations.upsert({ ...a, enabled: false });
   machinesChanged();
   console.log(`[máquinas] quitada ${id}${force ? ' (solo del panel)' : ''}`);
@@ -1689,9 +1703,11 @@ app.get('/api/git/stat', async (req, reply) => {
 /**
  * The changes of the pane's worktree for the tab «Cambios» (the capability change-graph): its
  * active OpenSpec changes and those archived on its branch, each with its graph, read when the
- * tab asks, apart from the git scanner's pass.
+ * tab asks, apart from the git scanner's pass. While «Ajustes › OpenSpec» is off it answers 409 and
+ * reads nothing.
  */
 app.get('/api/openspec/changes', async (req, reply) => {
+  if (!settings.value.openspec) return reply.code(409).send({ error: 'OpenSpec está desactivado en Ajustes' });
   const q = req.query as { host?: unknown; window?: unknown; pane?: unknown };
   const host = typeof q.host === 'string' ? hosts.get(q.host) : undefined;
   if (!host) return reply.code(400).send({ error: 'Máquina desconocida' });

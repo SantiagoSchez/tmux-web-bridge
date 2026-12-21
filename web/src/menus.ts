@@ -138,6 +138,11 @@ export function renameSession(host: HostInfo, session: SessionInfo): void {
   };
 }
 
+/** «Colores de las mascotas»: the dialog that chooses the palette of a space's mascots (the hub keeps it under the machine and the space's name). */
+export function mascotPalettes(host: HostInfo, session: SessionInfo): void {
+  dialog.value = { kind: 'mascotPalette', host: host.id, session: session.name };
+}
+
 export function renameWindow(host: HostInfo, window: WindowInfo): void {
   dialog.value = {
     kind: 'prompt',
@@ -284,10 +289,15 @@ export function windowMenu(
   const items: MenuItem[] = [
     ...(inView ? [] : [{ label: 'Ficheros cambiados', icon: '±', run: () => openChanges({ host: host.id, window: window.id, pane: target?.id }) }]),
     ...proposals,
-    // Also where a finished worktree, whose changes are archived on its branch and have no header button, opens them.
-    ...(target?.git ? [{ label: 'Cambios de OpenSpec', icon: '☑', run: () => openChange({ host: host.id, window: window.id, pane: target.id }, target.changes?.[0]?.name ?? '') }] : []),
+    // Also where a finished worktree, whose changes are archived on its branch and have no header button, opens them; only while OpenSpec is on.
+    ...(hubSettings.value?.openspec && target?.git ? [{ label: 'Cambios de OpenSpec', icon: '☑', run: () => openChange({ host: host.id, window: window.id, pane: target.id }, target.changes?.[0]?.name ?? '') }] : []),
     { label: 'Recargar ventana (.zshrc y el agente)', icon: '↻', run: () => reloadWindow(host, window) },
-    ...(solo ? [{ label: 'Renombrar espacio', icon: '✎', run: () => renameSession(host, session) }] : []),
+    ...(solo
+      ? [
+          { label: 'Renombrar espacio', icon: '✎', run: () => renameSession(host, session) },
+          { label: 'Colores de las mascotas', icon: '🎨', run: () => mascotPalettes(host, session) },
+        ]
+      : []),
     { label: 'Renombrar ventana', icon: '✎', run: () => renameWindow(host, window) },
     { label: 'Nueva ventana en este espacio', icon: '＋', run: () => newWindow(host, session) },
     { label: 'Dividir lado a lado  │', icon: '◫', run: () => target && void hub.action(host.id, { op: 'splitPane', pane: target.id, direction: 'h' }) },
@@ -315,6 +325,7 @@ export function sessionMenu(host: HostInfo, session: SessionInfo): void {
   const items: MenuItem[] = [
     { label: 'Nueva ventana', icon: '＋', run: () => newWindow(host, session) },
     { label: 'Renombrar espacio', icon: '✎', run: () => renameSession(host, session) },
+    { label: 'Colores de las mascotas', icon: '🎨', run: () => mascotPalettes(host, session) },
     ...orderItems(host.sessions.findIndex((s) => s.id === session.id), host.sessions.length, (i) => moveSpace(host, session, i)),
     { label: 'Cerrar espacio', icon: '✕', danger: true, run: () => killSession(host, session) },
   ];

@@ -16,7 +16,7 @@ test('with a password login the account section is the last one', () => {
 });
 
 test('the agent messages section follows the automations, in the second block', () => {
-  assert.deepEqual(ids(false)[1], ['machines', 'folders', 'claude', 'agy', 'dictation', 'automations', 'agents']);
+  assert.deepEqual(ids(false)[1], ['machines', 'folders', 'claude', 'agy', 'openspec', 'dictation', 'automations', 'agents']);
   assert.equal(settingsBlocks(false)[1].sections.at(-1)?.label, 'Mensajes entre agentes');
 });
 
@@ -38,7 +38,14 @@ test('the connectors block ends with «Tokens de acceso», after the extension, 
   assert.ok(!all.some((s) => (s.id as string) === 'status' || s.label === 'Ruta de estado'));
 });
 
-const facts: SectionFacts = { theme: 'dark', machines: 3, dictation: true, version: '1.42.2', latest: null, agentRules: 2 };
+test('«OpenSpec» sits in the second block between «Antigravity» and «Dictado»', () => {
+  const second = settingsBlocks(false)[1].sections;
+  const agy = second.findIndex((s) => s.id === 'agy');
+  assert.deepEqual(second[agy + 1], { id: 'openspec', label: 'OpenSpec' });
+  assert.equal(second[agy + 2].id, 'dictation');
+});
+
+const facts: SectionFacts = { theme: 'dark', machines: 3, dictation: true, openspec: true, version: '1.42.2', latest: null, agentRules: 2 };
 
 test('the appearance row shows the theme', () => {
   assert.equal(sectionValue('appearance', facts), 'Oscuro');
@@ -56,6 +63,12 @@ test('the dictation row says whether dictation is on, once known', () => {
   assert.equal(sectionValue('dictation', facts), 'Activado');
   assert.equal(sectionValue('dictation', { ...facts, dictation: false }), 'Desactivado');
   assert.equal(sectionValue('dictation', { ...facts, dictation: null }), null);
+});
+
+test('the OpenSpec row says whether OpenSpec is on, once known', () => {
+  assert.equal(sectionValue('openspec', facts), 'Activado');
+  assert.equal(sectionValue('openspec', { ...facts, openspec: false }), 'Desactivado');
+  assert.equal(sectionValue('openspec', { ...facts, openspec: null }), null);
 });
 
 test("the about row shows the hub's version, or the newer release", () => {

@@ -3,7 +3,7 @@ import type { HostInfo, SessionInfo, WindowInfo } from '../../../shared/types';
 import { openWindow, route } from '../router';
 import { oneWindowNames } from '../../../shared/space-names';
 import { PRIO } from '../../../shared/window-details';
-import { ALERT_STATES, hosts, isSolo, multiHost, paletteOpen } from '../state';
+import { ALERT_STATES, hosts, isSolo, multiHost, paletteOpen, spacePaletteOf } from '../state';
 import { fold } from '../../../shared/text';
 import { StateIcon } from './Mascot';
 import { Sheet } from './Sheet';
@@ -121,7 +121,7 @@ function PaletteSheet() {
           return (
             <li key={`${e.host.id}:${e.window.id}`}>
               <button class={`menu-item ${i === sel ? 'selected' : ''}`} onClick={() => go(e)} onMouseMove={() => i !== sel && setSel(i)}>
-                <span class="menu-icon">{e.window.state ? <StateIcon agent={e.window.agent} state={e.window.state} icon={e.window.icon} /> : '▸'}</span>
+                <span class="menu-icon">{e.window.state ? <StateIcon agent={e.window.agent} state={e.window.state} icon={e.window.icon} palette={spacePaletteOf(e.host.id, e.session.name)} /> : '▸'}</span>
                 <span class="project-text">
                   <span class="project-name">
                     {e.title}

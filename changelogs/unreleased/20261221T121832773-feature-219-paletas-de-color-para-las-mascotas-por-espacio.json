@@ -1,0 +1,8 @@
+{
+  "type": "added",
+  "scope": "web",
+  "description": "Añadidas 20 paletas de colores para las mascotas de los agentes: «Colores de las mascotas», en el menú de cada espacio, elige la de todas sus mascotas, también en la tecla «Agente esperando» del Stream Deck. El servidor central la recuerda aunque la máquina se reinicie o el espacio cambie de nombre, y la ruta de estado da la paleta de cada panel (palette)",
+  "issue": "219",
+  "breaking": false,
+  "pr": "220"
+}

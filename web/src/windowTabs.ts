@@ -1,6 +1,6 @@
 import { effect, signal } from '@preact/signals';
 import type { GitChange, GitChanges, GitDiffMode } from '../../shared/types';
-import { backTarget, dropFrom, linkFrom, type TabFrom } from '../../shared/window-tabs';
+import { backTarget, dropFrom, linkFrom, withoutTabs, type TabFrom } from '../../shared/window-tabs';
 import { drawerOpen, hosts, scratchpadsOpen } from './state';
 
 // The tabs of each window (components/WindowTabs.tsx): its own, the terminal, and the files,
@@ -123,10 +123,22 @@ export function closeTab(key: string, id: string): void {
   const w = windowTabs.value[key];
   const i = w?.tabs.findIndex((t) => t.id === id) ?? -1;
   if (!w || i < 0) return;
-  const tabs = w.tabs.filter((t) => t.id !== id);
-  const shown = w.shown === id ? (tabs[i - 1]?.id ?? null) : w.shown;
-  windowTabs.value = { ...windowTabs.value, [key]: { tabs, shown } };
+  windowTabs.value = { ...windowTabs.value, [key]: withoutTabs(w.tabs, w.shown, (t) => t.id === id) };
   dropEdited(key, id);
+}
+
+/** Closes the tab «Cambios» of every window (OpenSpec turned off), each as closing it by hand does (withoutTabs). */
+export function closeChangeTabs(): void {
+  const all = windowTabs.peek();
+  const keys = Object.keys(all).filter((k) => all[k].tabs.some((t) => t.screen.kind === 'change'));
+  if (!keys.length) return;
+  const next = { ...all };
+  for (const key of keys) {
+    const w = all[key];
+    next[key] = withoutTabs(w.tabs, w.shown, (t) => t.screen.kind === 'change');
+    for (const t of w.tabs) if (t.screen.kind === 'change') dropEdited(key, t.id);
+  }
+  windowTabs.value = next;
 }
 
 /**
