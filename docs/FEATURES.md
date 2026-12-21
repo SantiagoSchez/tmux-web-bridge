@@ -954,6 +954,11 @@ El servidor central guarda las cuentas de Google con las que trabaja Antigravity
 
 El servidor central lee el login del `agy` de cada máquina conectada y la muestra en la cuenta de Gemini de ese email. En un Mac lo busca en el elemento del Llavero que usa `agy` y, si el Llavero no contesta, en su fichero de credenciales; en las demás máquinas, en ese fichero. Si alguien entra a mano con `agy login` y una cuenta que el servidor central no guarda, la toma como cuenta nueva y muestra allí la máquina, salvo que fuera una cuenta que se quitó del panel. Una máquina con `agy` instalado y sin sesión sale como «Sin sesión».
 
+### Dos logins de una misma cuenta
+<!-- capability: gemini-accounts; requirement: a-machine-s-older-login-of-an-account-does-not-replace-the-hub-s -->
+
+Una cuenta de Gemini puede estar en dos máquinas con dos logins distintos, por ejemplo si se entró por separado en cada una. El login de una máquina solo sustituye al que guarda el servidor central si caduca más tarde que el suyo o si la cuenta necesita volver a iniciar sesión. Si el servidor central guarda «personal» con el login de `dev-box`, renovado hoy, y el `agy` de `mac` tiene otro login de «personal» que renovó por última vez hace semanas, el servidor central se queda con el de `dev-box` por muchas veces que mire las dos máquinas y en el orden que sea, lee con él los límites de la cuenta y muestra las dos máquinas en «personal».
+
 ### Las máquinas en Ajustes › Antigravity
 <!-- capability: gemini-accounts; requirement: the-panel-lists-each-machine-s-gemini-account -->
 

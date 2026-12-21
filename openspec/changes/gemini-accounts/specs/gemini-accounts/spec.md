@@ -56,7 +56,7 @@ The hub SHALL keep each Gemini account, known by its Google email, with an alias
 
 ### Requirement: The hub knows each machine's Gemini account
 
-The hub SHALL read the login of each connected machine's agy, from the Keychain item agy uses on a Mac (falling back to agy's credentials file when the Keychain does not answer) and from agy's credentials file elsewhere, and SHALL show the machine on the Gemini account of that login's email. A login of an email the hub does not keep SHALL be adopted as a new account, unless the owner removed that account. A machine's login of an account the hub keeps, with another refresh token, SHALL replace the hub's login only when it expires later than the hub's copy or when the account needs a new login.
+The hub SHALL read the login of each connected machine's agy, from the Keychain item agy uses on a Mac (falling back to agy's credentials file when the Keychain does not answer) and from agy's credentials file elsewhere, and SHALL show the machine on the Gemini account of that login's email. A login of an email the hub does not keep SHALL be adopted as a new account, unless the owner removed that account.
 
 #### Scenario: A machine signed in on its own
 
@@ -70,17 +70,21 @@ The hub SHALL read the login of each connected machine's agy, from the Keychain 
 - **WHEN** the hub looks at `mac`
 - **THEN** the hub shows `mac` on «personal»
 
-#### Scenario: Two logins of one account on two machines
-
-- **GIVEN** the hub keeps «personal» with the login `dev-box` renewed today, and `mac`'s agy keeps an older login of «personal», with another refresh token, that it last renewed weeks ago
-- **WHEN** the hub looks at `dev-box` and `mac`, in either order and again and again
-- **THEN** the hub keeps `dev-box`'s login, reads «personal»'s quota with it, and shows both machines on «personal»
-
 #### Scenario: A machine without agy login
 
 - **GIVEN** `dev-box` has agy installed and is not signed in
 - **WHEN** the hub looks at it
 - **THEN** Ajustes › Antigravity lists `dev-box` as «Sin sesión»
+
+### Requirement: A machine's older login of an account does not replace the hub's
+
+A machine's login of a Gemini account the hub keeps, with another refresh token than the hub's, SHALL replace the hub's login only when it expires later than the hub's copy or when the account needs a new login.
+
+#### Scenario: Two logins of one account on two machines
+
+- **GIVEN** the hub keeps «personal» with the login `dev-box` renewed today, and `mac`'s agy keeps an older login of «personal», with another refresh token, that it last renewed weeks ago
+- **WHEN** the hub looks at `dev-box` and `mac`, in either order and again and again
+- **THEN** the hub keeps `dev-box`'s login, reads «personal»'s quota with it, and shows both machines on «personal»
 
 ### Requirement: The panel lists each machine's Gemini account
 
