@@ -286,7 +286,7 @@ The window's +/− counter SHALL count the lines and files changed since the cur
 
 ### Requirement: The changes modal compares with the branch the user picks
 
-In «Toda la rama», the «Ficheros cambiados» modal SHALL offer a choice of the branch to compare with: the branch the current one started from, selected when the modal opens, and the branches of `origin` the machine knows. Picking another one SHALL list the files changed since the current branch left that branch of `origin`, and each file's diff SHALL compare with the same point.
+In «Toda la rama», the «Ficheros cambiados» modal SHALL offer a choice of the branch to compare with: the branch the current one started from, selected when the modal opens unless it was opened from the search with another branch, and the branches of `origin` the machine knows. Picking another one SHALL list the files changed since the current branch left that branch of `origin`, and each file's diff SHALL compare with the same point.
 
 #### Scenario: The choice lists origin's branches
 
@@ -324,9 +324,15 @@ In «Toda la rama», the «Ficheros cambiados» modal SHALL offer a choice of th
 - **WHEN** the hub receives it
 - **THEN** it answers that the branch is not valid and runs nothing on the machine
 
+#### Scenario: Opened from the search with a branch
+
+- **GIVEN** a worktree created from `release/2.0`, with «Ficheros cambiados» closed
+- **WHEN** the user chooses `master` in the tab «Ramas» of the search
+- **THEN** «Ficheros cambiados» opens on «Toda la rama» with `master` selected and the subtitle «desde origin/master»
+
 ### Requirement: The picked branch lasts while the modal is open
 
-The branch picked in «Ficheros cambiados» SHALL last while its tab stays open, also after opening a file's diff and going back to it, and SHALL NOT be remembered when «Ficheros cambiados» is opened again after its tab was closed.
+The branch picked in «Ficheros cambiados» SHALL last while its tab stays open, also after opening a file's diff and going back to it, until the user picks another one there or in the search, and SHALL NOT be remembered when «Ficheros cambiados» is opened again after its tab was closed.
 
 #### Scenario: The choice lasts while the modal is open
 
@@ -339,6 +345,12 @@ The branch picked in «Ficheros cambiados» SHALL last while its tab stays open,
 - **GIVEN** the user compared with `master` and closed the tab «Ficheros cambiados»
 - **WHEN** the user opens «Ficheros cambiados» again in the same window
 - **THEN** it compares with the branch the current one started from
+
+#### Scenario: Another branch from the search with the tab open
+
+- **GIVEN** the tab «Ficheros cambiados» of a window open on «Sin commit»
+- **WHEN** the user chooses `master` in the tab «Ramas» of the search
+- **THEN** that same tab shows, on «Toda la rama» with `master` selected, and the window has no second «Ficheros cambiados»
 
 ### Requirement: Antigravity's worktree is prepared by the hub
 

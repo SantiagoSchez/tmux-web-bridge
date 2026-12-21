@@ -264,7 +264,7 @@ Every node SHALL be reachable with Tab, pressable with Enter and Space, and carr
 
 ### Requirement: The graph scrolls and zooms with buttons
 
-A graph SHALL scroll both ways when it does not fit, each lane's name whole and in view while it scrolls sideways. Buttons SHALL zoom out, zoom in, set 100 % and fit the graph to the width, from 25 % to 200 %, showing the zoom; a graph wider than the tab at 25 % SHALL fit at 25 % and scroll sideways. The zoom SHALL last while the tab is open.
+A graph SHALL scroll both ways when it does not fit, each lane's name whole and in view while it scrolls sideways. Buttons SHALL zoom out, zoom in, set 100 % and fit the graph to the width, from 25 % to 200 %, showing the zoom, in a row of their own above the graph that covers no part of it; a graph wider than the tab at 25 % SHALL fit at 25 % and scroll sideways. The zoom SHALL last while the tab is open.
 
 #### Scenario: Fitting a wide graph on a computer
 
@@ -290,9 +290,21 @@ A graph SHALL scroll both ways when it does not fit, each lane's name whole and 
 - **WHEN** the owner scrolls it sideways
 - **THEN** «Implementación» shows whole, with no «…», at the left of its lane
 
+#### Scenario: The buttons cover no node
+
+- **GIVEN** a graph at 100 % taller and wider than its box, on a phone or on a computer
+- **WHEN** the owner scrolls it to its bottom right end
+- **THEN** its last nodes show whole and can be tapped, with the zoom buttons above the graph
+
+#### Scenario: The buttons beside an open node
+
+- **GIVEN** a graph that fills the tab on a phone
+- **WHEN** the owner taps a node and its details open over the tab's lower half
+- **THEN** the zoom buttons stay in view above the graph
+
 ### Requirement: The zoom works inside a box of fixed size
 
-An expanded graph's box SHALL be as tall as the graph at 100 %, at most as tall as the tab below its row's head, and SHALL keep that size at any zoom. The zoom SHALL scale the nodes, the edges and the lanes inside the box, and each lane's name SHALL keep its size.
+An expanded graph's box SHALL be as tall as the graph at 100 %, at most as tall as the tab below its row's head and its zoom buttons, and SHALL keep that size at any zoom. The zoom SHALL scale the nodes, the edges and the lanes inside the box, and each lane's name SHALL keep its size.
 
 #### Scenario: A tall graph fills the tab
 

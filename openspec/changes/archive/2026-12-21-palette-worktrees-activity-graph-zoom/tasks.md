@@ -182,12 +182,14 @@
 
 - [x] 20.1 Run the before-human-review action `Deploy the branch on the hub` (`ka scope` says whether it applies)
   - at cee08fe: deployed on the hub (run 50916719981, success), for the owner to try.
-- [ ] 20.2 Ask the owner who reviews the pull request, and record the answer here
+  - at 153464a: declined by the owner; what the hub runs already holds the whole change, and the merge with `master` only added another pull request.
+- [x] 20.2 Ask the owner who reviews the pull request, and record the answer here
+  - The owner took it as good, without a manual review (2026-12-21).
 
 ## 21. features-check before the archive
 <!-- ka-step: 10 -->
 
-- [ ] 21.1 Run `ka features-check --strict` and verify it exits 0, as the last task before `openspec archive`
+- [x] 21.1 Run `ka features-check --strict` and verify it exits 0, as the last task before `openspec archive`
 
 ## Workflow follow-up
 
