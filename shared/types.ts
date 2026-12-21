@@ -1896,3 +1896,17 @@ export interface AgentStatusResult {
 export interface AgentDecideRequest {
   decision: 'accept' | 'reject';
 }
+
+/** What an access token lets its client do: read, or read and write (Settings › Tokens de acceso). */
+export type AccessLevel = 'read' | 'write';
+
+/** An access token as the list shows it: never the token nor its hash. */
+export interface AccessToken {
+  id: string;
+  name: string;
+  access: AccessLevel;
+  /** Epoch milliseconds. */
+  createdAt: number;
+  /** Epoch milliseconds of its last use; absent while it has none. */
+  lastUsedAt?: number;
+}

@@ -1,0 +1,123 @@
+# Tasks
+
+## 1. Create the branch
+<!-- ka-step: 1 -->
+
+- [x] 1.1 Create `feature/222-tokens-de-acceso-bajo-demanda-lectura-o-escritura-y` from `origin/master` in its own worktree with `/ka:git-worktree create`, and verify `git branch --show-current` prints it
+
+## 2. Review the existing tests
+<!-- ka-step: 2 -->
+
+- [x] 2.1 Read the tests of every module the change touches (`server/src/bearer-token.test.ts`, `auth.test.ts`, `status.test.ts`, `ext.test.ts`, `board.test.ts`, `board-rules.test.ts`, `settings-sections.test.ts`, `launch-agents.test.ts`, `browser-extension/src/logic.test.ts`, `stream-deck-plugin/src/poll.test.ts` and `keys.test.ts`), confirm they describe the intended behaviour, and write one line per module here: «tests up to date» or «tests updated/added in this change»
+  - `server/src/bearer-token.test.ts`: deleted in this change (group 4); its cases (hash only, mode 0600, restart, revoke) move to the new `server/src/access-tokens.test.ts` (group 3).
+  - `server/src/auth.test.ts`: tests updated in this change (group 4): the status and extension scope tests expect `'status'` and `'ext'` and name `/api/status-token` and `/api/ext-token`; `accessNeeded` and the hook's decision are added. No test covers the `onRequest` hook today.
+  - `server/src/status.test.ts`: tests up to date (`hubStatus` does not change).
+  - `server/src/ext.test.ts`: tests updated/added in this change (group 5): the email's rename instruction, `withInstructions` and `launchTask` cases.
+  - `server/src/board.test.ts`: tests updated/added in this change (group 5): the email origin's parsing, refusals, deduplication, launch without accounts, done and persistence.
+  - `server/src/board-rules.test.ts`: tests updated/added in this change (group 5): `taskKey`, `openTaskOf` and `duplicateError` for an email.
+  - `server/src/settings-sections.test.ts`: tests updated/added in this change (group 6): «Conectores» ends with `tokens`, and no `status` section.
+  - `server/src/launch-agents.test.ts`: tests up to date (agents' memory, no origin or token).
+  - `browser-extension/src/logic.test.ts`: tests updated/added in this change (group 7): the 401 text names «Ajustes › Tokens de acceso», a 403 `read-only` is not an older hub, and the options page's read-only warning.
+  - `stream-deck-plugin/src/poll.test.ts`, `keys.test.ts` and `poller.test.ts`: tests up to date (a 401 is still «Token no válido»; the hints are in `ui/*.html`, which no test reads).
+
+## 3. The access token store
+
+- [x] 3.1 Delegate this group to `ka-developer`: layer server (new `server/src/access-tokens.ts` and `server/src/access-tokens.test.ts`, `shared/types.ts`), tasks 3.2 to 3.5, `design.md` (D1, D3, D4, D5) and the spec delta of `access-tokens` (requirements «The owner makes named tokens with a permission», «Each token is revoked on its own», «Each token shows when it was last used», «The hub keeps only each token's hash», «The single tokens of earlier releases move into the list»)
+- [x] 3.2 `AccessTokenStore.make` and `list`: a `twbt_` token returned once, the name trimmed and checked (empty, over 60 characters, a duplicate ignoring case, a 21st token: each a Spanish error), and the list without hashes; tests seen failing first
+- [x] 3.3 `check` and `revoke`: a match through `timingSafeEqual` over every hash, a revoked or unknown token refused, the others untouched; `lastUsedAt` saved at most once an hour per token with an injected clock; tests seen failing first
+- [x] 3.4 The file: `access-tokens.json` in mode 0600 written through a temporary file and `renameSync`, nothing but hashes in it, and a hub restart reading it back; tests seen failing first
+- [x] 3.5 The migration: `ext-token.json` becomes «Extensión de Chrome» (write) and `status-token.json` «Ruta de estado» (read) with their hash and date, the old files are removed, a second start adds nothing, a crash between the write and the removal adds no duplicate, and an unreadable old file is skipped with a warning; tests seen failing first
+  - `server/src/access-tokens.ts` and 12 tests in `server/src/access-tokens.test.ts`, all seen failing against a skeleton that threw, then four mutations (saving on every check, not noting what was saved, no check of an already listed hash, `>=` for the hour) each failed its test. An unreadable `access-tokens.json` starts empty with a warning and migrates nothing, so the old files stay until it reads. `AccessLevel` and `AccessToken` in `shared/types.ts`. Server 1593 pass, typecheck clean.
+- [ ] 3.6 Commit the group with `/ka:commit` once `pnpm --filter server test` and `pnpm --filter server typecheck` pass; the commit carries the change's OpenSpec artifacts
+
+## 4. Authentication and routes in the hub
+
+- [ ] 4.1 Delegate this group to `ka-developer`: layer server (`server/src/auth.ts`, `server/src/index.ts`, `server/src/status.ts` and their tests; delete `server/src/bearer-token.ts` and its test), tasks 4.2 to 4.5, `design.md` (D1, D2, D11) and the spec deltas of `access-tokens` (requirements «A new token comes with what its client needs», «A read-only token opens the status route and the extension's reads», «A read-write token opens the extension's writes too», «An access token opens nothing of the panel») and `status-api`
+- [ ] 4.2 `bearerScope` answers `'access'` for `GET /api/status` and every `/api/ext/` path, and `accessNeeded(method)` answers `read` for `GET` and `HEAD`, `write` otherwise; `server/src/auth.test.ts` updated first and seen failing
+- [ ] 4.3 The `onRequest` hook checks the access store: 401 `{ error: 'Token inválido o revocado' }`, 403 `{ error: 'Este token es de solo lectura', code: 'read-only' }` for a read-only token on a write, the status headers kept on both refusals of `/api/status`, the preflight without a token, a password session or Tailscale identity never opening these routes, an unknown `/api/ext/` path answering 401 without a token and 404 with one; integration tests through Fastify's `inject`, seen failing first
+- [ ] 4.4 Routes `GET /api/tokens`, `POST /api/tokens` (answers the token once with the panel address, the status address and a `curl` example) and `POST /api/tokens/:id/revoke`, open only to the panel's session; `GET /api/ext/ping` answers `{ ok: true, access }`; the routes `/api/ext-token` and `/api/status-token` and both `BearerTokenStore`s removed; tests seen failing first
+- [ ] 4.5 Boot smoke test: start the hub with `pnpm --filter server dev` (or the start command the server standards give) against a temporary data folder holding an `ext-token.json` and a `status-token.json`, wait for its ready log line, check that `GET /api/status` with the old status token answers 200 and `POST /api/ext/tasks` with it answers 403 `read-only`, that the old files are gone and `access-tokens.json` holds two entries, then stop it; write the outcome here
+- [ ] 4.6 Commit the group with `/ka:commit` once `pnpm --filter server test` and `pnpm --filter server typecheck` pass
+
+## 5. The email origin on the board
+
+- [ ] 5.1 Delegate this group to `ka-developer`: layer server (`shared/types.ts`, `shared/board.ts`, `server/src/board.ts`, `server/src/tasks.ts`, `server/src/index.ts` (`deps.ready`) and their tests), tasks 5.2 to 5.5, `design.md` (D6, D7) and the spec delta of `mail-task-launch`
+- [ ] 5.2 `TaskOrigin` and `WorkItemKind` gain `mail`; `parseOrigin` accepts it (account lower-cased, Message-ID without `<>`) and refuses a bad account, Message-ID or address with «No se reconoce el correo» and a missing subject with «Falta el asunto del correo»; tests in `server/src/board.test.ts` seen failing first
+- [ ] 5.3 `taskKey` keys an email by account and Message-ID; `duplicateError` says «El correo ya tiene una tarea en …»; another account or a task in Done is admitted; tests in `server/src/board-rules.test.ts` seen failing first
+- [ ] 5.4 `Board.add` reads nothing and needs no Trello or GitHub account for an email; `Board.launch` builds the `TaskItem` from the subject, and `renameInstruction` says «este correo» with no «Sin …» clause, followed by task-done and the prompt; `skipPermissions` honoured; tests seen failing first
+- [ ] 5.5 `Board.done` calls nothing and adds no warning for an email; every branch on the origin kind is an exhaustive `switch`; tests seen failing first
+- [ ] 5.6 Commit the group with `/ka:commit` once `pnpm --filter server test` and `pnpm --filter server typecheck` pass
+
+## 6. The panel
+
+- [ ] 6.1 Delegate this group to `ka-developer`: layers web and server for `shared/settings-sections.ts` (`web/src/components/Settings.tsx`, a new `web/src/components/AccessTokens.tsx` replacing `StatusToken.tsx` and `TokenSettings.tsx`, `Extension.tsx`, `TaskForm.tsx`, `Tasks.tsx`, `web/src/styles.css`, `server/src/settings-sections.test.ts`), tasks 6.2 to 6.4, `design.md` (D8, D9) and the spec deltas of `access-tokens`, `settings-screen` and `task-board`
+- [ ] 6.2 `SETTINGS_BLOCKS`: «Conectores» holds «Trello», «GitHub», «Extensión» and «Tokens de acceso», no «Ruta de estado»; `server/src/settings-sections.test.ts` updated first and seen failing; the section's icon in `SECTION_ICONS`
+- [ ] 6.3 «Ajustes › Tokens de acceso»: the explanation of both permissions, the form (name, permission with «Solo lectura» by default, «Crear token»), the token shown once with the panel address, the status address and the `curl` example, one row per token with its permission, creation day, last use or «Sin usar», and «Revocar» confirmed through the `dialog` signal; «Ajustes › Extensión» keeps only the machines; verified with `pnpm --filter web typecheck` and by looking at the section in a browser against a local hub
+- [ ] 6.4 The board and the form show an email task: its subject without a number, «Correo · <cuenta>», the «Correo» button on the board and «Abrir el correo» in the form, the prompt kept, the worktree `feature/<slug>`; verified with `pnpm --filter web typecheck` and in a browser against a local hub with an email task added through `curl`
+- [ ] 6.5 Commit the group with `/ka:commit` once `pnpm --filter web typecheck`, `pnpm --filter server test` and `pnpm --filter server typecheck` pass
+
+## 7. The browser extension and the Stream Deck plugin
+
+- [ ] 7.1 Delegate this group to `ka-developer`: layers browser-extension (`src/logic.ts`, `src/background.ts`, `src/options.ts`, `static/options.html`, `src/types.ts` and their tests) and stream-deck-plugin (`static/dev.twb.status.sdPlugin/ui/agent.html`, `shortcut.html`, `machine.html`, `README.md`), tasks 7.2 to 7.4, `design.md` (D10) and the spec deltas of `browser-extension` and `stream-deck-plugin`
+- [ ] 7.2 The extension tells a 403 `read-only` apart from an older hub and says the token is read-only, sending the owner to «Ajustes › Tokens de acceso»; tests in `browser-extension/src/logic.test.ts` seen failing first
+- [ ] 7.3 The options page reads `access` from `GET /api/ext/ping` and warns about a read-only token; every text that sent the owner to «Ajustes › Extensión» for the token names «Ajustes › Tokens de acceso»; tests seen failing first where the logic is testable
+- [ ] 7.4 The Stream Deck keys' hints and the plugin's README say the token is made in «Ajustes › Tokens de acceso» and a read-only one is enough; verified with `grep -rn "Ruta de estado" stream-deck-plugin browser-extension` finding nothing
+- [ ] 7.5 Commit the group with `/ka:commit` once `pnpm --filter browser-extension test`, `pnpm --filter browser-extension typecheck`, `pnpm --filter stream-deck-plugin test` and `pnpm --filter stream-deck-plugin typecheck` pass
+
+## 8. Payload audit
+
+- [ ] 8.1 List here every producer and consumer of `TaskOrigin` and `WorkItemKind` (the hub's `parseOrigin`, `admit`, `add`, `launch`, `done`, `taskKey`, `openTaskOf`, `duplicateError`, `ITEM_WORDS`, `renameInstruction`, `tasks.json`, the `tasks` WebSocket message, `status.ts`, the panel's `TaskForm.tsx`, `Tasks.tsx`, `TaskExplorer.tsx`, the extension's `types.ts`) and of the token routes and `GET /api/ext/ping` (panel, extension, Stream Deck plugin, README), and confirm each was updated or needs nothing
+- [ ] 8.2 Commit the group with `/ka:commit` if it changed any file
+
+## 9. Run tests, typecheck and lint
+<!-- ka-step: 4 -->
+
+- [ ] 9.1 Run `pnpm --filter server test` and `pnpm --filter server typecheck`, and verify both pass
+- [ ] 9.2 Run `pnpm --filter web typecheck`, and verify it passes
+- [ ] 9.3 Run `pnpm --filter browser-extension test` and `pnpm --filter browser-extension typecheck`, and verify both pass
+- [ ] 9.4 Run `pnpm --filter stream-deck-plugin test` and `pnpm --filter stream-deck-plugin typecheck`, and verify both pass
+- [ ] 9.5 Run `ka pr-check --before-review`, and fix every failure it reports
+
+## 10. Update the documentation and the changelog
+<!-- ka-step: 5 -->
+
+- [ ] 10.1 Run `/ka:update-docs`: the server standards' list of `dataDir` files (`access-tokens.json` instead of `ext-token.json` and `status-token.json`), the authentication rule (one access token scope, permission by method, 403 `read-only`) and the workflow «A new bearer token for a client outside the panel»; the README sections on the status route and the extension, plus a section for API clients that add tasks from an email (`/api/ext/targets`, `/api/ext/tasks` with the `mail` origin, the risk of an agent reading an email); verify `ka docs-check` passes
+- [ ] 10.2 Add changelog entries with `/ka:changelog` (es-ES, Issue #222): server `changed` (access tokens replace the extension's and the status route's tokens, migrated on the first start; a downgrade leaves no token and cannot read email tasks), server `added` (tasks from an email), web `changed` («Ajustes › Tokens de acceso»), browser-extension and stream-deck-plugin `changed` (where the token is made, the read-only warning)
+- [ ] 10.3 Commit the group with `/ka:commit`
+
+## 11. Review loop
+<!-- ka-step: 6 -->
+
+- [ ] 11.1 Run `/opsx:verify` and fix what it reports through the artifacts
+- [ ] 11.2 Run `/ka:adversarial-review access-tokens-and-mail-tasks`: it applies because the change has a spec delta; record its round with `ka review-rounds record <file> --source pre-pr`, triage its suggestions and ask its QUESTION findings as the bounded review loop says, and fix its blockers in a group «Fix of the review before the pull request»
+- [ ] 11.3 Open the pull request with `/ka:commit --pr`
+- [ ] 11.4 Run `/ka:review-pr` in rounds as the bounded review loop says; tick this task only once `ka review-rounds gate` passes and the suggestions routed to `follow-up` have been offered
+
+## 12. Update the feature catalogue
+<!-- ka-step: 7 -->
+
+- [ ] 12.1 Run `/ka:update-features access-tokens-and-mail-tasks` for `access-tokens`, `mail-task-launch`, `status-api`, `task-board`, `browser-extension`, `settings-screen` and `stream-deck-plugin`
+- [ ] 12.2 Run `ka features-check --strict`, and verify it exits 0
+- [ ] 12.3 Run the test command of each layer the change touches, and commit with `/ka:commit` once they pass
+
+## 13. Green E2E pipeline run
+<!-- ka-step: 8 -->
+
+- [ ] 13.1 The project has no E2E suite; this step does not apply
+
+## 14. Human review
+<!-- ka-step: 9 -->
+
+- [ ] 14.1 Run the before-human-review action `Deploy the branch on the hub` (`ka scope` says whether it applies)
+- [ ] 14.2 Ask the owner, with `AskUserQuestion`, who reviews the pull request, and record the answer here; wait for the approval or the owner taking it as good
+
+## 15. features-check before the archive
+<!-- ka-step: 10 -->
+
+- [ ] 15.1 Run `ka features-check --strict`, and verify it exits 0
+
+## Workflow follow-up
+
+- Archive the change with `openspec archive access-tokens-and-mail-tasks -y`, run `ka pr-check --archived` and push the archive with `/ka:commit`.
+- Merge the pull request with `--squash --match-head-commit` once its head matches, run `/ka:harness-feedback` and the post-merge action «Restore the hub after a branch trial».
+- Mark the twb task done with `host-kit/tmux-window-title.sh task-done`.
