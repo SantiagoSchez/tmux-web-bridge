@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "pr": null,
+  "pr": 229,
   "budget": {
     "maxRounds": 3,
     "extensions": [],
@@ -22,6 +22,22 @@
         "question": 0,
         "nitpick": 0
       }
+    },
+    {
+      "n": 2,
+      "budgetRound": 1,
+      "mode": "full",
+      "sha": "fac744878a6e323d44ffa063ec51476286691bd8",
+      "counted": true,
+      "source": "review-pr",
+      "at": "2026-12-21T21:25:00.052Z",
+      "counts": {
+        "critical": 0,
+        "required": 0,
+        "suggestion": 1,
+        "question": 0,
+        "nitpick": 0
+      }
     }
   ],
   "findings": [
@@ -38,8 +54,8 @@
       "origin": "introduced",
       "round": 1,
       "sha": "16e17abc83dc7edeadaf2975de0d8089037883dc",
-      "state": "open",
-      "fixedIn": null,
+      "state": "fixed",
+      "fixedIn": 2,
       "reopened": 0,
       "reason": null,
       "route": null,
@@ -64,8 +80,8 @@
       "origin": "introduced",
       "round": 1,
       "sha": "16e17abc83dc7edeadaf2975de0d8089037883dc",
-      "state": "open",
-      "fixedIn": null,
+      "state": "fixed",
+      "fixedIn": 2,
       "reopened": 0,
       "reason": null,
       "route": "fix",
@@ -93,8 +109,8 @@
       "state": "open",
       "fixedIn": null,
       "reopened": 0,
-      "reason": null,
-      "route": "follow-up",
+      "reason": "The owner asks to fix it in this pull request: this change caused it, and it is one line of server/package.json",
+      "route": "fix",
       "followUp": null
     },
     {
@@ -116,8 +132,8 @@
       "origin": "pre-existing",
       "round": 1,
       "sha": "16e17abc83dc7edeadaf2975de0d8089037883dc",
-      "state": "open",
-      "fixedIn": null,
+      "state": "fixed",
+      "fixedIn": 2,
       "reopened": 0,
       "reason": null,
       "route": "fix",

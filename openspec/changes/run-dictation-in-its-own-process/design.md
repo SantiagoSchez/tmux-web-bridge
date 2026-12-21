@@ -32,7 +32,7 @@ See `proposal.md` for the motivation. What shapes the approach:
 
 **Alternatives.** A `worker_thread` shares the address space, so each `fork` would still copy it. A separate service, as llama-server is, would add a container, a port and a configuration key for something the hub can start by itself. Lowering `pollIntervalMs` hides the cost and slows the panel.
 
-**Consequences.** `server/dist/` holds two files. Whatever deploys the hub copies the folder already.
+**Consequences.** `server/dist/` holds two files. Whatever deploys the hub copies the folder already. `tsx watch` learns what to watch from the messages of the process it starts, and those of the child reach the hub instead, so the `dev` script names the two modules only the child imports with `--include`.
 
 ### D2. The pause detector goes with the model, and the hub gets texts
 

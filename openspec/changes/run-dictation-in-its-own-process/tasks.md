@@ -54,49 +54,55 @@
 - [x] 6.5 Add to the server standards, with `/ka:update-docs`, what a supervised child process needs from the systemd unit
 - [x] 6.6 Commit the group with `/ka:commit` once `pnpm --filter server test` and `pnpm --filter server typecheck` pass
 
-## 7. Run tests, typecheck and lint
+## 7. Fix of round 1
+
+- [x] 7.1 Delegate this group to `ka-developer`: layer `server`, finding R1-03, `design.md` (D1)
+- [x] 7.2 R1-03: the `dev` script of `server/package.json` watches `src/speech-worker.ts` and `src/speech-sessions.ts` too; verify on an isolated hub that editing each one restarts it, and that it did not before
+- [x] 7.3 Commit the group with `/ka:commit` once `pnpm --filter server test` and `pnpm --filter server typecheck` pass
+
+## 8. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
 
-- [x] 7.1 Run `pnpm --filter server test` and `pnpm --filter server typecheck` and verify both pass
-- [x] 7.2 Run `ka pr-check --before-review` and fix every failure
+- [x] 8.1 Run `pnpm --filter server test` and `pnpm --filter server typecheck` and verify both pass
+- [x] 8.2 Run `ka pr-check --before-review` and fix every failure
 
-## 8. Update the documentation and the changelog
+## 9. Update the documentation and the changelog
 <!-- ka-step: 5 -->
 
-- [x] 8.1 Run `/ka:update-docs`: the voice process in the server standards (its modules, the build's second entry point), and the lines of `README.md` and `config.example.yaml` that say the model runs inside the hub itself; list the sections changed
+- [x] 9.1 Run `/ka:update-docs`: the voice process in the server standards (its modules, the build's second entry point), and the lines of `README.md` and `config.example.yaml` that say the model runs inside the hub itself; list the sections changed
   - Server standards (dependencies, and the convention on the size of the hub's process), `README.md` (Extra: dictado), `config.example.yaml` (dictation).
-- [x] 8.2 Add the changelog entry with `/ka:changelog` (fixed, server, es-ES, issue 227)
-- [x] 8.3 Commit with `/ka:commit` once `pnpm --filter server test` passes
+- [x] 9.2 Add the changelog entry with `/ka:changelog` (fixed, server, es-ES, issue 227)
+- [x] 9.3 Commit with `/ka:commit` once `pnpm --filter server test` passes
 
-## 9. Review loop
+## 10. Review loop
 <!-- ka-step: 6 -->
 
-- [x] 9.1 Run `/opsx:verify` and fix what it reports through the artifacts
-- [x] 9.2 Run `/ka:adversarial-review run-dictation-in-its-own-process`: it applies because the change has a spec delta. Record its round with `ka review-rounds record <file> --source pre-pr` and handle its findings as the rule says
-- [x] 9.3 Open the pull request with `/ka:commit --pr`
-- [ ] 9.4 Run `/ka:review-pr` in rounds as the bounded review loop says; tick only once `ka review-rounds gate` passes and the follow-ups have been offered
+- [x] 10.1 Run `/opsx:verify` and fix what it reports through the artifacts
+- [x] 10.2 Run `/ka:adversarial-review run-dictation-in-its-own-process`: it applies because the change has a spec delta. Record its round with `ka review-rounds record <file> --source pre-pr` and handle its findings as the rule says
+- [x] 10.3 Open the pull request with `/ka:commit --pr`
+- [ ] 10.4 Run `/ka:review-pr` in rounds as the bounded review loop says; tick only once `ka review-rounds gate` passes and the follow-ups have been offered
 
-## 10. Update the feature catalogue
+## 11. Update the feature catalogue
 <!-- ka-step: 7 -->
 
-- [ ] 10.1 Run `/ka:update-features run-dictation-in-its-own-process` and verify `ka features-check --strict` exits 0
-- [ ] 10.2 Run `pnpm --filter server test` and commit with `/ka:commit` once it passes
+- [x] 11.1 Run `/ka:update-features run-dictation-in-its-own-process` and verify `ka features-check --strict` exits 0
+- [x] 11.2 Run `pnpm --filter server test` and commit with `/ka:commit` once it passes
 
-## 11. Green E2E pipeline run
+## 12. Green E2E pipeline run
 <!-- ka-step: 8 -->
 
-- [ ] 11.1 The project has no E2E suite; this step does not apply
+- [x] 12.1 The project has no E2E suite; this step does not apply
 
-## 12. Human review
+## 13. Human review
 <!-- ka-step: 9 -->
 
-- [ ] 12.1 Run the before-human-review action `Deploy the branch on the hub` (`ka scope` says whether it applies)
-- [ ] 12.2 Ask the owner who reviews the pull request and record the answer
+- [ ] 13.1 Run the before-human-review action `Deploy the branch on the hub` (`ka scope` says whether it applies)
+- [ ] 13.2 Ask the owner who reviews the pull request and record the answer
 
-## 13. features-check before the archive
+## 14. features-check before the archive
 <!-- ka-step: 10 -->
 
-- [ ] 13.1 Run `ka features-check --strict` as the last task before `openspec archive` and verify it exits 0
+- [ ] 14.1 Run `ka features-check --strict` as the last task before `openspec archive` and verify it exits 0
 
 ## Workflow follow-up
 
