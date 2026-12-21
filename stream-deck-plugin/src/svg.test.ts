@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
+import { MASCOT_PALETTES } from '../../shared/mascot-palettes.js';
 import { MASCOT_FRAMES, MASCOT_STATES, MASCOTS, mascotPose, type MascotState } from '../../shared/mascots.js';
 import type { HubStatus, StatusPane } from '../../shared/types.js';
 import { agentView, COLORS, limitsView, machineView, type KeyView } from './keys.js';
@@ -29,7 +30,7 @@ test('a larger text fits fewer characters', () => {
 });
 
 test("the key's colour is its background, and a badge is drawn at the top left with its count in the key's colour", () => {
-  const svg = keySvg({ background: COLORS.question, badge: '3', mascot: { agent: 'claude', state: 'question', frame: 0 }, lines: [{ text: 'api', color: COLORS.ink, size: 'small' }] });
+  const svg = keySvg({ background: COLORS.question, badge: '3', mascot: { agent: 'claude', state: 'question', frame: 0, palette: 1 }, lines: [{ text: 'api', color: COLORS.ink, size: 'small' }] });
   assert.ok(svg.startsWith(`<svg`) && svg.includes(`<rect width="144" height="144" fill="${COLORS.question}"/>`));
   const badge = /<g data-badge="3"><circle cx="(\d+)" cy="(\d+)" r="(\d+)" fill="([^"]+)"[^>]*\/><text[^>]*fill="([^"]+)"[^>]*>3<\/text><\/g>/.exec(svg);
   assert.ok(badge, svg);
@@ -52,7 +53,7 @@ test('the image is an SVG data URL the Stream Deck takes', () => {
 const AGENTS = Object.keys(MASCOTS);
 /** The key's colour behind each state: the state's own while it waits, the resting one while it works or sleeps. */
 const BACKGROUND: Record<MascotState, string> = { question: COLORS.question, attention: COLORS.attention, done: COLORS.done, busy: COLORS.rest, idle: COLORS.rest };
-const mascot = (agent: string, state: MascotState, frame: number, lines: KeyView['lines'] = []): string => keySvg({ background: BACKGROUND[state], mascot: { agent, state, frame }, lines });
+const mascot = (agent: string, state: MascotState, frame: number, lines: KeyView['lines'] = []): string => keySvg({ background: BACKGROUND[state], mascot: { agent, state, frame, palette: 1 }, lines });
 const frames = (agent: string, state: MascotState, lines: KeyView['lines'] = []) => Array.from({ length: MASCOT_FRAMES }, (_, f) => mascot(agent, state, f, lines));
 /** The bubble of a frame: the colour of its box (its biggest rectangle), the other colours (its glyph's), and the mark it says. */
 const bubbleOf = (svg: string) => {
@@ -85,6 +86,15 @@ test("every agent's mascot is drawn in each state, in its own body colours, and 
   assert.ok(mascot('claude', 'busy', 0).includes('fill="#d97757"'));
   assert.ok(!mascot('agy', 'busy', 0).includes('fill="#d97757"'));
   assert.ok(!keySvg(view('0')).includes('data-mascot'));
+});
+
+test("a mascot is drawn in its palette: Clawd's body in palette 12 is that palette's, and palette 1 is the original, byte for byte", () => {
+  const question = (palette: number): string => keySvg({ background: COLORS.question, mascot: { agent: 'claude', state: 'question', frame: 0, palette }, lines: [] });
+  const recoloured = question(12);
+  assert.ok(recoloured.includes(`fill="${MASCOT_PALETTES[11]!.claude.body}"`));
+  assert.ok(!recoloured.includes('fill="#d97757"'));
+  assert.equal(question(1), mascot('claude', 'question', 0));
+  assert.ok(question(1).includes('fill="#d97757"'));
 });
 
 test('the frames are stepped: the key draws pixels only, with no transform, rotation or scale', () => {
@@ -163,7 +173,7 @@ test("the badge's count does not cover the bubble nor the eyes: the key shows th
   for (const agent of AGENTS)
     for (const state of ['question', 'attention', 'done'] as const)
       for (let frame = 0; frame < MASCOT_FRAMES; frame++) {
-        const svg = keySvg({ background: BACKGROUND[state], badge: '12', mascot: { agent, state, frame }, lines: [{ text: 'api', color: COLORS.ink, size: 'small' }] });
+        const svg = keySvg({ background: BACKGROUND[state], badge: '12', mascot: { agent, state, frame, palette: 1 }, lines: [{ text: 'api', color: COLORS.ink, size: 'small' }] });
         const badge = /<circle cx="(\d+)" cy="(\d+)" r="(\d+)"/.exec(svg);
         assert.ok(badge, svg);
         const [cx, cy, r] = badge.slice(1).map(Number) as [number, number, number];

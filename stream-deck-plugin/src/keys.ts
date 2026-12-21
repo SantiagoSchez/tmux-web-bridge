@@ -47,6 +47,8 @@ export interface KeyMascot {
   agent: string;
   state: MascotState;
   frame: number;
+  /** The palette (1 to 20) the mascot is drawn in: the one of its pane's space, 1 for the original colours. */
+  palette: number;
 }
 
 export interface KeyView {
@@ -127,16 +129,16 @@ export function waitingPanes(status: PluginStatus, s: AgentSettings): PluginPane
 const frameMs = (agent: string, state: MascotState): number => mascotPose(agent, state).tempo / MASCOT_FRAMES;
 
 /** The mascot of `agent` in `state`, at the frame the clock `now` (ms) is at in the pose's own tempo, and the moment that frame ends. */
-function mascotAt(agent: string, state: MascotState, now: number): Pick<KeyView, 'mascot' | 'nextFrameAt'> {
+function mascotAt(agent: string, state: MascotState, palette: number, now: number): Pick<KeyView, 'mascot' | 'nextFrameAt'> {
   const frame = frameMs(agent, state);
-  return { mascot: { agent, state, frame: Math.floor(now / frame) % MASCOT_FRAMES }, nextFrameAt: (Math.floor(now / frame) + 1) * frame };
+  return { mascot: { agent, state, frame: Math.floor(now / frame) % MASCOT_FRAMES, palette }, nextFrameAt: (Math.floor(now / frame) + 1) * frame };
 }
 
 /**
  * The mascot of the agent the key's panes report, in the pose of what they do: while some wait for
  * the owner, the most urgent one's agent in its state, over that state's colour, with their count
  * and the most urgent one's window; else, with no count, the first busy pane's agent at work; else
- * the key's default mascot asleep. The frame comes from the clock, at the pose's own tempo, and
+ * the key's default mascot asleep. The palette is the pane's (1 for a hub that gives none, and for the mascot asleep). The frame comes from the clock, at the pose's own tempo, and
  * the view says when it changes (`nextFrameAt`), when the action draws the key again.
  */
 export function agentView(view: PollView, s: AgentSettings, now: number): KeyView {
@@ -146,12 +148,12 @@ export function agentView(view: PollView, s: AgentSettings, now: number): KeyVie
   if (first)
     return {
       background: COLORS[first.state as WaitingState],
-      ...mascotAt(agentOf(first.agent), first.state as WaitingState, now),
+      ...mascotAt(agentOf(first.agent), first.state as WaitingState, first.palette ?? 1, now),
       badge: String(panes.length),
       lines: [line(first.windowName, 'small', COLORS.ink)],
     };
   const busy = keyPanes(view.status, s).find((p) => p.state === 'busy');
-  return { background: COLORS.rest, ...(busy ? mascotAt(agentOf(busy.agent), 'busy', now) : mascotAt(agentOf(s.mascot), 'idle', now)), lines: [] };
+  return { background: COLORS.rest, ...(busy ? mascotAt(agentOf(busy.agent), 'busy', busy.palette ?? 1, now) : mascotAt(agentOf(s.mascot), 'idle', 1, now)), lines: [] };
 }
 
 // Tareas

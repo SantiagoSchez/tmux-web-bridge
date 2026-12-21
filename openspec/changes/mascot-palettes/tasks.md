@@ -29,7 +29,7 @@
 - [x] 4.3 Add `mascotPalettes` to `HubSettings`, the `spacePalette` variant to `ClientMessage` and `palette` to `StatusPane` in `shared/types.ts`; implement the store methods, `renamedSpaces`, the `spacePalette` case in the websocket handler of `index.ts` with D3's validation, the rename detection in the host `change` listener (D4), and the palettes argument of `hubStatus` passed by `index.ts`; verify 4.2 passes
 - [x] 4.4 Boot smoke test: start the hub on a temporary data folder and a free port with an isolated `TMUX_TMPDIR` and no machine, wait for its ready log line, send a `spacePalette` message over `/ws` for an unknown machine and check `settings.json` is unchanged, request `GET /api/status` and stop it, killing its process group; record the log line here
   - Ready line: `tmux-web-bridge escuchando en http://127.0.0.1:23684 (0 máquinas, config <tmp>/config.yaml)`. `spacePalette` for host `nope` and for an empty session left no `settings.json`; `GET /api/status` gave `machines: []`. A second run with an isolated local machine: palette 21, `"7"` and an unknown host wrote nothing; palette 7 for «web» saved `{box: {web: 7}}`; tmux `rename-session` to «tienda» moved it to `{box: {tienda: 7}}`; palette 1 left `{}`; a question pane in a space with palette 12 had `"palette": 12` in `/api/status`.
-- [ ] 4.5 Commit the group with `/ka:commit` once `pnpm --filter server test`, `pnpm --filter server typecheck`, `pnpm --filter web typecheck` and `pnpm --filter stream-deck-plugin typecheck` pass
+- [x] 4.5 Commit the group with `/ka:commit` once `pnpm --filter server test`, `pnpm --filter server typecheck`, `pnpm --filter web typecheck` and `pnpm --filter stream-deck-plugin typecheck` pass
 
 ## 5. The palette in the panel
 
@@ -41,9 +41,9 @@
 
 ## 6. The palette on the Stream Deck key
 
-- [ ] 6.1 Delegate this group to `ka-developer`: layer stream-deck-plugin (`stream-deck-plugin/src/keys.ts`, `svg.ts` and their tests), tasks 6.2 to 6.3, `design.md` (D8) and the spec delta of `stream-deck-plugin`
-- [ ] 6.2 Write failing tests: `agentView` gives the shown waiting pane's palette, the busy pane's, 1 for the default mascot asleep and 1 for a pane without `palette`; the key's SVG for a question pane with palette 12 carries Clawd's body colour of palette 12 and not `#d97757`, and the one for palette 1 is byte for byte today's
-- [ ] 6.3 Add `palette` to `KeyMascot`, set it in `agentView` and pass it to `mascotPose` in `svg.ts`; verify 6.2 passes
+- [x] 6.1 Delegate this group to `ka-developer`: layer stream-deck-plugin (`stream-deck-plugin/src/keys.ts`, `svg.ts` and their tests), tasks 6.2 to 6.3, `design.md` (D8) and the spec delta of `stream-deck-plugin`
+- [x] 6.2 Write failing tests: `agentView` gives the shown waiting pane's palette, the busy pane's, 1 for the default mascot asleep and 1 for a pane without `palette`; the key's SVG for a question pane with palette 12 carries Clawd's body colour of palette 12 and not `#d97757`, and the one for palette 1 is byte for byte today's
+- [x] 6.3 Add `palette` to `KeyMascot`, set it in `agentView` and pass it to `mascotPose` in `svg.ts`; verify 6.2 passes
 - [ ] 6.4 Commit the group with `/ka:commit` once `pnpm --filter stream-deck-plugin test` and `pnpm --filter stream-deck-plugin typecheck` pass
 
 ## 7. Payload audit
