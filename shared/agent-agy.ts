@@ -116,13 +116,15 @@ const AGY_COMMAND = /^(\S*\/)?agy(\s|$)/;
 
 /**
  * The line typed into a shell to start it: the permission mode chosen in the panel (`--mode auto`, or
- * skipping the permissions) and the prompt, if any, as `-i`'s argument. It has no `--worktree`: the
+ * skipping the permissions), the folder to trust for the session, if any (`--settings`), and the prompt, if any, as `-i`'s argument. It has no `--worktree`: the
  * hub prepares a worktree and `cd` starts it there.
  */
 function launch(o: LaunchOptions): string {
   return [
     o.cd ? `cd ${shellWord(o.cd)} &&` : '',
     `${o.command} ${o.skipPermissions ? '--dangerously-skip-permissions' : '--mode auto'}`,
+    // Merged into agy's settings for this session; the file is never written.
+    o.trust ? `--settings ${shellWord(JSON.stringify({ trustedWorkspaces: [o.trust] }))}` : '',
     o.prompt ? `-i ${shellWord(o.prompt)}` : '',
   ]
     .filter(Boolean)

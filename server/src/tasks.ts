@@ -93,6 +93,8 @@ export interface TaskCommandOptions {
   cd?: string;
   /** What runs a worktree hook and enters the folder it printed (`hookLine`), typed before the agent. */
   hookLine?: string;
+  /** A folder the agent trusts for its session without asking (a temporary folder). */
+  trust?: string;
 }
 
 /**
@@ -103,7 +105,7 @@ export interface TaskCommandOptions {
  */
 export function taskCommand(o: TaskCommandOptions): string {
   const { provider, command } = launchAgent(o.command, o.agent);
-  return (o.hookLine ?? '') + provider.launch({ command, skipPermissions: o.skipPermissions, prompt: o.prompt, worktree: o.worktree, cd: o.cd });
+  return (o.hookLine ?? '') + provider.launch({ command, skipPermissions: o.skipPermissions, prompt: o.prompt, worktree: o.worktree, cd: o.cd, trust: o.trust });
 }
 
 /** The agent a machine starts when a launch names none: the one its «Comando al abrir» starts, else Claude Code. */

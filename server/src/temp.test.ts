@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import { execFile } from 'node:child_process';
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, realpathSync, rmSync, statSync, symlinkSync, utimesSync, writeFileSync } from 'node:fs';
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, statSync, symlinkSync, utimesSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { test } from 'node:test';
+import { mock, test } from 'node:test';
 import type { HostInfo, WindowInfo } from '../../shared/types.js';
 import { runAction } from './actions.js';
 import type { HostMonitor } from './host.js';
@@ -15,10 +15,13 @@ import { isTempDir, makeTempDir, openTempSpace, sweepScript, TempFolders } from 
  */
 function fakeHost(tmp: string, tmux: string[][] = [], path = process.env.PATH): HostMonitor & { shells: Promise<string>[] } {
   const shells: Promise<string>[] = [];
-  const shell = (script: string) => {
-    const p = new Promise<string>((resolve, reject) =>
-      execFile('/bin/sh', ['-c', script], { env: { PATH: path, HOME: tmp, TMPDIR: tmp } }, (err, out) => (err ? reject(err) : resolve(out))),
-    );
+  const shell = (script: string, _timeout?: number, input?: Buffer) => {
+    const p = new Promise<string>((resolve, reject) => {
+      const child = execFile('/bin/sh', ['-c', script], { env: { PATH: path, HOME: tmp, TMPDIR: tmp } }, (err, out) => (err ? reject(err) : resolve(out)));
+      // As TmuxExec.shell does: the script's stdin is its input, closed when there is none.
+      child.stdin?.on('error', () => {});
+      child.stdin?.end(input ?? '');
+    });
     shells.push(p);
     return p;
   };
@@ -27,7 +30,7 @@ function fakeHost(tmp: string, tmux: string[][] = [], path = process.env.PATH): 
     return '$1 @1 %1';
   };
   const listeners: ((info: HostInfo) => void)[] = [];
-  return { name: 'Prueba', shells, exec: { shell, run }, on: (_: string, f: (info: HostInfo) => void) => listeners.push(f) } as unknown as HostMonitor & { shells: Promise<string>[] };
+  return { name: 'Prueba', shells, exec: { shell, run, tmuxCommand: 'false' }, on: (_: string, f: (info: HostInfo) => void) => listeners.push(f) } as unknown as HostMonitor & { shells: Promise<string>[] };
 }
 
 function withTmp(fn: (tmp: string) => Promise<void>): () => Promise<void> {
@@ -61,7 +64,8 @@ test(
     const tmux: string[][] = [];
     const res = await runAction(fakeHost(tmp, tmux), { op: 'tempSpace', skipPermissions: true }, null, { folders: [], command: 'claude' });
     assert.deepEqual(res, { session: '$1' });
-    assert.deepEqual(readdirSync(tmp), ['twb-tmp']);
+    // Claude Code runs there: the trust of twb-tmp goes into the machine's account file (the fake host's HOME is tmp).
+    assert.deepEqual(readdirSync(tmp).sort(), ['.claude.json', 'twb-tmp']);
     assert.equal(statSync(join(tmp, 'twb-tmp')).mode & 0o777, 0o700);
     const [suffix] = readdirSync(join(tmp, 'twb-tmp'));
     assert.match(suffix, /^[a-z0-9]{4}$/);
@@ -79,12 +83,89 @@ test(
     const typed = async (command: string, op: Parameters<typeof runAction>[1]) => {
       const tmux: string[][] = [];
       await runAction(fakeHost(tmp, tmux), op, null, { folders: [], command });
-      return tmux.filter((a) => a[0] === 'send-keys').map((a) => a[3]);
+      // Which agent starts is what is checked here; the folder agy trusts has its own test.
+      return tmux.filter((a) => a[0] === 'send-keys').map((a) => a[3].replace(/ --settings '[^']*'/, ''));
     };
     assert.deepEqual(await typed('claude', { op: 'tempSpace', agent: 'agy' }), ['agy --mode auto']);
     assert.deepEqual(await typed('claude', { op: 'tempSpace', session: '$3', agent: 'agy', skipPermissions: true }), ['agy --dangerously-skip-permissions']);
     assert.deepEqual(await typed('agy', { op: 'tempSpace' }), ['agy --mode auto']);
     assert.deepEqual(await typed('claude', { op: 'tempSpace' }), ['claude --permission-mode auto']);
+  }),
+);
+
+/** The account file a trust on the fake host writes (HOME is the temp dir), or null. */
+const account = (tmp: string) => (existsSync(join(tmp, '.claude.json')) ? JSON.parse(readFileSync(join(tmp, '.claude.json'), 'utf8')) : null);
+
+test(
+  'a temp space with Claude Code trusts twb-tmp in its account file before typing the command, and no folder of its own',
+  withTmp(async (tmp) => {
+    const tmux: string[][] = [];
+    const host = fakeHost(tmp, tmux);
+    const run = host.exec.run.bind(host.exec);
+    let trustedWhenTyped: unknown = 'never typed';
+    host.exec.run = async (args: string[]) => {
+      if (args[0] === 'send-keys') trustedWhenTyped = account(tmp);
+      return run(args);
+    };
+    await runAction(host, { op: 'tempSpace' }, null, { folders: [], command: 'claude' });
+    const parent = join(tmp, 'twb-tmp');
+    assert.deepEqual(trustedWhenTyped, { projects: { [parent]: { hasTrustDialogAccepted: true } } });
+    assert.deepEqual(Object.keys(account(tmp).projects), [parent]);
+    // A window of an existing space trusts it too, and finds it done: the account file is not read again.
+    const shells = host.shells.length;
+    await runAction(host, { op: 'tempSpace', session: '$3' }, null, { folders: [], command: 'claude' });
+    assert.equal(host.shells.length, shells + 1, 'only the new folder was made');
+    assert.deepEqual(tmux.filter((a) => a[0] === 'send-keys').map((a) => a[3]), ['claude --permission-mode auto', 'claude --permission-mode auto']);
+  }),
+);
+
+test(
+  'a temp space with Antigravity types --settings with its folder and touches no account file',
+  withTmp(async (tmp) => {
+    const tmux: string[][] = [];
+    await runAction(fakeHost(tmp, tmux), { op: 'tempSpace', skipPermissions: true }, null, { folders: [], command: 'agy' });
+    const dir = join(tmp, 'twb-tmp', readdirSync(join(tmp, 'twb-tmp'))[0]);
+    assert.deepEqual(tmux.find((a) => a[0] === 'send-keys'), ['send-keys', '-t', '%1', `agy --dangerously-skip-permissions --settings '{"trustedWorkspaces":["${dir}"]}'`, 'Enter']);
+    assert.equal(account(tmp), null);
+    // The agent asked for decides, not the machine's command.
+    const other: string[][] = [];
+    await runAction(fakeHost(tmp, other), { op: 'tempSpace', agent: 'agy' }, null, { folders: [], command: 'claude' });
+    assert.match(other.find((a) => a[0] === 'send-keys')?.[3] ?? '', /^agy --mode auto --settings /);
+    assert.equal(account(tmp), null);
+  }),
+);
+
+test(
+  'a temp space whose command starts no agent trusts nothing and types the command as it is',
+  withTmp(async (tmp) => {
+    const tmux: string[][] = [];
+    await runAction(fakeHost(tmp, tmux), { op: 'tempSpace' }, null, { folders: [], command: 'nvim .' });
+    assert.deepEqual(tmux.find((a) => a[0] === 'send-keys'), ['send-keys', '-t', '%1', 'nvim .', 'Enter']);
+    assert.equal(account(tmp), null);
+    // Nor with no command at all.
+    const none: string[][] = [];
+    await runAction(fakeHost(tmp, none), { op: 'tempSpace' }, null, { folders: [], command: '' });
+    assert.equal(none.some((a) => a[0] === 'send-keys'), false);
+    assert.equal(account(tmp), null);
+  }),
+);
+
+test(
+  'a trust that fails is logged and the command is typed anyway; the account file is left as it was',
+  withTmp(async (tmp) => {
+    writeFileSync(join(tmp, '.claude.json'), '{"projects": {');
+    const warn = mock.method(console, 'warn', () => {});
+    try {
+      const tmux: string[][] = [];
+      const res = await runAction(fakeHost(tmp, tmux), { op: 'tempSpace' }, null, { folders: [], command: 'claude' });
+      assert.deepEqual(res, { session: '$1' });
+      assert.deepEqual(tmux.find((a) => a[0] === 'send-keys')?.[3], 'claude --permission-mode auto');
+      assert.equal(warn.mock.callCount(), 1);
+      assert.match(String(warn.mock.calls[0].arguments[0]), /Claude Code/);
+      assert.equal(readFileSync(join(tmp, '.claude.json'), 'utf8'), '{"projects": {');
+    } finally {
+      warn.mock.restore();
+    }
   }),
 );
 

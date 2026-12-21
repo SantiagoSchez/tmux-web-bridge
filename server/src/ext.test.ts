@@ -51,6 +51,9 @@ test('a task runs the machine command when it is claude, and plain claude otherw
   assert.equal(taskCommand({ command: 'claude --model opus', skipPermissions: true, prompt: 'hola' }), "claude --model opus --dangerously-skip-permissions 'hola'");
   assert.equal(taskCommand({ command: '', skipPermissions: false, prompt: 'hola' }), "claude --permission-mode auto 'hola'");
   assert.equal(taskCommand({ command: 'nvim', skipPermissions: false, prompt: 'hola' }), "claude --permission-mode auto 'hola'");
+  // A folder to trust reaches Antigravity's line, and Claude Code's stays as it is.
+  assert.equal(taskCommand({ command: 'agy', skipPermissions: false, prompt: 'hola', trust: '/tmp/twb-tmp/k3f9' }), `agy --mode auto --settings '{"trustedWorkspaces":["/tmp/twb-tmp/k3f9"]}' -i 'hola'`);
+  assert.equal(taskCommand({ command: 'claude', skipPermissions: false, prompt: 'hola', trust: '/tmp/twb-tmp/k3f9' }), "claude --permission-mode auto 'hola'");
 });
 
 test('a task starts the agent asked for, with its own command unless the machine command starts it', () => {

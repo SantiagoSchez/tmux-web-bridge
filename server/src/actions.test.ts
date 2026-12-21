@@ -57,6 +57,13 @@ test('an agy projects command gets the permission mode chosen', () => {
   assert.equal(projectCommand('/usr/local/bin/agy --model fast', false), '/usr/local/bin/agy --model fast --mode auto');
 });
 
+test('a projects command passes the folder to trust to the agent, and never to a program that is none', () => {
+  const trust = '/tmp/twb-tmp/k3f9';
+  assert.equal(projectCommand('agy', false, undefined, trust), `agy --mode auto --settings '{"trustedWorkspaces":["/tmp/twb-tmp/k3f9"]}'`);
+  assert.equal(projectCommand('claude', false, undefined, trust), 'claude --permission-mode auto');
+  assert.equal(projectCommand('nvim .', false, undefined, trust), 'nvim .');
+});
+
 test('a projects command launches the agent asked for, even on a machine that opens another program', () => {
   assert.equal(projectCommand('nvim .', true, 'agy'), 'agy --dangerously-skip-permissions');
   assert.equal(projectCommand('claude --model opus', false, 'agy'), 'agy --mode auto');

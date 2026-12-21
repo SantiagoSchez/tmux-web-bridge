@@ -2,6 +2,7 @@ import { agentProblem, type AgentId, launchAgent, machineAgent } from '../../sha
 import { baseName, childPath, DEFAULT_COMMAND, folderNameProblem, folderPathOk, MAX_FOLDERS, sameFolder } from '../../shared/folders.js';
 import { bySpaceOrder, reindexed } from '../../shared/list-order.js';
 import type { ActionOp, AddedFolderTarget, ProjectList, SavedFolder, WorktreeList } from '../../shared/types.js';
+import { trustTempFolder } from './claude-trust.js';
 import { shPath, TmuxError } from './exec.js';
 import { WEB_SESSION_PREFIX, type HostMonitor } from './host.js';
 import { setBrowserExtension, updateKit } from './kit.js';
@@ -78,10 +79,10 @@ export async function listProjects(host: HostMonitor, saved: SavedFolder[]): Pro
  * agent launches (shared/agents.ts): the one asked for, else the one the command starts. A command
  * that starts no agent, with none asked for, is typed as is.
  */
-export function projectCommand(command: string, skipPermissions: boolean, agent?: AgentId): string {
+export function projectCommand(command: string, skipPermissions: boolean, agent?: AgentId, trust?: string): string {
   if (!agent && !machineAgent(command)) return command;
   const launch = launchAgent(command, agent);
-  return launch.provider.launch({ command: launch.command, skipPermissions });
+  return launch.provider.launch({ command: launch.command, skipPermissions, trust });
 }
 
 /** The folders a host offers in «Nuevo espacio» and what is typed into a space opened there. */
@@ -372,8 +373,12 @@ async function tempSpace(
   action: Extract<ActionOp, { op: 'tempSpace' }>,
 ): Promise<{ session: string } | { window: string; pane: string }> {
   const session = action.session === undefined ? undefined : check(String(action.session), SESSION_ID, 'Espacio');
-  const { pane, session: sid, window } = await openTempSpace(host, session);
-  if (machine.command) await host.exec.run(['send-keys', '-t', pane, projectCommand(machine.command, action.skipPermissions === true, action.agent), 'Enter']);
+  const { dir, parent, pane, session: sid, window } = await openTempSpace(host, session);
+  if (machine.command) {
+    // Claude Code is trusted in its account file before it starts, Antigravity on its launch line; a command that starts no agent is typed as it is.
+    if (action.agent || machineAgent(machine.command)) await trustTempFolder(host, parent, launchAgent(machine.command, action.agent).provider.id);
+    await host.exec.run(['send-keys', '-t', pane, projectCommand(machine.command, action.skipPermissions === true, action.agent, dir), 'Enter']);
+  }
   return session ? { window, pane } : { session: sid };
 }
 

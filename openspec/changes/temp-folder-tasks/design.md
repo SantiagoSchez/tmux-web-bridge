@@ -78,10 +78,10 @@ window closes → task to Done (existing rule) → TempFolders removes twb-tmp/x
 
 **Decision.** `ClaudeTrust` in a new `server/src/claude-trust.ts`, one per host:
 
-1. A script reads the file's path (`<CLAUDE_CONFIG_DIR>/.claude.json`, else `~/.claude.json`), prints its SHA-256 and its content.
+1. A script reads the file's path (`<CLAUDE_CONFIG_DIR>/.claude.json`, else `~/.claude.json`) and prints it with its content; the hub hashes the bytes it read, so the hash is the one of the text it parses.
 2. The hub parses it. When `projects["<twb-tmp real path>"].hasTrustDialogAccepted` is already true, it stops. A missing file is created with only that entry; an unparsable one is left alone.
 3. Otherwise it sets that entry (keeping the rest of the object as it is) and sends the new content on stdin to a second script, which hashes the file again, writes to a temp file in the same folder and `mv`s it over the file only when the hash still matches, keeping the file's mode. A mismatch means Claude Code wrote meanwhile: the hub retries from step 1, up to 3 times, then gives up for this launch.
-4. Once it succeeds or finds the entry, the host remembers it until it disconnects.
+4. Once it succeeds or finds the entry, the host remembers it until it disconnects. The state lives in a `WeakMap` keyed by the host's monitor, made on first use and reset on a status other than `ok`, so `index.ts` wires nothing.
 
 It runs only when the launch starts Claude Code (task or «Temporal»), after the folder exists and before the line is typed. A failure is logged, and the launch goes on: Claude Code then asks, as today.
 

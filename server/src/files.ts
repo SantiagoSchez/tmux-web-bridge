@@ -226,7 +226,7 @@ export function streamHostFile(host: HostMonitor, path: string, piece?: FilePiec
 // ---------------------------------------------------------------- changing a file (file-editing)
 
 /** A shell function `h` printing the SHA-256 of its stdin: `sha256sum` (Linux), else `shasum -a 256` (macOS). */
-const HASH_FN = `h() { if command -v sha256sum >/dev/null 2>&1; then sha256sum; else shasum -a 256; fi | cut -d' ' -f1; }; `;
+export const HASH_FN = `h() { if command -v sha256sum >/dev/null 2>&1; then sha256sum; else shasum -a 256; fi | cut -d' ' -f1; }; `;
 
 /** The version of a file the tab reads (an absolute path, as statHostFile gives it): the SHA-256 of its bytes. */
 export async function hashHostFile(host: HostMonitor, path: string): Promise<string> {
