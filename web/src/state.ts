@@ -163,7 +163,8 @@ export type ExplorerPlace = { kind: 'trello'; board: TrelloBoard } | { kind: 'gi
 
 /** A card or an issue as the explorer of the «Tareas» board lists it. */
 export interface ExplorerItem {
-  origin: TaskOrigin;
+  /** Never an email: the explorer reads cards and issues. */
+  origin: Exclude<TaskOrigin, { kind: 'mail' }>;
   number: number;
   labels: { name: string; color?: string | null }[];
   /** Its members (a card) or assignees (an issue). */

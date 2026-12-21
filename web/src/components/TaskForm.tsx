@@ -14,25 +14,67 @@ import { Sheet } from './Sheet';
 // The form that turns a card or an issue into a task of the «Tareas» board, or changes a
 // task still in the Inbox: machine, folder, prompt, worktree and permissions.
 
-/** What the board knows a card or an issue by, for the form's memory: its board or its repository. */
+/** What the board knows a card, an issue or an email by, for the form's memory: its board, its repository or its account. */
 export function originKey(o: TaskOrigin): string {
-  return o.kind === 'trello' ? `trello:${o.board.id}` : `github:${o.repo}`;
-}
-
-/** A card or an issue as «Trello · board» or «GitHub · owner/name». */
-export function originPlace(o: TaskOrigin): string {
-  return o.kind === 'trello' ? `Trello · ${o.board.name}` : `GitHub · ${o.repo}`;
-}
-
-/** Its number as the board shows it: #12. */
-export const originNumber = (o: TaskOrigin): number => (o.kind === 'trello' ? o.idShort : o.number);
-
-/** The prompt of a new task, from the template of Ajustes › Trello or Ajustes › GitHub. */
-function defaultPrompt(o: TaskOrigin): string {
-  if (o.kind === 'trello') {
-    return renderTemplate(hubSettings.value?.trelloPromptTemplate ?? DEFAULT_TEMPLATE, { url: o.url, name: o.title, shortLink: o.shortLink, board: o.board });
+  switch (o.kind) {
+    case 'trello':
+      return `trello:${o.board.id}`;
+    case 'github':
+      return `github:${o.repo}`;
+    case 'mail':
+      return `mail:${o.account}`;
   }
-  return renderIssueTemplate(hubSettings.value?.githubPromptTemplate ?? DEFAULT_GITHUB_TEMPLATE, { url: o.url, title: o.title, number: o.number, repo: o.repo });
+}
+
+/** A card, an issue or an email as «Trello · board», «GitHub · owner/name» or «Correo · account». */
+export function originPlace(o: TaskOrigin): string {
+  switch (o.kind) {
+    case 'trello':
+      return `Trello · ${o.board.name}`;
+    case 'github':
+      return `GitHub · ${o.repo}`;
+    case 'mail':
+      return `Correo · ${o.account}`;
+  }
+}
+
+/** Its number as the board shows it: #12. An email has none. */
+export function originNumber(o: TaskOrigin): number | null {
+  switch (o.kind) {
+    case 'trello':
+      return o.idShort;
+    case 'github':
+      return o.number;
+    case 'mail':
+      return null;
+  }
+}
+
+/** The button that opens the origin on its own site, short on the board and with its verb in the form. */
+export function originLink(o: TaskOrigin, long: boolean): string {
+  switch (o.kind) {
+    case 'trello':
+      return long ? 'Abrir en Trello' : 'Trello';
+    case 'github':
+      return long ? 'Abrir en GitHub' : 'GitHub';
+    case 'mail':
+      return long ? 'Abrir el correo' : 'Correo';
+  }
+}
+
+/**
+ * The prompt of a new task, from the template of Ajustes › Trello or Ajustes › GitHub. An email
+ * has none: the panel never adds one, it only edits a task the mail client added, which keeps its prompt.
+ */
+function defaultPrompt(o: TaskOrigin): string {
+  switch (o.kind) {
+    case 'trello':
+      return renderTemplate(hubSettings.value?.trelloPromptTemplate ?? DEFAULT_TEMPLATE, { url: o.url, name: o.title, shortLink: o.shortLink, board: o.board });
+    case 'github':
+      return renderIssueTemplate(hubSettings.value?.githubPromptTemplate ?? DEFAULT_GITHUB_TEMPLATE, { url: o.url, title: o.title, number: o.number, repo: o.repo });
+    case 'mail':
+      return '';
+  }
 }
 
 /** The answer of a new task, as notices: its place in the queue, where it runs, or why it did not launch; then its warnings. */
@@ -62,6 +104,7 @@ export function TaskForm({
   close: () => void;
 }) {
   const key = originKey(origin);
+  const number = originNumber(origin);
   const remembered = task ? { host: task.host, target: task.target, base: task.base } : prefs.value.taskLaunch[key];
   const f = useLaunchFields({
     named: false,
@@ -78,7 +121,7 @@ export function TaskForm({
     // An edited task shows its own agent (one saved before agents were chosen launches Claude Code); a new one follows the folder.
     agent: task?.agent,
   });
-  const [wtName, setWtName] = useState(task?.worktree ?? itemWorktreeName({ number: originNumber(origin), title: origin.title, labels }));
+  const [wtName, setWtName] = useState(task?.worktree ?? itemWorktreeName({ number: originNumber(origin) ?? undefined, title: origin.title, labels }));
   const [busy, setBusy] = useState(false);
 
   const problem = f.worktree ? worktreeNameProblem(wtName.trim()) : null;
@@ -133,7 +176,7 @@ export function TaskForm({
   };
 
   return (
-    <Sheet title={`#${originNumber(origin)} ${origin.title}`} subtitle={originPlace(origin)} class="task-form-sheet" back={back && { label: 'Volver', onClick: back }} onClose={back ?? close}>
+    <Sheet title={number === null ? origin.title : `#${number} ${origin.title}`} subtitle={originPlace(origin)} class="task-form-sheet" back={back && { label: 'Volver', onClick: back }} onClose={back ?? close}>
       <form
         class="folder-picker"
         onSubmit={(e) => {
@@ -158,7 +201,7 @@ export function TaskForm({
         />
         <div class="sheet-actions">
           <a class="btn" href={origin.url} target="_blank" rel="noreferrer">
-            {origin.kind === 'trello' ? 'Abrir en Trello' : 'Abrir en GitHub'}
+            {originLink(origin, true)}
           </a>
           {task ? (
             <button type="submit" class="btn btn-primary" disabled={!ready || busy}>

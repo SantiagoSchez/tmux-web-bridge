@@ -641,13 +641,6 @@ export type DictateServerMessage =
   | { t: 'done'; text: string; fallback?: DictateFallback }
   | { t: 'error'; error: string };
 
-/** A bearer token of Settings (the extension's, Settings › Extensión, or the status token, Settings › Ruta de estado): whether there is one, and since when. Still read by the panel until it moves to Settings › Tokens de acceso (AccessToken). */
-export interface TokenInfo {
-  active: boolean;
-  /** Epoch milliseconds. */
-  createdAt?: number;
-}
-
 /** The pane states the status route reports: waiting for the owner (🙋 💬 ✅), or working (🔨). */
 export type StatusPaneState = 'question' | 'attention' | 'done' | 'busy';
 

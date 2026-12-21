@@ -36,7 +36,7 @@ export function trelloOrigin(card: TrelloCard): TaskOrigin {
 }
 
 /** A GitHub issue as the origin of a task. */
-export function githubOrigin(issue: Pick<GitHubIssue, 'repo' | 'number' | 'title' | 'url'>): TaskOrigin {
+export function githubOrigin(issue: Pick<GitHubIssue, 'repo' | 'number' | 'title' | 'url'>): Extract<TaskOrigin, { kind: 'github' }> {
   return { kind: 'github', repo: issue.repo, number: issue.number, title: issue.title, url: issue.url };
 }
 

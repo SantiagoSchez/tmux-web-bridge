@@ -18,7 +18,7 @@ export type SettingsSectionId =
   | 'trello'
   | 'github'
   | 'extension'
-  | 'status'
+  | 'tokens'
   | 'about'
   | 'account';
 
@@ -62,7 +62,7 @@ export const SETTINGS_BLOCKS: SettingsBlock[] = [
       { id: 'trello', label: 'Trello' },
       { id: 'github', label: 'GitHub' },
       { id: 'extension', label: 'Extensión' },
-      { id: 'status', label: 'Ruta de estado' },
+      { id: 'tokens', label: 'Tokens de acceso' },
     ],
   },
   {

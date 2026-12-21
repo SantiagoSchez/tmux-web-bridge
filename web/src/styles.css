@@ -3466,7 +3466,7 @@ body.list-dragging * {
   color: var(--text);
 }
 
-/* Settings › Extensión: one row per machine, with whether its kit keeps the extension. */
+/* One row of Settings › Extensión (a machine, with whether its kit keeps the extension) or of Settings › Tokens de acceso (a token). */
 .ext-hosts {
   list-style: none;
   margin: 8px 0 0;
