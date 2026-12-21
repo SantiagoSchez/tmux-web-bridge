@@ -74,7 +74,7 @@
   - Verify: 6 requirements (1 added and 3 modified in settings-screen, 1 added each in change-progress and change-graph) found in the code; every scenario covered by a server test or by the dev panel check of 4.6 (menu, closing tabs, the 409); design D1 to D5 followed; no critical issue or warning. The tasks left are the review and closing steps.
 - [x] 8.2 Run `/ka:adversarial-review openspec-settings-switch`: it applies because the change has a spec delta. Record its round with `ka review-rounds record <file> --source pre-pr`, triage its suggestions, ask its questions, and fix its blockers in the group «Fix of the review before the pull request»
   - Round recorded (`--source pre-pr`): R1-01 and R1-02 REQUIRED (deltas leaving the old requirements unconditional) and R1-03 NITPICK (the switch's text), no suggestion nor question; all three fixed in group 5 (`552f78e`).
-- [ ] 8.3 Open the pull request with `/ka:commit --pr`
+- [x] 8.3 Open the pull request with `/ka:commit --pr`
 - [ ] 8.4 Run `/ka:review-pr` in rounds as the bounded review loop says, and tick this task once `ka review-rounds gate` passes and the suggestions routed to `follow-up` have been offered
 
 ## 9. Update the feature catalogue
