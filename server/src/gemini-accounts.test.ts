@@ -339,7 +339,7 @@ test('an account shows its plan, its last reading with its time, and the pending
   const mac = machine(dir, 'mac');
   const { store, accounts } = hub(dir, dev, mac);
   await accounts.inspect('dev-box');
-  store.setPlan(ANA, 'Google AI Pro');
+  store.setPlan(ANA, 'Google AI Pro', 100);
   store.setReading(ANA, { g5: { used: 4, reset: 99 } }, 1234);
   store.setUsageError(ANA, 'agy no contesta');
   store.observe('mac', { email: 'bea@example.com', document: tokenDoc('bea@example.com') });
@@ -358,6 +358,30 @@ test('an account shows its plan, its last reading with its time, and the pending
     pending: [{ host: 'mac', waiting: ['%4'] }],
     needsLogin: false,
   });
+}));
+
+test('the panel lists every machine agy is on: its kept account, the email of one the hub does not keep, or none when agy is not signed in', withDir(async (dir) => {
+  const dev = withAgy(machine(dir, 'dev-box', tokenDoc('ana@example.com')));
+  const mini = withAgy(machine(dir, 'mini'));
+  const old = withAgy(machine(dir, 'old', tokenDoc('trabajo@example.com')));
+  const bare = machine(dir, 'bare');
+  const { accounts } = hub(dir, dev, mini, old, bare);
+  for (const id of ['dev-box', 'mini', 'old', 'bare']) await accounts.inspect(id);
+  // «old» is on an account the owner removes: its agy stays signed in, but the hub no longer keeps it.
+  accounts.remove('agy:trabajo@example.com');
+  assert.deepEqual(accounts.info().machines, [
+    { id: 'dev-box', name: 'dev-box', account: ANA },
+    { id: 'mini', name: 'mini' },
+    { id: 'old', name: 'old', email: 'trabajo@example.com' },
+  ]);
+}));
+
+test('a machine the hub has not inspected yet, but saw on an account, is listed; one without agy is not', withDir(async (dir) => {
+  const dev = withAgy(machine(dir, 'dev-box', tokenDoc('ana@example.com')));
+  const first = hub(dir, dev);
+  await first.accounts.inspect('dev-box');
+  const second = hub(dir, dev, machine(dir, 'bare'));
+  assert.deepEqual(second.accounts.info().machines, [{ id: 'dev-box', name: 'dev-box', account: ANA }]);
 }));
 
 test('the accounts survive a restart of the hub', withDir(async (dir) => {

@@ -121,14 +121,19 @@ export interface GeminiQuotaReading {
   email: string;
   updatedAt: number;
   buckets: GeminiBuckets;
+  /** agy's `plan_tier` (Google AI Pro…) as that statusline reported it; absent from a kit that does not publish it, or when agy gave none. */
+  plan?: string;
 }
 
 const COUNT = /^\d+$/;
 
-/** One entry of `@agent_quota`, or null when malformed: 10 fields, an email, whole numbers, uses up to 100. */
+/**
+ * One entry of `@agent_quota`, or null when malformed: an email, the time and eight whole numbers (uses up
+ * to 100), then the plan to the end of the entry, which may have spaces (`-` or none: no plan).
+ */
 function parseEntry(entry: string): GeminiQuotaReading | null {
   const f = entry.trim().split(/\s+/);
-  if (f.length !== 10 || !/^[^@\s]+@[^@\s]+$/.test(f[0]) || !COUNT.test(f[1])) return null;
+  if (f.length < 10 || !/^[^@\s]+@[^@\s]+$/.test(f[0]) || !COUNT.test(f[1])) return null;
   const buckets: GeminiBuckets = {};
   for (const [i, key] of ORDER.entries()) {
     const [used, reset] = [f[2 + i * 2], f[3 + i * 2]];
@@ -138,14 +143,17 @@ function parseEntry(entry: string): GeminiQuotaReading | null {
     if (!COUNT.test(used) || Number(used) > 100) return null;
     buckets[key] = { used: Number(used), reset: Number(reset) };
   }
-  return { email: f[0], updatedAt: Number(f[1]), buckets };
+  const plan = f.slice(10).join(' ');
+  return { email: f[0], updatedAt: Number(f[1]), buckets, ...(plan && plan !== '-' && { plan }) };
 }
 
 /**
  * Reads the global tmux option `@agent_quota`, which the kit's agy statusline keeps: entries
- * separated by `;`, each `<email> <updated> <g5> <g5reset> <gw> <gwreset> <t5> <t5reset> <tw> <twreset>`
- * (uses as whole percentages, times as epoch seconds, a reset of 0 unknown, a use of `-` not read).
- * One reading per email, the freshest; a malformed entry is skipped.
+ * separated by `;`, each `<email> <updated> <g5> <g5reset> <gw> <gwreset> <t5> <t5reset> <tw> <twreset> <plan>`
+ * (uses as whole percentages, times as epoch seconds, a reset of 0 unknown, a use of `-` not read, the
+ * plan agy's `plan_tier` up to the end of the entry, `-` when agy gave none; an entry of a kit built
+ * before the plan, with only the ten fields, has no plan). One reading per email, the freshest; a
+ * malformed entry is skipped.
  */
 export function parseAgentQuota(option: string): GeminiQuotaReading[] {
   const byEmail = new Map<string, GeminiQuotaReading>();
@@ -160,7 +168,7 @@ export function parseAgentQuota(option: string): GeminiQuotaReading[] {
 /** The value of `@agent_quota` for `readings`: what `parseAgentQuota` reads back. The kit writes it in bash; this is its twin for tests. */
 export function formatAgentQuota(readings: GeminiQuotaReading[]): string {
   return readings
-    .map((r) => [r.email, r.updatedAt, ...ORDER.flatMap((key) => (r.buckets[key] ? [r.buckets[key].used, r.buckets[key].reset] : ['-', 0]))].join(' '))
+    .map((r) => [r.email, r.updatedAt, ...ORDER.flatMap((key) => (r.buckets[key] ? [r.buckets[key].used, r.buckets[key].reset] : ['-', 0])), r.plan ?? '-'].join(' '))
     .join(';');
 }
 

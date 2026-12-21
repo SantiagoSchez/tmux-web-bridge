@@ -397,7 +397,7 @@ function attachHost(saved: SavedHost): HostMonitor {
     for (const l of check.kept.get(info.id) ?? []) added = usage.add(l) || added;
     // What agy's statusline published of the Gemini accounts' quota goes to the forecast too, and an agy pane
     // signed in with another account than the machine's is a login the hub has not seen.
-    const geminiAdded = feedGeminiQuota(info, geminiAccounts.store, usage);
+    const geminiAdded = feedGeminiQuota(info, geminiAccounts.store, usage, () => geminiAccounts.changed());
     if (agyAccountWatch.differs(info, geminiAccounts.store)) void geminiAccounts.inspect(info.id, true);
     geminiWatch.check();
     if (added || geminiAdded) broadcast({ t: 'usage', samples: usage.list });

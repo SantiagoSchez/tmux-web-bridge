@@ -87,14 +87,17 @@ export function relayGeminiAccounts(accounts: GeminiAccounts, broadcast: (msg: S
 /**
  * Puts what a machine's agy statusline published of each Gemini account's quota (`HostInfo.quota`) into the usage
  * history, as the Claude Code statusline's readings are, under `agy:<email>`. Only accounts the hub keeps: not a
- * removed one (its readings must not bring it back), nor an email of no account. True when a sample was added.
+ * removed one (its readings must not bring it back), nor an email of no account. The plan a reading carries goes to
+ * the account when that reading is the freshest one seen (`onPlan` tells the panel when it changed). True when a
+ * sample was added.
  */
-export function feedGeminiQuota(info: HostInfo, store: GeminiStore, history: UsageHistory): boolean {
+export function feedGeminiQuota(info: HostInfo, store: GeminiStore, history: UsageHistory, onPlan: () => void): boolean {
   const removed = store.removedEmails();
   let added = false;
   for (const reading of info.quota ?? []) {
     const id = geminiAccountId(reading.email);
     if (removed.has(reading.email.trim().toLowerCase()) || !store.get(id)) continue;
+    if (reading.plan && store.setPlan(id, reading.plan, reading.updatedAt)) onPlan();
     added = history.addGemini(id, reading.buckets, reading.updatedAt) || added;
   }
   return added;

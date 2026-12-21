@@ -1159,10 +1159,11 @@ expect "…y la carpeta guardada" "$(cat "$(cwd_file)")" "^$AGY_CWD\$"
 
 # La status line de agy trae el email de la cuenta y su cuota (los cuatro cubos). El kit
 # los publica en @agent_account del panel y en @agent_quota (global, una entrada por email:
-# "<email> <hora> <g5> <g5 reset> <gw> <gw reset> <t5> <t5 reset> <tw> <tw reset>", usos en
-# % enteros y reinicios en segundos de epoch; un cubo que agy no da va como "- 0"). Como la
-# status line se repinta decenas de veces por segundo, solo escribe en tmux cuando cambia la
-# cuenta o algún uso, o cuando pasó un minuto desde la última vez.
+# "<email> <hora> <g5> <g5 reset> <gw> <gw reset> <t5> <t5 reset> <tw> <tw reset> <plan>", usos
+# en % enteros y reinicios en segundos de epoch; un cubo que agy no da va como "- 0"; el plan es
+# el plan_tier de agy, con sus espacios, hasta el final de la entrada, y "-" si agy no lo da).
+# Como la status line se repinta decenas de veces por segundo, solo escribe en tmux cuando
+# cambia la cuenta, el plan o algún uso, o cuando pasó un minuto desde la última vez.
 AGY_FIXTURE="$REPO/server/src/fixtures/agy-statusline.json"
 quota_line() {  # email [filtro de jq sobre el JSON]: la status line de agy con la cuota del fixture
     agy_status idle | jq -c --arg e "$1" --slurpfile f "$AGY_FIXTURE" '. + {email: $e, quota: $f[0].quota}' | jq -c "${2:-.}"
@@ -1181,18 +1182,30 @@ agy_line "$(jq -c '. + {agent_state: "idle", conversation_id: "'"$AGY_CONV"'", s
 after="$("$REAL_DATE" +%s)"
 expect "…la status line sigue saliendo con 0" "$LINE_CODE" '^0$'
 expect "…el panel queda con @agent_account igual al email" "$(pane_option @agent_account)" '^ana@example\.com$'
-read -r q_email q_at q_g5 q_g5r q_gw q_gwr q_t5 q_t5r q_tw q_twr <<< "$(entry_of ana@example.com)"
+read -r q_email q_at q_g5 q_g5r q_gw q_gwr q_t5 q_t5r q_tw q_twr q_plan <<< "$(entry_of ana@example.com)"
 expect "…@agent_quota lleva una sola entrada, la de ese email" "$(quota_option | tr ';' '\n' | grep -c .)" '^1$'
 expect "…con los usos en % enteros (100 - lo que queda)" "$q_g5 $q_gw $q_t5 $q_tw" '^2 2 0 0$'
 expect "…la hora de la lectura" "$([ "${q_at:-0}" -ge "$before" ] && [ "${q_at:-0}" -le "$after" ] && echo dentro || echo "fuera: ${q_at:-nada}")" '^dentro$'
 expect "…y los reinicios, ahora más reset_in_seconds (0 donde agy no lo da)" \
     "$((${q_g5r:-0} - ${q_at:-0})) $((${q_gwr:-0} - ${q_at:-0})) ${q_t5r:-} ${q_twr:-}" '^6520 520447 0 0$'
+expect "…y el plan de agy al final de la entrada, con sus espacios" "$q_plan" '^Google AI Pro$'
 expect "…@agent_rate_limits, que es de Claude Code, queda como estaba" "$(tm show-options -gqv @agent_rate_limits)" '^40 2000000000 20 2000500000 1900000000 s1@example[.]com$'
+
+echo "agy da un plan raro o no lo da"
+new_agy
+agy_line "$(quota_line ana@example.com '.plan_tier = "Google; AI\nPro"')"
+expect "…el «;» y los saltos de línea no entran en el plan, y una entrada sigue siendo una" "$(quota_option)|$(quota_option | tr ';' '\n' | grep -c .)" '^ana@example[.]com [0-9]+ 2 [0-9]+ 2 [0-9]+ 0 0 0 0 Google AIPro[|]1$'
+agy_line "$(quota_line ana@example.com 'del(.plan_tier)')"
+expect "…sin plan_tier, el plan es «-»" "$(entry_of ana@example.com | awk '{print $NF}')" '^-$'
+agy_line "$(quota_line ana@example.com '.plan_tier = ""')"
+expect "…con un plan vacío, también «-»" "$(entry_of ana@example.com | awk '{print $NF}')" '^-$'
+agy_line "$(quota_line ana@example.com '.plan_tier = "Google AI Ultra"')"
+expect "…un plan que cambia se publica aunque la cuenta y los usos sigan igual" "$(entry_of ana@example.com | cut -d' ' -f11-)" '^Google AI Ultra$'
 
 echo "agy no da algún cubo de la cuota"
 new_agy
 agy_line "$(quota_line ana@example.com '.quota |= del(.["3p-5h"], .["3p-weekly"])')"
-read -r q_email q_at q_g5 q_g5r q_gw q_gwr q_t5 q_t5r q_tw q_twr <<< "$(entry_of ana@example.com)"
+read -r q_email q_at q_g5 q_g5r q_gw q_gwr q_t5 q_t5r q_tw q_twr _ <<< "$(entry_of ana@example.com)"
 expect "…el cubo que falta viaja como «- 0»" "$q_g5 $q_gw $q_t5 $q_t5r $q_tw $q_twr" '^2 2 - 0 - 0$'
 agy_line "$(quota_line ana@example.com '.quota["gemini-5h"] |= del(.reset_in_seconds)')"
 expect "…un reinicio que agy no da queda en 0" "$(entry_of ana@example.com | awk '{print $4}')" '^0$'

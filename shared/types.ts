@@ -284,6 +284,12 @@ export interface GeminiAccount {
 /** The Gemini accounts, as the hub sends them (`{ t: 'geminiAccounts' }`). */
 export interface GeminiAccountsInfo {
   accounts: GeminiAccount[];
+  /**
+   * Every machine the hub found agy on, in the panel's order: `account` is the id of the kept account its agy is
+   * signed in with; `email` the login of an account the hub does not keep (one the owner removed); neither when
+   * agy is not signed in.
+   */
+  machines: { id: string; name: string; account?: string; email?: string }[];
   /** The machines that can add an account and read its quota: connected Linux machines with agy (id and name), in the panel's order. */
   runners: { id: string; name: string }[];
   /** The login dialog's state while one is open: the machine it runs on, agy's sign-in link once printed, and agy's last error. */

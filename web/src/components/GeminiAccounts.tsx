@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'preact/hooks';
 import { sanitizeGeminiWarning } from '../../../shared/gemini';
-import type { GeminiWarningSettings } from '../../../shared/types';
+import type { GeminiAccount, GeminiAccountsInfo, GeminiWarningSettings } from '../../../shared/types';
 import { addGeminiAccount, pendingTexts, pickGeminiHost, removeGeminiAccount, renameGeminiAccount, useGeminiAccount } from '../geminiAccounts';
 import { geminiInfo, hosts, hubSettings, toast, type Dialog } from '../state';
 import { hub } from '../ws';
@@ -162,10 +162,17 @@ export function GeminiLoginDialog({ d, close }: { d: Extract<Dialog, { kind: 'ge
   );
 }
 
+/** What a machine's agy is signed in with, for the list of machines: the account's alias, «Sin sesión», or the email of an account the hub does not keep. */
+function machineAccountText(m: GeminiAccountsInfo['machines'][number], accounts: GeminiAccount[]): string {
+  if (m.account) return accounts.find((a) => a.id === m.account)?.alias ?? 'Sin sesión';
+  return m.email ? `${m.email} · no está en el hub` : 'Sin sesión';
+}
+
 /** The Gemini accounts: each with its plan, the machines on it, a switch still pending, and its actions. */
 export function GeminiAccountsSettings() {
   const info = geminiInfo.value;
   const accounts = info?.accounts ?? [];
+  const machines = info?.machines ?? [];
   const here = openAgyHost();
   return (
     <section class="setting">
@@ -236,6 +243,21 @@ export function GeminiAccountsSettings() {
           Añadir una cuenta de Gemini
         </button>
       </div>
+      {machines.length > 0 && (
+        <>
+          <h3>Máquinas con agy</h3>
+          <ul class="machine-list gemini-machines">
+            {machines.map((m) => (
+              <li key={m.id} class="gemini-machine">
+                <span class="project-text">
+                  <span class="project-name">{m.name}</span>
+                  <span class="project-hint">{machineAccountText(m, accounts)}</span>
+                </span>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
     </section>
   );
 }

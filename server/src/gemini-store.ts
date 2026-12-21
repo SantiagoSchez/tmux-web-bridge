@@ -16,8 +16,10 @@ export interface StoredGeminiAccount {
   alias: string;
   /** Lower case. */
   email: string;
-  /** The plan agy's statusline reported (Google AI Pro…). */
+  /** The plan agy's statusline reported (Google AI Pro…), the freshest entry's. */
   plan?: string;
+  /** When that reading was taken (epoch seconds): an older reading never replaces the plan. */
+  planAt?: number;
   /** agy's token file, exactly as agy wrote it. */
   token: string;
   /** The last reading of its quota, with the time it was taken (epoch seconds). */
@@ -238,11 +240,18 @@ export class GeminiStore {
     this.save();
   }
 
-  setPlan(id: string, plan: string): void {
+  /**
+   * The plan agy's statusline reported in a reading taken at `at` (epoch seconds). Kept only when that reading is
+   * not older than the one the current plan came from. True when the plan changed.
+   */
+  setPlan(id: string, plan: string, at: number): boolean {
     const acc = this.get(id);
-    if (!acc || acc.plan === plan) return;
+    if (!acc || (acc.planAt !== undefined && at < acc.planAt)) return false;
+    acc.planAt = at;
+    if (acc.plan === plan) return false;
     acc.plan = plan;
     this.save();
+    return true;
   }
 
   /** A reading of the quota: its buckets and when it was taken (epoch seconds). It proves the login works. */

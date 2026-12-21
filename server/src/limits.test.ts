@@ -122,6 +122,14 @@ test("the hub's own Gemini reading wins when it is the fresher one, and the fres
   assert.equal(fresher.readAt, NOW - 600);
 });
 
+test("a bucket only the older reading has stays, whichever source is the fresher one", () => {
+  // The hub read only the Gemini buckets (agy gave no third-party ones) a moment ago; a statusline had all four a while before.
+  const personal = gemini('personal', 'ana@example.com', { buckets: { g5: { used: 40, reset: LATER }, gw: { used: 10, reset: LATER + 86400 } }, readAt: NOW - 20 });
+  const [r] = geminiReadings([personal], [quotaOn('dev-box', [quota('ana@example.com', NOW - 600, buckets(90, 50, 7, 8, LATER + 5))])]);
+  assert.equal(r.readAt, NOW - 20);
+  assert.deepEqual(r.buckets, { g5: { used: 40, reset: LATER }, gw: { used: 10, reset: LATER + 86400 }, t5: { used: 7, reset: LATER + 5 }, tw: { used: 8, reset: LATER + 86405 } });
+});
+
 test('a statusline reading under the email of a removed account counts for no account, and a Claude reading of the same email is no Gemini reading', () => {
   // «trabajo» was removed: no account holds its email, so its readings belong to nobody, whichever machine publishes them.
   const personal = gemini('personal', 'ana@example.com', { buckets: buckets(10, 10), readAt: NOW - 600 });

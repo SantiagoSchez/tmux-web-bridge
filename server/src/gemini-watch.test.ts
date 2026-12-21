@@ -35,7 +35,7 @@ function setup(t: TestContext, state: { accounts: GeminiAccount[]; hosts?: HostI
   const pushes: PushPayload[] = [];
   const watch = new GeminiLimitWatch({
     settings: () => state.settings ?? DEFAULT_GEMINI_WARNING,
-    accounts: (): GeminiAccountsInfo => ({ accounts: state.accounts, runners: [] }),
+    accounts: (): GeminiAccountsInfo => ({ accounts: state.accounts, machines: [], runners: [] }),
     hosts: () => state.hosts ?? [machine('dev-box')],
     activity: log,
     push: {
@@ -192,7 +192,7 @@ test('a failing push does not stop the warning from reaching «Actividad»', asy
   const error = t.mock.method(console, 'warn', () => {});
   const watch = new GeminiLimitWatch({
     settings: () => DEFAULT_GEMINI_WARNING,
-    accounts: () => ({ accounts: [read('personal', 95, 10, { activeOn: ['dev-box'] })], runners: [] }),
+    accounts: () => ({ accounts: [read('personal', 95, 10, { activeOn: ['dev-box'] })], machines: [], runners: [] }),
     hosts: () => [machine('dev-box')],
     activity: log,
     push: { send: () => Promise.reject(new Error('sin red')) },

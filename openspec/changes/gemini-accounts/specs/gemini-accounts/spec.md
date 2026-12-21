@@ -74,11 +74,27 @@ The hub SHALL read the login of each connected machine's agy, from the Keychain 
 
 - **GIVEN** `dev-box` has agy installed and is not signed in
 - **WHEN** the hub looks at it
-- **THEN** the panel shows `dev-box` with no Gemini account
+- **THEN** Ajustes › Antigravity lists `dev-box` as «Sin sesión»
+
+### Requirement: The panel lists each machine's Gemini account
+
+Ajustes › Antigravity SHALL list every machine the hub found agy on, with the alias of the account its agy is signed in with, «Sin sesión» when it is not signed in, or the email of an account the hub does not keep.
+
+#### Scenario: Machines on accounts and without one
+
+- **GIVEN** `dev-box` is on «personal» and `mini` has agy installed and not signed in
+- **WHEN** the owner opens Ajustes › Antigravity
+- **THEN** it lists `dev-box` on «personal» and `mini` as «Sin sesión»
+
+#### Scenario: A machine on a removed account
+
+- **GIVEN** the owner removed «trabajo» while `dev-box` was on it
+- **WHEN** the owner opens Ajustes › Antigravity
+- **THEN** it lists `dev-box` with the email of «trabajo», marked as an account the hub does not keep
 
 ### Requirement: A switch waits for the machine's agy to stop working
 
-Switching a machine to a Gemini account SHALL write that account's login on the machine at once, in the store the hub reads it from. While any agy pane of the machine is working or waiting for an answer, the switch SHALL stay pending and the panel SHALL show it as pending, naming those panes. Once none is, the hub SHALL restart the machine's agy.
+Switching a machine to a Gemini account SHALL write that account's login on the machine at once, in the store the hub reads it from. While any agy pane of the machine is working or waiting for an answer, the switch SHALL stay pending and the panel SHALL show it as pending, naming the windows of those panes. Once none is, the hub SHALL restart the machine's agy.
 
 #### Scenario: A machine with every agy idle
 
@@ -90,7 +106,7 @@ Switching a machine to a Gemini account SHALL write that account's login on the 
 
 - **GIVEN** `dev-box` is on «personal» and its agy pane `%4` is working
 - **WHEN** the owner switches `dev-box` to «trabajo»
-- **THEN** the panel shows the switch as pending, waiting for `%4`, and no agy pane of `dev-box` is restarted
+- **THEN** the panel shows the switch as pending, waiting for the window of `%4`, and no agy pane of `dev-box` is restarted
 - **AND** when `%4` finishes its turn, the hub restarts the agy panes of `dev-box`
 
 #### Scenario: An agy waiting for an answer
@@ -199,7 +215,7 @@ A threshold warning in «Actividad» that names an account with margin SHALL off
 
 - **GIVEN** `dev-box` is on «trabajo»
 - **WHEN** the owner removes «trabajo» from the hub
-- **THEN** the strip shows no row for «trabajo», `dev-box`'s agy stays signed in, and the hub does not add «trabajo» back when it looks at `dev-box`
+- **THEN** the strip shows no row for «trabajo», `dev-box`'s agy stays signed in, Ajustes › Antigravity lists `dev-box` with the email of «trabajo» as an account the hub does not keep, and the hub does not add «trabajo» back when it looks at `dev-box`
 
 #### Scenario: The account comes back
 

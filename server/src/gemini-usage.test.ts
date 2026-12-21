@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import type { GeminiAccountsInfo } from '../../shared/types.js';
 import { machine, hub, tokenDoc, withDir } from './fixtures/gemini-hub.js';
-import { tokenFile } from './fixtures/gemini-machine.js';
+import { putLogin, tokenFile } from './fixtures/gemini-machine.js';
 import { GeminiUsage } from './gemini-usage.js';
 import { UsageHistory } from './usage.js';
 
@@ -126,6 +126,32 @@ test('an account that needs a new login is not read again until it has one', wit
   store.addLogin(tokenDoc('ana@example.com', 'again'));
   await reader.readDue();
   assert.equal(store.get(ANA)!.needsLogin, false);
+}));
+
+test('a machine signing in again to an account that needed a login brings the account back and reads its quota at once', withDir(async (dir) => {
+  const { dev, store, reader, accounts, clock } = await setup(dir);
+  dev.agy.setMode('auth');
+  await reader.read(ANA);
+  assert.equal(store.get(ANA)!.needsLogin, true);
+  // Well inside the 10 minutes since the last try: only the new login can bring a reading now.
+  clock.now += 60_000;
+  dev.agy.setMode('ok');
+  const read = new Promise<string>((resolve) => reader.once('reading', resolve));
+  putLogin(dev.home, tokenDoc('ana@example.com', 'again'));
+  await accounts.inspect('dev-box', true);
+  assert.equal(await read, ANA);
+  assert.deepEqual([store.get(ANA)!.needsLogin, store.get(ANA)!.buckets], [false, FIXTURE]);
+}));
+
+test('a machine signing in with another account leaves an account that needs a login as it is, and reads nothing', withDir(async (dir) => {
+  const { dev, store, reader, accounts } = await setup(dir);
+  dev.agy.setMode('auth');
+  await reader.read(ANA);
+  const runs = dev.agy.note('usage-args');
+  putLogin(dev.home, tokenDoc('bea@example.com'));
+  await accounts.inspect('dev-box', true);
+  await new Promise((resolve) => setTimeout(resolve, 100));
+  assert.deepEqual([store.get(ANA)!.needsLogin, dev.agy.note('usage-args')], [true, runs]);
 }));
 
 test('an answer that is not agy\'s keeps the last reading and says what happened, without marking the login', withDir(async (dir) => {

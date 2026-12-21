@@ -31,7 +31,8 @@ import type { HostMonitor } from './host.js';
 // (a machine whose panes report another account than the one it is shown on) and `checkPending` (the poll).
 //
 // Events: 'change' (GeminiAccountsInfo), when what the panel shows changed; 'added' (the account's id), when
-// a login of the dialog was kept, which the quota reader answers with a reading at once.
+// a login was kept (the dialog's, or a machine's new login of an account that needed one), which the quota
+// reader answers with a reading at once.
 
 /** How often each connected machine's login is looked at (a `agy login` by hand there, a renewed token). */
 const INSPECT_EVERY = 5 * 60_000;
@@ -147,9 +148,19 @@ export class GeminiAccounts extends EventEmitter {
       pending: panel.filter((h) => this.store.pending(h)?.email === a.email).map((host) => ({ host, waiting: this.waiting.get(host) ?? [] })),
       needsLogin: a.needsLogin,
     }));
-    const info: GeminiAccountsInfo = { accounts, runners: this.runners().map((h) => ({ id: h.id, name: h.name })) };
+    const info: GeminiAccountsInfo = { accounts, machines: this.agyMachines(), runners: this.runners().map((h) => ({ id: h.id, name: h.name })) };
     if (this.login) info.login = { host: this.login.host, ...(this.login.url ? { url: this.login.url } : {}), ...(this.login.error ? { error: this.login.error } : {}) };
     return info;
+  }
+
+  /** Every machine the hub found agy on (installed there, or seen signed in), as the panel lists them. */
+  private agyMachines(): GeminiAccountsInfo['machines'] {
+    return [...this.hosts.entries()].flatMap(([id, host]) => {
+      const email = this.store.hostEmail(id);
+      if (!email && !this.machineState.get(id)?.agy) return [];
+      const kept = email ? this.store.accounts.find((a) => a.email === email) : undefined;
+      return [{ id, name: host.name, ...(kept ? { account: kept.id } : email ? { email } : {}) }];
+    });
   }
 
   /**
@@ -252,8 +263,11 @@ export class GeminiAccounts extends EventEmitter {
         this.machineState.set(hostId, { os: snap.os, agy: snap.agy });
         let changed = before?.os !== snap.os || before.agy !== snap.agy;
         if (snap.unreadable) console.warn(`[gemini] ${hostId}: ${snap.unreadable}`);
+        const stuck = this.store.accounts.filter((a) => a.needsLogin).map((a) => a.id);
         if (this.store.observe(hostId, snap.login)) changed = true;
         if (changed) this.changed();
+        // A login of an account that needed one: it works again (see GeminiStore.observe), so its quota is read now.
+        for (const id of stuck) if (this.store.get(id)?.needsLogin === false) this.emit('added', id);
       } catch (err) {
         console.warn(`[gemini] ${hostId}: no se pudo leer su login de agy: ${(err as Error).message}`);
       } finally {

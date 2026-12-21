@@ -171,7 +171,8 @@ test('a client gets the Gemini accounts on connect, and every client gets them a
 
 // ---------------------------------------------------------------- the statusline's readings
 
-const QUOTA = (email: string, updatedAt: number, g5 = 40): GeminiQuotaReading => ({ email, updatedAt, buckets: { g5: { used: g5, reset: updatedAt + 3600 }, gw: { used: 10, reset: updatedAt + 86_400 } } });
+const QUOTA = (email: string, updatedAt: number, g5 = 40, plan?: string): GeminiQuotaReading => ({ email, updatedAt, buckets: { g5: { used: g5, reset: updatedAt + 3600 }, gw: { used: 10, reset: updatedAt + 86_400 } }, ...(plan && { plan }) });
+const noop = () => {};
 
 test('a machine\'s agy statusline readings of a kept account go into the usage history under agy:<email>; the others do not', withDir(async (dir) => {
   mkdirSync(join(dir, 'data'), { recursive: true });
@@ -182,18 +183,43 @@ test('a machine\'s agy statusline readings of a kept account go into the usage h
   store.remove(TRABAJO);
 
   const reading = info('dev-box', { quota: [QUOTA('ana@example.com', 1000), QUOTA('trabajo@example.com', 1000), QUOTA('nadie@example.com', 1000)] });
-  assert.equal(feedGeminiQuota(reading, store, history), true);
+  assert.equal(feedGeminiQuota(reading, store, history, noop), true);
   assert.deepEqual(
     history.list.map((s) => [s.account, s.t, s.five, s.seven, s.buckets?.g5?.used]),
     [[ANA, 1000, 40, 10, 40]],
   );
 
   // The same reading again, or an older one, adds nothing; a newer one does.
-  assert.equal(feedGeminiQuota(reading, store, history), false);
-  assert.equal(feedGeminiQuota(info('mac', { quota: [QUOTA('ana@example.com', 900, 5)] }), store, history), false);
-  assert.equal(feedGeminiQuota(info('mac', { quota: [QUOTA('ana@example.com', 1200, 55)] }), store, history), true);
+  assert.equal(feedGeminiQuota(reading, store, history, noop), false);
+  assert.equal(feedGeminiQuota(info('mac', { quota: [QUOTA('ana@example.com', 900, 5)] }), store, history, noop), false);
+  assert.equal(feedGeminiQuota(info('mac', { quota: [QUOTA('ana@example.com', 1200, 55)] }), store, history, noop), true);
   assert.deepEqual(history.list.map((s) => [s.t, s.five]), [[1000, 40], [1200, 55]]);
-  assert.equal(feedGeminiQuota(info('dev-box'), store, history), false);
+  assert.equal(feedGeminiQuota(info('dev-box'), store, history, noop), false);
+}));
+
+test('the plan of the freshest statusline reading of a kept account is kept, and the panel is told when it changes', withDir(async (dir) => {
+  mkdirSync(join(dir, 'data'), { recursive: true });
+  const store = new GeminiStore(join(dir, 'data'));
+  const history = new UsageHistory(join(dir, 'data'));
+  store.addLogin(tokenDoc('ana@example.com'));
+  store.addLogin(tokenDoc('trabajo@example.com'));
+  store.remove(TRABAJO);
+  let told = 0;
+  const feed = (i: HostInfo) => feedGeminiQuota(i, store, history, () => told++);
+
+  feed(info('dev-box', { quota: [QUOTA('ana@example.com', 1000, 40, 'Google AI Pro'), QUOTA('trabajo@example.com', 1000, 40, 'Google AI Ultra'), QUOTA('nadie@example.com', 1000, 40, 'Google AI Ultra')] }));
+  assert.deepEqual([store.get(ANA)!.plan, store.get(TRABAJO)?.plan, told], ['Google AI Pro', undefined, 1]);
+
+  // The same plan again tells nobody; another machine's older reading never takes the plan back.
+  feed(info('dev-box', { quota: [QUOTA('ana@example.com', 1100, 41, 'Google AI Pro')] }));
+  feed(info('mac', { quota: [QUOTA('ana@example.com', 900, 5, 'Google AI Free')] }));
+  assert.deepEqual([store.get(ANA)!.plan, told], ['Google AI Pro', 1]);
+
+  // A reading with no plan (a kit before it, or agy gave none) leaves the plan alone; a fresher one with another plan replaces it.
+  feed(info('mac', { quota: [QUOTA('ana@example.com', 1300, 50)] }));
+  assert.equal(store.get(ANA)!.plan, 'Google AI Pro');
+  feed(info('mac', { quota: [QUOTA('ana@example.com', 1400, 50, 'Google AI Ultra')] }));
+  assert.deepEqual([store.get(ANA)!.plan, told], ['Google AI Ultra', 2]);
 }));
 
 test('a removed account that is added again takes its statusline readings again', withDir(async (dir) => {
@@ -202,9 +228,9 @@ test('a removed account that is added again takes its statusline readings again'
   const history = new UsageHistory(join(dir, 'data'));
   store.addLogin(tokenDoc('ana@example.com'));
   store.remove(ANA);
-  assert.equal(feedGeminiQuota(info('dev-box', { quota: [QUOTA('ana@example.com', 1000)] }), store, history), false);
+  assert.equal(feedGeminiQuota(info('dev-box', { quota: [QUOTA('ana@example.com', 1000)] }), store, history, noop), false);
   store.addLogin(tokenDoc('ana@example.com'));
-  assert.equal(feedGeminiQuota(info('dev-box', { quota: [QUOTA('ana@example.com', 1000)] }), store, history), true);
+  assert.equal(feedGeminiQuota(info('dev-box', { quota: [QUOTA('ana@example.com', 1000)] }), store, history, noop), true);
 }));
 
 // ---------------------------------------------------------------- a pane that reports another account

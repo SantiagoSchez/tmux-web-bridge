@@ -104,8 +104,9 @@ function statuslineQuota(hosts: HostInfo[]): Map<string, GeminiQuotaReading> {
 
 /**
  * Each Gemini account with the freshest of its two readings: the hub's own (every 10 minutes, with all
- * four buckets) and a statusline's of agy under its email (live, while an agy of it works). A bucket the
- * fresher one lacks stays the other's. A reading under the email of no account the hub keeps (a removed
+ * four buckets) and a statusline's of agy under its email (live, while an agy of it works). Bucket by
+ * bucket, the fresher source's wins, and a bucket it lacks stays the other's, whichever source is the
+ * fresher overall. A reading under the email of no account the hub keeps (a removed
  * one) is nobody's. `hosts` must already hold only the readings the hub accepts: a machine it has not
  * reached for more than a minute keeps none (HostMonitor).
  */
@@ -115,7 +116,8 @@ export function geminiReadings(accounts: GeminiAccount[], hosts: HostInfo[]): Ge
     const own = acc.buckets ?? {};
     const readAt = acc.readAt ?? 0;
     const sl = live.get(acc.email.toLowerCase());
-    return sl && sl.updatedAt > readAt ? { acc, buckets: { ...own, ...sl.buckets }, readAt: sl.updatedAt } : { acc, buckets: own, readAt };
+    if (!sl) return { acc, buckets: own, readAt };
+    return sl.updatedAt > readAt ? { acc, buckets: { ...own, ...sl.buckets }, readAt: sl.updatedAt } : { acc, buckets: { ...sl.buckets, ...own }, readAt };
   });
 }
 

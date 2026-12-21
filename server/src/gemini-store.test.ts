@@ -286,10 +286,23 @@ test('the document agy wrote back after a reading, and the plan its status line 
   store.observe('a', login('ana@example.com'));
   const renewed = tokenDoc('ana@example.com', 'a', '2026-12-21T09:00:00Z');
   store.updateToken(ANA, renewed);
-  store.setPlan(ANA, 'Google AI Pro');
+  store.setPlan(ANA, 'Google AI Pro', 100);
   const again = new GeminiStore(dir).get(ANA)!;
   assert.equal(again.token, renewed);
   assert.equal(again.plan, 'Google AI Pro');
+}));
+
+test('setPlan keeps the plan of the freshest reading, says whether it changed, and survives a restart', withDir((dir) => {
+  const store = new GeminiStore(dir);
+  store.observe('a', login('ana@example.com'));
+  assert.equal(store.setPlan(ANA, 'Google AI Pro', 100), true);
+  assert.equal(store.setPlan(ANA, 'Google AI Pro', 200), false);
+  assert.equal(store.setPlan(ANA, 'Google AI Free', 150), false);
+  assert.equal(store.get(ANA)!.plan, 'Google AI Pro');
+  assert.equal(store.setPlan(ANA, 'Google AI Ultra', 300), true);
+  assert.equal(store.setPlan('agy:nadie@example.com', 'x', 400), false);
+  assert.equal(new GeminiStore(dir).get(ANA)!.plan, 'Google AI Ultra');
+  assert.equal(store.setPlan(ANA, 'Google AI Pro', 250), false);
 }));
 
 test('a machine forgotten by the hub is no longer on any account, and its pending switch goes', withDir((dir) => {

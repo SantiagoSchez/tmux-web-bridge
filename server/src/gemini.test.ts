@@ -159,7 +159,6 @@ test('a malformed @agent_quota entry is skipped and the others still read', () =
   const option = [
     'garbage',
     `${BEA} 1797814000 2 1797814394`, // too few fields
-    `${BEA} 1797814000 2 1797814394 2 1798328321 0 0 0 0 7`, // too many
     `not-an-email 1797814000 2 1797814394 2 1798328321 0 0 0 0`,
     `${BEA} soon 2 1797814394 2 1798328321 0 0 0 0`, // updated is not a time
     `${BEA} 1797814000 150 1797814394 2 1798328321 0 0 0 0`, // use over 100
@@ -175,6 +174,16 @@ test('a malformed @agent_quota entry is skipped and the others still read', () =
   assert.deepEqual(parseAgentQuota('  '), []);
 });
 
+test('an @agent_quota entry ends with the plan, which may have spaces; «-» and no field at all are no plan', () => {
+  const option = `${ANA} 1797814000 2 1797814394 2 1798328321 0 0 0 0 Google AI Pro;${BEA} 1797813000 90 1797820000 40 1798300000 5 1797819000 6 1798301000 -;trabajo@example.com 1797812000 1 0 1 0 1 0 1 0`;
+  assert.deepEqual(
+    parseAgentQuota(option).map((r) => [r.email, r.plan]),
+    [[ANA, 'Google AI Pro'], [BEA, undefined], ['trabajo@example.com', undefined]],
+  );
+  // The plan travels with its reading: the freshest entry of an email gives it.
+  assert.equal(parseAgentQuota(`${ANA} 1000 1 0 1 0 1 0 1 0 Google AI Pro;${ANA} 2000 1 0 1 0 1 0 1 0 Google AI Ultra`)[0].plan, 'Google AI Ultra');
+});
+
 test('when an email appears twice in @agent_quota, its freshest reading is the one kept', () => {
   const option = `${ANA} 1797814000 10 0 0 0 0 0 0 0;${ANA} 1797815000 20 0 0 0 0 0 0 0;${ANA} 1797813000 30 0 0 0 0 0 0 0`;
   const r = parseAgentQuota(option);
@@ -185,16 +194,16 @@ test('when an email appears twice in @agent_quota, its freshest reading is the o
 
 test('a bucket with no reading travels as - and comes back absent', () => {
   const reading: GeminiQuotaReading = { email: ANA, updatedAt: 1797814000, buckets: { g5: { used: 7, reset: 1797814394 }, tw: { used: 3, reset: 0 } } };
-  assert.equal(formatAgentQuota([reading]), `${ANA} 1797814000 7 1797814394 - 0 - 0 3 0`);
+  assert.equal(formatAgentQuota([reading]), `${ANA} 1797814000 7 1797814394 - 0 - 0 3 0 -`);
   assert.deepEqual(parseAgentQuota(formatAgentQuota([reading])), [reading]);
 });
 
 test('the formatted option reads back as the readings it was made from', () => {
   const readings: GeminiQuotaReading[] = [
-    { email: ANA, updatedAt: 1797814000, buckets: { g5: { used: 2, reset: 1797814394 }, gw: { used: 2, reset: 1798328321 }, t5: { used: 0, reset: 0 }, tw: { used: 0, reset: 0 } } },
+    { email: ANA, updatedAt: 1797814000, plan: 'Google AI Pro', buckets: { g5: { used: 2, reset: 1797814394 }, gw: { used: 2, reset: 1798328321 }, t5: { used: 0, reset: 0 }, tw: { used: 0, reset: 0 } } },
     { email: BEA, updatedAt: 1797813000, buckets: { g5: { used: 90, reset: 1797820000 }, gw: { used: 40, reset: 1798300000 }, t5: { used: 5, reset: 1797819000 }, tw: { used: 6, reset: 1798301000 } } },
   ];
-  assert.equal(formatAgentQuota(readings), `${ANA} 1797814000 2 1797814394 2 1798328321 0 0 0 0;${BEA} 1797813000 90 1797820000 40 1798300000 5 1797819000 6 1798301000`);
+  assert.equal(formatAgentQuota(readings), `${ANA} 1797814000 2 1797814394 2 1798328321 0 0 0 0 Google AI Pro;${BEA} 1797813000 90 1797820000 40 1798300000 5 1797819000 6 1798301000 -`);
   assert.deepEqual(parseAgentQuota(formatAgentQuota(readings)), readings);
 });
 
