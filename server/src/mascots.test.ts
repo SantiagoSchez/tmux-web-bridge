@@ -4,6 +4,7 @@ import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { build } from 'esbuild';
 import { transform } from 'lightningcss';
+import { MASCOT_PALETTES, PALETTE_COUNT } from '../../shared/mascot-palettes.js';
 import { MASCOT_FRAMES, MASCOT_GRID, MASCOT_STATES, MASCOTS, bubbleOffsetAt, mascotLabel, mascotPose, mascotRestPose, particleAt, particlePath, type MascotFrame, type MascotPose, type MascotState, type MotionKey, type Particle, type ParticleKind } from '../../shared/mascots.js';
 
 const agents = Object.keys(MASCOTS);
@@ -531,4 +532,155 @@ test('a mascot whose agent or state changes is mounted anew, so its frames, part
   for (const agent of agents) assert.ok(MASCOT_STATES.every((s) => keyOf(agent, 'rest') !== keyOf(agent, s)), `${agent}: rest is a root of its own`);
   assert.notEqual(keyOf('claude', 'busy'), keyOf('agy', 'busy'), 'another agent in the same state');
   assert.equal(keyOf('claude', 'busy'), keyOf('claude', 'busy'), 'a render with nothing changed keeps the root, and its animations run on');
+});
+
+// The palettes: the same drawing in other colours. A recoloured pose has the shapes of palette 1's, in the same order, and
+// only the literal fills of the body and the eyes differ.
+
+const everyFrame = (agent: string, palette: number): { name: string; frames: MascotFrame[] }[] => [
+  ...MASCOT_STATES.map((s) => ({ name: `${agent} ${s}`, frames: mascotPose(agent, s, palette).frames })),
+  { name: `${agent} rest`, frames: mascotRestPose(agent, palette).frames },
+];
+const fillsOf = (frames: readonly MascotFrame[], part: 'body' | 'eyes'): string[] => frames.flatMap((f) => f[part].map((r) => r.fill));
+
+test('palette 1, given or not, is the very pose the mascot always had, for both agents and every state, and so is an unknown palette', () => {
+  for (const agent of agents) {
+    for (const s of MASCOT_STATES) {
+      assert.equal(mascotPose(agent, s), MASCOTS[agent]!.poses[s], `${agent} ${s}`);
+      for (const palette of [1, 0, 21, 1.5, NaN, -4]) assert.equal(mascotPose(agent, s, palette), MASCOTS[agent]!.poses[s], `${agent} ${s} palette ${palette}`);
+    }
+    assert.equal(mascotRestPose(agent), MASCOTS[agent]!.rest, `${agent} rest`);
+    for (const palette of [1, 0, 21]) assert.equal(mascotRestPose(agent, palette), MASCOTS[agent]!.rest, `${agent} rest palette ${palette}`);
+  }
+});
+
+test('a recoloured pose is built once: the same arguments give the same object, another palette another one', () => {
+  for (const agent of agents) {
+    assert.equal(mascotPose(agent, 'busy', 5), mascotPose(agent, 'busy', 5), agent);
+    assert.notEqual(mascotPose(agent, 'busy', 5), mascotPose(agent, 'busy', 6), agent);
+    assert.notEqual(mascotPose(agent, 'busy', 5), mascotPose(agent, 'question', 5), agent);
+    assert.equal(mascotRestPose(agent, 5), mascotRestPose(agent, 5), agent);
+    assert.notEqual(mascotRestPose(agent, 5), mascotRestPose(agent, 6), agent);
+  }
+});
+
+test('an agent the panel does not know, or none, draws Clawd in a palette too', () => {
+  for (const unknown of ['codex', '', null, undefined, 'constructor']) {
+    assert.deepEqual(mascotPose(unknown, 'busy', 4), mascotPose('claude', 'busy', 4), String(unknown));
+    assert.deepEqual(mascotRestPose(unknown, 4), mascotRestPose('claude', 4), String(unknown));
+  }
+});
+
+test("a palette keeps every pose's drawing: the same rectangles in the same places, and the same tempo, mark, still frame and ring", () => {
+  for (const agent of agents)
+    for (const palette of [2, 9, 14, 20])
+      for (const s of MASCOT_STATES) {
+        const base = mascotPose(agent, s);
+        const pose = mascotPose(agent, s, palette);
+        assert.deepEqual({ ...pose, frames: [] }, { ...base, frames: [] }, `${agent} ${s} palette ${palette}`);
+        const geometry = (fs: readonly MascotFrame[]) => fs.map((f) => ({ body: f.body.map(({ x, y, w, h }) => [x, y, w, h]), eyes: f.eyes.map(({ x, y, w, h }) => [x, y, w, h]) }));
+        assert.deepEqual(geometry(pose.frames), geometry(base.frames), `${agent} ${s} palette ${palette}`);
+      }
+});
+
+test("with palette 2, Clawd's busy frames carry the palette's red where they carried orange, and the eyes, the hammer and the anvil keep theirs", () => {
+  const base = mascotPose('claude', 'busy').frames;
+  const fuego = mascotPose('claude', 'busy', 2).frames;
+  assert.ok(fillsOf(base, 'body').includes('#d97757'));
+  assert.ok(!fillsOf(fuego, 'body').includes('#d97757'));
+  assert.ok(fillsOf(fuego, 'body').includes('#e8452c'));
+  assert.equal(fillsOf(fuego, 'body').filter((c) => c === '#e8452c').length, fillsOf(base, 'body').filter((c) => c === '#d97757').length);
+  assert.deepEqual(fillsOf(fuego, 'body').filter((c) => c !== '#e8452c'), fillsOf(base, 'body').filter((c) => c !== '#d97757'), 'the props, the shadow and the limbs');
+  for (const prop of ['#c6d0f5', '#838ba7', '#c08552', '#b5bfe2', '#737994', '#626880']) assert.ok(fillsOf(fuego, 'body').includes(prop), prop);
+  assert.deepEqual(fillsOf(fuego, 'eyes'), fillsOf(base, 'eyes'));
+  assert.ok(fillsOf(fuego, 'eyes').every((c) => c === '#232634'));
+});
+
+test('with palette 9, both mascots have the light eyes of the palette in every pose', () => {
+  for (const agent of agents)
+    for (const { name, frames } of everyFrame(agent, 9)) {
+      assert.ok(fillsOf(frames, 'eyes').length > 0, name);
+      assert.ok(fillsOf(frames, 'eyes').every((c) => c === '#e6e9ff'), name);
+    }
+});
+
+test("with palette 3, Antigravity's arch has none of its own colours, and runs from the palette's light cyan at the left foot to its deep blue at the right", () => {
+  const props = new Set(['#b5bfe2', '#737994', '#626880', '#c6d0f5', '#838ba7', '#c08552']);
+  const archColours = new Set(everyFrame('agy', 1).flatMap(({ frames }) => fillsOf(frames, 'body')).filter((c) => c.startsWith('#') && !props.has(c)));
+  assert.ok(archColours.size >= 25, `${archColours.size} colours`);
+  for (const { name, frames } of everyFrame('agy', 3)) {
+    const fills = fillsOf(frames, 'body').filter((c) => c.startsWith('#') && !props.has(c));
+    assert.ok(fills.length > 0, name);
+    for (const c of fills) assert.ok(!archColours.has(c), `${name}: ${c} is a colour of the original arch`);
+  }
+  // The arch standing awake: its leftmost pixel, the left foot's, and its rightmost, the right foot's.
+  const rest = (f: readonly { x: number; w: number; fill: string }[]) => f.map((r, i) => ({ ...r, i })).filter((r) => r.fill.startsWith('#'));
+  const first = rest(mascotRestPose('agy').frames[0]!.body);
+  const left = first.reduce((a, b) => (b.x < a.x ? b : a));
+  const right = first.reduce((a, b) => (b.x + b.w > a.x + a.w ? b : a));
+  const mapped = mascotRestPose('agy', 3).frames[0]!.body;
+  const rgb = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)) as [number, number, number];
+  const distance = (a: string, b: string) => Math.hypot(...rgb(a).map((v, k) => v - rgb(b)[k]!) as [number, number, number]);
+  assert.ok(distance(mapped[left.i]!.fill, '#90e0ef') < 45, `left foot ${mapped[left.i]!.fill}`);
+  assert.ok(distance(mapped[right.i]!.fill, '#023e8a') < 60, `right foot ${mapped[right.i]!.fill}`);
+  assert.ok(distance(mapped[left.i]!.fill, '#90e0ef') < distance(mapped[left.i]!.fill, '#023e8a'));
+});
+
+test('one arch colour is one palette colour: each colour of the original arch becomes one colour of the palette, wherever it is, and the arch keeps its 25 colours or more apart', () => {
+  const base = everyFrame('agy', 1).flatMap(({ frames }) => fillsOf(frames, 'body'));
+  const lava = everyFrame('agy', 2).flatMap(({ frames }) => fillsOf(frames, 'body'));
+  const pairs = new Map<string, string>();
+  base.forEach((c, i) => {
+    if (!c.startsWith('#')) return;
+    assert.equal(pairs.get(c) ?? lava[i], lava[i], `${c} maps to two colours`);
+    pairs.set(c, lava[i]!);
+  });
+  assert.ok(pairs.size >= 25, `${pairs.size} colours`);
+});
+
+test("a palette leaves the bubbles and the particles as palette 1 has them, in every pose of both agents", () => {
+  for (const agent of agents)
+    for (const palette of [2, 9, 11, 17])
+      for (const s of MASCOT_STATES) {
+        const base = mascotPose(agent, s);
+        const pose = mascotPose(agent, s, palette);
+        assert.deepEqual(pose.bubble, base.bubble, `${agent} ${s} palette ${palette}`);
+        assert.deepEqual(pose.particles, base.particles, `${agent} ${s} palette ${palette}`);
+      }
+});
+
+test("in every palette, the eyes of every pose of both agents contrast with the body next to them: a WCAG ratio of at least 2.5", () => {
+  const luminance = (hex: string): number => {
+    const lin = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
+    return 0.2126 * lin[0]! + 0.7152 * lin[1]! + 0.0722 * lin[2]!;
+  };
+  const ratio = (a: string, b: string): number => {
+    const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+    return (hi! + 0.05) / (lo! + 0.05);
+  };
+  const FLOOR = 2.5;
+  // The anvil and the hammer have the same colours in every palette, and at the blow the hammer's head touches Clawd's right
+  // eye: the eyes are set against the mascot's own body, which is what a palette chooses.
+  const props = new Set(['#b5bfe2', '#737994', '#626880', '#c6d0f5', '#838ba7', '#c08552']);
+  let compared = 0;
+  for (let palette = 1; palette <= PALETTE_COUNT; palette++)
+    for (const agent of agents)
+      for (const { name, frames } of everyFrame(agent, palette))
+        frames.forEach((f, i) => {
+          const eyes = new Map<string, string>();
+          for (const r of f.eyes) for (const c of cellsOf([r])) eyes.set(c, r.fill);
+          const body = new Map<string, string>();
+          for (const r of f.body) for (const c of cellsOf([r])) body.set(c, r.fill);
+          for (const [cell, eye] of eyes) {
+            const [x, y] = cell.split(',').map(Number) as [number, number];
+            for (const next of [`${x - 1},${y}`, `${x + 1},${y}`, `${x},${y - 1}`, `${x},${y + 1}`]) {
+              const around = body.get(next);
+              if (!around || !around.startsWith('#') || props.has(around) || eyes.has(next)) continue;
+              compared++;
+              const r = ratio(eye, around);
+              assert.ok(r >= FLOOR, `palette ${palette} «${MASCOT_PALETTES[palette - 1]!.name}», ${name}, frame ${i}: eye ${eye} on ${around} is ${r.toFixed(2)}`);
+            }
+          }
+        });
+  assert.ok(compared > 1000, `${compared} pairs compared`);
 });

@@ -1,0 +1,101 @@
+# Tasks
+
+## 1. Create the branch
+<!-- ka-step: 1 -->
+
+- [x] 1.1 Create `feature/219-paletas-de-color-para-las-mascotas-por-espacio` from `origin/master` in its own worktree with `/ka:git-worktree create`, and verify `git branch --show-current` prints it
+
+## 2. Review the existing tests
+<!-- ka-step: 2 -->
+
+- [x] 2.1 Read the tests of every module the change touches (`server/src/mascots.test.ts`, `server/src/settings.test.ts`, `server/src/status.test.ts`, `stream-deck-plugin/src/keys.test.ts`, `stream-deck-plugin/src/svg.test.ts`; the web layer has no unit tests), confirm they describe the intended behaviour, and write one line per module here: «tests up to date» or «tests updated/added in this change»
+  - `server/src/mascots.test.ts`: tests up to date; the palette cases are added in group 3 (new `server/src/mascot-palettes.test.ts` too).
+  - `server/src/settings.test.ts`: tests up to date; the `mascotPalettes` cases are added in group 4.
+  - `server/src/status.test.ts`: tests updated in this change (group 4): the pane `deepEqual` gains `palette`, and the palette cases are added.
+  - `stream-deck-plugin/src/keys.test.ts`: tests updated in this change (group 6): the `mascot` `deepEqual` of «the key follows only the busy panes its filter keeps» gains `palette`, and the palette cases are added.
+  - `stream-deck-plugin/src/svg.test.ts`: tests up to date; the palette cases are added in group 6.
+
+## 3. The palettes and the recoloured poses
+
+- [x] 3.1 Delegate this group to `ka-developer`: layer server (`shared/mascot-palettes.ts`, `shared/mascots.ts`, `server/src/mascots.test.ts` and a new `server/src/mascot-palettes.test.ts`), tasks 3.2 to 3.3, `design.md` (D1, D2) and the spec delta of `agent-mascots` (requirement «The mascots come in 20 numbered palettes»)
+- [x] 3.2 Write failing tests: `MASCOT_PALETTES` holds 20 entries with the names and colours of D1's table, palette 1 the identity; `isPalette` accepts 1..20 integers only; `spacePalette` gives the stored number and 1 for a missing machine or space; `gradientAt` gives the first stop at 0, the last at 1 and the middle stop at 0.5; `mascotPose(agent, state)` and `mascotPose(agent, state, 1)` return the same object as today for both agents and every state, and `mascotRestPose` likewise; with palette 2, Clawd's busy frames carry `#e8452c` where they carried `#d97757`, its eyes keep `#232634`, and the hammer and anvil colours stay; with palette 9, Clawd's and Antigravity's eyes are `#e6e9ff`; with palette 3, Antigravity's idle frames carry no colour of today's arch, and the arch colour nearest the left foot maps near `#90e0ef` and the one nearest the right foot near `#023e8a`; bubbles and particles are equal to palette 1's; a second call with the same arguments returns the same object (memoised); for every palette, agent and pose, the eye colour has a WCAG contrast ratio of at least 2.5 against the colour of each body cell next to an eye cell (today's Antigravity is at 2.94; the lowest approved palette, 14 «Cobre» on Antigravity, at 2.62)
+- [x] 3.3 Implement `shared/mascot-palettes.ts` and the `palette` parameter of `mascotPose` and `mascotRestPose` with the arch positions computed at load, as D1 and D2 say; verify 3.2 passes
+- [ ] 3.4 Commit the group with `/ka:commit` once `pnpm --filter server test`, `pnpm --filter server typecheck`, `pnpm --filter web typecheck` and `pnpm --filter stream-deck-plugin typecheck` pass; the commit carries the change's OpenSpec artifacts
+
+## 4. The space's palette in the hub
+
+- [ ] 4.1 Delegate this group to `ka-developer`: layer server (`shared/types.ts`, `server/src/settings.ts`, a new `server/src/mascot-palette-renames.ts`, `server/src/index.ts`, `server/src/status.ts` and their tests), tasks 4.2 to 4.5, `design.md` (D3, D4, D5) and the spec deltas of `agent-mascots` (requirement «The hub keeps each space's palette by machine and name») and `status-api`
+- [ ] 4.2 Write failing tests: `SettingsStore.setSpacePalette` stores 2..20 under machine and name, removes the entry (and an emptied machine) for 1, saves and emits `change`; `update({ mascotPalettes })` changes nothing; loading a `settings.json` without the field gives `{}`, and one with a palette 0, 21, a string or an empty name keeps only the valid entries; `renameSpacePalette` moves an entry, overwrites the new name's, and does nothing when the old name has none; `forgetHost` drops the machine's palettes; `renamedSpaces` pairs sessions by `id` and `created`, lists a changed name, and ignores a session whose `created` differs (a new tmux server), a new session and a removed one; `hubStatus` gives each pane its space's palette and 1 for a space without one (the `status-api` scenarios)
+- [ ] 4.3 Add `mascotPalettes` to `HubSettings`, the `spacePalette` variant to `ClientMessage` and `palette` to `StatusPane` in `shared/types.ts`; implement the store methods, `renamedSpaces`, the `spacePalette` case in the websocket handler of `index.ts` with D3's validation, the rename detection in the host `change` listener (D4), and the palettes argument of `hubStatus` passed by `index.ts`; verify 4.2 passes
+- [ ] 4.4 Boot smoke test: start the hub on a temporary data folder and a free port with an isolated `TMUX_TMPDIR` and no machine, wait for its ready log line, send a `spacePalette` message over `/ws` for an unknown machine and check `settings.json` is unchanged, request `GET /api/status` and stop it, killing its process group; record the log line here
+- [ ] 4.5 Commit the group with `/ka:commit` once `pnpm --filter server test`, `pnpm --filter server typecheck`, `pnpm --filter web typecheck` and `pnpm --filter stream-deck-plugin typecheck` pass
+
+## 5. The palette in the panel
+
+- [ ] 5.1 Delegate this group to `ka-developer`: layer web (`web/src/**`), tasks 5.2 to 5.4, `design.md` (D6, D7) and the spec delta of `agent-mascots` (requirements «A space's mascots use its palette» and «The space menu chooses its mascots' palette»)
+- [ ] 5.2 Add the `palette` prop to `Mascot` and `StateIcon`, the `spacePaletteOf(hostId, sessionName)` helper in `state.ts`, and pass the space's palette from every caller of `StateIcon` (`Rail.tsx`, `Tree.tsx`, `WindowView.tsx`, `HoverTip.tsx`, `Tasks.tsx`, `Palette.tsx`, `Grid.tsx`, `Assist.tsx`); `AgentPicker.tsx` stays on palette 1
+- [ ] 5.3 Add «Colores de las mascotas» to `sessionMenu` and to the one-window branch of `windowMenu` in `menus.ts`, the `mascotPalette` dialog variant in `state.ts`, and its dialog in `Dialogs.tsx` with its styles in `styles.css` (a grid of 20 buttons with number, name and both mascots standing in that palette, `aria-label` «Paleta <n>: <name>», `aria-pressed` on the current one, sending `spacePalette` and closing; a toast when the socket is closed)
+- [ ] 5.4 Check the panel in a browser against a local hub with an isolated tmux (every call with `-S <socket>` and `-f /dev/null`, never `install.sh`), at a phone width and a computer width, in the dark and light themes: choosing palette 7 for a space recolours its mascots in the tree, the tabs, «Pendientes», the grid and the ⌘K palette and not another space's; a second browser sees it without reloading; the agent selector of «Nuevo espacio» keeps palette 1; with «Mascotas de los agentes» off the emojis show; renaming the space from the panel and with tmux's `rename-session` keeps the palette; record the screenshots' paths here
+- [ ] 5.5 Commit the group with `/ka:commit` once `pnpm --filter web typecheck` and `pnpm --filter server test` pass
+
+## 6. The palette on the Stream Deck key
+
+- [ ] 6.1 Delegate this group to `ka-developer`: layer stream-deck-plugin (`stream-deck-plugin/src/keys.ts`, `svg.ts` and their tests), tasks 6.2 to 6.3, `design.md` (D8) and the spec delta of `stream-deck-plugin`
+- [ ] 6.2 Write failing tests: `agentView` gives the shown waiting pane's palette, the busy pane's, 1 for the default mascot asleep and 1 for a pane without `palette`; the key's SVG for a question pane with palette 12 carries Clawd's body colour of palette 12 and not `#d97757`, and the one for palette 1 is byte for byte today's
+- [ ] 6.3 Add `palette` to `KeyMascot`, set it in `agentView` and pass it to `mascotPose` in `svg.ts`; verify 6.2 passes
+- [ ] 6.4 Commit the group with `/ka:commit` once `pnpm --filter stream-deck-plugin test` and `pnpm --filter stream-deck-plugin typecheck` pass
+
+## 7. Payload audit
+
+- [ ] 7.1 List here every producer and consumer of `HubSettings.mascotPalettes`, the `spacePalette` client message and `StatusPane.palette` (the store, the websocket handler, the settings broadcast, the panel's `hubSettings` readers and senders, `hubStatus`, the README's «Ruta de estado», the plugin's `agentView`), and confirm each was updated
+- [ ] 7.2 Commit the group with `/ka:commit` if it changed any file
+
+## 8. Run tests, typecheck and lint
+<!-- ka-step: 4 -->
+
+- [ ] 8.1 Run `pnpm --filter server test` and `pnpm --filter server typecheck`, and verify both pass
+- [ ] 8.2 Run `pnpm --filter web typecheck`, and verify it passes
+- [ ] 8.3 Run `pnpm --filter stream-deck-plugin test` and `pnpm --filter stream-deck-plugin typecheck`, and verify both pass
+- [ ] 8.4 Run `ka pr-check --before-review`, and fix every failure it reports
+
+## 9. Update the documentation and the changelog
+<!-- ka-step: 5 -->
+
+- [ ] 9.1 Run `/ka:update-docs`: the web standards say a mascot drawn for a pane, window or space passes its space's palette (`spacePaletteOf`) and one drawn for no space uses palette 1; the server standards name `shared/mascot-palettes.ts` as the palettes' home and `setSpacePalette` as a setting outside `update()`; the stream-deck-plugin standards say the key draws the pane's palette; the README's «Ruta de estado» documents `palette`; verify `ka docs-check` passes
+- [ ] 9.2 Add a changelog entry with `/ka:changelog` (es-ES): each space can choose one of 20 colour palettes for its mascots from its menu, kept by the hub across restarts and renames, also on the Stream Deck key
+- [ ] 9.3 Commit the group with `/ka:commit`
+
+## 10. Review loop
+<!-- ka-step: 6 -->
+
+- [ ] 10.1 Run `/opsx:verify` and fix what it reports through the artifacts
+- [ ] 10.2 Run `/ka:adversarial-review mascot-palettes`: it applies because the change has a spec delta. Record its round with `ka review-rounds record <file> --source pre-pr`, triage its suggestions, ask its questions, and fix its blockers through the artifacts
+- [ ] 10.3 Open the pull request with `/ka:commit --pr`
+- [ ] 10.4 Run `/ka:review-pr` in rounds as the bounded review loop says; tick this task only once `ka review-rounds gate` passes and the suggestions routed to `follow-up` have been offered
+
+## 11. Update the feature catalogue
+<!-- ka-step: 7 -->
+
+- [ ] 11.1 Run `/ka:update-features mascot-palettes` for the capabilities it modifies
+- [ ] 11.2 Run `ka features-check --strict`, and verify it exits 0
+- [ ] 11.3 Run the test command of each layer the change touches, and commit with `/ka:commit` once they pass
+
+## 12. Green E2E pipeline run
+<!-- ka-step: 8 -->
+
+- [ ] 12.1 The project has no E2E suite; this step does not apply
+
+## 13. Human review
+<!-- ka-step: 9 -->
+
+- [ ] 13.1 Run the before-human-review action `Deploy the branch on the hub` (`ka scope` says whether it applies)
+- [ ] 13.2 Ask the owner with `AskUserQuestion` who reviews the pull request, naming any before-human-review action that failed, and record the answer here
+
+## 14. features-check before the archive
+<!-- ka-step: 10 -->
+
+- [ ] 14.1 Run `ka features-check --strict` as the last task before `/opsx:archive`, and verify it exits 0
+
+## Workflow follow-up
+
+- Archive with `openspec archive mascot-palettes -y`, run `ka pr-check --archived`, commit the archive moves, merge with `--squash`, run `/ka:harness-feedback` and the post-merge actions.
