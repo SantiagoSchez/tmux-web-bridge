@@ -60,7 +60,7 @@
 - [x] 6.3 «Ajustes › Tokens de acceso»: the explanation of both permissions, the form (name, permission with «Solo lectura» by default, «Crear token»), the token shown once with the panel address, the status address and the `curl` example, one row per token with its permission, creation day, last use or «Sin usar», and «Revocar» confirmed through the `dialog` signal; «Ajustes › Extensión» keeps only the machines; verified with `pnpm --filter web typecheck` and by looking at the section in a browser against a local hub
 - [x] 6.4 The board and the form show an email task: its subject without a number, «Correo · <cuenta>», the «Correo» button on the board and «Abrir el correo» in the form, the prompt kept, the worktree `feature/<slug>`; verified with `pnpm --filter web typecheck` and in a browser against a local hub with an email task added through `curl`
   - `server/src/settings-sections.test.ts` (the block ends with `extension` and `tokens`, no `status` nor «Ruta de estado») seen failing first; `IconKey` replaces `IconSignal`. `AccessTokens.tsx` replaces `StatusToken.tsx` and `TokenSettings.tsx` (deleted, with `TokenInfo`); the extension's card moved into `ExtensionMachines` and names «Ajustes › Tokens de acceso». `originKey`, `originPlace`, `originNumber`, `defaultPrompt` and a new `originLink` switch on the kind; `ExplorerItem.origin` excludes `mail` and `githubOrigin` returns the GitHub origin only. The web has no test runner, so 6.3 and 6.4 were checked in a browser against a local hub (desktop and 390 px): both tokens made, a duplicate refused, the four copy buttons, revoke with confirmation, «Último uso» after a `curl`, «Extensión» with only the machines, the email task on the board («Factura de diciembre», «Correo · yo@example.com», «Correo») and in the form («Abrir el correo», the client's prompt, `feature/factura-de-diciembre`). Server 1611 pass; server and web typechecks clean.
-- [ ] 6.5 Commit the group with `/ka:commit` once `pnpm --filter web typecheck`, `pnpm --filter server test` and `pnpm --filter server typecheck` pass
+- [x] 6.5 Commit the group with `/ka:commit` once `pnpm --filter web typecheck`, `pnpm --filter server test` and `pnpm --filter server typecheck` pass
 
 ## 7. The browser extension and the Stream Deck plugin
 
@@ -73,23 +73,35 @@
 
 ## 8. Payload audit
 
-- [ ] 8.1 List here every producer and consumer of `TaskOrigin` and `WorkItemKind` (the hub's `parseOrigin`, `admit`, `add`, `launch`, `done`, `taskKey`, `openTaskOf`, `duplicateError`, `ITEM_WORDS`, `renameInstruction`, `tasks.json`, the `tasks` WebSocket message, `status.ts`, the panel's `TaskForm.tsx`, `Tasks.tsx`, `TaskExplorer.tsx`, the extension's `types.ts`) and of the token routes and `GET /api/ext/ping` (panel, extension, Stream Deck plugin, README), and confirm each was updated or needs nothing
-- [ ] 8.2 Commit the group with `/ka:commit` if it changed any file
+- [x] 8.1 List here every producer and consumer of `TaskOrigin` and `WorkItemKind` (the hub's `parseOrigin`, `admit`, `add`, `launch`, `done`, `taskKey`, `openTaskOf`, `duplicateError`, `ITEM_WORDS`, `renameInstruction`, `tasks.json`, the `tasks` WebSocket message, `status.ts`, the panel's `TaskForm.tsx`, `Tasks.tsx`, `TaskExplorer.tsx`, the extension's `types.ts`) and of the token routes and `GET /api/ext/ping` (panel, extension, Stream Deck plugin, README), and confirm each was updated or needs nothing
+  - `TaskOrigin` and `WorkItemKind`: produced by the mail client and the extension through `POST /api/ext/tasks` and by the panel through `POST /api/tasks`, parsed by `parseOrigin` of `server/src/board.ts`; `admit`, `add` (`readOrigin`), `launch`, `done`, `taskKey`, `openTaskOf`, `duplicateError` (`shared/board.ts`), `ITEM_WORDS` and `renameInstruction` (`server/src/tasks.ts`) and `deps.ready` (`index.ts`) switch on the kind; updated (group 5).
+  - `tasks.json` and the `tasks` WebSocket message carry `BoardTask.origin` unchanged in shape; the panel reads it in `TaskForm.tsx` and `Tasks.tsx` (updated, group 6); `TaskExplorer.tsx` holds only Trello and GitHub items, its `ExplorerItem.origin` excludes `mail` (`web/src/state.ts`); `server/src/status.ts` only counts tasks per column: needs nothing.
+  - `browser-extension/src/types.ts` re-exports `TaskOrigin`; the extension only sends cards and issues: needs nothing.
+  - The token routes: `/api/tokens` is called only by `web/src/components/AccessTokens.tsx`; `GET /api/ext/ping` by `browser-extension/src/options.ts` (reads `access`, group 7); `GET /api/status` by the Stream Deck plugin, whose token now comes from the list (hints updated, group 7). The README (l.311, l.321) and `docs/dev-standards/server-standards.md` (l.20) still describe the old tokens: group 10 updates them.
+  - The audit changed no file but this one, which goes with the next commit.
+- [x] 8.2 Commit the group with `/ka:commit` if it changed any file
 
 ## 9. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
 
-- [ ] 9.1 Run `pnpm --filter server test` and `pnpm --filter server typecheck`, and verify both pass
-- [ ] 9.2 Run `pnpm --filter web typecheck`, and verify it passes
-- [ ] 9.3 Run `pnpm --filter browser-extension test` and `pnpm --filter browser-extension typecheck`, and verify both pass
-- [ ] 9.4 Run `pnpm --filter stream-deck-plugin test` and `pnpm --filter stream-deck-plugin typecheck`, and verify both pass
-- [ ] 9.5 Run `ka pr-check --before-review`, and fix every failure it reports
+- [x] 9.1 Run `pnpm --filter server test` and `pnpm --filter server typecheck`, and verify both pass
+  - server: 1611 tests pass; typecheck clean
+- [x] 9.2 Run `pnpm --filter web typecheck`, and verify it passes
+  - web typecheck clean
+- [x] 9.3 Run `pnpm --filter browser-extension test` and `pnpm --filter browser-extension typecheck`, and verify both pass
+  - browser-extension: 36 tests pass; typecheck clean
+- [x] 9.4 Run `pnpm --filter stream-deck-plugin test` and `pnpm --filter stream-deck-plugin typecheck`, and verify both pass
+  - stream-deck-plugin: 125 tests pass; typecheck clean
+- [x] 9.5 Run `ka pr-check --before-review`, and fix every failure it reports
+  - First run: docs-check failed on dead references to `bearer-token.ts` and `TokenSettings.tsx` in three standards; fixed by the docs update of 10.1. Second run: `pr-check: passed, 1 warning` (the catalogue sections step 7 writes)
 
 ## 10. Update the documentation and the changelog
 <!-- ka-step: 5 -->
 
-- [ ] 10.1 Run `/ka:update-docs`: the server standards' list of `dataDir` files (`access-tokens.json` instead of `ext-token.json` and `status-token.json`), the authentication rule (one access token scope, permission by method, 403 `read-only`) and the workflow «A new bearer token for a client outside the panel»; the README sections on the status route and the extension, plus a section for API clients that add tasks from an email (`/api/ext/targets`, `/api/ext/tasks` with the `mail` origin, the risk of an agent reading an email); verify `ka docs-check` passes
-- [ ] 10.2 Add changelog entries with `/ka:changelog` (es-ES, Issue #222): server `changed` (access tokens replace the extension's and the status route's tokens, migrated on the first start; a downgrade leaves no token and cannot read email tasks), server `added` (tasks from an email), web `changed` («Ajustes › Tokens de acceso»), browser-extension and stream-deck-plugin `changed` (where the token is made, the read-only warning)
+- [x] 10.1 Run `/ka:update-docs`: the server standards' list of `dataDir` files (`access-tokens.json` instead of `ext-token.json` and `status-token.json`), the authentication rule (one access token scope, permission by method, 403 `read-only`) and the workflow «A new bearer token for a client outside the panel»; the README sections on the status route and the extension, plus a section for API clients that add tasks from an email (`/api/ext/targets`, `/api/ext/tasks` with the `mail` origin, the risk of an agent reading an email); verify `ka docs-check` passes
+  - Updated server-standards (dataDir list, authentication rule, «A new client outside the panel»), browser-extension and stream-deck-plugin standards (hub side), README (task board, extension, status route, access tokens, security, extension API, new «Tareas desde un correo»); `ka docs-check`: no dead reference
+- [x] 10.2 Add changelog entries with `/ka:changelog` (es-ES, Issue #222): server `changed` (access tokens replace the extension's and the status route's tokens, migrated on the first start; a downgrade leaves no token and cannot read email tasks), server `added` (tasks from an email), web `changed` («Ajustes › Tokens de acceso»), browser-extension and stream-deck-plugin `changed` (where the token is made, the read-only warning)
+  - Five entries under `changelogs/unreleased/` (server changed and added, web, browser-extension and stream-deck-plugin changed)
 - [ ] 10.3 Commit the group with `/ka:commit`
 
 ## 11. Review loop
