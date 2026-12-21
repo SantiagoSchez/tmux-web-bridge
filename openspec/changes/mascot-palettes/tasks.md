@@ -61,7 +61,7 @@
 - [x] 8.1 Delegate this group to `ka-developer`: layer server (`server/src/settings.ts`, `server/src/index.ts` and their tests), findings R1-01, tasks 8.2 to 8.3, `design.md` (D4) and the spec delta of `agent-mascots` (scenario «Two renames seen at once»)
 - [x] 8.2 Write failing tests: `SettingsStore.renameSpacePalettes(host, pairs)` applies a chain (`blog→notas`, `web→blog` with `{web: 7, blog: 3}` gives `{blog: 7, notas: 3}`) and a swap (`{web: 7, blog: 3}` gives `{web: 3, blog: 7}`) in either order of the pairs, keeps a name no renamed space left, drops a renamed space's entry when its old name had none, saves once and emits `change` once, and does nothing (no save, no event) when no pair carries a palette
 - [x] 8.3 Replace `renameSpacePalette` with `renameSpacePalettes`, building the machine's map from its entries before the snapshot, and call it once per snapshot from the host `change` listener of `index.ts`; verify 8.2 passes
-- [ ] 8.4 Commit the group with `/ka:commit` once `pnpm --filter server test` and `pnpm --filter server typecheck` pass
+- [x] 8.4 Commit the group with `/ka:commit` once `pnpm --filter server test` and `pnpm --filter server typecheck` pass
 
 ## 9. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
@@ -83,7 +83,8 @@
 
 - [x] 11.1 Run `/opsx:verify` and fix what it reports through the artifacts
   - 29/40 tasks done (the 11 open ones are steps 6 to 10, after this one); the 6 requirements are implemented and their 25 scenarios covered: the server and plugin ones by tests (`mascots.test.ts`, `mascot-palettes.test.ts`, `mascot-palette-renames.test.ts`, `settings.test.ts`, `status.test.ts`, `keys.test.ts`, `svg.test.ts`), the panel ones by the browser check of 5.4 (`web` has no runner); D1 to D8 followed, D4 and D7 updated to what was built. Nothing to fix.
-- [ ] 11.2 Run `/ka:adversarial-review mascot-palettes`: it applies because the change has a spec delta. Record its round with `ka review-rounds record <file> --source pre-pr`, triage its suggestions, ask its questions, and fix its blockers through the artifacts
+- [x] 11.2 Run `/ka:adversarial-review mascot-palettes`: it applies because the change has a spec delta. Record its round with `ka review-rounds record <file> --source pre-pr`, triage its suggestions, ask its questions, and fix its blockers through the artifacts
+  - Round recorded as pre-pr (1 REQUIRED, 1 SUGGESTION). R1-01 (chained or swapped renames in one snapshot lose a palette) fixed in group 8 with the scenario «Two renames seen at once», re-verified with `/opsx:verify` (the scenario is covered by `settings.test.ts`, the listener calls `renameSpacePalettes` once per snapshot) and committed in b6ba495. R1-02 (tests for the logic in `index.ts`) routed to follow-up by the triage. No QUESTION.
 - [ ] 11.3 Open the pull request with `/ka:commit --pr`
 - [ ] 11.4 Run `/ka:review-pr` in rounds as the bounded review loop says; tick this task only once `ka review-rounds gate` passes and the suggestions routed to `follow-up` have been offered
 
