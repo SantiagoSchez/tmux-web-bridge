@@ -93,19 +93,21 @@
 - [x] 12.2 Run `/ka:adversarial-review mascot-palettes`: it applies because the change has a spec delta. Record its round with `ka review-rounds record <file> --source pre-pr`, triage its suggestions, ask its questions, and fix its blockers through the artifacts
   - Round recorded as pre-pr (1 REQUIRED, 1 SUGGESTION). R1-01 (chained or swapped renames in one snapshot lose a palette) fixed in group 8 with the scenario «Two renames seen at once», re-verified with `/opsx:verify` (the scenario is covered by `settings.test.ts`, the listener calls `renameSpacePalettes` once per snapshot) and committed in b6ba495. R1-02 (tests for the logic in `index.ts`) routed to follow-up by the triage. No QUESTION.
 - [x] 12.3 Open the pull request with `/ka:commit --pr`
-- [ ] 12.4 Run `/ka:review-pr` in rounds as the bounded review loop says; tick this task only once `ka review-rounds gate` passes and the suggestions routed to `follow-up` have been offered
+- [x] 12.4 Run `/ka:review-pr` in rounds as the bounded review loop says; tick this task only once `ka review-rounds gate` passes and the suggestions routed to `follow-up` have been offered
+  - Round 1 (full, e564add): approved; R1-01 resolved, R1-02 offered and escalated by the owner, fixed in group 9 with the round's `__proto__` NITPICK. Round 2 (incremental, 93aa575): approved, R1-02 and R2-01 resolved. `ka review-rounds gate` passed on 93aa575; no follow-up left to offer.
 
 ## 13. Update the feature catalogue
 <!-- ka-step: 7 -->
 
-- [ ] 13.1 Run `/ka:update-features mascot-palettes` for the capabilities it modifies
-- [ ] 13.2 Run `ka features-check --strict`, and verify it exits 0
+- [x] 13.1 Run `/ka:update-features mascot-palettes` for the capabilities it modifies
+- [x] 13.2 Run `ka features-check --strict`, and verify it exits 0
 - [ ] 13.3 Run the test command of each layer the change touches, and commit with `/ka:commit` once they pass
 
 ## 14. Green E2E pipeline run
 <!-- ka-step: 8 -->
 
-- [ ] 14.1 The project has no E2E suite; this step does not apply
+- [x] 14.1 The project has no E2E suite; this step does not apply
+  - Not applicable: the project has no E2E suite.
 
 ## 15. Human review
 <!-- ka-step: 9 -->

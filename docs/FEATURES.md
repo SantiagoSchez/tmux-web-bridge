@@ -61,7 +61,7 @@ Las funcionalidades del producto tal y como las ven sus usuarios y el equipo de 
 - [Abrir la app desde fuera](#abrir-la-app-desde-fuera): cómo un enlace de fuera llega a la ventana abierta de la app instalada, y qué hace su icono.
 - [Mensajes entre agentes](#mensajes-entre-agentes): cómo un agente (Claude Code o Antigravity) escribe a otro de la misma máquina o de otra, quién lo manda, cómo decides tú cada entrega o permites siempre a dos espacios, cuándo se entrega y qué pasa si no.
 - [Agentes de los paneles](#agentes-de-los-paneles): qué agente corre en cada panel (Claude Code o Antigravity) y qué cambia según cuál sea, el estado de un agente en espera, sus órdenes y sus cuentas, cómo se reanuda cada uno, y cómo pasan sus datos al actualizar el kit de una máquina o volver al anterior.
-- [Mascotas de los agentes](#mascotas-de-los-agentes): cómo dibuja el panel el estado de cada panel, ventana y espacio con la mascota de su agente, sus posturas y su animación, el número de la ventana en una esquina de la lista lateral, dónde siguen los emojis y cómo apagarlas en un dispositivo.
+- [Mascotas de los agentes](#mascotas-de-los-agentes): cómo dibuja el panel el estado de cada panel, ventana y espacio con la mascota de su agente, sus posturas y su animación, el número de la ventana en una esquina de la lista lateral, dónde siguen los emojis, cómo apagarlas en un dispositivo y la paleta de colores de las mascotas de cada espacio.
 - [Agente de cada lanzamiento](#agente-de-cada-lanzamiento): dónde se elige si un lanzamiento arranca Claude Code o Antigravity, qué agente propone el panel según la carpeta y la máquina, y qué agente conservan las tareas, las automatizaciones y los mensajes programados.
 
 ## Terminal
@@ -1338,6 +1338,11 @@ Un valor que el panel oculta (en ⚙️ Ajustes › Máquinas) o que la máquina
 
 La respuesta lista las cuentas de Claude del servidor central, en el orden de la franja de límites del panel, cada una con su alias y su plan y, si se saben, el uso de 5 h y el semanal en porcentajes enteros con la hora a la que se reinicia cada uno. El uso es el mismo que enseña la franja: la lectura más reciente entre la del servidor central y las de las barras de estado de las máquinas, sin las que se publicaron con la cuenta equivocada, y a 0 % si su ventana ya se ha reiniciado. El email de las cuentas no sale.
 
+### La paleta de cada panel
+<!-- capability: status-api; requirement: the-status-route-gives-each-pane-s-palette -->
+
+Cada panel de la ruta de estado trae el número de la paleta de colores de las mascotas de su espacio, del 1 al 20, o la 1 si el espacio nunca ha elegido una, para que un programa de fuera dibuje su mascota igual que el panel. Así, un panel que pregunta en el espacio «shop», con la paleta 7, sale con la paleta 7, y uno que trabaja en «blog», que nunca ha elegido paleta, con la 1.
+
 ## Mensajes programados
 
 ### El botón del reloj de cada máquina
@@ -2433,6 +2438,11 @@ La mascota de la tecla «Agente esperando» se mueve con la misma soltura que en
 
 Los ajustes de una tecla «Agente esperando» ofrecen «Mascota por defecto»: Clawd, la de Claude Code, que es la que viene, o la de Antigravity. Es la que duerme en la tecla, con su «z» y sin número, mientras ninguno de los paneles que sigue espera ni trabaja; cuando hay paneles, la tecla enseña la mascota de su agente. Una tecla guardada antes de que existiera este ajuste duerme con Clawd.
 
+### La mascota de la tecla, con la paleta de su espacio
+<!-- capability: stream-deck-plugin; requirement: the-agent-key-draws-a-pane-s-mascot-in-its-space-s-palette -->
+
+La tecla «Agente esperando» dibuja la mascota del panel que enseña, tanto si espera como si trabaja, con la paleta de colores que el servidor central da para ese panel, la de su espacio, igual que en el panel. Así, un Claude Code que pregunta en un espacio con la paleta 12 sale como Clawd preguntando en «Atardecer», sobre el color de la pregunta, y un `agy` que trabaja en uno con la 3, como la mascota de Antigravity trabajando en «Océano». La mascota por defecto dormida va siempre con la paleta 1, y con un servidor central anterior, cuyos paneles no traen paleta, cada mascota sale también con la 1.
+
 ### Una tecla de agentes por máquina o por espacio
 <!-- capability: stream-deck-plugin; requirement: the-agent-key-may-follow-one-machine-or-one-space -->
 
@@ -2845,6 +2855,45 @@ En ⚙️ Ajustes › Apariencia, entre los ajustes de «En este dispositivo», 
 | En espera | 🤖 |
 
 Así, con el interruptor apagado, la ventana 2 con `agy` terminado enseña ✅, que un lector de pantalla lee «Antigravity: terminado», con «2» encima. El ajuste solo vale para ese dispositivo: apagado en el móvil, el ordenador sigue con las mascotas, y las teclas del Stream Deck también.
+
+### Veinte paletas de colores
+<!-- capability: agent-mascots; requirement: the-mascots-come-in-20-numbered-palettes -->
+
+Las mascotas se pueden dibujar en 20 paletas fijas, numeradas del 1 al 20 y cada una con su nombre. La 1, «Original», son los colores de siempre. Cada paleta cambia el cuerpo y los ojos de Clawd, y el degradado del arco de Antigravity, que va del pie izquierdo al derecho pasando por arriba, junto con sus ojos. Las herramientas, los bocadillos, las sombras, las chispas y las «z», y los colores de los estados, son los mismos en todas.
+
+| N.º | Paleta | N.º | Paleta |
+|---|---|---|---|
+| 1 | Original | 11 | Nieve |
+| 2 | Fuego | 12 | Atardecer |
+| 3 | Océano | 13 | Aurora |
+| 4 | Bosque | 14 | Cobre |
+| 5 | Lavanda | 15 | Oro |
+| 6 | Chicle | 16 | Cereza |
+| 7 | Limón | 17 | Neón |
+| 8 | Menta | 18 | Pastel |
+| 9 | Medianoche | 19 | Desierto |
+| 10 | Carbón | 20 | Hielo |
+
+Así, con «Fuego», un Clawd trabajando tiene el cuerpo rojo y su martillo y su yunque siguen igual; con «Océano», el arco de Antigravity va del cian claro en el pie izquierdo al azul profundo en el derecho. Los ojos se distinguen del cuerpo en todas las paletas y en todas las posturas: en las de cuerpo oscuro, como «Medianoche», «Carbón» y «Cereza», los ojos son claros.
+
+### Cada espacio con su paleta
+<!-- capability: agent-mascots; requirement: a-space-s-mascots-use-its-palette -->
+
+Todas las mascotas que el panel dibuja para un panel, una ventana o un espacio usan la paleta del espacio al que pertenecen, en todos los sitios: la lista lateral, las pestañas, la vista de la ventana, «Pendientes», la cuadrícula, la paleta de ⌘K, el tablero de tareas y los detalles al pasar el ratón. Un espacio que nunca ha elegido paleta usa la 1, y el selector de agente de «Nuevo espacio», que no pertenece a ningún espacio, también, aunque se abra desde un espacio con otra paleta.
+
+Así, si el espacio «web» tiene la paleta 7 y el espacio «blog» nunca ha elegido una, las mascotas de «web» salen en «Limón» en todas partes y las de «blog», con los colores originales. Al cambiar la paleta de un espacio cambian a la vez sus mascotas de Clawd y de Antigravity. Con el interruptor «Mascotas de los agentes» apagado, el dispositivo sigue enseñando los emojis de estado, como si no hubiera paletas.
+
+### Elegir la paleta de un espacio
+<!-- capability: agent-mascots; requirement: the-space-menu-chooses-its-mascots-palette -->
+
+El menú de un espacio, y el de la ventana de un espacio de una sola ventana, junto a «Renombrar espacio», ofrecen «Colores de las mascotas». Abre un diálogo con las 20 paletas, cada una con su número, su nombre y las dos mascotas dibujadas en ella, con la actual marcada. Al elegir una, el diálogo se cierra y las mascotas del espacio cambian de color, y cualquier otro dispositivo que lo esté enseñando lo ve al momento, sin recargar. Un lector de pantalla lee cada opción como «Paleta 7: Limón» y dice cuál es la elegida.
+
+### La paleta sigue al espacio
+<!-- capability: agent-mascots; requirement: the-hub-keeps-each-space-s-palette-by-machine-and-name -->
+
+El servidor central guarda la paleta de cada espacio en sus ajustes, por máquina y nombre del espacio, de modo que un espacio que vuelve con el mismo nombre después de reiniciar la máquina recupera su paleta. Un espacio que se renombra mientras el servidor central está en marcha, desde el panel o con la tecla de tmux, se lleva su paleta, también si la máquina estaba desconectada en ese momento y el servidor central ve el nombre nuevo al reconectar.
+
+Aunque el servidor central vea varios cambios de nombre a la vez, cada espacio conserva la suya: si «blog» pasa a llamarse «notas» y «web» pasa a «blog», o si «web» y «blog» se intercambian el nombre, cada paleta sigue con su espacio, sea cual sea el orden en que tmux los liste. Volver a la paleta 1 devuelve los colores originales y borra lo guardado para ese espacio. Una petición con una paleta fuera del 1 al 20, una máquina que el servidor central no conoce o un espacio sin nombre no cambia nada.
 
 ## Agente de cada lanzamiento
 

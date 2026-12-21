@@ -38,6 +38,22 @@
         "question": 0,
         "nitpick": 1
       }
+    },
+    {
+      "n": 3,
+      "budgetRound": 2,
+      "mode": "incremental",
+      "sha": "93aa5755bea2b1a3c25e44ff281227c86be54091",
+      "counted": true,
+      "source": "review-pr",
+      "at": "2026-12-21T12:38:12.643Z",
+      "counts": {
+        "critical": 0,
+        "required": 0,
+        "suggestion": 0,
+        "question": 0,
+        "nitpick": 0
+      }
     }
   ],
   "findings": [
@@ -80,8 +96,8 @@
       "origin": "introduced",
       "round": 1,
       "sha": "a7214955186c2ef27f6e55ff1e6aab99a63377dd",
-      "state": "open",
-      "fixedIn": null,
+      "state": "fixed",
+      "fixedIn": 3,
       "reopened": 0,
       "reason": "El dueño pide arreglarlo en esta PR: sacar el seguimiento de renombrados y la validación de spacePalette de index.ts a un módulo con tests",
       "route": "fix",
@@ -100,8 +116,8 @@
       "origin": "introduced",
       "round": 2,
       "sha": "e564add4aa5b82d8728010756be19be93ced725d",
-      "state": "open",
-      "fixedIn": null,
+      "state": "fixed",
+      "fixedIn": 3,
       "reopened": 0,
       "reason": null,
       "route": null,
