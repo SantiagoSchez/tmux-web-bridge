@@ -198,7 +198,8 @@
 ## 22. Review loop
 <!-- ka-step: 6 -->
 
-- [ ] 22.1 Run `/opsx:verify` and fix what it reports through the artifacts
+- [x] 22.1 Run `/opsx:verify` and fix what it reports through the artifacts
+  - At 0694587, after the owner's trial fixes: no CRITICAL. The new and changed requirements (each strip account's mascot and the short bucket names, the shared settings cards and their labels, the Claude add button at the end of «Cuentas de Claude», a login marked only after three refusals) are in the code; the server ones have tests, the web ones were checked in a browser since `web` has no test runner. Six tasks left, all after this one.
   - No critical issue; 23 requirements implemented. Fixed through the artifacts in group 13: W1 (the plan never known), W2 and W3 (machines with no login or on a removed account shown nowhere: new requirement «The panel lists each machine's Gemini account»), W4 (the pending switch names the panes' windows: spec aligned), S1 (`geminiReadings` one-way merge), S2 (no read after a machine signs in again). Not taken: S3 (a revoked login is recognised by agy's English text; needs a really revoked token), S4 (the status route's Gemini id is an unsalted digest of the email; the status token is the owner's), S5 (a reading swinging around the threshold may warn twice in one window).
   - Re-verified after the fixes of the adversarial review and of round 2: the three requirements of group 14 have their code and a test per scenario in `server/src/gemini-accounts.test.ts`, the push only follows a wait (`gemini-watch.ts`), the panel's confirmation is in `web/src/geminiAccounts.tsx`; no critical issue or warning. The «Reiniciar agy» button and its confirmation were not seen in a browser (the owner's check in 25.2).
   - Re-verified after the fix of round 3: it changes only `README.md`, whose Gemini section matches the spec delta and the panel's strings; no critical issue or warning.
