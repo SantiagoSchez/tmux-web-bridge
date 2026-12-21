@@ -287,6 +287,7 @@
   - at f4ee2c7: the owner said yes; deploy run 50769001112 of the branch succeeded (the hub ran v1.50.0 before).
   - at 80012b1: the owner said yes again after the trial fixes; deploy run 50779904592 of the branch succeeded.
   - at bb1bae7: deployed on the owner's go-ahead after the second trial's fixes (run 50788163747, success).
+  - at 2684f2c: deployed on the owner's yes (run 50798026209, success), with the SSH reading fix and the Claude-like bucket labels.
 - [ ] 32.2 With the owner's one Gemini account, on the hub running the branch: add it from the panel on a Linux machine other than the hub's (R10-02: agy's login over SSH), see its four quotas, switch a machine to it with an agy working and see the switch pending with «Reiniciar agy», the «Actividad» entry and its push once the agy finishes, and «Reiniciar agy» resume the agy on its conversation, and record the result here
 - [ ] 32.3 On a real Mac with agy signed in, check the Keychain item agy uses (service, account, encoding) against `design.md` D5, read and switch that Mac's login from the hub, and record the result here; fix the machine script in this change if it differs
 - [ ] 32.4 Ask the owner with `AskUserQuestion` who reviews the pull request, naming any before-human-review action that failed, and record the answer here
