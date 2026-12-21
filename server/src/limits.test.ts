@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { GeminiQuotaReading } from '../../shared/gemini.js';
 import type { ClaudeAccount, GeminiAccount, GeminiBuckets, HostInfo, RateLimits, UsageSample } from '../../shared/types.js';
-import { accountLimits, currentGeminiAccount, geminiBucketRunsOutAt, geminiMeters, geminiReadings, limitLevel, runsOutAt, shownUse } from '../../shared/limits.js';
+import { GEMINI_METER_NAMES, accountLimits, currentGeminiAccount, geminiBucketRunsOutAt, geminiMeters, geminiReadings, limitLevel, runsOutAt, shownUse } from '../../shared/limits.js';
 
 const NOW = 1_700_000_000; // epoch seconds
 const LATER = NOW + 3600;
@@ -170,18 +170,21 @@ test('an account the hub never read has no buckets and a read time of 0', () => 
 
 // ---------------------------------------------------------------- a Gemini row's meters
 
-test("a Gemini row has four meters in the strip's order, each with its names, its use and its reset", () => {
-  const meters = geminiMeters(buckets(91, 40, 0, 0), NOW);
+test("a Gemini row has four meters in the strip's order, each with its own bucket's use, level and reset", () => {
+  const meters = geminiMeters(
+    { g5: { used: 91, reset: LATER }, gw: { used: 40, reset: LATER + 1 }, t5: { used: 65, reset: LATER + 2 }, tw: { used: 5, reset: LATER + 3 } },
+    NOW,
+  );
   assert.deepEqual(
-    meters.map((m) => [m.key, m.label, m.short, m.name, m.use, m.level]),
+    meters.map((m) => [m.key, m.use, m.level, m.reset]),
     [
-      ['g5', '5h', '5h', 'Gemini 5h', 91, 'high'],
-      ['gw', '7d', '7d', 'Gemini 7d', 40, 'low'],
-      ['t5', 'Claude y GPT 5h', 'C 5h', 'Claude y GPT 5h', 0, 'low'],
-      ['tw', 'Claude y GPT 7d', 'C 7d', 'Claude y GPT 7d', 0, 'low'],
+      ['g5', 91, 'high', LATER],
+      ['gw', 40, 'low', LATER + 1],
+      ['t5', 65, 'mid', LATER + 2],
+      ['tw', 5, 'low', LATER + 3],
     ],
   );
-  assert.equal(meters[0].reset, LATER);
+  meters.forEach((m, i) => assert.deepEqual({ key: m.key, label: m.label, short: m.short, name: m.name }, GEMINI_METER_NAMES[i]));
 });
 
 test('a Gemini bucket with no reading has no use, and one whose reset passed reads 0', () => {
