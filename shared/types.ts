@@ -3,6 +3,7 @@
 
 import type { AgentId } from './agents.js';
 import type { DictationButton } from './dictation.js';
+import type { GeminiQuotaReading } from './gemini.js';
 import type { KeybarButton } from './keybar.js';
 import type { MuteHours } from './mute.js';
 import type { Schedule } from './schedule.js';
@@ -372,6 +373,8 @@ export interface HostInfo {
   prefix?: string;
   /** Published by the Claude Code statusline on that host (@agent_rate_limits), one per account. */
   limits?: RateLimits[];
+  /** What agy's statusline published there of each Gemini account's quota (@agent_quota), one per email, from a kit that publishes it; the hub's own readings of Gemini accounts are separate. */
+  quota?: GeminiQuotaReading[];
   /** Its menu offers to reboot it (SSH hosts; never the hub's own). */
   reboot?: boolean;
   /** Version of its host-kit (@twb_kit_version, set by the kit's tmux.conf); missing before 1.0.0. */

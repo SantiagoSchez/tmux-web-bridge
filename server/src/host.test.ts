@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { markedAgentOf } from '../../shared/agents.js';
 import type { PaneInfo, PaneState, SessionInfo, WindowInfo } from '../../shared/types.js';
-import { AGENT_KIT, FIELDS, globalOptionWrites, parse, rollUpStates } from './host.js';
+import { AGENT_KIT, FIELDS, globalOptionWrites, parse, QUOTA_KIT, rollUpStates } from './host.js';
 
 const ICONS: Record<PaneState, string> = { question: '🙋', attention: '💬', done: '✅', busy: '🔨', idle: '🤖', ssh: '📡' };
 
@@ -148,6 +148,24 @@ test("a kit older than the agent options' leaves them unread: what it left from 
   };
   assert.deepEqual(read('1.47.0'), [undefined, '/home/dev', undefined, undefined, 0]);
   assert.deepEqual(read(AGENT_KIT), ['claude', '/home/dev/shop', 'abc-123', 's1@example.com', 1]);
+});
+
+test("the hub reads @agent_quota only from a kit of the release that publishes it: an older kit gives no Gemini reading", () => {
+  // What host-kit/agy-statusline.sh writes: two accounts, the first without the third-party buckets.
+  const quota = 'ana@example.com 1766300000 2 1766306520 2 1766820447 - 0 - 0;work@example.com 1766299000 40 1766305000 10 1766900000 0 0 100 1766800000';
+  const read = (kit: string, option = quota) => parse(row({ pane_current_command: 'zsh', '@twb_kit_version': kit, '@agent_quota': option })).quota;
+  assert.deepEqual(read(QUOTA_KIT), [
+    { email: 'ana@example.com', updatedAt: 1766300000, buckets: { g5: { used: 2, reset: 1766306520 }, gw: { used: 2, reset: 1766820447 } } },
+    {
+      email: 'work@example.com',
+      updatedAt: 1766299000,
+      buckets: { g5: { used: 40, reset: 1766305000 }, gw: { used: 10, reset: 1766900000 }, t5: { used: 0, reset: 0 }, tw: { used: 100, reset: 1766800000 } },
+    },
+  ]);
+  assert.deepEqual(read(AGENT_KIT), [], 'a kit that publishes the agent options but not the quota, and left a stale option');
+  assert.deepEqual(read('1.47.0'), []);
+  assert.deepEqual(read(QUOTA_KIT, ''), []);
+  assert.deepEqual(read(QUOTA_KIT, 'garbage;ana@example.com 1 2'), [], 'a malformed entry is skipped');
 });
 
 test("a pane's agent is the one its process is, and the kit's mark is kept apart, an unknown one dropped", () => {
