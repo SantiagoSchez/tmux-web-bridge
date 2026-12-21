@@ -147,13 +147,16 @@
 ## 15. Human review
 <!-- ka-step: 9 -->
 
-- [ ] 15.1 Run the before-human-review action `Deploy the branch on the hub` (`ka scope` says whether it applies)
-- [ ] 15.2 Ask the owner, with `AskUserQuestion`, who reviews the pull request, and record the answer here; wait for the approval or the owner taking it as good
+- [x] 15.1 Run the before-human-review action `Deploy the branch on the hub` (`ka scope` says whether it applies)
+  - at 5a1f6b3: the user declined it: the migration removes the old token files, so going back to the released version after the trial would lose both tokens; the owner tries the change after the release
+- [x] 15.2 Ask the owner, with `AskUserQuestion`, who reviews the pull request, and record the answer here; wait for the approval or the owner taking it as good
+  - The owner takes it as good without a manual review (2026-12-21)
 
 ## 16. features-check before the archive
 <!-- ka-step: 10 -->
 
-- [ ] 16.1 Run `ka features-check --strict`, and verify it exits 0
+- [x] 16.1 Run `ka features-check --strict`, and verify it exits 0
+  - Exit 0 before the archive
 
 ## Workflow follow-up
 

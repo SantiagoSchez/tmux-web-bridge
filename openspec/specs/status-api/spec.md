@@ -60,43 +60,6 @@ The answer of `GET /api/status` SHALL hold how many tasks of the «Tareas» boar
 - **WHEN** a client asks `GET /api/status` with the status token
 - **THEN** the answer counts 3 tasks in Inbox and 2 in Doing
 
-### Requirement: Only the status token opens the status route
-
-`GET /api/status` SHALL answer 401 with a Spanish `error` unless its `Authorization` header is `Bearer <token>` with the current status token, in every authentication mode of the hub. A password session, a Tailscale identity, the extension's token or a revoked status token SHALL NOT open it.
-
-#### Scenario: No token
-
-- **WHEN** a client asks `GET /api/status` without an `Authorization` header, from the panel with a password session
-- **THEN** the hub answers 401
-
-#### Scenario: The extension's token
-
-- **GIVEN** the extension's token is active
-- **WHEN** a client asks `GET /api/status` with `Authorization: Bearer <the extension's token>`
-- **THEN** the hub answers 401
-
-#### Scenario: A replaced token
-
-- **GIVEN** the owner generated a status token and then generated another
-- **WHEN** a client asks `GET /api/status` with the first one
-- **THEN** the hub answers 401, and the second one opens the route
-
-### Requirement: The status token opens nothing else
-
-The status token SHALL NOT authenticate any route other than `GET /api/status`: a request to another route that carries only the status token SHALL be refused as a request without credentials is.
-
-#### Scenario: Launching a task with the status token
-
-- **GIVEN** the status token is active
-- **WHEN** a client sends `POST /api/ext/tasks` with `Authorization: Bearer <the status token>`
-- **THEN** the hub answers 401 and launches nothing
-
-#### Scenario: Reading the panel's API with the status token
-
-- **GIVEN** the hub runs with password authentication and the status token is active
-- **WHEN** a client asks `GET /api/status-token` or `GET /api/previews` with `Authorization: Bearer <the status token>` and no session
-- **THEN** the hub answers 401 to both
-
 ### Requirement: The status route answers any origin
 
 `GET /api/status` SHALL be readable by a page of any origin: its answers, refusals included, SHALL carry `Access-Control-Allow-Origin: *` and `Cache-Control: no-store`, and its CORS preflight (`OPTIONS /api/status`) SHALL be answered 204 without a token, allowing the `GET` method and the `Authorization` header.
@@ -111,38 +74,6 @@ The status token SHALL NOT authenticate any route other than `GET /api/status`: 
 
 - **WHEN** a command-line client asks `GET /api/status` with the status token and no `Origin` header
 - **THEN** the hub answers 200 with the status
-
-### Requirement: The hub keeps only the status token's hash
-
-The hub SHALL keep the status token as its SHA-256 hash and its creation time, in a file of its data folder readable only by its user (mode 0600), separate from the extension's token. The token SHALL survive a restart of the hub and SHALL never be written to the logs.
-
-#### Scenario: A restart keeps the token
-
-- **GIVEN** the owner generated a status token
-- **WHEN** the hub restarts
-- **THEN** the same token still opens `GET /api/status`, and the hub's data folder holds its hash, never the token itself
-
-### Requirement: Settings › Ruta de estado makes and revokes the status token
-
-Settings SHALL have a section «Ruta de estado» that says whether a status token is active and since when. «Generar token» SHALL make one and show it once, with the route's address and an example request, each with a copy button. With a token active, «Generar otro» SHALL ask for confirmation and invalidate the previous one, and «Revocar» SHALL ask for confirmation and close the route at once.
-
-#### Scenario: Generating the first token
-
-- **GIVEN** the hub has no status token
-- **WHEN** the owner opens Ajustes › Ruta de estado and taps «Generar token»
-- **THEN** the section shows the token with «Copia el token ahora: no se volverá a mostrar.», the address of `GET /api/status` and an example request, and reopening the section shows only that a token is active since today
-
-#### Scenario: Generating another token
-
-- **GIVEN** a status token is active
-- **WHEN** the owner taps «Generar otro» and confirms
-- **THEN** the section shows the new token, and the previous one no longer opens the route
-
-#### Scenario: Revoking the token
-
-- **GIVEN** a status token is active
-- **WHEN** the owner taps «Revocar» and confirms
-- **THEN** the section says there is no token, and the route answers 401 to the token that was active
 
 ### Requirement: The status route gives each connected machine's load
 
@@ -225,3 +156,24 @@ The answer of `GET /api/status` SHALL list every account the hub keeps, Claude C
 - **GIVEN** the machine `mac`, which the hub cannot reach, with the folder «blog»
 - **WHEN** a client asks `GET /api/status` with the status token
 - **THEN** `mac` carries the folder «blog»
+
+### Requirement: Only an access token opens the status route
+
+`GET /api/status` SHALL answer 401 with a Spanish `error` unless its `Authorization` header is `Bearer <token>` with an active access token of «Ajustes › Tokens de acceso», read-only or read-write, in every authentication mode of the hub. A password session, a Tailscale identity or a revoked token SHALL NOT open it. In this spec, «the status token» is any such access token.
+
+#### Scenario: No token
+
+- **WHEN** a client asks `GET /api/status` without an `Authorization` header, from the panel with a password session
+- **THEN** the hub answers 401
+
+#### Scenario: A read-write token
+
+- **GIVEN** the read-write token «Extensión de Chrome» is active
+- **WHEN** a client asks `GET /api/status` with it
+- **THEN** the hub answers 200 with the status
+
+#### Scenario: A revoked token
+
+- **GIVEN** the owner made a read-only token and then revoked it
+- **WHEN** a client asks `GET /api/status` with it
+- **THEN** the hub answers 401

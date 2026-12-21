@@ -29,7 +29,7 @@ On a phone, «Ajustes» SHALL take the whole screen, with no grip and no drag do
 
 ### Requirement: The sections come in blocks by topic
 
-«Ajustes» SHALL list its sections in four blocks, in this order: «Apariencia», «Notificaciones», «Atajos», «Teclas»; «Máquinas», «Carpetas», «Claude Code», «Antigravity», «Dictado», «Automatizaciones», «Mensajes entre agentes»; a block titled «Conectores» with «Trello», «GitHub», «Extensión», «Ruta de estado»; «Acerca de twb» and «Cuenta». «Cuenta» SHALL show only with a password login.
+«Ajustes» SHALL list its sections in four blocks, in this order: «Apariencia», «Notificaciones», «Atajos», «Teclas»; «Máquinas», «Carpetas», «Claude Code», «Antigravity», «Dictado», «Automatizaciones», «Mensajes entre agentes»; a block titled «Conectores» with «Trello», «GitHub», «Extensión», «Tokens de acceso»; «Acerca de twb» and «Cuenta». «Cuenta» SHALL show only with a password login.
 
 #### Scenario: A password login
 
@@ -52,6 +52,11 @@ On a phone, «Ajustes» SHALL take the whole screen, with no grip and no drag do
 
 - **WHEN** the owner opens «Ajustes»
 - **THEN** «Antigravity» shows in the second block, right after «Claude Code»
+
+#### Scenario: The access tokens section
+
+- **WHEN** the owner opens «Ajustes»
+- **THEN** the «Conectores» block ends with «Tokens de acceso», and no section is called «Ruta de estado»
 
 ### Requirement: Each section's settings are in that section
 
