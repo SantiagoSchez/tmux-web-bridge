@@ -43,8 +43,8 @@ export class AccessTokenStore {
   constructor(private readonly dataDir: string, opts: AccessTokenOptions = {}) {
     this.file = join(dataDir, FILE);
     this.now = opts.now ?? Date.now;
-    const readable = this.load();
-    if (readable) this.migrate();
+    this.load();
+    this.migrate();
   }
 
   list(): AccessToken[] {
@@ -93,9 +93,13 @@ export class AccessTokenStore {
     return publicEntry(found);
   }
 
-  /** Reads the file. False when it exists and cannot be read: the list starts empty and nothing may overwrite it yet. */
-  private load(): boolean {
-    if (!existsSync(this.file)) return true;
+  /**
+   * Reads the file. One that exists and cannot be read as the list is moved aside as
+   * `access-tokens.json.corrupt-<time>`, with a warning, and the list starts empty, so the next
+   * save never overwrites it. Throws when it cannot be moved, which stops the hub rather than lose it.
+   */
+  private load(): void {
+    if (!existsSync(this.file)) return;
     try {
       const data = JSON.parse(readFileSync(this.file, 'utf8')) as { tokens?: unknown };
       if (!Array.isArray(data.tokens)) throw new Error('sin lista');
@@ -114,11 +118,12 @@ export class AccessTokenStore {
         this.entries.push(entry);
         this.savedUse.set(entry.id, entry.lastUsedAt);
       }
-      return true;
     } catch {
       this.entries = [];
-      console.warn(`[tokens] ${FILE} ilegible: no hay tokens`);
-      return false;
+      this.savedUse.clear();
+      const aside = `${this.file}.corrupt-${this.now()}`;
+      renameSync(this.file, aside);
+      console.warn(`[tokens] ${FILE} ilegible: apartado en ${aside}, no hay tokens`);
     }
   }
 

@@ -40,7 +40,7 @@ When a token is made, «Ajustes › Tokens de acceso» SHALL show beside it, eac
 
 ### Requirement: A read-only token opens the status route and the extension's reads
 
-A read-only token SHALL open `GET /api/status` and every `GET` or `HEAD` request under `/api/ext/`. Any other method under `/api/ext/` SHALL be answered 403 with `{ error: 'Este token es de solo lectura', code: 'read-only' }` and SHALL change nothing.
+A read-only token SHALL open `GET /api/status` and every `GET` or `HEAD` request under `/api/ext/` except `GET /api/ext/branches`, which fetches from `origin` on the machine and so needs a read-write token. Any other method under `/api/ext/`, and `GET /api/ext/branches`, SHALL be answered 403 with `{ error: 'Este token es de solo lectura', code: 'read-only' }` and SHALL change nothing, on the hub or on a machine.
 
 #### Scenario: Reading the status and the targets
 
@@ -53,6 +53,12 @@ A read-only token SHALL open `GET /api/status` and every `GET` or `HEAD` request
 - **GIVEN** a read-only token
 - **WHEN** a client sends `POST /api/ext/tasks` with it and a valid card
 - **THEN** the hub answers 403 with `code: 'read-only'` and the board gets no task
+
+#### Scenario: Listing the branches of a folder
+
+- **GIVEN** a read-only token
+- **WHEN** a client asks `GET /api/ext/branches?host=linux-box&folder=~/shop` with it
+- **THEN** the hub answers 403 with `code: 'read-only'` and runs nothing on «linux-box»
 
 ### Requirement: A read-write token opens the extension's writes too
 
@@ -113,13 +119,19 @@ The list SHALL show, for each token, the day it was last used, or «Sin usar». 
 
 ### Requirement: The hub keeps only each token's hash
 
-The hub SHALL keep each token as its SHA-256 hash, with its name, its permission, when it was made and when it was last used, in one file of its data folder readable only by its user (mode 0600). The tokens SHALL survive a restart, and neither a token nor its hash SHALL be written to the logs, which name a token by its name.
+The hub SHALL keep each token as its SHA-256 hash, with its name, its permission, when it was made and when it was last used, in one file of its data folder readable only by its user (mode 0600). The tokens SHALL survive a restart, and neither a token nor its hash SHALL be written to the logs, which name a token by its name. A file of tokens the hub cannot read SHALL be moved aside, never overwritten, and the list SHALL start empty.
 
 #### Scenario: A restart keeps the tokens
 
 - **GIVEN** the owner made a read-write token
 - **WHEN** the hub restarts
 - **THEN** the same token still adds tasks, and the hub's data folder holds its hash, never the token itself
+
+#### Scenario: A file of tokens the hub cannot read
+
+- **GIVEN** the hub's file of tokens holds something that is not a list of tokens
+- **WHEN** the hub starts and the owner makes a token
+- **THEN** the old file is kept beside it under another name, and the list holds only the new token
 
 ### Requirement: The single tokens of earlier releases move into the list
 

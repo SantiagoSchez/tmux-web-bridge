@@ -246,10 +246,11 @@ app.addHook('onRequest', async (req, reply) => {
   // or read-write by the request's method. A path of /api/ext/ with no route (one an older extension
   // still calls) gets the same check, then its 404. The status route's CORS preflight carries no token.
   if (scope === 'access') {
-    const isStatus = (req.routeOptions.url ?? req.url.split('?')[0]) === STATUS_ROUTE;
+    const route = req.routeOptions.url ?? req.url.split('?')[0];
+    const isStatus = route === STATUS_ROUTE;
     if (isStatus && req.method === 'OPTIONS') return;
     req.accessToken = accessTokens.check(req.headers.authorization);
-    const verdict = accessVerdict(req.accessToken, req.method);
+    const verdict = accessVerdict(req.accessToken, req.method, route);
     if (verdict.ok) return;
     return (isStatus ? statusHeaders(reply) : reply).code(verdict.status).send(verdict.body);
   }

@@ -183,22 +183,40 @@ test('the file holds only hashes, is private, leaves no temporary file and a new
   });
 });
 
-test('an unreadable list starts empty with a warning and entries that are not tokens are dropped', () => {
-  withDir((dir) => {
-    const file = join(dir, 'access-tokens.json');
-    writeFileSync(file, '{no es json');
-    const warned = mock.method(console, 'warn', () => {});
-    try {
-      assert.deepEqual(new AccessTokenStore(dir).list(), []);
-      assert.equal(warned.mock.callCount(), 1);
-      assert.match(String(warned.mock.calls[0].arguments[0]), /access-tokens\.json ilegible/);
-    } finally {
-      warned.mock.restore();
-    }
+test('an unreadable list is moved aside with a warning and the list starts empty, and a new token never overwrites it', () => {
+  for (const content of ['{no es json', JSON.stringify({ tokens: 'no es una lista' })]) {
+    withDir((dir) => {
+      const file = join(dir, 'access-tokens.json');
+      writeFileSync(file, content);
+      const aside = `${file}.corrupt-1700000000000`;
+      const warned = mock.method(console, 'warn', () => {});
+      try {
+        const store = new AccessTokenStore(dir, { now: () => 1_700_000_000_000 });
+        assert.deepEqual(store.list(), []);
+        assert.equal(warned.mock.callCount(), 1);
+        const warning = String(warned.mock.calls[0].arguments[0]);
+        assert.match(warning, /access-tokens\.json ilegible/);
+        assert.ok(warning.includes(aside), warning);
+        assert.equal(existsSync(file), false);
+        assert.equal(readFileSync(aside, 'utf8'), content);
 
+        const { entry } = store.make('Nuevo', 'write');
+        assert.deepEqual(saved(dir).tokens.map((t) => t.id), [entry.id]);
+        assert.equal(readFileSync(aside, 'utf8'), content);
+        assert.deepEqual(readdirSync(dir).sort(), ['access-tokens.json', 'access-tokens.json.corrupt-1700000000000']);
+      } finally {
+        warned.mock.restore();
+      }
+    });
+  }
+});
+
+test('entries that are not tokens are dropped from a list that reads', () => {
+  withDir((dir) => {
     const good = { id: 'abc12345', name: 'Bueno', access: 'read', hash: sha256('twbt_x'), createdAt: 5 };
-    writeFileSync(file, JSON.stringify({ tokens: [good, { ...good, id: 'x', hash: 'corto' }, { ...good, id: 'y', access: 'admin' }, { ...good, id: 'z', name: '' }] }));
+    writeFileSync(join(dir, 'access-tokens.json'), JSON.stringify({ tokens: [good, { ...good, id: 'x', hash: 'corto' }, { ...good, id: 'y', access: 'admin' }, { ...good, id: 'z', name: '' }] }));
     assert.deepEqual(new AccessTokenStore(dir).list().map((t) => t.name), ['Bueno']);
+    assert.deepEqual(readdirSync(dir), ['access-tokens.json']);
   });
 });
 

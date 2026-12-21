@@ -1,0 +1,103 @@
+{
+  "version": 1,
+  "pr": null,
+  "budget": {
+    "maxRounds": 3,
+    "extensions": [],
+    "resets": []
+  },
+  "rounds": [
+    {
+      "n": 1,
+      "budgetRound": null,
+      "mode": "full",
+      "sha": "ccb790a7fb88c50eda2903bad96c0008c709a55e",
+      "counted": false,
+      "source": "pre-pr",
+      "at": "2026-12-21T13:48:52.416Z",
+      "counts": {
+        "critical": 0,
+        "required": 1,
+        "suggestion": 2,
+        "question": 0,
+        "nitpick": 0
+      }
+    }
+  ],
+  "findings": [
+    {
+      "line": 928,
+      "category": "security",
+      "reasoning": null,
+      "triage": null,
+      "id": "R1-01",
+      "severity": "REQUIRED",
+      "path": "server/src/index.ts",
+      "symbol": "GET /api/ext/branches",
+      "title": "A read-only token runs `git fetch --prune origin` on any saved folder of any machine through GET /api/ext/branches, against D2's premise and the panel's «no cambia nada»",
+      "origin": "introduced",
+      "round": 1,
+      "sha": "ccb790a7fb88c50eda2903bad96c0008c709a55e",
+      "state": "open",
+      "fixedIn": null,
+      "reopened": 0,
+      "reason": null,
+      "route": null,
+      "followUp": null
+    },
+    {
+      "line": 38,
+      "category": "process",
+      "reasoning": "The note under 4.3 says the HTTP behaviour was checked by a boot smoke script kept in the session's scratchpad, which is not committed. The server standards say route handlers in index.ts have no tests, so the repository pattern holds, but the task text records tests that do not exist and the archive will keep that claim. Rewriting 4.3 to describe what was done (the pure accessVerdict plus the boot smoke test of 4.5) costs one line; committing the smoke script as a scripts/test-*.sh would also give the refusals a regression check.",
+      "triage": {
+        "holds": true,
+        "harm": "cost",
+        "scope": "diff",
+        "fix": "local",
+        "reason": "Task 4.3 is ticked but its text still claims Fastify inject integration tests that the note under it admits were never written, so the archived record misleads its reader; the HTTP refusals are covered only by a smoke script that was never committed, while the server standards say index.ts routes carry no tests."
+      },
+      "id": "R1-02",
+      "severity": "SUGGESTION",
+      "path": "openspec/changes/access-tokens-and-mail-tasks/tasks.md",
+      "symbol": null,
+      "title": "Task 4.3 is ticked while it still asks for Fastify inject integration tests that were never written; the hook's HTTP refusals have no committed regression check",
+      "origin": "introduced",
+      "round": 1,
+      "sha": "ccb790a7fb88c50eda2903bad96c0008c709a55e",
+      "state": "open",
+      "fixedIn": null,
+      "reopened": 0,
+      "reason": null,
+      "route": "fix",
+      "followUp": null
+    },
+    {
+      "line": 96,
+      "category": "reliability",
+      "reasoning": "load() returns false and leaves the list empty; make() then calls save(), which replaces the unreadable file through renameSync, so the hashes of every client (extension, Stream Deck, mail client) are gone and fixing the file by hand is no longer possible. The task board moves a corrupt file aside as .corrupt-<ts>; doing the same here, or refusing make() while the list is unreadable, keeps the docstring true.",
+      "triage": {
+        "holds": true,
+        "harm": "defect",
+        "scope": "diff",
+        "fix": "local",
+        "reason": "When access-tokens.json cannot be read, load() returns false and leaves the list empty, but make() has no guard and calls save(), whose renameSync replaces the unreadable file and loses every stored hash, which contradicts load()'s own docstring."
+      },
+      "id": "R1-03",
+      "severity": "SUGGESTION",
+      "path": "server/src/access-tokens.ts",
+      "symbol": "AccessTokenStore.load",
+      "title": "An unreadable access-tokens.json is overwritten by the next make(), losing every stored hash, though load()'s docstring says nothing may overwrite it",
+      "origin": "introduced",
+      "round": 1,
+      "sha": "ccb790a7fb88c50eda2903bad96c0008c709a55e",
+      "state": "open",
+      "fixedIn": null,
+      "reopened": 0,
+      "reason": null,
+      "route": "fix",
+      "followUp": null
+    }
+  ],
+  "escapes": [],
+  "outcome": null
+}

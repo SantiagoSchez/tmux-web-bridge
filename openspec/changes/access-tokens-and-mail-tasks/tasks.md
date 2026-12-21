@@ -35,7 +35,7 @@
 - [x] 4.1 Delegate this group to `ka-developer`: layer server (`server/src/auth.ts`, `server/src/index.ts`, `server/src/status.ts` and their tests; delete `server/src/bearer-token.ts` and its test), tasks 4.2 to 4.5, `design.md` (D1, D2, D11) and the spec deltas of `access-tokens` (requirements «A new token comes with what its client needs», «A read-only token opens the status route and the extension's reads», «A read-write token opens the extension's writes too», «An access token opens nothing of the panel») and `status-api`
 - [x] 4.2 `bearerScope` answers `'access'` for `GET /api/status` and every `/api/ext/` path, and `accessNeeded(method)` answers `read` for `GET` and `HEAD`, `write` otherwise; `server/src/auth.test.ts` updated first and seen failing
   - The two scope tests renamed and pointed at `/api/tokens`; `accessNeeded` and the pure `accessVerdict(entry, method)` tested, seen failing on the import and then against four mutations.
-- [x] 4.3 The `onRequest` hook checks the access store: 401 `{ error: 'Token inválido o revocado' }`, 403 `{ error: 'Este token es de solo lectura', code: 'read-only' }` for a read-only token on a write, the status headers kept on both refusals of `/api/status`, the preflight without a token, a password session or Tailscale identity never opening these routes, an unknown `/api/ext/` path answering 401 without a token and 404 with one; integration tests through Fastify's `inject`, seen failing first
+- [x] 4.3 The `onRequest` hook checks the access store: 401 `{ error: 'Token inválido o revocado' }`, 403 `{ error: 'Este token es de solo lectura', code: 'read-only' }` for a read-only token on a write, the status headers kept on both refusals of `/api/status`, the preflight without a token, a password session or Tailscale identity never opening these routes, an unknown `/api/ext/` path answering 401 without a token and 404 with one; the decision tested through the pure `accessVerdict` (4.2) and the HTTP answers checked by the boot smoke test (4.5), since no test starts a Fastify app
   - `index.ts` cannot be imported without booting the hub and no test starts a Fastify app, so the decision is the pure `accessVerdict` of `auth.ts` (tested in 4.2) and the HTTP behaviour is checked by the boot smoke test (4.5), which failed against the code before this group. `req.accessToken` is decorated beside `agentHost`.
 - [x] 4.4 Routes `GET /api/tokens`, `POST /api/tokens` (answers the token once with the panel address, the status address and a `curl` example) and `POST /api/tokens/:id/revoke`, open only to the panel's session; `GET /api/ext/ping` answers `{ ok: true, access }`; the routes `/api/ext-token` and `/api/status-token` and both `BearerTokenStore`s removed; tests seen failing first
   - `POST /api/tokens` answers `{ token, entry }` (400 with the store's message, 404 «Token desconocido» on an unknown revoke); the panel builds the address, the status address and the `curl` example from `location.origin`, as D8 says, since the hub cannot know its public address. `bearer-token.ts` and its test deleted; `TokenInfo` stays until group 6 removes its last user in the web.
@@ -81,60 +81,73 @@
   - The audit changed no file but this one, which goes with the next commit.
 - [x] 8.2 Commit the group with `/ka:commit` if it changed any file
 
-## 9. Run tests, typecheck and lint
+## 9. Fix of the review before the pull request
+
+- [x] 9.1 Delegate this group to `ka-developer`: layers server and browser-extension, tasks 9.2 to 9.4, `design.md` (D2) and the spec delta of `access-tokens` (findings R1-01, R1-02, R1-03 of the adversarial review)
+  - Delegated; the agent did 9.2 and 9.4 and the session 9.3 and 9.5
+- [x] 9.2 R1-01: `accessNeeded(method, route)` answers `write` for `GET /api/ext/branches`, which runs `git fetch --prune origin` on the machine, and the hook passes it the matched route; the extension's form reports the read-only refusal when it lists the branches, as it does when it adds a task; `server/src/auth.test.ts` (and the extension's logic tests, if its handling changes) updated first and seen failing; the README's table of the extension's API and the server standards' authentication rule say that route needs write
+  - `WRITING_GETS` in `auth.ts`; `accessNeeded(method, route)` and `accessVerdict(entry, method, route)`, the hook passes the matched route. Two new tests in `auth.test.ts`, seen failing (`ok: true` instead of 403). The extension needed no change: `hubFailure` already turns the 403 `read-only` of `branches()` into the read-only message. README and server standards name the exception. Boot smoke test: `GET /api/ext/branches` with the migrated status token answers 403
+- [x] 9.3 R1-02: task 4.3 says what was done (the pure `accessVerdict` and the boot smoke test), not integration tests that were never written
+  - Task 4.3 rewritten
+- [x] 9.4 R1-03: an `access-tokens.json` the hub cannot read is moved aside as `access-tokens.json.corrupt-<time>`, as the task board does with its file, with a warning, before the list starts empty, so a new token never overwrites it; `server/src/access-tokens.test.ts` updated first and seen failing; a scenario for it in the spec delta
+  - `load()` moves the file aside as `access-tokens.json.corrupt-<time>` with a warning; the constructor always migrates. The unreadable-list test extended (seen failing, 1 of 13) and split from the dropped-entries test
+- [x] 9.5 With the panel built, as in production, `GET /api/ext/<path with no route>` without a token answered 404 instead of the 401 the spec asks: the static files' wildcard route `/*` matched it and `bearerScope` took it for a panel route. `bearerScope` now reads the raw path when the match is `/*`; `auth.test.ts` extended and seen failing first. Found by the boot smoke test, which now passes (39 checks with Tailscale, 46 with a password)
+- [ ] 9.6 Commit the group with `/ka:commit`
+
+## 10. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
 
-- [x] 9.1 Run `pnpm --filter server test` and `pnpm --filter server typecheck`, and verify both pass
+- [x] 10.1 Run `pnpm --filter server test` and `pnpm --filter server typecheck`, and verify both pass
   - server: 1611 tests pass; typecheck clean
-- [x] 9.2 Run `pnpm --filter web typecheck`, and verify it passes
+- [x] 10.2 Run `pnpm --filter web typecheck`, and verify it passes
   - web typecheck clean
-- [x] 9.3 Run `pnpm --filter browser-extension test` and `pnpm --filter browser-extension typecheck`, and verify both pass
+- [x] 10.3 Run `pnpm --filter browser-extension test` and `pnpm --filter browser-extension typecheck`, and verify both pass
   - browser-extension: 36 tests pass; typecheck clean
-- [x] 9.4 Run `pnpm --filter stream-deck-plugin test` and `pnpm --filter stream-deck-plugin typecheck`, and verify both pass
+- [x] 10.4 Run `pnpm --filter stream-deck-plugin test` and `pnpm --filter stream-deck-plugin typecheck`, and verify both pass
   - stream-deck-plugin: 125 tests pass; typecheck clean
-- [x] 9.5 Run `ka pr-check --before-review`, and fix every failure it reports
+- [x] 10.5 Run `ka pr-check --before-review`, and fix every failure it reports
   - First run: docs-check failed on dead references to `bearer-token.ts` and `TokenSettings.tsx` in three standards; fixed by the docs update of 10.1. Second run: `pr-check: passed, 1 warning` (the catalogue sections step 7 writes)
 
-## 10. Update the documentation and the changelog
+## 11. Update the documentation and the changelog
 <!-- ka-step: 5 -->
 
-- [x] 10.1 Run `/ka:update-docs`: the server standards' list of `dataDir` files (`access-tokens.json` instead of `ext-token.json` and `status-token.json`), the authentication rule (one access token scope, permission by method, 403 `read-only`) and the workflow «A new bearer token for a client outside the panel»; the README sections on the status route and the extension, plus a section for API clients that add tasks from an email (`/api/ext/targets`, `/api/ext/tasks` with the `mail` origin, the risk of an agent reading an email); verify `ka docs-check` passes
+- [x] 11.1 Run `/ka:update-docs`: the server standards' list of `dataDir` files (`access-tokens.json` instead of `ext-token.json` and `status-token.json`), the authentication rule (one access token scope, permission by method, 403 `read-only`) and the workflow «A new bearer token for a client outside the panel»; the README sections on the status route and the extension, plus a section for API clients that add tasks from an email (`/api/ext/targets`, `/api/ext/tasks` with the `mail` origin, the risk of an agent reading an email); verify `ka docs-check` passes
   - Updated server-standards (dataDir list, authentication rule, «A new client outside the panel»), browser-extension and stream-deck-plugin standards (hub side), README (task board, extension, status route, access tokens, security, extension API, new «Tareas desde un correo»); `ka docs-check`: no dead reference
-- [x] 10.2 Add changelog entries with `/ka:changelog` (es-ES, Issue #222): server `changed` (access tokens replace the extension's and the status route's tokens, migrated on the first start; a downgrade leaves no token and cannot read email tasks), server `added` (tasks from an email), web `changed` («Ajustes › Tokens de acceso»), browser-extension and stream-deck-plugin `changed` (where the token is made, the read-only warning)
+- [x] 11.2 Add changelog entries with `/ka:changelog` (es-ES, Issue #222): server `changed` (access tokens replace the extension's and the status route's tokens, migrated on the first start; a downgrade leaves no token and cannot read email tasks), server `added` (tasks from an email), web `changed` («Ajustes › Tokens de acceso»), browser-extension and stream-deck-plugin `changed` (where the token is made, the read-only warning)
   - Five entries under `changelogs/unreleased/` (server changed and added, web, browser-extension and stream-deck-plugin changed)
-- [x] 10.3 Commit the group with `/ka:commit`
+- [x] 11.3 Commit the group with `/ka:commit`
 
-## 11. Review loop
+## 12. Review loop
 <!-- ka-step: 6 -->
 
-- [x] 11.1 Run `/opsx:verify` and fix what it reports through the artifacts
+- [x] 12.1 Run `/opsx:verify` and fix what it reports through the artifacts
   - No critical issue and no warning: 40/51 tasks (the 11 open are steps 6 to 10), 26 ADDED or MODIFIED requirements found in the code with tests for their scenarios, 4 REMOVED status-api requirements gone (no `status-token` store or route left; only the migration names the old file). The HTTP-level scenarios of `access-tokens` (401 on the panel's API, 404 on an unknown `/api/ext/` path) rest on the unit tests of `bearerScope` and `accessVerdict` plus the boot smoke test of 8.1, not on an automated route test
-- [ ] 11.2 Run `/ka:adversarial-review access-tokens-and-mail-tasks`: it applies because the change has a spec delta; record its round with `ka review-rounds record <file> --source pre-pr`, triage its suggestions and ask its QUESTION findings as the bounded review loop says, and fix its blockers in a group «Fix of the review before the pull request»
-- [ ] 11.3 Open the pull request with `/ka:commit --pr`
-- [ ] 11.4 Run `/ka:review-pr` in rounds as the bounded review loop says; tick this task only once `ka review-rounds gate` passes and the suggestions routed to `follow-up` have been offered
+- [ ] 12.2 Run `/ka:adversarial-review access-tokens-and-mail-tasks`: it applies because the change has a spec delta; record its round with `ka review-rounds record <file> --source pre-pr`, triage its suggestions and ask its QUESTION findings as the bounded review loop says, and fix its blockers in a group «Fix of the review before the pull request»
+- [ ] 12.3 Open the pull request with `/ka:commit --pr`
+- [ ] 12.4 Run `/ka:review-pr` in rounds as the bounded review loop says; tick this task only once `ka review-rounds gate` passes and the suggestions routed to `follow-up` have been offered
 
-## 12. Update the feature catalogue
+## 13. Update the feature catalogue
 <!-- ka-step: 7 -->
 
-- [ ] 12.1 Run `/ka:update-features access-tokens-and-mail-tasks` for `access-tokens`, `mail-task-launch`, `status-api`, `task-board`, `browser-extension`, `settings-screen` and `stream-deck-plugin`
-- [ ] 12.2 Run `ka features-check --strict`, and verify it exits 0
-- [ ] 12.3 Run the test command of each layer the change touches, and commit with `/ka:commit` once they pass
+- [ ] 13.1 Run `/ka:update-features access-tokens-and-mail-tasks` for `access-tokens`, `mail-task-launch`, `status-api`, `task-board`, `browser-extension`, `settings-screen` and `stream-deck-plugin`
+- [ ] 13.2 Run `ka features-check --strict`, and verify it exits 0
+- [ ] 13.3 Run the test command of each layer the change touches, and commit with `/ka:commit` once they pass
 
-## 13. Green E2E pipeline run
+## 14. Green E2E pipeline run
 <!-- ka-step: 8 -->
 
-- [ ] 13.1 The project has no E2E suite; this step does not apply
+- [ ] 14.1 The project has no E2E suite; this step does not apply
 
-## 14. Human review
+## 15. Human review
 <!-- ka-step: 9 -->
 
-- [ ] 14.1 Run the before-human-review action `Deploy the branch on the hub` (`ka scope` says whether it applies)
-- [ ] 14.2 Ask the owner, with `AskUserQuestion`, who reviews the pull request, and record the answer here; wait for the approval or the owner taking it as good
+- [ ] 15.1 Run the before-human-review action `Deploy the branch on the hub` (`ka scope` says whether it applies)
+- [ ] 15.2 Ask the owner, with `AskUserQuestion`, who reviews the pull request, and record the answer here; wait for the approval or the owner taking it as good
 
-## 15. features-check before the archive
+## 16. features-check before the archive
 <!-- ka-step: 10 -->
 
-- [ ] 15.1 Run `ka features-check --strict`, and verify it exits 0
+- [ ] 16.1 Run `ka features-check --strict`, and verify it exits 0
 
 ## Workflow follow-up
 

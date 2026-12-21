@@ -160,22 +160,35 @@ export function bearerScope(matched: string | undefined, rawUrl: string): 'acces
   const route = matched ?? rawUrl.split('?')[0];
   if (route === STATUS_ROUTE) return 'access';
   if (route === AGENTS_ROUTE || route.startsWith(`${AGENTS_ROUTE}/`)) return 'agent';
-  if ((matched ?? (rawUrl.startsWith('/api/ext/') ? rawUrl : '')).startsWith('/api/ext/')) return 'access';
+  // A path of /api/ext/ with no route of its own: unmatched, or caught by the static files' wildcard.
+  if ((matched && matched !== '/*' ? matched : rawUrl).startsWith('/api/ext/')) return 'access';
   return null;
 }
 
-/** The permission a request needs from an access token: a read for GET and HEAD, a write for any other method. */
-export function accessNeeded(method: string): AccessLevel {
+/**
+ * The `GET` routes of `/api/ext/` that change state, on the hub or on a machine, so need a write
+ * although their method is a read: `/api/ext/branches` runs `git fetch --prune origin` on the
+ * machine. A new `/api/ext/*` route that answers `GET` and changes state goes here.
+ */
+const WRITING_GETS: ReadonlySet<string> = new Set(['/api/ext/branches']);
+
+/**
+ * The permission a request needs from an access token: a read for GET and HEAD, a write for any
+ * other method and for the GETs of `WRITING_GETS`. `route` is the matched route, or the raw path
+ * when none matched (as `bearerScope` reads it).
+ */
+export function accessNeeded(method: string, route: string): AccessLevel {
   const m = method.toUpperCase();
-  return m === 'GET' || m === 'HEAD' ? 'read' : 'write';
+  if (m !== 'GET' && m !== 'HEAD') return 'write';
+  return WRITING_GETS.has(route) ? 'write' : 'read';
 }
 
-/** What the hub answers a request of an `'access'` scope (bearerScope), from the token it carries (`AccessTokenStore.check`) and its method. */
+/** What the hub answers a request of an `'access'` scope (bearerScope), from the token it carries (`AccessTokenStore.check`), its method and its route (`accessNeeded`). */
 export type AccessVerdict = { ok: true } | { ok: false; status: 401 | 403; body: { error: string; code?: 'read-only' } };
 
-export function accessVerdict(entry: AccessToken | null, method: string): AccessVerdict {
+export function accessVerdict(entry: AccessToken | null, method: string, route: string): AccessVerdict {
   if (!entry) return { ok: false, status: 401, body: { error: 'Token inválido o revocado' } };
-  if (entry.access === 'read' && accessNeeded(method) === 'write') {
+  if (entry.access === 'read' && accessNeeded(method, route) === 'write') {
     return { ok: false, status: 403, body: { error: 'Este token es de solo lectura', code: 'read-only' } };
   }
   return { ok: true };

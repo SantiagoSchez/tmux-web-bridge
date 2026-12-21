@@ -87,6 +87,8 @@ test('the access tokens govern /api/ext/ and nothing else', () => {
   assert.equal(bearerScope('/api/ext/tasks', '/api/ext/tasks'), 'access');
   assert.equal(bearerScope(undefined, '/api/ext/old'), 'access');
   assert.equal(bearerScope(undefined, '/api/ext/old?x=1'), 'access');
+  // With the panel built, an unknown GET falls to the static files' wildcard route.
+  assert.equal(bearerScope('/*', '/api/ext/old'), 'access');
   assert.equal(bearerScope(undefined, '/api/ext'), null);
   assert.equal(bearerScope('/api/tokens', '/api/tokens'), null);
   assert.equal(bearerScope('/api/tokens/:id/revoke', '/api/tokens/4/revoke'), null);
@@ -95,26 +97,40 @@ test('the access tokens govern /api/ext/ and nothing else', () => {
 });
 
 test('a read needs read access, anything that changes state needs write', () => {
-  for (const method of ['GET', 'HEAD', 'get']) assert.equal(accessNeeded(method), 'read');
-  for (const method of ['POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS']) assert.equal(accessNeeded(method), 'write');
+  for (const method of ['GET', 'HEAD', 'get']) assert.equal(accessNeeded(method, '/api/ext/ping'), 'read');
+  for (const method of ['POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS']) assert.equal(accessNeeded(method, '/api/ext/tasks'), 'write');
+});
+
+test('the branches route needs write although it is a GET: it runs git fetch on the machine', () => {
+  assert.equal(accessNeeded('GET', '/api/ext/branches'), 'write');
+  assert.equal(accessNeeded('get', '/api/ext/branches'), 'write');
+  assert.equal(accessNeeded('GET', '/api/ext/branches/other'), 'read');
+  assert.equal(accessNeeded('GET', '/api/ext/ping'), 'read');
+  assert.equal(accessNeeded('GET', '/api/status'), 'read');
 });
 
 const entry = (access: 'read' | 'write') => ({ id: 'a1', name: 'Cliente', access, createdAt: 1 });
 
 test('a request without an active token is refused with 401, whatever its method', () => {
   for (const method of ['GET', 'POST']) {
-    assert.deepEqual(accessVerdict(null, method), { ok: false, status: 401, body: { error: 'Token inválido o revocado' } });
+    assert.deepEqual(accessVerdict(null, method, '/api/ext/tasks'), { ok: false, status: 401, body: { error: 'Token inválido o revocado' } });
   }
 });
 
 test('a read-only token is refused with 403 read-only on a write and opens a read', () => {
-  assert.deepEqual(accessVerdict(entry('read'), 'GET'), { ok: true });
-  assert.deepEqual(accessVerdict(entry('read'), 'HEAD'), { ok: true });
+  assert.deepEqual(accessVerdict(entry('read'), 'GET', '/api/ext/ping'), { ok: true });
+  assert.deepEqual(accessVerdict(entry('read'), 'HEAD', '/api/ext/ping'), { ok: true });
   for (const method of ['POST', 'PUT', 'DELETE']) {
-    assert.deepEqual(accessVerdict(entry('read'), method), { ok: false, status: 403, body: { error: 'Este token es de solo lectura', code: 'read-only' } });
+    assert.deepEqual(accessVerdict(entry('read'), method, '/api/ext/tasks'), { ok: false, status: 403, body: { error: 'Este token es de solo lectura', code: 'read-only' } });
   }
 });
 
+test('a read-only token is refused with 403 read-only on the branches route, a read-write one opens it', () => {
+  assert.deepEqual(accessVerdict(entry('read'), 'GET', '/api/ext/branches'), { ok: false, status: 403, body: { error: 'Este token es de solo lectura', code: 'read-only' } });
+  assert.deepEqual(accessVerdict(entry('write'), 'GET', '/api/ext/branches'), { ok: true });
+  assert.deepEqual(accessVerdict(null, 'GET', '/api/ext/branches'), { ok: false, status: 401, body: { error: 'Token inválido o revocado' } });
+});
+
 test('a read-write token opens every method', () => {
-  for (const method of ['GET', 'HEAD', 'POST', 'PUT', 'DELETE']) assert.deepEqual(accessVerdict(entry('write'), method), { ok: true });
+  for (const method of ['GET', 'HEAD', 'POST', 'PUT', 'DELETE']) assert.deepEqual(accessVerdict(entry('write'), method, '/api/ext/tasks'), { ok: true });
 });
