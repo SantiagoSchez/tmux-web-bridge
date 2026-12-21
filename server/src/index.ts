@@ -12,7 +12,7 @@ import { UPLOAD_DIR, uploadName } from '../../shared/upload.js';
 import { DEFAULT_COMMAND } from '../../shared/folders.js';
 import { quietReason } from '../../shared/mute.js';
 import { branchNameProblem } from '../../shared/worktree.js';
-import type { AccessLevel, AccessToken, AccountsInfo, ActivityAccountLimit, ActivityEvent, AgentDecideRequest, AgentDecision, AgentReplyRequest, AgentSendRequest, BoardTask, ChangesResult, HostInfo, AgentImagesResult, DirListing, FilesError, GitDiffMode, HubSettings, ClientMessage, DictateServerMessage, Automation, AutomationRun, ExtLaunchRequest, ExtLaunchResult, FileCreated, FileNew, FilePage, FileSave, FileSaved, FileTrashed, GitHubIssueContext, FileRef, FileReveal, HubStatus, KitReport, MachinesInfo, MachineStats, NotifyRequest, RefContext, RespondRequest, SavedFolder, SavedHost, ScratchpadAddRequest, ScratchpadEditRequest, ScratchpadPasteRequest, Scratchpads, ScheduledMessage, ServerMessage, TrelloCardContext, TrelloCardUrl } from '../../shared/types.js';
+import type { AccessLevel, AccessToken, AccountsInfo, ActivityAccountLimit, ActivityEvent, AgentDecideRequest, AgentDecision, AgentReplyRequest, AgentSendRequest, BoardTask, ChangesResult, HostInfo, AgentImagesResult, DirListing, FileList, FilesError, GitDiffMode, HubSettings, ClientMessage, DictateServerMessage, Automation, AutomationRun, ExtLaunchRequest, ExtLaunchResult, FileCreated, FileNew, FilePage, FileSave, FileSaved, FileTrashed, GitHubIssueContext, FileRef, FileReveal, HubStatus, KitReport, MachinesInfo, MachineStats, NotifyRequest, RefContext, RespondRequest, SavedFolder, SavedHost, ScratchpadAddRequest, ScratchpadEditRequest, ScratchpadPasteRequest, Scratchpads, ScheduledMessage, ServerMessage, TrelloCardContext, TrelloCardUrl } from '../../shared/types.js';
 import { AccessTokenStore } from './access-tokens.js';
 import { AccountStore, NeedsLoginError } from './account-store.js';
 import { AccountManager } from './accounts.js';
@@ -41,7 +41,7 @@ import { Automations } from './automations.js';
 import { ScheduledError, ScheduledMessages } from './scheduled.js';
 import { ActivityLog } from './activity.js';
 import { changesScript, parseChangesView } from './change-graph.js';
-import { createHostFile, FileError, findInReposScript, gitChanges, gitDiff, gitStat, hashHostFile, listHostDir, paneFolders, parseRange, resolvePath, revealHostFile, saveHostFile, statHostFile, streamHostFile, trashHostFile } from './files.js';
+import { createHostFile, FileError, findInReposScript, gitChanges, gitDiff, gitStat, hashHostFile, listHostDir, listProjectFiles, paneFolders, parseRange, resolvePath, revealHostFile, saveHostFile, statHostFile, streamHostFile, trashHostFile } from './files.js';
 import { newFileName } from '../../shared/files-edit.js';
 import { Heartbeat } from './heartbeat.js';
 import { GeminiAccounts, type RestartableSwitch } from './gemini-accounts.js';
@@ -1663,6 +1663,20 @@ app.get('/api/dir', async (req, reply) => {
     const folders = isRel ? paneFolders(host, typeof q.window === 'string' ? q.window : undefined, typeof q.pane === 'string' ? q.pane : undefined) : [''];
     if (!folders.length) return reply.code(400).send({ error: 'No se sabe en qué carpeta está esa ventana' });
     return (await listHostDir(host, folders.map((f) => resolvePath(raw, f)), raw)) satisfies DirListing;
+  } catch (err) {
+    return fileError(reply, err);
+  }
+});
+
+/** Every file of the repository, else of the folder, of a window's pane, for the search's «Ficheros» (listProjectFiles). */
+app.get('/api/files/list', async (req, reply) => {
+  const q = req.query as { host?: unknown; window?: unknown; pane?: unknown };
+  const host = typeof q.host === 'string' ? hosts.get(q.host) : undefined;
+  if (!host) return reply.code(400).send({ error: 'Máquina desconocida' });
+  const cwd = paneFolders(host, typeof q.window === 'string' ? q.window : undefined, typeof q.pane === 'string' ? q.pane : undefined)[0];
+  if (!cwd) return reply.code(400).send({ error: 'No se sabe en qué carpeta está esa ventana' });
+  try {
+    return (await listProjectFiles(host, cwd)) satisfies FileList;
   } catch (err) {
     return fileError(reply, err);
   }

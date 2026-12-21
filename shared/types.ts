@@ -1744,6 +1744,20 @@ export interface GitChanges {
 }
 
 /**
+ * GET /api/files/list (`host`, `window`, `pane`): every file under the folder of a window's
+ * pane, for the search's «Ficheros». In a repository, its tracked and new files, never an
+ * ignored one; elsewhere, the folder's files without hidden entries nor node_modules.
+ */
+export interface FileList {
+  /** Where the paths hang from, absolute: the repository's top folder, else the pane's folder. */
+  root: string;
+  /** Paths from `root`, in no particular order, at most 20 000. */
+  files: string[];
+  /** Some files are left out: there are more than the hub lists. */
+  truncated: boolean;
+}
+
+/**
  * What happened, for the panel's «Actividad»: a Claude asked, wanted permission or
  * finished (and how long it worked), a task was launched (from where), an automation
  * was skipped or failed, a scheduled message failed, the hub switched a machine's

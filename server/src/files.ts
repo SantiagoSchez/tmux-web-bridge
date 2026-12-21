@@ -1,7 +1,7 @@
 import type { ChildProcess } from 'node:child_process';
 import { posix } from 'node:path';
 import { trashInfoPath } from '../../shared/files-edit.js';
-import type { DirListing, GitChange, GitChanges, GitDiffMode, GitStat } from '../../shared/types.js';
+import type { DirListing, FileList, GitChange, GitChanges, GitDiffMode, GitStat } from '../../shared/types.js';
 import { shPath, shQuote as quote } from './exec.js';
 import type { HostMonitor } from './host.js';
 
@@ -108,14 +108,25 @@ export async function listHostDir(host: HostMonitor, paths: string[], asked: str
   return { path: tilde(abs), parent, dirs, files, ...(left ? { left } : {}), ...(ignored ? { ignored } : {}) };
 }
 
-/** Runs a script on the host, its stdout as bytes (up to `max`). */
-function runBytes(host: HostMonitor, script: string, max: number, timeoutMs = 30_000): Promise<{ code: number | null; out: Buffer; err: string }> {
+/** How many files the search's list holds at most, and how many bytes their names. */
+const LIST_MAX = 20_000;
+const LIST_BYTES = 16 * 1024 * 1024;
+
+/**
+ * Runs a script on the host, its stdout as bytes (up to `max`, and a little more). `over`: it
+ * printed more than `max`; `timedOut`: it was stopped for taking longer than `timeoutMs`.
+ */
+function runBytes(host: HostMonitor, script: string, max: number, timeoutMs = 30_000): Promise<{ code: number | null; out: Buffer; err: string; over: boolean; timedOut: boolean }> {
   return new Promise((resolve, reject) => {
     const child = host.exec.spawnShell(script);
     const chunks: Buffer[] = [];
     let size = 0;
     let err = '';
-    const timer = setTimeout(() => child.kill('SIGKILL'), timeoutMs);
+    let timedOut = false;
+    const timer = setTimeout(() => {
+      timedOut = true;
+      child.kill('SIGKILL');
+    }, timeoutMs);
     child.stdout?.on('data', (b: Buffer) => {
       size += b.length;
       if (size > max + 64 * 1024) child.kill('SIGKILL');
@@ -128,9 +139,49 @@ function runBytes(host: HostMonitor, script: string, max: number, timeoutMs = 30
     });
     child.on('close', (code) => {
       clearTimeout(timer);
-      resolve({ code, out: Buffer.concat(chunks), err: err.trim() });
+      resolve({ code, out: Buffer.concat(chunks), err: err.trim(), over: size > max, timedOut });
     });
   });
+}
+
+/**
+ * Every file under a pane's folder, for the search's «Ficheros»: in a repository, its tracked
+ * and new files from its top folder, without the ignored ones; elsewhere, the folder's files
+ * without hidden entries nor node_modules. One script, cut on the machine at `files` names
+ * (20 000) and by the hub at `bytes`; either sets `truncated`. 404 gone, 403 closed to its
+ * user, 502 when the machine fails or takes more than `ms`.
+ */
+export async function listProjectFiles(host: HostMonitor, cwd: string, limits: { files?: number; bytes?: number; ms?: number } = {}): Promise<FileList> {
+  const max = limits.files ?? LIST_MAX;
+  const bytes = limits.bytes ?? LIST_BYTES;
+  const script =
+    // The first line says whether the folder opens, told apart as listHostDir does.
+    `d=${shPath(cwd)}; [ -d "$d" ] || { echo NONE; exit 0; }; cd "$d" 2>/dev/null || { echo DENIED; exit 0; }; echo OK; ` +
+    `top=$(git rev-parse --show-toplevel 2>/dev/null); [ -z "$top" ] || cd "$top" || exit 1; ` +
+    `{ printf '%s\\0' "$(pwd)"; if [ -n "$top" ]; then git ls-files -z --cached --others --exclude-standard || printf '\\0'; ` +
+    `else find . -mindepth 1 \\( -name '.*' -o -name node_modules \\) -prune -o -type f -print0; fi; } | ` +
+    // One name a line to cut them here (stock macOS has no head -z): a name's own line breaks travel
+    // as \001, a byte no name has in practice. The folder, the names and one more, which tells.
+    `LC_ALL=C tr '\\n\\0' '\\001\\n' | head -n ${max + 2}`;
+  const { code, out, err, over, timedOut } = await runBytes(host, script, bytes, limits.ms ?? 15_000);
+  const failed = (why: string) => new FileError(`No se pudieron listar los ficheros en ${host.name}: ${why}`, 502);
+  if (timedOut) throw failed('la máquina no ha contestado a tiempo');
+  if (code !== 0 && !over) throw failed(err.split('\n').slice(-3).join(' ') || 'el listado ha fallado');
+  // Every line ends with its line break: what follows the last one is a name cut by the size.
+  const [status, root, ...names] = out
+    .subarray(0, bytes)
+    .toString('utf8')
+    .split('\n')
+    .slice(0, -1)
+    .map((l) => l.replace(/\x01/g, '\n'));
+  if (status === 'NONE') throw new FileError(`No existe la carpeta ${cwd} en ${host.name}`, 404);
+  if (status === 'DENIED') throw new FileError(`No tienes permiso para abrir la carpeta ${cwd} en ${host.name}`, 403);
+  // An empty name, which no file has: git ls-files failed (its exit code is lost in the pipe).
+  if (names.includes('')) throw failed(err.split('\n').slice(-3).join(' ') || 'git ha fallado');
+  // A file in conflict is listed once per version. find names its paths from «.»; git never does.
+  // What ends in / is a repository of its own inside this one, which git names as a folder.
+  const files = [...new Set(names.map((n) => n.replace(/^\.\//, '')))].filter((f) => !f.endsWith('/'));
+  return { root, files: files.slice(0, max), truncated: over || names.length > max };
 }
 
 /**
