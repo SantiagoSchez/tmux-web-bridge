@@ -327,8 +327,10 @@ La usa [`browser-extension/`](browser-extension/README.md). Todas con `Authoriza
   "counts": { "question": 1, "attention": 0, "done": 0, "busy": 0 },
   "tasks": { "inbox": 2, "doing": 1 },
   "accounts": [
-    { "id": "…", "alias": "work", "plan": "Max 5x",
-      "fiveHour": { "pct": 52, "resetsAt": 1797260000 }, "sevenDay": { "pct": 30, "resetsAt": 1797600000 } }
+    { "id": "…", "agent": "claude", "alias": "work", "plan": "Max 5x",
+      "fiveHour": { "pct": 52, "resetsAt": 1797260000 }, "sevenDay": { "pct": 30, "resetsAt": 1797600000 } },
+    { "id": "agy:…", "agent": "agy", "alias": "personal", "plan": "Google AI Pro",
+      "fiveHour": { "pct": 12, "resetsAt": 1797255000 }, "sevenDay": { "pct": 40, "resetsAt": 1797700000 } }
   ]
 }
 ```
@@ -338,7 +340,7 @@ La usa [`browser-extension/`](browser-extension/README.md). Todas con `Authoriza
 - `counts`: cuántos paneles hay en cada estado, de todas las máquinas juntas.
 - `tasks`: las tareas del tablero «Tareas» en Inbox y en Doing.
 - `load`: la carga de una máquina conectada, como la enseña el panel bajo su nombre, en números enteros: CPU, memoria y disco principal en %, y temperatura en °C. Falta cada valor que el panel oculta (⚙️ **Ajustes › Apariencia**) o que la máquina no da, y falta entera si el panel no enseña ninguno.
-- `accounts`: las cuentas de Claude del servidor central, por alias, con su uso de las 5 h (`fiveHour`) y el semanal (`sevenDay`) en % entero, el mismo que enseña la franja de límites (0 si ya se reinició), y cuándo se reinicia cada uno (`resetsAt`, segundos desde 1970; 0 si no se sabe). Falta el límite que no se conoce. No lleva el email de la cuenta.
+- `accounts`: las cuentas del servidor central, primero las de Claude y después las de Gemini (Antigravity), por alias; `agent` es su agente (`claude` o `agy`). Cada una lleva su uso de las 5 h (`fiveHour`) y el semanal (`sevenDay`) en % entero, el mismo que enseña la franja de límites (0 si ya se reinició), y cuándo se reinicia cada uno (`resetsAt`, segundos desde 1970; 0 si no se sabe). En una cuenta de Gemini son sus cuotas de Gemini de 5 h y semanal, no las de Claude y GPT. Falta el límite que no se conoce. No lleva el email de la cuenta: el `id` de una cuenta de Gemini es `agy:` y un resumen de su email.
 
 ### API del tablero de tareas
 

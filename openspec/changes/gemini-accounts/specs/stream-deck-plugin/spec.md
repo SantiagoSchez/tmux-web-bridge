@@ -80,7 +80,7 @@ A «Límites de las cuentas» key SHALL show the 5-hour and the weekly use of th
 
 ### Requirement: The limits key can show every account in turn
 
-A «Límites de las cuentas» key set to «Todas» SHALL show the hub's accounts one at a time, in the hub's order, each by its alias (which the owner's title does not remove) and its two uses, moving on every 5 seconds and back to the first after the last. Its account list SHALL mark each Gemini account's alias with «(Gemini)». A press SHALL move it to the next account at once, for 5 seconds, without opening the panel, or show the alert mark when there is none. With no account, it SHALL show «Sin cuentas».
+A «Límites de las cuentas» key set to «Todas» SHALL show the hub's accounts one at a time, in the hub's order, each by its alias, which the owner's title does not remove, and its two uses, moving on every 5 seconds and back to the first after the last. Its account list SHALL mark a Gemini account's alias with «(Gemini)». A press SHALL show the next account for 5 seconds, without opening the panel, or show the alert mark when there is none. With no account, it SHALL show «Sin cuentas».
 
 #### Scenario: Every account offered
 

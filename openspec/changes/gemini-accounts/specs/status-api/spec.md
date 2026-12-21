@@ -2,7 +2,7 @@
 
 ### Requirement: The status route gives each account's limits
 
-The answer of `GET /api/status` SHALL list every account the hub keeps, Claude Code's and Gemini's, in the order of the panel's usage strip, each with its id, its agent, its alias and plan and, when known, its 5-hour and weekly use as whole percentages with the time each one starts over. A Gemini account's uses SHALL be those of its Gemini buckets. Each use SHALL be the one the strip shows, from the freshest of the hub's reading and the statuslines' readings it accepts. The answer SHALL NOT carry an email.
+The answer of `GET /api/status` SHALL list every account the hub keeps, Claude Code's and then Gemini's, each with its id, its agent, its alias and plan and, when known, its 5-hour and weekly use as whole percentages with the time each one starts over; a Gemini account's uses SHALL be its Gemini buckets'. Each use SHALL be the one the strip shows, from the freshest of the hub's reading and the statuslines' readings it accepts. The answer SHALL NOT carry an email.
 
 #### Scenario: A statusline reading fresher than the hub's
 

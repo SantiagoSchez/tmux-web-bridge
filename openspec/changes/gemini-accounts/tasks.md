@@ -93,24 +93,35 @@
 
 ## 12. Payload audit
 
-- [ ] 12.1 List here every producer and consumer of the `gemini` WebSocket operations, the `geminiAccounts` message, `UsageSample.buckets`, `ActivityAccount.agent` and `suggest`, `StatusAccount.agent`, `Settings.geminiWarning` and the `@agent_quota` option (web senders and readers, the hub's handler, store, watch, status route and poll, the kit, the Stream Deck plugin), and confirm each was updated
-- [ ] 12.2 Commit the group with `/ka:commit` if it changed any file
+- [x] 12.1 List here every producer and consumer of the `gemini` WebSocket operations, the `geminiAccounts` message, `UsageSample.buckets`, `ActivityAccount.agent` and `suggest`, `StatusAccount.agent`, `Settings.geminiWarning` and the `@agent_quota` option (web senders and readers, the hub's handler, store, watch, status route and poll, the kit, the Stream Deck plugin), and confirm each was updated
+  - `gemini` operations: sent by `web/src/ws.ts` (from `web/src/geminiAccounts.tsx`, `GeminiAccounts.tsx`, `Activity.tsx`), handled by `server/src/gemini-panel.ts` into `GeminiAccounts`; updated.
+  - `geminiAccounts`: produced by `server/src/gemini-panel.ts` (on connect and on each change, wired in `index.ts`), read by `web/src/ws.ts` into `web/src/state.ts`; updated.
+  - `UsageSample.buckets`: produced by `server/src/usage.ts` (`addGemini`, fed by `gemini-usage.ts` and `gemini-panel.ts`'s `feedGeminiQuota`), read by `shared/limits.ts` and `web/src/components/LimitsBar.tsx`; updated.
+  - `ActivityAccount.agent` and `suggest`: produced by `server/src/gemini-watch.ts`, read by `web/src/components/Activity.tsx` and the push text; the extension's `suggest` field is unrelated (a worktree); updated.
+  - `StatusAccount.agent`: produced by `shared/limits.ts` (`accountLimits`) and `server/src/status.ts`, read by `stream-deck-plugin/src/poll.ts`, `choices.ts`, `keys.ts` (missing from an older hub); no other client reads `/api/status` (the web's `StatusToken.tsx` only manages the token); updated.
+  - `HubSettings.geminiWarning`: kept by `server/src/settings.ts`, read by `server/src/gemini-watch.ts` (through `index.ts`) and `web/src/components/GeminiAccounts.tsx`; updated.
+  - `@agent_quota`: written by `host-kit/agy-statusline.sh`, read by `server/src/host.ts` (gated by `QUOTA_KIT`) into `HostInfo.quota`, read by `shared/limits.ts` and `server/src/gemini-panel.ts`; updated.
+  - The audit changed no file but this one, which goes with the next commit.
+- [x] 12.2 Commit the group with `/ka:commit` if it changed any file
 
 ## 13. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
 
-- [ ] 13.1 Run `pnpm --filter server test` and `pnpm --filter server typecheck`, and verify both pass
-- [ ] 13.2 Run `pnpm --filter web typecheck`, and verify it passes
-- [ ] 13.3 Run `pnpm --filter stream-deck-plugin test` and `pnpm --filter stream-deck-plugin typecheck`, and verify both pass
-- [ ] 13.4 Run `scripts/test-kit-update.sh && scripts/test-window-title.sh && scripts/test-spaces.sh && scripts/test-statusline.sh && scripts/test-native-host.sh && scripts/test-agent.sh`, and verify it passes
-- [ ] 13.5 Run `ka pr-check --before-review`, and fix every failure it reports
+- [x] 13.1 Run `pnpm --filter server test` and `pnpm --filter server typecheck`, and verify both pass
+- [x] 13.2 Run `pnpm --filter web typecheck`, and verify it passes
+- [x] 13.3 Run `pnpm --filter stream-deck-plugin test` and `pnpm --filter stream-deck-plugin typecheck`, and verify both pass
+- [x] 13.4 Run `scripts/test-kit-update.sh && scripts/test-window-title.sh && scripts/test-spaces.sh && scripts/test-statusline.sh && scripts/test-native-host.sh && scripts/test-agent.sh`, and verify it passes
+- [x] 13.5 Run `ka pr-check --before-review`, and fix every failure it reports
+  - server 1543 pass, 0 fail, typecheck clean; web typecheck clean; stream-deck-plugin 125 pass, typecheck clean; the six host-kit scripts pass. `ka pr-check --before-review` first failed on two requirements over 500 characters (status-api «The status route gives each account's limits», stream-deck-plugin «The limits key can show every account in turn»); both were cut without changing what they require, and it now passes with one warning: the catalogue sections step 7 writes.
 
 ## 14. Update the documentation and the changelog
 <!-- ka-step: 5 -->
 
-- [ ] 14.1 Run `/ka:update-docs`: the server standards say Gemini accounts live in `GeminiAccounts` apart from Claude's `AccountManager`, that every call to Google goes through a machine's `agy` (login and `/usage` on a Linux runner in a temporary home, never a client secret in the repository), and that Gemini readings are keyed `agy:<email>`; the host-kit standards describe `@agent_quota`; verify `ka docs-check` passes
-- [ ] 14.2 Add a changelog entry with `/ka:changelog` (es-ES): Gemini accounts for Antigravity from Ajustes › Antigravity, with each machine's account, the switch that waits for agy to finish, the four quotas in the usage strip with their forecast, the threshold warning with a one-tap switch, and the Stream Deck limits key renamed and showing them
-- [ ] 14.3 Commit the group with `/ka:commit`
+- [x] 14.1 Run `/ka:update-docs`: the server standards say Gemini accounts live in `GeminiAccounts` apart from Claude's `AccountManager`, that every call to Google goes through a machine's `agy` (login and `/usage` on a Linux runner in a temporary home, never a client secret in the repository), and that Gemini readings are keyed `agy:<email>`; the host-kit standards describe `@agent_quota`; verify `ka docs-check` passes
+  - Server standards: the Gemini accounts apart from `AccountManager`, every call to Google through a machine's agy, `agy:<email>`, the `gemini` WebSocket operations with `req`, and the status route's digest id. Host-kit standards: agy's `@agent_account` and `@agent_quota`, the agy status line's tmux calls and its `.agyq` file. README «Ruta de estado»: `agent` on each account and the Gemini accounts. `ka docs-check`: no dead reference.
+- [x] 14.2 Add a changelog entry with `/ka:changelog` (es-ES): Gemini accounts for Antigravity from Ajustes › Antigravity, with each machine's account, the switch that waits for agy to finish, the four quotas in the usage strip with their forecast, the threshold warning with a one-tap switch, and the Stream Deck limits key renamed and showing them
+  - Three entries (es-ES, Issue #119): web `added` (the Gemini accounts, the strip and the warning), stream-deck-plugin `changed` (the key renamed «Límites de las cuentas»), server `added` (the status route's Gemini accounts and `agent`).
+- [x] 14.3 Commit the group with `/ka:commit`
 
 ## 15. Review loop
 <!-- ka-step: 6 -->
