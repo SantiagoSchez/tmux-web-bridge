@@ -51,6 +51,7 @@ Las funcionalidades del producto tal y como las ven sus usuarios y el equipo de 
 - [Carga de las máquinas](#carga-de-las-máquinas): el uso de CPU, de memoria y la temperatura bajo el nombre de cada máquina, y su detalle con los procesos que más consumen; desde los ajustes se apaga o se lee más o menos a menudo.
 - [Cabecera de las máquinas](#cabecera-de-las-máquinas): qué lleva la cabecera de cada máquina en la lista y la línea de debajo con su estado, para que el nombre no se corte.
 - [Diálogo de «Nuevo espacio»](#diálogo-de-nuevo-espacio): dónde están las formas de abrir de «Nuevo espacio» y «Nueva ventana», el acceso a Ajustes › Carpetas y cómo se quita una carpeta de la lista desde el diálogo.
+- [Carpetas temporales](#carpetas-temporales): dónde crea twb las carpetas para usar y tirar de «Temporal» y de las tareas en una carpeta temporal, cuándo las borra y por qué Claude Code y Antigravity arrancan en ellas sin preguntar si te fías de la carpeta.
 - [Carpeta del panel](#carpeta-del-panel): de qué carpeta saca el panel el worktree, la rama, los cambios y los detalles de una ventana con Claude Code, también cuando se lanzó desde un shell sin control de trabajos.
 - [Columnas laterales](#columnas-laterales): cómo se cambia el ancho de la lista y de los scratchpads en una pantalla ancha, arrastrando su borde o con el teclado, y qué guarda cada dispositivo.
 - [Barras de scroll](#barras-de-scroll): cómo se ven las barras de scroll del panel en cada tema y en cada tipo de dispositivo.
@@ -1109,11 +1110,34 @@ Un clic o un toque fuera de la ventana de arriba, Escape o arrastrarla hacia aba
 ### Qué guarda una tarea
 <!-- capability: task-board; requirement: a-task-holds-its-origin-target-and-launch-options -->
 
-Una tarea guarda de dónde viene (una tarjeta de Trello, un issue de GitHub o un correo), la máquina, la carpeta (una de las carpetas de «Nuevo espacio» de esa máquina, cuyo espacio se abre, o se reutiliza si ya está abierto, al lanzarla), el prompt, si corre en un worktree nuevo con su nombre y su rama base, si se salta los permisos y el agente que lanza, Claude Code o Antigravity. El prompt, el nombre del worktree y la rama base siguen las mismas reglas que al lanzar sobre esa tarjeta, ese issue o ese correo. La tarea recuerda cuándo se añadió y, una vez lanzada, su ventana.
+Una tarea guarda de dónde viene (una tarjeta de Trello, un issue de GitHub o un correo), la máquina, dónde corre (una de las carpetas de «Nuevo espacio» de esa máquina, cuyo espacio se abre, o se reutiliza si ya está abierto, al lanzarla, o una carpeta temporal), el prompt, si corre en un worktree nuevo con su nombre y su rama base, si se salta los permisos y el agente que lanza, Claude Code o Antigravity. El prompt, el nombre del worktree y la rama base siguen las mismas reglas que al lanzar sobre esa tarjeta, ese issue o ese correo. La tarea recuerda cuándo se añadió y, una vez lanzada, su ventana.
 
 Una tarea con Antigravity lo muestra como su agente y, cuando la cola la lanza, su ventana arranca `agy` con el prompt, que sigue pidiendo primero que renombre la ventana con el nombre de la tarjeta y, al final, que marque la tarea como hecha.
 
 Al abrir con «Editar» la tarea de un correo que sigue en el Inbox, el formulario enseña el asunto del correo, sin número, «Correo · » con su cuenta, el prompt que mandó el cliente de correo y «Abrir el correo», que abre la dirección del correo.
+
+Una tarea en una carpeta temporal enseña «Carpeta temporal» donde las demás enseñan el nombre de su carpeta. Por ejemplo, la de un correo «Factura de diciembre» que el cliente de correo manda a la cola con la carpeta temporal enseña su asunto, «Correo · » con su cuenta, la máquina y «Carpeta temporal».
+
+### Una tarea en una carpeta temporal abre un espacio temporal nuevo
+<!-- capability: task-board; requirement: a-task-in-a-temporary-folder-opens-a-new-temporary-space-when-it-launches -->
+
+Una tarea en una carpeta temporal no crea ninguna carpeta mientras espera en el Inbox. Al lanzarse, el servidor central crea una carpeta temporal nueva en su máquina, abre en ella un espacio `tmp-xxxx` cuya ventana queda marcada como temporal y arranca el agente de la tarea con su prompt, sus instrucciones (renombrar la ventana con el título y marcar la tarea como hecha) y su elección de permisos, igual que en cualquier otra tarea. Desde ahí sigue las reglas del tablero: pasa a Doing y llega a Done cuando se cierra su ventana, y entonces su carpeta temporal se borra.
+
+Funciona en cualquier máquina conectada, aunque no tenga carpetas en «Nuevo espacio» ni «Comando al abrir»: una tarea con Claude Code arranca Claude Code en la carpeta temporal nueva. Si la máquina de la tarea se ha quitado del panel mientras esperaba en el Inbox, la tarea lo dice y la cola sigue con la siguiente.
+
+### Sin worktree en una carpeta temporal
+<!-- capability: task-board; requirement: a-task-in-a-temporary-folder-has-no-worktree -->
+
+Una tarea en una carpeta temporal no va en un worktree. El servidor central rechaza una tarea nueva o una edición que pide la carpeta temporal junto con un worktree o una rama base, con un mensaje que dice que una tarea en una carpeta temporal no va en un worktree, y no guarda nada: el tablero se queda como estaba.
+
+### «Carpeta temporal» en el formulario de la tarea
+<!-- capability: task-board; requirement: the-task-form-offers-the-temporary-folder -->
+
+El formulario de la tarea del panel ofrece «Carpeta temporal» junto a las carpetas de la máquina elegida, en cualquier máquina conectada. Al elegirla se ocultan la casilla «En un worktree nuevo», su nombre y su rama base, y «A la cola» añade la tarea con la carpeta temporal y sin worktree.
+
+Al editar una tarea del Inbox se puede pasar de una carpeta a la carpeta temporal y al revés. Con la carpeta temporal, la tarea enseña «Carpeta temporal», se queda sin worktree y sigue esperando en su puesto del Inbox; con una carpeta, como «shop», enseña su nombre y se lanza en ella.
+
+Como con las carpetas, el formulario recuerda la carpeta temporal para cada tablero, repositorio o cuenta de correo: después de añadir una tarea del repositorio «acme/shop» en una carpeta temporal de «linux-box», al abrirlo sobre otro issue de ese repositorio propone «linux-box» y «Carpeta temporal».
 
 ### A la cola o ejecutar ya
 <!-- capability: task-board; requirement: a-task-is-added-to-run-now-or-to-the-queue -->
@@ -1396,6 +1420,13 @@ Mientras el diálogo está abierto sobre una página de GitHub, ninguna tecla ll
 El diálogo de la extensión, sobre una tarjeta de Trello o un issue de GitHub, no lanza el agente directamente: añade una tarea al tablero «Tareas». Su formulario tiene la máquina, la carpeta, el agente, el prompt, el worktree nuevo con su nombre y su rama base, y «Saltar permisos», y dos botones: «A la cola», que pone la tarea la última del Inbox, y «Ejecutar ya», que la lanza en ese momento. Al terminar dice dónde ha ido la tarea (su puesto en el Inbox, o la máquina y la ventana en la que se lanzó) y los avisos de su tarjeta o su issue.
 
 Con Antigravity elegido, la ventana de la tarea arranca `agy`, y su prompt sigue pidiendo que renombre la ventana con el nombre del issue o la tarjeta y que marque la tarea como hecha.
+
+### «Carpeta temporal» en el diálogo
+<!-- capability: browser-extension; requirement: the-dialog-offers-the-temporary-folder -->
+
+Cuando el panel dice que acepta tareas en una carpeta temporal, el diálogo de la extensión ofrece «Carpeta temporal» junto a las carpetas de la máquina elegida; con un panel de una versión anterior, la lista solo tiene las carpetas de la máquina, como antes. Al elegirla se ocultan el worktree nuevo, su nombre y su rama base, y la tarea llega al Inbox del tablero con «Carpeta temporal» y sin worktree.
+
+El diálogo recuerda esta elección por tablero de Trello o por repositorio de GitHub, igual que una carpeta: después de añadir una tarea del repositorio «acme/shop» en una carpeta temporal de «linux-box», al abrirlo sobre otro issue de ese repositorio propone «linux-box» y «Carpeta temporal».
 
 ### Un panel que aún no lanza Antigravity
 <!-- capability: browser-extension; requirement: the-dialog-says-when-the-hub-cannot-launch-antigravity -->
@@ -2270,6 +2301,36 @@ Con «Incluir todas sus subcarpetas» marcado, «Abrir esta» añade la carpeta 
 <!-- capability: new-space-dialog; requirement: a-folder-whose-space-is-open-opens-in-a-new-window-of-that-space -->
 
 Cada carpeta tiene un único espacio, que se llama como ella. Si al abrir una carpeta desde «Nuevo espacio» la máquina ya tiene abierto un espacio con ese nombre, no se crea otro: se abre una ventana nueva en ese espacio, en la carpeta y con el comando de la máquina (Claude), y el panel muestra esa ventana. Así, elegir «shop» con el espacio «shop» abierto deja ese espacio con una ventana más donde arranca otro Claude. Pasa igual al elegir la carpeta de la lista (en un repo de git, cuando Claude arranca en la propia carpeta), con «Abrir esta» y con «Nueva aquí…» sobre un nombre cuyo espacio ya está abierto. Si no hay ningún espacio con ese nombre, se crea como siempre.
+
+## Carpetas temporales
+
+### Dónde viven las carpetas temporales
+<!-- capability: temp-folders; requirement: a-temporary-folder-lives-in-twb-s-own-folder-of-the-machine-s-temp-dir -->
+
+Cada carpeta para usar y tirar, la de «Temporal» en «Nuevo espacio» o la de una tarea en una carpeta temporal, es una carpeta nueva dentro de una carpeta propia de twb en la carpeta temporal de la máquina (`$TMPDIR`, o `/tmp` si no está definida), en la que solo puede entrar el usuario de la máquina. Por ejemplo, «Temporal» en una máquina con `/tmp` abre un espacio `tmp-xxxx` en una carpeta nueva `/tmp/twb-tmp/xxxx`.
+
+Si esa carpeta propia de twb es un enlace simbólico o pertenece a otro usuario, el servidor central no crea la carpeta temporal ni abre ningún espacio, y el panel dice que no ha podido crearla y por qué.
+
+### Cuándo se borra una carpeta temporal
+<!-- capability: temp-folders; requirement: a-temporary-folder-is-removed-once-nothing-uses-it -->
+
+El servidor central borra una carpeta temporal en cuanto no queda abierta ninguna ventana marcada con ella ni ningún panel dentro de ella: al cerrar la ventana de una tarea en `/tmp/twb-tmp/k3f9`, esa carpeta desaparece. Al volver a conectarse con una máquina, borra también las carpetas temporales que no usa ninguna ventana y tienen más de 2 minutos. Nunca borra una carpeta que no haya creado él como temporal.
+
+Las carpetas temporales de versiones anteriores, creadas directamente en la carpeta temporal de la máquina como `twb-tmp-xxxx`, se borran igual: al cerrar una ventana abierta antes de actualizar en `/tmp/twb-tmp-k3f9`, esa carpeta también se borra.
+
+### Claude Code no pregunta si te fías de una carpeta temporal
+<!-- capability: temp-folders; requirement: claude-code-does-not-ask-to-trust-a-temporary-folder -->
+
+Claude Code arranca en una carpeta temporal, desde una tarea o desde «Temporal», sin preguntar si te fías de la carpeta, y empieza directamente con el prompt de la tarea. Para eso, el servidor central marca como de confianza la carpeta de twb que guarda las carpetas temporales en el fichero de la cuenta de Claude Code de la máquina, el de la carpeta de Claude Code que usa su servidor de tmux. Ninguna otra carpeta pasa a ser de confianza: en una carpeta añadida, como «shop», donde Claude Code no ha corrido nunca, sigue preguntando como siempre.
+
+#### Sin pisar el fichero de la cuenta
+
+El servidor central conserva todo lo demás que guarda ese fichero, también lo que escribe en ese momento un Claude Code que corre en otra ventana: si no puede conservarlo, deja el fichero como estaba y marca la confianza en un lanzamiento posterior. Si a la vez se está cambiando la cuenta de Claude Code de la máquina desde el panel, la confianza se marca después de que el cambio escriba el fichero, que se queda con la cuenta nueva y con la confianza.
+
+### Antigravity no pregunta si te fías de una carpeta temporal
+<!-- capability: temp-folders; requirement: antigravity-does-not-ask-to-trust-a-temporary-folder -->
+
+Antigravity también arranca en una carpeta temporal, desde una tarea o desde «Temporal» con Antigravity elegido, sin preguntar si te fías de la carpeta, y empieza con el prompt de la tarea. La confianza vale solo para esa sesión de `agy`: el servidor central no escribe la carpeta en el fichero de ajustes de Antigravity, que se queda como estaba.
 
 ## Carpeta del panel
 

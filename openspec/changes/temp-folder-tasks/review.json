@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "pr": null,
+  "pr": 226,
   "budget": {
     "maxRounds": 3,
     "extensions": [],
@@ -22,6 +22,22 @@
         "question": 0,
         "nitpick": 1
       }
+    },
+    {
+      "n": 2,
+      "budgetRound": 1,
+      "mode": "full",
+      "sha": "4d6b8e460912b9953e1d919a9f0fa338d8512fcb",
+      "counted": true,
+      "source": "review-pr",
+      "at": "2026-12-21T18:58:24.014Z",
+      "counts": {
+        "critical": 0,
+        "required": 0,
+        "suggestion": 0,
+        "question": 0,
+        "nitpick": 1
+      }
     }
   ],
   "findings": [
@@ -38,8 +54,8 @@
       "origin": "introduced",
       "round": 1,
       "sha": "7d87e00518e9944e071ac9de23407cd6426e3e17",
-      "state": "open",
-      "fixedIn": null,
+      "state": "fixed",
+      "fixedIn": 2,
       "reopened": 0,
       "reason": null,
       "route": null,
@@ -64,8 +80,8 @@
       "origin": "introduced",
       "round": 1,
       "sha": "7d87e00518e9944e071ac9de23407cd6426e3e17",
-      "state": "open",
-      "fixedIn": null,
+      "state": "fixed",
+      "fixedIn": 2,
       "reopened": 0,
       "reason": null,
       "route": "fix",
@@ -88,6 +104,26 @@
       "fixedIn": null,
       "reopened": 0,
       "reason": null,
+      "route": null,
+      "followUp": null
+    },
+    {
+      "id": "R2-01",
+      "severity": "NITPICK",
+      "path": "browser-extension/src/content.ts",
+      "symbol": null,
+      "line": 264,
+      "title": "El aviso de máquina sin carpetas no sale cuando solo queda la carpeta temporal, a diferencia del panel",
+      "reasoning": null,
+      "origin": "introduced",
+      "category": "ux",
+      "round": 2,
+      "sha": "4d6b8e460912b9953e1d919a9f0fa338d8512fcb",
+      "state": "open",
+      "fixedIn": null,
+      "reopened": 0,
+      "reason": null,
+      "triage": null,
       "route": null,
       "followUp": null
     }
