@@ -1,7 +1,9 @@
 import { useState } from 'preact/hooks';
-import { addedNotices, isTempTarget } from '../../../shared/board';
+import { addedNotices } from '../../../shared/board';
 import { DEFAULT_GITHUB_TEMPLATE, renderIssueTemplate } from '../../../shared/github';
 import { DEFAULT_TEMPLATE, renderTemplate } from '../../../shared/trello';
+import { launchPlace } from '../../../shared/launch-agents';
+import { storedTaskLaunch } from '../../../shared/launch-choices';
 import type { BoardTask, TaskAddResult, TaskEdit, TaskOrigin, TaskRequest } from '../../../shared/types';
 import { itemWorktreeName, worktreeNameProblem } from '../../../shared/worktree';
 import { api } from '../api';
@@ -105,10 +107,11 @@ export function TaskForm({
 }) {
   const key = originKey(origin);
   const number = originNumber(origin);
-  // The form offers no temporary folder yet (its own group of the change): a temporary task opens it with no folder chosen.
-  const remembered = task ? { host: task.host, target: isTempTarget(task.target) ? undefined : task.target, base: task.base } : prefs.value.taskLaunch[key];
+  const remembered = task ? { host: task.host, target: task.target, base: task.base } : storedTaskLaunch(prefs.value.taskLaunch[key]);
   const f = useLaunchFields({
     named: false,
+    // Only a task of the board can go in a temporary folder (not an automation or a scheduled message).
+    temp: true,
     // A new task only on a connected machine; an edited one keeps its own, which the queue waits for.
     connectedOnly: !task,
     host: remembered?.host,
@@ -125,13 +128,13 @@ export function TaskForm({
   const [wtName, setWtName] = useState(task?.worktree ?? itemWorktreeName({ number: originNumber(origin) ?? undefined, title: origin.title, labels }));
   const [busy, setBusy] = useState(false);
 
-  const problem = f.worktree ? worktreeNameProblem(wtName.trim()) : null;
-  const ready = !!f.hostId && !!f.finalTarget && (!!f.prompt.trim() || f.worktree) && !problem;
+  const problem = f.worktreeOn ? worktreeNameProblem(wtName.trim()) : null;
+  const ready = !!f.hostId && !!f.finalTarget && (!!f.prompt.trim() || f.worktreeOn) && !problem;
   /** The base branch: the one picked ('' the project's), or the remembered one while the list is not read. */
   const base = f.base === undefined ? remembered?.base : f.base || undefined;
 
   const fields = (): TaskEdit => {
-    const worktree = f.worktree ? wtName.trim() : undefined;
+    const worktree = f.worktreeOn ? wtName.trim() : undefined;
     return {
       host: f.hostId,
       target: f.finalTarget!,
@@ -144,9 +147,10 @@ export function TaskForm({
 
   const remember = () => {
     if (task) return;
-    setPref('taskLaunch', { ...prefs.value.taskLaunch, [key]: { host: f.hostId, target: f.finalTarget!, base: f.worktree && base ? base : remembered?.base } });
-    setPref('taskWorktree', f.worktree);
-    rememberLaunch(f.hostId, f.finalTarget!, f.agent);
+    setPref('taskLaunch', { ...prefs.value.taskLaunch, [key]: { host: f.hostId, target: f.finalTarget!, base: f.worktreeOn && base ? base : remembered?.base } });
+    // The box is hidden for the temporary folder: the choice it had before stays.
+    if (!f.isTemp) setPref('taskWorktree', f.worktree);
+    rememberLaunch(f.hostId, launchPlace(f.finalTarget!), f.agent);
   };
 
   const add = async (run: TaskRequest['run']) => {

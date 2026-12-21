@@ -50,11 +50,11 @@
 
 ## 6. Web: the task form and the board
 
-- [ ] 6.1 Delegate this group to `ka-developer`: layer `web`, tasks 6.2 to 6.4, `design.md` (D6) and the delta of `task-board`
-- [ ] 6.2 Add the `temp` option to the shared launch fields (`web/src/components/LaunchFields.tsx`), set only by `TaskForm.tsx`: «Carpeta temporal» first among the folder choices of any connected machine, `finalTarget` `{ temp: true }`, the worktree box, its name and its base hidden while it is chosen; editing an Inbox task switches between a folder and the temporary folder; verify with `pnpm --filter web typecheck`
-- [ ] 6.3 Keep the choice in `taskLaunch` (`web/src/prefs.ts`) and remember the agent of a temporary task per machine; show «Carpeta temporal» on the board's card (`web/src/components/Tasks.tsx`); verify with `pnpm --filter web typecheck`
-- [ ] 6.4 Try it in a dev panel against an isolated hub (a throwaway `dataDir`, its own `TMUX_TMPDIR`, a `tmux` wrapper with `-f /dev/null`): add a task to «Carpeta temporal», see the worktree box hide, the card say «Carpeta temporal», the form propose it again for the same origin, and the edit move it to a folder and back
-- [ ] 6.5 Commit the group with `/ka:commit` once `pnpm --filter server test`, `pnpm --filter server typecheck` and `pnpm --filter web typecheck` pass
+- [x] 6.1 Delegate this group to `ka-developer`: layer `web`, tasks 6.2 to 6.4, `design.md` (D6) and the delta of `task-board`
+- [x] 6.2 Add the `temp` option to the shared launch fields (`web/src/components/LaunchFields.tsx`), set only by `TaskForm.tsx`: «Carpeta temporal» first among the folder choices of any connected machine, `finalTarget` `{ temp: true }`, the worktree box, its name and its base hidden while it is chosen; editing an Inbox task switches between a folder and the temporary folder; verify with `pnpm --filter web typecheck`
+- [x] 6.3 Keep the choice in `taskLaunch` (`web/src/prefs.ts`) and remember the agent of a temporary task per machine; show «Carpeta temporal» on the board's card (`web/src/components/Tasks.tsx`); verify with `pnpm --filter web typecheck`
+- [x] 6.4 Try it in a dev panel against an isolated hub (a throwaway `dataDir`, its own `TMUX_TMPDIR`, a `tmux` wrapper with `-f /dev/null`): add a task to «Carpeta temporal», see the worktree box hide, the card say «Carpeta temporal», the form propose it again for the same origin, and the edit move it to a folder and back
+- [x] 6.5 Commit the group with `/ka:commit` once `pnpm --filter server test`, `pnpm --filter server typecheck` and `pnpm --filter web typecheck` pass
 
 ## 7. Browser extension: the dialog offers the temporary folder
 

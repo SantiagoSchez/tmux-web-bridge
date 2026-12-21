@@ -13,6 +13,14 @@ export interface LaunchPlace {
   sub?: string;
 }
 
+/**
+ * The place a launch to `target` is remembered under: its folder, or none for the temporary folder, a
+ * new one at each launch whose agent is remembered per machine.
+ */
+export function launchPlace(target: LaunchPlace | { temp: true }): LaunchPlace | undefined {
+  return 'folder' in target ? target : undefined;
+}
+
 /** The memory's key of a folder on a machine, or of the machine itself when there is no folder. */
 export function launchAgentKey(host: string, place?: LaunchPlace): string {
   return place ? `${host}\t${place.folder}\t${place.sub ?? ''}` : host;
