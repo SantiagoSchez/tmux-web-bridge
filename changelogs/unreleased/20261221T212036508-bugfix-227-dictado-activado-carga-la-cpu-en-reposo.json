@@ -3,5 +3,6 @@
   "scope": "server",
   "description": "Corregido el estado del dictado al apagarlo y encenderlo mientras se descarga el modelo de voz: el panel decía que estaba desactivado hasta el final de la descarga, y ahora muestra la descarga y su avance",
   "issue": "227",
-  "breaking": false
+  "breaking": false,
+  "pr": "229"
 }

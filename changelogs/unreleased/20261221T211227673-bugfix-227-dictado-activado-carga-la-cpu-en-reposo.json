@@ -3,5 +3,6 @@
   "scope": "server",
   "description": "Corregido el gasto continuo de procesador del servidor central con el dictado activado, aunque nadie usara el panel. El modelo de voz va ahora en un proceso aparte: si se cierra, el panel dice que el dictado no está listo y se vuelve a cargar solo, sin afectar a lo demás",
   "issue": "227",
-  "breaking": false
+  "breaking": false,
+  "pr": "229"
 }
