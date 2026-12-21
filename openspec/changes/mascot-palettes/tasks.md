@@ -68,7 +68,7 @@
 - [x] 9.1 Delegate this group to `ka-developer`: layer server (`server/src/mascot-palette-renames.ts`, `server/src/settings.ts`, `server/src/index.ts` and their tests), findings R1-02 and the round's NITPICK on `__proto__`, tasks 9.2 to 9.3, `design.md` (D3, D4) and the spec delta of `agent-mascots` (scenarios «Renamed while the machine was disconnected», «Two renames seen at once» and «An invalid choice»)
 - [x] 9.2 Write failing tests: `SpaceRenames.see` gives no pair for a machine's first snapshot or one that is not connected, the renames between two connected snapshots, and a rename made while the machine was disconnected once it reconnects, per machine; `spacePaletteChoice` gives the choice for a known machine, a name of 1 to 256 characters and a palette of 1 to 20, and null for an unknown machine, an empty or longer name, a non-string name, palette 0, 21, 2.5 or `"7"`; a `settings.json` with a space named `__proto__` keeps its palette after loading, and a rename to `__proto__` keeps it
 - [x] 9.3 Implement `SpaceRenames` and `spacePaletteChoice` in `mascot-palette-renames.ts`, make the host `change` listener and the `spacePalette` case of `index.ts` only call them, and write the palette maps of `settings.ts` as own properties; verify 9.2 passes
-- [ ] 9.4 Commit the group with `/ka:commit` once `pnpm --filter server test` and `pnpm --filter server typecheck` pass
+- [x] 9.4 Commit the group with `/ka:commit` once `pnpm --filter server test` and `pnpm --filter server typecheck` pass
 
 ## 10. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
