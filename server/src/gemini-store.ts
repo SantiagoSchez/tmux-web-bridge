@@ -1,6 +1,6 @@
 import { chmodSync, existsSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { parseGeminiToken } from '../../shared/gemini.js';
+import { geminiEmail, parseGeminiToken } from '../../shared/gemini.js';
 import type { GeminiBuckets } from '../../shared/types.js';
 
 // Antigravity's Google accounts and their logins (gemini-accounts.json in the hub's data dir), apart
@@ -35,8 +35,20 @@ export interface StoredGeminiAccount {
 interface GeminiHostState {
   /** The email of the login agy has there, `null` when it is not signed in. It may be one of an account the hub does not keep. */
   email: string | null;
-  /** A switch of the machine to `email` whose restart waits for its agy panes, since when (epoch ms). */
-  pending?: { email: string; since: number };
+  pending?: PendingSwitch;
+}
+
+/**
+ * A switch of a machine to `email` that waits for the owner's «Reiniciar agy» (or for the machine to have no agy
+ * pane), since when (epoch ms). `from` is the email the machine's agy was running on (null: none); `waited`, that a
+ * working pane held the switch back; `ready`, that «Actividad» already said the agy can be restarted.
+ */
+export interface PendingSwitch {
+  email: string;
+  since: number;
+  from?: string | null;
+  waited?: boolean;
+  ready?: boolean;
 }
 
 interface StoreFile {
@@ -51,7 +63,7 @@ interface StoreFile {
 
 /** An account's key: apart from a Claude account of the same address. */
 export function geminiAccountId(email: string): string {
-  return `agy:${email.trim().toLowerCase()}`;
+  return `agy:${geminiEmail(email)}`;
 }
 
 /** A machine's login of an account: its email and agy's token document. */
@@ -109,8 +121,8 @@ export class GeminiStore {
     return email ? Object.entries(this.data.hosts).filter(([, h]) => h.email === email).map(([host]) => host) : [];
   }
 
-  /** The switch of a machine that waits for its agy panes to stop working, if any. */
-  pending(host: string): { email: string; since: number } | null {
+  /** The switch of a machine that waits for the owner's restart of its agy, if any. */
+  pending(host: string): PendingSwitch | null {
     return this.data.hosts[host]?.pending ?? null;
   }
 
@@ -138,7 +150,7 @@ export class GeminiStore {
     const id = geminiAccountId(email);
     let acc = this.get(id);
     if (!acc) {
-      const mail = email.trim().toLowerCase();
+      const mail = geminiEmail(email);
       acc = { id, alias: alias?.trim().slice(0, 40) || this.uniqueAlias(mail), email: mail, token: '', needsLogin: false };
       this.data.accounts.push(acc);
       this.data.removedEmails = this.data.removedEmails.filter((e) => e !== mail);
@@ -155,7 +167,7 @@ export class GeminiStore {
    */
   observe(host: string, login: GeminiHostLogin | null): boolean {
     let changed = false;
-    const email = login ? login.email.trim().toLowerCase() : null;
+    const email = login ? geminiEmail(login.email) : null;
     const state = this.data.hosts[host];
     // A machine seen with no login, when there is nothing else, is not worth a file: it is read again at boot.
     const blank = !state && email === null;
@@ -225,11 +237,19 @@ export class GeminiStore {
     this.save();
   }
 
-  /** The machine's switch that waits for its agy panes to stop working: to `email` since `since`, or none with null. */
-  setPending(host: string, email: string | null, since = Date.now()): void {
+  /** The machine's switch that waits for the owner's restart of its agy: to `email` since `since`, from `from` (see PendingSwitch), or none with null. */
+  setPending(host: string, email: string | null, since = Date.now(), from?: string | null): void {
     const state = this.data.hosts[host] ?? (this.data.hosts[host] = { email: null });
-    if (email) state.pending = { email: email.trim().toLowerCase(), since };
+    if (email) state.pending = { email: geminiEmail(email), since, ...(from !== undefined && { from }) };
     else delete state.pending;
+    this.save();
+  }
+
+  /** Notes on the machine's pending switch that it waited for a working pane (`waited`) or that «Actividad» was told (`ready`). */
+  markPending(host: string, key: 'waited' | 'ready'): void {
+    const pending = this.data.hosts[host]?.pending;
+    if (!pending || pending[key]) return;
+    pending[key] = true;
     this.save();
   }
 

@@ -27,7 +27,7 @@ See proposal.md for why. What shapes the approach:
 
 - Generalising `AccountBackend` to both agents.
 - Running agy's login or `/usage` on a Mac (see D3).
-- Keeping a pending switch across a restart of the machine's agy by the owner: if the owner restarts agy by hand, it starts on the written login and the switch is complete.
+- Following each agy the owner restarts by hand: a window reloaded by hand already starts on the written login, and the switch stays pending until «Reiniciar agy» or until the machine has no agy pane.
 
 ## Flows
 
@@ -57,8 +57,10 @@ Switching a machine:
 ```text
 web ──ws {t:'gemini', op:'switch', id, host}──▶ hub ──script: write file + marker (Linux)
       or Keychain item gemini/antigravity (Mac)──▶ machine
-hub ── pending switch saved; each poll: agy panes of the machine busy/question/attention? ──
-      none ──▶ machine: agy server stop; tmux run-shell 'tmux-window-title.sh reload <pane> auto' for each agy pane
+hub ── pending switch saved; each poll: login read on another account? write it again;
+      no agy pane busy/question/attention? one «Actividad» entry with «Reiniciar agy»
+web ──ws {t:'gemini', op:'restart', host}──▶ hub ──▶ machine: write the login again; agy server stop;
+      tmux run-shell 'tmux-window-title.sh reload <pane> auto' for each agy pane
 ```
 
 Live readings:
@@ -95,9 +97,15 @@ The hub keeps the JSON of agy's token file as agy wrote it and writes it back un
 
 `server/src/gemini-host.ts` holds a shell script with verbs `inspect` and `write`. On Linux it reads and writes the file and the marker (mode 600, written through a temporary file and `mv`). On a Mac it first tries the Keychain item `gemini`/`antigravity` with `security` (over SSH, then through `tmux run-shell` as `host-creds.ts` does), and falls back to the file. A Keychain value that starts with `go-keyring-base64:` is decoded. The Keychain item's name and format come from another project's report and are checked on a real Mac before the merge (task in step 9). The hub inspects each machine on connect and every 5 minutes; a machine's agy panes reporting another email through `@agent_account` trigger an inspection.
 
-### D6. A switch writes now and restarts later, from saved state
+### D6. A switch writes now; the owner restarts agy
 
-The switch writes the login at once, so a new agy started by hand already uses it, then records `pending: {email, since}` for the machine in `gemini-accounts.json`. On every poll of a machine with a pending switch, the hub looks at its agy panes (`PaneInfo.agent === 'agy'`); when none is `busy`, `question` or `attention`, it runs `agy server stop` and, for each agy pane, the kit's `reload <pane> auto` through `tmux run-shell`, as `reloadWindow` does, then clears the pending switch. A machine with no agy pane completes at once. The alternative, restarting only the shared server, leaves each agy process with its old token in memory.
+The switch writes the login at once, so a new agy started by hand already uses it, then records `pending: {email, since, from?, waited?, ready?}` for the machine in `gemini-accounts.json`. The hub never restarts an agy on its own: the owner chose it at the adversarial review, since a restart cuts a prompt being typed in an idle pane. On every poll of a machine with a pending switch the hub:
+
+- writes the login again when it reads the machine on another account, because an agy still running on the old account renews its access token about every hour and writes that login back;
+- clears the switch when the machine has no agy pane left, after that rewrite; a switch of a machine with no agy pane completes at once;
+- once no agy pane (`PaneInfo.agent === 'agy'`) is `busy`, `question` or `attention`, adds one «Actividad» entry per switch (`kind: 'account'`, `account: { agent: 'agy', restart: true, from, to }`, `from` the alias the machine was on, `to` the switch's) with «Reiniciar agy», and a push only when a working pane made the switch wait (`waited`); `ready` records that the entry was added, so neither repeats. `ActivityAccount.limit` and `pct` become optional, since this entry passes no limit.
+
+«Reiniciar agy» sends `{ op: 'restart', host }`: the hub writes the pending login again, runs `agy server stop` and, for each agy pane, the kit's `reload <pane> auto` through `tmux run-shell`, as `reloadWindow` does, then clears the pending switch. With no switch pending it answers an error, which the panel shows. The panel asks first when the pending switch names working windows. The alternative, restarting only the shared server, leaves each agy process with its old token in memory.
 
 ### D7. Gemini readings are keyed apart from Claude's
 
@@ -114,7 +122,7 @@ A `GeminiLimitWatch` (`server/src/gemini-watch.ts`) runs after each hub reading 
 ### D10. Wire contracts
 
 - `shared/types.ts`: `GeminiAccount { id, alias, email, plan?, buckets?: GeminiBuckets, readAt?, usageError?, activeOn: string[], pending: {host, waiting: string[]}[], needsLogin }`; `GeminiAccountsInfo { accounts, machines: { id, name, account?, email? }[], runners: {id, name}[], login?: { host, url?, error? } }` (`machines`: every machine the hub found agy on, with the id of the kept account it is on, or the email of one the hub does not keep, or neither when agy is not signed in); the parsers and the warning defaults live in `shared/gemini.ts`.
-- WebSocket client to hub, each with a request number `req` (the hub answers `{ t: 'result', id: req, ok, data?, error? }`; `id` already names the account): `{ t: 'gemini', req, op: 'loginStart', host } | { op: 'loginFinish', code } | { op: 'loginCancel' } | { op: 'switch', id, host } | { op: 'rename', id, alias } | { op: 'remove', id }`. Hub to client: `{ t: 'geminiAccounts', info }` on change and on connect.
+- WebSocket client to hub, each with a request number `req` (the hub answers `{ t: 'result', id: req, ok, data?, error? }`; `id` already names the account): `{ t: 'gemini', req, op: 'loginStart', host } | { op: 'loginFinish', code } | { op: 'loginCancel' } | { op: 'switch', id, host } | { op: 'restart', host } | { op: 'rename', id, alias } | { op: 'remove', id }`. Hub to client: `{ t: 'geminiAccounts', info }` on change and on connect.
 - `StatusAccount` gains `agent: AgentId`; Gemini accounts come after Claude's, with `fiveHour`/`sevenDay` from the Gemini buckets.
 - `HubSettings.geminiWarning: GeminiWarningSettings` (`{ fiveHour, sevenDay }`); `shared/settings-sections.ts` gains `{ id: 'agy', label: 'Antigravity' }` after `claude`.
 - Stream Deck: the action's UUID is unchanged, so placed keys keep working; only its name in the manifest, the property inspector and the README change, and `limitsAccountChoices` appends «(Gemini)» when `agent === 'agy'` (an account with no agent counts as Claude's).
@@ -128,7 +136,7 @@ A `GeminiLimitWatch` (`server/src/gemini-watch.ts`) runs after each hub reading 
 - [Google's terms on several consumer accounts of one person are unclear] → the hub never switches a Gemini account on its own; every switch is the owner's tap.
 - [agy changes the `/usage` JSON or the token file in a later version] → the parsers accept missing fields and show «—»; a failed `/usage` keeps the last reading with its time and records `usageError`; the tests use fixtures copied from agy 1.6.1.
 - [The Keychain item name or encoding on a Mac is not the one Orca reported] → the Mac path falls back to the file, and the step 9 task checks it on a real Mac before the merge; if it differs, the script is fixed in this change.
-- [`agy server stop` also stops the server of agy sessions outside tmux on that machine] → those sessions are agy processes on the old token that reconnect to a new server; accepted, and the pending switch only waits for the panes the hub sees.
+- [`agy server stop` also stops the server of agy sessions outside tmux on that machine] → those sessions are agy processes on the old token that reconnect to a new server; accepted, and «Reiniciar agy» only restarts the panes the hub sees.
 - [A `/usage` run hangs] → `timeout 60` around agy, `--no-server`, and the trap removes the home; the next account's reading goes on.
 - [Two copies of one refresh token, on a machine and in the hub] → harmless while Google does not rotate it; if a refresh is refused, the account shows «Iniciar sesión otra vez».
 

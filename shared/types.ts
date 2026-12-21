@@ -275,7 +275,7 @@ export interface GeminiAccount {
   usageError?: string;
   /** Machines (ids) whose agy is on this account. */
   activeOn: string[];
-  /** Switches of a machine to this account that wait for the machine's agy panes to stop working, with the panes (ids) they wait for. */
+  /** Switches of a machine to this account that wait for the owner's «Reiniciar agy», with the agy panes (ids) of that machine that are working or waiting for an answer. */
   pending: { host: string; waiting: string[] }[];
   /** The login stopped working: it has to be added again. */
   needsLogin: boolean;
@@ -304,8 +304,10 @@ export type GeminiOp =
   | { op: 'loginFinish'; code: string }
   /** Closes the open login. */
   | { op: 'loginCancel' }
-  /** Moves the machine's agy to account `id` (`agy:<email>`): the login is written at once, agy restarts when no pane of it is working. */
+  /** Moves the machine's agy to account `id` (`agy:<email>`): the login is written at once and the switch stays pending until `restart` (or until the machine has no agy pane). */
   | { op: 'switch'; id: string; host: string }
+  /** The owner's «Reiniciar agy»: carries out the machine's pending switch (its login written again, the agy server stopped, each agy pane resumed on its conversation); an error when none is pending. */
+  | { op: 'restart'; host: string }
   | { op: 'rename'; id: string; alias: string }
   /** Forgets account `id` and its login; the machines on it keep theirs. */
   | { op: 'remove'; id: string };
@@ -1740,11 +1742,14 @@ export interface ActivityEvent {
  * What happened to a machine's account, with the accounts' aliases at the time. A Claude Code
  * account (no `agent`) is the automatic account switch: `to` without `error`, the machine
  * went from `from` to `to`; no `to`, no account had margin and it stayed on `from`; `error`,
- * the switch to `to` failed. A Gemini account (`agent: 'agy'`) is a warning, never a switch:
- * the machine is still on `from`, past a threshold of `geminiWarning`, and `suggest` is the
- * Gemini account with most margin (absent when none has any), which the panel offers to
- * switch the machine to. `limit` is the limit of `from` that was passed (a Gemini account's
- * 5-hour bucket is `fiveHour`, its weekly one `sevenDay`) and `pct` how far it was used.
+ * the switch to `to` failed. A Gemini account (`agent: 'agy'`) is never switched by the hub.
+ * With `restart` it says the owner's switch of the machine to `to` (from `from`) waits only for
+ * the owner to restart the machine's agy, and carries no limit. Without it, it is a warning: the
+ * machine is still on `from`, past a threshold of `geminiWarning`, and `suggest` is the Gemini
+ * account with most margin (absent when none has any), which the panel offers to switch the
+ * machine to. `limit` is the limit of `from` that was passed (a Gemini account's 5-hour bucket is
+ * `fiveHour`, its weekly one `sevenDay`) and `pct` how far it was used: both absent from a
+ * `restart` entry (see `ActivityAccountLimit`).
  */
 export interface ActivityAccount {
   /** The agent of the account; absent: Claude Code, as before Antigravity's accounts. */
@@ -1753,10 +1758,15 @@ export interface ActivityAccount {
   to?: string;
   /** agy: the account to suggest, by id (`agy:<email>`) and alias. */
   suggest?: { id: string; alias: string };
-  limit: UsageLimit;
-  pct: number;
+  /** agy: the switch to `to` is written on the machine and its agy can be restarted on it: the panel offers «Reiniciar agy». */
+  restart?: boolean;
+  limit?: UsageLimit;
+  pct?: number;
   error?: string;
 }
+
+/** An `ActivityAccount` that says how far a limit was used: Claude Code's automatic switch and a Gemini warning, never a `restart` entry. */
+export type ActivityAccountLimit = ActivityAccount & { limit: UsageLimit; pct: number };
 
 // ---------------------------------------------------------------- agents' messages
 

@@ -6,7 +6,7 @@ import { test, type TestContext } from 'node:test';
 import { DEFAULT_GEMINI_WARNING } from '../../shared/gemini.js';
 import type { GeminiAccount, GeminiAccountsInfo, GeminiBuckets, GeminiWarningSettings, HostInfo, PushPayload } from '../../shared/types.js';
 import { ActivityLog } from './activity.js';
-import { GeminiLimitWatch, geminiWarningNotice } from './gemini-watch.js';
+import { GeminiLimitWatch, geminiRestartNotice, geminiWarningNotice, reportGeminiRestart } from './gemini-watch.js';
 
 const NOW = 1_800_000_000; // epoch seconds
 const FIVE_RESET = NOW + 3600;
@@ -211,4 +211,71 @@ test("the notice says the machine, the account, the bucket and its use, and the 
   const none = geminiWarningNotice('Dev Box', { agent: 'agy', from: 'personal', limit: 'fiveHour', pct: 91 });
   assert.match(none.body, /91 %.*5 h/s);
   assert.doesNotMatch(none.body, /trabajo/);
+});
+
+// ---------------------------------------------------------------- the switch whose agy can be restarted
+
+/** An «Actividad» log in a temporary folder and a recorded push (a network boundary), for `reportGeminiRestart`. */
+function restartSetup(t: TestContext, send: (p: PushPayload) => Promise<number> = async () => 1) {
+  const dir = mkdtempSync(join(tmpdir(), 'twb-gemini-restart-'));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const log = new ActivityLog(dir);
+  const pushes: PushPayload[] = [];
+  const deps = {
+    activity: log,
+    push: {
+      send: (p: PushPayload) => {
+        pushes.push(p);
+        return send(p);
+      },
+    },
+  };
+  return { deps, log, pushes };
+}
+
+const ENTRY = { agent: 'agy', restart: true, from: 'personal', to: 'trabajo' } as const;
+
+test('a switch whose agy can be restarted is one entry of «Actividad» for its machine, with «Reiniciar agy» and no limit', (t) => {
+  const { deps, log, pushes } = restartSetup(t);
+  reportGeminiRestart(deps, { id: 'dev-box', name: 'Dev Box' }, { host: 'dev-box', waited: false, account: ENTRY });
+  const [event] = log.list;
+  assert.equal(event.kind, 'account');
+  assert.equal(event.host, 'dev-box');
+  assert.equal(event.hostName, 'Dev Box');
+  assert.deepEqual(event.account, ENTRY);
+  // Nobody waited for a working pane: the owner is at the machine, and no push says it.
+  assert.deepEqual(pushes, []);
+});
+
+test('a switch that waited for a working agy pane also pushes, opening «Actividad», naming the machine and the account', async (t) => {
+  const { deps, log, pushes } = restartSetup(t);
+  reportGeminiRestart(deps, { id: 'dev-box', name: 'Dev Box' }, { host: 'dev-box', waited: true, account: ENTRY });
+  assert.equal(log.list.length, 1);
+  assert.equal(pushes.length, 1);
+  assert.equal(pushes[0].url, '/#/activity');
+  assert.equal(pushes[0].tag, 'gemini-restart:dev-box');
+  assert.match(pushes[0].title, /Dev Box/);
+  assert.match(pushes[0].title, /trabajo/);
+  assert.match(pushes[0].body, /Dev Box/);
+  assert.match(pushes[0].body, /Reiniciar agy/);
+});
+
+test('a failing push does not stop the entry of a switch that can be restarted', async (t) => {
+  const { deps, log } = restartSetup(t, () => Promise.reject(new Error('sin red')));
+  const warn = t.mock.method(console, 'warn', () => {});
+  reportGeminiRestart(deps, { id: 'dev-box', name: 'Dev Box' }, { host: 'dev-box', waited: true, account: ENTRY });
+  await new Promise((r) => setImmediate(r));
+  assert.equal(log.list.length, 1);
+  assert.equal(warn.mock.calls.length, 1);
+});
+
+test('the restart notice says the machine, the account it can restart on and where the owner taps', () => {
+  const notice = geminiRestartNotice('Dev Box', ENTRY);
+  assert.match(notice.title, /Dev Box.*trabajo/);
+  assert.match(notice.body, /trabajo/);
+  assert.match(notice.body, /«Actividad»/);
+  assert.match(notice.body, /«Reiniciar agy»/);
+  // The account it came from, when the machine had none, is not named.
+  assert.doesNotMatch(geminiRestartNotice('Dev Box', { ...ENTRY, from: '' }).body, /sigue con/);
+  assert.match(notice.body, /sigue con personal/);
 });

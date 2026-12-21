@@ -4,7 +4,7 @@
 // gathers what it needs, switches one machine at a time and reports what happened.
 
 import { decideRotation, failureKey, OFFLINE_REASON, RETRY_AFTER, type RotationMemory, rotationAccounts } from '../../shared/rotation.js';
-import type { AccountRotationSettings, AccountsInfo, ActivityAccount, HostStatus, RateLimits, UsageLimit } from '../../shared/types.js';
+import type { AccountRotationSettings, AccountsInfo, ActivityAccountLimit, HostStatus, RateLimits, UsageLimit } from '../../shared/types.js';
 
 /** What the service reads and does, handed in by index.ts (and by the tests). */
 export interface RotationDeps {
@@ -17,7 +17,7 @@ export interface RotationDeps {
   /** AccountManager.switchHost. */
   switchHost(host: string, account: string): Promise<void>;
   /** Into «Actividad» and a push notification. */
-  report(host: string, event: ActivityAccount): void;
+  report(host: string, event: ActivityAccountLimit): void;
   /** Epoch seconds. */
   now?(): number;
 }
@@ -30,7 +30,7 @@ export function accountPastReason(hostName: string, past: { alias: string; limit
 }
 
 /** The push of an automatic switch on `hostName`: a switch, no account with margin, or a failure. */
-export function rotationNotice(hostName: string, event: ActivityAccount): { title: string; body: string } {
+export function rotationNotice(hostName: string, event: ActivityAccountLimit): { title: string; body: string } {
   const why = `el ${LIMIT_TEXT[event.limit]} de ${event.from} iba por el ${event.pct} %`;
   if (event.error) return { title: `⚠️ ${hostName}: cambio de cuenta fallido`, body: `No se ha podido pasar de ${event.from} a ${event.to}: ${event.error}` };
   if (event.to) return { title: `🔄 ${hostName}: ahora con ${event.to}`, body: `Pasa de ${event.from} a ${event.to}: ${why}.` };

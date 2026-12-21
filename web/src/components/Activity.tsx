@@ -1,6 +1,6 @@
 import { useState } from 'preact/hooks';
 import type { ActivityAccount, ActivityEvent, ActivityMessage, UsageLimit } from '../../../shared/types';
-import { useGeminiAccount } from '../geminiAccounts';
+import { restartGeminiAgy, useGeminiAccount } from '../geminiAccounts';
 import { openWindow } from '../router';
 import { activity, findWindow, geminiInfo, hosts, multiHost, sheet } from '../state';
 import { ago, clock, duration } from '../time';
@@ -53,10 +53,16 @@ function messageText(m: ActivityMessage): string {
   return `Mensaje de ${from} ${OUTCOME[m.outcome]}${by}`;
 }
 
-/** What the automatic account switch did: switched, found no account with margin, or failed. A Gemini account's warning says how far it is and whom to go to. */
+/**
+ * What happened to an account: Claude Code's automatic switch (switched, found no account with margin, or failed), or
+ * Antigravity's: a machine's agy that can be restarted on the account the owner switched it to, or a warning that says
+ * how far the account is and whom to go to.
+ */
 function accountText(a: ActivityAccount): string {
-  if (a.agent === 'agy') return `${a.from} va por el ${a.pct} % de su ${GEMINI_LIMIT[a.limit]}${a.suggest ? `: ${a.suggest.alias} tiene margen` : ': ninguna otra cuenta de Gemini tiene margen'}`;
-  const why = `${LIMIT[a.limit]} al ${a.pct} %`;
+  if (a.restart) return `agy puede reiniciarse con ${a.to}${a.from && a.from !== a.to ? ` (el que corre sigue con ${a.from})` : ''}`;
+  const pct = a.pct ?? 0;
+  if (a.agent === 'agy') return `${a.from} va por el ${pct} % de su ${GEMINI_LIMIT[a.limit ?? 'fiveHour']}${a.suggest ? `: ${a.suggest.alias} tiene margen` : ': ninguna otra cuenta de Gemini tiene margen'}`;
+  const why = `${LIMIT[a.limit ?? 'fiveHour']} al ${pct} %`;
   if (a.error) return `No se pudo cambiar de ${a.from} a ${a.to}: ${a.error}`;
   if (a.to) return `Cuenta cambiada de ${a.from} a ${a.to}: ${why}`;
   return `Ninguna cuenta con margen: sigue con ${a.from} (${why})`;
@@ -97,6 +103,18 @@ function SwitchButton({ event }: { event: ActivityEvent }) {
   );
 }
 
+/** «Reiniciar agy» on the entry that says a machine's agy can be restarted: the same operation as the one in Ajustes › Antigravity, which asks first when a window works. The hub says so when the switch is no longer pending. */
+function RestartButton({ event }: { event: ActivityEvent }) {
+  const connected = hosts.value.find((h) => h.id === event.host)?.status === 'ok';
+  return (
+    <span class="row-btns activity-action">
+      <button type="button" class="btn btn-small" disabled={!connected} title={connected ? undefined : `${event.hostName} no está conectada`} onClick={() => restartGeminiAgy(event.host)}>
+        Reiniciar agy
+      </button>
+    </span>
+  );
+}
+
 export function ActivitySheet() {
   if (sheet.value !== 'activity') return null;
   return <ActivityList close={() => (sheet.value = null)} />;
@@ -131,7 +149,7 @@ function ActivityList({ close }: { close: () => void }) {
               const title = e.kind === 'account' ? e.hostName : (e.windowName ?? e.text ?? '');
               const content = (
                 <>
-                  <span class="activity-icon">{e.account?.agent === 'agy' ? '⚠' : ICON[e.kind]}</span>
+                  <span class="activity-icon">{e.account?.restart ? ICON.account : e.account?.agent === 'agy' ? '⚠' : ICON[e.kind]}</span>
                   <span class="project-text">
                     <span class="project-name">
                       {title}
@@ -142,14 +160,15 @@ function ActivityList({ close }: { close: () => void }) {
                       {multiHost.value && e.kind !== 'account' ? ` · ${e.hostName}` : ''}
                     </span>
                     {e.account?.suggest && <SwitchButton event={e} />}
+                    {e.account?.restart && <RestartButton event={e} />}
                   </span>
                   <span class="activity-time" title={new Date(e.at).toLocaleString('es-ES')}>
                     {now - e.at < 6 * 3600_000 ? ago(e.at, now) : new Date(e.at).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })}
                   </span>
                 </>
               );
-              // A Gemini warning holds a button of its own, which cannot sit inside the row's button.
-              if (e.account?.suggest)
+              // A Gemini warning and a restart entry hold a button of their own, which cannot sit inside the row's button.
+              if (e.account?.suggest || e.account?.restart)
                 return (
                   <li key={e.id}>
                     <div class={`menu-item activity-row ${rowClass(e)}`}>{content}</div>

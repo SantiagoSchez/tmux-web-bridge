@@ -101,6 +101,11 @@ export function parseGeminiQuota(quota: unknown, now: number): GeminiBuckets {
 /** agy's login as a machine keeps it: the account's email, and the document exactly as agy wrote it, to write back unchanged. */
 export type GeminiTokenResult = { ok: true; email: string; document: string } | { ok: false; error: string };
 
+/** An email as the hub keys and compares Gemini accounts: trimmed, in lower case. */
+export function geminiEmail(email: string): string {
+  return email.trim().toLowerCase();
+}
+
 /** Reads agy's token file (`antigravity-oauth-token-unified`). Refused without an email, without a refresh token, or when it is not a JSON object. */
 export function parseGeminiToken(text: string): GeminiTokenResult {
   let doc: unknown;
@@ -110,7 +115,7 @@ export function parseGeminiToken(text: string): GeminiTokenResult {
     return { ok: false, error: 'the token file is not JSON' };
   }
   if (!isRecord(doc)) return { ok: false, error: 'the token file is not a JSON object' };
-  const email = typeof doc.id_token_email === 'string' ? doc.id_token_email.trim() : '';
+  const email = typeof doc.id_token_email === 'string' ? geminiEmail(doc.id_token_email) : '';
   if (!email) return { ok: false, error: 'the token file has no id_token_email' };
   if (!isRecord(doc.token) || typeof doc.token.refresh_token !== 'string' || !doc.token.refresh_token) return { ok: false, error: 'the token file has no refresh token' };
   return { ok: true, email, document: text };

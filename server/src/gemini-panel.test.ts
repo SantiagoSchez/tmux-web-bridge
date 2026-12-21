@@ -101,6 +101,27 @@ test('switch writes the account\'s login on the machine, rename renames and remo
   }
 }));
 
+test('restart carries out the machine\'s pending switch: its login written again, the switch cleared; with none pending it answers an error and writes nothing', withDir(async (dir) => {
+  const dev = machine(dir, 'dev-box', { login: tokenDoc('ana@example.com') });
+  const { accounts, store } = await hub(dir, dev);
+  store.addLogin(tokenDoc('trabajo@example.com'));
+  const none = await ask(accounts, { t: 'gemini', req: 1, op: 'restart', host: 'dev-box' });
+  assert.deepEqual(none, [{ t: 'result', id: 1, ok: false, error: 'dev-box name no tiene ningún cambio pendiente' }]);
+  assert.equal(JSON.parse(readFileSync(tokenFile(dev.home), 'utf8')).id_token_email, 'ana@example.com');
+
+  store.setPending('dev-box', 'trabajo@example.com', 1, 'ana@example.com');
+  const log = mock.method(console, 'log', () => {});
+  try {
+    assert.deepEqual(await ask(accounts, { t: 'gemini', req: 2, op: 'restart', host: 'dev-box' }), [{ t: 'result', id: 2, ok: true, data: null }]);
+  } finally {
+    log.mock.restore();
+  }
+  assert.equal(JSON.parse(readFileSync(tokenFile(dev.home), 'utf8')).id_token_email, 'trabajo@example.com');
+  assert.equal(store.pending('dev-box'), null);
+  assert.equal(store.hostEmail('dev-box'), 'trabajo@example.com');
+  assert.deepEqual(await ask(accounts, { t: 'gemini', req: 3, op: 'restart', host: 'ghost' }), [{ t: 'result', id: 3, ok: false, error: 'Máquina desconocida' }]);
+}));
+
 test('an unknown account or machine, or a machine that cannot add an account, answers an error and changes nothing', withDir(async (dir) => {
   const dev = machine(dir, 'dev-box', { login: tokenDoc('ana@example.com') });
   const mac = machine(dir, 'mac', { os: 'Darwin' });
@@ -134,6 +155,8 @@ test('an operation that is not one, or one with the wrong kinds of fields, answe
     { t: 'gemini', req: 4, op: 'switch', id: ANA },
     { t: 'gemini', req: 5, op: 'loginStart' },
     { t: 'gemini', req: 6, op: 'loginFinish', code: { not: 'text' } },
+    { t: 'gemini', req: 7, op: 'restart' },
+    { t: 'gemini', req: 8, op: 'restart', host: 5 },
   ]) {
     const [answer] = await ask(accounts, bad as unknown as GeminiMessage);
     assert.deepEqual([answer.ok, answer.id, answer.error], [false, bad.req, 'Petición inválida'], JSON.stringify(bad));

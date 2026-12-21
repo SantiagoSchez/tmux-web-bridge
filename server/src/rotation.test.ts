@@ -12,7 +12,7 @@ import {
   rotationAccounts,
   sanitizeAccountRotation,
 } from '../../shared/rotation.js';
-import type { AccountRotationSettings, AccountsInfo, AccountUsage, ActivityAccount, ClaudeAccount, HostStatus, RateLimits, UsageWindow } from '../../shared/types.js';
+import type { AccountRotationSettings, AccountsInfo, AccountUsage, ActivityAccountLimit, ClaudeAccount, HostStatus, RateLimits, UsageWindow } from '../../shared/types.js';
 import { checkLimits } from './limits-check.js';
 import { accountPastReason, AccountRotation, rotationNotice } from './rotation.js';
 
@@ -282,7 +282,7 @@ test('a machine already handled in this round, or being switched, is passed over
 function fakeHub(accounts: ClaudeAccount[], hosts: Record<string, string | null>, settings: AccountRotationSettings) {
   const state = { accounts, hosts, settings, status: Object.fromEntries(Object.keys(hosts).map((h) => [h, 'ok'])) as Record<string, HostStatus>, now: NOW, limits: {} as Record<string, RateLimits[]> };
   const switches: [string, string][] = [];
-  const reports: { host: string; event: ActivityAccount }[] = [];
+  const reports: { host: string; event: ActivityAccountLimit }[] = [];
   let failWith: string | null = null;
   let stays = false;
   let gate: Promise<void> | null = null;

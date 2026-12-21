@@ -1,6 +1,6 @@
 ## Purpose
 
-Defines how the hub keeps Antigravity's Google accounts: adding one through agy's own login, knowing which account each machine's agy uses, switching it by restarting the machine's agy, reading each account's quota, and warning, never switching on its own, when an account nears its limit.
+Defines how the hub keeps Antigravity's Google accounts: adding one through agy's own login, knowing which account each machine's agy uses, switching it and leaving the restart of the machine's agy to the owner, reading each account's quota, and warning, never switching on its own, when an account nears its limit.
 
 ## ADDED Requirements
 
@@ -92,28 +92,28 @@ Ajustes › Antigravity SHALL list every machine the hub found agy on, with the 
 - **WHEN** the owner opens Ajustes › Antigravity
 - **THEN** it lists `dev-box` with the email of «trabajo», marked as an account the hub does not keep
 
-### Requirement: A switch waits for the machine's agy to stop working
+### Requirement: A switch writes the login and leaves the restart to the owner
 
-Switching a machine to a Gemini account SHALL write that account's login on the machine at once, in the store the hub reads it from. While any agy pane of the machine is working or waiting for an answer, the switch SHALL stay pending and the panel SHALL show it as pending, naming the windows of those panes. Once none is, the hub SHALL restart the machine's agy.
+Switching a machine to a Gemini account SHALL write that account's login on the machine at once and keep the switch pending, and the hub SHALL never restart an agy on its own. The panel SHALL show the pending switch with «Reiniciar agy», naming the agy windows that are working. While it is pending, the hub SHALL write the login again whenever it reads the machine on another account. A machine with no agy pane SHALL complete the switch at once.
 
 #### Scenario: A machine with every agy idle
 
 - **GIVEN** `dev-box` is on «personal» and its two agy panes are idle
 - **WHEN** the owner chooses «Usar aquí» on «trabajo» for `dev-box`
-- **THEN** the hub writes «trabajo»'s login on `dev-box` and restarts its agy panes at once, and the panel shows `dev-box` on «trabajo»
+- **THEN** the hub writes «trabajo»'s login on `dev-box` and restarts no agy pane, and Ajustes › Antigravity shows the switch of `dev-box` to «trabajo» as pending, with «Reiniciar agy»
 
 #### Scenario: An agy in the middle of a turn
 
 - **GIVEN** `dev-box` is on «personal» and its agy pane `%4` is working
 - **WHEN** the owner switches `dev-box` to «trabajo»
-- **THEN** the panel shows the switch as pending, waiting for the window of `%4`, and no agy pane of `dev-box` is restarted
-- **AND** when `%4` finishes its turn, the hub restarts the agy panes of `dev-box`
+- **THEN** the pending switch names the window of `%4` as working, and no agy pane of `dev-box` is restarted
+- **AND** when `%4` finishes its turn, no agy pane of `dev-box` is restarted either
 
-#### Scenario: An agy waiting for an answer
+#### Scenario: The old agy renews its login while the switch is pending
 
-- **GIVEN** a pending switch of `dev-box`, and its agy pane `%4` waits for the owner to allow a command
-- **WHEN** the owner answers and `%4` ends its turn
-- **THEN** the hub restarts the agy panes of `dev-box`
+- **GIVEN** a pending switch of `dev-box` to «trabajo», and the agy still running on «personal» writes its renewed login on `dev-box`
+- **WHEN** the hub reads `dev-box` on «personal»
+- **THEN** the hub writes «trabajo»'s login on `dev-box` again, and the switch stays pending
 
 #### Scenario: A second switch while one is pending
 
@@ -121,21 +121,62 @@ Switching a machine to a Gemini account SHALL write that account's login on the 
 - **WHEN** the owner switches `dev-box` to «personal»
 - **THEN** the hub writes «personal»'s login, and the pending switch goes to «personal»
 
-#### Scenario: A machine that disconnects while waiting
+#### Scenario: A machine with no agy pane
+
+- **GIVEN** `dev-box` runs no agy pane
+- **WHEN** the owner switches `dev-box` to «trabajo»
+- **THEN** the hub writes «trabajo»'s login and shows `dev-box` on «trabajo», with no switch pending
+
+#### Scenario: The owner closes every agy by hand
 
 - **GIVEN** a pending switch of `dev-box` to «trabajo»
-- **WHEN** `dev-box` disconnects and connects again with its agy panes idle
-- **THEN** the hub restarts the agy panes of `dev-box`
+- **WHEN** the owner closes the last agy pane of `dev-box`
+- **THEN** the switch is no longer pending, and the login on `dev-box` is «trabajo»'s
 
-### Requirement: The restart resumes each agy on its conversation
+#### Scenario: A machine that disconnects while the switch is pending
 
-Restarting a machine's agy SHALL stop the machine's shared agy server and restart each agy pane on its conversation, in its folder and in agy's auto mode, as the panel's reload of a window does, and SHALL leave panes of other agents untouched.
+- **GIVEN** a pending switch of `dev-box` to «trabajo»
+- **WHEN** `dev-box` disconnects and connects again
+- **THEN** the switch is still pending, with «Reiniciar agy», and no agy pane of `dev-box` is restarted
+
+### Requirement: «Actividad» says when a machine's agy can be restarted
+
+Once no agy pane of a machine with a pending switch is working or waiting for an answer, «Actividad» SHALL say once for that switch that the machine's agy can be restarted on the new account, with «Reiniciar agy». When the switch had to wait for a working agy pane, a push SHALL say it too, and SHALL open the panel on «Actividad».
+
+#### Scenario: The last agy finishes its turn
+
+- **GIVEN** a pending switch of `dev-box` to «trabajo», and its agy pane `%4` is working
+- **WHEN** `%4` finishes its turn
+- **THEN** «Actividad» and a push say that the agy of `dev-box` can be restarted on «trabajo», with «Reiniciar agy», and no agy pane is restarted
+- **AND** when `%4` works and finishes again before the owner restarts it, no second entry is added
+
+#### Scenario: Every agy idle when the owner switches
+
+- **GIVEN** the agy panes of `dev-box` are idle
+- **WHEN** the owner switches `dev-box` to «trabajo»
+- **THEN** «Actividad» says at once that the agy of `dev-box` can be restarted on «trabajo», with «Reiniciar agy», and no push is sent
+
+### Requirement: «Reiniciar agy» resumes each agy on its conversation
+
+When the owner taps «Reiniciar agy» on a pending switch, the hub SHALL write the switch's login again, stop the machine's shared agy server, restart each agy pane on its conversation, in its folder and in agy's auto mode, as the panel's reload of a window does, and clear the switch, leaving panes of other agents untouched. With an agy pane working, the panel SHALL ask first, naming its windows.
 
 #### Scenario: Two conversations resumed
 
-- **GIVEN** `dev-box` runs agy in `%4`, on conversation `c-1`, and in `%7`, on conversation `c-2`, and Claude Code in `%2`
-- **WHEN** the hub restarts the agy of `dev-box`
-- **THEN** `%4` runs `agy --mode auto --conversation c-1` and `%7` runs `agy --mode auto --conversation c-2`, each in its folder, and `%2` keeps running
+- **GIVEN** a pending switch of `dev-box` to «trabajo», and `dev-box` runs agy in `%4`, on conversation `c-1`, and in `%7`, on conversation `c-2`, and Claude Code in `%2`
+- **WHEN** the owner taps «Reiniciar agy»
+- **THEN** the hub writes «trabajo»'s login on `dev-box`, `%4` runs `agy --mode auto --conversation c-1` and `%7` runs `agy --mode auto --conversation c-2`, each in its folder, `%2` keeps running, and the switch is no longer pending
+
+#### Scenario: Restarting while an agy works
+
+- **GIVEN** a pending switch of `dev-box`, and its agy pane `%4` is working
+- **WHEN** the owner taps «Reiniciar agy»
+- **THEN** the panel asks first, naming the window of `%4`, and nothing is restarted until the owner confirms
+
+#### Scenario: The entry of a switch already restarted
+
+- **GIVEN** «Actividad» holds the entry of a switch of `dev-box` the owner already restarted
+- **WHEN** the owner taps its «Reiniciar agy»
+- **THEN** the hub restarts nothing, and the panel says that `dev-box` has no switch pending
 
 ### Requirement: The hub reads each Gemini account's quota
 
@@ -205,7 +246,7 @@ A threshold warning in «Actividad» that names an account with margin SHALL off
 
 - **GIVEN** «Actividad» shows the warning that «personal» on `dev-box` passed its Gemini 5-hour threshold, naming «trabajo»
 - **WHEN** the owner taps «Cambiar a trabajo»
-- **THEN** the hub switches `dev-box` to «trabajo», waiting for its agy panes as any switch does
+- **THEN** the hub switches `dev-box` to «trabajo», leaving the restart of its agy to the owner as any switch does
 
 ### Requirement: A Gemini account can be removed
 

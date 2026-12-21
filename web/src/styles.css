@@ -2631,10 +2631,16 @@ body.list-dragging * {
 .gemini-error {
   color: var(--peach);
 }
+.gemini-pending {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+}
 .gemini-actions {
   margin-top: 8px;
 }
-/* «Cambiar a …» under a Gemini warning in «Actividad». */
+/* «Cambiar a …» and «Reiniciar agy» under a Gemini entry in «Actividad». */
 .activity-action {
   margin-top: 6px;
 }

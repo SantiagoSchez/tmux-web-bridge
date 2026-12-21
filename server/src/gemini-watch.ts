@@ -2,12 +2,14 @@
 // a machine's agy is on reaches its threshold, «Actividad» and a push say so, naming the Gemini account with
 // most margin, which «Actividad» offers to switch the machine to. The hub never switches a Gemini account on
 // its own: unlike Claude Code's automatic switch (rotation.ts), this only warns. The Claude and GPT buckets
-// (t5, tw) never warn.
+// (t5, tw) never warn. The entry and the push that tell the owner a switch's agy can be restarted
+// (`reportGeminiRestart`) live here too, since they travel the same way.
 
 import { shownBucketUse } from '../../shared/gemini.js';
 import { type GeminiReading, geminiReadings } from '../../shared/limits.js';
 import { ACTIVITY_HREF } from '../../shared/panel-links.js';
-import type { ActivityAccount, ActivityEvent, GeminiAccountsInfo, GeminiBuckets, GeminiWarningSettings, HostInfo, UsageLimit } from '../../shared/types.js';
+import type { ActivityAccount, ActivityAccountLimit, ActivityEvent, GeminiAccountsInfo, GeminiBuckets, GeminiWarningSettings, HostInfo, UsageLimit } from '../../shared/types.js';
+import type { RestartableSwitch } from './gemini-accounts.js';
 import type { PushService } from './push.js';
 
 /** What the watch reads and does, handed in by index.ts (and by the tests). */
@@ -39,10 +41,32 @@ const LIMIT_TEXT: Record<UsageLimit, string> = { fiveHour: 'límite de Gemini de
 const SAME_WINDOW = 600;
 
 /** The push of a warning about the machine `hostName`. */
-export function geminiWarningNotice(hostName: string, event: ActivityAccount): { title: string; body: string } {
+export function geminiWarningNotice(hostName: string, event: ActivityAccountLimit): { title: string; body: string } {
   const what = `${event.pct} % de su ${LIMIT_TEXT[event.limit]}`;
   const next = event.suggest ? `${event.suggest.alias} tiene margen: puedes cambiarla desde «Actividad».` : 'Ninguna otra cuenta de Gemini tiene margen.';
   return { title: `⚠️ ${hostName}: ${event.from} va por el ${event.pct} % de Gemini`, body: `La cuenta ${event.from} de ${hostName} va por el ${what}. ${next}` };
+}
+
+/** The push of a switch whose machine's agy can be restarted: the login is written, and the owner taps «Reiniciar agy». */
+export function geminiRestartNotice(hostName: string, event: ActivityAccount): { title: string; body: string } {
+  const still = event.from && event.from !== event.to ? ` Su agy sigue con ${event.from}.` : '';
+  return {
+    title: `🔄 ${hostName}: su agy puede reiniciarse con ${event.to}`,
+    body: `El cambio de ${hostName} a ${event.to} ya está escrito y ninguna ventana de agy está trabajando.${still} Toca «Reiniciar agy» en «Actividad» para que lo use.`,
+  };
+}
+
+/**
+ * Tells the owner a machine's pending switch can be restarted (GeminiAccounts' 'restartable'): one entry of
+ * «Actividad» with «Reiniciar agy», and a push that opens «Actividad» only when a working agy pane made the
+ * switch wait, since the owner who switched with every agy idle is at the panel already.
+ */
+export function reportGeminiRestart(deps: Pick<GeminiWatchDeps, 'activity' | 'push'>, host: { id: string; name: string }, ready: RestartableSwitch): void {
+  deps.activity.add({ kind: 'account', host: host.id, hostName: host.name, account: ready.account });
+  if (!ready.waited) return;
+  deps.push
+    .send({ ...geminiRestartNotice(host.name, ready.account), tag: `gemini-restart:${host.id}`, url: `/${ACTIVITY_HREF}` })
+    .catch((err: unknown) => console.warn(`[gemini] no se pudo enviar el aviso de ${host.id}: ${err instanceof Error ? err.message : String(err)}`));
 }
 
 /**
@@ -97,7 +121,7 @@ export class GeminiLimitWatch {
     return best && { id: best.acc.id, alias: best.acc.alias };
   }
 
-  private report(host: HostInfo, event: ActivityAccount): void {
+  private report(host: HostInfo, event: ActivityAccountLimit): void {
     console.log(`[gemini] ${host.id}: ${event.from} va por el ${event.pct} % de su ${LIMIT_TEXT[event.limit]}${event.suggest ? `; margen en ${event.suggest.alias}` : ''}`);
     this.deps.activity.add({ kind: 'account', host: host.id, hostName: host.name, account: event });
     this.deps.push

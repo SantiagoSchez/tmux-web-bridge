@@ -1,4 +1,5 @@
 import { markedAgentOf } from '../../shared/agents.js';
+import { geminiEmail } from '../../shared/gemini.js';
 import type { ClientMessage, GeminiOp, HostInfo, ServerMessage } from '../../shared/types.js';
 import type { GeminiAccounts } from './gemini-accounts.js';
 import { geminiAccountId, type GeminiStore } from './gemini-store.js';
@@ -28,6 +29,9 @@ function checked(msg: GeminiMessage): GeminiOp {
       return { op: 'loginCancel' };
     case 'switch':
       if (isText(m.id) && isText(m.host)) return { op: 'switch', id: m.id, host: m.host };
+      break;
+    case 'restart':
+      if (isText(m.host)) return { op: 'restart', host: m.host };
       break;
     case 'rename':
       if (isText(m.id) && isText(m.alias)) return { op: 'rename', id: m.id, alias: m.alias };
@@ -60,6 +64,9 @@ export async function handleGeminiMessage(accounts: GeminiAccounts, msg: GeminiM
         break;
       case 'switch':
         await accounts.switch(op.id, op.host);
+        break;
+      case 'restart':
+        await accounts.restartAgy(op.host);
         break;
       case 'rename':
         accounts.rename(op.id, op.alias);
@@ -96,7 +103,7 @@ export function feedGeminiQuota(info: HostInfo, store: GeminiStore, history: Usa
   let added = false;
   for (const reading of info.quota ?? []) {
     const id = geminiAccountId(reading.email);
-    if (removed.has(reading.email.trim().toLowerCase()) || !store.get(id)) continue;
+    if (removed.has(geminiEmail(reading.email)) || !store.get(id)) continue;
     if (reading.plan && store.setPlan(id, reading.plan, reading.updatedAt)) onPlan();
     added = history.addGemini(id, reading.buckets, reading.updatedAt) || added;
   }
@@ -117,7 +124,7 @@ export class AgyAccountWatch {
     const known = store.hostEmail(info.id);
     const other = new Set<string>();
     for (const pane of info.sessions.flatMap((s) => s.windows.flatMap((w) => w.panes))) {
-      const email = pane.account?.trim().toLowerCase();
+      const email = pane.account && geminiEmail(pane.account);
       if (!pane.dead && email && markedAgentOf(pane)?.id === 'agy' && email !== known) other.add(email);
     }
     const key = [...other].sort().join(',');

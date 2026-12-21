@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'preact/hooks';
 import { sanitizeGeminiWarning } from '../../../shared/gemini';
 import type { GeminiAccount, GeminiAccountsInfo, GeminiWarningSettings } from '../../../shared/types';
-import { addGeminiAccount, pendingTexts, pickGeminiHost, removeGeminiAccount, renameGeminiAccount, useGeminiAccount } from '../geminiAccounts';
+import { addGeminiAccount, pendingTexts, pickGeminiHost, removeGeminiAccount, renameGeminiAccount, restartGeminiAgy, useGeminiAccount } from '../geminiAccounts';
 import { geminiInfo, hosts, hubSettings, toast, type Dialog } from '../state';
 import { hub } from '../ws';
 import { Threshold } from './AccountRotation';
@@ -178,8 +178,9 @@ export function GeminiAccountsSettings() {
     <section class="setting">
       <h3>Cuentas de Gemini</h3>
       <p class="dim small">
-        Las cuentas de Google con las que usas Antigravity. El hub guarda el inicio de sesión de cada una y lo escribe en una máquina cuando se lo pides; el agy de esa máquina se reinicia, con sus
-        conversaciones, en cuanto ninguna de sus ventanas esté trabajando o esperando una respuesta. Nunca cambia de cuenta por sí solo. Lo que ya está iniciado en una máquina se añade solo.
+        Las cuentas de Google con las que usas Antigravity. El hub guarda el inicio de sesión de cada una y lo escribe en una máquina cuando se lo pides. El agy que ya está corriendo en ella no lo
+        recoge hasta reiniciarse: lo reinicias tú con «Reiniciar agy», cuando te venga bien, y cada ventana vuelve a su conversación. El hub nunca reinicia un agy ni cambia de cuenta por sí solo. Lo que
+        ya está iniciado en una máquina se añade solo.
       </p>
       {!info && <p class="dim small">Esperando al hub…</p>}
       {info && !accounts.length && <p class="dim small">El hub no guarda ninguna cuenta todavía.</p>}
@@ -205,9 +206,12 @@ export function GeminiAccountsSettings() {
                       </span>
                     ))}
                   </span>
-                  {pending.map((t) => (
-                    <span key={t} class="project-hint gemini-pending">
-                      ⏳ {t}
+                  {pending.map((p) => (
+                    <span key={p.host} class="project-hint gemini-pending">
+                      ⏳ {p.text}
+                      <button class="btn btn-small" disabled={hosts.value.find((h) => h.id === p.host)?.status !== 'ok'} onClick={() => restartGeminiAgy(p.host)}>
+                        Reiniciar agy
+                      </button>
                     </span>
                   ))}
                   {acc.usageError && <span class="project-hint gemini-error">⚠ No se pudo leer su cuota: {acc.usageError}</span>}

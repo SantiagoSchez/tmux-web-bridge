@@ -2,9 +2,9 @@ import type { GeminiAccount } from '../../shared/types';
 import { dialog, geminiInfo, hosts, toast, type MenuItem } from './state';
 import { hub } from './ws';
 
-// The Gemini accounts of Antigravity the hub keeps: switching a machine's agy to one, and their
-// menu. The hub decides (server/src/gemini-accounts.ts); a switch writes the login at once and
-// restarts the machine's agy once none of its panes is working.
+// The Gemini accounts of Antigravity the hub keeps: switching a machine's agy to one, restarting it on
+// the new account, and their menu. The hub decides (server/src/gemini-accounts.ts); a switch writes the
+// login at once and stays pending until the owner restarts the machine's agy («Reiniciar agy»).
 
 function hostName(id: string): string {
   return hosts.value.find((h) => h.id === id)?.name ?? id;
@@ -18,14 +18,48 @@ function paneName(hostId: string, paneId: string): string {
   return paneId;
 }
 
-/** What each pending switch to the account waits for, one sentence per machine; empty when none is pending. */
-export function pendingTexts(acc: GeminiAccount): string[] {
+/** What each pending switch to the account says, one sentence per machine (`host` is the machine's id); empty when none is pending. */
+export function pendingTexts(acc: GeminiAccount): { host: string; text: string }[] {
   return acc.pending.map((p) => {
     const name = hostName(p.host);
-    return p.waiting.length
-      ? `${name}: el cambio espera a que ${p.waiting.length === 1 ? 'termine' : 'terminen'} ${p.waiting.map((id) => paneName(p.host, id)).join(', ')}`
-      : `${name}: reiniciando su agy`;
+    if (!p.waiting.length) return { host: p.host, text: `${name}: el cambio está escrito y su agy se puede reiniciar` };
+    const windows = p.waiting.map((id) => paneName(p.host, id)).join(', ');
+    return { host: p.host, text: `${name}: el cambio está escrito; ${windows} ${p.waiting.length === 1 ? 'está trabajando o esperando una respuesta' : 'están trabajando o esperando una respuesta'}` };
   });
+}
+
+/** The working or waiting agy windows (by name) of the machine's pending switch, and the account it goes to. */
+function pendingOf(hostId: string): { alias?: string; windows: string[] } {
+  for (const acc of geminiInfo.value?.accounts ?? []) {
+    const p = acc.pending.find((x) => x.host === hostId);
+    if (p) return { alias: acc.alias, windows: p.waiting.map((id) => paneName(hostId, id)) };
+  }
+  return { windows: [] };
+}
+
+/**
+ * «Reiniciar agy»: the hub writes the pending login again, stops the machine's agy server and restarts each of its
+ * agy windows on its conversation. It cuts what a working window is doing, so with one working or waiting for an
+ * answer it asks first, naming them. The hub answers an error when no switch is pending (an «Actividad» entry
+ * already restarted), which the toast shows.
+ */
+export function restartGeminiAgy(hostId: string): void {
+  const { alias, windows } = pendingOf(hostId);
+  const run = () =>
+    void hub.gemini({ op: 'restart', host: hostId }).then(
+      () => toast(alias ? `El agy de ${hostName(hostId)} se ha reiniciado con ${alias}` : `El agy de ${hostName(hostId)} se ha reiniciado`),
+      (e: Error) => toast(e.message, 'error'),
+    );
+  if (!windows.length) return run();
+  dialog.value = {
+    kind: 'confirm',
+    title: `¿Reiniciar el agy de ${hostName(hostId)}?`,
+    message: `${windows.length === 1 ? 'Esta ventana está trabajando o esperando una respuesta' : 'Estas ventanas están trabajando o esperando una respuesta'}, y reiniciar su agy corta lo que hace. Cada ventana vuelve a su conversación.`,
+    points: windows,
+    confirm: 'Reiniciar agy',
+    danger: true,
+    onSubmit: run,
+  };
 }
 
 /** Whether a machine can be switched now: connected. */
@@ -34,15 +68,14 @@ function canSwitch(hostId: string): boolean {
 }
 
 /**
- * Makes `acc` the account of the machine's agy. The hub writes its login at once and restarts the
- * machine's agy when none of its panes is working: until then the switch is pending, which the
- * toast says.
+ * Makes `acc` the account of the machine's agy. The hub writes its login at once; the agy that is running keeps
+ * the old one until the owner restarts it («Reiniciar agy»), so the switch is pending, which the toast says.
  */
 export async function useGeminiAccount(hostId: string, acc: Pick<GeminiAccount, 'id' | 'alias'>): Promise<void> {
   try {
     await hub.gemini({ op: 'switch', id: acc.id, host: hostId });
     const pending = geminiInfo.value?.accounts.find((a) => a.id === acc.id)?.pending.some((p) => p.host === hostId);
-    toast(pending ? `${hostName(hostId)} pasará a ${acc.alias} cuando termine su agy` : `${hostName(hostId)} usa ahora ${acc.alias}`);
+    toast(pending ? `${acc.alias} escrita en ${hostName(hostId)}: reinicia su agy para usarla` : `${hostName(hostId)} usa ahora ${acc.alias}`);
   } catch (err) {
     toast((err as Error).message, 'error');
   }
@@ -99,20 +132,21 @@ export function pickGeminiHost(acc: GeminiAccount, here?: string): void {
 }
 
 /**
- * An account's menu: where it is in use and any switch still pending, «Usar aquí» (the open window's
- * machine) or on another machine, another login of it, a new name, and removing it.
+ * An account's menu: where it is in use and any switch still pending (with «Reiniciar agy»), «Usar aquí» (the
+ * open window's machine) or on another machine, another login of it, a new name, and removing it.
  */
 export function geminiAccountMenu(acc: GeminiAccount, here?: string): void {
   const items: MenuItem[] = [];
   if (here !== undefined && !acc.activeOn.includes(here) && !acc.needsLogin)
     items.push({ label: `Usar aquí (${hostName(here)})`, icon: '●', disabled: !canSwitch(here), run: () => void useGeminiAccount(here, acc) });
   if (!acc.needsLogin && hosts.value.some((h) => !acc.activeOn.includes(h.id) && h.id !== here)) items.push({ label: 'Usar en otra máquina…', icon: '○', run: () => pickGeminiHost(acc, here) });
+  const pending = pendingTexts(acc);
+  for (const p of pending) items.push({ label: `Reiniciar agy en ${hostName(p.host)}`, icon: '⟳', disabled: !canSwitch(p.host), run: () => restartGeminiAgy(p.host) });
   items.push(
     { label: 'Iniciar sesión otra vez', icon: '↻', run: () => addGeminiAccount(acc.id) },
     { label: 'Cambiar nombre', icon: '✎', run: () => renameGeminiAccount(acc) },
     { label: 'Quitar del hub', icon: '✕', danger: true, run: () => removeGeminiAccount(acc) },
   );
-  const pending = pendingTexts(acc);
   const top = (
     <>
       <div class="account-hosts">
@@ -123,9 +157,9 @@ export function geminiAccountMenu(acc: GeminiAccount, here?: string): void {
           </span>
         ))}
       </div>
-      {pending.map((t) => (
-        <p key={t} class="account-warning">
-          ⏳ {t}
+      {pending.map((p) => (
+        <p key={p.host} class="account-warning">
+          ⏳ {p.text}
         </p>
       ))}
       {acc.needsLogin && <p class="account-warning">⚠ Su inicio de sesión ya no vale: inicia sesión otra vez.</p>}

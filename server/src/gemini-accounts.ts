@@ -2,10 +2,10 @@ import type { ChildProcess } from 'node:child_process';
 import { EventEmitter } from 'node:events';
 import { markedAgentOf } from '../../shared/agents.js';
 import { parseGeminiToken } from '../../shared/gemini.js';
-import type { GeminiAccount, GeminiAccountsInfo, PaneInfo } from '../../shared/types.js';
+import type { ActivityAccount, GeminiAccount, GeminiAccountsInfo, PaneInfo } from '../../shared/types.js';
 import { runTitleScript } from './actions.js';
 import { AGY_PATH_SETUP, inspectGeminiHost, stopAgyServer, writeGeminiLogin } from './gemini-host.js';
-import { GeminiStore } from './gemini-store.js';
+import { GeminiStore, type PendingSwitch } from './gemini-store.js';
 import type { HostMonitor } from './host.js';
 
 // Antigravity's Google accounts of every machine: which account each machine's agy is signed in
@@ -21,10 +21,14 @@ import type { HostMonitor } from './host.js';
 // attempt and the hub starts another on the same machine, with the new link.
 //
 // Switching a machine's account (`switch`) writes the account's login on the machine at once, so an agy
-// started by hand already uses it, and keeps the switch as pending in the store (it survives the hub) until
-// no agy pane of the machine is working or waiting for the owner: then, and only then, the machine's agy is
-// restarted (see `restart`). `checkPending` is that wait, run on every change of the machine's tree. The hub
-// never switches an account by itself: `switch` is reached only from the owner's operation.
+// started by hand already uses it, and keeps the switch as pending in the store (it survives the hub). The hub
+// never restarts an agy on its own, since a restart cuts a prompt the owner is typing: the owner does it with
+// `restartAgy` («Reiniciar agy»), or the switch ends by itself when the machine has no agy pane left. While it
+// is pending `checkPending` (run on every change of the machine's tree and after each look at its login) writes
+// the login again when the machine reads on another account (an agy still running on the old one renews its
+// access token about hourly and writes that login back), and, once no agy pane is working or waiting for the
+// owner, says once, through 'restartable', that the machine's agy can be restarted. The hub never switches an
+// account by itself: `switch` is reached only from the owner's operation.
 //
 // Seams for the next groups: `store` (readings, tokens, pending switches), `machines()` and `runners()`
 // (which machines have agy), `changed()` (tell the panel after a change made through the store), `inspect`
@@ -32,7 +36,8 @@ import type { HostMonitor } from './host.js';
 //
 // Events: 'change' (GeminiAccountsInfo), when what the panel shows changed; 'added' (the account's id), when
 // a login was kept (the dialog's, or a machine's new login of an account that needed one), which the quota
-// reader answers with a reading at once.
+// reader answers with a reading at once; 'restartable' (RestartableSwitch), when a machine's pending switch
+// can be restarted, which index.ts turns into an «Actividad» entry and a push.
 
 /** How often each connected machine's login is looked at (a `agy login` by hand there, a renewed token). */
 const INSPECT_EVERY = 5 * 60_000;
@@ -104,6 +109,13 @@ interface OpenLogin {
 /** What the login script said when it ended. */
 type Verdict = { kind: 'done' } | { kind: 'refused' | 'failed'; message: string };
 
+/** A machine's pending switch that can be restarted: `account` is what «Actividad» says, `waited` that a working agy pane held it back (the push says it too). */
+export interface RestartableSwitch {
+  host: string;
+  waited: boolean;
+  account: ActivityAccount;
+}
+
 /** What the hub knows of a machine's agy besides its login. */
 export interface GeminiMachine {
   id: string;
@@ -117,10 +129,15 @@ export class GeminiAccounts extends EventEmitter {
   private readonly inspected = new Map<string, number>();
   private readonly inspecting = new Map<string, Promise<void>>();
   private readonly machineState = new Map<string, { os: string; agy: string | null }>();
-  /** The agy panes (ids) each machine's pending switch waits for. */
+  /** The agy panes (ids) that are working or waiting for an answer on each machine with a pending switch. */
   private readonly waiting = new Map<string, string[]>();
-  /** The machines whose pending switch is being carried out: one restart at a time. */
+  /** The machines whose agy is being restarted by the owner's «Reiniciar agy»: one restart at a time. */
   private readonly restarting = new Set<string>();
+  /** The machines whose login is being written again for a pending switch, and when it was last (ms). */
+  private readonly rewriting = new Set<string>();
+  private readonly rewrote = new Map<string, number>();
+  /** The look at a machine's pending switch that is running, and whether another was asked for meanwhile. */
+  private readonly checks = new Map<string, { again: boolean; done: Promise<void> }>();
   private timer: NodeJS.Timeout | null = null;
   private login: OpenLogin | null = null;
 
@@ -216,7 +233,7 @@ export class GeminiAccounts extends EventEmitter {
       if (cameUp) void this.inspect(host.id, true);
       // The runners are the connected machines: the dialog follows them.
       else if (moved) this.changed();
-      // A switch waiting for the machine's agy panes looks at them again whenever its tree changed.
+      // A pending switch looks at the machine's agy panes again whenever its tree changed.
       void this.checkPending(host.id);
     });
   }
@@ -272,6 +289,8 @@ export class GeminiAccounts extends EventEmitter {
         console.warn(`[gemini] ${hostId}: no se pudo leer su login de agy: ${(err as Error).message}`);
       } finally {
         this.inspecting.delete(hostId);
+        // What the machine reads now may be the old account again (see `checkPending`).
+        if (this.store.pending(hostId) && !this.rewriting.has(hostId)) void this.checkPending(hostId);
       }
     })();
     this.inspecting.set(hostId, job);
@@ -447,11 +466,11 @@ export class GeminiAccounts extends EventEmitter {
   /**
    * Switches machine `hostId` to Gemini account `id`, as the owner asked. The account's login is written on the
    * machine at once (whatever login it had), the machine is shown on the account, and the switch is kept as
-   * pending: once no agy pane of the machine is working or waiting for an answer, the machine's agy is restarted
-   * on its conversations (`checkPending`, which this runs now). A switch while another is pending writes the new
-   * login and retargets it; a switch to the account the machine is on, with none pending, does nothing. Throws,
-   * with nothing changed, for an unknown account or machine, an account that needs a login, a machine that is
-   * not connected or a login that could not be written.
+   * pending until the owner restarts the machine's agy (`restartAgy`) or the machine has no agy pane (`checkPending`,
+   * which this runs now). A switch while another is pending writes the new login and retargets it, keeping the
+   * account the machine's agy really runs on; a switch to the account the machine is on, with none pending, does
+   * nothing. Throws, with nothing changed, for an unknown account or machine, an account that needs a login, a
+   * machine that is not connected or a login that could not be written.
    */
   async switch(id: string, hostId: string): Promise<void> {
     const acc = this.store.get(id);
@@ -460,13 +479,15 @@ export class GeminiAccounts extends EventEmitter {
     if (!host) throw new Error('Máquina desconocida');
     if (acc.needsLogin) throw new Error(`La cuenta ${acc.alias} necesita iniciar sesión otra vez`);
     if (host.snapshot.status !== 'ok') throw new Error(`La máquina ${host.name} no está conectada`);
-    if (this.store.hostEmail(hostId) === acc.email && !this.store.pending(hostId)) return;
+    const before = this.store.pending(hostId);
+    if (this.store.hostEmail(hostId) === acc.email && !before) return;
     try {
       await writeGeminiLogin(host.exec, acc.token);
     } catch (err) {
       throw new Error(`No se pudo cambiar ${hostId} a ${acc.alias}: ${(err as Error).message}`);
     }
-    this.store.setPending(hostId, acc.email, this.now());
+    // The agy that runs is on the account the machine had before the first of the switches still pending.
+    this.store.setPending(hostId, acc.email, this.now(), before ? (before.from ?? null) : this.store.hostEmail(hostId));
     console.log(`[gemini] ${hostId} pasa a ${acc.alias}`);
     // Read again what the machine holds: it is on the account now, even if its agy is not restarted yet.
     await this.inspecting.get(hostId);
@@ -476,49 +497,144 @@ export class GeminiAccounts extends EventEmitter {
   }
 
   /**
-   * Carries out the machine's pending switch if its agy panes allow it: with one working or waiting for an
-   * answer it only tells the panel which, and with none (or no agy pane at all) it restarts the machine's agy.
-   * Run on every change of the machine's tree, which a pane ending its turn is. A machine that is not connected
-   * is left alone: its tree is not what its panes are doing.
+   * Looks at the machine's pending switch, if any: the login is written again when the machine reads on another
+   * account; with no agy pane left the switch is complete; with one working or waiting for an answer it only
+   * tells the panel which; and with none working, the first time, it says through 'restartable' that the machine's
+   * agy can be restarted. It restarts nothing. Run on every change of the machine's tree, which a pane ending its
+   * turn is, and after each look at the machine's login. Calls that come while one runs make it look once more.
+   * A machine that is not connected is left alone: its tree is not what its panes are doing.
    */
-  async checkPending(hostId: string): Promise<void> {
-    const pending = this.store.pending(hostId);
+  checkPending(hostId: string): Promise<void> {
+    const running = this.checks.get(hostId);
+    if (running) {
+      running.again = true;
+      return running.done;
+    }
+    const check = { again: false, done: Promise.resolve() };
+    check.done = (async () => {
+      try {
+        do {
+          check.again = false;
+          await this.carryOn(hostId);
+        } while (check.again);
+      } finally {
+        this.checks.delete(hostId);
+      }
+    })();
+    this.checks.set(hostId, check);
+    return check.done;
+  }
+
+  private async carryOn(hostId: string): Promise<void> {
     const host = this.hosts.get(hostId);
+    const pending = this.store.pending(hostId);
     if (!pending || !host || host.snapshot.status !== 'ok' || this.restarting.has(hostId)) return;
+    if (this.store.hostEmail(hostId) !== pending.email) await this.rewriteLogin(host, pending);
+    // The owner may have switched again, or restarted, while the login was written.
+    const current = this.store.pending(hostId);
+    if (!current || current.since !== pending.since || current.email !== pending.email || this.restarting.has(hostId)) return;
+
     const panes = agyPanes(host);
     const working = panes.filter((p) => p.state && WORKING.has(p.state)).map((p) => p.id);
+    if (!panes.length) {
+      this.store.setPending(hostId, null);
+      this.setWaiting(hostId, []);
+      this.changed();
+      console.log(`[gemini] ${hostId}: sin ventanas de agy, el cambio a ${pending.email} está hecho`);
+      return;
+    }
     this.setWaiting(hostId, working);
-    if (working.length) return;
-    this.restarting.add(hostId);
-    let retargeted = false;
+    if (working.length) {
+      this.store.markPending(hostId, 'waited');
+      return;
+    }
+    if (current.ready) return;
+    this.store.markPending(hostId, 'ready');
+    const to = this.aliasOf(current.email);
+    console.log(`[gemini] ${hostId}: su agy puede reiniciarse con ${to}`);
+    this.emit('restartable', { host: hostId, waited: !!this.store.pending(hostId)?.waited, account: { agent: 'agy', restart: true, from: this.aliasOf(current.from), to } } satisfies RestartableSwitch);
+  }
+
+  /** The alias of the kept account of `email`; the email of one the hub does not keep; nothing for none. */
+  private aliasOf(email: string | null | undefined): string {
+    return email ? (this.store.accounts.find((a) => a.email === email)?.alias ?? email) : '';
+  }
+
+  /**
+   * Writes the pending switch's login on the machine again, because the machine reads on another account: the agy
+   * still running on the old one renewed its access token and wrote that login back. At most once a minute per
+   * machine, so a machine that keeps reading otherwise is not written on every poll.
+   */
+  private async rewriteLogin(host: HostMonitor, pending: PendingSwitch): Promise<void> {
+    const acc = this.store.accounts.find((a) => a.email === pending.email);
+    if (!acc || this.now() - (this.rewrote.get(host.id) ?? -Infinity) < INSPECT_MIN) return;
+    this.rewrote.set(host.id, this.now());
+    this.rewriting.add(host.id);
     try {
-      if (!(await this.restart(host, panes))) return;
-      // Cleared only if no other switch took its place while it ran: that one still has to be restarted for.
+      await writeGeminiLogin(host.exec, acc.token);
+      console.log(`[gemini] ${host.id}: el login de ${acc.alias} se ha escrito otra vez: la máquina leía otra cuenta`);
+      await this.inspecting.get(host.id);
+      await this.inspect(host.id, true);
+    } catch (err) {
+      console.warn(`[gemini] ${host.id}: no se pudo escribir otra vez el login de ${acc.alias}: ${(err as Error).message}`);
+    } finally {
+      this.rewriting.delete(host.id);
+    }
+  }
+
+  /**
+   * The owner's «Reiniciar agy» on machine `hostId`: the pending switch's login is written again, the machine's
+   * shared agy server is stopped and each agy pane restarts in its folder on its conversation, in auto mode, as
+   * «Recargar ventana» does (panes of other agents are left alone), whatever the panes are doing: the panel asks
+   * the owner first. The switch is then no longer pending, unless the owner switched again meanwhile: that switch
+   * stays pending. One restart per machine at a time. Throws, with nothing restarted, for an unknown machine, one
+   * with no pending switch (an entry of «Actividad» already restarted), one that is not connected, or one that
+   * could not be reached; a pane that fails to restart is logged and the others go on.
+   */
+  async restartAgy(hostId: string): Promise<void> {
+    const host = this.hosts.get(hostId);
+    if (!host) throw new Error('Máquina desconocida');
+    const pending = this.store.pending(hostId);
+    const acc = pending && this.store.accounts.find((a) => a.email === pending.email);
+    if (!pending || !acc) throw new Error(`${host.name} no tiene ningún cambio pendiente`);
+    if (this.restarting.has(hostId)) throw new Error(`Ya se está reiniciando el agy de ${host.name}`);
+    if (host.snapshot.status !== 'ok') throw new Error(`La máquina ${host.name} no está conectada`);
+    this.restarting.add(hostId);
+    try {
+      try {
+        await writeGeminiLogin(host.exec, acc.token);
+      } catch (err) {
+        throw new Error(`No se pudo reiniciar el agy de ${host.name}: ${(err as Error).message}`);
+      }
+      await this.inspecting.get(hostId);
+      await this.inspect(hostId, true);
+      await this.restart(host, agyPanes(host));
+      // Cleared only if no other switch took its place while it ran: that one is still pending.
       const now = this.store.pending(hostId);
       if (now && now.email === pending.email && now.since === pending.since) {
         this.store.setPending(hostId, null);
         this.setWaiting(hostId, []);
         console.log(`[gemini] ${hostId}: agy reiniciado con ${pending.email}`);
-      } else retargeted = !!now;
+      }
       this.changed();
     } finally {
       this.restarting.delete(hostId);
     }
-    if (retargeted) await this.checkPending(hostId);
+    // A switch made meanwhile has its own look at the machine, which the restart held back.
+    await this.checkPending(hostId);
   }
 
   /**
-   * Restarts a machine's agy: stops its shared server, then has the kit restart each agy pane in its folder on
-   * its conversation, in auto mode, as «Recargar ventana» does. Panes of other agents are left alone. False
-   * when the machine could not be reached to stop the server, with nothing restarted, to be tried again; a pane
-   * that fails to restart is logged and the others go on.
+   * Restarts a machine's agy: stops its shared server, then has the kit restart each of `panes` in its folder on
+   * its conversation, in auto mode, as «Recargar ventana» does. Throws when the machine could not be reached to
+   * stop the server, with nothing restarted; a pane that fails to restart is logged and the others go on.
    */
-  private async restart(host: HostMonitor, panes: PaneInfo[]): Promise<boolean> {
+  private async restart(host: HostMonitor, panes: PaneInfo[]): Promise<void> {
     try {
       await stopAgyServer(host.exec);
     } catch (err) {
       console.warn(`[gemini] ${host.id}: no se pudo reiniciar agy: ${(err as Error).message}`);
-      return false;
+      throw new Error(`No se pudo reiniciar el agy de ${host.name}: ${(err as Error).message}`);
     }
     for (const pane of panes) {
       try {
@@ -527,10 +643,9 @@ export class GeminiAccounts extends EventEmitter {
         console.warn(`[gemini] ${host.id}: no se pudo reiniciar ${pane.id}: ${(err as Error).message}`);
       }
     }
-    return true;
   }
 
-  /** The agy panes (ids) a machine's pending switch waits for, as the panel shows them. */
+  /** The agy panes (ids) of a machine with a pending switch that are working or waiting for an answer, as the panel shows them. */
   setWaiting(hostId: string, panes: string[]): void {
     if ((this.waiting.get(hostId) ?? []).join() === panes.join()) return;
     this.waiting.set(hostId, panes);

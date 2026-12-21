@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { GeminiQuotaReading } from '../../shared/gemini.js';
 import type { ClaudeAccount, GeminiAccount, GeminiBuckets, HostInfo, RateLimits, UsageSample } from '../../shared/types.js';
-import { accountLimits, geminiBucketRunsOutAt, geminiMeters, geminiReadings, groupByAgent, limitLevel, runsOutAt, shownUse } from '../../shared/limits.js';
+import { accountLimits, currentGeminiAccount, geminiBucketRunsOutAt, geminiMeters, geminiReadings, groupByAgent, limitLevel, runsOutAt, shownUse } from '../../shared/limits.js';
 
 const NOW = 1_700_000_000; // epoch seconds
 const LATER = NOW + 3600;
@@ -103,6 +103,8 @@ function quota(email: string, updatedAt: number, b: GeminiBuckets): GeminiQuotaR
   return { email, updatedAt, buckets: b };
 }
 
+const geminiReading = (acc: GeminiAccount) => ({ acc, buckets: {}, readAt: 0 });
+
 const quotaOn = (id: string, readings: GeminiQuotaReading[]): HostInfo => ({ id, name: id, status: 'ok', sessions: [], quota: readings });
 
 test("a Gemini account's reading is the freshest of the hub's and the statuslines' under its email, bucket by bucket", () => {
@@ -111,6 +113,19 @@ test("a Gemini account's reading is the freshest of the hub's and the statusline
   assert.equal(r.readAt, NOW - 30);
   // A statusline that reports only the Gemini buckets leaves the third-party ones to the hub's reading.
   assert.deepEqual(r.buckets, { g5: { used: 47, reset: LATER + 60 }, gw: { used: 11, reset: LATER + 90000 }, t5: { used: 5, reset: LATER }, tw: { used: 5, reset: LATER + 86400 } });
+});
+
+test("the Gemini row of an agy window is its machine's account, else the one its statusline's email names, in whatever capitals", () => {
+  const ana = geminiReading(gemini('personal', 'ana@example.com', { activeOn: ['dev-box'] }));
+  const bea = geminiReading(gemini('trabajo', 'bea@example.com'));
+  const cai = geminiReading(gemini('otra', 'cai@example.com', { activeOn: ['dev-box'] }));
+  assert.equal(currentGeminiAccount([ana, bea], { host: 'dev-box', agent: 'agy' }), 'agy:ana@example.com');
+  assert.equal(currentGeminiAccount([ana, bea], { host: 'mac', agent: 'agy', account: 'bea@example.com' }), 'agy:bea@example.com');
+  assert.equal(currentGeminiAccount([ana, bea], { host: 'mac', agent: 'agy', account: 'Bea@Example.COM' }), 'agy:bea@example.com');
+  // Two accounts on the machine, or an email nobody keeps, or another agent: none.
+  assert.equal(currentGeminiAccount([ana, cai], { host: 'dev-box', agent: 'agy' }), undefined);
+  assert.equal(currentGeminiAccount([ana, bea], { host: 'mac', agent: 'agy', account: 'zoe@example.com' }), undefined);
+  assert.equal(currentGeminiAccount([ana, bea], { host: 'dev-box', agent: 'claude' }), undefined);
 });
 
 test("the hub's own Gemini reading wins when it is the fresher one, and the freshest statusline among machines counts", () => {

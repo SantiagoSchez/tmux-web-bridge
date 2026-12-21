@@ -82,6 +82,14 @@ test('the login agy wrote back (its access token renewed) is kept, and the next 
   assert.equal(JSON.parse(readFileSync(tokenFile(dev.home), 'utf8')).token.access_token, 'ya29.fake-access-p', 'not the machine\'s login');
 }));
 
+test('the login agy wrote back is kept for an account whose token names its email with capitals', withDir(async (dir) => {
+  const { dev, store, reader } = await setup(dir, { ownLogin: true });
+  store.addLogin(tokenDoc('Ana@Example.com'));
+  dev.agy.setMode('rewrite');
+  await reader.read(ANA);
+  assert.match(store.get(ANA)!.token, /renewed-access/);
+}));
+
 test('a login renewed by agy never replaces one the owner added while the run lasted', withDir(async (dir) => {
   const { dev, store, reader } = await setup(dir);
   dev.agy.setMode('rewrite');

@@ -325,3 +325,23 @@ test('a pending switch is set, replaced and cleared per machine, without touchin
   store.setPending('dev-box', null);
   assert.equal(store.pending('dev-box'), null);
 }));
+
+test('a pending switch keeps the account the machine was on, and whether it waited for a working pane and its «Actividad» entry was made, across a restart of the hub', withDir((dir) => {
+  const store = new GeminiStore(dir);
+  store.observe('dev-box', login('ana@example.com'));
+  store.setPending('dev-box', 'trabajo@example.com', 1, 'ana@example.com');
+  assert.deepEqual(store.pending('dev-box'), { email: 'trabajo@example.com', since: 1, from: 'ana@example.com' });
+  store.markPending('dev-box', 'waited');
+  store.markPending('dev-box', 'ready');
+  const again = new GeminiStore(dir);
+  assert.deepEqual(again.pending('dev-box'), { email: 'trabajo@example.com', since: 1, from: 'ana@example.com', waited: true, ready: true });
+  // A new switch starts over: its own entry, its own wait.
+  again.setPending('dev-box', 'casa@example.com', 2, 'ana@example.com');
+  assert.deepEqual(again.pending('dev-box'), { email: 'casa@example.com', since: 2, from: 'ana@example.com' });
+  // A machine that had no login says so; marking a machine with no switch does nothing.
+  again.setPending('dev-box', 'casa@example.com', 3, null);
+  assert.deepEqual(again.pending('dev-box'), { email: 'casa@example.com', since: 3, from: null });
+  again.setPending('dev-box', null);
+  again.markPending('dev-box', 'ready');
+  assert.equal(again.pending('dev-box'), null);
+}));

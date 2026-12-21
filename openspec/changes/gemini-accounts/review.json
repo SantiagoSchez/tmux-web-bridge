@@ -1,0 +1,97 @@
+{
+  "version": 1,
+  "pr": null,
+  "budget": {
+    "maxRounds": 3,
+    "extensions": [],
+    "resets": []
+  },
+  "rounds": [
+    {
+      "n": 1,
+      "budgetRound": null,
+      "mode": "full",
+      "sha": "3c6e12a7f4b4cf0bac6cfd6f5774ae29740869f0",
+      "counted": false,
+      "source": "pre-pr",
+      "at": "2026-12-21T02:44:32.887Z",
+      "counts": {
+        "critical": 0,
+        "required": 1,
+        "suggestion": 1,
+        "question": 1,
+        "nitpick": 0
+      }
+    }
+  ],
+  "findings": [
+    {
+      "line": 516,
+      "category": "correctness",
+      "reasoning": null,
+      "triage": null,
+      "id": "R1-01",
+      "severity": "REQUIRED",
+      "path": "server/src/gemini-accounts.ts",
+      "symbol": "GeminiAccounts.restart",
+      "title": "Un cambio pendiente puede quedar deshecho: el agy viejo renueva su token y reescribe el login antes del reinicio, y el pendiente se borra sin comprobar la cuenta de la máquina",
+      "origin": "introduced",
+      "round": 1,
+      "sha": "3c6e12a7f4b4cf0bac6cfd6f5774ae29740869f0",
+      "state": "open",
+      "fixedIn": null,
+      "reopened": 0,
+      "reason": null,
+      "route": null,
+      "followUp": null
+    },
+    {
+      "line": 157,
+      "category": "correctness",
+      "reasoning": "parseGeminiToken (shared/gemini.ts:113) solo recorta id_token_email, y GeminiStore guarda el email en minúsculas (gemini-store.ts:141). Con un id_token_email que tenga mayúsculas, back.email === acc.email nunca se cumple y el hub no guarda nunca el documento que agy renovó: cada /usage arranca con el token de acceso caducado. Lo mismo pasa en LimitsBar.tsx:352, que compara acc.email con pane.account sin pasar a minúsculas y deja de resaltar la cuenta del panel abierto. El daño es pequeño (agy renueva solo y el refresh token no rota), pero el arreglo es poner las dos comparaciones en minúsculas, como ya hacen statuslineQuota y AgyAccountWatch.",
+      "triage": {
+        "holds": true,
+        "harm": "defect",
+        "scope": "diff",
+        "fix": "local",
+        "reason": "parseGeminiToken only trims id_token_email (shared/gemini.ts:113), but GeminiStore saves the email in lower case (gemini-store.ts:141). So a mixed-case email fails `back.email === acc.email` at gemini-usage.ts:157 and the token agy renewed is dropped; LimitsBar.tsx:352 also compares pane.account without lower-casing, unlike gemini-panel.ts:120, so it misses the account when the host has no single account."
+      },
+      "id": "R1-02",
+      "severity": "SUGGESTION",
+      "path": "server/src/gemini-usage.ts",
+      "symbol": "GeminiUsage.take",
+      "title": "El email del token de agy se compara con mayúsculas contra el email del almacén, que está en minúsculas",
+      "origin": "introduced",
+      "round": 1,
+      "sha": "3c6e12a7f4b4cf0bac6cfd6f5774ae29740869f0",
+      "state": "open",
+      "fixedIn": null,
+      "reopened": 0,
+      "reason": null,
+      "route": "fix",
+      "followUp": null
+    },
+    {
+      "line": 81,
+      "category": "ux",
+      "reasoning": null,
+      "triage": null,
+      "id": "R1-03",
+      "severity": "REQUIRED",
+      "path": "server/src/gemini-accounts.ts",
+      "symbol": "WORKING",
+      "title": "¿Es aceptable que el reinicio automático de un cambio pendiente corte un prompt a medio escribir en un panel agy en estado idle?",
+      "origin": "introduced",
+      "round": 1,
+      "sha": "3c6e12a7f4b4cf0bac6cfd6f5774ae29740869f0",
+      "state": "open",
+      "fixedIn": null,
+      "reopened": 0,
+      "reason": "El dueño no quiere que el hub reinicie agy por su cuenta: al cambiar de cuenta, que solo avise, sin reiniciar automáticamente la conversación",
+      "route": null,
+      "followUp": null
+    }
+  ],
+  "escapes": [],
+  "outcome": null
+}

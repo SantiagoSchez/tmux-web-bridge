@@ -6,6 +6,7 @@ import {
   formatAgentQuota,
   parseAgentQuota,
   parseGeminiQuota,
+  geminiEmail,
   parseGeminiToken,
   parseGeminiUsage,
   shownBucketUse,
@@ -124,6 +125,15 @@ test("agy's token document gives its email and is kept exactly as agy wrote it",
   assert.ok(r.ok);
   assert.equal(r.email, 'ana@example.com');
   assert.equal(r.document, text);
+});
+
+test("agy's token email is read in lower case, as the hub keeps accounts, whatever capitals Google wrote", () => {
+  const doc = JSON.parse(fixture('agy-token.json'));
+  doc.id_token_email = '  Ana.Perez@Example.COM ';
+  const r = parseGeminiToken(JSON.stringify(doc));
+  assert.ok(r.ok);
+  assert.equal(r.email, 'ana.perez@example.com');
+  assert.equal(geminiEmail(' Ana.Perez@Example.COM '), 'ana.perez@example.com');
 });
 
 test('a token document without an email, without a refresh token or not JSON is refused', () => {

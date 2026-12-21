@@ -1,5 +1,5 @@
 import { type AgentId, AGENTS } from './agents.js';
-import { type GeminiQuotaReading, shownBucketUse } from './gemini.js';
+import { type GeminiQuotaReading, geminiEmail, shownBucketUse } from './gemini.js';
 import type { ClaudeAccount, GeminiAccount, GeminiBuckets, HostInfo, RateLimits, StatusAccount, StatusLimit, UsageSample, UsageWindow } from './types.js';
 
 // The Claude accounts' 5-hour and weekly use as the panel's usage strip shows it
@@ -96,8 +96,8 @@ function statuslineQuota(hosts: HostInfo[]): Map<string, GeminiQuotaReading> {
   const by = new Map<string, GeminiQuotaReading>();
   for (const h of hosts)
     for (const q of h.quota ?? []) {
-      const prev = by.get(q.email.toLowerCase());
-      if (!prev || q.updatedAt > prev.updatedAt) by.set(q.email.toLowerCase(), q);
+      const prev = by.get(geminiEmail(q.email));
+      if (!prev || q.updatedAt > prev.updatedAt) by.set(geminiEmail(q.email), q);
     }
   return by;
 }
@@ -115,10 +115,23 @@ export function geminiReadings(accounts: GeminiAccount[], hosts: HostInfo[]): Ge
   return accounts.map((acc) => {
     const own = acc.buckets ?? {};
     const readAt = acc.readAt ?? 0;
-    const sl = live.get(acc.email.toLowerCase());
+    const sl = live.get(geminiEmail(acc.email));
     if (!sl) return { acc, buckets: own, readAt };
     return sl.updatedAt > readAt ? { acc, buckets: { ...own, ...sl.buckets }, readAt: sl.updatedAt } : { acc, buckets: { ...sl.buckets, ...own }, readAt };
   });
+}
+
+/**
+ * The row of the Gemini account an agy window's machine uses (its login says it), else the one whose email the
+ * window's statusline published (`pane.account`, in any capitals), if any.
+ */
+export function currentGeminiAccount(list: GeminiReading[], pane: { host: string; agent: AgentId | null; account?: string } | undefined): string | undefined {
+  if (pane?.agent !== 'agy') return undefined;
+  const onHost = list.filter((r) => r.acc.activeOn.includes(pane.host));
+  if (onHost.length === 1) return onHost[0].acc.id;
+  const email = pane.account ? geminiEmail(pane.account) : '';
+  const byEmail = email ? list.filter((r) => r.acc.email === email) : [];
+  return byEmail.length === 1 ? byEmail[0].acc.id : undefined;
 }
 
 /** A Gemini account's quota bucket as the usage strip names it: `name` in full, `short` where the strip is narrow. */

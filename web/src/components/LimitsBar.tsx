@@ -3,7 +3,7 @@ import { Fragment, type ComponentChildren } from 'preact';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import type { AgentId } from '../../../shared/agents';
 import type { ClaudeAccount, PaneState, UsageSample, UsageWindow } from '../../../shared/types';
-import { accountReadings, geminiBucketRunsOutAt, geminiMeters, geminiReadings, groupByAgent, limitLevel, runsOutAt, shownUse, statuslineLimits, type GeminiReading } from '../../../shared/limits';
+import { accountReadings, currentGeminiAccount, geminiBucketRunsOutAt, geminiMeters, geminiReadings, groupByAgent, limitLevel, runsOutAt, shownUse, statuslineLimits, type GeminiReading } from '../../../shared/limits';
 import { accountMenu, addAccount, mislabelledWarning, spareLabel, useAccount } from '../accounts';
 import { geminiAccountMenu, pendingTexts, useGeminiAccount } from '../geminiAccounts';
 import { openWindow, route } from '../router';
@@ -342,18 +342,6 @@ function geminiRows(): GeminiReading[] {
 }
 
 /**
- * The row of the Gemini account the open agy window's machine uses (its login says it), the one
- * whose email the pane's statusline published on a machine the hub knows no account of, if any.
- */
-function currentGemini(list: GeminiReading[], pane: { host: string; agent: AgentId | null; account?: string } | undefined): string | undefined {
-  if (pane?.agent !== 'agy') return undefined;
-  const onHost = list.filter((r) => r.acc.activeOn.includes(pane.host));
-  if (onHost.length === 1) return onHost[0].acc.id;
-  const byEmail = pane.account ? list.filter((r) => r.acc.email === pane.account) : [];
-  return byEmail.length === 1 ? byEmail[0].acc.id : undefined;
-}
-
-/**
  * One Gemini account's row: its name (a tap opens its menu), its four buckets («Gemini 5 h», «Gemini
  * semana», «Claude y GPT 5 h», «Claude y GPT semana»), where it is in use and, with an agy window open on
  * a machine that uses another account, «Usar aquí».
@@ -362,7 +350,7 @@ function GeminiAccountRow({ reading, samples, now, dim, here }: { reading: Gemin
   const { acc } = reading;
   const mine = samples.filter((s) => s.account === acc.id);
   const age = reading.readAt ? left(now - reading.readAt) : null;
-  const pending = pendingTexts(acc);
+  const pending = pendingTexts(acc).map((p) => p.text);
   const title = [acc.alias === acc.email ? acc.email : `${acc.alias} · ${acc.email}`, acc.plan, age ? `leídos hace ${age === '—' ? 'un momento' : age}` : 'sin lecturas todavía', acc.usageError, ...pending.map((t) => `⏳ ${t}`)].filter(Boolean).join(' · ');
   const canUse = here && !acc.activeOn.includes(here) && !acc.needsLogin;
   const hostBusy = here !== undefined && hosts.value.find((h) => h.id === here)?.status !== 'ok';
@@ -436,7 +424,7 @@ export function LimitsBar() {
   // With a window open, its account stands out and the others of its agent fade.
   const pane = openPane();
   const current = list.length > 1 && pane?.agent !== 'agy' ? currentRow(list, pane) : undefined;
-  const currentG = geminis.length > 1 ? currentGemini(geminis, pane) : undefined;
+  const currentG = geminis.length > 1 ? currentGeminiAccount(geminis, pane) : undefined;
   const items: StripItem[] = [...list.map((row): StripItem => ({ agent: 'claude', row })), ...geminis.map((reading): StripItem => ({ agent: 'agy', reading }))];
   const byAgent = groupByAgent(items);
   return (

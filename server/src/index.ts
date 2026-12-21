@@ -12,7 +12,7 @@ import { UPLOAD_DIR, uploadName } from '../../shared/upload.js';
 import { DEFAULT_COMMAND } from '../../shared/folders.js';
 import { quietReason } from '../../shared/mute.js';
 import { branchNameProblem } from '../../shared/worktree.js';
-import type { AccountsInfo, ActivityAccount, ActivityEvent, AgentDecideRequest, AgentDecision, AgentReplyRequest, AgentSendRequest, BoardTask, ChangesResult, HostInfo, AgentImagesResult, DirListing, FilesError, GitDiffMode, HubSettings, ClientMessage, DictateServerMessage, Automation, AutomationRun, ExtLaunchRequest, ExtLaunchResult, FileCreated, FileNew, FilePage, FileSave, FileSaved, FileTrashed, GitHubIssueContext, FileRef, FileReveal, HubStatus, KitReport, MachinesInfo, MachineStats, NotifyRequest, RefContext, RespondRequest, SavedFolder, SavedHost, ScratchpadAddRequest, ScratchpadEditRequest, ScratchpadPasteRequest, Scratchpads, ScheduledMessage, ServerMessage, TrelloCardContext, TrelloCardUrl } from '../../shared/types.js';
+import type { AccountsInfo, ActivityAccountLimit, ActivityEvent, AgentDecideRequest, AgentDecision, AgentReplyRequest, AgentSendRequest, BoardTask, ChangesResult, HostInfo, AgentImagesResult, DirListing, FilesError, GitDiffMode, HubSettings, ClientMessage, DictateServerMessage, Automation, AutomationRun, ExtLaunchRequest, ExtLaunchResult, FileCreated, FileNew, FilePage, FileSave, FileSaved, FileTrashed, GitHubIssueContext, FileRef, FileReveal, HubStatus, KitReport, MachinesInfo, MachineStats, NotifyRequest, RefContext, RespondRequest, SavedFolder, SavedHost, ScratchpadAddRequest, ScratchpadEditRequest, ScratchpadPasteRequest, Scratchpads, ScheduledMessage, ServerMessage, TrelloCardContext, TrelloCardUrl } from '../../shared/types.js';
 import { AccountStore, NeedsLoginError } from './account-store.js';
 import { AccountManager } from './accounts.js';
 import { READ_ONLY_OPS, runAction, runTitleScript, type MachineFolders } from './actions.js';
@@ -43,11 +43,11 @@ import { changesScript, parseChangesView } from './change-graph.js';
 import { createHostFile, FileError, findInReposScript, gitChanges, gitDiff, gitStat, hashHostFile, listHostDir, paneFolders, parseRange, resolvePath, revealHostFile, saveHostFile, statHostFile, streamHostFile, trashHostFile } from './files.js';
 import { newFileName } from '../../shared/files-edit.js';
 import { Heartbeat } from './heartbeat.js';
-import { GeminiAccounts } from './gemini-accounts.js';
+import { GeminiAccounts, type RestartableSwitch } from './gemini-accounts.js';
 import { AgyAccountWatch, feedGeminiQuota, geminiAccountsMessage, handleGeminiMessage, relayGeminiAccounts } from './gemini-panel.js';
 import { GeminiStore } from './gemini-store.js';
 import { GeminiUsage } from './gemini-usage.js';
-import { GeminiLimitWatch } from './gemini-watch.js';
+import { GeminiLimitWatch, reportGeminiRestart } from './gemini-watch.js';
 import { HostMonitor } from './host.js';
 import { checkLimits, type LimitsCheck, SentLimits } from './limits-check.js';
 import { Notifier, respondToChoice } from './notifications.js';
@@ -459,6 +459,8 @@ accounts.on('change', (info: AccountsInfo) => {
   void board.check();
 });
 relayGeminiAccounts(geminiAccounts, broadcast);
+// A pending switch whose agy can be restarted: «Actividad» says it (and a push, when a working pane held it back), and the owner taps «Reiniciar agy».
+geminiAccounts.on('restartable', (ready: RestartableSwitch) => reportGeminiRestart({ activity, push }, { id: ready.host, name: hosts.get(ready.host)?.name ?? ready.host }, ready));
 // A reading of the hub's own: the forecast gets it as the Claude loop's readings do, and the warning looks at it.
 geminiUsage.on('reading', () => {
   broadcast({ t: 'usage', samples: usage.list });
@@ -484,7 +486,7 @@ settings.on('change', (value) => {
 });
 
 /** What the automatic account switch did on a machine: into «Actividad» and a push. */
-function reportRotation(hostId: string, event: ActivityAccount): void {
+function reportRotation(hostId: string, event: ActivityAccountLimit): void {
   const hostName = hosts.get(hostId)?.name ?? hostId;
   activity.add({ kind: 'account', host: hostId, hostName, account: event });
   void push.send({ ...rotationNotice(hostName, event), tag: `account:${hostId}`, url: '/' });
