@@ -180,7 +180,8 @@
 ## 20. Human review
 <!-- ka-step: 9 -->
 
-- [ ] 20.1 Run the before-human-review action `Deploy the branch on the hub` (`ka scope` says whether it applies)
+- [x] 20.1 Run the before-human-review action `Deploy the branch on the hub` (`ka scope` says whether it applies)
+  - at cee08fe: deployed on the hub (run 50916719981, success), for the owner to try.
 - [ ] 20.2 Ask the owner who reviews the pull request, and record the answer here
 
 ## 21. features-check before the archive
