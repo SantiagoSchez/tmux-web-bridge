@@ -60,6 +60,12 @@ Claude Code started in a temporary folder, by a task or by «Temporal», SHALL s
 - **WHEN** the hub records the trust of twb's folder of temporary folders
 - **THEN** the file keeps what that Claude Code wrote, or the hub leaves the file as it is and records the trust on a later launch
 
+#### Scenario: An account switch at the same time
+
+- **GIVEN** the owner switching the Claude Code account of «linux-box» in the panel, which rewrites its account file
+- **WHEN** the hub records the trust of twb's folder of temporary folders meanwhile
+- **THEN** the hub records it after the switch has written the file, and the file keeps both the new account and the trust
+
 ### Requirement: Antigravity does not ask to trust a temporary folder
 
 Antigravity started in a temporary folder, by a task or by «Temporal», SHALL start without asking whether to trust the folder. The trust SHALL hold for that session only: the hub SHALL NOT write the folder into Antigravity's settings file.

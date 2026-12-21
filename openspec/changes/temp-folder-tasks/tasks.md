@@ -59,7 +59,7 @@
 ## 7. Browser extension: the dialog offers the temporary folder
 
 - [x] 7.1 Delegate this group to `ka-developer`: layer `browser-extension`, tasks 7.2 and 7.3, `design.md` (D6) and the delta of `browser-extension`
-- [x] 7.2 Test first in `browser-extension/src/logic.test.ts`: `rememberPlace` keeps a temporary choice and proposes it again for the same board or repository; the choices offered for a machine include «Carpeta temporal» only when the targets carry `tempTasks`; the request built for a temporary choice has `target: { temp: true }` and no worktree or base; see them fail, then implement them in `logic.ts` and `settings.ts`, and verify they pass
+- [x] 7.2 Test first in `browser-extension/src/logic.test.ts`: `rememberPlace` keeps a temporary choice and proposes it again for the same board or repository; the choices offered for a machine include «Carpeta temporal» only when the targets carry `tempTasks`; the request built for a temporary choice has `target: { temp: true }` and no worktree or base; see them fail, then implement them in `logic.ts`, and verify they pass
 - [x] 7.3 Offer «Carpeta temporal» in `fillFolders` of `browser-extension/src/content.ts` and hide the worktree fields while it is chosen; verify with `pnpm --filter browser-extension typecheck`
 - [x] 7.4 Commit the group with `/ka:commit` once `pnpm --filter browser-extension test` and `pnpm --filter browser-extension typecheck` pass
 
@@ -69,53 +69,60 @@
 
   - Claude Code 2.1.353 started in `twb-tmp/c1aa` after the hub's `trustTempFolder` wrote the `twb-tmp` entry: no trust prompt; the scratch account file kept every other key unchanged. Antigravity 1.6.1 with the hub's line (`agy --mode auto --settings '{"trustedWorkspaces":["…/twb-tmp/a9yy"]}'`): no trust prompt, its settings file unchanged.
 
-## 9. Run tests, typecheck and lint
+## 9. Fix of the review before the pull request
+
+- [x] 9.1 Delegate this group to `ka-developer`: layers `server` (with `shared`), `web` and `browser-extension`, findings R1-01 and R1-02, tasks 9.2 and 9.3, `design.md` (D4, D6) and the deltas of `temp-folders`, `task-board` and `browser-extension`
+- [x] 9.2 R1-01: one rule for the folder choices of a launch form in `shared/launch-choices.ts`, built on `folderGroups` of `shared/launch.ts` with its keys (`folder:…`, `sub:…`), which the extension already stores, and `TEMP_KEY`, the temporary folder offered first only when asked for and on a connected machine; the target of a key from the same module. The panel's `LaunchFields.tsx` and the extension's `logic.ts` (re-exported, as the extension standards ask) both use it, and the extension keeps no copy of `TEMP_KEY` nor of the choice rule. Tests first in `server/src/launch-choices.test.ts` and `browser-extension/src/logic.test.ts`; see them fail where the behaviour changes, then implement, and verify the stored choices of the panel and of the extension still read back
+- [x] 9.3 R1-02: the write script of `server/src/claude-trust.ts` takes the account file's lock (`<file>.lock`, as `take` of `host-creds.ts`) from its hash check to its write and releases it on exit; a lock left over a minute is taken over, and one that stays held makes the write give up for this launch. Tests first in `server/src/claude-trust.test.ts` (a held lock holds the write back until it is released; a stale lock is taken over; the lock is gone after the write); see them fail, then implement, and verify they pass
+- [x] 9.4 Commit the group with `/ka:commit` once `pnpm --filter server test`, `pnpm --filter browser-extension test` and the typechecks of the three layers pass
+
+## 10. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
 
-- [x] 9.1 Run `pnpm --filter server test` and `pnpm --filter server typecheck`, and verify they pass
-- [x] 9.2 Run `pnpm --filter web typecheck`, and verify it passes
-- [x] 9.3 Run `pnpm --filter browser-extension test` and `pnpm --filter browser-extension typecheck`, and verify they pass
-- [x] 9.4 Run `ka pr-check --before-review` and fix every failure it reports
+- [ ] 10.1 Run `pnpm --filter server test` and `pnpm --filter server typecheck`, and verify they pass
+- [ ] 10.2 Run `pnpm --filter web typecheck`, and verify it passes
+- [ ] 10.3 Run `pnpm --filter browser-extension test` and `pnpm --filter browser-extension typecheck`, and verify they pass
+- [ ] 10.4 Run `ka pr-check --before-review` and fix every failure it reports
 
-## 10. Update the documentation and the changelog
+## 11. Update the documentation and the changelog
 <!-- ka-step: 5 -->
 
-- [x] 10.1 Run `/ka:update-docs` for the new task target, `tempTasks` of the targets routes, the new place of temporary folders and the write into Claude Code's account file (server standards), and the API table of `README.md`; list the sections it changed
+- [x] 11.1 Run `/ka:update-docs` for the new task target, `tempTasks` of the targets routes, the new place of temporary folders and the write into Claude Code's account file (server standards), and the API table of `README.md`; list the sections it changed
 
   - `docs/dev-standards/server-standards.md`: two bullets after the one on Claude Code's folder, on the trust write (`ClaudeTrust`, agy's `--settings`) and on `makeTempDir`/`openTempSpace`. `docs/dev-standards/web-standards.md`: the `LaunchFields` bullet gains `temp` and `finalTarget`. `docs/dev-standards/browser-extension-standards.md`: the targets bullet gains `tempTasks`. `README.md`: its API table was already updated in group 5.
-- [x] 10.2 Add the changelog entry with `/ka:changelog` (an API contract and a flow visible to the end user)
-- [x] 10.3 Commit the group with `/ka:commit` once `pnpm --filter server test` and `pnpm --filter browser-extension test` pass
+- [x] 11.2 Add the changelog entry with `/ka:changelog` (an API contract and a flow visible to the end user)
+- [x] 11.3 Commit the group with `/ka:commit` once `pnpm --filter server test` and `pnpm --filter browser-extension test` pass
 
-## 11. Review loop
+## 12. Review loop
 <!-- ka-step: 6 -->
 
-- [x] 11.1 Run `/opsx:verify` and fix what it reports through the artifacts
-- [ ] 11.2 Run `/ka:adversarial-review temp-folder-tasks`: it applies because the change has a spec delta. Record its round with `ka review-rounds record <file> --source pre-pr`, triage its suggestions, ask its questions, and fix its blockers in the group «Fix of the review before the pull request»
-- [ ] 11.3 Open the pull request with `/ka:commit --pr`
-- [ ] 11.4 Run `/ka:review-pr` in rounds as the bounded review loop says, and tick this task once `ka review-rounds gate` passes and the suggestions routed to `follow-up` have been offered
+- [x] 12.1 Run `/opsx:verify` and fix what it reports through the artifacts
+- [ ] 12.2 Run `/ka:adversarial-review temp-folder-tasks`: it applies because the change has a spec delta. Record its round with `ka review-rounds record <file> --source pre-pr`, triage its suggestions, ask its questions, and fix its blockers in the group «Fix of the review before the pull request»
+- [ ] 12.3 Open the pull request with `/ka:commit --pr`
+- [ ] 12.4 Run `/ka:review-pr` in rounds as the bounded review loop says, and tick this task once `ka review-rounds gate` passes and the suggestions routed to `follow-up` have been offered
 
-## 12. Update the feature catalogue
+## 13. Update the feature catalogue
 <!-- ka-step: 7 -->
 
-- [ ] 12.1 Run `/ka:update-features temp-folder-tasks`
-- [ ] 12.2 Run `ka features-check --strict` and verify it exits 0
-- [ ] 12.3 Run `pnpm --filter server test` and `pnpm --filter browser-extension test`, and commit with `/ka:commit` once they pass
+- [ ] 13.1 Run `/ka:update-features temp-folder-tasks`
+- [ ] 13.2 Run `ka features-check --strict` and verify it exits 0
+- [ ] 13.3 Run `pnpm --filter server test` and `pnpm --filter browser-extension test`, and commit with `/ka:commit` once they pass
 
-## 13. Green E2E pipeline run
+## 14. Green E2E pipeline run
 <!-- ka-step: 8 -->
 
-- [ ] 13.1 The project has no E2E suite; this step does not apply
+- [ ] 14.1 The project has no E2E suite; this step does not apply
 
-## 14. Human review
+## 15. Human review
 <!-- ka-step: 9 -->
 
-- [ ] 14.1 Run the before-human-review action `Deploy the branch on the hub` (`ka scope` says whether it applies)
-- [ ] 14.2 Ask the owner who reviews the pull request, and record the answer here
+- [ ] 15.1 Run the before-human-review action `Deploy the branch on the hub` (`ka scope` says whether it applies)
+- [ ] 15.2 Ask the owner who reviews the pull request, and record the answer here
 
-## 15. features-check before the archive
+## 16. features-check before the archive
 <!-- ka-step: 10 -->
 
-- [ ] 15.1 Run `ka features-check --strict` and verify it exits 0, as the last task before `openspec archive`
+- [ ] 16.1 Run `ka features-check --strict` and verify it exits 0, as the last task before `openspec archive`
 
 ## Workflow follow-up
 

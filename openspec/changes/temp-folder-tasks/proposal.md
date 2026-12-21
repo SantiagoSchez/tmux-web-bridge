@@ -34,7 +34,7 @@ A task of the «Tareas» board can only go to one of the machine's folders of «
 - API contract: `TaskRequest.target`, `TaskEdit.target` and `BoardTask.target` become `{ folder, sub? } | { temp: true }`; `ExtLaunchTarget` gains `{ temp: true }`; `ExtTargets` gains a field that says the hub accepts temporary tasks. All additive: an older extension keeps working with the new hub.
 - Stored data: `tasks.json` accepts the new target; tasks saved before load unchanged, so no migration.
 - Machines: the hub writes one entry into each machine's Claude Code account file (`~/.claude.json`, or `<CLAUDE_CONFIG_DIR>/.claude.json`) the first time it opens a temporary folder there. The temporary folders change their path on the machine.
-- Code: `shared/types.ts`, `shared/board.ts`, `shared/agents.ts` with `shared/agent-claude.ts` and `shared/agent-agy.ts`, `server/src/board.ts`, `server/src/tasks.ts`, `server/src/temp.ts`, `server/src/actions.ts`, `server/src/index.ts`, `web/src/components/LaunchFields.tsx`, `TaskForm.tsx`, `Tasks.tsx`, `web/src/launchAgent.ts`, `browser-extension/src/content.ts`, `logic.ts` and `settings.ts`; the API table of the root `README.md`.
+- Code: `shared/types.ts`, `shared/board.ts`, `shared/agents.ts` with `shared/agent-agy.ts`, `shared/launch-choices.ts` (new), `shared/launch-agents.ts`, `server/src/board.ts`, `server/src/tasks.ts`, `server/src/temp.ts`, `server/src/actions.ts`, `server/src/index.ts`, `server/src/claude-trust.ts` (new), `web/src/components/LaunchFields.tsx`, `TaskForm.tsx`, `Tasks.tsx`, `web/src/prefs.ts`, `browser-extension/src/content.ts`, `logic.ts`, `background.ts`, `types.ts` and `styles.ts`; the API table of the root `README.md`.
 
 ## Non-goals
 

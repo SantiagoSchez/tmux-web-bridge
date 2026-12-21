@@ -2,9 +2,9 @@ import { AGENTS, agentById, type AgentId } from '../../shared/agents';
 import { githubOrigin, isTempTarget, trelloOrigin } from '../../shared/board';
 import { issueFromPath, renderIssueTemplate } from '../../shared/github';
 import { renderTemplate } from '../../shared/trello';
-import { folderGroups, folderTarget, type DestinationGroup } from '../../shared/launch';
+import { TEMP_KEY } from '../../shared/launch-choices';
 import { itemWorktreeName } from '../../shared/worktree';
-import type { CardInfo, ExtHostTargets, ExtTargets, GitHubIssue, LaunchItem, PlaceMemory, TaskRequest } from './types';
+import type { CardInfo, ExtHostTargets, GitHubIssue, LaunchItem, PlaceMemory, TaskRequest } from './types';
 
 // What the dialog, the panel and the hub share lives in shared/: the folders and the comment
 // in launch.ts, a task's origin and what adding it says in board.ts, Trello's template and
@@ -12,6 +12,7 @@ import type { CardInfo, ExtHostTargets, ExtTargets, GitHubIssue, LaunchItem, Pla
 // messages of «Abrir carpeta» on this computer in local-folder.ts.
 // This extension bundles them.
 export { addedNotices, isTempTarget, type AddedNotice } from '../../shared/board';
+export { choiceTarget, folderChoices, targetKey, TEMP_KEY, type FolderChoice } from '../../shared/launch-choices';
 export { commentText, folderGroups, folderKey, folderTarget, spaceName, type Destination, type DestinationGroup } from '../../shared/launch';
 export { DEFAULT_TEMPLATE, findDoingList, renderTemplate } from '../../shared/trello';
 export { DEFAULT_GITHUB_TEMPLATE, issueFromPath, parseIssueRef, renderIssueTemplate } from '../../shared/github';
@@ -75,29 +76,9 @@ export function placeMemory(raw: unknown): PlaceMemory | undefined {
   return m;
 }
 
-/** The key of «Carpeta temporal» in the dialog's folder list (a folder's key starts with `folder:` or `sub:`); it also keys the agent remembered for the machine's temporary tasks. */
-export const TEMP_KEY = 'temp';
-
 /** The folder-list key a place's memory proposes again: the temporary folder, a folder's key, or '' when none. */
 export function rememberedKey(m: PlaceMemory): string {
   return m.temp ? TEMP_KEY : m.folder;
-}
-
-/** What the folder list of a machine offers: «Carpeta temporal» (first, only when the hub accepts temporary tasks), then its folders. */
-export interface FolderChoices {
-  temp: boolean;
-  groups: DestinationGroup[];
-}
-
-/** The choices for a machine: «Carpeta temporal» needs only the hub's `tempTasks`, not a folder of the machine. */
-export function folderChoices(targets: ExtTargets, host: ExtHostTargets): FolderChoices {
-  return { temp: targets.tempTasks === true, groups: folderGroups(host, false) };
-}
-
-/** The target a choice of the folder list stands for; undefined when it is not offered (a temporary folder the hub does not accept, a folder the machine lost). */
-export function choiceTarget(targets: ExtTargets, host: ExtHostTargets, key: string): TaskRequest['target'] | undefined {
-  if (key === TEMP_KEY) return targets.tempTasks ? { temp: true } : undefined;
-  return folderTarget(host, key);
 }
 
 /** The task the dialog adds: a temporary folder never carries a worktree or a base, whatever the fields held. */

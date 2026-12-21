@@ -1,4 +1,4 @@
-import { addedNotices, agentChoices, agentToShow, choiceTarget, folderChoices, isTempTarget, issueFromHref, issueFromPath, isIssueList, pickBase, proposedAgent, rememberedKey, taskRequest, TEMP_KEY, worktreeNameProblem } from './logic';
+import { addedNotices, agentChoices, agentToShow, choiceTarget, folderChoices, isTempTarget, issueFromHref, issueFromPath, isIssueList, pickBase, proposedAgent, rememberedKey, taskRequest, worktreeNameProblem } from './logic';
 import type { AgentId } from '../../shared/agents';
 import type { BranchList, ExtHostTargets, LaunchContext, Reply, Request, Source, TaskAddResult } from './types';
 import { DIALOG_CSS, GITHUB_PAGE_CSS, TRELLO_PAGE_CSS } from './styles';
@@ -177,8 +177,7 @@ function buildForm(ctx: LaunchContext, body: HTMLElement, footer: HTMLElement, c
 
   const current = () => hosts.find((h) => h.id === hostSel.value);
   const target = () => {
-    const host = current();
-    return host && choiceTarget(ctx.targets, host, destSel.value);
+    return choiceTarget(current(), destSel.value, ctx.targets.tempTasks === true);
   };
   /** «Carpeta temporal» chosen: no worktree, so its fields go and the task adds none. */
   const temp = () => isTempTarget(target());
@@ -250,20 +249,19 @@ function buildForm(ctx: LaunchContext, body: HTMLElement, footer: HTMLElement, c
   /** The machine's folders of «Nuevo espacio»: a task goes in one, never in an open space. */
   const fillFolders = (host: ExtHostTargets | undefined, wanted = '') => {
     destSel.replaceChildren(el('option', { value: '', disabled: true }, 'Elige una carpeta…'));
-    const choices = host ? folderChoices(ctx.targets, host) : { temp: false, groups: [] };
-    const groups = choices.groups;
-    if (choices.temp) destSel.append(el('option', { value: TEMP_KEY }, 'Carpeta temporal'));
+    const choices = folderChoices(host, ctx.targets.tempTasks === true);
+    const groups = [...new Set(choices.map((c) => c.group))];
     for (const g of groups) {
-      const group = el('optgroup', { label: g.label });
-      for (const d of g.items) group.append(el('option', { value: d.key }, d.label));
-      destSel.append(group);
+      const parent = g ? el('optgroup', { label: g }) : destSel;
+      for (const c of choices.filter((x) => x.group === g)) parent.append(el('option', { value: c.key }, c.label));
+      if (g) destSel.append(parent);
     }
     destSel.value = wanted;
     if (destSel.value !== wanted) destSel.value = '';
     proposeAgent(host);
     note.textContent = '';
     if (host?.foldersError) note.textContent = `No se han podido leer las carpetas: ${host.foldersError}`;
-    else if (host && !groups.length && !choices.temp) note.textContent = 'Esta máquina no tiene carpetas en Ajustes › Carpetas de twb.';
+    else if (host && !choices.length) note.textContent = 'Esta máquina no tiene carpetas en Ajustes › Carpetas de twb.';
     update();
   };
 

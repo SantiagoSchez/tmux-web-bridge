@@ -19,6 +19,9 @@ import type { HostMonitor } from './host.js';
 /** How many times the hub reads the file again after another writer got in first. */
 const TRIES = 3;
 
+/** How long the write script waits for the account file's lock: 100 tries, a tenth of a second apart. */
+const LOCK_TRIES = 100;
+
 /** The script's start: `t` is the machine's tmux, CONF the account file of the panes' Claude Code. */
 function prelude(tmux: string): string {
   return [
@@ -45,11 +48,17 @@ function readScript(tmux: string): string {
 
 /**
  * Puts stdin in place of the account file `file` only while it hashes to `want` ('' for a file that
- * is not there): it writes a file of its own next to it, checks the hash again and swaps it in. The
- * file keeps its mode; a link (dotfiles) keeps pointing at its target, which is written in place; a
- * new file is made with `ln`, which fails on a name that exists. Prints OK, CHANGED or FAILED.
+ * is not there): it writes a file of its own next to it, takes the file's lock, checks the hash again
+ * and swaps it in. The file keeps its mode; a link (dotfiles) keeps pointing at its target, which is
+ * written in place; a new file is made with `ln`, which fails on a name that exists. Prints OK, CHANGED,
+ * BUSY (the lock stayed held for `lockTries` tenths of a second) or FAILED.
+ *
+ * The lock is `<file>.lock`, the folder the account switch of host-creds.ts makes with `mkdir` (`$CONF.lock`,
+ * with CONF the very path this script's prelude and the read script's report agree on, a link included)
+ * and holds from its read of the file to its whole rewrite: a write landing between them would pass the
+ * hash check and then be lost. As there, a lock older than a minute was left behind and is taken over.
  */
-function writeScript(tmux: string, file: string, want: string): string {
+function writeScript(tmux: string, file: string, want: string, lockTries: number): string {
   return [
     'umask 077',
     HASH_FN,
@@ -57,10 +66,18 @@ function writeScript(tmux: string, file: string, want: string): string {
     `f=${quote(file)}; want=${quote(want)}`,
     '[ "$CONF" = "$f" ] || { echo CHANGED; exit 0; }',
     'cur() { if [ -e "$f" ]; then h < "$f"; fi; }',
-    '[ "$(cur)" = "$want" ] || { echo CHANGED; exit 0; }',
-    'n="$f.twb.$$"',
-    'trap \'rm -f "$n"\' EXIT',
+    'n="$f.twb.$$"; L=""',
+    'trap \'rm -f "$n"; [ -z "$L" ] || rmdir "$L" 2>/dev/null\' EXIT',
+    'trap \'exit 1\' INT TERM HUP',
     'cat > "$n" || { echo FAILED; exit 0; }',
+    'k=0',
+    'until mkdir "$f.lock" 2>/dev/null; do',
+    '  if [ -n "$(find "$f.lock" -maxdepth 0 -mmin +1 2>/dev/null)" ]; then rmdir "$f.lock" 2>/dev/null; continue; fi',
+    `  k=$((k+1)); if [ $k -ge ${lockTries} ]; then echo BUSY; exit 0; fi`,
+    '  sleep 0.1',
+    'done',
+    'L="$f.lock"',
+    '[ "$(cur)" = "$want" ] || { echo CHANGED; exit 0; }',
     'if [ -e "$f" ]; then m=$(stat -L -c %a "$f" 2>/dev/null || stat -L -f %Lp "$f" 2>/dev/null); [ -n "$m" ] && chmod "$m" "$n"; fi',
     '[ "$(cur)" = "$want" ] || { echo CHANGED; exit 0; }',
     'if [ -z "$want" ]; then ln "$n" "$f" 2>/dev/null && echo OK || echo CHANGED; exit 0; fi',
@@ -118,7 +135,10 @@ export class ClaudeTrust {
   private readonly done = new Set<string>();
   private readonly pending = new Map<string, Promise<void>>();
 
-  constructor(private readonly host: HostMonitor) {
+  constructor(
+    private readonly host: HostMonitor,
+    private readonly lockTries = LOCK_TRIES,
+  ) {
     host.on('change', (info: HostInfo) => {
       if (info.status !== 'ok') this.done.clear();
     });
@@ -156,8 +176,9 @@ export class ClaudeTrust {
       }
       if (next === null) return;
       const want = account.state === 'ok' ? createHash('sha256').update(account.text, 'utf8').digest('hex') : '';
-      const out = (await this.host.exec.shell(writeScript(tmux, account.file, want), 15_000, Buffer.from(next, 'utf8'))).trim();
+      const out = (await this.host.exec.shell(writeScript(tmux, account.file, want, this.lockTries), 15_000, Buffer.from(next, 'utf8'))).trim();
       if (out === 'OK') return;
+      if (out === 'BUSY') throw new Error(`El fichero de cuentas de Claude Code en ${this.host.name} (${account.file}) está ocupado (un cambio de cuenta): se deja para otro lanzamiento`);
       if (out !== 'CHANGED') throw new Error(`No se pudo escribir el fichero de cuentas de Claude Code en ${this.host.name} (${account.file})`);
     }
     throw new Error(`El fichero de cuentas de Claude Code en ${this.host.name} sigue cambiando: se deja para otro lanzamiento`);

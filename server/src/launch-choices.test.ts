@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { folderGroups, folderKey } from '../../shared/launch.js';
 import { launchPlace, proposedAgent, rememberAgent } from '../../shared/launch-agents.js';
-import { folderChoices, storedTaskLaunch, TEMP_KEY, targetKey } from '../../shared/launch-choices.js';
+import { choiceTarget, folderChoices, storedTaskLaunch, TEMP_KEY, targetKey } from '../../shared/launch-choices.js';
 import type { ExtHostTargets } from '../../shared/types.js';
 
 const host = (over: Partial<ExtHostTargets> = {}): ExtHostTargets => ({ id: 'dev-box', name: 'Dev box', status: 'ok', spaces: [], ...over });
@@ -11,23 +12,31 @@ const folders: ExtHostTargets['folders'] = [
   { name: 'gone', path: '/home/ana/gone', missing: true, children: [] },
 ];
 
-test('without the temporary option the choices are the machine\'s folders, as before', () => {
+test('without the temporary option the choices are the machine\'s folders, in the keys the extension stores', () => {
   const choices = folderChoices(host({ folders }), false);
   assert.deepEqual(
-    choices.map((c) => [c.label, c.group, c.target]),
+    choices.map((c) => [c.key, c.label, c.group, c.target]),
     [
-      ['api', 'Carpetas', { folder: '/home/ana/api' }],
-      ['shop', 'src (carpetas)', { folder: '/home/ana/src', sub: 'shop' }],
-      ['blog', 'src (carpetas)', { folder: '/home/ana/src', sub: 'blog' }],
+      ['sub:/home/ana/src\nshop', 'shop', 'src (carpetas)', { folder: '/home/ana/src', sub: 'shop' }],
+      ['sub:/home/ana/src\nblog', 'blog', 'src (carpetas)', { folder: '/home/ana/src', sub: 'blog' }],
+      ['folder:/home/ana/api', 'api', 'Carpetas', { folder: '/home/ana/api' }],
     ],
+  );
+});
+
+test('the choices are the folders of folderGroups, so the panel and the extension list the same ones', () => {
+  const groups = folderGroups(host({ folders }), false);
+  assert.deepEqual(
+    folderChoices(host({ folders }), false).map((c) => [c.group, c.key]),
+    groups.flatMap((g) => g.items.map((d) => [g.label, d.key])),
   );
 });
 
 test('the temporary folder comes first among the choices of a connected machine', () => {
   const choices = folderChoices(host({ folders }), true);
   assert.equal(choices.length, 4);
-  assert.deepEqual([choices[0]!.key, choices[0]!.label, choices[0]!.target], [TEMP_KEY, 'Carpeta temporal', { temp: true }]);
-  assert.equal(choices[1]!.label, 'api');
+  assert.deepEqual([choices[0]!.key, choices[0]!.label, choices[0]!.group, choices[0]!.target], [TEMP_KEY, 'Carpeta temporal', undefined, { temp: true }]);
+  assert.equal(choices[1]!.label, 'shop');
 });
 
 test('a connected machine with no folders still offers the temporary folder', () => {
@@ -43,7 +52,28 @@ test('a machine that is not connected, or not read yet, offers no temporary fold
 test('each choice has the key of its target', () => {
   for (const c of folderChoices(host({ folders }), true)) assert.equal(c.key, targetKey(c.target));
   assert.equal(targetKey({ temp: true }), TEMP_KEY);
+  assert.equal(targetKey({ folder: '/a' }), folderKey({ folder: '/a' }));
+  assert.equal(targetKey({ folder: '/a', sub: 'b' }), folderKey({ folder: '/a', sub: 'b' }));
   assert.notEqual(targetKey({ folder: '/a' }), targetKey({ folder: '/a', sub: 'b' }));
+});
+
+test('no folder\'s key looks like the temporary folder\'s', () => {
+  assert.notEqual(TEMP_KEY, targetKey({ folder: 'temp' }));
+  assert.notEqual(TEMP_KEY, targetKey({ folder: 'temp', sub: 'x' }));
+});
+
+test('the target of a key is the choice\'s, and the temporary one only where it is offered', () => {
+  const h = host({ folders });
+  assert.deepEqual(choiceTarget(h, TEMP_KEY, true), { temp: true });
+  assert.equal(choiceTarget(h, TEMP_KEY, false), undefined);
+  assert.equal(choiceTarget(host({ status: 'error' }), TEMP_KEY, true), undefined);
+  assert.equal(choiceTarget(undefined, TEMP_KEY, true), undefined);
+  assert.deepEqual(choiceTarget(h, 'folder:/home/ana/api', false), { folder: '/home/ana/api' });
+  assert.deepEqual(choiceTarget(h, 'sub:/home/ana/src\nshop', true), { folder: '/home/ana/src', sub: 'shop' });
+  // A folder the machine lost, an unknown key and no key stand for nothing.
+  assert.equal(choiceTarget(h, 'folder:/home/ana/gone', true), undefined);
+  assert.equal(choiceTarget(h, '', true), undefined);
+  for (const c of folderChoices(h, true)) assert.deepEqual(choiceTarget(h, c.key, true), c.target);
 });
 
 test('a remembered choice from before the temporary folder still reads', () => {

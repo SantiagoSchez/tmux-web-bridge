@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { addedNotices, agentChoices, agentMemory, agentToShow, choiceTarget, commentText, findDoingList, folderChoices, folderGroups, folderTarget, githubItem, hubFailure, issueFromHref, isIssueList, normalizeHubUrl, olderHub, pingReport, placeMemory, probesOlderHub, proposedAgent, rememberAgent, rememberPlace, rememberedKey, renderTemplate, spaceName, TEMP_KEY, taskRequest, trelloItem } from './logic';
+import { addedNotices, agentChoices, agentMemory, agentToShow, choiceTarget, commentText, findDoingList, folderChoices, folderGroups, folderTarget, githubItem, hubFailure, issueFromHref, isIssueList, normalizeHubUrl, olderHub, pingReport, placeMemory, probesOlderHub, proposedAgent, rememberAgent, rememberPlace, rememberedKey, renderTemplate, spaceName, TEMP_KEY, targetKey, taskRequest, trelloItem } from './logic';
 import type { BoardTask, CardInfo, ExtHostTargets, GitHubIssue, TaskAddResult } from './types';
 
 const card: CardInfo = {
@@ -113,22 +113,33 @@ test('the saved memory of a temporary folder reads back, and one of before (no t
 });
 
 test('«Carpeta temporal» is offered first, on any connected machine, only when the hub says it accepts temporary tasks', () => {
-  const withTemp = folderChoices({ hosts: [host], tempTasks: true }, host);
-  assert.equal(withTemp.temp, true);
-  assert.deepEqual(withTemp.groups, folderGroups(host, false));
-  assert.equal(folderChoices({ hosts: [host] }, host).temp, false);
-  // A machine with no folders, or whose folders could not be read, still gets it.
+  const withTemp = folderChoices(host, true);
+  assert.deepEqual([withTemp[0]!.key, withTemp[0]!.label, withTemp[0]!.target], [TEMP_KEY, 'Carpeta temporal', { temp: true }]);
+  // The folders after it are the ones the dialog has always listed, under the keys the extension stores.
+  assert.deepEqual(withTemp.slice(1).map((c) => c.key), folderGroups(host, false).flatMap((g) => g.items.map((d) => d.key)));
+  assert.equal(folderChoices(host, false).some((c) => c.key === TEMP_KEY), false);
+  // A machine with no folders, or whose folders could not be read, still gets it; one that is not connected does not.
   const bare: ExtHostTargets = { ...host, folders: [] };
-  assert.deepEqual(folderChoices({ hosts: [bare], tempTasks: true }, bare), { temp: true, groups: [] });
+  assert.deepEqual(folderChoices(bare, true).map((c) => c.key), [TEMP_KEY]);
   const unreadable: ExtHostTargets = { ...host, folders: undefined, foldersError: 'sin permiso' };
-  assert.equal(folderChoices({ hosts: [unreadable], tempTasks: true }, unreadable).temp, true);
+  assert.deepEqual(folderChoices(unreadable, true).map((c) => c.key), [TEMP_KEY]);
+  assert.equal(folderChoices({ ...host, status: 'error' }, true).some((c) => c.key === TEMP_KEY), false);
 });
 
 test('the choice of the temporary folder is a temporary target only where it is offered', () => {
-  assert.deepEqual(choiceTarget({ hosts: [host], tempTasks: true }, host, TEMP_KEY), { temp: true });
-  assert.equal(choiceTarget({ hosts: [host] }, host, TEMP_KEY), undefined);
-  assert.deepEqual(choiceTarget({ hosts: [host], tempTasks: true }, host, 'folder:~/dotfiles'), { folder: '~/dotfiles' });
-  assert.equal(choiceTarget({ hosts: [host], tempTasks: true }, host, ''), undefined);
+  assert.deepEqual(choiceTarget(host, TEMP_KEY, true), { temp: true });
+  assert.equal(choiceTarget(host, TEMP_KEY, false), undefined);
+  assert.deepEqual(choiceTarget(host, 'folder:~/dotfiles', true), { folder: '~/dotfiles' });
+  assert.deepEqual(choiceTarget(host, 'sub:~/Proyectos\ntwb', false), { folder: '~/Proyectos', sub: 'twb' });
+  assert.equal(choiceTarget(host, '', true), undefined);
+});
+
+test('what the dialog remembers reads back as a choice of the list', () => {
+  const keys = folderChoices(host, true).map((c) => c.key);
+  assert.ok(keys.includes(rememberedKey({ host: 'mac', folder: 'folder:~/dotfiles' })));
+  assert.ok(keys.includes(rememberedKey({ host: 'mac', folder: 'sub:~/Proyectos\ntwb' })));
+  assert.ok(keys.includes(rememberedKey({ host: 'mac', folder: '', temp: true })));
+  for (const c of folderChoices(host, true)) assert.equal(c.key, targetKey(c.target));
 });
 
 test('the request of a temporary choice has no worktree and no base, even with both filled in', () => {

@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { chmodSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, symlinkSync, utimesSync, writeFileSync } from 'node:fs';
+import { chmodSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmdirSync, rmSync, statSync, symlinkSync, utimesSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
@@ -222,5 +222,85 @@ test(
     const m = machine(dir, config);
     await assert.rejects(new ClaudeTrust(m.host).ensure(PARENT), /Claude Code/);
     assert.equal(existsSync(config), false);
+  }),
+);
+
+// The account switch of the hub (host-creds.ts) holds <file>.lock, a folder made with mkdir, from its read of the
+// account file to its whole rewrite of it.
+const lockOf = (m: Machine) => `${m.file}.lock`;
+const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+
+test(
+  'a write waits for the lock of an account switch, and the file keeps both the new account and the trust',
+  withDir(async (dir) => {
+    const m = machine(dir);
+    writeFileSync(m.file, JSON.stringify(ACCOUNT));
+    const switched = { ...ACCOUNT, oauthAccount: { emailAddress: 'bea@example.com' } };
+    let rewrite = Promise.resolve();
+    // The switch takes the lock right after the hub's read and writes the whole file a moment later.
+    m.after(1, () => {
+      mkdirSync(lockOf(m));
+      rewrite = sleep(600).then(() => {
+        writeFileSync(m.file, JSON.stringify(switched));
+        rmdirSync(lockOf(m));
+      });
+    });
+    await new ClaudeTrust(m.host).ensure(PARENT);
+    await rewrite;
+    assert.deepEqual(read(m.file), { ...switched, projects: { ...ACCOUNT.projects, [PARENT]: { hasTrustDialogAccepted: true } } });
+    assert.equal(m.scripts.length, 4, 'read, write held back and refused, read, write');
+    assert.equal(existsSync(lockOf(m)), false);
+  }),
+);
+
+test(
+  'a lock left behind for over a minute is taken over',
+  withDir(async (dir) => {
+    const m = machine(dir);
+    writeFileSync(m.file, JSON.stringify(ACCOUNT));
+    mkdirSync(lockOf(m));
+    const old = new Date(Date.now() - 2 * 60_000);
+    utimesSync(lockOf(m), old, old);
+    await new ClaudeTrust(m.host).ensure(PARENT);
+    assert.equal(read(m.file).projects[PARENT].hasTrustDialogAccepted, true);
+    assert.equal(existsSync(lockOf(m)), false);
+  }),
+);
+
+test(
+  'the lock is gone after a write, after a write that finds the file changed and when the file is a link',
+  withDir(async (dir) => {
+    const m = machine(dir);
+    writeFileSync(m.file, JSON.stringify(ACCOUNT));
+    m.after(1, () => writeFileSync(m.file, JSON.stringify({ ...ACCOUNT, numStartups: 43 })));
+    m.after(2, () => assert.equal(existsSync(lockOf(m)), false, 'released when the write found the file changed'));
+    await new ClaudeTrust(m.host).ensure(PARENT);
+    assert.equal(existsSync(lockOf(m)), false);
+
+    const linked = machine(mkdtempSync(join(dir, 'l-')));
+    const target = join(dir, 'dotfiles-claude.json');
+    writeFileSync(target, JSON.stringify(ACCOUNT));
+    symlinkSync(target, linked.file);
+    await new ClaudeTrust(linked.host).ensure(PARENT);
+    assert.equal(read(target).projects[PARENT].hasTrustDialogAccepted, true);
+    assert.equal(existsSync(lockOf(linked)), false, 'the lock is the one of the path the read script reports, as host-creds names it');
+  }),
+);
+
+test(
+  'a lock that stays held makes the write give up for this launch: the file and the other lock are left alone, and the next launch tries again',
+  withDir(async (dir) => {
+    const m = machine(dir);
+    const text = JSON.stringify(ACCOUNT);
+    writeFileSync(m.file, text);
+    mkdirSync(lockOf(m));
+    const trust = new ClaudeTrust(m.host, 1);
+    await assert.rejects(trust.ensure(PARENT), /ocupado/);
+    assert.equal(readFileSync(m.file, 'utf8'), text);
+    assert.equal(existsSync(lockOf(m)), true, 'a lock it never took is not its to remove');
+    assert.deepEqual(readdirSync(dir).filter((f) => f.includes('.twb')), []);
+    rmdirSync(lockOf(m));
+    await trust.ensure(PARENT);
+    assert.equal(read(m.file).projects[PARENT].hasTrustDialogAccepted, true);
   }),
 );
