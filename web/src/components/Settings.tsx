@@ -717,7 +717,7 @@ function OpenSpecSettings() {
         desc={
           <>
             Muestra las líneas «☑» de cada cambio en la lista y en «Pendientes», los botones «☑» de la cabecera de una ventana abierta, «Propuesta de &lt;cambio&gt;» y «Cambios de
-            OpenSpec» en su menú ⋯ y la pestaña «Cambios» con el grafo de cada cambio. Solo afecta a los repositorios con <code>.claude/ka.json</code>. Apagado, el servidor
+            OpenSpec» en su menú ⋯ y la pestaña «Cambios» con el grafo de cada cambio. Las líneas y los botones solo salen en los repositorios con <code>.claude/ka.json</code>. Apagado, el servidor
             central deja de leer los cambios en las máquinas.
           </>
         }

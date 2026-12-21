@@ -1,0 +1,91 @@
+{
+  "version": 1,
+  "pr": null,
+  "budget": {
+    "maxRounds": 3,
+    "extensions": [],
+    "resets": []
+  },
+  "rounds": [
+    {
+      "n": 1,
+      "budgetRound": null,
+      "mode": "full",
+      "sha": "89c8a0cbfa1ba744e4249fc40f23d3dfd07b23e7",
+      "counted": false,
+      "source": "pre-pr",
+      "at": "2026-12-21T12:49:26.597Z",
+      "counts": {
+        "critical": 0,
+        "required": 2,
+        "suggestion": 0,
+        "question": 0,
+        "nitpick": 1
+      }
+    }
+  ],
+  "findings": [
+    {
+      "id": "R1-01",
+      "severity": "REQUIRED",
+      "path": "openspec/changes/openspec-settings-switch/specs/change-graph/spec.md",
+      "symbol": null,
+      "line": 5,
+      "title": "The change-graph delta adds a requirement that contradicts the unmodified «A window's changes open in one tab», which still says the menu SHALL offer «Cambios de OpenSpec» whenever the pane is in a git repository",
+      "reasoning": null,
+      "origin": "introduced",
+      "category": "artifacts",
+      "round": 1,
+      "sha": "89c8a0cbfa1ba744e4249fc40f23d3dfd07b23e7",
+      "state": "open",
+      "fixedIn": null,
+      "reopened": 0,
+      "reason": null,
+      "triage": null,
+      "route": null,
+      "followUp": null
+    },
+    {
+      "id": "R1-02",
+      "severity": "REQUIRED",
+      "path": "openspec/changes/openspec-settings-switch/specs/change-progress/spec.md",
+      "symbol": null,
+      "line": 5,
+      "title": "The change-progress delta leaves «The active changes of a harness repository are found» and «The changes are read apart from the poll…» unconditional, contradicting the new requirement once archived",
+      "reasoning": null,
+      "origin": "introduced",
+      "category": "artifacts",
+      "round": 1,
+      "sha": "89c8a0cbfa1ba744e4249fc40f23d3dfd07b23e7",
+      "state": "open",
+      "fixedIn": null,
+      "reopened": 0,
+      "reason": null,
+      "triage": null,
+      "route": null,
+      "followUp": null
+    },
+    {
+      "id": "R1-03",
+      "severity": "NITPICK",
+      "path": "web/src/components/Settings.tsx",
+      "symbol": null,
+      "line": 720,
+      "title": "The switch's text says it only affects repositories with .claude/ka.json, but turning it off also removes «Cambios de OpenSpec» from the menu of every git window",
+      "reasoning": null,
+      "origin": "introduced",
+      "category": "ux",
+      "round": 1,
+      "sha": "89c8a0cbfa1ba744e4249fc40f23d3dfd07b23e7",
+      "state": "open",
+      "fixedIn": null,
+      "reopened": 0,
+      "reason": null,
+      "triage": null,
+      "route": null,
+      "followUp": null
+    }
+  ],
+  "escapes": [],
+  "outcome": null
+}

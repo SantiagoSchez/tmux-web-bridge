@@ -41,53 +41,63 @@
   - `closeTab` now uses `withoutTabs` too, so closing by hand and closing on the switch share one rule.
 - [x] 4.7 Commit the group with `/ka:commit` once `pnpm --filter server test`, `pnpm --filter server typecheck` and `pnpm --filter web typecheck` pass
 
-## 5. Run tests, typecheck and lint
+## 5. Fix of the review before the pull request
+
+- [x] 5.1 Delegate this group to `ka-developer`: layer `web`, findings R1-01, R1-02 and R1-03 of the adversarial review, task 5.4, `design.md` and the spec deltas
+- [x] 5.2 R1-01: in the delta of `change-graph`, modify «A window's changes open in one tab» so the menu offers «Cambios de OpenSpec» only while the OpenSpec setting is on, its scenarios kept
+- [x] 5.3 R1-02: in the delta of `change-progress`, modify «The active changes of a harness repository are found» and «The changes are read apart from the poll and after each state change» so they hold only while the OpenSpec setting is on, their scenarios kept; run `openspec validate openspec-settings-switch --strict`
+- [x] 5.4 R1-03: in `OpenSpecSettings` (`web/src/components/Settings.tsx`), say that the lines and buttons show only in repositories with `.claude/ka.json`, instead of saying the switch affects only those repositories; verify with `pnpm --filter web typecheck`
+  - The settings-screen delta now says the same: the explanation says the lines and buttons show only in repositories with `.claude/ka.json`. `/opsx:verify` run again: 9 requirements (4 added, 5 modified) found in the code, no issue.
+- [ ] 5.5 Commit the group with `/ka:commit` once `pnpm --filter server test`, `pnpm --filter server typecheck` and `pnpm --filter web typecheck` pass
+
+## 6. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
 
-- [x] 5.1 Run `pnpm --filter server test` and `pnpm --filter server typecheck`, and verify they pass
-- [x] 5.2 Run `pnpm --filter web typecheck`, and verify it passes
-- [x] 5.3 Run `ka pr-check --before-review` and fix every failure it reports
+- [x] 6.1 Run `pnpm --filter server test` and `pnpm --filter server typecheck`, and verify they pass
+- [x] 6.2 Run `pnpm --filter web typecheck`, and verify it passes
+- [x] 6.3 Run `ka pr-check --before-review` and fix every failure it reports
 
-## 6. Update the documentation and the changelog
+## 7. Update the documentation and the changelog
 <!-- ka-step: 5 -->
 
-- [x] 6.1 Run `/ka:update-docs` for the new hub setting, the 409 of `GET /api/openspec/changes` and the new settings section, and list the sections it changed
+- [x] 7.1 Run `/ka:update-docs` for the new hub setting, the 409 of `GET /api/openspec/changes` and the new settings section, and list the sections it changed
   - `docs/dev-standards/server-standards.md`: the `GitScanner` bullet says how a hub setting turns a reading off (`openspec`, `GitScanner.changesOn`, the route's 409).
   - `docs/dev-standards/web-standards.md`: the window tabs bullet says tabs close through `withoutTabs`, by hand or with `closeChangeTabs`.
   - `README.md`: «Cómo va cada cambio de OpenSpec» names «Ajustes › OpenSpec».
-- [x] 6.2 Add the changelog entry with `/ka:changelog` (a flow visible to the end user)
-- [ ] 6.3 Commit the group with `/ka:commit` once `pnpm --filter server test` passes
+- [x] 7.2 Add the changelog entry with `/ka:changelog` (a flow visible to the end user)
+- [x] 7.3 Commit the group with `/ka:commit` once `pnpm --filter server test` passes
 
-## 7. Review loop
+## 8. Review loop
 <!-- ka-step: 6 -->
 
-- [ ] 7.1 Run `/opsx:verify` and fix what it reports through the artifacts
-- [ ] 7.2 Run `/ka:adversarial-review openspec-settings-switch`: it applies because the change has a spec delta. Record its round with `ka review-rounds record <file> --source pre-pr`, triage its suggestions, ask its questions, and fix its blockers in the group «Fix of the review before the pull request»
-- [ ] 7.3 Open the pull request with `/ka:commit --pr`
-- [ ] 7.4 Run `/ka:review-pr` in rounds as the bounded review loop says, and tick this task once `ka review-rounds gate` passes and the suggestions routed to `follow-up` have been offered
+- [x] 8.1 Run `/opsx:verify` and fix what it reports through the artifacts
+  - Verify: 6 requirements (1 added and 3 modified in settings-screen, 1 added each in change-progress and change-graph) found in the code; every scenario covered by a server test or by the dev panel check of 4.6 (menu, closing tabs, the 409); design D1 to D5 followed; no critical issue or warning. The tasks left are the review and closing steps.
+- [ ] 8.2 Run `/ka:adversarial-review openspec-settings-switch`: it applies because the change has a spec delta. Record its round with `ka review-rounds record <file> --source pre-pr`, triage its suggestions, ask its questions, and fix its blockers in the group «Fix of the review before the pull request»
+- [ ] 8.3 Open the pull request with `/ka:commit --pr`
+- [ ] 8.4 Run `/ka:review-pr` in rounds as the bounded review loop says, and tick this task once `ka review-rounds gate` passes and the suggestions routed to `follow-up` have been offered
 
-## 8. Update the feature catalogue
+## 9. Update the feature catalogue
 <!-- ka-step: 7 -->
 
-- [ ] 8.1 Run `/ka:update-features openspec-settings-switch`
-- [ ] 8.2 Run `ka features-check --strict` and verify it exits 0
-- [ ] 8.3 Run `pnpm --filter server test` and commit with `/ka:commit` once it passes
+- [ ] 9.1 Run `/ka:update-features openspec-settings-switch`
+- [ ] 9.2 Run `ka features-check --strict` and verify it exits 0
+- [ ] 9.3 Run `pnpm --filter server test` and commit with `/ka:commit` once it passes
 
-## 9. Green E2E pipeline run
+## 10. Green E2E pipeline run
 <!-- ka-step: 8 -->
 
-- [ ] 9.1 The project has no E2E suite; this step does not apply
+- [ ] 10.1 The project has no E2E suite; this step does not apply
 
-## 10. Human review
+## 11. Human review
 <!-- ka-step: 9 -->
 
-- [ ] 10.1 Run the before-human-review action `Deploy the branch on the hub` (`ka scope` says whether it applies)
-- [ ] 10.2 Ask the owner who reviews the pull request, and record the answer here
+- [ ] 11.1 Run the before-human-review action `Deploy the branch on the hub` (`ka scope` says whether it applies)
+- [ ] 11.2 Ask the owner who reviews the pull request, and record the answer here
 
-## 11. features-check before the archive
+## 12. features-check before the archive
 <!-- ka-step: 10 -->
 
-- [ ] 11.1 Run `ka features-check --strict` and verify it exits 0, as the last task before `openspec archive`
+- [ ] 12.1 Run `ka features-check --strict` and verify it exits 0, as the last task before `openspec archive`
 
 ## Workflow follow-up
 

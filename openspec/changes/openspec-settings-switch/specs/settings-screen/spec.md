@@ -4,7 +4,7 @@
 
 ### Requirement: The OpenSpec section turns OpenSpec on and off
 
-«OpenSpec» SHALL hold one switch, «Mostrar OpenSpec», under «En todos los dispositivos», on until the owner turns it off. Its explanation SHALL say what it shows and that it applies only to repositories with `.claude/ka.json`. A change of the switch SHALL reach every device of the hub.
+«OpenSpec» SHALL hold one switch, «Mostrar OpenSpec», under «En todos los dispositivos», on until the owner turns it off. Its explanation SHALL say what it shows and that the lines and buttons show only in repositories with `.claude/ka.json`. A change of the switch SHALL reach every device of the hub.
 
 #### Scenario: A hub that never changed it
 
