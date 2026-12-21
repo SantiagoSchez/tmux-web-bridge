@@ -176,19 +176,22 @@
   - Round recorded as `pre-pr` at 3c6e12a (its `origin` values rewritten to `introduced`, which `record` accepts; recorded as a correction of the harness). R1-01 REQUIRED (a pending switch undone by the old agy's renewed login) and R1-02 SUGGESTION (triaged `fix`: the token's email compared with its capitals) fixed in group 14. R1-03 QUESTION (a restart cuts a prompt being typed): the owner answered that the hub must only warn, never restart on its own, with a «Reiniciar agy» button and an «Actividad» entry; escalated and fixed in group 14 through the spec delta and D6.
 - [x] 19.3 Open the pull request with `/ka:commit --pr`
   - PR #218 opened; the three changelog entries reference it.
-- [ ] 19.4 Run `/ka:review-pr` in rounds as the bounded review loop says; tick this task only once `ka review-rounds gate` passes and the suggestions routed to `follow-up` have been offered
+- [x] 19.4 Run `/ka:review-pr` in rounds as the bounded review loop says; tick this task only once `ka review-rounds gate` passes and the suggestions routed to `follow-up` have been offered
+  - Three rounds on PR #218: the first raised R2-01 (fixed in group 15) and R2-02 (the README section, which the owner asked to fix here: group 16); the second and the third approved. `ka review-rounds gate` passes on ee6e8b0, with no follow-up to offer. The nitpick R3-01 (a test comment) starts no fix round.
 
 ## 20. Update the feature catalogue
 <!-- ka-step: 7 -->
 
-- [ ] 20.1 Run `/ka:update-features gemini-accounts` for the capabilities it adds and modifies
-- [ ] 20.2 Run `ka features-check --strict`, and verify it exits 0
-- [ ] 20.3 Run the test command of each layer the change touches, and commit with `/ka:commit` once they pass
+- [x] 20.1 Run `/ka:update-features gemini-accounts` for the capabilities it adds and modifies
+- [x] 20.2 Run `ka features-check --strict`, and verify it exits 0
+- [x] 20.3 Run the test command of each layer the change touches, and commit with `/ka:commit` once they pass
+  - `docs/FEATURES.md`: a new area «Cuentas de Gemini» (12 sections) after «Cuentas de Claude», 6 new sections elsewhere (usage limits, automatic switch, agents) and 7 rewritten from the modified requirements, with the Stream Deck key's new name. `ka features-check --strict` exits 0. Server 1568 pass, web typecheck clean, stream-deck-plugin 125 pass, the six host-kit scripts pass.
 
 ## 21. Green E2E pipeline run
 <!-- ka-step: 8 -->
 
-- [ ] 21.1 The project has no E2E suite; this step does not apply
+- [x] 21.1 The project has no E2E suite; this step does not apply
+  - Recorded: the project has no E2E suite.
 
 ## 22. Human review
 <!-- ka-step: 9 -->

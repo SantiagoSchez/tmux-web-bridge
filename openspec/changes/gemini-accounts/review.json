@@ -54,6 +54,22 @@
         "question": 0,
         "nitpick": 1
       }
+    },
+    {
+      "n": 4,
+      "budgetRound": 3,
+      "mode": "final",
+      "sha": "ee6e8b0aca6160b0a9c6fc80df0507b6f4ac566e",
+      "counted": true,
+      "source": "review-pr",
+      "at": "2026-12-21T09:14:07.731Z",
+      "counts": {
+        "critical": 0,
+        "required": 0,
+        "suggestion": 0,
+        "question": 0,
+        "nitpick": 1
+      }
     }
   ],
   "findings": [
@@ -162,8 +178,8 @@
       "origin": "introduced",
       "round": 2,
       "sha": "7c4bec95536d29bd8b915172b15bd349715db7cd",
-      "state": "open",
-      "fixedIn": null,
+      "state": "fixed",
+      "fixedIn": 4,
       "reopened": 0,
       "reason": "El dueño pide arreglarla en esta PR: añadir al README la sección de las cuentas de Gemini",
       "route": "fix",
