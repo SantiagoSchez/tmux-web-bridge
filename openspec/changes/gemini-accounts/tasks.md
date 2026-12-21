@@ -239,6 +239,7 @@
 - [x] 26.4 Run `/ka:review-pr` in rounds as the bounded review loop says; tick this task only once `ka review-rounds gate` passes and the suggestions routed to `follow-up` have been offered
   - Three rounds on PR #218: the first raised R2-01 (fixed in group 15) and R2-02 (the README section, which the owner asked to fix here: group 16); the second and the third approved. `ka review-rounds gate` passes on ee6e8b0, with no follow-up to offer. The nitpick R3-01 (a test comment) starts no fix round.
   - After the owner's trial widened the scope, `ka review-rounds reset` started a new budget. Its round 1, on 564fd4a, approved with R5-01 (a marked account showed «(1 de 3)» after a hub restart), which the triage routed to `fix`: group 20 fixed it in ef4c077. Its round 2, on f1b8746, resolved it and approved with one nitpick (this file's pointer to the Keychain check, fixed). `ka review-rounds gate` passes on f1b8746, with no follow-up to offer.
+  - The owner's second trial (two logins of one account) was fixed in groups 21 to 23 and reviewed in three rounds outside the budget (`--source human`): R7-01 (two dead logins taking turns at clearing the mark) fixed in f6c0fa0, R8-01 (no scenario for a machine signing in again) fixed in f9e8746; `ka review-rounds gate` passed on f9e8746.
 
 ## 27. Update the feature catalogue
 <!-- ka-step: 7 -->
