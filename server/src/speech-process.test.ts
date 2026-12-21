@@ -1,34 +1,12 @@
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test, type TestContext } from 'node:test';
 import { fileURLToPath } from 'node:url';
+import { alive, FAKE, kill, pids, sleep, until } from './fixtures/speech-test.js';
 import { SpeechProcess, type SpeechProcessOptions, type SpeechSession, type SpeechState } from './speech-process.js';
-
-const FAKE = new URL('./fixtures/speech-fake.ts', import.meta.url);
-
-const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
-async function until(done: () => boolean, what: string): Promise<void> {
-  for (const end = Date.now() + 10_000; !done(); await sleep(10)) assert.ok(Date.now() < end, `still waiting for ${what}`);
-}
-function alive(pid: number): boolean {
-  try {
-    process.kill(pid, 0);
-    return true;
-  } catch {
-    return false;
-  }
-}
-function kill(pid: number): void {
-  if (alive(pid)) process.kill(pid, 'SIGKILL');
-}
-/** The pid of every fake voice process that was loaded from `dir`. */
-function pids(dir: string): number[] {
-  const log = join(dir, 'speech-fake.log');
-  return existsSync(log) ? readFileSync(log, 'utf8').trim().split('\n').map(Number) : [];
-}
 
 interface Seen {
   state: SpeechState;

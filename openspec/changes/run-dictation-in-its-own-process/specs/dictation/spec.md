@@ -32,7 +32,7 @@ With dictation on, the hub SHALL keep the voice model and the pause detector in 
 
 ### Requirement: Dictation comes back when its voice process ends
 
-When the voice process ends unexpectedly, the hub SHALL keep serving everything else, SHALL end each dictation in progress with an error, its typed phrases kept and nothing more typed, cleaned or sent, and SHALL start the process again on its own. It SHALL wait before each start, longer after each consecutive failure, up to a minute. Until the model is ready again, dictation SHALL say that it is not ready.
+When the voice process ends unexpectedly, the hub SHALL keep serving everything else, SHALL end each dictation in progress with an error, the phrases already transcribed typed and kept, with no cleanup and no Enter, and SHALL start the process again on its own. It SHALL wait before each start, longer after each consecutive failure, up to a minute. Until the model is ready again, dictation SHALL say that it is not ready.
 
 #### Scenario: The voice process ends during a dictation
 

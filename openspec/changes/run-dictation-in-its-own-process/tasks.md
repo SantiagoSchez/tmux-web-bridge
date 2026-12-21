@@ -26,18 +26,24 @@
 
 ## 4. Dictation through the voice process
 
-- [ ] 4.1 Delegate this group to `ka-developer`: layer `server`, tasks 4.2 to 4.5, `design.md` (D1 to D6) and the spec delta
-- [ ] 4.2 Test first in `server/src/live-dictation.test.ts`: its dictations run over `SpeechSessions` with the fake engine instead of a segmenter and a transcription, every behaviour they check kept, and a new one: a voice process that ends during a dictation ends it with one error, keeps the typed phrase, and neither cleans nor sends. Then move `LiveDictation` to `openSpeech` (D2), and verify the tests pass
-- [ ] 4.3 Test first in `server/src/dictation.test.ts`, with the fixture process: turning dictation on with its models on disk goes `loading` to `ready`; turning it off while it loads or waits ends the process and stays `off`; `close()` ends the process without a `change`. Then make `Dictation` own a `SpeechProcess` in place of the recognizer, and remove from it everything of sherpa-onnx
-- [ ] 4.4 Wire it in `server/src/index.ts` (`/ws/dictate` and `shutdown`), and bundle both entry points in the `build` script of `server/package.json`; verify `pnpm --filter server build` leaves `dist/index.js` and `dist/speech-worker.js`, that `sherpa-onnx-node` appears only in the second, and that `pnpm boundaries` passes
-- [ ] 4.5 Audit the messages between the hub and the voice process: list every producer and consumer of each and confirm both ends handle it
-- [ ] 4.6 Commit the group with `/ka:commit` once `pnpm --filter server test` and `pnpm --filter server typecheck` pass
+- [x] 4.1 Delegate this group to `ka-developer`: layer `server`, tasks 4.2 to 4.5, `design.md` (D1 to D6) and the spec delta
+- [x] 4.2 Test first in `server/src/live-dictation.test.ts`: its dictations run over `SpeechSessions` with the fake engine instead of a segmenter and a transcription, every behaviour they check kept, and a new one: a voice process that ends during a dictation ends it with one error, keeps the typed phrase, and neither cleans nor sends. Then move `LiveDictation` to `openSpeech` (D2), and verify the tests pass
+- [x] 4.3 Test first in `server/src/dictation.test.ts`, with the fixture process: turning dictation on with its models on disk goes `loading` to `ready`; turning it off while it loads or waits ends the process and stays `off`; `close()` ends the process without a `change`. Then make `Dictation` own a `SpeechProcess` in place of the recognizer, and remove from it everything of sherpa-onnx
+- [x] 4.4 Wire it in `server/src/index.ts` (`/ws/dictate` and `shutdown`), and bundle both entry points in the `build` script of `server/package.json`; verify `pnpm --filter server build` leaves `dist/index.js` and `dist/speech-worker.js`, that `sherpa-onnx-node` appears only in the second, and that `pnpm boundaries` passes
+- [x] 4.5 Audit the messages between the hub and the voice process: list every producer and consumer of each and confirm both ends handle it
+  - Hub to voice process: `load` (`SpeechProcess.spawn` → `speech-worker.ts` `load`); `open`, `audio`, `stop` and `close` (`SpeechProcess.open` and its session → `SpeechSessions`).
+  - Voice process to hub: `ready` and `failed` (`load` → `SpeechProcess.receive`, `Dictation.voiceState`); `phrase`, `ended` and `error` (`SpeechSessions` → `receive` → `LiveDictation`). No other producer nor consumer.
+- [x] 4.6 Commit the group with `/ka:commit` once `pnpm --filter server test` and `pnpm --filter server typecheck` pass
 
 ## 5. Check it with the real model
 
-- [ ] 5.1 Boot smoke test, on an isolated hub (own port, `dataDir` and tmux) with the real models, once with the bundle and once with tsx: wait for its ready log line and for dictation to be ready, stop it, and verify no voice process is left; repeat killing the hub with `SIGKILL` during the load and once ready
-- [ ] 5.2 Dictate a recording of speech through `/ws/dictate` into a pane of the isolated tmux and verify its phrases are typed; kill the voice process during another and verify the error, and that dictation is ready again on its own
-- [ ] 5.3 Measure the hub's process with dictation ready, idle, before (`master`) and after: resident memory and CPU time over 10 seconds, and write both down here
+- [x] 5.1 Boot smoke test, on an isolated hub (own port, `dataDir` and tmux) with the real models, once with the bundle and once with tsx: wait for its ready log line and for dictation to be ready, stop it, and verify no voice process is left; repeat killing the hub with `SIGKILL` during the load and once ready
+  - Bundle and tsx: loaded in 2.2 to 2.3 s; no voice process left after SIGTERM (exit code 0), nor after SIGKILL during the load and once ready.
+- [x] 5.2 Dictate a recording of speech through `/ws/dictate` into a pane of the isolated tmux and verify its phrases are typed; kill the voice process during another and verify the error, and that dictation is ready again on its own
+  - Bundle and tsx: two phrases typed from a recording; the killed process gives «El dictado se ha interrumpido: El proceso de voz se ha cerrado (SIGKILL)» with the first phrase kept, «El dictado no está listo» while it comes back, and the next dictation types.
+- [x] 5.3 Measure the hub's process with dictation ready, idle, before (`master`) and after: resident memory and CPU time over 10 seconds, and write both down here
+  - Before: 950 MB resident, 0.73 s of CPU in 10 s (0.31 of the hub, 0.42 of the commands it starts).
+  - After: 81 MB, 0.12 s (0.03 and 0.09). With dictation off on `master`: 80 MB, 0.12 s.
 
 ## 6. Run tests, typecheck and lint
 <!-- ka-step: 4 -->

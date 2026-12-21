@@ -3,10 +3,9 @@ import { createWriteStream, existsSync, mkdirSync, renameSync, rmSync } from 'no
 import { join } from 'node:path';
 import { Readable, Transform } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
-import { DICTATION_RATE } from '../../shared/dictation.js';
 import type { DictationInfo } from '../../shared/types.js';
 import type { Config } from './config.js';
-import type { Segmenter } from './live-dictation.js';
+import { SpeechProcess, type SpeechHandlers, type SpeechProcessOptions, type SpeechSession, type SpeechState } from './speech-process.js';
 
 /** A model downloaded once into dataDir/models/<name>: its files, with their sizes, at a fixed revision. */
 interface Model {
@@ -33,31 +32,6 @@ const SILERO: Model = {
   url: 'https://huggingface.co/csukuangfj/vad/resolve/fba88cd2e921609e7675c3aaf51e0b9b295da4bc',
   files: [['silero_vad.onnx', 1_807_522]],
 };
-
-/**
- * How the VAD cuts: half a second of silence ends a phrase, a sound shorter than a quarter of a
- * second is not one, and a phrase with no pause is cut after 20 seconds. It reads 512 samples at a time.
- */
-const VAD_CONFIG = { threshold: 0.5, minSilenceDuration: 0.5, minSpeechDuration: 0.25, maxSpeechDuration: 20, windowSize: 512 };
-
-export const SAMPLE_RATE = DICTATION_RATE;
-
-/** The bits of sherpa-onnx-node used here (it ships no types). */
-interface Recognizer {
-  createStream(): { acceptWaveform(w: { sampleRate: number; samples: Float32Array }): void };
-  decodeAsync(stream: ReturnType<Recognizer['createStream']>): Promise<{ text: string }>;
-}
-interface Vad {
-  acceptWaveform(samples: Float32Array): void;
-  isEmpty(): boolean;
-  front(enableExternalBuffer?: boolean): { samples: Float32Array; start: number };
-  pop(): void;
-  flush(): void;
-}
-interface Sherpa {
-  OfflineRecognizer: { createAsync(config: object): Promise<Recognizer> };
-  Vad: new (config: object, bufferSizeInSeconds: number) => Vad;
-}
 
 /**
  * The cleanup prompt, after Ghost Pepper's (matthartman/ghost-pepper): insistent that
@@ -148,26 +122,40 @@ function sanitize(out: string): string {
 class UnusableOutput extends Error {}
 
 /**
- * Dictation for the panes: Parakeet (sherpa-onnx, in this process) turns speech into
- * text, and a local model behind llama-server cleans it up. The speech model is
- * downloaded to dataDir the first time it is switched on.
+ * Dictation for the panes: Parakeet (sherpa-onnx, in a process of its own, see
+ * speech-process.ts) turns speech into text, and a local model behind llama-server
+ * cleans it up. The speech model is downloaded to dataDir the first time it is
+ * switched on.
  *
  * Events: 'change' (DictationInfo).
  */
 export class Dictation extends EventEmitter {
   private state: DictationInfo = { state: 'off', llm: 'unset' };
-  private recognizer: Recognizer | null = null;
-  private sherpa: Sherpa | null = null;
-  /** The load in progress: switching off while it runs drops what it loads. */
-  private loading: Promise<void> | null = null;
+  private readonly speech: SpeechProcess;
+  /** The download in progress: switching off while it runs starts no voice process. */
+  private downloading: Promise<void> | null = null;
+  /** When the voice process in course started to load the model. */
+  private loadStarted = 0;
   private wanted = false;
   private llmTimer: NodeJS.Timeout | null = null;
   private glossary = '';
   private readonly models: string;
 
-  constructor(private readonly config: Config['dictation'], dataDir: string) {
+  constructor(private readonly config: Config['dictation'], dataDir: string, speech: SpeechProcessOptions = {}) {
     super();
     this.models = join(dataDir, 'models');
+    this.speech = new SpeechProcess(
+      {
+        encoder: this.path(PARAKEET, 'encoder.int8.onnx'),
+        decoder: this.path(PARAKEET, 'decoder.int8.onnx'),
+        joiner: this.path(PARAKEET, 'joiner.int8.onnx'),
+        tokens: this.path(PARAKEET, 'tokens.txt'),
+        vad: this.path(SILERO, 'silero_vad.onnx'),
+        threads: config.threads,
+      },
+      (state, error) => this.voiceState(state, error),
+      speech,
+    );
   }
 
   get info(): DictationInfo {
@@ -243,9 +231,7 @@ export class Dictation extends EventEmitter {
   setEnabled(on: boolean): void {
     this.wanted = on;
     if (!on) {
-      this.recognizer = null;
-      if (this.llmTimer) clearInterval(this.llmTimer);
-      this.llmTimer = null;
+      this.stop();
       this.set({ state: 'off', llm: 'unset', llmModel: undefined });
       return;
     }
@@ -254,38 +240,45 @@ export class Dictation extends EventEmitter {
       this.llmTimer = setInterval(() => void this.checkLlm(), 60_000);
       this.llmTimer.unref();
     }
-    if (this.recognizer || this.loading) return;
-    this.loading = this.load()
+    // Already loaded, loading or waiting to start again, or the files on their way: nothing to do.
+    if (this.speech.active || this.downloading) return;
+    const missing = [PARAKEET, SILERO].filter((m) => !m.files.every(([f]) => existsSync(this.path(m, f))));
+    if (!missing.length) return this.speech.start();
+    this.downloading = this.download(missing)
+      .then(() => {
+        if (this.wanted) this.speech.start();
+      })
       .catch((err: Error) => {
         console.warn(`[dictado] no se pudo cargar ${PARAKEET.name}: ${err.message}`);
         if (this.wanted) this.set({ state: 'error', error: err.message });
       })
-      .finally(() => (this.loading = null));
+      .finally(() => (this.downloading = null));
   }
 
-  private async load(): Promise<void> {
-    const missing = [PARAKEET, SILERO].filter((m) => !m.files.every(([f]) => existsSync(this.path(m, f))));
-    if (missing.length) await this.download(missing);
+  /** For the hub's shutdown: ends the voice process and what is under way, telling the panels nothing. */
+  close(): void {
+    this.wanted = false;
+    this.stop();
+  }
+
+  /** A dictation in the voice process. Throws while the model is not ready. */
+  openSpeech(handlers: SpeechHandlers): SpeechSession {
+    return this.speech.open(handlers);
+  }
+
+  private stop(): void {
+    this.speech.stop();
+    if (this.llmTimer) clearInterval(this.llmTimer);
+    this.llmTimer = null;
+  }
+
+  private voiceState(state: SpeechState, error?: string): void {
+    // Nothing counts once turned off: the dictations hear of a loss before this does, and one of them may turn it off.
     if (!this.wanted) return;
-    this.set({ state: 'loading' });
-    const t = Date.now();
-    const sherpa = (await import('sherpa-onnx-node')).default as Sherpa;
-    const recognizer = await sherpa.OfflineRecognizer.createAsync({
-      featConfig: { sampleRate: SAMPLE_RATE, featureDim: 80 },
-      modelConfig: {
-        transducer: { encoder: this.path(PARAKEET, 'encoder.int8.onnx'), decoder: this.path(PARAKEET, 'decoder.int8.onnx'), joiner: this.path(PARAKEET, 'joiner.int8.onnx') },
-        tokens: this.path(PARAKEET, 'tokens.txt'),
-        modelType: 'nemo_transducer',
-        numThreads: this.config.threads,
-        provider: 'cpu',
-        debug: 0,
-      },
-    });
-    if (!this.wanted) return;
-    this.sherpa = sherpa;
-    this.recognizer = recognizer;
-    this.set({ state: 'ready' });
-    console.log(`[dictado] ${PARAKEET.name} cargado en ${Date.now() - t} ms`);
+    if (state === 'loading') this.loadStarted = Date.now();
+    this.set(error === undefined ? { state } : { state, error });
+    if (state === 'ready') console.log(`[dictado] ${PARAKEET.name} cargado en ${Date.now() - this.loadStarted} ms`);
+    if (state === 'error') console.warn(`[dictado] el modelo de voz falló: ${error}`);
   }
 
   /** Each model into a scratch folder first: a half-downloaded model never looks like a model. */
@@ -336,52 +329,6 @@ export class Dictation extends EventEmitter {
     } catch {
       if (this.wanted) this.set({ llm: 'down' });
     }
-  }
-
-  /** Mono 16 kHz samples (-1 to 1) to text ("" when nothing was said). */
-  async transcribe(samples: Float32Array): Promise<string> {
-    if (!this.recognizer) throw new Error('El dictado no está listo');
-    const stream = this.recognizer.createStream();
-    stream.acceptWaveform({ sampleRate: SAMPLE_RATE, samples });
-    const result = await this.recognizer.decodeAsync(stream);
-    return result.text.trim();
-  }
-
-  /** A voice activity detector of its own for one dictation: it cuts the audio into phrases at the pauses. */
-  createSegmenter(): Segmenter {
-    if (!this.sherpa) throw new Error('El dictado no está listo');
-    const vad = new this.sherpa.Vad(
-      { sileroVad: { model: this.path(SILERO, 'silero_vad.onnx'), ...VAD_CONFIG }, sampleRate: SAMPLE_RATE, numThreads: 1, provider: 'cpu', debug: 0 },
-      VAD_CONFIG.maxSpeechDuration + 10,
-    );
-    // The VAD reads whole windows: what does not fill one waits for the next block.
-    let rest = new Float32Array(0);
-    return {
-      accept(samples) {
-        const all = new Float32Array(rest.length + samples.length);
-        all.set(rest);
-        all.set(samples, rest.length);
-        let i = 0;
-        for (; i + VAD_CONFIG.windowSize <= all.length; i += VAD_CONFIG.windowSize) vad.acceptWaveform(all.slice(i, i + VAD_CONFIG.windowSize));
-        rest = all.slice(i);
-      },
-      flush() {
-        // The last part of a window, filled with silence.
-        if (rest.length) {
-          const last = new Float32Array(VAD_CONFIG.windowSize);
-          last.set(rest);
-          vad.acceptWaveform(last);
-        }
-        rest = new Float32Array(0);
-        vad.flush();
-      },
-      next() {
-        if (vad.isEmpty()) return null;
-        const seg = vad.front(false);
-        vad.pop();
-        return seg.samples;
-      },
-    };
   }
 
   /**

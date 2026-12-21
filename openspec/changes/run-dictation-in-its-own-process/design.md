@@ -45,7 +45,7 @@ See `proposal.md` for the motivation. What shapes the approach:
 
 Each message is discriminated by `t`, as the panel's are; a message of any other shape is ignored (under `tsx watch`, tsx's loader sends its own through the same channel). A phrase heard as nothing sends no `phrase`. After an `error` or a `close`, the session is gone and nothing more is sent for it.
 
-**Consequences.** `LiveDictation` loses the segmenter and the transcription and keeps typing, the cleanup and the end of the dictation. Its session comes from `openSpeech({ phrase, error })`, which gives `{ audio, stop, close }`; `stop()` resolves once the last phrase has been handed over, or the session failed. The 5-minute limit of audio stays in the hub. A discard closes the session, so the child drops the phrases it had queued.
+**Consequences.** `LiveDictation` loses the segmenter and the transcription and keeps typing, the cleanup and the end of the dictation. Its session comes from `openSpeech({ phrase, error })`, which gives `{ audio, stop, close }`; `stop()` resolves once the last phrase has been handed over, or the session failed. The 5-minute limit of audio stays in the hub. An error of the voice process waits its turn in the typing queue, so the phrases already handed over are typed before the panel hears «El dictado se ha interrumpido: …». A discard closes the session, so the child drops the phrases it had queued.
 
 ### D3. A supervisor in the hub owns the process and its retries
 
@@ -93,7 +93,7 @@ This changes wiring and bootstrap: the tasks include a boot smoke test of the de
 
 - [The total memory grows by the base of a second Node.js process, about 45 MB] → Accepted: it saves most of the hub's idle CPU.
 - [The bundle finds no child script, or tsx's loader does not reach it] → The smoke test starts both, with the real model, and dictates.
-- [A damaged Silero file does not fail: sherpa-onnx gives a detector that hears nothing, and dictation types nothing] → As today: the download checks each file's size before keeping it.
+- [A damaged Silero file does not fail: sherpa-onnx gives a detector that hears nothing, and dictation types nothing] → As today: a download cut short never reaches the models folder, so it takes a file damaged on disk.
 - [Audio piles up in the channel while the child is busy] → Its event loop is free during a load and a transcription, which run on native threads; a dictation is at most 5 minutes, 10 MB.
 - [A model whose load always kills the process makes a loop] → The wait grows to a minute, and the panel shows the reason.
 

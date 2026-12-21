@@ -117,9 +117,14 @@ export class SpeechProcess {
     this.wait = this.firstWaitMs;
   }
 
+  /** Whether it runs, or is about to be started again. */
+  get active(): boolean {
+    return !!this.child || !!this.retry;
+  }
+
   /** Starts the voice process, unless it runs or is about to be started again. */
   start(): void {
-    if (this.child || this.retry) return;
+    if (this.active) return;
     this.wait = this.firstWaitMs;
     this.spawn();
   }
