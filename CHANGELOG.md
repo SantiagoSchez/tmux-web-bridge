@@ -4,6 +4,16 @@ Todos los cambios relevantes del proyecto, del más reciente al más antiguo. La
 
 No edites este fichero a mano: cada cambio registra una entrada con `ka changelog add` (la skill `/ka:changelog`), y `/ka:release` compila las entradas pendientes en una sección nueva.
 
+## 1.52.0 - 2026-12-21
+
+### Añadido
+
+- Añadidas las tareas en una carpeta temporal: en el tablero «Tareas» y en el diálogo de la extensión, «Carpeta temporal» aparece la primera entre las carpetas de cualquier máquina conectada. La tarea se lanza en un espacio nuevo, sin worktree, cuya carpeta se borra al cerrar su ventana.
+
+### Cambiado
+
+- Claude Code y Antigravity ya no preguntan si confías en la carpeta cuando arrancan en una carpeta temporal, tanto en «Temporal» de «Nuevo espacio» como en las tareas.
+
 ## 1.51.0 - 2026-12-21
 
 ### Añadido
