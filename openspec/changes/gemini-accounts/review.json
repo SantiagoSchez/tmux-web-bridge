@@ -38,6 +38,22 @@
         "question": 0,
         "nitpick": 1
       }
+    },
+    {
+      "n": 3,
+      "budgetRound": 2,
+      "mode": "incremental",
+      "sha": "e3d27bf1908087c47534a9fff8869da0c2b82995",
+      "counted": true,
+      "source": "review-pr",
+      "at": "2026-12-21T09:05:51.680Z",
+      "counts": {
+        "critical": 0,
+        "required": 0,
+        "suggestion": 1,
+        "question": 0,
+        "nitpick": 1
+      }
     }
   ],
   "findings": [
@@ -120,8 +136,8 @@
       "origin": "introduced",
       "round": 2,
       "sha": "7c4bec95536d29bd8b915172b15bd349715db7cd",
-      "state": "open",
-      "fixedIn": null,
+      "state": "fixed",
+      "fixedIn": 3,
       "reopened": 0,
       "reason": null,
       "route": null,
@@ -149,8 +165,8 @@
       "state": "open",
       "fixedIn": null,
       "reopened": 0,
-      "reason": null,
-      "route": "follow-up",
+      "reason": "El dueño pide arreglarla en esta PR: añadir al README la sección de las cuentas de Gemini",
+      "route": "fix",
       "followUp": null
     },
     {
@@ -167,6 +183,26 @@
       "round": 2,
       "sha": "7c4bec95536d29bd8b915172b15bd349715db7cd",
       "state": "dropped",
+      "fixedIn": null,
+      "reopened": 0,
+      "reason": null,
+      "route": null,
+      "followUp": null
+    },
+    {
+      "line": 204,
+      "category": "tests",
+      "reasoning": null,
+      "triage": null,
+      "id": "R3-01",
+      "severity": "NITPICK",
+      "path": "server/src/gemini.test.ts",
+      "symbol": null,
+      "title": "The test comment says the kit writes no plan as ten fields, but agy-statusline.sh always writes the plan, '-' when agy gives none",
+      "origin": "introduced",
+      "round": 3,
+      "sha": "e3d27bf1908087c47534a9fff8869da0c2b82995",
+      "state": "open",
       "fixedIn": null,
       "reopened": 0,
       "reason": null,
