@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'preact/hooks';
-import { columnName, inboxOrder, TASK_LIMIT_MAX, TASK_LIMIT_MIN, DEFAULT_TASK_SETTINGS } from '../../../shared/board';
+import { columnName, inboxOrder, isTempTarget, TASK_LIMIT_MAX, TASK_LIMIT_MIN, DEFAULT_TASK_SETTINGS } from '../../../shared/board';
 import type { BoardTask, TaskColumn, TaskSettings, WindowInfo } from '../../../shared/types';
 import { agentById } from '../../../shared/agents';
 import { stateAgent } from '../../../shared/mascots';
@@ -179,7 +179,7 @@ function windowState(t: BoardTask): { text: string; mascot?: WindowInfo; palette
 /** One task: what it is about, where it runs and how it is going, and what can be done with it in its column. */
 function TaskCard({ t, place, edit }: { t: BoardTask; place: number; edit: () => void }) {
   const hostName = hosts.value.find((h) => h.id === t.host)?.name ?? t.host;
-  const folder = t.target.sub ?? t.target.folder.replace(/\/+$/, '').split('/').pop();
+  const folder = isTempTarget(t.target) ? 'Carpeta temporal' : t.target.sub ?? t.target.folder.replace(/\/+$/, '').split('/').pop();
   const win = t.column === 'doing' ? windowState(t) : null;
   const path = `/api/tasks/${t.id}`;
 

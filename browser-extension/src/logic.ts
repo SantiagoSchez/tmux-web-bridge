@@ -1,16 +1,18 @@
 import { AGENTS, agentById, type AgentId } from '../../shared/agents';
-import { githubOrigin, trelloOrigin } from '../../shared/board';
+import { githubOrigin, isTempTarget, trelloOrigin } from '../../shared/board';
 import { issueFromPath, renderIssueTemplate } from '../../shared/github';
 import { renderTemplate } from '../../shared/trello';
+import { TEMP_KEY } from '../../shared/launch-choices';
 import { itemWorktreeName } from '../../shared/worktree';
-import type { CardInfo, ExtHostTargets, GitHubIssue, LaunchItem, PlaceMemory } from './types';
+import type { CardInfo, ExtHostTargets, GitHubIssue, LaunchItem, PlaceMemory, TaskRequest } from './types';
 
 // What the dialog, the panel and the hub share lives in shared/: the folders and the comment
 // in launch.ts, a task's origin and what adding it says in board.ts, Trello's template and
 // Doing list in trello.ts, GitHub's in github.ts, the worktree names in worktree.ts, and the
 // messages of «Abrir carpeta» on this computer in local-folder.ts.
 // This extension bundles them.
-export { addedNotices, type AddedNotice } from '../../shared/board';
+export { addedNotices, isTempTarget, type AddedNotice } from '../../shared/board';
+export { choiceTarget, folderChoices, targetKey, TEMP_KEY, type FolderChoice } from '../../shared/launch-choices';
 export { commentText, folderGroups, folderKey, folderTarget, spaceName, type Destination, type DestinationGroup } from '../../shared/launch';
 export { DEFAULT_TEMPLATE, findDoingList, renderTemplate } from '../../shared/trello';
 export { DEFAULT_GITHUB_TEMPLATE, issueFromPath, parseIssueRef, renderIssueTemplate } from '../../shared/github';
@@ -65,18 +67,33 @@ export function isIssueList(pathname: string): boolean {
 /** A place's memory as saved: one of before (a folder key in `destination`, an open space in `space` or `destination`) still reads, its space left out. */
 export function placeMemory(raw: unknown): PlaceMemory | undefined {
   if (!raw || typeof raw !== 'object') return undefined;
-  const r = raw as { host?: unknown; folder?: unknown; destination?: unknown; base?: unknown };
+  const r = raw as { host?: unknown; folder?: unknown; destination?: unknown; base?: unknown; temp?: unknown };
   if (typeof r.host !== 'string') return undefined;
   const key = typeof r.folder === 'string' ? r.folder : typeof r.destination === 'string' ? r.destination : '';
   const m: PlaceMemory = { host: r.host, folder: /^(folder|sub):/.test(key) ? key : '' };
+  if (r.temp === true) m.temp = true;
   if (typeof r.base === 'string') m.base = r.base;
   return m;
 }
 
-/** A place's memory after a task added there: a task without a worktree keeps the base remembered for the next one. */
-export function rememberPlace(prev: PlaceMemory | undefined, choice: { host: string; folder: string; worktree: boolean; base?: string }): PlaceMemory {
+/** The folder-list key a place's memory proposes again: the temporary folder, a folder's key, or '' when none. */
+export function rememberedKey(m: PlaceMemory): string {
+  return m.temp ? TEMP_KEY : m.folder;
+}
+
+/** The task the dialog adds: a temporary folder never carries a worktree or a base, whatever the fields held. */
+export function taskRequest(choice: Omit<TaskRequest, 'origin' | 'worktree' | 'base'> & { worktree?: string; base?: string }): Omit<TaskRequest, 'origin'> {
+  const { worktree, base, ...rest } = choice;
+  return isTempTarget(choice.target) ? rest : { ...rest, worktree, base };
+}
+
+/** A place's memory after a task added there: a temporary folder is kept as `temp` beside an empty folder, and a task without a worktree keeps the base remembered for the next one. */
+export function rememberPlace(prev: PlaceMemory | undefined, choice: { host: string; folder: string; temp?: boolean; worktree: boolean; base?: string }): PlaceMemory {
   const base = choice.worktree && choice.base ? choice.base : prev?.base;
-  return base ? { host: choice.host, folder: choice.folder, base } : { host: choice.host, folder: choice.folder };
+  const place: PlaceMemory = { host: choice.host, folder: choice.temp ? '' : choice.folder };
+  if (choice.temp) place.temp = true;
+  if (base) place.base = base;
+  return place;
 }
 
 /**

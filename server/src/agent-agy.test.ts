@@ -159,3 +159,21 @@ test('agy starts in the folder the hub prepared, and never makes a worktree with
   assert.equal(agy.launch({ command: 'agy', skipPermissions: true, cd: '/home/dev/my shop' }), "cd '/home/dev/my shop' && agy --dangerously-skip-permissions");
   assert.equal(agy.launch({ command: 'agy', skipPermissions: false, worktree: '142-login', prompt: 'hola' }), "agy --mode auto -i 'hola'");
 });
+
+test('agy trusts the folder it is given for its session only, with --settings, and nothing without one', () => {
+  const trust = '/tmp/twb-tmp/k3f9';
+  assert.equal(
+    agy.launch({ command: 'agy', skipPermissions: false, trust }),
+    `agy --mode auto --settings '{"trustedWorkspaces":["/tmp/twb-tmp/k3f9"]}'`,
+  );
+  assert.equal(
+    agy.launch({ command: 'agy', skipPermissions: true, trust, prompt: 'hola' }),
+    `agy --dangerously-skip-permissions --settings '{"trustedWorkspaces":["/tmp/twb-tmp/k3f9"]}' -i 'hola'`,
+  );
+  assert.doesNotMatch(agy.launch({ command: 'agy', skipPermissions: false, prompt: 'hola' }), /--settings/);
+});
+
+test('the folder agy trusts is one quoted word: a quote in its name does not leave the JSON', () => {
+  const line = agy.launch({ command: 'agy', skipPermissions: false, trust: "/tmp/it's" });
+  assert.equal(line, `agy --mode auto --settings '{"trustedWorkspaces":["/tmp/it'\\''s"]}'`);
+});

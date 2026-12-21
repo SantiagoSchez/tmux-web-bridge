@@ -276,6 +276,8 @@ test(
     assert.throws(() => store.upsert({ ...base, host: 'mac' }), { message: 'No existe la máquina «mac»', status: 400 });
     assert.throws(() => store.upsert({ ...base, target: { folder: '~/otra' } }), { message: 'Esa carpeta no está entre las de linux-box', status: 400 });
     assert.throws(() => store.upsert({ ...base, at: ms('2026-11-20T08:00:00') }), { message: 'Esa hora ya ha pasado', status: 400 });
+    // The temporary folder is a target of the board's tasks only: a scheduled message is sent to a folder.
+    assert.throws(() => store.upsert({ ...base, target: { temp: true } } as never), { message: 'Falta la carpeta', status: 400 });
     for (let i = 0; i < 50; i++) store.upsert(base);
     assert.throws(() => store.upsert(base), { message: 'Como mucho 50 mensajes programados', status: 400 });
   }),

@@ -166,3 +166,9 @@ test('what only looks like an image placeholder is none', () => {
 test("a line with agy's sent-image text is no image of Claude Code", () => {
   assert.deepEqual(refs('  ▸ 📎 2 image(s) (4 KB)  (ctrl+o to expand)'), []);
 });
+
+test('Claude Code ignores the folder to trust: the hub records it in its account file instead', () => {
+  const o = { command: 'claude', skipPermissions: false, prompt: 'hola' };
+  assert.equal(claude.launch({ ...o, trust: '/tmp/twb-tmp/k3f9' }), claude.launch(o));
+  assert.equal(claude.launch({ ...o, trust: '/tmp/twb-tmp/k3f9' }), "claude --permission-mode auto 'hola'");
+});

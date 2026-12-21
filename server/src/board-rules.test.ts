@@ -9,6 +9,7 @@ import {
   openTaskOf,
   planQueue,
   sanitizeTaskSettings,
+  taskError,
   taskKey,
   windowChanges,
   type QueueMachine,
@@ -107,6 +108,20 @@ test('a task whose machine or folder is gone gets an error and does not block th
   assert.equal(plan.launch, next.id);
   assert.match(plan.errors[gone.id], /La máquina «old-box» ya no está en el panel/);
   assert.match(plan.errors[noFolder.id], /La carpeta ~\/borrada ya no está entre las de mac/);
+});
+
+test('a task in the temporary folder needs only its machine: none on a machine with no folders, an error once the machine is gone', () => {
+  const bare = machine('bare', { folders: [] });
+  const temp = task('bare', { target: { temp: true } });
+  assert.equal(taskError(temp, [bare]), null);
+  assert.equal(planQueue([temp], LIMITS, [bare]).launch, temp.id);
+  assert.equal(taskError(temp, [machine('mac')]), 'La máquina «bare» ya no está en el panel');
+  const next = task('mac');
+  const plan = planQueue([temp, next], LIMITS, MACHINES);
+  assert.match(plan.errors[temp.id], /La máquina «bare» ya no está en el panel/);
+  assert.equal(plan.launch, next.id);
+  // A folder is still checked.
+  assert.match(String(taskError(task('bare', { target: { folder: '~/shop' } }), [bare])), /La carpeta ~\/shop ya no está entre las de bare/);
 });
 
 test('a task with an error is skipped and does not hold its machine back', () => {

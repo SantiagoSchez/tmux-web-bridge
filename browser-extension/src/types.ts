@@ -21,6 +21,8 @@ export interface PlaceMemory {
   host: string;
   /** The folder's key in the folder list (folderKey); '' when none. */
   folder: string;
+  /** The last task went to a temporary folder; `folder` is '' then. */
+  temp?: true;
   /** The last base branch of a worktree. */
   base?: string;
 }
@@ -66,7 +68,7 @@ export type Request =
   /** A task on the item, to the queue or run now; answers a TaskAddResult. */
   | { type: 'add'; item: LaunchItem; req: Omit<TaskRequest, 'origin'>; worktree: boolean }
   /** The branches of origin of a launch target's repository, for a new worktree's base. */
-  | { type: 'branches'; host: string; target: ExtLaunchTarget }
+  | { type: 'branches'; host: string; target: Exclude<ExtLaunchTarget, { temp: true }> }
   | { type: 'openOptions' }
   /** A newer version waiting on disk (the kit downloaded it), or null. */
   | { type: 'update' }

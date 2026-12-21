@@ -148,6 +148,8 @@ test(
     await again.auto.tick();
     assert.equal(again.launched.length, 0);
     assert.throws(() => again.auto.upsert({ ...base, prompt: ' ' }), /Falta el prompt/);
+    // The temporary folder is a target of the board's tasks only: an automation is in a folder.
+    assert.throws(() => again.auto.upsert({ ...base, target: { temp: true } } as never), /Falta la carpeta/);
     assert.throws(() => again.auto.upsert({ ...base, schedule: { kind: 'cron', expr: 'nada' } }), /5 campos/);
     again.auto.remove(id);
     assert.equal(again.auto.info.length, 0);

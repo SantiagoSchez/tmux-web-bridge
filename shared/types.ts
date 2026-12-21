@@ -783,13 +783,26 @@ export interface ExtHostTargets {
 
 export interface ExtTargets {
   hosts: ExtHostTargets[];
+  /**
+   * Set by a hub whose tasks can go in a temporary folder (`target: { temp: true }`); missing from an
+   * older hub, which refuses that target: the extension offers «Carpeta temporal» only with it.
+   */
+  tempTasks?: true;
 }
 
 /**
  * An open space (its id), an added folder (or `sub`, one inside a folder with subfolders),
- * whose space is opened or reused, or both: a new window of that space, in that folder.
+ * whose space is opened or reused, or both: a new window of that space, in that folder. Or
+ * `{ temp: true }`: a new temporary folder with a new space in it, made when the task launches.
  */
-export type ExtLaunchTarget = { session: string } | { folder: string; sub?: string } | { session: string; folder: string; sub?: string };
+export type ExtLaunchTarget = { session: string } | { folder: string; sub?: string } | { session: string; folder: string; sub?: string } | { temp: true };
+
+/**
+ * Where a task of the board runs: a folder of «Nuevo espacio» of its machine (or `sub` inside one with
+ * subfolders), whose space is opened or reused at launch, or `{ temp: true }`, a new temporary folder
+ * made at launch (never in a worktree). `isTempTarget` of shared/board.ts tells them apart.
+ */
+export type TaskTarget = { folder: string; sub?: string } | { temp: true };
 
 /**
  * A task the hub launches (a task of the board, an automation run, a scheduled message,
@@ -963,8 +976,8 @@ export interface BoardTask {
   id: string;
   origin: TaskOrigin;
   host: string;
-  /** A folder of «Nuevo espacio» of the machine (its path), or `sub` inside one with subfolders: its space is opened, or reused when open. */
-  target: { folder: string; sub?: string };
+  /** A folder of «Nuevo espacio» of the machine (its path), or `sub` inside one with subfolders: its space is opened, or reused when open; or the temporary folder, made when it launches. */
+  target: TaskTarget;
   prompt: string;
   /** Run in a new git worktree of this name. */
   worktree?: string;
@@ -998,7 +1011,8 @@ export interface BoardTask {
 export interface TaskRequest {
   origin: TaskOrigin;
   host: string;
-  target: { folder: string; sub?: string };
+  /** A folder of the machine, or `{ temp: true }` (with no worktree and no base). */
+  target: TaskTarget;
   prompt: string;
   worktree?: string;
   base?: string;

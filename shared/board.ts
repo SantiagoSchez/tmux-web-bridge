@@ -119,10 +119,16 @@ export interface QueuePlan {
   errors: Record<string, string>;
 }
 
-/** Why a task cannot launch at all (its machine or its folder is gone), or null. */
+/** Whether a target is the temporary folder (`{ temp: true }`): a task's or a launch's. */
+export function isTempTarget(t: unknown): t is { temp: true } {
+  return typeof t === 'object' && t !== null && (t as { temp?: unknown }).temp === true;
+}
+
+/** Why a task cannot launch at all (its machine or its folder is gone), or null. The temporary folder needs only its machine. */
 export function taskError(t: Pick<BoardTask, 'host' | 'target'>, machines: QueueMachine[]): string | null {
   const m = machines.find((x) => x.id === t.host);
   if (!m) return `La máquina «${t.host}» ya no está en el panel`;
+  if (isTempTarget(t.target)) return null;
   if (!m.folders.includes(t.target.folder)) return `La carpeta ${t.target.folder} ya no está entre las de ${m.name}`;
   return null;
 }

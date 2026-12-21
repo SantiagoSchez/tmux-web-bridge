@@ -1,0 +1,133 @@
+{
+  "version": 1,
+  "pr": 226,
+  "budget": {
+    "maxRounds": 3,
+    "extensions": [],
+    "resets": []
+  },
+  "rounds": [
+    {
+      "n": 1,
+      "budgetRound": null,
+      "mode": "full",
+      "sha": "7d87e00518e9944e071ac9de23407cd6426e3e17",
+      "counted": false,
+      "source": "pre-pr",
+      "at": "2026-12-21T18:47:20.579Z",
+      "counts": {
+        "critical": 0,
+        "required": 1,
+        "suggestion": 1,
+        "question": 0,
+        "nitpick": 1
+      }
+    },
+    {
+      "n": 2,
+      "budgetRound": 1,
+      "mode": "full",
+      "sha": "4d6b8e460912b9953e1d919a9f0fa338d8512fcb",
+      "counted": true,
+      "source": "review-pr",
+      "at": "2026-12-21T18:58:24.014Z",
+      "counts": {
+        "critical": 0,
+        "required": 0,
+        "suggestion": 0,
+        "question": 0,
+        "nitpick": 1
+      }
+    }
+  ],
+  "findings": [
+    {
+      "line": 79,
+      "category": "architecture",
+      "reasoning": null,
+      "triage": null,
+      "id": "R1-01",
+      "severity": "REQUIRED",
+      "path": "browser-extension/src/logic.ts",
+      "symbol": "folderChoices",
+      "title": "La extensión redeclara TEMP_KEY y la lógica de «Carpeta temporal» en logic.ts en vez de reexportar shared/launch-choices.ts, que el panel usa; browser-extension-standards.md:50 y :73 lo prohíben, y quedan dos listados de carpetas en shared/ (folderGroups y folderChoices)",
+      "origin": "introduced",
+      "round": 1,
+      "sha": "7d87e00518e9944e071ac9de23407cd6426e3e17",
+      "state": "fixed",
+      "fixedIn": 2,
+      "reopened": 0,
+      "reason": null,
+      "route": null,
+      "followUp": null
+    },
+    {
+      "line": 129,
+      "category": "reliability",
+      "reasoning": "host-creds toma $CONF.lock, lee el fichero y lo escribe entero después de que el hub decida; una escritura de confianza en esa ventana pasa su comprobación de hash (el fichero aún no ha cambiado) y el cambio de cuenta la pisa. Como done ya tiene la carpeta, ningún lanzamiento posterior la vuelve a escribir hasta que la conexión caiga, y cada tarea temporal vuelve a preguntar si se confía en la carpeta. design.md:88 dice además que Claude Code reescribe el fichero desde memoria, lo que tendría el mismo efecto. Tomar $CONF.lock en writeScript (como take() de host-creds) y comprobar la entrada con la lectura que ya se hace en cada lanzamiento, en vez de confiar en done, lo cierra con un SSH por lanzamiento.",
+      "triage": {
+        "holds": true,
+        "harm": "defect",
+        "scope": "diff",
+        "fix": "local",
+        "reason": "A switch rewrites the account file from the snapshot it read under $CONF.lock (host-creds.ts:90, 131, switchedDocs at 224). The new writeScript in claude-trust.ts never takes that lock, so a trust write that lands between the switch's read and its write passes its hash check and is then overwritten. Because `done` already holds the folder, no later launch writes it again before the machine reconnects, and Claude Code asks about trust again. Taking $CONF.lock in writeScript, inside claude-trust.ts, closes the race without changing D4."
+      },
+      "id": "R1-02",
+      "severity": "SUGGESTION",
+      "path": "server/src/claude-trust.ts",
+      "symbol": "ClaudeTrust.ensure",
+      "title": "La escritura de confianza no toma $CONF.lock y la caché done no vuelve a comprobar la entrada: un cambio de cuenta concurrente (host-creds.ts:90/131 reescribe .claude.json desde su instantánea) borra la entrada y no se repone hasta reconectar la máquina",
+      "origin": "introduced",
+      "round": 1,
+      "sha": "7d87e00518e9944e071ac9de23407cd6426e3e17",
+      "state": "fixed",
+      "fixedIn": 2,
+      "reopened": 0,
+      "reason": null,
+      "route": "fix",
+      "followUp": null
+    },
+    {
+      "line": 37,
+      "category": "artifacts",
+      "reasoning": null,
+      "triage": null,
+      "id": "R1-03",
+      "severity": "NITPICK",
+      "path": "openspec/changes/temp-folder-tasks/proposal.md",
+      "symbol": null,
+      "title": "proposal.md:37 y tasks.md:62 (7.2) nombran shared/agent-claude.ts, web/src/launchAgent.ts y browser-extension/src/settings.ts, que el cambio no toca; 7.2 dice implementarlo en settings.ts",
+      "origin": "introduced",
+      "round": 1,
+      "sha": "7d87e00518e9944e071ac9de23407cd6426e3e17",
+      "state": "dropped",
+      "fixedIn": null,
+      "reopened": 0,
+      "reason": null,
+      "route": null,
+      "followUp": null
+    },
+    {
+      "id": "R2-01",
+      "severity": "NITPICK",
+      "path": "browser-extension/src/content.ts",
+      "symbol": null,
+      "line": 264,
+      "title": "El aviso de máquina sin carpetas no sale cuando solo queda la carpeta temporal, a diferencia del panel",
+      "reasoning": null,
+      "origin": "introduced",
+      "category": "ux",
+      "round": 2,
+      "sha": "4d6b8e460912b9953e1d919a9f0fa338d8512fcb",
+      "state": "open",
+      "fixedIn": null,
+      "reopened": 0,
+      "reason": null,
+      "triage": null,
+      "route": null,
+      "followUp": null
+    }
+  ],
+  "escapes": [],
+  "outcome": null
+}

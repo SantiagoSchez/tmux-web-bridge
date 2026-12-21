@@ -1,6 +1,7 @@
 import { signal, effect } from '@preact/signals';
 import { COLUMN_DEFAULT } from '../../shared/column-width';
 import type { LaunchAgents } from '../../shared/launch-agents';
+import type { TaskLaunchMemory } from '../../shared/launch-choices';
 import type { PanelShortcutId } from '../../shared/shortcuts';
 import type { ExplorerPlace } from './state';
 
@@ -21,8 +22,8 @@ export interface Prefs {
   mascots: boolean;
   /** The explorer of «Tareas»: the last board or repository opened, whole, which «Añadir» opens it on. */
   taskPlace: ExplorerPlace | null;
-  /** Where the tasks of each board or repository went last (keyed «trello:<board id>» or «github:<owner/name>»): the machine, the folder, and the last base branch of a worktree. */
-  taskLaunch: Record<string, { host: string; target: { folder: string; sub?: string }; base?: string }>;
+  /** Where the tasks of each board, repository or email account went last (keyed «trello:<board id>», «github:<owner/name>» or «mail:<account>»): the machine, the folder or the temporary folder, and the last base branch of a worktree. Read through `storedTaskLaunch`. */
+  taskLaunch: Record<string, TaskLaunchMemory>;
   /** Tasks start in a new worktree. */
   taskWorktree: boolean;
   /** The last base branch of «Nuevo worktree» per folder, keyed «host\tfolder\tsub». */

@@ -120,12 +120,16 @@ function parseFields(o: Record<string, unknown>): TaskEdit | string {
   const host = str(o.host);
   if (!host) return 'Falta la máquina';
   const t = (o.target && typeof o.target === 'object' ? o.target : {}) as Record<string, unknown>;
+  const temp = t.temp !== undefined;
+  if (temp && t.temp !== true) return 'El destino de la carpeta temporal no es válido';
+  if (temp && (t.folder !== undefined || t.sub !== undefined)) return 'Una tarea va en una carpeta o en la carpeta temporal, no en las dos';
   const folder = str(t.folder);
-  if (!folder) return 'Falta la carpeta';
+  if (!temp && !folder) return 'Falta la carpeta';
   const sub = str(t.sub);
   const prompt = typeof o.prompt === 'string' ? o.prompt.trim() : '';
   if (prompt.length > MAX_PROMPT) return 'El prompt es demasiado largo';
   const worktree = str(o.worktree);
+  if (temp && (worktree || str(o.base))) return 'Una tarea en una carpeta temporal no va en un worktree';
   const base = worktree ? str(o.base) : '';
   if (worktree) {
     const problem = worktreeNameProblem(worktree);
@@ -138,7 +142,7 @@ function parseFields(o: Record<string, unknown>): TaskEdit | string {
   if (!prompt && !worktree) return 'Falta el prompt';
   const unknown = agentProblem(o.agent);
   if (unknown) return unknown;
-  const out: TaskEdit = { host, target: sub ? { folder, sub } : { folder }, prompt, skipPermissions: o.skipPermissions === true };
+  const out: TaskEdit = { host, target: temp ? { temp: true } : sub ? { folder, sub } : { folder }, prompt, skipPermissions: o.skipPermissions === true };
   if (o.agent !== undefined) out.agent = o.agent as AgentId;
   if (worktree) out.worktree = worktree;
   if (base) out.base = base;

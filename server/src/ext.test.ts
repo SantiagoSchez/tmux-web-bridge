@@ -1,12 +1,12 @@
 import assert from 'node:assert/strict';
 import { execFile, execFileSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import type { HostInfo, SavedFolder, TrelloCard } from '../../shared/types.js';
 import { itemWorktreeName, runWorktreeName, WORKTREE_MAX, worktreeNameProblem, worktreeWindowName } from '../../shared/worktree.js';
-import { doneInstruction, hostTargets, launchTask, renameInstruction, targetFolder, TASK_DONE_KIT, taskCommand, taskWindowName, withInstructions, withMachineAgent } from './tasks.js';
+import { doneInstruction, extTargets, hostTargets, launchTask, renameInstruction, targetFolder, TASK_DONE_KIT, taskCommand, taskWindowName, withInstructions, withMachineAgent } from './tasks.js';
 import { kitAtLeast } from './kit.js';
 import { shellWord } from '../../shared/shell.js';
 import type { HostMonitor } from './host.js';
@@ -51,6 +51,9 @@ test('a task runs the machine command when it is claude, and plain claude otherw
   assert.equal(taskCommand({ command: 'claude --model opus', skipPermissions: true, prompt: 'hola' }), "claude --model opus --dangerously-skip-permissions 'hola'");
   assert.equal(taskCommand({ command: '', skipPermissions: false, prompt: 'hola' }), "claude --permission-mode auto 'hola'");
   assert.equal(taskCommand({ command: 'nvim', skipPermissions: false, prompt: 'hola' }), "claude --permission-mode auto 'hola'");
+  // A folder to trust reaches Antigravity's line, and Claude Code's stays as it is.
+  assert.equal(taskCommand({ command: 'agy', skipPermissions: false, prompt: 'hola', trust: '/tmp/twb-tmp/k3f9' }), `agy --mode auto --settings '{"trustedWorkspaces":["/tmp/twb-tmp/k3f9"]}' -i 'hola'`);
+  assert.equal(taskCommand({ command: 'claude', skipPermissions: false, prompt: 'hola', trust: '/tmp/twb-tmp/k3f9' }), "claude --permission-mode auto 'hola'");
 });
 
 test('a task starts the agent asked for, with its own command unless the machine command starts it', () => {
@@ -125,17 +128,21 @@ test('worktree names: a run and its date, and what is not valid', () => {
  * in `tmux` and answered as a server with the spaces of `sessions` would.
  */
 function fakeHost(home: string, tmux: string[][], sessions: { id: string; name: string }[] = [], status: HostInfo['status'] = 'ok'): HostMonitor {
-  const shell = (script: string) =>
-    new Promise<string>((resolve, reject) =>
-      execFile('/bin/sh', ['-c', script], { env: { PATH: process.env.PATH, HOME: home } }, (err, out) => (err ? reject(err) : resolve(out))),
-    );
+  // As TmuxExec.shell does: the script's stdin is its input, closed when there is none. The temp dir is `home`: nothing of a test lands in the real one.
+  const shell = (script: string, _timeout?: number, input?: Buffer) =>
+    new Promise<string>((resolve, reject) => {
+      const child = execFile('/bin/sh', ['-c', script], { env: { PATH: process.env.PATH, HOME: home, TMPDIR: home } }, (err, out) => (err ? reject(err) : resolve(out)));
+      child.stdin?.on('error', () => {});
+      child.stdin?.end(input ?? '');
+    });
   const run = async (args: string[]) => {
     tmux.push(args);
     switch (args[0]) {
       case 'list-sessions':
         return sessions.map((s) => `${s.id}\t${s.name}`).join('\n');
       case 'new-session':
-        return '$9 %20\n';
+        // A temporary space asks for the window too.
+        return args.includes('#{session_id} #{window_id} #{pane_id}') ? '$9 @7 %20\n' : '$9 %20\n';
       case 'new-window':
         return args.includes('#{window_id} #{pane_id}') ? '@8 %21\n' : '%21\n';
       case 'display-message':
@@ -151,7 +158,7 @@ function fakeHost(home: string, tmux: string[][], sessions: { id: string; name: 
     status,
     sessions: sessions.map((s) => ({ id: s.id, name: s.name, num: null, icon: '', attached: 0, created: 0, windows: [] })),
   };
-  return { id: 'mac', name: 'Mac', hostConfig: {}, snapshot, exec: { shell, run, runFormat: run } } as unknown as HostMonitor;
+  return { id: 'mac', name: 'Mac', hostConfig: {}, snapshot, exec: { shell, run, runFormat: run, tmuxCommand: 'false' }, on: () => {} } as unknown as HostMonitor;
 }
 
 function withHome(fn: (home: string) => Promise<void>): () => Promise<void> {
@@ -237,6 +244,112 @@ test(
     assert.ok(!tmux.some((a) => a[0] === 'set-option'));
     assert.deepEqual(keys(tmux)[0], ['-l', "claude --permission-mode auto 'hola'"]);
     assert.equal(res.space, 'otro');
+  }),
+);
+
+// ---------------------------------------------------------------- a task in a temporary folder
+
+/** The account file the trust of Claude Code writes on the fake host (its HOME is `home`), or null. */
+const accountFile = (home: string) => (existsSync(join(home, '.claude.json')) ? JSON.parse(readFileSync(join(home, '.claude.json'), 'utf8')) : null);
+
+test(
+  'a task in the temporary folder opens a new space tmp-xxxx in a new folder, marked, trusts it for Claude Code and types the task with its instructions',
+  withHome(async (home) => {
+    const tmux: string[][] = [];
+    const host = fakeHost(home, tmux);
+    host.snapshot.kit = TASK_DONE_KIT;
+    const run = host.exec.run.bind(host.exec);
+    let trustedWhenTyped: unknown = 'never typed';
+    host.exec.run = async (args: string[]) => {
+      if (args[0] === 'send-keys') trustedWhenTyped = accountFile(home);
+      return run(args);
+    };
+    const prompt = 'Revisa el correo https://mail.example.com/m/abc';
+    const item = { kind: 'mail' as const, title: 'Factura de diciembre' };
+    const res = await launchTask(host, { folders: [], command: 'claude' }, { target: { temp: true }, prompt, name: 'Factura de diciembre', skipPermissions: true }, { item: Promise.resolve(item) });
+    const [suffix] = readdirSync(join(home, 'twb-tmp'));
+    const dir = join(home, 'twb-tmp', suffix);
+    assert.match(suffix, /^[a-z0-9]{4}$/);
+    // A new space in the new folder, marked for TempFolders; no other window or space is opened.
+    assert.deepEqual(tmux.find((a) => a[0] === 'new-session'), ['new-session', '-d', '-E', '-P', '-F', '#{session_id} #{window_id} #{pane_id}', '-s', `tmp-${suffix}`, '-c', dir]);
+    assert.deepEqual(tmux.find((a) => a[0] === 'set-option' && a.includes('@twb_temp')), ['set-option', '-w', '-t', '@7', '@twb_temp', dir]);
+    assert.ok(!tmux.some((a) => a[0] === 'new-window'));
+    // The window takes the task's title and keeps it, as a task in a folder does; the agent renames it later.
+    assert.ok(tmux.some((a) => a.join(' ') === 'rename-window -t %20 Factura de diciembre'));
+    assert.ok(tmux.some((a) => a.join(' ') === 'set-option -w -t %20 @name_pinned 1'));
+    assert.ok(!tmux.some((a) => a.includes('@name_auto')));
+    // Claude Code was trusted, in twb's folder, before the line was typed.
+    const parent = join(home, 'twb-tmp');
+    assert.deepEqual(trustedWhenTyped, { projects: { [parent]: { hasTrustDialogAccepted: true } } });
+    const typed = keys(tmux);
+    assert.equal(typed.length, 2);
+    const prefix = 'claude --dangerously-skip-permissions ';
+    assert.ok(typed[0][1].startsWith(prefix) && !typed[0][1].includes('--settings'), typed[0][1]);
+    assert.equal(await shellArg('/bin/bash', typed[0][1].slice(prefix.length)), `${renameInstruction(item)}\n\n${doneInstruction()}\n\n${prompt}`);
+    assert.deepEqual(typed[1], ['Enter']);
+    assert.deepEqual(res, { host: 'mac', hostName: 'Mac', session: '$9', space: `tmp-${suffix}`, window: '@7', windowName: 'la ##tarjeta', pane: '%20', createdSpace: true });
+  }),
+);
+
+test(
+  'a task in the temporary folder with Antigravity types --settings with its folder, with its prompt and instructions, and touches no account file',
+  withHome(async (home) => {
+    const tmux: string[][] = [];
+    const host = fakeHost(home, tmux);
+    host.snapshot.kit = TASK_DONE_KIT;
+    const item = { kind: 'github' as const, title: 'Arreglar el login en móvil' };
+    await launchTask(host, { folders: [], command: 'claude' }, { target: { temp: true }, prompt: 'Haz el issue', name: 'Arreglar el login', agent: 'agy' }, { item: Promise.resolve(item) });
+    const [suffix] = readdirSync(join(home, 'twb-tmp'));
+    const dir = join(home, 'twb-tmp', suffix);
+    const typed = keys(tmux)[0][1];
+    const prefix = `agy --mode auto --settings '{"trustedWorkspaces":["${dir}"]}' -i `;
+    assert.ok(typed.startsWith(prefix), typed);
+    assert.equal(await shellArg('/bin/bash', typed.slice(prefix.length)), `${renameInstruction(item)}\n\n${doneInstruction()}\n\nHaz el issue`);
+    assert.equal(accountFile(home), null);
+  }),
+);
+
+test(
+  'a task in the temporary folder needs no folder of the machine, and without a name leaves the window as tmux named it; a hub-named one is marked as a generated title',
+  withHome(async (home) => {
+    const tmux: string[][] = [];
+    await launchTask(fakeHost(home, tmux), { folders: [], command: '' }, { target: { temp: true }, prompt: 'hola' });
+    assert.ok(!tmux.some((a) => a[0] === 'rename-window' || a.includes('@name_pinned') || a.includes('@name_auto')));
+    assert.match(keys(tmux)[0][1], /^claude --permission-mode auto 'hola'$/);
+    const named: string[][] = [];
+    await launchTask(fakeHost(home, named), { folders: [], command: 'claude' }, { target: { temp: true }, prompt: 'hola', name: 'Una #tarea' });
+    assert.ok(named.some((a) => a.join(' ') === 'rename-window -t %20 Una ##tarea'));
+    assert.ok(named.some((a) => a.join(' ') === 'set-option -w -t %20 @name_auto 1'));
+  }),
+);
+
+test(
+  'a task in the temporary folder is never in a worktree, and opens nothing when it is asked to be',
+  withHome(async (home) => {
+    const tmux: string[][] = [];
+    await assert.rejects(
+      launchTask(fakeHost(home, tmux), { folders: [], command: 'claude' }, { target: { temp: true }, prompt: 'hola', worktree: 'feature/12-informe' }),
+      /Una tarea en una carpeta temporal no va en un worktree/,
+    );
+    assert.deepEqual(tmux, []);
+    assert.equal(existsSync(join(home, 'twb-tmp')), false);
+  }),
+);
+
+// ---------------------------------------------------------------- where tasks can go
+
+test(
+  'the targets answer each machine as before and, for this hub, tempTasks: true',
+  withHome(async (home) => {
+    const mac = fakeHost(home, [], [{ id: '$3', name: 'shop' }]);
+    const off = fakeHost(home, [], [], 'error');
+    const out = await extTargets([mac, off], () => ({ folders: [], command: 'agy' }));
+    assert.equal(out.tempTasks, true);
+    assert.deepEqual(out.hosts.map((h) => [h.id, h.status, h.spaces, h.agent]), [['mac', 'ok', [{ id: '$3', name: 'shop', windows: 0 }], 'agy'], ['mac', 'error', [], 'agy']]);
+    assert.deepEqual(out.hosts[0].folders, []);
+    assert.equal(out.hosts[1].folders, undefined);
+    // A machine with no folders is a target of the temporary folder all the same: tempTasks is the hub's, not a machine's.
+    assert.deepEqual(Object.keys(out).sort(), ['hosts', 'tempTasks']);
   }),
 );
 

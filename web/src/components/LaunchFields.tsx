@@ -1,7 +1,10 @@
 import type { ComponentChildren } from 'preact';
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import type { AgentId } from '../../../shared/agents';
-import type { ExtHostTargets, ExtTargets } from '../../../shared/types';
+import { isTempTarget } from '../../../shared/board';
+import { launchPlace } from '../../../shared/launch-agents';
+import { folderChoices, targetKey } from '../../../shared/launch-choices';
+import type { ExtHostTargets, ExtTargets, TaskTarget } from '../../../shared/types';
 import { api } from '../api';
 import { agentProposal } from '../launchAgent';
 import { toast } from '../state';
@@ -23,7 +26,8 @@ export interface LaunchInit {
   named?: boolean;
   name?: string;
   host?: string;
-  target?: LaunchTarget;
+  /** The temporary folder only where `temp` is set. */
+  target?: TaskTarget;
   prompt?: string;
   worktree?: boolean;
   base?: string;
@@ -32,6 +36,8 @@ export interface LaunchInit {
   agent?: AgentId;
   /** false: a folder the machine no longer offers is not kept (a remembered choice, not a saved task). */
   keepTarget?: boolean;
+  /** Offers «Carpeta temporal» beside the folders, and hides the worktree fields while it is chosen: only a task of the board goes in one. */
+  temp?: boolean;
   /** Only connected machines can be chosen, and a remembered one is offered only while connected. */
   connectedOnly?: boolean;
 }
@@ -48,27 +54,11 @@ export interface LaunchValue {
   agent: AgentId;
 }
 
-/** A folder of a machine where a task can open: an added one, or one inside an added folder with subfolders. */
-interface FolderChoice {
-  key: string;
-  label: string;
-  group: string;
-  target: LaunchTarget;
-}
-
-function folderChoices(h: ExtHostTargets | undefined): FolderChoice[] {
-  const out: FolderChoice[] = [];
-  for (const f of h?.folders ?? []) {
-    if (f.missing) continue;
-    if (f.subfolders) for (const c of f.children) out.push({ key: `${f.path}\n${c}`, label: c, group: `${f.name} (carpetas)`, target: { folder: f.path, sub: c } });
-    else out.push({ key: `${f.path}\n`, label: f.name, group: 'Carpetas', target: { folder: f.path } });
-  }
-  return out;
-}
-
-const targetKey = (t: LaunchTarget) => `${t.folder}\n${t.sub ?? ''}`;
-
-/** The state of the launch fields, the machines and folders read from /api/targets, and the value to save once they are complete. */
+/**
+ * The state of the launch fields, the machines and folders read from /api/targets, and the value to save once they are
+ * complete: `value` is for a folder (null while the temporary folder is chosen, which only a form with `temp` offers, and
+ * reads `finalTarget` and `worktreeOn` instead).
+ */
 export function useLaunchFields(init: LaunchInit) {
   const [name, setName] = useState(init.name ?? '');
   const [hostId, setHostId] = useState(init.host ?? '');
@@ -98,19 +88,23 @@ export function useLaunchFields(init: LaunchInit) {
   }, []);
 
   const host = targets?.find((h) => h.id === hostId);
-  const choices = useMemo(() => folderChoices(host), [host]);
+  const choices = useMemo(() => folderChoices(host, !!init.temp), [host]);
   const chosen = choices.find((c) => c.key === target);
   // A task kept with a folder this machine no longer offers still saves with it.
   const keptTarget = init.keepTarget !== false && !chosen && init.target && target === targetKey(init.target) && hostId === init.host ? init.target : undefined;
-  const finalTarget = chosen?.target ?? keptTarget;
+  const finalTarget: TaskTarget | undefined = chosen?.target ?? keptTarget;
+  const isTemp = !!finalTarget && isTempTarget(finalTarget);
+  // The worktree is a folder's: while the temporary one is chosen its box, name and base are hidden and nothing of them is saved.
+  const worktreeOn = worktree && !isTemp;
+  const folderTarget = finalTarget && !isTempTarget(finalTarget) ? finalTarget : undefined;
   // Until the owner touches the selector, it shows the agent last launched in the folder, else on the machine, else the machine's.
-  const agent = picked ?? agentProposal(hostId, finalTarget);
+  const agent = picked ?? agentProposal(hostId, finalTarget && launchPlace(finalTarget));
   const value: LaunchValue | null =
-    (init.named === false || name.trim()) && hostId && finalTarget && prompt.trim()
-      ? { name: name.trim(), host: hostId, target: finalTarget, prompt: prompt.trim(), worktree, base: worktree ? (base === undefined ? init.base : base || undefined) : undefined, skipPermissions: skip, agent }
+    (init.named === false || name.trim()) && hostId && folderTarget && prompt.trim()
+      ? { name: name.trim(), host: hostId, target: folderTarget, prompt: prompt.trim(), worktree, base: worktree ? (base === undefined ? init.base : base || undefined) : undefined, skipPermissions: skip, agent }
       : null;
 
-  return { init, name, setName, hostId, setHostId, target, setTarget, prompt, setPrompt, worktree, setWorktree, base, setBase, skip, setSkip, agent, setAgent: setPicked, targets, host, choices, keptTarget, finalTarget, value };
+  return { init, name, setName, hostId, setHostId, target, setTarget, prompt, setPrompt, worktree, worktreeOn, setWorktree, base, setBase, skip, setSkip, agent, setAgent: setPicked, targets, host, choices, keptTarget, finalTarget, isTemp, value };
 }
 
 export type LaunchFields = ReturnType<typeof useLaunchFields>;
@@ -124,7 +118,7 @@ export function LaunchTargetFields({ f, namePlaceholder }: { f: LaunchFields; na
   ];
   const folders: SelectOption[] = [
     { value: '', label: f.targets ? 'Elige una carpeta…' : 'Cargando…', disabled: true },
-    ...(f.keptTarget ? [{ value: f.target, label: f.keptTarget.sub ?? f.keptTarget.folder }] : []),
+    ...(f.keptTarget ? [{ value: f.target, label: isTempTarget(f.keptTarget) ? 'Carpeta temporal' : (f.keptTarget.sub ?? f.keptTarget.folder) }] : []),
     ...groups.flatMap((g) => f.choices.filter((c) => c.group === g).map((c) => ({ value: c.key, label: c.label, group: g }))),
   ];
   return (
@@ -151,7 +145,7 @@ export function LaunchTargetFields({ f, namePlaceholder }: { f: LaunchFields; na
         <span class="dim small">Carpeta</span>
         <Select class="text-input" value={f.target} options={folders} onChange={f.setTarget} />
       </label>
-      {f.host && f.host.status === 'ok' && !f.choices.length && <p class="settings-state small">Esta máquina no tiene carpetas en Ajustes › Carpetas.</p>}
+      {f.host && f.host.status === 'ok' && !f.choices.some((c) => !isTempTarget(c.target)) && <p class="settings-state small">Esta máquina no tiene carpetas en Ajustes › Carpetas.</p>}
       <label class="folder-name">
         <span class="dim small">Prompt</span>
         <textarea class="text-input" rows={4} value={f.prompt} onInput={(e) => f.setPrompt(e.currentTarget.value)} />
@@ -167,12 +161,14 @@ export function LaunchTargetFields({ f, namePlaceholder }: { f: LaunchFields; na
 export function LaunchOptionFields({ f, worktreeLabel, worktreeName }: { f: LaunchFields; worktreeLabel: ComponentChildren; worktreeName?: ComponentChildren }) {
   return (
     <>
-      <label class="kb-check">
-        <input type="checkbox" checked={f.worktree} onChange={(e) => f.setWorktree(e.currentTarget.checked)} />
-        {worktreeLabel}
-      </label>
-      {f.worktree && worktreeName}
-      {f.worktree && <BaseBranchSelect hostId={f.hostId} target={f.finalTarget} remembered={f.init.base} value={f.base} onChange={f.setBase} projectOption />}
+      {!f.isTemp && (
+        <label class="kb-check">
+          <input type="checkbox" checked={f.worktree} onChange={(e) => f.setWorktree(e.currentTarget.checked)} />
+          {worktreeLabel}
+        </label>
+      )}
+      {f.worktreeOn && worktreeName}
+      {f.worktreeOn && <BaseBranchSelect hostId={f.hostId} target={f.finalTarget} remembered={f.init.base} value={f.base} onChange={f.setBase} projectOption />}
       <div class="launch-choices">
         <AgentPicker value={f.agent} onChange={f.setAgent} />
         <label class="kb-check">

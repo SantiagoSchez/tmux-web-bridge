@@ -30,6 +30,12 @@ export interface LaunchOptions {
   prompt?: string;
   /** A folder to start in (a worktree the hub prepared): typed as `cd <folder> &&` first. */
   cd?: string;
+  /**
+   * A folder the agent should trust for this session without asking (a temporary folder the hub made).
+   * An agent that keeps trust per exact folder takes it on its launch line; one the hub trusts in the
+   * agent's own files ignores it.
+   */
+  trust?: string;
 }
 
 /** What finds the images a reference stands for: Claude Code's `[Image #N]` is image `n`, Antigravity's `📎 2 image(s) (4 KB)` is `count` images of that total `size`, as it writes it. */
