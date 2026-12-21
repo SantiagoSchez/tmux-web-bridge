@@ -33,10 +33,10 @@
 
 ## 4. The Gemini store and each machine's login
 
-- [ ] 4.1 Delegate this group to `ka-developer`: layer server (new `server/src/gemini-store.ts`, `server/src/gemini-host.ts`, `server/src/gemini-accounts.ts` and their tests), tasks 4.2 to 4.4, `design.md` (D1, D2, D5) and the spec delta of `gemini-accounts` (requirements «The hub keeps one login per Gemini account», «The hub knows each machine's Gemini account», «A Gemini account can be removed»)
-- [ ] 4.2 Write failing tests: the store keeps accounts by email in `gemini-accounts.json` and leaves `accounts.json` untouched; inspecting a machine whose login is of an unknown email adopts it, of a removed email does not, and of no login shows the machine with no account; removing an account forgets its login, keeps its email in `removedEmails` until a login of that email is added again; a new login of a kept account replaces its login and clears `needsLogin`; the machine script, run with `sh` on a fake home, reads and writes the token file and the marker with mode 600, and on a fake Mac (a stub `security` on `PATH`) reads and writes the Keychain item `gemini`/`antigravity`, decoding `go-keyring-base64:` values, and falls back to the file when `security` fails
-- [ ] 4.3 Implement the store, the machine script with its `inspect` and `write` verbs (SSH first, then `tmux run-shell` on a Mac, as `host-creds.ts` does) and the `GeminiAccounts` service's inspection on connect and every 5 minutes, adoption, rename and removal; verify 4.2 passes
-- [ ] 4.4 Commit the group with `/ka:commit` once `pnpm --filter server test` and `pnpm --filter server typecheck` pass
+- [x] 4.1 Delegate this group to `ka-developer`: layer server (new `server/src/gemini-store.ts`, `server/src/gemini-host.ts`, `server/src/gemini-accounts.ts` and their tests), tasks 4.2 to 4.4, `design.md` (D1, D2, D5) and the spec delta of `gemini-accounts` (requirements «The hub keeps one login per Gemini account», «The hub knows each machine's Gemini account», «A Gemini account can be removed»)
+- [x] 4.2 Write failing tests: the store keeps accounts by email in `gemini-accounts.json` and leaves `accounts.json` untouched; inspecting a machine whose login is of an unknown email adopts it, of a removed email does not, and of no login shows the machine with no account; removing an account forgets its login, keeps its email in `removedEmails` until a login of that email is added again; a new login of a kept account replaces its login and clears `needsLogin`; the machine script, run with `sh` on a fake home, reads and writes the token file and the marker with mode 600, and on a fake Mac (a stub `security` on `PATH`) reads and writes the Keychain item `gemini`/`antigravity`, decoding `go-keyring-base64:` values, and falls back to the file when `security` fails
+- [x] 4.3 Implement the store, the machine script with its `inspect` and `write` verbs (SSH first, then `tmux run-shell` on a Mac, as `host-creds.ts` does) and the `GeminiAccounts` service's inspection on connect and every 5 minutes, adoption, rename and removal; verify 4.2 passes
+- [x] 4.4 Commit the group with `/ka:commit` once `pnpm --filter server test` and `pnpm --filter server typecheck` pass
 
 ## 5. Adding an account and reading its quota
 
@@ -54,10 +54,10 @@
 
 ## 7. The kit publishes agy's account and quota
 
-- [ ] 7.1 Delegate this group to `ka-developer`: layers host-kit (`host-kit/agy-statusline.sh`, the agy status line cases of `scripts/test-window-title.sh`) and server (`server/src/host.ts`, `server/src/kit.ts` and their tests), tasks 7.2 and 7.3, `design.md` (D8) and the spec delta of `agent-providers`
-- [ ] 7.2 Write failing tests: fed the statusline fixture of 3.2 in an isolated tmux (`-S <socket>`, `-f /dev/null`), `agy-statusline.sh` sets the pane's `@agent_account` to the email and `@agent_quota` to one entry of that email with the four uses and resets, keeps another email's entry younger than a week and drops an older one, and leaves `@agent_rate_limits` untouched; the hub parses `@agent_quota` only from a kit of this change's version, and an older kit gives no Gemini reading
-- [ ] 7.3 Implement the kit side and the hub's reading with its version gate, raising the kit version as `server/src/kit.ts` requires; verify 7.2 passes
-- [ ] 7.4 Commit the group with `/ka:commit` once the host-kit command of the «Run tests, typecheck and lint» step, `pnpm --filter server test` and `pnpm --filter server typecheck` pass
+- [x] 7.1 Delegate this group to `ka-developer`: layers host-kit (`host-kit/agy-statusline.sh`, the agy status line cases of `scripts/test-window-title.sh`) and server (`server/src/host.ts`, `server/src/kit.ts` and their tests), tasks 7.2 and 7.3, `design.md` (D8) and the spec delta of `agent-providers`
+- [x] 7.2 Write failing tests: fed the statusline fixture of 3.2 in an isolated tmux (`-S <socket>`, `-f /dev/null`), `agy-statusline.sh` sets the pane's `@agent_account` to the email and `@agent_quota` to one entry of that email with the four uses and resets, keeps another email's entry younger than a week and drops an older one, and leaves `@agent_rate_limits` untouched; the hub parses `@agent_quota` only from a kit of this change's version, and an older kit gives no Gemini reading
+- [x] 7.3 Implement the kit side and the hub's reading with its version gate, raising the kit version as `server/src/kit.ts` requires; verify 7.2 passes
+- [x] 7.4 Commit the group with `/ka:commit` once the host-kit command of the «Run tests, typecheck and lint» step, `pnpm --filter server test` and `pnpm --filter server typecheck` pass
 
 ## 8. Readings, the warning, the settings and the status route
 

@@ -1,0 +1,306 @@
+import assert from 'node:assert/strict';
+import { existsSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { test } from 'node:test';
+import { AccountStore } from './account-store.js';
+import { claudeBackend } from './claude-backend.js';
+import { tokenDoc } from './fixtures/gemini-machine.js';
+import { GeminiStore, geminiAccountId } from './gemini-store.js';
+
+function withDir(fn: (dir: string) => void | Promise<void>): () => Promise<void> {
+  return async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'twb-gemini-store-'));
+    try {
+      await fn(dir);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  };
+}
+
+const login = (email: string, n = 'a', expiry?: string) => ({ email, document: tokenDoc(email, n, expiry) });
+const ANA = 'agy:ana@example.com';
+
+test('an account is known by its email, apart from a Claude account of the same address', () => {
+  assert.equal(geminiAccountId('Ana@Example.com'), ANA);
+});
+
+test('the accounts are kept in gemini-accounts.json, readable only by the hub, and leave accounts.json untouched', withDir((dir) => {
+  const claude = new AccountStore(dir, claudeBackend());
+  claude.observe('mac', { oauthAccount: { accountUuid: 'a', organizationUuid: 'o', emailAddress: 'ana@example.com' }, cred: { accessToken: 'at', refreshToken: 'rt', expiresAt: Date.now() + 3600_000, scopes: [] } });
+  const before = readFileSync(join(dir, 'accounts.json'), 'utf8');
+
+  const store = new GeminiStore(dir);
+  store.addLogin(tokenDoc('ana@example.com'));
+  store.observe('dev-box', login('trabajo@example.com'));
+
+  assert.equal(readFileSync(join(dir, 'accounts.json'), 'utf8'), before);
+  const file = join(dir, 'gemini-accounts.json');
+  assert.equal(statSync(file).mode & 0o777, 0o600);
+  assert.deepEqual(
+    JSON.parse(readFileSync(file, 'utf8')).accounts.map((a: { id: string }) => a.id),
+    [ANA, 'agy:trabajo@example.com'],
+  );
+  // The same address on Claude and on Gemini are two accounts of two stores.
+  assert.equal(claude.accounts.length, 1);
+  assert.equal(store.accounts.length, 2);
+}));
+
+test('a store with no file starts empty and writes none until something changes', withDir((dir) => {
+  const store = new GeminiStore(dir);
+  assert.deepEqual(store.accounts, []);
+  assert.equal(store.hostEmail('dev-box'), null);
+  assert.equal(existsSync(join(dir, 'gemini-accounts.json')), false);
+}));
+
+test('the accounts, their logins, the machines and the removed emails survive a restart', withDir((dir) => {
+  const store = new GeminiStore(dir);
+  store.observe('dev-box', login('ana@example.com'));
+  store.observe('mac', login('bea@example.com'));
+  store.rename(ANA, 'personal');
+  store.setPending('dev-box', 'bea@example.com', 1234);
+  store.remove('agy:bea@example.com');
+
+  const again = new GeminiStore(dir);
+  assert.deepEqual(again.accounts.map((a) => [a.id, a.alias, a.token]), [[ANA, 'personal', tokenDoc('ana@example.com')]]);
+  assert.equal(again.hostEmail('dev-box'), 'ana@example.com');
+  assert.equal(again.hostEmail('mac'), 'bea@example.com');
+  assert.deepEqual([...again.removedEmails()], ['bea@example.com']);
+  // The switch to the removed account went with it; one to a kept account stays.
+  assert.equal(again.pending('dev-box'), null);
+  store.setPending('mac', 'ana@example.com', 1234);
+  assert.deepEqual(new GeminiStore(dir).pending('mac'), { email: 'ana@example.com', since: 1234 });
+}));
+
+test('an unreadable file stops the hub instead of dropping every login', withDir((dir) => {
+  writeFileSync(join(dir, 'gemini-accounts.json'), '{oops');
+  assert.throws(() => new GeminiStore(dir), /No se puede leer/);
+}));
+
+test('a file with fewer fields than today loads with the rest empty', withDir((dir) => {
+  writeFileSync(join(dir, 'gemini-accounts.json'), JSON.stringify({ accounts: [] }));
+  const store = new GeminiStore(dir);
+  assert.equal(store.hostEmail('x'), null);
+  assert.deepEqual([...store.removedEmails()], []);
+}));
+
+// ---------------------------------------------------------------- what machines show
+
+test('a machine whose login is of an email the hub does not keep brings the account in, alias from the address', withDir((dir) => {
+  const store = new GeminiStore(dir);
+  const doc = tokenDoc('ana@example.com');
+  assert.equal(store.observe('dev-box', { email: 'ana@example.com', document: doc }), true);
+  const acc = store.get(ANA)!;
+  assert.equal(acc.alias, 'ana');
+  assert.equal(acc.email, 'ana@example.com');
+  assert.equal(acc.token, doc);
+  assert.equal(acc.needsLogin, false);
+  assert.equal(store.hostEmail('dev-box'), 'ana@example.com');
+  // Looked at again with nothing new: nothing changes.
+  assert.equal(store.observe('dev-box', { email: 'ana@example.com', document: doc }), false);
+}));
+
+test('two machines on one account share its one login', withDir((dir) => {
+  const store = new GeminiStore(dir);
+  store.observe('dev-box', login('ana@example.com'));
+  store.observe('mac', login('ana@example.com'));
+  assert.equal(store.accounts.length, 1);
+  assert.deepEqual(store.machinesOn(ANA), ['dev-box', 'mac']);
+}));
+
+test('two accounts with the same local part get different aliases', withDir((dir) => {
+  const store = new GeminiStore(dir);
+  store.observe('a', login('ana@one.example'));
+  store.observe('b', login('ana@two.example'));
+  assert.deepEqual(store.accounts.map((a) => a.alias), ['ana', 'ana-2']);
+}));
+
+test('a machine with no login shows no account, and one that signed out leaves the one it was on', withDir((dir) => {
+  const store = new GeminiStore(dir);
+  assert.equal(store.observe('dev-box', null), true); // the machine is seen for the first time
+  assert.equal(store.observe('dev-box', null), false);
+  assert.equal(store.hostEmail('dev-box'), null);
+  store.observe('dev-box', login('ana@example.com'));
+  assert.equal(store.observe('dev-box', null), true);
+  assert.equal(store.hostEmail('dev-box'), null);
+  assert.deepEqual(store.machinesOn(ANA), []);
+  // The account stays: only the machine left it.
+  assert.equal(store.accounts.length, 1);
+}));
+
+test('a login of an email the owner removed is not adopted, but the machine is still shown on it', withDir((dir) => {
+  const store = new GeminiStore(dir);
+  store.observe('dev-box', login('trabajo@example.com'));
+  store.remove('agy:trabajo@example.com');
+  assert.equal(store.observe('dev-box', login('trabajo@example.com')), false);
+  assert.deepEqual(store.accounts, []);
+  assert.equal(store.hostEmail('dev-box'), 'trabajo@example.com');
+}));
+
+test('the machine of a removed account keeps its email; a machine seen on another account moves off it', withDir((dir) => {
+  const store = new GeminiStore(dir);
+  store.observe('dev-box', login('trabajo@example.com'));
+  store.observe('mac', login('trabajo@example.com'));
+  store.remove('agy:trabajo@example.com');
+  assert.equal(store.hostEmail('dev-box'), 'trabajo@example.com');
+  store.observe('mac', login('ana@example.com'));
+  assert.equal(store.hostEmail('mac'), 'ana@example.com');
+}));
+
+// ---------------------------------------------------------------- removing
+
+test('removing an account forgets its login and keeps its email among the removed ones, once and in any case', withDir((dir) => {
+  const store = new GeminiStore(dir);
+  store.observe('dev-box', login('trabajo@example.com'));
+  store.remove('agy:trabajo@example.com');
+  assert.equal(store.get('agy:trabajo@example.com'), undefined);
+  assert.ok(!readFileSync(join(dir, 'gemini-accounts.json'), 'utf8').includes('fake-refresh'));
+  assert.deepEqual([...store.removedEmails()], ['trabajo@example.com']);
+  store.remove('agy:trabajo@example.com');
+  assert.deepEqual([...store.removedEmails()], ['trabajo@example.com']);
+}));
+
+test('removing an account drops the switches that were going to it', withDir((dir) => {
+  const store = new GeminiStore(dir);
+  store.observe('dev-box', login('ana@example.com'));
+  store.observe('mac', login('trabajo@example.com'));
+  store.setPending('dev-box', 'trabajo@example.com', 10);
+  store.setPending('mac', 'ana@example.com', 20);
+  store.remove('agy:trabajo@example.com');
+  assert.equal(store.pending('dev-box'), null);
+  assert.deepEqual(store.pending('mac'), { email: 'ana@example.com', since: 20 });
+}));
+
+test('adding the removed account again (a new login) keeps it again and forgets its removal', withDir((dir) => {
+  const store = new GeminiStore(dir);
+  store.observe('dev-box', login('trabajo@example.com'));
+  store.remove('agy:trabajo@example.com');
+  const acc = store.addLogin(tokenDoc('trabajo@example.com', 'b'));
+  assert.equal(acc.id, 'agy:trabajo@example.com');
+  assert.deepEqual([...store.removedEmails()], []);
+  // And the machine on it is adopted again as it is looked at.
+  assert.equal(store.observe('dev-box', login('trabajo@example.com', 'b')), false);
+  assert.deepEqual(store.machinesOn(acc.id), ['dev-box']);
+}));
+
+test('removing an account that is not there changes nothing', withDir((dir) => {
+  const store = new GeminiStore(dir);
+  store.remove('agy:nobody@example.com');
+  assert.deepEqual([...store.removedEmails()], []);
+}));
+
+// ---------------------------------------------------------------- a new login
+
+test('a new login of a kept account replaces its login, keeps its alias and clears needsLogin', withDir((dir) => {
+  const store = new GeminiStore(dir);
+  store.observe('dev-box', login('ana@example.com'));
+  store.rename(ANA, 'personal');
+  store.markNeedsLogin(ANA, 'agy no acepta el login');
+  assert.equal(store.get(ANA)!.needsLogin, true);
+
+  const fresh = tokenDoc('ana@example.com', 'b');
+  const acc = store.addLogin(fresh);
+  assert.equal(acc.alias, 'personal');
+  assert.equal(acc.token, fresh);
+  assert.equal(acc.needsLogin, false);
+  assert.equal(acc.usageError, undefined);
+  assert.equal(store.accounts.length, 1);
+}));
+
+test('a new login takes the alias the owner gave it, only when the account is new', withDir((dir) => {
+  const store = new GeminiStore(dir);
+  assert.equal(store.addLogin(tokenDoc('ana@example.com'), 'casa').alias, 'casa');
+  assert.equal(store.addLogin(tokenDoc('ana@example.com', 'b'), 'otra').alias, 'casa');
+}));
+
+test('a document that is not agy login is refused', withDir((dir) => {
+  const store = new GeminiStore(dir);
+  assert.throws(() => store.addLogin('{"id_token_email": "ana@example.com"}'), /login de agy/);
+  assert.deepEqual(store.accounts, []);
+}));
+
+test('a login a machine renewed (same refresh token, later expiry) is kept; an older copy is not', withDir((dir) => {
+  const store = new GeminiStore(dir);
+  store.observe('dev-box', login('ana@example.com', 'a', '2026-12-21T01:00:00Z'));
+  const later = tokenDoc('ana@example.com', 'a', '2026-12-21T02:00:00Z');
+  assert.equal(store.observe('dev-box', { email: 'ana@example.com', document: later }), true);
+  assert.equal(store.get(ANA)!.token, later);
+  assert.equal(store.observe('mac', login('ana@example.com', 'a', '2026-12-21T01:00:00Z')), true); // the mac is new on it
+  assert.equal(store.get(ANA)!.token, later);
+}));
+
+test('a renewed access token does not clear a login that stopped working, a new refresh token does', withDir((dir) => {
+  const store = new GeminiStore(dir);
+  store.observe('dev-box', login('ana@example.com', 'a', '2026-12-21T01:00:00Z'));
+  store.markNeedsLogin(ANA, 'revocado');
+  store.observe('dev-box', login('ana@example.com', 'a', '2026-12-21T02:00:00Z'));
+  assert.equal(store.get(ANA)!.needsLogin, true);
+  // The owner signed in again by hand on the machine: another refresh token.
+  const signedAgain = tokenDoc('ana@example.com', 'b', '2026-12-21T03:00:00Z');
+  store.observe('dev-box', { email: 'ana@example.com', document: signedAgain });
+  assert.equal(store.get(ANA)!.needsLogin, false);
+  assert.equal(store.get(ANA)!.token, signedAgain);
+}));
+
+// ---------------------------------------------------------------- the rest of an account
+
+test('renaming trims the alias, refuses an empty one and one another account has', withDir((dir) => {
+  const store = new GeminiStore(dir);
+  store.observe('a', login('ana@example.com'));
+  store.observe('b', login('bea@example.com'));
+  store.rename(ANA, '  casa  ');
+  assert.equal(store.get(ANA)!.alias, 'casa');
+  assert.throws(() => store.rename(ANA, '  '), /Escribe un nombre/);
+  assert.throws(() => store.rename('agy:bea@example.com', 'casa'), /Ya hay una cuenta llamada casa/);
+  assert.throws(() => store.rename('agy:nobody@example.com', 'x'), /Cuenta desconocida/);
+}));
+
+test('a reading keeps its buckets and time, and clears the error and the need of a new login', withDir((dir) => {
+  const store = new GeminiStore(dir);
+  store.observe('a', login('ana@example.com'));
+  store.setUsageError(ANA, 'agy no contesta');
+  assert.equal(store.get(ANA)!.usageError, 'agy no contesta');
+  assert.equal(store.get(ANA)!.needsLogin, false);
+  store.markNeedsLogin(ANA, 'revocado');
+  assert.equal(store.get(ANA)!.usageError, 'revocado');
+  const buckets = { g5: { used: 10, reset: 100 }, gw: { used: 20, reset: 200 } };
+  store.setReading(ANA, buckets, 1000);
+  const acc = store.get(ANA)!;
+  assert.deepEqual([acc.buckets, acc.readAt, acc.usageError, acc.needsLogin], [buckets, 1000, undefined, false]);
+  // A failed reading keeps the last one with its time.
+  store.setUsageError(ANA, 'agy no contesta');
+  assert.deepEqual([store.get(ANA)!.buckets, store.get(ANA)!.readAt], [buckets, 1000]);
+}));
+
+test('the document agy wrote back after a reading, and the plan its status line reported, are kept', withDir((dir) => {
+  const store = new GeminiStore(dir);
+  store.observe('a', login('ana@example.com'));
+  const renewed = tokenDoc('ana@example.com', 'a', '2026-12-21T09:00:00Z');
+  store.updateToken(ANA, renewed);
+  store.setPlan(ANA, 'Google AI Pro');
+  const again = new GeminiStore(dir).get(ANA)!;
+  assert.equal(again.token, renewed);
+  assert.equal(again.plan, 'Google AI Pro');
+}));
+
+test('a machine forgotten by the hub is no longer on any account, and its pending switch goes', withDir((dir) => {
+  const store = new GeminiStore(dir);
+  store.observe('dev-box', login('ana@example.com'));
+  store.setPending('dev-box', 'ana@example.com', 5);
+  store.forgetHost('dev-box');
+  assert.equal(store.hostEmail('dev-box'), null);
+  assert.equal(store.pending('dev-box'), null);
+  assert.deepEqual(store.machinesOn(ANA), []);
+}));
+
+test('a pending switch is set, replaced and cleared per machine, without touching the email the machine shows', withDir((dir) => {
+  const store = new GeminiStore(dir);
+  store.observe('dev-box', login('ana@example.com'));
+  store.setPending('dev-box', 'trabajo@example.com', 1);
+  store.setPending('dev-box', 'casa@example.com', 2);
+  assert.deepEqual(store.pending('dev-box'), { email: 'casa@example.com', since: 2 });
+  assert.equal(store.hostEmail('dev-box'), 'ana@example.com');
+  store.setPending('dev-box', null);
+  assert.equal(store.pending('dev-box'), null);
+}));
