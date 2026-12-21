@@ -11,8 +11,9 @@ import { markedAgentOf } from '../../shared/agents.js';
 import { UPLOAD_DIR, uploadName } from '../../shared/upload.js';
 import { DEFAULT_COMMAND } from '../../shared/folders.js';
 import { quietReason } from '../../shared/mute.js';
+import { isPalette } from '../../shared/mascot-palettes.js';
 import { branchNameProblem } from '../../shared/worktree.js';
-import type { AccountsInfo, ActivityAccount, ActivityEvent, AgentDecideRequest, AgentDecision, AgentReplyRequest, AgentSendRequest, BoardTask, ChangesResult, HostInfo, AgentImagesResult, DirListing, FilesError, GitDiffMode, HubSettings, ClientMessage, DictateServerMessage, Automation, AutomationRun, ExtLaunchRequest, ExtLaunchResult, FileCreated, FileNew, FilePage, FileSave, FileSaved, FileTrashed, GitHubIssueContext, FileRef, FileReveal, HubStatus, KitReport, MachinesInfo, MachineStats, NotifyRequest, RefContext, RespondRequest, SavedFolder, SavedHost, ScratchpadAddRequest, ScratchpadEditRequest, ScratchpadPasteRequest, Scratchpads, ScheduledMessage, ServerMessage, TrelloCardContext, TrelloCardUrl } from '../../shared/types.js';
+import type { AccountsInfo, ActivityAccount, ActivityEvent, AgentDecideRequest, AgentDecision, AgentReplyRequest, AgentSendRequest, BoardTask, ChangesResult, HostInfo, AgentImagesResult, DirListing, FilesError, GitDiffMode, HubSettings, ClientMessage, DictateServerMessage, Automation, AutomationRun, ExtLaunchRequest, ExtLaunchResult, FileCreated, FileNew, FilePage, FileSave, FileSaved, FileTrashed, GitHubIssueContext, FileRef, FileReveal, HubStatus, KitReport, MachinesInfo, MachineStats, NotifyRequest, RefContext, RespondRequest, SavedFolder, SavedHost, ScratchpadAddRequest, ScratchpadEditRequest, ScratchpadPasteRequest, Scratchpads, ScheduledMessage, ServerMessage, SessionInfo, TrelloCardContext, TrelloCardUrl } from '../../shared/types.js';
 import { AccountStore, NeedsLoginError } from './account-store.js';
 import { AccountManager } from './accounts.js';
 import { READ_ONLY_OPS, runAction, runTitleScript, type MachineFolders } from './actions.js';
@@ -29,6 +30,7 @@ import { BearerTokenStore } from './bearer-token.js';
 import { AgentTokenStore } from './agent-tokens.js';
 import { AgentError, AgentMessenger } from './agent-messenger.js';
 import { AgentMessageStore, AgentRuleStore } from './agent-store.js';
+import { renamedSpaces } from './mascot-palette-renames.js';
 import { hubStatus } from './status.js';
 import { GitHubService, GitHubSetupError } from './github.js';
 import { hostTargets, launchTask, listBranches, type TaskItem, withMachineAgent } from './tasks.js';
@@ -371,7 +373,13 @@ function attachHost(saved: SavedHost): HostMonitor {
   reader.configure(statsConfig(settings.value));
   statsReaders.set(host.id, reader);
   let wasOk = false;
+  // The spaces of the machine's last connected snapshot: a space seen under another name in the next one was renamed.
+  let lastSpaces: SessionInfo[] | null = null;
   host.on('change', (info: HostInfo) => {
+    if (info.status === 'ok') {
+      if (lastSpaces) for (const { from, to } of renamedSpaces(lastSpaces, info.sessions)) settings.renameSpacePalette(info.id, from, to);
+      lastSpaces = info.sessions;
+    }
     const check = checkNow();
     broadcastHost(info, check);
     if (sent.accountsChanged(check)) broadcastAccounts(check);
@@ -698,6 +706,11 @@ app.get('/ws', { websocket: true }, (ws, req) => {
         case 'unmute':
           settings.unmute();
           break;
+        case 'spacePalette':
+          // The space is named, not numbered: tmux ids start over with the machine, its names come back with continuum.
+          if (typeof msg.host === 'string' && hosts.has(msg.host) && typeof msg.session === 'string' && msg.session !== '' && msg.session.length <= 256 && isPalette(msg.palette))
+            settings.setSpacePalette(msg.host, msg.session, msg.palette);
+          break;
         case 'agentDecide':
           if (isDecision(msg.decision)) messenger.decide(msg.id, msg.decision);
           break;
@@ -862,7 +875,7 @@ function statusHeaders(reply: FastifyReply): FastifyReply {
 app.get(STATUS_ROUTE, async (_req, reply) => {
   statusHeaders(reply);
   const check = checkNow();
-  return hubStatus(treeView(check), board.list, Date.now(), lastStats, accountsView(check).list, settings.value.folders) satisfies HubStatus;
+  return hubStatus(treeView(check), board.list, Date.now(), lastStats, accountsView(check).list, settings.value.folders, settings.value.mascotPalettes) satisfies HubStatus;
 });
 /** The CORS preflight of a page that sends the token from another origin. */
 app.options(STATUS_ROUTE, async (_req, reply) =>

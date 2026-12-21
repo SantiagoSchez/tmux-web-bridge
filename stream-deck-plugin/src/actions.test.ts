@@ -17,7 +17,7 @@ import { ALL_ACCOUNTS, ROTATE_MS } from './keys.js';
 // Stream Deck key, the browser and the operating system's opener are fakes.
 
 function pane(id: number, state: StatusPaneState): StatusPane {
-  return { host: 'dev-box', hostName: 'dev-box', space: 'shop', spaceNum: 1, window: `@${id}`, windowIndex: id, windowName: `w${id}`, pane: `%${id}`, paneIndex: 0, agent: 'claude', state, link: `#/h/dev-box/w/${id}/p/${id}` };
+  return { host: 'dev-box', hostName: 'dev-box', space: 'shop', spaceNum: 1, window: `@${id}`, windowIndex: id, windowName: `w${id}`, pane: `%${id}`, paneIndex: 0, agent: 'claude', palette: 1, state, link: `#/h/dev-box/w/${id}/p/${id}` };
 }
 
 let status: HubStatus;

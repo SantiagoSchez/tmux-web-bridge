@@ -83,11 +83,11 @@ Shapes are not merged again after recolouring: two neighbouring rectangles that 
 
 **Context.** A space can be renamed from the panel (`renameSession` action) or with tmux's own key (`prefix R`, `host-kit/tmux.conf`). Both change the name and keep `id` and `created`.
 
-**Decision.** A pure function `renamedSpaces(before: SessionInfo[], after: SessionInfo[]): { from: string; to: string }[]` in `server/src/mascot-palette-renames.ts` pairs sessions by `id` and `created` and lists those whose name changed. The host `change` listener in `index.ts` keeps each machine's last connected snapshot and, when both are connected, calls `settings.renameSpacePalette(host, from, to)` for each pair that has a palette. That method moves the entry, overwriting what the new name had, and saves once.
+**Decision.** A pure function `renamedSpaces(before: SessionInfo[], after: SessionInfo[]): { from: string; to: string }[]` in `server/src/mascot-palette-renames.ts` pairs sessions by `id` and `created` and lists those whose name changed. The host `change` listener in `index.ts` keeps each machine's last connected snapshot, also across a disconnection, and on each new connected snapshot calls `settings.renameSpacePalette(host, from, to)` for each pair that has a palette. That method moves the entry, overwriting what the new name had, and saves once.
 
 **Alternatives.** Moving the entry inside the `renameSession` action handler covers only the panel's rename and needs the old name before the action and the sanitised new name after it.
 
-**Consequences.** A rename made while the hub cannot see the machine is missed and the palette stays under the old name (a non-goal).
+**Consequences.** A rename made while the machine is disconnected is caught when it reconnects, since the snapshot outlives the disconnection; a new tmux server changes `created`, so it never pairs with the old one. A rename made while the hub itself is down is missed and the palette stays under the old name (a non-goal): the snapshot lives in memory.
 
 ### D5. The status route gives each pane its space's palette
 
@@ -121,7 +121,7 @@ No dependency wiring or bootstrap changes: the new message is one more `case` in
 
 - [The light palette 11 «Nieve» shows little contrast on the light theme's panels] → Accepted by the owner when approving the sample; the dialog shows it on the current theme so the owner sees it before choosing.
 - [Eyes vanishing on a body of similar lightness] → A test checks, for every palette, agent and pose, the WCAG contrast ratio between the eye and each body cell next to it, with a floor of 2.5. Today's Antigravity already sits at 2.94, and the approved palettes go down to 2.62 (14 «Cobre» on Antigravity), so a floor of 3 would refuse colours the owner approved.
-- [A rename missed while the hub is down] → Recorded as a non-goal; choosing again takes one tap.
+- [A rename missed while the hub is down] → Recorded as a non-goal; choosing again takes one tap. A rename while only the machine was disconnected is caught on reconnection.
 - [Memory of cached poses] → At most 2 agents × 6 poses × 19 palettes, built only when drawn.
 - [An older plugin reading the new field] → It ignores unknown fields; a newer plugin with an older hub falls back to palette 1.
 

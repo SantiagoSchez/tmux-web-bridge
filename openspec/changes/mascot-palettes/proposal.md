@@ -11,7 +11,7 @@ With several spaces open, every Clawd and every Antigravity mascot looks the sam
 - 20 fixed, numbered mascot palettes in `shared/mascots.ts`. Palette 1 is today's colours. Each number has a version for each mascot: Clawd changes its body colour, and on dark bodies its eyes; Antigravity changes the gradient of its arch (five stops from the left foot over the top to the right foot) and its eyes. Tools (hammer, anvil), bubbles, shadows, particles and the state colours do not change.
 - Each space (a tmux session) has one palette number, 1 when none was chosen. The hub keeps the choice in its settings, per machine and space name, so it survives a reboot of the machine when the space comes back with its name.
 - The space menu (and the window menu of a one-window space) gains «Colores de las mascotas», which opens a dialog with the 20 palettes, each with its number, name and both mascots drawn in it, the current one marked. A tap applies it to every device.
-- Renaming a space while the hub is connected to its machine, from the panel or with tmux's own key, carries its palette to the new name.
+- Renaming a space while the hub runs, from the panel or with tmux's own key, carries its palette to the new name, also when the machine was disconnected and the hub sees the new name on reconnection.
 - Every mascot the panel draws for a pane, window or space uses its space's palette. The agent selector of a launch, which belongs to no space, keeps palette 1.
 - Contract: `HubSettings` gains `mascotPalettes`; a new `ClientMessage` `{ t: 'spacePalette', host, session, palette }` sets one entry; `StatusPane` of `GET /api/status` gains `palette` (an added field, not breaking).
 - The Stream Deck «Agente esperando» key draws the pane it shows in that pane's palette, palette 1 when the hub does not give one or when it shows its default mascot asleep.
@@ -39,4 +39,4 @@ None.
 - Free or editable palettes: only the 20 fixed ones.
 - A different palette for each mascot inside one space: the space holds one number for both.
 - The tmux status bar, the page title, the favicon and the notifications keep their emojis.
-- Keeping the palette of a space renamed while the hub could not see its machine (the hub down or the machine disconnected): the choice goes by name, so such a space loses it, and a new space with the name of one that had a palette inherits it.
+- Keeping the palette of a space renamed while the hub was down: the choice goes by name, so such a space loses it, and a new space with the name of one that had a palette inherits it.

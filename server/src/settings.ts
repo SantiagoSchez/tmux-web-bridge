@@ -11,6 +11,7 @@ import { DEFAULT_QUIET_HOURS, sanitizeQuietHours } from '../../shared/quiet-hour
 import { DEFAULT_ACCOUNT_ROTATION, sanitizeAccountRotation } from '../../shared/rotation.js';
 import { DEFAULT_GITHUB_TEMPLATE } from '../../shared/github.js';
 import { DEFAULT_TASK_SETTINGS, sanitizeTaskSettings } from '../../shared/board.js';
+import { isPalette } from '../../shared/mascot-palettes.js';
 import { sanitizeExplorerHidden } from '../../shared/task-explorer.js';
 import { DEFAULT_TEMPLATE } from '../../shared/trello.js';
 import type { HubAddresses, HubSettings } from '../../shared/types.js';
@@ -49,6 +50,7 @@ const DEFAULTS: HubSettings = {
   tasks: DEFAULT_TASK_SETTINGS,
   explorerHidden: [],
   mute: null,
+  mascotPalettes: {},
 };
 
 /** One of the reading intervals of the machines' load the settings offer. */
@@ -120,6 +122,19 @@ function sanitizeBrowserExtension(value: unknown): HubSettings['browserExtension
   return Object.fromEntries(Object.entries(value).filter(([, dir]) => typeof dir === 'string' && dir.startsWith('/') && !/[\n\0]/.test(dir)));
 }
 
+/** The space palettes as kept: machine id → space name → palette 2 to 20; what is no palette, an empty name or palette 1 is dropped, and so is a machine left with none. */
+function sanitizeMascotPalettes(value: unknown): HubSettings['mascotPalettes'] {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return {};
+  const out: HubSettings['mascotPalettes'] = {};
+  for (const [host, spaces] of Object.entries(value)) {
+    if (!spaces || typeof spaces !== 'object' || Array.isArray(spaces)) continue;
+    const kept: Record<string, number> = {};
+    for (const [name, n] of Object.entries(spaces)) if (name !== '' && isPalette(n) && n !== 1) kept[name] = n;
+    if (Object.keys(kept).length) out[host] = kept;
+  }
+  return out;
+}
+
 /**
  * Settings of the whole hub, chosen in the web app and kept in dataDir so every
  * device sees the same ones.
@@ -155,6 +170,7 @@ export class SettingsStore extends EventEmitter {
         tasks: sanitizeTaskSettings(saved.tasks, DEFAULTS.tasks),
         explorerHidden: sanitizeExplorerHidden(saved.explorerHidden, DEFAULTS.explorerHidden),
         mute: sanitizeMute(saved.mute),
+        mascotPalettes: sanitizeMascotPalettes(saved.mascotPalettes),
         machineStatsShow: sanitizeStatsShow(saved.machineStatsShow, oldSwitch === false && saved.machineStatsShow === undefined ? NO_STATS_SHOWN : DEFAULTS.machineStatsShow),
         machineStatsInterval: isStatsInterval(saved.machineStatsInterval) ? saved.machineStatsInterval : DEFAULTS.machineStatsInterval,
       };
@@ -241,13 +257,44 @@ export class SettingsStore extends EventEmitter {
     this.emit('change', this.state);
   }
 
-  /** A machine left the hub: its folders, command, browser extension and automatic account switch go with it. */
+  /** A machine left the hub: its folders, command, browser extension, space palettes and automatic account switch go with it. */
   forgetHost(hostId: string): void {
     const drop = <T>(rec: Record<string, T>) => Object.fromEntries(Object.entries(rec).filter(([id]) => id !== hostId));
     const accountRotation = { ...this.state.accountRotation, hosts: this.state.accountRotation.hosts.filter((id) => id !== hostId) };
-    this.state = { ...this.state, folders: drop(this.state.folders), commands: drop(this.state.commands), browserExtension: drop(this.state.browserExtension), accountRotation };
+    this.state = {
+      ...this.state,
+      folders: drop(this.state.folders),
+      commands: drop(this.state.commands),
+      browserExtension: drop(this.state.browserExtension),
+      mascotPalettes: drop(this.state.mascotPalettes),
+      accountRotation,
+    };
     this.save();
     this.emit('change', this.state);
+  }
+
+  /**
+   * The palette of a space's mascots: 2 to 20 is kept under its machine and name, 1 (the
+   * original colours) removes the entry, and a machine left with none is dropped. The caller
+   * has validated the machine, the name and the number. Not in update(): a patch would replace
+   * the whole map, so two devices choosing at once would undo each other.
+   */
+  setSpacePalette(hostId: string, name: string, palette: number): void {
+    const { [hostId]: kept, ...others } = this.state.mascotPalettes;
+    const { [name]: _old, ...rest } = Object.hasOwn(this.state.mascotPalettes, hostId) ? kept! : {};
+    const ofHost = palette === 1 ? rest : { ...rest, [name]: palette };
+    this.set({ mascotPalettes: Object.keys(ofHost).length ? { ...others, [hostId]: ofHost } : others });
+  }
+
+  /**
+   * A space was renamed: its palette follows it, overwriting the one the new name had. Does
+   * nothing (no save, no event) when the old name has none.
+   */
+  renameSpacePalette(hostId: string, from: string, to: string): void {
+    const ofHost = Object.hasOwn(this.state.mascotPalettes, hostId) ? this.state.mascotPalettes[hostId] : undefined;
+    if (!ofHost || !Object.hasOwn(ofHost, from) || from === to) return;
+    const { [from]: palette, ...rest } = ofHost;
+    this.set({ mascotPalettes: { ...this.state.mascotPalettes, [hostId]: { ...rest, [to]: palette! } } });
   }
 
   /**

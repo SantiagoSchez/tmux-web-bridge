@@ -504,3 +504,88 @@ test('the windows get a title from the first prompt unless turned off, and only 
     store.update({ windowTitles: 'no' as unknown as boolean });
     assert.equal(new SettingsStore(dir).value.windowTitles, false);
   }));
+
+test('setSpacePalette stores palettes 2 to 20 by machine and space name, saves them and tells the listeners', () =>
+  withDir((dir) => {
+    const store = new SettingsStore(dir);
+    assert.deepEqual(store.value.mascotPalettes, {});
+    let changes = 0;
+    store.on('change', () => changes++);
+    store.setSpacePalette('dev-box', 'web', 7);
+    store.setSpacePalette('dev-box', 'blog', 20);
+    store.setSpacePalette('mac', 'web', 2);
+    assert.deepEqual(store.value.mascotPalettes, { 'dev-box': { web: 7, blog: 20 }, mac: { web: 2 } });
+    assert.equal(changes, 3);
+    assert.deepEqual(JSON.parse(readFileSync(join(dir, 'settings.json'), 'utf8')).mascotPalettes, { 'dev-box': { web: 7, blog: 20 }, mac: { web: 2 } });
+    assert.deepEqual(new SettingsStore(dir).value.mascotPalettes, { 'dev-box': { web: 7, blog: 20 }, mac: { web: 2 } });
+  }));
+
+test('choosing palette 1 removes the space entry, and the machine entry when it empties', () =>
+  withDir((dir) => {
+    const store = new SettingsStore(dir);
+    store.setSpacePalette('dev-box', 'web', 7);
+    store.setSpacePalette('dev-box', 'blog', 3);
+    store.setSpacePalette('dev-box', 'web', 1);
+    assert.deepEqual(store.value.mascotPalettes, { 'dev-box': { blog: 3 } });
+    store.setSpacePalette('dev-box', 'blog', 1);
+    assert.deepEqual(store.value.mascotPalettes, {});
+    assert.deepEqual(new SettingsStore(dir).value.mascotPalettes, {});
+  }));
+
+test('the settings patch cannot change the space palettes', () =>
+  withDir((dir) => {
+    const store = new SettingsStore(dir);
+    store.setSpacePalette('dev-box', 'web', 7);
+    store.update({ mascotPalettes: { mac: { web: 9 } } });
+    assert.deepEqual(store.value.mascotPalettes, { 'dev-box': { web: 7 } });
+  }));
+
+test('a settings file without space palettes loads with none', () =>
+  withDir((dir) => {
+    writeFileSync(join(dir, 'settings.json'), JSON.stringify({ limitsInStatusLine: false }));
+    assert.deepEqual(new SettingsStore(dir).value.mascotPalettes, {});
+  }));
+
+test('loading keeps only the space palettes that are valid', () =>
+  withDir((dir) => {
+    writeFileSync(
+      join(dir, 'settings.json'),
+      JSON.stringify({ mascotPalettes: { 'dev-box': { web: 7, zero: 0, over: 21, text: '5', half: 2.5, '': 4, one: 1 }, mac: { x: 0 }, bad: 'no', list: [3] } }),
+    );
+    assert.deepEqual(new SettingsStore(dir).value.mascotPalettes, { 'dev-box': { web: 7 } });
+  }));
+
+test('renameSpacePalette moves the entry to the new name, overwriting the one it had, and saves once', () =>
+  withDir((dir) => {
+    const store = new SettingsStore(dir);
+    store.setSpacePalette('dev-box', 'web', 7);
+    store.setSpacePalette('dev-box', 'tienda', 3);
+    let changes = 0;
+    store.on('change', () => changes++);
+    store.renameSpacePalette('dev-box', 'web', 'tienda');
+    assert.deepEqual(store.value.mascotPalettes, { 'dev-box': { tienda: 7 } });
+    assert.equal(changes, 1);
+    assert.deepEqual(new SettingsStore(dir).value.mascotPalettes, { 'dev-box': { tienda: 7 } });
+  }));
+
+test('renameSpacePalette does nothing when the old name has no palette', () =>
+  withDir((dir) => {
+    const store = new SettingsStore(dir);
+    store.setSpacePalette('dev-box', 'tienda', 3);
+    let changes = 0;
+    store.on('change', () => changes++);
+    store.renameSpacePalette('dev-box', 'web', 'tienda');
+    store.renameSpacePalette('mac', 'web', 'tienda');
+    assert.deepEqual(store.value.mascotPalettes, { 'dev-box': { tienda: 3 } });
+    assert.equal(changes, 0);
+  }));
+
+test('forgetting a machine drops its space palettes and keeps the others', () =>
+  withDir((dir) => {
+    const store = new SettingsStore(dir);
+    store.setSpacePalette('dev-box', 'web', 7);
+    store.setSpacePalette('mac', 'web', 2);
+    store.forgetHost('dev-box');
+    assert.deepEqual(store.value.mascotPalettes, { mac: { web: 2 } });
+    assert.deepEqual(new SettingsStore(dir).value.mascotPalettes, { mac: { web: 2 } });
+  }));

@@ -10,7 +10,7 @@ import { ALL_ACCOUNTS, agentView, COLORS, keyText, limitsView, machineView, next
 let seq = 0;
 function pane(host: string, space: string, windowName: string, state: StatusPaneState, agent: AgentId = 'claude'): StatusPane {
   seq++;
-  return { host, hostName: host, space, spaceNum: 1, window: `@${seq}`, windowIndex: seq, windowName, pane: `%${seq}`, paneIndex: 0, agent, state, link: `#/h/${host}/w/${seq}/p/${seq}` };
+  return { host, hostName: host, space, spaceNum: 1, window: `@${seq}`, windowIndex: seq, windowName, pane: `%${seq}`, paneIndex: 0, agent, palette: 1, state, link: `#/h/${host}/w/${seq}/p/${seq}` };
 }
 
 function machine(id: string, panes: StatusPane[], over: Partial<StatusMachine> = {}): StatusMachine {

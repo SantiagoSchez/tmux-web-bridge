@@ -187,7 +187,7 @@ test('the window name is drawn under the mascot', () => {
 });
 
 test("the tallest view of each key, every optional line at once, keeps its lines and the mascot inside the key", () => {
-  const p: StatusPane = { host: 'dev-box', hostName: 'dev-box', space: 'shop', spaceNum: 1, window: '@1', windowIndex: 1, windowName: 'api', pane: '%1', paneIndex: 0, agent: 'agy', state: 'question', link: '#/' };
+  const p: StatusPane = { host: 'dev-box', hostName: 'dev-box', space: 'shop', spaceNum: 1, window: '@1', windowIndex: 1, windowName: 'api', pane: '%1', paneIndex: 0, agent: 'agy', palette: 1, state: 'question', link: '#/' };
   const status: HubStatus = {
     at: 0,
     machines: [{ id: 'dev-box', name: 'dev-box', status: 'ok', panes: [p], load: { cpu: 37, mem: 75 } }],

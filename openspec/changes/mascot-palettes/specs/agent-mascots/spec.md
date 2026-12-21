@@ -92,7 +92,7 @@ The menu of a space, and the window menu of a space shown as one window, SHALL o
 
 ### Requirement: The hub keeps each space's palette by machine and name
 
-The hub SHALL keep each space's palette in its settings, by machine and space name, so a space that comes back with its name after the machine restarts keeps it. A space renamed while the hub is connected to its machine, from the panel or in tmux, SHALL keep its palette. The hub SHALL ignore a palette outside 1–20, an unknown machine or an empty space name.
+The hub SHALL keep each space's palette in its settings, by machine and space name, so a space that comes back with its name after the machine restarts keeps it. A space renamed while the hub runs, from the panel or in tmux, SHALL keep its palette, also when the machine was disconnected at the time and the hub sees the new name once it reconnects. The hub SHALL ignore a palette outside 1–20, an unknown machine or an empty space name.
 
 #### Scenario: After a restart
 
@@ -110,6 +110,12 @@ The hub SHALL keep each space's palette in its settings, by machine and space na
 
 - **GIVEN** space «web» with palette 7 on a machine the hub is connected to
 - **WHEN** the owner renames it to «tienda» with tmux's own key
+- **THEN** «tienda» keeps palette 7
+
+#### Scenario: Renamed while the machine was disconnected
+
+- **GIVEN** space «web» with palette 7, and the hub running but disconnected from its machine
+- **WHEN** the owner renames it to «tienda» in tmux and the machine reconnects
 - **THEN** «tienda» keeps palette 7
 
 #### Scenario: Back to the original

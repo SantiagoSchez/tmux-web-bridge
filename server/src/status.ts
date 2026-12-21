@@ -1,3 +1,4 @@
+import { spacePalette, type SpacePalettes } from '../../shared/mascot-palettes.js';
 import { stateAgent } from '../../shared/mascots.js';
 import { windowHref } from '../../shared/panel-links.js';
 import { accountLimits } from '../../shared/limits.js';
@@ -14,7 +15,7 @@ const REPORTED: readonly PaneState[] = ['question', 'attention', 'done', 'busy']
 const reported = (s: PaneState | null): s is StatusPaneState => s !== null && REPORTED.includes(s);
 
 /** A machine's reported panes, most urgent first, then by space number, window index and pane index (as the panel's pending list). */
-function machinePanes(host: HostInfo): StatusPane[] {
+function machinePanes(host: HostInfo, palettes: SpacePalettes): StatusPane[] {
   if (host.status !== 'ok') return [];
   const panes: StatusPane[] = [];
   for (const session of host.sessions)
@@ -32,6 +33,7 @@ function machinePanes(host: HostInfo): StatusPane[] {
           pane: pane.id,
           paneIndex: pane.index,
           agent: stateAgent(pane),
+          palette: spacePalette(palettes, host.id, session.name),
           state: pane.state,
           ...(pane.since !== undefined && { since: pane.since }),
           link: windowHref(host.id, window.id, pane.id),
@@ -55,7 +57,7 @@ export function statusLoad(s: MachineStats): StatusLoad {
 /**
  * The status route's answer: `hosts` in the panel's order (its tree view, which holds only the
  * statusline readings the hub accepts), each connected machine's first window, every machine's folders of «Nuevo espacio», the board's tasks, the time of the answer (epoch ms), the
- * machines' latest load (only of those the panel shows it for) and the hub's accounts.
+ * machines' latest load (only of those the panel shows it for) and the hub's accounts. Each pane carries its space's mascot palette (`palettes`, by machine and space name).
  */
 const statusFolder = (f: SavedFolder): StatusFolder => ({ name: f.name, path: f.path, ...(f.subfolders && { subfolders: true }) });
 
@@ -66,6 +68,7 @@ export function hubStatus(
   stats: ReadonlyMap<string, MachineStats> = new Map(),
   accounts: ClaudeAccount[] = [],
   folders: Readonly<Record<string, readonly SavedFolder[]>> = {},
+  palettes: SpacePalettes = {},
 ): HubStatus {
   const machines = hosts.map((h): StatusMachine => {
     const s = h.status === 'ok' ? stats.get(h.id) : undefined;
@@ -76,7 +79,7 @@ export function hubStatus(
       name: h.name,
       status: h.status,
       ...(h.error !== undefined && { error: h.error }),
-      panes: machinePanes(h),
+      panes: machinePanes(h, palettes),
       ...(s && { load: statusLoad(s) }),
       ...(first && { link: windowHref(h.id, first.id) }),
       folders: (folders[h.id] ?? []).map(statusFolder),
