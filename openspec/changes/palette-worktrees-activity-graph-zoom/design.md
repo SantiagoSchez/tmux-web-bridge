@@ -17,7 +17,7 @@ What Claude Code 2.1.354 does with a worktree's lock, checked in a throwaway rep
 
 - A worktree made by a `WorktreeCreate` hook is not locked.
 - One Claude Code makes itself, in `.claude/worktrees/<name>`, is locked with the reason `claude session <name> (pid <pid> start <ticks>)`. The lock stays after the session ends. On Linux, `<ticks>` is the process's start time, field 22 of `/proc/<pid>/stat`.
-- An interactive session was not checked; task 6.6 does it.
+ An interactive session leaves the same lock (task 6.6): closing its window ends the process in well under a second, and the script then unlocks and deletes.
 
 ### The flow of a deletion
 

@@ -47,6 +47,29 @@ export interface PaneInfo {
 /** A linked worktree (its folder's name) or, in the repo's own folder, the branch checked out. */
 export type PaneGit = { worktree: string; branch?: undefined } | { branch: string; worktree?: undefined };
 
+/** A linked git worktree the panes of a window work in, which its closing dialog offers to delete. */
+export interface WindowWorktree {
+  /** Its folder on the machine, absolute. */
+  path: string;
+  /** The folder's name. */
+  name: string;
+  /** The branch checked out; missing on a detached commit. */
+  branch?: string;
+  /** Files with uncommitted changes. */
+  dirty: number;
+  /** Files git does not track and does not ignore. */
+  untracked: number;
+  /** Commits of HEAD in no branch of origin the machine knows; without a branch, in no local branch either. */
+  ahead: number;
+  /** The machine's Claude Code has WorktreeRemove hooks, which delete it instead of git. */
+  hook: boolean;
+  /**
+   * Why it is not offered: locked by something other than a Claude Code session, only hooks the hub
+   * cannot run, or another window (`by`, «space › window») working in it.
+   */
+  blocked?: { why: 'locked' | 'hook' } | { why: 'used'; by: string };
+}
+
 /** An active OpenSpec change of a pane's repository (a folder of openspec/changes/ other than archive/). */
 export interface ChangeProgress {
   name: string;
