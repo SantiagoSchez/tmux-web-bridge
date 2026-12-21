@@ -38,6 +38,22 @@
         "question": 0,
         "nitpick": 0
       }
+    },
+    {
+      "n": 3,
+      "budgetRound": 2,
+      "mode": "incremental",
+      "sha": "791abbc0bf575f8611616a3c3e5d6490b88e5223",
+      "counted": true,
+      "source": "review-pr",
+      "at": "2026-12-21T21:29:59.225Z",
+      "counts": {
+        "critical": 0,
+        "required": 0,
+        "suggestion": 0,
+        "question": 0,
+        "nitpick": 0
+      }
     }
   ],
   "findings": [
@@ -106,8 +122,8 @@
       "origin": "introduced",
       "round": 1,
       "sha": "16e17abc83dc7edeadaf2975de0d8089037883dc",
-      "state": "open",
-      "fixedIn": null,
+      "state": "fixed",
+      "fixedIn": 3,
       "reopened": 0,
       "reason": "The owner asks to fix it in this pull request: this change caused it, and it is one line of server/package.json",
       "route": "fix",
