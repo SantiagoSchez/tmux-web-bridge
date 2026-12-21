@@ -173,16 +173,13 @@ const MAX_TIMER_MS = 2 ** 31 - 1;
 /** Characters of an error that are told. */
 const REASON_CHARS = 300;
 
-/** A worktree to delete, from how it was read (`LinkedWorktree`) just before its window closed. */
-export interface RemovalTarget {
-  /** The worktree's folder. */
-  path: string;
+/**
+ * A worktree to delete, from how it was read (`LinkedWorktree`) just before its window closed,
+ * with the numbers of what the dialog showed: the most of each that may be lost.
+ */
+export interface RemovalTarget extends WorktreeRemoval {
   /** Its repository's main folder. */
   main: string;
-  /** The dialog warned of changes: delete them too. */
-  force: boolean;
-  /** The dialog warned that commits no branch holds would be lost: lose them. */
-  commits: boolean;
   /** The machine's WorktreeRemove hooks; none: git deletes it. */
   hooks: CommandHook[];
   /** The agent session of the window's pane, which the hooks get as `session_id`. */
@@ -230,9 +227,12 @@ function runHooks(hooks: CommandHook[]): string {
   );
 }
 
-/** git's deletion of `$w` from the main folder, and of its branch `$br` when origin has every commit. */
+/**
+ * git's deletion of `$w` from the main folder, and of its branch `$br` when origin has every commit.
+ * Forced only when `clean` found changes (`$changed`): without them, git's own refusal stays.
+ */
 const GIT_REMOVE =
-  `set --; [ -z "$force" ] || set -- --force; ` +
+  `set --; [ -z "$changed" ] || set -- --force; ` +
   `git worktree remove "$@" "$w" 2>"$tmp" || fail git "$(oneline < "$tmp")"; ` +
   `kept=''; if [ -n "$br" ] && git show-ref --verify --quiet "refs/heads/$br"; then kept=1; ` +
   // Without origin every commit is missing from it, so the branch stays.
@@ -241,22 +241,33 @@ const GIT_REMOVE =
   `printf 'O\\t%s\\n' "$kept"`;
 
 /**
- * `loose`: ends the script when `$w` has no branch and its HEAD holds commits no branch and no ref
- * of origin does, unless `$commits` says they may be lost. With the folder gone, git still knows
- * that HEAD, and forgetting the worktree would forget them.
+ * `loose`: ends the script when `$w` has no branch and its HEAD holds more commits no branch and no
+ * ref of origin does than `$max_commits`. With the folder gone, git still knows that HEAD, and
+ * forgetting the worktree would forget them.
  */
 const LOOSE =
-  `loose() { [ -z "$commits" ] || return 0; ` +
+  `loose() { ` +
   `if [ -e "$w" ]; then git -C "$w" symbolic-ref -q HEAD >/dev/null && return 0; h=$(git -C "$w" rev-parse -q --verify HEAD) || fail git ''; ` +
   `else h=$(git worktree list --porcelain | W="worktree $w" awk '$0 == ENVIRON["W"] { on = 1; next } /^$/ { on = 0 } on && /^HEAD / { h = $2 } on && $0 == "detached" { d = 1 } END { if (d) print h }'); ` +
   `[ -n "$h" ] || return 0; fi; ` +
   `n=$(git rev-list --count "$h" --not --remotes=origin --branches 2>"$tmp") || fail git "$(oneline < "$tmp")"; ` +
-  `[ "$n" = 0 ] || { printf 'E\\tcommits\\t%s\\n' "$n"; exit 0; }; }; `;
+  `[ "$n" -le "$max_commits" ] || { printf 'E\\tcommits\\t%s\\n' "$n"; exit 0; }; }; `;
 
 /**
- * The deletion (D10), in order: the changes, without `force`, and the commits no branch holds,
- * without `commits`; the lock, waiting for the Claude Code session that holds it to end, then both
- * again, since it may have written while closing;
+ * `clean`: ends the script when `$w` has more files with changes than `$max_dirty`, or more untracked
+ * ones than `$max_untracked`; else `changed` says whether it has any.
+ */
+const CLEAN =
+  `clean() { changed=''; [ -e "$w" ] || return 0; ` +
+  `st=$(git -C "$w" --no-optional-locks status --porcelain --untracked-files=all --ignore-submodules=none 2>"$tmp") || fail git "$(oneline < "$tmp")"; ` +
+  `[ -z "$st" ] && return 0; all=$(printf %s "$st" | grep -c .); new=$(printf %s "$st" | grep -c '^??'); ` +
+  `[ "$((all - new))" -le "$max_dirty" ] && [ "$new" -le "$max_untracked" ] || { printf 'E\\tchanges\\t%s\\t%s\\n' "$((all - new))" "$new"; exit 0; }; ` +
+  `changed=1; }; `;
+
+/**
+ * The deletion (D10), in order: the changes and the commits no branch holds, neither of them more
+ * than the target's numbers; the lock, waiting for the Claude Code session that holds it to end,
+ * then both again, since it may have written while closing;
  * then the machine's hooks or, without any, `git worktree remove` and, when origin has every commit
  * of the branch, `git branch -D`. It prints one line: O and whether git's deletion kept the branch
  * (1, 0, or empty), E and why, or H for hooks that left the folder: the exit code or `timeout` of the
@@ -268,7 +279,8 @@ export function removeWorktreeScript(target: RemovalTarget, tmux: string, lockWa
   return (
     CLEAN_GIT +
     ONELINE +
-    `w=${shQuote(target.path)}; main=${shQuote(target.main)}; force=${target.force ? 1 : "''"}; commits=${target.commits ? 1 : "''"}; ` +
+    `w=${shQuote(target.path)}; main=${shQuote(target.main)}; ` +
+    `max_dirty=${target.dirty}; max_untracked=${target.untracked}; max_commits=${target.commits}; ` +
     `fail() { printf 'E\\t%s\\t%s\\n' "$1" "$2"; exit 0; }; ` +
     `cd "$main" 2>/dev/null && common=$(git rev-parse --git-common-dir 2>/dev/null) && common=$(cd "$common" && pwd -P) || fail main ''; ` +
     // A hook may fetch: it gets what the hub's fetches get, the SSH agent with keys included.
@@ -286,10 +298,7 @@ export function removeWorktreeScript(target: RemovalTarget, tmux: string, lockWa
     `br=$(git worktree list --porcelain | W="worktree $w" awk '$0 == ENVIRON["W"] { on = 1; next } /^$/ { on = 0 } on && /^branch / { print substr($0, 8) }'); ` +
     `for d in "$common"/worktrees/*; do [ "$(cat "$d/gitdir" 2>/dev/null)" = "$w/.git" ] && gd=$d; done; ` +
     `fi; br=\${br#refs/heads/}; ` +
-    `clean() { [ -n "$force" ] || [ ! -e "$w" ] && return 0; ` +
-    `st=$(git -C "$w" --no-optional-locks status --porcelain --untracked-files=all --ignore-submodules=none 2>"$tmp") || fail git "$(oneline < "$tmp")"; ` +
-    `[ -z "$st" ] && return 0; all=$(printf %s "$st" | grep -c .); untracked=$(printf %s "$st" | grep -c '^??'); ` +
-    `printf 'E\\tchanges\\t%s\\t%s\\n' "$((all - untracked))" "$untracked"; exit 0; }; ` +
+    CLEAN +
     LOOSE +
     `clean; loose; ` +
     `if [ -n "$gd" ] && [ -f "$gd/locked" ]; then ` +
@@ -337,9 +346,9 @@ export function parseRemoval(out: string): RemovalResult {
   if (tag === 'H') return failed(hookReason([kind, ...rest]));
   switch (tag === 'E' ? kind : '') {
     case 'changes':
-      return failed(`Tiene cambios sin guardar (${rest[0]} con cambios, ${rest[1]} sin seguimiento)`);
+      return failed(`Tiene más cambios de los que mostró el diálogo (${rest[0]} con cambios, ${rest[1]} sin seguimiento)`);
     case 'commits':
-      return failed(rest[0] === '1' ? 'Tiene 1 commit que no está en ninguna rama' : `Tiene ${rest[0]} commits que no están en ninguna rama`);
+      return failed(`Tiene más commits sin rama de los que mostró el diálogo (${rest[0]})`);
     case 'alive':
       return failed('Lo usa otra sesión de Claude Code');
     case 'locked':
@@ -386,6 +395,14 @@ export interface RemovalDone {
   reason?: string;
 }
 
+/** A deletion to run, with the note that stands for it until it ends. */
+interface Job {
+  note: Note;
+  target: RemovalTarget;
+  /** The window that was closed: its id, and the tmux server that gave it. */
+  closed: { window: string; server?: number };
+}
+
 /** A deletion under way, as kept in dataDir/worktree-removals.json in case the hub stops. */
 type Note = Omit<RemovalDone, 'worktree' | 'reason'> & Pick<ActivityWorktree, 'path' | 'name' | 'branch'>;
 
@@ -395,10 +412,13 @@ const isNote = (note: unknown): note is Note =>
 type Closing = Extract<ActionOp, { op: 'killWindow' | 'killSession' }>;
 type ClosingHost = Pick<HostMonitor, 'id' | 'name' | 'exec' | 'snapshot' | 'refresh'>;
 
+/** A number of the client's: anything but a whole number from zero lets nothing be lost. */
+const count = (n: unknown): number => (typeof n === 'number' && Number.isSafeInteger(n) && n >= 0 ? n : 0);
+
 /**
- * The worktrees a client asks to delete: it is not trusted with anything but naming them, and its
- * paths are only compared with those read. Anything but a `true` keeps what would be lost, and so
- * does one of two entries for a path that disagree.
+ * The worktrees a client asks to delete. Its paths are only compared with those read, and what it
+ * says the dialog showed is taken as numbers and nothing else (`count`): of two entries for a path,
+ * the smaller of each number counts.
  */
 function askedRemovals(worktrees: unknown): WorktreeRemoval[] {
   if (!Array.isArray(worktrees)) return [];
@@ -408,7 +428,8 @@ function askedRemovals(worktrees: unknown): WorktreeRemoval[] {
     if (typeof path !== 'string' || !path.startsWith('/') || path.length > MAX_PATH) continue;
     const before = asked.get(path);
     if (!before && asked.size === MAX_ASKED) continue;
-    asked.set(path, { path, force: entry!.force === true && (before?.force ?? true), commits: entry!.commits === true && (before?.commits ?? true) });
+    const least = (key: 'dirty' | 'untracked' | 'commits') => Math.min(count(entry![key]), before?.[key] ?? Infinity);
+    asked.set(path, { path, dirty: least('dirty'), untracked: least('untracked'), commits: least('commits') });
   }
   return [...asked.values()];
 }
@@ -434,9 +455,34 @@ function whyBlocked(blocked: NonNullable<WindowWorktree['blocked']>): string {
   return 'El hook WorktreeRemove de la máquina no se puede leer o ejecutar desde aquí';
 }
 
+/** Why nothing is deleted when the machine could not say what a worktree holds. */
+const unreadableReason = (err: unknown) => `No se ha podido leer el worktree: ${scriptFailure(err)}`;
+
+/**
+ * A deletion that waited its turn, as the machine is now: its target, with the hooks declared now,
+ * or why it is not to run. The wait lasts what the hooks ahead take, long enough for a window to be
+ * opened in the worktree. One that is not read any more is left to the script, which settles it.
+ */
+async function readAtTurn(host: ClosingHost, { target, closed }: Job): Promise<RemovalTarget | string> {
+  await host.refresh().catch(() => {});
+  const { sessions, serverPid } = host.snapshot;
+  // A refresh that failed leaves the closed window in the snapshot. Another tmux server gives its
+  // ids again, to windows that do count.
+  const { others } = splitWindows(sessions, serverPid === closed.server ? closed.window : '');
+  let read: LinkedWorktree | undefined;
+  try {
+    read = (await readWorktrees(host.exec, [target.path], others)).find((w) => w.worktree.path === target.path);
+  } catch (err) {
+    return unreadableReason(err);
+  }
+  if (!read) return target;
+  return read.worktree.blocked ? whyBlocked(read.worktree.blocked) : { ...target, hooks: read.hooks };
+}
+
 /**
  * Closing windows along with their worktrees (D9): the worktrees are read again, the window is
- * closed, and the deletions run after the close has answered, one after another.
+ * closed, and the deletions run after the close has answered, one after another in each repository,
+ * whichever close asked for them. One that had to wait reads its worktree again (`readAtTurn`).
  *
  * Events: 'done' (RemovalDone), once for each worktree asked for.
  */
@@ -444,6 +490,8 @@ export class WorktreeRemovals extends EventEmitter {
   private readonly file: string;
   private notes: Note[];
   private stopped = false;
+  /** The last deletion under way or waiting in each repository, by its machine and main folder. */
+  private readonly queues = new Map<string, Promise<void>>();
 
   constructor(dataDir: string) {
     super();
@@ -475,6 +523,7 @@ export class WorktreeRemovals extends EventEmitter {
     if (!asked.length) return run();
     // Which windows use a worktree is read from the snapshot: as it is now.
     await host.refresh().catch(() => {});
+    const server = host.snapshot.serverPid;
     const closing = closingWindow(host.snapshot.sessions, op);
     const panes = closing.window?.panes ?? [];
     let found: LinkedWorktree[] = [];
@@ -483,14 +532,15 @@ export class WorktreeRemovals extends EventEmitter {
       found = await readWorktrees(host.exec, panes.map((p) => p.path).filter(Boolean), closing.others);
     } catch (err) {
       // The window closes all the same.
-      unreadable = `No se ha podido leer el worktree: ${scriptFailure(err)}`;
+      unreadable = unreadableReason(err);
     }
     const result = await run();
 
     const space = closing.space?.name ?? '';
-    const jobs: { note: Note; target: RemovalTarget }[] = [];
+    const jobs: Job[] = [];
     const refused: { note: Note; reason: string }[] = [];
-    for (const { path, force, commits } of asked) {
+    for (const removal of asked) {
+      const { path } = removal;
       const read = found.find((w) => w.worktree.path === path);
       const branch = read?.worktree.branch;
       const note: Note = { host: host.id, hostName: host.name, space, windowName: closing.window?.name ?? space, path, name: posix.basename(path), ...(branch ? { branch } : {}) };
@@ -501,28 +551,46 @@ export class WorktreeRemovals extends EventEmitter {
       else if (read.worktree.blocked) refused.push({ note, reason: whyBlocked(read.worktree.blocked) });
       else {
         const session = panes.find((p) => p.agentSession && inside(p.path, path))?.agentSession;
-        jobs.push({ note, target: { path, main: read.main, hooks: read.hooks, force, commits, ...(session ? { session } : {}) } });
+        const closed = { window: closing.window?.id ?? '', server };
+        jobs.push({ note, closed, target: { ...removal, main: read.main, hooks: read.hooks, ...(session ? { session } : {}) } });
       }
     }
     // Noted before the answer: from here a stop of the hub is reported.
     this.notes.push(...jobs.map((job) => job.note));
     this.save();
     for (const { note, reason } of refused) this.report(note, { removed: false, reason });
-    void this.delete(host.exec, jobs);
+    for (const job of jobs) this.enqueue(host, job);
     return result;
   }
 
-  /** One after another, each taking its note off when it ends. */
-  private async delete(exec: Machine, jobs: { note: Note; target: RemovalTarget }[]): Promise<void> {
-    for (const { note, target } of jobs) {
-      if (this.stopped) return;
-      const result = await removeWorktree(exec, target);
-      // Stopping the hub ends the script too: its result says nothing, and the note tells the next run.
-      if (this.stopped) return;
-      this.report(note, result);
-      this.notes = this.notes.filter((n) => n !== note);
-      this.save();
-    }
+  /**
+   * Runs a deletion after those its repository already has: its worktrees share git's locks, and a
+   * hook may not stand two runs at once.
+   */
+  private enqueue(host: ClosingHost, job: Job): void {
+    const key = JSON.stringify([job.note.host, job.target.main]);
+    const ahead = this.queues.get(key);
+    const last = (ahead ?? Promise.resolve())
+      .then(() => this.delete(host, job, !!ahead))
+      .finally(() => {
+        if (this.queues.get(key) === last) this.queues.delete(key);
+      });
+    this.queues.set(key, last);
+  }
+
+  /** Runs a deletion, or finds why not to, and takes its note off when it ends. */
+  private async delete(host: ClosingHost, job: Job, waited: boolean): Promise<void> {
+    if (this.stopped) return;
+    const now = waited ? await readAtTurn(host, job) : job.target;
+    // The hub may have stopped during that reading: nothing starts then.
+    if (this.stopped) return;
+    const { note } = job;
+    const result: RemovalResult = typeof now === 'string' ? { removed: false, reason: now } : await removeWorktree(host.exec, now);
+    // Stopping the hub ends the script too: its result says nothing, and the note tells the next run.
+    if (this.stopped) return;
+    this.report(note, result);
+    this.notes = this.notes.filter((n) => n !== note);
+    this.save();
   }
 
   private report({ path, name, branch, host, hostName, space, windowName }: Note, result: RemovalResult): void {

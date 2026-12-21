@@ -36,7 +36,7 @@ export function worktreeWarnings(w: WindowWorktree): string[] {
 
 /** What the hub is asked for a ticked worktree: it may only lose what `worktreeWarnings` told of. */
 export function worktreeRemoval(w: WindowWorktree): WorktreeRemoval {
-  return { path: w.path, force: w.dirty + w.untracked > 0, commits: onlyHere(w) };
+  return { path: w.path, dirty: w.dirty, untracked: w.untracked, commits: onlyHere(w) ? w.ahead : 0 };
 }
 
 /** Why the dialog offers no checkbox for a worktree. */

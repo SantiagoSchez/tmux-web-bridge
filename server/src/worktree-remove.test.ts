@@ -7,6 +7,7 @@ import { basename, dirname, join } from 'node:path';
 import { mock, test } from 'node:test';
 import { ACTIVITY_HREF } from '../../shared/panel-links.js';
 import type { PushPayload, SessionInfo, WindowInfo, WindowWorktree, WorktreeRemoval } from '../../shared/types.js';
+import { worktreeRemoval } from '../../shared/worktree-removal.js';
 import { runAction } from './actions.js';
 import { ActivityLog } from './activity.js';
 import { shQuote, TmuxError } from './exec.js';
@@ -232,7 +233,7 @@ test('a worktree git cannot give the state of fails the reading, instead of show
 // ---------------------------------------------------------------- deleting one, without a hook
 
 /** A worktree to delete, as the closing window asks for it on a machine without a hook. */
-const target = (path: string, main: string, more: Partial<RemovalTarget> = {}): RemovalTarget => ({ path, main, force: false, commits: false, hooks: [], ...more });
+const target = (path: string, main: string, more: Partial<RemovalTarget> = {}): RemovalTarget => ({ path, main, dirty: 0, untracked: 0, commits: 0, hooks: [], ...more });
 
 /** Short waits, so no test waits as long as a machine would. */
 const remove = (home: string, t: RemovalTarget, lockWaitSeconds = 0.3) => removeWorktree(machine(home), t, { lockWaitSeconds });
@@ -275,19 +276,39 @@ test('a detached worktree has no branch to keep or delete', () =>
     assert.deepEqual([existsSync(wt), hasBranch(home, repo, 'feature-14-login')], [false, true]);
   }));
 
-test('changes the dialog did not warn of keep the worktree, and are lost when it did', () =>
+const moreChanges = (dirty: number, untracked: number) => ({
+  removed: false,
+  reason: `Tiene más cambios de los que mostró el diálogo (${dirty} con cambios, ${untracked} sin seguimiento)`,
+});
+
+test('more files of either kind than the dialog showed keep the worktree; no more than those are lost', () =>
   withHome(async (home) => {
     const { repo } = fixture(home);
     const wt = worktree(home, repo);
     git(home, repo, 'config', 'status.showUntrackedFiles', 'no');
     write(join(wt, 'new'), 'new');
-    assert.deepEqual(await remove(home, target(wt, repo)), { removed: false, reason: 'Tiene cambios sin guardar (0 con cambios, 1 sin seguimiento)' });
+    assert.deepEqual(await remove(home, target(wt, repo)), moreChanges(0, 1));
+    // Each kind has its own number: a changed file the dialog showed does not cover an untracked one.
+    assert.deepEqual(await remove(home, target(wt, repo, { dirty: 2 })), moreChanges(0, 1));
     write(join(wt, 'a'), 'changed');
     write(join(wt, 'b'), 'changed');
-    assert.deepEqual(await remove(home, target(wt, repo)), { removed: false, reason: 'Tiene cambios sin guardar (2 con cambios, 1 sin seguimiento)' });
+    assert.deepEqual(await remove(home, target(wt, repo, { dirty: 1, untracked: 5 })), moreChanges(2, 1));
     assert.deepEqual([readFileSync(join(wt, 'new'), 'utf8'), readFileSync(join(wt, 'a'), 'utf8')], ['new', 'changed']);
-    assert.deepEqual(await remove(home, target(wt, repo, { force: true })), { removed: true, branchKept: false });
+    assert.deepEqual(await remove(home, target(wt, repo, { dirty: 2, untracked: 1 })), { removed: true, branchKept: false });
     assert.equal(existsSync(wt), false);
+  }));
+
+test('a worktree with no changes is not forced, whatever the dialog showed: git still refuses what appears after the count', () =>
+  withHome(async (home) => {
+    const { repo } = fixture(home);
+    const wt = worktree(home, repo);
+    // The machine's git, with a session that writes just before the deletion, past every check.
+    const real = execFileSync('/bin/sh', ['-c', 'command -v git']).toString().trim();
+    program(join(home, 'git-bin'), 'git', `[ "$1 $2" != 'worktree remove' ] || echo late > ${shQuote(join(wt, 'late'))}\nexec ${shQuote(real)} "$@"`);
+    const exec = machine(home, { PATH: `${join(home, 'git-bin')}:${process.env.PATH}` });
+    const result = await removeWorktree(exec, target(wt, repo, { dirty: 2, untracked: 2 }));
+    assert.match('reason' in result ? result.reason : 'deleted', /contains modified or untracked files/);
+    assert.equal(readFileSync(join(wt, 'late'), 'utf8'), 'late\n');
   }));
 
 // ---------------------------------------------------------------- the lock Claude Code leaves
@@ -330,7 +351,7 @@ test('the worktree stays, locked, while the process of its lock is alive', () =>
     const wt = worktree(home, repo);
     await withProcess('sleep 30', async (child) => {
       claudeLock(home, repo, wt, child.pid!);
-      assert.deepEqual(await remove(home, target(wt, repo, { force: true })), { removed: false, reason: 'Lo usa otra sesión de Claude Code' });
+      assert.deepEqual(await remove(home, target(wt, repo)), { removed: false, reason: 'Lo usa otra sesión de Claude Code' });
       assert.deepEqual([existsSync(wt), existsSync(lockedFile(repo))], [true, true]);
     });
   }));
@@ -360,7 +381,7 @@ test('a lock put by hand is not taken off', () =>
     const { repo } = fixture(home);
     const wt = worktree(home, repo);
     git(home, repo, 'worktree', 'lock', '--reason', 'do not touch', wt);
-    assert.deepEqual(await remove(home, target(wt, repo, { force: true })), { removed: false, reason: 'El worktree está bloqueado' });
+    assert.deepEqual(await remove(home, target(wt, repo)), { removed: false, reason: 'El worktree está bloqueado' });
     assert.deepEqual([existsSync(wt), readFileSync(lockedFile(repo), 'utf8').trim()], [true, 'do not touch']);
   }));
 
@@ -392,7 +413,7 @@ test('a folder that is not a linked worktree of that repository is not touched',
     execFileSync('git', ['clone', '-q', bare, clone], { env: env(home), stdio: 'pipe' });
     mkdirSync(join(repo, 'sub'));
     for (const path of [theirs, plain, clone, repo, join(repo, 'sub')]) {
-      assert.deepEqual(await remove(home, target(path, repo, { force: true })), { removed: false, reason: 'La carpeta no es un worktree de ese repositorio' }, path);
+      assert.deepEqual(await remove(home, target(path, repo, { dirty: 9, untracked: 9 })), { removed: false, reason: 'La carpeta no es un worktree de ese repositorio' }, path);
       assert.equal(existsSync(path), true, path);
     }
   }));
@@ -403,7 +424,7 @@ test('a main folder that is gone, or is no repository any more, is a failure tha
     const wt = worktree(home, repo);
     mkdirSync(join(home, 'plain'));
     for (const main of [join(home, 'gone'), join(home, 'plain')]) {
-      assert.deepEqual(await remove(home, target(wt, main, { force: true })), { removed: false, reason: 'No se encuentra la carpeta principal del repositorio' }, main);
+      assert.deepEqual(await remove(home, target(wt, main)), { removed: false, reason: 'No se encuentra la carpeta principal del repositorio' }, main);
     }
     assert.equal(existsSync(wt), true);
   }));
@@ -566,26 +587,28 @@ test('with a hook, git neither deletes the worktree nor touches its branch', () 
     assert.deepEqual([isWorktree(home, repo, wt), hasBranch(home, repo, 'feature-14-login')], [true, true]);
   }));
 
-test('without force, a new file stops the deletion before any hook; with it, the hooks run', () =>
+test('more changes than the dialog showed stop the deletion before any hook; with no more, the hooks run', () =>
   withHome(async (home) => {
     const { repo } = fixture(home);
     const wt = worktree(home, repo);
-    write(join(wt, 'new'), 'new');
+    write(join(wt, 'announced'), 'x');
+    write(join(wt, 'late'), 'x');
     const log = join(home, 'log');
     const hooks = [hook(`echo ran >> ${shQuote(log)}; rm -rf ${shQuote(wt)}`)];
-    assert.deepEqual(await remove(home, target(wt, repo, { hooks })), { removed: false, reason: 'Tiene cambios sin guardar (0 con cambios, 1 sin seguimiento)' });
+    assert.deepEqual(await remove(home, target(wt, repo, { hooks, untracked: 1 })), moreChanges(0, 2));
     assert.deepEqual([existsSync(log), existsSync(wt)], [false, true]);
-    assert.deepEqual(await remove(home, target(wt, repo, { hooks, force: true })), { removed: true });
+    assert.deepEqual(await remove(home, target(wt, repo, { hooks, untracked: 2 })), { removed: true });
   }));
 
-test('what the closing session writes while it is waited on stops the deletion before any hook, and leaves its lock', () =>
+test('what the closing session writes while it is waited on, over what the dialog showed, stops the deletion before any hook and leaves its lock', () =>
   withHome(async (home) => {
     const { repo } = fixture(home);
     const wt = worktree(home, repo);
+    write(join(wt, 'announced'), 'x');
     await withProcess(`sleep 0.5; echo late > ${shQuote(join(wt, 'late'))}`, async (child) => {
       claudeLock(home, repo, wt, child.pid!);
-      const result = await remove(home, target(wt, repo, { hooks: [hook(`rm -rf ${shQuote(wt)}`)] }), 10);
-      assert.deepEqual(result, { removed: false, reason: 'Tiene cambios sin guardar (0 con cambios, 1 sin seguimiento)' });
+      const result = await remove(home, target(wt, repo, { untracked: 1, hooks: [hook(`rm -rf ${shQuote(wt)}`)] }), 10);
+      assert.deepEqual(result, moreChanges(0, 2));
       assert.deepEqual([existsSync(wt), existsSync(lockedFile(repo))], [true, true]);
     });
   }));
@@ -600,7 +623,7 @@ test('a worktree and its hooks as read from the machine: the hook saves its chan
     write(join(wt, 'a'), 'unsaved work');
     const [read1] = await read(home, [wt]);
     const { worktree: w, main, hooks } = read1!;
-    assert.deepEqual(await removeWorktree(machine(home), { path: w.path, main, hooks, force: true, commits: false }), { removed: true });
+    assert.deepEqual(await removeWorktree(machine(home), { ...worktreeRemoval(w), main, hooks }), { removed: true });
     assert.deepEqual([existsSync(wt), readFileSync(join(home, 'saved'), 'utf8')], [false, 'unsaved work']);
   }));
 
@@ -631,9 +654,9 @@ function detached(home: string, repo: string): string {
   return wt;
 }
 
-const LOOSE = { removed: false, reason: 'Tiene 1 commit que no está en ninguna rama' };
+const moreCommits = (n: number) => ({ removed: false, reason: `Tiene más commits sin rama de los que mostró el diálogo (${n})` });
 
-test('a commit made on a worktree with no branch after the reading keeps it, unless the dialog warned that commits would be lost', () =>
+test('more commits no branch holds than the dialog showed keep a worktree with no branch, before any hook', () =>
   withHome(async (home) => {
     const { repo } = fixture(home);
     const wt = detached(home, repo);
@@ -641,13 +664,13 @@ test('a commit made on a worktree with no branch after the reading keeps it, unl
     commit(home, wt, 'late');
     const tip = git(home, wt, 'rev-parse', 'HEAD');
     const log = join(home, 'log');
-    for (const hooks of [[], [hook(`echo ran >> ${shQuote(log)}; rm -rf ${shQuote(wt)}`)]]) {
-      assert.deepEqual(await remove(home, target(wt, repo, { hooks, force: true })), LOOSE);
-    }
+    const hooks = [hook(`echo ran >> ${shQuote(log)}; rm -rf ${shQuote(wt)}`)];
+    for (const more of [{}, { hooks }]) assert.deepEqual(await remove(home, target(wt, repo, more)), moreCommits(1));
     assert.deepEqual([existsSync(log), git(home, wt, 'rev-parse', 'HEAD')], [false, tip]);
     commit(home, wt, 'later');
-    assert.deepEqual(await remove(home, target(wt, repo)), { removed: false, reason: 'Tiene 2 commits que no están en ninguna rama' });
-    assert.deepEqual(await remove(home, target(wt, repo, { commits: true })), { removed: true });
+    for (const more of [{ commits: 1 }, { commits: 1, hooks }]) assert.deepEqual(await remove(home, target(wt, repo, more)), moreCommits(2));
+    assert.equal(existsSync(log), false);
+    assert.deepEqual(await remove(home, target(wt, repo, { commits: 2 })), { removed: true });
     assert.equal(existsSync(wt), false);
   }));
 
@@ -660,15 +683,16 @@ test('a commit held by a local branch or by origin does not keep a worktree with
     assert.deepEqual(await remove(home, target(wt, repo)), { removed: true });
   }));
 
-test('a commit made while the closing session is waited on stops the deletion too', () =>
+test('a commit made while the closing session is waited on, over those the dialog showed, stops the deletion too', () =>
   withHome(async (home) => {
     const { repo } = fixture(home);
     const wt = detached(home, repo);
+    commit(home, wt, 'announced');
     const late = `sleep 0.5; cd ${shQuote(wt)} && echo x > late && git add late && git commit -qm late`;
     await withProcess(late, async (child) => {
       claudeLock(home, repo, wt, child.pid!);
       // The process commits with the throwaway HOME's identity, not the developer's.
-      assert.deepEqual(await remove(home, target(wt, repo), 10), LOOSE);
+      assert.deepEqual(await remove(home, target(wt, repo, { commits: 1 }), 10), moreCommits(2));
       assert.deepEqual([existsSync(wt), existsSync(lockedFile(repo))], [true, true]);
     }, env(home));
   }));
@@ -679,9 +703,9 @@ test('the commits of a worktree with no branch whose folder is gone are not prun
     const wt = detached(home, repo);
     commit(home, wt, 'late');
     rmSync(wt, { recursive: true });
-    assert.deepEqual(await remove(home, target(wt, repo)), LOOSE);
+    assert.deepEqual(await remove(home, target(wt, repo)), moreCommits(1));
     assert.equal(isWorktree(home, repo, wt), true);
-    assert.deepEqual(await remove(home, target(wt, repo, { commits: true })), { removed: true });
+    assert.deepEqual(await remove(home, target(wt, repo, { commits: 1 })), { removed: true });
     assert.equal(isWorktree(home, repo, wt), false);
   }));
 
@@ -765,7 +789,7 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 /** The WorktreeRemove hooks of the repository, in its main folder's settings. */
 const mainHooks = (repo: string, ...hooks: object[]) => write(join(repo, '.claude/settings.json'), removeHooks(...hooks.map((h) => ({ type: 'command', ...h }))));
 
-const ask = (path: string, more: Partial<WorktreeRemoval> = {}): WorktreeRemoval => ({ path, force: false, commits: false, ...more });
+const ask = (path: string, more: Partial<WorktreeRemoval> = {}): WorktreeRemoval => ({ path, dirty: 0, untracked: 0, commits: 0, ...more });
 
 const killWindow = (window: string, worktrees: unknown) => ({ op: 'killWindow', window, worktrees: worktrees as WorktreeRemoval[] }) as const;
 const killSession = (session: string, worktrees: unknown) => ({ op: 'killSession', session, worktrees: worktrees as WorktreeRemoval[] }) as const;
@@ -827,7 +851,7 @@ test('a path no pane of the window works in closes the window and deletes nothin
     const other = worktree(home, repo, 'login-2', 'login-2');
     const { removals, notes, ended } = removalsOf(home);
     const seen: string[] = [];
-    await removals.close(host(home, oneWindow([mine])), killWindow('@1', [ask(other, { force: true, commits: true }), ask(repo), ask('/')]), tmuxClose(seen));
+    await removals.close(host(home, oneWindow([mine])), killWindow('@1', [ask(other, { dirty: 1, untracked: 1, commits: 1 }), ask(repo), ask('/')]), tmuxClose(seen));
     const reason = 'Esa ventana no trabaja en ese worktree';
     assert.deepEqual(await ended(3), [other, repo, '/'].map((path) => unread(path, reason)));
     assert.deepEqual([seen, existsSync(mine), existsSync(other), existsSync(repo), notes()], [['closed'], true, true, true, []]);
@@ -841,7 +865,7 @@ test('a worktree another window uses, a locked one and one whose hook cannot run
     git(home, repo, 'worktree', 'lock', locked);
     const sessions = [space('$1', 'web', [win('@1', 'login', [used, locked]), win('@2', 'tests', [used])])];
     const { removals, ended } = removalsOf(home);
-    await removals.close(host(home, sessions), killWindow('@1', [ask(used, { force: true }), ask(locked, { force: true })]), tmuxClose());
+    await removals.close(host(home, sessions), killWindow('@1', [ask(used, { untracked: 9 }), ask(locked, { untracked: 9 })]), tmuxClose());
     assert.deepEqual(await ended(2), [report(used, {}, 'Lo usa «web › tests»'), report(locked, {}, 'El worktree está bloqueado')]);
     mainHooks(repo, { type: 'prompt', prompt: 'x' });
     await removals.close(host(home, oneWindow([used])), killWindow('@1', [ask(used)]), tmuxClose());
@@ -936,23 +960,68 @@ test('a request that is not a list of worktrees only closes the window', () =>
     assert.deepEqual([existsSync(wt), done, notes()], [true, [], []]);
   }));
 
-test('only a true of the dialog lets changes be lost, and one worktree asked twice is deleted once', () =>
+test('only a whole number from zero lets anything be lost, and of one worktree asked twice the smaller numbers count', () =>
   withHome(async (home) => {
     const { repo } = fixture(home);
     const wt = worktree(home, repo);
-    write(join(wt, 'dirty'), 'x');
+    write(join(wt, 'a'), 'changed');
+    write(join(wt, 'new'), 'x');
     const { removals, done, ended } = removalsOf(home);
     const of = () => host(home, oneWindow([wt]));
-    await removals.close(of(), killWindow('@1', [{ path: wt, force: 'false', commits: 1 }]), tmuxClose());
-    await removals.close(of(), killWindow('@1', [ask(wt, { force: true }), ask(wt)]), tmuxClose());
-    await removals.close(of(), killWindow('@1', [ask(wt), ask(wt, { force: true })]), tmuxClose());
-    const kept = 'Tiene cambios sin guardar (0 con cambios, 1 sin seguimiento)';
-    assert.deepEqual((await ended(3)).map((d) => d.reason), [kept, kept, kept]);
-    await removals.close(of(), killWindow('@1', [ask(wt, { force: true }), ask(wt, { force: true })]), tmuxClose());
-    await ended(4);
+    const ran = join(home, 'ran');
+    const asked: unknown[][] = [
+      // Never a text of the client's in the script.
+      [{ path: wt, dirty: '9', untracked: `9; touch ${shQuote(ran)}`, commits: 0 }],
+      [{ path: wt, dirty: true, untracked: [9], commits: null }],
+      [{ path: wt, dirty: 1.5, untracked: -1 }],
+      // The smaller of each number, whichever entry it is in.
+      [ask(wt, { dirty: 1 }), ask(wt, { untracked: 1 })],
+      [ask(wt, { dirty: 1, untracked: 1 }), ask(wt)],
+    ];
+    for (const worktrees of asked) await removals.close(of(), killWindow('@1', worktrees), tmuxClose());
+    assert.deepEqual(
+      (await ended(asked.length)).map((d) => d.reason),
+      asked.map(() => moreChanges(1, 1).reason),
+    );
+    assert.equal(existsSync(ran), false);
+    await removals.close(of(), killWindow('@1', [ask(wt, { dirty: 2, untracked: 1 }), ask(wt, { dirty: 1, untracked: 2 })]), tmuxClose());
+    await ended(asked.length + 1);
     // A second deletion of the same folder would be reported too.
     await sleep(100);
-    assert.deepEqual([done.length, existsSync(wt)], [4, false]);
+    assert.deepEqual([done.length, existsSync(wt)], [asked.length + 1, false]);
+  }));
+
+/** What the dialog of the window «login» sends for its one worktree, ticked as it shows now. */
+const tickedNow = async (home: string, wt: string) => worktreeRemoval((await offered(host(home, oneWindow([wt])), '@1'))[0]!);
+
+test('a window closed after its Claude changed more than the dialog showed keeps its worktree with every file', () =>
+  withHome(async (home) => {
+    const { repo } = fixture(home);
+    const wt = worktree(home, repo);
+    write(join(wt, 'one'), 'x');
+    const ticked = await tickedNow(home, wt);
+    write(join(wt, 'a'), 'changed');
+    write(join(wt, 'two'), 'x');
+    const { removals, ended } = removalsOf(home);
+    const seen: string[] = [];
+    await removals.close(host(home, oneWindow([wt])), killWindow('@1', [ticked]), tmuxClose(seen));
+    assert.deepEqual(await ended(1), [report(wt, {}, moreChanges(1, 2).reason)]);
+    assert.deepEqual([seen, readFileSync(join(wt, 'a'), 'utf8'), existsSync(join(wt, 'one')), existsSync(join(wt, 'two'))], [['closed'], 'changed', true, true]);
+  }));
+
+test('a window closed after its Claude made more commits than the dialog showed keeps its worktree with all of them', () =>
+  withHome(async (home) => {
+    const { repo } = fixture(home);
+    const wt = detached(home, repo);
+    commit(home, wt, 'one');
+    const ticked = await tickedNow(home, wt);
+    commit(home, wt, 'two');
+    commit(home, wt, 'three');
+    const tip = git(home, wt, 'rev-parse', 'HEAD');
+    const { removals, ended } = removalsOf(home);
+    await removals.close(host(home, oneWindow([wt])), killWindow('@1', [ticked]), tmuxClose());
+    assert.deepEqual((await ended(1)).map((d) => d.reason), [moreCommits(3).reason]);
+    assert.equal(git(home, wt, 'rev-parse', 'HEAD'), tip);
   }));
 
 test('a deletion a restart cut is reported once as failed, and nothing is run for it', () =>
@@ -984,21 +1053,184 @@ test('a file of notes that cannot be read starts empty', () =>
     }
   }));
 
-test('a deletion that ends as the hub stops keeps its note for the next start, and the next one is not started', () =>
+/** A hook that notes its worktree in `log` as it starts and ends, waits for `go` and then runs `then`. */
+const heldHook = (log: string, go: string, then = 'true') =>
+  hook(`p=$(sed 's/.*"worktree_path":"//; s/".*//'); echo "start $p" >> ${shQuote(log)}; while [ ! -f ${shQuote(go)} ]; do sleep 0.05; done; echo "end $p" >> ${shQuote(log)}; ${then}`, { timeout: 20 });
+
+const lines = (file: string) => (existsSync(file) ? readFileSync(file, 'utf8').split('\n').filter(Boolean) : []);
+
+/** Resolves once a hook has written `n` lines. */
+const logged = async (log: string, n: number) => {
+  for (const until = Date.now() + 10_000; lines(log).length < n; await sleep(20)) assert.ok(Date.now() < until, `el hook solo ha escrito: ${lines(log).join(', ')}`);
+};
+
+test('the worktrees of windows closed one after the other wait for each other in one repository, past one that fails', () =>
   withHome(async (home) => {
     const { repo } = fixture(home);
     const one = worktree(home, repo, 'one', 'one');
     const two = worktree(home, repo, 'two', 'two');
     const go = join(home, 'go');
     const log = join(home, 'log');
-    mainHooks(repo, hook(`p=$(sed 's/.*"worktree_path":"//; s/".*//'); echo "$p" >> ${shQuote(log)}; while [ ! -f ${shQuote(go)} ]; do sleep 0.05; done`, { timeout: 20 }));
+    // The first hook leaves its folder with an error; the second one deletes it.
+    mainHooks(repo, heldHook(log, go, `case "$p" in */one) exit 1 ;; *) rm -rf "$p" ;; esac`));
+    const { removals, ended } = removalsOf(home);
+    const sessions = [space('$1', 'web', [win('@1', 'login', [one]), win('@2', 'signup', [two])])];
+    const seen: string[] = [];
+    await removals.close(host(home, sessions), killWindow('@1', [ask(one)]), tmuxClose(seen));
+    await logged(log, 1);
+    // The second close answers with the first hook still running.
+    await removals.close(host(home, sessions), killWindow('@2', [ask(two)]), tmuxClose(seen));
+    // Long enough for a hook that did not wait to start.
+    await sleep(700);
+    assert.deepEqual([seen, lines(log)], [['closed', 'closed'], [`start ${one}`]]);
+    write(go, '');
+    assert.deepEqual(
+      (await ended(2)).map((d) => [d.windowName, d.worktree.removed]),
+      [
+        ['login', false],
+        ['signup', true],
+      ],
+    );
+    assert.deepEqual(lines(log), [`start ${one}`, `end ${one}`, `start ${two}`, `end ${two}`]);
+  }));
+
+test('the deletions of two repositories do not wait for each other', () =>
+  withHome(async (home) => {
+    const { bare, repo } = fixture(home);
+    const other = join(home, 'other');
+    execFileSync('git', ['clone', '-q', bare, other], { env: env(home), stdio: 'pipe' });
+    const one = worktree(home, repo, 'one', 'one');
+    const two = worktree(home, other, 'two', 'two');
+    const go = join(home, 'go');
+    const log = join(home, 'log');
+    for (const main of [repo, other]) mainHooks(main, heldHook(log, go, 'rm -rf "$p"'));
+    const { removals, ended } = removalsOf(home);
+    const sessions = [space('$1', 'web', [win('@1', 'login', [one]), win('@2', 'signup', [two])])];
+    await removals.close(host(home, sessions), killWindow('@1', [ask(one)]), tmuxClose());
+    await removals.close(host(home, sessions), killWindow('@2', [ask(two)]), tmuxClose());
+    // Both hooks under way, neither let go.
+    await logged(log, 2);
+    assert.deepEqual(lines(log).sort(), [`start ${one}`, `start ${two}`].sort());
+    write(go, '');
+    assert.deepEqual((await ended(2)).map((d) => d.worktree.removed), [true, true]);
+  }));
+
+/**
+ * The windows «login» and «signup» of the space «web», each in a worktree of one repository, closed
+ * in a row: the deletion of `two` waits for the hook of `one`, held until `go` is written. What tmux
+ * has from then on (`opens`) reaches the snapshot only with a refresh, as on the hub.
+ */
+async function waitingBehindAHook(home: string) {
+  const { repo } = fixture(home);
+  const one = worktree(home, repo, 'one', 'one');
+  const two = worktree(home, repo, 'two', 'two');
+  const go = join(home, 'go');
+  const log = join(home, 'log');
+  mainHooks(repo, heldHook(log, go, 'rm -rf "$p"'));
+  const kept = removalsOf(home);
+  let tmux = { sessions: [space('$1', 'web', [win('@1', 'login', [one]), win('@2', 'signup', [two])])], serverPid: 100 };
+  const of = host(home, tmux.sessions);
+  Object.assign(of.snapshot, tmux);
+  of.refresh = async () => void Object.assign(of.snapshot, tmux);
+  await kept.removals.close(of, killWindow('@1', [ask(one)]), tmuxClose());
+  await logged(log, 1);
+  await kept.removals.close(of, killWindow('@2', [ask(two)]), tmuxClose());
+  const opens = (windows: WindowInfo[], serverPid = 100) => void (tmux = { sessions: [space('$1', 'web', windows)], serverPid });
+  opens([]);
+  /** Lets the first hook end and gives both deletions once they have. */
+  const release = async () => {
+    write(go, '');
+    return kept.ended(2);
+  };
+  /** The worktrees a hook has started on. */
+  const hooked = () => lines(log).filter((l) => l.startsWith('start ')).map((l) => basename(l));
+  return { ...kept, repo, one, two, go, log, host: of, opens, release, hooked };
+}
+
+/** The deletion of the window «signup», which waited: kept for `reason`. */
+const keptAtItsTurn = (path: string, reason: string): RemovalDone => ({ ...report(path, {}, reason), windowName: 'signup' });
+
+test('a window opened in a worktree while its deletion waits keeps it, and no hook runs for it', () =>
+  withHome(async (home) => {
+    const { two, opens, release, hooked, notes } = await waitingBehindAHook(home);
+    opens([win('@3', 'tests', [two])]);
+    const [, second] = await release();
+    assert.deepEqual(second, keptAtItsTurn(two, 'Lo usa «web › tests»'));
+    assert.deepEqual([hooked(), existsSync(two), notes()], [['one'], true, []]);
+  }));
+
+test('a window of a new tmux server with the id of the closed one is another window', () =>
+  withHome(async (home) => {
+    const { two, opens, release, hooked } = await waitingBehindAHook(home);
+    // The last window closed takes the server with it, and the next one numbers from the start.
+    opens([win('@2', 'tests', [two])], 200);
+    const [, second] = await release();
+    assert.deepEqual(second, keptAtItsTurn(two, 'Lo usa «web › tests»'));
+    assert.deepEqual([hooked(), existsSync(two)], [['one'], true]);
+  }));
+
+test('a failed refresh at its turn does not stop a deletion, nor is the closed window it left in the snapshot another one', () =>
+  withHome(async (home) => {
+    const { two, host: of, release, hooked } = await waitingBehindAHook(home);
+    of.refresh = () => Promise.reject(new Error('tmux'));
+    const [, second] = await release();
+    assert.deepEqual([second!.worktree.removed, hooked(), existsSync(two)], [true, ['one', 'two'], false]);
+  }));
+
+test('a worktree that cannot be read at its turn is kept, and no hook runs for it', () =>
+  withHome(async (home) => {
+    const { repo, two, release, hooked } = await waitingBehindAHook(home);
+    write(join(repo, '.git/worktrees/two/index'), 'not an index');
+    const [, second] = await release();
+    assert.match(second!.reason ?? 'deleted', /^No se ha podido leer el worktree: .*(index|estado)/s);
+    assert.deepEqual([hooked(), existsSync(two)], [['one'], true]);
+  }));
+
+test('a worktree whose folder is gone by its turn counts as deleted', () =>
+  withHome(async (home) => {
+    const { two, release } = await waitingBehindAHook(home);
+    rmSync(two, { recursive: true });
+    const [, second] = await release();
+    assert.deepEqual([second!.worktree.removed, second!.reason], [true, undefined]);
+  }));
+
+test('a stop of the hub during the reading of a deletion that waited starts nothing for it', () =>
+  withHome(async (home) => {
+    const { removals, host: of, go, done, notes, hooked, two } = await waitingBehindAHook(home);
+    const exec = of.exec;
+    // The next script the machine gets is that reading: the first deletion's already runs.
+    Object.assign(of, {
+      exec: {
+        tmuxCommand: exec.tmuxCommand,
+        shell: (script: string, timeoutMs?: number, input?: Buffer) => {
+          removals.stop();
+          return exec.shell(script, timeoutMs, input);
+        },
+      },
+    });
+    write(go, '');
+    await sleep(1000);
+    assert.deepEqual([done.map((d) => d.windowName), notes().length, hooked(), existsSync(two)], [['login'], 1, ['one'], true]);
+  }));
+
+test('a deletion that ends as the hub stops keeps its note for the next start, and none waiting is started, of that close or a later one', () =>
+  withHome(async (home) => {
+    const { repo } = fixture(home);
+    const one = worktree(home, repo, 'one', 'one');
+    const two = worktree(home, repo, 'two', 'two');
+    const three = worktree(home, repo, 'three', 'three');
+    const go = join(home, 'go');
+    const log = join(home, 'log');
+    mainHooks(repo, heldHook(log, go));
     const { removals, done, notes } = removalsOf(home);
-    await removals.close(host(home, oneWindow([one, two])), killWindow('@1', [ask(one), ask(two)]), tmuxClose());
-    for (const until = Date.now() + 10_000; !existsSync(log); await sleep(20)) assert.ok(Date.now() < until, 'el hook no ha empezado');
+    const sessions = [space('$1', 'web', [win('@1', 'login', [one, two]), win('@2', 'signup', [three])])];
+    await removals.close(host(home, sessions), killWindow('@1', [ask(one), ask(two)]), tmuxClose());
+    await logged(log, 1);
+    await removals.close(host(home, sessions), killWindow('@2', [ask(three)]), tmuxClose());
     removals.stop();
     write(go, '');
-    await sleep(500);
-    assert.deepEqual([done, notes().length, readFileSync(log, 'utf8')], [[], 2, `${one}\n`]);
+    await sleep(700);
+    assert.deepEqual([done, notes().length, lines(log)], [[], 3, [`start ${one}`, `end ${one}`]]);
   }));
 
 test('a close still under way as the hub stops starts no deletion, and leaves it noted', () =>

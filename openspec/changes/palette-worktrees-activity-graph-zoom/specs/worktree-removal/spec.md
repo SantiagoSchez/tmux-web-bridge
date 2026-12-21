@@ -98,25 +98,13 @@ The dialog SHALL show the reason in place of the checkbox when another window wo
 
 ### Requirement: The window closes at once and the hub deletes afterwards
 
-With a checkbox ticked, the hub SHALL check the worktree again, close the window, answer the panel, and then delete the worktree in the background, also with no panel open. It SHALL delete only a worktree the closing window works in and no other window uses. When it has uncommitted or untracked files, or commits no branch holds, that the dialog did not warn of, the hub SHALL keep the worktree and report it as a failure. The window SHALL close whatever becomes of the worktree.
+With a checkbox ticked, the hub SHALL check the worktree again, close the window, answer the panel, and then delete the worktree in the background, also with no panel open. It SHALL delete only a worktree the closing window works in and no other window uses. Deletions in one repository SHALL run one after another, those of windows closed one after the other included. The window SHALL close whatever becomes of the worktree.
 
 #### Scenario: A clean worktree
 
 - **GIVEN** a clean worktree whose branch is whole in `origin`, on a machine without a hook
 - **WHEN** the owner closes its window with the checkbox ticked
 - **THEN** the window closes at once, and the folder and the local branch are gone soon after
-
-#### Scenario: Changes the dialog did not show
-
-- **GIVEN** the dialog said nothing would be lost, and the window's Claude then wrote a file in the worktree
-- **WHEN** the owner confirms with the checkbox ticked
-- **THEN** the window closes, the worktree stays with that file, and the failure says that it has changes
-
-#### Scenario: A commit the dialog did not show
-
-- **GIVEN** a worktree with no branch and nothing to lose, whose Claude commits after the dialog showed
-- **WHEN** the owner confirms with the checkbox ticked
-- **THEN** the window closes, the worktree stays with that commit, and the failure says that it has commits no branch holds
 
 #### Scenario: A folder that is not the window's
 
@@ -130,9 +118,49 @@ With a checkbox ticked, the hub SHALL check the worktree again, close the window
 - **WHEN** the owner closes the panel at once
 - **THEN** the hub finishes the deletion and «Actividad» records it
 
+#### Scenario: Two windows of one repository closed in a row
+
+- **GIVEN** a machine whose hook takes a minute, and two windows in two worktrees of one repository
+- **WHEN** the owner closes both with their checkboxes ticked, the second while the first hook runs
+- **THEN** both windows close at once, and the hook of the second worktree starts when the first one ends
+
+#### Scenario: A window opened while the deletion waits
+
+- **GIVEN** a deletion that waits for the hook of another worktree of its repository
+- **WHEN** the owner opens the window «tests» of the space «web» in the worktree that waits
+- **THEN** that worktree stays, no hook runs for it, and the failure says that «web › tests» uses it
+
+### Requirement: Only what the dialog showed is lost
+
+When the worktree has more files with uncommitted changes, more untracked files or more commits no branch holds than the dialog showed when the checkbox was ticked, the hub SHALL keep it and report a failure that says how many it has, also on a machine with a hook, which SHALL NOT run.
+
+#### Scenario: Changes the dialog did not show
+
+- **GIVEN** the dialog said nothing would be lost, and the window's Claude then wrote a file in the worktree
+- **WHEN** the owner confirms with the checkbox ticked
+- **THEN** the window closes, the worktree stays with that file, and the failure says that it has changes
+
+#### Scenario: More changes than the dialog showed
+
+- **GIVEN** the dialog warned of one untracked file, and the window's Claude then changed a tracked file and wrote another new one
+- **WHEN** the owner confirms with the checkbox ticked
+- **THEN** the window closes, the worktree stays with the three files, and the failure says how many files of each kind it has
+
+#### Scenario: A commit the dialog did not show
+
+- **GIVEN** a worktree with no branch and nothing to lose, whose Claude commits after the dialog showed
+- **WHEN** the owner confirms with the checkbox ticked
+- **THEN** the window closes, the worktree stays with that commit, and the failure says that it has commits no branch holds
+
+#### Scenario: More commits than the dialog showed
+
+- **GIVEN** the dialog warned of one commit no branch holds, and the window's Claude then made two more
+- **WHEN** the owner confirms with the checkbox ticked
+- **THEN** the window closes, the worktree stays with the three commits, and the failure says that it has three
+
 ### Requirement: Without a hook, git deletes the worktree
 
-On a machine without a `WorktreeRemove` hook, the hub SHALL delete the worktree with git, forcing it only when the dialog warned of changes, and SHALL delete the local branch only when every commit of it is in `origin`. When Claude Code left the worktree locked, the hub SHALL wait a few seconds for the session of that lock to end and then unlock it; while the session is alive, it SHALL keep the worktree and report a failure.
+On a machine without a `WorktreeRemove` hook, the hub SHALL delete the worktree with git, forcing it only to lose changes the dialog showed, and SHALL delete the local branch only when every commit of it is in `origin`. When Claude Code left the worktree locked, the hub SHALL wait a few seconds for the session of that lock to end and then unlock it; while the session is alive, it SHALL keep the worktree and report a failure.
 
 #### Scenario: Changes the owner accepted to lose
 

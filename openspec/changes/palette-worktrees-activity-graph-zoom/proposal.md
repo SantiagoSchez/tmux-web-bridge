@@ -42,11 +42,11 @@ Four everyday paths of the panel get in the owner's way:
 - API contract, all additive:
   - `GET /api/files/list?host&window&pane` answers `FileList { root, files, truncated }`.
   - Websocket action `{ op: 'windowWorktrees', window }`, read-only.
-  - `killWindow` and `killSession` accept `worktrees?: { path, force }[]`.
+  - `killWindow` and `killSession` accept `worktrees?: { path, dirty, untracked, commits }[]`.
   - `ActivityEvent.kind` gains `'worktree'`, with a `worktree` field that holds the folder, the branch and the outcome.
 - Stored data: `activity.json` holds the new kind; a new `worktree-removals.json` in the hub's data folder holds the deletions under way. No migration.
 - Machines: the hub deletes a worktree folder, and its local branch when `origin` has every commit of it, only for the checkbox the owner ticked. With a hook, it runs the commands of the machine's `WorktreeRemove` hooks.
-- Code: `shared/types.ts`, `shared/shortcuts.ts`, `shared/search.ts` (new), `shared/activity-groups.ts` (new), `server/src/files.ts`, `server/src/worktree-base.ts`, `server/src/worktree-remove.ts` (new), `server/src/actions.ts`, `server/src/index.ts`, `web/src/components/Palette.tsx`, `ChangeGraph.tsx`, `Activity.tsx`, `Dialogs.tsx`, `Header.tsx`, `Files.tsx`, `Automations.tsx`, `WindowView.tsx`, `web/src/actions.ts` (new), `web/src/api.ts`, `web/src/menus.ts`, `web/src/windowTabs.ts`, `web/src/state.ts` and `web/src/styles.css`; the API table of `README.md`.
+- Code: `shared/types.ts`, `shared/shortcuts.ts`, `shared/search.ts` (new), `shared/activity-groups.ts` (new), `server/src/files.ts`, `server/src/worktree-base.ts`, `server/src/worktree-remove.ts` (new), `server/src/actions.ts`, `server/src/index.ts`, `web/src/components/Palette.tsx`, `ChangeGraph.tsx`, `Activity.tsx`, `Dialogs.tsx`, `Header.tsx`, `Files.tsx`, `Automations.tsx`, `WindowView.tsx`, `web/src/actions.ts` (new), `web/src/api.ts`, `web/src/menus.ts`, `web/src/windowTabs.ts`, `web/src/state.ts` and `web/src/styles.css` and `README.md`.
 
 ## Non-goals
 

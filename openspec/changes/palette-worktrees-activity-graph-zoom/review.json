@@ -1,0 +1,117 @@
+{
+  "version": 1,
+  "pr": null,
+  "budget": {
+    "maxRounds": 3,
+    "extensions": [],
+    "resets": []
+  },
+  "rounds": [
+    {
+      "n": 1,
+      "budgetRound": null,
+      "mode": "full",
+      "sha": "6b6aa902f5f66b077879ae5ed6556ac479084270",
+      "counted": false,
+      "source": "pre-pr",
+      "at": "2026-12-21T20:53:01.254Z",
+      "counts": {
+        "critical": 0,
+        "required": 1,
+        "suggestion": 1,
+        "question": 0,
+        "nitpick": 2
+      }
+    }
+  ],
+  "findings": [
+    {
+      "line": 289,
+      "category": "data",
+      "reasoning": null,
+      "triage": null,
+      "id": "R1-01",
+      "severity": "REQUIRED",
+      "path": "server/src/worktree-remove.ts",
+      "symbol": "removeWorktreeScript",
+      "title": "Si el diálogo avisó de un cambio o de un commit suelto, el borrado se lleva también los que aparecen después sin avisar",
+      "origin": "introduced",
+      "round": 1,
+      "sha": "6b6aa902f5f66b077879ae5ed6556ac479084270",
+      "state": "open",
+      "fixedIn": null,
+      "reopened": 0,
+      "reason": null,
+      "route": null,
+      "followUp": null
+    },
+    {
+      "line": 511,
+      "category": "reliability",
+      "reasoning": "D9 los pone en fila porque pueden compartir repositorio, pero la fila es de cada cierre. Un hook WorktreeRemove que no admite dos ejecuciones a la vez (guarda cambios, cambia ramas) puede fallar o pisarse cuando el usuario cierra dos ventanas seguidas.",
+      "triage": {
+        "holds": true,
+        "harm": "defect",
+        "scope": "diff",
+        "fix": "local",
+        "reason": "`close()` starts `void this.delete(host.exec, jobs)` with only that close's jobs and answers without waiting, so a second window closed while the first hook or git deletion still runs starts another in the same repository, where the two can fail on git's locks or on state the hook shares; D9 deletes one after another because worktrees may share a repository."
+      },
+      "id": "R1-02",
+      "severity": "SUGGESTION",
+      "path": "server/src/worktree-remove.ts",
+      "symbol": "WorktreeRemovals.close",
+      "title": "Los borrados de dos ventanas cerradas seguidas corren a la vez en el mismo repositorio, contra D9",
+      "origin": "introduced",
+      "round": 1,
+      "sha": "6b6aa902f5f66b077879ae5ed6556ac479084270",
+      "state": "open",
+      "fixedIn": null,
+      "reopened": 0,
+      "reason": null,
+      "route": "fix",
+      "followUp": null
+    },
+    {
+      "line": 92,
+      "category": "artifacts",
+      "reasoning": null,
+      "triage": null,
+      "id": "R1-03",
+      "severity": "NITPICK",
+      "path": "openspec/changes/palette-worktrees-activity-graph-zoom/tasks.md",
+      "symbol": null,
+      "title": "La tarea 11.1 y el Impact de la propuesta dan por actualizada la tabla de la API del README, que no ha cambiado",
+      "origin": "introduced",
+      "round": 1,
+      "sha": "6b6aa902f5f66b077879ae5ed6556ac479084270",
+      "state": "dropped",
+      "fixedIn": null,
+      "reopened": 0,
+      "reason": null,
+      "route": null,
+      "followUp": null
+    },
+    {
+      "line": 55,
+      "category": "tests",
+      "reasoning": null,
+      "triage": null,
+      "id": "R1-04",
+      "severity": "NITPICK",
+      "path": "server/src/activity-groups.test.ts",
+      "symbol": null,
+      "title": "El comentario dice que el hub aún no registra el tipo «worktree», que este mismo cambio añade, y el cast sobra",
+      "origin": "introduced",
+      "round": 1,
+      "sha": "6b6aa902f5f66b077879ae5ed6556ac479084270",
+      "state": "dropped",
+      "fixedIn": null,
+      "reopened": 0,
+      "reason": null,
+      "route": null,
+      "followUp": null
+    }
+  ],
+  "escapes": [],
+  "outcome": null
+}

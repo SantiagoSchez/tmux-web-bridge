@@ -52,8 +52,7 @@ test('skips and errors join by automation: two names, or one name with two sourc
 });
 
 test('launches, account events, messages and worktree deletions never join', () => {
-  // `worktree` is a kind the hub does not record yet: the cast stands for any kind with no key of its own.
-  for (const kind of ['launch', 'account', 'message', 'worktree' as ActivityEvent['kind']] as const) {
+  for (const kind of ['launch', 'account', 'message', 'worktree'] as const) {
     const rows = group([event(kind, 2, { source: 'panel' }), event(kind, 1, { source: 'panel' })]);
     assert.deepEqual(rows.map((g) => g.count), [1, 1], kind);
   }

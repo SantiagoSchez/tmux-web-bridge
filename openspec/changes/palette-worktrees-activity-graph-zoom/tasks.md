@@ -79,50 +79,60 @@
 - [x] 9.6 Check it against an isolated hub, at 360 px with touch and at 1280 px: every scenario of the three deltas; in the network log, no request on opening and one per tab entered; the bar at 360 px and in a 240 px column with a pending count, every button whole and of one width
 - [x] 9.7 Commit the group with `/ka:commit` once `pnpm --filter server test`, `pnpm --filter server typecheck`, `pnpm --filter web typecheck` and `pnpm boundaries` pass
 
-## 10. Run tests, typecheck and lint
+## 10. Fix of the review before the pull request
+
+- [x] 10.1 Delegate this group to `ka-developer`: layers `server` (with `shared`) and `web`, tasks 10.2 to 10.5, findings R1-01 to R1-04, `design.md` (D9, D10) and the delta of `worktree-removal`
+- [x] 10.2 R1-01: carry in `WorktreeRemoval` the numbers the dialog showed (`dirty`, `untracked`, `commits`) in place of the two booleans (`shared/types.ts`, `shared/worktree-removal.ts`), read them in `askedRemovals` as whole numbers from zero, and stop the deletion in `removeWorktreeScript` when it counts more, before the lock, after waiting on it and before any hook, with the new words of both failures; verify with the scenarios of «Only what the dialog showed is lost»
+- [x] 10.3 R1-02: run the deletions of one repository in one queue across closes in `WorktreeRemovals`, a stop of the hub and a failed deletion included; read the worktree once more when a deletion that waited gets its turn, and keep one that another window uses by then; verify with two closes in a row, with two repositories and with a window opened during the wait
+- [x] 10.4 R1-04: drop the outdated comment and the cast from `server/src/activity-groups.test.ts`
+- [x] 10.5 Audit the producers and consumers of `WorktreeRemoval` (dialog, `menus.ts`, websocket action, `WorktreeRemovals`, script, tests, standards) and list them
+- [x] 10.6 R1-01: update the rule of `WorktreeRemovals` in `docs/dev-standards/server-standards.md`; R1-03: the proposal and task 12.1 no longer name an API table of `README.md`
+- [x] 10.7 Commit the group with `/ka:commit` once `pnpm --filter server test`, `pnpm --filter server typecheck`, `pnpm --filter web typecheck` and `pnpm boundaries` pass
+
+## 11. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
 
-- [x] 10.1 Run `pnpm --filter server test` and `pnpm --filter server typecheck`, and verify they pass
-- [x] 10.2 Run `pnpm --filter web typecheck` and `pnpm boundaries`, and verify they pass
-- [x] 10.3 Run `ka pr-check --before-review` and fix every failure it reports
+- [x] 11.1 Run `pnpm --filter server test` and `pnpm --filter server typecheck`, and verify they pass
+- [x] 11.2 Run `pnpm --filter web typecheck` and `pnpm boundaries`, and verify they pass
+- [x] 11.3 Run `ka pr-check --before-review` and fix every failure it reports
 
-## 11. Update the documentation and the changelog
+## 12. Update the documentation and the changelog
 <!-- ka-step: 5 -->
 
-- [x] 11.1 Run `/ka:update-docs` for the new route, the new operation and the `worktrees` of the closing ones, `worktree-removals.json` and the hook search by event (server standards), the actions' list as the place for a new panel action and `activity-groups.ts` and `search.ts` among the pure modules (web standards), and the API table and the shortcuts' line of `README.md`; list the sections it changed
-- [x] 11.2 Add the changelog entry with `/ka:changelog` (an API contract and flows visible to the end user)
-- [x] 11.3 Commit the group with `/ka:commit` once `pnpm --filter server test` passes
+- [x] 12.1 Run `/ka:update-docs` for the new route, the new operation and the `worktrees` of the closing ones, `worktree-removals.json` and the hook search by event (server standards), the actions' list as the place for a new panel action and `activity-groups.ts` and `search.ts` among the pure modules (web standards), and the lines of `README.md` on the shortcuts, «Actividad» and closing a window; list the sections it changed
+- [x] 12.2 Add the changelog entry with `/ka:changelog` (an API contract and flows visible to the end user)
+- [x] 12.3 Commit the group with `/ka:commit` once `pnpm --filter server test` passes
 
-## 12. Review loop
+## 13. Review loop
 <!-- ka-step: 6 -->
 
-- [x] 12.1 Run `/opsx:verify` and fix what it reports through the artifacts
-- [ ] 12.2 Run `/ka:adversarial-review palette-worktrees-activity-graph-zoom`: it applies because the change has a spec delta. Record its round with `ka review-rounds record <file> --source pre-pr`, triage its suggestions, ask its questions, and fix its blockers in the group «Fix of the review before the pull request»
-- [ ] 12.3 Open the pull request with `/ka:commit --pr`
-- [ ] 12.4 Run `/ka:review-pr` in rounds as the bounded review loop says, and tick this task once `ka review-rounds gate` passes and the suggestions routed to `follow-up` have been offered
+- [x] 13.1 Run `/opsx:verify` and fix what it reports through the artifacts
+- [x] 13.2 Run `/ka:adversarial-review palette-worktrees-activity-graph-zoom`: it applies because the change has a spec delta. Record its round with `ka review-rounds record <file> --source pre-pr`, triage its suggestions, ask its questions, and fix its blockers in the group «Fix of the review before the pull request»
+- [ ] 13.3 Open the pull request with `/ka:commit --pr`
+- [ ] 13.4 Run `/ka:review-pr` in rounds as the bounded review loop says, and tick this task once `ka review-rounds gate` passes and the suggestions routed to `follow-up` have been offered
 
-## 13. Update the feature catalogue
+## 14. Update the feature catalogue
 <!-- ka-step: 7 -->
 
-- [ ] 13.1 Run `/ka:update-features palette-worktrees-activity-graph-zoom`, the row «Buscar una ventana» of the shortcuts' table included
-- [ ] 13.2 Run `ka features-check --strict` and verify it exits 0
-- [ ] 13.3 Run `pnpm --filter server test`, and commit with `/ka:commit` once it passes
+- [ ] 14.1 Run `/ka:update-features palette-worktrees-activity-graph-zoom`, the row «Buscar una ventana» of the shortcuts' table included
+- [ ] 14.2 Run `ka features-check --strict` and verify it exits 0
+- [ ] 14.3 Run `pnpm --filter server test`, and commit with `/ka:commit` once it passes
 
-## 14. Green E2E pipeline run
+## 15. Green E2E pipeline run
 <!-- ka-step: 8 -->
 
-- [ ] 14.1 The project has no E2E suite; this step does not apply
+- [ ] 15.1 The project has no E2E suite; this step does not apply
 
-## 15. Human review
+## 16. Human review
 <!-- ka-step: 9 -->
 
-- [ ] 15.1 Run the before-human-review action `Deploy the branch on the hub` (`ka scope` says whether it applies)
-- [ ] 15.2 Ask the owner who reviews the pull request, and record the answer here
+- [ ] 16.1 Run the before-human-review action `Deploy the branch on the hub` (`ka scope` says whether it applies)
+- [ ] 16.2 Ask the owner who reviews the pull request, and record the answer here
 
-## 16. features-check before the archive
+## 17. features-check before the archive
 <!-- ka-step: 10 -->
 
-- [ ] 16.1 Run `ka features-check --strict` and verify it exits 0, as the last task before `openspec archive`
+- [ ] 17.1 Run `ka features-check --strict` and verify it exits 0, as the last task before `openspec archive`
 
 ## Workflow follow-up
 

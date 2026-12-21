@@ -29,7 +29,7 @@ hub ── ssh: read script ──► machine: git state, lock, WorktreeRemove h
   │ adds the other windows that use each worktree (snapshot)
   ▼
 panel: confirm dialog with one checkbox per worktree
-  │ ws action killWindow { window, worktrees: [{ path, force, commits }] }
+  │ ws action killWindow { window, worktrees: [{ path, dirty, untracked, commits }] }
   ▼
 hub: reads the worktrees again ─► kill-window ─► notes the deletion in worktree-removals.json
   │                                                └─► answers the panel
@@ -115,12 +115,12 @@ The panel keeps the list while the search is open. `api()` gains an optional `Ab
 
 ### D9. `WorktreeRemovals` closes, notes, deletes and reports
 
-`killWindow` and `killSession` accept `worktrees?: { path: string; force: boolean; commits: boolean }[]` (`WorktreeRemoval`): `force`, the dialog warned of changes; `commits`, it warned that commits would be lost. When it is there, `index.ts` hands the action to `WorktreeRemovals.close()` in place of `runAction`, as it does with `launchTask`. In order:
+`killWindow` and `killSession` accept `worktrees?: { path: string; dirty: number; untracked: number; commits: number }[]` (`WorktreeRemoval`): how many files with changes, untracked files and commits no branch holds the dialog showed when the box was ticked, which is the most the deletion may lose. They are numbers and not a yes or no, since the window's agent keeps working while the dialog is open: a yes given for one file would cover whatever came after it. Anything in the request but a whole number from zero counts as zero, and of two entries for one path the smaller numbers count. When it is there, `index.ts` hands the action to `WorktreeRemovals.close()` in place of `runAction`, as it does with `launchTask`. In order:
 
 1. It reads the worktrees again. For `killSession`, the space must have one window.
 2. It runs the close itself through `runAction`. If tmux refuses, the panel gets the error and nothing is deleted.
 3. It notes each deletion in `worktree-removals.json` (atomic write, mode 0600) and answers.
-4. It deletes them one after another, since they may share a repository, and takes each note off when it ends.
+4. It deletes them one after another, since they may share a repository, and takes each note off when it ends. The queue is of the repository (the machine and the main folder) and not of the close: two windows closed in a row wait for each other, and two repositories do not. The wait can last what the hooks ahead take, so a deletion that waited refreshes the snapshot and reads the worktree once more when its turn comes: one that another window uses by then, or that is blocked for another reason, or that cannot be read, is not deleted and ends as a failure with that reason. A folder gone meanwhile goes on to the script, which counts it as deleted.
 
 A path that is not among the worktrees read in step 1, or that is blocked there, is not deleted: it ends as a failure with its reason. The client's path is only ever compared, never run. If the reading fails, the window closes and each deletion ends as a failure.
 
@@ -130,12 +130,12 @@ The class is an `EventEmitter`. `index.ts` listens to its `done` event to add th
 
 ### D10. The delete script checks first, then uses the hook or git
 
-The script gets the worktree, its main folder, `force`, `commits` and the hooks, and prints tagged lines. In order:
+The script gets the worktree, its main folder, the numbers of `WorktreeRemoval` and the hooks, and prints tagged lines. In order:
 
-1. **Changes.** Without `force`, any uncommitted or untracked file ends it with that reason. The window is already closed, so this is the last word. It applies with a hook too: the hook may delete the files. In the same way, without `commits`, a worktree with no branch whose `HEAD` has commits in no branch ends it: the window's agent may have committed after the dialog showed, and nothing else holds those commits. Both checks run again after the wait of step 2, since the session that closes may write.
+1. **Changes.** It always counts. More files with changes than `dirty`, or more untracked ones than `untracked`, end it with the numbers found. The window is already closed, so this is the last word. It applies with a hook too: the hook may delete the files. In the same way, a worktree with no branch whose `HEAD` has more commits in no branch than `commits` ends it: the window's agent may have committed after the dialog showed, and nothing else holds those commits. Both checks run again after the wait of step 2, since the session that closes may write.
 2. **Lock.** When the reason is `claude session … (pid N start T)`, it waits up to 10 seconds for that process to end. The process counts as alive while `kill -0 N` works and, where `/proc` exists, its start time is `T`, so a reused pid does not block. Then it runs `git worktree unlock`. If it is alive, it ends with «lo usa otra sesión de Claude Code». Any other lock ends it.
 3. **With hooks.** It runs each one in order from the main folder with `sh -c`, with `CLAUDE_PROJECT_DIR`, and `CLAUDE_PLUGIN_ROOT` for a plugin's. Each gets on its input `{ session_id, cwd, hook_event_name: "WorktreeRemove", worktree_path }`, which reaches the script by stdin and not in its text. `session_id` is the pane's agent session, else a new UUID. Each hook has its own limit (600 seconds by default) through a variant of `bounded` that keeps its input and tells a timeout from an exit code. At the end it looks at whether the folder is there.
-4. **Without hooks.** `git worktree remove`, with `--force` when asked, from the main folder. Then `git branch -D` when no commit of the branch is missing from `origin`; a repository without `origin` keeps every branch.
+4. **Without hooks.** `git worktree remove` from the main folder, with `--force` only when the last count found changes within the numbers. Then `git branch -D` when no commit of the branch is missing from `origin`; a repository without `origin` keeps every branch.
 
 The hub gives the process the sum of the hooks' limits plus 60 seconds. The reason of a failure is the exit code or «tiempo agotado», and the first 300 characters of the error output.
 
@@ -162,9 +162,10 @@ The bar's buttons are 32 px wide up to 380 px and 28 px up to 300 px. In the lis
 ## Risks / Trade-offs
 
 - **A worktree deleted by mistake** → the checkbox is unticked, the hub reads the state twice, git's own refusals stay in force and commits outside `origin` keep their branch.
+- **Files swapped or edited again while the dialog is open** → the numbers do not tell one file from another: a file the dialog counted is lost with its latest content, and so is one that took the place of another of its kind. Comparing names and contents would stop the deletion each time the agent touched a file already announced.
 - **A detached worktree with commits in no branch loses them** → the dialog says so before the owner ticks.
 - **Ignored files are deleted without a warning** (a local `.env`) → out of scope, as Issue #143 decided; the hook or `git worktree remove` treats them as always.
 - **A hook killed by its limit may leave children** → the script kills the hook and its direct children, as `bounded` does; the failure says «tiempo agotado».
-- **Another window may enter the worktree between the second reading and the deletion** → accepted: it takes a window opened in that second, and git still refuses when there are changes.
+- **Another window may enter the worktree between the second reading and the deletion** → accepted: it takes a window opened in that second, since a deletion that waited its turn reads the worktree once more, and more changes than the dialog showed still stop it.
 - **The lock's reason is text of Claude Code** → if its form changes, the lock counts as any other lock: the dialog says the worktree is locked and nothing is deleted.
 - **A panel loaded before the update does not know the kind `worktree`** → its row shows with no icon nor text until that panel reloads; nothing else in it breaks.

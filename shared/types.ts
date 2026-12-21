@@ -74,10 +74,14 @@ export interface WindowWorktree {
 export interface WorktreeRemoval {
   /** `WindowWorktree.path`: only one the closing window works in is deleted. */
   path: string;
-  /** The dialog warned of files with changes or untracked: they are deleted too. */
-  force: boolean;
-  /** The dialog warned of commits no branch holds, which are lost with the worktree. */
-  commits: boolean;
+  /**
+   * `WindowWorktree.dirty` and `untracked` as the dialog showed them when the box was ticked: the
+   * most files of each kind the deletion may lose.
+   */
+  dirty: number;
+  untracked: number;
+  /** The commits no branch holds the dialog warned of, the most that may be lost; 0 with a branch. */
+  commits: number;
 }
 
 /** An active OpenSpec change of a pane's repository (a folder of openspec/changes/ other than archive/). */
