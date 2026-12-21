@@ -6,7 +6,7 @@ import { ALL_ACCOUNTS } from './keys.js';
 import type { PluginStatus } from './poll.js';
 
 function pane(host: string, space: string): StatusPane {
-  return { host, hostName: host, space, spaceNum: 1, window: '@1', windowIndex: 1, windowName: 'w', pane: '%1', paneIndex: 0, agent: 'claude', state: 'busy', link: '#/' };
+  return { host, hostName: host, space, spaceNum: 1, window: '@1', windowIndex: 1, windowName: 'w', pane: '%1', paneIndex: 0, agent: 'claude', palette: 1, state: 'busy', link: '#/' };
 }
 const machine = (id: string, name: string, panes: StatusPane[] = []): StatusMachine => ({ id, name, status: 'ok', panes });
 const status: HubStatus = {

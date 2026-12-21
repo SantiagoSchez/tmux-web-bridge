@@ -2,7 +2,7 @@ import { stateAgent } from '../../../shared/mascots';
 import { prefs, toggleSidebar } from '../prefs';
 import { shortcutLabel } from '../shortcuts';
 import { openWindow, route } from '../router';
-import { multiHost, pending, stateLabel, wsStatus, type PaneRef } from '../state';
+import { multiHost, pending, spacePaletteOf, stateLabel, wsStatus, type PaneRef } from '../state';
 import { ago } from '../time';
 import { useHoverTip, windowTip } from './HoverTip';
 import { IconSidebar } from './icons';
@@ -43,7 +43,7 @@ function RailItem({ item: { host, session, window, pane }, current }: { item: Pa
   return (
     <li>
       <button class={`rail-item state-${pane.state} ${current ? 'current' : ''}`} aria-label={label} onClick={() => openWindow(host.id, window.id, pane.id)} {...tip}>
-        {pane.state ? <StateIcon agent={stateAgent(pane)} state={pane.state} icon={pane.icon} /> : '•'}
+        {pane.state ? <StateIcon agent={stateAgent(pane)} state={pane.state} icon={pane.icon} palette={spacePaletteOf(host.id, session.name)} /> : '•'}
       </button>
     </li>
   );

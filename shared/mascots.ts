@@ -15,6 +15,7 @@
 // shapes were drawn from.
 
 import { agentById, defaultAgent, type AgentId } from './agents.js';
+import { MASCOT_PALETTES, gradientAt, isPalette } from './mascot-palettes.js';
 import type { PaneInfo, PaneState } from './types.js';
 
 /** The states a mascot has a pose for: every state of a pane but ssh, which keeps its emoji. */
@@ -833,15 +834,78 @@ const ANTIGRAVITY_MASCOT = mascotOf(ANTIGRAVITY, ARCH_REST);
 /** The mascots by agent id; an id the panel does not know shows Clawd. */
 export const MASCOTS: Readonly<Record<string, Mascot>> = { claude: CLAWD_MASCOT, agy: ANTIGRAVITY_MASCOT };
 
-/** The pose of an agent's mascot in a state. An agent that is not known, or none, gives Clawd's. */
-export function mascotPose(agent: string | null | undefined, state: MascotState): MascotPose {
-  const mascot = agent != null && Object.hasOwn(MASCOTS, agent) ? MASCOTS[agent]! : CLAWD_MASCOT;
-  return mascot.poses[state];
+/** The mascot of an agent, and the id it is cached under; an agent that is not known, or none, is Clawd. */
+function mascotFor(agent: string | null | undefined): { id: string; mascot: Mascot } {
+  return agent != null && Object.hasOwn(MASCOTS, agent) ? { id: agent, mascot: MASCOTS[agent]! } : { id: 'claude', mascot: CLAWD_MASCOT };
 }
 
-/** The pose of an agent's mascot standing awake, with no state; an agent that is not known, or none, gives Clawd's. */
-export function mascotRestPose(agent: string | null | undefined): MascotRestPose {
-  return (agent != null && Object.hasOwn(MASCOTS, agent) ? MASCOTS[agent]! : CLAWD_MASCOT).rest;
+/**
+ * Where along the arch, from 0 at its left foot over 0.5 at its top to 1 at its right foot, each of its colours sits:
+ * the mean, over the cells of that colour on the arch's own map, of the angle of the cell around the arch's base centre.
+ * Worked out once, as the palettes' gradients are laid along it.
+ */
+const ARCH_POSITION: ReadonlyMap<string, number> = (() => {
+  const sums = new Map<string, { sum: number; n: number }>();
+  ARCH_MAP.d.forEach((row, j) =>
+    row.forEach((colour, i) => {
+      if (!colour) return;
+      const u = 1 - Math.atan2(10 - (j + 0.5), i + 0.5 - 6) / Math.PI;
+      const acc = sums.get(colour) ?? { sum: 0, n: 0 };
+      sums.set(colour, { sum: acc.sum + u, n: acc.n + 1 });
+    }),
+  );
+  return new Map([...sums].map(([colour, { sum, n }]) => [colour, sum / n]));
+})();
+
+/** The colours of one palette for one agent: what each literal colour of the drawing turns into, and what it leaves alone. */
+function recolourer(agent: string, palette: number): (fill: string) => string {
+  const colours = MASCOT_PALETTES[palette - 1]!;
+  if (agent === 'agy') {
+    const { stops, eye } = colours.agy;
+    const arch = new Map([...ARCH_POSITION].map(([colour, u]) => [colour, gradientAt(stops, u)]));
+    return (fill) => (fill === EYE ? eye : (arch.get(fill) ?? fill));
+  }
+  return (fill) => (fill === ORANGE ? colours.claude.body : fill === EYE ? colours.claude.eye : fill);
+}
+
+/** Frames with their body and eyes repainted; the shapes stay where they are, and two that end up one colour stay two. */
+function recolourFrames(frames: readonly MascotFrame[], recolour: (fill: string) => string): MascotFrame[] {
+  const paint = (shapes: readonly Shape[]): Shape[] => shapes.map((r) => ({ ...r, fill: recolour(r.fill) }));
+  return frames.map((f) => ({ body: paint(f.body), eyes: paint(f.eyes) }));
+}
+
+/** The recoloured poses already built, by agent, state (or `rest`) and palette. */
+const RECOLOURED = new Map<string, MascotPose | MascotRestPose>();
+
+/**
+ * The pose of an agent's mascot in a state, in the colours of a palette (1 to 20, the original colours by default). A
+ * palette that is none gives the original. A recoloured pose is built the first time it is asked for and kept, so the
+ * same arguments give the same object. An agent that is not known, or none, gives Clawd's.
+ */
+export function mascotPose(agent: string | null | undefined, state: MascotState, palette = 1): MascotPose {
+  const { id, mascot } = mascotFor(agent);
+  const pose = mascot.poses[state];
+  if (palette === 1 || !isPalette(palette)) return pose;
+  const key = `${id}:${state}:${palette}`;
+  let recoloured = RECOLOURED.get(key) as MascotPose | undefined;
+  if (!recoloured) {
+    recoloured = { ...pose, frames: recolourFrames(pose.frames, recolourer(id, palette)) };
+    RECOLOURED.set(key, recoloured);
+  }
+  return recoloured;
+}
+
+/** The pose of an agent's mascot standing awake, with no state, in the colours of a palette; an agent that is not known, or none, gives Clawd's. */
+export function mascotRestPose(agent: string | null | undefined, palette = 1): MascotRestPose {
+  const { id, mascot } = mascotFor(agent);
+  if (palette === 1 || !isPalette(palette)) return mascot.rest;
+  const key = `${id}:rest:${palette}`;
+  let recoloured = RECOLOURED.get(key);
+  if (!recoloured) {
+    recoloured = { ...mascot.rest, frames: recolourFrames(mascot.rest.frames, recolourer(id, palette)) };
+    RECOLOURED.set(key, recoloured);
+  }
+  return recoloured;
 }
 
 /** What each state is called in a mascot's accessible name, after its agent's: «Claude Code: trabajando». */

@@ -67,7 +67,7 @@ function mascot(m: KeyMascot, withText: boolean, waiting: boolean): { svg: strin
     // The shadow is a translucent black, the same over every background.
     return r.fill === '@shadow' ? `<rect ${at} fill="#000000" fill-opacity="0.28"/>` : `<rect ${at} fill="${colors[r.fill] ?? r.fill}"/>`;
   };
-  const pose = mascotPose(m.agent, m.state);
+  const pose = mascotPose(m.agent, m.state, m.palette);
   const frame = pose.frames[m.frame % MASCOT_FRAMES]!;
   const t = frameTime(m.frame % MASCOT_FRAMES);
   const particles = pose.particles.flatMap((p) => {

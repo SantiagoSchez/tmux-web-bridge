@@ -10,7 +10,7 @@ import { ALL_ACCOUNTS, agentView, COLORS, keyText, limitsView, machineView, next
 let seq = 0;
 function pane(host: string, space: string, windowName: string, state: StatusPaneState, agent: AgentId = 'claude'): StatusPane {
   seq++;
-  return { host, hostName: host, space, spaceNum: 1, window: `@${seq}`, windowIndex: seq, windowName, pane: `%${seq}`, paneIndex: 0, agent, state, link: `#/h/${host}/w/${seq}/p/${seq}` };
+  return { host, hostName: host, space, spaceNum: 1, window: `@${seq}`, windowIndex: seq, windowName, pane: `%${seq}`, paneIndex: 0, agent, palette: 1, state, link: `#/h/${host}/w/${seq}/p/${seq}` };
 }
 
 function machine(id: string, panes: StatusPane[], over: Partial<StatusMachine> = {}): StatusMachine {
@@ -29,7 +29,7 @@ test('the agent key shows the most urgent waiting pane in its pose over that sta
   const view = ok({ machines: [machine('dev-box', [pane('dev-box', 'shop', 'web', 'done'), pane('dev-box', 'shop', 'tests', 'done')]), machine('mac', [pane('mac', 'blog', 'api', 'question')])] });
   const v = agentView(view, {}, 0);
   assert.equal(v.background, COLORS.question);
-  assert.deepEqual(v.mascot, { agent: 'claude', state: 'question', frame: 0 });
+  assert.deepEqual(v.mascot, { agent: 'claude', state: 'question', frame: 0, palette: 1 });
   assert.equal(v.badge, '3');
   assert.equal(keyText(v), 'api');
   assert.equal(v.lines[0]?.color, COLORS.ink);
@@ -39,7 +39,7 @@ test("the mascot is the agent's of the most urgent pane, not of the others", () 
   const view = ok({ machines: [machine('dev-box', [pane('dev-box', 'shop', 'web', 'attention', 'agy'), pane('dev-box', 'shop', 'tests', 'done', 'claude')])] });
   const v = agentView(view, {}, 0);
   assert.equal(v.background, COLORS.attention);
-  assert.deepEqual(v.mascot, { agent: 'agy', state: 'attention', frame: 0 });
+  assert.deepEqual(v.mascot, { agent: 'agy', state: 'attention', frame: 0, palette: 1 });
   assert.equal(v.badge, '2');
   assert.equal(keyText(v), 'web');
 });
@@ -47,7 +47,7 @@ test("the mascot is the agent's of the most urgent pane, not of the others", () 
 test('panes at work do not count: the first busy pane agent works on the rest colour, with no count and no window name', () => {
   const v = agentView(ok({ machines: [machine('dev-box', [pane('dev-box', 'shop', 'api', 'busy', 'agy'), pane('dev-box', 'shop', 'web', 'busy', 'claude')])] }), {}, 0);
   assert.equal(v.background, COLORS.rest);
-  assert.deepEqual(v.mascot, { agent: 'agy', state: 'busy', frame: 0 });
+  assert.deepEqual(v.mascot, { agent: 'agy', state: 'busy', frame: 0, palette: 1 });
   assert.equal(v.badge, undefined);
   assert.deepEqual(v.lines, []);
 });
@@ -56,7 +56,7 @@ test("with nothing to do the key's default mascot sleeps, Clawd's unless the key
   const none = ok();
   for (const [settings, agent] of [[{}, 'claude'], [{ mascot: 'claude' }, 'claude'], [{ mascot: 'agy' }, 'agy']] as const) {
     const v = agentView(none, settings, 0);
-    assert.deepEqual(v.mascot, { agent, state: 'idle', frame: 0 });
+    assert.deepEqual(v.mascot, { agent, state: 'idle', frame: 0, palette: 1 });
     assert.equal(v.background, COLORS.rest);
     assert.equal(v.badge, undefined);
     assert.deepEqual(v.lines, []);
@@ -77,7 +77,7 @@ test('the default mascot is for rest only: a busy pane shows its own agent, a wa
 test('a pane of a hub that does not name its agent is Claude Code', () => {
   const { agent: _agent, ...old } = pane('dev-box', 'shop', 'api', 'question');
   const v = agentView(ok({ machines: [{ id: 'dev-box', name: 'dev-box', status: 'ok', panes: [old] }] }), { mascot: 'agy' }, 0);
-  assert.deepEqual(v.mascot, { agent: 'claude', state: 'question', frame: 0 });
+  assert.deepEqual(v.mascot, { agent: 'claude', state: 'question', frame: 0, palette: 1 });
   const { agent: _other, ...oldBusy } = pane('dev-box', 'shop', 'api', 'busy');
   assert.equal(agentView(ok({ machines: [{ id: 'dev-box', name: 'dev-box', status: 'ok', panes: [oldBusy] }] }), { mascot: 'agy' }, 0).mascot?.agent, 'claude');
 });
@@ -157,6 +157,22 @@ test('the most urgent pane is ordered across machines: a question before an atte
   );
 });
 
+test("the mascot of a waiting pane is drawn in its space's palette, the one of a pane at work in its own, and a default mascot asleep in palette 1", () => {
+  const waiting = { ...pane('dev-box', 'shop', 'web', 'question'), palette: 12 };
+  const other = { ...pane('dev-box', 'blog', 'api', 'done'), palette: 5 };
+  assert.equal(agentView(ok({ machines: [machine('dev-box', [other, waiting])] }), {}, 0).mascot?.palette, 12);
+  const busy = { ...pane('dev-box', 'shop', 'web', 'busy', 'agy'), palette: 3 };
+  assert.equal(agentView(ok({ machines: [machine('dev-box', [busy])] }), {}, 0).mascot?.palette, 3);
+  assert.equal(agentView(ok(), { mascot: 'agy' }, 0).mascot?.palette, 1);
+});
+
+test('a pane of a hub that gives no palette is drawn in palette 1', () => {
+  const { palette: _, ...old } = pane('dev-box', 'shop', 'web', 'attention');
+  const { palette: __, ...oldBusy } = pane('dev-box', 'shop', 'web', 'busy');
+  assert.equal(agentView(ok({ machines: [machine('dev-box', [old] as StatusPane[])] }), {}, 0).mascot?.palette, 1);
+  assert.equal(agentView(ok({ machines: [machine('dev-box', [oldBusy] as StatusPane[])] }), {}, 0).mascot?.palette, 1);
+});
+
 test('a key filtered by a space counts only the panes of spaces with that name', () => {
   const view = ok({ machines: [machine('dev-box', [pane('dev-box', 'shop', 'checkout', 'question')]), machine('mac', [pane('mac', 'blog', 'posts', 'attention')])] });
   const v = agentView(view, { space: 'shop' }, 0);
@@ -167,7 +183,7 @@ test('a key filtered by a space counts only the panes of spaces with that name',
 
 test('the key follows only the busy panes its filter keeps', () => {
   const view = ok({ machines: [machine('dev-box', [pane('dev-box', 'blog', 'posts', 'busy')]), machine('mac', [pane('mac', 'shop', 'cart', 'busy', 'agy')])] });
-  assert.deepEqual(agentView(view, { space: 'shop' }, 0).mascot, { agent: 'agy', state: 'busy', frame: 0 });
+  assert.deepEqual(agentView(view, { space: 'shop' }, 0).mascot, { agent: 'agy', state: 'busy', frame: 0, palette: 1 });
   assert.equal(agentView(view, { space: 'shop', host: 'dev-box' }, 0).mascot?.state, 'idle');
   assert.equal(agentView(view, { host: 'dev-box' }, 0).mascot?.agent, 'claude');
   assert.equal(agentView(view, { host: 'dev-box' }, 0).mascot?.state, 'busy');
@@ -184,7 +200,7 @@ test('a filter whose machine no longer exists leaves the key with nothing waitin
   const view = ok({ machines: [machine('dev-box', [pane('dev-box', 'shop', 'a', 'question')])] });
   const v = agentView(view, { host: 'gone', mascot: 'agy' }, 0);
   assert.equal(v.badge, undefined);
-  assert.deepEqual(v.mascot, { agent: 'agy', state: 'idle', frame: 0 });
+  assert.deepEqual(v.mascot, { agent: 'agy', state: 'idle', frame: 0, palette: 1 });
 });
 
 // Tareas
