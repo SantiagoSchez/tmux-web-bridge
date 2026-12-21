@@ -98,7 +98,7 @@
 
 - [x] 12.1 Run `/opsx:verify` and fix what it reports through the artifacts
 - [x] 12.2 Run `/ka:adversarial-review temp-folder-tasks`: it applies because the change has a spec delta. Record its round with `ka review-rounds record <file> --source pre-pr`, triage its suggestions, ask its questions, and fix its blockers in the group «Fix of the review before the pull request»
-- [ ] 12.3 Open the pull request with `/ka:commit --pr`
+- [x] 12.3 Open the pull request with `/ka:commit --pr`
 - [ ] 12.4 Run `/ka:review-pr` in rounds as the bounded review loop says, and tick this task once `ka review-rounds gate` passes and the suggestions routed to `follow-up` have been offered
 
 ## 13. Update the feature catalogue

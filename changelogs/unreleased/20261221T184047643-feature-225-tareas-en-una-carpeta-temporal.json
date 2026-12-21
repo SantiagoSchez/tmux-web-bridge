@@ -3,5 +3,6 @@
   "scope": "server",
   "description": "Cambiadas las carpetas temporales («Temporal» y las tareas en una carpeta temporal): Claude Code y Antigravity ya no preguntan si confías en la carpeta al arrancar en una, y las carpetas se crean dentro de una carpeta propia de twb, twb-tmp, en la carpeta temporal de la máquina. Las que ya existían se siguen borrando al cerrar su ventana",
   "issue": "225",
-  "breaking": false
+  "breaking": false,
+  "pr": "226"
 }
