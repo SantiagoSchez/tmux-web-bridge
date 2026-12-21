@@ -11,6 +11,7 @@ import { isDesktop, prefs, setPref } from '../prefs';
 import { accountsInfo, dialog, dialogStep, dismissToast, hosts, hubSettings, openFolderSettings, toast, toasts, type Dialog } from '../state';
 import { AgentPicker } from './AgentPicker';
 import { BaseBranchSelect } from './BaseBranch';
+import { GeminiLoginDialog } from './GeminiAccounts';
 import { nameProblem, removeFolder, SubfoldersCheck } from './Folders';
 import { Explorer, useExplorer } from './Explorer';
 import { IconBranch, IconClose, IconGear, IconMore, IconTrash, IconWorktree } from './icons';
@@ -50,6 +51,7 @@ export function Dialogs() {
   if (d.kind === 'confirm') return <ConfirmDialog d={d} close={close} />;
   if (d.kind === 'project') return <ProjectDialog d={d} close={close} />;
   if (d.kind === 'claudeLogin') return <ClaudeLoginDialog d={d} close={close} />;
+  if (d.kind === 'geminiLogin') return <GeminiLoginDialog d={d} close={close} />;
   if (d.kind === 'quickNote') return <QuickNoteDialog close={close} />;
   if (d.kind === 'scheduled') return <ScheduledDialog d={d} close={close} />;
   return <PromptDialog d={d} close={close} />;

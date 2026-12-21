@@ -1,5 +1,5 @@
 import { type AgentId, AGENTS } from './agents.js';
-import type { GeminiQuotaReading } from './gemini.js';
+import { type GeminiQuotaReading, shownBucketUse } from './gemini.js';
 import type { ClaudeAccount, GeminiAccount, GeminiBuckets, HostInfo, RateLimits, StatusAccount, StatusLimit, UsageSample, UsageWindow } from './types.js';
 
 // The Claude accounts' 5-hour and weekly use as the panel's usage strip shows it
@@ -116,6 +116,36 @@ export function geminiReadings(accounts: GeminiAccount[], hosts: HostInfo[]): Ge
     const readAt = acc.readAt ?? 0;
     const sl = live.get(acc.email.toLowerCase());
     return sl && sl.updatedAt > readAt ? { acc, buckets: { ...own, ...sl.buckets }, readAt: sl.updatedAt } : { acc, buckets: own, readAt };
+  });
+}
+
+/** A Gemini account's quota bucket as the usage strip names it: `name` in full, `short` where the strip is narrow. */
+export interface GeminiMeterName {
+  key: keyof GeminiBuckets;
+  name: string;
+  short: string;
+}
+
+/** The four buckets of a Gemini row, in the order the strip shows them. */
+export const GEMINI_METER_NAMES: readonly GeminiMeterName[] = [
+  { key: 'g5', name: 'Gemini 5 h', short: 'G 5h' },
+  { key: 'gw', name: 'Gemini semana', short: 'G 7d' },
+  { key: 't5', name: 'Claude y GPT 5 h', short: 'C 5h' },
+  { key: 'tw', name: 'Claude y GPT semana', short: 'C 7d' },
+];
+
+/** One meter of a Gemini row: `use` is as shown (see shownBucketUse), undefined when the bucket was never read; `reset` is 0 when unknown. */
+export interface GeminiMeter extends GeminiMeterName {
+  use: number | undefined;
+  level: LimitLevel;
+  reset: number;
+}
+
+/** The meters of a Gemini row for its freshest buckets (`GeminiReading.buckets`). `now` in epoch seconds. */
+export function geminiMeters(buckets: GeminiBuckets, now: number): GeminiMeter[] {
+  return GEMINI_METER_NAMES.map((n) => {
+    const use = shownBucketUse(buckets[n.key], now);
+    return { ...n, use, level: limitLevel(use ?? 0), reset: buckets[n.key]?.reset ?? 0 };
   });
 }
 

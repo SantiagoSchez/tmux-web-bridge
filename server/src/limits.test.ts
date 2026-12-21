@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { GeminiQuotaReading } from '../../shared/gemini.js';
 import type { ClaudeAccount, GeminiAccount, GeminiBuckets, HostInfo, RateLimits, UsageSample } from '../../shared/types.js';
-import { accountLimits, geminiBucketRunsOutAt, geminiReadings, groupByAgent, limitLevel, runsOutAt, shownUse } from '../../shared/limits.js';
+import { accountLimits, geminiBucketRunsOutAt, geminiMeters, geminiReadings, groupByAgent, limitLevel, runsOutAt, shownUse } from '../../shared/limits.js';
 
 const NOW = 1_700_000_000; // epoch seconds
 const LATER = NOW + 3600;
@@ -143,6 +143,35 @@ test('a machine that publishes no quota (an older kit, or unreachable for more t
 
 test('an account the hub never read has no buckets and a read time of 0', () => {
   assert.deepEqual(geminiReadings([gemini('trabajo', 'w@example.com')], []).map((r) => [r.buckets, r.readAt]), [[{}, 0]]);
+});
+
+// ---------------------------------------------------------------- a Gemini row's meters
+
+test("a Gemini row has four meters in the strip's order, each with its name, its use and its reset", () => {
+  const meters = geminiMeters(buckets(91, 40, 0, 0), NOW);
+  assert.deepEqual(
+    meters.map((m) => [m.key, m.name, m.use, m.level]),
+    [
+      ['g5', 'Gemini 5 h', 91, 'high'],
+      ['gw', 'Gemini semana', 40, 'low'],
+      ['t5', 'Claude y GPT 5 h', 0, 'low'],
+      ['tw', 'Claude y GPT semana', 0, 'low'],
+    ],
+  );
+  assert.equal(meters[0].reset, LATER);
+});
+
+test('a Gemini bucket with no reading has no use, and one whose reset passed reads 0', () => {
+  const meters = geminiMeters({ g5: { used: 80, reset: NOW - 60 }, gw: { used: 30, reset: 0 } }, NOW);
+  assert.equal(meters[0].use, 0, 'started over since it was read');
+  assert.equal(meters[1].use, 30, 'an unknown reset keeps the use');
+  assert.equal(meters[2].use, undefined);
+  assert.equal(meters[3].use, undefined);
+  assert.equal(meters[2].level, 'low');
+  assert.deepEqual(
+    geminiMeters({}, NOW).map((m) => m.use),
+    [undefined, undefined, undefined, undefined],
+  );
 });
 
 // ---------------------------------------------------------------- grouping by agent

@@ -473,6 +473,25 @@ h3 {
   clip-path: inset(50%);
   white-space: nowrap;
 }
+/* An agent's name over its accounts, when the strip holds accounts of more than one. */
+.limit-group {
+  grid-column: 1 / -1;
+  color: var(--overlay1);
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.limit-group:not(:first-child) {
+  margin-top: 4px;
+}
+/* A Gemini bucket's name: whole on a big screen, short on a phone. */
+.limit-label-short {
+  display: none;
+}
+/* A bucket nobody has read yet. */
+.limit.unread .limit-pct {
+  color: var(--overlay1);
+}
 /* The weekly limits of single models (Fable): as many as the account has. */
 .limit-models {
   display: flex;
@@ -643,8 +662,12 @@ h3 {
   .limit-account::before,
   .limit-plan,
   .limit-label-rest,
+  .limit-label-long,
   .limit-active-hosts {
     display: none;
+  }
+  .limit-label-short {
+    display: inline;
   }
   .limit-models {
     gap: 10px;
@@ -2590,6 +2613,30 @@ body.list-dragging * {
   color: var(--overlay1);
   font-size: 13px;
   margin-right: 2px;
+}
+/* Ajustes › Antigravity: one account, with the machines on it and its buttons under its name. */
+.gemini-account {
+  align-items: flex-start;
+}
+.gemini-account .project-name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+}
+.gemini-hosts {
+  padding: 4px 0 0;
+}
+.gemini-pending,
+.gemini-error {
+  color: var(--peach);
+}
+.gemini-actions {
+  margin-top: 8px;
+}
+/* «Cambiar a …» under a Gemini warning in «Actividad». */
+.activity-action {
+  margin-top: 6px;
 }
 /* An account's menu: a machine published another account's limits under it. */
 .account-warning {

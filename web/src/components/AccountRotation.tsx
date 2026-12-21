@@ -9,8 +9,6 @@ import { hub } from '../ws';
 // every machine, one switch per machine, and adding a Claude account. The hub decides
 // (server/src/rotation.ts).
 
-type Field = 'fiveHour' | 'sevenDay';
-
 /** Saves a change, shown here at once, before the hub sends it back to every device. */
 function save(patch: Partial<AccountRotationSettings>): void {
   // The hub's settings as they are now, not as a render saw them: two taps in a row build on each other.
@@ -21,9 +19,11 @@ function save(patch: Partial<AccountRotationSettings>): void {
   hub.send({ t: 'settings', settings: { accountRotation } });
 }
 
-/** A threshold as typed, saved when the field loses focus; a value the hub would refuse is put back. */
-function Threshold({ field, label }: { field: Field; label: string }) {
-  const saved = hubSettings.value?.accountRotation[field];
+/**
+ * A threshold as typed, saved when the field loses focus; a value the hub would refuse is put back.
+ * `saved` is what the hub holds, `onSave` gets a whole percentage from 1 to 100 that differs from it.
+ */
+export function Threshold({ saved, label, onSave }: { saved: number | undefined; label: string; onSave: (n: number) => void }) {
   const [typed, setTyped] = useState(String(saved ?? ''));
   const [problem, setProblem] = useState(false);
   useEffect(() => setTyped(String(saved ?? '')), [saved]);
@@ -35,7 +35,7 @@ function Threshold({ field, label }: { field: Field; label: string }) {
       return;
     }
     setProblem(false);
-    if (n !== saved) save({ [field]: n });
+    if (n !== saved) onSave(n);
   };
   return (
     <>
@@ -67,8 +67,8 @@ export function AccountRotationSettings() {
         Cuando la cuenta de Claude de una máquina llega al umbral de su límite de 5 h o del semanal, el servidor central la pasa a otra cuenta con margen, igual que al cambiarla desde la franja de límites, sin reiniciar sus Claude Code. Solo puede pasarla a una cuenta de la que guarde una sesión libre: el número junto a cada cuenta de la franja dice cuántas tiene, y el menú de la cuenta añade otra. Una cuenta nueva se añade con el botón de abajo. Si la vuelves a poner a mano en una cuenta por encima del umbral, la cambia otra vez: apaga aquí su interruptor para dejarla. Cada cambio sale en «Actividad» y en una notificación.
       </p>
       <div class="rotation-thresholds">
-        <Threshold field="fiveHour" label="Límite de 5 h" />
-        <Threshold field="sevenDay" label="Límite semanal" />
+        <Threshold saved={s.fiveHour} label="Límite de 5 h" onSave={(fiveHour) => save({ fiveHour })} />
+        <Threshold saved={s.sevenDay} label="Límite semanal" onSave={(sevenDay) => save({ sevenDay })} />
       </div>
       {machines.length > 0 && (
         <ul class="machine-list">
