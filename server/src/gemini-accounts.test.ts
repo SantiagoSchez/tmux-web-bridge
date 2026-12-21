@@ -1,15 +1,19 @@
 import assert from 'node:assert/strict';
 import { EventEmitter } from 'node:events';
-import { mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { mock, test } from 'node:test';
-import type { GeminiAccountsInfo, HostStatus } from '../../shared/types.js';
+import type { AgentId } from '../../shared/agents.js';
+import type { GeminiAccountsInfo, HostStatus, PaneInfo, PaneState } from '../../shared/types.js';
 import type { TmuxExec } from './exec.js';
+import { hub as usageHub, machine as usageMachine } from './fixtures/gemini-hub.js';
 import { fakeExec, putLogin, stub, tokenDoc, tokenFile } from './fixtures/gemini-machine.js';
 import { GeminiAccounts } from './gemini-accounts.js';
 import { GeminiStore } from './gemini-store.js';
+import { GeminiUsage } from './gemini-usage.js';
 import type { HostMonitor } from './host.js';
+import { UsageHistory } from './usage.js';
 
 function withDir(fn: (dir: string) => void | Promise<void>): () => Promise<void> {
   return async () => {
@@ -28,7 +32,24 @@ interface FakeMachine {
   monitor: HostMonitor;
   /** The times the machine script ran. */
   runs: () => number;
+  /** The tmux commands the hub ran on the machine, as argument arrays. */
+  tmux: string[][];
+  /** What the machine's `agy` was called with, one call per line (`server stop`); empty when it never ran. */
+  agyCalls: () => string[];
+  /** The machine's panes as its next poll reports them (every pane in one window); tells the hub as a poll that changed something does. */
+  setPanes(panes: PaneInfo[]): void;
   setStatus(status: HostStatus): void;
+}
+
+/** Installs an agy on the machine, where the switch's script finds it (~/.local/bin): it notes its arguments, and exits as asked. */
+function withAgy(m: FakeMachine, exit = 0): FakeMachine {
+  stub(join(m.home, '.local', 'bin'), 'agy', `echo "$*" >> "$HOME/agy.log"; exit ${exit}`);
+  return m;
+}
+
+/** An agy or Claude Code pane in `state` (the kit marks the agent of a pane that holds a state). */
+function pane(id: string, agent: AgentId | null, state: PaneState | null, extra: Partial<PaneInfo> = {}): PaneInfo {
+  return { id, index: 0, active: false, command: agent ?? 'zsh', agent, ...(agent && state ? { agentMark: agent } : {}), path: '/work', title: '', icon: '', state, width: 80, height: 24, left: 0, top: 0, dead: false, inMode: false, ...extra };
 }
 
 /** A machine `id` whose scripts run for real in `dir/<id>` as HOME; `login` is what its agy is signed in with. */
@@ -37,6 +58,11 @@ function machine(dir: string, id: string, login?: string): FakeMachine {
   mkdirSync(home, { recursive: true });
   if (login) putLogin(home, login);
   const exec = fakeExec(home);
+  const tmux: string[][] = [];
+  exec.run = async (args: string[]) => {
+    tmux.push(args);
+    return '';
+  };
   let runs = 0;
   const shell = exec.shell.bind(exec);
   exec.shell = (...args: Parameters<TmuxExec['shell']>) => {
@@ -50,6 +76,13 @@ function machine(dir: string, id: string, login?: string): FakeMachine {
     home,
     monitor,
     runs: () => runs,
+    tmux,
+    agyCalls: () => (existsSync(join(home, 'agy.log')) ? readFileSync(join(home, 'agy.log'), 'utf8').trim().split('\n') : []),
+    setPanes(panes) {
+      const windows = [{ id: '@1', index: 0, name: 'w', active: true, icon: '', state: null, pinned: false, autoName: false, bell: false, activity: false, zoomed: false, panes }];
+      (monitor.snapshot as { sessions: unknown }).sessions = [{ id: '$1', name: 's', created: 0, num: null, icon: '', attached: 0, windows }];
+      events.emit('change');
+    },
     setStatus(status) {
       (monitor.snapshot as { status: HostStatus }).status = status;
       events.emit('change');
@@ -334,4 +367,323 @@ test('the accounts survive a restart of the hub', withDir(async (dir) => {
   first.accounts.rename(ANA, 'personal');
   const second = hub(dir, dev);
   assert.deepEqual(second.accounts.info().accounts.map((a) => [a.alias, a.activeOn]), [['personal', ['dev-box']]]);
+}));
+
+// ---------------------------------------------------------------- switching a machine's account
+
+const TRABAJO = 'agy:trabajo@example.com';
+const BEA = 'agy:bea@example.com';
+
+/** The panes the hub asked the kit to reload on a machine, in order, each as `%id mode`. */
+const reloads = (m: FakeMachine) =>
+  m.tmux.flatMap((args) => {
+    const found = /exec "\$s" reload (%\d+) (\w+)'/.exec(args.join(' '));
+    return found ? [`${found[1]} ${found[2]}`] : [];
+  });
+/** Which login a machine's agy would read. */
+const loginOf = (m: FakeMachine) => JSON.parse(readFileSync(tokenFile(m.home), 'utf8')).id_token_email as string;
+
+/** A machine `dev-box` on «ana» with an agy, and «trabajo» kept by the hub. */
+async function switching(dir: string, panes: PaneInfo[] = []) {
+  const dev = withAgy(machine(dir, 'dev-box', tokenDoc('ana@example.com')));
+  dev.setPanes(panes);
+  const h = hub(dir, dev);
+  await h.accounts.inspect('dev-box', true);
+  h.store.addLogin(tokenDoc('trabajo@example.com'), 'trabajo');
+  h.accounts.watch(dev.monitor);
+  return { ...h, dev };
+}
+
+test('a switch writes the login at once and, with every agy pane idle, stops the agy server and reloads each agy pane and no other', withDir(async (dir) => {
+  const { dev, accounts, store, changes } = await switching(dir, [pane('%2', 'claude', 'idle'), pane('%4', 'agy', 'idle'), pane('%7', 'agy', 'done'), pane('%9', null, null)]);
+  await accounts.switch(TRABAJO, 'dev-box');
+  assert.equal(loginOf(dev), 'trabajo@example.com');
+  assert.equal(store.hostEmail('dev-box'), 'trabajo@example.com');
+  assert.deepEqual(dev.agyCalls(), ['server stop']);
+  assert.deepEqual(reloads(dev), ['%4 auto', '%7 auto']);
+  assert.equal(store.pending('dev-box'), null);
+  assert.deepEqual(accounts.info().accounts.map((a) => [a.id, a.activeOn, a.pending]), [[ANA, [], []], [TRABAJO, ['dev-box'], []]]);
+  assert.deepEqual(changes.at(-1)!.accounts.map((a) => a.pending), [[], []]);
+}));
+
+test('the restart stops the server before it reloads any pane, and each reload asks the kit for auto mode through the machine\'s tmux', withDir(async (dir) => {
+  const { dev, accounts } = await switching(dir, [pane('%4', 'agy', 'idle')]);
+  const stopsBefore: number[] = [];
+  dev.monitor.exec.run = async (args: string[]) => {
+    stopsBefore.push(dev.agyCalls().length);
+    dev.tmux.push(args);
+    return '';
+  };
+  await accounts.switch(TRABAJO, 'dev-box');
+  assert.deepEqual(stopsBefore, [1]);
+  assert.equal(dev.tmux.length, 1);
+  assert.equal(dev.tmux[0][0], 'if-shell');
+  assert.match(dev.tmux[0][1], /tmux-window-title\.sh/);
+  assert.match(dev.tmux[0][2], /^run-shell -b '.*reload %4 auto'$/);
+}));
+
+test('a failing agy server stop (no server running) does not stop the restart', withDir(async (dir) => {
+  const dev = withAgy(machine(dir, 'dev-box', tokenDoc('ana@example.com')), 1);
+  dev.setPanes([pane('%4', 'agy', 'idle')]);
+  const { accounts, store } = hub(dir, dev);
+  store.addLogin(tokenDoc('trabajo@example.com'), 'trabajo');
+  await accounts.inspect('dev-box', true);
+  await accounts.switch(TRABAJO, 'dev-box');
+  assert.deepEqual(dev.agyCalls(), ['server stop']);
+  assert.deepEqual(reloads(dev), ['%4 auto']);
+  assert.equal(store.pending('dev-box'), null);
+}));
+
+test('a machine with no agy pane completes at once: the server is stopped, no pane is reloaded', withDir(async (dir) => {
+  const { dev, accounts, store } = await switching(dir, [pane('%2', 'claude', 'busy'), pane('%3', null, null)]);
+  await accounts.switch(TRABAJO, 'dev-box');
+  assert.equal(loginOf(dev), 'trabajo@example.com');
+  assert.deepEqual(dev.agyCalls(), ['server stop']);
+  assert.deepEqual(reloads(dev), []);
+  assert.equal(store.pending('dev-box'), null);
+}));
+
+for (const state of ['busy', 'question', 'attention'] as const) {
+  test(`an agy pane in ${state} keeps the switch pending, naming it, and nothing is restarted until a later poll finds it idle`, withDir(async (dir) => {
+    const { dev, accounts, store, changes } = await switching(dir, [pane('%4', 'agy', state), pane('%7', 'agy', 'idle'), pane('%2', 'claude', 'busy')]);
+    await accounts.switch(TRABAJO, 'dev-box');
+    // The login is already there, for an agy started by hand.
+    assert.equal(loginOf(dev), 'trabajo@example.com');
+    assert.equal(store.pending('dev-box')?.email, 'trabajo@example.com');
+    assert.deepEqual(accounts.info().accounts.find((a) => a.id === TRABAJO)?.pending, [{ host: 'dev-box', waiting: ['%4'] }]);
+    assert.deepEqual(changes.at(-1)!.accounts.find((a) => a.id === TRABAJO)?.pending, [{ host: 'dev-box', waiting: ['%4'] }]);
+    assert.deepEqual([dev.agyCalls(), dev.tmux], [[], []]);
+
+    // Polls that leave it as it was restart nothing.
+    dev.setPanes([pane('%4', 'agy', state), pane('%7', 'agy', 'busy')]);
+    await accounts.checkPending('dev-box');
+    assert.deepEqual(accounts.info().accounts.find((a) => a.id === TRABAJO)?.pending, [{ host: 'dev-box', waiting: ['%4', '%7'] }]);
+    assert.deepEqual([dev.agyCalls(), dev.tmux], [[], []]);
+
+    // The poll that finds them idle, through the machine's own event, restarts them.
+    dev.setPanes([pane('%4', 'agy', 'done'), pane('%7', 'agy', 'idle')]);
+    await settled(() => store.pending('dev-box') === null);
+    assert.deepEqual(dev.agyCalls(), ['server stop']);
+    assert.deepEqual(reloads(dev), ['%4 auto', '%7 auto']);
+    assert.deepEqual(accounts.info().accounts.find((a) => a.id === TRABAJO)?.pending, []);
+    assert.deepEqual(accounts.info().accounts.find((a) => a.id === TRABAJO)?.activeOn, ['dev-box']);
+  }));
+}
+
+/** Waits for what a machine's event started in the background. */
+async function settled(done: () => boolean): Promise<void> {
+  for (let i = 0; i < 200 && !done(); i++) await new Promise((r) => setTimeout(r, 10));
+  assert.ok(done(), 'the hub did not get there');
+  await new Promise((r) => setTimeout(r, 30));
+}
+
+test('a pane the hub reloads once is not reloaded again by the polls that follow', withDir(async (dir) => {
+  const { dev, accounts, store } = await switching(dir, [pane('%4', 'agy', 'busy')]);
+  await accounts.switch(TRABAJO, 'dev-box');
+  dev.setPanes([pane('%4', 'agy', 'idle')]);
+  await settled(() => store.pending('dev-box') === null);
+  dev.setPanes([pane('%4', 'agy', 'busy')]);
+  dev.setPanes([pane('%4', 'agy', 'idle')]);
+  await accounts.checkPending('dev-box');
+  assert.deepEqual(reloads(dev), ['%4 auto']);
+  assert.deepEqual(dev.agyCalls(), ['server stop']);
+}));
+
+test('a second switch while one is pending writes the new login and retargets the pending switch', withDir(async (dir) => {
+  const { dev, accounts, store } = await switching(dir, [pane('%4', 'agy', 'busy')]);
+  store.addLogin(tokenDoc('bea@example.com'), 'bea');
+  await accounts.switch(TRABAJO, 'dev-box');
+  await accounts.switch(BEA, 'dev-box');
+  assert.equal(loginOf(dev), 'bea@example.com');
+  assert.equal(store.pending('dev-box')?.email, 'bea@example.com');
+  const shown = accounts.info().accounts;
+  assert.deepEqual(shown.map((a) => [a.id, a.pending]), [[ANA, []], [TRABAJO, []], [BEA, [{ host: 'dev-box', waiting: ['%4'] }]]]);
+  assert.deepEqual([dev.agyCalls(), dev.tmux], [[], []]);
+  dev.setPanes([pane('%4', 'agy', 'idle')]);
+  await settled(() => store.pending('dev-box') === null);
+  assert.deepEqual(reloads(dev), ['%4 auto']);
+  assert.equal(loginOf(dev), 'bea@example.com');
+}));
+
+test('switching a machine back to the account it is on, with nothing pending, writes and restarts nothing', withDir(async (dir) => {
+  const { dev, accounts } = await switching(dir, [pane('%4', 'agy', 'idle')]);
+  await accounts.switch(ANA, 'dev-box');
+  assert.deepEqual([dev.agyCalls(), dev.tmux], [[], []]);
+}));
+
+test('switching back to the account the machine is on while another switch is pending cancels that switch', withDir(async (dir) => {
+  const { dev, accounts, store } = await switching(dir, [pane('%4', 'agy', 'busy')]);
+  await accounts.switch(TRABAJO, 'dev-box');
+  await accounts.switch(ANA, 'dev-box');
+  assert.equal(loginOf(dev), 'ana@example.com');
+  assert.equal(store.pending('dev-box')?.email, 'ana@example.com');
+}));
+
+test('a pending switch survives a restart of the hub and is carried out when its machine\'s panes are idle', withDir(async (dir) => {
+  const first = await switching(dir, [pane('%4', 'agy', 'question')]);
+  await first.accounts.switch(TRABAJO, 'dev-box');
+  assert.equal(first.dev.tmux.length, 0);
+
+  // The hub starts again over the same data folder; the machine's panes are idle by now.
+  first.dev.monitor.removeAllListeners('change');
+  first.dev.setPanes([pane('%4', 'agy', 'idle')]);
+  const second = hub(dir, first.dev);
+  assert.equal(second.store.pending('dev-box')?.email, 'trabajo@example.com');
+  assert.deepEqual(second.accounts.info().accounts.find((a) => a.id === TRABAJO)?.pending, [{ host: 'dev-box', waiting: [] }]);
+  second.accounts.watch(first.dev.monitor);
+  await settled(() => second.store.pending('dev-box') === null);
+  assert.deepEqual(reloads(first.dev), ['%4 auto']);
+  assert.deepEqual(first.dev.agyCalls(), ['server stop']);
+}));
+
+test('a machine that disconnects while a switch waits restarts nothing, and restarts its agy when it is back with the panes idle', withDir(async (dir) => {
+  const { dev, accounts, store } = await switching(dir, [pane('%4', 'agy', 'busy')]);
+  await accounts.switch(TRABAJO, 'dev-box');
+  // Disconnected, the hub's tree of the machine is empty: not a machine with no agy pane.
+  (dev.monitor.snapshot as { sessions: unknown }).sessions = [];
+  dev.setStatus('error');
+  await accounts.checkPending('dev-box');
+  assert.equal(store.pending('dev-box')?.email, 'trabajo@example.com');
+  assert.deepEqual([dev.agyCalls(), dev.tmux], [[], []]);
+
+  // Connected again: the poll that says so brings the tree with it, and its panes are idle.
+  (dev.monitor.snapshot as { status: HostStatus }).status = 'ok';
+  dev.setPanes([pane('%4', 'agy', 'idle')]);
+  await settled(() => store.pending('dev-box') === null);
+  assert.deepEqual(reloads(dev), ['%4 auto']);
+}));
+
+test('a poll never starts a second restart while one runs', withDir(async (dir) => {
+  const { dev, accounts, store } = await switching(dir, [pane('%4', 'agy', 'busy')]);
+  await accounts.switch(TRABAJO, 'dev-box');
+  dev.setPanes([pane('%4', 'agy', 'idle')]);
+  await Promise.all([accounts.checkPending('dev-box'), accounts.checkPending('dev-box'), accounts.checkPending('dev-box')]);
+  await settled(() => store.pending('dev-box') === null);
+  assert.deepEqual(reloads(dev), ['%4 auto']);
+  assert.deepEqual(dev.agyCalls(), ['server stop']);
+}));
+
+test('a machine that cannot be reached when the restart starts keeps the switch pending and restarts nothing', withDir(async (dir) => {
+  const { dev, accounts, store } = await switching(dir, [pane('%4', 'agy', 'idle')]);
+  const shell = dev.monitor.exec.shell.bind(dev.monitor.exec);
+  let down = true;
+  dev.monitor.exec.shell = (...args: Parameters<TmuxExec['shell']>) => (down && /server stop/.test(args[0]) ? Promise.reject(new Error('ssh: connection reset')) : shell(...args));
+  const warn = mock.method(console, 'warn', () => {});
+  try {
+    await accounts.switch(TRABAJO, 'dev-box');
+    assert.match(String(warn.mock.calls.at(-1)!.arguments[0]), /\[gemini\] dev-box: no se pudo reiniciar agy/);
+  } finally {
+    warn.mock.restore();
+  }
+  assert.equal(store.pending('dev-box')?.email, 'trabajo@example.com');
+  assert.deepEqual(dev.tmux, []);
+  down = false;
+  await accounts.checkPending('dev-box');
+  assert.equal(store.pending('dev-box'), null);
+  assert.deepEqual(reloads(dev), ['%4 auto']);
+}));
+
+test('a pane that fails to reload does not stop the others, and the switch is done', withDir(async (dir) => {
+  const { dev, accounts, store } = await switching(dir, [pane('%4', 'agy', 'idle'), pane('%7', 'agy', 'idle')]);
+  const run = dev.monitor.exec.run.bind(dev.monitor.exec);
+  dev.monitor.exec.run = (args: string[], t?: number) => (args.join(' ').includes('reload %4 ') ? Promise.reject(new Error('no such pane')) : run(args, t));
+  const warn = mock.method(console, 'warn', () => {});
+  try {
+    await accounts.switch(TRABAJO, 'dev-box');
+    assert.match(warn.mock.calls.map((c) => String(c.arguments[0])).join('\n'), /\[gemini\] dev-box: no se pudo reiniciar %4/);
+  } finally {
+    warn.mock.restore();
+  }
+  assert.deepEqual(reloads(dev), ['%7 auto']);
+  assert.equal(store.pending('dev-box'), null);
+}));
+
+test('a switch made while the machine\'s agy is being restarted is restarted for in its turn, and the first one does not clear it', withDir(async (dir) => {
+  const { dev, accounts, store } = await switching(dir, [pane('%4', 'agy', 'idle')]);
+  store.addLogin(tokenDoc('bea@example.com'), 'bea');
+  const shell = dev.monitor.exec.shell.bind(dev.monitor.exec);
+  let release = () => {};
+  const gate = new Promise<void>((r) => (release = r));
+  let held = false;
+  dev.monitor.exec.shell = async (...args: Parameters<TmuxExec['shell']>) => {
+    if (/server stop/.test(args[0]) && !held) {
+      held = true;
+      await gate;
+    }
+    return shell(...args);
+  };
+  const first = accounts.switch(TRABAJO, 'dev-box');
+  await settled(() => held);
+  await accounts.switch(BEA, 'dev-box');
+  assert.equal(store.pending('dev-box')?.email, 'bea@example.com');
+  release();
+  await first;
+  await settled(() => store.pending('dev-box') === null);
+  assert.equal(loginOf(dev), 'bea@example.com');
+  // Once for the first switch, once for the one that came in the middle of it.
+  assert.deepEqual(dev.agyCalls(), ['server stop', 'server stop']);
+  assert.deepEqual(reloads(dev), ['%4 auto', '%4 auto']);
+}));
+
+test('removing the account a switch waits for drops the pending switch', withDir(async (dir) => {
+  const { accounts, store } = await switching(dir, [pane('%4', 'agy', 'busy')]);
+  await accounts.switch(TRABAJO, 'dev-box');
+  accounts.remove(TRABAJO);
+  assert.equal(store.pending('dev-box'), null);
+}));
+
+test('a switch to an unknown account or machine, to an account that needs a login, or on a machine not connected is refused with nothing written', withDir(async (dir) => {
+  const { dev, accounts, store } = await switching(dir, [pane('%4', 'agy', 'idle')]);
+  await assert.rejects(accounts.switch('agy:nadie@example.com', 'dev-box'), /Cuenta desconocida/);
+  await assert.rejects(accounts.switch(TRABAJO, 'nowhere'), /Máquina desconocida/);
+  store.markNeedsLogin(TRABAJO, 'revocado');
+  await assert.rejects(accounts.switch(TRABAJO, 'dev-box'), /trabajo necesita iniciar sesión otra vez/);
+  store.addLogin(tokenDoc('trabajo@example.com', 'b'));
+  dev.setStatus('error');
+  await assert.rejects(accounts.switch(TRABAJO, 'dev-box'), /dev-box no está conectada/);
+  assert.equal(loginOf(dev), 'ana@example.com');
+  assert.equal(store.pending('dev-box'), null);
+  assert.deepEqual([dev.agyCalls(), dev.tmux], [[], []]);
+}));
+
+test('a switch whose write fails changes nothing and says so in Spanish', withDir(async (dir) => {
+  const { dev, accounts, store } = await switching(dir, [pane('%4', 'agy', 'busy')]);
+  await accounts.switch(TRABAJO, 'dev-box');
+  store.addLogin(tokenDoc('bea@example.com'), 'bea');
+  const shell = dev.monitor.exec.shell.bind(dev.monitor.exec);
+  dev.monitor.exec.shell = (...args: Parameters<TmuxExec['shell']>) => (args[2] ? Promise.reject(new Error('ssh: connection reset')) : shell(...args));
+  await assert.rejects(accounts.switch(BEA, 'dev-box'), (err: Error) => /^No se pudo cambiar dev-box a bea: ssh: connection reset$/.test(err.message));
+  assert.equal(loginOf(dev), 'trabajo@example.com');
+  assert.equal(store.pending('dev-box')?.email, 'trabajo@example.com');
+}));
+
+test('the hub never switches an account on its own: an account at its limit, polls, readings and inspections change no machine', withDir(async (dir) => {
+  const dev = usageMachine(dir, 'dev-box', { login: tokenDoc('ana@example.com') });
+  const sent: string[][] = [];
+  dev.monitor.exec.run = async (args: string[]) => {
+    sent.push(args);
+    return '';
+  };
+  const h = await usageHub(dir, dev);
+  h.accounts.watch(dev.monitor);
+  h.store.addLogin(tokenDoc('trabajo@example.com'), 'trabajo');
+  // «ana», the machine's account, is at its limit and «trabajo» has room; an agy pane is idle.
+  const full = { g5: { used: 100, reset: 2_000_000_000 }, gw: { used: 100, reset: 2_000_000_000 } };
+  h.store.setReading(ANA, full, 1);
+  h.store.setReading(TRABAJO, { g5: { used: 10, reset: 2_000_000_000 } }, 1);
+  (dev.monitor.snapshot as { sessions: unknown }).sessions = [{ id: '$1', name: 's', created: 0, num: null, icon: '', attached: 0, windows: [{ id: '@1', panes: [pane('%4', 'agy', 'idle')] }] }];
+  const usage = new GeminiUsage(h.accounts, new UsageHistory(dir), () => h.clock.now);
+  await usage.read(ANA);
+  await usage.read(TRABAJO);
+  await usage.readDue();
+  dev.monitor.emit('change');
+  dev.setStatus('connecting');
+  dev.setStatus('ok');
+  await h.accounts.inspectDue();
+  await h.accounts.inspect('dev-box', true);
+  await new Promise((r) => setTimeout(r, 100));
+  assert.equal(JSON.parse(readFileSync(tokenFile(dev.home), 'utf8')).id_token_email, 'ana@example.com');
+  assert.equal(h.store.hostEmail('dev-box'), 'ana@example.com');
+  assert.equal(h.store.pending('dev-box'), null);
+  assert.deepEqual(sent, []);
 }));

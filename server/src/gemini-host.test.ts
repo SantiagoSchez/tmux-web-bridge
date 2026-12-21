@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { fakeExec, fakeMac, markerFile, putLogin, stub, tokenDoc, tokenFile } from './fixtures/gemini-machine.js';
-import { inspectGeminiHost, parseGeminiSnapshot, writeGeminiLogin } from './gemini-host.js';
+import { inspectGeminiHost, parseGeminiSnapshot, stopAgyServer, writeGeminiLogin } from './gemini-host.js';
 
 // The machine script runs for real with /bin/sh in a made-up HOME (see fixtures/gemini-machine.ts).
 // None of these tests touches the login of the machine they run on.
@@ -218,4 +218,27 @@ test('a write the Keychain refuses fails and changes nothing, not even the file'
   await assert.rejects(writeGeminiLogin(exec, tokenDoc('new@example.com')), /Llavero/);
   assert.equal(readFileSync(join(home, 'kc'), 'utf8'), old);
   assert.equal(existsSync(tokenFile(home)), false);
+}));
+
+// ---------------------------------------------------------------- the agy server
+
+test('stopping the agy server runs `agy server stop` from where agy installs itself, and succeeds whatever agy says', withDir(async (dir) => {
+  stub(join(dir, '.local', 'bin'), 'agy', 'echo "$*" >> "$HOME/agy.log"; exit 1');
+  await stopAgyServer(fakeExec(dir));
+  assert.equal(readFileSync(join(dir, 'agy.log'), 'utf8'), 'server stop\n');
+}));
+
+test('stopping the agy server of a machine with no agy succeeds', withDir(async (dir) => {
+  await stopAgyServer(fakeExec(dir));
+  assert.equal(existsSync(join(dir, 'agy.log')), false);
+}));
+
+test('stopping the agy server on a machine with no timeout command still runs agy', withDir(async (dir) => {
+  stub(join(dir, '.local', 'bin'), 'agy', 'echo "$*" >> "$HOME/agy.log"');
+  const exec = fakeExec(dir);
+  const shell = exec.shell.bind(exec);
+  // This machine has a timeout: the script is told to look for another command, as a Mac without coreutils would find none.
+  exec.shell = (script, t, input) => shell(script.replace('command -v timeout', 'command -v no-such-command'), t, input);
+  await stopAgyServer(exec);
+  assert.equal(readFileSync(join(dir, 'agy.log'), 'utf8'), 'server stop\n');
 }));

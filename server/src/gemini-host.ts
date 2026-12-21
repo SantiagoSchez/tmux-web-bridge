@@ -171,3 +171,21 @@ export async function writeGeminiLogin(exec: TmuxExec, document: string): Promis
   const { store, via } = parseGeminiSnapshot(out);
   return { store, via };
 }
+
+/** How long `agy server stop` has: it asks the server to end, and there may be none. */
+const SERVER_STOP_SECONDS = 20;
+
+const STOP_SCRIPT = `${AGY_PATH_SETUP}
+if command -v timeout >/dev/null 2>&1; then timeout ${SERVER_STOP_SECONDS} agy server stop >/dev/null 2>&1; else agy server stop >/dev/null 2>&1; fi
+true
+`;
+
+/**
+ * Stops the machine's shared agy server, which holds the login it started with, so the next agy starts one with
+ * the login now on the machine. Whatever agy says, the script succeeds: with no server running `agy server stop`
+ * fails, and so does a machine with no agy, and that is the state wanted. It rejects only when the machine cannot
+ * be reached. Needs no `timeout` on the machine (a Mac has none unless coreutils is installed): the SSH call has its own.
+ */
+export async function stopAgyServer(exec: TmuxExec): Promise<void> {
+  await exec.shell(STOP_SCRIPT, (SERVER_STOP_SECONDS + 10) * 1000);
+}

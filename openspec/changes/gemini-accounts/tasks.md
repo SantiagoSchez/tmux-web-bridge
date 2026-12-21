@@ -47,10 +47,10 @@
 
 ## 6. Switching a machine's Gemini account
 
-- [ ] 6.1 Delegate this group to `ka-developer`: layer server (`server/src/gemini-accounts.ts`, `server/src/gemini-host.ts` and their tests), tasks 6.2 and 6.3, `design.md` (D6) and the spec delta of `gemini-accounts` (requirements «A switch waits for the machine's agy to stop working», «The restart resumes each agy on its conversation», «The hub never switches a Gemini account on its own»)
-- [ ] 6.2 Write failing tests: a switch writes the login at once and, with every agy pane idle, runs `agy server stop` and the kit's `reload <pane> auto` for each agy pane and for no Claude Code pane; with an agy pane `busy`, `question` or `attention`, it saves the pending switch naming that pane, restarts nothing, and restarts once a later poll finds the panes idle; a second switch while one is pending writes the new login and retargets the pending switch; a pending switch survives a disconnection and a restart of the hub (it is in `gemini-accounts.json`); a machine with no agy pane completes at once; nothing switches a Gemini account without an owner's operation, whatever its use
-- [ ] 6.3 Implement the switch and the pending-switch check in the poll; verify 6.2 passes
-- [ ] 6.4 Commit the group with `/ka:commit` once `pnpm --filter server test` and `pnpm --filter server typecheck` pass
+- [x] 6.1 Delegate this group to `ka-developer`: layer server (`server/src/gemini-accounts.ts`, `server/src/gemini-host.ts` and their tests), tasks 6.2 and 6.3, `design.md` (D6) and the spec delta of `gemini-accounts` (requirements «A switch waits for the machine's agy to stop working», «The restart resumes each agy on its conversation», «The hub never switches a Gemini account on its own»)
+- [x] 6.2 Write failing tests: a switch writes the login at once and, with every agy pane idle, runs `agy server stop` and the kit's `reload <pane> auto` for each agy pane and for no Claude Code pane; with an agy pane `busy`, `question` or `attention`, it saves the pending switch naming that pane, restarts nothing, and restarts once a later poll finds the panes idle; a second switch while one is pending writes the new login and retargets the pending switch; a pending switch survives a disconnection and a restart of the hub (it is in `gemini-accounts.json`); a machine with no agy pane completes at once; nothing switches a Gemini account without an owner's operation, whatever its use
+- [x] 6.3 Implement the switch and the pending-switch check in the poll; verify 6.2 passes
+- [x] 6.4 Commit the group with `/ka:commit` once `pnpm --filter server test` and `pnpm --filter server typecheck` pass
 
 ## 7. The kit publishes agy's account and quota
 
