@@ -163,19 +163,19 @@
 - [x] 17.1 Run `/opsx:verify` and fix what it reports through the artifacts
 - [x] 17.2 Run `/ka:adversarial-review palette-worktrees-activity-graph-zoom`: it applies because the change has a spec delta. Record its round with `ka review-rounds record <file> --source pre-pr`, triage its suggestions, ask its questions, and fix its blockers in the group «Fix of the review before the pull request»
 - [x] 17.3 Open the pull request with `/ka:commit --pr`
-- [ ] 17.4 Verify the new scope with `/opsx:verify`, rewrite the description of the pull request to it, and run `/ka:review-pr` in rounds as the bounded review loop says, and tick this task once `ka review-rounds gate` passes and the suggestions routed to `follow-up` have been offered
+- [x] 17.4 Verify the new scope with `/opsx:verify`, rewrite the description of the pull request to it, and run `/ka:review-pr` in rounds as the bounded review loop says, and tick this task once `ka review-rounds gate` passes and the suggestions routed to `follow-up` have been offered
 
 ## 18. Update the feature catalogue
 <!-- ka-step: 7 -->
 
-- [ ] 18.1 Run `/ka:update-features palette-worktrees-activity-graph-zoom`, the row «Buscar una ventana» of the shortcuts' table included
-- [ ] 18.2 Run `ka features-check --strict` and verify it exits 0
-- [ ] 18.3 Run `pnpm --filter server test`, and commit with `/ka:commit` once it passes
+- [x] 18.1 Run `/ka:update-features palette-worktrees-activity-graph-zoom`, the row «Buscar una ventana» of the shortcuts' table included
+- [x] 18.2 Run `ka features-check --strict` and verify it exits 0
+- [x] 18.3 Run `pnpm --filter server test`, and commit with `/ka:commit` once it passes
 
 ## 19. Green E2E pipeline run
 <!-- ka-step: 8 -->
 
-- [ ] 19.1 The project has no E2E suite; this step does not apply
+- [x] 19.1 The project has no E2E suite; this step does not apply
 
 ## 20. Human review
 <!-- ka-step: 9 -->
