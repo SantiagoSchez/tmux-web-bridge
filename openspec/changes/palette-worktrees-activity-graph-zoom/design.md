@@ -29,7 +29,7 @@ hub ── ssh: read script ──► machine: git state, lock, WorktreeRemove h
   │ adds the other windows that use each worktree (snapshot)
   ▼
 panel: confirm dialog with one checkbox per worktree
-  │ ws action killWindow { window, worktrees: [{ path, force }] }
+  │ ws action killWindow { window, worktrees: [{ path, force, commits }] }
   ▼
 hub: reads the worktrees again ─► kill-window ─► notes the deletion in worktree-removals.json
   │                                                └─► answers the panel
@@ -83,7 +83,7 @@ The tab lives in the component's state: it starts at «Ventanas» each time the 
 
 ### D5. `GET /api/files/list` lists names, bounded on the machine
 
-`listProjectFiles(host, cwd)` in `server/src/files.ts` runs one script. In a repository it goes to its top folder and runs `git ls-files -z --cached --others --exclude-standard`; elsewhere, `find` with hidden entries and `node_modules` pruned, `-type f -print0`. The stream then goes through `tr '\n\0' '\001\n' | head -n 20001`: it swaps line breaks inside a name for a byte no name has in practice, and cuts on the machine with tools a stock macOS has (`head -z` is missing there). The hub undoes the swap, drops duplicates (a file in conflict is listed more than once) and sets `truncated` when there is one more than 20 000.
+`listProjectFiles(host, cwd)` in `server/src/files.ts` runs one script. In a repository it goes to its top folder and runs `git ls-files -z --cached --others --exclude-standard`; elsewhere, `find` with hidden entries and `node_modules` pruned, `-type f -print0`. The stream then goes through `tr '\n\0' '\001\n' | head -n 20002`: it swaps line breaks inside a name for a byte no name has in practice, and cuts on the machine (the folder's line, the 20 000 names and one more) with tools a stock macOS has (`head -z` is missing there). The hub undoes the swap, drops duplicates (a file in conflict is listed more than once) and sets `truncated` when there is one more than 20 000.
 
 The script runs through `runBytes`, with 16 MiB at most and 15 seconds, as `gitStat`: `exec.shell` stops at 4 MiB, which 20 000 long paths can pass. A listing cut by the size is `truncated` too, without its last, partial name. The answer is `{ root, files, truncated }`, with the paths relative to `root`. A nested repository, which git names as a folder, is left out. When `git ls-files` fails the script prints an empty name, which no file has, and the request fails with git's message instead of giving an empty list.
 
@@ -101,7 +101,7 @@ The panel keeps the list while the search is open. `api()` gains an optional `Ab
 { path, name, branch?, dirty, untracked, ahead, hook: boolean, blocked?: { why: 'locked' | 'hook' } | { why: 'used', by: string } }
 ```
 
-`ahead` counts the commits of `HEAD` in no `refs/remotes/origin/*`; with no branch, in no local branch either. `used` comes from the hub's snapshot: another window of the machine with a pane whose folder is the worktree or is inside it, with a `/` after the path so `login` does not match `login-2`. The script takes 10 seconds at most. The operation is in `READ_ONLY_OPS`.
+`ahead` counts the commits of `HEAD` in no `refs/remotes/origin/*`; with no branch, in no local branch either. `used` comes from the hub's snapshot: another window of the machine with a pane whose folder is the worktree or is inside it, with a `/` after the path so `login` does not match `login-2`. The script also prints the real path of those folders, since git gives real paths and a pane may have got there through a symlink. The script takes 10 seconds at most. The operation is in `READ_ONLY_OPS`.
 
 `server/src/worktree-remove.ts` (new) holds the scripts, their parsers and the class of D9.
 
@@ -130,7 +130,7 @@ The class is an `EventEmitter`. `index.ts` listens to its `done` event to add th
 
 ### D10. The delete script checks first, then uses the hook or git
 
-The script gets the worktree, its main folder, `force` and the hooks, and prints tagged lines. In order:
+The script gets the worktree, its main folder, `force`, `commits` and the hooks, and prints tagged lines. In order:
 
 1. **Changes.** Without `force`, any uncommitted or untracked file ends it with that reason. The window is already closed, so this is the last word. It applies with a hook too: the hook may delete the files. In the same way, without `commits`, a worktree with no branch whose `HEAD` has commits in no branch ends it: the window's agent may have committed after the dialog showed, and nothing else holds those commits. Both checks run again after the wait of step 2, since the session that closes may write.
 2. **Lock.** When the reason is `claude session … (pid N start T)`, it waits up to 10 seconds for that process to end. The process counts as alive while `kill -0 N` works and, where `/proc` exists, its start time is `T`, so a reused pid does not block. Then it runs `git worktree unlock`. If it is alive, it ends with «lo usa otra sesión de Claude Code». Any other lock ends it.
