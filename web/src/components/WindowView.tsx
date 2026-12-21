@@ -7,7 +7,7 @@ import { killPane, windowMenu } from '../menus';
 import { dictationBlur, dictationKeyDown, dictationKeyUp } from '../dictation';
 import { isDesktop, prefs, setPref } from '../prefs';
 import { goHome, openWindow } from '../router';
-import { hubSettings, isSolo, multiHost, paneOf, stateLabel, type MenuItem } from '../state';
+import { hubSettings, isSolo, multiHost, paneOf, spacePaletteOf, stateLabel, type MenuItem } from '../state';
 import { uploadFiles } from '../upload';
 import { hub } from '../ws';
 import { PendingStrip } from './Assist';
@@ -140,7 +140,7 @@ export function WindowView({ host, session, window, paneId }: Props) {
           <div class="wv-name">
             {window.state && (
               <span class="wv-icon">
-                <StateIcon agent={window.agent} state={window.state} icon={window.icon} />
+                <StateIcon agent={window.agent} state={window.state} icon={window.icon} palette={spacePaletteOf(host.id, session.name)} />
               </span>
             )}
             <span class={names.pinned ? 'pinned' : ''}>{names.lead}</span>
@@ -190,7 +190,7 @@ export function WindowView({ host, session, window, paneId }: Props) {
             <button key={p.id} role="tab" aria-selected={p.id === pane?.id} class={`pane-tab ${p.id === pane?.id ? 'on' : ''}`} onClick={() => selectPane(p.id)}>
               {p.state && (
                 <span>
-                  <StateIcon agent={stateAgent(p)} state={p.state} icon={p.icon} />
+                  <StateIcon agent={stateAgent(p)} state={p.state} icon={p.icon} palette={spacePaletteOf(host.id, session.name)} />
                 </span>
               )}
               <span class="pane-tab-idx">{p.index}</span>

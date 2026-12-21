@@ -6,7 +6,7 @@ import { stateAgent } from '../../../shared/mascots';
 import { api } from '../api';
 import { isDesktop, prefs } from '../prefs';
 import { closeTasks, openWindow } from '../router';
-import { findWindow, hosts, hubSettings, stateLabel, taskLayer, tasks, toast, wsStatus } from '../state';
+import { findWindow, hosts, hubSettings, spacePaletteOf, stateLabel, taskLayer, tasks, toast, wsStatus } from '../state';
 import { ago } from '../time';
 import { hub } from '../ws';
 import { originNumber, originPlace, TaskForm } from './TaskForm';
@@ -164,7 +164,7 @@ function LimitField({ label, value, onSave }: { label: string; value: number; on
 }
 
 /** Where a task's window stands, as the list shows it, or why it cannot be shown. */
-function windowState(t: BoardTask): { text: string; mascot?: WindowInfo; open?: () => void } {
+function windowState(t: BoardTask): { text: string; mascot?: WindowInfo; palette?: number; open?: () => void } {
   const host = hosts.value.find((h) => h.id === t.host);
   if (!t.window) return { text: 'Sin ventana' };
   if (!host || host.status !== 'ok') return { text: `${host?.name ?? t.host} no está conectada` };
@@ -173,7 +173,7 @@ function windowState(t: BoardTask): { text: string; mascot?: WindowInfo; open?: 
   const pane = found.window.panes.find((p) => p.id === t.window!.pane);
   const state = pane?.state ?? found.window.state;
   const w = t.window;
-  return { text: state ? stateLabel(state, pane?.state ? stateAgent(pane) : found.window.agent) : 'Abierta', mascot: found.window.state ? found.window : undefined, open: () => openWindow(t.host, w.window, pane ? w.pane : null) };
+  return { text: state ? stateLabel(state, pane?.state ? stateAgent(pane) : found.window.agent) : 'Abierta', mascot: found.window.state ? found.window : undefined, palette: spacePaletteOf(t.host, found.session.name), open: () => openWindow(t.host, w.window, pane ? w.pane : null) };
 }
 
 /** One task: what it is about, where it runs and how it is going, and what can be done with it in its column. */
@@ -196,7 +196,7 @@ function TaskCard({ t, place, edit }: { t: BoardTask; place: number; edit: () =>
       <p class="tb-status">
         {win?.mascot && (
           <>
-            <StateIcon agent={win.mascot.agent} state={win.mascot.state} icon={win.mascot.icon} />{' '}
+            <StateIcon agent={win.mascot.agent} state={win.mascot.state} icon={win.mascot.icon} palette={win.palette} />{' '}
           </>
         )}
         {win?.text}

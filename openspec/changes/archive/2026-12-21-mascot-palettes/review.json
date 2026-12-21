@@ -1,0 +1,145 @@
+{
+  "version": 1,
+  "pr": 220,
+  "budget": {
+    "maxRounds": 3,
+    "extensions": [],
+    "resets": []
+  },
+  "rounds": [
+    {
+      "n": 1,
+      "budgetRound": null,
+      "mode": "full",
+      "sha": "a7214955186c2ef27f6e55ff1e6aab99a63377dd",
+      "counted": false,
+      "source": "pre-pr",
+      "at": "2026-12-21T12:23:39.943Z",
+      "counts": {
+        "critical": 0,
+        "required": 1,
+        "suggestion": 1,
+        "question": 0,
+        "nitpick": 0
+      }
+    },
+    {
+      "n": 2,
+      "budgetRound": 1,
+      "mode": "full",
+      "sha": "e564add4aa5b82d8728010756be19be93ced725d",
+      "counted": true,
+      "source": "review-pr",
+      "at": "2026-12-21T12:30:39.748Z",
+      "counts": {
+        "critical": 0,
+        "required": 0,
+        "suggestion": 1,
+        "question": 0,
+        "nitpick": 1
+      }
+    },
+    {
+      "n": 3,
+      "budgetRound": 2,
+      "mode": "incremental",
+      "sha": "93aa5755bea2b1a3c25e44ff281227c86be54091",
+      "counted": true,
+      "source": "review-pr",
+      "at": "2026-12-21T12:38:12.643Z",
+      "counts": {
+        "critical": 0,
+        "required": 0,
+        "suggestion": 0,
+        "question": 0,
+        "nitpick": 0
+      }
+    },
+    {
+      "n": 4,
+      "budgetRound": null,
+      "mode": "incremental",
+      "sha": "85d90f0dfb67620a9530744894a8a47a2c98d7c4",
+      "counted": false,
+      "source": "conflict",
+      "at": "2026-12-21T13:00:40.642Z",
+      "counts": {
+        "critical": 0,
+        "required": 0,
+        "suggestion": 0,
+        "question": 0,
+        "nitpick": 0
+      }
+    }
+  ],
+  "findings": [
+    {
+      "line": 380,
+      "category": "correctness",
+      "reasoning": null,
+      "triage": null,
+      "id": "R1-01",
+      "severity": "REQUIRED",
+      "path": "server/src/index.ts",
+      "symbol": "attachHost",
+      "title": "Renames that chain or swap in one snapshot lose a space's palette: renameSpacePalette is applied pair by pair on the already-moved map (swap a<->b with {a:7,b:3} leaves {a:7}; a->b, b->c leaves {c:7}), so the spec's 'a renamed space SHALL keep its palette' fails, most likely after a disconnection",
+      "origin": "introduced",
+      "round": 1,
+      "sha": "a7214955186c2ef27f6e55ff1e6aab99a63377dd",
+      "state": "fixed",
+      "fixedIn": 2,
+      "reopened": 0,
+      "reason": null,
+      "route": null,
+      "followUp": null
+    },
+    {
+      "line": 380,
+      "category": "tests",
+      "reasoning": "The server standards say feature logic lives in the modules, not in index.ts. Moving the last-snapshot tracking (and the atomic application of the renames) and the message check into mascot-palette-renames.ts or SettingsStore would let a node:test cover the disconnected case, the invalid inputs and the chained-rename fix above.",
+      "triage": {
+        "holds": true,
+        "harm": "cost",
+        "scope": "diff",
+        "fix": "design",
+        "reason": "The claim is accurate: the added lines in server/src/index.ts keep `lastSpaces` across a disconnection and check the `spacePalette` message, and index.ts has no tests; the only check is smoke test 4.4, which covers just an unknown machine, so a regression in the disconnected-rename case or the input checks would go unnoticed. That makes the harm a cost rather than a defect. The fix counts as `design` because design.md D3 and D4 decide that index.ts does both the snapshot tracking and the message check, so moving them into a module reopens those decisions."
+      },
+      "id": "R1-02",
+      "severity": "SUGGESTION",
+      "path": "server/src/index.ts",
+      "symbol": "attachHost",
+      "title": "The rename tracking and the spacePalette validation in index.ts have no automated test",
+      "origin": "introduced",
+      "round": 1,
+      "sha": "a7214955186c2ef27f6e55ff1e6aab99a63377dd",
+      "state": "fixed",
+      "fixedIn": 3,
+      "reopened": 0,
+      "reason": "El dueño pide arreglarlo en esta PR: sacar el seguimiento de renombrados y la validación de spacePalette de index.ts a un módulo con tests",
+      "route": "fix",
+      "followUp": null
+    },
+    {
+      "line": 132,
+      "category": "data",
+      "reasoning": null,
+      "triage": null,
+      "id": "R2-01",
+      "severity": "NITPICK",
+      "path": "server/src/settings.ts",
+      "symbol": "sanitizeMascotPalettes",
+      "title": "A space named __proto__ loses its palette on reload (and on a rename to it)",
+      "origin": "introduced",
+      "round": 2,
+      "sha": "e564add4aa5b82d8728010756be19be93ced725d",
+      "state": "fixed",
+      "fixedIn": 3,
+      "reopened": 0,
+      "reason": null,
+      "route": null,
+      "followUp": null
+    }
+  ],
+  "escapes": [],
+  "outcome": null
+}

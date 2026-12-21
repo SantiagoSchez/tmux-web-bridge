@@ -6,8 +6,8 @@ import type { HubStatus, StatusAccount, StatusMachine, StatusPane } from '../../
 /** Without a good answer for this long, the keys say the hub cannot be reached. */
 export const OFFLINE_AFTER_MS = 5_000;
 
-/** A pane as the plugin takes it: a hub older than the plugin does not name its agent. */
-export type PluginPane = Omit<StatusPane, 'agent'> & { agent?: StatusPane['agent'] };
+/** A pane as the plugin takes it: a hub older than the plugin does not name its agent nor give its palette. */
+export type PluginPane = Omit<StatusPane, 'agent' | 'palette'> & { agent?: StatusPane['agent']; palette?: StatusPane['palette'] };
 export type PluginMachine = Omit<StatusMachine, 'panes'> & { panes: PluginPane[] };
 /** An account as the plugin takes it: a hub older than the plugin does not name its agent, and the account is Claude Code's. */
 export type PluginAccount = Omit<StatusAccount, 'agent'> & { agent?: StatusAccount['agent'] };

@@ -29,6 +29,7 @@ import { BearerTokenStore } from './bearer-token.js';
 import { AgentTokenStore } from './agent-tokens.js';
 import { AgentError, AgentMessenger } from './agent-messenger.js';
 import { AgentMessageStore, AgentRuleStore } from './agent-store.js';
+import { SpaceRenames, spacePaletteChoice } from './mascot-palette-renames.js';
 import { hubStatus } from './status.js';
 import { GitHubService, GitHubSetupError } from './github.js';
 import { hostTargets, launchTask, listBranches, type TaskItem, withMachineAgent } from './tasks.js';
@@ -117,6 +118,8 @@ const geminiUsage = new GeminiUsage(geminiAccounts, usage);
 const agyAccountWatch = new AgyAccountWatch();
 const conns = new ConnectionRegistry();
 const settings = new SettingsStore(config.dataDir);
+/** Each machine's last connected spaces: a space seen under another name in a later snapshot was renamed, and its palette follows. */
+const spaceRenames = new SpaceRenames();
 const push = new PushService(config, () => quietReason(settings.value.mute, settings.value.quietHours, new Date()));
 const notifier = new Notifier(config, hosts, push, conns);
 const previews = new PreviewCache(hosts);
@@ -390,6 +393,8 @@ function attachHost(saved: SavedHost): HostMonitor {
   statsReaders.set(host.id, reader);
   let wasOk = false;
   host.on('change', (info: HostInfo) => {
+    const renamed = spaceRenames.see(info);
+    if (renamed.length) settings.renameSpacePalettes(info.id, renamed);
     const check = checkNow();
     broadcastHost(info, check);
     if (sent.accountsChanged(check)) broadcastAccounts(check);
@@ -733,6 +738,12 @@ app.get('/ws', { websocket: true }, (ws, req) => {
         case 'unmute':
           settings.unmute();
           break;
+        case 'spacePalette': {
+          // The space is named, not numbered: tmux ids start over with the machine, its names come back with continuum.
+          const choice = spacePaletteChoice(msg, (id) => hosts.has(id));
+          if (choice) settings.setSpacePalette(choice.host, choice.session, choice.palette);
+          break;
+        }
         case 'agentDecide':
           if (isDecision(msg.decision)) messenger.decide(msg.id, msg.decision);
           break;
@@ -901,7 +912,7 @@ function statusHeaders(reply: FastifyReply): FastifyReply {
 app.get(STATUS_ROUTE, async (_req, reply) => {
   statusHeaders(reply);
   const check = checkNow();
-  return hubStatus(treeView(check), board.list, Date.now(), lastStats, accountsView(check).list, settings.value.folders, geminiAccounts.info().accounts) satisfies HubStatus;
+  return hubStatus(treeView(check), board.list, Date.now(), lastStats, accountsView(check).list, settings.value.folders, geminiAccounts.info().accounts, settings.value.mascotPalettes) satisfies HubStatus;
 });
 /** The CORS preflight of a page that sends the token from another origin. */
 app.options(STATUS_ROUTE, async (_req, reply) =>
@@ -1382,6 +1393,7 @@ app.post('/api/machines/:id/delete', async (req, reply) => {
   machines.remove(id);
   agentTokens.revoke(id);
   settings.forgetHost(id);
+  spaceRenames.forget(id);
   for (const a of automations.info.filter((x) => x.host === id && x.enabled)) automations.upsert({ ...a, enabled: false });
   machinesChanged();
   console.log(`[máquinas] quitada ${id}${force ? ' (solo del panel)' : ''}`);
