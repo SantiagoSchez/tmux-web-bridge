@@ -1,23 +1,23 @@
 import assert from 'node:assert/strict';
 import { execFile } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, realpathSync, rmSync, statSync, utimesSync } from 'node:fs';
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, realpathSync, rmSync, statSync, symlinkSync, utimesSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import type { HostInfo, WindowInfo } from '../../shared/types.js';
 import { runAction } from './actions.js';
 import type { HostMonitor } from './host.js';
-import { TempFolders } from './temp.js';
+import { isTempDir, makeTempDir, openTempSpace, sweepScript, TempFolders } from './temp.js';
 
 /**
  * A host without tmux whose temp dir is `tmp`: its scripts run here, its tmux commands
  * are noted in `tmux` (a new space or window is $1 @1 %1). Emits nothing by itself.
  */
-function fakeHost(tmp: string, tmux: string[][] = []): HostMonitor & { shells: Promise<string>[] } {
+function fakeHost(tmp: string, tmux: string[][] = [], path = process.env.PATH): HostMonitor & { shells: Promise<string>[] } {
   const shells: Promise<string>[] = [];
   const shell = (script: string) => {
     const p = new Promise<string>((resolve, reject) =>
-      execFile('/bin/sh', ['-c', script], { env: { PATH: process.env.PATH, HOME: tmp, TMPDIR: tmp } }, (err, out) => (err ? reject(err) : resolve(out))),
+      execFile('/bin/sh', ['-c', script], { env: { PATH: path, HOME: tmp, TMPDIR: tmp } }, (err, out) => (err ? reject(err) : resolve(out))),
     );
     shells.push(p);
     return p;
@@ -61,12 +61,14 @@ test(
     const tmux: string[][] = [];
     const res = await runAction(fakeHost(tmp, tmux), { op: 'tempSpace', skipPermissions: true }, null, { folders: [], command: 'claude' });
     assert.deepEqual(res, { session: '$1' });
-    const [dir] = readdirSync(tmp);
-    assert.match(dir, /^twb-tmp-[a-z0-9]{4}$/);
-    assert.equal(statSync(join(tmp, dir)).mode & 0o777, 0o700);
-    const name = dir.replace(/^twb-/, '');
-    assert.deepEqual(tmux[0], ['new-session', '-d', '-E', '-P', '-F', '#{session_id} #{window_id} #{pane_id}', '-s', name, '-c', join(tmp, dir)]);
-    assert.deepEqual(tmux[1], ['set-option', '-w', '-t', '@1', '@twb_temp', join(tmp, dir)]);
+    assert.deepEqual(readdirSync(tmp), ['twb-tmp']);
+    assert.equal(statSync(join(tmp, 'twb-tmp')).mode & 0o777, 0o700);
+    const [suffix] = readdirSync(join(tmp, 'twb-tmp'));
+    assert.match(suffix, /^[a-z0-9]{4}$/);
+    const dir = join(tmp, 'twb-tmp', suffix);
+    assert.equal(statSync(dir).mode & 0o777, 0o700);
+    assert.deepEqual(tmux[0], ['new-session', '-d', '-E', '-P', '-F', '#{session_id} #{window_id} #{pane_id}', '-s', `tmp-${suffix}`, '-c', dir]);
+    assert.deepEqual(tmux[1], ['set-option', '-w', '-t', '@1', '@twb_temp', dir]);
     assert.deepEqual(tmux[2], ['send-keys', '-t', '%1', 'claude --dangerously-skip-permissions', 'Enter']);
   }),
 );
@@ -92,9 +94,9 @@ test(
     const tmux: string[][] = [];
     const res = await runAction(fakeHost(tmp, tmux), { op: 'tempSpace', session: '$3' }, null, { folders: [], command: 'claude' });
     assert.deepEqual(res, { window: '@1', pane: '%1' });
-    const dir = join(tmp, readdirSync(tmp)[0]);
+    const dir = join(tmp, 'twb-tmp', readdirSync(join(tmp, 'twb-tmp'))[0]);
     assert.deepEqual(tmux[0].slice(0, 6), ['new-window', '-P', '-F', '#{session_id} #{window_id} #{pane_id}', '-t', '$3:']);
-    assert.deepEqual(tmux[0].slice(6), ['-c', dir, '-n', dir.split('/').pop()!.replace(/^twb-/, '')]);
+    assert.deepEqual(tmux[0].slice(6), ['-c', dir, '-n', `tmp-${dir.split('/').pop()}`]);
     // tmp-xxxx says nothing: marked as a generated title, so the first prompt titles the window.
     assert.deepEqual(tmux[1], [
       'set-option', '-w', '-t', '@1', '@twb_temp', dir,
@@ -110,8 +112,8 @@ test(
   withTmp(async (tmp) => {
     const host = fakeHost(tmp);
     const temps = new TempFolders(host);
-    const a = join(tmp, 'twb-tmp-aaaa');
-    const b = join(tmp, 'twb-tmp-bbbb');
+    const a = join(tmp, 'twb-tmp', 'aaaa');
+    const b = join(tmp, 'twb-tmp', 'bbbb');
     mkdirSync(join(a, 'sub'), { recursive: true });
     mkdirSync(b);
     temps.check(snap(win('@1', a, a), win('@2', b, b)));
@@ -132,20 +134,167 @@ test(
 );
 
 test(
-  'after (re)connecting, old temp folders no window uses are swept; recent ones and used ones stay',
+  'closing the window of a folder of the old layout (twb-tmp-xxxx in the temp dir) removes it too',
+  withTmp(async (tmp) => {
+    const host = fakeHost(tmp);
+    const temps = new TempFolders(host);
+    const old = join(tmp, 'twb-tmp-k3f9');
+    const fresh = join(tmp, 'twb-tmp', 'k3f9');
+    mkdirSync(old);
+    mkdirSync(fresh, { recursive: true });
+    temps.check(snap(win('@1', old, old), win('@2', fresh, fresh)));
+    await settle(host);
+    temps.check(snap(win('@2', fresh, fresh)));
+    await settle(host);
+    assert.ok(!existsSync(old));
+    assert.ok(existsSync(fresh));
+    // twb-tmp itself is never a temp folder: nothing removes it when its last folder goes.
+    temps.check(snap());
+    await settle(host);
+    assert.ok(!existsSync(fresh));
+    assert.ok(existsSync(join(tmp, 'twb-tmp')));
+  }),
+);
+
+test(
+  'a path that is not a temp folder made here is never removed',
+  withTmp(async (tmp) => {
+    const host = fakeHost(tmp);
+    const temps = new TempFolders(host);
+    const bare = join(tmp, 'twb-tmp');
+    const other = join(tmp, 'other', 'k3f9');
+    mkdirSync(join(bare, 'k3f9'), { recursive: true });
+    mkdirSync(other, { recursive: true });
+    temps.check(snap(win('@1', bare, bare), win('@2', other, other), win('@3', join(bare, '..', 'other', 'k3f9'), tmp)));
+    await settle(host);
+    temps.check(snap());
+    await settle(host);
+    assert.ok(existsSync(bare) && existsSync(other));
+  }),
+);
+
+test(
+  'after (re)connecting, old temp folders no window uses are swept, of both layouts; recent ones and used ones stay',
   withTmp(async (tmp) => {
     const host = fakeHost(tmp);
     const temps = new TempFolders(host);
     const old = new Date(Date.now() - 10 * 60_000);
-    const orphan = join(tmp, 'twb-tmp-orph');
-    const used = join(tmp, 'twb-tmp-used');
-    const recent = join(tmp, 'twb-tmp-zzzz'); // the last one looked at: the script must not fail on it
+    const orphan = join(tmp, 'twb-tmp', 'orph');
+    const oldLayout = join(tmp, 'twb-tmp-orph');
+    const used = join(tmp, 'twb-tmp', 'used');
+    const usedOld = join(tmp, 'twb-tmp-used');
+    const recent = join(tmp, 'twb-tmp', 'zzzz'); // the last one looked at: the script must not fail on it
     const other = join(tmp, 'otra-cosa');
-    for (const d of [orphan, used, recent, other]) mkdirSync(d);
-    for (const d of [orphan, used, other]) utimesSync(d, old, old);
-    temps.check(snap(win('@1', undefined, used)));
+    for (const d of [orphan, used, recent]) mkdirSync(d, { recursive: true });
+    for (const d of [oldLayout, usedOld, other]) mkdirSync(d);
+    for (const d of [orphan, oldLayout, used, usedOld, other]) utimesSync(d, old, old);
+    temps.check(snap(win('@1', undefined, used), win('@2', undefined, usedOld)));
     await settle(host);
-    assert.ok(!existsSync(orphan));
-    assert.ok(existsSync(used) && existsSync(recent) && existsSync(other));
+    assert.ok(!existsSync(orphan) && !existsSync(oldLayout));
+    assert.ok(existsSync(used) && existsSync(usedOld) && existsSync(recent) && existsSync(other));
+  }),
+);
+
+test('isTempDir accepts …/twb-tmp/xxxx and the old …/twb-tmp-xxxx, and nothing else', () => {
+  assert.ok(isTempDir('/tmp/twb-tmp/k3f9'));
+  assert.ok(isTempDir('/tmp/twb-tmp-k3f9'));
+  assert.ok(isTempDir('/private/var/folders/ab/cd/T/twb-tmp/k3f9'));
+  assert.ok(!isTempDir('/tmp/twb-tmp'));
+  assert.ok(!isTempDir('/tmp/twb-tmp/'));
+  assert.ok(!isTempDir('/tmp/other/k3f9'));
+  assert.ok(!isTempDir('/tmp/twb-tmp/k3f9/sub'));
+  assert.ok(!isTempDir('/tmp/x/../twb-tmp/k3f9'));
+  assert.ok(!isTempDir('/tmp/twb-tmp/../k3f9'));
+  assert.ok(!isTempDir('/tmp/twb-tmp/..'));
+  assert.ok(!isTempDir('twb-tmp/k3f9'));
+});
+
+test(
+  'the sweep lists the old folders of both layouts and none younger than 2 minutes, nor twb-tmp itself nor a symbolic link',
+  withTmp(async (tmp) => {
+    const old = new Date(Date.now() - 10 * 60_000);
+    const names = [join('twb-tmp', 'aaaa'), join('twb-tmp', 'bbbb'), 'twb-tmp-cccc', 'twb-tmp-dddd'];
+    for (const n of names) mkdirSync(join(tmp, n), { recursive: true });
+    for (const n of [names[0], names[2], 'twb-tmp']) utimesSync(join(tmp, n), old, old);
+    const out = (await fakeHost(tmp).exec.shell(sweepScript())).split('\n').filter(Boolean).sort();
+    assert.deepEqual(out, [join(tmp, 'twb-tmp', 'aaaa'), join(tmp, 'twb-tmp-cccc')].sort());
+    // A twb-tmp that is a symbolic link is not looked into.
+    const elsewhere = join(tmp, 'elsewhere');
+    mkdirSync(join(elsewhere, 'eeee'), { recursive: true });
+    utimesSync(join(elsewhere, 'eeee'), old, old);
+    rmSync(join(tmp, 'twb-tmp'), { recursive: true });
+    symlinkSync(elsewhere, join(tmp, 'twb-tmp'));
+    const linked = (await fakeHost(tmp).exec.shell(sweepScript())).split('\n').filter(Boolean);
+    assert.deepEqual(linked, [join(tmp, 'twb-tmp-cccc')]);
+  }),
+);
+
+test(
+  'makeTempDir makes twb-tmp/ and twb-tmp/<suffix> with mode 700 and answers both real paths',
+  withTmp(async (tmp) => {
+    // The temp dir reached through a symbolic link: the paths are the real ones (pwd -P), as on a Mac.
+    const real = join(tmp, 'real');
+    mkdirSync(real);
+    const via = join(tmp, 'via');
+    symlinkSync(real, via);
+    const host = fakeHost(tmp);
+    const shell = host.exec.shell;
+    (host.exec as { shell: typeof shell }).shell = (script) => shell(`TMPDIR=${JSON.stringify(via)}; export TMPDIR; ${script}`);
+    const made = await makeTempDir(host, 'k3f9');
+    assert.deepEqual(made, { dir: join(real, 'twb-tmp', 'k3f9'), parent: join(real, 'twb-tmp') });
+    assert.equal(statSync(made.parent).mode & 0o777, 0o700);
+    assert.equal(statSync(made.dir).mode & 0o777, 0o700);
+    // A second one in the same twb-tmp.
+    const again = await makeTempDir(host, 'm2n3');
+    assert.equal(again.parent, made.parent);
+    assert.ok(existsSync(made.dir) && existsSync(again.dir));
+  }),
+);
+
+test(
+  'makeTempDir makes an existing twb-tmp that only its owner can enter, and fails in Spanish when it is a symbolic link',
+  withTmp(async (tmp) => {
+    mkdirSync(join(tmp, 'twb-tmp'), { mode: 0o755 });
+    chmodSync(join(tmp, 'twb-tmp'), 0o755);
+    const made = await makeTempDir(fakeHost(tmp), 'k3f9');
+    assert.equal(statSync(made.parent).mode & 0o777, 0o700);
+
+    const elsewhere = join(tmp, 'elsewhere');
+    mkdirSync(elsewhere);
+    rmSync(join(tmp, 'twb-tmp'), { recursive: true });
+    symlinkSync(elsewhere, join(tmp, 'twb-tmp'));
+    await assert.rejects(makeTempDir(fakeHost(tmp), 'k3f9'), /enlace simbólico/);
+    assert.deepEqual(readdirSync(elsewhere), []);
+  }),
+);
+
+test(
+  'makeTempDir fails in Spanish when twb-tmp belongs to another user, and makes nothing in it',
+  withTmp(async (tmp) => {
+    mkdirSync(join(tmp, 'twb-tmp'), { mode: 0o700 });
+    // The owner check compares `ls -nd` with `id -u`: a user id that is nobody's here.
+    const bin = join(tmp, 'bin');
+    mkdirSync(bin);
+    writeFileSync(join(bin, 'id'), '#!/bin/sh\necho 987654\n', { mode: 0o755 });
+    await assert.rejects(makeTempDir(fakeHost(tmp, [], `${bin}:${process.env.PATH}`), 'k3f9'), /otro usuario/);
+    assert.deepEqual(readdirSync(join(tmp, 'twb-tmp')), []);
+  }),
+);
+
+test(
+  'openTempSpace opens the folder, the space tmp-xxxx and its mark, and answers them',
+  withTmp(async (tmp) => {
+    const tmux: string[][] = [];
+    const opened = await openTempSpace(fakeHost(tmp, tmux));
+    const suffix = opened.dir.split('/').pop()!;
+    assert.deepEqual(opened, { dir: join(tmp, 'twb-tmp', suffix), parent: join(tmp, 'twb-tmp'), session: '$1', name: `tmp-${suffix}`, window: '@1', pane: '%1' });
+    assert.deepEqual(tmux.map((a) => a[0]), ['new-session', 'set-option']);
+    // In a space: a window of it, with the mark.
+    const inSpace = await openTempSpace(fakeHost(tmp, tmux), '$3');
+    assert.equal(inSpace.session, '$3');
+    assert.equal(tmux[2][0], 'new-window');
+    assert.deepEqual(tmux[3].slice(0, 6), ['set-option', '-w', '-t', '@1', '@twb_temp', inSpace.dir]);
+    // Nothing is typed: the caller types its own line.
+    assert.ok(!tmux.some((a) => a[0] === 'send-keys'));
   }),
 );
