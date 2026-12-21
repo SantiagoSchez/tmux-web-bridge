@@ -26,6 +26,18 @@ test('«Antigravity» is the section right after «Claude Code»', () => {
   assert.deepEqual(second[claude + 1], { id: 'agy', label: 'Antigravity' });
 });
 
+test('the connectors block ends with «Tokens de acceso», after the extension, and no section is the status route', () => {
+  const connectors = settingsBlocks(false).find((b) => b.title === 'Conectores')?.sections;
+  assert.deepEqual(connectors, [
+    { id: 'trello', label: 'Trello' },
+    { id: 'github', label: 'GitHub' },
+    { id: 'extension', label: 'Extensión' },
+    { id: 'tokens', label: 'Tokens de acceso' },
+  ]);
+  const all = settingsBlocks(true).flatMap((b) => b.sections);
+  assert.ok(!all.some((s) => (s.id as string) === 'status' || s.label === 'Ruta de estado'));
+});
+
 test('«OpenSpec» sits in the second block between «Antigravity» and «Dictado»', () => {
   const second = settingsBlocks(false)[1].sections;
   const agy = second.findIndex((s) => s.id === 'agy');

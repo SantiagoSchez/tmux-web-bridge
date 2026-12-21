@@ -1,0 +1,8 @@
+{
+  "type": "added",
+  "scope": "server",
+  "description": "Añadidas las tareas que vienen de un correo: un cliente de correo con un token de lectura y escritura puede añadir al tablero «Tareas» una tarea sobre un correo (POST /api/ext/tasks con origin.kind «mail»), que se lanza como las de Trello o GitHub sin que el servidor central lea el correo ni avise a nadie al terminar",
+  "issue": "222",
+  "breaking": false,
+  "pr": "224"
+}

@@ -4,31 +4,10 @@ import { api } from '../api';
 import { dialog, hosts, hubSettings, toast } from '../state';
 import { newer } from '../../../shared/versions';
 import { hub } from '../ws';
-import { TokenSettings } from './TokenSettings';
 
 // Settings › Extensión: the browser extension of twb, which launches a Claude on a Trello
-// card or a GitHub issue. Its token, and the machines whose kit downloads it.
-
-/** The token of the extension. */
-export function ExtTokenSettings() {
-  return (
-    <TokenSettings
-      path="/api/ext-token"
-      title="Extensión de twb"
-      description={
-        <>
-          La extensión de Chrome añade a cada tarjeta de Trello y a cada issue de GitHub un botón que lanza un agente con la tarjeta o el issue en la máquina y el espacio que elijas. Con las
-          cuentas de <strong>Ajustes › Trello</strong> y <strong>Ajustes › GitHub</strong>, el panel mueve la tarjeta a Doing, o se asigna el issue, y lo comenta. Se conecta a
-          este panel con su propio token: pégalo en las opciones de la extensión junto con la dirección del panel.
-        </>
-      }
-      none="Sin token: la extensión no puede lanzar tareas."
-      replaceMessage="El token actual dejará de funcionar: tendrás que pegar el nuevo en las opciones de la extensión."
-      revokeMessage="La extensión de twb dejará de poder lanzar tareas hasta que generes otro."
-      extras={() => [{ label: 'Dirección del panel', text: location.origin, button: 'Copiar dirección', what: 'Dirección' }]}
-    />
-  );
-}
+// card or a GitHub issue. The machines whose kit downloads it; its token is one of Settings ›
+// Tokens de acceso (AccessTokens.tsx).
 
 /** The first kit whose install.sh downloads the extension of twb (--browser-extension). */
 const EXTENSION_KIT = '1.40.0';
@@ -64,7 +43,12 @@ export function ExtensionMachines() {
 
   return (
     <section class="setting">
-      <h3>Instalarla en las máquinas</h3>
+      <h3>Extensión de twb</h3>
+      <p class="dim small">
+        La extensión de Chrome añade a cada tarjeta de Trello y a cada issue de GitHub un botón que lanza un agente con la tarjeta o el issue en la máquina y el espacio que elijas. Con las
+        cuentas de <strong>Ajustes › Trello</strong> y <strong>Ajustes › GitHub</strong>, el panel mueve la tarjeta a Doing, o se asigna el issue, y lo comenta. Se conecta a este panel con un token de{' '}
+        <strong>Ajustes › Tokens de acceso</strong> de lectura y escritura: pégalo en las opciones de la extensión junto con la dirección del panel.
+      </p>
       <p class="dim small">
         En la máquina donde usas Chrome, el kit descarga la extensión de su versión y la pone al día en cada actualización. Cárgala una vez en{' '}
         <code>chrome://extensions</code> › <strong>Cargar descomprimida</strong>, eligiendo su carpeta: cuando haya otra versión, la extensión avisa y se recarga
@@ -73,7 +57,7 @@ export function ExtensionMachines() {
       <p class="dim small">
         Si tenías la extensión de Trello, la extensión de twb la sustituye en otra carpeta, <code>browser-extension</code>, que el kit descarga en su próxima
         actualización. Hazlo una vez en cada máquina: en <code>chrome://extensions</code> quita la extensión de antes, carga la carpeta nueva y vuelve a poner en sus
-        opciones la dirección del panel y el token (el de antes sigue valiendo). La carpeta de antes, <code>trello-extension</code>, se queda: bórrala cuando quieras.
+        opciones la dirección del panel y el token (el token de antes sigue valiendo). La carpeta de antes, <code>trello-extension</code>, se queda: bórrala cuando quieras.
       </p>
       <ul class="ext-hosts">
         {list.map((h) => {

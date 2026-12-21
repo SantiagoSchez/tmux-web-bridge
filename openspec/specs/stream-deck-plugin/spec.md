@@ -36,13 +36,18 @@ The plugin SHALL offer five key actions under the category «twb» of the Stream
 
 ### Requirement: The hub's address and token are set once for every key
 
-The hub's address and the read-only status token SHALL be kept in the plugin's global settings, edited from the settings of any of its keys, and used by every key of the plugin. The token field SHALL hide what it holds.
+The hub's address and an access token of «Ajustes › Tokens de acceso» (a read-only one is enough) SHALL be kept in the plugin's global settings, edited from the settings of any of its keys, and used by every key of the plugin. The token field SHALL hide what it holds, and the hint under it SHALL say where the token is made.
 
 #### Scenario: Setting the hub on one key
 
 - **GIVEN** the plugin has no hub set, and the owner has a «Tareas» key and a «Máquina» key
 - **WHEN** the owner opens the settings of the «Tareas» key and enters the hub's address and the status token
 - **THEN** both keys show what the hub answers, and the settings of the «Máquina» key show the same address
+
+#### Scenario: Where the token is made
+
+- **WHEN** the owner opens the settings of any key of the plugin
+- **THEN** the hint says the token is made in the panel, in «Ajustes › Tokens de acceso», and that a read-only one is enough
 
 ### Requirement: One request a second feeds every key while one is on screen
 
@@ -66,7 +71,7 @@ Every key of the plugin SHALL say why it shows no status instead of looking at r
 
 #### Scenario: A revoked token
 
-- **GIVEN** the owner revokes the status token in Ajustes › Ruta de estado
+- **GIVEN** the owner revokes the plugin's token in Ajustes › Tokens de acceso
 - **WHEN** the plugin next asks the hub
 - **THEN** every key of the plugin shows «Token no válido»
 

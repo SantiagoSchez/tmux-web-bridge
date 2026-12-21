@@ -9,7 +9,7 @@ import { closeTasks, openWindow } from '../router';
 import { findWindow, hosts, hubSettings, spacePaletteOf, stateLabel, taskLayer, tasks, toast, wsStatus } from '../state';
 import { ago } from '../time';
 import { hub } from '../ws';
-import { originNumber, originPlace, TaskForm } from './TaskForm';
+import { originLink, originNumber, originPlace, TaskForm } from './TaskForm';
 import { TaskExplorer } from './TaskExplorer';
 import { IconBack, IconClose, IconPlus } from './icons';
 import { StateIcon } from './Mascot';
@@ -209,7 +209,8 @@ function TaskCard({ t, place, edit }: { t: BoardTask; place: number; edit: () =>
     <li class={`tb-task ${t.column}`}>
       <div class="tb-task-main" role={win?.open ? 'button' : undefined} tabIndex={win?.open ? 0 : undefined} onClick={win?.open} onKeyDown={(e) => e.key === 'Enter' && win?.open?.()}>
         <div class="tb-task-title">
-          <span class="trello-num">#{originNumber(t.origin)}</span> {t.origin.title}
+          {originNumber(t.origin) !== null && <span class="trello-num">#{originNumber(t.origin)} </span>}
+          {t.origin.title}
         </div>
         <div class="tb-task-where dim small">
           {[originPlace(t.origin), hostName, folder, t.worktree && `worktree ${t.worktree}`, agentById(t.agent)?.name].filter(Boolean).join(' · ')}
@@ -225,7 +226,7 @@ function TaskCard({ t, place, edit }: { t: BoardTask; place: number; edit: () =>
       </div>
       <div class="tb-actions">
         <a class="btn btn-small" href={t.origin.url} target="_blank" rel="noreferrer">
-          {t.origin.kind === 'trello' ? 'Trello' : 'GitHub'}
+          {originLink(t.origin, false)}
         </a>
         {t.column === 'inbox' && !t.launching && (
           <>

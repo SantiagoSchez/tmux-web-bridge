@@ -1,0 +1,8 @@
+{
+  "type": "changed",
+  "scope": "browser-extension",
+  "description": "La extensión de twb usa un token de lectura y escritura de «Ajustes › Tokens de acceso». Con uno de solo lectura, las opciones dicen que está conectada pero no puede añadir tareas, y el formulario lo dice en lugar de atribuirlo a un servidor central antiguo",
+  "issue": "222",
+  "breaking": false,
+  "pr": "224"
+}

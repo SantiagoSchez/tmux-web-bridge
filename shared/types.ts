@@ -655,13 +655,6 @@ export type DictateServerMessage =
   | { t: 'done'; text: string; fallback?: DictateFallback }
   | { t: 'error'; error: string };
 
-/** A bearer token of Settings (the extension's, Settings › Extensión, or the status token, Settings › Ruta de estado): whether there is one, and since when. */
-export interface TokenInfo {
-  active: boolean;
-  /** Epoch milliseconds. */
-  createdAt?: number;
-}
-
 /** The pane states the status route reports: waiting for the owner (🙋 💬 ✅), or working (🔨). */
 export type StatusPaneState = 'question' | 'attention' | 'done' | 'busy';
 
@@ -753,7 +746,7 @@ export interface StatusFolder {
 }
 
 /**
- * GET /api/status, the read-only status route (Settings › Ruta de estado). Programs outside this
+ * GET /api/status, the read-only status route (opened by an access token of Settings › Tokens de acceso). Programs outside this
  * repository read it (a button box's script, a desktop widget): a change to these fields
  * breaks them, and needs the owner's go-ahead.
  */
@@ -843,7 +836,7 @@ export interface ExtLaunchResult {
 }
 
 /** Where a work item a task is launched on comes from. */
-export type WorkItemKind = 'trello' | 'github';
+export type WorkItemKind = 'trello' | 'github' | 'mail';
 
 /** A GitHub issue as a launch needs it (never a pull request). */
 export interface GitHubIssue {
@@ -915,7 +908,7 @@ export interface GitHubAfterLaunch {
   warnings: string[];
 }
 
-/** Where a task of the «Tareas» board comes from: a Trello card or a GitHub issue. */
+/** Where a task of the «Tareas» board comes from: a Trello card, a GitHub issue or an email a mail client sent. */
 export type TaskOrigin =
   | {
       kind: 'trello';
@@ -936,6 +929,17 @@ export type TaskOrigin =
       number: number;
       title: string;
       /** https://github.com/<owner>/<name>/issues/<number> */
+      url: string;
+    }
+  | {
+      kind: 'mail';
+      /** The email's account address, in lower case. */
+      account: string;
+      /** Its `Message-ID`, without the angle brackets. */
+      messageId: string;
+      /** Its subject. */
+      title: string;
+      /** Its address in the mail client: an absolute http: or https: URL. */
       url: string;
     };
 
@@ -1913,4 +1917,18 @@ export interface AgentStatusResult {
 /** Body of `POST /api/agent-messages/:id/decide`, from a notification's button. */
 export interface AgentDecideRequest {
   decision: 'accept' | 'reject';
+}
+
+/** What an access token lets its client do: read, or read and write (Settings › Tokens de acceso). */
+export type AccessLevel = 'read' | 'write';
+
+/** An access token as the list shows it: never the token nor its hash. */
+export interface AccessToken {
+  id: string;
+  name: string;
+  access: AccessLevel;
+  /** Epoch milliseconds. */
+  createdAt: number;
+  /** Epoch milliseconds of its last use; absent while it has none. */
+  lastUsedAt?: number;
 }

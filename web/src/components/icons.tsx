@@ -429,11 +429,11 @@ export const IconPuzzle = () => (
     <path d="M10 4.5a2 2 0 1 1 4 0V6h3.5a1.5 1.5 0 0 1 1.5 1.5V11h-1.5a2 2 0 1 0 0 4H19v3.5a1.5 1.5 0 0 1-1.5 1.5H14v-1.5a2 2 0 1 0-4 0V20H6.5A1.5 1.5 0 0 1 5 18.5V15h1.5a2 2 0 1 0 0-4H5V7.5A1.5 1.5 0 0 1 6.5 6H10z" />
   </Svg>
 );
-/** Waves going out: Ajustes › Ruta de estado. */
-export const IconSignal = () => (
+/** A key: Ajustes › Tokens de acceso. */
+export const IconKey = () => (
   <Svg>
-    <circle cx="12" cy="12" r="1.5" />
-    <path d="M8.5 15.5a5 5 0 0 1 0-7M15.5 8.5a5 5 0 0 1 0 7M5.6 18.4a9 9 0 0 1 0-12.8M18.4 5.6a9 9 0 0 1 0 12.8" />
+    <circle cx="8" cy="15" r="4" />
+    <path d="M11 12l9-9M16 7l3 3M14 9l2 2" />
   </Svg>
 );
 /** An «i» in a circle: Ajustes › Acerca de twb. */

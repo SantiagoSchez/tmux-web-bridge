@@ -16,10 +16,11 @@ export interface TaskItem {
   title: string;
 }
 
-/** How the rename instruction names each kind of work item, and its number. */
-const ITEM_WORDS: Record<WorkItemKind, { item: string; number: string }> = {
+/** How the rename instruction names each kind of work item, and its number (null when it has none). */
+const ITEM_WORDS: Record<WorkItemKind, { item: string; number: string | null }> = {
   trello: { item: 'esta tarjeta de Trello', number: 'el número de la tarjeta' },
   github: { item: 'este issue de GitHub', number: 'el número del issue' },
+  mail: { item: 'este correo', number: null },
 };
 
 const MAX_PROMPT = 10_000;
@@ -36,7 +37,7 @@ export function taskWindowName(name: unknown): string {
 }
 
 /**
- * What a task on a work item (a Trello card, a GitHub issue) asks the agent before anything
+ * What a task on a work item (a Trello card, a GitHub issue, an email) asks the agent before anything
  * else: to rename the tmux window it runs in with a summary of the item's title. `$TMUX_PANE`
  * stays literal in the typed text and is expanded by the agent's own shell, so it names the pane
  * the agent runs in, whichever window the owner is looking at. The window was pinned at launch,
@@ -48,7 +49,7 @@ export function renameInstruction(item: TaskItem): string {
   const words = ITEM_WORDS[item.kind];
   return (
     `Antes de nada, cambia el nombre de la ventana de tmux en la que estás por un resumen del título de ${words.item}: «${shown}». ` +
-    `Sin ${words.number} y de 30 caracteres como máximo. ` +
+    (words.number ? `Sin ${words.number} y de 30 caracteres como máximo. ` : 'De 30 caracteres como máximo. ') +
     `Ejecuta: tmux rename-window -t "$TMUX_PANE" '<resumen>'`
   );
 }
@@ -198,7 +199,7 @@ export async function targetFolder(host: HostMonitor, machine: MachineFolders, t
  * WorktreeCreate hook typed in the window. When the hub prepares it, it does so on the
  * machine first, from origin/<base> when `base` is given (see worktree-base.ts), and
  * nothing opens if that fails. With `opts.item`, a task on a work item
- * (a Trello card, a GitHub issue), the agent is first asked to rename its window after it (see
+ * (a Trello card, a GitHub issue, an email), the agent is first asked to rename its window after it (see
  * renameInstruction); without one, a named window is marked as a generated title (@name_auto),
  * which the kit replaces with a summary of the first prompt.
  */

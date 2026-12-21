@@ -1,0 +1,8 @@
+{
+  "type": "changed",
+  "scope": "server",
+  "description": "Los tokens de la extensión de twb y de la ruta de estado pasan a ser tokens de acceso con nombre, de solo lectura o de lectura y escritura, y puedes tener varios a la vez. Solo lectura abre la ruta de estado y las consultas de la API de la extensión; lectura y escritura, también añadir tareas, y con uno de solo lectura esa petición responde 403. Al arrancar, los tokens que ya tenías pasan a la lista como «Extensión de Chrome» y «Ruta de estado» sin cambiar nada en sus clientes. Si vuelves a una versión anterior, no encuentra los tokens ni sabe leer las tareas de correo: genera los tokens otra vez y quita antes esas tareas del tablero",
+  "issue": "222",
+  "breaking": false,
+  "pr": "224"
+}

@@ -31,7 +31,7 @@ El plugin pregunta al servidor central una vez por segundo, con una sola consult
 1. Descarga `twb-stream-deck-vX.Y.Z.streamDeckPlugin` de la [release de GitHub](https://github.com/SantiagoSchez/tmux-web-bridge/releases/latest) de la misma versión que tu servidor central, en el ordenador que tiene la app de Stream Deck.
 2. Ábrelo con doble clic. La app instala el plugin, o sustituye el que había.
 3. Arrastra una tecla de la categoría **twb** al Stream Deck.
-4. En los ajustes de la tecla, rellena **Hub** con la dirección del panel (`https://…`, la misma que abres en el navegador) y **Token** con un token de ⚙️ **Ajustes › Ruta de estado** del panel, que solo se muestra una vez al generarlo. Se ponen una vez y valen para todas las teclas, igual que **Abrir en** (ver [Que se abra en la app del panel](#que-se-abra-en-la-app-del-panel)).
+4. En los ajustes de la tecla, rellena **Hub** con la dirección del panel (`https://…`, la misma que abres en el navegador) y **Token** con un token de ⚙️ **Ajustes › Tokens de acceso** del panel, que solo se muestra una vez al crearlo y basta con que sea de solo lectura. Se ponen una vez y valen para todas las teclas, igual que **Abrir en** (ver [Que se abra en la app del panel](#que-se-abra-en-la-app-del-panel)).
 
 Para actualizarlo, abre el `.streamDeckPlugin` de la release nueva igual. Los ajustes se conservan.
 

@@ -17,12 +17,12 @@ import { latestRelease, updateInfo } from '../updates';
 import { hub } from '../ws';
 import { ScopeLabel } from './ScopeLabel';
 import { Sheet } from './Sheet';
-import { IconBack, IconBell, IconBoard, IconClose, IconCode, IconFolder, IconGit, IconInfo, IconKeyboard, IconKeyRow, IconLogout, IconMachine, IconMessage, IconMic, IconPalette, IconPerson, IconPuzzle, IconScheduled, IconSignal, IconSpark, IconSquareCheck } from './icons';
+import { IconBack, IconBell, IconBoard, IconClose, IconCode, IconFolder, IconGit, IconInfo, IconKey, IconKeyboard, IconKeyRow, IconLogout, IconMachine, IconMessage, IconMic, IconPalette, IconPerson, IconPuzzle, IconScheduled, IconSpark, IconSquareCheck } from './icons';
 import { AccountRotationSettings } from './AccountRotation';
 import { ClaudeAccountsSettings, ClaudeMachinesSettings } from './ClaudeAccounts';
 import { GeminiAccountsSettings, GeminiMachinesSettings, GeminiWarningSettingsCard } from './GeminiAccounts';
-import { ExtensionMachines, ExtTokenSettings } from './Extension';
-import { StatusTokenSettings } from './StatusToken';
+import { AccessTokens } from './AccessTokens';
+import { ExtensionMachines } from './Extension';
 import { GitHubSettings } from './GitHub';
 import { TrelloAccountSettings } from './TrelloSettings';
 import { AutomationSettings } from './Automations';
@@ -153,7 +153,7 @@ const SECTION_ICONS: Record<SettingsTab, () => JSX.Element> = {
   trello: IconBoard,
   github: IconGit,
   extension: IconPuzzle,
-  status: IconSignal,
+  tokens: IconKey,
   about: IconInfo,
   account: IconPerson,
 };
@@ -412,14 +412,9 @@ function SettingsSection({ id }: { id: SettingsTab }) {
     case 'github':
       return <GitHubSettings />;
     case 'extension':
-      return (
-        <>
-          <ExtTokenSettings />
-          <ExtensionMachines />
-        </>
-      );
-    case 'status':
-      return <StatusTokenSettings />;
+      return <ExtensionMachines />;
+    case 'tokens':
+      return <AccessTokens />;
     case 'about':
       return <AboutSettings />;
     case 'account':

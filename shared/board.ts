@@ -36,7 +36,7 @@ export function trelloOrigin(card: TrelloCard): TaskOrigin {
 }
 
 /** A GitHub issue as the origin of a task. */
-export function githubOrigin(issue: Pick<GitHubIssue, 'repo' | 'number' | 'title' | 'url'>): TaskOrigin {
+export function githubOrigin(issue: Pick<GitHubIssue, 'repo' | 'number' | 'title' | 'url'>): Extract<TaskOrigin, { kind: 'github' }> {
   return { kind: 'github', repo: issue.repo, number: issue.number, title: issue.title, url: issue.url };
 }
 
@@ -62,21 +62,38 @@ export function addedNotices(r: TaskAddResult, hostName: string): AddedNotice[] 
   return out;
 }
 
-/** What a card or an issue is known by on the board: a card by its id, an issue by its repository and number. */
+/** What a work item is known by on the board: a card by its id, an issue by its repository and number, an email by its account and Message-ID. */
 export function taskKey(o: TaskOrigin): string {
-  return o.kind === 'trello' ? `trello:${o.card}` : `github:${o.repo}#${o.number}`;
+  switch (o.kind) {
+    case 'trello':
+      return `trello:${o.card}`;
+    case 'github':
+      return `github:${o.repo}#${o.number}`;
+    case 'mail':
+      return `mail:${o.account}#${o.messageId}`;
+  }
 }
 
-/** The task of the card or issue still in Inbox or Doing, if any: a second one is refused. */
+/** The task of the card, issue or email still in Inbox or Doing, if any: a second one is refused. */
 export function openTaskOf(tasks: BoardTask[], origin: TaskOrigin): BoardTask | undefined {
   const key = taskKey(origin);
   return tasks.find((t) => t.column !== 'done' && taskKey(t.origin) === key);
 }
 
-/** Why a second task on the same card or issue is refused. */
+/** Why a second task on the same card, issue or email is refused. */
 export function duplicateError(open: BoardTask): string {
-  const what = open.origin.kind === 'trello' ? 'La tarjeta' : 'El issue';
-  return `${what} ya tiene una tarea en ${columnName(open.column)}`;
+  return `${originNoun(open.origin)} ya tiene una tarea en ${columnName(open.column)}`;
+}
+
+function originNoun(o: TaskOrigin): string {
+  switch (o.kind) {
+    case 'trello':
+      return 'La tarjeta';
+    case 'github':
+      return 'El issue';
+    case 'mail':
+      return 'El correo';
+  }
 }
 
 /** A task counts against the limits from the moment it is launching until it reaches Done. */

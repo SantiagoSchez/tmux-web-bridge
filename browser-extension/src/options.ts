@@ -1,4 +1,4 @@
-import { normalizeHubUrl } from './logic';
+import { normalizeHubUrl, pingReport } from './logic';
 import { hubPattern, loadSettings, saveSettings } from './settings';
 import type { LocalRevealResult, Reply, Settings } from './types';
 
@@ -22,9 +22,9 @@ function report(lines: [ok: boolean, text: string][]): void {
 async function checkHub(s: Settings): Promise<[boolean, string]> {
   try {
     const res = await fetch(`${s.hubUrl}/api/ext/ping`, { headers: { Authorization: `Bearer ${s.hubToken}` } });
-    if (res.status === 401) return [false, 'twb no acepta el token: genera otro en Ajustes › Extensión.'];
+    if (res.status === 401) return [false, 'twb no acepta el token: genera otro en ⚙️ Ajustes › Tokens de acceso.'];
     if (!res.ok) return [false, `twb contesta con un error ${res.status}.`];
-    return [true, 'twb: conectado.'];
+    return pingReport(await res.json().catch(() => null));
   } catch {
     return [false, `No se pudo conectar con ${s.hubUrl}. ¿Estás en la tailnet o en la LAN?`];
   }

@@ -12,12 +12,13 @@ import { UPLOAD_DIR, uploadName } from '../../shared/upload.js';
 import { DEFAULT_COMMAND } from '../../shared/folders.js';
 import { quietReason } from '../../shared/mute.js';
 import { branchNameProblem } from '../../shared/worktree.js';
-import type { AccountsInfo, ActivityAccountLimit, ActivityEvent, AgentDecideRequest, AgentDecision, AgentReplyRequest, AgentSendRequest, BoardTask, ChangesResult, HostInfo, AgentImagesResult, DirListing, FilesError, GitDiffMode, HubSettings, ClientMessage, DictateServerMessage, Automation, AutomationRun, ExtLaunchRequest, ExtLaunchResult, FileCreated, FileNew, FilePage, FileSave, FileSaved, FileTrashed, GitHubIssueContext, FileRef, FileReveal, HubStatus, KitReport, MachinesInfo, MachineStats, NotifyRequest, RefContext, RespondRequest, SavedFolder, SavedHost, ScratchpadAddRequest, ScratchpadEditRequest, ScratchpadPasteRequest, Scratchpads, ScheduledMessage, ServerMessage, TrelloCardContext, TrelloCardUrl } from '../../shared/types.js';
+import type { AccessLevel, AccessToken, AccountsInfo, ActivityAccountLimit, ActivityEvent, AgentDecideRequest, AgentDecision, AgentReplyRequest, AgentSendRequest, BoardTask, ChangesResult, HostInfo, AgentImagesResult, DirListing, FilesError, GitDiffMode, HubSettings, ClientMessage, DictateServerMessage, Automation, AutomationRun, ExtLaunchRequest, ExtLaunchResult, FileCreated, FileNew, FilePage, FileSave, FileSaved, FileTrashed, GitHubIssueContext, FileRef, FileReveal, HubStatus, KitReport, MachinesInfo, MachineStats, NotifyRequest, RefContext, RespondRequest, SavedFolder, SavedHost, ScratchpadAddRequest, ScratchpadEditRequest, ScratchpadPasteRequest, Scratchpads, ScheduledMessage, ServerMessage, TrelloCardContext, TrelloCardUrl } from '../../shared/types.js';
+import { AccessTokenStore } from './access-tokens.js';
 import { AccountStore, NeedsLoginError } from './account-store.js';
 import { AccountManager } from './accounts.js';
 import { READ_ONLY_OPS, runAction, runTitleScript, type MachineFolders } from './actions.js';
 import { shq, TmuxError } from './exec.js';
-import { AGENTS_ROUTE, bearerScope, clearSessionCookie, fromAnotherSite, hashPasswordCli, LoginLimiter, readCookie, SessionStore, setSessionCookie, STATUS_ROUTE, verifyPassword } from './auth.js';
+import { accessVerdict, AGENTS_ROUTE, bearerScope, clearSessionCookie, fromAnotherSite, hashPasswordCli, LoginLimiter, readCookie, SessionStore, setSessionCookie, STATUS_ROUTE, verifyPassword } from './auth.js';
 import { loadConfig, removeConfigHosts } from './config.js';
 import { checkMachine as checkMachineData, authorizedKeyLine, hostConfig, hubKeyPath, MachineStore, publicKey } from './machines.js';
 import { checkMachine, installKit, uninstallKit, writeAgentToken } from './kit.js';
@@ -25,7 +26,6 @@ import { ConnectionRegistry } from './connections.js';
 import { filesContentType, filesSandboxed, pageContentType } from './content-types.js';
 import { Dictation } from './dictation.js';
 import { openDictation } from './live-dictation.js';
-import { BearerTokenStore } from './bearer-token.js';
 import { AgentTokenStore } from './agent-tokens.js';
 import { AgentError, AgentMessenger } from './agent-messenger.js';
 import { AgentMessageStore, AgentRuleStore } from './agent-store.js';
@@ -124,11 +124,10 @@ const push = new PushService(config, () => quietReason(settings.value.mute, sett
 const notifier = new Notifier(config, hosts, push, conns);
 const previews = new PreviewCache(hosts);
 const updates = new UpdateChecker(config.dataDir);
-const extTokens = new BearerTokenStore(config.dataDir, { file: 'ext-token.json', prefix: 'twbx_', tag: 'ext' });
+/** The named tokens of Settings › Tokens de acceso: the status route and the extension's API (/api/ext/*), each read-only or read-write. */
+const accessTokens = new AccessTokenStore(config.dataDir);
 /** Each machine's agent token, for its twb-agent.sh (/api/agents/*). */
 const agentTokens = new AgentTokenStore(config.dataDir);
-/** The read-only status token (Settings › Ruta de estado): it opens GET /api/status and nothing else. */
-const statusTokens = new BearerTokenStore(config.dataDir, { file: 'status-token.json', prefix: 'twbs_', tag: 'estado' });
 /** The tokens of the HTML pages rendered from the panel (pages.ts), each alive only with its password session. */
 const pages = new PageTokens({ sessionAlive: (id) => sessions.alive(id) });
 const activity = new ActivityLog(config.dataDir);
@@ -171,6 +170,7 @@ dictation.setEnabled(settings.value.dictation);
 const app = Fastify({ logger: { level: process.env.LOG_LEVEL ?? 'warn' }, trustProxy: config.trustProxy });
 app.decorateRequest('sessionId', null);
 app.decorateRequest('agentHost', null);
+app.decorateRequest('accessToken', null);
 await app.register(fastifyWebsocket, { options: { maxPayload: 1024 * 1024 } });
 
 // ---------------------------------------------------------------- identity & auth
@@ -193,6 +193,8 @@ declare module 'fastify' {
     sessionId: string | null;
     /** The machine whose agent token opened this request (/api/agents/*). */
     agentHost: string | null;
+    /** The access token that opened this request (GET /api/status and /api/ext/*). */
+    accessToken: AccessToken | null;
   }
 }
 
@@ -243,22 +245,22 @@ app.addHook('onRequest', async (req, reply) => {
   // A route a bearer token alone opens (bearerScope of auth.ts), from any origin: a bearer token
   // is no ambient credential another site's page could ride on.
   const scope = bearerScope(req.routeOptions.url, req.url);
-  // The browser extension of twb: only its token. A path of it with no route (one an older
-  // extension still calls) gets the same check, then its 404.
-  if (scope === 'ext') {
-    if (!extTokens.check(req.headers.authorization)) return reply.code(401).send({ error: 'Token de la extensión inválido o revocado' });
-    return;
+  // The status route and the extension's API (a mail client's too): only an access token, read-only
+  // or read-write by the request's method. A path of /api/ext/ with no route (one an older extension
+  // still calls) gets the same check, then its 404. The status route's CORS preflight carries no token.
+  if (scope === 'access') {
+    const route = req.routeOptions.url ?? req.url.split('?')[0];
+    const isStatus = route === STATUS_ROUTE;
+    if (isStatus && req.method === 'OPTIONS') return;
+    req.accessToken = accessTokens.check(req.headers.authorization);
+    const verdict = accessVerdict(req.accessToken, req.method, route);
+    if (verdict.ok) return;
+    return (isStatus ? statusHeaders(reply) : reply).code(verdict.status).send(verdict.body);
   }
   // A kit's twb-agent.sh: only a machine's agent token, which names the machine.
   if (scope === 'agent') {
     req.agentHost = agentTokens.hostOf(req.headers.authorization);
     if (!req.agentHost) return reply.code(401).send({ error: 'Token de mensajes entre agentes inválido o revocado' });
-    return;
-  }
-  // The read-only status route: only the status token; its CORS preflight carries none.
-  if (scope === 'status') {
-    if (req.method === 'OPTIONS') return;
-    if (!statusTokens.check(req.headers.authorization)) return statusHeaders(reply).code(401).send({ error: 'Token de estado inválido o revocado' });
     return;
   }
   // No other site's page, nor a rendered page's sandbox, reaches the API: tailscale serve
@@ -633,8 +635,20 @@ const board = new TaskBoard(config.dataDir, {
   snapshot: (id) => hosts.get(id)?.snapshot,
   launch: (hostId, req, item) => launchOnHost(hostId, req, item),
   ready: (kind) => {
-    if (kind === 'trello' && !trello.configured) throw new TrelloSetupError('El panel no tiene cuenta de Trello: añade la API key y el token en Ajustes › Trello.');
-    if (kind === 'github' && !github.configured) throw new GitHubSetupError('El panel no tiene cuenta de GitHub: añade un token en Ajustes › GitHub.');
+    switch (kind) {
+      case 'trello':
+        if (!trello.configured) throw new TrelloSetupError('El panel no tiene cuenta de Trello: añade la API key y el token en Ajustes › Trello.');
+        break;
+      case 'github':
+        if (!github.configured) throw new GitHubSetupError('El panel no tiene cuenta de GitHub: añade un token en Ajustes › GitHub.');
+        break;
+      case 'mail': // the hub never reads an email: no account needed
+        break;
+      default: {
+        const unhandled: never = kind;
+        return unhandled;
+      }
+    }
   },
   trello: {
     readCard: (id) => trello.readCard(id),
@@ -868,38 +882,31 @@ app.get('/api/health', async (req) =>
 
 // ---------------------------------------------------------------- browser extension
 
-/** Settings › Extensión: whether the extension has a token (only its hash is kept). */
-app.get('/api/ext-token', async () => extTokens.info);
-/** A new token for the extension, replacing the one there was. The only time it is shown. */
-app.post('/api/ext-token', async () => {
-  const token = extTokens.generate();
-  console.log('[ext] token nuevo para la extensión de twb');
-  return { token, info: extTokens.info };
+/** Settings › Tokens de acceso: the list, without the hashes. Only the panel's session reaches it (no access token opens it). */
+app.get('/api/tokens', async () => accessTokens.list());
+/** A new token with a name and a permission. The only time the token is shown. */
+app.post('/api/tokens', async (req, reply) => {
+  const body = (req.body ?? {}) as { name?: unknown; access?: unknown };
+  try {
+    const made = accessTokens.make(String(body.name ?? ''), body.access as AccessLevel);
+    console.log(`[tokens] token nuevo «${made.entry.name}» (${made.entry.access === 'write' ? 'lectura y escritura' : 'solo lectura'})`);
+    return made;
+  } catch (err) {
+    return reply.code(400).send({ error: (err as Error).message });
+  }
 });
-app.post('/api/ext-token/revoke', async () => {
-  extTokens.revoke();
-  console.log('[ext] token de la extensión de twb revocado');
-  return extTokens.info;
+app.post('/api/tokens/:id/revoke', async (req, reply) => {
+  const { id } = req.params as { id: string };
+  const entry = accessTokens.list().find((t) => t.id === id);
+  if (!entry || !accessTokens.revoke(id)) return reply.code(404).send({ error: 'Token desconocido' });
+  console.log(`[tokens] token «${entry.name}» revocado`);
+  return accessTokens.list();
 });
 
-/** The extension checks its URL and token. */
-app.get('/api/ext/ping', async () => ({ ok: true }));
+/** A client checks its URL and token (the extension's options page): what the token may do. */
+app.get('/api/ext/ping', async (req) => ({ ok: true, access: req.accessToken!.access }));
 
 // ---------------------------------------------------------------- read-only status
-
-/** Settings › Ruta de estado: whether there is a status token (only its hash is kept). */
-app.get('/api/status-token', async () => statusTokens.info);
-/** A new status token, replacing the one there was. The only time it is shown. */
-app.post('/api/status-token', async () => {
-  const token = statusTokens.generate();
-  console.log('[estado] token nuevo para la ruta de estado');
-  return { token, info: statusTokens.info };
-});
-app.post('/api/status-token/revoke', async () => {
-  statusTokens.revoke();
-  console.log('[estado] token de la ruta de estado revocado');
-  return statusTokens.info;
-});
 
 /** Any origin may read the status route: no cookie or identity rides on it, only its token. */
 function statusHeaders(reply: FastifyReply): FastifyReply {

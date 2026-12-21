@@ -9,7 +9,7 @@ import { Hub, type GlobalSettings } from './hub.js';
 import { keepSaved, readSaved, settingsFile, startSettings } from './saved-settings.js';
 
 // The plugin's entry point: one hub for every action, set from the global settings (the hub's
-// address, the status token and where links open, which every key's settings page edits).
+// address, an access token and where links open, which every key's settings page edits).
 
 const hub = new Hub();
 /** The copy of the global settings that outlives an uninstall (saved-settings.ts). */

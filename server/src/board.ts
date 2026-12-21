@@ -11,7 +11,7 @@ import { GitHubPullRequestError, type IssueRead } from './github.js';
 import type { TaskItem } from './tasks.js';
 import type { CardRead } from './trello.js';
 
-// The «Tareas» board: tasks on Trello cards and GitHub issues, in Inbox, Doing and Done, kept
+// The «Tareas» board: tasks on Trello cards, GitHub issues and emails, in Inbox, Doing and Done, kept
 // in dataDir/tasks.json. The hub launches the Inbox on its own, in arrival order and within
 // the limits of HubSettings.tasks (see planQueue in shared/board.ts), one task at a time, on
 // every change and every 20 s; «Ejecutar ya» launches at once. A task is saved as launching
@@ -27,6 +27,11 @@ const MAX_PROMPT = 10_000;
 const MAX_TITLE = 500;
 const CARD_ID = /^[0-9a-f]{24}$/i;
 const SHORT_LINK = /^[A-Za-z0-9]{8}$/;
+const MAIL_ACCOUNT = /^[^\s@\x00-\x1f\x7f]+@[^\s@\x00-\x1f\x7f]+$/;
+const MAIL_ACCOUNT_MAX = 254;
+const MAIL_MESSAGE_ID_MAX = 998;
+const MAIL_URL_MAX = 2048;
+const CONTROL = /[\x00-\x1f\x7f]/;
 
 /** A refusal, with the HTTP status the route answers. */
 export class BoardError extends Error {
@@ -46,7 +51,7 @@ export interface BoardDeps {
   snapshot(host: string): HostInfo | undefined;
   /** Opens the task's window on its machine; `item` resolves to the read card or issue (its title). Throws why it could not. */
   launch(host: string, req: Omit<ExtLaunchRequest, 'host'>, item: Promise<TaskItem | null>): Promise<ExtLaunchResult>;
-  /** Throws (a setup error) when the panel has no account for this kind of origin. */
+  /** Throws (a setup error) when the panel has no account for this kind of origin; an email needs none. */
   ready(kind: WorkItemKind): void;
   trello: {
     readCard(id: string): Promise<CardRead>;
@@ -68,7 +73,18 @@ function machineWindows(info: HostInfo): MachineWindows {
   return { status: info.status, serverPid: info.serverPid, windows: new Set(info.sessions.flatMap((s) => s.windows.map((w) => w.id))) };
 }
 
-/** A card or an issue as a request names it, or why it is not one. */
+/** An email's address in the mail client, as the board links to it: an absolute http: or https: URL. */
+function mailUrl(raw: string): boolean {
+  if (!raw || raw.length > MAIL_URL_MAX || CONTROL.test(raw)) return false;
+  try {
+    const { protocol } = new URL(raw);
+    return protocol === 'http:' || protocol === 'https:';
+  } catch {
+    return false;
+  }
+}
+
+/** A card, an issue or an email as a request names it, or why it is not one. */
 function parseOrigin(raw: unknown): TaskOrigin | string {
   const o = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
   const title = str(o.title).replace(/[\x00-\x1f\x7f]+/g, ' ').slice(0, MAX_TITLE);
@@ -86,6 +102,15 @@ function parseOrigin(raw: unknown): TaskOrigin | string {
     if (!ref || str(o.url) !== `https://github.com/${ref.repo}/issues/${ref.number}`) return 'No se reconoce el issue';
     if (!title) return 'Falta el título del issue';
     return { kind: 'github', repo: ref.repo, number: ref.number, title, url: str(o.url) };
+  }
+  if (o.kind === 'mail') {
+    const account = str(o.account).toLowerCase();
+    const messageId = str(o.messageId).replace(/^<(.*)>$/, '$1');
+    const url = str(o.url);
+    if (!MAIL_ACCOUNT.test(account) || account.length > MAIL_ACCOUNT_MAX) return 'No se reconoce el correo';
+    if (!messageId || messageId.length > MAIL_MESSAGE_ID_MAX || CONTROL.test(messageId) || !mailUrl(url)) return 'No se reconoce el correo';
+    if (!title) return 'Falta el asunto del correo';
+    return { kind: 'mail', account, messageId, title, url };
   }
   return 'No se reconoce la tarea';
 }
@@ -231,23 +256,34 @@ export class TaskBoard extends EventEmitter {
     this.checkTarget(req);
   }
 
+  /**
+   * What adding a task reads from its origin before it is kept: a number that is a pull request
+   * never reaches the board, and any other read failure lets the task in (its launch reads the
+   * issue again and warns). Whether it read anything, so the board may have changed meanwhile.
+   * A card is not read until its launch, and an email never.
+   */
+  private async readOrigin(o: TaskOrigin): Promise<boolean> {
+    switch (o.kind) {
+      case 'github':
+        try {
+          await this.deps.github.readForLaunch(o.repo, o.number);
+        } catch (err) {
+          if (err instanceof GitHubPullRequestError) throw new BoardError(err.message, 400);
+          throw err;
+        }
+        return true;
+      case 'trello':
+      case 'mail':
+        return false;
+    }
+  }
+
   /** A new task: last in the Inbox, or launched at once with «Ejecutar ya». */
   async add(raw: unknown): Promise<TaskAddResult> {
     const req = parseTaskRequest(raw);
     if (typeof req === 'string') throw new BoardError(req, 400);
     this.admit(req);
-    const o = req.origin;
-    if (o.kind === 'github') {
-      // A number that is a pull request never reaches the board. Any other read failure
-      // lets the task in: its launch reads the issue again and warns.
-      try {
-        await this.deps.github.readForLaunch(o.repo, o.number);
-      } catch (err) {
-        if (err instanceof GitHubPullRequestError) throw new BoardError(err.message, 400);
-        throw err;
-      }
-      this.admit(req); // the board may have changed during the read
-    }
+    if (await this.readOrigin(req.origin)) this.admit(req); // the board may have changed during the read
     const { run, ...fields } = req;
     const task: BoardTask = { ...fields, skipPermissions: fields.skipPermissions === true, agent: fields.agent ?? 'claude', id: randomBytes(6).toString('hex'), column: 'inbox', addedAt: this.now, warnings: [] };
     this.tasks.push(task);
@@ -348,7 +384,18 @@ export class TaskBoard extends EventEmitter {
     this.save();
     console.log(`[tareas] ${t.origin.title}: hecha (${why})`);
     const o = t.origin;
-    const warnings = o.kind === 'trello' ? await this.deps.trello.afterDone(o.card) : await this.deps.github.afterDone(o.repo, o.number);
+    let warnings: string[];
+    switch (o.kind) {
+      case 'trello':
+        warnings = await this.deps.trello.afterDone(o.card);
+        break;
+      case 'github':
+        warnings = await this.deps.github.afterDone(o.repo, o.number);
+        break;
+      case 'mail': // nothing outside the hub to tell
+        warnings = [];
+        break;
+    }
     if (!warnings.length) return;
     t.warnings = [...t.warnings, ...warnings];
     this.save();
@@ -414,16 +461,26 @@ export class TaskBoard extends EventEmitter {
     delete t.waiting;
     this.save();
     const o = t.origin;
-    let readCard: Promise<CardRead> | undefined;
-    let readIssue: IssueRead | undefined;
+    // What follows the launch in the origin's own service: nothing for an email.
+    let after: (r: ExtLaunchResult) => Promise<TrelloAfterLaunch | GitHubAfterLaunch | null> = async () => null;
     try {
       let item: Promise<TaskItem | null>;
-      if (o.kind === 'trello') {
-        readCard = this.deps.trello.readCard(o.card);
-        item = readCard.then((r) => (r.card ? { kind: 'trello', title: r.card.name } : null));
-      } else {
-        readIssue = await this.deps.github.readForLaunch(o.repo, o.number);
-        item = Promise.resolve(readIssue.issue ? { kind: 'github', title: readIssue.issue.title } : null);
+      switch (o.kind) {
+        case 'trello': {
+          const readCard = this.deps.trello.readCard(o.card);
+          item = readCard.then((r) => (r.card ? { kind: 'trello', title: r.card.name } : null));
+          after = async (r) => this.deps.trello.afterLaunch(await readCard, r);
+          break;
+        }
+        case 'github': {
+          const readIssue = await this.deps.github.readForLaunch(o.repo, o.number);
+          item = Promise.resolve(readIssue.issue ? { kind: 'github', title: readIssue.issue.title } : null);
+          after = (r) => this.deps.github.afterLaunch(readIssue, r);
+          break;
+        }
+        case 'mail':
+          item = Promise.resolve({ kind: 'mail', title: o.title });
+          break;
       }
       const req: Omit<ExtLaunchRequest, 'host'> = { target: t.target, prompt: t.prompt, name: t.worktree ? worktreeWindowName(t.worktree) : o.title };
       if (t.worktree) req.worktree = t.worktree;
@@ -441,12 +498,14 @@ export class TaskBoard extends EventEmitter {
       this.save();
       console.log(`[tareas] ${o.title}: lanzada en ${t.host} › ${r.space} (${r.window})`);
       this.emit('launch', structuredClone(t), r);
-      const after = readCard ? await this.deps.trello.afterLaunch(await readCard, r) : await this.deps.github.afterLaunch(readIssue!, r);
-      if ('movedTo' in after && after.movedTo) followed = `tarjeta movida a ${after.movedTo}`;
-      if ('assigned' in after && after.assigned) followed = 'issue asignado';
-      if (after.warnings.length) {
-        t.warnings = [...t.warnings, ...after.warnings];
-        this.save();
+      const followUp = await after(r);
+      if (followUp) {
+        if ('movedTo' in followUp && followUp.movedTo) followed = `tarjeta movida a ${followUp.movedTo}`;
+        if ('assigned' in followUp && followUp.assigned) followed = 'issue asignado';
+        if (followUp.warnings.length) {
+          t.warnings = [...t.warnings, ...followUp.warnings];
+          this.save();
+        }
       }
     } catch (err) {
       delete t.launching;

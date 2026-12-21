@@ -1,0 +1,8 @@
+{
+  "type": "changed",
+  "scope": "stream-deck-plugin",
+  "description": "Las indicaciones del plugin de Stream Deck llevan a «Ajustes › Tokens de acceso», donde basta un token de solo lectura",
+  "issue": "222",
+  "breaking": false,
+  "pr": "224"
+}
