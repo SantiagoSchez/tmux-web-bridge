@@ -163,7 +163,9 @@ export class GeminiStore {
    * an email the hub does not keep brings its account in, unless the owner removed it. For a kept
    * account, a copy of the login the machine renewed (the same refresh token, a later expiry) is kept and
    * clears `needsLogin`: the machine's agy renewed it, so the login works. A login with another refresh
-   * token (the owner signed in again there) replaces the login and clears `needsLogin` too. Returns
+   * token (the owner signed in again there) replaces the login and clears `needsLogin` too, but only when
+   * it expires later than the hub's copy or the account needs a login: two machines can keep two logins of
+   * one account, and an older one changes nothing (not the login, `needsLogin` or `usageError`). Returns
    * whether anything changed.
    */
   observe(host: string, login: GeminiHostLogin | null): boolean {
@@ -184,7 +186,9 @@ export class GeminiStore {
       } else if (known.token !== login.document) {
         const mine = tokenParts(known.token);
         const seen = tokenParts(login.document);
-        if (!mine || (seen && seen.refresh !== mine.refresh)) {
+        // Another refresh token is another login of the account (two machines can keep two). It replaces the
+        // hub's copy only when it expires later, or when the hub's copy is unusable (unparsable or marked).
+        if (!mine || (seen && seen.refresh !== mine.refresh && (known.needsLogin || seen.expires > mine.expires))) {
           known.token = login.document;
           known.needsLogin = false;
           known.usageError = undefined;

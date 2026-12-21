@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { existsSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
@@ -265,6 +265,50 @@ test('a login with another refresh token clears needsLogin and replaces the logi
   store.observe('dev-box', { email: 'ana@example.com', document: signedAgain });
   assert.equal(store.get(ANA)!.needsLogin, false);
   assert.equal(store.get(ANA)!.token, signedAgain);
+}));
+
+test('two logins of one account on two machines: the hub keeps the one that expires later, in either order and again and again', withDir((dir) => {
+  const fresh = tokenDoc('ana@example.com', 'b', '2026-12-21T09:00:00Z');
+  const old = tokenDoc('ana@example.com', 'a', '2026-11-30T09:00:00Z');
+  for (const order of [['dev-box', 'mac'], ['mac', 'dev-box']]) {
+    mkdirSync(join(dir, order.join('-')));
+    const store = new GeminiStore(join(dir, order.join('-')));
+    const docs: Record<string, string> = { 'dev-box': fresh, mac: old };
+    for (let round = 0; round < 3; round++) {
+      for (const host of order) store.observe(host, { email: 'ana@example.com', document: docs[host]! });
+      assert.equal(store.get(ANA)!.token, fresh);
+    }
+    assert.deepEqual(store.machinesOn(ANA).sort(), ['dev-box', 'mac']);
+  }
+}));
+
+test('an older login with another refresh token leaves needsLogin, usageError and the token as they are, and observe reports no change', withDir((dir) => {
+  const store = new GeminiStore(dir);
+  const fresh = tokenDoc('ana@example.com', 'b', '2026-12-21T09:00:00Z');
+  store.observe('dev-box', { email: 'ana@example.com', document: fresh });
+  store.setUsageError(ANA, 'agy no pudo renovar la sesión (1 de 3)');
+  store.observe('mac', login('ana@example.com', 'a', '2026-11-30T09:00:00Z')); // the mac is new on it
+  assert.equal(store.observe('mac', login('ana@example.com', 'a', '2026-11-30T09:00:00Z')), false);
+  assert.deepEqual([store.get(ANA)!.token, store.get(ANA)!.needsLogin, store.get(ANA)!.usageError], [fresh, false, 'agy no pudo renovar la sesión (1 de 3)']);
+  assert.equal(store.hostEmail('mac'), 'ana@example.com');
+}));
+
+test('a login with another refresh token that expires at the same moment changes nothing', withDir((dir) => {
+  const store = new GeminiStore(dir);
+  const mine = tokenDoc('ana@example.com', 'a', '2026-12-21T09:00:00Z');
+  store.observe('dev-box', { email: 'ana@example.com', document: mine });
+  store.setUsageError(ANA, 'lento');
+  store.observe('mac', login('ana@example.com', 'b', '2026-12-21T09:00:00Z'));
+  assert.deepEqual([store.get(ANA)!.token, store.get(ANA)!.usageError], [mine, 'lento']);
+}));
+
+test('an account marked as needing a login takes a login with another refresh token even when it expires earlier', withDir((dir) => {
+  const store = new GeminiStore(dir);
+  store.observe('dev-box', login('ana@example.com', 'a', '2026-12-21T09:00:00Z'));
+  store.markNeedsLogin(ANA, 'revocado');
+  const older = tokenDoc('ana@example.com', 'b', '2026-11-30T09:00:00Z');
+  assert.equal(store.observe('mac', { email: 'ana@example.com', document: older }), true);
+  assert.deepEqual([store.get(ANA)!.token, store.get(ANA)!.needsLogin, store.get(ANA)!.usageError], [older, false, undefined]);
 }));
 
 // ---------------------------------------------------------------- the rest of an account

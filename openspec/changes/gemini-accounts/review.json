@@ -92,6 +92,22 @@
         "question": 0,
         "nitpick": 1
       }
+    },
+    {
+      "n": 6,
+      "budgetRound": 2,
+      "mode": "incremental",
+      "sha": "f1b874694c503ff2d85e86825fc00e90dbd6009d",
+      "counted": true,
+      "source": "review-pr",
+      "at": "2026-12-21T10:20:22.258Z",
+      "counts": {
+        "critical": 0,
+        "required": 0,
+        "suggestion": 0,
+        "question": 0,
+        "nitpick": 1
+      }
     }
   ],
   "findings": [
@@ -266,8 +282,8 @@
       "origin": "introduced",
       "round": 5,
       "sha": "564fd4a0ef1392dab4eaa8b499d21046ba12cedc",
-      "state": "open",
-      "fixedIn": null,
+      "state": "fixed",
+      "fixedIn": 6,
       "reopened": 0,
       "reason": null,
       "route": "fix",
@@ -290,6 +306,26 @@
       "fixedIn": null,
       "reopened": 0,
       "reason": null,
+      "route": null,
+      "followUp": null
+    },
+    {
+      "id": "R6-01",
+      "severity": "NITPICK",
+      "path": "openspec/changes/gemini-accounts/tasks.md",
+      "symbol": null,
+      "line": 143,
+      "title": "The Keychain check is pointed at task 23.3 (opening the PR) instead of 26.3",
+      "reasoning": null,
+      "origin": "introduced",
+      "category": "process",
+      "round": 6,
+      "sha": "f1b874694c503ff2d85e86825fc00e90dbd6009d",
+      "state": "open",
+      "fixedIn": null,
+      "reopened": 0,
+      "reason": null,
+      "triage": null,
       "route": null,
       "followUp": null
     }
