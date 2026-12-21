@@ -1,0 +1,11 @@
+{
+  "token": {
+    "access_token": "ya29.fake-access",
+    "token_type": "Bearer",
+    "refresh_token": "1//fake-refresh",
+    "expiry": "2026-12-21T01:00:00.123456789+01:00"
+  },
+  "auth_method": "consumer",
+  "unified": true,
+  "id_token_email": "ana@example.com"
+}

@@ -1157,6 +1157,105 @@ expect "…el panel queda marcado con agy, su conversación y su carpeta" "$(age
 expect "…en idle, con el agente en <panel>.agent" "$(tr '\t' '|' < "$(state_file)")|$(cat "$(state_file).agent")|$(agy_icon)" "^idle[|]shop[|]$AGY_CONV[|]agy[|]🤖\$"
 expect "…y la carpeta guardada" "$(cat "$(cwd_file)")" "^$AGY_CWD\$"
 
+# La status line de agy trae el email de la cuenta y su cuota (los cuatro cubos). El kit
+# los publica en @agent_account del panel y en @agent_quota (global, una entrada por email:
+# "<email> <hora> <g5> <g5 reset> <gw> <gw reset> <t5> <t5 reset> <tw> <tw reset> <plan>", usos
+# en % enteros y reinicios en segundos de epoch; un cubo que agy no da va como "- 0"; el plan es
+# el plan_tier de agy, con sus espacios, hasta el final de la entrada, y "-" si agy no lo da).
+# Como la status line se repinta decenas de veces por segundo, solo escribe en tmux cuando
+# cambia la cuenta, el plan o algún uso, o cuando pasó un minuto desde la última vez.
+AGY_FIXTURE="$REPO/server/src/fixtures/agy-statusline.json"
+quota_line() {  # email [filtro de jq sobre el JSON]: la status line de agy con la cuota del fixture
+    agy_status idle | jq -c --arg e "$1" --slurpfile f "$AGY_FIXTURE" '. + {email: $e, quota: $f[0].quota}' | jq -c "${2:-.}"
+}
+quota_option() { tm show-options -gqv @agent_quota; }
+quota_file() { printf '%s' "$(state_file).agyq"; }
+entry_of() {  # email: su entrada de @agent_quota
+    quota_option | tr ';' '\n' | grep "^$1 " || true
+}
+
+echo "agy dice su cuenta y su cuota en la status line"
+new_agy
+tm set-option -g @agent_rate_limits "40 2000000000 20 2000500000 1900000000 s1@example.com"
+before="$("$REAL_DATE" +%s)"
+agy_line "$(jq -c '. + {agent_state: "idle", conversation_id: "'"$AGY_CONV"'", session_id: "'"$AGY_CONV"'", cwd: "'"$AGY_CWD"'"}' "$AGY_FIXTURE")"
+after="$("$REAL_DATE" +%s)"
+expect "…la status line sigue saliendo con 0" "$LINE_CODE" '^0$'
+expect "…el panel queda con @agent_account igual al email" "$(pane_option @agent_account)" '^ana@example\.com$'
+read -r q_email q_at q_g5 q_g5r q_gw q_gwr q_t5 q_t5r q_tw q_twr q_plan <<< "$(entry_of ana@example.com)"
+expect "…@agent_quota lleva una sola entrada, la de ese email" "$(quota_option | tr ';' '\n' | grep -c .)" '^1$'
+expect "…con los usos en % enteros (100 - lo que queda)" "$q_g5 $q_gw $q_t5 $q_tw" '^2 2 0 0$'
+expect "…la hora de la lectura" "$([ "${q_at:-0}" -ge "$before" ] && [ "${q_at:-0}" -le "$after" ] && echo dentro || echo "fuera: ${q_at:-nada}")" '^dentro$'
+expect "…y los reinicios, ahora más reset_in_seconds (0 donde agy no lo da)" \
+    "$((${q_g5r:-0} - ${q_at:-0})) $((${q_gwr:-0} - ${q_at:-0})) ${q_t5r:-} ${q_twr:-}" '^6520 520447 0 0$'
+expect "…y el plan de agy al final de la entrada, con sus espacios" "$q_plan" '^Google AI Pro$'
+expect "…@agent_rate_limits, que es de Claude Code, queda como estaba" "$(tm show-options -gqv @agent_rate_limits)" '^40 2000000000 20 2000500000 1900000000 s1@example[.]com$'
+
+echo "agy da un plan raro o no lo da"
+new_agy
+agy_line "$(quota_line ana@example.com '.plan_tier = "Google; AI\nPro"')"
+expect "…el «;» y los saltos de línea no entran en el plan, y una entrada sigue siendo una" "$(quota_option)|$(quota_option | tr ';' '\n' | grep -c .)" '^ana@example[.]com [0-9]+ 2 [0-9]+ 2 [0-9]+ 0 0 0 0 Google AIPro[|]1$'
+agy_line "$(quota_line ana@example.com 'del(.plan_tier)')"
+expect "…sin plan_tier, el plan es «-»" "$(entry_of ana@example.com | awk '{print $NF}')" '^-$'
+agy_line "$(quota_line ana@example.com '.plan_tier = ""')"
+expect "…con un plan vacío, también «-»" "$(entry_of ana@example.com | awk '{print $NF}')" '^-$'
+agy_line "$(quota_line ana@example.com '.plan_tier = "Google AI Ultra"')"
+expect "…un plan que cambia se publica aunque la cuenta y los usos sigan igual" "$(entry_of ana@example.com | cut -d' ' -f11-)" '^Google AI Ultra$'
+
+echo "agy no da algún cubo de la cuota"
+new_agy
+agy_line "$(quota_line ana@example.com '.quota |= del(.["3p-5h"], .["3p-weekly"])')"
+read -r q_email q_at q_g5 q_g5r q_gw q_gwr q_t5 q_t5r q_tw q_twr _ <<< "$(entry_of ana@example.com)"
+expect "…el cubo que falta viaja como «- 0»" "$q_g5 $q_gw $q_t5 $q_t5r $q_tw $q_twr" '^2 2 - 0 - 0$'
+agy_line "$(quota_line ana@example.com '.quota["gemini-5h"] |= del(.reset_in_seconds)')"
+expect "…un reinicio que agy no da queda en 0" "$(entry_of ana@example.com | awk '{print $4}')" '^0$'
+
+echo "Dos cuentas de agy en la misma máquina"
+new_agy
+now="$("$REAL_DATE" +%s)"
+tm set-option -g @agent_quota "viejo@example.com $((now - 8 * 86400)) 10 1 10 1 10 1 10 1;trabajo@example.com $((now - 3600)) 20 5 30 6 - 0 - 0;ana@example.com $((now - 100)) 50 5 50 5 50 5 50 5"
+agy_line "$(quota_line ana@example.com)"
+expect "…las de otros emails de menos de una semana se quedan, la de más de una semana se va y la del mismo email se reemplaza (la de ana, al final)" \
+    "$(quota_option | tr ';' '\n' | awk '{print $1 ":" $3}' | paste -sd, -)" '^trabajo@example\.com:20,ana@example\.com:2$'
+expect "…las de otros emails se quedan tal cual" "$(entry_of trabajo@example.com)" "^trabajo@example\\.com $((now - 3600)) 20 5 30 6 - 0 - 0\$"
+agy_line "$(quota_line trabajo@example.com '.quota["gemini-5h"].remaining_fraction = 0.5')"
+expect "…cada email tiene su entrada, la de trabajo con lo nuevo" "$(entry_of trabajo@example.com | awk '{print $3}')|$(quota_option | tr ';' '\n' | grep -c .)" '^50[|]2$'
+expect "…y el panel pasa a la cuenta de trabajo" "$(pane_option @agent_account)" '^trabajo@example\.com$'
+
+echo "agy repinta con la misma cuota"
+new_agy
+agy_line "$(quota_line ana@example.com)"
+tm set-option -g @agent_quota "centinela"
+tm set-option -p -t "$PANE" @agent_account "centinela"
+agy_line "$(quota_line ana@example.com '.quota["gemini-5h"].reset_in_seconds -= 1')"
+expect "…con la cuenta y los usos igual, no llama a tmux" "$(quota_option)|$(pane_option @agent_account)" '^centinela[|]centinela$'
+agy_line "$(quota_line ana@example.com '.quota["gemini-weekly"].remaining_fraction = 0.5')"
+expect "…con un uso distinto, publica" "$(entry_of ana@example.com | awk '{print $5}')" '^50$'
+tm set-option -g @agent_quota "centinela"
+IFS=$'\036' read -r q_key _ < "$(quota_file)"
+printf '%s\036%s\n' "$q_key" "$(( $("$REAL_DATE" +%s) - 120 ))" > "$(quota_file)"
+agy_line "$(quota_line ana@example.com '.quota["gemini-weekly"].remaining_fraction = 0.5')"
+expect "…y pasado un minuto, publica aunque nada cambie (la hora de la lectura)" "$(entry_of ana@example.com | awk '{print $5}')" '^50$'
+
+echo "agy sin email o sin cuota en la status line"
+new_agy
+agy_line "$(agy_status idle)"
+expect "…sin email ni cuota, no cambia nada" "[$(quota_option)]|[$(pane_option @agent_account)]" '^\[\]\|\[\]$'
+agy_line "$(quota_line ana@example.com 'del(.quota)')"
+expect "…con email y sin cuota, solo pone la cuenta del panel" "[$(quota_option)]|$(pane_option @agent_account)" '^\[\][|]ana@example\.com$'
+new_agy
+agy_line "$(quota_line ana@example.com 'del(.email)')"
+expect "…con cuota y sin email, no publica nada: no sabe de quién es" "[$(quota_option)]|[$(pane_option @agent_account)]" '^\[\]\|\[\]$'
+agy_line "$(quota_line 'dos palabras@example.com')"
+expect "…un email con espacios no entra en @agent_quota" "[$(quota_option)]|[$(pane_option @agent_account)]" '^\[\]\|\[\]$'
+
+echo "El panel de agy se olvida"
+new_agy
+agy_line "$(quota_line ana@example.com)"
+expect "…con su cuota guardada en <panel>.agyq" "$([ -e "$(quota_file)" ] && echo está || echo falta)" '^está$'
+hook clear </dev/null
+expect "…clear borra también ese fichero" "$([ -e "$(quota_file)" ] && echo sigue || echo no está)" '^no está$'
+
 echo "agy arranca y la status line aún no tiene conversación (autenticando)"
 new_agy
 agy_line "$(agy_status authenticating | jq -c '.conversation_id = "" | .session_id = ""')"
@@ -1279,7 +1378,7 @@ pre_agy run_command "$(agy_cmd_args "npm test" "Run the unit tests")"
 wpid="$(watch_pid)"
 hook clear </dev/null
 left=""
-for f in "" .agent .cwd .title .pause .since .agysl .agytitle .agyask .lasttool .agywatch; do
+for f in "" .agent .cwd .title .pause .since .agysl .agyq .agytitle .agyask .lasttool .agywatch; do
     [ -e "$(state_file)$f" ] && left="$left ${f:-state}"
 done
 expect "…borra el estado y todos los ficheros del adaptador" "[$left]" '^\[\]$'
@@ -1301,7 +1400,7 @@ for _ in $(seq 50); do [ "$(tm display-message -p -t "$PANE" '#{pane_current_com
 hook refresh </dev/null
 expect "…refresh quita @agent, @agent_session, @agent_cwd e icono" "$(agent_options)|$(agy_icon)|" '^[|][|][|][|]$'
 left=""
-for f in "" .agent .cwd .title .agysl .agytitle .agyask .lasttool; do
+for f in "" .agent .cwd .title .agysl .agyq .agytitle .agyask .lasttool; do
     [ -e "$(state_file)$f" ] && left="$left ${f:-state}"
 done
 expect "…y borra su estado y sus ficheros" "[$left]" '^\[\]$'
@@ -1332,7 +1431,7 @@ expect "…su estado se queda: el árbol del panel tiene un agy" "$(agent_option
 agy_unmarked() { [ ! -e "$(state_file)" ] && [ -z "$(pane_option @agent)" ]; }
 adapter_files_left() {
     local f left=""
-    for f in "" .agent .cwd .since .pause .title .agysl .agytitle .agyask .lasttool .agywatch; do
+    for f in "" .agent .cwd .since .pause .title .agysl .agyq .agytitle .agyask .lasttool .agywatch; do
         [ -e "$(state_file)$f" ] && left="$left ${f:-state}"
     done
     printf '[%s]' "$left"
@@ -1438,7 +1537,7 @@ saved_agy() {  # deja el estado de un agy con su conversación, como lo deja la 
     printf 'agy\n' > "$(state_file).agent"
 }
 touch_agy_files() {
-    for f in .cwd .since .title .agysl .agytitle .agyask .lasttool .agywatch; do : > "$(state_file)$f"; done
+    for f in .cwd .since .title .agysl .agyq .agytitle .agyask .lasttool .agywatch; do : > "$(state_file)$f"; done
 }
 
 echo "Recargar un panel con la conversación de agy guardada"
@@ -1448,7 +1547,7 @@ touch_agy_files
 reload_agy
 expect "…sin modo elegido, la reanuda con agy --conversation y su modo por defecto" "$(resumed)" "^$HOME --conversation $AGY_CONV\$"
 left=""
-for f in "" .agent .cwd .since .title .agysl .agytitle .agyask .lasttool .agywatch; do
+for f in "" .agent .cwd .since .title .agysl .agyq .agytitle .agyask .lasttool .agywatch; do
     [ -e "$(state_file)$f" ] && left="$left ${f:-state}"
 done
 expect "…y borra su estado y todos los ficheros del adaptador" "[$left]" '^\[\]$'

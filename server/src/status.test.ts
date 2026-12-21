@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import type { BoardTask, ClaudeAccount, HostInfo, MachineStats, PaneInfo, PaneState, RateLimits, SessionInfo, WindowInfo } from '../../shared/types.js';
+import type { BoardTask, ClaudeAccount, GeminiAccount, HostInfo, MachineStats, PaneInfo, PaneState, RateLimits, SessionInfo, WindowInfo } from '../../shared/types.js';
 import { hubStatus } from './status.js';
 
 const NOW = 1_700_000_000_000;
@@ -202,10 +202,83 @@ test('the accounts carry their limits as the usage strip shows them, and no emai
   };
   const live: RateLimits = { fiveHour: { pct: 52, resetsAt: nowSec + 3000 }, sevenDay: { pct: 30, resetsAt: nowSec + 90000 }, updatedAt: nowSec - 60, account: 'ana@example.com' };
   const status = hubStatus([host('dev-box', [], { limits: [live] })], [], NOW, new Map(), [work]);
-  assert.deepEqual(status.accounts, [{ id: 'w:org', alias: 'work', plan: 'Max 5x', fiveHour: { pct: 52, resetsAt: nowSec + 3000 }, sevenDay: { pct: 30, resetsAt: nowSec + 90000 } }]);
+  assert.deepEqual(status.accounts, [{ id: 'w:org', agent: 'claude', alias: 'work', plan: 'Max 5x', fiveHour: { pct: 52, resetsAt: nowSec + 3000 }, sevenDay: { pct: 30, resetsAt: nowSec + 90000 } }]);
   assert.ok(!JSON.stringify(status).includes('ana@example.com'));
 });
 
 test('without accounts the list is empty', () => {
   assert.deepEqual(hubStatus([], [], NOW).accounts, []);
+});
+
+// ---------------------------------------------------------------- Gemini accounts
+
+const nowSec = Math.floor(NOW / 1000);
+
+function geminiAccount(alias: string, email: string, over: Partial<GeminiAccount> = {}): GeminiAccount {
+  return { id: `agy:${email}`, alias, email, activeOn: [], pending: [], needsLogin: false, ...over };
+}
+
+const claudeAccount: ClaudeAccount = {
+  id: 'w:org',
+  alias: 'work',
+  email: 'ana@example.com',
+  usage: { t: nowSec - 600, fiveHour: { pct: 40, resetsAt: nowSec + 3600 }, models: [] },
+  activeOn: [],
+  mislabelledOn: [],
+  spare: 0,
+  needsLogin: false,
+};
+
+const personal = geminiAccount('personal', 'ana@example.com', {
+  plan: 'Google AI Pro',
+  buckets: { g5: { used: 91, reset: nowSec + 3000 }, gw: { used: 40, reset: nowSec + 90000 }, t5: { used: 70, reset: nowSec + 3000 }, tw: { used: 5, reset: nowSec + 90000 } },
+  readAt: nowSec - 300,
+});
+
+test("the status route lists Claude Code's accounts, then Gemini's, each with its agent and its Gemini uses, and no email", () => {
+  const status = hubStatus([host('dev-box', [])], [], NOW, new Map(), [claudeAccount], {}, [personal]);
+  assert.deepEqual(
+    status.accounts.map((a) => [a.agent, a.alias]),
+    [
+      ['claude', 'work'],
+      ['agy', 'personal'],
+    ],
+  );
+  const [, agy] = status.accounts;
+  assert.deepEqual([agy.plan, agy.fiveHour, agy.sevenDay], ['Google AI Pro', { pct: 91, resetsAt: nowSec + 3000 }, { pct: 40, resetsAt: nowSec + 90000 }]);
+  // The same address on both agents: neither the id of the Gemini account nor anything else says it.
+  assert.ok(!JSON.stringify(status).includes('@'), JSON.stringify(status.accounts));
+});
+
+test("a Gemini account's id in the status route is stable and differs from another account's and from a Claude account's", () => {
+  const other = geminiAccount('trabajo', 'work@example.com');
+  const ids = (list: GeminiAccount[]) => hubStatus([], [], NOW, new Map(), [claudeAccount], {}, list).accounts.map((a) => a.id);
+  const [, a, b] = ids([personal, other]);
+  assert.notEqual(a, b);
+  assert.deepEqual(ids([other, personal]).slice(1).sort(), [a, b].sort());
+  assert.ok(a.startsWith('agy:'));
+  assert.notEqual(ids([personal])[1], ids([personal])[0]);
+});
+
+test("a Gemini account's uses are those the strip shows: the fresher statusline reading, and 0 once a bucket's reset passed", () => {
+  const live: HostInfo = host('dev-box', [], { quota: [{ email: 'ana@example.com', updatedAt: nowSec - 30, buckets: { g5: { used: 93, reset: nowSec + 2990 } } }] });
+  const [a] = hubStatus([live], [], NOW, new Map(), [], {}, [personal]).accounts;
+  assert.deepEqual(a.fiveHour, { pct: 93, resetsAt: nowSec + 2990 });
+  assert.deepEqual(a.sevenDay, { pct: 40, resetsAt: nowSec + 90000 });
+  const stale = geminiAccount('personal', 'ana@example.com', { buckets: { g5: { used: 85, reset: nowSec - 10 } }, readAt: nowSec - 7200 });
+  assert.deepEqual(hubStatus([], [], NOW, new Map(), [], {}, [stale]).accounts[0].fiveHour, { pct: 0, resetsAt: nowSec - 10 });
+});
+
+test('a Gemini account the hub never read has no uses', () => {
+  const [a] = hubStatus([], [], NOW, new Map(), [], {}, [geminiAccount('trabajo', 'work@example.com')]).accounts;
+  assert.equal(a.fiveHour, undefined);
+  assert.equal(a.sevenDay, undefined);
+});
+
+test("Gemini's accounts come by alias", () => {
+  const list = hubStatus([], [], NOW, new Map(), [], {}, [geminiAccount('zeta', 'z@example.com'), geminiAccount('alpha', 'a@example.com')]).accounts;
+  assert.deepEqual(
+    list.map((a) => a.alias),
+    ['alpha', 'zeta'],
+  );
 });

@@ -459,8 +459,14 @@ h3 {
 .limit-warn {
   color: var(--peach);
 }
+/* Each account's agent, before its name: its mascot standing, at the text's size. */
+.limit-account-cell .mascot {
+  --side: 1.4em;
+  --line: 1em;
+}
 /* The spare logins the hub keeps of the account, next to its name. */
-.limit-spare {
+.limit-spare,
+.account-spare {
   color: var(--overlay0);
   white-space: nowrap;
 }
@@ -472,6 +478,52 @@ h3 {
   overflow: hidden;
   clip-path: inset(50%);
   white-space: nowrap;
+}
+/* A Gemini bucket's name: whole on a big screen, short on a phone. */
+.limit-label-short {
+  display: none;
+}
+/* A Gemini bucket's meter is compact: its reset date is only in its tooltip, and it never grows over its
+   neighbours (four of them sit in the room of Claude's three meters). */
+.limit-gemini {
+  overflow: hidden;
+}
+.limit-gemini .limit-when,
+.limit-reset-short,
+.limit-reset-hidden {
+  display: none;
+}
+/* Below 1800 px the names do not fit with the bars: the short forms stand, and «reiniciado» is a ↺. */
+@media (max-width: 1799px) {
+  .limit-gemini {
+    gap: 5px;
+  }
+  .limit-gemini .limit-bar {
+    width: 64px;
+  }
+  .limit-label-short {
+    display: inline;
+  }
+  .limit-label-long,
+  .limit-reset-long {
+    display: none;
+  }
+  .limit-reset-short {
+    display: inline;
+  }
+  .limit-reset-hidden {
+    display: block;
+  }
+}
+/* Computers: the two Gemini buckets of the per-model column sit closer than Claude's models, to fit its width. */
+@media (min-width: 601px) and (max-width: 1799px) {
+  .limit-models .limit-gemini + .limit-gemini {
+    margin-left: -8px;
+  }
+}
+/* A bucket nobody has read yet. */
+.limit.unread .limit-pct {
+  color: var(--overlay1);
 }
 /* The weekly limits of single models (Fable): as many as the account has. */
 .limit-models {
@@ -643,8 +695,12 @@ h3 {
   .limit-account::before,
   .limit-plan,
   .limit-label-rest,
+  .limit-label-long,
   .limit-active-hosts {
     display: none;
+  }
+  .limit-label-short {
+    display: inline;
   }
   .limit-models {
     gap: 10px;
@@ -653,6 +709,9 @@ h3 {
     display: none;
   }
   .limit-bar {
+    width: 56px;
+  }
+  .limit-gemini .limit-bar {
     width: 56px;
   }
   /* The time left until the reset, always; its date does not fit. */
@@ -2590,6 +2649,36 @@ body.list-dragging * {
   color: var(--overlay1);
   font-size: 13px;
   margin-right: 2px;
+}
+/* Ajustes › Claude Code and › Antigravity: one account, with the machines on it and its buttons under its name. */
+.agent-account {
+  align-items: flex-start;
+}
+.agent-account .project-name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+}
+.agent-account-hosts {
+  padding: 4px 0 0;
+}
+.agent-pending,
+.agent-warning {
+  color: var(--peach);
+}
+.agent-pending {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+}
+.agent-account-actions {
+  margin-top: 8px;
+}
+/* «Cambiar a …» and «Reiniciar agy» under a Gemini entry in «Actividad». */
+.activity-action {
+  margin-top: 6px;
 }
 /* An account's menu: a machine published another account's limits under it. */
 .account-warning {

@@ -3,6 +3,7 @@
 
 import type { AgentId } from './agents.js';
 import type { DictationButton } from './dictation.js';
+import type { GeminiQuotaReading } from './gemini.js';
 import type { KeybarButton } from './keybar.js';
 import type { MuteHours } from './mute.js';
 import type { Schedule } from './schedule.js';
@@ -239,7 +240,84 @@ export interface AccountRemovalOutcome {
   error?: string;
 }
 
-/** One reading of the usage limits, kept by the hub to forecast when they run out. */
+/** One of a Gemini account's quota buckets: its use and when it starts over. See shared/gemini.ts. */
+export interface GeminiBucket {
+  /** Whole percentage used, 0–100. */
+  used: number;
+  /** When the bucket starts over (epoch seconds); 0 when unknown (agy gives no reset time for an unused bucket). */
+  reset: number;
+}
+
+/**
+ * An Antigravity account's four quota buckets, each absent when not read: `g5` and `gw`, the Gemini
+ * models' 5-hour and weekly ones (agy's `gemini-5h` and `gemini-weekly`); `t5` and `tw`, those of
+ * the Claude and GPT models (`3p-5h` and `3p-weekly`).
+ */
+export interface GeminiBuckets {
+  g5?: GeminiBucket;
+  gw?: GeminiBucket;
+  t5?: GeminiBucket;
+  tw?: GeminiBucket;
+}
+
+/** One of Antigravity's Google accounts the hub keeps (GeminiAccounts, server/src/gemini-accounts.ts), never with its login. */
+export interface GeminiAccount {
+  /** `agy:<email>`: a Gemini account's key, apart from a Claude account of the same email. */
+  id: string;
+  alias: string;
+  email: string;
+  /** The plan agy's statusline reported (Google AI Pro…), when known. */
+  plan?: string;
+  /** The last reading of its quota, with `readAt` (epoch seconds) its time. */
+  buckets?: GeminiBuckets;
+  readAt?: number;
+  /** Why the last reading of its quota failed. */
+  usageError?: string;
+  /** Machines (ids) whose agy is on this account. */
+  activeOn: string[];
+  /** Switches of a machine to this account that wait for the owner's «Reiniciar agy», with the agy panes (ids) of that machine that are working or waiting for an answer. */
+  pending: { host: string; waiting: string[] }[];
+  /** The login stopped working: it has to be added again. */
+  needsLogin: boolean;
+}
+
+/** The Gemini accounts, as the hub sends them (`{ t: 'geminiAccounts' }`). */
+export interface GeminiAccountsInfo {
+  accounts: GeminiAccount[];
+  /**
+   * Every machine the hub found agy on, in the panel's order: `account` is the id of the kept account its agy is
+   * signed in with; `email` the login of an account the hub does not keep (one the owner removed); neither when
+   * agy is not signed in.
+   */
+  machines: { id: string; name: string; account?: string; email?: string }[];
+  /** The machines that can add an account and read its quota: connected Linux machines with agy (id and name), in the panel's order. */
+  runners: { id: string; name: string }[];
+  /** The login dialog's state while one is open: the machine it runs on, agy's sign-in link once printed, and agy's last error. */
+  login?: { host: string; url?: string; error?: string };
+}
+
+/** Gemini account actions, from the panel. */
+export type GeminiOp =
+  /** Starts agy's login on the runner `host`: the link comes back in `GeminiAccountsInfo.login`. */
+  | { op: 'loginStart'; host: string }
+  /** Ends it with the code the sign-in page shows. */
+  | { op: 'loginFinish'; code: string }
+  /** Closes the open login. */
+  | { op: 'loginCancel' }
+  /** Moves the machine's agy to account `id` (`agy:<email>`): the login is written at once and the switch stays pending until `restart` (or until the machine has no agy pane). */
+  | { op: 'switch'; id: string; host: string }
+  /** The owner's «Reiniciar agy»: carries out the machine's pending switch (its login written again, the agy server stopped, each agy pane resumed on its conversation); an error when none is pending. */
+  | { op: 'restart'; host: string }
+  | { op: 'rename'; id: string; alias: string }
+  /** Forgets account `id` and its login; the machines on it keep theirs. */
+  | { op: 'remove'; id: string };
+
+/**
+ * One reading of the usage limits, kept by the hub to forecast when they run out. A Gemini
+ * account's sample (`account`: `agy:<email>`) carries its four buckets in `buckets` and fills the
+ * Claude fields from the Gemini ones, `five` and `fiveReset` from `g5` and `seven` and
+ * `sevenReset` from `gw`, so the forecast of the 5-hour and weekly limits works on it unchanged.
+ */
 export interface UsageSample {
   account?: string;
   t: number; // epoch seconds
@@ -247,6 +325,8 @@ export interface UsageSample {
   fiveReset: number;
   seven: number;
   sevenReset: number;
+  /** A Gemini account's four buckets. */
+  buckets?: GeminiBuckets;
 }
 
 /**
@@ -301,6 +381,8 @@ export interface HostInfo {
   prefix?: string;
   /** Published by the Claude Code statusline on that host (@agent_rate_limits), one per account. */
   limits?: RateLimits[];
+  /** What agy's statusline published there of each Gemini account's quota (@agent_quota), one per email, from a kit that publishes it; the hub's own readings of Gemini accounts are separate. */
+  quota?: GeminiQuotaReading[];
   /** Its menu offers to reboot it (SSH hosts; never the hub's own). */
   reboot?: boolean;
   /** Version of its host-kit (@twb_kit_version, set by the kit's tmux.conf); missing before 1.0.0. */
@@ -474,6 +556,8 @@ export interface HubSettings {
   quietHours: QuietHours;
   /** The automatic account switch: its thresholds and the machines it is on for (Ajustes › Claude Code). */
   accountRotation: AccountRotationSettings;
+  /** When the hub warns that a machine's Gemini account is near its limits (Ajustes › Antigravity). It never switches on its own. */
+  geminiWarning: GeminiWarningSettings;
   /** The «Tareas» board's limits and its pause. */
   tasks: TaskSettings;
   /**
@@ -501,6 +585,15 @@ export interface AccountRotationSettings {
   fiveHour: number;
   sevenDay: number;
   hosts: string[];
+}
+
+/**
+ * When the hub warns that a machine's Gemini account is near its limits: once it reaches `fiveHour` %
+ * of its Gemini 5-hour bucket or `sevenDay` % of its weekly one (whole numbers, 1 to 100). See shared/gemini.ts.
+ */
+export interface GeminiWarningSettings {
+  fiveHour: number;
+  sevenDay: number;
 }
 
 /** A folder of a machine added in the panel: «Nuevo espacio» opens a space there. */
@@ -602,10 +695,15 @@ export interface StatusLimit {
   resetsAt: number;
 }
 
-/** A Claude account the hub keeps, in the status route: its 5-hour and weekly limits, never its email. */
+/**
+ * An account the hub keeps, in the status route: its 5-hour and weekly limits, never its email.
+ * A Gemini account's are those of its Gemini buckets.
+ */
 export interface StatusAccount {
-  /** accountUuid:organizationUuid, as ClaudeAccount.id. */
+  /** accountUuid:organizationUuid, as ClaudeAccount.id; for a Gemini account `agy:` and a digest of its email, never `GeminiAccount.id`, which carries the address. */
   id: string;
+  /** The agent whose account it is. */
+  agent: AgentId;
   alias: string;
   plan?: string;
   fiveHour?: StatusLimit;
@@ -651,7 +749,7 @@ export interface HubStatus {
   counts: Record<StatusPaneState, number>;
   /** How many tasks the «Tareas» board holds in Inbox and in Doing. */
   tasks: { inbox: number; doing: number };
-  /** The Claude accounts the hub keeps, by alias, with their 5-hour and weekly limits. */
+  /** The accounts the hub keeps, Claude Code's then Antigravity's, by alias, with their 5-hour and weekly limits. */
   accounts: StatusAccount[];
 }
 
@@ -1361,7 +1459,9 @@ export type ClientMessage =
   /** «Revocar» on a rule of «Ajustes › Mensajes entre agentes». */
   | { t: 'agentRuleRevoke'; id: string }
   | ({ t: 'action'; id: number; host: string } & ActionOp)
-  | ({ t: 'account'; id: number } & AccountOp);
+  | ({ t: 'account'; id: number } & AccountOp)
+  /** `req` pairs the answer (`{ t: 'result', id: req }`) with the request: `id` of an op is the account's. */
+  | ({ t: 'gemini'; req: number } & GeminiOp);
 
 /** Messages from the hub to the browser over /ws. */
 export type ServerMessage =
@@ -1381,6 +1481,8 @@ export type ServerMessage =
   | { t: 'machines'; info: MachinesInfo }
   | { t: 'dictation'; info: DictationInfo }
   | { t: 'accounts'; info: AccountsInfo }
+  /** The Gemini accounts, the machines that can add one and the open login (on connect, and after every change). */
+  | { t: 'geminiAccounts'; info: GeminiAccountsInfo }
   /** The activity of the last days, newest first (on connect), and each new event. */
   | { t: 'activity'; events: ActivityEvent[] }
   | { t: 'activityAdd'; event: ActivityEvent }
@@ -1609,7 +1711,8 @@ export interface GitChanges {
  * What happened, for the panel's «Actividad»: a Claude asked, wanted permission or
  * finished (and how long it worked), a task was launched (from where), an automation
  * was skipped or failed, a scheduled message failed, the hub switched a machine's
- * Claude account on its own (or could not).
+ * Claude account on its own (or could not), or warned that a machine's Gemini account
+ * is near its limits.
  */
 export interface ActivityEvent {
   id: number;
@@ -1618,7 +1721,7 @@ export interface ActivityEvent {
   kind: 'question' | 'attention' | 'done' | 'launch' | 'skipped' | 'error' | 'account' | 'message';
   /** message: an agent's message that reached its end (host, window and pane are its receiver's). */
   message?: ActivityMessage;
-  /** account: what the automatic account switch did on the machine. */
+  /** account: what the automatic account switch did on the machine, or the Gemini account's warning. */
   account?: ActivityAccount;
   host: string;
   hostName: string;
@@ -1636,18 +1739,34 @@ export interface ActivityEvent {
 }
 
 /**
- * An automatic account switch, with the accounts' aliases at the time: `to` without
- * `error`, the machine went from `from` to `to`; no `to`, no account had margin and it
- * stayed on `from`; `error`, the switch to `to` failed. `limit` is the limit of `from`
- * that was passed and `pct` how far it was used.
+ * What happened to a machine's account, with the accounts' aliases at the time. A Claude Code
+ * account (no `agent`) is the automatic account switch: `to` without `error`, the machine
+ * went from `from` to `to`; no `to`, no account had margin and it stayed on `from`; `error`,
+ * the switch to `to` failed. A Gemini account (`agent: 'agy'`) is never switched by the hub.
+ * With `restart` it says the owner's switch of the machine to `to` (from `from`) waits only for
+ * the owner to restart the machine's agy, and carries no limit. Without it, it is a warning: the
+ * machine is still on `from`, past a threshold of `geminiWarning`, and `suggest` is the Gemini
+ * account with most margin (absent when none has any), which the panel offers to switch the
+ * machine to. `limit` is the limit of `from` that was passed (a Gemini account's 5-hour bucket is
+ * `fiveHour`, its weekly one `sevenDay`) and `pct` how far it was used: both absent from a
+ * `restart` entry (see `ActivityAccountLimit`).
  */
 export interface ActivityAccount {
+  /** The agent of the account; absent: Claude Code, as before Antigravity's accounts. */
+  agent?: AgentId;
   from: string;
   to?: string;
-  limit: UsageLimit;
-  pct: number;
+  /** agy: the account to suggest, by id (`agy:<email>`) and alias. */
+  suggest?: { id: string; alias: string };
+  /** agy: the switch to `to` is written on the machine and its agy can be restarted on it: the panel offers «Reiniciar agy». */
+  restart?: boolean;
+  limit?: UsageLimit;
+  pct?: number;
   error?: string;
 }
+
+/** An `ActivityAccount` that says how far a limit was used: Claude Code's automatic switch and a Gemini warning, never a `restart` entry. */
+export type ActivityAccountLimit = ActivityAccount & { limit: UsageLimit; pct: number };
 
 // ---------------------------------------------------------------- agents' messages
 

@@ -403,6 +403,12 @@ export const IconCode = () => (
     <path d="M8 7l-5 5 5 5M16 7l5 5-5 5M13.5 5l-3 14" />
   </Svg>
 );
+/** A four-pointed spark: Ajustes › Antigravity. */
+export const IconSpark = () => (
+  <Svg>
+    <path d="M12 3c.6 4.6 2.4 8.4 9 9-6.6.6-8.4 4.4-9 9-.6-4.6-2.4-8.4-9-9 6.6-.6 8.4-4.4 9-9z" />
+  </Svg>
+);
 /** A microphone: Ajustes › Dictado. */
 export const IconMic = () => (
   <Svg>

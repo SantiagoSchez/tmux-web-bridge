@@ -1,12 +1,14 @@
+import { createHash } from 'node:crypto';
+import { shownBucketUse } from '../../shared/gemini.js';
+import { accountLimits, geminiReadings } from '../../shared/limits.js';
 import { stateAgent } from '../../shared/mascots.js';
 import { windowHref } from '../../shared/panel-links.js';
-import { accountLimits } from '../../shared/limits.js';
 import { diskUse, memUse } from '../../shared/machine-stats.js';
-import type { BoardTask, ClaudeAccount, HostInfo, HubStatus, MachineStats, PaneState, SavedFolder, StatusFolder, StatusLoad, StatusMachine, StatusPane, StatusPaneState } from '../../shared/types.js';
+import type { BoardTask, ClaudeAccount, GeminiAccount, GeminiBucket, HostInfo, HubStatus, MachineStats, PaneState, SavedFolder, StatusAccount, StatusFolder, StatusLimit, StatusLoad, StatusMachine, StatusPane, StatusPaneState } from '../../shared/types.js';
 import { PRIO } from '../../shared/window-details.js';
 
 // The read-only status route (GET /api/status, Settings › Ruta de estado): which agents' panes wait
-// for the owner or work on every machine, how loaded each machine is, how much of each Claude
+// for the owner or work on every machine, how loaded each machine is, how much of each
 // account's limits is used, and how many tasks the «Tareas» board holds open, for a program outside
 // the panel. Built from what the hub holds in memory: no machine is asked.
 
@@ -59,6 +61,32 @@ export function statusLoad(s: MachineStats): StatusLoad {
  */
 const statusFolder = (f: SavedFolder): StatusFolder => ({ name: f.name, path: f.path, ...(f.subfolders && { subfolders: true }) });
 
+/**
+ * A Gemini account's id in the route: `agy:` and a digest of its email, since the route never carries
+ * an email and `GeminiAccount.id` is `agy:<email>`. Stable, so a program that keeps an account's id finds it again.
+ */
+const statusId = (email: string): string => `agy:${createHash('sha256').update(email.toLowerCase()).digest('hex').slice(0, 16)}`;
+
+const geminiLimit = (b: GeminiBucket | undefined, now: number): StatusLimit | undefined => (b ? { pct: shownBucketUse(b, now) ?? 0, resetsAt: b.reset } : undefined);
+
+/** The hub's Gemini accounts for the status route, by alias, with their Gemini 5-hour and weekly buckets as the usage strip shows them and no email. `now` in epoch seconds. */
+export function geminiStatusAccounts(accounts: GeminiAccount[], hosts: HostInfo[], now: number): StatusAccount[] {
+  return geminiReadings(accounts, hosts)
+    .sort((a, b) => a.acc.alias.localeCompare(b.acc.alias))
+    .map(({ acc, buckets }) => {
+      const fiveHour = geminiLimit(buckets.g5, now);
+      const sevenDay = geminiLimit(buckets.gw, now);
+      return {
+        id: statusId(acc.email),
+        agent: 'agy',
+        alias: acc.alias,
+        ...(acc.plan !== undefined && { plan: acc.plan }),
+        ...(fiveHour && { fiveHour }),
+        ...(sevenDay && { sevenDay }),
+      };
+    });
+}
+
 export function hubStatus(
   hosts: HostInfo[],
   tasks: BoardTask[],
@@ -66,6 +94,7 @@ export function hubStatus(
   stats: ReadonlyMap<string, MachineStats> = new Map(),
   accounts: ClaudeAccount[] = [],
   folders: Readonly<Record<string, readonly SavedFolder[]>> = {},
+  gemini: GeminiAccount[] = [],
 ): HubStatus {
   const machines = hosts.map((h): StatusMachine => {
     const s = h.status === 'ok' ? stats.get(h.id) : undefined;
@@ -89,6 +118,6 @@ export function hubStatus(
     machines,
     counts,
     tasks: { inbox: tasks.filter((t) => t.column === 'inbox').length, doing: tasks.filter((t) => t.column === 'doing').length },
-    accounts: accountLimits(accounts, hosts, Math.floor(now / 1000)),
+    accounts: [...accountLimits(accounts, hosts, Math.floor(now / 1000)), ...geminiStatusAccounts(gemini, hosts, Math.floor(now / 1000))],
   };
 }

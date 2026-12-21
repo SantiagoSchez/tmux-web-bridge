@@ -66,3 +66,6 @@ function parse(url: string): URL | null {
     return null;
   }
 }
+
+/** The hash route that opens the panel on «Actividad»: where the push of a Gemini limit warning leads. */
+export const ACTIVITY_HREF = '#/activity';

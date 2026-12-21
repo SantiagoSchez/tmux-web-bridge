@@ -1,0 +1,8 @@
+{
+  "type": "added",
+  "scope": "server",
+  "description": "Añadidas a las cuentas de la ruta de estado (GET /api/status) las de Gemini, detrás de las de Claude, con sus cuotas de Gemini de 5 h y semanal; cada cuenta lleva el campo agent (claude o agy), y una de Gemini se identifica sin su email",
+  "issue": "119",
+  "breaking": false,
+  "pr": "218"
+}

@@ -1,11 +1,14 @@
 import { signal } from '@preact/signals';
 import type { ComponentChildren } from 'preact';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
+import type { AgentId } from '../../../shared/agents';
 import type { ClaudeAccount, PaneState, UsageSample, UsageWindow } from '../../../shared/types';
-import { accountReadings, limitLevel, shownUse, statuslineLimits } from '../../../shared/limits';
+import { accountReadings, currentGeminiAccount, geminiBucketRunsOutAt, geminiMeters, geminiReadings, limitLevel, runsOutAt, shownUse, statuslineLimits, type GeminiReading } from '../../../shared/limits';
 import { accountMenu, addAccount, mislabelledWarning, spareLabel, useAccount } from '../accounts';
+import { geminiAccountMenu, pendingTexts, useGeminiAccount } from '../geminiAccounts';
 import { openWindow, route } from '../router';
-import { accountsInfo, findWindow, hosts, STATE_LABEL, usageSamples, type PaneRef } from '../state';
+import { accountsInfo, findWindow, geminiInfo, hosts, STATE_LABEL, usageSamples, type PaneRef } from '../state';
+import { Mascot } from './Mascot';
 
 /** "2d23h", "3h37m", "45m": time left until a reset, like the Claude Code statusline. */
 function left(seconds: number): string {
@@ -24,33 +27,6 @@ function when(epoch: number): string {
   return `${p(d.getDate())}/${p(d.getMonth() + 1)} ${p(d.getHours())}:${p(d.getMinutes())}`;
 }
 
-type Window = 'five' | 'seven';
-
-/** How far back the pace is measured, and the shortest stretch that says anything. */
-const PACE: Record<Window, { lookback: number; minSpan: number }> = {
-  five: { lookback: 30 * 60, minSpan: 10 * 60 },
-  seven: { lookback: 6 * 3600, minSpan: 3600 },
-};
-
-/**
- * When the limit would hit 100% at the pace of the last stretch (30 min for 5 h,
- * 6 h for the week), or null if it lasts until its reset. The pace is measured up
- * to now, not to the last reading: time without Claude working slows it down.
- */
-function runsOutAt(samples: UsageSample[], w: Window, pct: number, resetsAt: number, now: number): number | null {
-  if (pct >= 100 || resetsAt <= now) return null;
-  const same = samples.filter((s) => Math.abs((w === 'five' ? s.fiveReset : s.sevenReset) - resetsAt) < 120);
-  if (!same.length) return null;
-  const { lookback, minSpan } = PACE[w];
-  const from = now - lookback;
-  const before = same.filter((s) => s.t <= from).pop();
-  const t0 = before ? from : same[0].t;
-  const p0 = before ? before[w] : same[0][w];
-  if (now - t0 < minSpan || pct <= p0) return null;
-  const at = now + ((100 - pct) * (now - t0)) / (pct - p0);
-  return at < resetsAt ? at : null;
-}
-
 type Tip = { key: string; anchor: DOMRect };
 
 /** The meter whose forecast is open, if any: one at a time, for every row. */
@@ -61,7 +37,9 @@ const tip = signal<Tip | null>(null);
  * run out before then, a ⚠. Only then is it a button: a tap opens the forecast
  * in a tooltip, so its text does not take room from the reset on a phone.
  */
-function Meter({ id, label, pct, resetsAt, now, runsOut }: { id: string; label: ComponentChildren; pct: number; resetsAt: number; now: number; runsOut: number | null }) {
+function Meter({ id, label, name, pct, resetsAt, now, runsOut }: { id: string; label: ComponentChildren; name?: string; pct: number; resetsAt: number; now: number; runsOut: number | null }) {
+  // A named meter is a Gemini bucket: compact, its date only in its tooltip (see .limit-gemini).
+  const gemini = name !== undefined;
   const reset = resetsAt > 0 && resetsAt <= now; // the window already restarted since it was read
   const value = shownUse({ pct, resetsAt }, now);
   const level = limitLevel(value);
@@ -69,23 +47,42 @@ function Meter({ id, label, pct, resetsAt, now, runsOut }: { id: string; label: 
   const content = (
     <>
       <span class="limit-label">{label}</span>
-      <span class={`limit-bar ${level}`} role="meter" aria-valuemin={0} aria-valuemax={100} aria-valuenow={value} aria-label={`Uso ${id.split('|').pop()}`}>
+      <span class={`limit-bar ${level}`} role="meter" aria-valuemin={0} aria-valuemax={100} aria-valuenow={value} aria-label={`Uso ${name ?? id.split('|').pop()}`}>
         <span class="limit-fill" style={{ width: `${value}%` }} />
         <span class="limit-pct">{value}%</span>
       </span>
       <span class="limit-left">
-        {reset ? 'reiniciado' : left(resetsAt - now)}
+        {reset ? gemini ? (
+          <>
+            <span class="limit-reset-long">reiniciado</span>
+            <span class="limit-reset-short" aria-hidden="true">
+              ↺
+            </span>
+            <span class="visually-hidden limit-reset-hidden">reiniciado</span>
+          </>
+        ) : (
+          'reiniciado'
+        ) : (
+          left(resetsAt - now)
+        )}
         {!reset && resetsAt > 0 && <span class="limit-when"> ({when(resetsAt)})</span>}
       </span>
     </>
   );
-  if (!runsOut) return <div class={`limit ${reset ? 'reset' : ''}`}>{content}</div>;
+  // A named meter (a Gemini bucket) says its whole name and when it starts over on hover.
+  const title = name ? `${name}${resetsAt > 0 ? (reset ? ' · reiniciado' : ` · se reinicia en ${left(resetsAt - now)} (${when(resetsAt)})`) : ''}` : undefined;
+  if (!runsOut)
+    return (
+      <div class={`limit ${gemini ? 'limit-gemini' : ''} ${reset ? 'reset' : ''}`} title={title}>
+        {content}
+      </div>
+    );
   const toggle = (e: MouseEvent) => {
     tip.value = open ? null : { key: id, anchor: (e.currentTarget as HTMLElement).getBoundingClientRect() };
   };
   return (
     <>
-      <button type="button" class={`limit warn ${open ? 'open' : ''}`} aria-expanded={open} onClick={toggle}>
+      <button type="button" class={`limit ${gemini ? 'limit-gemini' : ''} warn ${open ? 'open' : ''}`} title={title} aria-expanded={open} onClick={toggle}>
         {content}
         <span class="limit-eta" aria-label="Llegarás al 100% antes del reinicio">
           ⚠
@@ -227,13 +224,25 @@ export function machineLimits(hostId: string): { five?: UsageWindow; seven?: Usa
   return { five: onHost[0].five, seven: onHost[0].seven };
 }
 
-/** The machine and the account of the Claude in the pane open in the app (its active one if none is picked), if any. */
-function openPane(): { host: string; account?: string } | undefined {
+/** The machine, the agent and the account of the agent in the pane open in the app (its active one if none is picked), if any. */
+function openPane(): { host: string; agent: AgentId | null; account?: string } | undefined {
   const r = route.value;
   if (r.name !== 'window') return undefined;
   const panes = findWindow(r.host, r.window)?.window.panes ?? [];
   const pane = panes.find((p) => (r.pane ? p.id === r.pane : p.active));
-  return { host: r.host, account: pane?.state && pane.state !== 'ssh' ? pane.account : undefined };
+  return { host: r.host, agent: pane?.agent ?? null, account: pane?.state && pane.state !== 'ssh' ? pane.account : undefined };
+}
+
+/** The machine of the open window when its pane runs Claude Code or no agent: where «Usar aquí» switches a Claude account, as the strip's rows decide. */
+export function openClaudeHost(): string | undefined {
+  const pane = openPane();
+  return pane && pane.agent !== 'agy' ? pane.host : undefined;
+}
+
+/** The machine of the open window when its pane runs agy: where «Usar aquí» switches a Gemini account. */
+export function openAgyHost(): string | undefined {
+  const pane = openPane();
+  return pane?.agent === 'agy' ? pane.host : undefined;
 }
 
 /**
@@ -295,6 +304,7 @@ function AccountRow({ row, samples, now, dim, here }: { row: Row; samples: Usage
   return (
     <div class={`limit-row ${dim === false ? 'current' : dim ? 'dim' : ''}`}>
       <span class="limit-account-cell">
+        <Mascot agent="claude" state="rest" />
         <button type="button" class="limit-account" title={title} onClick={open}>
           {row.label}
           {acc?.plan && <span class="limit-plan"> {acc.plan}</span>}
@@ -338,10 +348,88 @@ function AccountRow({ row, samples, now, dim, here }: { row: Row; samples: Usage
   );
 }
 
+/** A Gemini bucket's visible name: its label on a big screen, its short form where it does not fit (the stylesheet picks). */
+function bucketLabel({ label, short }: { label: string; short: string }) {
+  return (
+    <>
+      <span class="limit-label-short">{short}</span>
+      <span class="limit-label-long">{label}</span>
+    </>
+  );
+}
+
+/** The Gemini accounts the hub keeps, by alias as the status route lists them, each with the freshest of its readings (geminiReadings of shared/limits.ts). */
+function geminiRows(): GeminiReading[] {
+  return geminiReadings(geminiInfo.value?.accounts ?? [], hosts.value).sort((a, b) => a.acc.alias.localeCompare(b.acc.alias));
+}
+
 /**
- * Claude's usage limits (5 h, 7 d and per model), one row per account: those the hub
- * keeps logins of, read by the hub and by the statuslines, and those only a
- * statusline knows of. From here a machine switches to another account.
+ * One Gemini account's row: its name (a tap opens its menu), its four buckets («5h», «7d», «Claude y GPT 5h»,
+ * «Claude y GPT 7d»; «Gemini 5h» and the like in the tooltip), where it is in use and, with an agy window
+ * open on a machine that uses another account, «Usar aquí».
+ */
+function GeminiAccountRow({ reading, samples, now, dim, here }: { reading: GeminiReading; samples: UsageSample[]; now: number; dim?: boolean; here?: string }) {
+  const { acc } = reading;
+  const mine = samples.filter((s) => s.account === acc.id);
+  const age = reading.readAt ? left(now - reading.readAt) : null;
+  const pending = pendingTexts(acc).map((p) => p.text);
+  const title = [acc.alias === acc.email ? acc.email : `${acc.alias} · ${acc.email}`, acc.plan, age ? `leídos hace ${age === '—' ? 'un momento' : age}` : 'sin lecturas todavía', acc.usageError, ...pending.map((t) => `⏳ ${t}`)].filter(Boolean).join(' · ');
+  const canUse = here && !acc.activeOn.includes(here) && !acc.needsLogin;
+  const hostBusy = here !== undefined && hosts.value.find((h) => h.id === here)?.status !== 'ok';
+  const meters = geminiMeters(reading.buckets, now).map((m) => {
+    const id = `${acc.id}|${m.key}`;
+    const bucket = reading.buckets[m.key];
+    if (m.use === undefined || !bucket)
+      return (
+        <div key={m.key} class="limit limit-gemini unread" title={`${m.name} · sin lectura`}>
+          <span class="limit-label">{bucketLabel(m)}</span>
+          <span class="limit-bar" role="meter" aria-label={`Uso ${m.name}: sin lectura`}>
+            <span class="limit-pct">—</span>
+          </span>
+        </div>
+      );
+    return (
+      <Meter key={m.key} id={id} label={bucketLabel(m)} name={m.name} pct={bucket.used} resetsAt={bucket.reset} now={now} runsOut={geminiBucketRunsOutAt(mine, m.key, m.use, bucket.reset, now)} />
+    );
+  });
+  return (
+    <div class={`limit-row gemini-row ${dim === false ? 'current' : dim ? 'dim' : ''}`}>
+      <span class="limit-account-cell">
+        <Mascot agent="agy" state="rest" />
+        <button type="button" class="limit-account" title={title} onClick={() => geminiAccountMenu(acc, here)}>
+          {acc.alias}
+          {acc.plan && <span class="limit-plan"> {acc.plan}</span>}
+          {(acc.needsLogin || (acc.usageError && !reading.readAt)) && <span class="limit-warn"> ⚠</span>}
+        </button>
+      </span>
+      {meters.slice(0, 1)}
+      {meters.slice(1, 2)}
+      <span class="limit-models">{meters.slice(2)}</span>
+      <span class="limit-actions">
+        {acc.activeOn.length > 0 && (
+          <span class="limit-active" title={`En uso en ${hostNames(acc.activeOn)}${pending.length ? ` · ${pending.join(' · ')}` : ''}`}>
+            ●<span class="limit-active-hosts"> {hostNames(acc.activeOn)}</span>
+            {pending.length > 0 && <span aria-label="Cambio pendiente"> ⏳</span>}
+          </span>
+        )}
+        {canUse && (
+          <button type="button" class="limit-use" disabled={hostBusy} onClick={() => void useGeminiAccount(here!, acc)}>
+            Usar aquí
+          </button>
+        )}
+      </span>
+    </div>
+  );
+}
+
+/** What the strip lists: a Claude Code account's row or a Gemini account's. */
+type StripItem = { agent: 'claude'; row: Row } | { agent: 'agy'; reading: GeminiReading };
+
+/**
+ * The usage limits, one row per account, each starting with its agent's mascot: Claude Code's (5 h, 7 d and
+ * per model), those the hub keeps logins of, read by the hub and by the statuslines, and those only a
+ * statusline knows of; then Antigravity's Gemini accounts with their four buckets. From here a machine
+ * switches to another account.
  */
 export function LimitsBar() {
   const [now, setNow] = useState(() => Math.floor(Date.now() / 1000));
@@ -351,21 +439,36 @@ export function LimitsBar() {
   }, []);
 
   const list = rows();
+  const geminis = geminiRows();
   const states = groups();
-  if (!list.length && !states.length) return null;
+  if (!list.length && !geminis.length && !states.length) return null;
 
   const samples = usageSamples.value;
-  // With a window open, its account stands out and the others fade.
+  // With a window open, its account stands out and the others of its agent fade.
   const pane = openPane();
-  const current = list.length > 1 ? currentRow(list, pane) : undefined;
+  const current = list.length > 1 && pane?.agent !== 'agy' ? currentRow(list, pane) : undefined;
+  const currentG = geminis.length > 1 ? currentGeminiAccount(geminis, pane) : undefined;
+  // Claude Code's accounts first, the Gemini accounts after.
+  const items: StripItem[] = [...list.map((row): StripItem => ({ agent: 'claude', row })), ...geminis.map((reading): StripItem => ({ agent: 'agy', reading }))];
   return (
     <div class={`limits ${states.length ? 'has-summary' : ''}`}>
       {states.length > 0 && <Summary groups={states} />}
-      {list.length > 0 && (
+      {items.length > 0 && (
         <div class="limit-meters">
-          {list.map((r) => (
-            <AccountRow key={r.key} row={r} samples={samples} now={now} dim={current === undefined ? undefined : r.key !== current} here={pane?.host} />
-          ))}
+          {items.map((i) =>
+            i.agent === 'claude' ? (
+              <AccountRow key={i.row.key} row={i.row} samples={samples} now={now} dim={current === undefined ? undefined : i.row.key !== current} here={pane?.host} />
+            ) : (
+              <GeminiAccountRow
+                key={i.reading.acc.id}
+                reading={i.reading}
+                samples={samples}
+                now={now}
+                dim={currentG === undefined ? undefined : i.reading.acc.id !== currentG}
+                here={pane?.agent === 'agy' ? pane.host : undefined}
+              />
+            ),
+          )}
         </div>
       )}
     </div>

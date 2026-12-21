@@ -1,6 +1,6 @@
-import type { AccountOp, ActionOp, ClientMessage, ServerMessage, ViewInfo } from '../../shared/types';
+import type { AccountOp, ActionOp, ClientMessage, GeminiOp, ServerMessage, ViewInfo } from '../../shared/types';
 import { recheck, signedOut } from './auth';
-import { accountsInfo, activity, agentMessages, agentRules, applyHostOrder, clientId, connections, dictationInfo, hosts, hubSettings, machinesInfo, machineStats, scheduled, scratchpads, tasks, toast, usageSamples, vapidKey, wsStatus } from './state';
+import { accountsInfo, activity, agentMessages, agentRules, applyHostOrder, clientId, connections, dictationInfo, geminiInfo, hosts, hubSettings, machinesInfo, machineStats, scheduled, scratchpads, tasks, toast, usageSamples, vapidKey, wsStatus } from './state';
 import { updateInfo } from './updates';
 
 type Pending = { resolve: (v: unknown) => void; reject: (e: Error) => void };
@@ -173,6 +173,9 @@ class HubSocket {
       case 'accounts':
         accountsInfo.value = msg.info;
         break;
+      case 'geminiAccounts':
+        geminiInfo.value = msg.info;
+        break;
       case 'activity':
         activity.value = msg.events;
         break;
@@ -254,6 +257,11 @@ class HubSocket {
   /** An account action. Errors reject with their `code` (needsLogin); the caller shows them. */
   account<T = unknown>(op: AccountOp): Promise<T> {
     return this.request<T>((id) => ({ t: 'account', id, ...op }));
+  }
+
+  /** A Gemini account action. Errors reject (in Spanish, from the hub); the caller shows them. */
+  gemini<T = unknown>(op: GeminiOp): Promise<T> {
+    return this.request<T>((req) => ({ t: 'gemini', req, ...op }));
   }
 }
 

@@ -22,6 +22,7 @@
   <a href="#cómo-funciona">Cómo funciona</a> ·
   <a href="#instalación">Instalación</a> ·
   <a href="#cuentas-de-claude">Cuentas de Claude</a> ·
+  <a href="#cuentas-de-gemini">Cuentas de Gemini</a> ·
   <a href="#seguridad">Seguridad</a>
 </p>
 
@@ -91,10 +92,11 @@
 - **Ruta de estado para indicadores externos**: `GET /api/status` dice qué Claude te espera en cada máquina, para un programa fuera del panel (una tecla de una botonera que cambia de color, un widget del escritorio, un atajo): los paneles que preguntan (🙋), piden atención (💬), han terminado (✅) o trabajan (🔨), con el enlace para abrir cada uno en el panel, el recuento por estado, cuántas tareas hay en Inbox y en Doing, la carga de cada máquina y el uso de los límites de cada cuenta. Usa su propio token, de solo lectura, que se genera y se revoca en ⚙️ **Ajustes › Ruta de estado**. Ver [Ruta de estado](#ruta-de-estado).
 - **Plugin de Stream Deck**: teclas que muestran qué agente te espera (su mascota animada con la postura de su estado, sobre el color del más urgente y con cuántos esperan), las tareas en Inbox y Doing, el uso de los límites de una cuenta o de todas por turno, la carga de una máquina y atajos que abren el espacio de una carpeta de una máquina, o van a él si ya está abierto. El título que le pongas a una tecla en la app de Stream Deck ocupa el sitio de su rótulo. Una pulsación abre el panel en ese sitio (la primera ventana, en la tecla de una máquina), en el navegador o en la app instalada, y mantener pulsada la tecla «Agente esperando» recorre los paneles que esperan. Lee la ruta de estado con su token, para Mac y Windows, y cada release de GitHub trae su `.streamDeckPlugin`. Está en [`stream-deck-plugin/`](stream-deck-plugin/README.md).
 
-### 📊 Límites y cuentas de Claude siempre a la vista
+### 📊 Límites y cuentas de Claude y Gemini siempre a la vista
 
 - **Límites de uso** de Claude (5 h, semanal y el semanal de cada modelo) de todas tus cuentas, y quién está conectado al panel.
 - **Cambiar de cuenta de Claude con un toque**: «Usar aquí» (o el menú de la cuenta) pasa el Claude Code de una máquina a otra cuenta, sin reiniciar los Claude que estén abiertos. Ver [Cuentas de Claude](#cuentas-de-claude).
+- **Cuentas de Gemini para Antigravity**: los cuatro límites de cada cuenta de Google con la que usas agy, con cuándo se agotan a tu ritmo, y el cambio de cuenta de una máquina desde el panel. Ver [Cuentas de Gemini](#cuentas-de-gemini).
 
 ## En el móvil
 
@@ -245,7 +247,8 @@ Los modelos más pequeños (Qwen3.5 0.8B y 2B) se probaron con dictados en espa�
 
 El servidor central guarda los inicios de sesión de tus cuentas de Claude. Con ellos lee el uso de todas, también de las que no tienen ningún Claude abierto, y puede pasar cualquier máquina de una cuenta a otra. Se gestionan desde la franja de límites y desde ⚙️ Ajustes › Claude Code:
 
-- **Las cuentas que ya usas aparecen solas.** El servidor central mira por SSH con qué cuenta está Claude Code en cada máquina (al arrancar y cada 10 minutos) y se queda con ella. Para añadir otra, pulsa **Añadir una cuenta de Claude** en Ajustes › Claude Code: se abre el login de Claude en otra pestaña y pegas el código que muestra, como con `/login`.
+- **Las cuentas que ya usas aparecen solas.** El servidor central mira por SSH con qué cuenta está Claude Code en cada máquina (al arrancar y cada 10 minutos) y se queda con ella. Para añadir otra, pulsa **Añadir una cuenta de Claude**, al final de «Cuentas de Claude» en Ajustes › Claude Code: se abre el login de Claude en otra pestaña y pegas el código que muestra, como con `/login`.
+- **Ajustes › Claude Code** lista tus cuentas (plan, email, sesiones libres, dónde están en uso y si necesitan iniciar sesión otra vez), con las mismas acciones que su menú en la franja; debajo, «Máquinas con Claude Code» dice con qué cuenta está cada máquina y tiene su interruptor del cambio automático. Ajustes › Antigravity tiene las mismas tarjetas para las cuentas de Gemini.
 - **Sesiones libres**: el número junto al nombre de una cuenta (`·2`) dice cuántos inicios de sesión suyos guarda el servidor central sin que los use ninguna máquina. Para guardar otro, el menú de la cuenta tiene **Añadir una sesión de esta cuenta**.
 - **«Usar aquí»**, con una ventana abierta, pasa el Claude Code de esa máquina a esa cuenta (en pantalla ancha; **●** marca dónde está en uso). El nombre de cada cuenta abre su menú: las máquinas donde está en uso y «Usar en una máquina…», con la de la ventana abierta la primera; en el móvil, se cambia desde ahí.
 - **Sin reiniciar nada**: los Claude abiertos siguen con la cuenta nueva desde su siguiente mensaje (o en unos 30 segundos, en un Mac que guarde la sesión en el Llavero).
@@ -258,6 +261,27 @@ El servidor central guarda los inicios de sesión de tus cuentas de Claude. Con 
 - **Qué toca en cada máquina**: la credencial (`~/.claude/.credentials.json`; en macOS, el ítem «Claude Code-credentials» del Llavero si Claude Code llega a él, y el mismo fichero si no) y `oauthAccount` en `~/.claude.json`, con los mismos bloqueos que usa Claude Code para que un cambio no se cruce con una renovación del token. Solo la carpeta de configuración por defecto (no `CLAUDE_CONFIG_DIR`).
 - **macOS**: el Llavero de inicio de sesión no se abre por SSH ni a un tmux arrancado fuera de la sesión gráfica, y Claude Code guarda entonces la sesión en ese fichero; el hub usa lo que encuentre: el Llavero si le contesta, el fichero si no. Un Claude abierto desde la sesión gráfica del Mac (fuera de tmux) lee antes el Llavero, así que puede seguir con la cuenta que haya allí.
 - **Dónde se guardan**: en `accounts.json`, dentro de `dataDir` del servidor central, legible solo por su usuario. El uso se consulta como mucho cada 5 minutos por cuenta, para no pasarse del límite de peticiones de Anthropic.
+</details>
+
+## Cuentas de Gemini
+
+El servidor central guarda también los inicios de sesión de las cuentas de Google con las que usas Antigravity (agy), aparte de las de Claude. Se gestionan desde la franja de límites y desde ⚙️ Ajustes › Antigravity:
+
+- **Las cuentas que ya usas aparecen solas.** El servidor central lee con qué cuenta está agy en cada máquina y se queda con ella. Para añadir otra, pulsa **Añadir una cuenta de Gemini**: el inicio de sesión corre en una máquina Linux conectada que tenga agy, sin tocar el agy de esa máquina. Abres el login de Google, entras con la cuenta que quieras añadir y pegas el código que te muestra al terminar.
+- **Sus límites en la franja**: cada cuenta muestra su plan y el uso de sus cuatro cuotas («5h» y «7d» de Gemini, como las de Claude, y «Claude y GPT 5h» y «Claude y GPT 7d»), con el aviso de cuándo se agota una a tu ritmo, como los límites de Claude. El servidor central las lee cada 10 minutos con el `/usage` de agy, y la barra de estado de agy las pone al día mientras trabaja. Cada cuenta de la franja lleva delante la mascota de su agente, la de Claude Code o la de Antigravity. En una pantalla donde no caben los nombres enteros, las cuotas se llaman «5h», «7d», «C 5h» y «C 7d», y el nombre entero sale al pasar el ratón.
+- **«Usar aquí»** (o «Usar en una máquina…», en el menú de la cuenta o en Ajustes › Antigravity) escribe al momento el inicio de sesión de esa cuenta en la máquina. El agy que ya está abierto sigue con la cuenta anterior hasta que se reinicia, así que el cambio queda pendiente (⏳) hasta que pulses **Reiniciar agy**, cuando te venga bien. Reiniciar agy cierra cada ventana de agy de la máquina y la vuelve a abrir en su conversación. Si alguna está trabajando o esperando una respuesta, te pide confirmarlo antes. En una máquina sin ningún agy abierto, el cambio se completa al momento.
+- **«Actividad» te avisa** cuando ningún agy de esa máquina está trabajando, con su propio botón **Reiniciar agy**, y con una notificación si el cambio tuvo que esperar. El servidor central nunca reinicia un agy ni cambia de cuenta por su cuenta.
+- **Aviso de límites**: cuando la cuenta de una máquina pasa un umbral de su «5h» o su «7d» de Gemini (90 % y 95 % por defecto, en Ajustes › Antigravity), «Actividad» y una notificación te lo dicen, y te ofrecen **Cambiar a** una cuenta con margen. No cambia nada hasta que lo pulsas.
+- **«Necesita iniciar sesión»** sale cuando agy rechaza el inicio de sesión de la cuenta tres veces seguidas: agy contesta lo mismo cuando Google lo rechaza que cuando tarda en renovarlo, así que un fallo suelto solo dice que no pudo leer sus límites. El servidor central la sigue leyendo y quita el aviso en cuanto una lectura funciona o una máquina renueva ese inicio de sesión.
+- **Quitar del hub** olvida la cuenta y su inicio de sesión. Las máquinas que la usan siguen con su agy como estaba, y el servidor central no la vuelve a añadir sola hasta que la añadas tú otra vez.
+
+<details>
+<summary>Cómo funciona por dentro</summary>
+
+- **Un inicio de sesión sirve a todas las máquinas** que pasas a esa cuenta: a diferencia de Claude, no hace falta uno por máquina.
+- **Qué toca en cada máquina**: el fichero de sesión de agy (`~/.gemini/antigravity-cli/antigravity-oauth-token-unified`); en macOS, el ítem del Llavero que usa agy, y el mismo fichero si el Llavero no contesta.
+- **Mientras un cambio está pendiente**, el servidor central vuelve a escribir el inicio de sesión nuevo si el agy que sigue abierto renueva el suyo y deja la máquina en la cuenta anterior.
+- **Dónde se guardan**: en `gemini-accounts.json`, dentro de `dataDir` del servidor central. Las cuotas se leen en una carpeta temporal de una máquina Linux con agy, que se borra después.
 </details>
 
 ## Actualizaciones
@@ -327,8 +351,10 @@ La usa [`browser-extension/`](browser-extension/README.md). Todas con `Authoriza
   "counts": { "question": 1, "attention": 0, "done": 0, "busy": 0 },
   "tasks": { "inbox": 2, "doing": 1 },
   "accounts": [
-    { "id": "…", "alias": "work", "plan": "Max 5x",
-      "fiveHour": { "pct": 52, "resetsAt": 1797260000 }, "sevenDay": { "pct": 30, "resetsAt": 1797600000 } }
+    { "id": "…", "agent": "claude", "alias": "work", "plan": "Max 5x",
+      "fiveHour": { "pct": 52, "resetsAt": 1797260000 }, "sevenDay": { "pct": 30, "resetsAt": 1797600000 } },
+    { "id": "agy:…", "agent": "agy", "alias": "personal", "plan": "Google AI Pro",
+      "fiveHour": { "pct": 12, "resetsAt": 1797255000 }, "sevenDay": { "pct": 40, "resetsAt": 1797700000 } }
   ]
 }
 ```
@@ -338,7 +364,7 @@ La usa [`browser-extension/`](browser-extension/README.md). Todas con `Authoriza
 - `counts`: cuántos paneles hay en cada estado, de todas las máquinas juntas.
 - `tasks`: las tareas del tablero «Tareas» en Inbox y en Doing.
 - `load`: la carga de una máquina conectada, como la enseña el panel bajo su nombre, en números enteros: CPU, memoria y disco principal en %, y temperatura en °C. Falta cada valor que el panel oculta (⚙️ **Ajustes › Apariencia**) o que la máquina no da, y falta entera si el panel no enseña ninguno.
-- `accounts`: las cuentas de Claude del servidor central, por alias, con su uso de las 5 h (`fiveHour`) y el semanal (`sevenDay`) en % entero, el mismo que enseña la franja de límites (0 si ya se reinició), y cuándo se reinicia cada uno (`resetsAt`, segundos desde 1970; 0 si no se sabe). Falta el límite que no se conoce. No lleva el email de la cuenta.
+- `accounts`: las cuentas del servidor central, primero las de Claude y después las de Gemini (Antigravity), por alias; `agent` es su agente (`claude` o `agy`). Cada una lleva su uso de las 5 h (`fiveHour`) y el semanal (`sevenDay`) en % entero, el mismo que enseña la franja de límites (0 si ya se reinició), y cuándo se reinicia cada uno (`resetsAt`, segundos desde 1970; 0 si no se sabe). En una cuenta de Gemini son sus cuotas de Gemini de 5 h y semanal, no las de Claude y GPT. Falta el límite que no se conoce. No lleva el email de la cuenta: el `id` de una cuenta de Gemini es `agy:` y un resumen de su email.
 
 ### API del tablero de tareas
 
