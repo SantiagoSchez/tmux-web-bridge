@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { boxHoldsAttachment, boxIsEmpty, claude, clearKeys, findInputBox } from '../../shared/agent-claude.js';
-import { screen } from './fixtures/screen.js';
+import { boxHoldsAttachment, claude, clearKeys, findInputBox, readBox } from '../../shared/agent-claude.js';
+import { capture, screen } from './fixtures/screen.js';
 
 const RULE = /^─{10,}$/;
 
@@ -72,46 +72,76 @@ test('no box: a shell, a box without its closing rule, a ❯ row without rules',
   assert.equal(findInputBox(['❯ hola', '']), null);
 });
 
-// boxIsEmpty reads `capture-pane -p -e -J`: the screen with its SGR escapes.
+// readBox reads `capture-pane -p -e -J`: the screen with its SGR escapes.
 const E = '\x1b[';
 const LINE = '─'.repeat(60);
 const current = (row: string, more: string[] = []) => ['● Hecho.', '', LINE, row, ...more, LINE, '  ? for shortcuts'].join('\n');
 const older = (row: string) => ['● Hecho.', `╭${'─'.repeat(58)}╮`, row, `╰${'─'.repeat(58)}╯`, '  ? for shortcuts'].join('\n');
 
 test('an empty box, with or without colours around its prompt, is empty', () => {
-  assert.equal(boxIsEmpty(current('❯ ')), true);
-  assert.equal(boxIsEmpty(current('❯ ')), true);
-  assert.equal(boxIsEmpty(current(`${E}38;5;246m❯${E}0m ${E}7m ${E}27m`)), true);
+  assert.equal(readBox(current('❯ ')), 'empty');
+  assert.equal(readBox(current('❯\u00a0')), 'empty');
+  assert.equal(readBox(current(`${E}38;5;246m❯${E}0m ${E}7m ${E}27m`)), 'empty');
+  assert.equal(readBox(capture('2.1.337-empty')), 'empty');
+  assert.equal(readBox(capture('old-box-empty')), 'empty');
 });
 
 test("a box holding only Claude Code's faint placeholder is empty", () => {
-  assert.equal(boxIsEmpty(current(`❯ ${E}2mTry "fix lint errors"${E}22m`)), true);
+  assert.equal(readBox(current(`❯ ${E}2mTry "fix lint errors"${E}22m`)), 'empty');
   // As Claude Code 2.1 draws it, read from a real pane: coloured rules, a no-break space after ❯.
   const rule = `${E}38;5;244m${'─'.repeat(60)}`;
-  assert.equal(boxIsEmpty(['● Hecho.', rule, `${E}39m❯\u00a0${E}2mTry "fix typecheck errors"${E}0m${' '.repeat(40)}`, rule, `  ${E}1m${E}36mOpus 5.5 ${E}0;2m${E}38;5;248m| ${E}0m`].join('\n')), true);
-  assert.equal(boxIsEmpty(older(`│ > ${E}2mTry "how does this work?"${E}0m${' '.repeat(28)}│`)), true);
+  assert.equal(readBox(['● Hecho.', rule, `${E}39m❯\u00a0${E}2mTry "fix typecheck errors"${E}0m${' '.repeat(40)}`, rule, `  ${E}1m${E}36mOpus 5.5 ${E}0;2m${E}38;5;248m| ${E}0m`].join('\n')), 'empty');
+  assert.equal(readBox(older(`│ > ${E}2mTry "how does this work?"${E}0m${' '.repeat(28)}│`)), 'empty');
 });
 
-test('a box with typed text is not empty, on its first row or a later one', () => {
-  assert.equal(boxIsEmpty(current('❯ revisa los tests')), false);
-  assert.equal(boxIsEmpty(current('❯ ', ['  segunda línea'])), false);
-  assert.equal(boxIsEmpty(older(`│ > hola${' '.repeat(48)}│`)), false);
+test('a working Claude Code with a queued message has an empty box: it shows only the faint hint', () => {
+  assert.equal(readBox(capture('2.1.354-queued')), 'empty');
+});
+
+test('a box with typed text holds text, on its first row or a later one, a menu open under it or not', () => {
+  assert.equal(readBox(current('❯ revisa los tests')), 'text');
+  assert.equal(readBox(current('❯ ', ['  segunda línea'])), 'text');
+  assert.equal(readBox(older(`│ > hola${' '.repeat(48)}│`)), 'text');
+  for (const name of ['2.1.337-three-lines', '2.1.337-menu-commands', '2.1.337-menu-files', 'old-box-typed']) assert.equal(readBox(capture(name)), 'text', name);
 });
 
 test('text after a faint stretch ends, or written in a truecolour whose components hold a 2, is not faint', () => {
-  assert.equal(boxIsEmpty(current(`❯ ${E}2mTry${E}0m hola`)), false);
-  assert.equal(boxIsEmpty(current(`❯ ${E}2mTry${E}m hola`)), false);
-  assert.equal(boxIsEmpty(current(`❯ ${E}38;2;2;2;2mhola${E}0m`)), false);
-  assert.equal(boxIsEmpty(current(`❯ ${E}38;5;2mhola${E}0m`)), false);
+  assert.equal(readBox(current(`❯ ${E}2mTry${E}0m hola`)), 'text');
+  assert.equal(readBox(current(`❯ ${E}2mTry${E}m hola`)), 'text');
+  assert.equal(readBox(current(`❯ ${E}38;2;2;2;2mhola${E}0m`)), 'text');
+  assert.equal(readBox(current(`❯ ${E}38;5;2mhola${E}0m`)), 'text');
 });
 
-test('a box holding an attachment is not empty', () => {
-  assert.equal(boxIsEmpty(current('❯ [Image #1] ')), false);
+test('an attachment, or a long paste collapsed to one placeholder, is text of the box: emptying it deletes them', () => {
+  assert.equal(readBox(current('❯ [Image #1] ')), 'text');
+  assert.equal(readBox(current('❯ [Pasted text #1 +30 lines]')), 'text');
 });
 
-test('no box on the screen (a shell, a permission) is never empty', () => {
-  assert.equal(boxIsEmpty('$ ls\na  b\n$ '), false);
-  assert.equal(boxIsEmpty(['Do you want to proceed?', LINE, '❯ 1. Yes', '  2. No'].join('\n')), false);
+test('a box in shell mode (!) is in shell mode, with a command or with nothing typed after the !', () => {
+  assert.equal(readBox(capture('2.1.354-shell-mode')), 'shell');
+  assert.equal(readBox(current('!\u00a0')), 'shell');
+  assert.equal(readBox(current('!')), 'shell');
+  assert.equal(readBox(current('! for i in 1 2; do', ['  echo $i', '  done'])), 'shell');
+  assert.equal(readBox(older(`│ ! ls${' '.repeat(52)}│`)), 'shell');
+});
+
+test('no box on the screen (a shell, a permission, a question) is read as none', () => {
+  assert.equal(readBox('$ ls\na  b\n$ '), null);
+  assert.equal(readBox(['Do you want to proceed?', LINE, '❯ 1. Yes', '  2. No'].join('\n')), null);
+  for (const name of ['2.1.337-permission', '2.1.337-question-single', '2.1.337-question-multi-checked', '2.1.337-question-submit-tab']) assert.equal(readBox(capture(name)), null, name);
+});
+
+/** The Ctrl+U and Backspace pairs, then the Ctrl+K and Delete pairs, that emptyBoxKeys holds, after checking it holds nothing else. */
+function emptyPairs(keys: readonly string[]): [number, number] {
+  const before = keys.indexOf('C-k');
+  const [first, rest] = [keys.slice(0, before), keys.slice(before)];
+  first.forEach((k, i) => assert.equal(k, i % 2 ? 'BSpace' : 'C-u'));
+  rest.forEach((k, i) => assert.equal(k, i % 2 ? 'DC' : 'C-k'));
+  return [first.length / 2, rest.length / 2];
+}
+
+test('emptying any box takes 50 pairs before the cursor, then 50 after it, and never Ctrl+C or Escape, which interrupt', () => {
+  assert.deepEqual(emptyPairs(claude.emptyBoxKeys), [50, 50]);
 });
 
 /** How many Ctrl+U and Backspace pairs clearKeys sends, after checking it sends nothing else, in that order. */

@@ -672,7 +672,7 @@ export interface DictationInfo {
 /**
  * Why a dictation's phrases stayed as heard instead of being replaced by the cleaned text: the cleanup
  * took too long, failed, has no model, or the pane did not take the replacement (not Claude Code with
- * its input box free, see takesCleanText).
+ * its input box free, see inputBoxFree).
  */
 export type DictateFallback = 'timeout' | 'error' | 'unavailable' | 'pane' | 'attachment';
 
@@ -1893,9 +1893,9 @@ export interface AgentRef {
 }
 
 /**
- * Where an agent's message is: waiting for the owner (pending), accepted and waiting for its
- * receiver to be free, being pasted (delivering), or ended: delivered, rejected, expired or
- * undeliverable (failed).
+ * Where an agent's message is: waiting for the owner (pending), accepted and not yet delivered
+ * (its receiver asks its owner something or shows no input box), being pasted (delivering), or
+ * ended: delivered, rejected, expired or undeliverable (failed).
  */
 export type AgentMessageStatus = 'pending' | 'accepted' | 'delivering' | 'delivered' | 'rejected' | 'expired' | 'failed';
 

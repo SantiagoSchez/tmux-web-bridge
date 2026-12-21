@@ -2,32 +2,40 @@
 // and resume it, and how its screen is read (its input box, an attachment in it, its choice menus).
 // Plain functions: imported by web and server through the registry of shared/agents.ts.
 
-import type { AgentProvider, ImageRef, InputBox, LaunchOptions } from './agents.js';
+import type { AgentProvider, BoxContent, ImageRef, InputBox, LaunchOptions } from './agents.js';
 import { parseChoices } from './choices.js';
 import { shellPath, shellWord } from './shell.js';
 
 const RULE = /^─{10,}$/;
 
+/** What starts the first row of the box in either of its forms: the prompt, and for `readBox` also the `!` of the shell mode in its place. */
+interface Marks {
+  current: RegExp;
+  older: RegExp;
+}
+// \s takes the no-break space too.
+const PROMPT: Marks = { current: /^❯(?:\s|$)/, older: /^│ > / };
+const PROMPT_OR_SHELL: Marks = { current: /^[❯!](?:\s|$)/, older: /^│ [>!] / };
+
 /**
  * The box whose closing rule is at `end`, in the current form: a rule, a row starting with `❯` and
  * a space (a no-break one in Claude Code 2.1), rows starting with two spaces (or empty), and the rule.
  */
-function currentForm(rows: string[], end: number): InputBox | null {
+function currentForm(rows: string[], end: number, marks: Marks): InputBox | null {
   for (let first = end - 1; first > 0; first--) {
     const row = rows[first];
-    // \s takes the no-break space too.
-    if (/^❯(?:\s|$)/.test(row)) return RULE.test(rows[first - 1].trimEnd()) ? { top: first, height: end - first } : null;
+    if (marks.current.test(row)) return RULE.test(rows[first - 1].trimEnd()) ? { top: first, height: end - first } : null;
     if (row.trimEnd() !== '' && !row.startsWith('  ')) return null;
   }
   return null;
 }
 
 /** The box whose bottom border is at `end`, in the older form: `╭─╮`, `│ > … │` and `│   … │` rows, `╰─╯`. */
-function olderForm(rows: string[], end: number): InputBox | null {
+function olderForm(rows: string[], end: number, marks: Marks): InputBox | null {
   for (let first = end - 1; first > 0; first--) {
     const row = rows[first].trimEnd();
     if (!row.startsWith('│') || !row.endsWith('│')) return null;
-    if (row.startsWith('│ > ')) return /^╭─+╮$/.test(rows[first - 1].trimEnd()) ? { top: first, height: end - first } : null;
+    if (marks.older.test(row)) return /^╭─+╮$/.test(rows[first - 1].trimEnd()) ? { top: first, height: end - first } : null;
   }
   return null;
 }
@@ -39,9 +47,14 @@ function olderForm(rows: string[], end: number): InputBox | null {
  * conversation has no rules around it, so neither is a box.
  */
 export function findInputBox(rows: string[]): InputBox | null {
+  return lowestBox(rows, PROMPT);
+}
+
+/** The lowest box of the rows, in either form, whose first row starts as `marks` say. */
+function lowestBox(rows: string[], marks: Marks): InputBox | null {
   for (let end = rows.length - 1; end > 1; end--) {
     const row = rows[end].trimEnd();
-    const found = RULE.test(row) ? currentForm(rows, end) : /^╰─+╯$/.test(row) ? olderForm(rows, end) : null;
+    const found = RULE.test(row) ? currentForm(rows, end, marks) : /^╰─+╯$/.test(row) ? olderForm(rows, end, marks) : null;
     if (found) return found;
   }
   return null;
@@ -79,20 +92,33 @@ function plainRows(screen: string): string[] {
 }
 
 /**
- * Whether Claude Code's input box on a screen read with `capture-pane -p -e -J` holds nothing: no
- * typed text, no attachment, only its faint placeholder at most. No box found (a shell, a
- * permission, a box drawn some other way) is not empty: the hub types nothing it cannot see room for.
+ * What Claude Code's input box holds, on a screen read with `capture-pane -p -e -J`: its faint
+ * placeholder counts as nothing, and an attachment as text, since it is written in the box. No box
+ * found (a shell, a permission, a question, a box drawn some other way) is null: the hub types
+ * nothing it cannot see room for.
  */
-export function boxIsEmpty(screen: string): boolean {
+export function readBox(screen: string): BoxContent | null {
   const rows = plainRows(screen);
-  const box = findInputBox(rows);
-  if (!box) return false;
-  // Only the box's first row can start with ❯ (or │ >): findInputBox takes no other.
-  return rows.slice(box.top, box.top + box.height).every((row) => {
+  const box = lowestBox(rows, PROMPT_OR_SHELL);
+  if (!box) return null;
+  // Only the box's first row can start with ❯ or ! (or │ >, │ !): lowestBox takes no other.
+  if (/^(?:│ )?!/.test(rows[box.top])) return 'shell';
+  const typed = rows.slice(box.top, box.top + box.height).some((row) => {
     const text = row.trimEnd().startsWith('│') ? row.trimEnd().replace(/^│( >)?/, '').replace(/│$/, '') : row.replace(/^❯/, '');
-    return text.trim() === '';
+    return text.trim() !== '';
   });
+  return typed ? 'text' : 'empty';
 }
+
+/** The pairs of each kind that `emptyBoxKeys` sends, one per line of the box. */
+const EMPTY_PAIRS = 50;
+
+/**
+ * The `send-keys` arguments that empty Claude Code's input box wherever its cursor is: Ctrl+U and
+ * Backspace pairs for the lines before it, then Ctrl+K and Delete pairs for the rest. They leave the
+ * shell mode and close the `/` menu, and none interrupts Claude Code while it works.
+ */
+export const emptyBoxKeys: readonly string[] = [['C-u', 'BSpace'], ['C-k', 'DC']].flatMap((pair) => Array.from({ length: EMPTY_PAIRS }, () => pair).flat());
 
 /** Ctrl+U and Backspace pairs for what the box held before the dictation, and the most ever sent. */
 const CLEAR_MARGIN = 50;
@@ -171,7 +197,8 @@ export const claude: AgentProvider = {
   launch,
   resume: ({ path, session }) => `cd ${shellPath(path)} && claude ${session ? `--resume ${session}` : '--continue'}`,
   findInputBox,
-  boxIsEmpty,
+  readBox,
+  emptyBoxKeys,
   boxHoldsAttachment,
   clearKeys,
   parseChoices: (screen) => parseChoices(screen),

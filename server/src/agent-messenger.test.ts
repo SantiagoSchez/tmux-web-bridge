@@ -3,6 +3,7 @@ import { mkdtempSync, realpathSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
+import { claude } from '../../shared/agent-claude.js';
 import { deliveredText, noticeText } from '../../shared/agent-messages.js';
 import type { ActivityEvent, HostInfo, PaneState, PushPayload } from '../../shared/types.js';
 import { capture } from './fixtures/screen.js';
@@ -11,15 +12,21 @@ import { AgentMessageStore, AgentRuleStore } from './agent-store.js';
 import type { HostMonitor } from './host.js';
 
 // The fake machines record every tmux argument array the messenger runs (a deliberate pin of the
-// command lines) and answer capture-pane with each pane's screen.
+// command lines) and answer capture-pane with each pane's screen, which the keys, the paste and the
+// Enter change as an agent's input box would. The keys themselves are tried on a real tmux in
+// paste.test.ts.
 
 const DAY = 86_400_000;
 const RULE = '─'.repeat(40);
 const EMPTY_BOX = ['● Listo.', RULE, '❯ \x1b[2mTry "fix lint errors"\x1b[0m', RULE, '  ? for shortcuts'].join('\n');
-const TYPED_BOX = ['● Listo.', RULE, '❯ estoy escribiendo', RULE, '  ? for shortcuts'].join('\n');
+const box = (...rows: string[]) => ['● Listo.', RULE, ...rows, RULE, '  ? for shortcuts'].join('\n');
+const TYPED_BOX = box('❯ estoy escribiendo');
+const DRAFT_BOX = box('❯ línea uno', '  línea dos', '  línea tres');
+const PERMISSION = ['● Bash(rm -rf build)', RULE, 'Do you want to proceed?', '❯ 1. Yes', '  2. No'].join('\n');
 // agy's screens, as `capture-pane -p -e -J` wrote them.
 const AGY_EMPTY_BOX = capture('empty', 'agy');
-const AGY_TYPED_BOX = capture('typed', 'agy');
+const AGY_ATTACHED_BOX = capture('attached', 'agy');
+const agyBox = (row: string) => [RULE, row, RULE, '  ? for shortcuts'].join('\n');
 
 interface FakePane {
   id: string;
@@ -28,6 +35,10 @@ interface FakePane {
   agentSession?: string;
   inMode?: boolean;
   screen?: string;
+  /** No key empties its box. */
+  stuck?: boolean;
+  /** A permission is on the screen: it takes neither keys nor a paste. */
+  asking?: boolean;
 }
 type Spaces = Record<string, Record<string, FakePane[]>>;
 interface Call {
@@ -43,6 +54,8 @@ class FakeMachine {
   refreshes = 0;
   /** Called with every tmux call, before it answers. */
   onRun: (args: string[]) => void = () => {};
+  /** The tmux buffers loaded and not pasted yet. */
+  private buffers = new Map<string, string>();
   constructor(
     readonly id: string,
     readonly name: string,
@@ -69,6 +82,25 @@ class FakeMachine {
     return { id: this.id, name: this.name, status: this.status, sessions, serverPid: this.serverPid } as unknown as HostInfo;
   }
 
+  /** What a tmux call does to a pane's box, and what it prints. */
+  private act(args: string[], input?: string): string {
+    if (args[0] === 'load-buffer') this.buffers.set(args[2], input!);
+    if (!['capture-pane', 'paste-buffer', 'send-keys'].includes(args[0])) return '';
+    const p = this.pane(args[args.indexOf('-t') + 1]);
+    const isAgy = p.command === 'agy';
+    const empty = isAgy ? AGY_EMPTY_BOX : EMPTY_BOX;
+    if (args[0] === 'capture-pane') return p.asking ? PERMISSION : (p.screen ?? empty);
+    if (p.asking) return '';
+    if (args[0] === 'paste-buffer') {
+      const text = this.buffers.get(args[args.indexOf('-b') + 1])!.split('\n')[0];
+      p.screen = isAgy ? agyBox(`> ${text}`) : box(`❯ ${text}`);
+    } else if (args.includes('Enter') || args.includes('Escape') || (args.includes('C-u') && !p.stuck)) {
+      // agy's pending file is not text of the box: only Escape takes it out.
+      p.screen = args.includes('C-u') && p.screen === AGY_ATTACHED_BOX ? AGY_ATTACHED_BOX : empty;
+    }
+    return '';
+  }
+
   asHost(): HostMonitor {
     const m = this;
     return {
@@ -88,9 +120,8 @@ class FakeMachine {
         run: async (args: string[], _timeout?: number, input?: string) => {
           m.onRun(args);
           m.calls.push({ host: m.id, args, ...(input !== undefined ? { input } : {}) });
-          if (args[0] === 'capture-pane') return m.pane(args[args.length - 1]).screen ?? EMPTY_BOX;
           if (args[0] === 'show-options') return `${m.kitDir}\n`;
-          return '';
+          return m.act(args, input);
         },
       },
     } as unknown as HostMonitor;
@@ -112,7 +143,8 @@ interface World {
   hosts: Map<string, HostMonitor>;
 }
 
-function makeMessenger(w: Omit<World, 'messenger'>, tokens: { has(host: string): boolean } = { has: (host) => w.tokens.has(host) }, cooldownMs = 0): AgentMessenger {
+/** A messenger with no rest between pastes, unless one is given (null for the hub's own). */
+function makeMessenger(w: Omit<World, 'messenger'>, tokens: { has(host: string): boolean } = { has: (host) => w.tokens.has(host) }, cooldownMs: number | null = 0): AgentMessenger {
   return new AgentMessenger({
     hosts: w.hosts,
     messages: w.messages,
@@ -132,7 +164,7 @@ function makeMessenger(w: Omit<World, 'messenger'>, tokens: { has(host: string):
       },
     },
     now: () => w.now.t,
-    cooldownMs,
+    ...(cooldownMs !== null ? { cooldownMs } : {}),
   });
 }
 
@@ -162,6 +194,17 @@ function world(fn: (w: World) => Promise<void>): () => Promise<void> {
 }
 
 const typed = (w: World, host: string) => w.calls.filter((c) => c.host === host && ['load-buffer', 'paste-buffer', 'send-keys'].includes(c.args[0]));
+/** What was typed into a machine, one word per call: `empty`, `escape`, `load`, `paste` and `enter`. */
+const acts = (w: World, host: string) =>
+  typed(w, host).map((c) => (c.args[0] === 'load-buffer' ? 'load' : c.args[0] === 'paste-buffer' ? 'paste' : c.args.includes('Enter') ? 'enter' : c.args.includes('Escape') ? 'escape' : 'empty'));
+const SENT = ['load', 'paste', 'enter'];
+/** Accepts, from `from` of dev-box, a message to `to`, and waits for what the hub does at once. */
+async function accept(w: World, to: string, text = 'hola', from = '%3'): Promise<number> {
+  const { id } = w.messenger.send('dev-box', { from, to, text });
+  w.messenger.decide(id, 'accept');
+  await w.messenger.idle();
+  return id;
+}
 const refuses = (fn: () => unknown, status: number, message: RegExp) =>
   assert.throws(fn, (err: unknown) => err instanceof AgentError && err.status === status && message.test(err.message));
 
@@ -238,9 +281,9 @@ test('a message is refused when its ends are not two Claude Code panes, or its t
   assert.equal(w.pushes.length, 0);
 }));
 
-test('the 51st message waiting for the owner or for its receiver is refused', world(async (w) => {
+test('the 51st message undecided or undelivered is refused', world(async (w) => {
   for (let i = 0; i < 30; i++) w.messenger.send('dev-box', { from: '%3', to: 'mac:%2', text: `n${i}` });
-  w.mac.pane('%6').state = 'busy';
+  w.mac.pane('%6').state = 'question';
   w.rules.add({ host: 'dev-box', space: 'web' }, { host: 'mac', space: 'api' });
   for (let i = 0; i < 20; i++) assert.equal(w.messenger.send('dev-box', { from: '%8', to: 'mac:%6', text: `r${i}` }).status, 'accepted');
   refuses(() => w.messenger.send('dev-box', { from: '%8', to: 'mac:%6', text: 'otro' }), 409, /50/);
@@ -299,18 +342,9 @@ test('revoking a rule makes the pair ask again', world(async (w) => {
 
 // ---------------------------------------------------------------- delivery
 
-test('an accepted message waits while its receiver works, asks, is in copy mode or holds text, then is pasted and submitted', world(async (w) => {
-  w.messenger.send('dev-box', { from: '%3', to: 'mac:%2', text: 'Revisa "esto"\ny $HOME' });
-  w.messenger.decide(1, 'accept');
-  const receiver = w.mac.pane('%2');
-  for (const wait of [{ state: 'busy' }, { state: 'question' }, { state: 'attention' }, { state: 'idle', inMode: true }, { state: 'idle', screen: TYPED_BOX }] as const) {
-    Object.assign(receiver, { state: 'idle', inMode: false, screen: EMPTY_BOX }, wait);
-    await w.messenger.check();
-    assert.deepEqual(typed(w, 'mac'), [], JSON.stringify(wait));
-    assert.equal(w.messages.get(1)!.status, 'accepted');
-  }
-  Object.assign(receiver, { state: 'done', inMode: false, screen: EMPTY_BOX });
-  await w.messenger.check();
+test('a message reaches a receiver that is working, pasted and submitted with no other key, and only once', world(async (w) => {
+  w.mac.pane('%2').state = 'busy';
+  await accept(w, 'mac:%2', 'Revisa "esto"\ny $HOME');
   const m = w.messages.get(1)!;
   assert.equal(m.status, 'delivered');
   const pasted = typed(w, 'mac');
@@ -320,30 +354,99 @@ test('an accepted message waits while its receiver works, asks, is in copy mode 
   assert.deepEqual(pasted[2].args, ['send-keys', '-t', '%2', 'Enter']);
   assert.ok(w.mac.refreshes > 0, 'the machine is read again right before');
   assert.deepEqual(w.events.map((e) => [e.kind, e.host, e.pane, e.message?.outcome, e.message?.by]), [['message', 'mac', '%2', 'delivered', 'owner']]);
-  // Never twice.
   await w.messenger.check();
   assert.equal(typed(w, 'mac').length, 3);
 }));
 
-test('a message from Claude Code reaches an agy receiver once its state is free and its own box, read as agy draws it, is empty', world(async (w) => {
-  w.mac.spaces.api.server.push({ id: '%9', command: 'agy', state: 'idle', screen: AGY_EMPTY_BOX });
-  assert.deepEqual(w.messenger.send('dev-box', { from: '%3', to: 'mac:%9', text: 'Revisa esto\ny aquello' }), { id: 1, status: 'pending' });
-  w.messenger.decide(1, 'accept');
-  const receiver = w.mac.pane('%9');
-  // Claude Code's empty box is no box of agy's, and agy's typed text or working state hold the message back.
-  for (const wait of [{ state: 'busy' }, { state: 'question' }, { screen: AGY_TYPED_BOX }, { screen: EMPTY_BOX }] as const) {
-    Object.assign(receiver, { state: 'idle', screen: AGY_EMPTY_BOX }, wait);
-    await w.messenger.check();
-    assert.deepEqual(typed(w, 'mac'), [], JSON.stringify(wait));
+test('a message of several lines reaches a working Antigravity whole', world(async (w) => {
+  w.mac.spaces.api.server.push({ id: '%9', command: 'agy', state: 'busy' });
+  await accept(w, 'mac:%9', 'Revisa esto\ny aquello');
+  assert.equal(w.messages.get(1)!.status, 'delivered');
+  assert.deepEqual(acts(w, 'mac'), SENT);
+  assert.equal(typed(w, 'mac')[0].input, deliveredText(w.messages.get(1)!, '/home/u/tmux-web-bridge/host-kit/twb-agent.sh'));
+}));
+
+test("a receiver's box that holds a draft, or is in shell mode with a command or nothing after it, is emptied before the paste", world(async (w) => {
+  for (const [state, screen] of [['idle', DRAFT_BOX], ['busy', TYPED_BOX], ['done', box('!\u00a0ls -la')], ['idle', box('!\u00a0')]] as const) {
+    w.calls.length = 0;
+    Object.assign(w.mac.pane('%2'), { state, screen });
+    const id = await accept(w, 'mac:%2');
+    assert.deepEqual(acts(w, 'mac'), ['empty', ...SENT], screen);
+    assert.deepEqual(typed(w, 'mac')[0].args, ['send-keys', '-t', '%2', ...claude.emptyBoxKeys]);
+    assert.equal(w.messages.get(id)!.status, 'delivered');
   }
-  Object.assign(receiver, { state: 'done', screen: AGY_EMPTY_BOX });
+}));
+
+test('a box that still holds text after the keys gets nothing pasted: the message waits and is tried again', world(async (w) => {
+  Object.assign(w.mac.pane('%2'), { screen: TYPED_BOX, stuck: true });
+  await accept(w, 'mac:%2');
+  assert.equal(w.messages.get(1)!.status, 'accepted');
+  assert.deepEqual(acts(w, 'mac').filter((a) => a !== 'empty'), []);
+  assert.deepEqual(w.events, []);
+  w.mac.pane('%2').stuck = false;
   await w.messenger.check();
   assert.equal(w.messages.get(1)!.status, 'delivered');
-  assert.deepEqual(
-    typed(w, 'mac').map((c) => [c.args[0], c.args.includes('%9')]),
-    [['load-buffer', false], ['paste-buffer', true], ['send-keys', true]],
-  );
-  assert.equal(typed(w, 'mac')[0].input, deliveredText(w.messages.get(1)!, '/home/u/tmux-web-bridge/host-kit/twb-agent.sh'));
+}));
+
+test('a waiting Antigravity loses the file pending in its box; a working one keeps it, and it goes with the message', world(async (w) => {
+  w.mac.spaces.api.server.push({ id: '%9', command: 'agy', state: 'idle', screen: AGY_ATTACHED_BOX });
+  await accept(w, 'mac:%9');
+  assert.deepEqual(acts(w, 'mac'), ['escape', ...SENT]);
+  w.calls.length = 0;
+  Object.assign(w.mac.pane('%9'), { state: 'busy', screen: AGY_ATTACHED_BOX });
+  await accept(w, 'mac:%9');
+  assert.deepEqual(acts(w, 'mac'), SENT);
+  assert.equal(w.messages.get(2)!.status, 'delivered');
+}));
+
+test('a message waits, with nothing typed, while its receiver asks, is in copy mode or shows no input box', world(async (w) => {
+  const receiver = w.mac.pane('%2');
+  receiver.state = 'question';
+  await accept(w, 'mac:%2');
+  // The last one is a permission that the kit has not marked yet.
+  for (const wait of [{ state: 'question' }, { state: 'attention' }, { state: 'idle', inMode: true }, { state: null }, { state: 'busy', screen: PERMISSION }] as const) {
+    Object.assign(receiver, { state: 'idle', inMode: false, screen: EMPTY_BOX }, wait);
+    await w.messenger.check();
+    assert.deepEqual(typed(w, 'mac'), [], JSON.stringify(wait));
+    assert.equal(w.messages.get(1)!.status, 'accepted');
+  }
+  Object.assign(receiver, { state: 'busy', inMode: false, screen: EMPTY_BOX });
+  await w.messenger.check();
+  assert.equal(w.messages.get(1)!.status, 'delivered');
+}));
+
+test('a permission that shows up during the paste gets no Enter: the message stays accepted and is delivered once, after the answer', world(async (w) => {
+  const receiver = w.mac.pane('%2');
+  receiver.state = 'busy';
+  w.mac.onRun = (args) => {
+    if (args[0] === 'paste-buffer') receiver.asking = true;
+  };
+  await accept(w, 'mac:%2');
+  assert.deepEqual(acts(w, 'mac'), ['load', 'paste']);
+  assert.equal(w.messages.get(1)!.status, 'accepted');
+  assert.equal(new AgentMessageStore(w.dir, () => w.now.t).get(1)!.status, 'accepted');
+  assert.equal(w.events.length, 0);
+  w.mac.onRun = () => {};
+  w.calls.length = 0;
+  receiver.asking = false;
+  await w.messenger.check();
+  await w.messenger.check();
+  assert.deepEqual(acts(w, 'mac'), SENT);
+  assert.equal(w.messages.get(1)!.status, 'delivered');
+  assert.deepEqual(w.events.map((e) => e.message?.outcome), ['delivered']);
+}));
+
+test('a tmux call that fails while the box is emptied or pasted ends the message as undeliverable, with a notice to the sender', world(async (w) => {
+  w.devBox.pane('%3').state = 'question';
+  for (const [call, screen] of [['send-keys', TYPED_BOX], ['paste-buffer', EMPTY_BOX]] as const) {
+    w.mac.pane('%2').screen = screen;
+    w.mac.onRun = (args) => {
+      if (args[0] === call) throw new Error('sin conexión');
+    };
+    const id = await accept(w, 'mac:%2');
+    const m = w.messages.get(id)!;
+    assert.deepEqual([m.status, m.notice, m.reason], ['failed', 'pending', 'No se pudo escribir en el destino: sin conexión'], call);
+  }
 }));
 
 test('the receiver reads which agent wrote: an agy sender is named Antigravity in the pasted text, and Claude Code one Claude Code', world(async (w) => {
@@ -378,10 +481,8 @@ test('no control character reaches the receiver, whatever the names hold', world
 }));
 
 test('a stored text that holds a control character is pasted without it', world(async (w) => {
-  w.mac.pane('%2').state = 'busy';
-  w.messenger.send('dev-box', { from: '%3', to: 'mac:%2', text: 'hola' });
-  w.messenger.decide(1, 'accept');
-  await w.messenger.idle();
+  w.mac.pane('%2').state = 'question';
+  await accept(w, 'mac:%2');
   w.messages.update({ ...w.messages.get(1)!, text: 'a\x1b[201~b' }); // a file written by hand, or by an older hub
   w.mac.pane('%2').state = 'idle';
   await w.messenger.check();
@@ -411,7 +512,7 @@ test('a receiver that closed, or whose tmux server changed, ends the message as 
   w.messenger.decide(1, 'accept');
   w.messenger.decide(2, 'accept');
   w.mac.spaces.api.server = [{ id: '%6' }];
-  w.devBox.pane('%3').state = 'busy'; // the notices wait for the sender
+  w.devBox.pane('%3').state = 'question'; // the notices wait for the sender
   await w.messenger.check();
   assert.equal(w.messages.get(1)!.status, 'failed');
   assert.equal(w.messages.get(1)!.notice, 'pending');
@@ -426,14 +527,14 @@ test('a receiver that closed, or whose tmux server changed, ends the message as 
   assert.deepEqual(w.events.filter((e) => e.message?.outcome === 'failed').map((e) => e.message?.id), [1, 3]);
 }));
 
-test('the notice of a rejected message reaches its sender once free, and is dropped when it no longer runs Claude Code', world(async (w) => {
+test('the notice of a rejected message reaches its sender once it stops asking, and is dropped when it no longer runs Claude Code', world(async (w) => {
   w.messenger.send('dev-box', { from: '%3', to: 'mac:%2', text: 'a' });
   w.messenger.send('dev-box', { from: '%8', to: 'mac:%2', text: 'b' });
-  w.messenger.decide(1, 'reject');
-  w.messenger.decide(2, 'reject');
-  w.devBox.pane('%3').state = 'busy';
+  w.devBox.pane('%3').state = 'question';
   w.devBox.pane('%8').command = 'zsh';
   w.devBox.pane('%8').state = null;
+  w.messenger.decide(1, 'reject');
+  w.messenger.decide(2, 'reject');
   await w.messenger.check();
   assert.deepEqual(typed(w, 'dev-box'), []);
   assert.equal(w.messages.get(2)!.notice, 'dropped');
@@ -442,6 +543,57 @@ test('the notice of a rejected message reaches its sender once free, and is drop
   assert.equal(typed(w, 'dev-box')[0].input, noticeText(w.messages.get(1)!));
   assert.equal(w.messages.get(1)!.notice, 'delivered');
   assert.deepEqual(typed(w, 'mac'), []);
+}));
+
+test('a notice reaches a sender that is working with its input box empty', world(async (w) => {
+  w.messenger.send('dev-box', { from: '%3', to: 'mac:%2', text: 'a' });
+  w.devBox.pane('%3').state = 'busy';
+  w.messenger.decide(1, 'reject');
+  await w.messenger.idle();
+  assert.deepEqual(acts(w, 'dev-box'), SENT);
+  assert.equal(w.messages.get(1)!.notice, 'delivered');
+}));
+
+test("a notice never empties a box: it types nothing over a draft, a shell mode or agy's pending file, and waits", world(async (w) => {
+  w.devBox.spaces.shop.checkout.push({ id: '%11', command: 'agy' });
+  w.messenger.send('dev-box', { from: '%3', to: 'mac:%2', text: 'a' });
+  w.messenger.send('dev-box', { from: '%11', to: 'mac:%2', text: 'b' });
+  w.devBox.pane('%3').screen = TYPED_BOX;
+  w.devBox.pane('%11').screen = AGY_ATTACHED_BOX;
+  w.messenger.decide(1, 'reject');
+  w.messenger.decide(2, 'reject');
+  await w.messenger.check();
+  w.devBox.pane('%3').screen = box('!\u00a0');
+  await w.messenger.check();
+  assert.deepEqual(typed(w, 'dev-box'), []);
+  assert.deepEqual([w.messages.get(1)!.notice, w.messages.get(2)!.notice], ['pending', 'pending']);
+  w.devBox.pane('%3').screen = EMPTY_BOX;
+  await w.messenger.check();
+  assert.deepEqual(acts(w, 'dev-box'), SENT);
+}));
+
+test('a permission that shows up during the paste of a notice gets no Enter, and the notice still waits', world(async (w) => {
+  const sender = w.devBox.pane('%3');
+  w.messenger.send('dev-box', { from: '%3', to: 'mac:%2', text: 'a' });
+  w.devBox.onRun = (args) => {
+    if (args[0] === 'paste-buffer') sender.asking = true;
+  };
+  w.messenger.decide(1, 'reject');
+  await w.messenger.idle();
+  assert.deepEqual(acts(w, 'dev-box'), ['load', 'paste']);
+  assert.equal(w.messages.get(1)!.notice, 'pending');
+}));
+
+test('an Antigravity sender whose message was never delivered gets the notice of it', world(async (w) => {
+  w.mac.spaces.api.server.push({ id: '%9', command: 'agy' });
+  w.devBox.pane('%3').state = 'question';
+  w.messenger.send('mac', { from: '%9', to: 'dev-box:%3', text: 'hola' });
+  w.messenger.decide(1, 'accept');
+  await w.messenger.idle();
+  w.devBox.spaces.shop.checkout = [];
+  await w.messenger.check();
+  assert.equal(w.messages.get(1)!.status, 'failed');
+  assert.match(typed(w, 'mac')[0].input ?? '', /could not be delivered: the receiving pane closed or stopped running an agent/);
 }));
 
 test('a message nobody decides on expires after 24 hours, with a notice and an activity event', world(async (w) => {
@@ -457,11 +609,19 @@ test('a message nobody decides on expires after 24 hours, with a notice and an a
   assert.deepEqual(typed(w, 'mac'), []);
 }));
 
-test('after a restart the hub still delivers an accepted message once its receiver is free', world(async (w) => {
-  w.messenger.send('dev-box', { from: '%3', to: 'mac:%2', text: 'hola' });
-  w.messenger.decide(1, 'accept');
-  w.mac.pane('%2').state = 'busy';
+test('a message accepted a day ago whose receiver has asked since then expires, and its sender is told', world(async (w) => {
+  w.mac.pane('%2').state = 'question';
+  await accept(w, 'mac:%2');
+  w.now.t += DAY;
   await w.messenger.check();
+  assert.equal(w.messages.get(1)!.status, 'expired');
+  assert.match(typed(w, 'dev-box')[0].input ?? '', /expired: it could not be delivered within 24 hours of its acceptance/);
+  assert.deepEqual(typed(w, 'mac'), []);
+}));
+
+test('after a restart the hub still delivers an accepted message once its receiver stops asking', world(async (w) => {
+  w.mac.pane('%2').state = 'question';
+  await accept(w, 'mac:%2');
   const messages = new AgentMessageStore(w.dir, () => w.now.t);
   const restarted = makeMessenger({ ...w, messages, rules: new AgentRuleStore(w.dir, () => w.now.t) });
   w.mac.pane('%2').state = 'idle';
@@ -521,7 +681,7 @@ test('a receiver takes the oldest message first, and rests a moment before the n
   const messenger = makeMessenger(w, undefined, 5000);
   messenger.send('dev-box', { from: '%3', to: 'mac:%2', text: 'primero' });
   messenger.send('dev-box', { from: '%8', to: 'mac:%2', text: 'segundo' });
-  w.mac.pane('%2').state = 'busy';
+  w.mac.pane('%2').state = 'question';
   messenger.decide(2, 'accept');
   messenger.decide(1, 'accept');
   await messenger.idle();
@@ -529,6 +689,24 @@ test('a receiver takes the oldest message first, and rests a moment before the n
   await messenger.check();
   assert.deepEqual([w.messages.get(1)!.status, w.messages.get(2)!.status], ['delivered', 'accepted']);
   w.now.t += 4999;
+  await messenger.check();
+  assert.equal(w.messages.get(2)!.status, 'accepted');
+  w.now.t += 1;
+  await messenger.check();
+  assert.equal(w.messages.get(2)!.status, 'delivered');
+}));
+
+test('the rest between two pastes into a pane is 2 seconds, one check', world(async (w) => {
+  const messenger = makeMessenger(w, undefined, null);
+  w.mac.pane('%2').state = 'question';
+  messenger.send('dev-box', { from: '%3', to: 'mac:%2', text: 'primero' });
+  messenger.send('dev-box', { from: '%8', to: 'mac:%2', text: 'segundo' });
+  messenger.decide(1, 'accept');
+  messenger.decide(2, 'accept');
+  await messenger.idle();
+  w.mac.pane('%2').state = 'busy';
+  await messenger.check();
+  w.now.t += 1999;
   await messenger.check();
   assert.equal(w.messages.get(2)!.status, 'accepted');
   w.now.t += 1;
@@ -544,29 +722,35 @@ test('a message whose receiving machine left the panel ends as undeliverable', w
   assert.equal(w.messages.get(1)!.status, 'failed');
 }));
 
-test('a message is saved as being pasted before the paste starts', world(async (w) => {
+test('a message is saved as being pasted right before the paste, and not while its box is emptied', world(async (w) => {
+  w.mac.pane('%2').screen = TYPED_BOX;
   w.messenger.send('dev-box', { from: '%3', to: 'mac:%2', text: 'hola' });
-  w.messenger.decide(1, 'accept');
-  const seen: string[] = [];
+  const seen: [string, string][] = [];
   w.mac.onRun = (args) => {
-    if (args[0] === 'load-buffer') seen.push(new AgentMessageStore(w.dir, () => w.now.t).get(1)?.status ?? '-');
+    if (args[0] === 'load-buffer' || args.includes('C-u')) seen.push([args[0], new AgentMessageStore(w.dir, () => w.now.t).get(1)?.status ?? '-']);
   };
-  await w.messenger.check();
-  // A fresh store reads the file: a hub that stopped here would find it delivered, never paste it again.
-  assert.deepEqual(seen, ['delivered']);
+  w.messenger.decide(1, 'accept');
+  await w.messenger.idle();
+  // A fresh store reads the file, and takes a message being pasted as delivered: a hub that stopped
+  // while emptying pastes it on start, one that stopped during the paste never pastes it again.
+  assert.deepEqual(seen, [['send-keys', 'accepted'], ['load-buffer', 'delivered']]);
 }));
 
-test('a notice whose sender stays busy for a day is dropped', world(async (w) => {
+test('a notice whose sender keeps asking, or keeps a draft, for a day is dropped', world(async (w) => {
+  w.devBox.pane('%3').state = 'question';
+  w.devBox.pane('%8').screen = TYPED_BOX;
   w.messenger.send('dev-box', { from: '%3', to: 'mac:%2', text: 'a' });
+  w.messenger.send('dev-box', { from: '%8', to: 'mac:%2', text: 'b' });
   w.messenger.decide(1, 'reject');
-  w.devBox.pane('%3').state = 'busy';
-  w.now.t += 86_400_000 - 1;
+  w.messenger.decide(2, 'reject');
+  w.now.t += DAY - 1;
   await w.messenger.check();
-  assert.equal(w.messages.get(1)!.notice, 'pending');
+  assert.deepEqual([w.messages.get(1)!.notice, w.messages.get(2)!.notice], ['pending', 'pending']);
   w.now.t += 1;
   await w.messenger.check();
-  assert.equal(w.messages.get(1)!.notice, 'dropped');
+  assert.deepEqual([w.messages.get(1)!.notice, w.messages.get(2)!.notice], ['dropped', 'dropped']);
   w.devBox.pane('%3').state = 'idle';
+  w.devBox.pane('%8').screen = EMPTY_BOX;
   await w.messenger.check();
   assert.deepEqual(typed(w, 'dev-box'), []);
 }));

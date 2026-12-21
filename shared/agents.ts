@@ -6,7 +6,7 @@
 import { agy } from './agent-agy.js';
 import { claude } from './agent-claude.js';
 import type { ChoicePrompt } from './choices.js';
-import type { PaneInfo } from './types.js';
+import type { PaneInfo, PaneState } from './types.js';
 
 /** The agents the panel knows, by the id the hub and the kit name them with. */
 export type AgentId = 'claude' | 'agy';
@@ -18,6 +18,12 @@ export interface InputBox {
   /** Rows of the text area. */
   height: number;
 }
+
+/**
+ * What an agent's input box holds: nothing, something typed (an attachment written in it too), its
+ * shell mode (`!`), with or without a command, or nothing typed and a file pending above it.
+ */
+export type BoxContent = 'empty' | 'text' | 'shell' | 'attachment';
 
 /** What is typed to launch an agent. */
 export interface LaunchOptions {
@@ -70,8 +76,13 @@ export interface AgentProvider {
   resume(o: { path: string; session?: string }): string;
   /** Its input box on the rows of a pane's screen, or null when it is not drawn there. */
   findInputBox(rows: string[]): InputBox | null;
-  /** Whether its input box, on a screen read with `capture-pane -p -e -J`, holds nothing. */
-  boxIsEmpty(screen: string): boolean;
+  /** What its input box holds, on a screen read with `capture-pane -p -e -J`, or null when no box is drawn there. */
+  readBox(screen: string): BoxContent | null;
+  /**
+   * The `send-keys` arguments that empty its input box whatever it holds, before and after the cursor,
+   * and take it out of its shell mode, without interrupting it. A long draft needs them more than once.
+   */
+  emptyBoxKeys: readonly string[];
   /** Whether its input box, on a screen of its pane, holds an attachment that emptying the box would delete. */
   boxHoldsAttachment(screen: string): boolean;
   /** The `send-keys` arguments that empty its input box of what a dictation typed, without interrupting it. */
@@ -137,6 +148,20 @@ export function launchAgent(command: string, agent?: AgentId): { provider: Agent
  */
 export function agentOf(pane: Pick<PaneInfo, 'agent'>): AgentProvider | null {
   return pane.agent ? agentById(pane.agent) : null;
+}
+
+/** The pane states (from the kit) of an agent with its input box free: working, waiting, or finished. */
+const BOX_STATES: ReadonlySet<PaneState> = new Set(['busy', 'idle', 'done']);
+
+/**
+ * Whether the hub may type over the input box of a pane (a dictation's cleaned text, a message of
+ * another agent): only on a pane, polled right before, that runs an agent working, waiting or
+ * finished and is not in tmux's copy mode. The keys that empty the box would answer a permission or
+ * a question, join a shell's or an editor's lines, or move copy mode's cursor.
+ */
+export function inputBoxFree(pane: Pick<PaneInfo, 'state' | 'agent' | 'inMode'> | null): boolean {
+  if (!pane?.state || pane.inMode) return false;
+  return agentOf(pane) !== null && BOX_STATES.has(pane.state);
 }
 
 /**

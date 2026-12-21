@@ -132,7 +132,7 @@ const agentTokens = new AgentTokenStore(config.dataDir);
 /** The tokens of the HTML pages rendered from the panel (pages.ts), each alive only with its password session. */
 const pages = new PageTokens({ sessionAlive: (id) => sessions.alive(id) });
 const activity = new ActivityLog(config.dataDir);
-/** The agents' messages (agent-messenger.ts): taken from twb-agent.sh, decided in the panel, pasted once the receiver is free. */
+/** The agents' messages (agent-messenger.ts): taken from twb-agent.sh, decided in the panel, pasted at once unless the receiver asks its owner something. */
 const agentMessages = new AgentMessageStore(config.dataDir);
 /** The messages the panel shows: only those waiting for the owner's decision, not the whole history. */
 const awaitingOwner = () => agentMessages.list.filter((m) => m.status === 'pending');

@@ -89,7 +89,7 @@ test('what is pasted keeps its line breaks and tabs and loses every other contro
   assert.equal(pasteSafe('línea «ñ»\n'), 'línea «ñ»\n');
 });
 
-test('a new message is refused once 50 wait for the owner or for their receiver', () => {
+test('a new message is refused once 50 are undecided or undelivered', () => {
   const waiting = (n: number, status: AgentMessageStatus = 'pending') => Array.from({ length: n }, (_, i) => msg({ id: i, status }));
   assert.equal(tooManyWaiting(waiting(49)), false);
   assert.equal(tooManyWaiting(waiting(50)), true);
@@ -102,7 +102,8 @@ test('each state moves only to the states that follow it', () => {
   const allowed: Record<AgentMessageStatus, AgentMessageStatus[]> = {
     pending: ['accepted', 'rejected', 'expired'],
     accepted: ['delivering', 'expired', 'failed'],
-    delivering: ['delivered', 'failed'],
+    // Back to accepted when the Enter was not sent.
+    delivering: ['delivered', 'accepted', 'failed'],
     delivered: [],
     rejected: [],
     expired: [],
@@ -132,7 +133,7 @@ test('a message waiting 24 hours for the owner expires, with a notice to the sen
 test('an accepted message not delivered within 24 hours of its acceptance expires', () => {
   const accepted = msg({ at: 0, status: 'accepted', by: 'owner', decidedAt: 10 * HOUR });
   assert.equal(expireMessage(accepted, 10 * HOUR + DAY - 1), null);
-  assert.deepEqual(expireMessage(accepted, 10 * HOUR + DAY), { ...accepted, status: 'expired', endedAt: 10 * HOUR + DAY, notice: 'pending', reason: 'El destino no quedó libre en 24 horas' });
+  assert.deepEqual(expireMessage(accepted, 10 * HOUR + DAY), { ...accepted, status: 'expired', endedAt: 10 * HOUR + DAY, notice: 'pending', reason: 'No se pudo entregar en 24 horas' });
 });
 
 test('a message being pasted, or ended, never expires', () => {
@@ -189,7 +190,7 @@ test('the notice names the message, its receiver and why it was not delivered', 
     '[twb] Your message 42 to the Claude Code agent in window «server», space «api», machine «Mac» (mac:%2) was rejected by the owner.',
   );
   assert.match(noticeText(msg({ status: 'expired' })), /^\[twb\] Your message 42 to .* expired: the owner did not decide on it within 24 hours\.$/);
-  assert.match(noticeText(msg({ status: 'expired', decidedAt: 5 })), /expired: the receiver was not free within 24 hours of its acceptance\.$/);
+  assert.match(noticeText(msg({ status: 'expired', decidedAt: 5 })), /expired: it could not be delivered within 24 hours of its acceptance\.$/);
   assert.match(noticeText(msg({ status: 'failed' })), /could not be delivered: the receiving pane closed or stopped running an agent\.$/);
 });
 

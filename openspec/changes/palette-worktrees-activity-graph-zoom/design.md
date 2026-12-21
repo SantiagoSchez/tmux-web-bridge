@@ -40,12 +40,20 @@ hub ── ssh: delete script ──► machine: changes? lock? ─► hook, or 
   └─► failure only: PushService.send()
 ```
 
+What Claude Code 2.1.354 and `agy` 1.6.1 do with a paste while they work, checked with real sessions in an isolated tmux:
+
+- Both take the paste and its Enter, show it as queued and go on with the turn. Claude Code reads it at its next step, `agy` when the turn ends.
+- `Ctrl+U` and `Backspace` pairs empty only what is before the cursor. `Ctrl+K` and `Delete` pairs then empty the rest. The four keys take the box out of its shell mode (`!`), and none of them interrupts the turn.
+- Those keys delete Claude Code's attachments, which are text in its box, but not `agy`'s, a line above the box. Only `Escape` takes that one out, and in a working `agy` `Escape` interrupts the turn and leaves the file.
+- On a permission of Claude Code, the four keys and a bracketed paste do nothing. An Enter would accept it.
+
 ## Goals / Non-Goals
 
 **Goals:**
 
 - The search stays as fast as today for windows: no request, no extra tap.
 - A worktree is deleted only when the owner ticked it, and never with a loss the dialog did not mention.
+- An accepted message reaches a receiver that works or holds a draft at the hub's next check, and never answers a permission or a question.
 - The rules that decide something (ranking, grouping, what a hook definition gives) are pure functions with tests.
 
 **Non-Goals:**
@@ -159,13 +167,40 @@ The hub gives the process the sum of the hooks' limits plus 60 seconds. The reas
 
 The bar's buttons are 32 px wide up to 380 px and 28 px up to 300 px. In the list's narrowest column (240 px), six buttons of 28 px leave 36 px for the fold button and the pending count, which need some 50. Below 270 px the buttons become 24 px and the bar's sides 8 px, which leaves more room than five buttons leave today. That width only exists in a computer's column; a phone never gets there. 24 px is the minimum target size of WCAG 2.2. The container query measures inside the bar's padding (28 px in all), so it reads `max-width: 241px`, and since it cannot change that padding, the margins of the bar's children do.
 
+### D15. A message is delivered over whatever the input box holds
+
+**Context:** a receiver was free only when it waited or had finished with its box empty, so a message could wait for hours. The owner decided that it never waits for the turn to end nor for a draft, and that the draft is lost. **Decision:** `AgentMessenger` takes a pane whose agent is working, waiting or finished, out of copy mode and with its input box on the screen. That predicate on the pane is the one a dictation already uses (`takesCleanText`), so it moves to `shared/agents.ts` as `inputBoxFree` and both use it.
+
+The provider reads the box with `readBox(screen)`, which replaces `boxIsEmpty`: `null` when there is no box, else `empty`, `text`, `shell` (the box starts with `!`, with or without a command) or `attachment` (a file pending in an empty box of `agy`). `findInputBox` does not change, since the terminal's taps use it. The delivery, in `server/src/paste.ts`, does:
+
+1. Read the screen. While the box holds `text` or `shell`, send the provider's `emptyBoxKeys` (`Ctrl+U`, `Backspace` pairs, then `Ctrl+K`, `Delete` pairs) and read again, a bounded number of times, so a draft longer than one run of keys goes too.
+2. With `attachment`, send `Escape` only to an agent that waits or has finished. In a working one the file stays and goes with the message.
+3. Paste only with the box `empty` (or `attachment` in a working agent). Otherwise wait for the next check.
+4. Right before the Enter, read the screen until the box holds `text`, for a short time. When it never does, because a permission took its place, send no Enter: the message goes back to `accepted`, and the next check empties the box of the paste and starts again.
+
+**Alternatives:** interrupting the turn, which would lose work; leaving the box as it is and pasting after the draft, which would send the owner's words as the sender's; sending `Escape` always, which interrupts a working `agy`. **Consequences:** «delivered» means the agent has the message in its queue, not that it has read it. A message still waits on a permission, a question, copy mode and any menu that hides the box, and expires after 24 hours.
+
+### D16. A notice from twb never empties a box
+
+The owner's decision is about messages between agents. A notice only tells a sender that its message was rejected, expired or not delivered, so it is not worth the owner's draft: it goes to a working agent, but waits for an empty box. A notice also makes the check before the Enter.
+
+### D17. The rest between two pastes into a pane drops to one check
+
+The rest of 5 seconds let the kit mark the turn before the next message. The mark no longer matters, but the box does: an agent that has not yet taken the Enter still shows the last message, and the next delivery would empty it. The rest becomes 2 seconds, one check, enough for the agent to take the Enter.
+
 ## Risks / Trade-offs
+
+- **The owner loses what they were typing in a pane that receives a message** → the owner's explicit decision. Claude Code still offers `Ctrl+Y` for the last text deleted; `agy` offers nothing.
+- **A key typed by the owner between the last reading and the Enter goes with the message** → accepted: the interval is a fraction of a second.
+- **A permission that shows up between the last reading and the Enter would be accepted** → the reading right before the Enter leaves only the trip of one `send-keys` to the machine. Waiting for the turn to end had the same interval on a pane whose mark was late.
+- **A permission that shows up during the paste of a notice leaves the notice typed in the sender's box** → it waits there like any draft, until the owner sends or deletes it or the notice is dropped after 24 hours. Emptying it could delete what the owner typed after it.
+- **An agent that draws its box in a form the parser does not know** → the message waits and expires, as before, and never goes in blind.
 
 - **A worktree deleted by mistake** → the checkbox is unticked, the hub reads the state twice, git's own refusals stay in force and commits outside `origin` keep their branch.
 - **Files swapped or edited again while the dialog is open** → the numbers do not tell one file from another: a file the dialog counted is lost with its latest content, and so is one that took the place of another of its kind. Comparing names and contents would stop the deletion each time the agent touched a file already announced.
 - **A detached worktree with commits in no branch loses them** → the dialog says so before the owner ticks.
 - **Ignored files are deleted without a warning** (a local `.env`) → out of scope, as Issue #143 decided; the hook or `git worktree remove` treats them as always.
-- **A sparse checkout, or a tracked file replaced by a folder of its name** → `git ls-files --deleted` does not name those files, so «Ficheros» lists them and opening one says it does not exist. Checking 20 000 names one by one would cost more than the two rare cases are worth.
+- **A sparse checkout, or a tracked file replaced by a folder of its name** → `git ls-files --deleted` does not name those files, so «Ficheros» lists them, and opening one says it does not exist or that it is a folder. Checking 20 000 names one by one would cost more than the two rare cases are worth.
 - **A hook killed by its limit may leave children** → the script kills the hook and its direct children, as `bounded` does; the failure says «tiempo agotado».
 - **Another window may enter the worktree between the second reading and the deletion** → accepted: it takes a window opened in that second, since a deletion that waited its turn reads the worktree once more, and more changes than the dialog showed still stop it.
 - **The lock's reason is text of Claude Code** → if its form changes, the lock counts as any other lock: the dialog says the worktree is locked and nothing is deleted.

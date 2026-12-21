@@ -96,50 +96,85 @@
 - [x] 11.3 R2-02: leave out of `listProjectFiles` (`server/src/files.ts`) the tracked files that no longer exist, on the machine and before the cut; verify with the scenario «A file deleted or renamed without git» and with deleted files beyond the limit
 - [x] 11.4 Commit the group with `/ka:commit` once `pnpm --filter server test`, `pnpm --filter server typecheck` and `pnpm boundaries` pass
 
-## 12. Run tests, typecheck and lint
+## 12. Server: deliver a message at once
+
+- [x] 12.1 Delegate this group to `ka-developer`: layer `server` (with `shared`), tasks 12.2 to 12.7, `design.md` (D15 to D17) and the delta of `agent-messaging`
+- [x] 12.2 Read `server/src/agent-messenger.test.ts`, `agent-messages.test.ts`, `agent-claude.test.ts`, `agent-agy.test.ts`, `paste.test.ts` and `dictation.test.ts`, and write one line per module; rewrite the tests that pin the old waiting
+
+  - `server/src/agent-messenger.test.ts`: tests updated in this change (they pinned the wait for a working receiver or a held box, and the rest of 5 seconds).
+  - `server/src/agent-messages.test.ts`: tests updated in this change (`delivering` back to `accepted`, and the words of the expiry).
+  - `server/src/agent-claude.test.ts` and `server/src/agent-agy.test.ts`: tests updated in this change (`readBox` and `emptyBoxKeys`).
+  - `server/src/paste.test.ts`: tests up to date; those of `pasteIntoBox` added in this change.
+  - `server/src/dictation.test.ts`: tests up to date (only the name `inputBoxFree`).
+
+- [x] 12.3 Replace `boxIsEmpty` with `readBox` in both providers and add their `emptyBoxKeys`; verify with the captures of `server/src/fixtures/` (empty, typed, shell mode, queued message, attachment, permission, question)
+- [x] 12.4 Move `takesCleanText` to `shared/agents.ts` as `inputBoxFree`, used by the dictation and the messenger; verify the dictation's tests still pass
+- [x] 12.5 Write the delivery over a held box in `server/src/paste.ts` (empty, verify, paste, look again before the Enter); verify on a real tmux with a fake box, a draft with the cursor in the middle and a long draft included
+- [x] 12.6 Use it in `AgentMessenger` for messages, and with an empty box only for notices, with the rest of 2 seconds and the message back to `accepted` when the Enter was not sent; verify with every scenario of the delta
+- [x] 12.7 Update the words of the expiry, of its notice, of the refusal for too many messages and of the comments that name a free receiver
+- [x] 12.8 Try it with the real Claude Code and `agy` in an isolated tmux: a receiver that works, one with a draft and one with a permission
+
+  - Tried with Claude Code 2.1.354 and `agy` 1.6.1: working with a draft of 3 and of 70 lines and the cursor in the middle, a message of 7000 characters in a pane of 22 rows, messages of 300 to 1500 characters in one of 14, the shell mode with a command and empty, a file attached in a waiting `agy`, and a permission of Claude Code. Each message arrived once and alone, no turn was interrupted, the command did not run and the permission stayed unanswered.
+
+- [x] 12.9 Commit the group with `/ka:commit` once `pnpm --filter server test`, `pnpm --filter server typecheck`, `pnpm --filter web typecheck` and `pnpm boundaries` pass
+
+## 13. Host kit: what `twb-agent.sh` says of the delivery
+
+- [x] 13.1 Delegate this group to `ka-developer`: layer `host-kit`, task 13.2, `design.md` (D15) and the delta of `agent-messaging`
+- [x] 13.2 Read `scripts/test-agent.sh` and say in one line whether it is up to date; change the words of `help`, `status` and the answer to a sent message in `host-kit/twb-agent.sh`: a message is delivered at once, even while the receiver works, and waits only while the receiver asks its owner something; verify with `scripts/test-agent.sh`
+
+  - `scripts/test-agent.sh`: tests updated in this change (it checked nothing about when a message is delivered).
+
+- [x] 13.3 Commit the group with `/ka:commit` once `scripts/test-agent.sh` passes
+
+## 14. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
 
-- [x] 12.1 Run `pnpm --filter server test` and `pnpm --filter server typecheck`, and verify they pass
-- [x] 12.2 Run `pnpm --filter web typecheck` and `pnpm boundaries`, and verify they pass
-- [x] 12.3 Run `ka pr-check --before-review` and fix every failure it reports
+- [ ] 14.1 Run `pnpm --filter server test` and `pnpm --filter server typecheck`, and verify they pass
+- [ ] 14.2 Run `pnpm --filter web typecheck` and `pnpm boundaries`, and verify they pass
+- [ ] 14.3 Run the tests of the host kit (`scripts/test-kit-update.sh && scripts/test-window-title.sh && scripts/test-spaces.sh && scripts/test-statusline.sh && scripts/test-native-host.sh && scripts/test-agent.sh`), and verify they pass
+- [ ] 14.4 Run `ka pr-check --before-review` and fix every failure it reports
 
-## 13. Update the documentation and the changelog
+## 15. Update the documentation and the changelog
 <!-- ka-step: 5 -->
 
-- [x] 13.1 Run `/ka:update-docs` for the new route, the new operation and the `worktrees` of the closing ones, `worktree-removals.json` and the hook search by event (server standards), the actions' list as the place for a new panel action and `activity-groups.ts` and `search.ts` among the pure modules (web standards), and the lines of `README.md` on the shortcuts, «Actividad» and closing a window; list the sections it changed
-- [x] 13.2 Add the changelog entry with `/ka:changelog` (an API contract and flows visible to the end user)
-- [x] 13.3 Commit the group with `/ka:commit` once `pnpm --filter server test` passes
+- [x] 15.1 Run `/ka:update-docs` for the new route, the new operation and the `worktrees` of the closing ones, `worktree-removals.json` and the hook search by event (server standards), the actions' list as the place for a new panel action and `activity-groups.ts` and `search.ts` among the pure modules (web standards), and the lines of `README.md` on the shortcuts, «Actividad» and closing a window; list the sections it changed
+- [x] 15.2 Add the changelog entry with `/ka:changelog` (an API contract and flows visible to the end user)
+- [x] 15.3 Commit the group with `/ka:commit` once `pnpm --filter server test` passes
+- [ ] 15.4 Run `/ka:update-docs` for the delivery of the agents' messages (server standards: the messenger, `readBox` and `inputBoxFree`; the paragraph «Mensajes entre agentes» of `README.md`), and list the sections it changed
+- [ ] 15.5 Add its changelog entry with `/ka:changelog`
+- [ ] 15.6 Commit the group with `/ka:commit` once `pnpm --filter server test` passes
 
-## 14. Review loop
+## 16. Review loop
 <!-- ka-step: 6 -->
 
-- [x] 14.1 Run `/opsx:verify` and fix what it reports through the artifacts
-- [x] 14.2 Run `/ka:adversarial-review palette-worktrees-activity-graph-zoom`: it applies because the change has a spec delta. Record its round with `ka review-rounds record <file> --source pre-pr`, triage its suggestions, ask its questions, and fix its blockers in the group «Fix of the review before the pull request»
-- [x] 14.3 Open the pull request with `/ka:commit --pr`
-- [ ] 14.4 Run `/ka:review-pr` in rounds as the bounded review loop says, and tick this task once `ka review-rounds gate` passes and the suggestions routed to `follow-up` have been offered
+- [x] 16.1 Run `/opsx:verify` and fix what it reports through the artifacts
+- [x] 16.2 Run `/ka:adversarial-review palette-worktrees-activity-graph-zoom`: it applies because the change has a spec delta. Record its round with `ka review-rounds record <file> --source pre-pr`, triage its suggestions, ask its questions, and fix its blockers in the group «Fix of the review before the pull request»
+- [x] 16.3 Open the pull request with `/ka:commit --pr`
+- [ ] 16.4 Verify the new scope with `/opsx:verify`, rewrite the description of the pull request to it, and run `/ka:review-pr` in rounds as the bounded review loop says, and tick this task once `ka review-rounds gate` passes and the suggestions routed to `follow-up` have been offered
 
-## 15. Update the feature catalogue
+## 17. Update the feature catalogue
 <!-- ka-step: 7 -->
 
-- [ ] 15.1 Run `/ka:update-features palette-worktrees-activity-graph-zoom`, the row «Buscar una ventana» of the shortcuts' table included
-- [ ] 15.2 Run `ka features-check --strict` and verify it exits 0
-- [ ] 15.3 Run `pnpm --filter server test`, and commit with `/ka:commit` once it passes
+- [ ] 17.1 Run `/ka:update-features palette-worktrees-activity-graph-zoom`, the row «Buscar una ventana» of the shortcuts' table included
+- [ ] 17.2 Run `ka features-check --strict` and verify it exits 0
+- [ ] 17.3 Run `pnpm --filter server test`, and commit with `/ka:commit` once it passes
 
-## 16. Green E2E pipeline run
+## 18. Green E2E pipeline run
 <!-- ka-step: 8 -->
 
-- [ ] 16.1 The project has no E2E suite; this step does not apply
+- [ ] 18.1 The project has no E2E suite; this step does not apply
 
-## 17. Human review
+## 19. Human review
 <!-- ka-step: 9 -->
 
-- [ ] 17.1 Run the before-human-review action `Deploy the branch on the hub` (`ka scope` says whether it applies)
-- [ ] 17.2 Ask the owner who reviews the pull request, and record the answer here
+- [ ] 19.1 Run the before-human-review action `Deploy the branch on the hub` (`ka scope` says whether it applies)
+- [ ] 19.2 Ask the owner who reviews the pull request, and record the answer here
 
-## 18. features-check before the archive
+## 20. features-check before the archive
 <!-- ka-step: 10 -->
 
-- [ ] 18.1 Run `ka features-check --strict` and verify it exits 0, as the last task before `openspec archive`
+- [ ] 20.1 Run `ka features-check --strict` and verify it exits 0, as the last task before `openspec archive`
 
 ## Workflow follow-up
 
