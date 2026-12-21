@@ -57,7 +57,7 @@ export class Poller {
     return this.address;
   }
 
-  /** The hub's address and the status token (the plugin's global settings): the keys start over, and ask at once. */
+  /** The hub's address and an access token (the plugin's global settings): the keys start over, and ask at once. */
   configure(hubUrl: string | undefined, token: string | undefined): void {
     this.address = (hubUrl ?? '').trim().replace(/\/+$/, '');
     this.token = (token ?? '').trim();

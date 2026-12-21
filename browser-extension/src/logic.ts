@@ -89,9 +89,30 @@ export function olderHub(status: number, tokenWorks: boolean): boolean {
   return status === 404 || ((status === 401 || status === 403) && tokenWorks);
 }
 
+/** Whether a refusal is the hub saying the token only reads: a 403 whose body has `code: 'read-only'`. */
+function isReadOnlyRefusal(status: number, body: string): boolean {
+  if (status !== 403) return false;
+  try {
+    return (JSON.parse(body) as { code?: unknown } | null)?.code === 'read-only';
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Whether a refused addition may be a hub older than the board, and so is worth the probe of
+ * a read that still works. A read-only token is not: the hub knows the route and refuses the token.
+ */
+export function probesOlderHub(status: number, body: string): boolean {
+  return (status === 401 || status === 403) && !isReadOnlyRefusal(status, body);
+}
+
 /** What a failed answer of the hub tells the owner: the hub's own words, or a hub older than the call, or the options to fix. */
 export function hubFailure(status: number, body: string, tooOld: string): { message: string; setup: boolean } {
-  if (status === 401) return { message: 'twb no acepta el token: genera otro en Ajustes › Extensión y pégalo en las opciones.', setup: true };
+  if (status === 401) return { message: 'twb no acepta el token: genera otro en Ajustes › Tokens de acceso y pégalo en las opciones.', setup: true };
+  if (isReadOnlyRefusal(status, body)) {
+    return { message: 'El token de la extensión es de solo lectura y no puede añadir tareas: crea uno de lectura y escritura en Ajustes › Tokens de acceso y pégalo en las opciones.', setup: true };
+  }
   if (status === 404) return { message: tooOld, setup: false };
   try {
     const data = JSON.parse(body) as { error?: unknown; message?: unknown };
@@ -101,6 +122,18 @@ export function hubFailure(status: number, body: string, tooOld: string): { mess
     // Not JSON: a proxy's page, say.
   }
   return { message: `twb: ${body.trim() || `HTTP ${status}`}`, setup: false };
+}
+
+/**
+ * What the options page says once the hub accepts the token. The hub tells the permission in
+ * `access`; an older hub does not, and its token is taken as one that can add tasks.
+ */
+export function pingReport(body: unknown): [ok: boolean, text: string] {
+  const access = body && typeof body === 'object' ? (body as { access?: unknown }).access : undefined;
+  if (access === 'read') {
+    return [false, 'twb: conectado, pero el token es de solo lectura y la extensión no puede añadir tareas. Crea uno de lectura y escritura en ⚙️ Ajustes › Tokens de acceso.'];
+  }
+  return [true, 'twb: conectado.'];
 }
 
 /** What the dialog's agent choice offers: every agent, or only Claude Code with a note when the hub is older than the choice. */

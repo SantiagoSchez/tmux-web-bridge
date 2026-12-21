@@ -1,4 +1,4 @@
-import { folderKey, githubItem, hubFailure, localRevealResult, olderHub, parseIssueRef, rememberAgent, rememberPlace, trelloItem } from './logic';
+import { folderKey, githubItem, hubFailure, localRevealResult, olderHub, parseIssueRef, probesOlderHub, rememberAgent, rememberPlace, trelloItem } from './logic';
 import { hubPattern, loadMemory, loadSettings, saveMemory } from './settings';
 import type { GitHubIssueContext, TrelloCardContext } from '../../shared/types';
 import type { BranchList, ExtTargets, LaunchContext, LaunchItem, LocalHelperRequest, LocalRevealResult, Reply, Request, Settings, Source, TaskAddResult } from './types';
@@ -12,6 +12,7 @@ class HubRefusal extends Error {
     message: string,
     readonly status: number,
     readonly setup: boolean,
+    readonly body = '',
   ) {
     super(message);
   }
@@ -37,8 +38,9 @@ async function hub<T>(s: Settings, path: string, body?: unknown, tooOld = 'El pa
     throw new Error(`No se pudo conectar con twb en ${s.hubUrl}. ¿Estás en la tailnet o en la LAN?`);
   }
   if (!res.ok) {
-    const failure = hubFailure(res.status, await res.text().catch(() => ''), tooOld);
-    throw new HubRefusal(failure.message, res.status, failure.setup);
+    const text = await res.text().catch(() => '');
+    const failure = hubFailure(res.status, text, tooOld);
+    throw new HubRefusal(failure.message, res.status, failure.setup, text);
   }
   return (await res.json()) as T;
 }
@@ -77,7 +79,8 @@ async function add(req: Extract<Request, { type: 'add' }>): Promise<TaskAddResul
     result = await hub<TaskAddResult>(s, '/api/ext/tasks', { ...req.req, origin: req.item.origin }, BOARD_TOO_OLD);
   } catch (err) {
     // A released hub before the board answers a 401 or a 403 here: older, if the token still works.
-    if (err instanceof HubRefusal && (err.status === 401 || err.status === 403)) {
+    // A read-only token is refused with its own message, and is no older hub.
+    if (err instanceof HubRefusal && probesOlderHub(err.status, err.body)) {
       const tokenWorks = await hub<ExtTargets>(s, '/api/ext/targets').then(
         () => true,
         () => false,

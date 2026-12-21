@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { addedNotices, agentChoices, agentMemory, agentToShow, commentText, findDoingList, folderGroups, folderTarget, githubItem, hubFailure, issueFromHref, isIssueList, normalizeHubUrl, olderHub, placeMemory, proposedAgent, rememberAgent, rememberPlace, renderTemplate, spaceName, trelloItem } from './logic';
+import { addedNotices, agentChoices, agentMemory, agentToShow, commentText, findDoingList, folderGroups, folderTarget, githubItem, hubFailure, issueFromHref, isIssueList, normalizeHubUrl, olderHub, pingReport, placeMemory, probesOlderHub, proposedAgent, rememberAgent, rememberPlace, renderTemplate, spaceName, trelloItem } from './logic';
 import type { BoardTask, CardInfo, ExtHostTargets, GitHubIssue, TaskAddResult } from './types';
 
 const card: CardInfo = {
@@ -219,6 +219,53 @@ test('a hub older than the board answers its tasks with 404, or with 401 or 403 
   assert.equal(olderHub(403, false), false);
   assert.equal(olderHub(409, true), false);
   assert.equal(olderHub(400, true), false);
+});
+
+const READ_ONLY_BODY = JSON.stringify({ error: 'Este token es de solo lectura', code: 'read-only' });
+
+test('a 401 sends the owner to make another token in «Ajustes › Tokens de acceso»', () => {
+  assert.deepEqual(hubFailure(401, '', OLD), {
+    message: 'twb no acepta el token: genera otro en Ajustes › Tokens de acceso y pégalo en las opciones.',
+    setup: true,
+  });
+});
+
+test('a 403 read-only is a read-only token that is fixed in the options, not the hub own words and not an older hub', () => {
+  const failure = hubFailure(403, READ_ONLY_BODY, OLD);
+  assert.equal(failure.setup, true);
+  assert.match(failure.message, /solo lectura/);
+  assert.match(failure.message, /Ajustes › Tokens de acceso/);
+  assert.doesNotMatch(failure.message, /anterior|actualízalo/);
+});
+
+test('a 403 without the read-only code is not taken for a read-only token', () => {
+  assert.deepEqual(hubFailure(403, JSON.stringify({ error: 'Origen no permitido' }), OLD), { message: 'Origen no permitido', setup: false });
+  assert.deepEqual(hubFailure(403, 'Forbidden', OLD), { message: 'twb: Forbidden', setup: false });
+});
+
+test('the older-hub probe is skipped for a read-only token, and runs for any other 401 or 403 of an addition', () => {
+  assert.equal(probesOlderHub(403, READ_ONLY_BODY), false);
+  assert.equal(probesOlderHub(403, JSON.stringify({ error: 'Origen no permitido' })), true);
+  assert.equal(probesOlderHub(403, ''), true);
+  assert.equal(probesOlderHub(401, JSON.stringify({ error: 'Token inválido o revocado' })), true);
+  assert.equal(probesOlderHub(409, ''), false);
+  assert.equal(probesOlderHub(404, ''), false);
+});
+
+test('the options page says a read-only token is connected but cannot add tasks', () => {
+  const [ok, text] = pingReport({ ok: true, access: 'read' });
+  assert.equal(ok, false);
+  assert.match(text, /conectado/);
+  assert.match(text, /solo lectura/);
+  assert.match(text, /no puede añadir tareas/);
+  assert.match(text, /Ajustes › Tokens de acceso/);
+});
+
+test('the options page says connected, with no warning, for a read-write token or a hub that does not say', () => {
+  assert.deepEqual(pingReport({ ok: true, access: 'write' }), [true, 'twb: conectado.']);
+  assert.deepEqual(pingReport({ ok: true }), [true, 'twb: conectado.']);
+  assert.deepEqual(pingReport(null), [true, 'twb: conectado.']);
+  assert.deepEqual(pingReport({ ok: true, access: 'otra' }), [true, 'twb: conectado.']);
 });
 
 test("a hub's answer that is not JSON still says something", () => {
