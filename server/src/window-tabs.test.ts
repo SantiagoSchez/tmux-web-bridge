@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { backTarget, dropFrom, linkFrom, stepTab, type LinkedTab } from '../../shared/window-tabs.js';
+import { backTarget, dropFrom, linkFrom, stepTab, withoutTabs, type LinkedTab } from '../../shared/window-tabs.js';
 
 const ids = ['a', 'b', 'c'];
 
@@ -58,4 +58,33 @@ test('a tab not in the list counts no step', () => {
 test('leaving a window forgets where its tabs were opened from', () => {
   assert.deepEqual(dropFrom(chain), [{ id: 'changes' }, { id: 'diff' }, { id: 'file' }]);
   assert.deepEqual(backTarget(dropFrom(chain), 'file'), { to: null, steps: 1 });
+});
+
+// A window with a file, a change's graph and a diff, opened in that order.
+const mixed: (LinkedTab & { kind: string })[] = [
+  { id: 'file', kind: 'file' },
+  { id: 'graph', kind: 'change' },
+  { id: 'diff', kind: 'diff' },
+];
+const isChange = (t: { kind: string }) => t.kind === 'change';
+
+test('dropping tabs keeps the others, in order', () => {
+  assert.deepEqual(withoutTabs(mixed, 'file', isChange), { tabs: [mixed[0], mixed[2]], shown: 'file' });
+});
+
+test('dropping the tab shown shows the nearest remaining tab to its left', () => {
+  assert.deepEqual(withoutTabs(mixed, 'graph', isChange), { tabs: [mixed[0], mixed[2]], shown: 'file' });
+  const two = [mixed[0], mixed[1], { id: 'graph2', kind: 'change' }, mixed[2]];
+  assert.deepEqual(withoutTabs(two, 'graph2', isChange).shown, 'file');
+});
+
+test('dropping the shown tab with none to its left shows the terminal', () => {
+  const tabs = [mixed[1], mixed[2]];
+  assert.deepEqual(withoutTabs(tabs, 'graph', isChange), { tabs: [mixed[2]], shown: null });
+  assert.deepEqual(withoutTabs([mixed[1]], 'graph', isChange), { tabs: [], shown: null });
+});
+
+test('the terminal stays shown when tabs are dropped, and nothing to drop changes nothing', () => {
+  assert.deepEqual(withoutTabs(mixed, null, isChange).shown, null);
+  assert.deepEqual(withoutTabs([mixed[0], mixed[2]], 'diff', isChange), { tabs: [mixed[0], mixed[2]], shown: 'diff' });
 });

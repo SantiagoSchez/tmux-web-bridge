@@ -17,7 +17,7 @@ import { latestRelease, updateInfo } from '../updates';
 import { hub } from '../ws';
 import { ScopeLabel } from './ScopeLabel';
 import { Sheet } from './Sheet';
-import { IconBack, IconBell, IconBoard, IconClose, IconCode, IconFolder, IconGit, IconInfo, IconKeyboard, IconKeyRow, IconLogout, IconMachine, IconMessage, IconMic, IconPalette, IconPerson, IconPuzzle, IconScheduled, IconSignal, IconSpark } from './icons';
+import { IconBack, IconBell, IconBoard, IconClose, IconCode, IconFolder, IconGit, IconInfo, IconKeyboard, IconKeyRow, IconLogout, IconMachine, IconMessage, IconMic, IconPalette, IconPerson, IconPuzzle, IconScheduled, IconSignal, IconSpark, IconSquareCheck } from './icons';
 import { AccountRotationSettings } from './AccountRotation';
 import { ClaudeAccountsSettings, ClaudeMachinesSettings } from './ClaudeAccounts';
 import { GeminiAccountsSettings, GeminiMachinesSettings, GeminiWarningSettingsCard } from './GeminiAccounts';
@@ -146,6 +146,7 @@ const SECTION_ICONS: Record<SettingsTab, () => JSX.Element> = {
   folders: IconFolder,
   claude: IconCode,
   agy: IconSpark,
+  openspec: IconSquareCheck,
   dictation: IconMic,
   automations: IconScheduled,
   agents: IconMessage,
@@ -183,6 +184,7 @@ function rowFacts(): SectionFacts {
     theme: prefs.value.theme,
     machines: machinesInfo.value?.list.length ?? null,
     dictation: hubSettings.value?.dictation ?? null,
+    openspec: hubSettings.value?.openspec ?? null,
     version: info?.current ?? null,
     // Empty while «Buscar actualizaciones» is off, as the notice's: the row says nothing new then.
     latest: latestRelease.value,
@@ -397,6 +399,8 @@ function SettingsSection({ id }: { id: SettingsTab }) {
       return <ClaudeCodeSettings />;
     case 'agy':
       return <AntigravitySettings />;
+    case 'openspec':
+      return <OpenSpecSettings />;
     case 'dictation':
       return <DictationSettings />;
     case 'automations':
@@ -697,6 +701,29 @@ function AboutSettings() {
           {updateState && <p class="settings-state small">{updateState}</p>}
         </Toggle>
       )}
+    </>
+  );
+}
+
+/** OpenSpec, for the whole hub: one switch for every place the panel shows the changes of a repository. */
+function OpenSpecSettings() {
+  const s = hubSettings.value;
+  if (!s) return null;
+  return (
+    <>
+      <ScopeLabel scope="all" />
+      <Toggle
+        title="Mostrar OpenSpec"
+        desc={
+          <>
+            Muestra las líneas «☑» de cada cambio en la lista y en «Pendientes», los botones «☑» de la cabecera de una ventana abierta, «Propuesta de &lt;cambio&gt;» y «Cambios de
+            OpenSpec» en su menú ⋯ y la pestaña «Cambios» con el grafo de cada cambio. Solo afecta a los repositorios con <code>.claude/ka.json</code>. Apagado, el servidor
+            central deja de leer los cambios en las máquinas.
+          </>
+        }
+        on={s.openspec}
+        onChange={(on) => hub.send({ t: 'settings', settings: { openspec: on } })}
+      />
     </>
   );
 }
