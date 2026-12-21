@@ -377,7 +377,8 @@ function attachHost(saved: SavedHost): HostMonitor {
   let lastSpaces: SessionInfo[] | null = null;
   host.on('change', (info: HostInfo) => {
     if (info.status === 'ok') {
-      if (lastSpaces) for (const { from, to } of renamedSpaces(lastSpaces, info.sessions)) settings.renameSpacePalette(info.id, from, to);
+      const renamed = lastSpaces ? renamedSpaces(lastSpaces, info.sessions) : [];
+      if (renamed.length) settings.renameSpacePalettes(info.id, renamed);
       lastSpaces = info.sessions;
     }
     const check = checkNow();

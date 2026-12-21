@@ -287,14 +287,22 @@ export class SettingsStore extends EventEmitter {
   }
 
   /**
-   * A space was renamed: its palette follows it, overwriting the one the new name had. Does
-   * nothing (no save, no event) when the old name has none.
+   * The spaces of a machine renamed in one reading of it: each takes the palette its old name
+   * had (or none, dropping the entry its new name held), and a name no renamed space left or
+   * took keeps its own. The new map is built from the entries before the reading, never pair by
+   * pair, so a chain (a to b, b to c) or a swap loses nothing whatever the order of the pairs.
+   * Does nothing (no save, no event) when that leaves the machine's palettes as they were.
    */
-  renameSpacePalette(hostId: string, from: string, to: string): void {
-    const ofHost = Object.hasOwn(this.state.mascotPalettes, hostId) ? this.state.mascotPalettes[hostId] : undefined;
-    if (!ofHost || !Object.hasOwn(ofHost, from) || from === to) return;
-    const { [from]: palette, ...rest } = ofHost;
-    this.set({ mascotPalettes: { ...this.state.mascotPalettes, [hostId]: { ...rest, [to]: palette! } } });
+  renameSpacePalettes(hostId: string, pairs: readonly { from: string; to: string }[]): void {
+    const before = Object.hasOwn(this.state.mascotPalettes, hostId) ? this.state.mascotPalettes[hostId]! : {};
+    const moved = pairs.filter(({ from, to }) => from !== to);
+    const touched = new Set(moved.flatMap(({ from, to }) => [from, to]));
+    const after: Record<string, number> = Object.fromEntries(Object.entries(before).filter(([name]) => !touched.has(name)));
+    for (const { from, to } of moved) if (Object.hasOwn(before, from)) after[to] = before[from]!;
+    const same = Object.keys(after).length === Object.keys(before).length && Object.entries(after).every(([name, palette]) => before[name] === palette);
+    if (same) return;
+    const { [hostId]: _old, ...others } = this.state.mascotPalettes;
+    this.set({ mascotPalettes: Object.keys(after).length ? { ...others, [hostId]: after } : others });
   }
 
   /**

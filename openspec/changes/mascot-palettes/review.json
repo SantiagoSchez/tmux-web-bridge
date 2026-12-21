@@ -1,0 +1,77 @@
+{
+  "version": 1,
+  "pr": null,
+  "budget": {
+    "maxRounds": 3,
+    "extensions": [],
+    "resets": []
+  },
+  "rounds": [
+    {
+      "n": 1,
+      "budgetRound": null,
+      "mode": "full",
+      "sha": "a7214955186c2ef27f6e55ff1e6aab99a63377dd",
+      "counted": false,
+      "source": "pre-pr",
+      "at": "2026-12-21T12:23:39.943Z",
+      "counts": {
+        "critical": 0,
+        "required": 1,
+        "suggestion": 1,
+        "question": 0,
+        "nitpick": 0
+      }
+    }
+  ],
+  "findings": [
+    {
+      "line": 380,
+      "category": "correctness",
+      "reasoning": null,
+      "triage": null,
+      "id": "R1-01",
+      "severity": "REQUIRED",
+      "path": "server/src/index.ts",
+      "symbol": "attachHost",
+      "title": "Renames that chain or swap in one snapshot lose a space's palette: renameSpacePalette is applied pair by pair on the already-moved map (swap a<->b with {a:7,b:3} leaves {a:7}; a->b, b->c leaves {c:7}), so the spec's 'a renamed space SHALL keep its palette' fails, most likely after a disconnection",
+      "origin": "introduced",
+      "round": 1,
+      "sha": "a7214955186c2ef27f6e55ff1e6aab99a63377dd",
+      "state": "open",
+      "fixedIn": null,
+      "reopened": 0,
+      "reason": null,
+      "route": null,
+      "followUp": null
+    },
+    {
+      "line": 377,
+      "category": "tests",
+      "reasoning": "The server standards say feature logic lives in the modules, not in index.ts. Moving the last-snapshot tracking (and the atomic application of the renames) and the message check into mascot-palette-renames.ts or SettingsStore would let a node:test cover the disconnected case, the invalid inputs and the chained-rename fix above.",
+      "triage": {
+        "holds": true,
+        "harm": "cost",
+        "scope": "diff",
+        "fix": "design",
+        "reason": "The claim is accurate: the added lines in server/src/index.ts keep `lastSpaces` across a disconnection and check the `spacePalette` message, and index.ts has no tests; the only check is smoke test 4.4, which covers just an unknown machine, so a regression in the disconnected-rename case or the input checks would go unnoticed. That makes the harm a cost rather than a defect. The fix counts as `design` because design.md D3 and D4 decide that index.ts does both the snapshot tracking and the message check, so moving them into a module reopens those decisions."
+      },
+      "id": "R1-02",
+      "severity": "SUGGESTION",
+      "path": "server/src/index.ts",
+      "symbol": "attachHost",
+      "title": "The rename tracking across snapshots and the spacePalette validation live in index.ts, which has no tests: the scenarios 'Renamed while the machine was disconnected' and 'An invalid choice' are proven only by a manual smoke test",
+      "origin": "introduced",
+      "round": 1,
+      "sha": "a7214955186c2ef27f6e55ff1e6aab99a63377dd",
+      "state": "open",
+      "fixedIn": null,
+      "reopened": 0,
+      "reason": null,
+      "route": "follow-up",
+      "followUp": null
+    }
+  ],
+  "escapes": [],
+  "outcome": null
+}

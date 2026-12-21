@@ -118,6 +118,12 @@ The hub SHALL keep each space's palette in its settings, by machine and space na
 - **WHEN** the owner renames it to «tienda» in tmux and the machine reconnects
 - **THEN** «tienda» keeps palette 7
 
+#### Scenario: Two renames seen at once
+
+- **GIVEN** space «web» with palette 7 and space «blog» with palette 3
+- **WHEN** the hub sees, in one reading of the machine, «blog» renamed to «notas» and «web» to «blog», or «web» and «blog» swapping names
+- **THEN** each space keeps its own palette: «blog» has 7 and «notas» 3, or after the swap «blog» has 7 and «web» 3, whatever order tmux lists them in
+
 #### Scenario: Back to the original
 
 - **GIVEN** space «web» with palette 7

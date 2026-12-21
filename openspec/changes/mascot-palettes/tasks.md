@@ -50,57 +50,65 @@
 ## 7. Payload audit
 
 - [x] 7.1 List here every producer and consumer of `HubSettings.mascotPalettes`, the `spacePalette` client message and `StatusPane.palette` (the store, the websocket handler, the settings broadcast, the panel's `hubSettings` readers and senders, `hubStatus`, the README's «Ruta de estado», the plugin's `agentView`), and confirm each was updated
-  - `HubSettings.mascotPalettes`: produced by `SettingsStore` (`server/src/settings.ts`: default, load-time sanitising, `setSpacePalette`, `renameSpacePalette`, `forgetHost`; `update()` ignores it); sent whole in the `settings` broadcast and on connection (`server/src/index.ts:456`, `:652`); read by the panel through `spacePaletteOf` (`web/src/state.ts`) and the dialog's current choice, and by `hubStatus` through `index.ts:878`. All updated.
+  - `HubSettings.mascotPalettes`: produced by `SettingsStore` (`server/src/settings.ts`: default, load-time sanitising, `setSpacePalette`, `renameSpacePalettes`, `forgetHost`; `update()` ignores it); sent whole in the `settings` broadcast and on connection (`server/src/index.ts:456`, `:652`); read by the panel through `spacePaletteOf` (`web/src/state.ts`) and the dialog's current choice, and by `hubStatus` through `index.ts:878`. All updated.
   - `ClientMessage` `spacePalette`: sent only by the palette dialog (`web/src/components/Dialogs.tsx`); handled only by the websocket `switch` (`server/src/index.ts:709`) with D3's validation. Both updated.
   - `StatusPane.palette`: produced by `hubStatus` (`server/src/status.ts`); consumed by the plugin's `PluginPane` (optional, `stream-deck-plugin/src/poll.ts`) and `agentView` (`stream-deck-plugin/src/keys.ts`). Both updated. The README's «Ruta de estado» is updated in group 9. The browser extension and the host kit read none of the three.
 - [x] 7.2 Commit the group with `/ka:commit` if it changed any file
   - The audit changed no code: its record in this file goes with the next commit.
 
-## 8. Run tests, typecheck and lint
+## 8. Fix of the review before the pull request
+
+- [x] 8.1 Delegate this group to `ka-developer`: layer server (`server/src/settings.ts`, `server/src/index.ts` and their tests), findings R1-01, tasks 8.2 to 8.3, `design.md` (D4) and the spec delta of `agent-mascots` (scenario «Two renames seen at once»)
+- [x] 8.2 Write failing tests: `SettingsStore.renameSpacePalettes(host, pairs)` applies a chain (`blog→notas`, `web→blog` with `{web: 7, blog: 3}` gives `{blog: 7, notas: 3}`) and a swap (`{web: 7, blog: 3}` gives `{web: 3, blog: 7}`) in either order of the pairs, keeps a name no renamed space left, drops a renamed space's entry when its old name had none, saves once and emits `change` once, and does nothing (no save, no event) when no pair carries a palette
+- [x] 8.3 Replace `renameSpacePalette` with `renameSpacePalettes`, building the machine's map from its entries before the snapshot, and call it once per snapshot from the host `change` listener of `index.ts`; verify 8.2 passes
+- [ ] 8.4 Commit the group with `/ka:commit` once `pnpm --filter server test` and `pnpm --filter server typecheck` pass
+
+## 9. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
 
-- [x] 8.1 Run `pnpm --filter server test` and `pnpm --filter server typecheck`, and verify both pass
-- [x] 8.2 Run `pnpm --filter web typecheck`, and verify it passes
-- [x] 8.3 Run `pnpm --filter stream-deck-plugin test` and `pnpm --filter stream-deck-plugin typecheck`, and verify both pass
-- [x] 8.4 Run `ka pr-check --before-review`, and fix every failure it reports
+- [x] 9.1 Run `pnpm --filter server test` and `pnpm --filter server typecheck`, and verify both pass
+- [x] 9.2 Run `pnpm --filter web typecheck`, and verify it passes
+- [x] 9.3 Run `pnpm --filter stream-deck-plugin test` and `pnpm --filter stream-deck-plugin typecheck`, and verify both pass
+- [x] 9.4 Run `ka pr-check --before-review`, and fix every failure it reports
 
-## 9. Update the documentation and the changelog
+## 10. Update the documentation and the changelog
 <!-- ka-step: 5 -->
 
-- [x] 9.1 Run `/ka:update-docs`: the web standards say a mascot drawn for a pane, window or space passes its space's palette (`spacePaletteOf`) and one drawn for no space uses palette 1; the server standards name `shared/mascot-palettes.ts` as the palettes' home and `setSpacePalette` as a setting outside `update()`; the stream-deck-plugin standards say the key draws the pane's palette; the README's «Ruta de estado» documents `palette`; verify `ka docs-check` passes
-- [x] 9.2 Add a changelog entry with `/ka:changelog` (es-ES): each space can choose one of 20 colour palettes for its mascots from its menu, kept by the hub across restarts and renames, also on the Stream Deck key
-- [ ] 9.3 Commit the group with `/ka:commit`
+- [x] 10.1 Run `/ka:update-docs`: the web standards say a mascot drawn for a pane, window or space passes its space's palette (`spacePaletteOf`) and one drawn for no space uses palette 1; the server standards name `shared/mascot-palettes.ts` as the palettes' home and `setSpacePalette` as a setting outside `update()`; the stream-deck-plugin standards say the key draws the pane's palette; the README's «Ruta de estado» documents `palette`; verify `ka docs-check` passes
+- [x] 10.2 Add a changelog entry with `/ka:changelog` (es-ES): each space can choose one of 20 colour palettes for its mascots from its menu, kept by the hub across restarts and renames, also on the Stream Deck key
+- [x] 10.3 Commit the group with `/ka:commit`
 
-## 10. Review loop
+## 11. Review loop
 <!-- ka-step: 6 -->
 
-- [ ] 10.1 Run `/opsx:verify` and fix what it reports through the artifacts
-- [ ] 10.2 Run `/ka:adversarial-review mascot-palettes`: it applies because the change has a spec delta. Record its round with `ka review-rounds record <file> --source pre-pr`, triage its suggestions, ask its questions, and fix its blockers through the artifacts
-- [ ] 10.3 Open the pull request with `/ka:commit --pr`
-- [ ] 10.4 Run `/ka:review-pr` in rounds as the bounded review loop says; tick this task only once `ka review-rounds gate` passes and the suggestions routed to `follow-up` have been offered
+- [x] 11.1 Run `/opsx:verify` and fix what it reports through the artifacts
+  - 29/40 tasks done (the 11 open ones are steps 6 to 10, after this one); the 6 requirements are implemented and their 25 scenarios covered: the server and plugin ones by tests (`mascots.test.ts`, `mascot-palettes.test.ts`, `mascot-palette-renames.test.ts`, `settings.test.ts`, `status.test.ts`, `keys.test.ts`, `svg.test.ts`), the panel ones by the browser check of 5.4 (`web` has no runner); D1 to D8 followed, D4 and D7 updated to what was built. Nothing to fix.
+- [ ] 11.2 Run `/ka:adversarial-review mascot-palettes`: it applies because the change has a spec delta. Record its round with `ka review-rounds record <file> --source pre-pr`, triage its suggestions, ask its questions, and fix its blockers through the artifacts
+- [ ] 11.3 Open the pull request with `/ka:commit --pr`
+- [ ] 11.4 Run `/ka:review-pr` in rounds as the bounded review loop says; tick this task only once `ka review-rounds gate` passes and the suggestions routed to `follow-up` have been offered
 
-## 11. Update the feature catalogue
+## 12. Update the feature catalogue
 <!-- ka-step: 7 -->
 
-- [ ] 11.1 Run `/ka:update-features mascot-palettes` for the capabilities it modifies
-- [ ] 11.2 Run `ka features-check --strict`, and verify it exits 0
-- [ ] 11.3 Run the test command of each layer the change touches, and commit with `/ka:commit` once they pass
+- [ ] 12.1 Run `/ka:update-features mascot-palettes` for the capabilities it modifies
+- [ ] 12.2 Run `ka features-check --strict`, and verify it exits 0
+- [ ] 12.3 Run the test command of each layer the change touches, and commit with `/ka:commit` once they pass
 
-## 12. Green E2E pipeline run
+## 13. Green E2E pipeline run
 <!-- ka-step: 8 -->
 
-- [ ] 12.1 The project has no E2E suite; this step does not apply
+- [ ] 13.1 The project has no E2E suite; this step does not apply
 
-## 13. Human review
+## 14. Human review
 <!-- ka-step: 9 -->
 
-- [ ] 13.1 Run the before-human-review action `Deploy the branch on the hub` (`ka scope` says whether it applies)
-- [ ] 13.2 Ask the owner with `AskUserQuestion` who reviews the pull request, naming any before-human-review action that failed, and record the answer here
+- [ ] 14.1 Run the before-human-review action `Deploy the branch on the hub` (`ka scope` says whether it applies)
+- [ ] 14.2 Ask the owner with `AskUserQuestion` who reviews the pull request, naming any before-human-review action that failed, and record the answer here
 
-## 14. features-check before the archive
+## 15. features-check before the archive
 <!-- ka-step: 10 -->
 
-- [ ] 14.1 Run `ka features-check --strict` as the last task before `/opsx:archive`, and verify it exits 0
+- [ ] 15.1 Run `ka features-check --strict` as the last task before `/opsx:archive`, and verify it exits 0
 
 ## Workflow follow-up
 
