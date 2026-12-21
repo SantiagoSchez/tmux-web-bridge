@@ -99,6 +99,7 @@ select, textarea, input[type='text'] {
 textarea { resize: vertical; min-height: 64px; }
 select:focus, textarea:focus, input[type='text']:focus, input:focus-visible, .btn:focus-visible { outline: 2px solid var(--ds-border-focused, #388bff); outline-offset: 0; }
 .check { display: flex; align-items: center; gap: 8px; cursor: pointer; }
+.check[hidden] { display: none; }
 .check input { width: 16px; height: 16px; margin: 0; }
 code { font: 12px ui-monospace, SFMono-Regular, Menlo, monospace; padding: 1px 4px; border-radius: 3px; background: var(--ds-background-neutral, #091e420f); }
 .muted { margin: 0; color: var(--ds-text-subtle, #44546f); }

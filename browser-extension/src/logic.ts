@@ -1,9 +1,10 @@
 import { AGENTS, agentById, type AgentId } from '../../shared/agents';
-import { githubOrigin, trelloOrigin } from '../../shared/board';
+import { githubOrigin, isTempTarget, trelloOrigin } from '../../shared/board';
 import { issueFromPath, renderIssueTemplate } from '../../shared/github';
 import { renderTemplate } from '../../shared/trello';
+import { folderGroups, folderTarget, type DestinationGroup } from '../../shared/launch';
 import { itemWorktreeName } from '../../shared/worktree';
-import type { CardInfo, ExtHostTargets, GitHubIssue, LaunchItem, PlaceMemory } from './types';
+import type { CardInfo, ExtHostTargets, ExtTargets, GitHubIssue, LaunchItem, PlaceMemory, TaskRequest } from './types';
 
 // What the dialog, the panel and the hub share lives in shared/: the folders and the comment
 // in launch.ts, a task's origin and what adding it says in board.ts, Trello's template and
@@ -65,18 +66,53 @@ export function isIssueList(pathname: string): boolean {
 /** A place's memory as saved: one of before (a folder key in `destination`, an open space in `space` or `destination`) still reads, its space left out. */
 export function placeMemory(raw: unknown): PlaceMemory | undefined {
   if (!raw || typeof raw !== 'object') return undefined;
-  const r = raw as { host?: unknown; folder?: unknown; destination?: unknown; base?: unknown };
+  const r = raw as { host?: unknown; folder?: unknown; destination?: unknown; base?: unknown; temp?: unknown };
   if (typeof r.host !== 'string') return undefined;
   const key = typeof r.folder === 'string' ? r.folder : typeof r.destination === 'string' ? r.destination : '';
   const m: PlaceMemory = { host: r.host, folder: /^(folder|sub):/.test(key) ? key : '' };
+  if (r.temp === true) m.temp = true;
   if (typeof r.base === 'string') m.base = r.base;
   return m;
 }
 
-/** A place's memory after a task added there: a task without a worktree keeps the base remembered for the next one. */
-export function rememberPlace(prev: PlaceMemory | undefined, choice: { host: string; folder: string; worktree: boolean; base?: string }): PlaceMemory {
+/** The key of «Carpeta temporal» in the dialog's folder list (a folder's key starts with `folder:` or `sub:`); it also keys the agent remembered for the machine's temporary tasks. */
+export const TEMP_KEY = 'temp';
+
+/** The folder-list key a place's memory proposes again: the temporary folder, a folder's key, or '' when none. */
+export function rememberedKey(m: PlaceMemory): string {
+  return m.temp ? TEMP_KEY : m.folder;
+}
+
+/** What the folder list of a machine offers: «Carpeta temporal» (first, only when the hub accepts temporary tasks), then its folders. */
+export interface FolderChoices {
+  temp: boolean;
+  groups: DestinationGroup[];
+}
+
+/** The choices for a machine: «Carpeta temporal» needs only the hub's `tempTasks`, not a folder of the machine. */
+export function folderChoices(targets: ExtTargets, host: ExtHostTargets): FolderChoices {
+  return { temp: targets.tempTasks === true, groups: folderGroups(host, false) };
+}
+
+/** The target a choice of the folder list stands for; undefined when it is not offered (a temporary folder the hub does not accept, a folder the machine lost). */
+export function choiceTarget(targets: ExtTargets, host: ExtHostTargets, key: string): TaskRequest['target'] | undefined {
+  if (key === TEMP_KEY) return targets.tempTasks ? { temp: true } : undefined;
+  return folderTarget(host, key);
+}
+
+/** The task the dialog adds: a temporary folder never carries a worktree or a base, whatever the fields held. */
+export function taskRequest(choice: Omit<TaskRequest, 'origin' | 'worktree' | 'base'> & { worktree?: string; base?: string }): Omit<TaskRequest, 'origin'> {
+  const { worktree, base, ...rest } = choice;
+  return isTempTarget(choice.target) ? rest : { ...rest, worktree, base };
+}
+
+/** A place's memory after a task added there: a temporary folder is kept as `temp` beside an empty folder, and a task without a worktree keeps the base remembered for the next one. */
+export function rememberPlace(prev: PlaceMemory | undefined, choice: { host: string; folder: string; temp?: boolean; worktree: boolean; base?: string }): PlaceMemory {
   const base = choice.worktree && choice.base ? choice.base : prev?.base;
-  return base ? { host: choice.host, folder: choice.folder, base } : { host: choice.host, folder: choice.folder };
+  const place: PlaceMemory = { host: choice.host, folder: choice.temp ? '' : choice.folder };
+  if (choice.temp) place.temp = true;
+  if (base) place.base = base;
+  return place;
 }
 
 /**

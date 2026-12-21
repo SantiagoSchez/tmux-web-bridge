@@ -21,6 +21,8 @@ export interface PlaceMemory {
   host: string;
   /** The folder's key in the folder list (folderKey); '' when none. */
   folder: string;
+  /** The last task went to a temporary folder; `folder` is '' then. */
+  temp?: true;
   /** The last base branch of a worktree. */
   base?: string;
 }

@@ -58,10 +58,10 @@
 
 ## 7. Browser extension: the dialog offers the temporary folder
 
-- [ ] 7.1 Delegate this group to `ka-developer`: layer `browser-extension`, tasks 7.2 and 7.3, `design.md` (D6) and the delta of `browser-extension`
-- [ ] 7.2 Test first in `browser-extension/src/logic.test.ts`: `rememberPlace` keeps a temporary choice and proposes it again for the same board or repository; the choices offered for a machine include «Carpeta temporal» only when the targets carry `tempTasks`; the request built for a temporary choice has `target: { temp: true }` and no worktree or base; see them fail, then implement them in `logic.ts` and `settings.ts`, and verify they pass
-- [ ] 7.3 Offer «Carpeta temporal» in `fillFolders` of `browser-extension/src/content.ts` and hide the worktree fields while it is chosen; verify with `pnpm --filter browser-extension typecheck`
-- [ ] 7.4 Commit the group with `/ka:commit` once `pnpm --filter browser-extension test` and `pnpm --filter browser-extension typecheck` pass
+- [x] 7.1 Delegate this group to `ka-developer`: layer `browser-extension`, tasks 7.2 and 7.3, `design.md` (D6) and the delta of `browser-extension`
+- [x] 7.2 Test first in `browser-extension/src/logic.test.ts`: `rememberPlace` keeps a temporary choice and proposes it again for the same board or repository; the choices offered for a machine include «Carpeta temporal» only when the targets carry `tempTasks`; the request built for a temporary choice has `target: { temp: true }` and no worktree or base; see them fail, then implement them in `logic.ts` and `settings.ts`, and verify they pass
+- [x] 7.3 Offer «Carpeta temporal» in `fillFolders` of `browser-extension/src/content.ts` and hide the worktree fields while it is chosen; verify with `pnpm --filter browser-extension typecheck`
+- [x] 7.4 Commit the group with `/ka:commit` once `pnpm --filter browser-extension test` and `pnpm --filter browser-extension typecheck` pass
 
 ## 8. Check the trust with the real agents
 

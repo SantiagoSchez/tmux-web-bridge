@@ -1,4 +1,4 @@
-import { addedNotices, agentChoices, agentToShow, folderGroups, folderTarget, issueFromHref, issueFromPath, isIssueList, pickBase, proposedAgent, worktreeNameProblem } from './logic';
+import { addedNotices, agentChoices, agentToShow, choiceTarget, folderChoices, isTempTarget, issueFromHref, issueFromPath, isIssueList, pickBase, proposedAgent, rememberedKey, taskRequest, TEMP_KEY, worktreeNameProblem } from './logic';
 import type { AgentId } from '../../shared/agents';
 import type { BranchList, ExtHostTargets, LaunchContext, Reply, Request, Source, TaskAddResult } from './types';
 import { DIALOG_CSS, GITHUB_PAGE_CSS, TRELLO_PAGE_CSS } from './styles';
@@ -164,6 +164,7 @@ function buildForm(ctx: LaunchContext, body: HTMLElement, footer: HTMLElement, c
   const prompt = el('textarea', { id: 'twb-prompt', rows: 3, value: ctx.item.prompt });
   const skip = el('input', { type: 'checkbox', id: 'twb-skip', checked: ctx.skipPermissions });
   const inWorktree = el('input', { type: 'checkbox', id: 'twb-wt', checked: ctx.worktree });
+  const wtRow = el('label', { class: 'check' }, inWorktree, el('span', {}, 'En un worktree nuevo'));
   const wtName = el('input', { type: 'text', id: 'twb-wt-name', value: ctx.item.worktree, spellcheck: false, autocomplete: 'off' });
   const wtNote = el('p', { class: 'error small' });
   const wtField = el('label', { class: 'field' }, el('span', {}, 'Worktree (y rama)'), wtName, wtNote);
@@ -177,14 +178,18 @@ function buildForm(ctx: LaunchContext, body: HTMLElement, footer: HTMLElement, c
   const current = () => hosts.find((h) => h.id === hostSel.value);
   const target = () => {
     const host = current();
-    return host && folderTarget(host, destSel.value);
+    return host && choiceTarget(ctx.targets, host, destSel.value);
   };
+  /** «Carpeta temporal» chosen: no worktree, so its fields go and the task adds none. */
+  const temp = () => isTempTarget(target());
+  /** Whether the task goes in a new worktree: the box, unless the temporary folder is chosen. */
+  const worktreeOn = () => inWorktree.checked && !temp();
   /** The base branch choice follows the folder: read again from the hub when it changes. */
   let branchesKey = '';
   let baseReady = false;
   const loadBranches = () => {
     const dest = target();
-    const key = inWorktree.checked && dest ? `${hostSel.value}\n${JSON.stringify(dest)}` : '';
+    const key = worktreeOn() && dest && !isTempTarget(dest) ? `${hostSel.value}\n${JSON.stringify(dest)}` : '';
     if (key === branchesKey) return;
     branchesKey = key;
     baseReady = false;
@@ -192,7 +197,7 @@ function buildForm(ctx: LaunchContext, body: HTMLElement, footer: HTMLElement, c
     baseAgain.hidden = true;
     baseSel.disabled = true;
     baseSel.replaceChildren(el('option', {}, key ? 'Cargando ramas…' : 'Elige primero la carpeta'));
-    if (!key || !dest) return;
+    if (!key || !dest || isTempTarget(dest)) return;
     const settle = (note: string) => {
       baseNote.textContent = note;
       update();
@@ -228,11 +233,13 @@ function buildForm(ctx: LaunchContext, body: HTMLElement, footer: HTMLElement, c
   let busy = false;
   const update = () => {
     loadBranches();
-    const problem = inWorktree.checked ? worktreeNameProblem(wtName.value.trim()) : null;
-    wtField.hidden = !inWorktree.checked;
-    baseField.hidden = !inWorktree.checked;
+    const wt = worktreeOn();
+    const problem = wt ? worktreeNameProblem(wtName.value.trim()) : null;
+    wtField.hidden = !wt;
+    baseField.hidden = !wt;
+    wtRow.hidden = temp();
     wtNote.textContent = problem ?? '';
-    const blocked = busy || !target() || (!prompt.value.trim() && !inWorktree.checked) || !!problem || (inWorktree.checked && !baseReady);
+    const blocked = busy || !target() || (!prompt.value.trim() && !wt) || !!problem || (wt && !baseReady);
     queueBtn.disabled = blocked;
     nowBtn.disabled = blocked;
   };
@@ -243,7 +250,9 @@ function buildForm(ctx: LaunchContext, body: HTMLElement, footer: HTMLElement, c
   /** The machine's folders of «Nuevo espacio»: a task goes in one, never in an open space. */
   const fillFolders = (host: ExtHostTargets | undefined, wanted = '') => {
     destSel.replaceChildren(el('option', { value: '', disabled: true }, 'Elige una carpeta…'));
-    const groups = host ? folderGroups(host, false) : [];
+    const choices = host ? folderChoices(ctx.targets, host) : { temp: false, groups: [] };
+    const groups = choices.groups;
+    if (choices.temp) destSel.append(el('option', { value: TEMP_KEY }, 'Carpeta temporal'));
     for (const g of groups) {
       const group = el('optgroup', { label: g.label });
       for (const d of g.items) group.append(el('option', { value: d.key }, d.label));
@@ -254,14 +263,14 @@ function buildForm(ctx: LaunchContext, body: HTMLElement, footer: HTMLElement, c
     proposeAgent(host);
     note.textContent = '';
     if (host?.foldersError) note.textContent = `No se han podido leer las carpetas: ${host.foldersError}`;
-    else if (host && !groups.length) note.textContent = 'Esta máquina no tiene carpetas en Ajustes › Carpetas de twb.';
+    else if (host && !groups.length && !choices.temp) note.textContent = 'Esta máquina no tiene carpetas en Ajustes › Carpetas de twb.';
     update();
   };
 
   const remembered = ctx.remembered && hosts.find((h) => h.id === ctx.remembered!.host && h.status === 'ok');
   const first = remembered ?? hosts.find((h) => h.status === 'ok');
   if (first) hostSel.value = first.id;
-  fillFolders(first, remembered ? ctx.remembered!.folder : '');
+  fillFolders(first, remembered ? rememberedKey(ctx.remembered!) : '');
   if (!first) note.textContent = 'Ninguna máquina está conectada a twb ahora mismo.';
 
   hostSel.addEventListener('change', () => fillFolders(current()));
@@ -288,7 +297,7 @@ function buildForm(ctx: LaunchContext, body: HTMLElement, footer: HTMLElement, c
     el('label', { class: 'field' }, el('span', {}, 'Agente'), agentSel),
     agentNote,
     el('label', { class: 'field' }, el('span', {}, 'Prompt'), prompt),
-    el('label', { class: 'check' }, inWorktree, el('span', {}, 'En un worktree nuevo')),
+    wtRow,
     wtField,
     baseField,
     el('label', { class: 'check' }, skip, el('span', {}, 'Saltar permisos ', el('code', {}, '--dangerously-skip-permissions'))),
@@ -305,12 +314,12 @@ function buildForm(ctx: LaunchContext, body: HTMLElement, footer: HTMLElement, c
     update();
     btn.textContent = run === 'now' ? 'Lanzando…' : 'Añadiendo…';
     try {
-      const worktree = inWorktree.checked ? wtName.value.trim() : undefined;
+      const worktree = worktreeOn() ? wtName.value.trim() : undefined;
       const r = await ask<TaskAddResult>({
         type: 'add',
         item: ctx.item,
-        worktree: inWorktree.checked,
-        req: {
+        worktree: worktreeOn(),
+        req: taskRequest({
           host: hostSel.value,
           target: dest,
           prompt: prompt.value.trim(),
@@ -319,7 +328,7 @@ function buildForm(ctx: LaunchContext, body: HTMLElement, footer: HTMLElement, c
           worktree,
           base: worktree && baseSel.value ? baseSel.value : undefined,
           run,
-        },
+        }),
       });
       close();
       for (const n of addedNotices(r, current()?.name ?? hostSel.value)) toast(n.text, n.kind);

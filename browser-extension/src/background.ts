@@ -1,4 +1,4 @@
-import { folderKey, githubItem, hubFailure, isTempTarget, localRevealResult, olderHub, parseIssueRef, probesOlderHub, rememberAgent, rememberPlace, trelloItem } from './logic';
+import { folderKey, githubItem, hubFailure, isTempTarget, localRevealResult, olderHub, parseIssueRef, probesOlderHub, rememberAgent, rememberPlace, TEMP_KEY, trelloItem } from './logic';
 import { hubPattern, loadMemory, loadSettings, saveMemory } from './settings';
 import type { GitHubIssueContext, TrelloCardContext } from '../../shared/types';
 import type { BranchList, ExtTargets, LaunchContext, LaunchItem, LocalHelperRequest, LocalRevealResult, Reply, Request, Settings, Source, TaskAddResult } from './types';
@@ -91,12 +91,14 @@ async function add(req: Extract<Request, { type: 'add' }>): Promise<TaskAddResul
   }
   const memory = await loadMemory();
   const place = req.item.place;
-  // The temporary folder has no key yet: the dialog does not offer it until its own group of the change.
-  const folder = isTempTarget(req.req.target) ? '' : folderKey(req.req.target);
-  memory.places[place] = rememberPlace(memory.places[place], { host: req.req.host, folder, worktree: req.worktree, base: req.req.base });
+  const temp = isTempTarget(req.req.target);
+  const folder = isTempTarget(req.req.target) ? TEMP_KEY : folderKey(req.req.target);
+  memory.places[place] = rememberPlace(memory.places[place], { host: req.req.host, folder, temp, worktree: req.worktree, base: req.req.base });
   memory.skipPermissions = req.req.skipPermissions === true;
-  memory.worktree = req.worktree;
-  if (req.req.agent && folder) memory.agents = rememberAgent(memory.agents, req.req.host, folder, req.req.agent);
+  // A temporary task has no worktree: the box keeps what the owner last chose for a folder.
+  if (!temp) memory.worktree = req.worktree;
+  // The agent of a temporary task is remembered per machine (under TEMP_KEY), not per folder.
+  if (req.req.agent) memory.agents = rememberAgent(memory.agents, req.req.host, folder, req.req.agent);
   await saveMemory(memory);
   return result;
 }

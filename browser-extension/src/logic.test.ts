@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { addedNotices, agentChoices, agentMemory, agentToShow, commentText, findDoingList, folderGroups, folderTarget, githubItem, hubFailure, issueFromHref, isIssueList, normalizeHubUrl, olderHub, pingReport, placeMemory, probesOlderHub, proposedAgent, rememberAgent, rememberPlace, renderTemplate, spaceName, trelloItem } from './logic';
+import { addedNotices, agentChoices, agentMemory, agentToShow, choiceTarget, commentText, findDoingList, folderChoices, folderGroups, folderTarget, githubItem, hubFailure, issueFromHref, isIssueList, normalizeHubUrl, olderHub, pingReport, placeMemory, probesOlderHub, proposedAgent, rememberAgent, rememberPlace, rememberedKey, renderTemplate, spaceName, TEMP_KEY, taskRequest, trelloItem } from './logic';
 import type { BoardTask, CardInfo, ExtHostTargets, GitHubIssue, TaskAddResult } from './types';
 
 const card: CardInfo = {
@@ -92,6 +92,50 @@ test('the memory of a place keeps the machine, the folder and the base, and no s
   assert.deepEqual(first, { host: 'mac', folder: 'folder:~/dotfiles', base: 'develop' });
   // A task without a worktree keeps the base for the next one.
   assert.deepEqual(rememberPlace(first, { host: 'linux-box', folder: 'sub:~/Proyectos\ntwb', worktree: false, base: 'main' }), { host: 'linux-box', folder: 'sub:~/Proyectos\ntwb', base: 'develop' });
+});
+
+test('a temporary folder is remembered beside an empty folder, and proposed again by its key', () => {
+  const temp = rememberPlace(undefined, { host: 'linux-box', folder: '', temp: true, worktree: false });
+  assert.deepEqual(temp, { host: 'linux-box', folder: '', temp: true });
+  assert.equal(rememberedKey(temp), TEMP_KEY);
+  assert.equal(rememberedKey({ host: 'mac', folder: 'folder:~/dotfiles' }), 'folder:~/dotfiles');
+  assert.equal(rememberedKey({ host: 'mac', folder: '' }), '');
+  // The base of an earlier worktree task survives a temporary one, and a folder after it drops the temporary mark.
+  const withBase = rememberPlace({ host: 'mac', folder: 'folder:~/dotfiles', base: 'develop' }, { host: 'mac', folder: '', temp: true, worktree: false });
+  assert.deepEqual(withBase, { host: 'mac', folder: '', temp: true, base: 'develop' });
+  assert.deepEqual(rememberPlace(withBase, { host: 'mac', folder: 'folder:~/dotfiles', worktree: false }), { host: 'mac', folder: 'folder:~/dotfiles', base: 'develop' });
+});
+
+test('the saved memory of a temporary folder reads back, and one of before (no temp) reads as now', () => {
+  assert.deepEqual(placeMemory({ host: 'mac', folder: '', temp: true, base: 'main' }), { host: 'mac', folder: '', temp: true, base: 'main' });
+  assert.deepEqual(placeMemory({ host: 'mac', folder: 'folder:~/dotfiles' }), { host: 'mac', folder: 'folder:~/dotfiles' });
+  assert.deepEqual(placeMemory({ host: 'mac', folder: 'folder:~/dotfiles', temp: 'yes' }), { host: 'mac', folder: 'folder:~/dotfiles' });
+});
+
+test('«Carpeta temporal» is offered first, on any connected machine, only when the hub says it accepts temporary tasks', () => {
+  const withTemp = folderChoices({ hosts: [host], tempTasks: true }, host);
+  assert.equal(withTemp.temp, true);
+  assert.deepEqual(withTemp.groups, folderGroups(host, false));
+  assert.equal(folderChoices({ hosts: [host] }, host).temp, false);
+  // A machine with no folders, or whose folders could not be read, still gets it.
+  const bare: ExtHostTargets = { ...host, folders: [] };
+  assert.deepEqual(folderChoices({ hosts: [bare], tempTasks: true }, bare), { temp: true, groups: [] });
+  const unreadable: ExtHostTargets = { ...host, folders: undefined, foldersError: 'sin permiso' };
+  assert.equal(folderChoices({ hosts: [unreadable], tempTasks: true }, unreadable).temp, true);
+});
+
+test('the choice of the temporary folder is a temporary target only where it is offered', () => {
+  assert.deepEqual(choiceTarget({ hosts: [host], tempTasks: true }, host, TEMP_KEY), { temp: true });
+  assert.equal(choiceTarget({ hosts: [host] }, host, TEMP_KEY), undefined);
+  assert.deepEqual(choiceTarget({ hosts: [host], tempTasks: true }, host, 'folder:~/dotfiles'), { folder: '~/dotfiles' });
+  assert.equal(choiceTarget({ hosts: [host], tempTasks: true }, host, ''), undefined);
+});
+
+test('the request of a temporary choice has no worktree and no base, even with both filled in', () => {
+  const choice = { host: 'mac', prompt: 'Haz esto', skipPermissions: false, agent: 'claude' as const, run: 'queue' as const, worktree: 'feat-x', base: 'main' };
+  assert.deepEqual(taskRequest({ ...choice, target: { temp: true } }), { host: 'mac', target: { temp: true }, prompt: 'Haz esto', skipPermissions: false, agent: 'claude', run: 'queue' });
+  assert.deepEqual(taskRequest({ ...choice, target: { folder: '~/dotfiles' } }), { host: 'mac', target: { folder: '~/dotfiles' }, prompt: 'Haz esto', skipPermissions: false, agent: 'claude', run: 'queue', worktree: 'feat-x', base: 'main' });
+  assert.equal('worktree' in taskRequest({ ...choice, target: { temp: true } }), false);
 });
 
 test('a memory of before, with an open space, still reads: its folder, or none when it was a space alone', () => {
@@ -332,4 +376,12 @@ test('the agents memory as saved: a memory of before has none, an agent the exte
   assert.deepEqual(agentMemory(undefined), {});
   assert.deepEqual(agentMemory('agy'), {});
   assert.deepEqual(agentMemory({ 'a\tb': 'agy', 'c\td': 'gemini', 'e\tf': 3, 'g\th': 'claude' }), { 'a\tb': 'agy', 'g\th': 'claude' });
+});
+
+test('the agent of a temporary task is remembered per machine, under the temporary key, apart from its folders', () => {
+  const agents = rememberAgent({}, 'linux-box', TEMP_KEY, 'agy');
+  const hosts = [claudeHost, { ...agyHost, agent: 'claude' as const }];
+  assert.equal(proposedAgent(hosts, hosts[1], agents, TEMP_KEY), 'agy');
+  assert.equal(proposedAgent(hosts, hosts[1], agents, 'folder:~/shop'), 'claude');
+  assert.equal(proposedAgent(hosts, claudeHost, agents, TEMP_KEY), 'claude');
 });
