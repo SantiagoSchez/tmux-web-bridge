@@ -28,11 +28,11 @@
 
 ## 4. «Actividad»: group the repeated events
 
-- [ ] 4.1 Delegate this group to `ka-developer`: layers `server` (`shared/` and its test) and `web`, tasks 4.2 to 4.4, `design.md` (D12) and the delta of `activity`
-- [ ] 4.2 Test first in a new `server/src/activity-groups.test.ts`: four permission requests of one pane give one group with its count and range; two panes, or the same pane id on two machines, give two; another event in the middle splits; finished turns with different times join and report that their texts differ; two automations with different names, or one name with two sources, stay apart; launches, account events, messages, worktree events and an event with no pane never join; the oldest event's id does not change when a newer one joins; see them fail, then implement `groupActivity` in `shared/activity-groups.ts`, and verify they pass
-- [ ] 4.3 Show the groups in `web/src/components/Activity.tsx` and `web/src/styles.css`: the row with `×N` and its range, its separate button with `aria-expanded`, and the events inside; verify with `pnpm --filter web typecheck`
-- [ ] 4.4 Check it against an isolated hub with a prepared `activity.json`, at 360 px and at 1280 px: every scenario of the delta, the new event that arrives with the group expanded included
-- [ ] 4.5 Commit the group with `/ka:commit` once `pnpm --filter server test`, `pnpm --filter server typecheck`, `pnpm --filter web typecheck` and `pnpm boundaries` pass
+- [x] 4.1 Delegate this group to `ka-developer`: layers `server` (`shared/` and its test) and `web`, tasks 4.2 to 4.4, `design.md` (D12) and the delta of `activity`
+- [x] 4.2 Test first in a new `server/src/activity-groups.test.ts`: four permission requests of one pane give one group with its count and range; two panes, or the same pane id on two machines, give two; another event in the middle splits; finished turns with different times join and report that their texts differ; two automations with different names, or one name with two sources, stay apart; launches, account events, messages, worktree events and an event with no pane never join; the oldest event's id does not change when a newer one joins; see them fail, then implement `groupActivity` in `shared/activity-groups.ts`, and verify they pass
+- [x] 4.3 Show the groups in `web/src/components/Activity.tsx` and `web/src/styles.css`: the row with `×N` and its range, its separate button with `aria-expanded`, and the events inside; verify with `pnpm --filter web typecheck`
+- [x] 4.4 Check it against an isolated hub with a prepared `activity.json`, at 360 px and at 1280 px: every scenario of the delta, the new event that arrives with the group expanded included
+- [x] 4.5 Commit the group with `/ka:commit` once `pnpm --filter server test`, `pnpm --filter server typecheck`, `pnpm --filter web typecheck` and `pnpm boundaries` pass
 
 ## 5. Server: the list of files of a window
 
@@ -89,7 +89,7 @@
 ## 11. Update the documentation and the changelog
 <!-- ka-step: 5 -->
 
-- [ ] 11.1 Run `/ka:update-docs` for the new route, the new operation and the `worktrees` of the closing ones, `worktree-removals.json` and the hook search by event (server standards), the actions' list as the place for a new panel action (web standards), and the API table and the shortcuts' line of `README.md`; list the sections it changed
+- [ ] 11.1 Run `/ka:update-docs` for the new route, the new operation and the `worktrees` of the closing ones, `worktree-removals.json` and the hook search by event (server standards), the actions' list as the place for a new panel action and `activity-groups.ts` and `search.ts` among the pure modules (web standards), and the API table and the shortcuts' line of `README.md`; list the sections it changed
 - [ ] 11.2 Add the changelog entry with `/ka:changelog` (an API contract and flows visible to the end user)
 - [ ] 11.3 Commit the group with `/ka:commit` once `pnpm --filter server test` passes
 

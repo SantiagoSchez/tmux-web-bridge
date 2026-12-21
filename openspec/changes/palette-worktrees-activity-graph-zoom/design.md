@@ -147,7 +147,7 @@ The hub gives the process the sum of the hooks' limits plus 60 seconds. The reas
 
 ### D12. The grouping is a pure function over the events on screen
 
-`groupActivity(events)` in `shared/activity-groups.ts` receives the filtered events of one day, newest first, and returns `{ events, count, from, to, sameText }[]`. The key of an event is its kind with `host` and `pane` for `question`, `attention` and `done`, and its kind with `host`, `source` and `windowName` for `skipped` and `error`. The other kinds have no key and are never grouped; nor is an event without its pane or its name. Kinds with buttons of their own (`account`) are among those.
+`groupActivity(events, textOf)` in `shared/activity-groups.ts` receives the filtered events of one day, newest first, and the panel's function that writes an event's text, because `sameText` compares what the owner reads (180 and 185 seconds are both «3 min»). It returns `{ events, count, from, to, sameText }[]`. The key of an event is its kind with `host` and `pane` for `question`, `attention` and `done`, and its kind with `host`, `source` and `windowName` for `skipped` and `error`. The other kinds have no key and are never grouped; nor is an event without its pane or its name. Kinds with buttons of their own (`account`) are among those.
 
 `Activity.tsx` calls it after the filter and the day split, so the hub stores and sends what it does today. The expanded groups are a set of the oldest event's ids, which do not change when a new event joins. The 300 events on screen are the ones before grouping.
 

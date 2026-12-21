@@ -4703,6 +4703,38 @@ textarea.text-input {
 .act-skipped .project-hint {
   color: var(--yellow);
 }
+/* Equal events in one row, with the button that shows each of them apart. */
+.activity-group {
+  display: flex;
+  align-items: center;
+}
+/* The range and the button take room: no space around the range but the row's gap, so the name keeps it. */
+.activity-group > .activity-row {
+  flex: 1;
+  min-width: 0;
+  padding-right: 0;
+}
+.activity-group > .activity-row > .activity-time {
+  padding-left: 0;
+}
+.activity-more[aria-expanded='true'] svg {
+  transform: rotate(180deg);
+}
+.activity-count {
+  margin-left: 6px;
+  color: var(--subtext0);
+  font-weight: 600;
+  white-space: nowrap;
+}
+/* One event of an expanded group, in line with the row's words: its time, then what it says. */
+.activity-event {
+  min-height: var(--tap);
+  padding-left: 44px;
+}
+.activity-event .activity-time {
+  margin-left: 0;
+  padding-left: 0;
+}
 
 
 /* A narrow header (a phone, or the sidebar): its buttons (the views' chevron, the board, bell, connections, settings) take the room the words would. */
