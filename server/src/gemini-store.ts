@@ -155,6 +155,8 @@ export class GeminiStore {
     let changed = false;
     const email = login ? login.email.trim().toLowerCase() : null;
     const state = this.data.hosts[host];
+    // A machine seen with no login, when there is nothing else, is not worth a file: it is read again at boot.
+    const blank = !state && email === null;
     if (!state || state.email !== email) {
       this.data.hosts[host] = { ...state, email };
       changed = true;
@@ -178,7 +180,7 @@ export class GeminiStore {
         }
       }
     }
-    if (changed) this.save();
+    if (changed && !blank) this.save();
     return changed;
   }
 

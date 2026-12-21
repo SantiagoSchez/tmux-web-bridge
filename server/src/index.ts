@@ -43,6 +43,11 @@ import { changesScript, parseChangesView } from './change-graph.js';
 import { createHostFile, FileError, findInReposScript, gitChanges, gitDiff, gitStat, hashHostFile, listHostDir, paneFolders, parseRange, resolvePath, revealHostFile, saveHostFile, statHostFile, streamHostFile, trashHostFile } from './files.js';
 import { newFileName } from '../../shared/files-edit.js';
 import { Heartbeat } from './heartbeat.js';
+import { GeminiAccounts } from './gemini-accounts.js';
+import { AgyAccountWatch, feedGeminiQuota, geminiAccountsMessage, handleGeminiMessage, relayGeminiAccounts } from './gemini-panel.js';
+import { GeminiStore } from './gemini-store.js';
+import { GeminiUsage } from './gemini-usage.js';
+import { GeminiLimitWatch } from './gemini-watch.js';
 import { HostMonitor } from './host.js';
 import { checkLimits, type LimitsCheck, SentLimits } from './limits-check.js';
 import { Notifier, respondToChoice } from './notifications.js';
@@ -105,6 +110,11 @@ const accounts = new AccountManager(new AccountStore(config.dataDir, claudeAccou
   readings: () => [...checkNow().kept.values()].flat(),
   order: () => hostOrder.list,
 });
+// Antigravity's Google accounts are kept apart too (gemini-accounts.ts): their logins are read and written on the
+// machines through their own agy, never by the hub, and the automatic switch below never sees them.
+const geminiAccounts = new GeminiAccounts(new GeminiStore(config.dataDir), hosts);
+const geminiUsage = new GeminiUsage(geminiAccounts, usage);
+const agyAccountWatch = new AgyAccountWatch();
 const conns = new ConnectionRegistry();
 const settings = new SettingsStore(config.dataDir);
 const push = new PushService(config, () => quietReason(settings.value.mute, settings.value.quietHours, new Date()));
@@ -134,6 +144,14 @@ const rotation = new AccountRotation({
   machines: () => hostOrder.list.map((id) => ({ id, status: hosts.get(id)?.snapshot.status ?? 'connecting' })),
   switchHost: (host, account) => accounts.switchHost(host, account),
   report: reportRotation,
+});
+// The Gemini limit warning (Ajustes › Antigravity): it only warns, it never switches an account on its own.
+const geminiWatch = new GeminiLimitWatch({
+  settings: () => settings.value.geminiWarning,
+  accounts: () => geminiAccounts.info(),
+  hosts: () => [...hosts.values()].map((h) => h.snapshot),
+  activity,
+  push,
 });
 const scratchpads = new ScratchpadStore(config.dataDir);
 const trello = new TrelloService(config.dataDir);
@@ -377,7 +395,12 @@ function attachHost(saved: SavedHost): HostMonitor {
     if (sent.accountsChanged(check)) broadcastAccounts(check);
     let added = false;
     for (const l of check.kept.get(info.id) ?? []) added = usage.add(l) || added;
-    if (added) broadcast({ t: 'usage', samples: usage.list });
+    // What agy's statusline published of the Gemini accounts' quota goes to the forecast too, and an agy pane
+    // signed in with another account than the machine's is a login the hub has not seen.
+    const geminiAdded = feedGeminiQuota(info, geminiAccounts.store, usage);
+    if (agyAccountWatch.differs(info, geminiAccounts.store)) void geminiAccounts.inspect(info.id, true);
+    geminiWatch.check();
+    if (added || geminiAdded) broadcast({ t: 'usage', samples: usage.list });
     // A new statusline reading, or a machine that just connected (it may be due a switch).
     const connected = info.status === 'ok' && !wasOk;
     const statusChanged = (info.status === 'ok') !== wasOk;
@@ -395,6 +418,7 @@ function attachHost(saved: SavedHost): HostMonitor {
   });
   hosts.set(host.id, host);
   accounts.watch(host);
+  geminiAccounts.watch(host);
   return host;
 }
 
@@ -410,6 +434,7 @@ function detachHost(id: string): void {
   host.exec.closeMaster();
   hosts.delete(id);
   sent.forget(id);
+  agyAccountWatch.forget(id);
 }
 
 for (const saved of machines.list) attachHost(saved);
@@ -433,6 +458,12 @@ accounts.on('change', (info: AccountsInfo) => {
   void rotation.evaluate();
   void board.check();
 });
+relayGeminiAccounts(geminiAccounts, broadcast);
+// A reading of the hub's own: the forecast gets it as the Claude loop's readings do, and the warning looks at it.
+geminiUsage.on('reading', () => {
+  broadcast({ t: 'usage', samples: usage.list });
+  geminiWatch.check();
+});
 conns.on('change', (list) => broadcast({ t: 'connections', list }));
 updates.on('change', (info) => broadcast({ t: 'updates', info }));
 settings.on('change', (value) => {
@@ -447,6 +478,7 @@ settings.on('change', (value) => {
   dictation.setEnabled(value.dictation);
   broadcast({ t: 'settings', settings: value });
   void rotation.evaluate();
+  geminiWatch.check();
   // New limits, the pause, a folder removed: the queue may launch or wait otherwise.
   void board.check();
 });
@@ -645,6 +677,7 @@ app.get('/ws', { websocket: true }, (ws, req) => {
   send(ws, { t: 'machines', info: machinesInfo() });
   send(ws, { t: 'dictation', info: dictation.info });
   send(ws, { t: 'accounts', info: accountsView(check) });
+  send(ws, geminiAccountsMessage(geminiAccounts));
   send(ws, { t: 'activity', events: activity.list.slice(0, 400) });
   send(ws, { t: 'scratchpads', pads: scratchpads.pads });
   send(ws, { t: 'scheduled', list: scheduled.list });
@@ -729,6 +762,10 @@ app.get('/ws', { websocket: true }, (ws, req) => {
           send(ws, { t: 'result', id, ok: true, data: await accounts.run(op) });
           break;
         }
+        case 'gemini':
+          // It answers its own errors: `req` is what pairs the answer with the request.
+          await handleGeminiMessage(geminiAccounts, msg, (m) => send(ws, m));
+          break;
       }
     } catch (err) {
       if (msg.t === 'action' || msg.t === 'account') {
@@ -862,7 +899,7 @@ function statusHeaders(reply: FastifyReply): FastifyReply {
 app.get(STATUS_ROUTE, async (_req, reply) => {
   statusHeaders(reply);
   const check = checkNow();
-  return hubStatus(treeView(check), board.list, Date.now(), lastStats, accountsView(check).list, settings.value.folders) satisfies HubStatus;
+  return hubStatus(treeView(check), board.list, Date.now(), lastStats, accountsView(check).list, settings.value.folders, geminiAccounts.info().accounts) satisfies HubStatus;
 });
 /** The CORS preflight of a page that sends the token from another origin. */
 app.options(STATUS_ROUTE, async (_req, reply) =>
@@ -1339,6 +1376,7 @@ app.post('/api/machines/:id/delete', async (req, reply) => {
     if (!kit.ok) return reply.code(409).send({ error: kit.log, kit });
   }
   detachHost(id);
+  geminiAccounts.forget(id);
   machines.remove(id);
   agentTokens.revoke(id);
   settings.forgetHost(id);
@@ -1973,6 +2011,8 @@ if (existsSync(webDist)) {
 
 for (const host of hosts.values()) host.start();
 accounts.start();
+geminiAccounts.start();
+geminiUsage.start();
 messenger.start();
 await app.listen({ host: config.listen.host, port: config.listen.port });
 if (notifyApp && config.notifyListen) {
@@ -2010,6 +2050,8 @@ if (process.env.WATCHDOG_TCP) {
 const shutdown = () => {
   for (const host of hosts.values()) host.stop();
   accounts.stop();
+  geminiAccounts.stop();
+  geminiUsage.stop();
   activity.save();
   void Promise.all([app.close(), notifyApp?.close()]).then(() => process.exit(0));
   setTimeout(() => process.exit(0), 3000).unref();

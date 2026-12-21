@@ -69,11 +69,12 @@
 
 ## 9. Wiring in the hub
 
-- [ ] 9.1 Delegate this group to `ka-developer`: layer server (`server/src/index.ts` and the WebSocket handler), tasks 9.2 to 9.4, `design.md` (D10, D11)
-- [ ] 9.2 Write failing tests for the WebSocket `gemini` operations (`loginStart`, `loginFinish`, `loginCancel`, `switch`, `rename`, `remove`): each reaches `GeminiAccounts`, an unknown account or machine answers an error, and every client gets `geminiAccounts` on connect and on each change
-- [ ] 9.3 Build `GeminiAccounts`, its watch and its runner in `server/src/index.ts`, and pass them to the WebSocket handler, the status route and the poll loop; verify 9.2 passes
-- [ ] 9.4 Boot smoke test: start the hub on a temporary data folder and a free port with an isolated `TMUX_TMPDIR`, wait for its ready log line, request `GET /api/status` with a status token, check it answers 200 with `accounts` and that `gemini-accounts.json` was not created before an account exists, and stop it, killing its process group; record the log line here
-- [ ] 9.5 Commit the group with `/ka:commit` once `pnpm --filter server test` and `pnpm --filter server typecheck` pass
+- [x] 9.1 Delegate this group to `ka-developer`: layer server (`server/src/index.ts` and the WebSocket handler), tasks 9.2 to 9.4, `design.md` (D10, D11)
+- [x] 9.2 Write failing tests for the WebSocket `gemini` operations (`loginStart`, `loginFinish`, `loginCancel`, `switch`, `rename`, `remove`): each reaches `GeminiAccounts`, an unknown account or machine answers an error, and every client gets `geminiAccounts` on connect and on each change
+- [x] 9.3 Build `GeminiAccounts`, its watch and its runner in `server/src/index.ts`, and pass them to the WebSocket handler, the status route and the poll loop; verify 9.2 passes
+- [x] 9.4 Boot smoke test: start the hub on a temporary data folder and a free port with an isolated `TMUX_TMPDIR`, wait for its ready log line, request `GET /api/status` with a status token, check it answers 200 with `accounts` and that `gemini-accounts.json` was not created before an account exists, and stop it, killing its process group; record the log line here
+  - Ran the hub with `TMUX_WEB_CONFIG` on a temporary config (free port, temporary `dataDir`), an isolated `TMUX_TMPDIR` and `HOME`, `TMUX`/`TMUX_PANE` unset, under `setsid timeout 90`. Ready line: `tmux-web-bridge escuchando en http://127.0.0.1:33173 (0 máquinas, config …/config.yaml)`. `GET /api/status` with a status token answered 200 with `accounts: []` (401 without it); no `gemini-accounts.json` existed after the request or the stop; a WebSocket client got `geminiAccounts` on connect and `Cuenta desconocida` for a `switch`. Stopped with `kill -TERM -- -<PGID>`, no process left.
+- [x] 9.5 Commit the group with `/ka:commit` once `pnpm --filter server test` and `pnpm --filter server typecheck` pass
 
 ## 10. The panel
 

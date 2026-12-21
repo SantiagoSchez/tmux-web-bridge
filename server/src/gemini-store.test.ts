@@ -54,6 +54,14 @@ test('a store with no file starts empty and writes none until something changes'
   assert.equal(existsSync(join(dir, 'gemini-accounts.json')), false);
 }));
 
+test('a machine seen with no login writes no file; the file comes with the first account or login, and keeps what was seen before', withDir((dir) => {
+  const store = new GeminiStore(dir);
+  assert.equal(store.observe('dev-box', null), true);
+  assert.equal(existsSync(join(dir, 'gemini-accounts.json')), false);
+  store.observe('mac', login('ana@example.com'));
+  assert.equal(JSON.parse(readFileSync(join(dir, 'gemini-accounts.json'), 'utf8')).hosts['dev-box'].email, null);
+}));
+
 test('the accounts, their logins, the machines and the removed emails survive a restart', withDir((dir) => {
   const store = new GeminiStore(dir);
   store.observe('dev-box', login('ana@example.com'));

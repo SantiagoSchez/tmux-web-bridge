@@ -1452,7 +1452,8 @@ export type ClientMessage =
   | { t: 'agentRuleRevoke'; id: string }
   | ({ t: 'action'; id: number; host: string } & ActionOp)
   | ({ t: 'account'; id: number } & AccountOp)
-  | ({ t: 'gemini' } & GeminiOp);
+  /** `req` pairs the answer (`{ t: 'result', id: req }`) with the request: `id` of an op is the account's. */
+  | ({ t: 'gemini'; req: number } & GeminiOp);
 
 /** Messages from the hub to the browser over /ws. */
 export type ServerMessage =

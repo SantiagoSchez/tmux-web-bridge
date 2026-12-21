@@ -114,7 +114,7 @@ A `GeminiLimitWatch` (`server/src/gemini-watch.ts`) runs after each hub reading 
 ### D10. Wire contracts
 
 - `shared/types.ts`: `GeminiAccount { id, alias, email, plan?, buckets?: GeminiBuckets, readAt?, usageError?, activeOn: string[], pending: {host, waiting: string[]}[], needsLogin }`; `GeminiAccountsInfo { accounts, runners: {id, name}[], login?: { host, url?, error? } }`; the parsers and the warning defaults live in `shared/gemini.ts`.
-- WebSocket client to hub: `{ t: 'gemini', op: 'loginStart', host } | { op: 'loginFinish', code } | { op: 'loginCancel' } | { op: 'switch', id, host } | { op: 'rename', id, alias } | { op: 'remove', id }`. Hub to client: `{ t: 'geminiAccounts', info }` on change and on connect.
+- WebSocket client to hub, each with a request number `req` (the hub answers `{ t: 'result', id: req, ok, data?, error? }`; `id` already names the account): `{ t: 'gemini', req, op: 'loginStart', host } | { op: 'loginFinish', code } | { op: 'loginCancel' } | { op: 'switch', id, host } | { op: 'rename', id, alias } | { op: 'remove', id }`. Hub to client: `{ t: 'geminiAccounts', info }` on change and on connect.
 - `StatusAccount` gains `agent: AgentId`; Gemini accounts come after Claude's, with `fiveHour`/`sevenDay` from the Gemini buckets.
 - `HubSettings.geminiWarning: GeminiWarningSettings` (`{ fiveHour, sevenDay }`); `shared/settings-sections.ts` gains `{ id: 'agy', label: 'Antigravity' }` after `claude`.
 - Stream Deck: the action's UUID is unchanged, so placed keys keep working; only its name in the manifest, the property inspector and the README change, and `limitsAccountChoices` appends «(Gemini)» when `agent === 'agy'` (an account with no agent counts as Claude's).
