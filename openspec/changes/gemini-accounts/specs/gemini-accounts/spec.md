@@ -180,7 +180,7 @@ When the owner taps «Reiniciar agy» on a pending switch, the hub SHALL write t
 
 ### Requirement: The hub reads each Gemini account's quota
 
-Every 10 minutes, and right after an account is added or signed in again, the hub SHALL read each Gemini account's four quota buckets (Gemini 5 hours, Gemini weekly, Claude and GPT 5 hours, Claude and GPT weekly) with agy's own usage command, run with that account's login in a temporary home on a connected Linux machine with agy, and SHALL delete that home afterwards. A login agy refuses SHALL mark the account as needing a new login.
+Every 10 minutes, and right after an account is added or signed in again, the hub SHALL read each Gemini account's four quota buckets (Gemini 5 hours, Gemini weekly, Claude and GPT 5 hours, Claude and GPT weekly) with agy's own usage command, run with that account's login in a temporary home on a connected Linux machine with agy, and SHALL delete that home afterwards.
 
 #### Scenario: An account no machine uses
 
@@ -194,11 +194,33 @@ Every 10 minutes, and right after an account is added or signed in again, the hu
 - **WHEN** the hub's next reading is due
 - **THEN** each Gemini account keeps its last reading with the time it was taken
 
+### Requirement: Only a repeated refusal marks a Gemini account as needing a new login
+
+agy gives the same answer when Google refuses the login and when renewing it times out. One such answer SHALL only show as the reason the quota could not be read, and the third in a row SHALL mark the account as needing a new login. A marked account SHALL still be read, and a reading, or a machine's renewed copy of the same login, SHALL clear the mark.
+
 #### Scenario: A revoked login
 
 - **GIVEN** the owner revoked Antigravity's access in the Google account of «trabajo»
-- **WHEN** the hub reads «trabajo»'s quota
-- **THEN** «trabajo» is marked as needing a new login and its menu offers «Iniciar sesión otra vez»
+- **WHEN** the hub reads «trabajo»'s quota three times in a row
+- **THEN** after the first two «trabajo» shows that agy could not renew its login, and after the third it is marked as needing a new login and its menu offers «Iniciar sesión otra vez»
+
+#### Scenario: A renewal that times out once
+
+- **GIVEN** «personal» works, and the hub's copy of its login has an expired access token
+- **WHEN** agy's renewal of it times out on one reading and the next reading works
+- **THEN** «personal» is never marked as needing a new login, and its row shows the new reading
+
+#### Scenario: A marked account that works again
+
+- **GIVEN** «personal» is marked as needing a new login
+- **WHEN** a reading of its quota works
+- **THEN** «personal» is no longer marked, and its row shows that reading
+
+#### Scenario: A machine renewed a login the hub had given up on
+
+- **GIVEN** «personal» is marked as needing a new login, and `dev-box`'s agy is signed in with the same login
+- **WHEN** `dev-box`'s agy renews it and the hub reads `dev-box`'s login
+- **THEN** «personal» is no longer marked, and the hub keeps `dev-box`'s renewed copy
 
 ### Requirement: The hub never switches a Gemini account on its own
 

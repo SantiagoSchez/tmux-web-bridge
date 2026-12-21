@@ -161,9 +161,10 @@ export class GeminiStore {
   /**
    * What a machine's agy is signed in with (`null`: not signed in). The machine is shown on that email;
    * an email the hub does not keep brings its account in, unless the owner removed it. For a kept
-   * account, a copy of the login the machine renewed (the same refresh token, a later expiry) is kept,
-   * and a login with another refresh token (the owner signed in again there) replaces the login and
-   * clears `needsLogin`. Returns whether anything changed.
+   * account, a copy of the login the machine renewed (the same refresh token, a later expiry) is kept and
+   * clears `needsLogin`: the machine's agy renewed it, so the login works. A login with another refresh
+   * token (the owner signed in again there) replaces the login and clears `needsLogin` too. Returns
+   * whether anything changed.
    */
   observe(host: string, login: GeminiHostLogin | null): boolean {
     let changed = false;
@@ -190,6 +191,10 @@ export class GeminiStore {
           changed = true;
         } else if (seen && seen.expires > mine.expires) {
           known.token = login.document;
+          if (known.needsLogin) {
+            known.needsLogin = false;
+            known.usageError = undefined;
+          }
           changed = true;
         }
       }

@@ -19,7 +19,7 @@ See proposal.md for why. What shapes the approach:
 
 **Goals:**
 
-- Gemini accounts in a manager of their own, so Claude Code's account code and data are not touched beyond what the agent field and the strip grouping need.
+- Gemini accounts in a manager of their own, so Claude Code's account code and data are not touched beyond what the agent field, the strip's agent mascot and the shared settings cards (D12) need.
 - No Google client, secret or endpoint in the hub: every call to Google goes through the `agy` binary of a machine.
 - One script per machine operation, run over the existing SSH connection, with every temporary home removed by a trap.
 
@@ -130,6 +130,28 @@ A `GeminiLimitWatch` (`server/src/gemini-watch.ts`) runs after each hub reading 
 ### D11. The wiring in index.ts changes, so the change carries a boot smoke test
 
 `server/src/index.ts` builds `GeminiAccounts`, its watch and the runner, passes them to the WebSocket handler, the status route and the poll loop. Errors there do not surface in typecheck or unit tests, so a task starts the hub, waits for its ready line and stops it.
+
+### D12. Both agents' settings share one structure and one set of components
+
+The owner asked, after trying the branch, for Ajustes › Claude Code and Ajustes › Antigravity to look the same where they do the same thing. Both sections show, in this order: «Cuentas de Claude» / «Cuentas de Gemini», «Máquinas con Claude Code» / «Máquinas con agy», the thresholds card («Cambio automático de cuenta» / «Aviso de límites»), then what only that agent has (Claude Code: «Límites en la status line» and «Título de las ventanas a partir del primer prompt»).
+
+- **The accounts card** is one web component fed by a per-agent adapter: each row has the alias, the plan, the email when the alias differs, «Necesita iniciar sesión», the reason the usage could not be read, «En uso en» with the machines (or «Sin usar en ninguna máquina»), and the buttons «Usar aquí» (with a window of that agent's machine open), «Usar en una máquina…», «Renombrar», the login button and «Quitar del hub»; then «Añadir una cuenta de Claude» / «Añadir una cuenta de Gemini». What differs stays in the adapter: Claude's spare logins (`·2`) and «Añadir una sesión de esta cuenta» (or «Iniciar sesión otra vez» when it needs one), Gemini's pending switch with «Reiniciar agy» and its «Iniciar sesión otra vez». The account menus of the strip take the same labels («Usar en una máquina…», «Renombrar»): Gemini's «Usar en otra máquina…» and «Cambiar nombre» go.
+- **The machines card** lists, for Claude Code, every machine of the hub with the account `AccountsInfo.hosts` gives (or «Sin sesión»), with its automatic-switch switch beside it (moved out of the thresholds card); for agy, the machines it already lists.
+- **The thresholds card** labels both thresholds «Límite de 5 h» and «Límite semanal».
+- Only the web layer changes: Claude's list uses `AccountsInfo` and the account operations the strip's menu already sends.
+
+### D13. The strip marks each account with its agent's mascot
+
+The headings «Claude Code» and «Antigravity» of the strip go. Every account row starts with its agent's mascot (the `Mascot` component, still, at the strip's text size), Claude Code's accounts first and Gemini's after, as now. With accounts of one agent only, the mascot still shows: the strip says which agent an account is for, whatever else there is.
+
+### D14. agy's «authentication failed or timed out» is not taken as a lost login at once
+
+agy 1.6.1 answers `/usage` with `status: ERROR` and «authentication failed or timed out» both when Google refuses the refresh token and when renewing an expired access token does not finish in time (checked: an unreachable proxy with an expired access token gives that same answer). The hub's copy of a login often has an expired access token, so a slow renewal marked a working account as needing a new login; the reader then skipped it, and a machine's renewed copy did not clear the mark, since it has the same refresh token. So:
+
+- An answer that looks like a refused login counts toward a streak kept per account in memory; until the third in a row it only sets the account's `usageError` («agy no pudo renovar la sesión (1 de 3)»). The third marks the account as needing a new login. Any other answer, a reading or an error, ends the streak.
+- An account that needs a new login is still read every 10 minutes; a reading clears the mark and the error.
+- `GeminiStore.observe` clears the mark when a machine's login of the account has the same refresh token and a later expiry than the hub's copy: the machine renewed it, so the login works. The hub takes that copy, as it already does.
+- A hub restart forgets the streak: the next reading starts it again, which costs at most two more reads before a real refusal is marked.
 
 ## Risks / Trade-offs
 

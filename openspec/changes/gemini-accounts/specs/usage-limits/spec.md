@@ -1,20 +1,20 @@
 ## ADDED Requirements
 
-### Requirement: The strip groups the accounts by agent
+### Requirement: Each account of the strip shows its agent
 
-When the hub keeps accounts of more than one agent, the usage strip SHALL show each agent's accounts together under the agent's name, «Claude Code» first and «Antigravity» after. With accounts of only one agent, it SHALL show no agent's name.
+Every account row of the usage strip SHALL start with its agent's mascot, Claude Code's or Antigravity's, whatever agents the hub keeps accounts of. The strip SHALL show no heading per agent, and SHALL list Claude Code's accounts first and the Gemini accounts after.
 
 #### Scenario: Both agents have accounts
 
 - **GIVEN** the hub keeps the Claude Code accounts «work» and «home» and the Gemini account «personal»
 - **WHEN** the owner looks at the usage strip
-- **THEN** it shows «Claude Code» with «home» and «work», then «Antigravity» with «personal»
+- **THEN** it shows «home» and «work», each after Claude Code's mascot, then «personal» after Antigravity's, and no «Claude Code» or «Antigravity» heading
 
 #### Scenario: Only Claude Code accounts
 
 - **GIVEN** the hub keeps only Claude Code accounts
 - **WHEN** the owner looks at the usage strip
-- **THEN** it shows the accounts as before, with no agent's name
+- **THEN** each account still starts with Claude Code's mascot
 
 ### Requirement: A Gemini account's row shows its four buckets
 

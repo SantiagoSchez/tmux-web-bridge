@@ -238,12 +238,28 @@ test('a login a machine renewed (same refresh token, later expiry) is kept; an o
   assert.equal(store.get(ANA)!.token, later);
 }));
 
-test('a renewed access token does not clear a login that stopped working, a new refresh token does', withDir((dir) => {
+test('a machine\'s copy of the login with the same refresh token and a later expiry clears needsLogin and is kept', withDir((dir) => {
+  const store = new GeminiStore(dir);
+  store.observe('dev-box', login('ana@example.com', 'a', '2026-12-21T01:00:00Z'));
+  store.markNeedsLogin(ANA, 'agy no pudo renovar la sesión');
+  const renewed = tokenDoc('ana@example.com', 'a', '2026-12-21T02:00:00Z');
+  assert.equal(store.observe('dev-box', { email: 'ana@example.com', document: renewed }), true);
+  assert.deepEqual([store.get(ANA)!.needsLogin, store.get(ANA)!.usageError, store.get(ANA)!.token], [false, undefined, renewed]);
+}));
+
+test('a machine\'s copy of the login that is not later than the hub\'s leaves needsLogin as it is', withDir((dir) => {
+  const store = new GeminiStore(dir);
+  store.observe('dev-box', login('ana@example.com', 'a', '2026-12-21T02:00:00Z'));
+  store.markNeedsLogin(ANA, 'revocado');
+  store.observe('mac', login('ana@example.com', 'a', '2026-12-21T01:00:00Z'));
+  store.observe('dev-box', login('ana@example.com', 'a', '2026-12-21T02:00:00Z'));
+  assert.deepEqual([store.get(ANA)!.needsLogin, store.get(ANA)!.usageError], [true, 'revocado']);
+}));
+
+test('a login with another refresh token clears needsLogin and replaces the login', withDir((dir) => {
   const store = new GeminiStore(dir);
   store.observe('dev-box', login('ana@example.com', 'a', '2026-12-21T01:00:00Z'));
   store.markNeedsLogin(ANA, 'revocado');
-  store.observe('dev-box', login('ana@example.com', 'a', '2026-12-21T02:00:00Z'));
-  assert.equal(store.get(ANA)!.needsLogin, true);
   // The owner signed in again by hand on the machine: another refresh token.
   const signedAgain = tokenDoc('ana@example.com', 'b', '2026-12-21T03:00:00Z');
   store.observe('dev-box', { email: 'ana@example.com', document: signedAgain });

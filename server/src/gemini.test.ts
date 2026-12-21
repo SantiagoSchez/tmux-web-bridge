@@ -201,7 +201,8 @@ test('when an email appears twice in @agent_quota, its freshest reading is the o
 });
 
 test('a bucket the kit wrote as «-» comes back absent, the others keep use and reset', () => {
-  // The kit writes a bucket agy did not report as «- 0», and no plan as the ten fields.
+  // The kit writes a bucket agy did not report as «- 0». This entry has no plan field, which the kit always
+  // writes («-» when agy gives none): the parser still takes an entry that ends after the ten fields.
   assert.deepEqual(parseAgentQuota(`${ANA} 1797814000 7 1797814394 - 0 - 0 3 0`), [
     { email: ANA, updatedAt: 1797814000, buckets: { g5: { used: 7, reset: 1797814394 }, tw: { used: 3, reset: 0 } } },
   ]);

@@ -15,7 +15,9 @@ The experiment of the issue (one account, agy 1.6.1) settled how agy behaves: a 
 - **Each machine's Gemini account.** The hub reads the agy login of each machine (the file on Linux, the Keychain item on a Mac) and shows which account it is on; a login of an account the hub does not know is adopted, as with Claude Code.
 - **Switching a machine's Gemini account.** «Usar aquí» or the account's menu writes the new login on the machine at once; the agy already running keeps the old account until the owner restarts it, so the hub never restarts an agy on its own. The panel shows the switch as pending with «Reiniciar agy», which stops the machine's shared agy server and restarts each agy pane on its conversation (`--conversation <id>`). Once no agy pane of the machine is working, «Actividad» says the agy can be restarted, with the same button.
 - **Quota.** Every 10 minutes the hub reads each Gemini account's four quota buckets (Gemini 5 h, Gemini weekly, Claude and GPT 5 h, Claude and GPT weekly) with `agy -p /usage` in a temporary home on a connected machine with agy. The host kit publishes the live quota and email of agy's statusline, which completes those readings as Claude's statusline readings do.
-- **Limits strip by agent.** The usage strip groups the accounts under «Claude Code» and «Antigravity»; a Gemini row shows its four buckets, each with its forecast of when it runs out.
+- **Limits strip with each account's agent.** Each account of the usage strip starts with its agent's mascot, Claude Code's or Antigravity's, with no heading per agent; a Gemini row shows its four buckets, each with its forecast of when it runs out.
+- **One structure for both agents' settings.** Ajustes › Claude Code and Ajustes › Antigravity show the same cards in the same order, with the same labels: the agent's accounts (each with its machines and its actions, and the add button last), its machines with the account each is on, and the limit thresholds; then what only that agent has. Claude Code's accounts get a list in Ajustes for the first time, with the actions of their menu in the strip.
+- **A slow renewal is not a lost login.** agy answers `/usage` with the same «authentication failed or timed out» when Google refuses the login and when renewing the access token times out, so one such answer only says why the quota could not be read; an account needs a new login after three in a row, it is still read meanwhile, and a reading, or a machine that renewed the same login, clears the mark.
 - **A warning instead of an automatic switch.** Consumer Gemini plans reportedly do not allow automatic account rotation to get around limits, so the hub never switches a Gemini account on its own. When a machine's Gemini account passes the Gemini 5-hour or weekly threshold (set in Ajustes › Antigravity), the hub warns once per window in «Actividad» and by push, naming the account with most margin, and the «Actividad» entry switches the machine to it with one tap. The automatic switch of Claude Code accounts stays as it is, and only ever moves among Claude Code accounts.
 - **Removing a Gemini account** forgets it and its login; the machines on it keep their agy logged in, and the hub does not adopt that login again until the account is added back.
 - **Status route and Stream Deck.** `GET /api/status` lists the Gemini accounts too, each account with its agent; a Gemini account's 5-hour and weekly use are its Gemini bucket's. The Stream Deck limits key, renamed «Límites de las cuentas», offers them by alias marked «(Gemini)».
@@ -28,12 +30,13 @@ The experiment of the issue (one account, agy 1.6.1) settled how agy behaves: a 
 
 ### Modified Capabilities
 
-- `usage-limits`: the strip groups accounts by agent, and a Gemini account's row shows its four quota buckets with their forecast.
+- `usage-limits`: each account of the strip shows its agent's mascot, and a Gemini account's row shows its four quota buckets with their forecast.
 - `account-auto-switch`: the automatic switch moves only among Claude Code accounts.
 - `agent-providers`: the kit publishes agy's account and quota from its statusline.
 - `status-api`: the account list carries each account's agent and includes the Gemini accounts.
 - `stream-deck-plugin`: the limits key is renamed and tells Gemini accounts apart in its account list.
-- `settings-screen`: a new «Antigravity» section after «Claude Code», holding the Gemini accounts and the warning thresholds.
+- `settings-screen`: a new «Antigravity» section after «Claude Code», and both sections with one structure: accounts, machines, thresholds.
+- `claude-accounts`: «Añadir una cuenta de Claude» moves to the list of Claude accounts in Ajustes › Claude Code.
 
 ## Impact
 

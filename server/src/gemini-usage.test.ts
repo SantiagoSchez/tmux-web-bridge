@@ -103,13 +103,25 @@ test('a login renewed by agy never replaces one the owner added while the run la
   assert.equal(store.get(ANA)!.token, tokenDoc('ana@example.com', 'again'));
 }));
 
-test('a login agy refuses marks the account as needing a new login and keeps its last reading', withDir(async (dir) => {
+/** One `/usage` per call of `read`, ten minutes apart as the reader's own pass would. */
+async function readAgain(reader: GeminiUsage, clock: { now: number }) {
+  clock.now += 11 * 60_000;
+  await reader.read(ANA);
+}
+
+test('agy refusing a login three times in a row marks the account as needing a new login, and the first two only say agy could not renew it', withDir(async (dir) => {
   const { dev, store, reader, accounts, clock } = await setup(dir);
   await reader.read(ANA);
   const readAt = store.get(ANA)!.readAt;
-  clock.now += 11 * 60_000;
   dev.agy.setMode('auth');
-  await reader.read(ANA);
+
+  await readAgain(reader, clock);
+  assert.deepEqual([store.get(ANA)!.needsLogin, store.get(ANA)!.usageError], [false, 'agy no pudo renovar la sesión (1 de 3)']);
+  assert.equal(shown(accounts.info())?.usageError, 'agy no pudo renovar la sesión (1 de 3)');
+  await readAgain(reader, clock);
+  assert.deepEqual([store.get(ANA)!.needsLogin, store.get(ANA)!.usageError], [false, 'agy no pudo renovar la sesión (2 de 3)']);
+  await readAgain(reader, clock);
+
   const account = store.get(ANA)!;
   assert.equal(account.needsLogin, true);
   assert.match(account.usageError ?? '', /authentication failed/);
@@ -119,27 +131,88 @@ test('a login agy refuses marks the account as needing a new login and keeps its
   assert.deepEqual(dev.leftovers(), []);
 }));
 
-test('an account that needs a new login is not read again until it has one', withDir(async (dir) => {
+test('a renewal that times out once and is followed by a reading never marks the account, and the reading is stored', withDir(async (dir) => {
   const { dev, store, reader, clock } = await setup(dir);
   dev.agy.setMode('auth');
-  await reader.read(ANA);
-  const runs = () => dev.agy.note('usage-args');
-  const before = runs();
-  clock.now += 11 * 60_000;
+  await readAgain(reader, clock);
+  assert.equal(store.get(ANA)!.usageError, 'agy no pudo renovar la sesión (1 de 3)');
   dev.agy.setMode('ok');
+  await readAgain(reader, clock);
+  const account = store.get(ANA)!;
+  assert.deepEqual([account.needsLogin, account.usageError, account.buckets, account.readAt], [false, undefined, FIXTURE, sec(clock)]);
+}));
+
+test('an answer that is not a refusal ends the streak: two refusals, a failure of another kind, and a refusal count from one again', withDir(async (dir) => {
+  const { dev, store, reader, clock } = await setup(dir);
+  dev.agy.setMode('auth');
+  await readAgain(reader, clock);
+  await readAgain(reader, clock);
+  dev.agy.setMode('garbage');
+  await readAgain(reader, clock);
+  assert.match(store.get(ANA)!.usageError ?? '', /JSON/);
+  dev.agy.setMode('auth');
+  await readAgain(reader, clock);
+  assert.deepEqual([store.get(ANA)!.needsLogin, store.get(ANA)!.usageError], [false, 'agy no pudo renovar la sesión (1 de 3)']);
+}));
+
+test('an account marked as needing a new login is still read, and a reading clears the mark and the error', withDir(async (dir) => {
+  const { dev, store, reader, clock } = await setup(dir);
+  dev.agy.setMode('auth');
+  for (let i = 0; i < 3; i++) await readAgain(reader, clock);
+  assert.equal(store.get(ANA)!.needsLogin, true);
+  dev.agy.setMode('ok');
+  // Not due yet: the 10 minutes apply to a marked account too.
   await reader.readDue();
   assert.equal(store.get(ANA)!.needsLogin, true);
-  assert.equal(runs(), before);
-  // Signing in again reads it at once.
-  store.addLogin(tokenDoc('ana@example.com', 'again'));
+
+  clock.now += 11 * 60_000;
+  const readings: string[] = [];
+  reader.on('reading', (id: string) => readings.push(id));
   await reader.readDue();
+  assert.deepEqual(readings, [ANA]);
+  const account = store.get(ANA)!;
+  assert.deepEqual([account.needsLogin, account.usageError, account.buckets], [false, undefined, FIXTURE]);
+}));
+
+test('once a new login clears the mark, the streak starts again: one refusal says «1 de 3» and does not mark', withDir(async (dir) => {
+  const { dev, store, reader, clock } = await setup(dir);
+  dev.agy.setMode('auth');
+  for (let i = 0; i < 3; i++) await readAgain(reader, clock);
+  assert.equal(store.get(ANA)!.needsLogin, true);
+  store.addLogin(tokenDoc('ana@example.com', 'again'));
   assert.equal(store.get(ANA)!.needsLogin, false);
+  await readAgain(reader, clock);
+  assert.deepEqual([store.get(ANA)!.needsLogin, store.get(ANA)!.usageError], [false, 'agy no pudo renovar la sesión (1 de 3)']);
+}));
+
+test('an account removed after two refusals and added again starts its streak from zero', withDir(async (dir) => {
+  const dev = machine(dir, 'dev-box');
+  dev.agy.setLoginToken(tokenDoc('ana@example.com'));
+  const { store, accounts, reader, clock } = await setup(dir, { machines: [dev] });
+  dev.agy.setMode('auth');
+  await readAgain(reader, clock);
+  await readAgain(reader, clock);
+  assert.equal(store.get(ANA)!.usageError, 'agy no pudo renovar la sesión (2 de 3)');
+  store.remove(ANA);
+  await accounts.loginStart('dev-box');
+  await accounts.loginFinish('good-code');
+  // The login added the account again and its quota is read at once, in the background.
+  for (let i = 0; i < 100 && !store.get(ANA)?.usageError; i++) await new Promise((resolve) => setTimeout(resolve, 20));
+  assert.deepEqual([store.get(ANA)!.needsLogin, store.get(ANA)!.usageError], [false, 'agy no pudo renovar la sesión (1 de 3)']);
+}));
+
+test('a marked account that agy still refuses stays marked with agy\'s message', withDir(async (dir) => {
+  const { dev, store, reader, clock } = await setup(dir);
+  dev.agy.setMode('auth');
+  for (let i = 0; i < 4; i++) await readAgain(reader, clock);
+  assert.equal(store.get(ANA)!.needsLogin, true);
+  assert.match(store.get(ANA)!.usageError ?? '', /authentication failed/);
 }));
 
 test('a machine signing in again to an account that needed a login brings the account back and reads its quota at once', withDir(async (dir) => {
   const { dev, store, reader, accounts, clock } = await setup(dir);
   dev.agy.setMode('auth');
-  await reader.read(ANA);
+  for (let i = 0; i < 3; i++) await readAgain(reader, clock);
   assert.equal(store.get(ANA)!.needsLogin, true);
   // Well inside the 10 minutes since the last try: only the new login can bring a reading now.
   clock.now += 60_000;
@@ -151,10 +224,27 @@ test('a machine signing in again to an account that needed a login brings the ac
   assert.deepEqual([store.get(ANA)!.needsLogin, store.get(ANA)!.buckets], [false, FIXTURE]);
 }));
 
-test('a machine signing in with another account leaves an account that needs a login as it is, and reads nothing', withDir(async (dir) => {
-  const { dev, store, reader, accounts } = await setup(dir);
+test('a machine\'s renewed copy of the login of a marked account clears the mark, is kept, and the quota is read at once', withDir(async (dir) => {
+  const { dev, store, reader, accounts, clock } = await setup(dir);
   dev.agy.setMode('auth');
-  await reader.read(ANA);
+  for (let i = 0; i < 3; i++) await readAgain(reader, clock);
+  assert.equal(store.get(ANA)!.needsLogin, true);
+  // Inside the 10 minutes since the last try: only the machine's copy can bring a reading now.
+  clock.now += 60_000;
+  dev.agy.setMode('ok');
+  const renewed = tokenDoc('ana@example.com', 'a', '2026-12-21T05:00:00Z');
+  const read = new Promise<string>((resolve) => reader.once('reading', resolve));
+  putLogin(dev.home, renewed);
+  await accounts.inspect('dev-box', true);
+  assert.equal(await read, ANA);
+  assert.deepEqual([store.get(ANA)!.needsLogin, store.get(ANA)!.buckets], [false, FIXTURE]);
+  assert.equal(store.get(ANA)!.token, renewed);
+}));
+
+test('a machine signing in with another account leaves an account that needs a login as it is, and reads nothing', withDir(async (dir) => {
+  const { dev, store, reader, accounts, clock } = await setup(dir);
+  dev.agy.setMode('auth');
+  for (let i = 0; i < 3; i++) await readAgain(reader, clock);
   const runs = dev.agy.note('usage-args');
   putLogin(dev.home, tokenDoc('bea@example.com'));
   await accounts.inspect('dev-box', true);
