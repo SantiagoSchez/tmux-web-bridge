@@ -92,13 +92,13 @@
 - [x] 9.4 R1-03: an `access-tokens.json` the hub cannot read is moved aside as `access-tokens.json.corrupt-<time>`, as the task board does with its file, with a warning, before the list starts empty, so a new token never overwrites it; `server/src/access-tokens.test.ts` updated first and seen failing; a scenario for it in the spec delta
   - `load()` moves the file aside as `access-tokens.json.corrupt-<time>` with a warning; the constructor always migrates. The unreadable-list test extended (seen failing, 1 of 13) and split from the dropped-entries test
 - [x] 9.5 With the panel built, as in production, `GET /api/ext/<path with no route>` without a token answered 404 instead of the 401 the spec asks: the static files' wildcard route `/*` matched it and `bearerScope` took it for a panel route. `bearerScope` now reads the raw path when the match is `/*`; `auth.test.ts` extended and seen failing first. Found by the boot smoke test, which now passes (39 checks with Tailscale, 46 with a password)
-- [ ] 9.6 Commit the group with `/ka:commit`
+- [x] 9.6 Commit the group with `/ka:commit`
 
 ## 10. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
 
 - [x] 10.1 Run `pnpm --filter server test` and `pnpm --filter server typecheck`, and verify both pass
-  - server: 1611 tests pass; typecheck clean
+  - server: 1611 tests pass; typecheck clean. After the fix of group 9: 1614 pass, typecheck clean; browser-extension 36 pass
 - [x] 10.2 Run `pnpm --filter web typecheck`, and verify it passes
   - web typecheck clean
 - [x] 10.3 Run `pnpm --filter browser-extension test` and `pnpm --filter browser-extension typecheck`, and verify both pass
@@ -122,7 +122,8 @@
 
 - [x] 12.1 Run `/opsx:verify` and fix what it reports through the artifacts
   - No critical issue and no warning: 40/51 tasks (the 11 open are steps 6 to 10), 26 ADDED or MODIFIED requirements found in the code with tests for their scenarios, 4 REMOVED status-api requirements gone (no `status-token` store or route left; only the migration names the old file). The HTTP-level scenarios of `access-tokens` (401 on the panel's API, 404 on an unknown `/api/ext/` path) rest on the unit tests of `bearerScope` and `accessVerdict` plus the boot smoke test of 8.1, not on an automated route test
-- [ ] 12.2 Run `/ka:adversarial-review access-tokens-and-mail-tasks`: it applies because the change has a spec delta; record its round with `ka review-rounds record <file> --source pre-pr`, triage its suggestions and ask its QUESTION findings as the bounded review loop says, and fix its blockers in a group «Fix of the review before the pull request»
+- [x] 12.2 Run `/ka:adversarial-review access-tokens-and-mail-tasks`: it applies because the change has a spec delta; record its round with `ka review-rounds record <file> --source pre-pr`, triage its suggestions and ask its QUESTION findings as the bounded review loop says, and fix its blockers in a group «Fix of the review before the pull request»
+  - Round recorded (`pre-pr`) at ccb790a: R1-01 REQUIRED (a read-only token ran `git fetch` through `GET /api/ext/branches`), R1-02 and R1-03 SUGGESTION routed to `fix` by the triage, no QUESTION. All three fixed in group 9 (271b95f); the first round on the pull request verifies the fix. Re-verified: `openspec validate --strict` and `ka pr-check --before-review` pass
 - [ ] 12.3 Open the pull request with `/ka:commit --pr`
 - [ ] 12.4 Run `/ka:review-pr` in rounds as the bounded review loop says; tick this task only once `ka review-rounds gate` passes and the suggestions routed to `follow-up` have been offered
 
