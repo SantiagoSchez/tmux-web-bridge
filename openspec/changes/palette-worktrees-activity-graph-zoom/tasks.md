@@ -127,54 +127,66 @@
 
 - [x] 13.3 Commit the group with `/ka:commit` once `scripts/test-agent.sh` passes
 
-## 14. Run tests, typecheck and lint
+## 14. Fix of round 4
+
+- [x] 14.1 Delegate this group to `ka-developer`: layers server, tasks 14.2-14.4, finding R4-01, `design.md` (D15) and the spec delta of `agent-messaging`
+- [x] 14.2 Read, in `readBox` of `shared/agent-claude.ts`, a box taller than the pane as `text`, in both screen modes, on the real captures `2.1.354-low-pane-*.ansi`; the permission and the question of a low pane, also with only indented conversation above their rule, stay `null`, and `findInputBox` does not change
+- [x] 14.3 Test `pasteIntoBox` with a box that shows a cut text: one paste and one Enter for a tall message, and a tall draft emptied first
+- [x] 14.4 Test the delivery of a tall message in `agent-messenger.test.ts`: delivered once
+- [x] 14.5 Try it with the real Claude Code and `agy` in low and narrow panes, in both screen modes, with single-paragraph messages and tall drafts
+
+  - Tried with Claude Code 2.1.354 in its two screen modes (45x12, 45x16 and 60x20) and `agy` 1.6.1 (45x14): a message of one paragraph over an empty box and over a draft of 14 lines, each submitted once and alone. The menus `/help`, `/status`, `/config`, `/model` and `/permissions`, and a permission in 45x8, read as no box.
+
+- [x] 14.6 Commit the group with `/ka:commit` once `pnpm --filter server test` passes
+
+## 15. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
 
-- [x] 14.1 Run `pnpm --filter server test` and `pnpm --filter server typecheck`, and verify they pass
-- [x] 14.2 Run `pnpm --filter web typecheck` and `pnpm boundaries`, and verify they pass
-- [x] 14.3 Run the tests of the host kit (`scripts/test-kit-update.sh && scripts/test-window-title.sh && scripts/test-spaces.sh && scripts/test-statusline.sh && scripts/test-native-host.sh && scripts/test-agent.sh`), and verify they pass
-- [x] 14.4 Run `ka pr-check --before-review` and fix every failure it reports
+- [x] 15.1 Run `pnpm --filter server test` and `pnpm --filter server typecheck`, and verify they pass
+- [x] 15.2 Run `pnpm --filter web typecheck` and `pnpm boundaries`, and verify they pass
+- [x] 15.3 Run the tests of the host kit (`scripts/test-kit-update.sh && scripts/test-window-title.sh && scripts/test-spaces.sh && scripts/test-statusline.sh && scripts/test-native-host.sh && scripts/test-agent.sh`), and verify they pass
+- [x] 15.4 Run `ka pr-check --before-review` and fix every failure it reports
 
-## 15. Update the documentation and the changelog
+## 16. Update the documentation and the changelog
 <!-- ka-step: 5 -->
 
-- [x] 15.1 Run `/ka:update-docs` for the new route, the new operation and the `worktrees` of the closing ones, `worktree-removals.json` and the hook search by event (server standards), the actions' list as the place for a new panel action and `activity-groups.ts` and `search.ts` among the pure modules (web standards), and the lines of `README.md` on the shortcuts, «Actividad» and closing a window; list the sections it changed
-- [x] 15.2 Add the changelog entry with `/ka:changelog` (an API contract and flows visible to the end user)
-- [x] 15.3 Commit the group with `/ka:commit` once `pnpm --filter server test` passes
-- [x] 15.4 Run `/ka:update-docs` for the delivery of the agents' messages (server standards: the messenger, `readBox` and `inputBoxFree`; the paragraph «Mensajes entre agentes» of `README.md`), and list the sections it changed
-- [x] 15.5 Add its changelog entry with `/ka:changelog`
-- [x] 15.6 Commit the group with `/ka:commit` once `pnpm --filter server test` passes
+- [x] 16.1 Run `/ka:update-docs` for the new route, the new operation and the `worktrees` of the closing ones, `worktree-removals.json` and the hook search by event (server standards), the actions' list as the place for a new panel action and `activity-groups.ts` and `search.ts` among the pure modules (web standards), and the lines of `README.md` on the shortcuts, «Actividad» and closing a window; list the sections it changed
+- [x] 16.2 Add the changelog entry with `/ka:changelog` (an API contract and flows visible to the end user)
+- [x] 16.3 Commit the group with `/ka:commit` once `pnpm --filter server test` passes
+- [x] 16.4 Run `/ka:update-docs` for the delivery of the agents' messages (server standards: the messenger, `readBox` and `inputBoxFree`; the paragraph «Mensajes entre agentes» of `README.md`), and list the sections it changed
+- [x] 16.5 Add its changelog entry with `/ka:changelog`
+- [x] 16.6 Commit the group with `/ka:commit` once `pnpm --filter server test` passes
 
-## 16. Review loop
+## 17. Review loop
 <!-- ka-step: 6 -->
 
-- [x] 16.1 Run `/opsx:verify` and fix what it reports through the artifacts
-- [x] 16.2 Run `/ka:adversarial-review palette-worktrees-activity-graph-zoom`: it applies because the change has a spec delta. Record its round with `ka review-rounds record <file> --source pre-pr`, triage its suggestions, ask its questions, and fix its blockers in the group «Fix of the review before the pull request»
-- [x] 16.3 Open the pull request with `/ka:commit --pr`
-- [ ] 16.4 Verify the new scope with `/opsx:verify`, rewrite the description of the pull request to it, and run `/ka:review-pr` in rounds as the bounded review loop says, and tick this task once `ka review-rounds gate` passes and the suggestions routed to `follow-up` have been offered
+- [x] 17.1 Run `/opsx:verify` and fix what it reports through the artifacts
+- [x] 17.2 Run `/ka:adversarial-review palette-worktrees-activity-graph-zoom`: it applies because the change has a spec delta. Record its round with `ka review-rounds record <file> --source pre-pr`, triage its suggestions, ask its questions, and fix its blockers in the group «Fix of the review before the pull request»
+- [x] 17.3 Open the pull request with `/ka:commit --pr`
+- [ ] 17.4 Verify the new scope with `/opsx:verify`, rewrite the description of the pull request to it, and run `/ka:review-pr` in rounds as the bounded review loop says, and tick this task once `ka review-rounds gate` passes and the suggestions routed to `follow-up` have been offered
 
-## 17. Update the feature catalogue
+## 18. Update the feature catalogue
 <!-- ka-step: 7 -->
 
-- [ ] 17.1 Run `/ka:update-features palette-worktrees-activity-graph-zoom`, the row «Buscar una ventana» of the shortcuts' table included
-- [ ] 17.2 Run `ka features-check --strict` and verify it exits 0
-- [ ] 17.3 Run `pnpm --filter server test`, and commit with `/ka:commit` once it passes
+- [ ] 18.1 Run `/ka:update-features palette-worktrees-activity-graph-zoom`, the row «Buscar una ventana» of the shortcuts' table included
+- [ ] 18.2 Run `ka features-check --strict` and verify it exits 0
+- [ ] 18.3 Run `pnpm --filter server test`, and commit with `/ka:commit` once it passes
 
-## 18. Green E2E pipeline run
+## 19. Green E2E pipeline run
 <!-- ka-step: 8 -->
 
-- [ ] 18.1 The project has no E2E suite; this step does not apply
+- [ ] 19.1 The project has no E2E suite; this step does not apply
 
-## 19. Human review
+## 20. Human review
 <!-- ka-step: 9 -->
 
-- [ ] 19.1 Run the before-human-review action `Deploy the branch on the hub` (`ka scope` says whether it applies)
-- [ ] 19.2 Ask the owner who reviews the pull request, and record the answer here
+- [ ] 20.1 Run the before-human-review action `Deploy the branch on the hub` (`ka scope` says whether it applies)
+- [ ] 20.2 Ask the owner who reviews the pull request, and record the answer here
 
-## 20. features-check before the archive
+## 21. features-check before the archive
 <!-- ka-step: 10 -->
 
-- [ ] 20.1 Run `ka features-check --strict` and verify it exits 0, as the last task before `openspec archive`
+- [ ] 21.1 Run `ka features-check --strict` and verify it exits 0, as the last task before `openspec archive`
 
 ## Workflow follow-up
 

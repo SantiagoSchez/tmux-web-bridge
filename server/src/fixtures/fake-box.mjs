@@ -15,6 +15,9 @@ import { appendFileSync } from 'node:fs';
  * @property {number} [cursor] Where the cursor is in it (its end by default).
  * @property {boolean} [shell] In shell mode.
  * @property {boolean} [attachment] A file pending above the box (agy).
+ * @property {boolean} [scrolls] The box grows with its draft and the pane scrolls it out of sight, as
+ *   Claude Code in its normal mode. Without it, a tall box scrolls its own text and says on its rules
+ *   how many rows are hidden, as Claude Code in full-screen mode.
  * @property {boolean} [stuck] No key deletes anything.
  * @property {boolean} [permission] A paste finds a permission on screen instead of the box.
  * @property {number} [drawMs] How long the screen takes to show a change.
@@ -36,12 +39,17 @@ const record = (entry) => appendFileSync(o.out, `${JSON.stringify(entry)}\n`);
 function screen() {
   if (asking) return ['● Bash(rm -rf build)', RULE, 'Do you want to proceed?', '❯ 1. Yes', '  2. No'];
   const lines = text.split('\n');
-  // A long draft shows the rows around the cursor, the first of them with the prompt.
+  const agy = o.agent === 'agy';
+  // A long draft shows the rows around the cursor: agy marks the first of them with its prompt and
+  // keeps plain rules; Claude Code marks only the first row of the draft and labels its rules.
+  const height = o.scrolls ? lines.length : ROWS;
   const at = text.slice(0, cursor).split('\n').length - 1;
-  const from = Math.max(0, Math.min(at - 2, lines.length - ROWS));
-  const mark = shell ? '!' : o.agent === 'agy' ? '>' : '❯';
+  const from = Math.max(0, Math.min(at - 2, lines.length - height));
+  const mark = shell ? '!' : agy ? '>' : '❯';
   const pending = attachment ? ['  ▸ 📎 1 media attached (file, 75 B, image/png)'] : [];
-  return ['● Listo.', ...pending, RULE, ...lines.slice(from, from + ROWS).map((line, i) => `${i ? ' ' : mark} ${line}`), RULE, '  ? for shortcuts'];
+  const rule = (arrow, hidden) => (hidden > 0 && !agy ? `─── ${arrow} ${hidden} more ${'─'.repeat(40)}` : RULE);
+  const rows = lines.slice(from, from + height).map((line, i) => `${(agy ? i : from + i) ? ' ' : mark} ${line}`);
+  return ['● Listo.', ...pending, rule('↑', from), ...rows, rule('↓', lines.length - from - rows.length), '  ? for shortcuts'];
 }
 
 let drawing = null;

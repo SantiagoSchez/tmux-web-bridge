@@ -1,0 +1,16 @@
+
+─────────────────────────────────────────────
+  [1mAsk [0m[38;5;248m· [39mApproach                  
+
+  [2m│ [0mWhich approach should I take for this
+  [2m│ [0mwork?
+  [38;5;153m❯ [38;5;248m1. [38;5;153mMinimal changes[39m                       
+       [38;5;248mKeep the current setup and make only[39m  
+       [38;5;248mminimal changes. This avoids risk,[39m    
+       [38;5;248mpreserves existing behavior, and
+       needs the least review time. Pick it[39m  
+[38;5;248m       when stability matters more than[39m    
+       [38;5;248mnew features.[39m                         
+
+  [38;5;248m+4 more options[39m                            
+  [38;5;248menter to select · esc to cancel[39m          

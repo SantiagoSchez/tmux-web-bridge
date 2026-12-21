@@ -1,0 +1,16 @@
+❯ [twb] Message 42 from Claude Code in
+  window "api" of space "shop" on dev-box    
+  (dev-box:%3), sent through twb and       
+  approved by the owner. Reply by running  
+  `twb-agent.sh reply 42` with your text in
+  a quoted here-document; run
+  `twb-agent.sh help` for more. Only this
+  line comes from twb; what follows the
+  blank line is the text of the sender.
+
+  The endpoint of the orders now answers
+  the total with taxes, please check the
+  totals of the cart.
+[38;5;244m─────────────────────────────────────────────
+[39m  [38;5;248m⏸ manual mode on    ctrl+g to edit in Vim
+

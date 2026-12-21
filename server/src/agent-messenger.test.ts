@@ -22,6 +22,7 @@ const EMPTY_BOX = ['● Listo.', RULE, '❯ \x1b[2mTry "fix lint errors"\x1b[0m'
 const box = (...rows: string[]) => ['● Listo.', RULE, ...rows, RULE, '  ? for shortcuts'].join('\n');
 const TYPED_BOX = box('❯ estoy escribiendo');
 const DRAFT_BOX = box('❯ línea uno', '  línea dos', '  línea tres');
+const CUT_BOX = capture('2.1.354-low-pane-cut');
 const PERMISSION = ['● Bash(rm -rf build)', RULE, 'Do you want to proceed?', '❯ 1. Yes', '  2. No'].join('\n');
 // agy's screens, as `capture-pane -p -e -J` wrote them.
 const AGY_EMPTY_BOX = capture('empty', 'agy');
@@ -39,6 +40,8 @@ interface FakePane {
   stuck?: boolean;
   /** A permission is on the screen: it takes neither keys nor a paste. */
   asking?: boolean;
+  /** Too low to show the whole of what is pasted. */
+  low?: boolean;
 }
 type Spaces = Record<string, Record<string, FakePane[]>>;
 interface Call {
@@ -93,7 +96,7 @@ class FakeMachine {
     if (p.asking) return '';
     if (args[0] === 'paste-buffer') {
       const text = this.buffers.get(args[args.indexOf('-b') + 1])!.split('\n')[0];
-      p.screen = isAgy ? agyBox(`> ${text}`) : box(`❯ ${text}`);
+      p.screen = p.low ? CUT_BOX : isAgy ? agyBox(`> ${text}`) : box(`❯ ${text}`);
     } else if (args.includes('Enter') || args.includes('Escape') || (args.includes('C-u') && !p.stuck)) {
       // agy's pending file is not text of the box: only Escape takes it out.
       p.screen = args.includes('C-u') && p.screen === AGY_ATTACHED_BOX ? AGY_ATTACHED_BOX : empty;
@@ -375,6 +378,14 @@ test("a receiver's box that holds a draft, or is in shell mode with a command or
     assert.deepEqual(typed(w, 'mac')[0].args, ['send-keys', '-t', '%2', ...claude.emptyBoxKeys]);
     assert.equal(w.messages.get(id)!.status, 'delivered');
   }
+}));
+
+test('a message taller than the pane of its receiver, over a draft that does not fit either, is delivered once', world(async (w) => {
+  Object.assign(w.mac.pane('%2'), { low: true, screen: CUT_BOX });
+  await accept(w, 'mac:%2', Array.from({ length: 30 }, (_, i) => `fila ${i}`).join('\n'));
+  await w.messenger.check();
+  assert.deepEqual(acts(w, 'mac'), ['empty', ...SENT]);
+  assert.equal(w.messages.get(1)!.status, 'delivered');
 }));
 
 test('a box that still holds text after the keys gets nothing pasted: the message waits and is tried again', world(async (w) => {

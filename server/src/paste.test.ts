@@ -291,10 +291,12 @@ async function boxPane(name: string, agent: AgentProvider, box: Record<string, u
   const out = join(dir, `${name}.jsonl`);
   const options = JSON.stringify({ agent: agent.id, out, ...box });
   const script = join(import.meta.dirname, 'fixtures', 'fake-box.mjs');
-  const pane = (await exec.run(['new-session', '-d', '-P', '-F', '#{pane_id}', '-s', name, '-x', '80', '-y', '20', `exec ${shq(process.execPath)} ${shq(script)} ${shq(options)}`])).trim();
-  const read = async () => agent.readBox(await exec.run(['capture-pane', '-p', '-e', '-J', '-t', pane]));
-  for (let i = 0; i < 100 && (await read()) === null; i++) await new Promise((r) => setTimeout(r, 50));
-  assert.notEqual(await read(), null, 'the fake box is drawn');
+  const pane = (await exec.run(['new-session', '-d', '-P', '-F', '#{pane_id}', '-s', name, '-x', '80', '-y', String(box.rows ?? 20), `exec ${shq(process.execPath)} ${shq(script)} ${shq(options)}`])).trim();
+  const capture = () => exec.run(['capture-pane', '-p', '-e', '-J', '-t', pane]);
+  const read = async () => agent.readBox(await capture());
+  const drawn = async () => (await capture()).includes('for shortcuts');
+  for (let i = 0; i < 100 && !(await drawn()); i++) await new Promise((r) => setTimeout(r, 50));
+  assert.ok(await drawn(), 'the fake box is drawn');
   /** What reached the app, after giving it time to get the last keys. */
   const got = async (): Promise<Submitted[]> => {
     await new Promise((r) => setTimeout(r, 300));
@@ -306,10 +308,10 @@ async function boxPane(name: string, agent: AgentProvider, box: Record<string, u
 const MESSAGE = '[twb] Message 1.\n\nrevisa los tests\ny el lint';
 const ALONE = { text: MESSAGE, shell: false, attachment: false };
 
-/** Delivers MESSAGE over the box of `pane`, as the messenger does, saying whether the paste started. */
-async function deliver(pane: string, agent: AgentProvider, o: { empty?: boolean; waits?: boolean } = {}) {
+/** Delivers MESSAGE, or `text`, over the box of `pane`, as the messenger does, saying whether the paste started. */
+async function deliver(pane: string, agent: AgentProvider, o: { empty?: boolean; waits?: boolean; text?: string } = {}) {
   let pasting = false;
-  const sent = await pasteIntoBox(exec, pane, agent, MESSAGE, { empty: o.empty ?? true, waits: o.waits ?? false, pasting: () => (pasting = true) });
+  const sent = await pasteIntoBox(exec, pane, agent, o.text ?? MESSAGE, { empty: o.empty ?? true, waits: o.waits ?? false, pasting: () => (pasting = true) });
   return { sent, pasting };
 }
 
@@ -383,4 +385,24 @@ test('with only an empty box wanted, one that holds text or a file gets no key, 
   const { pane, got } = await boxPane('caja-aviso-vacia', claude);
   assert.deepEqual(await deliver(pane, claude, { empty: false }), { sent: true, pasting: true });
   assert.deepEqual(await got(), [ALONE]);
+});
+
+/** A message of more rows than a low pane shows, and the two ways Claude Code draws it there. */
+const TALL = Array.from({ length: 30 }, (_, i) => `fila ${i} del mensaje`).join('\n');
+const LOW = [['normal', true], ['pantalla-completa', false]] as const;
+
+test('a message taller than the pane is pasted once and submitted once', { skip }, async () => {
+  for (const [mode, scrolls] of LOW) {
+    const { pane, got } = await boxPane(`caja-baja-${mode}`, claude, { rows: 8, scrolls });
+    assert.deepEqual(await deliver(pane, claude, { text: TALL }), { sent: true, pasting: true }, mode);
+    assert.deepEqual(await got(), [{ ...ALONE, text: TALL }], mode);
+  }
+});
+
+test('a draft taller than the pane is emptied, and the message is submitted alone', { skip }, async () => {
+  for (const [mode, scrolls] of LOW) {
+    const { pane, got } = await boxPane(`caja-baja-borrador-${mode}`, claude, { rows: 8, scrolls, draft: TALL, cursor: TALL.indexOf('fila 15') });
+    assert.deepEqual(await deliver(pane, claude), { sent: true, pasting: true }, mode);
+    assert.deepEqual(await got(), [ALONE], mode);
+  }
 });

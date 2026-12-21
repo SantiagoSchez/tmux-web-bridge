@@ -202,3 +202,74 @@ test('Claude Code ignores the folder to trust: the hub records it in its account
   assert.equal(claude.launch({ ...o, trust: '/tmp/twb-tmp/k3f9' }), claude.launch(o));
   assert.equal(claude.launch({ ...o, trust: '/tmp/twb-tmp/k3f9' }), "claude --permission-mode auto 'hola'");
 });
+
+// ---------------------------------------------------------------- a box taller than the pane
+
+/** A screen of plain rows, as capture-pane joins them. */
+const rows = (...lines: string[]) => lines.join('\n');
+const MORE_ABOVE = `─── ↑ 10 more ${'─'.repeat(31)}`;
+const MORE_BELOW = `─── ↓ 15 more ${'─'.repeat(31)}`;
+const STATUS = '  ⏸ manual mode on';
+
+const CUT = ['cut', 'cut-first-row', 'scrolled-end', 'scrolled-middle'].map((n) => `2.1.354-low-pane-${n}`);
+
+test('a box taller than the pane holds text: cut above the screen in the normal mode, or scrolled under labelled rules in full screen', () => {
+  for (const name of CUT) assert.equal(readBox(capture(name)), 'text', name);
+});
+
+test("the terminal's taps find no box on a pane that does not show the whole of it", () => {
+  for (const name of CUT) assert.equal(findInputBox(screen(name)), null, name);
+});
+
+test('a box with a label on one of its rules: hidden rows under it, or a past prompt shown on its upper rule', () => {
+  assert.equal(readBox(rows('● Listo.', LINE, '❯ primera', '  segunda', MORE_BELOW, STATUS)), 'text');
+  assert.equal(readBox(rows('● Listo.', `─── History 17/17 ${'─'.repeat(27)}`, '❯ revisa los tests', LINE, STATUS)), 'text');
+  // What is in sight may be blank: the hidden rows are what the box holds.
+  assert.equal(readBox(rows('● Listo.', MORE_ABOVE, '', '', LINE, STATUS)), 'text');
+  assert.equal(readBox(rows('● Listo.', LINE, '❯ ', MORE_BELOW, STATUS)), 'text');
+});
+
+test('a cut box whose first row in sight starts with ! is in shell mode', () => {
+  assert.equal(readBox(rows('! for f in *; do', '  echo $f', LINE, STATUS)), 'shell');
+  assert.equal(readBox(rows('● Listo.', LINE, '! for f in *; do', MORE_BELOW, STATUS)), 'shell');
+});
+
+test("a dialog of a low pane is no box: an Enter there would answer it", () => {
+  for (const name of ['2.1.354-low-pane-permission', '2.1.354-low-pane-question']) assert.equal(readBox(capture(name)), null, name);
+});
+
+test('a dialog under its rule is no box, even with only indented or empty rows above it, which could be rows of a box', () => {
+  const indented = ['  38 38. Winter storms closed the highway fo', '     r most of Sunday afternoon', ''];
+  const plain = (name: string) => capture(name).replace(/\x1b\[[0-9;:]*[A-Za-z]/g, '').split('\n');
+  /** The dialog of a capture from the first row that `from` matches, under a rule and the conversation. */
+  const dialog = (name: string, from: RegExp) => {
+    const all = plain(name);
+    const at = all.findIndex((r) => from.test(r));
+    assert.ok(at >= 0, `${name} holds ${from}`);
+    return all.slice(at);
+  };
+  const dialogs = [
+    dialog('2.1.354-low-pane-permission', /Do you want/),
+    dialog('2.1.354-low-pane-question', /Ask · Approach/),
+    dialog('2.1.337-permission', /Bash command/),
+    dialog('2.1.337-question-single', /☐ Color/),
+  ];
+  for (const under of dialogs)
+    for (const rule of [LINE, MORE_ABOVE]) {
+      assert.equal(readBox(rows(...indented, rule, ...under)), null, under[0]);
+      // Its rule may be the first row of the screen, and a past prompt may be above it.
+      assert.equal(readBox(rows(rule, ...under)), null, under[0]);
+      assert.equal(readBox(rows('❯ revisa los tests', ...indented, rule, ...under)), null, under[0]);
+    }
+});
+
+test('a numbered option or a ❯ under a rule makes it no cut box', () => {
+  assert.equal(readBox(rows('  texto', LINE, '  Elige', '  2. No')), null);
+  assert.equal(readBox(rows('  texto', LINE, '  Elige', ' ❯ Sí')), null);
+});
+
+test('a rule under rows that no box holds is no box, and the older form is not read when cut', () => {
+  assert.equal(readBox(rows('● Listo.', '  texto', LINE, STATUS)), null);
+  assert.equal(readBox(rows('│ > revisa los tests │', '│   y el lint         │', '╰─────────────────────╯')), null);
+  assert.equal(readBox(rows('│   y el lint         │', '╰─────────────────────╯')), null);
+});

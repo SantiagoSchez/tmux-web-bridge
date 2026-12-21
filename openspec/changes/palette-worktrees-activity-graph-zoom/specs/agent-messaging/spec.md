@@ -36,6 +36,18 @@ The hub SHALL paste an accepted message into the receiver's input box and submit
 - **WHEN** the hub checks the receiver
 - **THEN** it takes the box out of that mode before it pastes, so the message never runs as a command
 
+#### Scenario: A message taller than the receiver's pane
+
+- **GIVEN** a message to `mac:%2` was accepted, and `%2` is so low that Claude Code cannot show the whole message in its input box
+- **WHEN** the hub pastes it
+- **THEN** it submits the message once
+
+#### Scenario: A draft taller than the receiver's pane
+
+- **GIVEN** a message to `mac:%2` was accepted, and the input box of `%2` holds a draft that does not fit in the pane
+- **WHEN** the hub checks the receiver
+- **THEN** it empties the box and submits the message alone
+
 #### Scenario: A box that cannot be emptied
 
 - **GIVEN** a message to `mac:%2` was accepted and the input box of `%2` still holds text after the hub tried to empty it
