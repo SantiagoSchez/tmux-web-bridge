@@ -3,5 +3,6 @@
   "scope": "web",
   "description": "Añadidas las cuentas de Gemini de Antigravity en Ajustes › Antigravity: se añade una con el propio inicio de sesión de agy en una máquina (abres el enlace de Google y pegas el código), se ve con qué cuenta trabaja el agy de cada máquina y se cambia con «Usar en…», que escribe la cuenta al momento; el agy que ya corre la sigue usando hasta que pulsas «Reiniciar agy», que lo retoma en su conversación, y «Actividad» te avisa cuando ningún agy está trabajando. La franja de límites agrupa las cuentas por agente y enseña de cada cuenta de Gemini sus cuatro cuotas (Gemini 5 h y semana, Claude y GPT 5 h y semana) con su previsión de cuándo se agotan. Al pasar el umbral de 5 h o semanal que elijas en «Aviso de límites», «Actividad» y una notificación lo avisan y ofrecen «Cambiar a» la cuenta con más margen, de un toque; el hub nunca cambia una cuenta de Gemini ni reinicia agy por su cuenta",
   "issue": "119",
-  "breaking": false
+  "breaking": false,
+  "pr": "218"
 }

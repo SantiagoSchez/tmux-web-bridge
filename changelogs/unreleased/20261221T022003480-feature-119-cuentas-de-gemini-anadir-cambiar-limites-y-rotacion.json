@@ -3,5 +3,6 @@
   "scope": "stream-deck-plugin",
   "description": "Cambiada la tecla «Límites de Claude» de la Stream Deck, que pasa a llamarse «Límites de las cuentas»: ofrece también las cuentas de Gemini, marcadas con «(Gemini)», con sus cuotas de Gemini de 5 h y semanal, y en «Todas» las recorre junto a las de Claude. Las teclas ya colocadas siguen funcionando con sus ajustes",
   "issue": "119",
-  "breaking": false
+  "breaking": false,
+  "pr": "218"
 }
