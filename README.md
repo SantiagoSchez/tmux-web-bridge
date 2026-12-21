@@ -51,7 +51,7 @@
 ### 🙋 Claude te avisa y tú contestas desde donde estés
 
 - **Pendientes primero.** Los agentes que te esperan (🙋 pregunta, 💬 permiso, ✅ terminado) salen arriba, de todas las máquinas, con desde cuándo esperan y, si terminaron, cuánto trabajaron.
-- **Claude Code y Antigravity, cada uno con su mascota**: el panel sigue igual a Claude Code que a Antigravity (`agy`), en el mismo espacio y hasta en la misma ventana: su estado, los avisos con botones para responder, el título de la ventana, el dictado, 📎, las imágenes que adjuntas, los mensajes entre agentes, cerrar, recargar y recuperar la conversación. Cada estado (pregunta, permiso, terminado, trabajando, en espera) se dibuja con la mascota animada de su agente: Clawd para Claude Code y la de Antigravity para `agy`.
+- **Claude Code y Antigravity, cada uno con su mascota**: el panel sigue igual a Claude Code que a Antigravity (`agy`), en el mismo espacio y hasta en la misma ventana: su estado, los avisos con botones para responder, el título de la ventana, el dictado, 📎, las imágenes que adjuntas, los mensajes entre agentes, cerrar, recargar y recuperar la conversación. Cada estado (pregunta, permiso, terminado, trabajando, en espera) se dibuja con la mascota animada de su agente: Clawd para Claude Code y la de Antigravity para `agy`. Desde el menú de un espacio, «Colores de las mascotas» elige entre 20 paletas los colores de todas sus mascotas, también en la tecla del Stream Deck; el servidor central la recuerda aunque la máquina se reinicie o el espacio cambie de nombre.
 - **Actividad** (en el menú «Más vistas», la flecha de la cabecera): lo que ha pasado en los últimos 7 días en todas las máquinas, agrupado por días. Recoge qué Claude preguntó, cuál pidió permiso y cuál terminó, y tras cuánto tiempo; qué tareas se lanzaron y desde dónde (el tablero de tareas, el panel o una automatización); y qué automatizaciones se saltaron o fallaron. Tocar una fila abre su ventana, si sigue abierta.
 - **Notificaciones push** (Web Push) con el texto de la pregunta, y botones para responder desde la propia notificación.
 - **Horario de descanso** en ⚙️ **Ajustes › Notificaciones**: una franja (por ejemplo, de 22:00 a 08:00) en los días que elijas, y días enteros (los fines de semana), en los que el servidor central no envía ninguna notificación push a ningún dispositivo. Una franja que cruza la medianoche cuenta para el día en que empieza. Lo pendiente se sigue viendo en el panel y en Actividad; «Enviar prueba» llega siempre.
@@ -316,7 +316,7 @@ La usa [`browser-extension/`](browser-extension/README.md). Todas con `Authoriza
       "panes": [
         { "host": "dev-box", "hostName": "Dev box", "space": "shop", "spaceNum": 1,
           "window": "@3", "windowIndex": 3, "windowName": "api", "pane": "%12", "paneIndex": 0,
-          "agent": "claude", "state": "question", "since": 1797252280000, "link": "#/h/dev-box/w/3/p/12" }
+          "agent": "claude", "palette": 7, "state": "question", "since": 1797252280000, "link": "#/h/dev-box/w/3/p/12" }
       ],
       "load": { "cpu": 37, "mem": 75, "temp": 62, "disk": 90 },
       "link": "#/h/dev-box/w/3",
@@ -334,7 +334,7 @@ La usa [`browser-extension/`](browser-extension/README.md). Todas con `Authoriza
 ```
 
 - `machines`: todas, en el orden del panel; `status` es `ok`, `connecting` o `error`. Solo una máquina conectada lista paneles. `link`, en una máquina conectada, abre la primera ventana de su primer espacio, en el orden del panel. `folders` son sus carpetas de «Nuevo espacio», conectada o no; `subfolders` marca una carpeta con subcarpetas.
-- `panes`: los paneles con un agente (Claude Code o Antigravity) que preguntan (`question`), piden atención (`attention`), han terminado sin verse (`done`) o trabajan (`busy`), primero los más urgentes. `agent` es el agente del panel (`claude` o `agy`), el de la mascota que dibuja el panel. `since`, cuando se sabe, es desde cuándo tiene ese estado. `link` se añade a la dirección del panel para abrir ese panel.
+- `panes`: los paneles con un agente (Claude Code o Antigravity) que preguntan (`question`), piden atención (`attention`), han terminado sin verse (`done`) o trabajan (`busy`), primero los más urgentes. `agent` es el agente del panel (`claude` o `agy`), el de la mascota que dibuja el panel. `palette` es el número de la paleta de colores (del 1 al 20) que el espacio eligió para sus mascotas en «Colores de las mascotas» de su menú; 1, la original, si no eligió ninguna. `since`, cuando se sabe, es desde cuándo tiene ese estado. `link` se añade a la dirección del panel para abrir ese panel.
 - `counts`: cuántos paneles hay en cada estado, de todas las máquinas juntas.
 - `tasks`: las tareas del tablero «Tareas» en Inbox y en Doing.
 - `load`: la carga de una máquina conectada, como la enseña el panel bajo su nombre, en números enteros: CPU, memoria y disco principal en %, y temperatura en °C. Falta cada valor que el panel oculta (⚙️ **Ajustes › Apariencia**) o que la máquina no da, y falta entera si el panel no enseña ninguno.

@@ -38,7 +38,7 @@
 - [x] 5.3 Add «Colores de las mascotas» to `sessionMenu` and to the one-window branch of `windowMenu` in `menus.ts`, the `mascotPalette` dialog variant in `state.ts`, and its dialog in `Dialogs.tsx` with its styles in `styles.css` (a grid of 20 buttons with number, name and both mascots standing in that palette, `aria-label` «Paleta <n>: <name>», `aria-pressed` on the current one, sending `spacePalette` and closing; a toast when the socket is closed)
 - [x] 5.4 Check the panel in a browser against a local hub with an isolated tmux (every call with `-S <socket>` and `-f /dev/null`, never `install.sh`), at a phone width and a computer width, in the dark and light themes: choosing palette 7 for a space recolours its mascots in the tree, the tabs, «Pendientes», the grid and the ⌘K palette and not another space's; a second browser sees it without reloading; the agent selector of «Nuevo espacio» keeps palette 1; with «Mascotas de los agentes» off the emojis show; renaming the space from the panel and with tmux's `rename-session` keeps the palette; record the screenshots' paths here
   - Checked against a hub built from the branch with an isolated local machine (own tmux socket, `-f /dev/null`), at 390 px and 1300 px, dark and light: palette 7 for «web» recoloured the tree, window header, pane tabs, «Pendientes», grid, ⌘K palette and hover tip, and not «blog» or «shop»; a second browser saw it without reloading; the agent selector kept palette 1; with mascots off the emojis showed; renaming from the panel and with `tmux rename-session` kept palette 7; with the hub stopped the dialog showed the no-connection toast. Not reproduced: the task board's doing card (no task with a window), a real phone. Screenshots (outside the repository): `<scratchpad>/shots/01-…png` to `23-…png`.
-- [ ] 5.5 Commit the group with `/ka:commit` once `pnpm --filter web typecheck` and `pnpm --filter server test` pass
+- [x] 5.5 Commit the group with `/ka:commit` once `pnpm --filter web typecheck` and `pnpm --filter server test` pass
 
 ## 6. The palette on the Stream Deck key
 
@@ -49,22 +49,26 @@
 
 ## 7. Payload audit
 
-- [ ] 7.1 List here every producer and consumer of `HubSettings.mascotPalettes`, the `spacePalette` client message and `StatusPane.palette` (the store, the websocket handler, the settings broadcast, the panel's `hubSettings` readers and senders, `hubStatus`, the README's «Ruta de estado», the plugin's `agentView`), and confirm each was updated
-- [ ] 7.2 Commit the group with `/ka:commit` if it changed any file
+- [x] 7.1 List here every producer and consumer of `HubSettings.mascotPalettes`, the `spacePalette` client message and `StatusPane.palette` (the store, the websocket handler, the settings broadcast, the panel's `hubSettings` readers and senders, `hubStatus`, the README's «Ruta de estado», the plugin's `agentView`), and confirm each was updated
+  - `HubSettings.mascotPalettes`: produced by `SettingsStore` (`server/src/settings.ts`: default, load-time sanitising, `setSpacePalette`, `renameSpacePalette`, `forgetHost`; `update()` ignores it); sent whole in the `settings` broadcast and on connection (`server/src/index.ts:456`, `:652`); read by the panel through `spacePaletteOf` (`web/src/state.ts`) and the dialog's current choice, and by `hubStatus` through `index.ts:878`. All updated.
+  - `ClientMessage` `spacePalette`: sent only by the palette dialog (`web/src/components/Dialogs.tsx`); handled only by the websocket `switch` (`server/src/index.ts:709`) with D3's validation. Both updated.
+  - `StatusPane.palette`: produced by `hubStatus` (`server/src/status.ts`); consumed by the plugin's `PluginPane` (optional, `stream-deck-plugin/src/poll.ts`) and `agentView` (`stream-deck-plugin/src/keys.ts`). Both updated. The README's «Ruta de estado» is updated in group 9. The browser extension and the host kit read none of the three.
+- [x] 7.2 Commit the group with `/ka:commit` if it changed any file
+  - The audit changed no code: its record in this file goes with the next commit.
 
 ## 8. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
 
-- [ ] 8.1 Run `pnpm --filter server test` and `pnpm --filter server typecheck`, and verify both pass
-- [ ] 8.2 Run `pnpm --filter web typecheck`, and verify it passes
-- [ ] 8.3 Run `pnpm --filter stream-deck-plugin test` and `pnpm --filter stream-deck-plugin typecheck`, and verify both pass
-- [ ] 8.4 Run `ka pr-check --before-review`, and fix every failure it reports
+- [x] 8.1 Run `pnpm --filter server test` and `pnpm --filter server typecheck`, and verify both pass
+- [x] 8.2 Run `pnpm --filter web typecheck`, and verify it passes
+- [x] 8.3 Run `pnpm --filter stream-deck-plugin test` and `pnpm --filter stream-deck-plugin typecheck`, and verify both pass
+- [x] 8.4 Run `ka pr-check --before-review`, and fix every failure it reports
 
 ## 9. Update the documentation and the changelog
 <!-- ka-step: 5 -->
 
-- [ ] 9.1 Run `/ka:update-docs`: the web standards say a mascot drawn for a pane, window or space passes its space's palette (`spacePaletteOf`) and one drawn for no space uses palette 1; the server standards name `shared/mascot-palettes.ts` as the palettes' home and `setSpacePalette` as a setting outside `update()`; the stream-deck-plugin standards say the key draws the pane's palette; the README's «Ruta de estado» documents `palette`; verify `ka docs-check` passes
-- [ ] 9.2 Add a changelog entry with `/ka:changelog` (es-ES): each space can choose one of 20 colour palettes for its mascots from its menu, kept by the hub across restarts and renames, also on the Stream Deck key
+- [x] 9.1 Run `/ka:update-docs`: the web standards say a mascot drawn for a pane, window or space passes its space's palette (`spacePaletteOf`) and one drawn for no space uses palette 1; the server standards name `shared/mascot-palettes.ts` as the palettes' home and `setSpacePalette` as a setting outside `update()`; the stream-deck-plugin standards say the key draws the pane's palette; the README's «Ruta de estado» documents `palette`; verify `ka docs-check` passes
+- [x] 9.2 Add a changelog entry with `/ka:changelog` (es-ES): each space can choose one of 20 colour palettes for its mascots from its menu, kept by the hub across restarts and renames, also on the Stream Deck key
 - [ ] 9.3 Commit the group with `/ka:commit`
 
 ## 10. Review loop
