@@ -8,7 +8,7 @@ import { accountReadings, claudeAccountPane, currentGeminiAccount, geminiBucketR
 import { accountMenu, addAccount, mislabelledWarning, spareLabel, useAccount } from '../accounts';
 import { geminiAccountMenu, pendingTexts, useGeminiAccount } from '../geminiAccounts';
 import { openWindow, route } from '../router';
-import { accountsInfo, copilotInfo, findWindow, geminiInfo, hosts, STATE_LABEL, usageSamples, type PaneRef } from '../state';
+import { accountsInfo, copilotInfo, dialog, findWindow, geminiInfo, hosts, STATE_LABEL, usageSamples, type PaneRef } from '../state';
 import { Mascot } from './Mascot';
 
 /** "2d23h", "3h37m", "45m": time left until a reset, like the Claude Code statusline. */
@@ -28,6 +28,12 @@ function when(epoch: number): string {
   return `${p(d.getDate())}/${p(d.getMonth() + 1)} ${p(d.getHours())}:${p(d.getMinutes())}`;
 }
 
+/** The percentage a meter shows: 0 once its window restarted; with `over`, it may go past 100. */
+function meterValue(pct: number, resetsAt: number, now: number, over: boolean): number {
+  if (!over) return shownUse({ pct, resetsAt }, now);
+  return resetsAt > 0 && resetsAt <= now ? 0 : Math.max(0, Math.round(pct));
+}
+
 type Tip = { key: string; anchor: DOMRect };
 
 /** The meter whose forecast is open, if any: one at a time, for every row. */
@@ -39,10 +45,10 @@ const tip = signal<Tip | null>(null);
  * in a tooltip, so its text does not take room from the reset on a phone.
  */
 function Meter({ id, label, name, pct, resetsAt, now, runsOut, over = false }: { id: string; label: ComponentChildren; name?: string; pct: number; resetsAt: number; now: number; runsOut: number | null; over?: boolean }) {
-  // A named meter is a Gemini bucket: compact, its date only in its tooltip (see .limit-gemini).
-  const gemini = name !== undefined;
+  // A named meter (a Gemini bucket, a Copilot account's month) is compact, its date only in its tooltip (see .limit-gemini).
+  const named = name !== undefined;
   const reset = resetsAt > 0 && resetsAt <= now; // the window already restarted since it was read
-  const value = over ? (reset ? 0 : Math.max(0, Math.round(pct))) : shownUse({ pct, resetsAt }, now);
+  const value = meterValue(pct, resetsAt, now, over);
   const level = limitLevel(value);
   const open = tip.value?.key === id;
   const content = (
@@ -53,7 +59,7 @@ function Meter({ id, label, name, pct, resetsAt, now, runsOut, over = false }: {
         <span class="limit-pct">{value}%</span>
       </span>
       <span class="limit-left">
-        {reset ? gemini ? (
+        {reset ? named ? (
           <>
             <span class="limit-reset-long">reiniciado</span>
             <span class="limit-reset-short" aria-hidden="true">
@@ -70,11 +76,11 @@ function Meter({ id, label, name, pct, resetsAt, now, runsOut, over = false }: {
       </span>
     </>
   );
-  // A named meter (a Gemini bucket) says its whole name and when it starts over on hover.
+  // A named meter says its whole name and when it starts over on hover.
   const title = name ? `${name}${resetsAt > 0 ? (reset ? ' · reiniciado' : ` · se reinicia en ${left(resetsAt - now)} (${when(resetsAt)})`) : ''}` : undefined;
   if (!runsOut)
     return (
-      <div class={`limit ${gemini ? 'limit-gemini' : ''} ${reset ? 'reset' : ''}`} title={title}>
+      <div class={`limit ${named ? 'limit-gemini' : ''} ${reset ? 'reset' : ''}`} title={title}>
         {content}
       </div>
     );
@@ -83,7 +89,7 @@ function Meter({ id, label, name, pct, resetsAt, now, runsOut, over = false }: {
   };
   return (
     <>
-      <button type="button" class={`limit ${gemini ? 'limit-gemini' : ''} warn ${open ? 'open' : ''}`} title={title} aria-expanded={open} onClick={toggle}>
+      <button type="button" class={`limit ${named ? 'limit-gemini' : ''} warn ${open ? 'open' : ''}`} title={title} aria-expanded={open} onClick={toggle}>
         {content}
         <span class="limit-eta" aria-label="Llegarás al 100% antes del reinicio">
           ⚠
@@ -157,7 +163,7 @@ function groups(): Group[] {
   return SUMMARY.filter((s) => by.has(s.state)).map((s) => ({ ...s, panes: by.get(s.state)! }));
 }
 
-/** Claude in every machine at a glance; a tap goes to the next pane in that state. */
+/** The agents of every machine at a glance; a tap goes to the next pane in that state. */
 function Summary({ groups }: { groups: Group[] }) {
   const next = (list: PaneRef[]) => {
     const r = route.value;
@@ -179,7 +185,7 @@ function Summary({ groups }: { groups: Group[] }) {
   );
 }
 
-/** One row of the strip: an account the hub keeps, or one only a statusline knows of. */
+/** A Claude Code row of the strip: an account the hub keeps, or one only a statusline knows of. */
 interface Row {
   key: string;
   label: string;
@@ -275,7 +281,7 @@ function modelLabel(name: string) {
 }
 
 /**
- * One account's row: its name (a tap opens its menu), its meters, where it is in use
+ * One Claude Code account's row: its name (a tap opens its menu), its meters, where it is in use
  * and, with a window open on a machine that uses another one, «Usar aquí».
  */
 function AccountRow({ row, samples, now, dim, here }: { row: Row; samples: UsageSample[]; now: number; dim?: boolean; here?: string }) {
@@ -422,33 +428,90 @@ function GeminiAccountRow({ reading, samples, now, dim, here }: { reading: Gemin
   );
 }
 
+/** How long ago a Copilot account was read, as its row and its menu say it; null if never. */
+function copilotReadAgo(acc: CopilotAccount, now: number): string | null {
+  if (!acc.readAt) return null;
+  const age = left(now - Math.floor(acc.readAt / 1000));
+  return `hace ${age === '—' ? 'un momento' : age}`;
+}
+
+/** A line of a Copilot account's menu. */
+function copilotFact(label: string, value: string) {
+  return (
+    <div key={label} class="account-hosts">
+      <span class="account-hosts-label">{label}</span>
+      <span>{value}</span>
+    </div>
+  );
+}
+
 /**
- * One GitHub Copilot account's row: its login and plan, the included credits of the month («Mes», past 100 %
- * once they are spent) and the additional usage over the owner's budget («Extra»), both until the month's reset,
- * with the credits and dollars in their tooltips, and where it is in use.
+ * A Copilot account's menu: what its row and its tooltips say, in full, for a touch screen too. Its percentages are
+ * the row's: once the month's reset passes they are 0, and the amounts read are named as those from before it.
+ * It has no action: the panel switches no Copilot account.
+ */
+function copilotAccountMenu(acc: CopilotAccount, now: number): void {
+  const { usage } = acc;
+  const facts: [label: string, value: string][] = [];
+  if (!usage) facts.push(['Uso', 'sin lecturas todavía']);
+  else {
+    const reset = usage.resetsAt > 0 && usage.resetsAt <= now;
+    const meters = copilotMeters(usage);
+    if (!meters.length) facts.push(['Créditos incluidos del mes', usage.unlimited ? 'sin límite' : 'el plan no incluye ninguno']);
+    for (const m of meters) {
+      const value = meterValue(m.pct, usage.resetsAt, now, m.key === 'included');
+      facts.push([m.name, reset ? `${value}% (antes del reinicio: ${m.detail})` : `${m.detail} (${value}%)`]);
+    }
+    if (usage.resetsAt > 0) facts.push(reset ? ['Se reinició', when(usage.resetsAt)] : ['Se reinicia', `en ${left(usage.resetsAt - now)} (${when(usage.resetsAt)})`]);
+  }
+  const ago = copilotReadAgo(acc, now);
+  const top = (
+    <>
+      {acc.usageError && <p class="account-warning">⚠ La última lectura falló: {acc.usageError}</p>}
+      {facts.map(([label, value]) => copilotFact(label, value))}
+      <div class="account-hosts">
+        <span class="account-hosts-label">{acc.activeOn.length ? 'En uso en' : 'Sin usar en ninguna máquina'}</span>
+        {acc.activeOn.map((id) => (
+          <span key={id} class="pill">
+            {hostNames([id])}
+          </span>
+        ))}
+      </div>
+      {ago && copilotFact('Leído', ago)}
+    </>
+  );
+  const plan = copilotPlanName(usage?.plan);
+  dialog.value = { kind: 'menu', title: acc.login, subtitle: `GitHub Copilot${plan ? ` · ${plan}` : ''}`, top, items: [] };
+}
+
+/**
+ * One GitHub Copilot account's row: its login and plan (a tap opens its menu), the included credits of the month
+ * («Mes», past 100 % once they are spent) and the additional usage over the owner's budget («Extra»), both until
+ * the month's reset, with the credits and dollars in their tooltips, and where it is in use.
  */
 function CopilotAccountRow({ acc, now }: { acc: CopilotAccount; now: number }) {
   const plan = copilotPlanName(acc.usage?.plan);
-  const age = acc.readAt ? left(now - Math.floor(acc.readAt / 1000)) : null;
-  const title = [`GitHub Copilot · ${acc.login}`, plan, age ? `leído hace ${age === '—' ? 'un momento' : age}` : 'sin lecturas todavía', acc.usageError].filter(Boolean).join(' · ');
+  const ago = copilotReadAgo(acc, now);
+  const title = [`GitHub Copilot · ${acc.login}`, plan, ago ? `leído ${ago}` : 'sin lecturas todavía', acc.usageError].filter(Boolean).join(' · ');
   const meters = acc.usage ? copilotMeters(acc.usage) : [];
   const shown = meters.map((m) => (
     <Meter key={m.key} id={`${acc.id}|${m.key}`} label={m.label} name={`${m.name}: ${m.detail}`} pct={m.pct} resetsAt={acc.usage!.resetsAt} now={now} runsOut={null} over={m.key === 'included'} />
   ));
+  const open = () => copilotAccountMenu(acc, now);
   return (
     <div class="limit-row copilot-row">
       <span class="limit-account-cell">
         <Mascot agent="copilot" state="rest" />
-        <span class="limit-account" title={title}>
+        <button type="button" class="limit-account" title={title} onClick={open}>
           {acc.login}
           {plan && <span class="limit-plan"> {plan}</span>}
-        </span>
+        </button>
         {/* Beside the name, whose box cuts its text on a phone. */}
         {acc.usageError && (
-          <span class="limit-warn" title={acc.usageError}>
+          <button type="button" class="limit-warn" title={acc.usageError} onClick={open}>
             <span aria-hidden="true">⚠</span>
             <span class="visually-hidden">{acc.usageError}</span>
-          </span>
+          </button>
         )}
       </span>
       {shown[0] ?? <span />}
@@ -471,8 +534,8 @@ type StripItem = { agent: 'claude'; row: Row } | { agent: 'agy'; reading: Gemini
 /**
  * The usage limits, one row per account, each starting with its agent's mascot: Claude Code's (5 h, 7 d and
  * per model), those the hub keeps logins of, read by the hub and by the statuslines, and those only a
- * statusline knows of; then Antigravity's Gemini accounts with their four buckets. From here a machine
- * switches to another account.
+ * statusline knows of; then Antigravity's Gemini accounts with their four buckets; then the GitHub Copilot
+ * accounts with the month's usage. From here a machine switches to another Claude Code or Gemini account.
  */
 export function LimitsBar() {
   const [now, setNow] = useState(() => Math.floor(Date.now() / 1000));

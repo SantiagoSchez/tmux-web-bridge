@@ -8,7 +8,8 @@ Facts checked in the code of Copilot CLI 1.0.129:
 
 - `config.json` holds `lastLoggedInUser` (`host` and `login`) and, only when the token is stored in plain text, `authTokens`.
 - `copilot login` stores the token in the system's credential store. It asks before writing it in `config.json`, when there is no store.
-- With no login of its own, it takes the token from its environment variables or from `gh auth token`.
+- `COPILOT_GITHUB_TOKEN`, `GH_TOKEN` and `GITHUB_TOKEN`, in that order, win over the login it stores (`copilot help environment`). A classic token (`ghp_`) in one of them «will be ignored».
+- With neither a variable nor a login, it takes the token from `gh auth token`.
 
 `gh auth token --user <login>` prints the token of one of the accounts `gh` keeps, active or not, and fails when it keeps none.
 
@@ -21,7 +22,8 @@ Facts checked in the code of Copilot CLI 1.0.129:
 
 **Non-Goals:**
 
-- Reading the system's credential store: a Mac asks the owner for permission when one program reads what another saved in the Keychain, and on Linux the store needs the desktop session's bus.
+- Reading what Copilot CLI saved in the system's credential store: a Mac asks the owner for permission when one program reads what another saved in the Keychain, and on Linux the store needs the desktop session's bus. `gh` reads its own item, so asking `gh` has no such problem.
+- A token variable that only a shell's profile sets, which tmux does not know, and the exception Copilot CLI makes for the `GITHUB_TOKEN` of a Codespace.
 
 ## Flow
 
@@ -43,13 +45,19 @@ The script reads the token, calls the endpoint with `curl` and prints the login 
 
 `copilot_internal/user` is not documented. The contribution chose it because one answer, with the token Copilot CLI already holds, gives the plan, the included credits, those used, the additional budget and the reset. If the endpoint changes, the row keeps its last reading with a ⚠ and nothing else fails.
 
-### D3. The token is of the account Copilot CLI names
+For that to hold, an answer counts as a reading only when it says what the row needs: a login and, unless the plan is unlimited, the included credits and those used (or those left) as numbers. Taking a missing number for 0 would show a month barely started, and would make the hub forget what it warned.
 
-The script takes `lastLoggedInUser` and looks for the token of that login in `authTokens`, then in `gh auth token --hostname github.com --user <login>`. Only when `config.json` names no login does it take `gh`'s active account, as Copilot CLI does. A login of a host other than `https://github.com` counts as no login, since the script asks `api.github.com`.
+### D3. The token is of the account Copilot CLI uses
+
+The script looks where Copilot CLI does, in its order. First, `COPILOT_GITHUB_TOKEN`, `GH_TOKEN` and `GITHUB_TOKEN`, as the machine's tmux server has them, since its panes inherit them; a classic token is skipped, there and in any other source, as Copilot CLI does. `gh` is run without those variables, or it would answer with them. With one of them nobody may ever have logged in, so a machine with no `config.json` is still asked when Copilot CLI is there, told as `install.sh` tells it. Without a token either, it has no account to show, whatever `gh` has.
+
+Then the script takes `lastLoggedInUser` and looks for the token of that login in `authTokens`, then in `gh auth token --hostname github.com --user <login>`. Only when `config.json` names no login does it take `gh`'s active account, as Copilot CLI does. A login of a host other than `https://github.com` counts as no login, since the script asks `api.github.com`.
 
 A `config.json` that cannot be parsed counts as no login too: it may name any account.
 
-The script also says which login it asked for. When the request fails and that login is not the one the machine was on, the machine leaves the old account, and the new one appears with its first good reading. Without this, an account GitHub refuses would leave the machine on the previous one for good. When Copilot CLI names no login, or the machine cannot run the script, the machine stays on the account it had.
+The script also says which login it asked for. When the request fails and that login is not the one the machine was on, the machine leaves the old account, and the new one appears with its first good reading. Without this, an account GitHub refuses would leave the machine on the previous one for good. When Copilot CLI names no login (a token variable names none either), or the machine cannot run the script, the machine stays on the account it had.
+
+`gh` keeps its token in the login Keychain on a Mac, or in the desktop's keyring on Linux, and neither may answer an SSH session. When `gh` gives nothing, the script asks it again through the machine's tmux server (`run-shell`), as `host-creds.ts` does for the Keychain: the token comes back in a file of a private temporary folder, removed on exit, never on a command line.
 
 The alternative was to keep asking with `gh`'s active account and drop the answer when its login differs. It spends a request to throw it away, and it misses an account `gh` keeps without it being the active one.
 
@@ -77,6 +85,14 @@ The file's shape changes with no migration: no release wrote it.
 ### D7. Removing a machine tells the panel
 
 `CopilotUsageWatch.forget(id)` drops what is known of a machine and emits `change`. An answer that arrives after its machine was removed or edited is dropped, or it would bring the machine back. The route that removes a machine calls it beside `geminiAccounts.forget(id)`. `info()` already left out the accounts of a machine that is gone, but nothing sent it to the open panels until the next reading.
+
+### D8. A push has a time limit
+
+`PushService.send` gives web-push a timeout: 15 seconds with no activity on the connection. `CopilotUsageWatch` waits for its push before it ends a pass, so a push service that took the connection and never answered would stop every later reading. The limit is in `PushService`, not in the watch, because every other push had the same wait with no end.
+
+### D9. The row opens a menu, as the other agents' do
+
+The account's name is a button that opens the menu of the Claude Code and Gemini rows, with the plan, the credits, the budget, the reset, the machines, when it was read and why the last reading failed. Tooltips stay, but a touch screen shows none. The menu has no action: Copilot accounts are not switched from the panel.
 
 ## Wiring
 

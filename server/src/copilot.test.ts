@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { execFile, execFileSync } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test, type TestContext } from 'node:test';
@@ -8,7 +8,7 @@ import { copilotMeters, copilotPlanName, creditsAsDollars, type CopilotUsage } f
 import type { QuietReason } from '../../shared/mute.js';
 import type { PushPayload } from '../../shared/types.js';
 import { copilotWarnings, CopilotUsageWatch, parseCopilotUsage } from './copilot-usage.js';
-import { EXTRA_PATH } from './exec.js';
+import { EXTRA_PATH, shQuote } from './exec.js';
 import { fakeExec, stub } from './fixtures/gemini-machine.js';
 import type { HostMonitor } from './host.js';
 
@@ -298,15 +298,21 @@ test('a machine whose reading fails keeps the account it had, with the error, an
 });
 
 // The script the hub runs on a machine, for real with /bin/sh in a made-up HOME: fake `curl`, `gh` and tmux
-// first on its PATH (never this machine's own login, gh or network) and the real jq, behind a recorder.
+// first on its PATH (never this machine's own login, gh or network) and the real jq, behind a recorder. The
+// machine's `bin` also stands for the hub's extra folders, so no tool of this machine's own is found there.
 
 const JQ = execFileSync('/bin/sh', ['-c', 'command -v jq'], { encoding: 'utf8' }).trim();
 
 interface BoxSpec {
   /** Copilot CLI's config.json, written after its comment lines (a string as it is); absent: no Copilot CLI. */
   config?: unknown;
-  /** The logins gh keeps, each with its token, and its active one; absent: a gh that knows none. */
-  gh?: { accounts: Record<string, string>; active?: string };
+  /**
+   * The logins gh keeps, each with its token, and its active one; absent: a gh that knows none. With `session`,
+   * it answers only in the machine's own session (run by its tmux server), as with the Mac's Keychain.
+   */
+  gh?: { accounts: Record<string, string>; active?: string; session?: boolean };
+  /** Variables of the tmux server's global environment. */
+  tmuxEnv?: Record<string, string>;
   /** The folder the tmux server names as COPILOT_HOME, relative to the machine's HOME. */
   copilotHome?: string;
 }
@@ -314,6 +320,9 @@ interface BoxSpec {
 interface Box {
   host: HostMonitor;
   home: string;
+  bin: string;
+  /** Sets a variable of the tmux server's global environment. */
+  setEnv: (name: string, value: string) => void;
   /** The command lines of every program the script ran, and what `curl` got on its stdin. */
   argv: () => string;
   stdin: () => string;
@@ -351,6 +360,8 @@ cat "$HOME/answers/$tok" 2>/dev/null || echo '{"message":"Bad credentials"}'`,
     `${record('gh')}
 [ "$1 $2" = "auth token" ] || exit 1
 shift 2
+case " $* " in *" --user "*) ;; *) [ -z "\${GH_TOKEN:-\${GITHUB_TOKEN:-}}" ] || { echo "\${GH_TOKEN:-$GITHUB_TOKEN}"; exit 0; } ;; esac
+${spec.gh?.session ? '[ -n "$TWB_GUI" ] || { echo "keyring: User interaction is not allowed." >&2; exit 1; }' : ''}
 user=$(cat "$HOME/gh/.active" 2>/dev/null)
 while [ $# -gt 0 ]; do
   case "$1" in --hostname) [ "$2" = github.com ] || exit 1 ;; --user) user=$2 ;; *) exit 1 ;; esac
@@ -360,7 +371,30 @@ done
   );
   stub(bin, 'jq', `${record('jq')}\nexec ${JQ} "$@"`);
   const tmuxHome = spec.copilotHome === undefined ? undefined : join(home, spec.copilotHome);
-  stub(bin, 'tmux', tmuxHome ? `[ "$1" = show-environment ] && echo "COPILOT_HOME=${tmuxHome}" || exit 1` : '[ "$1" = show-environment ] && echo "-COPILOT_HOME" || exit 1');
+  mkdirSync(join(home, 'tmuxenv'));
+  const setEnv = (name: string, value: string) => writeFileSync(join(home, 'tmuxenv', name), value);
+  for (const [name, value] of Object.entries({ ...spec.tmuxEnv, ...(tmuxHome ? { COPILOT_HOME: tmuxHome } : {}) })) setEnv(name, value);
+  // `run-shell` runs its command as the tmux server does: in its own environment and PATH (no `bin`, where a
+  // bare `gh` would be another one), expanding formats (`##` is `#`, any other `#x` is replaced).
+  stub(
+    bin,
+    'tmux',
+    `case "$1" in
+show-environment)
+  [ -f "$HOME/tmuxenv/$3" ] || { echo "unknown variable: $3" >&2; exit 1; }
+  printf '%s=%s\\n' "$3" "$(cat "$HOME/tmuxenv/$3")" ;;
+run-shell)
+  printf 'tmux %s\\n' "$*" >> "$HOME/argv.log"
+  cmd=$(printf %s "$2" | sed -e 's/##/@@HASH@@/g' -e 's/#./?/g' -e 's/@@HASH@@/#/g')
+  set -- HOME="$HOME" PATH="$HOME/session:/usr/bin:/bin" TWB_GUI=1
+  for f in "$HOME"/tmuxenv/*; do [ -f "$f" ] && set -- "$@" "\${f##*/}=$(cat "$f")"; done
+  env -i "$@" /bin/sh -c "$cmd"
+  echo $? >> "$HOME/tmux.rc"
+  [ ! -f "$HOME/stop" ] || kill -TERM $PPID ;;
+*) exit 1 ;;
+esac`,
+  );
+  stub(join(home, 'session'), 'gh', `${record('bare-gh')}\nexit 1`);
   if (spec.config !== undefined) {
     const folder = tmuxHome ?? join(home, '.copilot');
     mkdirSync(folder, { recursive: true });
@@ -371,8 +405,22 @@ done
   if (spec.gh?.active) writeFileSync(join(home, 'gh', '.active'), spec.gh.active);
   mkdirSync(join(home, 'answers'));
   for (const login of ['octo-dev', 'octo-work']) writeFileSync(join(home, 'answers', `tok-${login}`), answer({ credits_used: login === 'octo-dev' ? 100 : 200 }, { login }));
-  const host = { id, name: id, snapshot: { status: 'ok' }, exec: fakeExec(home, bin, join(bin, 'tmux')) } as unknown as HostMonitor;
-  return { host, home, argv: () => textOf(join(home, 'argv.log')), stdin: () => textOf(join(home, 'stdin.log')) };
+  const exec = fakeExec(home, bin, join(bin, 'tmux'));
+  const shell = (script: string) => exec.shell(script.replaceAll(EXTRA_PATH, bin));
+  const host = { id, name: id, snapshot: { status: 'ok' }, exec: { tmuxCommand: exec.tmuxCommand, shell } } as unknown as HostMonitor;
+  return { host, home, bin, setEnv, argv: () => textOf(join(home, 'argv.log')), stdin: () => textOf(join(home, 'stdin.log')) };
+}
+
+/** The machine reached with a bare PATH: what every system has, and no jq, curl or gh but those of its `bin`. */
+function bare(dir: string, { host, home, bin }: Box): HostMonitor {
+  const tools = join(dir, 'bare');
+  mkdirSync(tools);
+  for (const tool of ['sh', 'cat', 'sed', 'grep', 'env', 'mktemp', 'rm']) symlinkSync(execFileSync('/bin/sh', ['-c', `command -v ${tool}`], { encoding: 'utf8' }).trim(), join(tools, tool));
+  const shell = (script: string) =>
+    new Promise<string>((resolve, reject) =>
+      execFile('/bin/sh', ['-c', script.replaceAll(EXTRA_PATH, bin)], { env: { HOME: home, PATH: tools }, encoding: 'utf8' }, (err, out) => (err ? reject(err) : resolve(out))),
+    );
+  return { ...host, exec: { tmuxCommand: join(bin, 'tmux'), shell } } as unknown as HostMonitor;
 }
 
 /** What the hub knows after asking these machines once. */
@@ -425,17 +473,8 @@ test("Copilot CLI's settings are read in the folder the tmux server names as COP
 test("the tools found only in Homebrew's folder are used, over the bare PATH of an SSH session", async (t) => {
   const dir = tempDir(t);
   const mac = box(dir, 'laptop', { config: loggedIn('octo-dev'), gh: { accounts: { 'octo-dev': 'tok-octo-dev' } } });
-  // The bare PATH has what every system has, and no jq, curl or gh; Homebrew's folder, which the test cannot
-  // touch, is stood for by the machine's `bin` wherever the script names the hub's extra folders.
-  const bare = join(dir, 'bare');
-  mkdirSync(bare);
-  for (const tool of ['sh', 'cat', 'sed', 'grep']) symlinkSync(execFileSync('/bin/sh', ['-c', `command -v ${tool}`], { encoding: 'utf8' }).trim(), join(bare, tool));
-  const brew = join(dir, 'laptop', 'bin');
-  const run = (script: string) =>
-    new Promise<string>((resolve, reject) =>
-      execFile('/bin/sh', ['-c', script.replaceAll(EXTRA_PATH, brew)], { env: { HOME: mac.home, PATH: bare }, encoding: 'utf8' }, (err, out) => (err ? reject(err) : resolve(out))),
-    );
-  const host = { ...mac.host, exec: { tmuxCommand: join(brew, 'tmux'), shell: run } } as unknown as HostMonitor;
+  // Homebrew's folder, which the test cannot touch, is stood for by the machine's `bin`.
+  const host = bare(dir, mac);
   assert.deepEqual(await read(dir, host), [account('octo-dev', 'laptop')]);
 });
 
@@ -522,7 +561,7 @@ function panelHub(t: TestContext, hosts: HostMonitor[]) {
     clock.now += 11 * 60_000;
     await watch.readDue();
   };
-  return { watch, told, logins, later };
+  return { watch, told, logins, later, clock };
 }
 
 const of = (login: string) => () => answer({ credits_used: 100 }, { login });
@@ -682,4 +721,220 @@ test('a machine removed and added again does not bring back the account it had w
   clock += 11 * 60_000;
   await watch.readDue();
   assert.deepEqual(watch.info().accounts, []);
+});
+
+// The token variables of the machine's tmux, which come before any login.
+
+test('a token in the environment comes before the login, even of another account', async (t) => {
+  const dir = tempDir(t);
+  const devBox = box(dir, 'dev-box', { config: loggedIn('octo-dev', { token: 'tok-octo-dev' }), tmuxEnv: { GH_TOKEN: 'tok-octo-work' } });
+  assert.deepEqual(await read(dir, devBox.host), [account('octo-work', 'dev-box')]);
+  assert.doesNotMatch(devBox.argv(), /tok-/);
+});
+
+test('of several token variables, COPILOT_GITHUB_TOKEN comes first, then GH_TOKEN, then GITHUB_TOKEN', async (t) => {
+  const dir = tempDir(t);
+  const first = box(dir, 'dev-box', { config: {}, tmuxEnv: { COPILOT_GITHUB_TOKEN: 'tok-octo-dev', GH_TOKEN: 'tok-octo-work' } });
+  assert.deepEqual(await read(dir, first.host), [account('octo-dev', 'dev-box')]);
+  const second = box(dir, 'laptop', { config: {}, tmuxEnv: { GH_TOKEN: 'tok-octo-work', GITHUB_TOKEN: 'tok-octo-dev' } });
+  assert.deepEqual(await read(dir, second.host), [account('octo-work', 'laptop')]);
+  const last = box(dir, 'media-box', { config: {}, tmuxEnv: { GITHUB_TOKEN: 'tok-octo-dev' } });
+  assert.deepEqual(await read(dir, last.host), [account('octo-dev', 'media-box')]);
+});
+
+test('a classic token in the environment is skipped, for the next variable or the login', async (t) => {
+  const dir = tempDir(t);
+  const login = box(dir, 'dev-box', { config: loggedIn('octo-dev', { token: 'tok-octo-dev' }), tmuxEnv: { GH_TOKEN: 'ghp_classic' } });
+  assert.deepEqual(await read(dir, login.host), [account('octo-dev', 'dev-box')]);
+  assert.doesNotMatch(login.stdin(), /ghp_/);
+  const next = box(dir, 'laptop', { config: loggedIn('octo-dev', { token: 'tok-octo-dev' }), tmuxEnv: { COPILOT_GITHUB_TOKEN: 'ghp_classic', GH_TOKEN: 'tok-octo-work' } });
+  assert.deepEqual(await read(dir, next.host), [account('octo-work', 'laptop')]);
+});
+
+test("a classic token in Copilot CLI's settings gives way to gh's login of the same account", async (t) => {
+  const dir = tempDir(t);
+  const devBox = box(dir, 'dev-box', { config: loggedIn('octo-dev', { token: 'ghp_classic' }), gh: { accounts: { 'octo-dev': 'tok-octo-dev' } } });
+  assert.deepEqual(await read(dir, devBox.host), [account('octo-dev', 'dev-box')]);
+  assert.doesNotMatch(devBox.stdin(), /ghp_/);
+});
+
+test('a classic token of gh is never used, named or active, wherever gh answers', async (t) => {
+  const dir = tempDir(t);
+  const specs: BoxSpec[] = [
+    { config: loggedIn('octo-dev'), gh: { accounts: { 'octo-dev': 'ghp_classic' } } },
+    { config: {}, gh: { accounts: { 'octo-dev': 'ghp_classic' }, active: 'octo-dev' } },
+    { config: {}, gh: { accounts: { 'octo-dev': 'ghp_classic' }, active: 'octo-dev', session: true } },
+  ];
+  for (const [i, spec] of specs.entries()) {
+    const devBox = box(dir, `box-${i}`, spec);
+    assert.deepEqual(await read(dir, devBox.host), [], `case ${i}`);
+    assert.equal(devBox.stdin(), '', `case ${i}: GitHub was not asked`);
+  }
+});
+
+test('gh is asked without the token variables, or it would answer with them', async (t) => {
+  const dir = tempDir(t);
+  const before = { GH_TOKEN: process.env.GH_TOKEN, GITHUB_TOKEN: process.env.GITHUB_TOKEN };
+  t.after(() => {
+    for (const [name, value] of Object.entries(before)) {
+      if (value === undefined) delete process.env[name];
+      else process.env[name] = value;
+    }
+  });
+  // The SSH session and the tmux server both have classic ones, which Copilot CLI ignores.
+  process.env.GH_TOKEN = 'ghp_session';
+  process.env.GITHUB_TOKEN = 'ghp_session';
+  const gh = { accounts: { 'octo-work': 'tok-octo-work' }, active: 'octo-work' };
+  const tmuxEnv = { GH_TOKEN: 'ghp_tmux', GITHUB_TOKEN: 'ghp_tmux' };
+  const direct = box(dir, 'dev-box', { config: {}, gh, tmuxEnv });
+  assert.deepEqual(await read(dir, direct.host), [account('octo-work', 'dev-box')]);
+  const session = box(dir, 'laptop', { config: {}, gh: { ...gh, session: true }, tmuxEnv });
+  assert.deepEqual(await read(dir, session.host), [account('octo-work', 'laptop')]);
+});
+
+test('a token variable GitHub refuses names no login: the machine stays on the account it had', async (t) => {
+  const dir = tempDir(t);
+  const devBox = relogin(dir, 'dev-box', 'octo-dev');
+  const ask = again(dir, devBox.host);
+  await ask();
+  devBox.logIn('octo-work');
+  devBox.setEnv('GH_TOKEN', 'tok-refused');
+  assert.deepEqual(await ask(), [{ ...account('octo-dev', 'dev-box'), error: 'GitHub: Bad credentials' }]);
+});
+
+test('a token variable is read with no config.json, on a machine that has Copilot CLI', async (t) => {
+  const dir = tempDir(t);
+  const tmuxEnv = { GH_TOKEN: 'tok-octo-dev' };
+  const folder = box(dir, 'dev-box', { tmuxEnv });
+  mkdirSync(join(folder.home, '.copilot'));
+  const onPath = box(dir, 'laptop', { tmuxEnv });
+  stub(onPath.bin, 'copilot', 'exit 0');
+  const local = box(dir, 'media-box', { tmuxEnv });
+  stub(join(local.home, '.local', 'bin'), 'copilot', 'exit 0');
+  assert.deepEqual(await read(dir, folder.host, onPath.host, local.host), [account('octo-dev', 'dev-box', 'laptop', 'media-box')]);
+});
+
+test('with no config.json, a machine without Copilot CLI or without a usable token variable asks nothing', async (t) => {
+  const dir = tempDir(t);
+  const gh = { accounts: { 'octo-work': 'tok-octo-work' }, active: 'octo-work' };
+  const noCli = box(dir, 'dev-box', { gh, tmuxEnv: { GH_TOKEN: 'tok-octo-dev' } });
+  const noToken = box(dir, 'laptop', { gh });
+  mkdirSync(join(noToken.home, '.copilot'));
+  const classic = box(dir, 'media-box', { gh, tmuxEnv: { GH_TOKEN: 'ghp_classic' } });
+  mkdirSync(join(classic.home, '.copilot'));
+  assert.deepEqual(await read(dir, noCli.host, noToken.host, classic.host), []);
+  for (const machine of [noCli, noToken, classic]) assert.equal(machine.argv(), '');
+});
+
+// gh's token where only the machine's own session reads it.
+
+/** What the script left in its temporary folder. */
+const leftBehind = (tmp: string) => readdirSync(tmp);
+
+/** The machine with its temporary files under a folder whose name the shell and tmux would both mangle unquoted. */
+function awkwardTmp(dir: string, devBox: Box): { host: HostMonitor; tmp: string } {
+  const tmp = join(dir, "it's #1 tmp");
+  mkdirSync(tmp);
+  const shell = (script: string) => devBox.host.exec.shell(`export TMPDIR=${shQuote(tmp)}\n${script}`);
+  return { host: { ...devBox.host, exec: { tmuxCommand: devBox.host.exec.tmuxCommand, shell } } as unknown as HostMonitor, tmp };
+}
+
+for (const [what, config] of [
+  ['the account Copilot CLI names', loggedIn('octo-dev')],
+  ["gh's active account", {}],
+] as const) {
+  test(`a gh that answers only in the machine's session is asked through its tmux, for ${what}`, async (t) => {
+    const dir = tempDir(t);
+    const mac = box(dir, 'dev-box', { config, gh: { accounts: { 'octo-dev': 'tok-octo-dev' }, active: 'octo-dev', session: true } });
+    const { host, tmp } = awkwardTmp(dir, mac);
+    assert.deepEqual(await read(dir, host), [account('octo-dev', 'dev-box')]);
+    assert.match(mac.argv(), /^tmux run-shell /m);
+    assert.match(mac.stdin(), /Authorization: token tok-octo-dev/);
+    assert.doesNotMatch(mac.argv(), /tok-/);
+    assert.doesNotMatch(mac.argv(), /^bare-gh /m, "gh by its path, not tmux's");
+    assert.deepEqual(leftBehind(tmp), [], 'the token file and its folder are gone');
+    assert.equal(textOf(join(mac.home, 'tmux.rc')), '0\n');
+  });
+}
+
+test('when gh gives nothing in the session either, the command still ends well and leaves nothing', async (t) => {
+  const dir = tempDir(t);
+  const devBox = box(dir, 'dev-box', { config: loggedIn('octo-dev'), gh: { accounts: {}, session: true } });
+  const { host, tmp } = awkwardTmp(dir, devBox);
+  assert.deepEqual(await read(dir, host), []);
+  assert.equal(textOf(join(devBox.home, 'tmux.rc')), '0\n', 'tmux shows a failed command in a pane');
+  assert.deepEqual(leftBehind(tmp), []);
+  assert.equal(devBox.stdin(), '', 'GitHub was not asked');
+});
+
+test("a script told to stop while it waits for the machine's session leaves no token file", async (t) => {
+  const dir = tempDir(t);
+  const devBox = box(dir, 'dev-box', { config: loggedIn('octo-dev'), gh: { accounts: { 'octo-dev': 'tok-octo-dev' }, session: true } });
+  writeFileSync(join(devBox.home, 'stop'), '');
+  assert.deepEqual(await read(dir, devBox.host), []);
+  assert.match(devBox.argv(), /^tmux run-shell /m);
+  assert.deepEqual(leftBehind(join(devBox.home, 'tmp')), []);
+});
+
+test('a machine without gh is not asked through its tmux', async (t) => {
+  const dir = tempDir(t);
+  const devBox = box(dir, 'dev-box', { config: loggedIn('octo-dev') });
+  rmSync(join(devBox.bin, 'gh'));
+  assert.deepEqual(await read(dir, bare(dir, devBox)), []);
+  assert.doesNotMatch(devBox.argv(), /^tmux /m);
+  assert.doesNotMatch(devBox.argv(), /gh /);
+});
+
+// Answers that no longer say what the row needs.
+
+const NO_USAGE = 'GitHub no dio el uso de Copilot';
+
+test('an answer counts only with the credits included and used, or left, as numbers', () => {
+  const none = { credits_used: undefined, remaining: undefined, quota_remaining: undefined };
+  const broken = [
+    none,
+    { ...none, credits_used: '31365' },
+    { ...none, remaining: '500' },
+    { ...none, used_credits: 31365 },
+    { entitlement: undefined },
+    { entitlement: '20000' },
+    { entitlement: undefined, credits_used: undefined, remaining: 500 },
+  ];
+  for (const premium of broken) assert.deepEqual(parseCopilotUsage(answer(premium)), { kind: 'error', message: NO_USAGE }, JSON.stringify(premium));
+  const left = parseCopilotUsage(answer({ ...none, quota_remaining: 500 }));
+  assert.equal(left.kind === 'ok' && left.usage.used, 19500);
+  const unlimited = parseCopilotUsage(answer({ ...none, entitlement: undefined, unlimited: true }));
+  assert.deepEqual(unlimited.kind === 'ok' && [unlimited.usage.unlimited, unlimited.usage.entitlement, unlimited.usage.used], [true, 0, 0]);
+});
+
+test('an answer that no longer carries the credits is a failed reading, and the month is not warned twice', async (t) => {
+  const hub = warningHub(t);
+  const shown = () => hub.watch().info().accounts.map((a) => [a.usage?.used, a.usageError]);
+  assert.deepEqual(await hub.read(18400), ['octo-dev:included90']);
+  assert.deepEqual(await hub.read(0, { credits_used: undefined, remaining: undefined }), []);
+  assert.deepEqual(shown(), [[18400, NO_USAGE]]);
+  assert.deepEqual(await hub.read(18600), []);
+  assert.deepEqual(shown(), [[18600, undefined]]);
+});
+
+// Which machines are asked, and how often.
+
+test('a machine that is not connected is not asked', async (t) => {
+  let asked = 0;
+  const hub = panelHub(t, [machine('laptop', () => (asked++, of('octo-dev')()), 'error')]);
+  await hub.watch.readDue();
+  assert.equal(asked, 0);
+  assert.deepEqual(hub.logins(), []);
+});
+
+test('a machine is not asked again until 10 minutes after its last reading', async (t) => {
+  let asked = 0;
+  const hub = panelHub(t, [machine('dev-box', () => (asked++, of('octo-dev')()))]);
+  await hub.watch.readDue();
+  hub.clock.now += 9 * 60_000;
+  await hub.watch.readDue();
+  assert.equal(asked, 1);
+  hub.clock.now += 60_000;
+  await hub.watch.readDue();
+  assert.equal(asked, 2);
 });

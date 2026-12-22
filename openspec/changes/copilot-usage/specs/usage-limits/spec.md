@@ -53,3 +53,19 @@ A GitHub Copilot account's row SHALL show its login, its plan and the machines t
 - **GIVEN** the last reading of `octo-work-account` failed, and the phone's strip cuts its name
 - **WHEN** the owner looks at its row on the phone
 - **THEN** the ⚠ is in view after the cut name
+
+### Requirement: A Copilot account opens its details
+
+Pressing a GitHub Copilot account in the strip, or the ⚠ beside it, SHALL open a menu with its plan, the amounts used, the machines that use it, when it was read and, when the last reading failed, why.
+
+#### Scenario: Why a reading failed, on a phone
+
+- **GIVEN** `octo-dev` used 31365 of its 20000 credits, with a budget of 199 dollars, and GitHub refused its last reading
+- **WHEN** the owner taps `octo-dev` in the strip
+- **THEN** a menu opens with its plan, «31.365 / 20.000 créditos», «$113.65 / $199.00», `dev-box`, when it was read and that GitHub refused the last reading
+
+#### Scenario: The month ended since the last reading
+
+- **GIVEN** `octo-dev` used 1700 of its 1500 credits, and the month ended after its last reading
+- **WHEN** the owner opens its details
+- **THEN** the menu gives 0 %, as the row does, and says that «1700 / 1500 créditos» is from before the reset

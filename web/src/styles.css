@@ -459,6 +459,11 @@ h3 {
 .limit-warn {
   color: var(--peach);
 }
+/* The ⚠ of a Copilot row is a button of its own: room for a finger, without taking any. */
+button.limit-warn {
+  margin: -4px -3px;
+  padding: 4px 3px;
+}
 /* Each account's agent, before its name: its mascot standing, at the text's size. */
 .limit-account-cell .mascot {
   --side: 1.4em;
@@ -2677,7 +2682,7 @@ body.list-dragging * {
     opacity: 0.6;
   }
 }
-/* An account's menu: the machines it is in use on, as tags that wrap. */
+/* An account's menu: the machines it is in use on, as tags that wrap (and each line of a Copilot account's figures). */
 .account-hosts {
   display: flex;
   flex-wrap: wrap;

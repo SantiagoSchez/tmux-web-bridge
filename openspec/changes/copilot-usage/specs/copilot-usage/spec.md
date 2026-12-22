@@ -34,6 +34,18 @@ The hub SHALL ask each connected machine, every 10 minutes, for the month's usag
 - **WHEN** the hub asks it over SSH
 - **THEN** it reads the account's usage
 
+#### Scenario: A machine that is not connected
+
+- **GIVEN** `laptop` is not connected
+- **WHEN** the hub reads its machines
+- **THEN** it does not ask `laptop`
+
+#### Scenario: Less than 10 minutes since the last reading
+
+- **GIVEN** the hub read `dev-box` 9 minutes ago
+- **WHEN** it looks at which machines to ask
+- **THEN** it does not ask `dev-box`
+
 ### Requirement: A reading belongs to the account Copilot CLI uses
 
 When Copilot CLI names the account it is logged in with, the hub SHALL ask only with a token of that account: the one in Copilot CLI's settings or, without it, the one `gh` keeps for that same account. When Copilot CLI names none, the hub SHALL ask with `gh`'s active account, the one Copilot CLI falls back to.
@@ -68,9 +80,47 @@ When Copilot CLI names the account it is logged in with, the hub SHALL ask only 
 - **WHEN** the hub asks `dev-box`
 - **THEN** it shows no account of `dev-box`
 
+### Requirement: A token in the machine's environment comes first
+
+A token in `COPILOT_GITHUB_TOKEN`, `GH_TOKEN` or `GITHUB_TOKEN`, in that order, in the environment of the machine's tmux SHALL come before any login, as it does for Copilot CLI. A classic token (`ghp_`) SHALL be ignored wherever it comes from, as Copilot CLI does.
+
+#### Scenario: An environment token of another account
+
+- **GIVEN** Copilot CLI on `dev-box` is logged in as `octo-dev`, and the machine's tmux has a `GH_TOKEN` of `octo-work`
+- **WHEN** the hub asks `dev-box`
+- **THEN** it reads the usage of `octo-work`, and not of `octo-dev`
+
+#### Scenario: Several environment tokens
+
+- **GIVEN** the machine's tmux has a `COPILOT_GITHUB_TOKEN` of `octo-dev` and a `GH_TOKEN` of `octo-work`
+- **WHEN** the hub asks `dev-box`
+- **THEN** it reads the usage of `octo-dev`
+
+#### Scenario: A classic token in the environment
+
+- **GIVEN** Copilot CLI on `dev-box` is logged in as `octo-dev`, and the machine's tmux has a classic token in `GH_TOKEN`
+- **WHEN** the hub asks `dev-box`
+- **THEN** it reads the usage of `octo-dev`
+
+#### Scenario: Nobody has logged in to Copilot CLI
+
+- **GIVEN** `dev-box` has Copilot CLI, with no login, and a `GH_TOKEN` of `octo-work` in its tmux
+- **WHEN** the hub asks `dev-box`
+- **THEN** it reads the usage of `octo-work`
+
+### Requirement: gh's token is read where the machine keeps it
+
+When `gh` keeps its token where only the machine's own session reads it, as a Mac's login Keychain, the hub SHALL get it through the machine's tmux. The token SHALL appear in no command line and in no file once the machine has answered.
+
+#### Scenario: gh keeps its token in the Mac's Keychain
+
+- **GIVEN** a Mac whose `gh` is logged in as `octo-dev` and whose Keychain answers only in its graphical session
+- **WHEN** the hub asks it over SSH
+- **THEN** it reads the usage of `octo-dev`
+
 ### Requirement: A failed reading keeps the last one
 
-When a machine fails to read the account it was on, the hub SHALL keep the account's last reading. It SHALL say why it failed only while every machine that uses the account failed its last reading.
+When a machine fails to read the account it was on, the hub SHALL keep the account's last reading. It SHALL say why it failed only while every machine that uses the account failed its last reading. An answer of GitHub that does not give the credits included and used, on a plan with a limit, SHALL count as a failed reading.
 
 #### Scenario: The only machine fails
 
@@ -83,6 +133,12 @@ When a machine fails to read the account it was on, the hub SHALL keep the accou
 - **GIVEN** `dev-box` and `laptop` use `octo-dev`
 - **WHEN** `dev-box` reads it and `laptop` cannot
 - **THEN** the account shows the reading of `dev-box` and no error
+
+#### Scenario: The answer no longer carries the credits
+
+- **GIVEN** the hub read `octo-dev` at 92 % and warned that 90 % is used
+- **WHEN** GitHub's next answer has no credits used, and the one after gives 93 %
+- **THEN** the account keeps 92 % and says that GitHub gave no usage, then shows 93 %, and no second warning is sent
 
 ### Requirement: An account no machine uses is not kept
 
@@ -149,6 +205,12 @@ A warning SHALL count as sent once a browser accepted it. While notifications ar
 - **GIVEN** the quiet schedule is on and `octo-dev` reaches 90 %
 - **WHEN** the schedule ends and the hub reads `octo-dev` again, at 93 %
 - **THEN** a push says that `octo-dev` used 90 % of the month, and none was sent before
+
+#### Scenario: A push service that never answers
+
+- **GIVEN** `octo-dev` reaches 90 % and the push service takes the connection and never answers
+- **WHEN** the time limit of the push passes
+- **THEN** the hub gives the push up as not accepted, and goes on reading the accounts every 10 minutes
 
 #### Scenario: The month ends first
 

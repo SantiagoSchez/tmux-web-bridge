@@ -22,33 +22,70 @@ const RUN_MS = 40_000;
 
 /**
  * The script the hub runs on a machine: the answer of https://api.github.com/copilot_internal/user (the
- * endpoint Copilot's own clients read, not a documented one), asked with the token of the account Copilot
- * CLI names there, which never leaves the machine; only when it names none, with gh's active account, the
- * one Copilot CLI falls back to. When there is nothing to ask with, a line `{"twb": "<why>"}`. `tmux` is
- * TmuxExec.tmuxCommand: COPILOT_HOME is the tmux server's, which the SSH session does not inherit.
+ * endpoint Copilot's own clients read, not a documented one), asked with the token Copilot CLI uses there,
+ * which never leaves the machine: that of a variable of its tmux, else of the account its settings name,
+ * else, when they name none, of gh's active one. When there is nothing to ask with, a line `{"twb": "<why>"}`.
+ * `tmux` is TmuxExec.tmuxCommand: COPILOT_HOME and the token variables are the tmux server's, which the
+ * SSH session does not inherit.
  */
 export function copilotUsageScript(tmux: string): string {
   return [
     `PATH="$PATH:${EXTRA_PATH}"; export PATH`,
     ...tmuxVariable('F', 'COPILOT_HOME', tmux),
-    'cfg="${F:-$HOME/.copilot}/config.json"',
-    `[ -f "$cfg" ] || { echo '{"twb":"no-copilot"}'; exit 0; }`,
+    ...tmuxVariable('V1', 'COPILOT_GITHUB_TOKEN', tmux),
+    ...tmuxVariable('V2', 'GH_TOKEN', tmux),
+    ...tmuxVariable('V3', 'GITHUB_TOKEN', tmux),
+    // A classic token is never used, as Copilot CLI ignores it.
+    `usable() { case "$1" in ''|ghp_*) return 1 ;; esac; }`,
+    'var=""',
+    'for v in "$V1" "$V2" "$V3"; do if usable "$v"; then var=$v; break; fi; done',
+    'dir="${F:-$HOME/.copilot}"; cfg="$dir/config.json"',
+    // With a token variable nobody may ever have logged in: Copilot CLI is there as install.sh tells it.
+    'if [ ! -f "$cfg" ]; then',
+    `  { [ -n "$var" ] && { command -v copilot >/dev/null 2>&1 || [ -x "$HOME/.local/bin/copilot" ] || [ -d "$dir" ]; }; } || { echo '{"twb":"no-copilot"}'; exit 0; }`,
+    'fi',
     `command -v jq >/dev/null 2>&1 && command -v curl >/dev/null 2>&1 || { echo '{"twb":"no-tools"}'; exit 0; }`,
     `none() { echo '{"twb":"no-login"}'; exit 0; }`,
     // config.json opens with `//` comment lines, which jq does not take.
     `conf() { grep -v '^[[:space:]]*//' "$cfg" | jq -r "$@" 2>/dev/null; }`,
-    // Settings that cannot be parsed may name any account: gh's is not asked for them.
-    `host=$(conf '.lastLoggedInUser.host // "https://github.com"') || none`,
-    '[ "$host" = https://github.com ] || none',
-    `login=$(conf '.lastLoggedInUser.login // ""') || none`,
-    'if [ -n "$login" ]; then',
-    `  tok=$(conf --arg l "$login" '.authTokens["https://github.com:" + $l].token // ""')`,
-    '  [ -n "$tok" ] || tok=$(gh auth token --hostname github.com --user "$login" 2>/dev/null) || none',
+    'TD=""',
+    'release() { [ -z "$TD" ] || rm -rf "$TD"; TD=""; }',
+    'trap release EXIT',
+    "trap 'release; exit 1' INT TERM HUP",
+    // A single-quoted word for a command the tmux server runs; tmux expands formats there, so every # is doubled.
+    `q() { printf "'%s'" "$(printf %s "$1" | sed -e "s/'/'\\\\\\\\''/g" -e 's/#/##/g')"; }`,
+    // Leaves in `tok` gh's token (of `--user <login>`, or of its active account), asked without the
+    // token variables, or gh answers with them.
+    'ghtoken() {',
+    '  GH=$(command -v gh) || return 1',
+    '  tok=$(env -u GH_TOKEN -u GITHUB_TOKEN "$GH" auth token --hostname github.com "$@" 2>/dev/null) && [ -n "$tok" ] && return 0',
+    // gh keeps its token where only the machine's session may read it (the Mac's Keychain, a desktop's
+    // keyring): ask it again in the tmux server. A status other than 0 would show in a pane.
+    '  TD=$(mktemp -d) || { TD=""; return 1; }',
+    '  ask="env -u GH_TOKEN -u GITHUB_TOKEN $(q "$GH") auth token --hostname github.com"',
+    '  for a in "$@"; do ask="$ask $(q "$a")"; done',
+    '  t run-shell "$ask > $(q "$TD/token") 2>/dev/null; true" >/dev/null',
+    '  tok=$(cat "$TD/token" 2>/dev/null)',
+    '  release',
+    '  [ -n "$tok" ]',
+    '}',
+    'login=""',
+    'if [ -n "$var" ]; then',
+    '  tok=$var',
     'else',
-    '  tok=$(gh auth token --hostname github.com 2>/dev/null) || none',
+    // Settings that cannot be parsed may name any account: gh's is not asked for them.
+    `  host=$(conf '.lastLoggedInUser.host // "https://github.com"') || none`,
+    '  [ "$host" = https://github.com ] || none',
+    `  login=$(conf '.lastLoggedInUser.login // ""') || none`,
+    '  if [ -n "$login" ]; then',
+    `    tok=$(conf --arg l "$login" '.authTokens["https://github.com:" + $l].token // ""')`,
+    '    usable "$tok" || ghtoken --user "$login" || none',
+    '  else',
+    '    ghtoken || none',
+    '  fi',
     'fi',
-    '[ -n "$tok" ] || none',
-    // Said before asking, so that a request that fails still says whose it was.
+    'usable "$tok" || none',
+    // Said before asking, so that a request that fails still says whose it was. A token variable names none.
     `[ -z "$login" ] || printf 'twb-login %s\\n' "$login"`,
     // The token goes in curl's config through stdin, never in its command line (visible in ps).
     // A failed `curl` must not fail the script, or the hub loses what it printed: its reason goes in a line of its own.
@@ -91,9 +128,11 @@ export function parseCopilotUsage(text: string): CopilotUsageResult {
   const snapshots = data.quota_snapshots as Record<string, Record<string, unknown>> | undefined;
   const premium = snapshots?.premium_interactions;
   if (!answered || !premium) return failed('GitHub no dio el uso de Copilot');
-  const entitlement = num(premium.entitlement) ?? 0;
+  const entitlement = num(premium.entitlement);
   const remaining = num(premium.remaining) ?? num(premium.quota_remaining);
-  const used = num(premium.credits_used) ?? (remaining !== null ? entitlement - remaining : 0);
+  const used = num(premium.credits_used) ?? (entitlement !== null && remaining !== null ? entitlement - remaining : null);
+  // A missing number taken for 0 would show a month barely started, and forget what was warned.
+  if (premium.unlimited !== true && (entitlement === null || used === null)) return failed('GitHub no dio el uso de Copilot');
   const reset = typeof data.quota_reset_date_utc === 'string' ? data.quota_reset_date_utc : typeof data.quota_reset_date === 'string' ? `${data.quota_reset_date}T00:00:00Z` : '';
   const resetsAt = reset ? Math.floor(Date.parse(reset) / 1000) || 0 : 0;
   return {
@@ -101,8 +140,8 @@ export function parseCopilotUsage(text: string): CopilotUsageResult {
     login: answered,
     usage: {
       plan: typeof data.copilot_plan === 'string' ? data.copilot_plan : undefined,
-      entitlement,
-      used: Math.max(0, used),
+      entitlement: entitlement ?? 0,
+      used: Math.max(0, used ?? 0),
       budget: premium.overage_permitted === false ? 0 : Math.max(0, num(premium.overage_entitlement) ?? 0),
       unlimited: premium.unlimited === true,
       resetsAt,

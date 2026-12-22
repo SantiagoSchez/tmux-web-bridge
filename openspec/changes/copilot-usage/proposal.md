@@ -16,13 +16,17 @@ What the contribution brings:
 
 What the check of the contribution adds:
 
-- The reading is always of the account Copilot CLI uses. As it came, with no token in Copilot CLI's settings it asked with `gh`'s active account, which can be another one.
+- The reading is always of the account Copilot CLI uses. As it came, it did not look at the token variables Copilot CLI puts first (`COPILOT_GITHUB_TOKEN`, `GH_TOKEN`, `GITHUB_TOKEN`), and with no token in Copilot CLI's settings it asked with `gh`'s active account, which can be another one.
+- On a Mac, `gh`'s token is read from the Keychain also when the hub reaches the Mac over SSH.
+- An answer of GitHub without the credits is a failed reading, not a month at 0 %.
 - The hub finds Copilot CLI's settings where the machine's tmux says (`COPILOT_HOME`), and `jq`, `curl` and `gh` where Homebrew installs them.
 - One reading sends one push, the one of the furthest threshold. As it came, a first reading past 100 % sent two.
 - A push that no browser got, because notifications are muted, in the quiet schedule or unreachable, is sent at a later reading. As it came, it was lost for the month.
 - A threshold the usage leaves is forgotten, so an account whose reset GitHub does not give warns again the next month.
 - A machine that fails to read leaves no error on an account that another machine has just read.
 - Removing a machine takes its account off the strip at once.
+- A push that gets no answer is given up after a time limit, so it no longer stops the later readings. This applies to every push of the hub.
+- The account's name opens a menu with the plan, the amounts and why a reading failed, which a touch screen had no way to show.
 
 Contracts:
 
@@ -47,12 +51,13 @@ No existing payload, stored file or environment variable changes.
 - Copilot's usage in `GET /api/status` and on the Stream Deck: its shape is the owner's decision, for a change of its own.
 - Choosing the thresholds, or listing the warnings in «Actividad».
 - Adding, switching or removing Copilot accounts from the panel.
+- Reading a token variable that only a shell's profile sets, or the one a Codespace gives.
 - Reading a token Copilot CLI keeps in the system's keychain. That account is read when `gh` is logged in with it too.
 - Accounts of a GitHub host other than github.com (Copilot CLI's `--host`).
 
 ## Impact
 
 - Layers: `server` (with `shared`) and `web`.
-- Code: `server/src/copilot-usage.ts`, `shared/copilot.ts`, `shared/types.ts`, `server/src/index.ts`, `web/src/components/LimitsBar.tsx`, `web/src/state.ts`, `web/src/ws.ts`.
+- Code: `server/src/copilot-usage.ts`, `shared/copilot.ts`, `shared/types.ts`, `server/src/index.ts`, `server/src/push.ts`, `web/src/components/LimitsBar.tsx`, `web/src/state.ts`, `web/src/ws.ts`.
 - External services: GitHub's API, called from the machines.
 - Depends on PR #231, already merged into this branch.
