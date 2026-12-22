@@ -799,7 +799,7 @@ function DictationSettings() {
             <h3>Limpieza</h3>
             <p class="dim small">
               Al terminar de dictar, un modelo local limpia todo lo dictado: quita las muletillas, se queda con la última versión cuando te corriges («la dos, no, la
-              tres») y arregla los términos técnicos, con el glosario y lo que hay en la pantalla del panel. Con un agente (Claude Code o Antigravity), vacía su caja de texto (también lo que
+              tres») y arregla los términos técnicos, con el glosario y lo que hay en la pantalla del panel. Con un agente (Claude Code, Antigravity o Copilot CLI), vacía su caja de texto (también lo que
               hubieras escrito antes) y escribe ahí el texto limpio, salvo que la caja tenga un adjunto (una imagen o un texto pegado largo); en una
               terminal u otro programa, lo dictado se queda tal y como se oyó.
             </p>
