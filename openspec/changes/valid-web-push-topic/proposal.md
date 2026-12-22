@@ -32,4 +32,4 @@ None.
 
 - Layer `server`: `server/src/push.ts` and its test.
 - External services: the browsers' push services (Apple, Google, Mozilla), which receive another value in the `Topic` header.
-- A push still waiting in a push service when the hub is updated is not replaced by the next one of its pane, since their topics differ. It expires on its own within 10 minutes.
+- A push still waiting in a push service when the hub is updated is not replaced by the next one of its window, since their topics differ. It expires on its own within 10 minutes.

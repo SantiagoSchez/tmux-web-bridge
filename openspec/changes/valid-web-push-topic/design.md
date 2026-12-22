@@ -2,7 +2,7 @@
 
 ## Context
 
-See `proposal.md` for the motivation. `PushService.send()` (`server/src/push.ts`) is the only place that sends a push. Its tags are `<machine>:<window id>` for a pane's notices, and a prefix with an id for the rest (`automation:…`, `scheduled:…`, `account:…`, `agent-…`, `gemini:…`).
+See `proposal.md` for the motivation. `PushService.send()` (`server/src/push.ts`) is the only place that sends a push. Its tags are `<machine>:<window id>` for a window's notices, and a prefix with an id for the rest (`automation:…`, `scheduled:…`, `account:…`, `agent-…`, `gemini:…`).
 
 RFC 8030 limits the `Topic` header to 32 characters of the URL-safe base64 alphabet. `web-push` checks exactly that. Apple's service goes further and decodes the value: a length of 4n + 1 characters, as `mac-mini0` has, decodes to nothing and is refused.
 

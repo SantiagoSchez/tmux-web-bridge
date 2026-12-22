@@ -99,7 +99,7 @@ export class PushService {
     await Promise.all(
       targets.map(async (sub) => {
         try {
-          // The topic collapses pending pushes of the same pane in the push service.
+          // The topic collapses pending pushes with the same tag in the push service.
           const topic = payload.tag ? pushTopic(payload.tag) : undefined;
           await webpush.sendNotification(sub, body, { TTL: 600, urgency: 'high', topic });
           ok++;
