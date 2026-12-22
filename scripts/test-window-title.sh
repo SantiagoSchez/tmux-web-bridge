@@ -1716,6 +1716,105 @@ env TMUX="$TMUX_VALUE" "$KIT_SCRIPT" title-changed "$PANE" </dev/null
 expect "…el estado desaparece y el panel queda sin icono" \
     "$([ -e "$(state_file)" ] && echo sigue || echo no)|$(agent_options)|$(agy_icon)" '^no[|][|][|][|]$'
 
+# La sesión de un Copilot reanudado se sabe desde su título, por la línea de órdenes de sus
+# procesos. Un Copilot falso con su mismo árbol: la shell (con su línea), el lanzador, cuyos
+# argumentos son solo «copilot», y su hijo, el binario, con las opciones. Los dos son un enlace a
+# bash llamado copilot; el hijo se queda leyendo de la terminal y, con Ctrl+C, sale sin error (como
+# Copilot, que lee la tecla y se cierra solo: la shell sigue con lo que venga después).
+OTHER_CONV=0a1b2c3d-4e5f-4a6b-8c7d-9e8f7a6b5c4d
+mkdir -p "$T/resume/bin" "$T/resume/native"
+ln -sf "$(command -v bash)" "$T/resume/bin/copilot"
+ln -sf "$(command -v bash)" "$T/resume/native/copilot"
+cat > "$T/resume/launch" <<EOF
+#!/usr/bin/env bash
+{
+    printf '%q ' "$T/resume/native/copilot" -c 'trap "exit 0" INT; read -r -t 600 _; :' copilot "\$@"
+    printf '</dev/tty\n:\n'
+} > "$T/resume/launcher.sh"
+exec -a copilot "$T/resume/bin/copilot" < "$T/resume/launcher.sh"
+EOF
+chmod +x "$T/resume/launch"
+native_running() { pgrep -f "$T/resume/native/copilot -c" >/dev/null; }
+copilot_up() {  # espera al binario del Copilot falso y le pone su título
+    wait_until native_running || true
+    for _ in $(seq 50); do [ "$(tm display-message -p -t "$PANE" '#{pane_current_command}')" = copilot ] && break; sleep 0.1; done
+    tm select-pane -t "$PANE" -T 'GitHub Copilot'
+}
+# Un tmux nuevo con un Copilot lanzado con las opciones dadas. La línea de la shell nombra otra
+# conversación: de ella no se lee nada. COLUMNS corto: ps no debe recortar las líneas.
+copilot_with() {
+    local line
+    new_server
+    line=": --resume=$OTHER_CONV ; $(printf '%q ' "$T/resume/launch" "$@"); exec /bin/sh"
+    tm respawn-pane -k -t "$PANE" -c "$HOME" bash --norc --noprofile -ic "$line"
+    copilot_up
+}
+title_changed() { env COLUMNS=40 TMUX="$TMUX_VALUE" "$KIT_SCRIPT" title-changed "$PANE" </dev/null; }
+marked_session() {  # agente del panel, sesión de su fichero de estado y @agent_session
+    local sid=""
+    IFS=$'\037' read -r _ _ sid <<< "$(tr '\t' '\037' < "$(state_file)")"
+    printf '%s|%s|%s' "$(cat "$(state_file).agent")" "$sid" "$(pane_option @agent_session)"
+}
+
+echo "Copilot CLI reanudado con --resume=<id> pone su título"
+copilot_with "--resume=$COPILOT_CONV"
+title_changed
+expect "…el panel queda marcado con esa sesión, sin ningún mensaje" "$(marked_session)" "^copilot[|]$COPILOT_CONV[|]$COPILOT_CONV\$"
+
+echo "Con el id aparte (--resume <id>), sin permisos y con un prompt"
+copilot_with --resume "$COPILOT_CONV" --yolo -i "arregla el login"
+title_changed
+expect "…también se sabe la sesión" "$(marked_session)" "^copilot[|]$COPILOT_CONV[|]$COPILOT_CONV\$"
+
+echo "Copilot CLI abierto sin --resume"
+copilot_with --yolo
+title_changed
+expect "…el panel queda marcado sin sesión (la de la línea de la shell no es la suya)" "$(marked_session)" '^copilot[|][|]$'
+
+echo "Un prompt que nombra un --resume=<id>"
+for flag in -i --prompt; do
+    copilot_with "$flag" "explica copilot --resume=$OTHER_CONV y para"
+    title_changed
+    expect "…con $flag, no se toma por la sesión" "$(marked_session)" '^copilot[|][|]$'
+done
+
+echo "Un --resume que no lleva un id"
+copilot_with --resume=fix-the-login --yolo
+title_changed
+expect "…el panel queda sin sesión" "$(marked_session)" '^copilot[|][|]$'
+
+# El copilot que abre la recarga apunta su carpeta y sus argumentos y sigue corriendo como el falso.
+printf '#!/bin/sh\nprintf "%%s %%s\\n" "$PWD" "$*" >> %q\nexec %q "$@"\n' "$T/resumed.log" "$T/resume/launch" > "$T/rec/copilot"
+chmod +x "$T/rec/copilot"
+reload_copilot() {
+    : > "$T/resumed.log"
+    tm set-option -g default-shell "$T/rec/sh"
+    env TMUX="$TMUX_VALUE" "$KIT_SCRIPT" reload "$PANE" </dev/null
+}
+
+echo "Recargar dos veces un Copilot CLI sin escribirle nada"
+copilot_with "--resume=$COPILOT_CONV"
+title_changed
+reload_copilot
+expect "…la primera reanuda su sesión" "$(resumed)" "^$HOME --resume=$COPILOT_CONV\$"
+copilot_up
+title_changed
+reload_copilot
+expect "…y la segunda, la misma, no la última de la carpeta" "$(resumed)" "^$HOME --resume=$COPILOT_CONV\$"
+copilot_up
+title_changed
+expect "…y al cerrarlo se copia cómo reanudar esa sesión" "$(close_pane)" "^cd ~ && copilot --resume=$COPILOT_CONV\$"
+
+echo "Recargar un Copilot CLI que es la propia orden del panel, sin una shell debajo"
+new_server
+tm respawn-pane -k -t "$PANE" -c "$HOME" "exec $(printf '%q ' "$T/resume/launch" "--resume=$COPILOT_CONV")"
+copilot_up
+title_changed
+reload_copilot
+expect "…el panel no se cierra con él: reanuda su sesión" "$(resumed)" "^$HOME --resume=$COPILOT_CONV\$"
+expect "…y sigue siendo el mismo, que al salir se cerrará como cualquier otro" \
+    "$(tm list-panes -t main:0 -F '#{pane_id} #{pane_dead}')|$(tm show-options -pqv -t "$PANE" remain-on-exit)" "^$PANE 0[|]\$"
+
 echo "Reanudar Copilot: agent_resume elige --resume con su id y --continue sin él"
 copilot_resume() {
     env -u TMUX -u TMUX_PANE bash -c 'source "$1"; agent_resume copilot "$2" "$3"' _ "$REPO/host-kit/lib.sh" "$1" "$2" | tr '\t' '|'

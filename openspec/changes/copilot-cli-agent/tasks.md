@@ -47,10 +47,10 @@
 
 ## 5. The session after a reload
 
-- [ ] 5.1 Delegate this group to `ka-developer`: layer `host-kit`, tasks 5.2 and 5.3, `design.md` (D8) and the spec deltas
-- [ ] 5.2 Test first, in `scripts/test-window-title.sh`: a Copilot CLI resumed with `--resume=<id>` has its session as soon as its title marks the pane; one without it has none; an id written in the prompt is not taken; the resume command after a reload with no message uses that id. Read it from the process tree in `cmd_title_changed`
-- [ ] 5.3 Update the headers and comments of `host-kit/` that enumerate the agents
-- [ ] 5.4 Commit the group with `/ka:commit` once the six scripts of the layer pass
+- [x] 5.1 Delegate this group to `ka-developer`: layer `host-kit`, tasks 5.2 and 5.3, `design.md` (D8) and the spec deltas
+- [x] 5.2 Test first, in `scripts/test-window-title.sh`: a Copilot CLI resumed with `--resume=<id>` has its session as soon as its title marks the pane; one without it has none; an id written in the prompt is not taken; the resume command after a reload with no message uses that id; a reload keeps open a pane whose own command is Copilot CLI (D4). Read the session from the process tree in `cmd_title_changed`
+- [x] 5.3 Update the headers and comments of `host-kit/` that enumerate the agents
+- [x] 5.4 Commit the group with `/ka:commit` once the six scripts of the layer pass
 
 ## 6. The Stream Deck offers its mascot
 
@@ -60,7 +60,7 @@
 
 ## 7. Check against the real Copilot CLI
 
-- [ ] 7.1 In the isolated tmux, with the kit of the branch: reload a Copilot CLI pane twice without a message and verify that both resume the same session
+- [x] 7.1 In the isolated tmux, with the kit of the branch: reload a Copilot CLI pane twice without a message and verify that both resume the same session
 - [x] 7.2 Run the hub's trust against the lab's `config.json` and verify that Copilot CLI starts in a temporary folder without asking and still asks in another folder
 - [ ] 7.3 Close the lab: its tmux server, the local model and the downloaded Copilot CLI
 

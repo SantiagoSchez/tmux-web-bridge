@@ -100,13 +100,19 @@ The command the panel copies when it closes a Copilot CLI pane, the one it reope
 
 ### Requirement: A reload closes copilot before it opens it again
 
-Before it reopens a Copilot CLI pane, the kit SHALL let Copilot CLI close by itself, so the resumed session does not ask whether it is in use. The new line SHALL add `--yolo`, with `COPILOT_ALLOW_ALL=true` in its environment, when the owner chose to skip permissions, and nothing for the automatic mode, which Copilot CLI does not have.
+Before it reopens a Copilot CLI pane, the kit SHALL let Copilot CLI close by itself, so the resumed session does not ask whether it is in use. The pane SHALL stay open while it does, also when Copilot CLI is the pane's own command. The new line SHALL add `--yolo`, with `COPILOT_ALLOW_ALL=true` in its environment, when the owner chose to skip permissions, and nothing for the automatic mode, which Copilot CLI does not have.
 
 #### Scenario: Reloading the window
 
 - **GIVEN** a Copilot CLI pane whose session `abc` is known
 - **WHEN** the owner reloads the window from the panel
 - **THEN** Copilot CLI closes and opens again in the pane's folder on session `abc`, without asking whether the session is in use
+
+#### Scenario: Reloading a pane whose own command is Copilot CLI
+
+- **GIVEN** a pane opened with `tmux new-window copilot`, with no shell under it, whose session `abc` is known
+- **WHEN** the owner reloads the window
+- **THEN** the pane stays open and Copilot CLI opens again in it on session `abc`
 
 #### Scenario: Reloading without permissions
 

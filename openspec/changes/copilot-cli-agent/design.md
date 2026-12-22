@@ -72,7 +72,7 @@ notice button ──> notifications.ts ──> provider.answerKeys() or the opti
 
 **Context**: `respawn-pane -k` kills it and leaves the session locked.
 
-**Decision**: a reload of a Copilot CLI pane first asks it to quit and waits for its process to end, with a limit, then respawns the pane.
+**Decision**: a reload of a Copilot CLI pane first asks it to quit and waits for its process to end, with a limit, then respawns the pane. Meanwhile the pane has tmux's `remain-on-exit`, so one whose own command is Copilot CLI does not close with it.
 
 **Consequences**: a reload takes up to that limit when Copilot CLI does not answer; the resumed session may then ask whether it is in use.
 
@@ -110,7 +110,7 @@ notice button ──> notifications.ts ──> provider.answerKeys() or the opti
 
 **Alternatives**: writing the session during the reload, discarded because the title of the shell that starts in between clears it.
 
-**Consequences**: a `copilot --resume=<id>` typed by hand is known too. The id is checked against the form of an id before it is stored.
+**Consequences**: a `copilot --resume=<id>` typed by hand is known too. The id is checked against the form of an id before it is stored. After a `/clear` in a resumed Copilot CLI the pane keeps the session it was resumed with until the next message, so a reload in between brings that conversation back.
 
 ### D9. An attachment in the box is recognised by its text
 

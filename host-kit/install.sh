@@ -22,8 +22,8 @@
 #                                       los de esa carpeta; nada más de ~/.copilot se toca)
 #   ~/.config/tmux-web-bridge/notify.env  URL, id y token de esta máquina (no va al repo)
 #   hooks de git post-merge, post-rewrite y post-checkout del clon: tras cada pull o checkout
-#   vuelven a ejecutar este script (recarga el tmux.conf y fusiona los hooks de Claude Code y de agy
-#   si han cambiado)
+#   vuelven a ejecutar este script (recarga el tmux.conf y pone al día los hooks de Claude Code,
+#   de agy y de Copilot CLI si han cambiado)
 #
 # El source-file usa ~ y -q: si ~/.tmux.conf vive en unos dotfiles compartidos entre máquinas
 # (Dropbox), vale en todas las que tengan el clon en el mismo sitio de su $HOME, y no da error
