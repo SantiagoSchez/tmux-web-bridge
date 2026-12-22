@@ -1412,6 +1412,7 @@ app.post('/api/machines/:id/delete', async (req, reply) => {
   }
   detachHost(id);
   geminiAccounts.forget(id);
+  copilotUsage.forget(id);
   machines.remove(id);
   agentTokens.revoke(id);
   settings.forgetHost(id);
