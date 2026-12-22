@@ -4,7 +4,7 @@
 
 ### Requirement: The dictation is sent when it ends
 
-Ajustes › Dictado SHALL have a setting «Enviar al terminar», kept by the hub and off by default. When it is on, the dictation ends without being discarded, something was understood and, at that moment, the pane runs an agent (Claude Code, Antigravity or Copilot CLI) that the kit marks waiting (🤖) or finished (✅), out of tmux's copy mode, the hub SHALL press Enter right after the dictation's last text (cleaned, or the last phrase). Otherwise no Enter SHALL be pressed; each phrase stays followed by a space.
+Ajustes › Dictado SHALL have a setting «Enviar al terminar», kept by the hub and off by default. When it is on, the dictation ends without being discarded, something was understood and, at that moment, the pane runs an agent (Claude Code, Antigravity or Copilot CLI) the kit marks waiting (🤖) or finished (✅), out of tmux's copy mode, the hub SHALL press Enter right after the last text (cleaned, or the last phrase). Otherwise no Enter SHALL be pressed; each phrase stays followed by a space.
 
 #### Scenario: Sent with Enter
 

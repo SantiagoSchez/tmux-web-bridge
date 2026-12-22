@@ -1716,6 +1716,19 @@ env TMUX="$TMUX_VALUE" "$KIT_SCRIPT" title-changed "$PANE" </dev/null
 expect "…el estado desaparece y el panel queda sin icono" \
     "$([ -e "$(state_file)" ] && echo sigue || echo no)|$(agent_options)|$(agy_icon)" '^no[|][|][|][|]$'
 
+# Copilot deniega una herramienta si su hook falla: sin jq, fuera de tmux o con una entrada rota,
+# el del kit responde {} y termina bien.
+echo "Copilot ejecuta un hook en una máquina sin jq, fuera de tmux o con una entrada rota"
+new_copilot
+for ev in SessionStart UserPromptSubmit PreToolUse PostToolUse Notification Stop SessionEnd; do
+    OUT="$(copilot_event "$ev" | env PATH="$T/nojq" TMUX="$TMUX_VALUE" TMUX_PANE="$PANE" "$KIT_COPILOT_HOOK" "$ev" 2>/dev/null)" && CODE=0 || CODE=$?
+    expect "…$ev sin jq: {} y termina bien" "$OUT $CODE" '^\{\} 0$'
+    OUT="$(copilot_event "$ev" | env -u TMUX -u TMUX_PANE "$KIT_COPILOT_HOOK" "$ev" 2>/dev/null)" && CODE=0 || CODE=$?
+    expect "…$ev fuera de tmux: {} y termina bien" "$OUT $CODE" '^\{\} 0$'
+    copilot_hook "$ev" 'esto no es JSON {'
+    expect "…$ev con una entrada que no es JSON: {} y termina bien" "$HOOK_OUT $HOOK_CODE" '^\{\} 0$'
+done
+
 # La sesión de un Copilot reanudado se sabe desde su título, por la línea de órdenes de sus
 # procesos. Un Copilot falso con su mismo árbol: la shell (con su línea), el lanzador, cuyos
 # argumentos son solo «copilot», y su hijo, el binario, con las opciones. Los dos son un enlace a

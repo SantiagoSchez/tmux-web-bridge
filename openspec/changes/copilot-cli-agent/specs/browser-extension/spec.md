@@ -9,7 +9,7 @@
 
 ### Requirement: The dialog offers only the agents the hub launches
 
-The hub SHALL say in `ExtTargets` which agents it launches, and the dialog SHALL offer those the extension knows, no other. With a hub that says which agent each machine launches but not which agents it launches, as one older than this change does, the dialog SHALL offer Claude Code and Antigravity. With a hub that says neither, it SHALL offer only Claude Code. When an agent the extension knows is left out, the dialog SHALL say that the hub must be updated to launch it, instead of adding a task the hub would refuse or start with another agent.
+The hub SHALL say in `ExtTargets` which agents it launches, and the dialog SHALL offer those the extension knows, no other. With a hub that says only which agent each machine launches, the dialog SHALL offer Claude Code and Antigravity; with one that says neither, only Claude Code. When an agent the extension knows is left out, the dialog SHALL say that the hub must be updated to launch it.
 
 #### Scenario: An up-to-date hub
 

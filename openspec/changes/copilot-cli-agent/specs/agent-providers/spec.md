@@ -28,7 +28,7 @@ The panel's close and reload dialogs, and the kit's close popup in tmux, SHALL n
 
 ### Requirement: A pane running copilot is Copilot CLI's
 
-The hub and the kit SHALL take as Copilot CLI's a pane whose command tmux reports as `copilot`, and one whose command it reports as `node` while the pane's title is «GitHub Copilot» or ends in « - GitHub Copilot», the title Copilot CLI sets. The panel SHALL name it «GitHub Copilot» where it names a pane's agent, and show `copilot` as its command. Dictation, the agent messages and the terminal's 📎 SHALL work in it as in a Claude Code pane.
+The hub and the kit SHALL take as Copilot CLI's a pane whose command tmux reports as `copilot`, and one whose command it reports as `node` while the pane's title is «GitHub Copilot» or ends in « - GitHub Copilot», the title Copilot CLI sets. The panel SHALL name it «GitHub Copilot CLI» where it names a pane's agent, and show `copilot` as its command. Dictation, the agent messages and the terminal's 📎 SHALL work in it as in a Claude Code pane.
 
 #### Scenario: Started by hand
 

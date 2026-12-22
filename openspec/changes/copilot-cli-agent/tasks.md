@@ -72,7 +72,7 @@
 - [x] 8.3 Run `pnpm --filter browser-extension test` and `pnpm --filter browser-extension typecheck` and verify both pass
 - [x] 8.4 Run `pnpm --filter stream-deck-plugin test` and `pnpm --filter stream-deck-plugin typecheck` and verify both pass
 - [x] 8.5 Run `scripts/test-kit-update.sh && scripts/test-window-title.sh && scripts/test-spaces.sh && scripts/test-statusline.sh && scripts/test-native-host.sh && scripts/test-agent.sh` and verify it passes
-- [ ] 8.6 Run `ka pr-check --before-review` and fix every failure
+- [x] 8.6 Run `ka pr-check --before-review` and fix every failure
 
 ## 9. Update the documentation and the changelog
 <!-- ka-step: 5 -->
@@ -85,7 +85,7 @@
 ## 10. Review loop
 <!-- ka-step: 6 -->
 
-- [ ] 10.1 Run `/opsx:verify` and fix what it reports through the artifacts
+- [x] 10.1 Run `/opsx:verify` and fix what it reports through the artifacts
 - [ ] 10.2 Run `/ka:adversarial-review copilot-cli-agent`: it applies because the change has a spec delta. Record its round with `ka review-rounds record <file> --source pre-pr` and handle its findings as the rule says
 - [ ] 10.3 Push the branch to the contributor's pull request (PR 231), already open, in place of opening one with `/ka:commit --pr`
 - [ ] 10.4 Run `/ka:review-pr` in rounds as the bounded review loop says; tick only once `ka review-rounds gate` passes and the follow-ups have been offered

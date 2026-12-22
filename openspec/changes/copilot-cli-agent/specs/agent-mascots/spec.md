@@ -4,7 +4,7 @@
 
 ### Requirement: The panel draws an agent's state as its mascot
 
-Wherever the panel shows the state icon of a pane, a window or a space as an element of its own, it SHALL draw the states question, attention, done, busy and idle as the mascot of the pane's agent in that state's pose: Clawd for Claude Code, for Antigravity one drawn from the arch logo `agy` shows, and for Copilot CLI one drawn from the head with goggles `copilot` shows. The ssh state SHALL keep its emoji 📡, and a pane in no state SHALL show no icon. It SHALL make no row, card or line taller than its emoji did.
+Wherever the panel shows the state icon of a pane, a window or a space as an element of its own, it SHALL draw the states question, attention, done, busy and idle as the mascot of the pane's agent in that state's pose: Clawd for Claude Code, the arch of `agy`'s logo for Antigravity, and the head with goggles `copilot` shows for Copilot CLI. The ssh state SHALL keep its emoji 📡, and a pane in no state SHALL show no icon. It SHALL make no row, card or line taller than its emoji did.
 
 #### Scenario: A Claude Code pane at work
 
@@ -38,7 +38,7 @@ Wherever the panel shows the state icon of a pane, a window or a space as an ele
 
 ### Requirement: The mascots come in 20 numbered palettes
 
-The mascots SHALL come in 20 fixed palettes, numbered 1 to 20, each with a Spanish name. Palette 1 SHALL be the mascots' original colours. Each palette SHALL set Clawd's body and eyes, and Antigravity's arch gradient, from the left foot over the top to the right foot, and eyes. Copilot CLI's head and eyes SHALL take Clawd's body and eye colours of the palette, its own purple in palette 1, and its goggles SHALL keep theirs. Tools, bubbles, shadows, particles and the state colours SHALL stay the same in every palette.
+The mascots SHALL come in 20 fixed palettes, numbered 1 to 20, each with a Spanish name. Palette 1 SHALL be the mascots' original colours. Each palette SHALL set Clawd's body and eyes, and Antigravity's arch gradient, from left foot to right foot, and eyes. Copilot CLI's head and eyes SHALL take Clawd's body and eye colours of the palette, its own purple in palette 1, and its goggles SHALL keep theirs. Tools, bubbles, shadows, particles and the state colours SHALL stay the same in every palette.
 
 #### Scenario: Palette 1 is today's
 
