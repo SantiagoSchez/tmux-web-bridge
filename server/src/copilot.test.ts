@@ -64,7 +64,7 @@ test('the meters: the included credits past 100 % once spent, and the additional
   assert.deepEqual(
     copilotMeters(usage(31365)).map((m) => [m.label, m.pct, m.detail]),
     [
-      ['Mes', 157, '20.000 / 20.000 créditos'],
+      ['Mes', 157, '31.365 / 20.000 créditos'],
       ['Extra', 57, '$113.65 / $199.00'],
     ],
   );

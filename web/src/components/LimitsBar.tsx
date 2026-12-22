@@ -38,17 +38,17 @@ const tip = signal<Tip | null>(null);
  * run out before then, a ⚠. Only then is it a button: a tap opens the forecast
  * in a tooltip, so its text does not take room from the reset on a phone.
  */
-function Meter({ id, label, name, pct, resetsAt, now, runsOut }: { id: string; label: ComponentChildren; name?: string; pct: number; resetsAt: number; now: number; runsOut: number | null }) {
+function Meter({ id, label, name, pct, resetsAt, now, runsOut, over = false }: { id: string; label: ComponentChildren; name?: string; pct: number; resetsAt: number; now: number; runsOut: number | null; over?: boolean }) {
   // A named meter is a Gemini bucket: compact, its date only in its tooltip (see .limit-gemini).
   const gemini = name !== undefined;
   const reset = resetsAt > 0 && resetsAt <= now; // the window already restarted since it was read
-  const value = shownUse({ pct, resetsAt }, now);
+  const value = over ? (reset ? 0 : Math.max(0, Math.round(pct))) : shownUse({ pct, resetsAt }, now);
   const level = limitLevel(value);
   const open = tip.value?.key === id;
   const content = (
     <>
       <span class="limit-label">{label}</span>
-      <span class={`limit-bar ${level}`} role="meter" aria-valuemin={0} aria-valuemax={100} aria-valuenow={value} aria-label={`Uso ${name ?? id.split('|').pop()}`}>
+      <span class={`limit-bar ${level}`} role="meter" aria-valuemin={0} aria-valuemax={Math.max(100, value)} aria-valuenow={value} aria-label={`Uso ${name ?? id.split('|').pop()}`}>
         <span class="limit-fill" style={{ width: `${Math.min(value, 100)}%` }} />
         <span class="limit-pct">{value}%</span>
       </span>
@@ -434,7 +434,7 @@ function CopilotAccountRow({ acc, now }: { acc: CopilotAccount; now: number }) {
   const title = [`GitHub Copilot · ${acc.login}`, plan, age ? `leído hace ${age === '—' ? 'un momento' : age}` : 'sin lecturas todavía', acc.usageError].filter(Boolean).join(' · ');
   const meters = acc.usage ? copilotMeters(acc.usage) : [];
   const shown = meters.map((m) => (
-    <Meter key={m.key} id={`${acc.id}|${m.key}`} label={m.label} name={`${m.name}: ${m.detail}`} pct={m.pct} resetsAt={acc.usage!.resetsAt} now={now} runsOut={null} />
+    <Meter key={m.key} id={`${acc.id}|${m.key}`} label={m.label} name={`${m.name}: ${m.detail}`} pct={m.pct} resetsAt={acc.usage!.resetsAt} now={now} runsOut={null} over={m.key === 'included'} />
   ));
   return (
     <div class="limit-row copilot-row">

@@ -106,7 +106,7 @@ export interface CopilotMeter {
   name: string;
   /** Used, 0 to 100 (more than 100 for an included usage already passed). */
   pct: number;
-  /** What it counts, for the tooltip: «20000 / 20000 créditos», «$113.66 / $199.00». */
+  /** What it counts, for the tooltip: «31365 / 20000 créditos», «$113.66 / $199.00». */
   detail: string;
 }
 
@@ -116,14 +116,13 @@ export interface CopilotMeter {
  */
 export function copilotMeters(u: CopilotUsage): CopilotMeter[] {
   if (u.unlimited || u.entitlement <= 0) return [];
-  const included = Math.min(u.used, u.entitlement);
   const meters: CopilotMeter[] = [
     {
       key: 'included',
       label: 'Mes',
       name: 'Créditos incluidos del mes',
       pct: Math.round((u.used / u.entitlement) * 100),
-      detail: `${included.toLocaleString('es-ES')} / ${u.entitlement.toLocaleString('es-ES')} créditos`,
+      detail: `${u.used.toLocaleString('es-ES')} / ${u.entitlement.toLocaleString('es-ES')} créditos`,
     },
   ];
   if (u.budget > 0) {
