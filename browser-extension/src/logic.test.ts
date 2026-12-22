@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { addedNotices, agentChoices, agentMemory, agentToShow, choiceTarget, commentText, findDoingList, folderChoices, folderGroups, folderTarget, githubItem, hubFailure, issueFromHref, isIssueList, normalizeHubUrl, olderHub, pingReport, placeMemory, probesOlderHub, proposedAgent, rememberAgent, rememberPlace, rememberedKey, renderTemplate, spaceName, TEMP_KEY, targetKey, taskRequest, trelloItem } from './logic';
-import type { BoardTask, CardInfo, ExtHostTargets, GitHubIssue, TaskAddResult } from './types';
+import type { BoardTask, CardInfo, ExtHostTargets, ExtTargets, GitHubIssue, TaskAddResult } from './types';
 
 const card: CardInfo = {
   id: '6abb70733ab5a46e5b4f1f65',
@@ -331,47 +331,73 @@ test("a hub's answer that is not JSON still says something", () => {
 const agyHost: ExtHostTargets = { ...host, id: 'linux-box', name: 'Linux', agent: 'agy' };
 const claudeHost: ExtHostTargets = { ...host, agent: 'claude' };
 
-test('a hub that says each machine\'s agent offers both agents, by name', () => {
-  assert.deepEqual(agentChoices([claudeHost, agyHost]), {
-    options: [
-      { id: 'claude', name: 'Claude Code' },
-      { id: 'agy', name: 'Antigravity' },
-    ],
-  });
+/** The targets of a hub that says each machine's agent but not which agents it launches. */
+const twoAgentHub = (...hosts: ExtHostTargets[]): ExtTargets => ({ hosts });
+/** The targets of an up-to-date hub. */
+const fullHub = (...hosts: ExtHostTargets[]): ExtTargets => ({ hosts, agents: ['claude', 'agy', 'copilot'] });
+
+const CLAUDE = { id: 'claude', name: 'Claude Code' };
+const AGY = { id: 'agy', name: 'Antigravity' };
+const COPILOT = { id: 'copilot', name: 'GitHub Copilot' };
+
+test('an up-to-date hub offers the three agents, by name, with no note', () => {
+  assert.deepEqual(agentChoices(fullHub(claudeHost, agyHost)), { options: [CLAUDE, AGY, COPILOT] });
+});
+
+test('a hub that says each machine\'s agent but not which it launches offers Claude Code and Antigravity, and the note to update it', () => {
+  assert.deepEqual(agentChoices(twoAgentHub(claudeHost, agyHost)), { options: [CLAUDE, AGY], note: 'Actualiza el hub para lanzar GitHub Copilot' });
 });
 
 test('a hub that says no machine\'s agent is older: only Claude Code, and the note to update it', () => {
-  assert.deepEqual(agentChoices([host]), { options: [{ id: 'claude', name: 'Claude Code' }], note: 'Actualiza el hub para lanzar Antigravity' });
-  assert.deepEqual(agentChoices([]), { options: [{ id: 'claude', name: 'Claude Code' }], note: 'Actualiza el hub para lanzar Antigravity' });
+  const older = { options: [CLAUDE], note: 'Actualiza el hub para lanzar Antigravity y GitHub Copilot' };
+  assert.deepEqual(agentChoices(twoAgentHub(host)), older);
+  assert.deepEqual(agentChoices(twoAgentHub()), older);
+});
+
+test('an agent the hub launches and the extension does not know is not offered, with no note', () => {
+  // Read from JSON, as the service worker gets it: an id outside AgentId.
+  const newer: ExtTargets = JSON.parse(JSON.stringify({ hosts: [claudeHost], agents: ['claude', 'agy', 'copilot', 'another'] }));
+  assert.deepEqual(agentChoices(newer), { options: [CLAUDE, AGY, COPILOT] });
+});
+
+test('an agent the hub does not list is left out and named in the note, whatever the machines say', () => {
+  assert.deepEqual(agentChoices({ hosts: [host], agents: ['claude', 'copilot'] }), { options: [CLAUDE, COPILOT], note: 'Actualiza el hub para lanzar Antigravity' });
 });
 
 test('the agent proposed for a folder is the one remembered for it, else the machine\'s', () => {
-  const hosts = [claudeHost, agyHost];
+  const hub = twoAgentHub(claudeHost, agyHost);
   const agents = { 'linux-box\tfolder:~/shop': 'agy' as const, 'mac\tfolder:~/dotfiles': 'claude' as const };
-  assert.equal(proposedAgent(hosts, agyHost, agents, 'folder:~/shop'), 'agy');
-  assert.equal(proposedAgent(hosts, claudeHost, { 'mac\tfolder:~/dotfiles': 'agy' }, 'folder:~/dotfiles'), 'agy');
+  assert.equal(proposedAgent(hub, agyHost, agents, 'folder:~/shop'), 'agy');
+  assert.equal(proposedAgent(hub, claudeHost, { 'mac\tfolder:~/dotfiles': 'agy' }, 'folder:~/dotfiles'), 'agy');
   // No task added for this folder: the machine's command decides.
-  assert.equal(proposedAgent(hosts, agyHost, agents, 'folder:~/api'), 'agy');
-  assert.equal(proposedAgent(hosts, claudeHost, agents, 'folder:~/api'), 'claude');
+  assert.equal(proposedAgent(hub, agyHost, agents, 'folder:~/api'), 'agy');
+  assert.equal(proposedAgent(hub, claudeHost, agents, 'folder:~/api'), 'claude');
   // The same folder on another machine is another memory.
-  assert.equal(proposedAgent(hosts, { ...agyHost, id: 'other' }, { 'linux-box\tfolder:~/shop': 'claude' }, 'folder:~/shop'), 'agy');
+  assert.equal(proposedAgent(hub, { ...agyHost, id: 'other' }, { 'linux-box\tfolder:~/shop': 'claude' }, 'folder:~/shop'), 'agy');
 });
 
 test('an older hub proposes Claude Code even for a folder remembered with Antigravity', () => {
-  assert.equal(proposedAgent([host], host, { 'mac\tfolder:~/dotfiles': 'agy' }, 'folder:~/dotfiles'), 'claude');
+  assert.equal(proposedAgent(twoAgentHub(host), host, { 'mac\tfolder:~/dotfiles': 'agy' }, 'folder:~/dotfiles'), 'claude');
+});
+
+test('a remembered agent the hub does not launch falls back to Claude Code', () => {
+  const agents = { 'linux-box\tfolder:~/shop': 'copilot' as const };
+  assert.equal(proposedAgent(fullHub(claudeHost, agyHost), agyHost, agents, 'folder:~/shop'), 'copilot');
+  assert.equal(proposedAgent(twoAgentHub(claudeHost, agyHost), agyHost, agents, 'folder:~/shop'), 'claude');
+  assert.equal(proposedAgent({ hosts: [agyHost], agents: ['claude', 'agy'] }, agyHost, agents, 'folder:~/shop'), 'claude');
 });
 
 test('an agent picked by hand stays while the machine or the folder changes; the proposal applies only until one is picked', () => {
-  const hosts = [claudeHost, agyHost];
+  const hub = twoAgentHub(claudeHost, agyHost);
   const agents = { 'linux-box\tfolder:~/shop': 'agy' as const };
   // Nothing picked: the dialog follows the proposal of each machine and folder.
-  assert.equal(agentToShow(null, proposedAgent(hosts, agyHost, agents, 'folder:~/shop')), 'agy');
-  assert.equal(agentToShow(null, proposedAgent(hosts, claudeHost, agents, 'folder:~/api')), 'claude');
+  assert.equal(agentToShow(null, proposedAgent(hub, agyHost, agents, 'folder:~/shop')), 'agy');
+  assert.equal(agentToShow(null, proposedAgent(hub, claudeHost, agents, 'folder:~/api')), 'claude');
   // Antigravity picked by hand on a folder proposing Claude Code: another folder or machine keeps it.
-  assert.equal(agentToShow('agy', proposedAgent(hosts, claudeHost, agents, 'folder:~/api')), 'agy');
-  assert.equal(agentToShow('agy', proposedAgent(hosts, claudeHost, agents, 'folder:~/other')), 'agy');
+  assert.equal(agentToShow('agy', proposedAgent(hub, claudeHost, agents, 'folder:~/api')), 'agy');
+  assert.equal(agentToShow('agy', proposedAgent(hub, claudeHost, agents, 'folder:~/other')), 'agy');
   // Claude Code picked by hand stays even where the proposal is Antigravity.
-  assert.equal(agentToShow('claude', proposedAgent(hosts, agyHost, agents, 'folder:~/shop')), 'claude');
+  assert.equal(agentToShow('claude', proposedAgent(hub, agyHost, agents, 'folder:~/shop')), 'claude');
 });
 
 test('a task added remembers its agent for its machine and folder, and keeps the others', () => {
@@ -392,7 +418,8 @@ test('the agents memory as saved: a memory of before has none, an agent the exte
 test('the agent of a temporary task is remembered per machine, under the temporary key, apart from its folders', () => {
   const agents = rememberAgent({}, 'linux-box', TEMP_KEY, 'agy');
   const hosts = [claudeHost, { ...agyHost, agent: 'claude' as const }];
-  assert.equal(proposedAgent(hosts, hosts[1], agents, TEMP_KEY), 'agy');
-  assert.equal(proposedAgent(hosts, hosts[1], agents, 'folder:~/shop'), 'claude');
-  assert.equal(proposedAgent(hosts, claudeHost, agents, TEMP_KEY), 'claude');
+  const hub = twoAgentHub(...hosts);
+  assert.equal(proposedAgent(hub, hosts[1], agents, TEMP_KEY), 'agy');
+  assert.equal(proposedAgent(hub, hosts[1], agents, 'folder:~/shop'), 'claude');
+  assert.equal(proposedAgent(hub, claudeHost, agents, TEMP_KEY), 'claude');
 });

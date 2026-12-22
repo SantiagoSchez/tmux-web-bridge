@@ -1,4 +1,4 @@
-import { type AgentId, agentProblem, defaultAgent, launchAgent, machineAgent } from '../../shared/agents.js';
+import { type AgentId, agentProblem, AGENTS, defaultAgent, launchAgent, machineAgent } from '../../shared/agents.js';
 import { isTempTarget } from '../../shared/board.js';
 import type { BranchList, ExtHostTargets, ExtTargets, ExtLaunchRequest, ExtLaunchResult, WorkItemKind } from '../../shared/types.js';
 import { branchNameProblem, worktreeNameProblem } from '../../shared/worktree.js';
@@ -161,7 +161,7 @@ export async function hostTargets(host: HostMonitor, machine: MachineFolders, ti
 
 /** What GET /api/ext/targets and GET /api/targets answer: where a task can go on every machine. */
 export async function extTargets(hosts: HostMonitor[], machineOf: (host: HostMonitor) => MachineFolders): Promise<ExtTargets> {
-  return { hosts: await Promise.all(hosts.map((h) => hostTargets(h, machineOf(h)))), tempTasks: true };
+  return { hosts: await Promise.all(hosts.map((h) => hostTargets(h, machineOf(h)))), tempTasks: true, agents: AGENTS.map((a) => a.id) };
 }
 
 const SESSION_ID = /^\$\d+$/;

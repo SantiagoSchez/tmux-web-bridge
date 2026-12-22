@@ -825,6 +825,11 @@ export interface ExtTargets {
    * older hub, which refuses that target: the extension offers «Carpeta temporal» only with it.
    */
   tempTasks?: true;
+  /**
+   * The agents the hub launches: every one of `AGENTS` of shared/agents.ts. Missing from a hub that does
+   * not list them: the extension then deduces them from `ExtHostTargets.agent`.
+   */
+  agents?: AgentId[];
 }
 
 /**

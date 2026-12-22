@@ -339,17 +339,19 @@ test(
 // ---------------------------------------------------------------- where tasks can go
 
 test(
-  'the targets answer each machine as before and, for this hub, tempTasks: true',
+  'the targets answer each machine as before and, for this hub, tempTasks: true and the agents it launches',
   withHome(async (home) => {
     const mac = fakeHost(home, [], [{ id: '$3', name: 'shop' }]);
     const off = fakeHost(home, [], [], 'error');
     const out = await extTargets([mac, off], () => ({ folders: [], command: 'agy' }));
     assert.equal(out.tempTasks, true);
+    // The extension offers only these: pins the ids of the payload.
+    assert.deepEqual(out.agents, ['claude', 'agy', 'copilot']);
     assert.deepEqual(out.hosts.map((h) => [h.id, h.status, h.spaces, h.agent]), [['mac', 'ok', [{ id: '$3', name: 'shop', windows: 0 }], 'agy'], ['mac', 'error', [], 'agy']]);
     assert.deepEqual(out.hosts[0].folders, []);
     assert.equal(out.hosts[1].folders, undefined);
     // A machine with no folders is a target of the temporary folder all the same: tempTasks is the hub's, not a machine's.
-    assert.deepEqual(Object.keys(out).sort(), ['hosts', 'tempTasks']);
+    assert.deepEqual(Object.keys(out).sort(), ['agents', 'hosts', 'tempTasks']);
   }),
 );
 

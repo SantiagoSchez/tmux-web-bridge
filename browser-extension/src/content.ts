@@ -155,7 +155,7 @@ function buildForm(ctx: LaunchContext, body: HTMLElement, footer: HTMLElement, c
   }
   const destSel = el('select', { id: 'twb-dest' });
   const note = el('p', { class: 'muted small' });
-  const choices = agentChoices(hosts);
+  const choices = agentChoices(ctx.targets);
   const agentSel = el('select', { id: 'twb-agent' });
   for (const a of choices.options) agentSel.append(el('option', { value: a.id }, a.name));
   /** The agent the owner picked by hand: once set, a change of machine or folder keeps it. */
@@ -244,7 +244,7 @@ function buildForm(ctx: LaunchContext, body: HTMLElement, footer: HTMLElement, c
   };
   /** The agent proposed for the machine and folder chosen: the last one added there, else the machine's. */
   const proposeAgent = (host: ExtHostTargets | undefined) => {
-    if (host) agentSel.value = agentToShow(pickedAgent, proposedAgent(hosts, host, ctx.agents, destSel.value));
+    if (host) agentSel.value = agentToShow(pickedAgent, proposedAgent(ctx.targets, host, ctx.agents, destSel.value));
   };
   /** The machine's folders of «Nuevo espacio»: a task goes in one, never in an open space. */
   const fillFolders = (host: ExtHostTargets | undefined, wanted = '') => {

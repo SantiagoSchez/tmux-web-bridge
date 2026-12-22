@@ -25,12 +25,15 @@
 
 ## 3. The hub says which agents it launches
 
-- [ ] 3.1 Delegate this group to `ka-developer`: layers `server` and `browser-extension`, tasks 3.2 to 3.5, `design.md` (D5) and the spec deltas
-- [ ] 3.2 Test first, in `server/src/ext.test.ts`: the targets carry `agents` with the ids of every agent the hub launches. Add `agents?: AgentId[]` to `ExtTargets` in `shared/types.ts` and fill it in `extTargets()`
-- [ ] 3.3 Test first, in `browser-extension/src/logic.test.ts`: the four scenarios of the `browser-extension` delta, and a remembered agent the hub does not launch falling back to Claude Code. Make `agentChoices` and `proposedAgent` take the hub's targets, and update their callers in `content.ts`
-- [ ] 3.4 Audit the payload: list every producer and consumer of `ExtTargets` and of `AgentId` in `/api/ext/*`, `/api/targets`, `/api/status` and `/api/agents`, and confirm each handles the new field or value
-- [ ] 3.5 Name the three agents in `browser-extension/static/options.html` and `browser-extension/static/manifest.json`
-- [ ] 3.6 Commit the group with `/ka:commit` once the tests and the typecheck of both layers pass
+- [x] 3.1 Delegate this group to `ka-developer`: layers `server` and `browser-extension`, tasks 3.2 to 3.5, `design.md` (D5) and the spec deltas
+- [x] 3.2 Test first, in `server/src/ext.test.ts`: the targets carry `agents` with the ids of every agent the hub launches. Add `agents?: AgentId[]` to `ExtTargets` in `shared/types.ts` and fill it in `extTargets()`
+- [x] 3.3 Test first, in `browser-extension/src/logic.test.ts`: the four scenarios of the `browser-extension` delta, and a remembered agent the hub does not launch falling back to Claude Code. Make `agentChoices` and `proposedAgent` take the hub's targets, and update their callers in `content.ts`
+- [x] 3.4 Audit the payload: list every producer and consumer of `ExtTargets` and of `AgentId` in `/api/ext/*`, `/api/targets`, `/api/status` and `/api/agents`, and confirm each handles the new field or value
+  - Producers: `extTargets()` and `hostTargets()` (`server/src/tasks.ts`), served by `GET /api/ext/targets` and `GET /api/targets`; `StatusPane.agent` (`server/src/status.ts`); `AgentList` (`server/src/agent-messenger.ts`), which carries the agent's name and not its id
+  - Consumers of the targets: the extension (`background.ts`, `content.ts`, `logic.ts`), updated; the panel's `LaunchFields.tsx`, which reads only `hosts` and is served by the same hub
+  - Consumers of `AgentId`: `agentProblem` in `POST /api/ext/tasks` and `/api/tasks` accepts it; the plugin's keys draw its mascot, and Claude Code's for an agent they do not know; `twb-agent.sh` prints the name as it comes. None needs a change
+- [x] 3.5 Name the three agents in `browser-extension/static/options.html` and `browser-extension/static/manifest.json`
+- [x] 3.6 Commit the group with `/ka:commit` once the tests and the typecheck of both layers pass
 
 ## 4. Trust, attachments and accounts
 
