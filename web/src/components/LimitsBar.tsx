@@ -2,12 +2,13 @@ import { signal } from '@preact/signals';
 import type { ComponentChildren } from 'preact';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import type { AgentId } from '../../../shared/agents';
-import type { ClaudeAccount, PaneState, UsageSample, UsageWindow } from '../../../shared/types';
+import type { ClaudeAccount, CopilotAccount, PaneState, UsageSample, UsageWindow } from '../../../shared/types';
+import { copilotMeters, copilotPlanName } from '../../../shared/copilot';
 import { accountReadings, currentGeminiAccount, geminiBucketRunsOutAt, geminiMeters, geminiReadings, limitLevel, runsOutAt, shownUse, statuslineLimits, type GeminiReading } from '../../../shared/limits';
 import { accountMenu, addAccount, mislabelledWarning, spareLabel, useAccount } from '../accounts';
 import { geminiAccountMenu, pendingTexts, useGeminiAccount } from '../geminiAccounts';
 import { openWindow, route } from '../router';
-import { accountsInfo, findWindow, geminiInfo, hosts, STATE_LABEL, usageSamples, type PaneRef } from '../state';
+import { accountsInfo, copilotInfo, findWindow, geminiInfo, hosts, STATE_LABEL, usageSamples, type PaneRef } from '../state';
 import { Mascot } from './Mascot';
 
 /** "2d23h", "3h37m", "45m": time left until a reset, like the Claude Code statusline. */
@@ -48,7 +49,7 @@ function Meter({ id, label, name, pct, resetsAt, now, runsOut }: { id: string; l
     <>
       <span class="limit-label">{label}</span>
       <span class={`limit-bar ${level}`} role="meter" aria-valuemin={0} aria-valuemax={100} aria-valuenow={value} aria-label={`Uso ${name ?? id.split('|').pop()}`}>
-        <span class="limit-fill" style={{ width: `${value}%` }} />
+        <span class="limit-fill" style={{ width: `${Math.min(value, 100)}%` }} />
         <span class="limit-pct">{value}%</span>
       </span>
       <span class="limit-left">
@@ -422,8 +423,45 @@ function GeminiAccountRow({ reading, samples, now, dim, here }: { reading: Gemin
   );
 }
 
-/** What the strip lists: a Claude Code account's row or a Gemini account's. */
-type StripItem = { agent: 'claude'; row: Row } | { agent: 'agy'; reading: GeminiReading };
+/**
+ * One GitHub Copilot account's row: its login and plan, the included credits of the month («Mes», past 100 %
+ * once they are spent) and the additional usage over the owner's budget («Extra»), both until the month's reset,
+ * with the credits and dollars in their tooltips, and where it is in use.
+ */
+function CopilotAccountRow({ acc, now }: { acc: CopilotAccount; now: number }) {
+  const plan = copilotPlanName(acc.usage?.plan);
+  const age = acc.readAt ? left(now - Math.floor(acc.readAt / 1000)) : null;
+  const title = [`GitHub Copilot · ${acc.login}`, plan, age ? `leído hace ${age === '—' ? 'un momento' : age}` : 'sin lecturas todavía', acc.usageError].filter(Boolean).join(' · ');
+  const meters = acc.usage ? copilotMeters(acc.usage) : [];
+  const shown = meters.map((m) => (
+    <Meter key={m.key} id={`${acc.id}|${m.key}`} label={m.label} name={`${m.name}: ${m.detail}`} pct={m.pct} resetsAt={acc.usage!.resetsAt} now={now} runsOut={null} />
+  ));
+  return (
+    <div class="limit-row copilot-row">
+      <span class="limit-account-cell">
+        <Mascot agent="copilot" state="rest" />
+        <span class="limit-account" title={title}>
+          {acc.login}
+          {plan && <span class="limit-plan"> {plan}</span>}
+          {acc.usageError && <span class="limit-warn"> ⚠</span>}
+        </span>
+      </span>
+      {shown[0] ?? <span />}
+      {shown[1] ?? <span />}
+      <span class="limit-models" />
+      <span class="limit-actions">
+        {acc.activeOn.length > 0 && (
+          <span class="limit-active" title={`En uso en ${hostNames(acc.activeOn)}`}>
+            ●<span class="limit-active-hosts"> {hostNames(acc.activeOn)}</span>
+          </span>
+        )}
+      </span>
+    </div>
+  );
+}
+
+/** What the strip lists: a Claude Code account's row, a Gemini account's or a GitHub Copilot account's. */
+type StripItem = { agent: 'claude'; row: Row } | { agent: 'agy'; reading: GeminiReading } | { agent: 'copilot'; acc: CopilotAccount };
 
 /**
  * The usage limits, one row per account, each starting with its agent's mascot: Claude Code's (5 h, 7 d and
@@ -440,16 +478,21 @@ export function LimitsBar() {
 
   const list = rows();
   const geminis = geminiRows();
+  const copilots = copilotInfo.value?.accounts ?? [];
   const states = groups();
-  if (!list.length && !geminis.length && !states.length) return null;
+  if (!list.length && !geminis.length && !copilots.length && !states.length) return null;
 
   const samples = usageSamples.value;
   // With a window open, its account stands out and the others of its agent fade.
   const pane = openPane();
-  const current = list.length > 1 && pane?.agent !== 'agy' ? currentRow(list, pane) : undefined;
+  const current = list.length > 1 && pane?.agent !== 'agy' && pane?.agent !== 'copilot' ? currentRow(list, pane) : undefined;
   const currentG = geminis.length > 1 ? currentGeminiAccount(geminis, pane) : undefined;
-  // Claude Code's accounts first, the Gemini accounts after.
-  const items: StripItem[] = [...list.map((row): StripItem => ({ agent: 'claude', row })), ...geminis.map((reading): StripItem => ({ agent: 'agy', reading }))];
+  // Claude Code's accounts first, the Gemini accounts after, then GitHub Copilot's.
+  const items: StripItem[] = [
+    ...list.map((row): StripItem => ({ agent: 'claude', row })),
+    ...geminis.map((reading): StripItem => ({ agent: 'agy', reading })),
+    ...copilots.map((acc): StripItem => ({ agent: 'copilot', acc })),
+  ];
   return (
     <div class={`limits ${states.length ? 'has-summary' : ''}`}>
       {states.length > 0 && <Summary groups={states} />}
@@ -458,6 +501,8 @@ export function LimitsBar() {
           {items.map((i) =>
             i.agent === 'claude' ? (
               <AccountRow key={i.row.key} row={i.row} samples={samples} now={now} dim={current === undefined ? undefined : i.row.key !== current} here={pane?.host} />
+            ) : i.agent === 'copilot' ? (
+              <CopilotAccountRow key={i.acc.id} acc={i.acc} now={now} />
             ) : (
               <GeminiAccountRow
                 key={i.reading.acc.id}

@@ -3,7 +3,7 @@ import type { ComponentChildren } from 'preact';
 import { spacePalette } from '../../shared/mascot-palettes';
 import { PRIO } from '../../shared/window-details';
 import type { SettingsSectionId } from '../../shared/settings-sections';
-import type { AccountsInfo, ActivityEvent, AgentMessage, AgentRule, BoardTask, ConnectionInfo, DictationInfo, GeminiAccountsInfo, GitHubRepo, HostInfo, HubSettings, MachinesInfo, MachineStats, PaneInfo, PaneState, ScheduledMessage, Scratchpads, SessionInfo, TaskOrigin, TrelloBoard, UsageSample, WindowInfo, WorktreeRemoval } from '../../shared/types';
+import type { AccountsInfo, ActivityEvent, AgentMessage, AgentRule, BoardTask, ConnectionInfo, CopilotAccountsInfo, DictationInfo, GeminiAccountsInfo, GitHubRepo, HostInfo, HubSettings, MachinesInfo, MachineStats, PaneInfo, PaneState, ScheduledMessage, Scratchpads, SessionInfo, TaskOrigin, TrelloBoard, UsageSample, WindowInfo, WorktreeRemoval } from '../../shared/types';
 
 export type WsStatus = 'connecting' | 'open' | 'closed';
 
@@ -26,6 +26,8 @@ export const dictationInfo = signal<DictationInfo | null>(null);
 export const accountsInfo = signal<AccountsInfo | null>(null);
 /** The Gemini accounts of Antigravity the hub keeps, the machines that can add one, and the login the dialog has open. */
 export const geminiInfo = signal<GeminiAccountsInfo | null>(null);
+/** The GitHub Copilot accounts of the machines and their month's usage, as the hub reads them. */
+export const copilotInfo = signal<CopilotAccountsInfo | null>(null);
 
 /** The palette (1 to 20) the mascots of a space are drawn in: the one the owner chose for it on that machine, else 1. */
 export function spacePaletteOf(hostId: string, sessionName: string): number {

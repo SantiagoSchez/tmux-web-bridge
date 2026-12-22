@@ -48,6 +48,7 @@ import { GeminiAccounts, type RestartableSwitch } from './gemini-accounts.js';
 import { AgyAccountWatch, feedGeminiQuota, geminiAccountsMessage, handleGeminiMessage, relayGeminiAccounts } from './gemini-panel.js';
 import { GeminiStore } from './gemini-store.js';
 import { GeminiUsage } from './gemini-usage.js';
+import { CopilotUsageWatch } from './copilot-usage.js';
 import { GeminiLimitWatch, reportGeminiRestart } from './gemini-watch.js';
 import { HostMonitor } from './host.js';
 import { checkLimits, type LimitsCheck, SentLimits } from './limits-check.js';
@@ -123,6 +124,12 @@ const settings = new SettingsStore(config.dataDir);
 const spaceRenames = new SpaceRenames();
 const push = new PushService(config, () => quietReason(settings.value.mute, settings.value.quietHours, new Date()));
 const notifier = new Notifier(config, hosts, push, conns);
+// The GitHub Copilot accounts of the machines' Copilot CLI and their month's usage (copilot-usage.ts).
+const copilotUsage = new CopilotUsageWatch({
+  hosts: () => hostOrder.list.map((id) => hosts.get(id)).filter((h): h is HostMonitor => !!h),
+  push,
+  dataDir: config.dataDir,
+});
 const previews = new PreviewCache(hosts);
 const updates = new UpdateChecker(config.dataDir);
 /** The named tokens of Settings › Tokens de acceso: the status route and the extension's API (/api/ext/*), each read-only or read-write. */
@@ -468,6 +475,7 @@ accounts.on('change', (info: AccountsInfo) => {
   void board.check();
 });
 relayGeminiAccounts(geminiAccounts, broadcast);
+copilotUsage.on('change', (info) => broadcast({ t: 'copilotAccounts', info }));
 // A pending switch whose agy can be restarted: «Actividad» says it (and a push, when a working pane held it back), and the owner taps «Reiniciar agy».
 geminiAccounts.on('restartable', (ready: RestartableSwitch) => reportGeminiRestart({ activity, push }, { id: ready.host, name: hosts.get(ready.host)?.name ?? ready.host }, ready));
 // A reading of the hub's own: the forecast gets it as the Claude loop's readings do, and the warning looks at it.
@@ -706,6 +714,7 @@ app.get('/ws', { websocket: true }, (ws, req) => {
   send(ws, { t: 'dictation', info: dictation.info });
   send(ws, { t: 'accounts', info: accountsView(check) });
   send(ws, geminiAccountsMessage(geminiAccounts));
+  send(ws, { t: 'copilotAccounts', info: copilotUsage.info() });
   send(ws, { t: 'activity', events: activity.list.slice(0, 400) });
   send(ws, { t: 'scratchpads', pads: scratchpads.pads });
   send(ws, { t: 'scheduled', list: scheduled.list });
@@ -2054,6 +2063,7 @@ for (const host of hosts.values()) host.start();
 accounts.start();
 geminiAccounts.start();
 geminiUsage.start();
+copilotUsage.start();
 messenger.start();
 // The deletions the last run left under way, told now that «Actividad» and the push are there.
 removals.start();
@@ -2097,6 +2107,7 @@ const shutdown = () => {
   accounts.stop();
   geminiAccounts.stop();
   geminiUsage.stop();
+  copilotUsage.stop();
   // Before the children of a deletion die with the hub.
   removals.stop();
   activity.save();

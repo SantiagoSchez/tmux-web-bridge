@@ -2,6 +2,7 @@
 // import them with `import type`, so nothing here exists at runtime.
 
 import type { AgentId } from './agents.js';
+import type { CopilotUsage } from './copilot.js';
 import type { DictationButton } from './dictation.js';
 import type { GeminiQuotaReading } from './gemini.js';
 import type { KeybarButton } from './keybar.js';
@@ -331,6 +332,25 @@ export interface GeminiAccountsInfo {
   runners: { id: string; name: string }[];
   /** The login dialog's state while one is open: the machine it runs on, agy's sign-in link once printed, and agy's last error. */
   login?: { host: string; url?: string; error?: string };
+}
+
+/** A GitHub Copilot account the hub found logged in to Copilot CLI on a machine, with its month's usage (shared/copilot.ts). */
+export interface CopilotAccount {
+  /** `copilot:<login>`. */
+  id: string;
+  login: string;
+  usage?: CopilotUsage;
+  /** When the usage was read, in epoch ms. */
+  readAt?: number;
+  /** Why the last reading failed, while it does. */
+  usageError?: string;
+  /** The machines whose Copilot CLI is logged in with it, in the panel's order. */
+  activeOn: string[];
+}
+
+/** The Copilot accounts, as the hub sends them (`{ t: 'copilotAccounts' }`). */
+export interface CopilotAccountsInfo {
+  accounts: CopilotAccount[];
 }
 
 /** Gemini account actions, from the panel. */
@@ -1560,6 +1580,7 @@ export type ServerMessage =
   | { t: 'accounts'; info: AccountsInfo }
   /** The Gemini accounts, the machines that can add one and the open login (on connect, and after every change). */
   | { t: 'geminiAccounts'; info: GeminiAccountsInfo }
+  | { t: 'copilotAccounts'; info: CopilotAccountsInfo }
   /** The activity of the last days, newest first (on connect), and each new event. */
   | { t: 'activity'; events: ActivityEvent[] }
   | { t: 'activityAdd'; event: ActivityEvent }

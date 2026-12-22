@@ -1,0 +1,7 @@
+{
+  "type": "added",
+  "scope": "web",
+  "description": "Añadido el consumo mensual de GitHub Copilot a la franja de límites: por cada inicio de sesión de Copilot CLI en las máquinas, su plan, los créditos incluidos del mes («Mes», que puede pasar del 100 %) y el uso adicional sobre el presupuesto («Extra», en dólares), con la cuenta atrás hasta el reinicio y avisos push al 90 % y al 100 % de los incluidos y al 90 % del presupuesto, una vez al mes por umbral. La lectura se hace en cada máquina sin sacar de ella el token",
+  "breaking": false,
+  "pr": "232"
+}
