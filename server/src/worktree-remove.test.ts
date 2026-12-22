@@ -1276,9 +1276,8 @@ test('a deletion goes to «Actividad», and only a failed one is notified', () =
           { title: '⚠️ Prueba: borrado fallido del worktree signup', body: 'Tiempo agotado', url: `/${ACTIVITY_HREF}` },
         ],
       );
-      // The push service keeps one pending message per topic, the tag's first 32 letters and digits.
-      const topics = sent.map((p) => p.tag.replace(/[^A-Za-z0-9_-]/g, '').slice(0, 32));
-      assert.equal(new Set(topics).size, 2);
+      // The push service keeps one pending message per tag: with one tag, the last failure would replace the other.
+      assert.equal(new Set(sent.map((p) => p.tag)).size, 2);
       // On disk at once: the note of the deletion is dropped right after.
       assert.equal((JSON.parse(readFileSync(join(home, 'activity.json'), 'utf8')) as unknown[]).length, 3);
     } finally {

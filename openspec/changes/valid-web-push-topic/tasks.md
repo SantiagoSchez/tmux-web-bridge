@@ -19,47 +19,54 @@
 - [x] 3.3 Keep `pushTopic()` private to `server/src/push.ts` once no test imports it, and verify `pnpm --filter server test` and `pnpm --filter server typecheck` pass
 - [x] 3.4 Commit the group with `/ka:commit` once both pass; the commit carries the change's OpenSpec artifacts
 
-## 4. Run tests, typecheck and lint
+## 4. Fix of the review before the pull request
+
+- [x] 4.1 Delegate this group to `ka-developer`: layer `server`, task 4.2, `design.md` (D1) and the spec delta; finding R1-01 of the adversarial review
+- [x] 4.2 R1-01: in `server/src/worktree-remove.test.ts`, the test «a deletion goes to «Actividad», and only a failed one is notified» checks that the two failed deletions carry different tags, instead of recomputing the topic with the rule `send()` no longer has (distinct tags giving distinct topics is what `push.test.ts` checks). Verify it fails with a fixed tag in `reportRemoval()` and passes with the code as it is
+- [x] 4.3 Commit the group with `/ka:commit` once `pnpm --filter server test` and `pnpm --filter server typecheck` pass
+
+## 5. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
 
-- [x] 4.1 Run `pnpm --filter server test` and `pnpm --filter server typecheck` and verify both pass
-- [x] 4.2 Run `ka pr-check --before-review` and fix every failure
+- [x] 5.1 Run `pnpm --filter server test` and `pnpm --filter server typecheck` and verify both pass
+- [x] 5.2 Run `ka pr-check --before-review` and fix every failure
 
-## 5. Update the documentation and the changelog
+## 6. Update the documentation and the changelog
 <!-- ka-step: 5 -->
 
-- [x] 5.1 Check the changelog entry the contributor wrote (`changelogs/unreleased/20261222T150000000-bugfix-push-topic-apple.json`) against `/ka:changelog` and verify it says what the change does for the owner
-- [x] 5.2 Commit with `/ka:commit` what tasks 2.3 and 5.1 changed, once `pnpm --filter server test` passes
+- [x] 6.1 Check the changelog entry the contributor wrote (`changelogs/unreleased/20261222T150000000-bugfix-push-topic-apple.json`) against `/ka:changelog` and verify it says what the change does for the owner
+- [x] 6.2 Commit with `/ka:commit` what tasks 2.3 and 6.1 changed, once `pnpm --filter server test` passes
 
-## 6. Review loop
+## 7. Review loop
 <!-- ka-step: 6 -->
 
-- [x] 6.1 Run `/opsx:verify` and fix what it reports through the artifacts
-- [ ] 6.2 Run `/ka:adversarial-review valid-web-push-topic`: it applies because the change has a spec delta. Record its round with `ka review-rounds record <file> --source pre-pr` and handle its findings as the rule says
-- [ ] 6.3 Push the branch to the contributor's pull request (PR 230), already open, in place of opening one with `/ka:commit --pr`
-- [ ] 6.4 Run `/ka:review-pr` in rounds as the bounded review loop says; tick only once `ka review-rounds gate` passes and the follow-ups have been offered
+- [x] 7.1 Run `/opsx:verify` and fix what it reports through the artifacts
+- [x] 7.2 Run `/ka:adversarial-review valid-web-push-topic`: it applies because the change has a spec delta. Record its round with `ka review-rounds record <file> --source pre-pr` and handle its findings as the rule says
+  - Round recorded (`pre-pr`) at fa72623: R1-01 REQUIRED, fixed in group 4; R1-02 SUGGESTION routed to `follow-up` by the triage, to offer once the gate passes; no QUESTION. The first round on the pull request verifies the fix
+- [ ] 7.3 Push the branch to the contributor's pull request (PR 230), already open, in place of opening one with `/ka:commit --pr`
+- [ ] 7.4 Run `/ka:review-pr` in rounds as the bounded review loop says; tick only once `ka review-rounds gate` passes and the follow-ups have been offered
 
-## 7. Update the feature catalogue
+## 8. Update the feature catalogue
 <!-- ka-step: 7 -->
 
-- [ ] 7.1 Run `/ka:update-features valid-web-push-topic` and verify `ka features-check --strict` exits 0
-- [ ] 7.2 Run `pnpm --filter server test` and commit with `/ka:commit` once it passes
+- [ ] 8.1 Run `/ka:update-features valid-web-push-topic` and verify `ka features-check --strict` exits 0
+- [ ] 8.2 Run `pnpm --filter server test` and commit with `/ka:commit` once it passes
 
-## 8. Green E2E pipeline run
+## 9. Green E2E pipeline run
 <!-- ka-step: 8 -->
 
-- [ ] 8.1 The project has no E2E suite; this step does not apply
+- [ ] 9.1 The project has no E2E suite; this step does not apply
 
-## 9. Human review
+## 10. Human review
 <!-- ka-step: 9 -->
 
-- [ ] 9.1 Run the before-human-review action `Deploy the branch on the hub` (`ka scope` says whether it applies)
-- [ ] 9.2 Ask the owner who reviews the pull request and record the answer
+- [ ] 10.1 Run the before-human-review action `Deploy the branch on the hub` (`ka scope` says whether it applies)
+- [ ] 10.2 Ask the owner who reviews the pull request and record the answer
 
-## 10. features-check before the archive
+## 11. features-check before the archive
 <!-- ka-step: 10 -->
 
-- [ ] 10.1 Run `ka features-check --strict` as the last task before `openspec archive` and verify it exits 0
+- [ ] 11.1 Run `ka features-check --strict` as the last task before `openspec archive` and verify it exits 0
 
 ## Workflow follow-up
 

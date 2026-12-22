@@ -6,21 +6,85 @@
     "extensions": [],
     "resets": []
   },
-  "rounds": [],
-  "findings": [],
+  "rounds": [
+    {
+      "n": 1,
+      "budgetRound": null,
+      "mode": "full",
+      "sha": "fa726236d1c1624f5f24d66a98e2feac6bfedee5",
+      "counted": false,
+      "source": "pre-pr",
+      "at": "2026-12-22T21:26:46.670Z",
+      "counts": {
+        "critical": 0,
+        "required": 1,
+        "suggestion": 1,
+        "question": 0,
+        "nitpick": 0
+      }
+    }
+  ],
+  "findings": [
+    {
+      "line": 1280,
+      "category": "tests",
+      "reasoning": null,
+      "triage": null,
+      "id": "R1-01",
+      "severity": "REQUIRED",
+      "path": "server/src/worktree-remove.test.ts",
+      "symbol": "a deletion goes to «Actividad», and only a failed one is notified",
+      "title": "The worktree deletion test still asserts on a copy of the topic rule this change removes",
+      "origin": "introduced",
+      "round": 1,
+      "sha": "fa726236d1c1624f5f24d66a98e2feac6bfedee5",
+      "state": "open",
+      "fixedIn": null,
+      "reopened": 0,
+      "reason": null,
+      "route": null,
+      "followUp": null
+    },
+    {
+      "line": 643,
+      "category": "artifacts",
+      "reasoning": "The comment says the push service reads only 32 letters and digits of a tag, which is false once send() hashes the whole tag. The next developer who adds a push would hash or shorten its tag by hand for a limit that no longer exists, and the rule stays written in two modules that disagree.",
+      "triage": {
+        "holds": true,
+        "harm": "cost",
+        "scope": "outside",
+        "fix": "design",
+        "reason": "The comment at server/src/worktree-remove.ts:643-644 gives as its reason for hashing the tag that only 32 letters and digits of it are read, which is now false because pushTopic() in server/src/push.ts hashes the whole tag; the push still works, but the comment misleads its reader about a limit callers no longer have, in a file the pull request does not change."
+      },
+      "id": "R1-02",
+      "severity": "SUGGESTION",
+      "path": "server/src/worktree-remove.ts",
+      "symbol": "reportRemoval",
+      "title": "The comment that justifies hashing the worktree tag describes the old 32-character topic limit",
+      "origin": "introduced",
+      "round": 1,
+      "sha": "fa726236d1c1624f5f24d66a98e2feac6bfedee5",
+      "state": "open",
+      "fixedIn": null,
+      "reopened": 0,
+      "reason": null,
+      "route": "follow-up",
+      "followUp": null
+    }
+  ],
   "escapes": [
     {
+      "category": null,
+      "commitLine": 68,
       "id": "E01",
       "source": "manual",
       "finding": null,
       "path": "server/src/push.ts",
       "line": 92,
-      "commitLine": 68,
       "commit": "0a3de0e150e0a78f1203207cbebf11d84fc5003a",
       "pr": null,
       "reason": "the Topic header is the tag stripped to the base64url alphabet, which for some lengths is no base64, and Apple refuses the push",
       "round": null,
-      "category": null,
       "at": "2026-12-22T21:21:04.895Z"
     }
   ],
