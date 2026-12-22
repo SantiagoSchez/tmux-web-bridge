@@ -67,20 +67,20 @@
 ## 8. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
 
-- [ ] 8.1 Run `pnpm --filter server test` and `pnpm --filter server typecheck` and verify both pass
-- [ ] 8.2 Run `pnpm --filter web typecheck` and verify it passes
-- [ ] 8.3 Run `pnpm --filter browser-extension test` and `pnpm --filter browser-extension typecheck` and verify both pass
-- [ ] 8.4 Run `pnpm --filter stream-deck-plugin test` and `pnpm --filter stream-deck-plugin typecheck` and verify both pass
-- [ ] 8.5 Run `scripts/test-kit-update.sh && scripts/test-window-title.sh && scripts/test-spaces.sh && scripts/test-statusline.sh && scripts/test-native-host.sh && scripts/test-agent.sh` and verify it passes
+- [x] 8.1 Run `pnpm --filter server test` and `pnpm --filter server typecheck` and verify both pass
+- [x] 8.2 Run `pnpm --filter web typecheck` and verify it passes
+- [x] 8.3 Run `pnpm --filter browser-extension test` and `pnpm --filter browser-extension typecheck` and verify both pass
+- [x] 8.4 Run `pnpm --filter stream-deck-plugin test` and `pnpm --filter stream-deck-plugin typecheck` and verify both pass
+- [x] 8.5 Run `scripts/test-kit-update.sh && scripts/test-window-title.sh && scripts/test-spaces.sh && scripts/test-statusline.sh && scripts/test-native-host.sh && scripts/test-agent.sh` and verify it passes
 - [ ] 8.6 Run `ka pr-check --before-review` and fix every failure
 
 ## 9. Update the documentation and the changelog
 <!-- ka-step: 5 -->
 
-- [ ] 9.1 Update the standards with `/ka:update-docs`: what the kit writes for Copilot CLI and its hooks (host-kit), the `agents` field and its rule (browser-extension), the trust of a temporary folder (server), and every line that names two agents
-- [ ] 9.2 Add `agents` to the API table of `README.md` and check that its sections on agents name the three
-- [ ] 9.3 Check the changelog entry the contributor wrote (`changelogs/unreleased/20261222T150100000-feature-copilot-cli-agent.json`) against `/ka:changelog`, and complete it with what this change adds
-- [ ] 9.4 Commit with `/ka:commit` once `pnpm --filter server test` passes
+- [x] 9.1 Update the standards with `/ka:update-docs`: what the kit writes for Copilot CLI and its hooks (host-kit), the `agents` field and its rule (browser-extension), the trust of a temporary folder (server), and every line that names two agents
+- [x] 9.2 Add `agents` to the API table of `README.md` and check that its sections on agents name the three
+- [x] 9.3 Check the changelog entry the contributor wrote (`changelogs/unreleased/20261222T150100000-feature-copilot-cli-agent.json`) against `/ka:changelog`, and complete it with what this change adds
+- [x] 9.4 Commit with `/ka:commit` once `pnpm --filter server test` passes
 
 ## 10. Review loop
 <!-- ka-step: 6 -->
