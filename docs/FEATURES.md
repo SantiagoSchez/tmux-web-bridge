@@ -18,7 +18,7 @@ Las funcionalidades del producto tal y como las ven sus usuarios y el equipo de 
 - [Visor de ficheros](#visor-de-ficheros): lo que enseña la pestaña de un fichero (el texto resaltado, un HTML como página, vídeos y sonidos) y «Ficheros cambiados» como lista o como árbol.
 - [Explorador de archivos](#explorador-de-archivos): recorrer las carpetas y los ficheros de una máquina con su vista previa, desde un enlace o los selectores de carpeta.
 - [Edición de ficheros](#edición-de-ficheros): editar un fichero de texto en su pestaña, crear ficheros nuevos y mandarlos a la papelera de su máquina.
-- [Límites de uso](#límites-de-uso): de dónde salen los límites de cada cuenta en la franja del panel, agrupadas por agente, y los cuatro límites de una cuenta de Gemini con su previsión.
+- [Límites de uso](#límites-de-uso): de dónde salen los límites de cada cuenta en la franja del panel, agrupadas por agente, los cuatro límites de una cuenta de Gemini con su previsión, y el consumo del mes de una cuenta de GitHub Copilot con sus detalles.
 - [Scratchpads](#scratchpads): las notas para decirle después a Claude y cómo se pegan en un panel.
 - [Archivos del proyecto](#archivos-del-proyecto): las pestañas «Notas» y «Archivos» de la columna derecha y el árbol de las carpetas y los ficheros del proyecto de la ventana abierta.
 - [Atajos](#atajos): los atajos de teclado del panel y la sección de Ajustes que los cambia.
@@ -29,6 +29,7 @@ Las funcionalidades del producto tal y como las ven sus usuarios y el equipo de 
 - [Toques en el terminal](#toques-en-el-terminal): qué hace un toque en el terminal desde el móvil: clic en el panel, enlaces, mover el cursor y toques seguidos.
 - [Cuentas de Claude](#cuentas-de-claude): dónde escribe el cambio de cuenta en cada máquina, cómo se guarda cada login en su cuenta, y cómo se ven y se añaden las sesiones libres y las cuentas nuevas.
 - [Cuentas de Gemini](#cuentas-de-gemini): las cuentas de Google de Antigravity, cómo se añaden con el login de `agy`, cómo se cambia una máquina dejándote a ti el reinicio de sus `agy`, cómo se leen sus límites, el aviso al pasar un umbral y cómo se quita una.
+- [Consumo de GitHub Copilot](#consumo-de-github-copilot): cómo se lee el consumo del mes de las cuentas de GitHub que usa GitHub Copilot CLI en tus máquinas, de qué cuenta es cada lectura, qué pasa si falla y cuándo avisa de que se acaban los créditos o el presupuesto.
 - [Pegar en el terminal](#pegar-en-el-terminal): qué hace la tecla de pegar del ordenador con un texto o una imagen.
 - [Detalles al pasar el ratón](#detalles-al-pasar-el-ratón): los datos completos de una ventana o un espacio que la lista corta con «…».
 - [Tablero de tareas](#tablero-de-tareas): el modo «Tareas», un tablero con Inbox, Doing y Done para las tarjetas de Trello, los issues de GitHub y los correos que se le encargan a Claude, con su fondo de estrellas.
@@ -556,7 +557,7 @@ Si el servidor central lleva más de un minuto sin poder alcanzar una máquina, 
 ### La mascota del agente de cada cuenta
 <!-- capability: usage-limits; requirement: each-account-of-the-strip-shows-its-agent -->
 
-Cada fila de cuenta de la franja de límites empieza con la mascota de su agente, la de Claude Code o la de Antigravity, sean cuales sean los agentes de los que el servidor central guarda cuentas. La franja no lleva un título por agente: enseña primero las cuentas de Claude Code y después las de Gemini. Con «work» y «home» de Claude Code y «personal» de Gemini, se ven «home» y «work», cada una tras la mascota de Claude Code, y luego «personal» tras la de Antigravity. Con solo cuentas de Claude Code, cada una lleva igualmente su mascota.
+Cada fila de cuenta de la franja de límites empieza con la mascota de su agente, la de Claude Code, la de Antigravity o la de GitHub Copilot CLI, sean cuales sean los agentes de los que el servidor central conoce cuentas. La franja no lleva un título por agente: enseña primero las cuentas de Claude Code, después las de Gemini y al final las de GitHub Copilot. Con «work» y «home» de Claude Code, «personal» de Gemini y `octo-dev` de GitHub Copilot, se ven «home» y «work», cada una tras la mascota de Claude Code, luego «personal» tras la de Antigravity y por último `octo-dev` tras la de Copilot CLI. Con solo cuentas de Claude Code, cada una lleva igualmente su mascota.
 
 ### Los cuatro límites de una cuenta de Gemini
 <!-- capability: usage-limits; requirement: a-gemini-account-s-row-shows-its-four-buckets -->
@@ -576,6 +577,21 @@ Cada límite de una cuenta de Gemini avisa, como los de 5 horas y semanal de Cla
 <!-- capability: usage-limits; requirement: agy-s-statusline-readings-count-like-claude-code-s -->
 
 La fila de una cuenta de Gemini y su previsión usan la lectura más reciente entre la que hace el servidor central de la cuenta y las que publica la status line de `agy` en las máquinas con el email de esa cuenta. Si el servidor central leyó el límite de 5 horas de Gemini al 40 % hace ocho minutos y un `agy` publica ahora un 47 %, la fila enseña el 47 %. Igual que con Claude Code, no cuentan las lecturas publicadas con el email de una cuenta quitada, ni las de una máquina que el servidor central lleva más de un minuto sin alcanzar: si la única lectura más reciente era de una máquina apagada, la fila vuelve a la del servidor central.
+
+### El mes de una cuenta de GitHub Copilot
+<!-- capability: usage-limits; requirement: a-copilot-account-s-row-shows-the-month-s-usage -->
+
+La fila de una cuenta de GitHub Copilot lleva su nombre de usuario, su plan, las máquinas que la usan y hasta dos porcentajes enteros: «Mes», lo gastado de los créditos incluidos en el mes, que pasa del 100 % cuando se agotan, y «Extra», lo gastado del presupuesto para uso adicional. El tooltip de cada uno da las cantidades, en créditos en «Mes» y en dólares en «Extra». Una cuenta que ha gastado más de lo incluido puede enseñar, por ejemplo, «Mes» al 157 % y «Extra» al 57 %.
+
+- Sin presupuesto para uso adicional, solo sale «Mes».
+- Un plan sin límite no enseña ningún porcentaje.
+- Cuando pasa la fecha de reinicio del mes, los dos salen al 0 %.
+- Si la última lectura ha fallado en todas las máquinas que usan la cuenta, la fila conserva los últimos porcentajes con un ⚠, cuyo tooltip dice el motivo. En el móvil, el ⚠ se ve detrás del nombre aunque este salga cortado.
+
+### Los detalles de una cuenta de GitHub Copilot
+<!-- capability: usage-limits; requirement: a-copilot-account-opens-its-details -->
+
+Al pulsar una cuenta de GitHub Copilot en la franja, o el ⚠ que lleva al lado, se abre un menú con su plan, las cantidades gastadas, las máquinas que la usan, cuándo se leyó y, si la última lectura ha fallado, por qué. Así se ve también en el móvil, donde no hay tooltips. Si el mes ha terminado después de la última lectura, el menú da un 0 %, como la fila, y dice que las cantidades leídas son de antes del reinicio.
 
 ### Con otro agente abierto no se marca ninguna cuenta de Claude
 <!-- capability: usage-limits; requirement: a-pane-of-another-agent-marks-no-claude-account -->
@@ -1209,6 +1225,63 @@ Un aviso de umbral que propone una cuenta con margen lleva en «Actividad» el b
 <!-- capability: gemini-accounts; requirement: a-gemini-account-can-be-removed -->
 
 «Quitar del hub» olvida en el momento una cuenta de Gemini y su login, y su fila sale de la franja de límites. Las máquinas que la usaban siguen con su `agy` dentro de la cuenta, y Ajustes › Antigravity las enseña con el email de la cuenta, como una que el servidor central no guarda. El servidor central no vuelve a tomar esa cuenta del login de una máquina hasta que se añade otra vez desde el diálogo; entonces la guarda de nuevo y muestra en ella las máquinas que la usan.
+
+## Consumo de GitHub Copilot
+
+### El consumo del mes de cada cuenta
+<!-- capability: copilot-usage; requirement: the-hub-reads-the-month-s-usage-of-each-copilot-account -->
+
+Cada 10 minutos, el servidor central pide a cada máquina conectada el consumo del mes de la cuenta de GitHub que usa su GitHub Copilot CLI. Guarda una sola cuenta por usuario de GitHub, con las máquinas que la usan: si Copilot CLI ha entrado como `octo-dev` en `dev-box` y en `laptop`, hay una cuenta `octo-dev`, en uso en las dos. La consulta a GitHub la hace la propia máquina: el token de la cuenta no sale de ella ni aparece en ninguna línea de órdenes.
+
+- Una máquina sin Copilot CLI, sin un login que el servidor central pueda usar o sin las herramientas para preguntar (`jq` y `curl`) no añade ninguna cuenta ni da ningún error.
+- Si el tmux de la máquina define `COPILOT_HOME`, los ajustes de Copilot CLI se leen de esa carpeta.
+- En un Mac se encuentran también las herramientas instaladas con Homebrew.
+
+### De qué cuenta es cada lectura
+<!-- capability: copilot-usage; requirement: a-reading-belongs-to-the-account-copilot-cli-uses -->
+
+El consumo que se enseña es siempre el de la cuenta que usa Copilot CLI. Si Copilot CLI dice con qué cuenta ha entrado, el servidor central solo pregunta con un token de esa cuenta: el de los ajustes de Copilot CLI o, si no está ahí, el que `gh` guarda para esa misma cuenta, aunque la cuenta activa de `gh` sea otra. Si Copilot CLI no nombra ninguna, pregunta con la cuenta activa de `gh`, que es la que usa entonces Copilot CLI.
+
+La máquina no enseña ninguna cuenta, en vez de enseñar una equivocada, en estos casos:
+
+- Copilot CLI ha entrado con una cuenta cuyo token no está en sus ajustes, y `gh` solo tiene la sesión de otra. Para verla, basta con iniciar sesión en `gh` con la misma cuenta.
+- Los ajustes de Copilot CLI no se pueden leer.
+- La cuenta es de un GitHub de empresa con dirección propia, no de github.com.
+
+### Un token en el entorno de la máquina
+<!-- capability: copilot-usage; requirement: a-token-in-the-machine-s-environment-comes-first -->
+
+Si el entorno del tmux de la máquina tiene un token en `COPILOT_GITHUB_TOKEN`, `GH_TOKEN` o `GITHUB_TOKEN`, ese va antes que cualquier login, en ese orden, igual que hace Copilot CLI. Con Copilot CLI dentro de `octo-dev` y un `GH_TOKEN` de `octo-work`, se lee el consumo de `octo-work`. También sirve cuando nadie ha iniciado sesión en Copilot CLI. Los tokens clásicos de GitHub, los que empiezan por `ghp_`, se ignoran vengan de donde vengan, porque Copilot CLI tampoco los usa.
+
+### El token de gh en el Llavero de un Mac
+<!-- capability: copilot-usage; requirement: gh-s-token-is-read-where-the-machine-keeps-it -->
+
+En un Mac, `gh` suele guardar su token en el Llavero, que solo contesta dentro de la sesión del propio Mac y no a una conexión por SSH. El servidor central lo pide entonces a través del tmux de la máquina, y así lee el consumo de la cuenta también en un Mac al que llega por SSH. El token no aparece en ninguna línea de órdenes, y no queda en ningún fichero cuando la máquina ha contestado.
+
+### Cuando falla una lectura
+<!-- capability: copilot-usage; requirement: a-failed-reading-keeps-the-last-one -->
+
+Si una máquina no consigue leer la cuenta que estaba usando, la cuenta conserva su última lectura. El motivo del fallo, por ejemplo que GitHub la ha rechazado, solo se enseña mientras haya fallado la última lectura de todas las máquinas que la usan: si `dev-box` la lee y `laptop` no puede, se ve la lectura de `dev-box`, sin ningún error. Una respuesta de GitHub que no trae los créditos incluidos y los gastados, en un plan con límite, cuenta como un fallo y no como un mes a cero, de modo que tampoco repite un aviso ya enviado.
+
+### Cuentas que ya no usa ninguna máquina
+<!-- capability: copilot-usage; requirement: an-account-no-machine-uses-is-not-kept -->
+
+Una cuenta de GitHub Copilot desaparece del panel cuando ninguna máquina la usa. Si quitas del servidor central la última máquina que la usaba, se va en el momento, también de los paneles abiertos, aunque se estuviera leyendo justo entonces. Si el Copilot CLI de esa máquina cierra la sesión o cambia de cuenta, se va en la siguiente lectura. La cuenta nueva aparece en cuanto se consigue leer; si esa primera lectura falla, la anterior deja de verse igualmente.
+
+### Aviso cuando se acaba el mes de Copilot
+<!-- capability: copilot-usage; requirement: the-hub-warns-when-a-copilot-month-runs-out -->
+
+El servidor central manda una notificación push cuando una cuenta en uso llega al 90 % de los créditos incluidos del mes, cuando los agota y cuando llega al 90 % de su presupuesto para uso adicional.
+
+- Cada umbral avisa una vez al mes, aunque el servidor central se reinicie entre medias.
+- Si una lectura encuentra varios umbrales superados, solo se manda el aviso del más avanzado: una primera lectura con los créditos ya agotados dice que se han agotado, y no que se ha gastado el 90 %.
+- Si GitHub no da la fecha de reinicio, un consumo que vuelve a empezar desde abajo cuenta como un mes nuevo, y los umbrales avisan otra vez.
+- Un plan sin límite no avisa nunca.
+
+### Avisos de Copilot que no llegaron
+<!-- capability: copilot-usage; requirement: a-copilot-warning-nobody-received-is-sent-later -->
+
+Un aviso solo cuenta como enviado cuando lo ha aceptado algún navegador. Mientras las notificaciones estén silenciadas o en horario de descanso, o si ningún navegador lo acepta, el servidor central lo vuelve a intentar en cada lectura siguiente, con el umbral más avanzado que se haya alcanzado para entonces. Si `octo-dev` llega al 90 % durante el horario de descanso, el aviso sale con la primera lectura después de que termine. Si el mes se reinicia antes, ya no se avisa del mes que terminó. Un servicio de notificaciones que no contesta se da por fallido al cabo de un tiempo, y las cuentas se siguen leyendo cada 10 minutos.
 
 ## Pegar en el terminal
 

@@ -39,6 +39,7 @@
 - [x] 5.1 Delegate this group to `ka-developer`: layer `server`, tasks 5.2 to 5.6, and layer `web`, tasks 5.7 and 5.8, `design.md` (D2, D3, D8, D9) and the spec deltas; findings R1-01 to R1-06 and R1-08 of the adversarial review
 - [x] 5.2 R1-02, test first in `server/src/copilot.test.ts`: the scenarios of the environment tokens; `gh` is asked without those variables, and a classic token is never used, wherever it comes from
 - [x] 5.3 R1-01, test first: the scenario «gh keeps its token in the Mac's Keychain», with a `gh` that answers only when the fake tmux runs it; no token in any recorded command line, and the private folder gone at the end, also when `gh` fails
+  - Also run against an isolated real tmux, with a stand-in for `gh` that answers only inside it: the token comes back, the folder is gone and no pane shows anything. Not tried: a real Mac's Keychain
 - [x] 5.4 R1-03, test first: the scenario «The answer no longer carries the credits», and answers with the numbers as text, renamed or missing; an unlimited plan without them is still a reading
 - [x] 5.5 R1-04, test first in `server/src/push.test.ts`: a push service that takes the connection and never answers is given up at the time limit
 - [x] 5.6 R1-05: tests of the scenarios «A machine that is not connected» and «Less than 10 minutes since the last reading», each seen failing with its check removed
@@ -53,9 +54,9 @@
 ## 6. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
 
-- [ ] 6.1 Run `pnpm --filter server test` and `pnpm --filter server typecheck` and verify both pass
-- [ ] 6.2 Run `pnpm --filter web typecheck` and verify it passes
-- [ ] 6.3 Run `ka pr-check --before-review --change copilot-usage` and fix every failure
+- [x] 6.1 Run `pnpm --filter server test` and `pnpm --filter server typecheck` and verify both pass
+- [x] 6.2 Run `pnpm --filter web typecheck` and verify it passes
+- [x] 6.3 Run `ka pr-check --before-review --change copilot-usage` and fix every failure
 
 ## 7. Update the documentation and the changelog
 <!-- ka-step: 5 -->
@@ -68,21 +69,21 @@
 ## 8. Review loop
 <!-- ka-step: 6 -->
 
-- [ ] 8.1 Run `/opsx:verify` and fix what it reports through the artifacts
-- [ ] 8.2 Run `/ka:adversarial-review copilot-usage`: it applies because the change has a spec delta. Record its round with `ka review-rounds record <file> --source pre-pr` and handle its findings as the rule says
-- [ ] 8.3 Push the branch to the contributor's pull request (PR 232), already open, in place of opening one with `/ka:commit --pr`
+- [x] 8.1 Run `/opsx:verify` and fix what it reports through the artifacts
+- [x] 8.2 Run `/ka:adversarial-review copilot-usage`: it applies because the change has a spec delta. Record its round with `ka review-rounds record <file> --source pre-pr` and handle its findings as the rule says
+- [x] 8.3 Push the branch to the contributor's pull request (PR 232), already open, in place of opening one with `/ka:commit --pr`
 - [ ] 8.4 Run `/ka:review-pr` in rounds as the bounded review loop says; tick only once `ka review-rounds gate` passes and the follow-ups have been offered
 
 ## 9. Update the feature catalogue
 <!-- ka-step: 7 -->
 
-- [ ] 9.1 Run `/ka:update-features copilot-usage` and verify `ka features-check --strict` exits 0
-- [ ] 9.2 Run the tests of each layer the change touches and commit with `/ka:commit` once they pass
+- [x] 9.1 Run `/ka:update-features copilot-usage` and verify `ka features-check --strict` exits 0
+- [x] 9.2 Run the tests of each layer the change touches and commit with `/ka:commit` once they pass
 
 ## 10. Green E2E pipeline run
 <!-- ka-step: 8 -->
 
-- [ ] 10.1 The project has no E2E suite; this step does not apply
+- [x] 10.1 The project has no E2E suite; this step does not apply
 
 ## 11. Human review
 <!-- ka-step: 9 -->
