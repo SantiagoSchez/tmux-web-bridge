@@ -1,0 +1,132 @@
+# Design
+
+## Context
+
+An agent is one provider in `shared/`, listed in `shared/agents.ts`; the hub, the panel, the extension and the plugin iterate that list. The contribution adds `shared/agent-copilot.ts` to it, with the kit's side in `host-kit/copilot-hook.sh` and `host-kit/copilot-hooks.json`. This document records the decisions of the contribution that the code does not explain by itself (D1 to D4) and those of the gaps found while checking it (D5 to D9).
+
+Facts checked against Copilot CLI 1.0.129, in an isolated tmux with a local model:
+
+- It runs as `node`, and tmux reports its command as `node` unless its process title is set. It titles its pane «GitHub Copilot», or «<session> - GitHub Copilot».
+- `SessionStart` arrives with the first message, not when it opens. `SessionEnd` does not arrive when it exits without a message.
+- Killed instead of closed, it leaves a lock on the session, and the next `--resume` stops at «Session in use».
+- Its questions have no numbers: arrows and Enter answer them. Its permissions do.
+- It asks to trust a new folder, unless `COPILOT_ALLOW_ALL=true` or the folder, or one above it, is in `trustedFolders` of its `config.json`. `--add-dir` does not avoid the question.
+- `config.json` starts with two `//` comment lines. A `config.json` with only `trustedFolders` works too.
+- A running Copilot CLI keeps an entry another process adds to `trustedFolders`.
+- An image pasted into the box is written there as `[image: red.png]`, and a long paste as `[Paste #1 - 40 lines]`.
+
+## Goals / Non-Goals
+
+**Goals:**
+
+- Every behaviour a Claude Code or Antigravity pane has, except accounts and limits, in a Copilot CLI pane.
+- Nothing changes for the other two agents.
+- An extension newer than the hub never offers an agent the hub refuses.
+
+**Non-Goals:**
+
+- Usage limits and accounts of Copilot CLI (PR #232).
+- Copilot CLI's own worktrees.
+
+## Flow
+
+```
+launch dialog / task / extension
+  └─ server: actions.ts, tasks.ts ── provider.launch() ──> line typed in tmux
+       └─ temporary folder: agent-trust.ts ──> trustedFolders in config.json (D7)
+Copilot CLI in the pane
+  ├─ sets its title ──> tmux hook pane-title-changed ──> tmux-window-title.sh title-changed
+  │                       marks 🤖, @agent=copilot, @agent_session from --resume=<id> (D8)
+  └─ hooks ──> copilot-hook.sh ──> state, session, folder, notice, context
+hub (host.ts) reads the pane's options ──> panel, /api/status, Stream Deck, notices
+notice button ──> notifications.ts ──> provider.answerKeys() or the option's number
+```
+
+## Decisions
+
+### D1. The pane is recognised by its title when tmux says node
+
+**Context**: Copilot CLI runs under `node`, as many programs do.
+
+**Decision**: a pane is Copilot CLI's when tmux reports `copilot`, or `node` with the title Copilot CLI sets. The hub starts it with `NODE_OPTIONS=--title=copilot`, so tmux reports `copilot` from the start.
+
+**Consequences**: a Copilot CLI typed by hand is recognised too. Another node program that sets exactly that title would be taken for it; nothing the kit does then is destructive.
+
+### D2. A tmux hook marks the pane, since no hook of Copilot CLI runs at its start
+
+**Context**: `SessionStart` waits for the first message, so a pane just opened would have no agent.
+
+**Decision**: the kit adds the tmux hook `pane-title-changed`, which marks the pane when Copilot CLI's title appears and clears it when the title changes and its process is gone.
+
+**Consequences**: the hook runs at every title change of every pane, so it returns at once for a pane that is not Copilot CLI's. It exists from tmux 3.2 on, the oldest the kit supports.
+
+### D3. The provider says which keys answer a menu
+
+**Context**: `respondToChoice` typed the option's number, and Copilot CLI's questions have none.
+
+**Decision**: `parseChoices` says whether a menu is answered with arrows, and a provider may give `answerKeys(prompt, choice)`. Without it, the number is typed as before.
+
+**Consequences**: Claude Code and Antigravity keep their path untouched.
+
+### D4. The kit lets Copilot CLI close before it reopens the pane
+
+**Context**: `respawn-pane -k` kills it and leaves the session locked.
+
+**Decision**: a reload of a Copilot CLI pane first asks it to quit and waits for its process to end, with a limit, then respawns the pane.
+
+**Consequences**: a reload takes up to that limit when Copilot CLI does not answer; the resumed session may then ask whether it is in use.
+
+### D5. The hub lists the agents it launches
+
+**Context**: the extension updates on its own, apart from the hub. It deduced from `ExtHostTargets.agent` that the hub knew Antigravity, and offered every agent of its own list.
+
+**Decision**: `ExtTargets` gains `agents?: AgentId[]`, the ids of the hub's `AGENTS`. The dialog offers the agents it knows among them. Without the field, it offers Claude Code and Antigravity when a machine says its agent, and only Claude Code otherwise. The note names what is left out: «Actualiza el hub para lanzar GitHub Copilot».
+
+**Consequences**: the next agent needs no new rule. The field is optional because hubs without it exist. An extension that does not know the field ignores it.
+
+### D6. One rule says whether a pane is about a Claude account
+
+**Context**: three places asked `pane.agent !== 'agy'`: the account that stands out, the strip's «Usar aquí» (which did not even ask) and the settings card's. A third agent breaks the three.
+
+**Decision**: a function in `shared/limits.ts` answers it: the pane runs Claude Code or no agent. The three use it. No pane open is not about any account.
+
+**Consequences**: «Usar aquí» of a Claude account disappears from the strip over an Antigravity pane, where it switched the account of a program the owner was not looking at. The settings card already did so.
+
+### D7. The trust of a folder has one writer and one file per agent
+
+**Context**: `claude-trust.ts` adds twb's folder to Claude Code's account file with a hash check, a lock and retries. Copilot CLI needs the same in another file, whose text starts with comments.
+
+**Decision**: the module becomes `agent-trust.ts`. What differs per agent is data: the file (`config.json` in `COPILOT_HOME` of the machine's tmux server, else `~/.copilot`), its name in the messages, and the function that returns the text with the folder trusted. For Copilot CLI that function keeps the leading lines that are blank or start with `//`, parses the rest as JSON and appends the folder to `trustedFolders`. Any other form of the file (comments further down, a `trustedFolders` that is no list) is left as it is.
+
+**Alternatives**: `COPILOT_ALLOW_ALL=true` on the launch line, discarded because it also allows every tool; `--add-dir`, discarded because the question still appears.
+
+**Consequences**: one entry per machine is written once, and every temporary folder inherits it. The read, the hash and the swap are the same tested code for both agents. When it fails, Copilot CLI asks, as it did.
+
+### D8. The session of a resumed Copilot CLI is read from its command line
+
+**Context**: after a reload the kit clears the pane and marks it again from the title, with no session, until the next message. A second reload then used `--continue`, which can open another conversation of the folder.
+
+**Decision**: when the title marks the pane, the kit looks for the `copilot` process under it and takes the id of its `--resume=<id>` option, reading only what comes before the prompt.
+
+**Alternatives**: writing the session during the reload, discarded because the title of the shell that starts in between clears it.
+
+**Consequences**: a `copilot --resume=<id>` typed by hand is known too. The id is checked against the form of an id before it is stored.
+
+### D9. An attachment in the box is recognised by its text
+
+**Context**: the dictation's cleanup empties the box and types the clean text, and it must not delete an image or a paste.
+
+**Decision**: the provider's `boxHoldsAttachment` looks in the box for `[image: …]` and `[Paste #n - …]`, as Claude Code's does for its own marks. A screen where the box cannot be found counts whole.
+
+**Consequences**: a text the owner types with exactly that form is taken for an attachment, and the cleanup leaves it as heard.
+
+## Risks / Trade-offs
+
+- [Copilot CLI changes its screen, its title or its hooks between versions] → the fixtures under `server/src/fixtures/copilot/` hold real screens of 1.0.129. What the hub cannot read counts as no box and no menu, so it types nothing.
+- [Copilot CLI refuses a tool when its hook fails] → the hook always exits 0 with valid JSON, tested without `jq` and with broken input.
+- [Writing in Copilot CLI's `config.json`] → only when a launch goes to a temporary folder, only one entry, and only while the file hashes to what was read.
+- [An owner with an older extension] → keeps the two agents it knows.
+
+## Wiring and payloads
+
+No dependency-injection wiring changes. `ExtTargets` gains `agents`: its only producer is `extTargets()` in `server/src/tasks.ts`, which also serves `GET /api/targets`, and its consumers are the extension and that route's clients. `AgentId` gains a value: the plugin already draws Claude Code's mascot for an agent it does not know, and the panel is served by the hub itself.

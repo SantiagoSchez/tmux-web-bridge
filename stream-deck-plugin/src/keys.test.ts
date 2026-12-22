@@ -54,7 +54,7 @@ test('panes at work do not count: the first busy pane agent works on the rest co
 
 test("with nothing to do the key's default mascot sleeps, Clawd's unless the key says otherwise", () => {
   const none = ok();
-  for (const [settings, agent] of [[{}, 'claude'], [{ mascot: 'claude' }, 'claude'], [{ mascot: 'agy' }, 'agy']] as const) {
+  for (const [settings, agent] of [[{}, 'claude'], [{ mascot: 'claude' }, 'claude'], [{ mascot: 'agy' }, 'agy'], [{ mascot: 'copilot' }, 'copilot']] as const) {
     const v = agentView(none, settings, 0);
     assert.deepEqual(v.mascot, { agent, state: 'idle', frame: 0, palette: 1 });
     assert.equal(v.background, COLORS.rest);
