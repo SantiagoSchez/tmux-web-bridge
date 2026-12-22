@@ -10,7 +10,7 @@
 
 - [x] 2.1 Read `server/src/push.test.ts` and output one line per module («tests up to date» or «tests updated/added in this change»)
 - [x] 2.2 Run `ka review-rounds escape --path server/src/push.ts --line 92 --at master --reason "the Topic header is the tag stripped to the base64url alphabet, which for some lengths is no base64, and Apple refuses the push"` and verify what it records
-- [ ] 2.3 Write into the server standards, with `/ka:update-docs`, the question a reviewer needed to catch the bug (is a value built from a name the owner chose valid for the outside service whatever that name is?), or name the section that already asks it
+- [x] 2.3 Write into the server standards, with `/ka:update-docs`, the question a reviewer needed to catch the bug (is a value built from a name the owner chose valid for the outside service whatever that name is?), or name the section that already asks it
 
 ## 3. The topic of a push
 
@@ -22,14 +22,14 @@
 ## 4. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
 
-- [ ] 4.1 Run `pnpm --filter server test` and `pnpm --filter server typecheck` and verify both pass
-- [ ] 4.2 Run `ka pr-check --before-review` and fix every failure
+- [x] 4.1 Run `pnpm --filter server test` and `pnpm --filter server typecheck` and verify both pass
+- [x] 4.2 Run `ka pr-check --before-review` and fix every failure
 
 ## 5. Update the documentation and the changelog
 <!-- ka-step: 5 -->
 
-- [ ] 5.1 Check the changelog entry the contributor wrote (`changelogs/unreleased/20261222T150000000-bugfix-push-topic-apple.json`) against `/ka:changelog` and verify it says what the change does for the owner
-- [ ] 5.2 Commit with `/ka:commit` what tasks 2.3 and 5.1 changed, once `pnpm --filter server test` passes
+- [x] 5.1 Check the changelog entry the contributor wrote (`changelogs/unreleased/20261222T150000000-bugfix-push-topic-apple.json`) against `/ka:changelog` and verify it says what the change does for the owner
+- [x] 5.2 Commit with `/ka:commit` what tasks 2.3 and 5.1 changed, once `pnpm --filter server test` passes
 
 ## 6. Review loop
 <!-- ka-step: 6 -->
