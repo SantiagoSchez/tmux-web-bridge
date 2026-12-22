@@ -175,7 +175,7 @@ function agentWarning(panes: PaneInfo[]): string {
     : ` Tiene ${agentsPhrase(counts)} abiertos: al cerrar se copian los comandos para reanudarlos.`;
 }
 
-/** The agents at work in these panes as a person says it («un Claude y un Antigravity»); a state with no known agent is Claude's, the only one whose hooks ran before the kit marked the pane. */
+/** The agents at work in these panes as a person says it («un Claude, un Antigravity y un Copilot»); a state with no known agent is Claude's, the only one whose hooks ran before the kit marked the pane. */
 function workingAgents(panes: PaneInfo[]): string {
   return agentsPhrase(countAgents(panes.filter((p) => p.state === 'busy').map((p) => agentById(stateAgent(p)))));
 }

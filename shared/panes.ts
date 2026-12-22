@@ -69,7 +69,7 @@ export function countAgents(agents: readonly (AgentProvider | null)[]): { agent:
   });
 }
 
-/** The counts as a person says them: «un Claude», «2 Claude», «un Claude y un Antigravity»; empty for none. */
+/** The counts as a person says them: «un Claude», «2 Claude», «un Claude, un Antigravity y un Copilot»; empty for none. */
 export function agentsPhrase(counts: readonly { agent: AgentProvider; count: number }[]): string {
   const parts = counts.map(({ agent, count }) => `${count === 1 ? 'un' : count} ${agent.shortName}`);
   return parts.length > 1 ? `${parts.slice(0, -1).join(', ')} y ${parts[parts.length - 1]}` : (parts[0] ?? '');

@@ -58,6 +58,20 @@ export function readBox(screen: string): BoxContent | null {
   return typed ? 'text' : 'empty';
 }
 
+/** Copilot's mark of an attachment in its input box, from its opening: `[image: red.png]`, or `[Paste #1 - 40 lines]` for a long paste. */
+const ATTACHMENT = /\[(?:image:|Paste #\d+ -)/;
+
+/**
+ * Whether Copilot's input box, on a screen of its pane (with or without colours), holds an attachment,
+ * which emptying the box would delete. The box is the one between the last two rules, in shell mode too;
+ * a screen where it cannot be found counts whole, so a box out of sight is never emptied over a mark.
+ */
+export function boxHoldsAttachment(screen: string): boolean {
+  const rows = plain(screen);
+  const box = boxBetweenRules(rows, PROMPT_OR_SHELL);
+  return (box ? rows.slice(box.top, box.top + box.height) : rows).some((row) => ATTACHMENT.test(row));
+}
+
 function hash(s: string): string {
   let h = 5381;
   for (let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) >>> 0;
@@ -170,7 +184,7 @@ export const copilot: AgentProvider = {
   readBox,
   // Ctrl+U and Backspace, Ctrl+K and Delete empty it as they empty Claude Code's.
   emptyBoxKeys: claude.emptyBoxKeys,
-  boxHoldsAttachment: () => false,
+  boxHoldsAttachment,
   clearKeys: claude.clearKeys,
   parseChoices,
   answerKeys,

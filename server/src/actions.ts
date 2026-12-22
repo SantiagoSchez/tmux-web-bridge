@@ -2,7 +2,7 @@ import { agentProblem, type AgentId, launchAgent, machineAgent } from '../../sha
 import { baseName, childPath, DEFAULT_COMMAND, folderNameProblem, folderPathOk, MAX_FOLDERS, sameFolder } from '../../shared/folders.js';
 import { bySpaceOrder, reindexed } from '../../shared/list-order.js';
 import type { ActionOp, AddedFolderTarget, ProjectList, SavedFolder, WorktreeList } from '../../shared/types.js';
-import { trustTempFolder } from './claude-trust.js';
+import { trustTempFolder } from './agent-trust.js';
 import { shPath, TmuxError } from './exec.js';
 import { WEB_SESSION_PREFIX, type HostMonitor } from './host.js';
 import { setBrowserExtension, updateKit } from './kit.js';
@@ -376,7 +376,7 @@ async function tempSpace(
   const session = action.session === undefined ? undefined : check(String(action.session), SESSION_ID, 'Espacio');
   const { dir, parent, pane, session: sid, window } = await openTempSpace(host, session);
   if (machine.command) {
-    // Claude Code is trusted in its account file before it starts, Antigravity on its launch line; a command that starts no agent is typed as it is.
+    // Claude Code and Copilot CLI are trusted in a file of their own before they start, Antigravity on its launch line; a command that starts no agent is typed as it is.
     if (action.agent || machineAgent(machine.command)) await trustTempFolder(host, parent, launchAgent(machine.command, action.agent).provider.id);
     await host.exec.run(['send-keys', '-t', pane, projectCommand(machine.command, action.skipPermissions === true, action.agent, dir), 'Enter']);
   }

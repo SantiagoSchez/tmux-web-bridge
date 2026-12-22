@@ -882,3 +882,47 @@ test(
     assert.ok(!tmux.some((a) => ['new-session', 'new-window', 'send-keys'].includes(a[0])));
   }),
 );
+
+// ---------------------------------------------------------------- a task of Copilot CLI
+
+test(
+  'a Copilot CLI task in a folder types its line in the folder, its process named and the prompt in -i; skipping permissions adds --yolo and trusts the folder',
+  withHome(async (home) => {
+    mkdirSync(join(home, 'Proyectos/twb'), { recursive: true });
+    const machine = { folders: [{ name: 'twb', path: '~/Proyectos/twb' }], command: 'claude' };
+    for (const [skipPermissions, line] of [
+      [false, "NODE_OPTIONS=--title=copilot copilot -i 'arregla el login'"],
+      [true, "NODE_OPTIONS=--title=copilot COPILOT_ALLOW_ALL=true copilot --yolo -i 'arregla el login'"],
+    ] as const) {
+      const tmux: string[][] = [];
+      await launchTask(fakeHost(home, tmux), machine, { target: { folder: '~/Proyectos/twb' }, prompt: 'arregla el login', agent: 'copilot', skipPermissions });
+      assert.deepEqual(tmux.find((a) => a[0] === 'new-session')!.slice(-2), ['-c', join(home, 'Proyectos/twb')]);
+      assert.deepEqual(keys(tmux), [['-l', line], ['Enter']]);
+    }
+  }),
+);
+
+test(
+  'Copilot CLI in a worktree of a repository without a hook starts in the worktree the hub made, from the base',
+  withHome(async (home) => {
+    const { git, repo, machine } = cloneAt(home);
+    const tmux: string[][] = [];
+    await launchTask(fakeHost(home, tmux), machine, { target: { folder: '~/repo' }, prompt: 'hola', worktree: 'fix-login', base: 'release/2.0', agent: 'copilot' });
+    const path = join(repo, '.claude/worktrees/fix-login');
+    assert.equal(git(path, 'branch', '--show-current'), 'fix-login');
+    assert.equal(git(path, 'rev-parse', 'HEAD'), git(repo, 'rev-parse', 'origin/release/2.0'));
+    assert.deepEqual(keys(tmux)[0], ['-l', `cd '${path}' && NODE_OPTIONS=--title=copilot copilot -i 'hola'`]);
+  }),
+);
+
+test(
+  'Copilot CLI with a worktree hook: its window runs the hook and starts it where it printed, never with --worktree',
+  withHome(async (home) => {
+    const { repo, machine } = cloneAt(home);
+    withHookCommand(home, 'make-it');
+    const tmux: string[][] = [];
+    await launchTask(fakeHost(home, tmux), machine, { target: { folder: '~/repo' }, prompt: 'hola', worktree: 'feature/15-otra', agent: 'copilot', skipPermissions: true });
+    const line = "NODE_OPTIONS=--title=copilot COPILOT_ALLOW_ALL=true copilot --yolo -i 'hola'";
+    assert.deepEqual(keys(tmux)[0], ['-l', hookTyped('make-it', repo, 'feature/15-otra', line)]);
+  }),
+);

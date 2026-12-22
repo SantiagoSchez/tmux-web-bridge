@@ -3,15 +3,16 @@ import { isTempTarget } from '../../shared/board.js';
 import type { BranchList, ExtHostTargets, ExtTargets, ExtLaunchRequest, ExtLaunchResult, WorkItemKind } from '../../shared/types.js';
 import { branchNameProblem, worktreeNameProblem } from '../../shared/worktree.js';
 import { folderPath, folderWindow, listProjects, openSpace, type MachineFolders } from './actions.js';
-import { trustTempFolder } from './claude-trust.js';
+import { trustTempFolder } from './agent-trust.js';
 import type { HostMonitor } from './host.js';
 import { kitAtLeast } from './kit.js';
 import { openTempSpace } from './temp.js';
 import { branchesScript, hookLine, parseBranches, parsePrepare, prepareScript, worktreeHook, type Prepared } from './worktree-base.js';
 
-// Tasks: a new window running an agent (Claude Code or Antigravity) with a prompt, in an open space or in the space of
-// an added folder, optionally in a new git worktree. Launched by the board of «Tareas»
-// (board.ts), «Nuevo worktree» of «Nuevo espacio», the automations and the scheduled messages.
+// Tasks: a new window running an agent (Claude Code, Antigravity or Copilot CLI) with a prompt, in an
+// open space or in the space of an added folder, optionally in a new git worktree. Launched by the
+// board of «Tareas» (board.ts), «Nuevo worktree» of «Nuevo espacio», the automations and the
+// scheduled messages.
 
 /** The work item a task is about, as its rename instruction needs it. */
 export interface TaskItem {
@@ -200,14 +201,14 @@ export async function targetFolder(host: HostMonitor, machine: MachineFolders, t
 }
 
 /**
- * Launches a task: a new window running the agent (Claude Code or Antigravity) with the prompt, in an open space or in
- * the space of an added folder. A folder without a space gets one, and the task goes in
- * its first window; with one open, in a new window there, in the folder. An open space
- * with a folder gets a new window in that folder. With `{ temp: true }`, a new temporary folder with a
- * new space tmp-xxxx in it (`openTempSpace`), the folder trusted by the agent (see claude-trust.ts and
- * the `trust` of its launch line); never in a worktree. With `worktree`, the agent starts in a
- * new git worktree of that name, and the prompt may be left out. Claude Code makes its own
- * with `--worktree`; the hub prepares Antigravity's, directly or through the repository's
+ * Launches a task: a new window running the agent (Claude Code, Antigravity or Copilot CLI) with
+ * the prompt, in an open space or in the space of an added folder. A folder without a space gets one,
+ * and the task goes in its first window; with one open, in a new window there, in the folder. An open
+ * space with a folder gets a new window in that folder. With `{ temp: true }`, a new temporary folder
+ * with a new space tmp-xxxx in it (`openTempSpace`), the folder trusted by the agent (see
+ * agent-trust.ts and the `trust` of its launch line); never in a worktree. With `worktree`, the agent
+ * starts in a new git worktree of that name, and the prompt may be left out. Claude Code makes its own
+ * with `--worktree`; the hub prepares Antigravity's and Copilot CLI's, directly or through the repository's
  * WorktreeCreate hook typed in the window. When the hub prepares it, it does so on the
  * machine first, from origin/<base> when `base` is given (see worktree-base.ts), and
  * nothing opens if that fails. With `opts.item`, a task on a work item
@@ -261,7 +262,7 @@ export async function launchTask(
   let pane: string | undefined;
   let dir = '#{pane_current_path}';
   let createdSpace = false;
-  // The temporary folder the agent starts in and trusts for its session (Antigravity; Claude Code is trusted in its account file).
+  // The temporary folder the agent starts in and trusts for its session (Antigravity; Claude Code and Copilot CLI are trusted in a file of their own).
   let trust: string | undefined;
   if (temp) {
     const opened = await openTempSpace(host);

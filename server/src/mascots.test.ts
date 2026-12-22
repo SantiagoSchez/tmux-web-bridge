@@ -626,6 +626,21 @@ test("with palette 3, Antigravity's arch has none of its own colours, and runs f
   assert.ok(distance(mapped[left.i]!.fill, '#90e0ef') < distance(mapped[left.i]!.fill, '#023e8a'));
 });
 
+test("with a palette, Copilot CLI's head and eyes take Clawd's colours of it, while its goggles keep theirs", () => {
+  const head = '#8957e5';
+  const bodyFills = (palette: number) => everyFrame('copilot', palette).flatMap(({ frames }) => fillsOf(frames, 'body'));
+  const base = bodyFills(1);
+  // The head, and the rims and lenses of the goggles.
+  for (const colour of [head, '#e6edf3', '#6e40c9']) assert.ok(base.includes(colour), colour);
+  for (const palette of [2, 3, 9]) {
+    const { body, eye } = MASCOT_PALETTES[palette - 1]!.claude;
+    // Shape by shape: the head's colour becomes the palette's, and the goggles, the props and the shadow stay.
+    assert.deepEqual(bodyFills(palette), base.map((c) => (c === head ? body : c)), `palette ${palette}`);
+    const eyes = everyFrame('copilot', palette).flatMap(({ frames }) => fillsOf(frames, 'eyes'));
+    assert.ok(eyes.length > 0 && eyes.every((c) => c === eye), `palette ${palette}: ${eyes[0]}`);
+  }
+});
+
 test('one arch colour is one palette colour: each colour of the original arch becomes one colour of the palette, wherever it is, and the arch keeps its 25 colours or more apart', () => {
   const base = everyFrame('agy', 1).flatMap(({ frames }) => fillsOf(frames, 'body'));
   const lava = everyFrame('agy', 2).flatMap(({ frames }) => fillsOf(frames, 'body'));
