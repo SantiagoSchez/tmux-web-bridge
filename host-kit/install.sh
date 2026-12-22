@@ -17,6 +17,9 @@
 #                                       demás entradas se dejan; con copia)
 #   ~/.gemini/antigravity-cli/settings.json  solo con agy: su statusLine apunta al clon (los
 #                                       demás ajustes se dejan; con copia)
+#   ~/.copilot/hooks/tmux-web-bridge.json  solo si Copilot CLI está instalado: un fichero propio
+#                                       con sus hooks, que apuntan al clon (Copilot carga todos
+#                                       los de esa carpeta; nada más de ~/.copilot se toca)
 #   ~/.config/tmux-web-bridge/notify.env  URL, id y token de esta máquina (no va al repo)
 #   hooks de git post-merge, post-rewrite y post-checkout del clon: tras cada pull o checkout
 #   vuelven a ejecutar este script (recarga el tmux.conf y fusiona los hooks de Claude Code y de agy
@@ -35,7 +38,7 @@
 #   --claude-dir DIR  configuración de Claude Code (por defecto $CLAUDE_CONFIG_DIR o ~/.claude);
 #                   se recuerda en ~/.config/tmux-web-bridge/claude-dir para los hooks de git
 #   --skip-tmux     no toca ~/.tmux.conf
-#   --skip-claude   no toca ~/.claude ni ~/.gemini (hooks y status line de los agentes)
+#   --skip-claude   no toca ~/.claude, ~/.gemini ni los hooks de Copilot CLI (hooks y status line de los agentes)
 #   --browser-extension     descarga la extensión de twb de la release del kit en
 #                   ~/.local/share/tmux-web-bridge/browser-extension (para «Cargar descomprimida» en
 #                   Chrome) y la pone al día en cada actualización; se recuerda en
@@ -158,7 +161,7 @@ case "$KIT" in *[\"\$\`\\]*) die "La ruta del kit tiene caracteres que no admite
 case "$KIT" in "$HOME"/*) KIT_REF="\$HOME/${KIT#"$HOME"/}" ;; *) KIT_REF="$KIT" ;; esac
 
 # ------------------------------------------------------------ scripts
-chmod +x "$KIT/tmux-window-title.sh" "$KIT/tmux-spaces.sh" "$KIT/statusline.sh" "$KIT/twb-native-host.sh" "$KIT/twb-agent.sh" "$KIT/agy-hook.sh" "$KIT/agy-statusline.sh"
+chmod +x "$KIT/tmux-window-title.sh" "$KIT/tmux-spaces.sh" "$KIT/statusline.sh" "$KIT/twb-native-host.sh" "$KIT/twb-agent.sh" "$KIT/agy-hook.sh" "$KIT/agy-statusline.sh" "$KIT/copilot-hook.sh"
 unlink_old "$HOME/.scripts/tmux-window-title.sh"
 unlink_old "$HOME/.scripts/tmux-spaces.sh"
 
@@ -323,6 +326,27 @@ if [ "$SKIP_CLAUDE" = 0 ] && { command -v agy >/dev/null 2>&1 || [ -d "$GEMINI_D
         .[$name] = ($kit[0] | walk(if type == "string" then gsub("@KIT@"; $kitref) else . end))'
     agy_edit "$AGY_SETTINGS" "Status line" --arg statusline "\"$KIT_REF/agy-statusline.sh\"" '
         .statusLine = { type: "command", command: $statusline }'
+fi
+
+# ------------------------------------------------------------ Copilot CLI
+# Solo donde Copilot CLI está: en el PATH (también en ~/.local/bin, que el PATH de un hook de git
+# o del panel puede no tener) o con su carpeta ~/.copilot. Copilot carga todos los *.json de
+# ~/.copilot/hooks (o $COPILOT_HOME/hooks), así que el kit tiene el suyo, tmux-web-bridge.json,
+# y no toca nada más de Copilot: se sustituye entero y se borra al desinstalar.
+COPILOT_DIR="${COPILOT_HOME:-$HOME/.copilot}"
+COPILOT_HOOKS="$COPILOT_DIR/hooks/tmux-web-bridge.json"
+if [ "$SKIP_CLAUDE" = 0 ] && { command -v copilot >/dev/null 2>&1 || [ -x "$HOME/.local/bin/copilot" ] || [ -d "$COPILOT_DIR" ]; }; then
+    new="$(mktemp)"
+    jq --arg kitref "$KIT_REF" 'walk(if type == "string" then gsub("@KIT@"; $kitref) else . end)' "$KIT/copilot-hooks.json" > "$new"
+    if [ -f "$COPILOT_HOOKS" ] && [ "$(jq -S . "$new")" = "$(jq -S . "$COPILOT_HOOKS" 2>/dev/null)" ]; then
+        rm -f "$new"
+        same "Hooks de Copilot CLI ya al día"
+    else
+        mkdir -p "$(dirname "$COPILOT_HOOKS")"
+        cat "$new" > "$COPILOT_HOOKS"
+        rm -f "$new"
+        say "Hooks de Copilot CLI en $COPILOT_HOOKS"
+    fi
 fi
 
 # ------------------------------------------------------------ extensión de twb

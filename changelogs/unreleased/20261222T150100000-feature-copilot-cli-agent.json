@@ -1,0 +1,7 @@
+{
+  "type": "added",
+  "scope": "server",
+  "description": "Añadido GitHub Copilot CLI como tercer agente: el panel reconoce sus paneles, muestra su estado y su mascota, lee su caja de entrada y sus menús, contesta sus preguntas con las flechas y con los botones de la notificación, lo lanza con sus opciones y lo reanuda con --resume o --continue; el kit instala sus hooks en ~/.copilot/hooks/tmux-web-bridge.json, sin tocar los demás ficheros de esa carpeta",
+  "breaking": false,
+  "pr": "231"
+}

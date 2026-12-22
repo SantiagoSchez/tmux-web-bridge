@@ -23,7 +23,7 @@ T="$(cd "$(mktemp -d /tmp/twb-kit-test.XXXXXX)" && pwd -P)"
 
 # ------------------------------------------------------------ aislamiento
 export HOME="$T/home" TMUX_TMPDIR="$T/tmux" GIT_CONFIG_GLOBAL="$T/gitconfig" GIT_CONFIG_NOSYSTEM=1
-unset TMUX TMUX_PANE XDG_CONFIG_HOME CLAUDE_CONFIG_DIR
+unset TMUX TMUX_PANE XDG_CONFIG_HOME CLAUDE_CONFIG_DIR COPILOT_HOME
 # The default socket of the test's own TMUX_TMPDIR (where the sentinel lives): always through
 # env -u TMUX -u TMUX_PANE, since a tmux with TMUX set uses that socket and ignores TMUX_TMPDIR.
 tmd() { env -u TMUX -u TMUX_PANE tmux "$@"; }
@@ -53,6 +53,8 @@ path_without() {  # herramienta
     printf '%s' "$out"
 }
 PATH="$(path_without agy)"; export PATH
+# Y sin Copilot CLI, por lo mismo: el kit solo toca ~/.copilot donde Copilot está.
+PATH="$(path_without copilot)"; export PATH
 git config --global user.name twb-test
 git config --global user.email twb-test@example.invalid
 git config --global advice.detachedHead false
@@ -288,6 +290,35 @@ install_kit
 expect "Con la carpeta de agy y sin agy en el PATH, también lo pone" \
     "$(jq -c 'keys' "$AGY_HOOKS")" '^\["other","tmux-web-bridge"\]$'
 
+# ------------------------------------------------------------ Copilot CLI
+# Copilot CLI carga todos los *.json de ~/.copilot/hooks (o $COPILOT_HOME/hooks), así que el
+# kit tiene el suyo, tmux-web-bridge.json, y no toca los demás. Solo se pone donde Copilot CLI
+# está (en el PATH o con su carpeta ~/.copilot).
+COPILOT="$HOME/.copilot"
+COPILOT_HOOKS="$COPILOT/hooks/tmux-web-bridge.json"
+expect "Sin Copilot CLI en la máquina, el kit no crea nada de ~/.copilot" "[$(ls -d "$COPILOT" 2>/dev/null)]" '^\[\]$'
+mkdir -p "$T/copilotbin"
+printf '#!/bin/sh\nexit 0\n' > "$T/copilotbin/copilot"
+chmod +x "$T/copilotbin/copilot"
+mkdir -p "$COPILOT/hooks"
+printf '{"version":1,"hooks":{}}\n' > "$COPILOT/hooks/other.json"
+install_kit_copilot() { env PATH="$T/copilotbin:$PATH" TWB_NO_TMUX_RELOAD=1 "$KIT/host-kit/install.sh" "$@" >/dev/null 2>&1; }
+install_kit_copilot
+expect "Con Copilot CLI en el PATH, hooks/tmux-web-bridge.json llama al script del clon" \
+    "$(jq -r '.hooks.SessionStart[0].bash' "$COPILOT_HOOKS" 2>/dev/null)" '^"\$HOME/tmux-web-bridge/host-kit/copilot-hook\.sh" SessionStart$'
+expect "…con sus siete eventos y sin dejar @KIT@" \
+    "$(jq -c '[.hooks | keys, ([.. | strings | select(test("@KIT@"))] | length)]' "$COPILOT_HOOKS" 2>/dev/null)" \
+    '^\[\["Notification","PostToolUse","PreToolUse","SessionEnd","SessionStart","Stop","UserPromptSubmit"\],0\]$'
+expect "…sin tocar ni la carpeta ni el fichero de hooks del dueño" \
+    "$(jq -c . "$COPILOT/hooks/other.json")" '^\{"version":1,"hooks":\{\}\}$'
+copilot_before="$(cat "$COPILOT_HOOKS")"
+install_kit_copilot
+expect "Reinstalar con Copilot no reescribe su fichero de hooks" "$([ "$copilot_before" = "$(cat "$COPILOT_HOOKS")" ] && echo igual)" '^igual$'
+rm "$COPILOT_HOOKS"
+install_kit
+expect "Con la carpeta de Copilot y sin copilot en el PATH, también lo pone" \
+    "$(jq -r '.hooks.Stop[0].bash' "$COPILOT_HOOKS" 2>/dev/null)" '^"\$HOME/tmux-web-bridge/host-kit/copilot-hook\.sh" Stop$'
+
 # ------------------------------------------------------------ extensión de twb
 expect "Sin activarla, no se descarga" "[$(ls "$EXT" 2>/dev/null)]" '^\[\]$'
 mkdir -p "$CHROME/Default" "$BRAVE/Default"
@@ -344,6 +375,8 @@ expect "…ni los hooks de Claude" "$(grep -c 'tmux-web-bridge' "$HOME/.claude/s
 expect "…y tus reglas de permisos se quedan como estaban" "$(jq -c '.permissions' "$HOME/.claude/settings.json")" '^\{"allow":\["Bash\(ls:\*\)"\]\}$'
 expect "…ni la entrada de agy, y la del dueño se queda" "$(jq -c . "$AGY_HOOKS")" '^\{"other":\{"Stop":\[\{"type":"command","command":"/opt/otro/hook\.sh"\}\]\}\}$'
 expect "…ni su status line, y los ajustes del dueño se quedan" "$(jq -c . "$AGY_SETTINGS")" '^\{"altScreenMode":"always","trustedWorkspaces":\["/home/dev/shop"\]\}$'
+expect "…ni los hooks de Copilot CLI, y el fichero del dueño se queda" \
+    "$([ -e "$COPILOT_HOOKS" ] && echo sigue || echo no) $(jq -c . "$COPILOT/hooks/other.json")" '^no \{"version":1,"hooks":\{\}\}$'
 expect "…con una copia de cada uno" "$(grep -c -E 'Quitada la (entrada|status line) del kit de .*(hooks|settings)\.json \(copia:' "$T/driver.log")" '^2$'
 expect "…ni el ayudante en los navegadores" "$(helper_in)" '^\[\]$'
 expect "…ni la configuración" "[$(ls -d "$HOME/.config/tmux-web-bridge" 2>/dev/null)]" '^\[\]$'

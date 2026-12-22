@@ -48,11 +48,11 @@ test('attention is the quickest state, done and idle the slowest by several time
 test('the states ask with a ?, call with a !, finish with a check, sleep with a z and work with a hammer', () => {
   const marks = Object.fromEntries(MASCOT_STATES.map((s) => [s, agents.map((a) => mascotPose(a, s).mark)]));
   assert.deepEqual(marks, {
-    question: ['?', '?'],
-    attention: ['!', '!'],
-    done: ['✓', '✓'],
-    busy: ['hammer', 'hammer'],
-    idle: ['z', 'z'],
+    question: agents.map(() => '?'),
+    attention: agents.map(() => '!'),
+    done: agents.map(() => '✓'),
+    busy: agents.map(() => 'hammer'),
+    idle: agents.map(() => 'z'),
   });
 });
 

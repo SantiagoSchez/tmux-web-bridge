@@ -1,6 +1,6 @@
 # shellcheck shell=bash
 # Lo que comparten tmux-window-title.sh y tmux-spaces.sh, que lo cargan: los ficheros de
-# estado de los paneles y los agentes que el kit conoce (Claude Code y agy), con cómo se
+# estado de los paneles y los agentes que el kit conoce (Claude Code, agy y Copilot CLI), con cómo se
 # reanuda la conversación de cada uno y si sigue corriendo. No se ejecuta solo.
 
 # state_dir <valor de $TMUX>: la carpeta con los ficheros de estado de los paneles de un
@@ -43,14 +43,20 @@ tree_runs() {
 }
 
 # agent_gone <agente> <pid del panel>: el agente con el que el kit marca un panel ya no corre en
-# él. Solo se sabe de agy: no avisa al salir (ningún hook corre), así que su marca puede
-# sobrevivirle, y quien vaya a obrar según lo que el kit guarda de un panel (reanudar, contar,
+# él. Se sabe de agy, que no avisa al salir (ningún hook corre), y de Copilot CLI, que no avisa si
+# sale sin haber empezado una sesión (su SessionEnd solo llega tras un primer mensaje): su marca
+# puede sobrevivirles, y quien vaya a obrar según lo que el kit guarda de un panel (reanudar, contar,
 # guardar para tmux-resurrect, pintar) lo comprueba aquí antes. El árbol de procesos y no el
 # proceso que dice tmux: agy puede correr bajo una shell sin control de trabajos. El de Claude
 # Code no: su SessionEnd borra la marca, y sin ese árbol (la shell que lo lanzó) no se distingue
 # de uno que corre.
 agent_gone() {
-    [ "$1" = agy ] && ! tree_runs "$2" agy
+    case "$1" in
+        agy) ! tree_runs "$2" agy ;;
+        # Su binario, hijo del node que lo lanza, se llama copilot, se arranque como se arranque.
+        copilot) ! tree_runs "$2" copilot ;;
+        *) return 1 ;;
+    esac
 }
 
 # agy_watch_alive <carpeta de estado> <panel>: ¿tiene el panel un vigilante de agy vivo? Su pid
@@ -101,14 +107,26 @@ agent_resume() {
             else
                 printf '%s\t%s -c' "$dir" "$cmd"
             fi ;;
+        copilot)
+            # Copilot CLI guarda sus sesiones por id (~/.copilot/session-state/<id>): sin id, la
+            # más reciente del repositorio.
+            cmd="${cmd:-copilot}"
+            if [ -n "$sid" ] && [ "$sid" != "-" ]; then
+                printf '%s\t%s --resume=%s' "$dir" "$cmd" "$sid"
+            else
+                printf '%s\t%s --continue' "$dir" "$cmd"
+            fi ;;
         *) return 1 ;;
     esac
 }
 
 # Si el proceso de un panel (pane_current_command) es un agente, cuál: Claude Code se llama
-# claude o, como lo ve tmux en algunas máquinas, por su versión (2.1.301); Antigravity, agy.
+# claude o, como lo ve tmux en algunas máquinas, por su versión (2.1.301); Antigravity, agy;
+# Copilot CLI, copilot cuando lo arranca el kit (NODE_OPTIONS=--title=copilot) o node con el
+# título de panel que pone él («GitHub Copilot», «<sesión> - GitHub Copilot»), en $2.
 agent_of_command() {
     if [[ "$1" =~ ^[0-9]+\.[0-9]+\.[0-9]+ || "$1" == claude ]]; then printf 'claude'
     elif [ "$1" = agy ]; then printf 'agy'
+    elif [ "$1" = copilot ] || { [ "$1" = node ] && [[ "${2:-}" =~ (^|' - ')'GitHub Copilot'$ ]]; }; then printf 'copilot'
     fi
 }

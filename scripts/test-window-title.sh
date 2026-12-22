@@ -148,6 +148,9 @@ expect() {  # descripción salida patrón
 new_server() {
     kill_watchers
     tm kill-server 2>/dev/null || true
+    # El servidor tarda un instante en soltar el socket: un cliente que llega antes ve
+    # «server exited unexpectedly» y el test se para.
+    for _ in $(seq 50); do tm has-session 2>/dev/null || break; sleep 0.05; done
     rm -rf /tmp/tmux-window-state-"$(id -u)"-"${SERVER_PID:-none}"
     tm new-session -d -s main -x 80 -y 24 -c "$HOME"
     tm new-window -d -t main
@@ -366,8 +369,8 @@ printf 'TOKEN-AGENTE\n' > "$XDG_CONFIG_HOME/tmux-web-bridge/agent-token"
 expect "…con él, dice que puede escribir a otros agentes y cómo aprenderlo, con la ruta entera" \
     "$(agent_context)" "message.*agents.*\"$AGENT_CMD\" help"
 expect "…sin perder lo de las rutas" "$(agent_context)" 'Markdown link'
-expect "…y nombra a los dos agentes con los que puede hablar: Claude Code y Antigravity" \
-    "$(agent_context)" 'agents \(Claude Code or Antigravity\)'
+expect "…y nombra a los agentes con los que puede hablar: Claude Code, Antigravity y Copilot CLI" \
+    "$(agent_context)" 'agents \(Claude Code, Antigravity or Copilot CLI\)'
 rm "$XDG_CONFIG_HOME/tmux-web-bridge/agent-token"
 
 # El agente de una tarea del tablero «Tareas» la marca como hecha (task-done): el kit se lo
@@ -920,7 +923,7 @@ rm "$XDG_CONFIG_HOME/tmux-web-bridge/agent-token"
 expect "…le dice que puede escribir a otros agentes y cómo aprenderlo, con la ruta entera" "$(injected)" "message.*agents.*\"$AGENT_CMD\" help"
 expect "…sin perder lo de las rutas ni el título" "$(injected)" 'Markdown link.*tmux rename-window'
 expect "…en un solo mensaje" "$(printf '%s' "$HOOK_OUT" | jq '.injectSteps | length' 2>/dev/null)" '^1$'
-expect "…y nombra a los dos agentes con los que puede hablar: Claude Code y Antigravity" "$(injected)" 'agents \(Claude Code or Antigravity\)'
+expect "…y nombra a los agentes con los que puede hablar: Claude Code, Antigravity y Copilot CLI" "$(injected)" 'agents \(Claude Code, Antigravity or Copilot CLI\)'
 
 echo "agy empieza una conversación en una ventana que el dueño nombró"
 new_agy
@@ -1625,6 +1628,100 @@ hook refresh </dev/null
 expect "…un refresh no le quita el estado ni el agente" "$(agent_options)|$(tr '\t' '|' < "$(state_file)")" "^claude[|]s1[|]$CWD_A[|]idle[|]prueba[|]s1\$"
 hook refresh-all </dev/null
 expect "…ni refresh-all" "$(agent_options)|$(agy_icon)" "^claude[|]s1[|]$CWD_A[|]🤖\$"
+
+# ------------------------------------------------------------ Copilot CLI
+# Copilot CLI no tiene un hook al arrancar (su SessionStart llega con el primer mensaje), pero
+# pone el título de su panel al abrirse: pane-title-changed lo marca 🤖. Su adaptador
+# (copilot-hook.sh) traduce los eventos a los verbos del kit, y agent_resume sabe reanudarlo.
+KIT_COPILOT_HOOK="$REPO/host-kit/copilot-hook.sh"
+COPILOT_CONV=6f1c2d3e-4a5b-4c6d-8e7f-90123456789a
+COPILOT_CWD=/home/dev/shop
+COPILOT_TRANSCRIPT="$T/copilot/events.jsonl"
+mkdir -p "$T/copilot"
+ln -sf "$(command -v sleep)" "$T/fake/copilot"
+copilot_transcript() {  # último mensaje
+    {
+        jq -nc --arg p "arregla el login" '{type: "user.message", data: {content: $p}}'
+        jq -nc '{type: "assistant.message", data: {content: "Voy a mirarlo."}}'
+        jq -nc --arg m "$1" '{type: "assistant.message", data: {content: $m}}'
+    } > "$COPILOT_TRANSCRIPT"
+}
+copilot_hook() {  # evento JSON: deja en HOOK_OUT lo que imprime y en HOOK_CODE su código
+    HOOK_CODE=0
+    HOOK_OUT="$(printf '%s' "$2" | env TMUX="$TMUX_VALUE" TMUX_PANE="$PANE" "$KIT_COPILOT_HOOK" "$1" 2>/dev/null)" || HOOK_CODE=$?
+}
+copilot_event() {  # evento [filtro de jq]
+    jq -nc --arg ev "$1" --arg conv "$COPILOT_CONV" --arg cwd "$COPILOT_CWD" --arg tp "$COPILOT_TRANSCRIPT" \
+        '{session_id: $conv, cwd: $cwd, timestamp: 0, transcript_path: $tp}' | jq -c "${2:-.}"
+}
+new_copilot() {  # un tmux nuevo con un copilot falso corriendo y su título
+    new_server
+    tm respawn-pane -k -t "$PANE" -c "$HOME" "$T/fake/copilot 600"
+    for _ in $(seq 50); do [ "$(tm display-message -p -t "$PANE" '#{pane_current_command}')" = copilot ] && break; sleep 0.1; done
+    tm select-pane -t "$PANE" -T 'GitHub Copilot'
+    copilot_transcript "Listo."
+}
+
+echo "Copilot CLI abre su panel y pone el título (pane-title-changed)"
+new_copilot
+env TMUX="$TMUX_VALUE" "$KIT_SCRIPT" title-changed "$PANE" </dev/null
+expect "…el panel pasa a 🤖 con su agente copilot y su carpeta" \
+    "$(tr '\t' '|' < "$(state_file)")|$(cat "$(state_file).agent")|$(agy_icon)" \
+    "^idle[|]${HOME##*/}[|][|]copilot[|]🤖\$"
+expect "…y publica @agent, sin sesión ni carpeta todavía" "$(agent_options)" '^copilot[|][|]$'
+
+echo "Copilot CLI empieza una conversación nueva (SessionStart, con el primer mensaje)"
+new_copilot
+avisos_antes="$(hub_lines)"
+copilot_hook SessionStart "$(copilot_event SessionStart '. + {source: "new", initial_prompt: "arregla el login"}')"
+expect "…termina bien y responde con un JSON de Copilot" "$HOOK_CODE $(printf '%s' "$HOOK_OUT" | jq -c 'keys' 2>/dev/null)" '^0 \["additionalContext"\]$'
+expect "…con las rutas como enlaces Markdown" "$(printf '%s' "$HOOK_OUT" | jq -r .additionalContext)" 'Markdown link.*absolute path'
+expect "…y con la instrucción de titular la ventana" "$(printf '%s' "$HOOK_OUT" | jq -r .additionalContext)" 'tmux rename-window -t "\$TMUX_PANE"'
+expect "…el panel queda trabajando, con su agente, su conversación y su carpeta" \
+    "$(tr '\t' '|' < "$(state_file)")|$(cat "$(state_file).agent")|$(agent_options)" \
+    "^busy[|]shop[|]$COPILOT_CONV[|]copilot[|]copilot[|]$COPILOT_CONV[|]$COPILOT_CWD\$"
+expect "…el panel muestra 🔨" "$(agy_icon)" '^🔨$'
+expect "…la ventana queda pendiente de un título generado" "$(win_option @name_pinned)$(win_option @name_auto)" '^11$'
+sleep 0.3
+expect "…y no avisa al hub al empezar" "$(( $(hub_lines) - avisos_antes ))" '^0$'
+
+echo "Un mensaje más de Copilot (UserPromptSubmit) y un permiso (Notification, con sessionId)"
+copilot_hook UserPromptSubmit "$(copilot_event UserPromptSubmit '. + {prompt: "sigue"}')"
+expect "…el mensaje no cambia la salida ni el estado" "$(printf '%s' "$HOOK_OUT" | tr -d '[:space:]')|$(agy_icon)" '^\{\}[|]🔨$'
+copilot_hook Notification "$(copilot_event Notification '. + {notification_type: "permission_prompt", sessionId: .session_id} | del(.session_id)')"
+expect "…el permiso deja el panel pidiendo atención (💬)" "$(agy_icon)" '^💬$'
+
+echo "Copilot pide una pregunta (PreToolUse de AskUserQuestion, con message en vez de questions)"
+copilot_hook PreToolUse "$(copilot_event PreToolUse '. + {tool_name: "AskUserQuestion", tool_input: {message: "¿Qué color?", choices: ["rojo", "verde"]}}')"
+expect "…el panel queda con la pregunta (🙋)" "$(agy_icon)" '^🙋$'
+expect "…y el hook no deniega la herramienta" "$(printf '%s' "$HOOK_OUT" | tr -d '[:space:]')" '^\{\}$'
+
+echo "Copilot termina el turno y cierra la sesión (Stop y SessionEnd)"
+avisos_antes="$(hub_lines)"
+copilot_hook Stop "$(copilot_event Stop '. + {stopReason: "end_turn"}')"
+expect "…el panel pasa a ✅" "$(agy_icon)" '^✅$'
+sleep 0.3
+expect "…y el aviso lleva el último mensaje de su events.jsonl" "$(last_notice)" '^done\|Listo\.$'
+copilot_hook SessionEnd "$(copilot_event SessionEnd '. + {reason: "complete"}')"
+expect "…SessionEnd limpia el estado y las opciones del panel" \
+    "$([ -e "$(state_file)" ] && echo sigue || echo no)|$(agent_options)|$(agy_icon)" '^no[|][|][|][|]$'
+
+echo "Copilot sale sin SessionEnd: un cambio de título con el proceso ya ido limpia su marca"
+new_copilot
+env TMUX="$TMUX_VALUE" "$KIT_SCRIPT" title-changed "$PANE" </dev/null
+tm respawn-pane -k -t "$PANE" -c "$HOME" /bin/sh
+for _ in $(seq 50); do [ "$(tm display-message -p -t "$PANE" '#{pane_current_command}')" = sh ] && break; sleep 0.1; done
+tm select-pane -t "$PANE" -T 'sh'
+env TMUX="$TMUX_VALUE" "$KIT_SCRIPT" title-changed "$PANE" </dev/null
+expect "…el estado desaparece y el panel queda sin icono" \
+    "$([ -e "$(state_file)" ] && echo sigue || echo no)|$(agent_options)|$(agy_icon)" '^no[|][|][|][|]$'
+
+echo "Reanudar Copilot: agent_resume elige --resume con su id y --continue sin él"
+copilot_resume() {
+    env -u TMUX -u TMUX_PANE bash -c 'source "$1"; agent_resume copilot "$2" "$3"' _ "$REPO/host-kit/lib.sh" "$1" "$2" | tr '\t' '|'
+}
+expect "…con id" "$(copilot_resume "$COPILOT_CONV" /home/dev/shop)" "^/home/dev/shop[|]copilot --resume=$COPILOT_CONV\$"
+expect "…sin id" "$(copilot_resume - /home/dev/shop)" '^/home/dev/shop[|]copilot --continue$'
 
 echo "El tmux del socket por defecto"
 expect "…sigue con su sesión y sin iconos del kit" \

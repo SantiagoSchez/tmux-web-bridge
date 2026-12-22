@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "hooks": {
+    "SessionStart": [{ "type": "command", "bash": "\"@KIT@/copilot-hook.sh\" SessionStart", "timeoutSec": 15 }],
+    "UserPromptSubmit": [{ "type": "command", "bash": "\"@KIT@/copilot-hook.sh\" UserPromptSubmit", "timeoutSec": 15 }],
+    "PreToolUse": [{ "type": "command", "bash": "\"@KIT@/copilot-hook.sh\" PreToolUse", "timeoutSec": 15 }],
+    "PostToolUse": [{ "type": "command", "bash": "\"@KIT@/copilot-hook.sh\" PostToolUse", "timeoutSec": 15 }],
+    "Notification": [{ "type": "command", "bash": "\"@KIT@/copilot-hook.sh\" Notification", "timeoutSec": 15 }],
+    "Stop": [{ "type": "command", "bash": "\"@KIT@/copilot-hook.sh\" Stop", "timeoutSec": 15 }],
+    "SessionEnd": [{ "type": "command", "bash": "\"@KIT@/copilot-hook.sh\" SessionEnd", "timeoutSec": 15 }]
+  }
+}

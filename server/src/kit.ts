@@ -294,7 +294,7 @@ const LOWER_REPO = REPO.toLowerCase();
 /**
  * Script that takes off a machine what the kit put there: its block in ~/.tmux.conf, its hooks
  * and status line in Claude Code's settings.json, its entry and status line in agy's hooks.json
- * and settings.json (the rest of those files is the owner's), the links of kits before 1.22, the
+ * and settings.json (the rest of those files is the owner's), its own hooks file of Copilot CLI, the links of kits before 1.22, the
  * twb extension's helper in each browser, its config and the clone (the hub's key goes after: removeKeyScript). A file in shared dotfiles (a link,
  * or in a linked folder) stays as it is, and then so does the clone if that file still needs
  * it: the other machines that share it keep working. Every such thing is a LEFT= line.
@@ -385,6 +385,17 @@ elif [ -f "$as" ] && grep -q 'agy-statusline\.sh' "$as"; then
   keep="$as"
 fi
 
+# Copilot CLI: el fichero de hooks del kit, que es solo suyo.
+ch="${'${COPILOT_HOME:-$HOME/.copilot}'}/hooks/tmux-web-bridge.json"
+if [ -f "$ch" ] || [ -L "$ch" ]; then
+  if shared "$ch"; then
+    left "$ch es compartido (dotfiles): se deja"
+    keep="$ch"
+  else
+    rm -f "$ch" && echo "Quitados los hooks del kit de Copilot CLI ($ch)"
+  fi
+fi
+
 # El ayudante de la extensión de twb, en cada navegador Chromium (install.sh --browser-extension).
 if [ "$(uname -s)" = Darwin ]; then b="$HOME/Library/Application Support"; set -- "$b/Google/Chrome" "$b/Chromium" "$b/BraveSoftware/Brave-Browser" "$b/Microsoft Edge"
 else b="${'${XDG_CONFIG_HOME:-$HOME/.config}'}"; set -- "$b/google-chrome" "$b/chromium" "$b/BraveSoftware/Brave-Browser" "$b/microsoft-edge"; fi
@@ -456,7 +467,7 @@ export function unbindKitKeys(listKeys: string): string[] {
 }
 
 /** The hooks the kit's tmux.conf sets. */
-const KIT_HOOKS = ['pane-focus-in', 'pane-exited', 'after-kill-pane', 'window-unlinked', 'session-created', 'session-closed'];
+const KIT_HOOKS = ['pane-focus-in', 'pane-exited', 'after-kill-pane', 'window-unlinked', 'session-created', 'session-closed', 'pane-title-changed'];
 
 /**
  * Takes the kit out of a machine's running tmux, which loaded it with its tmux.conf: its keys,

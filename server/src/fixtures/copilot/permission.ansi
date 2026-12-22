@@ -1,0 +1,40 @@
+ [1m[97m[44m[Current][0m  Sessions  [2m Issues [0m [2m Pull requests [0m  Gists
+
+[2m[90m╭────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+│[0m                                                                                                                    [2m[90m│
+│[0m [34m ╭─╮╭─╮[39m                             [2m[90m│[0m  [1m[34mGetting started[0m                                                             [2m[90m│
+│[0m [34m ╰─╯╰─╯[39m  Copilot v1.0.129 uses AI.  [2m[90m│[0m  Use the tabs above to explore your sessions and pull requests               [2m[90m│
+│[0m [35m █ [96m▘▝[35m █[39m  Check for mistakes.        [2m[90m│[0m  /init — Initialize Copilot instructions for this repository                 [2m[90m│
+│[0m [35m  ▔▔▔▔ [39m                             [2m[90m│[0m  /model — Switch models across providers, or use Copilot Fusion              [2m[90m│
+│[0m                                                                                                                    [2m[90m│
+├────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┤
+│[0m [1mDiscover Copilot Fusion[0m                                                                                            [2m[90m│
+│[0m Get 30% off Copilot Fusion usage through December 31, 2026.                                                        [2m[90m│
+│[0m [34mClick here[39m or enter /model fusion to switch                                                                        [2m[90m│
+│[0m [1mctrl+x → m[0m switch for this session                                                                                 [2m[90m│
+╰────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+
+[0m [34m●[39m No Copilot instructions found for this repository. Run /init to generate them.
+
+ [34m●[39m MCP Servers reloaded: 1 server connected
+
+ ❯ Crea un fichero hola.txt que contenga la palabra hola. No hagas nada mas.                                     14:09
+
+ [33m![39m Create hola.txt[33m · awaiting approval
+
+[90m╭──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+│[39m [1mCreate file[0m                                                                                                          [90m│
+│[39m [90m────────────────────────────────────────────────────────────────────────────────────────────────────────────────────[39m [90m│
+│[39m hola.txt [32m+1[39m [31m-0[39m                                                                                                       [90m│
+│[39m /tmp/cplab-repo                                                                                                      [90m│
+│[39m                                                                                                                      [90m│
+│[39m [32m1 + [39m  hola                                                                                                           [90m│
+│[39m                                                                                                                      [90m│
+│[39m Do you want to create /tmp/cplab-repo/hola.txt?                                                                      [90m│
+│[39m                                                                                                                      [90m│
+│[39m [97m[44m❯[39m [97m1. Yes[39m                                                                                                            [49m [90m│
+│[39m   2. Yes, and don't ask again for file operations when in this repo (/tmp/cplab-repo)                                [90m│
+│[39m   3. No, and tell Copilot what to do differently (Esc to stop)                                                       [90m│
+│[39m                                                                                                                      [90m│
+│[39m [1m↑/↓[0m to navigate · [1menter[0m to select · [1mesc[0m to cancel                                                                    [90m│
+╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯

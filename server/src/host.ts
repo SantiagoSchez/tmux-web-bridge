@@ -61,9 +61,10 @@ const ICON_STATES: Record<string, PaneState> = {
 };
 const STATES = new Set<string>(Object.values(ICON_STATES));
 
-// An agent's process may set a title of its own (Claude Code's is its version, 2.1.301): show it as what it is.
-function commandName(cmd: string): string {
-  return agentByProcess(cmd)?.processName ?? cmd;
+// An agent's process may set a title of its own (Claude Code's is its version, 2.1.301), or be a node
+// that only its pane's title tells apart (Copilot CLI): show it as what it is.
+function commandName(cmd: string, title = ''): string {
+  return agentByProcess(cmd, title)?.processName ?? cmd;
 }
 
 function stateOf(icon: string, explicit = ''): PaneState | null {
@@ -251,13 +252,13 @@ export function parse(output: string): Parsed {
       windows.set(wkey, win);
       session.windows.push(win);
     }
-    const agent = agentByProcess(r.pane_current_command)?.id ?? null;
+    const agent = agentByProcess(r.pane_current_command, r.pane_title)?.id ?? null;
     const agentMark = agentOptions ? agentById(r['@agent'])?.id : undefined;
     win.panes.push({
       id: r.pane_id,
       index: Number(r.pane_index),
       active: r.pane_active === '1',
-      command: commandName(r.pane_current_command),
+      command: commandName(r.pane_current_command, r.pane_title),
       agent,
       agentMark,
       // Claude Code's own folder when the kit publishes it: tmux reports the foreground process

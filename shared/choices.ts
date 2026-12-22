@@ -17,6 +17,8 @@ export interface Choice {
 export interface ChoicePrompt {
   question?: string;
   choices: Choice[];
+  /** Its options take no number: the arrows move the cursor to one and Enter picks it (Copilot CLI's questions). */
+  arrows?: boolean;
   /** Identifies this exact prompt, so a stale answer is never typed into something else. */
   fingerprint: string;
 }
