@@ -5,18 +5,7 @@ import { join } from 'node:path';
 import { test, type TestContext } from 'node:test';
 import webpush from 'web-push';
 import type { Config } from './config.js';
-import { PushService, pushTopic, type QuietReason } from './push.js';
-
-test("a push's topic is 32 characters of URL-safe base64 that Apple decodes, one per tag", () => {
-  // A host id of eight characters (`mac-mini`) gave `mac-mini0`, nine characters no base64 decodes: Apple refused it (BadWebPushTopic).
-  for (const tag of ['mac-mini:@0', 'dev:@0', 'mac-mini:@12', 'x', 'a-very-long-host-name-for-a-machine:@123']) {
-    const topic = pushTopic(tag);
-    assert.match(topic, /^[A-Za-z0-9_-]{32}$/, tag);
-    assert.equal(Buffer.from(topic, 'base64url').toString('base64url'), topic, tag);
-    assert.equal(pushTopic(tag), topic, `${tag}: the same tag, the same topic`);
-  }
-  assert.notEqual(pushTopic('mac-mini:@0'), pushTopic('mac-mini:@1'));
-});
+import { PushService, type QuietReason } from './push.js';
 
 const PHONE = { endpoint: 'https://push.example/phone', keys: { p256dh: 'p', auth: 'a' } };
 const payload = { title: '⚠️ copia nocturna', body: 'La automatización no se ha podido lanzar', tag: 'automation:1', url: '/' };
@@ -30,15 +19,17 @@ function service(t: TestContext, quiet: QuietReason | null) {
   const dir = mkdtempSync(join(tmpdir(), 'twb-push-'));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
   const sent: string[] = [];
-  t.mock.method(webpush, 'sendNotification', async (sub: { endpoint: string }) => {
+  const topics: (string | undefined)[] = [];
+  t.mock.method(webpush, 'sendNotification', async (sub: { endpoint: string }, _body: string, options: { topic?: string }) => {
     sent.push(sub.endpoint);
+    topics.push(options.topic);
     return { statusCode: 201, body: '', headers: {} };
   });
   const push = new PushService({ dataDir: dir, vapidSubject: 'mailto:twb@example.com' } as Config, () => quiet);
   push.subscribe(PHONE, {});
   const log = t.mock.method(console, 'log', () => {});
   const lines = () => log.mock.calls.map((c) => String(c.arguments[0])).filter((l) => l.startsWith('[push]'));
-  return { push, sent, lines };
+  return { push, sent, topics, lines };
 }
 
 test('inside the quiet schedule nothing is sent, and the log says why', async (t) => {
@@ -70,4 +61,48 @@ test('while muted nothing is sent, and the log says they are muted', async (t) =
   assert.equal(await push.send(payload), 0);
   assert.deepEqual(sent, []);
   assert.deepEqual(lines(), ['[push] ⚠️ copia nocturna: no se envía, las notificaciones están silenciadas']);
+});
+
+test("every push's topic is at most 32 characters of URL-safe base64 that decodes, whatever its tag", async (t) => {
+  const { push, topics } = service(t, null);
+  // `mac-mini:@0` without its symbols is nine characters, a length no base64 has: Apple refused it (BadWebPushTopic).
+  const tags = [
+    'mac-mini:@0',
+    'mac-mini:@12',
+    'dev-box:@0',
+    'automation:1',
+    'agent-7',
+    'gemini-restart:mac-mini',
+    'a-very-long-host-name-for-a-machine:@123',
+  ];
+
+  for (const tag of tags) await push.send({ ...payload, tag });
+
+  assert.equal(topics.length, tags.length);
+  for (const [i, tag] of tags.entries()) {
+    const topic = topics[i] ?? '';
+    assert.match(topic, /^[A-Za-z0-9_-]{1,32}$/, tag);
+    assert.equal(Buffer.from(topic, 'base64url').toString('base64url'), topic, `${tag}: the topic decodes as URL-safe base64`);
+  }
+});
+
+test('two notices of one window carry the same topic, so the newer one replaces the pending one', async (t) => {
+  const { push, topics } = service(t, null);
+
+  await push.send({ ...payload, tag: 'mac-mini:@0', body: 'Claude tiene una pregunta' });
+  await push.send({ ...payload, tag: 'mac-mini:@0', body: 'Claude ha terminado' });
+
+  assert.ok(topics[0], 'the push has a topic');
+  assert.equal(topics[1], topics[0]);
+});
+
+test('two windows of a machine with a name longer than 32 characters carry different topics', async (t) => {
+  const { push, topics } = service(t, null);
+  const machine = 'a-very-long-host-name-for-a-machine';
+
+  await push.send({ ...payload, tag: `${machine}:@0` });
+  await push.send({ ...payload, tag: `${machine}:@1` });
+
+  assert.equal(topics.length, 2);
+  assert.notEqual(topics[0], topics[1]);
 });

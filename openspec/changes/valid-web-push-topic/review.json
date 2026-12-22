@@ -1,0 +1,28 @@
+{
+  "version": 1,
+  "pr": null,
+  "budget": {
+    "maxRounds": 3,
+    "extensions": [],
+    "resets": []
+  },
+  "rounds": [],
+  "findings": [],
+  "escapes": [
+    {
+      "id": "E01",
+      "source": "manual",
+      "finding": null,
+      "path": "server/src/push.ts",
+      "line": 92,
+      "commitLine": 68,
+      "commit": "0a3de0e150e0a78f1203207cbebf11d84fc5003a",
+      "pr": null,
+      "reason": "the Topic header is the tag stripped to the base64url alphabet, which for some lengths is no base64, and Apple refuses the push",
+      "round": null,
+      "category": null,
+      "at": "2026-12-22T21:21:04.895Z"
+    }
+  ],
+  "outcome": null
+}

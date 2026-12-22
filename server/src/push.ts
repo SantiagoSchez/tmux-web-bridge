@@ -14,7 +14,7 @@ export type { QuietReason };
  * base64 it can decode, as the tag stripped of its other characters is for some lengths (`dev:@0` gives
  * `dev0`, but `mac-mini:@0` gives `mac-mini0`, of nine): a hash of the tag always is.
  */
-export function pushTopic(tag: string): string {
+function pushTopic(tag: string): string {
   return createHash('sha256').update(tag).digest('base64url').slice(0, 32);
 }
 
