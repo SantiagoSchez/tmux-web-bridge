@@ -1,5 +1,5 @@
 import type { KitReport, MachineCheck } from '../../shared/types.js';
-import { EXTRA_PATH, shq, shQuote, TmuxError } from './exec.js';
+import { EXTRA_PATH, shq, shQuote, TmuxError, tmuxVariable } from './exec.js';
 import type { HostMonitor } from './host.js';
 import { REPO } from './updates.js';
 
@@ -44,6 +44,15 @@ function inClone(dir: string): string[] {
   ];
 }
 
+/**
+ * Shell lines that export COPILOT_HOME as the machine's tmux server has it, unless the script has one
+ * of its own: Copilot CLI's panes inherit it, the SSH session or the hub's service does not, and it
+ * says where Copilot CLI's hooks go. Without it, install.sh takes the folder it remembers.
+ */
+function copilotHomeLines(tmux: string): string[] {
+  return [...tmuxVariable('copilot_home', 'COPILOT_HOME', tmux), `[ -n "\${COPILOT_HOME:-}" ] || [ -z "$copilot_home" ] || export COPILOT_HOME="$copilot_home"`];
+}
+
 /** Kits from before --browser-extension refuse unknown options: it is passed only to those that know it. */
 const EXTENSION_FLAG = `ext=; grep -q -- '--browser-extension)' host-kit/install.sh && ext=--browser-extension`;
 /** Prints the folder of the browser extension, which install.sh remembers when it is on. */
@@ -55,8 +64,9 @@ const EXTENSION_DIR = `echo "TWB_BROWSER_EXTENSION_DIR=$(cat "\${XDG_CONFIG_HOME
  * clone of anything but twb is not touched. Every error names the clone. The checkout
  * runs without hooks because install.sh is run right after it anyway, without its own
  * tmux reload: it would reach the default tmux socket, not necessarily the host's.
+ * `tmux` is the host's (TmuxExec.tmuxCommand), asked for what install.sh takes from it.
  */
-export function kitScript(dir: string, tag: string, browserExtension = false, installArgs = ''): string {
+export function kitScript(dir: string, tag: string, tmux: string, browserExtension = false, installArgs = ''): string {
   const repo = REPO.toLowerCase();
   return [
     ...inClone(dir),
@@ -69,6 +79,7 @@ export function kitScript(dir: string, tag: string, browserExtension = false, in
     // The hub reloads tmux.conf itself (through the host's own tmux socket): it needs the path.
     `echo "TWB_KIT_DIR=$(pwd)"`,
     ...(browserExtension ? [EXTENSION_FLAG] : ['ext=']),
+    ...copilotHomeLines(tmux),
     `TWB_NO_TMUX_RELOAD=1 host-kit/install.sh --quiet $ext${installArgs ? ` ${installArgs}` : ''} || { echo "host-kit/install.sh falló en $dir" >&2; exit 1; }`,
     // A machine that had the Trello extension gets the browser extension in a new folder: the hub learns it here.
     ...(browserExtension ? [EXTENSION_DIR] : []),
@@ -139,7 +150,7 @@ export async function setBrowserExtension(host: HostMonitor, on: boolean): Promi
  */
 export async function updateKit(host: HostMonitor, latest: string | null, browserExtension = false): Promise<{ version: string; changes: string; extensionDir?: string }> {
   const tag = kitTag(latest);
-  const lines = await runKit(host, kitScript(await hostKitDir(host), tag, browserExtension));
+  const lines = await runKit(host, kitScript(await hostKitDir(host), tag, host.exec.tmuxCommand, browserExtension));
   const dir = lines.find((l) => l.startsWith('TWB_KIT_DIR='))?.slice('TWB_KIT_DIR='.length);
   if (dir) await reloadKit(host, dir);
   host.forgetKit();
@@ -237,7 +248,7 @@ export async function checkMachine(host: HostMonitor): Promise<MachineCheck> {
  * none) at the release `tag`, and install.sh with the hub's URL, the machine's id and the
  * token, which comes on stdin (never on a command line the hub logs).
  */
-export function installScript(dir: string, tag: string, hubUrl: string, hostId: string): string {
+export function installScript(dir: string, tag: string, tmux: string, hubUrl: string, hostId: string): string {
   return [
     `PATH="$PATH:${EXTRA_PATH}"; export PATH`,
     `IFS= read -r token`,
@@ -247,7 +258,7 @@ export function installScript(dir: string, tag: string, hubUrl: string, hostId: 
     `  git clone --quiet https://github.com/${REPO}.git "$dir" || { echo "git clone falló en $dir" >&2; exit 1; }`,
     `  echo "Clonado el kit en $dir"`,
     'fi',
-    kitScript('"$dir"', tag, false, `--hub ${shq(hubUrl)} --host ${shq(hostId)} --token "$token"`),
+    kitScript('"$dir"', tag, tmux, false, `--hub ${shq(hubUrl)} --host ${shq(hostId)} --token "$token"`),
   ].join('\n');
 }
 
@@ -277,7 +288,7 @@ export async function installKit(host: HostMonitor, latest: string | null, hubUr
   try {
     const tag = kitTag(latest);
     const published = await host.exec.run(['show-options', '-gqv', '@twb_kit_dir']).catch(() => '');
-    const lines = await runKit(host, installScript(kitDir(published), tag, hubUrl, host.id), 180_000, `${token}\n`);
+    const lines = await runKit(host, installScript(kitDir(published), tag, host.exec.tmuxCommand, hubUrl, host.id), 180_000, `${token}\n`);
     const dir = lines.find((l) => l.startsWith('TWB_KIT_DIR='))?.slice('TWB_KIT_DIR='.length);
     const loaded = dir ? await reloadKit(host, dir) : true;
     host.forgetKit();
@@ -295,11 +306,13 @@ const LOWER_REPO = REPO.toLowerCase();
  * Script that takes off a machine what the kit put there: its block in ~/.tmux.conf, its hooks
  * and status line in Claude Code's settings.json, its entry and status line in agy's hooks.json
  * and settings.json (the rest of those files is the owner's), its own hooks file of Copilot CLI, the links of kits before 1.22, the
- * twb extension's helper in each browser, its config and the clone (the hub's key goes after: removeKeyScript). A file in shared dotfiles (a link,
+ * twb extension's helper in each browser, its config and the clone (the hub's key goes after: removeKeyScript). Copilot CLI's
+ * hooks file is looked for in each folder that may hold it: the one install.sh remembers, COPILOT_HOME's (`tmux`, the
+ * host's, is asked for it) and ~/.copilot. A file in shared dotfiles (a link,
  * or in a linked folder) stays as it is, and then so does the clone if that file still needs
  * it: the other machines that share it keep working. Every such thing is a LEFT= line.
  */
-export function uninstallScript(dir: string): string {
+export function uninstallScript(dir: string, tmux: string): string {
   return String.raw`PATH="$PATH:${EXTRA_PATH}"; export PATH
 stamp=$(date +%Y%m%d-%H%M%S)
 conf="${'${XDG_CONFIG_HOME:-$HOME/.config}'}/tmux-web-bridge"
@@ -312,6 +325,9 @@ shared() { [ -L "$1" ] || shared_dir "$1"; }
 put() { while [ -s "$2" ] && [ -z "$(tail -n 1 "$2")" ]; do sed -i.x '$d' "$2" && rm -f "$2.x"; done; cp "$1" "$1.bak.$stamp" && cat "$2" > "$1"; rm -f "$2"; }
 cdir=$(cat "$conf/claude-dir" 2>/dev/null || true)
 [ -n "$cdir" ] || cdir="$HOME/.claude"
+# La carpeta de Copilot CLI que recuerda install.sh (se lee antes de borrar $conf) y la de COPILOT_HOME.
+remembered=$(cat "$conf/copilot-dir" 2>/dev/null || true)
+${copilotHomeLines(tmux).join('\n')}
 
 for f in "$HOME/.tmux.conf" "$HOME/.config/tmux/tmux.conf"; do
   [ -f "$f" ] && grep -qE '^# >>> tmux-web-bridge|^source-file (-q )?.*tmux-web-bridge.*tmux\.conf$' "$f" || continue
@@ -385,16 +401,22 @@ elif [ -f "$as" ] && grep -q 'agy-statusline\.sh' "$as"; then
   keep="$as"
 fi
 
-# Copilot CLI: el fichero de hooks del kit, que es solo suyo.
-ch="${'${COPILOT_HOME:-$HOME/.copilot}'}/hooks/tmux-web-bridge.json"
-if [ -f "$ch" ] || [ -L "$ch" ]; then
+# Copilot CLI: el fichero de hooks del kit, que es solo suyo, en cada carpeta que puede tenerlo.
+seen=
+for folder in "$remembered" "${'${COPILOT_HOME:-}'}" "$HOME/.copilot"; do
+  folder="${'${folder%/}'}"
+  [ -n "$folder" ] || continue
+  case "$seen" in *"|$folder|"*) continue ;; esac
+  seen="$seen|$folder|"
+  ch="$folder/hooks/tmux-web-bridge.json"
+  [ -f "$ch" ] || [ -L "$ch" ] || continue
   if shared "$ch"; then
     left "$ch es compartido (dotfiles): se deja"
     keep="$ch"
   else
     rm -f "$ch" && echo "Quitados los hooks del kit de Copilot CLI ($ch)"
   fi
-fi
+done
 
 # El ayudante de la extensión de twb, en cada navegador Chromium (install.sh --browser-extension).
 if [ "$(uname -s)" = Darwin ]; then b="$HOME/Library/Application Support"; set -- "$b/Google/Chrome" "$b/Chromium" "$b/BraveSoftware/Brave-Browser" "$b/Microsoft Edge"
@@ -492,7 +514,7 @@ export async function uninstallKit(host: HostMonitor, publicKey: string | null):
   const blob = publicKey?.split(/\s+/)[1] ?? '';
   try {
     const published = await host.exec.run(['show-options', '-gqv', '@twb_kit_dir']).catch(() => '');
-    const lines = await runKit(host, uninstallScript(kitDir(published)));
+    const lines = await runKit(host, uninstallScript(kitDir(published), host.exec.tmuxCommand));
     // After the files (it loads the user's tmux.conf again, which must not load the kit any more)
     // and before the key: without it, a new SSH connection would not get in.
     await unloadKit(host);

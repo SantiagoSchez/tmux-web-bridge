@@ -41,7 +41,7 @@ const SUBMIT_STATES: ReadonlySet<PaneState> = new Set(['idle', 'done']);
 
 /**
  * Whether a dictation is typed with Enter («Enviar al terminar»): only with the setting on, something
- * understood, and a pane running an agent (Claude Code or Antigravity) that the kit marks waiting or
+ * understood, and a pane running an agent (Claude Code, Antigravity or Copilot CLI) that the kit marks waiting or
  * finished. Not while it works: a permission shows a few seconds before the kit marks it, and Enter would accept it. Not to
  * a permission or a question (Enter accepts the selected option), a terminal (Enter runs a command)
  * or a pane the kit does not mark, nor to a shell left with the mark of an agent that died, nor

@@ -4,7 +4,7 @@ import { issueFromPath, renderIssueTemplate } from '../../shared/github';
 import { renderTemplate } from '../../shared/trello';
 import { TEMP_KEY } from '../../shared/launch-choices';
 import { itemWorktreeName } from '../../shared/worktree';
-import type { CardInfo, ExtHostTargets, GitHubIssue, LaunchItem, PlaceMemory, TaskRequest } from './types';
+import type { CardInfo, ExtHostTargets, ExtTargets, GitHubIssue, LaunchItem, PlaceMemory, TaskRequest } from './types';
 
 // What the dialog, the panel and the hub share lives in shared/: the folders and the comment
 // in launch.ts, a task's origin and what adding it says in board.ts, Trello's template and
@@ -153,19 +153,23 @@ export function pingReport(body: unknown): [ok: boolean, text: string] {
   return [true, 'twb: conectado.'];
 }
 
-/** What the dialog's agent choice offers: every agent, or only Claude Code with a note when the hub is older than the choice. */
+/** What the dialog's agent choice offers: the agents the hub launches, with a note when one of this extension is left out. */
 export interface AgentChoices {
   options: { id: AgentId; name: string }[];
   note?: string;
 }
 
 /**
- * The agents the dialog offers. A hub that launches Antigravity says each machine's agent in its targets: with
- * none saying it, the hub is older and would start Claude Code whatever the task asks, so only Claude Code is offered.
+ * The agents the dialog offers: those this extension knows among the ones the hub launches, since a hub asked
+ * for another refuses the task or starts another agent. A hub that does not list them launches Claude Code and
+ * Antigravity when a machine says its agent, and only Claude Code otherwise.
  */
-export function agentChoices(hosts: ExtHostTargets[]): AgentChoices {
-  if (hosts.some((h) => h.agent)) return { options: AGENTS.map((a) => ({ id: a.id, name: a.name })) };
-  return { options: [{ id: 'claude', name: agentById('claude')!.name }], note: 'Actualiza el hub para lanzar Antigravity' };
+export function agentChoices({ hosts, agents }: ExtTargets): AgentChoices {
+  const launched: AgentId[] = agents ?? (hosts.some((h) => h.agent) ? ['claude', 'agy'] : ['claude']);
+  const options = AGENTS.filter((a) => launched.includes(a.id)).map((a) => ({ id: a.id, name: a.name }));
+  const missing = AGENTS.filter((a) => !launched.includes(a.id)).map((a) => a.name);
+  if (!missing.length) return { options };
+  return { options, note: `Actualiza el hub para lanzar ${new Intl.ListFormat('es').format(missing)}` };
 }
 
 /** Where the last agent of a machine's folder is remembered. */
@@ -174,8 +178,8 @@ function agentKey(host: string, folder: string): string {
 }
 
 /** The agent the dialog proposes for a machine's folder: the one of the last task added there, else the machine's, within what the hub offers. */
-export function proposedAgent(hosts: ExtHostTargets[], host: ExtHostTargets, agents: Record<string, AgentId>, folder: string): AgentId {
-  const offered = agentChoices(hosts).options.map((o) => o.id);
+export function proposedAgent(targets: ExtTargets, host: ExtHostTargets, agents: Record<string, AgentId>, folder: string): AgentId {
+  const offered = agentChoices(targets).options.map((o) => o.id);
   const wanted = agents[agentKey(host.id, folder)] ?? host.agent ?? 'claude';
   return offered.includes(wanted) ? wanted : 'claude';
 }

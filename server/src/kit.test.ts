@@ -1,12 +1,14 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { test } from 'node:test';
 import { TmuxError } from './exec.js';
+import { stub } from './fixtures/gemini-machine.js';
 import type { HostMonitor } from './host.js';
-import { agentTokenScript, browserExtensionScript, installKit, kitDir, kitScript, kitTag, kitVersionScript, updateKit } from './kit.js';
+import { agentTokenScript, browserExtensionScript, installKit, kitDir, kitScript, kitTag, kitVersionScript, uninstallKit, updateKit } from './kit.js';
+import { REPO } from './updates.js';
 
 test('kitTag takes only plain X.Y.Z versions', () => {
   assert.equal(kitTag('1.2.3'), 'v1.2.3');
@@ -22,7 +24,7 @@ test('kitDir uses @twb_kit_dir, or ~/tmux-web-bridge for kits without it', () =>
 });
 
 test('kitScript checks out the tag without hooks and then applies the kit', () => {
-  const s = kitScript(kitDir(null), 'v1.1.0');
+  const s = kitScript(kitDir(null), 'v1.1.0', 'tmux');
   assert.match(s, /^dir="\$HOME"\/tmux-web-bridge$/m);
   assert.match(s, /core\.hooksPath=\/dev\/null .*checkout --quiet 'v1\.1\.0'/);
   assert.ok(s.indexOf('git status --porcelain') < s.indexOf('git fetch'));
@@ -31,10 +33,10 @@ test('kitScript checks out the tag without hooks and then applies the kit', () =
 });
 
 test('kitScript asks a kit that knows it for the browser extension, only when the machine has it on, and then says where it is', () => {
-  const off = kitScript(kitDir(null), 'v1.1.0');
+  const off = kitScript(kitDir(null), 'v1.1.0', 'tmux');
   assert.match(off, /^ext=$/m);
   assert.doesNotMatch(off, /TWB_BROWSER_EXTENSION_DIR=/);
-  const on = kitScript(kitDir(null), 'v1.1.0', true);
+  const on = kitScript(kitDir(null), 'v1.1.0', 'tmux', true);
   // An older install.sh refuses unknown options: the flag goes only to one that has it.
   assert.match(on, /^ext=; grep -q -- '--browser-extension\)' host-kit\/install\.sh && ext=--browser-extension$/m);
   assert.match(on, /install\.sh --quiet \$ext /);
@@ -124,3 +126,111 @@ test("agentTokenScript writes the token it reads on stdin to the kit's config, r
     rmSync(home, { recursive: true, force: true });
   }
 });
+
+/** A tmux whose server names `folder` as COPILOT_HOME in its global environment. */
+const tmuxWithCopilotHome = (folder: string) => `[ "$1" = show-environment ] && [ "$3" = COPILOT_HOME ] && echo 'COPILOT_HOME=${folder}' || exit 1`;
+
+/**
+ * A machine in a temporary HOME: the hub's kit scripts run for real there with /bin/sh, with nothing of
+ * this one's environment, and its tmux is a stub with the body `tmux`, so no real server is reached.
+ */
+async function onMachine(fn: (m: { home: string; host: (tmux: string, env?: Record<string, string>) => HostMonitor }) => Promise<void>): Promise<void> {
+  const home = mkdtempSync(join(tmpdir(), 'twb-kit-'));
+  const host = (tmux: string, env: Record<string, string> = {}) => {
+    stub(join(home, 'bin'), 'tmux', tmux);
+    const shell = async (script: string, _timeout?: number, input?: Buffer) =>
+      execFileSync('/bin/sh', ['-c', script], { input: input ?? '', env: { PATH: process.env.PATH ?? '', HOME: home, ...env }, encoding: 'utf8' });
+    return { id: 'dev-box', name: 'dev-box', forgetKit: () => {}, exec: { tmuxCommand: join(home, 'bin', 'tmux'), run: async () => '', shell } } as unknown as HostMonitor;
+  };
+  try {
+    await fn({ home, host });
+  } finally {
+    rmSync(home, { recursive: true, force: true });
+  }
+}
+
+/** The kit's clone in ~/tmux-web-bridge, at the release v1.0.0 of a local origin, whose install.sh only prints the COPILOT_HOME it got. */
+function cloneKit(home: string): void {
+  const origin = join(home, 'origin', `${REPO}.git`);
+  const git = (...args: string[]) => execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', ...args], { env: { PATH: process.env.PATH ?? '', HOME: home } });
+  mkdirSync(join(origin, 'host-kit'), { recursive: true });
+  writeFileSync(join(origin, 'host-kit', 'install.sh'), '#!/bin/sh\necho "COPILOT_HOME=${COPILOT_HOME-<none>}"\n', { mode: 0o755 });
+  git('-C', origin, 'init', '-q');
+  git('-C', origin, 'add', '.');
+  git('-C', origin, 'commit', '-qm', 'kit');
+  git('-C', origin, 'tag', 'v1.0.0');
+  git('clone', '-q', origin, join(home, 'tmux-web-bridge'));
+}
+
+test("installing and updating the kit give install.sh the COPILOT_HOME of the machine's tmux server, which the SSH session lacks", () =>
+  onMachine(async ({ home, host }) => {
+    cloneKit(home);
+    const folder = join(home, "work's copilot");
+    const machine = host(tmuxWithCopilotHome(folder.replace("'", `'\\''`)));
+    assert.equal((await updateKit(machine, '1.0.0')).changes, `COPILOT_HOME=${folder}`);
+    const report = await installKit(machine, '1.0.0', 'https://hub', 'token');
+    assert.equal(report.ok, true, report.log);
+    assert.equal(report.log, `COPILOT_HOME=${folder}`);
+  }));
+
+test('install.sh gets no COPILOT_HOME when no tmux runs on the machine or its server lacks the variable', () =>
+  onMachine(async ({ home, host }) => {
+    cloneKit(home);
+    for (const tmux of ['echo "no server running" >&2; exit 1', '[ "$1" = show-environment ] && echo "-COPILOT_HOME" || exit 1']) {
+      assert.equal((await updateKit(host(tmux), '1.0.0')).changes, 'COPILOT_HOME=<none>', tmux);
+    }
+  }));
+
+test("a COPILOT_HOME of the script's own environment wins over the tmux server's", () =>
+  onMachine(async ({ home, host }) => {
+    cloneKit(home);
+    const machine = host(tmuxWithCopilotHome(join(home, 'of-tmux')), { COPILOT_HOME: join(home, 'own') });
+    assert.equal((await updateKit(machine, '1.0.0')).changes, `COPILOT_HOME=${join(home, 'own')}`);
+  }));
+
+/** The kit's hooks file and one of the owner's in `folder`, a folder of Copilot CLI; returns both paths. */
+function copilotHooks(folder: string): { kit: string; own: string } {
+  const files = { kit: join(folder, 'hooks', 'tmux-web-bridge.json'), own: join(folder, 'hooks', 'own.json') };
+  mkdirSync(dirname(files.kit), { recursive: true });
+  writeFileSync(files.kit, '{}');
+  writeFileSync(files.own, '{}');
+  return files;
+}
+
+/** Leaves `folder` as the one install.sh remembers for Copilot CLI. */
+function remember(home: string, folder: string): void {
+  mkdirSync(join(home, '.config', 'tmux-web-bridge'), { recursive: true });
+  writeFileSync(join(home, '.config', 'tmux-web-bridge', 'copilot-dir'), `${folder}\n`);
+}
+
+test("uninstalling takes the kit's hooks file out of the folder install.sh remembered, the tmux server's and ~/.copilot, and no other file", () =>
+  onMachine(async ({ home, host }) => {
+    const remembered = copilotHooks(join(home, 'old copilot'));
+    const ofTmux = copilotHooks(join(home, 'work copilot'));
+    const usual = copilotHooks(join(home, '.copilot'));
+    remember(home, join(home, 'old copilot'));
+    const report = await uninstallKit(host(tmuxWithCopilotHome(join(home, 'work copilot'))), null);
+    assert.equal(report.ok, true, report.log);
+    for (const files of [remembered, ofTmux, usual]) {
+      assert.equal(existsSync(files.kit), false, files.kit);
+      assert.equal(existsSync(files.own), true, files.own);
+    }
+    assert.deepEqual(report.left, []);
+    assert.equal(existsSync(join(home, '.config', 'tmux-web-bridge')), false);
+  }));
+
+test('a hooks file of Copilot CLI in shared dotfiles stays and is told once, and the others go', () =>
+  onMachine(async ({ home, host }) => {
+    const folder = join(home, 'work copilot');
+    const shared = join(folder, 'hooks', 'tmux-web-bridge.json');
+    mkdirSync(dirname(shared), { recursive: true });
+    writeFileSync(join(home, 'dotfile.json'), '{}');
+    symlinkSync(join(home, 'dotfile.json'), shared);
+    const usual = copilotHooks(join(home, '.copilot'));
+    remember(home, folder);
+    // The same folder written with a closing slash.
+    const report = await uninstallKit(host(tmuxWithCopilotHome(`${folder}/`)), null);
+    assert.deepEqual(report.left, [`${shared} es compartido (dotfiles): se deja`]);
+    assert.equal(existsSync(shared), true);
+    assert.equal(existsSync(usual.kit), false);
+  }));

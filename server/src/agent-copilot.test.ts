@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { agentByProcess, agentById, launchAgent, machineAgent } from '../../shared/agents.js';
-import { answerKeys, copilot, findInputBox, parseChoices, readBox } from '../../shared/agent-copilot.js';
+import { answerKeys, boxHoldsAttachment, copilot, findInputBox, parseChoices, readBox } from '../../shared/agent-copilot.js';
 import { capture, plainScreen } from './fixtures/screen.js';
 
 // The captures come from Copilot CLI 1.0.129 in an isolated tmux of 120 × 40, in a throwaway repository.
@@ -103,6 +103,53 @@ test('a question lists its options without numbers or the row to write one\'s ow
   assert.deepEqual(answerKeys(moved, '3'), ['Down', 'Enter']);
 });
 
+test('only the last row, «Other (type your answer)», is left out: an option that starts with «Other» keeps its place for the arrows', () => {
+  const prompt = parseChoices(plainScreen('question-other', 'copilot').join('\n'));
+  assert.ok(prompt);
+  assert.equal(prompt.question, '¿Qué uso?');
+  assert.deepEqual(
+    prompt.choices.map((c) => [c.key, c.label, c.selected]),
+    [['1', 'Mantener la cookie', true], ['2', 'Other framework', false], ['3', 'Usar un token', false]],
+  );
+  assert.deepEqual(answerKeys(prompt, '3'), ['Down', 'Down', 'Enter']);
+});
+
+test('a question and its options wrapped over several rows of a narrow pane are each read as one text', () => {
+  const prompt = parseChoices(plainScreen('question-narrow', 'copilot').join('\n'));
+  assert.ok(prompt);
+  assert.equal(prompt.question, '¿Cómo guardo la sesión del usuario entre visitas a la tienda?');
+  assert.deepEqual(
+    prompt.choices.map((c) => [c.key, c.label, c.selected]),
+    [
+      ['1', 'Mantener la cookie de sesión actual y alargar su caducidad a treinta días', true],
+      ['2', 'Usar un token firmado', false],
+      ['3', 'Other framework con su propia gestión de sesiones y su propio almacén', false],
+    ],
+  );
+  assert.deepEqual(answerKeys(prompt, '3'), ['Down', 'Down', 'Enter']);
+});
+
 test('no menu on a screen that only waits, works or has text typed', () => {
   for (const name of ['empty', 'typed', 'working', 'done', 'done-after-question']) assert.equal(parseChoices(plainScreen(name, 'copilot').join('\n')), null, name);
+});
+
+test('an image or a long paste in the input box is an attachment the box holds, read with or without colours', () => {
+  for (const name of ['image', 'pasted']) {
+    assert.equal(copilot.boxHoldsAttachment(capture(name, 'copilot')), true, name);
+    assert.equal(boxHoldsAttachment(plainScreen(name, 'copilot').join('\n')), true, `${name} plain`);
+  }
+});
+
+test('an image or a paste sent earlier, shown in the conversation, is no attachment of the box', () => {
+  const earlier = ' ❯ mira [image: red.png]\n\n ❯ [Paste #1 - 40 lines]\n\n';
+  for (const name of ['empty', 'typed', 'working', 'done']) {
+    assert.equal(boxHoldsAttachment(capture(name, 'copilot')), false, name);
+    assert.equal(boxHoldsAttachment(earlier + capture(name, 'copilot')), false, `${name} with the marks above`);
+  }
+});
+
+test('without a box on the screen, an attachment anywhere on it counts: the box is never emptied over it', () => {
+  assert.equal(boxHoldsAttachment(' ❯ mira [image: red.png]\n$ '), true);
+  assert.equal(boxHoldsAttachment('[Paste #2 - 12 lines]\n$ '), true);
+  assert.equal(boxHoldsAttachment('$ ls\n$ '), false);
 });

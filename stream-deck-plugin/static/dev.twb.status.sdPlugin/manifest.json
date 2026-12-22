@@ -20,7 +20,7 @@
     {
       "UUID": "dev.twb.status.claude",
       "Name": "Agente esperando",
-      "Tooltip": "La mascota del agente (Claude Code o Antigravity) de los paneles que preguntan, piden atención o han terminado. Pulsa para abrir el más urgente; mantén pulsado para el siguiente.",
+      "Tooltip": "La mascota del agente (Claude Code, Antigravity o GitHub Copilot CLI) de los paneles que preguntan, piden atención o han terminado. Pulsa para abrir el más urgente; mantén pulsado para el siguiente.",
       "Icon": "imgs/action-agent",
       "PropertyInspectorPath": "ui/agent.html",
       "Controllers": ["Keypad"],

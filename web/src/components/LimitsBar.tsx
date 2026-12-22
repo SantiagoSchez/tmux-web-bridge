@@ -4,7 +4,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import type { AgentId } from '../../../shared/agents';
 import type { ClaudeAccount, CopilotAccount, PaneState, UsageSample, UsageWindow } from '../../../shared/types';
 import { copilotMeters, copilotPlanName } from '../../../shared/copilot';
-import { accountReadings, currentGeminiAccount, geminiBucketRunsOutAt, geminiMeters, geminiReadings, limitLevel, runsOutAt, shownUse, statuslineLimits, type GeminiReading } from '../../../shared/limits';
+import { accountReadings, claudeAccountPane, currentGeminiAccount, geminiBucketRunsOutAt, geminiMeters, geminiReadings, limitLevel, runsOutAt, shownUse, statuslineLimits, type GeminiReading } from '../../../shared/limits';
 import { accountMenu, addAccount, mislabelledWarning, spareLabel, useAccount } from '../accounts';
 import { geminiAccountMenu, pendingTexts, useGeminiAccount } from '../geminiAccounts';
 import { openWindow, route } from '../router';
@@ -236,8 +236,7 @@ function openPane(): { host: string; agent: AgentId | null; account?: string } |
 
 /** The machine of the open window when its pane runs Claude Code or no agent: where «Usar aquí» switches a Claude account, as the strip's rows decide. */
 export function openClaudeHost(): string | undefined {
-  const pane = openPane();
-  return pane && pane.agent !== 'agy' ? pane.host : undefined;
+  return claudeAccountPane(openPane())?.host;
 }
 
 /** The machine of the open window when its pane runs agy: where «Usar aquí» switches a Gemini account. */
@@ -485,7 +484,8 @@ export function LimitsBar() {
   const samples = usageSamples.value;
   // With a window open, its account stands out and the others of its agent fade.
   const pane = openPane();
-  const current = list.length > 1 && pane?.agent !== 'agy' && pane?.agent !== 'copilot' ? currentRow(list, pane) : undefined;
+  const claudePane = claudeAccountPane(pane);
+  const current = list.length > 1 ? currentRow(list, claudePane) : undefined;
   const currentG = geminis.length > 1 ? currentGeminiAccount(geminis, pane) : undefined;
   // Claude Code's accounts first, the Gemini accounts after, then GitHub Copilot's.
   const items: StripItem[] = [
@@ -500,7 +500,7 @@ export function LimitsBar() {
         <div class="limit-meters">
           {items.map((i) =>
             i.agent === 'claude' ? (
-              <AccountRow key={i.row.key} row={i.row} samples={samples} now={now} dim={current === undefined ? undefined : i.row.key !== current} here={pane?.host} />
+              <AccountRow key={i.row.key} row={i.row} samples={samples} now={now} dim={current === undefined ? undefined : i.row.key !== current} here={claudePane?.host} />
             ) : i.agent === 'copilot' ? (
               <CopilotAccountRow key={i.acc.id} acc={i.acc} now={now} />
             ) : (

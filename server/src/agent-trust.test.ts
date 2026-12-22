@@ -2,14 +2,15 @@ import assert from 'node:assert/strict';
 import { chmodSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmdirSync, rmSync, statSync, symlinkSync, utimesSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { test } from 'node:test';
+import { test, type TestContext } from 'node:test';
 import type { HostInfo } from '../../shared/types.js';
-import { ClaudeTrust } from './claude-trust.js';
+import { AgentTrust as ClaudeTrust, trustTempFolder } from './agent-trust.js';
 import { fakeExec, stub } from './fixtures/gemini-machine.js';
 import type { HostMonitor } from './host.js';
 
 // The scripts run for real with /bin/sh in a made-up HOME (see fixtures/gemini-machine.ts), and a fake tmux
-// that answers `show-environment -g CLAUDE_CONFIG_DIR`. Nothing here touches this machine's own ~/.claude.json.
+// that answers `show-environment -g CLAUDE_CONFIG_DIR` (COPILOT_HOME for Copilot CLI's). Nothing here touches this
+// machine's own ~/.claude.json or ~/.copilot.
 
 const PARENT = '/tmp/twb-tmp';
 const mode = (path: string) => statSync(path).mode & 0o777;
@@ -302,5 +303,121 @@ test(
     rmdirSync(lockOf(m));
     await trust.ensure(PARENT);
     assert.equal(read(m.file).projects[PARENT].hasTrustDialogAccepted, true);
+  }),
+);
+
+// Copilot CLI keeps the folders it trusts in the config.json of its folder, which starts with two comment lines.
+
+const HEAD = '// User settings belong in settings.json.\n// This file is managed automatically.\n';
+const SETTINGS = { firstLaunchAt: '2026-12-01T10:00:00.000Z', loggedInUsers: [{ host: 'https://github.com', login: 'ana' }], trustedFolders: ['/home/ana/shop', '/tmp/twb'] };
+const settingsText = (doc: unknown) => `${HEAD}${JSON.stringify(doc, null, 2)}\n`;
+
+/** A machine where Copilot CLI ran (its folder is there); with `copilotHome`, the folder its tmux server names as COPILOT_HOME. */
+function copilotMachine(dir: string, copilotHome?: string): Machine {
+  const m = machine(dir);
+  const answer = copilotHome ? `COPILOT_HOME=${copilotHome}` : '-COPILOT_HOME';
+  stub(join(dir, 'bin'), 'tmux', `[ "$1" = show-environment ] && [ "$3" = COPILOT_HOME ] && echo "${answer}" || exit 1`);
+  const folder = copilotHome ?? join(dir, '.copilot');
+  mkdirSync(folder, { recursive: true });
+  return { ...m, file: join(folder, 'config.json') };
+}
+
+/** What the hub logged as a warning during the test. */
+function warnings(t: TestContext): () => string[] {
+  const warn = t.mock.method(console, 'warn', () => {});
+  return () => warn.mock.calls.map((c) => String(c.arguments[0]));
+}
+
+test(
+  'Copilot CLI: twb\'s folder is added to trustedFolders, keeping the comment lines, the other folders and settings, and the mode',
+  withDir(async (dir) => {
+    const m = copilotMachine(dir);
+    writeFileSync(m.file, settingsText(SETTINGS));
+    chmodSync(m.file, 0o640);
+    await trustTempFolder(m.host, PARENT, 'copilot');
+    // «/tmp/twb» starts the same but is not above it.
+    assert.equal(readFileSync(m.file, 'utf8'), settingsText({ ...SETTINGS, trustedFolders: [...SETTINGS.trustedFolders, PARENT] }));
+    assert.equal(mode(m.file), 0o640);
+    assert.equal(existsSync(join(dir, '.claude.json')), false, "Claude Code's file is not its business");
+  }),
+);
+
+test(
+  'a Copilot CLI settings file made from nothing holds only trustedFolders, readable by its user only',
+  withDir(async (dir) => {
+    const m = copilotMachine(dir);
+    await trustTempFolder(m.host, PARENT, 'copilot');
+    assert.deepEqual(read(m.file), { trustedFolders: [PARENT] });
+    assert.equal(mode(m.file), 0o600);
+  }),
+);
+
+test(
+  'with COPILOT_HOME in the tmux server it writes <folder>/config.json, never ~/.copilot/config.json',
+  withDir(async (dir) => {
+    const home = join(dir, 'elsewhere');
+    const m = copilotMachine(dir, home);
+    mkdirSync(join(dir, '.copilot'));
+    const own = settingsText({ trustedFolders: [] });
+    writeFileSync(join(dir, '.copilot', 'config.json'), own);
+    writeFileSync(m.file, settingsText(SETTINGS));
+    await trustTempFolder(m.host, PARENT, 'copilot');
+    assert.equal(readFileSync(m.file, 'utf8'), settingsText({ ...SETTINGS, trustedFolders: [...SETTINGS.trustedFolders, PARENT] }));
+    assert.equal(readFileSync(join(dir, '.copilot', 'config.json'), 'utf8'), own);
+  }),
+);
+
+test(
+  'a folder Copilot CLI already trusts, by itself or from a folder above it, leaves the file untouched',
+  withDir(async (dir) => {
+    for (const trusted of [PARENT, '/tmp', '/tmp/', '/']) {
+      const m = copilotMachine(mkdtempSync(join(dir, 't-')));
+      const text = `${HEAD}{"trustedFolders": [${JSON.stringify(trusted)}]}`;
+      writeFileSync(m.file, text);
+      await trustTempFolder(m.host, PARENT, 'copilot');
+      assert.equal(readFileSync(m.file, 'utf8'), text, trusted);
+      assert.equal(m.scripts.length, 1, 'only the read ran');
+    }
+  }),
+);
+
+test('a Copilot CLI file the hub cannot read as JSON, or whose trustedFolders is no list, is left as it is and the log says why', async (t) => {
+  const logged = warnings(t);
+  await withDir(async (dir) => {
+    for (const [text, why] of [
+      [`${HEAD}{"trustedFolders": [`, /no es JSON/],
+      [`{\n  // a note further down\n  "trustedFolders": []\n}`, /no es JSON/],
+      [`${HEAD}[1]`, /no es un objeto JSON/],
+      [`${HEAD}{"trustedFolders": "/tmp"}`, /«trustedFolders» no es una lista/],
+    ] as const) {
+      const m = copilotMachine(mkdtempSync(join(dir, 'b-')));
+      writeFileSync(m.file, text);
+      await trustTempFolder(m.host, PARENT, 'copilot');
+      assert.equal(readFileSync(m.file, 'utf8'), text);
+      assert.match(logged().at(-1) ?? '', why);
+      assert.match(logged().at(-1) ?? '', /ajustes de Copilot CLI en Prueba/);
+    }
+  })();
+});
+
+test('a missing Copilot CLI folder is not made: the log says so and the launch goes on', async (t) => {
+  const logged = warnings(t);
+  await withDir(async (dir) => {
+    const m = copilotMachine(dir);
+    rmSync(join(dir, '.copilot'), { recursive: true });
+    await trustTempFolder(m.host, PARENT, 'copilot');
+    assert.equal(existsSync(join(dir, '.copilot')), false);
+    assert.match(logged().join('\n'), /No existe la carpeta de Copilot CLI en Prueba/);
+  })();
+});
+
+test(
+  'Antigravity records nothing: it trusts on its launch line',
+  withDir(async (dir) => {
+    const m = copilotMachine(dir);
+    await trustTempFolder(m.host, PARENT, 'agy');
+    assert.equal(m.scripts.length, 0);
+    assert.equal(existsSync(m.file), false);
+    assert.equal(existsSync(join(dir, '.claude.json')), false);
   }),
 );

@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { after, before, mock, test } from 'node:test';
+import { AGENTS } from '../../shared/agents.js';
 import type { HubStatus, StatusPane, StatusPaneState } from '../../shared/types.js';
 import { AgentAction, LONG_PRESS_MS } from './actions/agent.js';
 import { LimitsAction } from './actions/limits.js';
@@ -153,6 +154,14 @@ test("an agent key at rest sleeps as the mascot its settings name: Antigravity's
     const image = decodeURIComponent(k.images.at(-1) ?? '');
     assert.ok(image.includes(`data-mascot="${agent}" data-state="idle"`), `${agent}: ${image.slice(0, 400)}`);
   }
+});
+
+test('the settings of an agent key offer the mascot of every agent the panel knows, under its name', () => {
+  const page = readFileSync(new URL('../static/dev.twb.status.sdPlugin/ui/agent.html', import.meta.url), 'utf8');
+  const select = /<sdpi-select setting="mascot"[^>]*>(.*?)<\/sdpi-select>/s.exec(page)?.[1] ?? '';
+  const options = [...select.matchAll(/<option value="([^"]*)">([^<]*)<\/option>/g)].map(([, id, label]) => ({ id: id!, label: label! }));
+  assert.deepEqual(options.map((o) => o.id), AGENTS.map((a) => a.id));
+  for (const [i, { name }] of AGENTS.entries()) assert.ok(options[i]!.label.includes(name), `${name}: ${options[i]!.label}`);
 });
 
 test("an agent key shows the agent of the pane the hub reports, Clawd's when an older hub names none", async () => {

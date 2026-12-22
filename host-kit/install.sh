@@ -19,11 +19,14 @@
 #                                       demás ajustes se dejan; con copia)
 #   ~/.copilot/hooks/tmux-web-bridge.json  solo si Copilot CLI está instalado: un fichero propio
 #                                       con sus hooks, que apuntan al clon (Copilot carga todos
-#                                       los de esa carpeta; nada más de ~/.copilot se toca)
+#                                       los de esa carpeta; nada más de ~/.copilot se toca). En
+#                                       vez de ~/.copilot, la carpeta de $COPILOT_HOME si está, que
+#                                       se recuerda en ~/.config/tmux-web-bridge/copilot-dir; al
+#                                       cambiar de carpeta, el fichero se quita de la de antes
 #   ~/.config/tmux-web-bridge/notify.env  URL, id y token de esta máquina (no va al repo)
 #   hooks de git post-merge, post-rewrite y post-checkout del clon: tras cada pull o checkout
-#   vuelven a ejecutar este script (recarga el tmux.conf y fusiona los hooks de Claude Code y de agy
-#   si han cambiado)
+#   vuelven a ejecutar este script (recarga el tmux.conf y pone al día los hooks de Claude Code,
+#   de agy y de Copilot CLI si han cambiado)
 #
 # El source-file usa ~ y -q: si ~/.tmux.conf vive en unos dotfiles compartidos entre máquinas
 # (Dropbox), vale en todas las que tengan el clon en el mismo sitio de su $HOME, y no da error
@@ -60,6 +63,7 @@ KIT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 CONF_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/tmux-web-bridge"
 ENV_FILE="$CONF_DIR/notify.env"
 CLAUDE_DIR_FILE="$CONF_DIR/claude-dir"
+COPILOT_DIR_FILE="$CONF_DIR/copilot-dir"
 EXT_FILE="$CONF_DIR/browser-extension"
 # El de la extensión antes de llamarse extensión de twb: se migra una vez (ver más abajo).
 OLD_EXT_FILE="$CONF_DIR/trello-extension"
@@ -330,12 +334,44 @@ fi
 
 # ------------------------------------------------------------ Copilot CLI
 # Solo donde Copilot CLI está: en el PATH (también en ~/.local/bin, que el PATH de un hook de git
-# o del panel puede no tener) o con su carpeta ~/.copilot. Copilot carga todos los *.json de
-# ~/.copilot/hooks (o $COPILOT_HOME/hooks), así que el kit tiene el suyo, tmux-web-bridge.json,
-# y no toca nada más de Copilot: se sustituye entero y se borra al desinstalar.
-COPILOT_DIR="${COPILOT_HOME:-$HOME/.copilot}"
+# o del panel puede no tener) o con su carpeta. Copilot carga todos los *.json de la carpeta hooks
+# de la suya, así que el kit tiene el suyo, tmux-web-bridge.json, y no toca nada más de Copilot: se
+# sustituye entero y se borra al desinstalar.
+#
+# Su carpeta es la de COPILOT_HOME, si no la recordada en copilot-dir, si no ~/.copilot. El panel
+# pasa el COPILOT_HOME del tmux de la máquina; aquí no se pregunta a tmux (sería el del socket por
+# defecto). Se recuerda para las actualizaciones que no la tienen (el hook de git).
+
+# copilot_path <ruta>: sin la / final y con ~/ expandido; nada si no es absoluta (cada panel
+# resolvería una relativa desde su carpeta).
+copilot_path() {
+    local dir="${1%/}"
+    case "$dir" in "~/"*) dir="$HOME/${dir#"~/"}" ;; esac
+    case "$dir" in /*) printf '%s\n' "$dir" ;; esac
+}
+COPILOT_WAS="$(cat "$COPILOT_DIR_FILE" 2>/dev/null || true)"
+[ -n "$COPILOT_WAS" ] || COPILOT_WAS="$HOME/.copilot"
+COPILOT_DIR="$(copilot_path "${COPILOT_HOME:-}")"
+[ -n "$COPILOT_DIR" ] || COPILOT_DIR="$COPILOT_WAS"
 COPILOT_HOOKS="$COPILOT_DIR/hooks/tmux-web-bridge.json"
 if [ "$SKIP_CLAUDE" = 0 ] && { command -v copilot >/dev/null 2>&1 || [ -x "$HOME/.local/bin/copilot" ] || [ -d "$COPILOT_DIR" ]; }; then
+    # Al cambiar de carpeta, el fichero del kit (solo suyo) se va de la de antes, salvo que sea de
+    # unos dotfiles compartidos: otra máquina lo usa.
+    old="$COPILOT_WAS/hooks/tmux-web-bridge.json"
+    if [ "$COPILOT_DIR" != "$COPILOT_WAS" ] && { [ -f "$old" ] || [ -L "$old" ]; }; then
+        if [ -L "$old" ] || shared_dir "$old"; then
+            same "Hooks de Copilot CLI de antes en una carpeta compartida, se dejan: $old"
+        else
+            rm -f "$old"
+            say "Quitados los hooks de Copilot CLI de $old"
+        fi
+    fi
+    if [ "$COPILOT_DIR" = "$HOME/.copilot" ]; then
+        rm -f "$COPILOT_DIR_FILE"
+    elif [ "$(cat "$COPILOT_DIR_FILE" 2>/dev/null || true)" != "$COPILOT_DIR" ]; then
+        printf '%s\n' "$COPILOT_DIR" > "$COPILOT_DIR_FILE"
+        say "Carpeta de Copilot CLI en $COPILOT_DIR (recordada en $COPILOT_DIR_FILE)"
+    fi
     new="$(mktemp)"
     jq --arg kitref "$KIT_REF" 'walk(if type == "string" then gsub("@KIT@"; $kitref) else . end)' "$KIT/copilot-hooks.json" > "$new"
     if [ -f "$COPILOT_HOOKS" ] && [ "$(jq -S . "$new")" = "$(jq -S . "$COPILOT_HOOKS" 2>/dev/null)" ]; then
