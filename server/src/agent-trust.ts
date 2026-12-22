@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import type { AgentId } from '../../shared/agents.js';
 import type { HostInfo } from '../../shared/types.js';
-import { shQuote as quote, tmuxFunction } from './exec.js';
+import { shQuote as quote, tmuxVariable } from './exec.js';
 import { HASH_FN } from './files.js';
 import type { HostMonitor } from './host.js';
 
@@ -41,9 +41,7 @@ interface TrustFile {
 /** The script's start: `t` is the machine's tmux, CONF the file of the panes' agent. */
 function prelude(tmux: string, { variable, name, fallback }: TrustFile): string {
   return [
-    tmuxFunction('t', tmux),
-    `F=$(t show-environment -g ${variable})`,
-    `case "$F" in ${variable}=?*) F=\${F#${variable}=} ;; *) F="" ;; esac`,
+    ...tmuxVariable('F', variable, tmux),
     `if [ -n "$F" ]; then CONF="$F/${name}"; else CONF="${fallback}"; fi`,
   ].join('\n');
 }

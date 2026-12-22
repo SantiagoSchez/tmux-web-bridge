@@ -292,6 +292,27 @@ test("a Copilot CLI question is answered from its notice with the arrows and Ent
   assert.deepEqual(await pressCopilot(copilotScreen('question-second'), '1', fingerprint), { ok: true, typed: [['send-keys', '-t', '%1', 'Up', 'Enter']] });
 });
 
+test("the button of a Copilot CLI option listed after one that starts with «Other» presses the arrows of its place on screen", async () => {
+  const menu = copilotScreen('question-other');
+  const payload = await agentPush('copilot', menu, 'question');
+  assert.deepEqual(
+    payload.actions?.map((a) => [a.action, a.title]),
+    [['choice:1', '1. Mantener la cookie'], ['choice:3', '3. Usar un token']],
+  );
+  assert.deepEqual(await pressCopilot(menu, '3', payload.respond!.fingerprint), { ok: true, typed: [['send-keys', '-t', '%1', 'Down', 'Down', 'Enter']] });
+});
+
+test('the notice of a Copilot CLI question in a narrow pane carries the whole question and offers its wrapped options', async () => {
+  const menu = copilotScreen('question-narrow');
+  const payload = await agentPush('copilot', menu, 'question');
+  assert.equal(payload.body, '¿Cómo guardo la sesión del usuario entre visitas a la tienda?');
+  assert.deepEqual(
+    payload.actions?.map((a) => [a.action, a.title]),
+    [['choice:1', '1. Mantener la cookie de sesión actual y'], ['choice:3', '3. Other framework con su propia gestión']],
+  );
+  assert.deepEqual(await pressCopilot(menu, '3', payload.respond!.fingerprint), { ok: true, typed: [['send-keys', '-t', '%1', 'Down', 'Down', 'Enter']] });
+});
+
 test('a Copilot CLI permission is answered by typing its number', async () => {
   const menu = copilotScreen('permission');
   const payload = await agentPush('copilot', menu, 'attention');

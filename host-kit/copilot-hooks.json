@@ -1,12 +1,12 @@
 {
   "version": 1,
   "hooks": {
-    "SessionStart": [{ "type": "command", "bash": "\"@KIT@/copilot-hook.sh\" SessionStart", "timeoutSec": 15 }],
-    "UserPromptSubmit": [{ "type": "command", "bash": "\"@KIT@/copilot-hook.sh\" UserPromptSubmit", "timeoutSec": 15 }],
-    "PreToolUse": [{ "type": "command", "bash": "\"@KIT@/copilot-hook.sh\" PreToolUse", "timeoutSec": 15 }],
-    "PostToolUse": [{ "type": "command", "bash": "\"@KIT@/copilot-hook.sh\" PostToolUse", "timeoutSec": 15 }],
-    "Notification": [{ "type": "command", "bash": "\"@KIT@/copilot-hook.sh\" Notification", "timeoutSec": 15 }],
-    "Stop": [{ "type": "command", "bash": "\"@KIT@/copilot-hook.sh\" Stop", "timeoutSec": 15 }],
-    "SessionEnd": [{ "type": "command", "bash": "\"@KIT@/copilot-hook.sh\" SessionEnd", "timeoutSec": 15 }]
+    "SessionStart": [{ "type": "command", "bash": "f=\"@KIT@/copilot-hook.sh\"; [ -x \"$f\" ] && exec \"$f\" SessionStart; cat >/dev/null; echo '{}'", "timeoutSec": 15 }],
+    "UserPromptSubmit": [{ "type": "command", "bash": "f=\"@KIT@/copilot-hook.sh\"; [ -x \"$f\" ] && exec \"$f\" UserPromptSubmit; cat >/dev/null; echo '{}'", "timeoutSec": 15 }],
+    "PreToolUse": [{ "type": "command", "bash": "f=\"@KIT@/copilot-hook.sh\"; [ -x \"$f\" ] && exec \"$f\" PreToolUse; cat >/dev/null; echo '{}'", "timeoutSec": 15 }],
+    "PostToolUse": [{ "type": "command", "bash": "f=\"@KIT@/copilot-hook.sh\"; [ -x \"$f\" ] && exec \"$f\" PostToolUse; cat >/dev/null; echo '{}'", "timeoutSec": 15 }],
+    "Notification": [{ "type": "command", "bash": "f=\"@KIT@/copilot-hook.sh\"; [ -x \"$f\" ] && exec \"$f\" Notification; cat >/dev/null; echo '{}'", "timeoutSec": 15 }],
+    "Stop": [{ "type": "command", "bash": "f=\"@KIT@/copilot-hook.sh\"; [ -x \"$f\" ] && exec \"$f\" Stop; cat >/dev/null; echo '{}'", "timeoutSec": 15 }],
+    "SessionEnd": [{ "type": "command", "bash": "f=\"@KIT@/copilot-hook.sh\"; [ -x \"$f\" ] && exec \"$f\" SessionEnd; cat >/dev/null; echo '{}'", "timeoutSec": 15 }]
   }
 }

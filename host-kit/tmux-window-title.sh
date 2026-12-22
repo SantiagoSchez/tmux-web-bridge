@@ -512,6 +512,12 @@ cmd_start() {
     # Tras compactar (a mano, o sola a mitad de una tarea) Claude sigue con lo que estaba:
     # no vuelve a 🤖 si estaba trabajando o esperándote.
     [ "$source" = "compact" ] && [ -f "$STATE_DIR/$TMUX_PANE" ] && IFS=$'\t' read -r state _ < "$STATE_DIR/$TMUX_PANE"
+    # Copilot CLI, al reanudar, lanza a la vez este SessionStart y el UserPromptSubmit del primer
+    # mensaje: si este ya ha dejado el panel trabajando, así sigue.
+    if [ "$source" = "resume" ] && [ "${TWB_AGENT:-}" = copilot ] && [ -f "$STATE_DIR/$TMUX_PANE" ]; then
+        IFS=$'\t' read -r state _ < "$STATE_DIR/$TMUX_PANE"
+        [ "$state" = busy ] || state=""
+    fi
     write_state "$TMUX_PANE" "${state:-idle}" "$name" "$sid"
     # Pendiente de título: una sesión nueva o tras /clear. Al reanudar no; tras compactar,
     # lo que hubiera (una sesión compactada antes de su primer prompt sigue pendiente).
@@ -788,6 +794,12 @@ copilot_session() {
     return 1
 }
 
+# copilot_title <orden> <título>: en el panel corre Copilot CLI y tiene su título. Las dos cosas: al
+# salir, Copilot quita su título un instante antes de terminar.
+copilot_title() {
+    [ "$(agent_of_command "$1" "$2")" = copilot ] && [ "$(agent_of_command node "$2")" = copilot ]
+}
+
 # Copilot CLI no tiene un hook al arrancar: su SessionStart llega con el primer mensaje. Pero pone
 # el título de su panel nada más abrirse («GitHub Copilot»), y tmux avisa de ese cambio. Un panel
 # sin estado en el que corre Copilot pasa a 🤖 (idle), con su carpeta como nombre y, si se abrió
@@ -807,8 +819,7 @@ cmd_title_changed() {
         return 0
     fi
     IFS=$'\t' read -r pane_pid cmd path title < <(tmux display-message -p -t "$pane" '#{pane_pid}	#{pane_current_command}	#{pane_current_path}	#{pane_title}' 2>/dev/null)
-    # Su título, y no solo su proceso: al salir, Copilot quita su título un instante antes de terminar.
-    [ "$(agent_of_command "$cmd" "$title")" = copilot ] && [ "$(agent_of_command node "$title")" = copilot ] || return 0
+    copilot_title "$cmd" "$title" || return 0
     write_state "$pane" idle "$(basename "${path:-/}")" "$(copilot_session "$pane_pid")" copilot
     cmd_refresh "$(tmux display-message -p -t "$pane" '#{window_id}' 2>/dev/null)"
 }
@@ -846,14 +857,15 @@ cmd_rename() {
 
 # Copilot CLI deja su sesión bloqueada si se mata de golpe (respawn-pane -k) y al reanudarla
 # pregunta «Session in use». Ctrl+C repetido lo cierra ordenadamente y libera el bloqueo; si no
-# sale a tiempo, respawn-pane -k lo mata igual que antes.
+# sale a tiempo, respawn-pane -k lo mata igual que antes. Se espera a que deje de correr en el árbol
+# de procesos del panel (agent_gone) y no a lo que diga tmux: bajo una shell sin control de trabajos
+# («copilot; exec bash») tmux ve la shell. En un panel ya muerto (remain-on-exit) tampoco corre.
 copilot_quit() {
-    local pane="$1" i cmd
+    local pane="$1" pane_pid="$2" i
     for i in 1 2 3 4 5 6; do
         tmux send-keys -t "$pane" C-c 2>/dev/null || return 0
         sleep 0.25
-        cmd="$(tmux display-message -p -t "$pane" '#{?pane_dead,,#{pane_current_command}}' 2>/dev/null)"
-        case "$cmd" in copilot|node) ;; *) return 0 ;; esac
+        agent_gone copilot "$pane_pid" && return 0
     done
 }
 
@@ -906,7 +918,7 @@ cmd_reload() {
     # quedaría dónde relanzarlo: mientras tanto se conserva muerto.
     if [ "${agent:-}" = copilot ]; then
         tmux set-option -p -t "$pane" remain-on-exit on 2>/dev/null
-        copilot_quit "$pane"
+        copilot_quit "$pane" "$pane_pid"
     fi
 
     # El agente nuevo vuelve a escribir su estado al arrancar: Claude Code con su SessionStart, agy
@@ -1219,20 +1231,28 @@ if [ "$action" = "tool" ] && [ -n "${TMUX_PANE:-}" ] && [ -f "$STATE_DIR/$TMUX_P
     [[ "$PAYLOAD" =~ \"agent_id\"[[:space:]]*:[[:space:]]*\"[^\"] ]] && fast_old="$fast_cwd"
     [ "${fast_state:-}" = "busy" ] && [ "$fast_cwd" = "$fast_old" ] && exit 0
 fi
-# Un cambio de título en un panel que ya tiene estado de otro agente no es nada: sale sin candado.
-# En uno de Copilot, solo cuenta un título que ya no es el suyo: Copilot lo cambia al salir, un
-# instante antes de terminar, así que se espera (sin candado, hasta 3 s) a que deje de correr.
-if [ "$action" = title-changed ] && [ -f "$STATE_DIR/${1:-}" ]; then
-    fast_agent=""
-    [ -f "$STATE_DIR/${1:-}.agent" ] && IFS= read -r fast_agent < "$STATE_DIR/${1:-}.agent"
-    [ "$fast_agent" = copilot ] || exit 0
-    IFS=$'\t' read -r fast_cmd fast_title fast_pid < <(tmux display-message -p -t "$1" '#{pane_current_command}	#{pane_title}	#{pane_pid}' 2>/dev/null)
-    [ -n "$(agent_of_command "node" "$fast_title")" ] && exit 0
-    for _ in 1 2 3 4 5 6; do
-        agent_gone copilot "$fast_pid" && break
-        sleep 0.5
-    done
-    agent_gone copilot "$fast_pid" || exit 0
+# Un cambio de título casi nunca es nada, y muchas shells lo cambian en cada prompt: sale sin
+# candado. Sin estado, solo cuenta el de un Copilot CLI que se acaba de abrir (copilot_title); con
+# estado de otro agente, ninguno. En uno de Copilot, solo un título que ya no es el suyo: Copilot lo
+# cambia al salir, un instante antes de terminar, así que se espera (sin candado, hasta 3 s) a que
+# deje de correr.
+if [ "$action" = title-changed ]; then
+    if [ -f "$STATE_DIR/${1:-}" ]; then
+        fast_agent=""
+        [ -f "$STATE_DIR/${1:-}.agent" ] && IFS= read -r fast_agent < "$STATE_DIR/${1:-}.agent"
+        [ "$fast_agent" = copilot ] || exit 0
+        IFS=$'\t' read -r fast_cmd fast_title fast_pid < <(tmux display-message -p -t "$1" '#{pane_current_command}	#{pane_title}	#{pane_pid}' 2>/dev/null)
+        [ -n "$(agent_of_command "node" "$fast_title")" ] && exit 0
+        for _ in 1 2 3 4 5 6; do
+            agent_gone copilot "$fast_pid" && break
+            sleep 0.5
+        done
+        agent_gone copilot "$fast_pid" || exit 0
+    else
+        fast_cmd="" fast_title=""
+        IFS=$'\t' read -r fast_cmd fast_title < <(tmux display-message -p -t "${1:-}" '#{pane_current_command}	#{pane_title}' 2>/dev/null)
+        copilot_title "$fast_cmd" "$fast_title" || exit 0
+    fi
 fi
 case "$action" in
     refresh|refresh-all|state|start|tool|prompt|status|status-idle|agy-watch|focus|title-changed|clear|migrate) lock ;;

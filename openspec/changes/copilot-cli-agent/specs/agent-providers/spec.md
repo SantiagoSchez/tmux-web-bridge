@@ -74,7 +74,7 @@ The kit SHALL mark a pane with the agent `copilot` and the idle state (🤖) as 
 
 - **GIVEN** a shell that sets the pane's title at every prompt
 - **WHEN** it shows a new prompt
-- **THEN** the pane keeps no state
+- **THEN** the pane keeps no state, and the kit does not wait for its lock
 
 ### Requirement: copilot is resumed with its session
 
@@ -107,6 +107,12 @@ Before it reopens a Copilot CLI pane, the kit SHALL let Copilot CLI close by its
 - **GIVEN** a Copilot CLI pane whose session `abc` is known
 - **WHEN** the owner reloads the window from the panel
 - **THEN** Copilot CLI closes and opens again in the pane's folder on session `abc`, without asking whether the session is in use
+
+#### Scenario: Reloading a Copilot CLI under a shell without job control
+
+- **GIVEN** a pane opened with `tmux new-window 'copilot; exec bash'`, for which tmux reports `bash`
+- **WHEN** the owner reloads the window
+- **THEN** the kit waits for Copilot CLI to close before it opens it again
 
 #### Scenario: Reloading a pane whose own command is Copilot CLI
 
@@ -205,6 +211,22 @@ When Copilot CLI is installed, installing or updating the kit SHALL write its ho
 - **GIVEN** a machine with the kit's hooks for Copilot CLI
 - **WHEN** the owner uninstalls the kit from the panel
 - **THEN** `tmux-web-bridge.json` is gone and the owner's other hooks stay
+
+### Requirement: The kit finds Copilot CLI's folder as its panes do
+
+The kit SHALL take `COPILOT_HOME` from its own environment or, when the hub runs it, from the machine's tmux server. It SHALL remember a folder that is not `~/.copilot`, use it in later updates that do not have the variable, and remove its file from it when it is uninstalled.
+
+#### Scenario: A machine with COPILOT_HOME
+
+- **GIVEN** a machine whose tmux server has `COPILOT_HOME=~/work/copilot`
+- **WHEN** the owner installs the kit from the panel, and later uninstalls it
+- **THEN** the hooks go to `~/work/copilot/hooks/tmux-web-bridge.json`, and that file is gone after the uninstall
+
+#### Scenario: An update without the variable
+
+- **GIVEN** a machine whose kit was installed with `COPILOT_HOME=~/work/copilot`
+- **WHEN** a git hook updates the kit, with no `COPILOT_HOME` in its environment
+- **THEN** the hooks in `~/work/copilot` are updated and `~/.copilot` is not created
 
 ### Requirement: The other agents work as before next to copilot
 

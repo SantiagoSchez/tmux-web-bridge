@@ -1691,6 +1691,25 @@ expect "…el mensaje no cambia la salida ni el estado" "$(printf '%s' "$HOOK_OU
 copilot_hook Notification "$(copilot_event Notification '. + {notification_type: "permission_prompt", sessionId: .session_id} | del(.session_id)')"
 expect "…el permiso deja el panel pidiendo atención (💬)" "$(agy_icon)" '^💬$'
 
+echo "Copilot CLI reanuda una sesión: su SessionStart (resume) y el UserPromptSubmit corren a la vez"
+for order in "UserPromptSubmit SessionStart" "SessionStart UserPromptSubmit"; do
+    new_copilot
+    env TMUX="$TMUX_VALUE" "$KIT_SCRIPT" title-changed "$PANE" </dev/null
+    for ev in $order; do
+        copilot_hook "$ev" "$(copilot_event "$ev" '. + {source: "resume", prompt: "sigue"}')"
+    done
+    expect "…$order: el panel queda trabajando, con su sesión" \
+        "$(tr '\t' '|' < "$(state_file)")|$(agy_icon)|$(agent_options)" \
+        "^busy[|]shop[|]$COPILOT_CONV[|]🔨[|]copilot[|]$COPILOT_CONV[|]$COPILOT_CWD\$"
+done
+echo "…y el resume de Claude Code (/resume de un panel que quedó trabajando) sigue volviendo a 🤖"
+new_server
+hook state busy prueba </dev/null
+printf '{"session_id":"s2","cwd":"%s","source":"resume"}' "$CWD_A" | hook start prueba
+expect "…Claude Code queda en 🤖" "$(agy_icon)" '^🤖$'
+new_copilot
+copilot_hook SessionStart "$(copilot_event SessionStart '. + {source: "new"}')"
+
 echo "Copilot pide una pregunta (PreToolUse de AskUserQuestion, con message en vez de questions)"
 copilot_hook PreToolUse "$(copilot_event PreToolUse '. + {tool_name: "AskUserQuestion", tool_input: {message: "¿Qué color?", choices: ["rojo", "verde"]}}')"
 expect "…el panel queda con la pregunta (🙋)" "$(agy_icon)" '^🙋$'
@@ -1715,6 +1734,21 @@ tm select-pane -t "$PANE" -T 'sh'
 env TMUX="$TMUX_VALUE" "$KIT_SCRIPT" title-changed "$PANE" </dev/null
 expect "…el estado desaparece y el panel queda sin icono" \
     "$([ -e "$(state_file)" ] && echo sigue || echo no)|$(agent_options)|$(agy_icon)" '^no[|][|][|][|]$'
+
+echo "Cambia el título de un panel sin agente con el candado del kit en manos de otro"
+new_server
+kit_lock="$(dirname "$(state_file)")/.lock"
+# «GitHub Copilot» en una shell: el título que llega por ssh de otra máquina, aquí no corre.
+for title in 'vim notas.md' 'GitHub Copilot'; do
+    mkdir -p "$kit_lock"
+    : > "$kit_lock/otro"
+    tm select-pane -t "$PANE" -T "$title"
+    env TMUX="$TMUX_VALUE" "$KIT_SCRIPT" title-changed "$PANE" </dev/null && CODE=0 || CODE=$?
+    # Esperarlo acaba robándolo (y soltándolo al salir): si sigue ahí, no se ha puesto a la cola.
+    expect "…con el título «$title», sale sin esperarlo y el candado sigue siendo del otro" \
+        "$CODE $([ -e "$kit_lock/otro" ] && echo sigue || echo robado)" '^0 sigue$'
+done
+rm -rf "$kit_lock"
 
 # Copilot deniega una herramienta si su hook falla: sin jq, fuera de tmux o con una entrada rota,
 # el del kit responde {} y termina bien.
@@ -1802,7 +1836,7 @@ chmod +x "$T/rec/copilot"
 reload_copilot() {
     : > "$T/resumed.log"
     tm set-option -g default-shell "$T/rec/sh"
-    env TMUX="$TMUX_VALUE" "$KIT_SCRIPT" reload "$PANE" </dev/null
+    env TMUX="$TMUX_VALUE" "$KIT_SCRIPT" reload "$PANE" "$@" </dev/null
 }
 
 echo "Recargar dos veces un Copilot CLI sin escribirle nada"
@@ -1827,6 +1861,65 @@ reload_copilot
 expect "…el panel no se cierra con él: reanuda su sesión" "$(resumed)" "^$HOME --resume=$COPILOT_CONV\$"
 expect "…y sigue siendo el mismo, que al salir se cerrará como cualquier otro" \
     "$(tm list-panes -t main:0 -F '#{pane_id} #{pane_dead}')|$(tm show-options -pqv -t "$PANE" remain-on-exit)" "^$PANE 0[|]\$"
+
+# Un Copilot al que no le basta un Ctrl+C (el primero interrumpe, el segundo cierra) y que bloquea
+# su sesión mientras corre: si se cierra él, quita el candado; matado, lo deja. Cada arranque apunta
+# si encontró la sesión libre.
+mkdir -p "$T/twice"
+cat > "$T/twice/native.sh" <<EOF
+if [ -e "$T/twice/lock" ]; then echo bloqueada; else echo libre; fi >> "$T/twice/log"
+n=0
+trap 'n=\$((n + 1)); [ "\$n" -lt 2 ] || { rm -f "$T/twice/lock"; exit 0; }' INT
+: > "$T/twice/lock"
+while :; do read -r -t 600 _ || [ "\$?" -gt 128 ] || exit 1; done
+EOF
+cat > "$T/twice/launch" <<EOF
+#!/usr/bin/env bash
+{
+    printf '%q ' "$T/resume/native/copilot" -c 'source "$T/twice/native.sh"' copilot "\$@"
+    printf '</dev/tty\n:\n'
+} > "$T/twice/launcher.sh"
+exec -a copilot "$T/resume/bin/copilot" < "$T/twice/launcher.sh"
+EOF
+chmod +x "$T/twice/launch"
+printf '#!/bin/sh\nprintf "%%s %%s [%%s]\\n" "$PWD" "$*" "$COPILOT_ALLOW_ALL" >> %q\nexec %q "$@"\n' "$T/resumed.log" "$T/twice/launch" > "$T/rec/copilot"
+# twice_with <-ic|-c>: un tmux nuevo cuyo panel es una shell con ese Copilot en primer plano, con
+# control de trabajos o sin él. La sesión se la da su hook: sin control de trabajos tmux ve la
+# shell, no a Copilot.
+twice_with() {
+    new_server
+    rm -f "$T/twice/lock"
+    tm respawn-pane -k -t "$PANE" -c "$HOME" bash --norc --noprofile "$1" \
+        "$(printf '%q ' "$T/twice/launch" "--resume=$COPILOT_CONV"); exec /bin/sh"
+    wait_until test -e "$T/twice/lock" || true
+    copilot_hook SessionStart "$(copilot_event SessionStart '. + {source: "resume", cwd: env.HOME}')"
+}
+# Recarga y deja en TWICE cómo encontró la sesión el Copilot nuevo.
+reload_twice() {
+    : > "$T/twice/log"
+    reload_copilot "$@"
+    wait_until test -s "$T/twice/log" || true
+    TWICE="$(cat "$T/twice/log")"
+}
+
+echo "Recargar un Copilot CLI que necesita dos Ctrl+C, bajo una shell interactiva"
+twice_with -ic
+reload_twice
+expect "…se cierra solo y suelta su sesión antes de que abra el nuevo" "$TWICE" '^libre$'
+expect "…que la reanuda, con sus permisos de siempre" "$(resumed)" "^$HOME --resume=$COPILOT_CONV \[\]\$"
+
+echo "Lo mismo bajo una shell sin control de trabajos (tmux new-window 'copilot; exec bash')"
+twice_with -c
+expect "…tmux ve la shell, no a Copilot" "$(tm display-message -p -t "$PANE" '#{pane_current_command}')" '^bash$'
+reload_twice
+expect "…también se cierra solo y suelta su sesión" "$TWICE" '^libre$'
+expect "…y el nuevo la reanuda" "$(resumed)" "^$HOME --resume=$COPILOT_CONV \[\]\$"
+
+echo "Recargar un Copilot CLI sin pedir permisos (skip)"
+twice_with -ic
+reload_twice skip
+expect "…abre con --yolo y COPILOT_ALLOW_ALL=true, en la misma sesión" \
+    "$(resumed)|$TWICE" "^$HOME --yolo --resume=$COPILOT_CONV \[true\][|]libre\$"
 
 echo "Reanudar Copilot: agent_resume elige --resume con su id y --continue sin él"
 copilot_resume() {

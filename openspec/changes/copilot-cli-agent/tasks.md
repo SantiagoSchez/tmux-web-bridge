@@ -64,53 +64,66 @@
 - [x] 7.2 Run the hub's trust against the lab's `config.json` and verify that Copilot CLI starts in a temporary folder without asking and still asks in another folder
 - [ ] 7.3 Close the lab: its tmux server, the local model and the downloaded Copilot CLI
 
-## 8. Run tests, typecheck and lint
+## 8. Fix of the review before the pull request
+
+- [x] 8.1 Delegate this group to `ka-developer`: layer `server`, tasks 8.2 and 8.3, and layer `host-kit`, tasks 8.4 to 8.8, `design.md` (D2, D3, D4, D10, D11) and the spec deltas; findings R1-01 to R1-08 of the adversarial review
+- [x] 8.2 R1-01 and R1-05, test first in `server/src/agent-copilot.test.ts` and `server/src/notifications.test.ts`, with the two screens captured from the real Copilot CLI (`question-other.ansi`, `question-narrow.ansi`): an option that starts with «Other» is offered and its button sends the arrows of its place on screen; a question and an option wrapped over two rows are read whole
+- [x] 8.3 R1-03, the hub's side, test first in the kit's tests of `server/src/`: the scripts that install, update and uninstall the kit take `COPILOT_HOME` from the machine's tmux server, and the uninstall removes the kit's file from the remembered folder, that one and `~/.copilot`
+- [x] 8.4 R1-03, the kit's side, test first in `scripts/test-kit-update.sh`: `install.sh` with `COPILOT_HOME` writes the hooks there and remembers the folder; a later run without the variable keeps it; going back to `~/.copilot` forgets it
+- [x] 8.5 R1-02, test first in `scripts/test-kit-update.sh`: every command of the installed hooks file, run as Copilot CLI runs it, answers `{}` and ends well with the script gone, and runs the script when it is there
+- [x] 8.6 R1-04 and R1-06, test first in `scripts/test-window-title.sh`, with a fake Copilot CLI that needs two Ctrl+C and leaves its session locked when it is killed: a reload leaves no lock, also under a shell without job control; a reload that skips permissions opens it with `--yolo` and `COPILOT_ALLOW_ALL=true`. See the tests fail without `copilot_quit` and without the `skip` variant
+- [x] 8.7 R1-07, test first: a title change in a pane with no agent ends while another process holds the lock, and leaves the lock where it was
+- [x] 8.8 R1-08, test first: a resumed session's start noted after its first message leaves the pane at 🔨 and records its session
+- [x] 8.9 Check the fixes against the real Copilot CLI: a tool runs with the kit's script gone, the button of each of the two captured questions picks its option, and a reload under a shell without job control resumes the session without «Session in use»
+- [x] 8.10 Commit the group with `/ka:commit` once `pnpm --filter server test`, `pnpm --filter server typecheck` and the six scripts of `host-kit` pass
+
+## 9. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
 
-- [x] 8.1 Run `pnpm --filter server test` and `pnpm --filter server typecheck` and verify both pass
-- [x] 8.2 Run `pnpm --filter web typecheck` and verify it passes
-- [x] 8.3 Run `pnpm --filter browser-extension test` and `pnpm --filter browser-extension typecheck` and verify both pass
-- [x] 8.4 Run `pnpm --filter stream-deck-plugin test` and `pnpm --filter stream-deck-plugin typecheck` and verify both pass
-- [x] 8.5 Run `scripts/test-kit-update.sh && scripts/test-window-title.sh && scripts/test-spaces.sh && scripts/test-statusline.sh && scripts/test-native-host.sh && scripts/test-agent.sh` and verify it passes
-- [x] 8.6 Run `ka pr-check --before-review` and fix every failure
+- [x] 9.1 Run `pnpm --filter server test` and `pnpm --filter server typecheck` and verify both pass
+- [x] 9.2 Run `pnpm --filter web typecheck` and verify it passes
+- [x] 9.3 Run `pnpm --filter browser-extension test` and `pnpm --filter browser-extension typecheck` and verify both pass
+- [x] 9.4 Run `pnpm --filter stream-deck-plugin test` and `pnpm --filter stream-deck-plugin typecheck` and verify both pass
+- [x] 9.5 Run `scripts/test-kit-update.sh && scripts/test-window-title.sh && scripts/test-spaces.sh && scripts/test-statusline.sh && scripts/test-native-host.sh && scripts/test-agent.sh` and verify it passes
+- [x] 9.6 Run `ka pr-check --before-review` and fix every failure
 
-## 9. Update the documentation and the changelog
+## 10. Update the documentation and the changelog
 <!-- ka-step: 5 -->
 
-- [x] 9.1 Update the standards with `/ka:update-docs`: what the kit writes for Copilot CLI and its hooks (host-kit), the `agents` field and its rule (browser-extension), the trust of a temporary folder (server), and every line that names two agents
-- [x] 9.2 Add `agents` to the API table of `README.md` and check that its sections on agents name the three
-- [x] 9.3 Check the changelog entry the contributor wrote (`changelogs/unreleased/20261222T150100000-feature-copilot-cli-agent.json`) against `/ka:changelog`, and complete it with what this change adds
-- [x] 9.4 Commit with `/ka:commit` once `pnpm --filter server test` passes
+- [x] 10.1 Update the standards with `/ka:update-docs`: what the kit writes for Copilot CLI and its hooks (host-kit), the `agents` field and its rule (browser-extension), the trust of a temporary folder (server), and every line that names two agents
+- [x] 10.2 Add `agents` to the API table of `README.md` and check that its sections on agents name the three
+- [x] 10.3 Check the changelog entry the contributor wrote (`changelogs/unreleased/20261222T150100000-feature-copilot-cli-agent.json`) against `/ka:changelog`, and complete it with what this change adds
+- [x] 10.4 Commit with `/ka:commit` once `pnpm --filter server test` passes
 
-## 10. Review loop
+## 11. Review loop
 <!-- ka-step: 6 -->
 
-- [x] 10.1 Run `/opsx:verify` and fix what it reports through the artifacts
-- [ ] 10.2 Run `/ka:adversarial-review copilot-cli-agent`: it applies because the change has a spec delta. Record its round with `ka review-rounds record <file> --source pre-pr` and handle its findings as the rule says
-- [ ] 10.3 Push the branch to the contributor's pull request (PR 231), already open, in place of opening one with `/ka:commit --pr`
-- [ ] 10.4 Run `/ka:review-pr` in rounds as the bounded review loop says; tick only once `ka review-rounds gate` passes and the follow-ups have been offered
+- [x] 11.1 Run `/opsx:verify` and fix what it reports through the artifacts
+- [x] 11.2 Run `/ka:adversarial-review copilot-cli-agent`: it applies because the change has a spec delta. Record its round with `ka review-rounds record <file> --source pre-pr` and handle its findings as the rule says
+- [ ] 11.3 Push the branch to the contributor's pull request (PR 231), already open, in place of opening one with `/ka:commit --pr`
+- [ ] 11.4 Run `/ka:review-pr` in rounds as the bounded review loop says; tick only once `ka review-rounds gate` passes and the follow-ups have been offered
 
-## 11. Update the feature catalogue
+## 12. Update the feature catalogue
 <!-- ka-step: 7 -->
 
-- [ ] 11.1 Run `/ka:update-features copilot-cli-agent` and verify `ka features-check --strict` exits 0
-- [ ] 11.2 Run the tests of each layer the change touches and commit with `/ka:commit` once they pass
+- [ ] 12.1 Run `/ka:update-features copilot-cli-agent` and verify `ka features-check --strict` exits 0
+- [ ] 12.2 Run the tests of each layer the change touches and commit with `/ka:commit` once they pass
 
-## 12. Green E2E pipeline run
+## 13. Green E2E pipeline run
 <!-- ka-step: 8 -->
 
-- [x] 12.1 The project has no E2E suite; this step does not apply
+- [x] 13.1 The project has no E2E suite; this step does not apply
 
-## 13. Human review
+## 14. Human review
 <!-- ka-step: 9 -->
 
-- [ ] 13.1 Run the before-human-review action `Deploy the branch on the hub` (`ka scope` says whether it applies)
-- [ ] 13.2 Ask the owner who reviews the pull request and record the answer
+- [ ] 14.1 Run the before-human-review action `Deploy the branch on the hub` (`ka scope` says whether it applies)
+- [ ] 14.2 Ask the owner who reviews the pull request and record the answer
 
-## 14. features-check before the archive
+## 15. features-check before the archive
 <!-- ka-step: 10 -->
 
-- [ ] 14.1 Run `ka features-check --strict` as the last task before `openspec archive` and verify it exits 0
+- [ ] 15.1 Run `ka features-check --strict` as the last task before `openspec archive` and verify it exits 0
 
 ## Workflow follow-up
 

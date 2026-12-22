@@ -80,19 +80,27 @@ function hash(s: string): string {
 
 /** The footer of a question's options: `↑/↓ select · enter accept · ctrl+d decline · esc cancel`. */
 const QUESTION_FOOTER = /↑\/↓ select · enter accept/;
-/** An option of a question, one space in: under the cursor (` ❯ rojo`) or not (`   verde`). */
+/** The first row of an option, one space in: under the cursor (` ❯ rojo`) or not (`   verde`). */
 const QUESTION_OPTION = /^ (❯ | {2})(\S.*)$/;
-/** The row a question offers to type an answer of one's own: no key picks it. */
-const WRITE_IN = /^Other\b/;
+/**
+ * A row one space in that starts no option: what goes on of the option above, which Copilot wraps with
+ * its own line breaks (so `capture-pane -J` does not join them), or the field's label above the first.
+ */
+const QUESTION_ROW = /^ \S/;
+/**
+ * The last row of a question, to type an answer of one's own: no key picks it. Only this text: an option
+ * of the question's own may start with «Other» too.
+ */
+const WRITE_IN = 'Other (type your answer)';
 /** What heads every question, which is not the question itself. */
 const QUESTION_HEAD = /^Copilot needs information\.?$/;
 
 /**
  * The options of a question Copilot asks (its `ask_user` tool), at the bottom of the screen, or null:
- * the option rows right over the footer. Each takes the number of its place, from 1, which
- * `answerKeys` turns into arrows; the row to type an answer of one's own (`Other (type your answer)`)
- * has none. The question is the first row above them that says something but the field's label
- * (`Color:`) and the head.
+ * the option rows right over the footer, each with the rows it wraps onto. Each takes the number of its
+ * place on screen, from 1, which `answerKeys` turns into arrows; only the last one is left out, when it
+ * is the row to type an answer of one's own (`Other (type your answer)`). The question is what says
+ * something between the head (or the rule above it) and the field's label (`Color:`), its rows joined.
  */
 export function parseQuestion(screen: string): ChoicePrompt | null {
   const rows = plain(screen).map((r) => r.trimEnd());
@@ -107,22 +115,25 @@ export function parseQuestion(screen: string): ChoicePrompt | null {
   let end = footer;
   while (end > 0 && rows[end - 1]!.trim() === '') end--;
   let start = end;
-  while (start > 0 && QUESTION_OPTION.test(rows[start - 1]!)) start--;
-  const options = rows.slice(start, end).map((r) => {
-    const m = QUESTION_OPTION.exec(r)!;
-    return { label: m[2]!.trim(), selected: m[1] === '❯ ' };
-  });
-  if (!options.some((o) => o.selected)) return null;
-  const answerable = options.filter((o) => !WRITE_IN.test(o.label));
-  if (answerable.length < 2) return null;
-  let question: string | undefined;
-  for (let i = start - 1; i >= Math.max(0, start - 6); i--) {
-    const l = rows[i]!.trim();
-    if (l && !/:$/.test(l) && !QUESTION_HEAD.test(l)) {
-      question = l;
-      break;
-    }
+  while (start > 0 && (QUESTION_OPTION.test(rows[start - 1]!) || QUESTION_ROW.test(rows[start - 1]!))) start--;
+  const options: { label: string; selected: boolean }[] = [];
+  for (const row of rows.slice(start, end)) {
+    const m = QUESTION_OPTION.exec(row);
+    const above = options[options.length - 1];
+    if (m) options.push({ label: m[2]!.trim(), selected: m[1] === '❯ ' });
+    else if (above) above.label += ` ${row.trim()}`;
+    // Before the first option: the field's label.
   }
+  if (!options.some((o) => o.selected)) return null;
+  const answerable = options[options.length - 1]!.label === WRITE_IN ? options.slice(0, -1) : options;
+  if (answerable.length < 2) return null;
+  let i = start - 1;
+  while (i >= 0 && rows[i] === '') i--;
+  const asked: string[] = [];
+  for (; i >= 0 && !RULE.test(rows[i]!) && !QUESTION_HEAD.test(rows[i]!.trim()); i--) {
+    if (rows[i]) asked.unshift(rows[i]!.trim());
+  }
+  const question = asked.join(' ') || undefined;
   const choices = answerable.map((o, i) => ({ key: String(i + 1), label: o.label.slice(0, 90), selected: o.selected }));
   return { question, choices, arrows: true, fingerprint: hash(`${question ?? ''}\n${choices.map((c) => `${c.key}.${c.label}`).join('\n')}`) };
 }

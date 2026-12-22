@@ -2,7 +2,7 @@
 
 ## Context
 
-An agent is one provider in `shared/`, listed in `shared/agents.ts`; the hub, the panel, the extension and the plugin iterate that list. The contribution adds `shared/agent-copilot.ts` to it, with the kit's side in `host-kit/copilot-hook.sh` and `host-kit/copilot-hooks.json`. This document records the decisions of the contribution that the code does not explain by itself (D1 to D4) and those of the gaps found while checking it (D5 to D9).
+An agent is one provider in `shared/`, listed in `shared/agents.ts`; the hub, the panel, the extension and the plugin iterate that list. The contribution adds `shared/agent-copilot.ts` to it, with the kit's side in `host-kit/copilot-hook.sh` and `host-kit/copilot-hooks.json`. This document records the decisions of the contribution that the code does not explain by itself (D1 to D4) and those of the gaps found while checking it (D5 to D11).
 
 Facts checked against Copilot CLI 1.0.129, in an isolated tmux with a local model:
 
@@ -58,7 +58,7 @@ notice button ──> notifications.ts ──> provider.answerKeys() or the opti
 
 **Decision**: the kit adds the tmux hook `pane-title-changed`, which marks the pane when Copilot CLI's title appears and clears it when the title changes and its process is gone.
 
-**Consequences**: the hook runs at every title change of every pane, so it returns at once for a pane that is not Copilot CLI's. It exists from tmux 3.2 on, the oldest the kit supports.
+**Consequences**: the hook runs at every title change of every pane, so it returns at once, before the lock the hooks of every agent share, for a pane that is not Copilot CLI's. It exists from tmux 3.2 on, the oldest the kit supports.
 
 ### D3. The provider says which keys answer a menu
 
@@ -66,13 +66,15 @@ notice button ──> notifications.ts ──> provider.answerKeys() or the opti
 
 **Decision**: `parseChoices` says whether a menu is answered with arrows, and a provider may give `answerKeys(prompt, choice)`. Without it, the number is typed as before.
 
-**Consequences**: Claude Code and Antigravity keep their path untouched.
+A question's options are read from its screen, where Copilot CLI wraps a long one with its own line breaks: a row one space in that is no option continues the one above. Only the last row, with the exact text «Other (type your answer)», is left out, so the place of an option in the list is its place on screen, which the arrows count.
+
+**Consequences**: Claude Code and Antigravity keep their path untouched. If Copilot CLI words that last row otherwise, it is offered as one more option, and pressing it opens the free text.
 
 ### D4. The kit lets Copilot CLI close before it reopens the pane
 
 **Context**: `respawn-pane -k` kills it and leaves the session locked.
 
-**Decision**: a reload of a Copilot CLI pane first asks it to quit and waits for its process to end, with a limit, then respawns the pane. Meanwhile the pane has tmux's `remain-on-exit`, so one whose own command is Copilot CLI does not close with it.
+**Decision**: a reload of a Copilot CLI pane first asks it to quit and waits for its process to end, with a limit, then respawns the pane. It looks for the process in the pane's tree (`agent_gone`), not in what tmux reports: under a shell without job control tmux names the shell. Meanwhile the pane has tmux's `remain-on-exit`, so one whose own command is Copilot CLI does not close with it.
 
 **Consequences**: a reload takes up to that limit when Copilot CLI does not answer; the resumed session may then ask whether it is in use.
 
@@ -120,11 +122,32 @@ notice button ──> notifications.ts ──> provider.answerKeys() or the opti
 
 **Consequences**: a text the owner types with exactly that form is taken for an attachment, and the cleanup leaves it as heard.
 
+### D10. The hooks file outlives the kit's clone
+
+**Context**: Copilot CLI refuses a tool whose `PreToolUse` hook fails, and `hooks/tmux-web-bridge.json` is outside the clone. A deleted clone, or one back at a release without `copilot-hook.sh`, left Copilot CLI refusing every tool, also outside tmux.
+
+**Decision**: each command of the file runs the script only when it is there, and otherwise answers `{}` and ends well.
+
+**Alternatives**: removing the file when the kit goes back a release, discarded because the older `install.sh` does not know the file.
+
+**Consequences**: a machine whose clone is gone keeps a file that does nothing.
+
+### D11. The kit remembers the folder of Copilot CLI
+
+**Context**: the hub runs `install.sh` over SSH, or from its service, where `COPILOT_HOME` is not set although the panes have it from the tmux server. The hooks went to `~/.copilot`, which that Copilot CLI does not read, and the uninstall looked there too.
+
+**Decision**: the hub's scripts take `COPILOT_HOME` from the tmux server's global environment, as `agent-trust.ts` does. `install.sh` uses the variable, else the folder it remembers in `~/.config/tmux-web-bridge/copilot-dir`, else `~/.copilot`, and remembers it when it is not the default one. The uninstall removes the kit's file from each of the folders it knows.
+
+**Alternatives**: `install.sh` asking tmux itself, discarded because it only knows the default socket.
+
+**Consequences**: an update from the git hook, with no variable, keeps the folder. A `COPILOT_HOME` exported only in the shell's files reaches the kit when the owner runs `install.sh` from that shell. When the folder changes, the kit's file leaves the previous one, unless that one is in shared dotfiles. A relative `COPILOT_HOME` is ignored: each pane would resolve it from its own folder.
+
 ## Risks / Trade-offs
 
 - [Copilot CLI changes its screen, its title or its hooks between versions] → the fixtures under `server/src/fixtures/copilot/` hold real screens of 1.0.129. What the hub cannot read counts as no box and no menu, so it types nothing.
-- [Copilot CLI refuses a tool when its hook fails] → the hook always exits 0 with valid JSON, tested without `jq` and with broken input.
+- [Copilot CLI refuses a tool when its hook fails] → the hook always exits 0 with valid JSON, tested without `jq`, with broken input and without its script (D10).
 - [Writing in Copilot CLI's `config.json`] → only when a launch goes to a temporary folder, only one entry, and only while the file hashes to what was read.
+- [A Copilot CLI with no message yet under a shell without job control] → tmux reports the shell, so the kit does not see it until its first hook, and reloading that pane before then kills it like any other program.
 - [An owner with an older extension] → keeps the two agents it knows.
 
 ## Wiring and payloads

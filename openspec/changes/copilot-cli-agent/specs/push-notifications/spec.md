@@ -12,6 +12,12 @@ When Copilot CLI starts a turn or calls a tool, its pane SHALL show the working 
 - **WHEN** the owner sends it a message and it runs a tool
 - **THEN** the pane shows 🔨 and no notice is sent
 
+#### Scenario: The first message of a resumed session
+
+- **GIVEN** a Copilot CLI just resumed, whose session start and first message reach the kit at the same time
+- **WHEN** the session start is the last to be noted
+- **THEN** the pane stays at 🔨 until the turn ends
+
 #### Scenario: Copilot CLI asks
 
 - **GIVEN** a Copilot CLI pane at work
@@ -36,13 +42,25 @@ When Copilot CLI ends its turn, its pane SHALL show the finished mark (✅), or 
 
 ### Requirement: copilot's notices offer the options on screen as buttons
 
-A notice of a Copilot CLI question or permission SHALL offer the options on screen as answer buttons, as for Claude Code, leaving out its free-text option «Other». The hub SHALL answer a numbered menu with the option's number, and a question, whose options have no number, with the arrow keys from the option under the cursor and Enter. It SHALL send them only while the same menu is on screen.
+A notice of a Copilot CLI question or permission SHALL offer the options on screen as answer buttons, as for Claude Code, leaving out its last row, «Other (type your answer)». An option or a question wrapped over several rows SHALL count as one text. The hub SHALL answer a numbered menu with the option's number, and a question, whose options have no number, with the arrow keys from the option under the cursor and Enter. It SHALL send them only while the same menu is on screen.
 
 #### Scenario: Answering a question from the notice
 
 - **GIVEN** a Copilot CLI question with the options «rojo», «verde» and «Other (type your answer)», with the cursor on «rojo»
 - **WHEN** the owner presses «verde» on the notice
 - **THEN** the hub presses Down and Enter in the pane, and Copilot CLI goes on with «verde»
+
+#### Scenario: An option of its own that starts with «Other»
+
+- **GIVEN** a Copilot CLI question with the options «Mantener la cookie», «Other framework», «Usar un token» and «Other (type your answer)», with the cursor on the first
+- **WHEN** the owner presses «Usar un token» on the notice
+- **THEN** the hub presses Down twice and Enter, and Copilot CLI goes on with «Usar un token»
+
+#### Scenario: A question in a narrow pane
+
+- **GIVEN** a pane of 60 columns where a Copilot CLI question and its first option take two rows each
+- **WHEN** Copilot CLI asks it
+- **THEN** the notice carries the whole question and offers its options as buttons, each with its whole text up to the notice's limit
 
 #### Scenario: Answering a permission from the notice
 
@@ -58,7 +76,13 @@ A notice of a Copilot CLI question or permission SHALL offer the options on scre
 
 ### Requirement: copilot's hooks never block it
 
-Every hook the kit gives Copilot CLI SHALL end successfully, with an empty or valid answer, even when `jq`, tmux or the hub is missing or the input is broken, and SHALL not wait for the notice it sends: Copilot CLI refuses a tool whose hook fails.
+Every hook the kit gives Copilot CLI SHALL end successfully, with an empty or valid answer, even when the kit's script, `jq`, tmux or the hub is missing or the input is broken, and SHALL not wait for the notice it sends: Copilot CLI refuses a tool whose hook fails.
+
+#### Scenario: The kit's clone is gone
+
+- **GIVEN** a machine where the kit wired Copilot CLI and whose clone was deleted, or went back to a release without Copilot CLI
+- **WHEN** Copilot CLI runs a tool
+- **THEN** every hook ends successfully with an empty answer and the tool runs
 
 #### Scenario: A machine without jq
 
