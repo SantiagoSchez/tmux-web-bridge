@@ -62,7 +62,7 @@
 
 - [x] 7.1 In the isolated tmux, with the kit of the branch: reload a Copilot CLI pane twice without a message and verify that both resume the same session
 - [x] 7.2 Run the hub's trust against the lab's `config.json` and verify that Copilot CLI starts in a temporary folder without asking and still asks in another folder
-- [ ] 7.3 Close the lab: its tmux server, the local model and the downloaded Copilot CLI
+- [x] 7.3 Close the lab: its tmux server, the local model and the downloaded Copilot CLI
 
 ## 8. Fix of the review before the pull request
 
@@ -106,8 +106,8 @@
 ## 12. Update the feature catalogue
 <!-- ka-step: 7 -->
 
-- [ ] 12.1 Run `/ka:update-features copilot-cli-agent` and verify `ka features-check --strict` exits 0
-- [ ] 12.2 Run the tests of each layer the change touches and commit with `/ka:commit` once they pass
+- [x] 12.1 Run `/ka:update-features copilot-cli-agent` and verify `ka features-check --strict` exits 0
+- [x] 12.2 Run the tests of each layer the change touches and commit with `/ka:commit` once they pass
 
 ## 13. Green E2E pipeline run
 <!-- ka-step: 8 -->
@@ -128,3 +128,4 @@
 ## Workflow follow-up
 
 - After the approval: `openspec archive copilot-cli-agent -y`, `ka pr-check --archived`, commit the archive moves, merge with squash, the harness feedback and the post-merge actions.
+- In the same commit as the archive, name Copilot CLI in the Purpose of `openspec/specs/agent-messaging/spec.md` and `openspec/specs/status-api/spec.md`, which a delta cannot change
