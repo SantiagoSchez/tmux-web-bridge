@@ -814,13 +814,14 @@ cmd_rename() {
 
 # Relanza un panel (botón «Recargar ventana» del panel web): mata lo que corre en él y
 # arranca la shell por defecto en el mismo directorio, que vuelve a leer .zshrc. Si el
-# panel tenía un agente (Claude Code o agy), la shell nueva lo reanuda con su conversación
-# (claude --resume, agy --conversation, como la restauración de tmux-resurrect) y, al salir
-# de él, deja otra shell limpia.
+# panel tenía un agente (Claude Code, agy o Copilot CLI), la shell nueva lo reanuda con su
+# conversación (claude --resume, agy --conversation, copilot --resume/--continue, como la
+# restauración de tmux-resurrect) y, al salir de él, deja otra shell limpia.
 # El modo, elegido en el diálogo: «auto» o «skip» (--dangerously-skip-permissions); sin él, el
 # agente arranca con su modo por defecto. «auto» es --permission-mode auto en Claude Code y
 # --mode auto en agy; las opciones van delante de --resume/--conversation/-c. Copilot CLI no
-# tiene modo automático: «auto» lo deja en el suyo (pide permiso) y «skip» es --yolo.
+# tiene modo automático: «auto» lo deja en el suyo (pide permiso) y «skip» es --yolo, además de
+# COPILOT_ALLOW_ALL=true para que confíe en la carpeta sin preguntar.
 cmd_reload() {
     local pane="${1:-}" mode="${2:-}" state="" name="" sid="" agent="" cmd title dir shell claude agy copilot exe resume="" line="" pane_pid
     [ -n "$pane" ] || return 0
@@ -835,7 +836,7 @@ cmd_reload() {
     copilot="NODE_OPTIONS=--title=copilot copilot"
     case "$mode" in
         auto) claude="$claude --permission-mode auto"; agy="agy --mode auto" ;;
-        skip) claude="$claude --dangerously-skip-permissions"; agy="agy --dangerously-skip-permissions"; copilot="$copilot --yolo" ;;
+        skip) claude="$claude --dangerously-skip-permissions"; agy="agy --dangerously-skip-permissions"; copilot="COPILOT_ALLOW_ALL=true $copilot --yolo" ;;
     esac
     read_state "$STATE_DIR/$pane" state name sid agent
     # La conversación de un agy que ya salió (el vigilante aún no limpió su marca) no se reanuda.

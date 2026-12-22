@@ -29,16 +29,17 @@ test('a machine whose command is copilot launches Copilot CLI, with its options'
   assert.equal(launchAgent('claude', 'copilot').command, 'copilot');
 });
 
-test('the launch line names its process copilot, skips the permissions with --yolo and passes the prompt to -i', () => {
+test('the launch line names its process copilot, skips the permissions with --yolo, trusts the folder and passes the prompt to -i', () => {
   assert.equal(copilot.launch({ command: 'copilot', skipPermissions: false }), 'NODE_OPTIONS=--title=copilot copilot');
-  assert.equal(copilot.launch({ command: 'copilot', skipPermissions: true }), 'NODE_OPTIONS=--title=copilot copilot --yolo');
+  assert.equal(copilot.launch({ command: 'copilot', skipPermissions: true }), 'NODE_OPTIONS=--title=copilot COPILOT_ALLOW_ALL=true copilot --yolo');
   assert.equal(copilot.launch({ command: 'copilot', skipPermissions: false, prompt: 'cd $HOME; echo `id`' }), "NODE_OPTIONS=--title=copilot copilot -i 'cd $HOME; echo `id`'");
   assert.equal(copilot.launch({ command: 'copilot', skipPermissions: false, cd: '/home/dev/my shop' }), "cd '/home/dev/my shop' && NODE_OPTIONS=--title=copilot copilot");
   // It makes no worktree itself: the hub prepares it and `cd` starts it there.
   assert.equal(copilot.worktrees, false);
   assert.equal(copilot.launch({ command: 'copilot', skipPermissions: false, worktree: '142-login' }), 'NODE_OPTIONS=--title=copilot copilot');
-  // A command that already names the process keeps its own.
+  // A command that already names the process keeps its own; skipping permissions still trusts the folder.
   assert.equal(copilot.launch({ command: 'NODE_OPTIONS=--title=copilot copilot --model x', skipPermissions: false }), 'NODE_OPTIONS=--title=copilot copilot --model x');
+  assert.equal(copilot.launch({ command: 'NODE_OPTIONS=--title=copilot copilot --model x', skipPermissions: true }), 'COPILOT_ALLOW_ALL=true NODE_OPTIONS=--title=copilot copilot --model x --yolo');
 });
 
 test('a session is resumed by its id, and without one the latest of the folder', () => {

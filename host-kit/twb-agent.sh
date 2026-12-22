@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Mensajes entre agentes (Claude Code o Antigravity) a través del servidor central de twb: un agente lista
+# Mensajes entre agentes (Claude Code, Antigravity o Copilot CLI) a través del servidor central de twb: un agente lista
 # los demás (de esta máquina y de las otras), les envía un mensaje, responde al que le llegó y
 # pregunta en qué quedó el suyo. El servidor central sabe qué máquina habla por su token
 # (~/.config/tmux-web-bridge/agent-token, que escribe al instalar o actualizar el kit), y el
@@ -30,7 +30,7 @@ fail() {
 
 cmd_help() {
     cat <<EOF
-twb-agent.sh: message the other agents (Claude Code, Antigravity) on the owner's machines through twb.
+twb-agent.sh: message the other agents (Claude Code, Antigravity or GitHub Copilot CLI) on the owner's machines through twb.
 
 The owner approves every message in the twb panel before it is delivered, unless they
 allowed the two spaces to talk always. An accepted message is delivered at once, even while

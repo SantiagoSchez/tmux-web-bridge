@@ -142,11 +142,14 @@ const PROCESS_NAME = 'NODE_OPTIONS=--title=copilot';
 /**
  * The line typed into a shell to start it: its process named `copilot`, permissions skipped
  * (`--yolo`) when the panel says so (Copilot has no automatic mode: without it, it asks), and the
- * prompt, if any, as `-i`'s argument. It has no `--worktree`: the hub prepares a worktree and `cd`
- * starts it there.
+ * prompt, if any, as `-i`'s argument. With `--yolo`, `COPILOT_ALLOW_ALL=true` also trusts the folder
+ * for the session: a temporary folder, a worktree or anything a task made starts without the trust
+ * question, which `--yolo` alone still asks. It has no `--worktree`: the hub prepares a worktree and
+ * `cd` starts it there.
  */
 function launch(o: LaunchOptions): string {
-  const command = /\bNODE_OPTIONS=/.test(o.command) ? o.command : `${PROCESS_NAME} ${o.command}`;
+  const env = [/\bNODE_OPTIONS=/.test(o.command) ? '' : PROCESS_NAME, o.skipPermissions ? 'COPILOT_ALLOW_ALL=true' : ''].filter(Boolean).join(' ');
+  const command = env ? `${env} ${o.command}` : o.command;
   return [o.cd ? `cd ${shellWord(o.cd)} &&` : '', command, o.skipPermissions ? '--yolo' : '', o.prompt ? `-i ${shellWord(o.prompt)}` : '']
     .filter(Boolean)
     .join(' ');
