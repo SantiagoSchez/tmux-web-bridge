@@ -812,6 +812,19 @@ cmd_rename() {
     fi
 }
 
+# Copilot CLI deja su sesión bloqueada si se mata de golpe (respawn-pane -k) y al reanudarla
+# pregunta «Session in use». Ctrl+C repetido lo cierra ordenadamente y libera el bloqueo; si no
+# sale a tiempo, respawn-pane -k lo mata igual que antes.
+copilot_quit() {
+    local pane="$1" i cmd
+    for i in 1 2 3 4 5 6; do
+        tmux send-keys -t "$pane" C-c 2>/dev/null || return 0
+        sleep 0.25
+        cmd="$(tmux display-message -p -t "$pane" '#{pane_current_command}' 2>/dev/null)"
+        case "$cmd" in copilot|node) ;; *) return 0 ;; esac
+    done
+}
+
 # Relanza un panel (botón «Recargar ventana» del panel web): mata lo que corre en él y
 # arranca la shell por defecto en el mismo directorio, que vuelve a leer .zshrc. Si el
 # panel tenía un agente (Claude Code, agy o Copilot CLI), la shell nueva lo reanuda con su
@@ -857,6 +870,7 @@ cmd_reload() {
         dir="${line%%$'\t'*}"
         resume="${line#*$'\t'}"
     fi
+    [ "${agent:-}" = copilot ] && copilot_quit "$pane"
 
     # El agente nuevo vuelve a escribir su estado al arrancar: Claude Code con su SessionStart, agy
     # con su status line (al reanudar no lanza SessionStart).
