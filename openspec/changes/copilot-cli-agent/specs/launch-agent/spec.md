@@ -27,7 +27,7 @@ The launch dialogs SHALL offer the agent to start, Claude Code, Antigravity or C
 #### Scenario: A space with Copilot CLI
 
 - **GIVEN** «Nuevo espacio» open on `dev-box`, whose «Comando al abrir» is `claude`
-- **WHEN** the owner chooses GitHub Copilot and opens folder «shop» without skipping permissions
+- **WHEN** the owner chooses GitHub Copilot CLI and opens folder «shop» without skipping permissions
 - **THEN** the hub types `NODE_OPTIONS=--title=copilot copilot` into the new space
 
 ### Requirement: Each agent of the selector shows its mascot
@@ -38,7 +38,7 @@ Each option of the agent selector SHALL show its agent's mascot, the same figure
 
 - **GIVEN** «Mascotas de los agentes» on
 - **WHEN** the owner opens «Nuevo espacio»
-- **THEN** the selector shows Clawd beside «Claude Code», Antigravity's mascot beside «Antigravity» and Copilot CLI's beside «GitHub Copilot»
+- **THEN** the selector shows Clawd beside «Claude Code», Antigravity's mascot beside «Antigravity» and Copilot CLI's beside «GitHub Copilot CLI»
 
 #### Scenario: Awake, not asleep
 
@@ -50,7 +50,7 @@ Each option of the agent selector SHALL show its agent's mascot, the same figure
 
 - **GIVEN** «Mascotas de los agentes» off on this device
 - **WHEN** the owner opens «Nuevo espacio»
-- **THEN** the selector shows «Claude Code», «Antigravity» and «GitHub Copilot» without mascots
+- **THEN** the selector shows «Claude Code», «Antigravity» and «GitHub Copilot CLI» without mascots
 
 ### Requirement: A machine's default agent comes from its «Comando al abrir»
 

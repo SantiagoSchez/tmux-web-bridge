@@ -29,7 +29,7 @@ The kit command `twb-agent.sh list`, run in a pane of a machine that holds an ag
 
 - **GIVEN** machine `dev-box` has Claude Code in pane `%3` and Copilot CLI in pane `%9`, connected
 - **WHEN** the agent in `dev-box` pane `%3` runs `twb-agent.sh list`
-- **THEN** it prints `dev-box:%9` with the agent GitHub Copilot
+- **THEN** it prints `dev-box:%9` with the agent GitHub Copilot CLI
 
 ### Requirement: A message goes from one agent to another
 

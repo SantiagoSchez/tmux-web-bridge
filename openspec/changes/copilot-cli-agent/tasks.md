@@ -61,7 +61,7 @@
 ## 7. Check against the real Copilot CLI
 
 - [ ] 7.1 In the isolated tmux, with the kit of the branch: reload a Copilot CLI pane twice without a message and verify that both resume the same session
-- [ ] 7.2 Run the hub's trust against the lab's `config.json` and verify that Copilot CLI starts in a temporary folder without asking and still asks in another folder
+- [x] 7.2 Run the hub's trust against the lab's `config.json` and verify that Copilot CLI starts in a temporary folder without asking and still asks in another folder
 - [ ] 7.3 Close the lab: its tmux server, the local model and the downloaded Copilot CLI
 
 ## 8. Run tests, typecheck and lint

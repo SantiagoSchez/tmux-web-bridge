@@ -80,7 +80,7 @@ notice button ──> notifications.ts ──> provider.answerKeys() or the opti
 
 **Context**: the extension updates on its own, apart from the hub. It deduced from `ExtHostTargets.agent` that the hub knew Antigravity, and offered every agent of its own list.
 
-**Decision**: `ExtTargets` gains `agents?: AgentId[]`, the ids of the hub's `AGENTS`. The dialog offers the agents it knows among them. Without the field, it offers Claude Code and Antigravity when a machine says its agent, and only Claude Code otherwise. The note names what is left out: «Actualiza el hub para lanzar GitHub Copilot».
+**Decision**: `ExtTargets` gains `agents?: AgentId[]`, the ids of the hub's `AGENTS`. The dialog offers the agents it knows among them. Without the field, it offers Claude Code and Antigravity when a machine says its agent, and only Claude Code otherwise. The note names what is left out: «Actualiza el hub para lanzar GitHub Copilot CLI».
 
 **Consequences**: the next agent needs no new rule. The field is optional because hubs without it exist. An extension that does not know the field ignores it.
 

@@ -172,7 +172,7 @@ function launch(o: LaunchOptions): string {
 /** Copilot CLI as the panel's agents describe it. */
 export const copilot: AgentProvider = {
   id: 'copilot',
-  name: 'GitHub Copilot',
+  name: 'GitHub Copilot CLI',
   shortName: 'Copilot',
   runs: (command, title = '') => command === 'copilot' || (command === 'node' && COPILOT_TITLE.test(title)),
   processName: 'copilot',

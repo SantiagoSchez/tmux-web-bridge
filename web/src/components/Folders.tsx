@@ -156,7 +156,7 @@ function CommandSetting({ hostId, value }: { hostId: string; value: string }) {
       <h3>Comando al abrir</h3>
       <p class="dim small">
         Lo que se escribe en el espacio al abrirlo desde una carpeta; al salir queda la shell. A <code>claude</code>, a <code>agy</code> y a <code>copilot</code> se les añade el
-        modo de permisos de la casilla «Saltarse los permisos» (GitHub Copilot no tiene modo automático: sin marcarla, pide permiso), y el agente de esta máquina
+        modo de permisos de la casilla «Saltarse los permisos» (GitHub Copilot CLI no tiene modo automático: sin marcarla, pide permiso), y el agente de esta máquina
         por defecto es el que este comando arranca. Vacío: solo la shell.
       </p>
       <form

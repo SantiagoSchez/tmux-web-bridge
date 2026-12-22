@@ -338,18 +338,18 @@ const fullHub = (...hosts: ExtHostTargets[]): ExtTargets => ({ hosts, agents: ['
 
 const CLAUDE = { id: 'claude', name: 'Claude Code' };
 const AGY = { id: 'agy', name: 'Antigravity' };
-const COPILOT = { id: 'copilot', name: 'GitHub Copilot' };
+const COPILOT = { id: 'copilot', name: 'GitHub Copilot CLI' };
 
 test('an up-to-date hub offers the three agents, by name, with no note', () => {
   assert.deepEqual(agentChoices(fullHub(claudeHost, agyHost)), { options: [CLAUDE, AGY, COPILOT] });
 });
 
 test('a hub that says each machine\'s agent but not which it launches offers Claude Code and Antigravity, and the note to update it', () => {
-  assert.deepEqual(agentChoices(twoAgentHub(claudeHost, agyHost)), { options: [CLAUDE, AGY], note: 'Actualiza el hub para lanzar GitHub Copilot' });
+  assert.deepEqual(agentChoices(twoAgentHub(claudeHost, agyHost)), { options: [CLAUDE, AGY], note: 'Actualiza el hub para lanzar GitHub Copilot CLI' });
 });
 
 test('a hub that says no machine\'s agent is older: only Claude Code, and the note to update it', () => {
-  const older = { options: [CLAUDE], note: 'Actualiza el hub para lanzar Antigravity y GitHub Copilot' };
+  const older = { options: [CLAUDE], note: 'Actualiza el hub para lanzar Antigravity y GitHub Copilot CLI' };
   assert.deepEqual(agentChoices(twoAgentHub(host)), older);
   assert.deepEqual(agentChoices(twoAgentHub()), older);
 });

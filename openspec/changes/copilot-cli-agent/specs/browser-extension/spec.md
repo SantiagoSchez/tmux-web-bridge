@@ -21,13 +21,13 @@ The hub SHALL say in `ExtTargets` which agents it launches, and the dialog SHALL
 
 - **GIVEN** the extension of this change and a hub that says each machine's agent but not which agents it launches
 - **WHEN** the owner opens the dialog on a card
-- **THEN** the agent choice offers Claude Code and Antigravity and says that the hub must be updated to launch GitHub Copilot
+- **THEN** the agent choice offers Claude Code and Antigravity and says that the hub must be updated to launch GitHub Copilot CLI
 
 #### Scenario: An older hub
 
 - **GIVEN** the extension of this change and a hub that does not say which agent each machine launches
 - **WHEN** the owner opens the dialog on a card
-- **THEN** the agent choice offers only Claude Code and says that the hub must be updated to launch Antigravity and GitHub Copilot
+- **THEN** the agent choice offers only Claude Code and says that the hub must be updated to launch Antigravity and GitHub Copilot CLI
 
 #### Scenario: An agent the extension does not know
 

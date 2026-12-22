@@ -1965,7 +1965,7 @@ export interface AgentInfo {
   space: string;
   windowName: string;
   pane: string;
-  /** The agent that runs in the pane, by its name for people: «Claude Code», «Antigravity», «GitHub Copilot». */
+  /** The agent that runs in the pane, by its name for people: «Claude Code», «Antigravity», «GitHub Copilot CLI». */
   agent: string;
   state: PaneState | null;
 }
