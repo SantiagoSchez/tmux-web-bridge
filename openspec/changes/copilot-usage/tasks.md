@@ -39,7 +39,7 @@
 
 - [x] 5.1 Run `pnpm --filter server test` and `pnpm --filter server typecheck` and verify both pass
 - [x] 5.2 Run `pnpm --filter web typecheck` and verify it passes
-- [ ] 5.3 Run `ka pr-check --before-review --change copilot-usage` and fix every failure
+- [x] 5.3 Run `ka pr-check --before-review --change copilot-usage` and fix every failure
 
 ## 6. Update the documentation and the changelog
 <!-- ka-step: 5 -->
@@ -52,7 +52,7 @@
 ## 7. Review loop
 <!-- ka-step: 6 -->
 
-- [ ] 7.1 Run `/opsx:verify` and fix what it reports through the artifacts
+- [x] 7.1 Run `/opsx:verify` and fix what it reports through the artifacts
 - [ ] 7.2 Run `/ka:adversarial-review copilot-usage`: it applies because the change has a spec delta. Record its round with `ka review-rounds record <file> --source pre-pr` and handle its findings as the rule says
 - [ ] 7.3 Push the branch to the contributor's pull request (PR 232), already open, in place of opening one with `/ka:commit --pr`
 - [ ] 7.4 Run `/ka:review-pr` in rounds as the bounded review loop says; tick only once `ka review-rounds gate` passes and the follow-ups have been offered
