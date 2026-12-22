@@ -5,7 +5,18 @@ import { join } from 'node:path';
 import { test, type TestContext } from 'node:test';
 import webpush from 'web-push';
 import type { Config } from './config.js';
-import { PushService, type QuietReason } from './push.js';
+import { PushService, pushTopic, type QuietReason } from './push.js';
+
+test("a push's topic is 32 characters of URL-safe base64 that Apple decodes, one per tag", () => {
+  // A host id of eight characters (`mac-mini`) gave `mac-mini0`, nine characters no base64 decodes: Apple refused it (BadWebPushTopic).
+  for (const tag of ['mac-mini:@0', 'dev:@0', 'mac-mini:@12', 'x', 'a-very-long-host-name-for-a-machine:@123']) {
+    const topic = pushTopic(tag);
+    assert.match(topic, /^[A-Za-z0-9_-]{32}$/, tag);
+    assert.equal(Buffer.from(topic, 'base64url').toString('base64url'), topic, tag);
+    assert.equal(pushTopic(tag), topic, `${tag}: the same tag, the same topic`);
+  }
+  assert.notEqual(pushTopic('mac-mini:@0'), pushTopic('mac-mini:@1'));
+});
 
 const PHONE = { endpoint: 'https://push.example/phone', keys: { p256dh: 'p', auth: 'a' } };
 const payload = { title: '⚠️ copia nocturna', body: 'La automatización no se ha podido lanzar', tag: 'automation:1', url: '/' };
