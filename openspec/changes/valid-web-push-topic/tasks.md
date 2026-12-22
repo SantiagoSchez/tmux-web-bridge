@@ -43,7 +43,7 @@
 - [x] 7.1 Run `/opsx:verify` and fix what it reports through the artifacts
 - [x] 7.2 Run `/ka:adversarial-review valid-web-push-topic`: it applies because the change has a spec delta. Record its round with `ka review-rounds record <file> --source pre-pr` and handle its findings as the rule says
   - Round recorded (`pre-pr`) at fa72623: R1-01 REQUIRED, fixed in group 4; R1-02 SUGGESTION routed to `follow-up` by the triage, to offer once the gate passes; no QUESTION. The first round on the pull request verifies the fix
-- [ ] 7.3 Push the branch to the contributor's pull request (PR 230), already open, in place of opening one with `/ka:commit --pr`
+- [x] 7.3 Push the branch to the contributor's pull request (PR 230), already open, in place of opening one with `/ka:commit --pr`
 - [ ] 7.4 Run `/ka:review-pr` in rounds as the bounded review loop says; tick only once `ka review-rounds gate` passes and the follow-ups have been offered
 
 ## 8. Update the feature catalogue
