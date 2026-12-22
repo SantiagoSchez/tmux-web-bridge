@@ -442,8 +442,14 @@ function CopilotAccountRow({ acc, now }: { acc: CopilotAccount; now: number }) {
         <span class="limit-account" title={title}>
           {acc.login}
           {plan && <span class="limit-plan"> {plan}</span>}
-          {acc.usageError && <span class="limit-warn"> ⚠</span>}
         </span>
+        {/* Beside the name, whose box cuts its text on a phone. */}
+        {acc.usageError && (
+          <span class="limit-warn" title={acc.usageError}>
+            <span aria-hidden="true">⚠</span>
+            <span class="visually-hidden">{acc.usageError}</span>
+          </span>
+        )}
       </span>
       {shown[0] ?? <span />}
       {shown[1] ?? <span />}
