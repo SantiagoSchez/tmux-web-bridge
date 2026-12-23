@@ -38,6 +38,22 @@
         "question": 0,
         "nitpick": 0
       }
+    },
+    {
+      "n": 3,
+      "budgetRound": 2,
+      "mode": "incremental",
+      "sha": "69e27eb02f01b519e23df5688a7ca64a89ca2cca",
+      "counted": true,
+      "source": "review-pr",
+      "at": "2026-12-23T13:12:56.203Z",
+      "counts": {
+        "critical": 0,
+        "required": 0,
+        "suggestion": 0,
+        "question": 0,
+        "nitpick": 1
+      }
     }
   ],
   "findings": [
@@ -166,8 +182,8 @@
       "origin": "pre-existing",
       "round": 2,
       "sha": "53f369915cdf50ad111142aa4e8538bf3fdcf49a",
-      "state": "open",
-      "fixedIn": null,
+      "state": "fixed",
+      "fixedIn": 3,
       "reopened": 0,
       "reason": null,
       "route": null,
@@ -186,8 +202,8 @@
       "origin": "introduced",
       "round": 2,
       "sha": "53f369915cdf50ad111142aa4e8538bf3fdcf49a",
-      "state": "open",
-      "fixedIn": null,
+      "state": "fixed",
+      "fixedIn": 3,
       "reopened": 0,
       "reason": null,
       "route": null,
@@ -206,8 +222,8 @@
       "origin": "pre-existing",
       "round": 2,
       "sha": "53f369915cdf50ad111142aa4e8538bf3fdcf49a",
-      "state": "open",
-      "fixedIn": null,
+      "state": "fixed",
+      "fixedIn": 3,
       "reopened": 0,
       "reason": null,
       "route": null,
@@ -232,11 +248,31 @@
       "origin": "introduced",
       "round": 2,
       "sha": "53f369915cdf50ad111142aa4e8538bf3fdcf49a",
+      "state": "fixed",
+      "fixedIn": 3,
+      "reopened": 0,
+      "reason": null,
+      "route": "fix",
+      "followUp": null
+    },
+    {
+      "id": "R3-01",
+      "severity": "NITPICK",
+      "path": "docs/dev-standards/host-kit-standards.md",
+      "symbol": null,
+      "line": 81,
+      "title": "La norma de probar en contenedores no dice que test-window-title.sh necesita bash o zsh como shell del usuario: con /bin/sh fallan 9 comprobaciones que no son del kit",
+      "reasoning": null,
+      "origin": "introduced",
+      "category": "tests",
+      "round": 3,
+      "sha": "69e27eb02f01b519e23df5688a7ca64a89ca2cca",
       "state": "open",
       "fixedIn": null,
       "reopened": 0,
       "reason": null,
-      "route": "fix",
+      "triage": null,
+      "route": null,
       "followUp": null
     }
   ],
@@ -452,17 +488,17 @@
       "at": "2026-12-23T10:44:32.576Z"
     },
     {
+      "category": null,
+      "commitLine": 64,
       "id": "E16",
       "source": "manual",
       "finding": null,
       "path": "host-kit/tmux-spaces.sh",
       "line": 77,
-      "commitLine": 64,
       "commit": "0a3de0e150e0a78f1203207cbebf11d84fc5003a",
       "pr": null,
       "reason": "list-clients -f does not exist before tmux 3.4, so the next and previous space are counted from the first one",
       "round": null,
-      "category": null,
       "at": "2026-12-23T10:52:11.309Z"
     }
   ],
