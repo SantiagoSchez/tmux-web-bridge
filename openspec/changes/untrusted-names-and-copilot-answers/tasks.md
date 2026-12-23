@@ -63,7 +63,7 @@
 
 - [x] 7.1 Run `pnpm --filter server test` and `pnpm --filter server typecheck`, `pnpm --filter web typecheck`, and the tests and typechecks of `browser-extension` and `stream-deck-plugin`, which import `shared/`, and verify all pass
 - [x] 7.2 Run the six scripts of the host kit's tests (`scripts/test-kit-update.sh`, `test-window-title.sh`, `test-spaces.sh`, `test-statusline.sh`, `test-native-host.sh`, `test-agent.sh`) and verify all pass
-- [ ] 7.3 Run `ka pr-check --before-review` and fix every failure
+- [x] 7.3 Run `ka pr-check --before-review` and fix every failure
 
 ## 8. Update the documentation and the changelog
 <!-- ka-step: 5 -->
@@ -76,7 +76,7 @@
 <!-- ka-step: 6 -->
 
 - [x] 9.1 Run `/opsx:verify` and fix what it reports through the artifacts
-- [ ] 9.2 Run `/ka:adversarial-review untrusted-names-and-copilot-answers`: it applies because the change has a spec delta. Record its round with `ka review-rounds record <file> --source pre-pr` and handle its findings as the rule says
+- [x] 9.2 Run `/ka:adversarial-review untrusted-names-and-copilot-answers`: it applies because the change has a spec delta. Record its round with `ka review-rounds record <file> --source pre-pr` and handle its findings as the rule says
 - [ ] 9.3 Open the pull request with `/ka:commit --pr`
 - [ ] 9.4 Run `/ka:review-pr` in rounds as the bounded review loop says; tick only once `ka review-rounds gate` passes and the follow-ups have been offered
 
