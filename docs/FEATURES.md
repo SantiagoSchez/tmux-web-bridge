@@ -831,12 +831,24 @@ Cuando Claude Code termina en un panel, su ventana muestra ✅ hasta que lo ves.
 ### Una pausa a la espera de trabajo en segundo plano no avisa
 <!-- capability: push-notifications; requirement: an-end-of-turn-that-waits-for-background-work-sends-no-notice -->
 
-Claude Code a veces cierra el turno solo para esperar a algo que lo volverá a despertar: un subagente, un workflow, un monitor, un teammate, una sesión en la nube, una tarea MCP o la siguiente vuelta de un `/loop` o una espera programada. Eso no es terminar: no llega la notificación «Terminado» y la ventana sigue en 🔨. Cuando Claude acaba de verdad, sin nada pendiente, llega un único aviso y la ventana pasa a ✅. Solo cuentan como espera esos tipos de trabajo. Un comando en segundo plano, como un servidor de desarrollo, no cuenta: no termina nunca, y Claude sí puede estar esperándote. Tampoco cuentan el trabajo interno de Claude Code (como la consolidación de su memoria) ni un tipo de tarea que la máquina no conozca, porque nunca vuelven a despertar a Claude y la ventana se quedaría en 🔨 sin aviso. Con una versión de Claude Code que no dice qué sigue en marcha, todo fin de turno avisa, como antes.
+Claude Code a veces cierra el turno solo para esperar a algo que lo volverá a despertar: un subagente, un workflow, un monitor, un compañero de equipo (teammate) que no conste como parado, una sesión en la nube, una tarea MCP o la siguiente vuelta de un `/loop` o una espera programada. Eso no es terminar: no llega la notificación «Terminado» y la ventana sigue en 🔨. Cuando Claude acaba de verdad, sin nada pendiente, llega un único aviso y la ventana pasa a ✅. Solo cuentan como espera esos tipos de trabajo. Un comando en segundo plano, como un servidor de desarrollo, no cuenta: no termina nunca, y Claude sí puede estar esperándote. Tampoco cuentan el trabajo interno de Claude Code (como la consolidación de su memoria) ni un tipo de tarea que la máquina no conozca, porque nunca vuelven a despertar a Claude y la ventana se quedaría en 🔨 sin aviso. Con una versión de Claude Code que no dice qué sigue en marcha, todo fin de turno avisa, como antes.
+
+### Un compañero de equipo parado no retiene el aviso
+<!-- capability: push-notifications; requirement: an-idle-teammate-does-not-hold-back-the-finish-notice -->
+
+Los compañeros de equipo (teammates) de Claude Code siguen abiertos cuando acaban lo suyo. Uno que se ha quedado parado, al que has interrumpido o cuyo trabajo ha acabado en un error no retiene el aviso: si no queda nada más pendiente, al cerrar Claude su turno llega «Terminado» y la ventana pasa a ✅. Sigue siendo así después de un `/clear`, que vacía la conversación pero deja abiertos a los compañeros.
+
+Mientras alguno trabaja, la ventana sigue en 🔨 y no llega notificación, aunque los demás estén parados. Un compañero parado que se pone con un mensaje nuevo vuelve a contar como trabajo pendiente, y también cuenta uno del que la máquina no sabe si trabaja. Si además hay un subagente, un workflow o una espera programada, el aviso espera a que acaben.
 
 ### Por qué una ventana sigue en 🔨 sin avisar
 <!-- capability: push-notifications; requirement: the-machine-records-what-held-back-a-finish-notice -->
 
-Cada vez que un fin de turno se trata como una pausa, la máquina guarda para ese panel qué la retuvo: las tareas en segundo plano y las esperas programadas que van a despertar a Claude. El registro está en la propia máquina, junto al estado del panel (un fichero `.pause`), y no lleva el texto de la respuesta de Claude. La siguiente pausa lo sustituye, y lo borran el final de verdad del turno y el cierre de la sesión de Claude Code. Así, si una ventana se queda en 🔨 sin que llegue «Terminado», se puede ver qué estaba esperando.
+Cada vez que un fin de turno se trata como una pausa, la máquina guarda para ese panel qué la retuvo: las tareas en segundo plano y las esperas programadas que van a despertar a Claude. De los compañeros de equipo apunta, por su nombre, los que retienen el aviso, y deja fuera los parados. El registro está en la propia máquina, junto al estado del panel (un fichero `.pause`), y no lleva el texto de la respuesta de Claude. La siguiente pausa lo sustituye, y lo borran el final de verdad del turno y el cierre de la sesión de Claude Code. Así, si una ventana se queda en 🔨 sin que llegue «Terminado», se puede ver qué estaba esperando.
+
+### Seguir a los compañeros de equipo nunca bloquea a un agente
+<!-- capability: push-notifications; requirement: following-the-teammates-never-holds-an-agent-back -->
+
+Los hooks con los que la máquina sigue a los compañeros de equipo de Claude Code nunca frenan a un agente ni le añaden texto: sigue o se detiene igual que sin ellos. Vale también si la máquina vuelve a una versión anterior del kit, que no los conoce, y los hooks siguen en los ajustes de Claude Code.
 
 ### Por qué no llegó una notificación
 <!-- capability: push-notifications; requirement: a-notice-the-hub-holds-back-leaves-a-log-line -->

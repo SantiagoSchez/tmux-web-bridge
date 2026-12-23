@@ -74,24 +74,24 @@ A stop leaves the teammate's mark in idle instead of removing it, so the verbs o
 - [x] 9.1 Run `/opsx:verify` and fix what it reports through the artifacts
 - [x] 9.2 Run `/ka:adversarial-review idle-teammates-finish-notice`: it applies because the change has a spec delta. Record its round with `ka review-rounds record <file> --source pre-pr`, triage its suggestions, ask its questions, and fix its blockers in the group «Fix of the review before the pull request»
 - [x] 9.3 Open the pull request with `/ka:commit --pr`
-- [ ] 9.4 Run `/ka:review-pr` in rounds as the bounded review loop says, and tick this task once `ka review-rounds gate` passes and the suggestions routed to `follow-up` have been offered
+- [x] 9.4 Run `/ka:review-pr` in rounds as the bounded review loop says, and tick this task once `ka review-rounds gate` passes and the suggestions routed to `follow-up` have been offered
 
 ## 10. Update the feature catalogue
 <!-- ka-step: 7 -->
 
-- [ ] 10.1 Run `/ka:update-features idle-teammates-finish-notice`
-- [ ] 10.2 Run `ka features-check --strict` and verify it exits 0
-- [ ] 10.3 Run the host-kit tests, and commit with `/ka:commit` once they pass
+- [x] 10.1 Run `/ka:update-features idle-teammates-finish-notice`
+- [x] 10.2 Run `ka features-check --strict` and verify it exits 0
+- [x] 10.3 Run the host-kit tests, and commit with `/ka:commit` once they pass
 
 ## 11. Green E2E pipeline run
 <!-- ka-step: 8 -->
 
-- [ ] 11.1 The project has no E2E suite; this step does not apply
+- [x] 11.1 The project has no E2E suite; this step does not apply
 
 ## 12. Human review
 <!-- ka-step: 9 -->
 
-- [ ] 12.1 Run the before-human-review action `Deploy the branch on the hub` (`ka scope` says whether it applies)
+- [x] 12.1 Run the before-human-review action `Deploy the branch on the hub` (`ka scope` says whether it applies)
 - [ ] 12.2 Ask the owner who reviews the pull request, and record the answer here
 
 ## 13. features-check before the archive

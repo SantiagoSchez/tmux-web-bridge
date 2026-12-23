@@ -38,6 +38,22 @@
         "question": 1,
         "nitpick": 0
       }
+    },
+    {
+      "n": 3,
+      "budgetRound": 2,
+      "mode": "incremental",
+      "sha": "332aa22d7c6f42f5e0757a070a25a8ffd77749ad",
+      "counted": true,
+      "source": "review-pr",
+      "at": "2026-12-23T01:30:50.351Z",
+      "counts": {
+        "critical": 0,
+        "required": 0,
+        "suggestion": 0,
+        "question": 0,
+        "nitpick": 0
+      }
     }
   ],
   "findings": [
@@ -120,8 +136,8 @@
       "origin": "introduced",
       "round": 2,
       "sha": "342ae5d1092e51e757814d041979d0a384a3cb87",
-      "state": "open",
-      "fixedIn": null,
+      "state": "fixed",
+      "fixedIn": 3,
       "reopened": 0,
       "reason": "Captured with a real Claude Code: a teammate interrupted with Esc in its own view sends SubagentStop and no TeammateIdle, and stays open and idle in background_tasks. The kit removes its mark, the marks no longer account for it and the window stays in 🔨. An accepted shutdown request sends SubagentStop and leaves background_tasks, with no harm.",
       "route": null,
