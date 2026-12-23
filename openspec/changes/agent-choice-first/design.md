@@ -56,9 +56,11 @@ Alternative considered: the system's picker on the phone, with names only. It wo
 
 The system's picker closes with the phone's back button, so the panel's list has to. `state.ts` holds the open list as a signal with its closing function, in place of the `openLists` counter of `Select.tsx`, and `dropdownOpen()` reads it. `backButton.ts` counts it in `layers()` without a fine pointer, and `closeTop()` closes it before anything else, taking it out of the count at once as the other layers do. With a mouse it is not counted: each opening would add a history entry for nothing.
 
-### D7. The selector and the permissions share a row when they fit
+### D7. The selector takes a row, with the permissions under it
 
-The selector grows from the width of its longest name, and «Saltarse los permisos» sits at its right on a computer's dialog and wraps below on a phone. The block still takes a row of its own in a footer, with the buttons under it.
+The selector is as wide as its row, up to the content of a computer's dialog (428 px), and «Saltarse los permisos» goes under it, or at its right in a wider sheet (the task form on a computer). The block still takes a row of its own in a footer, with the buttons under it.
+
+Alternative considered: both in one row on a computer. With a mouse, «GitHub Copilot CLI» with its mascot and the checkbox with its text need about 440 px, more than the dialog has.
 
 ## Risks / Trade-offs
 

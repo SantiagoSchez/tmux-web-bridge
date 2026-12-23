@@ -21,13 +21,13 @@
 
 ## 4. The agent selector as a drop-down
 
-- [ ] 4.1 Delegate this group to `ka-developer`: layer `web`, tasks 4.2 to 4.5, `design.md` and the spec deltas
-- [ ] 4.2 In `web/src/components/Select.tsx`, add the optional `icon`, drawn in the trigger and in each option of `ListSelect`, and pick `ListSelect` when there is one (D4, D5). Verify `pnpm --filter web typecheck` passes
-- [ ] 4.3 Hold the open list as a signal of `web/src/state.ts` in place of the `openLists` counter, and count and close it in `web/src/backButton.ts` without a fine pointer (D6). Verify `pnpm --filter web typecheck` passes
-- [ ] 4.4 Rewrite `web/src/components/AgentPicker.tsx` over `Select`, with the mascots at rest only with the `mascots` preference on (D4), keeping its props so `Dialogs.tsx` and `LaunchFields.tsx` do not change. Verify `pnpm --filter web typecheck` passes
-- [ ] 4.5 In `web/src/styles.css`, remove the rules of the button row, size the mascots of the trigger and the options, give the options `var(--tap)` without a fine pointer, and lay out the selector beside «Saltarse los permisos» (D5, D7). Verify in the browser check of 4.6
-- [ ] 4.6 Check every scenario of the `launch-agent` and `panel-dropdowns` deltas in a browser against the isolated hub, with a mouse at 1280 px and with touch emulation at 360 px: the closed selector and its list with moving mascots, choosing, a tap outside over a folder, the back button once and twice, mascots off, the task form, the keyboard, and another drop-down unchanged in both modes. Verify with a screenshot of the open list at each width
-- [ ] 4.7 Commit the group with `/ka:commit` once `pnpm --filter web typecheck` passes
+- [x] 4.1 Delegate this group to `ka-developer`: layer `web`, tasks 4.2 to 4.5, `design.md` and the spec deltas
+- [x] 4.2 In `web/src/components/Select.tsx`, add the optional `icon`, drawn in the trigger and in each option of `ListSelect`, and pick `ListSelect` when there is one (D4, D5). Verify `pnpm --filter web typecheck` passes
+- [x] 4.3 Hold the open list as a signal of `web/src/state.ts` in place of the `openLists` counter, and count and close it in `web/src/backButton.ts` without a fine pointer (D6). Verify `pnpm --filter web typecheck` passes
+- [x] 4.4 Rewrite `web/src/components/AgentPicker.tsx` over `Select`, with the mascots at rest only with the `mascots` preference on (D4), keeping its props so `Dialogs.tsx` and `LaunchFields.tsx` do not change. Verify `pnpm --filter web typecheck` passes
+- [x] 4.5 In `web/src/styles.css`, remove the rules of the button row, size the mascots of the trigger and the options, give the options `var(--tap)` without a fine pointer, and lay out the selector over «Saltarse los permisos» (D5, D7). Verify in the browser check of 4.6
+- [x] 4.6 Check every scenario of the `launch-agent` and `panel-dropdowns` deltas in a browser against the isolated hub, with a mouse at 1280 px and with touch emulation at 360 px: the closed selector and its list with moving mascots, choosing, a tap outside over a folder, the back button once and twice, mascots off, the task form, the keyboard, and another drop-down unchanged in both modes. Verify with a screenshot of the open list at each width
+- [x] 4.7 Commit the group with `/ka:commit` once `pnpm --filter web typecheck` passes
 
 ## 5. Run tests, typecheck and lint
 <!-- ka-step: 4 -->

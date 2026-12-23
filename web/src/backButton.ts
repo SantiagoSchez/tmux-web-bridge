@@ -1,10 +1,10 @@
 import { effect } from '@preact/signals';
-import { isDesktop } from './prefs';
+import { finePointer, isDesktop } from './prefs';
 import { closePreviewLayer, previewLayers, leaveTab, shownTab, shownTabSteps } from './windowTabs';
-import { dialog, dialogStep, drawerOpen, paletteOpen, scratchpadsOpen, settingsTab, sheet, taskLayer } from './state';
+import { dialog, dialogStep, drawerOpen, openDropdown, paletteOpen, scratchpadsOpen, settingsTab, sheet, taskLayer } from './state';
 
-// The phone's back button closes what is open on top (a dialog, a menu, a sheet, a
-// section of the settings, the search, a drawer) instead of leaving the page. Each
+// The phone's back button closes what is open on top (a drop-down's list, a dialog, a menu, a
+// sheet, a section of the settings, the search, a drawer) instead of leaving the page. Each
 // of those layers has a history entry of ours, with the same URL and its depth in the
 // state (1 for the bottom one), pushed when it opens: going back from it closes it.
 //
@@ -25,6 +25,8 @@ import { dialog, dialogStep, drawerOpen, paletteOpen, scratchpadsOpen, settingsT
  * preview or a graph's details one more over the tab, dialog or sheet that holds it, a dialog's step
  * (`dialogStep`) one more over its dialog, and the «Tareas» board's explorer one per step
  * (its boards and repositories, a board's or repository's items, an item whole, an item's form).
+ * A drop-down's list counts one more on a touch screen, where the system's picker it stands for
+ * closes with back; with a mouse each opening would leave an entry behind for nothing.
  */
 function layers(): number {
   const settingsSection = sheet.value === 'settings' && !!settingsTab.value && !isDesktop.value;
@@ -33,7 +35,12 @@ function layers(): number {
   const step = !!dialog.value && !!dialogStep.value;
   const t = taskLayer.value;
   const board = !t ? 0 : t.kind === 'edit' ? 1 : 1 + Number(!!t.place) + Number(!!t.viewing) + Number(!!t.picked);
-  return Number(!!dialog.value) + Number(step) + Number(!!sheet.value) + Number(settingsSection) + Number(paletteOpen.value) + Number(drawerOpen.value) + Number(scratchpadsOpen.value) + tab + previews + board;
+  return Number(listOpen()) + Number(!!dialog.value) + Number(step) + Number(!!sheet.value) + Number(settingsSection) + Number(paletteOpen.value) + Number(drawerOpen.value) + Number(scratchpadsOpen.value) + tab + previews + board;
+}
+
+/** Whether a drop-down's list is open as a layer: only without a fine pointer. */
+function listOpen(): boolean {
+  return !finePointer.value && !!openDropdown.value;
 }
 
 /**
@@ -72,14 +79,19 @@ function topOwner(): unknown {
 }
 
 /**
- * Closes the one on top; a preview layer (an explorer's preview, a graph's details) before what holds it, and the settings on
+ * Closes the one on top; a drop-down's list before anything, a preview layer (an explorer's preview, a graph's details) before what holds it, and the settings on
  * the phone go from a section back to their list first. The tab shown is under all the
  * rest: it closes (or, with changes not saved, stays) and where it was opened from shows.
  */
 function closeTop(): void {
   const owner = topOwner();
   const preview = owner === null ? undefined : previewLayers.value.find((p) => p.owner === owner);
-  if (preview) closePreviewLayer(preview);
+  if (listOpen()) {
+    // Out of the count at once, as a dialog's step below.
+    const shut = openDropdown.value!;
+    openDropdown.value = null;
+    shut();
+  } else if (preview) closePreviewLayer(preview);
   else if (dialog.value && dialogStep.value) {
     // Out of the count at once: the step goes only on the next render, and popstate
     // keeps calling this while more layers are counted than entries are left.

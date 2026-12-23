@@ -52,7 +52,7 @@ The agent selector SHALL show the chosen agent whole when closed, and every agen
 
 - **GIVEN** the panel on a screen 1280 px wide
 - **WHEN** the owner opens «Nueva ventana»
-- **THEN** the selector and «Saltarse los permisos» are whole in one row, inside the dialog's margins
+- **THEN** the selector, and «Saltarse los permisos» under it, are whole inside the dialog's margins
 
 #### Scenario: The task form on a phone
 
