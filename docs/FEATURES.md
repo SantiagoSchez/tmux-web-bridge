@@ -961,6 +961,16 @@ Mientras dura el silencio, la campana aparece tachada y dice hasta cuándo: «Si
 
 El silencio calla lo mismo que el horario de descanso: las 🙋 preguntas, los 💬 permisos y los ✅ turnos terminados de Claude Code, los avisos de que una automatización o un mensaje programado no se han podido lanzar, y los 📨 mensajes entre agentes que esperan tu decisión, que siguen en «Pendientes». Los iconos de las ventanas, los pendientes y la Actividad siguen igual, así que el error de una automatización se ve en la Actividad aunque no llegue al móvil. La notificación de prueba de «Enviar prueba» llega siempre.
 
+### Las notificaciones llegan se llame como se llame la máquina
+<!-- capability: push-notifications; requirement: every-push-carries-a-topic-the-push-services-accept -->
+
+Los servicios que entregan las notificaciones a cada navegador, como el de Apple en el iPhone, rechazan un aviso si la etiqueta con la que se agrupa no cumple su formato. El servidor central envía siempre una etiqueta válida, sea cual sea el nombre de la máquina y de la ventana: una pregunta de Claude Code en una máquina llamada `mac-mini`, o en una con un nombre muy largo, se envía con una etiqueta que esos servicios aceptan.
+
+### Sin conexión, solo espera el último aviso de cada ventana
+<!-- capability: push-notifications; requirement: a-pending-push-is-replaced-only-by-a-newer-one-with-its-tag -->
+
+Si el móvil está sin conexión, el servicio de notificaciones guarda solo el último aviso pendiente de cada ventana: si una misma ventana avisa dos veces, el segundo sustituye al primero. Los avisos de otra ventana nunca se pierden por eso, aunque las dos sean de la misma máquina y su nombre sea muy largo.
+
 ## Actividad
 
 ### Los eventos iguales y seguidos, en una fila
