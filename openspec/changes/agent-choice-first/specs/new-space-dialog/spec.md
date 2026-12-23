@@ -48,7 +48,7 @@ The first screen of «Nuevo espacio» and «Nueva ventana» and the repo step SH
 
 ### Requirement: The other ways to open sit in one row under the search
 
-The first screen of «Nuevo espacio» and «Nueva ventana» SHALL show, right under the search field and above the folder list, one row with three buttons: «Otra carpeta», «Temporal», and «Vacío» in «Nuevo espacio» or «Vacía» in «Nueva ventana». «Otra carpeta» SHALL open a step that browses the machine to open a folder that is not in the list or to make a new one; «Temporal» and «Vacío» or «Vacía» SHALL do what «Carpeta temporal» and «Espacio vacío» or «Ventana vacía» did. The folder list SHALL hold only folders.
+The first screen of «Nuevo espacio» and «Nueva ventana» SHALL show, under the search field and above the folder list, one row with three buttons: «Otra carpeta», «Temporal», and «Vacío» in «Nuevo espacio» or «Vacía» in «Nueva ventana». «Otra carpeta» SHALL open a step that browses the machine to open a folder not in the list or make a new one; «Temporal» and «Vacío» or «Vacía» SHALL do what «Carpeta temporal» and «Espacio vacío» or «Ventana vacía» did. The folder list SHALL hold only folders.
 
 #### Scenario: The row in «Nuevo espacio»
 

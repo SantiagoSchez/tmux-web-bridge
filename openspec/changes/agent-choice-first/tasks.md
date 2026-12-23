@@ -32,15 +32,15 @@
 ## 5. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
 
-- [ ] 5.1 Run `pnpm --filter web typecheck` and verify it passes
-- [ ] 5.2 Run `ka pr-check --before-review` and fix every failure
+- [x] 5.1 Run `pnpm --filter web typecheck` and verify it passes
+- [x] 5.2 Run `ka pr-check --before-review` and fix every failure
 
 ## 6. Update the documentation and the changelog
 <!-- ka-step: 5 -->
 
-- [ ] 6.1 With `/ka:update-docs`, add to the `AgentPicker` convention of `docs/dev-standards/web-standards.md` where the choices go: first where a row launches with one tap, by the button where a button does; and in the drop-down convention, the `icon` of `Select`, when it opens the panel's list on touch, and its layer of the back button. Verify both sections say it
-- [ ] 6.2 Add the changelog entry with `/ka:changelog` and verify `ka pr-check --before-review` accepts it
-- [ ] 6.3 Commit the group with `/ka:commit` once `pnpm --filter web typecheck` passes
+- [x] 6.1 With `/ka:update-docs`, add to the `AgentPicker` convention of `docs/dev-standards/web-standards.md` where the choices go: first where a row launches with one tap, by the button where a button does; and in the drop-down convention, the `icon` of `Select`, when it opens the panel's list on touch, and its layer of the back button. Verify both sections say it
+- [x] 6.2 Add the changelog entry with `/ka:changelog` and verify `ka pr-check --before-review` accepts it
+- [x] 6.3 Commit the group with `/ka:commit` once `pnpm --filter web typecheck` passes
 
 ## 7. Review loop
 <!-- ka-step: 6 -->

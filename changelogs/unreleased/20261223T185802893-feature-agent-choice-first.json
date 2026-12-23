@@ -1,0 +1,6 @@
+{
+  "type": "changed",
+  "scope": "web",
+  "description": "Cambiada la elección del agente en «Nuevo espacio» y «Nueva ventana»: ahora va arriba del todo, junto a «Saltarse los permisos», antes de las carpetas y de los botones que ya abren algo. El agente se elige en un desplegable, con la mascota animada y el nombre de cada uno, también en las tareas, las automatizaciones y los mensajes programados",
+  "breaking": false
+}
