@@ -228,7 +228,8 @@ if [ "$SKIP_TMUX" = 0 ]; then
         say "$TMUX_CONF carga el kit: $LINE$copy"
     fi
     rm -f "$tmp"
-    if [ "${TWB_NO_TMUX_RELOAD:-0}" != 1 ] && tmux info >/dev/null 2>&1; then
+    # list-sessions y no info: sin nadie conectado, info falla en tmux 3.2a a 3.5a.
+    if [ "${TWB_NO_TMUX_RELOAD:-0}" != 1 ] && tmux list-sessions >/dev/null 2>&1; then
         tmux source-file "$KIT/tmux.conf" && same "Cargado en el tmux en marcha"
     fi
 fi

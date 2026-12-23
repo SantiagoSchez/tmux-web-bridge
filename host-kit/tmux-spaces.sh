@@ -193,8 +193,10 @@ resurrect_dir() {
     local dir
     dir="$(tmux show-option -gqv @resurrect-dir)"
     if [ -n "$dir" ]; then
+        # Lo mismo que expande tmux-resurrect.
         dir="${dir/#\~/$HOME}"
         dir="${dir//\$HOME/$HOME}"
+        dir="${dir//\$HOSTNAME/$(hostname)}"
     elif [ -d "$HOME/.tmux/resurrect" ]; then
         dir="$HOME/.tmux/resurrect"
     else

@@ -495,7 +495,10 @@ const KIT_HOOKS = ['pane-focus-in', 'pane-exited', 'after-kill-pane', 'window-un
 /**
  * Takes the kit out of a machine's running tmux, which loaded it with its tmux.conf: its keys,
  * hooks and options. The user's own tmux.conf is loaded again after, for what was theirs.
- * exit-empty goes back last: a server with no sessions ends as soon as it is on again.
+ * exit-empty goes back last, and both files load in one call to tmux: a server with no sessions
+ * does not end while a client is connected, so the user's `exit-empty off` is read in time.
+ * A failure in the first file does not stop the second. The server is asked for with
+ * list-sessions: with nobody attached, `info` fails on tmux 3.2a to 3.5a.
  */
 async function unloadKit(host: HostMonitor): Promise<void> {
   const keys = await host.exec.run(['list-keys']).catch(() => '');
@@ -503,8 +506,9 @@ async function unloadKit(host: HostMonitor): Promise<void> {
   const tmux = host.exec.tmuxCommand;
   await host.exec
     .shell(
-      `PATH="$PATH:${EXTRA_PATH}"; export PATH; ${tmux} info >/dev/null 2>&1 || exit 0; f=$(mktemp); cat > "$f"; ${tmux} source-file "$f"; rm -f "$f"; ` +
-        `for c in "$HOME/.tmux.conf" "$HOME/.config/tmux/tmux.conf"; do [ -f "$c" ] && ${tmux} source-file -q "$c" && break; done; true`,
+      `PATH="$PATH:${EXTRA_PATH}"; export PATH; ${tmux} list-sessions >/dev/null 2>&1 || exit 0; f=$(mktemp); cat > "$f"; set -- source-file "$f"; ` +
+        `for c in "$HOME/.tmux.conf" "$HOME/.config/tmux/tmux.conf"; do [ -f "$c" ] && { set -- "$@" ';' source-file -q "$c"; break; }; done; ` +
+        `${tmux} "$@"; rm -f "$f"; true`,
       20_000,
       Buffer.from(`${lines.join('\n')}\n`),
     )

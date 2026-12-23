@@ -631,6 +631,20 @@ chmod +x "$T/sin-lista/tmux"
 save_again
 PATH="$T/sin-lista:$PATH" closed
 same "…si falla la consulta de los espacios, no" "$(saved)" guardado
+# Una carpeta para cada máquina, como la lee tmux-resurrect. tmux 3.4 le da la opción con una \
+# delante de cada «$», y esa \ se queda en la carpeta que usa; con «$HOME» le saldría una ruta
+# relativa, así que ahí la carpeta personal va con «~».
+if [ -z "$TMUX_34" ]; then
+    tmc set-option -g @resurrect-dir '$HOME/saves/$HOSTNAME'
+    SAVES_HOST="$HOME/saves/$(hostname)"
+else
+    tmc set-option -g @resurrect-dir '~/saves/$HOSTNAME'
+    SAVES_HOST="$HOME/saves/\\$(hostname)"
+fi
+save_again "$SAVES_HOST"
+closed
+same "…con \$HOSTNAME en @resurrect-dir, quita el de la carpeta de esta máquina" "$(saved "$SAVES_HOST")" sin-last
+tmc set-option -g @resurrect-dir "$SAVES"
 tmc kill-server
 save_again "$XDG_DATA_HOME/tmux/resurrect"
 closed

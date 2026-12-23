@@ -49,6 +49,8 @@ The hub guards it as it does `TITLE_SCRIPT`: `if-shell 'test -x #{q:@twb_kit_dir
 - `@continuum-restore` is `on` in this server. Without an automatic restore nothing comes back by itself, and the owner may want to restore by hand. It also leaves alone a server that does not load the owner's plugins, such as a test's.
 - `last` is a symbolic link in `resurrect_dir`. A regular file would be the save itself.
 
+`resurrect_dir` also reads `$HOSTNAME` in `@resurrect-dir`, as tmux-resurrect does: without it, `last` is not found where the owner keeps a folder for each machine.
+
 Only the link goes. The `tmux_resurrect_*.txt` files stay, and `ln -s <file> last` in that folder undoes it.
 
 ### D5. default-terminal falls back only when it is empty
@@ -57,7 +59,9 @@ In `host-kit/tmux.conf`, `if -F '#{default-terminal}'` with nothing to do when i
 
 ### D6. Uninstalling unsets exit-empty last
 
-`unloadKit` in `server/src/kit.ts` adds `set-option -su exit-empty` as its last line and then loads the owner's `tmux.conf`, as it does for the rest. On a server with no spaces the server ends there, which is tmux's own behaviour. `default-terminal` needs nothing: the owner's file sets it again.
+`unloadKit` in `server/src/kit.ts` adds `set-option -su exit-empty` as its last line and then loads the owner's `tmux.conf`, as it does for the rest. Both files load in one call to tmux: tmux does not end an empty server while a client is connected, so the owner's `exit-empty off` is read before the server could end. With the default, a server with no spaces ends after that call, which is tmux's own behaviour.
+
+What asks whether a tmux server is running, here and in `install.sh`, is `tmux list-sessions`. `tmux info` fails with «no current client» on tmux 3.2a to 3.5a when nobody is attached, and the kit stayed loaded there. `default-terminal` needs nothing: the owner's file sets it again.
 
 ## Flow
 
@@ -73,6 +77,7 @@ tmux-spaces.sh closed ── no space left, @continuum-restore on ──► remo
 - [A space ends by itself, the owner closes the only other one, and the last save still holds both] → both are forgotten. The files stay, and tmux-continuum's next save would have dropped the first one too.
 - [A save that began before the close ends after it and links the closed spaces again] → they can come back after a restart, as today. The window is the seconds a save takes.
 - [Two tmux servers of the same user share tmux-resurrect's folder] → closing the last space of one drops the link the other wrote. The other's next save makes it again. They already overwrite each other's saves.
+- [tmux 3.4 gives `@resurrect-dir` with a `\` before each `$`, and tmux-resurrect then saves in a folder with that `\` in its name; with `$HOME`, in a relative one] → `resurrect_dir` reads the option as the plugin does, so with `~/saves/$HOSTNAME` the kit forgets the save there too. With `$HOME`, tmux-resurrect itself does not work well on 3.4, and the kit does not mend it.
 - [Older tmux versions answer something else with no sessions] → the tests run on 3.2a, 3.3a, 3.4 and 3.5a in containers.
 
 ## Migration Plan

@@ -37,6 +37,17 @@
 - [x] 4.6 In `server/src/actions.test.ts` and against a real isolated tmux, first: `killSession`, `killWindow` and `killPane` chain the notice, a kit without the verb and a machine without the kit close with no error, and a close that fails still fails. Then implement it in `server/src/actions.ts` with one helper
 - [x] 4.7 Commit the group with `/ka:commit` once the tests of both layers pass
 
+## 4b. Fix of the review before the pull request
+
+- [x] 4b.1 Delegate this group to `ka-developer`: layers `host-kit` and `server`, tasks 4b.2 to 4b.5, findings R1-01 and R1-02, `design.md` (D4, D6) and the spec delta
+- [x] 4b.2 In `scripts/test-kit-update.sh`, first: uninstalling takes the kit out of a running tmux with nobody attached, ends a server with no spaces, and leaves it running when the owner's `tmux.conf` sets `exit-empty off`. See them fail where the bug shows (tmux 3.2a to 3.5a for the first two)
+- [x] 4b.3 In `unloadKit` (`server/src/kit.ts`), ask for the server with `list-sessions` and load both files in one call to tmux (D6); the same guard in `host-kit/install.sh`, with its test
+- [x] 4b.4 In `scripts/test-spaces.sh`, first: `closed` with `$HOSTNAME` in `@resurrect-dir` removes that folder's `last`. Then expand it in `resurrect_dir`
+- [x] 4b.5 Run `scripts/test-kit-update.sh` and `scripts/test-spaces.sh` in the containers with tmux 3.2a, 3.3a, 3.4 and 3.5a and note the result of each
+  - tmux 3.2a, 3.3a, 3.4, 3.5a and 3.8 (this machine): both scripts pass. On 3.4 the case of `$HOSTNAME` uses `~`, since tmux-resurrect does not read `$HOME` well there
+- [x] 4b.6 Fix the documents: R1-04 (the tests that start a real tmux) and R1-05 (the changelog entry), and R1-03 (the README's recovery) if the triage routes it to `fix`
+- [x] 4b.7 Commit the group with `/ka:commit` once the tests of both layers pass
+
 ## 5. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
 
@@ -58,7 +69,7 @@
 <!-- ka-step: 6 -->
 
 - [x] 7.1 Run `/opsx:verify` and fix what it reports through the artifacts
-- [ ] 7.2 Run `/ka:adversarial-review keep-closed-spaces-closed`: it applies because the change has a spec delta. Record its round with `ka review-rounds record <file> --source pre-pr` and handle its findings as the rule says
+- [x] 7.2 Run `/ka:adversarial-review keep-closed-spaces-closed`: it applies because the change has a spec delta. Record its round with `ka review-rounds record <file> --source pre-pr` and handle its findings as the rule says
 - [ ] 7.3 Open the pull request with `/ka:commit --pr`
 - [ ] 7.4 Run `/ka:review-pr` in rounds as the bounded review loop says; tick only once `ka review-rounds gate` passes and the follow-ups have been offered
 

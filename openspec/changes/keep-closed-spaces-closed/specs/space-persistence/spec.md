@@ -24,7 +24,7 @@ On a machine with the kit, closing the last space SHALL leave the tmux server ru
 
 ### Requirement: Closing the last space on purpose forgets the save
 
-When the owner closes a space, a window or a pane from the panel or with the kit's shortcuts, and no space is left on a server where tmux-continuum restores at start, the kit SHALL stop pointing at the last tmux-resurrect save. The panel's own terminal sessions SHALL NOT count as spaces. The save files SHALL stay on disk.
+When the owner closes a space, a window or a pane from the panel or with the kit's shortcuts, and no space is left on a server where tmux-continuum restores at start, the kit SHALL stop pointing at the last tmux-resurrect save. The panel's own terminal sessions SHALL NOT count as spaces. The save files SHALL stay on disk. The kit SHALL find the save in the folder tmux-resurrect uses, with `~`, `$HOME` and `$HOSTNAME` in `@resurrect-dir` read as tmux-resurrect reads them.
 
 #### Scenario: Restarting after closing everything from the panel
 
@@ -55,6 +55,12 @@ When the owner closes a space, a window or a pane from the panel or with the kit
 - **GIVEN** a machine with tmux-resurrect that does not restore at start
 - **WHEN** the owner closes its last space
 - **THEN** the save stays as it was, and the owner can restore it by hand
+
+#### Scenario: A save folder for each machine
+
+- **GIVEN** a machine whose `tmux.conf` sets `@resurrect-dir` to `$HOME/saves/$HOSTNAME`
+- **WHEN** the owner closes its last space from the panel
+- **THEN** the save in that machine's folder is forgotten
 
 ### Requirement: Spaces nobody closed keep their save
 
@@ -100,10 +106,28 @@ When the kit loads and tmux's `default-terminal` is empty, the kit SHALL set it 
 
 ### Requirement: Removing the kit gives the server's setting back
 
-Removing the kit from a machine SHALL return the running tmux server to the owner's own setting for a server with no spaces: the one in their `tmux.conf`, else tmux's default.
+Removing the kit from a machine SHALL return the running tmux server to the owner's own setting for a server with no spaces: the one in their `tmux.conf`, else tmux's default. It SHALL do so whether or not a client is attached and whether or not a space is open.
 
 #### Scenario: Uninstalling
 
 - **GIVEN** a machine with the kit and the space «shop», whose `tmux.conf` says nothing about `exit-empty`
 - **WHEN** the owner removes the machine from the panel, and later closes «shop»
 - **THEN** «shop» stays open during the removal, and closing it ends the tmux server
+
+#### Scenario: Uninstalling with nobody attached
+
+- **GIVEN** a machine with the kit and the space «shop», and no client attached to its tmux
+- **WHEN** the owner removes the machine from the panel
+- **THEN** the running tmux has none of the kit's keys, hooks and options, and closing «shop» ends the server
+
+#### Scenario: Uninstalling with no spaces
+
+- **GIVEN** a machine with the kit whose tmux server runs with no spaces
+- **WHEN** the owner removes the machine from the panel
+- **THEN** the tmux server ends
+
+#### Scenario: Uninstalling with no spaces and the owner's own setting
+
+- **GIVEN** a machine with the kit whose tmux server runs with no spaces, and whose `tmux.conf` sets `exit-empty off`
+- **WHEN** the owner removes the machine from the panel
+- **THEN** the tmux server is still running
