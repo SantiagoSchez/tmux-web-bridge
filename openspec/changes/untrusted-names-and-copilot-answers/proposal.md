@@ -36,7 +36,7 @@ None.
 ## Impact
 
 - **host-kit**: `tmux-window-title.sh`, `tmux-spaces.sh`, `agy-hook.sh`, `lib.sh`, `tmux.conf`; tests `scripts/test-window-title.sh` and `scripts/test-spaces.sh`. The fix reaches a machine when its kit is updated.
-- **server**: `actions.ts`, `tasks.ts`, `exec.ts`, `copilot-usage.ts` and their tests.
+- **server**: `actions.ts`, `tasks.ts`, `temp.ts`, `exec.ts`, `copilot-usage.ts` and their tests.
 - **web**: the close dialog's note, `menus.ts`.
 - **shared**: `shell.ts`, `panes.ts`, `copilot.ts`, used by the hub and the panel.
 - **External services**: GitHub's `copilot_internal/user`, asked as before.

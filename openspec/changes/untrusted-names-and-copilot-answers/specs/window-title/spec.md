@@ -29,6 +29,11 @@ The name the panel or the kit gives a window or a space SHALL be the text the ow
 - **WHEN** the owner names a window or a space `done;`, from the panel or from tmux
 - **THEN** it is named `done;`
 
+#### Scenario: A name with a tmux style in it
+
+- **WHEN** the owner names a window or a space `notes #[x]`, from the panel or from tmux
+- **THEN** it is named `notes #[x]`, with one `#`
+
 #### Scenario: Antigravity's own title
 
 - **GIVEN** an Antigravity conversation whose title is `Fix #{42}` and whose window it did not rename
