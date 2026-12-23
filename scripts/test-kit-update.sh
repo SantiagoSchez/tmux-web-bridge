@@ -219,6 +219,14 @@ expect "prefix x pasa por el script del clon" "$(tmux -L twbkit list-keys -T pre
 expect "…y los atajos que el kit anterior reescribió, también" "$(tmux -L twbkit list-keys | grep -c '\.scripts/' || true)" "^0\$"
 # El renombrado de la ventana lo permite el hook PreToolUse: ninguna regla en los ajustes.
 allow_rules() { jq -c '.permissions.allow // []' "$HOME/.claude/settings.json"; }
+# Las órdenes del kit en los tres hooks que siguen a los agentes de un panel.
+agent_hooks() {
+    jq -c '.hooks | [.SubagentStart, .SubagentStop, .TeammateIdle]
+        | map([.[]?.hooks[].command | select(test("tmux-window-title\\.sh\" agent ")) | capture("\" (?<verb>agent [a-z]+)").verb])' \
+        "$HOME/.claude/settings.json"
+}
+AGENT_HOOKS='^\[\["agent start"\],\["agent stop"\],\["agent idle"\]\]$'
+expect "Los hooks de los agentes, cada uno una sola vez" "$(agent_hooks)" "$AGENT_HOOKS"
 expect "El kit no escribe ninguna regla de permisos, y las tuyas se quedan" "$(allow_rules)" '^\["Bash\(ls:\*\)"\]$'
 before="$(cat "$HOME/.tmux.conf")"
 settings_before="$(cat "$HOME/.claude/settings.json")"
@@ -229,6 +237,7 @@ expect "Reinstalar no reescribe settings.json" \
 expect "Reinstalar no cambia ~/.tmux.conf" "$([ "$before" = "$(cat "$HOME/.tmux.conf")" ] && echo igual)" "^igual\$"
 expect "El hook SessionStart que pide las rutas como enlaces está una sola vez" "$(jq '[.hooks.SessionStart[].hooks[].command | select(test("tmux-window-title\\.sh\" context$"))] | length' "$HOME/.claude/settings.json")" "^1\$"
 expect "…tampoco al reinstalar" "$(allow_rules)" '^\["Bash\(ls:\*\)"\]$'
+expect "…y los de los agentes siguen una sola vez" "$(agent_hooks)" "$AGENT_HOOKS"
 
 # ------------------------------------------------------------ agy (Antigravity CLI)
 # El kit solo toca los ficheros de agy donde agy está (en el PATH o con su carpeta
@@ -341,6 +350,7 @@ expect "…sin dejar nada" "$(grep -c '^LEFT' "$T/driver.log" || true)" "^0\$"
 expect "…ni el clon" "[$(ls -d "$KIT" 2>/dev/null)]" '^\[\]$'
 expect "…ni el bloque de ~/.tmux.conf" "$(grep -c 'tmux-web-bridge' "$HOME/.tmux.conf" || true)" "^0\$"
 expect "…ni los hooks de Claude" "$(grep -c 'tmux-web-bridge' "$HOME/.claude/settings.json" || true)" "^0\$"
+expect "…ni ninguno de los tres eventos de los agentes" "$(jq -c '[.hooks.SubagentStart, .hooks.SubagentStop, .hooks.TeammateIdle]' "$HOME/.claude/settings.json")" '^\[null,null,null\]$'
 expect "…y tus reglas de permisos se quedan como estaban" "$(jq -c '.permissions' "$HOME/.claude/settings.json")" '^\{"allow":\["Bash\(ls:\*\)"\]\}$'
 expect "…ni la entrada de agy, y la del dueño se queda" "$(jq -c . "$AGY_HOOKS")" '^\{"other":\{"Stop":\[\{"type":"command","command":"/opt/otro/hook\.sh"\}\]\}\}$'
 expect "…ni su status line, y los ajustes del dueño se quedan" "$(jq -c . "$AGY_SETTINGS")" '^\{"altScreenMode":"always","trustedWorkspaces":\["/home/dev/shop"\]\}$'

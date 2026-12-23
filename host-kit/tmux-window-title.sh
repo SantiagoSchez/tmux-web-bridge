@@ -24,7 +24,10 @@
 #   tmux-window-title.sh context               inicio de Claude: le pide las rutas como enlaces
 #                                              (imprime el JSON del hook SessionStart)
 #   tmux-window-title.sh focus <pane-id>       el panel recibe foco: ✅ pasa a 🤖
-#   tmux-window-title.sh clear                 borra el estado del panel actual
+#   tmux-window-title.sh clear                 borra el estado del panel actual (JSON de SessionEnd por
+#                                              stdin: tras un /clear quedan las marcas de sus agentes)
+#   tmux-window-title.sh agent <start|stop|idle>   un agente de Claude Code en el panel empieza, para o se
+#                                              queda sin nada que hacer (JSON por stdin); no imprime nada
 #   tmux-window-title.sh rename <window-id> [nombre]   fija el nombre (vacío = automático)
 #   tmux-window-title.sh reload <pane-id>      relanza el panel: shell nueva (recarga .zshrc) y,
 #                                              si tenía un agente, lo reanuda con su conversación
@@ -50,6 +53,13 @@
 # despertar a Claude (un subagente, un workflow, un monitor, un /loop...) es una pausa: el
 # panel sigue en 🔨 y no se avisa (background_wakeups). Lo que la retuvo queda en
 # $STATE_DIR/<panel>.pause hasta la siguiente pausa o el final de verdad.
+# Los agentes del panel (subagentes y compañeros) quedan en $STATE_DIR/<panel>.agents, una
+# línea «<working|idle>\t<agent_id>\t<nombre>» por agente, porque el JSON del Stop no dice si
+# un compañero trabaja: SubagentStart lo marca working, SubagentStop quita su marca y
+# TeammateIdle la deja en idle (agent), y una herramienta usada por uno marcado idle lo
+# devuelve a working (wake_agent). Las marcas viven lo que los agentes, no lo que la
+# conversación: se quedan tras /clear y al compactar, y se van al terminar la sesión o al
+# empezar otra.
 # La carpeta en la que trabaja Claude (el cwd del JSON de cada hook) queda en
 # $STATE_DIR/<panel>.cwd y en la opción @agent_cwd del panel, que el hub toma como carpeta
 # del panel: tmux da la del grupo de procesos en primer plano, que es la del shell que lanzó
@@ -152,9 +162,11 @@ ssh_host_for_pid() {
     ssh_dest_from_cmdline "$cmd"
 }
 
-# Borra el estado de un panel y todo lo que el kit guarda de él.
+# Borra el estado de un panel y todo lo que el kit guarda de él. Con keep-agents en $2, menos
+# las marcas de sus agentes, que siguen abiertos (un /clear).
 forget_pane() {
     rm -f "$STATE_DIR/$1"{,.since,.pause,.cwd,.title,.agent,.agysl,.agyq,.agytitle,.agyask,.lasttool,.agywatch}
+    [ "${2:-}" = keep-agents ] || rm -f "$STATE_DIR/$1.agents"
 }
 
 # Estado de un panel: "<estado>\t<nombre>" desde su fichero, o detección de ssh. agy no avisa
@@ -450,6 +462,73 @@ note_cwd() {
     return 0
 }
 
+# Deja en AGENT_MARK y AGENT_NAME la marca del agente $1 en el panel y su nombre (vacíos si
+# no tiene).
+read_agent_mark() {
+    local file="$STATE_DIR/$TMUX_PANE.agents" mark id name
+    AGENT_MARK="" AGENT_NAME=""
+    [ -f "$file" ] || return 0
+    while IFS=$'\t' read -r mark id name; do
+        [ "$id" = "$1" ] && AGENT_MARK="$mark" AGENT_NAME="$name"
+    done < "$file"
+}
+
+# Pone la marca $2 (working o idle), con el nombre $3, al agente $1; sin $2, se la quita. Con el
+# candado cogido. El fichero se cambia de una vez (mv): wake_agent lo lee sin candado.
+set_agent_mark() {
+    local file="$STATE_DIR/$TMUX_PANE.agents" agent="$1" new="${2:-}" label="${3:-}" mark id name out=""
+    if [ -f "$file" ]; then
+        while IFS=$'\t' read -r mark id name; do
+            [ "$id" = "$agent" ] || out="$out$mark"$'\t'"$id"$'\t'"$name"$'\n'
+        done < "$file"
+    fi
+    [ -n "$new" ] && out="$out$new"$'\t'"$agent"$'\t'"$label"$'\n'
+    if [ -n "$out" ]; then
+        printf '%s' "$out" > "$file.tmp" && mv -f "$file.tmp" "$file"
+    else
+        rm -f "$file"
+    fi
+}
+
+# Un agente de Claude Code en el panel, subagente o compañero (hooks SubagentStart,
+# SubagentStop y TeammateIdle). Sin agent_id (un TeammateIdle anterior a 2.1.290) no se sabe
+# cuál es y no cambia nada. Ni tmux ni hub, y nada en stdout, que Claude Code le daría al
+# agente.
+cmd_agent() {
+    local event="${1:-}" id="" name=""
+    [ -n "${TMUX_PANE:-}" ] && [ -n "$PAYLOAD" ] || return 0
+    { IFS= read -r id; IFS= read -r name; } < <(jq -r '(.agent_id // ""), (.agent_type // "") | gsub("[\t\n\r]"; " ")' <<< "$PAYLOAD" 2>/dev/null)
+    [ -n "$id" ] || return 0
+    case "$event" in
+        start) set_agent_mark "$id" working "$name" ;;
+        idle)  set_agent_mark "$id" idle "$name" ;;
+        stop)  set_agent_mark "$id" ;;
+    esac
+}
+
+# Un agente marcado idle que usa una herramienta vuelve a trabajar (hook PreToolUse): otro hook
+# pudo impedirle quedarse sin nada que hacer (un TeammateIdle que sale con 2), y entonces no
+# llega ningún SubagentStart. Corre antes de la vía rápida de tool y sin jq: sin marcas o sin
+# agent_id, casi nada, y el candado solo si hay algo que cambiar. El agent_id se busca solo en
+# lo que va antes de "tool_input" (Claude Code lo manda antes): uno de la entrada de la
+# herramienta no es el de quien la usa.
+wake_agent() {
+    local head id
+    [ -f "$STATE_DIR/$TMUX_PANE.agents" ] || return 0
+    head="${PAYLOAD%%\"tool_input\"*}"
+    [[ "$head" =~ \"agent_id\"[[:space:]]*:[[:space:]]*\"([^\"]+)\" ]] || return 0
+    id="${BASH_REMATCH[1]}"
+    read_agent_mark "$id"
+    [ "$AGENT_MARK" = idle ] || return 0
+    # En una subshell: su candado se suelta al salir, antes de que la llamada tome el suyo.
+    (
+        lock
+        # Con el candado, otra vez: un SubagentStop pudo quitar la marca mientras tanto.
+        read_agent_mark "$id"
+        [ "$AGENT_MARK" != idle ] || set_agent_mark "$id" working "$AGENT_NAME"
+    )
+}
+
 cmd_state() {
     local state="$1" name="${2:-}" old_state="" old_sid="" old_agent="" payload="" event wakeups=""
     [ -n "${TMUX_PANE:-}" ] || return 0
@@ -507,6 +586,12 @@ cmd_start() {
     case "$source" in
         startup|clear) : > "$STATE_DIR/$TMUX_PANE.title" ;;
         resume) rm -f "$STATE_DIR/$TMUX_PANE.title" ;;
+    esac
+    # Las marcas de los agentes: tras /clear y al compactar siguen abiertos; una sesión que
+    # empieza o se reanuda no tiene ninguno.
+    case "$source" in
+        clear|compact) ;;
+        *) rm -f "$STATE_DIR/$TMUX_PANE.agents" ;;
     esac
     cmd_refresh "$(tmux display-message -p -t "$TMUX_PANE" '#{window_id}' 2>/dev/null)"
 }
@@ -765,9 +850,14 @@ cmd_focus() {
     cmd_refresh "$(tmux display-message -p -t "$pane" '#{window_id}' 2>/dev/null)"
 }
 
+# SessionEnd de Claude Code, o a mano sin entrada. Tras un /clear (reason clear) los compañeros
+# siguen abiertos, así que sus marcas se quedan.
 cmd_clear() {
+    local reason="" keep=""
     [ -n "${TMUX_PANE:-}" ] || return 0
-    forget_pane "$TMUX_PANE"
+    [ -n "$PAYLOAD" ] && reason="$(jq -r '.reason // empty' <<< "$PAYLOAD" 2>/dev/null)"
+    [ "$reason" = clear ] && keep=keep-agents
+    forget_pane "$TMUX_PANE" "$keep"
     cmd_refresh "$(tmux display-message -p -t "$TMUX_PANE" '#{window_id}' 2>/dev/null)"
 }
 
@@ -1118,7 +1208,7 @@ action="${1:-refresh}"
 # El JSON de los hooks de Claude llega por stdin.
 PAYLOAD=""
 case "$action" in
-    state|start|tool|prompt|status) [ -t 0 ] || PAYLOAD="$(cat)" ;;
+    state|start|tool|prompt|status|agent|clear) [ -t 0 ] || PAYLOAD="$(cat)" ;;
 esac
 
 # Lo que cambia estados e iconos va de uno en uno (ver lock). Antes, la vía rápida de
@@ -1128,7 +1218,7 @@ esac
 # Un hook de subagente (agent_id) sale sin comparar: su carpeta no es la del panel. Si el
 # "agent_id" estaba dentro de la entrada de una herramienta de la sesión principal, esa
 # llamada no apunta un cambio de carpeta y lo apunta el hook siguiente.
-[ "$action" = "tool" ] && [ "${1:-}" = "pre" ] && [ -n "${TMUX_PANE:-}" ] && { allow_rename; allow_agent; }
+[ "$action" = "tool" ] && [ "${1:-}" = "pre" ] && [ -n "${TMUX_PANE:-}" ] && { allow_rename; allow_agent; wake_agent; }
 if [ "$action" = "tool" ] && [ -n "${TMUX_PANE:-}" ] && [ -f "$STATE_DIR/$TMUX_PANE" ] &&
     [[ ! "$PAYLOAD" =~ \"tool_name\"[[:space:]]*:[[:space:]]*\"(AskUserQuestion|ExitPlanMode)\" ]]; then
     IFS=$'\t' read -r fast_state _ < "$STATE_DIR/$TMUX_PANE"
@@ -1139,7 +1229,7 @@ if [ "$action" = "tool" ] && [ -n "${TMUX_PANE:-}" ] && [ -f "$STATE_DIR/$TMUX_P
     [ "${fast_state:-}" = "busy" ] && [ "$fast_cwd" = "$fast_old" ] && exit 0
 fi
 case "$action" in
-    refresh|refresh-all|state|start|tool|prompt|status|status-idle|agy-watch|focus|clear|migrate) lock ;;
+    refresh|refresh-all|state|start|tool|prompt|status|status-idle|agy-watch|focus|clear|agent|migrate) lock ;;
 esac
 
 case "$action" in
@@ -1156,6 +1246,7 @@ case "$action" in
     context)     cmd_context ;;
     focus)       cmd_focus "${1:-}" ;;
     clear)       cmd_clear ;;
+    agent)       cmd_agent "${1:-}" ;;
     rename)      cmd_rename "${1:-}" "${2:-}" ;;
     reload)      cmd_reload "${1:-}" "${2:-}" ;;
     close)       cmd_close "${1:-}" "${2:-}" "${3:-}" ;;
@@ -1163,5 +1254,5 @@ case "$action" in
     wrap-kill-keys) cmd_wrap_kill_keys ;;
     task-done)   cmd_task_done ;;
     migrate)     cmd_migrate ;;
-    *)           echo "uso: $(basename "$0") {refresh [window-id]|refresh-all|state <estado> [nombre]|start [nombre]|tool <pre|post> [nombre]|prompt [nombre]|context|status|agy-watch|focus <pane-id>|clear|rename <window-id> [nombre]|reload <pane-id>|close <pane|window|session> <id> [cliente]|wrap-kill-keys|task-done|migrate}" >&2; exit 2 ;;
+    *)           echo "uso: $(basename "$0") {refresh [window-id]|refresh-all|state <estado> [nombre]|start [nombre]|tool <pre|post> [nombre]|prompt [nombre]|context|status|agy-watch|focus <pane-id>|clear|agent <start|stop|idle>|rename <window-id> [nombre]|reload <pane-id>|close <pane|window|session> <id> [cliente]|wrap-kill-keys|task-done|migrate}" >&2; exit 2 ;;
 esac

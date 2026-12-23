@@ -28,6 +28,15 @@
     "Stop": [
       { "hooks": [{ "type": "command", "command": "\"@KIT@/tmux-window-title.sh\" state done \"$(basename \"$CLAUDE_PROJECT_DIR\")\"" }] }
     ],
+    "SubagentStart": [
+      { "hooks": [{ "type": "command", "command": "\"@KIT@/tmux-window-title.sh\" agent start >/dev/null 2>&1 || true" }] }
+    ],
+    "SubagentStop": [
+      { "hooks": [{ "type": "command", "command": "\"@KIT@/tmux-window-title.sh\" agent stop >/dev/null 2>&1 || true" }] }
+    ],
+    "TeammateIdle": [
+      { "hooks": [{ "type": "command", "command": "\"@KIT@/tmux-window-title.sh\" agent idle >/dev/null 2>&1 || true" }] }
+    ],
     "SessionEnd": [
       { "hooks": [{ "type": "command", "command": "\"@KIT@/tmux-window-title.sh\" clear" }] }
     ]

@@ -1,0 +1,29 @@
+{
+  "version": 1,
+  "pr": null,
+  "budget": {
+    "maxRounds": 3,
+    "extensions": [],
+    "resets": []
+  },
+  "rounds": [],
+  "findings": [],
+  "escapes": [
+    {
+      "id": "E01",
+      "source": "manual",
+      "finding": null,
+      "path": "host-kit/tmux-window-title.sh",
+      "line": 417,
+      "commitLine": 343,
+      "commit": "0470a5c8ff6fe8574f8dd9ecc899514a3f8c647f",
+      "pr": 66,
+      "reason": "every teammate counts as work that wakes Claude, and an idle one, which its Stop payload does not tell apart, keeps the window in 🔨 with no notice",
+      "round": null,
+      "category": null,
+      "at": "2026-12-23T00:01:45.303Z"
+    }
+  ],
+  "outcome": null,
+  "humanReview": null
+}
