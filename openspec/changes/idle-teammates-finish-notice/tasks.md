@@ -58,6 +58,7 @@ A stop leaves the teammate's mark in idle instead of removing it, so the verbs o
 <!-- ka-step: 4 -->
 
 - [x] 7.1 Run every script of the host kit's tests (`scripts/test-kit-update.sh && scripts/test-window-title.sh && scripts/test-spaces.sh && scripts/test-statusline.sh && scripts/test-native-host.sh && scripts/test-agent.sh`), and verify they pass
+  - after the merge of `master` (976ef92): the six host-kit suites pass (506 checks in `test-window-title.sh`, 125 in `test-kit-update.sh`), and so do the typecheck and the tests of the layers the merge brought
 - [x] 7.2 Run `ka pr-check --before-review` and fix every failure it reports
 
 ## 8. Update the documentation and the changelog
@@ -93,6 +94,7 @@ A stop leaves the teammate's mark in idle instead of removing it, so the verbs o
 
 - [x] 12.1 Run the before-human-review action `Deploy the branch on the hub` (`ka scope` says whether it applies)
   - at 1c5455c: does not apply: no changed path matches its paths
+  - at 976ef92: does not apply: no changed path matches its paths
 - [ ] 12.2 Ask the owner who reviews the pull request, and record the answer here
 
 ## 13. features-check before the archive
