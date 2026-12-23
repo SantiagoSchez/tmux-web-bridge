@@ -640,8 +640,8 @@ export function reportRemoval(deps: { activity: Pick<ActivityLog, 'add' | 'save'
   // On disk at once: the note of the deletion is dropped right after.
   deps.activity.save();
   if (!reason) return;
-  // The push service keeps one pending message per tag, of which it reads 32 letters and digits:
-  // too few for a path, which the worktrees of one repository share the start of.
+  // Notices of one tag replace each other, both pending in the push service and shown by the
+  // service worker: one tag per worktree of each machine, hashed only to keep it short.
   const tag = `worktree:${createHash('sha1').update(`${host}:${worktree.path}`).digest('hex').slice(0, 16)}`;
   deps.push
     .send({ title: `⚠️ ${hostName}: borrado fallido del worktree ${worktree.name}`, body: reason, tag, url: `/${ACTIVITY_HREF}` })

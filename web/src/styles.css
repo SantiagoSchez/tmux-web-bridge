@@ -2791,7 +2791,8 @@ body.list-dragging * {
   font: 12px var(--mono);
   color: var(--overlay1);
 }
-/* Left of a dialog's buttons: which agent it starts and how it runs. */
+/* Which agent a dialog or a form starts and how it runs. With the agent selector it takes a row of its own, so in a dialog
+   the buttons go below it; with the permissions alone it sits left of them. */
 .launch-choices {
   display: flex;
   flex-wrap: wrap;
@@ -2799,25 +2800,41 @@ body.list-dragging * {
   gap: 4px 12px;
   margin-right: auto;
 }
-/* The agent selector: one button per agent, side by side like .seg, small enough to share a row with the permissions. */
+.launch-choices:has(.agent-picker) {
+  width: 100%;
+}
+/* The agent selector: equal columns, as many as fit, each mascot over its agent's name, which may take two lines and never
+   breaks inside a word. As wide as its row up to 428px, the content of a computer's dialog (460px less its padding), so it
+   does not stretch in a wider sheet. */
 .agent-picker {
-  display: inline-flex;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(96px, 1fr));
   gap: 4px;
+  width: 100%;
+  max-width: 428px;
   padding: 3px;
   border-radius: 12px;
   background: var(--crust);
 }
 .agent-picker button {
-  display: inline-flex;
+  display: flex;
+  flex-direction: column;
   align-items: center;
+  justify-content: center;
   gap: 6px;
-  min-height: 38px;
-  padding: 0 10px;
+  min-height: var(--tap);
+  padding: 6px 4px;
   border-radius: 9px;
   color: var(--subtext0);
   font-weight: 600;
   font-size: 14px;
-  white-space: nowrap;
+  line-height: 1.2;
+  text-align: center;
+  text-wrap: balance;
+}
+/* With the mascots, all of them at one height, whatever lines the names under them take. */
+.agent-picker button:has(.agent-mascot) {
+  justify-content: flex-start;
 }
 .agent-picker button.on {
   background: var(--surface0);

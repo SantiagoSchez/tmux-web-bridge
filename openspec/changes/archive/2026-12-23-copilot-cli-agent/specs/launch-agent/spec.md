@@ -1,5 +1,30 @@
 # Spec Delta
 
+## ADDED Requirements
+
+### Requirement: The agent selector fits the width of its dialog
+
+The agent selector SHALL show every agent whole, with its mascot and its full name, inside the width of its dialog on a screen 360 px wide or more, without scrolling sideways. The permissions choice and the dialog's buttons beside it SHALL be whole too.
+
+#### Scenario: «Nueva ventana» on a phone
+
+- **GIVEN** the panel on a phone 360 px wide, with «Mascotas de los agentes» on
+- **WHEN** the owner opens «Nueva ventana»
+- **THEN** «Claude Code», «Antigravity», «GitHub Copilot CLI» and «Saltarse los permisos» are whole on the screen
+- **AND** nothing in the dialog scrolls sideways
+
+#### Scenario: «Nueva ventana» on a computer
+
+- **GIVEN** the panel on a screen 1280 px wide
+- **WHEN** the owner opens «Nueva ventana»
+- **THEN** the three agents are whole in one row, inside the dialog's margins
+
+#### Scenario: The task form on a phone
+
+- **GIVEN** the panel on a phone 360 px wide
+- **WHEN** the owner opens the task form
+- **THEN** the three agents of the selector are whole on the screen, each a button at least 44 px high
+
 ## MODIFIED Requirements
 
 ### Requirement: Each launch dialog offers the agent to start
