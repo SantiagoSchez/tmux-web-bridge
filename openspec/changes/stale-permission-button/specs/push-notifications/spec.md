@@ -30,6 +30,12 @@ The hub SHALL send the keys of an answer button only while the pane shows the sa
 - **WHEN** the owner presses a button of the first one's notice while the second is on screen
 - **THEN** the hub types nothing into the pane
 
+#### Scenario: A question whose text draws a line
+
+- **GIVEN** a notice of a Claude Code question whose text has a row of `─` from the first column, shorter than the pane or as long as it, and another question on screen with the same options that differs only above that row
+- **WHEN** the owner presses a button of the notice
+- **THEN** the hub types nothing into the pane
+
 #### Scenario: Options that differ only at their end
 
 - **GIVEN** a notice of a menu, and another menu on screen whose options differ from the first one's only past their first 90 characters

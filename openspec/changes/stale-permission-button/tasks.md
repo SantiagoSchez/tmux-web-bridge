@@ -32,48 +32,55 @@
 - [x] 4.2 Replace the cursor in `parseQuestion` only on the option that has it, with the scenario's test in `server/src/notifications.test.ts` seen failing first
 - [x] 4.3 Commit the group with `/ka:commit`
 
-## 5. Run tests, typecheck and lint
+## 5. Fix of round 2
+
+- [x] 5.1 Delegate this group to `ka-developer`: layer `server`, finding R2-01 (tasks 5.2 and 5.3), `design.md` D2 and D3, and the scenarios «A question whose text draws a line», «A command that draws a line» and «A box that does not fit in the pane»
+- [x] 5.2 Find the box's top in `shared/choices.ts` as D2 and D3 say, with tests in `server/src/notifications.test.ts` seen failing first: a Claude Code question whose text has a row of `─` at column 0, shorter than the pane and as long as it; an `agy` command whose second row is a line at column 0
+- [x] 5.3 Verify that the identity of every captured menu is the same as before the fix, except where D3 changes it
+- [x] 5.4 Commit the group with `/ka:commit`
+
+## 6. Run tests, typecheck and lint
 <!-- ka-step: 4 -->
 
-- [x] 5.1 Run `pnpm --filter server test` and `pnpm --filter server typecheck`, `pnpm --filter web typecheck`, and the tests and typechecks of `browser-extension` and `stream-deck-plugin`, which import `shared/`, and verify all pass
-- [x] 5.2 Run `ka pr-check --before-review` and fix every failure
+- [x] 6.1 Run `pnpm --filter server test` and `pnpm --filter server typecheck`, `pnpm --filter web typecheck`, and the tests and typechecks of `browser-extension` and `stream-deck-plugin`, which import `shared/`, and verify all pass
+- [x] 6.2 Run `ka pr-check --before-review` and fix every failure
 
-## 6. Update the documentation and the changelog
+## 7. Update the documentation and the changelog
 <!-- ka-step: 5 -->
 
-- [x] 6.1 Update the server standards with `/ka:update-docs` (how a menu is identified before a key is typed), and the line of `docs/dev-standards/host-kit-standards.md` on `scripts/test-window-title.sh`, which does not say it needs bash or zsh as the user's shell
-- [x] 6.2 Add a `security` entry with `/ka:changelog` and verify the file
-- [x] 6.3 Commit with `/ka:commit` once the tests of the layers whose files changed pass
+- [x] 7.1 Update the server standards with `/ka:update-docs` (how a menu is identified before a key is typed), and the line of `docs/dev-standards/host-kit-standards.md` on `scripts/test-window-title.sh`, which does not say it needs bash or zsh as the user's shell
+- [x] 7.2 Add a `security` entry with `/ka:changelog` and verify the file
+- [x] 7.3 Commit with `/ka:commit` once the tests of the layers whose files changed pass
 
-## 7. Review loop
+## 8. Review loop
 <!-- ka-step: 6 -->
 
-- [x] 7.1 Run `/opsx:verify` and fix what it reports through the artifacts
-- [x] 7.2 Run `/ka:adversarial-review stale-permission-button`: it applies because the change has a spec delta. Record its round with `ka review-rounds record <file> --source pre-pr` and handle its findings as the rule says
-- [x] 7.3 Open the pull request with `/ka:commit --pr`
-- [ ] 7.4 Run `/ka:review-pr` in rounds as the bounded review loop says; tick only once `ka review-rounds gate` passes and the follow-ups have been offered
+- [x] 8.1 Run `/opsx:verify` and fix what it reports through the artifacts
+- [x] 8.2 Run `/ka:adversarial-review stale-permission-button`: it applies because the change has a spec delta. Record its round with `ka review-rounds record <file> --source pre-pr` and handle its findings as the rule says
+- [x] 8.3 Open the pull request with `/ka:commit --pr`
+- [ ] 8.4 Run `/ka:review-pr` in rounds as the bounded review loop says; tick only once `ka review-rounds gate` passes and the follow-ups have been offered
 
-## 8. Update the feature catalogue
+## 9. Update the feature catalogue
 <!-- ka-step: 7 -->
 
-- [ ] 8.1 Run `/ka:update-features stale-permission-button` and verify `ka features-check --strict` exits 0
-- [ ] 8.2 Run `pnpm --filter server test` and commit with `/ka:commit` once it passes
+- [ ] 9.1 Run `/ka:update-features stale-permission-button` and verify `ka features-check --strict` exits 0
+- [ ] 9.2 Run `pnpm --filter server test` and commit with `/ka:commit` once it passes
 
-## 9. Green E2E pipeline run
+## 10. Green E2E pipeline run
 <!-- ka-step: 8 -->
 
-- [x] 9.1 The project has no E2E suite; this step does not apply
+- [x] 10.1 The project has no E2E suite; this step does not apply
 
-## 10. Human review
+## 11. Human review
 <!-- ka-step: 9 -->
 
-- [ ] 10.1 Run the before-human-review action `Deploy the branch on the hub` (`ka scope` says whether it applies)
-- [ ] 10.2 Ask the owner who reviews the pull request and record the answer
+- [ ] 11.1 Run the before-human-review action `Deploy the branch on the hub` (`ka scope` says whether it applies)
+- [ ] 11.2 Ask the owner who reviews the pull request and record the answer
 
-## 11. features-check before the archive
+## 12. features-check before the archive
 <!-- ka-step: 10 -->
 
-- [ ] 11.1 Run `ka features-check --strict` as the last task before `openspec archive` and verify it exits 0
+- [ ] 12.1 Run `ka features-check --strict` as the last task before `openspec archive` and verify it exits 0
 
 ## Workflow follow-up
 

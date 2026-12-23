@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "pr": null,
+  "pr": 236,
   "budget": {
     "maxRounds": 3,
     "extensions": [],
@@ -22,21 +22,57 @@
         "question": 0,
         "nitpick": 0
       }
+    },
+    {
+      "n": 2,
+      "budgetRound": 1,
+      "mode": "full",
+      "sha": "f7f132dfd08000ab933999bc9d4fe88096700246",
+      "counted": true,
+      "source": "review-pr",
+      "at": "2026-12-23T13:50:42.565Z",
+      "counts": {
+        "critical": 0,
+        "required": 1,
+        "suggestion": 0,
+        "question": 0,
+        "nitpick": 0
+      }
     }
   ],
   "findings": [
     {
+      "line": 142,
+      "category": "correctness",
+      "reasoning": null,
+      "triage": null,
       "id": "R1-01",
       "severity": "REQUIRED",
       "path": "shared/agent-copilot.ts",
       "symbol": "parseQuestion",
-      "line": 142,
       "title": "The identity of a Copilot CLI question changes when the cursor moves on or off an option whose text starts with >, so its valid button is refused",
+      "origin": "introduced",
+      "round": 1,
+      "sha": "896cc3f49441238ce81d822bb64eedf1ffcc8b69",
+      "state": "fixed",
+      "fixedIn": 2,
+      "reopened": 0,
+      "reason": null,
+      "route": null,
+      "followUp": null
+    },
+    {
+      "id": "R2-01",
+      "severity": "REQUIRED",
+      "path": "shared/choices.ts",
+      "symbol": "RULE_TOP",
+      "line": 44,
+      "title": "A row of ─ at column 0 in a question's text is taken for the box's top, so the button of one question answers another that differs only above that row",
       "reasoning": null,
       "origin": "introduced",
       "category": "correctness",
-      "round": 1,
-      "sha": "896cc3f49441238ce81d822bb64eedf1ffcc8b69",
+      "round": 2,
+      "sha": "f7f132dfd08000ab933999bc9d4fe88096700246",
       "state": "open",
       "fixedIn": null,
       "reopened": 0,

@@ -36,15 +36,23 @@ Alternative: number the requests in the hub, raising the number each time a pane
 
 Consequence: a pane that changes its width between the notice and the tap wraps the box in another way and the button is refused. The options already caused that when they wrapped.
 
-### D2. The box starts at the last rule at column 0, or at its `╭` when its rows start with `│`
+### D2. The box starts at the highest of the longest rules at column 0, or at its `╭` when its rows start with `│`
 
-When the first option's row starts with `│` at column 0, the box starts at the nearest row above that starts with `╭` at column 0. Otherwise it starts at the nearest row above that starts with ten `─` or `━` at column 0. Every agent indents what it shows of a command or a file, so a row of `─` inside a command is never at column 0 and does not cut the identity; Copilot CLI's inner rule and nested box start with `│`, so they do not either.
+When the first option's row starts with `│` at column 0, the box starts at the nearest row above that starts with `╭` at column 0: all the rows of such a box start with `│`, so nothing in it can look like its top.
 
-With no such row, the box's top is off the screen and every row from the screen's top counts.
+Otherwise its top is a rule: a row of only `─` or `━`, ten or more, from column 0. A command, a file or the text of a question can hold a row like it, so the nearest one is not always the box's. In every captured screen of the three agents the box's rule is as long as the pane is wide, so no row of the screen is longer, and it is the only rule of that length above the options. The top is, then:
 
-### D3. A box cut by the pane also counts its number of hidden rows
+1. Among the rules above the first option, those of the greatest length.
+2. Of those, the highest. A full-width row of `─` in the request's text is under the box's rule, so it is never the one taken.
+3. If a row between it and the last option is longer than it, it is not the box's rule, and every row from the screen's top counts.
 
-Claude Code writes `↑ 79 more lines` under the options when the box does not fit. That row, when it is right after the options, is part of the identity: it tells apart most requests whose visible rows are the same.
+With no rule, every row from the screen's top counts too. Rows are measured in code points, without the blanks at their end: a row that measures more than it takes on screen only leads to 3, which is the safe side.
+
+A rule as long as the pane in the conversation above makes the rows between it and the box count, so the button is refused if they change. Alternative: take the nearest one. It would keep that button, and let a question's text choose what is compared. Discarded.
+
+### D3. A box cut by the pane counts from the screen's top, with its number of hidden rows
+
+Claude Code writes `↑ 79 more lines` under the options when the box does not fit. That row, when it is right after the options, says that the box's top is off the screen: no rule is looked for, every row from the screen's top counts, and the row itself is part of the identity. It tells apart most requests whose visible rows are the same.
 
 ### D4. The parser gives the text and the hub hashes it with SHA-256
 
@@ -59,7 +67,7 @@ Alternative: send the text itself in the payload. A push service takes about 4 K
 ## Risks / Trade-offs
 
 - [Two long requests whose visible rows and number of hidden rows are the same in a low pane count as one] → the hub cannot see the difference, and taking the buttons away from every cut box would remove them from most diffs on a phone. The owner's panel shows the box whole when it is opened.
-- [The text of an agent's own question (not of a permission) is drawn at column 0, so a row of `─` written in it would be taken for the box's top, and two questions that differ only above that row would count as one] → the answer goes to a question with the same options and the same rows under that line, and it approves no command. Telling such a row from the box's own needs the pane's width, which the reading does not have.
+- [A box cut by the pane with no count of hidden rows (not seen in Claude Code), whose visible text has a row of `─` as long as the pane, would count from that row] → it takes a pane too low for the box, that text in it, and a second request with the same rows below; nothing on the screen tells that row from a box's rule.
 - [An agent that draws something that moves inside the box would have its buttons refused] → not seen in 200 samples of Claude Code; the captured screens of `agy` and Copilot CLI show nothing of the kind. It fails on the safe side.
 - [A new version of an agent changes the top of its box] → with no top found, all the screen counts, so the button is refused when the conversation moves. It fails on the safe side too.
 - [Between reading the screen and the keystroke another menu may appear] → as today, a few milliseconds, or one round trip over SSH; tmux has no «type only if the screen is this».

@@ -476,3 +476,43 @@ test("a Copilot CLI question's button works with the cursor moved to an option t
     assert.deepEqual(await pressLater('copilot', menu, moved), { ok: true, typed: [['send-keys', '-t', '%1', 'Up', 'Enter']] }, sign);
   }
 });
+
+test('a question or a command that draws a line from the first column, up to the width of its pane, does not hide what is above it', async () => {
+  const question = claudeScreen('2.1.337-question-single');
+  const agy = agyScreen('permission');
+  // The box's rule is as long as the pane, the longest of each screen.
+  const paneRule = (screen: string) => [...screen.matchAll(/^─+/gm)].map((m) => m[0]).sort((a, b) => b.length - a.length)[0]!;
+  for (const line of ['─'.repeat(40), paneRule(question)]) {
+    const asked = (topic: string) => edited(question, /^¿Cuál es tu color favorito\?/m, `Voy a pintar ${topic}.\n${line}\n¿Cuál es tu color favorito?`);
+    assert.deepEqual(await pressLater('claude', asked('la cocina'), asked('el salón')), REFUSED, `claude ${line.length}`);
+  }
+  for (const line of ['─'.repeat(40), paneRule(agy)]) {
+    const running = (dir: string) => edited(agy, /^ {3}rm junk\.txt/m, `   rm -r ${dir}\n${line}\n   echo done`);
+    assert.deepEqual(await pressLater('agy', running('one'), running('two')), REFUSED, `agy ${line.length}`);
+  }
+});
+
+test('a line with a longer row under it is no box\'s top: all the screen counts', async () => {
+  // The captured question with its box's rule scrolled off, and a short line in its text.
+  const scrolled = edited(claudeScreen('2.1.337-question-single'), /^─{10,} *\n/m, '');
+  const asked = (topic: string) => edited(scrolled, /^¿Cuál es tu color favorito\?/m, `Voy a pintar ${topic}.\n${'─'.repeat(40)}\n¿Cuál es tu color favorito?`);
+  assert.deepEqual(await pressLater('claude', asked('la cocina'), asked('el salón')), REFUSED);
+});
+
+test('a box cut by the pane counts from the top of the screen, whatever line its visible rows draw', async () => {
+  const cut = edited(claudeScreen('2.1.354-low-pane-permission'), '  39 39. A café', `${'─'.repeat(45)}\n  39 39. A café`);
+  assert.deepEqual(await pressLater('claude', cut, edited(cut, 'Winter storms', 'Spring storms')), REFUSED);
+});
+
+test("a row's length is that of its characters, without its blanks at the end: neither puts it over the box's rule", async () => {
+  // 80 characters that take 160 UTF-16 units, and a row padded past the pane, under a rule of 140.
+  const agy = edited(edited(agyScreen('permission'), /^ {3}rm junk\.txt/m, `   echo ${'🙂'.repeat(80)}`), '  4. No, cancel', `  4. No, cancel${' '.repeat(200)}`);
+  assert.deepEqual(await pressLater('agy', agy, edited(agy, /ctrl\+o to expand/, '12s')), TYPED_1);
+});
+
+test("a row that holds more than a line is no box's top", async () => {
+  // The captured permission with every rule scrolled off, and in its command a titled line wider than the rows under it.
+  const scrolled = edited(agyScreen('permission'), /^─{10,} *\n/gm, '');
+  const running = (dir: string) => edited(scrolled, /^ {3}rm junk\.txt/m, `   rm -r ${dir}\n────────── ${'x'.repeat(100)}\n   echo done`);
+  assert.deepEqual(await pressLater('agy', running('one'), running('two')), REFUSED);
+});

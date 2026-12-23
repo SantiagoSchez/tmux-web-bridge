@@ -39,11 +39,15 @@ const SUBMIT = /^(?:\s{3,}|\s*(?:❯|›|>)\s+)(?:Submit|Next)\s*$/;
 const CONTINUES = /^[│┃|]?\s{3,}\S/;
 /** The cursor on an option's first row. */
 const CURSOR = /^([\s│┃|]*?)(❯|›|>)/;
-/** The top of a box whose rows start with `│`, and of any other. Agents indent the commands and files they show, so neither is found in one. */
+/** The top of a box whose rows start with `│`: no row inside it can look like it. */
 const CORNER_TOP = /^╭/;
-const RULE_TOP = /^[─━]{10}/;
+/** The top of any other box: a rule, alone on its row from the first column. What the box holds may draw one too. */
+const RULE_TOP = /^[─━]{10,}$/;
 /** Under the options of a box that does not fit in the pane: how many of its rows are out of sight. */
 const HIDDEN_ROWS = /^\s*↑ \d+ more lines?\s*$/;
+
+/** The length of a row in characters, without the blanks at its end. */
+const rowLength = (row: string): number => [...row.trimEnd()].length;
 
 /** An option's first row as it reads with the cursor elsewhere. */
 const withoutCursor = (row: string): string => row.replace(CURSOR, '$1 ');
@@ -114,26 +118,50 @@ function findMenu(rows: string[], bottomLines: number): Found[] | null {
 }
 
 /**
- * The identity of a menu (`ChoicePrompt.identity`): every row from under its box's top (from the top of
- * the screen, when the box's is above it) to the last option it offers, then the count of hidden rows.
+ * The first row of the box of a menu, under its top, or 0 when the top is off the screen. `end` is the
+ * row after the last option, and `cut` says the pane does not fit the box, whose top is then out of sight.
+ * A box drawn with `│` at its sides tops with `╭`. Any other tops with a rule as long as the pane: the
+ * highest of the longest ones above the options, since what the box holds is under it, and none when a
+ * row of the box is longer.
+ */
+function boxStart(rows: string[], first: Found, end: number, cut: boolean): number {
+  if (rows[first.top]!.startsWith('│')) {
+    let start = first.top;
+    while (start > 0 && !CORNER_TOP.test(rows[start - 1]!)) start--;
+    return start;
+  }
+  if (cut) return 0;
+  let top = -1;
+  let longest = 0;
+  for (let i = 0; i < first.top; i++) {
+    if (RULE_TOP.test(rows[i]!.trimEnd()) && rowLength(rows[i]!) > longest) {
+      top = i;
+      longest = rowLength(rows[i]!);
+    }
+  }
+  return top >= 0 && rows.slice(top + 1, end).every((row) => rowLength(row) <= longest) ? top + 1 : 0;
+}
+
+/**
+ * The identity of a menu (`ChoicePrompt.identity`): every row from the start of its box (`boxStart`) to
+ * the last option it offers, then the count of hidden rows.
  * The options it does not offer and the row that moves on are left out: one may be typed in, the other
  * only carries the cursor.
  */
 function identityOf(rows: string[], found: Found[], offered: Found[]): string {
   const first = found[0]!;
-  const top = rows[first.top]!.startsWith('│') ? CORNER_TOP : RULE_TOP;
-  let start = first.top;
-  while (start > 0 && !top.test(rows[start - 1]!)) start--;
   const last = offered[offered.length - 1]!;
+  const end = last.top + last.height;
+  const after = found[found.length - 1]!;
+  const below = rows[after.top + after.height];
+  const hidden = below !== undefined && HIDDEN_ROWS.test(below) ? below : null;
   const box: string[] = [];
-  for (let i = start; i < last.top + last.height; i++) {
+  for (let i = boxStart(rows, first, end, hidden !== null); i < end; i++) {
     const option = found.find((o) => i >= o.top && i < o.top + o.height);
     if (option ? !offered.includes(option) : i > first.top && SUBMIT.test(rows[i]!)) continue;
     box.push(option?.top === i ? withoutCursor(rows[i]!) : rows[i]!);
   }
-  const after = found[found.length - 1]!;
-  const hidden = rows[after.top + after.height];
-  if (hidden !== undefined && HIDDEN_ROWS.test(hidden)) box.push(hidden);
+  if (hidden !== null) box.push(hidden);
   return box.map((row) => row.trimEnd()).join('\n');
 }
 
