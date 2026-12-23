@@ -102,7 +102,8 @@
 ## 13. Human review
 <!-- ka-step: 9 -->
 
-- [ ] 13.1 Run the before-human-review action `Deploy the branch on the hub` (`ka scope` says whether it applies)
+- [x] 13.1 Run the before-human-review action `Deploy the branch on the hub` (`ka scope` says whether it applies)
+  - at f8adbcb: the owner declined the deploy
 - [ ] 13.2 Ask the owner who reviews the pull request and record the answer
 
 ## 14. features-check before the archive
