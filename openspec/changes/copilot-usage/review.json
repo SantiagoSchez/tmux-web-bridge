@@ -3,7 +3,13 @@
   "pr": 232,
   "budget": {
     "maxRounds": 3,
-    "extensions": [],
+    "extensions": [
+      {
+        "reason": "The merge of master after PR 231 was squash-merged removes that change's own folder, which this stacked branch held, so its round cannot be recorded as a conflict round. The owner granted one more round for it.",
+        "at": "2026-12-23T01:29:55.144Z",
+        "afterRound": 4
+      }
+    ],
     "resets": []
   },
   "rounds": [
